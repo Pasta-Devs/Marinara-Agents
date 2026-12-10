@@ -39,6 +39,24 @@
       "summary": "Rank 4 spell (arcane, primal; concentrate, manipulate, polymorph). 2 actions. Duration: 1 minute. You become a Medium flying animal battle form (animal trait) of the kind you pick, and can Dismiss it."
     },
     {
+      "filters": { "focus_rank": 1, "kind": "focus", "step": "domain_spells" },
+      "id": "agile-feet",
+      "label": "Agile Feet",
+      "offeredWhen": { "derived": "has_domain_travel" },
+      "rows": [
+        {
+          "list": "spells",
+          "values": {
+            "kind": "focus",
+            "name": "Agile Feet",
+            "rank": 1,
+            "text": "1 action. Duration: until the end of the current turn. Travel domain spell. Your steps grow quick and fluid: you ignore difficult terrain and your Speed gets a +5-foot status bonus. As part of casting the spell you can Step, Stride or Tumble Through, or Burrow, Climb, Fly or Swim if you have that Speed."
+          }
+        }
+      ],
+      "summary": "Rank 1 focus spell (uncommon, manipulate). 1 action. Duration: until the end of the current turn. Travel domain spell. Your steps grow quick and fluid: you ignore difficult terrain and your Speed gets a +5-foot status bonus."
+    },
+    {
       "filters": { "kind": "spell", "rank": 1, "step": "spells", "traditions": ["arcane", "divine", "primal"] },
       "id": "air-bubble",
       "label": "Air Bubble",
@@ -171,6 +189,24 @@
       "summary": "Rank 1 spell (arcane, primal; concentrate, manipulate). 2 actions. Range touch; one creature. Duration: 8 hours. The target's frame is braced to bear weight: it carries 3 more Bulk before it becomes encumbered, and the most it can carry rises by 6 Bulk."
     },
     {
+      "filters": { "focus_rank": 1, "kind": "focus", "step": "domain_spells" },
+      "id": "appearance-of-wealth",
+      "label": "Appearance of Wealth",
+      "offeredWhen": { "derived": "has_domain_wealth" },
+      "rows": [
+        {
+          "list": "spells",
+          "values": {
+            "kind": "focus",
+            "name": "Appearance of Wealth",
+            "rank": 1,
+            "text": "2 actions. Range 30 feet; area a 5-foot burst. Defense: Will. Duration: sustained, 1 minute at most. Wealth domain spell. A brief vision of vast treasure fills the area. Every creature within 20 feet of it that could be lured by material riches attempts a Will save. A creature that enters the area disbelieves the illusion at once, and disbelieving ends any fascination the spell caused. While you Sustain the spell, others treat the treasure as any other illusion but can't become fascinated. Critical success: it disbelieves and is unaffected. Success: fascinated by the wealth until it finishes its first action on its next turn. Failure: fascinated by the illusion."
+          }
+        }
+      ],
+      "summary": "Rank 1 focus spell (uncommon, concentrate, illusion, manipulate). 2 actions. Range 30 feet; area a 5-foot burst. Defense: Will. Duration: sustained, 1 minute at most. Wealth domain spell. A brief vision of vast treasure fills the area."
+    },
+    {
       "filters": { "kind": "spell", "rank": 3, "step": "spells", "traditions": ["arcane", "primal"] },
       "id": "aqueous-orb",
       "label": "Aqueous Orb",
@@ -205,6 +241,42 @@
         }
       ],
       "summary": "Rank 8 spell (arcane, primal; cold, concentrate, manipulate). 2 actions. Area a 120-foot line. Defense: Fortitude. A jagged crack splits the air and drains the heat from everything along it: 12d8 cold damage. Critical success: unaffected. Success: half damage."
+    },
+    {
+      "filters": { "focus_rank": 4, "kind": "focus", "step": "advanced_domain_spells" },
+      "id": "artistic-flourish",
+      "label": "Artistic Flourish",
+      "offeredWhen": { "derived": "has_domain_creation" },
+      "rows": [
+        {
+          "list": "spells",
+          "values": {
+            "kind": "focus",
+            "name": "Artistic Flourish",
+            "rank": 4,
+            "text": "2 actions. Range 15 feet; one item or work of art wholly within range. Duration: 10 minutes. Advanced creation domain spell. You remake the target closer to your vision: plainly the same item, with the decorative details you pick. It becomes a striking piece, but the change is obviously magical and temporary, so its price stays the same. If you are an expert in Crafting, a weapon gives a +1 item bonus to attack rolls, or a skill tool a +1 item bonus to skill checks. Casting it again ends the earlier casting. Heightened (7th): a +2 item bonus if you are a master in Crafting. Heightened (10th): +3 if you are legendary."
+          }
+        }
+      ],
+      "summary": "Rank 4 focus spell (uncommon, concentrate, manipulate). 2 actions. Range 15 feet; one item or work of art wholly within range. Duration: 10 minutes. Advanced creation domain spell. You remake the target closer to your vision: plainly the same item, with the decorative details you pick."
+    },
+    {
+      "filters": { "focus_rank": 1, "kind": "focus", "step": "domain_spells" },
+      "id": "athletic-rush",
+      "label": "Athletic Rush",
+      "offeredWhen": { "derived": "has_domain_might" },
+      "rows": [
+        {
+          "list": "spells",
+          "values": {
+            "kind": "focus",
+            "name": "Athletic Rush",
+            "rank": 1,
+            "text": "1 action. Duration: 1 round. Might domain spell. Strength floods your body: a +2 status bonus to Athletics checks and a +10-foot status bonus to Speed. While casting it you can also Stride, Leap, Climb or Swim, and the bonuses apply to that move."
+          }
+        }
+      ],
+      "summary": "Rank 1 focus spell (uncommon, manipulate). 1 action. Duration: 1 round. Might domain spell. Strength floods your body: a +2 status bonus to Athletics checks and a +10-foot status bonus to Speed. While casting it you can also Stride, Leap, Climb or Swim, and the bonuses apply to that move."
     },
     {
       "filters": { "kind": "ritual", "ritual_rank": 4, "step": "none" },
@@ -351,6 +423,24 @@
         }
       ],
       "summary": "Rank 6 ritual (uncommon). Cast: 1 day. Cost: warding-circle materials worth 2 gp × the rank × the creature's level. 3 secondary casters. Checks: Arcana or Occultism (master), then Diplomacy or Intimidation, and the other of Arcana and Occultism."
+    },
+    {
+      "filters": { "focus_rank": 1, "kind": "focus", "step": "domain_spells" },
+      "id": "bit-of-luck",
+      "label": "Bit of Luck",
+      "offeredWhen": { "derived": "has_domain_luck" },
+      "rows": [
+        {
+          "list": "spells",
+          "values": {
+            "kind": "focus",
+            "name": "Bit of Luck",
+            "rank": 1,
+            "text": "2 actions. Range 30 feet; one willing creature. Duration: 1 minute. Luck domain spell. You nudge luck to keep the target from disaster: when it attempts a saving throw, it can roll twice and take the better result, which ends the spell. Casting it again ends your earlier bit of luck. A creature targeted by this spell is then temporarily immune for 24 hours."
+          }
+        }
+      ],
+      "summary": "Rank 1 focus spell (uncommon, concentrate, fortune, manipulate). 2 actions. Range 30 feet; one willing creature. Duration: 1 minute. Luck domain spell."
     },
     {
       "filters": { "kind": "spell", "rank": 2, "step": "spells", "traditions": ["arcane", "primal"] },
@@ -610,6 +700,24 @@
       "summary": "Rank 8 spell (divine, occult; auditory, concentrate, curse, emotion, fear, manipulate, mental). 2 actions. Range 120 feet; one creature. Defense: Will. Duration: varies. A tune of pure grief, heard only by the target, tells of the certain loss of all it holds dear: 10d6 mental damage."
     },
     {
+      "filters": { "focus_rank": 4, "kind": "focus", "step": "advanced_domain_spells" },
+      "id": "captivating-adoration",
+      "label": "Captivating Adoration",
+      "offeredWhen": { "derived": "has_domain_passion" },
+      "rows": [
+        {
+          "list": "spells",
+          "values": {
+            "kind": "focus",
+            "name": "Captivating Adoration",
+            "rank": 4,
+            "text": "2 actions. Area a 15-foot emanation. Defense: Will. Duration: 1 minute. Advanced passion domain spell. You become spellbinding, and creatures in the area can't keep their eyes off you; you can leave out any creatures you choose. A creature saves when you cast the spell or when it first enters the aura; if it leaves and comes back, its first result stands. Critical success: no effect, and it is temporarily immune for 1 hour. Success: fascinated with you for its next action, then temporarily immune for 1 hour. Failure: fascinated with you. Critical failure: fascinated with you, and its attitude toward you gets one step better. Heightened (+1): the emanation grows by 15 feet."
+          }
+        }
+      ],
+      "summary": "Rank 4 focus spell (uncommon, aura, concentrate, emotion, manipulate, mental, visual). 2 actions. Area a 15-foot emanation. Defense: Will. Duration: 1 minute. Advanced passion domain spell."
+    },
+    {
       "filters": { "kind": "spell", "rank": 10, "step": "spells", "traditions": ["arcane", "primal"] },
       "id": "cataclysm",
       "label": "Cataclysm",
@@ -698,6 +806,24 @@
         }
       ],
       "summary": "Rank 1 focus spell (uncommon, concentrate, incapacitation, mental). 1 action. Range 30 feet; one creature. Defense: Will. Duration: until your next turn starts. School spell of mentalism. You shove at the target's mind to turn its anger away from you. Critical success: no effect."
+    },
+    {
+      "filters": { "focus_rank": 1, "kind": "focus", "step": "domain_spells" },
+      "id": "charming-touch",
+      "label": "Charming Touch",
+      "offeredWhen": { "derived": "has_domain_passion" },
+      "rows": [
+        {
+          "list": "spells",
+          "values": {
+            "kind": "focus",
+            "name": "Charming Touch",
+            "rank": 1,
+            "text": "1 action. Range touch; one creature able to find you attractive. Defense: Will. Duration: 10 minutes. Passion domain spell. You fill the target with attraction toward you. It gets a +4 circumstance bonus to the save if you or your allies recently threatened it or were hostile to it. Critical success: no effect, and it knows you tried to charm it. Success: no effect, and it thinks your spell was something harmless unless it identifies the spell. Failure: its attitude toward you becomes friendly, or helpful if it was already friendly, and it can't use hostile actions against you. A hostile action of yours against it ends the spell, and you can Dismiss it. Afterward it doesn't necessarily know it was charmed unless the friendship or what you got it to do clashes with what it expects, and you might keep its friendship by ordinary means. Critical failure: as failure, but helpful."
+          }
+        }
+      ],
+      "summary": "Rank 1 focus spell (uncommon, emotion, incapacitation, manipulate, mental, subtle). 1 action. Range touch; one creature able to find you attractive. Defense: Will. Duration: 10 minutes. Passion domain spell. You fill the target with attraction toward you."
     },
     {
       "filters": { "kind": "spell", "rank": 3, "step": "spells", "traditions": ["divine"] },
@@ -826,6 +952,24 @@
       "summary": "Focus cantrip (uncommon, cold, hex, manipulate). Cantrip 1. 1 action. Range 30 feet; one creature. Defense: Reflex. Duration: sustained, 1 minute at most. Hex cantrip of the Winter patron. Sleet and snow pile onto the target's legs for 1d4 cold damage. Critical success: no effect."
     },
     {
+      "filters": { "focus_rank": 1, "kind": "focus", "step": "domain_spells" },
+      "id": "cloak-of-shadow",
+      "label": "Cloak of Shadow",
+      "offeredWhen": { "derived": "has_domain_darkness" },
+      "rows": [
+        {
+          "list": "spells",
+          "values": {
+            "kind": "focus",
+            "name": "Cloak of Shadow",
+            "rank": 1,
+            "text": "1 action. Range touch; one willing creature. Duration: 1 minute. Darkness domain spell. Swirling shadows wrap the target and lower bright light within a 20-foot emanation around it to dim light. This is magical darkness, so it overcomes ordinary light and can try to counteract magical light. The target can use the concealment the shadows give it to Hide, though watchful creatures can follow the moving patch of shadow, so becoming fully undetected is hard. The target can Interact to shed the cloak and leave it as a decoy that keeps dimming light for the rest of the duration; if anyone then picks it up, it dissolves and the spell ends."
+          }
+        }
+      ],
+      "summary": "Rank 1 focus spell (uncommon, aura, darkness, manipulate, shadow). 1 action. Range touch; one willing creature. Duration: 1 minute. Darkness domain spell. Swirling shadows wrap the target and lower bright light within a 20-foot emanation around it to dim light."
+    },
+    {
       "filters": { "kind": "ritual", "ritual_rank": 7, "step": "none" },
       "id": "collective-memories",
       "label": "Collective Memories",
@@ -859,6 +1003,24 @@
         }
       ],
       "summary": "Rank 1 spell (arcane, divine, occult; auditory, concentrate, linguistic, manipulate, mental). 2 actions. Range 30 feet; one creature. Defense: Will. Duration: until the target's next turn ends."
+    },
+    {
+      "filters": { "focus_rank": 4, "kind": "focus", "step": "advanced_domain_spells" },
+      "id": "commanding-lash",
+      "label": "Commanding Lash",
+      "offeredWhen": { "derived": "has_domain_tyranny" },
+      "rows": [
+        {
+          "list": "spells",
+          "values": {
+            "kind": "focus",
+            "name": "Commanding Lash",
+            "rank": 4,
+            "text": "1 action. Requirement: your last action damaged a creature. Range 100 feet; that creature. Defense: Will. Duration: until the target's next turn ends. Advanced tyranny domain spell. Threatening more pain, you give the target an order, with the effects of the command spell. A target that is frightened, stupefied or taking persistent damage takes a -2 circumstance penalty to the save. Whatever the result, it is then temporarily immune for 1 hour."
+          }
+        }
+      ],
+      "summary": "Rank 4 focus spell (uncommon, concentrate, linguistic, manipulate, mental). 1 action. Requirement: your last action damaged a creature. Range 100 feet; that creature. Defense: Will. Duration: until the target's next turn ends. Advanced tyranny domain spell."
     },
     {
       "filters": { "kind": "ritual", "ritual_rank": 6, "step": "none" },
@@ -900,6 +1062,24 @@
         }
       ],
       "summary": "Rank 4 focus spell (uncommon, concentrate, healing). Reaction. Trigger: a spell you cast from a wizard spell slot affects one or more willing allies and damages none of them. Advanced school spell of civic wizardry."
+    },
+    {
+      "filters": { "focus_rank": 4, "kind": "focus", "step": "advanced_domain_spells" },
+      "id": "competitive-edge",
+      "label": "Competitive Edge",
+      "offeredWhen": { "derived": "has_domain_ambition" },
+      "rows": [
+        {
+          "list": "spells",
+          "values": {
+            "kind": "focus",
+            "name": "Competitive Edge",
+            "rank": 4,
+            "text": "1 action. Duration: sustained, 1 minute at most. Advanced ambition domain spell. The urge to beat the other side drives you: your attack rolls and skill checks get a +1 status bonus. Whenever a foe within 20 feet gets a critical success on an attack roll or skill check, your bonus becomes +3 for 1 round, for attack rolls or for that one skill, whichever the foe rolled. Heightened (7th): the bonus is +2, and +4 after a foe's critical success."
+          }
+        }
+      ],
+      "summary": "Rank 4 focus spell (uncommon, concentrate, emotion, mental). 1 action. Duration: sustained, 1 minute at most. Advanced ambition domain spell. The urge to beat the other side drives you: your attack rolls and skill checks get a +1 status bonus."
     },
     {
       "filters": { "kind": "spell", "rank": 4, "step": "spells", "traditions": ["arcane", "occult"] },
@@ -1115,6 +1295,24 @@
       "summary": "Rank 4 spell (arcane, primal; concentrate, manipulate). 1 minute to cast. Range 0 feet. Duration: 1 hour. You form a temporary object out of magic, made of earthen or plant-based matter (stone, brick, wood, paper and the like) and no bigger than 5 cubic feet."
     },
     {
+      "filters": { "focus_rank": 1, "kind": "focus", "step": "domain_spells" },
+      "id": "creative-splash",
+      "label": "Creative Splash",
+      "offeredWhen": { "derived": "has_domain_creation" },
+      "rows": [
+        {
+          "list": "spells",
+          "values": {
+            "kind": "focus",
+            "name": "Creative Splash",
+            "rank": 1,
+            "text": "2 actions. Range 30 feet; area a 5-foot burst. Defense: Will. Duration: varies. Creation domain spell. Paint or bright illusory color pours over the area, in the style of your own craft. Roll 1d4 for the color; each creature in the area that fails its Will save takes that color's effect. 1 (white): dazzled for 1 round, 1 minute on a critical failure. 2 (red): enfeebled 1, or 2 on a critical failure, for 1 round. 3 (yellow): frightened 1, or 2 on a critical failure. 4 (blue): clumsy 1, or 2 on a critical failure, for 1 round."
+          }
+        }
+      ],
+      "summary": "Rank 1 focus spell (uncommon, concentrate, illusion, manipulate, visual). 2 actions. Range 30 feet; area a 5-foot burst. Defense: Will. Duration: varies. Creation domain spell. Paint or bright illusory color pours over the area, in the style of your own craft."
+    },
+    {
       "filters": { "kind": "spell", "rank": 3, "step": "spells", "traditions": ["divine"] },
       "id": "crisis-of-faith",
       "label": "Crisis of Faith",
@@ -1131,6 +1329,24 @@
         }
       ],
       "summary": "Rank 3 spell (divine; concentrate, manipulate, mental). 2 actions. Range 30 feet; one creature. Defense: Will. Doubt and turmoil tear at the target's beliefs for 6d6 mental damage, or 6d8 if it can cast divine spells. Critical success: unaffected. Success: half damage."
+    },
+    {
+      "filters": { "focus_rank": 1, "kind": "focus", "step": "domain_spells" },
+      "id": "cry-of-destruction",
+      "label": "Cry of Destruction",
+      "offeredWhen": { "derived": "has_domain_destruction" },
+      "rows": [
+        {
+          "list": "spells",
+          "values": {
+            "kind": "focus",
+            "name": "Cry of Destruction",
+            "rank": 1,
+            "text": "2 actions. Area a 15-foot cone. Defense: basic Fortitude. Destruction domain spell. Your shout booms out and smashes what lies before you, for 1d8 sonic damage to every creature and unattended object in the area. If you already damaged an enemy with a Strike or a spell this turn, the spell's damage dice are d12s instead. Heightened (+1): 1d8 more damage."
+          }
+        }
+      ],
+      "summary": "Rank 1 focus spell (uncommon, concentrate, manipulate, sonic). 2 actions. Area a 15-foot cone. Defense: basic Fortitude. Destruction domain spell. Your shout booms out and smashes what lies before you, for 1d8 sonic damage to every creature and unattended object in the area."
     },
     {
       "filters": { "focus_rank": 5, "kind": "focus", "step": "spells" },
@@ -1167,6 +1383,24 @@
         }
       ],
       "summary": "Rank 6 spell (arcane, occult, primal; concentrate, curse, incapacitation, manipulate, polymorph). 2 actions. Range 30 feet; one creature. Defense: Fortitude. Duration: varies. You turn the target into a harmless animal that suits the surroundings. Critical success: unaffected."
+    },
+    {
+      "filters": { "focus_rank": 4, "kind": "focus", "step": "advanced_domain_spells" },
+      "id": "darkened-sight",
+      "label": "Darkened Sight",
+      "offeredWhen": { "derived": "has_domain_darkness" },
+      "rows": [
+        {
+          "list": "spells",
+          "values": {
+            "kind": "focus",
+            "name": "Darkened Sight",
+            "rank": 4,
+            "text": "2 actions. Range 60 feet; one creature. Duration: 1 minute. Advanced darkness domain spell. Darkness seeps into the target's eyes and gives it greater darkvision, so it sees even through magical darkness."
+          }
+        }
+      ],
+      "summary": "Rank 4 focus spell (uncommon, concentrate, darkness, manipulate). 2 actions. Range 60 feet; one creature. Duration: 1 minute. Advanced darkness domain spell. Darkness seeps into the target's eyes and gives it greater darkvision, so it sees even through magical darkness."
     },
     {
       "filters": {
@@ -1233,6 +1467,24 @@
       "summary": "Cantrip (arcane, divine, occult; concentrate, manipulate, mental, nonlethal). 2 actions. Range 60 feet; one creature. Defense: basic Will. Duration 1 round. A psychic jolt rattles the target's thoughts for 1d6 mental damage. On a critical failure it is stunned 1 as well."
     },
     {
+      "filters": { "focus_rank": 1, "kind": "focus", "step": "domain_spells" },
+      "id": "dazzling-flash",
+      "label": "Dazzling Flash",
+      "offeredWhen": { "derived": "has_domain_sun" },
+      "rows": [
+        {
+          "list": "spells",
+          "values": {
+            "kind": "focus",
+            "name": "Dazzling Flash",
+            "rank": 1,
+            "text": "2 actions. Area a 15-foot cone. Defense: Fortitude. Sun domain spell. You lift your religious symbol and it flares with blinding light. Critical success: no effect. Success: dazzled for 1 round. Failure: dazzled for 1 minute and blinded for 1 round; rubbing its eyes, an Interact action, ends the blindness. Critical failure: dazzled for 1 hour and blinded for 1 round. Heightened (3rd): the area is a 30-foot cone."
+          }
+        }
+      ],
+      "summary": "Rank 1 focus spell (uncommon, concentrate, light, manipulate, visual). 2 actions. Area a 15-foot cone. Defense: Fortitude. Sun domain spell. You lift your religious symbol and it flares with blinding light. Critical success: no effect. Success: dazzled for 1 round."
+    },
+    {
       "filters": {
         "kind": "spell",
         "rank": 2,
@@ -1254,6 +1506,24 @@
         }
       ],
       "summary": "Rank 2 spell (arcane, divine, occult, primal; concentrate, manipulate). 2 actions. Range 30 feet; one creature. Defense: Fortitude. The target's hearing fails. After the save it is temporarily immune for 1 minute. Critical success: unaffected. Success: deafened for 1 round."
+    },
+    {
+      "filters": { "focus_rank": 1, "kind": "focus", "step": "domain_spells" },
+      "id": "deaths-call",
+      "label": "Death's Call",
+      "offeredWhen": { "derived": "has_domain_death" },
+      "rows": [
+        {
+          "list": "spells",
+          "values": {
+            "kind": "focus",
+            "name": "Death's Call",
+            "rank": 1,
+            "text": "Reaction. Trigger: within 20 feet of you, a living creature dies or an undead creature is destroyed. Duration: 1 minute. Death domain spell. Watching another leave this world fills you with vigor: you gain temporary Hit Points equal to your spellcasting attribute modifier plus the triggering creature's level, doubled if it was undead. They last for the duration, and the spell ends early once they are used up."
+          }
+        }
+      ],
+      "summary": "Rank 1 focus spell (uncommon, concentrate). Reaction. Trigger: within 20 feet of you, a living creature dies or an undead creature is destroyed. Duration: 1 minute. Death domain spell."
     },
     {
       "filters": { "focus_rank": 5, "kind": "focus", "step": "spells" },
@@ -1294,6 +1564,24 @@
       "summary": "Rank 3 focus spell (uncommon, concentrate, hex, illusion, manipulate). 2 actions. Duration: 1 hour. Hex of the lesson of mischief. Your patron wraps you in illusion so you look like another creature with your body shape and about your height and weight, as a 3rd-rank illusory disguise."
     },
     {
+      "filters": { "focus_rank": 4, "kind": "focus", "step": "advanced_domain_spells" },
+      "id": "delusional-pride",
+      "label": "Delusional Pride",
+      "offeredWhen": { "derived": "has_domain_confidence" },
+      "rows": [
+        {
+          "list": "spells",
+          "values": {
+            "kind": "focus",
+            "name": "Delusional Pride",
+            "rank": 4,
+            "text": "2 actions. Range 30 feet; one creature. Defense: Will. Duration: varies. Advanced confidence domain spell. The target grows overconfident and blames its failures on anything but itself. Its save sets the duration, and whatever the result it is temporarily immune for 24 hours. Critical success: no effect. Success: lasts 1 round; after any failed attack roll or skill check, the target has a -1 status penalty to both kinds of roll until its turn ends (until its next turn ends if it rolled outside its turn), rising to -2 if it fails again while penalized. Failure: as success, lasting 10 minutes. Critical failure: as success, lasting 24 hours."
+          }
+        }
+      ],
+      "summary": "Rank 4 focus spell (uncommon, concentrate, emotion, manipulate, mental). 2 actions. Range 30 feet; one creature. Defense: Will. Duration: varies. Advanced confidence domain spell. The target grows overconfident and blames its failures on anything but itself."
+    },
+    {
       "filters": { "kind": "spell", "rank": 8, "step": "spells", "traditions": ["arcane", "primal"] },
       "id": "desiccate",
       "label": "Desiccate",
@@ -1310,6 +1598,24 @@
         }
       ],
       "summary": "Rank 8 spell (arcane, primal; concentrate, manipulate, void). 2 actions. Range 500 feet; any number of living creatures. Defense: basic Fortitude. The targets' bodies are wrung dry for 10d10 void damage."
+    },
+    {
+      "filters": { "focus_rank": 4, "kind": "focus", "step": "advanced_domain_spells" },
+      "id": "destructive-aura",
+      "label": "Destructive Aura",
+      "offeredWhen": { "derived": "has_domain_destruction" },
+      "rows": [
+        {
+          "list": "spells",
+          "values": {
+            "kind": "focus",
+            "name": "Destructive Aura",
+            "rank": 4,
+            "text": "2 actions. Area a 15-foot emanation. Duration: 1 minute. Advanced destruction domain spell. Whirling sands of ruin surround you and wear down defenses: your own resistances and those of creatures in the area are 2 lower. Heightened (+2): 2 lower again."
+          }
+        }
+      ],
+      "summary": "Rank 4 focus spell (uncommon, aura, concentrate, manipulate). 2 actions. Area a 15-foot emanation. Duration: 1 minute. Advanced destruction domain spell. Whirling sands of ruin surround you and wear down defenses: your own resistances and those of creatures in the area are 2 lower."
     },
     {
       "filters": {
@@ -1540,6 +1846,24 @@
       "summary": "Rank 4 spell (arcane, divine, occult; concentrate, manipulate, uncommon). 2 actions. Area a 10-foot burst centered on a corner of your space. Duration: 10 minutes. A fixed globe forms around you."
     },
     {
+      "filters": { "focus_rank": 4, "kind": "focus", "step": "advanced_domain_spells" },
+      "id": "disperse-into-air",
+      "label": "Disperse into Air",
+      "offeredWhen": { "derived": "has_domain_air" },
+      "rows": [
+        {
+          "list": "spells",
+          "values": {
+            "kind": "focus",
+            "name": "Disperse into Air",
+            "rank": 4,
+            "text": "Reaction. Trigger: an enemy or a hazard damages you. Advanced air domain spell. Once that damage is dealt, you become air until the turn ends: nothing can attack or target you, you take up no space, you can't act, and your auras and emanations are suppressed. As the turn ends, you re-form in any open space you could occupy no more than 15 feet from the spot where you dispersed, and your auras and emanations return if their durations haven't run out."
+          }
+        }
+      ],
+      "summary": "Rank 4 focus spell (uncommon, air, manipulate, polymorph). Reaction. Trigger: an enemy or a hazard damages you. Advanced air domain spell."
+    },
+    {
       "filters": { "kind": "spell", "rank": 7, "step": "spells", "traditions": ["divine"] },
       "id": "divine-decree",
       "label": "Divine Decree",
@@ -1666,6 +1990,24 @@
       "summary": "Rank 6 spell (arcane, divine, occult; concentrate, incapacitation, manipulate, mental, uncommon). 2 actions. Range 30 feet; one creature. Duration: until your next daily preparations. Defense: Will. The target falls under your command."
     },
     {
+      "filters": { "focus_rank": 4, "kind": "focus", "step": "advanced_domain_spells" },
+      "id": "downpour",
+      "label": "Downpour",
+      "offeredWhen": { "derived": "has_domain_water" },
+      "rows": [
+        {
+          "list": "spells",
+          "values": {
+            "kind": "focus",
+            "name": "Downpour",
+            "rank": 4,
+            "text": "2 actions. Range 120 feet; area a 30-foot burst. Duration: 1 minute. Advanced water domain spell. Heavy rain pours down and puts out nonmagical fires. Creatures in the area are concealed and have fire resistance 10, and creatures outside it are concealed from those inside. A creature with weakness to water that ends its turn in the area triggers that weakness. Heightened (+1): the fire resistance rises by 2."
+          }
+        }
+      ],
+      "summary": "Rank 4 focus spell (uncommon, concentrate, manipulate, water). 2 actions. Range 120 feet; area a 30-foot burst. Duration: 1 minute. Advanced water domain spell. Heavy rain pours down and puts out nonmagical fires."
+    },
+    {
       "filters": {
         "kind": "spell",
         "rank": 6,
@@ -1705,6 +2047,24 @@
         }
       ],
       "summary": "Rank 3 spell (arcane, divine, occult; concentrate, manipulate, mental). 10 minutes to cast. Range planetary; one creature you have met in person and know by name. Duration: until your next daily preparations."
+    },
+    {
+      "filters": { "focus_rank": 4, "kind": "focus", "step": "advanced_domain_spells" },
+      "id": "dreamers-call",
+      "label": "Dreamer's Call",
+      "offeredWhen": { "derived": "has_domain_dreams" },
+      "rows": [
+        {
+          "list": "spells",
+          "values": {
+            "kind": "focus",
+            "name": "Dreamer's Call",
+            "rank": 4,
+            "text": "2 actions. Range 30 feet; one creature. Defense: Will. Duration: until the target's next turn ends. Advanced dreams domain spell. A vivid illusory daydream, made from the target's own dreams, appears in an empty space in range and tries to lure it. Critical success: no effect. Success: fascinated by the daydream. Failure: fascinated, and its first action after you cast the spell is one you pick: approach the daydream, flee from it (as if fleeing), Release what it holds as an offering, or Drop Prone in reverence. Critical failure: as failure, but it spends as many actions as it can on that course for the duration and does nothing else."
+          }
+        }
+      ],
+      "summary": "Rank 4 focus spell (uncommon, concentrate, illusion, incapacitation, manipulate, mental). 2 actions. Range 30 feet; one creature. Defense: Will. Duration: until the target's next turn ends. Advanced dreams domain spell."
     },
     {
       "filters": { "kind": "spell", "rank": 5, "step": "spells", "traditions": ["occult"] },
@@ -1887,6 +2247,24 @@
       "summary": "Rank 2 spell (arcane, occult; concentrate, illusion, manipulate). 2 actions. Range touch; one object or willing creature. Duration: unlimited. Set a trigger and a message of up to 25 words."
     },
     {
+      "filters": { "focus_rank": 4, "kind": "focus", "step": "advanced_domain_spells" },
+      "id": "enduring-might",
+      "label": "Enduring Might",
+      "offeredWhen": { "derived": "has_domain_might" },
+      "rows": [
+        {
+          "list": "spells",
+          "values": {
+            "kind": "focus",
+            "name": "Enduring Might",
+            "rank": 4,
+            "text": "Reaction. Trigger: an attack or effect would damage you. Advanced might domain spell. Your strength joins with divine power to shield you: you have resistance to all of the triggering attack's or effect's damage equal to 8 plus your Strength modifier. Heightened (+1): the resistance rises by 2."
+          }
+        }
+      ],
+      "summary": "Rank 4 focus spell (uncommon, manipulate). Reaction. Trigger: an attack or effect would damage you. Advanced might domain spell. Your strength joins with divine power to shield you: you have resistance to all of the triggering attack's or effect's damage equal to 8 plus your Strength modifier."
+    },
+    {
       "filters": { "focus_rank": 4, "kind": "focus", "step": "spells" },
       "id": "energy-absorption",
       "label": "Energy Absorption",
@@ -2044,6 +2422,24 @@
       "summary": "Rank 2 spell (arcane, divine, primal; concentrate, manipulate). 10 minutes to cast. Range touch; one willing creature. Duration: until your next daily preparations. Choose severe cold or severe heat; the target is protected from it (not from extreme cold or heat)."
     },
     {
+      "filters": { "focus_rank": 4, "kind": "focus", "step": "advanced_domain_spells" },
+      "id": "eradicate-undeath",
+      "label": "Eradicate Undeath",
+      "offeredWhen": { "derived": "has_domain_death" },
+      "rows": [
+        {
+          "list": "spells",
+          "values": {
+            "kind": "focus",
+            "name": "Eradicate Undeath",
+            "rank": 4,
+            "text": "2 actions. Area a 30-foot cone. Defense: basic Fortitude. Advanced death domain spell. A flood of life energy tears the undead apart: 4d12 vitality damage to every undead creature in the area. Heightened (+1): 1d12 more damage."
+          }
+        }
+      ],
+      "summary": "Rank 4 focus spell (uncommon, concentrate, manipulate, vitality). 2 actions. Area a 30-foot cone. Defense: basic Fortitude. Advanced death domain spell. A flood of life energy tears the undead apart: 4d12 vitality damage to every undead creature in the area. Heightened (+1): 1d12 more damage."
+    },
+    {
       "filters": {
         "kind": "spell",
         "rank": 2,
@@ -2119,6 +2515,24 @@
         }
       ],
       "summary": "Rank 10 spell (occult; concentrate, incapacitation, manipulate, mental). 3 actions. Range 100 feet; up to 5 creatures. Defense: Will. Duration: varies."
+    },
+    {
+      "filters": { "focus_rank": 1, "kind": "focus", "step": "domain_spells" },
+      "id": "face-in-the-crowd",
+      "label": "Face in the Crowd",
+      "offeredWhen": { "derived": "has_domain_cities" },
+      "rows": [
+        {
+          "list": "spells",
+          "values": {
+            "kind": "focus",
+            "name": "Face in the Crowd",
+            "rank": 1,
+            "text": "1 action. Duration: 1 minute. Cities domain spell. In a crowd of creatures much like you, your looks turn plain and forgettable. Deception and Stealth checks to blend into the crowd get a +2 status bonus, and you ignore difficult terrain the crowd makes. This counts as setting up a disguise to Impersonate with Deception, which adds your level even when you are untrained. Heightened (3rd): the spell gets a range of 10 feet and up to 10 targets."
+          }
+        }
+      ],
+      "summary": "Rank 1 focus spell (uncommon, manipulate, visual). 1 action. Duration: 1 minute. Cities domain spell. In a crowd of creatures much like you, your looks turn plain and forgettable."
     },
     {
       "filters": { "kind": "spell", "rank": 9, "step": "spells", "traditions": ["arcane", "primal"] },
@@ -2290,6 +2704,24 @@
       "summary": "Cantrip (arcane, occult; concentrate, illusion, manipulate, subtle). 2 actions. Range 30 feet. Duration: sustained. You conjure one simple false sound or image. A sound gains the auditory trait and holds no understandable speech or complex music."
     },
     {
+      "filters": { "focus_rank": 1, "kind": "focus", "step": "domain_spells" },
+      "id": "fire-ray",
+      "label": "Fire Ray",
+      "offeredWhen": { "derived": "has_domain_fire" },
+      "rows": [
+        {
+          "list": "spells",
+          "values": {
+            "kind": "focus",
+            "name": "Fire Ray",
+            "rank": 1,
+            "text": "2 actions. Range 60 feet; one creature. Defense: AC. Duration: until the target's next turn ends. Fire domain spell. A streak of flame sets the target and the ground under it alight. Make a spell attack roll: a hit deals 2d6 fire damage, a critical hit double. Unless you critically fail, flames catch on the ground where the target stands, and each creature that ends its turn in those squares takes 1d6 fire damage. Heightened (+1): the ray deals 2d6 more damage and the burning ground 1d6 more."
+          }
+        }
+      ],
+      "summary": "Rank 1 focus spell (uncommon, attack, concentrate, fire, manipulate). 2 actions. Range 60 feet; one creature. Defense: AC. Duration: until the target's next turn ends. Fire domain spell. A streak of flame sets the target and the ground under it alight."
+    },
+    {
       "filters": { "kind": "spell", "rank": 4, "step": "spells", "traditions": ["arcane", "primal"] },
       "id": "fire-shield",
       "label": "Fire Shield",
@@ -2324,6 +2756,24 @@
         }
       ],
       "summary": "Rank 3 spell (arcane, primal; concentrate, fire, manipulate). 2 actions. Range 500 feet; area a 20-foot burst. Defense: basic Reflex. A burst of roaring flame erupts at a point you choose, dealing 6d6 fire damage. Heightened (+1): 2d6 more damage."
+    },
+    {
+      "filters": { "focus_rank": 4, "kind": "focus", "step": "advanced_domain_spells" },
+      "id": "flame-barrier",
+      "label": "Flame Barrier",
+      "offeredWhen": { "derived": "has_domain_fire" },
+      "rows": [
+        {
+          "list": "spells",
+          "values": {
+            "kind": "focus",
+            "name": "Flame Barrier",
+            "rank": 4,
+            "text": "Reaction. Trigger: you or an ally within range is about to take fire damage from an effect. Range 60 feet; one creature about to take fire damage from it. Advanced fire domain spell. You turn the flames aside: the target gains resistance 15 to fire against that effect. Heightened (+2): 5 more resistance."
+          }
+        }
+      ],
+      "summary": "Rank 4 focus spell (uncommon, concentrate). Reaction. Trigger: you or an ally within range is about to take fire damage from an effect. Range 60 feet; one creature about to take fire damage from it. Advanced fire domain spell."
     },
     {
       "filters": { "kind": "spell", "rank": 1, "step": "spells", "traditions": ["arcane", "primal"] },
@@ -2660,6 +3110,24 @@
       "summary": "Rank 3 spell (arcane, occult; concentrate, manipulate). 2 actions. Duration: 5 minutes. Range touch; one weapon that is unattended or held by you or a willing ally."
     },
     {
+      "filters": { "focus_rank": 4, "kind": "focus", "step": "advanced_domain_spells" },
+      "id": "glimpse-the-truth",
+      "label": "Glimpse the Truth",
+      "offeredWhen": { "derived": "has_domain_truth" },
+      "rows": [
+        {
+          "list": "spells",
+          "values": {
+            "kind": "focus",
+            "name": "Glimpse the Truth",
+            "rank": 4,
+            "text": "1 action. Area a 30-foot emanation. Duration: 1 round. Advanced truth domain spell. Divine insight shows you things as they really are. The GM makes a secret counteract check against each illusion at least partly in the area, and against each new illusion that enters it while the spell lasts. On a success you see through the illusion rather than ending it (a disguised creature's true form shows to you, though the illusory disguise stays). Heightened (7th): you can let everyone in the emanation see through the illusions you succeed against."
+          }
+        }
+      ],
+      "summary": "Rank 4 focus spell (uncommon, aura, manipulate, revelation). 1 action. Area a 30-foot emanation. Duration: 1 round. Advanced truth domain spell. Divine insight shows you things as they really are."
+    },
+    {
       "filters": { "kind": "spell", "rank": 1, "step": "spells", "traditions": ["arcane", "primal"] },
       "id": "goblin-pox",
       "label": "Goblin Pox",
@@ -2858,6 +3326,24 @@
       "summary": "Rank 1 spell (divine, primal; healing, manipulate, vitality). 1 to 3 actions. Range varies; one willing living creature or one undead creature. Vital energy mends the living and burns the undead."
     },
     {
+      "filters": { "focus_rank": 1, "kind": "focus", "step": "domain_spells" },
+      "id": "healers-blessing",
+      "label": "Healer's Blessing",
+      "offeredWhen": { "derived": "has_domain_healing" },
+      "rows": [
+        {
+          "list": "spells",
+          "values": {
+            "kind": "focus",
+            "name": "Healer's Blessing",
+            "rank": 1,
+            "text": "1 action. Range 30 feet; one willing living creature. Duration: 1 minute. Healing domain spell. You strengthen the target's tie to vital energy: when a healing vitality spell restores its Hit Points, it regains 2 more. This happens only the first time a given spell heals it, so a spell that heals over time adds the extra only once. Heightened (+1): 2 more Hit Points."
+          }
+        }
+      ],
+      "summary": "Rank 1 focus spell (uncommon, concentrate). 1 action. Range 30 feet; one willing living creature. Duration: 1 minute. Healing domain spell. You strengthen the target's tie to vital energy: when a healing vitality spell restores its Hit Points, it regains 2 more."
+    },
+    {
       "filters": { "kind": "spell", "rank": 3, "step": "spells", "traditions": ["divine", "occult"] },
       "id": "heroism",
       "label": "Heroism",
@@ -2990,6 +3476,24 @@
       "summary": "Rank 2 spell (arcane, occult, primal; concentrate, manipulate, polymorph). 2 actions. Duration: 10 minutes. You take the look of a Small or Medium humanoid (an elf, human, dwarf, orc, goblin or halfling, say), gaining the humanoid trait and that kind's trait."
     },
     {
+      "filters": { "focus_rank": 1, "kind": "focus", "step": "domain_spells" },
+      "id": "hurtling-stone",
+      "label": "Hurtling Stone",
+      "offeredWhen": { "derived": "has_domain_earth" },
+      "rows": [
+        {
+          "list": "spells",
+          "values": {
+            "kind": "focus",
+            "name": "Hurtling Stone",
+            "rank": 1,
+            "text": "1 action. Range 60 feet; one creature. Defense: AC. Earth domain spell. You call up a stone and hurl it, your aim guided by your patron; make a spell attack roll. Critical success: double 2d6 bludgeoning damage, and you can push the target up to 10 feet. Success: 2d6 bludgeoning damage, and you can push the target up to 5 feet. Heightened (+1): 1d6 more damage."
+          }
+        }
+      ],
+      "summary": "Rank 1 focus spell (uncommon, attack, earth, manipulate). 1 action. Range 60 feet; one creature. Defense: AC. Earth domain spell. You call up a stone and hurl it, your aim guided by your patron; make a spell attack roll."
+    },
+    {
       "filters": { "kind": "spell", "rank": 1, "step": "spells", "traditions": ["arcane", "primal"] },
       "id": "hydraulic-push",
       "label": "Hydraulic Push",
@@ -3080,6 +3584,24 @@
         }
       ],
       "summary": "Rank 3 spell (arcane, occult; illusion, manipulate, subtle, visual). 2 actions. Range 120 feet; area a 10-foot burst. Defense: Will. Duration: sustained, 1 minute at most. A floating cloud of swirling colors and patterns dazzles every creature inside it."
+    },
+    {
+      "filters": { "focus_rank": 1, "kind": "focus", "step": "domain_spells" },
+      "id": "ignite-ambition",
+      "label": "Ignite Ambition",
+      "offeredWhen": { "derived": "has_domain_ambition" },
+      "rows": [
+        {
+          "list": "spells",
+          "values": {
+            "kind": "focus",
+            "name": "Ignite Ambition",
+            "rank": 1,
+            "text": "Reaction. Trigger: you or an ally in range tries a mental effect to get a creature to do something (Coerce, Request, a suggestion spell and the like). Range 60 feet; the creature being swayed. Defense: Will. Ambition domain spell. You stir up the target's ambition and its resentment of its allies, loosening its loyalties. Critical success: no effect, and it realizes you tried to sway it with magic. Success: its defenses against the triggering effect take a -1 status penalty, or -2 if it is being urged toward its own ambitions; it doesn't realize you cast a spell on it. Failure: as success, but -4 if it is being urged toward its own ambitions. Critical failure: as success, and it follows without question a suggestion that serves its own ambitions."
+          }
+        }
+      ],
+      "summary": "Rank 1 focus spell (uncommon, concentrate, emotion, mental, subtle). Reaction. Trigger: you or an ally in range tries a mental effect to get a creature to do something (Coerce, Request, a suggestion spell and the like). Range 60 feet; the creature being swayed. Defense: Will. Ambition domain spell."
     },
     {
       "filters": { "kind": "cantrip", "rank": 0, "step": "spells", "traditions": ["arcane", "primal"] },
@@ -3446,6 +3968,24 @@
       "summary": "Rank 2 spell (arcane, occult; concentrate, manipulate). 2 actions. Range 30 feet; one door, lock or container. Duration: 1 minute. The target gives way more easily: anyone trying to open it with Athletics or Thievery gets a +4 status bonus."
     },
     {
+      "filters": { "focus_rank": 4, "kind": "focus", "step": "advanced_domain_spells" },
+      "id": "know-the-enemy",
+      "label": "Know the Enemy",
+      "offeredWhen": { "derived": "has_domain_knowledge" },
+      "rows": [
+        {
+          "list": "spells",
+          "values": {
+            "kind": "focus",
+            "name": "Know the Enemy",
+            "rank": 4,
+            "text": "Reaction. Trigger: you roll initiative with a creature in sight, you hit a creature with an attack roll, or a creature fails a save against one of your spells. Advanced knowledge domain spell. Useful facts come back to you: you Recall Knowledge to identify the triggering creature's abilities, rolling the check twice and using the better result."
+          }
+        }
+      ],
+      "summary": "Rank 4 focus spell (uncommon, fortune, manipulate). Reaction. Trigger: you roll initiative with a creature in sight, you hit a creature with an attack roll, or a creature fails a save against one of your spells. Advanced knowledge domain spell."
+    },
+    {
       "filters": { "kind": "cantrip", "rank": 0, "step": "spells", "traditions": ["divine", "occult", "primal"] },
       "id": "know-the-way",
       "label": "Know the Way",
@@ -3601,6 +4141,24 @@
       "summary": "Rank 1 focus spell (uncommon, concentrate, spellshape). Free action. If your next action casts a composition cantrip that lasts 1 round, roll Performance. The DC is normally a standard DC for the level of the composition's highest-level target, though the GM can set another to suit the moment."
     },
     {
+      "filters": { "focus_rank": 4, "kind": "focus", "step": "advanced_domain_spells" },
+      "id": "localized-quake",
+      "label": "Localized Quake",
+      "offeredWhen": { "derived": "has_domain_earth" },
+      "rows": [
+        {
+          "list": "spells",
+          "values": {
+            "kind": "focus",
+            "name": "Localized Quake",
+            "rank": 4,
+            "text": "2 actions. Area your choice, as you cast, of a 15-foot cone or a 15-foot emanation. Defense: basic Reflex. Advanced earth domain spell. The ground heaves, dealing 4d6 bludgeoning damage to each creature in the area that stands on solid ground; any that fails the save is knocked prone too. Heightened (+1): 2d6 more damage."
+          }
+        }
+      ],
+      "summary": "Rank 4 focus spell (uncommon, concentrate, earth, manipulate). 2 actions. Area your choice, as you cast, of a 15-foot cone or a 15-foot emanation. Defense: basic Reflex. Advanced earth domain spell."
+    },
+    {
       "filters": { "kind": "spell", "rank": 3, "step": "spells", "traditions": ["arcane", "divine", "occult"] },
       "id": "locate",
       "label": "Locate",
@@ -3657,6 +4215,24 @@
       "summary": "Rank 1 focus spell (uncommon, composition, fortune, manipulate). Free action. Trigger: you or an ally within range tries a Recall Knowledge check. Range 30 feet; you or the triggering ally."
     },
     {
+      "filters": { "focus_rank": 4, "kind": "focus", "step": "advanced_domain_spells" },
+      "id": "lucky-break",
+      "label": "Lucky Break",
+      "offeredWhen": { "derived": "has_domain_luck" },
+      "rows": [
+        {
+          "list": "spells",
+          "values": {
+            "kind": "focus",
+            "name": "Lucky Break",
+            "rank": 4,
+            "text": "Reaction. Trigger: you fail a saving throw, without critically failing. Advanced luck domain spell. You reroll the save and use the better result, then are temporarily immune for 10 minutes."
+          }
+        }
+      ],
+      "summary": "Rank 4 focus spell (uncommon, concentrate, fortune). Reaction. Trigger: you fail a saving throw, without critically failing. Advanced luck domain spell. You reroll the save and use the better result, then are temporarily immune for 10 minutes."
+    },
+    {
       "filters": { "kind": "spell", "rank": 3, "step": "spells", "traditions": ["primal"] },
       "id": "mad-monkeys",
       "label": "Mad Monkeys",
@@ -3693,6 +4269,24 @@
       "summary": "Rank 5 spell (arcane, primal; concentrate, earth, manipulate, uncommon). 2 actions. Range touch; area a section of wood, plaster or stone wall 5 feet wide, 10 feet tall and 10 feet deep. Duration: 1 hour."
     },
     {
+      "filters": { "focus_rank": 1, "kind": "focus", "step": "domain_spells" },
+      "id": "magics-vessel",
+      "label": "Magic's Vessel",
+      "offeredWhen": { "derived": "has_domain_magic" },
+      "rows": [
+        {
+          "list": "spells",
+          "values": {
+            "kind": "focus",
+            "name": "Magic's Vessel",
+            "rank": 1,
+            "text": "1 action. Range touch; one creature. Duration: sustained, 1 minute at most. Magic domain spell. The target becomes a vessel for raw divine magic and gains a +1 status bonus to saves. Whenever one of your spell slots powers a spell you cast, this spell is Sustained automatically, and until your next turn starts the target has resistance to damage from spells equal to that spell's rank."
+          }
+        }
+      ],
+      "summary": "Rank 1 focus spell (uncommon, manipulate). 1 action. Range touch; one creature. Duration: sustained, 1 minute at most. Magic domain spell. The target becomes a vessel for raw divine magic and gains a +1 status bonus to saves."
+    },
+    {
       "filters": { "focus_rank": 3, "kind": "focus", "step": "spells" },
       "id": "malicious-shadow",
       "label": "Malicious Shadow",
@@ -3709,6 +4303,24 @@
         }
       ],
       "summary": "Rank 3 focus spell (uncommon, concentrate, hex, manipulate, shadow). 2 actions. Range 30 feet; one creature. Defense: AC. Duration: sustained, 1 minute at most. Hex of the lesson of shadow."
+    },
+    {
+      "filters": { "focus_rank": 4, "kind": "focus", "step": "advanced_domain_spells" },
+      "id": "malignant-sustenance",
+      "label": "Malignant Sustenance",
+      "offeredWhen": { "derived": "has_domain_undeath" },
+      "rows": [
+        {
+          "list": "spells",
+          "values": {
+            "kind": "focus",
+            "name": "Malignant Sustenance",
+            "rank": 4,
+            "text": "2 actions. Range touch; one willing undead creature. Duration: 1 minute. Advanced undeath domain spell. A seed of void energy in the target renews its unnatural vigor: it has fast healing 7. Heightened (+1): fast healing 2 higher."
+          }
+        }
+      ],
+      "summary": "Rank 4 focus spell (uncommon, concentrate, manipulate, void). 2 actions. Range touch; one willing undead creature. Duration: 1 minute. Advanced undeath domain spell. A seed of void energy in the target renews its unnatural vigor: it has fast healing 7. Heightened (+1): fast healing 2 higher."
     },
     {
       "filters": {
@@ -4050,6 +4662,24 @@
       "summary": "Rank 5 spell (primal; concentrate, manipulate, morph). 2 actions. Range 30 feet; up to 5 willing creatures. Duration: 1 minute."
     },
     {
+      "filters": { "focus_rank": 1, "kind": "focus", "step": "domain_spells" },
+      "id": "moonbeam",
+      "label": "Moonbeam",
+      "offeredWhen": { "derived": "has_domain_moon" },
+      "rows": [
+        {
+          "list": "spells",
+          "values": {
+            "kind": "focus",
+            "name": "Moonbeam",
+            "rank": 1,
+            "text": "2 actions. Range 120 feet; one creature. Defense: AC. Moon domain spell. A beam of moonlight shoots out; roll a spell attack. It deals 2d6 fire damage that counts as silver for weaknesses, resistances and the like. Critical success: double damage and dazzled for 1 minute. Success: full damage and dazzled for 1 round. Heightened (+1): the damage rises by 1d6."
+          }
+        }
+      ],
+      "summary": "Rank 1 focus spell (uncommon, attack, concentrate, fire, light, manipulate). 2 actions. Range 120 feet; one creature. Defense: AC. Moon domain spell. A beam of moonlight shoots out; roll a spell attack. It deals 2d6 fire damage that counts as silver for weaknesses, resistances and the like."
+    },
+    {
       "filters": { "kind": "spell", "rank": 4, "step": "spells", "traditions": ["arcane", "primal"] },
       "id": "mountain-resilience",
       "label": "Mountain Resilience",
@@ -4091,6 +4721,24 @@
       "summary": "Rank 1 spell (arcane, divine, occult, primal; concentrate, manipulate). 2 actions. Duration: until your next daily preparations. Shimmering magic wraps you, giving a +1 item bonus to AC with a Dexterity cap of +5; your AC uses your unarmored proficiency while it lasts."
     },
     {
+      "filters": { "focus_rank": 4, "kind": "focus", "step": "advanced_domain_spells" },
+      "id": "mystic-beacon",
+      "label": "Mystic Beacon",
+      "offeredWhen": { "derived": "has_domain_magic" },
+      "rows": [
+        {
+          "list": "spells",
+          "values": {
+            "kind": "focus",
+            "name": "Mystic Beacon",
+            "rank": 4,
+            "text": "1 action. Range 30 feet; one willing creature. Duration: until your next turn starts. Advanced magic domain spell. The next spell the target casts that deals damage or restores Hit Points before your next turn starts does its initial damage or healing as though heightened 1 rank higher; ongoing effects and everything else stay at its real rank. The spell ends once the target casts it."
+          }
+        }
+      ],
+      "summary": "Rank 4 focus spell (uncommon, manipulate). 1 action. Range 30 feet; one willing creature. Duration: until your next turn starts. Advanced magic domain spell."
+    },
+    {
       "filters": { "kind": "spell", "rank": 10, "step": "spells", "traditions": ["primal"] },
       "id": "nature-incarnate",
       "label": "Nature Incarnate",
@@ -4107,6 +4755,24 @@
         }
       ],
       "summary": "Rank 10 spell (primal; concentrate, manipulate, polymorph). 2 actions. Duration: 1 minute. You become a Medium plant incarnation (plant trait) or a Gargantuan kaiju (beast trait, 30-by-30-foot space), and can Dismiss it."
+    },
+    {
+      "filters": { "focus_rank": 4, "kind": "focus", "step": "advanced_domain_spells" },
+      "id": "natures-bounty",
+      "label": "Nature's Bounty",
+      "offeredWhen": { "derived": "has_domain_nature" },
+      "rows": [
+        {
+          "list": "spells",
+          "values": {
+            "kind": "focus",
+            "name": "Nature's Bounty",
+            "rank": 4,
+            "text": "1 action. Requirement: you have a free hand. Advanced nature domain spell. A raw fruit or vegetable of your choice, about palm-sized, appears in your hand. A creature that eats it with an Interact action regains 3d10+12 Hit Points and is fed as though by a meal. Left uneaten, it crumbles to dust after 1 minute. Heightened (+1): 6 more Hit Points."
+          }
+        }
+      ],
+      "summary": "Rank 4 focus spell (uncommon, manipulate, plant, vitality). 1 action. Requirement: you have a free hand. Advanced nature domain spell. A raw fruit or vegetable of your choice, about palm-sized, appears in your hand."
     },
     {
       "filters": { "kind": "spell", "rank": 5, "step": "spells", "traditions": ["primal"] },
@@ -4289,6 +4955,24 @@
       "summary": "Rank 4 spell (arcane, divine, occult; concentrate, curse, manipulate, mental, misfortune). 2 actions. Range touch; one creature. Defense: Will. You curse the target so that its presence grates on others. Critical success: unaffected."
     },
     {
+      "filters": { "focus_rank": 1, "kind": "focus", "step": "domain_spells" },
+      "id": "overstuff",
+      "label": "Overstuff",
+      "offeredWhen": { "derived": "has_domain_indulgence" },
+      "rows": [
+        {
+          "list": "spells",
+          "values": {
+            "kind": "focus",
+            "name": "Overstuff",
+            "rank": 1,
+            "text": "2 actions. Range 30 feet; one living creature. Defense: Fortitude. Indulgence domain spell. A flood of food and drink fills the target, giving it a full meal's nourishment. While sickened by this spell, its Speed takes a -10-foot status penalty. Critical success: no effect. Success: sickened 1, and an action spent to end it succeeds automatically. Failure: sickened 1. Critical failure: sickened 2."
+          }
+        }
+      ],
+      "summary": "Rank 1 focus spell (uncommon, concentrate, manipulate). 2 actions. Range 30 feet; one living creature. Defense: Fortitude. Indulgence domain spell. A flood of food and drink fills the target, giving it a full meal's nourishment."
+    },
+    {
       "filters": { "kind": "spell", "rank": 9, "step": "spells", "traditions": ["divine", "occult"] },
       "id": "overwhelming-presence",
       "label": "Overwhelming Presence",
@@ -4401,6 +5085,42 @@
         }
       ],
       "summary": "Rank 2 spell (arcane, divine, occult, primal; concentrate, manipulate). 2 actions. Range touch; one corpse. Duration: until your next daily preparations. The corpse doesn't decay and can't be made into an undead."
+    },
+    {
+      "filters": { "focus_rank": 4, "kind": "focus", "step": "advanced_domain_spells" },
+      "id": "perfected-body",
+      "label": "Perfected Body",
+      "offeredWhen": { "derived": "has_domain_perfection" },
+      "rows": [
+        {
+          "list": "spells",
+          "values": {
+            "kind": "focus",
+            "name": "Perfected Body",
+            "rank": 4,
+            "text": "Reaction. Trigger: you fail or critically fail a save against an effect with the morph, poison or polymorph trait, or one imposing clumsy, doomed, enfeebled, petrified or sickened. Advanced perfection domain spell. Your flawless body holds up a little better: a critical failure becomes a failure, or a failure a success."
+          }
+        }
+      ],
+      "summary": "Rank 4 focus spell (uncommon, concentrate). Reaction. Trigger: you fail or critically fail a save against an effect with the morph, poison or polymorph trait, or one imposing clumsy, doomed, enfeebled, petrified or sickened. Advanced perfection domain spell."
+    },
+    {
+      "filters": { "focus_rank": 1, "kind": "focus", "step": "domain_spells" },
+      "id": "perfected-mind",
+      "label": "Perfected Mind",
+      "offeredWhen": { "derived": "has_domain_perfection" },
+      "rows": [
+        {
+          "list": "spells",
+          "values": {
+            "kind": "focus",
+            "name": "Perfected Mind",
+            "rank": 1,
+            "text": "1 action. Perfection domain spell. You meditate on perfection and clear your mind. Pick one mental effect on you that called for a Will save and attempt a new Will save against it; use the new result if it is no worse than the first, otherwise nothing happens. You can use this spell against a given effect only once."
+          }
+        }
+      ],
+      "summary": "Rank 1 focus spell (uncommon, concentrate). 1 action. Perfection domain spell. You meditate on perfection and clear your mind."
     },
     {
       "filters": { "focus_rank": 3, "kind": "focus", "step": "spells" },
@@ -4730,6 +5450,24 @@
       "summary": "Rank 7 spell (occult; concentrate, incapacitation, manipulate, mental, possession, uncommon). 2 actions. Range 30 feet; one living creature. Defense: Will. Duration: 1 minute. Your mind and soul enter the target to take it over; you may use any result kinder to it than its roll."
     },
     {
+      "filters": { "focus_rank": 4, "kind": "focus", "step": "advanced_domain_spells" },
+      "id": "precious-metals",
+      "label": "Precious Metals",
+      "offeredWhen": { "derived": "has_domain_wealth" },
+      "rows": [
+        {
+          "list": "spells",
+          "values": {
+            "kind": "focus",
+            "name": "Precious Metals",
+            "rank": 4,
+            "text": "1 action. Range touch; a metal weapon or shield, metal armor, or up to 1 Bulk of loose metal (coins, metal-tipped ammunition and the like). Duration: 1 minute. Advanced wealth domain spell. Your patron turns base metal precious: the target's metal becomes cold iron, copper, gold, iron, silver or steel; at spell rank 8 or higher, adamantine and dawnsilver are options too. Copper, gold or silver drops its Hardness to 1; any other choice raises its Hardness to 10 if it was lower. The item deals damage as its new material (a steel sword made cold iron hits a cold iron weakness), and the GM may give it other traits of that material. The change is plainly magical and temporary, so its value doesn't change; copper coins made gold buy nothing more. Heightened (+1): a raised Hardness is 2 higher."
+          }
+        }
+      ],
+      "summary": "Rank 4 focus spell (uncommon, manipulate, metal). 1 action. Range touch; a metal weapon or shield, metal armor, or up to 1 Bulk of loose metal (coins, metal-tipped ammunition and the like). Duration: 1 minute. Advanced wealth domain spell."
+    },
+    {
       "filters": {
         "kind": "cantrip",
         "rank": 0,
@@ -4824,6 +5562,60 @@
       "summary": "Rank 1 focus spell (uncommon, aura, manipulate). 1 action. Area a 5-foot emanation around you. Duration: sustained, 1 minute at most. School spell of ars grammatica. A ring of glyphs gives you and your allies in the area a +1 status bonus to AC."
     },
     {
+      "filters": { "focus_rank": 1, "kind": "focus", "step": "domain_spells" },
+      "id": "protectors-sacrifice",
+      "label": "Protector's Sacrifice",
+      "offeredWhen": { "derived": "has_domain_protection" },
+      "rows": [
+        {
+          "list": "spells",
+          "values": {
+            "kind": "focus",
+            "name": "Protector's Sacrifice",
+            "rank": 1,
+            "text": "Reaction. Trigger: damage hits an ally within 30 feet. Range 30 feet. Protection domain spell. You take your ally's pain on yourself: the damage it would take drops by 3, and you take that 3 instead, with none of your immunities, weaknesses, resistances and the like applying. You suffer none of the conditions or other effects of what hurt your ally (a venomous bite's poison, say), and your ally still suffers them even if you take all the damage. Heightened (+1): 3 more damage redirected."
+          }
+        }
+      ],
+      "summary": "Rank 1 focus spell (uncommon, manipulate). Reaction. Trigger: damage hits an ally within 30 feet. Range 30 feet. Protection domain spell."
+    },
+    {
+      "filters": { "focus_rank": 4, "kind": "focus", "step": "advanced_domain_spells" },
+      "id": "protectors-sphere",
+      "label": "Protector's Sphere",
+      "offeredWhen": { "derived": "has_domain_protection" },
+      "rows": [
+        {
+          "list": "spells",
+          "values": {
+            "kind": "focus",
+            "name": "Protector's Sphere",
+            "rank": 4,
+            "text": "2 actions. Area a 15-foot emanation. Duration: sustained, 1 minute at most. Advanced protection domain spell. A shielding aura spreads from you: you have resistance 3 to all damage, and so do your allies while in the aura. Heightened (+1): the resistance rises by 1."
+          }
+        }
+      ],
+      "summary": "Rank 4 focus spell (uncommon, aura, concentrate, manipulate). 2 actions. Area a 15-foot emanation. Duration: sustained, 1 minute at most. Advanced protection domain spell. A shielding aura spreads from you: you have resistance 3 to all damage, and so do your allies while in the aura."
+    },
+    {
+      "filters": { "focus_rank": 4, "kind": "focus", "step": "advanced_domain_spells" },
+      "id": "pulse-of-civilization",
+      "label": "Pulse of Civilization",
+      "offeredWhen": { "derived": "has_domain_cities" },
+      "rows": [
+        {
+          "list": "spells",
+          "values": {
+            "kind": "focus",
+            "name": "Pulse of Civilization",
+            "rank": 4,
+            "text": "2 actions. Range 25 miles. Duration: 8 hours. Advanced cities domain spell. You feel the life of every settlement in range and learn their names. On Lore checks to Recall Knowledge about them, and on checks to Gather Information in or about them, you get a +2 status bonus, and your proficiency bonus equals your level even when untrained. As you cast it, you can at once Recall Knowledge about one of them with the Lore skill named for that settlement, with the bonus. Casting it again ends the earlier casting. Heightened (5th): range 100 miles. Heightened (7th): range 500 miles, and the bonus is +3."
+          }
+        }
+      ],
+      "summary": "Rank 4 focus spell (uncommon, concentrate, manipulate, scrying). 2 actions. Range 25 miles. Duration: 8 hours. Advanced cities domain spell. You feel the life of every settlement in range and learn their names."
+    },
+    {
       "filters": { "kind": "spell", "rank": 1, "step": "spells", "traditions": ["arcane", "primal"] },
       "id": "pummeling-rubble",
       "label": "Pummeling Rubble",
@@ -4858,6 +5650,24 @@
         }
       ],
       "summary": "Rank 8 spell (primal; air, concentrate, manipulate). 3 actions. Range 100 feet; area a cylinder 30 feet in radius and 100 feet tall. Duration: sustained, 1 minute at most. A cyclone with a fierce downdraft fills the area. Flying creatures in it drop 40 feet."
+    },
+    {
+      "filters": { "focus_rank": 1, "kind": "focus", "step": "domain_spells" },
+      "id": "pushing-gust",
+      "label": "Pushing Gust",
+      "offeredWhen": { "derived": "has_domain_air" },
+      "rows": [
+        {
+          "list": "spells",
+          "values": {
+            "kind": "focus",
+            "name": "Pushing Gust",
+            "rank": 1,
+            "text": "2 actions. Range 500 feet; one creature. Defense: Fortitude. Air domain spell. You shove the target with a hard blast of wind. Critical success: no effect. Success: it is pushed 5 feet away from you. Failure: it is pushed 10 feet away. Critical failure: it is pushed 10 feet away and knocked prone."
+          }
+        }
+      ],
+      "summary": "Rank 1 focus spell (uncommon, air, concentrate, manipulate). 2 actions. Range 500 feet; one creature. Defense: Fortitude. Air domain spell. You shove the target with a hard blast of wind. Critical success: no effect. Success: it is pushed 5 feet away from you. Failure: it is pushed 10 feet away."
     },
     {
       "filters": { "kind": "spell", "rank": 8, "step": "spells", "traditions": ["arcane", "occult"] },
@@ -4937,6 +5747,24 @@
       "summary": "Cantrip (arcane, divine, occult, primal; concentrate, detection, manipulate). 1 minute to cast. Range 30 feet; one object. You study the object's aura, and when the casting ends you know whether it is magical."
     },
     {
+      "filters": { "focus_rank": 1, "kind": "focus", "step": "domain_spells" },
+      "id": "read-fate",
+      "label": "Read Fate",
+      "offeredWhen": { "derived": "has_domain_fate" },
+      "rows": [
+        {
+          "list": "spells",
+          "values": {
+            "kind": "focus",
+            "name": "Read Fate",
+            "rank": 1,
+            "text": "2 actions. Range 30 feet; one creature other than you. Fate domain spell. You look into the target's near future: the next day for most ordinary creatures, the next hour or less for one apt to see a lot happen quickly (an adventurer, say). You learn one cryptic word tied to its fate in that time. Fate is hard to read and the word may not mean what it seems; often it makes sense only afterward. The GM secretly rolls a DC 6 flat check; on a failure, or if the creature's fate is too unsettled, the word is \"inconclusive\". In any case, the target is then temporarily immune for 24 hours."
+          }
+        }
+      ],
+      "summary": "Rank 1 focus spell (uncommon, concentrate, manipulate, prediction). 2 actions. Range 30 feet; one creature other than you. Fate domain spell."
+    },
+    {
       "filters": { "kind": "spell", "rank": 4, "step": "spells", "traditions": ["divine", "occult"] },
       "id": "read-omens",
       "label": "Read Omens",
@@ -4953,6 +5781,24 @@
         }
       ],
       "summary": "Rank 4 spell (divine, occult; concentrate, manipulate, prediction, uncommon). 10 minutes to cast. You glimpse what is coming."
+    },
+    {
+      "filters": { "focus_rank": 4, "kind": "focus", "step": "advanced_domain_spells" },
+      "id": "rebuke-death",
+      "label": "Rebuke Death",
+      "offeredWhen": { "derived": "has_domain_healing" },
+      "rows": [
+        {
+          "list": "spells",
+          "values": {
+            "kind": "focus",
+            "name": "Rebuke Death",
+            "rank": 4,
+            "text": "1 to 3 actions. Area a 20-foot emanation; one living creature for each action spent. Advanced healing domain spell. You pull creatures back from the brink: each target regains 3d6 Hit Points, and a target that was dying doesn't raise its wounded value for recovering this way. Heightened (+1): 1d6 more healing."
+          }
+        }
+      ],
+      "summary": "Rank 4 focus spell (uncommon, concentrate, healing, manipulate, vitality). 1 to 3 actions. Area a 20-foot emanation; one living creature for each action spent. Advanced healing domain spell."
     },
     {
       "filters": { "kind": "spell", "rank": 7, "step": "spells", "traditions": ["divine", "primal"] },
@@ -5070,6 +5916,24 @@
         }
       ],
       "summary": "Rank 5 ritual (healing, uncommon). Cast: 1 day. Cost: gems worth 75 gp × the target's level. 2 secondary casters. Checks: Religion (expert), then Medicine and Society. Range 10 feet; one creature of up to 10th level dead under a year, body present, mostly whole."
+    },
+    {
+      "filters": { "focus_rank": 4, "kind": "focus", "step": "advanced_domain_spells" },
+      "id": "retributive-pain",
+      "label": "Retributive Pain",
+      "offeredWhen": { "derived": "has_domain_pain" },
+      "rows": [
+        {
+          "list": "spells",
+          "values": {
+            "kind": "focus",
+            "name": "Retributive Pain",
+            "rank": 4,
+            "text": "Reaction. Trigger: you take damage from a creature in range. Range 30 feet; that creature. Defense: basic Fortitude. Advanced pain domain spell. You throw your pain back at the one who caused it: the target takes half the triggering damage as mental damage."
+          }
+        }
+      ],
+      "summary": "Rank 4 focus spell (uncommon, manipulate, mental, nonlethal). Reaction. Trigger: you take damage from a creature in range. Range 30 feet; that creature. Defense: basic Fortitude. Advanced pain domain spell."
     },
     {
       "filters": { "kind": "spell", "rank": 7, "step": "spells", "traditions": ["arcane", "occult"] },
@@ -5272,6 +6136,24 @@
       "summary": "Rank 3 spell (arcane, divine, primal; concentrate, manipulate). 3 actions. Range touch; area a stretch of terrain 10 feet wide, 10 feet tall and 60 feet long. Duration: sustained, 1 minute at most."
     },
     {
+      "filters": { "focus_rank": 4, "kind": "focus", "step": "advanced_domain_spells" },
+      "id": "safeguard-secret",
+      "label": "Safeguard Secret",
+      "offeredWhen": { "derived": "has_domain_secrecy" },
+      "rows": [
+        {
+          "list": "spells",
+          "values": {
+            "kind": "focus",
+            "name": "Safeguard Secret",
+            "rank": 4,
+            "text": "2 actions. Range 30 feet; you and as many willing allies as you like. Duration: 1 hour. Advanced secrecy domain spell. You lock a secret away from spies. Name one piece of information some of the targets know, such as where the stolen treasure lies or the password to a guild house. Those who know it get a +4 status bonus to skill checks to hide it (usually Deception), to saves against spells that try to pull that information from them, and against effects that would force them to reveal it. Casting it again ends your earlier safeguard secret."
+          }
+        }
+      ],
+      "summary": "Rank 4 focus spell (uncommon, concentrate, manipulate, mental). 2 actions. Range 30 feet; you and as many willing allies as you like. Duration: 1 hour. Advanced secrecy domain spell. You lock a secret away from spies."
+    },
+    {
       "filters": { "kind": "spell", "rank": 1, "step": "spells", "traditions": ["divine", "occult"] },
       "id": "sanctuary",
       "label": "Sanctuary",
@@ -5288,6 +6170,42 @@
         }
       ],
       "summary": "Rank 1 spell (divine, occult; concentrate, manipulate). 2 actions. Range touch; one creature. Duration: 1 minute. A ward discourages attacks on the target: a creature must attempt a Will save each time it tries to attack the target. The spell ends if the target uses a hostile action."
+    },
+    {
+      "filters": { "focus_rank": 1, "kind": "focus", "step": "domain_spells" },
+      "id": "savor-the-sting",
+      "label": "Savor the Sting",
+      "offeredWhen": { "derived": "has_domain_pain" },
+      "rows": [
+        {
+          "list": "spells",
+          "values": {
+            "kind": "focus",
+            "name": "Savor the Sting",
+            "rank": 1,
+            "text": "1 action. Range touch; one creature. Defense: Will. Pain domain spell. You hurt the target and relish its suffering: 1d4 mental damage and 1d4 persistent mental damage. While it takes persistent damage from this spell, your attack rolls and skill checks against it get a +1 status bonus. Critical success: no effect. Success: half the initial damage and no persistent damage. Failure: full initial and persistent damage. Critical failure: double initial and persistent damage. Heightened (+1): 1d4 more initial damage and 1d4 more persistent damage."
+          }
+        }
+      ],
+      "summary": "Rank 1 focus spell (uncommon, manipulate, mental, nonlethal). 1 action. Range touch; one creature. Defense: Will. Pain domain spell. You hurt the target and relish its suffering: 1d4 mental damage and 1d4 persistent mental damage."
+    },
+    {
+      "filters": { "focus_rank": 1, "kind": "focus", "step": "domain_spells" },
+      "id": "scholarly-recollection",
+      "label": "Scholarly Recollection",
+      "offeredWhen": { "derived": "has_domain_knowledge" },
+      "rows": [
+        {
+          "list": "spells",
+          "values": {
+            "kind": "focus",
+            "name": "Scholarly Recollection",
+            "rank": 1,
+            "text": "Reaction. Trigger: you Seek with a Perception check, or Recall Knowledge with a skill you are trained in. Knowledge domain spell. A brief prayer points your thoughts the right way: the GM rolls the check twice and keeps the higher result."
+          }
+        }
+      ],
+      "summary": "Rank 1 focus spell (uncommon, fortune). Reaction. Trigger: you Seek with a Perception check, or Recall Knowledge with a skill you are trained in. Knowledge domain spell. A brief prayer points your thoughts the right way: the GM rolls the check twice and keeps the higher result."
     },
     {
       "filters": { "kind": "spell", "rank": 5, "step": "spells", "traditions": ["arcane", "divine", "occult"] },
@@ -5468,6 +6386,24 @@
         }
       ],
       "summary": "Rank 2 spell (divine; concentrate, manipulate). 2 actions. Range 30 feet; one creature. Duration: 10 minutes. You bind the target's life to yours. It takes half of any Hit Point damage, and you take the rest, applying none of your resistances, weaknesses or other abilities to it."
+    },
+    {
+      "filters": { "focus_rank": 4, "kind": "focus", "step": "advanced_domain_spells" },
+      "id": "shared-nightmare",
+      "label": "Shared Nightmare",
+      "offeredWhen": { "derived": "has_domain_nightmares" },
+      "rows": [
+        {
+          "list": "spells",
+          "values": {
+            "kind": "focus",
+            "name": "Shared Nightmare",
+            "rank": 4,
+            "text": "2 actions. Range 30 feet; one creature. Defense: Will. Duration: varies. Advanced nightmares domain spell. Your mind touches the target's and you trade disturbing visions; its save decides which of you is confused. Critical success: you become confused for 1 round. Success: you spend the first action of your next turn confused, then act normally. Failure: for 1 minute, the target is confused for the first action of every turn it takes. Critical failure: the target is confused for 1 minute."
+          }
+        }
+      ],
+      "summary": "Rank 4 focus spell (uncommon, concentrate, emotion, incapacitation, manipulate, mental). 2 actions. Range 30 feet; one creature. Defense: Will. Duration: varies. Advanced nightmares domain spell."
     },
     {
       "filters": { "kind": "spell", "rank": 2, "step": "spells", "traditions": ["occult", "primal"] },
@@ -5737,6 +6673,24 @@
         }
       ],
       "summary": "Rank 7 focus spell (uncommon, composition, concentrate, emotion, healing, manipulate, mental). 2 actions. Range 30 feet; you and up to 9 allies. Your muse calms the targets."
+    },
+    {
+      "filters": { "focus_rank": 1, "kind": "focus", "step": "domain_spells" },
+      "id": "soothing-words",
+      "label": "Soothing Words",
+      "offeredWhen": { "derived": "has_domain_family" },
+      "rows": [
+        {
+          "list": "spells",
+          "values": {
+            "kind": "focus",
+            "name": "Soothing Words",
+            "rank": 1,
+            "text": "1 action. Range 30 feet; one ally. Duration: 1 minute. Family domain spell. Your calm, even voice steadies the target: it gets a +1 status bonus to Will saves, +2 against emotion effects. As you cast it, you can also attempt to counteract an emotion effect affecting it. Heightened (5th): +2 to Will saves, +3 against emotion effects."
+          }
+        }
+      ],
+      "summary": "Rank 1 focus spell (uncommon, concentrate, emotion, mental). 1 action. Range 30 feet; one ally. Duration: 1 minute. Family domain spell. Your calm, even voice steadies the target: it gets a +1 status bonus to Will saves, +2 against emotion effects."
     },
     {
       "filters": { "kind": "spell", "rank": 2, "step": "spells", "traditions": ["divine", "occult", "primal"] },
@@ -6031,6 +6985,24 @@
         }
       ],
       "summary": "Rank 5 spell (arcane, occult; concentrate, incapacitation, linguistic, manipulate, mental, subtle). 2 actions. Range 30 feet; one creature. Defense: Will. Duration: varies. You plant a suggestion deep in the target's mind, to act on when a trigger you name happens."
+    },
+    {
+      "filters": { "focus_rank": 1, "kind": "focus", "step": "domain_spells" },
+      "id": "sudden-shift",
+      "label": "Sudden Shift",
+      "offeredWhen": { "derived": "has_domain_trickery" },
+      "rows": [
+        {
+          "list": "spells",
+          "values": {
+            "kind": "focus",
+            "name": "Sudden Shift",
+            "rank": 1,
+            "text": "Reaction. Trigger: a foe's melee attack misses you. Duration: until your next turn ends. Trickery domain spell. You slip out of danger and veil yourself: you Step, and are concealed while the spell lasts."
+          }
+        }
+      ],
+      "summary": "Rank 1 focus spell (uncommon, manipulate). Reaction. Trigger: a foe's melee attack misses you. Duration: until your next turn ends. Trickery domain spell. You slip out of danger and veil yourself: you Step, and are concealed while the spell lasts."
     },
     {
       "filters": { "kind": "spell", "rank": 4, "step": "spells", "traditions": ["arcane", "occult"] },
@@ -6344,6 +7316,24 @@
       "summary": "Rank 1 spell (arcane, occult; concentrate, fortune). 1 action. Duration: until the end of your turn. Your next attack roll this turn is rolled twice, keeping the better result. That roll disregards circumstance penalties and needs no flat check against a concealed or hidden target."
     },
     {
+      "filters": { "focus_rank": 1, "kind": "focus", "step": "domain_spells" },
+      "id": "sweet-dream",
+      "label": "Sweet Dream",
+      "offeredWhen": { "derived": "has_domain_dreams" },
+      "rows": [
+        {
+          "list": "spells",
+          "values": {
+            "kind": "focus",
+            "name": "Sweet Dream",
+            "rank": 1,
+            "text": "2 actions. Range 30 feet; one willing creature. Duration: 1 hour. Dreams domain spell. Gentle words lull the target to sleep: it falls unconscious if it wasn't already, and dreams a dream you pick, clearly enough that it can wake whenever it likes. If it wakes before sleeping 1 minute, the spell ends. Insight: a +1 status bonus to Intelligence-based skill checks. Glamor: a +1 status bonus to Charisma-based skill checks. Voyaging: a +5-foot status bonus to Speed. Casting it again ends your earlier sweet dream. Heightened (4th): insight or glamor gives +2. Heightened (7th): +3."
+          }
+        }
+      ],
+      "summary": "Rank 1 focus spell (uncommon, auditory, concentrate, linguistic, manipulate, mental, sleep). 2 actions. Range 30 feet; one willing creature. Duration: 1 hour. Dreams domain spell."
+    },
+    {
       "filters": { "focus_rank": 5, "kind": "focus", "step": "spells" },
       "id": "symphony-of-the-unfettered-heart",
       "label": "Symphony of the Unfettered Heart",
@@ -6402,6 +7392,24 @@
         }
       ],
       "summary": "Rank 1 spell (arcane, primal; air, concentrate, manipulate). 2 actions. Duration: 1 hour. A wind at your back carries you along, and your Speed gains a +10-foot status bonus. Heightened (2nd): 8 hours."
+    },
+    {
+      "filters": { "focus_rank": 4, "kind": "focus", "step": "advanced_domain_spells" },
+      "id": "take-its-course",
+      "label": "Take its Course",
+      "offeredWhen": { "derived": "has_domain_indulgence" },
+      "rows": [
+        {
+          "list": "spells",
+          "values": {
+            "kind": "focus",
+            "name": "Take its Course",
+            "rank": 4,
+            "text": "2 actions. Range touch; one creature. Defense: Will. Advanced indulgence domain spell. You hurry the target past an affliction, or make it worse. The spell pushes along one disease, poison or persistent poison damage on the target (of several, you choose among those you know of; otherwise the GM picks at random). An unwilling target can negate it with a Will save. Affliction: the target attempts its next save against the affliction at once, with a +2 status bonus or -2 status penalty, as you choose. Persistent poison: you can make the target take that damage now as well as at the end of its next turn, and either way it attempts an extra flat check to end it, with a DC of 5 or 20, your choice, instead of the usual. Heightened (7th): you can progress every affliction and persistent poison damage on the target that qualifies."
+          }
+        }
+      ],
+      "summary": "Rank 4 focus spell (uncommon, concentrate, fortune). 2 actions. Range touch; one creature. Defense: Will. Advanced indulgence domain spell. You hurry the target past an affliction, or make it worse."
     },
     {
       "filters": { "kind": "spell", "rank": 4, "step": "spells", "traditions": ["divine", "occult"] },
@@ -6566,6 +7574,24 @@
       "summary": "Rank 6 spell (arcane, occult; concentrate, manipulate, teleportation, uncommon). Cast: 10 minutes. Range 100 miles; you and up to 4 willing creatures or creature-sized objects you touch."
     },
     {
+      "filters": { "focus_rank": 4, "kind": "focus", "step": "advanced_domain_spells" },
+      "id": "tempt-fate",
+      "label": "Tempt Fate",
+      "offeredWhen": { "derived": "has_domain_fate" },
+      "rows": [
+        {
+          "list": "spells",
+          "values": {
+            "kind": "focus",
+            "name": "Tempt Fate",
+            "rank": 4,
+            "text": "Reaction. Trigger: you or an ally in range attempts a save. Range 120 feet; the triggering creature. Advanced fate domain spell. You push fate to an extreme, good or bad. The target gets a +1 status bonus to that save; a success becomes a critical success, and a failure becomes a critical failure that abilities which normally soften critical failures can't soften. If the triggering effect lacks either a critical success or a critical failure outcome, the spell fails, but you don't spend the Focus Point. Heightened (8th): the bonus is +2."
+          }
+        }
+      ],
+      "summary": "Rank 4 focus spell (uncommon, fortune, manipulate). Reaction. Trigger: you or an ally in range attempts a save. Range 120 feet; the triggering creature. Advanced fate domain spell. You push fate to an extreme, good or bad."
+    },
+    {
       "filters": { "kind": "spell", "rank": 1, "step": "spells", "traditions": ["arcane", "primal"] },
       "id": "thunderstrike",
       "label": "Thunderstrike",
@@ -6582,6 +7608,78 @@
         }
       ],
       "summary": "Rank 1 spell (arcane, primal; concentrate, electricity, manipulate, sonic). 2 actions. Range 120 feet; one creature. Defense: basic Reflex. Lightning cracks down on the target with a clap of thunder: 1d12 electricity damage plus 1d4 sonic damage."
+    },
+    {
+      "filters": { "focus_rank": 1, "kind": "focus", "step": "domain_spells" },
+      "id": "tidal-surge",
+      "label": "Tidal Surge",
+      "offeredWhen": { "derived": "has_domain_water" },
+      "rows": [
+        {
+          "list": "spells",
+          "values": {
+            "kind": "focus",
+            "name": "Tidal Surge",
+            "rank": 1,
+            "text": "1 action. Range 60 feet; one creature. Water domain spell. A great wave carries the target up to 10 feet along the ground, any direction you like, or up to 20 feet through water. A target that doesn't want to move can resist with a Fortitude save, staying put on a success."
+          }
+        }
+      ],
+      "summary": "Rank 1 focus spell (uncommon, manipulate, water). 1 action. Range 60 feet; one creature. Water domain spell. A great wave carries the target up to 10 feet along the ground, any direction you like, or up to 20 feet through water."
+    },
+    {
+      "filters": { "focus_rank": 1, "kind": "focus", "step": "domain_spells" },
+      "id": "touch-of-obedience",
+      "label": "Touch of Obedience",
+      "offeredWhen": { "derived": "has_domain_tyranny" },
+      "rows": [
+        {
+          "list": "spells",
+          "values": {
+            "kind": "focus",
+            "name": "Touch of Obedience",
+            "rank": 1,
+            "text": "1 action. Range touch; one living creature. Defense: Will. Duration: varies. Tyranny domain spell. Your commanding touch wears down the target's will. Whatever the result, it is then temporarily immune for 1 hour. Critical success: no effect. Success: stupefied 1 until your next turn ends. Failure: stupefied 2 until your next turn ends. Critical failure: stupefied 2 for 1 minute, and it drops to its knees, prone."
+          }
+        }
+      ],
+      "summary": "Rank 1 focus spell (uncommon, manipulate, mental). 1 action. Range touch; one living creature. Defense: Will. Duration: varies. Tyranny domain spell. Your commanding touch wears down the target's will. Whatever the result, it is then temporarily immune for 1 hour. Critical success: no effect."
+    },
+    {
+      "filters": { "focus_rank": 4, "kind": "focus", "step": "advanced_domain_spells" },
+      "id": "touch-of-the-moon",
+      "label": "Touch of the Moon",
+      "offeredWhen": { "derived": "has_domain_moon" },
+      "rows": [
+        {
+          "list": "spells",
+          "values": {
+            "kind": "focus",
+            "name": "Touch of the Moon",
+            "rank": 4,
+            "text": "1 action. Range touch; one creature. Duration: 1 minute. Advanced moon domain spell. A glowing moon sign marks the target's forehead, and it sheds dim light in a 20-foot radius. It gains the benefit of a moon phase, starting at the new moon and advancing one phase whenever one of its turns ends, and back to new after waning. New: nothing. Waxing: +1 status bonus to attack rolls, +4 status bonus to damage rolls. Full: +1 status bonus to AC, attack rolls and saves, +4 status bonus to damage rolls. Waning: +1 status bonus to saves and AC."
+          }
+        }
+      ],
+      "summary": "Rank 4 focus spell (uncommon, light, manipulate). 1 action. Range touch; one creature. Duration: 1 minute. Advanced moon domain spell. A glowing moon sign marks the target's forehead, and it sheds dim light in a 20-foot radius."
+    },
+    {
+      "filters": { "focus_rank": 1, "kind": "focus", "step": "domain_spells" },
+      "id": "touch-of-undeath",
+      "label": "Touch of Undeath",
+      "offeredWhen": { "derived": "has_domain_undeath" },
+      "rows": [
+        {
+          "list": "spells",
+          "values": {
+            "kind": "focus",
+            "name": "Touch of Undeath",
+            "rank": 1,
+            "text": "1 action. Range touch; one living creature. Defense: Fortitude. Duration: varies. Undeath domain spell. Undeath gnaws at the target's life force for 1d6 void damage. Critical success: no effect. Success: half damage. Failure: full damage, and for 1 round it regains only half the Hit Points vitality effects would give it. Critical failure: double damage, and for 1 minute it regains only half from vitality effects. Heightened (+1): 1d6 more damage."
+          }
+        }
+      ],
+      "summary": "Rank 1 focus spell (uncommon, manipulate, void). 1 action. Range touch; one living creature. Defense: Fortitude. Duration: varies. Undeath domain spell. Undeath gnaws at the target's life force for 1d6 void damage. Critical success: no effect. Success: half damage."
     },
     {
       "filters": { "kind": "spell", "rank": 5, "step": "spells", "traditions": ["arcane", "primal"] },
@@ -6638,6 +7736,24 @@
       "summary": "Rank 4 spell (arcane, occult; concentrate, manipulate, teleportation). 2 actions. Range 120 feet. You vanish and reappear in an unoccupied space you can see within range, with everything you are wearing and holding."
     },
     {
+      "filters": { "focus_rank": 4, "kind": "focus", "step": "advanced_domain_spells" },
+      "id": "travelers-transit",
+      "label": "Traveler's Transit",
+      "offeredWhen": { "derived": "has_domain_travel" },
+      "rows": [
+        {
+          "list": "spells",
+          "values": {
+            "kind": "focus",
+            "name": "Traveler's Transit",
+            "rank": 4,
+            "text": "2 actions. Duration: 5 minutes. Advanced travel domain spell. Power fills your muscles: you gain a climb Speed or a swim Speed, your choice, matching your land Speed. Heightened (5th): a fly Speed is also an option."
+          }
+        }
+      ],
+      "summary": "Rank 4 focus spell (uncommon, concentrate, manipulate). 2 actions. Duration: 5 minutes. Advanced travel domain spell. Power fills your muscles: you gain a climb Speed or a swim Speed, your choice, matching your land Speed. Heightened (5th): a fly Speed is also an option."
+    },
+    {
       "filters": { "kind": "spell", "rank": 6, "step": "spells", "traditions": ["primal"] },
       "id": "tree-of-seasons",
       "label": "Tree of Seasons",
@@ -6654,6 +7770,24 @@
         }
       ],
       "summary": "Rank 6 spell (primal; concentrate, manipulate, plant, wood). 2 actions. Range 60 feet. Duration: 1 minute. A Small tree springs from the ground in an empty space, bearing four seedpods, one for each season."
+    },
+    {
+      "filters": { "focus_rank": 4, "kind": "focus", "step": "advanced_domain_spells" },
+      "id": "tricksters-twin",
+      "label": "Trickster's Twin",
+      "offeredWhen": { "derived": "has_domain_trickery" },
+      "rows": [
+        {
+          "list": "spells",
+          "values": {
+            "kind": "focus",
+            "name": "Trickster's Twin",
+            "rank": 4,
+            "text": "2 actions. Range 30 feet; one creature. Defense: Will. Duration: 1 minute. Advanced trickery domain spell. Pick a spot within 100 feet of the target that it can see: an illusion of you that only the target sees appears there and copies everything you do. Critical success: no effect. Success: the target thinks you are at that spot and can't see you where you really are. It disbelieves the illusion at once if you take an action that makes no sense from the illusion's position, or if it attacks, touches, Seeks or otherwise deals with the illusion; a hostile action of yours against it ends the spell. Failure: as success, but at each of those events it must succeed at a Will save to disbelieve. Critical failure: as success, but it must critically succeed at the Will save to disbelieve."
+          }
+        }
+      ],
+      "summary": "Rank 4 focus spell (uncommon, concentrate, illusion, manipulate, visual). 2 actions. Range 30 feet; one creature. Defense: Will. Duration: 1 minute. Advanced trickery domain spell."
     },
     {
       "filters": { "focus_rank": 0, "kind": "focus", "step": "spells" },
@@ -6825,6 +7959,42 @@
       "summary": "Rank 7 spell (primal; concentrate, manipulate). 2 actions. Range 30 feet; up to 10 creatures. Duration: 1 hour."
     },
     {
+      "filters": { "focus_rank": 1, "kind": "focus", "step": "domain_spells" },
+      "id": "unimpeded-stride",
+      "label": "Unimpeded Stride",
+      "offeredWhen": { "derived": "has_domain_freedom" },
+      "rows": [
+        {
+          "list": "spells",
+          "values": {
+            "kind": "focus",
+            "name": "Unimpeded Stride",
+            "rank": 1,
+            "text": "1 action. Freedom domain spell. Nothing holds you: you at once escape every magical effect that has you grabbed or immobilized, unless it is of a higher rank than this spell. Then you Stride; on that move, difficult terrain and circumstance or status penalties to your Speed don't affect you."
+          }
+        }
+      ],
+      "summary": "Rank 1 focus spell (uncommon, manipulate). 1 action. Freedom domain spell. Nothing holds you: you at once escape every magical effect that has you grabbed or immobilized, unless it is of a higher rank than this spell."
+    },
+    {
+      "filters": { "focus_rank": 4, "kind": "focus", "step": "advanced_domain_spells" },
+      "id": "unity",
+      "label": "Unity",
+      "offeredWhen": { "derived": "has_domain_family" },
+      "rows": [
+        {
+          "list": "spells",
+          "values": {
+            "kind": "focus",
+            "name": "Unity",
+            "rank": 4,
+            "text": "Reaction. Trigger: a spell or ability that calls for a save targets you and at least one ally in range. Range 30 feet; each ally the triggering effect targets. Advanced family domain spell. You stand together: each target may use your saving throw modifier in place of its own against the triggering effect, deciding for itself."
+          }
+        }
+      ],
+      "summary": "Rank 4 focus spell (uncommon, concentrate, fortune). Reaction. Trigger: a spell or ability that calls for a save targets you and at least one ally in range. Range 30 feet; each ally the triggering effect targets. Advanced family domain spell."
+    },
+    {
       "filters": { "kind": "spell", "rank": 8, "step": "spells", "traditions": ["arcane", "occult"] },
       "id": "unrelenting-observation",
       "label": "Unrelenting Observation",
@@ -6935,6 +8105,24 @@
       "summary": "Rank 4 spell (arcane, occult, primal; air, concentrate, manipulate, polymorph). 2 actions. Range touch; one willing creature. Duration: 5 minutes. The target turns to vapor and becomes amorphous. Armor gives it nothing, not even an item bonus to AC, so it uses its unarmored defense proficiency."
     },
     {
+      "filters": { "focus_rank": 1, "kind": "focus", "step": "domain_spells" },
+      "id": "veil-of-confidence",
+      "label": "Veil of Confidence",
+      "offeredWhen": { "derived": "has_domain_confidence" },
+      "rows": [
+        {
+          "list": "spells",
+          "values": {
+            "kind": "focus",
+            "name": "Veil of Confidence",
+            "rank": 1,
+            "text": "1 action. Duration: 1 minute. Confidence domain spell. Self-assurance wraps around you. Your frightened value drops by 1, and any frightened value you would gain while the spell lasts is 1 lower. On a critical failure at a save against a fear effect, the spell lowers the frightened value that effect gives you, then ends."
+          }
+        }
+      ],
+      "summary": "Rank 1 focus spell (uncommon, concentrate, mental). 1 action. Duration: 1 minute. Confidence domain spell. Self-assurance wraps around you. Your frightened value drops by 1, and any frightened value you would gain while the spell lasts is 1 lower."
+    },
+    {
       "filters": { "focus_rank": 1, "kind": "focus", "step": "spells" },
       "id": "veil-of-dreams",
       "label": "Veil of Dreams",
@@ -7012,6 +8200,24 @@
       "summary": "Rank 6 spell (arcane, occult; illusion, incapacitation, manipulate, subtle, visual). 2 actions. Range 120 feet; area a 10-foot burst. Defense: Will. Duration: sustained, 1 minute at most. A throbbing pattern of light fills the area; creatures inside are dazzled."
     },
     {
+      "filters": { "focus_rank": 1, "kind": "focus", "step": "domain_spells" },
+      "id": "vibrant-thorns",
+      "label": "Vibrant Thorns",
+      "offeredWhen": { "derived": "has_domain_nature" },
+      "rows": [
+        {
+          "list": "spells",
+          "values": {
+            "kind": "focus",
+            "name": "Vibrant Thorns",
+            "rank": 1,
+            "text": "1 action. Duration: 1 minute. Nature domain spell. Bramble thorns that feed on life magic grow from your body. Each time an adjacent creature hits you with a melee attack, or any creature hits you with an unarmed attack, it takes 1 piercing damage. Whenever you cast a vitality spell, the damage is 1d6 until your next turn starts. Heightened (+1): 1 more damage, or 1d6 more after a vitality spell."
+          }
+        }
+      ],
+      "summary": "Rank 1 focus spell (uncommon, manipulate, morph, plant, wood). 1 action. Duration: 1 minute. Nature domain spell. Bramble thorns that feed on life magic grow from your body."
+    },
+    {
       "filters": { "kind": "spell", "rank": 4, "step": "spells", "traditions": ["arcane", "occult"] },
       "id": "vision-of-death",
       "label": "Vision of Death",
@@ -7046,6 +8252,24 @@
         }
       ],
       "summary": "Rank 4 spell (divine, primal; concentrate, healing, manipulate, vitality). 1 minute to cast. Duration: until your next daily preparations. Life energy shines from you for others to call on."
+    },
+    {
+      "filters": { "focus_rank": 4, "kind": "focus", "step": "advanced_domain_spells" },
+      "id": "vital-luminance",
+      "label": "Vital Luminance",
+      "offeredWhen": { "derived": "has_domain_sun" },
+      "rows": [
+        {
+          "list": "spells",
+          "values": {
+            "kind": "focus",
+            "name": "Vital Luminance",
+            "rank": 4,
+            "text": "1 action. Duration: 1 minute. Advanced sun domain spell. You draw in life force and blaze with vitality, lighting a 30-foot emanation brightly and the next 30 feet dimly. You gain a luminance reservoir that starts at 4 and grows by 4 as each of your turns begins. When an undead creature in your bright light damages you with an attack or spell, it takes vitality damage equal to half the reservoir, only the first time it damages you each round. You can Dismiss the spell; when you do, you can pour the energy into a willing living creature or an undead creature in your light, healing the living one or dealing vitality damage to the undead one equal to the reservoir. Casting it again ends the earlier casting. Heightened (+1): the reservoir starts 1 higher and rises 1 more each turn."
+          }
+        }
+      ],
+      "summary": "Rank 4 focus spell (uncommon, aura, light, manipulate, vitality). 1 action. Duration: 1 minute. Advanced sun domain spell. You draw in life force and blaze with vitality, lighting a 30-foot emanation brightly and the next 30 feet dimly."
     },
     {
       "filters": { "kind": "cantrip", "rank": 0, "step": "spells", "traditions": ["divine", "primal"] },
@@ -7118,6 +8342,24 @@
         }
       ],
       "summary": "Rank 9 spell (divine, occult; auditory, concentrate, death, manipulate, void). 2 actions. Area a 40-foot emanation. Defense: Fortitude. You howl the lament of the damned; 8d10 void damage strikes each living enemy in the area. Critical success: unaffected. Success: full damage."
+    },
+    {
+      "filters": { "focus_rank": 1, "kind": "focus", "step": "domain_spells" },
+      "id": "waking-nightmare",
+      "label": "Waking Nightmare",
+      "offeredWhen": { "derived": "has_domain_nightmares" },
+      "rows": [
+        {
+          "list": "spells",
+          "values": {
+            "kind": "focus",
+            "name": "Waking Nightmare",
+            "rank": 1,
+            "text": "2 actions. Range 30 feet; one creature. Defense: Will. Duration: varies. Nightmares domain spell. A dreadful vision floods the target's mind. While frightened by this spell, it takes 1 extra mental damage each time a Strike hits it. Critical success: no effect. Success: frightened 1. Failure: frightened 2; a sleeping target also wakes, paralyzed for 1 round. Critical failure: frightened 3, with the rest as failure. Heightened (+1): the extra mental damage rises by 1."
+          }
+        }
+      ],
+      "summary": "Rank 1 focus spell (uncommon, concentrate, emotion, fear, manipulate, mental). 2 actions. Range 30 feet; one creature. Defense: Will. Duration: varies. Nightmares domain spell. A dreadful vision floods the target's mind."
     },
     {
       "filters": { "kind": "spell", "rank": 4, "step": "spells", "traditions": ["arcane", "primal"] },
@@ -7318,6 +8560,42 @@
       "summary": "Rank 4 spell (arcane, primal; concentrate, manipulate). 2 actions. Area a 30-foot cone or a 10-foot emanation. Defense: Reflex."
     },
     {
+      "filters": { "focus_rank": 1, "kind": "focus", "step": "domain_spells" },
+      "id": "weapon-surge",
+      "label": "Weapon Surge",
+      "offeredWhen": { "derived": "has_domain_zeal" },
+      "rows": [
+        {
+          "list": "spells",
+          "values": {
+            "kind": "focus",
+            "name": "Weapon Surge",
+            "rank": 1,
+            "text": "1 action. Range touch; one weapon you're wielding. Duration: until your next turn starts. Zeal domain spell. You raise the weapon and fill it with divine energy. Your next Strike with it before your next turn starts gets a +1 status bonus to the attack roll, deals 1d6 extra spirit damage and gains the sanctified trait. The spell ends once that Strike is done or the weapon leaves your hands. Heightened (5th): 2d6 extra spirit damage. Heightened (9th): 3d6."
+          }
+        }
+      ],
+      "summary": "Rank 1 focus spell (uncommon, manipulate, sanctified). 1 action. Range touch; one weapon you're wielding. Duration: until your next turn starts. Zeal domain spell. You raise the weapon and fill it with divine energy."
+    },
+    {
+      "filters": { "focus_rank": 1, "kind": "focus", "step": "domain_spells" },
+      "id": "whispering-quiet",
+      "label": "Whispering Quiet",
+      "offeredWhen": { "derived": "has_domain_secrecy" },
+      "rows": [
+        {
+          "list": "spells",
+          "values": {
+            "kind": "focus",
+            "name": "Whispering Quiet",
+            "rank": 1,
+            "text": "2 actions. Range 60 feet; area a 15-foot burst. Duration: 1 minute. Secrecy domain spell. You hush the area so no one gives away a secret. Creatures in it can still talk and cast spells, but nobody more than 5 feet away hears a voice from it without a successful Perception check against your spell DC, which may hinder auditory and linguistic effects as well as conversation. Other sounds made in the area are muffled to the same level unless an effect with the sonic trait makes them."
+          }
+        }
+      ],
+      "summary": "Rank 1 focus spell (uncommon, manipulate, sonic). 2 actions. Range 60 feet; area a 15-foot burst. Duration: 1 minute. Secrecy domain spell. You hush the area so no one gives away a secret."
+    },
+    {
       "filters": { "focus_rank": 0, "kind": "focus", "step": "spells" },
       "id": "wilding-word",
       "label": "Wilding Word",
@@ -7353,6 +8631,42 @@
       "summary": "Rank 10 ritual (rare). Cast: 1 day. Cost: 100,000 gp in all of a marquise-cut gem, fine ash and magically imbued pigments. 2 secondary casters. Checks: Arcana, Nature, Occultism or Religion (legendary), then Crafting and Diplomacy. Range 10 feet; one creature."
     },
     {
+      "filters": { "focus_rank": 4, "kind": "focus", "step": "advanced_domain_spells" },
+      "id": "word-of-freedom",
+      "label": "Word of Freedom",
+      "offeredWhen": { "derived": "has_domain_freedom" },
+      "rows": [
+        {
+          "list": "spells",
+          "values": {
+            "kind": "focus",
+            "name": "Word of Freedom",
+            "rank": 4,
+            "text": "1 action. Range 30 feet; one creature. Duration: 1 round. Advanced freedom domain spell. A word of release suppresses one condition of your choice on the target: confused, frightened, grabbed, paralyzed or restrained. That condition doesn't affect it while the spell lasts, and if you pick grabbed or restrained, it breaks free of the grab or restraint as you cast. Unless its source is removed, the condition comes back when the spell ends (a 1-minute confusion, say, lets the target act normally for one round, then resumes)."
+          }
+        }
+      ],
+      "summary": "Rank 4 focus spell (uncommon, concentrate, mental). 1 action. Range 30 feet; one creature. Duration: 1 round. Advanced freedom domain spell. A word of release suppresses one condition of your choice on the target: confused, frightened, grabbed, paralyzed or restrained."
+    },
+    {
+      "filters": { "focus_rank": 1, "kind": "focus", "step": "domain_spells" },
+      "id": "word-of-truth",
+      "label": "Word of Truth",
+      "offeredWhen": { "derived": "has_domain_truth" },
+      "rows": [
+        {
+          "list": "spells",
+          "values": {
+            "kind": "focus",
+            "name": "Word of Truth",
+            "rank": 1,
+            "text": "1 action. Duration: sustained, 1 minute at most. Truth domain spell. You make a statement of 25 words or fewer that you believe is true, with no attempt to mislead by twisted wording, omission or the like. Your patron's symbol shines above your head for the duration, and whoever sees and hears you speaking senses that you believe what you say. You get a +2 status bonus to Diplomacy checks while the symbol lasts. You can Dismiss the spell, and it ends before you finish any statement you don't believe is wholly true."
+          }
+        }
+      ],
+      "summary": "Rank 1 focus spell (uncommon, concentrate). 1 action. Duration: sustained, 1 minute at most. Truth domain spell. You make a statement of 25 words or fewer that you believe is true, with no attempt to mislead by twisted wording, omission or the like."
+    },
+    {
       "filters": { "kind": "spell", "rank": 9, "step": "spells", "traditions": ["primal"] },
       "id": "wrathful-storm",
       "label": "Wrathful Storm",
@@ -7369,6 +8683,24 @@
         }
       ],
       "summary": "Rank 9 spell (primal; air, cold, electricity, manipulate). 3 actions. Range 800 feet; area a 400-foot burst. Duration: sustained, 1 minute at most. A vast storm cloud forms above the area, driving rain and wind."
+    },
+    {
+      "filters": { "focus_rank": 4, "kind": "focus", "step": "advanced_domain_spells" },
+      "id": "zeal-for-battle",
+      "label": "Zeal for Battle",
+      "offeredWhen": { "derived": "has_domain_zeal" },
+      "rows": [
+        {
+          "list": "spells",
+          "values": {
+            "kind": "focus",
+            "name": "Zeal for Battle",
+            "rank": 4,
+            "text": "Reaction. Trigger: you and one or more allies are going to roll initiative. Range 10 feet; you and the triggering ally. Advanced zeal domain spell. You kindle righteous fury in you both: each of you rolls a d20, and you both use the higher die for your initiative rolls, each still adding your own Perception modifier or other statistic."
+          }
+        }
+      ],
+      "summary": "Rank 4 focus spell (uncommon, concentrate, emotion, fortune, mental). Reaction. Trigger: you and one or more allies are going to roll initiative. Range 10 feet; you and the triggering ally. Advanced zeal domain spell."
     },
     {
       "filters": { "kind": "spell", "rank": 6, "step": "spells", "traditions": ["divine", "occult"] },

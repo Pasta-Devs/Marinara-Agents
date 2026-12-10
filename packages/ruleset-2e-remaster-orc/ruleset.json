@@ -6448,6 +6448,931 @@
         "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
       },
       {
+        "id": "domain_1_is_air",
+        "label": "First domain is air",
+        "op": "enumTable",
+        "from": { "field": "domain_1" },
+        "table": { "air": 1 },
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "domain_2_is_air",
+        "label": "Second domain is air",
+        "op": "enumTable",
+        "from": { "field": "domain_2" },
+        "table": { "air": 1 },
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "has_domain_air",
+        "label": "Has the air domain",
+        "op": "max",
+        "of": [{ "derived": "domain_1_is_air" }, { "derived": "domain_2_is_air" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "domain_1_is_ambition",
+        "label": "First domain is ambition",
+        "op": "enumTable",
+        "from": { "field": "domain_1" },
+        "table": { "ambition": 1 },
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "domain_2_is_ambition",
+        "label": "Second domain is ambition",
+        "op": "enumTable",
+        "from": { "field": "domain_2" },
+        "table": { "ambition": 1 },
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "has_domain_ambition",
+        "label": "Has the ambition domain",
+        "op": "max",
+        "of": [{ "derived": "domain_1_is_ambition" }, { "derived": "domain_2_is_ambition" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "domain_1_is_cities",
+        "label": "First domain is cities",
+        "op": "enumTable",
+        "from": { "field": "domain_1" },
+        "table": { "cities": 1 },
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "domain_2_is_cities",
+        "label": "Second domain is cities",
+        "op": "enumTable",
+        "from": { "field": "domain_2" },
+        "table": { "cities": 1 },
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "has_domain_cities",
+        "label": "Has the cities domain",
+        "op": "max",
+        "of": [{ "derived": "domain_1_is_cities" }, { "derived": "domain_2_is_cities" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "domain_1_is_confidence",
+        "label": "First domain is confidence",
+        "op": "enumTable",
+        "from": { "field": "domain_1" },
+        "table": { "confidence": 1 },
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "domain_2_is_confidence",
+        "label": "Second domain is confidence",
+        "op": "enumTable",
+        "from": { "field": "domain_2" },
+        "table": { "confidence": 1 },
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "has_domain_confidence",
+        "label": "Has the confidence domain",
+        "op": "max",
+        "of": [{ "derived": "domain_1_is_confidence" }, { "derived": "domain_2_is_confidence" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "domain_1_is_creation",
+        "label": "First domain is creation",
+        "op": "enumTable",
+        "from": { "field": "domain_1" },
+        "table": { "creation": 1 },
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "domain_2_is_creation",
+        "label": "Second domain is creation",
+        "op": "enumTable",
+        "from": { "field": "domain_2" },
+        "table": { "creation": 1 },
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "has_domain_creation",
+        "label": "Has the creation domain",
+        "op": "max",
+        "of": [{ "derived": "domain_1_is_creation" }, { "derived": "domain_2_is_creation" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "domain_1_is_darkness",
+        "label": "First domain is darkness",
+        "op": "enumTable",
+        "from": { "field": "domain_1" },
+        "table": { "darkness": 1 },
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "domain_2_is_darkness",
+        "label": "Second domain is darkness",
+        "op": "enumTable",
+        "from": { "field": "domain_2" },
+        "table": { "darkness": 1 },
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "has_domain_darkness",
+        "label": "Has the darkness domain",
+        "op": "max",
+        "of": [{ "derived": "domain_1_is_darkness" }, { "derived": "domain_2_is_darkness" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "domain_1_is_death",
+        "label": "First domain is death",
+        "op": "enumTable",
+        "from": { "field": "domain_1" },
+        "table": { "death": 1 },
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "domain_2_is_death",
+        "label": "Second domain is death",
+        "op": "enumTable",
+        "from": { "field": "domain_2" },
+        "table": { "death": 1 },
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "has_domain_death",
+        "label": "Has the death domain",
+        "op": "max",
+        "of": [{ "derived": "domain_1_is_death" }, { "derived": "domain_2_is_death" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "domain_1_is_destruction",
+        "label": "First domain is destruction",
+        "op": "enumTable",
+        "from": { "field": "domain_1" },
+        "table": { "destruction": 1 },
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "domain_2_is_destruction",
+        "label": "Second domain is destruction",
+        "op": "enumTable",
+        "from": { "field": "domain_2" },
+        "table": { "destruction": 1 },
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "has_domain_destruction",
+        "label": "Has the destruction domain",
+        "op": "max",
+        "of": [{ "derived": "domain_1_is_destruction" }, { "derived": "domain_2_is_destruction" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "domain_1_is_dreams",
+        "label": "First domain is dreams",
+        "op": "enumTable",
+        "from": { "field": "domain_1" },
+        "table": { "dreams": 1 },
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "domain_2_is_dreams",
+        "label": "Second domain is dreams",
+        "op": "enumTable",
+        "from": { "field": "domain_2" },
+        "table": { "dreams": 1 },
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "has_domain_dreams",
+        "label": "Has the dreams domain",
+        "op": "max",
+        "of": [{ "derived": "domain_1_is_dreams" }, { "derived": "domain_2_is_dreams" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "domain_1_is_earth",
+        "label": "First domain is earth",
+        "op": "enumTable",
+        "from": { "field": "domain_1" },
+        "table": { "earth": 1 },
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "domain_2_is_earth",
+        "label": "Second domain is earth",
+        "op": "enumTable",
+        "from": { "field": "domain_2" },
+        "table": { "earth": 1 },
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "has_domain_earth",
+        "label": "Has the earth domain",
+        "op": "max",
+        "of": [{ "derived": "domain_1_is_earth" }, { "derived": "domain_2_is_earth" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "domain_1_is_family",
+        "label": "First domain is family",
+        "op": "enumTable",
+        "from": { "field": "domain_1" },
+        "table": { "family": 1 },
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "domain_2_is_family",
+        "label": "Second domain is family",
+        "op": "enumTable",
+        "from": { "field": "domain_2" },
+        "table": { "family": 1 },
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "has_domain_family",
+        "label": "Has the family domain",
+        "op": "max",
+        "of": [{ "derived": "domain_1_is_family" }, { "derived": "domain_2_is_family" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "domain_1_is_fate",
+        "label": "First domain is fate",
+        "op": "enumTable",
+        "from": { "field": "domain_1" },
+        "table": { "fate": 1 },
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "domain_2_is_fate",
+        "label": "Second domain is fate",
+        "op": "enumTable",
+        "from": { "field": "domain_2" },
+        "table": { "fate": 1 },
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "has_domain_fate",
+        "label": "Has the fate domain",
+        "op": "max",
+        "of": [{ "derived": "domain_1_is_fate" }, { "derived": "domain_2_is_fate" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "domain_1_is_fire",
+        "label": "First domain is fire",
+        "op": "enumTable",
+        "from": { "field": "domain_1" },
+        "table": { "fire": 1 },
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "domain_2_is_fire",
+        "label": "Second domain is fire",
+        "op": "enumTable",
+        "from": { "field": "domain_2" },
+        "table": { "fire": 1 },
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "has_domain_fire",
+        "label": "Has the fire domain",
+        "op": "max",
+        "of": [{ "derived": "domain_1_is_fire" }, { "derived": "domain_2_is_fire" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "domain_1_is_freedom",
+        "label": "First domain is freedom",
+        "op": "enumTable",
+        "from": { "field": "domain_1" },
+        "table": { "freedom": 1 },
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "domain_2_is_freedom",
+        "label": "Second domain is freedom",
+        "op": "enumTable",
+        "from": { "field": "domain_2" },
+        "table": { "freedom": 1 },
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "has_domain_freedom",
+        "label": "Has the freedom domain",
+        "op": "max",
+        "of": [{ "derived": "domain_1_is_freedom" }, { "derived": "domain_2_is_freedom" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "domain_1_is_healing",
+        "label": "First domain is healing",
+        "op": "enumTable",
+        "from": { "field": "domain_1" },
+        "table": { "healing": 1 },
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "domain_2_is_healing",
+        "label": "Second domain is healing",
+        "op": "enumTable",
+        "from": { "field": "domain_2" },
+        "table": { "healing": 1 },
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "has_domain_healing",
+        "label": "Has the healing domain",
+        "op": "max",
+        "of": [{ "derived": "domain_1_is_healing" }, { "derived": "domain_2_is_healing" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "domain_1_is_indulgence",
+        "label": "First domain is indulgence",
+        "op": "enumTable",
+        "from": { "field": "domain_1" },
+        "table": { "indulgence": 1 },
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "domain_2_is_indulgence",
+        "label": "Second domain is indulgence",
+        "op": "enumTable",
+        "from": { "field": "domain_2" },
+        "table": { "indulgence": 1 },
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "has_domain_indulgence",
+        "label": "Has the indulgence domain",
+        "op": "max",
+        "of": [{ "derived": "domain_1_is_indulgence" }, { "derived": "domain_2_is_indulgence" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "domain_1_is_knowledge",
+        "label": "First domain is knowledge",
+        "op": "enumTable",
+        "from": { "field": "domain_1" },
+        "table": { "knowledge": 1 },
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "domain_2_is_knowledge",
+        "label": "Second domain is knowledge",
+        "op": "enumTable",
+        "from": { "field": "domain_2" },
+        "table": { "knowledge": 1 },
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "has_domain_knowledge",
+        "label": "Has the knowledge domain",
+        "op": "max",
+        "of": [{ "derived": "domain_1_is_knowledge" }, { "derived": "domain_2_is_knowledge" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "domain_1_is_luck",
+        "label": "First domain is luck",
+        "op": "enumTable",
+        "from": { "field": "domain_1" },
+        "table": { "luck": 1 },
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "domain_2_is_luck",
+        "label": "Second domain is luck",
+        "op": "enumTable",
+        "from": { "field": "domain_2" },
+        "table": { "luck": 1 },
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "has_domain_luck",
+        "label": "Has the luck domain",
+        "op": "max",
+        "of": [{ "derived": "domain_1_is_luck" }, { "derived": "domain_2_is_luck" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "domain_1_is_magic",
+        "label": "First domain is magic",
+        "op": "enumTable",
+        "from": { "field": "domain_1" },
+        "table": { "magic": 1 },
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "domain_2_is_magic",
+        "label": "Second domain is magic",
+        "op": "enumTable",
+        "from": { "field": "domain_2" },
+        "table": { "magic": 1 },
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "has_domain_magic",
+        "label": "Has the magic domain",
+        "op": "max",
+        "of": [{ "derived": "domain_1_is_magic" }, { "derived": "domain_2_is_magic" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "domain_1_is_might",
+        "label": "First domain is might",
+        "op": "enumTable",
+        "from": { "field": "domain_1" },
+        "table": { "might": 1 },
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "domain_2_is_might",
+        "label": "Second domain is might",
+        "op": "enumTable",
+        "from": { "field": "domain_2" },
+        "table": { "might": 1 },
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "has_domain_might",
+        "label": "Has the might domain",
+        "op": "max",
+        "of": [{ "derived": "domain_1_is_might" }, { "derived": "domain_2_is_might" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "domain_1_is_moon",
+        "label": "First domain is moon",
+        "op": "enumTable",
+        "from": { "field": "domain_1" },
+        "table": { "moon": 1 },
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "domain_2_is_moon",
+        "label": "Second domain is moon",
+        "op": "enumTable",
+        "from": { "field": "domain_2" },
+        "table": { "moon": 1 },
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "has_domain_moon",
+        "label": "Has the moon domain",
+        "op": "max",
+        "of": [{ "derived": "domain_1_is_moon" }, { "derived": "domain_2_is_moon" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "domain_1_is_nature",
+        "label": "First domain is nature",
+        "op": "enumTable",
+        "from": { "field": "domain_1" },
+        "table": { "nature": 1 },
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "domain_2_is_nature",
+        "label": "Second domain is nature",
+        "op": "enumTable",
+        "from": { "field": "domain_2" },
+        "table": { "nature": 1 },
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "has_domain_nature",
+        "label": "Has the nature domain",
+        "op": "max",
+        "of": [{ "derived": "domain_1_is_nature" }, { "derived": "domain_2_is_nature" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "domain_1_is_nightmares",
+        "label": "First domain is nightmares",
+        "op": "enumTable",
+        "from": { "field": "domain_1" },
+        "table": { "nightmares": 1 },
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "domain_2_is_nightmares",
+        "label": "Second domain is nightmares",
+        "op": "enumTable",
+        "from": { "field": "domain_2" },
+        "table": { "nightmares": 1 },
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "has_domain_nightmares",
+        "label": "Has the nightmares domain",
+        "op": "max",
+        "of": [{ "derived": "domain_1_is_nightmares" }, { "derived": "domain_2_is_nightmares" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "domain_1_is_pain",
+        "label": "First domain is pain",
+        "op": "enumTable",
+        "from": { "field": "domain_1" },
+        "table": { "pain": 1 },
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "domain_2_is_pain",
+        "label": "Second domain is pain",
+        "op": "enumTable",
+        "from": { "field": "domain_2" },
+        "table": { "pain": 1 },
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "has_domain_pain",
+        "label": "Has the pain domain",
+        "op": "max",
+        "of": [{ "derived": "domain_1_is_pain" }, { "derived": "domain_2_is_pain" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "domain_1_is_passion",
+        "label": "First domain is passion",
+        "op": "enumTable",
+        "from": { "field": "domain_1" },
+        "table": { "passion": 1 },
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "domain_2_is_passion",
+        "label": "Second domain is passion",
+        "op": "enumTable",
+        "from": { "field": "domain_2" },
+        "table": { "passion": 1 },
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "has_domain_passion",
+        "label": "Has the passion domain",
+        "op": "max",
+        "of": [{ "derived": "domain_1_is_passion" }, { "derived": "domain_2_is_passion" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "domain_1_is_perfection",
+        "label": "First domain is perfection",
+        "op": "enumTable",
+        "from": { "field": "domain_1" },
+        "table": { "perfection": 1 },
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "domain_2_is_perfection",
+        "label": "Second domain is perfection",
+        "op": "enumTable",
+        "from": { "field": "domain_2" },
+        "table": { "perfection": 1 },
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "has_domain_perfection",
+        "label": "Has the perfection domain",
+        "op": "max",
+        "of": [{ "derived": "domain_1_is_perfection" }, { "derived": "domain_2_is_perfection" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "domain_1_is_protection",
+        "label": "First domain is protection",
+        "op": "enumTable",
+        "from": { "field": "domain_1" },
+        "table": { "protection": 1 },
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "domain_2_is_protection",
+        "label": "Second domain is protection",
+        "op": "enumTable",
+        "from": { "field": "domain_2" },
+        "table": { "protection": 1 },
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "has_domain_protection",
+        "label": "Has the protection domain",
+        "op": "max",
+        "of": [{ "derived": "domain_1_is_protection" }, { "derived": "domain_2_is_protection" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "domain_1_is_secrecy",
+        "label": "First domain is secrecy",
+        "op": "enumTable",
+        "from": { "field": "domain_1" },
+        "table": { "secrecy": 1 },
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "domain_2_is_secrecy",
+        "label": "Second domain is secrecy",
+        "op": "enumTable",
+        "from": { "field": "domain_2" },
+        "table": { "secrecy": 1 },
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "has_domain_secrecy",
+        "label": "Has the secrecy domain",
+        "op": "max",
+        "of": [{ "derived": "domain_1_is_secrecy" }, { "derived": "domain_2_is_secrecy" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "domain_1_is_sun",
+        "label": "First domain is sun",
+        "op": "enumTable",
+        "from": { "field": "domain_1" },
+        "table": { "sun": 1 },
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "domain_2_is_sun",
+        "label": "Second domain is sun",
+        "op": "enumTable",
+        "from": { "field": "domain_2" },
+        "table": { "sun": 1 },
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "has_domain_sun",
+        "label": "Has the sun domain",
+        "op": "max",
+        "of": [{ "derived": "domain_1_is_sun" }, { "derived": "domain_2_is_sun" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "domain_1_is_travel",
+        "label": "First domain is travel",
+        "op": "enumTable",
+        "from": { "field": "domain_1" },
+        "table": { "travel": 1 },
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "domain_2_is_travel",
+        "label": "Second domain is travel",
+        "op": "enumTable",
+        "from": { "field": "domain_2" },
+        "table": { "travel": 1 },
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "has_domain_travel",
+        "label": "Has the travel domain",
+        "op": "max",
+        "of": [{ "derived": "domain_1_is_travel" }, { "derived": "domain_2_is_travel" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "domain_1_is_trickery",
+        "label": "First domain is trickery",
+        "op": "enumTable",
+        "from": { "field": "domain_1" },
+        "table": { "trickery": 1 },
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "domain_2_is_trickery",
+        "label": "Second domain is trickery",
+        "op": "enumTable",
+        "from": { "field": "domain_2" },
+        "table": { "trickery": 1 },
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "has_domain_trickery",
+        "label": "Has the trickery domain",
+        "op": "max",
+        "of": [{ "derived": "domain_1_is_trickery" }, { "derived": "domain_2_is_trickery" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "domain_1_is_truth",
+        "label": "First domain is truth",
+        "op": "enumTable",
+        "from": { "field": "domain_1" },
+        "table": { "truth": 1 },
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "domain_2_is_truth",
+        "label": "Second domain is truth",
+        "op": "enumTable",
+        "from": { "field": "domain_2" },
+        "table": { "truth": 1 },
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "has_domain_truth",
+        "label": "Has the truth domain",
+        "op": "max",
+        "of": [{ "derived": "domain_1_is_truth" }, { "derived": "domain_2_is_truth" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "domain_1_is_tyranny",
+        "label": "First domain is tyranny",
+        "op": "enumTable",
+        "from": { "field": "domain_1" },
+        "table": { "tyranny": 1 },
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "domain_2_is_tyranny",
+        "label": "Second domain is tyranny",
+        "op": "enumTable",
+        "from": { "field": "domain_2" },
+        "table": { "tyranny": 1 },
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "has_domain_tyranny",
+        "label": "Has the tyranny domain",
+        "op": "max",
+        "of": [{ "derived": "domain_1_is_tyranny" }, { "derived": "domain_2_is_tyranny" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "domain_1_is_undeath",
+        "label": "First domain is undeath",
+        "op": "enumTable",
+        "from": { "field": "domain_1" },
+        "table": { "undeath": 1 },
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "domain_2_is_undeath",
+        "label": "Second domain is undeath",
+        "op": "enumTable",
+        "from": { "field": "domain_2" },
+        "table": { "undeath": 1 },
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "has_domain_undeath",
+        "label": "Has the undeath domain",
+        "op": "max",
+        "of": [{ "derived": "domain_1_is_undeath" }, { "derived": "domain_2_is_undeath" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "domain_1_is_water",
+        "label": "First domain is water",
+        "op": "enumTable",
+        "from": { "field": "domain_1" },
+        "table": { "water": 1 },
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "domain_2_is_water",
+        "label": "Second domain is water",
+        "op": "enumTable",
+        "from": { "field": "domain_2" },
+        "table": { "water": 1 },
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "has_domain_water",
+        "label": "Has the water domain",
+        "op": "max",
+        "of": [{ "derived": "domain_1_is_water" }, { "derived": "domain_2_is_water" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "domain_1_is_wealth",
+        "label": "First domain is wealth",
+        "op": "enumTable",
+        "from": { "field": "domain_1" },
+        "table": { "wealth": 1 },
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "domain_2_is_wealth",
+        "label": "Second domain is wealth",
+        "op": "enumTable",
+        "from": { "field": "domain_2" },
+        "table": { "wealth": 1 },
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "has_domain_wealth",
+        "label": "Has the wealth domain",
+        "op": "max",
+        "of": [{ "derived": "domain_1_is_wealth" }, { "derived": "domain_2_is_wealth" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "domain_1_is_zeal",
+        "label": "First domain is zeal",
+        "op": "enumTable",
+        "from": { "field": "domain_1" },
+        "table": { "zeal": 1 },
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "domain_2_is_zeal",
+        "label": "Second domain is zeal",
+        "op": "enumTable",
+        "from": { "field": "domain_2" },
+        "table": { "zeal": 1 },
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "has_domain_zeal",
+        "label": "Has the zeal domain",
+        "op": "max",
+        "of": [{ "derived": "domain_1_is_zeal" }, { "derived": "domain_2_is_zeal" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
         "id": "granted_blood_ward",
         "label": "Holds a feat that grants blood-ward",
         "op": "sum",
@@ -6930,6 +7855,42 @@
           { "derived": "casts_divine" },
           { "derived": "casts_occult" },
           { "derived": "casts_primal" }
+        ],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "domain_spells_count",
+        "label": "Domain spells to pick",
+        "op": "sum",
+        "of": [
+          {
+            "listSum": { "list": "features", "count": true, "where": { "column": "name", "equals": "Domain Initiate" } }
+          },
+          {
+            "listSum": {
+              "list": "features",
+              "count": true,
+              "where": { "column": "name", "equals": "Domain Initiate (2)" }
+            }
+          }
+        ],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "advanced_domain_spells_count",
+        "label": "Advanced domain spells to pick",
+        "op": "sum",
+        "of": [
+          {
+            "listSum": { "list": "features", "count": true, "where": { "column": "name", "equals": "Advanced Domain" } }
+          },
+          {
+            "listSum": {
+              "list": "features",
+              "count": true,
+              "where": { "column": "name", "equals": "Advanced Domain (2)" }
+            }
+          }
         ],
         "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
       },
@@ -7918,6 +8879,30 @@
           "filters": { "kind": ["cantrip", "spell", "focus"], "step": "spells" },
           "upTo": { "filter": "rank", "value": { "derived": "castable_rank" } },
           "when": { "derived": "has_spells" }
+        },
+        {
+          "$comment": "A domain spell for each copy of Domain Initiate held, offered for the patron's two domains.",
+          "id": "domain_spells",
+          "label": "Domain spells",
+          "kind": "catalog",
+          "catalog": "spells",
+          "min": 0,
+          "max": 2,
+          "countFrom": { "derived": "domain_spells_count" },
+          "filters": { "kind": "focus", "step": "domain_spells" },
+          "when": { "field": "feat_domain_initiate" }
+        },
+        {
+          "$comment": "A domain spell for each copy of Advanced Domain held, offered for the patron's two domains.",
+          "id": "advanced_domain_spells",
+          "label": "Advanced domain spells",
+          "kind": "catalog",
+          "catalog": "spells",
+          "min": 0,
+          "max": 2,
+          "countFrom": { "derived": "advanced_domain_spells_count" },
+          "filters": { "kind": "focus", "step": "advanced_domain_spells" },
+          "when": { "field": "feat_advanced_domain" }
         },
         {
           "$comment": "The skills the picks train or let the player choose, and one more trained skill per point of Intelligence modifier as the character finally stands. A skill a class, background, racket, patron or order names is a one-skill choice: picking one the character already has opens a choice of another, as the rules give.",

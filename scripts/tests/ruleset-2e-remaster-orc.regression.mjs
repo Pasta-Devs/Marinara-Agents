@@ -577,6 +577,8 @@ try {
       "general_feats_by_level",
       "background_by_level",
       "spells",
+      "domain_spells",
+      "advanced_domain_spells",
       "skills",
     ],
   );
@@ -5346,6 +5348,120 @@ try {
       const without = made.build.rows.filter((row) => row.list !== "spells");
       assert.equal(pool(made), pool(made, without));
       assert.equal(pool(made), 2);
+    }
+  }
+
+  // cleric domain spells (Task 7): the inventory's 74, an initial (rank 1) and an advanced (rank 4) spell for each of
+  // the 37 domains, offered at the two domain steps behind "has domain d" and never at the Spells step
+  {
+    const source = JSON.parse(await readFile(join(sourceDir, "spells", "focus-cleric.json"), "utf8"));
+    assert.equal(source.length, 74);
+    const domainIds = definition.sheet.fields.find((field) => field.id === "domain_1").values.slice(1);
+    assert.equal(domainIds.length, 37);
+    for (const domain of domainIds) {
+      const mine = source.filter((spell) => spell.grantedBy.domain === domain);
+      assert.deepEqual(
+        mine.map((spell) => [spell.grantedBy.feat, spell.rank]).sort(),
+        [
+          ["advanced-domain", 4],
+          ["domain-initiate", 1],
+        ],
+        domain,
+      );
+    }
+    for (const spell of source) {
+      const entry = entryOf("spells", spell.id);
+      assert.equal(entry.filters.kind, "focus", spell.id);
+      assert.equal(entry.filters.step, spell.rank === 1 ? "domain_spells" : "advanced_domain_spells", spell.id);
+      assert.deepEqual(entry.offeredWhen, { derived: `has_domain_${spell.grantedBy.domain}` }, spell.id);
+    }
+
+    const cleric = (level, doctrine, fields = {}, picks = {}) =>
+      make({
+        fields: { level, ...fields },
+        picks: {
+          ancestry: ["human"],
+          class: ["cleric"],
+          advancement: doctrine ? [`cleric-01-doctrine-${doctrine}`] : [],
+          ...picks,
+        },
+      });
+    const offered = (made, step) => [...(made.offers[step] ?? [])].sort();
+    const domainRows = (made) =>
+      made.build.rows
+        .filter((row) => row.list === "spells" && row._catalog)
+        .map((row) => row._catalog.replace(/^spells\//u, ""))
+        .filter((id) => source.some((spell) => spell.id === id))
+        .sort();
+    const fireSun = { domain_1: "fire", domain_2: "sun" };
+
+    // Domain Initiate (the cloistered doctrine's) offers only the initial spells of the patron's two domains
+    const initiate = cleric(1, "cloistered", fireSun);
+    assert.ok(initiate.visible.includes("domain_spells"));
+    assert.deepEqual(offered(initiate, "domain_spells"), ["dazzling-flash", "fire-ray"]);
+    assert.ok(!initiate.visible.includes("advanced_domain_spells"), "no Advanced Domain yet");
+    for (const spell of source) assert.ok(!(initiate.offers.spells ?? []).includes(spell.id), `${spell.id} at Spells`);
+    // either domain field counts
+    assert.deepEqual(offered(cleric(1, "cloistered", { domain_1: "sun", domain_2: "air" }), "domain_spells"), [
+      "dazzling-flash",
+      "pushing-gust",
+    ]);
+    // one copy of Domain Initiate takes one of the two
+    const oneCopy = cleric(1, "cloistered", fireSun, { domain_spells: ["dazzling-flash", "fire-ray"] });
+    assert.equal(evaluateSheet(definition, oneCopy.build).derived.get("domain_spells_count"), 1);
+    assert.equal(domainRows(oneCopy).length, 1);
+    // both copies take both (a cleric's first class feat slot is at 2nd level)
+    const twoCopies = cleric(2, "cloistered", fireSun, {
+      class_feats: ["domain-initiate-2"],
+      domain_spells: ["dazzling-flash", "fire-ray"],
+    });
+    assert.deepEqual(domainRows(twoCopies), ["dazzling-flash", "fire-ray"]);
+    // a cleric whose domains are unset is offered none
+    assert.deepEqual(offered(cleric(1, "cloistered"), "domain_spells"), []);
+    // a warpriest without Domain Initiate, and a non-cleric, see neither domain step
+    for (const made of [
+      cleric(8, "warpriest", fireSun),
+      make({ fields: { level: 10, ...fireSun }, picks: { ancestry: ["human"], class: ["fighter"] } }),
+      make({ fields: { level: 10, ...fireSun }, picks: { ancestry: ["human"], class: ["wizard"] } }),
+    ]) {
+      assert.ok(!made.visible.includes("domain_spells"));
+      assert.ok(!made.visible.includes("advanced_domain_spells"));
+    }
+
+    // Advanced Domain offers the advanced spells of the same two domains, one per copy held
+    const advanced = cleric(8, "cloistered", fireSun, {
+      class_feats: ["advanced-domain"],
+      advanced_domain_spells: ["flame-barrier", "vital-luminance"],
+    });
+    assert.ok(advanced.visible.includes("advanced_domain_spells"));
+    assert.deepEqual(offered(advanced, "advanced_domain_spells"), ["flame-barrier", "vital-luminance"]);
+    assert.ok(!offered(advanced, "domain_spells").includes("flame-barrier"), "an advanced spell at the initial step");
+    assert.equal(evaluateSheet(definition, advanced.build).derived.get("advanced_domain_spells_count"), 1);
+    assert.equal(domainRows(advanced).length, 1);
+    const twoAdvanced = cleric(10, "cloistered", fireSun, {
+      class_feats: ["domain-initiate-2", "advanced-domain", "advanced-domain-2"],
+      domain_spells: ["dazzling-flash", "fire-ray"],
+      advanced_domain_spells: ["flame-barrier", "vital-luminance"],
+    });
+    assert.equal(evaluateSheet(definition, twoAdvanced.build).derived.get("advanced_domain_spells_count"), 2);
+    assert.deepEqual(domainRows(twoAdvanced), ["dazzling-flash", "fire-ray", "flame-barrier", "vital-luminance"]);
+
+    // the focus pool counts the feats' Features rows, never the domain spell rows
+    const pool = (made, rows) =>
+      evaluateSheet(definition, { ...made.build, rows: rows ?? made.build.rows }).derived.get("focus_pool_max");
+    for (const [made, expected] of [
+      [oneCopy, 1],
+      [twoCopies, 2],
+      [twoAdvanced, 3],
+    ]) {
+      assert.equal(pool(made), expected);
+      assert.equal(
+        pool(
+          made,
+          made.build.rows.filter((row) => row.list !== "spells"),
+        ),
+        expected,
+      );
     }
   }
 
