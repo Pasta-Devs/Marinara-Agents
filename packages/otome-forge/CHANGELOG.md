@@ -2,7 +2,7 @@
 
 ## 0.71.1 — 2026-12-10
 
-- Every main chapter now asks you one or two questions about your protagonist in **Before this chapter**, before its first scene is written, so the chapter can build on your answers. Before, the planner usually asked none. Route, repair, bond and friend chapters still ask nothing.
+- Each main chapter's planner is now told to ask you one or two questions about your protagonist in Before this chapter, before its first scene is written, so the chapter can build on your answers. Before, it usually asked none. A chapter whose plan still asks none, or no question it can use, starts without them. Route, repair, bond and friend chapters still ask nothing.
 
 ## 0.71.0 — 2026-12-09
 
