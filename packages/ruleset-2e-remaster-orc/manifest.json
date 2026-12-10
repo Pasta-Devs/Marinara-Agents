@@ -30,15 +30,16 @@
         "catalogs/classes.json",
         "catalogs/feats.json",
         "catalogs/heritages.json",
-        "catalogs/spells.json"
+        "catalogs/spells.json",
+        "catalogs/weapons.json"
       ]
     }
   },
   "files": [
     {
       "path": "ruleset.json",
-      "sha256": "a6a4e189030abd5b4cb62bbdf549a798dec427b743f10f6d90e51ca80f7fb9a3",
-      "bytes": 361164
+      "sha256": "e867dbf71fedda695a2c10c1a14832254c3e8ad4eed4c150bddbe3f1d5c077b0",
+      "bytes": 361391
     },
     {
       "path": "catalogs/advancement.json",
@@ -74,6 +75,11 @@
       "path": "catalogs/spells.json",
       "sha256": "7840f6b54e446169af8b2722b2308d0252d8672f92aa0203a366b9de94068c2d",
       "bytes": 587626
+    },
+    {
+      "path": "catalogs/weapons.json",
+      "sha256": "c71539b4a4ecc5a611479ebd8f7d3b374c03742b34e74abe96599ad55cf5a7b1",
+      "bytes": 52179
     }
   ],
   "permissions": [],

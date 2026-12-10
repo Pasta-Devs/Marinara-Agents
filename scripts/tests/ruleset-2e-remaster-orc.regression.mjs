@@ -6120,6 +6120,73 @@ try {
     }
   }
 
+  // ── weapons: the real catalog, one entry per Player Core weapon and ammunition line ──
+  {
+    const weapons = entriesOf("weapons");
+    const weapon = (id) => weapons.find((each) => each.id === id);
+    assert.equal(weapons.length, 85, "weapons count");
+    assert.ok(built.ruleset.catalogs.some((catalog) => catalog.id === "weapons" && catalog.holds === "items"));
+    assert.ok(built.ruleset.catalogs.length <= 10, "gear budgets: catalogs stay within 10 of 12");
+    // one simple, one martial and one advanced weapon carry their numbers and traits
+    const dagger = weapon("dagger");
+    assert.deepEqual(dagger.item.tags, ["simple", "melee", "agile", "finesse"]);
+    assert.deepEqual(
+      { ...dagger.item.stats },
+      {
+        bulk: 0.1,
+        group: "Knife",
+        hands: 1,
+        damage: "1d4",
+        damage_type: "piercing",
+        traits: "Agile, Finesse, Thrown 10 ft., Versatile S",
+      },
+    );
+    assert.deepEqual(dagger.item.slots, { hands: 1 });
+    assert.deepEqual(dagger.item.cost, { amount: 2, unit: "sp" });
+    const greatsword = weapon("greatsword");
+    assert.equal(greatsword.item.stats.damage, "1d12");
+    assert.equal(greatsword.item.stats.damage_type, "slashing");
+    assert.equal(greatsword.item.stats.hands, 2);
+    assert.equal(greatsword.item.stats.traits, "Versatile P");
+    assert.deepEqual(greatsword.item.slots, { hands: 2 });
+    assert.deepEqual(greatsword.item.cost, { amount: 2, unit: "gp" });
+    const necksplitter = weapon("orc-necksplitter");
+    assert.equal(necksplitter.item.rarity, "uncommon");
+    assert.deepEqual(necksplitter.item.tags, ["advanced", "melee", "forceful", "orc", "sweep"]);
+    assert.equal(necksplitter.item.stats.damage, "1d8");
+    assert.equal(necksplitter.item.stats.hands, 1);
+    assert.equal(necksplitter.item.stats.traits, "Forceful, Orc, Sweep");
+    // a ranged weapon: range and reload
+    assert.equal(weapon("heavy-crossbow").item.stats.range, 120);
+    assert.equal(weapon("heavy-crossbow").item.stats.reload, 2);
+    assert.equal(weapon("longbow").item.stats.reload, 0);
+    // ammunition counts one piece at a time: 0.01 Bulk each, a stack, and the bundle price in the summary
+    for (const id of ["arrows", "bolts", "sling-bullets", "blowgun-darts"]) {
+      const ammunition = weapon(id);
+      assert.equal(ammunition.item.category, "ammunition", id);
+      assert.equal(ammunition.item.stats.bulk, 0.01, id);
+      assert.deepEqual(ammunition.item.cost, { amount: 1, unit: "cp" }, id);
+      assert.ok(ammunition.item.stack > 1, id);
+      assert.match(ammunition.summary, /\bten\b/u, id);
+    }
+    // the blowgun's flat 1 damage is text, with no dice stat
+    assert.equal(weapon("blowgun").item.stats.damage, undefined);
+    assert.equal(weapon("blowgun").item.stats.damage_type, "piercing");
+    assert.match(weapon("blowgun").summary, /1 piercing/u);
+    // every weapon: no attack, no use; summaries within 300 characters; excluded rows stay out
+    for (const entry of weapons) {
+      assert.equal(entry.item.attack, undefined, entry.id);
+      assert.equal(entry.item.use, undefined, entry.id);
+      assert.ok(entry.summary.length > 0 && entry.summary.length <= 300, entry.id);
+      assert.ok(["weapon", "ammunition"].includes(entry.item.category), entry.id);
+    }
+    for (const id of ["alchemical-bomb", "shield-bash", "fist"]) assert.equal(weapon(id), undefined, id);
+    assert.equal(weapons.filter((entry) => entry.item.category === "ammunition").length, 4);
+    assert.equal(weapons.filter((entry) => entry.item.tags?.includes("advanced")).length, 4);
+    assert.equal(weapons.filter((entry) => entry.item.tags?.includes("simple")).length, 20);
+    assert.equal(weapons.filter((entry) => entry.item.tags?.includes("martial")).length, 57);
+  }
+
   // ── the battle block ──
   const { battle } = definition;
   assert.deepEqual(battle.health, { pool: "hp" });
