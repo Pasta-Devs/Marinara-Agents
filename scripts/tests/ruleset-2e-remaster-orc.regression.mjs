@@ -1396,7 +1396,10 @@ try {
   assert.deepEqual(featHero({ level: 4, cls: "witch" }).offers.class_feats, []);
   assert.equal(fxDerived({ level: 4, class: "fighter" }).get("is_class_fighter"), 1);
   assert.equal(fxDerived({ level: 4, class: "rogue" }).get("is_class_fighter"), 0);
-  assert.ok(!fx.ruleset.sheet.derived.some((each) => each.id === "is_class_witch"), "only classes with feats");
+  assert.ok(
+    !fx.ruleset.sheet.derived.some((each) => each.id === "is_class_other"),
+    "only classes with feats or spells",
+  );
   // class feat rows: source "Class feat", and the row's text opens with the level and class
   const classPicked = featHero({ level: 2, picks: { class_feats: ["fx-fighter-two"] } });
   const classRow = classPicked.build.rows.find((row) => row.values.name === "Fighter Two");
@@ -5489,6 +5492,48 @@ try {
         expected,
       );
     }
+  }
+
+  // a hidden subclass field keeps its value after a class change: a cleric or fighter whose stored sheet still says
+  // witch_patron (or wizard_school) is offered no witch or school focus spell and no other tradition's spells
+  {
+    const focusOf = async (file) =>
+      JSON.parse(await readFile(join(sourceDir, "spells", file), "utf8")).map((s) => s.id);
+    const witchFocus = await focusOf("focus-witch.json");
+    const wizardFocus = await focusOf("focus-wizard.json");
+    const leftover = (cls, fields, picks = {}) =>
+      make({ fields: { level: 5, ...fields }, picks: { ancestry: ["human"], class: [cls], ...picks } });
+    // every cast spell offered is of the tradition, and some are
+    const onlyTradition = (made, tradition) => {
+      const cast = (made.offers.spells ?? []).filter((id) => entryOf("spells", id).filters.traditions);
+      assert.ok(cast.length, `${tradition} spells offered`);
+      for (const id of cast)
+        assert.ok(entryOf("spells", id).filters.traditions.includes(tradition), `${id}: ${tradition}`);
+    };
+    for (const { id: patron } of witchPatrons) {
+      const cleric = leftover("cleric", { witch_patron: patron });
+      assert.equal(cleric.build.fields.witch_patron, patron, "the leftover stays on the stored sheet");
+      const witchy = (cleric.offers.spells ?? []).filter((id) => witchFocus.includes(id));
+      assert.deepEqual(witchy, [], `cleric with a leftover ${patron} patron`);
+      onlyTradition(cleric, "divine");
+      const fighter = leftover("fighter", { witch_patron: patron });
+      assert.ok(!fighter.visible.includes("spells"), `fighter with a leftover ${patron} patron has no Spells step`);
+      assert.deepEqual(fighter.offers.spells ?? [], [], `fighter + ${patron}`);
+    }
+    const schooled = leftover("cleric", { wizard_school: "battle-magic", bard_muse: "maestro", druid_order: "leaf" });
+    assert.deepEqual(
+      (schooled.offers.spells ?? []).filter((id) => entryOf("spells", id).filters.kind === "focus"),
+      [],
+      "no school, muse or order focus spell for a cleric",
+    );
+    assert.ok(!wizardFocus.some((id) => (schooled.offers.spells ?? []).includes(id)));
+    // a real witch is unchanged: its patron's tradition and hex
+    const witch = leftover("witch", {}, { advancement: ["witch-01-patron-winter"] });
+    onlyTradition(witch, "primal");
+    assert.ok(witch.offers.spells.includes("clinging-ice") && witch.offers.spells.includes("phase-familiar"));
+    const scriptWitch = leftover("witch", {}, { advancement: ["witch-01-patron-script"] });
+    onlyTradition(scriptWitch, "arcane");
+    assert.ok(scriptWitch.offers.spells.includes("discern-secrets"));
   }
 
   // druid and ranger focus spells and the exact spells our feats grant (Task 8): the inventory's 9 and 11

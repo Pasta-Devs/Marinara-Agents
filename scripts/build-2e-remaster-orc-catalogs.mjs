@@ -2140,26 +2140,38 @@ function spellParts(sourceSpells, context, definition, tools) {
   const flags = context.featFlags;
   const fieldValues = (id) => sheet.fields.find((each) => each.id === id)?.values.filter((value) => value !== "none");
 
-  // casts_<tradition>: each class of the tradition, and the witch patrons that teach it
+  // casts_<tradition>: each class of the tradition, and the witch patrons that teach it. Every value that reads a
+  // subclass field is also multiplied by its class's flag: a hidden field keeps its value when the class changes
+  // (a cleric's stored sheet may still say witch_patron "faith"), so the field alone never opens a spell.
   const casters = context.classSources.filter((each) => each.spellcasting);
   const castsOf = new Map();
   for (const tradition of TRADITIONS) {
     const classes = casters.filter((each) => each.spellcasting.tradition === tradition);
-    const patrons = casters.flatMap((each) => (each.patrons ?? []).filter((patron) => patron.tradition === tradition));
+    const patronClasses = casters.filter((each) =>
+      (each.patrons ?? []).some((patron) => patron.tradition === tradition),
+    );
     const parts = [
       ...classes.map((each) => isClass(each.id)),
-      ...(patrons.length
-        ? [
+      ...patronClasses.map((each) =>
+        add({
+          id: `${snake(each.id)}_casts_${tradition}`,
+          label: `${each.label} whose patron teaches ${tradition} spells`,
+          op: "multiply",
+          of: [
             add({
-              id: `witch_patron_${tradition}`,
+              id: `${snake(each.id)}_patron_${tradition}`,
               label: `Patron teaches ${tradition} spells`,
               op: "enumTable",
-              from: { field: "witch_patron" },
-              table: Object.fromEntries(patrons.map((patron) => [patron.id, 1])),
+              from: { field: SUBCLASS_FIELDS.patrons },
+              table: Object.fromEntries(
+                each.patrons.filter((patron) => patron.tradition === tradition).map((patron) => [patron.id, 1]),
+              ),
               default: 0,
             }),
-          ]
-        : []),
+            isClass(each.id),
+          ],
+        }),
+      ),
     ];
     // a max takes two values at least: padded with 0, so a tradition no class casts reads 0 (a spell of only
     // that tradition stops the build below)
@@ -2222,6 +2234,14 @@ function spellParts(sourceSpells, context, definition, tools) {
     return context.classSources.find((each) =>
       family === "doctrines" ? each.progression?.doctrines : each[family]?.length,
     );
+  };
+  // a subclass value, with its class: a list of every value is the class alone
+  const subclassGate = (subclass) => {
+    const owner = fieldOwner(subclass.field);
+    if (!owner) throw new Error(`no class picks ${subclass.field}`);
+    const ids = [subclass.is].flat();
+    const all = subclassValues.get(subclass.field).every((value) => ids.includes(value));
+    return all ? [isClass(owner.id)] : [subclassIs(subclass), isClass(owner.id)];
   };
   const gateIds = new Map();
   const grantedIds = new Set();
@@ -2316,7 +2336,7 @@ function spellParts(sourceSpells, context, definition, tools) {
           : featIds.length
             ? [anyOfFeats([...featIds].sort())]
             : []),
-      ...(given.subclass ? [subclassIs(given.subclass)] : []),
+      ...(given.subclass ? subclassGate(given.subclass) : []),
       ...(given.order
         ? [
             once(`not-order:${given.order}`, () =>
@@ -2336,8 +2356,11 @@ function spellParts(sourceSpells, context, definition, tools) {
       parts.length === 1
         ? parts[0]
         : once(`gate:${JSON.stringify(parts)}`, () => {
-            const id =
-              `gate_${parts.map((part) => (part.field ?? part.derived).replace(/^feat_/u, "")).join("_")}`.slice(0, 40);
+            // named by what it reads besides the class flag
+            const id = `gate_${parts
+              .filter((part) => !/^is_class_/u.test(part.derived ?? ""))
+              .map((part) => (part.field ?? part.derived).replace(/^feat_/u, ""))
+              .join("_")}`.slice(0, 40);
             if (gateIds.has(id)) throw new Error(`${where}: two spell gates share the id ${id}`);
             gateIds.set(id, true);
             return add({

@@ -811,7 +811,7 @@
       "filters": { "focus_rank": 1, "kind": "focus", "step": "spells" },
       "id": "charming-push",
       "label": "Charming Push",
-      "offeredWhen": { "derived": "is_wizard_school_mentalism" },
+      "offeredWhen": { "derived": "gate_is_wizard_school_mentalism" },
       "rows": [
         {
           "list": "spells",
@@ -955,7 +955,7 @@
       "filters": { "focus_rank": 0, "kind": "focus", "step": "spells" },
       "id": "clinging-ice",
       "label": "Clinging Ice",
-      "offeredWhen": { "derived": "is_witch_patron_winter" },
+      "offeredWhen": { "derived": "gate_is_witch_patron_winter" },
       "rows": [
         {
           "list": "spells",
@@ -1209,7 +1209,7 @@
       "filters": { "focus_rank": 1, "kind": "focus", "step": "spells" },
       "id": "counter-performance",
       "label": "Counter Performance",
-      "offeredWhen": { "derived": "is_bard_muse_0_1_2_3" },
+      "offeredWhen": { "derived": "is_class_bard" },
       "rows": [
         {
           "list": "spells",
@@ -1227,7 +1227,7 @@
       "filters": { "focus_rank": 0, "kind": "focus", "step": "spells" },
       "id": "courageous-anthem",
       "label": "Courageous Anthem",
-      "offeredWhen": { "derived": "is_bard_muse_0_1_2_3" },
+      "offeredWhen": { "derived": "is_class_bard" },
       "rows": [
         {
           "list": "spells",
@@ -1790,7 +1790,7 @@
       "filters": { "focus_rank": 0, "kind": "focus", "step": "spells" },
       "id": "discern-secrets",
       "label": "Discern Secrets",
-      "offeredWhen": { "derived": "is_witch_patron_script" },
+      "offeredWhen": { "derived": "gate_is_witch_patron_script" },
       "rows": [
         {
           "list": "spells",
@@ -2178,7 +2178,7 @@
       "filters": { "focus_rank": 1, "kind": "focus", "step": "spells" },
       "id": "earthworks",
       "label": "Earthworks",
-      "offeredWhen": { "derived": "is_wizard_school_civic_wizardry" },
+      "offeredWhen": { "derived": "gate_is_wizard_school_civic_wizardry" },
       "rows": [
         {
           "list": "spells",
@@ -2538,7 +2538,7 @@
       "filters": { "focus_rank": 0, "kind": "focus", "step": "spells" },
       "id": "evil-eye",
       "label": "Evil Eye",
-      "offeredWhen": { "derived": "is_witch_patron_spite" },
+      "offeredWhen": { "derived": "gate_is_witch_patron_spite" },
       "rows": [
         {
           "list": "spells",
@@ -2964,7 +2964,7 @@
       "filters": { "focus_rank": 1, "kind": "focus", "step": "spells" },
       "id": "force-bolt",
       "label": "Force Bolt",
-      "offeredWhen": { "derived": "is_wizard_school_battle_magic" },
+      "offeredWhen": { "derived": "gate_is_wizard_school_battle_magic" },
       "rows": [
         {
           "list": "spells",
@@ -3000,7 +3000,7 @@
       "filters": { "focus_rank": 1, "kind": "focus", "step": "spells" },
       "id": "fortify-summoning",
       "label": "Fortify Summoning",
-      "offeredWhen": { "derived": "is_wizard_school_boundary" },
+      "offeredWhen": { "derived": "gate_is_wizard_school_boundary" },
       "rows": [
         {
           "list": "spells",
@@ -3347,7 +3347,7 @@
       "filters": { "focus_rank": 1, "kind": "focus", "step": "spells" },
       "id": "hand-of-the-apprentice",
       "label": "Hand of the Apprentice",
-      "offeredWhen": { "derived": "is_wizard_school_unified_magical_theory" },
+      "offeredWhen": { "derived": "gate_is_wizard_school_unified_magical_th" },
       "rows": [
         {
           "list": "spells",
@@ -5068,7 +5068,7 @@
       "filters": { "focus_rank": 0, "kind": "focus", "step": "spells" },
       "id": "nudge-fate",
       "label": "Nudge Fate",
-      "offeredWhen": { "derived": "is_witch_patron_fate" },
+      "offeredWhen": { "derived": "gate_is_witch_patron_fate" },
       "rows": [
         {
           "list": "spells",
@@ -5231,7 +5231,7 @@
       "filters": { "focus_rank": 1, "kind": "focus", "step": "spells" },
       "id": "patrons-puppet",
       "label": "Patron's Puppet",
-      "offeredWhen": { "derived": "is_witch_patron_0_4_5_1_2_6_3" },
+      "offeredWhen": { "derived": "is_class_witch" },
       "rows": [
         {
           "list": "spells",
@@ -5476,7 +5476,7 @@
       "filters": { "focus_rank": 1, "kind": "focus", "step": "spells" },
       "id": "phase-familiar",
       "label": "Phase Familiar",
-      "offeredWhen": { "derived": "is_witch_patron_0_4_5_1_2_6_3" },
+      "offeredWhen": { "derived": "is_class_witch" },
       "rows": [
         {
           "list": "spells",
@@ -5767,7 +5767,7 @@
       "filters": { "focus_rank": 1, "kind": "focus", "step": "spells" },
       "id": "protective-wards",
       "label": "Protective Wards",
-      "offeredWhen": { "derived": "is_wizard_school_ars_grammatica" },
+      "offeredWhen": { "derived": "gate_is_wizard_school_ars_grammatica" },
       "rows": [
         {
           "list": "spells",
@@ -6467,7 +6467,7 @@
       "filters": { "focus_rank": 1, "kind": "focus", "step": "spells" },
       "id": "scramble-body",
       "label": "Scramble Body",
-      "offeredWhen": { "derived": "is_wizard_school_protean_form" },
+      "offeredWhen": { "derived": "gate_is_wizard_school_protean_form" },
       "rows": [
         {
           "list": "spells",
@@ -6725,7 +6725,7 @@
       "filters": { "focus_rank": 0, "kind": "focus", "step": "spells" },
       "id": "shroud-of-night",
       "label": "Shroud of Night",
-      "offeredWhen": { "derived": "is_witch_patron_night" },
+      "offeredWhen": { "derived": "gate_is_witch_patron_night" },
       "rows": [
         {
           "list": "spells",
@@ -7192,7 +7192,7 @@
       "filters": { "focus_rank": 0, "kind": "focus", "step": "spells" },
       "id": "stoke-the-heart",
       "label": "Stoke the Heart",
-      "offeredWhen": { "derived": "is_witch_patron_faith" },
+      "offeredWhen": { "derived": "gate_is_witch_patron_faith" },
       "rows": [
         {
           "list": "spells",
@@ -8965,7 +8965,7 @@
       "filters": { "focus_rank": 0, "kind": "focus", "step": "spells" },
       "id": "wilding-word",
       "label": "Wilding Word",
-      "offeredWhen": { "derived": "is_witch_patron_wilds" },
+      "offeredWhen": { "derived": "gate_is_witch_patron_wilds" },
       "rows": [
         {
           "list": "spells",
