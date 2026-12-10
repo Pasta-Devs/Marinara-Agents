@@ -4,7 +4,7 @@ Names, levels and prerequisites of every Player Core (2023 Remaster) ancestry, g
 
 ## Own-words rule
 
-The same rule as the parent README: write every sentence fresh, copy no rules text from the book or the Archives of Nethys, and use no Reserved Material (deity, place, organisation or named-character names, or the word "Pathfinder"). This inventory holds names, levels and short prerequisite facts only.
+The same rule as the parent README: write every sentence fresh, copy no rules text from the book or the Archives of Nethys, and use no Reserved Material (deity, place, organisation or named-character names, or the publisher's product line name). This inventory holds names, levels and short prerequisite facts only.
 
 ## Totals
 
@@ -45,7 +45,7 @@ The design estimate was near 270; the real count is 312 for 0.2.0. The eight cla
 - The elf-blooded (Aiuvarin) and orc-blooded (Dromaar) lists were read again by their own trait column: Aiuvarin has Earned Glory, Elf Atavism, Inspire Imitation, Supernatural Charm (4); Dromaar has Monstrous Peacemaker, Orc Sight (2), and nothing else from Player Core.
 - Tusks is also printed in the Character Guide; it is listed because Player Core prints it.
 - Prerequisites below are shortened and are facts only. "Trained in X" prerequisites of several skills read "any of" those skills.
-- Names to rewrite: First World Magic (ancestry-gnome) and First World Adept (ancestry-gnome) name a plane (the First World), which is a setting place name; give them neutral ids and names (for example "fey-realm-magic") rather than the raw name. Call of the Green Man (ancestry-leshy) names a folkloric figure; rewrite it without the figure. No other name contains a deity, place, organisation, named character or the word "Pathfinder". Blessed Blood (Nephilim) and Reckless Abandon (Goblin) carry the ancestry in brackets only to tell them from other feats of the same name; drop the brackets in the ids. Hellspawn (versatile-nephilim) holds the name of a plane (Hell), so it is Infernal Spawn (`infernal-spawn`) here, and the prerequisites of Fiendish Magic and Slip Sideways say so.
+- Names to rewrite: First World Magic (ancestry-gnome) and First World Adept (ancestry-gnome) name a plane (the First World), which is a setting place name; give them neutral ids and names (for example "fey-realm-magic") rather than the raw name. Call of the Green Man (ancestry-leshy) names a folkloric figure; rewrite it without the figure. No other name contains a deity, place, organisation, named character or the publisher's product line name. Blessed Blood (Nephilim) and Reckless Abandon (Goblin) carry the ancestry in brackets only to tell them from other feats of the same name; drop the brackets in the ids. Hellspawn (versatile-nephilim) holds the name of a plane (Hell), so it is Infernal Spawn (`infernal-spawn`) here, and the prerequisites of Fiendish Magic and Slip Sideways say so.
 
 ## ancestry-dwarf.json (18)
 
@@ -520,7 +520,7 @@ Read from each feat's Special line in the AoN data (all 518 feats checked for a 
 - Ode to Ouroboros (bard, level 10) names a mythological serpent figure. Written as **Deathward Ode** (`deathward-ode`), after what the composition does.
 - Pied Piping (bard, level 20) is a folkloric reference. Renamed **Enrapturing Refrain** (`enrapturing-refrain`), after what the composition does.
 - Nineteen names carry a class in brackets on AoN only to tell them from the same-named feat of another class (Animal Empathy, Mature Animal Companion, Incredible Companion, Specialized Companion, Side by Side, Dueling Parry, Dueling Dance, Improved Twin Riposte, Twinned Defense, Opening Stance, Guardian's Deflection, Ricochet Stance, Tumble Behind, The Harder They Fall, Predictive Purchase, Implausible Purchase, Spirit Familiar, Knowledge is Power, Void Siphon): drop the brackets in the display name where the other class's feat is not also in the catalog, and keep ids unique per class (for example `animal-companion-druid` and `animal-companion-ranger`). Animal Companion itself is in both the druid and the ranger lists under one name.
-- No other class feat name holds a deity, plane, place, organisation, named character or the word "Pathfinder". Rules text on several cleric feats mentions a deity, a deity's domains and favoured weapon; those words are concepts, and the cleric's deity is built from parts (no deity names in the package).
+- No other class feat name holds a deity, plane, place, organisation, named character or the publisher's product line name. Rules text on several cleric feats mentions a deity, a deity's domains and favoured weapon; those words are concepts, and the cleric's deity is built from parts (no deity names in the package).
 - Uncommon feats: Ritual Researcher (bard) and Ultimate Flexibility (fighter). Keep them; mark them uncommon in the summary. Spell Mastery (wizard) is common in the Player Core remaster; only the older page carries the uncommon trait.
 
 ### Class feat prerequisites the Engine could read

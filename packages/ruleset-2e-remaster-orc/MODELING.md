@@ -82,7 +82,8 @@ See the [README](README.md) for what the package holds and how to install it.
   three picks, at 10th, 14th and 18th level, and the step keeps one pick of each: a 12th-level witch
   holds one Major Lesson, a 14th-level one two.
 - **Spells.** A spell is a row on the **Spells** list: its name, rank, kind and rules text, grouped by
-  rank, up to 80 rows. The **Spells** step comes after the feat steps and offers the cantrips and spells
+  rank, up to 80 rows. The Engine groups a list by one number column, so a focus spell or a ritual sits
+  under its rank with the other spells (a focus cantrip under Cantrips), and the Kind column marks it. The **Spells** step comes after the feat steps and offers the cantrips and spells
   of the character's tradition: arcane for a wizard, divine for a cleric, occult for a bard, primal for a
   druid, and the patron's tradition for a witch, so a new patron changes what is offered. A spell is
   offered up to the highest rank the class casts at the character's level: rank 1 at 1st level, rank 2

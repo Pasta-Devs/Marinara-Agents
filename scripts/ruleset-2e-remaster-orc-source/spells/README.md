@@ -1,15 +1,15 @@
 # Spell source inventory (0.4.0)
 
-Every Player Core (2023 Remaster) cantrip, spell, ritual and the focus spells of its eight classes, read from the Archives of Nethys search index (`POST https://elasticsearch.aonprd.com/aon/_search`, categories `spell` and `ritual`, source exactly "Player Core"). The content files named below are filled by the 0.4.0 spell tasks; until then this file is the list they work from. Spells from Player Core 2 or any other book, and the focus spells of other classes, are not listed.
+Every Player Core (2023 Remaster) cantrip, spell, ritual and the focus spells of its eight classes, read from the Archives of Nethys search index (`POST https://elasticsearch.aonprd.com/aon/_search`, categories `spell` and `ritual`, source exactly "Player Core"). The content files named below hold one entry for each. Spells from Player Core 2 or any other book, and the focus spells of other classes, are not listed.
 
 ## Own-words rule
 
-The same rule as the parent README: write every sentence fresh, copy no rules text from the book or the Archives of Nethys (at most 8 consecutive words shared, closed lists and numeric phrases exempt), and use no Reserved Material (deity, plane, place, organisation, creature or named-character names, or the word "Pathfinder"). This inventory holds names, ranks, traditions and grants only.
+The same rule as the parent README: write every sentence fresh, copy no rules text from the book or the Archives of Nethys (at most 8 consecutive words shared, closed lists and numeric phrases exempt), and use no Reserved Material (deity, plane, place, organisation, creature or named-character names, or the publisher's product line name). This inventory holds names, ranks, traditions and grants only.
 
 ## Which AoN entries count
 
 - An entry counts when it lists "Player Core" as a source and is a remaster entry: it carries `legacy_id` (484 entries), or it has neither `legacy_id` nor `remaster_id` and its primary source is Player Core (7 spells new in the remaster with no older version: Planar Displacement, Summon Monitor, Patron's Puppet, Spiral of Horrors, Earthworks, Community Restoration, Interdisciplinary Incantation).
-- Ignored: legacy entries without `remaster_id` that still list Player Core. One exists, the Gods & Magic Ill Omen (`spell-578`); the remaster Ill Omen is `spell-1566`.
+- Ignored: legacy entries without `remaster_id` that still list Player Core. One exists, an older book's Ill Omen (`spell-578`); the remaster Ill Omen is `spell-1566`.
 - No Player Core entry also lists Player Core 2.
 - AoN tags 37 of these spells with an `Elemental` tradition from another book; it is dropped. The four traditions are arcane, divine, occult and primal.
 
@@ -26,27 +26,25 @@ The same rule as the parent README: write every sentence fresh, copy no rules te
 
 By class, focus spells and focus cantrips together: bard 19, cleric 74 (37 domains, an initial and an advanced spell each), druid 9, ranger 11, witch 20, wizard 14. Fighter and rogue have none.
 
-Spells and cantrips by tradition (a spell counts once for each of its traditions): spells arcane 210, divine 120, occult 176, primal 151; cantrips arcane 19, divine 16, occult 16, primal 15. The Step 4 section lists the tradition combinations.
-
-The design guessed 41 cantrips, about 130 focus spells and 32 rituals. AoN's 41 cantrips are the 25 cantrips here plus the 16 focus cantrips; the 32 rituals included other books, and Player Core has 19.
+Spells and cantrips by tradition (a spell counts once for each of its traditions): spells arcane 210, divine 120, occult 176, primal 151; cantrips arcane 19, divine 16, occult 16, primal 15.
 
 ## Content files
 
-| File                       | Task | Holds                                         | Entries |
-| -------------------------- | ---- | --------------------------------------------- | ------- |
-| `spells/cantrips.json`     | 2    | Cantrips                                      | 25      |
-| `spells/rank-1-2.json`     | 3    | Spells of ranks 1 and 2                       | 113     |
-| `spells/rank-3-5.json`     | 4    | Spells of ranks 3 to 5                        | 106     |
-| `spells/rank-6-10.json`    | 5    | Spells of ranks 6 to 10                       | 81      |
-| `spells/rituals.json`      | 5    | Rituals                                       | 19      |
-| `spells/focus-bard.json`   | 6    | Bard compositions (focus spells and cantrips) | 19      |
-| `spells/focus-witch.json`  | 6    | Witch hexes (focus spells and hex cantrips)   | 20      |
-| `spells/focus-wizard.json` | 6    | Wizard school spells                          | 14      |
-| `spells/focus-cleric.json` | 7    | Cleric domain spells                          | 74      |
-| `spells/focus-druid.json`  | 8    | Druid order spells                            | 9       |
-| `spells/focus-ranger.json` | 8    | Ranger warden spells                          | 11      |
+| File                       | Holds                                         | Entries |
+| -------------------------- | --------------------------------------------- | ------- |
+| `spells/cantrips.json`     | Cantrips                                      | 25      |
+| `spells/rank-1-2.json`     | Spells of ranks 1 and 2                       | 113     |
+| `spells/rank-3-5.json`     | Spells of ranks 3 to 5                        | 106     |
+| `spells/rank-6-10.json`    | Spells of ranks 6 to 10                       | 81      |
+| `spells/rituals.json`      | Rituals                                       | 19      |
+| `spells/focus-bard.json`   | Bard compositions (focus spells and cantrips) | 19      |
+| `spells/focus-witch.json`  | Witch hexes (focus spells and hex cantrips)   | 20      |
+| `spells/focus-wizard.json` | Wizard school spells                          | 14      |
+| `spells/focus-cleric.json` | Cleric domain spells                          | 74      |
+| `spells/focus-druid.json`  | Druid order spells                            | 9       |
+| `spells/focus-ranger.json` | Ranger warden spells                          | 11      |
 
-Task 8 also writes the innate spells granted by our existing ancestry and class feats (below); those spells are entries of the rank files, so it adds grants, not entries.
+The innate spells our ancestry, skill and class feats grant (below) are entries of the rank files, and the feats only add grants for them.
 
 In the tables, `rank` is the spell's rank (0 for a cantrip); a focus cantrip shows `C` and the level AoN prints for it (`C2`), which the focus entry keeps in its text. `AoN` is the index document id (`spell-1762` is `https://2e.aonprd.com/Spells.aspx?ID=1762`, `ritual-119` is `Rituals.aspx?ID=119`).
 
@@ -56,24 +54,24 @@ Kinds used in the tables:
 
 - **fixed: feat X** — the feat writes the spell's row with a `spells` key (`grants.entries.add`), so the step shows it as held. The feat needs no flag field for this.
 - **fixed: class / patron / school / order pick X** — the class or subclass pick writes the row.
-- **option grant** — the spell is written by one option of a feat (ruling 1); the feat gets `options` (one per lesson, or one per school), each with a `spells` key. Options set no field, so none is added.
-- **choice** — the Spells step offers the spell behind an `offeredWhen` that reads the named flag or derived value. Every flag named exists today (ruling 2), except where noted.
+- **option grant** — the spell is written by one option of a feat; the feat has `options` (one per lesson, or one per school), each with a `spells` key. Options set no field, so none is added.
+- **choice** — the Spells step offers the spell behind an `offeredWhen` that reads the named flag or derived value. A feat without a flag that writes the spell is read by its Features rows instead, so no field is added.
 
 ### Flags the choice groups read
 
-| Group                                                    | Reads                                                                                                                                                                                                                                                                                           | Exists      |
-| -------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------- |
-| Cleric initial domain spell                              | the Domain spells step's `when` reads `feat_domain_initiate`; entries read "has domain d" over `domain_1`, `domain_2` (Step 4)                                                                                                                                                                  | yes         |
-| Cleric advanced domain spell                             | the Advanced domain spells step's `when` reads `feat_advanced_domain` (the second copy has no flag; the first is enough); entries read "has domain d"                                                                                                                                           | yes         |
-| Druid Order Magic                                        | `feat_order_magic` (copies 2 and 3 have no flag; copy 1 is enough), `druid_order` (offers every order but the own)                                                                                                                                                                              | yes         |
-| Ranger initial, advanced, master, peerless warden spells | `feat_initiate_warden`, `feat_advanced_warden`, `feat_masterful_warden`, `feat_peerless_warden`                                                                                                                                                                                                 | yes         |
-| Witch patron's puppet or phase familiar                  | `is_class_witch` (every witch picks one at 1st level)                                                                                                                                                                                                                                           | yes         |
-| Witch lessons                                            | option grants on `basic-lesson`, `greater-lesson`, `major-lesson`; no flag needed (`feat_basic_lesson` and `feat_greater_lesson` do not exist; `feat_major_lesson` does)                                                                                                                        | n/a         |
-| Wizard advanced school spell                             | option grant on `advanced-school-spell`, each option gated by a per-school derived value (`is_wizard_school_<id>`, 7 new derived, `enumTable` on `wizard_school`). The gate-instead route would need a `feat_advanced_school_spell` field (235 of 240), so the option route is the one to take. | derived new |
+| Group                                                    | Reads                                                                                                                                                                                                            | Exists  |
+| -------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------- |
+| Cleric initial domain spell                              | the Domain spells step's `when` reads `feat_domain_initiate`; entries read `has_domain_<id>`, the larger of an `enumTable` on `domain_1` and one on `domain_2`                                                   | yes     |
+| Cleric advanced domain spell                             | the Advanced domain spells step's `when` reads `feat_advanced_domain` (the second copy has no flag; the first is enough); entries read `has_domain_<id>`                                                         | yes     |
+| Druid Order Magic                                        | `feat_order_magic` (copies 2 and 3 have no flag; copy 1 is enough), `druid_order` (offers every order but the own, `gate_order_magic_druid_order_not_<id>`)                                                      | yes     |
+| Ranger initial, advanced, master, peerless warden spells | `feat_initiate_warden`, `feat_advanced_warden`, `feat_masterful_warden`, `feat_peerless_warden`                                                                                                                  | yes     |
+| Witch patron's puppet or phase familiar                  | `is_class_witch` (every witch picks one at 1st level)                                                                                                                                                            | yes     |
+| Witch lessons                                            | option grants on `basic-lesson`, `greater-lesson`, `major-lesson`; no flag needed (`feat_basic_lesson` and `feat_greater_lesson` do not exist; `feat_major_lesson` does)                                         | n/a     |
+| Wizard advanced school spell                             | option grant on `advanced-school-spell`; each option is offered for its own school (`offer_advanced_school_spell_<id>`, built on `gate_is_wizard_school_<id>`, the school's `enumTable` times `is_class_wizard`) | derived |
 
-### Spells our existing feats grant (Task 8)
+### Spells our existing feats grant
 
-Every feat file (ancestry, versatile heritage, general, skill and class) was swept for a feat that grants one exact Player Core spell; a skill or general feat is in scope like an ancestry feat (controller ruling). Each feat below grants exactly these spells, and its `spells` key writes them. None needs a flag.
+Every feat file (ancestry, versatile heritage, general, skill and class) was swept for a feat that grants one exact Player Core spell; a skill or general feat is in scope like an ancestry feat. Each feat below grants exactly these spells, and its `spells` key writes them. None needs a flag.
 
 | Feat                     | File                  | Spells (id, rank, AoN)                                                                                                                                   |
 | ------------------------ | --------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -99,17 +97,17 @@ Every feat file (ancestry, versatile heritage, general, skill and class) was swe
 
 Found in the sweep but not grants of one spell to cast, so they write no row:
 
-- Conditional grant, stays text (Ruling 9): plant-shape (druid) gives `plant-form` only to a character without untamed form; with untamed form the shapes join untamed form instead. A `spells` key writes rows whatever the sheet holds, so the condition would need feat options and a derived value; the spell stays in the feat's text.
-- Spell list access, not a known spell: fey-caller (druid; illusory disguise, illusory object, illusory scene join the druid's list). The Spells step reads the class tradition, so it will not offer these three to a druid; MODELING.md should say so.
-- A constant effect, not a spell the character casts: halo (nephilim; its glow works like light but is never cast, Ruling 24), eternal-blessing and eternal-bane (cleric), magic-sense (wizard), and anything that "works like" a spell (perfect-distraction, ritual-reversion).
+- Conditional grant, stays text: plant-shape (druid) gives `plant-form` only to a character without untamed form; with untamed form the shapes join untamed form instead. A `spells` key writes rows whatever the sheet holds, so the condition would need feat options and a derived value; the spell stays in the feat's text.
+- Spell list access, not a known spell: fey-caller (druid; illusory disguise, illusory object, illusory scene join the druid's list). The Spells step reads the class tradition, so it does not offer these three to a druid; MODELING.md says so.
+- A constant effect, not a spell the character casts: halo (nephilim; its glow works like light but is never cast), eternal-blessing and eternal-bane (cleric), magic-sense (wizard), and anything that "works like" a spell (perfect-distraction, ritual-reversion).
 - A swap of a prepared spell or a pick from a list: call-of-the-wild, elemental-summons (druid), rites-of-convocation (witch), restorative-channel (cleric).
 - Untamed form shape feats (anthropomorphic-, insect-, ferocious-, soaring-, elemental-, dragon-, monstrosity-shape) add shapes to untamed form; they grant no spell.
 
-These pick from a list, so their spells stay text (design: "innate spells chosen from a list stay text"): otherworldly-magic, otherworldly-acumen (elf), fey-realm-magic (gnome), extraplanar-supplication, celestial-magic, fiendish-magic, summon-nephilim-kin (nephilim), hag-magic (changeling), adapted-cantrip (human). Heritages are not feats and are out of scope; one grants an exact spell (Seer Elf, `detect-magic`), the others (Fey-Touched and Wellspring Gnome) pick from a list.
+These pick from a list, so their spells stay text: otherworldly-magic, otherworldly-acumen (elf), fey-realm-magic (gnome), extraplanar-supplication, celestial-magic, fiendish-magic, summon-nephilim-kin (nephilim), hag-magic (changeling), adapted-cantrip (human). Heritages are not feats and are out of scope; one grants an exact spell (Seer Elf, `detect-magic`), the others (Fey-Touched and Wellspring Gnome) pick from a list.
 
-### Exact non-focus spells that subclass picks and lessons grant (for Tasks 6 and 8 to decide)
+### Exact non-focus spells that subclass picks and lessons grant
 
-The rules give these picks one exact ordinary spell in the repertoire or the familiar's spells. They are not focus spells, so the design does not require them; writing them is the same mechanism as a fixed grant.
+The rules give these picks one exact ordinary spell in the repertoire or the familiar's spells. They are not focus spells, but each is one exact spell, so the pick's `spells` key writes it like a fixed grant; a pick from a list stays text.
 
 - Bard muse pick: enigma `sure-strike`, maestro `soothe`, polymath `phantasmal-minion`, warrior `fear` (all rank 1).
 - Witch patron pick (familiar learns): faith `command`, script `runic-weapon`, spite `enfeeble`, winter `gust-of-wind`, fate `sure-strike`, night `fear` (rank 1); wilds picks `summon-animal` or `summon-plant-or-fungus` (stays text).
@@ -123,23 +121,23 @@ Spell names:
 - Ode to Ouroboros (bard focus, rank 5) names a mythological serpent. Written as **Deathward Ode** (`deathward-ode`), matching the 0.3.0 feat that grants it.
 - Pied Piping (bard focus, rank 10) is a folkloric reference. Written as **Enrapturing Refrain** (`enrapturing-refrain`), matching its 0.3.0 feat.
 
-No other spell or ritual name holds a deity, plane, place, organisation, creature or named-character name, or "Pathfinder".
+No other spell or ritual name holds a deity, plane, place, organisation, creature or named-character name, or the publisher's product line name.
 
-Spell texts that name Reserved Material (checked against AoN's deity and plane names after removing each entry's "Deities" metadata; the tasks recheck every entry as they write it):
+Spell texts that name Reserved Material (checked against AoN's deity and plane names after removing each entry's "Deities" metadata; each entry was checked again as it was written):
 
-- Avatar (rank 10): a list of per-deity forms. Write one generic form description, with no deity names.
-- Consecrate (ritual 2): deity examples; drop them.
-- Raise Dead (6) and Resurrect (ritual 5): a named afterlife plane and a named deity of death; write "the afterlife" and "the powers of death".
-- Interplanar Teleport (7): three named planes as examples; write "another plane".
-- Planar Displacement (ritual 7): two named planes as examples; write generic planes.
-- Shadow Blast (5) and Umbral Journey (5): a named shadow plane; write "the shadow realm".
-- Summon Celestial (5) and Summon Monitor (5): a deity as an example of a restriction; drop the example.
-- Vitality Lash (cantrip): a named source of life energy; drop the name.
-- Pulse of Civilization (cleric cities, 4): a city's Lore as the example; use a generic city Lore.
-- Nature Incarnate (10): an incarnation named for a folkloric figure; name it for what it is (the plant incarnation).
-- Binding Circle (ritual 6): the cosmology's capitalised "Universe"; write "the world".
+- Avatar (rank 10): a list of per-deity forms. It has one generic form description, with no deity names.
+- Consecrate (ritual 2): deity examples, dropped.
+- Raise Dead (6) and Resurrect (ritual 5): a named afterlife plane and a named deity of death; written as "the afterlife" and "the powers of death".
+- Interplanar Teleport (7): three named planes as examples, dropped ("another plane").
+- Planar Displacement (ritual 7): two named planes as examples, dropped.
+- Shadow Blast (5) and Umbral Journey (5): a named shadow plane, written as "the shadow realm".
+- Summon Celestial (5) and Summon Monitor (5): a deity's restriction, written as the patron's.
+- Vitality Lash (cantrip): a named source of life energy, dropped.
+- Pulse of Civilization (cleric cities, 4): a city's Lore as the example, written as the Lore named for the settlement.
+- Nature Incarnate (10): an incarnation named for a folkloric figure; named for what it is (the plant incarnation).
+- Binding Circle (ritual 6): the cosmology's capitalised "Universe", dropped with its sentence.
 
-## Step 4: derived values and size estimate
+## Tradition combinations
 
 Tradition combinations among the 325 spells and cantrips (14 in all):
 
@@ -153,40 +151,11 @@ Tradition combinations among the 325 spells and cantrips (14 in all):
 | arcane, primal | 69    | divine, occult                 | 21    |
 | divine, primal | 13    | occult, primal                 | 2     |
 
-Derived values the release needs (estimate, revised in fix round 1 for Ruling 4: at most 650 derived after 0.4.0, so at most 209 new):
-
-Engine facts that set the shape (`packages/shared/src/schemas/ruleset.schema.ts` in Marinara-Engine):
-
-- A catalog entry's `offeredWhen` is one value reference (`const`, `field`, `derived` and the like, exactly one); it cannot multiply inline, so a gate that combines two values needs a derived value of its own.
-- `enumTable` reads exactly one field, so "has domain d" over `domain_1` and `domain_2` takes two tables and a `max` (or `sum`): 3 derived. No op reads both fields at once.
-- A builder step has `when` (one value reference) for its visibility, and a catalog step has fixed `filters` and `max`.
-
-Domain gate shape (chosen): one "has domain d" value per domain (`enumTable` on `domain_1`, `enumTable` on `domain_2`, their `max`: 3 derived), shared by the domain's initial and advanced spells as their `offeredWhen`. The feat part of the gate moves to the step: two extra catalog steps on the spells catalog, **Domain spells** (`when`: `feat_domain_initiate`, filter: initial domain spells, `max` 2) and **Advanced domain spells** (`when`: `feat_advanced_domain`, filter: advanced domain spells, `max` 2). The main Spells step's filters leave domain spells out. Cost: 37 x 3 = 111 derived, 2 builder steps (23 of 32), no field. A Domain Initiate cleric sees both patron domains' initial spells, as the design already allows.
-
-Rejected shape: all domain spells in the one Spells step. Each spell then needs its own feat-and-domain value (`multiply` of the feat flag and "has domain d"), so 5 derived per domain, 185 in all, and the total reaches about 666, over 650. With one step, 5 per domain is the minimum: initial and advanced spells read different feats, and "has domain d" alone costs 3.
-
-| Purpose                                  | Derived | How                                                                                                                                                                                    |
-| ---------------------------------------- | ------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| "Casts <tradition>"                      | 8       | 4 `enumTable` on `witch_patron` (the patron's tradition) and 4 `max` with the matching `is_class_<id>` (bard occult, cleric divine, druid primal, wizard arcane)                       |
-| Tradition combinations                   | 10      | one `max` per combination of two or more traditions above                                                                                                                              |
-| Castable rank                            | 3       | `stepTable` on `level` (1 at 1st, 2 at 3rd ... 10 at 19th), a caster flag (sum of the five casters' `is_class_<id>`), their `multiply`                                                 |
-| Cleric domain spells                     | 111     | per domain (37): "has domain d" as above; the feat gate is the two domain steps' `when`                                                                                                |
-| Druid Order Magic                        | 8       | per order (4): `enumTable` on `druid_order` (1 unless it is this order), `multiply` with `feat_order_magic`. Could drop to 4 with a third step gated by `feat_order_magic`; not needed |
-| Wizard advanced school spell options     | 7       | `enumTable` on `wizard_school`, one per school                                                                                                                                         |
-| Warden tiers                             | 0       | `offeredWhen` takes a `field` reference, so the four warden feat flags are read directly                                                                                               |
-| Witch patron's puppet and phase familiar | 0       | `is_class_witch` exists                                                                                                                                                                |
-| **Total**                                | **147** | 441 + 147 = 588 of 650 (Ruling 4) and of 800                                                                                                                                           |
-
-- Fields: none added (234 of 240). Every gate reads an existing field or a derived value; lesson and advanced school spell grants are feat options, which set no field.
-- `spells.json`: 491 entries. At the brief's 1 KB an entry that is about 490 KB; with a 1000-character row text plus a summary of up to 300 characters, about 1.6 KB an entry, so 0.8 MB, and at most about 1.3 MB if every row were full. The limit is 2 MiB and 2000 entries.
-- `ruleset.json`: about 260 KB now, pretty-printed, where a derived value takes about 436 bytes. 147 derived values add about 65 KB and the list, three steps and catalog declaration a few KB more: about 330 KB of 512 KiB.
-- Lists 5 of 20, builder steps 23 of 32 (Spells, Domain spells, Advanced domain spells), catalogs 7 of 12, each step at most 60 picks.
-
-No limit is passed, and the derived total stays under Ruling 4's 650.
+The build's derived values, fields, steps and file sizes are printed by `scripts/tests/ruleset-2e-remaster-orc.regression.mjs` ("2e Remaster (ORC) spells: ...") and checked there against the Engine's limits.
 
 ## Inventory by content file
 
-### cantrips.json (Task 2): 25
+### cantrips.json: 25
 
 #### Cantrips: 25
 
@@ -218,7 +187,7 @@ No limit is passed, and the derived total stays under Ruling 4's 650.
 | vitality-lash          | Vitality Lash          | 0    | divine, primal                 | spell-1744 |
 | void-warp              | Void Warp              | 0    | arcane, divine, occult         | spell-1745 |
 
-### rank-1-2.json (Task 3): 113
+### rank-1-2.json: 113
 
 #### Rank 1: 58
 
@@ -343,7 +312,7 @@ No limit is passed, and the derived total stays under Ruling 4's 650.
 | water-breathing         | Water Breathing         | 2    | arcane, divine, primal         | spell-1755 |
 | water-walk              | Water Walk              | 2    | arcane, divine, primal         | spell-1756 |
 
-### rank-3-5.json (Task 4): 106
+### rank-3-5.json: 106
 
 #### Rank 3: 34
 
@@ -466,7 +435,7 @@ No limit is passed, and the derived total stays under Ruling 4's 650.
 | wall-of-stone           | Wall of Stone           | 5    | arcane, primal                 | spell-1751 |
 | wave-of-despair         | Wave of Despair         | 5    | arcane, occult                 | spell-1757 |
 
-### rank-6-10.json and rituals.json (Task 5): 100
+### rank-6-10.json and rituals.json: 100
 
 #### Rank 6: 24
 
@@ -598,7 +567,7 @@ No limit is passed, and the derived total stays under Ruling 4's 650.
 | control-weather     | Control Weather     | 8    | ritual: plain picker only | ritual-116 |
 | wish                | Wish                | 10   | ritual: plain picker only | ritual-125 |
 
-### focus-bard.json, focus-witch.json, focus-wizard.json (Task 6): 53
+### focus-bard.json, focus-witch.json, focus-wizard.json: 53
 
 #### Bard (focus-bard.json): 19
 
@@ -668,7 +637,7 @@ No limit is passed, and the derived total stays under Ruling 4's 650.
 | shifting-form                 | Shifting Form                 | 4    | option grant: advanced-school-spell, protean-form           | spell-1905 |
 | spiral-of-horrors             | Spiral of Horrors             | 4    | option grant: advanced-school-spell, boundary               | spell-1899 |
 
-### focus-cleric.json (Task 7): 74
+### focus-cleric.json: 74
 
 #### Cleric domain spells: 74
 
@@ -749,7 +718,7 @@ No limit is passed, and the derived total stays under Ruling 4's 650.
 | weapon-surge           | Weapon Surge           | 1    | choice: zeal domain, initial (Domain Initiate: `feat_domain_initiate`, `feat_domain_initiate_2`) + `domain_1`/`domain_2`        | spell-1852 |
 | zeal-for-battle        | Zeal for Battle        | 4    | choice: zeal domain, advanced (Advanced Domain: `feat_advanced_domain`) + `domain_1`/`domain_2`                                 | spell-1853 |
 
-### focus-druid.json, focus-ranger.json (Task 8): 20
+### focus-druid.json, focus-ranger.json: 20
 
 #### Druid (focus-druid.json): 9
 

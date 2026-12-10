@@ -319,7 +319,7 @@
     "repeatable": 3,
     "copyLevels": [14, 18],
     "focusPoints": 1,
-    "text": "Your patron reveals still greater secrets. Pick a major lesson (death or renewal), or a greater or basic one. You learn its hex, which is a focus spell and so adds a point to your focus pool, and your familiar learns its spell; both go on your Spells list. With the elements lesson the familiar's spell is your pick of breathe fire, gust of wind, hydraulic push or pummeling rubble; add it by hand. You can take this feat a second time at 14th level or higher and a third time at 18th level or higher, choosing a different lesson each time.",
+    "text": "Your patron reveals still greater secrets. Pick a major lesson (death or renewal), or a greater or basic one. You learn its hex, which is a focus spell and so adds a point to your focus pool, and your familiar learns its spell; both go on your Spells list. With the elements lesson the familiar's spell is your pick of breathe fire, gust of wind, hydraulic push or pummeling rubble; add it by hand. You can take this feat a second time at 14th level or higher and a third time at 18th level or higher, choosing a different lesson each time. For the second pick, take an entry marked (2), and for the third, one marked (3).",
     "options": [
       {
         "id": "death",
