@@ -5016,6 +5016,26 @@ try {
       withSpell(spell("fixture-unflagged", "focus", 1, { grantedBy: { feat: "reach-spell" } })),
       /fixture-unflagged.*feat_reach_spell/u,
     );
+    // has_spells is the Engine's maximum of at most 12 values: the 4 traditions, the fixture warden spell's gate and 8
+    // more from fighter feats' flags make 13, which stops the build with a named error
+    await refused(
+      "openers",
+      async (root) => {
+        const featIds = [
+          "aggressive-block",
+          "barreling-charge",
+          "brutish-shove",
+          "double-shot",
+          "double-slice",
+          "lunge",
+          "slam-down",
+          "vicious-swing",
+        ];
+        const openers = featIds.map((feat) => spell(`fixture-opener-${feat}`, "focus", 1, { grantedBy: { feat } }));
+        await writeSpells(root, { ...fixtureSpells, "extra.json": openers });
+      },
+      /has_spells would read 13 values .*over a maximum's 12/u,
+    );
     // a granted_<spell> sum id is cut to 40 characters: two spells the cut gives one id stop the build
     {
       const longSpell = (tail) =>

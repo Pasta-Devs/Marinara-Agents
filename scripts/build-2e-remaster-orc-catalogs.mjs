@@ -2396,6 +2396,12 @@ function spellParts(sourceSpells, context, definition, tools) {
     );
   }
 
+  // the Engine's maximum takes at most 12 values: the four traditions and the gates no caster class implies
+  const openingValues = TRADITIONS.length + openers.length;
+  if (openingValues > 12)
+    throw new Error(
+      `has_spells would read ${openingValues} values (4 traditions and ${openers.length} gates no caster class implies), over a maximum's 12`,
+    );
   const hasSpells = add({
     id: "has_spells",
     label: "Has spells to pick",
