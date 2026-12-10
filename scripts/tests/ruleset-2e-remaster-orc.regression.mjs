@@ -6187,6 +6187,236 @@ try {
     assert.equal(weapons.filter((entry) => entry.item.tags?.includes("martial")).length, 57);
   }
 
+  // ── armor and shields: the real catalog, with the Armor Class and Speed examples on real entries ──
+  {
+    const armors = entriesOf("armor");
+    const armorOf = (id) => armors.find((each) => each.id === id);
+    // a catalog lists its entries by id, so these lists are in that order
+    assert.equal(armors.length, 16, "armor count");
+    assert.equal(armors.filter((each) => each.item.category === "armor").length, 12);
+    assert.equal(armors.filter((each) => each.item.category === "shield").length, 4);
+    assert.ok(built.ruleset.catalogs.some((catalog) => catalog.id === "armor" && catalog.holds === "items"));
+    assert.ok(built.ruleset.catalogs.length <= 10, "gear budgets: catalogs stay within 10 of 12");
+    for (const entry of armors) {
+      assert.equal(entry.item.attack, undefined, entry.id);
+      assert.equal(entry.item.use, undefined, entry.id);
+      assert.ok(entry.summary.length > 0 && entry.summary.length <= 300, entry.id);
+      assert.ok(!/pathfinder/iu.test(entry.summary), entry.id);
+      assert.deepEqual(entry.item.slots, entry.item.category === "armor" ? { body: 1 } : { hands: 1 }, entry.id);
+    }
+
+    // the numbers of the three armors Task 1's examples use, and the helper stats the generator works out
+    assert.deepEqual(armorOf("full-plate").item.stats, {
+      bulk: 4,
+      group: "Plate",
+      armor_category: 3,
+      ac_bonus: 6,
+      dex_cap: 0,
+      check_penalty: -3,
+      speed_penalty: -10,
+      strength: 4,
+      traits: "Bulwark",
+      category_neg: -3,
+      strength_neg: -4,
+      speed_relief: 5,
+    });
+    assert.deepEqual(armorOf("full-plate").item.cost, { amount: 30, unit: "gp" });
+    assert.deepEqual(armorOf("full-plate").item.tags, ["heavy", "bulwark"]);
+    assert.deepEqual(armorOf("leather-armor").item.stats, {
+      bulk: 1,
+      group: "Leather",
+      armor_category: 1,
+      ac_bonus: 1,
+      dex_cap: 4,
+      check_penalty: -1,
+      strength: 0,
+      category_neg: -1,
+    });
+    assert.deepEqual(armorOf("explorers-clothing").item.stats, {
+      bulk: 0.1,
+      group: "Cloth",
+      armor_category: 0,
+      ac_bonus: 0,
+      dex_cap: 5,
+      traits: "Comfort",
+    });
+    // a speed penalty carries relief only on a body armor; a tower shield keeps its own penalty whole
+    assert.deepEqual(
+      armors.filter((each) => each.item.stats.speed_relief === 5).map((each) => each.id),
+      ["breastplate", "chain-mail", "full-plate", "half-plate", "hide-armor", "scale-mail", "splint-mail"],
+    );
+    assert.deepEqual(
+      armors
+        .filter((each) => each.item.stats.speed_penalty < 0)
+        .map((each) => [each.id, each.item.stats.speed_penalty]),
+      [
+        ["breastplate", -5],
+        ["chain-mail", -5],
+        ["full-plate", -10],
+        ["half-plate", -10],
+        ["hide-armor", -5],
+        ["scale-mail", -5],
+        ["splint-mail", -10],
+        ["tower-shield", -5],
+      ],
+    );
+    // armor category, Strength value and price, straight from the inventory
+    for (const [id, category, strength, bonus, gp] of [
+      ["explorers-clothing", 0, undefined, 0, 0.1],
+      ["padded-armor", 1, 0, 1, 0.2],
+      ["leather-armor", 1, 0, 1, 2],
+      ["studded-leather-armor", 1, 1, 2, 3],
+      ["chain-shirt", 1, 1, 2, 5],
+      ["hide-armor", 2, 2, 3, 2],
+      ["scale-mail", 2, 2, 3, 4],
+      ["chain-mail", 2, 3, 4, 6],
+      ["breastplate", 2, 3, 4, 8],
+      ["splint-mail", 3, 3, 5, 13],
+      ["half-plate", 3, 3, 5, 18],
+      ["full-plate", 3, 4, 6, 30],
+    ]) {
+      const { stats, cost } = armorOf(id).item;
+      assert.deepEqual([stats.armor_category, stats.strength, stats.ac_bonus], [category, strength, bonus], id);
+      const copper = cost.amount * { cp: 1, sp: 10, gp: 100 }[cost.unit];
+      assert.equal(copper, Math.round(gp * 100), id + " price");
+    }
+    // shields: the hands slot, the raised bonus, hardness, HP and Broken Threshold
+    assert.deepEqual(armorOf("tower-shield").item.stats, {
+      bulk: 4,
+      hands: 1,
+      shield_bonus: 2,
+      hardness: 5,
+      shield_hp: 20,
+      shield_bt: 10,
+      speed_penalty: -5,
+    });
+    assert.deepEqual(armorOf("buckler").item.stats, {
+      bulk: 0.1,
+      hands: 1,
+      shield_bonus: 1,
+      hardness: 3,
+      shield_hp: 6,
+      shield_bt: 3,
+    });
+    assert.deepEqual(armorOf("wooden-shield").item.stats.shield_hp, 12);
+    assert.deepEqual(armorOf("steel-shield").item.stats.hardness, 5);
+    assert.deepEqual(armorOf("tower-shield").item.cost, { amount: 10, unit: "gp" });
+
+    // the check penalty: a requires on the Strength modifier, a flat modifier on the four skills otherwise
+    const SKILLS = ["acrobatics", "athletics", "stealth", "thievery"];
+    assert.deepEqual(armorOf("full-plate").item.requires, [
+      {
+        value: { abilityMod: "str" },
+        atLeast: 4,
+        otherwise: { modifiers: [{ to: "checks", skills: SKILLS, flat: -3 }] },
+      },
+    ]);
+    for (const id of ["explorers-clothing", "padded-armor", "buckler", "wooden-shield", "steel-shield", "tower-shield"])
+      assert.equal(armorOf(id).item.requires, undefined, id);
+    // flexible armor leaves Acrobatics and Athletics alone, and noisy armor keeps its Stealth penalty whatever the Strength (so a shortfall adds only Thievery)
+    for (const [id, strength, penalty] of [
+      ["chain-shirt", 1, -1],
+      ["chain-mail", 3, -2],
+    ]) {
+      assert.deepEqual(armorOf(id).item.requires, [
+        {
+          value: { abilityMod: "str" },
+          atLeast: strength,
+          otherwise: { modifiers: [{ to: "checks", skills: ["thievery"], flat: penalty }] },
+        },
+      ]);
+      assert.deepEqual(armorOf(id).item.worn, { modifiers: [{ to: "checks", skills: ["stealth"], flat: penalty }] });
+    }
+    // the check penalty each requiring armor carries equals its stat
+    for (const entry of armors.filter((each) => each.item.requires)) {
+      assert.equal(entry.item.requires[0].atLeast, entry.item.stats.strength, entry.id);
+      assert.equal(entry.item.requires[0].otherwise.modifiers[0].flat, entry.item.stats.check_penalty, entry.id);
+    }
+    // the shortfall rule the Engine applies (the regression's sheet helper does not run requires): the modifier a
+    // check on a skill takes from armor worn by someone with this Strength modifier
+    const penaltyOn = (id, str, skill) => {
+      const { requires = [], worn: wornEffect } = armorOf(id).item;
+      const lines = requires.filter((each) => str < each.atLeast).map((each) => each.otherwise);
+      if (wornEffect) lines.push(wornEffect);
+      return lines
+        .flatMap((line) => line.modifiers)
+        .filter((modifier) => modifier.skills.includes(skill))
+        .reduce((sum, modifier) => sum + modifier.flat, 0);
+    };
+    for (const skill of SKILLS) {
+      assert.equal(penaltyOn("full-plate", 3, skill), -3, "below full plate's Strength: " + skill);
+      assert.equal(penaltyOn("full-plate", 4, skill), 0, "at full plate's Strength: " + skill);
+      assert.equal(penaltyOn("full-plate", 5, skill), 0, skill);
+    }
+    for (const skill of ["perception", "arcana", "society", "intimidation"])
+      assert.equal(penaltyOn("full-plate", -1, skill), 0, "no penalty on " + skill);
+    assert.equal(penaltyOn("leather-armor", -1, "stealth"), -1);
+    assert.equal(penaltyOn("leather-armor", 0, "stealth"), 0);
+    assert.equal(penaltyOn("chain-mail", 3, "stealth"), -2, "noisy armor keeps its Stealth penalty");
+    assert.equal(penaltyOn("chain-mail", 3, "thievery"), 0);
+    assert.equal(penaltyOn("chain-mail", 2, "thievery"), -2);
+    assert.equal(penaltyOn("chain-mail", 2, "stealth"), -2, "the Stealth penalty is not counted twice");
+    assert.equal(penaltyOn("chain-mail", 0, "athletics"), 0, "flexible armor leaves Athletics alone");
+
+    // Armor Class on the real entries: the examples of Task 1
+    const realDef = built.ruleset;
+    const realCatalogs = Object.fromEntries(
+      Object.entries(built.catalogs).map(([id, document]) => [id, document.entries]),
+    );
+    const realHero = (cls, level, advancement = []) =>
+      applyBuilder(realDef, realCatalogs, {
+        fields: { level },
+        picks: { ancestry: ["human"], class: [cls], advancement },
+      });
+    const realWorn = (...ids) => ids.map((id) => ({ item: armorOf(id).item, quantity: 1, worn: true }));
+    const realSheet = (made, { abilities = {}, items = [], fields = {} } = {}) =>
+      evaluateSheet(realDef, {
+        ...made.build,
+        abilities: { ...made.build.abilities, ...abilities },
+        fields: { ...made.build.fields, ...fields },
+        items,
+      }).derived;
+    const realFighter = realHero("fighter", 1, ["fighter-01-key-str"]);
+    const realWizard = realHero("wizard", 1);
+    // a fighter, Dexterity +0, in full plate (trained in heavy by the Armor Proficiency pick): 10 + 0 + 6 + 2 + 1
+    assert.equal(
+      realSheet(realFighter, { abilities: { dex: 0 }, items: realWorn("full-plate") }).get("armor_class"),
+      19,
+    );
+    // a wizard, Dexterity +2: unarmored, and in leather armor (untrained: 10 + 2 + 1)
+    assert.equal(realSheet(realWizard, { abilities: { dex: 2 } }).get("armor_class"), 15);
+    assert.equal(
+      realSheet(realWizard, { abilities: { dex: 2 }, items: realWorn("leather-armor") }).get("armor_class"),
+      13,
+    );
+    assert.equal(
+      realSheet(realWizard, { abilities: { dex: 2 }, items: realWorn("explorers-clothing") }).get("armor_class"),
+      15,
+    );
+    // the shield raised adds its bonus beside Armor Class
+    const shieldSheet = realSheet(realFighter, {
+      abilities: { dex: 0 },
+      items: realWorn("full-plate", "steel-shield"),
+    });
+    assert.equal(shieldSheet.get("armor_class"), 19);
+    assert.equal(shieldSheet.get("armor_class_shield"), 21);
+
+    // the Speed rule on speed_total: the penalty, 5 feet less of it at the Strength value, a tower shield's whole
+    const speedIn = (str, ...ids) =>
+      realSheet(realFighter, { abilities: { str }, items: realWorn(...ids) }).get("speed_total");
+    const base = speedIn(0);
+    assert.equal(speedIn(0, "leather-armor"), base);
+    assert.equal(speedIn(3, "full-plate"), base - 10);
+    assert.equal(speedIn(4, "full-plate"), base - 5);
+    assert.equal(speedIn(1, "hide-armor"), base - 5);
+    assert.equal(speedIn(2, "hide-armor"), base);
+    assert.equal(speedIn(2, "splint-mail"), base - 10);
+    assert.equal(speedIn(3, "splint-mail"), base - 5);
+    assert.equal(speedIn(4, "full-plate", "tower-shield"), base - 10);
+    assert.equal(speedIn(0, "tower-shield"), base - 5);
+    assert.equal(speedIn(0, "steel-shield"), base);
+  }
+
   // ── the battle block ──
   const { battle } = definition;
   assert.deepEqual(battle.health, { pool: "hp" });

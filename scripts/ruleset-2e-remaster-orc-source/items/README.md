@@ -102,7 +102,7 @@ Carry (2), `carry.encumberedAbove` and `carry.limit` read the sheet like `bindin
 13. `carry_encumbered`: sum of 5 and the Strength modifier.
 14. `carry_limit`: sum of 10 and the Strength modifier.
 
-The check penalty is not a derived value: each armor item carries `requires` (Strength modifier at least its Strength value) with an `otherwise` modifier on the four skills above. In the builder and the sheet editor nobody holds items, so every itemStat reads its default and AC shows the unarmored value.
+The check penalty is not a derived value: each armor item carries `requires` (Strength modifier at least its Strength value) with an `otherwise` modifier on the four skills above. Flexible armor (chain shirt, chain mail) leaves Acrobatics and Athletics out of it, and noisy armor (the same two) takes its penalty on Stealth whatever the Strength, as a `worn` modifier, so its `requires` names Thievery alone. In the builder and the sheet editor nobody holds items, so every itemStat reads its default and AC shows the unarmored value.
 
 The armor Speed term does not clamp at 5 ft; an ancestry Speed of 25 in -10 ft armor is 15. The book's floor of 5 ft would need one more derived value (a max of 5 and the sum), the 650th; Task 1 may spend it or list the gap in MODELING.md.
 

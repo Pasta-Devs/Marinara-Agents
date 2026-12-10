@@ -26,6 +26,7 @@
         "ruleset.json",
         "catalogs/advancement.json",
         "catalogs/ancestries.json",
+        "catalogs/armor.json",
         "catalogs/backgrounds.json",
         "catalogs/classes.json",
         "catalogs/feats.json",
@@ -38,8 +39,8 @@
   "files": [
     {
       "path": "ruleset.json",
-      "sha256": "e867dbf71fedda695a2c10c1a14832254c3e8ad4eed4c150bddbe3f1d5c077b0",
-      "bytes": 361391
+      "sha256": "28414bc4052e6810c211afc2a801e680f2115d21f5799a1841a561613c132420",
+      "bytes": 361622
     },
     {
       "path": "catalogs/advancement.json",
@@ -50,6 +51,11 @@
       "path": "catalogs/ancestries.json",
       "sha256": "9fab481b87e20e55976019ff371f436b8f6023d385b3e203b1af1ec6f0779e05",
       "bytes": 9706
+    },
+    {
+      "path": "catalogs/armor.json",
+      "sha256": "0932abb9f046c449e52c19edcbcf558782ef2c368f49d1c0db35f35431bfe13d",
+      "bytes": 13739
     },
     {
       "path": "catalogs/backgrounds.json",

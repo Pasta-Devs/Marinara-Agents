@@ -1,1 +1,560 @@
-[]
+[
+  {
+    "id": "explorers-clothing",
+    "label": "Explorer's Clothing",
+    "category": "armor",
+    "tags": ["comfort"],
+    "stats": {
+      "bulk": 0.1,
+      "group": "Cloth",
+      "armor_category": 0,
+      "ac_bonus": 0,
+      "dex_cap": 5,
+      "traits": "Comfort"
+    },
+    "slots": {
+      "body": 1
+    },
+    "cost": {
+      "amount": 1,
+      "unit": "sp"
+    },
+    "summary": "Sturdy everyday clothes cut for the road. They protect no better than bare skin but never get in the way, and you can sleep in them without trouble."
+  },
+  {
+    "id": "padded-armor",
+    "label": "Padded Armor",
+    "category": "armor",
+    "tags": ["light", "comfort"],
+    "stats": {
+      "bulk": 0.1,
+      "group": "Cloth",
+      "armor_category": 1,
+      "ac_bonus": 1,
+      "dex_cap": 3,
+      "strength": 0,
+      "traits": "Comfort"
+    },
+    "slots": {
+      "body": 1
+    },
+    "cost": {
+      "amount": 2,
+      "unit": "sp"
+    },
+    "summary": "Layers of quilted cloth, the cheapest real armor. It is light, hampers nothing, and is soft enough to rest in."
+  },
+  {
+    "id": "leather-armor",
+    "label": "Leather Armor",
+    "category": "armor",
+    "tags": ["light"],
+    "stats": {
+      "bulk": 1,
+      "group": "Leather",
+      "armor_category": 1,
+      "ac_bonus": 1,
+      "dex_cap": 4,
+      "check_penalty": -1,
+      "strength": 0
+    },
+    "slots": {
+      "body": 1
+    },
+    "cost": {
+      "amount": 2,
+      "unit": "gp"
+    },
+    "summary": "Boiled and stiffened hides worn over the torso. Light protection that leaves a wide margin for nimbleness.",
+    "requires": [
+      {
+        "value": {
+          "abilityMod": "str"
+        },
+        "atLeast": 0,
+        "otherwise": {
+          "modifiers": [
+            {
+              "to": "checks",
+              "skills": ["acrobatics", "athletics", "stealth", "thievery"],
+              "flat": -1
+            }
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "id": "studded-leather-armor",
+    "label": "Studded Leather Armor",
+    "category": "armor",
+    "tags": ["light"],
+    "stats": {
+      "bulk": 1,
+      "group": "Leather",
+      "armor_category": 1,
+      "ac_bonus": 2,
+      "dex_cap": 3,
+      "check_penalty": -1,
+      "strength": 1
+    },
+    "slots": {
+      "body": 1
+    },
+    "cost": {
+      "amount": 3,
+      "unit": "gp"
+    },
+    "summary": "Leather reinforced with rows of metal rivets, a notch tougher than plain leather at the cost of a little agility.",
+    "requires": [
+      {
+        "value": {
+          "abilityMod": "str"
+        },
+        "atLeast": 1,
+        "otherwise": {
+          "modifiers": [
+            {
+              "to": "checks",
+              "skills": ["acrobatics", "athletics", "stealth", "thievery"],
+              "flat": -1
+            }
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "id": "chain-shirt",
+    "label": "Chain Shirt",
+    "category": "armor",
+    "tags": ["light", "flexible", "noisy"],
+    "stats": {
+      "bulk": 1,
+      "group": "Chain",
+      "armor_category": 1,
+      "ac_bonus": 2,
+      "dex_cap": 3,
+      "check_penalty": -1,
+      "strength": 1,
+      "traits": "Flexible, Noisy"
+    },
+    "slots": {
+      "body": 1
+    },
+    "cost": {
+      "amount": 5,
+      "unit": "gp"
+    },
+    "summary": "A short shirt of interlocked rings. It doesn't slow Acrobatics or Athletics, but the jingle always weighs on Stealth, and Thievery suffers unless you are strong enough.",
+    "worn": {
+      "modifiers": [
+        {
+          "to": "checks",
+          "skills": ["stealth"],
+          "flat": -1
+        }
+      ]
+    },
+    "requires": [
+      {
+        "value": {
+          "abilityMod": "str"
+        },
+        "atLeast": 1,
+        "otherwise": {
+          "modifiers": [
+            {
+              "to": "checks",
+              "skills": ["thievery"],
+              "flat": -1
+            }
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "id": "hide-armor",
+    "label": "Hide Armor",
+    "category": "armor",
+    "tags": ["medium"],
+    "stats": {
+      "bulk": 2,
+      "group": "Leather",
+      "armor_category": 2,
+      "ac_bonus": 3,
+      "dex_cap": 2,
+      "check_penalty": -2,
+      "speed_penalty": -5,
+      "strength": 2
+    },
+    "slots": {
+      "body": 1
+    },
+    "cost": {
+      "amount": 2,
+      "unit": "gp"
+    },
+    "summary": "Thick, unrefined animal hides sewn into a heavy coat. Cheap and fairly sturdy, but it clumsily slows you down.",
+    "requires": [
+      {
+        "value": {
+          "abilityMod": "str"
+        },
+        "atLeast": 2,
+        "otherwise": {
+          "modifiers": [
+            {
+              "to": "checks",
+              "skills": ["acrobatics", "athletics", "stealth", "thievery"],
+              "flat": -2
+            }
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "id": "scale-mail",
+    "label": "Scale Mail",
+    "category": "armor",
+    "tags": ["medium"],
+    "stats": {
+      "bulk": 2,
+      "group": "Composite",
+      "armor_category": 2,
+      "ac_bonus": 3,
+      "dex_cap": 2,
+      "check_penalty": -2,
+      "speed_penalty": -5,
+      "strength": 2
+    },
+    "slots": {
+      "body": 1
+    },
+    "cost": {
+      "amount": 4,
+      "unit": "gp"
+    },
+    "summary": "A coat covered with overlapping metal scales, like a fish or lizard. A step up from hide, though no less cumbersome.",
+    "requires": [
+      {
+        "value": {
+          "abilityMod": "str"
+        },
+        "atLeast": 2,
+        "otherwise": {
+          "modifiers": [
+            {
+              "to": "checks",
+              "skills": ["acrobatics", "athletics", "stealth", "thievery"],
+              "flat": -2
+            }
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "id": "chain-mail",
+    "label": "Chain Mail",
+    "category": "armor",
+    "tags": ["medium", "flexible", "noisy"],
+    "stats": {
+      "bulk": 2,
+      "group": "Chain",
+      "armor_category": 2,
+      "ac_bonus": 4,
+      "dex_cap": 1,
+      "check_penalty": -2,
+      "speed_penalty": -5,
+      "strength": 3,
+      "traits": "Flexible, Noisy"
+    },
+    "slots": {
+      "body": 1
+    },
+    "cost": {
+      "amount": 6,
+      "unit": "gp"
+    },
+    "summary": "A full suit of interlocked rings, good against cuts. Acrobatics and Athletics are untouched, the clatter always hurts Stealth, and Thievery is penalized unless you are strong enough.",
+    "worn": {
+      "modifiers": [
+        {
+          "to": "checks",
+          "skills": ["stealth"],
+          "flat": -2
+        }
+      ]
+    },
+    "requires": [
+      {
+        "value": {
+          "abilityMod": "str"
+        },
+        "atLeast": 3,
+        "otherwise": {
+          "modifiers": [
+            {
+              "to": "checks",
+              "skills": ["thievery"],
+              "flat": -2
+            }
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "id": "breastplate",
+    "label": "Breastplate",
+    "category": "armor",
+    "tags": ["medium"],
+    "stats": {
+      "bulk": 2,
+      "group": "Plate",
+      "armor_category": 2,
+      "ac_bonus": 4,
+      "dex_cap": 1,
+      "check_penalty": -2,
+      "speed_penalty": -5,
+      "strength": 3
+    },
+    "slots": {
+      "body": 1
+    },
+    "cost": {
+      "amount": 8,
+      "unit": "gp"
+    },
+    "summary": "A solid metal cuirass guarding the chest and back. Strong protection from plate, without the burden of a full suit.",
+    "requires": [
+      {
+        "value": {
+          "abilityMod": "str"
+        },
+        "atLeast": 3,
+        "otherwise": {
+          "modifiers": [
+            {
+              "to": "checks",
+              "skills": ["acrobatics", "athletics", "stealth", "thievery"],
+              "flat": -2
+            }
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "id": "splint-mail",
+    "label": "Splint Mail",
+    "category": "armor",
+    "tags": ["heavy"],
+    "stats": {
+      "bulk": 3,
+      "group": "Composite",
+      "armor_category": 3,
+      "ac_bonus": 5,
+      "dex_cap": 1,
+      "check_penalty": -3,
+      "speed_penalty": -10,
+      "strength": 3
+    },
+    "slots": {
+      "body": 1
+    },
+    "cost": {
+      "amount": 13,
+      "unit": "gp"
+    },
+    "summary": "Metal strips riveted over a mail backing, with plates guarding the limbs. Heavy armor that is cheaper than the plate suits.",
+    "requires": [
+      {
+        "value": {
+          "abilityMod": "str"
+        },
+        "atLeast": 3,
+        "otherwise": {
+          "modifiers": [
+            {
+              "to": "checks",
+              "skills": ["acrobatics", "athletics", "stealth", "thievery"],
+              "flat": -3
+            }
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "id": "half-plate",
+    "label": "Half Plate",
+    "category": "armor",
+    "tags": ["heavy"],
+    "stats": {
+      "bulk": 3,
+      "group": "Plate",
+      "armor_category": 3,
+      "ac_bonus": 5,
+      "dex_cap": 1,
+      "check_penalty": -3,
+      "speed_penalty": -10,
+      "strength": 3
+    },
+    "slots": {
+      "body": 1
+    },
+    "cost": {
+      "amount": 18,
+      "unit": "gp"
+    },
+    "summary": "Plates over the vital areas joined to a layer of mail. Close to full plate in protection, but a notch less rigid and costly.",
+    "requires": [
+      {
+        "value": {
+          "abilityMod": "str"
+        },
+        "atLeast": 3,
+        "otherwise": {
+          "modifiers": [
+            {
+              "to": "checks",
+              "skills": ["acrobatics", "athletics", "stealth", "thievery"],
+              "flat": -3
+            }
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "id": "full-plate",
+    "label": "Full Plate",
+    "category": "armor",
+    "tags": ["heavy", "bulwark"],
+    "stats": {
+      "bulk": 4,
+      "group": "Plate",
+      "armor_category": 3,
+      "ac_bonus": 6,
+      "dex_cap": 0,
+      "check_penalty": -3,
+      "speed_penalty": -10,
+      "strength": 4,
+      "traits": "Bulwark"
+    },
+    "slots": {
+      "body": 1
+    },
+    "cost": {
+      "amount": 30,
+      "unit": "gp"
+    },
+    "summary": "Interlocking metal plates enclosing the whole body, the best protection money buys. Heavy and rigid, but Bulwark swaps your Dexterity for a flat +3 on Reflex saves against damaging effects.",
+    "requires": [
+      {
+        "value": {
+          "abilityMod": "str"
+        },
+        "atLeast": 4,
+        "otherwise": {
+          "modifiers": [
+            {
+              "to": "checks",
+              "skills": ["acrobatics", "athletics", "stealth", "thievery"],
+              "flat": -3
+            }
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "id": "buckler",
+    "label": "Buckler",
+    "category": "shield",
+    "stats": {
+      "bulk": 0.1,
+      "hands": 1,
+      "shield_bonus": 1,
+      "hardness": 3,
+      "shield_hp": 6,
+      "shield_bt": 3
+    },
+    "slots": {
+      "hands": 1
+    },
+    "cost": {
+      "amount": 1,
+      "unit": "gp"
+    },
+    "summary": "A small round shield strapped to the forearm. Raised, it gives a +1 circumstance bonus to AC, and it works with a free hand or one holding something light that isn't a weapon."
+  },
+  {
+    "id": "wooden-shield",
+    "label": "Wooden Shield",
+    "category": "shield",
+    "stats": {
+      "bulk": 1,
+      "hands": 1,
+      "shield_bonus": 2,
+      "hardness": 3,
+      "shield_hp": 12,
+      "shield_bt": 6
+    },
+    "slots": {
+      "hands": 1
+    },
+    "cost": {
+      "amount": 1,
+      "unit": "gp"
+    },
+    "summary": "A shield of planks bound in a frame. Raise it for a +2 circumstance bonus to AC; it can take a few hits before splintering."
+  },
+  {
+    "id": "steel-shield",
+    "label": "Steel Shield",
+    "category": "shield",
+    "stats": {
+      "bulk": 1,
+      "hands": 1,
+      "shield_bonus": 2,
+      "hardness": 5,
+      "shield_hp": 20,
+      "shield_bt": 10
+    },
+    "slots": {
+      "hands": 1
+    },
+    "cost": {
+      "amount": 2,
+      "unit": "gp"
+    },
+    "summary": "A shield made of metal, tougher than wood. Raise it for a +2 circumstance bonus to AC; it shrugs off blows that would break a wooden one."
+  },
+  {
+    "id": "tower-shield",
+    "label": "Tower Shield",
+    "category": "shield",
+    "stats": {
+      "bulk": 4,
+      "hands": 1,
+      "shield_bonus": 2,
+      "hardness": 5,
+      "shield_hp": 20,
+      "shield_bt": 10,
+      "speed_penalty": -5
+    },
+    "slots": {
+      "hands": 1
+    },
+    "cost": {
+      "amount": 10,
+      "unit": "gp"
+    },
+    "summary": "A huge steel-faced shield. Raised, it gives +2 AC, or +4 when you also Take Cover behind it. While you hold it, raised or not, your Speed drops by 5 feet, whatever your Strength."
+  }
+]
