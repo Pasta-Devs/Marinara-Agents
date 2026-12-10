@@ -50,6 +50,8 @@ test("with none of their own, the line is the one before; with some, it ends wit
     bannedPhrasesRule(OWN),
     `- Never use these overused phrases or patterns: ${BANNED_PHRASES.join("; ")}; "wet heat"; "slick folds"; "tell me to stop".${narration}`,
   );
+  // #2714: one already on the built-in list, in any case, is sent once.
+  assert.equal(bannedPhrasesRule(`OZONE, ${OWN}, Jaw Working`), bannedPhrasesRule(OWN));
   // #2513: two constructions nobody says on the spot are banned everywhere, with the built-in phrases, named as
   // patterns, never as lines; each once in the line.
   assert.ok(

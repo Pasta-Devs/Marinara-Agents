@@ -1424,9 +1424,9 @@ test("the aphrodisiac is refused under SFW Heat; under Fade or Explicit desire b
 // scenes' choice effects ask for options that can hurt a love interest, so the plan and every scene moved.
 const BEFORE_GIFTS: Record<string, string> = {
   plan: "8d9465b165d174ba",
-  scene1: "83bcc4f3445908d4",
-  scene2: "6c9cd3fdb3adac96",
-  scene3: "71a878c9d342f6b4",
+  scene1: "f9eda46e4dd0cd3d",
+  scene2: "fc94ac625d6e0a86",
+  scene3: "129b1750fb85d0a7",
 };
 
 /** P26 and the three scenes of one date, from fixed documents, with or without a gift. */

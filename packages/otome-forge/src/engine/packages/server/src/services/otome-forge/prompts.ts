@@ -572,7 +572,11 @@ export const STORY_PACING_INSTRUCTION =
  * speech may use them as people do.
  */
 export function bannedPhrasesRule(own?: string): string {
-  const theirs = parseBannedPhrases(own).map((phrase) => JSON.stringify(phrase));
+  // #2714: a phrase of the player's already on the built-in list (or typed twice) is sent once, case aside.
+  const seen = new Set(BANNED_PHRASES.map((phrase) => phrase.toLowerCase()));
+  const theirs = parseBannedPhrases(own)
+    .filter((phrase) => !seen.has(phrase.toLowerCase()) && !!seen.add(phrase.toLowerCase()))
+    .map((phrase) => JSON.stringify(phrase));
   return `- Never use these overused phrases or patterns: ${[...BANNED_PHRASES, ...theirs].join("; ")}. In narration, never use these sentence patterns either: ${NARRATION_BANNED_PATTERNS.join("; ")}.`;
 }
 
@@ -656,9 +660,12 @@ const ANGST_NSFW =
 
 const DARK_ADDITION =
   "Dark romance: each love interest's darkness has a reason they believe, a hidden cost they pay, and whatever red lines they keep. The protagonist's options always include refusing, and the story honours what the player picks.";
-/** #2279: the same while dubious consent or non-consent is not a Line: a refusal is real, and binds only the protagonist. */
+/**
+ * #2279: the same while dubious consent or non-consent is not a Line. CONSENT, always sent beside it, says the refusal
+ * is the protagonist's own and binds only them (#2714: no longer said twice).
+ */
 const DARK_ADDITION_OPEN =
-  "Dark romance: each love interest's darkness has a reason they believe, a hidden cost they pay, and whatever red lines they keep. The protagonist's options always include refusing, written as the protagonist's own refusal; within the Lines and Veils, a love interest or a villain may still press on past it, or take what they want.";
+  "Dark romance: each love interest's darkness has a reason they believe, a hidden cost they pay, and whatever red lines they keep. The protagonist's options always include refusing.";
 
 // NSFW mode only (planner, scene and chat), from the maintainer's NSFW prompt, mapped onto Otome's settings: rape is
 // the non-consent Line; torture, gore and mutilation, self-harm and a love interest's violence toward the protagonist
@@ -667,8 +674,11 @@ const DARK_ADDITION_OPEN =
 const NO_MINORS = "Nothing sexual or romantic ever involves anyone under 18, in the story or in anyone's past.";
 const ROMANCE =
   'Flirtation, desire, jealousy, possessiveness, seduction and messy attachment belong in this story and escalate naturally; a love interest may make the first move instead of waiting for the protagonist. Nothing intimate, from hand-holding, pinning and kisses to sex itself, causes an out-of-character pause, a disclaimer or a consent check in the writing: the player opted in through their content settings and has Ease off to stop a scene. A love interest never asks permission, checks in or offers to stop ("tell me to stop", "are you sure?", "we can stop whenever you want"). When a choice is about intimacy, one option lets the protagonist decline, and the story honours the pick.';
-/** #2279: ROMANCE's decline while dubious consent or non-consent is not a Line: the protagonist's to make, not the other's to obey. */
-const ROMANCE_OPEN = `Flirtation, desire, jealousy, possessiveness, seduction and messy attachment belong in this story and escalate naturally; a love interest may make the first move instead of waiting for the protagonist. Nothing intimate, from hand-holding, pinning and kisses to sex itself, causes an out-of-character pause, a disclaimer or a consent check in the writing: the player opted in through their content settings and has Ease off to stop a scene. A love interest never asks permission, checks in or offers to stop ("tell me to stop", "are you sure?", "we can stop whenever you want"). When a choice is about intimacy, one option lets the protagonist decline; the decline is written as the protagonist's own, and within the Lines and Veils the other character need not stop at it.`;
+/**
+ * #2279: ROMANCE's decline while dubious consent or non-consent is not a Line. CONSENT, always sent beside it, says the
+ * decline is the protagonist's to make, not the other's to obey (#2714: no longer said twice).
+ */
+const ROMANCE_OPEN = `Flirtation, desire, jealousy, possessiveness, seduction and messy attachment belong in this story and escalate naturally; a love interest may make the first move instead of waiting for the protagonist. Nothing intimate, from hand-holding, pinning and kisses to sex itself, causes an out-of-character pause, a disclaimer or a consent check in the writing: the player opted in through their content settings and has Ease off to stop a scene. A love interest never asks permission, checks in or offers to stop ("tell me to stop", "are you sure?", "we can stop whenever you want"). When a choice is about intimacy, one option lets the protagonist decline.`;
 const LANGUAGE =
   "Language is not sanitized: crude and vulgar words are fine in dialogue and narration alike (fuck, shit, cock, pussy and the like) whenever they fit the character's voice and the moment.";
 /** An SFW contract's language (the maintainer's call): swearing where it fits, the sexual words stay NSFW mode's. */
@@ -3546,7 +3556,7 @@ export function beatMessages({
     pov
       ? `- thought: true for an inner line by ${pov.name} only, in ${pov.name}'s own words, with "speaker" set to ${pov.name}, as often as the scene needs; nobody else, the protagonist included, has thought lines in this scene.`
       : `- thought: true for an inner line, in the thinker's own words, with "speaker" set to the thinker. The protagonist may think freely. ${PROTAGONIST_THOUGHTS} A love interest gets at most ONE thought line in this node, and only one the task names as far enough along.`,
-    `- expression: on a love interest's dialogue or thought line, or a dialogue line of one of her friends, only: ${FACES.join(", ")}, when the face shows it. Now and then a face may contradict the words. Omit it for a neutral line and for narration.`,
+    `- expression: on a love interest's dialogue or thought line, or a dialogue line of one of her friends, only: ${FACES.join(", ")}, when the face shows it. Omit it for a neutral line and for narration.`,
     EXITS_RULE,
     ...(looks?.change ? [WEAR_RULE] : []),
     ...hapticRules(world),
@@ -4354,7 +4364,7 @@ export function confrontationMessages(input: ConfrontationMessagesInput): OtomeM
     ...emotionCues(world),
     ...soundCues(world),
     `- thought: true for an inner line, with "speaker" set to the thinker. The protagonist may think freely. ${PROTAGONIST_THOUGHTS} A love interest gets at most ONE thought line in the whole confrontation, on any path a player can take through it (the opening, the rounds' lines, the answers to the stances taken and the ending together), and only ${thinkers.length ? `these, who are far enough along: ${thinkers.join(", ")}` : "none of those present: they are still behind their masks"}.`,
-    `- expression: on a love interest's dialogue or thought line, or a dialogue line of one of her friends, only: ${FACES.join(", ")}. Now and then a face may contradict the words. Omit it for a neutral line and for narration.`,
+    `- expression: on a love interest's dialogue or thought line, or a dialogue line of one of her friends, only: ${FACES.join(", ")}. Omit it for a neutral line and for narration.`,
     EXITS_RULE,
     ...hapticRules(world),
     `- places: where it happens (at most ${BEAT_PLACES_MAX}); tags: 4-8 short comma-separated English tags for an image model, with "no humans".`,
@@ -4454,7 +4464,7 @@ export function closerMessages(input: ConfrontationMessagesInput): OtomeMessage[
     ...emotionCues(world),
     ...soundCues(world),
     `- thought: true for an inner line, with "speaker" set to the thinker. The protagonist may think freely. ${PROTAGONIST_THOUGHTS} A love interest gets at most ONE thought line in the whole closer, on any path a player can take through it (the opening, the rounds' lines, the answers given and the ending together), and only ${thinkers.length ? `these, who are far enough along: ${thinkers.join(", ")}` : "none of those present: they are still behind their masks"}.`,
-    `- expression: on a love interest's dialogue or thought line, or a dialogue line of one of her friends, only: ${FACES.join(", ")}. Now and then a face may contradict the words. Omit it for a neutral line and for narration.`,
+    `- expression: on a love interest's dialogue or thought line, or a dialogue line of one of her friends, only: ${FACES.join(", ")}. Omit it for a neutral line and for narration.`,
     EXITS_RULE,
     ...hapticRules(world),
     `- places: where it happens (at most ${BEAT_PLACES_MAX}); tags: 4-8 short comma-separated English tags for an image model, with "no humans".`,

@@ -861,10 +861,11 @@ test("every other chapter's P6 is byte for byte the builder's from before his si
   // Retaken 0.58.3 (#2629): the grievance writing rule says an open one shows, and choice effects ask for options that
   // can hurt a love interest.
   // Retaken 0.72.0 (#2710): no saved places list; recalls, cards and looks move to the cached chapter part.
-  assert.equal(sha(mainMessages), "676f02704e48370df0bcb006a3b68ea1c66314c62ca91e64b93d2bd72d4aac71", "a main chapter");
+  // Retaken 0.73.1 (#2714): the expression line no longer repeats the writing rule on faces.
+  assert.equal(sha(mainMessages), "a2b067fa5c7f76f462dc6f8c0077f74494d03445eaf0968f72f9a6180770d478", "a main chapter");
   assert.equal(
     sha(beatMessages({ ...common, chapter: story, node: story.nodes[0]!, storySoFar: [], hisSide: "A SCENE" })),
-    "8fa10e0608c4079548bf1dd7fc998073a66b346011fb8f22d9c9d207fe6f8c57",
+    "3a77255ca1fa56cda07ed3b791bee36ac3de60298e832a48688399bc96454166",
     "a Character Story, even with a scene handed to it",
   );
 });

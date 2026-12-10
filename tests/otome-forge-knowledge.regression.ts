@@ -441,11 +441,13 @@ test("a scene knows what the protagonist wears in it, as it does a love interest
 // closer's shut say the hurt lasts until it is mended, so every prompt here moved.
 // 2026-12-10 (0.72.0, #2710): the scene writers lose the saved places list and gain the cached chapter part (recalls,
 // cards, looks), so the scenes, the call scene, the confrontation and the closer moved; nothing else did.
+// 2026-12-10 (0.73.1, #2714): the scene writers' expression line no longer repeats the writing rule on faces, so the
+// same four moved again.
 const STAGING_OTHERS: Record<string, string> = {
-  scene: "fdeb856c9c99c75e",
-  callScene: "4b38048d233f497e",
-  confrontation: "8ea132790b267318",
-  closer: "abee7f6cc8b409f1",
+  scene: "2a75faffe9261f5d",
+  callScene: "89d9a466aa59ba48",
+  confrontation: "bfc1b155a6a31748",
+  closer: "788709801f0fc6bd",
   // #2646 (0.61.0): P3 gained hasAlternateForm / alternateForm for disguises and transformations.
   // #2651 (0.63.0): P3 softened wound stakes ("scaled to the premise's tone").
   bible: "1894566cf9948949",
