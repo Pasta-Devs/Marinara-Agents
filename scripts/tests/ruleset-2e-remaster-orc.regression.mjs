@@ -5035,6 +5035,68 @@ try {
     }
   }
 
+  // rank 6 to 10 spells and rituals: the inventory's 81 (24 + 20 + 15 + 12 + 10) and 19; rank 6 is offered at 11th
+  // level and not at 10th, rank 9 at 17th and not 16th, rank 10 at 19th and not 18th; rituals are in the catalog but
+  // never offered by the Spells step
+  {
+    const rankSource = JSON.parse(await readFile(join(sourceDir, "spells", "rank-6-10.json"), "utf8"));
+    const ritualSource = JSON.parse(await readFile(join(sourceDir, "spells", "rituals.json"), "utf8"));
+    assert.equal(rankSource.length, 81);
+    assert.equal(ritualSource.length, 19);
+    const ranked = entriesOf("spells").filter((entry) => entry.filters.kind === "spell" && entry.filters.rank >= 6);
+    assert.deepEqual(
+      [6, 7, 8, 9, 10].map((rank) => ranked.filter((entry) => entry.filters.rank === rank).length),
+      [24, 20, 15, 12, 10],
+    );
+    const rituals = entriesOf("spells").filter((entry) => entry.filters.kind === "ritual");
+    assert.equal(rituals.length, 19);
+    for (const entry of rituals) {
+      assert.equal(entry.filters.step, "none", `${entry.id} is offered by no step`);
+      assert.equal(entry.filters.traditions, undefined, `${entry.id} has no traditions`);
+      assert.equal(entry.filters.rank, undefined, `${entry.id} is not capped by castable_rank`);
+      assert.ok(entry.filters.ritual_rank >= 1, `${entry.id} has a ritual rank`);
+      assert.equal(entry.offeredWhen, undefined, `${entry.id} has no gate`);
+    }
+    assert.equal(rituals.find((entry) => entry.id === "wish")?.filters.ritual_rank, 10);
+    const offeredTo = (cls, level) =>
+      make({ fields: { level }, picks: { ancestry: ["human"], class: [cls] } }).offers.spells ?? [];
+    // the level edge, per tradition; chain lightning (arcane, primal) reaches both classes
+    for (const [id, classes, level] of [
+      ["chain-lightning", ["wizard", "druid"], 11], // arcane, primal
+      ["disintegrate", ["wizard"], 11], // arcane
+      ["raise-dead", ["cleric"], 11], // divine
+      ["spirit-blast", ["cleric", "bard"], 11], // divine, occult
+      ["tree-of-seasons", ["druid"], 11], // primal
+      ["detonate-magic", ["wizard", "druid"], 17], // arcane, primal, rank 9
+      ["seize-soul", ["cleric", "bard"], 17], // divine, occult
+      ["unfathomable-song", ["bard"], 17], // occult
+      ["wrathful-storm", ["druid"], 17], // primal
+      ["cataclysm", ["wizard", "druid"], 19], // arcane, primal, rank 10
+      ["avatar", ["cleric"], 19], // divine
+      ["fabricated-truth", ["bard"], 19], // occult
+      ["nature-incarnate", ["druid"], 19], // primal
+    ]) {
+      for (const cls of classes) {
+        assert.ok(offeredTo(cls, level).includes(id), `${id} to a ${level}th-level ${cls}`);
+        assert.ok(!offeredTo(cls, level - 1).includes(id), `${id} not to a ${level - 1}th-level ${cls}`);
+      }
+    }
+    for (const [id, cls] of [
+      ["disintegrate", "cleric"],
+      ["raise-dead", "bard"],
+      ["unfathomable-song", "druid"],
+      ["tree-of-seasons", "wizard"],
+    ]) {
+      assert.ok(!offeredTo(cls, 20).includes(id), `${id} not to a ${cls}`);
+    }
+    // no class is offered a ritual at the Spells step, even at 20th level
+    for (const cls of ["wizard", "cleric", "bard", "druid"]) {
+      const offered = offeredTo(cls, 20);
+      assert.ok(offered.length > 0, `a 20th-level ${cls} is offered spells`);
+      for (const entry of rituals) assert.ok(!offered.includes(entry.id), `${entry.id} not offered to a ${cls}`);
+    }
+  }
+
   // ── the battle block ──
   const { battle } = definition;
   assert.deepEqual(battle.health, { pool: "hp" });
