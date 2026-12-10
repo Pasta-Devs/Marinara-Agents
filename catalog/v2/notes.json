@@ -452,6 +452,12 @@
     "long-term-memory": {
       "versions": [
         {
+          "version": "1.6.22",
+          "date": "2026-12-10",
+          "notes": "- The Vault's \"need fixing\" bar now goes away on its own once the background reindex has finished, and no longer asks for a reindex after a change that left the memories' text as it was, such as restoring a rejected suggestion.",
+          "highlight": false
+        },
+        {
           "version": "1.6.21",
           "date": "2026-12-09",
           "notes": "- Reindex no longer fails for good when a memory's text has a very long run of letters with no spaces. That run is left out of the keywords and the memory is indexed with the rest.",
@@ -563,12 +569,6 @@
           "version": "1.6.3",
           "date": "2026-11-16",
           "notes": "- A chat can read its summaries instead of its messages in the background. Set \"Read from\" to Summaries in Chat Settings under \"Memories from this chat\". A summary is read once it covers a finished stretch, and one that keeps changing stays in Sources. The default stays Messages, so no chat changes until you pick Summaries.",
-          "highlight": false
-        },
-        {
-          "version": "1.6.2",
-          "date": "2026-11-16",
-          "notes": "- Background import no longer reads a message piece that failed again each time a later piece closes; it is read again on Retry in Chat Settings, after a change of the extraction connection, or on the first reply after ten minutes.",
           "highlight": false
         }
       ]
