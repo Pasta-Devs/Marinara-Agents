@@ -5135,6 +5135,71 @@ try {
       assert.doesNotMatch(entry.rows[0].values.text, /\byour (?:\w+ )?deity/iu, entry.id);
   }
 
+  // a stored sheet stays under the Engine's 64 KiB (RULESET_SHEET_MAX_BYTES, the UTF-8 bytes of the stored
+  // envelope): a 20th-level wizard with every feat step filled and the Spells step's 60 picks, the offered spells
+  // whose rows are nearest the catalog's mean row size
+  {
+    const bytes = (value) => Buffer.byteLength(JSON.stringify(value), "utf8");
+    const rowOf = (row) => ({ ...row.values, _catalog: row._catalog });
+    const spellRowBytes = (entry) => bytes(rowOf({ ...entry.rows[0], _catalog: `spells/${entry.id}` }));
+    const mean = entriesOf("spells").reduce((sum, entry) => sum + spellRowBytes(entry), 0) / entriesOf("spells").length;
+    let picks = {
+      ancestry: ["human"],
+      heritage: ["human-skilled"],
+      background: ["acrobat"],
+      class: ["wizard"],
+      advancement: ["wizard-01-school-battle-magic", "wizard-01-thesis-staff-nexus"],
+    };
+    const wizard = () => make({ fields: { level: 20 }, picks });
+    // each feat step filled from what it offers, twice over (a feat can open another)
+    const featSteps = ["background_feat", "ancestry_feats", "class_feats", "skill_feats", "general_feats"];
+    for (let round = 0; round < 2; round += 1) {
+      const made = wizard();
+      for (const step of definition.sheet.builder.steps.filter((each) => featSteps.includes(each.id)))
+        if (made.visible.includes(step.id))
+          picks = {
+            ...picks,
+            [step.id]: [...new Set([...(picks[step.id] ?? []), ...(made.offers[step.id] ?? [])])].slice(
+              0,
+              2 * (step.max ?? 1),
+            ),
+          };
+    }
+    const before = wizard();
+    const offeredSpells = before.offers.spells
+      .filter((id) => !before.known.spells.includes(id))
+      .map((id) => entryOf("spells", id));
+    assert.ok(offeredSpells.length >= 60);
+    picks.spells = offeredSpells
+      .sort((a, b) => Math.abs(spellRowBytes(a) - mean) - Math.abs(spellRowBytes(b) - mean))
+      .slice(0, 60)
+      .map((entry) => entry.id);
+    const made = wizard();
+    const rows = made.build.rows;
+    assert.equal(rows.filter((row) => row.list === "spells").length, 60 + before.known.spells.length);
+    const lists = {};
+    for (const row of rows) (lists[row.list] ??= []).push(rowOf(row));
+    const saveIds = new Set(sheet.saves.map((each) => each.id));
+    const ranked = Object.entries(made.build.ranks);
+    const envelope = {
+      v: definition.version,
+      build: {
+        abilities: made.build.abilities,
+        skills: Object.fromEntries(ranked.filter(([id]) => !saveIds.has(id))),
+        saves: Object.fromEntries(ranked.filter(([id]) => saveIds.has(id))),
+        bonuses: {},
+        fields: made.build.fields,
+        lists,
+      },
+    };
+    // the builder's picks travel in the envelope too
+    const stored = bytes({ ...envelope, builder: { picks } });
+    console.log(
+      `2e Remaster (ORC) sheet size: a 20th-level wizard with ${rows.length} rows (${lists.features.length} features) (${lists.spells.length} spells, mean spell row ${Math.round(mean)} bytes) is ${bytes(envelope)} bytes as { v, build }, ${stored} bytes with its picks, of 65536`,
+    );
+    assert.ok(stored < 64 * 1024, `${stored} bytes, over the Engine's 64 KiB`);
+  }
+
   // cantrips: the inventory's 25, each offered at 1st level to the classes of its traditions and to no other
   {
     const cantripSource = JSON.parse(await readFile(join(sourceDir, "spells", "cantrips.json"), "utf8"));
