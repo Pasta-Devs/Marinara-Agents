@@ -670,12 +670,14 @@ export async function writeTapPrompt(
 ): Promise<CgWrittenPrompt> {
   const connectionId = imageConnectionFor(world.images, "scene");
   const rating = effectiveImageRating({ world, use: "cg" });
+  // The writer's own connection and guide too (Dottore on #2724): a change of either writes it again.
+  const guide = (connectionId && (await imagesOf(deps).promptWriter?.(connectionId))) || NO_GUIDE;
+  const writer = [resolveConnectionId(world, "imagePrompts"), guide.illustration, guide.instructions, guide.captions];
   const key = createHash("sha256")
-    .update([runId, promptBasis(connectionId, style, people), rating, ...lines].join("\n"))
+    .update(JSON.stringify([runId, promptBasis(connectionId, style, people), writer, rating, lines]))
     .digest("hex");
   const kept = tapPrompts.get(key);
   if (kept) return kept;
-  const guide = (connectionId && (await imagesOf(deps).promptWriter?.(connectionId))) || NO_GUIDE;
   const scene = { lines, at: lines.length - 1, explicit: false };
   const written = await writeCgPrompt(deps, runId, world, scene, people, style, guide, debugMode);
   tapPrompts.set(key, written);

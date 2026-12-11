@@ -12,7 +12,10 @@ import {
 } from "../packages/otome-forge/src/engine/packages/client/src/features/otome-forge/shared/wardrobe.ts";
 import test from "node:test";
 import { inflateSync } from "node:zlib";
-import { queueScenePaints } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/art/cg.ts";
+import {
+  queueScenePaints,
+  writeTapPrompt,
+} from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/art/cg.ts";
 import { createCutoutClient } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/art/cutout.ts";
 import { createOtomeArt } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/art/expressions.ts";
 import {
@@ -1599,6 +1602,35 @@ test("#2719: on NovelAI V4+ a keepsake, a memento and a photo send each person i
     ["boy, KAI-HAIR, KAI-COAT", "girl, INES-HAIR, INES-DRESS"],
   );
   assert.doesNotMatch(memory.prompt, /-HAIR|-COAT|-DRESS/u);
+});
+
+test("#2719: a tap prompt is written once while nothing changes, and again on another writer connection or guide", async () => {
+  const t = await artWorld({ runKey: "r-tapkey-aaaaaa" });
+  let instructions = "FIRST-GUIDE";
+  t.images.promptWriter = async () => ({ illustration: null, captions: 0, instructions });
+  const world = (await t.store.readDoc(worldId(t.runId), normalizeWorld))!;
+  const style = await worldStyle(t.images, world.images, "scene");
+  const people = [{ name: "Kai", identityLine: "KAI-HAIR", outfitLine: "KAI-COAT", presentation: "man" as const }];
+  const write = (at: typeof world) => writeTapPrompt(t.deps as never, t.runId, at, ["TAP-BRIEF"], people, style, false);
+  const writers = () => cgWriterCalls(t.calls);
+
+  const first = await write(world);
+  assert.equal(await write(world), first, "the same picture with nothing changed takes the prompt written first");
+  assert.equal(writers().length, 1);
+
+  // Another Image prompts connection, with the same looks, lines and image connection, writes it again on that one.
+  const moved = { ...world, connections: { ...world.connections, imagePrompts: "conn-prompts" } };
+  await write(moved);
+  assert.equal(writers().length, 2);
+  assert.equal(t.calls.at(-1)!.connectionId, "conn-prompts");
+
+  // So do other Image prompting instructions on the image connection.
+  instructions = "SECOND-GUIDE";
+  await write(moved);
+  assert.equal(writers().length, 3);
+  assert.match(writers().at(-1)!.system, /SECOND-GUIDE/u);
+  await write(moved);
+  assert.equal(writers().length, 3, "and then once again");
 });
 
 // ── 0.47.1: Your cast's paints go on in the background ──
