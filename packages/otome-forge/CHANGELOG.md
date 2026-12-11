@@ -5,6 +5,10 @@
 - Date keepsakes, hangout mementos and Photo Shoot photos now have their prompt written the way a story key image's is, in 1 call on the Image prompts connection (Messages unless you chose another). On NovelAI V4 or newer, each person in them gets a character prompt of their own with their look, expression and pose, what must not show on them, and where they stand, so the people in a picture no longer trade hair, eyes or clothes. A Memory, a couple portrait or a Tarot card with two people in it also puts each person's look in a character prompt of their own. Prompt review shows each person's prompt as a paragraph of its own, which you can edit.
 - The Photo Shoot made no model call before. It now writes each photo's prompt from your picks, prompt review shows that prompt, and the photo is painted from the one you review.
 
+## 0.73.2 — 2026-12-11
+
+- The writing rules every story prompt follows now ask for people with depth: motives aren't simplified to make the plot or a relationship easier to write, everyone acts on their own motives, needs and desires, and people can be hypocritical, illogical and unreasonable to a degree.
+
 ## 0.73.1 — 2026-12-10
 
 - Scenes, Confrontations and Closers say a few things once instead of twice. When dubious consent or non-consent isn't one of your Lines, the rule that a refusal is the protagonist's own and binds only them is now stated once; the romance and dark-romance lines no longer repeat it. The expression rule no longer repeats the writing rule that a face may contradict the words. A banned phrase you typed that is already on the built-in list is sent once.
