@@ -88,7 +88,8 @@
 //     what her message hurt (#2424), and P17 with reason "date" is his date invitation (S/phone/invite.ts)
 // (g) Home and care
 //   linePackMessages: P15 Home line pack (S/home/lines.ts); with `only`, one game's lines alone (Kitty Cards' since
-//     0.35.0, Pinball's since 0.66.0), for a fixed pack written before them (S/home/lines.ts writeGameLines)
+//     0.35.0, Pinball's since 0.66.0, Cook together's since #2722), for a fixed pack written before them
+//     (S/home/lines.ts writeGameLines)
 //   noteMessages: P16 message of the day (S/home/note.ts)
 //   letterMessages: a letter a guest left at her home, #2542 (S/hearth/letters.ts): P16 with its own lines, under the
 //     chat contract
@@ -5314,13 +5315,13 @@ export interface LinePackInput {
   player: Pick<Player, "name" | "pronouns">;
   unit: Pick<Unit, "name" | "pronouns" | "bible">;
   stage: number;
-  /** Write the lines written once as well: comfort, the Claw Machine's, Kitty Cards' and Pinball's. */
+  /** Write the lines written once as well: comfort, the Claw Machine's, Kitty Cards', Pinball's and Cook together's. */
   withFixed: boolean;
   /**
    * Write one game's lines and nothing else, for a fixed pack written before them: Kitty Cards' (0.35.0), Pinball's
-   * (0.66.0).
+   * (0.66.0), Cook together's (#2722).
    */
-  only?: "kitty" | "pinball";
+  only?: "kitty" | "pinball" | "cook";
 }
 
 export function linePackMessages({ world, player, unit, stage, withFixed, only }: LinePackInput): OtomeMessage[] {
@@ -5341,11 +5342,14 @@ export function linePackMessages({ world, player, unit, stage, withFixed, only }
     '"kitty": {"start": ["..."], "good": ["..."], "cheat": ["..."], "caught": ["..."], "win": ["..."], "lose": ["..."]}';
   const pinballShape =
     '"pinball": {"start": ["..."], "turn": ["..."], "cheer": ["..."], "good": ["..."], "proud": ["..."], "oops": ["..."], "win": ["..."], "lose": ["..."], "draw": ["..."]}';
+  const cookShape =
+    '"cook": {"start": ["..."], "hit": ["..."], "miss": ["..."], "burnt": ["..."], "fine": ["..."], "delicious": ["..."]}';
   const fixedShape = withFixed
-    ? `, "comfort": ["..."], "claw": {"cheer": ["..."], "cheat": ["..."], "win": ["..."], "miss": ["..."], "plush": ["..."]}, ${kittyShape}, ${pinballShape}`
+    ? `, "comfort": ["..."], "claw": {"cheer": ["..."], "cheat": ["..."], "win": ["..."], "miss": ["..."], "plush": ["..."]}, ${kittyShape}, ${pinballShape}, ${cookShape}`
     : "";
+  const onlyShape = { kitty: kittyShape, pinball: pinballShape, cook: cookShape };
   const shape = only
-    ? `{${only === "kitty" ? kittyShape : pinballShape}}`
+    ? `{${onlyShape[only]}}`
     : `{"tap": {${tapShape}}, "faces": {${facesShape}}, "annoyed": ["..."], "cold": ["..."]${fixedShape}}`;
   const places = zones.map((zone) => `${zone}: ${ZONE_GLOSS[zone]}`).join("; ");
   const style = unit.bible?.play.cheat ?? "steady";
@@ -5353,8 +5357,12 @@ export function linePackMessages({ world, player, unit, stage, withFixed, only }
   const kittyCheat = KITTY_CHEAT_TEXT[style](name);
   const kittyField = `- kitty: lines for Kitty Cards, a card game the two of them play together, taking turns to put kitten cards into coloured cups: start (${counts.kitty.start}, as a game begins), good (${counts.kitty.good}, when the protagonist puts a kitten into a cup of its own colour), cheat (${counts.kitty.cheat}, when ${name} cheats by ${kittyCheat.cheat}), caught (${counts.kitty.caught}, when ${kittyCheat.caught}), win (${counts.kitty.win}, when the protagonist wins), lose (${counts.kitty.lose}, when ${name} wins).`;
   const pinballField = `- pinball: lines for pinball, which the two of them play in turns, three balls each: start (${counts.pinball.start}, as a game begins), turn (${counts.pinball.turn}, as ${name} takes the table), cheer (${counts.pinball.cheer}, while the protagonist's ball scores), good (${counts.pinball.good}, after the protagonist's good ball), proud (${counts.pinball.proud}, after ${name}'s own good ball), oops (${counts.pinball.oops}, when ${name}'s ball drains), win (${counts.pinball.win}, when the protagonist wins), lose (${counts.pinball.lose}, when ${name} wins), draw (${counts.pinball.draw}, when they tie).`;
+  // #2722: Cook together's moments, in the pinball field's form.
+  const cookField = `- cook: lines for cooking together at the protagonist's home, one dish in five steps: start (${counts.cook.start}, as they begin), hit (${counts.cook.hit}, when the protagonist gets a step right), miss (${counts.cook.miss}, when a step goes wrong), burnt (${counts.cook.burnt}, when the dish comes out burnt), fine (${counts.cook.fine}, when it comes out fine), delicious (${counts.cook.delicious}, when it comes out delicious).`;
+  const onlyField = { kitty: kittyField, pinball: pinballField, cook: cookField };
+  const game = { kitty: "Kitty Cards", pinball: "Pinball", cook: "Cook together" };
   const fields = only
-    ? [only === "kitty" ? kittyField : pinballField]
+    ? [onlyField[only]]
     : [
         `- tap: for each place the protagonist touches (${places}), ${counts.tap} lines for the morning, ${counts.tap} for the day and ${counts.tap} for the night, each fitting that time.`,
         `- faces: for each place, the one face ${name} shows when touched there at this stage: ${FACES.join(", ")}. Every line for that place fits it.`,
@@ -5366,6 +5374,7 @@ export function linePackMessages({ world, player, unit, stage, withFixed, only }
               `- claw: lines for a claw machine the two of them play together: cheer (${counts.claw.cheer}, while the protagonist plays), cheat (${counts.claw.cheat}, when ${name} cheats for them by ${cheat}), win (${counts.claw.win}, when they win), miss (${counts.claw.miss}, when the claw misses), plush (${counts.claw.plush}, when a plush joins their shelf).`,
               kittyField,
               pinballField,
+              cookField,
             ]
           : []),
       ];
@@ -5374,7 +5383,9 @@ export function linePackMessages({ world, player, unit, stage, withFixed, only }
       ? `You write the pre-written Kitty Cards lines of ${name}, a love interest in an otome visual novel. The protagonist and ${name} play Kitty Cards together, and at each moment below ${name} says one of these lines at once, so each line must stand on its own.`
       : only === "pinball"
         ? `You write the pre-written Pinball lines of ${name}, a love interest in an otome visual novel. The protagonist and ${name} play pinball together, and at each moment below ${name} says one of these lines at once, so each line must stand on its own.`
-        : `You write the pre-written Home lines of ${name}, a love interest in an otome visual novel. On the Home screen the protagonist touches ${name} in one of the places below and hears one of these lines at once, so each line must stand on its own.`,
+        : only === "cook"
+          ? `You write the pre-written Cook together lines of ${name}, a love interest in an otome visual novel. The protagonist and ${name} cook together at the protagonist's home, and at each moment below ${name} says one of these lines at once, so each line must stand on its own.`
+          : `You write the pre-written Home lines of ${name}, a love interest in an otome visual novel. On the Home screen the protagonist touches ${name} in one of the places below and hears one of these lines at once, so each line must stand on its own.`,
     "Reply with ONLY a JSON object of this shape:",
     shape,
     "FIELDS",
@@ -5415,7 +5426,7 @@ export function linePackMessages({ world, player, unit, stage, withFixed, only }
     // His tastes (#1936) under NSFW Heat only; "" otherwise.
     intimacyLine(world, unit),
     "",
-    `Write ${name}'s ${only === "kitty" ? "Kitty Cards" : only === "pinball" ? "Pinball" : "Home"} lines for stage ${stage} now.`,
+    `Write ${name}'s ${only ? game[only] : "Home"} lines for stage ${stage} now.`,
     otomeContractReminder(kind),
   ]
     .filter((text, index, all) => text !== "" || all[index - 1] !== "")

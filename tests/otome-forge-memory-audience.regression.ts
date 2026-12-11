@@ -64,6 +64,8 @@
 // every entry, is refused with nothing changed (a 400 from the route), though its text is within SUMMARY_TEXT_MAX.
 // 2026-12-08 (#2673 review): a friend's story, whose audience is no love interest, is shown the shared open promises,
 // and a summary is shown at most the newest RECENT_LEDGER (8) open promises and closes only those.
+// #2722: Cook together's five steps are each a game of its own (chop, stir, season, cook, plate), judged by pure rules
+// from the round's seed, still one hit or miss each, so a round's memory reads as it did.
 import assert from "node:assert/strict";
 import test from "node:test";
 import { estimateTextTokens } from "@forge-kit/shared-token-estimator.mjs";
@@ -91,10 +93,25 @@ import type {
 } from "../packages/otome-forge/src/engine/packages/client/src/features/otome-forge/shared/api-types.ts";
 import { levelFloor } from "../packages/otome-forge/src/engine/packages/client/src/features/otome-forge/shared/economy.ts";
 import {
+  COOK_PAN_AT,
   COOK_STEPS,
   HEARTH_UNLOCK_LEVEL,
+  STIR_KEYS,
+  chopHit,
+  cookHit,
+  cookMarker,
+  cookPlan,
+  cookResult,
   homeSceneKey,
   letterId,
+  platePlace,
+  plateHit,
+  pourLevel,
+  pourVerdict,
+  stirDelta,
+  stirHit,
+  stirKeyTurn,
+  stirTurns,
   type CookDish,
   type HearthLetter,
 } from "../packages/otome-forge/src/engine/packages/client/src/features/otome-forge/shared/hearth.ts";
@@ -2653,6 +2670,119 @@ test("#2572: the Home note, Read Him and Read Me never send a letter as their on
   assert.equal(await noteRecalledLine(many, t.runId, kai, false), "");
   assert.equal(await recalledLine(many, t.runId, kai, false), "");
   many.dispose();
+});
+
+test("#2722: each Cook together step is a game of its own, judged by pure rules from the round's seed", () => {
+  const close = (actual: number, expected: number, message?: string) =>
+    assert.ok(Math.abs(actual - expected) < 1e-9, `${message ?? "close"}: ${actual} is not ${expected}`);
+  assert.deepEqual(COOK_STEPS, ["chop", "stir", "season", "cook", "plate"]);
+
+  // The plan: the same seed plays the same round, every target within its range, every count reached.
+  assert.deepEqual(cookPlan(42), cookPlan(42));
+  assert.notDeepEqual(cookPlan(42), cookPlan(43));
+  const plans = Array.from({ length: 500 }, (_, seed) => cookPlan(seed + 1));
+  for (const plan of plans) {
+    assert.ok(plan.band.start >= 0.35 && plan.band.start + plan.band.width <= 0.88 + 1e-9, "the band fits the meter");
+    assert.ok(plan.zone.start >= 0 && plan.zone.start + plan.zone.width <= 1, "the zone fits the track");
+    assert.ok(plan.plate.sweep >= 1.6 && plan.plate.sweep <= 2.4);
+    assert.ok(!plateHit(plan.plate.rest, COOK_PAN_AT), "a plate standing still is never under the pan");
+  }
+  assert.deepEqual(
+    [...new Set(plans.map((plan) => plan.chops))].sort((a, b) => a - b),
+    [8, 9, 10, 11, 12],
+  );
+  assert.deepEqual(
+    [...new Set(plans.map((plan) => plan.turns))].sort((a, b) => a - b),
+    [2, 3],
+  );
+
+  // Chop: the plan's chops within four seconds of the first.
+  assert.equal(chopHit({ chops: 10 }, 10, 4), true);
+  assert.equal(chopHit({ chops: 10 }, 12, 2), true);
+  assert.equal(chopHit({ chops: 10 }, 9, 1), false, "too few");
+  assert.equal(chopHit({ chops: 10 }, 10, 4.01), false, "too slow");
+
+  // Stir: the angle stirred round the pot, the short way between two pointer angles.
+  const quarter = Math.PI / 2;
+  close(stirDelta(0, quarter), quarter);
+  close(stirDelta(quarter, 0), -quarter, "back the other way");
+  close(stirDelta(Math.PI - 0.1, -Math.PI + 0.1), 0.2, "across the seam a small step on");
+  close(stirDelta(-Math.PI + 0.1, Math.PI - 0.1), -0.2, "and a small step back");
+  const circle = (steps: number, direction: 1 | -1) => {
+    let last = Math.atan2(0, 1);
+    let total = 0;
+    for (let step = 1; step <= steps; step += 1) {
+      const angle = (direction * step * 2 * Math.PI) / steps;
+      const now = Math.atan2(Math.sin(angle), Math.cos(angle));
+      total += stirDelta(last, now);
+      last = now;
+    }
+    return total;
+  };
+  close(stirTurns(circle(36, 1)), 1, "a circle is one turn");
+  close(circle(36, -1), -2 * Math.PI, "the other way round");
+  close(stirTurns(circle(36, -1)), 1, "and counts the same");
+  close(stirTurns(circle(36, 1) + circle(36, -1)), 0, "turning back takes it away");
+  assert.equal(stirHit({ turns: 2 }, circle(72, 1) * 2, 6), true);
+  assert.equal(stirHit({ turns: 2 }, circle(72, -1) * 2, 6), true, "either way round");
+  assert.equal(stirHit({ turns: 2 }, circle(72, 1) * 1.9, 3), false, "not round enough");
+  assert.equal(stirHit({ turns: 2 }, circle(72, 1) * 2, 6.01), false, "too slow");
+
+  // Stir by keyboard: the next arrow round the circle is a quarter either way, anything else nothing.
+  close(stirKeyTurn("ArrowRight", "ArrowDown"), quarter);
+  close(stirKeyTurn("ArrowDown", "ArrowRight"), -quarter);
+  close(stirKeyTurn("ArrowUp", "ArrowRight"), quarter, "on round past the top");
+  close(stirKeyTurn("ArrowRight", "ArrowUp"), -quarter);
+  for (const [last, key] of [
+    [null, "ArrowRight"],
+    ["ArrowRight", "ArrowRight"],
+    ["ArrowRight", "ArrowLeft"],
+    ["ArrowRight", "Enter"],
+    ["toString", "ArrowRight"],
+  ] as const)
+    assert.equal(stirKeyTurn(last, key), 0, `${last} then ${key}`);
+  let keyed = 0;
+  let last: string | null = null;
+  for (const key of [...STIR_KEYS, ...STIR_KEYS, "ArrowRight"]) {
+    keyed += stirKeyTurn(last, key);
+    last = key;
+  }
+  assert.equal(stirHit({ turns: 2 }, keyed, 5), true, "eight quarters are two turns");
+
+  // Season: the pour fills the meter in 2.4 seconds and stops full; letting go inside the band hits.
+  close(pourLevel(0), 0);
+  close(pourLevel(1.2), 0.5);
+  assert.equal(pourLevel(10), 1);
+  assert.equal(pourLevel(-1), 0);
+  const band = { start: 0.5, width: 0.18 };
+  assert.equal(pourVerdict(band, 0.49), "little");
+  assert.equal(pourVerdict(band, 0.5), "hit");
+  assert.equal(pourVerdict(band, 0.67), "hit");
+  assert.equal(pourVerdict(band, 0.69), "much");
+
+  // Cook: the first game's press, back and forth along the track.
+  close(cookMarker(0), 0);
+  close(cookMarker(0.6), 0.5);
+  close(cookMarker(1.2), 1);
+  close(cookMarker(1.8), 0.5, "and back");
+  assert.equal(cookHit({ start: 0.4, width: 0.19 }, 0.5), true);
+  assert.equal(cookHit({ start: 0.4, width: 0.19 }, 0.6), false);
+
+  // Plate: the plate slides end to end in its sweep, or stands at its rest; a drop within half its width lands.
+  const plate = { sweep: 2, rest: 0.7 };
+  close(platePlace(plate, 0, false), 0.12, "it starts at the far left");
+  close(platePlace(plate, 1, false), 0.5);
+  close(platePlace(plate, 2, false), 0.88, "at the far right");
+  close(platePlace(plate, 3, false), 0.5, "and back");
+  assert.equal(platePlace(plate, 1, true), 0.7, "reduced motion: it stands still");
+  assert.equal(plateHit(0.5, 0.61), true);
+  assert.equal(plateHit(0.5, 0.39), true);
+  assert.equal(plateHit(0.5, 0.63), false);
+
+  // Five steps, one hit or miss each: two make it fine and four delicious, as before.
+  assert.equal(cookResult([true, false, false, false, false]), "burnt");
+  assert.equal(cookResult([true, false, true, false, false]), "fine");
+  assert.equal(cookResult([true, true, false, true, true]), "delicious");
 });
 
 test("#2572: a finished Cook together round is his private memory, in plain words from the round's own facts", async () => {

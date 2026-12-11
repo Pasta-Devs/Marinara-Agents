@@ -24,10 +24,11 @@
 // The fixed pack carries the same stamp: its claw lines follow the rule (comfort keeps the care rule's warmth in any
 // world, so it always serves), and a fixed pack Home may not serve is written again in the call that rewrites the stage.
 //
-// Kitty Cards (0.35.0) and Pinball (0.66.0): a new fixed pack holds his lines for both games too. A fixed pack written
-// before a game's lines is kept, and a small job of its own (ensureGameLines, queued by GET /play for each game) writes
-// only that game's lines into it, under the content its stamp stands for, so the pack's one stamp stays true of every
-// line in it. It never touches comfort, claw or the other game's lines.
+// Kitty Cards (0.35.0), Pinball (0.66.0) and Cook together (#2722): a new fixed pack holds his lines for each game too.
+// A fixed pack written before a game's lines is kept, and a small job of its own (ensureGameLines, queued by GET /play
+// for Kitty Cards and Pinball, and by GET /hearth for Cook together, for its guests) writes only that game's lines into
+// it, under the content its stamp stands for, so the pack's one stamp stays true of every line in it. It never touches
+// comfort, claw or the other games' lines.
 import { createHash } from "node:crypto";
 import type {
   ArcStageKey,
@@ -64,7 +65,7 @@ import {
 } from "./replies.js";
 
 /**
- * What the reply itself needs: up to about a hundred and fifteen lines of fourteen words (an NSFW first pack), and the
+ * What the reply itself needs: up to about a hundred and thirty lines of fourteen words (an NSFW first pack), and the
  * faces. A one-game job asks the same: generation.ts raises any need to its OUTPUT_FLOOR anyway.
  */
 export const LINE_PACK_MAX_TOKENS = 4500;
@@ -101,7 +102,7 @@ function pick(raw: readonly string[], count: number, label: string, { rhetorical
     : `${label} needs ${count} distinct lines of ${LINE_WORDS_MAX} words or fewer${rhetorical ? "" : " that never ask a question"} (got ${kept.length})`;
 }
 
-/** Each kind's lines, `counts[kind]` of them (claw, kitty and pinball lines), or the first kind's problem. */
+/** Each kind's lines, `counts[kind]` of them (claw, kitty, pinball and cook lines), or the first kind's problem. */
 function pickKinds<K extends string>(
   raw: { readonly [P in K]?: readonly string[] } | null | undefined,
   counts: { readonly [P in K]: number },
@@ -177,7 +178,9 @@ export function normalizeLinePack(
   if (typeof kitty === "string") return kitty;
   const pinball = pickKinds(reply.pinball, LINE_COUNTS.pinball, "pinball");
   if (typeof pinball === "string") return pinball;
-  return { stage: pack, fixed: { comfort, claw, kitty, pinball, at, contract } };
+  const cook = pickKinds(reply.cook, LINE_COUNTS.cook, "cook");
+  if (typeof cook === "string") return cook;
+  return { stage: pack, fixed: { comfort, claw, kitty, pinball, cook, at, contract } };
 }
 
 /** An SFW stamp (or none, from before 0.14.0) serves in any world; an NSFW one only under its own settings (#2152). */
@@ -252,7 +255,7 @@ const failed = new Map<string, number>();
 /** Jobs a debug-mode request asked for again while they waited: they log their prompt when they run. */
 const debugWanted = new Set<string>();
 /** The games whose lines a fixed pack written before them gains on its own (ensureGameLines). */
-export type GameLines = "kitty" | "pinball";
+export type GameLines = "kitty" | "pinball" | "cook";
 const jobKey = (runId: string, li: LiId, job: "lines" | GameLines) => `${unitId(runId, li)}#${job}`;
 
 /**
@@ -363,7 +366,7 @@ export async function writeLinePacks(
   });
 }
 
-// ── One game's lines for a fixed pack written before them (Kitty Cards 0.35.0, Pinball 0.66.0) ──
+// ── One game's lines for a fixed pack written before them (Kitty Cards 0.35.0, Pinball 0.66.0, Cook together #2722) ──
 
 /** True while his fixed pack may be served under these settings but holds no lines for `game` (written before them). */
 function needsGameLines(unit: Pick<Unit, "lines">, content: ContentSettings, game: GameLines): boolean {
@@ -375,12 +378,14 @@ function needsGameLines(unit: Pick<Unit, "lines">, content: ContentSettings, gam
 const pickGame = (reply: GameLinesReply, game: GameLines) =>
   game === "kitty"
     ? pickKinds(reply.kitty, LINE_COUNTS.kitty, "kitty")
-    : pickKinds(reply.pinball, LINE_COUNTS.pinball, "pinball");
+    : game === "pinball"
+      ? pickKinds(reply.pinball, LINE_COUNTS.pinball, "pinball")
+      : pickKinds(reply.cook, LINE_COUNTS.cook, "cook");
 
 /**
  * Queues, as ensureLinePacks does and with the same cool-down, the write of each listed love interest's lines for
  * `game` where his fixed pack lacks them; returns the ones queued. A love interest with no fixed pack Home may serve is
- * left to his line-pack job, which writes both games' lines with the rest.
+ * left to his line-pack job, which writes every game's lines with the rest.
  */
 export async function ensureGameLines(
   deps: LineDeps,

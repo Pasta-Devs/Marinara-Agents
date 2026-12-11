@@ -120,6 +120,14 @@ function reply(messages: Messages): string {
           lose: many("Pin lose", 3),
           draw: many("Pin draw", 2),
         },
+        cook: {
+          start: many("Cook start", 2),
+          hit: many("Cook hit", 3),
+          miss: many("Cook miss", 3),
+          burnt: many("Cook burnt", 2),
+          fine: many("Cook fine", 2),
+          delicious: many("Cook delicious", 2),
+        },
       });
     case "chat":
       return json({ messages: [{ text: "Awake. Barely." }], suggestions: ["Sleep.", "Me too."] });
