@@ -444,11 +444,12 @@ test("a scene knows what the protagonist wears in it, as it does a love interest
 // 2026-12-10 (0.73.1, #2714): the scene writers' expression line no longer repeats the writing rule on faces, so the
 // same four moved again.
 // 2026-12-11 (0.73.2, #2720): the writing rules gain the maintainer's line on people's motives, so every prompt here moved.
+// 2026-12-12 (0.74.2, #2726): the affection line says it never caps a scene and the intimacy choice rule is reworded, so every prompt here but the bible moved.
 const STAGING_OTHERS: Record<string, string> = {
-  scene: "d4854d6e6777562b",
-  callScene: "0b5dc1b365f7df35",
-  confrontation: "22151ad06b76bd85",
-  closer: "5f403adb0e8e15c9",
+  scene: "09a5d217e739b397",
+  callScene: "c70d009c8ef9bf02",
+  confrontation: "f5f62cfe94b86150",
+  closer: "4eb030f3191cfe94",
   // #2646 (0.61.0): P3 gained hasAlternateForm / alternateForm for disguises and transformations.
   // #2651 (0.63.0): P3 softened wound stakes ("scaled to the premise's tone").
   bible: "912e2b44ee5da709",
@@ -460,13 +461,13 @@ const STAGING_OTHERS: Record<string, string> = {
   // exception names his date invitations too, so both moved again.
   // 2026-11-27 (#2504): P17 in his own thread gained the [note: …] line (and [selfie: …] with scene art), so both moved
   // again.
-  chat: "25fd413299400613",
-  daily: "fcb70be23269f7a6",
+  chat: "c6a89d76af5d73c0",
+  daily: "bbba6f53e3b3d105",
   // 2026-11-30 (0.52.0): P16 lost its rule against mentioning the protagonist being away, its only change.
-  note: "41b4efc7530d8150",
+  note: "9451da33998eff2d",
   // Retaken 2026-11-05 when the outfit and world fixes shipped together in 0.8.7: the date plan lost its WHAT THEY
   // WEAR block (now in protagonistBlock), its only change from staging; it still never reads the premise (above).
-  datePlan: "cb30bfad54b2b9ba",
+  datePlan: "962515b9919785f1",
 };
 
 test("only the arc and chapter planners read the premise, for its world alone; the world plan keeps it (0.8.7)", () => {
