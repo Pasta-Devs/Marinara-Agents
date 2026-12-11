@@ -54,6 +54,7 @@ import { PhotoSetupSchema, deletePhoto, photoPromptFor, takePhoto } from "../min
 import { MESSAGE_ID } from "../phone/chat.js";
 import { checkInvitedDate, startInvitedDate } from "../phone/invite.js";
 import { PHOTO_ID, isPhotoId } from "../../../../../client/src/features/otome-forge/shared/photos.js";
+import { CG_PEOPLE_MAX } from "../prompts.js";
 import { toChapterView } from "../schemas/story.js";
 import { cancellable } from "../story/beats.js";
 
@@ -74,15 +75,21 @@ const InvitedBody = z.object({
 });
 const NoFields = z.object({});
 const KeyBody = z.object({ key: z.string().min(1).max(40) });
+// #2719: a reviewed prompt carries each person's NovelAI caption as a paragraph of its own (S/prompts.ts
+// withCaptionLines), so it has room for the shared prompt and one caption each.
+const ReviewedPrompt = z
+  .string()
+  .max(4000 * (1 + CG_PEOPLE_MAX))
+  .optional();
 const PaintBody = z.object({
   key: z.string().min(1).max(40),
-  prompt: z.string().max(4000).optional(),
+  prompt: ReviewedPrompt,
   negativePrompt: z.string().max(4000).optional(),
 });
 
 const PhotoBody = PhotoSetupSchema.extend({
   id: z.string().regex(PHOTO_ID),
-  prompt: z.string().max(4000).optional(),
+  prompt: ReviewedPrompt,
   negativePrompt: z.string().max(4000).optional(),
 });
 
@@ -161,7 +168,7 @@ export const registerDateRoutes: RegisterRoutes = (router, deps) => {
     handle(async (request) => {
       const { key } = parseBody(KeyBody, request.body);
       const { runId } = runParam(request);
-      const { prompt, negativePrompt } = await keepsakePromptFor(deps, runId, dateKey(key));
+      const { prompt, negativePrompt } = await keepsakePromptFor(deps, runId, dateKey(key), {}, debugModeOf(request));
       return { prompt, negativePrompt };
     }),
   );
@@ -185,7 +192,7 @@ export const registerDateRoutes: RegisterRoutes = (router, deps) => {
     handle(async (request) => {
       const setup = parseBody(PhotoSetupSchema, request.body);
       if (isLiId(setup.li)) await assertFreeToDate(deps.store, runParam(request).runId, setup.li);
-      return photoPromptFor(deps, runParam(request).runId, setup);
+      return photoPromptFor(deps, runParam(request).runId, setup, debugModeOf(request));
     }),
   );
 

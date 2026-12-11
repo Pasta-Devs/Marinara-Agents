@@ -113,7 +113,7 @@ import {
 } from "../../../../../client/src/features/otome-forge/shared/economy.js";
 import { sameName } from "../../../../../client/src/features/otome-forge/shared/faces.js";
 import { GIFT_AFFECTION, giftsFor, type GiftId } from "../../../../../client/src/features/otome-forge/shared/shop.js";
-import { cgReferences, cgSubjects, outfitCutouts } from "../art/cg.js";
+import { cgReferences, cgSubjects, outfitCutouts, writeTapPrompt } from "../art/cg.js";
 import { galleryRef, imageConnectionFor, worldStyle, type ImageClient } from "../art/image-client.js";
 import { imagesOf, updateIfChanged, type ArtDeps } from "../art/paint.js";
 import { placeKey } from "../art/places.js";
@@ -123,6 +123,7 @@ import {
   SCENE_SIZE,
   datePlanMessages,
   keepsakePrompt,
+  withCaptionLines,
   wornOutfitLine,
 } from "../prompts.js";
 import { generateJson, runForeground } from "../generation.js";
@@ -921,16 +922,30 @@ async function keepsakeSubject(deps: DateDeps, runId: string, key: string) {
   };
 }
 
+/** The keepsake's prompt, written from its brief as a key image's is (#2719, S/art/cg.ts writeTapPrompt). */
+async function buildKeepsake(
+  deps: DateDeps,
+  runId: string,
+  { run, plan, people, references }: Awaited<ReturnType<typeof keepsakeSubject>>,
+  edited: Partial<ImagePrompt>,
+  debugMode: boolean,
+) {
+  const style = await worldStyle(imagesOf(deps), run.world.images, "scene");
+  const brief = plan.keepsake.brief;
+  const written = await writeTapPrompt(deps, runId, run.world, [brief], people, style, debugMode);
+  return keepsakePrompt({ brief, people, world: run.world, style, references, written }, edited);
+}
+
 /** POST /runs/:run/art/keepsake/prompt: the prompt the paint would send (the review dialog shows it). */
 export async function keepsakePromptFor(
   deps: DateDeps,
   runId: string,
   key: string,
   edited: Partial<ImagePrompt> = {},
+  debugMode = false,
 ): Promise<ImagePrompt> {
-  const { run, plan, people, references } = await keepsakeSubject(deps, runId, key);
-  const style = await worldStyle(imagesOf(deps), run.world.images, "scene");
-  return keepsakePrompt({ brief: plan.keepsake.brief, people, world: run.world, style, references }, edited);
+  const subject = await keepsakeSubject(deps, runId, key);
+  return withCaptionLines(await buildKeepsake(deps, runId, subject, edited, debugMode));
 }
 
 /** Saves the keepsake's record on the date's chapter; null when the chapter is gone (the run was deleted). */
@@ -951,7 +966,8 @@ export async function paintKeepsake(
   key: string,
   { prompt, negativePrompt, debugMode }: Partial<ImagePrompt> & { debugMode: boolean },
 ): Promise<Paint> {
-  const { run, plan, unit, people, units, references } = await keepsakeSubject(deps, runId, key);
+  const subject = await keepsakeSubject(deps, runId, key);
+  const { run, plan, unit, units } = subject;
   if (plan.keepsake.art?.state === "ready") return plan.keepsake.art;
   const connectionId = imageConnectionFor(run.world.images, "scene");
   if (!connectionId) throw new OtomeForgeError(503, "This world has no image connection.", "no-connection");
@@ -963,11 +979,7 @@ export async function paintKeepsake(
     const latest = (await readChapter(deps.store, runId, key))?.date?.keepsake.art;
     if (latest?.state === "ready") return latest;
     const images = imagesOf(deps);
-    const style = await worldStyle(images, run.world.images, "scene");
-    const built = keepsakePrompt(
-      { brief: plan.keepsake.brief, people, world: run.world, style, references },
-      { prompt, negativePrompt },
-    );
+    const built = await buildKeepsake(deps, runId, subject, { prompt, negativePrompt }, debugMode);
     if (!(await saveKeepsake(deps, runId, key, { state: "pending", at: new Date().toISOString() })))
       throw runNotFound();
     let painted: { url: string; id?: string };
@@ -979,6 +991,7 @@ export async function paintKeepsake(
         units,
         prompt: built.prompt,
         negativePrompt: built.negativePrompt,
+        characterPrompts: built.characterPrompts,
         ...SCENE_SIZE,
         debugMode,
       });

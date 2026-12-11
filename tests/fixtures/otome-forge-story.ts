@@ -155,6 +155,7 @@ export async function storyWorld({
   arcReply,
   growthReply,
   quizReply,
+  cgPromptReply,
   model = {},
 }: {
   runKey: string;
@@ -171,6 +172,8 @@ export async function storyWorld({
   growthReply?: FakeRuntimeOptions["growthReply"];
   /** #2174: the personality quiz lines the fake writes, when a test needs other ones than fakeQuizReply's. */
   quizReply?: FakeRuntimeOptions["quizReply"];
+  /** #2719: the key image prompt writer's reply, when a test needs one that differs from fakeCgPromptReply's. */
+  cgPromptReply?: FakeRuntimeOptions["cgPromptReply"];
   /** The fake connection's context window, output cap and background admission (#2039), and the embedders (0.19.0). */
   model?: Pick<FakeRuntimeOptions, "maxContext" | "maxOutputTokens" | "admissionRun" | "embeddings" | "embeddingsFor">;
 }) {
@@ -184,6 +187,7 @@ export async function storyWorld({
     ...(arcReply ? { arcReply } : {}),
     ...(growthReply ? { growthReply } : {}),
     ...(quizReply ? { quizReply } : {}),
+    ...(cgPromptReply ? { cgPromptReply } : {}),
     ...model,
   });
   const runId = runIdOf(runKey);

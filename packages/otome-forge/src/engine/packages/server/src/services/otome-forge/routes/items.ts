@@ -28,12 +28,20 @@ import {
   type RegisterRoutes,
 } from "../http.js";
 import { openItem, readOwnedItem } from "../items/open.js";
+import { CG_PEOPLE_MAX } from "../prompts.js";
 
 const PROMPT_MAX = 4000;
 const NoFields = z.object({});
-/** A tap's body: the reviewed prompt, when the player edited it (also the Shop figurine's tap, S/routes/shop.ts). */
+/**
+ * A tap's body: the reviewed prompt, when the player edited it (also the Shop figurine's tap, S/routes/shop.ts, and a
+ * Tarot card's, S/routes/tarot.ts). #2719: it may carry each person's NovelAI caption as a paragraph of its own
+ * (S/prompts.ts withCaptionLines), so it has room for the shared prompt and one caption each.
+ */
 export const ArtBody = z.object({
-  prompt: z.string().max(PROMPT_MAX).optional(),
+  prompt: z
+    .string()
+    .max(PROMPT_MAX * (1 + CG_PEOPLE_MAX))
+    .optional(),
   negativePrompt: z.string().max(PROMPT_MAX).optional(),
 });
 const SnapshotArtBody = z.object({ prompt: z.string().optional(), negativePrompt: z.string().optional() });

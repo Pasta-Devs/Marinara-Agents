@@ -8191,21 +8191,26 @@ export interface CgInput {
    */
   references?: readonly string[];
   /**
-   * 0.50.0: a story key image's prompt as its own call wrote it (cgWriterMessages), which stands in for the brief and
-   * the look lines: the writer drew each person from their look. With `captions`, NovelAI V4+ draws each person from
-   * their own caption: their look, then what the writer gave them.
+   * 0.50.0: a key image's prompt as its own call wrote it (cgWriterMessages), which stands in for the brief and the
+   * look lines: the writer drew each person from their look. With `captions`, NovelAI V4+ draws each person from their
+   * own caption: their look, then what the writer gave them. #2719: a date's keepsake, a hangout's memento and a
+   * Photo Shoot photo are written too (S/art/cg.ts writeTapPrompt).
    */
   written?: CgWrittenPrompt;
-  /**
-   * The prompt review (S/art/cg.ts cgPromptFor): each NovelAI caption shows after the prompt as a "Name: …" paragraph,
-   * the form the Engine sends captions in to a connection without them, and an edited one is read back as that
-   * person's caption.
-   */
-  showCaptions?: boolean;
 }
 
 /** A prompt with NovelAI V4+ captions, one per person (the Engine's characterPrompts). */
 export type CaptionedPrompt = ImagePrompt & { characterPrompts?: CharacterCaption[] };
+
+/**
+ * What a prompt review shows and edits: the prompt, then each NovelAI caption as a "Name: …" paragraph of its own, the
+ * form the Engine sends captions in to a connection without them. cgPrompt reads an edited one back as that person's
+ * caption.
+ */
+export function withCaptionLines({ prompt, negativePrompt, characterPrompts }: CaptionedPrompt): ImagePrompt {
+  const captions = (characterPrompts ?? []).map((caption) => `${caption.name}: ${caption.prompt}`);
+  return { prompt: [prompt, ...captions].join("\n\n"), negativePrompt };
+}
 
 /** NovelAI's caption lead for one person ("girl", "boy", "other"), as novelAiCounts counts them. */
 const CAPTION_LEAD: Record<Presentation, string> = { woman: "girl", man: "boy", person: "other" };
@@ -8222,19 +8227,22 @@ export function cgPrompt(input: CgInput, edited: Partial<ImagePrompt> = {}): Cap
   const names = imageNames(people.map((person) => person.name));
   const lookOf = (person: CgPerson) =>
     [person.identityLine, bare ? "" : person.outfitLine].map((line) => line.trim()).filter(Boolean);
-  // A written prompt drew each person from their look already, and a caption carries it (below).
-  const looks = written
-    ? []
-    : people.map((person, index) => {
-        const look = lookOf(person);
-        return look.length ? sentence(`${names[index]}: ${look.join("; ")}`) : "";
-      });
   // 0.50.0: on NovelAI V4+ each person's look leads their own caption, so no trait leaks to another; the writer's part
-  // (expression, pose, action roles), negative and place follow.
-  // A reviewed prompt carries each caption as its own "Name: …" paragraph (showCaptions): those are read back as the
-  // people's captions, and the rest is the prompt.
+  // (expression, pose, action roles), negative and place follow. #2719: a picture of two or more that nothing wrote
+  // (a Memory, a pair portrait, a Tarot card) gets them too, each holding that person's look alone.
+  const captioned = written ? !!written.captions : people.length >= 2 && style.captions === true;
+  // A written prompt drew each person from their look already, and a caption carries it (below).
+  const looks =
+    written || captioned
+      ? []
+      : people.map((person, index) => {
+          const look = lookOf(person);
+          return look.length ? sentence(`${names[index]}: ${look.join("; ")}`) : "";
+        });
+  // A reviewed prompt carries each caption as its own "Name: …" paragraph (withCaptionLines): those are read back as
+  // the people's captions, and the rest is the prompt.
   const reviewedCaptions = new Map<string, string>();
-  if (written?.captions && edited.prompt?.trim()) {
+  if (captioned && edited.prompt?.trim()) {
     const rest: string[] = [];
     for (const block of edited.prompt.split(/\n\s*\n/u)) {
       const named = /^([^:\n]+):\s*([\s\S]+)$/u.exec(block.trim());
@@ -8244,9 +8252,9 @@ export function cgPrompt(input: CgInput, edited: Partial<ImagePrompt> = {}): Cap
     }
     edited = { ...edited, prompt: rest.join("\n\n") };
   }
-  const characterPrompts = written?.captions
+  const characterPrompts = captioned
     ? people.map((person, index): CharacterCaption => {
-        const own = written.captions!.find((caption) => caption.name === names[index]);
+        const own = written?.captions?.find((caption) => caption.name === names[index]);
         const reviewed = reviewedCaptions.get(names[index]!);
         return {
           name: names[index]!,
@@ -8328,16 +8336,7 @@ export function cgPrompt(input: CgInput, edited: Partial<ImagePrompt> = {}): Cap
     negative,
     edited,
   );
-  if (!characterPrompts) return finished;
-  return input.showCaptions
-    ? {
-        ...finished,
-        prompt: [finished.prompt, ...characterPrompts.map((caption) => `${caption.name}: ${caption.prompt}`)].join(
-          "\n\n",
-        ),
-        characterPrompts,
-      }
-    : { ...finished, characterPrompts };
+  return characterPrompts ? { ...finished, characterPrompts } : finished;
 }
 
 // ── 0.50.0: a story key image's prompt, written by its own call ──
@@ -8465,12 +8464,12 @@ export type KeepsakeInput = Omit<CgInput, "framing" | "use" | "explicit">;
 
 /**
  * A date's keepsake (S/minigames/date-night.ts): a CG of her with the love interest, or with the first two on a date
- * with several (#2303): the plan's English brief, each person's look, then the rating and an adult tag for every person,
- * with the keepsake's framing led by how many are drawn. A story CG whose brief never sets `explicit` (the date planner
- * writes no explicit brief), so it stays at most Suggestive. An edited prompt keeps its wording with every safety tag
- * put back.
+ * with several (#2303): the prompt written from the plan's English brief (#2719, `written`), then the rating and an
+ * adult tag for every person, with the keepsake's framing led by how many are drawn. A story CG whose brief never sets
+ * `explicit` (the date planner writes no explicit brief), so it stays at most Suggestive. An edited prompt keeps its
+ * wording with every safety tag put back.
  */
-export function keepsakePrompt(input: KeepsakeInput, edited: Partial<ImagePrompt> = {}): ImagePrompt {
+export function keepsakePrompt(input: KeepsakeInput, edited: Partial<ImagePrompt> = {}): CaptionedPrompt {
   // #2303: a date with several draws her with two of them, so the count tag follows the people drawn.
   const count = COUNT_WORDS[Math.min(input.people.length, CG_PEOPLE_MAX)] ?? "two people";
   return cgPrompt({ ...input, use: "cg", framing: `${count}, ${KEEPSAKE_FRAMING}` }, edited);
@@ -8844,7 +8843,7 @@ export interface TarotCardInput {
  * No border, frame or lettering: the client's frame adds them. An edited prompt keeps its wording with every required
  * tag put back.
  */
-export function tarotCardPrompt(input: TarotCardInput, edited: Partial<ImagePrompt> = {}): ImagePrompt {
+export function tarotCardPrompt(input: TarotCardInput, edited: Partial<ImagePrompt> = {}): CaptionedPrompt {
   const { card, world, style } = input;
   const brief = ARCANA_BRIEFS[card];
   if ((input.figure ?? ARCANA_FIGURES[card]) === "none" || !input.people.length) {
@@ -8891,6 +8890,11 @@ const PHOTO_TURNED_FRAMING = "two people, couple photo, candid moment, detailed 
 const PHOTO_NEGATIVE = "extra people, crowd";
 /** A place's tags name it empty ("no humans", as the narrator writes them); the photo puts the two of them in it. */
 const EMPTY_PLACE_TAG = /^(?:no humans?|no people|no one|nobody|empty|scenery)$/iu;
+/** The place's own tags a photo keeps (#2719: its prompt writer reads them too). */
+export const photoPlaceTags = (tags: string) =>
+  tagsOf(tags)
+    .filter((tag) => !EMPTY_PLACE_TAG.test(tag))
+    .join(", ");
 
 /**
  * Each expression: [the sentence for natural-language prompts, the tags for tag prompts]. None says where they look:
@@ -9015,6 +9019,8 @@ export interface PhotoInput {
   references: ReadonlyArray<"li" | "li-face" | "her" | "her-face" | "place">;
   world: Pick<World, "content" | "images">;
   style: StyleProfile;
+  /** #2719: the photo's prompt as its writer wrote it from photoMoment (S/art/cg.ts writeTapPrompt). */
+  written?: CgWrittenPrompt;
 }
 
 const fillNames = (text: string, me: string, other: string) =>
@@ -9036,7 +9042,8 @@ function sharedPose(input: Pick<PhotoInput, "li" | "her" | "his" | "herPick">) {
 }
 
 /**
- * What the photo shows, in code with no model call. Sentence mode: the two of them posing for the camera (posing
+ * What the photo shows, from the picks in code (#2719: its prompt writer reads it, photoMoment, and a written prompt
+ * stands in for it). Sentence mode: the two of them posing for the camera (posing
  * together when they face each other), one sentence for a shared pose or one per person, each person's expression,
  * then which reference is which (only those that resolved). Tag mode: the pose and expression tags with any words of
  * the player's own, and no labels (tag models do not read them). The player's words go in as typed; above SFW a
@@ -9063,14 +9070,6 @@ function photoBrief(input: PhotoInput): string {
       ...people.map(({ pick }) => expression(pick)?.[1] ?? own(pick.expressionText)),
     );
   }
-  const label = {
-    li: `${him} in this outfit`,
-    "li-face": `${him}'s face`,
-    her: `${her} in this outfit`,
-    "her-face": `${her}'s face`,
-    place: "the place behind them",
-  } as const;
-  const labels = input.references.map((reference) => label[reference]);
   return [
     shared?.turned === "each-other"
       ? `A photo of ${him} and ${her} together, taken while they face each other.`
@@ -9089,16 +9088,37 @@ function photoBrief(input: PhotoInput): string {
       const text = expression(pick)?.[0] ?? own(pick.expressionText);
       return text ? sentence(`${name}'s expression: ${text}`) : "";
     }),
-    labels.length
-      ? sentence(
-          `Reference images, in order: ${labels.join("; ")}. Use the pictures of them only for their faces, hair, build and clothing, never for the pose`,
-        )
-      : "",
+    photoLabels(input),
   ]
     .map((part) => adultsOnly(input.world, part))
     .filter(Boolean)
     .join(" ");
 }
+
+/** Which reference is which, in sentences only (tag models do not read labels), of those that resolved. */
+function photoLabels(input: PhotoInput): string {
+  if (input.style.tagged === true || !input.references.length) return "";
+  const him = input.li.name.trim().split(/\s+/)[0] || "Him";
+  const her = input.her.name.trim().split(/\s+/)[0] || "Her";
+  const label = {
+    li: `${him} in this outfit`,
+    "li-face": `${him}'s face`,
+    her: `${her} in this outfit`,
+    "her-face": `${her}'s face`,
+    place: "the place behind them",
+  } as const;
+  const labels = input.references.map((reference) => label[reference]);
+  return sentence(
+    `Reference images, in order: ${labels.join("; ")}. Use the pictures of them only for their faces, hair, build and clothing, never for the pose`,
+  );
+}
+
+/**
+ * #2719: what the photo shows for its prompt writer (S/art/cg.ts writeTapPrompt): photoBrief's sentences, which say
+ * whose pose and expression is whose, without the reference labels the paint adds itself.
+ */
+export const photoMoment = (input: PhotoInput) =>
+  photoBrief({ ...input, style: { ...input.style, tagged: false }, references: [] });
 
 /**
  * A Photo Shoot photo (S/minigames/photo-shoot.ts): a two-person CG of the love interest and the protagonist posing
@@ -9107,10 +9127,12 @@ function photoBrief(input: PhotoInput): string {
  * every rating and adult tag; the negative keeps anyone else out. An edited prompt keeps its wording with every
  * required tag put back.
  */
-export function photoPrompt(input: PhotoInput, edited: Partial<ImagePrompt> = {}): ImagePrompt {
-  const placeTags = tagsOf(input.placeTags)
-    .filter((tag) => !EMPTY_PLACE_TAG.test(tag))
-    .join(", ");
+export function photoPrompt(input: PhotoInput, edited: Partial<ImagePrompt> = {}): CaptionedPrompt {
+  const placeTags = photoPlaceTags(input.placeTags);
+  // The labels follow a written prompt as they follow the brief.
+  const labels = input.written ? adultsOnly(input.world, photoLabels(input)) : "";
+  const written =
+    input.written && labels ? { ...input.written, text: `${sentence(input.written.text)} ${labels}` } : input.written;
   const built = cgPrompt(
     {
       brief: photoBrief(input),
@@ -9119,6 +9141,7 @@ export function photoPrompt(input: PhotoInput, edited: Partial<ImagePrompt> = {}
       style: input.style,
       use: "clothed",
       framing: mergeTags(sharedPose(input)?.turned ? PHOTO_TURNED_FRAMING : PHOTO_FRAMING, placeTags),
+      ...(written ? { written } : {}),
     },
     edited,
   );

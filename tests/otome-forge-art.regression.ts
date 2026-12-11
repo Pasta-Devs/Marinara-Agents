@@ -12,7 +12,10 @@ import {
 } from "../packages/otome-forge/src/engine/packages/client/src/features/otome-forge/shared/wardrobe.ts";
 import test from "node:test";
 import { inflateSync } from "node:zlib";
-import { queueScenePaints } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/art/cg.ts";
+import {
+  queueScenePaints,
+  writeTapPrompt,
+} from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/art/cg.ts";
 import { createCutoutClient } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/art/cutout.ts";
 import { createOtomeArt } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/art/expressions.ts";
 import {
@@ -77,8 +80,22 @@ import {
 } from "./fixtures/otome-forge-art.ts";
 import { normalizeBeatBody } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/story/beats.ts";
 import { runForeground } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/generation.ts";
-import { KAI, MIR, SOL, beatReply, bible, json, storyRoutes } from "./fixtures/otome-forge-story.ts";
+import {
+  KAI,
+  KAVEH,
+  MIR,
+  SOL,
+  at,
+  beatReply,
+  bible,
+  json,
+  seedFriend,
+  storyRoutes,
+} from "./fixtures/otome-forge-story.ts";
 import { cgWriterCalls } from "./fixtures/otome-forge-fakes.ts";
+import { paintKeepsake } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/minigames/date-night.ts";
+import { takePhoto } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/minigames/photo-shoot.ts";
+import { paintMemento } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/story/hangout-memento.ts";
 
 const CG_AT = "2026-10-28T10:00:00.000Z";
 const CG = { at: 1, brief: "Rain on the lamp room glass; she catches his sleeve.", cast: ["Kai", "Ines"] };
@@ -1449,6 +1466,171 @@ test("0.47.2: on NovelAI a key image of two people sends both their references, 
     .at(-1)!
     .referenceImages.map((image: string) => Buffer.from(image.split(",")[1]!, "base64").toString());
   assert.deepEqual(sent, ["/api/avatars/file/kai.png"]);
+});
+
+test("#2719: on NovelAI V4+ a keepsake, a memento and a photo send each person in their own caption, as a key image does", async () => {
+  // The writer gives each person in the frame their own part, negative and place, as it does for a story key image.
+  const t = await artWorld({
+    runKey: "r-naicaps-aaaaaa",
+    cgPromptReply: (marked, messages) => {
+      const user = messages.at(-1)!.content;
+      const names = user
+        .slice(0, user.indexOf("\n\n"))
+        .split("\n")
+        .slice(1)
+        .map((line) => line.split(":")[0]!);
+      return JSON.stringify({
+        prompt: `The moment: ${marked}`,
+        characters: names.map((name, index) => ({
+          name,
+          prompt: `${name.toUpperCase()}-POSE`,
+          negativePrompt: `NOT-${name.toUpperCase()}`,
+          position: { x: index ? 0.7 : 0.3, y: 0.5 },
+        })),
+      });
+    },
+  });
+  // A NovelAI V5 connection that takes a caption per person, as the Engine's prompt-writer route reports it.
+  t.images.novelAi = async () => true;
+  t.images.promptWriter = async () => ({ illustration: null, captions: 6, instructions: "" });
+  await t.store.updateDoc(runDocTarget("unit", unitId(t.runId, KAI)), normalizeUnit, (unit) => ({
+    ...unit,
+    identityLine: "KAI-HAIR",
+    outfitLine: "KAI-COAT",
+    portrait: "/api/global-gallery/file/kai.png",
+    bible: { ...unit.bible!, look: { ...unit.bible!.look, presentation: "man" } },
+  }));
+  await t.store.updateDoc(runDocTarget("player", playerId(t.runId)), normalizePlayer, (player) => ({
+    ...player,
+    look: { identityLine: "INES-HAIR", outfitLine: "INES-DRESS", presentation: "woman" },
+    portrait: "/api/global-gallery/file/ines.png",
+  }));
+  await seedFriend(t, { identityLine: "KAVEH-HAIR", outfitLine: "KAVEH-COAT" });
+  await t.store.updateDoc(runDocTarget("world", worldId(t.runId)), normalizeWorld, (world) => ({
+    ...world,
+    places: { "the-quay": { name: "The Quay", tags: "harbour quay", art: { state: "ready", at, url: "/api/q.png" } } },
+  }));
+  // A finished date and a hangout read to its end, each with its picture's brief.
+  const chapter = (key: string, changes: object) =>
+    t.store.mutateDoc(runDocTarget("chapter", chapterId(t.runId, key)), normalizeChapter, () => ({
+      key,
+      title: key,
+      tags: [],
+      summary: "",
+      nodes: [{ i: 0, kind: "beat" as const, guide: "Node 0.", cast: [KAI] }],
+      ledger: { relationship: [], conflict: [], offscreen: [] },
+      plannedAt: at,
+      connectionId: "conn-text",
+      ...changes,
+    }));
+  await chapter("date-1", {
+    kind: "date",
+    li: KAI,
+    lead: KAI,
+    date: {
+      li: KAI,
+      place: "aquarium",
+      placeName: "The Aquarium",
+      herLook: "base",
+      hisLook: "base",
+      goesWrong: false,
+      makeItRight: null,
+      keepsake: { brief: "KEEPSAKE-BRIEF" },
+    },
+  });
+  await chapter("story-hangout-1", {
+    kind: "story",
+    lead: KAVEH,
+    friendStory: { kind: "hangout", friends: [KAVEH], memento: { brief: "MEMENTO-BRIEF" } },
+  });
+  await t.store.updateDoc(runDocTarget("state", stateId(t.runId)), normalizeState, (state) => ({
+    ...state,
+    chapters: {
+      ...state.chapters,
+      "date-1": { beatsRead: 1, completed: at, applied: ["1/finish"] },
+      "story-hangout-1": { beatsRead: 1, completed: at, applied: [] },
+    },
+  }));
+  const deps = { ...t.deps, art: { active: () => true } } as never;
+
+  assert.equal((await paintKeepsake(deps, t.runId, "date-1", { debugMode: false })).state, "ready");
+  assert.equal((await paintMemento(deps, t.runId, "story-hangout-1", { debugMode: false })).state, "ready");
+  const pick = { expression: "smile", pose: "peace" } as const;
+  const setup = { li: KAI, place: "the-quay", hisLook: BASE_LOOK, herLook: BASE_LOOK, his: pick, her: pick };
+  const photo = await takePhoto(deps, t.runId, { id: "ph-0000000000001-aaaaaaaa", ...setup }, { debugMode: false });
+  assert.equal(photo.art.state, "ready");
+
+  const sent = t.paid.map((call) => call.request);
+  assert.deepEqual(
+    sent.map((request) => request.characterPrompts?.map((caption) => caption.name)),
+    [
+      ["Kai", "Ines"],
+      ["Kaveh", "Ines"],
+      ["Kai", "Ines"],
+    ],
+    "the keepsake, the memento, then the photo",
+  );
+  for (const request of sent) {
+    const [him, her] = request.characterPrompts!;
+    const first = him!.name.toUpperCase();
+    // Each look in its own caption only, never in the shared prompt, where NovelAI gave one person the other's hair.
+    assert.match(him!.prompt, new RegExp(`^boy, ${first}-HAIR, ${first}-COAT, ${first}-POSE`, "u"));
+    assert.match(her!.prompt, /^girl, INES-HAIR, INES-DRESS, INES-POSE/u);
+    assert.doesNotMatch(her!.prompt, new RegExp(first, "u"));
+    assert.doesNotMatch(request.prompt, /-HAIR|-COAT|-DRESS/u);
+    assert.deepEqual(
+      [him!.negativePrompt, her!.negativePrompt, him!.position, her!.position],
+      [`NOT-${first}`, "NOT-INES", { x: 0.3, y: 0.5 }, { x: 0.7, y: 0.5 }],
+    );
+  }
+  // Each written as a story key image's is, with the brief (or the picks) as its moment.
+  const moments = cgWriterCalls(t.calls).map((call) => call.user.split("\n").find((line) => line.startsWith(">>> ")));
+  assert.deepEqual(moments.slice(0, 2), [">>> KEEPSAKE-BRIEF", ">>> MEMENTO-BRIEF"]);
+  assert.match(moments[2]!, /^>>> A photo of Kai and Ines taking a picture together/u);
+  assert.equal(moments.length, 3);
+
+  // A Memory, a pair portrait or a Tarot card has no writer: on such a connection each look is still its own caption.
+  const style = await worldStyle(t.images, { connectionId: "conn-image" }, "scene");
+  const people = [
+    { name: "Kai", identityLine: "KAI-HAIR", outfitLine: "KAI-COAT", presentation: "man" as const },
+    { name: "Ines", identityLine: "INES-HAIR", outfitLine: "INES-DRESS", presentation: "woman" as const },
+  ];
+  const world = normalizeWorld({ images: { connectionId: "conn-image", rating: "sfw" } });
+  const memory = cgPrompt({ brief: "MEMORY-BRIEF", people, world, style, use: "clothed" });
+  assert.deepEqual(
+    memory.characterPrompts?.map((caption) => caption.prompt),
+    ["boy, KAI-HAIR, KAI-COAT", "girl, INES-HAIR, INES-DRESS"],
+  );
+  assert.doesNotMatch(memory.prompt, /-HAIR|-COAT|-DRESS/u);
+});
+
+test("#2719: a tap prompt is written once while nothing changes, and again on another writer connection or guide", async () => {
+  const t = await artWorld({ runKey: "r-tapkey-aaaaaa" });
+  let instructions = "FIRST-GUIDE";
+  t.images.promptWriter = async () => ({ illustration: null, captions: 0, instructions });
+  const world = (await t.store.readDoc(worldId(t.runId), normalizeWorld))!;
+  const style = await worldStyle(t.images, world.images, "scene");
+  const people = [{ name: "Kai", identityLine: "KAI-HAIR", outfitLine: "KAI-COAT", presentation: "man" as const }];
+  const write = (at: typeof world) => writeTapPrompt(t.deps as never, t.runId, at, ["TAP-BRIEF"], people, style, false);
+  const writers = () => cgWriterCalls(t.calls);
+
+  const first = await write(world);
+  assert.equal(await write(world), first, "the same picture with nothing changed takes the prompt written first");
+  assert.equal(writers().length, 1);
+
+  // Another Image prompts connection, with the same looks, lines and image connection, writes it again on that one.
+  const moved = { ...world, connections: { ...world.connections, imagePrompts: "conn-prompts" } };
+  await write(moved);
+  assert.equal(writers().length, 2);
+  assert.equal(t.calls.at(-1)!.connectionId, "conn-prompts");
+
+  // So do other Image prompting instructions on the image connection.
+  instructions = "SECOND-GUIDE";
+  await write(moved);
+  assert.equal(writers().length, 3);
+  assert.match(writers().at(-1)!.system, /SECOND-GUIDE/u);
+  await write(moved);
+  assert.equal(writers().length, 3, "and then once again");
 });
 
 // ── 0.47.1: Your cast's paints go on in the background ──

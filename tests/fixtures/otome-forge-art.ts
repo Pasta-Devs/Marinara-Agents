@@ -155,6 +155,7 @@ export async function artWorld({
   before,
   replies = [],
   engineDeletes: refuseHeldDeletes = false,
+  cgPromptReply,
 }: {
   runKey: string;
   images?: Partial<ImageSettings>;
@@ -162,8 +163,10 @@ export async function artWorld({
   replies?: Parameters<typeof storyWorld>[0]["replies"];
   /** Delete as the Engine does: a picture a stored document still holds is kept (409), as it is for a real run. */
   engineDeletes?: boolean;
+  /** #2719: the key image prompt writer's reply (fakeCgPromptReply by default). */
+  cgPromptReply?: Parameters<typeof storyWorld>[0]["cgPromptReply"];
 }) {
-  const world = await storyWorld({ runKey, replies });
+  const world = await storyWorld({ runKey, replies, ...(cgPromptReply ? { cgPromptReply } : {}) });
   await setImages(world.store, world.runId, { connectionId: "conn-image", ...settings });
   const fake = fakeImages({ before });
   const images = refuseHeldDeletes

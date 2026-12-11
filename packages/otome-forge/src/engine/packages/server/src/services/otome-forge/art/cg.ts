@@ -76,6 +76,7 @@ import {
   cgPrompt,
   cgWriterMessages,
   effectiveImageRating,
+  withCaptionLines,
 } from "../prompts.js";
 import { coreOf, fold, nameWords } from "../names.js";
 
@@ -595,18 +596,16 @@ async function writeCgPrompt(
   deps: ArtDeps,
   runId: string,
   world: World,
-  beat: Beat,
-  subjects: readonly CgSubject[],
+  scene: { lines: readonly string[]; at: number; explicit: boolean },
+  people: readonly CgPerson[],
   style: StyleProfile,
   guide: PromptWriterGuide,
   debugMode: boolean,
 ): Promise<CgWrittenPrompt> {
-  const cg = beat.cg!;
-  const people = subjects.map((subject) => subject.person);
   const captions = guide.captions > 0 && style.novelai === true && people.length >= 2;
   const connectionId = resolveConnectionId(world, "imagePrompts");
   if (!connectionId) throw new OtomeForgeError(503, "No connection is set for the imagePrompts job.", "no-connection");
-  const rating = effectiveImageRating({ world, use: "cg", explicitScene: cg.explicit === true });
+  const rating = effectiveImageRating({ world, use: "cg", explicitScene: scene.explicit });
   const { value } = await generateJson(deps, {
     runId,
     job: "imagePrompts",
@@ -615,9 +614,9 @@ async function writeCgPrompt(
       world,
       style,
       people,
-      lines: beat.segments.map(sceneLine),
-      at: cg.at,
-      explicit: cg.explicit === true,
+      lines: scene.lines,
+      at: scene.at,
+      explicit: scene.explicit,
       illustration: guide.illustration,
       instructions: guide.instructions,
       captions,
@@ -647,6 +646,45 @@ async function writeCgPrompt(
   return { text: value.prompt.trim().slice(0, 4000), captions: once, rating };
 }
 
+/** #2719: what writeTapPrompt wrote, by everything it was written from; the newest TAP_PROMPTS_MAX. */
+const tapPrompts = new Map<string, CgWrittenPrompt>();
+const TAP_PROMPTS_MAX = 50;
+
+/**
+ * #2719: a picture of people painted on a tap (a date's keepsake, a hangout's memento, a Photo Shoot photo) has its
+ * prompt written as a story key image's is (writeCgPrompt), on the Image prompts connection and with the Scene art
+ * connection's guide: the picture's brief is the scene, its last line the moment. On NovelAI V4+ each person gets
+ * their own caption, negative and place. A review and the paint after it (or a Try again) take the one written first
+ * while all it was written from stays the same, so what was reviewed is what is painted.
+ * ponytail: kept in this process only; a restart between a review and its paint writes it again. The upgrade path is
+ * keeping it on the picture's record, as a beat keeps its key image's.
+ */
+export async function writeTapPrompt(
+  deps: ArtDeps,
+  runId: string,
+  world: World,
+  lines: readonly string[],
+  people: readonly CgPerson[],
+  style: StyleProfile,
+  debugMode: boolean,
+): Promise<CgWrittenPrompt> {
+  const connectionId = imageConnectionFor(world.images, "scene");
+  const rating = effectiveImageRating({ world, use: "cg" });
+  // The writer's own connection and guide too (Dottore on #2724): a change of either writes it again.
+  const guide = (connectionId && (await imagesOf(deps).promptWriter?.(connectionId))) || NO_GUIDE;
+  const writer = [resolveConnectionId(world, "imagePrompts"), guide.illustration, guide.instructions, guide.captions];
+  const key = createHash("sha256")
+    .update(JSON.stringify([runId, promptBasis(connectionId, style, people), writer, rating, lines]))
+    .digest("hex");
+  const kept = tapPrompts.get(key);
+  if (kept) return kept;
+  const scene = { lines, at: lines.length - 1, explicit: false };
+  const written = await writeCgPrompt(deps, runId, world, scene, people, style, guide, debugMode);
+  tapPrompts.set(key, written);
+  if (tapPrompts.size > TAP_PROMPTS_MAX) tapPrompts.delete(tapPrompts.keys().next().value!);
+  return written;
+}
+
 /**
  * What a written prompt was written for, besides its rating: the scene's image connection, the prompt's form (tags or
  * sentences, NovelAI) and each person's look. A change of any writes it again, so a prompt never paints an old look or
@@ -671,11 +709,7 @@ async function buildCg(
   runId: string,
   beat: Beat,
   edited: Partial<ImagePrompt> = {},
-  {
-    debugMode = false,
-    rewrite = false,
-    showCaptions = false,
-  }: { debugMode?: boolean; rewrite?: boolean; showCaptions?: boolean } = {},
+  { debugMode = false, rewrite = false }: { debugMode?: boolean; rewrite?: boolean } = {},
 ): Promise<CaptionedPrompt & { world: World; subjects: CgSubject[] }> {
   const run = await readRun(deps.store, runId);
   if (!run) throw runNotFound();
@@ -714,15 +748,17 @@ async function buildCg(
   let written = rewrite ? undefined : current(cg.prompt);
   if (!written) {
     const guide = (connectionId && (await images.promptWriter?.(connectionId))) || NO_GUIDE;
+    const scene = { lines: beat.segments.map(sceneLine), at: cg.at, explicit: cg.explicit === true };
+    const people = subjects.map((subject) => subject.person);
     const keep = {
-      ...(await writeCgPrompt(deps, runId, run.world, beat, subjects, style, guide, debugMode)),
+      ...(await writeCgPrompt(deps, runId, run.world, scene, people, style, guide, debugMode)),
       basis,
     };
     // The rating changed while it was written (CodeRabbit on #2537): built again, so the prompt, its tags and its
     // negatives are all the ones in force now. Each lap needs the player to change a setting, so it ends.
     const now = await readRun(deps.store, runId);
     if (now && effectiveImageRating({ world: now.world, use: "cg", explicitScene: cg.explicit === true }) !== rating) {
-      return buildCg(deps, runId, beat, edited, { debugMode, rewrite, showCaptions });
+      return buildCg(deps, runId, beat, edited, { debugMode, rewrite });
     }
     // A review and a paint that wrote at once both use the one stored first, so what was reviewed is what is painted;
     // a Repaint's review replaces the old one.
@@ -741,7 +777,6 @@ async function buildCg(
       explicit: cg.explicit === true,
       references: cgReferences(subjects).labels,
       written,
-      showCaptions,
     },
     edited,
   );
@@ -762,12 +797,9 @@ export async function cgPromptFor(
   if (!beat.cg) throw noCg();
   // The review of a Repaint (a painted picture) writes the new prompt now, and the reviewed paint keeps it. On NovelAI
   // its people's captions show as "Name: …" lines, so what is reviewed is what is sent.
-  const { prompt, negativePrompt } = await buildCg(deps, runId, beat, edited, {
-    debugMode,
-    rewrite: beat.cg.art?.state === "ready",
-    showCaptions: true,
-  });
-  return { prompt, negativePrompt };
+  return withCaptionLines(
+    await buildCg(deps, runId, beat, edited, { debugMode, rewrite: beat.cg.art?.state === "ready" }),
+  );
 }
 
 // ── Painting ──

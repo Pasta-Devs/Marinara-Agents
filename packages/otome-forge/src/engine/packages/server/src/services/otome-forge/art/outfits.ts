@@ -74,6 +74,7 @@ import {
   type PaintOwner,
 } from "./paint.js";
 import {
+  type CaptionedPrompt,
   type CgPerson,
   type ImagePrompt,
   LOOK_SIZE,
@@ -82,6 +83,7 @@ import {
   lookPrompt,
   memoryArtBrief,
   placePrompt,
+  withCaptionLines,
 } from "../prompts.js";
 
 export interface ItemArtDeps extends ArtDeps {
@@ -282,7 +284,7 @@ export async function dressForMemoryBanner<T extends Pick<RunDocuments, "units" 
 
 // ── Prompts ──
 
-interface BuiltArt extends ImagePrompt {
+interface BuiltArt extends CaptionedPrompt {
   world: World;
   /** Paints the image with the built prompt (one paid call, uploaded to the gallery). */
   paint(connectionId: string, debugMode: boolean): Promise<PaintedImage>;
@@ -374,6 +376,7 @@ async function buildItemArt(
           units: cgReferences(subjects).units,
           prompt: prompt.prompt,
           negativePrompt: prompt.negativePrompt,
+          characterPrompts: prompt.characterPrompts,
           ...SCENE_SIZE,
           debugMode: debug,
         });
@@ -441,8 +444,7 @@ export async function itemArtPrompt(
   edited: Partial<ImagePrompt> = {},
   debugMode = false,
 ): Promise<ImagePrompt> {
-  const { prompt, negativePrompt } = await buildItemArt(deps, runId, item, edited, debugMode);
-  return { prompt, negativePrompt };
+  return withCaptionLines(await buildItemArt(deps, runId, item, edited, debugMode));
 }
 
 // ── Painting ──
@@ -801,8 +803,7 @@ export async function pairPrompt(
   hers: string,
   edited: Partial<ImagePrompt> = {},
 ): Promise<ImagePrompt> {
-  const { prompt, negativePrompt } = await buildPair(deps, runId, hers, edited);
-  return { prompt, negativePrompt };
+  return withCaptionLines(await buildPair(deps, runId, hers, edited));
 }
 
 /**
@@ -863,6 +864,7 @@ export async function paintPairNow(
             units: built.units,
             prompt: built.prompt,
             negativePrompt: built.negativePrompt,
+            characterPrompts: built.characterPrompts,
             ...SCENE_SIZE,
             debugMode,
           });

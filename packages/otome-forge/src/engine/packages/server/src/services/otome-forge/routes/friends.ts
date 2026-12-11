@@ -46,6 +46,7 @@ import { mementoPromptFor, mementoView, paintMemento } from "../story/hangout-me
 import { readChapter } from "../story/canon.js";
 import { mainChapters } from "../story/chapters.js";
 import { herLookFor } from "./wardrobe.js";
+import { CG_PEOPLE_MAX } from "../prompts.js";
 
 const Pronouns = z.object({
   subject: z.string().trim().min(1).max(20),
@@ -81,8 +82,13 @@ const HangoutBody = z.object({
   /** #2502: what she wants to talk about with them, in the player's words (the planner gives it a place). */
   topic: z.string().trim().max(HANGOUT_TOPIC_MAX).optional(),
 });
+// #2719: a reviewed prompt carries each person's NovelAI caption as a paragraph of its own (S/prompts.ts
+// withCaptionLines).
 const MementoBody = z.object({
-  prompt: z.string().max(4000).optional(),
+  prompt: z
+    .string()
+    .max(4000 * (1 + CG_PEOPLE_MAX))
+    .optional(),
   negativePrompt: z.string().max(4000).optional(),
 });
 
@@ -229,7 +235,7 @@ export const registerFriendRoutes: RegisterRoutes = (router, deps) => {
       const edited = parseBody(MementoBody, request.body);
       const key = param(request, "key");
       if (!isChapterKey(key)) throw new OtomeForgeError(404, "No such hangout.", "not-found");
-      return mementoPromptFor(deps, runParam(request).runId, key, edited);
+      return mementoPromptFor(deps, runParam(request).runId, key, edited, debugModeOf(request));
     }),
   );
 
