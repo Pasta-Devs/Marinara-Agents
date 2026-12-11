@@ -402,7 +402,8 @@ test("Otome Hearth Photo Shoot: unavailable without an image connection; with on
   const card = root.locator('.of-activity[data-activity="photo-shoot"]');
   await expect(card.getByRole("heading", { name: "Photo Shoot with Kai Ardent" })).toBeVisible();
   await expect(card).toContainText("Needs an image connection");
-  await expect(card).toContainText("No model calls · 1 image, when you take it");
+  // #2719: the photo's prompt is written from the picks.
+  await expect(card).toContainText("1 model call · 1 image, when you take it");
   await expect(card).toContainText("No Starlight or affection");
   await expect(card.getByRole("button")).toHaveCount(0);
 
@@ -483,7 +484,7 @@ test("Otome Hearth Photo Shoot by keyboard at 390 × 844: a shared pose mirrors,
   await page.keyboard.press("Enter");
   const ask = page.getByRole("dialog", { name: "Take this picture?" });
   await expect(ask).toContainText("One photo of you and Kai Ardent");
-  await expect(ask).toContainText("Paints 1 image");
+  await expect(ask).toContainText("Paints 1 image · 1 model call writes its prompt");
   expect(posts(stub, "/photos/prompt")).toHaveLength(0);
   await ask.getByRole("button", { name: "Take it" }).focus();
   await page.keyboard.press("Enter");
