@@ -2377,8 +2377,9 @@ function friendChatPrompt() {
  * Retaken on 2026-12-01 for 0.52.6, which rewords Explicit Heat's line in its content contract.
  * Retaken on 2026-12-05 for 0.58.3 (#2629), which rewords the writing rules' grievance line.
  * Retaken on 2026-12-11 for 0.73.2 (#2720), which adds the maintainer's line on people's motives to the writing rules.
+ * Retaken on 2026-12-12 for 0.74.2 (#2726), in which the affection line says it never caps a scene and the intimacy choice rule is reworded.
  */
-const FRIEND_CHAT_BEFORE = "e86fdc1256d8692e";
+const FRIEND_CHAT_BEFORE = "4c2244ee7245c4ad";
 
 test("#2504: a friend's P17 is byte for byte as it was before his commands", () => {
   const digest = createHash("sha256").update(JSON.stringify(friendChatPrompt())).digest("hex").slice(0, 16);

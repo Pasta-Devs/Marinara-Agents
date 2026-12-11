@@ -1,5 +1,9 @@
 # Otome Hearth release notes
 
+## 0.74.2 — 2026-12-12
+
+- A love interest's affection level no longer reads as a limit on how far a scene goes: your Heat and content settings alone decide that. A scene already planned to turn intimate now offers choices about how it goes, not a way out the scene can't honour. Choices about whether intimacy happens still let you decline, and Ease off still stops any scene.
+
 ## 0.74.1 — 2026-12-11
 
 - Date keepsakes, hangout mementos and Photo Shoot photos now have their prompt written the way a story key image's is, in 1 call on the Image prompts connection (Messages unless you chose another). On NovelAI V4 or newer, each person in them gets a character prompt of their own with their look, expression and pose, what must not show on them, and where they stand, so the people in a picture no longer trade hair, eyes or clothes. A Memory, a couple portrait or a Tarot card with two people in it also puts each person's look in a character prompt of their own. Prompt review shows each person's prompt as a paragraph of its own, which you can edit.

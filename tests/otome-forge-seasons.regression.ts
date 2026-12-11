@@ -182,11 +182,12 @@ const digest = (messages: Array<{ role: string; content: string }>) =>
 // 2026-12-05 (0.58.3, #2629): the writing rules say an open grievance shows in how its holder treats the other, so all
 // four moved.
 // 2026-12-11 (0.73.2, #2720): the writing rules gain the maintainer's line on people's motives, so all four moved.
+// 2026-12-12 (0.74.2, #2726): the affection line says it never caps a scene, so all four moved.
 const BEFORE_SEASONS: Record<wish.RotationKind, string> = {
-  memories: "4dc17a2a9c460a02",
-  "his-wardrobe": "b6efd71a9778050e",
-  "my-wardrobe": "a57f3586642da847",
-  dates: "e1402079d8c885c9",
+  memories: "74fd2da52114fabf",
+  "his-wardrobe": "e457512f651a759b",
+  "my-wardrobe": "c9c4487fdd8c8684",
+  dates: "dbfbb759ad7148b7",
 };
 
 test("#2584: the welcome banner's P20 carries its own paragraph, shape and task, and none of a rotation's own lines", () => {

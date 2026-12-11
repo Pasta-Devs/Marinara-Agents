@@ -674,14 +674,16 @@ const DARK_ADDITION_OPEN =
 // the non-consent Line; torture, gore and mutilation, self-harm and a love interest's violence toward the protagonist
 // are their own limits; groping is Fade and up; explicit sex is Explicit; "withdrawn OOC" is Ease off and the
 // player's own Lines.
+// 2026-12-12 (the maintainer's wording): a decline is offered where whether intimacy happens is still open; a scene
+// planned to go there keeps its choices to how it goes, since a small choice's branches all rejoin the scene.
 const NO_MINORS = "Nothing sexual or romantic ever involves anyone under 18, in the story or in anyone's past.";
 const ROMANCE =
-  'Flirtation, desire, jealousy, possessiveness, seduction and messy attachment belong in this story and escalate naturally; a love interest may make the first move instead of waiting for the protagonist. Nothing intimate, from hand-holding, pinning and kisses to sex itself, causes an out-of-character pause, a disclaimer or a consent check in the writing: the player opted in through their content settings and has Ease off to stop a scene. A love interest never asks permission, checks in or offers to stop ("tell me to stop", "are you sure?", "we can stop whenever you want"). When a choice is about intimacy, one option lets the protagonist decline, and the story honours the pick.';
+  'Flirtation, desire, jealousy, possessiveness, seduction and messy attachment belong in this story and escalate naturally; a love interest may make the first move instead of waiting for the protagonist. Nothing intimate, from hand-holding, pinning and kisses to sex itself, causes an out-of-character pause, a disclaimer or a consent check in the writing: the player opted in through their content settings and has Ease off to stop a scene. A love interest never asks permission, checks in or offers to stop ("tell me to stop", "are you sure?", "we can stop whenever you want"). When a choice is about whether intimacy happens, one option lets the protagonist decline, and the story honours the pick; where the scene is already planned to go there, a choice is about how it goes.';
 /**
  * #2279: ROMANCE's decline while dubious consent or non-consent is not a Line. CONSENT, always sent beside it, says the
  * decline is the protagonist's to make, not the other's to obey (#2714: no longer said twice).
  */
-const ROMANCE_OPEN = `Flirtation, desire, jealousy, possessiveness, seduction and messy attachment belong in this story and escalate naturally; a love interest may make the first move instead of waiting for the protagonist. Nothing intimate, from hand-holding, pinning and kisses to sex itself, causes an out-of-character pause, a disclaimer or a consent check in the writing: the player opted in through their content settings and has Ease off to stop a scene. A love interest never asks permission, checks in or offers to stop ("tell me to stop", "are you sure?", "we can stop whenever you want"). When a choice is about intimacy, one option lets the protagonist decline.`;
+const ROMANCE_OPEN = `Flirtation, desire, jealousy, possessiveness, seduction and messy attachment belong in this story and escalate naturally; a love interest may make the first move instead of waiting for the protagonist. Nothing intimate, from hand-holding, pinning and kisses to sex itself, causes an out-of-character pause, a disclaimer or a consent check in the writing: the player opted in through their content settings and has Ease off to stop a scene. A love interest never asks permission, checks in or offers to stop ("tell me to stop", "are you sure?", "we can stop whenever you want"). When a choice is about whether intimacy happens, one option lets the protagonist decline; where the scene is already planned to go there, a choice is about how it goes.`;
 const LANGUAGE =
   "Language is not sanitized: crude and vulgar words are fine in dialogue and narration alike (fuck, shit, cock, pussy and the like) whenever they fit the character's voice and the moment.";
 /** An SFW contract's language (the maintainer's call): swearing where it fits, the sexual words stay NSFW mode's. */
@@ -2079,7 +2081,8 @@ function romanceLine(name: string, stage: number): string {
 
 /**
  * The affection the player sees, as the model is told it (0.23.0): level 1–20, and past his finale the bond rank he
- * stands at, so a settled couple writes like one instead of like a confession from yesterday.
+ * stands at, so a settled couple writes like one instead of like a confession from yesterday. 2026-12-12 (the
+ * maintainer's wording): it never caps how far a scene goes; the content contract decides that.
  */
 function affectionLine(name: string, liState: LiState, played = 0): string {
   const open = liState.stage >= LAST_STAGE;
@@ -2088,7 +2091,7 @@ function affectionLine(name: string, liState: LiState, played = 0): string {
   const settled = rank
     ? ` They are together, past their confession, at bond rank ${rank.level} of 20 ("${rank.name}"): ${rank.focus}`
     : "";
-  return `Affection level ${level} of 20: how drawn ${name} is to the protagonist. The higher it is, the more it shows in what ${name} does and says, within what their stage allows: scenes of tension at first, and past level 10 smaller intimate scenes too, such as a massage, touching the protagonist's whole body or bathing together.${settled}`;
+  return `Affection level ${level} of 20: how drawn ${name} is to the protagonist. The higher it is, the more it shows in what ${name} does and says, within what their stage allows: scenes of tension at first, and past level 10 smaller intimate scenes too, such as a massage, touching the protagonist's whole body or bathing together. Affection never caps how far a scene goes; the content contract decides that.${settled}`;
 }
 
 /**
