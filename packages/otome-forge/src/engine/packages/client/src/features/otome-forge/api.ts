@@ -76,6 +76,7 @@ const CONNECTION_LABEL_KEYS: Record<OtomeProviderFailure["job"], string> = {
   chat: "ui.otomeForge.setup.connectionChat",
   compress: "ui.otomeForge.setup.connectionCompress",
   imagePrompts: "ui.otomeForge.setup.connectionImagePrompts",
+  sex: "ui.otomeForge.setup.connectionSex",
   image: "ui.otomeForge.errors.providerImageConnection",
 };
 

@@ -31,7 +31,7 @@
 // POST /runs/:run/activate                 → {index}
 // POST /runs/:run/delete {confirmTitle}    → {index}; removes every `${R}:*` document and the run's gallery images
 // POST /runs/:run/settings {content?, images?, connections?, language?, lorebookIds?, dailyMessages?, groupSquabbles?,
-//      dateInvites?, memoryTokens?}
+//      dateInvites?, memoryTokens?, sexScenes?}
 //      → {world: WorldView}; with an image connection, each paint step the world lacks is added, waiting for the tap.
 //      #2637: lorebookIds replaces the Engine lorebooks the story uses ([] for none; past 100, the first 100), from the
 //      next prompt on.
@@ -43,7 +43,8 @@
 //      `connections.embeddings` (Memory recall embeddings) must name a connection with an embedding model (400
 //      `no-embeddings`), and rebuilds long-term recall's index with it (S/memory/recall-index.ts). Turning
 //      images.sideSprites on starts the qualifying side characters' looks and sprites in the background. #2570: a save
-//      that leaves Heat SFW lets go of the kinks a bible not written yet was waiting for.
+//      that leaves Heat SFW lets go of the kinks a bible not written yet was waiting for. #2728: sexScenes hands the
+//      scenes that reach sex to `connections.sex`, under NSFW Heat only (SH/content.ts sexHandoff).
 // GET  /runs/:run/lis/:li/bible?spoilers=1 → {bible}
 // POST /runs/:run/lis/:li/bible {bible}    → {bible}
 // POST /runs/:run/lis/:li/intimacy          → {intimacy: true}; writes his missing intimacy block only (1 call;
@@ -269,6 +270,7 @@ const SettingsBody = z.object({
   friendInvites: z.number().int().min(0).max(DATE_INVITES_MAX).optional(),
   // #2571: the memory size, one of SH/memory.ts's five.
   memoryTokens: z.number().refine(isMemoryTokens, "must be 10000, 15000, 20000, 25000 or 30000").optional(),
+  sexScenes: z.boolean().optional(),
 });
 const BibleBody = z.object({ bible: BibleSchema });
 const AppearanceBody = z.object({ identityLine: z.string() });
@@ -814,6 +816,7 @@ export const registerRunRoutes: RegisterRoutes = (router, deps) => {
           ...(body.friendMessages !== undefined ? { friendMessages: body.friendMessages } : {}),
           ...(body.friendInvites !== undefined ? { friendInvites: body.friendInvites } : {}),
           ...(body.memoryTokens !== undefined ? { memoryTokens: body.memoryTokens } : {}),
+          ...(body.sexScenes !== undefined ? { sexScenes: body.sexScenes } : {}),
           connections: body.connections ? normalizeConnections(body.connections) : current.connections,
           content: enforceContent(content, ageGate),
           images: { ...images, rating: ageGate ? images.rating : DEFAULT_IMAGE_RATING },

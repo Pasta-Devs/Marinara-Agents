@@ -63,6 +63,8 @@ export interface ChapterPlanReply {
     resolves?: string[] | null;
     /** #2046: P5 only, and only while one may come (S/story/chapters.ts sideWithOpen). */
     sideWith?: boolean | null;
+    /** #2728: asked for only while the hand-off is on; kept only when it is true (S/story/chapters.ts planNodes). */
+    sex?: unknown;
   }>;
   /** The node that carries this chapter's scheduled reveal (#1980), when the arc schedules one here. */
   revealNode?: number | null;
@@ -106,6 +108,7 @@ export const ChapterPlanSchema: ZodType<ChapterPlanReply> = z.object({
         cg: z.boolean().nullable().optional(),
         resolves: z.array(text(80)).max(6).nullable().optional(),
         sideWith: z.boolean().nullable().optional(),
+        sex: z.unknown().optional(),
       }),
     )
     .min(1)

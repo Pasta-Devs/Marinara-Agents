@@ -39,6 +39,7 @@ import type {
   Unit,
 } from "../../../../../client/src/features/otome-forge/shared/api-types.js";
 import { birthdaySceneKey } from "../../../../../client/src/features/otome-forge/shared/birthdays.js";
+import { sexHandoff } from "../../../../../client/src/features/otome-forge/shared/content.js";
 import { clearAirSceneKey } from "../../../../../client/src/features/otome-forge/shared/dates.js";
 import { homeSceneKey, type HearthMood } from "../../../../../client/src/features/otome-forge/shared/hearth.js";
 import {
@@ -78,16 +79,19 @@ export interface StoryPlanContext {
   world: Parameters<typeof planTags>[1];
   li: LiId;
   key: string;
+  /** #2728: sex scenes go to their own connection (sexHandoff); without it every sex mark is dropped. */
+  sex?: boolean;
 }
 
 /**
  * A side story's nodes and tags (a Memory's Character Story, or an extra story: S/items/prestige.ts), or the first rule
  * they break: 3–5 nodes of beats or moments, every one holding him alone (another love interest named in a node is
- * left out), no key image (a Memory has its own) and nothing resolved in passing, and tags without a Line.
+ * left out), no key image (a Memory has its own) and nothing resolved in passing, and tags without a Line. #2728: a sex
+ * mark is kept only while `context.sex`.
  */
 export function sideStoryNodes(
   reply: Pick<StoryPlanReply, "nodes" | "tags">,
-  context: Pick<StoryPlanContext, "units" | "state" | "world" | "li">,
+  context: Pick<StoryPlanContext, "units" | "state" | "world" | "li" | "sex">,
 ): { nodes: ChapterNode[]; tags: string[] } | string {
   const { li } = context;
   if (reply.nodes.length < STORY_NODES_MIN || reply.nodes.length > STORY_NODES_MAX) {
@@ -95,13 +99,14 @@ export function sideStoryNodes(
   }
   if (reply.nodes.some((node) => node.kind === "confrontation")) return "a Character Story has no confrontation node";
   if (reply.nodes.some((node) => node.kind === "closer")) return "a Character Story has no closer node";
-  const nodes: ChapterNode[] = planNodes(reply, context).map(({ i, kind, moment, guide, place }) => ({
+  const nodes: ChapterNode[] = planNodes(reply, context).map(({ i, kind, moment, guide, place, sex }) => ({
     i,
     kind,
     ...(moment ? { moment } : {}),
     guide,
     cast: [li],
     ...(place ? { place } : {}),
+    ...(sex ? { sex } : {}),
   }));
   if (nodes.some((node) => !node.guide)) return "every node needs a guide";
   const tags = planTags(reply, context.world);
@@ -408,7 +413,14 @@ export async function ensureItemStory(
       debugMode,
     };
     const memory = await recallText(deps, runId, recallOptions);
-    const context: StoryPlanContext = { units: now.units, state: now.state, world: now.world, li, key };
+    const context: StoryPlanContext = {
+      units: now.units,
+      state: now.state,
+      world: now.world,
+      li,
+      key,
+      sex: sexHandoff(now.world),
+    };
     const { value, connectionId } = await generateJson(deps, {
       runId,
       job: "narration",

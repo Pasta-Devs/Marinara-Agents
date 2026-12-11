@@ -179,6 +179,16 @@ export function intimacyOpen(content: Pick<ContentSettings, "heat">): boolean {
   return content.heat !== "sfw";
 }
 
+/**
+ * #2728: sex scenes go to their own connection: the story's switch is on, a connection is picked for them, and its
+ * Heat is NSFW. Otherwise nothing is marked and every scene is written as before.
+ */
+export const sexHandoff = (world: {
+  content: Pick<ContentSettings, "heat">;
+  connections: { sex?: string };
+  sexScenes?: boolean;
+}): boolean => world.sexScenes === true && !!world.connections.sex && intimacyOpen(world.content);
+
 /** True when this image rating needs the 18+ gate (anything above SFW). */
 export function imageRatingNeedsAgeGate(rating: ImageRating): boolean {
   return rating !== "sfw";

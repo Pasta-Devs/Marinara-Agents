@@ -3,10 +3,9 @@
 // ──────────────────────────────────────────────
 // Both are written once by the story (S/story/*) and only ever read here, so a damaged list item is dropped and a
 // damaged field takes its default; a document with no key or no index reads as missing (null), and is written again.
-// The hidden parts (node guides, the ledger, a node's side-with mark, a main chapter's copy of Your thoughts… and the
-// earlier chapters it recalls, a birthday scene's gift, the moment his side retells, a beat's effects, a date's plan and
-// its scores) are stripped by
-// toChapterView and toBeatView before anything reaches the client.
+// The hidden parts (node guides, the ledger, a node's side-with and sex marks, a main chapter's copy of Your thoughts…
+// and the earlier chapters it recalls, a birthday scene's gift, the moment his side retells, a beat's effects, a date's
+// plan and its scores) are stripped by toChapterView and toBeatView before anything reaches the client.
 import { z, type ZodType } from "zod";
 import { LIS_MAX } from "../../../../../client/src/features/otome-forge/shared/cast.js";
 import { FRIEND_MAX_LEVEL, FRIEND_STORY_KINDS } from "../../../../../client/src/features/otome-forge/shared/friends.js";
@@ -164,6 +163,7 @@ const NodeSchema: ZodType<ChapterNode> = z.object({
     .object({ question: short(JUDGMENT_QUESTION), answers: z.array(short(JUDGMENT_ANSWER)).min(2).max(4) })
     .optional(),
   riddle: z.literal(true).optional(),
+  sex: z.literal(true).optional(),
 });
 
 const LedgerSchema: ZodType<ChapterLedger> = z.object({
