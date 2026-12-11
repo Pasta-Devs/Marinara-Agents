@@ -18165,6 +18165,7 @@
     },
     {
       "filters": { "ancestry": "Dwarf", "level": 1, "type": "ancestry" },
+      "grants": { "sets": { "feat_unburdened_iron": 1 } },
       "id": "unburdened-iron",
       "label": "Unburdened Iron",
       "offeredWhen": { "derived": "is_dwarf" },

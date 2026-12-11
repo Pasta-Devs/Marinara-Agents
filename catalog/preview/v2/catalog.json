@@ -45,8 +45,8 @@
         "files": [
           {
             "path": "ruleset.json",
-            "sha256": "e96d5311a4fa87ecd454221b9c49b7d936e0f349fc0477b9d13b3d587fcd0102",
-            "bytes": 375061
+            "sha256": "85d1b358a08406e77c6010265b84f0c19421007cdf4b91575cde610552802f7a",
+            "bytes": 375893
           },
           {
             "path": "catalogs/advancement.json",
@@ -75,8 +75,8 @@
           },
           {
             "path": "catalogs/feats.json",
-            "sha256": "98544ce97f3ec5be9071ecce339987754fda26a28843c9f466a04e0c69ebf3e8",
-            "bytes": 1040106
+            "sha256": "67f7e2a64449bc29b01cc20724c9f66c13890287f2e51afb5b26bc301d98707d",
+            "bytes": 1040165
           },
           {
             "path": "catalogs/gear.json",
@@ -106,8 +106,8 @@
       "iconUrl": "https://raw.githubusercontent.com/Pasta-Devs/Marinara-Agents/main/artwork/agent-covers/ruleset-2e-remaster-orc.png",
       "artifact": {
         "url": "https://raw.githubusercontent.com/Pasta-Devs/Marinara-Agents/main/artifacts/ruleset-2e-remaster-orc-0.5.0.ruleset.json",
-        "sha256": "2f9cfaa77292771aa719f43a2c93d1b0a5b563509d9ddf36024e9882eebebfef",
-        "bytes": 3252497
+        "sha256": "c3459586f129dc6f76ab186b64fe0af95776ce2a6d4f39be4e7ecdcc950cc00a",
+        "bytes": 3253685
       },
       "documentationUrl": "https://github.com/Pasta-Devs/Marinara-Engine/blob/staging/docs/game/getting-started.md#choosing-rules"
     },

@@ -90,13 +90,16 @@ Armor Class (9):
 8. `armor_class`: sum of the constant 10, item 7, itemStat `ac_bonus` (worn, slot body, default 0), and items 5 and 6.
 9. `armor_class_shield`: sum of item 8 and itemStat `shield_bonus` (the held shield's own stat, default 0).
 
-Speed (3), so `speed_total` reads armor exactly (Ruling 1: Task 1 owns it):
+Speed (5), so `speed_total` reads armor exactly (Ruling 1: Task 1 owns it):
 
 10. `armor_strength_gap`: sum of the Strength modifier and itemStat `strength_neg` (worn, slot body, default 0).
 11. `armor_strength_met`: stepTable of item 10 with thresholds [-20 -> 0, 0 -> 1].
 12. `armor_speed_relief`: multiply of item 11 and itemStat `speed_relief` (worn, slot body, default 0).
 
-`speed_total` gains itemStat `speed_penalty` (armor, slot body, a negative number, default 0), item 12, and the held shield's `speed_penalty`.
+13. `armor_speed`: sum of itemStat `speed_penalty` (armor, slot body, a negative number, default 0) and item 12.
+14. `unburdened_iron_speed`: multiply of the `feat_unburdened_iron` flag, item 13 and -1, which gives armor's Speed back to a dwarf with the feat.
+
+`speed_total` gains items 13 and 14 and the held shield's `speed_penalty`. To stay within 650 derived values, Nimble Elf and Nimble Hooves share one 5 ft value (`ancestry_speed_feat`, the larger of their two flags).
 
 Carry (2), `carry.encumberedAbove` and `carry.limit` read the sheet like `binding.max`:
 

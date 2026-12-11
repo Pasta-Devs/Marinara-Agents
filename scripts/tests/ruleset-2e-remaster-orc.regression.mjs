@@ -5124,8 +5124,8 @@ try {
     console.log(
       `2e Remaster (ORC) spells: ${entriesOf("spells").length} entries; fields ${fields.length}, derived ${derived.length}, lists ${lists.length}, steps ${definition.sheet.builder.steps.length}, ruleset.json ${rulesetBytes} bytes, spells.json ${spellsBytes} bytes`,
     );
-    // 0.5.0 adds armor_rank and feat_armor_proficiency_heavy (0.4.0 added none)
-    assert.equal(fields.length, 234);
+    // 0.5.0 adds armor_rank, feat_armor_proficiency_heavy and feat_unburdened_iron (0.4.0 added none)
+    assert.equal(fields.length, 235);
     // 0.4.0 added four steps: Spells, Domain spells, Advanced domain spells and Witch hex; 0.5.0 adds Gear
     assert.equal(definition.sheet.builder.steps.length, 25);
     // the Engine takes ids of 40 characters at most (a generated offer or gate id is cut to fit)
@@ -6116,7 +6116,7 @@ try {
       console.log(
         `2e Remaster (ORC) gear: fields ${fields.length}, derived ${derived.length}, steps ${steps}, catalogs ${gDef.catalogs.length}, ruleset.json ${rulesetBytes} bytes`,
       );
-      assert.equal(fields.length, 234);
+      assert.equal(fields.length, 235);
       assert.ok(derived.length <= 650, `${derived.length} derived values, over the 650 cap`);
       assert.equal(steps, 25);
       assert.equal(gDef.catalogs.length, 10);
@@ -6427,6 +6427,19 @@ try {
     assert.equal(speedIn(4, "full-plate", "tower-shield"), base - 10);
     assert.equal(speedIn(0, "tower-shield"), base - 5);
     assert.equal(speedIn(0, "steel-shield"), base);
+    // Unburdened Iron: the feat sets its flag, and the flag gives back armor's Speed but not a shield's
+    assert.deepEqual(realCatalogs.feats.find((each) => each.id === "unburdened-iron").grants, {
+      sets: { feat_unburdened_iron: 1 },
+    });
+    const ironSpeed = (str, ...ids) =>
+      realSheet(realFighter, { abilities: { str }, items: realWorn(...ids), fields: { feat_unburdened_iron: 1 } }).get(
+        "speed_total",
+      );
+    assert.equal(ironSpeed(0, "full-plate"), base);
+    assert.equal(ironSpeed(4, "full-plate"), base);
+    assert.equal(ironSpeed(1, "hide-armor"), base);
+    assert.equal(ironSpeed(0, "tower-shield"), base - 5);
+    assert.equal(ironSpeed(0), base);
   }
 
   // ── adventuring gear, assistive items and services: the real catalog ──

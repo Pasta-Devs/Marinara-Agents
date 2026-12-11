@@ -60,7 +60,7 @@ See the [README](README.md) for what the package holds and how to install it.
 
 ### Feats
 
-- **Feats with mechanics.** Some feats change the sheet: 227 entries set a flag or a value a
+- **Feats with mechanics.** Some feats change the sheet: 228 entries set a flag or a value a
   derived value reads (Fleet's Speed, Toughness's hit points, a class feat another feat needs), 50 train a skill, save or Perception,
   17 add the entries a feat's later steps write or a feat grants (Multilingual's languages, Canny Acumen's master rank, Spellbook Prodigy's feat),
   and 92 write spells: 73 the focus spells they give and 19 an innate spell (see Spells and Focus spells).
@@ -283,7 +283,9 @@ Enforced:
 - **The armor rank** is one field, set to trained by the class and raised by the advancement entries
   that raise armor or unarmored defense. The heavy Armor Proficiency pick has its own flag.
 - **Speed.** Worn armor's Speed penalty reaches Speed, less 5 ft when the Strength modifier meets
-  the armor's Strength value. A shield's own penalty applies while it is held.
+  the armor's Strength value. A shield's own penalty applies while it is held. **Unburdened Iron**
+  (the dwarf feat) gives back what armor takes, but not a shield's penalty; its 5 ft off other Speed
+  penalties is text.
 - **Flexible and Noisy armor.** Flexible armor (chain shirt, chain mail) leaves Acrobatics and
   Athletics out of its check penalty. Noisy armor takes its Stealth penalty whatever the Strength.
 - **Check penalty.** Armor below its Strength value takes its penalty off Acrobatics, Athletics,
@@ -301,10 +303,6 @@ Known gaps and text:
   19th and 20th level.
 - **The 5 ft Speed floor** is not enforced, and no core book ancestry goes below 5 ft today (the
   slowest, Speed 20 less a 10 ft armor penalty and 5 ft more, is exactly 5).
-- **Unburdened Iron** (the dwarf feat) is text. Since 0.5.0 the sheet's Speed takes armor's Speed
-  penalty, so a dwarf with the feat in medium or heavy armor reads 5 to 10 ft low. The Game Master
-  ignores the armor's penalty for that dwarf. Fixing it needs derived values the 650 cap leaves no
-  room for.
 - **Armor Class reads unarmored in the builder and the sheet editor**, because nobody holds items
   outside a game.
 - **Weapons have no attacks or Strikes** until a `combat` block exists. A weapon is an item with its
@@ -368,7 +366,8 @@ Ancestry feats are text on the feat's row, except where the sheet holds the effe
   row cannot follow another row, so the player reads it from those rows (see engine-issues.md,
   "A row's rank that follows another row"). The critical specialization effect from 5th level is text.
 - **Dwarf.** Mountain's Stoutness adds the level to maximum Hit Points (its easier recovery check is
-  text). Stonewalker and Stonegate write their innate spells (see Innate spells).
+  text). Unburdened Iron undoes armor's Speed penalty (see Gear and armor class). Stonewalker and
+  Stonegate write their innate spells (see Innate spells).
   Stonemason's Eye trains Crafting; for a character already trained the sheet gives no
   extra skill, and the player adds the Specialty Crafting feat for stonemasonry by hand.
 - **Elf.** Nimble Elf adds 5 feet to Speed. Martial Experience adds an "All weapons" training row at

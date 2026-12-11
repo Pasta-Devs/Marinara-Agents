@@ -186,7 +186,8 @@ Call of the Wild Spirits's stronger spell from 17th level, stays in the feat's t
   for you. If you add a background from the catalog by hand instead, add its feat from the **Feats**
   catalog too.
 - **Speed.** **Base Speed (feet)** is the field you set, from the ancestry or heritage. The Speed
-  shown in play is the derived total, which adds feats such as Fleet.
+  shown in play is the derived total, which adds feats such as Fleet and takes off worn armor's
+  penalty (none for a dwarf with Unburdened Iron).
 
 ### Spells
 
