@@ -476,7 +476,8 @@ function rankEntry({ id, label, level, rank, increases, filters, spellcaster }) 
       ...trainingRows(Object.fromEntries(weaponsOrArmor.map((each) => [each, rank])), { ...ATTACKS, ...DEFENSES }),
     );
     // an increase in armor or unarmored defense raises the armor rank Armor Class reads (a class entry already
-    // sets trained, and entry ids sort in level order, so the latest rank wins)
+    // sets trained; the highest rank a class reaches is the one that sticks because the last entry applied per
+    // class writes it, and the ruffian regression pins that order, since ruffian ids do not sort by level)
     if (rank !== "trained" && weaponsOrArmor.some((each) => DEFENSES[each])) sets.armor_rank = rank;
     // a doctrine that trains armor or martial weapons (a warpriest's) raises what Armor and Weapon Proficiency read
     if (rank === "trained")

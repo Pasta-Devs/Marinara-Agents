@@ -2,8 +2,8 @@
 
 A downloadable Game Mode **ruleset** (capability package, `ruleset` kind). It plays the 2e Remaster
 rules, written in this package's own words from material released under the ORC License. "The core
-book" below means the Remaster's Player Core. This version (0.4.0) covers checks, the character sheet, rests, the core book's ancestries,
-heritages, backgrounds and classes, its ancestry, general, skill and class feats, its spells, and a guided builder. Combat by the 2e rules comes later: for now
+book" below means the Remaster's Player Core. This version (0.5.0) covers checks, the character sheet, rests, the core book's ancestries,
+heritages, backgrounds and classes, its ancestry, general, skill and class feats, its spells, its weapons, armor, shields and gear, Armor Class, and a guided builder. Combat by the 2e rules comes later: for now
 a fight uses the Engine's generic battle rules.
 
 It is pure data: no server entrypoint, no client entrypoint and no Agent, so nothing here runs code
@@ -61,7 +61,7 @@ There is no `combat` block yet, so a fight is not played by the 2e rules. See
 ## Catalogs
 
 A catalog is a collection of ready-made entries the sheet editor offers in a picker, so you do not
-type a class's features row by row. This package ships seven:
+type a class's features row by row. This package ships ten:
 
 | Catalog           | Entries | Fills                               | Ships as                    |
 | ----------------- | ------- | ----------------------------------- | --------------------------- |
@@ -72,6 +72,9 @@ type a class's features row by row. This package ships seven:
 | Class advancement | 233     | Features, Weapon and armor training | `catalogs/advancement.json` |
 | Feats             | 1031    | Features, Languages, skills         | `catalogs/feats.json`       |
 | Spells            | 491     | Spells                              | `catalogs/spells.json`      |
+| Weapons           | 85      | Inventory                           | `catalogs/weapons.json`     |
+| Armor and shields | 16      | Inventory                           | `catalogs/armor.json`       |
+| Gear and services | 141     | Inventory                           | `catalogs/gear.json`        |
 
 - **Ancestries**: the core book's eight, with their boosts and flaw, hit points, size, Speed,
   languages and senses.
@@ -99,7 +102,38 @@ type a class's features row by row. This package ships seven:
   spells of its classes (19 bard, 74 cleric, 9 druid, 11 ranger, 20 witch and 14 wizard). Each fills
   one row of the Spells list.
 
-There is no equipment and there are no creatures yet.
+- **Weapons**: 85 simple, martial and advanced weapons and the four kinds of ammunition, each with
+  its price, Bulk, hands, damage, range and traits.
+- **Armor and shields**: 12 armors and 4 shields, with Armor Class bonus, Dexterity cap, check
+  penalty, Speed penalty and Strength value, or a shield's bonus, Hardness and hit points.
+- **Gear and services**: 106 adventuring gear and tool entries, 8 assistive items and 27 services
+  such as lodging and passage. Services are paid for and never carried.
+
+Items fill the inventory, not a sheet list. Open it and use **From the ruleset** to add an item.
+There are no creatures yet.
+
+## Gear and Armor Class
+
+- **The inventory.** It counts coins (copper, silver, gold and platinum, 1,000 coins to a Bulk) and
+  Bulk. A character is encumbered above 5 plus the Strength modifier in Bulk and can carry no more
+  than 10 plus it. Hands and the body are slots, so a worn armor and a held shield are separate.
+- **The Gear step.** The builder's **Gear** step offers one class kit, the book's own list for
+  the class (page 268 of the core book), or **15 gp, buy your own**, which gives the coins and no
+  items. A kit and the 15 gp are one choice. A kit with optional extras has one **Extras** pick,
+  and the change is worked out for it. The cleric's favored weapon is not in the kit: buy it with
+  the change.
+- **Armor Class** (**Armor Class** and **AC with a shield raised**, beside the saves) is 10 plus
+  the Dexterity modifier (capped by the worn armor), plus the armor's bonus, plus your proficiency
+  in it. Proficiency counts only for a kind of armor the class or a feat trains you in. The shield
+  value adds the held shield's bonus.
+- **Armor Class reads unarmored in the builder and the sheet editor.** Nobody holds items outside a
+  game, so it reads as unarmored there. Put the armor on in the game's inventory and
+  the number changes.
+- **Higher-level wealth.** The package gives first-level gear only. The Game Master Core's table of
+  starting wealth for a higher-level character is mostly magic items, so the Game Master settles it.
+
+Weapons have no attack and no Strike yet, and shield block and shield damage are text. MODELING.md
+lists what the gear enforces and what stays text.
 
 ## The guided builder
 
@@ -208,6 +242,13 @@ spell slots from the sheet, but it does not play by the 2e combat rules. These a
 - Actions that cost one, two or three actions.
 
 Each needs an Engine feature first. MODELING.md has the full list.
+
+## Sheets made before 0.5.0
+
+A chat moving to version 5 gains the **Gear** step and the armor rank Armor Class reads. A sheet
+built before it starts at the trained rank, so Armor Class counts trained until a class step raises
+it. Pick the class again in the builder, or set **Armor proficiency rank** by hand, for Armor Class
+to count the right rank.
 
 ## Sheets made before 0.4.0
 

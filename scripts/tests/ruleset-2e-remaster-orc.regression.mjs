@@ -6571,7 +6571,7 @@ try {
         assert.equal(price + optionPrice(option) + coinsIn(option.lines), 1500, `${cls} kit change: ${option.label}`);
       }
     }
-    // the printed rogue price (620) is 50 cp above its listed items (570); the formula above follows the printed price
+    // the printed rogue price (620) is 40 cp above its listed items (580); the formula above follows the printed price
     // change is written as the fewest coins: gp, then sp, then cp, each below the next coin's value
     for (const kit of gear)
       for (const lines of [kit.lines, ...(kit.choices ?? []).flatMap((choice) => choice.options.map((o) => o.lines))]) {
