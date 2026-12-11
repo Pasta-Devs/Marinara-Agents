@@ -340,16 +340,9 @@ async function main() {
         root,
       );
       assert.deepEqual(
-        branchPreview.samples.map(({ messageRange, hiddenFromAI }) => [
-          messageRange?.first,
-          messageRange?.last,
-          hiddenFromAI === true,
-        ]),
-        [
-          [3, 3, true],
-          [5, 5, false],
-        ],
-        "the branch's own pieces leave out the adopted copies; the hand-hidden b3, in no record, is listed apart",
+        branchPreview.samples.map(({ messageRange }) => [messageRange?.first, messageRange?.last]),
+        [[5, 5]],
+        "the branch's own pieces leave out the adopted copies and the hand-hidden b3",
       );
       // Once the branch imports b5 it hides it under its own note, and a later pass keeps it so.
       await importPackageInterop(
@@ -903,15 +896,14 @@ async function main() {
       const listed = async (branchChatId: string, options?: { ownPiecesOnly: boolean }) =>
         (await listedPreview(branchChatId, options)).samples;
       const { samples: branchRows, totals: branchTotals } = await listedPreview(listedBranch.id);
-      assert.deepEqual([branchTotals.matches, branchTotals.imported], [3, 1], "the totals count the parent's row");
+      assert.deepEqual([branchTotals.matches, branchTotals.imported], [2, 1], "the totals count the parent's row");
       assert.deepEqual(
         branchRows.map(({ sourceId, status }) => [sourceId, status]),
         [
           [`${listedBranch.id}:messages:lb4`, "pending"],
           [parentPieceId, "imported"],
-          [`${listedParent.id}:messages:hidden:lp2`, "pending"],
         ],
-        "the branch lists the parent's imported piece beside its own new messages, and the hand-hidden lp2/lb2 row apart: pending, never covered",
+        "the branch lists the parent's imported piece beside its own new messages, and leaves the hand-hidden lp2/lb2 out",
       );
       assert.deepEqual(
         (await listed(listedSibling.id)).map(({ sourceId }) => sourceId),
@@ -928,7 +920,7 @@ async function main() {
       await writeLtmHiddenMessages(listedRecords, root);
       assert.deepEqual(
         (await listed(listedBranch.id, { ownPiecesOnly: true })).map(({ sourceId }) => sourceId),
-        [`${listedBranch.id}:messages:lb4`, `${listedParent.id}:messages:hidden:lp2`],
+        [`${listedBranch.id}:messages:lb4`],
         "background import still reads only the branch's own pieces",
       );
       // A piece that skips messages is titled by what it holds; its stored range stays first to last.

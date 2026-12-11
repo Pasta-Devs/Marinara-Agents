@@ -1,5 +1,9 @@
 # Long-Term Memory changelog
 
+## Unreleased
+
+- Sources, Chat Messages no longer lists the messages you hid from the AI by hand. They appear only in the Hidden messages window for the chat or branch you are viewing, where you can unhide them, and an unhidden message is listed like any other.
+
 ## 1.6.22 — 2026-12-10
 
 - The Vault's "need fixing" bar now goes away on its own once the background reindex has finished, and no longer asks for a reindex after a change that left the memories' text as it was, such as restoring a rejected suggestion.

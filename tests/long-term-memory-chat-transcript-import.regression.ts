@@ -520,14 +520,13 @@ async function main() {
       });
       assert.deepEqual(
         (await previewPackageInterop({ source: "messages", chatId: roleplayChat.id, limit: 100 }, root)).samples.map(
-          ({ sourceId, status, hiddenFromAI }) => ({ sourceId, status, hidden: hiddenFromAI }),
+          ({ sourceId, status }) => ({ sourceId, status }),
         ),
         [
-          { sourceId: "chat-roleplay:messages:r1", status: "imported", hidden: undefined },
-          { sourceId: "chat-roleplay:messages:hidden:r5", status: "pending", hidden: true },
-          { sourceId: "chat-roleplay:messages:r5", status: "imported", hidden: undefined },
+          { sourceId: "chat-roleplay:messages:r1", status: "imported" },
+          { sourceId: "chat-roleplay:messages:r5", status: "imported" },
         ],
-        "hiding an imported piece's first message by hand keeps the piece's id and lists the message apart, without a collision",
+        "hiding an imported piece's first message by hand keeps the piece's id and leaves the hidden message out of the list, without a collision",
       );
 
       // A chat's second piece starts from the first piece's tail, events and open thread.
@@ -1533,7 +1532,7 @@ async function main() {
         "messages 1-10 hidden without visibilityManual start the first piece at message 1",
       );
 
-      // Messages the user hid by hand are listed apart and marked hidden; background import leaves that row out.
+      // Messages the user hid by hand are left out of the preview: only the Hidden messages dialog lists them.
       const handChat = { ...roleplayChat, id: "chat-hand-hidden", name: "Hand hidden" };
       chats.push(handChat);
       const handHidden = { hiddenFromAI: true, visibilityManual: true };
@@ -1547,29 +1546,91 @@ async function main() {
       const handRows = async () =>
         (await previewPackageInterop({ source: "messages", chatId: handChat.id, limit: 100 }, autoRoot)).samples;
       assert.deepEqual(
-        (await handRows()).map(({ sourceId, hiddenFromAI, messageRange }) => ({
+        (await handRows()).map(({ sourceId, messageRange }) => ({
           sourceId,
-          hidden: hiddenFromAI,
           first: messageRange?.first,
           last: messageRange?.last,
         })),
         [
-          { sourceId: "chat-hand-hidden:messages:hh1", hidden: undefined, first: 1, last: 1 },
-          { sourceId: "chat-hand-hidden:messages:hidden:hh2", hidden: true, first: 2, last: 4 },
-          { sourceId: "chat-hand-hidden:messages:hh5", hidden: undefined, first: 5, last: 5 },
+          { sourceId: "chat-hand-hidden:messages:hh1", first: 1, last: 1 },
+          { sourceId: "chat-hand-hidden:messages:hh5", first: 5, last: 5 },
         ],
-        "messages 2-4 hidden by hand are a row apart, marked hidden, and in no other row",
+        "messages 2-4 hidden by hand are in no row",
+      );
+      assert.deepEqual(
+        (await previewPackageInterop({ source: "messages", chatId: handChat.id, limit: 100 }, autoRoot)).totals,
+        { matches: 2, ready: 2, imported: 0 },
+        "the totals do not count them",
       );
       prompts.length = 0;
       await autoImport(handChat.id);
       assert.deepEqual(
         [prompts.length, (await handRows()).map(({ status }) => status)],
-        [1, ["imported", "pending", "pending"]],
-        "background import reads the closed piece 1 and leaves the closed hand-hidden row 2-4 pending",
+        [1, ["imported", "pending"]],
+        "background import reads the closed piece 1 and leaves the hand-hidden messages unread",
       );
 
-      // A hidden row holds one unbroken run: a readable message between two hand-hidden ones ends it, so 3-5 and 8-9
-      // around visible 6-7 are two rows, never one "3-5, 8-9". Messages no piece reads (command-only) do not break a run.
+      // A hand-hidden piece imported earlier (by id, as the API still allows) stays out of the list and its notes
+      // are not reported as outdated: the source is still there, only the dialog shows it.
+      await importPackageInterop(
+        {
+          source: "messages",
+          chatId: handChat.id,
+          sourceIds: [`${handChat.id}:messages:hidden:hh2`],
+          extract: true,
+          limit: 100,
+        },
+        autoRoot,
+        new AbortController().signal,
+      );
+      const afterHiddenImport = await previewPackageInterop(
+        { source: "messages", chatId: handChat.id, limit: 100 },
+        autoRoot,
+      );
+      assert.deepEqual(
+        [
+          afterHiddenImport.samples.map(({ sourceId }) => sourceId),
+          afterHiddenImport.totals,
+          (afterHiddenImport.outdated ?? []).filter((note) => note.provenance?.sourceId === handChat.id),
+        ],
+        [["chat-hand-hidden:messages:hh1", "chat-hand-hidden:messages:hh5"], { matches: 2, ready: 1, imported: 1 }, []],
+        "an already imported hand-hidden piece is in no row, is not counted, and is not reported as outdated",
+      );
+
+      // Unhiding the run by hand brings its messages back as an ordinary piece.
+      const unhideChat = { ...roleplayChat, id: "chat-unhidden", name: "Unhidden" };
+      chats.push(unhideChat);
+      const unhideMessages = (extra: Record<string, unknown>) => [
+        message(unhideChat.id, "uh1", "user", "x".repeat(23_990)),
+        message(unhideChat.id, "uh2", "assistant", "Two.", extra),
+        message(unhideChat.id, "uh3", "user", "Three.", extra),
+        message(unhideChat.id, "uh4", "assistant", "The tail is still being written."),
+      ];
+      const unhideRows = async () =>
+        (await previewPackageInterop({ source: "messages", chatId: unhideChat.id, limit: 100 }, autoRoot)).samples.map(
+          ({ sourceId, status, messageRange }) => [sourceId, status, messageRange?.first, messageRange?.last],
+        );
+      messages.set(unhideChat.id, unhideMessages(handHidden));
+      assert.deepEqual(
+        await unhideRows(),
+        [
+          ["chat-unhidden:messages:uh1", "pending", 1, 1],
+          ["chat-unhidden:messages:uh4", "pending", 4, 4],
+        ],
+        "hand-hidden 2-3 are in no row",
+      );
+      messages.set(unhideChat.id, unhideMessages({}));
+      assert.deepEqual(
+        await unhideRows(),
+        [
+          ["chat-unhidden:messages:uh1", "pending", 1, 1],
+          ["chat-unhidden:messages:uh2", "pending", 2, 4],
+        ],
+        "once unhidden, messages 2-3 are an ordinary piece with the tail",
+      );
+
+      // A hidden piece holds one unbroken run: a readable message between two hand-hidden ones ends it, so 3-5 and 8-9
+      // around visible 6-7 are two pieces, never one "3-5, 8-9". Messages no piece reads (command-only) do not break a run.
       const runChat = { ...roleplayChat, id: "chat-hidden-runs", name: "Hidden runs" };
       chats.push(runChat);
       messages.set(
@@ -1591,22 +1652,13 @@ async function main() {
       );
       assert.deepEqual(
         (await previewPackageInterop({ source: "messages", chatId: runChat.id, limit: 100 }, autoRoot)).samples.map(
-          ({ sourceId, hiddenFromAI, messageRange }) => [
-            sourceId,
-            hiddenFromAI === true,
-            messageRange?.first,
-            messageRange?.last,
-          ],
+          ({ sourceId, messageRange }) => [sourceId, messageRange?.first, messageRange?.last],
         ),
-        [
-          ["chat-hidden-runs:messages:hr1", false, 1, 11],
-          ["chat-hidden-runs:messages:hidden:hr3", true, 3, 5],
-          ["chat-hidden-runs:messages:hidden:hr8", true, 8, 9],
-        ],
-        "hand-hidden 3-5 and 8-9 around visible 6-7 are two hidden rows, and the normal piece keeps its holes",
+        [["chat-hidden-runs:messages:hr1", 1, 11]],
+        "hand-hidden 3-5 and 8-9 around visible 6-7 are in no row, and the normal piece keeps its holes",
       );
 
-      // The dialog's list of runs (GET /hand-hidden-messages/:chatId) is the same runs, each whole, with the ids to unhide.
+      // The dialog's list of runs (GET /hand-hidden-messages/:chatId) holds the runs the preview leaves out, each whole, with the ids to unhide.
       // The runs below are compared without their preview lines, which a case further down covers.
       const bareRuns = async (chat: { id: string; characterIds: unknown }) =>
         (await handHiddenRuns(autoRoot, chat)).map(({ messages: _lines, ...run }) => run);
@@ -1618,7 +1670,7 @@ async function main() {
           { first: 3, last: 5, messageIds: ["hr3", "hr4", "hr5"] },
           { first: 8, last: 9, messageIds: ["hr8", "hr9"] },
         ],
-        "the list shows the two runs the preview rows show",
+        "the list shows the two runs the preview leaves out",
       );
       assert.deepEqual(await bareRuns(handChat), [{ first: 2, last: 4, messageIds: ["hh2", "hh3", "hh4"] }]);
       const mixedChat = { ...roleplayChat, id: "chat-hidden-mixed", name: "Hidden mixed" };
@@ -1778,9 +1830,8 @@ async function main() {
         [
           { sourceId: "chat-cover-branch:messages:cv1", status: "covered", first: 1, last: 1 },
           { sourceId: "chat-cover-branch:messages:cv2", status: "pending", first: 2, last: 40 },
-          { sourceId: "chat-cover-branch:messages:hidden:cv5", status: "pending", first: 5, last: 5 },
         ],
-        "a branch piece inside the parent's 1-20 is covered though its text differs; one reaching past message 30 is not; a hand-hidden message inside the covered range stays pending",
+        "a branch piece inside the parent's 1-20 is covered though its text differs; one reaching past message 30 is not; a hand-hidden message inside the covered range is in no row",
       );
 
       // The parent's piece 1-3 skipped its hand-hidden message 2, which the branch shows: that message was never read.
