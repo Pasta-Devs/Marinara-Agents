@@ -215,7 +215,7 @@ test("the consent framing appears only while dubious consent or non-consent is n
   const text = contract(stored("explicit", "dark"));
   assert.match(text, /The only real stops are the player's own: Ease off, and their Lines\./);
   assert.match(text, /written as a refusal, never as secret wanting/);
-  assert.match(text, /When a choice is about intimacy, one option lets the protagonist decline/);
+  assert.match(text, /When a choice is about whether intimacy happens, one option lets the protagonist decline/);
 });
 
 test("#2279: the prompts' refusal and the Dark notice follow one rule; the Allow block names only what is allowed", () => {

@@ -863,10 +863,11 @@ test("every other chapter's P6 is byte for byte the builder's from before his si
   // Retaken 0.72.0 (#2710): no saved places list; recalls, cards and looks move to the cached chapter part.
   // Retaken 0.73.1 (#2714): the expression line no longer repeats the writing rule on faces.
   // Retaken 0.73.2 (#2720): the writing rules gain the maintainer's line on people's motives.
-  assert.equal(sha(mainMessages), "938df4ec633cf08f2ce6da5c0de1b57231cfaa1e46ff9e257f04159a94a996d0", "a main chapter");
+  // Retaken 0.74.2 (#2726): the affection line says it never caps a scene and the intimacy choice rule is reworded.
+  assert.equal(sha(mainMessages), "5a6197d9550b6eb266d98d3a16e35ae5c267638c0eb86ce754c34e9809eec092", "a main chapter");
   assert.equal(
     sha(beatMessages({ ...common, chapter: story, node: story.nodes[0]!, storySoFar: [], hisSide: "A SCENE" })),
-    "4d383f69c7d8a6de2682d7870567e4b86a0d9f68bf5a9671f89ea60da50a3ab7",
+    "d9b7f175206e6c644c2fc6718a5825932716f3cb970412946672ce904b29d1c0",
     "a Character Story, even with a scene handed to it",
   );
 });
