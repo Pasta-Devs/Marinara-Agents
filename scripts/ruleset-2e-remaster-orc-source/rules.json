@@ -13,7 +13,7 @@
     ["incredibly hard", 10]
   ],
   "id": "2e-remaster-orc",
-  "version": 4,
+  "version": 5,
   "name": "2e Remaster (ORC)",
   "edition": "Second edition, Remaster rules, written from the open ORC-licensed reference",
   "license": {
@@ -835,6 +835,15 @@
         "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
       },
       {
+        "id": "feat_unburdened_iron",
+        "label": "Has Unburdened Iron",
+        "type": "number",
+        "min": 0,
+        "max": 1,
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
         "id": "feat_mountains_stoutness",
         "label": "Has Mountain's Stoutness",
         "type": "number",
@@ -913,6 +922,32 @@
         "min": 0,
         "max": 1,
         "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "$comment": "Offered only once medium armor is held (armor_heavy_open), so the highest armor category trained is armor_before_heavy plus this flag.",
+        "id": "feat_armor_proficiency_heavy",
+        "label": "Has Armor Proficiency (heavy armor)",
+        "type": "number",
+        "min": 0,
+        "max": 1,
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "$comment": "The rank in the armor categories the character is trained in, which Armor Class reads. Every class entry sets it to trained, and the class advancement entries that raise armor and unarmored defense set expert or master.",
+        "id": "armor_rank",
+        "label": "Armor proficiency rank",
+        "type": "enum",
+        "values": ["untrained", "trained", "expert", "master", "legendary"],
+        "valueLabels": {
+          "untrained": "Untrained",
+          "trained": "Trained",
+          "expert": "Expert",
+          "master": "Master",
+          "legendary": "Legendary"
+        },
+        "default": "trained",
         "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
       },
       {
@@ -1100,33 +1135,82 @@
         "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
       },
       {
-        "$comment": "Nimble Elf: 5 feet more Speed.",
-        "id": "nimble_elf_speed",
-        "label": "Speed from Nimble Elf",
-        "op": "multiply",
-        "of": [{ "field": "feat_nimble_elf" }, { "const": 5 }],
-        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
-      },
-      {
-        "$comment": "Nimble Hooves: 5 feet more Speed. It does not add to another ancestry feat's Speed increase (Nimble Elf), so the larger of the two counts.",
-        "id": "nimble_hooves_speed",
-        "label": "Speed from Nimble Hooves",
-        "op": "multiply",
-        "of": [{ "field": "feat_nimble_hooves" }, { "const": 5 }],
+        "$comment": "Nimble Elf and Nimble Hooves: 5 feet more Speed each. Nimble Hooves does not add to another ancestry feat's Speed increase, so holding both still gives 5.",
+        "id": "ancestry_speed_feat",
+        "label": "Has an ancestry feat for Speed",
+        "op": "max",
+        "of": [{ "field": "feat_nimble_elf" }, { "field": "feat_nimble_hooves" }],
         "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
       },
       {
         "id": "ancestry_feat_speed",
         "label": "Speed from ancestry feats",
-        "op": "max",
-        "of": [{ "derived": "nimble_elf_speed" }, { "derived": "nimble_hooves_speed" }],
+        "op": "multiply",
+        "of": [{ "derived": "ancestry_speed_feat" }, { "const": 5 }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "$comment": "Armor's Speed penalty: 5 feet of it goes once the Strength modifier meets the worn armor's Strength value (strength_neg is that value as a negative number, speed_relief 5 on armor with a penalty). The armor item stats are read off the body slot, a shield's own penalty off the hands; no armor reads 0 everywhere. Speed is not held at 5 feet or more.",
+        "id": "armor_strength_gap",
+        "label": "Strength over the worn armor's",
+        "op": "sum",
+        "of": [
+          { "abilityMod": "str" },
+          { "itemStat": { "stat": "strength_neg", "from": "worn", "pick": "min", "slot": "body", "default": 0 } }
+        ],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "armor_strength_met",
+        "label": "Strength meets the worn armor's",
+        "op": "stepTable",
+        "from": { "derived": "armor_strength_gap" },
+        "table": [
+          [-20, 0],
+          [0, 1]
+        ],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "armor_speed_relief",
+        "label": "Speed penalty taken off by Strength",
+        "op": "multiply",
+        "of": [
+          { "derived": "armor_strength_met" },
+          { "itemStat": { "stat": "speed_relief", "from": "worn", "pick": "max", "slot": "body", "default": 0 } }
+        ],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "armor_speed",
+        "label": "Speed lost to the worn armor",
+        "op": "sum",
+        "of": [
+          { "itemStat": { "stat": "speed_penalty", "from": "worn", "pick": "min", "slot": "body", "default": 0 } },
+          { "derived": "armor_speed_relief" }
+        ],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "$comment": "Unburdened Iron: armor takes nothing off Speed, so this gives back what armor_speed took. A shield is not armor and keeps its penalty; the 5 feet off other Speed penalties stays text.",
+        "id": "unburdened_iron_speed",
+        "label": "Speed given back by Unburdened Iron",
+        "op": "multiply",
+        "of": [{ "field": "feat_unburdened_iron" }, { "derived": "armor_speed" }, { "const": -1 }],
         "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
       },
       {
         "id": "speed_total",
         "label": "Speed (feet)",
         "op": "sum",
-        "of": [{ "field": "speed" }, { "derived": "fleet_speed" }, { "derived": "ancestry_feat_speed" }],
+        "of": [
+          { "field": "speed" },
+          { "derived": "fleet_speed" },
+          { "derived": "ancestry_feat_speed" },
+          { "derived": "armor_speed" },
+          { "derived": "unburdened_iron_speed" },
+          { "itemStat": { "stat": "speed_penalty", "from": "worn", "pick": "min", "slot": "hands", "default": 0 } }
+        ],
         "section": "about"
       },
       {
@@ -1237,6 +1321,110 @@
           [2, 1],
           [3, 0]
         ],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "$comment": "Armor Class: 10, Dexterity up to the worn armor's cap, the armor's AC bonus, and the armor rank's amount and the level while the character is trained in the worn armor's category. The highest category trained is armor_before_heavy plus the heavy Armor Proficiency flag; category_neg is the worn armor's category as a negative number, so the gap is 0 or more when trained. No armor worn reads category 0, AC bonus 0 and no cap, and unarmored defense is always trained.",
+        "id": "armor_category_gap",
+        "label": "Armor categories trained over the worn one",
+        "op": "sum",
+        "of": [
+          { "derived": "armor_before_heavy" },
+          { "field": "feat_armor_proficiency_heavy" },
+          { "itemStat": { "stat": "category_neg", "from": "worn", "pick": "min", "slot": "body", "default": 0 } }
+        ],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "armor_trained_for_worn",
+        "label": "Trained in the worn armor",
+        "op": "stepTable",
+        "from": { "derived": "armor_category_gap" },
+        "table": [
+          [-3, 0],
+          [0, 1]
+        ],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "armor_rank_flat",
+        "label": "Armor rank amount",
+        "op": "enumTable",
+        "from": { "field": "armor_rank" },
+        "table": { "trained": 2, "expert": 4, "master": 6, "legendary": 8 },
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "armor_rank_trained",
+        "label": "Armor rank trained",
+        "op": "enumTable",
+        "from": { "field": "armor_rank" },
+        "table": { "trained": 1, "expert": 1, "master": 1, "legendary": 1 },
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "armor_prof_flat",
+        "label": "Armor proficiency amount",
+        "op": "multiply",
+        "of": [{ "derived": "armor_trained_for_worn" }, { "derived": "armor_rank_flat" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "armor_prof_level",
+        "label": "Armor proficiency level",
+        "op": "multiply",
+        "of": [{ "derived": "armor_trained_for_worn" }, { "derived": "armor_rank_trained" }, { "field": "level" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "armor_dex_capped",
+        "label": "Dexterity under the worn armor's cap",
+        "op": "min",
+        "of": [
+          { "abilityMod": "dex" },
+          { "itemStat": { "stat": "dex_cap", "from": "worn", "pick": "min", "slot": "body", "default": 99 } }
+        ],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "armor_class",
+        "label": "Armor Class",
+        "op": "sum",
+        "of": [
+          { "const": 10 },
+          { "derived": "armor_dex_capped" },
+          { "itemStat": { "stat": "ac_bonus", "from": "worn", "pick": "max", "slot": "body", "default": 0 } },
+          { "derived": "armor_prof_flat" },
+          { "derived": "armor_prof_level" }
+        ],
+        "section": "about"
+      },
+      {
+        "$comment": "A shield's AC bonus counts only while it is raised, so it is a second number beside Armor Class.",
+        "id": "armor_class_shield",
+        "label": "AC with a shield raised",
+        "op": "sum",
+        "of": [
+          { "derived": "armor_class" },
+          { "itemStat": { "stat": "shield_bonus", "from": "worn", "pick": "max", "slot": "hands", "default": 0 } }
+        ],
+        "section": "about"
+      },
+      {
+        "$comment": "Carrying: up to 5 plus the Strength modifier Bulk freely, 10 plus it at most (items.carry reads these).",
+        "id": "bulk_encumbered",
+        "label": "Bulk carried before encumbered",
+        "op": "sum",
+        "of": [{ "const": 5 }, { "abilityMod": "str" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "bulk_limit",
+        "label": "Most Bulk carried",
+        "op": "sum",
+        "of": [{ "const": 10 }, { "abilityMod": "str" }],
         "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
       },
       {
@@ -1595,6 +1783,142 @@
       "restore": [{ "pool": "focus_points", "by": { "const": 1 } }]
     }
   ],
+  "items": {
+    "$comment": "The words every item is written in. The item catalogs (weapons, armor, gear) and items.startingGear (the class kits) come from items/*.json; the generator adds them. category_neg, strength_neg and speed_relief are worked out by the generator from armor_category, strength and speed_penalty, for the Armor Class and Speed derived values, and never written in the source.",
+    "categories": [
+      { "id": "weapon", "label": "Weapon" },
+      { "id": "ammunition", "label": "Ammunition" },
+      { "id": "armor", "label": "Armor" },
+      { "id": "shield", "label": "Shield" },
+      { "id": "gear", "label": "Adventuring gear" },
+      { "id": "tool", "label": "Kit or tool" },
+      { "id": "assistive", "label": "Assistive item" },
+      { "id": "service", "label": "Service" }
+    ],
+    "rarities": [
+      { "id": "common", "label": "Common" },
+      { "id": "uncommon", "label": "Uncommon" }
+    ],
+    "tags": [
+      { "id": "simple", "label": "Simple" },
+      { "id": "martial", "label": "Martial" },
+      { "id": "advanced", "label": "Advanced" },
+      { "id": "unarmed", "label": "Unarmed" },
+      { "id": "light", "label": "Light armor" },
+      { "id": "medium", "label": "Medium armor" },
+      { "id": "heavy", "label": "Heavy armor" },
+      { "id": "melee", "label": "Melee" },
+      { "id": "ranged", "label": "Ranged" },
+      { "id": "agile", "label": "Agile" },
+      { "id": "attached", "label": "Attached" },
+      { "id": "backstabber", "label": "Backstabber" },
+      { "id": "backswing", "label": "Backswing" },
+      { "id": "concealable", "label": "Concealable" },
+      { "id": "disarm", "label": "Disarm" },
+      { "id": "finesse", "label": "Finesse" },
+      { "id": "forceful", "label": "Forceful" },
+      { "id": "free_hand", "label": "Free-Hand" },
+      { "id": "monk", "label": "Monk" },
+      { "id": "nonlethal", "label": "Nonlethal" },
+      { "id": "parry", "label": "Parry" },
+      { "id": "propulsive", "label": "Propulsive" },
+      { "id": "ranged_trip", "label": "Ranged Trip" },
+      { "id": "reach", "label": "Reach" },
+      { "id": "shove", "label": "Shove" },
+      { "id": "sweep", "label": "Sweep" },
+      { "id": "trip", "label": "Trip" },
+      { "id": "twin", "label": "Twin" },
+      { "id": "dwarf", "label": "Dwarf" },
+      { "id": "elf", "label": "Elf" },
+      { "id": "gnome", "label": "Gnome" },
+      { "id": "goblin", "label": "Goblin" },
+      { "id": "halfling", "label": "Halfling" },
+      { "id": "orc", "label": "Orc" },
+      { "id": "bulwark", "label": "Bulwark" },
+      { "id": "comfort", "label": "Comfort" },
+      { "id": "flexible", "label": "Flexible" },
+      { "id": "noisy", "label": "Noisy" }
+    ],
+    "stats": [
+      { "id": "bulk", "label": "Bulk", "type": "number", "min": 0, "max": 20, "default": 0, "integer": false },
+      { "id": "hands", "label": "Hands", "type": "number", "min": 0, "max": 2 },
+      { "id": "damage", "label": "Damage", "type": "dice", "example": "1d8" },
+      {
+        "id": "damage_type",
+        "label": "Damage type",
+        "type": "enum",
+        "values": ["bludgeoning", "piercing", "slashing"]
+      },
+      { "id": "range", "label": "Range increment (feet)", "type": "number", "min": 0, "max": 300 },
+      { "id": "reload", "label": "Reload", "type": "number", "min": 0, "max": 3 },
+      { "id": "group", "label": "Group", "type": "text", "maxLength": 20 },
+      { "id": "traits", "label": "Traits", "type": "text", "maxLength": 200 },
+      {
+        "id": "armor_category",
+        "label": "Armor category (0 unarmored, 1 light, 2 medium, 3 heavy)",
+        "type": "number",
+        "min": 0,
+        "max": 3,
+        "promptVisible": false
+      },
+      { "id": "ac_bonus", "label": "AC bonus", "type": "number", "min": 0, "max": 10 },
+      { "id": "dex_cap", "label": "Dexterity cap", "type": "number", "min": 0, "max": 10 },
+      { "id": "check_penalty", "label": "Check penalty", "type": "number", "min": -10, "max": 0 },
+      { "id": "speed_penalty", "label": "Speed penalty (feet)", "type": "number", "min": -30, "max": 0 },
+      { "id": "strength", "label": "Strength modifier needed", "type": "number", "min": 0, "max": 10 },
+      { "id": "shield_bonus", "label": "Shield AC bonus while raised", "type": "number", "min": 0, "max": 10 },
+      { "id": "hardness", "label": "Hardness", "type": "number", "min": 0, "max": 50 },
+      { "id": "shield_hp", "label": "Shield Hit Points", "type": "number", "min": 0, "max": 500 },
+      { "id": "shield_bt", "label": "Broken Threshold", "type": "number", "min": 0, "max": 250 },
+      {
+        "id": "category_neg",
+        "label": "Armor category, negative",
+        "type": "number",
+        "min": -3,
+        "max": 0,
+        "promptVisible": false
+      },
+      {
+        "id": "strength_neg",
+        "label": "Strength needed, negative",
+        "type": "number",
+        "min": -10,
+        "max": 0,
+        "promptVisible": false
+      },
+      {
+        "id": "speed_relief",
+        "label": "Speed penalty Strength takes off (feet)",
+        "type": "number",
+        "min": 0,
+        "max": 5,
+        "promptVisible": false
+      }
+    ],
+    "slots": [
+      { "id": "body", "label": "Body (armor)", "count": 1 },
+      { "id": "hands", "label": "Hands", "count": 2 }
+    ],
+    "carry": {
+      "stat": "bulk",
+      "encumberedAbove": { "derived": "bulk_encumbered" },
+      "limit": { "derived": "bulk_limit" },
+      "unit": "Bulk"
+    },
+    "currencies": [
+      {
+        "id": "coins",
+        "label": "Coins",
+        "perWeight": 1000,
+        "units": [
+          { "id": "cp", "label": "copper pieces", "one": "copper piece", "value": 1 },
+          { "id": "sp", "label": "silver pieces", "one": "silver piece", "value": 10 },
+          { "id": "gp", "label": "gold pieces", "one": "gold piece", "value": 100 },
+          { "id": "pp", "label": "platinum pieces", "one": "platinum piece", "value": 1000 }
+        ]
+      }
+    ]
+  },
   "battle": {
     "$comment": "What a battle borrows from the sheet when a game fights by Marinara's own combat: hit points, focus points as the energy bar, and the spell slots of ranks 1 to 9, the ranks a battle knows. No catalog entry has combat mechanics, so nothing is lent as a skill.",
     "health": { "pool": "hp" },
@@ -1616,7 +1940,7 @@
     "sheetGuidance": "The character sheets below are authoritative. Hit points drop with damage and come back with healing. Hero points: a character holds at most 3 and starts each session with 1; give one for heroic, clever or selfless play. A player may spend 1 to have a check they just made rolled again and keep the second result, or spend every hero point they have when they would die, to stay alive and stable at 0 hit points without their wounded value rising. Focus points pay for focus spells, spell slots are counted by spell rank, and both come back with rest. Dying, wounded and doomed are tracks: the rules reference says what values to set them to.",
     "sheetSummary": {
       "fields": ["level", "ancestry", "heritage", "background", "class", "key_ability", "spellcasting_ability"],
-      "derived": ["class_dc", "spell_attack", "spell_dc", "speed_total", "hp_max", "rest_hp"],
+      "derived": ["class_dc", "spell_attack", "spell_dc", "speed_total", "armor_class", "armor_class_shield", "hp_max", "rest_hp"],
       "lists": [
         { "list": "lore", "nameColumn": "subject", "columns": ["rank"] },
         { "list": "features", "nameColumn": "name" },

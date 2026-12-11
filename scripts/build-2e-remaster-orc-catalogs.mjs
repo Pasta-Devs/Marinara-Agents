@@ -3,7 +3,10 @@
 //
 //   packages/ruleset-2e-remaster-orc/ruleset.json
 //   packages/ruleset-2e-remaster-orc/catalogs/<id>.json   (one per source file that has entries; the feats and
-//                                                          spells catalogs come from feats/*.json and spells/*.json)
+//                                                          spells catalogs come from feats/*.json and spells/*.json,
+//                                                          the weapons, armor and gear item catalogs from items/*.json)
+//
+// rules.json's items block gets the class kits of items/kits.json as its startingGear (see Items, below).
 //
 // The manifest, artifact and catalog entry are not written here: `npm run build:rulesets` derives
 // them from these files. The build is deterministic, so a rebuild leaves the tree byte-identical.
@@ -399,6 +402,8 @@ function classEntry(source, skillLabels) {
         class: id,
         class_hp: hp,
         class_dc_rank: classDc,
+        // every class is at least trained in unarmored defense; the advancement entries raise it (Armor Class)
+        armor_rank: "trained",
         ...(keyAbility.length === 1 ? { key_ability: keyAbility[0] } : {}),
         spellcasting_ability: spellcasting?.ability ?? "none",
         spellcasting_rank: spellcasting?.rank ?? "untrained",
@@ -470,6 +475,10 @@ function rankEntry({ id, label, level, rank, increases, filters, spellcaster }) 
     rows.push(
       ...trainingRows(Object.fromEntries(weaponsOrArmor.map((each) => [each, rank])), { ...ATTACKS, ...DEFENSES }),
     );
+    // an increase in armor or unarmored defense raises the armor rank Armor Class reads (a class entry already
+    // sets trained; the highest rank a class reaches is the one that sticks because the last entry applied per
+    // class writes it, and the ruffian regression pins that order, since ruffian ids do not sort by level)
+    if (rank !== "trained" && weaponsOrArmor.some((each) => DEFENSES[each])) sets.armor_rank = rank;
     // a doctrine that trains armor or martial weapons (a warpriest's) raises what Armor and Weapon Proficiency read
     if (rank === "trained")
       for (const [id, value] of Object.entries(trainingSets(weaponsOrArmor))) sets[id] = Math.max(sets[id] ?? 0, value);
@@ -2502,6 +2511,238 @@ function spellParts(sourceSpells, context, definition, tools) {
   return { entries, steps };
 }
 
+// ── Items: the weapons, armor and gear catalogs, and the class kits ──
+
+// An item in items/weapons.json, items/armor.json or items/gear.json (each file an array):
+//   { id, label, category, rarity?, tags?, stats, slots?, stack?, cost: { amount, unit: "cp" | "sp" | "gp" | "pp" },
+//     service?, requires?, worn?, summary }
+// category, rarity, tags, stats and slots name rules.json's items block. The generator adds three hidden stats an
+// armor's Armor Class and Speed read (the Engine has no subtraction): category_neg (minus armor_category), strength_neg
+// (minus strength) and, on a body-slot item with a speed_penalty, speed_relief 5 (what meeting its Strength takes
+// off). The source never writes them. summary is at most 300 characters. requires and worn go into the item as
+// written (the Engine checks them). Item ids are unique across the three files, because a kit names an item alone.
+//
+// A kit in items/kits.json is starting gear: { id, label, class?, lines, choices?: [{ label, options: [{ label,
+// lines }] }] }, each line { item | coins | oneOf, count?, equip? } with item ids, a coin id, or 2 to 48 item ids.
+// A kit with a class fits that class (is_class_<id>) and one without fits anyone (buy your own); all of them share
+// the group "kit", so a character takes one. Kits put the Gear step (strict) before the skills step; with no kits
+// there is no starting gear and no Gear step. An item file with no entries makes no catalog.
+const ITEM_FILES = [
+  { file: "weapons", id: "weapons", label: "Weapons" },
+  { file: "armor", id: "armor", label: "Armor and shields" },
+  { file: "gear", id: "gear", label: "Adventuring gear and services" },
+];
+const ITEM_KEYS = new Set([
+  "id",
+  "label",
+  "category",
+  "rarity",
+  "tags",
+  "stats",
+  "slots",
+  "stack",
+  "cost",
+  "service",
+  "requires",
+  "worn",
+  "summary",
+]);
+const ITEM_HELPER_STATS = new Set(["category_neg", "strength_neg", "speed_relief"]);
+const KIT_KEYS = new Set(["id", "label", "class", "lines", "choices"]);
+const KIT_LINE_KEYS = new Set(["item", "coins", "oneOf", "count", "equip"]);
+const ITEM_ID = /^[a-z0-9]+(?:-[a-z0-9]+)*$/u;
+
+function checkKeys(object, allowed, where) {
+  if (!object || typeof object !== "object" || Array.isArray(object)) throw new Error(`${where} is not an object`);
+  for (const key of Object.keys(object)) if (!allowed.has(key)) throw new Error(`${where} has unknown key "${key}"`);
+}
+
+/** One item source entry as the catalog entry the Engine reads, checked against the items block. */
+function itemEntry(source, where, items) {
+  const {
+    id,
+    label,
+    category,
+    rarity,
+    tags,
+    stats = {},
+    slots,
+    stack,
+    cost,
+    service,
+    requires,
+    worn,
+    summary,
+  } = source;
+  const named = (list, value) => (list ?? []).some((each) => each.id === value);
+  if (typeof label !== "string" || !label.trim()) throw new Error(`${where} needs a label`);
+  if (!named(items.categories, category)) throw new Error(`${where} has an unknown category "${category}"`);
+  if (rarity !== undefined && !named(items.rarities, rarity))
+    throw new Error(`${where} has an unknown rarity "${rarity}"`);
+  if (tags !== undefined && (!Array.isArray(tags) || new Set(tags).size !== tags.length))
+    throw new Error(`${where}: tags is a list of distinct tag ids`);
+  for (const tag of tags ?? []) if (!named(items.tags, tag)) throw new Error(`${where} has an unknown tag "${tag}"`);
+  for (const [stat, value] of Object.entries(stats)) {
+    if (ITEM_HELPER_STATS.has(stat)) throw new Error(`${where} sets ${stat}, which the generator works out`);
+    const declared = items.stats.find((each) => each.id === stat);
+    if (!declared) throw new Error(`${where} has an unknown stat "${stat}"`);
+    const fits =
+      declared.type === "number"
+        ? typeof value === "number" &&
+          value >= declared.min &&
+          value <= declared.max &&
+          (declared.integer === false || Number.isInteger(value))
+        : declared.type === "enum"
+          ? declared.values.includes(value)
+          : declared.type === "text"
+            ? typeof value === "string" && value.length <= declared.maxLength
+            : /^\d+d\d+$/u.test(value);
+    if (!fits) throw new Error(`${where} has a ${stat} its stat cannot hold: ${JSON.stringify(value)}`);
+  }
+  for (const [slot, count] of Object.entries(slots ?? {})) {
+    const declared = items.slots.find((each) => each.id === slot);
+    if (!declared) throw new Error(`${where} has an unknown slot "${slot}"`);
+    if (!Number.isInteger(count) || count < 1 || count > declared.count)
+      throw new Error(`${where} takes ${count} of slot ${slot}, which has ${declared.count}`);
+  }
+  if (stack !== undefined && (!Number.isInteger(stack) || stack < 1 || stack > 999999))
+    throw new Error(`${where} has a stack of ${stack}, not 1 to 999999`);
+  if (!Number.isInteger(cost?.amount) || cost.amount < 0) throw new Error(`${where} needs a cost with a whole amount`);
+  if (!items.currencies.some((family) => family.units.some((unit) => unit.id === cost.unit)))
+    throw new Error(`${where} has an unknown coin unit "${cost.unit}"`);
+  if (service !== undefined && service !== true) throw new Error(`${where}: service is true or left out`);
+  if (service && (slots || stack !== undefined || requires || worn))
+    throw new Error(`${where} is a service, which takes no slots, stack, requires or worn`);
+  if (typeof summary !== "string" || !summary.trim()) throw new Error(`${where} needs a summary`);
+  if (summary.length > SUMMARY_MAX)
+    throw new Error(`${where}'s summary is ${summary.length} characters, over ${SUMMARY_MAX}`);
+  // the helper stats the Armor Class and Speed derived values read (a value of 0 is the itemStat default)
+  const worked = { ...stats };
+  if (stats.armor_category > 0) worked.category_neg = -stats.armor_category;
+  if (stats.strength > 0) worked.strength_neg = -stats.strength;
+  if (stats.speed_penalty < 0 && slots?.body) worked.speed_relief = 5;
+  return {
+    id,
+    label,
+    summary,
+    item: {
+      category,
+      ...(rarity !== undefined ? { rarity } : {}),
+      ...(tags?.length ? { tags } : {}),
+      ...(Object.keys(worked).length ? { stats: worked } : {}),
+      ...(slots ? { slots } : {}),
+      ...(stack !== undefined ? { stack } : {}),
+      cost: { amount: cost.amount, unit: cost.unit },
+      ...(service ? { service } : {}),
+      ...(requires !== undefined ? { requires } : {}),
+      ...(worn !== undefined ? { worn } : {}),
+    },
+  };
+}
+
+/** A kit's line, its item ids named as <catalog>/<entry>. */
+function kitLine(line, where, catalogOf, items) {
+  checkKeys(line, KIT_LINE_KEYS, `${where}'s line`);
+  const kinds = ["item", "coins", "oneOf"].filter((key) => line[key] !== undefined);
+  if (kinds.length !== 1)
+    throw new Error(`${where} has a line that names none or more than one of item, coins and oneOf`);
+  const ref = (id) => {
+    const catalog = catalogOf.get(id);
+    if (!catalog) throw new Error(`${where} names item "${id}", which no item file has`);
+    if (catalog.service) throw new Error(`${where} names "${id}", a service, which is never carried`);
+    return `${catalog.id}/${id}`;
+  };
+  if (line.count !== undefined && (!Number.isInteger(line.count) || line.count < 1 || line.count > 999))
+    throw new Error(`${where} has a count of ${line.count}, not 1 to 999`);
+  if (line.equip !== undefined && (line.equip !== true || line.coins !== undefined))
+    throw new Error(`${where}: equip is true, on an item or a oneOf line`);
+  if (
+    line.coins !== undefined &&
+    !items.currencies.some((family) => family.units.some((unit) => unit.id === line.coins))
+  )
+    throw new Error(`${where} has an unknown coin unit "${line.coins}"`);
+  if (line.oneOf !== undefined && (!Array.isArray(line.oneOf) || line.oneOf.length < 2 || line.oneOf.length > 48))
+    throw new Error(`${where}: oneOf lists 2 to 48 items`);
+  return {
+    ...(line.item !== undefined ? { item: ref(line.item) } : {}),
+    ...(line.coins !== undefined ? { coins: line.coins } : {}),
+    ...(line.oneOf !== undefined ? { oneOf: line.oneOf.map(ref) } : {}),
+    ...(line.count !== undefined ? { count: line.count } : {}),
+    ...(line.equip ? { equip: true } : {}),
+  };
+}
+
+/**
+ * The item catalogs (only those with entries) and the starting gear, from items/*.json. `classIds` are the
+ * classes a kit may name; `derivedIds` the sheet's derived values, for each kit's is_class_<id>.
+ */
+function itemParts(files, kits, items, classIds, derivedIds) {
+  const catalogs = [];
+  const catalogOf = new Map();
+  for (const { file, id: catalogId, label } of ITEM_FILES) {
+    const entries = (files[file] ?? []).map((source) => {
+      const where = `items/${file}.json entry ${source?.id}`;
+      checkKeys(source, ITEM_KEYS, where);
+      if (typeof source.id !== "string" || !ITEM_ID.test(source.id))
+        throw new Error(`${where}: an item id is lowercase words joined by dashes`);
+      if (catalogOf.has(source.id)) throw new Error(`${where} repeats an item id`);
+      catalogOf.set(source.id, { id: catalogId, service: source.service === true });
+      return itemEntry(source, where, items);
+    });
+    if (entries.length)
+      catalogs.push({
+        catalog: {
+          $comment: `Generated by scripts/build-2e-remaster-orc-catalogs.mjs from items/${file}.json.`,
+          id: catalogId,
+          label,
+          holds: "items",
+        },
+        entries,
+      });
+  }
+  const gearIds = new Set();
+  const startingGear = kits.map((kit) => {
+    const where = `items/kits.json entry ${kit?.id}`;
+    checkKeys(kit, KIT_KEYS, where);
+    if (typeof kit.id !== "string" || !ITEM_ID.test(kit.id))
+      throw new Error(`${where}: a kit id is lowercase words joined by dashes`);
+    const id = snake(kit.id);
+    if (gearIds.has(id)) throw new Error(`${where} repeats a kit id`);
+    gearIds.add(id);
+    if (typeof kit.label !== "string" || !kit.label.trim()) throw new Error(`${where} needs a label`);
+    if (kit.class !== undefined && !classIds.has(kit.class))
+      throw new Error(`${where} names unknown class "${kit.class}"`);
+    if (kit.class !== undefined && !derivedIds.has(`is_class_${kit.class}`))
+      throw new Error(`${where}: the sheet has no is_class_${kit.class} for its fit`);
+    const lines = (kit.lines ?? []).map((line) => kitLine(line, where, catalogOf, items));
+    const choices = (kit.choices ?? []).map((choice) => {
+      checkKeys(choice, new Set(["label", "options"]), `${where}'s choice`);
+      if (!Array.isArray(choice.options) || choice.options.length < 2 || choice.options.length > 6)
+        throw new Error(`${where}'s choice "${choice.label}" has 2 to 6 options`);
+      return {
+        label: choice.label,
+        options: choice.options.map((option) => {
+          checkKeys(option, new Set(["label", "lines"]), `${where}'s option`);
+          if (!option.lines?.length) throw new Error(`${where}'s option "${option.label}" has no lines`);
+          return { label: option.label, lines: option.lines.map((line) => kitLine(line, where, catalogOf, items)) };
+        }),
+      };
+    });
+    if (choices.length > 8) throw new Error(`${where} has ${choices.length} choices, over 8`);
+    if (!lines.length && !choices.length) throw new Error(`${where} gives nothing: no lines or choices`);
+    return {
+      id,
+      label: kit.label,
+      group: "kit",
+      ...(kit.class !== undefined ? { fits: { value: { derived: `is_class_${kit.class}` }, atLeast: 1 } } : {}),
+      lines,
+      ...(choices.length ? { choices } : {}),
+    };
+  });
+  if (startingGear.length > 40) throw new Error(`${startingGear.length} kits, over the 40 starting gear allowed`);
+  return { catalogs, startingGear };
+}
+
 /** The catalog entries one source file builds, with what each transform needs from the others. */
 function catalogEntries(name, entries, context) {
   switch (name) {
@@ -2621,6 +2862,27 @@ export async function buildPackage({ sourceDir = defaultSourceDir, packageRoot =
     ancestryLabels: new Map(),
   };
 
+  /** Adds one catalog: its declaration to the ruleset, and its file, entries sorted by id. */
+  const addCatalog = (where, catalog, entries) => {
+    const ids = new Set();
+    for (const entry of entries) {
+      if (typeof entry?.id !== "string") throw new Error(`${where} has an entry with no id`);
+      if (ids.has(entry.id)) throw new Error(`${where} repeats the id ${entry.id}`);
+      ids.add(entry.id);
+    }
+    // the id becomes a file name under the package, so it may hold nothing that leaves the catalogs folder
+    if (!/^[a-z0-9][a-z0-9-]*$/u.test(catalog.id))
+      throw new Error(`${where}'s catalog id must be lowercase letters, digits and dashes: ${catalog.id}`);
+    const asset = `catalogs/${catalog.id}.json`;
+    ruleset.catalogs.push({ ...catalog, asset });
+    catalogs[catalog.id] = {
+      schemaVersion: 1,
+      catalog: catalog.id,
+      entries: sortKeys([...entries].sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0))),
+    };
+    files.push([asset, catalogs[catalog.id]]);
+  };
+
   // The feat parts come first: a background names the feats entry it grants, and the flags the sheet reads of it.
   for (const name of ["ancestries", "heritages", "classes", "backgrounds"]) {
     const { entries: listed } = await readSource(sourceDir, name);
@@ -2712,23 +2974,34 @@ export async function buildPackage({ sourceDir = defaultSourceDir, packageRoot =
     if (!catalog?.id || !Array.isArray(entries))
       throw new Error(`${name}.json needs a "catalog" with an id and an "entries" array`);
     if (entries.length === 0 && name !== "feats" && name !== "spells") continue;
-    const ids = new Set();
-    for (const entry of entries) {
-      if (typeof entry?.id !== "string") throw new Error(`${name}.json has an entry with no id`);
-      if (ids.has(entry.id)) throw new Error(`${name}.json repeats the id ${entry.id}`);
-      ids.add(entry.id);
-    }
-    // the id becomes a file name under the package, so it may hold nothing that leaves the catalogs folder
-    if (!/^[a-z0-9][a-z0-9-]*$/u.test(catalog.id))
-      throw new Error(`${name}.json's catalog id must be lowercase letters, digits and dashes: ${catalog.id}`);
-    const asset = `catalogs/${catalog.id}.json`;
-    ruleset.catalogs.push({ ...catalog, asset });
-    catalogs[catalog.id] = {
-      schemaVersion: 1,
-      catalog: catalog.id,
-      entries: sortKeys([...entries].sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0))),
-    };
-    files.push([asset, catalogs[catalog.id]]);
+    addCatalog(`${name}.json`, catalog, entries);
+  }
+  // The item catalogs and the class kits (see Items): the kits' Gear step goes just before the skills step, after
+  // the feat and Spells steps.
+  const itemFiles = {};
+  for (const file of [...ITEM_FILES.map((each) => each.file), "kits"]) {
+    const path = join(sourceDir, "items", `${file}.json`);
+    const list = JSON.parse(await readFile(path, "utf8"));
+    if (!Array.isArray(list)) throw new Error(`items/${file}.json must be an array`);
+    assertStringsClean(list, `items/${file}.json`);
+    itemFiles[file] = list;
+  }
+  const itemsMade = itemParts(
+    itemFiles,
+    itemFiles.kits,
+    ruleset.items,
+    new Set(context.classSources.map((each) => each.id)),
+    new Set(ruleset.sheet.derived.map((each) => each.id)),
+  );
+  for (const { catalog, entries } of itemsMade.catalogs) addCatalog(`items/${catalog.id}.json`, catalog, entries);
+  if (itemsMade.startingGear.length) {
+    ruleset.items.startingGear = itemsMade.startingGear;
+    const steps = ruleset.sheet.builder.steps;
+    steps.splice(
+      steps.findIndex((step) => step.id === "skills"),
+      0,
+      { id: "gear", label: "Gear", kind: "startingGear", strict: true },
+    );
   }
   if (ruleset.catalogs.length === 0) delete ruleset.catalogs;
   if (files.length > MAX_CATALOGS) throw new Error(`${files.length} catalogs, over the limit of ${MAX_CATALOGS}`);

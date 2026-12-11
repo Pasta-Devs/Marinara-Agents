@@ -1337,6 +1337,7 @@
     },
     {
       "filters": { "level": 1, "type": "general" },
+      "grants": { "sets": { "feat_armor_proficiency_heavy": 1 } },
       "id": "armor-proficiency-heavy",
       "label": "Armor Proficiency (heavy armor)",
       "offeredWhen": { "derived": "armor_heavy_open" },
@@ -18164,6 +18165,7 @@
     },
     {
       "filters": { "ancestry": "Dwarf", "level": 1, "type": "ancestry" },
+      "grants": { "sets": { "feat_unburdened_iron": 1 } },
       "id": "unburdened-iron",
       "label": "Unburdened Iron",
       "offeredWhen": { "derived": "is_dwarf" },

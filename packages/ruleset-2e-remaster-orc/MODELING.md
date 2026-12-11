@@ -60,7 +60,7 @@ See the [README](README.md) for what the package holds and how to install it.
 
 ### Feats
 
-- **Feats with mechanics.** Some feats change the sheet: 227 entries set a flag or a value a
+- **Feats with mechanics.** Some feats change the sheet: 228 entries set a flag or a value a
   derived value reads (Fleet's Speed, Toughness's hit points, a class feat another feat needs), 50 train a skill, save or Perception,
   17 add the entries a feat's later steps write or a feat grants (Multilingual's languages, Canny Acumen's master rank, Spellbook Prodigy's feat),
   and 92 write spells: 73 the focus spells they give and 19 an innate spell (see Spells and Focus spells).
@@ -263,6 +263,58 @@ block ships.
   the package keeps free. Domain spells are offered at the **Domain spells** and **Advanced domain
   spells** steps, each shown by its feat.
 
+### Class kits
+
+- **Extras and the change.** The Engine cannot take an option's price out of fixed change, so each kit with optional extras has one choice, Extras, and every option carries its own change in coins: 15 gp less the kit's price less the option's. "Nothing extra" is always first. A kit with two or three extras lists each alone, and the cleric's and witch's pairs together; mixing any other combination is not offered, and a player who wants one buys it from the change.
+- **The cleric's favored weapon** is not in the kit. Its price depends on the patron's weapon, and one pick over every simple and martial weapon is more than a list may hold, so the player buys it from the cleric's change.
+- **Chain mail in the cleric kit** goes in the bag, not on: the kit already wears explorer's clothing.
+- **The rogue kit** follows the printed price, 6 gp 2 sp, and 8 gp 8 sp of change. The listed items add up to 5 gp 8 sp (580 cp), a gap of 4 sp the book does not explain. The printed kit price wins for every kit; the other kits' items differ from it by 10 to 28 cp.
+- **The adventurer's pack** is written as its contents, with the book's counts: a bundle of chalk, one 50 ft rope, two weeks of rations (two week-long portions) and five torches.
+- **Buy your own gear** gives 15 gp and no items, and it shares the kit group, so a character takes it or a class kit.
+
+### Gear and armor class
+
+Enforced:
+
+- **Armor Class** is 10 plus the Dexterity modifier (capped by the worn armor's cap) plus the worn
+  armor's bonus plus a proficiency amount. The amount is the armor rank's 2, 4, 6 or 8 plus the level,
+  and only when the worn armor's kind is one the class or a feat trains. Unarmored counts as always
+  trained. **AC with a shield raised** adds the held shield's bonus. Both are in the Game Master's sheet summary.
+- **The armor rank** is one field, set to trained by the class and raised by the advancement entries
+  that raise armor or unarmored defense. The heavy Armor Proficiency pick has its own flag.
+- **Speed.** Worn armor's Speed penalty reaches Speed, less 5 ft when the Strength modifier meets
+  the armor's Strength value. A shield's own penalty applies while it is held. **Unburdened Iron**
+  (the dwarf feat) gives back what armor takes, but not a shield's penalty; its 5 ft off other Speed
+  penalties is text.
+- **Flexible and Noisy armor.** Flexible armor (chain shirt, chain mail) leaves Acrobatics and
+  Athletics out of its check penalty. Noisy armor takes its Stealth penalty whatever the Strength.
+- **Check penalty.** Armor below its Strength value takes its penalty off Acrobatics, Athletics,
+  Stealth and Thievery.
+- **Bulk and coins.** The inventory counts Bulk. A character is encumbered above 5 plus the Strength
+  modifier and can carry at most 10 plus it. Coins weigh 1 Bulk per 1,000. The Engine only flags the load: clumsy 1 and the 10 ft Speed penalty
+  of being encumbered are not applied. Light items count 0.1 each with no rounding down, so 5 Bulk
+  plus one light item reads encumbered, where the book drops the fraction.
+
+Known gaps and text:
+
+- **The one-rank gap.** One rank serves all armor. A ranger with heavy armor by feat is trained in
+  it at 11th and 12th level and at 19th and 20th, while the sheet counts expert or master, so Armor
+  Class is 2 high in those levels. A rogue with medium or heavy armor by feat has the same gap at
+  19th and 20th level.
+- **The 5 ft Speed floor** is not enforced, and no core book ancestry goes below 5 ft today (the
+  slowest, Speed 20 less a 10 ft armor penalty and 5 ft more, is exactly 5).
+- **Armor Class reads unarmored in the builder and the sheet editor**, because nobody holds items
+  outside a game.
+- **Weapons have no attacks or Strikes** until a `combat` block exists. A weapon is an item with its
+  price, Bulk, hands, damage text, range and traits.
+- **Shield block, shield damage and Bulwark** are text. A shield's Hardness and hit points are stats
+  the Game Master reads.
+- **Ammunition** is priced per piece. Pieces that cost under 1 cp each (blowgun darts and sling
+  bullets) cost 1 cp, and the summary gives the bundle price.
+- **Starting gear** is first-level only. Each kit's extras are one choice, so a player takes one
+  extra or a listed pair, and the cleric's favored weapon is left out of the kit.
+- **Broken armor and Take Cover** are text.
+
 ### Feats the Engine can't apply yet
 
 These general feats change something the sheet or the builder would need a new Engine feature to
@@ -314,7 +366,8 @@ Ancestry feats are text on the feat's row, except where the sheet holds the effe
   row cannot follow another row, so the player reads it from those rows (see engine-issues.md,
   "A row's rank that follows another row"). The critical specialization effect from 5th level is text.
 - **Dwarf.** Mountain's Stoutness adds the level to maximum Hit Points (its easier recovery check is
-  text). Stonewalker and Stonegate write their innate spells (see Innate spells).
+  text). Unburdened Iron undoes armor's Speed penalty (see Gear and armor class). Stonewalker and
+  Stonegate write their innate spells (see Innate spells).
   Stonemason's Eye trains Crafting; for a character already trained the sheet gives no
   extra skill, and the player adds the Specialty Crafting feat for stonemasonry by hand.
 - **Elf.** Nimble Elf adds 5 feet to Speed. Martial Experience adds an "All weapons" training row at

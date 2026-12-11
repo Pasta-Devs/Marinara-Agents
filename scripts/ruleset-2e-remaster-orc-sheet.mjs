@@ -8,7 +8,9 @@ function fail(message) {
 
 /**
  * The checks and derived values of one character. `build` is
- * `{ level, abilities: { str..cha: modifier }, ranks: { skillOrSaveId: tierId }, fields }`.
+ * `{ level, abilities: { str..cha: modifier }, ranks: { skillOrSaveId: tierId }, fields, items? }`, `items` the
+ * stacks the character holds as the Engine's sheet reads them (`{ item, quantity, worn }`, `item` a catalog entry's
+ * item block); without them an `itemStat` reads its default, as in the sheet editor.
  * Returns `{ checks: Map<id, number>, derived: Map<id, number> }`, `checks` holding every skill and save.
  */
 export function evaluateSheet(definition, build) {
@@ -49,6 +51,7 @@ export function evaluateSheet(definition, build) {
         : (build.lists?.[list] ?? []);
       return rows.filter((row) => row?.[where.column] === where.equals).length;
     }
+    if (ref.itemStat !== undefined) return itemStat(build.items, ref.itemStat);
     return fail(`the evaluator cannot compute the sheet value ${JSON.stringify(ref)}`);
   }
 
@@ -111,13 +114,41 @@ export function evaluateSheet(definition, build) {
   return { checks, derived };
 }
 
+/** A stat over the items held (`itemStat`), as the Engine's sheet-math.ts readItemStat reads it: the items picked
+ *  by where they are, slot, category and tag; sum, max and min of a number stat, or a count; the default when none
+ *  gives the stat. */
+function itemStat(items, spec) {
+  const held = (items ?? []).filter(
+    ({ item, worn }) =>
+      (spec.from === "all" || (spec.from === "worn") === worn) &&
+      (spec.slot === undefined || (item.slots?.[spec.slot] ?? 0) > 0) &&
+      (spec.category === undefined || item.category === spec.category) &&
+      (spec.tag === undefined || (item.tags ?? []).includes(spec.tag)),
+  );
+  if (spec.pick === "count") {
+    const counted =
+      spec.stat === undefined
+        ? held
+        : held.filter(({ item }) => ![undefined, false, ""].includes(item.stats?.[spec.stat]));
+    return counted.length ? counted.reduce((total, each) => total + each.quantity, 0) : (spec.default ?? 0);
+  }
+  const numbers = held.filter(({ item }) => Number.isFinite(item.stats?.[spec.stat]));
+  if (!numbers.length) return spec.default ?? 0;
+  if (spec.pick === "sum")
+    return numbers.reduce((total, { item, quantity }) => total + item.stats[spec.stat] * quantity, 0);
+  if (spec.pick === "max" || spec.pick === "min")
+    return Math[spec.pick](...numbers.map(({ item }) => item.stats[spec.stat]));
+  return fail(`the evaluator cannot compute the item pick "${spec.pick}"`);
+}
+
 /**
  * What the guided builder makes of a set of choices, restated for the parts of the Engine's builder this
  * package uses (docs/extending/ruleset-character-builder.md): catalog steps with `within`, `upTo`, `when`,
  * `countFrom`, `quotas`, entries' `offeredWhen`, `takesAll` and one pick per `exclusive` group, grants' `add`, `sets`,
  * outright training and rows, entries of another catalog added outright (rows only), and
  * choices of attributes (`from`, `except`, `excludeChoices`, `upTo`, `partialFrom`) and of skills (`tier`,
- * `held`, `countFrom`, `onDuplicate: "replace"`), and `exclusiveDefault`. Choices are keyed `step/entry/choiceId` as the Engine keys them; a trained step's
+ * `held`, `countFrom`, `onDuplicate: "replace"`), `exclusiveDefault`, and a `startingGear` step's offer (the gear whose
+ * `fits` reads true, plus gear without `fits`, when the step is `strict`; every gear otherwise). Choices are keyed `step/entry/choiceId` as the Engine keys them; a trained step's
  * own choices `step//choiceId`. Anything else it refuses.
  *
  * `state` is `{ fields, picks: { stepId: [entryId] }, abilityChoices, trainedChoices }`. Returns
@@ -126,7 +157,7 @@ export function evaluateSheet(definition, build) {
 export function applyBuilder(definition, catalogs, state) {
   const { sheet, resolution } = definition;
   const steps = sheet.builder?.steps ?? fail("the sheet has no guided builder");
-  const known = new Set(["catalog", "fields", "abilities", "trained"]);
+  const known = new Set(["catalog", "fields", "abilities", "trained", "startingGear"]);
   for (const step of steps) if (!known.has(step.kind)) fail(`the builder restatement cannot run a "${step.kind}" step`);
   const rank = (tier) => resolution.proficiencyTiers.findIndex((each) => each.id === tier);
   const skillIds = new Set([...sheet.skills, ...(sheet.saves ?? [])].map((each) => each.id));
@@ -166,6 +197,12 @@ export function applyBuilder(definition, catalogs, state) {
     const picks = new Map();
     const offers = {};
     for (const step of steps) {
+      if (step.kind === "startingGear") {
+        // offered gear only: taking it happens in a game, from the inventory
+        const fits = (gear) => !step.strict || !gear.fits || read(gear.fits.value) >= gear.fits.atLeast;
+        offers[step.id] = (definition.items?.startingGear ?? []).filter(fits).map((gear) => gear.id);
+        continue;
+      }
       if (step.kind !== "catalog") continue;
       if (!visible.includes(step.id)) {
         picks.set(step.id, []);

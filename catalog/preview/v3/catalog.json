@@ -7,7 +7,7 @@
         "schemaVersion": 2,
         "capabilityApi": {
           "major": 1,
-          "minor": 788
+          "minor": 791
         },
         "builtAgainst": {
           "engineVersion": "2.5.2",
@@ -15,8 +15,8 @@
         },
         "id": "ruleset-2e-remaster-orc",
         "name": "2e Remaster (ORC)",
-        "version": "0.4.0",
-        "description": "Play Game Mode by a first slice of the 2e Remaster rules: d20 checks with proficiency ranks against a DC, read as four degrees of success; a character sheet with saves, Perception, the sixteen skills, class and spell DCs, hit, hero and focus points, spell slots and the dying track; the 8-hour rest and Refocus; the core book's ancestries, heritages, backgrounds and classes, with its ancestry, general, skill and class feats and its spells, focus spells and rituals; and a guided builder that makes a character at any level from 1 to 20. Fights use the Engine's generic battle rules for now: they borrow hit points, focus points and spell slots from the sheet, but the 2e combat rules are not enforced yet. This product is licensed under the ORC License located at the Library of Congress at TX 9-307-067 and available online at various locations. All warranties are disclaimed as set forth therein. This product is based on the following Licensed Material: Pathfinder Player Core, © 2023 Paizo Inc., Designed by Logan Bonner, Jason Bulmahn, Stephen Radney-MacFarland, and Mark Seifter; Pathfinder GM Core, © 2023 Paizo Inc., Designed by Logan Bonner and Mark Seifter. Not affiliated with or endorsed by Paizo Inc. After installing, choose it under Rules in the Game Mode setup wizard when you create a new game.",
+        "version": "0.5.0",
+        "description": "Play Game Mode by a first slice of the 2e Remaster rules: d20 checks with proficiency ranks against a DC, read as four degrees of success; a character sheet with saves, Perception, the sixteen skills, class and spell DCs, hit, hero and focus points, spell slots and the dying track; the 8-hour rest and Refocus; the core book's ancestries, heritages, backgrounds and classes, with its ancestry, general, skill and class feats and its spells, focus spells and rituals; its weapons, armor, shields and gear with Armor Class and class kits; and a guided builder that makes a character at any level from 1 to 20. Fights use the Engine's generic battle rules for now: they borrow hit points, focus points and spell slots from the sheet, but the 2e combat rules are not enforced yet. This product is licensed under the ORC License located at the Library of Congress at TX 9-307-067 and available online at various locations. All warranties are disclaimed as set forth therein. This product is based on the following Licensed Material: Pathfinder Player Core, © 2023 Paizo Inc., Designed by Logan Bonner, Jason Bulmahn, Stephen Radney-MacFarland, and Mark Seifter; Pathfinder GM Core, © 2023 Paizo Inc., Designed by Logan Bonner and Mark Seifter. Not affiliated with or endorsed by Paizo Inc. After installing, choose it under Rules in the Game Mode setup wizard when you create a new game.",
         "engine": {
           "min": "2.5.2",
           "maxExclusive": "4.0.0"
@@ -31,29 +31,37 @@
               "ruleset.json",
               "catalogs/advancement.json",
               "catalogs/ancestries.json",
+              "catalogs/armor.json",
               "catalogs/backgrounds.json",
               "catalogs/classes.json",
               "catalogs/feats.json",
+              "catalogs/gear.json",
               "catalogs/heritages.json",
-              "catalogs/spells.json"
+              "catalogs/spells.json",
+              "catalogs/weapons.json"
             ]
           }
         },
         "files": [
           {
             "path": "ruleset.json",
-            "sha256": "ab431e604fe34e526fcc315f7131aa1f47a051c406672cd0f46c12ef253d6aaa",
-            "bytes": 347484
+            "sha256": "85d1b358a08406e77c6010265b84f0c19421007cdf4b91575cde610552802f7a",
+            "bytes": 375893
           },
           {
             "path": "catalogs/advancement.json",
-            "sha256": "3bfb39ad8328fb14e9a4f8ba4bf78f25a9c386c01d75dd6327724f46c2e71879",
-            "bytes": 181331
+            "sha256": "b20398b6df0e45c1834c91d6aab853d40d49a840ea3543f906ffdd0d440b77bd",
+            "bytes": 182051
           },
           {
             "path": "catalogs/ancestries.json",
             "sha256": "9fab481b87e20e55976019ff371f436b8f6023d385b3e203b1af1ec6f0779e05",
             "bytes": 9706
+          },
+          {
+            "path": "catalogs/armor.json",
+            "sha256": "0932abb9f046c449e52c19edcbcf558782ef2c368f49d1c0db35f35431bfe13d",
+            "bytes": 13739
           },
           {
             "path": "catalogs/backgrounds.json",
@@ -62,13 +70,18 @@
           },
           {
             "path": "catalogs/classes.json",
-            "sha256": "d0c6f3aed2f93030eaa2ee791ba6077bfdcd48318308b279d2ae9d27668e3924",
-            "bytes": 27401
+            "sha256": "0739ee6ceaa5016e44865c93b342e3d7e423c62848cf96393f8139f990e9fc2c",
+            "bytes": 27681
           },
           {
             "path": "catalogs/feats.json",
-            "sha256": "272643adb4d5fec72b00980cb08f36291e86d538bff45c57801b9546cec9b827",
-            "bytes": 1040039
+            "sha256": "67f7e2a64449bc29b01cc20724c9f66c13890287f2e51afb5b26bc301d98707d",
+            "bytes": 1040165
+          },
+          {
+            "path": "catalogs/gear.json",
+            "sha256": "a87d8d2e6a1f6b60c76d16e141b032164fd09d15f03dbdb3dcead710dc1f3ad1",
+            "bytes": 49931
           },
           {
             "path": "catalogs/heritages.json",
@@ -79,6 +92,11 @@
             "path": "catalogs/spells.json",
             "sha256": "7840f6b54e446169af8b2722b2308d0252d8672f92aa0203a366b9de94068c2d",
             "bytes": 587626
+          },
+          {
+            "path": "catalogs/weapons.json",
+            "sha256": "c71539b4a4ecc5a611479ebd8f7d3b374c03742b34e74abe96599ad55cf5a7b1",
+            "bytes": 52179
           }
         ],
         "permissions": [],
@@ -87,9 +105,9 @@
       "category": "misc",
       "iconUrl": "https://raw.githubusercontent.com/Pasta-Devs/Marinara-Agents/main/artwork/agent-covers/ruleset-2e-remaster-orc.png",
       "artifact": {
-        "url": "https://raw.githubusercontent.com/Pasta-Devs/Marinara-Agents/main/artifacts/ruleset-2e-remaster-orc-0.4.0.ruleset.json",
-        "sha256": "8d3e6653800f37b5bd7b796dd2aaaea39edd2c115d0c6e799062db00a303823d",
-        "bytes": 3059128
+        "url": "https://raw.githubusercontent.com/Pasta-Devs/Marinara-Agents/main/artifacts/ruleset-2e-remaster-orc-0.5.0.ruleset.json",
+        "sha256": "c3459586f129dc6f76ab186b64fe0af95776ce2a6d4f39be4e7ecdcc950cc00a",
+        "bytes": 3253685
       },
       "documentationUrl": "https://github.com/Pasta-Devs/Marinara-Engine/blob/staging/docs/game/getting-started.md#choosing-rules"
     },

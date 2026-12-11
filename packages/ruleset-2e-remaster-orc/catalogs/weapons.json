@@ -1,0 +1,1637 @@
+{
+  "schemaVersion": 1,
+  "catalog": "weapons",
+  "entries": [
+    {
+      "id": "arbalest",
+      "item": {
+        "category": "weapon",
+        "cost": { "amount": 8, "unit": "gp" },
+        "slots": { "hands": 2 },
+        "stats": {
+          "bulk": 2,
+          "damage": "1d10",
+          "damage_type": "piercing",
+          "group": "Crossbow",
+          "hands": 2,
+          "range": 110,
+          "reload": 1,
+          "traits": "Backstabber"
+        },
+        "tags": ["martial", "ranged", "backstabber"]
+      },
+      "label": "Arbalest",
+      "summary": "A well-made crossbow with an advanced firing mechanism, taking two hands and one action to reload. Backstabber adds precision damage against off-guard foes. Needs martial training."
+    },
+    {
+      "id": "arrows",
+      "item": {
+        "category": "ammunition",
+        "cost": { "amount": 1, "unit": "cp" },
+        "stack": 999,
+        "stats": { "bulk": 0.01, "group": "Bow" },
+        "tags": ["ranged"]
+      },
+      "label": "Arrows",
+      "summary": "Bow ammunition: a wooden shaft with fletching and a metal head. Counted singly here; ten sell for 1 sp and weigh 1 light Bulk together. Each shot uses one up."
+    },
+    {
+      "id": "bastard-sword",
+      "item": {
+        "category": "weapon",
+        "cost": { "amount": 4, "unit": "gp" },
+        "slots": { "hands": 1 },
+        "stats": {
+          "bulk": 1,
+          "damage": "1d8",
+          "damage_type": "slashing",
+          "group": "Sword",
+          "hands": 1,
+          "traits": "Two-Hand 1d12"
+        },
+        "tags": ["martial", "melee"]
+      },
+      "label": "Bastard Sword",
+      "summary": "A broad sword with a long grip, used in one hand or in two for a bigger die. A heavier, sturdier cousin of the longsword."
+    },
+    {
+      "id": "battle-axe",
+      "item": {
+        "category": "weapon",
+        "cost": { "amount": 1, "unit": "gp" },
+        "slots": { "hands": 1 },
+        "stats": {
+          "bulk": 1,
+          "damage": "1d8",
+          "damage_type": "slashing",
+          "group": "Axe",
+          "hands": 1,
+          "traits": "Sweep"
+        },
+        "tags": ["martial", "melee", "sweep"]
+      },
+      "label": "Battle Axe",
+      "summary": "A lighter axe made to fight with rather than chop wood, with a sharp blade and a reinforced haft. Sweep rewards attacking a second target in a row."
+    },
+    {
+      "id": "blowgun",
+      "item": {
+        "category": "weapon",
+        "cost": { "amount": 1, "unit": "sp" },
+        "slots": { "hands": 1 },
+        "stats": {
+          "bulk": 0.1,
+          "damage_type": "piercing",
+          "group": "Dart",
+          "hands": 1,
+          "range": 20,
+          "reload": 1,
+          "traits": "Agile, Nonlethal"
+        },
+        "tags": ["simple", "ranged", "agile", "nonlethal"]
+      },
+      "label": "Blowgun",
+      "summary": "A narrow tube that fires blowgun darts using only a hard breath. Each hit deals 1 piercing damage and it is nonlethal; Agile. Range 20 feet, reload 1."
+    },
+    {
+      "id": "blowgun-darts",
+      "item": {
+        "category": "ammunition",
+        "cost": { "amount": 1, "unit": "cp" },
+        "stack": 999,
+        "stats": { "bulk": 0.01, "group": "Dart" },
+        "tags": ["ranged"]
+      },
+      "label": "Blowgun Darts",
+      "summary": "Slim hardwood darts for a blowgun, often hollow to carry poison. Counted singly here at 1 cp each; ten sell for 5 cp and weigh 1 light Bulk together. Each shot uses one up."
+    },
+    {
+      "id": "bo-staff",
+      "item": {
+        "category": "weapon",
+        "cost": { "amount": 2, "unit": "sp" },
+        "slots": { "hands": 2 },
+        "stats": {
+          "bulk": 2,
+          "damage": "1d8",
+          "damage_type": "bludgeoning",
+          "group": "Club",
+          "hands": 2,
+          "traits": "Monk, Parry, Reach, Trip"
+        },
+        "tags": ["martial", "melee", "monk", "parry", "reach", "trip"]
+      },
+      "label": "Bo Staff",
+      "summary": "A slender, balanced two-handed staff, tapered at both ends. Parry guards you, Reach strikes at 10 feet, Trip knocks foes down, and it suits monks."
+    },
+    {
+      "id": "bola",
+      "item": {
+        "category": "weapon",
+        "cost": { "amount": 5, "unit": "sp" },
+        "slots": { "hands": 1 },
+        "stats": {
+          "bulk": 0.1,
+          "damage": "1d6",
+          "damage_type": "bludgeoning",
+          "group": "Sling",
+          "hands": 1,
+          "range": 20,
+          "traits": "Nonlethal, Ranged Trip, Thrown"
+        },
+        "tags": ["martial", "ranged", "nonlethal", "ranged_trip"]
+      },
+      "label": "Bola",
+      "summary": "Weighted cords thrown to tangle a target. Deals nonlethal damage, and Ranged Trip lets a thrown hit try to knock the foe prone. Range 20 feet."
+    },
+    {
+      "id": "bolts",
+      "item": {
+        "category": "ammunition",
+        "cost": { "amount": 1, "unit": "cp" },
+        "stack": 999,
+        "stats": { "bulk": 0.01, "group": "Crossbow" },
+        "tags": ["ranged"]
+      },
+      "label": "Bolts",
+      "summary": "Crossbow ammunition, shorter than arrows but built the same way. Counted singly here; ten sell for 1 sp and weigh 1 light Bulk together. Each shot uses one up."
+    },
+    {
+      "id": "clan-dagger",
+      "item": {
+        "category": "weapon",
+        "cost": { "amount": 2, "unit": "gp" },
+        "rarity": "uncommon",
+        "slots": { "hands": 1 },
+        "stats": {
+          "bulk": 0.1,
+          "damage": "1d4",
+          "damage_type": "piercing",
+          "group": "Knife",
+          "hands": 1,
+          "traits": "Agile, Dwarf, Parry, Versatile B"
+        },
+        "tags": ["simple", "melee", "agile", "dwarf", "parry"]
+      },
+      "label": "Clan Dagger",
+      "summary": "A broad dwarf dagger carried as weapon, tool and clan mark; surrendering one is a shame. Agile, Parry, and Versatile bludgeoning."
+    },
+    {
+      "id": "club",
+      "item": {
+        "category": "weapon",
+        "cost": { "amount": 0, "unit": "cp" },
+        "slots": { "hands": 1 },
+        "stats": {
+          "bulk": 1,
+          "damage": "1d6",
+          "damage_type": "bludgeoning",
+          "group": "Club",
+          "hands": 1,
+          "traits": "Thrown 10 ft."
+        },
+        "tags": ["simple", "melee"]
+      },
+      "label": "Club",
+      "summary": "A stout piece of wood shaped or picked up to bludgeon, from carved art to a plain branch. Can be thrown 10 feet."
+    },
+    {
+      "id": "composite-longbow",
+      "item": {
+        "category": "weapon",
+        "cost": { "amount": 20, "unit": "gp" },
+        "slots": { "hands": 1 },
+        "stats": {
+          "bulk": 2,
+          "damage": "1d8",
+          "damage_type": "piercing",
+          "group": "Bow",
+          "hands": 1,
+          "range": 100,
+          "reload": 0,
+          "traits": "Deadly d10, Propulsive, Volley 30 ft."
+        },
+        "tags": ["martial", "ranged", "propulsive"]
+      },
+      "label": "Composite Longbow",
+      "summary": "A big bow laminated from horn, wood and sinew for extra pull and reach. Needs a free second hand to draw and cannot be used from a mount. Deadly d10, Propulsive, Volley 30 feet."
+    },
+    {
+      "id": "composite-shortbow",
+      "item": {
+        "category": "weapon",
+        "cost": { "amount": 14, "unit": "gp" },
+        "slots": { "hands": 1 },
+        "stats": {
+          "bulk": 1,
+          "damage": "1d6",
+          "damage_type": "piercing",
+          "group": "Bow",
+          "hands": 1,
+          "range": 60,
+          "reload": 0,
+          "traits": "Deadly d10, Propulsive"
+        },
+        "tags": ["martial", "ranged", "propulsive"]
+      },
+      "label": "Composite Shortbow",
+      "summary": "A compact laminated bow with real punch, popular with mounted archers. Needs a free second hand to draw. Deadly d10 and Propulsive adds Strength damage."
+    },
+    {
+      "id": "crossbow",
+      "item": {
+        "category": "weapon",
+        "cost": { "amount": 3, "unit": "gp" },
+        "slots": { "hands": 2 },
+        "stats": {
+          "bulk": 1,
+          "damage": "1d8",
+          "damage_type": "piercing",
+          "group": "Crossbow",
+          "hands": 2,
+          "range": 120,
+          "reload": 1
+        },
+        "tags": ["simple", "ranged"]
+      },
+      "label": "Crossbow",
+      "summary": "A bow assembly on a handled frame, with a catch that holds the string until the trigger fires a bolt. Two hands; range 120 feet, reload 1."
+    },
+    {
+      "id": "dagger",
+      "item": {
+        "category": "weapon",
+        "cost": { "amount": 2, "unit": "sp" },
+        "slots": { "hands": 1 },
+        "stats": {
+          "bulk": 0.1,
+          "damage": "1d4",
+          "damage_type": "piercing",
+          "group": "Knife",
+          "hands": 1,
+          "traits": "Agile, Finesse, Thrown 10 ft., Versatile S"
+        },
+        "tags": ["simple", "melee", "agile", "finesse"]
+      },
+      "label": "Dagger",
+      "summary": "A small blade used to stab in close fighting, or thrown 10 feet. Agile, Finesse, and Versatile slashing."
+    },
+    {
+      "id": "dart",
+      "item": {
+        "category": "weapon",
+        "cost": { "amount": 1, "unit": "cp" },
+        "slots": { "hands": 1 },
+        "stats": {
+          "bulk": 0.1,
+          "damage": "1d4",
+          "damage_type": "piercing",
+          "group": "Dart",
+          "hands": 1,
+          "range": 20,
+          "traits": "Agile, Thrown"
+        },
+        "tags": ["simple", "ranged", "agile"]
+      },
+      "label": "Dart",
+      "summary": "A thrown weapon longer than an arrow and shorter than a javelin, with a metal tip and sometimes feathers. Agile and Thrown. Range 20 feet."
+    },
+    {
+      "id": "dogslicer",
+      "item": {
+        "category": "weapon",
+        "cost": { "amount": 1, "unit": "sp" },
+        "rarity": "uncommon",
+        "slots": { "hands": 1 },
+        "stats": {
+          "bulk": 0.1,
+          "damage": "1d6",
+          "damage_type": "slashing",
+          "group": "Sword",
+          "hands": 1,
+          "traits": "Agile, Backstabber, Finesse, Goblin"
+        },
+        "tags": ["martial", "melee", "agile", "backstabber", "finesse", "goblin"]
+      },
+      "label": "Dogslicer",
+      "summary": "A crude, short curved blade, often drilled to save weight and favored by goblins. Agile and Finesse, with Backstabber for extra damage against off-guard foes."
+    },
+    {
+      "id": "dwarven-waraxe",
+      "item": {
+        "category": "weapon",
+        "cost": { "amount": 3, "unit": "gp" },
+        "rarity": "uncommon",
+        "slots": { "hands": 1 },
+        "stats": {
+          "bulk": 2,
+          "damage": "1d8",
+          "damage_type": "slashing",
+          "group": "Axe",
+          "hands": 1,
+          "traits": "Dwarf, Sweep, Two-Hand 1d12"
+        },
+        "tags": ["advanced", "melee", "dwarf", "sweep"]
+      },
+      "label": "Dwarven Waraxe",
+      "summary": "An ornate dwarven axe with a broad head, swung in one hand or in two for a bigger damage die. Sweep rewards following up on a different foe."
+    },
+    {
+      "id": "elven-curve-blade",
+      "item": {
+        "category": "weapon",
+        "cost": { "amount": 4, "unit": "gp" },
+        "rarity": "uncommon",
+        "slots": { "hands": 2 },
+        "stats": {
+          "bulk": 2,
+          "damage": "1d8",
+          "damage_type": "slashing",
+          "group": "Sword",
+          "hands": 2,
+          "traits": "Elf, Finesse, Forceful"
+        },
+        "tags": ["martial", "melee", "elf", "finesse", "forceful"]
+      },
+      "label": "Elven Curve Blade",
+      "summary": "A long, thin elven blade, much like a longer scimitar. Two hands. Finesse lets you attack with Dexterity, and Forceful adds damage on repeat hits."
+    },
+    {
+      "id": "falchion",
+      "item": {
+        "category": "weapon",
+        "cost": { "amount": 3, "unit": "gp" },
+        "slots": { "hands": 2 },
+        "stats": {
+          "bulk": 2,
+          "damage": "1d10",
+          "damage_type": "slashing",
+          "group": "Sword",
+          "hands": 2,
+          "traits": "Forceful, Sweep"
+        },
+        "tags": ["martial", "melee", "forceful", "sweep"]
+      },
+      "label": "Falchion",
+      "summary": "A heavy two-handed relative of the scimitar, weighted toward the tip for powerful slashes. Forceful and Sweep."
+    },
+    {
+      "id": "filchers-fork",
+      "item": {
+        "category": "weapon",
+        "cost": { "amount": 1, "unit": "gp" },
+        "rarity": "uncommon",
+        "slots": { "hands": 1 },
+        "stats": {
+          "bulk": 0.1,
+          "damage": "1d4",
+          "damage_type": "piercing",
+          "group": "Spear",
+          "hands": 1,
+          "traits": "Agile, Backstabber, Deadly d6, Finesse, Halfling, Thrown 20 ft."
+        },
+        "tags": ["martial", "melee", "agile", "backstabber", "finesse", "halfling"]
+      },
+      "label": "Filcher's Fork",
+      "summary": "A long two-pronged halfling fork that doubles as cooking gear and weapon. Agile, Finesse, Backstabber and Deadly d6, and it can be thrown 20 feet."
+    },
+    {
+      "id": "flail",
+      "item": {
+        "category": "weapon",
+        "cost": { "amount": 8, "unit": "sp" },
+        "slots": { "hands": 1 },
+        "stats": {
+          "bulk": 1,
+          "damage": "1d6",
+          "damage_type": "bludgeoning",
+          "group": "Flail",
+          "hands": 1,
+          "traits": "Disarm, Sweep, Trip"
+        },
+        "tags": ["martial", "melee", "disarm", "sweep", "trip"]
+      },
+      "label": "Flail",
+      "summary": "A haft joined by a chain to a spiked head. Disarm, Sweep and Trip make it flexible against many tactics."
+    },
+    {
+      "id": "gauntlet",
+      "item": {
+        "category": "weapon",
+        "cost": { "amount": 2, "unit": "sp" },
+        "slots": { "hands": 1 },
+        "stats": {
+          "bulk": 0.1,
+          "damage": "1d4",
+          "damage_type": "bludgeoning",
+          "group": "Brawling",
+          "hands": 1,
+          "traits": "Agile, Free-Hand"
+        },
+        "tags": ["simple", "melee", "agile", "free_hand"]
+      },
+      "label": "Gauntlet",
+      "summary": "A metal glove that protects the hand and makes a punch lethal. Agile and Free-Hand, so the hand can still do other things."
+    },
+    {
+      "id": "glaive",
+      "item": {
+        "category": "weapon",
+        "cost": { "amount": 1, "unit": "gp" },
+        "slots": { "hands": 2 },
+        "stats": {
+          "bulk": 2,
+          "damage": "1d8",
+          "damage_type": "slashing",
+          "group": "Polearm",
+          "hands": 2,
+          "traits": "Deadly d8, Forceful, Reach"
+        },
+        "tags": ["martial", "melee", "forceful", "reach"]
+      },
+      "label": "Glaive",
+      "summary": "A polearm with a single long blade on a seven-foot pole, cutting from a distance. Two hands; Deadly d8, Forceful and Reach."
+    },
+    {
+      "id": "gnome-flickmace",
+      "item": {
+        "category": "weapon",
+        "cost": { "amount": 3, "unit": "gp" },
+        "rarity": "uncommon",
+        "slots": { "hands": 1 },
+        "stats": {
+          "bulk": 1,
+          "damage": "1d6",
+          "damage_type": "bludgeoning",
+          "group": "Flail",
+          "hands": 1,
+          "traits": "Gnome, Reach, Sweep"
+        },
+        "tags": ["advanced", "melee", "gnome", "reach", "sweep"]
+      },
+      "label": "Gnome Flickmace",
+      "summary": "A ball on a short chain that snaps out at foes up to 10 feet away and whips back to the hand. Reach and Sweep make it handy against groups."
+    },
+    {
+      "id": "gnome-hooked-hammer",
+      "item": {
+        "category": "weapon",
+        "cost": { "amount": 2, "unit": "gp" },
+        "rarity": "uncommon",
+        "slots": { "hands": 1 },
+        "stats": {
+          "bulk": 1,
+          "damage": "1d6",
+          "damage_type": "bludgeoning",
+          "group": "Hammer",
+          "hands": 1,
+          "traits": "Gnome, Trip, Two-Hand 1d10, Versatile P"
+        },
+        "tags": ["martial", "melee", "gnome", "trip"]
+      },
+      "label": "Gnome Hooked Hammer",
+      "summary": "A strange gnome tool-weapon: hammer head on one side, curved pick on the other. Trip, a d10 in two hands, and Versatile piercing for using the pick."
+    },
+    {
+      "id": "greataxe",
+      "item": {
+        "category": "weapon",
+        "cost": { "amount": 2, "unit": "gp" },
+        "slots": { "hands": 2 },
+        "stats": {
+          "bulk": 2,
+          "damage": "1d12",
+          "damage_type": "slashing",
+          "group": "Axe",
+          "hands": 2,
+          "traits": "Sweep"
+        },
+        "tags": ["martial", "melee", "sweep"]
+      },
+      "label": "Greataxe",
+      "summary": "An oversized axe, often double-bladed and bearded, too heavy for one hand. Sweep rewards hitting a second target in a row."
+    },
+    {
+      "id": "greatclub",
+      "item": {
+        "category": "weapon",
+        "cost": { "amount": 1, "unit": "gp" },
+        "slots": { "hands": 2 },
+        "stats": {
+          "bulk": 2,
+          "damage": "1d10",
+          "damage_type": "bludgeoning",
+          "group": "Club",
+          "hands": 2,
+          "traits": "Backswing, Shove"
+        },
+        "tags": ["martial", "melee", "backswing", "shove"]
+      },
+      "label": "Greatclub",
+      "summary": "A massive club, sometimes carved and sometimes just a stout branch, swung with two hands. Backswing helps after a miss, and Shove pushes foes back."
+    },
+    {
+      "id": "greatpick",
+      "item": {
+        "category": "weapon",
+        "cost": { "amount": 1, "unit": "gp" },
+        "slots": { "hands": 2 },
+        "stats": {
+          "bulk": 2,
+          "damage": "1d10",
+          "damage_type": "piercing",
+          "group": "Pick",
+          "hands": 2,
+          "traits": "Fatal 1d12"
+        },
+        "tags": ["martial", "melee"]
+      },
+      "label": "Greatpick",
+      "summary": "A pick with a longer haft and wider head than the standard one, too heavy for one hand. Fatal 1d12 makes critical hits hit very hard."
+    },
+    {
+      "id": "greatsword",
+      "item": {
+        "category": "weapon",
+        "cost": { "amount": 2, "unit": "gp" },
+        "slots": { "hands": 2 },
+        "stats": {
+          "bulk": 2,
+          "damage": "1d12",
+          "damage_type": "slashing",
+          "group": "Sword",
+          "hands": 2,
+          "traits": "Versatile P"
+        },
+        "tags": ["martial", "melee"]
+      },
+      "label": "Greatsword",
+      "summary": "A huge two-handed blade about as tall as the person swinging it, often dulled low on the blade so you can grip there. Versatile piercing."
+    },
+    {
+      "id": "guisarme",
+      "item": {
+        "category": "weapon",
+        "cost": { "amount": 2, "unit": "gp" },
+        "slots": { "hands": 2 },
+        "stats": {
+          "bulk": 2,
+          "damage": "1d10",
+          "damage_type": "slashing",
+          "group": "Polearm",
+          "hands": 2,
+          "traits": "Reach, Trip"
+        },
+        "tags": ["martial", "melee", "reach", "trip"]
+      },
+      "label": "Guisarme",
+      "summary": "A curved-bladed polearm with a hook on the blunt side, about eight feet long. The hook trips foes at a distance. Two hands; Reach and Trip."
+    },
+    {
+      "id": "halberd",
+      "item": {
+        "category": "weapon",
+        "cost": { "amount": 2, "unit": "gp" },
+        "slots": { "hands": 2 },
+        "stats": {
+          "bulk": 2,
+          "damage": "1d10",
+          "damage_type": "piercing",
+          "group": "Polearm",
+          "hands": 2,
+          "traits": "Reach, Versatile S"
+        },
+        "tags": ["martial", "melee", "reach"]
+      },
+      "label": "Halberd",
+      "summary": "A five-foot polearm with a long spike and an axe blade. Two hands; Reach, and Versatile slashing lets you chop instead of stab."
+    },
+    {
+      "id": "halfling-sling-staff",
+      "item": {
+        "category": "weapon",
+        "cost": { "amount": 5, "unit": "gp" },
+        "rarity": "uncommon",
+        "slots": { "hands": 2 },
+        "stats": {
+          "bulk": 1,
+          "damage": "1d10",
+          "damage_type": "bludgeoning",
+          "group": "Sling",
+          "hands": 2,
+          "range": 80,
+          "reload": 1,
+          "traits": "Halfling, Propulsive"
+        },
+        "tags": ["martial", "ranged", "halfling", "propulsive"]
+      },
+      "label": "Halfling Sling Staff",
+      "summary": "A staff with a Y-shaped cradle that holds a sling, giving extra leverage when swung two-handed to hurl stones or bullets. Propulsive adds Strength damage."
+    },
+    {
+      "id": "hand-crossbow",
+      "item": {
+        "category": "weapon",
+        "cost": { "amount": 3, "unit": "gp" },
+        "slots": { "hands": 1 },
+        "stats": {
+          "bulk": 0.1,
+          "damage": "1d6",
+          "damage_type": "piercing",
+          "group": "Crossbow",
+          "hands": 1,
+          "range": 60,
+          "reload": 1
+        },
+        "tags": ["simple", "ranged"]
+      },
+      "label": "Hand Crossbow",
+      "summary": "A small crossbow, shot one-handed but loaded with two, whose little bolts are often poisoned. Range 60 feet, reload 1."
+    },
+    {
+      "id": "hatchet",
+      "item": {
+        "category": "weapon",
+        "cost": { "amount": 4, "unit": "sp" },
+        "slots": { "hands": 1 },
+        "stats": {
+          "bulk": 0.1,
+          "damage": "1d6",
+          "damage_type": "slashing",
+          "group": "Axe",
+          "hands": 1,
+          "traits": "Agile, Sweep, Thrown 10 ft."
+        },
+        "tags": ["martial", "melee", "agile", "sweep"]
+      },
+      "label": "Hatchet",
+      "summary": "A small axe for close fighting or throwing 10 feet. Agile, and Sweep rewards attacking a second target in a row."
+    },
+    {
+      "id": "heavy-crossbow",
+      "item": {
+        "category": "weapon",
+        "cost": { "amount": 4, "unit": "gp" },
+        "slots": { "hands": 2 },
+        "stats": {
+          "bulk": 2,
+          "damage": "1d10",
+          "damage_type": "piercing",
+          "group": "Crossbow",
+          "hands": 2,
+          "range": 120,
+          "reload": 2
+        },
+        "tags": ["simple", "ranged"]
+      },
+      "label": "Heavy Crossbow",
+      "summary": "A big, stout crossbow that is harder to load than the ordinary one but hits harder. Two hands; range 120 feet, reload 2."
+    },
+    {
+      "id": "horsechopper",
+      "item": {
+        "category": "weapon",
+        "cost": { "amount": 9, "unit": "sp" },
+        "rarity": "uncommon",
+        "slots": { "hands": 2 },
+        "stats": {
+          "bulk": 2,
+          "damage": "1d8",
+          "damage_type": "slashing",
+          "group": "Polearm",
+          "hands": 2,
+          "traits": "Goblin, Reach, Trip, Versatile P"
+        },
+        "tags": ["martial", "melee", "goblin", "reach", "trip"]
+      },
+      "label": "Horsechopper",
+      "summary": "A goblin weapon: a long shaft with a big hooked blade, made to bring down horses. Reach, Trip, and Versatile piercing."
+    },
+    {
+      "id": "javelin",
+      "item": {
+        "category": "weapon",
+        "cost": { "amount": 1, "unit": "sp" },
+        "slots": { "hands": 1 },
+        "stats": {
+          "bulk": 0.1,
+          "damage": "1d6",
+          "damage_type": "piercing",
+          "group": "Dart",
+          "hands": 1,
+          "range": 30,
+          "traits": "Thrown"
+        },
+        "tags": ["simple", "ranged"]
+      },
+      "label": "Javelin",
+      "summary": "A thin spear balanced for throwing, not for melee. Range 30 feet."
+    },
+    {
+      "id": "kama",
+      "item": {
+        "category": "weapon",
+        "cost": { "amount": 1, "unit": "gp" },
+        "rarity": "uncommon",
+        "slots": { "hands": 1 },
+        "stats": {
+          "bulk": 0.1,
+          "damage": "1d6",
+          "damage_type": "slashing",
+          "group": "Knife",
+          "hands": 1,
+          "traits": "Agile, Monk, Trip"
+        },
+        "tags": ["martial", "melee", "agile", "monk", "trip"]
+      },
+      "label": "Kama",
+      "summary": "A short, slightly curved blade on a wooden handle, like a reaping sickle. Agile, with Trip, and favored by monks."
+    },
+    {
+      "id": "katana",
+      "item": {
+        "category": "weapon",
+        "cost": { "amount": 2, "unit": "gp" },
+        "rarity": "uncommon",
+        "slots": { "hands": 1 },
+        "stats": {
+          "bulk": 1,
+          "damage": "1d6",
+          "damage_type": "slashing",
+          "group": "Sword",
+          "hands": 1,
+          "traits": "Deadly d8, Two-Hand 1d10, Versatile P"
+        },
+        "tags": ["martial", "melee"]
+      },
+      "label": "Katana",
+      "summary": "A curved, single-edged sword with a keen blade. Deadly d8, a bigger die with two hands, and Versatile piercing."
+    },
+    {
+      "id": "katar",
+      "item": {
+        "category": "weapon",
+        "cost": { "amount": 3, "unit": "sp" },
+        "rarity": "uncommon",
+        "slots": { "hands": 1 },
+        "stats": {
+          "bulk": 0.1,
+          "damage": "1d4",
+          "damage_type": "piercing",
+          "group": "Knife",
+          "hands": 1,
+          "traits": "Agile, Deadly d6, Monk"
+        },
+        "tags": ["simple", "melee", "agile", "monk"]
+      },
+      "label": "Katar",
+      "summary": "A punching dagger with an H-shaped grip that holds the blade out past the knuckles. Agile, Deadly d6; a monk weapon."
+    },
+    {
+      "id": "khakkhara",
+      "item": {
+        "category": "weapon",
+        "cost": { "amount": 2, "unit": "gp" },
+        "rarity": "uncommon",
+        "slots": { "hands": 1 },
+        "stats": {
+          "bulk": 1,
+          "damage": "1d6",
+          "damage_type": "bludgeoning",
+          "group": "Club",
+          "hands": 1,
+          "traits": "Monk, Shove, Two-Hand d10, Versatile P"
+        },
+        "tags": ["martial", "melee", "monk", "shove"]
+      },
+      "label": "Khakkhara",
+      "summary": "A monk's staff topped by a metal ring hung with smaller rings that jangle as you move, announcing you and warning off animals. Shove, two-hand d10, Versatile piercing."
+    },
+    {
+      "id": "kukri",
+      "item": {
+        "category": "weapon",
+        "cost": { "amount": 6, "unit": "sp" },
+        "rarity": "uncommon",
+        "slots": { "hands": 1 },
+        "stats": {
+          "bulk": 0.1,
+          "damage": "1d6",
+          "damage_type": "slashing",
+          "group": "Knife",
+          "hands": 1,
+          "traits": "Agile, Finesse, Trip"
+        },
+        "tags": ["martial", "melee", "agile", "finesse", "trip"]
+      },
+      "label": "Kukri",
+      "summary": "A foot-long knife whose blade curves inward and has no guard at the hilt. Agile, Finesse and Trip."
+    },
+    {
+      "id": "lance",
+      "item": {
+        "category": "weapon",
+        "cost": { "amount": 1, "unit": "gp" },
+        "slots": { "hands": 2 },
+        "stats": {
+          "bulk": 2,
+          "damage": "1d8",
+          "damage_type": "piercing",
+          "group": "Spear",
+          "hands": 2,
+          "traits": "Deadly d8, Jousting 1d6, Reach"
+        },
+        "tags": ["martial", "melee", "reach"]
+      },
+      "label": "Lance",
+      "summary": "A long spear for mounted charges. Two hands; Deadly d8 and Reach, and Jousting 1d6 raises damage when you strike from a mount."
+    },
+    {
+      "id": "light-hammer",
+      "item": {
+        "category": "weapon",
+        "cost": { "amount": 3, "unit": "sp" },
+        "slots": { "hands": 1 },
+        "stats": {
+          "bulk": 0.1,
+          "damage": "1d6",
+          "damage_type": "bludgeoning",
+          "group": "Hammer",
+          "hands": 1,
+          "traits": "Agile, Thrown 20 ft."
+        },
+        "tags": ["martial", "melee", "agile"]
+      },
+      "label": "Light Hammer",
+      "summary": "A smaller warhammer light enough to throw 20 feet. Agile."
+    },
+    {
+      "id": "light-mace",
+      "item": {
+        "category": "weapon",
+        "cost": { "amount": 4, "unit": "sp" },
+        "slots": { "hands": 1 },
+        "stats": {
+          "bulk": 0.1,
+          "damage": "1d4",
+          "damage_type": "bludgeoning",
+          "group": "Club",
+          "hands": 1,
+          "traits": "Agile, Finesse, Shove"
+        },
+        "tags": ["simple", "melee", "agile", "finesse", "shove"]
+      },
+      "label": "Light Mace",
+      "summary": "A short mace with a dense head, ridged or spiked for extra punch. Agile, Finesse and Shove."
+    },
+    {
+      "id": "light-pick",
+      "item": {
+        "category": "weapon",
+        "cost": { "amount": 4, "unit": "sp" },
+        "slots": { "hands": 1 },
+        "stats": {
+          "bulk": 0.1,
+          "damage": "1d4",
+          "damage_type": "piercing",
+          "group": "Pick",
+          "hands": 1,
+          "traits": "Agile, Fatal 1d8"
+        },
+        "tags": ["martial", "melee", "agile"]
+      },
+      "label": "Light Pick",
+      "summary": "A mining tool reworked to punch through armor and flesh. Agile, and Fatal 1d8 makes critical hits much deadlier."
+    },
+    {
+      "id": "longbow",
+      "item": {
+        "category": "weapon",
+        "cost": { "amount": 6, "unit": "gp" },
+        "slots": { "hands": 1 },
+        "stats": {
+          "bulk": 2,
+          "damage": "1d8",
+          "damage_type": "piercing",
+          "group": "Bow",
+          "hands": 1,
+          "range": 100,
+          "reload": 0,
+          "traits": "Deadly d10, Volley 30 ft."
+        },
+        "tags": ["martial", "ranged"]
+      },
+      "label": "Longbow",
+      "summary": "A five-foot bow with a powerful draw and long reach. Needs a free second hand and cannot be used from a mount. Deadly d10 and Volley 30 feet (a penalty to close targets)."
+    },
+    {
+      "id": "longspear",
+      "item": {
+        "category": "weapon",
+        "cost": { "amount": 5, "unit": "sp" },
+        "slots": { "hands": 2 },
+        "stats": {
+          "bulk": 2,
+          "damage": "1d8",
+          "damage_type": "piercing",
+          "group": "Spear",
+          "hands": 2,
+          "traits": "Reach"
+        },
+        "tags": ["simple", "melee", "reach"]
+      },
+      "label": "Longspear",
+      "summary": "A pike-length spear made only for thrusting, used by soldiers and watchmen against charges and crowds. Two hands; Reach."
+    },
+    {
+      "id": "longsword",
+      "item": {
+        "category": "weapon",
+        "cost": { "amount": 1, "unit": "gp" },
+        "slots": { "hands": 1 },
+        "stats": {
+          "bulk": 1,
+          "damage": "1d8",
+          "damage_type": "slashing",
+          "group": "Sword",
+          "hands": 1,
+          "traits": "Versatile P"
+        },
+        "tags": ["martial", "melee"]
+      },
+      "label": "Longsword",
+      "summary": "A heavy one- or two-edged blade three to four feet long. Versatile piercing lets you thrust instead of slash."
+    },
+    {
+      "id": "mace",
+      "item": {
+        "category": "weapon",
+        "cost": { "amount": 1, "unit": "gp" },
+        "slots": { "hands": 1 },
+        "stats": {
+          "bulk": 1,
+          "damage": "1d6",
+          "damage_type": "bludgeoning",
+          "group": "Club",
+          "hands": 1,
+          "traits": "Shove"
+        },
+        "tags": ["simple", "melee", "shove"]
+      },
+      "label": "Mace",
+      "summary": "A stout haft with a heavy metal head that dents armor. Shove pushes foes back."
+    },
+    {
+      "id": "main-gauche",
+      "item": {
+        "category": "weapon",
+        "cost": { "amount": 5, "unit": "sp" },
+        "slots": { "hands": 1 },
+        "stats": {
+          "bulk": 0.1,
+          "damage": "1d4",
+          "damage_type": "piercing",
+          "group": "Knife",
+          "hands": 1,
+          "traits": "Agile, Disarm, Finesse, Parry, Versatile S"
+        },
+        "tags": ["martial", "melee", "agile", "disarm", "finesse", "parry"]
+      },
+      "label": "Main-gauche",
+      "summary": "A parrying dagger with a sturdy hand guard. Agile, Finesse, Disarm and Parry, with Versatile slashing."
+    },
+    {
+      "id": "maul",
+      "item": {
+        "category": "weapon",
+        "cost": { "amount": 3, "unit": "gp" },
+        "slots": { "hands": 2 },
+        "stats": {
+          "bulk": 2,
+          "damage": "1d12",
+          "damage_type": "bludgeoning",
+          "group": "Hammer",
+          "hands": 2,
+          "traits": "Shove"
+        },
+        "tags": ["martial", "melee", "shove"]
+      },
+      "label": "Maul",
+      "summary": "A massive warhammer swung in two hands for crushing blows. Shove pushes foes back."
+    },
+    {
+      "id": "morningstar",
+      "item": {
+        "category": "weapon",
+        "cost": { "amount": 1, "unit": "gp" },
+        "slots": { "hands": 1 },
+        "stats": {
+          "bulk": 1,
+          "damage": "1d6",
+          "damage_type": "bludgeoning",
+          "group": "Club",
+          "hands": 1,
+          "traits": "Versatile P"
+        },
+        "tags": ["simple", "melee"]
+      },
+      "label": "Morningstar",
+      "summary": "A short shaft capped with a ball of metal studded with spikes. Versatile piercing."
+    },
+    {
+      "id": "nunchaku",
+      "item": {
+        "category": "weapon",
+        "cost": { "amount": 2, "unit": "sp" },
+        "rarity": "uncommon",
+        "slots": { "hands": 1 },
+        "stats": {
+          "bulk": 0.1,
+          "damage": "1d6",
+          "damage_type": "bludgeoning",
+          "group": "Club",
+          "hands": 1,
+          "traits": "Backswing, Disarm, Finesse, Monk"
+        },
+        "tags": ["martial", "melee", "backswing", "disarm", "finesse", "monk"]
+      },
+      "label": "Nunchaku",
+      "summary": "Two wooden or metal bars joined by a short rope or chain. Backswing, Disarm and Finesse; monks like it."
+    },
+    {
+      "id": "orc-knuckle-dagger",
+      "item": {
+        "category": "weapon",
+        "cost": { "amount": 7, "unit": "sp" },
+        "rarity": "uncommon",
+        "slots": { "hands": 1 },
+        "stats": {
+          "bulk": 0.1,
+          "damage": "1d6",
+          "damage_type": "piercing",
+          "group": "Knife",
+          "hands": 1,
+          "traits": "Agile, Disarm, Orc"
+        },
+        "tags": ["martial", "melee", "agile", "disarm", "orc"]
+      },
+      "label": "Orc Knuckle Dagger",
+      "summary": "A stout orc blade on a horizontal basket hilt, with blades jutting at the ends or just one. Agile and Disarm."
+    },
+    {
+      "id": "orc-necksplitter",
+      "item": {
+        "category": "weapon",
+        "cost": { "amount": 2, "unit": "gp" },
+        "rarity": "uncommon",
+        "slots": { "hands": 1 },
+        "stats": {
+          "bulk": 1,
+          "damage": "1d8",
+          "damage_type": "slashing",
+          "group": "Axe",
+          "hands": 1,
+          "traits": "Forceful, Orc, Sweep"
+        },
+        "tags": ["advanced", "melee", "forceful", "orc", "sweep"]
+      },
+      "label": "Orc Necksplitter",
+      "summary": "A bearded orc axe with a jagged cutting edge. Forceful adds damage on repeat hits, and Sweep helps when you switch to a new target."
+    },
+    {
+      "id": "pick",
+      "item": {
+        "category": "weapon",
+        "cost": { "amount": 7, "unit": "sp" },
+        "slots": { "hands": 1 },
+        "stats": {
+          "bulk": 1,
+          "damage": "1d6",
+          "damage_type": "piercing",
+          "group": "Pick",
+          "hands": 1,
+          "traits": "Fatal 1d10"
+        },
+        "tags": ["martial", "melee"]
+      },
+      "label": "Pick",
+      "summary": "A combat pick with a heavy pointed head on a sturdy haft. Fatal 1d10 makes critical hits deliver a harder blow."
+    },
+    {
+      "id": "ranseur",
+      "item": {
+        "category": "weapon",
+        "cost": { "amount": 2, "unit": "gp" },
+        "slots": { "hands": 2 },
+        "stats": {
+          "bulk": 2,
+          "damage": "1d10",
+          "damage_type": "piercing",
+          "group": "Polearm",
+          "hands": 2,
+          "traits": "Disarm, Reach"
+        },
+        "tags": ["martial", "melee", "disarm", "reach"]
+      },
+      "label": "Ranseur",
+      "summary": "A polearm like a trident whose center prong is the longest. Two hands; Disarm and Reach."
+    },
+    {
+      "id": "rapier",
+      "item": {
+        "category": "weapon",
+        "cost": { "amount": 2, "unit": "gp" },
+        "slots": { "hands": 1 },
+        "stats": {
+          "bulk": 1,
+          "damage": "1d6",
+          "damage_type": "piercing",
+          "group": "Sword",
+          "hands": 1,
+          "traits": "Deadly d8, Disarm, Finesse"
+        },
+        "tags": ["martial", "melee", "disarm", "finesse"]
+      },
+      "label": "Rapier",
+      "summary": "A long, thin thrusting blade with a basket hilt, prized for duels. Deadly d8, Disarm and Finesse."
+    },
+    {
+      "id": "sai",
+      "item": {
+        "category": "weapon",
+        "cost": { "amount": 6, "unit": "sp" },
+        "rarity": "uncommon",
+        "slots": { "hands": 1 },
+        "stats": {
+          "bulk": 0.1,
+          "damage": "1d4",
+          "damage_type": "piercing",
+          "group": "Knife",
+          "hands": 1,
+          "traits": "Agile, Disarm, Finesse, Monk, Versatile B"
+        },
+        "tags": ["martial", "melee", "agile", "disarm", "finesse", "monk"]
+      },
+      "label": "Sai",
+      "summary": "A metal spike flanked by two prongs that can trap a foe's weapon. Agile, Disarm and Finesse, with Versatile bludgeoning; a monk weapon."
+    },
+    {
+      "id": "sap",
+      "item": {
+        "category": "weapon",
+        "cost": { "amount": 1, "unit": "sp" },
+        "slots": { "hands": 1 },
+        "stats": {
+          "bulk": 0.1,
+          "damage": "1d6",
+          "damage_type": "bludgeoning",
+          "group": "Club",
+          "hands": 1,
+          "traits": "Agile, Nonlethal"
+        },
+        "tags": ["martial", "melee", "agile", "nonlethal"]
+      },
+      "label": "Sap",
+      "summary": "A dense core wrapped in leather, meant to knock someone out rather than draw blood. Agile and Nonlethal."
+    },
+    {
+      "id": "sawtooth-saber",
+      "item": {
+        "category": "weapon",
+        "cost": { "amount": 5, "unit": "gp" },
+        "rarity": "uncommon",
+        "slots": { "hands": 1 },
+        "stats": {
+          "bulk": 0.1,
+          "damage": "1d6",
+          "damage_type": "slashing",
+          "group": "Sword",
+          "hands": 1,
+          "traits": "Agile, Finesse, Twin"
+        },
+        "tags": ["advanced", "melee", "agile", "finesse", "twin"]
+      },
+      "label": "Sawtooth Saber",
+      "summary": "A curved blade with saw-like teeth, light enough to fence with. Agile and Finesse; Twin adds damage when a matching saber in the other hand attacks the same foe."
+    },
+    {
+      "id": "scimitar",
+      "item": {
+        "category": "weapon",
+        "cost": { "amount": 1, "unit": "gp" },
+        "slots": { "hands": 1 },
+        "stats": {
+          "bulk": 1,
+          "damage": "1d6",
+          "damage_type": "slashing",
+          "group": "Sword",
+          "hands": 1,
+          "traits": "Forceful, Sweep"
+        },
+        "tags": ["martial", "melee", "forceful", "sweep"]
+      },
+      "label": "Scimitar",
+      "summary": "A one-handed curved blade with a single sharp edge. Forceful and Sweep."
+    },
+    {
+      "id": "scythe",
+      "item": {
+        "category": "weapon",
+        "cost": { "amount": 2, "unit": "gp" },
+        "slots": { "hands": 2 },
+        "stats": {
+          "bulk": 2,
+          "damage": "1d10",
+          "damage_type": "slashing",
+          "group": "Polearm",
+          "hands": 2,
+          "traits": "Deadly d10, Trip"
+        },
+        "tags": ["martial", "melee", "trip"]
+      },
+      "label": "Scythe",
+      "summary": "A farm tool turned weapon: a long shaft with handles and a blade at a right angle. Two hands; Deadly d10 and Trip."
+    },
+    {
+      "id": "shield-boss",
+      "item": {
+        "category": "weapon",
+        "cost": { "amount": 5, "unit": "sp" },
+        "stats": {
+          "bulk": 0,
+          "damage": "1d6",
+          "damage_type": "bludgeoning",
+          "group": "Shield",
+          "hands": 1,
+          "traits": "Attached to Shield"
+        },
+        "tags": ["martial", "melee", "attached"]
+      },
+      "label": "Shield Boss",
+      "summary": "A thick metal dome fixed to a shield's center, raising the shield's bash to bludgeoning 1d6. Attaches to a shield and takes no hand of its own."
+    },
+    {
+      "id": "shield-spikes",
+      "item": {
+        "category": "weapon",
+        "cost": { "amount": 5, "unit": "sp" },
+        "stats": {
+          "bulk": 0,
+          "damage": "1d6",
+          "damage_type": "piercing",
+          "group": "Shield",
+          "hands": 1,
+          "traits": "Attached to Shield"
+        },
+        "tags": ["martial", "melee", "attached"]
+      },
+      "label": "Shield Spikes",
+      "summary": "Metal spikes set on a shield's outer face so a shield bash deals piercing 1d6. Attaches to a shield and takes no hand of its own."
+    },
+    {
+      "id": "shortbow",
+      "item": {
+        "category": "weapon",
+        "cost": { "amount": 3, "unit": "gp" },
+        "slots": { "hands": 1 },
+        "stats": {
+          "bulk": 1,
+          "damage": "1d6",
+          "damage_type": "piercing",
+          "group": "Bow",
+          "hands": 1,
+          "range": 60,
+          "reload": 0,
+          "traits": "Deadly d10"
+        },
+        "tags": ["martial", "ranged"]
+      },
+      "label": "Shortbow",
+      "summary": "A small bow made from one piece of wood, favored by skirmishers and riders. Needs a free second hand to draw. Deadly d10."
+    },
+    {
+      "id": "shortsword",
+      "item": {
+        "category": "weapon",
+        "cost": { "amount": 9, "unit": "sp" },
+        "slots": { "hands": 1 },
+        "stats": {
+          "bulk": 0.1,
+          "damage": "1d6",
+          "damage_type": "piercing",
+          "group": "Sword",
+          "hands": 1,
+          "traits": "Agile, Finesse, Versatile S"
+        },
+        "tags": ["martial", "melee", "agile", "finesse"]
+      },
+      "label": "Shortsword",
+      "summary": "A blade about two feet long in many styles. Agile, Finesse, and Versatile slashing."
+    },
+    {
+      "id": "shuriken",
+      "item": {
+        "category": "weapon",
+        "cost": { "amount": 1, "unit": "cp" },
+        "rarity": "uncommon",
+        "slots": { "hands": 1 },
+        "stats": {
+          "bulk": 0,
+          "damage": "1d4",
+          "damage_type": "piercing",
+          "group": "Dart",
+          "hands": 1,
+          "range": 20,
+          "reload": 0,
+          "traits": "Agile, Monk, Thrown"
+        },
+        "tags": ["martial", "ranged", "agile", "monk"]
+      },
+      "label": "Shuriken",
+      "summary": "A flat metal throwing star with sharp points, flicked with the wrist. Agile, Thrown, a monk weapon. Range 20 feet."
+    },
+    {
+      "id": "sickle",
+      "item": {
+        "category": "weapon",
+        "cost": { "amount": 2, "unit": "sp" },
+        "slots": { "hands": 1 },
+        "stats": {
+          "bulk": 0.1,
+          "damage": "1d4",
+          "damage_type": "slashing",
+          "group": "Knife",
+          "hands": 1,
+          "traits": "Agile, Finesse, Trip"
+        },
+        "tags": ["simple", "melee", "agile", "finesse", "trip"]
+      },
+      "label": "Sickle",
+      "summary": "A reaping tool turned into a short curved blade, sometimes sharp on both sides. Agile, Finesse and Trip."
+    },
+    {
+      "id": "sling",
+      "item": {
+        "category": "weapon",
+        "cost": { "amount": 0, "unit": "cp" },
+        "slots": { "hands": 1 },
+        "stats": {
+          "bulk": 0.1,
+          "damage": "1d6",
+          "damage_type": "bludgeoning",
+          "group": "Sling",
+          "hands": 1,
+          "range": 50,
+          "reload": 1,
+          "traits": "Propulsive"
+        },
+        "tags": ["simple", "ranged", "propulsive"]
+      },
+      "label": "Sling",
+      "summary": "A leather cup between two straps that hurls stones or sling bullets. Range 50 feet, reload 1, and Propulsive adds Strength damage."
+    },
+    {
+      "id": "sling-bullets",
+      "item": {
+        "category": "ammunition",
+        "cost": { "amount": 1, "unit": "cp" },
+        "stack": 999,
+        "stats": { "bulk": 0.01, "group": "Sling" },
+        "tags": ["ranged"]
+      },
+      "label": "Sling Bullets",
+      "summary": "Small iron or lead balls for slings. Counted singly here at 1 cp each, though ten really sell for 1 cp and weigh 1 light Bulk together. Each shot uses one up."
+    },
+    {
+      "id": "spear",
+      "item": {
+        "category": "weapon",
+        "cost": { "amount": 1, "unit": "sp" },
+        "slots": { "hands": 1 },
+        "stats": {
+          "bulk": 1,
+          "damage": "1d6",
+          "damage_type": "piercing",
+          "group": "Spear",
+          "hands": 1,
+          "traits": "Monk, Thrown 20 ft."
+        },
+        "tags": ["simple", "melee", "monk"]
+      },
+      "label": "Spear",
+      "summary": "A long metal-tipped shaft used one-handed or thrown 20 feet. A monk weapon."
+    },
+    {
+      "id": "spiked-chain",
+      "item": {
+        "category": "weapon",
+        "cost": { "amount": 3, "unit": "gp" },
+        "rarity": "uncommon",
+        "slots": { "hands": 2 },
+        "stats": {
+          "bulk": 1,
+          "damage": "1d8",
+          "damage_type": "slashing",
+          "group": "Flail",
+          "hands": 2,
+          "traits": "Disarm, Finesse, Trip"
+        },
+        "tags": ["martial", "melee", "disarm", "finesse", "trip"]
+      },
+      "label": "Spiked Chain",
+      "summary": "A four-foot chain with barbs and spikes at one or both ends, sometimes with hoops as grips. Two hands; Disarm, Finesse and Trip."
+    },
+    {
+      "id": "spiked-gauntlet",
+      "item": {
+        "category": "weapon",
+        "cost": { "amount": 3, "unit": "sp" },
+        "slots": { "hands": 1 },
+        "stats": {
+          "bulk": 0.1,
+          "damage": "1d4",
+          "damage_type": "piercing",
+          "group": "Brawling",
+          "hands": 1,
+          "traits": "Agile, Free-Hand"
+        },
+        "tags": ["simple", "melee", "agile", "free_hand"]
+      },
+      "label": "Spiked Gauntlet",
+      "summary": "A gauntlet with spikes at the knuckles, so a punch deals piercing damage. Agile and Free-Hand."
+    },
+    {
+      "id": "staff",
+      "item": {
+        "category": "weapon",
+        "cost": { "amount": 0, "unit": "cp" },
+        "slots": { "hands": 1 },
+        "stats": {
+          "bulk": 1,
+          "damage": "1d4",
+          "damage_type": "bludgeoning",
+          "group": "Club",
+          "hands": 1,
+          "traits": "Monk, Two-Hand 1d8"
+        },
+        "tags": ["simple", "melee", "monk"]
+      },
+      "label": "Staff",
+      "summary": "A long piece of wood that helps you walk and can deliver a strong blow. Two hands raise it to a d8; a monk weapon."
+    },
+    {
+      "id": "starknife",
+      "item": {
+        "category": "weapon",
+        "cost": { "amount": 2, "unit": "gp" },
+        "slots": { "hands": 1 },
+        "stats": {
+          "bulk": 0.1,
+          "damage": "1d4",
+          "damage_type": "piercing",
+          "group": "Knife",
+          "hands": 1,
+          "traits": "Agile, Deadly d6, Finesse, Thrown 20 ft., Versatile S"
+        },
+        "tags": ["martial", "melee", "agile", "finesse"]
+      },
+      "label": "Starknife",
+      "summary": "Four tapering blades around a central ring, held at the middle in melee or thrown up to 20 feet. Agile, Deadly d6, Finesse, Versatile slashing."
+    },
+    {
+      "id": "sword-cane",
+      "item": {
+        "category": "weapon",
+        "cost": { "amount": 5, "unit": "gp" },
+        "slots": { "hands": 1 },
+        "stats": {
+          "bulk": 1,
+          "damage": "1d6",
+          "damage_type": "piercing",
+          "group": "Sword",
+          "hands": 1,
+          "traits": "Agile, Concealable, Finesse"
+        },
+        "tags": ["martial", "melee", "agile", "concealable", "finesse"]
+      },
+      "label": "Sword Cane",
+      "summary": "A slim rapier-like blade hidden inside a cane, easy to slip past inspections and into fine company. Agile, Concealable and Finesse."
+    },
+    {
+      "id": "temple-sword",
+      "item": {
+        "category": "weapon",
+        "cost": { "amount": 2, "unit": "gp" },
+        "rarity": "uncommon",
+        "slots": { "hands": 1 },
+        "stats": {
+          "bulk": 1,
+          "damage": "1d8",
+          "damage_type": "slashing",
+          "group": "Sword",
+          "hands": 1,
+          "traits": "Monk, Trip"
+        },
+        "tags": ["martial", "melee", "monk", "trip"]
+      },
+      "label": "Temple Sword",
+      "summary": "A heavy crescent-shaped blade carried by temple guardians, with holes for bells or charms. Monk and Trip."
+    },
+    {
+      "id": "trident",
+      "item": {
+        "category": "weapon",
+        "cost": { "amount": 1, "unit": "gp" },
+        "slots": { "hands": 1 },
+        "stats": {
+          "bulk": 1,
+          "damage": "1d8",
+          "damage_type": "piercing",
+          "group": "Spear",
+          "hands": 1,
+          "traits": "Thrown 20 ft."
+        },
+        "tags": ["martial", "melee"]
+      },
+      "label": "Trident",
+      "summary": "A three-pronged spear about four feet long, wielded in one hand or thrown up to 20 feet."
+    },
+    {
+      "id": "wakizashi",
+      "item": {
+        "category": "weapon",
+        "cost": { "amount": 1, "unit": "gp" },
+        "rarity": "uncommon",
+        "slots": { "hands": 1 },
+        "stats": {
+          "bulk": 0.1,
+          "damage": "1d4",
+          "damage_type": "slashing",
+          "group": "Sword",
+          "hands": 1,
+          "traits": "Agile, Deadly d8, Finesse, Versatile P"
+        },
+        "tags": ["martial", "melee", "agile", "finesse"]
+      },
+      "label": "Wakizashi",
+      "summary": "A short single-edged sword, traditionally worn beside a katana. Agile, Deadly d8, Finesse, and Versatile piercing."
+    },
+    {
+      "id": "war-flail",
+      "item": {
+        "category": "weapon",
+        "cost": { "amount": 2, "unit": "gp" },
+        "slots": { "hands": 2 },
+        "stats": {
+          "bulk": 2,
+          "damage": "1d10",
+          "damage_type": "bludgeoning",
+          "group": "Flail",
+          "hands": 2,
+          "traits": "Disarm, Sweep, Trip"
+        },
+        "tags": ["martial", "melee", "disarm", "sweep", "trip"]
+      },
+      "label": "War Flail",
+      "summary": "A big flail with a long haft joined to a shorter striking piece of wood or metal, sometimes spiked. Two hands; Disarm, Sweep and Trip."
+    },
+    {
+      "id": "warhammer",
+      "item": {
+        "category": "weapon",
+        "cost": { "amount": 1, "unit": "gp" },
+        "slots": { "hands": 1 },
+        "stats": {
+          "bulk": 1,
+          "damage": "1d8",
+          "damage_type": "bludgeoning",
+          "group": "Hammer",
+          "hands": 1,
+          "traits": "Shove"
+        },
+        "tags": ["martial", "melee", "shove"]
+      },
+      "label": "Warhammer",
+      "summary": "A hammer with a heavy single- or double-sided metal head that delivers crushing blows. Shove pushes foes back."
+    },
+    {
+      "id": "whip",
+      "item": {
+        "category": "weapon",
+        "cost": { "amount": 1, "unit": "sp" },
+        "slots": { "hands": 1 },
+        "stats": {
+          "bulk": 1,
+          "damage": "1d4",
+          "damage_type": "slashing",
+          "group": "Flail",
+          "hands": 1,
+          "traits": "Disarm, Finesse, Nonlethal, Reach, Trip"
+        },
+        "tags": ["martial", "melee", "disarm", "finesse", "nonlethal", "reach", "trip"]
+      },
+      "label": "Whip",
+      "summary": "A long braided leather strand that lashes at a distance with a loud crack. Disarm, Finesse, Nonlethal, Reach and Trip."
+    }
+  ]
+}

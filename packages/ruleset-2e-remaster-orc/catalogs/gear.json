@@ -1,0 +1,1197 @@
+{
+  "schemaVersion": 1,
+  "catalog": "gear",
+  "entries": [
+    {
+      "id": "adventurers-pack",
+      "item": { "category": "gear", "cost": { "amount": 15, "unit": "sp" }, "stats": { "bulk": 1 } },
+      "label": "Adventurer's Pack",
+      "summary": "A bundled starter set for the road: backpack, bedroll, ten pieces of chalk, flint and steel, 50 ft of rope, two weeks of rations, soap, five torches and a waterskin. The 1 Bulk figure is for the whole bundle."
+    },
+    {
+      "id": "alchemists-lab",
+      "item": {
+        "category": "tool",
+        "cost": { "amount": 5, "unit": "gp" },
+        "slots": { "hands": 2 },
+        "stats": { "bulk": 6, "hands": 2 }
+      },
+      "label": "Alchemist's Lab",
+      "summary": "A portable bench of glassware, burners and reagents. You need one to craft alchemical items during downtime."
+    },
+    {
+      "id": "alchemists-lab-expanded",
+      "item": {
+        "category": "tool",
+        "cost": { "amount": 55, "unit": "gp" },
+        "slots": { "hands": 2 },
+        "stats": { "bulk": 6, "hands": 2 }
+      },
+      "label": "Alchemist's Lab (Expanded)",
+      "summary": "A better-stocked lab that adds a +1 item bonus to Crafting checks made to create alchemical items."
+    },
+    {
+      "id": "alchemists-toolkit",
+      "item": { "category": "tool", "cost": { "amount": 3, "unit": "gp" }, "stats": { "bulk": 1 } },
+      "label": "Alchemist's Toolkit",
+      "summary": "A case of vials and chemicals for simple alchemical work. Worn, you draw and stow it as part of using it; it takes one hand worn and two held."
+    },
+    {
+      "id": "artisans-toolkit",
+      "item": { "category": "tool", "cost": { "amount": 4, "unit": "gp" }, "stats": { "bulk": 2 } },
+      "label": "Artisan's Toolkit",
+      "summary": "The tools for making things from raw materials with Crafting. Each trade wants its own set, as the GM rules. Worn, it is drawn as part of using it; one hand worn, two held."
+    },
+    {
+      "id": "artisans-toolkit-sterling",
+      "item": { "category": "tool", "cost": { "amount": 50, "unit": "gp" }, "stats": { "bulk": 2 } },
+      "label": "Artisan's Toolkit (Sterling)",
+      "summary": "A superior set of trade tools that adds a +1 item bonus to the Crafting check it is used for."
+    },
+    {
+      "id": "backpack",
+      "item": { "category": "gear", "cost": { "amount": 1, "unit": "sp" }, "stats": { "bulk": 0 } },
+      "label": "Backpack",
+      "summary": "Holds up to 4 Bulk, and the first 2 Bulk inside does not count against your limit. Worn on your back it weighs nothing; carried or stowed it counts as light Bulk."
+    },
+    {
+      "id": "barding-heavy-large",
+      "item": { "category": "gear", "cost": { "amount": 50, "unit": "gp" }, "stats": { "bulk": 8 } },
+      "label": "Barding (Heavy; Large)",
+      "summary": "Armor for a Large animal: AC +3, Dex cap +3, check penalty -3, Speed -10 ft, Strength +5. Only combat-trained animals are trained in it. Not worn by a character."
+    },
+    {
+      "id": "barding-heavy-small-or-medium",
+      "item": { "category": "gear", "cost": { "amount": 25, "unit": "gp" }, "stats": { "bulk": 4 } },
+      "label": "Barding (Heavy; Small or Medium)",
+      "summary": "Armor for a Small or Medium animal: AC +3, Dex cap +3, check penalty -3, Speed -10 ft, Strength +5. Only combat-trained animals are trained in it. Not worn by a character."
+    },
+    {
+      "id": "barding-light-large",
+      "item": { "category": "gear", "cost": { "amount": 20, "unit": "gp" }, "stats": { "bulk": 4 } },
+      "label": "Barding (Light; Large)",
+      "summary": "Armor for a Large animal: AC +1, Dex cap +5, check penalty -1, Speed -5 ft, Strength +3. Every animal is trained in light barding. Not worn by a character."
+    },
+    {
+      "id": "barding-light-small-or-medium",
+      "item": { "category": "gear", "cost": { "amount": 10, "unit": "gp" }, "stats": { "bulk": 2 } },
+      "label": "Barding (Light; Small or Medium)",
+      "summary": "Armor for a Small or Medium animal: AC +1, Dex cap +5, check penalty -1, Speed -5 ft, Strength +3. Every animal is trained in light barding. Not worn by a character."
+    },
+    {
+      "id": "basic-crafters-book",
+      "item": {
+        "category": "gear",
+        "cost": { "amount": 1, "unit": "sp" },
+        "slots": { "hands": 2 },
+        "stats": { "bulk": 0.1, "hands": 2 }
+      },
+      "label": "Basic Crafter's Book",
+      "summary": "A slim book of formulas for the common level 0 items on this list, so a crafter can make them."
+    },
+    {
+      "id": "bedroll",
+      "item": { "category": "gear", "cost": { "amount": 2, "unit": "cp" }, "stats": { "bulk": 0.1 } },
+      "label": "Bedroll",
+      "summary": "A rolled blanket and pad for sleeping on the ground."
+    },
+    {
+      "id": "beverages-bottle-of-fine-wine",
+      "item": { "category": "service", "cost": { "amount": 1, "unit": "gp" }, "service": true },
+      "label": "Beverages (Bottle of Fine Wine)",
+      "summary": "A bottle of fine wine."
+    },
+    {
+      "id": "beverages-bottle-of-wine",
+      "item": { "category": "service", "cost": { "amount": 1, "unit": "sp" }, "service": true },
+      "label": "Beverages (Bottle of Wine)",
+      "summary": "A bottle of everyday wine."
+    },
+    {
+      "id": "beverages-keg-of-ale",
+      "item": { "category": "service", "cost": { "amount": 2, "unit": "sp" }, "service": true },
+      "label": "Beverages (Keg of Ale)",
+      "summary": "A keg of ale."
+    },
+    {
+      "id": "beverages-mug-of-ale",
+      "item": { "category": "service", "cost": { "amount": 1, "unit": "cp" }, "service": true },
+      "label": "Beverages (Mug of Ale)",
+      "summary": "A mug of ale."
+    },
+    {
+      "id": "beverages-pot-of-coffee-or-tea",
+      "item": { "category": "service", "cost": { "amount": 2, "unit": "cp" }, "service": true },
+      "label": "Beverages (Pot of Coffee or Tea)",
+      "summary": "A pot of coffee or tea."
+    },
+    {
+      "id": "brass-ear",
+      "item": {
+        "category": "gear",
+        "cost": { "amount": 1, "unit": "gp" },
+        "slots": { "hands": 1 },
+        "stats": { "bulk": 0, "hands": 1 }
+      },
+      "label": "Brass Ear",
+      "summary": "A flared brass tube pressed to a door or wall to eavesdrop. A barrier that would raise the DC to hear through it raises it only half as much. It does nothing for hearing in general."
+    },
+    {
+      "id": "caltrops",
+      "item": {
+        "category": "gear",
+        "cost": { "amount": 3, "unit": "sp" },
+        "slots": { "hands": 1 },
+        "stack": 99,
+        "stats": { "bulk": 0.1, "hands": 1 }
+      },
+      "label": "Caltrops",
+      "summary": "Four-pronged spikes you scatter in an adjacent empty square. The first creature to enter takes 1d4 piercing and 1 persistent bleed on a failed DC 14 Acrobatics check, and moves 5 ft slower while bleeding. Unused ones can be gathered again."
+    },
+    {
+      "id": "candle",
+      "item": {
+        "category": "gear",
+        "cost": { "amount": 1, "unit": "cp" },
+        "slots": { "hands": 1 },
+        "stack": 99,
+        "stats": { "bulk": 0, "hands": 1 }
+      },
+      "label": "Candle",
+      "summary": "Gives dim light in a 10 ft radius for 8 hours."
+    },
+    {
+      "id": "cane",
+      "item": {
+        "category": "assistive",
+        "cost": { "amount": 5, "unit": "sp" },
+        "slots": { "hands": 1 },
+        "stats": { "bulk": 0.1, "hands": 1 }
+      },
+      "label": "Cane",
+      "summary": "A length of wood with a hooked handle, 2 to 3 ft long, that helps with balance and takes a little weight off the opposite leg."
+    },
+    {
+      "id": "chain",
+      "item": {
+        "category": "gear",
+        "cost": { "amount": 4, "unit": "gp" },
+        "slots": { "hands": 2 },
+        "stats": { "bulk": 1, "hands": 2 }
+      },
+      "label": "Chain",
+      "summary": "Iron links for binding, hanging or barring. The price is for a 10 ft length."
+    },
+    {
+      "id": "chalk",
+      "item": {
+        "category": "gear",
+        "cost": { "amount": 1, "unit": "cp" },
+        "slots": { "hands": 1 },
+        "stack": 99,
+        "stats": { "bulk": 0, "hands": 1 }
+      },
+      "label": "Chalk",
+      "summary": "A bundle of ten pieces, for marking walls, floors and trails."
+    },
+    {
+      "id": "chest",
+      "item": {
+        "category": "gear",
+        "cost": { "amount": 6, "unit": "sp" },
+        "slots": { "hands": 2 },
+        "stats": { "bulk": 2, "hands": 2 }
+      },
+      "label": "Chest",
+      "summary": "A wooden chest that holds up to 8 Bulk."
+    },
+    {
+      "id": "climbing-kit",
+      "item": {
+        "category": "tool",
+        "cost": { "amount": 5, "unit": "sp" },
+        "slots": { "hands": 2 },
+        "stats": { "bulk": 1, "hands": 2 }
+      },
+      "label": "Climbing Kit",
+      "summary": "A satchel holding crampons, a hammer, a dozen pitons, pulleys, a grappling hook and 50 ft of rope. Climbing with it at half speed (min 5 ft) lets you make a DC 5 flat check to avoid a fall on a critical failure. One kit serves one climber."
+    },
+    {
+      "id": "climbing-kit-extreme",
+      "item": {
+        "category": "tool",
+        "cost": { "amount": 40, "unit": "gp" },
+        "slots": { "hands": 2 },
+        "stats": { "bulk": 1, "hands": 2 }
+      },
+      "label": "Climbing Kit (Extreme)",
+      "summary": "A finer climbing kit: its item bonus is +1 on Athletics rolls made to Climb."
+    },
+    {
+      "id": "clothing-cold-weather",
+      "item": { "category": "gear", "cost": { "amount": 4, "unit": "sp" }, "stats": { "bulk": 0.1 } },
+      "label": "Clothing (Cold-Weather)",
+      "summary": "Wool, furs and layers that keep you warm in freezing weather."
+    },
+    {
+      "id": "clothing-fine",
+      "item": { "category": "gear", "cost": { "amount": 2, "unit": "gp" }, "stats": { "bulk": 0.1 } },
+      "label": "Clothing (Fine)",
+      "summary": "Well-cut clothes of good cloth, fit for a noble's hall or a formal occasion."
+    },
+    {
+      "id": "clothing-high-fashion-fine",
+      "item": { "category": "gear", "cost": { "amount": 55, "unit": "gp" }, "stats": { "bulk": 0.1 } },
+      "label": "Clothing (High-Fashion Fine)",
+      "summary": "Fine clothing at the very height of fashion, made to be noticed in the best society."
+    },
+    {
+      "id": "clothing-ordinary",
+      "item": { "category": "gear", "cost": { "amount": 1, "unit": "sp" }, "stats": { "bulk": 0 } },
+      "label": "Clothing (Ordinary)",
+      "summary": "Plain everyday dress such as peasant garb, work clothes or monk's robes. Finery and clothes for harsh climates cost more."
+    },
+    {
+      "id": "compass",
+      "item": {
+        "category": "gear",
+        "cost": { "amount": 1, "unit": "gp" },
+        "slots": { "hands": 1 },
+        "stats": { "bulk": 0, "hands": 1 }
+      },
+      "label": "Compass",
+      "summary": "Helps you Sense Direction and navigate where the magnetic field is steady. Without one you take a -2 item penalty to those checks."
+    },
+    {
+      "id": "compass-lensatic",
+      "item": {
+        "category": "gear",
+        "cost": { "amount": 20, "unit": "gp" },
+        "slots": { "hands": 1 },
+        "stats": { "bulk": 0, "hands": 1 }
+      },
+      "label": "Compass (Lensatic)",
+      "summary": "A compass with a sighting lens that adds a +1 item bonus to those navigation checks."
+    },
+    {
+      "id": "concealed-sheath",
+      "item": { "category": "gear", "cost": { "amount": 25, "unit": "gp" }, "stats": { "bulk": 0 } },
+      "label": "Concealed Sheath",
+      "summary": "A leather sheath for an item up to light Bulk, such as a dagger, wand or thieves' toolkit. Worn in a boot or under a sleeve, it gives +1 (item) on Stealth checks and DCs for hiding the item."
+    },
+    {
+      "id": "cookware",
+      "item": {
+        "category": "gear",
+        "cost": { "amount": 1, "unit": "gp" },
+        "slots": { "hands": 2 },
+        "stats": { "bulk": 2, "hands": 2 }
+      },
+      "label": "Cookware",
+      "summary": "A pot, pan, utensils and a spit for cooking over a campfire."
+    },
+    {
+      "id": "corrective-lenses",
+      "item": { "category": "assistive", "cost": { "amount": 5, "unit": "sp" }, "stats": { "bulk": 0 } },
+      "label": "Corrective Lenses",
+      "summary": "Eyeglasses or goggles that correct poor sight. An Interact action puts them on or takes them off."
+    },
+    {
+      "id": "crowbar",
+      "item": {
+        "category": "gear",
+        "cost": { "amount": 5, "unit": "sp" },
+        "slots": { "hands": 2 },
+        "stats": { "bulk": 0.1, "hands": 2 }
+      },
+      "label": "Crowbar",
+      "summary": "Gives the leverage to Force Open something with no handhold. Without one you take a -2 item penalty to that Athletics check."
+    },
+    {
+      "id": "crowbar-levered",
+      "item": {
+        "category": "gear",
+        "cost": { "amount": 20, "unit": "gp" },
+        "slots": { "hands": 2 },
+        "stats": { "bulk": 0.1, "hands": 2 }
+      },
+      "label": "Crowbar (Levered)",
+      "summary": "A well-made crowbar that adds a +1 item bonus to Athletics checks to pry anything open."
+    },
+    {
+      "id": "crutch",
+      "item": {
+        "category": "assistive",
+        "cost": { "amount": 5, "unit": "sp" },
+        "slots": { "hands": 1 },
+        "stats": { "bulk": 0.1, "hands": 1 }
+      },
+      "label": "Crutch",
+      "summary": "Sold singly or as a pair. It fits under the armpit and you swing it with your arm to get about."
+    },
+    {
+      "id": "detectives-kit",
+      "item": { "category": "tool", "cost": { "amount": 25, "unit": "gp" }, "stats": { "bulk": 1 } },
+      "label": "Detective's Kit",
+      "summary": "A satchel of vials, tweezers, linen, calipers, knotted string, chalk, pen and notebook, all of fine quality. You get +1 (item) when investigating a crime scene or clue. One hand worn, two held."
+    },
+    {
+      "id": "disguise-kit",
+      "item": {
+        "category": "tool",
+        "cost": { "amount": 2, "unit": "gp" },
+        "slots": { "hands": 2 },
+        "stats": { "bulk": 0.1, "hands": 2 }
+      },
+      "label": "Disguise Kit",
+      "summary": "A box of cosmetics, false hair, spirit gum and wigs, needed to set up a disguise when you Impersonate someone with Deception. A worn kit is drawn as part of using it."
+    },
+    {
+      "id": "disguise-kit-elite",
+      "item": {
+        "category": "tool",
+        "cost": { "amount": 40, "unit": "gp" },
+        "slots": { "hands": 2 },
+        "stats": { "bulk": 0.1, "hands": 2 }
+      },
+      "label": "Disguise Kit (Elite)",
+      "summary": "A finer disguise kit that adds a +1 item bonus to the Deception check to Impersonate."
+    },
+    {
+      "id": "disguise-kit-elite-cosmetics",
+      "item": { "category": "tool", "cost": { "amount": 5, "unit": "sp" }, "stats": { "bulk": 0.1 } },
+      "label": "Disguise Kit (Elite Cosmetics)",
+      "summary": "A refill of cosmetics for an elite disguise kit."
+    },
+    {
+      "id": "disguise-kit-replacement-cosmetics",
+      "item": { "category": "tool", "cost": { "amount": 1, "unit": "sp" }, "stats": { "bulk": 0.1 } },
+      "label": "Disguise Kit (Replacement Cosmetics)",
+      "summary": "A refill of cosmetics for a disguise kit that has run low after many disguises."
+    },
+    {
+      "id": "dueling-cape",
+      "item": {
+        "category": "gear",
+        "cost": { "amount": 5, "unit": "sp" },
+        "slots": { "hands": 1 },
+        "stats": { "bulk": 0.1, "hands": 1 }
+      },
+      "label": "Dueling Cape",
+      "summary": "Worn on the shoulder; an Interact action wraps it round your arm and that hand holds nothing else. Spend an action to hold it up: +1 circumstance to AC, and to Deception rolls to Feint, until your next turn."
+    },
+    {
+      "id": "fishing-tackle",
+      "item": {
+        "category": "tool",
+        "cost": { "amount": 8, "unit": "sp" },
+        "slots": { "hands": 2 },
+        "stats": { "bulk": 1, "hands": 2 }
+      },
+      "label": "Fishing Tackle",
+      "summary": "A folding pole, hooks, line, lures and a net: enough to fish with."
+    },
+    {
+      "id": "fishing-tackle-professional",
+      "item": {
+        "category": "tool",
+        "cost": { "amount": 20, "unit": "gp" },
+        "slots": { "hands": 2 },
+        "stats": { "bulk": 1, "hands": 2 }
+      },
+      "label": "Fishing Tackle (Professional)",
+      "summary": "Fine tackle that adds a +1 item bonus to checks to fish."
+    },
+    {
+      "id": "flint-and-steel",
+      "item": {
+        "category": "gear",
+        "cost": { "amount": 5, "unit": "cp" },
+        "slots": { "hands": 2 },
+        "stats": { "bulk": 0, "hands": 2 }
+      },
+      "label": "Flint and Steel",
+      "summary": "Strike a spark to start a fire. It takes at least 3 actions in ideal conditions and often far longer, so it is no use in the middle of a fight."
+    },
+    {
+      "id": "formula-book-blank",
+      "item": {
+        "category": "gear",
+        "cost": { "amount": 1, "unit": "gp" },
+        "slots": { "hands": 1 },
+        "stats": { "bulk": 0.1, "hands": 1 }
+      },
+      "label": "Formula Book (Blank)",
+      "summary": "A blank book that holds the formulas for up to 100 items beyond the common gear. Formulas can be kept on any medium; the book is just convenient."
+    },
+    {
+      "id": "grappling-hook",
+      "item": {
+        "category": "gear",
+        "cost": { "amount": 1, "unit": "sp" },
+        "slots": { "hands": 1 },
+        "stats": { "bulk": 0.1, "hands": 1 }
+      },
+      "label": "Grappling Hook",
+      "summary": "Thrown on a rope to ease a climb. Set it with a ranged attack using simple weapon training against a DC, usually 20 or more. A critical failure looks secure but gives way partway up."
+    },
+    {
+      "id": "hammer",
+      "item": {
+        "category": "gear",
+        "cost": { "amount": 1, "unit": "sp" },
+        "slots": { "hands": 1 },
+        "stats": { "bulk": 0.1, "hands": 1 }
+      },
+      "label": "Hammer",
+      "summary": "A small hammer for driving pitons and tent pegs."
+    },
+    {
+      "id": "healers-toolkit",
+      "item": { "category": "tool", "cost": { "amount": 5, "unit": "gp" }, "stats": { "bulk": 1 } },
+      "label": "Healer's Toolkit",
+      "summary": "Bandages, herbs and suturing tools. Medicine work on first aid, disease, poison and wounds needs them. Drawn as part of using it when worn; one hand worn, two held."
+    },
+    {
+      "id": "healers-toolkit-expanded",
+      "item": { "category": "tool", "cost": { "amount": 50, "unit": "gp" }, "stats": { "bulk": 1 } },
+      "label": "Healer's Toolkit (Expanded)",
+      "summary": "A fuller healer's kit that adds a +1 item bonus to those Medicine checks."
+    },
+    {
+      "id": "hearing-aid",
+      "item": { "category": "assistive", "cost": { "amount": 5, "unit": "sp" }, "stats": { "bulk": 0 } },
+      "label": "Hearing Aid",
+      "summary": "A small device of carved wood, shaped metal or clockwork worn in the ear, one or two as your hearing loss needs. An Interact action attaches or removes it."
+    },
+    {
+      "id": "hourglass",
+      "item": {
+        "category": "gear",
+        "cost": { "amount": 3, "unit": "gp" },
+        "slots": { "hands": 1 },
+        "stats": { "bulk": 0.1, "hands": 1 }
+      },
+      "label": "Hourglass",
+      "summary": "A sand timer for tracking how much time has passed."
+    },
+    {
+      "id": "ladder-10-ft",
+      "item": {
+        "category": "gear",
+        "cost": { "amount": 3, "unit": "cp" },
+        "slots": { "hands": 2 },
+        "stats": { "bulk": 3, "hands": 2 }
+      },
+      "label": "Ladder (10 ft.)",
+      "summary": "A wooden ladder ten feet long."
+    },
+    {
+      "id": "lantern-bulls-eye",
+      "item": {
+        "category": "gear",
+        "cost": { "amount": 1, "unit": "gp" },
+        "slots": { "hands": 1 },
+        "stats": { "bulk": 1, "hands": 1 }
+      },
+      "label": "Lantern (Bull's-Eye)",
+      "summary": "Throws bright light in a 60 ft cone and dim light 60 ft past that. Burns a pint of oil for 6 hours."
+    },
+    {
+      "id": "lantern-hooded",
+      "item": {
+        "category": "gear",
+        "cost": { "amount": 7, "unit": "sp" },
+        "slots": { "hands": 1 },
+        "stats": { "bulk": 0.1, "hands": 1 }
+      },
+      "label": "Lantern (Hooded)",
+      "summary": "Bright light in a 30 ft radius and dim light 30 ft beyond, with shutters that an Interact action opens or closes. Burns a pint of oil for 6 hours."
+    },
+    {
+      "id": "lock-average",
+      "item": { "category": "gear", "cost": { "amount": 15, "unit": "gp" }, "stats": { "bulk": 0 } },
+      "label": "Lock (Average)",
+      "summary": "An average lock. Opening it without the key takes four successful Thievery checks against DC 25."
+    },
+    {
+      "id": "lock-good",
+      "item": { "category": "gear", "cost": { "amount": 200, "unit": "gp" }, "stats": { "bulk": 0 } },
+      "label": "Lock (Good)",
+      "summary": "A good lock. Opening it without the key takes five successful Thievery checks against DC 30."
+    },
+    {
+      "id": "lock-poor",
+      "item": { "category": "gear", "cost": { "amount": 2, "unit": "sp" }, "stats": { "bulk": 0 } },
+      "label": "Lock (Poor)",
+      "summary": "A cheap lock. Opening it without the key takes two successful Thievery checks against DC 15."
+    },
+    {
+      "id": "lock-simple",
+      "item": { "category": "gear", "cost": { "amount": 2, "unit": "gp" }, "stats": { "bulk": 0 } },
+      "label": "Lock (Simple)",
+      "summary": "A simple lock. Opening it without the key takes three successful Thievery checks against DC 20."
+    },
+    {
+      "id": "lock-superior",
+      "item": { "category": "gear", "cost": { "amount": 4500, "unit": "gp" }, "stats": { "bulk": 0 } },
+      "label": "Lock (Superior)",
+      "summary": "A superior lock. Opening it without the key takes six successful Thievery checks against DC 40."
+    },
+    {
+      "id": "lodging-bed-for-1",
+      "item": { "category": "service", "cost": { "amount": 1, "unit": "sp" }, "service": true },
+      "label": "Lodging (Bed, for 1)",
+      "summary": "A bed for one. Price per day."
+    },
+    {
+      "id": "lodging-extravagant-suite-for-6",
+      "item": { "category": "service", "cost": { "amount": 10, "unit": "gp" }, "service": true },
+      "label": "Lodging (Extravagant Suite, for 6)",
+      "summary": "A lavish suite for six. Price per day."
+    },
+    {
+      "id": "lodging-floor-space",
+      "item": { "category": "service", "cost": { "amount": 3, "unit": "cp" }, "service": true },
+      "label": "Lodging (Floor Space)",
+      "summary": "A spot on the floor for the night. Price per day."
+    },
+    {
+      "id": "lodging-private-room-for-2",
+      "item": { "category": "service", "cost": { "amount": 8, "unit": "sp" }, "service": true },
+      "label": "Lodging (Private Room, for 2)",
+      "summary": "A private room for two. Price per day."
+    },
+    {
+      "id": "magnifying-glass",
+      "item": {
+        "category": "gear",
+        "cost": { "amount": 40, "unit": "gp" },
+        "slots": { "hands": 1 },
+        "stats": { "bulk": 0, "hands": 1 }
+      },
+      "label": "Magnifying Glass",
+      "summary": "A quality hand lens: +1 (item) on Perception rolls to spot minute details in documents, fabric and the like."
+    },
+    {
+      "id": "manacles-average",
+      "item": { "category": "gear", "cost": { "amount": 20, "unit": "gp" }, "stats": { "bulk": 0 } },
+      "label": "Manacles (Average)",
+      "summary": "Restraints for a willing or helpless creature, put on over 10 to 30 seconds. Bound legs cost 15 ft of Speed; bound hands fail manipulate actions on DC 5 flat checks. Escaping takes four Thievery successes at DC 27."
+    },
+    {
+      "id": "manacles-good",
+      "item": { "category": "gear", "cost": { "amount": 250, "unit": "gp" }, "stats": { "bulk": 0 } },
+      "label": "Manacles (Good)",
+      "summary": "Restraints for a willing or helpless creature, put on over 10 to 30 seconds. Bound legs cost 15 ft of Speed; bound hands fail manipulate actions on DC 5 flat checks. Escaping takes five Thievery successes at DC 32."
+    },
+    {
+      "id": "manacles-poor",
+      "item": { "category": "gear", "cost": { "amount": 3, "unit": "sp" }, "stats": { "bulk": 0 } },
+      "label": "Manacles (Poor)",
+      "summary": "Restraints for a willing or helpless creature, put on over 10 to 30 seconds. Bound legs cost 15 ft of Speed; bound hands fail manipulate actions on DC 5 flat checks. Escaping takes two Thievery successes at DC 17."
+    },
+    {
+      "id": "manacles-simple",
+      "item": { "category": "gear", "cost": { "amount": 3, "unit": "gp" }, "stats": { "bulk": 0 } },
+      "label": "Manacles (Simple)",
+      "summary": "Restraints for a willing or helpless creature, put on over 10 to 30 seconds. Bound legs cost 15 ft of Speed; bound hands fail manipulate actions on DC 5 flat checks. Escaping takes three Thievery successes at DC 22."
+    },
+    {
+      "id": "manacles-superior",
+      "item": { "category": "gear", "cost": { "amount": 5000, "unit": "gp" }, "stats": { "bulk": 0 } },
+      "label": "Manacles (Superior)",
+      "summary": "Restraints for a willing or helpless creature, put on over 10 to 30 seconds. Bound legs cost 15 ft of Speed; bound hands fail manipulate actions on DC 5 flat checks. Escaping takes six Thievery successes at DC 42."
+    },
+    {
+      "id": "meal-fine-dining",
+      "item": { "category": "service", "cost": { "amount": 1, "unit": "gp" }, "service": true },
+      "label": "Meal (Fine Dining)",
+      "summary": "A fine meal at a good table."
+    },
+    {
+      "id": "meal-poor",
+      "item": { "category": "service", "cost": { "amount": 1, "unit": "cp" }, "service": true },
+      "label": "Meal (Poor)",
+      "summary": "A poor meal."
+    },
+    {
+      "id": "meal-square",
+      "item": { "category": "service", "cost": { "amount": 3, "unit": "cp" }, "service": true },
+      "label": "Meal (Square)",
+      "summary": "A decent square meal."
+    },
+    {
+      "id": "merchants-scale",
+      "item": {
+        "category": "gear",
+        "cost": { "amount": 2, "unit": "sp" },
+        "slots": { "hands": 2 },
+        "stats": { "bulk": 0.1, "hands": 2 }
+      },
+      "label": "Merchant's Scale",
+      "summary": "A balance for weighing coins, spices and trade goods."
+    },
+    {
+      "id": "mirror",
+      "item": {
+        "category": "gear",
+        "cost": { "amount": 1, "unit": "gp" },
+        "slots": { "hands": 1 },
+        "stats": { "bulk": 0, "hands": 1 }
+      },
+      "label": "Mirror",
+      "summary": "A small hand mirror."
+    },
+    {
+      "id": "mug",
+      "item": {
+        "category": "gear",
+        "cost": { "amount": 1, "unit": "cp" },
+        "slots": { "hands": 1 },
+        "stats": { "bulk": 0, "hands": 1 }
+      },
+      "label": "Mug",
+      "summary": "A drinking mug of wood, clay or tin."
+    },
+    {
+      "id": "musical-instrument-handheld",
+      "item": {
+        "category": "tool",
+        "cost": { "amount": 8, "unit": "sp" },
+        "slots": { "hands": 2 },
+        "stats": { "bulk": 1, "hands": 2 }
+      },
+      "label": "Musical Instrument (Handheld)",
+      "summary": "A portable instrument such as pipes, a fiddle, flute, small harp, lute or trumpet. A very large one may weigh more, as the GM rules."
+    },
+    {
+      "id": "musical-instrument-heavy",
+      "item": {
+        "category": "tool",
+        "cost": { "amount": 2, "unit": "gp" },
+        "slots": { "hands": 2 },
+        "stats": { "bulk": 16, "hands": 2 }
+      },
+      "label": "Musical Instrument (Heavy)",
+      "summary": "A big instrument such as large drums, a full chime set or a keyboard. It is too awkward to carry about and has to be set down to be played."
+    },
+    {
+      "id": "musical-instrument-virtuoso-handheld",
+      "item": {
+        "category": "tool",
+        "cost": { "amount": 50, "unit": "gp" },
+        "slots": { "hands": 2 },
+        "stats": { "bulk": 1, "hands": 2 }
+      },
+      "label": "Musical Instrument (Virtuoso Handheld)",
+      "summary": "A finely made handheld instrument that adds a +1 item bonus to Performance checks played on it."
+    },
+    {
+      "id": "musical-instrument-virtuoso-heavy",
+      "item": {
+        "category": "tool",
+        "cost": { "amount": 100, "unit": "gp" },
+        "slots": { "hands": 2 },
+        "stats": { "bulk": 16, "hands": 2 }
+      },
+      "label": "Musical Instrument (Virtuoso Heavy)",
+      "summary": "A finely made heavy instrument that adds a +1 item bonus to Performance checks played on it. It has to be set down to be played."
+    },
+    {
+      "id": "net",
+      "item": {
+        "category": "gear",
+        "cost": { "amount": 1, "unit": "gp" },
+        "slots": { "hands": 2 },
+        "stats": { "bulk": 1, "hands": 2 }
+      },
+      "label": "Net",
+      "summary": "Used alone or tied to a rope. On a rope it extends Grapple to Medium or smaller creatures 10 ft away, who can force it open with DC 16 Athletics. Thrown loose within 20 ft, a hit leaves the target off-guard and 10 ft slower; a critical hit immobilizes it."
+    },
+    {
+      "id": "oil",
+      "item": {
+        "category": "gear",
+        "cost": { "amount": 1, "unit": "cp" },
+        "slots": { "hands": 2 },
+        "stack": 99,
+        "stats": { "bulk": 0, "hands": 2 }
+      },
+      "label": "Oil",
+      "summary": "A pint of lamp oil. It can also be readied with an Interact action and thrown; if it ignites on a DC 10 flat check, the target takes 1d6 fire damage."
+    },
+    {
+      "id": "parrying-scabbard",
+      "item": {
+        "category": "gear",
+        "cost": { "amount": 5, "unit": "sp" },
+        "slots": { "hands": 1 },
+        "stats": { "bulk": 0.1, "hands": 1 }
+      },
+      "label": "Parrying Scabbard",
+      "summary": "A reinforced sheath drawn along with the weapon it holds. Spend an action to hold it defensively for a +1 circumstance bonus to AC until your next turn starts."
+    },
+    {
+      "id": "periscope",
+      "item": {
+        "category": "gear",
+        "cost": { "amount": 25, "unit": "gp" },
+        "slots": { "hands": 2 },
+        "stats": { "bulk": 0.1, "hands": 2 }
+      },
+      "label": "Periscope",
+      "summary": "A 2 ft tube with an angled mirror at each end, for looking around obstacles from cover. It does not give line of effect to target anyone around a corner."
+    },
+    {
+      "id": "piton",
+      "item": {
+        "category": "gear",
+        "cost": { "amount": 1, "unit": "cp" },
+        "slots": { "hands": 1 },
+        "stack": 99,
+        "stats": { "bulk": 0, "hands": 1 }
+      },
+      "label": "Piton",
+      "summary": "A small spike driven in with a hammer to anchor a rope while climbing. Roped to a piton, a critical failure on a Climb does not drop you all the way to the ground."
+    },
+    {
+      "id": "primal-symbol",
+      "item": {
+        "category": "gear",
+        "cost": { "amount": 0, "unit": "cp" },
+        "slots": { "hands": 1 },
+        "stats": { "bulk": 0, "hands": 1 }
+      },
+      "label": "Primal Symbol",
+      "summary": "A druid's ring of woven plants, token of animal parts or similar emblem of a bond with nature, used by primal casters. It costs nothing to make."
+    },
+    {
+      "id": "prosthesis",
+      "item": { "category": "assistive", "cost": { "amount": 5, "unit": "sp" }, "stats": { "bulk": 0 } },
+      "label": "Prosthesis",
+      "summary": "Replaces a missing or damaged body part, such as a foot, eye, hand or limb, and gives full use of it. Belts or cuffs hold it on; an Interact action attaches or removes it."
+    },
+    {
+      "id": "rations",
+      "item": {
+        "category": "gear",
+        "cost": { "amount": 4, "unit": "sp" },
+        "slots": { "hands": 1 },
+        "stack": 99,
+        "stats": { "bulk": 0.1, "hands": 1 }
+      },
+      "label": "Rations",
+      "summary": "Dried travel food. The price is for a week's supply."
+    },
+    {
+      "id": "religious-symbol-silver",
+      "item": {
+        "category": "gear",
+        "cost": { "amount": 2, "unit": "gp" },
+        "slots": { "hands": 1 },
+        "stats": { "bulk": 0.1, "hands": 1 }
+      },
+      "label": "Religious Symbol (Silver)",
+      "summary": "A silver emblem of a deity, worn on a chain or pin or held. Some divine casters, such as clerics, use one to power certain abilities."
+    },
+    {
+      "id": "religious-symbol-wooden",
+      "item": {
+        "category": "gear",
+        "cost": { "amount": 1, "unit": "sp" },
+        "slots": { "hands": 1 },
+        "stats": { "bulk": 0.1, "hands": 1 }
+      },
+      "label": "Religious Symbol (Wooden)",
+      "summary": "A carved wooden emblem of a deity, worn on a chain or pin or held. Some divine casters, such as clerics, use one to power certain abilities."
+    },
+    {
+      "id": "religious-text",
+      "item": {
+        "category": "gear",
+        "cost": { "amount": 1, "unit": "gp" },
+        "slots": { "hands": 1 },
+        "stats": { "bulk": 0.1, "hands": 1 }
+      },
+      "label": "Religious Text",
+      "summary": "A book of scripture. Some divine casters, such as clerics, use one held in a hand to power certain abilities."
+    },
+    {
+      "id": "repair-toolkit",
+      "item": { "category": "tool", "cost": { "amount": 2, "unit": "gp" }, "stats": { "bulk": 1 } },
+      "label": "Repair Toolkit",
+      "summary": "Oils for leather and wood, a whetstone, tongs, woodworking tools and a small anvil, for Repair with Crafting on the road. A worn kit is drawn as part of using it."
+    },
+    {
+      "id": "repair-toolkit-superb",
+      "item": { "category": "tool", "cost": { "amount": 25, "unit": "gp" }, "stats": { "bulk": 1 } },
+      "label": "Repair Toolkit (Superb)",
+      "summary": "A better-made repair kit that adds a +1 item bonus to the Repair check."
+    },
+    {
+      "id": "rope",
+      "item": {
+        "category": "gear",
+        "cost": { "amount": 5, "unit": "sp" },
+        "slots": { "hands": 2 },
+        "stats": { "bulk": 0.1, "hands": 2 }
+      },
+      "label": "Rope",
+      "summary": "Sturdy rope. The price is for 50 ft."
+    },
+    {
+      "id": "sack",
+      "item": {
+        "category": "gear",
+        "cost": { "amount": 1, "unit": "cp" },
+        "slots": { "hands": 1 },
+        "stats": { "bulk": 0.1, "hands": 1 }
+      },
+      "label": "Sack",
+      "summary": "Holds up to 8 Bulk. One holding 2 Bulk or less can be worn at the belt. Carry it with one hand, but moving things in or out takes two."
+    },
+    {
+      "id": "saddlebags",
+      "item": {
+        "category": "gear",
+        "cost": { "amount": 2, "unit": "sp" },
+        "slots": { "hands": 2 },
+        "stats": { "bulk": 0.1, "hands": 2 }
+      },
+      "label": "Saddlebags",
+      "summary": "A pair, each holding up to 3 Bulk, and the first 1 Bulk in each is free against your mount's limit. The light Bulk is for bags on a mount; carried or stowed by you they count as 1 Bulk."
+    },
+    {
+      "id": "scholarly-journal",
+      "item": {
+        "category": "gear",
+        "cost": { "amount": 6, "unit": "gp" },
+        "rarity": "uncommon",
+        "slots": { "hands": 1 },
+        "stats": { "bulk": 0.1, "hands": 1 }
+      },
+      "label": "Scholarly Journal",
+      "summary": "A folio on one narrow topic, such as vampires or a single city district. A minute spent reading it before a Recall Knowledge check on that topic gives a +1 item bonus. Uncommon."
+    },
+    {
+      "id": "scholarly-journal-compendium",
+      "item": {
+        "category": "gear",
+        "cost": { "amount": 30, "unit": "gp" },
+        "rarity": "uncommon",
+        "slots": { "hands": 2 },
+        "stats": { "bulk": 0.1, "hands": 2 }
+      },
+      "label": "Scholarly Journal (Compendium)",
+      "summary": "A bigger scholarly journal on one narrow topic, a deeper reference that gives a larger item bonus to Recall Knowledge on it after a minute's reading. Uncommon."
+    },
+    {
+      "id": "signal-whistle",
+      "item": {
+        "category": "gear",
+        "cost": { "amount": 8, "unit": "cp" },
+        "slots": { "hands": 1 },
+        "stats": { "bulk": 0, "hands": 1 }
+      },
+      "label": "Signal Whistle",
+      "summary": "A shrill whistle that carries clearly half a mile over open ground."
+    },
+    {
+      "id": "soap",
+      "item": {
+        "category": "gear",
+        "cost": { "amount": 2, "unit": "cp" },
+        "slots": { "hands": 1 },
+        "stats": { "bulk": 0, "hands": 1 }
+      },
+      "label": "Soap",
+      "summary": "A bar of plain soap."
+    },
+    {
+      "id": "spellbook-blank",
+      "item": {
+        "category": "gear",
+        "cost": { "amount": 1, "unit": "gp" },
+        "slots": { "hands": 1 },
+        "stats": { "bulk": 0.1, "hands": 1 }
+      },
+      "label": "Spellbook (Blank)",
+      "summary": "Blank pages holding up to 100 spells. Wizards usually start with one; other casters can use one to learn more spells."
+    },
+    {
+      "id": "spellcasting-1st-rank",
+      "item": { "category": "service", "cost": { "amount": 3, "unit": "gp" }, "service": true },
+      "label": "Spellcasting (1st rank)",
+      "summary": "A caster who knows the spell casts a 1st-rank spell for you. This is the base fee; add any cost the spell itself needs. Uncommon spells run at least double and slow casts (over a minute) a quarter more."
+    },
+    {
+      "id": "spellcasting-2nd-rank",
+      "item": { "category": "service", "cost": { "amount": 7, "unit": "gp" }, "service": true },
+      "label": "Spellcasting (2nd rank)",
+      "summary": "A caster who knows the spell casts a 2nd-rank spell for you. This is the base fee; add any cost the spell itself needs. Uncommon spells run at least double and slow casts (over a minute) a quarter more."
+    },
+    {
+      "id": "spellcasting-3rd-rank",
+      "item": { "category": "service", "cost": { "amount": 18, "unit": "gp" }, "service": true },
+      "label": "Spellcasting (3rd rank)",
+      "summary": "A caster who knows the spell casts a 3rd-rank spell for you. This is the base fee; add any cost the spell itself needs. Uncommon spells run at least double and slow casts (over a minute) a quarter more."
+    },
+    {
+      "id": "spellcasting-4th-rank",
+      "item": { "category": "service", "cost": { "amount": 40, "unit": "gp" }, "service": true },
+      "label": "Spellcasting (4th rank)",
+      "summary": "A caster who knows the spell casts a 4th-rank spell for you. This is the base fee; add any cost the spell itself needs. Uncommon spells run at least double and slow casts (over a minute) a quarter more."
+    },
+    {
+      "id": "spellcasting-5th-rank",
+      "item": { "category": "service", "cost": { "amount": 80, "unit": "gp" }, "service": true },
+      "label": "Spellcasting (5th rank)",
+      "summary": "A caster who knows the spell casts a 5th-rank spell for you. This is the base fee; add any cost the spell itself needs. Uncommon spells run at least double and slow casts (over a minute) a quarter more."
+    },
+    {
+      "id": "spellcasting-6th-rank",
+      "item": { "category": "service", "cost": { "amount": 160, "unit": "gp" }, "service": true },
+      "label": "Spellcasting (6th rank)",
+      "summary": "A caster who knows the spell casts a 6th-rank spell for you. This is the base fee; add any cost the spell itself needs. Uncommon spells run at least double and slow casts (over a minute) a quarter more."
+    },
+    {
+      "id": "spellcasting-7th-rank",
+      "item": { "category": "service", "cost": { "amount": 360, "unit": "gp" }, "service": true },
+      "label": "Spellcasting (7th rank)",
+      "summary": "A caster who knows the spell casts a 7th-rank spell for you. This is the base fee; add any cost the spell itself needs. Uncommon spells run at least double and slow casts (over a minute) a quarter more."
+    },
+    {
+      "id": "spellcasting-8th-rank",
+      "item": { "category": "service", "cost": { "amount": 720, "unit": "gp" }, "service": true },
+      "label": "Spellcasting (8th rank)",
+      "summary": "A caster who knows the spell casts a 8th-rank spell for you. This is the base fee; add any cost the spell itself needs. Uncommon spells run at least double and slow casts (over a minute) a quarter more."
+    },
+    {
+      "id": "spellcasting-9th-rank",
+      "item": { "category": "service", "cost": { "amount": 1800, "unit": "gp" }, "service": true },
+      "label": "Spellcasting (9th rank)",
+      "summary": "A caster who knows the spell casts a 9th-rank spell for you. This is the base fee; add any cost the spell itself needs. Uncommon spells run at least double and slow casts (over a minute) a quarter more."
+    },
+    {
+      "id": "spyglass",
+      "item": {
+        "category": "gear",
+        "cost": { "amount": 20, "unit": "gp" },
+        "slots": { "hands": 2 },
+        "stats": { "bulk": 0.1, "hands": 2 }
+      },
+      "label": "Spyglass",
+      "summary": "Lets you see things eight times as far as normal."
+    },
+    {
+      "id": "spyglass-fine",
+      "item": {
+        "category": "gear",
+        "cost": { "amount": 80, "unit": "gp" },
+        "slots": { "hands": 2 },
+        "stats": { "bulk": 0.1, "hands": 2 }
+      },
+      "label": "Spyglass (Fine)",
+      "summary": "A finer spyglass: +1 (item) on Perception rolls to see details at a distance."
+    },
+    {
+      "id": "stabling",
+      "item": { "category": "service", "cost": { "amount": 2, "unit": "cp" }, "service": true },
+      "label": "Stabling",
+      "summary": "A stall, feed and care for a mount. Price per day."
+    },
+    {
+      "id": "survey-map",
+      "item": {
+        "category": "gear",
+        "cost": { "amount": 10, "unit": "gp" },
+        "rarity": "uncommon",
+        "stats": { "bulk": 0.1 }
+      },
+      "label": "Survey Map",
+      "summary": "A detailed map of one place that adds a +1 item bonus to Survival checks and Recall Knowledge checks about that place. Uncommon."
+    },
+    {
+      "id": "survey-map-atlas",
+      "item": {
+        "category": "gear",
+        "cost": { "amount": 50, "unit": "gp" },
+        "rarity": "uncommon",
+        "slots": { "hands": 2 },
+        "stats": { "bulk": 0.1, "hands": 2 }
+      },
+      "label": "Survey Map (Atlas)",
+      "summary": "A bound set of survey maps covering a region, giving the same +1 item bonus to Survival and Recall Knowledge checks about places in it. Uncommon."
+    },
+    {
+      "id": "tack",
+      "item": { "category": "gear", "cost": { "amount": 4, "unit": "gp" }, "stats": { "bulk": 1 } },
+      "label": "Tack",
+      "summary": "A saddle, bit, bridle and stirrups to outfit a riding animal. Odd shapes may need special tack. The Bulk is for tack worn by the animal; carried, it is 2."
+    },
+    {
+      "id": "ten-foot-pole",
+      "item": {
+        "category": "gear",
+        "cost": { "amount": 1, "unit": "cp" },
+        "slots": { "hands": 2 },
+        "stats": { "bulk": 1, "hands": 2 }
+      },
+      "label": "Ten-Foot Pole",
+      "summary": "A long pole you hold in both hands to Seek in a square up to 10 ft away. Too flimsy to use as a weapon."
+    },
+    {
+      "id": "tent-four-person",
+      "item": { "category": "gear", "cost": { "amount": 5, "unit": "gp" }, "stats": { "bulk": 1 } },
+      "label": "Tent (Four-Person)",
+      "summary": "A canvas shelter that sleeps four."
+    },
+    {
+      "id": "tent-pavilion",
+      "item": { "category": "gear", "cost": { "amount": 40, "unit": "gp" }, "stats": { "bulk": 12 } },
+      "label": "Tent (Pavilion)",
+      "summary": "A large tent with room for a crowd, from a feast to a field hospital."
+    },
+    {
+      "id": "tent-pup",
+      "item": { "category": "gear", "cost": { "amount": 8, "unit": "sp" }, "stats": { "bulk": 0.1 } },
+      "label": "Tent (Pup)",
+      "summary": "A small shelter for one or two sleepers."
+    },
+    {
+      "id": "thieves-toolkit",
+      "item": { "category": "tool", "cost": { "amount": 3, "unit": "gp" }, "stats": { "bulk": 0.1 } },
+      "label": "Thieves' Toolkit",
+      "summary": "Lock picks and fine tools, needed to Pick Locks and Disable some Devices with Thievery. Broken picks are swapped for replacement picks without a Repair. Drawn as part of using it when worn; one hand worn, two held."
+    },
+    {
+      "id": "thieves-toolkit-infiltrator",
+      "item": { "category": "tool", "cost": { "amount": 50, "unit": "gp" }, "stats": { "bulk": 0.1 } },
+      "label": "Thieves' Toolkit (Infiltrator)",
+      "summary": "A finer toolkit that gives +1 (item) to rolls to Pick Locks and Disable Devices."
+    },
+    {
+      "id": "thieves-toolkit-infiltrator-picks",
+      "item": { "category": "tool", "cost": { "amount": 3, "unit": "gp" }, "stats": { "bulk": 0.1 } },
+      "label": "Thieves' Toolkit (Infiltrator Picks)",
+      "summary": "A fresh set of picks for an infiltrator thieves' toolkit."
+    },
+    {
+      "id": "thieves-toolkit-replacement-picks",
+      "item": { "category": "tool", "cost": { "amount": 3, "unit": "sp" }, "stats": { "bulk": 0.1 } },
+      "label": "Thieves' Toolkit (Replacement Picks)",
+      "summary": "A fresh set of picks for a thieves' toolkit whose picks have broken."
+    },
+    {
+      "id": "toll",
+      "item": { "category": "service", "cost": { "amount": 1, "unit": "cp" }, "service": true },
+      "label": "Toll",
+      "summary": "A fee to cross a bridge, gate or road."
+    },
+    {
+      "id": "tool-long",
+      "item": {
+        "category": "gear",
+        "cost": { "amount": 1, "unit": "gp" },
+        "slots": { "hands": 2 },
+        "stats": { "bulk": 1, "hands": 2 }
+      },
+      "label": "Tool (Long)",
+      "summary": "Any basic two-handed hand tool with no adventuring use, such as a hoe, shovel or sledgehammer. As an improvised weapon it deals 1d6, with the type the GM sets."
+    },
+    {
+      "id": "tool-short",
+      "item": {
+        "category": "gear",
+        "cost": { "amount": 4, "unit": "sp" },
+        "slots": { "hands": 1 },
+        "stats": { "bulk": 0.1, "hands": 1 }
+      },
+      "label": "Tool (Short)",
+      "summary": "Any basic one-handed hand tool with no adventuring use, such as a hand drill, ice hook or trowel. As an improvised weapon it deals 1d4, with the type the GM sets."
+    },
+    {
+      "id": "torch",
+      "item": {
+        "category": "gear",
+        "cost": { "amount": 1, "unit": "cp" },
+        "slots": { "hands": 1 },
+        "stack": 99,
+        "stats": { "bulk": 0.1, "hands": 1 }
+      },
+      "label": "Torch",
+      "summary": "Bright light in a 20 ft radius and dim light 20 ft beyond, for 1 hour. As an improvised weapon it deals 1d4 bludgeoning plus 1 fire."
+    },
+    {
+      "id": "transportation-caravan",
+      "item": { "category": "service", "cost": { "amount": 3, "unit": "cp" }, "service": true },
+      "label": "Transportation (Caravan)",
+      "summary": "A seat on a caravan, standard travel with no amenities. Price per 5 miles."
+    },
+    {
+      "id": "transportation-carriage",
+      "item": { "category": "service", "cost": { "amount": 2, "unit": "sp" }, "service": true },
+      "label": "Transportation (Carriage)",
+      "summary": "Hire of a carriage, standard travel with no amenities. Price per 5 miles."
+    },
+    {
+      "id": "transportation-ferry-or-riverboat",
+      "item": { "category": "service", "cost": { "amount": 4, "unit": "cp" }, "service": true },
+      "label": "Transportation (Ferry or Riverboat)",
+      "summary": "Passage on a ferry or riverboat, with no amenities. Price per 5 miles."
+    },
+    {
+      "id": "transportation-sailing-ship",
+      "item": { "category": "service", "cost": { "amount": 6, "unit": "cp" }, "service": true },
+      "label": "Transportation (Sailing Ship)",
+      "summary": "Passage on a sailing ship, with no amenities. Price per 5 miles."
+    },
+    {
+      "id": "waterskin",
+      "item": {
+        "category": "gear",
+        "cost": { "amount": 5, "unit": "cp" },
+        "slots": { "hands": 1 },
+        "stats": { "bulk": 0.1, "hands": 1 }
+      },
+      "label": "Waterskin",
+      "summary": "Full, it holds about a day's water for a Small or Medium creature."
+    },
+    {
+      "id": "wheelchair",
+      "item": { "category": "assistive", "cost": { "amount": 5, "unit": "sp" }, "stats": { "bulk": 2 } },
+      "label": "Wheelchair",
+      "summary": "A common chair for daily life, built for everyday use rather than strenuous activity. It comes in sizes to suit any body."
+    },
+    {
+      "id": "wheelchair-chair-storage",
+      "item": { "category": "assistive", "cost": { "amount": 1, "unit": "gp" }, "stats": { "bulk": 0 } },
+      "label": "Wheelchair (Chair Storage)",
+      "summary": "Storage fitted to a wheelchair. The first 2 Bulk stowed in it does not count against your limit. With a backpack too, only 2 Bulk in total goes free."
+    },
+    {
+      "id": "wheelchair-travelers-chair",
+      "item": { "category": "assistive", "cost": { "amount": 5, "unit": "gp" }, "stats": { "bulk": 3 } },
+      "label": "Wheelchair (Traveler's Chair)",
+      "summary": "A chair built for adventuring, with small mechanisms for stairs, ladders and uneven ground. Climbing stairs is still difficult terrain, as for anyone."
+    },
+    {
+      "id": "writing-set",
+      "item": {
+        "category": "tool",
+        "cost": { "amount": 1, "unit": "gp" },
+        "slots": { "hands": 2 },
+        "stats": { "bulk": 0.1, "hands": 2 }
+      },
+      "label": "Writing Set",
+      "summary": "Paper, parchment, ink, a quill, sealing wax and a seal, for drafting letters and scribing scrolls."
+    },
+    {
+      "id": "writing-set-extra-ink-and-paper",
+      "item": { "category": "tool", "cost": { "amount": 1, "unit": "sp" }, "stats": { "bulk": 0.1 } },
+      "label": "Writing Set (Extra Ink and Paper)",
+      "summary": "A refill of ink and paper for a writing set that has run low."
+    }
+  ]
+}

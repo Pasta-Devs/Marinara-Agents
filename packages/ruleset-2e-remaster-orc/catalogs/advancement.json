@@ -163,6 +163,7 @@
     },
     {
       "filters": { "class_ids": ["bard"], "kind": "feature", "level": 13 },
+      "grants": { "sets": { "armor_rank": "expert" } },
       "id": "bard-13-expert",
       "label": "Light armor expertise (13th level)",
       "rows": [{ "list": "training", "values": { "name": "Unarmored defense and light armor", "rank": "expert" } }],
@@ -371,6 +372,7 @@
     },
     {
       "filters": { "class_ids": ["cleric"], "kind": "feature", "level": 13 },
+      "grants": { "sets": { "armor_rank": "expert" } },
       "id": "cleric-13-expert",
       "label": "Divine defense (13th level)",
       "rows": [{ "list": "training", "values": { "name": "Unarmored defense", "rank": "expert" } }],
@@ -463,6 +465,7 @@
     },
     {
       "filters": { "doctrine_ids": ["cleric-01-doctrine-warpriest"], "kind": "feature", "level": 13 },
+      "grants": { "sets": { "armor_rank": "expert" } },
       "id": "cleric-warpriest-13-expert",
       "label": "Divine defense (13th level)",
       "rows": [{ "list": "training", "values": { "name": "Light armor and medium armor", "rank": "expert" } }],
@@ -752,6 +755,7 @@
     },
     {
       "filters": { "class_ids": ["druid"], "kind": "feature", "level": 13 },
+      "grants": { "sets": { "armor_rank": "expert" } },
       "id": "druid-13-expert",
       "label": "Medium armor expertise (13th level)",
       "rows": [
@@ -898,7 +902,7 @@
     },
     {
       "filters": { "class_ids": ["fighter"], "kind": "feature", "level": 11 },
-      "grants": { "sets": { "class_dc_rank": "expert" } },
+      "grants": { "sets": { "armor_rank": "expert", "class_dc_rank": "expert" } },
       "id": "fighter-11-expert",
       "label": "Armor expertise and Fighter expertise (11th level)",
       "rows": [
@@ -961,6 +965,7 @@
     },
     {
       "filters": { "class_ids": ["fighter"], "kind": "feature", "level": 17 },
+      "grants": { "sets": { "armor_rank": "master" } },
       "id": "fighter-17-master",
       "label": "Armor mastery (17th level)",
       "rows": [
@@ -1215,6 +1220,7 @@
     },
     {
       "filters": { "class_ids": ["ranger"], "kind": "feature", "level": 11 },
+      "grants": { "sets": { "armor_rank": "expert" } },
       "id": "ranger-11-expert",
       "label": "Medium armor expertise (11th level)",
       "rows": [
@@ -1278,6 +1284,7 @@
     },
     {
       "filters": { "class_ids": ["ranger"], "kind": "feature", "level": 19 },
+      "grants": { "sets": { "armor_rank": "master" } },
       "id": "ranger-19-master",
       "label": "Medium armor mastery (19th level)",
       "rows": [
@@ -1787,6 +1794,7 @@
     },
     {
       "filters": { "class_ids": ["rogue"], "kind": "feature", "level": 13 },
+      "grants": { "sets": { "armor_rank": "expert" } },
       "id": "rogue-13-expert",
       "label": "Light armor expertise (13th level)",
       "rows": [{ "list": "training", "values": { "name": "Unarmored defense and light armor", "rank": "expert" } }],
@@ -1820,7 +1828,7 @@
     },
     {
       "filters": { "class_ids": ["rogue"], "kind": "feature", "level": 19 },
-      "grants": { "sets": { "class_dc_rank": "master" } },
+      "grants": { "sets": { "armor_rank": "master", "class_dc_rank": "master" } },
       "id": "rogue-19-master",
       "label": "Light armor mastery and Master strike (19th level)",
       "rows": [{ "list": "training", "values": { "name": "Unarmored defense and light armor", "rank": "master" } }],
@@ -1844,6 +1852,7 @@
         "kind": "feature",
         "level": 13
       },
+      "grants": { "sets": { "armor_rank": "expert" } },
       "id": "rogue-ruffian-13-expert",
       "label": "Ruffian armor (13th level)",
       "rows": [{ "list": "training", "values": { "name": "Medium armor", "rank": "expert" } }],
@@ -1855,6 +1864,7 @@
         "kind": "feature",
         "level": 19
       },
+      "grants": { "sets": { "armor_rank": "master" } },
       "id": "rogue-ruffian-19-master",
       "label": "Ruffian armor (19th level)",
       "rows": [{ "list": "training", "values": { "name": "Medium armor", "rank": "master" } }],
@@ -4736,6 +4746,7 @@
     },
     {
       "filters": { "class_ids": ["witch"], "kind": "feature", "level": 13 },
+      "grants": { "sets": { "armor_rank": "expert" } },
       "id": "witch-13-expert",
       "label": "Defensive robes (13th level)",
       "rows": [{ "list": "training", "values": { "name": "Unarmored defense", "rank": "expert" } }],
@@ -5040,6 +5051,7 @@
     },
     {
       "filters": { "class_ids": ["wizard"], "kind": "feature", "level": 13 },
+      "grants": { "sets": { "armor_rank": "expert" } },
       "id": "wizard-13-expert",
       "label": "Defensive robes (13th level)",
       "rows": [{ "list": "training", "values": { "name": "Unarmored defense", "rank": "expert" } }],
