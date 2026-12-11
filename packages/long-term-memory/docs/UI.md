@@ -451,7 +451,8 @@ the list to a branch's history, and the destination stays the whole chat.
 Messages hidden from the AI are read like visible ones, so a chat that hides its summarised messages still lists them;
 only messages hidden from some characters and command-only messages are skipped. Messages you hid by hand are not
 listed in Sources at all: only the Hidden messages window below shows them, and to import them you unhide them first, which
-returns them to the list as ordinary message rows. While the viewed chat has messages you hid by hand, a Hidden messages (n) button
+returns them to the list as ordinary message rows (a message with an empty body is the exception: the dialog lists it, but
+Sources skips empty messages, so it does not come back). While the viewed chat has messages you hid by hand, a Hidden messages (n) button
 sits above the list. It opens a dialog with one line for each whole run ("Messages 18-28", "Message 73"), each with a
 tick and its own Unhide from AI, a Select all and an Unhide selected (n). The lines come from the package's read-only
 `GET /hand-hidden-messages/:chatId`; the unhide is the Engine's own `PATCH /api/chats/:id/messages/bulk-hidden`, sent
