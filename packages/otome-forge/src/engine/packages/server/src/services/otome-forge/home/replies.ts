@@ -4,7 +4,11 @@
 // The prompts are in S/prompts.ts. Here: the reply shapes, and the check the repair turn names (S/home/lines.ts,
 // S/home/note.ts, and the care note's S/care/care-note.ts): a question mark in any script.
 import { z, type ZodType } from "zod";
-import type { KittyLines, PinballLines } from "../../../../../client/src/features/otome-forge/shared/api-types.js";
+import type {
+  CookLines,
+  KittyLines,
+  PinballLines,
+} from "../../../../../client/src/features/otome-forge/shared/api-types.js";
 import { NOTE_TEXT_MAX, type TimeOfDay } from "../../../../../client/src/features/otome-forge/shared/home.js";
 
 /** A question mark in any script P15 and P16 may write: neither the note nor a line asks one. */
@@ -28,6 +32,7 @@ const pinball = z.object({
   lose: lines,
   draw: lines,
 });
+const cook = z.object({ start: lines, hit: lines, miss: lines, burnt: lines, fine: lines, delicious: lines });
 
 type Times = Record<TimeOfDay, string[]>;
 
@@ -47,6 +52,8 @@ export interface LinePackReply {
   kitty?: KittyLines | null;
   /** 0.66.0: Pinball's lines, written with the claw lines. */
   pinball?: PinballLines | null;
+  /** #2722: Cook together's lines, written with the claw lines. */
+  cook?: CookLines | null;
 }
 
 export const LinePackReplySchema: ZodType<LinePackReply> = z.object({
@@ -58,20 +65,23 @@ export const LinePackReplySchema: ZodType<LinePackReply> = z.object({
   claw: claw.nullable().optional(),
   kitty: kitty.nullable().optional(),
   pinball: pinball.nullable().optional(),
+  cook: cook.nullable().optional(),
 });
 
 /**
- * One game's lines alone, for a fixed pack written before them (S/home/lines.ts writeGameLines): Kitty Cards' (0.35.0)
- * or Pinball's (0.66.0). The job asks for one; the other is absent.
+ * One game's lines alone, for a fixed pack written before them (S/home/lines.ts writeGameLines): Kitty Cards' (0.35.0),
+ * Pinball's (0.66.0) or Cook together's (#2722). The job asks for one; the others are absent.
  */
 export interface GameLinesReply {
   kitty?: KittyLines;
   pinball?: PinballLines;
+  cook?: CookLines;
 }
 
 export const GameLinesReplySchema: ZodType<GameLinesReply> = z.object({
   kitty: kitty.optional(),
   pinball: pinball.optional(),
+  cook: cook.optional(),
 });
 
 // ── P16's reply: the message of the day (the prompt: S/prompts.ts noteMessages) ──

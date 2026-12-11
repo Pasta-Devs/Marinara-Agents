@@ -17,7 +17,7 @@ import type { McQuizAnswers, McSheet } from "./mc-quiz";
 import type { ReadHimPaid } from "./read-him";
 import type { NotebookEntry, ReadMePaid } from "./read-me";
 import type { TarotPaid } from "./tarot";
-import type { ClawLineKind, KittyLineKind, PinballLineKind, TapZone, TimeOfDay } from "./home";
+import type { ClawLineKind, CookLineKind, KittyLineKind, PinballLineKind, TapZone, TimeOfDay } from "./home";
 import type { FigurinePicture, GiftId } from "./shop";
 import type { PlayerSticker } from "./stickers";
 import type { ChapterWardrobe } from "./wardrobe";
@@ -687,8 +687,12 @@ export interface StageLines {
 export type ClawLines = Record<ClawLineKind, string[]>;
 export type KittyLines = Record<KittyLineKind, string[]>;
 export type PinballLines = Record<PinballLineKind, string[]>;
+export type CookLines = Record<CookLineKind, string[]>;
 
-/** Lines written with his first stage pack: generic rough-day comfort, the Claw Machine's, Kitty Cards' and Pinball's. */
+/**
+ * Lines written with his first stage pack: generic rough-day comfort, the Claw Machine's, Kitty Cards', Pinball's and
+ * Cook together's.
+ */
 export interface FixedLines {
   comfort: string[];
   claw: ClawLines;
@@ -696,6 +700,8 @@ export interface FixedLines {
   kitty?: KittyLines;
   /** 0.66.0: absent in a pack written before Pinball's lines (the client plays the catalog's). */
   pinball?: PinballLines;
+  /** #2722: absent in a pack written before Cook together's lines (the client plays the catalog's). */
+  cook?: CookLines;
   at: string;
   /** #2152: the content it was written under, as StageLines.contract; its claw lines serve by the same rule. */
   contract?: string;

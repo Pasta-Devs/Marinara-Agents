@@ -129,6 +129,14 @@ function packReply(name = "Kai") {
       lose: lines(`${name} pinball lose`, 3),
       draw: lines(`${name} pinball draw`, 2),
     },
+    cook: {
+      start: lines(`${name} cook start`, 2),
+      hit: lines(`${name} cook hit`, 3),
+      miss: lines(`${name} cook miss`, 3),
+      burnt: lines(`${name} cook burnt`, 2),
+      fine: lines(`${name} cook fine`, 2),
+      delicious: lines(`${name} cook delicious`, 2),
+    },
   };
 }
 const packName = (messages: Messages) => /Home lines of ([^,]+),/.exec(system(messages))?.[1] ?? "Kai";

@@ -3,8 +3,8 @@
 // ──────────────────────────────────────────────
 // GET  /runs/:run/hearth                              → HearthView: whether it is unlocked, the guests and who is at
 //                                                       home (with his look and faces, as Home stands him up, and
-//                                                       whether a rupture stands with him, with his cold lines), the
-//                                                       room's design and the pieces she owns, the painted room and
+//                                                       whether a rupture stands with him, with his cold lines, and
+//                                                       #2722 his own Cook together lines), the room's design and the pieces she owns, the painted room and
 //                                                       whether it still shows the room, today's letter while it
 //                                                       waits and the opened ones, today's capped earnings, and the
 //                                                       home scenes not read to their end. Before the unlock it
@@ -30,9 +30,12 @@
 // POST /runs/:run/hearth/visit {li, mood}             → {key, resumed}: a home scene with him, made with no model call;
 //                                                       the reader writes it (ONE model call) through the chapter
 //                                                       routes (S/routes/story.ts) under its key
-// Reading the Hearth calls no model and paints nothing: it only queues, free, the cut-outs of the guest at home, as a
-// Home read does. His cold lines are read from the pack he has (S/home/lines.ts linesView, which queues nothing), so
-// Cook together never reads GET /play, whose read queues plush drawings, Kitty Cards lines and kitten paints.
+// Reading the Hearth paints nothing and never waits for a model: it queues, free, the cut-outs of the guest at home, as
+// a Home read does, and (#2722), for each guest whose fixed pack was written before Cook together's lines, the one
+// background job that writes only those (S/home/lines.ts ensureGameLines: 1 call per love interest, once). His cold
+// lines and his Cook together lines are read from the pack he has (S/home/lines.ts linesView and servableFixed, which
+// queue nothing), so Cook together never reads GET /play, whose read queues plush drawings, the other games' lines and
+// kitten paints.
 // Every POST answers 409 `locked` before the Hearth is unlocked, for a love interest who is no guest yet or whose
 // grievance with her stands, and once the story has ended (S/routes/ended.ts: an ended story's Hearth only opens to
 // look at). The paints answer 503 `no-connection` without an image connection; the letter may fail as any model call
@@ -66,7 +69,7 @@ import {
   waitingLetter,
 } from "../hearth/hearth.js";
 import { drawingPrompt, openLetter, paintDrawingNow, toLetterView } from "../hearth/letters.js";
-import { linesView } from "../home/lines.js";
+import { ensureGameLines, linesView, servableFixed } from "../home/lines.js";
 import { paintRoomNow, roomArtPrompt, roomArtView } from "../hearth/room-art.js";
 import {
   OtomeForgeError,
@@ -131,8 +134,10 @@ export async function hearthView(
   const guest = guestAtHome(state);
   const unit = guest ? run.units.find((entry) => entry.id === guest) : undefined;
   const guestState = guest ? state.lis[guest] : undefined;
-  // Cook together's cold lines, read as GET /play reads them and with nothing queued.
+  // Cook together's cold lines, read as GET /play reads them and with nothing queued, and (#2722) his own lines for
+  // it, none during a rupture (he says a cold line instead).
   const lines = unit && guestState ? linesView(unit, guestState, world.content) : null;
+  const cookLines = unit && lines && !lines.rupture ? servableFixed(unit, world.content)?.cook : undefined;
   const [standing, scenes] = await Promise.all([
     unit ? himAtHome(deps, runId, world, unit, run.player) : { look: null, faces: {} },
     // A scene's mood is on its chapter; there is one open scene a guest at most.
@@ -155,6 +160,7 @@ export async function hearthView(
     ...standing,
     rupture: lines?.rupture ?? false,
     cold: lines?.cold ?? [],
+    ...(cookLines ? { cookLines } : {}),
     design,
     pieces,
     art: roomArtView(runId, hearth, design),
@@ -179,6 +185,16 @@ export const registerHearthRoutes: RegisterRoutes = (router, deps) => {
       const { runId } = runParam(request);
       const run = await readRun(store, runId);
       if (!run) throw runNotFound();
+      // #2722: a guest's fixed pack from before Cook together's lines gains them in the background; until then the
+      // game plays the catalog's. An ended story writes no more.
+      const guests = hearthGuests(run.state).map((guest) => guest.li);
+      if (!run.state.ended && guests.length)
+        void ensureGameLines(deps, runId, guests, "cook", { debugMode: debugModeOf(request) }).catch((error: unknown) =>
+          deps.runtime.logger.warn(
+            "[otome-forge] cook lines not queued: %s",
+            error instanceof Error ? error.message : String(error),
+          ),
+        );
       return hearthView(deps, runId, run, forgeDayKey(Date.now()));
     }),
   );

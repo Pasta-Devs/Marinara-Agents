@@ -4,8 +4,9 @@
 // figure (.of-figure), activity cards, meters and note paper it reuses.
 // ──────────────────────────────────────────────
 // The page scrolls like Games; nothing in it is wider than the stage. The room is a size container, so the figure's
-// own cqw / cqh are the room's. Cook together's marker is moved by the game (an inline style each frame), never by an
-// animation, so the reduced-motion rules leave it to the game, which then moves it in steps (CookTogether.tsx).
+// own cqw / cqh are the room's. What moves in Cook together (the marker, the pour, the plate, the time bars) is moved by
+// the game (an inline style each frame), never by an animation, so the reduced-motion rules leave it to the game, which
+// then moves it in steps, or (the plate) not at all (CookTogether.tsx).
 import { PALETTE } from "../../theme/tokens";
 
 const R = ".of-root";
@@ -157,7 +158,78 @@ ${R} .of-cook-press {
   align-self: stretch; min-height: 56px; font-size: 1.1rem; touch-action: manipulation;
   -webkit-user-select: none; user-select: none;
 }
+/* Season's button is held down: no callout or selection on a long press. */
+${R} .of-cook-hold { -webkit-touch-callout: none; }
 ${R} .of-cook-hint { text-align: center; }
+/* #2722: the dish and the Sound and Vibration toggles share a line while a round plays. */
+${R} .of-cook-bar { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+${R} .of-cook-toggles { display: flex; flex: none; gap: 6px; }
+/* Each step's picture, one height for all five, so the status line and the control stay put from step to step. Every
+   picture is decoration for what the control and the status line say in words; the step moves what moves (inline
+   styles), never an animation. */
+${R} .of-cook-stage {
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; min-height: 96px;
+}
+${R} .of-cook-stage > .of-cook-track { align-self: stretch; }
+/* The time left once a timed step has begun. */
+${R} .of-cook-time {
+  align-self: stretch; height: 6px; margin-inline: 4px; overflow: hidden; border-radius: 999px;
+  background: var(--of-input-bg); box-shadow: inset 0 0 0 1px var(--of-border);
+}
+${R} .of-cook-time-left { display: block; height: 100%; inline-size: 100%; background: var(--of-champagne-text); }
+/* Chop: a vegetable on the board, cut into a slice a chop. */
+${R} .of-cook-board {
+  display: flex; align-self: stretch; align-items: center; gap: 1px; height: 56px; padding: 10px 14px;
+  border-radius: 14px; cursor: pointer; touch-action: manipulation; -webkit-user-select: none; user-select: none;
+  background: linear-gradient(180deg, #d8ab79, #b98d62); box-shadow: inset 0 -3px 0 rgb(0 0 0 / 0.14);
+}
+${R} .of-cook-slice {
+  flex: 1 1 0; height: 26px; border-radius: 8px; background: linear-gradient(180deg, #f6a25c, #e0763b);
+  box-shadow: inset 0 -2px 0 rgb(0 0 0 / 0.12);
+}
+${R} .of-cook-slice[data-cut] { height: 22px; margin-inline: 2px; rotate: -10deg; }
+/* Stir: the pot seen from above, its rim filling (a full ring is every turn asked for) and the spoon where it was. */
+${R} .of-cook-pot {
+  position: relative; width: 96px; aspect-ratio: 1; border-radius: 50%; cursor: grab; touch-action: none;
+  -webkit-user-select: none; user-select: none;
+  background: conic-gradient(${PALETTE.champagne} calc(var(--of-stir, 0) * 1turn), var(--of-input-bg) 0);
+  box-shadow: 0 0 0 1px var(--of-border-strong), 0 4px 10px rgb(0 0 0 / 0.2);
+}
+${R} .of-cook-soup {
+  position: absolute; inset: 8px; border-radius: 50%; background: radial-gradient(circle, #f1c47e, #cf8443);
+  box-shadow: inset 0 2px 6px rgb(0 0 0 / 0.25);
+}
+${R} .of-cook-spoon { position: absolute; inset: 0; pointer-events: none; }
+${R} .of-cook-spoon::after {
+  content: ""; position: absolute; top: 50%; left: 50%; width: 14px; height: 14px; margin: -7px; border-radius: 50%;
+  translate: 28px 0; background: var(--of-text); box-shadow: 0 0 0 2px var(--of-surface-solid);
+}
+/* Season: the pour fills the meter toward its band; the marker is the level. */
+${R} .of-cook-fill {
+  position: absolute; inset-block: 3px; inset-inline-start: 0; inline-size: 0; border-radius: 999px;
+  background: color-mix(in srgb, var(--of-text) 28%, transparent);
+}
+/* Plate: the counter, the pan at its left end, the plate sliding along it and the dish (lifted while held). Placed
+   from the left in any writing direction, as the arrow keys move the dish. */
+${R} .of-cook-counter {
+  position: relative; align-self: stretch; height: 80px; border-radius: 14px; overflow: clip; touch-action: none;
+  -webkit-user-select: none; user-select: none; background: var(--of-input-bg);
+  box-shadow: inset 0 0 0 1px var(--of-border-strong), inset 0 -18px 0 rgb(0 0 0 / 0.08);
+}
+${R} .of-cook-pan, ${R} .of-cook-plate, ${R} .of-cook-dish { position: absolute; translate: -50% 0; }
+${R} .of-cook-pan {
+  bottom: 12px; width: 16%; height: 12px; border-radius: 0 0 10px 10px; background: #3d3a44;
+}
+${R} .of-cook-plate {
+  bottom: 8px; width: 24%; height: 14px; border-radius: 50%; background: #fbf7f2;
+  box-shadow: inset 0 0 0 3px #e4dccf, 0 2px 4px rgb(0 0 0 / 0.25);
+}
+${R} .of-cook-dish {
+  bottom: 18px; width: 13%; max-width: 64px; aspect-ratio: 2 / 1; border-radius: 50% 50% 40% 40% / 70% 70% 30% 30%;
+  cursor: grab; background: linear-gradient(180deg, #f3dcaa, ${PALETTE.champagne});
+  box-shadow: 0 0 0 1.5px var(--of-surface-solid), 0 2px 4px rgb(0 0 0 / 0.3);
+}
+${R} .of-cook-dish[data-held] { bottom: 40px; cursor: grabbing; box-shadow: 0 0 0 1.5px var(--of-text), 0 10px 12px rgb(0 0 0 / 0.3); }
 
 /* Letters: today's, sealed; the one being read, on the note's paper (its own ink in both looks); the kept ones. */
 ${R} .of-hearth-letter-sealed {
