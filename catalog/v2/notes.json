@@ -452,6 +452,12 @@
     "long-term-memory": {
       "versions": [
         {
+          "version": "1.6.23",
+          "date": "2026-12-12",
+          "notes": "- Sources, Chat Messages no longer lists the messages you hid from the AI by hand. They appear only in the Hidden messages window for the chat or branch you are viewing, where you can unhide them, and an unhidden message is listed like any other.",
+          "highlight": false
+        },
+        {
           "version": "1.6.22",
           "date": "2026-12-10",
           "notes": "- The Vault's \"need fixing\" bar now goes away on its own once the background reindex has finished, and no longer asks for a reindex after a change that left the memories' text as it was, such as restoring a rejected suggestion.",
@@ -563,12 +569,6 @@
           "version": "1.6.4",
           "date": "2026-11-19",
           "notes": "- Read from, the choice between reading messages or finished summaries in the background, can be set once for every chat in Memory Settings under \"Memories from chats\". A chat follows it until you pick its own in Chat Settings, and \"Use the default for all chats\" there goes back. The default stays Messages, so no chat changes until you pick Summaries.",
-          "highlight": false
-        },
-        {
-          "version": "1.6.3",
-          "date": "2026-11-16",
-          "notes": "- A chat can read its summaries instead of its messages in the background. Set \"Read from\" to Summaries in Chat Settings under \"Memories from this chat\". A summary is read once it covers a finished stretch, and one that keeps changing stays in Sources. The default stays Messages, so no chat changes until you pick Summaries.",
           "highlight": false
         }
       ]
