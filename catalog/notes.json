@@ -746,9 +746,15 @@
     "otome-forge": {
       "versions": [
         {
-          "version": "0.74.0",
+          "version": "0.74.1",
           "date": "2026-12-11",
           "notes": "- Date keepsakes, hangout mementos and Photo Shoot photos now have their prompt written the way a story key image's is, in 1 call on the Image prompts connection (Messages unless you chose another). On NovelAI V4 or newer, each person in them gets a character prompt of their own with their look, expression and pose, what must not show on them, and where they stand, so the people in a picture no longer trade hair, eyes or clothes. A Memory, a couple portrait or a Tarot card with two people in it also puts each person's look in a character prompt of their own. Prompt review shows each person's prompt as a paragraph of its own, which you can edit.\n- The Photo Shoot made no model call before. It now writes each photo's prompt from your picks, prompt review shows that prompt, and the photo is painted from the one you review.",
+          "highlight": false
+        },
+        {
+          "version": "0.74.0",
+          "date": "2026-12-11",
+          "notes": "- Each Cook together step is now a game of its own: tap the board to chop, circle the pot with your finger or mouse to stir, hold to pour the seasoning and let go in the bright band, press in the bright zone to cook (the old game), and drag the dish onto a sliding plate. Flip is now Cook. Every step says what to do and plays by keyboard and screen reader too. Under reduced motion the meters move in steps and the plate stands still. Fine and delicious dishes need the same number of good steps, and the pay is unchanged.\n- Your love interest reacts in Cook together with their own lines, written ahead with their other lines and read aloud with voices on. In a story from before this version, opening your Hearth writes them in the background, 1 call per love interest who can be home with you; until then they say stock lines. The game also has Sound and Vibration switches.",
           "highlight": true
         },
         {
@@ -858,12 +864,6 @@
           "date": "2026-12-07",
           "notes": "- 5★ Memory banner artwork (both on initial banner creation and when repainted or opened) now dresses the featured love interest and protagonist in the banner's 5★ outfits rather than whatever outfits are currently equipped at home. During banner creation, the rotation's His Wardrobe and My Wardrobe 5★ looks paint before the Memories banner so their painted 5★ cut-outs are used as references; welcome banners dress the newcomer in their welcome banner's 5★ look.\n- Bought figurines in the Shop (and on the Wardrobe shelf) now have a **Repaint** button to reroll their image. While repainting or if a repaint fails, the current figurine stays on screen; once the new figurine lands, its transparent cut-out is generated and the replaced image is cleaned up.",
           "highlight": true
-        },
-        {
-          "version": "0.61.1",
-          "date": "2026-12-06",
-          "notes": "- Alternative form look prompts now enforce a single centered figure (`solo, single character`, anti-side-by-side negatives, and an explicit single-figure reference instruction) and omit the character's original base appearance tags when a likeness reference is attached, so image models paint only the alternative form instead of placing the original look next to it.\n- The protagonist's portrait in **Your cast**, **Your bible**, and Date Night's look picker now uses the ready transparent cut-out instead of the raw chroma-matte image, removing the bright neon green background behind the protagonist's avatar.",
-          "highlight": false
         }
       ]
     },

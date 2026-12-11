@@ -341,6 +341,10 @@ export const FixedLinesSchema: ZodType<FixedLines> = z.object({
       draw: LineList,
     })
     .optional(),
+  // #2722: optional, so a pack written before Cook together's lines still reads.
+  cook: z
+    .object({ start: LineList, hit: LineList, miss: LineList, burnt: LineList, fine: LineList, delicious: LineList })
+    .optional(),
   at: z.string(),
   contract: z.string().max(40).optional(),
 });

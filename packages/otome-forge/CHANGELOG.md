@@ -1,9 +1,14 @@
 # Otome Hearth release notes
 
-## 0.74.0 — 2026-12-11
+## 0.74.1 — 2026-12-11
 
 - Date keepsakes, hangout mementos and Photo Shoot photos now have their prompt written the way a story key image's is, in 1 call on the Image prompts connection (Messages unless you chose another). On NovelAI V4 or newer, each person in them gets a character prompt of their own with their look, expression and pose, what must not show on them, and where they stand, so the people in a picture no longer trade hair, eyes or clothes. A Memory, a couple portrait or a Tarot card with two people in it also puts each person's look in a character prompt of their own. Prompt review shows each person's prompt as a paragraph of its own, which you can edit.
 - The Photo Shoot made no model call before. It now writes each photo's prompt from your picks, prompt review shows that prompt, and the photo is painted from the one you review.
+
+## 0.74.0 — 2026-12-11
+
+- Each Cook together step is now a game of its own: tap the board to chop, circle the pot with your finger or mouse to stir, hold to pour the seasoning and let go in the bright band, press in the bright zone to cook (the old game), and drag the dish onto a sliding plate. Flip is now Cook. Every step says what to do and plays by keyboard and screen reader too. Under reduced motion the meters move in steps and the plate stands still. Fine and delicious dishes need the same number of good steps, and the pay is unchanged.
+- Your love interest reacts in Cook together with their own lines, written ahead with their other lines and read aloud with voices on. In a story from before this version, opening your Hearth writes them in the background, 1 call per love interest who can be home with you; until then they say stock lines. The game also has Sound and Vibration switches.
 
 ## 0.73.2 — 2026-12-11
 

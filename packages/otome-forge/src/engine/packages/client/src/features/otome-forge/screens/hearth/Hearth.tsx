@@ -392,6 +392,7 @@ function HearthHome({ runKey, view, data, onOpenScene }: HearthHomeProps) {
           caps={data.cook}
           rupture={data.rupture}
           cold={data.cold}
+          lines={data.cookLines}
           onReact={setReaction}
           // The room's top comes to the page's top, so he shows above the game.
           onShow={() => scrollPageTo(roomRef.current)}

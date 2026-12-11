@@ -3,7 +3,8 @@
 // ──────────────────────────────────────────────
 // The round runs in the client by SH/hearth.ts's rules, with a guest at her home. Nothing here calls a model or paints
 // an image: as a Kitty Cards game's (S/minigames/kitty.ts), a round's memory is written by us, and the kit records a
-// `chat` source as it stands, with no model call. His reaction lines are the client's own, and no part of it.
+// `chat` source as it stands, with no model call. His reaction lines are his pack's, written ahead (#2722, GET /hearth's
+// `cookLines`), or the client's own, and no part of it.
 // The route (S/routes/hearth.ts) queues memory upkeep after a new round, as a finished Read Him set does. A round is
 // played at her home right after Spend time, and a summary being written while a new source lands is not saved (the
 // kit's rule for sources that change under it): without that upkeep the home scene's summary was dropped and nothing
@@ -16,12 +17,12 @@
 //   interest is a 409;
 // - he must be a guest she can be with (S/hearth/hearth.ts assertGuest: 404, or 409 `locked` below the level that makes
 //   him one and while his grievance with her stands), and the story not ended;
-// - the result is the one its presses make (SH/hearth.ts cookResult), never the client's word for it;
+// - the result is the one its steps make (SH/hearth.ts cookResult), never the client's word for it;
 // - every round pays 20 Starlight and 30 affection with him, and a delicious dish 20 Starlight more, within the day's
 //   activity caps (S/state/rewards.ts grant). The caps limit rewards, never play.
-// ponytail: the server trusts which presses landed within the daily activity cap, as Kitty Cards trusts its points; the
-// ceiling is that someone calling the route by hand earns at most that cap, and the upgrade path is a start-token
-// document holding the seed and the press times, so the server can judge each press.
+// ponytail: the server trusts which steps went right within the daily activity cap, as Kitty Cards trusts its points;
+// the ceiling is that someone calling the route by hand earns at most that cap, and the upgrade path is a start-token
+// document holding the seed and each step's inputs and times, so the server can judge each step by SH/hearth.ts.
 //
 // #2572: cookMemorySources makes each kept round a `chat` source with `audience: [li]`, titled private as a Kitty Cards
 // game is: only his own readers and scenes he is in recall it, never the shared overview. Its text is the round's own

@@ -14,15 +14,16 @@
 //   ui.otomeForge.hearth.* keys.
 // - The room has one wallpaper and one furniture piece at most in each spot (HEARTH_SPOTS), each spot taking the
 //   shapes that fit it (SPOT_SHAPES), and a piece stands in one spot only (designProblem).
-// - Cook together is a mini-game that calls no model: five timed presses (COOK_STEPS) on a marker that crosses a track
-//   faster each time, each with a target zone that shrinks. A round is a pure function of its seed and when she
-//   pressed; the client plays it and the server pays it from its hits (S/minigames/cook.ts), as it pays Kitty Cards.
+// - Cook together is a mini-game that calls no model: five steps (COOK_STEPS), each a little game of its own (#2722:
+//   chop, stir, season, cook and plate), each one hit or miss. A round's targets are a pure function of its seed
+//   (cookPlan) and each step is judged by the pure rules below from what she did and when; the client plays it and
+//   the server pays it from its hits (S/minigames/cook.ts), as it pays Kitty Cards.
 // - A home scene is a one-scene Character Story with no item behind it, `story-home-<li>-<n>`, made with no model call
 //   when she spends time with him (S/items/character-story.ts homeStoryChapter).
 // - At most one letter a local day waits at home, written by one model call when it is opened and kept to reread; with
 //   images on it may come with a drawing, painted only on a tap.
 import { mulberry32 } from "../lib/claw-physics";
-import type { ActivityGrant, HomeLook, HomeView, LiId, Paint } from "./api-types";
+import type { ActivityGrant, CookLines, HomeLook, HomeView, LiId, Paint } from "./api-types";
 import { parseBannerKey, type RotationKind } from "./wish";
 
 /** The affection level (RunLiView.level, 1–20) at which a love interest may be at her home; the first opens the Hearth. */
@@ -256,16 +257,37 @@ export const designFingerprint = (design: HearthDesign) =>
 export const COOK_DISHES = ["omelette", "soup", "pancakes", "dumplings"] as const;
 export type CookDish = (typeof COOK_DISHES)[number];
 
-/** A round's five presses, in order. */
-export const COOK_STEPS = ["chop", "stir", "season", "flip", "plate"] as const;
+/**
+ * A round's five steps, in order (#2722: "flip" became "cook", since soup and dumplings are not flipped). Each is one
+ * hit or miss, so a round is still `hits`, one boolean per step.
+ */
+export const COOK_STEPS = ["chop", "stir", "season", "cook", "plate"] as const;
 export type CookStep = (typeof COOK_STEPS)[number];
 
-/** Each press's target zone, as a share of the track: it shrinks. */
-export const COOK_ZONE_WIDTHS: readonly number[] = [0.3, 0.26, 0.22, 0.19, 0.16];
-/** How long the marker takes to cross the track once at each press, in seconds: it quickens. */
-export const COOK_SWEEP_SECONDS: readonly number[] = [1.7, 1.5, 1.35, 1.2, 1.05];
-/** A press not made within this many seconds is a miss, and the round moves on. */
+/**
+ * A step she has not begun within this many seconds is a miss ("too slow"), and the round moves on: the first chop,
+ * the first stir, the pour and the cook press. Plate's drop has COOK_PLATE_SECONDS.
+ */
 export const COOK_PRESS_SECONDS = 8;
+
+/** Chop: this many chops (seeded, inclusive), all within COOK_CHOP_SECONDS of the first. */
+export const COOK_CHOPS = { min: 8, max: 12 } as const;
+export const COOK_CHOP_SECONDS = 4;
+/** Stir: this many full turns round the pot (seeded, inclusive), within COOK_STIR_SECONDS of the first movement. */
+export const COOK_TURNS = { min: 2, max: 3 } as const;
+export const COOK_STIR_SECONDS = 6;
+/** Season: the pour fills the meter from empty to full in this many seconds; letting go inside the band hits. */
+export const COOK_POUR_SECONDS = 2.4;
+export const COOK_BAND_WIDTH = 0.18;
+/** Cook: the press of the first game (#2542), at the zone and pace it had in fourth place. */
+export const COOK_ZONE_WIDTH = 0.19;
+export const COOK_SWEEP_SECONDS = 1.2;
+/** Plate: the plate is this wide a share of the counter and crosses it once in a seeded time (seconds). */
+export const COOK_PLATE_WIDTH = 0.24;
+export const COOK_PLATE_SWEEP = { min: 1.6, max: 2.4 } as const;
+/** Plate: the dish must be down within this many seconds; it starts in the pan, here along the counter. */
+export const COOK_PLATE_SECONDS = 10;
+export const COOK_PAN_AT = 0.08;
 
 export const COOK_RESULTS = ["burnt", "fine", "delicious"] as const;
 export type CookResult = (typeof COOK_RESULTS)[number];
@@ -276,32 +298,118 @@ export const COOK_HITS = { fine: 2, delicious: 4 } as const;
 export const COOK_ROUND_ID = /^c-[0-9a-z]{1,12}-[0-9a-z]{6}$/;
 
 export interface CookZone {
-  /** Where the zone starts on the track, 0 to 1 − width. */
+  /** Where the zone starts on its track or meter, 0 to 1 − width. */
   start: number;
   width: number;
 }
 
-/** The round's target zones, one per press, from its seed (mulberry32, as Kitty Cards deals). */
-export function cookZones(seed: number): CookZone[] {
+/** A round's targets, from its seed: the same seed plays the same round. */
+export interface CookPlan {
+  /** Chop: how many chops. */
+  chops: number;
+  /** Stir: how many full turns. */
+  turns: number;
+  /** Season: where on the meter the pour must stop. */
+  band: CookZone;
+  /** Cook: the bright zone on the track. */
+  zone: CookZone;
+  /** Plate: how long the plate takes to cross the counter once, and where it stands still under reduced motion. */
+  plate: { sweep: number; rest: number };
+}
+
+/** The round's targets (mulberry32, as Kitty Cards deals). */
+export function cookPlan(seed: number): CookPlan {
   const next = mulberry32(seed);
-  return COOK_ZONE_WIDTHS.map((width) => ({ start: next() * (1 - width), width }));
+  const between = (min: number, max: number) => min + next() * (max - min);
+  const count = ({ min, max }: { min: number; max: number }) => min + Math.floor(next() * (max - min + 1));
+  return {
+    chops: count(COOK_CHOPS),
+    turns: count(COOK_TURNS),
+    band: { start: between(0.35, 0.7), width: COOK_BAND_WIDTH },
+    zone: { start: between(0, 1 - COOK_ZONE_WIDTH), width: COOK_ZONE_WIDTH },
+    // Under reduced motion the plate stands well away from the pan, so the dish has to be carried to it.
+    plate: { sweep: between(COOK_PLATE_SWEEP.min, COOK_PLATE_SWEEP.max), rest: between(0.55, 0.85) },
+  };
 }
 
 /**
- * Where the marker is on the track (0–1) `seconds` after press `step` began: it starts at the left and goes back and
- * forth. With reduced motion the client may show it in steps; the press is judged by the same place.
+ * Where a marker is on its track (0–1) `seconds` after it set off, crossing it once every `sweep` seconds: it starts
+ * at the start and goes back and forth. With reduced motion the client may show it in steps; a press is judged by
+ * the same place.
  */
-export function cookMarker(step: number, seconds: number): number {
-  const sweep = COOK_SWEEP_SECONDS[step] ?? COOK_SWEEP_SECONDS.at(-1)!;
+export function cookMarker(seconds: number, sweep = COOK_SWEEP_SECONDS): number {
   const phase = (Math.max(0, seconds) / sweep) % 2;
   return phase <= 1 ? phase : 2 - phase;
 }
 
-/** True when a press with the marker at `position` lands in the zone. */
+/** True when a press with the marker at `position` (or a pour stopped at that level) lands in the zone. */
 export const cookHit = (zone: CookZone, position: number) =>
   position >= zone.start && position <= zone.start + zone.width;
 
-/** How the dish came out, from its presses. */
+/** Chop: true once `chops` reach the plan's within COOK_CHOP_SECONDS of the first (`seconds` since it). */
+export const chopHit = (plan: Pick<CookPlan, "chops">, chops: number, seconds: number) =>
+  chops >= plan.chops && seconds <= COOK_CHOP_SECONDS;
+
+const TURN = 2 * Math.PI;
+
+/**
+ * Stir: how far the pointer turned round the pot's centre between two angles (radians, Math.atan2's), the short way
+ * round, in (−π, π]: crossing from just under π to just over −π is a small step, never a whole turn back.
+ */
+export function stirDelta(from: number, to: number): number {
+  const delta = (to - from) % TURN;
+  return delta > Math.PI ? delta - TURN : delta <= -Math.PI ? delta + TURN : delta;
+}
+
+/** Stir: the full turns in `total` radians stirred, one way; turning back takes turns away. */
+export const stirTurns = (total: number) => Math.abs(total) / TURN;
+
+/** Stir: true once the turns reach the plan's within COOK_STIR_SECONDS of the first movement. */
+export const stirHit = (plan: Pick<CookPlan, "turns">, total: number, seconds: number) =>
+  // A turn of four keyed quarters adds up to 2π give or take a rounding error.
+  stirTurns(total) >= plan.turns - 1e-9 && seconds <= COOK_STIR_SECONDS;
+
+/** Stir by keyboard: the arrow keys clockwise round the pot from the right, a quarter apart (screen axes: y grows down). */
+export const STIR_KEYS = ["ArrowRight", "ArrowDown", "ArrowLeft", "ArrowUp"] as const;
+
+/** Stir by keyboard: an arrow key's place round the pot (radians, as Math.atan2 measures), or null for another key. */
+export function stirKeyAngle(key: string): number | null {
+  const at = (STIR_KEYS as readonly string[]).indexOf(key);
+  return at < 0 ? null : (at * Math.PI) / 2;
+}
+
+/**
+ * Stir by keyboard: the turn `key` adds after `last` (null before the first): a quarter either way when it is the
+ * next arrow round the circle, else none (the first key, the same key again, or the opposite one).
+ */
+export function stirKeyTurn(last: string | null, key: string): number {
+  const from = last === null ? null : stirKeyAngle(last);
+  const to = stirKeyAngle(key);
+  if (from === null || to === null) return 0;
+  const delta = stirDelta(from, to);
+  return Math.abs(Math.abs(delta) - Math.PI / 2) < 1e-9 ? delta : 0;
+}
+
+/** Season: the meter's level (0–1) `seconds` into the pour; it stops full. */
+export const pourLevel = (seconds: number) => Math.min(1, Math.max(0, seconds) / COOK_POUR_SECONDS);
+
+/** Season: how a pour stopped at `level` went: under the band, in it, or over it. */
+export const pourVerdict = (band: CookZone, level: number): "little" | "hit" | "much" =>
+  level < band.start ? "little" : level > band.start + band.width ? "much" : "hit";
+
+/**
+ * Plate: where the plate's middle is on the counter (0–1) `seconds` into the step: it slides from end to end and
+ * back, or, `still` (reduced motion), stands at its resting place.
+ */
+export function platePlace(plate: CookPlan["plate"], seconds: number, still: boolean): number {
+  if (still) return plate.rest;
+  return COOK_PLATE_WIDTH / 2 + cookMarker(seconds, plate.sweep) * (1 - COOK_PLATE_WIDTH);
+}
+
+/** Plate: true when the dish, put down at `at` along the counter with the plate's middle at `place`, is on the plate. */
+export const plateHit = (place: number, at: number) => Math.abs(at - place) <= COOK_PLATE_WIDTH / 2;
+
+/** How the dish came out, from its steps. */
 export function cookResult(hits: readonly boolean[]): CookResult {
   const landed = hits.filter(Boolean).length;
   return landed >= COOK_HITS.delicious ? "delicious" : landed >= COOK_HITS.fine ? "fine" : "burnt";
@@ -310,7 +418,7 @@ export function cookResult(hits: readonly boolean[]): CookResult {
 export const isCookDish = (value: unknown): value is CookDish =>
   typeof value === "string" && (COOK_DISHES as readonly string[]).includes(value);
 
-/** POST /runs/:run/hearth/cook: who she cooked with, what, and whether each press landed (COOK_STEPS.length of them). */
+/** POST /runs/:run/hearth/cook: who she cooked with, what, and whether each step went right (COOK_STEPS.length of them). */
 export interface CookFinishInput {
   gameId: string;
   li: LiId;
@@ -324,7 +432,7 @@ export interface CookRound {
   li: LiId;
   at: string;
   dish: CookDish;
-  /** How many presses landed. */
+  /** How many steps went right. */
   hits: number;
   result: CookResult;
   paid: { starlight: number; affection: number };
@@ -463,6 +571,12 @@ export interface HearthView {
    */
   rupture: boolean;
   cold: string[];
+  /**
+   * #2722: the guest's own Cook together lines (his fixed pack's, written ahead with it, or for an older pack by the job
+   * GET /hearth queues); absent until they are written and during a rupture, when the game says the catalog's or a
+   * cold line.
+   */
+  cookLines?: CookLines;
   design: HearthDesign;
   /** Every piece she owns: the starter set, then what she bought, in the order bought. */
   pieces: HomePiece[];
