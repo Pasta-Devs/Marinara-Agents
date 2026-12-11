@@ -746,6 +746,12 @@
     "otome-forge": {
       "versions": [
         {
+          "version": "0.73.2",
+          "date": "2026-12-11",
+          "notes": "- The writing rules every story prompt follows now ask for people with depth: motives aren't simplified to make the plot or a relationship easier to write, everyone acts on their own motives, needs and desires, and people can be hypocritical, illogical and unreasonable to a degree.",
+          "highlight": false
+        },
+        {
           "version": "0.73.1",
           "date": "2026-12-10",
           "notes": "- Scenes, Confrontations and Closers say a few things once instead of twice. When dubious consent or non-consent isn't one of your Lines, the rule that a refusal is the protagonist's own and binds only them is now stated once; the romance and dark-romance lines no longer repeat it. The expression rule no longer repeats the writing rule that a face may contradict the words. A banned phrase you typed that is already on the built-in list is sent once.",
@@ -858,12 +864,6 @@
           "date": "2026-12-06",
           "notes": "- Love interests can now have an **Alternative form** (a disguise, masked persona, or full transformation such as a werewolf). During bible creation, the model decides whether they have one, writes its name and visual description, and chooses whether painting it keeps their likeness or paints purely from the description. Once painted, it is always attached to scene wardrobes alongside Underwear so scenes can switch into and out of it. AI-created forms stay hidden behind a spoiler card in the Wardrobe (with an optional **Reveal spoiler** button) until they first appear in a scene. For existing stories, toggle **Alternative form** on in a love interest's bible and save to create and paint (or repaint) its sprite.\n- Shop figurines now always paint in the love interest's standard outfit rather than whichever temporary look they happen to wear.",
           "highlight": true
-        },
-        {
-          "version": "0.60.1",
-          "date": "2026-12-06",
-          "notes": "- Love interests now remember their earlier character chapters during Character Stories and route chapters. A Character Story carries that love interest's own previous character chapter in full, and both Character Stories and route or repair chapters put his earlier character chapters' summaries first inside the recall budget, newest first, even without embeddings or an overlapping topic. Route and repair chapters carry that love interest's own newest Character Story instead of another love interest's. Friends' rank and make-up stories do the same. Applies to chapters started after the update.\n- Daily messages, group squabbles, weekly date invitations and friends' weekly messages now space remaining attempts across the time left before reset, capped at 2 hours daily and 24 hours weekly. Previously, a limit of 2 a day waited 12 hours, and 2 a week waited 3.5 days.",
-          "highlight": false
         }
       ]
     },
