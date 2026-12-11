@@ -345,7 +345,7 @@ test("a real Photo Shoot paint sends his look, her look and the place to the Eng
     data(place),
   ]);
   assert.ok(!host.reads.some((path) => path.startsWith("/api/sprites/")), "his card's sprites are not read");
-  assert.equal(t.calls.length, 0);
+  assert.equal(cgWriterCalls(t.calls).length, t.calls.length, "#2719: its one model call writes its prompt");
 });
 
 test("a Photo Shoot look that cannot be cut is sent as painted, and the place is never cut (0.36.7)", async () => {

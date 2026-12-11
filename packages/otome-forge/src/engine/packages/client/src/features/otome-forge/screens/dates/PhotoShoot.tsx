@@ -452,7 +452,7 @@ export function PhotoShoot({ runKey, view, li: picked }: ActivityScreenProps) {
                 {error}
               </p>
             ) : null}
-            <CostHint images={1} note={t("ui.otomeForge.photoShoot.noCalls")} />
+            <CostHint images={1} note={t("ui.otomeForge.photoShoot.promptCall")} />
             <button
               ref={takeRef}
               type="button"
@@ -498,7 +498,7 @@ export function PhotoShoot({ runKey, view, li: picked }: ActivityScreenProps) {
           }
         >
           <p className="of-body">{t("ui.otomeForge.photoShoot.askText", { name: partner.name })}</p>
-          <CostHint images={1} note={t("ui.otomeForge.photoShoot.noCalls")} />
+          <CostHint images={1} note={t("ui.otomeForge.photoShoot.promptCall")} />
         </Dialog>
       ) : null}
       {review ? (

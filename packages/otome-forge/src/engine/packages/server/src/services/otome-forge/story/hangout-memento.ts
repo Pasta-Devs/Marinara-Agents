@@ -5,11 +5,12 @@
 // POST /runs/:run/hangouts/:key/memento        → its paint: a ready one is returned as it is, one already running is a
 //      409 `busy`, and a failed or stopped one is painted again. Only once the hangout is read to its end.
 // The picture is the plan's memento brief (S/prompts.ts keepsakePrompt) with the first two friends who came and the
-// protagonist, each by their likeness (S/art/cg.ts cgSubjects), as a date's keepsake (S/minigames/date-night.ts). Its
+// protagonist, each by their likeness (S/art/cg.ts cgSubjects), as a date's keepsake (S/minigames/date-night.ts), its
+// prompt written from the brief as the keepsake's is (#2719, S/art/cg.ts writeTapPrompt). Its
 // record is kept on the chapter (`friendStory.memento.art`); the Album's Hangouts tab shows it.
 // #2504: his selfie in Messages (S/phone/selfie.ts) is painted by the same paintOnce, with paintView.
 import type { Chapter, Paint, World } from "../../../../../client/src/features/otome-forge/shared/api-types.js";
-import { cgReferences, cgSubjects, outfitCutouts } from "../art/cg.js";
+import { cgReferences, cgSubjects, outfitCutouts, writeTapPrompt } from "../art/cg.js";
 import {
   galleryRef,
   imageConnectionFor,
@@ -20,7 +21,14 @@ import {
 import { imagesOf, type ArtDeps } from "../art/paint.js";
 import { OtomeForgeError } from "../http.js";
 import { chapterId, runDocTarget } from "../ids.js";
-import { SCENE_SIZE, keepsakePrompt, wornOutfitLine, type ImagePrompt } from "../prompts.js";
+import {
+  SCENE_SIZE,
+  keepsakePrompt,
+  withCaptionLines,
+  wornOutfitLine,
+  type CaptionedPrompt,
+  type ImagePrompt,
+} from "../prompts.js";
 import { withPersonaImageAppearance } from "../setup/cast.js";
 import { readRun } from "../schemas/state.js";
 import { normalizeChapter } from "../schemas/story.js";
@@ -51,7 +59,7 @@ export interface PaintJob {
   /** For the Engine's override, matched as `avatar:<slug of the first person's first name>`. */
   name: string;
   units: ImageSubject[];
-  prompt: (style: StyleProfile) => ImagePrompt;
+  prompt: (style: StyleProfile) => CaptionedPrompt | Promise<CaptionedPrompt>;
   size: { width: number; height: number };
   /** Saves the record; null when what keeps it is gone (the run was deleted), then `gone()` is thrown. */
   save: (art: Paint) => Promise<unknown>;
@@ -81,7 +89,7 @@ export async function paintOnce(
     const connectionId = imageConnectionFor(job.world.images, "scene");
     if (!connectionId) throw new OtomeForgeError(503, "This world has no image connection.", "no-connection");
     const images = imagesOf(deps);
-    const built = job.prompt(await worldStyle(images, job.world.images, "scene"));
+    const built = await job.prompt(await worldStyle(images, job.world.images, "scene"));
     if (!(await job.save({ state: "pending", at: new Date().toISOString() }))) throw job.gone();
     let painted: { url: string; id?: string };
     try {
@@ -91,6 +99,7 @@ export async function paintOnce(
         units: job.units,
         prompt: built.prompt,
         negativePrompt: built.negativePrompt,
+        characterPrompts: built.characterPrompts,
         ...job.size,
         debugMode,
       });
@@ -170,16 +179,30 @@ async function mementoSubject(deps: MementoDeps, runId: string, key: string) {
   };
 }
 
+/** The memento's prompt for `style`, written from its brief (#2719, S/art/cg.ts writeTapPrompt). */
+async function buildMemento(
+  deps: MementoDeps,
+  runId: string,
+  { run, brief, people, references }: Awaited<ReturnType<typeof mementoSubject>>,
+  style: StyleProfile,
+  edited: Partial<ImagePrompt>,
+  debugMode: boolean,
+) {
+  const written = await writeTapPrompt(deps, runId, run.world, [brief], people, style, debugMode);
+  return keepsakePrompt({ brief, people, world: run.world, style, references, written }, edited);
+}
+
 /** POST /runs/:run/hangouts/:key/memento/prompt */
 export async function mementoPromptFor(
   deps: MementoDeps,
   runId: string,
   key: string,
   edited: Partial<ImagePrompt> = {},
+  debugMode = false,
 ): Promise<ImagePrompt> {
-  const { run, brief, people, references } = await mementoSubject(deps, runId, key);
-  const style = await worldStyle(imagesOf(deps), run.world.images, "scene");
-  return keepsakePrompt({ brief, people, world: run.world, style, references }, edited);
+  const subject = await mementoSubject(deps, runId, key);
+  const style = await worldStyle(imagesOf(deps), subject.run.world.images, "scene");
+  return withCaptionLines(await buildMemento(deps, runId, subject, style, edited, debugMode));
 }
 
 /** Saves the memento's record on the hangout's chapter; null when the chapter is gone (the run was deleted). */
@@ -203,14 +226,14 @@ export function paintMemento(
     paintKey(runId, key),
     "This memento is already being painted.",
     async () => {
-      const { run, brief, art, first, people, units, references } = await mementoSubject(deps, runId, key);
+      const subject = await mementoSubject(deps, runId, key);
+      const { run, art, first, units } = subject;
       return {
         world: run.world,
         art,
         name: first.name.split(/\s+/)[0] || "Memento",
         units,
-        prompt: (style) =>
-          keepsakePrompt({ brief, people, world: run.world, style, references }, { prompt, negativePrompt }),
+        prompt: (style) => buildMemento(deps, runId, subject, style, { prompt, negativePrompt }, debugMode),
         size: SCENE_SIZE,
         save: (paint) => saveMemento(deps, runId, key, paint),
         gone: notFound,

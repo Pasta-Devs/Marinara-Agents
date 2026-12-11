@@ -104,6 +104,7 @@ import {
   storyWorld,
   withMireillesPrivateRows,
 } from "./fixtures/otome-forge-story.ts";
+import { cgWriterCalls } from "./fixtures/otome-forge-fakes.ts";
 
 // #2066: a story prompt opens with the shared story context, then its own instructions: both are system messages.
 const system = (messages: CapabilityLanguageModelMessage[]) =>
@@ -832,9 +833,11 @@ test("#2509: a date dresses her in the look picked for it, for the date only; he
   assert.doesNotMatch(second, /chose what to wear/, "only the first scene asks");
   assert.equal((await finish(t, "date-1")).status, 200);
   const keepsake = (await t.call("POST", "/runs/:run/art/keepsake/prompt", { key: "date-1" })).body.prompt as string;
-  assert.match(keepsake, /Kai: tall man, salt-white hair, grey eyes; HIS-LOOK: navy greatcoat, brass buttons/);
-  assert.match(keepsake, /HER-LOOK: amber silk dress/);
-  assert.doesNotMatch(keepsake, /dark keeper's coat/, "never his everyday coat over the date look");
+  // #2719: the keepsake's prompt is written like a story CG's, from each look.
+  const looks = cgWriterCalls(t.calls).at(-1)!.user;
+  assert.match(looks, /^Kai: tall man, salt-white hair, grey eyes; HIS-LOOK: navy greatcoat, brass buttons$/m);
+  assert.match(looks, /^Ines: [^\n]*HER-LOOK: amber silk dress$/m);
+  assert.doesNotMatch(looks, /dark keeper's coat/, "never his everyday coat over the date look");
   // 0.36.5: each reference is the look they wear, so it dresses them too.
   assert.match(keepsake, /face, hair, build and clothing, never/);
 });
@@ -951,8 +954,9 @@ test("#2303: an earlier Date Night double date is remembered by both who went on
   // Its keepsake brief was written for two, so the picture still draws its first love interest with her, as before.
   const keepsake = (await t.call("POST", "/runs/:run/art/keepsake/prompt", { key: "date-1" })).body.prompt as string;
   assert.match(keepsake, /two people, romantic date/);
-  assert.match(keepsake, /Kai: /);
-  assert.doesNotMatch(keepsake, /Mireille: /);
+  const people = cgWriterCalls(t.calls).at(-1)!.user;
+  assert.match(people, /^Kai: /m);
+  assert.doesNotMatch(people, /Mireille/);
 });
 
 test("a date is his own memory: a Character Story source for its love interest, in no one else's prompt", async () => {
@@ -1109,9 +1113,12 @@ test("the keepsake paints only when asked, once the date is over, and never twic
 
   const prompt = await t.call("POST", "/runs/:run/art/keepsake/prompt", { key });
   assert.equal(prompt.status, 200);
-  assert.ok(prompt.body.prompt.includes(appearance), "the entire current Appearance reaches a keepsake too");
+  // #2719: the keepsake's prompt is written like a story CG's, from the plan's brief and each look.
+  const writer = cgWriterCalls(t.calls).at(-1)!.user;
+  assert.ok(writer.includes(appearance), "the entire current Appearance reaches a keepsake too");
+  assert.match(writer, /^>>> [^\n]*silhouette before the jellyfish tank/m);
+  assert.ok(writer.includes("Kai: tall man, salt-white hair"));
   assert.ok(prompt.body.prompt.includes("silhouette before the jellyfish tank"));
-  assert.ok(prompt.body.prompt.includes("Kai: tall man, salt-white hair"));
   assert.ok(prompt.body.prompt.includes("safe for work"));
   assert.ok(prompt.body.prompt.includes("adult man"));
   assert.ok(prompt.body.prompt.includes("adult person"), "the protagonist is drawn as an adult too");
@@ -1120,11 +1127,13 @@ test("the keepsake paints only when asked, once the date is over, and never twic
   assert.equal(t.art.paid.length, 0);
 
   // A failed paint is saved as failed and waits for another tap.
+  const writes = cgWriterCalls(t.calls).length;
   t.art.control.fail = true;
   const failed = await paint();
   assert.equal(failed.body.paint.state, "failed");
   assert.equal(t.art.paid.length, 1);
-  assert.ok(t.art.paid[0]!.prompt.includes(appearance), "the actual image request keeps its tail as well as its start");
+  assert.equal(t.art.paid[0]!.prompt, prompt.body.prompt, "the paint sends the prompt the review showed");
+  assert.equal(cgWriterCalls(t.calls).length, writes, "written once for the review and the paint");
   // Both of them are drawn, from the pictures there are, each named: before, it sent two pictures of him and none of
   // her. This world's Kai has no card or portrait, so only her persona is sent, and only she is named.
   const units = (t.art.paid[0] as unknown as { units: Array<{ personaId?: string }> }).units;

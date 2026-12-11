@@ -33,7 +33,7 @@ import {
 import type { AlbumCard } from "../../../../../client/src/features/otome-forge/shared/wardrobe.js";
 import { OtomeForgeError } from "../http.js";
 import { runDocTarget, worldId } from "../ids.js";
-import { type ImagePrompt, SCENE_SIZE, tarotCardPrompt } from "../prompts.js";
+import { type ImagePrompt, SCENE_SIZE, tarotCardPrompt, withCaptionLines } from "../prompts.js";
 import { PaintSchema, isRecord } from "../schemas/common.js";
 import { readRun } from "../schemas/state.js";
 import { normalizeWorld } from "../schemas/world.js";
@@ -372,8 +372,7 @@ export async function tarotCardArtPrompt(
   card: Arcana,
 ): Promise<ImagePrompt> {
   const { key } = await readEntry(deps, runId, li, card);
-  const { prompt, negativePrompt } = await buildCard(deps, runId, key, {});
-  return { prompt, negativePrompt };
+  return withCaptionLines(await buildCard(deps, runId, key, {}));
 }
 
 /**

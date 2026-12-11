@@ -82,7 +82,7 @@ import { isLiId, itemId, playerId, runDocTarget, stateId, unitId } from "../ids.
 import { revealAlternateForm } from "../items/alternate-form.js";
 import { STORY_KINDS } from "../items/character-story.js";
 import { couplesOf, ownedItems, readItem, readItems, readOwnedItem } from "../items/open.js";
-import { noticedMessages, showAllMessages, showMessages } from "../prompts.js";
+import { CG_PEOPLE_MAX, noticedMessages, showAllMessages, showMessages } from "../prompts.js";
 import {
   LINE_TOKENS,
   LineReplySchema,
@@ -101,9 +101,14 @@ const PROMPT_MAX = 4000;
 const LookId = z.string().min(1).max(80);
 const WearBody = z.object({ owner: z.string().min(1).max(84), look: LookId, li: z.string().max(80).optional() });
 const ShowBody = z.object({ li: z.string().min(1).max(80).optional(), look: LookId });
+// #2719: a reviewed prompt carries each person's NovelAI caption as a paragraph of its own (S/prompts.ts
+// withCaptionLines), so it has room for the shared prompt and one caption each.
 const PairBody = z.object({
   hers: LookId,
-  prompt: z.string().max(PROMPT_MAX).optional(),
+  prompt: z
+    .string()
+    .max(PROMPT_MAX * (1 + CG_PEOPLE_MAX))
+    .optional(),
   negativePrompt: z.string().max(PROMPT_MAX).optional(),
 });
 const PairPromptBody = z.object({ hers: LookId });

@@ -1,7 +1,8 @@
 // Otome Hearth's Photo Shoot (#2087, S/minigames/photo-shoot.ts and the routes in S/routes/dates.ts): one image of the
-// two of them, picked by the player, with no model call; his look, her look and the place as references in that order;
-// paid once per id; the Album's Photos and Home's taped photo; delete, and the run's delete sweeping them. Paints run
-// against the art fixture's image client, which counts paid calls; t.calls counts model calls.
+// two of them, picked by the player, its prompt written from the picks as a keepsake's is (#2719, one writer call); his
+// look, her look and the place as references in that order; paid once per id; the Album's Photos and Home's taped
+// photo; delete, and the run's delete sweeping them. Paints run against the art fixture's image client, which counts
+// paid calls; t.calls counts model calls (the fake answers the writer's itself).
 import assert from "node:assert/strict";
 import test from "node:test";
 import { forgeTimeZoneRoutes } from "@forge-kit/time-zone-server.mjs";
@@ -46,6 +47,7 @@ import { normalizeUnit } from "../packages/otome-forge/src/engine/packages/serve
 import { normalizeItem } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/schemas/wish.ts";
 import { normalizeWorld } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/schemas/world.ts";
 import { artWorld, setImages, until, type PaidCall } from "./fixtures/otome-forge-art.ts";
+import { cgWriterCalls } from "./fixtures/otome-forge-fakes.ts";
 import { KAI, MIR, at } from "./fixtures/otome-forge-story.ts";
 
 const FILE = "/api/global-gallery/file";
@@ -216,12 +218,18 @@ const setup = (changes: Record<string, unknown> = {}) => ({
 });
 const take = (t: World, body: Record<string, unknown>) => t.call("POST", "/runs/:run/photos", body);
 const promptOf = (t: World, body: Record<string, unknown>) => t.call("POST", "/runs/:run/photos/prompt", body);
+/** #2719: the model calls made, all of them writing a photo's prompt. */
+const writes = (t: World) => {
+  const writers = cgWriterCalls(t.calls);
+  assert.equal(writers.length, t.calls.length, "a photo's only model call writes its prompt");
+  return writers;
+};
 const decoded = (call: PaidCall) =>
   (call.request.referenceImages ?? []).map((data) =>
     Buffer.from(data.replace(/^data:image\/png;base64,/u, ""), "base64").toString(),
   );
 
-test("Take picture paints one photo with no model call: his look, her look, then the place as references", async () => {
+test("Take picture paints one photo, its prompt written once: his look, her look, then the place as references", async () => {
   const t = await photoWorld("r-photo1-aaaaaa");
   const stateBefore = await t.store.readDoc(stateId(t.runId), normalizeState);
   const review = await promptOf(t, setup());
@@ -248,7 +256,7 @@ test("Take picture paints one photo with no model call: his look, her look, then
   assert.equal(paid.request.characters, 2, "0.47.2: the first two are people, which NovelAI gets alone");
   assert.deepEqual([paid.request.width, paid.request.height], [1024, 1024]);
   assert.equal(paid.request.prompt, review.body.prompt, "the review showed what was sent");
-  assert.equal(t.calls.length, 0, "no model call");
+  assert.equal(writes(t).length, 1, "#2719: written once, for the review and the paint");
 
   // Only ids and names are kept: deleting the photo never takes the place's or a look's image with it.
   const record = (await t.stored(id))!;
@@ -285,7 +293,7 @@ test("Take picture paints one photo with no model call: his look, her look, then
     /Reference images, in order: Kai's face; Ines's face; the place behind them\./u,
   );
   assert.doesNotMatch(t.paid[2]!.request.prompt, /in this outfit/u);
-  assert.match(t.paid[2]!.request.prompt, /Kai: tall, dark hair, grey eyes; black wool coat\./u);
+  assert.match(writes(t).at(-1)!.user, /^Kai: tall, dark hair, grey eyes; black wool coat$/mu);
   // #2147: Engine art as a base look is who they are too (his card, her persona), and a place in an Engine background
   // sends that background.
   const background = "/api/backgrounds/file/harbour.png";
@@ -324,7 +332,7 @@ test("Take picture paints one photo with no model call: his look, her look, then
   await take(t, { id: newPhotoId(), ...setup({ hisLook: "base", herLook: "base" }) });
   assert.equal(t.paid.length, 5, "a sprite that won't load pays for no photo");
   t.images.cardAvatarImage = read;
-  assert.equal(t.calls.length, 0, "still no model call");
+  writes(t);
 });
 
 test("a setup the run cannot take is refused before anything is saved or paid for", async () => {
@@ -420,10 +428,11 @@ test("a photo pays once: a double tap, a resend after it is ready, a Retry after
   const stopped = await take(t, { id: newPhotoId(), ...setup() });
   assert.equal(stopped.body.photo.art.state, "stopped");
   assert.equal(t.paid.length, 3, "nothing is paid once the art service is torn down");
-  assert.equal(t.calls.length, 0);
-  // At every level (the routes run with debug mode on), through the failure, the Retry and the paints after it.
+  writes(t);
+  // At every level (the routes run with debug mode on), through the failure, the Retry and the paints after it; only
+  // debug mode's own log of what the prompt writer was sent (#2719) shows the picks.
   assert.ok(t.logs.length > 0);
-  for (const entry of t.logs) {
+  for (const entry of t.logs.filter((log) => log.level !== "debugOverride")) {
     const line = JSON.stringify(entry);
     assert.ok(!line.includes("SECRET-WORDS") && !line.includes("Reference images"), `never the prompt: ${line}`);
   }
@@ -439,8 +448,12 @@ test("the photo's prompt: both of them posing, each pick in words, the labels, t
     solo.prompt,
     /Reference images, in order: Kai in this outfit; Ines in this outfit; the place behind them\. Use the pictures of them only for their faces, hair, build and clothing, never for the pose\./u,
   );
-  assert.match(solo.prompt, /Kai: tall, dark hair, grey eyes; navy greatcoat, brass buttons\./u);
-  assert.match(solo.prompt, /Ines: short dark hair, freckles; amber silk dress, lantern earrings\./u);
+  // #2719: written from each look, the place, then the picks as the moment.
+  const writer = writes(t).at(-1)!.user;
+  assert.match(writer, /^Kai: tall, dark hair, grey eyes; navy greatcoat, brass buttons$/mu);
+  assert.match(writer, /^Ines: short dark hair, freckles; amber silk dress, lantern earrings$/mu);
+  assert.match(writer, /^lighthouse interior, great lens\n>>> A photo of Kai and Ines taking a picture together/mu);
+  assert.doesNotMatch(writer, /no humans|Reference images/u, "the references are labelled after it is written");
   assert.match(solo.prompt, /lighthouse interior, great lens/u);
   assert.doesNotMatch(solo.prompt, /no humans/u, "the place's empty-scene tag stays out of a photo of two people");
   assert.match(solo.prompt, /safe for work, fully clothed/u);
@@ -518,15 +531,19 @@ test("the photo's prompt: both of them posing, each pick in words, the labels, t
     path === PLACE_URL ? null : { mime: "image/png", base64: Buffer.from(path).toString("base64") };
   const noPlace = (await promptOf(t, setup())).body.prompt;
   assert.match(noPlace, /Reference images, in order: Kai in this outfit; Ines in this outfit\./u);
-  // A tag profile gets the tags and no labels.
+  // A tag profile has its prompt written as tags (#2719), from the same picks in words, and gets no labels.
   t.images.styleProfile = async () => ({ styleText: "", positiveTags: "", negativeTags: "", tagged: true });
   const tagged = (await promptOf(t, setup())).body.prompt;
-  assert.match(tagged, /peace sign, waving, smirk, bright smile/u);
+  assert.match(writes(t).at(-1)!.system, /Write comma-separated English tags/u);
+  assert.match(writes(t).at(-1)!.user, /^>>> A photo of Kai and Ines taking a picture together, both facing/mu);
   assert.doesNotMatch(tagged, /Reference images/u);
-  // A shared pose is its own tags once, never either person's solo ones.
+  // A shared pose is one sentence for both, never either person's solo ones.
   const taggedKiss = (await promptOf(t, setup({ his: pick("smile", "kiss"), her: pick("blush", "kiss") }))).body.prompt;
-  assert.match(taggedKiss, /kiss, facing each other, upper body, bright smile, blush, shy smile/u);
-  assert.doesNotMatch(taggedKiss, /posing,|peace sign|waving|Kai and Ines/u);
+  assert.match(
+    writes(t).at(-1)!.user,
+    /^>>> A photo of Kai and Ines together, taken while they face each other\. Kai and Ines kiss/mu,
+  );
+  assert.doesNotMatch(taggedKiss, /posing|peace sign|waving/u);
   t.images.styleProfile = async () => ({ styleText: "", positiveTags: "", negativeTags: "" });
 
   // Explicit Heat at the Explicit rating: the photo stays clothed, at most Suggestive.
@@ -590,10 +607,10 @@ test("the photo's prompt: both of them posing, each pick in words, the labels, t
     const text = typeof prompt === "string" ? prompt : `${prompt.prompt} ${prompt.negativePrompt}`;
     assert.doesNotMatch(text, CENSORING);
   }
-  assert.equal(t.calls.length, 0);
+  for (const { user } of writes(t)) assert.doesNotMatch(user, CENSORING);
 });
 
-test("a long identity line makes a long prompt, and the paid photo is still kept, listed and paid for once", async () => {
+test("a long identity line reaches the writer whole, a long prompt is kept, listed and paid for once", async () => {
   const t = await photoWorld("r-photo7-aaaaaa");
   const long = `tall, ${"grey-eyed and dark-haired, ".repeat(330)}weathered`;
   await t.store.updateDoc(runDocTarget("unit", unitId(t.runId, KAI)), normalizeUnit, (unit) => ({
@@ -601,9 +618,11 @@ test("a long identity line makes a long prompt, and the paid photo is still kept
     identityLine: long,
   }));
   const id = newPhotoId();
-  const taken = await take(t, { id, ...setup() });
+  // #2719: the look goes to the prompt's writer; a reviewed prompt as long as the look sends it as it is.
+  const taken = await take(t, { id, ...setup(), prompt: long });
   assert.equal(taken.status, 200, JSON.stringify(taken.body));
   assert.equal(taken.body.photo.art.state, "ready");
+  assert.ok(writes(t).at(-1)!.user.includes(`Kai: ${long}; navy greatcoat`));
   assert.ok(t.paid[0]!.request.prompt.length > 8000, "a prompt longer than any cap");
   const record = (await t.stored(id))!;
   assert.equal(record.prompt?.prompt, t.paid[0]!.request.prompt, "kept as sent, and the record still reads");
@@ -630,7 +649,11 @@ test("the Album keeps ready photos apart from CGs, Home tapes the newest with hi
     throw new Error("no");
   };
   assert.equal((await take(t, { id: newPhotoId(), ...setup() })).body.photo.art.state, "failed");
-  assert.equal(t.calls.length, 0, "no model call before Home is read (Home queues line packs)");
+  assert.equal(
+    writes(t).length,
+    2,
+    "no model call but the two photos' writers before Home is read (Home queues line packs)",
+  );
 
   const album = (await t.call("GET", "/runs/:run/album")).body;
   assert.deepEqual(

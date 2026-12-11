@@ -187,6 +187,11 @@ export interface StyleProfile {
    * cut out asks for those tags instead of a chroma matte (S/prompts.ts cutoutBackground).
    */
   transparent?: boolean;
+  /**
+   * #2719: the connection takes NovelAI V4+ captions (PromptWriterGuide.captions), so a picture of two or more people
+   * gives each one's look a caption of their own (S/prompts.ts cgPrompt).
+   */
+  captions?: boolean;
 }
 
 /** An Engine image style profile as Settings → Images lists it (GET /image-style-profiles). */
@@ -251,7 +256,7 @@ const IMAGE_TYPES: Record<string, string> = {
  * (Settings → Images) before the profile's style words when they have written one.
  */
 export async function worldStyle(
-  images: Pick<ImageClient, "styleProfile" | "novelAi" | "transparencyTags">,
+  images: Pick<ImageClient, "styleProfile" | "novelAi" | "transparencyTags" | "promptWriter">,
   settings: { styleProfileId?: string; style?: string } & Partial<ImageConnections>,
   kind: ImageKind = "art",
 ): Promise<StyleProfile> {
@@ -266,11 +271,16 @@ export async function worldStyle(
   const tags = (...parts: string[]) => parts.map(str).filter(Boolean).join(", ");
   // #2654: only "art" is ever cut out (looks, stickers, kittens, figurines); places and scenes are never transparent.
   const transparent = kind === "art" && !!(await images.transparencyTags?.(connectionId));
+  // #2719: whether it takes one caption per person, as the Engine tells a prompt writer; a place has nobody in it.
+  // ponytail: asked on every NovelAI style read (two loopback requests); the upgrade path is keeping the guide per
+  // connection for a while.
+  const captions = kind !== "background" && ((await images.promptWriter?.(connectionId))?.captions ?? 0) > 0;
   return {
     ...styled,
     tagged: true,
     novelai: true,
     ...(transparent ? { transparent } : {}),
+    ...(captions ? { captions } : {}),
     positiveTags: tags(styled.positiveTags, NOVELAI_QUALITY),
     negativeTags: tags(styled.negativeTags, NOVELAI_NEGATIVE, kind === "background" ? "" : NOVELAI_PEOPLE_NEGATIVE),
   };

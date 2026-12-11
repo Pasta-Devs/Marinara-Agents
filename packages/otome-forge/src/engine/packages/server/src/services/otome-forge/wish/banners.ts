@@ -108,6 +108,7 @@ import {
   memoryArtBrief,
   momentBriefs,
   placePrompt,
+  withCaptionLines,
 } from "../prompts.js";
 import { generateJson, readOrGenerate, resolveConnectionId, runForeground } from "../generation.js";
 import { itemView } from "../items/open.js";
@@ -1032,6 +1033,7 @@ async function buildBannerArt(deps: WishDeps, runId: string, banner: Banner, edi
           units: cgReferences(subjects).units,
           prompt: prompt.prompt,
           negativePrompt: prompt.negativePrompt,
+          characterPrompts: prompt.characterPrompts,
           ...SCENE_SIZE,
           debugMode,
         });
@@ -1086,8 +1088,7 @@ async function buildBannerArt(deps: WishDeps, runId: string, banner: Banner, edi
 export async function bannerArtPromptFor(deps: WishDeps, runId: string, key: string): Promise<ImagePrompt> {
   const banner = await readBanner(deps.store, runId, key);
   if (!banner) throw bannerNotFound();
-  const { prompt, negativePrompt } = await buildBannerArt(deps, runId, banner);
-  return { prompt, negativePrompt };
+  return withCaptionLines(await buildBannerArt(deps, runId, banner));
 }
 
 /** Paints the art of banner `key`, whose record the caller marked pending at `at`; resolves the record as left. */
