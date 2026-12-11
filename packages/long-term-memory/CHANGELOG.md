@@ -1,6 +1,6 @@
 # Long-Term Memory changelog
 
-## Unreleased
+## 1.6.23 — 2026-12-12
 
 - Sources, Chat Messages no longer lists the messages you hid from the AI by hand. They appear only in the Hidden messages window for the chat or branch you are viewing, where you can unhide them, and an unhidden message is listed like any other.
 
