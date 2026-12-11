@@ -5,6 +5,10 @@
 - Each Cook together step is now a game of its own: tap the board to chop, circle the pot with your finger or mouse to stir, hold to pour the seasoning and let go in the bright band, press in the bright zone to cook (the old game), and drag the dish onto a sliding plate. Flip is now Cook. Every step says what to do and plays by keyboard and screen reader too. Under reduced motion the meters move in steps and the plate stands still. Fine and delicious dishes need the same number of good steps, and the pay is unchanged.
 - Your love interest reacts in Cook together with their own lines, written ahead with their other lines and read aloud with voices on. In a story from before this version, opening your Hearth writes them in the background, 1 call per love interest who can be home with you; until then they say stock lines. The game also has Sound and Vibration switches.
 
+## 0.73.2 — 2026-12-11
+
+- The writing rules every story prompt follows now ask for people with depth: motives aren't simplified to make the plot or a relationship easier to write, everyone acts on their own motives, needs and desires, and people can be hypocritical, illogical and unreasonable to a degree.
+
 ## 0.73.1 — 2026-12-10
 
 - Scenes, Confrontations and Closers say a few things once instead of twice. When dubious consent or non-consent isn't one of your Lines, the rule that a refusal is the protagonist's own and binds only them is now stated once; the romance and dark-romance lines no longer repeat it. The expression rule no longer repeats the writing rule that a face may contradict the words. A banned phrase you typed that is already on the built-in list is sent once.
