@@ -4853,6 +4853,9 @@ try {
       sp.ruleset.gm.sheetSummary.lists.find((each) => each.list === "spells"),
       { list: "spells", nameColumn: "name", columns: ["rank"], groupBy: "kind" },
     );
+    // Armor Class reaches the sheet card and the Game Master's per-turn block through the sheet summary
+    for (const id of ["armor_class", "armor_class_shield"])
+      assert.ok(sp.ruleset.gm.sheetSummary.derived.includes(id), `${id} is in the sheet summary`);
     // the Spells step: after the feat steps, before skills; rituals are left to the plain list picker
     const ids = sp.ruleset.sheet.builder.steps.map((step) => step.id);
     assert.deepEqual(ids.slice(ids.indexOf("background_by_level")), [

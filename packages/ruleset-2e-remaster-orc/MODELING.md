@@ -272,14 +272,14 @@ block ships.
 - **The adventurer's pack** is written as its contents, with the book's counts: a bundle of chalk, one 50 ft rope, two weeks of rations (two week-long portions) and five torches.
 - **Buy your own gear** gives 15 gp and no items, and it shares the kit group, so a character takes it or a class kit.
 
-### Gear and Armor Class
+### Gear and armor class
 
 Enforced:
 
 - **Armor Class** is 10 plus the Dexterity modifier (capped by the worn armor's cap) plus the worn
   armor's bonus plus a proficiency amount. The amount is the armor rank's 2, 4, 6 or 8 plus the level,
   and only when the worn armor's kind is one the class or a feat trains. Unarmored counts as always
-  trained. **AC with a shield raised** adds the held shield's bonus.
+  trained. **AC with a shield raised** adds the held shield's bonus. Both are in the Game Master's sheet summary.
 - **The armor rank** is one field, set to trained by the class and raised by the advancement entries
   that raise armor or unarmored defense. The heavy Armor Proficiency pick has its own flag.
 - **Speed.** Worn armor's Speed penalty reaches Speed, less 5 ft when the Strength modifier meets

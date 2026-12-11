@@ -1921,7 +1921,7 @@
     "sheetGuidance": "The character sheets below are authoritative. Hit points drop with damage and come back with healing. Hero points: a character holds at most 3 and starts each session with 1; give one for heroic, clever or selfless play. A player may spend 1 to have a check they just made rolled again and keep the second result, or spend every hero point they have when they would die, to stay alive and stable at 0 hit points without their wounded value rising. Focus points pay for focus spells, spell slots are counted by spell rank, and both come back with rest. Dying, wounded and doomed are tracks: the rules reference says what values to set them to.",
     "sheetSummary": {
       "fields": ["level", "ancestry", "heritage", "background", "class", "key_ability", "spellcasting_ability"],
-      "derived": ["class_dc", "spell_attack", "spell_dc", "speed_total", "hp_max", "rest_hp"],
+      "derived": ["class_dc", "spell_attack", "spell_dc", "speed_total", "armor_class", "armor_class_shield", "hp_max", "rest_hp"],
       "lists": [
         { "list": "lore", "nameColumn": "subject", "columns": ["rank"] },
         { "list": "features", "nameColumn": "name" },

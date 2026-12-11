@@ -101,8 +101,7 @@ type a class's features row by row. This package ships ten:
 - **Spells**: the core book's 25 cantrips, 300 spells of ranks 1 to 10, 19 rituals and the 147 focus
   spells of its classes (19 bard, 74 cleric, 9 druid, 11 ranger, 20 witch and 14 wizard). Each fills
   one row of the Spells list.
-
-- **Weapons**: 85 simple, martial and advanced weapons and the four kinds of ammunition, each with
+- **Weapons**: 81 simple, martial and advanced weapons and 4 kinds of ammunition, each with
   its price, Bulk, hands, damage, range and traits.
 - **Armor and shields**: 12 armors and 4 shields, with Armor Class bonus, Dexterity cap, check
   penalty, Speed penalty and Strength value, or a shield's bonus, Hardness and hit points.
@@ -112,7 +111,7 @@ type a class's features row by row. This package ships ten:
 Items fill the inventory, not a sheet list. Open it and use **From the ruleset** to add an item.
 There are no creatures yet.
 
-## Gear and Armor Class
+## Gear and armor class
 
 - **The inventory.** It counts coins (copper, silver, gold and platinum, 1,000 coins to a Bulk) and
   Bulk. A character is encumbered above 5 plus the Strength modifier in Bulk and can carry no more
@@ -125,7 +124,8 @@ There are no creatures yet.
 - **Armor Class** (**Armor Class** and **AC with a shield raised**, beside the saves) is 10 plus
   the Dexterity modifier (capped by the worn armor), plus the armor's bonus, plus your proficiency
   in it. Proficiency counts only for a kind of armor the class or a feat trains you in. The shield
-  value adds the held shield's bonus.
+  value adds the held shield's bonus. Both numbers are in the sheet card and the Game Master's sheet
+  summary.
 - **Armor Class reads unarmored in the builder and the sheet editor.** Nobody holds items outside a
   game, so it reads as unarmored there. Put the armor on in the game's inventory and
   the number changes.
@@ -247,8 +247,8 @@ Each needs an Engine feature first. MODELING.md has the full list.
 
 A chat moving to version 5 gains the **Gear** step and the armor rank Armor Class reads. A sheet
 built before it starts at the trained rank, so Armor Class counts trained until a class step raises
-it. Pick the class again in the builder, or set **Armor proficiency rank** by hand, for Armor Class
-to count the right rank.
+it. Run the builder's **Class** and **Class advancement** steps again at the character's level to
+raise it. Until then the Armor Class of an expert or master character reads low by 2 or 4.
 
 ## Sheets made before 0.4.0
 

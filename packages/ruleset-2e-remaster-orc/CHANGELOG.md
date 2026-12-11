@@ -2,11 +2,11 @@
 
 ## 0.5.0 - 2026-12-10
 
-- Three item catalogs: 85 weapons, 16 armors and shields, and 141 gear entries and services, each with price and Bulk. Armor also carries its bonus, Dexterity cap, Strength value, and Speed and check penalties.
+- Three item catalogs: 81 weapons and 4 kinds of ammunition, 16 armors and shields, and 141 gear entries and services, each with price and Bulk. Armor also carries its bonus, Dexterity cap, Strength value, and Speed and check penalties.
 - A Gear step offers each class's kit, with its extras and change in coins, or 15 gp to buy your own.
 - The sheet shows Armor Class and AC with a shield raised. They read unarmored in the builder and sheet editor, where nobody holds items. Worn armor also changes Speed and skill checks.
 - Weapons have no attacks until a combat block exists.
-- A chat moving to version 5 starts at the trained armor rank. Pick the class again, or set Armor proficiency rank by hand, for Armor Class to count the right rank.
+- A chat moving to version 5 starts at the trained armor rank. Run the Class and Class advancement steps again at the character's level; until then an expert or master character's Armor Class reads 2 or 4 low.
 
 ## 0.4.0 - 2026-12-09
 
