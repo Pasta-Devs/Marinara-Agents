@@ -20,7 +20,7 @@ The same rule as the parent README: write every sentence fresh, copy no rules te
 | --------------------- | ----------------------------------------------------------------------------- | -------------------- |
 | `weapons`             | 20 simple, 57 martial, 4 advanced, 4 ammunition lines                         | 85                   |
 | `armor`               | 12 armors, 4 shields                                                          | 16                   |
-| `gear`                | 107 adventuring gear rows (variants included), 8 assistive items, 27 services | 142                  |
+| `gear`                | 106 adventuring gear rows (variants included), 8 assistive items, 27 services | 141                  |
 | class kits            | 8 (one per class, Player Core page 268)                                       | 8 starting-gear kits |
 
 Three item catalogs, so the package would use 10 of the Engine's 12. Every catalog is far below 2000 entries and 2 MiB.
@@ -48,7 +48,7 @@ Three item catalogs, so the package would use 10 of the Engine's 12. Every catal
 
 **Carrying.** A character carries up to 5 + Strength modifier Bulk freely; above that they are encumbered (clumsy 1 and -10 ft to every Speed), and can't carry more than 10 + Strength modifier.
 
-**Ammunition.** Sold in bundles priced and weighed per bundle, normally 10 pieces (arrows, bolts, sling bullets) for the listed price and 1 light Bulk. Counted one piece at a time that is Bulk 0.01 each, so 20 arrows are 0.2 Bulk and the starting kits' "20 arrows" is two bundles. Blowgun darts are 5 cp for 10, bullets 1 cp for 10, arrows and bolts 1 sp for 10, so per piece the price is 0.5 cp, 0.1 cp or 1 cp: Task 1 prices ammunition by the bundle of 10 unless the Engine's cost rule allows fractions of a copper piece. Firing destroys the ammunition.
+**Ammunition.** Sold in bundles priced and weighed per bundle, normally 10 pieces (arrows, bolts, sling bullets) for the listed price and 1 light Bulk. Counted one piece at a time that is Bulk 0.01 each, so 20 arrows are 0.2 Bulk and the starting kits' "20 arrows" is two bundles. Blowgun darts are 5 cp for 10, bullets 1 cp for 10, arrows and bolts 1 sp for 10, so per piece the price is 0.5 cp, 0.1 cp or 1 cp. The Engine's cost is a whole coin, so every piece costs at least 1 cp (Ruling 6): blowgun darts and sling bullets cost 1 cp a piece, and the summary gives the bundle price. Firing destroys the ammunition.
 
 **Coins.** 1 sp = 10 cp, 1 gp = 100 cp = 10 sp, 1 pp = 1,000 cp = 10 gp. A thousand coins of any mix count as 1 Bulk; round down fractions of 1,000 (999 coins weigh nothing, 1,999 weigh 1). Starting characters have 15 gp (1,500 cp).
 
@@ -88,7 +88,7 @@ Armor Class (9):
 6. `armor_prof_level`: multiply of items 2 and 4 and the level.
 7. `armor_dex_capped`: min of the Dexterity modifier and itemStat `dex_cap` (worn, slot body, default 99).
 8. `armor_class`: sum of the constant 10, item 7, itemStat `ac_bonus` (worn, slot body, default 0), and items 5 and 6.
-9. `armor_class_shield`: sum of item 8 and itemStat shield `ac_bonus` (the held shield's own stat, default 0).
+9. `armor_class_shield`: sum of item 8 and itemStat `shield_bonus` (the held shield's own stat, default 0).
 
 Speed (3), so `speed_total` reads armor exactly (Ruling 1: Task 1 owns it):
 
@@ -100,8 +100,8 @@ Speed (3), so `speed_total` reads armor exactly (Ruling 1: Task 1 owns it):
 
 Carry (2), `carry.encumberedAbove` and `carry.limit` read the sheet like `binding.max`:
 
-13. `carry_encumbered`: sum of 5 and the Strength modifier.
-14. `carry_limit`: sum of 10 and the Strength modifier.
+13. `bulk_encumbered`: sum of 5 and the Strength modifier.
+14. `bulk_limit`: sum of 10 and the Strength modifier.
 
 The check penalty is not a derived value: each armor item carries `requires` (Strength modifier at least its Strength value) with an `otherwise` modifier on the four skills above. Flexible armor (chain shirt, chain mail) leaves Acrobatics and Athletics out of it, and noisy armor (the same two) takes its penalty on Stealth whatever the Strength, as a `worn` modifier, so its `requires` names Thievery alone. In the builder and the sheet editor nobody holds items, so every itemStat reads its default and AC shows the unarmored value.
 
@@ -252,7 +252,6 @@ Price in copper pieces, for the quantity in Per (blank: one item). Bulk: 0.1 is 
 | Climbing Kit (Extreme)                 | 3     |          | 1    | 4000       |           | 2     |
 | Concealed Sheath                       | 3     |          | 0    | 2500       |           |       |
 | Clothing (Ordinary)                    | 0     |          | 0    | 10         |           |       |
-| Clothing (Explorer's)                  | 0     |          | 0.1  | 10         |           |       |
 | Clothing (Fine)                        | 0     |          | 0.1  | 200        |           |       |
 | Clothing (High-Fashion Fine)           | 3     |          | 0.1  | 5500       |           |       |
 | Clothing (Cold-Weather)                | 0     |          | 0.1  | 40         |           |       |
@@ -397,7 +396,7 @@ AoN lists each kit's items, price and leftover from 15 gp. Every Adventurer's Pa
 | Kit     | Price (cp) | Left over (cp) | Armor                 | Weapons                                     | Gear                                             | Options (price)                                                                                                                   |
 | ------- | ---------- | -------------- | --------------------- | ------------------------------------------- | ------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------- |
 | Bard    | 752        | 748            | Studded Leather Armor | Sling with 20 Sling Bullets, Rapier, Dagger | Adventurer's Pack, Musical Instrument (Handheld) | none                                                                                                                              |
-| Cleric  | 170        | 1330           | Explorer's Clothing   | none                                        | Adventurer's Pack, Religious Symbol (Wooden)     | the deity's favored weapon (its own price; a `oneOf` of the simple and martial weapons), Chain Mail (600), Healer's Toolkit (500) |
+| Cleric  | 170        | 1330           | Explorer's Clothing   | none                                        | Adventurer's Pack, Religious Symbol (Wooden)     | Chain Mail (600), Healer's Toolkit (500) |
 | Druid   | 400        | 1100           | Hide Armor            | 4 Javelin, Spear                            | Adventurer's Pack, Primal Symbol                 | Healer's Toolkit (500)                                                                                                            |
 | Fighter | 580        | 920            | Scale Mail            | Dagger                                      | Grappling Hook, Adventurer's Pack                | Greatsword (200); Longbow with 20 Arrows (620); Longsword and Steel Shield (300)                                                  |
 | Ranger  | 370        | 1130           | Leather Armor         | Dagger                                      | Adventurer's Pack                                | Longbow with 20 Arrows (620); Longsword and Steel Shield (300); 2 Shortswords (180)                                               |
@@ -405,7 +404,7 @@ AoN lists each kit's items, price and leftover from 15 gp. Every Adventurer's Pa
 | Witch   | 182        | 1318           | Explorer's Clothing   | Sickle, Sling with 20 Sling Bullets, Staff  | Adventurer's Pack                                | Cookware (100), Healer's Toolkit (500)                                                                                            |
 | Wizard  | 260        | 1240           | Explorer's Clothing   | Staff                                       | Writing Set, Adventurer's Pack                   | Crossbow with 20 Bolts (320)                                                                                                      |
 
-Checked by adding the listed items' catalog prices: every kit's total matches AoN's price except the **Rogue**. Its listed items (Leather Armor 200, Rapier 200, Dagger 20, Adventurer's Pack 150) add to 570 cp, and AoN says 620 cp (880 left over), a 50 cp gap with no item to explain it. Task 1 prices the kit from its items (so the change is 930 cp) and notes the difference. A Sling is free (price 0), so the Bard's and Witch's slings cost nothing beyond their bullets.
+Checked by adding the listed items' catalog prices: every kit's total matches AoN's price except the **Rogue**. Its listed items (Leather Armor 200, Rapier 200, Dagger 20, and the pack written as its contents 160) add to 580 cp, and AoN says 620 cp (880 left over), a gap with no item to explain it (the items add to 580 cp, a 40 cp gap). The kit follows the printed price (880 change; Ruling 5). The cleric's favored weapon is left out of the kit (Ruling 14). A Sling is free (price 0), so the Bard's and Witch's slings cost nothing beyond their bullets.
 
 Bulk as AoN states it: Bard 4 and 4 light, Cleric 1 and 2 light, Druid 4 and 4 light, Fighter 2 and 2 light, Ranger 2 and 1 light, Rogue 4 and 1 light, Witch 2 and 5 light, Wizard 2 and 2 light.
 

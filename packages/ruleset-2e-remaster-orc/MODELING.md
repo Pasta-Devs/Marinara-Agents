@@ -284,10 +284,14 @@ Enforced:
   that raise armor or unarmored defense. The heavy Armor Proficiency pick has its own flag.
 - **Speed.** Worn armor's Speed penalty reaches Speed, less 5 ft when the Strength modifier meets
   the armor's Strength value. A shield's own penalty applies while it is held.
+- **Flexible and Noisy armor.** Flexible armor (chain shirt, chain mail) leaves Acrobatics and
+  Athletics out of its check penalty. Noisy armor takes its Stealth penalty whatever the Strength.
 - **Check penalty.** Armor below its Strength value takes its penalty off Acrobatics, Athletics,
   Stealth and Thievery.
 - **Bulk and coins.** The inventory counts Bulk. A character is encumbered above 5 plus the Strength
-  modifier and can carry at most 10 plus it. Coins weigh 1 Bulk per 1,000.
+  modifier and can carry at most 10 plus it. Coins weigh 1 Bulk per 1,000. The Engine only flags the load: clumsy 1 and the 10 ft Speed penalty
+  of being encumbered are not applied. Light items count 0.1 each with no rounding down, so 5 Bulk
+  plus one light item reads encumbered, where the book drops the fraction.
 
 Known gaps and text:
 
@@ -295,16 +299,18 @@ Known gaps and text:
   it at 11th and 12th level and at 19th and 20th, while the sheet counts expert or master, so Armor
   Class is 2 high in those levels. A rogue with medium or heavy armor by feat has the same gap at
   19th and 20th level.
-- **The 5 ft Speed floor** is not enforced. An ancestry Speed of 25 in armor that costs 10 ft shows
-  15, and the book never lets Speed fall below 5.
+- **The 5 ft Speed floor** is not enforced, and no core book ancestry goes below 5 ft today (the
+  slowest, Speed 20 less a 10 ft armor penalty and 5 ft more, is exactly 5).
+- **Unburdened Iron** (the dwarf feat) is text. Since 0.5.0 the sheet's Speed takes armor's Speed
+  penalty, so a dwarf with the feat in medium or heavy armor reads 5 to 10 ft low. The Game Master
+  ignores the armor's penalty for that dwarf. Fixing it needs derived values the 650 cap leaves no
+  room for.
 - **Armor Class reads unarmored in the builder and the sheet editor**, because nobody holds items
   outside a game.
 - **Weapons have no attacks or Strikes** until a `combat` block exists. A weapon is an item with its
   price, Bulk, hands, damage text, range and traits.
 - **Shield block, shield damage and Bulwark** are text. A shield's Hardness and hit points are stats
   the Game Master reads.
-- **Flexible and Noisy armor.** Flexible armor (chain shirt, chain mail) leaves Acrobatics and
-  Athletics out of its check penalty. Noisy armor takes its Stealth penalty whatever the Strength.
 - **Ammunition** is priced per piece. Pieces that cost under 1 cp each (blowgun darts and sling
   bullets) cost 1 cp, and the summary gives the bundle price.
 - **Starting gear** is first-level only. Each kit's extras are one choice, so a player takes one

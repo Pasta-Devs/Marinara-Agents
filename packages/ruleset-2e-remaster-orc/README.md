@@ -9,7 +9,7 @@ a fight uses the Engine's generic battle rules.
 It is pure data: no server entrypoint, no client entrypoint and no Agent, so nothing here runs code
 and no restart is needed after install.
 
-**Requires** Marinara Engine 2.5.2 or newer with Capability API 1.788. Older Engines refuse the
+**Requires** Marinara Engine 2.5.2 or newer with Capability API 1.791. Older Engines refuse the
 manifest and cannot install it. The package is listed for Engine `staging` users only while it is
 being tested.
 
@@ -247,8 +247,10 @@ Each needs an Engine feature first. MODELING.md has the full list.
 
 A chat moving to version 5 gains the **Gear** step and the armor rank Armor Class reads. A sheet
 built before it starts at the trained rank, so Armor Class counts trained until a class step raises
-it. Run the builder's **Class** and **Class advancement** steps again at the character's level to
-raise it. Until then the Armor Class of an expert or master character reads low by 2 or 4.
+it. Run the builder again at the character's level to raise it. Until then the Armor Class of an
+expert or master character reads low by 2 or 4. A character who took the heavy Armor Proficiency
+feat also lacks its new flag, so in heavy armor Armor Class drops its proficiency entirely until the
+builder runs again.
 
 ## Sheets made before 0.4.0
 

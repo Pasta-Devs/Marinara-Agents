@@ -6,7 +6,7 @@
 - A Gear step offers each class's kit, with its extras and change in coins, or 15 gp to buy your own.
 - The sheet shows Armor Class and AC with a shield raised. They read unarmored in the builder and sheet editor, where nobody holds items. Worn armor also changes Speed and skill checks.
 - Weapons have no attacks until a combat block exists.
-- A chat moving to version 5 starts at the trained armor rank. Run the Class and Class advancement steps again at the character's level; until then an expert or master character's Armor Class reads 2 or 4 low.
+- A chat moving to version 5 starts at the trained armor rank. Run the builder again at the character's level. Until then an expert or master character's Armor Class reads 2 or 4 low, and one with heavy Armor Proficiency loses proficiency in heavy armor.
 
 ## 0.4.0 - 2026-12-09
 

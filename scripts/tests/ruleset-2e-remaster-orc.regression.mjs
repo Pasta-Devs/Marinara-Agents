@@ -6382,10 +6382,18 @@ try {
       }).derived;
     const realFighter = realHero("fighter", 1, ["fighter-01-key-str"]);
     const realWizard = realHero("wizard", 1);
-    // a fighter, Dexterity +0, in full plate (trained in heavy by the Armor Proficiency pick): 10 + 0 + 6 + 2 + 1
+    // a fighter, Dexterity +0, in full plate (trained in heavy by its class): 10 + 0 + 6 + 2 + 1
     assert.equal(
       realSheet(realFighter, { abilities: { dex: 0 }, items: realWorn("full-plate") }).get("armor_class"),
       19,
+    );
+    // an 11th-level fighter (expert armor), Dexterity +1 capped to +0 by full plate: 10 + 0 + 6 + 4 + 11
+    assert.equal(
+      realSheet(realHero("fighter", 11, ["fighter-01-key-str"]), {
+        abilities: { str: 4, dex: 1 },
+        items: realWorn("full-plate"),
+      }).get("armor_class"),
+      31,
     );
     // a wizard, Dexterity +2: unarmored, and in leather armor (untrained: 10 + 2 + 1)
     assert.equal(realSheet(realWizard, { abilities: { dex: 2 } }).get("armor_class"), 15);
