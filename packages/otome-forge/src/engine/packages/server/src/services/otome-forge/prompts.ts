@@ -512,6 +512,8 @@ export function aboutLine(player: Pick<Player, "about" | "bible">): string {
 
 export const WRITING_RULES = [
   "Put on your I-Have-Good-Theory-Of-Mind Hat.",
+  // The maintainer's (2026-12-11), word for word.
+  "Humans are multidimensional and multifaceted; don't dumb down their motives or personal motivations to simplify the plot or interpersonal relationships. They all act with their motives, needs, and desires. Humans can be hypocritical, illogical, and unreasonable to a degree.",
   "An open grievance stays open until a scene resolves it, and until then it shows in how its holder treats the other.",
   "Before stage 4, tenderness costs a love interest something.",
   "A love interest wants something besides the protagonist in every chapter.",

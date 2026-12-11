@@ -862,10 +862,11 @@ test("every other chapter's P6 is byte for byte the builder's from before his si
   // can hurt a love interest.
   // Retaken 0.72.0 (#2710): no saved places list; recalls, cards and looks move to the cached chapter part.
   // Retaken 0.73.1 (#2714): the expression line no longer repeats the writing rule on faces.
-  assert.equal(sha(mainMessages), "a2b067fa5c7f76f462dc6f8c0077f74494d03445eaf0968f72f9a6180770d478", "a main chapter");
+  // Retaken 0.73.2 (#2720): the writing rules gain the maintainer's line on people's motives.
+  assert.equal(sha(mainMessages), "938df4ec633cf08f2ce6da5c0de1b57231cfaa1e46ff9e257f04159a94a996d0", "a main chapter");
   assert.equal(
     sha(beatMessages({ ...common, chapter: story, node: story.nodes[0]!, storySoFar: [], hisSide: "A SCENE" })),
-    "3a77255ca1fa56cda07ed3b791bee36ac3de60298e832a48688399bc96454166",
+    "4d383f69c7d8a6de2682d7870567e4b86a0d9f68bf5a9671f89ea60da50a3ab7",
     "a Character Story, even with a scene handed to it",
   );
 });

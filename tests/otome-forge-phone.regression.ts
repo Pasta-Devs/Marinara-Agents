@@ -2376,8 +2376,9 @@ function friendChatPrompt() {
  * for #2513, which rewords the writing rules it carries, and on 2026-11-28 for #2521, which replaces their voice line, and on 2026-11-29 for 0.49.4, which rewords it again.
  * Retaken on 2026-12-01 for 0.52.6, which rewords Explicit Heat's line in its content contract.
  * Retaken on 2026-12-05 for 0.58.3 (#2629), which rewords the writing rules' grievance line.
+ * Retaken on 2026-12-11 for 0.73.2 (#2720), which adds the maintainer's line on people's motives to the writing rules.
  */
-const FRIEND_CHAT_BEFORE = "3eadcda33338838b";
+const FRIEND_CHAT_BEFORE = "e86fdc1256d8692e";
 
 test("#2504: a friend's P17 is byte for byte as it was before his commands", () => {
   const digest = createHash("sha256").update(JSON.stringify(friendChatPrompt())).digest("hex").slice(0, 16);

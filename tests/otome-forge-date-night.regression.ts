@@ -1422,11 +1422,12 @@ test("the aphrodisiac is refused under SFW Heat; under Fade or Explicit desire b
 // `samples` and the plan moved by that alone.
 // 2026-12-05 (0.58.3, #2629): the writing rules say an open grievance shows in how its holder treats the other, and the
 // scenes' choice effects ask for options that can hurt a love interest, so the plan and every scene moved.
+// 2026-12-11 (0.73.2, #2720): the writing rules gain the maintainer's line on people's motives, so the plan and every scene moved.
 const BEFORE_GIFTS: Record<string, string> = {
-  plan: "8d9465b165d174ba",
-  scene1: "f9eda46e4dd0cd3d",
-  scene2: "fc94ac625d6e0a86",
-  scene3: "129b1750fb85d0a7",
+  plan: "911d86cb3fe70f2b",
+  scene1: "85676243c80b5e9f",
+  scene2: "76ffa721f06f7a1d",
+  scene3: "fecf6aeef68264ba",
 };
 
 /** P26 and the three scenes of one date, from fixed documents, with or without a gift. */
