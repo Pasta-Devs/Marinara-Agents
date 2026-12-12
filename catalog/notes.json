@@ -452,6 +452,12 @@
     "long-term-memory": {
       "versions": [
         {
+          "version": "1.6.25",
+          "date": "2026-12-12",
+          "notes": "- List, Graph, Timeline, Select and the filter buttons now use the same text size as the buttons beside them, not the larger page text.\n- The bars pinned over the Sources lists no longer let the rows show through them.\n- Keyword and link chips are shorter, and the \"Reset to defaults\" line in Memory Settings no longer has extra space above and below it. Both keep their full-size tap areas.\n- On a phone, the memory count in the bottom bar no longer covers the Memories icon.",
+          "highlight": false
+        },
+        {
           "version": "1.6.24",
           "date": "2026-12-12",
           "notes": "- Sources rows can now be hidden from the list. \"Hide from list\" moves a chat piece, chat summary or character to a new Hidden tab, where it is left out of the counts, Import all new and background import. You can still import it from the Hidden tab, or press \"Show in list\" to put it back.",
@@ -563,12 +569,6 @@
           "version": "1.6.6",
           "date": "2026-11-20",
           "notes": "- The Vault and Sources open and respond quickly with a very large character library (tens of thousands of cards) instead of freezing for minutes.",
-          "highlight": false
-        },
-        {
-          "version": "1.6.5",
-          "date": "2026-11-19",
-          "notes": "- New memories from Roleplay and Game chats carry the story date the World State tracker saved, and Conversation memories carry the real date.\n- Find story dates reads your existing memories' chat text for in-story dates and time skips, shows what it found with the exact words it relied on, and saves only what you apply.\n- Memories show their story date in the Vault, where you can correct it, and the story's timeline reaches the AI with its dates.",
           "highlight": false
         }
       ]
