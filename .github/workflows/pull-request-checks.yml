@@ -236,6 +236,9 @@ jobs:
           node scripts/tests/catalog-store.regression.mjs
           node scripts/tests/catalog-documentation.regression.mjs
 
+          # artifacts/ keeps only the zips a catalog on the branch or on main names.
+          node scripts/tests/artifact-retention.regression.mjs
+
           # Package browser runs decline the live catalog's newer versions of the packages they install.
           node scripts/tests/package-browser-update-prompt.regression.mjs
 

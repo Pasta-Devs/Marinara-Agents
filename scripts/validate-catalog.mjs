@@ -21,6 +21,7 @@ import {
   compareEngineVersions,
   createCatalogLanes,
   readCatalogFamily,
+  uncataloguedArtifacts,
 } from "./catalog-lanes.mjs";
 import { buildReleaseNotesDocument, listPackagesWithChangelogs } from "./catalog-release-notes.mjs";
 import { assertHierarchicalMapsPrivateImportBoundary } from "./hierarchical-maps-boundary.mjs";
@@ -1063,6 +1064,20 @@ const guidanceIds = Object.keys(OFFICIAL_PACKAGE_GUIDANCE)
   .sort();
 if (JSON.stringify(guidanceIds) !== JSON.stringify([...ids].sort())) {
   throw new Error("Official package activation guidance must cover exactly the downloadable catalog");
+}
+
+// artifacts/ keeps only what a catalog on this branch or on main names (CONTRIBUTING.md § Repository Layout).
+const artifactRetention = await uncataloguedArtifacts(repoRoot);
+if (!artifactRetention.mainChecked) {
+  console.log(
+    "artifacts/: origin/main could not be read, so the files main's catalogs name were not checked" +
+      `${artifactRetention.unnamed.length > 0 ? ` (not named on this branch: ${artifactRetention.unnamed.join(", ")})` : ""}.`,
+  );
+} else if (artifactRetention.unnamed.length > 0) {
+  throw new Error(
+    `artifacts/ holds ${artifactRetention.unnamed.length} file(s) that no catalog on this branch or on origin/main names. ` +
+      `Delete them (git rm for a committed file): ${artifactRetention.unnamed.map((name) => `artifacts/${name}`).join(" ")}`,
+  );
 }
 
 // Counted over the PUBLISHED lanes — what a stable user actually receives.

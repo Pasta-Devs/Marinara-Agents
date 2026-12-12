@@ -1,9 +1,12 @@
+import { spawnSync } from "node:child_process";
 import { existsSync } from "node:fs";
 import { mkdir, readFile, readdir, rm, writeFile } from "node:fs/promises";
 import { basename, dirname, join, relative } from "node:path";
 import { buildStoreDocument } from "./catalog-store.mjs";
 import { buildDocumentationDocument } from "./catalog-documentation.mjs";
 import { INCOMPLETE_PACKAGE_IDS, STAGING_ONLY_PACKAGE_IDS } from "./catalog-incomplete.mjs";
+import { packageArtifactName } from "./catalog-path-safety.mjs";
+import { isRulesetManifest, rulesetArtifactName } from "./package-file.mjs";
 import { assertReleaseNotesForFeatureBumps, buildReleaseNotesDocument } from "./catalog-release-notes.mjs";
 
 export const LEGACY_CATALOG_MAJOR = 2;
@@ -387,5 +390,63 @@ export async function writeCatalogFamily(repoRoot, catalog) {
   if (!legacyCatalog) throw new Error(`Missing legacy v${LEGACY_CATALOG_MAJOR} catalog lane`);
   await writeFile(join(catalogDirectory, "catalog.json"), `${JSON.stringify(legacyCatalog, null, 2)}\n`);
   await writeLaneNotes(repoRoot, catalogDirectory, catalogsByMajor);
+
+  // A file no catalog names any more leaves artifacts/: the zip this build replaced, unless main's catalogs
+  // still name it, and after a promotion the versions main stopped naming. Without origin/main the build
+  // cannot tell which old zips main still serves, so it deletes nothing.
+  const artifacts = await uncataloguedArtifacts(repoRoot);
+  if (artifacts.mainChecked) {
+    for (const name of artifacts.unnamed) {
+      console.log(`catalog: deleting artifacts/${name}, which no catalog on this branch or on main names`);
+      await rm(join(repoRoot, "artifacts", name), { force: true });
+    }
+  }
   return catalogsByMajor;
+}
+
+// ponytail: packages/slurp2/README.md links Engine 2.5.2 users to this zip on main. Drop the entry once that
+// link points at a commit (https://github.com/Pasta-Devs/Marinara-Agents/raw/<commit>/artifacts/<name>).
+const README_LINKED_ARTIFACTS = ["slurp2-0.4.32.zip"];
+
+const ARTIFACT_NAME_PATTERN = /\/artifacts\/([^"/]+)"/gu;
+
+/** artifacts/ holds what a catalog on this branch or on main names, plus each held-back package's current
+ *  build (CONTRIBUTING.md § Repository Layout). `unnamed` lists every other file in the folder.
+ *  `mainChecked` is false when origin/main cannot be read (a shallow clone, an offline run); `unnamed` then
+ *  also holds the files only main's catalogs name. */
+export async function uncataloguedArtifacts(repoRoot) {
+  const named = new Set(README_LINKED_ARTIFACTS);
+  const addNames = (text) => {
+    for (const match of text.matchAll(ARTIFACT_NAME_PATTERN)) named.add(match[1]);
+  };
+  const catalogFiles = await readdir(join(repoRoot, "catalog"), { recursive: true, withFileTypes: true }).catch(
+    () => [],
+  );
+  for (const entry of catalogFiles) {
+    if (entry.isFile()) addNames(await readFile(join(entry.parentPath, entry.name), "utf8"));
+  }
+  const main = spawnSync(
+    "git",
+    ["-C", repoRoot, "grep", "-h", "-o", "-E", '/artifacts/[^"/]+"', "origin/main", "--", "catalog"],
+    { encoding: "utf8", maxBuffer: 64 * 1024 * 1024 },
+  );
+  // git grep exits 1 when it finds nothing and 128 when it cannot read origin/main.
+  const mainChecked = main.status === 0 || main.status === 1;
+  if (mainChecked) addNames(main.stdout);
+  for (const id of INCOMPLETE_PACKAGE_IDS) {
+    const manifestPath = join(repoRoot, "packages", id, "manifest.json");
+    if (!existsSync(manifestPath)) continue;
+    const manifest = JSON.parse(await readFile(manifestPath, "utf8"));
+    named.add(
+      isRulesetManifest(manifest)
+        ? rulesetArtifactName(id, manifest.version)
+        : packageArtifactName(id, manifest.version),
+    );
+  }
+  const files = await readdir(join(repoRoot, "artifacts"), { withFileTypes: true }).catch(() => []);
+  const unnamed = files
+    .map((entry) => entry.name)
+    .filter((name) => !name.startsWith(".") && !named.has(name))
+    .sort();
+  return { unnamed, mainChecked };
 }
