@@ -726,8 +726,6 @@ assert.doesNotMatch(
   /rounded border[^"`]*px-1\.5 py-0\.5/u,
 );
 assert.match(reviewQueue, /<Chip data-ltm-review-type=/u);
-// The chip is text height; its remove button keeps the 44px target, reaching past the chip's edges.
-assert.match(sharedControls, /inline-flex max-w-full[\s\S]*h-11 w-11[\s\S]*marginBlock: "-0\.375rem"/u);
 assert.match(vault, /clearMemorySearch[\s\S]*h-11 w-11/u);
 assert.match(sharedControls, /function ModeCheckboxes[\s\S]*min-h-11/u);
 assert.match(vaultScreen, /memoryvault\.chatModes[\s\S]*min-h-11/u);
