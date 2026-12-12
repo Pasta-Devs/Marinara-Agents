@@ -71,6 +71,8 @@ jobs:
           # Memory Nag and Long-Term Memory read a persona as the flat row or the character card (#2554).
           npx tsx tests/persona-card-or-flat.regression.ts
           node tests/pixelforge-weather-contract.regression.mjs
+          # The tracker prompts keep updates nested under their groups (#2077).
+          node tests/inventory-tracker-contract.regression.mjs
           npx tsx tests/roleplay-whispers.regression.ts
 
           # Pixelforge world, setup, and startup contracts.
