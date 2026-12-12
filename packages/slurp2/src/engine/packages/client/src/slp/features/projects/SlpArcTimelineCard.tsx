@@ -1,4 +1,4 @@
-// Arc timeline card, split out of components/slurp/SlurpProjectsPanel.tsx in Slice 10.
+// Arc timeline card.
 
 import { Check, Vote } from "lucide-react";
 import { SlurpMediaImg } from "../../base/chrome/SlpChrome";

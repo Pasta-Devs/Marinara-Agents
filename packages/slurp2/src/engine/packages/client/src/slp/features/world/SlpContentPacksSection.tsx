@@ -119,7 +119,7 @@ export function SlpContentPacksSection({
               </div>
               <div className="flex flex-wrap items-center gap-1.5 pl-8">
                 {pack.topics.map((topic) => {
-                  // A topic switched off is a "never" for this pack's entries (`slurpPackTopicsOff`).
+                  // A topic switched off is a "never" for this pack's entries (`slurpPackTopicOff`).
                   const key = `${pack.id}:${topic}`;
                   const topicOn = toggles[key] !== false;
                   return (

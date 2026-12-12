@@ -1,8 +1,7 @@
 // ──────────────────────────────────────────────
 // Noodle: domain-neutral chrome primitives — accent tokens, logo, avatar, scroll behaviour.
-// Split out of the former components/slurp/SlurpShell.tsx in Slice 10. These import no module and
-// no feature, so they stay in base/ while the shell itself (which renders a wallet balance) does
-// not.
+// These import no module and no feature, so they stay in base/ while the shell itself (which
+// renders a wallet balance) does not.
 // ──────────────────────────────────────────────
 import { UserRound } from "lucide-react";
 import { useReducedMotion } from "framer-motion";

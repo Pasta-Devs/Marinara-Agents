@@ -1,8 +1,7 @@
 import i18next from "i18next";
 import { slpErrorText } from "../../base/ui/slp-error-text";
-// Pure Backstage formatting, presets and vocabulary, split out of
-// components/slurp/SlurpBackstageWorkflow.tsx in Slice 10. No feature import, so every feature
-// may read it without a contract.
+// Pure Backstage formatting, presets and vocabulary. No feature import, so every feature may read
+// it without a contract.
 
 import { cn } from "../../../lib/utils";
 import { SLURP_ROW_ACTIVE_CLASS, SLURP_ROW_CLASS } from "../../base/chrome/SlpChrome";

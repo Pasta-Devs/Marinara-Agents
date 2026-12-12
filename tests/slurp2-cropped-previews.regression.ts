@@ -43,7 +43,6 @@ const PREVIEWS: Record<string, number> = {
   "features/messages/SlpMessageBubble.tsx": 2, // bought PPV, picture message
   "features/messages/SlpSharedPostCard.tsx": 1, // shared post (moved out of the bubble in G6)
   "modules/post/SlpReplyRow.tsx": 1,
-  "modules/post/SlpPostReplyRow.tsx": 1,
 };
 for (const [path, count] of Object.entries(PREVIEWS))
   assert.equal(client(path).match(/"slp-crop [^"]*object-cover/gu)?.length ?? 0, count, `${path}: post previews`);
@@ -53,8 +52,11 @@ assert.match(
   "media tile frame",
 );
 assert.match(client("modules/story/SlpStoryTile.tsx"), /"relative block h-full w-full", SLP_IMG_FRAME_CLASS/u);
-for (const path of ["modules/post/SlpReplyRow.tsx", "modules/post/SlpPostReplyRow.tsx"])
-  assert.match(client(path), /className="relative mt-2 block w-full overflow-hidden/u, `${path}: frame`);
+assert.match(
+  client("modules/post/SlpReplyRow.tsx"),
+  /className="relative mt-2 block w-full overflow-hidden/u,
+  "modules/post/SlpReplyRow.tsx: frame",
+);
 // Banners, covers and blurred teasers only anchor: no mark, and they keep filling their frame.
 for (const path of [
   "modules/creator/SlpCreatorProfileCard.tsx",

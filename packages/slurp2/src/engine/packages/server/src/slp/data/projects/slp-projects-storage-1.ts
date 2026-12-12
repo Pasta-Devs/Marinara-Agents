@@ -1,4 +1,3 @@
-import { and, like, or } from "../../../db/file-query.js";
 import { openSlurpGoal, readSlurpGoal, slurpGoalKey, SlurpGoal } from "../../modules/projects/slp-goal.js";
 import {
   makeSlurpProject,

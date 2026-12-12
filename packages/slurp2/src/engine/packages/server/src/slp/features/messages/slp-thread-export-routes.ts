@@ -1,5 +1,5 @@
 /**
- * Take a DM thread out of Slurp (docs/FEEDBACK-2026-10.md R10): the whole conversation as text, or a
+ * Take a DM thread out of Slurp (R10): the whole conversation as text, or a
  * short summary for a lorebook or the Long-Term Memory agent. Either side of the thread may ask; each
  * reads what their side may see. The summary is the player's own tap, so it never spends the world's
  * AI budget (like Write and Improve, 0.3.6).

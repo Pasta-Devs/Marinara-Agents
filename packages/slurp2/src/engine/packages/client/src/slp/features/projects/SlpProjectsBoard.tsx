@@ -1,5 +1,5 @@
-// The Projects navigation destination, split out of components/slurp/SlurpProjectsPanel.tsx in
-// Slice 10. Named Board to avoid colliding with the Backstage SlpProjectsPanel from Slice 9.
+// The Projects navigation destination. Named Board to avoid colliding with the Backstage
+// SlpProjectsPanel from Slice 9.
 
 import { slpExtensionOn } from "../../../../../shared/src/slp/slp-extensions.js";
 import { useSlurpSettings } from "../settings/slp-settings-contract";

@@ -13,5 +13,5 @@ import { slpCreatorContentFormatSchema } from "../../../../../shared/src/slp/slp
 
 export type SlpCreatorContentFormat = z.infer<typeof slpCreatorContentFormatSchema>;
 
-/** Mirrors NOODLE_POST_CONTENT_MAX_LENGTH, the shared schema's limit for any stored post. */
+/** Mirrors SLP_CREATOR_POST_CONTENT_MAX_LENGTH, the shared schema's limit for any stored post. */
 export const NOODLER_CONTENT_HARD_MAX_LENGTH = 4000;

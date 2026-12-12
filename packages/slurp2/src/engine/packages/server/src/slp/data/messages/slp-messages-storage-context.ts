@@ -20,18 +20,6 @@ import {
   slurpThreads,
 } from "../../../db/schema/slurp.js";
 import { isSlurpFileUniqueConstraintError } from "../../base/host/slp-file-errors.js";
-import { applySlurpMood, type SlurpMoodShift } from "../../modules/world/slp-mood.js";
-import {
-  applySlurpThreadNotes,
-  readStoredNotes,
-  type SlurpNoteOperation,
-  type SlurpThreadNote,
-} from "../../modules/messages/slp-thread-notes.js";
-import {
-  SLURP_THREAD_STATE_DEFAULT,
-  applySlurpThreadStateSignals,
-  type SlurpCreatorStateSignal,
-} from "../../modules/creators/slp-creator-state.js";
 import { activeSlurpStrikes } from "../../modules/world/slp-stance.js";
 import { SLURP_ONLINE_AFTER_DELIVERY_MINUTES } from "../../modules/messages/slp-conversation-momentum.js";
 import { createAppSettingsStorage } from "../../../services/storage/app-settings.storage.js";
@@ -49,24 +37,11 @@ import {
   SLURP_CREATOR_MESSAGING_KEY,
   SLURP_DEFAULT_CREATOR_MESSAGING,
   type SlurpCreatorMessaging,
-  type SlurpMessageKind,
 } from "../../modules/messages/slp-messaging.js";
-import {
-  emptySlurpRapportFacts,
-  scoreSlurpRapport,
-  type SlurpRapport,
-  type SlurpRapportFacts,
-} from "../../modules/messages/slp-rapport.js";
 import { createSlurpReplyQueueStorage } from "./slp-reply-queue-storage.js";
 import { SLURP_COMMISSION_MAX_HAGGLE_ROUNDS, slurpCreatorHaggle } from "../../modules/economy/slp-creator-pricing.js";
 import { DAY, int, json, mapCommission, mapMessage, mapThread, now, realNow } from "./slp-messages-storage-helpers.js";
-import type {
-  SlurpCommission,
-  SlurpMessage,
-  SlurpSendResult,
-  SlurpThread,
-  SlurpThreadView,
-} from "./slp-messages-storage-types.js";
+import type { SlurpCommission, SlurpMessage, SlurpSendResult } from "./slp-messages-storage-types.js";
 import { createSlurpReplyMethods } from "./slp-reply-storage-methods.js";
 import { createSlurpStorage } from "../slp-storage.js";
 

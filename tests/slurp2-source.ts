@@ -166,8 +166,6 @@ export const SLURP2_SOURCE_MODULES: Record<string, readonly string[]> = {
     "packages/client/src/slp/modules/post/SlpPostImageEditControls.tsx",
     // Step 7: post edit moved from the card into one full-screen sheet.
     "packages/client/src/slp/modules/post/SlpPostEditSheet.tsx",
-    "packages/client/src/slp/modules/post/SlpPostReplyRow.tsx",
-    "packages/client/src/slp/modules/post/SlpPostReplyComposer.tsx",
     "packages/client/src/slp/modules/post/SlpPostComposerShell.tsx",
   ],
   "packages/client/src/components/slurp/SlurpCreatorPostCard.tsx": [

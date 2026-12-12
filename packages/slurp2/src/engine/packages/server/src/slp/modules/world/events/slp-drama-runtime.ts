@@ -22,7 +22,6 @@ import {
   type SlpDramaBeat,
   type SlpDramaLevel,
   type SlpDramaOutcome,
-  type SlpDramaRole,
   type SlpRelationToPlayer,
 } from "../../../../../../shared/src/slp/slp-drama.js";
 import {

@@ -1,6 +1,6 @@
 import type { SlpPulseBudgetNote, SlpPulsePanel } from "./SlpPulse";
 import type { SlpPulseTarget } from "../../base/state/slp-task-store";
-// Shell contract, split out of components/slurp/SlurpShell.tsx in Slice 10.
+// Shell contract.
 import type { ComponentProps, ReactNode, RefObject } from "react";
 import type { SlpAccount } from "../../../../../shared/src/slp/slp-social.types.js";
 import type { SlpStoryRings } from "../story/SlpStoryRing";

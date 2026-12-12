@@ -51,7 +51,6 @@ import {
   minimizeCreatorSourceSnapshot,
 } from "../../base/identity/slp-source.js";
 import { resolveCreatorImageAppearance, resolveCreatorSourceSnapshot } from "./slp-source-resolve.js";
-import { withoutHiddenAmbientAccounts } from "../audience/slp-ambient-profiles.js";
 import { isSlurpCharacterFanAccount } from "../../../../../shared/src/slp/slp-audience-characters.js";
 import { slurpViewerSettingsKey } from "../host/slp-storage-constants.js";
 import {
@@ -70,7 +69,6 @@ import { isSlurpViewerActorAccount } from "../../modules/settings/slp-settings.j
 import { mapAccount } from "../host/slp-storage-mappers.js";
 import type { SlurpStorageContext } from "../host/slp-storage-context.js";
 
-import { slurpWorldNowMs } from "../../../../../shared/src/slp/slp-world-clock.js";
 const stageProfilesCache = new WeakMap<
   object,
   { key: string; at: number; value: Promise<SlurpManagedStageProfile[]> }

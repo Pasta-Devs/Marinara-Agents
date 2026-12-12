@@ -32,7 +32,7 @@ export type SlpDeskTicketStatus = (typeof SLP_DESK_TICKET_STATUSES)[number];
 export const SLP_DESK_TICKET_TOPICS = ["views", "fan", "badge", "collab", "money", "burnout"] as const;
 export type SlpDeskTicketTopic = (typeof SLP_DESK_TICKET_TOPICS)[number];
 /**
- * R1 (docs/FEEDBACK-2026-10.md): a Creator writes in only about what Support can act on, each with a
+ * R1: a Creator writes in only about what Support can act on, each with a
  * lever: views (a Discover feature), collab (a suggested collab), money (coins). Badges show nowhere
  * outside the case file, and a pushy fan or being tired has no lever, so those never open a ticket.
  */

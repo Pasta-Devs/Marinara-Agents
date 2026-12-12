@@ -1,4 +1,4 @@
-// R6 (docs/FEEDBACK-2026-10.md): an existing Creator's page, filled in through the role-play
+// R6: an existing Creator's page, filled in through the role-play
 // sign-up. Support asks only about what the page is missing; "Go live" saves it. Props in.
 import { useState, type CSSProperties } from "react";
 import { MessageCircle } from "lucide-react";

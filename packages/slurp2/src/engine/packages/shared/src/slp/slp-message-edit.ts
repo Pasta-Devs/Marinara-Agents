@@ -1,5 +1,5 @@
 /**
- * Editing a DM thread by hand (docs/FEEDBACK-2026-10.md R9): change your own words, take a message
+ * Editing a DM thread by hand (R9): change your own words, take a message
  * out, or have the Creator write their last answer again. Pure and shared: the server enforces it,
  * the thread shows only the actions it allows.
  *

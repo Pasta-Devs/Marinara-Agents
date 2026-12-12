@@ -3,8 +3,8 @@
 // Used by both the public NoodleHome timeline and the SlurpHome hub
 // so every Noodle surface keeps the same primary navigation.
 //
-// Split out of components/slurp/SlurpShell.tsx in Slice 10. It renders a wallet balance through
-// modules/coin, so it is a reusable module rather than base/ chrome.
+// It renders a wallet balance through modules/coin, so it is a reusable module rather than base/
+// chrome.
 // ──────────────────────────────────────────────
 import { AtSign, ChartNoAxesColumn, ChevronDown, Settings2, Wallet } from "lucide-react";
 import {

@@ -1,4 +1,4 @@
-// Project editor form, split out of components/slurp/SlurpProjectsPanel.tsx in Slice 10.
+// Project editor form.
 
 import { Draft } from "./SlpProjectsBoard";
 import { useTranslation as useUiTranslation } from "react-i18next";

@@ -1,4 +1,4 @@
-// Saved answers for Slurp Support's desk (docs/FEEDBACK-2026-10.md R2): one tap puts one into the
+// Saved answers for Slurp Support's desk (R2): one tap puts one into the
 // composer, "+" keeps the current draft for next time. Stored in the desk settings, so every
 // persona's desk shares them.
 import { Plus, X } from "lucide-react";

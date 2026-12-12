@@ -3,7 +3,7 @@
  *
  * Pure, like the other Slurp rule modules. Deciding is separate from applying so the rates can be
  * tested without a database, and so the same plan can be produced by the background tick and by
- * the catch-up on open — the two callers of `advanceWorld` the plan requires.
+ * the catch-up on open.
  *
  * ## Why the world has to ask for things
  *

@@ -1,7 +1,7 @@
 /**
- * A DM thread as plain text, to paste into a lorebook or a memory agent (docs/FEEDBACK-2026-10.md
- * R10), and the prompt that sums one up. Pure. The messages arrive already masked for the side
- * that asks, so a locked picture's words never reach the transcript.
+ * A DM thread as plain text, to paste into a lorebook or a memory agent (R10), and the prompt that
+ * sums one up. Pure. The messages arrive already masked for the side that asks, so a locked picture's
+ * words never reach the transcript.
  */
 type Line = {
   role: "viewer" | "creator";

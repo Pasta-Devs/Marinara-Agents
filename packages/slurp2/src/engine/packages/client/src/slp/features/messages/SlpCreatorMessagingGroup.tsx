@@ -1,5 +1,5 @@
-// Per-creator messaging group, moved out of components/slurp/SlurpBackstageWorkflow.tsx in
-// Slice 10. It drives Messages hooks and the Economy price mutation, so Messages owns it.
+// Per-creator messaging group. It drives Messages hooks and the Economy price mutation, so
+// Messages owns it.
 
 import { Field, NumberSetting, SettingsGroup, Toggle } from "../../modules/settings/SlpSettingsControls";
 import { errorMessage } from "../../modules/settings/slp-backstage-format";

@@ -1,7 +1,6 @@
 import { and, eq, gt } from "../../../db/file-query.js";
 import { DEFAULT_SLP_CREATOR_REPLIES_PER_24_HOURS } from "../../../../../shared/src/slp/slp-social.schema.js";
 import { SlpAccount, SlpCreatorManagedPost, SlpInteraction } from "../../../../../shared/src/slp/slp-social.types.js";
-import { spend } from "../../modules/economy/slp-wallet.js";
 import { canViewCreatorPost } from "../../base/identity/slp-access.js";
 import {
   slpAccounts,

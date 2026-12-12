@@ -1,6 +1,5 @@
 import { type APIProvider } from "@marinara-engine/shared";
 import { type SlpStageProfileDraftRequest } from "../../../../../shared/src/slp/slp-social-generation.schema.js";
-import { slpStageProfileDraftResponseSchema } from "../../../../../shared/src/slp/slp-social.schema.js";
 import { type SlpIdentityDisclosure } from "../../../../../shared/src/slp/slp-social.types.js";
 import { isDebugAgentsEnabled } from "../../../config/runtime-config.js";
 import { assertSlurpNotPaused } from "../../base/model/slp-pause.js";
