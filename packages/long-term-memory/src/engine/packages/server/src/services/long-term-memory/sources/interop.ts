@@ -697,10 +697,12 @@ function resolvePreviewCandidates(
   rows: Candidate[],
   matchExisting: (row: Candidate) => LtmNote | undefined,
   inherited: ReadonlySet<string>,
+  hiddenIds: ReadonlySet<string> = new Set(),
 ) {
+  // A hidden copy outranks the rest, so a row hidden under one copy's id stays hidden and can be shown again.
   const rank = (row: Candidate) => {
     const note = matchExisting(row);
-    return note ? (inherited.has(note.id) ? 2 : 1) : 0;
+    return (hiddenIds.has(row.sourceId) ? 3 : 0) + (note ? (inherited.has(note.id) ? 2 : 1) : 0);
   };
   const resolved = new Map<string, Candidate>();
   const branchChatIds = new Map<string, Set<string>>();
@@ -1903,12 +1905,15 @@ export async function previewPackageInterop(
       ? Object.keys((await readLtmHiddenMessages(root))[branchChatId] ?? {})
       : [],
   );
+  // "Hide from list" takes a row off the list only; `hidden: true` lists just those rows.
+  const hiddenIds = new Set(request.source === "lorebooks" ? [] : (await readLtmHiddenSources(root))[request.source]);
   const candidateRequest = { ...request, sourceScope, includeOutOfScope: sourceScope !== undefined },
     found = await candidates(candidateRequest, undefined, pieces),
     resolved = resolvePreviewCandidates(
       found.filter((row) => !row.hiddenFromAI && candidateVisibleInScope(row, sourceScope)),
       matchExisting,
       inherited,
+      hiddenIds,
     );
   // Identical branch pieces are already merged, so a branch keeps the pieces its chat contributed to. It also keeps
   // a parent's imported pieces whose copies it records as hidden: it produces no piece of its own for those messages.
@@ -1921,9 +1926,7 @@ export async function previewPackageInterop(
         (groupId && getLtmScopeGroupIds(row.scope).includes(groupId) && inherited.has(matchExisting(row)?.id ?? "")),
     );
   }
-  // "Hide from list" takes a row off the list only; `hidden: true` lists just those rows.
-  const hiddenIds = new Set(request.source === "lorebooks" ? [] : (await readLtmHiddenSources(root))[request.source]),
-    hiddenCount = listed.filter((row) => hiddenIds.has(row.sourceId)).length,
+  const hiddenCount = listed.filter((row) => hiddenIds.has(row.sourceId)).length,
     rows = listed.filter((row) => hiddenIds.has(row.sourceId) === (request.hidden ?? false));
   // Only an unfiltered first page of the visible list has seen the whole source, so only it can say which notes lost
   // theirs.

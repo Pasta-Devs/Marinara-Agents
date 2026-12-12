@@ -1,3 +1,4 @@
+import { LtmServiceError } from "../service-error.js";
 import { readJsonFile, writeJsonAtomic } from "./atomic-json.js";
 import { getLongTermMemoryDirectories, getLongTermMemoryRoot, safeJoin } from "./paths.js";
 import { withLtmVaultLock } from "./vault-lock.js";
@@ -8,8 +9,8 @@ export type LtmHiddenSourceKind = "messages" | "chats" | "characters";
 export type LtmHiddenSources = Record<LtmHiddenSourceKind, string[]>;
 
 const kinds: readonly LtmHiddenSourceKind[] = ["messages", "chats", "characters"];
-// ponytail: at most this many hidden ids per source; hiding more drops the oldest, which shows that row again.
-// Upgrade path: prune ids whose source no longer exists instead of the oldest.
+// ponytail: at most this many hidden ids per source; hiding past it is refused, and the user shows rows again first.
+// Upgrade path: prune ids whose source no longer exists.
 export const LTM_HIDDEN_SOURCES_LIMIT = 10_000;
 
 const hiddenSourcesPath = (root: string) => safeJoin(getLongTermMemoryDirectories(root).config, "hidden-sources.json");
@@ -31,10 +32,7 @@ export async function readLtmHiddenSources(root = getLongTermMemoryRoot()): Prom
   return sources;
 }
 
-/**
- * Hides or shows these rows of one source and gives how many changed. A hidden id goes last, so the oldest goes first
- * when the list is full.
- */
+/** Hides or shows these rows of one source and gives how many changed. Hiding past the limit changes nothing. */
 export async function setLtmSourcesHidden(
   root: string,
   source: LtmHiddenSourceKind,
@@ -46,7 +44,14 @@ export async function setLtmSourcesHidden(
       wanted = new Set(ids),
       before = new Set(sources[source]),
       kept = sources[source].filter((id) => !wanted.has(id));
-    sources[source] = (hidden ? [...kept, ...wanted] : kept).slice(-LTM_HIDDEN_SOURCES_LIMIT);
+    const next = hidden ? [...kept, ...wanted] : kept;
+    if (hidden && next.length > Math.max(LTM_HIDDEN_SOURCES_LIMIT, before.size))
+      throw new LtmServiceError(
+        `At most ${LTM_HIDDEN_SOURCES_LIMIT} rows can be hidden here. Show some in the list again first.`,
+        400,
+        "ltm_hidden_sources_full",
+      );
+    sources[source] = next;
     await writeJsonAtomic(hiddenSourcesPath(root), { version: 1, sources });
     return [...wanted].filter((id) => before.has(id) !== hidden).length;
   });

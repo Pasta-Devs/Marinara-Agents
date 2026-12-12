@@ -614,7 +614,7 @@ async function hiddenSources() {
     assert.deepEqual(ids(await preview()), [a, c], "a shown row is back on the list");
     assert.deepEqual(ids(await preview({ hidden: true })), [b]);
 
-    // A bad file entry is ignored, and the list keeps the newest ids up to its limit.
+    // A bad file entry is ignored, and the list stops at its limit.
     const config = getLongTermMemoryDirectories(root).config;
     await mkdir(config, { recursive: true });
     await writeFile(
@@ -630,10 +630,16 @@ async function hiddenSources() {
     assert.equal(await setLtmSourcesHidden(root, "chats", [b], true), 1);
     const many = Array.from({ length: LTM_HIDDEN_SOURCES_LIMIT }, (_, index) => `character-${index}`);
     await setLtmSourcesHidden(root, "characters", many, true);
-    await setLtmSourcesHidden(root, "characters", ["character-newest"], true);
+    // A full list refuses another hide instead of showing an older row again; showing still works.
+    await assert.rejects(
+      setLtmSourcesHidden(root, "characters", ["character-newest"], true),
+      (error: any) => error.code === "ltm_hidden_sources_full" && error.statusCode === 400,
+    );
+    assert.deepEqual((await readLtmHiddenSources(root)).characters, many, "a refused hide keeps every hidden id");
+    assert.equal(await setLtmSourcesHidden(root, "characters", ["character-0"], false), 1);
+    assert.equal(await setLtmSourcesHidden(root, "characters", ["character-newest"], true), 1);
     const characters = (await readLtmHiddenSources(root)).characters;
     assert.equal(characters.length, LTM_HIDDEN_SOURCES_LIMIT);
-    assert.equal(characters.includes("character-0"), false, "the oldest id goes first");
     assert.equal(characters.at(-1), "character-newest");
     assert.deepEqual((await readLtmHiddenSources(root)).chats, [b], "one source's limit leaves the others alone");
   } finally {

@@ -385,6 +385,24 @@ async function main() {
         root,
       );
       assert.equal(branchPreview.samples.length, 1, "identical branch messages preview once per chat group");
+      // #2731: hiding the copy the list did not pick still hides the group's row, under the hidden copy's id.
+      const branchIds = async (hidden?: boolean) =>
+        (
+          await previewPackageInterop(
+            { source: "messages", sourceScope: { groupIds: ["group-branches"] }, limit: 100, hidden },
+            root,
+          )
+        ).samples.map((sample) => sample.sourceId);
+      const otherCopy = [`${branchChat.id}:messages:b1`, `${branchSiblingChat.id}:messages:b1-copy`].find(
+        (id) => id !== branchPreview.samples[0]!.sourceId,
+      )!;
+      assert.equal(await setLtmSourcesHidden(root, "messages", [otherCopy], true), 1);
+      assert.deepEqual(
+        [await branchIds(), await branchIds(true)],
+        [[], [otherCopy]],
+        "a hidden copy of an identical piece keeps the row on the Hidden tab",
+      );
+      assert.equal(await setLtmSourcesHidden(root, "messages", [otherCopy], false), 1);
 
       const diverged = (branchChatId?: string, extra: { cursor?: string; limit?: number } = {}) =>
         previewPackageInterop(

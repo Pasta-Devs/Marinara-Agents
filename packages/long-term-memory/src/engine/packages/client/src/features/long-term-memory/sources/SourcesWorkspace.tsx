@@ -1252,15 +1252,18 @@ export default function SourcesWorkspace({
     const visibilitySource = source;
     const couldNotChange = localizeUi("ui.longTermMemory.sourcesworkspace.couldNotChangeHiddenSources");
     const reloadLists = () => invalidateLtmQueries(client, [queryKeys.preview]);
-    setVisibilityBusy(true);
-    try {
-      const changed = await setSourcesHidden(visibilitySource, ids, hidden);
-      const gone = new Set(ids);
+    const gone = new Set(ids);
+    // After a failed batch some of these rows already moved, so none of them stays selected; picking them again retries.
+    const deselect = () =>
       setSelections((current) => ({
         ...current,
         [selectionKey]: (current[selectionKey] ?? []).filter((id) => !gone.has(id)),
         [importedSelectionKey]: (current[importedSelectionKey] ?? []).filter((id) => !gone.has(id)),
       }));
+    setVisibilityBusy(true);
+    try {
+      const changed = await setSourcesHidden(visibilitySource, ids, hidden);
+      deselect();
       if (focusedFlatSourceId && gone.has(focusedFlatSourceId)) setFocusedFlatSourceId(null);
       await reloadLists();
       // The pressed button left with its row, so focus returns to the list's search.
@@ -1283,6 +1286,7 @@ export default function SourcesWorkspace({
                   onClick: () =>
                     void setSourcesHidden(visibilitySource, ids, false).then(reloadLists, (error: unknown) => {
                       toast.error(errorMessage(error, couldNotChange));
+                      return reloadLists();
                     }),
                 },
               }
@@ -1291,6 +1295,7 @@ export default function SourcesWorkspace({
     } catch (error) {
       toast.error(errorMessage(error, couldNotChange));
       // A failed batch of 100 can follow saved ones, so the lists reload to show what moved.
+      deselect();
       await reloadLists();
     } finally {
       setVisibilityBusy(false);
@@ -2966,7 +2971,11 @@ export default function SourcesWorkspace({
               modeLocked={Boolean(activeSourceTask)}
               onModeChange={(mode) => void changeModeFilter(mode)}
               reloading={preview.isFetching}
-              onReload={() => void preview.refetch()}
+              onReload={() => {
+                void preview.refetch();
+                // The Hidden tab's other counts come from their own query.
+                if (hiddenTab) void visibleTotals.refetch();
+              }}
               afterFilters={outdatedSourcesGroup}
               source={source}
               statusFilter={sourceStatusFilter}
