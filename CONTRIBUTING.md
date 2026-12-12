@@ -72,7 +72,7 @@ The root `package.json` pins libraries that feature sources import but that the 
 - `sources/forge-kit/` — modules shared by Gacha Forge and Otome Hearth. Plain `.mjs` that may import only `node:` modules, because Gacha Forge pastes them into its bundle as text. Hard-coded game values are options whose defaults are Gacha Forge's.
 - `tests/` — integration proof for package behavior
 
-`artifacts/` holds the package files that the catalogs on `staging` and `main` name, plus the current build of each package in `INCOMPLETE_PACKAGE_IDS`. An old zip goes once its version has left both catalogs. It stays in git history at `https://raw.githubusercontent.com/Pasta-Devs/Marinara-Agents/<commit>/artifacts/<name>`. A build deletes the files no catalog names any more, and `validate-catalog.mjs` fails while one is left. Both read `main`'s catalogs from `origin/main`, so fetch it first.
+`artifacts/` holds the package files that the catalogs on `staging` and `main` name, plus the current build of each package in `INCOMPLETE_PACKAGE_IDS`. An old zip goes once its version has left both catalogs. It stays in git history at `https://raw.githubusercontent.com/Pasta-Devs/Marinara-Agents/<commit>/artifacts/<name>`. A build deletes the files no catalog names any more, and `validate-catalog.mjs` fails when a branch adds one. Both read `main`'s catalogs from `origin/main`, so fetch it first.
 
 The catalog contains Writer, Tracker, and Misc Agents. Feature packages such as Maps, Calls, and Conversation games are still represented by Agent definitions so installation and per-chat availability use one consistent lifecycle.
 

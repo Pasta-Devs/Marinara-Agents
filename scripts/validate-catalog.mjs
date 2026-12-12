@@ -20,8 +20,8 @@ import {
   assertManifestBuildProvenance,
   compareEngineVersions,
   createCatalogLanes,
+  artifactRetentionReport,
   readCatalogFamily,
-  uncataloguedArtifacts,
 } from "./catalog-lanes.mjs";
 import { buildReleaseNotesDocument, listPackagesWithChangelogs } from "./catalog-release-notes.mjs";
 import { assertHierarchicalMapsPrivateImportBoundary } from "./hierarchical-maps-boundary.mjs";
@@ -1067,16 +1067,18 @@ if (JSON.stringify(guidanceIds) !== JSON.stringify([...ids].sort())) {
 }
 
 // artifacts/ keeps only what a catalog on this branch or on main names (CONTRIBUTING.md § Repository Layout).
-const artifactRetention = await uncataloguedArtifacts(repoRoot);
-if (!artifactRetention.mainChecked) {
-  console.log(
-    "artifacts/: origin/main could not be read, so the files main's catalogs name were not checked" +
-      `${artifactRetention.unnamed.length > 0 ? ` (not named on this branch: ${artifactRetention.unnamed.join(", ")})` : ""}.`,
-  );
-} else if (artifactRetention.unnamed.length > 0) {
+const artifactRetention = await artifactRetentionReport(repoRoot, `origin/${process.env.GITHUB_BASE_REF || "staging"}`);
+if (artifactRetention.unreadRef) {
+  console.log(`artifacts/: ${artifactRetention.unreadRef} could not be read, so retention was not checked.`);
+} else if (artifactRetention.added.length > 0) {
   throw new Error(
-    `artifacts/ holds ${artifactRetention.unnamed.length} file(s) that no catalog on this branch or on origin/main names. ` +
-      `Delete them (git rm for a committed file): ${artifactRetention.unnamed.map((name) => `artifacts/${name}`).join(" ")}`,
+    `This branch adds ${artifactRetention.added.length} file(s) to artifacts/ that no catalog on this branch or on origin/main names. ` +
+      `Delete them (git rm for a committed file): ${artifactRetention.added.map((name) => `artifacts/${name}`).join(" ")}`,
+  );
+}
+if (!artifactRetention.unreadRef && artifactRetention.leftover.length > 0) {
+  console.log(
+    `artifacts/: no catalog names these any more, and the next build deletes them: ${artifactRetention.leftover.join(", ")}`,
   );
 }
 

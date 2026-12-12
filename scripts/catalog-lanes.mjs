@@ -450,3 +450,27 @@ export async function uncataloguedArtifacts(repoRoot) {
     .sort();
   return { unnamed, mainChecked };
 }
+
+/** What validate-catalog.mjs reports about artifacts/. Only `added`, a file this branch adds that no catalog
+ *  names, fails: after a promotion the versions main stopped naming are already on the base branch, and the next
+ *  build deletes them, so they are `leftover` and must not fail every open pull request until then.
+ *  `unreadRef` names origin/main or the base ref when git cannot read it; nothing is judged then. */
+export async function artifactRetentionReport(repoRoot, baseRef) {
+  const { unnamed, mainChecked } = await uncataloguedArtifacts(repoRoot);
+  if (!mainChecked) return { added: [], leftover: unnamed, unreadRef: "origin/main" };
+  const tree = spawnSync("git", ["-C", repoRoot, "ls-tree", "--name-only", baseRef, "artifacts/"], {
+    encoding: "utf8",
+  });
+  if (tree.status !== 0) return { added: [], leftover: unnamed, unreadRef: baseRef };
+  const onBase = new Set(
+    tree.stdout
+      .split("\n")
+      .filter(Boolean)
+      .map((path) => path.slice("artifacts/".length)),
+  );
+  return {
+    added: unnamed.filter((name) => !onBase.has(name)),
+    leftover: unnamed.filter((name) => onBase.has(name)),
+    unreadRef: null,
+  };
+}
