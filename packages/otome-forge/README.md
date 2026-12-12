@@ -544,7 +544,8 @@ Each story has its own content settings:
 - Facial expression edits use the same adult, nonsexual face-edit policy at every rating, preserving the current look's body, clothing coverage, pose and style. A provider may still refuse the reference image or request; retry remains explicit.
 - Looks, faces, outfits, couple portraits, Photo Shoot photos, Moment and Snapshot illustrations and Tarot cards always stay clothed (at most Suggestive), and places, like the Tarot cards of no one, never show people.
 - Only a story CG of an explicit scene or a love interest's explicit selfie, under NSFW: Explicit Heat and the Explicit image rating, may show nudity or sex. Banner art, looks and Memory covers stay at most Suggestive; a Memory planned before 0.46.1 as explicit shows the same moment clothed.
-- Every image prompt says everyone is an adult, and its negative prompt keeps the child terms whatever you edit. Above SFW, any part of a prompt that names a minor is dropped.
+- Every image prompt with people in it says they are adults. Above SFW, any part of a prompt that names a minor is dropped.
+- The negative prompt keeps out what your rating rules out, whatever you edit. It lists no age words, because some providers, NanoGPT among them, refuse a request whose negative prompt does.
 - Your image connection decides the rest:
   - Grok (xAI) ignores negative prompts, uses at most three reference images, and may refuse an image.
   - ComfyUI and RunPod follow your workflow, which needs `%negative_prompt%` to receive the negatives.

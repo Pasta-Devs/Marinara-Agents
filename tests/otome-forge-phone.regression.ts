@@ -108,7 +108,7 @@ import { normalizePlayer } from "../packages/otome-forge/src/engine/packages/ser
 import { normalizeUnit } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/schemas/unit.ts";
 import { normalizeWorld } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/schemas/world.ts";
 import { runForeground } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/generation.ts";
-import { within, type FakeReply, type FakeRuntimeOptions } from "./fixtures/otome-forge-fakes.ts";
+import { AGE_WORDS, within, type FakeReply, type FakeRuntimeOptions } from "./fixtures/otome-forge-fakes.ts";
 import { fakeImages, setImages, until, type PaidCall } from "./fixtures/otome-forge-art.ts";
 import {
   HE,
@@ -2532,11 +2532,11 @@ test("#2504: under Explicit Heat and the Explicit rating his [explicit selfie: â
     assert.equal(prompt.status, 200, JSON.stringify(prompt.body));
     return prompt.body.negativePrompt as string;
   };
-  // Painted as a story CG of an explicit scene: uncensored, and still only adults.
+  // Painted as a story CG of an explicit scene: uncensored, and its negative names no age (#2739).
   const explicitNegative = await negative(bold!.id);
   assert.doesNotMatch(explicitNegative, /explicit sexual activity/);
   assert.match(explicitNegative, /censored/);
-  assert.match(explicitNegative, /child, childlike, minor/);
+  assert.doesNotMatch(explicitNegative, AGE_WORDS);
   // A plain selfie stays at most Suggestive, and so does his explicit one once either toggle is lowered.
   assert.match(await negative(calm!.id), /nudity, explicit sexual activity/);
   await toggles("explicit", "suggestive");

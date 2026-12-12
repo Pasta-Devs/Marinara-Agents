@@ -281,6 +281,9 @@ export function cgWriterCalls(calls: ReadonlyArray<{ messages: CapabilityLanguag
     .map((call) => ({ system: call.messages[0]!.content, user: call.messages.at(-1)!.content }));
 }
 
+/** #2739: an age word no negative prompt carries any more (the story's rules and the positive prompt keep people adult). */
+export const AGE_WORDS = /\b(child|childlike|minor|underage|school uniform|loli|shota|teenager)\b/i;
+
 /** The key image prompt the fake model writes: the marked line, as the scene's moment. */
 export function fakeCgPromptReply(marked: string): string {
   return JSON.stringify({ prompt: `The moment: ${marked}` });

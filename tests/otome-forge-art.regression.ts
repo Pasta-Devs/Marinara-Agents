@@ -92,7 +92,7 @@ import {
   seedFriend,
   storyRoutes,
 } from "./fixtures/otome-forge-story.ts";
-import { cgWriterCalls } from "./fixtures/otome-forge-fakes.ts";
+import { AGE_WORDS, cgWriterCalls } from "./fixtures/otome-forge-fakes.ts";
 import { paintKeepsake } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/minigames/date-night.ts";
 import { takePhoto } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/minigames/photo-shoot.ts";
 import { paintMemento } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/story/hangout-memento.ts";
@@ -128,8 +128,11 @@ test("a place is painted once, from its English tags with no people, and a known
   assert.match(request.prompt, /lighthouse interior, great lens, no humans/);
   assert.match(request.prompt, /scenery/);
   assert.match(request.prompt, /safe for work/);
+  // #2739: an SFW place draws nobody, so it is not told "fully clothed" or "adults only", and no negative names an age.
+  assert.doesNotMatch(request.prompt, /fully clothed|adults only/);
   assert.match(request.negativePrompt, /people, person, humans/);
-  assert.match(request.negativePrompt, /child, childlike/);
+  assert.match(request.negativePrompt, /nudity, nsfw, sexual content, lingerie/);
+  assert.doesNotMatch(request.negativePrompt, AGE_WORDS);
   assert.equal(request.referenceImages, undefined, "a place has no references");
   assert.equal(request.debugMode, true);
 
@@ -781,7 +784,7 @@ test("a CG's loopback request carries the override and at most four references, 
   assert.doesNotMatch(prompt, /two arms|five fingers/);
   assert.match(negativePrompt, /bad anatomy, deformed body, merged bodies, fused limbs, extra limbs/);
   assert.doesNotMatch(negativePrompt, /extra people/);
-  assert.match(negativePrompt, /child, childlike/);
+  assert.doesNotMatch(negativePrompt, AGE_WORDS);
 });
 
 test("a paint waiting in the lane is built when its turn comes: a rating changed meanwhile is the one it uses", async () => {
@@ -805,13 +808,11 @@ test("a paint waiting in the lane is built when its turn comes: a rating changed
   await Promise.all([cgTap, placeTap]);
   const place = t.paid.find((call) => call.method === "generateImage")!;
   // The place was built at its turn, under Suggestive: above SFW a place is scenery only, with no rating or person
-  // tags, and keeps the people, adult, nudity and explicit-act exclusions. (The CG was built at SFW, before the change.)
+  // tags, and keeps the people, nudity and explicit-act exclusions. (The CG was built at SFW, before the change.)
   assert.match(place.request.prompt, /no humans/);
   assert.doesNotMatch(place.request.prompt, /safe for work|suggestive|adults only/);
-  assert.match(
-    place.request.negativePrompt,
-    /people, person, humans.*child, childlike.*nudity, explicit sexual activity/,
-  );
+  assert.match(place.request.negativePrompt, /people, person, humans.*nudity, explicit sexual activity/);
+  assert.doesNotMatch(place.request.negativePrompt, AGE_WORDS);
 });
 
 test("a tap that lands while another pass holds the place but paints nothing still paints it, once", async () => {

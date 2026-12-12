@@ -47,7 +47,7 @@ import { normalizeUnit } from "../packages/otome-forge/src/engine/packages/serve
 import { normalizeItem } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/schemas/wish.ts";
 import { normalizeWorld } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/schemas/world.ts";
 import { artWorld, setImages, until, type PaidCall } from "./fixtures/otome-forge-art.ts";
-import { cgWriterCalls } from "./fixtures/otome-forge-fakes.ts";
+import { AGE_WORDS, cgWriterCalls } from "./fixtures/otome-forge-fakes.ts";
 import { KAI, MIR, at } from "./fixtures/otome-forge-story.ts";
 
 const FILE = "/api/global-gallery/file";
@@ -556,7 +556,7 @@ test("the photo's prompt: both of them posing, each pick in words, the labels, t
   assert.match(explicit.prompt, /\bclothed\b/u);
   assert.doesNotMatch(explicit.prompt, /explicit adult scene|safe for work/u);
   assert.match(explicit.negativePrompt, /nudity, explicit sexual activity/u);
-  assert.match(explicit.negativePrompt, /child, childlike, minor/u);
+  assert.doesNotMatch(explicit.negativePrompt, AGE_WORDS);
   const minor = (await promptOf(t, setup({ his: pick("custom", "peace", { expressionText: "a teen idol grin" }) })))
     .body.prompt;
   assert.doesNotMatch(minor, /teen/u);
@@ -586,7 +586,7 @@ test("the photo's prompt: both of them posing, each pick in words, the labels, t
   const sent = t.paid.at(-1)!.request;
   assert.match(sent.prompt, /^MY-OWN-WORDS two friends under the great lens, /u);
   assert.match(sent.prompt, /safe for work, fully clothed, adult person$/u);
-  assert.match(sent.negativePrompt, /^blurry, child, childlike, minor/u);
+  assert.match(sent.negativePrompt, /^blurry, nudity, nsfw, sexual content, lingerie/u);
 
   for (const prompt of [
     solo,

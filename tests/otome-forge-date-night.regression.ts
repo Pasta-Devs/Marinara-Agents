@@ -104,7 +104,7 @@ import {
   storyWorld,
   withMireillesPrivateRows,
 } from "./fixtures/otome-forge-story.ts";
-import { cgWriterCalls } from "./fixtures/otome-forge-fakes.ts";
+import { AGE_WORDS, cgWriterCalls } from "./fixtures/otome-forge-fakes.ts";
 
 // #2066: a story prompt opens with the shared story context, then its own instructions: both are system messages.
 const system = (messages: CapabilityLanguageModelMessage[]) =>
@@ -1122,7 +1122,8 @@ test("the keepsake paints only when asked, once the date is over, and never twic
   assert.ok(prompt.body.prompt.includes("safe for work"));
   assert.ok(prompt.body.prompt.includes("adult man"));
   assert.ok(prompt.body.prompt.includes("adult person"), "the protagonist is drawn as an adult too");
-  assert.ok(prompt.body.negativePrompt.includes("underage"));
+  assert.ok(prompt.body.negativePrompt.includes("nudity, nsfw, sexual content"));
+  assert.doesNotMatch(prompt.body.negativePrompt, AGE_WORDS);
   assert.equal(prompt.body.negativePrompt.includes("extra people"), false);
   assert.equal(t.art.paid.length, 0);
 

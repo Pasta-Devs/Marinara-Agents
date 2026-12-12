@@ -53,6 +53,7 @@ import { normalizeItem } from "../packages/otome-forge/src/engine/packages/serve
 import { normalizeItem } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/schemas/wish.ts";
 import { normalizeWorld } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/schemas/world.ts";
 import { artWorld, engineDeletes, setImages, until, type PaidCall } from "./fixtures/otome-forge-art.ts";
+import { AGE_WORDS } from "./fixtures/otome-forge-fakes.ts";
 import { KAI, MIR, SOL, at, beatReply, json } from "./fixtures/otome-forge-story.ts";
 
 const item = (id: string, changes: Partial<Item>): Item => ({
@@ -629,7 +630,8 @@ test("four-star Moment art respects consent, prompt review and explicit failed-p
     const request = t.paid[1]!.request;
     assert.ok(request.prompt.startsWith("REVIEWED MOMENT"), "the reviewed text reaches painting");
     assert.match(request.prompt, /(?:^|, )clothed(?:,|$)/);
-    assert.ok(request.negativePrompt.includes("child") && request.negativePrompt.includes("nudity"));
+    assert.ok(request.negativePrompt.includes("nudity"));
+    assert.doesNotMatch(request.negativePrompt, AGE_WORDS);
     assert.deepEqual(t.calls, []);
   }
 });
@@ -766,7 +768,8 @@ test("Ask before painting and prompt review hold a first open's paint for the ta
   assert.equal(edited.body.art.state, "ready");
   const sent = t.outfitCalls[1]!;
   assert.ok(sent.prompt.startsWith("MY OWN WORDS") && sent.prompt.includes("safe for work"));
-  assert.ok(sent.negativePrompt.includes("child"), "the adult negatives stay");
+  assert.ok(sent.negativePrompt.includes("nudity, nsfw, sexual content"), "the rating negatives stay");
+  assert.doesNotMatch(sent.negativePrompt, AGE_WORDS, "#2739: no negative names an age");
   assert.equal(sent.unit.personaId, "persona-ines", "her persona keeps her likeness");
 
   // 0.24.0: repainting a painted look costs one more image, and the wardrobe's entry follows the new picture, so

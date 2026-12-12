@@ -18,6 +18,7 @@ import {
 import { normalizeUnit } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/schemas/unit.ts";
 import { normalizeWorld } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/schemas/world.ts";
 import { artWorld, beat, setImages, until, type PaidCall } from "./fixtures/otome-forge-art.ts";
+import { AGE_WORDS } from "./fixtures/otome-forge-fakes.ts";
 import { KAI, MIR, bible } from "./fixtures/otome-forge-story.ts";
 
 const PORTRAIT = "/api/global-gallery/file/kai-look.png";
@@ -76,7 +77,7 @@ test("expression assets stay adult nonsexual face edits at every global image ce
         assert.match(image.prompt, /art style/);
         assert.match(image.prompt, /painted portrait/);
         assert.match(image.prompt, /soft light/);
-        assert.match(image.negativePrompt, /child, childlike, minor, underage/);
+        assert.doesNotMatch(image.negativePrompt, AGE_WORDS);
         assert.match(image.negativePrompt, /nudity, sexual content/);
         assert.match(image.negativePrompt, /blur/);
         assert.doesNotMatch(image.prompt, /suggestive|sensitive|adult face and body|over 18/);
@@ -145,7 +146,7 @@ test("a speaking love interest gets his five faces once, nonsexual adult edits o
     assert.equal(call.request.debugMode, true, "the Engine logs each face's prompt in debug mode");
     assert.match(call.request.prompt, /change ONLY the facial expression/);
     assert.match(call.request.prompt, /nonsexual facial-expression edit of an adult man/);
-    assert.match(call.request.negativePrompt, /child, childlike, minor, underage/);
+    assert.doesNotMatch(call.request.negativePrompt, AGE_WORDS);
     assert.match(call.request.negativePrompt, /nudity, sexual content/);
   }
   assert.ok(

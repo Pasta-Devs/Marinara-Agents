@@ -30,6 +30,7 @@ import {
   until,
   type PaidCall,
 } from "./fixtures/otome-forge-art.ts";
+import { AGE_WORDS } from "./fixtures/otome-forge-fakes.ts";
 import { at, bible, KAI, MIR } from "./fixtures/otome-forge-story.ts";
 
 const BASE = "/api/global-gallery/file/kai-neutral.png";
@@ -164,7 +165,8 @@ test("expression preview and paid edits retain the complete configured style, pr
       assert.ok(prompt.prompt.includes(`${STYLE}, PROFILE STYLE AFTER SETTINGS`), prompt.prompt);
       assert.match(prompt.prompt, /adult man/);
       assert.match(prompt.prompt, /clothing coverage/);
-      assert.match(prompt.negativePrompt, /child, childlike, minor, underage/);
+      assert.match(prompt.negativePrompt, /nudity, sexual content/);
+      assert.doesNotMatch(prompt.negativePrompt, AGE_WORDS);
       assert.ok(prompt.negativePrompt.includes(NEGATIVE));
       assert.ok(prompt.prompt.includes(FACE_LOOKS[face][tagged ? 1 : 0]));
     }

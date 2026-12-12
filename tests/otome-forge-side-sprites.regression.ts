@@ -67,6 +67,7 @@ import {
   tendSideCast,
 } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/story/side-cast.ts";
 import { beat, fakeImages, setImages, until, type PaidCall } from "./fixtures/otome-forge-art.ts";
+import { AGE_WORDS } from "./fixtures/otome-forge-fakes.ts";
 import { KAI, MIR, at, json, storyWorld } from "./fixtures/otome-forge-story.ts";
 
 const ARLE_LOOK = {
@@ -803,7 +804,8 @@ test("a child side character is painted safe for work at any rating, as themselv
   assert.equal((await t.sides()).arlecchino!.look!.child, false, "a look without the field is not a child");
   const adult = await t.call("POST", "/runs/:run/art/side/prompt", { key: "arlecchino" });
   assert.match(adult.body.prompt, /adult woman/u, "an adult keeps the adult tags");
-  assert.match(adult.body.negativePrompt, /childlike/u);
+  assert.match(adult.body.negativePrompt, /nudity, explicit sexual activity/u);
+  assert.doesNotMatch(adult.body.negativePrompt, AGE_WORDS, "#2739: no negative names an age");
 
   // A look written by 0.50.0 (canon, no `child`) is written again on the review, which marks her a child.
   await t.store.updateDoc(runDocTarget("sides", sideCastId(t.runId)), normalizeSideCast, (sides) => {

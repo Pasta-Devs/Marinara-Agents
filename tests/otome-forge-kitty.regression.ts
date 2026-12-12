@@ -129,6 +129,7 @@ import { normalizePlayer } from "../packages/otome-forge/src/engine/packages/ser
 import { normalizeUnit } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/schemas/unit.ts";
 import { normalizeWorld } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/schemas/world.ts";
 import { artWorld, routesOf, setImages, until } from "./fixtures/otome-forge-art.ts";
+import { AGE_WORDS } from "./fixtures/otome-forge-fakes.ts";
 import { HE, KAI, MIR, SOL, at, bible, json, storyWorld } from "./fixtures/otome-forge-story.ts";
 
 // ── The rules ──
@@ -1419,11 +1420,11 @@ test("the kitten prompt: a chibi kitten on the look's matte, with her colours an
   assert.ok(built.prompt.includes("Kai's look: tall man, green eyes, black hair; navy coat, silver earring"));
   assert.ok(built.prompt.includes(KITTEN_FRAMING), built.prompt);
   assert.match(built.prompt, /plain flat solid chroma magenta #FF00FF background/, "green and blue are named: magenta");
-  // A person-less picture's tags at SFW, and the adult and rating negatives every picture keeps.
+  // A person-less picture's tags at SFW, and the rating negatives every picture keeps (no age word, #2739).
   assert.match(built.prompt, /safe for work, fully clothed, adults only/);
   assert.match(built.prompt, /use it only for Kai's colours/, "the avatar reference is for colours only");
   assert.match(built.negativePrompt, /^human, humanoid, person/);
-  assert.match(built.negativePrompt, /child, childlike, minor, underage/);
+  assert.doesNotMatch(built.negativePrompt, AGE_WORDS);
   assert.match(built.negativePrompt, /nudity, nsfw/);
   assert.match(built.negativePrompt, /cast shadow/, "the matte's negatives");
   assert.match(built.negativePrompt, /blurry/);
@@ -1432,11 +1433,12 @@ test("the kitten prompt: a chibi kitten on the look's matte, with her colours an
   const above = kittenPrompt({ ...input, world: explicit });
   assert.match(above.prompt, /clothed, adults only/);
   assert.doesNotMatch(above.prompt, /explicit/);
-  assert.match(above.negativePrompt, /child, childlike, minor, underage, school uniform, nudity, explicit sexual/);
+  assert.match(above.negativePrompt, /nudity, explicit sexual/);
+  assert.doesNotMatch(above.negativePrompt, AGE_WORDS);
   // An edit keeps its wording and gets every required tag back; a tag profile gets no sentence about the reference.
   const edited = kittenPrompt(input, { prompt: "a kitten in a navy coat", negativePrompt: "text" });
   assert.match(edited.prompt, /^a kitten in a navy coat, safe for work, fully clothed, adults only$/);
-  assert.match(edited.negativePrompt, /^text, child, childlike, minor/);
+  assert.match(edited.negativePrompt, /^text, nudity, nsfw/);
   assert.doesNotMatch(kittenPrompt({ ...input, style: { ...style, tagged: true } }).prompt, /reference picture/);
   assert.doesNotMatch(kittenPrompt({ ...input, identityLine: "", outfitLine: "" }).prompt, /Kai's look:/);
 });
@@ -1903,6 +1905,6 @@ test("the Album's Repaint is its own consent, keeps a reviewed prompt, and paint
   assert.equal(edited.body.art.state, "ready");
   const sent = t.paid.at(-1)!.request;
   assert.match(sent.prompt, /^a kitten in a navy coat, safe for work, fully clothed, adults only$/);
-  assert.match(sent.negativePrompt ?? "", /^text, child, childlike, minor/);
+  assert.match(sent.negativePrompt ?? "", /^text, nudity, nsfw/);
   assert.equal(t.paid.length, paid + 3);
 });

@@ -89,7 +89,7 @@ import {
   planReply,
   storyWorld,
 } from "./fixtures/otome-forge-story.ts";
-import { cgWriterCalls } from "./fixtures/otome-forge-fakes.ts";
+import { AGE_WORDS, cgWriterCalls } from "./fixtures/otome-forge-fakes.ts";
 
 const LIS = [{ name: "Kai" }, { name: "Mireille" }];
 const TEXT_KINDS = ["planner", "scene", "chat"] as const;
@@ -593,7 +593,6 @@ test("a brief's explicit mark is kept only when the world allowed it as the beat
 
 const PLAIN = { styleText: "", positiveTags: "", negativeTags: "" };
 const TAGGED = { styleText: "anime", positiveTags: "masterpiece", negativeTags: "lowres", tagged: true };
-const ADULT_TERMS = ["child", "childlike", "minor", "underage", "school uniform"];
 const KAI_LOOK = {
   name: "Kai",
   identityLine: "tall man, grey eyes",
@@ -644,7 +643,7 @@ test("non-explicit assets retain adult romance and lingerie, with no graphic wor
       keepsakePrompt(scene),
     ];
     for (const image of images) {
-      assert.match(image.negativePrompt, /child, childlike, minor, underage, school uniform/);
+      assert.doesNotMatch(image.negativePrompt, AGE_WORDS);
       assert.match(image.negativePrompt, /nudity, explicit sexual activity/);
       // 0.47.2: a tag model also gets them as tags, which it reads where it skips the words; lingerie stays allowed.
       if (style.tagged)
@@ -682,7 +681,7 @@ test("a Suggestive ceiling leaves neutral looks and expression edits neutral in 
       for (const { kind, image } of images) {
         assert.doesNotMatch(image.prompt, /\b(?:suggestive|tasteful|sensitive|nsfw|explicit)\b/i);
         assert.match(image.prompt, /adult man/);
-        assert.match(image.negativePrompt, /child, childlike, minor, underage, school uniform/);
+        assert.doesNotMatch(image.negativePrompt, AGE_WORDS);
         if (kind === "look") {
           assert.match(image.prompt, /clothed, adult man/);
           assert.match(image.negativePrompt, /nudity, explicit sexual activity/);
@@ -763,14 +762,22 @@ function* everyImage() {
 
 const tags = (text: string) => text.split(",").map((tag) => tag.trim().toLowerCase());
 
-test("the adult-only negatives stay on every image, at every rating and after any edit; nothing above SFW names a minor", () => {
+test("no negative names an age, at any rating or after any edit, and each keeps its rating's words; nothing above SFW names a minor", () => {
   for (const { heat, rating, style, edited, builder, image } of everyImage()) {
     const at = `${builder.name} ${heat} ${rating} ${style.tagged ? "tagged" : "plain"} ${JSON.stringify(edited)}`;
     const negative = tags(image.negativePrompt);
-    for (const term of ADULT_TERMS) assert.ok(negative.includes(term), `${at}: ${term}`);
+    // #2739: the age words left every negative (NanoGPT refused SFW places for them); the rating's words stay.
+    assert.doesNotMatch(image.negativePrompt, AGE_WORDS, at);
     const explicit = builder.name === "explicit cg" && heat === "explicit" && rating === "explicit";
-    if (explicit)
-      for (const term of ["loli", "shota", "teenager"]) assert.ok(negative.includes(term), `${at}: ${term}`);
+    const kept =
+      builder.name === "face"
+        ? ["nudity", "sexual content"]
+        : rating === "sfw"
+          ? ["nudity", "nsfw", "sexual content", "lingerie"]
+          : explicit
+            ? ["censored", "mosaic censoring", "bar censor"]
+            : ["nudity", "explicit sexual activity"];
+    for (const term of kept) assert.ok(negative.includes(term), `${at}: ${term}`);
     // Everyone drawn is tagged an adult (a place draws nobody).
     if (builder.name !== "place") assert.match(image.prompt, /adult man/, at);
     // Only an actual explicit CG carries the additional whole-body adult sentence.
@@ -821,7 +828,7 @@ test("the explicit tags appear only at the Explicit rating, on a story CG marked
     assert.equal(/\bnsfw, explicit\b|explicit adult scene/.test(image.prompt), explicit, at);
     if (explicit) {
       assert.match(image.prompt, style.tagged ? /nsfw, explicit/ : /explicit adult scene/, at);
-      // Adult and quality negatives only: nothing that would undress it again.
+      // Quality and censoring negatives only: nothing that would undress it again.
       assert.doesNotMatch(image.negativePrompt, /nude|nudity|nsfw|sex\b/, at);
     } else assert.doesNotMatch(image.prompt, /\bexplicit\b|\bnsfw\b/, at);
   }
@@ -851,8 +858,8 @@ test("base looks, faces, outfits and the pair portrait stay clothed portraits at
   );
 });
 
-test("a place carries no person or rating tags above SFW, and keeps the people and non-explicit exclusions", () => {
-  for (const rating of ["suggestive", "explicit"] as const) {
+test("a place carries no person tags: only safe for work at SFW, nothing above it; it keeps the people and rating exclusions", () => {
+  for (const rating of IMAGE_RATINGS) {
     for (const style of [PLAIN, TAGGED]) {
       const { prompt, negativePrompt } = placePrompt({
         name: "Quay",
@@ -860,11 +867,15 @@ test("a place carries no person or rating tags above SFW, and keeps the people a
         world: worldOf(stored("explicit", "dark"), rating),
         style,
       });
-      assert.doesNotMatch(prompt, /adult|suggestive|explicit|clothed|safe for work|nsfw/, rating);
+      // #2739: an SFW place draws nobody, so it is not told "fully clothed" or "adults only".
+      assert.equal(tags(prompt).includes("safe for work"), rating === "sfw", rating);
+      assert.doesNotMatch(prompt, /adult|suggestive|explicit|clothed|nsfw/, rating);
       assert.match(prompt, /no humans, scenery/);
-      for (const term of ["people", "humans", "child", "nudity", "explicit sexual activity"]) {
+      const excluded = rating === "sfw" ? ["nudity", "nsfw", "sexual content"] : ["nudity", "explicit sexual activity"];
+      for (const term of ["people", "humans", ...excluded]) {
         assert.ok(tags(negativePrompt).includes(term), `${rating}: ${term}`);
       }
+      assert.doesNotMatch(negativePrompt, AGE_WORDS, rating);
     }
   }
 });
@@ -919,7 +930,8 @@ test("a stored CG is painted explicit only while Heat and the rating are both Ex
   assert.doesNotMatch(bare.prompt, /keeper's coat/);
   // 0.50.0: the prompt's writer drew him from who he is, with no outfit to dress the explicit moment.
   assert.match(cgWriterCalls(t.calls).at(-1)!.user, /^Kai: tall man, grey eyes$/m);
-  assert.match(bare.negativePrompt, /child, childlike, minor, underage, school uniform/);
+  assert.match(bare.negativePrompt, /censored, mosaic censoring, bar censor/);
+  assert.doesNotMatch(bare.negativePrompt, AGE_WORDS);
   await setHeat("fade");
   const writes = cgWriterCalls(t.calls).length;
   const lowered = await cgPromptFor(t.deps, t.runId, KEY, 1);
