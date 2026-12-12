@@ -14154,7 +14154,11 @@ async function main() {
           const shown = page.waitForResponse(visibilityRoute);
           await messagesPreview.locator('[data-ltm-source-action="show-selected"]').click();
           await shown;
-          assert.deepEqual(visibilityRequests.at(-1), { source: "messages", sourceIds: [branchCopy], hidden: false });
+          assert.deepEqual(visibilityRequests.at(-1), {
+            source: "messages",
+            sourceIds: ["chat-long:messages:m121", branchCopy],
+            hidden: false,
+          });
           await page.locator("[data-ltm-source-search]").fill("");
           await messagesPreview.locator('[data-ltm-source-status-filter="all"]').click();
           await messageRow("m121").waitFor();
