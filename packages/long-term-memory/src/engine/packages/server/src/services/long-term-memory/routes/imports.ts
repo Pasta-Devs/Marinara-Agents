@@ -7,6 +7,8 @@ import {
   ltmInteropPreviewResponseSchema,
   ltmSourceDetailsRequestSchema,
   ltmSourceDetailsResponseSchema,
+  ltmSourceVisibilityRequestSchema,
+  ltmSourceVisibilityResponseSchema,
 } from "../../../../../shared/src/features/agents/long-term-memory/schema.js";
 import {
   importPackageInterop,
@@ -14,6 +16,7 @@ import {
   previewPackageLorebooks,
   sourcePackageDetails,
 } from "../sources/interop.js";
+import { setLtmSourcesHidden } from "../persistence/hidden-sources.js";
 import type { FastifyInstance } from "fastify";
 import { DRAFT_BODY_LIMIT_BYTES, MAINTENANCE_BODY_LIMIT_BYTES, routeError, type LtmRouteRuntime } from "./shared.js";
 
@@ -43,6 +46,23 @@ export function registerImportRoutes(app: FastifyInstance, runtime: LtmRouteRunt
         );
       } catch (error) {
         const result = routeError(error, "Could not load long-term memory source details.");
+        return reply.status(result.statusCode).send(result.body);
+      }
+    },
+  );
+  app.post<{ Body: unknown }>(
+    "/import/source-visibility",
+    { bodyLimit: DRAFT_BODY_LIMIT_BYTES },
+    async (request, reply) => {
+      try {
+        const body = ltmSourceVisibilityRequestSchema.parse(request.body ?? {});
+        return ltmSourceVisibilityResponseSchema.parse({
+          source: body.source,
+          hidden: body.hidden,
+          changed: await setLtmSourcesHidden(root, body.source, body.sourceIds, body.hidden),
+        });
+      } catch (error) {
+        const result = routeError(error, "Could not change which long-term memory sources are hidden.");
         return reply.status(result.statusCode).send(result.body);
       }
     },

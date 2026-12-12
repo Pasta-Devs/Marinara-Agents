@@ -5,7 +5,7 @@ import { Button, ShowMore, Spinner, inputClass } from "../shared-controls";
 import type { LtmTranslationFunction } from "../localization";
 import { nextTabIndex } from "../tab-keys";
 
-export type SourceStatusFilter = "all" | "ready" | "imported";
+export type SourceStatusFilter = "all" | "ready" | "imported" | "hidden";
 
 export function handleTabKey<T extends string>(
   event: KeyboardEvent<HTMLButtonElement>,
@@ -27,15 +27,16 @@ export function handleTabKey<T extends string>(
   });
 }
 
-const statusFilters = ["all", "ready", "imported"] as const;
 const statusLabelKeys: Record<SourceStatusFilter, string> = {
   all: "ui.longTermMemory.sourcesworkspace.all",
   ready: "ui.longTermMemory.sourcesworkspace.readyToImport",
   imported: "ui.longTermMemory.sourcesworkspace.alreadyImported",
+  hidden: "ui.longTermMemory.sourcesworkspace.hiddenTab",
 };
 
 /**
- * The one navigator header every source list uses: title and count, then one wrapping row of search, Mode, Reload and the three status tabs.
+ * The one navigator header every source list uses: title and count, then one wrapping row of search, Mode, Reload and the status
+ * tabs. The Hidden tab shows only when the caller passes a hidden count; lorebooks cannot be hidden, so theirs has none.
  * Callers pass what only they have (destination panel, Import all new, Branch, outdated sources, the selection
  * bar) as slots. "Load more" is `SourceLoadMore`, under the list.
  */
@@ -80,10 +81,12 @@ export function SourceNavigatorBar({
   afterFilters?: ReactNode;
   source: string;
   statusFilter: SourceStatusFilter;
-  statusCounts: Record<SourceStatusFilter, number>;
+  statusCounts: Record<Exclude<SourceStatusFilter, "hidden">, number> & { hidden?: number };
   onStatusChange: (filter: SourceStatusFilter) => boolean | void | Promise<boolean | void>;
   children?: ReactNode;
 }) {
+  const statusFilters: SourceStatusFilter[] =
+    statusCounts.hidden === undefined ? ["all", "ready", "imported"] : ["all", "ready", "imported", "hidden"];
   return (
     <header className="space-y-3 border-b border-[var(--border)] bg-[var(--secondary)]/25 p-3">
       <div className="flex items-center justify-between gap-3">

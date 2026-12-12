@@ -1,5 +1,9 @@
 # Long-Term Memory changelog
 
+## Unreleased
+
+- Sources rows can now be hidden from the list. "Hide from list" moves a chat piece, chat summary or character to a new Hidden tab, where it is left out of the counts, Import all new and background import. You can still import it from the Hidden tab, or press "Show in list" to put it back.
+
 ## 1.6.23 — 2026-12-12
 
 - Sources, Chat Messages no longer lists the messages you hid from the AI by hand. They appear only in the Hidden messages window for the chat or branch you are viewing, where you can unhide them, and an unhidden message is listed like any other.

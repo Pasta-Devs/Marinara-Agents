@@ -68,6 +68,7 @@ import {
   writeLtmHiddenMessages,
   type LtmHiddenMessages,
 } from "../persistence/hidden-messages.js";
+import { readLtmHiddenSources } from "../persistence/hidden-sources.js";
 import { outsideLtmVaultLock, withLtmVaultLock } from "../persistence/vault-lock.js";
 import { getLtmGlobalSettings } from "../settings.js";
 import { LtmServiceError } from "../service-error.js";
@@ -1845,7 +1846,7 @@ function coveredSample(row: Candidate, covered: LtmNote) {
 }
 function previewPage<T>(
   rows: T[],
-  request: LtmLorebookPreviewRequest & { branchChatId?: string },
+  request: LtmLorebookPreviewRequest & { branchChatId?: string; hidden?: boolean },
   source: string,
   key: (row: T) => string,
 ) {
@@ -1856,6 +1857,7 @@ function previewPage<T>(
       request.mode ?? null,
       normalizedSearchText(request.query ?? ""),
       request.branchChatId ?? null,
+      request.hidden ?? false,
     ]),
     64,
   );
@@ -1910,18 +1912,23 @@ export async function previewPackageInterop(
     );
   // Identical branch pieces are already merged, so a branch keeps the pieces its chat contributed to. It also keeps
   // a parent's imported pieces whose copies it records as hidden: it produces no piece of its own for those messages.
-  let rows = resolved;
+  let listed = resolved;
   if (request.source === "messages" && branchChatId) {
     const groupId = inherited.size ? (await getPackagePersistence().getChat(branchChatId))?.groupId : undefined;
-    rows = resolved.filter(
+    listed = resolved.filter(
       (row) =>
         row.branchChatIds?.includes(branchChatId) ||
         (groupId && getLtmScopeGroupIds(row.scope).includes(groupId) && inherited.has(matchExisting(row)?.id ?? "")),
     );
   }
-  // Only an unfiltered first page has seen the whole source, so only it can say which notes lost theirs.
+  // "Hide from list" takes a row off the list only; `hidden: true` lists just those rows.
+  const hiddenIds = new Set(request.source === "lorebooks" ? [] : (await readLtmHiddenSources(root))[request.source]),
+    hiddenCount = listed.filter((row) => hiddenIds.has(row.sourceId)).length,
+    rows = listed.filter((row) => hiddenIds.has(row.sourceId) === (request.hidden ?? false));
+  // Only an unfiltered first page of the visible list has seen the whole source, so only it can say which notes lost
+  // theirs.
   const outdated =
-    request.cursor || request.query
+    request.cursor || request.query || request.hidden
       ? undefined
       : outdatedSourceNotes(
           request.source,
@@ -1950,7 +1957,12 @@ export async function previewPackageInterop(
     draftable: samples.filter((item) => item.status === "pending").length,
     importedCount: samples.filter((item) => item.status !== "pending").length,
     samples,
-    totals: { matches: rows.length, ready: rows.length - imported, imported },
+    totals: {
+      matches: rows.length,
+      ready: rows.length - imported,
+      imported,
+      ...(hiddenCount ? { hidden: hiddenCount } : {}),
+    },
     ...(outdated?.length ? { outdated } : {}),
     truncated: page.hasMore,
     hasMore: page.hasMore,

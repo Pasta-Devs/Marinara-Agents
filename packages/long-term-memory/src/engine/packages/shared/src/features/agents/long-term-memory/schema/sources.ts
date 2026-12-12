@@ -31,6 +31,8 @@ export const ltmInteropPreviewRequestSchema = z
     cursor: z.string().min(1).max(2048).optional(),
     // Chat Messages only: list the history of one branch of the scoped chat group.
     branchChatId: z.string().min(1).max(200).optional(),
+    // `true` lists only the sources hidden with "Hide from list"; otherwise they are left out.
+    hidden: z.boolean().optional(),
   })
   .strict();
 
@@ -109,6 +111,8 @@ export const ltmInteropPreviewResponseSchema = z
         matches: z.number().int().min(0).max(1_000_000),
         ready: z.number().int().min(0).max(1_000_000),
         imported: z.number().int().min(0).max(1_000_000),
+        // The sources of these filters hidden with "Hide from list", whichever list was asked for.
+        hidden: z.number().int().min(0).max(1_000_000).optional(),
       })
       .strict(),
     outdated: z.array(ltmInteropPreviewOutdatedSchema).max(1_000).optional(),
@@ -494,6 +498,27 @@ export const ltmImportSourceNotesResponseSchema = z
       });
     }
   });
+/** POST /import/source-visibility: hide sources from the Sources list, or show them again. */
+export const ltmSourceVisibilityRequestSchema = z
+  .object({
+    source: z.enum(["messages", "chats", "characters"]),
+    sourceIds: z
+      .array(z.string().min(1).max(200))
+      .min(1)
+      .max(100)
+      .refine((sourceIds) => new Set(sourceIds).size === sourceIds.length, "Source ids must be unique."),
+    hidden: z.boolean(),
+  })
+  .strict();
+
+export const ltmSourceVisibilityResponseSchema = z
+  .object({
+    source: z.enum(["messages", "chats", "characters"]),
+    hidden: z.boolean(),
+    changed: z.number().int().min(0).max(100),
+  })
+  .strict();
+
 // One line of a run's preview: the message number, who sent it, and its public text (the list cuts it, `full` does not).
 const handHiddenRunsResponse = (textLimit: number) =>
   z
@@ -524,6 +549,8 @@ export const ltmHandHiddenRunsResponseSchema = handHiddenRunsResponse(281);
 /** The same with `?full=<first message id>`: only that run, each message whole. */
 export const ltmHandHiddenRunFullResponseSchema = handHiddenRunsResponse(Number.MAX_SAFE_INTEGER);
 export type LtmHandHiddenRunsResponse = z.infer<typeof ltmHandHiddenRunsResponseSchema>;
+export type LtmSourceVisibilityRequest = z.infer<typeof ltmSourceVisibilityRequestSchema>;
+export type LtmSourceVisibilityResponse = z.infer<typeof ltmSourceVisibilityResponseSchema>;
 export type LtmInteropPreviewRequest = z.infer<typeof ltmInteropPreviewRequestSchema>;
 export type LtmInteropPreviewSample = z.infer<typeof ltmInteropPreviewSampleSchema>;
 export type LtmInteropPreviewFreshness = z.infer<typeof ltmInteropPreviewFreshnessSchema>;

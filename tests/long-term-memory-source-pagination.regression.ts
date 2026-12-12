@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { mkdtemp, rm } from "node:fs/promises";
+import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { configurePackageRuntime } from "../packages/long-term-memory/src/engine/packages/server/src/services/long-term-memory/package-runtime.ts";
@@ -8,6 +8,12 @@ import {
   previewPackageLorebooks,
   importPackageInterop,
 } from "../packages/long-term-memory/src/engine/packages/server/src/services/long-term-memory/sources/interop.ts";
+import {
+  LTM_HIDDEN_SOURCES_LIMIT,
+  readLtmHiddenSources,
+  setLtmSourcesHidden,
+} from "../packages/long-term-memory/src/engine/packages/server/src/services/long-term-memory/persistence/hidden-sources.ts";
+import { getLongTermMemoryDirectories } from "../packages/long-term-memory/src/engine/packages/server/src/services/long-term-memory/persistence/paths.ts";
 import {
   ltmInteropPreviewResponseSchema,
   ltmLorebookPreviewResponseSchema,
@@ -535,6 +541,106 @@ async function outdatedNotes() {
     await rm(dataDir, { recursive: true, force: true });
   }
 }
+// #2731: "Hide from list" takes rows off the default preview and its totals, and `hidden: true` lists only them.
+async function hiddenSources() {
+  const dataDir = await mkdtemp(join(tmpdir(), "marinara-ltm-hidden-sources-"));
+  const root = join(dataDir, "long-term-memory");
+  const chat = {
+    id: "chat-voyage",
+    name: "Voyage",
+    mode: "roleplay",
+    characterIds: [],
+    groupId: null,
+    personaId: null,
+    connectionId: null,
+    metadata: {
+      summaryEntries: ["a", "b", "c"].map((id) => ({ id: `summary-${id}`, content: `Voyage ${id}.` })),
+    },
+    lastMessageAt: null,
+    updatedAt: "2026-09-13T00:00:00.000Z",
+  };
+  const release = configurePackageRuntime({
+    dataDir,
+    logger: { debug() {}, info() {}, warn() {}, error() {} },
+    resources: {
+      async listCharacters() {
+        return [];
+      },
+      async listPersonas() {
+        return [];
+      },
+      async listLorebooks() {
+        return [];
+      },
+    },
+    persistence: {
+      async listChats() {
+        return [chat];
+      },
+      async getChat(id) {
+        return id === chat.id ? chat : null;
+      },
+      async updateChatMetadata() {},
+    },
+  });
+  try {
+    const [a, b, c] = ["a", "b", "c"].map((id) => `${chat.id}:summary-${id}`);
+    const preview = async (request: { hidden?: boolean; limit?: number; cursor?: string } = {}) =>
+      ltmInteropPreviewResponseSchema.parse(
+        await previewPackageInterop({ source: "chats", limit: 100, ...request }, root),
+      );
+    const ids = (page: { samples: { sourceId: string }[] }) => page.samples.map((row) => row.sourceId).sort();
+    assert.deepEqual((await preview()).totals, { matches: 3, ready: 3, imported: 0 }, "nothing hidden adds no count");
+
+    assert.equal(await setLtmSourcesHidden(root, "chats", [a, b], true), 2);
+    assert.equal(await setLtmSourcesHidden(root, "chats", [a], true), 0, "hiding a hidden row changes nothing");
+    const visible = await preview();
+    assert.deepEqual(ids(visible), [c]);
+    assert.deepEqual(visible.totals, { matches: 1, ready: 1, imported: 0, hidden: 2 });
+    const hidden = await preview({ hidden: true });
+    assert.deepEqual(ids(hidden), [a, b]);
+    assert.deepEqual(hidden.totals, { matches: 2, ready: 2, imported: 0, hidden: 2 });
+
+    // A hidden-list cursor continues the hidden list only.
+    const hiddenFirst = await preview({ hidden: true, limit: 1 });
+    assert.ok(hiddenFirst.nextCursor);
+    assert.equal((await preview({ hidden: true, limit: 1, cursor: hiddenFirst.nextCursor! })).samples.length, 1);
+    await assert.rejects(
+      preview({ limit: 1, cursor: hiddenFirst.nextCursor! }),
+      (error: any) => error.code === "ltm_invalid_source_cursor" && error.statusCode === 400,
+    );
+
+    assert.equal(await setLtmSourcesHidden(root, "chats", [a], false), 1);
+    assert.deepEqual(ids(await preview()), [a, c], "a shown row is back on the list");
+    assert.deepEqual(ids(await preview({ hidden: true })), [b]);
+
+    // A bad file entry is ignored, and the list keeps the newest ids up to its limit.
+    const config = getLongTermMemoryDirectories(root).config;
+    await mkdir(config, { recursive: true });
+    await writeFile(
+      join(config, "hidden-sources.json"),
+      JSON.stringify({ version: 1, sources: { chats: [b, 3, "", b], messages: "nope" } }),
+    );
+    assert.deepEqual(await readLtmHiddenSources(root), { messages: [], chats: [b], characters: [] });
+    // A broken file reads as nothing hidden, and the next hide writes a good one.
+    for (const broken of ["null", "{"]) {
+      await writeFile(join(config, "hidden-sources.json"), broken);
+      assert.deepEqual(await readLtmHiddenSources(root), { messages: [], chats: [], characters: [] }, broken);
+    }
+    assert.equal(await setLtmSourcesHidden(root, "chats", [b], true), 1);
+    const many = Array.from({ length: LTM_HIDDEN_SOURCES_LIMIT }, (_, index) => `character-${index}`);
+    await setLtmSourcesHidden(root, "characters", many, true);
+    await setLtmSourcesHidden(root, "characters", ["character-newest"], true);
+    const characters = (await readLtmHiddenSources(root)).characters;
+    assert.equal(characters.length, LTM_HIDDEN_SOURCES_LIMIT);
+    assert.equal(characters.includes("character-0"), false, "the oldest id goes first");
+    assert.equal(characters.at(-1), "character-newest");
+    assert.deepEqual((await readLtmHiddenSources(root)).chats, [b], "one source's limit leaves the others alone");
+  } finally {
+    release();
+    await rm(dataDir, { recursive: true, force: true });
+  }
+}
 // Client note requests page through the whole vault, send the stored admin secret, and stop at the note limit.
 async function noteRequestPaging() {
   const originalFetch = globalThis.fetch;
@@ -603,6 +709,7 @@ async function noteRequestPaging() {
 void (async () => {
   await main();
   await outdatedNotes();
+  await hiddenSources();
   await noteRequestPaging();
 })().catch((error) => {
   console.error(error);
