@@ -1820,7 +1820,7 @@ export default function SourcesWorkspace({
             role="region"
             aria-labelledby={`${regionId}-title`}
             data-ltm-source-workbench
-            className="space-y-3 border-t border-[var(--border)] bg-[var(--secondary)]/15 p-3"
+            className="space-y-3 border-t border-[var(--border)] bg-[var(--secondary)]/20 p-3"
           >
             <header className="space-y-2">
               <div className="flex flex-wrap items-center gap-2">
