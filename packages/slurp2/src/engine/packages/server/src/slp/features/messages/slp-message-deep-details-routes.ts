@@ -1,8 +1,5 @@
 import type { FastifyInstance } from "fastify";
-import type {
-  SlpMessageDeepDetailsRecord,
-  SlpMessageDeepDetailsResponse,
-} from "../../../../../shared/src/slp/slp-deep-details.js";
+import type { SlpMessageDeepDetailsResponse } from "../../../../../shared/src/slp/slp-deep-details.js";
 import { getSlurpMessageDeepDetails } from "../../data/messages/slp-message-deep-details-storage.js";
 import { slpDeepDetailsSeatView } from "../../modules/messages/slp-deep-details-mask.js";
 import { personaQuerySchema } from "../../modules/messages/slp-messages-schemas.js";

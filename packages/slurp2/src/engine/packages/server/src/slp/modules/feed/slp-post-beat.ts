@@ -130,7 +130,7 @@ export type SlurpBeat = {
    * a day-to-day life moment (see `slp-life-moments.ts`); like a card beat, it changes nothing lasting.
    * `collab`, `sponsor`, `rival`, `couple`: a collab, a brand deal, a rivalry or a couple's story
    * (see `slp-tie-beats.ts`, `slp-couple-beats.ts`). `condition`: a small moment of a standing
-   * condition (`world/events/slp-story-state.ts`); like a life moment, it changes nothing lasting.
+   * condition (`storylines/slp-story-state.ts`); like a life moment, it changes nothing lasting.
    */
   anchorKind:
     | SlurpAnchorKind

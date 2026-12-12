@@ -182,9 +182,6 @@ export async function replyToSlurpMessage(
   // Momentum can extend the stored conversation window, but it must not override a schedule that
   // says the Creator is offline. Only an online Creator can open or extend that window.
 
-  // REMOVED: Busy check for pending replies - let fans send during Creator typing
-  // if (await replyQueue.hasPending(thread.id)) return { status: "busy" };
-
   // A request can receive one guarded first answer. Storing that Creator answer promotes the
   // thread to active, because replying is itself a clear acceptance; after that, schedule and
   // subscription shape pacing and tone but cannot strand an already-started conversation.

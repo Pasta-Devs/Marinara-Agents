@@ -84,9 +84,6 @@ export const SLURP_BUILT_IN_POST_GUIDANCE: Omit<SlurpPostGuidanceEntry, "level">
     "This post is the premium continuation for someone who already subscribed or paid to unlock it. Deliver the promised extra value immediately through greater intimacy, candor, access, detail, or exclusivity that fits who you are and what led here; do not give them another sales pitch or another layer of artificial withholding. It must feel more personal, revealing, or substantial than a public post, at the level this Creator offers, and end as a satisfying payoff rather than a preview.",
 };
 
-const emptyEntry = (): SlurpPostGuidanceEntry => ({ public: "", locked: "", menu: "", level: "" });
-const defaults = (): SlurpPostGuidance => ({ defaults: emptyEntry(), creators: {} });
-
 function readText(value: unknown): string {
   return typeof value === "string" ? value.slice(0, SLURP_POST_GUIDANCE_MAX_LENGTH) : "";
 }

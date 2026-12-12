@@ -1,5 +1,5 @@
 // ──────────────────────────────────────────────
-// SlpSheet / SlpMenu (design language §7): the one overlay for menus, pickers and small dialogs.
+// SlpSheet (design language §7): the one overlay for menus, pickers and small dialogs.
 //
 // Phone: a frosted pink glass bottom sheet (20 px top radius, grab handle, soft pink top glow, scrim)
 // that closes on swipe down, Escape and a scrim tap, traps focus, and sits above

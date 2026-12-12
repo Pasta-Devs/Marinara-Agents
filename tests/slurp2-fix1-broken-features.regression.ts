@@ -56,7 +56,6 @@ assert.match(
 assert.match(read("client/src/slp/app/slp-home-state.ts"), /fanActorAccountId: \(viewerQuery\.data as/u);
 for (const file of [
   "client/src/slp/modules/post/SlpPostCard.tsx",
-  "client/src/slp/modules/post/SlpPostReplyRow.tsx",
   "client/src/slp/modules/post/SlpReplyRow.tsx",
   "client/src/slp/app/screens/SlpScreenMoments.tsx",
 ]) {

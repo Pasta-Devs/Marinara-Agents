@@ -1,4 +1,4 @@
-// Take a DM thread out of Slurp (docs/FEEDBACK-2026-10.md R10): copy the whole conversation, or a
+// Take a DM thread out of Slurp (R10): copy the whole conversation, or a
 // short summary for a lorebook or the Long-Term Memory agent. Props in.
 import { useMutation } from "@tanstack/react-query";
 import { Copy } from "lucide-react";

@@ -3,7 +3,7 @@ import { SLP_EXPLICIT_LEVELS, type SlpExplicitLevelName } from "./slp-spice.js";
 import { slurpMemberActivityWeight } from "./slp-population.js";
 
 /**
- * Live shows (docs: ~/.cache/slurp-audit/LIVE-V3-PLAN.md). A show runs in the world whether or not the
+ * Live shows. A show runs in the world whether or not the
  * player watches: while nobody watches, code moves it forward one minute at a time with no model call.
  * Everything here is pure and seeded, so the same show replays the same way.
  */

@@ -11,7 +11,6 @@ import { slpOverrideRapport } from "../../../../../shared/src/slp/slp-message-de
 import { tolerateMissingTables } from "../../base/host/slp-host-tables.js";
 import { and, asc, desc, eq, gt, inArray, isNotNull, isNull, lt, lte, ne, or } from "../../../db/file-query.js";
 import { newId } from "../../../utils/id-generator.js";
-import type { DB } from "../../../db/connection.js";
 import { logger } from "../../../lib/logger.js";
 import {
   slurpCommissions,
@@ -23,20 +22,8 @@ import {
   slurpThreads,
 } from "../../../db/schema/slurp.js";
 import { isSlurpFileUniqueConstraintError } from "../../base/host/slp-file-errors.js";
-import { applySlurpMood, type SlurpMoodShift } from "../../modules/world/slp-mood.js";
 import { slurpIsCouplePage } from "../../modules/projects/slp-creator-couples.js";
 import { readSlurpPlayerCouple } from "../projects/slp-creator-ties-storage.js";
-import {
-  applySlurpThreadNotes,
-  readStoredNotes,
-  type SlurpNoteOperation,
-  type SlurpThreadNote,
-} from "../../modules/messages/slp-thread-notes.js";
-import {
-  SLURP_THREAD_STATE_DEFAULT,
-  applySlurpThreadStateSignals,
-  type SlurpCreatorStateSignal,
-} from "../../modules/creators/slp-creator-state.js";
 import { activeSlurpStrikes } from "../../modules/world/slp-stance.js";
 import { SLURP_ONLINE_AFTER_DELIVERY_MINUTES } from "../../modules/messages/slp-conversation-momentum.js";
 import { createAppSettingsStorage } from "../../../services/storage/app-settings.storage.js";
@@ -54,7 +41,6 @@ import {
   SLURP_CREATOR_MESSAGING_KEY,
   SLURP_DEFAULT_CREATOR_MESSAGING,
   type SlurpCreatorMessaging,
-  type SlurpMessageKind,
 } from "../../modules/messages/slp-messaging.js";
 import {
   emptySlurpRapportFacts,
@@ -66,13 +52,7 @@ import {
 import { createSlurpReplyQueueStorage } from "./slp-reply-queue-storage.js";
 import { SLURP_COMMISSION_MAX_HAGGLE_ROUNDS, slurpCreatorHaggle } from "../../modules/economy/slp-creator-pricing.js";
 import { DAY, int, json, mapCommission, mapMessage, mapThread, now } from "./slp-messages-storage-helpers.js";
-import type {
-  SlurpCommission,
-  SlurpMessage,
-  SlurpSendResult,
-  SlurpThread,
-  SlurpThreadView,
-} from "./slp-messages-storage-types.js";
+import type { SlurpMessage, SlurpThread, SlurpThreadView } from "./slp-messages-storage-types.js";
 import { createSlurpReplyMethods } from "./slp-reply-storage-methods.js";
 import type { SlurpMessagesContext } from "./slp-messages-storage-context.js";
 import { countSlurpUnreadThreads } from "../../modules/messages/slp-unread-count.js";

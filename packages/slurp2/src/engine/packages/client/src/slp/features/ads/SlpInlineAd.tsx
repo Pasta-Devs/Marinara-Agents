@@ -198,7 +198,7 @@ export function SlurpInlineAd({
 const PRICE_FEEL = { budget: "$", everyday: "$$", premium: "$$$" } as const;
 
 /**
- * Where a tapped ad goes (docs/FEEDBACK-2026-10.md R11): the whole promotion in one sheet, the
+ * Where a tapped ad goes (R11): the whole promotion in one sheet, the
  * picture full size, the brand, the product, the copy and the price feel. The brands live inside
  * Slurp, so there is no outside page to open.
  */

@@ -16,7 +16,7 @@
  *
  * `tests/slurp-garnish-ads-boundary.regression.ts` enforces rules 1 and 2.
  *
- * The Slurp-side mapping lives in `../slurp/slurp-garnish-context.ts`. That is
+ * The Slurp-side mapping lives in `../../slp/features/ads/slp-garnish-context.ts`. That is
  * the seam: it is the one file that knows both worlds, and it stays behind when
  * the rest of this directory moves.
  */

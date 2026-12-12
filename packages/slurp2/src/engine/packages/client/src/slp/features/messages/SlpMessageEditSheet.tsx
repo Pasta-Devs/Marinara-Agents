@@ -1,4 +1,4 @@
-// Edit or delete one DM (docs/FEEDBACK-2026-10.md R9). The rules live in shared/slp-message-edit.ts;
+// Edit or delete one DM (R9). The rules live in shared/slp-message-edit.ts;
 // the bubble only offers what they allow. Props in.
 import { useEffect, useState } from "react";
 import { useTranslation as useUiTranslation } from "react-i18next";
