@@ -61,6 +61,7 @@ import {
 } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/wish/replies.ts";
 import { pullWish } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/wish/pull.ts";
 import { setImages, until } from "./fixtures/otome-forge-art.ts";
+import { AGE_WORDS } from "./fixtures/otome-forge-fakes.ts";
 import { bible } from "./fixtures/otome-forge-story.ts";
 import {
   KAI,
@@ -422,7 +423,8 @@ test("a Memory's cover is never explicit (#2467): the plan keeps no mark, and an
     assert.doesNotMatch(prompt, /explicit adult scene|nsfw|EXPLICIT-BRIEF|EXPLICIT-PREMISE/);
     assert.match(prompt, /\bclothed\b/);
   }
-  assert.match(banner.negativePrompt, /child, childlike/);
+  assert.match(banner.negativePrompt, /nudity, explicit sexual activity/);
+  assert.doesNotMatch(banner.negativePrompt, AGE_WORDS);
 });
 
 test("a Snapshot planned without a title is named by its first words, or its first characters when it has no spaces", () => {
@@ -800,8 +802,10 @@ test("banner art paints once, in the background, or waits for its tap under Ask 
   assert.match(memoryArt.prompt, /navy greatcoat, brass buttons/);
   assert.match(memoryArt.prompt, /deep blue silk dress/);
   assert.match(memoryArt.prompt, /safe for work/);
-  assert.match(memoryArt.negativePrompt, /child, childlike/);
+  assert.match(memoryArt.negativePrompt, /nudity, nsfw, sexual content, lingerie/);
+  assert.doesNotMatch(memoryArt.negativePrompt, AGE_WORDS);
   assert.match(t.paid[3]!.request.prompt, /the regatta pier, evening, lanterns, no people/);
+  assert.doesNotMatch(t.paid[3]!.request.prompt, /fully clothed|adults only/, "#2739: a place is only safe for work");
   assert.equal(t.paid[3]!.request.units, undefined, "a place has no likeness to send");
   const view = (await t.call("GET", "/runs/:run/wish")).body as wish.WishView;
   assert.deepEqual(

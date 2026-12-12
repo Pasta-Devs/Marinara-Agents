@@ -45,6 +45,8 @@
 // 0.36.4 (#2384): the shared writing rules drop the dialogue rule (fragments, dodged questions), and the beat,
 // confrontation and closer ask for spoken lines in its place, so every story and banner digest moved once.
 // 0.36.9: the writing rules ask not to fall into patterns, so every prompt that carries them moved.
+// 0.76.1 (#2739, the maintainer's call): no image's negative names an age any more, and an SFW place says only "safe for
+// work" (it draws nobody, so not "fully clothed, adults only"); NanoGPT refused those places. No story digest moved.
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import test from "node:test";
@@ -414,7 +416,7 @@ const CG_NEGATIVE =
   "text, captions, logos, watermarks, borders, UI, collage layouts, duplicate faces, cropped-off heads, bad anatomy, deformed body, merged bodies, fused limbs, extra limbs, extra arms, extra legs, missing limbs, bad hands, extra fingers, missing fingers, fused fingers, malformed hands, twisted torso, disproportionate body, long neck";
 const PLACE_NEGATIVE =
   "people, person, humans, crowd, character, text, captions, logos, watermarks, borders, UI, collage layouts";
-const SAFE = "child, childlike, minor, underage, school uniform, nudity, nsfw, sexual content, lingerie";
+const SAFE = "nudity, nsfw, sexual content, lingerie";
 const FACE =
   "Edit the reference image of Kai: change ONLY the facial expression, to a tender expression: softened eyes, a faint warm smile. Keep everything else exactly as in the reference: the same character, face, hair, body, outfit, pose, framing, background, lighting and art style. Permanent features: tall man, grey eyes.";
 
@@ -475,11 +477,11 @@ test("SFW images keep their safety prompts and negatives, and tagged faces retai
       },
       lookEdited: { prompt: "red coat, safe for work, fully clothed, adult man", negativePrompt: `blurry, ${SAFE}` },
       place: {
-        prompt: `${scenery}, safe for work, fully clothed, adults only`,
+        prompt: `${scenery}, safe for work`,
         negativePrompt: `${PLACE_NEGATIVE}, ${SAFE}`,
       },
       placeTagged: {
-        prompt: `anime screencap, ${scenery}, safe for work, fully clothed, adults only, masterpiece`,
+        prompt: `anime screencap, ${scenery}, safe for work, masterpiece`,
         negativePrompt: `${PLACE_NEGATIVE}, ${SAFE}, lowres`,
       },
       cg: {
@@ -496,12 +498,12 @@ test("SFW images keep their safety prompts and negatives, and tagged faces retai
       },
       face: {
         prompt: `${FACE} A nonsexual facial-expression edit of an adult man; preserve the reference image's body, clothing coverage, pose, framing, background, lighting and art style.`,
-        negativePrompt: "child, childlike, minor, underage, school uniform, nudity, sexual content",
+        negativePrompt: "nudity, sexual content",
       },
       faceTagged: {
         prompt:
           "anime screencap, masterpiece, tall man, grey eyes, gentle smile, soft eyes, same character, same outfit, same pose, same framing, same background, same lighting, safe for work, adult man, facial expression edit, same body, same clothing coverage, same art style",
-        negativePrompt: "child, childlike, minor, underage, school uniform, nudity, sexual content, lowres",
+        negativePrompt: "nudity, sexual content, lowres",
       },
     },
   );

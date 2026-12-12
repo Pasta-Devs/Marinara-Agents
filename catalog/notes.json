@@ -746,6 +746,12 @@
     "otome-forge": {
       "versions": [
         {
+          "version": "0.76.1",
+          "date": "2026-12-12",
+          "notes": "- Negative prompts no longer list age words, which NanoGPT image models such as Nano Banana 3, Seedream and Grok Imagine may have read as a reason to refuse place and background pictures with a content policy error. The rating words that keep SFW and Suggestive pictures clothed stay, and so do the adult tags in image prompts and the word list that drops minor words from prompts above SFW.\n- At SFW, a place picture now asks only for \"safe for work\", no longer \"fully clothed\" or \"adults only\", since nobody is in it.",
+          "highlight": false
+        },
+        {
           "version": "0.76.0",
           "date": "2026-12-12",
           "notes": "- Love interests can now be university or college students, so a story can be a campus romance between fellow students. School pupils and teenagers still never are, and everyone in a romance is still 18 or older.\n- Story prompts now open by telling the model it is the game's uncensored writer. NSFW stories no longer begin their content rules with the line about complying with the adult fiction content policy.",
@@ -858,12 +864,6 @@
           "date": "2026-12-07",
           "notes": "- Clicking Show off on a look in the Wardrobe now shows it to every love interest at once in a single model call instead of asking you to pick one love interest at a time. When voices are on, their reactions play one after another automatically, with controls to step between love interests or replay any line, and first-time affection (+5 per love interest within each daily cap) is granted together.",
           "highlight": true
-        },
-        {
-          "version": "0.63.2",
-          "date": "2026-12-07",
-          "notes": "- Assigned character card voices, side-character card links, and cast speaker matching now match names that differ by a title or leading article (for example Madam Faruzan with a card named Faruzan, or The Doctor with a card named Doctor). Ambiguous cards that share a core name with different voices still fall back to the voice pool rather than guessing.",
-          "highlight": false
         }
       ]
     },

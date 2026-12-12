@@ -69,7 +69,7 @@ import { normalizeWorld } from "../packages/otome-forge/src/engine/packages/serv
 import { createOtomeArt } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/art/expressions.ts";
 import { paintSlot } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/art/paint.ts";
 import { artWorld, routesOf, setImages, until } from "./fixtures/otome-forge-art.ts";
-import { isQuizCall } from "./fixtures/otome-forge-fakes.ts";
+import { AGE_WORDS, isQuizCall } from "./fixtures/otome-forge-fakes.ts";
 import { KAI, KAVEH, MIR, SOL, at, json, seedFriend, storyWorld } from "./fixtures/otome-forge-story.ts";
 
 const EMOTIONS = ["guarded", "smug", "pensive", "flustered", "sulking", "teasing", "proud", "tender", "devoted"];
@@ -310,7 +310,8 @@ test("the sticker prompt is a chibi bust on the look's matte, with the look's ra
   assert.match(built.negativePrompt, /white outline, white border, sticker border, die-cut border/u);
   assert.match(built.prompt, /plain flat solid chroma magenta #FF00FF background/, "green and blue are named: magenta");
   assert.match(built.prompt, /safe for work, fully clothed, adult man/);
-  assert.match(built.negativePrompt, /child, childlike, minor/);
+  assert.match(built.negativePrompt, /nudity, nsfw, sexual content/);
+  assert.doesNotMatch(built.negativePrompt, AGE_WORDS);
   assert.match(built.negativePrompt, /full body/);
   assert.match(built.negativePrompt, /blurry/);
   const edited = stickerPrompt(
@@ -318,7 +319,7 @@ test("the sticker prompt is a chibi bust on the look's matte, with the look's ra
     { prompt: "a chibi Kai waving", negativePrompt: "text" },
   );
   assert.match(edited.prompt, /^a chibi Kai waving, .*adult man/);
-  assert.match(edited.negativePrompt, /^text, .*child/);
+  assert.match(edited.negativePrompt, /^text, .*nudity/);
 });
 
 test("his set is nine distinct emotions, never another love interest's nine", () => {

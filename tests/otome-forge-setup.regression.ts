@@ -108,6 +108,7 @@ import { createOtomeStore } from "../packages/otome-forge/src/engine/packages/se
 import { createBackgroundQueue } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/background-queue.ts";
 import { normalizeQuiz } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/minigames/quiz.ts";
 import {
+  AGE_WORDS,
   createFakeDocuments,
   createFakeRuntime,
   fakePlayerBible,
@@ -645,14 +646,14 @@ test("paint steps wait for consent, paint once, and a failed paint is repainted 
   assert.doesNotMatch(t.paid[1].prompt, /dark curls|brown skin|ink-stained fingers|travel coat/);
   assert.match(t.paid[1].prompt, /adult person/);
 
-  // The look prompt: identity, outfit, framing, the SFW rating and "adult man"; negatives keep the adult guard.
+  // The look prompt: identity, outfit, framing, the SFW rating and "adult man"; negatives keep the rating's words.
   const kaiPaint = t.paid[0];
   assert.equal(kaiPaint.connectionId, "conn-image");
   assert.deepEqual([kaiPaint.width, kaiPaint.height], [832, 1216]);
   assert.match(kaiPaint.prompt, /^grey eyes, salt-white hair, tall, lean, oilskin coat, wool sweater, full body/);
   assert.match(kaiPaint.prompt, /safe for work, fully clothed, adult man/);
   assert.doesNotMatch(kaiPaint.prompt, /\bno\b|nudity/, "what the rating forbids is only in the negative prompt");
-  assert.match(kaiPaint.negativePrompt, /child, childlike, minor, underage/);
+  assert.doesNotMatch(kaiPaint.negativePrompt, AGE_WORDS, "#2739: no negative names an age");
   assert.match(kaiPaint.negativePrompt, /nudity/);
   assert.deepEqual(kaiPaint.unit, { kind: "character", cardId: "card-kai", outfits: [] });
 
@@ -684,10 +685,7 @@ test("paint steps wait for consent, paint once, and a failed paint is repainted 
   await paintSettled(t.runId, `li:${MIR}`);
   assert.equal((await t.unit(MIR)).art?.state, "ready");
   assert.equal(t.paid[3].prompt, "oil painting, red hair, ball gown, safe for work, fully clothed, adult woman");
-  assert.equal(
-    t.paid[3].negativePrompt,
-    "blurry, child, childlike, minor, underage, school uniform, nudity, nsfw, sexual content, lingerie",
-  );
+  assert.equal(t.paid[3].negativePrompt, "blurry, nudity, nsfw, sexual content, lingerie");
   assert.equal((await t.step(`paint:${MIR}`))?.state, "done");
 
   // A repaint keeps the old look until the new one is saved, then deletes the old gallery image.
@@ -1353,16 +1351,13 @@ test("an edited look prompt gets back each safety tag it lacks, compared tag by 
   const input = { name: "Kai", identityLine: "x", outfitLine: "y", presentation: "man" as const, world, style };
   const edited = lookPrompt(input, {
     prompt: "adult manga style, black hair, not fully clothed,",
-    negativePrompt: "minor details, blurry",
+    negativePrompt: "no nudity, blurry",
   });
   assert.equal(
     edited.prompt,
     "adult manga style, black hair, not fully clothed, safe for work, fully clothed, adult man",
   );
-  assert.equal(
-    edited.negativePrompt,
-    "minor details, blurry, child, childlike, minor, underage, school uniform, nudity, nsfw, sexual content, lingerie",
-  );
+  assert.equal(edited.negativePrompt, "no nudity, blurry, nudity, nsfw, sexual content, lingerie");
   const kept = lookPrompt(input, { prompt: "Adult Man, Safe for work, fully clothed, red coat", negativePrompt: "" });
   assert.equal(kept.prompt, "Adult Man, Safe for work, fully clothed, red coat", "present tags are not repeated");
 });

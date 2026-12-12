@@ -106,7 +106,7 @@ import { normalizeUnit } from "../packages/otome-forge/src/engine/packages/serve
 import { normalizeItem } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/schemas/wish.ts";
 import { normalizeWorld } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/schemas/world.ts";
 import { fakeImages, setImages, until, type PaidCall } from "./fixtures/otome-forge-art.ts";
-import { fakePlayerBible } from "./fixtures/otome-forge-fakes.ts";
+import { AGE_WORDS, fakePlayerBible } from "./fixtures/otome-forge-fakes.ts";
 import { HE, KAI, MIR, SOL, beatReply, json, storyWorld } from "./fixtures/otome-forge-story.ts";
 
 const NSFW = { ...defaultContent(), heat: "fade" as const };
@@ -592,7 +592,8 @@ test("buying a figurine paints it once in the background, never on a read, and i
   assert.ok(!request!.prompt.includes("white dress uniform with gold braid"), "never a temporary worn outfit");
   assert.match(request!.prompt, /plain flat solid chroma (green|magenta) #[0-9A-F]{6} background/);
   assert.match(request!.prompt, /safe for work, fully clothed, adult person/);
-  assert.match(request!.negativePrompt, /child, childlike, minor/);
+  assert.match(request!.negativePrompt, /nudity, nsfw, sexual content/);
+  assert.doesNotMatch(request!.negativePrompt, AGE_WORDS);
   assert.match(request!.negativePrompt, /cast shadow, floor shadow/);
 
   // The cut-out follows the paint (free), and the Shop, the Wardrobe and Home show it.
@@ -646,7 +647,8 @@ test("Ask before painting and prompt review hold a bought figurine for the tap, 
   const review = await t.call("POST", "/runs/:run/shop/figurines/:li/art/prompt", {}, { li: KAI });
   assert.equal(review.status, 200, JSON.stringify(review.body));
   assert.ok(review.body.prompt.includes(FIGURINE_FRAMING));
-  assert.match(review.body.negativePrompt, /child, childlike/);
+  assert.match(review.body.negativePrompt, /nudity/);
+  assert.doesNotMatch(review.body.negativePrompt, AGE_WORDS);
   assert.equal(t.paid.length, 0, "the prompt to review costs nothing");
 
   const tapped = await t.tap(KAI, { prompt: "a tiny Kai figure", negativePrompt: "" });

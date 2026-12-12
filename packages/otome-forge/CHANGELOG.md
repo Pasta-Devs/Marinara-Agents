@@ -1,5 +1,10 @@
 # Otome Hearth release notes
 
+## 0.76.1 — 2026-12-12
+
+- Negative prompts no longer list age words, which NanoGPT image models such as Nano Banana 3, Seedream and Grok Imagine may have read as a reason to refuse place and background pictures with a content policy error. The rating words that keep SFW and Suggestive pictures clothed stay, and so do the adult tags in image prompts and the word list that drops minor words from prompts above SFW.
+- At SFW, a place picture now asks only for "safe for work", no longer "fully clothed" or "adults only", since nobody is in it.
+
 ## 0.76.0 — 2026-12-12
 
 - Love interests can now be university or college students, so a story can be a campus romance between fellow students. School pupils and teenagers still never are, and everyone in a romance is still 18 or older.

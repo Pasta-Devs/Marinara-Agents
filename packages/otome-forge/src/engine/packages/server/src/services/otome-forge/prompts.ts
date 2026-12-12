@@ -7677,8 +7677,8 @@ export function costumeMessages({ costume, world, wearer, tastes }: CostumeInput
 // SFW a place carries no person or rating tags; a story CG or a Memory's art (0.5.2, #1951) is explicit only when its
 // brief set `explicit` under Explicit Heat and the Explicit rating (a lowered Memory paints its clothed brief instead,
 // memoryArtBrief, below), and then its people are drawn from their identity lines alone (an outfit line
-// would dress the moment). The adult negatives stay on every image, whatever the rating or the player's edit, and
-// above SFW no part of a prompt names a minor (adultsOnly). At SFW every prompt is what it was before.
+// would dress the moment). The rating negatives stay on every image, whatever the player's edit, and above SFW no part
+// of a prompt names a minor (adultsOnly). At SFW every prompt is what it was before.
 // M5 adds a date's keepsake: a story CG of the two of them (never explicit) with the keepsake's own framing.
 // #2044 adds chat stickers: a 2D anime chibi bust of one person (the protagonist or a love interest) on the look's
 // chroma matte for the cut-out, with the look's own tags (`clothed`); the sticker's English look sets the expression.
@@ -7690,7 +7690,9 @@ export function costumeMessages({ costume, world, wearer, tastes }: CostumeInput
 // nobody, scenery as a place is painted; the illustration only, full-bleed, with no border or lettering.
 // 0.35.0 adds a Kitty Cards kitten: the protagonist or a love interest drawn as a chibi kitten in the sticker style, on
 // the look's chroma matte for the cut-out. It draws no person, so it carries a person-less picture's tags (`clothed`,
-// "adults only") and the same adult and rating negatives as a sticker.
+// "adults only") and the same rating negatives as a sticker.
+// #2739 (0.76.1): no negative prompt names an age (NanoGPT refused SFW places whose negatives did; the story's own
+// rules keep everyone an adult), and an SFW place says only "safe for work": it draws nobody to clothe or age.
 
 // ── An image's rating and adult tags ──
 
@@ -7718,8 +7720,8 @@ export interface ImageTagsInput {
 const SFW_TAGS = "safe for work, fully clothed";
 
 /**
- * Said in words for an explicit story CG. xAI (Grok) drops the negative prompt in the Engine, so there this and
- * "adult <presentation>" are the adult guard that arrives. No commas: an edit keeps or restores it whole.
+ * Said in words for an explicit story CG. With "adult <presentation>" it is the picture's adult guard: no negative
+ * prompt names an age (#2739). No commas: an edit keeps or restores it whole.
  */
 export const ADULT_SENTENCE = "Everyone shown is an adult over 18 with an adult face and body";
 
@@ -7751,15 +7753,16 @@ export function effectiveImageRating({
 /**
  * The content limits and adult tags an image prompt always carries (an edit gets every one back). Positive wording
  * only: tag and CLIP models do not read "no …", so what a rating rules out goes to the negative prompt (requiredNegative, below). At SFW
- * every image gets what it got before 0.0.6. ponytail: Pony's rating_* tokens are left to the player's style profile;
- * ceiling: a Pony profile without them weighs the rating less; upgrade path: a rating-token map per model family once
- * the Engine's style profile names it.
+ * every image but a place gets what it got before 0.0.6; a place says only "safe for work" (#2739). ponytail: Pony's
+ * rating_* tokens are left to the player's style profile; ceiling: a Pony profile without them weighs the rating less;
+ * upgrade path: a rating-token map per model family once the Engine's style profile names it.
  */
 export function otomeImageTags(input: ImageTagsInput): string {
   const { world, use, tagged = false } = input;
   const adults = input.people.map((person) => `adult ${person.presentation ?? "person"}`);
   const people = [...new Set(adults.length ? adults : ["adults only"])];
-  if (world.images.rating === "sfw") return [SFW_TAGS, ...people].join(", ");
+  // #2739: a place draws nobody, so at SFW it is not told to be "fully clothed" or "adults only".
+  if (world.images.rating === "sfw") return use === "place" ? "safe for work" : [SFW_TAGS, ...people].join(", ");
   // Above SFW a place is scenery only: "adults only" or a rating tag would put people or nudity into it.
   if (use === "place") return "";
   // A higher ceiling does not change an otherwise neutral image.
@@ -7879,10 +7882,6 @@ const LOOK_NEGATIVE =
 /** Alternate-form looks must never paint the original look next to the alternate form. */
 const ALT_FORM_NEGATIVE =
   "two people, multiple characters, side by side, split screen, comparison, before and after, character sheet, duplicate body";
-/** Kept on every image, whatever the settings or the player's edits. */
-const ADULT_NEGATIVE = "child, childlike, minor, underage, school uniform";
-/** Explicit story CGs retain these additional adult exclusions. */
-const ADULT_NEGATIVE_ABOVE_SFW = "loli, shota, teenager";
 /** Content exclusions: non-explicit adult assets allow romance and revealing clothing, never nudity or sex acts. */
 const RATING_NEGATIVE: Record<ImageRating, string> = {
   sfw: "nudity, nsfw, sexual content, lingerie",
@@ -7896,9 +7895,9 @@ const MINOR_TERMS =
 
 /**
  * Above SFW, the positive prompt keeps no comma-separated part that names a minor, whoever wrote it (the player's
- * edit, a model-written brief or outfit line): the negative prompt says the same, but xAI drops negatives. ponytail:
- * an English word list, not a classifier; ceiling: a paraphrase it does not list; upgrade path: an Engine-side check
- * before the paid call.
+ * edit, a model-written brief or outfit line). No negative prompt names an age (#2739), so this and the people's
+ * "adult" tags are the picture's adult guard. ponytail: an English word list, not a classifier; ceiling: a paraphrase
+ * it does not list; upgrade path: an Engine-side check before the paid call.
  */
 function adultsOnly(world: Pick<World, "images">, prompt: string, keep = ""): string {
   if (world.images.rating === "sfw") return prompt;
@@ -7939,17 +7938,17 @@ function childSafe(prompt: string): string {
     .trim();
 }
 
-/** The negatives an image of this use always keeps: adults only, then what its rating rules out. */
+/** The negatives an image of this use always keeps: what its rating rules out (never an age, #2739). */
 function requiredNegative(
   world: Pick<World, "content" | "images">,
   use: ImageUse,
   tagged: boolean,
   explicitScene = false,
 ): string {
-  if (world.images.rating === "sfw") return mergeTags(ADULT_NEGATIVE, RATING_NEGATIVE.sfw);
+  if (world.images.rating === "sfw") return RATING_NEGATIVE.sfw;
   return effectiveImageRating({ world, use, explicitScene }) === "explicit"
-    ? mergeTags(ADULT_NEGATIVE, ADULT_NEGATIVE_ABOVE_SFW, RATING_NEGATIVE.explicit)
-    : mergeTags(ADULT_NEGATIVE, RATING_NEGATIVE.suggestive, tagged ? SUGGESTIVE_NEGATIVE_TAGS : "");
+    ? RATING_NEGATIVE.explicit
+    : mergeTags(RATING_NEGATIVE.suggestive, tagged ? SUGGESTIVE_NEGATIVE_TAGS : "");
 }
 
 export interface LookInput {
@@ -8567,12 +8566,7 @@ export function expressionPrompt(input: ExpressionInput): ImagePrompt {
   return {
     // A tag profile gets the tags; an edit instruction gets them as its closing sentence.
     prompt: adultsOnly(world, tagged ? withTags(prompt, required) : hasSafetyTail ? prose : `${prose} ${safetyTail}`),
-    negativePrompt: mergeTags(
-      ADULT_NEGATIVE,
-      "nudity, sexual content",
-      style.negativeTags,
-      input.edited?.negativePrompt ?? "",
-    ),
+    negativePrompt: mergeTags("nudity, sexual content", style.negativeTags, input.edited?.negativePrompt ?? ""),
   };
 }
 
