@@ -161,7 +161,7 @@ export function DestinationScopePanel({
       role="group"
       aria-labelledby={labelId}
       data-ltm-import-bar
-      className="z-10 flex min-h-0 flex-col gap-2 border-t border-[var(--border)] bg-[var(--card)] p-3"
+      className="z-10 flex min-h-0 flex-col gap-2 border-t border-[var(--border)] p-3"
     >
       {disabled ? (
         <p
@@ -176,6 +176,8 @@ export function DestinationScopePanel({
         [data-ltm-import-bar] {
           position: sticky;
           bottom: 0;
+          /* Theme card colours are see-through; the opaque page colour under them keeps the list from showing through. */
+          background: linear-gradient(var(--card), var(--card)), var(--background);
         }
         [data-ltm-source-column] :is(button, a, input, summary, select, [tabindex]):focus {
           scroll-margin-bottom: 10rem;

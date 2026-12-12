@@ -10740,17 +10740,20 @@ async function main() {
             .map((badge) => {
               const badgeRect = badge.getBoundingClientRect();
               const buttonRect = badge.closest("button")!.getBoundingClientRect();
+              const iconRect = badge.closest("button")!.querySelector("svg")!.getBoundingClientRect();
               return {
                 destination: badge.closest<HTMLButtonElement>("button")?.dataset.ltmDestination,
                 top: badgeRect.top < buttonRect.top + buttonRect.height / 2,
-                left: badgeRect.left < buttonRect.left + buttonRect.width / 2,
+                // The count sits at the icon's top-right corner: it never covers the icon's middle and stays in its tab.
+                besideIcon: badgeRect.left > iconRect.left + iconRect.width / 2,
+                insideTab: badgeRect.right <= buttonRect.right,
               };
             })
             .sort((left, right) => left.destination!.localeCompare(right.destination!)),
         ),
         [
-          { destination: "review", top: true, left: true },
-          { destination: "vault", top: true, left: true },
+          { destination: "review", top: true, besideIcon: true, insideTab: true },
+          { destination: "vault", top: true, besideIcon: true, insideTab: true },
         ],
       );
       // soup/review-one-press: the Review tab counts the memories waiting (2 sources x 3), not the 2 sources.

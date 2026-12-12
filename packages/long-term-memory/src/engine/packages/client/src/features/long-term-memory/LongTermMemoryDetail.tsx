@@ -742,10 +742,11 @@ export function LongTermMemoryDetail({ props }: { props: CapabilityProps }) {
         [data-ltm-navigation="mobile"] {
           grid-template-columns: repeat(5, minmax(0, 1fr));
         }
+        /* Beside the icon's top-right corner, so the count never covers the icon. */
         [data-ltm-navigation="mobile"] [data-ltm-badge] {
           position: absolute;
-          left: 0.375rem;
-          top: 0.375rem;
+          left: calc(50% + 0.25rem);
+          top: 0.25rem;
           margin-left: 0;
         }
         [data-ltm-destination-content] > section {
