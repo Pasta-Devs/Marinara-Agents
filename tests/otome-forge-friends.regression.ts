@@ -711,8 +711,9 @@ function hangoutPlanPrompt(topic?: string) {
  * the writing rules it carries, and on 2026-11-28 for #2521, which replaces their voice line, and on 2026-11-29 for 0.49.4, which rewords it again.
  * Retaken on 2026-12-05 for 0.58.3 (#2629), which rewords the writing rules' grievance line.
  * Retaken on 2026-12-11 for 0.73.2 (#2720), which adds the maintainer's line on people's motives to the writing rules.
+ * Retaken on 2026-12-12 for 0.76.0 (#2735), in which story prompts open with the writer's role and the content contract drops its sentence on student roles.
  */
-const BEFORE_TOPIC = "ee5e72009ed04252";
+const BEFORE_TOPIC = "ac236374d7d55d53";
 
 test("#2502: a hangout's topic goes in its plan's task in the player's words; without one the prompt is as it was", () => {
   const digest = (messages: unknown) =>

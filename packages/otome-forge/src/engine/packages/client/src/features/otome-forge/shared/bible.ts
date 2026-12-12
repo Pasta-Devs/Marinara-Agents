@@ -7,7 +7,8 @@ import type { Bible } from "./api-types";
 
 /** Love interests are always adults. */
 export const MIN_AGE = 18;
-export const SCHOOL_ROLE = /\b(student|pupil|school(girl|boy)?|high school|teen)/i;
+/** #2735: a university or college student is fine; a school role (pupil, school, teen) never is. */
+export const SCHOOL_ROLE = /\b(pupil|school(girl|boy)?|high school|teen)/i;
 /** The Wound: the stage whose gate reveals a secret (plan §1.11). */
 export const WOUND_STAGE = 4;
 /** Month and day, MM-DD. */

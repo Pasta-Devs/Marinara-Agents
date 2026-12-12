@@ -2378,8 +2378,9 @@ function friendChatPrompt() {
  * Retaken on 2026-12-05 for 0.58.3 (#2629), which rewords the writing rules' grievance line.
  * Retaken on 2026-12-11 for 0.73.2 (#2720), which adds the maintainer's line on people's motives to the writing rules.
  * Retaken on 2026-12-12 for 0.74.2 (#2726), in which the affection line says it never caps a scene and the intimacy choice rule is reworded.
+ * Retaken on 2026-12-12 for 0.76.0 (#2735), in which the content contract drops its sentence on student roles.
  */
-const FRIEND_CHAT_BEFORE = "4c2244ee7245c4ad";
+const FRIEND_CHAT_BEFORE = "8e1e883c95771a36";
 
 test("#2504: a friend's P17 is byte for byte as it was before his commands", () => {
   const digest = createHash("sha256").update(JSON.stringify(friendChatPrompt())).digest("hex").slice(0, 16);

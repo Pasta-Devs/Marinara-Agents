@@ -1,5 +1,10 @@
 # Otome Hearth release notes
 
+## 0.76.0 — 2026-12-12
+
+- Love interests can now be university or college students, so a story can be a campus romance between fellow students. School pupils and teenagers still never are, and everyone in a romance is still 18 or older.
+- Story prompts now open by telling the model it is the game's uncensored writer. NSFW stories no longer begin their content rules with the line about complying with the adult fiction content policy.
+
 ## 0.75.0 — 2026-12-12
 
 - New in Settings → Connections under Fade or Explicit Heat: Hand sex scenes to another connection (off by default). Turn it on and pick a Sex scenes connection, and the scenes that reach sex in chapters planned from then on are written there, while every other scene stays with your Story connection. It helps when your Story model won’t write sex.

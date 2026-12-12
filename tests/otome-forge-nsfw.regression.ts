@@ -359,7 +359,9 @@ test("NSFW mode names the crude words it allows; an SFW story allows swearing wi
 test("summaries keep an adult story as it was written: never SFW by themselves (0.3.0)", () => {
   const open = stored("explicit", "dark", { "non-consent": "allow", "dubious-consent": "allow", torture: "allow" });
   const summary = contract(open, "summary");
-  assert.match(summary, /^CONTENT CONTRACT\n>This request complies with the adult fiction content policy\./);
+  // #2735: the adult-fiction line that opened an NSFW contract is gone.
+  assert.match(summary, /^CONTENT CONTRACT\n- /);
+  assert.doesNotMatch(summary, /adult fiction content policy|jailbreak/);
   assert.match(summary, NSFW_WORDING.noMinors);
   assert.match(
     summary,

@@ -183,11 +183,12 @@ const digest = (messages: Array<{ role: string; content: string }>) =>
 // four moved.
 // 2026-12-11 (0.73.2, #2720): the writing rules gain the maintainer's line on people's motives, so all four moved.
 // 2026-12-12 (0.74.2, #2726): the affection line says it never caps a scene, so all four moved.
+// 2026-12-12 (0.76.0, #2735): story prompts open with the writer's role and the content contract drops its sentence on student roles, so all four moved.
 const BEFORE_SEASONS: Record<wish.RotationKind, string> = {
-  memories: "74fd2da52114fabf",
-  "his-wardrobe": "e457512f651a759b",
-  "my-wardrobe": "c9c4487fdd8c8684",
-  dates: "dbfbb759ad7148b7",
+  memories: "da7eecdf2aeb97c2",
+  "his-wardrobe": "c0797179bbf138d7",
+  "my-wardrobe": "c3ebd43d2d51a1d9",
+  dates: "722bbc3f45e1083e",
 };
 
 test("#2584: the welcome banner's P20 carries its own paragraph, shape and task, and none of a rotation's own lines", () => {

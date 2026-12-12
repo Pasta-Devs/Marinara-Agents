@@ -3,7 +3,7 @@
 // ──────────────────────────────────────────────
 // BibleSchema (S/schemas/unit.ts) checks the shape; checkBible checks what needs the whole bible. It is generateJson's
 // `normalize` for the bible step, so a failure there sends the one repair turn and then fails the step, and the bible
-// editor route runs it on every edit. Love interests are always adults and never in a school or student role.
+// editor route runs it on every edit. Love interests are always adults and never in a school role (#2735: a university student is fine).
 // saveBible is the one write of a bible that is already there, with what follows it on the unit, in the state and in
 // the Wardrobe: the editor route's, and the story's own change once an arc has ended (#2689, S/story/growth.ts).
 import type { Bible, LiId, Pronouns, Unit } from "../../../../../client/src/features/otome-forge/shared/api-types.js";
@@ -37,7 +37,7 @@ export function checkBible(
 ): Bible | string {
   if (!(bible.age >= MIN_AGE)) return `age must be ${MIN_AGE} or older; this love interest is an adult`;
   if (SCHOOL_ROLE.test(bible.role)) {
-    return `role must be an adult role, never a school or student role (got "${bible.role.slice(0, 80)}")`;
+    return `role must be an adult role, never a school role (got "${bible.role.slice(0, 80)}")`;
   }
   // Counted as the editor saves them (trimmed, blank ones dropped); the schema already caps how many there are.
   const tells = bible.mask.tells.map((tell) => tell.trim()).filter(Boolean);

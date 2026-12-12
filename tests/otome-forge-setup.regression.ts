@@ -356,17 +356,15 @@ function routeHarness(deps: Parameters<typeof registerSetupRoutes>[1]) {
 
 const text = (messages: CapabilityLanguageModelMessage[]) => messages.map((message) => message.content).join("\n");
 
-test("bible checks: adults only, no school or student role, a stage-4 secret; web keys and pronouns follow the cast", () => {
+test("bible checks: adults only, no school role (a university student is fine), a stage-4 secret; web keys and pronouns follow the cast", () => {
   const others = [{ id: MIR, name: "Mireille" }];
   assert.match(String(checkBible({ ...bible(), age: 17 })), /18 or older/);
-  for (const role of [
-    "Student of the tide academy",
-    "high school teacher",
-    "Schoolgirl spy",
-    "a teen prodigy",
-    "Pupil",
-  ]) {
-    assert.match(String(checkBible(bible({ role }))), /school or student role/, role);
+  for (const role of ["high school teacher", "Schoolgirl spy", "a teen prodigy", "Pupil", "High school student"]) {
+    assert.match(String(checkBible(bible({ role }))), /never a school role/, role);
+  }
+  // #2735: a university romance may have student love interests.
+  for (const role of ["University student", "Student of the tide academy", "Graduate student in astronomy"]) {
+    assert.equal(typeof checkBible(bible({ role })), "object", role);
   }
   assert.equal(typeof checkBible(bible({ role: "Harbour master's clerk" })), "object");
   // Mask tells count as the editor saves them: blank ones are not tells.
@@ -466,7 +464,10 @@ test("the forge writes the world plan and every bible from the cards and archety
   assert.match(text(kaiCall.messages), /never contradict it/);
   assert.match(text(kaiCall.messages), /Their piece of the mystery: He saw the boat with no lights\./);
   assert.match(text(mirCall.messages), /pronouns: exactly \{"subject":"she","object":"her","possessive":"her"\}/);
-  assert.match(text(solCall.messages), /never a school or student role/);
+  assert.match(
+    text(solCall.messages),
+    /never a school role \(no pupil, schoolgirl, schoolboy, high school or teen\); a university student is fine\./,
+  );
   assert.match(text(solCall.messages), /WRITING RULES/);
   // The world plan writes prose the player reads: the banned phrases, but not the love interests' writing rules.
   assert.match(text(planCall.messages), /Never use these overused phrases or patterns: .*something shifted/);
@@ -520,7 +521,7 @@ test("a bible under 18 or in a school role gets one repair turn, then fails its 
     runKey: "r-repair-bbbbbb",
     replies: [
       JSON.stringify(plan),
-      JSON.stringify(bible({ role: "Student at the tide academy" })),
+      JSON.stringify(bible({ role: "Schoolgirl at the tide academy" })),
       JSON.stringify(bible()),
       JSON.stringify(bible({ age: 16 })),
       JSON.stringify(bible({ role: "Pupil of the old keeper" })),
@@ -1590,13 +1591,15 @@ test("polling runs while a step can still move by itself, and stops while the wo
 
 test("the bible editor checks the server's rules before it saves, and each one it names the server refuses too", () => {
   assert.equal(bibleProblem(bible()), null);
+  // #2735: the editor lets a university student through, as the server does.
+  assert.equal(bibleProblem(bible({ role: "university student council president" })), null);
   const wound = bible().secrets[0]!;
   const cases: Array<[Partial<Bible>, string]> = [
     [{ age: 17 }, "age"],
     [{ age: 18.5 }, "age"],
     [{ pronouns: { ...HE, subject: "" } }, "pronouns"],
     [{ birthday: "March 3" }, "birthday"],
-    [{ role: "former student council president" }, "role"],
+    [{ role: "former high school student council president" }, "role"],
     [{ mask: { presents: "", tells: ["a", "b"] } }, "maskTells"],
     [{ mask: { presents: "", tells: ["a", "b", "c", "d", "e", "f"] } }, "maskTells"],
     [{ secrets: [] }, "secrets"],

@@ -864,10 +864,11 @@ test("every other chapter's P6 is byte for byte the builder's from before his si
   // Retaken 0.73.1 (#2714): the expression line no longer repeats the writing rule on faces.
   // Retaken 0.73.2 (#2720): the writing rules gain the maintainer's line on people's motives.
   // Retaken 0.74.2 (#2726): the affection line says it never caps a scene and the intimacy choice rule is reworded.
-  assert.equal(sha(mainMessages), "5a6197d9550b6eb266d98d3a16e35ae5c267638c0eb86ce754c34e9809eec092", "a main chapter");
+  // Retaken 0.76.0 (#2735): story prompts open with the writer's role and the content contract drops its sentence on student roles.
+  assert.equal(sha(mainMessages), "e274d00bd6c8b09d55b9ba2cdacbea6a6b2599fd0ef121f00f614eb4f9d131f2", "a main chapter");
   assert.equal(
     sha(beatMessages({ ...common, chapter: story, node: story.nodes[0]!, storySoFar: [], hisSide: "A SCENE" })),
-    "d9b7f175206e6c644c2fc6718a5825932716f3cb970412946672ce904b29d1c0",
+    "f0d8f3530c3abed15dfad858f033b7f08beb7ebb342ac8056decb33b1d5f6587",
     "a Character Story, even with a scene handed to it",
   );
 });

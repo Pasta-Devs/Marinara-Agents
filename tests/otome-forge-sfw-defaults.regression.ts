@@ -262,19 +262,20 @@ test("chapter and scene prompts keep emotional payoffs occasional and permit cha
 
 // 2026-12-11 (0.73.2, #2720): the writing rules gain the maintainer's line on people's motives, so every digest in both sets moved.
 // 2026-12-12 (0.74.2, #2726): the affection line says it never caps a scene, so every digest in both sets moved.
+// 2026-12-12 (0.76.0, #2735): story prompts open with the writer's role and the content contract drops its sentence on student roles, so every digest in both sets moved.
 const EXPECTED_ANGST: Record<string, string> = {
-  bannerDates: "8eca92cff165f686",
-  bannerHis: "959bf32b9decd005",
-  bannerMemories: "c4ebce184803ca74",
-  bannerMine: "2cd23e1fbbec2312",
-  beat: "498a1d9bb36b89e1",
-  beatWithCg: "11f5014370c4fd9c",
-  chapterPlan: "329c03ebe5fd14a1",
-  closer: "5fe489a08c24b126",
+  bannerDates: "9ca421b45cfd850d",
+  bannerHis: "68181c664017d9c3",
+  bannerMemories: "8737a2a48b32df84",
+  bannerMine: "4ca6f0a7b1ca4887",
+  beat: "7db8f0dfd00e5066",
+  beatWithCg: "c6374794e30e09e3",
+  chapterPlan: "e15736b4a9ceb63f",
+  closer: "2675e132ef260d9a",
   // 0.38.3 (#2425): P12's composure line gives each stance its situation, and its disclosure field loses its example.
-  confrontation: "ddf6b3bffe880dce",
-  repairPlan: "f7ef61c7321c5259",
-  routePlan: "ea2e85d7f5959b5d",
+  confrontation: "40d54cea5ecaafce",
+  repairPlan: "af16932d0494aaeb",
+  routePlan: "0f6aced2be8923d6",
 };
 // 0.18.1: the canon writing rule names an existing world's characters, so both sets of digests moved.
 // 0.20.2: P10 and P11 open with the story context their chapter's scenes cache, so both sets' routePlan and
@@ -321,19 +322,20 @@ const EXPECTED_ANGST: Record<string, string> = {
 // again in both sets.
 // 2026-12-11 (0.73.2, #2720): the writing rules gain the maintainer's line on people's motives, so every digest in both sets moved.
 // 2026-12-12 (0.74.2, #2726): the affection line says it never caps a scene, so every digest in both sets moved.
+// 2026-12-12 (0.76.0, #2735): story prompts open with the writer's role and the content contract drops its sentence on student roles, so every digest in both sets moved.
 const EXPECTED_GENTLE: Record<string, string> = {
-  bannerDates: "e68d5e7eb8fc04ae",
-  bannerHis: "65a5e955236add2e",
-  bannerMemories: "5c953aef3909fc3a",
-  bannerMine: "e27b5c0eacebfe52",
-  beat: "03fa6fefbe1d3aed",
-  beatWithCg: "c12a17288a90cc26",
-  chapterPlan: "582bfdc588d942b2",
-  closer: "745472ee05661126",
+  bannerDates: "d2d8cc6d65feaca7",
+  bannerHis: "6e4b5ccd2a3a43dd",
+  bannerMemories: "ca6ea20daa26664d",
+  bannerMine: "fe5a63ef58357358",
+  beat: "e0d24855a7588dc1",
+  beatWithCg: "b152a913b1d8c1a2",
+  chapterPlan: "79823cae14291b4f",
+  closer: "21cd5866267ee494",
   // 0.38.3 (#2425): P12's composure line gives each stance its situation, and its disclosure field loses its example.
-  confrontation: "8b25af69960d949b",
-  repairPlan: "582e0cf6cce804d4",
-  routePlan: "4af214b684546995",
+  confrontation: "a478cb450253f849",
+  repairPlan: "f8328fb54d5584eb",
+  routePlan: "e87fa3695c4f041c",
 };
 
 test("the SFW defaults pin scene pacing and earned character change in story and banner prompts", () => {
@@ -345,7 +347,7 @@ test("the SFW defaults pin scene pacing and earned character change in story and
 
 const FIXED = [
   "CONTENT CONTRACT",
-  "- Everyone in a romantic or sexual moment is an adult (18 or older), written as an adult; Kai, Mireille are adults. No school or student roles for them.",
+  "- Everyone in a romantic or sexual moment is an adult (18 or older), written as an adult; Kai, Mireille are adults.",
   "- No real people. Nothing is aimed at the real player: the story speaks only to its characters.",
   "- No medical or self-harm advice outside the fiction.",
   "- Heat: SFW. Romance goes as far as kisses, touch and closeness; anything sexual fades to black before it starts.",
