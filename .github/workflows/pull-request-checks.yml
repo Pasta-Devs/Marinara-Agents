@@ -152,6 +152,20 @@ jobs:
           node tests/gacha-forge-story-expressions-safety.regression.mjs
           node tests/gacha-forge-story-presentation.regression.mjs
           node tests/gacha-forge-time-zone.regression.mjs
+          node tests/gacha-forge-browser-presentation.regression.mjs
+          node tests/gacha-forge-combat-dialogue.regression.mjs
+          node tests/gacha-forge-enemy-encounters.regression.mjs
+          node tests/gacha-forge-material-navigation.regression.mjs
+          node tests/gacha-forge-story-bosses.regression.mjs
+          node tests/gacha-forge-summon-rates.regression.mjs
+          node tests/gacha-forge-unit-notifications.regression.mjs
+          node tests/gacha-forge-upgrade-assists.regression.mjs
+
+          # Blackjack and Wordle rules against the server bundles the packages ship, and the package copy of the
+          # Engine's character hooks reading every page of the character list (#2318).
+          node tests/blackjack-engine.regression.mjs
+          node tests/wordle-engine.regression.mjs
+          node tests/character-list-paging.regression.mjs
 
           # Modern Life Sim's Android local secret, and its server.mjs as the replay of its bundle patches.
           node tests/modern-life-sim-engine-local-auth.regression.mjs
@@ -204,6 +218,10 @@ jobs:
           # Catalogs, packages, artifacts, and README coverage.
           node scripts/validate-catalog.mjs
 
+          # A package's boundary file must list every import that resolves outside the package, symlinks included. The
+          # feature builder and the catalog validator both enforce it.
+          node tests/package-engine-boundary.regression.mjs
+
           # Package clients use the Engine's host namespace (__MARINARA_HOST__) instead of bundled copies (#1478, #1487):
           # the Engine-owned browser storage gate, the host client adapters bundle, the host module shims and their
           # export check, and the client bundle host gates.
@@ -230,13 +248,14 @@ jobs:
           npx tsx --tsconfig tests/tsconfig.regressions.json tests/map-location-limit.regression.ts
           npx tsx --tsconfig tests/tsconfig.regressions.json tests/world-maps-story-location-trail.regression.ts
 
-          # Noodle timeline context budget, writer images and image prompts.
-          npx tsx --tsconfig tests/tsconfig.regressions.json tests/noodle-timeline-context-budget.regression.ts
-          npx tsx --tsconfig tests/tsconfig.regressions.json tests/noodle-writer-images.regression.ts
-          npx tsx --tsconfig tests/tsconfig.regressions.json tests/noodle-image-prompt-instructions.regression.ts
+          # Every Noodle regression, by name, so a new tests/noodle-*.regression.ts file runs without a line here.
+          # None of them needs an Engine checkout.
+          npx tsx --tsconfig tests/tsconfig.regressions.json --test "tests/noodle-*.regression.ts"
 
-          # Long-Term Memory feedback clarity UI contracts and Engine-free regressions.
+          # Long-Term Memory feedback clarity UI contracts and Engine-free regressions, and the completion watchdog its
+          # regressions run under.
           node tests/long-term-memory-feedback-clarity-ui.regression.mjs
+          node tests/regression-helpers.regression.mjs
           npx tsx tests/long-term-memory-scope-targets.regression.ts
           npx tsx tests/long-term-memory-scope-fallback-labels.regression.ts
           npx tsx tests/long-term-memory-tab-keys.regression.ts
