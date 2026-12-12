@@ -20,6 +20,7 @@ import {
   assertManifestBuildProvenance,
   compareEngineVersions,
   createCatalogLanes,
+  artifactRetentionReport,
   readCatalogFamily,
 } from "./catalog-lanes.mjs";
 import { buildReleaseNotesDocument, listPackagesWithChangelogs } from "./catalog-release-notes.mjs";
@@ -1063,6 +1064,22 @@ const guidanceIds = Object.keys(OFFICIAL_PACKAGE_GUIDANCE)
   .sort();
 if (JSON.stringify(guidanceIds) !== JSON.stringify([...ids].sort())) {
   throw new Error("Official package activation guidance must cover exactly the downloadable catalog");
+}
+
+// artifacts/ keeps only what a catalog on this branch or on main names (CONTRIBUTING.md § Repository Layout).
+const artifactRetention = await artifactRetentionReport(repoRoot, `origin/${process.env.GITHUB_BASE_REF || "staging"}`);
+if (artifactRetention.unreadRef) {
+  console.log(`artifacts/: ${artifactRetention.unreadRef} could not be read, so retention was not checked.`);
+} else if (artifactRetention.added.length > 0) {
+  throw new Error(
+    `This branch adds ${artifactRetention.added.length} file(s) to artifacts/ that no catalog on this branch or on origin/main names. ` +
+      `Delete them (git rm for a committed file): ${artifactRetention.added.map((name) => `artifacts/${name}`).join(" ")}`,
+  );
+}
+if (!artifactRetention.unreadRef && artifactRetention.leftover.length > 0) {
+  console.log(
+    `artifacts/: no catalog names these any more, and the next build deletes them: ${artifactRetention.leftover.join(", ")}`,
+  );
 }
 
 // Counted over the PUBLISHED lanes — what a stable user actually receives.
