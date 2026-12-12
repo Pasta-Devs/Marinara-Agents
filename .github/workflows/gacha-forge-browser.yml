@@ -23,7 +23,6 @@ on:
       - "tests/package-gacha-forge-keep-playing.e2e.ts"
       - "tests/package-gacha-forge-audio.e2e.ts"
       - "tests/playwright.package.config.ts"
-      - "tests/playwright.gacha-forge.config.ts"
       - "tests/fixtures/gacha-forge-*.mjs"
 
 concurrency:

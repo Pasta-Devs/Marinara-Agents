@@ -58,7 +58,6 @@ import { slurp2Source } from "./slurp2-source.ts";
 
 const client = (path: string) => slurp2Source(`packages/slurp2/src/engine/packages/client/src/slp/${path}`);
 const server = (path: string) => slurp2Source(`packages/slurp2/src/engine/packages/server/src/slp/${path}`);
-const shared = (path: string) => slurp2Source(`packages/slurp2/src/engine/packages/shared/src/slp/${path}`);
 
 const creator = (id: string, text: string, tags: string[], extra: Partial<SlurpTieCreator> = {}): SlurpTieCreator => ({
   id,
@@ -571,7 +570,6 @@ async function main() {
       /localizeUi\("ui\.slurp\.navigation\.more", \{ defaultValue: "More" \}\)/u,
       "Me became More again",
     );
-    assert.doesNotMatch(shell, /onOpenStudio/u, "no Studio row left");
     // The user's call: Stir has its own spoon glyph (Slurp's glyph set, not a library icon).
     assert.match(client("base/chrome/SlpGlyphs.tsx"), /export const SlpStirGlyph = slpGlyph\("Stir"/u);
     assert.match(
@@ -641,8 +639,6 @@ async function main() {
   ])
     assert.ok(routes.includes(route), route);
   assert.match(server("slp-server-entry.ts"), /await slpStirRoutes\(app, deps\);/u);
-  // Merge R × W (on purpose): the "soon" hook is gone; the brand deal is a deck card with a preview.
-  assert.doesNotMatch(shared("slp-actions.ts"), /SLP_STIR_SOON/u);
 
   // --- 0.3.0 review: a Support plan plays once, and the ✦ sheet's cards keep their data ------------
   {

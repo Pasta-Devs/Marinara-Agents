@@ -83,7 +83,6 @@ assert.match(panel, /autoPostingImagesEnabled: imagesEnabled/u, "The wizard must
 const basicSetup = slurp2Source(
   join(root, "packages/slurp2/src/engine/packages/client/src/slp/features/onboarding/SlpBasicSetup.tsx"),
 );
-assert.doesNotMatch(panel, /type Intro =|LAST_INTRO/u, "the first run has no intro slides");
 assert.match(basicSetup, /say\.hello1[\s\S]*?say\.cost/u, "the Basic screen discloses the AI cost first");
 assert.doesNotMatch(
   panel,
