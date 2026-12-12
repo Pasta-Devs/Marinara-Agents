@@ -80,6 +80,7 @@ async function main() {
     },
     { readLtmDebugLog },
     { LongTermMemoryDraftStore },
+    { setLtmSourcesHidden },
   ] = await Promise.all([
     import("../packages/long-term-memory/src/engine/packages/server/src/services/long-term-memory/package-runtime.ts"),
     import("../packages/long-term-memory/src/engine/packages/server/src/services/long-term-memory/sources/interop.ts"),
@@ -89,6 +90,7 @@ async function main() {
     import("../packages/long-term-memory/src/engine/packages/server/src/services/long-term-memory/sources/auto-import-job.ts"),
     import("../packages/long-term-memory/src/engine/packages/server/src/services/long-term-memory/maintenance/debug-log.ts"),
     import("../packages/long-term-memory/src/engine/packages/server/src/services/long-term-memory/drafts/draft-store.ts"),
+    import("../packages/long-term-memory/src/engine/packages/server/src/services/long-term-memory/persistence/hidden-sources.ts"),
   ]);
 
   const speaker = (row: FixtureMessage) => row.role;
@@ -383,6 +385,24 @@ async function main() {
         root,
       );
       assert.equal(branchPreview.samples.length, 1, "identical branch messages preview once per chat group");
+      // #2731: hiding the copy the list did not pick still hides the group's row, under the hidden copy's id.
+      const branchIds = async (hidden?: boolean) =>
+        (
+          await previewPackageInterop(
+            { source: "messages", sourceScope: { groupIds: ["group-branches"] }, limit: 100, hidden },
+            root,
+          )
+        ).samples.map((sample) => sample.sourceId);
+      const otherCopy = [`${branchChat.id}:messages:b1`, `${branchSiblingChat.id}:messages:b1-copy`].find(
+        (id) => id !== branchPreview.samples[0]!.sourceId,
+      )!;
+      assert.equal(await setLtmSourcesHidden(root, "messages", [otherCopy], true), 1);
+      assert.deepEqual(
+        [await branchIds(), await branchIds(true)],
+        [[], [otherCopy]],
+        "a hidden copy of an identical piece keeps the row on the Hidden tab",
+      );
+      assert.equal(await setLtmSourcesHidden(root, "messages", [otherCopy], false), 1);
 
       const diverged = (branchChatId?: string, extra: { cursor?: string; limit?: number } = {}) =>
         previewPackageInterop(
@@ -1472,6 +1492,37 @@ async function main() {
       );
       await autoImport(autoChat.id);
       assert.equal(prompts.length, 2, "a reply with nothing new makes no model call");
+
+      // #2731: a piece hidden from the Sources list is not imported in the background until it is shown again.
+      const hideChat = { ...roleplayChat, id: "chat-auto-hide", name: "Hide" };
+      chats.push(hideChat);
+      messages.set(hideChat.id, [
+        message(hideChat.id, "h1", "user", "x".repeat(23_990)),
+        message(hideChat.id, "h2", "assistant", "y".repeat(23_990)),
+        message(hideChat.id, "h3", "user", "The tail is still being written."),
+      ]);
+      const hideStatuses = async (hidden?: boolean) =>
+        (
+          await previewPackageInterop(
+            { source: "messages", chatId: hideChat.id, limit: 100, ...(hidden ? { hidden } : {}) },
+            autoRoot,
+          )
+        ).samples.map(({ sourceId, status }) => `${sourceId.replace(`${hideChat.id}:messages:`, "")} ${status}`);
+      assert.equal(await setLtmSourcesHidden(autoRoot, "messages", [`${hideChat.id}:messages:h1`], true), 1);
+      prompts.length = 0;
+      await autoImport(hideChat.id);
+      assert.deepEqual(
+        [prompts.length, await hideStatuses(), await hideStatuses(true)],
+        [1, ["h2 imported", "h3 pending"], ["h1 pending"]],
+        "background import reads the visible closed piece and leaves the hidden one alone",
+      );
+      assert.equal(await setLtmSourcesHidden(autoRoot, "messages", [`${hideChat.id}:messages:h1`], false), 1);
+      await autoImport(hideChat.id);
+      assert.deepEqual(
+        [prompts.length, await hideStatuses()],
+        [2, ["h1 imported", "h2 imported", "h3 pending"]],
+        "and imports it on the next reply once it is shown again",
+      );
 
       // "Newest messages to leave for later": a finished piece waits until that many newer messages follow it.
       await updateLtmExtractionConfig({ autoImportLeaveMessages: 2 }, autoRoot);

@@ -63,6 +63,7 @@ const EXPECTED_ROUTES = [
   "POST /api/long-term-memory/import/preview",
   "POST /api/long-term-memory/import/source-details",
   "POST /api/long-term-memory/import/source-notes",
+  "POST /api/long-term-memory/import/source-visibility",
   "POST /api/long-term-memory/links/apply",
   "POST /api/long-term-memory/links/preview",
   "POST /api/long-term-memory/notes",
@@ -2954,6 +2955,23 @@ async function main(routeScenario: RouteScenario) {
       assert.equal(sourceDetails.statusCode, 200, sourceDetails.body);
       assert.match(sourceDetails.json().details[0].content, /Mara seals the observatory gate/u);
       assert.deepEqual(sourceDetails.json().missingSourceIds, ["missing-summary"]);
+      // #2731: "Hide from list" covers chat messages, chat summaries and characters, at most 100 rows a request.
+      const sourceVisibility = (payload: Record<string, unknown>) =>
+        app.inject({ method: "POST", url: "/api/long-term-memory/import/source-visibility", headers, payload });
+      for (const payload of [
+        { source: "lorebooks", sourceIds: ["book:entry"], hidden: true },
+        { source: "chats", sourceIds: Array.from({ length: 101 }, (_, index) => `chat-a:s-${index}`), hidden: true },
+      ]) {
+        const rejected = await sourceVisibility(payload);
+        assert.equal(rejected.statusCode, 400, rejected.body);
+        assert.equal(rejected.json().code, "ltm_invalid_request", rejected.body);
+      }
+      const hideSummary = await sourceVisibility({ source: "chats", sourceIds: ["chat-a:summary-a"], hidden: true });
+      assert.equal(hideSummary.statusCode, 200, hideSummary.body);
+      assert.deepEqual(hideSummary.json(), { source: "chats", hidden: true, changed: 1 });
+      // The preview's hidden split is proven in the source-pagination regression.
+      const showSummary = await sourceVisibility({ source: "chats", sourceIds: ["chat-a:summary-a"], hidden: false });
+      assert.deepEqual(showSummary.json(), { source: "chats", hidden: false, changed: 1 });
       assert.equal(
         scopeTargets.json().characters.some((character: any) => character.id === "character-nyra"),
         false,

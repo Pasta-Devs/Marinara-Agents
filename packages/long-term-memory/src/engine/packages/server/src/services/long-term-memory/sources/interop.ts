@@ -68,6 +68,7 @@ import {
   writeLtmHiddenMessages,
   type LtmHiddenMessages,
 } from "../persistence/hidden-messages.js";
+import { readLtmHiddenSources } from "../persistence/hidden-sources.js";
 import { outsideLtmVaultLock, withLtmVaultLock } from "../persistence/vault-lock.js";
 import { getLtmGlobalSettings } from "../settings.js";
 import { LtmServiceError } from "../service-error.js";
@@ -83,6 +84,8 @@ type Candidate = {
   previewOrder?: string;
   // Chats whose history holds this chat_transcript piece, set when identical branch pieces merge.
   branchChatIds?: string[];
+  // The ids of a merged row's copies that "Hide from list" took off the list; Show in list shows them all again.
+  hiddenSourceIds?: string[];
   title: string;
   // Chat Messages pieces and numbered chat summaries; the title string stays the source note title.
   messageRange?: { chatName: string; first: number; last: number };
@@ -696,13 +699,19 @@ function resolvePreviewCandidates(
   rows: Candidate[],
   matchExisting: (row: Candidate) => LtmNote | undefined,
   inherited: ReadonlySet<string>,
+  hiddenIds: ReadonlySet<string> = new Set(),
+  matches: (row: Candidate) => boolean = () => true,
 ) {
+  // Imported state ranks first, so the row keeps the note an identical copy holds; among equals a hidden copy wins.
   const rank = (row: Candidate) => {
     const note = matchExisting(row);
-    return note ? (inherited.has(note.id) ? 2 : 1) : 0;
+    return (note ? (inherited.has(note.id) ? 2 : 1) : 0) * 2 + (hiddenIds.has(row.sourceId) ? 1 : 0);
   };
   const resolved = new Map<string, Candidate>();
   const branchChatIds = new Map<string, Set<string>>();
+  const hiddenCopies = new Map<string, Set<string>>();
+  // Search runs after the merge, so a hidden copy keeps its row hidden and a match on any copy lists the row.
+  const matched = new Set<string>();
   for (const row of rows) {
     // ponytail: branch chat records share summary entry identity but keep
     // distinct chat ids; keep the first identical chat-summary candidate so
@@ -721,11 +730,23 @@ function resolvePreviewCandidates(
     if (!previous || rank(row) > rank(previous)) resolved.set(key, row);
     if (row.provenance.kind === "chat_transcript")
       branchChatIds.set(key, (branchChatIds.get(key) ?? new Set()).add(row.provenance.sourceId));
+    // Hiding any copy hides the merged row, whichever copy represents it.
+    if (hiddenIds.has(row.sourceId)) hiddenCopies.set(key, (hiddenCopies.get(key) ?? new Set()).add(row.sourceId));
+    if (matches(row)) matched.add(key);
   }
-  return [...resolved].map(([key, row]) => {
-    const chatIds = branchChatIds.get(key);
-    return chatIds ? { ...row, branchChatIds: [...chatIds] } : row;
-  });
+  return [...resolved]
+    .filter(([key]) => matched.has(key))
+    .map(([key, row]) => {
+      const chatIds = branchChatIds.get(key),
+        hidden = hiddenCopies.get(key);
+      return chatIds || hidden
+        ? {
+            ...row,
+            ...(chatIds ? { branchChatIds: [...chatIds] } : {}),
+            ...(hidden ? { hiddenSourceIds: [...hidden] } : {}),
+          }
+        : row;
+    });
 }
 
 function resolveImportCandidates(rows: Candidate[]) {
@@ -1823,6 +1844,7 @@ function previewSample(row: Candidate, note: LtmNote | undefined) {
     snippet: row.sourceText.length > 200 ? `${row.sourceText.slice(0, 200)}...` : row.sourceText,
     ...(row.messageRange ? { messageRange: row.messageRange } : {}),
     ...(row.summaryRange ? { summaryRange: row.summaryRange } : {}),
+    ...(row.hiddenSourceIds ? { hiddenSourceIds: row.hiddenSourceIds } : {}),
   };
   return note
     ? {
@@ -1845,7 +1867,7 @@ function coveredSample(row: Candidate, covered: LtmNote) {
 }
 function previewPage<T>(
   rows: T[],
-  request: LtmLorebookPreviewRequest & { branchChatId?: string },
+  request: LtmLorebookPreviewRequest & { branchChatId?: string; hidden?: boolean },
   source: string,
   key: (row: T) => string,
 ) {
@@ -1856,6 +1878,7 @@ function previewPage<T>(
       request.mode ?? null,
       normalizedSearchText(request.query ?? ""),
       request.branchChatId ?? null,
+      request.hidden ?? false,
     ]),
     64,
   );
@@ -1901,27 +1924,34 @@ export async function previewPackageInterop(
       ? Object.keys((await readLtmHiddenMessages(root))[branchChatId] ?? {})
       : [],
   );
+  // "Hide from list" takes a row off the list only; `hidden: true` lists just those rows.
+  const hiddenIds = new Set(request.source === "lorebooks" ? [] : (await readLtmHiddenSources(root))[request.source]);
   const candidateRequest = { ...request, sourceScope, includeOutOfScope: sourceScope !== undefined },
-    found = await candidates(candidateRequest, undefined, pieces),
+    found = await candidates({ ...candidateRequest, query: undefined }, undefined, pieces),
     resolved = resolvePreviewCandidates(
       found.filter((row) => !row.hiddenFromAI && candidateVisibleInScope(row, sourceScope)),
       matchExisting,
       inherited,
+      hiddenIds,
+      (row) => matchesQuery(row, request.query),
     );
   // Identical branch pieces are already merged, so a branch keeps the pieces its chat contributed to. It also keeps
   // a parent's imported pieces whose copies it records as hidden: it produces no piece of its own for those messages.
-  let rows = resolved;
+  let listed = resolved;
   if (request.source === "messages" && branchChatId) {
     const groupId = inherited.size ? (await getPackagePersistence().getChat(branchChatId))?.groupId : undefined;
-    rows = resolved.filter(
+    listed = resolved.filter(
       (row) =>
         row.branchChatIds?.includes(branchChatId) ||
         (groupId && getLtmScopeGroupIds(row.scope).includes(groupId) && inherited.has(matchExisting(row)?.id ?? "")),
     );
   }
-  // Only an unfiltered first page has seen the whole source, so only it can say which notes lost theirs.
+  const hiddenCount = listed.filter((row) => row.hiddenSourceIds).length,
+    rows = listed.filter((row) => Boolean(row.hiddenSourceIds) === (request.hidden ?? false));
+  // Only an unfiltered first page of the visible list has seen the whole source, so only it can say which notes lost
+  // theirs.
   const outdated =
-    request.cursor || request.query
+    request.cursor || request.query || request.hidden
       ? undefined
       : outdatedSourceNotes(
           request.source,
@@ -1950,7 +1980,12 @@ export async function previewPackageInterop(
     draftable: samples.filter((item) => item.status === "pending").length,
     importedCount: samples.filter((item) => item.status !== "pending").length,
     samples,
-    totals: { matches: rows.length, ready: rows.length - imported, imported },
+    totals: {
+      matches: rows.length,
+      ready: rows.length - imported,
+      imported,
+      ...(hiddenCount ? { hidden: hiddenCount } : {}),
+    },
     ...(outdated?.length ? { outdated } : {}),
     truncated: page.hasMore,
     hasMore: page.hasMore,

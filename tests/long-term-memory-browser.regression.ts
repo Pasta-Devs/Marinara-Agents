@@ -14021,6 +14021,152 @@ async function main() {
         .locator('[data-ltm-source-preview="messages"]')
         .getByRole("button", { name: "Done", exact: true })
         .click();
+      // #2731: "Hide from list" moves a row to the Hidden tab and Undo brings it back; Hide selected hides several, and
+      // Show in list returns one. The fixture server lists both rows, so this route plays the hidden list.
+      {
+        const hiddenMessages = new Set<string>();
+        // An identical branch copy of m121 that the list merges into the m121 row.
+        const branchCopy = "chat-long-branch:messages:m121";
+        const hiddenCopies = (row: { sourceId: string }) =>
+          [row.sourceId, ...(row.sourceId.endsWith(":m121") ? [branchCopy] : [])].filter((id) =>
+            hiddenMessages.has(id),
+          );
+        const visibilityRequests: { source: string; sourceIds: string[]; hidden: boolean }[] = [];
+        const hidePreviewRoute = "**/api/long-term-memory/import/preview";
+        const visibilityRoute = "**/api/long-term-memory/import/source-visibility";
+        await page.route(hidePreviewRoute, async (route) => {
+          const body = route.request().postDataJSON() ?? {};
+          if (body.source !== "messages") return route.continue();
+          const listed = await (await route.fetch()).json();
+          // The fixture server ignores search for messages, and no row here matches one.
+          const found = body.query ? [] : listed.samples;
+          const hiddenRows = found.flatMap((row: { sourceId: string }) => {
+            const hiddenSourceIds = hiddenCopies(row);
+            return hiddenSourceIds.length ? [{ ...row, hiddenSourceIds }] : [];
+          });
+          // m121 plays an already imported row, so the Hidden tab mixes new and imported rows.
+          const samples = body.hidden
+            ? hiddenRows.map((row: { sourceId: string }) =>
+                row.sourceId.endsWith(":m121") ? { ...row, status: "covered" } : row,
+              )
+            : found.filter((row: { sourceId: string }) => !hiddenCopies(row).length);
+          return route.fulfill({
+            json: {
+              ...listed,
+              scanned: samples.length,
+              draftable: samples.length,
+              samples,
+              totals: {
+                matches: samples.length,
+                ready: samples.length,
+                imported: 0,
+                ...(hiddenRows.length ? { hidden: hiddenRows.length } : {}),
+              },
+            },
+          });
+        });
+        await page.route(visibilityRoute, async (route) => {
+          const body = route.request().postDataJSON();
+          visibilityRequests.push(body);
+          let changed = 0;
+          for (const id of body.sourceIds)
+            if (hiddenMessages.has(id) !== body.hidden) {
+              changed += 1;
+              if (body.hidden) hiddenMessages.add(id);
+              else hiddenMessages.delete(id);
+            }
+          return route.fulfill({ json: { source: body.source, hidden: body.hidden, changed } });
+        });
+        try {
+          const messagesPreview = page.locator('[data-ltm-source-preview="messages"]');
+          const messageRow = (id: string) =>
+            messagesPreview.locator(`[data-ltm-source-id="chat-long:messages:${id}"][data-ltm-source-row-status]`);
+          const hiddenFilter = messagesPreview.locator('[data-ltm-source-status-filter="hidden"]');
+          await markToasts(page);
+          await messageRow("m1").locator('[data-ltm-source-action="hide-from-list"]').click();
+          await messageRow("m1").waitFor({ state: "detached" });
+          assert.deepEqual(visibilityRequests.at(-1), {
+            source: "messages",
+            sourceIds: ["chat-long:messages:m1"],
+            hidden: true,
+          });
+          assert.match(await hiddenFilter.innerText(), /^Hidden \(1\)$/u, "the Hidden tab counts the hidden row");
+          assert.match(
+            await messagesPreview.locator('[data-ltm-source-status-filter="all"]').innerText(),
+            /\(1\)/u,
+            "All no longer counts it",
+          );
+          const hiddenToast = newToast(page, "1 source hidden from the list.");
+          await hiddenToast.getByRole("button", { name: "Undo" }).click();
+          await messageRow("m1").waitFor();
+          assert.equal(visibilityRequests.at(-1)?.hidden, false, "Undo shows the row again");
+          assert.match(await hiddenFilter.innerText(), /\(0\)/u);
+
+          await messagesPreview.locator('[data-ltm-source-select="chat-long:messages:m1"]').check();
+          await messagesPreview.locator('[data-ltm-source-select="chat-long:messages:m121"]').check();
+          await messagesPreview.locator('[data-ltm-source-action="hide-selected"]').click();
+          await messageRow("m121").waitFor({ state: "detached" });
+          assert.deepEqual(visibilityRequests.at(-1)?.sourceIds, ["chat-long:messages:m1", "chat-long:messages:m121"]);
+          // With every row hidden, the empty list points at them.
+          await messagesPreview.locator("[data-ltm-source-view-hidden]").click();
+          assert.equal(await hiddenFilter.getAttribute("aria-selected"), "true");
+          await messageRow("m1").waitFor();
+          await messageRow("m121").waitFor();
+          assert.equal(
+            await messagesPreview.locator('[data-ltm-source-action="import-all-new"]').count(),
+            0,
+            "the Hidden tab offers no Import all new",
+          );
+          // A new and an imported row can be ticked together here, and Show selected takes both.
+          const hiddenTick = (id: string) =>
+            messagesPreview.locator(`[data-ltm-source-select="chat-long:messages:${id}"]`);
+          await hiddenTick("m1").check();
+          await hiddenTick("m121").check();
+          assert.equal(await hiddenTick("m1").isChecked(), true, "ticking an imported row keeps the new one ticked");
+          await messagesPreview.locator('[data-ltm-source-action="show-selected"]').click();
+          await messageRow("m121").waitFor({ state: "detached" });
+          assert.deepEqual(visibilityRequests.at(-1), {
+            source: "messages",
+            sourceIds: ["chat-long:messages:m1", "chat-long:messages:m121"],
+            hidden: false,
+          });
+          await messagesPreview.locator('[data-ltm-source-status-filter="all"]').click();
+          await messageRow("m121").waitFor();
+          await messageRow("m1").locator('[data-ltm-source-action="hide-from-list"]').click();
+          await hiddenFilter.click();
+          await messageRow("m1").locator('[data-ltm-source-action="show-in-list"]').click();
+          await messageRow("m1").waitFor({ state: "detached" });
+          assert.deepEqual(visibilityRequests.at(-1), {
+            source: "messages",
+            sourceIds: ["chat-long:messages:m1"],
+            hidden: false,
+          });
+          await messagesPreview.locator('[data-ltm-source-status-filter="all"]').click();
+          await messageRow("m1").waitFor();
+          await messageRow("m121").waitFor();
+          // A row hidden under its branch copy's id shows that copy, even after a search has taken the ticked row out of
+          // the results.
+          hiddenMessages.add(branchCopy);
+          await hiddenFilter.click();
+          await hiddenTick("m121").check();
+          await page.locator("[data-ltm-source-search]").fill("no source says this");
+          await messageRow("m121").waitFor({ state: "detached" });
+          const shown = page.waitForResponse(visibilityRoute);
+          await messagesPreview.locator('[data-ltm-source-action="show-selected"]').click();
+          await shown;
+          assert.deepEqual(visibilityRequests.at(-1), {
+            source: "messages",
+            sourceIds: ["chat-long:messages:m121", branchCopy],
+            hidden: false,
+          });
+          await page.locator("[data-ltm-source-search]").fill("");
+          await messagesPreview.locator('[data-ltm-source-status-filter="all"]').click();
+          await messageRow("m121").waitFor();
+        } finally {
+          await page.unroute(hidePreviewRoute);
+          await page.unroute(visibilityRoute);
+        }
+      }
       await page.setViewportSize({ width: 320, height: 844 });
       for (const [sourceId, label] of [
         ["chat-long:messages:m1", "messages 1–120"],

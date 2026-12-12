@@ -1855,5 +1855,17 @@
   "ui.longTermMemory.sourcesworkspace.storyJumpRemove": "삭제",
   "ui.longTermMemory.sourcesworkspace.storyJumpRemoved": "시간 경과를 삭제했어요.",
   "ui.longTermMemory.sourcesworkspace.storyJumpChanged": "시간 경과 목록이 바뀌었어요. 목록을 확인하고 다시 시도해 주세요.",
-  "ui.longTermMemory.sourcesworkspace.storyJumpFailed": "시간 경과를 삭제하지 못했어요."
+  "ui.longTermMemory.sourcesworkspace.storyJumpFailed": "시간 경과를 삭제하지 못했어요.",
+  "ui.longTermMemory.sourcesworkspace.hiddenTab": "숨김",
+  "ui.longTermMemory.sourcesworkspace.hideFromList": "목록에서 숨기기",
+  "ui.longTermMemory.sourcesworkspace.showInList": "목록에 표시",
+  "ui.longTermMemory.sourcesworkspace.hideValue1FromList": "{{value1}}을(를) 목록에서 숨기기",
+  "ui.longTermMemory.sourcesworkspace.showValue1InList": "{{value1}}을(를) 목록에 표시",
+  "ui.longTermMemory.sourcesworkspace.hideSelected": "선택 항목 숨기기",
+  "ui.longTermMemory.sourcesworkspace.showSelected": "선택 항목 표시",
+  "ui.longTermMemory.sourcesworkspace.sourcesHiddenOne": "소스 {{count}}개를 목록에서 숨겼어요.",
+  "ui.longTermMemory.sourcesworkspace.sourcesHiddenOther": "소스 {{count}}개를 목록에서 숨겼어요.",
+  "ui.longTermMemory.sourcesworkspace.couldNotChangeHiddenSources": "숨길 소스를 바꾸지 못했어요.",
+  "ui.longTermMemory.sourcesworkspace.noHiddenSources": "이 목록에서 숨긴 소스가 없어요.",
+  "ui.longTermMemory.sourcesworkspace.viewHiddenSources": "숨긴 소스 보기 ({{count}})"
 }

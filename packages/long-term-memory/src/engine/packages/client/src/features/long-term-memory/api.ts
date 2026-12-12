@@ -7,6 +7,8 @@ import type {
   LtmSourceDerivedMemoriesResponse,
   LtmSourceDetailsRequest,
   LtmSourceDetailsResponse,
+  LtmSourceVisibilityRequest,
+  LtmSourceVisibilityResponse,
   LtmStatusResponse,
   LtmStoryTimelineEntry,
 } from "../../../../shared/src/features/agents/long-term-memory/schema.js";
@@ -389,6 +391,25 @@ export async function fetchSourceDetails(
     result.missingSourceIds.push(...page.missingSourceIds);
   }
   return result;
+}
+
+/** Hides sources from the Sources list, or shows them again, 100 ids a request. Gives how many changed. */
+export async function setSourcesHidden(
+  source: LtmSourceVisibilityRequest["source"],
+  sourceIds: readonly string[],
+  hidden: boolean,
+): Promise<number> {
+  const ids = [...new Set(sourceIds)];
+  let changed = 0;
+  for (let offset = 0; offset < ids.length; offset += MAX_NOTE_IDS_PER_REQUEST) {
+    const result = await request<LtmSourceVisibilityResponse, LtmSourceVisibilityRequest>(
+      "/import/source-visibility",
+      "POST",
+      { source, sourceIds: ids.slice(offset, offset + MAX_NOTE_IDS_PER_REQUEST), hidden },
+    );
+    changed += result.changed;
+  }
+  return changed;
 }
 
 /**

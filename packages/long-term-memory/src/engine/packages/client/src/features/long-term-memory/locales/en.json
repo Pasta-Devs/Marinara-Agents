@@ -1855,5 +1855,17 @@
   "ui.longTermMemory.sourcesworkspace.storyJumpRemove": "Remove",
   "ui.longTermMemory.sourcesworkspace.storyJumpRemoved": "Time jump removed.",
   "ui.longTermMemory.sourcesworkspace.storyJumpChanged": "The time jumps changed. Check the list and try again.",
-  "ui.longTermMemory.sourcesworkspace.storyJumpFailed": "Could not remove the time jump."
+  "ui.longTermMemory.sourcesworkspace.storyJumpFailed": "Could not remove the time jump.",
+  "ui.longTermMemory.sourcesworkspace.hiddenTab": "Hidden",
+  "ui.longTermMemory.sourcesworkspace.hideFromList": "Hide from list",
+  "ui.longTermMemory.sourcesworkspace.showInList": "Show in list",
+  "ui.longTermMemory.sourcesworkspace.hideValue1FromList": "Hide {{value1}} from the list",
+  "ui.longTermMemory.sourcesworkspace.showValue1InList": "Show {{value1}} in the list",
+  "ui.longTermMemory.sourcesworkspace.hideSelected": "Hide selected",
+  "ui.longTermMemory.sourcesworkspace.showSelected": "Show selected",
+  "ui.longTermMemory.sourcesworkspace.sourcesHiddenOne": "{{count}} source hidden from the list.",
+  "ui.longTermMemory.sourcesworkspace.sourcesHiddenOther": "{{count}} sources hidden from the list.",
+  "ui.longTermMemory.sourcesworkspace.couldNotChangeHiddenSources": "Could not change which sources are hidden.",
+  "ui.longTermMemory.sourcesworkspace.noHiddenSources": "No sources are hidden from this list.",
+  "ui.longTermMemory.sourcesworkspace.viewHiddenSources": "View hidden sources ({{count}})"
 }
