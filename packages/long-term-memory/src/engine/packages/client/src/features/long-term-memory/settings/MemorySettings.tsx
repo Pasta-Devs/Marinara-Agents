@@ -872,6 +872,8 @@ export default function MemorySettings({
           {...busyActionProps}
           onClick={() => void resetSettings()}
           className="inline-flex min-h-11 items-center underline"
+          // The 44px target reaches above and below the line instead of making the line 44px tall.
+          style={{ marginBlock: "-0.875rem" }}
         >
           {localizeUi("ui.longTermMemory.memorysettings.resetToDefaults")}
         </button>

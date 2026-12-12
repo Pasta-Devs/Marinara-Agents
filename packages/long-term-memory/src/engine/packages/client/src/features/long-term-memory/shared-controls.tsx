@@ -73,7 +73,8 @@ export const Button = forwardRef<
         type="button"
         data-ltm-control="button"
         className={`mari-chrome-control mari-chrome-control--small ${icon ? "mari-chrome-control--icon" : ""} ${props["aria-disabled"] ? "opacity-50" : ""} ${className}`}
-        style={style}
+        // The Engine's chrome control sets no size, so without this a chip takes its parent's body text size.
+        style={{ fontSize: "0.75rem", ...style }}
         {...props}
       >
         {children}
@@ -230,7 +231,9 @@ export function RemovableChip({
     <span
       {...props}
       data-ltm-pill
-      className="inline-flex min-h-11 max-w-full items-center gap-1 rounded-md border border-[var(--border)] bg-[var(--secondary)] px-2 text-xs text-[var(--foreground)]"
+      className="inline-flex max-w-full items-center gap-1 rounded-md border border-[var(--border)] bg-[var(--secondary)] px-2 text-xs text-[var(--foreground)]"
+      // The chip keeps the room its remove button reaches into, so stacked chips' 44px targets never overlap.
+      style={{ marginBlock: "0.375rem", ...props.style }}
     >
       <span className="truncate">{children}</span>
       <button
@@ -243,6 +246,8 @@ export function RemovableChip({
         aria-label={removeLabel}
         title={removeLabel}
         className={`flex h-11 w-11 shrink-0 items-center justify-center rounded leading-none hover:bg-[var(--accent)]${disabled ? " opacity-50" : ""}`}
+        // The 44px target reaches past the chip's edges instead of making the chip 44px tall.
+        style={{ marginBlock: "-0.375rem" }}
       >
         <X aria-hidden="true" size="0.75rem" />
       </button>

@@ -97,7 +97,7 @@ assert.match(workspace, /restoredImportResult\.writeFailures\?\.map\(\(failure\)
 // #1588: the destination panel follows the page, with no window-height cap; its place list caps itself.
 assert.match(
   workspaceScreen,
-  /<div\s+id="ltm-destination-scope-control"\s+role="group"\s+aria-labelledby=\{labelId\}\s+data-ltm-import-bar\s+className="z-10 flex min-h-0 flex-col gap-2 border-t border-\[var\(--border\)\] bg-\[var\(--card\)\] p-3"\s*>/u,
+  /<div\s+id="ltm-destination-scope-control"\s+role="group"\s+aria-labelledby=\{labelId\}\s+data-ltm-import-bar\s+className="z-10 flex min-h-0 flex-col gap-2 border-t border-\[var\(--border\)\] p-3"\s*>/u,
 );
 // #1420: the destination place list is the shared availability rail.
 assert.match(workspaceScreen, /<AvailabilityTabRail[\s\S]*disabled=\{disabled\}[\s\S]*onToggle=\{toggleRail\}/u);
@@ -726,7 +726,6 @@ assert.doesNotMatch(
   /rounded border[^"`]*px-1\.5 py-0\.5/u,
 );
 assert.match(reviewQueue, /<Chip data-ltm-review-type=/u);
-assert.match(sharedControls, /inline-flex min-h-11 max-w-full[\s\S]*h-11 w-11/u);
 assert.match(vault, /clearMemorySearch[\s\S]*h-11 w-11/u);
 assert.match(sharedControls, /function ModeCheckboxes[\s\S]*min-h-11/u);
 assert.match(vaultScreen, /memoryvault\.chatModes[\s\S]*min-h-11/u);

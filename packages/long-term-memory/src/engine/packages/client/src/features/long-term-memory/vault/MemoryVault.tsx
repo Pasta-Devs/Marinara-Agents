@@ -284,6 +284,8 @@ const navigatorStates = new Map<string, NavigatorState>();
 // Each type group in the navigator renders at most this many rows until "Show more". Search,
 // the filters, the group counts and "Select visible" still cover every memory in the place.
 const vaultGroupRowLimit = 100;
+// List, Graph and Timeline share a row with New memory and the search field, so they match their 44px height.
+const viewSwitchStyle = { minHeight: "2.75rem" } as const;
 const noShownRowCounts: Partial<Record<LtmNoteType, number>> = {};
 
 function fingerprint(note: LtmNote | null) {
@@ -2948,11 +2950,23 @@ export default function MemoryVault({
           className="flex items-center gap-1.5"
           data-ltm-vault-view-switch
         >
-          <Button chip aria-pressed={view === "list"} onClick={() => setView("list")} data-ltm-vault-view-list>
+          <Button
+            chip
+            aria-pressed={view === "list"}
+            onClick={() => setView("list")}
+            style={viewSwitchStyle}
+            data-ltm-vault-view-list
+          >
             <List aria-hidden="true" size="0.875rem" />
             {localizeUi("ui.longTermMemory.memorygraph.list")}
           </Button>
-          <Button chip aria-pressed={view === "graph"} onClick={() => setView("graph")} data-ltm-vault-view-graph>
+          <Button
+            chip
+            aria-pressed={view === "graph"}
+            onClick={() => setView("graph")}
+            style={viewSwitchStyle}
+            data-ltm-vault-view-graph
+          >
             <Network aria-hidden="true" size="0.875rem" />
             {localizeUi("ui.longTermMemory.memorygraph.graph")}
           </Button>
@@ -2960,6 +2974,7 @@ export default function MemoryVault({
             chip
             aria-pressed={view === "timeline"}
             onClick={() => setView("timeline")}
+            style={viewSwitchStyle}
             data-ltm-vault-view-timeline
           >
             <GitCommitHorizontal aria-hidden="true" size="0.875rem" />

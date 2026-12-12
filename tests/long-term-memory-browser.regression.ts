@@ -70,6 +70,12 @@ async function reopenActivityLog(page: { locator: (selector: string) => any }) {
   await page.locator('[data-ltm-surface="memory-settings"]').waitFor();
   await openActivityLog(page);
 }
+// A pinned bar must hide the rows scrolling under it: theme card colours are see-through, so its base colour is opaque.
+async function pinnedBarBackground(bar: { evaluate: (fn: (element: Element) => string) => Promise<string> }) {
+  const color = await bar.evaluate((element) => getComputedStyle(element).backgroundColor);
+  const alpha = /\/\s*([\d.]+)(%?)\s*\)$/u.exec(color) ?? /^rgba\([^,]+,[^,]+,[^,]+,\s*([\d.]+)\)$/u.exec(color);
+  return { color, opaque: !alpha || Number(alpha[1]) / (alpha[2] ? 100 : 1) === 1 };
+}
 const artifactManifest = JSON.parse(
   unzip(["-p", artifactPath, "manifest.json"], `read ${artifactPath}/manifest.json`),
 ) as Record<string, unknown>;
@@ -2977,6 +2983,30 @@ async function main() {
       assert.equal(await wholeChatPill.count(), 1);
       assert.equal(await branchPills.count(), 0, "the whole chat's chip covers its branches");
       assert.equal(await branchAvailability.locator("[data-ltm-availability-pills] button").count(), 4);
+      // A chip is about as tall as its text while its remove button keeps a 44px target, and chips stacked one per row
+      // keep those targets apart, so a tap never removes the chip below.
+      assert.deepEqual(
+        await branchAvailability.locator("[data-ltm-availability-pills]").evaluate((list: HTMLElement) => {
+          list.style.width = "1px";
+          const chips = [...list.querySelectorAll("[data-ltm-pill]")].map((chip) => chip.getBoundingClientRect());
+          const targets = [...list.querySelectorAll("[data-ltm-pill-remove]")].map((button) =>
+            button.getBoundingClientRect(),
+          );
+          list.style.width = "";
+          return {
+            tallChips: chips.filter((chip) => chip.height >= 40).length,
+            smallTargets: targets.filter((target) => target.height < 44 || target.width < 44).length,
+            overlaps: targets.slice(1).flatMap((target, index) => {
+              const above = targets[index]!;
+              return target.top < above.bottom && target.left < above.right && above.left < target.right
+                ? [index + 1]
+                : [];
+            }),
+          };
+        }),
+        { tallChips: 0, smallTargets: 0, overlaps: [] },
+        "chips are text height, with 44px remove targets that never overlap the one above",
+      );
       await wholeChatPill.click();
       assert.equal(await wholeChatPill.count(), 0);
       // #1588: focus stays in the chip list on a neighbouring chip's Remove button.
@@ -5475,13 +5505,22 @@ async function main() {
           const switchBox = box("[data-ltm-vault-view-switch]");
           const search = box("input");
           const centre = (rect) => rect.top + rect.height / 2;
+          const listChip = header.querySelector("[data-ltm-vault-view-list]");
+          const newMemory = header.querySelector("[data-ltm-new-memory]");
           return {
             switchInRow: centre(switchBox) >= heading.top && centre(switchBox) <= heading.bottom + 16,
             searchInRow: centre(search) >= heading.top && centre(search) <= heading.bottom + 16,
             switchLeftOfSearch: switchBox.right <= search.left + 1,
+            // List, Graph and Timeline match the New memory action's text and the search field's height.
+            switchText: getComputedStyle(listChip).fontSize === getComputedStyle(newMemory).fontSize,
+            switchHeight: Math.abs(listChip.getBoundingClientRect().height - search.height) <= 1,
           };
         })()`);
-        assert.deepEqual(headerRow, { switchInRow: true, searchInRow: true, switchLeftOfSearch: true }, "header row");
+        assert.deepEqual(
+          headerRow,
+          { switchInRow: true, searchInRow: true, switchLeftOfSearch: true, switchText: true, switchHeight: true },
+          "header row",
+        );
         assert.match(await graphPage.locator("[data-ltm-graph-banner]").innerText(), /Linked to\s+Find the ledger/u);
         assert.equal(await nodeCount(), 3, "Focus shows the open memory and what it links to, nothing else");
         assert.equal(await node("graph_lone").count(), 0);
@@ -6959,6 +6998,21 @@ async function main() {
         // The link unmounts while the cleared forms reload and comes back once the settings are read.
         const resetLink = resetPage.locator("[data-ltm-reset-settings]");
         assert.equal(await resetLink.innerText(), "Reset to defaults");
+        // The link keeps a 44px target without making its line taller than the same words as plain text.
+        assert.deepEqual(
+          await resetLink.evaluate((link: HTMLElement) => {
+            const line = link.closest("p")!;
+            const target = link.getBoundingClientRect().height;
+            const height = line.getBoundingClientRect().height;
+            const original = link.getAttribute("style") ?? "";
+            link.setAttribute("style", "display: inline; margin: 0; min-height: 0");
+            const plainHeight = line.getBoundingClientRect().height;
+            link.setAttribute("style", original);
+            return { fullTarget: target >= 44, tallerLine: height - plainHeight > 2 };
+          }),
+          { fullTarget: true, tallerLine: false },
+          "Reset to defaults keeps its target without a taller line",
+        );
         assert.equal(
           await maintenancePanel.getByRole("button", { name: "Reset settings", includeHidden: true }).count(),
           0,
@@ -7043,6 +7097,8 @@ async function main() {
           document.body.append(element);
         })()`);
         await tsPage.locator('[data-ltm-navigation="desktop"] [data-ltm-destination="settings"]').click();
+        // The tabs render once the settings load; counting them straight after the click raced that load.
+        await tsPage.locator("#settings-tab-recall").waitFor();
         assert.deepEqual(
           await tsPage.locator('[role="tab"][id^="settings-tab-"]').evaluateAll((tabs) => tabs.map((tab) => tab.id)),
           ["settings-tab-recall", "settings-tab-extraction"],
@@ -10740,19 +10796,54 @@ async function main() {
             .map((badge) => {
               const badgeRect = badge.getBoundingClientRect();
               const buttonRect = badge.closest("button")!.getBoundingClientRect();
+              const iconRect = badge.closest("button")!.querySelector("svg")!.getBoundingClientRect();
               return {
                 destination: badge.closest<HTMLButtonElement>("button")?.dataset.ltmDestination,
                 top: badgeRect.top < buttonRect.top + buttonRect.height / 2,
-                left: badgeRect.left < buttonRect.left + buttonRect.width / 2,
+                // The count sits at the icon's top-right corner: it never covers the icon's middle and stays in its tab.
+                besideIcon: badgeRect.left > iconRect.left + iconRect.width / 2,
+                insideTab: badgeRect.right <= buttonRect.right,
               };
             })
             .sort((left, right) => left.destination!.localeCompare(right.destination!)),
         ),
         [
-          { destination: "review", top: true, left: true },
-          { destination: "vault", top: true, left: true },
+          { destination: "review", top: true, besideIcon: true, insideTab: true },
+          { destination: "vault", top: true, besideIcon: true, insideTab: true },
         ],
       );
+      // A big count shows as 999+ on a phone and slides over the icon only as far as it must to stay in its tab, even
+      // on a 320px phone.
+      {
+        const savedNoteTotal = noteTotal;
+        noteTotal = 1501;
+        const countPage = await browserContext.newPage();
+        try {
+          await countPage.setViewportSize({ width: 320, height: 700 });
+          await countPage.goto(`http://127.0.0.1:${address.port}/`);
+          await countPage.evaluate(() => customElements.whenDefined("marinara-capability-long-term-memory"));
+          await countPage.evaluate(`(() => {
+            const element = document.createElement("marinara-capability-long-term-memory");
+            element.setAttribute("view", "detail");
+            document.body.append(element);
+          })()`);
+          const countBadge = countPage.locator(
+            '[data-ltm-navigation="mobile"] [data-ltm-destination="vault"] [data-ltm-badge]',
+          );
+          await countBadge.waitFor();
+          assert.equal(await countBadge.innerText(), "999+", "a phone shows 1,500 saved memories as 999+");
+          assert.equal(
+            await countBadge.evaluate(
+              (badge) => badge.getBoundingClientRect().right <= badge.closest("button")!.getBoundingClientRect().right,
+            ),
+            true,
+            "the 999+ count stays inside its 320px phone tab",
+          );
+        } finally {
+          await countPage.close();
+          noteTotal = savedNoteTotal;
+        }
+      }
       // soup/review-one-press: the Review tab counts the memories waiting (2 sources x 3), not the 2 sources.
       assert.equal(
         await page
@@ -13182,6 +13273,13 @@ async function main() {
         1,
         "soup/sources-review: Import all new sits in the one bar",
       );
+      // The destination panel is the import bar itself.
+      const importBarBackground = await pinnedBarBackground(destinationPanel);
+      assert.equal(
+        importBarBackground.opaque,
+        true,
+        `the import bar hides the rows under it: ${importBarBackground.color}`,
+      );
       assert.equal(
         await destinationPanel.locator("[data-ltm-import-limit-hint]").innerText(),
         "You can choose up to 100 parts per import.",
@@ -14866,6 +14964,8 @@ async function main() {
         await stickyBarInView(lorebookWorkbench.locator("[data-ltm-source-primary-actions]"), "bottom"),
         "in view",
       );
+      const lorebookBar = await pinnedBarBackground(lorebookWorkbench.locator("[data-ltm-source-primary-actions]"));
+      assert.equal(lorebookBar.opaque, true, `the lorebook bar hides the entries under it: ${lorebookBar.color}`);
       if (visualOutputDir)
         await mobilePage.screenshot({ path: join(visualOutputDir, "long-term-memory-lorebook-bar-mobile.png") });
       await dockDetailPanel(mobilePage, null);

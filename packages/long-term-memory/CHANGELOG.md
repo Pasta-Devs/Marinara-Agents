@@ -1,5 +1,12 @@
 # Long-Term Memory changelog
 
+## 1.6.25 — 2026-12-12
+
+- List, Graph, Timeline, Select and the filter buttons now use the same text size as the buttons beside them, not the larger page text.
+- The bars pinned over the Sources lists no longer let the rows show through them.
+- Keyword, place and subject chips are shorter, and the "Reset to defaults" line in Memory Settings no longer has extra space above and below it. Both keep their full-size tap areas.
+- On a phone, the memory count in the bottom bar now sits on the Memories icon's top-right corner instead of over the icon, and shows 999+ above 999.
+
 ## 1.6.24 — 2026-12-12
 
 - Sources rows can now be hidden from the list. "Hide from list" moves a chat piece, chat summary or character to a new Hidden tab, where it is left out of the counts, Import all new and background import. You can still import it from the Hidden tab, or press "Show in list" to put it back.

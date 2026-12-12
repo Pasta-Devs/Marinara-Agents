@@ -175,7 +175,8 @@ export function LongTermMemoryNavigation({
         ) : null}
         {typeof badge === "number" && badge > 0 ? (
           <span data-ltm-badge className="mari-editor-tab-badge">
-            {badge}
+            {/* A phone tab has room beside its icon for four characters at most. */}
+            {mobile && badge > 999 ? "999+" : badge}
           </span>
         ) : null}
       </button>

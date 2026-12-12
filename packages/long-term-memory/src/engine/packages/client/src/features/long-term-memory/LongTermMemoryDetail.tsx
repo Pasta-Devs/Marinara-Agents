@@ -742,11 +742,19 @@ export function LongTermMemoryDetail({ props }: { props: CapabilityProps }) {
         [data-ltm-navigation="mobile"] {
           grid-template-columns: repeat(5, minmax(0, 1fr));
         }
+        /* The count sits on the icon's top-right corner, leaving most of the icon visible. A count too wide for the
+           space beside the icon slides left, over the icon, only as far as it must to stay 0.125rem inside its tab.
+           cqw is the tab's content width (its 0.25rem side padding, set here, left out), 100% the count's own width. */
+        [data-ltm-navigation="mobile"] [data-ltm-control="navigation"] {
+          container-type: inline-size;
+          padding-inline: 0.25rem;
+        }
         [data-ltm-navigation="mobile"] [data-ltm-badge] {
           position: absolute;
-          left: 0.375rem;
-          top: 0.375rem;
+          left: calc(50% + 0.25rem);
+          top: 0.25rem;
           margin-left: 0;
+          translate: min(0px, calc(50cqw - 0.125rem - 100%));
         }
         [data-ltm-destination-content] > section {
           scroll-margin-top: 1rem;

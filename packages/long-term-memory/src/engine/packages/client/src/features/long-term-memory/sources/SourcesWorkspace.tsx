@@ -186,7 +186,9 @@ const importResultHeadingKeys: Record<"import" | "refresh", Record<string, strin
 const sourceColumnStyle = { containerName: "ltm-sources", containerType: "inline-size" } as const;
 const regionActionsClass = "flex flex-wrap items-center gap-2 border-y border-[var(--border)] p-3";
 // A lorebook's bar sits above its entries, so it pins to the top while they scroll (#1588).
-const lorebookRegionActionsClass = `${regionActionsClass} sticky top-0 z-10 bg-[var(--card)]`;
+const lorebookRegionActionsClass = `${regionActionsClass} sticky top-0 z-10`;
+// Theme card colours are see-through; the opaque page colour under them keeps the entries from showing through.
+const pinnedBarStyle = { background: "linear-gradient(var(--card), var(--card)), var(--background)" } as const;
 
 /** Focuses the row that owns a preview, then closes it, so keyboard focus never lands on a removed node. */
 function closePreview(from: HTMLElement, close: () => void) {
@@ -2663,6 +2665,7 @@ export default function SourcesWorkspace({
                         <div
                           ref={lorebookBarRef}
                           className={lorebookRegionActionsClass}
+                          style={pinnedBarStyle}
                           data-ltm-source-primary-actions
                         >
                           <Button

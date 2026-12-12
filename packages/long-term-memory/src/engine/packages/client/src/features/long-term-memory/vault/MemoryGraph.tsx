@@ -204,9 +204,6 @@ const GRAPH_STYLE = `
 [data-ltm-graph-has-banner] [data-ltm-graph-card] {
   max-height: calc(100% - 4.25rem);
 }
-[data-ltm-graph] .mari-chrome-control {
-  font-size: 0.8125rem;
-}
 [data-ltm-graph-card-title] {
   min-width: 0;
   font-size: 1rem;
