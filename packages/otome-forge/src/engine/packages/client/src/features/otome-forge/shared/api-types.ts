@@ -117,8 +117,11 @@ export interface Cutout extends Paint {
   previousRefs?: string[];
 }
 
-/** The model jobs a world names a connection for; a job without its own uses `narration`. */
-export type GenerationJob = "structured" | "narration" | "chat" | "compress" | "imagePrompts";
+/**
+ * The model jobs a world names a connection for; a job without its own uses `narration`. #2728: `sex` writes the scenes
+ * a plan marked as reaching sex, only while the hand-off is on (SH/content.ts sexHandoff).
+ */
+export type GenerationJob = "structured" | "narration" | "chat" | "compress" | "imagePrompts" | "sex";
 /** A NovelAI V4+ caption for one person in a key image (the Engine's characterPrompts): their part of the prompt. */
 export interface CharacterCaption {
   name: string;
@@ -151,6 +154,11 @@ export interface Connections {
    * the chapter summaries; absent, the Engine's built-in local model. Never a text job's connection.
    */
   embeddings?: string;
+  /**
+   * #2728: the connection that writes the scenes that reach sex while World.sexScenes is on, under NSFW Heat
+   * (SH/content.ts sexHandoff); every other scene stays with `narration`.
+   */
+  sex?: string;
 }
 
 export interface ImageSettings {
@@ -354,6 +362,11 @@ export interface World {
    * the small memories (SH/memory.ts memoryBudget).
    */
   memoryTokens?: number;
+  /**
+   * #2728: Settings → Connections: hand sex scenes to `connections.sex`; absent or false: off. It applies only under NSFW
+   * Heat with that connection picked (SH/content.ts sexHandoff).
+   */
+  sexScenes?: boolean;
 }
 
 /**
@@ -1317,6 +1330,11 @@ export interface ChapterNode {
   judgment?: ArcJudgment;
   /** The chapter's last node ends on the arc's riddle (S/story/chapters.ts riddleChapter). */
   riddle?: true;
+  /**
+   * #2728: this node reaches sex, so the sex scene connection writes it (S/story/beats.ts); planned only while the
+   * hand-off is on (SH/content.ts sexHandoff). Hidden from the client.
+   */
+  sex?: true;
 }
 
 /** A question the protagonist may answer wrong (#2047), and its plausible answers, the true one among them, unmarked. */
@@ -2317,4 +2335,6 @@ export interface SettingsInput {
   friendInvites?: number;
   /** #2571: the memory size, one of SH/memory.ts's sizes (isMemoryTokens); any other value is a 400. */
   memoryTokens?: number;
+  /** #2728: hand sex scenes to `connections.sex` (World.sexScenes). */
+  sexScenes?: boolean;
 }

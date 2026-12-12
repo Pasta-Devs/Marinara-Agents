@@ -1,5 +1,9 @@
 # Otome Hearth release notes
 
+## 0.75.0 — 2026-12-12
+
+- New in Settings → Connections under Fade or Explicit Heat: Hand sex scenes to another connection (off by default). Turn it on and pick a Sex scenes connection, and the scenes that reach sex in chapters planned from then on are written there, while every other scene stays with your Story connection. It helps when your Story model won’t write sex.
+
 ## 0.74.2 — 2026-12-12
 
 - A love interest's affection level no longer reads as a limit on how far a scene goes: your Heat and content settings alone decide that. A scene already planned to turn intimate now offers choices about how it goes, not a way out the scene can't honour. Choices about whether intimacy happens still let you decline, and Ease off still stops any scene.

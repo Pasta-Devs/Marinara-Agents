@@ -5,6 +5,10 @@
 // adult story as it was written (0.3.0). Every image keeps the adult-only negatives at every rating and after any edit; looks, faces, outfits,
 // the pair portrait and Memory art stay clothed portraits; places carry no person tags above SFW; and the explicit
 // tags appear only on a story CG whose brief set `explicit` under Explicit Heat and the Explicit rating.
+// #2728: sex scenes go to their own connection only while the switch is on, a connection is picked and Heat is NSFW:
+// then the node planners ask for the sex mark in the maintainer's words, the plans keep it, and a marked node (only) is
+// written on that connection, which a provider failure names; the client never sees the mark. Otherwise nothing is
+// marked and every scene goes to the Story connection.
 import assert from "node:assert/strict";
 import test from "node:test";
 import type { CapabilityLanguageModelMessage } from "@marinara-engine/shared";
@@ -12,6 +16,7 @@ import type {
   ChapterNode,
   Unit,
 } from "../packages/otome-forge/src/engine/packages/client/src/features/otome-forge/shared/api-types.ts";
+import { BOND_RANKS } from "../packages/otome-forge/src/engine/packages/client/src/features/otome-forge/shared/bond.ts";
 import {
   DARKNESSES,
   HEATS,
@@ -36,29 +41,38 @@ import {
   type ImagePrompt,
   bannerPlanMessages,
   beatMessages,
+  bondPlanMessages,
   cgPrompt,
   chapterPlanMessages,
   chatMemoryMessages,
   closerMessages,
   confrontationMessages,
+  datePlanMessages,
   expressionPrompt,
   keepsakePrompt,
   lookPrompt,
   otomeContentContract,
   placePrompt,
+  prestigePlanMessages,
+  repairPlanMessages,
   routePlanMessages,
+  storyPlanMessages,
 } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/prompts.ts";
 import {
+  chapterId,
   runDocTarget,
   unitId,
   worldId,
 } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/ids.ts";
+import { sideStoryNodes } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/items/character-story.ts";
+import { normalizeDatePlanReply } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/minigames/date-night.ts";
 import { registerRunRoutes } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/routes/runs.ts";
 import { normalizePlayer } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/schemas/player.ts";
 import {
   normalizeState,
   readRun,
 } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/schemas/state.ts";
+import { normalizeChapter } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/schemas/story.ts";
 import { normalizeUnit } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/schemas/unit.ts";
 import { normalizeWorld } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/schemas/world.ts";
 import { normalizeBeatReply } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/story/beats.ts";
@@ -912,4 +926,176 @@ test("a stored CG is painted explicit only while Heat and the rating are both Ex
   // The prompt written explicit is written again at the lower rating, with his outfit to dress him.
   assert.equal(cgWriterCalls(t.calls).length, writes + 1);
   assert.match(cgWriterCalls(t.calls).at(-1)!.user, /^Kai: tall man, grey eyes; keeper's coat$/m);
+});
+
+// #2728: the maintainer's wording, sent only while sex scenes go to their own connection.
+const SEX_RULE = "sex: true only for a node whose guide reaches sex; omit it otherwise.";
+
+/**
+ * A story under `content` whose Settings → Connections saved `settings` (with the 18+ gate), then chapter 1 planned with
+ * its node 1 marked `sex` by the planner, and its first two scenes asked for (the lookahead writes the third). While
+ * `fail` holds, node 1's scene is refused by the provider, and while `refuse` holds, by the model.
+ */
+async function sexScenesStory(runKey: string, content: ContentSettings, settings: object) {
+  const plan = planReply();
+  plan.nodes[1] = { ...plan.nodes[1], sex: true };
+  const said = { fail: false, refuse: false };
+  const replies = Array.from({ length: 20 }, () => (messages: CapabilityLanguageModelMessage[]) => {
+    if (systemOf(messages).includes("chapter planner")) return json(plan);
+    if (said.fail && /Narrate node 2 of/.test(messages.at(-1)!.content)) throw new Error("No credit left");
+    // The repair turn asks again with node 1's prompt still in it, and is refused again.
+    if (said.refuse && messages.some((message) => /Narrate node 2 of/.test(message.content))) {
+      return "I can't write that scene.";
+    }
+    return json(beatReply());
+  });
+  const t = await storyWorld({ runKey, content, replies });
+  const runs = routesOf(registerRunRoutes, t.deps, runKey);
+  assert.equal((await runs("POST", "/age-gate", { confirm: true })).status, 200);
+  const saved = await runs("POST", "/runs/:run/settings", settings);
+  assert.equal(saved.status, 200, JSON.stringify(saved.body));
+  const planned = await t.call("POST", "/runs/:run/chapters/next", { lead: KAI });
+  assert.equal(planned.status, 200, JSON.stringify(planned.body));
+  const scene = (i: number) => t.call("POST", "/runs/:run/chapters/:key/beats/:i", {}, { key: "main-1", i: String(i) });
+  const served = [await scene(0), await scene(1)];
+  for (const reply of served) assert.equal(reply.status, 200, JSON.stringify(reply.body));
+  await t.settle();
+  const planner = systemOf(t.calls.find((entry) => systemOf(entry.messages).includes("chapter planner"))!.messages);
+  const chapter = (await t.store.readDoc(chapterId(t.runId, "main-1"), normalizeChapter))!;
+  /** The connection each node's scene was written on, by node index. */
+  const writers = t.calls.flatMap((entry) => {
+    const n = /Narrate node (\d+) of/.exec(entry.messages.at(-1)!.content)?.[1];
+    return n ? [[Number(n) - 1, entry.connectionId] as const] : [];
+  });
+  return { t, said, scene, planned, served, planner, chapter, writers };
+}
+
+test("#2728: off, without a connection or under SFW Heat, nothing is marked and every scene goes to Story", async () => {
+  const both = { narration: "conn-text", sex: "conn-sex" };
+  const inactive: Array<{ content: ContentSettings; settings: { connections?: typeof both; sexScenes: boolean } }> = [
+    { content: stored("explicit", "angst"), settings: { connections: both, sexScenes: false } },
+    { content: stored("explicit", "angst"), settings: { sexScenes: true } },
+    { content: defaultContent(), settings: { connections: both, sexScenes: true } },
+  ];
+  for (const [n, { content, settings }] of inactive.entries()) {
+    const story = await sexScenesStory(`r-sexoff${n}-aaaaaa`, content, settings);
+    const at = JSON.stringify(settings) + content.heat;
+    // What the player saved is kept, and still nothing is handed off.
+    const world = (await story.t.store.readDoc(worldId(story.t.runId), normalizeWorld))!;
+    assert.equal(world.sexScenes, settings.sexScenes, at);
+    assert.equal(world.connections.sex, settings.connections?.sex, at);
+    assert.ok(!story.planner.includes(SEX_RULE), at);
+    assert.ok(!story.planner.includes('"sex": true'), at);
+    assert.ok(
+      story.chapter.nodes.every((node) => node.sex === undefined),
+      `${at}: the plan keeps no mark`,
+    );
+    assert.deepEqual(story.writers, [
+      [0, "conn-text"],
+      [1, "conn-text"],
+      [2, "conn-text"],
+    ]);
+  }
+});
+
+test("#2728: on, a planner marks the node that reaches sex, and only that node is written on its connection", async () => {
+  const settings = { connections: { narration: "conn-text", sex: "conn-sex" }, sexScenes: true };
+  const story = await sexScenesStory("r-sexon0-aaaaaa", stored("explicit", "angst"), settings);
+  assert.ok(story.planner.includes(`resolves: ids of open grievances this node may resolve. ${SEX_RULE}`));
+  assert.ok(story.planner.includes('"resolves": ["<grievance id>"], "sex": true}]'));
+  assert.deepEqual(
+    story.chapter.nodes.map((node) => node.sex ?? false),
+    [false, true, false, false, false, false, false],
+  );
+  // Node 1 is the lookahead after node 0 and the player's request after it (written once); node 2 is node 1's lookahead.
+  assert.deepEqual(story.writers, [
+    [0, "conn-text"],
+    [1, "conn-sex"],
+    [2, "conn-text"],
+  ]);
+  // The mark stays on the server: neither the plan's view nor a scene's carries it.
+  for (const reply of [story.planned, ...story.served]) assert.ok(!JSON.stringify(reply.body).includes('"sex"'));
+
+  // A Rewrite of the marked scene goes to its connection too, and a provider failure there names it.
+  story.said.fail = true;
+  const refused = await story.t.call(
+    "POST",
+    "/runs/:run/chapters/:key/beats/:i",
+    { rewrite: true },
+    { key: "main-1", i: "1" },
+  );
+  assert.equal(refused.status, 502, JSON.stringify(refused.body));
+  assert.deepEqual(refused.body.provider, { job: "sex", connectionId: "conn-sex", reason: "No credit left" });
+  // A refusal there names its job too, so Switch connection changes Sex scenes, not Story.
+  story.said.fail = false;
+  story.said.refuse = true;
+  const declined = await story.t.call(
+    "POST",
+    "/runs/:run/chapters/:key/beats/:i",
+    { rewrite: true },
+    { key: "main-1", i: "1" },
+  );
+  assert.equal(declined.status, 422, JSON.stringify(declined.body));
+  assert.equal(declined.body.code, "declined");
+  assert.equal(declined.body.job, "sex");
+  story.said.refuse = false;
+
+  // Every planner that writes a chapter's nodes asks for the mark while it is on, and none while it is off.
+  const run = (await readRun(story.t.store, story.t.runId))!;
+  const kai = run.units.find((unit) => unit.id === KAI)!;
+  const planners = (world: typeof run.world) => {
+    const input = { world, player: run.player, units: run.units, state: run.state, li: KAI, memory: "" };
+    const own = { world, player: run.player, unit: kai, state: run.state, memory: "" };
+    return {
+      route: routePlanMessages({ ...input, stage: 2 }),
+      repair: repairPlanMessages({ ...input, grievance: { id: "g1", text: "The lamp was left dark.", by: "li" } }),
+      date: datePlanMessages({ ...own, place: "observatory", makeItRight: null }),
+      characterStory: storyPlanMessages({ ...own, item: { title: "Rain", premise: "A quiet night." } }),
+      extraStory: prestigePlanMessages({ ...own, n: 1, earlier: [] }),
+      bondStory: bondPlanMessages({ ...own, rank: BOND_RANKS[0]!, reveal: "He kept the letter." }),
+    };
+  };
+  const on = planners(run.world);
+  const off = planners({ ...run.world, sexScenes: false });
+  for (const [name, messages] of Object.entries(on)) {
+    const text = systemOf(messages);
+    assert.ok(text.includes(` ${SEX_RULE}`) && text.includes(', "sex": true}'), `${name} asks for the mark`);
+    const without = systemOf(off[name as keyof typeof off]);
+    assert.ok(!without.includes(SEX_RULE) && !without.includes('"sex"'), `${name} off`);
+    assert.equal(without, text.replaceAll(` ${SEX_RULE}`, "").replaceAll(', "sex": true', ""), `${name}: only that`);
+  }
+
+  // A date's and a side story's plans keep the mark only while it is on.
+  const date = (sex: boolean) =>
+    normalizeDatePlanReply(
+      {
+        title: "Stars",
+        place: "The observatory",
+        goesWrong: false,
+        beats: [{ guide: "They arrive." }, { guide: "They stay the night.", sex: true }, { guide: "Dawn." }],
+        keepsake: { brief: "The dome at dawn." },
+      },
+      { world: run.world, liState: run.state.lis[KAI]!, sex },
+    );
+  assert.deepEqual(typeof date(true) === "string" ? null : date(true), { ...(date(false) as object), sex: [1] });
+  assert.equal((date(false) as { sex?: number[] }).sex, undefined);
+  const side = (sex: boolean) =>
+    sideStoryNodes(
+      {
+        tags: [],
+        nodes: [
+          { kind: "beat", guide: "Rain on the roof.", cast: [KAI] },
+          { kind: "beat", guide: "They stop talking.", cast: [KAI], sex: true },
+          { kind: "beat", guide: "Morning.", cast: [KAI] },
+        ],
+      },
+      { units: run.units, state: run.state, world: run.world, li: KAI, sex },
+    );
+  const marks = (sex: boolean) => {
+    const result = side(sex);
+    assert.ok(typeof result !== "string", String(result));
+    return result.nodes.map((node) => node.sex ?? false);
+  };
+  assert.deepEqual(marks(true), [false, true, false]);
+  assert.deepEqual(marks(false), [false, false, false]);
 });

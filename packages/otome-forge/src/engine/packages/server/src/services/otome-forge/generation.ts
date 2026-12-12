@@ -495,14 +495,17 @@ export async function generateJson<T extends object>(
   });
   if (second?.ok) return { value: second.value, connectionId, model: model.model };
 
-  if (first.declined && (!second || second.declined)) {
-    throw new OtomeForgeError(422, `The model declined ${request.label}.`, "declined");
-  }
-  throw new OtomeForgeError(
-    502,
-    `The model's reply for ${request.label} did not match: ${second?.issues ?? first.issues}`,
-    "bad-format",
-  );
+  // #2728: the job goes along, so Switch connection changes the connection that wrote it.
+  const failure =
+    first.declined && (!second || second.declined)
+      ? new OtomeForgeError(422, `The model declined ${request.label}.`, "declined")
+      : new OtomeForgeError(
+          502,
+          `The model's reply for ${request.label} did not match: ${second?.issues ?? first.issues}`,
+          "bad-format",
+        );
+  failure.job = request.job;
+  throw failure;
 }
 
 // ── Foreground lane: one serial queue per run ──

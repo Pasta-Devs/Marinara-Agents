@@ -71,7 +71,7 @@ import {
 } from "../../../../../client/src/features/otome-forge/shared/arcs.js";
 import { bondStoriesPlayed, bondStoryKey } from "../../../../../client/src/features/otome-forge/shared/bond.js";
 import { LIS_MAX } from "../../../../../client/src/features/otome-forge/shared/cast.js";
-import { LIMIT_IDS, type LimitId } from "../../../../../client/src/features/otome-forge/shared/content.js";
+import { LIMIT_IDS, sexHandoff, type LimitId } from "../../../../../client/src/features/otome-forge/shared/content.js";
 import type { ArcSurvey } from "../../../../../client/src/features/otome-forge/shared/survey.js";
 import { heldAgainst } from "../../../../../client/src/features/otome-forge/shared/dates.js";
 import {
@@ -208,6 +208,8 @@ export interface PlanContext {
   judgment?: ArcJudgment;
   /** This chapter's last node ends on the arc's riddle (riddleChapter), in place of the judgment. */
   riddle?: boolean;
+  /** #2728: sex scenes go to their own connection (sexHandoff); without it every sex mark is dropped. */
+  sex?: boolean;
 }
 
 /**
@@ -273,10 +275,11 @@ export type PlannedChapter = Pick<Chapter, "title" | "tags" | "foil" | "summary"
 /**
  * The reply's nodes in the chapter's shape: casts resolved to ids, and `resolves` kept only for grievances still owed,
  * never his grievance with her (#2156: only his repair clears it, and normalizeRepairPlan gives its last node that).
+ * #2728: a sex mark is kept only while `context.sex`.
  */
 export function planNodes(
   reply: Pick<ChapterPlanReply, "nodes">,
-  context: Pick<PlanContext, "units" | "state">,
+  context: Pick<PlanContext, "units" | "state" | "sex">,
 ): ChapterNode[] {
   const { units, state } = context;
   const grievanceIds = new Set(
@@ -299,6 +302,7 @@ export function planNodes(
       ...(place ? { place } : {}),
       ...(raw.cg ? { cg: true } : {}),
       ...(resolves.length ? { resolves } : {}),
+      ...(context.sex && raw.sex === true ? { sex: true as const } : {}),
     };
   });
 }
@@ -689,6 +693,7 @@ export async function planNextChapter(
       lead,
       arc,
       sideWith,
+      sex: sexHandoff(run.world),
       ...(climax ? { climax } : {}),
       ...(judgment ? { judgment } : {}),
       ...(riddle ? { riddle } : {}),

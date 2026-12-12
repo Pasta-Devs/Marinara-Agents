@@ -37,6 +37,7 @@ import {
   routeStatus,
   stageRow,
 } from "../../../../../client/src/features/otome-forge/shared/arcs.js";
+import { sexHandoff } from "../../../../../client/src/features/otome-forge/shared/content.js";
 import { generateJson, readOrGenerate, resolveConnectionId } from "../generation.js";
 import { OtomeForgeError } from "../http.js";
 import { chapterId, mainChapterNumber, runDocTarget, stateId } from "../ids.js";
@@ -267,6 +268,7 @@ export async function planRouteChapter(
       li,
       stage: next.stage,
       secrets: unit.bible?.secrets ?? [],
+      sex: sexHandoff(run.world),
       ...(climax ? { climax } : {}),
     };
     const { value, connectionId } = await generateJson(deps, {
@@ -381,6 +383,7 @@ export async function planRepairChapter(
       li,
       grievance: grievance.id,
       key: offer.key,
+      sex: sexHandoff(run.world),
     };
     const { value, connectionId } = await generateJson(deps, {
       runId,
