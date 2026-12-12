@@ -13,7 +13,7 @@ import { useTranslation } from "react-i18next";
 import { api, ApiError } from "../../lib/api-client";
 import { useConnectionNames } from "./hooks/use-engine-resources";
 import { useOtomeProps } from "./props";
-import type { OtomeErrorCode, OtomeProviderFailure } from "./shared/api-types";
+import type { GenerationJob, OtomeErrorCode, OtomeProviderFailure } from "./shared/api-types";
 
 const ROUTE_PREFIX = "/otome-forge";
 
@@ -81,6 +81,19 @@ const CONNECTION_LABEL_KEYS: Record<OtomeProviderFailure["job"], string> = {
 };
 
 type Translate = (key: string, values?: Record<string, string>) => string;
+
+/**
+ * #2728: the job whose connection a failed model call used (a `declined` or `bad-format` reply's `job`, a `provider`
+ * failure's own), or null when the route named none.
+ */
+export function otomeErrorJob(error: unknown): GenerationJob | null {
+  if (!(error instanceof ApiError)) return null;
+  const payload = (error.payload ?? {}) as { job?: unknown; provider?: { job?: unknown } };
+  const job = payload.job ?? payload.provider?.job;
+  return typeof job === "string" && job !== "image" && Object.prototype.hasOwnProperty.call(CONNECTION_LABEL_KEYS, job)
+    ? (job as GenerationJob)
+    : null;
+}
 
 /** A `provider` failure's details as the route sent them, or null when they are not in that shape. */
 function providerFailureOf(value: unknown): OtomeProviderFailure | null {

@@ -934,15 +934,19 @@ const SEX_RULE = "sex: true only for a node whose guide reaches sex; omit it oth
 /**
  * A story under `content` whose Settings → Connections saved `settings` (with the 18+ gate), then chapter 1 planned with
  * its node 1 marked `sex` by the planner, and its first two scenes asked for (the lookahead writes the third). While
- * `fail` holds, node 1's scene is refused by the provider.
+ * `fail` holds, node 1's scene is refused by the provider, and while `refuse` holds, by the model.
  */
 async function sexScenesStory(runKey: string, content: ContentSettings, settings: object) {
   const plan = planReply();
   plan.nodes[1] = { ...plan.nodes[1], sex: true };
-  const said = { fail: false };
+  const said = { fail: false, refuse: false };
   const replies = Array.from({ length: 20 }, () => (messages: CapabilityLanguageModelMessage[]) => {
     if (systemOf(messages).includes("chapter planner")) return json(plan);
     if (said.fail && /Narrate node 2 of/.test(messages.at(-1)!.content)) throw new Error("No credit left");
+    // The repair turn asks again with node 1's prompt still in it, and is refused again.
+    if (said.refuse && messages.some((message) => /Narrate node 2 of/.test(message.content))) {
+      return "I can't write that scene.";
+    }
     return json(beatReply());
   });
   const t = await storyWorld({ runKey, content, replies });
@@ -1022,6 +1026,19 @@ test("#2728: on, a planner marks the node that reaches sex, and only that node i
   );
   assert.equal(refused.status, 502, JSON.stringify(refused.body));
   assert.deepEqual(refused.body.provider, { job: "sex", connectionId: "conn-sex", reason: "No credit left" });
+  // A refusal there names its job too, so Switch connection changes Sex scenes, not Story.
+  story.said.fail = false;
+  story.said.refuse = true;
+  const declined = await story.t.call(
+    "POST",
+    "/runs/:run/chapters/:key/beats/:i",
+    { rewrite: true },
+    { key: "main-1", i: "1" },
+  );
+  assert.equal(declined.status, 422, JSON.stringify(declined.body));
+  assert.equal(declined.body.code, "declined");
+  assert.equal(declined.body.job, "sex");
+  story.said.refuse = false;
 
   // Every planner that writes a chapter's nodes asks for the mark while it is on, and none while it is off.
   const run = (await readRun(story.t.store, story.t.runId))!;
