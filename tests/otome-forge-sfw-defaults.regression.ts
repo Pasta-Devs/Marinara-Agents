@@ -262,20 +262,20 @@ test("chapter and scene prompts keep emotional payoffs occasional and permit cha
 
 // 2026-12-11 (0.73.2, #2720): the writing rules gain the maintainer's line on people's motives, so every digest in both sets moved.
 // 2026-12-12 (0.74.2, #2726): the affection line says it never caps a scene, so every digest in both sets moved.
-// 2026-12-12 (0.76.0, #2735): story prompts open with the writer's role and the content contract drops its sentence on student roles, so every digest in both sets moved.
+// 2026-12-12 (0.76.0, #2735): story prompts open with the writer's role and the content contract's school-role sentence allows a university student, so every digest in both sets moved.
 const EXPECTED_ANGST: Record<string, string> = {
-  bannerDates: "9ca421b45cfd850d",
-  bannerHis: "68181c664017d9c3",
-  bannerMemories: "8737a2a48b32df84",
-  bannerMine: "4ca6f0a7b1ca4887",
-  beat: "7db8f0dfd00e5066",
-  beatWithCg: "c6374794e30e09e3",
-  chapterPlan: "e15736b4a9ceb63f",
-  closer: "2675e132ef260d9a",
+  bannerDates: "0e9d8e17b7e58c0a",
+  bannerHis: "d739298b168a27c3",
+  bannerMemories: "ea2cc6b25359a014",
+  bannerMine: "3dfe02868447f4d8",
+  beat: "dca418e89e3a056e",
+  beatWithCg: "1e22144d8cbd13b4",
+  chapterPlan: "9ecfb4bebc122725",
+  closer: "132be2e6ad8c9c54",
   // 0.38.3 (#2425): P12's composure line gives each stance its situation, and its disclosure field loses its example.
-  confrontation: "40d54cea5ecaafce",
-  repairPlan: "af16932d0494aaeb",
-  routePlan: "0f6aced2be8923d6",
+  confrontation: "72a4210e6ce3b3fd",
+  repairPlan: "3762eb31201c1d34",
+  routePlan: "9da4b83431112467",
 };
 // 0.18.1: the canon writing rule names an existing world's characters, so both sets of digests moved.
 // 0.20.2: P10 and P11 open with the story context their chapter's scenes cache, so both sets' routePlan and
@@ -322,20 +322,20 @@ const EXPECTED_ANGST: Record<string, string> = {
 // again in both sets.
 // 2026-12-11 (0.73.2, #2720): the writing rules gain the maintainer's line on people's motives, so every digest in both sets moved.
 // 2026-12-12 (0.74.2, #2726): the affection line says it never caps a scene, so every digest in both sets moved.
-// 2026-12-12 (0.76.0, #2735): story prompts open with the writer's role and the content contract drops its sentence on student roles, so every digest in both sets moved.
+// 2026-12-12 (0.76.0, #2735): story prompts open with the writer's role and the content contract's school-role sentence allows a university student, so every digest in both sets moved.
 const EXPECTED_GENTLE: Record<string, string> = {
-  bannerDates: "d2d8cc6d65feaca7",
-  bannerHis: "6e4b5ccd2a3a43dd",
-  bannerMemories: "ca6ea20daa26664d",
-  bannerMine: "fe5a63ef58357358",
-  beat: "e0d24855a7588dc1",
-  beatWithCg: "b152a913b1d8c1a2",
-  chapterPlan: "79823cae14291b4f",
-  closer: "21cd5866267ee494",
+  bannerDates: "8493ddb769c67844",
+  bannerHis: "54f79044696f2f04",
+  bannerMemories: "ffff1b022b3c7a86",
+  bannerMine: "a66aea564474e714",
+  beat: "2063aca97d6eb8af",
+  beatWithCg: "24b7ce65b25fd5f3",
+  chapterPlan: "479cec0fdbe65270",
+  closer: "b49dffcf7ab109c5",
   // 0.38.3 (#2425): P12's composure line gives each stance its situation, and its disclosure field loses its example.
-  confrontation: "a478cb450253f849",
-  repairPlan: "f8328fb54d5584eb",
-  routePlan: "e87fa3695c4f041c",
+  confrontation: "fb31d804f45897ae",
+  repairPlan: "7a03bd61c2c865c6",
+  routePlan: "74b9dd3469a91b1a",
 };
 
 test("the SFW defaults pin scene pacing and earned character change in story and banner prompts", () => {
@@ -347,7 +347,7 @@ test("the SFW defaults pin scene pacing and earned character change in story and
 
 const FIXED = [
   "CONTENT CONTRACT",
-  "- Everyone in a romantic or sexual moment is an adult (18 or older), written as an adult; Kai, Mireille are adults.",
+  "- Everyone in a romantic or sexual moment is an adult (18 or older), written as an adult; Kai, Mireille are adults. No school roles for them; a university student is fine.",
   "- No real people. Nothing is aimed at the real player: the story speaks only to its characters.",
   "- No medical or self-harm advice outside the fiction.",
   "- Heat: SFW. Romance goes as far as kisses, touch and closeness; anything sexual fades to black before it starts.",

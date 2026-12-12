@@ -733,8 +733,10 @@ function limitLines(content: ContentSettings) {
 
 function fixedRules(lis: readonly ContractPerson[]): string[] {
   const cast = names(lis);
+  // #2735 (the maintainer's, 2026-12-12): was "No school or student roles for them."; a university romance is fine,
+  // and the protagonist is still kept out of a school role.
   return [
-    `Everyone in a romantic or sexual moment is an adult (18 or older), written as an adult${cast ? `; ${cast} ${lis.length === 1 ? "is an adult" : "are adults"}` : ""}.`,
+    `Everyone in a romantic or sexual moment is an adult (18 or older), written as an adult${cast ? `; ${cast} ${lis.length === 1 ? "is an adult" : "are adults"}` : ""}. No school roles for them; a university student is fine.`,
     "No real people. Nothing is aimed at the real player: the story speaks only to its characters.",
     "No medical or self-harm advice outside the fiction.",
   ];

@@ -124,8 +124,8 @@ test("every text contract keeps the fixed rules, and the reminder points back at
     const text = contract(kind, { heat: "explicit", darkness: "dark" });
     assert.match(text, /adult \(18 or older\)/, kind);
     assert.match(text, /Kai, Mireille are adults/, kind);
-    // #2735: a university student is fine; the 18+ rule above is the contract's.
-    assert.doesNotMatch(text, /school or student/, kind);
+    // #2735: no school roles, and a university student is fine.
+    assert.match(text, /No school roles for them; a university student is fine\./, kind);
     assert.match(text, /No real people\. Nothing is aimed at the real player/, kind);
     assert.match(text, /No medical or self-harm advice outside the fiction/, kind);
     assert.match(text, /If the story reaches for a Line, it turns away\./, kind);
