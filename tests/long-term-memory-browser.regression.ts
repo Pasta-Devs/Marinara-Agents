@@ -7043,6 +7043,8 @@ async function main() {
           document.body.append(element);
         })()`);
         await tsPage.locator('[data-ltm-navigation="desktop"] [data-ltm-destination="settings"]').click();
+        // The tabs render once the settings load; counting them straight after the click raced that load.
+        await tsPage.locator("#settings-tab-recall").waitFor();
         assert.deepEqual(
           await tsPage.locator('[role="tab"][id^="settings-tab-"]').evaluateAll((tabs) => tabs.map((tab) => tab.id)),
           ["settings-tab-recall", "settings-tab-extraction"],
