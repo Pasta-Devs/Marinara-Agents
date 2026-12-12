@@ -742,7 +742,7 @@ export function LongTermMemoryDetail({ props }: { props: CapabilityProps }) {
         [data-ltm-navigation="mobile"] {
           grid-template-columns: repeat(5, minmax(0, 1fr));
         }
-        /* Beside the icon's top-right corner, so the count never covers the icon. */
+        /* On the icon's top-right corner, so the count leaves most of the icon visible. A narrow phone tab has no room for it fully beside the icon. */
         [data-ltm-navigation="mobile"] [data-ltm-badge] {
           position: absolute;
           left: calc(50% + 0.25rem);

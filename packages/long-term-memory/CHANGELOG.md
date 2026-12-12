@@ -5,7 +5,7 @@
 - List, Graph, Timeline, Select and the filter buttons now use the same text size as the buttons beside them, not the larger page text.
 - The bars pinned over the Sources lists no longer let the rows show through them.
 - Keyword and link chips are shorter, and the "Reset to defaults" line in Memory Settings no longer has extra space above and below it. Both keep their full-size tap areas.
-- On a phone, the memory count in the bottom bar no longer covers the Memories icon.
+- On a phone, the memory count in the bottom bar now sits on the Memories icon's top-right corner instead of over the icon.
 
 ## 1.6.24 — 2026-12-12
 

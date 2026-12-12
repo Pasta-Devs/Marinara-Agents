@@ -232,6 +232,8 @@ export function RemovableChip({
       {...props}
       data-ltm-pill
       className="inline-flex max-w-full items-center gap-1 rounded-md border border-[var(--border)] bg-[var(--secondary)] px-2 text-xs text-[var(--foreground)]"
+      // The chip keeps the room its remove button reaches into, so stacked chips' 44px targets never overlap.
+      style={{ marginBlock: "0.375rem", ...props.style }}
     >
       <span className="truncate">{children}</span>
       <button

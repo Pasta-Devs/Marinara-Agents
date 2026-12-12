@@ -2977,6 +2977,24 @@ async function main() {
       assert.equal(await wholeChatPill.count(), 1);
       assert.equal(await branchPills.count(), 0, "the whole chat's chip covers its branches");
       assert.equal(await branchAvailability.locator("[data-ltm-availability-pills] button").count(), 4);
+      // Chips stacked one per row keep their 44px remove targets apart, so a tap never removes the chip below.
+      assert.deepEqual(
+        await branchAvailability.locator("[data-ltm-availability-pills]").evaluate((list: HTMLElement) => {
+          list.style.width = "1px";
+          const targets = [...list.querySelectorAll("[data-ltm-pill-remove]")].map((button) =>
+            button.getBoundingClientRect(),
+          );
+          list.style.width = "";
+          return targets.slice(1).flatMap((target, index) => {
+            const above = targets[index]!;
+            return target.top < above.bottom && target.left < above.right && above.left < target.right
+              ? [index + 1]
+              : [];
+          });
+        }),
+        [],
+        "no remove target overlaps the one above it",
+      );
       await wholeChatPill.click();
       assert.equal(await wholeChatPill.count(), 0);
       // #1588: focus stays in the chip list on a neighbouring chip's Remove button.

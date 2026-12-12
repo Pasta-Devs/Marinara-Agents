@@ -195,7 +195,7 @@ Use borders to define interactive or nested regions without boxing every text bl
 ### Chips
 - **Classification chips:** Small secondary-filled or bordered pills for note type, status, disposition, importance, freshness, confidence, and dependencies.
 - **State chips:** Use editor accent or destructive semantic colors, or the strong editor border for a warning, with a text label; never use a colored dot or pill without a readable state.
-- **Token pills:** Memory tags and keywords use compact secondary-filled rounded rectangles with a small remove control. The remove control keeps its `2.75rem` target by reaching past the pill's top and bottom edges (a negative block margin), so the pill itself stays near text height.
+- **Token pills:** Memory tags and keywords use compact secondary-filled rounded rectangles with a small remove control. The remove control keeps its `2.75rem` target by reaching past the pill's top and bottom edges (a negative block margin), so the pill itself stays near text height. The pill keeps that room as its own block margin, so stacked pills' targets never overlap.
 - **Chip buttons:** `Button chip` (the Engine's `mari-chrome-control`, which sets no font size) gets `0.75rem` text, the same as the actions and tabs beside it. A chip that shares a row with full-height actions also takes their `2.75rem` height (the Vault's List / Graph / Timeline).
 
 ### Navigation
