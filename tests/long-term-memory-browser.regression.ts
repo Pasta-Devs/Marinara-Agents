@@ -10818,27 +10818,31 @@ async function main() {
         const savedNoteTotal = noteTotal;
         noteTotal = 1501;
         const countPage = await browserContext.newPage();
-        await countPage.setViewportSize({ width: 320, height: 700 });
-        await countPage.goto(`http://127.0.0.1:${address.port}/`);
-        await countPage.evaluate(() => customElements.whenDefined("marinara-capability-long-term-memory"));
-        await countPage.evaluate(`(() => {
-          const element = document.createElement("marinara-capability-long-term-memory");
-          element.setAttribute("view", "detail");
-          document.body.append(element);
-        })()`);
-        const countBadge = countPage.locator(
-          '[data-ltm-navigation="mobile"] [data-ltm-destination="vault"] [data-ltm-badge]',
-        );
-        await countBadge.filter({ hasText: "999+" }).waitFor();
-        assert.equal(
-          await countBadge.evaluate(
-            (badge) => badge.getBoundingClientRect().right <= badge.closest("button")!.getBoundingClientRect().right,
-          ),
-          true,
-          "the 999+ count stays inside its 320px phone tab",
-        );
-        await countPage.close();
-        noteTotal = savedNoteTotal;
+        try {
+          await countPage.setViewportSize({ width: 320, height: 700 });
+          await countPage.goto(`http://127.0.0.1:${address.port}/`);
+          await countPage.evaluate(() => customElements.whenDefined("marinara-capability-long-term-memory"));
+          await countPage.evaluate(`(() => {
+            const element = document.createElement("marinara-capability-long-term-memory");
+            element.setAttribute("view", "detail");
+            document.body.append(element);
+          })()`);
+          const countBadge = countPage.locator(
+            '[data-ltm-navigation="mobile"] [data-ltm-destination="vault"] [data-ltm-badge]',
+          );
+          await countBadge.waitFor();
+          assert.equal(await countBadge.innerText(), "999+", "a phone shows 1,500 saved memories as 999+");
+          assert.equal(
+            await countBadge.evaluate(
+              (badge) => badge.getBoundingClientRect().right <= badge.closest("button")!.getBoundingClientRect().right,
+            ),
+            true,
+            "the 999+ count stays inside its 320px phone tab",
+          );
+        } finally {
+          await countPage.close();
+          noteTotal = savedNoteTotal;
+        }
       }
       // soup/review-one-press: the Review tab counts the memories waiting (2 sources x 3), not the 2 sources.
       assert.equal(
