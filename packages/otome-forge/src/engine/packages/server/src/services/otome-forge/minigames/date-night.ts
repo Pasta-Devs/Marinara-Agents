@@ -81,6 +81,7 @@ import type {
 } from "../../../../../client/src/features/otome-forge/shared/api-types.js";
 import {
   LIMIT_IDS,
+  sexHandoff,
   type ContentSettings,
   type LimitId,
 } from "../../../../../client/src/features/otome-forge/shared/content.js";
@@ -215,7 +216,8 @@ export interface DatePlanReply {
   tags?: string[] | null;
   goesWrong: boolean;
   seed?: { type: string; text: string } | null;
-  beats: Array<{ guide: string }>;
+  /** #2728: `sex` is asked for only while the hand-off is on, and kept only when it is true. */
+  beats: Array<{ guide: string; sex?: unknown }>;
   keepsake: { brief: string };
 }
 
@@ -231,7 +233,7 @@ export const DatePlanReplySchema: ZodType<DatePlanReply> = z.object({
     .nullable()
     .optional(),
   beats: z
-    .array(z.object({ guide: text(TEXT_MAX).min(1) }))
+    .array(z.object({ guide: text(TEXT_MAX).min(1), sex: z.unknown().optional() }))
     .min(1)
     .max(6),
   keepsake: z.object({ brief: text(1200).min(1) }),
@@ -244,6 +246,8 @@ export interface PlannedDate {
   goesWrong: boolean;
   seed: { type: string; text: string } | null;
   guides: string[];
+  /** #2728: the beats whose guide reaches sex, by index; only while the hand-off is on. */
+  sex?: number[];
   brief: string;
 }
 
@@ -257,6 +261,8 @@ export function normalizeDatePlanReply(
     placeName?: string;
     /** #2303: how many beats the date has (a pulled date's item's scenes); Date Night's three by default. */
     beats?: number;
+    /** #2728: sex scenes go to their own connection (sexHandoff); without it every sex mark is dropped. */
+    sex?: boolean;
   },
 ): PlannedDate | string {
   const count = context.beats ?? DATE_BEATS;
@@ -281,6 +287,7 @@ export function normalizeDatePlanReply(
     !context.liState.angst.slice(-2).includes(type)
       ? { type, text: seedText }
       : null;
+  const sex = context.sex ? reply.beats.flatMap((beat, i) => (beat.sex === true ? [i] : [])) : [];
   return {
     title: clean(reply.title, 200),
     placeName: context.placeName || clean(reply.place, 120),
@@ -288,6 +295,7 @@ export function normalizeDatePlanReply(
     goesWrong: reply.goesWrong,
     seed,
     guides,
+    ...(sex.length ? { sex } : {}),
     brief: clean(reply.keepsake.brief, 1200),
   };
 }
@@ -580,7 +588,13 @@ export async function planDate(
     debugMode,
   };
   const memory = await recallText(deps, runId, recallOptions);
-  const context = { world: run.world, liState, beats: scenes, ...(placeName ? { placeName } : {}) };
+  const context = {
+    world: run.world,
+    liState,
+    beats: scenes,
+    sex: sexHandoff(run.world),
+    ...(placeName ? { placeName } : {}),
+  };
   const place = item ? PULLED_PLACE : PARTNER_CHOICE;
   const { value, connectionId } = await generateJson(deps, {
     runId,
@@ -658,6 +672,7 @@ export async function planDate(
       ...(i === 0 && plan.placeName ? { place: plan.placeName } : {}),
       // A 5★ date's key image (#2303), painted as a chapter's key moment is.
       ...(grand && i === keyImageScene(scenes) ? { cg: true } : {}),
+      ...(plan.sex?.includes(i) ? { sex: true as const } : {}),
     })),
     // A stumble's seed is planted for the date's first love interest when its last scene is read.
     ledger: {

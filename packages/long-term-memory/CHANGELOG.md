@@ -1,6 +1,6 @@
 # Long-Term Memory changelog
 
-## Unreleased
+## 1.6.24 — 2026-12-12
 
 - Sources rows can now be hidden from the list. "Hide from list" moves a chat piece, chat summary or character to a new Hidden tab, where it is left out of the counts, Import all new and background import. You can still import it from the Hidden tab, or press "Show in list" to put it back.
 

@@ -244,6 +244,7 @@ import {
   consentOpen,
   intimacyOpen,
   limitIsFixed,
+  sexHandoff,
 } from "../../../../client/src/features/otome-forge/shared/content.js";
 import { COSTUME_PROMPT_NAMES, type CostumeId } from "../../../../client/src/features/otome-forge/shared/costumes.js";
 import { MUSIC_MEDIUM, MUSIC_SCENES } from "../../../../client/src/features/otome-forge/shared/cues.js";
@@ -1970,6 +1971,16 @@ const TENSION_WORDS = ["calm", "charged", "strained", "breaking"] as const;
 /** Under NSFW Heat a planner may also give a first night together a key image (said only then: SFW stays as it was). */
 const firstNightCg = (world: Pick<World, "content">) => world.content.heat !== "sfw";
 
+/**
+ * #2728: while sex scenes go to their own connection (sexHandoff), a planner that writes a chapter's nodes may mark the
+ * one that reaches sex: its node shape gains the field and its node rules this sentence, the maintainer's wording. Off,
+ * every planner is as it was.
+ */
+const SEX_NODE_RULE = "sex: true only for a node whose guide reaches sex; omit it otherwise.";
+type SexWorld = Parameters<typeof sexHandoff>[0];
+const sexField = (world: SexWorld) => (sexHandoff(world) ? ', "sex": true' : "");
+const sexRule = (world: SexWorld) => (sexHandoff(world) ? ` ${SEX_NODE_RULE}` : "");
+
 /** P6's and P12's line on what the cg brief may show at this world's rating, when it has one. */
 const briefRule = (world: Pick<World, "content" | "images">) => {
   const rule = imageBriefRule(world, "cg");
@@ -3025,12 +3036,12 @@ export function chapterPlanMessages({
     `You are the chapter planner of an otome visual novel: a character-driven ${centralMystery ? "romance mystery" : "romance"}. The love interests are flawed and dynamic, with real conflicts and angst; each is a human, even if a monster, capable of earned, character-consistent change.`,
     `Plan main chapter ${number}: one Lead love interest (given)${solo ? "" : " and one Foil you pick from the others"}. The chapter is told as ${NODES_MIN} to ${NODES_MAX} nodes in play order; a narrator writes each node later as one scene the player reads.`,
     "Reply with ONLY a JSON object of this shape:",
-    `{"title": "...", "tags": ["..."], ${solo ? "" : '"foil": "<love interest id>", '}"summary": "...", "nodes": [{"kind": "beat|moment|confrontation|closer", "moment": "read-him|call|date", "guide": "...", "cast": ["<love interest id>"], "place": "...", "cg": true, "resolves": ["<grievance id>"]}], "ledger": {"relationship": [{"li": "<id>", "line": "..."}], "conflict": [{"id": "<conflict id>", "li": "<id>", "type": "...", "action": "plant|escalate|complicate|resolve"}], "offscreen": [{"li": "<id>", "line": "..."}]}, "ask": [{"node": <node index>, "question": "..."}]}`,
+    `{"title": "...", "tags": ["..."], ${solo ? "" : '"foil": "<love interest id>", '}"summary": "...", "nodes": [{"kind": "beat|moment|confrontation|closer", "moment": "read-him|call|date", "guide": "...", "cast": ["<love interest id>"], "place": "...", "cg": true, "resolves": ["<grievance id>"]${sexField(world)}}], "ledger": {"relationship": [{"li": "<id>", "line": "..."}], "conflict": [{"id": "<conflict id>", "li": "<id>", "type": "...", "action": "plant|escalate|complicate|resolve"}], "offscreen": [{"li": "<id>", "line": "..."}]}, "ask": [{"node": <node index>, "question": "..."}]}`,
     "FIELDS",
     "- title: the chapter's name, 2 to 6 words. summary: one or two lines on what the chapter is about, without giving away its turns (the player reads it).",
     `- tags: content tags a reader should see before it starts, from: ${CHAPTER_TAGS.join(", ")}. Only what the chapter really holds; [] when none apply.`,
     "- nodes: kind beat is an ordinary scene. Kind moment is a scene with a special framing, set by moment: read-him (the protagonist reads one love interest's face to see what they really feel), call (a call from afar, only voices), date (time together that may go as hoped, or stumble on something real when the story gives it a reason). Kind confrontation is a climax: an argument in which something true comes out. Kind closer is a warm climax: a quiet moment in which the Lead offers something of themselves and lets the protagonist close, or almost does; it can end well, or go wrong.",
-    `- guide: what happens in that node, 2 to 4 sentences, for the narrator: who wants what, what changes, where it leaves things. cast: the ids of the love interests present; name anyone else present in the guide. place: where it opens (optional). cg: true only for a node holding a story-defining image (a confession, a revelation, a rescue${firstNightCg(world) ? ", or under this Heat a first night together" : ""}). resolves: ids of open grievances this node may resolve.`,
+    `- guide: what happens in that node, 2 to 4 sentences, for the narrator: who wants what, what changes, where it leaves things. cast: the ids of the love interests present; name anyone else present in the guide. place: where it opens (optional). cg: true only for a node holding a story-defining image (a confession, a revelation, a rescue${firstNightCg(world) ? ", or under this Heat a first night together" : ""}). resolves: ids of open grievances this node may resolve.${sexRule(world)}`,
     "- ledger.relationship: one line per love interest present on what moved between them and the protagonist. ledger.conflict: conflict seeds: plant a new one (type from: " +
       ANGST_TYPES.join(", ") +
       "), or escalate, complicate or resolve an open one by its id. ledger.offscreen: one line for every love interest NOT in this chapter: what they were doing meanwhile.",
@@ -4132,16 +4143,16 @@ export interface ArcPlanInput {
   sharesCache?: boolean;
 }
 
-const PLAN_SHAPE =
-  '{"title": "...", "tags": ["..."], "summary": "...", "nodes": [{"kind": "beat|moment|confrontation", "moment": "read-him|call|date", "guide": "...", "cast": ["<love interest id>"], "place": "...", "cg": true, "resolves": ["<grievance id>"]}], "ledger": {"relationship": [{"li": "<id>", "line": "..."}], "conflict": [{"id": "<conflict id>", "li": "<id>", "type": "...", "action": "plant|escalate|complicate|resolve"}], "offscreen": [{"li": "<id>", "line": "..."}]}}';
+const planShape = (world: SexWorld) =>
+  `{"title": "...", "tags": ["..."], "summary": "...", "nodes": [{"kind": "beat|moment|confrontation", "moment": "read-him|call|date", "guide": "...", "cast": ["<love interest id>"], "place": "...", "cg": true, "resolves": ["<grievance id>"]${sexField(world)}}], "ledger": {"relationship": [{"li": "<id>", "line": "..."}], "conflict": [{"id": "<conflict id>", "li": "<id>", "type": "...", "action": "plant|escalate|complicate|resolve"}], "offscreen": [{"li": "<id>", "line": "..."}]}}`;
 
-function arcPlanFields(world: Pick<World, "content">): string[] {
+function arcPlanFields(world: Pick<World, "content" | "connections" | "sexScenes">): string[] {
   return [
     "FIELDS",
     "- title: the chapter's name, 2 to 6 words. summary: one or two lines on what the chapter is about, without giving away its turns (the player reads it).",
     `- tags: content tags a reader should see before it starts, from: ${CHAPTER_TAGS.join(", ")}. Only what the chapter really holds; [] when none apply.`,
     "- nodes: kind beat is an ordinary scene. Kind moment is a scene with a special framing, set by moment: read-him (the protagonist reads their face to see what they really feel), call (a call from afar, only voices), date (time together that may go as hoped, or stumble on something real when the story gives it a reason). Kind confrontation is an argument that comes to a head, played as three rounds of stances.",
-    `- guide: what happens in that node, 2 to 4 sentences, for the narrator: who wants what, what changes, where it leaves things. cast: the ids of the love interests present; name anyone else present in the guide. place: where it opens (optional). cg: true only for a node holding a story-defining image${firstNightCg(world) ? " (under this Heat, a first night together counts)" : ""}. resolves: ids of open grievances this node may resolve.`,
+    `- guide: what happens in that node, 2 to 4 sentences, for the narrator: who wants what, what changes, where it leaves things. cast: the ids of the love interests present; name anyone else present in the guide. place: where it opens (optional). cg: true only for a node holding a story-defining image${firstNightCg(world) ? " (under this Heat, a first night together counts)" : ""}. resolves: ids of open grievances this node may resolve.${sexRule(world)}`,
     `- ledger.relationship: one line on what moved between them and the protagonist. ledger.conflict: plant a new conflict seed (type from: ${ANGST_TYPES.join(", ")}), or escalate, complicate or resolve an open one by its id. ledger.offscreen: optional lines for love interests not in this chapter.`,
   ];
 }
@@ -4246,7 +4257,7 @@ export function routePlanMessages(input: RoutePlanInput): OtomeMessage[] {
     "You are the route planner of an otome visual novel: a character-driven romance mystery. The love interests are flawed and dynamic, with real conflicts and angst; each is a human, even if a monster, capable of earned, character-consistent change.",
     `Plan one ROUTE CHAPTER of ${name}'s own story: a chapter for ${name} and the protagonist, told as ${ROUTE_NODES_MIN} to ${ROUTE_NODES_MAX} nodes in play order; a narrator writes each node later as one scene the player reads.`,
     "Reply with ONLY a JSON object of this shape:",
-    PLAN_SHAPE,
+    planShape(world),
     ...arcPlanFields(world),
     "RULES",
     `- This chapter MAY move ${name} from stage ${from} (${stageTitle(from)}) to stage ${stage} (${stageTitle(stage)}): ${stageGoal(stage, name)} The game moves the stage only when the player reads the gate scene; plan toward it, never assume it.`,
@@ -4297,7 +4308,7 @@ export function repairPlanMessages(input: RepairPlanInput): OtomeMessage[] {
     "You are the repair planner of an otome visual novel: a character-driven romance mystery. The love interests are flawed and dynamic, with real conflicts and angst; each is a human, even if a monster, capable of earned, character-consistent change.",
     `Plan one REPAIR chapter between ${name} and the protagonist after a rupture, told as ${REPAIR_NODES_MIN} to ${REPAIR_NODES_MAX} nodes in play order; a narrator writes each node later as one scene the player reads.`,
     "Reply with ONLY a JSON object of this shape:",
-    PLAN_SHAPE,
+    planShape(world),
     ...arcPlanFields(world),
     "RULES",
     `- ${REPAIR_NODES_MIN} to ${REPAIR_NODES_MAX} nodes of kind beat or moment (no confrontation). ${name} is in every node.`,
@@ -6338,7 +6349,7 @@ export function datePlanMessages({
   // The rupture is always named (it is how they are now), with who holds it; its grievance only when it came from what
   // they may know.
   const mendText = makeItRight ? liState.grievances.find((item) => item.id === makeItRight.id)?.text : undefined;
-  const guide = '{"guide": "..."}';
+  const guide = `{"guide": "..."${sexField(world)}}`;
   const wants = group
     ? `what each of ${together} wants in that scene besides the protagonist, the moment where what the protagonist does matters to them`
     : `what ${name} wants in that scene besides the protagonist, the moment where what the protagonist does matters to ${name}`;
@@ -6361,7 +6372,7 @@ export function datePlanMessages({
     storyPlace || pulled
       ? "- place: the name of the place given below, exactly as written there."
       : "- place: where the date happens, named as this world would name it.",
-    `- beats: exactly ${scenes} ${scenes === 1 ? "guide" : "guides in play order"}, 2 to 4 sentences each, for the narrator: what happens, ${wants} (the scene's one choice goes there), and where it leaves things. ${arc}`,
+    `- beats: exactly ${scenes} ${scenes === 1 ? "guide" : "guides in play order"}, 2 to 4 sentences each, for the narrator: what happens, ${wants} (the scene's one choice goes there), and where it leaves things. ${arc}${sexRule(world)}`,
     ...(pulled?.keyImage !== undefined
       ? [
           `- Scene ${pulled.keyImage + 1}'s guide holds the date's most memorable moment: its key image is painted there.`,
@@ -7044,8 +7055,8 @@ export function bannerPlanMessages(input: BannerPlanInput): OtomeMessage[] {
 
 // ── P21: a Memory's Character Story (structured, 0.8, planner contract) ──
 
-const STORY_PLAN_SHAPE =
-  '{"title": "...", "tags": ["..."], "summary": "...", "voicedLine": "...", "nodes": [{"kind": "beat|moment", "moment": "read-him|call|date", "guide": "...", "cast": ["<love interest id>"], "place": "..."}], "ledger": {"relationship": [{"li": "<id>", "line": "..."}], "conflict": [{"id": "<conflict id>", "li": "<id>", "type": "...", "action": "plant|escalate|complicate|resolve"}], "offscreen": []}}';
+const storyPlanShape = (world: SexWorld) =>
+  `{"title": "...", "tags": ["..."], "summary": "...", "voicedLine": "...", "nodes": [{"kind": "beat|moment", "moment": "read-him|call|date", "guide": "...", "cast": ["<love interest id>"], "place": "..."${sexField(world)}}], "ledger": {"relationship": [{"li": "<id>", "line": "..."}], "conflict": [{"id": "<conflict id>", "li": "<id>", "type": "...", "action": "plant|escalate|complicate|resolve"}], "offscreen": []}}`;
 
 export interface StoryPlanInput {
   world: World;
@@ -7070,13 +7081,13 @@ export function storyPlanMessages({ world, player, unit, state, item, memory }: 
     "You are the Character Story planner of an otome visual novel: a character-driven romance mystery. The love interests are flawed and dynamic, with real conflicts and angst; each is a human, even if a monster, capable of earned, character-consistent change.",
     `Plan ${name}'s CHARACTER STORY "${item.title}": a private side story between ${name} and the protagonist, outside the main plot, told as ${STORY_NODES_MIN} to ${STORY_NODES_MAX} nodes in play order; a narrator writes each node later as one scene the player reads.`,
     "Reply with ONLY a JSON object of this shape:",
-    STORY_PLAN_SHAPE,
+    storyPlanShape(world),
     "FIELDS",
     "- title: the Memory's title, exactly as given. summary: one or two lines on what the story is about, without giving away its turns (the player reads it).",
     `- tags: content tags a reader should see before it starts, from: ${CHAPTER_TAGS.join(", ")}. Only what the story really holds; [] when none apply.`,
     `- voicedLine: the one line ${name} says aloud in this story that holds its heart, in ${name}'s own voice, at most ${NOTICED_WORDS_MAX} words; it is voiced on the Memory's card. Not a question that demands an answer.`,
     "- nodes: kind beat is an ordinary scene; kind moment is a scene with a special framing, set by moment: read-him (the protagonist reads their face to see what they really feel), call (a call from afar, only voices), date (time together that turns on something real).",
-    `- guide: what happens in that node, 2 to 4 sentences, for the narrator: who wants what, what changes, where it leaves things. cast: exactly ["${li}"]. place: where it opens (optional).`,
+    `- guide: what happens in that node, 2 to 4 sentences, for the narrator: who wants what, what changes, where it leaves things. cast: exactly ["${li}"]. place: where it opens (optional).${sexRule(world)}`,
     `- ledger.relationship: one line on what moved between ${name} and the protagonist. ledger.conflict: optional: complicate or escalate an open conflict by its id, or plant a new seed (type from: ${ANGST_TYPES.join(", ")}). ledger.offscreen: [].`,
     "RULES",
     `- ${STORY_NODES_MIN} to ${STORY_NODES_MAX} nodes of kind beat or moment (no confrontation, no gate). ${name} is in every node. It is ${name}'s story: another love interest appears only when the story truly calls for it, and then knows only what happened while they were there.`,
@@ -7173,7 +7184,7 @@ export function prestigePlanMessages({
   const kinds = prestigeKindsFor(world);
   const known = knowsAboutYou(unit, liState);
   const tastes = intimacyLine(world, unit);
-  const shape = `{"kind": "${kinds.join("|")}", "premise": "...", "title": "...", "tags": ["..."], "summary": "...", "nodes": [{"kind": "beat|moment", "moment": "read-him|call|date", "guide": "...", "cast": ["${li}"], "place": "..."}]}`;
+  const shape = `{"kind": "${kinds.join("|")}", "premise": "...", "title": "...", "tags": ["..."], "summary": "...", "nodes": [{"kind": "beat|moment", "moment": "read-him|call|date", "guide": "...", "cast": ["${li}"], "place": "..."${sexField(world)}}]}`;
   const system = [
     "You are the Extra Story planner of an otome visual novel: a character-driven romance mystery. The love interests are flawed and dynamic; each is a human, even if a monster.",
     `${name} and the protagonist have reached the height of their bond, and it keeps growing. Plan EXTRA STORY ${n} with ${name}: something the two of them imagine or play out together, for fun, told as ${STORY_NODES_MIN} to ${STORY_NODES_MAX} nodes in play order; a narrator writes each node later as one scene the player reads.`,
@@ -7186,7 +7197,7 @@ export function prestigePlanMessages({
     `- kind: one of ${kinds.join(", ")}. premise: one sentence on what they imagine (the player does not see it). title: a short title for it. summary: one or two lines on it, without giving away its turns (the player reads it).`,
     `- tags: content tags a reader should see before it starts, from: ${CHAPTER_TAGS.join(", ")}. Only what the story really holds; [] when none apply.`,
     "- nodes: kind beat is an ordinary scene; kind moment is a scene with a special framing, set by moment: read-him (the protagonist reads their face to see what they really feel), call (a call from afar, only voices), date (time together that turns on something real).",
-    `- guide: what happens in that node, 2 to 4 sentences, for the narrator: who wants what, what changes, where it leaves things. cast: exactly ["${li}"]. place: where it opens (optional).`,
+    `- guide: what happens in that node, 2 to 4 sentences, for the narrator: who wants what, what changes, where it leaves things. cast: exactly ["${li}"]. place: where it opens (optional).${sexRule(world)}`,
     "RULES",
     `- ${STORY_NODES_MIN} to ${STORY_NODES_MAX} nodes of kind beat or moment (no confrontation). ${name} is in every node, and no other love interest appears.`,
     "- The first node shows how they slip into it (a conversation, a dare, a daydream, a story told in bed); from there it plays out as that future or that world, and the last may bring them back to themselves.",
@@ -7259,7 +7270,7 @@ export function bondPlanMessages({ world, player, unit, state, rank, reveal, mem
   const liState = state.lis[li] ?? defaultLiState();
   const known = knowsAboutYou(unit, liState);
   const tastes = intimacyLine(world, unit);
-  const shape = `{"title": "...", "tags": ["..."], "summary": "...", "nodes": [{"kind": "beat|moment", "moment": "read-him|call|date", "guide": "...", "cast": ["${li}"], "place": "..."}], "ledger": {"relationship": [{"li": "${li}", "line": "..."}], "conflict": [], "offscreen": []}}`;
+  const shape = `{"title": "...", "tags": ["..."], "summary": "...", "nodes": [{"kind": "beat|moment", "moment": "read-him|call|date", "guide": "...", "cast": ["${li}"], "place": "..."${sexField(world)}}], "ledger": {"relationship": [{"li": "${li}", "line": "..."}], "conflict": [], "offscreen": []}}`;
   const system = [
     "You are the Bond Story planner of an otome visual novel: a character-driven romance mystery. The love interests are flawed and dynamic; each is a human, even if a monster.",
     `${name} and the protagonist are together, past the confession, and the relationship keeps growing. Bond rank ${rank.level}, ${rank.name}, is where it settles next: ${rank.focus} Plan the story that settles it, told as ${STORY_NODES_MIN} to ${STORY_NODES_MAX} nodes in play order; a narrator writes each node later as one scene the player reads.`,
@@ -7270,7 +7281,7 @@ export function bondPlanMessages({ world, player, unit, state, rank, reveal, mem
     "- title: a short title. summary: one or two lines on it, without giving away its turns (the player reads it).",
     `- tags: content tags a reader should see before it starts, from: ${CHAPTER_TAGS.join(", ")}. Only what the story really holds; [] when none apply.`,
     "- nodes: kind beat is an ordinary scene; kind moment is a scene with a special framing, set by moment: read-him (the protagonist reads their face to see what they really feel), call (a call from afar, only voices), date (time together that turns on something real).",
-    `- guide: what happens in that node, 2 to 4 sentences, for the narrator: who wants what, what changes, where it leaves things. cast: exactly ["${li}"]. place: where it opens (optional).`,
+    `- guide: what happens in that node, 2 to 4 sentences, for the narrator: who wants what, what changes, where it leaves things. cast: exactly ["${li}"]. place: where it opens (optional).${sexRule(world)}`,
     `- ledger.relationship: one line on what moved between ${name} and the protagonist. ledger.conflict: optional: complicate or escalate an open conflict by its id, or plant a new seed (type from: ${ANGST_TYPES.join(", ")}). ledger.offscreen: [].`,
     "RULES",
     `- ${STORY_NODES_MIN} to ${STORY_NODES_MAX} nodes of kind beat or moment (no confrontation). ${name} is in every node. It is ${name}'s story: another love interest appears only when the story truly calls for it.`,

@@ -74,6 +74,9 @@
 //   background: the art never holds up or breaks the story.
 // - 0.20.0: a beat counted as read records its side speakers (S/story/side-cast.ts noteSideSpeakers, one cheap write,
 //   no model call), and with Side character sprites on tends their looks and sprites in the background.
+// - #2728: while sex scenes go to their own connection (SH/content.ts sexHandoff), a node its plan marked `sex` (a
+//   Confrontation or Closer too) is written by that connection (job `sex`), as the lookahead, a retry and a Rewrite
+//   write it, and a provider failure names it; every other node goes to the Story connection as before.
 import { forgeChoiceLabel } from "@forge-kit/player-choice-text.mjs";
 import { forgeNormalizeChoiceBeat, forgePendingChoice } from "@forge-kit/player-choices-server.mjs";
 import type { ForgeStoryCancellation } from "@forge-kit/story-cancel-server.mjs";
@@ -108,7 +111,7 @@ import {
 } from "../../../../../client/src/features/otome-forge/shared/arcs.js";
 import { heldAgainst, type DateScore } from "../../../../../client/src/features/otome-forge/shared/dates.js";
 import { SIDE_WITH_AFFECTION } from "../../../../../client/src/features/otome-forge/shared/economy.js";
-import { LIMIT_IDS, type LimitId } from "../../../../../client/src/features/otome-forge/shared/content.js";
+import { LIMIT_IDS, sexHandoff, type LimitId } from "../../../../../client/src/features/otome-forge/shared/content.js";
 import {
   altFormItemId,
   parseAltFormItemId,
@@ -1445,6 +1448,9 @@ async function generateBeat(
   };
   let body: Omit<Beat, "key" | "i" | "kind" | "choiceCanon" | "applied" | "readThrough" | "written" | "rewrites">;
   let written: { connectionId: string; model: string };
+  // #2728: while the hand-off is on, a node its plan marked as reaching sex is written by the sex scene connection
+  // (Settings → Connections); every other node, and every node while it is off, by the Story connection.
+  const job = node.sex && sexHandoff(run.world) ? "sex" : "narration";
   if (opponent) {
     // P12 (a Closer's P12c): the whole game in one call; its opening is the beat's segments.
     const climax = node.kind === "closer" ? "closer" : "confrontation";
@@ -1453,7 +1459,7 @@ async function generateBeat(
     const shape = { li: opponent, node, cgOpen: !!node.cg, cgExplicit, climax, intimateRoom } as const;
     const { value, connectionId, model } = await generateJson(deps, {
       runId,
-      job: "narration",
+      job,
       label: `${climax}/${key}/${i}`,
       messages: (climax === "closer" ? closerMessages : confrontationMessages)({ ...input, li: opponent }),
       memory,
@@ -1485,7 +1491,7 @@ async function generateBeat(
   } else {
     const { value, connectionId, model } = await generateJson(deps, {
       runId,
-      job: "narration",
+      job,
       label: `beat/${key}/${i}`,
       messages: beatMessages(input),
       memory,

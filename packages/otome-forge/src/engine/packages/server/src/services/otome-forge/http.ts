@@ -3,11 +3,14 @@
 // ──────────────────────────────────────────────
 // Errors go out as { error, code? }. The client shows `code`, localized as ui.otomeForge.errors.<code>; `error` is
 // English for logs and Debug only. A 502 `provider` (#2594, S/generation.ts) adds `provider`: the connection that
-// failed and the provider's own reason, which the player reads; it is logged here as it was before it had a code.
+// failed and the provider's own reason, which the player reads; it is logged here as it was before it had a code. A
+// `declined` or `bad-format` from a model call adds `job` (#2728), so Switch connection changes the connection that
+// wrote it (a marked scene's is Sex scenes, not Story).
 // Anything else that is not an OtomeForgeError is logged here and hidden behind a 500. Request bodies are never logged.
 import type { CapabilityRuntimeHost } from "@marinara-engine/shared";
 import type { ZodType } from "zod";
 import type {
+  GenerationJob,
   OtomeErrorCode,
   OtomeProviderFailure,
 } from "../../../../client/src/features/otome-forge/shared/api-types.js";
@@ -28,6 +31,8 @@ export class OtomeForgeError extends Error {
    * fields are copied into the log as they are, and only its message and stack go through the Engine's key scrubbing.
    */
   declare readonly provider?: OtomeProviderFailure;
+  /** The job whose model refused or replied malformed (#2728, S/generation.ts), sent beside `code`. */
+  declare job?: GenerationJob;
 
   constructor(
     readonly statusCode: number,
@@ -97,13 +102,16 @@ export function createHandle(logger: OtomeLogger): Handle {
             error.provider.connectionId,
           );
         }
-        return reply
-          .status(error.statusCode)
-          .send(
-            error.code
-              ? { error: error.message, code: error.code, ...(error.provider ? { provider: error.provider } : {}) }
-              : { error: error.message },
-          );
+        return reply.status(error.statusCode).send(
+          error.code
+            ? {
+                error: error.message,
+                code: error.code,
+                ...(error.provider ? { provider: error.provider } : {}),
+                ...(error.job ? { job: error.job } : {}),
+              }
+            : { error: error.message },
+        );
       }
       logger.error(error, "Otome Hearth request failed: %s %s", request.method ?? "", request.url ?? "");
       return reply.status(500).send({ error: "Otome Hearth could not complete the request." });

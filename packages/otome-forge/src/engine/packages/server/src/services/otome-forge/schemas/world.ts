@@ -70,7 +70,8 @@ export const LorebookIdsSchema = z.array(z.string().min(1).max(200)).transform((
 
 /**
  * The world's connections: narration is required; an empty job falls back to narration (normalizeConnections). An
- * empty `embeddings` is the built-in embedding model (S/memory/recall-index.ts).
+ * empty `embeddings` is the built-in embedding model (S/memory/recall-index.ts). #2728: `sex` writes sex scenes only
+ * while World.sexScenes is on, under NSFW Heat.
  */
 export const ConnectionsSchema: ZodType<Connections> = z.object({
   narration: z.string().min(1).max(CONNECTION_ID_MAX),
@@ -79,6 +80,7 @@ export const ConnectionsSchema: ZodType<Connections> = z.object({
   compress: z.string().max(CONNECTION_ID_MAX).optional(),
   imagePrompts: z.string().max(CONNECTION_ID_MAX).optional(),
   embeddings: z.string().max(CONNECTION_ID_MAX).optional(),
+  sex: z.string().max(CONNECTION_ID_MAX).optional(),
 });
 
 export const WebRowSchema: ZodType<WebRow> = z.object({
@@ -134,7 +136,7 @@ export function normalizeImages(data: unknown): ImageSettings {
 
 export function normalizeConnections(data: unknown): Connections {
   const connections: Connections = { narration: "" };
-  for (const job of ["narration", "structured", "chat", "compress", "imagePrompts", "embeddings"] as const) {
+  for (const job of ["narration", "structured", "chat", "compress", "imagePrompts", "embeddings", "sex"] as const) {
     const value = field(data, job);
     if (typeof value === "string" && value) connections[job] = value;
   }
@@ -253,6 +255,8 @@ export function normalizeWorld(data: unknown): World {
       friendInviteWeekly: PhoneDailySchema.optional(),
       // #2571: a stored size that is none of the five reads as absent, so the story has the default.
       memoryTokens: z.number().refine(isMemoryTokens).optional(),
+      // #2728: absent (a story from before) is off.
+      sexScenes: z.boolean().optional(),
     },
     defaultWorld,
     isRecord(data) ? data : undefined,

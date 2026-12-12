@@ -21,6 +21,7 @@ import {
   type BondRank,
 } from "../../../../../client/src/features/otome-forge/shared/bond.js";
 import { LAST_STAGE } from "../../../../../client/src/features/otome-forge/shared/arcs.js";
+import { sexHandoff } from "../../../../../client/src/features/otome-forge/shared/content.js";
 import { bondRankOf } from "../../../../../client/src/features/otome-forge/shared/economy.js";
 import { generateJson, readOrGenerate } from "../generation.js";
 import { OtomeForgeError } from "../http.js";
@@ -134,7 +135,7 @@ export async function ensureBondStory(
       debugMode,
     };
     const memory = await recallText(deps, runId, recallOptions);
-    const context = { units: now.units, state: now.state, world: now.world, li, key };
+    const context = { units: now.units, state: now.state, world: now.world, li, key, sex: sexHandoff(now.world) };
     const { value, connectionId } = await generateJson(deps, {
       runId,
       job: "narration",
