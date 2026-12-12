@@ -24,6 +24,10 @@ chat or in one chat's Chat Settings; then a chat reads its finished summaries
 instead of its messages, never both. A chat's own choice wins over the global
 one, and Mari's setup asks about Memories from chats in its How step.
 
+In Sources, Chat Messages does not list messages you hid from the AI by hand. They
+appear only in the "Hidden messages" window for the chat or branch you are viewing, where you can unhide them; once unhidden
+they are listed and imported like any other message.
+
 ## Setup and Tour
 
 Mari, the archivist, walks you through setup in four short beats (Hello, How, Head start, Done). Setup never opens on

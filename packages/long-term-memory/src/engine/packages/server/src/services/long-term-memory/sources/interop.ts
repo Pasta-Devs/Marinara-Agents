@@ -90,7 +90,8 @@ type Candidate = {
   messageIds?: string[];
   ranges?: Array<[number, number]>;
   splitMessage?: true;
-  // A Chat Messages piece of messages the user hid from the AI by hand: listed unticked, never taken by background import.
+  // A Chat Messages piece of messages the user hid from the AI by hand: the preview leaves it out, and the Hidden
+  // messages dialog lists those messages instead.
   hiddenFromAI?: true;
   // Chat Messages pieces and numbered chat summaries: the chat and its messages, for the story date at import. A
   // summary reads the messages only if it is imported, so it carries a loader.
@@ -266,8 +267,8 @@ export function pieceTitle(
 // reach every character, so like the Engine's own memory this reads the public content, never agentContent with its
 // whispers. A message hidden from the AI is read like a visible one, whoever hid it, so the summarised start of a chat
 // and a branch's copies of it are offered. One the user hid by hand (visibilityManual) stays out of those pieces and
-// goes into its own, named "hidden:" plus its first message and marked hidden, so it is offered but never taken
-// unasked. A hidden piece holds one unbroken run: a readable message between two hand-hidden ones ends it, and runs
+// goes into its own, named "hidden:" plus its first message and marked hidden, so the preview leaves it out and only the
+// Hidden messages dialog lists it. A hidden piece holds one unbroken run: a readable message between two hand-hidden ones ends it, and runs
 // are never merged. Messages hidden from only some characters, and command-only ones, are skipped, and so are the hidden
 // messages in `foreign`: a branch's copies that its parent's imported piece hid, which stay that piece's. isStart names
 // the first messages of pieces already imported: each starts its piece again, so an edit or deletion before it can't
@@ -1717,12 +1718,7 @@ async function coveredRows(
   const covered = new Map<string, LtmNote>();
   const open = rows.filter(
     (row) =>
-      row.provenance.kind === kind &&
-      row.messageRange &&
-      row.scope.groupId &&
-      !row.hiddenFromAI &&
-      !row.splitMessage &&
-      !matchExisting(row),
+      row.provenance.kind === kind && row.messageRange && row.scope.groupId && !row.splitMessage && !matchExisting(row),
   );
   if (!open.length) return covered;
   const notesByChat = new Map<string, LtmNote[]>();
@@ -1827,7 +1823,6 @@ function previewSample(row: Candidate, note: LtmNote | undefined) {
     snippet: row.sourceText.length > 200 ? `${row.sourceText.slice(0, 200)}...` : row.sourceText,
     ...(row.messageRange ? { messageRange: row.messageRange } : {}),
     ...(row.summaryRange ? { summaryRange: row.summaryRange } : {}),
-    ...(row.hiddenFromAI ? { hiddenFromAI: true as const } : {}),
   };
   return note
     ? {
@@ -1909,7 +1904,7 @@ export async function previewPackageInterop(
   const candidateRequest = { ...request, sourceScope, includeOutOfScope: sourceScope !== undefined },
     found = await candidates(candidateRequest, undefined, pieces),
     resolved = resolvePreviewCandidates(
-      found.filter((row) => candidateVisibleInScope(row, sourceScope)),
+      found.filter((row) => !row.hiddenFromAI && candidateVisibleInScope(row, sourceScope)),
       matchExisting,
       inherited,
     );
