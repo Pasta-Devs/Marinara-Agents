@@ -84,6 +84,8 @@ type Candidate = {
   previewOrder?: string;
   // Chats whose history holds this chat_transcript piece, set when identical branch pieces merge.
   branchChatIds?: string[];
+  // The ids of a merged row's copies that "Hide from list" took off the list; Show in list shows them all again.
+  hiddenSourceIds?: string[];
   title: string;
   // Chat Messages pieces and numbered chat summaries; the title string stays the source note title.
   messageRange?: { chatName: string; first: number; last: number };
@@ -699,13 +701,14 @@ function resolvePreviewCandidates(
   inherited: ReadonlySet<string>,
   hiddenIds: ReadonlySet<string> = new Set(),
 ) {
-  // A hidden copy outranks the rest, so a row hidden under one copy's id stays hidden and can be shown again.
+  // Imported state ranks first, so the row keeps the note an identical copy holds; among equals a hidden copy wins.
   const rank = (row: Candidate) => {
     const note = matchExisting(row);
-    return (hiddenIds.has(row.sourceId) ? 3 : 0) + (note ? (inherited.has(note.id) ? 2 : 1) : 0);
+    return (note ? (inherited.has(note.id) ? 2 : 1) : 0) * 2 + (hiddenIds.has(row.sourceId) ? 1 : 0);
   };
   const resolved = new Map<string, Candidate>();
   const branchChatIds = new Map<string, Set<string>>();
+  const hiddenCopies = new Map<string, Set<string>>();
   for (const row of rows) {
     // ponytail: branch chat records share summary entry identity but keep
     // distinct chat ids; keep the first identical chat-summary candidate so
@@ -724,10 +727,19 @@ function resolvePreviewCandidates(
     if (!previous || rank(row) > rank(previous)) resolved.set(key, row);
     if (row.provenance.kind === "chat_transcript")
       branchChatIds.set(key, (branchChatIds.get(key) ?? new Set()).add(row.provenance.sourceId));
+    // Hiding any copy hides the merged row, whichever copy represents it.
+    if (hiddenIds.has(row.sourceId)) hiddenCopies.set(key, (hiddenCopies.get(key) ?? new Set()).add(row.sourceId));
   }
   return [...resolved].map(([key, row]) => {
-    const chatIds = branchChatIds.get(key);
-    return chatIds ? { ...row, branchChatIds: [...chatIds] } : row;
+    const chatIds = branchChatIds.get(key),
+      hidden = hiddenCopies.get(key);
+    return chatIds || hidden
+      ? {
+          ...row,
+          ...(chatIds ? { branchChatIds: [...chatIds] } : {}),
+          ...(hidden ? { hiddenSourceIds: [...hidden] } : {}),
+        }
+      : row;
   });
 }
 
@@ -1826,6 +1838,7 @@ function previewSample(row: Candidate, note: LtmNote | undefined) {
     snippet: row.sourceText.length > 200 ? `${row.sourceText.slice(0, 200)}...` : row.sourceText,
     ...(row.messageRange ? { messageRange: row.messageRange } : {}),
     ...(row.summaryRange ? { summaryRange: row.summaryRange } : {}),
+    ...(row.hiddenSourceIds ? { hiddenSourceIds: row.hiddenSourceIds } : {}),
   };
   return note
     ? {
@@ -1926,8 +1939,8 @@ export async function previewPackageInterop(
         (groupId && getLtmScopeGroupIds(row.scope).includes(groupId) && inherited.has(matchExisting(row)?.id ?? "")),
     );
   }
-  const hiddenCount = listed.filter((row) => hiddenIds.has(row.sourceId)).length,
-    rows = listed.filter((row) => hiddenIds.has(row.sourceId) === (request.hidden ?? false));
+  const hiddenCount = listed.filter((row) => row.hiddenSourceIds).length,
+    rows = listed.filter((row) => Boolean(row.hiddenSourceIds) === (request.hidden ?? false));
   // Only an unfiltered first page of the visible list has seen the whole source, so only it can say which notes lost
   // theirs.
   const outdated =

@@ -1253,6 +1253,9 @@ export default function SourcesWorkspace({
     const couldNotChange = localizeUi("ui.longTermMemory.sourcesworkspace.couldNotChangeHiddenSources");
     const reloadLists = () => invalidateLtmQueries(client, [queryKeys.preview]);
     const gone = new Set(ids);
+    // A merged row can be hidden under another identical copy's id, so showing it shows each hidden copy.
+    const rowById = new Map(rows.map((row) => [row.sourceId, row]));
+    const changedIds = hidden ? ids : [...new Set(ids.flatMap((id) => rowById.get(id)?.hiddenSourceIds ?? [id]))];
     // After a failed batch some of these rows already moved, so none of them stays selected; picking them again retries.
     const deselect = () =>
       setSelections((current) => ({
@@ -1262,7 +1265,7 @@ export default function SourcesWorkspace({
       }));
     setVisibilityBusy(true);
     try {
-      const changed = await setSourcesHidden(visibilitySource, ids, hidden);
+      const changed = await setSourcesHidden(visibilitySource, changedIds, hidden);
       deselect();
       if (focusedFlatSourceId && gone.has(focusedFlatSourceId)) setFocusedFlatSourceId(null);
       await reloadLists();

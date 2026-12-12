@@ -54,6 +54,8 @@ const ltmInteropPreviewSampleBaseSchema = z.object({
     .object({ chatName: z.string().min(1).max(240), label: z.string().min(1).max(80) })
     .strict()
     .optional(),
+  // Hidden rows only: the ids of the identical copies that were hidden. Showing the row shows each of them again.
+  hiddenSourceIds: z.array(z.string().min(1).max(200)).min(1).max(10_000).optional(),
 });
 
 export const ltmInteropPreviewFreshnessSchema = z.enum([

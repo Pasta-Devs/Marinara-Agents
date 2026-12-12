@@ -98,11 +98,13 @@ async function main() {
       ltmLorebookPreviewResponseSchema,
       ltmSourceDetailsRequestSchema,
     },
+    { setLtmSourcesHidden },
   ] = await Promise.all([
     import("../packages/long-term-memory/src/engine/packages/server/src/services/long-term-memory/package-runtime.ts"),
     import("../packages/long-term-memory/src/engine/packages/server/src/services/long-term-memory/sources/interop.ts"),
     import("../packages/long-term-memory/src/engine/packages/server/src/services/long-term-memory/persistence/storage.ts"),
     import("../packages/long-term-memory/src/engine/packages/shared/src/features/agents/long-term-memory/schema.ts"),
+    import("../packages/long-term-memory/src/engine/packages/server/src/services/long-term-memory/persistence/hidden-sources.ts"),
   ]);
   const dataDir = await mkdtemp(join(tmpdir(), "marinara-ltm-conversation-summary-"));
   const agents = JSON.parse(
@@ -683,6 +685,61 @@ async function main() {
       );
       assert.equal(sharedBranchPreviewAfterImport.samples[0].status, "imported");
       assert.deepEqual(sharedBranchPreviewAfterImport.totals, { matches: 1, ready: 0, imported: 1 });
+
+      // #2731: hiding the other copy hides the merged row, which still reads as the imported sibling, so importing it
+      // from the Hidden tab reuses that note instead of writing a second one.
+      const otherBranchCopy = `${sharedBranchChat.id}:shared-summary`;
+      const ltmRoot = join(dataDir, "long-term-memory");
+      assert.equal(await setLtmSourcesHidden(ltmRoot, "chats", [otherBranchCopy], true), 1);
+      const sharedBranchVisible = await previewPackageInterop(
+        { source: "chats", sourceScope: sharedBranchDestinationScope, limit: 100 },
+        ltmRoot,
+      );
+      assert.deepEqual(sharedBranchVisible.samples, [], "hiding either copy takes the merged row off the list");
+      assert.deepEqual(sharedBranchVisible.totals, { matches: 0, ready: 0, imported: 0, hidden: 1 });
+      const sharedBranchHidden = ltmInteropPreviewResponseSchema.parse(
+        await previewPackageInterop(
+          { source: "chats", sourceScope: sharedBranchDestinationScope, hidden: true, limit: 100 },
+          ltmRoot,
+        ),
+      );
+      assert.deepEqual(
+        sharedBranchHidden.samples.map((sample) => [sample.sourceId, sample.status, sample.hiddenSourceIds]),
+        [[`${sharedBranchSiblingChat.id}:shared-summary`, "imported", [otherBranchCopy]]],
+        "the hidden merged row keeps the imported sibling's note",
+      );
+      const sourceNotesBeforeHiddenImport = (await storage.listNotes({ type: "source" })).length;
+      const hiddenRowImport = await importPackageInterop(
+        {
+          source: "chats",
+          sourceIds: [sharedBranchHidden.samples[0].sourceId],
+          destinationScope: sharedBranchDestinationScope,
+          extract: false,
+          limit: 100,
+        },
+        ltmRoot,
+        new AbortController().signal,
+      );
+      assert.equal(hiddenRowImport.imported.length, 1);
+      assert.ok(
+        hiddenRowImport.imported.every((item) => !item.created),
+        "importing the hidden row writes no new note",
+      );
+      assert.equal((await storage.listNotes({ type: "source" })).length, sourceNotesBeforeHiddenImport);
+      assert.equal(
+        await setLtmSourcesHidden(ltmRoot, "chats", sharedBranchHidden.samples[0].hiddenSourceIds!, false),
+        1,
+      );
+      assert.deepEqual(
+        (
+          await previewPackageInterop(
+            { source: "chats", sourceScope: sharedBranchDestinationScope, limit: 100 },
+            ltmRoot,
+          )
+        ).totals,
+        { matches: 1, ready: 0, imported: 1 },
+        "showing the hidden copy brings the merged row back",
+      );
 
       const duplicateImport = ltmImportSourceNotesResponseSchema.parse(
         await importPackageInterop(
