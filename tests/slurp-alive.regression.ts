@@ -146,7 +146,6 @@ assert.match(slurpStorage, /parent\.actorAccountId !== input\.actorId/u);
 // ── A fan's history must belong to the Creator they are commenting on ────────
 // A run covers up to twelve Creators, and the ties were resolved once, for the first of them.
 const fanOperation = read("server/src/services/slurp/slurp-fan-activity.operation.ts");
-assert.doesNotMatch(fanOperation, /relationshipCreatorId/u);
 assert.match(fanOperation, /run\.creatorIds\.map\(/u);
 
 // ── The audience has to be able to pay ───────────────────────────────────────

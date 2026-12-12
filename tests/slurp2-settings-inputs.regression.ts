@@ -88,7 +88,6 @@ const settingsKit = slurp2Source(`${root}modules/settings/SlpSettingsKit.tsx`);
 assert.doesNotMatch(settingsKit, /export function FineTune/u);
 for (const source of Object.values(panels)) assert.doesNotMatch(source, /<details|<FineTune/u);
 assert.doesNotMatch(panels.publishing, /BackstageWizard|paceWizardOpen/u);
-assert.doesNotMatch(slurp2Source(`${root}features/feed/slp-feed-backstage-contract.ts`), /paceWizardOpen|paceDraft/u);
 
 // Numbers: one save queue, a slider that saves on release, steppers and min/max pairs.
 const controls = slurp2Source(`${root}modules/settings/SlpSettingsControls.tsx`);

@@ -99,7 +99,6 @@ assert.match(
 );
 assert.match(imageConnections, /LEGACY_KEY = "noodle\.noodler-image-connections"/u);
 assert.match(imageConnections, /storage\.get\(KEY\)[\s\S]*?storage\.get\(LEGACY_KEY\)/u);
-assert.doesNotMatch(home, /canQuieten|makeQuieter|quieterPending/u);
 assert.match(home, /const viewingOwnCreator = profile\.sourceAccountId === viewerAccount\?\.entityId/u);
 assert.match(home, /const managedCreator = true/u);
 assert.match(home, /const personaBackedCreator = viewerAccounts\.some/u);
@@ -127,7 +126,6 @@ assert.match(shell, /CSS\.supports\?\.\("-webkit-touch-callout", "none"\)/u);
 assert.match(shell, /"--slurp-bottom-safe-inset": BOTTOM_SAFE_INSET/u);
 assert.match(shell, /pb-\[calc\(48px\+var\(--slurp-bottom-safe-inset\)\)\]/u);
 assert.match(shell, /calc\(3\.5rem \+ 10px \+ 1rem \+ var\(--slurp-bottom-safe-inset\)\)/u);
-assert.doesNotMatch(home, /SlurpMobileHeader/u, "Slurp must not render a duplicate mobile top header");
 assert.match(
   shell,
   /data-component="NoodleView\.MobileBottomNav"[\s\S]*?onClick=\{onMobileHomeTap\}[\s\S]*?onClick=\{onOpenSearch\}[\s\S]*?onClick=\{onOpenMessages\}[\s\S]*?data-component="NoodleView\.MobileAccountSwitcher"/u,

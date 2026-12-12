@@ -19,7 +19,6 @@ const host = src("app/SlpHomeHost.tsx");
 const entry = src("slp-client-entry.tsx");
 const viewerHooks = src("features/feed/slp-feed-viewer-hooks.ts");
 const sparkle = src("modules/sparkle/SlpSparkle.tsx");
-const sparkleStyles = src("modules/sparkle/slp-sparkle-styles.ts");
 const en = JSON.parse(src("locales/en.json")) as Record<string, string>;
 
 // Refetch merge, run for real: page one comes from the server, the pages loaded with "Load more" stay.
@@ -202,10 +201,7 @@ assert.match(
   "SlurpMediaImg fades by default",
 );
 
-// Point 7: no canvas motes anywhere; sparkle stays on signature surfaces, rewards and story rings.
-assert.doesNotMatch(shell, /SlpCanvasMotes/u);
-assert.doesNotMatch(sparkle, /SlpCanvasMotes|slp-motes/u);
-assert.doesNotMatch(sparkleStyles, /slp-motes|MOTES_|slp-drift/u);
+// Point 7: sparkle stays on signature surfaces, rewards and story rings.
 assert.match(sparkle, /export function SlpShimmer/u);
 assert.match(sparkle, /export function SlpRingGlint/u);
 

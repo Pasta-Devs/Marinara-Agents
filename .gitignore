@@ -6,3 +6,6 @@ test-results/
 
 # Python bytecode, written when the declauding scripts in .agents/skills run
 __pycache__/
+
+.DS_Store
+.tmp/

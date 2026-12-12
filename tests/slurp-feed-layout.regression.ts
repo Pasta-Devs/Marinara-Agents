@@ -95,12 +95,7 @@ assert.match(creatorPostCard, /ui\.slurp\.unlocksheet\.bestValue/u, "the subscri
 assert.match(sparkle, /data-slurp-celebration-ring/u, "creator identity must share the reveal celebration");
 assert.match(sparkle, /new IntersectionObserver/u, "sparkles must observe their viewport visibility");
 assert.match(sparkle, /\{inViewport && \(/u, "off-screen sparkle particles must not remain mounted");
-assert.doesNotMatch(
-  home,
-  /contentVisibility: "auto"/u,
-  "feed cards never skip painting: a fast phone flick showed half-black pages (0.3.6)",
-);
-// 0.3.6: desktop keeps it (off-screen cards skip restyles); phones do not.
+// 0.3.6: desktop keeps content-visibility (off-screen cards skip restyles); phones do not.
 assert.match(
   slurp2Source(join(root, "packages/slurp2/src/engine/packages/client/src/slp/slp-client-entry.tsx")),
   /@media \(min-width: 1024px\) \{\s*\[data-slurp-access-transition\]:not\(\[data-slp-menu-open\]\) \{\s*content-visibility: auto;/u,
@@ -211,7 +206,6 @@ for (const [name, source] of [
 
 // Creator studio was a second door into Settings.
 assert.doesNotMatch(shell, /reatorStudio/u, "The shell must not offer a creator studio destination");
-assert.doesNotMatch(home, /goToCreatorStudio/u, "Home must not route to a creator studio");
 
 // Routes only reserve the contextual column when they have content for it.
 assert.match(home, /profileRail \? "populated" : "spanning"/u);

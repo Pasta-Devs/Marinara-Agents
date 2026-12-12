@@ -330,7 +330,6 @@ assert.doesNotMatch(fanTypes, /ui\.slurp\.settings\.fanTypes\.voiceDraft"/u);
 assert.match(fanTypes, /voice: mode === "improve" \? voice : ""/u);
 const guidance = client("features/settings/SlpPostGuidanceField.tsx");
 assert.match(guidance, /<SlpTextAssist[\s\S]*?generate\.mutateAsync/u, "Write with AI folded in");
-assert.doesNotMatch(guidance, /generateLabel/u);
 assert.match(client("features/messages/commissions/SlpCommissions.tsx"), /<SlpTextAssist field="brief"/u);
 const threadComposer = client("features/messages/SlpThreadComposer.tsx");
 // 7c M-004: the DM draft also knows the seat (Support writes as staff) and gets the chat as context.

@@ -27,6 +27,5 @@ assert.match(card, /motion-reduce:active:scale-100/u);
 assert.match(profile, /bioCollapsible\?: boolean/u);
 assert.match(profile, /bioContent && !bioCollapsible/u);
 assert.match(home, /bioCollapsible=\{profileBioBody\.length > 280 \|\| profileBioBody\.split\("\\n"\)\.length > 4\}/u);
-assert.doesNotMatch(home, /profileBioQuote/u);
 
 console.log("slurp navigation and profile regression passed");

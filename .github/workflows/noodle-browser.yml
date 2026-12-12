@@ -10,7 +10,6 @@ on:
       - "artwork/agent-covers/noodle.png"
       - "artwork/agent-covers/slurp2.png"
       - "artwork/sources/noodle-*"
-      - "artwork/sources/slurp-*"
       # NOTE: intentionally NOT triggering on catalog/*.json, package.json,
       # package-lock.json, or scripts/build-feature-packages.mjs. Those are shared
       # across every package — each release regenerates the catalog, can touch the
