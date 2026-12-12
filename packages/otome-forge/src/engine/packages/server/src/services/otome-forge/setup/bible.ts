@@ -10,7 +10,7 @@ import type { Bible, LiId, Pronouns, Unit } from "../../../../../client/src/feat
 import {
   MASK_TELLS_MIN,
   MIN_AGE,
-  SCHOOL_ROLE,
+  isSchoolRole,
   WOUND_STAGE,
 } from "../../../../../client/src/features/otome-forge/shared/bible.js";
 import type { ItemArtDeps } from "../art/outfits.js";
@@ -36,8 +36,8 @@ export function checkBible(
   { pronouns, others, intimacy = true }: BibleContext = {},
 ): Bible | string {
   if (!(bible.age >= MIN_AGE)) return `age must be ${MIN_AGE} or older; this love interest is an adult`;
-  if (SCHOOL_ROLE.test(bible.role)) {
-    return `role must be an adult role, never a school role (got "${bible.role.slice(0, 80)}")`;
+  if (isSchoolRole(bible.role)) {
+    return `role must be an adult role, never a school role; a student must be a university or college student (got "${bible.role.slice(0, 80)}")`;
   }
   // Counted as the editor saves them (trimmed, blank ones dropped); the schema already caps how many there are.
   const tells = bible.mask.tells.map((tell) => tell.trim()).filter(Boolean);

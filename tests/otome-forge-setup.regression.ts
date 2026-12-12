@@ -359,11 +359,21 @@ const text = (messages: CapabilityLanguageModelMessage[]) => messages.map((messa
 test("bible checks: adults only, no school role (a university student is fine), a stage-4 secret; web keys and pronouns follow the cast", () => {
   const others = [{ id: MIR, name: "Mireille" }];
   assert.match(String(checkBible({ ...bible(), age: 17 })), /18 or older/);
-  for (const role of ["high school teacher", "Schoolgirl spy", "a teen prodigy", "Pupil", "High school student"]) {
+  for (const role of [
+    "high school teacher",
+    "Schoolgirl spy",
+    "a teen prodigy",
+    "Pupil",
+    "High school student",
+    // #2735: a student is a school role unless the role says higher education.
+    "Student of the tide academy",
+    "sixth-form student",
+    "Transfer student",
+  ]) {
     assert.match(String(checkBible(bible({ role }))), /never a school role/, role);
   }
   // #2735: a university romance may have student love interests.
-  for (const role of ["University student", "Student of the tide academy", "Graduate student in astronomy"]) {
+  for (const role of ["University student", "college student", "Graduate student in astronomy", "PhD student"]) {
     assert.equal(typeof checkBible(bible({ role })), "object", role);
   }
   assert.equal(typeof checkBible(bible({ role: "Harbour master's clerk" })), "object");

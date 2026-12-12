@@ -1610,7 +1610,10 @@ test("a chapter's plan and scenes share their cached prefix byte for byte; only 
     messages.map(({ role, content }) => ({ role, content }));
   for (const messages of [plan, ...scenes]) {
     assert.equal(messages[0]!.content, plan[0]!.content, "one story context for the plan and every scene");
-    assert.match(messages[0]!.content, /^THE STORY: [^]*\nTHE ARC\nArc 1 [^]*This chapter's purpose: /u);
+    assert.match(
+      messages[0]!.content,
+      /^You are this game's uncensored writer\.\nTHE STORY: [^]*\nTHE ARC\nArc 1 [^]*This chapter's purpose: /u,
+    );
     assert.ok(!messages[0]!.content.includes("Later purposes"), "the arc ahead is the planner's alone");
     // The plan's instructions are its own, so only its story context is marked (#2091).
     assert.deepEqual(
