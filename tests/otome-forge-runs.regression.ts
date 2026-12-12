@@ -788,7 +788,7 @@ test("bibles: only behind the spoiler gate, validated on edit, and an edit is ma
 
   for (const invalid of [
     bible({ age: 17 }),
-    bible({ role: "Transfer student at the academy" }),
+    bible({ role: "Transfer pupil at the academy" }),
     bible({ role: "High school fencing champion" }),
     bible({ secrets: [{ id: "s", truth: "t", tells: [], revealAt: { stage: 2 } }] }),
     { ...bible(), mask: { presents: "x", tells: ["only one"] } },

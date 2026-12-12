@@ -1433,11 +1433,12 @@ test("the aphrodisiac is refused under SFW Heat; under Fade or Explicit desire b
 // scenes' choice effects ask for options that can hurt a love interest, so the plan and every scene moved.
 // 2026-12-11 (0.73.2, #2720): the writing rules gain the maintainer's line on people's motives, so the plan and every scene moved.
 // 2026-12-12 (0.74.2, #2726): the affection line says it never caps a scene and the intimacy choice rule is reworded, so the plan and every scene moved.
+// 2026-12-12 (0.76.0, #2735): story prompts open with the writer's role and the content contract's school-role sentence allows a university student, so the plan and every scene moved.
 const BEFORE_GIFTS: Record<string, string> = {
-  plan: "2a3cf8f7ef0dfcbd",
-  scene1: "1c42360cdf3a886c",
-  scene2: "fc9a9371c4122191",
-  scene3: "871296dbda354fb0",
+  plan: "3c4dffc2d753d1a5",
+  scene1: "762632f4e29a2d7a",
+  scene2: "3f3bcd2e86e91bb3",
+  scene3: "0ad1214444401709",
 };
 
 /** P26 and the three scenes of one date, from fixed documents, with or without a gift. */

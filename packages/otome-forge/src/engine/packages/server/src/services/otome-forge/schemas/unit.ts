@@ -2,7 +2,7 @@
 // Otome Forge: the `${R}:unit:${li}` document (a love interest, with his hidden bible)
 // ──────────────────────────────────────────────
 // BibleSchema is the structural check for a bible the model wrote or the player edited (age 18 or over, 3–5 mask
-// tells). S/setup/bible.ts's checkBible adds what needs the whole bible (no school or student role, a secret revealed
+// tells). S/setup/bible.ts's checkBible adds what needs the whole bible (no school role, a secret revealed
 // at stage 4); the bible step and POST .../bible both run it after the schema. The limits live in SH/bible.ts, which
 // the bible editor checks too.
 // A stored bible is read field by field (readFields), so one damaged field keeps its default and not the whole bible.

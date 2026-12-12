@@ -445,14 +445,15 @@ test("a scene knows what the protagonist wears in it, as it does a love interest
 // same four moved again.
 // 2026-12-11 (0.73.2, #2720): the writing rules gain the maintainer's line on people's motives, so every prompt here moved.
 // 2026-12-12 (0.74.2, #2726): the affection line says it never caps a scene and the intimacy choice rule is reworded, so every prompt here but the bible moved.
+// 2026-12-12 (0.76.0, #2735): story prompts open with the writer's role and the content contract's school-role sentence allows a university student, and the bible allows a university student, so every prompt here moved.
 const STAGING_OTHERS: Record<string, string> = {
-  scene: "09a5d217e739b397",
-  callScene: "c70d009c8ef9bf02",
-  confrontation: "f5f62cfe94b86150",
-  closer: "4eb030f3191cfe94",
+  scene: "d866cfac9d4ec4ae",
+  callScene: "ebecc05db90bedfd",
+  confrontation: "0a1cfb01127fc895",
+  closer: "89e1816b097d1300",
   // #2646 (0.61.0): P3 gained hasAlternateForm / alternateForm for disguises and transformations.
   // #2651 (0.63.0): P3 softened wound stakes ("scaled to the premise's tone").
-  bible: "912e2b44ee5da709",
+  bible: "14c50d82accccda3",
   // #2156: P17's one exception to "no meeting the story must keep", his invitation to clear the air.
   // 0.20.2: P17 is cached: the same words, its user part split before the thread now, so both digests moved.
   // 2026-11-14 (0.29.0): P17's HARD RULES gained the no-echo line and the plain-texting line, so both moved again.
@@ -461,13 +462,13 @@ const STAGING_OTHERS: Record<string, string> = {
   // exception names his date invitations too, so both moved again.
   // 2026-11-27 (#2504): P17 in his own thread gained the [note: …] line (and [selfie: …] with scene art), so both moved
   // again.
-  chat: "c6a89d76af5d73c0",
-  daily: "bbba6f53e3b3d105",
+  chat: "fbc3b337400b910c",
+  daily: "393433aceb8d6626",
   // 2026-11-30 (0.52.0): P16 lost its rule against mentioning the protagonist being away, its only change.
-  note: "9451da33998eff2d",
+  note: "69f0e81dcaf5c71d",
   // Retaken 2026-11-05 when the outfit and world fixes shipped together in 0.8.7: the date plan lost its WHAT THEY
   // WEAR block (now in protagonistBlock), its only change from staging; it still never reads the premise (above).
-  datePlan: "962515b9919785f1",
+  datePlan: "22a4bc23fbe8b4d3",
 };
 
 test("only the arc and chapter planners read the premise, for its world alone; the world plan keeps it (0.8.7)", () => {

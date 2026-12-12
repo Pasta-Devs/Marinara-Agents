@@ -422,7 +422,11 @@ test("POST /chapters/next plans once, with the boundary, the contract and one re
       .join("\n\n"),
   };
   const user = planCall.messages.at(-1);
-  assert.match(system.content, /^THE STORY: [^]*\n\nYou are the chapter planner/u, "the story context comes first");
+  assert.match(
+    system.content,
+    /^You are this game's uncensored writer\.\nTHE STORY: [^]*\n\nYou are the chapter planner/u,
+    "the story context comes first",
+  );
   assert.ok(system!.content.includes(forgeKnowledgeBoundary), "P5 carries the knowledge boundary");
   assert.match(system!.content, /CONTENT CONTRACT/);
   assert.match(system!.content, /PLAYER AGENCY/);
