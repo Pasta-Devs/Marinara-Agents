@@ -700,6 +700,7 @@ function resolvePreviewCandidates(
   matchExisting: (row: Candidate) => LtmNote | undefined,
   inherited: ReadonlySet<string>,
   hiddenIds: ReadonlySet<string> = new Set(),
+  matches: (row: Candidate) => boolean = () => true,
 ) {
   // Imported state ranks first, so the row keeps the note an identical copy holds; among equals a hidden copy wins.
   const rank = (row: Candidate) => {
@@ -709,6 +710,8 @@ function resolvePreviewCandidates(
   const resolved = new Map<string, Candidate>();
   const branchChatIds = new Map<string, Set<string>>();
   const hiddenCopies = new Map<string, Set<string>>();
+  // Search runs after the merge, so a hidden copy keeps its row hidden and a match on any copy lists the row.
+  const matched = new Set<string>();
   for (const row of rows) {
     // ponytail: branch chat records share summary entry identity but keep
     // distinct chat ids; keep the first identical chat-summary candidate so
@@ -729,18 +732,21 @@ function resolvePreviewCandidates(
       branchChatIds.set(key, (branchChatIds.get(key) ?? new Set()).add(row.provenance.sourceId));
     // Hiding any copy hides the merged row, whichever copy represents it.
     if (hiddenIds.has(row.sourceId)) hiddenCopies.set(key, (hiddenCopies.get(key) ?? new Set()).add(row.sourceId));
+    if (matches(row)) matched.add(key);
   }
-  return [...resolved].map(([key, row]) => {
-    const chatIds = branchChatIds.get(key),
-      hidden = hiddenCopies.get(key);
-    return chatIds || hidden
-      ? {
-          ...row,
-          ...(chatIds ? { branchChatIds: [...chatIds] } : {}),
-          ...(hidden ? { hiddenSourceIds: [...hidden] } : {}),
-        }
-      : row;
-  });
+  return [...resolved]
+    .filter(([key]) => matched.has(key))
+    .map(([key, row]) => {
+      const chatIds = branchChatIds.get(key),
+        hidden = hiddenCopies.get(key);
+      return chatIds || hidden
+        ? {
+            ...row,
+            ...(chatIds ? { branchChatIds: [...chatIds] } : {}),
+            ...(hidden ? { hiddenSourceIds: [...hidden] } : {}),
+          }
+        : row;
+    });
 }
 
 function resolveImportCandidates(rows: Candidate[]) {
@@ -1921,12 +1927,13 @@ export async function previewPackageInterop(
   // "Hide from list" takes a row off the list only; `hidden: true` lists just those rows.
   const hiddenIds = new Set(request.source === "lorebooks" ? [] : (await readLtmHiddenSources(root))[request.source]);
   const candidateRequest = { ...request, sourceScope, includeOutOfScope: sourceScope !== undefined },
-    found = await candidates(candidateRequest, undefined, pieces),
+    found = await candidates({ ...candidateRequest, query: undefined }, undefined, pieces),
     resolved = resolvePreviewCandidates(
       found.filter((row) => !row.hiddenFromAI && candidateVisibleInScope(row, sourceScope)),
       matchExisting,
       inherited,
       hiddenIds,
+      (row) => matchesQuery(row, request.query),
     );
   // Identical branch pieces are already merged, so a branch keeps the pieces its chat contributed to. It also keeps
   // a parent's imported pieces whose copies it records as hidden: it produces no piece of its own for those messages.

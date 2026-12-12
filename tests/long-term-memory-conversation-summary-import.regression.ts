@@ -708,6 +708,20 @@ async function main() {
         [[`${sharedBranchSiblingChat.id}:shared-summary`, "imported", [otherBranchCopy]]],
         "the hidden merged row keeps the imported sibling's note",
       );
+      // A search that matches only the visible copy still finds the merged row on the Hidden tab, not the list.
+      const siblingSearch = { source: "chats" as const, sourceScope: sharedBranchDestinationScope, query: "sibling" };
+      assert.deepEqual(
+        (await previewPackageInterop({ ...siblingSearch, limit: 100 }, ltmRoot)).samples,
+        [],
+        "searching the visible copy keeps the hidden row off the list",
+      );
+      assert.deepEqual(
+        ltmInteropPreviewResponseSchema
+          .parse(await previewPackageInterop({ ...siblingSearch, hidden: true, limit: 100 }, ltmRoot))
+          .samples.map((sample) => [sample.sourceId, sample.hiddenSourceIds]),
+        [[`${sharedBranchSiblingChat.id}:shared-summary`, [otherBranchCopy]]],
+        "the search finds the merged row on the Hidden tab",
+      );
       const sourceNotesBeforeHiddenImport = (await storage.listNotes({ type: "source" })).length;
       const hiddenRowImport = await importPackageInterop(
         {

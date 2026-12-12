@@ -1246,6 +1246,13 @@ export default function SourcesWorkspace({
     ]);
   };
 
+  // A ticked Hidden row keeps its hidden copies' ids after search or paging takes it out of the current results.
+  const hiddenCopiesById = useRef(new Map<string, string[]>());
+  useEffect(() => {
+    for (const row of previewData?.samples ?? [])
+      if (row.hiddenSourceIds) hiddenCopiesById.current.set(row.sourceId, row.hiddenSourceIds);
+  }, [previewData]);
+
   // "Hide from list" only takes rows off this list: their memories and imports stay as they are.
   const changeSourcesHidden = async (ids: string[], hidden: boolean) => {
     if (source === "lorebooks" || !ids.length || visibilityBusy) return;
@@ -1254,8 +1261,7 @@ export default function SourcesWorkspace({
     const reloadLists = () => invalidateLtmQueries(client, [queryKeys.preview]);
     const gone = new Set(ids);
     // A merged row can be hidden under another identical copy's id, so showing it shows each hidden copy.
-    const rowById = new Map(rows.map((row) => [row.sourceId, row]));
-    const changedIds = hidden ? ids : [...new Set(ids.flatMap((id) => rowById.get(id)?.hiddenSourceIds ?? [id]))];
+    const changedIds = hidden ? ids : [...new Set(ids.flatMap((id) => hiddenCopiesById.current.get(id) ?? [id]))];
     // After a failed batch some of these rows already moved, so none of them stays selected; picking them again retries.
     const deselect = () =>
       setSelections((current) => ({

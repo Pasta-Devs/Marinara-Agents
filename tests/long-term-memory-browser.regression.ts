@@ -14025,6 +14025,12 @@ async function main() {
       // Show in list returns one. The fixture server lists both rows, so this route plays the hidden list.
       {
         const hiddenMessages = new Set<string>();
+        // An identical branch copy of m121 that the list merges into the m121 row.
+        const branchCopy = "chat-long-branch:messages:m121";
+        const hiddenCopies = (row: { sourceId: string }) =>
+          [row.sourceId, ...(row.sourceId.endsWith(":m121") ? [branchCopy] : [])].filter((id) =>
+            hiddenMessages.has(id),
+          );
         const visibilityRequests: { source: string; sourceIds: string[]; hidden: boolean }[] = [];
         const hidePreviewRoute = "**/api/long-term-memory/import/preview";
         const visibilityRoute = "**/api/long-term-memory/import/source-visibility";
@@ -14032,13 +14038,18 @@ async function main() {
           const body = route.request().postDataJSON() ?? {};
           if (body.source !== "messages") return route.continue();
           const listed = await (await route.fetch()).json();
-          const hiddenRows = listed.samples.filter((row: { sourceId: string }) => hiddenMessages.has(row.sourceId));
+          // The fixture server ignores search for messages, and no row here matches one.
+          const found = body.query ? [] : listed.samples;
+          const hiddenRows = found.flatMap((row: { sourceId: string }) => {
+            const hiddenSourceIds = hiddenCopies(row);
+            return hiddenSourceIds.length ? [{ ...row, hiddenSourceIds }] : [];
+          });
           // m121 plays an already imported row, so the Hidden tab mixes new and imported rows.
           const samples = body.hidden
             ? hiddenRows.map((row: { sourceId: string }) =>
                 row.sourceId.endsWith(":m121") ? { ...row, status: "covered" } : row,
               )
-            : listed.samples.filter((row: { sourceId: string }) => !hiddenMessages.has(row.sourceId));
+            : found.filter((row: { sourceId: string }) => !hiddenCopies(row).length);
           return route.fulfill({
             json: {
               ...listed,
@@ -14132,6 +14143,20 @@ async function main() {
           });
           await messagesPreview.locator('[data-ltm-source-status-filter="all"]').click();
           await messageRow("m1").waitFor();
+          await messageRow("m121").waitFor();
+          // A row hidden under its branch copy's id shows that copy, even after a search has taken the ticked row out of
+          // the results.
+          hiddenMessages.add(branchCopy);
+          await hiddenFilter.click();
+          await hiddenTick("m121").check();
+          await page.locator("[data-ltm-source-search]").fill("no source says this");
+          await messageRow("m121").waitFor({ state: "detached" });
+          const shown = page.waitForResponse(visibilityRoute);
+          await messagesPreview.locator('[data-ltm-source-action="show-selected"]').click();
+          await shown;
+          assert.deepEqual(visibilityRequests.at(-1), { source: "messages", sourceIds: [branchCopy], hidden: false });
+          await page.locator("[data-ltm-source-search]").fill("");
+          await messagesPreview.locator('[data-ltm-source-status-filter="all"]').click();
           await messageRow("m121").waitFor();
         } finally {
           await page.unroute(hidePreviewRoute);
