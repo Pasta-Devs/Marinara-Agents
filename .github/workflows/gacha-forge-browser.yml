@@ -24,6 +24,7 @@ on:
       - "tests/package-gacha-forge-audio.e2e.ts"
       - "tests/playwright.package.config.ts"
       - "tests/fixtures/gacha-forge-*.mjs"
+      - "tests/gacha-forge-story-portrait-dom.regression.mjs"
 
 concurrency:
   group: gacha-forge-browser-pr-${{ github.event.pull_request.number }}
@@ -99,6 +100,13 @@ jobs:
           fi
           test "${#suites[@]}" -gt 0
           node scripts/run-package-browser-tests.mjs gacha-forge "${suites[@]}" --workers=2
+
+      # Pull Request Checks installs no browser, so the story portrait regression runs here, in one suite's job.
+      - name: Test story portraits in Chromium and WebKit
+        if: matrix.suite == 'core'
+        run: |
+          npx playwright install --with-deps webkit
+          node tests/gacha-forge-story-portrait-dom.regression.mjs
 
       - name: Upload Gacha Forge browser proof
         if: always()
