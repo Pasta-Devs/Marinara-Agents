@@ -64,7 +64,10 @@ import {
   normalizeChapter,
 } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/schemas/story.ts";
 import { normalizeUnit } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/schemas/unit.ts";
-import { normalizeWorld } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/schemas/world.ts";
+import {
+  PLACES_MAX,
+  normalizeWorld,
+} from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/schemas/world.ts";
 import {
   KEY,
   PNG,
@@ -78,7 +81,10 @@ import {
   until,
   type PaidCall,
 } from "./fixtures/otome-forge-art.ts";
-import { normalizeBeatBody } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/story/beats.ts";
+import {
+  normalizeBeatBody,
+  serveBeat,
+} from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/story/beats.ts";
 import { runForeground } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/generation.ts";
 import {
   KAI,
@@ -357,6 +363,85 @@ test("genuinely different numbered rooms keep separate backgrounds even with ide
   }
   assert.equal(t.paid.length, 2);
   assert.deepEqual(Object.keys((await t.world()).places), ["room-4", "room-5"]);
+});
+
+test("a place first named when the world is full makes room for itself, so Paint never answers 404", async () => {
+  const t = await sceneWorld("r-bglimit-aaaaaa");
+  // A long story that has been to as many places as the world may hold: the oldest (recorded first) are unpainted.
+  const many = Object.fromEntries(
+    Array.from({ length: PLACES_MAX }, (_, i) => [
+      placeKey(`Old ${i}`),
+      { name: `Old ${i}`, tags: "somewhere, no humans" },
+    ]),
+  );
+  await t.store.updateDoc(runDocTarget("world", worldId(t.runId)), normalizeWorld, (world) => ({
+    ...world,
+    places: many,
+  }));
+  const written = await t.write(0, { places: [{ name: "New Pier", tags: "harbour, no humans" }], cg: undefined });
+  const places = (await t.world()).places;
+  assert.equal(Object.keys(places).length, PLACES_MAX, "the world stays bounded");
+  assert.ok(Object.hasOwn(places, placeKey("New Pier")), "the place this scene names is recorded");
+  assert.ok(!Object.hasOwn(places, placeKey("Old 0")), "the oldest place it does not name made room");
+  assert.ok(Object.hasOwn(places, placeKey("Old 1")));
+  assert.equal(places[placeKey("New Pier")]?.art?.state, "ready", "and it paints as any new place");
+  assert.equal(t.paid.length, 1);
+  const tap = await t.call("POST", "/runs/:run/art/place", { place: "New Pier" });
+  assert.equal(tap.status, 200, JSON.stringify(tap.body));
+  assert.equal(tap.body.place.name, "New Pier");
+  assert.equal(written.places[0]?.name, "New Pier");
+});
+
+test("a served scene records a place the story no longer holds, so Paint works again", async () => {
+  const t = await sceneWorld("r-bgrepair-aaaaaa", {
+    runKey: "r-bgrepair-aaaaaa",
+    images: { expressions: false, ask: true },
+  });
+  await saveBeat(t.store, t.runId, beat(0, { cg: undefined }));
+  // The chapter is finished: reading it again used to prepare nothing, so a lost place stayed lost.
+  await t.store.updateDoc(runDocTarget("state", stateId(t.runId)), normalizeState, (state) => ({
+    ...state,
+    chapters: { ...state.chapters, [KEY]: { beatsRead: 3, completed: "2026-10-28T10:00:00.000Z", applied: [] } },
+  }));
+  assert.equal(Object.keys((await t.world()).places).length, 0);
+  const art = createOtomeArt(t.deps);
+  try {
+    await serveBeat({ ...t.deps, art }, t.runId, KEY, 0, { debugMode: false });
+  } finally {
+    art.dispose();
+  }
+  const place = (await t.world()).places[placeKey("The Lamp Room")];
+  assert.equal(place?.art?.state, "waiting-consent", "recorded by the served scene, waiting for its tap");
+  assert.equal(t.paid.length, 0, "serving a scene already read pays for nothing");
+  const tap = await t.call("POST", "/runs/:run/art/place", { place: "The Lamp Room" });
+  assert.equal(tap.status, 200, JSON.stringify(tap.body));
+  assert.equal(tap.body.place.art.state, "ready");
+  assert.equal(t.paid.length, 1);
+});
+
+test("an ended story records a lost place without painting it, and its Paint still works", async () => {
+  const t = await sceneWorld("r-bgendrepair-aaaaaa", {
+    runKey: "r-bgendrepair-aaaaaa",
+    images: { expressions: false },
+  });
+  await saveBeat(t.store, t.runId, beat(0, { cg: undefined }));
+  await t.store.updateDoc(runDocTarget("state", stateId(t.runId)), normalizeState, (state) => ({
+    ...state,
+    ended: { at: "2026-10-28T10:00:00.000Z" },
+  }));
+  const art = createOtomeArt(t.deps);
+  try {
+    await serveBeat({ ...t.deps, art }, t.runId, KEY, 0, { debugMode: false });
+  } finally {
+    art.dispose();
+  }
+  const place = (await t.world()).places[placeKey("The Lamp Room")];
+  assert.ok(place, "recorded by the served scene");
+  assert.equal(place.art, undefined, "an ended story paints nothing new by itself");
+  assert.equal(t.paid.length, 0);
+  const tap = await t.call("POST", "/runs/:run/art/place", { place: "The Lamp Room" });
+  assert.equal(tap.status, 200, JSON.stringify(tap.body));
+  assert.equal(tap.body.place.art.state, "ready");
 });
 
 test("registration-only preparation preserves consent and failed records; disposal stops queued payment", async () => {

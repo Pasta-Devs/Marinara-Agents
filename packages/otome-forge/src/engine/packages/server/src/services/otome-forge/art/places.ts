@@ -19,7 +19,7 @@ import { placeKey } from "../../../../../client/src/features/otome-forge/shared/
 import { runForeground } from "../generation.js";
 import { OtomeForgeError } from "../http.js";
 import { runDocTarget, worldId } from "../ids.js";
-import { PLACES_MAX, normalizeWorld } from "../schemas/world.js";
+import { makeRoom, normalizeWorld } from "../schemas/world.js";
 import { GALLERY_REF_PREFIX, imageConnectionFor, worldStyle } from "./image-client.js";
 import { libraryMatches } from "./library.js";
 import { type ImagePrompt, SCENE_SIZE, placePrompt } from "../prompts.js";
@@ -78,6 +78,8 @@ export interface PaintOptions {
   active?: () => boolean;
   /** Await only saved registration; paid images continue outside the run's foreground queue. */
   registrationOnly?: boolean;
+  /** Record the places and paint nothing (an ended story): their Paint then works, and no image is paid for. */
+  recordOnly?: boolean;
 }
 
 /** What an automatic paint does with a place's record: paint it, leave it waiting for the tap, or leave it be. */
@@ -126,8 +128,9 @@ export async function paintBeatPlaces(
     const record: PlaceArt = existing ? (retag ? { ...existing, tags: place.tags } : existing) : place;
     // #2712: with Use my backgrounds on, a place with no picture is never painted automatically: one with no match
     // (an empty or unreadable library) is recorded as a story without images records it.
-    const action =
-      current.images.library === true && unpictured(current, key)
+    const action = options.recordOnly
+      ? ("keep" as const)
+      : current.images.library === true && unpictured(current, key)
         ? mine && matches.has(key)
           ? ("library" as const)
           : "keep"
@@ -145,8 +148,12 @@ export async function paintBeatPlaces(
     const next = { ...current.places };
     const paints: string[] = [];
     let changed = false;
+    const named = (key: string) => wanted.has(key);
     for (const [key, place] of wanted) {
-      if (!next[key] && Object.keys(next).length >= PLACES_MAX) continue;
+      // A world at its place limit makes room for a place this beat names (S/schemas/world.ts makeRoom). Before, the
+      // place was simply left out, so its scenes showed no background and Paint answered 404 ("No such place in this
+      // story.") for it forever.
+      if (!next[key] && !makeRoom(next, named)) continue;
       const { existing, retag, record, action } = step(current, key, place, releases.has(key));
       if (action === "library") {
         changed = true;
