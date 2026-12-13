@@ -45,7 +45,9 @@ jobs:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          # Old commits hold every zip ever committed: fetch their history, and only the files this job reads.
           fetch-depth: 0
+          filter: blob:none
           persist-credentials: false
 
       - name: Set up Node.js

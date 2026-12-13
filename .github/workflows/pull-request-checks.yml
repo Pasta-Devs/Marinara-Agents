@@ -25,10 +25,12 @@ jobs:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          # The whitespace check below needs only the merge commit and its first parent (current staging, which strict
-          # mode keeps up to date). Full history is fetched because it is faster than a shallow fetch here, where
-          # artifacts/ holds 2.5 GB of package zips that this job validates (#2244).
+          # Every commit and tree, but only the file contents a command reads: the checked-out tree, with the zips
+          # validate-catalog.mjs checks. Git downloads the rest on demand: the whitespace check's parent files, main's
+          # catalogs and the old zips host-storage-key-gate reads. Full history without the filter downloads every zip
+          # ever committed.
           fetch-depth: 0
+          filter: blob:none
           persist-credentials: false
 
       - name: Set up Node.js
