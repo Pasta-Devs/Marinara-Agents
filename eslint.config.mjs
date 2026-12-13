@@ -24,7 +24,8 @@ const clientFiles = [
   "packages/gacha-forge/src/{*-client,*-en,audio-story,browser-presentation,home-presentation,material-navigation,story-entry,unit-notifications}.mjs",
   "sources/forge-kit/voice-picking.mjs",
 ];
-const serverFiles = [
+// scripts/check-node-imports.mjs reads this list too, to tell the files that may import Node built-ins from the rest.
+export const serverFiles = [
   "packages/*/src/engine/packages/server/**",
   "sources/host-runtime-overlay/**",
   // A bundle-patches.json pastes these into server.mjs, or only package servers import them.
