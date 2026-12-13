@@ -12,6 +12,33 @@ const maintainedSourceFiles = [
   "eslint.config.mjs",
 ];
 
+// Where each file runs. A package's client code ends up in client.js, which runs in the Engine's page, and its server
+// code in server.mjs, which runs in the Engine's Node process. Code that goes into both bundles, and any package file
+// not listed here, may use only the globals both have. Scripts and tests run in Node.
+const clientFiles = [
+  "packages/*/src/engine/packages/client/**",
+  "sources/host-client-overlay/**",
+  // scripts/build-{beholder,pixelforge,quartermaster}-package.mjs concatenate these into client.js.
+  "packages/{beholder,pixelforge,quartermaster}/src/**",
+  // Gacha Forge's bundle-patches.json pastes these into its client.js; Otome Hearth's client imports the kit one too.
+  "packages/gacha-forge/src/{*-client,*-en,audio-story,browser-presentation,home-presentation,material-navigation,story-entry,unit-notifications}.mjs",
+  "sources/forge-kit/voice-picking.mjs",
+];
+const serverFiles = [
+  "packages/*/src/engine/packages/server/**",
+  "sources/host-runtime-overlay/**",
+  // A bundle-patches.json pastes these into server.mjs, or only package servers import them.
+  "packages/gacha-forge/src/{*-server,*-adapter,achievement-progress,formation-combat-legacy,story-memory-shared,weapon-eligibility}.mjs",
+  "sources/forge-kit/{*-server,audio-prompts,character-card-context,engine-local-auth,image-avatar-references,shared-token-estimator,story-memory,story-memory-integration}.mjs",
+];
+// no-undef is off for TypeScript, so package TypeScript names the other runtime's globals instead.
+const nodeOnlyGlobals = Object.keys(globals.node)
+  .filter((name) => !Object.hasOwn(globals.browser, name))
+  .map((name) => ({ name, message: "Client code runs in the browser, which has no such global." }));
+const browserOnlyGlobals = Object.keys(globals.browser)
+  .filter((name) => !Object.hasOwn(globals.node, name))
+  .map((name) => ({ name, message: "Server code runs in Node, which has no such global." }));
+
 export default tseslint.config(
   {
     ignores: [
@@ -28,11 +55,38 @@ export default tseslint.config(
     languageOptions: {
       ecmaVersion: "latest",
       sourceType: "module",
-      globals: {
-        ...globals.browser,
-        ...globals.node,
-      },
+      globals: globals["shared-node-browser"],
     },
+  },
+  { files: clientFiles, languageOptions: { globals: globals.browser } },
+  {
+    files: [...serverFiles, "scripts/**", "tests/**", "eslint.config.mjs"],
+    languageOptions: { globals: globals.node },
+  },
+  {
+    // Playwright runs these files' page.evaluate callbacks in a browser page.
+    files: [
+      "scripts/build-store.mjs",
+      "tests/beholder-ui-parity.e2e.mjs",
+      "tests/beholder-ui.e2e.mjs",
+      "tests/gacha-forge-story-portrait-dom.regression.mjs",
+    ],
+    languageOptions: { globals: globals.browser },
+  },
+  {
+    // Shared code may use neither runtime's own globals; the next two let client and server code use their own.
+    files: ["packages/*/src/**/*.{ts,tsx}", "sources/*-overlay/**/*.{ts,tsx}"],
+    rules: { "no-restricted-globals": ["error", ...nodeOnlyGlobals, ...browserOnlyGlobals] },
+  },
+  {
+    files: clientFiles,
+    ignores: ["**/*.{js,mjs}"],
+    rules: { "no-restricted-globals": ["error", ...nodeOnlyGlobals] },
+  },
+  {
+    files: serverFiles,
+    ignores: ["**/*.{js,mjs}"],
+    rules: { "no-restricted-globals": ["error", ...browserOnlyGlobals] },
   },
   {
     files: ["**/*.{js,mjs}"],

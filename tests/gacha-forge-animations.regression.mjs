@@ -1375,9 +1375,9 @@ try {
       false,
       "a mismatched poster settles the generating indicator into the still-image notice",
     );
-    document.visibilityState = "hidden";
+    globalThis.document.visibilityState = "hidden";
     stale.host._forgeBannerAnimation.onVisibility();
-    document.visibilityState = "visible";
+    globalThis.document.visibilityState = "visible";
     stale.host._forgeBannerAnimation.onVisibility();
     wireForgeBannerAnimation(stale.host);
     const remounted = new Element("art");
@@ -1463,7 +1463,7 @@ try {
       await wait();
       const clip = interrupted.target.children[0];
       if (interruption === "hidden") {
-        document.visibilityState = "hidden";
+        globalThis.document.visibilityState = "hidden";
         interrupted.host._forgeBannerAnimation.onVisibility();
       } else if (interruption === "offscreen") intersect(false);
       else interrupted.chips.querySelector("pause").onclick();
@@ -1485,7 +1485,7 @@ try {
         `${interruption}: expected interruption does not report a playback failure`,
       );
       if (interruption === "hidden") {
-        document.visibilityState = "visible";
+        globalThis.document.visibilityState = "visible";
         interrupted.host._forgeBannerAnimation.onVisibility();
       } else if (interruption === "offscreen") intersect(true);
       else interrupted.chips.querySelector("pause").onclick();
