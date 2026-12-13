@@ -46,6 +46,12 @@ jobs:
         with:
           languages: ${{ matrix.language }}
           build-mode: none
+          # tests/ (package regressions, browser suites and their fixtures) and scripts/tests/ (script regressions)
+          # are test code that never ships. They are about a fifth of the files the JavaScript scan extracts.
+          config: |
+            paths-ignore:
+              - tests
+              - scripts/tests
 
       - name: Analyze
         uses: github/codeql-action/analyze@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5
