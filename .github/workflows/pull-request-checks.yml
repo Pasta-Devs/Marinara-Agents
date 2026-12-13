@@ -53,6 +53,7 @@ jobs:
         run: |
           node scripts/run-parallel.mjs <<'COMMANDS'
           node scripts/tests/typecheck-packages-missing-tsc.regression.mjs
+          node scripts/tests/node-imports.regression.mjs
           npm run test:security
 
           # Calls: autoplay recovery, speech-to-text server fallback and speech queue, mic clips and media uploads,

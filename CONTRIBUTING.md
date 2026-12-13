@@ -225,6 +225,8 @@ git diff --check
 
 `npm run check` verifies Prettier formatting and ESLint rules for package-owned source, repository scripts, and tests. Use `npm run format` to apply Prettier. Generated bundles, artifacts, catalogs, and captured Engine snapshots are excluded; rebuild those through their owning scripts instead of formatting them by hand.
 
+`npm run check` also runs `scripts/check-node-imports.mjs`, because the native Marinara Engine app may run package code without Node (#2740). Code that ends up in a package's `client.js`, or in both of its bundles, may not import Node's built-in modules. A package server file may import only the built-ins `scripts/server-node-imports.txt` lists for it. The checker and `serverFiles` in `eslint.config.mjs` say which files are server files. The list is meant to shrink: use a web-standard API or a helper in a listed file before you add a line, and give the reason in the pull request when you do. When a file stops importing a built-in, remove it from the list in the same pull request.
+
 Catalog validation verifies every versioned lane and the legacy alias, package count and identity, Engine compatibility, categories, README coverage, package manifests, permissions, entrypoints, declared file hashes and sizes, ZIP checksums and contents, generated JavaScript syntax, runtime registration, and package-specific contracts.
 
 ### Localizing package metadata
