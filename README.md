@@ -88,6 +88,7 @@ The current Character Tracker, Custom Tracker, Inventory Tracker and World State
 | Illustrator | [`illustrator`](packages/illustrator/manifest.json) | Creates images and videos, with optional automatic Roleplay backgrounds for new scene locations. |
 | Immersive HTML | [`html`](packages/html/manifest.json) | Adds HTML/CSS/JS visual effects to AI messages. |
 | Music DJ | [`spotify`](packages/spotify/manifest.json) | Plays music that fits the mood of the story, from Spotify, YouTube, or your own Game Assets music. |
+| Procedural Music | [`procedural-music`](packages/procedural-music/manifest.json) | Composes an endless soundtrack with Web Audio instead of playing files, with Music DJ picking the mood and Game Mode changing it for combat and calm scenes. |
 | Storyboard | [`storyboard`](packages/storyboard/manifest.json) | Turns Game and Roleplay scenes into storyboards of still images or short animations. |
 
 ### Characters come alive

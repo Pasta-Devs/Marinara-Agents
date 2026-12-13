@@ -140,6 +140,10 @@
       "section": "games",
       "tagline": "Texas Hold'em with your characters."
     },
+    "procedural-music": {
+      "section": "media",
+      "tagline": "A soundtrack that plays itself."
+    },
     "prose-guardian": {
       "section": "writing",
       "tagline": "Removes repetition and banned words."

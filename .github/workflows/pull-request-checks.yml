@@ -83,6 +83,9 @@ jobs:
           node packages/pixelforge/test-brief.mjs
           node tests/pixelforge-startup.regression.mjs
 
+          # Procedural Music's plan: Music DJ intents, Game Mode scenes and the per-chat seed.
+          node tests/procedural-music-plan.regression.mjs
+
           # Beholder client bundle contract and host release.
           npx tsx tests/beholder-client-contract.regression.ts
           npx tsx tests/beholder-host-release.regression.ts

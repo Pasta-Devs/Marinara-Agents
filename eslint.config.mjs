@@ -20,6 +20,8 @@ const clientFiles = [
   "sources/host-client-overlay/**",
   // scripts/build-{beholder,pixelforge,quartermaster}-package.mjs concatenate these into client.js.
   "packages/{beholder,pixelforge,quartermaster}/src/**",
+  // scripts/build-procedural-music-package.mjs concatenates these into client.js.
+  "packages/procedural-music/src/**",
   // Gacha Forge's bundle-patches.json pastes these into its client.js; Otome Hearth's client imports the kit one too.
   "packages/gacha-forge/src/{*-client,*-en,audio-story,browser-presentation,home-presentation,material-navigation,story-entry,unit-notifications}.mjs",
   "sources/forge-kit/voice-picking.mjs",
@@ -134,6 +136,17 @@ export default tseslint.config(
         "error",
         { selector: "ImportExpression", message: "Forge kit modules may not use dynamic import()." },
       ],
+    },
+  },
+  {
+    // Procedural Music's client modules are concatenated into one IIFE by
+    // scripts/build-procedural-music-package.mjs, so they share a namespace
+    // that per-file linting cannot see.
+    files: ["packages/procedural-music/src/**/*.js"],
+    languageOptions: {
+      globals: {
+        PM: "readonly",
+      },
     },
   },
   {
