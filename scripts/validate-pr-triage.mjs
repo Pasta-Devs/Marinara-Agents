@@ -156,6 +156,10 @@ export async function validatePullRequestTriage() {
 
   assert.match(approvalEvaluator, /\/orgs\/\$\{encodeURIComponent\(organization\)\}\/memberships\//u);
   assert.match(approvalEvaluator, /\/statuses\/\$\{encodeURIComponent\(headSha\)\}/u);
+  // Both approval jobs check out only this script, so anything else it imported would be missing there.
+  for (const [, specifier] of approvalEvaluator.matchAll(/\b(?:from|import)\s*\(?\s*["']([^"']+)["']/gu)) {
+    assert.match(specifier, /^node:/u, `evaluate-owner-approval.mjs imports ${specifier}; widen both sparse checkouts`);
+  }
 
   const exemptionStep = extractNamedStep(triageWorkflow, "Exempt trusted contributor");
   assert.equal(
