@@ -84,85 +84,15 @@ jobs:
           npx tsx tests/beholder-client-contract.regression.ts
           npx tsx tests/beholder-host-release.regression.ts
 
-          # Quartermaster dialogs, inventory export and the Android local secret; Gacha Forge layout, canonical choices
-          # and reproducible bundles.
+          # Quartermaster dialogs, inventory export and the Android local secret.
           node tests/quartermaster-modal-lifecycle.regression.mjs
           node tests/quartermaster-engine-local-auth.regression.mjs
-          node tests/gacha-forge-location-ids.regression.mjs
-          node tests/gacha-forge-unit-art.regression.mjs
-          node tests/gacha-forge-player-choices.regression.mjs
-          node tests/gacha-forge-preforge-art.regression.mjs
-          node tests/gacha-forge-story-cancel.regression.mjs
-          node tests/gacha-forge-story-cancel-server.regression.mjs
-          node tests/gacha-forge-story-cancel-package.regression.mjs
-          node tests/gacha-forge-background-unlocks.regression.mjs
-          node tests/gacha-forge-background-witness-client.regression.mjs
-          node tests/gacha-forge-background-package.regression.mjs
-          node tests/gacha-forge-audio.regression.mjs
-          node tests/gacha-forge-persona-voices.regression.mjs
-          node tests/gacha-forge-animation-diagnostics.regression.mjs
-          node tests/gacha-forge-animations.regression.mjs
-          node tests/gacha-forge-vigor-clock.regression.mjs
-          node tests/gacha-forge-music-prompts.regression.mjs
-          node tests/gacha-forge-achievements.regression.mjs
-          node tests/gacha-forge-bundle-rebuild.regression.mjs
-          node tests/forge-kit-options.regression.mjs
-          node tests/forge-kit-image-references.regression.mjs
-          node tests/forge-kit-engine-local-auth.regression.mjs
-          node tests/gacha-forge-story-memory.regression.mjs
-          node tests/gacha-forge-story-memory-integration.regression.mjs
-          node tests/gacha-forge-story-reset-barrier.regression.mjs
-          node tests/gacha-forge-chapter-regeneration.regression.mjs
-          node tests/gacha-forge-chapter-regeneration-client.regression.mjs
-          node tests/gacha-forge-chapter-regeneration-package.regression.mjs
-          node tests/gacha-forge-formation-combat.regression.mjs
-          node tests/gacha-forge-formation-balance.regression.mjs
-          node tests/gacha-forge-formation-routes.regression.mjs
-          node tests/gacha-forge-formation-migration.regression.mjs
-          node tests/gacha-forge-formation-package.regression.mjs
-          node tests/gacha-forge-formation-generation.regression.mjs
-          node tests/gacha-forge-generation-budget.regression.mjs
-          node tests/gacha-forge-generation-capacity-client.regression.mjs
-          node tests/gacha-forge-formation-voices.regression.mjs
-          node tests/gacha-forge-formation-voices-sdk.regression.mjs
-          node tests/gacha-forge-formation-voice-file.regression.mjs
-          node tests/gacha-forge-proactive-messages.regression.mjs
-          node tests/gacha-forge-proactive-messages-client.regression.mjs
-          node tests/gacha-forge-proactive-messages-sdk.regression.mjs
-          node tests/gacha-forge-seasonal-events.regression.mjs
-          node tests/gacha-forge-seasonal-events-client.regression.mjs
-          node tests/gacha-forge-seasonal-events-media.regression.mjs
-          node tests/gacha-forge-seasonal-events-package.regression.mjs
-          node tests/gacha-forge-seasonal-admission.regression.mjs
-          node tests/gacha-forge-seasonal-formation.regression.mjs
-          node tests/gacha-forge-seasonal-replay-package.regression.mjs
-          node tests/gacha-forge-story-memory-fit.regression.mjs
-          node tests/gacha-forge-story-memory-client.regression.mjs
-          node tests/gacha-forge-story-memory-package.regression.mjs
-          node tests/gacha-forge-story-memory-audience.regression.mjs
-          node tests/gacha-forge-background-work.regression.mjs
-          node tests/gacha-forge-play-while-forging.regression.mjs
-          node tests/gacha-forge-battle-load.regression.mjs
-          node tests/gacha-forge-event-preforge.regression.mjs
-          node tests/gacha-forge-event-choice.regression.mjs
-          node tests/gacha-forge-played-history.regression.mjs
-          node tests/gacha-forge-character-card-context.regression.mjs
-          node tests/gacha-forge-chat-continuity.regression.mjs
-          node tests/gacha-forge-dialogue-cache.regression.mjs
-          node tests/gacha-forge-image-avatar-references.regression.mjs
-          node tests/gacha-forge-soundtracks.regression.mjs
-          node tests/gacha-forge-story-expressions.regression.mjs
-          node tests/gacha-forge-story-expressions-safety.regression.mjs
-          node tests/gacha-forge-story-presentation.regression.mjs
-          node tests/gacha-forge-time-zone.regression.mjs
-          node tests/gacha-forge-browser-presentation.regression.mjs
-          node tests/gacha-forge-combat-dialogue.regression.mjs
-          node tests/gacha-forge-enemy-encounters.regression.mjs
-          node tests/gacha-forge-material-navigation.regression.mjs
-          node tests/gacha-forge-story-bosses.regression.mjs
-          node tests/gacha-forge-summon-rates.regression.mjs
-          node tests/gacha-forge-unit-notifications.regression.mjs
-          node tests/gacha-forge-upgrade-assists.regression.mjs
+
+          # Every Gacha Forge and forge-kit regression, by name, so a new file runs without a line here.
+          # gacha-forge-story-portrait-dom opens Chromium and WebKit, which this job does not install; the Gacha Forge
+          # browser workflow runs it.
+          node --test "tests/gacha-forge-!(story-portrait-dom).regression.mjs"
+          node --test "tests/forge-kit-*.regression.mjs"
 
           # Blackjack and Wordle rules against the server bundles the packages ship, and the package copy of the
           # Engine's character hooks reading every page of the character list (#2318).
@@ -249,10 +179,13 @@ jobs:
           # agent definitions and generation prompts to the Engine's Capability API 1.73 contract.
           node scripts/tests/avatar-package.regression.mjs
 
-          # World Maps UI contracts and location limit.
+          # World Maps UI contracts, the location limit, map JSON repair, portable lore, rejected artwork and
+          # shared-world names. The World Maps regressions that need an Engine checkout run in world-maps-engine.yml.
           node tests/world-maps-ui-contract.regression.mjs
-          npx tsx --tsconfig tests/tsconfig.regressions.json tests/map-location-limit.regression.ts
+          npx tsx --tsconfig tests/tsconfig.regressions.json --test "tests/map-*.regression.ts"
           npx tsx --tsconfig tests/tsconfig.regressions.json tests/world-maps-story-location-trail.regression.ts
+          npx tsx tests/location-artwork.regression.ts
+          npx tsx tests/shared-world-naming.regression.ts
 
           # Every Noodle regression, by name, so a new tests/noodle-*.regression.ts file runs without a line here.
           # None of them needs an Engine checkout.
@@ -274,15 +207,10 @@ jobs:
           npx tsx tests/long-term-memory-debug-activity.regression.ts
           npx tsx tests/long-term-memory-onboarding-progress.regression.ts
 
-          # Story Writer storage, prompt assembly, Redo's record, Markdown round trips, the reader's page geometry and
-          # the Cast following Engine library changes (that one needs an Engine checkout for React Query and skips
-          # without one).
-          npx tsx tests/story-writer-store.regression.ts
-          npx tsx tests/story-writer-prompt.regression.ts
-          npx tsx tests/story-writer-redo.regression.ts
-          npx tsx tests/story-writer-markdown.regression.ts
-          npx tsx tests/story-writer-reader-layout.regression.ts
-          npx tsx tests/story-writer-engine-resources.regression.ts
+          # Every Story Writer regression, by name. story-writer-engine-resources needs an Engine checkout for React
+          # Query and skips without one. story-writer-reader-pictures lays pictures out in Chromium and WebKit, which
+          # this job does not install; the Story Writer browser workflow runs it.
+          npx tsx --test "tests/story-writer-!(reader-pictures).regression.ts"
 
           # Pull request gate topology and the owner approval evaluator.
           node scripts/validate-pr-triage.mjs
