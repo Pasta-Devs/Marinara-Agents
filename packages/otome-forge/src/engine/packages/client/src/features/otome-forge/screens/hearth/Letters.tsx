@@ -1,8 +1,6 @@
-// ──────────────────────────────────────────────
 // Otome Hearth: the letters guests leave at her home (#2542). Today's letter while it waits, sealed, with what
 // opening it costs; the letter being read, on paper, with the drawing that came with it; and every earlier letter to
 // read again.
-// ──────────────────────────────────────────────
 // Routes (S/routes/hearth.ts). POST /runs/:run/hearth/letters/open → {letter}: ONE model call writes the waiting
 // letter the first time (never before she asks), and the same letter is read back after. One request at a time from
 // this page; a failure stores nothing, the letter still waits, and it is asked for again only on a tap. Reading a kept

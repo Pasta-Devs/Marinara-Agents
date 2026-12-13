@@ -1,7 +1,5 @@
-// ──────────────────────────────────────────────
 // Otome Forge: the story memory's status (GET /runs/:run/memory/status) and its Retry (POST .../memory/retry), shared
 // by the banner on every screen of a story (components/MemoryBanner.tsx) and Settings' MemorySection
-// ──────────────────────────────────────────────
 // Polled as lib/memory-notice.ts memoryPollMs says: fast only while a retry runs (or upkeep runs with Settings' memory
 // section open, `watching`), so a summary that fails in the background (after a date, a message thread, a scene's
 // recall) shows within half a minute; the reader asks again as a chapter ends, and a saved setting (a new connection)

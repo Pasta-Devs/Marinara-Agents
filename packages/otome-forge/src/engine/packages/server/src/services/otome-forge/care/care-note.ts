@@ -1,11 +1,9 @@
-// ──────────────────────────────────────────────
-// Otome Forge: the Caring message (plan M6 "Server", §1.9 privacy invariants)
-// ──────────────────────────────────────────────
+// Otome Forge: the Caring message and its privacy rules
 // POST .../care-note answers a Caring message press with one note from a love interest. A request that carries the
 // client's single care line sends it to the model (P27). The tracker's mode, in the browser, is the only switch: with
 // "Keep it off the model", or the tracker off, the browser sends no request and picks a comfort line itself
-// (C/components/CaringMessage.tsx), and no debug setting holds a line back (#2586, the maintainer's decision of
-// 2026-12-02). A request with no line (this client sends none), with no bible yet, or whose P27 fails is answered with
+// (C/components/CaringMessage.tsx), and no debug setting holds a line back (#2586).
+// A request with no line (this client sends none), with no bible yet, or whose P27 fails is answered with
 // one of his pre-written comfort lines (unit.lines.fixed.comfort, written for every love interest as generic rough-day
 // comfort), or null when those do not exist yet, so the client shows a catalog comfort line.
 //

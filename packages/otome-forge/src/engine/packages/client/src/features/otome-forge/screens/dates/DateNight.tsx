@@ -1,8 +1,6 @@
-// ──────────────────────────────────────────────
-// Otome Forge: a date (plan M5; #2303, dates won from Wish). Who's coming, and what she wears; the date's scenes in the
+// Otome Forge: a date (#2303, dates won from Wish). Who's coming, and what she wears; the date's scenes in the
 // reader (one choice each, scored in secret against what they like); then how it went: what landed with them, their
 // last words, what it earned, and a keepsake that paints only when the player asks for it.
-// ──────────────────────────────────────────────
 // #2303: Date Night is no longer started. A date is won on Wish's Dates banner (an item: its title, premise, place and
 // scenes) and opened here from Wish, or from the Album's Dates tab, as `{item}`; an earlier date, of either kind, is
 // opened as `{key}` to go on with it or count it. For a won date the player picks whom to take: one love interest or

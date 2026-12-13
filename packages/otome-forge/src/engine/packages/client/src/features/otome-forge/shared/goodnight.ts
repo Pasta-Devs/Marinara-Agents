@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
 // Otome Hearth: Goodnight (#2587): its level, its length and its wire shapes
-// ──────────────────────────────────────────────
 // Pure TypeScript shared by both bundles. A goodnight is an ASMR the love interest on Home gives the protagonist as they
 // go to bed: only he speaks, there is no narration and the protagonist says nothing. It opens at affection level
 // GOODNIGHT_LEVEL with him, and never while a rupture stands between them (the server refuses both with 409 `locked`).
@@ -16,7 +14,7 @@
 //   a sound line   { speaker: "", text: "…", sound: <the words inside the brackets>, haptic? }
 import type { LiId, Segment } from "./api-types";
 
-/** The affection level with a love interest at which their goodnight opens (the maintainer's, 2026-12-02). */
+/** The affection level with a love interest at which their goodnight opens. */
 export const GOODNIGHT_LEVEL = 5;
 
 /** Whether a love interest at this affection level gives a goodnight. A rupture locks it too, which is checked apart. */

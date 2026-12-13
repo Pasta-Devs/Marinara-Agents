@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
 // Otome Hearth: bible growth (#2689): what a story arc changed in the cast, written into their bibles
-// ──────────────────────────────────────────────
 // A bible is written at setup, and until this nothing but the player's own edit ever changed one, so nobody grew. When
 // an arc has ended and the player picks the next (S/story/chapters.ts startArc), ONE call on the Planning connection
 // reads the world, the arc that ended, every love interest's bible, the protagonist's when they have one, and the story
@@ -21,7 +19,7 @@
 // here paints: portraits stay as they are, and a changed alternate form's item keeps its picture and its spoiler.
 // ponytail: a field can change or be added, never taken away, so an alternate form the arc ended stays in the bible.
 // Taking one away removes its Wardrobe item and its painted picture, which nothing here may do unasked; the upgrade
-// path is a removal the reply names and the record carries, once the maintainer wants the arc to do that.
+// path is a removal the reply names and the record carries, once the arc is meant to do that.
 // The player is told nothing: Your cast reads the units, so it shows the bibles as they are now.
 import { isDeepStrictEqual } from "node:util";
 import type { ForgeMemoryContext } from "@forge-kit/story-memory-fit.mjs";

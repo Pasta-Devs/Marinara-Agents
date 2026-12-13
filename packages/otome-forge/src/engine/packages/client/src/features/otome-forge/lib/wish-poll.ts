@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
 // Otome Hearth: Wish reads its view again while a welcome banner is owed (#2584), the pure half
-// ──────────────────────────────────────────────
 // A welcome banner owed and not being written may still be written by its own background job (S/wish/banners.ts
 // startWelcomeBanner), which waits for an idle narration connection and backs off up to 5 min. Nothing tells an open
 // Wish screen when that job starts or lands, so screens/wish/WishScreen.tsx useWish reads the view again every

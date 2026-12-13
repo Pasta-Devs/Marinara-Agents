@@ -1,8 +1,6 @@
-// ──────────────────────────────────────────────
-// Otome Forge: what Wish, the Wardrobe and the Album share about items (M4): their queries, an item's first open, and
+// Otome Forge: what Wish, the Wardrobe and the Album share about items: their queries, an item's first open, and
 // a tap that paints (an item's art, a banner's, a couple set's pair portrait, a Shop figurine's, #2138, a Tarot card's,
 // #2151), and the request id a wish or a Shop purchase (#2128) keeps until it is answered.
-// ──────────────────────────────────────────────
 // Routes: POST /runs/:run/items/:item/open → ItemOpenResult (S/routes/items.ts) writes a Memory's Character Story, a
 // Moment or a first-wear beat and paints its art, once (#2583: and first the look of a costume that has none, 1 model
 // call, SH/costumes.ts); the server holds the paint for a tap under Ask before painting or the Engine's prompt
@@ -111,7 +109,7 @@ export function useMarkSeen(runKey: string) {
       .catch((error: unknown) => console.warn("Otome Hearth could not mark an item seen", error))
       .finally(() => {
         // The run view and the screen are read again, never written from this answer: two seen in quick succession
-        // may answer out of order (Dottore on #2204), and a read sent before the write must not leave its dot. A failed
+        // may answer out of order (#2204), and a read sent before the write must not leave its dot. A failed
         // request brings the dot back. A later click may send again (the route is idempotent) should one still show.
         sent.current.delete(id);
         void queryClient.invalidateQueries({ queryKey: runQueryKey(runKey) });

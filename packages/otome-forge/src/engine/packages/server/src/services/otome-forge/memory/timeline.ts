@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
 // Otome Hearth: the story's timeline (#2066), the one summary every story prompt carries
-// ──────────────────────────────────────────────
 // The kit keeps one record per chapter (its detail summary, written once) and asks Otome to fold each new record into
 // its overview (S/memory/memory.ts summarize). Otome's overview is this timeline: a condensed head plus the chapter
 // summaries added since, each kept whole and in story order. A new summary is only appended, which costs no model call;
@@ -10,12 +8,12 @@
 // (4,300 at the default), and appending goes on. A size lowered in Settings condenses a timeline already past it
 // without waiting for a new summary, or shortens its head alone when it has nothing to condense (S/memory/memory.ts
 // condenseSaved).
-// #2614 (the maintainer's, 2026-12-03, strict 65%): the story so far is measured as a prompt sends it (`Measure`,
+// #2614 (strict 65%): the story so far is measured as a prompt sends it (`Measure`,
 // S/story/canon.ts storyMeasure: the timeline under its tags, and the blocks the storyline chapters' prompts send beside
 // it, the last Character Story and the home scenes not covered yet), never as saved, and it never goes past its part:
 // a condensing keeps the three newest entries only while the head at its longest (headTokens) and they, with those
 // blocks, stay within it, else two, one or none (keptCount), the rest folded into the head.
-// 0.34.0, the maintainer's rule: the newest chapter goes to the next prompt in full (S/story/canon.ts recallText leaves
+// 0.34.0: the newest chapter goes to the next prompt in full (S/story/canon.ts recallText leaves
 // its entry out of the timeline), and the two before it stay as their summaries where the size holds them, so the last
 // chapters are always remembered better than the head. A head that comes back longer than it may be is shortened, then
 // refused, unless its shortest reply is still shorter than the timeline it condenses: #2614 keeps that one
@@ -37,7 +35,7 @@
 // owed queues the upkeep and saves no chapter context as current), both with the same measure. A head a condensing at
 // this size kept though it came back over its length (`triedAt`, S/memory/memory.ts shortened) owes nothing more at
 // that size: only new canon or another size asks for it again.
-// #2675 (the maintainer's, 2026-12-08: "allow the user to open the saved summaries and edit them. No pinning"): Settings
+// #2675 ("allow the user to open the saved summaries and edit them. No pinning"): Settings
 // → Connections lists what the prompts may send by its summary (savedSummaries: the condensed head, then each chapter's
 // own summary, small memories left out) and saves the player's text for one (editedSummary): a chapter's summary is its
 // record's content, and its entry's text while the timeline holds it whole; one already condensed is part of the head,
@@ -209,7 +207,7 @@ export interface SavedStory {
 
 /**
  * The saved memory document's data (the kit's v1 store, `${R}:memory`) as a SavedStory.
- * 0.34.2 (the maintainer's): while a rebuild runs, prompts read the earlier timeline and what it covered, never the
+ * 0.34.2: while a rebuild runs, prompts read the earlier timeline and what it covered, never the
  * half-rebuilt one. A half-rebuilt timeline covers only its first chapters, so every later chapter went in as its own
  * summary: a 94-chapter story's chapter plan reached 168,875 tokens. The earlier one is `legacyOverview`, or the
  * overview itself before the rebuild's first fold; one with no text leaves the half-rebuilt one in use.

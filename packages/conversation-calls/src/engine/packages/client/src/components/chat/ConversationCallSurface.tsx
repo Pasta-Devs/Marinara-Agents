@@ -2784,7 +2784,7 @@ export function ConversationCallSurface({
     );
 
   // The call belongs to its chat, so the connection switcher and the sticker and emoji settings in the composer change
-  // that chat, never the one open behind the call (D5, Pasta-Devs/Marinara-Agents#1487).
+  // that chat, never the one open behind the call (Pasta-Devs/Marinara-Agents#1487).
   const renderCallComposer = () => (
     <PackageChatScope chatId={session.chatId}>
       <form

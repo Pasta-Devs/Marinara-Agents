@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
 // Story Writer: reader geometry (pure, unit-tested)
-// ──────────────────────────────────────────────
 // Every chapter is a CSS multi-column box whose overflowing columns are its pages, and all chapters sit in one
 // horizontal track. Page p starts at x = p * (W + G), so the column grid lines up with the page grid only when every
 // number here is a whole pixel and the gap between two text columns equals the paper between them: the inner margins
@@ -199,7 +197,7 @@ export function pageAtTrackX(x: number, textWidth: number, gap: number): number 
   return Math.max(0, Math.floor((x + gap / 2) / (textWidth + gap)));
 }
 
-// ── Pictures in a page ──
+// Pictures in a page
 
 /** How a picture sits on a page: beside the text with the text wrapping around it, or alone between paragraphs. */
 export interface IllustrationBox {

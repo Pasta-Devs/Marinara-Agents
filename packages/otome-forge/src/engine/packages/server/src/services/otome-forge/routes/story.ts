@@ -1,9 +1,7 @@
-// ──────────────────────────────────────────────
-// Otome Forge: the story routes (plan M2a "Routes")
-// ──────────────────────────────────────────────
+// Otome Forge: the story routes
 // GET  /runs/:run/story                                        → StoryView
 // POST /runs/:run/arcs {choice, newcomer?, survey?}            → {arc: StoryArcView}: the next arc, once the last has ended
-//                                                                 (#1983 M2/M3: breathing room, the story goes on, or
+//                                                                 (#1983: breathing room, the story goes on, or
 //                                                                 someone new arrives; 0.51.0: `survey`, the player's
 //                                                                 ratings and answers about the arc just finished,
 //                                                                 goes to the arc planner alone and is never stored;
@@ -23,7 +21,7 @@
 //                                                                 question in order, with no model call; 409 `conflict`
 //                                                                 once they are answered or the chapter is finished
 // POST /runs/:run/chapters/:key/beats/:i {rewrite?, reviewImagePrompts?} → {beat, confrontation?: ConfrontationView};
-//                                                                 then the next node is queued (M2b: a confrontation
+//                                                                 then the next node is queued (a confrontation
 //                                                                 node carries its stance game; S/routes/arcs.ts
 //                                                                 takes its stances)
 // POST /runs/:run/chapters/:key/beats/:i/choose {choice, option, own?} → {beat: BeatView, remembered, rememberedBy,
@@ -82,7 +80,7 @@ const SurveyRating = z.number().int().min(1).max(5).optional();
 const SurveyAnswer = z.string().trim().max(SURVEY_ANSWER_MAX).optional();
 const ArcBody = z.object({
   choice: z.enum(ARC_CHOICES),
-  /** M3: who arrives, when the choice is "newcomer". */
+  /** Who arrives, when the choice is "newcomer". */
   newcomer: z
     .union([
       z.object({

@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
-// Otome Forge: Home's numbers and words shared by both bundles (plan M3 "Home server", P15, P16)
-// ──────────────────────────────────────────────
+// Otome Forge: Home's numbers and words shared by both bundles (P15, P16)
 // Pure TypeScript. The server writes line packs and notes by these counts and limits (S/home), checks Your thoughts… by
 // THOUGHTS_MAX and reads the time of day with timeOfDayOf; the client picks a tap line by the same zones and times of
 // day (C/lib/tap-mood.ts, which also holds the catalog's fallback lines until his own pack exists), and counts the
@@ -121,7 +119,7 @@ export function sentenceCount(text: string): number {
 }
 
 /**
- * English words that diagnose, prescribe or guess about the body (the comfort rule, plan §1.7). P27's reply that uses
+ * English words that diagnose, prescribe or guess about the body (the comfort rule). P27's reply that uses
  * one gets the repair turn, and a pre-written comfort line that uses one is never shown or sent as comfort (S/care,
  * C/lib/tap-mood.ts comfortPool). The comfort rule in the prompts covers every language; this catches the common
  * English slips.

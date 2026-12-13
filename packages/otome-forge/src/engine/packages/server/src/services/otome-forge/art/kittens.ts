@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
 // Otome Hearth: Kitty Cards' painted kittens (0.35.0): the protagonist and each love interest drawn as a kitten
-// ──────────────────────────────────────────────
 // With an image connection, the protagonist and each love interest with a bible get one kitten picture (kittenPrompt):
 // a chibi kitten whose breed and fur echo their colouring, wearing small accessories from their look, painted through
 // the portrait path so their avatar is the likeness reference. The records are `player.kitten` and `unit.kitten`.

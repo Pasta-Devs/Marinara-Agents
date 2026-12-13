@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
 // Otome Forge: her grievance with him (#2156): "I'm upset with him" in Routes, and his invitation to clear the air
-// ──────────────────────────────────────────────
 // - POST /runs/:run/routes/:li/upset {upset} (S/routes/arcs.ts): a flag on his state (LiState.upset), which the player
 //   sets or takes back at any time, in one revision-checked write. Telling him queues one message from him (P17 with
 //   reason "upset", S/phone/chat.ts writeFirstMessage) on the Messages connection, as the player's own request

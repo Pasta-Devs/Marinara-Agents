@@ -1,6 +1,3 @@
-// ──────────────────────────────────────────────
-// Hook: Turn-Game (Blackjack) API
-// ──────────────────────────────────────────────
 // Mirrors use-poker.ts against the same game-agnostic /turn-games REST surface.
 // Reuses turnGameKeys' query-key root (one chat has at most one active turn-game,
 // so every board shares the /state resource and invalidation stays coherent).

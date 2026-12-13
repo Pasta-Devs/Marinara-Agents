@@ -1,7 +1,5 @@
-// ──────────────────────────────────────────────
 // Otome Hearth: the personality quiz (#2174), under "Planning chapter …" while a chapter that opens no arc is planned,
 // and under a date's wait (WaitQuiz: Date Night's plan, Read Him, Read Me and Tarot night, writing or finishing)
-// ──────────────────────────────────────────────
 // Optional, as Who said what? is (C/screens/reader/WhoSaidWhat.tsx): one Play button, then a statement and a 1–5 scale
 // from strongly disagree to strongly agree. The answer is saved (POST /runs/:run/quiz/answer; the first is final) and
 // each love interest's own answer to it is revealed in a polite live region, with how alike the two of you are so far

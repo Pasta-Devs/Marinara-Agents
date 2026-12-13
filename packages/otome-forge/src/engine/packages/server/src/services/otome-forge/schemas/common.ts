@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
 // Otome Forge: reading stored documents field by field, and the small shapes several documents share
-// ──────────────────────────────────────────────
 // Schemas use only the zod API v3 and v4 share (the server bundle gets the Engine's zod 4, the tests run zod 3), so
 // there is no .default() or .catch(): readFields gives each field that is missing or fails its schema the default,
 // and a document from an older test build or a hand edit keeps every other field.
@@ -115,7 +113,7 @@ export function normalizeCutouts(value: unknown): Record<string, Cutout> {
   return cutouts;
 }
 
-/** A look won on Wish (M4), in the kit's outfit shape. */
+/** A look won on Wish, in the kit's outfit shape. */
 export const OutfitSchema: ZodType<Outfit> = z.object({
   id: z.string().min(1).max(80),
   name: z.string().max(200),

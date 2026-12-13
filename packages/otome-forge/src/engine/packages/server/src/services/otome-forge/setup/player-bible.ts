@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
 // Otome Hearth: the protagonist's own bible (#2570): its checks, and the one call that writes it
-// ──────────────────────────────────────────────
 // Until it exists, prompts carry the persona's text (S/prompts.ts aboutLine); once it does, it replaces that text and
 // no persona is read for the story any more (S/setup/cast.ts). It is written from the protagonist's persona, or from
 // the quiz and the sheet a new protagonist was made with (SH/mc-quiz.ts):

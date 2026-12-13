@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
 // Otome Forge: the `${R}:unit:${li}` document (a love interest, with his hidden bible)
-// ──────────────────────────────────────────────
 // BibleSchema is the structural check for a bible the model wrote or the player edited (age 18 or over, 3–5 mask
 // tells). S/setup/bible.ts's checkBible adds what needs the whole bible (no school role, a secret revealed
 // at stage 4); the bible step and POST .../bible both run it after the schema. The limits live in SH/bible.ts, which
@@ -295,7 +293,7 @@ export function normalizeBible(data: unknown): Bible | null {
   return isRecord(data) ? readFields<Bible>(BIBLE_FIELDS, defaultBible, data) : null;
 }
 
-// ── Home lines and cut-outs (M3) ──
+// Home lines and cut-outs
 
 /** A stored line: what P15's checks let through, with room for a hand edit. */
 const LineList = z.array(z.string().min(1).max(300)).max(12);
@@ -455,8 +453,9 @@ export function normalizeUnit(data: unknown): Unit {
     defaultUnit,
     isRecord(data) ? data : undefined,
   );
-  // An LI with no pack yet has no `lines` key at all, as before M3; one with no plush drawn, no `plushArt`; one whose
-  // figurine was never set to paint, no `figurine` (#2138; a 0.9.0 SVG `figurineArt` is not read, so it is dropped).
+  // An LI with no pack yet has no `lines` key at all, as in an older story; one with no plush drawn, no `plushArt`; one
+  // whose figurine was never set to paint, no `figurine` (#2138; a 0.9.0 SVG `figurineArt` is not read, so it is
+  // dropped).
   if (!unit.lines) delete unit.lines;
   if (!unit.plushArt) delete unit.plushArt;
   if (!unit.figurine) delete unit.figurine;

@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
-// Otome Forge: phone threads (plan M3 "Phone server", design: Phone, Private memory)
-// ──────────────────────────────────────────────
+// Otome Forge: phone threads
 // One private thread per love interest, `${R}:chat:${li}`, in the shape the kit's forgeChatHistoryPage reads:
 //   messages     every message, oldest first: {id, who: "player" | "li", text, sticker?, at, quote?}
 //   sessions     the closed conversations in order; session n covers `count` messages from `start`, and holds what he
@@ -13,7 +11,7 @@
 // ledger lines and his grievances and disclosures his own reader may know (S/prompts.ts ownView), so another love
 // interest's route, repair or date chapter never reaches him here. #2615: what the newest messages bring back by
 // meaning (older small memories, and earlier chapters he may know, ranked together within a tenth of the memory size)
-// follows the cached part (S/story/canon.ts recallText `apart`). #2674 and #2673 (the maintainer's, 2026-12-08): from
+// follows the cached part (S/story/canon.ts recallText `apart`). #2674 and #2673: from
 // the same view he also gets his newest relationship lines and his open promises and plans with her (ownView); a
 // friend's thread gets neither.
 //
@@ -99,7 +97,7 @@ import { pinballStandings } from "../minigames/pinball.js";
 import { chatReplyMessages, ownView, type ChatFriend } from "../prompts.js";
 import { ChatReplySchema, HIS_NOTES_KEPT, normalizeChatReply, type ChatReply, type ReplyStickers } from "./replies.js";
 
-// ── The thread document (its wire shapes are in SH/api-types.ts) ──
+// The thread document (its wire shapes are in SH/api-types.ts)
 
 /** The `{id, kind, name}` his thread is created with. */
 export const chatTarget = (runId: string, li: LiId) => runDocTarget("chat", chatId(runId, li));
@@ -259,7 +257,7 @@ export const newMessageId = (now = Date.now()) => `m-${now.toString(36)}-${rando
 
 const later = (a: string | null, b: string) => (a && Date.parse(a) >= Date.parse(b) ? a : b);
 
-// ── Loading and saving ──
+// Loading and saving
 
 export interface PhoneDeps extends GenerationDeps {
   store: OtomeStore;
@@ -357,7 +355,7 @@ export async function inThreadLock<T>(runId: string, li: LiId, operation: () => 
   throw new OtomeForgeError(409, "A reply in this thread is still being written.", "busy");
 }
 
-// ── Reading ──
+// Reading
 
 /**
  * GET /runs/:run/phone: each love interest's thread in cast order, with its last message and unread count (the route
@@ -434,7 +432,7 @@ export async function saveSeen(deps: Pick<PhoneDeps, "store">, runId: string, ke
   });
 }
 
-// ── Sending ──
+// Sending
 
 export interface SendInput {
   text?: string;

@@ -1,7 +1,5 @@
-// ──────────────────────────────────────────────
 // Otome Hearth: the Hearth's server side (#2542): who is at home, her pieces and her room, the letter that waits, and
 // a home scene's start
-// ──────────────────────────────────────────────
 // Her home is `state.hearth` (SH/hearth.ts HearthState), absent until something of it is saved: hearthOf reads the
 // starter room in its place. Nothing here calls a model or paints an image.
 // - Guests (hearthGuests): every love interest at HEARTH_UNLOCK_LEVEL, by the level the run view gives him
@@ -75,7 +73,7 @@ const stateTarget = (runId: string) => runDocTarget("state", stateId(runId));
 /** Her home as the state has it, or the starter room while nothing of it is saved. */
 export const hearthOf = (state: Pick<RunState, "hearth">): HearthState => state.hearth ?? defaultHearth();
 
-// ── Guests ──
+// Guests
 
 /** Every guest, in cast order (see the header). */
 export function hearthGuests(state: Pick<RunState, "lis" | "chapters">): HearthGuestView[] {
@@ -133,7 +131,7 @@ export async function guestNames(
   return names;
 }
 
-// ── Pieces and the room ──
+// Pieces and the room
 
 /** The pieces these ids name, in their order: a starter piece, or a banner's (read from its banner); others are left out. */
 export async function piecesById(
@@ -213,7 +211,7 @@ export async function saveDesign(
   return saved;
 }
 
-// ── The letter that waits ──
+// The letter that waits
 
 /** The letter waiting on the local day `today`, unopened and unwritten, or null (see the header). */
 export function waitingLetter(
@@ -232,7 +230,7 @@ export function waitingLetter(
   return { id: letterId(today), li, day: today };
 }
 
-// ── Spend time ──
+// Spend time
 
 /** The home scenes started and not read to their end, oldest first. */
 export function openHomeScenes(state: Pick<RunState, "chapters">): Array<{ key: string; li: LiId; n: number }> {

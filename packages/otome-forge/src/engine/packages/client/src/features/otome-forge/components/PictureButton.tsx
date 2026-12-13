@@ -1,9 +1,7 @@
-// ──────────────────────────────────────────────
 // Otome Hearth: "Upload a picture" for the protagonist (#2570). A file input drawn as a button: the picture is made
 // small on this device (lib/picture-upload.ts) and handed on as a data URL; one that cannot be used is said in an alert.
 // While a picture is read or saved the input is aria-disabled, not disabled (a disabled input would drop the focus the
 // player just gave it), and its click opens no file picker, so no picture is chosen only to be dropped.
-// ──────────────────────────────────────────────
 import { useState, type ChangeEvent, type Ref } from "react";
 import { useTranslation } from "react-i18next";
 import { ImageUp } from "lucide-react";

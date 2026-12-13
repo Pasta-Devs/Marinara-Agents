@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
 // Otome Forge: the `${R}:player` document (the protagonist, from an Engine persona or made new, with their bible)
-// ──────────────────────────────────────────────
 // #2570: PlayerBibleSchema is the structural check for a bible the model wrote or the player edited (age 18 or over);
 // S/setup/player-bible.ts's checkPlayerBible adds the rules counted on the whole bible (SH/player-bible.ts). A stored
 // bible that fails either reads as none, so the story sends the persona's text again and offers to write a new one.
@@ -83,7 +81,7 @@ function normalizePlayerBible(data: unknown): PlayerBible | undefined {
   return parsed.success && !playerBibleProblem(parsed.data) ? parsed.data : undefined;
 }
 
-// ── What the player gives for the bible call, as POST /runs and POST /runs/:run/player/bible take it ──
+// What the player gives for the bible call, as POST /runs and POST /runs/:run/player/bible take it
 
 /** A new protagonist's age, when the player sets one: a whole number, 18 or more. */
 export const PlayerAgeSchema = z.number().int().min(MIN_AGE).max(PLAYER_AGE_MAX);

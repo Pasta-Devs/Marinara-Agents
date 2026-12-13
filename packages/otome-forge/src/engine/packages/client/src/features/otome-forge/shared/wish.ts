@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
-// Otome Forge: Wish (plan §1.11 "Wish rates", M4 "Wish server"): banners, items, pity and their wire shapes
-// ──────────────────────────────────────────────
+// Otome Forge: Wish: banners, items, pity and their wire shapes
 // Pure TypeScript shared by both bundles: the server rolls and charges by these numbers (S/wish/pull.ts), and the
 // client shows the exact pity count and the costs from them. A regression pins every number here
 // (tests/otome-forge-pity.regression.ts), so a change is always on purpose.
@@ -10,8 +8,8 @@
 // a 4★ at least; a 5★ resets both counters. There is no 50/50: the 5★ is always the banner's featured item, and the
 // 4★ and 3★ are uniform over their lists. Pity is kept per banner kind and carries over from banner to banner, so an
 // Echo (a past banner, never expired) pulls on the same counter. The design's "7.5% per pull from 46" would reach
-// 100% at pull 59, so it could not also be "guaranteed at 60"; this keeps "guaranteed at 60" (flagged for the
-// maintainer). Duplicate refunds are a proposal.
+// 100% at pull 59, so it could not also be "guaranteed at 60"; this keeps "guaranteed at 60". Duplicate refunds are a
+// proposal.
 //
 // #2584: a love interest who arrives mid-story gets a welcome banner (kind "welcome"), written once for them outside
 // the fortnight's rotation: everything on it is theirs (two 5★s, two 4★s, four 3★s; no piece for her home, no season,
@@ -124,7 +122,7 @@ export function pityView(counter: PityCounter): PityView {
 /** The Starlight one pull, or ten, costs (SH/economy.ts: 100 each, no discount for ten). */
 export const wishCost = (count: PullCount) => (count === 10 ? TEN_WISH_COST : WISH_COST);
 
-// ── Days and rotations (day keys are "YYYY-MM-DD", the kit's forgeDayKey in the request's time zone) ──
+// Days and rotations (day keys are "YYYY-MM-DD", the kit's forgeDayKey in the request's time zone)
 
 const DAY_KEY = /^(\d{4})-(\d{2})-(\d{2})$/;
 const DAY_MS = 86_400_000;
@@ -233,7 +231,7 @@ export function bannerIsEcho(
   return today > banner.endsDay || banner.rotation < newest;
 }
 
-// ── Items ──
+// Items
 
 /**
  * memory5: a CG, a 3–5 beat Character Story and a voiced line · moment4: a one-beat Moment · snapshot3: a 2–3 sentence
@@ -456,7 +454,7 @@ export interface Banner {
   model: string;
 }
 
-// ── Wire shapes ──
+// Wire shapes
 
 /** An item as the client sees it: no CG brief, and a Snapshot's text only once owned. */
 export interface ItemView {

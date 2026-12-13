@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
 // Story Writer: the settings drawer and the arrow tab that opens it
-// ──────────────────────────────────────────────
 // An overlay drawer on the side the author picks. Its handle stays glued to that edge and travels with the drawer.
 // Closed, the panel is inert, so neither focus nor screen readers reach into it.
 import { Fragment, useEffect, useId, useRef, useState, type KeyboardEvent } from "react";

@@ -1,11 +1,9 @@
-// ──────────────────────────────────────────────
 // Otome Forge: the `${R}:state` document (Starlight and each love interest's points and stage), and the RunView
-// ──────────────────────────────────────────────
-// Later milestones add their own fields here, each with a default, so older states keep reading. M3: `home`. M4:
+// Later features add their own fields here, each with a default, so older states keep reading: `home`,
 // `pity`, `owned`, `selector` and `pulls` (S/wish/pull.ts writes them, in the same write as the Starlight they cost).
-// M5: each love interest's `tellsLearned`, the plush shelf (`owned.plush`), each love interest's newest Claw Machine
+// Each love interest's `tellsLearned`, the plush shelf (`owned.plush`), each love interest's newest Claw Machine
 // rounds (`claw.rounds`) and the newest paid Read Him sets (`readHim.paid`).
-// M6 adds none: the period tracker and caring messages never reach a server document (plan §1.9).
+// The period tracker and caring messages never reach a server document.
 // 0.5.0 (#1945): each love interest's notebook (`known`, what they know about the protagonist) and the newest paid
 // Read Me sets (`readMe.paid`), written in the same write.
 // 0.9.0 (#2128): the Shop's gifts and figurines (`owned.gifts`, `owned.figurines`) and the newest purchases by request
@@ -25,7 +23,7 @@
 // saved, so a state without it reads exactly as before; each part of a damaged one takes its default on its own.
 // 0.65.0: Pinball (`pinball`, SH/pinball.ts): each love interest's newest games (kept as the Claw's rounds are), the
 // best scores, kept beyond them, and the painted table. Absent until a game or a paint, as `hearth` is.
-// #2673 (the maintainer's, 2026-12-08): `ledgers.promises`, the promises and plans chapter summaries record
+// #2673: `ledgers.promises`, the promises and plans chapter summaries record
 // (S/memory/memory.ts), each open, kept or broken. Bounded like the other ledgers, but the oldest closed ones go before
 // any open one (keepPromises); a state saved before it reads them as [].
 import { forgeStoryExpressionCast, forgeStoryExpressionsOn } from "@forge-kit/story-expressions-server.mjs";
@@ -366,7 +364,7 @@ export function remapLearnedTells(
   return remapped;
 }
 
-/** A love interest's state with every M2a field defaulted (trust and tension 0, no grievances, never led). */
+/** A love interest's state with every field defaulted (trust and tension 0, no grievances, never led). */
 export const defaultLiState = (): LiState => ({
   points: 0,
   stage: FIRST_STAGE,
@@ -474,7 +472,7 @@ const PullRecordSchema: ZodType<WishPullRecord> = z.object({
 
 const PurchaseRecordSchema: ZodType<ShopPurchaseRecord> = z.object({ id: short(80), what: short(80), at: z.string() });
 
-/** Each banner kind's pity (M4): counts below the 5★ guarantee; a damaged counter starts again from 0. */
+/** Each banner kind's pity: counts below the 5★ guarantee; a damaged counter starts again from 0. */
 function normalizePity(raw: unknown): Record<BannerKind, PityCounter> {
   const pity = {} as Record<BannerKind, PityCounter>;
   for (const kind of BANNER_KINDS) {
@@ -488,8 +486,8 @@ function normalizePity(raw: unknown): Record<BannerKind, PityCounter> {
 }
 
 /**
- * The owned item ids (M4), each once, in the order won, and when each was won (kept only for an owned id), the plush
- * shelf (M5): plush id → how many, and the Shop's (#2128): gift id → how many, and love interest → when their figurine
+ * The owned item ids, each once, in the order won, and when each was won (kept only for an owned id), the plush
+ * shelf: plush id → how many, and the Shop's (#2128): gift id → how many, and love interest → when their figurine
  * was bought. Never capped: ownership is never dropped.
  */
 function normalizeOwned(raw: unknown): RunState["owned"] {
@@ -530,7 +528,7 @@ function normalizeOwned(raw: unknown): RunState["owned"] {
   return { items, at, unseen, plush, gifts, figurines };
 }
 
-/** Who Home shows (M3): a love interest of the run, else the first in cast order; him unless the player picked Me. */
+/** Who Home shows: a love interest of the run, else the first in cast order; him unless the player picked Me. */
 function normalizeHome(raw: unknown, lis: RunState["lis"]): HomeState {
   const li = field(raw, "li");
   return {
@@ -776,7 +774,7 @@ export const STATE_LIMITS = {
 
 /**
  * His painted faces for `look` (the kit's forgeStoryExpressionCast: a ready set only, and only while expressions are
- * on); by default the look he wears now, his worn outfit (M4) else his portrait, the base art/expressions.ts paints
+ * on); by default the look he wears now, his worn outfit else his portrait, the base art/expressions.ts paints
  * them on. Sets are kept per look, so a look he wore before keeps its faces. #2147: otherwise the set's faces that are
  * his Engine sprites (S/art/engine-art.ts), whatever its state or the switch, since they cost nothing; a painted face
  * of a set that is not ready stays hidden.
@@ -1039,9 +1037,9 @@ export interface RunDocuments {
 }
 
 /**
- * Every M1 document of the run, normalized; null when the run has no world. The units are read by id, in cast order
+ * Every setup document of the run, normalized; null when the run has no world. The units are read by id, in cast order
  * (`state.lis`, written with them at setup and never changed), never listed: the Engine's list returns every world's
- * units, and this runs on nearly every request (M7 probe: 3 worlds made it parse 3 times the units it needs).
+ * units, and this runs on nearly every request (3 worlds made it parse 3 times the units it needs).
  */
 export async function readRun(store: Pick<OtomeStore, "readDoc">, runId: string): Promise<RunDocuments | null> {
   const [world, player, stored] = await Promise.all([

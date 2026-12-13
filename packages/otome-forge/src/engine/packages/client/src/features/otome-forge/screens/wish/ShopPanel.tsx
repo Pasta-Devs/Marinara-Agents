@@ -1,9 +1,7 @@
-// ──────────────────────────────────────────────
 // Otome Hearth: the Shop, a tab of Wish (#2128). A wooden shelf of gifts to give on dates (flowers, chocolates, wine,
 // and under NSFW Heat an aphrodisiac), each unlimited, (#2583) a shelf of costumes, each bought once per person, and a
 // shelf of each love interest's figurine, one each. Every item stands on a plank with its price tag and a Buy button;
 // a figurine bought shows "Yours" and Play the scene.
-// ──────────────────────────────────────────────
 // Routes (S/routes/shop.ts): GET /runs/:run/shop → ShopView; POST .../shop/gifts {gift, requestId} and POST
 // .../shop/figurines/:li {requestId} → ShopBuyResult. A purchase carries a request id kept until it is answered, so
 // Try again sends the same one, and one that landed while its answer was lost is not charged twice. One purchase at a
@@ -720,7 +718,7 @@ export function ShopPanel({
   );
 }
 
-// ── Styles: registered in theme/styles.ts otomeForgeStyles() (with COLLECTION_RULES' wish styles). ──
+// Styles: registered in theme/styles.ts otomeForgeStyles() (with COLLECTION_RULES' wish styles).
 
 const R = ".of-root";
 

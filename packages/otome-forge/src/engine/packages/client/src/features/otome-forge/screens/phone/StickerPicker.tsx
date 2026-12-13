@@ -1,4 +1,3 @@
-// ──────────────────────────────────────────────
 // Otome Forge: chat stickers (#2044). The picker offers the protagonist's five (painted for the run with images on,
 // else the built-in set) and, with images on, his painted ones (S/art/stickers.ts sendableStickers offers P17 the
 // same; #2477: a friend's in their thread). In the group chat (#2477) it offers every sticker she has, each owner's
@@ -11,7 +10,6 @@
 // never sent. A blur with nowhere to go is ignored too.
 // ponytail: the built-in set is the labelled icon chip: its emoji artwork (Codex image generation) is not shipped yet.
 // Upgrade path: ship stickers/<emotion>.webp as package assets (contributions.assets) and give `yours` their URLs.
-// ──────────────────────────────────────────────
 import { useEffect, useId, useLayoutEffect, useRef, useState, type KeyboardEvent } from "react";
 import { useTranslation } from "react-i18next";
 import {

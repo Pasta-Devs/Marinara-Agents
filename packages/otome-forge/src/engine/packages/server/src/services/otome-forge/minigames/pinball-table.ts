@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
 // Otome Hearth: Pinball's painted table (0.65.0), optional, in the story's own look
-// ──────────────────────────────────────────────
 // Without it the table is drawn in Otome Hearth's own look (C/screens/dates/Pinball.tsx). With an image connection the
 // player may paint a backdrop for it: ONE paid image (S/prompts.ts pinballTablePrompt: a place with nobody in it, made
 // from the English tags of the places the story has been), on the connection that paints backgrounds, at a scene's

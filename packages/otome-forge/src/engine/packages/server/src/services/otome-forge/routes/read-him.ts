@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
-// Otome Forge: the Read Him routes (plan M5 "Read Him")
-// ──────────────────────────────────────────────
+// Otome Forge: the Read Him routes
 // POST /runs/:run/read-him {li}                      → ReadHimSetView: his unfinished set at his stage, or a new one
 // POST /runs/:run/read-him/:set/answer {round, pick} → ReadHimAnswer {pick, correct, trueIndex, thought, tellLearned?}
 // POST /runs/:run/read-him/:set/finish               → ReadHimFinishResult {grants, starlight}

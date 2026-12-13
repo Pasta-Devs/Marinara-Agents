@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
 // Otome Hearth: the protagonist's quiz and sheet (#2570), what the server and the client share
-// ──────────────────────────────────────────────
 // A player who makes a new protagonist (instead of bringing an Engine persona) answers three parts, each of them
 // optional but the name and the pronouns: pick-one questions, trait statements on the personality quiz's 1–5 scale
 // (SH/quiz.ts), and a free-text sheet. The protagonist's bible is then written from them in one model call
@@ -13,7 +11,7 @@ import { isQuizScore, type QuizScore } from "./quiz";
 /** The longest name a new protagonist takes, as a love interest's (C/screens/setup/draft.ts LI_NAME_MAX). */
 export const MC_NAME_MAX = 60;
 
-// ── Pick-one questions ──
+// Pick-one questions
 
 export interface McPickOption {
   id: string;
@@ -118,7 +116,7 @@ export const MC_PICKS: readonly McPick[] = [
   ]),
 ];
 
-// ── Traits and their statements ──
+// Traits and their statements
 
 export const MC_TRAITS = ["social", "trust", "order", "judgement", "nerve", "temper"] as const;
 export type McTrait = (typeof MC_TRAITS)[number];
@@ -192,7 +190,7 @@ export const MC_STATEMENTS: readonly McStatement[] = [
   statement("judgement", 4, "first", "In an argument, I want to win it."),
 ];
 
-// ── The answers ──
+// The answers
 
 /** What the player answered: a pick's option by the pick's id, a statement's 1–5 by the statement's id. */
 export interface McQuizAnswers {
@@ -221,7 +219,7 @@ export function normalizeMcQuiz(data: unknown): McQuizAnswers {
   return { picks, statements };
 }
 
-// ── Scoring ──
+// Scoring
 
 /**
  * Each trait from 1 (wholly its first pole) to 5 (wholly its second): the mean, over the statements answered, of the
@@ -253,7 +251,7 @@ export function traitLeaning(score: number): McLeaning {
   return score < 3.8 ? "second" : "strong-second";
 }
 
-// ── The sheet ──
+// The sheet
 
 /** The sheet's free-text fields, in the order they are asked and sent. */
 export const MC_SHEET_FIELDS = [

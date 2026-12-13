@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
-// Otome Hearth: the Photo Shoot (#2087; design: Dates). The two of them pose for one photo, picked by the player.
-// ──────────────────────────────────────────────
+// Otome Hearth: the Photo Shoot (#2087). The two of them pose for one photo, picked by the player.
 // With a love interest picked in Dates, the player chooses a place the story painted (world.places with ready art),
 // what each of them wears (their everyday look or a look they own and painted, never worn by this), and an expression
 // and a pose for each of them: a preset id (SH/photos.ts) or their own words. A shared pose is one pick for both

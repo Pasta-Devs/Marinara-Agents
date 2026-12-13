@@ -1,7 +1,6 @@
-// ──────────────────────────────────────────────
 // Otome Forge: Rough day. One of his comfort lines, written in advance (warmth, rest, food, company; never advice), so
-// nothing asks the model. Play reads it aloud in his voice (M2b's voice picking) with no cache key: comfort lines stand
-// in for the care note on a tracked day (M6), so their audio never lands in the Engine's audio cache (plan §1.9).
+// nothing asks the model. Play reads it aloud in his voice (the story's voice picking) with no cache key: comfort lines
+// stand in for the care note on a tracked day, so their audio never lands in the Engine's audio cache.
 // #2587: on a day the period tracker marks, the window also holds the caring message's part: what a press sends, in
 // the tracker's agreed words for its mode, and the Caring message button. Nothing about the day is sent before that
 // press (the window opens with focus on Close, not on that button); once pressed, the note shows there
@@ -11,7 +10,6 @@
 // changes under a note that shows; the press is forgotten then, so a state that comes back asks nothing either.
 // The name of the connection in those words is looked up as the window opens on ANY day (GET /api/connections), not
 // in the part: a request made only on a day the tracker marks would let the Engine's request log tell those days.
-// ──────────────────────────────────────────────
 import { useId, useRef, useState, type CSSProperties, type RefObject } from "react";
 import { useTranslation } from "react-i18next";
 import { HandHeart, Play, Shuffle, Square } from "lucide-react";

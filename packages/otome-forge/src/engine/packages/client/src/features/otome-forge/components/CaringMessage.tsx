@@ -1,9 +1,7 @@
-// ──────────────────────────────────────────────
-// Otome Forge: the caring message, on a day the period tracker has something to say (plan M6). #2587: it is a part of
+// Otome Forge: the caring message, on a day the period tracker has something to say. #2587: it is a part of
 // the Rough day window (screens/home/RoughDaySheet.tsx), which shows this once its Caring message button is pressed.
 // That press asks for today's note once; it is kept only in this browser (`otome-forge:care-note:v1`) until the day
-// changes, voiced in their voice through the story's audio (M2b) with no cache key, and never quoted into a Reply.
-// ──────────────────────────────────────────────
+// changes, voiced in their voice through the story's audio with no cache key, and never quoted into a Reply.
 // What leaves the browser: at most the one templated line about today (C/lib/cycle.ts careLine), and only from this
 // press. The tracker is read again as the request starts, so a change made in another tab since the window drew the
 // button (Keep it off the model, the tracker turned off, Delete all) is what counts. "Keep it off the model" sends

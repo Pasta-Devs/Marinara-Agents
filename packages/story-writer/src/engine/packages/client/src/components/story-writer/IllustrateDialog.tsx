@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
 // Story Writer: the picture prompt review (Illustrate, when the Engine asks to expose media prompts before sending)
-// ──────────────────────────────────────────────
 // Peek's in-tree dialog: the drawer's scrim and Escape handling, with everything behind it inert.
 import { useEffect, useId, useRef, useState, type KeyboardEvent } from "react";
 import { useTranslation } from "react-i18next";

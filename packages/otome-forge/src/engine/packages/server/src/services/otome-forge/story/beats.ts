@@ -1,7 +1,5 @@
-// ──────────────────────────────────────────────
 // Otome Forge: beats. The narrator's reply checked and saved, the one-beat lookahead, Rewrite, the first-play pick,
 // reading to the end, and Ease off
-// ──────────────────────────────────────────────
 // - A beat is written once (readOrGenerate inside the run's foreground queue): a request that lands behind the
 //   lookahead returns the stored beat. After any beat is served, the next node is queued too, unless this beat ends on
 //   a big choice. Every write runs inside the run's cancellation scope, so Cancel stops it before anything is saved.
@@ -32,16 +30,16 @@
 //   beat counts as read, and the lookahead written from the uncut scene is removed (again on a retry, and by the
 //   lookahead itself when it was saved just after the cut). A Confrontation eased off after its ending keeps its canon
 //   whole, so its lookahead stays.
-// - A chapter's small memories (0.20.4, the maintainer's: cached, and never switching between scenes): its first
+// - A chapter's small memories (0.20.4: cached, and never switching between scenes): its first
 //   scene recalls the pool for everyone in its nodes and saves the ones it sent on the chapter (`memories`, a
 //   revision-checked write that keeps what an earlier call saved); every later scene, Confrontation and Closer of the
 //   chapter sends exactly those (S/story/canon.ts `pool`). A memory made meanwhile waits for the next chapter.
 // - Long-term recall (S/story/canon.ts): every scene of a chapter sends exactly the earlier chapters its plan chose
 //   (`recalled`). #2615: a Character Story with no plan call (a Moment, a first-wear scene) chooses them in its first
-//   scene, as a plan would, and saves them the same way, so a scene that writes it again sends the same ones. #2676
-//   (the maintainer's, 2026-12-08): with no plan to wait for, its nodes' places, where they name one, go to that choice
+//   scene, as a plan would, and saves them the same way, so a scene that writes it again sends the same ones. #2676:
+//   with no plan to wait for, its nodes' places, where they name one, go to that choice
 //   (S/story/canon.ts `places`), as a date's own place goes to its plan's.
-// - A date's beat (M5, chapter kind "date") has exactly one small choice whose options each carry a hidden `score`
+// - A date's beat (chapter kind "date") has exactly one small choice whose options each carry a hidden `score`
 //   (−1/0/1, how the date's love interest takes it; at least one scores 1), read by index like the effects and saved
 //   as `beat.scores`. A date never ends on a big choice, and an option opens a grievance only on a date planned to go
 //   wrong, and then at most a minor one. S/minigames/date-night.ts totals the scores of the first-play picks.
@@ -50,7 +48,6 @@
 //   as `beat.sideWith`. Its effects are the game's (sideWithEffects), never the reply's: the one backed gains affection
 //   and trust, each one passed over loses some affection (never below the level reached) and the tension rises. It is
 //   a first-play pick like any other, so a replay changes nothing.
-// M2b:
 // - A confrontation node with a love interest in it is written by P12 as a stance game (S/story/confrontation.ts):
 //   the beat's segments are its opening. Each stance is saved on the beat once (chooseStance) and its effects reach
 //   the state in one revision-checked write, exactly once; the next node is written only after the ending, since the
@@ -216,7 +213,7 @@ import {
 export interface BeatDeps extends ChapterDeps, Pick<SideCastDeps, "background" | "images" | "cutouts"> {
   /** The run-scoped Cancel (forge-kit story-cancel-server); without one, writes simply run. */
   cancellation?: ForgeStoryCancellation;
-  /** The story's art (S/art, M2b); without it nothing is painted. */
+  /** The story's art (S/art); without it nothing is painted. */
   art?: OtomeArt;
   /** 0.34.0: the toys (S/haptics.ts), whose connected list the scene's prompt names; without it none is named. */
   haptics?: Pick<OtomeHaptics, "devicesText">;
@@ -246,7 +243,7 @@ const ROUTE_LOCKED = "A rupture stands between you: this route chapter waits unt
 const str = (value: unknown, max: number) => (typeof value === "string" ? value.trim().slice(0, max) : "");
 const nameKey = (value: unknown) => str(value, NAME_MAX).normalize("NFKC").toLowerCase().replace(/\s+/g, " ");
 
-// ── The narrator's reply ──
+// The narrator's reply
 
 /** What normalizing a reply needs to know about the node and its cast. */
 export interface BeatContext {
@@ -261,7 +258,7 @@ export interface BeatContext {
   mustChoose?: boolean;
   /** The beat ends on the arc's riddle (the chapter's last node, S/story/chapters.ts riddleChapter). */
   riddle?: boolean;
-  /** A date's beat (M5): one scored choice, no big choice, and a grievance only when the date was planned to go wrong. */
+  /** A date's beat: one scored choice, no big choice, and a grievance only when the date was planned to go wrong. */
   date?: { goesWrong: boolean };
   /** #2046: a side-with node's love interests (S/story/replies.ts sideWithCast): one small choice, an option backing each. */
   sideWith?: ReadonlyArray<Pick<Unit, "id" | "name">>;
@@ -485,7 +482,7 @@ export function withoutMaskedThoughts(
 ): { segments: unknown; at(index: unknown): unknown } {
   const dropped: number[] = [];
   if (Array.isArray(raw)) {
-    // The masked thoughts go first, so a repeat is dropped only while another line that stays is left (Dottore, #2307).
+    // The masked thoughts go first, so a repeat is dropped only while another line that stays is left (#2307).
     const masked = new Set(raw.flatMap((segment, index) => (maskedThought(context, segment) ? [index] : [])));
     let staying = raw.length - masked.size;
     let previous: unknown = after?.trim() ? after : undefined;
@@ -602,7 +599,7 @@ export function normalizeBeatBody(raw: unknown, options: NormalizeOptions): Beat
       : "tender";
   const body: BeatBody = { segments, places: [...used.values()], musicMood: mood };
   const cg = reply.cg as Record<string, unknown> | undefined;
-  // 0.50.0: the scene writer only marks the key image; its prompt is written from the scene (S/art/cg-writer.ts).
+  // 0.50.0: the scene writer only marks the key image; its prompt is written from the scene (S/art/cg.ts).
   // Only a mark with the segment it opens on is one: an empty {} or [], or an `at` of null, is no key image, and
   // pays for nothing.
   const at = cg && typeof cg === "object" && !Array.isArray(cg) ? segmentIndex(cg.at) : Number.NaN;
@@ -778,7 +775,7 @@ export function normalizeBeatReply(written: BeatReply, context: BeatContext): No
     ].join("");
   }
   const choices = (beat.choices ?? []) as ForgeChoice[];
-  // The protagonist's own words are shown, never voiced: a cue there is only dropped (Dottore on #2325), with Sound
+  // The protagonist's own words are shown, never voiced: a cue there is only dropped (#2325), with Sound
   // cues on too (#2585).
   if (context.cues || context.sounds) {
     for (const choice of choices) {
@@ -1003,7 +1000,7 @@ export function sideWithEffects(side: NonNullable<Beat["sideWith"]>): Record<str
   );
 }
 
-// ── Writing a beat ──
+// Writing a beat
 
 interface Loaded {
   run: RunDocuments;
@@ -1267,7 +1264,7 @@ async function generateBeat(
       !current || current.recalled ? current : { ...current, recalled: chosen },
     );
   }
-  // 0.24.2, the maintainer's rule: what the chapter was planned with is what each of its scenes gets. recallText reads
+  // 0.24.2: what the chapter was planned with is what each of its scenes gets. recallText reads
   // the story as it is NOW, so background upkeep finishing mid-chapter (a summary saved, the timeline folded, his side
   // read) would hand the later scenes a different context from the earlier ones' — the same chapter, told two ways,
   // and a cache that misses every time the text moves. The context is saved on the chapter by its plan (a main one)
@@ -1276,7 +1273,7 @@ async function generateBeat(
   // 0.34.0: one exception, once: a context read from an earlier timeline form (or saved while its rebuild ran) is
   // replaced by the first scene that reads the rebuilt timeline whole (StoryContext `settled`), so a chapter in progress
   // learns what the earlier timeline had lost. Until then it keeps its own; after, the new one is kept as before.
-  // #2614 (the maintainer's, 2026-12-03): so is a context read at a larger memory size than the run's now (a size
+  // #2614: so is a context read at a larger memory size than the run's now (a size
   // lowered in Settings; one saved before counts as the default's), by the first scene that reads the timeline once
   // the upkeep owes it nothing at the new size (`settled`, S/memory/timeline.ts owedAt). That scene's small memories
   // and recalled chapters are the chapter's saved ones fitted to the new size (recallText `fit`), saved with the new
@@ -1366,7 +1363,7 @@ async function generateBeat(
           .map(({ who, name, looks: own }) => ({ name, now: lookName(own, who, looksNow) })),
       };
   const state = pov && chapter.hisSide ? stateAtMoment(run.state, pov, chapter.hisSide) : run.state;
-  // #2710 (the maintainer's, 2026-12-10): every love interest's card and what everyone wears are picked once per
+  // #2710: every love interest's card and what everyone wears are picked once per
   // chapter: its first scene writes them and the chapter keeps them (the first save wins), so each of its scenes sends
   // the same text in its cached part. The notebooks are the player's to edit or delete (a delete is final), so a
   // change to them since writes the cards again, from the chapter's opening looks and the state now.
@@ -1611,8 +1608,8 @@ function inBackground(deps: BeatDeps, beat: Pick<Beat, "key" | "i">, what: strin
 
 /**
  * A written beat's places and CG (S/art/cg.ts queueScenePaints): painted now, or left waiting for the tap. The scene
- * the lookahead writes ahead is painted too, so its CG is ready by the time the reader reaches it (the maintainer's,
- * 2026-11-03). An Ease off or a Rewrite that drops it lets its CG go: a paint still waiting in the lane stops, and one
+ * the lookahead writes ahead is painted too, so its CG is ready by the time the reader reaches it. An Ease off or a
+ * Rewrite that drops it lets its CG go: a paint still waiting in the lane stops, and one
  * already painted is deleted again, so only that one was paid for.
  */
 function paintScene(deps: BeatDeps, runId: string, beat: Beat, mode: PaintMode): void {
@@ -1837,7 +1834,7 @@ export async function serveBeat(
   return beat;
 }
 
-// ── The first-play pick ──
+// The first-play pick
 
 /** What a pick changed between them: `remembered` per the rules, and with which love interests. */
 interface Remembered {
@@ -2025,7 +2022,7 @@ export async function chooseOption(
   return { beat: (await readBeat(deps.store, runId, key, i)) ?? beat, ...outcome };
 }
 
-// ── The Confrontation's stances ──
+// The Confrontation's stances
 
 /** Applies the beat's saved stances' effects to the state once (applyConfrontation; a replay is a no-op). */
 async function applyStances(deps: BeatDeps, runId: string, chapter: Chapter, beat: Beat): Promise<Remembered> {
@@ -2119,7 +2116,7 @@ export async function chooseStance(
   return stanceResult(saved, round, outcome);
 }
 
-// ── Reading, and the end of a chapter ──
+// Reading, and the end of a chapter
 
 /** The first-play picks a beat's canon holds: each choice picked, up to its Ease off cut. */
 export const canonPicks = (

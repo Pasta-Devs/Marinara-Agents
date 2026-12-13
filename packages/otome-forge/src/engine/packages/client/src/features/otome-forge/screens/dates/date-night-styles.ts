@@ -1,9 +1,7 @@
-// ──────────────────────────────────────────────
 // Otome Forge: Date Night's rules for the one stylesheet (theme/styles.ts lists DATE_NIGHT_RULES with the others)
-// ──────────────────────────────────────────────
 // Scoped under `.of-root`, on the look's tokens. Places wear their scene's mood gradient (`.of-mood`, READER_RULES),
 // so the screen needs no image; a place the story painted wears its picture over it. The cards are `.of-date-place`,
-// apart from M2b's `.of-place` (the reader's painted backdrop layer). Layout is one column at phone width (390 px): two place cards a row, the two looks
+// apart from `.of-place` (the reader's painted backdrop layer). Layout is one column at phone width (390 px): two place cards a row, the two looks
 // side by side, a gift's cards (#2128) as many a row as fit. Every animation stops under prefers-reduced-motion
 // (MOTION_RULES).
 import { PALETTE } from "../../theme/tokens";

@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
 // Story Writer sidebar: the model, chapter and story length, and the prompt
-// ──────────────────────────────────────────────
 import { useId } from "react";
 import { useTranslation } from "react-i18next";
 import { ExternalLink, RotateCcw } from "lucide-react";

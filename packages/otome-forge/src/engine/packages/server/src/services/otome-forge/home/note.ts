@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
-// Otome Forge: the message of the day (plan M3 "Notes", P16)
-// ──────────────────────────────────────────────
+// Otome Forge: the message of the day (P16)
 // `${R}:note:${dayKey}:${li}` holds one love interest's handwritten note for one local day: the request's time zone
 // names the day (forgeDayKey), so it turns over at the player's own midnight. The day's first request writes it and
 // every later one reads it back. A rupture makes the note curt, and the note records whether it was (`curt`): one
@@ -14,7 +12,7 @@
 // a phone thread, a date, a route or a repair chapter of another love interest never reaches it; shared canon is
 // framed as news unless he was there), his latest off-screen line, and his last RECENT_NOTES notes so he does not
 // repeat himself. The ledger lines and his grievances and disclosures are the ones his own reader may know
-// (S/prompts.ts ownView, M2b's rule): none from another love interest's own chapter. Care data is never part of
+// (S/prompts.ts ownView): none from another love interest's own chapter. Care data is never part of
 // a note.
 import { sliceTextToTokenBudget } from "@forge-kit/shared-token-estimator.mjs";
 import { forgeDayKey, forgeWallDate, forgeWeekday } from "@forge-kit/time-zone-server.mjs";

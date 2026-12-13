@@ -1,9 +1,7 @@
-// ──────────────────────────────────────────────
 // Otome Forge: story arcs (#1980): the arc planner and the arc a chapter belongs to.
-// ──────────────────────────────────────────────
 // An arc is a run of main chapters with a goal, a big event near its end and a reveal schedule; it lives in its own
 // document (S/schemas/story-arc.ts) and is planned when no arc covers the chapter about to be played: lazily for the
-// first, and from the end-of-arc choice for later ones (M2). The arc planner is the ONE writer that always sees the
+// first, and from the end-of-arc choice for later ones. The arc planner is the ONE writer that always sees the
 // mystery's truth; every chapter planner sees it only in the chapter scheduled to reveal it (S/prompts.ts
 // chapterPlanMessages).
 // Planning happens inside the caller's queued task, never through a second readOrGenerate: that would queue behind
@@ -97,9 +95,9 @@ export interface ArcPlanInput {
   chapters: ReadonlyArray<{ number?: number; key: string }>;
   number: number;
   from: number;
-  /** How the player asked for this arc (#1983 M2): the story goes on, a breathing room, or someone new arrives. */
+  /** How the player asked for this arc (#1983): the story goes on, a breathing room, or someone new arrives. */
   choice?: ArcChoice;
-  /** The newcomer this arc brings in (#1983 M3), when the choice is "newcomer" and they are written already. */
+  /** The newcomer this arc brings in (#1983), when the choice is "newcomer" and they are written already. */
   newcomer?: { id: LiId; name: string } | null;
   /** 0.51.0: the player's survey of the arc before this one, as the route took it; the prompt keeps what the story asks. */
   survey?: ArcSurvey;

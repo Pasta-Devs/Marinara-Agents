@@ -1,8 +1,6 @@
-// ──────────────────────────────────────────────
 // Otome Hearth: the drawn room (#2542). Her home as inline SVG, from the built-in shapes of what is placed: the room
 // with images off, before its first paint, and whenever the painting no longer shows the room. Also a piece's swatch
 // (the Shop's shelf, Decorate), and a piece's name in the player's language.
-// ──────────────────────────────────────────────
 // Every piece is drawn in its own two colours (SH/hearth.ts HomePiece.colors), in the Shop gifts' style: flat fills,
 // the plush ink outline, a soft white shine. The room brings its own wall, baseboard and floor, so it reads the same in
 // both looks whatever colours a piece has. A wallpaper is a pattern in its two colours; a furniture piece stands in
@@ -28,7 +26,7 @@ const INK = PLUSH_INK;
 const LINE = { stroke: INK, strokeWidth: 1.5, strokeLinejoin: "round", strokeLinecap: "round" } as const;
 const SHINE = { fill: "#fff", opacity: 0.32 } as const;
 
-// ── Names: a starter piece's are the client's own (literal keys, so the locale validator sees each one) ──
+// Names: a starter piece's are the client's own (literal keys, so the locale validator sees each one)
 
 const STARTER_TEXT: Record<string, { name: string; line: string }> = {
   "starter-wallpaper": {
@@ -59,7 +57,7 @@ export function usePieceText() {
   };
 }
 
-// ── Wallpapers ──
+// Wallpapers
 
 const STAR = Array.from({ length: 10 }, (_, index) => {
   const radius = index % 2 ? 4.4 : 10.5;
@@ -146,7 +144,7 @@ const patternOf = (piece: Pick<HomePiece, "shape"> | undefined): WallpaperPatter
 const shapeOf = (piece: Pick<HomePiece, "shape">): FurnitureShape =>
   isFurnitureShape(piece.shape) ? piece.shape : (DEFAULT_SHAPES.furniture as FurnitureShape);
 
-// ── Furniture: each shape in a box of its own size, its feet on the box's floor ──
+// Furniture: each shape in a box of its own size, its feet on the box's floor
 
 const SHAPE_BOX: Record<FurnitureShape, readonly [width: number, height: number]> = {
   sofa: [120, 80],
@@ -350,7 +348,7 @@ function FurnitureArt({ shape, colors: [main, second] }: { shape: FurnitureShape
   }
 }
 
-// ── The room ──
+// The room
 
 /**
  * Each spot's box in the room's 400 × 500 view: [x, y, width, height]. A piece is scaled whole into it. A corner's

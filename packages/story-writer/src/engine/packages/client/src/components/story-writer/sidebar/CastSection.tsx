@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
 // Story Writer sidebar: the characters, personas and lorebooks the story uses
-// ──────────────────────────────────────────────
 import { useTranslation } from "react-i18next";
 import { BookMarked } from "lucide-react";
 import { useCharacterOptions, useLorebookOptions, usePersonaOptions } from "../../../hooks/use-engine-resources";

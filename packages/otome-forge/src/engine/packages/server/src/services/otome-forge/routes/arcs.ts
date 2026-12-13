@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
-// Otome Forge: the arc routes (plan M2b "Routes", "Confrontation")
-// ──────────────────────────────────────────────
+// Otome Forge: the arc routes
 // POST /runs/:run/routes/:li/next                               → {chapter: ChapterView}; his route chapter toward the
 //                                                                  next stage (409 `locked`: affection too low, a
 //                                                                  rupture, or his route complete)

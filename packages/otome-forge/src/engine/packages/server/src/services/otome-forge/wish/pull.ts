@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
-// Otome Forge: a pull, and the Memory Selector (plan M4 "Pull", "Memory Selector")
-// ──────────────────────────────────────────────
+// Otome Forge: a pull, and the Memory Selector
 // applyPull is the whole state change of one pull of 1 or 10, applied inside ONE revision-checked write of
 // `${R}:state`: the Starlight check (409 `insufficient`, and nothing is rolled), the charge, the rolls with GF's
 // interpolated pity on that banner kind's counter (SH/wish.ts rollRarity), the featured 5★ and the uniform 4★ and 3★,

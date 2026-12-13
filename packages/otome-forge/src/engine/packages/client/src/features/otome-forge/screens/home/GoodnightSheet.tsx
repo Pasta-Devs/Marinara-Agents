@@ -1,11 +1,9 @@
-// ──────────────────────────────────────────────
 // Otome Hearth: Goodnight (#2587). The love interest on Home puts the protagonist to sleep: an ASMR in which only he
 // speaks (SH/goodnight.ts). The window asks for tonight's as it opens (POST .../home/goodnight {li} → {goodnight}: the
 // local day's first request writes it with one model call, every later one that day reads the same one back), says he
 // is settling in meanwhile, and offers Try again after a failure. A 409 `locked` (he is below GOODNIGHT_LEVEL, or a
 // rupture stands between them) is said with no Try again. One request per run, love interest and local day is in
 // flight on this page: a second open, or a second render, joins it.
-// ──────────────────────────────────────────────
 // Ready, the window always shows the night's text: every spoken line in order, without its cues (a sound line is not
 // text). Play appears when there is anything to play: a line the settings voice, a sound that would play, or a line
 // with haptic cues while the story's Haptics are on. So a night with voices, sounds and toys all off is a message to
@@ -92,7 +90,7 @@ export function GoodnightSheet({ runKey, li, toys, onClose }: GoodnightSheetProp
   const titleId = useId();
   const closeRef = useRef<HTMLButtonElement>(null);
 
-  // ── Tonight's goodnight ──
+  // Tonight's goodnight
   const [state, setState] = useState<NightState>({ kind: "writing" });
   const [attempt, setAttempt] = useState(0);
   useEffect(() => {
@@ -127,7 +125,7 @@ export function GoodnightSheet({ runKey, li, toys, onClose }: GoodnightSheetProp
   const lines = night?.lines ?? NO_LINES;
   const dayKey = night?.dayKey ?? "";
 
-  // ── The playthrough ──
+  // The playthrough
   /** The line it stands at: the one playing, or the one Play goes on from (`lines.length` once it has ended). */
   const [at, setAt] = useState(0);
   const [playing, setPlaying] = useState(false);

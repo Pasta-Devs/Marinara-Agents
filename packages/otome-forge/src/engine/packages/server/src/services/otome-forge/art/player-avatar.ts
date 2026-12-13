@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
 // Otome Hearth: a picture the player uploads for the protagonist (#2570)
-// ──────────────────────────────────────────────
 // Sent as a data URL (the client downsizes it first), checked by its own bytes and its size, and kept in the Global
 // Gallery like a painted look, so everything that reads the protagonist's portrait (the stage, the cut-out queue,
 // scene art's references, deleting the run) treats it as one. It becomes their look: `portrait`, `portraitRef` and a

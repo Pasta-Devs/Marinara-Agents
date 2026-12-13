@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
-// Otome Forge: Read Him (plan M5 "Read Him", P25; design: Mini-games). The user-facing title reads "Read {{name}}".
-// ──────────────────────────────────────────────
+// Otome Forge: Read Him (P25). The user-facing title reads "Read {{name}}".
 // A set is `${R}:readhim:${setId}`: five rounds P25 writes in one call, each a small moment, what he says, the face he
 // wears, three or four readings of what he really feels, and (hidden) the true reading, his thought and the mask tell
 // that gave him away. The readings are shuffled before they are saved, so the true one has no favourite place.
@@ -21,7 +19,7 @@
 // plus Lines and Veils, whatever the Heat). It sees his scene card (never an unrevealed secret's truth), his mask tells
 // by index, what stands between them, his own notebook (Read Me, #1945: what he has come to know about the
 // protagonist), one thing he may know from his own recall, and the moments of his last sets so none repeats. The state
-// reaches it as his own reader may know it (S/prompts.ts ownView, M3's rule): no grievance, disclosure or ledger
+// reaches it as his own reader may know it (S/prompts.ts ownView): no grievance, disclosure or ledger
 // line another love interest's own chapter left behind. Prompts are English and never localized;
 // the set is written in the world's language.
 import { randomInt } from "node:crypto";
@@ -73,7 +71,7 @@ export const FIRST_READ_HIM = "read-him";
 export const FIRST_READ_HIM_TIMELINE = "first-read-him";
 const TEXT_MAX = 1200;
 
-// ── The set document ──
+// The set document
 
 export interface ReadHimRound {
   context: string;
@@ -218,7 +216,7 @@ export function learnedTells(set: ReadHimSet, current: readonly string[]): numbe
   return [...new Set(learned)];
 }
 
-// ── P25: read-him-set (structured, 0.9, home contract, foreground lane) ──
+// P25: read-him-set (structured, 0.9, home contract, foreground lane)
 
 export interface ReadHimReplyRound {
   context: string;
@@ -324,7 +322,7 @@ export function shuffleRound(round: ReadHimReplyRound, random: (below: number) =
   };
 }
 
-// ── Start, answer, finish ──
+// Start, answer, finish
 
 export interface ReadHimDeps extends GenerationDeps {
   store: OtomeStore;
@@ -609,7 +607,7 @@ export async function finishReadHim(
   return { grants, starlight: state.wallet.starlight };
 }
 
-// ── Private memory ──
+// Private memory
 
 /**
  * Where a finished set sits in story order: after the main chapters completed before it, among the side stories by

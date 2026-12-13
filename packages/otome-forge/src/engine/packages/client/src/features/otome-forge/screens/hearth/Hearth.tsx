@@ -1,4 +1,3 @@
-// ──────────────────────────────────────────────
 // Otome Hearth: the Hearth (#2542), her own home, opened by the door on Home once a love interest stands at affection
 // rank 10. The room as she decorated it, with the guest who is home standing in it as Home stands him up (his look cut
 // out, and one of his faces while he reacts); who is home, when more than one guest could be; Decorate; and what the
@@ -12,7 +11,6 @@
 // works without images and without audio.
 // A story that has ended opens the Hearth to look at only: the room, who was home and the kept letters.
 // The view is read again when the local day changes while the Hearth is open, as Home's is: a new day's letter waits.
-// ──────────────────────────────────────────────
 // Routes (S/routes/hearth.ts): GET /runs/:run/hearth → HearthView (hooks/use-hearth.ts; no model call, no paint).
 // POST .../hearth/design → {hearth}: Decorate's Save ({wallpaper, placed}), and who is home ({guest} alone, so the
 // stored design stays as it is). POST .../hearth/art paints the room: ONE image, on a tap only (Paint, Try again,
@@ -179,7 +177,7 @@ function HearthHome({ runKey, view, data, onOpenScene }: HearthHomeProps) {
   const held = data.guests.flatMap((entry) => (entry.held ? liOf(entry.li) : []));
   const cooking = mode === "cook" && !!guest && live;
 
-  // ── The room: the painting when there is one to show, else the drawing ──
+  // The room: the painting when there is one to show, else the drawing
   const art = data.art;
   const images = imagesOn(view);
   // With images off, a painting of the room as it was cannot be repainted: the drawn room shows alone then.
@@ -203,7 +201,7 @@ function HearthHome({ runKey, view, data, onOpenScene }: HearthHomeProps) {
   const wallpaper = data.pieces.find((piece) => piece.id === data.design.wallpaper);
   const placed = placedPieces(data.design, data.pieces);
 
-  // ── Him: his look, and the face he makes while he reacts; each face decodes ahead ──
+  // Him: his look, and the face he makes while he reacts; each face decodes ahead
   const face = reaction?.face ?? "";
   usePreloadedFaces(
     Object.fromEntries(Object.entries(data.faces).map(([name, made]) => [name, made?.cutout ?? made?.url])),

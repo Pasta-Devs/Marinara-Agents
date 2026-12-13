@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
 // Story Writer sidebar: chapters and summaries, the timeline, the author's note option and the prompt peek
-// ──────────────────────────────────────────────
 import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ArrowDown, ArrowUp, ChevronDown, Layers, Plus, ScanEye, Sparkles, Trash2, X } from "lucide-react";

@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
 // Otome Hearth: the Hearth's routes (#2542): her own home, opened from Home once a love interest stands at level 10
-// ──────────────────────────────────────────────
 // GET  /runs/:run/hearth                              → HearthView: whether it is unlocked, the guests and who is at
 //                                                       home (with his look and faces, as Home stands him up, and
 //                                                       whether a rupture stands with him, with his cold lines, and

@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
-// Otome Forge: the prologue (maintainer request, 2026-10-29)
-// ──────────────────────────────────────────────
+// Otome Forge: the prologue
 // A one-scene chapter, key `prologue`, that Begin opens in the reader: the protagonist alone in their own life just
 // before the forge's opening situation, ending as it begins. It is a scene like any other (places painted, music,
 // voices, faces, choices whose first pick is canon), with three rules of its own:

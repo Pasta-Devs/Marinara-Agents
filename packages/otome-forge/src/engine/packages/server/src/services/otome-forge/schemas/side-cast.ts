@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
 // Otome Hearth: the `${R}:sides` document (0.20.0), the story's side characters, read back into its full shape
-// ──────────────────────────────────────────────
 // One record per side character who spoke in a scene read to its end (S/story/side-cast.ts decides who), keyed by
 // nameKey(name), the name's core words (S/names.ts), so "Lady Arlecchino" and "Arlecchino" are one person. A record keeps
 // the distinct chapters they spoke in, the Engine card their name matches, their look once written (English image tags)

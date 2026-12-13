@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
 // Otome Forge: requests to the package's routes, through the Engine's own API client
-// ──────────────────────────────────────────────
 // Every request carries `timeZone` and `debugMode` (in the query for GET, in the body for POST), so the server can work
 // out the player's local day and log prompts in debug mode. Every request also says when the player reviews image
 // prompts before they are sent, so the paints a story write (or a read of the run, #2044's stickers) starts wait for
@@ -20,7 +18,7 @@ const ROUTE_PREFIX = "/otome-forge";
 export interface RequestContext {
   timeZone: string;
   debugMode: boolean;
-  /** The Engine's reviewImagePromptsBeforeSend (M2b): sent only when on. */
+  /** The Engine's reviewImagePromptsBeforeSend: sent only when on. */
   reviewImagePrompts?: boolean;
 }
 

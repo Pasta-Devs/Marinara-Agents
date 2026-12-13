@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
 // Otome Forge: typed readers for the props the Engine's Home browser tab passes (HomeBrowserHub, CapabilityElement)
-// ──────────────────────────────────────────────
 // The host sets `element.capabilityProps` and redraws often, sometimes with unchanged values, so everything here is a
 // pure read. OtomeForgeView reads them once per render and shares the result through OtomePropsContext.
 import { createContext, useContext } from "react";

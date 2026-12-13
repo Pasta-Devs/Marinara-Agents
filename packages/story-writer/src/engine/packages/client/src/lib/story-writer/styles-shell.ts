@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
 // Story Writer: theme tokens and the shell's stylesheet (stage, sidebar, sticky note, action bar)
-// ──────────────────────────────────────────────
 // Plain CSS, scoped under the package's element. The root carries data-sw-theme / data-sw-mode / data-sw-sidebar /
 // data-sw-note / data-sw-note-shown / data-sw-quick; the reading tokens (--sw-ink, --sw-page-bg, ...) are set inline
 // by storyThemeVariables because the texture URLs carry the package version. Layout follows the root's own size

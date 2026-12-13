@@ -1,7 +1,5 @@
-// ──────────────────────────────────────────────
 // Otome Forge: the portrait stage. A 9:16 stage centred over a blurred, dimmed copy of the scene; full-bleed at phone
 // width. User-selected fullscreen fills the Home browser's panel through its own control (`browserFullscreen.setActive`).
-// ──────────────────────────────────────────────
 import { createContext, useContext, useMemo, useState, type CSSProperties, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { Maximize2, Minimize2 } from "lucide-react";

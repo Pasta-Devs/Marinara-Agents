@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
 // Story Writer: REST routes under /api/story-writer (the table is in the client's lib/story-writer/model.ts)
-// ──────────────────────────────────────────────
 import { randomUUID } from "node:crypto";
 import {
   CLIENT_ID_PATTERN,

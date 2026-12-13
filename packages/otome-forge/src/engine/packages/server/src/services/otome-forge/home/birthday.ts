@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
 // Otome Hearth: celebrating a love interest's birthday (#2153), from Remind Me
-// ──────────────────────────────────────────────
 // - Offers (birthdayOffers): once the story is forged and a chapter after the prologue is read (the phone's "met" rule,
 //   S/phone/daily.ts), each love interest's bible birthday can be celebrated on the day and for BIRTHDAY_LATE_DAYS
 //   after it (SH/birthdays.ts birthdayWindow), in the request's time zone, as the Home note and the calendar count

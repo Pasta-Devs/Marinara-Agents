@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
 // Story Writer sidebar: the story picker and story-level actions
-// ──────────────────────────────────────────────
 import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import { Copy, FileDown, FileText, Plus, Save, Trash2 } from "lucide-react";

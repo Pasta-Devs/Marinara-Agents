@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
 // Otome Forge: the bond ranks' reveals (0.23.0)
-// ──────────────────────────────────────────────
 // After a love interest's finale (stage 6), the relationship keeps growing through ten bond ranks (C/shared/bond.ts).
 // This writes their bible entries: one truth per rank, all ten in one call, the first time they are needed, so they
 // never contradict one another. Until it runs, a bible has none and reads as none; once written, the scene card sends

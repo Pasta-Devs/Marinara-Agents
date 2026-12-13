@@ -1,7 +1,5 @@
-// ──────────────────────────────────────────────
 // Otome Forge: a portrait circle. The portrait when there is one, else initials on the person's accent colour, so
 // every screen works without an image connection.
-// ──────────────────────────────────────────────
 // The image always fills the circle (theme/styles.ts `.of-avatar img`), anchored at the top. A full-body look (an
 // image much taller than wide, its head at the very top) is also zoomed to the head and shoulders once it loads, so the
 // circle frames a face; a square or bust avatar (a card's, a persona's) is never zoomed. A card avatar can bring the

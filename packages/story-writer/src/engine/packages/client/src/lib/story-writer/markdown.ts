@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
 // Story Writer: the small Markdown dialect the book renders and edits
-// ──────────────────────────────────────────────
 // No Markdown library may be bundled, and chapter text is model output: every piece of text is escaped before any tag
 // is added, so the only HTML that reaches the page is the handful of tags written here.
 
@@ -131,7 +129,7 @@ export function markdownToPlainText(markdown: string): string {
     .trim();
 }
 
-// ── Where a picture sits ──
+// Where a picture sits
 
 /** A block's text as a key: whitespace (and so a line break inside a paragraph) never matters. */
 const textKey = (text: string) => text.replace(/\s+/g, "");
@@ -164,7 +162,7 @@ export function markdownBlockTexts(markdown: string): string[] {
   return markdownBlocks(markdown).map((block) => markdownToPlainText(block.source));
 }
 
-// ── Editable DOM → Markdown ──
+// Editable DOM → Markdown
 
 const BLOCK_ELEMENTS = new Set([
   "p",

@@ -68,7 +68,7 @@ function isNotFound(error: unknown): boolean {
   return isRecord(error) && error.status === 404;
 }
 
-// ── Connections ──
+// Connections
 
 /** The `maxTokens` saved in a connection's default parameters (a JSON string in storage). */
 export function readSavedMaxTokens(defaultParameters: unknown): number | null {
@@ -138,7 +138,7 @@ export function resolveDefaultConnectionId(connections: ConnectionOption[], pref
   return (connections.find((connection) => connection.isDefault) ?? connections[0])?.id ?? null;
 }
 
-// ── Characters ──
+// Characters
 
 async function fetchCharacterItems(): Promise<PickerItem[]> {
   const items: PickerItem[] = [];
@@ -178,7 +178,7 @@ export function useCharacterOptions(): { items: PickerItem[]; isLoading: boolean
   return { items: query.data ?? EMPTY_ITEMS, isLoading: query.isLoading };
 }
 
-// ── Personas (one cached list serves both the picker and the prompt) ──
+// Personas (one cached list serves both the picker and the prompt)
 
 async function fetchPersonaRows(): Promise<Row[]> {
   return rowsOf(await api.get<unknown>("/characters/personas/list"));
@@ -205,7 +205,7 @@ export function usePersonaOptions(): { items: PickerItem[]; isLoading: boolean }
   return { items: query.data ?? EMPTY_ITEMS, isLoading: query.isLoading };
 }
 
-// ── Lorebooks ──
+// Lorebooks
 
 /** `loaded`: the list came back, so a lorebook missing from it no longer exists (or is hidden from the library). */
 export function useLorebookOptions(): { items: PickerItem[]; isLoading: boolean; loaded: boolean } {
@@ -245,7 +245,7 @@ export function useKnownLorebooks(): (lorebookIds: string[]) => string[] {
   }, [items, loaded]);
 }
 
-// ── Fonts ──
+// Fonts
 
 /** The Engine's custom font families; the app has already registered their faces in document.fonts. */
 export function useFontFamilies(): string[] {
@@ -260,7 +260,7 @@ export function useFontFamilies(): string[] {
   return query.data ?? EMPTY_FONTS;
 }
 
-// ── Prompt data (read at generation time) ──
+// Prompt data (read at generation time)
 
 function parseCharacterData(value: unknown): Row {
   if (isRecord(value)) return value;

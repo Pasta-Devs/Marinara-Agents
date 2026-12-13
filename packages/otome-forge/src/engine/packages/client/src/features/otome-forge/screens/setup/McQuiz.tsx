@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
 // Otome Hearth: the protagonist's quiz and sheet (#2570, SH/mc-quiz.ts), a few questions at a time
-// ──────────────────────────────────────────────
 // Shared by the setup wizard's "Create someone new" and by "Create your bible" for a story that has none
 // (screens/CreatePlayerBible.tsx). The parts, in order: what the caller puts first (the wizard's name, pronouns and
 // picture), the pick-one questions, the trait statements on the personality quiz's 1–5 scale with the six traits

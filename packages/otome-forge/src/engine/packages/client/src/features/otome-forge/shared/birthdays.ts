@@ -1,7 +1,5 @@
-// ──────────────────────────────────────────────
 // Otome Hearth: birthdays (#2153). A love interest's bible birthday ("MM-DD") in a given year, the days it can still be
 // celebrated, and the key of the one-scene Character Story that celebrates it
-// ──────────────────────────────────────────────
 // Pure TypeScript shared by both bundles: the server offers and checks a celebration (S/home/birthday.ts), Remind Me
 // draws the calendar and the Celebrate card (C/screens/remind/RemindMe.tsx), and the Home note's birthday line falls on
 // the same day (S/home/note.ts noteDay). The day is the player's own local day, as everywhere in Otome Hearth. A
@@ -12,7 +10,7 @@ import type { LiId } from "./api-types";
 import { BIRTHDAY_PATTERN } from "./bible";
 import { dayNumber } from "./wish";
 
-/** How many days after the day a missed birthday can still be celebrated (the maintainer's, 2026-11-07). */
+/** How many days after the day a missed birthday can still be celebrated. */
 export const BIRTHDAY_LATE_DAYS = 7;
 
 const DAYS_IN_MONTH = [31, 29, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];

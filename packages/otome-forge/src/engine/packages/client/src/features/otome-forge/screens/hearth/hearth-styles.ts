@@ -1,8 +1,6 @@
-// ──────────────────────────────────────────────
 // Otome Hearth: the Hearth's styles (#2542): the room and who stands in it, Decorate's choices, Cook together's track,
 // and the letters. theme/styles.ts otomeForgeStyles() adds HEARTH_RULES after HOME_RULES and DATES_RULES, whose
 // figure (.of-figure), activity cards, meters and note paper it reuses.
-// ──────────────────────────────────────────────
 // The page scrolls like Games; nothing in it is wider than the stage. The room is a size container, so the figure's
 // own cqw / cqh are the room's. What moves in Cook together (the marker, the pour, the plate, the time bars) is moved by
 // the game (an inline style each frame), never by an animation, so the reduced-motion rules leave it to the game, which

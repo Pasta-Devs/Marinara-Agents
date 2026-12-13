@@ -1,11 +1,9 @@
-// ──────────────────────────────────────────────
 // Otome Hearth: the story memory's size (#2571, 0.53.0)
-// ──────────────────────────────────────────────
 // Pure TypeScript shared by both bundles. Settings → Connections lets the player choose how many estimated tokens of
 // each story prompt memory may use (`World.memoryTokens`; absent is the default). The server checks the value on save
 // (S/routes/runs.ts) and sizes every run's memory from it (S/memory/memory.ts, S/story/canon.ts); the client steps it
 // by MEMORY_TOKENS_STEP between the two ends.
-// The size is always split the same way (the maintainer's, 2026-12-01; #2614 and #2615, 2026-12-03: 65, 10 and 25 of
+// The size is always split the same way (#2614 and #2615: 65, 10 and 25 of
 // every hundred, in every prompt):
 // - 65% for the story so far: the timeline (its condensed head and the chapter summaries after it, Character Stories
 //   among them), and the blocks a storyline chapter's prompts send beside it (the last Character Story, the home
@@ -14,7 +12,7 @@
 //   Messages and the group chat), and in Messages and the group chat the older small memories their newest messages
 //   bring back, ranked together with those chapters;
 // - 25% for the small memories: closed conversations, Snapshots, dates by their summaries, games and readings.
-// #2675 (the maintainer's, 2026-12-08): Settings → Connections lists the saved summaries and lets the player edit one
+// #2675: Settings → Connections lists the saved summaries and lets the player edit one
 // (S/routes/memory.ts, S/memory/timeline.ts savedSummaries); SUMMARY_HEAD_KEY names the condensed story so far among
 // them and SUMMARY_TEXT_MAX bounds the text the server takes.
 

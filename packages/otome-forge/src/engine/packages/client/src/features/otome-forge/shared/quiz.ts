@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
 // Otome Hearth: the personality quiz (#2174), what the server and the client share
-// ──────────────────────────────────────────────
 // While a chapter is planned (outside the wait that plans an arc), the player may answer statements on a 1–5 scale,
 // from strongly disagree to strongly agree, and then see how each love interest answered the same statement. Their
 // answers are written from their bibles by the Planning connection (S/minigames/quiz.ts) and are never sent with any

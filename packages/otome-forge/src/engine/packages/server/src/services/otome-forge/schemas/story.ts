@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
 // Otome Forge: the `${R}:chapter:${key}` and `${R}:beat:${key}:${i}` documents, read back into their full shapes
-// ──────────────────────────────────────────────
 // Both are written once by the story (S/story/*) and only ever read here, so a damaged list item is dropped and a
 // damaged field takes its default; a document with no key or no index reads as missing (null), and is written again.
 // The hidden parts (node guides, the ledger, a node's side-with and sex marks, a main chapter's copy of Your thoughts…
@@ -245,7 +243,7 @@ export const ConfrontationSchema: ZodType<Confrontation> = z.union([
 ]);
 
 /**
- * A date's plan (M5, SH/dates.ts); a damaged one reads as none, so the chapter is not a playable date. #2128's `gift`,
+ * A date's plan (SH/dates.ts); a damaged one reads as none, so the chapter is not a playable date. #2128's `gift`,
  * #2156's `clearAir`, #2283's `second`, #2303's pulled date (`item`, `cast`, `newcomers`, `grand`) and #2424's `invited`
  * are optional, as every date planned before them has none.
  */
@@ -349,11 +347,11 @@ export function normalizeChapter(data: unknown): Chapter | null {
         .array(z.object({ id: z.string().refine(isLiId), level: z.number().int().min(1).max(FRIEND_MAX_LEVEL) }))
         .max(LIS_MAX)
         .optional(),
-      // #2615: no count of the maintainer's any more (the room of what is recalled by meaning decides), so only a
+      // #2615: no fixed count any more (the room of what is recalled by meaning decides), so only a
       // generous bound on a saved list (S/memory/recall-index.ts RECALLED_MAX).
       recalled: z.array(z.string().refine(isChapterKey)).min(1).max(RECALLED_MAX).optional(),
       // 0.24.2: the story context its plan or first scene read, sent by every scene (S/story/beats.ts). Bounded by no
-      // length: recallText caps nothing, and a dropped-too-long context would read as never saved (Dottore, #2262).
+      // length: recallText caps nothing, and a dropped-too-long context would read as never saved (#2262).
       context: z
         .object({
           overview: z.string(),

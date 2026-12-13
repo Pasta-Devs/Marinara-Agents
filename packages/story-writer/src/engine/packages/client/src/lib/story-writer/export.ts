@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
 // Story Writer: Markdown and plain-text export
-// ──────────────────────────────────────────────
 import { storyDisplayTitle, type StoryIllustration, type StoryWithChapters } from "./model";
 import { anchorIndex, markdownBlocks, markdownToPlainText } from "./markdown";
 

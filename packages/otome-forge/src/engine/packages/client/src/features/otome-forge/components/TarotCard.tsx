@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
 // Otome Hearth: a Tarot card (#2151), drawn as one SVG in the deck's own palette
-// ──────────────────────────────────────────────
 // A face (TarotFace) is midnight with a champagne double rule and rose corner flourishes; the art panel fills the card
 // inside the rule: the painted picture when it is ready (clipped, "slice"), our gold emblem (lib/tarot-emblems.ts)
 // otherwise, crossfading as the picture arrives (no fade under reduced motion: the stylesheet stops it). The numeral

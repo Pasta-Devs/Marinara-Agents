@@ -1,4 +1,3 @@
-// ──────────────────────────────────────────────
 // Otome Forge: the reader. The scene is the painted place (or, without one, a gradient by the beat's music mood), the
 // love interest on stage changes face line by line, and the dialogue box sits in the bottom third. A tap, Enter,
 // Space, → or PageDown goes on; choices (in a Confrontation, the four stances) take the Next button's place. Panels
@@ -6,7 +5,7 @@
 // chapter (its content tags), at a Confrontation's ending (its card) and at the chapter's end (what it earned). Ease
 // off stays at the top for every node not yet finished, written or not. A rupture that opens elsewhere holds a route
 // chapter (its next scene, or its gate's end): the reader says with whom, and leads back to the story to make it right.
-// M2b: a painted story CG takes over the stage when its line comes (components/CgTakeover.tsx), until the scene moves to
+// A painted story CG takes over the stage when its line comes (components/CgTakeover.tsx), until the scene moves to
 // another place (0.21.1, lib/reader-state.ts cgOnLine); the beat's music cue
 // plays and each spoken line is voiced (hooks/use-otome-audio.ts), and Auto waits for the voice. Everything works the
 // same with no image, music or voice connection. While a scene is written, Who said what? may be played under the
@@ -19,7 +18,6 @@
 // whose plan asked about the protagonist (#2503) asks it in Before this chapter (QuestionsDialog.tsx) before its first
 // scene is written. #2585: a narration line written with Sound cues on plays its sound as it appears; Auto never waits
 // for it.
-// ──────────────────────────────────────────────
 import {
   useCallback,
   useEffect,
@@ -99,10 +97,10 @@ interface ReaderProps {
   /** Opens at this node instead of the first one not read to its end. */
   startNode?: number | null;
   onExit: () => void;
-  /** The way out's label when it leads somewhere other than the Story screen (M4: Wish, the Wardrobe, the Album). */
+  /** The way out's label when it leads somewhere other than the Story screen (Wish, the Wardrobe, the Album). */
   exitLabel?: string;
   onHome: () => void;
-  /** Called once the last node is read, in place of the chapter's end card (a date shows its own ending, M5). */
+  /** Called once the last node is read, in place of the chapter's end card (a date shows its own ending). */
   onFinished?: () => void;
 }
 

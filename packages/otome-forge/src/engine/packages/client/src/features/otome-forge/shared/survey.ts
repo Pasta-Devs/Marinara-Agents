@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
 // Otome Hearth: the arc survey (0.51.0), what the server and the client share
-// ──────────────────────────────────────────────
 // Before the next arc is planned, the player may rate the arc just finished from 1 (poor) to 5 (great) and say what
 // they liked, what they disliked and what the next arc should be more about. Every rating and answer is optional. The
 // sex scenes' questions are asked only at explicit Heat and the dark side's only in Dark romance: the client shows by

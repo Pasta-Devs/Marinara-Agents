@@ -65,7 +65,7 @@ export const ltmEmbeddingIndexSchema = z
     dimension: z.number().int().min(1).nullable(),
     embeddedChunkCount: z.number().int().min(0),
     chunks: z.array(ltmEmbeddingIndexEntrySchema),
-    /** Optional for pre-Phase 10 generations. New generations index entries by chunk ID. */
+    /** Optional for older generations. New generations index entries by chunk ID. */
     byChunkId: z.record(z.string().min(1).max(240), z.number().int().min(0)).optional(),
   })
   .strict()

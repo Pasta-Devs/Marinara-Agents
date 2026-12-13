@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
 // BlackjackSetup — game configuration modal (conversation mode)
-// ──────────────────────────────────────────────
 // Opened from the /blackjack command or the natural-language launcher. Lets
 // the player pick which characters sit down to play, an optional character
 // to deal for the house, and the table's stakes and house rules.

@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
-// Otome Forge: the checks a love interest's bible must pass (plan M1 "Bible")
-// ──────────────────────────────────────────────
+// Otome Forge: the checks a love interest's bible must pass
 // BibleSchema (S/schemas/unit.ts) checks the shape; checkBible checks what needs the whole bible. It is generateJson's
 // `normalize` for the bible step, so a failure there sends the one repair turn and then fails the step, and the bible
 // editor route runs it on every edit. Love interests are always adults and never in a school role (#2735: a university student is fine).

@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
 // Otome Hearth: "Create your bible" (#2570), for a story whose protagonist has none yet (one made before 0.54.0)
-// ──────────────────────────────────────────────
 // The empty bible, with Create your bible under it. Its dialog offers From my persona (one tap) or Take the quiz (the
 // wizard's quiz and sheet, screens/setup/McQuiz.tsx, after a first part with their name); either is one call (POST
 // /runs/:run/player/bible), which is given the story's world. The story keeps the protagonist's pronouns, and their

@@ -1,7 +1,5 @@
-// ──────────────────────────────────────────────
 // Otome Hearth: side characters who come back (0.20.0): who spoke, who qualifies, their look, and when their sprite is
 // painted
-// ──────────────────────────────────────────────
 // A side character is a named speaker who is neither a love interest nor the protagonist: the reader shows their line as
 // "other" (C/lib/reader-state.ts voiceOf), and here a name that names a love interest or the protagonist in any way
 // S/names.ts knows (a title, an honorific, a first name) is left out too, as is a speaker that is several people or no
@@ -264,7 +262,7 @@ export function backfillSideCast(deps: SideCastDeps, runId: string): Promise<voi
   return pass;
 }
 
-// ── Engine cards ──
+// Engine cards
 
 /** The one card whose name's core words are `key`, or null for none or namesakes (see the header). */
 export function matchCard(key: string, cards: ReadonlyArray<{ id: string; name: string }>): string | null {
@@ -277,7 +275,7 @@ export function matchCard(key: string, cards: ReadonlyArray<{ id: string; name: 
 /** People already checked against the cards in this process, `${runId}|${key}`. */
 const checked = new Set<string>();
 
-// ── Their look ──
+// Their look
 
 const LookReplySchema = z.object({
   identityLine: z.string(),
@@ -502,7 +500,7 @@ export async function tendSideCast(deps: SideCastDeps, runId: string, mode: Side
           )?.value ?? sides;
       }
     }
-    // The standalone art calls run on the Messages connection (the maintainer's, 2026-11-10), not Planning.
+    // The standalone art calls run on the Messages connection, not Planning.
     const connectionId = resolveConnectionId(run.world, "chat");
     for (const person of people()) {
       if (!qualifies(person) || person.art) continue;

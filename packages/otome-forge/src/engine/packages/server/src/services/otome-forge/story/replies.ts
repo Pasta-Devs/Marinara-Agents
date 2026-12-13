@@ -1,7 +1,5 @@
-// ──────────────────────────────────────────────
 // Otome Forge: the shapes the story prompts' replies take (P5 chapter plan, P6 beat, P12 Confrontation and P12c
 // Closer), and the tags, kinds and limits those prompts share with the checks that read the replies
-// ──────────────────────────────────────────────
 // The prompts themselves (P5, P6, P10, P11, P12 and P12c) are in S/prompts.ts, which imports from here the angst kinds
 // and chapter tags a plan may name, its node counts, which love interests a side-with node is between (#2046) and the
 // segment limits. The checks are S/story/chapters.ts, S/story/routes-plan.ts, S/story/beats.ts and
@@ -31,7 +29,7 @@ export const ANGST_TYPES = [
 ] as const;
 export type AngstType = (typeof ANGST_TYPES)[number];
 
-/** Story tags beyond the content LimitIds (plan M2a P5). */
+/** Story tags beyond the content LimitIds (P5). */
 export const STORY_TAGS = ["jealousy", "grief", "possessiveness", "betrayal", "violence"] as const;
 export const CHAPTER_TAGS: readonly string[] = [...LIMIT_IDS, ...STORY_TAGS];
 
@@ -45,7 +43,7 @@ export const segmentIndex = (value: unknown): number =>
 export const NODES_MIN = 6;
 export const NODES_MAX = 9;
 
-// ── P5's reply: the chapter plan (the prompt: S/prompts.ts chapterPlanMessages) ──
+// P5's reply: the chapter plan (the prompt: S/prompts.ts chapterPlanMessages)
 
 export interface ChapterPlanReply {
   title: string;
@@ -153,7 +151,7 @@ export function sideWithCast<U extends Pick<Unit, "id">>(
   return chapter.kind === "main" && node.sideWith ? sideWithFits(node, units) : null;
 }
 
-// ── P6's reply: a beat (the prompt: S/prompts.ts beatMessages) ──
+// P6's reply: a beat (the prompt: S/prompts.ts beatMessages)
 
 export const BEAT_SEGMENTS_MAX = 40;
 export const BEAT_PLACES_MAX = 4;
@@ -187,7 +185,7 @@ export const BeatReplySchema: ZodType<BeatReply> = z.object({
   wear: z.unknown().optional(),
 });
 
-// ── P12's and P12c's reply (the prompts: S/prompts.ts confrontationMessages, closerMessages) ──
+// P12's and P12c's reply (the prompts: S/prompts.ts confrontationMessages, closerMessages)
 
 export const CONFRONTATION_OPENING_MAX = 10;
 export const CONFRONTATION_HIS_MAX = 4;

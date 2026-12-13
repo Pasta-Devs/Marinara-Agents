@@ -1,7 +1,5 @@
-// ──────────────────────────────────────────────
 // Otome Forge Settings → Content: the story's Heat, Darkness, Lines & Veils, lorebooks (#2637), language and how it's
 // written, and the player's 18+ confirmation (withdrawing it drops every story to SFW Heat, Angst and SFW images).
-// ──────────────────────────────────────────────
 import { useId, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useQueryClient } from "@tanstack/react-query";

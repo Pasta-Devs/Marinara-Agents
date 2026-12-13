@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
 // Otome Forge: bond stories (0.23.0)
-// ──────────────────────────────────────────────
 // POST /runs/:run/bond/:li writes the story of the bond rank he stands at (C/shared/bond.ts), once, on the tap: a canon
 // Character Story of his (`story-bond-<li>-<level>`, no new chapter regex) whose heart is that rank's reveal, planned by
 // bondPlanMessages in the post-confession register. Playing it is what opens the next rank (bondRankOf counts the played
@@ -10,7 +8,7 @@
 // does, and nothing more (S/state/rewards.ts PAYS_BEATS).
 // #2615: its plan chooses the earlier chapters closest in meaning (long-term recall, S/story/canon.ts), by the rank's
 // focus, its reveal, him, and how the previous chapter ended, among those every scene of it may know (shared, or his
-// own), and saves them (`recalled`), so each of its scenes sends exactly those. #2676 (the maintainer's, 2026-12-08):
+// own), and saves them (`recalled`), so each of its scenes sends exactly those. #2676:
 // once the plan names its places, one the story has been to chooses them again, and that list is saved when it differs
 // (S/story/canon.ts recallAtPlaces).
 import type { Chapter, LiId } from "../../../../../client/src/features/otome-forge/shared/api-types.js";

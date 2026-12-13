@@ -1,8 +1,6 @@
-// ──────────────────────────────────────────────
 // Otome Forge: the pure half of music, voices and sound cues. Which stock track plays for each story cue, who speaks a
 // line (and whether anyone would voice it), the keys a line's audio is cached and generated under, and (#2585) whether
 // a narration line's sound cue would play and which cues are the same sound.
-// ──────────────────────────────────────────────
 // hooks/use-otome-audio.ts plays them through the Engine's player and voice service; this file has no host access, so
 // the regressions run it as it is.
 import { forgeSpeakerVoice, forgeStoryPersona, type ForgeVoiceSpeaker } from "@forge-kit/voice-picking.mjs";
@@ -24,7 +22,7 @@ import { voiceOf } from "./reader-state";
 export type EngineMusicCue = "home" | "happy" | "bond" | "tense" | "sad";
 
 /**
- * The Engine's stock cue for each story cue (plan M2b). #2636: the Engine picks it from one state's folder, which in
+ * The Engine's stock cue for each story cue. #2636: the Engine picks it from one state's folder, which in
  * its own library holds one calm and one tense track, so it only stands in when no track fits stockMusic.
  */
 export const ENGINE_MUSIC_CUE: Record<MusicMood, EngineMusicCue> = {
@@ -379,9 +377,9 @@ export class VoicePrep {
 }
 
 /**
- * The ref a Home tap line is voiced under (M3): his id and a hash of the line, since the Engine keys a clip by its ref,
+ * The ref a Home tap line is voiced under: his id and a hash of the line, since the Engine keys a clip by its ref,
  * voice and speaker but never its text, and a new stage's pack may put other words in the same place. `kind` names
- * the screen's lines (M5's Claw Machine voices its pack lines as "claw").
+ * the screen's lines (the Claw Machine voices its pack lines as "claw").
  */
 export function tapLineRef(li: string, text: string, kind = "tap"): string {
   // FNV-1a, 32 bits: plenty for a love interest's few dozen lines.

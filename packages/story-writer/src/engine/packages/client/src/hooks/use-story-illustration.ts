@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
 // Story Writer: Illustrate (a picture of a passage, painted by the Engine's image connection)
-// ──────────────────────────────────────────────
 // One text call to the story's own connection writes the picture prompt from the passage and the story's cast and
 // setting, and the story's prompt prefix goes in front of it. The writer reviews it when the Engine's "Expose media
 // prompts before sending" is on, and Story Writer's server paints it with the story's image connection (with the

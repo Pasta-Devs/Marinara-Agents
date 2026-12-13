@@ -1,7 +1,5 @@
-// ──────────────────────────────────────────────
 // Story Writer: the floating bars under the book (write or generate, stop, continue, rewrite, redo, fullscreen, word
 // count; quick replies)
-// ──────────────────────────────────────────────
 import { useId } from "react";
 import { useTranslation } from "react-i18next";
 import {

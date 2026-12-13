@@ -1,4 +1,3 @@
-// ──────────────────────────────────────────────
 // Otome Forge setup, step 5: connections. One text connection for the story, optional ones for planning, the phone
 // and memory, an optional image connection (the game is fully playable without one), and (#2448) Settings → Audio's
 // voices and music, so the prologue is written and played with them. "Edit" opens the Engine's
@@ -6,7 +5,6 @@
 // to a context window under STORY_CONTEXT_MIN gets a warning (#2066): a story prompt carries the story's timeline and
 // the previous chapter in full, so a smaller one soon runs out of room. It is never refused. The memory banner's way
 // to Settings → Connections (components/MemoryBanner.tsx) opens More connections at the Memory connection, focused.
-// ──────────────────────────────────────────────
 import { useEffect, useId, useLayoutEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { ImageOff, PlugZap } from "lucide-react";
@@ -156,7 +154,7 @@ const PROMPT_MODE_KEYS: Record<string, string> = {
 
 /**
  * The Engine image style profile the story's pictures follow ("" is the Engine's default): its art style, tags and
- * prompt mode. A tag profile writes tag prompts, which sentence models such as GPT Image read badly (2026-11-03).
+ * prompt mode. A tag profile writes tag prompts, which sentence models such as GPT Image read badly.
  */
 function StyleProfileSelect({ value, onChange }: { value: string; onChange: (value: string) => void }) {
   const { t } = useTranslation();

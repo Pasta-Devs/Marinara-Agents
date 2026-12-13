@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
 // Otome Hearth: Pinball's routes (0.65.0)
-// ──────────────────────────────────────────────
 // POST /runs/:run/pinball/finish {li, round, me, partner} → PinballFinishResult {grants, capped, replay, starlight}
 //                                                        A finish never calls a model or paints an image
 //                                                        (S/minigames/pinball.ts), and is answered once per game id:

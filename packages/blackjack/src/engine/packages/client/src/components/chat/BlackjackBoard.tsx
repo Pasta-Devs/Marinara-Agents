@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
 // BlackjackBoard — live, interactive blackjack table (conversation mode)
-// ──────────────────────────────────────────────
 // A React component driven by the blackjack-game store (fed by the turn-game
 // state query, which package server events refetch). Renders the dealer's
 // hand, every seat's hands and bets, a betting/playing action bar for the
@@ -55,7 +53,7 @@ function cardLabelFromCode(code: string): string {
   return `${RANK_NAME[rank] ?? rank} of ${SUIT_NAME[suit] ?? suit}`;
 }
 
-// ── cards ─────────────────────────────────────────────────────────────────────
+// cards
 
 function CardFace({ code, size = "md" }: { code: string | null; size?: "sm" | "md" | "lg" }) {
   const dims = {
@@ -138,7 +136,7 @@ function ActionButton({
   );
 }
 
-// ── component ─────────────────────────────────────────────────────────────────
+// component
 
 export function BlackjackBoard({ chatId }: Props) {
   const view = useBlackjackGameStore((s) => s.byChat[chatId] ?? null);

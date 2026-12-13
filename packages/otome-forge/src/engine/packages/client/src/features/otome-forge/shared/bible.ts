@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
-// Otome Forge: the rules a love interest's bible keeps (plan M1 "Bible"), shared by the server and the bible editor
-// ──────────────────────────────────────────────
+// Otome Forge: the rules a love interest's bible keeps, shared by the server and the bible editor
 // The server is the authority: S/schemas/unit.ts (BibleSchema) and S/setup/bible.ts (checkBible) build on these, and
 // check every rule again. The editor checks the same rules before it saves, so the player sees which one an edit breaks.
 import type { Bible } from "./api-types";
@@ -14,7 +12,7 @@ const HIGHER_EDUCATION = /\b(universit|college|uni\b|undergrad|postgrad|graduate
 export function isSchoolRole(role: string): boolean {
   return SCHOOL_WORDS.test(role) || (/\bstudent/i.test(role) && !HIGHER_EDUCATION.test(role));
 }
-/** The Wound: the stage whose gate reveals a secret (plan §1.11). */
+/** The Wound: the stage whose gate reveals a secret. */
 export const WOUND_STAGE = 4;
 /** Month and day, MM-DD. */
 export const BIRTHDAY_PATTERN = /^(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/;

@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
 // Otome Hearth: the Hearth's view (#2542), GET /runs/:run/hearth → HearthView (S/routes/hearth.ts)
-// ──────────────────────────────────────────────
 // Read again on every visit, as Home is: the story changes who is a guest, a letter waits from the local day's start,
 // and a home scene read to its end leaves the list. The read calls no model and paints nothing. While a cut-out of the
 // guest at home, the room's paint or a drawing's is on its way, it is read again every few seconds (the server never

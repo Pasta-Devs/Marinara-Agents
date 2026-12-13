@@ -1,7 +1,5 @@
-// ──────────────────────────────────────────────
 // Otome Forge: a modal dialog over the stage. It traps focus, closes on Escape, makes the stage behind it inert, and
 // gives focus back to whatever had it when it closes.
-// ──────────────────────────────────────────────
 import { useEffect, useId, useRef, type KeyboardEvent, type ReactNode, type RefObject } from "react";
 import { createPortal } from "react-dom";
 import { useStageLayer } from "./Stage";

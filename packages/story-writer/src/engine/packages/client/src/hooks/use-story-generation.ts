@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
 // Story Writer: chapter, summary and timeline generation through the Engine's raw route
-// ──────────────────────────────────────────────
 // Every operation reads the story from the React Query cache when it needs it, never from a render's closure: a
 // chapter streams for minutes while the author keeps editing settings and the sticky note.
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";

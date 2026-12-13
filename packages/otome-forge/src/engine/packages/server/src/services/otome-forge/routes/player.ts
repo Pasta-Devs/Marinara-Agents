@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
 // Otome Hearth: the protagonist's own bible and picture (#2570)
-// ──────────────────────────────────────────────
 // GET  /runs/:run/player/bible                → {bible}; 404 `not-found` while they have none. No spoiler gate: it is
 //                                               the player's own character.
 // POST /runs/:run/player/bible {source: "persona"} | {source: "quiz", name?, age?, quiz, sheet, kinks?}

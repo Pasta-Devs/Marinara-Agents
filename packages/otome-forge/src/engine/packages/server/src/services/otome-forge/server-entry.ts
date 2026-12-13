@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
 // Otome Forge: server activation and the REST routes under /api/otome-forge
-// ──────────────────────────────────────────────
 // The server bundle may not import Engine storage, db or logger modules; everything goes through api.runtime.
 import { createForgeStoryCancellation } from "@forge-kit/story-cancel-server.mjs";
 import { forgeTimeZoneRoutes } from "@forge-kit/time-zone-server.mjs";
@@ -61,7 +59,7 @@ export async function activate({ api }: ActivationContext) {
   const store = createOtomeStore(runtime.persistence.documents);
   const handle = createHandle(runtime.logger);
   // One background lane (memory summaries and line packs), one story memory with its long-term recall index, one Cancel
-  // and one art service (faces, places, CGs; M2b) per activation.
+  // and one art service (faces, places, CGs) per activation.
   const background = createBackgroundQueue(runtime);
   // #2430: the index reads the story's small memories through the memory's own kept sources.
   const readSources = keptSources(store);
@@ -78,7 +76,7 @@ export async function activate({ api }: ActivationContext) {
   const art = createOtomeArt({ runtime, store });
   const haptics = createOtomeHaptics(runtime);
   const deps: RouteDeps = { runtime, store, handle, memory, recall, cancellation, art, background, haptics };
-  // Wish's banner art paints in the background (M4); after teardown nothing more is paid for.
+  // Wish's banner art paints in the background; after teardown nothing more is paid for.
   let disposed = false;
   const active = () => !disposed;
   // The Engine accepts only a prefix under /api/<package id> (capability-route-registration.service.ts). Every handler

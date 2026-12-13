@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
 // Story Writer: the sticky note in the top corner (the author's note for the next chapter)
-// ──────────────────────────────────────────────
 import { useEffect, useId, useRef, useState, type KeyboardEvent } from "react";
 import { useTranslation } from "react-i18next";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";

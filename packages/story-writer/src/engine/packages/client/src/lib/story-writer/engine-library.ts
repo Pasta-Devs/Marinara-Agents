@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
 // Story Writer: its cached copies of the Engine's library, and what keeps them current
-// ──────────────────────────────────────────────
 // A package's query keys start with its id (the Engine's docs/development/optional-agent-packages.md), so the
 // Engine's own invalidations of ["characters"], ["personas"] and ["lorebooks"] never reach these copies. Story Writer
 // follows those Engine keys in the shared cache instead (Pasta-Devs/Marinara-Agents#2355).

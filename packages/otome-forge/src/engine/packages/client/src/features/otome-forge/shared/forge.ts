@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
 // Otome Forge: what each forge step waits for, shared by the server's forge job and the client's polling
-// ──────────────────────────────────────────────
 import type { ForgeStatus } from "./api-types";
 
 /** #2570: the step that writes the protagonist's bible. Not `bible:player`: a `bible:` id names a love interest. */

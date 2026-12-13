@@ -746,7 +746,7 @@ export const FOCUSABLE =
 /**
  * The one modal every confirmation and unsaved-changes prompt sits in. It exists only while it is open, so
  * nothing invisible can swallow a click; Esc calls `onCancel`, Tab stays inside, and closing returns focus
- * to the control that was focused when it opened (W7).
+ * to the control that was focused when it opened.
  */
 const PANEL_TINT = "color-mix(in srgb, var(--marinara-editor-surface-bg) 74%, var(--background) 26%)";
 const OPAQUE_PANEL = {

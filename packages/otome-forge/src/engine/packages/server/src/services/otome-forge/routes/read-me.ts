@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
 // Otome Hearth: the Read Me routes and each love interest's notebook (#1945)
-// ──────────────────────────────────────────────
 // POST /runs/:run/read-me {li}                                 → ReadMeSetView: their unfinished set, or a new one
 // POST /runs/:run/read-me/:set/answer {guess, verdict, words?} → ReadMeAnswer {verdict, reaction, face, words?}
 // POST /runs/:run/read-me/:set/finish                          → ReadMeFinishResult {grants, starlight, known}

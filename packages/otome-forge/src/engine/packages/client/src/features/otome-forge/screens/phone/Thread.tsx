@@ -1,8 +1,6 @@
-// ──────────────────────────────────────────────
 // Otome Forge: one private thread. Bubbles in his accent colour, chibi stickers (#2044), a typing delay that feels
 // human (lib/typing-delay.ts), earlier messages page by page, and Close and remember: each closed conversation shows
 // that he remembers it and the line he keeps from it, never the summary written for his prompts.
-// ──────────────────────────────────────────────
 // One reply in flight per thread: a send waits for the last one (on this page, and on the server, which answers 409
 // busy and reports `busy` in the history, polled until it clears). Each message carries its own id, so the server
 // never saves it twice. A failed send never goes again by itself: the thread is read back, the words return to the
@@ -582,7 +580,7 @@ export function Thread({
           const index = indexOf.get(row.id);
           const session = index === undefined ? undefined : sessionEnds.get(index);
           // A run is one sender's messages in a row (in the group chat, one speaker's), and never crosses a Close and
-          // remember divider: the row that ends a session closes its run, and the row after it starts one (Dottore, #2168).
+          // remember divider: the row that ends a session closes its run, and the row after it starts one (#2168).
           const same = (other: PhoneMessage | undefined) => !!other && other.who === row.who && other.li === row.li;
           const endsSession = (other: PhoneMessage | undefined) =>
             !!other && sessionEnds.has(indexOf.get(other.id) ?? -1);

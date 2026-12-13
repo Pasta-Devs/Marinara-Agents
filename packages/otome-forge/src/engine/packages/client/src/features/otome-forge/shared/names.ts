@@ -1,7 +1,5 @@
-// ──────────────────────────────────────────────
 // Otome Forge: how a written name is matched to a person (shared by server side-cast/CG/phone matching and client
 // speaker/voice matching).
-// ──────────────────────────────────────────────
 
 /** Leading articles stripped even when every remaining word is a title ("The Doctor" -> ["doctor"]). */
 export const ARTICLE_WORDS: ReadonlySet<string> = new Set("the a an il la le el al".split(" "));

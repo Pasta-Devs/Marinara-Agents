@@ -1,11 +1,9 @@
-// ──────────────────────────────────────────────
 // Otome Forge Settings → Images: the story's image connection (or none: the game is fully playable without one), the
 // backgrounds' and scene art's own connections (each the image connection unless chosen), its rating (above SFW needs
 // the 18+ confirmation), its image style and image prompt style (the Engine profile), "Ask before painting",
 // expressions and (0.20.0) side character sprites, off by default, with what they cost, and (0.50.0) whether a known
 // side character's sprite prompt names them, on by default, and (#2712) "Use my backgrounds", off by default, which
 // needs no image connection.
-// ──────────────────────────────────────────────
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useAgeGate } from "../../components/AgeGateDialog";

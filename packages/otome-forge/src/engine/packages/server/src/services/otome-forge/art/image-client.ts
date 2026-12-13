@@ -1,11 +1,9 @@
-// ──────────────────────────────────────────────
-// Otome Forge: painting over loopback (plan §1.8, "One path")
-// ──────────────────────────────────────────────
-// A port of Gacha Forge's forgeLegacyImageClient (server.mjs, around offset 185975), reduced to what M1 paints. The
+// Otome Forge: painting over loopback
+// A port of Gacha Forge's forgeLegacyImageClient (server.mjs, around offset 185975), reduced to what setup paints. The
 // Engine has no server image API that takes a connection id, so the server calls its own HTTP routes on 127.0.0.1:
 // POST /api/characters/avatar-generation paints (with debugMode, so the Engine logs the prompt in debug mode), and
 // /api/global-gallery keeps the result. A loopback call is ordinary trusted server code and needs no permission.
-// The methods are named generatePortrait, generateOutfit (M4: a look won on Wish) and generateBannerArt so the kit's
+// The methods are named generatePortrait, generateOutfit (a look won on Wish) and generateBannerArt so the kit's
 // forgeWrapImageReferenceClient adds each subject's card or persona avatar (or saved portrait) as a reference; that
 // wrapper also needs characterCard, personaAvatar and cardAvatarImage. generateImage is one paid image with exactly the
 // references it is given (a place has none; an expression edit has its base) and saves nothing: uploadToGallery keeps
@@ -168,7 +166,7 @@ export interface GeneratedImage {
   overrideTook: boolean;
 }
 
-/** A story CG (M2b) or banner art (M4): `units` are the people in it, whose references the wrapper adds. */
+/** A story CG or banner art: `units` are the people in it, whose references the wrapper adds. */
 export interface SceneRequest extends ImageRequest {
   units: ImageSubject[];
 }
@@ -205,7 +203,7 @@ export interface StyleProfileOption {
 export interface ImageClient {
   /** Paints one image and uploads it to the Global Gallery. Throws on any failure; it never retries. */
   generatePortrait(request: PortraitRequest): Promise<PaintedImage>;
-  /** A new look for the same person (M4, S/art/outfits.ts): as generatePortrait, with the subject's likeness kept. */
+  /** A new look for the same person (S/art/outfits.ts): as generatePortrait, with the subject's likeness kept. */
   generateOutfit(request: PortraitRequest): Promise<PaintedImage>;
   /** Paints a scene with its people (each one's reference added by the wrapper) and uploads it. Never retries. */
   generateBannerArt(request: SceneRequest): Promise<PaintedImage>;
@@ -488,7 +486,7 @@ export function createImageClient({
       // #2465: every prompt here names what people wear, so on NovelAI the prompt dresses them rather than the
       // reference (the Engine's preferReferenceOutfit, which an Engine before it ignores). 0.47.2: NovelAI got only the
       // picture's focus, and drew everyone in a picture of two with that one face; V5 tells several character
-      // references apart (the maintainer's test), so it gets one per person in the picture, as NovelAI's own client
+      // references apart, so it gets one per person in the picture, as NovelAI's own client
       // sends them.
       const novelai = !!referenceImages?.length && !!(await client.novelAi?.(connectionId));
       if (novelai) referenceImages = referenceImages!.slice(0, characters);

@@ -1,14 +1,12 @@
-// ──────────────────────────────────────────────
 // Otome Forge: the Wardrobe. Complete looks only, for each love interest and for the player (Me): wear one at home,
 // show one of hers to a love interest (their one line about it, voiced; the first show of a look pays affection), and
 // the couple sets a look of hers makes with one of theirs, with a pair portrait once both are painted (#2299: and its
 // Repaint once it is painted, the old portrait shown until the new one lands). A love
 // interest is named or referred to by their own pronouns, never "him" by default.
-// ──────────────────────────────────────────────
 // Routes (S/routes/wardrobe.ts): GET /runs/:run/wardrobe → WardrobeView; POST .../wardrobe/wear {owner, look} →
 // {wardrobe} (her new look is noticed by a love interest: P19, written in the background while `noticing`); POST
 // .../wardrobe/show {look, li?} → ShowResult (P24). An unopened look is opened here as anywhere else (hooks/use-items).
-// Home (M3) shows the worn looks and HeNoticed (components/HeNoticed.tsx) too; useWearLook is exported for it.
+// Home shows the worn looks and HeNoticed (components/HeNoticed.tsx) too; useWearLook is exported for it.
 // #2128: My Wardrobe also lists the gifts bought in Wish's Shop, with how many of each (Date Night gives them), and the
 // figurines bought, each with Play the scene and (#2138) its paint: Painting…, or Paint / Try again as in the Shop
 // (ShopPanel.tsx FigurinePaint); the view's `gifts` and `figurines`, absent from an older server.
@@ -18,7 +16,7 @@
 // its look is written it has no name of its own, so it is named by its costume, its Open says the model call that
 // writes the look, above what any first open costs, and it cannot be shown to anyone yet (the server shows only a
 // written look).
-// #2677 (the maintainer's, 2026-12-08): the base look, a love interest's and Me's, has Repaint {look} (1 image) too,
+// #2677: the base look, a love interest's and Me's, has Repaint {look} (1 image) too,
 // where Your cast offers it (SH/wardrobe.ts standardRepaint: images on and a portrait painted). It goes through Your
 // cast's art routes (S/routes/setup.ts .../art/paint, and .../art/prompt for a reviewed one), so the old portrait stays
 // while it paints (Painting…) and after a repaint that did not finish, which the card says, as Your cast does.
@@ -101,7 +99,7 @@ export function useWardrobe(runKey: string) {
 }
 
 /**
- * Wears a look at home (his on Home and in the story's faces, hers on Home's Me). Exported for Home (M3), which may
+ * Wears a look at home (his on Home and in the story's faces, hers on Home's Me). Exported for Home, which may
  * offer the same switch. One wear at a time; the wardrobe and everything that shows a worn look are read again.
  */
 export function useWearLook(runKey: string) {

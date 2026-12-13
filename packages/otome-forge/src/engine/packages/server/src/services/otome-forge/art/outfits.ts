@@ -1,7 +1,5 @@
-// ──────────────────────────────────────────────
-// Otome Forge: the art of items won on Wish (plan M4 "First open", §1.8): Memory, Moment and Snapshot illustrations, every look, and a couple set's
+// Otome Forge: the art of items won on Wish: Memory, Moment and Snapshot illustrations, every look, and a couple set's
 // pair portrait
-// ──────────────────────────────────────────────
 // An item's art is painted once, on its first open (S/items/open.ts), and only under the player's image settings: with
 // an image connection; waiting for the tap while Ask before painting is on or the player reviews image prompts (the
 // Engine's reviewImagePromptsBeforeSend); with the world's image rating and an adult tag for every person (the rating
@@ -17,9 +15,9 @@
 //   the likeness reference. her-look5, her-look4: the protagonist's.
 // - date4: its place with nobody in it, painted as a scene's place is (#2303; a 5★ date's is its banner's art).
 // A look's image, once ready, is added to its wearer's `outfits` (the kit's outfit shape), which is what makes it
-// wearable; his faces for it are painted when he wears it (S/routes/wardrobe.ts, through M2b's expressions).
-// Home cuts out his worn look and its ready faces lazily, on the next Home read (S/art/cutout.ts queueCutouts, plan M3
-// "Cut-outs"), so a new look needs no cut-out call here.
+// wearable; his faces for it are painted when he wears it (S/routes/wardrobe.ts, through the expressions).
+// Home cuts out his worn look and its ready faces lazily, on the next Home read (S/art/cutout.ts queueCutouts), so a
+// new look needs no cut-out call here.
 // A banner's featured 5★ and the banner share one picture (S/wish/banners.ts): an open while the banner's art paints
 // waits for it rather than paying again, and whichever of the two is painted first becomes the other's art too, in
 // the same paint slot, so the other's paint queued behind it finds its record replaced and pays for nothing.
@@ -282,7 +280,7 @@ export async function dressForMemoryBanner<T extends Pick<RunDocuments, "units" 
   };
 }
 
-// ── Prompts ──
+// Prompts
 
 interface BuiltArt extends CaptionedPrompt {
   world: World;
@@ -447,7 +445,7 @@ export async function itemArtPrompt(
   return withCaptionLines(await buildItemArt(deps, runId, item, edited, debugMode));
 }
 
-// ── Painting ──
+// Painting
 
 const readItem = (deps: { store: Pick<ArtDeps["store"], "readDoc"> }, runId: string, id: string) =>
   deps.store.readDoc(itemId(runId, id), normalizeItem).then((item) => (item?.id ? item : null));
@@ -699,7 +697,7 @@ export async function paintItemNow(
   );
 }
 
-// ── A couple set's pair portrait ──
+// A couple set's pair portrait
 
 /** The last failed pair portrait per `${runId}|${hers}`, until one is painted (never stored). */
 const pairFailures = new Map<string, Paint>();
@@ -778,7 +776,7 @@ async function buildPair(deps: ArtDeps, runId: string, hers: string, edited: Par
     edited,
   );
   // One reference each, the pair's looks (each painted from its wearer's likeness): with his card's full body beside
-  // his look, the model got two standing pictures of him and merged bodies (2026-11-03). Each look goes cut out of its
+  // his look, the model got two standing pictures of him and merged bodies. Each look goes cut out of its
   // backdrop, as a scene's people do (0.36.7, art/cg.ts loadedCutouts, for the paint and its prompt review alike); one
   // that cannot be cut is sent as painted, since the look is what this portrait shows. A look that does not load
   // stops the paint: the labels say each picture is them in this outfit.

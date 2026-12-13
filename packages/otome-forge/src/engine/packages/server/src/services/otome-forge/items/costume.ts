@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
 // Otome Hearth: costumes (#2583): the Shop's four costumes and everyone's Underwear as wardrobe items
-// ──────────────────────────────────────────────
 // A costume is a look item no banner writes (SH/costumes.ts: its ids, price and wire shapes), one per costume and
 // person: `costume-<costume>-<owner>`, the owner a love interest's id or `me`. Owning it is its id in
 // `state.owned.items` (with `owned.at` and `owned.unseen`, as a pull adds them), nothing else.

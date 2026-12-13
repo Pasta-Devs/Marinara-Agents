@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
 // Story Writer: caret helpers for the paginated, editable book
-// ──────────────────────────────────────────────
 
 type CaretDocument = Document & {
   caretPositionFromPoint?: (x: number, y: number) => { offsetNode: Node; offset: number } | null;

@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
 // Otome Forge: the `${R}:arc:<n>` document (story arcs, #1980): a long-term plan for a run of main chapters.
-// ──────────────────────────────────────────────
 // One document per arc, read only by the arc path and storyView, never sent raw. The hidden story lives here (goal, the
 // big event, the reveal schedule, the antagonist), so only toArcView may describe it, and only with the few fields a
 // player may see. Outside the story, only Tarot night's roadAhead (S/minigames/tarot.ts) reads it: the covering arc's
@@ -36,7 +34,7 @@ export const ARC_PURPOSE_WORDS = 20;
  */
 const PURPOSE = 1200;
 
-/** The three ways a player may ask for the next arc (S/story/arcs #1983 M2). */
+/** The three ways a player may ask for the next arc (S/story/arcs #1983). */
 export const ARC_CHOICES = ["continue", "breathe", "newcomer"] as const;
 
 /** How many arcs a run may hold (each is 8–12 chapters, so this is far beyond any played story). */
@@ -233,7 +231,7 @@ export interface ArcPlanContext {
   truthTold: boolean;
   /** True when the world has no central mystery: drop any stray reveals from a story arc without validating them. */
   noReveals?: boolean;
-  /** The newcomer this arc brings in (#1983 M3), when the player asked for one. */
+  /** The newcomer this arc brings in (#1983), when the player asked for one. */
   newcomer?: { id: LiId; how?: string } | null;
   /** How the player asked for this arc. */
   choice?: StoryArc["choice"]["kind"];

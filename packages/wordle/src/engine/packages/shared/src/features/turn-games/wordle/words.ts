@@ -1,6 +1,3 @@
-// ──────────────────────────────────────────────
-// Wordle — word lists
-// ──────────────────────────────────────────────
 // GUESSES: every five-letter word in ENABLE (Enhanced North American Benchmark LExicon, public domain), packed as one
 // string of 5-letter chunks to keep the server bundle small. ANSWERS: a hand-picked list of common words, every one
 // of them also in ENABLE. Only the engine imports this file, so neither list reaches the client bundle.

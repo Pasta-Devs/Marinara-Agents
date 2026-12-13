@@ -1,7 +1,5 @@
-// ──────────────────────────────────────────────
 // Otome Hearth: Celebrate a love interest's birthday (#2153), opened from Remind Me. One of her Shop gifts, or none;
 // then his birthday scene opens in the reader, written as it opens, like any Character Story
-// ──────────────────────────────────────────────
 // POST /runs/:run/home/birthday {li, gift?} → {key, resumed} (S/home/birthday.ts): no model call; the gift is spent,
 // and a scene already made is answered as it is and spends nothing. The gifts are Date Night's picker (owned, and
 // offered under the story's Heat); with none it shows only where to buy them, and until the Wardrobe has answered (a

@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
 // Otome Hearth: Album → Hangouts (#2458), the hangouts with her friends, and a new one
-// ──────────────────────────────────────────────
 // GET /runs/:run/hangouts lists them, newest first: each opens in the reader (to finish or read again), and a finished
 // one offers its memento (POST .../memento, one image, on the tap; the prompt review first when the Engine reviews
 // prompts). Plan a hangout asks, as Date Night did, where (one of Date Night's places, a place the story has painted,

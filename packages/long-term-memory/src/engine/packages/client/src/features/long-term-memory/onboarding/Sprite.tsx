@@ -1,7 +1,7 @@
 import type { CSSProperties } from "react";
 import { ltmOnboardingSpriteUrl, type LtmOnboardingSprite } from "./assets";
 
-// Ongoing work loops; a single gesture plays once and holds its last frame (user, 2026-11-03). The `-small` and
+// Ongoing work loops; a single gesture plays once and holds its last frame. The `-small` and
 // `-mini` strips move like the strip they shrink.
 const LOOPS: Record<string, { seconds: number; rest?: number }> = {
   "activity-log": { seconds: 3.2, rest: 2 },

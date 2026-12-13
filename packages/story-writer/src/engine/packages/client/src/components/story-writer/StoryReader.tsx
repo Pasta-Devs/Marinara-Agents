@@ -469,7 +469,7 @@ export const StoryReader = forwardRef<StoryReaderHandle, StoryReaderProps>(funct
     [anchorFor, startFlip, isEditingHere],
   );
 
-  // ── Measuring ──
+  // Measuring
 
   const measureBlocks = useCallback((): Record<string, number> | null => {
     const { layout: current, pageCounts: known } = live.current;
@@ -728,7 +728,7 @@ export const StoryReader = forwardRef<StoryReaderHandle, StoryReaderProps>(funct
     [navigate],
   );
 
-  // ── Pointer input ──
+  // Pointer input
 
   /** Puts the caret where the author clicked a page, even below the last line or in the margins. */
   const placeCaretAt = (x: number, y: number) => {
@@ -815,7 +815,7 @@ export const StoryReader = forwardRef<StoryReaderHandle, StoryReaderProps>(funct
     if (body?.isContentEditable) focusEditableAt(body, null, "start");
   }, [blockBody, navigate]);
 
-  // ── Render ──
+  // Render
 
   const rootStyle = layout
     ? ({

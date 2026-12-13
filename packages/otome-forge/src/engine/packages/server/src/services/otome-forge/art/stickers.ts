@@ -1,7 +1,5 @@
-// ──────────────────────────────────────────────
 // Otome Hearth: chat stickers (#2044): the protagonist's five, each love interest's nine, each friend's five, and their
 // names
-// ──────────────────────────────────────────────
 // The protagonist's five (SH/stickers.ts PLAYER_STICKERS) are painted for the run once the phone first opens with
 // images on (POST /runs/:run/stickers sets `player.stickers = {}`); until each is painted, and with images off, the
 // built-in set stands in. A love interest's nine are designed in one background text call (the Planning connection,
@@ -80,7 +78,7 @@ type Owner = typeof PLAYER_STICKER_OWNER | LiId;
 /** #2477: the love interests, then her friends: everyone who has stickers of their own. */
 const castOf = (run: Pick<Run, "units" | "friends">) => [...run.units, ...(run.friends ?? [])];
 
-// ── Names ──
+// Names
 
 const slug = (name: string) => nameSlug(name).replace(/-/g, "_");
 
@@ -124,7 +122,7 @@ export function stickerLookup(run: Pick<Run, "player" | "units" | "friends">): S
   };
 }
 
-// ── What the player has ──
+// What the player has
 
 /** A sticker owed to the player: the protagonist's five once started, and his (or a friend's) to the level reached. */
 export interface OwedSticker {
@@ -353,7 +351,7 @@ export function albumStickers(runId: string, run: Run): AlbumSticker[] {
   });
 }
 
-// ── His set: nine stickers designed in one background call (#2477: a friend's five) ──
+// His set: nine stickers designed in one background call (#2477: a friend's five)
 
 export const STICKER_SET_MAX_TOKENS = 2000;
 /** How long a love interest whose set failed is left alone before another attempt. */
@@ -417,7 +415,7 @@ export const stickerSetJobKey = (runId: string, li: LiId) => `${unitId(runId, li
  */
 export function ensureStickerSets(deps: StickerDeps, runId: string, run: Run, { debugMode }: { debugMode: boolean }) {
   const { background } = deps;
-  // The standalone art calls run on the Messages connection (the maintainer's, 2026-11-10), not Planning.
+  // The standalone art calls run on the Messages connection, not Planning.
   const connectionId = resolveConnectionId(run.world, "chat");
   if (!background || !connectionId || !run.world.images.connectionId) return false;
   let pending = false;
@@ -494,7 +492,7 @@ export async function writeStickerSet(
   );
 }
 
-// ── Paints: one sticker at a time per run ──
+// Paints: one sticker at a time per run
 
 const notFound = () => new OtomeForgeError(404, "No such sticker.", "not-found");
 const ownerOf = (id: string): PaintOwner => `sticker:${id}`;

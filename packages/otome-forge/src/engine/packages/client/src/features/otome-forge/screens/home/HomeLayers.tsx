@@ -1,4 +1,3 @@
-// ──────────────────────────────────────────────
 // Otome Forge: Home's layers, back to front. L0 the place: his newest unlocked CG, else the newest painted place (the
 // server names it, S/routes/home.ts), over a soft room-light gradient with stars after dark, which is all L0 shows
 // without one or when it fails to load; L1 the time-of-day tint from the player's zone (the sky is .of-home's
@@ -8,7 +7,6 @@
 // ledge of its own that suits the plain room and a painted backdrop alike, behind him and every control: cut out like a
 // look (LookImage: its cut-out, else the free display cleanup of the painted image), and a faint stand-in while it
 // paints or until it is clean (#2138).
-// ──────────────────────────────────────────────
 import { useState, type ReactNode } from "react";
 import { LookImage } from "../../components/LookImage";
 import type { HomeView } from "../../shared/api-types";

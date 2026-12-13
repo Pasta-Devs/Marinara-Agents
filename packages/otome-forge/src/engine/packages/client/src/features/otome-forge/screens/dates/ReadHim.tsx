@@ -1,17 +1,15 @@
-// ──────────────────────────────────────────────
-// Otome Forge: Read {{name}} (plan M5 "Read Him"). Five small moments with one love interest: the moment, what is said
+// Otome Forge: Read {{name}}. Five small moments with one love interest: the moment, what is said
 // and the face worn saying it; the player picks which reading is what is really felt, then hears the thought behind
 // it. Failure still pays, the day's caps limit only the pay, and a set left half-played picks up where it stopped.
-// ──────────────────────────────────────────────
 // Routes (S/routes/read-him.ts): POST /runs/:run/read-him {li} → ReadHimSetView (never a round's truth before it is
 // answered); POST .../read-him/:set/answer {round, pick} → ReadHimAnswer (the first pick is the answer); POST
 // .../read-him/:set/finish → {grants, starlight} (pays once). The Dates hub opens it with ActivityScreenProps, and the
 // router focuses its <h1> on arrival and gives the top bar's Back (to Dates). Keys 1–4 pick a reading; focus moves to
 // each new moment, to Next after an answer, and to the result; the verdict and the thought go to a polite live region.
-// Each moment shows the face it names through the reader's FacePlate: their painted face once M2b's set is ready (the
+// Each moment shows the face it names through the reader's FacePlate: their painted face once their set is ready (the
 // run view's `expressions`), else their look with the face as a labelled chip, else their initials with an aura and
-// the chip, so nothing rests on a picture or on colour alone. Their line is voiced as the reader voices one (M2b's
-// audio, with the kit's voice picking) when the moment opens; the thought, like every thought, never is.
+// the chip, so nothing rests on a picture or on colour alone. Their line is voiced as the reader voices one (the
+// story's audio, with the kit's voice picking) when the moment opens; the thought, like every thought, never is.
 import { useEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type RefObject } from "react";
 import { useTranslation } from "react-i18next";
 import { useQueryClient } from "@tanstack/react-query";
@@ -631,7 +629,7 @@ function Done({ li, set, result, levelBefore, doneRef, number, onAgain, onExit }
   );
 }
 
-// ── Styles: the lead adds READ_HIM_RULES to theme/styles.ts otomeForgeStyles() (before DIALOG_RULES). ──
+// Styles: the lead adds READ_HIM_RULES to theme/styles.ts otomeForgeStyles() (before DIALOG_RULES).
 
 const R = ".of-root";
 

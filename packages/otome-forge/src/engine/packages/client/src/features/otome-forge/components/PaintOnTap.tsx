@@ -1,7 +1,5 @@
-// ──────────────────────────────────────────────
 // Otome Hearth: one picture painted on the player's tap, as a date's keepsake is: a hangout's memento (#2458) and his
 // selfie in Messages (#2504)
-// ──────────────────────────────────────────────
 // POST `path` paints it. Ask before painting confirms the tap first, and the Engine's prompt review (Review image prompts
 // before sending) shows POST `${path}/prompt` for editing before it is sent. A `design` that answer carries (the
 // Hearth room's fingerprint, S/hearth/room-art.ts) goes back with the edited prompt, so the server can refuse a prompt

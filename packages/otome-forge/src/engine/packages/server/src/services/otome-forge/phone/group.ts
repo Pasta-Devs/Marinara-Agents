@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
 // Otome Forge: the group chat (#2154), one thread with every love interest the protagonist has met
-// ──────────────────────────────────────────────
 // `${R}:chat:group` is a phone thread of the usual shape (S/phone/chat.ts) whose messages name their speaker (`li`) and
 // whose closed sessions name their members. It sends, answers, pages and closes through the DM thread's helpers, with
 // its own checks, its own prompt (P17g, S/prompts.ts groupChatMessages) and P18's group wording.
@@ -10,7 +8,7 @@
 //   arrives again after a failed arrival, or whose arc is still being planned, is not in it yet. Nobody else is ever
 //   named in its prompt, its contract or its sessions. It opens with two members: until then the list's `group` is
 //   null and its routes are a 409 `conflict`. A love interest in a rupture stays in it; their card says how they are.
-// - The player's message is always answered (the maintainer's, 2026-11-07): whoever it is addressed to answers, anyone
+// - The player's message is always answered: whoever it is addressed to answers, anyone
 //   named answers, the others join when it is in character, and at least one answers (a reply with nothing in it, or
 //   with nothing from a member the newest message names, gets the repair turn). No quota counts it. A failed reply
 //   keeps the message, and the page offers Ask again. #2477: she may send every sticker she has there
@@ -152,7 +150,7 @@ async function loadGroup(deps: Pick<PhoneDeps, "store">, runId: string) {
 const unitsOf = (run: RunDocuments, members: readonly LiId[]) =>
   members.flatMap((li) => run.units.filter((unit) => unit.id === li));
 
-// ── Reading ──
+// Reading
 
 /** GET /runs/:run/phone: the threads (S/phone/chat.ts phoneList's), and the group chat's row once it is open. */
 export async function groupList(
@@ -193,7 +191,7 @@ export async function groupSeen(deps: Pick<PhoneDeps, "store">, runId: string, l
   await saveSeen(deps, runId, GROUP_THREAD, last);
 }
 
-// ── Writing (P17g) ──
+// Writing (P17g)
 
 /** The stickers P17g offers each member (their own sendable ones) and everyone (the protagonist's). */
 function groupStickers(runId: string, run: RunDocuments, members: readonly LiId[]) {
@@ -364,7 +362,7 @@ export function closeGroup(
   });
 }
 
-// ── Squabbles ──
+// Squabbles
 
 /** Each run's last heartbeat for the group (epoch ms), and the runs whose heartbeat is being answered. */
 const heartbeats = new Map<string, number>();

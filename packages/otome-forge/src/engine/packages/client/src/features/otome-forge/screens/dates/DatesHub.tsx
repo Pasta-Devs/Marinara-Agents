@@ -1,11 +1,9 @@
-// ──────────────────────────────────────────────
 // Otome Forge: Games, the dock's screen with id "dates" (titled Dates before #2429, which left that name to the dates
 // won in Wish). Pick who to spend time with, then one of the seven activities: Read {{name}}, Read Me (#1945),
 // Tarot night (#2151), the Photo Shoot (#2087: only with an image connection, and it pays nothing), (0.35.0) Kitty Cards,
-// (0.65.0) Pinball and the Claw Machine (last since 0.36.7, the maintainer's call), each with what it pays and what it
-// costs; today's capped rewards; and the plush shelf. Play is never limited, only the day's rewards are (plan M5, design: Mini-games).
+// (0.65.0) Pinball and the Claw Machine (last since 0.36.7), each with what it pays and what it
+// costs; today's capped rewards; and the plush shelf. Play is never limited, only the day's rewards are.
 // #2303: Date Night is gone; dates are won on Wish's Dates banner and planned from Album → Dates.
-// ──────────────────────────────────────────────
 // GET /runs/:run/play → PlayView (S/routes/claw.ts). Each activity is a screen of its own that OtomeForgeView opens
 // with ActivityScreenProps; one that has not arrived yet in this build shows its card without a Play button, and so
 // does the Photo Shoot without an image connection ("Needs an image connection"). #2156: while his grievance with her

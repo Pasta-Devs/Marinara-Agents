@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
-// Otome Hearth: Read Me (#1945; design: Mini-games). Read Him the other way round, and the notebook it fills.
-// ──────────────────────────────────────────────
+// Otome Hearth: Read Me (#1945). Read Him the other way round, and the notebook it fills.
 // A set is `${R}:readme:${setId}`: READ_ME_GUESSES guesses one model call writes about the protagonist, each in a
 // notebook category, with where the love interest sits down to study them, what they say, the face they wear, the
 // guess as one short fact about the protagonist and (hidden) their reaction to each verdict: right, close or wrong.
@@ -74,7 +72,7 @@ const TEXT_MAX = 1200;
 /** A notebook entry's text, in UTF-16 units (S/schemas/state.ts NotebookEntrySchema keeps no longer one). */
 const NOTEBOOK_TEXT_MAX = 300;
 
-// ── The set document ──
+// The set document
 
 export interface ReadMeReaction {
   line: string;
@@ -220,7 +218,7 @@ export function answerOf(set: ReadMeSet, index: number): ReadMeAnswer | null {
   };
 }
 
-// ── The Read Me prompt (structured, 0.9, chat contract, foreground lane) ──
+// The Read Me prompt (structured, 0.9, chat contract, foreground lane)
 
 export interface ReadMeReplyReaction {
   line: string;
@@ -313,7 +311,7 @@ export function checkReadMeReply(reply: ReadMeReply): ReadMeReply | string {
   return { context, guesses };
 }
 
-// ── Start, answer, finish ──
+// Start, answer, finish
 
 export interface ReadMeDeps extends GenerationDeps {
   store: OtomeStore;
@@ -577,7 +575,7 @@ export async function finishReadMe(
   return { grants, starlight: state.wallet.starlight, known: state.lis[set.li]?.known ?? [] };
 }
 
-// ── The notebook ──
+// The notebook
 
 /** GET /runs/:run/lis/:li/notebook: what they know about the protagonist, newest last. 404 for an unknown run or LI. */
 export async function readNotebook(store: Pick<OtomeStore, "readDoc">, runId: string, li: LiId): Promise<NotebookView> {

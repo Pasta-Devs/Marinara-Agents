@@ -1,8 +1,6 @@
-// ──────────────────────────────────────────────
 // Otome Hearth: a love interest's notebook (#1945). What they have come to know about the protagonist through Read Me,
 // grouped by what each thing is about (SH/read-me.ts NOTEBOOK_CATEGORIES, in that order; newest last within a group):
 // their guess, the player's verdict in words (never an icon alone), and the player's own words when there are any.
-// ──────────────────────────────────────────────
 // Routes (S/routes/read-me.ts): GET /runs/:run/lis/:li/notebook → NotebookView; POST the same path {action:"edit", id,
 // words} ("" clears the words) or {action:"delete", id} → NotebookView. Words the server refuses (they sound like health
 // or the body: SH/home.ts soundsMedical) answer 400 and save nothing; that is said beside the field, which keeps them.

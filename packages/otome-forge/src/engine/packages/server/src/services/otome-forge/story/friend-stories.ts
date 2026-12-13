@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
 // Otome Hearth: a friend's own stories (#2458) and the epilogue (#2459), planned in one call each
-// ──────────────────────────────────────────────
 // POST /runs/:run/friends/:id/rank   → the rank story waiting for them: their next rank (2 to 5, in order) once their
 //                                      level reaches it, while no grievance of theirs stands. Level 5's is their
 //                                      finale; it also picks out a look for her (its `look`), her reward.
@@ -15,9 +13,9 @@
 // #2615: a friend's story's plan chooses the earlier chapters closest in meaning (long-term recall, S/story/canon.ts),
 // by its rank's theme, grievance or place and topic, the friends, and how the previous chapter ended, among those every
 // scene of it may know (shared, or its first friend's own), and saves them (`recalled`), so each of its scenes sends
-// exactly those. The epilogue's (the maintainer's, 2026-12-03) chooses them too, by everyone in it and how the finale
-// ended, among the shared chapters alone: its scenes are everyone's, as a main chapter's are. #2676 (the maintainer's,
-// 2026-12-08): once the plan names its places (a hangout's asked-for place with them), one the story has been to
+// exactly those. The epilogue's chooses them too, by everyone in it and how the finale
+// ended, among the shared chapters alone: its scenes are everyone's, as a main chapter's are. #2676: once the plan
+// names its places (a hangout's asked-for place with them), one the story has been to
 // chooses them again, and that list is saved when it differs (S/story/canon.ts recallAtPlaces).
 import { z } from "zod";
 import type {

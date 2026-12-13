@@ -1,7 +1,5 @@
-// ──────────────────────────────────────────────
-// Otome Forge Settings → Tracker: the period tracker, for anyone who has periods (plan M6). Off by default, kept only
+// Otome Forge Settings → Tracker: the period tracker, for anyone who has periods. Off by default, kept only
 // in this browser, with what reaches the model said plainly, an export to move it, and one-click Delete all.
-// ──────────────────────────────────────────────
 // The tracker belongs to this device, not to a story: nothing here is saved to a package document. Every change is made
 // to the tracker as stored now and the screen follows other tabs (C/screens/home/HomeScreen.tsx useCycle), so a Delete
 // all or a mode chosen elsewhere is never overwritten. Its copy is the agreed wording, word for word

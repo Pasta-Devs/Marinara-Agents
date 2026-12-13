@@ -1,7 +1,5 @@
-// ──────────────────────────────────────────────
 // Otome Hearth: the Shop in Wish (#2128): gifts for dates, each love interest's figurine and (#2583) costumes, paid for
 // with Starlight
-// ──────────────────────────────────────────────
 // GET  /runs/:run/shop                            → ShopView: Starlight, the gifts offered under the story's Heat
 //                                                   (price, how many she owns) and each love interest's figurine
 //                                                   (its paint and picture, bought, its scene). It queues the free
