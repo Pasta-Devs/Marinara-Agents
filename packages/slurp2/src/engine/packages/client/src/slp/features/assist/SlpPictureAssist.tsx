@@ -49,7 +49,7 @@ export function SlpPictureAssist({
   onCancel?: () => void;
   /** Creator settings: the optional context switches of the old artwork tool, under Advanced. */
   advanced?: boolean;
-  /** Something that is not a Creator (a brand logo or product, R): how to draw it. Needs `onUse`. */
+  /** Something that is not a Creator (a brand logo or product): how to draw it. Needs `onUse`. */
   drawWith?: (request: string) => Promise<{ image: string; prompt: string }>;
   /** The request box's hint, when the target's own hint does not fit. */
   placeholder?: string;

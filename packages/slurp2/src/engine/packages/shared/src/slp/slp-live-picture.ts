@@ -21,7 +21,7 @@ const SHOWS: Record<string, string> = {
 export type SlpLivePictureWhy = "opening" | "goal" | "order" | "tip" | "private" | "rate";
 
 /**
- * Why the show takes a picture now, or null (LIVE-V3-PLAN.md "Pictures"). The first look gets an opening
+ * Why the show takes a picture now, or null. The first look gets an opening
  * shot; after that a goal, a visual order or a big tip goes first, else one picture every `pictureSeconds`.
  * All count toward `pictureMax`.
  */

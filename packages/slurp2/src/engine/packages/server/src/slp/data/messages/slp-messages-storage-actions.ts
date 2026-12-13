@@ -2,13 +2,10 @@ import {
   slpDetailsOverridesSchema,
   type SlpMessageDetailsPatch,
 } from "../../../../../shared/src/slp/slp-message-details.js";
-// ──────────────────────────────────────────────
 // Storage: Slurp direct messages
-// ──────────────────────────────────────────────
 //
-// Its own module rather than more of `slurp.storage.ts`, which is already past five thousand
-// lines. It composes that storage for accounts, subscriptions, and the wallet instead of
-// reimplementing them, so a DM tip and a profile tip move coins through exactly one code path.
+// This module composes the Slurp storage for accounts, subscriptions, and the wallet instead of reimplementing
+// them, so a DM tip and a profile tip move coins through exactly one code path.
 import { tolerateMissingTables } from "../../base/host/slp-host-tables.js";
 import { and, asc, desc, eq, gt, inArray, isNotNull, isNull, lt, lte, or } from "../../../db/file-query.js";
 import { newId } from "../../../utils/id-generator.js";
@@ -327,7 +324,7 @@ export function createMessagesStorageActions(context: SlurpMessagesContext) {
     /** Coins this fan has put into this Creator: tips, unlocks and commissions together. */
     async spentWithCreator(viewerAccountId: string, creatorAccountId: string): Promise<number> {
       const facts = await context.storage.rapportFactsFor(viewerAccountId, creatorAccountId);
-      // Paid commissions too; the line said "tips, unlocks and commissions" and counted two (R1-018).
+      // Paid commissions too; the line said "tips, unlocks and commissions" and counted two.
       const thread = await context.storage.getThread(viewerAccountId, creatorAccountId);
       const overrides = thread ? await context.storage.getDetailsOverrides(thread.id) : {};
       if (overrides.spentCoins !== undefined) return overrides.spentCoins;
@@ -340,7 +337,7 @@ export function createMessagesStorageActions(context: SlurpMessagesContext) {
     /**
      * The thread as the fan is allowed to see it.
      *
-     * `slurp-rapport.ts` states the rule this keeps: "The score is never shown in a thread." A
+     * `slp-rapport.ts` states the rule this keeps: "The score is never shown in a thread." A
      * number turns a person into a progress bar and teaches the player to farm it. The mood is the
      * same hazard and worse, because it moves fast enough to be tested against.
      *
@@ -449,7 +446,7 @@ export function createMessagesStorageActions(context: SlurpMessagesContext) {
         .set({ metadata: JSON.stringify(metadata) })
         .where(eq(slurpMessages.id, messageId));
     },
-    /** Merge a few keys into one message's metadata (a Support plan and whether it was played, W). */
+    /** Merge a few keys into one message's metadata (a Support plan and whether it was played). */
     async mergeMessageMetadata(messageId: string, patch: Record<string, unknown>): Promise<void> {
       await db.transaction(async (tx) => {
         const row = (await tx.select().from(slurpMessages).where(eq(slurpMessages.id, messageId)))[0];

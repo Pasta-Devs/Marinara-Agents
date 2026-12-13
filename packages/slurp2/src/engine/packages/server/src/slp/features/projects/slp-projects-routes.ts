@@ -260,8 +260,8 @@ export async function slpProjectsRoutes(app: FastifyInstance, deps: SlpRouteDeps
   /**
    * The arc timeline for a profile. Unlike `/projects`, any viewer may read it, but only the story
    * parts: title, tone, chapters, history. Never the direction, the twist, or suggestions. A Creator
-   * hidden from the viewer shows nothing. Fans see the storylines of Hinted Creators too (user, fix
-   * phase 1b, R1-073): arc text is typed by the player or the model, so for anyone but the owner it
+   * hidden from the viewer shows nothing. Fans see the storylines of Hinted Creators too: arc text is typed by the
+   * player or the model, so for anyone but the owner it
    * goes through the same identity protection as posts, for the Creator and every Hinted participant.
    */
   app.get("/slurp/accounts/:id/arcs", async (req, reply) => {
@@ -331,7 +331,7 @@ export async function slpProjectsRoutes(app: FastifyInstance, deps: SlpRouteDeps
               };
             }),
             // Only the open question, not the branches it would add.
-            // The poll post itself: "the chapter's latest post" could be one whose votes never count (R1-067).
+            // The poll post itself: "the chapter's latest post" could be one whose votes never count.
             openChoice: choices[chapter]
               ? {
                   question: protect(choices[chapter]!.question),

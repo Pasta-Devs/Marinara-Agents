@@ -1,5 +1,5 @@
 /**
- * The one-time wide banner for older ads (V): which ad is next and how the pace is kept. Pure; the
+ * The one-time wide banner for older ads: which ad is next and how the pace is kept. Pure; the
  * image service draws it and stores the record.
  */
 import type { GarnishAd } from "../../../services/garnish-ads/garnish-ads.types.js";
@@ -26,7 +26,7 @@ export function readGarnishBannerRedrawState(raw: string | null | undefined, at:
 }
 
 /**
- * The next older ad to get its wide banner (V, user: redraw old ad pictures once in the 1.91:1
+ * The next older ad to get its wide banner (redraw old ad pictures once in the 1.91:1
  * format). Only an ad whose feed picture Slurp drew (`drawnBySlurp`: a file in its own folder, never
  * a player's picture link), with no banner yet, tried at most once, and only a few a day. "paced"
  * when today's share is used, null when none is left.

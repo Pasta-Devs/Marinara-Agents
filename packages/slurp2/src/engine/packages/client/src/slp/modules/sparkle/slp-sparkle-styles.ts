@@ -1,12 +1,10 @@
-// ──────────────────────────────────────────────
 // Slurp's sparkle system: the CSS for the ambient layers in SlpSparkle.tsx (glint, shimmer, ring
 // glint, twinkle). Injected once by slp-client-entry.tsx next to the toast styles, so
 // it does not depend on the package Tailwind build or the Engine safelist.
 //
-// Rules (design language §3): ambient cycles are ≥ 4 s and low opacity, they pause off-screen and in
+// Rules: ambient cycles are ≥ 4 s and low opacity, they pause off-screen and in
 // a hidden tab (`data-slp-paused`, set by `useSlpAmbientPause`), and everything is static under
 // reduced motion. Textures are single SVG tiles, not DOM nodes.
-// ──────────────────────────────────────────────
 
 const PINK = "#ff7ec1";
 const VIOLET = "#c29af1";

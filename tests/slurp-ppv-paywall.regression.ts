@@ -115,7 +115,7 @@ const NOT_RESPONSES = new Set([
   'messages: SlpMessagesStorageDependencies["messages"],',
   "messages: SlurpMessagesStorage;",
   "messages: Parameters<typeof createSlpMessagesContext>[2],",
-  "messages: a long chat forgot the last picture (R1-015).",
+  "messages: a long chat forgot the last picture.",
 ]);
 const raw = [
   ...routes.matchAll(

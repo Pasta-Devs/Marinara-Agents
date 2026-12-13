@@ -22,7 +22,7 @@ import type { SlpRouteDeps } from "../viewer/slp-viewer-contract.js";
  */
 export function createSlpBackupJobs(app: FastifyInstance, deps: SlpRouteDeps) {
   const { noodle } = deps;
-  // ── Backup: export and restore ────────────────────────────────────────────
+  // Backup: export and restore
   //
   // Both directions run as jobs rather than one long request: a real install carries thousands of
   // rows and every generated image, which takes far longer than a browser will wait. The client

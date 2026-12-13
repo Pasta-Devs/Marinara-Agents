@@ -55,7 +55,7 @@ export function collectSlpPriorityAccountIds(input: {
 export function chooseSlpParticipantAccounts(input: {
   accounts: SlpAccount[];
   settings: Pick<SlurpSettings, "allowProfessorMari" | "allowRandomUsers">;
-  /** How many take part. The old participant settings had no reader and were retired (R1-136). */
+  /** How many take part. The old participant settings had no reader and were retired. */
   selection?: { mode: "all" | "random" | "exact"; min: number; max: number };
   selectedGroupCharacterIds: ReadonlySet<string>;
   followedAccountIds?: ReadonlySet<string>;

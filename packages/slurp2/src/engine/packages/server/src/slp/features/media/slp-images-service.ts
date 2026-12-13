@@ -514,7 +514,7 @@ async function generateCreatorPostImageRun(
     input.settings.enableImageInterpretation !== false &&
     !skipInterpretation,
   );
-  // Slurp's own viewpoint phrase for this picture (PERSPECTIVE-RESEARCH.md): the rewrite keeps it, the
+  // Slurp's own viewpoint phrase for this picture: the rewrite keeps it, the
   // device filter never cuts it, and the image model gets it in its own words below.
   const viewpoint = slurpViewpointIn(input.visualBrief?.camera ?? "") ?? slurpViewpointIn(input.draftPrompt);
   let rewriteFailure: string | null = null;
@@ -587,7 +587,7 @@ async function generateCreatorPostImageRun(
     }),
   );
   // Every path lands here, so the device is removed here: the caption or a stored draft may still
-  // say "I held my phone up" (R1-050). A prompt a human approved is sent as written.
+  // say "I held my phone up". A prompt a human approved is sent as written.
   const keep = viewpoint ? [viewpoint.phrase] : [];
   const withoutDevice = slurpWithoutCameraDevice(finalPromptBase, keep) || finalPromptBase;
   // A rewrite that dropped every viewpoint gets it back, so a selfie still reads as one.
@@ -663,7 +663,7 @@ async function generateCreatorPostImageRun(
           slurpImageNegativePrompt(input.visualBrief?.sexualLevel, companionNamed, viewpoint?.source)),
     artStyle?.negative,
   );
-  // Chosen here rather than by each caller, so a scheduled or redrawn Story is a Story too (R1-052).
+  // Chosen here rather than by each caller, so a scheduled or redrawn Story is a Story too.
   const outputWidth = input.width ?? (input.story ? input.settings.storyImageWidth : input.settings.imageWidth);
   const outputHeight = input.height ?? (input.story ? input.settings.storyImageHeight : input.settings.imageHeight);
   const companionRefs = input.settings.imageGenerationUseAvatarReferences && allowReferences;

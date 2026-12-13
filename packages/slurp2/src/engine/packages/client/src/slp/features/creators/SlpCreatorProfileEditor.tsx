@@ -60,7 +60,7 @@ export function SlurpCreatorProfileEditor({
     [creator],
   );
   const [draft, setDraft] = useState<SlurpStageProfileInput>(initialDraft);
-  // The profile's location line; "Edit profile" could not reach it, only "Redraft with AI" (R1-069).
+  // The profile's location line; "Edit profile" could not reach it, only "Redraft with AI".
   const initialLocation = (creator as { location?: string }).location ?? "";
   const [location, setLocation] = useState(initialLocation);
   const saveStateRef = useRef<{ isPending: boolean; dirty: boolean; save: () => void; discard: () => void }>({

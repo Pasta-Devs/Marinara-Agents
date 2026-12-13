@@ -202,7 +202,7 @@ export function SlpBackstageShell({
                       : saveState === "saved"
                         ? t("ui.slurp.settings.saveState.saved")
                         : // Overview, Basic, Spice and a switched-off extension's page save each change at
-                          // once; every other page stages edits until "Apply changes" (R1-129).
+                          // once; every other page stages edits until "Apply changes".
                           section === "spice" ||
                             section === "overview" ||
                             target === "basic" ||
@@ -255,7 +255,7 @@ export function SlpBackstageShell({
                                 .then((confirmed) => {
                                   if (!confirmed) return;
                                   const reset = slurpSettingsResetPatch(settings, defaults, target);
-                                  // Staged edits of the same keys go too, or Apply put them back (R1-133).
+                                  // Staged edits of the same keys go too, or Apply put them back.
                                   setDraftPatch((current) =>
                                     Object.fromEntries(Object.entries(current).filter(([key]) => !(key in reset))),
                                   );

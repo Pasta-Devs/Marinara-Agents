@@ -47,7 +47,7 @@ function useMomentLine() {
 }
 
 /**
- * One list of Studio's Relationships (U: couples, crushes or exes; 7b-couples): who is together, what
+ * One list of Studio's Relationships (couples, crushes or exes): who is together, what
  * happened last, and the player's steering: plan a date, stir some drama, patch it up, break them
  * up, get them back together, the opt-in shared page, and a real collab for a couple (work, not life).
  */
@@ -103,7 +103,7 @@ export function SlpCouplesSection({
         onError,
       },
     );
-  // A couple can make a real collab too (U): it goes to Business as a request, and it is work.
+  // A couple can make a real collab too: it goes to Business as a request, and it is work.
   const workTogether = (couple: SlurpTiesCouple) =>
     actions.suggest.mutate(
       { aId: couple.aId, bId: couple.bId },
@@ -353,7 +353,7 @@ export function SlpProfileCoupleLine({
 }
 
 /**
- * A shared couple page is not a person (7c M-002): its Message button opens this sheet, and the
+ * A shared couple page is not a person: its Message button opens this sheet, and the
  * player writes to one of the two partners on their own chat.
  */
 export function SlpCouplePageWriteSheet({

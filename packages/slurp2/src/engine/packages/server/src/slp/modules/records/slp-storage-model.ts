@@ -279,7 +279,7 @@ export type SlpCreatorPostPersistenceInput = {
   metadata?: Record<string, unknown>;
   imageUrl?: string | null;
   imagePrompt?: string | null;
-  /** The project this post was published into, and the chapter it was on. See `slurp-project.ts`. */
+  /** The project this post was published into, and the chapter it was on. See `slp-project.ts`. */
   projectId?: string | null;
   projectChapter?: string | null;
 };

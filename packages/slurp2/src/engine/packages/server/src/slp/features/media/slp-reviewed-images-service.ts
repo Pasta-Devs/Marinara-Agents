@@ -53,7 +53,7 @@ export function createCreatorSlpImagesService(db: DB) {
     // a busy connection. The caller must not read these as a provider failure, or a healthy
     // system backs its own polling off while the user is simply using the connection.
     let deferred = 0;
-    // The two deferrals the player can act on, counted apart so a redraw can say which (R1-048).
+    // The two deferrals the player can act on, counted apart so a redraw can say which.
     let missingConnection = 0;
     let busy = 0;
     for (const promptOverride of input.prompts) {
@@ -123,7 +123,7 @@ export function createCreatorSlpImagesService(db: DB) {
           promptOverride,
           story,
           // A prompt the player sent "as written" from the redraw box stays as written when it is
-          // retried, by Try again or by the automatic pass (R1-055).
+          // retried, by Try again or by the automatic pass.
           retryStoredPrompt: input.retryStoredPrompt && claimed.metadata.imagePromptAsWritten !== true,
           admissionMode: input.admissionMode,
           onImageRun: slurpDeepDetailsImageRunRecorder(
@@ -233,7 +233,7 @@ export function createCreatorSlpImagesService(db: DB) {
 
     /**
      * The player closed the picture review without drawing. The post stops waiting ("Drawing the
-     * picture…" forever, R1-047) and shows the failed slot with Try again; the automatic retry
+     * picture…" forever) and shows the failed slot with Try again; the automatic retry
      * leaves it alone, because the player chose not to draw it now.
      */
     async cancelReviewedImages(postIds: readonly string[]): Promise<number> {

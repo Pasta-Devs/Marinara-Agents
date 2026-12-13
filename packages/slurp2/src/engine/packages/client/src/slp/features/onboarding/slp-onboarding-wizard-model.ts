@@ -245,7 +245,7 @@ export function useSlurpOnboardingWizardModel(props: WizardProps) {
     try {
       await updateSlurpSettings.mutateAsync({
         postsPerDay,
-        // F: the number shown is the sized one; only a change the player made fixes it.
+        // The number shown is the sized one; only a change the player made fixes it.
         postsPerDayCustom:
           settingsQuery.data?.postsPerDayCustom === true || postsPerDay !== settingsQuery.data?.postsPerDay,
         generationConnectionId: generationConnectionId || null,
@@ -426,7 +426,7 @@ export function useSlurpOnboardingWizardModel(props: WizardProps) {
       if (settingsSaved) onComplete?.();
     }
   };
-  // B: signing up is a Pulse task. The wizard may close while it runs; the Creators and their
+  // Signing up is a Pulse task. The wizard may close while it runs; the Creators and their
   // first posts keep coming, Pulse shows the run and the first-post jobs, a toast says when it ends.
   const openRef = useRef(open);
   openRef.current = open;

@@ -87,7 +87,7 @@ export interface SlpPostCardTitleEditingCap {
   maxLength: number;
 }
 
-/** `position` is the picture of a set the change is for; 0 is the post picture (R1-039). */
+/** `position` is the picture of a set the change is for; 0 is the post picture. */
 export type SlpPostImageUpdate =
   | { kind: "replace"; file: File; crop: SlpPostImageCrop; position: number }
   | { kind: "crop"; crop: SlpPostImageCrop; position: number }
@@ -129,7 +129,7 @@ export interface SlpPostCardCtx {
     accountId: string;
     story: boolean;
   }) => ReactNode;
-  /** W: Stir this post's Creator (the ✦ sheet, with the post as context). Absent, no menu row. */
+  /** Stir this post's Creator (the ✦ sheet, with the post as context). Absent, no menu row. */
   stir?: (post: { id: string; authorAccountId: string }) => void;
   accountById?: Map<string, SlpAccount>;
   accountByHandle?: Map<string, SlpAccount>;
@@ -208,7 +208,7 @@ export interface SlpPostCardCtx {
     imagePrompt?: string,
     asWritten?: boolean,
   ) => void;
-  /** Every post whose picture is being drawn right now; two draws each keep their state (R1-059). */
+  /** Every post whose picture is being drawn right now; two draws each keep their state. */
   generatingPostImageIds?: readonly string[];
   sharePost?: (post: SlpPostCardModel) => void;
   /** Optional event offer. Omit to keep the discounted unlock action hidden. */
@@ -246,7 +246,7 @@ export interface SlpPostCardControllerOptions {
     accountId: string;
     story: boolean;
   }) => ReactNode;
-  /** W: Stir this post's Creator (the ✦ sheet, with the post as context). Absent, no menu row. */
+  /** Stir this post's Creator (the ✦ sheet, with the post as context). Absent, no menu row. */
   stir?: (post: { id: string; authorAccountId: string }) => void;
   postManagement: boolean;
   /** The Show more threshold from settings; the card cannot read settings itself. */

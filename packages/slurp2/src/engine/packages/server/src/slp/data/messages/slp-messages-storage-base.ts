@@ -1,13 +1,10 @@
 import { slurpCommissionPricingFor } from "../../modules/economy/slp-creator-pricing.js";
 import { readSlurpSexting, slurpSextingPhase, type SlurpSexting } from "../../modules/messages/slp-sexting.js";
 import { slpOverrideRapport } from "../../../../../shared/src/slp/slp-message-details.js";
-// ──────────────────────────────────────────────
 // Storage: Slurp direct messages
-// ──────────────────────────────────────────────
 //
-// Its own module rather than more of `slurp.storage.ts`, which is already past five thousand
-// lines. It composes that storage for accounts, subscriptions, and the wallet instead of
-// reimplementing them, so a DM tip and a profile tip move coins through exactly one code path.
+// This module composes the Slurp storage for accounts, subscriptions, and the wallet instead of reimplementing
+// them, so a DM tip and a profile tip move coins through exactly one code path.
 import { tolerateMissingTables } from "../../base/host/slp-host-tables.js";
 import { and, asc, desc, eq, gt, inArray, isNotNull, isNull, lt, lte, ne, or } from "../../../db/file-query.js";
 import { newId } from "../../../utils/id-generator.js";
@@ -577,7 +574,7 @@ export function createMessagesStorageBase(context: SlurpMessagesContext) {
       // account's source persona is what keeps a persona from messaging or tipping its own Creator.
       if (creator.sourceKind === "persona" && creator.sourceEntityId === viewerAccountId)
         return { status: "not_found" };
-      // A shared couple page has no one behind it to answer: fans write to either partner (7c M-002).
+      // A shared couple page has no one behind it to answer: fans write to either partner.
       if (slurpIsCouplePage(creator)) return { status: "closed", reason: "couple_page" };
       const existing = await context.storage.getThread(viewerAccountId, creatorAccountId);
       // A creator writing first always gets through: it is their own inbox, and a welcome message

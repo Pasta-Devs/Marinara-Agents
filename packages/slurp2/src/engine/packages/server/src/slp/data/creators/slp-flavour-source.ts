@@ -119,7 +119,7 @@ export async function resolveSlurpCreatorFlavour(
       player: boolean;
       seed: string;
       with?: "fan" | "peer" | "staff";
-      /** A peer who is their partner now (7b-couples): the chat goes as far as both their levels. */
+      /** A peer who is their partner now: the chat goes as far as both their levels. */
       partnerId?: string;
     };
     /** Receives the brief as parts, for the post's Deep details record. */
@@ -308,8 +308,8 @@ export async function readSlurpCardPeople(db: DB, accountId: string): Promise<{ 
 }
 
 /**
- * What a Creator knows about their own love life (7b-couples), one plain sentence or "": a crush, the
- * partner, or a recent ex (U). With `withId` (a chat with the partner or the ex) it says who they are to each other.
+ * What a Creator knows about their own love life, one plain sentence or "": a crush, the
+ * partner, or a recent ex. With `withId` (a chat with the partner or the ex) it says who they are to each other.
  */
 export async function readSlurpRelationshipLine(
   db: DB,

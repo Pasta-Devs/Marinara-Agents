@@ -1,8 +1,8 @@
 /**
  * Settings → Audience → Simulation.
  *
- * Every number the audience simulation runs on, plus what a week of them would produce. Its own
- * file because `SlurpSettings.tsx` is already about five thousand lines; that file only mounts it.
+ * Every number the audience simulation runs on, plus what a week of them would produce. SlpAudiencePanel.tsx only
+ * mounts it.
  *
  * The panel never invents a bound. Minimums, maximums and whether a field is a whole number are
  * read off `slurpSimulationTuningSchema`, so a range changed on the server changes the input here

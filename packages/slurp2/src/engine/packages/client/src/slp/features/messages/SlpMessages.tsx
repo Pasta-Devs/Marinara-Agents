@@ -148,7 +148,7 @@ export function SlurpMessagesView({
 }) {
   const { t: localizeUi } = useUiTranslation();
   const [openThreadId, setOpenThreadId] = useState<string | null>(initialThreadId);
-  // Another persona has other chats: the open one belongs to the persona before (R1-140).
+  // Another persona has other chats: the open one belongs to the persona before.
   const [threadPersonaId, setThreadPersonaId] = useState(personaId);
   if (threadPersonaId !== personaId) {
     setThreadPersonaId(personaId);
@@ -218,7 +218,7 @@ export function SlurpMessagesView({
   const active = threads.filter((thread) => thread.state === "active" && matches(thread));
   const visibleInbound =
     filter === "requests"
-      ? // Only message requests to your Creators, not every conversation they have (R1-010).
+      ? // Only message requests to your Creators, not every conversation they have.
         inbound.filter((thread) => thread.state === "request")
       : filter === "unread"
         ? inbound.filter((thread) => thread.creatorUnread > 0)
@@ -446,7 +446,7 @@ export function SlurpMessagesView({
             onRetry={() => void threadsQuery.refetch()}
           />
         ) : noneForFilter ? (
-          // B20: an empty filter says so and offers the way back, instead of an empty outlined box.
+          // An empty filter says so and offers the way back, instead of an empty outlined box.
           <SlpEmptyState
             icon={MessageCircle}
             title={

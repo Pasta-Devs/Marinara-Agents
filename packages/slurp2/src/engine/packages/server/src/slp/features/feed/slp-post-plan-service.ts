@@ -132,9 +132,9 @@ export async function planSlurpPost(
           return [];
         })
       : [];
-  // A slot Slurp held for a teased drop (slice I) runs that drop: the tease named this hour. It is
+  // A slot Slurp held for a teased drop runs that drop: the tease named this hour. It is
   // the next stage even while its tease waits to go up; a promise still comes first. The player's idea
-  // waits for the next free slot (U: the reserve passes `heldDrop`, so no idea reaches this slot).
+  // waits for the next free slot (the reserve passes `heldDrop`, so no idea reaches this slot).
   const stage =
     slurpHeldDropStage(stages, dueAt) ??
     (slotPlan
@@ -145,7 +145,7 @@ export async function planSlurpPost(
     chosen ??
     (promise?.intent === "request" || promise?.intent === "teaser" ? promise.intent : undefined) ??
     (stage ? slurpCampaignStageIntent(stage.kind) : undefined);
-  // A Story poll whose answer is ready becomes the next ordinary post (3b): after the player's own
+  // A Story poll whose answer is ready becomes the next ordinary post: after the player's own
   // idea, a promise and a campaign stage. A retried slot keeps it through the beat it stored.
   const retriedPoll = slotPlan?.beat?.sharedId?.startsWith("poll:") ? slotPlan.beat : null;
   const pollAnswer = retriedPoll
@@ -326,7 +326,7 @@ export async function planSlurpPost(
       logger.warn(error, "[slurp] Could not update a campaign; the post stands on its own");
     }
   }
-  // What this post is for, in plain words, and what it leads to (3b). A free tease promises a drop;
+  // What this post is for, in plain words, and what it leads to. A free tease promises a drop;
   // a campaign stage knows its tease or its drop; an automatic Story gets a job of its own.
   const tease =
     opportunity &&
@@ -479,7 +479,7 @@ export async function recordSlurpPostOutcome(
       relation: "fulfilled_by",
     }).catch(() => undefined);
   }
-  // A drop links its tease and countdowns to itself; a tease links to a drop that is already up (3b).
+  // A drop links its tease and countdowns to itself; a tease links to a drop that is already up.
   if (post.authorAccountId && post.metadata && !input.previewOnly) {
     await linkSlurpPurposePost(db, {
       id: post.id,

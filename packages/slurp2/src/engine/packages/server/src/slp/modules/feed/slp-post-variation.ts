@@ -23,7 +23,7 @@
  * A variation supplies an **axis to differ along**, never a concrete scene. "Somewhere other than
  * where you usually post" lets the character's own life answer; "at a train station" would
  * overwrite it.
- * That is what keeps this from fighting the character card, and it is the maintainer's brief:
+ * That is what keeps this from fighting the character card, and it is the brief:
  * the same person, a different part of their life.
  *
  * Variations rotate rather than being drawn at random, so consecutive posts cannot land on the same
@@ -60,7 +60,7 @@ const PLACES = [
   "in their usual place, but from an angle they have never shown before",
   // Was "in the middle of a small, ordinary change to their space". Every Creator landed on it once
   // in six posts, the model read it as moving house, and post-history continuity kept the move
-  // going forever. Life events belong to arcs (`slurp-project.ts`), never to an angle.
+  // going forever. Life events belong to arcs (`slp-project.ts`), never to an angle.
   "in their usual place, with something small out of order",
   "near a window, working with whatever daylight there is",
   "somewhere with a view they like",

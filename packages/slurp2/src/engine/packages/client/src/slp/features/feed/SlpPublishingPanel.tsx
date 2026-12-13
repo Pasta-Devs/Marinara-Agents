@@ -30,7 +30,7 @@ import { slurpSizedPostsPerDay } from "../../../../../shared/src/slp/slp-model-b
 /** Publishing: how often posts go out, the schedule, carryover and post length. */
 export function SlpPublishingPanel(page: SlpBackstagePageProps) {
   // Stories need a Creator that draws pictures. The "new creators" default says nothing about the
-  // Creators that already post (R1-124); unknown while the list loads, so nothing locks early.
+  // Creators that already post; unknown while the list loads, so nothing locks early.
   const generationTimeZone = useSlurpGenerationTimeZone();
   const creatorList = useCreatorAccounts().data;
   const creatorsDrawPictures = !creatorList || creatorList.some((creator) => creator.autoPosting.imagesEnabled);
@@ -46,7 +46,7 @@ export function SlpPublishingPanel(page: SlpBackstagePageProps) {
     activityPreset,
     openRefresh,
   } = page;
-  // F: an untouched "Posts per day" grows with the Creators that post on their own (the server sizes it).
+  // An untouched "Posts per day" grows with the Creators that post on their own (the server sizes it).
   const recommendedPosts = slurpSizedPostsPerDay(
     (creatorList ?? []).filter((creator) => creator.autoPosting.enabled).length,
   );
@@ -132,7 +132,7 @@ export function SlpPublishingPanel(page: SlpBackstagePageProps) {
                   {preset === "manual"
                     ? t("ui.slurp.settings.presets.manualDetail")
                     : preset === "grows"
-                      ? // F + orchestrator: the default; it replaced the "Grows with your Creators" line below.
+                      ? // The default; it replaced the "Grows with your Creators" line below.
                         t("ui.slurp.settings.presets.growsDetail", {
                           count: settings.postsPerDayCustom ? recommendedPosts : settings.postsPerDay,
                         })
@@ -209,7 +209,7 @@ export function SlpPublishingPanel(page: SlpBackstagePageProps) {
           disabled={updateSettings.isPending || !settings.autoPostingScheduleEnabled || !creatorsDrawPictures}
           onChange={(value: SlurpSettings["storyRate"]) => void update("storyRate", value)}
         />
-        {/* Slice I (user): one slider per Story job, balanced by default. A job only comes up when it fits. */}
+        {/* One slider per Story job, balanced by default. A job only comes up when it fits. */}
         <Field
           settingKey="storyJobs"
           label={t("ui.slurp.settings.storyJobs")}

@@ -1,5 +1,5 @@
 /**
- * Writes for editing a DM thread by hand (R9, `shared/src/slp/slp-message-edit.ts`). Deleting the
+ * Writes for editing a DM thread by hand (`shared/src/slp/slp-message-edit.ts`). Deleting the
  * fan's newest line drops the answer owed to it (bubbles, a generation in flight); deleting anything
  * else leaves the other answers and their claims alone.
  */

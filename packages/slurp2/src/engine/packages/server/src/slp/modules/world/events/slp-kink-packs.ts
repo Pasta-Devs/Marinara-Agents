@@ -100,7 +100,7 @@ const pack = (id: string, name: string, adds: string, storylines: SlpStoryline[]
   storylines,
 });
 
-// ── Lingerie ────────────────────────────────────────────────────────────────────────────────────────────
+// Lingerie
 const LINGERIE: SlpFit = {
   level: "suggestive",
   topic: ["lingerie", "underwear", "bra", "bras", "panties", "stockings", "garter*"],
@@ -216,7 +216,7 @@ export const SLURP_LINGERIE_PACK = pack(
   ],
 );
 
-// ── Cosplay ─────────────────────────────────────────────────────────────────────────────────────────────
+// Cosplay
 const COSPLAY: SlpFit = {
   level: "suggestive",
   topic: ["cosplay*", "costume*", "anime", "convention*", "con"],
@@ -352,7 +352,7 @@ export const SLURP_COSPLAY_PACK = pack(
   ],
 );
 
-// ── Feet ────────────────────────────────────────────────────────────────────────────────────────────────
+// Feet
 const FEET: SlpFit = {
   level: "suggestive",
   topic: ["feet", "foot", "toes", "soles", "pedicure"],
@@ -471,7 +471,7 @@ export const SLURP_FEET_PACK = pack(
   ],
 );
 
-// ── Dom/sub ─────────────────────────────────────────────────────────────────────────────────────────────
+// Dom/sub
 const DOMSUB: SlpFit = {
   level: "suggestive",
   topic: ["dom", "domme", "dominant", "sub", "submissive", "bdsm", "bondage", "spanking", "mistress"],
@@ -601,7 +601,7 @@ export const SLURP_DOMSUB_PACK = pack(
   ],
 );
 
-// ── Exhibition ──────────────────────────────────────────────────────────────────────────────────────────
+// Exhibition
 const EXHIBITION: SlpFit = {
   level: "nudity",
   topic: ["exhibition*", "exhibitionist", "public", "flashing"],

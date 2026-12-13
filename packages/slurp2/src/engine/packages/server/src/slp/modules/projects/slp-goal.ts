@@ -1,7 +1,7 @@
 /**
  * Tip goals: the thing a Creator asks their audience for.
  *
- * Pure, like `slurp-wallet.ts`, `slurp-earnings.ts`, and `slurp-milestones.ts` beside it.
+ * Pure, like `slp-wallet.ts`, `slp-earnings.ts`, and `slp-milestones.ts` beside it.
  *
  * A milestone is a goal the player aims at. A tip goal is a goal the player shows *other people*,
  * which is a different job: it gives the audience a reason to tip and turns a balance into a

@@ -4,7 +4,7 @@ import { SLP_IMG_FRAME_CLASS, slpImgFade } from "../../base/chrome/SlpChrome";
 import { slpPostFrameStyle, slpPostLoadedRatio, slpPostMediaRatio } from "./slp-post-ratio";
 
 /**
- * A post's picture in its own frame (V): reserved from the stored size before the picture arrives,
+ * A post's picture in its own frame: reserved from the stored size before the picture arrives,
  * so nothing jumps; shimmer until it has loaded, then the fade. Only a post without a stored size
  * (an old gallery link) adjusts the frame, once, to its first picture. Like Instagram, the other
  * pictures of a carousel keep the first one's frame.

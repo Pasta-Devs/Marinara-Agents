@@ -22,7 +22,7 @@ const GOAL_SCALE_KEYS = Object.keys(GOAL_SCALES) as (keyof typeof GOAL_SCALES)[]
 type Connection = { id: string; name?: string | null; model?: string | null; provider: string };
 
 /**
- * Backstage > Live shows (LIVE-V3-PLAN.md "Settings"): the switch, how often Creators go live, the room's
+ * Backstage > Live shows: the switch, how often Creators go live, the room's
  * pace, live pictures and private shows. Every control saves the whole `live` object with one field changed.
  */
 export function SlpLiveSettingsPanel(page: SlpBackstagePageProps) {

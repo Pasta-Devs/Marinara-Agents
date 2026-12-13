@@ -1,7 +1,7 @@
 /**
  * How well one viewer and one creator know each other, as a single 0-100 score.
  *
- * Pure by design, for the reason `slurp-wallet.ts` and `slurp-prices.ts` are: the rules can be
+ * Pure by design, for the reason `slp-wallet.ts` and `slp-prices.ts` are: the rules can be
  * unit-tested without an Engine checkout, and the creator edit panel can render the exact same
  * breakdown the prompt was built from rather than a second approximation of it.
  *

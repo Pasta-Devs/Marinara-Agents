@@ -304,7 +304,7 @@ function SlurpInboxView({
   personaId: string | null;
   ownedCreatorAccountIds: string[];
   composeWithCreatorAccountId: string | null;
-  /** Open that Creator's Slurp Support thread (W). */
+  /** Open that Creator's Slurp Support thread. */
   composeAsSupport?: boolean;
   initialActivity: boolean;
   onBack: () => void;
@@ -419,7 +419,7 @@ function SlurpNotificationsView({
   const describeEvent = (event: SlurpEventItem) => {
     const { kind, amount, actorLabel } = event;
     // A fan's direction change names its direction: burning out or getting too attached is not
-    // "getting more into your posts" (R1-085).
+    // "getting more into your posts".
     const arcKey =
       kind === "audience_arc" && (event.subjectId === "burnout" || event.subjectId === "overattached")
         ? `ui.slurp.events.single.audience_arc_${event.subjectId}`

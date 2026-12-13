@@ -65,7 +65,7 @@ export function SlurpPlatformEventsSettings({
   events: SlurpPlatformEvent[];
   saving: boolean;
   onSave: (events: SlurpPlatformEvent[]) => Promise<boolean>;
-  /** W: "Start now" left Settings; this opens the Stir tab, where the event card starts it. */
+  /** "Start now" left Settings; this opens the Stir tab, where the event card starts it. */
   onStartInStir?: () => void;
 }) {
   const { t, i18n } = useTranslation();
@@ -387,7 +387,7 @@ export function SlurpPlatformEventsSettings({
                       {eventWhen(item, t, i18n.language)}
                     </span>
                   </button>
-                  {/* W: starting an event is a story lever, so it lives in Stir (World); the rules stay here. */}
+                  {/* Starting an event is a story lever, so it lives in Stir (World); the rules stay here. */}
                   {item.activation.kind === "manual" && item.enabled && onStartInStir && (
                     <button
                       type="button"

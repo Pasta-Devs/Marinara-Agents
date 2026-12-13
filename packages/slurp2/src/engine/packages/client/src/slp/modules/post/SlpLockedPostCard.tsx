@@ -178,7 +178,7 @@ export function LockedSlurpPostCard({
     }
   };
   const unlockPrice = slpCreatorUnlockPriceOf(post);
-  // The bet needs the losing side covered (user, fix phase 1b): no free win for a short balance.
+  // The bet needs the losing side covered: no free win for a short balance.
   const coins = useSlpBalance();
   const gambleBlocked = unlockPrice !== null && !slpCanAffordGamble(coins, unlockPrice);
   const gambleDetail = gambleBlocked
@@ -196,7 +196,7 @@ export function LockedSlurpPostCard({
         onMedia ? "pointer-events-auto flex flex-col items-center gap-2.5" : "mt-4 flex flex-col items-start gap-2"
       }
     >
-      {/* The glowing price pill: the price is on the button before the tap (design language §7).
+      {/* The glowing price pill: the price is on the button before the tap.
           Mixed-candy twinkles land round it once, as it appears. */}
       <span className="relative isolate inline-flex">
         <SlpTwinkle points={SLP_PILL_TWINKLES} />
@@ -380,7 +380,7 @@ export function LockedSlurpPostCard({
       <div>
         {/* Media frame with Locked badge — only when the post has an image */}
         {hasMediaPreview && (
-          // V: the frame takes the picture's own ratio (the teaser has the original's shape), centred.
+          // The frame takes the picture's own ratio (the teaser has the original's shape), centred.
           <div className="-mx-4 mt-3 flex w-[calc(100%+2rem)] justify-center bg-black/20">
             <div
               ref={observeMedia}
@@ -410,7 +410,7 @@ export function LockedSlurpPostCard({
                   className={cn(
                     "slp-crop-top h-full w-full object-cover",
                     // The server sends a reduced, lightly blurred teaser; the veil blurs it more so the
-                    // colours and the shape read, the details do not (design step 2).
+                    // colours and the shape read, the details do not.
                     revealed ? "scale-100" : "saturate-[0.95]",
                     !revealed && "scale-110 blur-[10px]",
                   )}
@@ -459,7 +459,7 @@ export function LockedSlurpPostCard({
               )}
               {!revealed && <SlurpSparkleVeil className={transaction ? "opacity-100" : ""} />}
               {!revealed && (
-                // Signature surface (design language §2/§3): slow ambient sparkle over the veil and a
+                // Signature surface: slow ambient sparkle over the veil and a
                 // hero-gradient frame whose glint travels round the picture.
                 <>
                   <span

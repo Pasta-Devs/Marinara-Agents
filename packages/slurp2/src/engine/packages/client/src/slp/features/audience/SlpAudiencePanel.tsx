@@ -491,7 +491,7 @@ export function SlpAudiencePanel(page: SlpBackstagePageProps) {
             settingKey="fanActivityRunsPerDay"
             label={t("ui.slurp.settings.audience.runsPerDay")}
             detail={
-              // The "Comment threads" AI budget caps the runs; say so instead of capping silently (R1-104).
+              // The "Comment threads" AI budget caps the runs; say so instead of capping silently.
               settings.fanActivityRunsPerDay > effectiveBudget.jobs.thread.maxPerDay
                 ? t("ui.slurp.settings.audience.runsPerDayCapped", {
                     count: effectiveBudget.jobs.thread.maxPerDay,

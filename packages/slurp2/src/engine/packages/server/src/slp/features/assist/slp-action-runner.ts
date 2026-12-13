@@ -59,7 +59,7 @@ async function creatorExists(db: DB, accountId: string) {
 }
 
 /**
- * The action layer as an in-process service: the catalog, one validated run, and (W) one preview
+ * The action layer as an in-process service: the catalog, one validated run, and one preview
  * that writes nothing, so a helper can show the player what would happen first.
  */
 export function slpActionService(db: DB) {

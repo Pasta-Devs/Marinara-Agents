@@ -38,7 +38,7 @@ const writing = new Map<string, number>();
 const cutIn = new Map<string, number>();
 let calls = 0;
 
-/** When the model fails, the Creator covers in a line so the room never goes silent (LIVE-V3-PLAN.md "Talk"). */
+/** When the model fails, the Creator covers in a line so the room never goes silent. */
 const COVER_LINES = [
   "one sec, my stream is lagging. you guys still there?",
   "chat is flying, give me a second to catch up",

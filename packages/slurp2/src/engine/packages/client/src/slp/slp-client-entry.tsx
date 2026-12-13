@@ -90,7 +90,7 @@ const SLURP_HIDDEN_CHAT_SETTINGS =
   ':is(marinara-capability-slurp2,[data-marinara-capability-scope="slurp2"]) :is(button[aria-label="Selection preferences"],button[title="Selection preferences"]){display:none !important;}';
 
 /**
- * Shell polish (step 3.1). Screens scroll behind the floating nav, so only the end of the innermost
+ * Shell polish. Screens scroll behind the floating nav, so only the end of the innermost
  * page scroller keeps room for it. Pictures wait in a shimmering frame, then fade in and un-blur
  * (`SLP_IMG_FRAME_CLASS` / `slpImgFade` in base/chrome/SlpChrome.tsx).
  */

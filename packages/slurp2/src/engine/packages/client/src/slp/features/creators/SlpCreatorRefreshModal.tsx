@@ -119,7 +119,7 @@ export function SlpCreatorRefreshModal(page: SlpBackstagePageProps) {
             type="button"
             disabled={refreshAccountIds.size === 0}
             onClick={() => {
-              // B: "Generate" is a Pulse task. The modal closes at once; Pulse shows the run and each
+              // "Generate" is a Pulse task. The modal closes at once; Pulse shows the run and each
               // Creator's post, a toast says how it went.
               const accountIds = [...refreshAccountIds];
               setRefreshModalOpen(false);

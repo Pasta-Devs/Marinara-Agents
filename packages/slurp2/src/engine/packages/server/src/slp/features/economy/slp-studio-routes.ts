@@ -24,7 +24,7 @@ export async function slpStudioRoutes(app: FastifyInstance, deps: SlpRouteDeps) 
     const { markVisit, ...query } = (req.query ?? {}) as { markVisit?: string } & Record<string, unknown>;
     // Only the Studio's first read of a visit moves the "since your last visit" mark. Every other
     // read (Collect, a goal edit, the Wallet's Collect card) is read-only, or it zeroed the
-    // trends the player was looking at (R1-065).
+    // trends the player was looking at.
     const visit = markVisit === "1";
     const parsed = slpCreatorViewerPersonaSchema.safeParse(query);
     if (!parsed.success) return reply.code(400).send({ error: parsed.error.flatten() });

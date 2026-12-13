@@ -66,7 +66,7 @@ interface SlurpProfileSurfaceProps<TTab extends string = SlurpProfileTab> {
   /** The action row (Subscribe, Follow, Message, Tip, or the owner's own row). */
   leadingActions?: ReactNode;
   location?: string;
-  /** Under the location: who they are with, or whose shared page this is (7b-couples). */
+  /** Under the location: who they are with, or whose shared page this is. */
   coupleLine?: ReactNode;
   bioContent: ReactNode;
   tabs?: Array<{ id: TTab; label: string; count?: number | null; ariaLabel?: string; management?: boolean }>;
@@ -173,10 +173,10 @@ export function SlurpProfileSurface<TTab extends string = SlurpProfileTab>({
         ) : (
           <ProfileAvatar account={account} />
         )}
-        {/* The ring means "has a live Story" only: glint while unwatched, muted once watched (T). */}
+        {/* The ring means "has a live Story" only: glint while unwatched, muted once watched. */}
         {!editing && heroRing && <SlpRingGlint seen={heroRing === "seen"} />}
       </span>
-      {/* Status sits on the avatar (B36): a dot, with the word for screen readers and on hover. */}
+      {/* Status sits on the avatar: a dot, with the word for screen readers and on hover. */}
       {!editing && (
         <span
           className={cn(
@@ -261,7 +261,7 @@ export function SlurpProfileSurface<TTab extends string = SlurpProfileTab>({
       className={cn(inPlaceFieldClass, "mt-3 h-24 resize-none text-sm leading-relaxed")}
     />
   ) : bioContent ? (
-    // No "Bio" label (B37, design language §4: the only eyebrow is a group heading).
+    // No "Bio" label (the only eyebrow is a group heading).
     <div className="mt-3 max-w-[65ch] text-[13px] leading-[19px] text-[color-mix(in_srgb,var(--slurp-text)_82%,transparent)] text-pretty">
       {bioContent && bioCollapsible && (
         <details className="group/bio">

@@ -5,8 +5,8 @@
  * The plan requires exactly that shape, and it mirrors `applyStipend`, which bills on read and
  * needs no timer to stay correct.
  *
- * Everything here is free-tier. The maintainer's rule is that unattended work never calls the
- * model, so briefs and questions come from the combinatorial bank in `slurp-world-copy.ts`.
+ * Everything here is free-tier. The rule is that unattended work never calls the
+ * model, so briefs and questions come from the combinatorial bank in `slp-world-copy.ts`.
  * Auto-posting is the one exception to that rule and it lives in its own scheduler.
  */
 import { slurpCoupleBuzz } from "../../modules/projects/slp-couple-group.js";
@@ -127,7 +127,7 @@ export async function advanceSlurpWorld(db: DB, until = slurpWorldNow()): Promis
       const storyStorage = createSlurpStorage(db);
       // Occurrences are a clock/ledger concern, so they advance even when ambient activity is off.
       await storyStorage.reconcileStoryEvents(until);
-      // Collabs, rivalries and brand deals: their own clock, and their posts settle every tick (7b-c).
+      // Collabs, rivalries and brand deals: their own clock, and their posts settle every tick.
       await advanceSlurpCreatorTies(db, until).catch((error: unknown) =>
         logger.warn(error, "[slurp-world] Collabs and deals could not move on this tick"),
       );
@@ -152,7 +152,7 @@ export async function advanceSlurpWorld(db: DB, until = slurpWorldNow()): Promis
       const WORLD_AUDIENCE_POOL = tuning.pulse.poolSize;
       if (activity === 0) {
         // "Off" silences the world around the Creators, not their own lives: storylines still move
-        // on and start (R1-109) unless Storylines is off. Prices and churn read frozen demand.
+        // on and start unless Storylines is off. Prices and churn read frozen demand.
         for (const account of slpExtensionOn(settings, "storylines") ? await noodle.listNoodlerAccounts() : []) {
           await yieldToEngine();
           await noodle.tickProjects(account.id, until).catch(() => []);
@@ -556,7 +556,7 @@ export async function advanceSlurpWorld(db: DB, until = slurpWorldNow()): Promis
           .settleAudienceCommission(commission.id, answer.kind === "accept" ? "accept" : "decline")
           .catch(() => null);
       }
-      // Paid commissions get delivered and unanswerable requests expire (7c M-005, M-009).
+      // Paid commissions get delivered and unanswerable requests expire.
       await settleSlurpStuckMessages(db, automatedCreatorIds, until).catch(() => undefined);
 
       // Counted after churn, so reach reflects the audience that is left rather than the one that
@@ -581,7 +581,7 @@ export async function advanceSlurpWorld(db: DB, until = slurpWorldNow()): Promis
               tuning.reach,
             ) *
               (await noodle.arcEffectMultiplier(account.id, "growth")) *
-              // "feed.reach" events widen or narrow who sees this Creator's posts (R1-112).
+              // "feed.reach" events widen or narrow who sees this Creator's posts.
               (await noodle.platformInfluenceMultiplier("feed.reach", account.id, until)),
           ),
           recentPostIds: slurpQuestionPostIds(
@@ -733,7 +733,7 @@ export async function advanceSlurpWorld(db: DB, until = slurpWorldNow()): Promis
           const daysSinceSeen = (until.getTime() - Date.parse(tie.lastSeenAt)) / 86_400_000;
           if (!Number.isFinite(daysSinceSeen)) continue;
           const existingThread = await messages.getThread(tie.memberId, account.id);
-          // A quiet chat that exists: now and then the Creator writes first in it (G5).
+          // A quiet chat that exists: now and then the Creator writes first in it.
           if (existingThread) {
             const isPlayer = async (memberId: string) => Boolean(await noodle.getViewer(memberId));
             const at = { creatorAccountId: account.id, tie, thread: existingThread, until };

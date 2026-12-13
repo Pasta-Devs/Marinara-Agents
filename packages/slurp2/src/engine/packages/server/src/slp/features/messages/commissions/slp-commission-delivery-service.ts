@@ -32,7 +32,7 @@ export async function deliverAutomaticSlurpCommission(
   const messages = createSlurpMessagesStorage(db);
   // From the copy bank, seeded on the commission, so the same piece always arrives with the same
   // note and every Creator does not say one identical hardcoded sentence. In the chat's language:
-  // an English line in a German chat read as a bot (7c M-008).
+  // an English line in a German chat read as a bot.
   const recent: { kind: string; content: string; metadata?: Record<string, unknown> | null }[] = await messages
     .listMessages(commission.threadId, 12)
     .catch(() => []);

@@ -10,7 +10,7 @@
  * turn auto-posting off instead.
  */
 
-/** `grows`: the number grows with the active Creators (F), Publishing's default; no fixed number. */
+/** `grows`: the number grows with the active Creators, Publishing's default; no fixed number. */
 export type SlurpActivityPreset = "manual" | "occasional" | "lively" | "veryActive" | "grows";
 type SlurpFixedPreset = Exclude<SlurpActivityPreset, "manual" | "grows">;
 

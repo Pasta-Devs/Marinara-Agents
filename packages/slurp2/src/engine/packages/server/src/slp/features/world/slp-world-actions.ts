@@ -352,7 +352,7 @@ export async function applyPulse(
     actorId: actor.id,
     type: isComment ? "reply" : "like",
     // Tier 1 copy, so this stays free: the pulse runs unattended and must never call the model.
-    // Under a rivalry post about half the crowd picks a side (7b-c); under a couple post they ship or mourn.
+    // Under a rivalry post about half the crowd picks a side; under a couple post they ship or mourn.
     content: isComment
       ? slurpAudienceReactionFrom(
           `${action.postId}:${actor.id}`,

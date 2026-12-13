@@ -6,7 +6,7 @@ import { createSlurpEventsStorage } from "../../data/notifications/slp-notificat
 import { createSlurpStorage } from "../../data/slp-storage.js";
 
 /**
- * "X is live" (LIVE-V3-PLAN.md "When shows happen"): every player persona subscribed to the Creator gets
+ * "X is live": every player persona subscribed to the Creator gets
  * one notification per show. A viewer account's id is the persona id; population fans have no persona.
  */
 export async function notifySlurpLiveStart(db: DB, show: SlurpLiveShow) {

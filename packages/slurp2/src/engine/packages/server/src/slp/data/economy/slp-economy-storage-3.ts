@@ -71,7 +71,7 @@ export function createEconomyStorage3(context: SlurpStorageContext) {
                 : reason === "commission"
                   ? "commission_accepted"
                   : "unlock";
-      // A weekly renewal is not a new subscriber; Activity says "renewed" (R1-096).
+      // A weekly renewal is not a new subscriber; Activity says "renewed".
       await this.recordCreatorEvent(creatorAccountId, kind, {
         amount,
         actorLabel,

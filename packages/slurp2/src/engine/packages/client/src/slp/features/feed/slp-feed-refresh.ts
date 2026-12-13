@@ -1,10 +1,8 @@
-// ──────────────────────────────────────────────
-// The feed keeps itself fresh (step 3.1: the refresh action is gone). Two pure rules, so a test can
+// The feed keeps itself fresh (the refresh action is gone). Two pure rules, so a test can
 // run them without a render:
 // - a background refetch of page one must not drop the older pages the reader loaded with "Load more";
 // - posts that arrive while the reader is on the feed wait behind a "New posts" pill instead of
 //   pushing what they are reading down the screen.
-// ──────────────────────────────────────────────
 
 type FeedScope = {
   creators: { profile: { id: string }; posts: { id: string; createdAt: string }[] }[];

@@ -117,7 +117,7 @@ export function createFeedPostStorage1(context: SlurpStorageContext) {
         if (!accountIds.has(row.authorAccountId) || !imageClaimIsAvailable(row, at)) continue;
         const metadata = parseRecord(row.metadata);
         // A deferred picture (the connection was busy when the reserve drew) is still owed: it
-        // retries like a failed one, or it said "Drawing the picture…" forever (R1-046).
+        // retries like a failed one, or it said "Drawing the picture…" forever.
         if (
           metadata.imagePendingReview === true ||
           (metadata.imageGenerationFailed !== true && metadata.imageGenerationDeferred !== true)

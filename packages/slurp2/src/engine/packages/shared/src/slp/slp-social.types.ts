@@ -1,7 +1,5 @@
-// ──────────────────────────────────────────────
 // Slurp social shapes. Copied from the Engine Noodle types so Slurp2 owns its own vocabulary;
 // AvatarCrop stays an Engine contract because Engine avatar rendering consumes it.
-// ──────────────────────────────────────────────
 import type { SlpClothingStyle } from "./slp-gender.js";
 import type { AvatarCrop } from "@marinara-engine/shared";
 import type { SlpCreatorPage } from "./slp-creator-page.js";
@@ -422,7 +420,7 @@ export interface SlpPostMedia {
   position: number;
   imageUrl: string;
   imagePrompt: string | null;
-  /** Pixel size of the stored picture, when known (V: the frame is reserved in its ratio). */
+  /** Pixel size of the stored picture, when known (the frame is reserved in its ratio). */
   width?: number;
   height?: number;
   /** This picture's own crop. Position zero reads the post's `imageCrop`; a set picture its own. */
@@ -487,9 +485,9 @@ export interface SlpPostPartnership {
   withName: string | null;
   withHandle: string | null;
   brand: string | null;
-  /** A couple post (7b-couples): a heart instead of the collab mark. On their shared page, `host` wrote it. */
+  /** A couple post: a heart instead of the collab mark. On their shared page, `host` wrote it. */
   couple?: boolean;
-  /** A collab's announcement (U): "Collab soon with @kai"; the joint post itself comes on its drop day. */
+  /** A collab's announcement: "Collab soon with @kai"; the joint post itself comes on its drop day. */
   announce?: boolean;
 }
 

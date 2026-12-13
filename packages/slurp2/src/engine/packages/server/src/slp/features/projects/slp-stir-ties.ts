@@ -1,10 +1,10 @@
 /**
- * The tie levers of Stir (W): collabs, rivalries and couples as actions. Each runs the same pure rule
+ * The tie levers of Stir: collabs, rivalries and couples as actions. Each runs the same pure rule
  * its Studio button ran (`slp-creator-ties-routes.ts`); `preview` runs that rule on a copy and writes
  * nothing, so the card can say who, what, the fit note from the cards, or why it cannot happen.
  *
  * Work can be refused in character (a suggested collab waits for the partner's answer unless the
- * player says "make it happen"); love and drama always happen, and the cards colour how (I, W).
+ * player says "make it happen"); love and drama always happen, and the cards colour how.
  */
 import type { DB } from "../../../db/connection.js";
 import { newId } from "../../../utils/id-generator.js";

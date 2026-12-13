@@ -182,7 +182,7 @@ export async function planSlurpBeat(
     context: SlurpBeatContext;
     intents: readonly SlurpContentIntent[];
     at: Date;
-    /** The slot's own time (a held collab drop goes to its hour, V). */
+    /** The slot's own time (a held collab drop goes to its hour). */
     dueAt?: Date | null;
     /** Level 1 ideas before the daily cap. See `slurpSharedIdeasFor`. */
     shared?: { world: SlurpSharedIdea[]; niche: Record<string, SlurpSharedIdea[]>; topics: string[] } | null;
@@ -195,7 +195,7 @@ export async function planSlurpBeat(
     // Essentials alone are for the brief; a beat needs a person, place, or thing to be about.
     const read = stored && SLURP_ANCHOR_KINDS.some((kind) => stored[kind].length > 0) ? stored : null;
     if (input.context.nudge) return slurpNudgeBeat(input.context.nudge, read, input.intents);
-    // A collab they host or a brand deal they took is a commitment; a rivalry post now and then (7b-c).
+    // A collab they host or a brand deal they took is a commitment; a rivalry post now and then.
     const tie = await planSlurpTieBeat(db, {
       creatorId: input.accountId,
       creatorText: input.context.canonText,

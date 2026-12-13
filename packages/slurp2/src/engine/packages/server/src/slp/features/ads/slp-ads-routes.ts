@@ -78,7 +78,7 @@ export async function slpAdsRoutes(app: FastifyInstance, deps: SlpRouteDeps) {
       items.map((item) => item.id),
     );
     for (const item of items) await ads.record(parsed.data.personaId, item.id, "impression");
-    // The brand's logo is the ad's avatar (R); a brand without one shows its initials.
+    // The brand's logo is the ad's avatar; a brand without one shows its initials.
     const logos = new Map(
       (await ads.pool.listBrands(SLURP_GARNISH_PLATFORM)).map((brand) => [brand.id, brand.logoUrl ?? null]),
     );
@@ -154,7 +154,7 @@ export async function slpAdsRoutes(app: FastifyInstance, deps: SlpRouteDeps) {
     };
   });
 
-  // ── Ad pool authoring ─────────────────────────────────────────────
+  // Ad pool authoring
   app.get("/slurp/ads/pool", async () => ({ items: await ads.pool.listAll(SLURP_GARNISH_PLATFORM) }));
 
   app.post("/slurp/ads/pool", async (req, reply) => {
@@ -227,7 +227,7 @@ export async function slpAdsRoutes(app: FastifyInstance, deps: SlpRouteDeps) {
   app.get("/noodler/ads/:id/image/:fileName", async (req, reply) => {
     const { id, fileName } = req.params as { id: string; fileName: string };
     const ad = (await ads.pool.listAll()).find((row) => row.id === id);
-    // A brand's logo lives under the same route, keyed by the brand id (R).
+    // A brand's logo lives under the same route, keyed by the brand id.
     const brand = ad ? null : (await ads.pool.listBrands()).find((row) => row.id === id);
     // The feed picture or the wide banner, whichever this file name is.
     const absolute = [ad?.imageUrl, ad?.wideImageUrl, brand?.logoUrl]

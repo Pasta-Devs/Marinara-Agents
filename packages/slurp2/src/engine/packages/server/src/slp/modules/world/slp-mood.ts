@@ -1,7 +1,7 @@
 /**
  * How this one conversation is going, right now.
  *
- * Pure, like `slurp-rapport.ts` and `slurp-messaging.ts`, so the rule can be tested without an
+ * Pure, like `slp-rapport.ts` and `slp-messaging.ts`, so the rule can be tested without an
  * Engine checkout and the debug panel can show the exact number the prompt was built from.
  *
  * Rapport is a slow, economic number: it measures months and money, and it cannot move inside a

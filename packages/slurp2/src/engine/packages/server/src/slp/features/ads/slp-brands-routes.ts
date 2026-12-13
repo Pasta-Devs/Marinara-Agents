@@ -1,5 +1,5 @@
 /**
- * Brands and their products in Backstage (R). A brand holds products; each product is an ad in the
+ * Brands and their products in Backstage. A brand holds products; each product is an ad in the
  * garnish pool (its pitch, price feel, spice fit and look), so the feed, Discover and brand deals
  * read them with no second list. Pictures come as a data URL: an upload or a picture the assist drew.
  */

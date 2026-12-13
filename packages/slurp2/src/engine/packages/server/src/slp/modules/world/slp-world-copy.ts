@@ -1,7 +1,7 @@
 /**
  * What the audience says when it asks for something.
  *
- * Tier 1 of the fidelity ladder: combinatorial, deterministic, and free. The maintainer's rule is
+ * Tier 1 of the fidelity ladder: combinatorial, deterministic, and free. The rule is
  * that unattended work never calls the model, so a request opened by a background tick has to be
  * writable without one.
  *
@@ -248,7 +248,7 @@ const COMMISSION_DELIVERIES = [
   "took me a while but here it is",
 ] as const;
 
-/** The same notes in the other languages Slurp speaks, for a chat held in one of them (7c M-008). */
+/** The same notes in the other languages Slurp speaks, for a chat held in one of them. */
 const COMMISSION_DELIVERIES_BY_LANGUAGE: Record<SlurpChatLanguage, readonly string[]> = {
   en: COMMISSION_DELIVERIES,
   de: [
@@ -294,7 +294,7 @@ const WORDS: Record<Exclude<SlurpChatLanguage, "ko">, ReadonlySet<string>> = {
 };
 
 /**
- * Which of Slurp's languages a chat is held in, from its newest lines (7c M-008): Hangul is Korean;
+ * Which of Slurp's languages a chat is held in, from its newest lines: Hangul is Korean;
  * otherwise common words and letters decide, and English wins a tie.
  * ponytail: word and letter counts, not a language detector; other languages read as English.
  */
@@ -375,7 +375,7 @@ export const SLURP_SHIPPED_REACTIONS = [
  *
  * Three bodies each, not thirty: the point is that a Lurker sounds unlike a Troll on the first
  * tick of a fresh install, before any model call has ever run. Volume still comes from the shared
- * bank underneath and from `slurp-reaction-bank.operation.ts` growing each type past this floor.
+ * bank underneath and from `slp-reaction-bank-operation.ts` growing each type past this floor.
  */
 export const SLURP_SHIPPED_TYPE_REACTIONS: Readonly<Record<string, readonly string[]>> = {
   regular: ["this is lovely", "always a good one", "made my evening"],
@@ -402,7 +402,7 @@ const REACTION_TAILS = ["", "", "", " 🔥", " 😍", " 🥺", "!!", "…", " �
  * One low-effort comment.
  *
  * `extraBodies` is the bank the player can edit in Settings, topped up occasionally by
- * `slurp-reaction-bank.operation.ts`. It is merged with the shipped bodies rather than replacing
+ * `slp-reaction-bank-operation.ts`. It is merged with the shipped bodies rather than replacing
  * them, so a bank that is empty, half-written, or cleared out still leaves the free tier working.
  *
  * The body is the part a reader notices — the opener and tail only dress it — so the count that
@@ -442,7 +442,7 @@ export function slurpAudienceReactionFrom(
 }
 
 /**
- * Fans taking sides under a rivalry post (7b-c). Tier 1 like every pulse comment: free, and vague
+ * Fans taking sides under a rivalry post. Tier 1 like every pulse comment: free, and vague
  * enough to be true of any spat. `{self}` is the poster, `{rival}` the other Creator.
  */
 const RIVALRY_SIDES = [
@@ -465,7 +465,7 @@ export function slurpRivalryBodies(self: string, rival: string): string[] {
 }
 
 /**
- * Fans reacting to a couple's story (7b-couples), Tier 1 like the rivalry sides. `{self}` is the
+ * Fans reacting to a couple's story, Tier 1 like the rivalry sides. `{self}` is the
  * poster, `{partner}` the other one. Shipping while it is sweet, worried when it is rocky, sad at the end.
  */
 const COUPLE_REACTIONS: Record<"flirt" | "sweet" | "rocky" | "over", readonly string[]> = {
@@ -504,7 +504,7 @@ const COUPLE_REACTIONS: Record<"flirt" | "sweet" | "rocky" | "over", readonly st
 };
 
 /**
- * Some fans take it personally (U, user: parasocial): a launch, a date or the partner showing up in a
+ * Some fans take it personally (parasocial): a launch, a date or the partner showing up in a
  * post stings them. Mixed in with the sweet ones, so a few comments sound hurt, never all.
  */
 const PARASOCIAL = [

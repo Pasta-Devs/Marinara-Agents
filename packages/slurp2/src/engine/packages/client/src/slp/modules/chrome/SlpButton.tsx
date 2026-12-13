@@ -3,13 +3,13 @@ import { Check } from "lucide-react";
 import { cn } from "../../../lib/utils";
 import { playSlpPop, SlpGlint } from "../sparkle/SlpSparkle";
 
-// Every Slurp button shares this shape (design language §7): a pill, at least 44 px, sentence case,
+// Every Slurp button shares this shape: a pill, at least 44 px, sentence case,
 // the 0.96 press, one focus ring.
 const PILL =
   "relative isolate inline-flex min-h-11 min-w-11 items-center justify-center gap-2 rounded-full px-5 text-sm font-bold transition-[transform,filter,box-shadow,background-color] duration-[var(--slurp-motion-fast)] ease-[var(--slurp-ease)] active:scale-[0.96] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--slurp-focus)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--background)] disabled:cursor-not-allowed disabled:opacity-50 motion-reduce:transition-none motion-reduce:active:scale-100";
 
 /**
- * The primary call to action (design language §7): Slurp pink fill, pink glow, a glint on appear,
+ * The primary call to action: Slurp pink fill, pink glow, a glint on appear,
  * a Pop on press, plum text, pill, at least 44 px. One per screen; say the outcome in the label.
  * (The hero gradient is kept for signature cards and Story rings; as a button it read as a second
  * brand colour.)

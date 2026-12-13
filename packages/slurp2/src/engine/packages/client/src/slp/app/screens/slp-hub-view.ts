@@ -74,7 +74,7 @@ export function deriveSlurpHubView({
   };
 }
 
-/** Every Story newer than `cutoff` (ms), with whether this persona watched it (the shelf's signal, R1-024). */
+/** Every Story newer than `cutoff` (ms), with whether this persona watched it (the shelf's signal). */
 export function slurpLiveStories(
   creators: readonly Pick<SlurpViewerCreator, "profile" | "posts">[],
   cutoff: number,

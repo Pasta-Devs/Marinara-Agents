@@ -19,7 +19,7 @@ import { ImageIcon, Smile, X } from "lucide-react";
 import { Checkbox } from "../../../components/ui/Checkbox";
 
 export interface SlpReplyComposerProps {
-  /** "Ask for a reply" from the Creator; absent on the Creator's own posts (R1-027). */
+  /** "Ask for a reply" from the Creator; absent on the Creator's own posts. */
   askForReply?: { asked: boolean; setAsked: (asked: boolean) => void };
   nested: boolean;
   post: SlpPostCardModel;

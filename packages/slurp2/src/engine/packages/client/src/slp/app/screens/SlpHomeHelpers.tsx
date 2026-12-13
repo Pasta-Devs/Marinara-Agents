@@ -21,9 +21,7 @@ import type { SlpCreatorPostDraftImage } from "../../features/feed/slp-feed-cont
 import type { SlurpStageProfileInput } from "../../base/state/slp-state-types";
 import type { SlpPostCardModel } from "../../modules/post/SlpPostTypes";
 
-// ---------------------------------------------------------------------------
 // Types
-// ---------------------------------------------------------------------------
 
 export interface SlpCreatorPostSubmission {
   profileId: string;
@@ -65,9 +63,7 @@ export interface PendingCreatorImage {
 export type { SlpCreatorContentFormat, SlpCreatorPostDraftImage } from "../../features/feed/slp-feed-contract";
 export type SlurpViewerCreator = NonNullable<ReturnType<typeof useCreatorViewer>["data"]>["creators"][number];
 
-// ---------------------------------------------------------------------------
 // Constants
-// ---------------------------------------------------------------------------
 
 export const SLP_CREATOR_FEED_WINDOW_SIZE = 20;
 export const STAGE_PERSONALITY_MAX_LENGTH = 1000;
@@ -105,9 +101,7 @@ export const fieldClass =
 export const textareaClass =
   "mari-chrome-field min-h-24 w-full resize-y rounded-lg border border-[var(--marinara-chat-chrome-panel-border)] bg-[var(--background)] p-3 text-sm leading-6 text-[var(--foreground)] outline-none transition-colors focus:border-[var(--noodle-accent)]";
 
-// ---------------------------------------------------------------------------
 // Utility functions
-// ---------------------------------------------------------------------------
 
 export function isEmptyCreatorPostDraft(draft: SlpCreatorPostDraft): boolean {
   return (
@@ -229,9 +223,7 @@ export function slpCreatorGoalOf(
   };
 }
 
-// ---------------------------------------------------------------------------
 // Shared small components
-// ---------------------------------------------------------------------------
 
 import { useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
@@ -435,9 +427,7 @@ export function SlurpFeedSkeleton() {
   );
 }
 
-// ---------------------------------------------------------------------------
 // Shared screen components
-// ---------------------------------------------------------------------------
 
 export function SourceAccountAvatar({
   account,

@@ -121,7 +121,7 @@ export function useSlurpContinuityAction() {
   return useMutation({
     mutationFn: (input: { path: string; body?: Record<string, unknown> }) =>
       api.post<unknown>(`/slurp2/continuity/${input.path}`, input.body ?? {}),
-    // The whole continuity root, so the cross-Creator review list and counts refresh too (R1-114).
+    // The whole continuity root, so the cross-Creator review list and counts refresh too.
     onSuccess: () => queryClient.invalidateQueries({ queryKey: [...slpKeys.noodlerRoot(), "continuity"] }),
   });
 }
@@ -134,7 +134,7 @@ export function useSlurpContinuityEdit() {
         ...(input.text !== undefined ? { text: input.text } : {}),
         ...(input.audienceScope ? { audienceScope: input.audienceScope } : {}),
       }),
-    // The whole continuity root, so the cross-Creator review list and counts refresh too (R1-114).
+    // The whole continuity root, so the cross-Creator review list and counts refresh too.
     onSuccess: () => queryClient.invalidateQueries({ queryKey: [...slpKeys.noodlerRoot(), "continuity"] }),
   });
 }

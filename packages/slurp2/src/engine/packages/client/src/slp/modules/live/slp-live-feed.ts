@@ -10,7 +10,7 @@ const eventKey = (event: SlpLiveEvent) =>
   `${event.at}:${event.kind}:${event.by ?? ""}:${event.amount ?? ""}:${event.itemId ?? ""}`;
 
 /**
- * The next chat state (Echo Chamber's queue, LIVE-V3-PLAN.md): the first batch shows its tail at once, later
+ * The next chat state (Echo Chamber's queue): the first batch shows its tail at once, later
  * events wait in a queue and come in one by one, so a minute of the room reads as a flowing chat.
  */
 export function slpLiveFeedMerge(

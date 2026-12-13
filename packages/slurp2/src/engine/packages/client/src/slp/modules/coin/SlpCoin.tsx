@@ -58,7 +58,7 @@ export function SlurpCoinAmount({
   const previousAmount = useRef(watchAmount);
   const [change, setChange] = useState<{ amount: number; direction: "earn" | "spend"; revision: number } | null>(null);
   // A live balance counts to its new value instead of jumping. Every amount gets the reader's
-  // separators here, so "1284" and "1,284" can no longer sit on the same screen (B34).
+  // separators here, so "1284" and "1,284" can no longer sit on the same screen.
   const counted = useSlpCountedValue(watchAmount);
   const shownAmount =
     watchAmount === undefined || counted === undefined || counted === watchAmount
@@ -177,7 +177,7 @@ export function SlurpCoinBurst({
   );
 }
 
-// One coin rule (design language §7 Money): an amount is the number with the coin glyph right after
+// One coin rule: an amount is the number with the coin glyph right after
 // it, in sentences too. Copy marks the spot with `<coin/>` after the number: "This costs {{amount}} <coin/>."
 const COIN_MARK = /(\S*?)\s*<coin\/>/gu;
 

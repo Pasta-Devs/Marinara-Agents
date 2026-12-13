@@ -46,7 +46,7 @@ export function useSlpPostImageEditor(loadPostImage?: (post: SlpPostCardModel) =
       return;
     }
     if (!post.imageUrl) return;
-    // The chosen picture of a set, with its own crop (R1-039); the post picture otherwise.
+    // The chosen picture of a set, with its own crop; the post picture otherwise.
     const picture = position > 0 ? post.images.find((image) => image.position === position) : undefined;
     if (position > 0 && !picture) return;
     const revision = ++revisionRef.current;
@@ -122,7 +122,7 @@ export function useSlpPostImageEditor(loadPostImage?: (post: SlpPostCardModel) =
           applyCrop,
           cancelCrop: () => setCropSource(null),
           remove: () => {
-            // Undo brings back what was there, crop or replacement included (design step 7).
+            // Undo brings back what was there, crop or replacement included.
             beforeRemoveRef.current = update?.kind === "remove" ? beforeRemoveRef.current : update;
             setUpdate({ kind: "remove" });
             setCropSource(null);
@@ -148,7 +148,7 @@ export function useSlpPostCardController(options: SlpPostCardControllerOptions) 
   const [editingPostPoll, setEditingPostPoll] = useState<SlpPollInput | null>(null);
   const [replyPostId, setReplyPostId] = useState<string | null>(null);
   // Which card shows the post-level composer: the post dialog shows the same post as the card
-  // behind it, so the post id alone opened a composer in both (R1-029).
+  // behind it, so the post id alone opened a composer in both.
   const [replyKey, setReplyKey] = useState<string | null>(null);
   const [replyParentInteractionId, setReplyParentInteractionId] = useState<string | null>(null);
   const [replyText, setReplyText] = useState("");

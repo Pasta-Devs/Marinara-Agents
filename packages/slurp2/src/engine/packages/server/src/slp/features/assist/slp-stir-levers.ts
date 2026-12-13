@@ -1,5 +1,5 @@
 /**
- * The world levers of Stir (W) that are not ties: start an event now, move a storyline's chapter,
+ * The world levers of Stir that are not ties: start an event now, move a storyline's chapter,
  * wake the fans, a Creator's spice level, and `list-world`. Each runs the code its old button ran
  * (Backstage "Start now", the chapter controls, Pulse "Run audience", the steering card's spice);
  * nothing new happens in the world. Also the one Undo for every reversible action.
@@ -183,7 +183,7 @@ export async function runSlpSteerStoryline(
   const project = await storage.directProject(input.accountId, input.projectId, input.move, input.text);
   if (!project) return { ok: false, status: 409, error: "That does not apply to this storyline right now." };
   // hold and release undo each other. A skip, back, insert or label also moves day ranges, polls and
-  // chapter choices, which a chapter list cannot put back, so those stay (0.3.1 review).
+  // chapter choices, which a chapter list cannot put back, so those stay.
   if (input.move !== "hold" && input.move !== "release")
     return { ok: true, value: { projectId: input.projectId }, undo: null };
   return {
@@ -202,7 +202,7 @@ export async function runSlpSteerStoryline(
 
 /**
  * Wake the fans: Pulse's old "Run audience". A long run, so it starts and the play answers at once
- * (B: long actions never lock the player); Pulse shows it running and what it did.
+ * (long actions never lock the player); Pulse shows it running and what it did.
  */
 export async function runSlpRunAudience(db: DB): Promise<SlpAssistOutcome<{ started: boolean }>> {
   // The player's tap: the AI budget's mode never blocks it (0.3.6).

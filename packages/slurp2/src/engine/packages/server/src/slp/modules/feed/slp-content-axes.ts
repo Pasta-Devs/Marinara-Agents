@@ -184,7 +184,7 @@ export function slurpPostAxes(
     intentsAllowed?: readonly SlurpContentIntent[];
     /**
      * Only one picture can be drawn for this post. The reserve prepares a post with one picture, so
-     * a set drawn there announced several pictures and published one (R1-053).
+     * a set drawn there announced several pictures and published one.
      */
     singlePicture?: boolean;
   },

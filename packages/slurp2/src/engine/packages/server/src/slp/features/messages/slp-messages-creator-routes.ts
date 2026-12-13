@@ -128,7 +128,7 @@ export async function slpMessagesCreatorRoutes(app: FastifyInstance, messaging: 
   /**
    * Have the Creator draft their own reply, for the player to send or rewrite.
    *
-   * The generator is the fallback here rather than the default: the maintainer wants to write as
+   * The generator is the fallback here rather than the default: the player wants to write as
    * their Creator, with the model available when they would rather not.
    */
   app.post("/messages/creators/:creatorAccountId/draft-reply", async (req, reply) => {
@@ -192,7 +192,7 @@ export async function slpMessagesCreatorRoutes(app: FastifyInstance, messaging: 
       if (wallet.subscriptions[creatorAccountId]) activeSubscribers.push(subscription);
     }
     // The sheet's "To 37 subscribers" counts audience subscribers too (ties at subscriber or
-    // later), so they get the broadcast as well (R1-002). A persona on both lists gets it once.
+    // later), so they get the broadcast as well. A persona on both lists gets it once.
     const recipients = new Set(activeSubscribers.map((subscription) => subscription.viewerAccountId));
     const subscriberFloor = SLURP_FUNNEL_STAGES.indexOf("subscriber");
     for (const tie of await population.listTiesForCreator(creatorAccountId)) {
@@ -282,7 +282,7 @@ export async function slpMessagesCreatorRoutes(app: FastifyInstance, messaging: 
     if (!thread || !(await ownsCreator(viewer.id, thread.creatorAccountId)))
       return reply.code(404).send({ error: "Thread not found" });
     const creator = await slurp.getNoodlerAccountById(thread.creatorAccountId);
-    // The reply's own inputs, read through the helpers the reply operation reads (R1-011): the fan
+    // The reply's own inputs, read through the helpers the reply operation reads: the fan
     // it answers (an audience member too, as in a draft), the connection with the budget's choice
     // first, the availability with its open window and overrides, the strikes still counting, and
     // the thread id that brings the Details overrides in.

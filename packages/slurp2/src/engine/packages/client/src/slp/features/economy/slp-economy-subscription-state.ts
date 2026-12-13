@@ -1,6 +1,6 @@
 import type { SlurpWallet } from "./slp-economy-contract";
 /**
- * Where this viewer stands with a Creator's subscription (design step 3): renewing, cancelled but
+ * Where this viewer stands with a Creator's subscription: renewing, cancelled but
  * still paid (it can be resumed at no charge until `until`), ended (the wallet remembers a subscribe
  * or renew to this Creator, or a cancelled period ran out before the wallet was read again), or never.
  */

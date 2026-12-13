@@ -1,4 +1,4 @@
-// What the app and other features use of Stir (W): the tab, the ✦ sheet (and how to open it), and
+// What the app and other features use of Stir: the tab, the ✦ sheet (and how to open it), and
 // the cards a Slurp Support thread shows.
 export { SlpStirScreen } from "./SlpStirScreen";
 export { SlpStirCreatorSheet } from "./SlpStirCreatorSheet";

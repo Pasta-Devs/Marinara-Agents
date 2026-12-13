@@ -1,10 +1,10 @@
 /**
- * The world tick's message upkeep: what nobody else is going to finish (7c review).
+ * The world tick's message upkeep: what nobody else is going to finish.
  *
- * - A paid commission of an automatic Creator always ends in a delivery (M-005). The player's accept
+ * - A paid commission of an automatic Creator always ends in a delivery. The player's accept
  *   route draws and schedules its own; a quote an AI fan accepted on the tick, or an accept whose
  *   scheduling failed, sat paid and silent. The message scheduler hands over what gets a time here.
- * - A message request no automatic Creator will answer expires after five days (M-009): declined
+ * - A message request no automatic Creator will answer expires after five days: declined
  *   and read, so the Creator's open requests stop growing and new fans can write again.
  *
  * No model calls.

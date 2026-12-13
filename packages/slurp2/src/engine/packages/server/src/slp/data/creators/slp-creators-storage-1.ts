@@ -179,7 +179,7 @@ export function createCreatorsStorage1(context: SlurpStorageContext) {
       // Every read keeps "Pause all" in step for the model and image gates (`slp-pause.ts`).
       setSlurpPaused(settings.paused);
       setSlpGenerationHours(settings.generationHours);
-      // F: an untouched "Posts per day" grows with the active Creators; every reader sees the sized number.
+      // An untouched "Posts per day" grows with the active Creators; every reader sees the sized number.
       if (!settings.postsPerDayCustom) settings.postsPerDay = slurpSizedPostsPerDay(await countSlurpActiveCreators(db));
       return settings;
     },

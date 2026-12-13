@@ -1,9 +1,7 @@
-// ──────────────────────────────────────────────
 // Ambient canvas (de-vibe pass): the room behind the app takes a soft wash of
 // colour from the biggest photo in view, like a TV's ambient light. It replaces the three radial
 // orbs. On phones it shows behind the see-through nav and between cards, a little quieter. Calm on purpose: it looks again at most once a second, never while the reader scrolls, only
 // changes when another photo leads, and cross-fades slowly; no fade under reduced motion.
-// ──────────────────────────────────────────────
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { slpPrefersReducedMotion } from "../../base/chrome/slp-motion";
 import { slpAmbientMayLook, slpLeadingPhotoSrc } from "./slp-canvas-ambient";

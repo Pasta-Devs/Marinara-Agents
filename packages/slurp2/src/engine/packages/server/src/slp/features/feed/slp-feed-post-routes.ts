@@ -685,7 +685,7 @@ export async function slpFeedPostRoutes(app: FastifyInstance, deps: SlpRouteDeps
         .join("\n")
         .trim() ||
       `A new social media image for ${account?.displayName || "the creator"}.`;
-    // A prompt sent from the redraw box goes out as written, also on Try again (R1-055). Only our own
+    // A prompt sent from the redraw box goes out as written, also on Try again. Only our own
     // stored draft is rebuilt through the template and the rewrite, as an automatic retry is.
     const wasAsWritten = post.metadata.imagePromptAsWritten === true;
     const asWritten = parsed.data.asWritten === true || (wasAsWritten && imagePrompt === post.imagePrompt);
@@ -704,7 +704,7 @@ export async function slpFeedPostRoutes(app: FastifyInstance, deps: SlpRouteDeps
     const updated = await noodle.getNoodlerPostById(id);
     if (result.ok && updated?.imageUrl) {
       if (!previousImageUrl) return updated;
-      // The old crop and description (R1-057) and the old file with its teaser and widths (R1-049) go.
+      // The old crop and description and the old file with its teaser and widths go.
       await noodle.updatePostMedia(post.id, {
         metadata: { imageCrop: undefined, imageDescription: undefined, imageDescriptionSource: undefined },
       });
@@ -713,7 +713,7 @@ export async function slpFeedPostRoutes(app: FastifyInstance, deps: SlpRouteDeps
       return (await noodle.getNoodlerPostById(id)) ?? updated;
     }
     // The old picture was cleared only so the redraw could claim the post; a failed redraw gives it back
-    // with its prompt and no failure marks (R1-057). It never clears a claim another request owns.
+    // with its prompt and no failure marks. It never clears a claim another request owns.
     if (previousImageUrl && updated && !updated.imageUrl) {
       await noodle.restorePostImageIfUnclaimed(post.id, previousImageUrl, post.imagePrompt);
     }

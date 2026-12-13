@@ -40,17 +40,13 @@ import { downloadSlpShareCard, toSlpShareCardInput } from "../../modules/post/sl
 import { errorMessage, toSlpPostCardModel, LoadMoreFeedButton, SlurpPostDialog } from "./SlpHomeHelpers";
 import { SlpProfilePage } from "./SlpProfilePage";
 
-// ---------------------------------------------------------------------------
 // Local types
-// ---------------------------------------------------------------------------
 
 export type SlurpProfileImagePost = SlpPostCardModel & { imageUrl: string };
 
 export type SlpCreatorProfileTab = "posts" | "media" | "stories" | "subscribers" | "followers";
 
-// ---------------------------------------------------------------------------
 // Components
-// ---------------------------------------------------------------------------
 
 export function SlurpProfileMediaTile({
   post,
@@ -216,9 +212,7 @@ export function slpCreatorGoalOfProfile(
   };
 }
 
-// ---------------------------------------------------------------------------
 // Profile View
-// ---------------------------------------------------------------------------
 
 export function StageProfileView({
   viewerAccount,
@@ -271,12 +265,12 @@ export function StageProfileView({
     viewerCreator,
   } = model;
   const cards = <SlpProfilePostCards model={model} />;
-  // A closed couple page (7b-couples): no Subscribe, Follow or Tip; its note says why.
+  // A closed couple page: no Subscribe, Follow or Tip; its note says why.
   const closedCouplePage = useSlurpCouplePageClosed(viewerAccount?.entityId ?? null, profile.id);
-  // An open shared page: Message asks which of the two to write to (7c M-002).
+  // An open shared page: Message asks which of the two to write to.
   const couplePage = Boolean(profile.sourceAccountId?.startsWith("slurp-couple:"));
   const [coupleWriteOpen, setCoupleWriteOpen] = useState(false);
-  // W: the own page's Dashboard (the old Studio's top half), from the action row or an owed #ad in Stir.
+  // The own page's Dashboard (the old Studio's top half), from the action row or an owed #ad in Stir.
   const [dashboardOpen, setDashboardOpen] = useState(false);
   useEffect(() => {
     if (openDashboard && viewingOwnCreator) setDashboardOpen(true);
@@ -479,7 +473,7 @@ export function StageProfileView({
         afterTabsContent={
           editing ? null : (
             <>
-              {/* Fan cards open the Posts tab (step 3.2), so the header ends on its actions. */}
+              {/* Fan cards open the Posts tab, so the header ends on its actions. */}
               {activeTab === "posts" && (goalForViewer || arcsQuery.data?.arcs.length) ? (
                 <div className={cn(SLP_CARD_STACK_CLASS, "mx-3 mt-4 @min-[680px]:mx-0")}>
                   {goalForViewer && (
@@ -578,8 +572,8 @@ export function StageProfileView({
 }
 
 /**
- * Everything an operator does on a profile, in one collapsible muted card under the tabs (design
- * language §8: after the fan content, never the primary). Closed by default except on the viewer's
+ * Everything an operator does on a profile, in one collapsible muted card under the tabs (after the fan content, never
+ * the primary). Closed by default except on the viewer's
  * own persona-backed Creator, where posting is the reason for the visit.
  */
 function SlpCreatorToolsCard({ model }: { model: ReturnType<typeof useStageProfileViewModel> }) {
@@ -691,8 +685,8 @@ function SlpCreatorToolsCard({ model }: { model: ReturnType<typeof useStageProfi
             )}
           </div>
         )}
-        {/* W: steering (mood, life, pace, ideas, spice) moved into the Stir ✦ sheet with the rest of the
-          levers. Only for Creators Slurp writes for: not a couple's shared page (7b-couples). */}
+        {/* Steering (mood, life, pace, ideas, spice) moved into the Stir ✦ sheet with the rest of the
+          levers. Only for Creators Slurp writes for: not a couple's shared page. */}
         {!viewingOwnCreator && !personaBackedCreator && !profile.sourceAccountId?.startsWith("slurp-couple:") && (
           <button
             type="button"

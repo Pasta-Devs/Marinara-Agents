@@ -27,7 +27,7 @@ export const PULSE_KEY = "slurp2.world.pulse";
 /**
  * The player counts as here for this long after the last badge poll (every 30 s while Slurp is open
  * and visible; a hidden tab stops polling). While they are here the world clock runs every tick
- * length, whatever the background timer says (user, fix phase 1b: free work runs regularly).
+ * length, whatever the background timer says (free work runs regularly).
  */
 export const SLURP_PLAYER_PRESENT_MS = 3 * 60_000;
 // ponytail: one process-wide mark; per-persona presence if several players share an Engine.

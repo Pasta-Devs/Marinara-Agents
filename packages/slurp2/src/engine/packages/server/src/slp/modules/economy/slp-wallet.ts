@@ -2,7 +2,7 @@
  * The Slurp coin economy: balance, ledger, prices, and earning caps.
  *
  * Pure by design. Nothing here touches the DB, so the rules can be unit-tested without an
- * Engine checkout — the same reason `slurp-prices.ts` stands alone.
+ * Engine checkout — the same reason `slp-prices.ts` stands alone.
  *
  * The state lives under its own app-settings key rather than in `SlpAccountSettings.wallet`,
  * because that shape (`{ coins }`, defaulting to 999_999) is defined in the vendored Engine
@@ -484,7 +484,7 @@ export function renewSubscriptions(
   at: Date,
   /** Creators that no longer exist. Their subscriptions end without a charge (a removed Creator bills nobody). */
   goneCreatorIds: ReadonlySet<string> = new Set(),
-  /** Binds each renewal line to its Creator, so the Wallet can offer Resubscribe (R1-090). */
+  /** Binds each renewal line to its Creator, so the Wallet can offer Resubscribe. */
   viewerAccountId?: string,
 ): SlurpRenewalResult {
   let next = wallet;

@@ -166,7 +166,7 @@ export function createSlurpStorageContext(db: DB) {
     }
   };
 
-  /** The economy the current Slurp settings describe, for the pure rules in `slurp-wallet.ts`. */
+  /** The economy the current Slurp settings describe, for the pure rules in `slp-wallet.ts`. */
   const economyFrom = (settings: SlurpSettings): SlurpEconomy => ({
     ...SLURP_DEFAULT_ECONOMY,
     unlockCost: settings.walletUnlockCost,
@@ -297,7 +297,7 @@ export function createSlurpStorageContext(db: DB) {
     // The mood reads the payment itself: dollars would make every small unlock feel like being paid well.
     const paidCoins = amount;
     if (kind !== "sponsor") amount = slurpPlatformEarnings(amount, settings.simulationTuning.economy.crowdWeight);
-    // Storyline effects and platform events aimed at this Creator both move earnings (R1-112).
+    // Storyline effects and platform events aimed at this Creator both move earnings.
     // ponytail: no tags here, so a date-only event aimed at tags misses; occurrences carry tag targets.
     const occurrences = readSlpOccurrences(await settingsStore.get(SLP_STORY_OCCURRENCES_KEY));
     amount = Math.floor(

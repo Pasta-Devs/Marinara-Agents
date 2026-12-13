@@ -135,7 +135,7 @@ export function useSlurpHomeBaseState({ navigation, onNavigate: navigateRaw, onL
               updatedAt: myCreatorProfile.updatedAt,
             }
           : {}),
-        // Likes, comments and votes on other Creators' posts are stored under this fan account (R1-020).
+        // Likes, comments and votes on other Creators' posts are stored under this fan account.
         fanActorAccountId: (viewerQuery.data as { viewerActorAccountId?: string | null } | undefined)
           ?.viewerActorAccountId,
       } as SlpAccount)

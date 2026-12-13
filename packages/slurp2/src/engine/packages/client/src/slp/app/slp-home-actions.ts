@@ -268,7 +268,7 @@ function useSlurpHomeActions(state: SlurpHomeBaseState) {
         );
       }
       // A new character Creator is asked whether it should post on its own; the step was never
-      // reached (R1-075). Persona Creators post by hand, so they skip it.
+      // reached. Persona Creators post by hand, so they skip it.
       const personaSource = (state.personas ?? []).some(
         (persona: { id: string }) => persona.id === profile.sourceAccountId,
       );
@@ -366,7 +366,7 @@ function useSlurpHomeActions(state: SlurpHomeBaseState) {
     toast.success(localizeUi("ui.noodle.noodlerhome.noodlerPostPublished"), {
       description: wantsImage && postId ? localizeUi("ui.slurp.pulse.task.drawingLater") : undefined,
     });
-    // B: the picture is drawn as a Pulse task, so the composer closes as soon as the post is out.
+    // The picture is drawn as a Pulse task, so the composer closes as soon as the post is out.
     if (wantsImage && postId)
       void startSlpTask({
         t: localizeUi,
@@ -382,7 +382,7 @@ function useSlurpHomeActions(state: SlurpHomeBaseState) {
       });
   };
 
-  // B: a Pulse task; the player keeps going while the Creator writes (and draws) the post.
+  // A Pulse task; the player keeps going while the Creator writes (and draws) the post.
   const submitRunNow = async (accountId: string) => {
     if (!(await confirmProviderDisclosure())) return;
     const name = accountsQuery.data?.find((profile) => profile.id === accountId)?.displayName;

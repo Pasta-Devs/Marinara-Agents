@@ -1,10 +1,5 @@
-// ──────────────────────────────────────────────
-// Storage: Slurp direct messages
-// ──────────────────────────────────────────────
-//
-// Its own module rather than more of `slurp.storage.ts`, which is already past five thousand
-// lines. It composes that storage for accounts, subscriptions, and the wallet instead of
-// reimplementing them, so a DM tip and a profile tip move coins through exactly one code path.
+// This module composes the Slurp storage for accounts, subscriptions, and the wallet instead of reimplementing
+// them, so a DM tip and a profile tip move coins through exactly one code path.
 import { deleteSlurpThreadMessageDeepDetails } from "./slp-message-deep-details-storage.js";
 import { tolerateMissingTables } from "../../base/host/slp-host-tables.js";
 import { and, desc, eq, gt, inArray, isNotNull, isNull, lt, lte, or } from "../../../db/file-query.js";
@@ -202,7 +197,7 @@ export function createMessagesStorageFollowUps(context: SlurpMessagesContext) {
     /**
      * Put a claimed follow-up back in the queue at a later time: cool-off, night quiet, offline.
      * A promise always waits (task E: it is delivered late, with a sorry); only an opener nobody
-     * asked for ends two days after it was planned (7c M-007).
+     * asked for ends two days after it was planned.
      */
     async postponeScheduledFollowUp(threadId: string, followUpId: string, scheduledAt: string): Promise<void> {
       const row = (await db.select().from(slurpFollowUps).where(eq(slurpFollowUps.id, followUpId)))[0];

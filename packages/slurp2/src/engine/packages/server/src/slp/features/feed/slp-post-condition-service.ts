@@ -1,8 +1,8 @@
 /**
  * Reading one Creator's own state out of storage, for the things she publishes.
  *
- * Split from `slurp-post-stance.ts` for the reason `slurp-day-vibe.service.ts` is split from
- * `slurp-day-vibe.ts`: the rules stay importable and testable without an Engine checkout, and the
+ * Split from `slp-post-stance.ts` for the reason `slp-day-vibe-service.ts` is split from
+ * `slp-day-vibe.ts`: the rules stay importable and testable without an Engine checkout, and the
  * panel can render the exact instructions the prompt was built from rather than an approximation.
  */
 import type { DB } from "../../../db/connection.js";

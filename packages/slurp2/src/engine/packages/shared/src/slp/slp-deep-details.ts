@@ -104,9 +104,9 @@ export type SlpDeepDetailsRecord = {
       reference?: { kind: string; text: string };
       /** The player's one-off idea this beat carried out (7b0). */
       nudgeId?: string;
-      /** The shared idea it came from; `poll:<id>` when it answers a Story poll (3b). */
+      /** The shared idea it came from; `poll:<id>` when it answers a Story poll. */
       sharedId?: string;
-      /** The collab, brand deal, rivalry or couple moment it carried out (7b-c, U). */
+      /** The collab, brand deal, rivalry or couple moment it carried out. */
       tie?: { kind: string; partnerId?: string; brand?: string; hostShare?: number; moment?: string };
     } | null;
     claimCheck: {
@@ -186,7 +186,7 @@ export type SlpDeepDetailsImageRun = {
   settings: { includeDescriptions: boolean; avatarReferences: boolean; interpretation: boolean };
   appearance: { source: "stage" | "source-card" | "reference" | "none"; text: string };
   /**
-   * The viewpoint phrase Slurp kept in the prompt (P), in the words of the image model's family:
+   * The viewpoint phrase Slurp kept in the prompt, in the words of the image model's family:
    * tags for tag models, e621 tags for a drawn furry, natural words otherwise. Absent before it was recorded.
    */
   viewpoint?: { source: string; family: "tags" | "e621" | "natural"; phrase: string } | null;

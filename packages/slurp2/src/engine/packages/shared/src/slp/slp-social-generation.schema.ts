@@ -1,7 +1,5 @@
-// ──────────────────────────────────────────────
 // Slurp generation schemas. Split from slp-social.schema.ts to stay under the architecture
 // line budget; copied from the Engine Noodle schemas with values unchanged.
-// ──────────────────────────────────────────────
 import {
   SLURP_CONTENT_DELIVERIES,
   SLURP_CONTENT_INTENTS,
@@ -83,7 +81,7 @@ const slpCreatorGenerationRequestShape = {
   contentIntent: z.enum(SLURP_CONTENT_INTENTS).optional(),
   /** One-shot delivery. It is paired with an intent so incompatible combinations fail early. */
   contentDelivery: z.enum(SLURP_CONTENT_DELIVERIES).optional(),
-  /** The Locked price the player set in the composer; absent uses the Creator's own (R1-026). */
+  /** The Locked price the player set in the composer; absent uses the Creator's own. */
   unlockPrice: z.number().int().min(1).max(100_000).optional(),
 };
 

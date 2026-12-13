@@ -6,9 +6,9 @@ import { SlpHeartGlyph } from "../../base/chrome/SlpGlyphs";
 
 /**
  * The line under a post's name: "with @mira" on a joint collab post (it shows on both pages), "Collab
- * soon with @mira" on its announcement (U), a heart and "with @kai" on an old joint couple post, "by
+ * soon with @mira" on its announcement, a heart and "with @kai" on an old joint couple post, "by
  * @mira" on a couple's shared page, or "Paid partnership · PeakFuel" on a sponsored one. Nothing on
- * any other post: a couple's everyday post has no tag (U: couple = life).
+ * any other post: a couple's everyday post has no tag (couple = life).
  */
 export function SlpPostPartnership({
   partnership,

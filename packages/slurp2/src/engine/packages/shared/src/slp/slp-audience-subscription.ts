@@ -83,7 +83,7 @@ export type SlurpAudienceSubscriptionSubject = {
   followedAt?: string | null;
   /** The Fan Type's `funnel.renewChance`. Missing reads as 1: everybody affordable renews. */
   renewChance?: number;
-  /** A closed page (a couple's shared page after the close): nobody new, no renewals (7c M-003). */
+  /** A closed page (a couple's shared page after the close): nobody new, no renewals. */
   closed?: boolean;
 };
 
@@ -165,7 +165,7 @@ export function slurpAudienceRollKey(at: Date, cadence: "daily" | "hourly"): str
 }
 
 /**
- * FNV-1a with the murmur3 finalizer, as `slurp-reach.ts` uses and for its reason: plain FNV-1a
+ * FNV-1a with the murmur3 finalizer, as `slp-reach.ts` uses and for its reason: plain FNV-1a
  * barely avalanches its last byte, and these keys differ only in their last few characters, so
  * without the mix a whole cast would roll nearly the same number on the same day.
  */

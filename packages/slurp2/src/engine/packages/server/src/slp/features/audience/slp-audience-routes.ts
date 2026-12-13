@@ -118,7 +118,7 @@ export async function slpAudienceRoutes(app: FastifyInstance, deps: SlpRouteDeps
     const plan = await planFanTypeRebalance();
     return { changed: plan.changes.length, counts: plan.counts };
   });
-  // "Draft voice" in the fan type editor: one model call, the "Fan type voice drafts" budget row (R1-107).
+  // "Draft voice" in the fan type editor: one model call, the "Fan type voice drafts" budget row.
   app.post("/fan-types/voice-draft", async (req, reply) => {
     const parsed = slpFanVoiceDraftSchema.safeParse(req.body ?? {});
     if (!parsed.success) return reply.code(400).send({ error: parsed.error.flatten() });

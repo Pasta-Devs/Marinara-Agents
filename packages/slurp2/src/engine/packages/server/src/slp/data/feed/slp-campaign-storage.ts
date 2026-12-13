@@ -46,7 +46,7 @@ export async function openSlurpCampaign(
     opportunityId: string | null;
     at: Date;
     dueAt?: Date | null;
-    /** A free tease opens its own campaign, tease first (3b). */
+    /** A free tease opens its own campaign, tease first. */
     template?: typeof SLURP_CAMPAIGN_TEMPLATE;
   },
 ): Promise<string> {

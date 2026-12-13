@@ -1,5 +1,5 @@
 /**
- * Why a post or a Story goes up, and what it leads to (3b). Pure and deterministic.
+ * Why a post or a Story goes up, and what it leads to. Pure and deterministic.
  *
  * ## The problem
  *
@@ -77,7 +77,7 @@ export function slurpDropClock(dropAt: string, at: Date): string {
   return `${when} at ${clock(drop)}`;
 }
 
-// --- Posts ------------------------------------------------------------------------------------------
+// Posts
 
 /** What the planner decided about a feed post, in the terms that give it a reason. */
 export type SlurpPostPurposeFacts = {
@@ -152,7 +152,7 @@ export function slurpPostPurposeLine(purpose: SlpPurpose, input: { at: Date; tea
   return "";
 }
 
-// --- Story polls ------------------------------------------------------------------------------------
+// Story polls
 
 const POLL_FRAMES = {
   places: "where your next post happens",
@@ -249,7 +249,7 @@ export function slurpPollAnswerBeat(
   };
 }
 
-// --- Stories ----------------------------------------------------------------------------------------
+// Stories
 
 /** What is really going on for a Creator right now, as the Story planner reads it. */
 export type SlurpStoryCandidates = {

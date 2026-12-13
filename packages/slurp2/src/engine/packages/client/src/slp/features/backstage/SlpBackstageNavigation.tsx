@@ -100,7 +100,7 @@ export function SlurpBackstageSearch({
   // The phone settings home and the page header can both hold a search box.
   const inputId = useId();
   const settings = useSlurpSettings().data;
-  /** The label the setting shows on its page (R1-132); the key made readable only as a last resort. */
+  /** The label the setting shows on its page; the key made readable only as a last resort. */
   const settingLabel = (key: keyof SlurpSettings) => {
     const labelKey = SLP_BACKSTAGE_LABEL_KEYS[key] ?? `ui.slurp.settings.${key}`;
     return i18n.exists(labelKey) ? t(labelKey) : humanize(key);

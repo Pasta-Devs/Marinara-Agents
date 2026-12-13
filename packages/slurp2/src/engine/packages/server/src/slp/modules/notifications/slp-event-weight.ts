@@ -3,7 +3,7 @@
  *
  * Pure, like the other Slurp rule modules beside it.
  *
- * The maintainer set the volume at "a readable handful": ten to twenty notable events a day,
+ * The volume is "a readable handful": ten to twenty notable events a day,
  * across every Creator, each one worth reading. A feed that cannot be cleared is a chore, so this
  * is a curation rule and not a log level. Weight decides three things: what surfaces at all, what
  * groups into a single line, and what order the rest appears in.
@@ -45,7 +45,7 @@ export type SlurpEventKind =
   | "fan_note"
   /** A background sign-up finished: how many Creators joined (amount). */
   | "sign_up"
-  /** A Creator the player subscribes to went live (LIVE-V3-PLAN.md). */
+  /** A Creator the player subscribes to went live. */
   | "live";
 
 /**

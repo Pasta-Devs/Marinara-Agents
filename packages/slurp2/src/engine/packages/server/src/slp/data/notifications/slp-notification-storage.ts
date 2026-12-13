@@ -138,7 +138,7 @@ export function createSlurpEventsStorage(db: DB) {
       return db.count(
         slurpEvents,
         // A new message already counts in the inbox unread; Activity never lists it, so only
-        // "Mark as read" could clear it from the badge (R1-086).
+        // "Mark as read" could clear it from the badge.
         and(
           eq(slurpEvents.recipientPersonaId, recipientPersonaId),
           isNull(slurpEvents.seenAt),

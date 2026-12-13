@@ -63,7 +63,7 @@ export interface SlpShellProps {
   onOpenMessages?: () => void;
   /** Omit on surfaces with no scoped equivalent. */
   onOpenWallet?: () => void;
-  /** The Stir tab (W): the centre of the phone nav, a row in the desktop sidebar. */
+  /** The Stir tab: the centre of the phone nav, a row in the desktop sidebar. */
   onOpenStir?: () => void;
   /** One-time Pulse note after the AI budget defaults went up (task F); absent once seen. */
   budgetNote?: SlpPulseBudgetNote;
@@ -93,7 +93,7 @@ export interface SlpShellProps {
   overlays?: ReactNode;
   /** Accent hex driving `--noodle-accent` for every reused surface. NoodleR passes SLP_PINK; defaults to Noodle blue. */
   accent?: string;
-  /** Who has a live Story and how to open it: every avatar under the shell wears the ring (T). */
+  /** Who has a live Story and how to open it: every avatar under the shell wears the ring. */
   storyRings?: SlpStoryRings;
   children: ReactNode;
 }

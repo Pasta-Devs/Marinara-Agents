@@ -79,7 +79,7 @@ function logLines(state: SlpLiveState, at: number, host: string, count: number) 
 
 /**
  * One beat of a live show: the next stretch of the Creator's lines and the room's chat, as JSON
- * (LIVE-V3-PLAN.md "Speed 2"). Code owns the facts (money, goals, who is in the room); the model only
+ *. Code owns the facts (money, goals, who is in the room); the model only
  * writes what people say and do about them.
  */
 export function slpLivePrompt(input: SlpLivePromptInput) {

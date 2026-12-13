@@ -19,7 +19,7 @@ import { errorMessage } from "./SlpHomeHelpers";
 import { SlpCollectCard } from "./SlpCollectCard";
 
 /**
- * The Dashboard (W): the old Studio's own-page half, as a full sheet from the own profile's action
+ * The Dashboard: the old Studio's own-page half, as a full sheet from the own profile's action
  * row. Your career: earnings with Collect, brand offers and an owed #ad post, your fans and posts, the
  * tip goal, a message to all subscribers. The world levers (Business, Relationships, storylines) moved
  * to Stir.
@@ -156,7 +156,7 @@ function SlpDashboardBody({
             {personaId && <SlpBrandOffers personaId={personaId} creatorId={creator.id} />}
 
             {/* Fans next: value first, a sentence-case label that wraps instead of overflowing
-                  (B18), and a small trend under the value. */}
+, and a small trend under the value. */}
             <div className="grid grid-cols-3 gap-2">
               <SlpStudioStat
                 value={creator.subscribers}

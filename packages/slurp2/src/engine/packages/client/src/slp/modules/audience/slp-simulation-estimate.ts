@@ -67,7 +67,7 @@ export const SLURP_ESTIMATE_SAMPLE: SlurpEstimateSample = {
 };
 
 /**
- * The settings outside the tuning that change what the world does (R1-116): who the audience is
+ * The settings outside the tuning that change what the world does: who the audience is
  * (Fan Types, the background profiles), how loud it is (the world dial) and the AI-written fan runs.
  * Each is optional and falls back to its install default, so the tuning alone still estimates.
  */

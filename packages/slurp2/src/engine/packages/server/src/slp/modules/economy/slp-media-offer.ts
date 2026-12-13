@@ -16,7 +16,7 @@ export function resolveSlurpMediaOffer(input: {
   subscribed: boolean;
   configuredPrice: number;
   requestedVisibility?: SlurpMediaVisibility;
-  /** A chat picture's heat (slice I, user): for a subscriber a casual one is free and a spicy one is PPV. */
+  /** A chat picture's heat: for a subscriber a casual one is free and a spicy one is PPV. */
   spicy?: boolean;
   /** She is with the viewer (Drama, "your relationship"): what she sends her partner is never sold. */
   partner?: boolean;

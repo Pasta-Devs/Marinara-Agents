@@ -87,7 +87,7 @@ export function disclosureOptions(t: ReturnType<typeof useUiTranslation>["t"]): 
   return [
     {
       value: "open",
-      // From the locale like the other modes (R1-081); the guidance was a shorter English copy.
+      // From the locale like the other modes; the guidance was a shorter English copy.
       label: t("ui.noodle.disclosure.open.label"),
       shortLabel: t("ui.noodle.disclosure.open.shortLabel"),
       detail: t("ui.noodle.disclosure.open.detail"),

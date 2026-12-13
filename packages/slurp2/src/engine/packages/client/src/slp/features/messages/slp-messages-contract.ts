@@ -110,7 +110,7 @@ export type SlurpSendResponse = {
 /**
  * What the info panel shows, and it is not the same on both sides.
  *
- * The fan gets words. `slurp-rapport.ts` is explicit that the score never reaches a thread,
+ * The fan gets words. `slp-rapport.ts` is explicit that the score never reaches a thread,
  * because a meter invites the player to farm it. The Creator's operator gets every number,
  * because that side is a business rather than a relationship.
  */
@@ -154,7 +154,7 @@ export type SlurpFanRelationship = {
   };
   audienceTone: "warm" | "mixed" | "unfiltered";
   imageMode: "friendly" | "hostile" | "none";
-  /** The server's verdicts, from the stance the reply is written from (R1-012). */
+  /** The server's verdicts, from the stance the reply is written from. */
   pictures?: {
     mode: "friendly" | "hostile" | "none";
     blockedBy:

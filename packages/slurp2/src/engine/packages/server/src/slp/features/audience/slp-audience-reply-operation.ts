@@ -56,9 +56,9 @@ export async function drainSlurpAudienceReplies(db: DB, limit = MAX_PER_DRAIN): 
   const noodle = createSlurpStorage(db);
   const settings = await noodle.getSettings();
   // A written answer is a model call like any other: it follows the AI budget's mode, its
-  // connection and its daily caps (R1-105). It only runs with the player present.
+  // connection and its daily caps. It only runs with the player present.
   if (!slurpModelWorkerAllows(settings.modelBudget, "present")) return 0;
-  // Upkeep, not a request: the day's written replies are spread over the day (R1-106).
+  // Upkeep, not a request: the day's written replies are spread over the day.
   if (!(await slurpModelBudgetPaceOpen(db, settings.modelBudget, "thread"))) return 0;
   const connection = await resolveSlurpTextConnection(
     createConnectionsStorage(db),

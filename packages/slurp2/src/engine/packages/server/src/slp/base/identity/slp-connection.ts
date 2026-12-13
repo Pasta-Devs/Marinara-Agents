@@ -27,7 +27,7 @@ export async function resolveSlurpTextConnection(
   preferredId?: string | null,
 ): Promise<ResolvedConnection | null> {
   // A chosen connection that was deleted falls through to the defaults, as Settings says ("Selected
-  // connection is unavailable. Using the default…"); returning null made posts and replies fail (R1-128).
+  // connection is unavailable. Using the default…"); returning null made posts and replies fail.
   if (preferredId) {
     const chosen = await connections.getWithKey(preferredId);
     if (chosen) return chosen;

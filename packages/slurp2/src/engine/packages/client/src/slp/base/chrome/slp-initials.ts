@@ -1,6 +1,6 @@
 // Avatar initials (pure, so the regression can run it).
 
-/** First and last word's first letter ("Jonas \"Jojo\" Brandtner" → "JB"); quotes and brackets never count (B29). */
+/** First and last word's first letter ("Jonas \"Jojo\" Brandtner" → "JB"); quotes and brackets never count. */
 export function initials(name: string) {
   const words = name
     .split(/\s+/u)

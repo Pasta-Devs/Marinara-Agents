@@ -3,7 +3,7 @@ import { toast } from "sonner";
 type Localize = (key: string, options?: Record<string, unknown>) => string;
 
 /**
- * One tap cancels a subscription; this toast offers Undo (design step 6). Undo resumes inside the
+ * One tap cancels a subscription; this toast offers Undo. Undo resumes inside the
  * paid week, so it charges nothing. Wallet, profile and Discover share it.
  */
 export function showSlpSubscriptionCancelledToast({

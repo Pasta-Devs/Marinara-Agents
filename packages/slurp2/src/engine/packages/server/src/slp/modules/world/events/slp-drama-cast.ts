@@ -55,7 +55,7 @@ export const slpStorylineGated = (storyline: SlpStoryline): boolean =>
   ) ||
   storyline.endings.some((ending) => ending.beat?.fit);
 
-// ─── Casting ────────────────────────────────────────────────────────────────────────────────────
+// Casting
 
 function fits(
   role: SlpDramaRole,

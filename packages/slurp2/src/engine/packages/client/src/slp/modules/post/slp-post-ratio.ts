@@ -1,7 +1,7 @@
 import type { CSSProperties } from "react";
 
 /**
- * Adaptive post frames (V, user: "each post shows its picture in its own ratio, like Instagram"). A
+ * Adaptive post frames ("each post shows its picture in its own ratio, like Instagram"). A
  * frame takes its picture's own shape, clamped between 4:5 (tall) and 1.91:1 (wide); a picture
  * outside that range fills the nearest end and is cut at the edges, like Instagram.
  */

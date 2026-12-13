@@ -1,5 +1,5 @@
 /**
- * Brands and their products as brand deals see them (R), and the Stir lever "give <Creator> a deal
+ * Brands and their products as brand deals see them, and the Stir lever "give <Creator> a deal
  * with <brand / product>". The lever answers a preview that writes nothing and a run that stores
  * exactly the previewed offer; the rules are pure (`slurpDealLever` in `slp-brand-deals.ts`).
  */

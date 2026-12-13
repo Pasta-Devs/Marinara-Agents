@@ -53,7 +53,7 @@ export type SlpSceneSetup = {
   imageNameKnown?: boolean;
   connectionId?: string;
   /**
-   * R6: a Creator already on Slurp, back to fill in their page. The draft starts as their page with
+   * A Creator already on Slurp, back to fill in their page. The draft starts as their page with
    * every filled field locked; finishing saves the page and the limits, with no first post or chat.
    */
   existing?: { accountId: string; state: SlpSceneDraftState; clothingStyle?: SlpClothingStyle };
@@ -305,7 +305,7 @@ export function useSlpSceneModel(setup: SlpSceneSetup, hostLabel: string) {
       // the sign-up over.
       if (spice)
         await api.patch(`/slurp2/slurp/accounts/${encodeURIComponent(id)}/steering`, spice).catch(() => undefined);
-      // An update (R6): the page already posts and already has its chats.
+      // An update: the page already posts and already has its chats.
       if (setup.existing) return false;
       // The first post is written in the background, like "first posts now" in Quick setup. The
       // finale follows it by its run id.
@@ -336,13 +336,13 @@ export function useSlpSceneModel(setup: SlpSceneSetup, hostLabel: string) {
   }, [completeSignUp, savePage]);
 
   /**
-   * The dialog closed after the photo shoot saved the page (step 10 answer): the page is live, so it
+   * The dialog closed after the photo shoot saved the page: the page is live, so it
    * is finished quietly with what the chat has so far, never left half-registered. A save that
    * still misses a field keeps the page as the shoot saved it.
    */
   const finishOnClose = useCallback(async () => {
     const id = accountRef.current;
-    // An update (R6) saves on "Save" only: closing it leaves the page as it was.
+    // An update saves on "Save" only: closing it leaves the page as it was.
     if (!id || setup.existing) return false;
     const saved = await savePage().catch(() => null);
     await completeSignUp(saved && !("missing" in saved) ? saved.id : id, draftRef.current.draft);

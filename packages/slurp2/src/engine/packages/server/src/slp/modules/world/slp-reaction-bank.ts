@@ -5,7 +5,7 @@ import { SLURP_SHIPPED_REACTIONS } from "./slp-world-copy.js";
  *
  * Pure and dependency-free, like the other Slurp rule modules, so the normalisation can be tested
  * without an Engine checkout. The model call that feeds it lives in
- * `slurp-reaction-bank.operation.ts`.
+ * `slp-reaction-bank-operation.ts`.
  *
  * ## Why a bank at all
  *

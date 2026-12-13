@@ -47,7 +47,7 @@ export function useSetSlurpGoal() {
 /**
  * The Creator home. With `markVisit` (the Studio page) the first read of each visit re-marks the point
  * future deltas are measured from; every later read, and every read from the Wallet, is read-only
- * (R1-065), so Collect, a goal edit or a tip no longer zero the trends on screen.
+ *, so Collect, a goal edit or a tip no longer zero the trends on screen.
  */
 export function useSlurpStudio(personaId: string | null, enabled = true, markVisit = false) {
   const marked = useRef(false);
@@ -76,7 +76,7 @@ export function useSlurpWallet(personaId: string | null) {
       const wallet = await api.get<SlurpWallet>(
         `/slurp2/slurp/viewer/wallet?personaId=${encodeURIComponent(personaId!)}`,
       );
-      // Reading the wallet renews due subscriptions, so the balance chip reads again (R1-098).
+      // Reading the wallet renews due subscriptions, so the balance chip reads again.
       void qc.invalidateQueries({ queryKey: [...slpKeys.noodlerRoot(), "viewer-wallets"] });
       return wallet;
     },

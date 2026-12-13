@@ -40,7 +40,7 @@ export const SLP_STEERING_NUDGE_MAX = 160;
 export const SLP_STEERING_NUDGES_MAX = 6;
 
 export const SLP_ROMANCE_ONLY_MAX = 100;
-/** `never`: Creators they are never paired with (R4), and family (R3, filled from family bonds when read). */
+/** `never`: Creators they are never paired with, and family (filled from family bonds when read). */
 export type SlpCreatorRomance = { off: boolean; only: string[]; never?: string[] };
 
 /** Whether both Creators' romance settings allow the two of them together (0.3.17). */

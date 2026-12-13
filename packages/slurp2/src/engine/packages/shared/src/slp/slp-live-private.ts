@@ -1,7 +1,7 @@
 import { slpLiveLog, slpLivePrivateOn, type SlpLiveState } from "./slp-live.js";
 
 /**
- * Books a paid private block (LIVE-V3-PLAN.md "Private show"). The payer's own running block is extended;
+ * Books a paid private block. The payer's own running block is extended;
  * somebody else's running block or a booked `receipt` books nothing (false). Private coins go to the
  * Creator but not toward the room's goals. Mutates `state`.
  */

@@ -87,7 +87,7 @@ export function confirmLeaveSlurpBackstage(
 
 /**
  * Navigation that asks before it drops staged settings. Only "Back to Slurp" asked; leaving through
- * Profile, Inbox, Discover, Wallet or Studio lost the edits without a word (R1-130). Stable across
+ * Profile, Inbox, Discover, Wallet or Studio lost the edits without a word. Stable across
  * renders, so it can sit in effect dependency lists like the plain callback it wraps.
  */
 export function useSlpBackstageLeaveGuard<Target extends { mode: string }>(

@@ -2,7 +2,7 @@ import { slurpWorldNow } from "../../../../../shared/src/slp/slp-world-clock.js"
 /**
  * What one creator has learned about one fan, as two short lists.
  *
- * Pure, like `slurp-mood.ts`: the rule can be tested without an Engine checkout, and a later
+ * Pure, like `slp-mood.ts`: the rule can be tested without an Engine checkout, and a later
  * prompt can be built from the exact same facts the last reply wrote.
  *
  * Working memory is recent and allowed to change. Long-term memory is the stable residue — a

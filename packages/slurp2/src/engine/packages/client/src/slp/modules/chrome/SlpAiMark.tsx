@@ -32,7 +32,7 @@ export function SlpUsesAiMark({ className }: { className?: string }) {
 
 /**
  * The real cost note, once: the first time the player taps an AI action, Slurp says what the mark
- * means. The action runs either way (no confirmation, design language §7); later taps stay quiet.
+ * means. The action runs either way (no confirmation); later taps stay quiet.
  */
 export function noteSlpAiUseOnce(localizeUi: Localize) {
   try {

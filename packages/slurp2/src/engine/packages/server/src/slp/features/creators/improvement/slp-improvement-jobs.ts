@@ -23,7 +23,7 @@ import type { SlpRouteDeps } from "../../viewer/slp-viewer-contract.js";
  */
 export function createSlpImprovementJobs(app: FastifyInstance, deps: SlpRouteDeps) {
   const { connections, noodle } = deps;
-  // ── Backstage Creator improvement workshop ──────────────────────────────
+  // Backstage Creator improvement workshop
   const improvementJobSchema = z.object({
     accountIds: z.array(z.string().trim().min(1)).min(1).max(50),
     mode: z.enum(["missing", "refresh", "prefill"]).default("missing"),

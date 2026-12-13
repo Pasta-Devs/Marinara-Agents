@@ -26,7 +26,7 @@ import { slurpWorldNow } from "../../../../../shared/src/slp/slp-world-clock.js"
  *
  * Away, it polls slowly (a few catch-ups a day, unless "Run in the background" is on). While the
  * player is here (the badge poll marks it) it runs every tick length, so the world moves while they
- * watch, not only when the Inbox opens (user, fix phase 1b / R1-106).
+ * watch, not only when the Inbox opens.
  *
  * The tick itself is free-tier. The model work after it (bank top-up, pending rewrites, written
  * replies, continuity) follows the AI budget: with the player here it runs as present work, away
@@ -70,7 +70,7 @@ export function startSlurpWorldScheduler(app: FastifyInstance, registerStop?: (s
       // "Pause all": the world stands still (the settings read above keeps the flag in step).
       // A skip or restore holds the backup lock; ticks wait for it to finish.
       if (slurpPaused() || isSlurpBackupActive()) return;
-      // While the player is here the free tick runs every wake (R1-106): likes, follows and
+      // While the player is here the free tick runs every wake: likes, follows and
       // storylines move while they watch, not only when the Inbox opens.
       const present = slurpPlayerPresent();
       if (!present && !slurpWorldTimerDue(clock, lastRunMs, Date.now())) return;
@@ -83,7 +83,7 @@ export function startSlurpWorldScheduler(app: FastifyInstance, registerStop?: (s
       );
       // Drama rides the same clock too (docs/DRAMA.md): nothing runs until the player switches it on.
       await advanceSlurpDrama(app.db).catch((error: unknown) => logger.warn(error, "[slurp-drama] Drama tick failed"));
-      // Live shows run on the world clock whether or not the player watches (LIVE-V3-PLAN.md).
+      // Live shows run on the world clock whether or not the player watches.
       await advanceSlurpLive(app.db).catch((error: unknown) => logger.warn(error, "[slurp-live] Live tick failed"));
       // A post that took off may become a trend (docs/TRENDS.md); it never fails the tick.
       await advanceSlurpTrends(app.db, slurpWorldNow()).catch((error: unknown) =>
@@ -99,12 +99,12 @@ export function startSlurpWorldScheduler(app: FastifyInstance, registerStop?: (s
       );
       // The model work the Inbox catch-up does, on the same clock: "present" while the player is
       // here, "background" (only in the AI budget's background mode) while they are away. Each job
-      // claims a paced share of the day, so the budget is spread over the whole day (R1-106).
+      // claims a paced share of the day, so the budget is spread over the whole day.
       const context = present ? "present" : "background";
       await drainSlurpPendingText(app.db, SCHEDULED_DRAIN_LIMIT, context).catch((error: unknown) =>
         logger.warn(error, "[slurp-pending] Scheduled drain failed"),
       );
-      // Written replies to comments stay present-only work (R1-105).
+      // Written replies to comments stay present-only work.
       if (present)
         await drainSlurpAudienceReplies(app.db).catch((error: unknown) =>
           logger.warn(error, "[slurp-audience-reply] Scheduled drain failed"),

@@ -70,7 +70,7 @@ export function createReserveStorage2(context: SlurpStorageContext) {
     ): Promise<number> {
       while (publishing) await publishing.catch(() => 0);
       const run = (async (): Promise<number> => {
-        // Posting settings: "feed.posting-rate" events scale posts per day here (R1-112).
+        // Posting settings: "feed.posting-rate" events scale posts per day here.
         const settings = await this.getPostingSettings();
         if (!settings.autoPostingScheduleEnabled) return 0;
         const due = (await this.listNoodlerPreparedPosts()).filter(
@@ -165,7 +165,7 @@ export function createReserveStorage2(context: SlurpStorageContext) {
             }
             const payload = parseRecord(current.payload) as SlpCreatorPreparedPostPayload;
             const preparedMetadata = parseRecord(payload.metadata);
-            // A couple's shared-page post goes up on that page (7b-couples); if the page is gone, on the writer's.
+            // A couple's shared-page post goes up on that page; if the page is gone, on the writer's.
             const pageId = readSlurpTieStamp(preparedMetadata)?.pageId;
             const pageRow = pageId ? (await tx.select().from(slpAccounts).where(eq(slpAccounts.id, pageId)))[0] : null;
             const author = pageRow ? mapAccount(pageRow) : account;
@@ -260,11 +260,11 @@ export function createReserveStorage2(context: SlurpStorageContext) {
             await this.advanceProject(item.creatorAccountId, item.payload.projectId, didPublish);
           }
           // A promise is kept when the post goes up, not when its slot was prepared: a prepared slot
-          // can still be discarded (R1-034). Best effort, like the steps around it.
+          // can still be discarded. Best effort, like the steps around it.
           const opportunity = await findSlurpOpportunityBySlot(db, item.id).catch(() => null);
           if (opportunity)
             await recordSlurpPromiseKept(db, opportunity, { postId: didPublish, at }).catch(() => undefined);
-          // A drop links its tease and countdowns to itself; a tease links to a drop already up (3b).
+          // A drop links its tease and countdowns to itself; a tease links to a drop already up.
           await linkSlurpPurposePost(db, {
             id: didPublish,
             authorAccountId: item.creatorAccountId,
@@ -282,7 +282,7 @@ export function createReserveStorage2(context: SlurpStorageContext) {
       }
     },
     async reconcileNoodlerPreparedPosts(at = slurpWorldNow()): Promise<number> {
-      // Posting settings: "feed.posting-rate" events scale posts per day here (R1-112).
+      // Posting settings: "feed.posting-rate" events scale posts per day here.
       const settings = await this.getPostingSettings();
       const repaired = await db.transaction(async (tx) => {
         const [items, posts] = await Promise.all([
@@ -445,7 +445,7 @@ export function createReserveStorage2(context: SlurpStorageContext) {
       return repaired + discarded.length;
     },
     async getNoodlerReserveStatus(at = slurpWorldNow()): Promise<SlurpReserveStatus> {
-      // Posting settings: "feed.posting-rate" events scale posts per day here (R1-112).
+      // Posting settings: "feed.posting-rate" events scale posts per day here.
       const settings = await this.getPostingSettings();
       const state = await this.ensureNoodlerReserveState(at);
       const effectiveMs = Date.parse(state.lastObservedBudgetTime);
