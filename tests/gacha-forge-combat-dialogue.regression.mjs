@@ -234,7 +234,7 @@ try {
     const external = harness([cue("intro")]);
     external.controller.event({ op: "start" });
     external.root.activeElement = null;
-    document.activeElement = {};
+    globalThis.document.activeElement = {};
     external.next();
     assert.equal(
       external.root.activeElement,
@@ -245,14 +245,14 @@ try {
     const ancestor = harness([cue("intro")]);
     ancestor.controller.event({ op: "start" });
     ancestor.root.activeElement = null;
-    document.activeElement = { contains: () => true };
+    globalThis.document.activeElement = { contains: () => true };
     ancestor.next();
     assert.equal(
       ancestor.root.activeElement,
       ancestor.autoButton,
       "A package ancestor is WebKit's native fallback when inspection closes",
     );
-    document.activeElement = undefined;
+    globalThis.document.activeElement = undefined;
     ancestor.controller.dispose();
   });
   await test("Enemy inspection defers first focus and Auto restores it after the final timer", async () => {
