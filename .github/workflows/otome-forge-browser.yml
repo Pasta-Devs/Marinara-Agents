@@ -67,14 +67,16 @@ jobs:
           ONNXRUNTIME_NODE_INSTALL: skip
         run: pnpm --dir engine install --frozen-lockfile
 
-      # The package server types its runtime host from @marinara-engine/shared, and the real-server visit loads the
-      # Engine server; both read the built shared package (dist/ is not committed), as the LTM and Noodle suites do.
+      # The package server types its runtime host from @marinara-engine/shared, so the typecheck reads the built shared
+      # package (dist/ is not committed). The suite's runner builds it itself before it starts the Engine.
       - name: Build Engine shared package
+        if: matrix.project == 'desktop-chromium' && matrix.shard == 2
         run: pnpm --dir engine --filter @marinara-engine/shared build
 
       # The strict run checks the package against the Engine's own dependency types, so it needs this Engine checkout;
-      # Pull Request Checks has none and runs only the name check.
+      # Pull Request Checks has none and runs only the name check. Every shard has the same input, so one runs it.
       - name: Typecheck Otome Forge strictly
+        if: matrix.project == 'desktop-chromium' && matrix.shard == 2
         env:
           MARINARA_ENGINE_ROOT: ${{ github.workspace }}/engine
         run: node scripts/typecheck-packages.mjs otome-forge
@@ -83,9 +85,10 @@ jobs:
         run: npx playwright install --with-deps chromium
 
       # The suite runs the committed build (client.js, server.mjs): CI has no rebuild step, so what is tested is what
-      # ships. Package routes are stubbed per test except the real-server visit.
+      # ships. Package routes are stubbed per test except the real-server visit. Only the shard's project's Engine runs.
       - name: Run Otome Forge browser suite
         env:
+          MARINARA_BROWSER_PROJECT: ${{ matrix.project }}
           MARINARA_ENGINE_ROOT: ${{ github.workspace }}/engine
           # Until release 1 the package is uncatalogued, then staging-only (the preview overlay).
           MARINARA_CATALOG_INCLUDE_INCOMPLETE: "1"
