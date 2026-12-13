@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
 // Otome Hearth: the letters guests leave at her home, and their drawings (#2542)
-// ──────────────────────────────────────────────
 // At most one letter a local day waits at home (S/hearth/hearth.ts waitingLetter: who left it, and when none does). It
 // is not written until she opens it:
 // - openLetter (POST .../hearth/letters/open) writes today's waiting letter with ONE model call on the chat job
@@ -83,7 +81,7 @@ const activeOf = (deps: ItemArtDeps) => () => !deps.art || deps.art.active();
 const LETTER_SOURCE = "letter:";
 export const isLetterSource = (id: string) => id.startsWith(LETTER_SOURCE);
 
-// ── The reply ──
+// The reply
 
 export interface LetterReply {
   text: string;
@@ -132,7 +130,7 @@ export function checkLetter(recent: readonly string[], images: boolean) {
   };
 }
 
-// ── Opening today's letter ──
+// Opening today's letter
 
 /** POST /runs/:run/hearth/letters/open: today's letter, written by the day's first call and read back after. */
 export async function openLetter(
@@ -210,7 +208,7 @@ export async function openLetter(
   });
 }
 
-// ── A letter's drawing ──
+// A letter's drawing
 
 /** The live-paint owner of a letter's drawing. */
 export const drawingOwner = (id: string): PaintOwner => `hearth:${id}`;
@@ -364,7 +362,7 @@ export async function paintDrawingNow(
   );
 }
 
-// ── His private memory of each letter ──
+// His private memory of each letter
 
 /**
  * Each opened letter of a love interest the run still has, as a `chat` memory source only he recalls (see the header),

@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
 // Otome Hearth: the `${R}:growth:${n}` document (#2689): what story arc n changed in the cast's bibles
-// ──────────────────────────────────────────────
 // One record per ended arc (S/story/growth.ts writes it). It says who the arc changed, and for each of them the
 // top-level bible fields that differ: `before` as they were (null for a field the bible did not have) and `after` as
 // they are now. `applied` is false from the moment the model's answer is saved until every bible carries it, so a

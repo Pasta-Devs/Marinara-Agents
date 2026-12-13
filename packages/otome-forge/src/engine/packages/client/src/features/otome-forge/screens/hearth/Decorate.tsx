@@ -1,8 +1,6 @@
-// ──────────────────────────────────────────────
 // Otome Hearth: Decorate (#2542). A window over the Hearth: one wallpaper and, for each spot of the room, one of the
 // furniture pieces she owns that fit it, or nothing. The room is drawn again above the choices as she makes them: it
 // stays on show, as Cancel and Save do, while the choices scroll between them.
-// ──────────────────────────────────────────────
 // Every choice is a native radio group, so it plays by keyboard (Tab between groups, the arrow keys inside one) and by
 // touch. A spot she owns no fitting piece for is not listed. A piece stands in one spot only: choosing it for another
 // spot takes it from where it stood (SH/hearth.ts designProblem). Save sends the whole design in one request, POST

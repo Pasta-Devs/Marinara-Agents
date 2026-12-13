@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
 // Otome Hearth: the Hearth (#2542): her own home, its furniture and wallpapers, and what happens there
-// ──────────────────────────────────────────────
 // Pure TypeScript shared by both bundles: the server checks and charges by these rules (S/hearth, S/routes/hearth.ts,
 // S/routes/shop.ts) and the client draws the room and plays Cook together by them.
 // - The Hearth opens once one love interest stands at HEARTH_UNLOCK_LEVEL, the level the Story screen shows
@@ -32,7 +30,7 @@ export const HEARTH_UNLOCK_LEVEL = 10;
 /** True for a love interest at a level that makes him a guest. */
 export const isHearthGuest = (level: number) => level >= HEARTH_UNLOCK_LEVEL;
 
-// ── Pieces ──
+// Pieces
 
 export const FURNITURE_SHAPES = [
   "sofa",
@@ -172,7 +170,7 @@ export const isPieceId = (value: unknown): value is string =>
  */
 export const pieceKindOf = (kind: RotationKind): HomePieceKind => (kind === "memories" ? "wallpaper" : "furniture");
 
-// ── The room ──
+// The room
 
 /** The room's spots, in the order the room is told and painted. */
 export const HEARTH_SPOTS = ["wallLeft", "wallRight", "tallLeft", "tallRight", "seat", "surface", "floor"] as const;
@@ -251,7 +249,7 @@ export function designPieces(
 export const designFingerprint = (design: HearthDesign) =>
   [design.wallpaper, ...HEARTH_SPOTS.flatMap((spot) => design.placed[spot] ?? [])].join("|");
 
-// ── Cook together ──
+// Cook together
 
 /** The built-in dishes; the client names each through its own ui.otomeForge.hearth.* keys. */
 export const COOK_DISHES = ["omelette", "soup", "pancakes", "dumplings"] as const;
@@ -450,7 +448,7 @@ export interface CookFinishResult {
   starlight: number;
 }
 
-// ── Spend time ──
+// Spend time
 
 /** What she asks for when she spends time with him at home: Relax, Talk, Get close. */
 export const HEARTH_MOODS = ["relax", "talk", "close"] as const;
@@ -473,7 +471,7 @@ export function homeSceneOf(key: string): { li: LiId; n: number } | null {
   return match ? { li: match[1]!, n: Number(match[2]) } : null;
 }
 
-// ── Letters ──
+// Letters
 
 /** The letters the state keeps, newest last; an older one goes, with its drawing. */
 export const HEARTH_LETTERS_KEPT = 60;
@@ -506,7 +504,7 @@ export interface HearthLetter {
 /** A letter as the client sees it: a drawing without its English tags, its paint null until she asks for it. */
 export type HearthLetterView = Omit<HearthLetter, "drawing"> & { drawing?: { art: Paint | null } };
 
-// ── The state and the wire shapes ──
+// The state and the wire shapes
 
 /** `state.hearth`; absent until something of the Hearth is saved (defaultHearth). */
 export interface HearthState extends HearthDesign {

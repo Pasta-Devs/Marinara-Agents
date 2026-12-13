@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
 // Story Writer: the latest generation, and whether Redo may take it back and write it again
-// ──────────────────────────────────────────────
 import type { StoryChapter, StoryWithChapters } from "./model";
 
 /** What Redo puts back in a chapter it did not create. */

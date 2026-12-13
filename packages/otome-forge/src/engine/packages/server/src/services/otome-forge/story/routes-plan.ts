@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
-// Otome Forge: route chapters (P10) and repair chapters (P11), plan M2b "Arcs"
-// ──────────────────────────────────────────────
+// Otome Forge: route chapters (P10) and repair chapters (P11)
 // A route chapter `route-<li>-<s>` is his own story toward stage s: free, opened once his affection reaches the
 // stage's level and no rupture stands (SH/arcs.ts routeStatus), planned on the player's tap (POST
 // /runs/:run/routes/:li/next). Its plan has 4–6 nodes, him in every one, and its gate as the last node; the gate
@@ -17,9 +15,9 @@
 // chapter: S/state/rewards.ts) and have no Foil.
 // #2615: each plan chooses the earlier chapters closest in meaning (long-term recall, S/story/canon.ts), by his stage's
 // arc seed or the grievance, and how the previous chapter ended, among the chapters he led (#2304: main chapters he led,
-// his route and repair chapters) and (the maintainer's, 2026-12-03) his own Character Stories, never another love
-// interest's, and saves them (`recalled`), so each of its scenes sends exactly those. #2676 (the maintainer's,
-// 2026-12-08): once the plan names its places, one the story has been to chooses them again, and that list is saved
+// his route and repair chapters) and his own Character Stories, never another love
+// interest's, and saves them (`recalled`), so each of its scenes sends exactly those. #2676: once the plan names its
+// places, one the story has been to chooses them again, and that list is saved
 // when it differs (S/story/canon.ts recallAtPlaces).
 import type {
   ArcStageKey,
@@ -173,7 +171,7 @@ export function normalizeRepairPlan(
   };
 }
 
-// ── Planning ──
+// Planning
 
 /** The chapter's scenes read the story context its plan caches only on the same connection (#2091, 0.20.2). */
 const sharesScenesCache = (world: RunDocuments["world"]) =>

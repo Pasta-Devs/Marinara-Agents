@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
-// Otome Forge: music briefs (P14) and the generated soundtrack (plan M2b "Music")
-// ──────────────────────────────────────────────
+// Otome Forge: music briefs (P14) and the generated soundtrack
 // P14 is the kit's forgeMusicBriefMessages with Otome's six cue scenes (SH/cues.ts) and medium "romance visual novel",
 // in English. It is written from the world's premise and setting only: never the mystery's truth, nobody's bible and
 // no story, so it needs neither the content contract nor the knowledge boundary. The kit's service keeps one brief per

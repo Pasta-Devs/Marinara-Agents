@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
-// Otome Forge: painted places (plan M2b "Places"). Each place a beat is set in is painted once, into world.places
-// ──────────────────────────────────────────────
+// Otome Forge: painted places. Each place a beat is set in is painted once, into world.places
 // A place is recorded the first time a written beat names it, under placeKey(name), with the beat's English tags. With
 // an image connection it is painted then, in the background, unless Ask before painting is on (or the player reviews
 // image prompts): then it waits for the tap (`waiting-consent`). A place with no tags is never painted; it takes the

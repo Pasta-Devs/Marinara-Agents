@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
 // Otome Forge: route plumbing under /api/otome-forge
-// ──────────────────────────────────────────────
 // Errors go out as { error, code? }. The client shows `code`, localized as ui.otomeForge.errors.<code>; `error` is
 // English for logs and Debug only. A 502 `provider` (#2594, S/generation.ts) adds `provider`: the connection that
 // failed and the provider's own reason, which the player reads; it is logged here as it was before it had a code. A
@@ -145,10 +143,10 @@ export interface RouteDeps {
   recall?: RecallIndex;
   /** The run-scoped Cancel for story writes (forge-kit story-cancel-server). */
   cancellation?: ForgeStoryCancellation;
-  /** The package's background lane (line packs, M3); without it nothing is written in the background. */
+  /** The package's background lane (line packs); without it nothing is written in the background. */
   background?: BackgroundQueue;
   /**
-   * The story's art (M2b, S/art/expressions.ts createOtomeArt): faces for each beat served, places and the CG for each
+   * The story's art (S/art/expressions.ts createOtomeArt): faces for each beat served, places and the CG for each
    * beat written, a replaced beat's CG released. Without it nothing is painted.
    */
   art?: OtomeArt;

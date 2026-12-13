@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
 // Story Writer: prompt assembly and model-output parsing
-// ──────────────────────────────────────────────
 // Pure functions with no DOM or host access, so the regression tests run them in Node. The story's setup goes in the
 // system prompt, every chapter is an assistant turn and every request for more is a user turn.
 import {
@@ -108,7 +106,7 @@ export function createClientId(prefix: string): string {
   return `${prefix}-${random}`.toLowerCase().slice(0, 64);
 }
 
-// ── Cast ──
+// Cast
 
 const CARD_FIELDS: Array<[Exclude<keyof PromptCharacter, "name">, string]> = [
   ["description", "Description"],
@@ -146,7 +144,7 @@ function storyNames(characters: PromptCharacter[], personas: PromptCharacter[]):
   };
 }
 
-// ── Sections ──
+// Sections
 
 function storyDetails(settings: StorySettings): string {
   const lines: Array<[string, string]> = [
@@ -238,7 +236,7 @@ function formattingSection(settings: StorySettings, number: number, continuing: 
   return parts.join(" ");
 }
 
-// ── Chapter prompt ──
+// Chapter prompt
 
 interface ChapterTurn {
   request: string;
@@ -474,7 +472,7 @@ export async function planChapter(input: {
   };
 }
 
-// ── Summaries ──
+// Summaries
 
 export function buildSummaryMessages(input: {
   settings: StorySettings;
@@ -497,7 +495,7 @@ export function buildSummaryMessages(input: {
   ];
 }
 
-// ── Illustrations ──
+// Illustrations
 
 /** The output room the picture prompt asks for (a connection's own saved maximum wins when larger). */
 export const PICTURE_PROMPT_MAX_TOKENS = 800;
@@ -577,7 +575,7 @@ export function cleanPicturePrompt(answer: string): string {
     .slice(0, LIMITS.picturePrompt);
 }
 
-// ── Timeline ──
+// Timeline
 
 /** How much of an unsummarized latest chapter the timeline planner reads. */
 // Unsummarized chapters reach the timeline planner as the end of their text, sharing one budget.
@@ -723,7 +721,7 @@ export function parseTimelineResponse(text: string, previous: TimelineEvent[]): 
   });
 }
 
-// ── Banned phrases ──
+// Banned phrases
 
 /** Splits the free-form list on commas, semicolons and new lines; surrounding quotes are dropped. */
 export function parseBannedPhrases(value: string): string[] {
@@ -764,7 +762,7 @@ export function findBannedPhrases(text: string, bannedPhrases: string): string[]
   });
 }
 
-// ── Model output ──
+// Model output
 
 /** Appends a continuation, adding one space only where two words would otherwise run together. */
 export function joinContinuation(existing: string, addition: string): string {

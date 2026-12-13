@@ -1,11 +1,9 @@
-// ──────────────────────────────────────────────
 // Otome Hearth: Write your own… (#2146). A chapter's closing decision (its big choice, after which nothing is written)
 // answered in the player's own words instead of an offered option: something they say or something they do. Choose
 // this saves it as that choice's first-play pick (S/story/beats.ts chooseOption), as lasting as any, and the next
 // chapter follows from it. The reader keeps the draft, so Not now, Escape or a stray tap on the backdrop loses no
 // words. Enter starts a new line, and only Choose this sends, as in Your thoughts…. The arc's riddle (`riddle`, its
 // question) asks for one word, said, in the same dialog.
-// ──────────────────────────────────────────────
 import { useTranslation } from "react-i18next";
 import { Dialog } from "../../components/Dialog";
 import type { ChoiceOption } from "../../shared/api-types";

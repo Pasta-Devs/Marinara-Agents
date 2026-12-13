@@ -1,10 +1,8 @@
-// ──────────────────────────────────────────────
-// Otome Forge: a love interest's five faces (plan M2a "Faces") and whose line it is, shared by the narrator and the
+// Otome Forge: a love interest's five faces and whose line it is, shared by the narrator and the
 // reader
-// ──────────────────────────────────────────────
 // Pure TypeScript shared by both bundles. A dialogue or thought line may name one face; an untagged line shows his
 // plain portrait. The narrator's prompt lists these names, the reader passes them to the kit's
-// forgeStoryExpressionArt(names), and M2b paints each face as an edit of his look from the English description below
+// forgeStoryExpressionArt(names), and each face is painted as an edit of his look from the English description below
 // (prompt text, never localized; the client labels faces through its own literal map of ui.otomeForge.* keys).
 
 import { BARE_HONORIFICS, nameCore, nameKey as coreNameKey, nameWords } from "./names";

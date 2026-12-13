@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
 // Otome Hearth: a hangout's memento (#2458), painted once on the player's tap, as a date's keepsake is
-// ──────────────────────────────────────────────
 // POST /runs/:run/hangouts/:key/memento/prompt → the prompt its paint would send (the review dialog shows it).
 // POST /runs/:run/hangouts/:key/memento        → its paint: a ready one is returned as it is, one already running is a
 //      409 `busy`, and a failed or stopped one is painted again. Only once the hangout is read to its end.

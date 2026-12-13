@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
 // Otome Forge: content settings (Heat, Darkness, Lines & Veils, image rating) and the rules that bound them
-// ──────────────────────────────────────────────
 // Pure TypeScript shared by both bundles: the client's Content step shows these choices, and the server enforces the
 // same rules on every write (the client is never trusted). Prompt wording for each limit is English and never
 // localized; the client labels limits through its own literal map of ui.otomeForge.* keys.
@@ -158,7 +156,7 @@ export function limitsForDarkness(
   return limits;
 }
 
-/** Maintainer defaults: Heat SFW, Darkness Angst, image rating SFW. */
+/** Defaults: Heat SFW, Darkness Angst, image rating SFW. */
 export const DEFAULT_IMAGE_RATING: ImageRating = "sfw";
 /** The player's image style (Settings → Images): a short line of art-style words. */
 export const IMAGE_STYLE_MAX = 300;

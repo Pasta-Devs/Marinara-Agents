@@ -1,8 +1,6 @@
-// ──────────────────────────────────────────────
 // Otome Forge: the phone. One private thread per love interest: what is said there only he knows. The list opens a
 // thread; Reply on Home's note opens his thread straight away with the note quoted. The open thread and its waiting
 // quote are kept by the view (OtomeForgeView), so the phone opened again after Settings is where the player left it.
-// ──────────────────────────────────────────────
 // Routes (S/routes/phone.ts): GET /runs/:run/phone → PhoneListView; GET .../phone/:li?page= → PhoneHistoryPage (the
 // kit's forgeChatHistoryPage, page 1 newest); POST .../phone/:li/send {text?, quote?, sticker?, id?, retry?} →
 // PhoneSendResult (409 busy while his reply is being written or a close remembered); POST .../close → PhoneCloseResult

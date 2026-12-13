@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
 // Otome Hearth: the looks people wear in a chapter's scenes (#2509)
-// ──────────────────────────────────────────────
 // Wear at home dresses someone on Home only. In the story, a chapter's first scene picks, for the protagonist and every
 // love interest in it, the looks its scenes may put them in (`Chapter.wardrobe.offered`): the everyday look, the look
 // they start in, at random among the painted looks they own up to SCENE_LOOKS of each rarity, and on top of those

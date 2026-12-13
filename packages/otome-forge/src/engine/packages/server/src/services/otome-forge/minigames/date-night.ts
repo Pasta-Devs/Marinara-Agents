@@ -1,8 +1,6 @@
-// ──────────────────────────────────────────────
-// Otome Forge: dates (plan M5 "Date Night", design: Mini-games; #2303, won from Wish). A date's place and premise,
+// Otome Forge: dates (#2303, won from Wish). A date's place and premise,
 // whoever the player takes, her look, scenes of scored choices, an outcome that always pays its first-timers, and a
 // keepsake painted only when asked for
-// ──────────────────────────────────────────────
 // - Start (POST /dates/pulled, #2303): a date won on Wish's Dates banner (an owned date5 or date4 item), taken with
 //   one love interest or several. P26 plans it from the item's premise, place and scenes as a chapter `date-<n>` of kind
 //   "date" with the item's number of beat nodes, everyone in each, and the date's own plan (`chapter.date`: the item,
@@ -15,17 +13,16 @@
 //   and kept as before: one planned as Make it right stays one only while its rupture stands (SH/dates.ts
 //   stillToMend), and its scenes and finish follow that, as do a double date's (#2283 `second`) and an evening to
 //   clear the air (#2156 `clearAir`).
-// - P26 and the date's scenes see the state as the date's love interest may know it (S/prompts.ts ownView, M3's
-//   rule): no grievance, disclosure or ledger line another love interest's own chapter left behind reaches them. Both
-//   carry that love interest's own notebook beside their bible or card (knowsAboutYou, Read Me #1945), so the evening
-//   can turn on what they have come to know about the protagonist.
+// - P26 and the date's scenes see the state as the date's love interest may know it (S/prompts.ts
+//   ownView): no grievance, disclosure or ledger line another love interest's own chapter left behind reaches them.
+//   Both carry that love interest's own notebook beside their bible or card (knowsAboutYou, Read Me #1945), so the
+//   evening can turn on what they have come to know about the protagonist.
 // - The scenes are written and read through the story routes (S/story/beats.ts): each date beat has one choice whose
 //   options carry hidden scores, and the client never sees them before the date ends. A date's beats pay nothing on
 //   their own; its chapter still counts as read once its last scene is.
 // - #2615: P26 chooses the earlier chapters closest in meaning (long-term recall, S/story/canon.ts), by the date's
 //   title, premise, place, invitation and company, among those every scene of it may know (shared, or his own), and
-//   saves them on the chapter (`recalled`), so each of its scenes sends exactly those. #2676 (the maintainer's,
-//   2026-12-08): an earlier chapter set at the date's place, when the story has been there, comes first (S/story/canon.ts
+//   saves them on the chapter (`recalled`), so each of its scenes sends exactly those. #2676: an earlier chapter set at the date's place, when the story has been there, comes first (S/story/canon.ts
 //   `places`): a pulled date's place goes to that choice, and a date whose plan picks its place chooses again with it
 //   and saves that list when it differs (recallAtPlaces).
 // - A gift (#2128): the protagonist may bring one gift bought in the Shop (SH/shop.ts) that she still owns, the
@@ -60,7 +57,7 @@
 //   readStorySources), and (#2303) everyone else taken on it too, as GF's bond chapter: summarized and folded into the
 //   shared overview, titled private, while only their own readers and scenes they are in recall it in detail. It is
 //   never an Engine Scene.
-// - Keepsake (POST /art/keepsake): painted only on the player's tap, through the M1 image client, once the date is
+// - Keepsake (POST /art/keepsake): painted only on the player's tap, through the image client, once the date is
 //   finished; the client asks first when Ask before painting is on, and shows the prompt when the Engine reviews image
 //   prompts. Its record follows the paid-work rules (art/paint.ts): pending before the paid call, a failure saved and
 //   never repainted without another tap, a pending record with no live paint here read as stopped, and a ready one
@@ -208,7 +205,7 @@ function mendFound(state: RunState, chapter: Chapter): keyof typeof MEND_MARKS |
   return applied.includes(mendMark(chapter, "standing")) ? "standing" : null;
 }
 
-// ── P26 date-plan (structured, 0.9, planner contract) ──
+// P26 date-plan (structured, 0.9, planner contract)
 
 export interface DatePlanReply {
   title: string;
@@ -300,7 +297,7 @@ export function normalizeDatePlanReply(
   };
 }
 
-// ── Reading the run's dates ──
+// Reading the run's dates
 
 /** A love interest the run has, with a bible (a date needs one), or a 404. */
 export function partnerOf(run: RunDocuments, li: LiId): Unit {
@@ -318,7 +315,7 @@ async function dateChapters(store: Pick<OtomeStore, "listRun">, runId: string): 
     .sort((a, b) => number(b) - number(a));
 }
 
-// ponytail: one process's set of keepsakes being painted (as art/paint.ts keeps for looks); the upgrade path is M2b's
+// ponytail: one process's set of keepsakes being painted (as art/paint.ts keeps for looks); the upgrade path is the
 // PaintOwner claims in art/paint.ts, which take any owner.
 const painting = new Set<string>();
 const paintKey = (runId: string, key: string) => `${runId}|keepsake:${key}`;
@@ -420,7 +417,7 @@ export async function datesView(deps: Pick<DateDeps, "store">, runId: string): P
   };
 }
 
-// ── Start ──
+// Start
 
 /**
  * `state` with one `gift` given (#2128), or the refusal: 409 `locked` for one the story's Heat does not offer (the
@@ -743,7 +740,7 @@ async function keepDatePlace(deps: DateDeps, runId: string, item: Item): Promise
   });
 }
 
-// ── Finish ──
+// Finish
 
 /** The date love interest's last spoken line of the evening (never a thought), or "". */
 function lastLine(beats: ReadonlyArray<Beat | null>, unit: Pick<Unit, "name">, protagonist: string): string {
@@ -832,7 +829,7 @@ export async function finishDate(deps: DateDeps, runId: string, key: string): Pr
     if (applied.replay) return current;
     for (const li of dateCast(plan)) assertNotHeld(current, li);
     const after = mend ? applied.state.lis[plan.li] : undefined;
-    // Mended as M2b's repair reports it (S/state/stages.ts healRupture): only when no rupture is left with them.
+    // Mended as the repair reports it (S/state/stages.ts healRupture): only when no rupture is left with them.
     repaired = !!after && !after.rupture && after.grievances.find((item) => item.id === mend)?.status === "addressed";
     const next = standing
       ? withMark(applied.state, key, mendMark(chapter, repaired ? "mended" : "standing"))
@@ -875,7 +872,7 @@ export async function finishDate(deps: DateDeps, runId: string, key: string): Pr
   };
 }
 
-// ── The keepsake ──
+// The keepsake
 
 /** The finished date's plan, its world, and the two of them as the keepsake draws them. */
 async function keepsakeSubject(deps: DateDeps, runId: string, key: string) {
@@ -914,7 +911,7 @@ async function keepsakeSubject(deps: DateDeps, runId: string, key: string) {
     },
   ];
   // Each of them, one reference each in that order, as a story CG sends them: with only his two pictures, the model
-  // drew him twice or gave her his body (the maintainer's report, 2026-11-03). By id and role, so a namesake or a
+  // drew him twice or gave her his body. By id and role, so a namesake or a
   // protagonist without a name is still each of them.
   // 0.36.5: each person's outfit goes cut out first (free, art/cg.ts), for the paint and its prompt review alike.
   const subjects = await outfitCutouts(

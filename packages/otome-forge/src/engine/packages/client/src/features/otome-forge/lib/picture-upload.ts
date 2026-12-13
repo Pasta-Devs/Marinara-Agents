@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
 // Otome Hearth: a picture the player uploads for the protagonist (#2570), made small in the browser before it is sent
-// ──────────────────────────────────────────────
 // The picture is drawn on a canvas at no more than LONG_SIDE pixels on its long side and encoded again (WebP, or JPEG
 // where the browser cannot write WebP), so what leaves the device is a data URL of at most about 1.5 MB (usually a few
 // hundred kilobytes) whatever the camera made. The server checks the type by the picture's own bytes and its size

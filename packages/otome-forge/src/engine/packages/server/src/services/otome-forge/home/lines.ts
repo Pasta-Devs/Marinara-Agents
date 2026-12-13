@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
-// Otome Forge: a love interest's pre-written Home lines (plan M3 "Line packs", P15)
-// ──────────────────────────────────────────────
+// Otome Forge: a love interest's pre-written Home lines (P15)
 // `unit.lines` holds one pack per stage (taps by zone and time of day, annoyed and cold lines) and one fixed pack
 // written with his first stage pack (rough-day comfort and the Claw Machine's lines). Taps never wait: the client
 // reads the pack once and plays lines from it, and until his own pack exists it plays the catalog's fallback lines.
@@ -366,7 +364,7 @@ export async function writeLinePacks(
   });
 }
 
-// ── One game's lines for a fixed pack written before them (Kitty Cards 0.35.0, Pinball 0.66.0, Cook together #2722) ──
+// One game's lines for a fixed pack written before them (Kitty Cards 0.35.0, Pinball 0.66.0, Cook together #2722)
 
 /** True while his fixed pack may be served under these settings but holds no lines for `game` (written before them). */
 function needsGameLines(unit: Pick<Unit, "lines">, content: ContentSettings, game: GameLines): boolean {

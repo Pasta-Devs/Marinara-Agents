@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
 // Story Writer sidebar: reading preferences (shared by every story)
-// ──────────────────────────────────────────────
 import { useId } from "react";
 import { useTranslation } from "react-i18next";
 import { RotateCcw } from "lucide-react";

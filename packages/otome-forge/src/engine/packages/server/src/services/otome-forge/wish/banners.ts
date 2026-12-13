@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
-// Otome Forge: banners (plan M4 "Wish server"): the 14-day rotation, Echoes, banner creation and banner art
-// ──────────────────────────────────────────────
+// Otome Forge: banners: the 14-day rotation, Echoes, banner creation and banner art
 // Rotation = floor(days(world created → today) / 14), both days in the request's time zone. A rotation's three banners
 // (Memories, His Wardrobe, My Wardrobe) are created only on POST .../wish/open, never by a read: GET .../wish lists
 // what exists and which kinds are missing. Past banners stay as Echoes, pullable with the same pity, and nothing
@@ -156,7 +154,7 @@ export { bannerArtOwner };
 const runNotFound = () => new OtomeForgeError(404, "No such Otome Hearth story.", "not-found");
 const bannerNotFound = () => new OtomeForgeError(404, "No such banner.", "not-found");
 
-// ── Reading ──
+// Reading
 
 /**
  * Every banner of the run, oldest first: by first day, then kinds in BANNER_KINDS order. #2584: never by `rotation`
@@ -241,7 +239,7 @@ export function echoCheck(
   return (banner: Pick<Banner, "kind" | "rotation" | "endsDay">) => bannerIsEcho(banner, number, today, newest);
 }
 
-// ── Views ──
+// Views
 
 /** An item as the client sees it (S/items/open.ts itemView: no key image brief, a Snapshot's text only once owned). */
 export const toItemView = (runId: string, item: Item, owned: ReadonlySet<string>): ItemView =>
@@ -419,7 +417,7 @@ export async function wishView(
   };
 }
 
-// ── Creating a rotation's banners ──
+// Creating a rotation's banners
 
 /**
  * The love interest featured least recently in `kind` (never featured first), ties in cast order. A welcome banner
@@ -749,7 +747,7 @@ async function createBanner(
   );
 }
 
-// ── #2584: a newcomer's welcome banner ──
+// #2584: a newcomer's welcome banner
 
 /**
  * The newcomer whose welcome banner is still to be written, or null: the newest story arc's, once the chapter that
@@ -972,7 +970,7 @@ export async function openWish(
   return { wish: await wishView(deps, runId), failed };
 }
 
-// ── The banner's art ──
+// The banner's art
 
 /** The prompt and the paid call for a banner's art, built from the documents as they stand now. */
 async function buildBannerArt(deps: WishDeps, runId: string, banner: Banner, edited: Partial<ImagePrompt> = {}) {
@@ -1233,7 +1231,7 @@ export async function paintBannerArtNow(
   );
 }
 
-// ── Memory ──
+// Memory
 
 /**
  * Owned Snapshots as memory sources (S/memory/sources.ts): each a `chat` with audience [its love interest], so only

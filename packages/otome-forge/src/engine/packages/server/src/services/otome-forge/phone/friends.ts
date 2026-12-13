@@ -1,7 +1,5 @@
-// ──────────────────────────────────────────────
 // Otome Hearth: her friends write first, and ask her to hang out (#2458), Settings → Connections' two weekly numbers
 // (world.friendMessages and world.friendInvites, 0 to DATE_INVITES_MAX; absent or 0, the default, is off)
-// ──────────────────────────────────────────────
 // The heartbeat (POST /runs/:run/phone/due) answers for both, by the date invitations' rule (S/phone/invite.ts and
 // S/phone/daily.ts dailyDecision with `week`): a quota per local week from Monday (world.friendWeekly and
 // world.friendInviteWeekly), attempts spread over the week (or over the number of friends, if that is smaller), each

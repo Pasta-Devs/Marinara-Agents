@@ -1,20 +1,18 @@
-// ──────────────────────────────────────────────
 // Otome Forge: every canonical memory source of a run, for the kit's createForgeStoryMemory (S/memory/memory.ts)
-// ──────────────────────────────────────────────
-// Each area exports one reader and this file concatenates them; a milestone that adds a kind of canon adds one line:
-//   M2a  story chapters (S/story/canon.ts readStorySources): main, route and repair chapters (a Confrontation as the
+// Each area exports one reader and this file concatenates them; a feature that adds a kind of canon adds one line:
+//   story chapters (S/story/canon.ts readStorySources): main, route and repair chapters (a Confrontation as the
 //        rounds played and its ending) are the kit's `chapter`; a date, and a Memory's Character Story or Moment (a
 //        `story-<itemId>` chapter), its `character-story`. Each is summarized and folded into the shared overview
-//   M3   phone sessions (S/phone/memory.ts phoneMemorySources: `chat`, audience [their id]; the group chat's, #2154,
+//   phone sessions (S/phone/memory.ts phoneMemorySources: `chat`, audience [their id]; the group chat's, #2154,
 //        audience [...its members, "group"])
-//   M4   owned Snapshots (S/wish/banners.ts itemMemorySources: `chat`, audience [their love interest])
-//   M5   Read Him sets (S/minigames/read-him.ts readHimMemorySources) and Claw Machine rounds (S/minigames/claw.ts
+//   owned Snapshots (S/wish/banners.ts itemMemorySources: `chat`, audience [their love interest])
+//   Read Him sets (S/minigames/read-him.ts readHimMemorySources) and Claw Machine rounds (S/minigames/claw.ts
 //        clawMemorySources), each `chat` with audience [their id] and titled private, as a phone session is
 //   #2151 Tarot night readings (S/minigames/tarot.ts tarotMemorySources: `chat`, audience [their id], titled private)
 //   0.35.0 Kitty Cards games (S/minigames/kitty.ts kittyMemorySources), each `chat` as a Claw round is
 //   #2572 what happens at her home (the Hearth, #2542): opened letters (S/hearth/letters.ts letterMemorySources) and
 //        finished Cook together rounds (S/minigames/cook.ts cookMemorySources), each `chat` as a Claw round is. A
-//        home scene (`story-home-<li>-<n>`) is a story chapter, M2a's
+//        home scene (`story-home-<li>-<n>`) is a story chapter
 // Audience entries are plain LI ids (and the group chat's "group"). A `chat` is a short record kept as written, never in the shared overview; it and a
 // love interest's own chapter reach a prompt beyond the overview only for that LI's own readers and scenes whose cast
 // includes them (S/memory/memory.ts). Read Me is never a source: its notebook joins the recall pool live on each recall

@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
-// Otome Forge: the Dates hub's view and the Claw Machine (plan M5)
-// ──────────────────────────────────────────────
+// Otome Forge: the Dates hub's view and the Claw Machine
 // GET  /runs/:run/play                                      → PlayView: today's capped earnings, the plush shelf, and
 //                                                             how each love interest plays (bible.play), whether a
 //                                                             rupture stands between them or holds their dates, and

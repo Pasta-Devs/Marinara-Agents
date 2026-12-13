@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
 // Story Writer: package REST hooks and the open story's local document state
-// ──────────────────────────────────────────────
 // Every edit lands in the React Query cache at once and reaches the server through one request chain per document:
 // writes to a document never overlap, and a slow response never replaces text typed after its request was sent.
 import { useCallback, useEffect, useMemo, useSyncExternalStore } from "react";
@@ -56,7 +54,7 @@ interface PendingSave extends SaveTarget {
   queued: boolean;
 }
 
-// ── Save bookkeeping. Module state, because the cache it guards is the Engine's one QueryClient and outlives the view.
+// Save bookkeeping. Module state, because the cache it guards is the Engine's one QueryClient and outlives the view.
 // Keys: "preferences", "settings:<storyId>" and "chapter:<chapterId>".
 
 /** Local edits per key, and the edit the server has acknowledged. A key is dirty while edits > confirmed. */
@@ -253,7 +251,7 @@ async function flushAllSaves(): Promise<boolean> {
   return failing.size === 0;
 }
 
-// ── Cache helpers ──
+// Cache helpers
 
 function updateStoryCache(qc: QueryClient, storyId: string, update: (doc: StoryWithChapters) => StoryWithChapters) {
   qc.setQueryData<StoryWithChapters>(storyWriterKeys.story(storyId), (current) =>
@@ -435,7 +433,7 @@ export function applyChapterPictures(
   syncStorySummary(qc, storyId);
 }
 
-// ── Hooks ──
+// Hooks
 
 export type PreferencesUpdate = (patch: Partial<StoryWriterPreferences>, options?: { debounce?: boolean }) => void;
 

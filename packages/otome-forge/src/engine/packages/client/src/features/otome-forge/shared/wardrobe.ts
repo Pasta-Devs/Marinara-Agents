@@ -1,12 +1,10 @@
-// ──────────────────────────────────────────────
-// Otome Forge: the Wardrobe and the Album (plan M4 "Items, wardrobe and album server"): their numbers and wire shapes
-// ──────────────────────────────────────────────
+// Otome Forge: the Wardrobe and the Album: their numbers and wire shapes
 // Pure TypeScript shared by both bundles (S/routes/{items,wardrobe,album}.ts answer with these shapes). Everyone
 // starts in their base look (his setup portrait, her persona portrait); every other look is an item won on Wish, worn
 // once it is painted. A her-look5 names the his-look5 it pairs with as a couple set (SH/wish.ts `coupleWith`).
 // Showing a love interest one of her looks pays affection once per look and love interest (SH/economy.ts showHim,
 // within the day's activity cap). A love interest may be any gender: the client names them or uses their pronouns.
-// #2677 (the maintainer's, 2026-12-08): a base look's card offers Repaint where Your cast offers it (standardRepaint),
+// #2677: a base look's card offers Repaint where Your cast offers it (standardRepaint),
 // and sends it to Your cast's art route (standardLookTarget).
 import type { Favorite, LiId, Noticed, Outfit, Paint, SoundtrackTrack, TimelineEntry } from "./api-types";
 import type { CostumeId } from "./costumes";

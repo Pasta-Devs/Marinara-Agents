@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
 // Otome Forge: the screens OtomeForgeView routes between, with each one's name (its icon: screen-icons.ts)
-// ──────────────────────────────────────────────
 export type ScreenId =
   | "picker"
   | "setup"

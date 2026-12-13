@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
 // Otome Hearth: what stands between her and a friend (#2458), as S/state/relationship.ts keeps it for a love interest
-// ──────────────────────────────────────────────
 // - A hurt in Messages (P17's `hurt` in a friend's thread): a serious one (major or rupture) opens their grievance with
 //   her, at most one a story arc and never while one stands; anything milder, or a serious one past those limits,
 //   costs FRIEND_HURT_COST points, never below the level reached.

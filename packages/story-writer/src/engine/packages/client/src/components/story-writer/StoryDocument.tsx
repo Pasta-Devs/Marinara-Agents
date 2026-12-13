@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
 // Story Writer: the Document theme, every chapter one under another in a column that scrolls down
-// ──────────────────────────────────────────────
 import {
   forwardRef,
   useCallback,

@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
-// Otome Forge: the Wish routes (plan M4 "Routes")
-// ──────────────────────────────────────────────
+// Otome Forge: the Wish routes
 // GET  /runs/:run/wish                                   → WishView: the current banners, Echoes, exact pity, the
 //                                                          kinds still missing, `creating`, each Memory Selector,
 //                                                          and (#2584) `welcome`: the newcomer whose welcome banner

@@ -1,9 +1,7 @@
-// ──────────────────────────────────────────────
 // Otome Forge: a wish's results, one card or ten, each in its rarity's frame, with a NEW ribbon on a first copy and the
 // Starlight a repeat gave back. A card opens the item's page here (ItemDetail, which the Album reuses): its first open
 // (the story it writes and the art it paints, with their cost), Paint or Try again for held or failed art, Read for its
 // story, and the Wardrobe for a look.
-// ──────────────────────────────────────────────
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { useTranslation } from "react-i18next";
 import { useSpriteDisplay } from "../../hooks/use-sprite-display";

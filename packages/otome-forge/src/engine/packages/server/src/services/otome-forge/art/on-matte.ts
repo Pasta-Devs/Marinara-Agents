@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
 // Otome Hearth: a see-through face reference laid on its look's matte (#2669)
-// ──────────────────────────────────────────────
 // A face is an edit of his look that keeps the look's background, and its cut-out clears the backdrop colour it finds
 // at the picture's border. An image model may return a look already cut out (GPT Image 2.5 did, for a Wardrobe
 // costume); under its transparent pixels it keeps the dark backdrop it painted. An edit model that reads only the

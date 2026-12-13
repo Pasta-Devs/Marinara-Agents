@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
 // Story Writer sidebar: the quick replies, shared by every story
-// ──────────────────────────────────────────────
 import { useId, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Plus, X } from "lucide-react";

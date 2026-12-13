@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
-// Otome Forge: the `${R}:banner:${key}` and `${R}:item:${itemId}` documents (M4, SH/wish.ts holds their shapes)
-// ──────────────────────────────────────────────
+// Otome Forge: the `${R}:banner:${key}` and `${R}:item:${itemId}` documents (SH/wish.ts holds their shapes)
 // Read field by field like every other document, so one damaged field keeps its default. A banner or item that does not
 // exist reads with an empty `key` or `id`; callers treat that as missing.
 // #2542: a banner may hold the piece for her home its plan wrote (`home`, SH/hearth.ts); one that does not read whole

@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
 // Otome Forge: document ids
-// ──────────────────────────────────────────────
 // `capability_documents.id` is one primary key shared by every package, and Gacha Forge already stores an unprefixed
 // `index`. Every Otome id therefore starts with `otome-forge:`; the store refuses any other id. A run's documents are
 // `${runId}:<kind>:...`, so the kit modules that build ids as `${runId}:unit:` keep the prefix on their own.
@@ -72,7 +70,7 @@ export function isLiId(value: unknown): value is string {
   return slug !== undefined && slug.length <= SLUG_MAX;
 }
 
-// ── A run's documents (M1). Kinds: "world", "player", "unit", "state". ──
+// A run's documents. Kinds: "world", "player", "unit", "state".
 
 /** `${R}:world`: premise, mystery, web, content, images, connections and forge steps. */
 export const worldId = (runId: string) => `${runId}:world`;
@@ -83,7 +81,7 @@ export const unitId = (runId: string, li: string) => `${runId}:unit:${li}`;
 /** `${R}:state`: Starlight and each LI's points and stage. */
 export const stateId = (runId: string) => `${runId}:state`;
 
-// ── The story (M2a). Kinds: "chapter", "beat", "memory", and "arc" (#1980) and "growth" (#2689). ──
+// The story. Kinds: "chapter", "beat", "memory", and "arc" (#1980) and "growth" (#2689).
 
 /**
  * `prologue`, `main-<n>`, `route-<li>-<stage>`, `repair-<li>-<n>`, `story-<itemId>`, `prestige-<li>-<n>` (#2025),
@@ -129,7 +127,7 @@ export const growthId = (runId: string, n: number) => `${runId}:growth:${n}`;
 /** `${R}:memory`: the kit's story memory (summaries, overview, recall records). */
 export const memoryId = (runId: string) => `${runId}:memory`;
 
-// ── Home and phone (M3). Kinds: "note", "chat", and "goodnight" (#2587). ──
+// Home and phone. Kinds: "note", "chat", and "goodnight" (#2587).
 
 const DAY_KEY = /^\d{4}-\d{2}-\d{2}$/;
 
@@ -148,7 +146,7 @@ export const chatId = (runId: string, li: string) => `${runId}:chat:${li}`;
  */
 export const goodnightId = (runId: string, dayKey: string, li: string) => `${runId}:goodnight:${dayKey}:${li}`;
 
-// ── Wish (M4). Kinds: "banner", "item". Keys and item ids come from SH/wish.ts (bannerKey, itemIdOf). ──
+// Wish. Kinds: "banner", "item". Keys and item ids come from SH/wish.ts (bannerKey, itemIdOf).
 
 /** `${R}:banner:${kind}-${rotation}`: a banner and the ids of its items. */
 export const bannerId = (runId: string, key: string) => `${runId}:banner:${key}`;

@@ -1,11 +1,9 @@
-// ──────────────────────────────────────────────
 // Otome Forge: the Claw Machine. Six drops, taking turns with the love interest you picked: steer the claw (it swings
 // on its cable), drop it before the timer runs out, and cheer on their turns until they cheat in their own way. Every
 // plush won lines the shelf. A round makes no model call and paints no image: the plushies are drawn (a love
 // interest's own drawn once in the background, #1954), and the lines are the love interest's own pack written ahead,
 // or the catalog's until it exists. Both come with GET /play, never from GET .../lis/:li/lines, which queues a missing
 // pack's write (a model call).
-// ──────────────────────────────────────────────
 // The rules are C/lib/claw-physics.ts (pure, seeded per round). This screen runs them: one requestAnimationFrame loop
 // steps the claw and plays each drop's animation by writing CSS custom properties straight onto the glass, and React
 // renders only what changes between moments (the prizes, the turn, the meter, a line). Reduced motion resolves every
@@ -16,12 +14,12 @@
 //
 // POST /runs/:run/claw/finish {li, round, first, caught, cheered} pays the round once: the round id is made when the
 // round starts, so Try again after a lost answer sends the same round and is never paid twice.
-// His lines are voiced as Home's tap lines are (M2b's audio, with the kit's voice picking), while this screen's Sound is
+// His lines are voiced as Home's tap lines are (the story's audio, with the kit's voice picking), while this screen's Sound is
 // on; during a rupture they are Home's own cold lines, voiced under Home's ref so one clip serves both screens. Their
 // plush is the animal drawn for them (GET /play's `animal`), else their look, cut out once Home has made the cut-out
 // (GET /play's `plush`).
 // ponytail: his reactions show his base look (or initials); the ceiling is one face for every line, and the upgrade
-// path is M2b's painted faces (a win tender, a miss flustered).
+// path is his painted faces (a win tender, a miss flustered).
 // ponytail: this screen's Sound and Vibration toggles last for this screen only (the world's audio settings still apply
 // beneath them); the upgrade path is a saved preference beside Settings → Audio.
 import {
@@ -106,7 +104,7 @@ import type { ClawLineKind } from "../../shared/home";
 import { useLineVoice } from "../home/NoteCard";
 import { playQueryKey, usePlay, type ActivityScreenProps } from "./DatesHub";
 
-// ── Sound and buzz ──
+// Sound and buzz
 
 type Cue = "latch" | "cloth" | "coin" | "cancel";
 const SFX: Record<Cue, string> = {
@@ -137,7 +135,7 @@ function useFeedback(sound: boolean, vibrate: boolean): Feedback {
   );
 }
 
-// ── His lines ──
+// His lines
 
 // The catalog's lines until his own pack exists, as many as a pack holds (SH/home.ts LINE_COUNTS.claw). Written for
 // anyone: no pronouns, no question that waits for an answer. Literal keys, so the locale validator sees them.
@@ -207,7 +205,7 @@ function linePool(
   return keys.map((key) => t(key));
 }
 
-// ── A drop's animation ──
+// A drop's animation
 
 /** The glass is this wide for its height, so a sway in glass widths can be drawn as the cable's angle. */
 const GLASS_ASPECT = 0.95;
@@ -328,7 +326,7 @@ export function dropPose(anim: Pick<DropAnim, "from" | "outcome">, t: number): P
   return { x, cable, open, prize, cues, end };
 }
 
-// ── The cabinet (drawn; live in the game, still on the intro) ──
+// The cabinet (drawn; live in the game, still on the intro)
 
 interface CabinetProps {
   title: string;
@@ -451,7 +449,7 @@ function Cabinet({
   );
 }
 
-// ── The round ──
+// The round
 
 type Stage = "banner" | "aim" | "partner" | "drop" | "over";
 
@@ -973,7 +971,7 @@ function ClawGame({
     actionRef.current?.focus({ preventScroll: true });
   }, []);
 
-  // ── Controls ──
+  // Controls
 
   const { round, stage } = ui;
   const player = currentPlayer(round);
@@ -1393,7 +1391,7 @@ function ClawGame({
   );
 }
 
-// ── The screen ──
+// The screen
 
 type Phase =
   | { kind: "intro" }

@@ -1,9 +1,7 @@
-// ──────────────────────────────────────────────
-// Otome Forge: an item's own chapter `story-<itemId>` (plan M4 "First open"): a Memory's Character Story, a Moment, or
+// Otome Forge: an item's own chapter `story-<itemId>`: a Memory's Character Story, a Moment, or
 // a look's first-wear beat
-// ──────────────────────────────────────────────
 // Written on the item's first open (S/items/open.ts), against the canon of that day, and then read like any chapter:
-// the M2a beat engine writes each node with P6 and its Character Story framing (P22; P23 for a single node), the
+// the beat engine writes each node with P6 and its Character Story framing (P22; P23 for a single node), the
 // reader plays it, and each beat read to its end pays its Starlight (S/state/rewards.ts: a story chapter pays only for
 // its beats). It has no gate and moves no stage.
 // - memory5: P21 plans 3–5 nodes and the voiced line the Memory's card plays (one structured call).
@@ -28,8 +26,8 @@
 // #2615: P21 chooses the earlier chapters closest in meaning (long-term recall, S/story/canon.ts), by the item's title
 // and premise, him, and how the previous chapter ended, among those every scene of it may know (shared, or his own),
 // and saves them (`recalled`) for its scenes. A Moment or a first-wear scene, written with no planning call, chooses
-// them in its first scene (S/story/beats.ts); a figurine, birthday, clear-the-air or home scene chooses none. #2676
-// (the maintainer's, 2026-12-08): once P21 names its places, one the story has been to chooses them again, and that
+// them in its first scene (S/story/beats.ts); a figurine, birthday, clear-the-air or home scene chooses none. #2676:
+// once P21 names its places, one the story has been to chooses them again, and that
 // list is saved when it differs (S/story/canon.ts recallAtPlaces).
 import type {
   Chapter,

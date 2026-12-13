@@ -1,4 +1,3 @@
-// ──────────────────────────────────────────────
 // Otome Forge: Close and remember, labelled just "Close" so it fits beside his name on one row at any phone width; its
 // accessible name and tooltip still say "Close and remember". The open conversation becomes a memory only this love
 // interest can recall (a chat source with audience [li]), the next message starts a new one, and closing grants a
@@ -11,7 +10,6 @@
 // back to Messages at once (onClosed). closeSent remembers the closes this page sent, so the list can say once what
 // each earned when it lands (ThreadList); CloseRetry is Try again for a close that failed, in the list and the thread.
 // ClosesLanding reads the run view again each time one lands while the list is not showing.
-// ──────────────────────────────────────────────
 import { useEffect, useId, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useQuery, useQueryClient, type QueryClient } from "@tanstack/react-query";

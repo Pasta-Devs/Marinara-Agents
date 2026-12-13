@@ -1,8 +1,6 @@
-// ──────────────────────────────────────────────
 // Otome Forge setup, step 6: review. Everything chosen, each with a way back to change it, and what forging will cost:
 // one planning call, one bible for the protagonist and one per love interest, and images only when the player asks.
 // #2570: the protagonist's card says how they were made and, for someone new, shows the six traits their answers gave.
-// ──────────────────────────────────────────────
 import { useId, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { PencilLine } from "lucide-react";

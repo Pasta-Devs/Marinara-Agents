@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
 // Otome Hearth: her friends on the Story screen (#2458), under the love interests' affection
-// ──────────────────────────────────────────────
 // Each friend shows their portrait, name, five stars (their level) and progress to the next. Add a friend opens a
 // dialog: someone she has met (GET /runs/:run/friends/met, the side characters who have spoken) with one of the
 // player's cards or none (#2475: the card their name matches comes picked), one of the player's cards, or someone new

@@ -1,6 +1,3 @@
-// ──────────────────────────────────────────────
-// Routes: Conversation Calls
-// ──────────────────────────────────────────────
 import type { FastifyInstance } from "fastify";
 import { createReadStream, existsSync, mkdirSync, unlinkSync } from "node:fs";
 import { createWriteStream } from "node:fs";

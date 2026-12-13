@@ -1,16 +1,14 @@
-// ──────────────────────────────────────────────
 // Otome Forge: the story's queries (GET /story, GET /chapters/:key) and the reader's state. The reader asks for one
 // beat at a time (POST .../beats/:i writes it if it is missing; the server then writes the next one ahead), plays it
 // line by line, saves first-play choices, tells the server how far it was read (Starlight and affection come back),
 // and handles Ease off, Rewrite beat and Cancel. A side-with pick (#2046) shows the affection it moved with each love
-// interest instead of "They'll remember that.". A Confrontation node (M2b) is played as a beat whose choices are the
+// interest instead of "They'll remember that.". A Confrontation node is played as a beat whose choices are the
 // four stances (lib/reader-state.ts confrontationBeat): each stance is sent once, and the server reveals the next round
 // or, after the third, the ending, which closes on its own card. A key image is marked seen once it has been shown,
 // after the server has heard the read reached it; a paint that waits for consent is painted on a tap, as is a recurring
 // side character's sprite (0.20.0, SceneArt.sides). #2503: a main chapter whose plan asked about the protagonist asks
 // its questions first, and its first beat is asked for once they are answered; a beat refused as `needs-answer` (a
 // chapter planned ahead) reads the chapter again, which brings them.
-// ──────────────────────────────────────────────
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { otomeErrorCode, useOtomeApi } from "../api";
@@ -407,7 +405,7 @@ export function useReader({ runKey, chapterKey, view, startNode, reducedMotion, 
     [detail?.chapter, refreshStory],
   );
 
-  // ── Beats ──
+  // Beats
 
   const fetchBeat = useCallback(
     async (index: number) => {
@@ -529,7 +527,7 @@ export function useReader({ runKey, chapterKey, view, startNode, reducedMotion, 
     }
   }, [base, holdFor, node, otome, protagonist, queryClient, ready, refreshStory, runKey]);
 
-  // ── Reading progress ──
+  // Reading progress
 
   const applyRead = useCallback(
     (result: ReadResult) => {
@@ -623,7 +621,7 @@ export function useReader({ runKey, chapterKey, view, startNode, reducedMotion, 
     [],
   );
 
-  // ── Art: the scene's places, its key image and the faces (paid paints, never repainted without a tap) ──
+  // Art: the scene's places, its key image and the faces (paid paints, never repainted without a tap)
 
   // GET .../art/scene for the beat on screen: its places and key image with their paints, and the ready faces. Read
   // when the beat opens (with an image connection only), then again while something is still painting.
@@ -873,7 +871,7 @@ export function useReader({ runKey, chapterKey, view, startNode, reducedMotion, 
   );
   const skipReview = useCallback(() => setReview(null), []);
 
-  // ── Moving through the beat ──
+  // Moving through the beat
 
   const goTo = useCallback((index: number) => {
     setPosition((current) => (current ? { ...current, line: index } : current));
@@ -952,7 +950,7 @@ export function useReader({ runKey, chapterKey, view, startNode, reducedMotion, 
     return () => window.clearTimeout(timer);
   }, [auto, current, finished, hold, pendingChoice, showOutcome, typed, voiceHold, voiced]);
 
-  // ── Choices ──
+  // Choices
 
   // Two quick presses share the render's `choosing`: the ref lets only the first one through. Resolves whether the
   // pick went through (#2146: the own-words dialog closes only then). An option OWN_OPTION carries the player's own
@@ -1046,7 +1044,7 @@ export function useReader({ runKey, chapterKey, view, startNode, reducedMotion, 
     ],
   );
 
-  // ── Ease off and veils ──
+  // Ease off and veils
 
   /**
    * Ends the scene here with no model call; resolves the limits to offer veiling from now on (the chapter's tags that
@@ -1133,7 +1131,7 @@ export function useReader({ runKey, chapterKey, view, startNode, reducedMotion, 
     [otome, queryClient, runKey],
   );
 
-  // ── Backlog and favourites ──
+  // Backlog and favourites
   // ponytail: the backlog holds the lines read since the reader opened, and a star shows as kept once this session
   // starred it (no route lists favourites yet). A star sends whether to keep the line, so one kept before this session
   // shows unstarred and is kept again, never removed. Ceiling: a resumed chapter's earlier beats and older favourites

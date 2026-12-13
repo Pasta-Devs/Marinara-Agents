@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
-// Otome Forge: what the tracker, the caring message and Remind Me keep in this browser, and nowhere else (plan §1.9)
-// ──────────────────────────────────────────────
+// Otome Forge: what the tracker, the caring message and Remind Me keep in this browser, and nowhere else
 // `otome-forge:cycle:v1`      the period tracker (C/lib/cycle.ts CycleData)
 // `otome-forge:care-note:v1`  today's caring messages, dropped when the day changes
 // `otome-forge:profile:v1`    the player's own birthday, if they add one
@@ -60,7 +58,7 @@ function remove(key: string, storage: StorageLike | null): boolean {
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   !!value && typeof value === "object" && !Array.isArray(value);
 
-// ── The tracker ──
+// The tracker
 
 export function readCycle(storage: StorageLike | null = browserStorage()): CycleData {
   return normalizeCycle(readJson(CYCLE_STORAGE_KEY, storage));
@@ -108,7 +106,7 @@ export function deleteAllCycleData(storage: StorageLike | null = browserStorage(
   return cycle && notes;
 }
 
-// ── Export and import (a JSON file the player moves between devices themselves) ──
+// Export and import (a JSON file the player moves between devices themselves)
 
 const EXPORT_FORMAT = "otome-forge-cycle";
 
@@ -163,7 +161,7 @@ export function importCycle(text: string, current: CycleData): ImportResult {
   return { ok: true, data: read };
 }
 
-// ── Today's caring messages ──
+// Today's caring messages
 
 export interface CareNoteEntry {
   text: string;
@@ -240,7 +238,7 @@ export function dropStaleCareNotes(todayKey: string, storage: StorageLike | null
   readCareNotes(todayKey, storage);
 }
 
-// ── The player's own birthday (opt-in, this device only) ──
+// The player's own birthday (opt-in, this device only)
 
 /** "MM-DD" for a day some year has (02-29 included): the love interests' birthdays' own check (SH/birthdays.ts). */
 export const isMonthDay = realMonthDay;

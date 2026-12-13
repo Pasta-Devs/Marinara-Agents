@@ -1,7 +1,5 @@
-// ──────────────────────────────────────────────
 // Otome Forge: one run (GET /runs/:run → {view}), polled every 2 s while forging, free sprite cleanup or a sticker
 // (#2044) is working
-// ──────────────────────────────────────────────
 // Polling runs while a step is running, or pending with nothing failed before it (SH/forge.ts forgeIsWorking): the
 // text steps, and a paid paint the player asked for. It stops while the world waits on a failed step's Retry (whose
 // answer patches the view and starts it again), and after a restart the server reports a step with no live owner as

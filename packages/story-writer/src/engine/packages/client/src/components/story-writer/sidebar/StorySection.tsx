@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
 // Story Writer sidebar: what the story is (title, overview, details, voice, story bible)
-// ──────────────────────────────────────────────
 import { useTranslation } from "react-i18next";
 import type { StorySettings } from "../../../lib/story-writer/model";
 import { TextField } from "./fields";

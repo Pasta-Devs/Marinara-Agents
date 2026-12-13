@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
-// Otome Forge: an owned item's first open and its art (plan M4 "First open")
-// ──────────────────────────────────────────────
+// Otome Forge: an owned item's first open and its art
 // POST /runs/:run/items/:item/open {reviewImagePrompts?}        → ItemOpenResult {item, story, art}; its art and its
 //                                                                 story are each started once (S/items/open.ts)
 // POST /runs/:run/items/:item/art {prompt?, negativePrompt?}    → {art}; the tap: Ask's consent, a reviewed prompt,
@@ -11,7 +9,7 @@
 //                                                                 an item that is not unseen changes nothing)
 // Only an owned item opens or paints (409 `locked` before it is won; 404 for no such item). The story's call may fail
 // with 503 `no-connection`, 422 `declined` or 502 `bad-format`; a tap with no image connection is a 503. The story is
-// read through the M2a chapter routes (S/routes/story.ts) under its key `story-<itemId>`.
+// read through the chapter routes (S/routes/story.ts) under its key `story-<itemId>`.
 import { z } from "zod";
 import { isItemId, unseenCounts } from "../../../../../client/src/features/otome-forge/shared/wish.js";
 import { updateIfChanged } from "../art/paint.js";

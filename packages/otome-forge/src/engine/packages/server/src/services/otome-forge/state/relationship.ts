@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
-// Otome Forge: angst as state (design "Angst as state", plan M2a "State rules")
-// ──────────────────────────────────────────────
+// Otome Forge: angst as state
 // Trust (−3..+3) and tension (0..3) move only through the effects of a first-play choice, at most ±1 within a beat and
 // ±2 within a chapter on each axis, and are never shown. Each unfinished chapter keeps its own counters, since route
 // and repair chapters are read alongside a main one. Grievances run both ways: one never closes in the beat that
@@ -16,9 +14,9 @@
 // with him in this story arc yet, and someone else could still lead a chapter. Otherwise, and for any rupture the
 // protagonist would hold, the grievance is saved as major (still remembered, still −15). While his stands he gains no
 // affection here either (a side-with backing); losses still apply.
-// #2424: what the protagonist writes in Messages can hurt him too (applyMessageHurts, S/phone/hurt.ts): the reply that
+// #2424: what the protagonist writes in Messages can hurt him too (applyMessageHurts, below): the reply that
 // answers her message names the hurt, and it is his grievance with her by the same rule, without the trust test (the
-// model judges how badly a message hurt; the maintainer's, 2026-11-20). Its `opened` is `chat/<her message>` in his
+// model judges how badly a message hurt). Its `opened` is `chat/<her message>` in his
 // thread, private to him, or `group/<her message>` in the group chat, which every love interest in it saw.
 //
 // Every function is pure. The choose route applies a pick inside one revision-checked write of `${R}:state`, and the
@@ -64,7 +62,7 @@ const ChapterShiftSchema: ZodType<ChapterShift> = z.object({
   tension: z.number().int(),
   beat: z.object({ i: z.number().int().min(0), trust: z.number().int(), tension: z.number().int() }).optional(),
 });
-/** The single slot a state saved before M2b's parallel chapters holds: one chapter's counters, under its key. */
+/** The single slot a state saved before parallel chapters holds: one chapter's counters, under its key. */
 const LegacyDeltaSchema = z.object({ key: z.string().max(120) }).and(ChapterShiftSchema);
 
 /**

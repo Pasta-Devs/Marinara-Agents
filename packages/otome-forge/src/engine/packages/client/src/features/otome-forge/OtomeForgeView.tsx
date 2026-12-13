@@ -1,10 +1,8 @@
-// ──────────────────────────────────────────────
 // Otome Forge: the Home tab. Reads the host props, applies the look, and routes between the screens on the stage.
-// ──────────────────────────────────────────────
-// The active story's audio (M2b, hooks/use-otome-audio.ts) is held here for every screen, so its player and its music
+// The active story's audio (hooks/use-otome-audio.ts) is held here for every screen, so its player and its music
 // carry on from Home to the Story screen, the reader and back: the reader's own provider then adds nothing. Its music
 // claims each scene's cue; the screens of a story play the home cue, and the others are silent.
-// M4: Wish, the Wardrobe and the Album open an item's Character Story, Moment or first-wear beat in the reader, and the
+// Wish, the Wardrobe and the Album open an item's Character Story, Moment or first-wear beat in the reader, and the
 // reader's Back returns to the screen that opened it.
 // #2542: Home's door opens the Hearth (screens/hearth/Hearth.tsx), whose Back leads Home; a home scene opens in the
 // reader from it, and the reader's Back returns to it.
@@ -124,7 +122,7 @@ function useRest() {
   }, []);
   return ref;
 }
-/** The Dates activities this build opens (M5), each a screen taking ActivityScreenProps. */
+/** The Dates activities this build opens, each a screen taking ActivityScreenProps. */
 const ACTIVITIES: ReadonlySet<DateActivity> = new Set<DateActivity>([
   "read-him",
   "read-me",

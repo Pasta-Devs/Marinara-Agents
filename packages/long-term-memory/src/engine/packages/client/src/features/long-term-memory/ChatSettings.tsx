@@ -186,8 +186,8 @@ export function ChatSettings({ props }: { props: CapabilityProps }) {
 
   return (
     <section data-ltm-surface="chat-settings" data-ltm-density="compact" className="space-y-1.5">
-      {/* D27 (initial load only, so a background refetch keeps the card; error/Retry unchanged) and the
-          memory-on gate live in ActivityCardView, shared with the Agent activity panel. */}
+      {/* The card's loading state (initial load only, so a background refetch keeps the card; error/Retry unchanged)
+          and the memory-on gate live in ActivityCardView, shared with the Agent activity panel. */}
       <ActivityCardView props={props} card={card} onRaiseLimit={readOnly ? undefined : raiseLimit} />
       {/* Until setup is done, a chat with memory off offers it here; setup opens in the agent's page. */}
       {props.chatId && !props.enabledForChat && props.onOpenAgentSettings && readSetupProgress() !== "done" ? (

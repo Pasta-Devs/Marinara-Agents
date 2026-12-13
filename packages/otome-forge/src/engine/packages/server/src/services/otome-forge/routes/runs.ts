@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
 // Otome Forge: the 18+ gate, runs and their settings, bibles and accents
-// ──────────────────────────────────────────────
 // POST /age-gate {confirm:true}            → {ageGate}
 // POST /age-gate/revoke                    → {ageGate:null}; every world drops to SFW Heat, Angst at most, SFW images,
 //                                             and (#2570) lets go of the kinks a bible not written yet was waiting for

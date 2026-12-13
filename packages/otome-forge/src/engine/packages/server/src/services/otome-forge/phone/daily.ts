@@ -1,7 +1,5 @@
-// ──────────────────────────────────────────────
 // Otome Forge: daily messages from love interests (#2044), Settings → Connections' "Love interests who message you
 // each day" (world.dailyMessages, 0 to 24; absent or 0 is off)
-// ──────────────────────────────────────────────
 // ponytail: a port of Gacha Forge's createForgeProactiveMessages (packages/gacha-forge/src/proactive-messages-server.mjs)
 // rather than a shared kit module: GF's is bound to its index, session and roster documents, its transaction and its
 // generator, and moving it into sources/forge-kit would change GF's pinned bundle. The upgrade path is one kit module
@@ -12,7 +10,7 @@
 //   attempts a day, spaced across the time left before the local reset (capped at 2 h daily / 24 h weekly, floor 60 s,
 //   #2644) and never past the next local midnight (forgeResetIn), so remaining attempts fit before the count resets.
 //   world.phoneDaily keeps four local days, as GF does.
-// - The limit is how many love interests write first a day, not how many messages (the maintainer's, 2026-11-03):
+// - The limit is how many love interests write first a day, not how many messages:
 //   one who wrote first today is not picked again until tomorrow, and each writes one to REPLY_MESSAGES_MAX messages
 //   (S/phone/replies.ts). The day's `wrote` lists them; an attempt that sent nothing names no one. Attempts are spread
 //   by the limit or the number met, whichever is smaller, so a limit above the cast still spreads over the day.

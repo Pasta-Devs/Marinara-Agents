@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
-// Otome Forge: story CGs (plan M2b "Story CGs"): painted onto the beat that holds them, unlocked once seen
-// ──────────────────────────────────────────────
+// Otome Forge: story CGs: painted onto the beat that holds them, unlocked once seen
 // A beat on a `cg` node may carry a brief (beat.cg: the segment it opens on, an English brief, the names of at most 3
 // people in the frame). Once the beat is written (the lookahead's included, so it is ready when the reader gets there),
 // its CG is painted in the background (beat.cg.art), unless Ask before painting is on or the player reviews image
@@ -129,7 +127,7 @@ async function updateCg(
   return result?.value && !stale ? { beat: result.value, changed: result.changed } : null;
 }
 
-// ── Who is in the frame ──
+// Who is in the frame
 
 /** Whom a cast entry names: a love interest, the protagonist, or someone only named (`ambiguous`: by several). */
 export type CastMember = { li: Unit } | { player: true } | { name: string; ambiguous?: true };
@@ -237,7 +235,7 @@ export function resolveCast(
     const exact = matches.filter((match) => match.exact);
     let best = exact.length ? exact : matches;
     // The protagonist's own name that a love interest of this node starts with ("Kai" for her and Kai Ren): both
-    // stay, so the namesake rule below gives him first, then her (Dottore, #2148).
+    // stay, so the namesake rule below gives him first, then her (#2148).
     const nodeLis = present
       ? matches.filter((match) => !match.exact && match.unit && present.includes(match.unit.id))
       : [];
@@ -313,12 +311,12 @@ export interface CgSubject {
  * The CG's people, in the brief's order: a love interest, the protagonist, or someone only named (at most
  * CG_PEOPLE_MAX), each matched by resolveCast. A story key image (`scene`) whose cast names nobody takes them from its
  * brief (briefCast). Story CGs, date keepsakes, Wish art, banner art and tarot cards all draw their people from here.
- * 0.36.5 (the maintainer's call): each person is ONE reference, the outfit they wear, cut out of its backdrop, so the
+ * 0.36.5: each person is ONE reference, the outfit they wear, cut out of its backdrop, so the
  * picture shows them in the clothes the prompt names and brings no background (`outfitPictured`). Only while that
  * outfit has no picture or no cut-out do they send their card or persona avatar instead (never a card's full-body
  * sprite, whose clothes would contradict the outfit), and the prompt dresses them in words. This reads the cut-outs
  * as saved; a paint and its prompt review go through outfitCutouts, which cuts what is missing and checks each picture
- * loads. One picture each, as since 2026-11-03: two full-body pictures of one person made the model merge bodies and
+ * loads. One picture each: two full-body pictures of one person made the model merge bodies and
  * draw extra limbs.
  */
 export function cgSubjects(
@@ -561,7 +559,7 @@ function castSubjects(
   });
 }
 
-// ── 0.50.0: the key image's prompt, written from the scene ──
+// 0.50.0: the key image's prompt, written from the scene
 
 const CaptionReplySchema = z.object({
   name: z.string(),
@@ -585,7 +583,7 @@ function sceneLine(segment: Segment): string {
 }
 
 /**
- * The maintainer's call (0.50.0): a story key image's prompt is written by a call of its own, on the Image prompts
+ * 0.50.0: a story key image's prompt is written by a call of its own, on the Image prompts
  * connection (Messages' unless Settings → Connections picks one), from only its instructions, the people in the frame
  * and the scene with the moment marked: the Illustrator's Illustration mode and the image connection's Image prompting
  * instructions ride whole (cgWriterMessages). On NovelAI V4+ with two or more people it also writes each one's caption.
@@ -670,7 +668,7 @@ export async function writeTapPrompt(
 ): Promise<CgWrittenPrompt> {
   const connectionId = imageConnectionFor(world.images, "scene");
   const rating = effectiveImageRating({ world, use: "cg" });
-  // The writer's own connection and guide too (Dottore on #2724): a change of either writes it again.
+  // The writer's own connection and guide too (#2724): a change of either writes it again.
   const guide = (connectionId && (await imagesOf(deps).promptWriter?.(connectionId))) || NO_GUIDE;
   const writer = [resolveConnectionId(world, "imagePrompts"), guide.illustration, guide.instructions, guide.captions];
   const key = createHash("sha256")
@@ -754,7 +752,7 @@ async function buildCg(
       ...(await writeCgPrompt(deps, runId, run.world, scene, people, style, guide, debugMode)),
       basis,
     };
-    // The rating changed while it was written (CodeRabbit on #2537): built again, so the prompt, its tags and its
+    // The rating changed while it was written (#2537): built again, so the prompt, its tags and its
     // negatives are all the ones in force now. Each lap needs the player to change a setting, so it ends.
     const now = await readRun(deps.store, runId);
     if (now && effectiveImageRating({ world: now.world, use: "cg", explicitScene: cg.explicit === true }) !== rating) {
@@ -802,7 +800,7 @@ export async function cgPromptFor(
   );
 }
 
-// ── Painting ──
+// Painting
 
 /** Paints the CG of `beat` (stored, as written at beat.written.at), which the caller has marked pending at `at`. */
 async function paintCg(
@@ -994,7 +992,7 @@ export async function paintCgNow(
       const connectionId = imageConnectionFor(run.world.images, "scene");
       if (!connectionId) throw new OtomeForgeError(503, "This world has no image connection.", "no-connection");
       const at = new Date().toISOString();
-      // Repaint (a ready picture) writes its prompt again (the maintainer's call, 0.50.0); Retry and consent keep it,
+      // Repaint (a ready picture) writes its prompt again (0.50.0); Retry and consent keep it,
       // and so does a reviewed Repaint, whose review wrote the new one (cgPromptFor).
       const reviewed = !!edited?.prompt?.trim();
       const saved = await updateCg(deps, runId, beat, beat.written.at, ({ prompt, ...cg }) => ({
@@ -1023,7 +1021,7 @@ export function queueScenePaints(deps: ArtDeps, runId: string, beat: Beat, optio
   ]).then(() => undefined);
 }
 
-// ── Unlocking ──
+// Unlocking
 
 /**
  * POST /runs/:run/art/cg/seen: adds the beat's CG to the album once it has a picture and the beat has been read to the
@@ -1072,7 +1070,7 @@ export async function markCgSeen(
   if (!result) throw runNotFound();
   // A repaint that saved between the read above and this write already moved its entry, and found none: the Album now
   // holds the picture the repaint replaced, which it released. Read the beat again and follow it when it moved on
-  // (Dottore, #2255); one that lands later moves the entry itself through updateAlbumPicture.
+  // (#2255); one that lands later moves the entry itself through updateAlbumPicture.
   const now = await readBeat(deps.store, runId, key, i);
   const current = now?.cg?.art;
   if (result.changed && current?.url && current.ref && current.ref !== entry.ref) {

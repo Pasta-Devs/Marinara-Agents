@@ -803,7 +803,7 @@ assert.match(chatSettings, /recallStyles\.map\(\(style\)/u);
 assert.equal("ui.longTermMemory.chatsettings.openLongTermMemory" in locale, false);
 assert.doesNotMatch(chatSettings, /chatsettings\.openLongTermMemory"/u);
 // Item 2 of the activity card: it is the first thing in the drawer's section, and Open reaches the Vault.
-assert.match(chatSettings, /className="space-y-1\.5">\s*\{\/\* D27[\s\S]*?<ActivityCardView/u);
+assert.match(chatSettings, /className="space-y-1\.5">\s*\{\/\*[\s\S]*?\*\/\}\s*<ActivityCardView/u);
 // The card and its Open button are one component shared with the Agent activity panel.
 assert.match(activityCard, /onOpenVault=/u);
 // The inherited budget is unknown until the global defaults arrive, then falls back to the schema default.

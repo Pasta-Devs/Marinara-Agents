@@ -24,7 +24,7 @@ export const ltmInteropPreviewRequestSchema = z
     source: ltmInteropSourceSchema,
     limit: z.number().int().min(1).max(100).default(100),
     sourceScope: ltmScopeSchema.optional(),
-    // Kept for clients built against the Phase 1 request contract.
+    // Kept for clients built against the first request contract.
     scope: ltmScopeSchema.optional(),
     mode: ltmModeSchema.optional(),
     query: ltmPreviewQuerySchema,
@@ -145,7 +145,7 @@ export const ltmLorebookPreviewRequestSchema = z
   .object({
     limit: z.number().int().min(1).max(100).default(100),
     sourceScope: ltmScopeSchema.optional(),
-    // Kept for clients built against the Phase 1 request contract.
+    // Kept for clients built against the first request contract.
     scope: ltmScopeSchema.optional(),
     mode: ltmModeSchema.optional(),
     query: ltmPreviewQuerySchema,
@@ -270,7 +270,7 @@ export const ltmSourceDetailsRequestSchema = z
       .max(100)
       .refine((sourceIds) => new Set(sourceIds).size === sourceIds.length, "Source ids must be unique."),
     sourceScope: ltmScopeSchema.optional(),
-    // Kept for clients built against the Phase 1 request contract.
+    // Kept for clients built against the first request contract.
     scope: ltmScopeSchema.optional(),
     mode: ltmModeSchema.optional(),
     chatId: z.string().min(1).max(120).optional(),
@@ -317,7 +317,7 @@ export const ltmImportSourceNotesRequestSchema = z
     limit: z.number().int().min(1).max(100).default(100),
     sourceScope: ltmScopeSchema.optional(),
     destinationScope: ltmScopeSchema.optional(),
-    // Kept for clients built against the Phase 1 request contract.
+    // Kept for clients built against the first request contract.
     scope: ltmScopeSchema.optional(),
     connectionId: z.string().min(1).max(120).optional(),
     model: z.string().min(1).max(240).optional(),

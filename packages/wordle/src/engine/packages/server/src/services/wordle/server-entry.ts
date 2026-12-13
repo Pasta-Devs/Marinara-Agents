@@ -1,6 +1,3 @@
-// ──────────────────────────────────────────────
-// Wordle: server entry
-// ──────────────────────────────────────────────
 // Registers the Wordle engine and the [wordle] conversation command, and serves
 // each chat's daily record at GET /api/wordle/:chatId/days/:day. The engine is
 // registered through a wrapper that saves a seat's board after every accepted

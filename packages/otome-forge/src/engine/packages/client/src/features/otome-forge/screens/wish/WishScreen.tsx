@@ -1,4 +1,3 @@
-// ──────────────────────────────────────────────
 // Otome Forge: Wish. This fortnight's banners (Memories, a love interest's Wardrobe, My Wardrobe) and every past one in
 // Echoes, each with the exact pity count; Starlight is the only currency, earned in play. A wish never calls a model:
 // the server charges and rolls in one write and answers with what arrived, which comes in a sealed letter, a 5★ reveal
@@ -14,7 +13,6 @@
 // is the fortnight's open and can be tried again. It holds two 5★s (their Memory, the featured one whose key image is
 // the banner's art, and a look of theirs), pulls on the welcome banners' own pity, and joins Echoes after: the view is
 // read again when the local day turns.
-// ──────────────────────────────────────────────
 // Routes (S/routes/wish.ts): GET /runs/:run/wish → WishView; POST .../wish/open → WishOpenResult (writes the banners
 // this fortnight is missing and, #2584, a welcome banner still owed: one model call, and their art unless Ask before
 // painting holds it); POST .../wish/pull {banner, count, requestId} → WishPullResponse; POST .../selector/:li {item} →
@@ -431,7 +429,7 @@ function WelcomeOutcome({ writing, opening, text }: { writing: boolean; opening:
   );
 }
 
-// ── This fortnight's banners, written on the player's tap, and (#2584) a welcome banner not written by itself yet ──
+// This fortnight's banners, written on the player's tap, and (#2584) a welcome banner not written by itself yet
 
 /**
  * Opening the fortnight's banners, and with them a welcome banner still owed (one request writes both). It lives in
@@ -612,7 +610,7 @@ function NewBanners({
   );
 }
 
-// ── One banner ──
+// One banner
 
 interface BannerPanelProps {
   view: RunView;
@@ -967,7 +965,7 @@ function EchoList({ view, wish, onOpen }: { view: RunView; wish: WishView; onOpe
   );
 }
 
-// ── The Memory Selector: at affection 10, each love interest offers one of their Memories, once ──
+// The Memory Selector: at affection 10, each love interest offers one of their Memories, once
 
 function Selectors({ runKey, view, selectors }: { runKey: string; view: RunView; selectors: SelectorView[] }) {
   const { t } = useTranslation();
@@ -1098,7 +1096,7 @@ function SelectorDialog({
   );
 }
 
-// ── A wish arriving: the letter, a reveal for each 5★, then the results ──
+// A wish arriving: the letter, a reveal for each 5★, then the results
 
 interface PullSequenceProps {
   view: RunView;

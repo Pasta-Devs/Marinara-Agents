@@ -1,10 +1,8 @@
-// ──────────────────────────────────────────────
 // Otome Forge: Remind Me. A month of the story's days: each love interest's birthday, the player's own (opt-in, kept
 // on this device), anniversaries, Wish banners' last days, and, when the period tracker is on, a heart on each period
 // day: filled for a logged day, outlined and labelled "predicted" for a forecast one, so colour is never the only
 // signal. The grid follows the date-grid pattern: arrow keys move by day and week, Home and End to the week's ends,
 // Page Up and Page Down by month.
-// ──────────────────────────────────────────────
 // GET /runs/:run/calendar → CalendarView, read defensively. Tracker data is read here and never sent anywhere: this
 // screen makes no request with it. It follows changes made in another tab (C/screens/home/HomeScreen.tsx useCycle).
 // Days follow the conversation's time zone.
@@ -84,7 +82,7 @@ export function readCalendar(value: unknown): CalendarView {
           ]
         : [],
     ),
-    // The last day of each Wish banner still running (M4's banners; none before a story's first Wish).
+    // The last day of each Wish banner still running (Wish's banners; none before a story's first Wish).
     bannerEnds: rows(answer.bannerEnds).flatMap((row) =>
       isDayKey(row.day) && text(row.banner) ? [{ day: row.day, banner: text(row.banner) }] : [],
     ),
@@ -98,7 +96,7 @@ export function readCalendar(value: unknown): CalendarView {
   };
 }
 
-// ── Days ──
+// Days
 
 const yearOf = (dayKey: string) => Number(dayKey.slice(0, 4));
 const monthKeyOf = (dayKey: string) => dayKey.slice(0, 7);
@@ -130,7 +128,7 @@ function weekStartOf(locale: string): number {
   return 1;
 }
 
-// ── What happens on a day ──
+// What happens on a day
 
 type DayEvent =
   | { kind: "birthday"; li: RunLiView }
@@ -261,7 +259,7 @@ export function RemindMe({ runKey, view, onOpenTracker, onOpenStory }: RemindMeP
   const last = `${month}-${String(daysIn(month)).padStart(2, "0")}`;
   const events = eventsBetween(first, last, sources);
 
-  // ── Formatting (in the language the words are in; the week starts where the Engine's locale says) ──
+  // Formatting (in the language the words are in; the week starts where the Engine's locale says)
   const formats = useMemo(() => {
     const make = (options: Intl.DateTimeFormatOptions) =>
       new Intl.DateTimeFormat(language, { ...options, timeZone: "UTC" });
@@ -299,7 +297,7 @@ export function RemindMe({ runKey, view, onOpenTracker, onOpenStory }: RemindMeP
     }
   };
 
-  // ── Moving through the grid ──
+  // Moving through the grid
   const moveTo = (day: string, focus: boolean) => {
     const year = yearOf(day);
     if (!isDayKey(day) || year < FIRST_YEAR || year > LAST_YEAR) return;
@@ -352,7 +350,7 @@ export function RemindMe({ runKey, view, onOpenTracker, onOpenStory }: RemindMeP
   for (let index = 0; index < cells.length; index += 7) weeks.push(cells.slice(index, index + 7));
   const weekdays = Array.from({ length: 7 }, (_, index) => addDays("2023-01-01", (weekStart + index) % 7));
 
-  // ── The selected day, and logging a start from it ──
+  // The selected day, and logging a start from it
   const selectedEvents = events.get(selected) ?? [];
   const canLog = cycle.enabled && dayNumber(selected) <= dayNumber(today);
   const isStart = cycle.starts.includes(selected);
@@ -365,7 +363,7 @@ export function RemindMe({ runKey, view, onOpenTracker, onOpenStory }: RemindMeP
     setNotKept((count) => (kept ? 0 : count + 1));
   };
 
-  // ── Coming up: the next two months, then the next predicted start ──
+  // Coming up: the next two months, then the next predicted start
   const ahead = eventsBetween(today, addDays(today, UPCOMING_DAYS), {
     ...sources,
     cycle: { ...cycle, enabled: false },

@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
 // Otome Forge: extra stories, unlocked by prestige past level 10 (#2025)
-// ──────────────────────────────────────────────
 // Past level 10 a love interest's affection keeps counting: every 300 is a prestige point, and every three points
 // unlock one extra story with him (SH/economy.ts prestigeOf, derived from his points, which are never capped; a choice
 // loss never takes an unlocked story back: affectionFloorOf). POST /runs/:run/prestige/:li writes the next one on the
@@ -13,7 +11,7 @@
 // reads the chapter again first, and with nothing new unlocked the latest one is returned, so two taps write one story.
 // #2615: its plan chooses the earlier chapters closest in meaning (long-term recall, S/story/canon.ts), by what he
 // wants, him, and how the previous chapter ended, among those every scene of it may know (shared, or his own), and
-// saves them (`recalled`), so each of its scenes sends exactly those. #2676 (the maintainer's, 2026-12-08): once the
+// saves them (`recalled`), so each of its scenes sends exactly those. #2676: once the
 // plan names its places, one the story has been to chooses them again, and that list is saved when it differs
 // (S/story/canon.ts recallAtPlaces).
 import type { Chapter, LiId } from "../../../../../client/src/features/otome-forge/shared/api-types.js";

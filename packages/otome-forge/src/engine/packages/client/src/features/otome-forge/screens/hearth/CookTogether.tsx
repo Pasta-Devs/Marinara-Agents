@@ -1,4 +1,3 @@
-// ──────────────────────────────────────────────
 // Otome Hearth: Cook together (#2542), a mini-game at her home with the guest who is there. Pick a dish, then five
 // steps, each a little game of its own (#2722): chop (tap the board), stir (circle the pot), season (hold to pour),
 // cook (the first game's timed press on a sweeping marker) and plate (carry the dish onto a sliding plate). Each step
@@ -8,7 +7,6 @@
 // faces, shown on him in the room above (the Hearth's own figure). During a rupture he says one of Home's cold lines
 // once, and nothing else: whether one stands, and his lines, come with the Hearth's view (GET /hearth), never from the
 // Games view, whose read queues drawings, other lines and kitten paints.
-// ──────────────────────────────────────────────
 // Play: every step has a pointer path, a keyboard path and a click with no pointer or key behind it (a screen reader),
 // its control takes focus as the step shows, and how it goes is said in words (the status line and the step list,
 // never colour alone). A step not begun within COOK_PRESS_SECONDS (plate: not finished within COOK_PLATE_SECONDS) is
@@ -110,7 +108,7 @@ const DRAG_PX = 6;
 /** Stir: the pointer counts from this share of the pot's width out from its middle, where the angle stops jumping. */
 const STIR_DEAD = 0.1;
 
-// ── Names, his lines and the sounds (literal keys, so the locale validator sees each one) ──
+// Names, his lines and the sounds (literal keys, so the locale validator sees each one)
 
 const DISH_KEYS: Record<CookDish, string> = {
   omelette: "ui.otomeForge.hearth.cookDishOmelette",
@@ -211,7 +209,7 @@ export interface CookReaction {
   line: string | null;
 }
 
-// ── What the steps share ──
+// What the steps share
 
 interface StepProps {
   plan: CookPlan;
@@ -304,7 +302,7 @@ function useStartedClock(done: boolean, reduced: boolean, seconds: number, judge
   return { barRef, begin };
 }
 
-// ── Chop: tap the board ──
+// Chop: tap the board
 
 function ChopStep({ plan, reduced, done, judge, say, cue, hintId, children }: StepProps) {
   const { t } = useTranslation();
@@ -368,7 +366,7 @@ function ChopStep({ plan, reduced, done, judge, say, cue, hintId, children }: St
   );
 }
 
-// ── Stir: circle the pot ──
+// Stir: circle the pot
 
 function StirStep({ plan, reduced, done, judge, say, hintId, children }: StepProps) {
   const { t } = useTranslation();
@@ -487,7 +485,7 @@ function StirStep({ plan, reduced, done, judge, say, hintId, children }: StepPro
   );
 }
 
-// ── Season: hold to pour ──
+// Season: hold to pour
 
 function SeasonStep({ plan, reduced, done, judge, say, hintId, children }: StepProps) {
   const { t } = useTranslation();
@@ -596,7 +594,7 @@ function SeasonStep({ plan, reduced, done, judge, say, hintId, children }: StepP
   );
 }
 
-// ── Cook: the first game's timed press ──
+// Cook: the first game's timed press
 
 function PressStep({ plan, reduced, done, judge, hintId, children }: StepProps) {
   const { t } = useTranslation();
@@ -678,7 +676,7 @@ function PressStep({ plan, reduced, done, judge, hintId, children }: StepProps) 
   );
 }
 
-// ── Plate: carry the dish onto the sliding plate ──
+// Plate: carry the dish onto the sliding plate
 
 function PlateStep({ plan, reduced, done, judge, say, hintId, children }: StepProps) {
   const { t } = useTranslation();
@@ -829,7 +827,7 @@ const STEP_GAMES: Record<CookStep, ComponentType<StepProps>> = {
   plate: PlateStep,
 };
 
-// ── A round's five steps ──
+// A round's five steps
 
 interface CookRoundProps {
   seed: number;
@@ -932,7 +930,7 @@ function CookRound({ seed, reduced, cue, onMoment, onDone }: CookRoundProps) {
   );
 }
 
-// ── The game: its intro, a round, and what the round paid ──
+// The game: its intro, a round, and what the round paid
 
 type Phase =
   | { kind: "intro" }

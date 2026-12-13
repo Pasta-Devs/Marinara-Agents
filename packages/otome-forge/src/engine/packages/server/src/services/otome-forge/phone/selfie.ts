@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
 // Otome Hearth: his selfie in his Messages thread (#2504), painted once, as a hangout's memento is
-// ──────────────────────────────────────────────
 // He sends one with [selfie] or [selfie: what it shows] in a message of his own thread (S/phone/replies.ts); it rides
 // on that message (`selfie`, S/phone/chat.ts). A reply to her saved while his world paints by itself holds it pending,
 // and the send route paints it right after it answers (paintSelfies); any other waits for the player's Paint:

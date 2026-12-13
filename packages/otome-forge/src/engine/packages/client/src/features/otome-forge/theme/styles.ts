@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
 // Otome Forge: the one stylesheet (frame, panels, controls), scoped under `.of-root`
-// ──────────────────────────────────────────────
 // client-entry.tsx injects it as one <style> while an Otome Forge element is on the page. The look comes from
 // `.of-root[data-look]` (tokens.ts); the stage sizes itself from the panel the Engine gives it (container queries), not
 // from the window, because the Engine may show its sidebar beside the tab. Motion is calm (400–700 ms) and all of it
@@ -915,7 +913,7 @@ ${R} .of-statements svg { margin-top: 2px; color: var(--of-champagne-text); }
 ${R} .of-debug-errors { display: flex; flex-direction: column; gap: 8px; margin: 0; padding: 0; list-style: none; }
 ${R} .of-debug-errors li { display: flex; flex-direction: column; gap: 2px; font-size: 0.8rem; }`;
 
-// Wish, the Wardrobe and the Album (M4). A wish arrives over the whole stage, always under the night sky (Midnight's
+// Wish, the Wardrobe and the Album. A wish arrives over the whole stage, always under the night sky (Midnight's
 // tokens, whatever the look), in its rarity's colour: silver 3★, violet 4★, gold 5★.
 const midnightTokens = () =>
   Object.entries(LOOK_TOKENS.midnight)
@@ -1816,7 +1814,7 @@ ${R} .of-quiz-answer { display: flex; align-items: center; gap: 10px; }
 ${R} .of-quiz-answer-name { flex: 1; min-width: 0; overflow-wrap: anywhere; }
 ${R} .of-quiz-alike { flex: none; font-size: 0.78rem; font-weight: 700; color: var(--of-text-soft); }`;
 
-// Moods: each music cue's scene, until M2b paints places. Midnight's are deep; Pearl's are light.
+// Moods: each music cue's scene, until places are painted. Midnight's are deep; Pearl's are light.
 const MOODS: Record<Look, Record<string, string>> = {
   midnight: {
     home: "radial-gradient(90% 60% at 18% 8%, rgb(230 201 138 / 0.42), transparent 62%), radial-gradient(80% 60% at 92% 72%, rgb(231 166 184 / 0.3), transparent 66%), linear-gradient(180deg, #3a2a4f 0%, #1d1633 58%, #120d24 100%)",
@@ -2295,7 +2293,7 @@ ${R} .of-log-line[data-voice="narration"] .of-log-said { color: var(--of-text-so
 ${R} .of-log-star { width: 34px; height: 34px; border: 0; background: transparent; color: var(--of-text-soft); }
 ${R} .of-log-star[aria-pressed="true"] { color: var(--of-champagne-text); }`;
 
-// Home (M3). The layers fill the whole stage, behind the top bar and the dock: .of-home is not positioned, so they
+// Home. The layers fill the whole stage, behind the top bar and the dock: .of-home is not positioned, so they
 // anchor to the stage body. Its grid keeps everything that takes a tap apart: the note across the top, the rail at the
 // inline start, and beside it the figure's cell with his nameplate under it. The figure stands in its cell (its art may
 // run on behind the rail, the nameplate and the dock), and his tap zones and pills never leave it, so nothing covers
@@ -3080,7 +3078,7 @@ ${R} .of-sticker-choice img { width: 100%; height: 100%; object-fit: contain; }
 ${R} .of-sticker-choice:hover { transform: scale(1.05); }
 @keyframes of-bubble-in { from { opacity: 0; transform: translateY(6px) scale(0.97); } to { opacity: 1; transform: none; } }
 @keyframes of-typing { 0%, 60%, 100% { transform: translateY(0); opacity: 0.4; } 30% { transform: translateY(-4px); opacity: 1; } }`;
-// M2b: painted places and story CGs, the Confrontation's stances and ending, voices in the backlog, routes and
+// Painted places and story CGs, the Confrontation's stances and ending, voices in the backlog, routes and
 // ruptures on the Story screen, and Settings → Audio.
 const PRESENTATION_RULES = `
 /* A painted place behind the scene, crossfading; the mood's colour still tints it through the vignette. */
@@ -3356,7 +3354,7 @@ ${R} .of-range:focus-visible::-webkit-slider-thumb { outline: 2px solid var(--of
 ${R} .of-range:focus-visible::-moz-range-thumb { outline: 2px solid var(--of-focus); outline-offset: 2px; }
 ${R} .of-range:disabled { opacity: 0.5; cursor: default; }`;
 
-// Remind Me (M6): the month and its hearts, the chosen day, what is coming up, the cycle and the player's birthday;
+// Remind Me: the month and its hearts, the chosen day, what is coming up, the cycle and the player's birthday;
 // the period tracker's settings; and the caring message in Home's Rough day window (#2587). A logged period day is a
 // filled heart on a rose wash, a predicted one an outlined heart on a dashed cell, so neither depends on colour.
 const REMIND_RULES = `
@@ -3570,7 +3568,7 @@ ${R} .of-guide-count {
   ${R} .of-guide-text { font-size: 0.88rem; line-height: 1.35; }
 }`;
 
-// Dates (M5): pick who to spend time with, the activities, today's capped rewards, and the plush shelf.
+// Dates: pick who to spend time with, the activities, today's capped rewards, and the plush shelf.
 const DATES_RULES = `
 /* Every love interest in rows that wrap, so the screen only ever scrolls down (a row that scrolled sideways also
    widened the whole page on a phone). */
@@ -3661,7 +3659,7 @@ ${R} .of-shelf-new {
 }
 ${R} .of-shelf-slot[data-new] .of-shelf-plush { animation: of-claw-land 760ms var(--of-ease) both; }`;
 
-// The Claw Machine (M5): the cabinet, the claw on its cable (driven by custom properties the game writes each frame:
+// The Claw Machine: the cabinet, the claw on its cable (driven by custom properties the game writes each frame:
 // --cx claw x, --cc cable 0–1, --co open 0–1, --ca swing angle, --gx landing guide; --px/--py a prize's place, and
 // --ax/--ay/--ar/--ao while it is carried), the turn pips, the cheer meter and the big buttons.
 const CLAW_RULES = `

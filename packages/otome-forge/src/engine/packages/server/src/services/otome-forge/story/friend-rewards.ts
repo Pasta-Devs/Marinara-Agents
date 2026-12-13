@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
 // Otome Hearth: what a friend gives at their rank-5 finale (#2458)
-// ──────────────────────────────────────────────
 // Once a friend's rank-5 story is read to its end:
 // - A look for her: the one their finale picked out (its plan's `look`), kept as a 4★ look of hers in the Wardrobe
 //   (`my-wardrobe-0-g<n>`, SH/wish.ts friendGiftItemId: n is their place among her friends), owned and new. It is

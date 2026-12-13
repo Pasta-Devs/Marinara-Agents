@@ -1,9 +1,7 @@
-// ──────────────────────────────────────────────
 // Otome Hearth: Tarot night (#2151), a Dates activity. Three cards of the Major Arcana, laid out with one love
 // interest as Past, Present and Future: they read the protagonist's cards ("reads-you", answering a question asked by
 // chip or in the player's own words), or the protagonist reads theirs ("you-read", picking one of three readings for
 // each card, voiced in the persona's voice, to which they react). Every reading pays within the day's caps.
-// ──────────────────────────────────────────────
 // Routes (S/routes/tarot.ts): GET /runs/:run/lis/:li/tarot → TarotView {open, deck}; POST /runs/:run/tarot {li, mode,
 // question?, picks} → TarotReadingView; POST .../tarot/:reading/answer {card, pick} → TarotAnswer (the first answer is
 // final); POST .../tarot/:reading/finish → {grants, starlight}; the deck's paint taps POST /runs/:run/art/tarot {li,
@@ -929,7 +927,7 @@ function Play({
 
   // Opened lines only: a card answered before (a reading picked up again) is never voiced twice. Remembered per step
   // rather than by remounting Play on each turn, so the spread stays mounted and a turned card's flip animates
-  // (Dottore on #2162).
+  // (#2162).
   const openedRef = useRef(new Map<number, boolean>());
   if (!openedRef.current.has(step)) openedRef.current.set(step, !answer);
   const opened = openedRef.current.get(step)!;
@@ -1159,7 +1157,7 @@ function CardDialog({
   );
 }
 
-// ── Styles: theme/styles.ts otomeForgeStyles() adds TAROT_RULES after READ_ME_RULES, whose classes this reuses. ──
+// Styles: theme/styles.ts otomeForgeStyles() adds TAROT_RULES after READ_ME_RULES, whose classes this reuses.
 
 const R = ".of-root";
 

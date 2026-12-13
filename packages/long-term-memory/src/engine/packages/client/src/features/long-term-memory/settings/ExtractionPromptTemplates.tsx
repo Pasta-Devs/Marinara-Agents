@@ -64,7 +64,7 @@ export function ExtractionPromptTemplates({
   const [editing, setEditing] = useState(false);
   // The mode whose "Edit instructions" opened the editor: a copy made there becomes that mode's active template.
   const [editingMode, setEditingMode] = useState<Mode | null>(null);
-  // Says what Create, Duplicate or Copy to edit just did (W11); any other action clears it.
+  // Says what Create, Duplicate or Copy to edit just did; any other action clears it.
   const [notice, setNotice] = useState("");
   const selectedTemplate =
     selected.kind === "custom" ? (value.promptTemplates.find((template) => template.id === selected.id) ?? null) : null;

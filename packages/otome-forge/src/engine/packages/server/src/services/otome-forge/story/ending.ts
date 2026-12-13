@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
 // Otome Hearth: End the Story (#2459)
-// ──────────────────────────────────────────────
 // Once every love interest stands at level 20 (the last bond rank), Story offers End the Story; nothing forces it.
 // POST /runs/:run/ending takes the next step, once at a time, through the run's foreground queue:
 // - no finale yet: the finale, a main chapter planned by P5 with its finale lines (S/story/chapters.ts planNextChapter

@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
 // Otome Hearth: long-term recall (0.19.0), each earlier chapter's original summary found again by meaning
-// ──────────────────────────────────────────────
 // The timeline (S/memory/timeline.ts) condenses everything before the newest main chapter's entry into one head, again
 // and again, so on a long story its opening is condensed three or four times over. Each chapter's original summary is
 // still saved (the kit's detail record, savedStory's `summaries`). This indexes those summaries by meaning, so a
@@ -27,11 +25,11 @@
 // - Choosing (`choose`, a chapter's plan, and #2615 P17 and the group chat's by their newest messages): the query's
 //   pieces are embedded and averaged, each candidate scores its best piece, and the best at RECALL_MIN_SIMILARITY or
 //   more are chosen, each with its score, closest first: RECALL_MAX of them, or (`max`, every candidate) as many as the
-//   caller fits in its room (#2615, the maintainer's, 2026-12-03: earlier chapters, and P17's and the group chat's
+//   caller fits in its room (#2615: earlier chapters, and P17's and the group chat's
 //   small memories, have no count of their own, only the tenth of the memory size recalled by meaning, SH/memory.ts
 //   memoryBudget's `recall`). No index, an index of another model, or no vectors chooses none, and the prompt is as it
 //   would be without this. Debug mode logs each candidate's score.
-// - #2676 (the maintainer's, 2026-12-08: memory by place, tied to recall by meaning and within its room): a choice may
+// - #2676 (memory by place, tied to recall by meaning and within its room): a choice may
 //   give a candidate a bonus (`boost`), added to its similarity before the floor and the order, which debug mode logs
 //   with the score. A plan gives PLACE_RECALL_BONUS to an earlier chapter set at one of its chapter's planned places
 //   (S/story/canon.ts recallText `places`); what it chose still goes only as far as recall's room holds.
@@ -59,13 +57,13 @@ import { inTimeline, savedStory } from "./timeline.js";
 /** The words in a piece the index embeds: the built-in MiniLM reads about 256 tokens, some 190 words. */
 export const RECALL_CHUNK_WORDS = 180;
 /**
- * The most a choice returns by default (the maintainer's, 0.19.0): #2430's small memories a scene or a plan chooses by
+ * The most a choice returns by default (0.19.0): #2430's small memories a scene or a plan chooses by
  * meaning, in the pool's own room. #2615: earlier chapters, and P17's and the group chat's small memories, take as many
  * as fit the tenth of the memory size recalled by meaning instead (RECALLED_MAX).
  */
 export const RECALL_MAX = 3;
 /**
- * #2615: the most earlier chapters a chapter saves (`recalled`, S/schemas/story.ts). No count of the maintainer's: the
+ * #2615: the most earlier chapters a chapter saves (`recalled`, S/schemas/story.ts). No fixed count: the
  * room decides (a tenth of the memory size, at most 3,000 tokens), and a chapter in detail takes at least 7 tokens for
  * its heading alone ("# Chapter 1 in detail: ", a title and a summary), so no list that fits the room is longer than
  * about 430. A choice of earlier chapters asks for every candidate close enough (`max`), never this.

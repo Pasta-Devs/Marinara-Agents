@@ -1,7 +1,5 @@
-// ──────────────────────────────────────────────
-// Otome Forge Settings → Privacy & data: where everything lives, in plain words (plan §1.9), and clearing what this
+// Otome Forge Settings → Privacy & data: where everything lives, in plain words, and clearing what this
 // device keeps: the setup draft, and every bit of the period tracker (Delete all cycle data, as on the Tracker tab)
-// ──────────────────────────────────────────────
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import {

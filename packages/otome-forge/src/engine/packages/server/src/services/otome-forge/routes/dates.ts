@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
-// Otome Forge: the date routes (plan M5 "Date Night"; #2303, dates won from Wish)
-// ──────────────────────────────────────────────
+// Otome Forge: the date routes (#2303, dates won from Wish)
 // GET  /runs/:run/dates                                         → DatesView
 // POST /runs/:run/dates/pulled {item, cast, herLook, gift?}     → {chapter: ChapterView, date: DateEntry, resumed}:
 //                                                               #2303, a date won from Wish with whoever she takes;

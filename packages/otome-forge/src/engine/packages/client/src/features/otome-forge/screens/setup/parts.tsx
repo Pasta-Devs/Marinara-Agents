@@ -1,7 +1,5 @@
-// ──────────────────────────────────────────────
 // Otome Forge: the form pieces the setup wizard, Settings and the bible editor share (text fields, choice cards,
 // pronouns, switches, connection pickers, lorebooks)
-// ──────────────────────────────────────────────
 // Every control is a native input with its own label, so keyboard and screen readers work as they do anywhere:
 // radio groups move with the arrow keys, switches toggle with Space.
 import { useId, type ReactNode, type Ref } from "react";
@@ -12,7 +10,7 @@ import { useOtomeProps } from "../../props";
 import { useLorebookOptions, type ConnectionOption } from "../../hooks/use-engine-resources";
 import { PRONOUN_MAX, type PronounChoice } from "./draft";
 
-// ── Text ──
+// Text
 
 interface TextFieldProps {
   label: string;
@@ -94,7 +92,7 @@ export function TextField({
   );
 }
 
-// ── Choice cards (a radio group of large cards) ──
+// Choice cards (a radio group of large cards)
 
 export interface Choice<T extends string> {
   value: T;
@@ -157,7 +155,7 @@ export function ChoiceCards<T extends string>({
   );
 }
 
-// ── Pills (a compact radio group) ──
+// Pills (a compact radio group)
 
 interface PillsProps<T extends string> {
   legend: string;
@@ -202,7 +200,7 @@ export function Pills<T extends string>({
   );
 }
 
-// ── Pronouns ──
+// Pronouns
 
 const PRONOUN_LABEL_KEYS = {
   she: "ui.otomeForge.setup.pronounsShe",
@@ -263,7 +261,7 @@ export function PronounPicker({ legend, value, onChange }: PronounPickerProps) {
   );
 }
 
-// ── Switch ──
+// Switch
 
 interface SwitchProps {
   label: string;
@@ -301,7 +299,7 @@ export function Switch({ label, hint, checked, onChange, disabled }: SwitchProps
   );
 }
 
-// ── Connection picker ──
+// Connection picker
 
 interface ConnectionSelectProps {
   label: string;
@@ -390,7 +388,7 @@ export function ConnectionSelect({
   );
 }
 
-// ── Lorebooks (#2637) ──
+// Lorebooks (#2637)
 
 interface LorebookPickerProps {
   /** The lorebooks' ids, in the order ticked. */

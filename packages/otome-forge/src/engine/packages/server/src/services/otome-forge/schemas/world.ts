@@ -1,8 +1,6 @@
-// ──────────────────────────────────────────────
 // Otome Forge: the `${R}:world` document (premise, mystery, web, content, images, connections, forge steps)
-// ──────────────────────────────────────────────
 // The mystery's truth and pieces and the web's secrets are the hidden story: toWorldView strips them before anything
-// reaches the client. `audio` and `places` (M2b) are read here so every normalized write keeps them; S/art and
+// reaches the client. `audio` and `places` are read here so every normalized write keeps them; S/art and
 // S/audio write them. `phoneDaily` (#2044) is S/phone/daily.ts's quota, and stays on the server too.
 import { normalizeOtomeAudio } from "../../../../../client/src/features/otome-forge/shared/audio.js";
 import { z, type ZodType } from "zod";
@@ -45,7 +43,7 @@ const CONNECTION_ID_MAX = 200;
 /** #2637: the most Engine lorebooks one story may use. */
 export const LOREBOOKS_MAX = 100;
 
-// ── Request input (POST /runs, POST /runs/:run/settings): strict, a bad value is a 400 ──
+// Request input (POST /runs, POST /runs/:run/settings): strict, a bad value is a 400
 
 const LimitLevelSchema = z.enum(LIMIT_LEVELS);
 const limitsShape = {} as Record<LimitId, typeof LimitLevelSchema>;

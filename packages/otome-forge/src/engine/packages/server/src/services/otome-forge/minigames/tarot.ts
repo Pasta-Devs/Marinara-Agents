@@ -1,7 +1,5 @@
-// ──────────────────────────────────────────────
 // Otome Hearth: Tarot night (#2151), a sixth Dates activity: three cards of the Major Arcana, as Past, Present and
 // Future, read with one love interest
-// ──────────────────────────────────────────────
 // A reading is `${R}:tarot:<id>` (TAROT_READING_ID). The player picks three of 22 face-down cards; the server shuffles
 // the Arcana (crypto) and takes the cards at the picked places, each upright or reversed by an even chance (drawCards).
 // One model call (the story connection, foreground lane) writes the whole reading in the world's language:
@@ -105,7 +103,7 @@ export const FIRST_TAROT = "tarot";
 export const FIRST_TAROT_TIMELINE = "first-tarot";
 const TEXT_MAX = 1200;
 
-// ── The reading document ──
+// The reading document
 
 export interface TarotReadingChoice {
   /** The protagonist's reading of the card, in their voice. */
@@ -266,7 +264,7 @@ export function toReadingView(reading: TarotReading): TarotReadingView {
   };
 }
 
-// ── The draw ──
+// The draw
 
 /**
  * The cards at the places the player picked, from a fresh shuffle of the 22 (Fisher–Yates with `random(max)`, an int
@@ -284,7 +282,7 @@ export function drawCards(
   return picks.map((pick) => ({ card: deck[pick]!, reversed: random(2) === 1 }));
 }
 
-// ── The reply ──
+// The reply
 
 export interface TarotReplyLine {
   line: string;
@@ -367,7 +365,7 @@ export function checkTarotReply(reply: TarotReply, mode: TarotMode): TarotReply 
   return { context, opening, cards, closing };
 }
 
-// ── What the Future card may hint at ──
+// What the Future card may hint at
 
 /** The latest main chapter completed (0 for none): the next one is the story's next step. */
 function latestMain(state: RunState): number {
@@ -734,7 +732,7 @@ export async function readTarot(deps: Pick<TarotDeps, "store">, runId: string, l
   return { open: open ? toReadingView(open) : null, deck: deckView(runId, deck, li) };
 }
 
-// ── Private memory ──
+// Private memory
 
 /** What they remember of a finished reading: who read whose cards, the question, each card and the closing. English. */
 export function tarotMemoryText(reading: TarotReading): string {

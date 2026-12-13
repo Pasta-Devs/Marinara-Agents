@@ -1,8 +1,6 @@
-// ──────────────────────────────────────────────
 // Otome Forge setup, step 2: content. Heat, Darkness, Lines & Veils and the image rating. Raising Heat to NSFW,
 // Darkness to Dark romance or the image rating above SFW asks for the 18+ confirmation first; lowering never asks.
 // The same controls serve Settings → Content and Settings → Images. The server enforces every rule again.
-// ──────────────────────────────────────────────
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { CloudMoon, Eclipse, Flame, HeartCrack, Lock, Moon, Plus, Sun, Trash } from "lucide-react";

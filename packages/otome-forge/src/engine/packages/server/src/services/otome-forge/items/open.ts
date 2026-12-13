@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
-// Otome Forge: an owned item's first open (plan M4 "First open"), the item as the client sees it, and couple sets
-// ──────────────────────────────────────────────
+// Otome Forge: an owned item's first open, the item as the client sees it, and couple sets
 // POST /runs/:run/items/:item/open is the one place an item's paid work starts, and it does each part once however many
 // times or tabs ask:
 // 1. Art (S/art/outfits.ts queueItemArt): a Memory's CG or a look, claimed in one revision-checked write of the item and
@@ -82,7 +80,7 @@ export function itemView(runId: string, item: Item, owned: boolean): ItemView {
   };
 }
 
-// ── Couple sets ──
+// Couple sets
 
 export interface CoupleRow {
   his: Item;
@@ -131,7 +129,7 @@ export async function dateCouples(deps: Pick<RouteDeps, "store">, runId: string)
   });
 }
 
-// ── The first open ──
+// The first open
 
 /**
  * POST /runs/:run/items/:item/open: an owned item's art and story, each started once (see the header). Resolves the

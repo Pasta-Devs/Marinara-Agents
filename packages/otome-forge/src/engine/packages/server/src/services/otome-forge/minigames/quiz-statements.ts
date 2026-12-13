@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
 // Otome Hearth: the personality quiz's starting statements (#2174)
-// ──────────────────────────────────────────────
 // 100 statements written for this package, after the themes of online kink, relationship and personality tests (never
 // their wording). Each has a stable id (its category's letter and number: a stored answer or score is keyed by it, so
 // an id is never reused or renumbered), a category, and `adult` for the ones about sex and kinks, which a story shows,

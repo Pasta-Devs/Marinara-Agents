@@ -1,11 +1,9 @@
-// ──────────────────────────────────────────────
 // Otome Hearth: the Album's Dates (#2303). The dates won on Wish's Dates banner, newest first: each with its stars, its
 // place and scenes, its premise, and who has been on it; Plan a date opens it in the date screen to choose who's
 // coming (C/screens/dates/DateNight.tsx, `{item}`). A date won and not looked at yet has a dot, and opening it lets it
 // go (useMarkSeen). Then the earlier evenings, Date Night's from before #2303: one not counted yet goes on (`{key}`),
 // a counted one reads again, each with its keepsake when one was painted. A won date shows its place (a 5★'s is its
 // banner's art; a 4★'s is painted on its first open), and one with no picture yet offers Paint it, as Wish does.
-// ──────────────────────────────────────────────
 // Route: GET /runs/:run/dates (S/routes/dates.ts), the same view the date screen reads.
 import { useTranslation } from "react-i18next";
 import { BookOpen, Heart, MapPin, Paintbrush, RotateCcw, Wine } from "lucide-react";
@@ -208,7 +206,7 @@ function DatePlacePaint({ item, view, actions }: { item: ItemView; view: RunView
   const again = images && datePlacePaintable(item) && paintWaits(item.art);
   const error = actions.errors[item.id];
   // A first open paints at once only without Ask before painting or prompt review; with either it only holds the
-  // paint for the next tap, so nothing is painting yet (Dottore, #2349). A tap on a held or failed one always paints.
+  // paint for the next tap, so nothing is painting yet (#2349). A tap on a held or failed one always paints.
   const paintsByItself = usePaintsByItself(view.world.images);
   if (item.art?.state === "pending")
     return (

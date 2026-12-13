@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
 // Otome Hearth: the Tarot deck's own art (#2151): one gold line-art emblem per Major Arcana card
-// ──────────────────────────────────────────────
 // What a card shows when nothing is painted (no image connection, or until its picture is ready): small path builders
 // composed into one stroke-only path per card, drawn in a 100×100 box (C/components/TarotCard.tsx places and colours
 // it). Pure: no DOM, no randomness, so a card always looks the same.

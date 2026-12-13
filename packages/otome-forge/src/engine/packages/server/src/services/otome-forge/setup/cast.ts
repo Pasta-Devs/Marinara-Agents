@@ -1,7 +1,5 @@
-// ──────────────────────────────────────────────
 // Otome Forge: the cast and the protagonist as setup reads them from the Engine, and the shapes P1's and P2's replies
-// take (plan M1 "Prompts")
-// ──────────────────────────────────────────────
+// take
 // Cards and personas are read through api.runtime.resources; a card love interest's canon is read for each request
 // (castOf, the kit's forgeHydrateStoryCharacters) and never saved. The setup prompts P1 (premise), P2 (world plan)
 // and P3 (bible) are in S/prompts.ts; their checks are here (P1, P2) and in S/setup/bible.ts (P3).
@@ -20,7 +18,7 @@ import { text } from "../schemas/common.js";
 
 const PREMISE_MAX = 2000;
 
-// ── Engine cards and personas, read through api.runtime.resources ──
+// Engine cards and personas, read through api.runtime.resources
 
 const EXAMPLE_DIALOGUE_MAX = 1500;
 
@@ -168,7 +166,7 @@ export async function withPersonaImageAppearance(
   }
 }
 
-// ── The cast as the prompts see it (S/prompts.ts castEntry introduces each one) ──
+// The cast as the prompts see it (S/prompts.ts castEntry introduces each one)
 
 /** A love interest and, for a card LI, the card's canon read for this request only. */
 export interface CastMember {
@@ -206,7 +204,7 @@ export async function castOf(
   });
 }
 
-// ── P1's reply: a premise suggestion (the prompt: S/prompts.ts premiseMessages) ──
+// P1's reply: a premise suggestion (the prompt: S/prompts.ts premiseMessages)
 
 export interface PremiseReply {
   premise: string;
@@ -220,7 +218,7 @@ export function normalizePremise(reply: PremiseReply): PremiseReply | string {
   return { premise };
 }
 
-// ── P2's reply: the world plan (the prompt: S/prompts.ts worldPlanMessages) ──
+// P2's reply: the world plan (the prompt: S/prompts.ts worldPlanMessages)
 
 export interface WorldPlanReply {
   title: string;

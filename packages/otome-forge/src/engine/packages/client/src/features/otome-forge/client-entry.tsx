@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
 // Otome Forge: the package client. The Engine mounts <marinara-capability-otome-forge view="browser"> in its Home tab.
-// ──────────────────────────────────────────────
 import { useEffect, useState } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { QueryClientProvider } from "@tanstack/react-query";

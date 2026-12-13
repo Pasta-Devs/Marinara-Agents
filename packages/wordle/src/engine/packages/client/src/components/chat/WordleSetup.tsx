@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
 // WordleSetup — today's Wordle (conversation mode)
-// ──────────────────────────────────────────────
 // Opened from the /wordle command or the natural-language launcher. Shows the
 // chat's results and streaks for today and lets the player pick which
 // characters race them for the word. Each chat has one word a day, and every

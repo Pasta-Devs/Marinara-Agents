@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
-// Otome Forge: the scene art routes (plan M2b "Art routes"): places, story CGs and their unlock
-// ──────────────────────────────────────────────
+// Otome Forge: the scene art routes: places, story CGs and their unlock
 // GET  /runs/:run/art/scene?key&i                          → SceneArt: the beat's places and CG with their paints, and
 //                                                            each love interest's ready faces (the reader polls it
 //                                                            while something is painting); in his 5★ look's
@@ -30,7 +28,7 @@
 // paint and answers with the record as left (`ready`, or `failed` with Retry). A tap on a ready image changes nothing,
 // and a second tap while one paints waits for that same paint, so no tap pays twice. An edited prompt keeps its
 // rating and adult tags. Automatic paints start from the beat writer (OtomeArt.queueScenePaints), never from here.
-// The looks' own art routes are M1's (routes/setup.ts).
+// The looks' own art routes are in routes/setup.ts.
 // A his-look5's first-wear scene (`story-<item>`, S/items/character-story.ts) is about that look, so he stands in it
 // there instead of the look he wears on Home, on every read of it, also after he wears another: its image (the item's
 // own art, so it shows the moment it is painted) cut out like every stage picture (free), and its faces only when a

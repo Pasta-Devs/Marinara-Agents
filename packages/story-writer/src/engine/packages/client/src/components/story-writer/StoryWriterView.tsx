@@ -1,7 +1,5 @@
-// ──────────────────────────────────────────────
 // Story Writer: the full-page view (stage, book, chapter bar, sticky note, action and quick bars, settings drawer,
 // prompt peek)
-// ──────────────────────────────────────────────
 import {
   useCallback,
   useEffect,
@@ -493,7 +491,7 @@ export function StoryWriterView({ capabilityProps }: { capabilityProps: Record<s
   const hideNote = () => {
     // The note unmounts with its hide button: focus held there goes to the action bar's toolbar, never to one of its
     // buttons, where the next Enter would write or stop a chapter. The toolbar, not the dock: in short landscape the
-    // dock is display: contents and has no box to focus (Dottore, #2364).
+    // dock is display: contents and has no box to focus (#2364).
     const hadFocus =
       document.activeElement instanceof HTMLElement && !!document.activeElement.closest(".sw-note-anchor");
     setNoteOpen(false);

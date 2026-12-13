@@ -1,4 +1,3 @@
-// ──────────────────────────────────────────────
 // Otome Forge: forging a world. The steps (world plan, one bible per love interest, then the cast's looks), Retry for
 // a step that failed (never retried by itself) with the reason it failed, and "Paint the cast (N images)": looks are
 // paid, so they wait for the player's tap. With "Review image prompts before sending" on, every paint (Retry too) shows
@@ -15,9 +14,8 @@
 // like any text step). Your cast starts with the protagonist's own card: their picture with Upload a picture, their
 // look's Repaint (or Retry) as its step has it, and their bible, which has no spoiler gate; a story without one shows
 // Create your bible there instead.
-// #2677 (the maintainer's, 2026-12-08): the Wardrobe repaints the same looks through the same art route, so a look's
+// #2677: the Wardrobe repaints the same looks through the same art route, so a look's
 // Repaint here reads the Wardrobe (and the other screens that show the look) again, as the Wardrobe's reads the cast.
-// ──────────────────────────────────────────────
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { useQueryClient } from "@tanstack/react-query";

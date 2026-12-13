@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
 // Otome Hearth: the rules the protagonist's bible keeps (#2570), shared by the server and the bible editor
-// ──────────────────────────────────────────────
 // The server is the authority: S/schemas/player.ts (PlayerBibleSchema) and S/setup/player-bible.ts (checkPlayerBible)
 // build on these and check every rule again. The editor checks the same rules before it saves, so the player sees
 // which one an edit breaks. A protagonist is always an adult; a backstory may still tell of their school years.

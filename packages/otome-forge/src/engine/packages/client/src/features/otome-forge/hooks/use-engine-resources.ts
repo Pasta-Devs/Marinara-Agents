@@ -1,7 +1,5 @@
-// ──────────────────────────────────────────────
 // Otome Forge: the Engine's connections, characters, personas and lorebooks, for setup and Settings (Story Writer's
 // pattern)
-// ──────────────────────────────────────────────
 // Rows are read defensively: the Engine stores flags as "true"/"false" strings, and older routes return arrays where
 // newer ones page. Characters are paged until `hasMore` clears.
 import { useQuery, type UseQueryResult } from "@tanstack/react-query";
@@ -124,7 +122,7 @@ export function useMusicFolders() {
   return { folders: query.data ?? [], ...loadState(query) };
 }
 
-// ── Backgrounds (#2147) ──
+// Backgrounds (#2147)
 
 export interface BackgroundOption {
   url: string;
@@ -168,7 +166,7 @@ export function useEngineBackgrounds() {
   return { backgrounds: query.data ?? NO_BACKGROUNDS, ...loadState(query) };
 }
 
-// ── Connections ──
+// Connections
 
 export interface ConnectionLists {
   text: ConnectionOption[];
@@ -259,7 +257,7 @@ export function defaultTextConnectionId(connections: ConnectionOption[]): string
   return (connections.find((connection) => connection.isDefault) ?? connections[0])?.id ?? "";
 }
 
-// ── Characters (paged) and personas ──
+// Characters (paged) and personas
 
 async function fetchCharacters(): Promise<PickerItem[]> {
   const items: PickerItem[] = [];
@@ -306,7 +304,7 @@ export function usePersonaOptions() {
   };
 }
 
-// ── Lorebooks (#2637) ──
+// Lorebooks (#2637)
 
 export interface LorebookOption {
   id: string;

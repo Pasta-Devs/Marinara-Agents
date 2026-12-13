@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
-// Otome Forge: premise suggestions, the forge's Retry and consent, and the art routes (plan M1 "Routes")
-// ──────────────────────────────────────────────
+// Otome Forge: premise suggestions, the forge's Retry and consent, and the art routes
 // POST /premise/suggest {language, connectionId, job?}                 → {premise}
 //   `job` (#2594): the Settings slot connectionId came from, "structured" (Planning) unless the wizard used Story's
 //   connection in its place; a provider failure names that slot.
@@ -14,7 +12,7 @@
 //                                                                        (the Engine's, for Settings → Images)
 // `owner` is "player" or "li:<li id>". The paint route is the explicit tap: it paints once and keeps an edited prompt's
 // safety tags. 0.47.1: it and the expressions route answer once their record is pending, and the paint goes on in the
-// background (the maintainer's request): the run view shows it painting, then `ready`, or `failed` with Retry (its
+// background: the run view shows it painting, then `ready`, or `failed` with Retry (its
 // step's, or Repaint expressions again). What is wrong before the paint starts (another paint of that look, no image
 // connection, a look not painted or reviewed against another one) is still the answer.
 import { z } from "zod";

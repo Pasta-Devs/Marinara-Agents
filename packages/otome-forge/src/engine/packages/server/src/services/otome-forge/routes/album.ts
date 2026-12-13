@@ -1,9 +1,7 @@
-// ──────────────────────────────────────────────
-// Otome Forge: the Album (plan M4 "Album"): only what is unlocked
-// ──────────────────────────────────────────────
+// Otome Forge: the Album: only what is unlocked
 // GET /runs/:run/album → AlbumView {cgs, memories, timeline, favorites, soundtrack, tells, stickers, photos, cards,
 //                                   kittens}
-// - cgs: story CGs once seen (M2b: POST .../art/cg/seen), each owned Memory's CG once painted, and couple sets' pair
+// - cgs: story CGs once seen (POST .../art/cg/seen), each owned Memory's CG once painted, and couple sets' pair
 //   portraits, newest first (the oldest at the bottom). The client saves an image through the Engine's
 //   services.imageDownloads.
 // - memories: the owned Memories, Moments and Snapshots in the order won, with how far each story has been read.
@@ -12,9 +10,9 @@
 // - soundtrack: each cue with its generated track, or null for the stock one; then the theme saved for each chapter the
 //   player has begun (S/audio/music.ts recordChapterTrack), in the Story screen's order. A chapter without one (an old
 //   run, or chapter themes off) is not listed.
-// - tells: per love interest, the tells she has learned to read: the mask tells Read Him taught (M5), and those of each
-//   secret of his she has learned (its truth is out, so what gave it away reads plainly now). The seed of the R2
-//   Dossier.
+// - tells: per love interest, the tells she has learned to read: the mask tells Read Him taught, and those of each
+//   secret of his she has learned (its truth is out, so what gave it away reads plainly now). The seed of a
+//   later Dossier.
 // - stickers (#2044): the protagonist's five, and each love interest's unlocked ones that are painted, or that wait for
 //   a tap to paint (S/art/stickers.ts albumStickers). Kept out of `cgs`, which Home's back layer reads.
 // - photos (#2087): the Photo Shoot's photos once painted, newest first (S/minigames/photo-shoot.ts albumPhotos), each
@@ -59,7 +57,7 @@ import { albumPhotos, listPhotos } from "../minigames/photo-shoot.js";
 const MEMORY_KINDS: ReadonlySet<Item["kind"]> = new Set(["memory5", "moment4", "snapshot3"]);
 
 /**
- * The tells she has learned to read of his: the mask tells Read Him taught (M5's `tellsLearned`, indexes into his mask
+ * The tells she has learned to read of his: the mask tells Read Him taught (`tellsLearned`, indexes into his mask
  * tells in the order learned), then each learned secret's tells.
  */
 export function learnedTells(unit: Pick<Unit, "bible">, liState: LiState): string[] {

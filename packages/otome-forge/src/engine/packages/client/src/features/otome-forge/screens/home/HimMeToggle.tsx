@@ -1,8 +1,6 @@
-// ──────────────────────────────────────────────
 // Otome Forge: who stands on Home, the love interest (by name, whatever their pronouns) or the player ("Me"). Two
 // native radios, so the arrow keys move between them. The whole name shows and an ellipsis cuts one too long: a first
 // word may be a title ("Lord", "Dr."), never their name.
-// ──────────────────────────────────────────────
 import { useId } from "react";
 import { useTranslation } from "react-i18next";
 import type { HomeShow } from "../../shared/api-types";

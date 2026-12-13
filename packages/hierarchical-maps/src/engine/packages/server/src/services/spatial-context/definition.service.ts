@@ -352,7 +352,7 @@ export function createSpatialContextService() {
      *  current-location CAS is deliberately skipped: a pure add cannot
      *  invalidate the party's position, and party movement does not bump the
      *  revision, so enforcing it would 409 concurrent-play callers for a
-     *  conflict that cannot exist (review finding). The revision CAS alone
+     *  conflict that cannot exist. The revision CAS alone
      *  still rejects every real definition race. On a shared-world-linked
      *  chat this stages the additions in the chat's pending draft, exactly
      *  like the editor — callers should heed sharedWorld.pendingChanges in
@@ -373,7 +373,7 @@ export function createSpatialContextService() {
       // Read the stored world directly rather than through get(): get() folds a
       // corrupt map and an unavailable linked world into definition:null, which
       // would mask them as "no map yet" here — the caller must see the same
-      // corrupt/shared-world errors the editor gets (review finding). update()
+      // corrupt/shared-world errors the editor gets. update()
       // re-checks all of this under the lock; this pre-read only classifies.
       const chat = await persistence.getChat(chatId);
       if (!chat) throw new SpatialContextServiceError("chat_not_found", "Chat not found.", 404);
@@ -422,7 +422,7 @@ export function createSpatialContextService() {
       // sortOrder and layerOrder continue each parent's sibling sequence, like
       // discover — layerOrder is REQUIRED for children of a "layers" parent,
       // and the caller has no field for it, so allocation here is what makes
-      // layered buildings reachable at all (review finding).
+      // layered buildings reachable at all.
       const nextSortOrder = new Map<string | null, number>();
       const takeSortOrder = (parentId: string | null): number => {
         if (!nextSortOrder.has(parentId)) {
@@ -474,7 +474,7 @@ export function createSpatialContextService() {
       // Parent checks across the FULL merged set, so a batch can build its own
       // subtree. Existence AND active status: the archive flow forbids active
       // children under an archived parent, and such a child would be
-      // unreachable in play (review finding).
+      // unreachable in play.
       for (const addition of additions) {
         if (addition.parentId === null) continue;
         const parent = byId.get(addition.parentId) ?? additionById.get(addition.parentId);
@@ -550,7 +550,7 @@ export function createSpatialContextService() {
         // skipCurrentLocationCas: the additive path never moves or removes the
         // current location, and get()'s clamped id lives in a different domain
         // than this raw snapshot id — comparing them could wedge a chat with a
-        // dangling snapshot permanently (review finding).
+        // dangling snapshot permanently.
         if (!options.skipCurrentLocationCas && input.expectedCurrentLocationId !== currentLocationId) {
           throw new SpatialContextServiceError(
             "spatial_current_location_stale",

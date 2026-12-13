@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
-// Otome Forge: the five faces (plan M2b "Expressions"), and the art service the beat writer calls
-// ──────────────────────────────────────────────
+// Otome Forge: the five faces, and the art service the beat writer calls
 // The kit's createForgeStoryExpressions paints, for each love interest who speaks in a beat, his five faces (SH/faces.ts:
 // tender, flustered, cold, hurt, angry) as edits of his look, in the background and in the image connection's low
 // lane, so places, CGs and taps go first; a new story's (the forge's, #2448) take the high lane, so each love interest's
@@ -8,7 +6,7 @@
 // marked pending before its first paid image and each face is filed as it lands; a failed set, or one a restart left
 // pending, is never repainted until expressions are turned on again after it (images.expressionsSince), and then only
 // its missing faces; turning expressions off parks the set as stopped before the next paid call. Only love interests
-// get faces in R1, so the cast holds no protagonist. Every face carries the world's image rating and an adult tag (S/prompts.ts expressionPrompt).
+// get faces, so the cast holds no protagonist. Every face carries the world's image rating and an adult tag (S/prompts.ts expressionPrompt).
 //
 // The kit builds one paint per unit; its client is made per run here, so each face's prompt reads that run's world
 // (rating, style) right before the call. createOtomeArt is created once per activation: queueExpressions after each
@@ -117,7 +115,7 @@ export interface OtomeArt {
   queueStickers?(runId: string, options: Omit<StickerQueueOptions, "active">): Promise<void>;
   /** A beat replaced by a rewrite or removed: deletes its CG's gallery image unless the album keeps it. */
   releaseBeatArt(runId: string, beat: Pick<Beat, "cg">): Promise<void>;
-  /** False once torn down: an item's paint (M4, S/art/outfits.ts) still waiting in its lane stops before its paid call. */
+  /** False once torn down: an item's paint (S/art/outfits.ts) still waiting in its lane stops before its paid call. */
   active(): boolean;
   /** Package teardown: queued faces and scene paints stop before their paid call. */
   dispose(): void;
@@ -127,7 +125,7 @@ interface ExpressionRun {
   world: World;
 }
 
-/** The base a love interest's faces are painted on: the look he wears (M4), else his portrait. */
+/** The base a love interest's faces are painted on: the look he wears, else his portrait. */
 const baseOf = (unit: Pick<Unit, "portrait" | "outfits" | "wornOutfit"> | null | undefined) =>
   unit ? wornLookUrl(unit) : "";
 

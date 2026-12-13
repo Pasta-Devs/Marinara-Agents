@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
 // Story Writer: painting a picture with the Engine's image connection, over loopback
-// ──────────────────────────────────────────────
 // The Engine has no package image API that takes a connection id (api.runtime.integrations.images needs the
 // connection's credentials), so the server calls the Engine's own routes on 127.0.0.1, as Otome Hearth does:
 // POST /api/characters/avatar-generation paints the prompt exactly as given (a prompt override, with debugMode, so the

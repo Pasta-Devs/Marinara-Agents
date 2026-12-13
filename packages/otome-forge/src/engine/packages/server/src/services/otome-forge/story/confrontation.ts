@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
-// Otome Forge: the Confrontation (plan M2b "Confrontation", P12; design "Mini-games": three rounds of argument)
-// ──────────────────────────────────────────────
+// Otome Forge: the Confrontation (P12: three rounds of argument)
 // A confrontation node is written in one call (P12, S/story/beats.ts writes it): an opening, three rounds of his lines
 // with four stances each (Press, Hold, Yield, Reveal), and three endings. The beat keeps the opening as its `segments`
 // and the rest as `confrontation`, which never reaches the client whole: toConfrontationView shows the rounds played
@@ -322,7 +320,7 @@ export function normalizeConfrontationReply(
     },
   };
   const cg = record(reply.cg);
-  // 0.50.0: the scene writer only marks the key image; its prompt is written from the scene (S/art/cg-writer.ts).
+  // 0.50.0: the scene writer only marks the key image; its prompt is written from the scene (S/art/cg.ts).
   // Only a mark with the segment it opens on is one: an empty {} or [], or an `at` of null, is no key image, and
   // pays for nothing.
   const at =
@@ -342,7 +340,7 @@ export function normalizeConfrontationReply(
   return body;
 }
 
-// ── What the client sees ──
+// What the client sees
 
 /** The game's spec: a Closer's, or a Confrontation's for any game stored without a kind. */
 export const climaxSpec = (game: Pick<Confrontation, "kind">) => CLIMAX[climaxOf(game)];
@@ -444,7 +442,7 @@ export function confrontationLines(beat: Pick<Beat, "segments" | "confrontation"
   ];
 }
 
-// ── Resolution ──
+// Resolution
 
 /** What the ending changes between them (first play, clamped when applied). */
 export function endingEffects(confrontation: Confrontation, liState: Pick<LiState, "trust">): Effect[] {

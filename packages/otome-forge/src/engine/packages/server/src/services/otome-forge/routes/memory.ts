@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
 // Otome Forge: story memory status and Retry (shown under Settings → Connections and Settings → Debug)
-// ──────────────────────────────────────────────
 // GET  /runs/:run/memory/status → {status}  the kit's memory status (phase ready | pending | stale | error, with its
 //                                           reason and counts); `error` is a failed summary, with the provider's own
 //                                           `message`, or Otome's own saying the model is too small (reason
@@ -17,7 +15,7 @@
 //                                           ready or failed (with its error), how many chapter summaries are indexed,
 //                                           and whether this Engine lets the story choose its embedding model
 // POST /runs/:run/memory/recall/retry → {status}  Retry indexing: indexes again at once, under foreground admission
-// GET  /runs/:run/memory/summaries → {summaries}  #2675 (the maintainer's, 2026-12-08): every saved summary the story's
+// GET  /runs/:run/memory/summaries → {summaries}  #2675: every saved summary the story's
 //                                           prompts may send (S/memory/timeline.ts savedSummaries), each chapter's with
 //                                           the chapter as the Story screen names it (SH/api-types.ts SavedSummaryView)
 // POST /runs/:run/memory/summaries {key, text} → {summaries}  saves the player's text for one, no pinning

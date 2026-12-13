@@ -1,7 +1,5 @@
-// ──────────────────────────────────────────────
 // Noodle: shared shell (left nav, mobile drawer, right rail slot, bottom nav)
 // Public Noodle timeline navigation.
-// ──────────────────────────────────────────────
 import { AtSign, Bell, Home, MoreHorizontal, Pencil, Search, Settings2, User, X } from "lucide-react";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import {

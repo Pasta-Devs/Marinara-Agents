@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
 // Otome Hearth: who a costume from the Shop is for (#2583)
-// ──────────────────────────────────────────────
 // The chooser a costume's Buy opens in the Shop (C/screens/wish/ShopPanel.tsx, which sends the purchase and shows its
 // outcome). "Who is it for?" is one radio group of the people the server lists (SH/costumes.ts ShopCostumeView): the
 // protagonist first ("You"), then each love interest in their accent colour. Someone who has it cannot be chosen, nor

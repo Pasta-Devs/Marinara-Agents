@@ -1,4 +1,3 @@
-// ──────────────────────────────────────────────
 // Otome Hearth: Home's guide (#2592). The question mark in Home's top bar opens it, and nothing else does: a short walk
 // through every button and option on Home, one at a time, in reading order: the top bar, his note, the figure, the
 // nameplate, the rail, then the dock. Each control carries `data-of-guide`, and a step whose control is not on the page
@@ -16,7 +15,6 @@
 // with no guide on it.
 // A tap or click anywhere outside the bubble is Next, on the stage or on the backdrop around it; Escape closes; the
 // arrow keys step; Tab stays in the bubble; focus sits on Next and goes back to the question mark on close.
-// ──────────────────────────────────────────────
 import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState, type KeyboardEvent } from "react";
 import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";

@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
 // Otome Forge: each love interest's accent colour
-// ──────────────────────────────────────────────
 // Before his portrait exists, his colour comes from a hash of his name (so two LIs rarely share one); once it exists,
 // the client picks it from the portrait and saves it (POST .../lis/:li/accent). Gallery URLs are same-origin, so the
 // canvas is never tainted.

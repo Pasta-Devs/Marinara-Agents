@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
 // Otome Hearth: her friends join the story (#2458, part 1)
-// ──────────────────────────────────────────────
 // POST /runs/:run/friends writes one friend: someone she has met (a side character who spoke in a scene, S/story/
 // side-cast.ts, with the Engine card the player picks, none, or by default the one their name matches), one of the
 // player's cards, or someone new from a name and notes. A card already linked to a love interest or friend is refused.

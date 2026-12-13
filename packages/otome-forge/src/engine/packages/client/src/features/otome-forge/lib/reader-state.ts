@@ -1,8 +1,6 @@
-// ──────────────────────────────────────────────
 // Otome Forge: the reader's pure logic. A beat's mainline with each picked option's selection and branch spliced in,
 // the choice waiting at a line, which lines were read before (skip-read), who is on stage with which face, how long
 // Auto waits, and whose rupture holds a route chapter.
-// ──────────────────────────────────────────────
 // Choices follow the kit (player-choices-client.mjs): first play is canon. A big choice, once made, is kept on every
 // read. A small choice picked on an earlier read is offered again on a replay, so its branches can be seen with no
 // state change; on a resumed first read its canon pick is kept. An eased-off beat shows what the server's canon keeps:
@@ -183,7 +181,7 @@ export function confrontationBeat(view: ConfrontationView): BeatView {
   return { ...beat, segments, choices, choiceCanon };
 }
 
-/** What the beat route answers: the beat, and a Confrontation node's stance game beside it (M2b). */
+/** What the beat route answers: the beat, and a Confrontation node's stance game beside it. */
 export type BeatResponse = { beat?: BeatView; confrontation?: ConfrontationView };
 
 /** The reader's beat for a route's answer; a Confrontation becomes a beat of stances, its view kept beside it. */

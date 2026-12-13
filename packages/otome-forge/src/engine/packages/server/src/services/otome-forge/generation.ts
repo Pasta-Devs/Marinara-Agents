@@ -1,7 +1,5 @@
-// ──────────────────────────────────────────────
 // Otome Forge: the generation core. Every model call that expects JSON goes through generateJson, and so does a call
 // that asks for its own plain-text shape (`parse`, the personality quiz's lines, S/minigames/quiz.ts).
-// ──────────────────────────────────────────────
 // 1. Connection: the request's own, else world.connections[job], else world.connections.narration; none is a 503.
 // 2. Model: runtime.languageModels.resolveForRequest({connectionId}).
 // 2b. Lore (#2637): with world.lorebookIds, a prompt with a WORLD block gets their entries as readStoryLore reads them
@@ -25,7 +23,7 @@
 // 4. Log: logOtomePrompt (debugOverride in debug mode, `redact` strings replaced). In debug mode the reply's prompt
 //    cache use is logged too, when the provider reports it. `redact` covers Otome's own prompt log only: with
 //    DEBUG_AGENTS on, or a debug log level, the Engine's providers log the request in full, the care line included.
-// 5. Call: chatComplete with the reply's output size alone (the maintainer's rule): no temperature, no JSON mode, no
+// 5. Call: chatComplete with the reply's output size alone: no temperature, no JSON mode, no
 //    other sampling or reasoning setting, so what the connection saves (its temperature, its reasoning effort) is what
 //    the Engine sends, and nothing of Otome's stands in for what it leaves unset. Whether anything is cached is the
 //    connection's call too (Engine #10159): with its Enable prompt caching off nothing is cached and the marks are
@@ -508,7 +506,7 @@ export async function generateJson<T extends object>(
   throw failure;
 }
 
-// ── Foreground lane: one serial queue per run ──
+// Foreground lane: one serial queue per run
 
 const queues = new Map<string, Promise<unknown>>();
 

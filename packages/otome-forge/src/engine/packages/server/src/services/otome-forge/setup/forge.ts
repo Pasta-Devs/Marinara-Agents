@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
-// Otome Forge: the forge job that turns a new world's setup into a playable world (plan M1 "Forge job")
-// ──────────────────────────────────────────────
+// Otome Forge: the forge job that turns a new world's setup into a playable world
 // Steps: `player-bible` (#2570: the protagonist's own bible, S/setup/player-bible.ts; a world begun before 0.54.0 has
 // no such step and forges as it always did), `world-plan`, then `bible:<li>` for each love interest, then (with an
 // image connection) `paint:<li>` and `paint:player`. A new world paints them by itself once the text steps are
@@ -27,7 +25,7 @@
 // connection refused (S/art/paint.ts paintClaimed), whose paint record keeps them too.
 // Once every bible is done, the personality quiz's love-interest answers are queued as one background call (#2174,
 // S/minigames/quiz.ts); the story never waits for it, and the quiz asks again for whatever is still missing.
-// #2680 (the maintainer's, 2026-12-08): a card love interest whose look fails to paint stands in his card's sprites from
+// #2680: a card love interest whose look fails to paint stands in his card's sprites from
 // the next read (S/art/engine-art.ts), which makes his paint step done (withEngineSteps); paintWithStep forgets the
 // owner's Engine look on a failure so that read looks at his card again.
 import type {
@@ -178,7 +176,7 @@ export function withEngineSteps(
   };
 }
 
-// ── Jobs and owners alive in this process ──
+// Jobs and owners alive in this process
 
 const textJobs = new Map<string, number>();
 const paintJobs = new Map<string, number>();
@@ -226,7 +224,7 @@ export async function forgeSettled(runId: string): Promise<void> {
   await runForeground(paintLane(runId), async () => undefined);
 }
 
-// ── The world document ──
+// The world document
 
 const stepOf = (world: World, id: string) => world.forge.steps.find((step) => step.id === id);
 
@@ -313,7 +311,7 @@ export async function settleForge(deps: ForgeDeps, runId: string): Promise<World
   return updateWorld(deps, runId, (current) => settled(current, runId));
 }
 
-// ── Text steps ──
+// Text steps
 
 /** Runs one text step if it is still pending: running, then `write` (which marks it done), or failed. */
 async function runTextStep(deps: ForgeDeps, runId: string, stepId: string, write: () => Promise<void>) {
@@ -500,7 +498,7 @@ export function startForge(deps: ForgeDeps, runId: string, { debugMode }: { debu
   scheduleText(deps, runId, debugMode);
 }
 
-// ── Paint steps ──
+// Paint steps
 
 /**
  * Paints the owner's look after an explicit tap, keeping its forge step (when the world has one) in step: running,
@@ -634,7 +632,7 @@ export async function settlePlayerPaint(deps: ForgeDeps, runId: string): Promise
   });
 }
 
-// ── Retry and consent (the forge routes) ──
+// Retry and consent (the forge routes)
 
 /** Sends a failed step back to its queue. 404 for an unknown step, 409 `conflict` unless it failed. */
 export async function retryForgeStep(

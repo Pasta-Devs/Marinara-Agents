@@ -1,4 +1,3 @@
-// ──────────────────────────────────────────────
 // Otome Hearth: places from the player's own backgrounds (#2712). With Settings → Images "Use my backgrounds"
 // (world.images.library) on, a place a beat names for the first time takes the background in the Engine's library (the
 // player's and Game Assets', as chooseBackground offers them) closest to it in meaning, and nothing is painted. The
@@ -9,7 +8,6 @@
 // ponytail: the backgrounds' vectors are kept in this process only (by model, url and text, VECTORS_MAX at most), so
 // after a restart the first new place embeds the library again and, past the wait, is matched by words. The upgrade
 // path is a stored index like the recall index's.
-// ──────────────────────────────────────────────
 import type { World } from "../../../../../client/src/features/otome-forge/shared/api-types.js";
 import { chapterScore, embedAll, embedBatches, embeddingHost, queryDeadline } from "../memory/recall-index.js";
 import { imagesOf, type ArtDeps } from "./paint.js";

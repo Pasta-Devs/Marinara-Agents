@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
 // Otome Hearth: the allow-list a love interest's model-drawn plush SVG must pass (#1954)
-// ──────────────────────────────────────────────
 // A model writes the SVG (S/minigames/plush.ts), so it never reaches a browser as written. sanitizePlushSvg rebuilds it
 // from tokens: only the shapes in ELEMENTS, only the attributes in ATTRIBUTES, each value matching its pattern (numbers,
 // path data, #rrggbb or a colour name, translate/rotate/scale), with no text, entities, URLs, ids, styles, scripts,

@@ -211,7 +211,7 @@ export function upscaleNearest(image: Rgba, factor: number): Rgba {
   return out;
 }
 
-// ---- Animation strips: the three frames each form shows (rest and two squash/stretch or lean poses) ----
+// Animation strips: the three frames each form shows (rest and two squash/stretch or lean poses)
 
 /** The first and last rows holding any pixel, or null for an empty frame. */
 const rowSpan = (frame: Rgba): { top: number; bottom: number } | null => {
@@ -359,7 +359,7 @@ export function stripImage(frames: Rgba[], scale = FORM_SCALE): Rgba {
   return upscaleNearest(row, scale);
 }
 
-// ---- Palette ----
+// Palette
 
 /** Solid pixels with at least two solid neighbours (of eight): a lone speck is not part of the drawing. */
 const solidMask = (frame: Rgba): Uint8Array => {
@@ -483,7 +483,7 @@ export function reducePalette(frames: Rgba[], colours = FORM_COLOURS): Rgba[] {
   });
 }
 
-// ---- Reading a sheet of drawings ----
+// Reading a sheet of drawings
 
 /** The spans of consecutive non-zero entries, where a hole of more than `gap` entries ends a span; spans shorter than `minLen` are dropped. Spans are [start, end). */
 const runs = (counts: ArrayLike<number>, gap: number, minLen: number): [number, number][] => {
@@ -840,7 +840,7 @@ const frameOf = (strip: Rgba, index: number): Rgba => {
   return frame;
 };
 
-// ---- Blinking ----
+// Blinking
 
 /** Where a figure's eyes may be, as fractions of its drawing's height from the top: under the top of the hair,
  *  above the chin of a head about a third of its height. */

@@ -715,7 +715,7 @@ export default function MemorySettings({
   );
   const sharingRows = Object.entries(globalForm.longTermMemoryPackageAccess);
   // ponytail: only the Agents this version knows can be added until the Engine lists every installed Agent that
-  // reads memories (scratch/issues/engine-ltm-installed-agents.md); without the installed list, offer all of them.
+  // reads memories; without the installed list, offer all of them.
   const addableAgents = LTM_PACKAGE_AGENTS.filter(
     (id) =>
       !(id in globalForm.longTermMemoryPackageAccess) &&
@@ -1166,7 +1166,7 @@ export default function MemorySettings({
               {localizeUi("ui.longTermMemory.memorysettings.sharingEmpty")}
             </p>
           )}
-          {/* ponytail: a plain disclosure list until bundle 7 item 3's shared picker replaces it. */}
+          {/* ponytail: a plain disclosure list until a shared picker replaces it. */}
           <div className="space-y-1">
             <Button ref={addAgentRef} aria-expanded={addAgentOpen} onClick={() => setAddAgentOpen((open) => !open)}>
               <Plus aria-hidden="true" size="0.875rem" />

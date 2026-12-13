@@ -1,7 +1,5 @@
-// ──────────────────────────────────────────────
 // Otome Forge: love interests ask the protagonist on dates (#2424), Settings → Connections' "Date invitations each
 // week" (world.dateInvites, 0 to DATE_INVITES_MAX; absent or 0, the default, is off)
-// ──────────────────────────────────────────────
 // - The daily messages' heartbeat (POST /runs/:run/phone/due) answers for it too (inviteDue), by their own rule
 //   (S/phone/daily.ts dailyDecision with `week`): a quota per local week from Monday, on world.inviteWeekly, attempts
 //   spread over the week (7 days / the limit apart, or the number met if that is smaller) and never past the next
@@ -10,7 +8,7 @@
 // - Who may ask: a love interest she has met, whose thread is not open, busy, being remembered (0.47.1) or waiting on
 //   her message, who holds no grievance with her (#2156: his dates wait) and has no invitation of his still waiting, of
 //   either kind.
-// - Who asks: the one she has spent the least time with (the maintainer's, 2026-11-20): the fewest scenes with him in
+// - Who asks: the one she has spent the least time with: the fewest scenes with him in
 //   the main story and Character Stories she finished in the last 7 days (main, route and repair chapters, item and
 //   bond stories, extra stories; never a date or his side, where she is not), a tie going to the one she was with
 //   longest ago, then cast order. The job orders them once it is admitted, so the heartbeat reads no chapter.
@@ -215,7 +213,7 @@ async function writeInvite(
   }
 }
 
-// ── Accepting: the date he asked her on ──
+// Accepting: the date he asked her on
 
 /** POST /runs/:run/dates/invited's body: his invitation (his message's id), her look, and a gift she brings. */
 export interface InvitedDateInput {

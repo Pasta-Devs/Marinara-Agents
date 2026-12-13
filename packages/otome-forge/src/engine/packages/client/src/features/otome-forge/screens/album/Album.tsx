@@ -1,4 +1,3 @@
-// ──────────────────────────────────────────────
 // Otome Forge: the Album. CGs (newest first: story CGs once seen, Memories' CGs once painted, pair portraits), chat
 // stickers (#2044: the protagonist's five and each love interest's unlocked ones, and (#2477) each friend's, cut out),
 // Kitty Cards' kittens (0.36.0: hers and each love interest's once painted and cut out, each to save or repaint), Photo
@@ -9,7 +8,6 @@
 // or audio: a Memory without art shows a quiet card in their colour, and a Tarot card without its picture our own
 // emblem.
 // 0.36.0: the tabs start from Memories, Dates and CGs, and it opens on Memories.
-// ──────────────────────────────────────────────
 // Route (S/routes/album.ts): GET /runs/:run/album → AlbumView. An unopened Memory is opened here as anywhere else.
 // 0.21.0: a Memory, Moment or Snapshot won from Wish and not looked at yet has a dot, and so does the Memories tab; opening
 // it (from Memories or the Love Timeline) lets it go (useMarkSeen).

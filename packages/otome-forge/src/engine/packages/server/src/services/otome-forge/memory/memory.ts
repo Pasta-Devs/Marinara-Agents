@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
-// Otome Forge: private story memory (plan M2a "Memory", design: Private memory)
-// ──────────────────────────────────────────────
+// Otome Forge: private story memory
 // The kit's createForgeStoryMemory, wired to Otome's documents and generation core:
 // - `${R}:memory` holds the kit's store (records, overview, checkpoints, status), revision-checked. A write for a run
 //   that no longer exists is refused, and one that lands just after the run's delete is removed again.
@@ -16,7 +14,7 @@
 //   (S/memory/timeline.ts savedStory), in every phase, and sends each chapter the timeline does not cover by its
 //   summary, or in full while it has none (S/story/canon.ts recallText). From recall it takes the recall pool, the
 //   phase and whether the memory lags, which queues the upkeep.
-// - No context-size gate (the maintainer's, 2026-11-04): whenever a connection can run the memory job, memory runs and
+// - No context-size gate: whenever a connection can run the memory job, memory runs and
 //   sends each request as it is, the summary prompt and the chapter. A model whose context is too small fails at its
 //   provider: that is a failed summary, status `error` with the provider's own `message`, and it waits for Retry. A
 //   model that reports a context too small for even the smallest piece of a summary (or of a condensing) fails the
@@ -33,7 +31,7 @@
 //   system message with the `summary` content contract and SUMMARY_WORDING, an overview fold's with OVERVIEW_WORDING
 //   too: the overview is the story's timeline told as a recollection, which "What happened so far…" shows as written
 //   (0.6.19). An overview saved before that is read as none, so the next maintenance folds it again (OVERVIEW_STYLE).
-//   The knowledge boundary is left out: the summarizer writes no character's words (plan §1.7).
+//   The knowledge boundary is left out: the summarizer writes no character's words.
 // - The player's Retry (maintain's `retry`) is their own request, so its job runs under foreground admission
 //   (S/background-queue.ts): it runs at once even while they read, and status gives its outcome, done or failed again.
 //   Under background admission it waited for a connection idle for 30 s, which while the player reads may be never,
@@ -51,11 +49,11 @@
 //   time), else in one call: the timeline it condenses is bounded by its ceiling. Its size never follows the model's
 //   context: the kit is given a fixed context (MEMORY_CONTEXT) for every job a connection can run, so its budget only
 //   bounds a timeline that keeps failing to condense.
-// - #2571, the memory size (the maintainer's, 2026-12-01): the player chooses how many tokens of each story prompt
-//   memory may use (`World.memoryTokens`, Settings → Connections; SH/memory.ts memoryBudget splits it). #2614 (the
-//   maintainer's, 2026-12-03): 65% is the story so far (three quarters before): the timeline is condensed once it
+// - #2571, the memory size: the player chooses how many tokens of each story prompt
+//   memory may use (`World.memoryTokens`, Settings → Connections; SH/memory.ts memoryBudget splits it). #2614: 65% is
+//   the story so far (three quarters before): the timeline is condensed once it
 //   passes it, its head is asked for and checked at `foldWords`, the condensing call's reply room grows with a longer
-//   head (and so does the room each call must leave on a small context). Strict (the maintainer's, 2026-12-03): the
+//   head (and so does the room each call must leave on a small context). Strict: the
 //   story so far is measured as the storyline chapters' prompts send it, the last Character Story and the home scenes
 //   not covered yet beside the timeline and its tags (S/story/canon.ts storyMeasure, `measureOf`), and a condensing
 //   keeps no more of the newest summaries whole than fit there beside a head at its longest (S/memory/timeline.ts
@@ -91,8 +89,8 @@
 //   saved `ids` keep them, as they keep the rest. No index, no embedding model or none close enough: the pool as before.
 //   A prompt that caches the pool while its query changes from call to call (P17 and the group chat's, whose query is
 //   the newest messages) asks for them `apart`: the pool stays the newest alone, the same through a conversation, and
-//   the ones chosen it leaves out come back beside it (`pinned`), for the prompt to send after its cached part. #2615
-//   (the maintainer's, 2026-12-03): every one close enough, closest first with its score, for S/story/canon.ts to fit
+//   the ones chosen it leaves out come back beside it (`pinned`), for the prompt to send after its cached part. #2615:
+//   every one close enough, closest first with its score, for S/story/canon.ts to fit
 //   in the tenth of the size recalled by meaning (SH/memory.ts memoryBudget's `recall`), ranked with the earlier
 //   chapters chosen by the same messages; the pool keeps its whole quarter. The wait for the query's
 //   vectors is capped (S/memory/recall-index.ts queryDeadline), whatever the embedder does with its signal, and P17 and
@@ -104,8 +102,8 @@
 //   text alone, so each small memory's text names who did what. A letter left at her home is the one that does not
 //   (it is his own words to her, and only its title says so): such a prompt's pool leaves letters out.
 // - A Character Story, Moment or first-wear beat (also the kit's `character-story`, a `story-<itemId>` chapter) joins
-//   the timeline in story order, as a route chapter does, titled and summarized as private to its love interest (the
-//   maintainer's, 2026-11-03: love interests must know what happened in them; as recalls they were often left out).
+//   the timeline in story order, as a route chapter does, titled and summarized as private to its love interest (love
+//   interests must know what happened in them; as recalls they were often left out).
 //   The Home note, Read Him and Read Me carry no timeline, so they ask for them as recalls too (`ownStories`). The
 //   storyline chapters' plans and scenes also get the last one beside the timeline, whoever is in them, by its summary
 //   or in full while it has none, under a heading that says it is private between the protagonist and its love
@@ -117,7 +115,7 @@
 // - Every summary and condensing call gets at least 10240 tokens of reply room for thinking models (the connection's
 //   own cap when it is lower); a chapter too long for the context the memory model reports is summarized in pieces
 //   (fitsSummary), and one for a model that reports none goes whole.
-// - #2673 (the maintainer's, 2026-12-08), promises and plans: a chapter's summary, each piece of it, also reports right
+// - #2673, promises and plans: a chapter's summary, each piece of it, also reports right
 //   after the romantic firsts the promises and plans made in it between a love interest and the protagonist and which
 //   open ones it keeps or breaks (S/prompts.ts promisesAsk, measured by fitsSummary with the rest), in the same call.
 //   It is shown by id only the newest open ones it may close (closablePromises, at most RECENT_LEDGER): all of its own
@@ -126,7 +124,7 @@
 //   before the next piece is asked (recordPromises) in `ledgers.promises` (S/schemas/state.ts); one made in his own
 //   chapter is his alone, as its ledger lines are (S/prompts.ts knownRows). A chat source has no summary call, so
 //   Messages never record one.
-// - #2675 (the maintainer's, 2026-12-08), the player's own words: Settings → Connections saves a summary the player
+// - #2675, the player's own words: Settings → Connections saves a summary the player
 //   edited (`edit`, S/memory/timeline.ts editedSummary), no pinning. A record is never summarized again and the kit's
 //   keepFirstCanon keeps its fingerprint, which the edit leaves alone, so a chapter's edit stands through every upkeep,
 //   Retry and rebuild of the timeline (a rebuild folds the records as saved); Otome never replaces a completed
@@ -222,7 +220,7 @@ import {
 } from "./timeline.js";
 
 /**
- * The reply room of every summary and condensing call (the maintainer's rule): thinking models reason before they
+ * The reply room of every summary and condensing call: thinking models reason before they
  * write, so this is never sized from the summary's word limit, which the prompt states.
  */
 const SUMMARY_OUTPUT_TOKENS = 10240;
@@ -521,7 +519,7 @@ export type OtomeRecallResult = Omit<ForgeRecallResult, "recent"> & {
 /**
  * readMemorySources, kept per run until the store writes anything. The kit reads every source before each paid summary
  * piece and twice per recall; on a 20-chapter world one read is ~300 documents and 2.5 MB, and a first summary pass
- * made ~300 of them (M7 probe). Sources come only from documents the store writes, so while its version has not moved
+ * made ~300 of them. Sources come only from documents the store writes, so while its version has not moved
  * since a read began, that read is still current.
  * ponytail: any write drops every run's sources, and a change made around the store (a profile restore) shows after
  * the next write. A source that already has a record keeps that first record (the kit's keepFirstCanon); only canon
@@ -560,7 +558,7 @@ export function createOtomeMemory({
   /** Why each run's summary failed this round (the call's own message, or tooSmall), for the kit's next error status. */
   const failures = new Map<string, { message: string; reason?: string }>();
   /**
-   * 0.34.3 (the maintainer's): a condensing's last reply, kept by run and by what it was condensed from, so a Retry
+   * 0.34.3: a condensing's last reply, kept by run and by what it was condensed from, so a Retry
    * after a failed shortening goes on from that reply instead of condensing again. Kept only until the server restarts.
    */
   const condenseDrafts = new Map<string, { from: string; head: string }>();
@@ -869,11 +867,11 @@ export function createOtomeMemory({
   }
 
   /**
-   * `head`, a condensed head written from `from`, within the run's head length (headTokens of `foldWords`). 0.34.2 (the
-   * maintainer's): one over it goes back alone, told how many words to cut, up to SHORTEN_PASSES times, each from the
+   * `head`, a condensed head written from `from`, within the run's head length (headTokens of `foldWords`). 0.34.2: one
+   * over it goes back alone, told how many words to cut, up to SHORTEN_PASSES times, each from the
    * last one's reply. Still over, it fails the condensing, so a copied-out timeline is never saved in place of a
    * condensed one. The last reply is kept (condenseDrafts) until one fits, so a Retry goes on from it (0.34.3).
-   * #2614 (the maintainer's, 2026-12-03): a wordy Memory model's condensing no longer saves nothing when one of its
+   * #2614: a wordy Memory model's condensing no longer saves nothing when one of its
    * replies (the first or a shortening) still makes the timeline shorter (`keeps`): the shortest is returned, logged,
    * and the timeline is saved with it, over its length (S/memory/timeline.ts `triedAt`). A copied-out timeline is
    * never shorter, so it still fails.
@@ -1190,7 +1188,7 @@ export function createOtomeMemory({
           signal: deadline.signal,
         }),
       );
-      // #2615 (the maintainer's, 2026-12-03): apart, every one chosen the pool left out comes back, closest first with
+      // #2615: apart, every one chosen the pool left out comes back, closest first with
       // its score, for the caller to fit in the room of what is recalled by meaning (a tenth of the memory size, ranked
       // with its earlier chapters, S/story/canon.ts), and the pool keeps its whole quarter. Otherwise they share the
       // pool's room, as before.

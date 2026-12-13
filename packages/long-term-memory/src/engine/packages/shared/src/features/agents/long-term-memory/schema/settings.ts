@@ -17,8 +17,8 @@ import {
 import { LTM_CHAT_READ_FROM } from "../runtime-settings.js";
 
 // ponytail: the host cannot list the installed Agents that use memories, so the migration from the two global
-// switches knows only these. Upgrade path: the Engine tells LTM which installed Agents can use it (Engine issue
-// draft scratch/issues/engine-ltm-installed-agents.md); then the migration and "Add Agent" use that list.
+// switches knows only these. Upgrade path: the Engine tells LTM which installed Agents can use it; then the migration
+// and "Add Agent" use that list.
 export const LTM_PACKAGE_AGENTS = ["slurp2", "noodle"] as const;
 // ponytail: the Engine does not tell a service who calls it, so `caller` is self-reported and any package
 // can name itself "slurp2". The list only keeps unknown names out; a package that lies still needs the user's

@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
-// Otome Forge: Date Night's shapes and numbers (plan M5 "Date Night"), shared by the server and the client
-// ──────────────────────────────────────────────
+// Otome Forge: Date Night's shapes and numbers, shared by the server and the client
 // A date is a chapter `date-<n>` of kind "date": a place, the looks they wear, beats of choices that the love interests
 // on it score against their likes and dislikes, and an outcome from the total over the first-play picks. Every outcome
 // pays (SH/economy.ts: its Starlight within the daily activity cap, its affection never capped, #2608). #2128: the
@@ -37,7 +35,7 @@ export const DATE_PLACE_IDS = [
 export type DatePlaceId = (typeof DATE_PLACE_IDS)[number];
 /** The love interest picks the place (the plan names it). */
 export const PARTNER_CHOICE = "partner-choice";
-/** A place the story has painted (M2b's `world.places`): the date goes there, under its own name, before its art. */
+/** A place the story has painted (`world.places`): the date goes there, under its own name, before its art. */
 export const STORY_PLACE = "story";
 /** #2303: a pulled date's own place (its item's). */
 export const PULLED_PLACE = "pulled";
@@ -67,8 +65,8 @@ export const DATE_PLACE_MOODS: Record<DatePlace, MusicMood> = {
 };
 
 /**
- * The look each of them wears: the base look until the Wardrobe (M4) owns more.
- * ponytail: only "base" exists; the ceiling is one look each, and the upgrade path is M4's owned looks by id.
+ * The look each of them wears: the base look until the Wardrobe owns more.
+ * ponytail: only "base" exists; the ceiling is one look each, and the upgrade path is owned looks by id.
  */
 export const BASE_LOOK = "base";
 
@@ -271,7 +269,7 @@ export interface DateFinishResult {
   repaired: boolean;
   /**
    * A Make it right date that mended the rupture when it was counted: every scene's choice made, a good or great
-   * outcome, and no rupture left with them after it (another rupture still owed keeps one standing, as M2b's repair
+   * outcome, and no rupture left with them after it (another rupture still owed keeps one standing, as the repair
    * does). The same on a replay; false for an ordinary date and for one whose rupture was mended elsewhere first.
    */
   mends: boolean;

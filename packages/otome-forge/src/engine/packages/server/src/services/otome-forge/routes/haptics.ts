@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
 // Otome Hearth: the haptics routes (0.34.0), over S/haptics.ts
-// ──────────────────────────────────────────────
 // GET  /runs/:run/haptics               → {haptics}: the Engine's Intiface connection, the connected toys, the loop
 // POST /runs/:run/haptics/connect {url?} → {haptics}: connect (the story's address, or the Engine's); a failure says why
 // POST /runs/:run/haptics/test           → {results}: every connected toy pulses at full strength for two seconds

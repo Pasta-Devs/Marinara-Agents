@@ -1,7 +1,5 @@
-// ──────────────────────────────────────────────
-// Otome Forge: arcs (plan §1.11 "Stages", M2b "Arcs"). Each love interest's six stages, what opens the next one, and the
+// Otome Forge: arcs. Each love interest's six stages, what opens the next one, and the
 // Confrontation's numbers
-// ──────────────────────────────────────────────
 // Pure TypeScript shared by both bundles. A love interest starts at stage 1 (Mask). Each later stage is opened by a free
 // route chapter, which unlocks at an affection level; the stage itself moves only when that chapter's gate node is
 // first read to its end (S/state/stages.ts). An open rupture keeps his route chapters locked until a repair chapter
@@ -83,7 +81,7 @@ export const routeChapterKey = (li: LiId, stage: number) => `route-${li}-${stage
 export const repairChapterKey = (li: LiId, n: number) => `repair-${li}-${n}`;
 
 /**
- * Where his arc stands (plan M2b "Stage logic"): his stage, and the route chapter for the next one, unlocked once his
+ * Where his arc stands: his stage, and the route chapter for the next one, unlocked once his
  * affection level reaches the stage's level and no rupture stands.
  */
 export function routeStatus(
@@ -110,7 +108,7 @@ export function routeStatus(
   };
 }
 
-// ── His side (#2155): one big moment retold from the love interest's point of view, once per story arc each ──
+// His side (#2155): one big moment retold from the love interest's point of view, once per story arc each
 
 /**
  * The big moments a love interest's side may retell (S/story/his-side.ts): a route gate that moved his stage, a climax
@@ -138,7 +136,7 @@ export interface HisSideEntry {
   reading: boolean;
 }
 
-// ── The Confrontation (a story node): three rounds of Press, Hold, Yield or Reveal ──
+// The Confrontation (a story node): three rounds of Press, Hold, Yield or Reveal
 
 export const STANCES = ["press", "hold", "yield", "reveal"] as const;
 export type Stance = (typeof STANCES)[number];
@@ -175,7 +173,7 @@ export const WALKOUT_RUPTURE_TRUST = -2;
 /** #2156: the main chapters read to the end, after his grievance began, before his repair opens. */
 export const GRIEVANCE_SPACE_CHAPTERS = 2;
 
-// ── The Closer (#1938, a story node): the warm climax, three rounds of Reassure, Tease, Mirror or Ask ──
+// The Closer (#1938, a story node): the warm climax, three rounds of Reassure, Tease, Mirror or Ask
 
 export const CLOSER_MOVES = ["reassure", "tease", "mirror", "ask"] as const;
 export type CloserMove = (typeof CLOSER_MOVES)[number];

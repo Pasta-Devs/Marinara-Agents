@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
 // Otome Hearth: her painted room (#2542)
-// ──────────────────────────────────────────────
 // With an image connection the room can be painted: ONE paid image (S/prompts.ts hearthRoomPrompt: a place with nobody
 // in it, from the wallpaper and the furniture placed), on the connection that paints backgrounds, at a scene's size.
 // Without one, or before its first paint, the client draws the room from each piece's shape and colours. The record is

@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
 // Otome Hearth: the Tarot deck (#2151), each card painted once, the first time it is drawn, and kept
-// ──────────────────────────────────────────────
 // `${R}:deck` (kind "deck", one per story) maps a card's deckKey (SH/tarot.ts) to who it shows, for whom, and its paint
 // record. The protagonist's cards and the cards of nobody are one set for the story; a card of the love interest, or of
 // the two of them, is cast for each love interest (`<card>@<li>`), so Ren's Lovers never shows Kai. An entry is made

@@ -1,6 +1,3 @@
-// ──────────────────────────────────────────────
-// Hook: Turn-Game (Wordle) API
-// ──────────────────────────────────────────────
 // Mirrors use-blackjack.ts against the same game-agnostic /turn-games REST
 // surface, plus the package's own daily record at /api/wordle.
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";

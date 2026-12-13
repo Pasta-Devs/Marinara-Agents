@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
 // Otome Hearth: Goodnight's playthrough (#2587), the pure half: a night's lines played in order
-// ──────────────────────────────────────────────
 // SH/goodnight.ts has a night's shape: spoken lines (his) and sound lines (a sound effect each, never shown as text).
 // screens/home/GoodnightSheet.tsx plays them through the story's audio and toys; this file has no host access, so the
 // regressions run it with a fake voice, fake sounds and a fake clock.

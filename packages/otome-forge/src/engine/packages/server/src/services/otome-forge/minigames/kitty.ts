@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
 // Otome Hearth: Kitty Cards' server side (0.35.0): a game's pay and his memory of it
-// ──────────────────────────────────────────────
 // The game runs in the client by SH/kitty.ts's rules. Nothing here calls a model or paints an image, and the route
 // never starts memory upkeep: as a Claw round's (S/minigames/claw.ts), a game's memory is written by us, and the kit
 // records a `chat` source as it stands on the next upkeep.
@@ -18,7 +16,7 @@
 // start-token document holding the seed, so the server can replay the moves.
 //
 // kittyMemorySources makes each kept game a `chat` source with `audience: [li]`, titled private as a Claw round is:
-// only his own readers and scenes he is in recall it, never the shared overview (plan §1.9, design: Private memory).
+// only his own readers and scenes he is in recall it, never the shared overview.
 import type { ForgeMemorySource } from "@forge-kit/story-memory.mjs";
 import type {
   ActivityGrant,
@@ -111,13 +109,13 @@ export function finishKittyGame(
   return { state: next, result: resultFor(round, next, false) };
 }
 
-// ── His private memory of each game ──
+// His private memory of each game
 
 const points = (count: number) => `${count} ${count === 1 ? "point" : "points"}`;
 
 /** How his cheat moment reads in memory, with no pronoun (`P` is the protagonist's name, `L` his). */
 const CHEAT_MEMORY: Record<ClawCheat, (P: string, L: string, caught: boolean) => string> = {
-  // An offer, as the trade is: she may keep the card where it is, and the game does not record which (Dottore, #2372).
+  // An offer, as the trade is: she may keep the card where it is, and the game does not record which (#2372).
   steady: (P, L) => `${L} offered to let ${P} take back a card and play it again.`,
   nudge: (P, L, caught) =>
     caught

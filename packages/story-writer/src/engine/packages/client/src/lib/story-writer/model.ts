@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
 // Story Writer: the data model both the package client and its server use
-// ──────────────────────────────────────────────
 // Pure TypeScript with no imports, so the server bundle can take it by relative path. The server normalizes every
 // write through these functions; the client uses the same defaults for a story it has not saved yet.
 
@@ -242,7 +240,7 @@ export interface StoryWithChapters {
   chapters: StoryChapter[];
 }
 
-// ── Server API (prefix /api/story-writer; the host api client takes paths without "/api") ──
+// Server API (prefix /api/story-writer; the host api client takes paths without "/api")
 // GET    /story-writer/preferences                         → StoryWriterPreferences
 // PATCH  /story-writer/preferences       Partial<Prefs>    → StoryWriterPreferences
 // GET    /story-writer/stories                             → StorySummary[] (newest updatedAt first)
@@ -359,7 +357,7 @@ export function defaultStorySettings(): StorySettings {
   };
 }
 
-// ── Normalizers: every write passes through these, so stored data always has the full shape ──
+// Normalizers: every write passes through these, so stored data always has the full shape
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return !!value && typeof value === "object" && !Array.isArray(value);
@@ -577,7 +575,7 @@ export function normalizeChapterPatch(patch: unknown): ChapterPatch {
   return result;
 }
 
-// ── Text helpers shared by the client, the server and the prompt ──
+// Text helpers shared by the client, the server and the prompt
 
 /** Counts words the way a reader would: Markdown markers and scene breaks do not count. */
 export function countWords(markdown: string): number {

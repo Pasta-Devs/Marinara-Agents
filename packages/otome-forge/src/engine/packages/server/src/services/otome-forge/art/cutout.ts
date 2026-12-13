@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
-// Otome Forge: Home cut-outs (plan M3 "Cut-outs", §1.8)
-// ──────────────────────────────────────────────
+// Otome Forge: Home cut-outs
 // A look is painted full body on a chroma backdrop, so Home can lift him out of it: cutOut(url) reads the image
 // over loopback, sends it to the Engine's POST /api/sprites/cleanup (the repaired built-in matte when advertised,
 // legacy auto otherwise), and keeps the result in the Global Gallery. The record lives on the unit or player,
@@ -115,7 +113,7 @@ export function createCutoutClient({
       const png = Buffer.from(out.replace(/^data:[^,]*,/, ""), "base64");
       const { width, height } = pngSize(png);
       // ponytail: repeats image-client's gallery upload (its uploadToGallery is internal); the upgrade path is the
-      // image client exposing uploadToGallery, as the plan's §1.8 lists it.
+      // image client exposing uploadToGallery.
       const form = new FormData();
       form.append("prompt", "Otome Hearth cut-out");
       form.append("provider", "sprite-cleanup");
@@ -163,7 +161,7 @@ export interface CutoutDeps {
  */
 type CutoutOwner = LiId | "player" | `side:${string}`;
 
-// ── One at a time, each once ──
+// One at a time, each once
 
 const live = new Set<string>();
 // A transient refresh failure keeps the previous cut-out. Retry after an Engine restart instead of every Home poll.

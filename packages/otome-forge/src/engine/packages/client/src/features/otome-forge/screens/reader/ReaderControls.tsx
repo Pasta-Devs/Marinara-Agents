@@ -1,9 +1,7 @@
-// ──────────────────────────────────────────────
 // Otome Forge: the reader's title, scene count, place and content tags. Desktop shows its tools inline; mobile keeps
 // mute, fullscreen and the disclosure visible, with the secondary tools stacked below. Rewrite names its call cost.
 // A place waiting for "Ask before painting" (or failed) offers its paint beside its name, with its cost, and every place
 // offers a background from the Engine's library (#2147), which paints nothing.
-// ──────────────────────────────────────────────
 import { useEffect, useId, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
@@ -102,7 +100,7 @@ export function chapterEyebrowKey(
     return [FRIEND_KIND_KEYS[chapter.friendStory.kind], { name, level: chapter.friendStory.level ?? 1 }];
   }
   if (chapter.kind !== "main") return [KIND_KEYS[chapter.kind], {}];
-  // #1983 M4: a main chapter in an arc names it beside its number.
+  // #1983: a main chapter in an arc names it beside its number.
   return chapter.arc
     ? ["ui.otomeForge.story.arcChapter", { arc: chapter.arc, number: chapter.number ?? 1 }]
     : ["ui.otomeForge.story.chapterNumber", { number: chapter.number ?? 1 }];

@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
 // Blackjack — deterministic engine (server-authoritative)
-// ──────────────────────────────────────────────
 // Pure functions over BlackjackState. Each round: every player bets in seat
 // order, the cards are dealt, each player plays their hands in seat order,
 // then the engine plays the dealer and settles. The shoe is reshuffled from
@@ -28,7 +26,7 @@ import {
   type BlackjackYourActions,
 } from "./types.js";
 
-// ── small helpers ───────────────────────────────────────────────────────────
+// small helpers
 
 const clone = cloneState<BlackjackState>;
 const nameOf = nameOfSeat;
@@ -144,7 +142,7 @@ function dealerLine(state: BlackjackState): string {
   return `Dealer has ${showCards(state.dealerCards)} (${total > 21 ? `bust, ${total}` : total}).`;
 }
 
-// ── round flow ────────────────────────────────────────────────────────────────
+// round flow
 
 function startRound(state: BlackjackState, events: GameEvent[]): void {
   state.status = "betting";
@@ -355,7 +353,7 @@ function finish(state: BlackjackState, events: GameEvent[]): void {
   );
 }
 
-// ── moves ─────────────────────────────────────────────────────────────────────
+// moves
 
 function legalMovesFor(state: BlackjackState, seatId: string): BlackjackMove[] {
   if (state.status === "round_over") return state.currentSeatId === seatId ? [{ type: "next_round" }] : [];
@@ -381,7 +379,7 @@ function finishHand(hand: BlackjackHand): void {
   else if (total === 21 && hand.status === "playing") hand.status = "stood";
 }
 
-// ── prompt builders ─────────────────────────────────────────────────────────
+// prompt builders
 
 function seatLine(state: BlackjackState, id: string): string {
   const chips = `${state.bankrolls[id] ?? 0} chips`;
@@ -475,7 +473,7 @@ function pickFallback(state: BlackjackState, seatId: string): BlackjackMove {
   return hand && handTotal(hand.cards).total < 17 ? { type: "hit" } : { type: "stand" };
 }
 
-// ── the engine object ───────────────────────────────────────────────────────
+// the engine object
 
 export const blackjackEngine: TurnGameEngine<BlackjackState, BlackjackMove, BlackjackConfig, BlackjackPublicView> = {
   gameType: "blackjack",

@@ -1,10 +1,8 @@
-// ──────────────────────────────────────────────
 // Otome Forge: the top bar. Back, when the screen has one; inside a run, the Home button (0.57.0: round like the rest,
 // only a house in the colour of the love interest on Home, with no name beside it; its label and tooltip say who is
 // home) and the Starlight counter; on Home, the guide's question mark (#2592, components/HomeGuide.tsx); always
 // fullscreen; the settings gear everywhere but Settings. When a pressed button leaves with its screen, OtomeForgeView
 // moves focus to the new screen's heading. `data-of-guide` names what the guide shows.
-// ──────────────────────────────────────────────
 import type { CSSProperties } from "react";
 import { useTranslation } from "react-i18next";
 import { ChevronLeft, CircleQuestionMark, House, Settings, Sparkle } from "lucide-react";
@@ -13,7 +11,7 @@ import { FullscreenButton } from "./Stage";
 
 export interface TopBarLoveInterest {
   name: string;
-  /** Their accent colour (sampled from their portrait from M1 on): the house is drawn in it. */
+  /** Their accent colour (sampled from their portrait): the house is drawn in it. */
   accent?: string | null;
 }
 

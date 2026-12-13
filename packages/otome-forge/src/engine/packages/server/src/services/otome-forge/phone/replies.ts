@@ -1,14 +1,12 @@
-// ──────────────────────────────────────────────
-// Otome Forge: what P17 (chat reply) and P18 (chat memory) send back, and how it is read (plan M3 "Phone server")
-// ──────────────────────────────────────────────
+// Otome Forge: what P17 (chat reply) and P18 (chat memory) send back, and how it is read
 // The prompts are in S/prompts.ts (with renderThread, the thread as prompt text). Here: the limits they share with the
 // routes, the sticker names P17 lists and its parser matches (#2044: either order; a sticker-shaped name that is not
 // listed is dropped), and the checks that send the repair turn: a message written as the protagonist or a reply with
 // nothing in it, and a P18 quote the conversation does not hold word for word.
 // The group chat (#2154): P17g's reply names each message's speaker, a member matched by sameName; a message written
 // as the protagonist, by anyone else, or a reply with nothing in it gets the repair turn, and so does a squabble from
-// one speaker alone, or a reply with nothing from a member the protagonist's newest message names (the maintainer's
-// rule: whoever is named answers). Each speaker sends at most one sticker in a reply, their own or the protagonist's.
+// one speaker alone, or a reply with nothing from a member the protagonist's newest message names (whoever is named
+// answers). Each speaker sends at most one sticker in a reply, their own or the protagonist's.
 // #2504: in his own thread (never a friend's or the group chat) his messages may hold two hidden commands, taken out of
 // the text and never shown: [note: …], what he writes down to remember about the protagonist, word for word, and
 // [selfie] or [selfie: what it shows], a selfie he sends with that message ([explicit selfie: …] for an explicit one).
@@ -56,7 +54,7 @@ export interface ThreadNames {
   player: string;
 }
 
-// ── Stickers in his replies (#2044) ──
+// Stickers in his replies (#2044)
 
 /** A sticker P17 lists: its id, its `name_emotion` name and what it shows (English). */
 export interface ReplySticker {
@@ -103,7 +101,7 @@ export function stickerMatcher(listed: readonly ReplySticker[]): (token: string)
   return (token) => byToken.get(stickerToken(token)) ?? null;
 }
 
-// ── #2424: a hurt her message gave, as P17 and P17g report it (S/state/relationship.ts applyMessageHurts) ──
+// #2424: a hurt her message gave, as P17 and P17g report it (S/state/relationship.ts applyMessageHurts)
 
 const SEVERITIES = ["minor", "major", "rupture"] as const satisfies readonly GrievanceSeverity[];
 /** The stored limit of a grievance's words (S/schemas/state.ts). */
@@ -121,7 +119,7 @@ function readHurt(raw: HurtRaw | null | undefined): { text: string; severity: Gr
   return text && severity ? { text, severity } : null;
 }
 
-// ── P17's reply: his chat reply (the prompt: S/prompts.ts chatReplyMessages) ──
+// P17's reply: his chat reply (the prompt: S/prompts.ts chatReplyMessages)
 
 /** P17's reply as the model sends it (nulls allowed); normalizeChatReply makes it a ChatReply. */
 export interface ChatReplyRaw {
@@ -288,7 +286,7 @@ function readMessage(
   return { text: [...text].slice(0, MESSAGE_TEXT_MAX).join(""), ...(sticker ? { sticker } : {}) };
 }
 
-// ── P17g's reply: the group chat (#2154; the prompt: S/prompts.ts groupChatMessages) ──
+// P17g's reply: the group chat (#2154; the prompt: S/prompts.ts groupChatMessages)
 
 /** The members' messages in one reply to the player, and in one squabble. */
 export const GROUP_REPLY_MAX = 6;
@@ -335,7 +333,7 @@ function namedIn(text: string, members: readonly GroupSpeaker[]): GroupSpeaker[]
   const said = fold(text);
   return members.filter((member) => {
     // The first word that names them, past titles and articles: "Il Dottore" is named by "Dottore", never by any "il"
-    // (CodeRabbit on #2168).
+    // (#2168).
     const first = nameCore(member.name)[0];
     if (!first) return false;
     const name = first.replace(/[.*+?^${}()|[\]\\]/gu, "\\$&");
@@ -398,7 +396,7 @@ export function normalizeGroupReply(
   return { messages: kept, ...(once.length ? { hurt: once } : {}) };
 }
 
-// ── P18's reply: his chat memory (the prompt: S/prompts.ts chatMemoryMessages) ──
+// P18's reply: his chat memory (the prompt: S/prompts.ts chatMemoryMessages)
 
 export interface ChatMemoryRaw {
   memory: string;

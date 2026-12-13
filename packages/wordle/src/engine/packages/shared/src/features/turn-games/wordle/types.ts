@@ -1,6 +1,3 @@
-// ──────────────────────────────────────────────
-// Wordle — State, Moves, Config
-// ──────────────────────────────────────────────
 // A daily word race: every seat guesses the same word on its own board, one
 // guess per turn. Seats see each other's colors, never each other's letters.
 
@@ -65,7 +62,7 @@ export interface WordleState {
   log: GameEvent[];
 }
 
-// ── Public (per-viewer) view rendered by the client board ───────────────────
+// Public (per-viewer) view rendered by the client board
 
 export interface WordlePublicRow {
   /** The guessed word, or null where the viewer may not see it (another player's row mid-game). */
@@ -100,7 +97,7 @@ export interface WordlePublicView {
   recentLog: GameEvent[];
 }
 
-// ── Zod schemas (validate untrusted config at the boundary) ─────────────────
+// Zod schemas (validate untrusted config at the boundary)
 
 export const wordleConfigSchema = z.object({
   day: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),

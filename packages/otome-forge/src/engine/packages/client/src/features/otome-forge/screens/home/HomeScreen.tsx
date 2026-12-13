@@ -1,13 +1,12 @@
-// ──────────────────────────────────────────────
 // Otome Forge: Home. The love interest the player chose (or the player, in her own look) stands in a layered scene
 // tinted by the time of day, breathing, with a handwritten message of the day, his mood, touch zones (#2152: head,
 // cheek, chest, hand, and the crotch under NSFW Heat) that answer at once from lines written in advance, Him / Me, the
-// phone, Rough day (which holds M6's Caring message on a day the period tracker has something to say, #2587) and Remind
-// Me. His face is M2b's: the tap's (a fond touch's face for its zone) while its line shows, else his note's, else cold
+// phone, Rough day (which holds the Caring message on a day the period tracker has something to say, #2587) and Remind
+// Me. His face: the tap's (a fond touch's face for its zone) while its line shows, else his note's, else cold
 // during a rupture, painted once his faces are (cut out when they can be). His lines are voiced as the reader voices
 // his story, when Settings → Audio voices him, and the home music plays beneath (OtomeForgeView's audio). Everything
 // works without images or audio.
-// M4: each side wears what the Wardrobe's Wear at home put on (a love interest's look cut out, with their faces painted
+// Each side wears what the Wardrobe's Wear at home put on (a love interest's look cut out, with their faces painted
 // on it, as their portrait was), and Me shows what a love interest noticed about her look (P19) beside it.
 // #2127: Your thoughts…, beside Remind Me, holds what the protagonist is thinking or planning for the next main chapter
 // (ThoughtsSheet), with a dot on the button while they wait.
@@ -24,7 +23,6 @@
 // (S/routes/ended.ts), the day's written one too.
 // #2592: what Home's guide (components/HomeGuide.tsx) walks through carries `data-of-guide`, the figure's cell by who
 // stands there (figure-him, figure-me), so the guide says what each side does.
-// ──────────────────────────────────────────────
 // Routes (S/routes/home.ts): GET /runs/:run/home → HomeView; POST .../home/set {li?, show?} → {home};
 // POST .../home/note {li} → {note} (written by the local day's first call, the same note after); GET
 // .../lis/:li/lines → LinesView. Both are read again on every visit. The note is asked for once per love interest,
@@ -283,7 +281,7 @@ export function HomeScreen({ runKey, view, onOpenPhone, onOpenRemind, onOpenHear
   const ownLines = lines.data ?? null;
   const rupture = about?.rupture ?? ownLines?.rupture ?? false;
 
-  // ── The message of the day ──
+  // The message of the day
   const noteKey = li ? `${runKey} ${li.id} ${day} ${about?.rupture ? "curt" : "warm"}` : "";
   const [noteState, setNoteState] = useState<{ key: string; error: unknown } | null>(null);
   /** Home's polite live region: a tap's line, and the day's note when it arrives. */
@@ -355,7 +353,7 @@ export function HomeScreen({ runKey, view, onOpenPhone, onOpenRemind, onOpenHear
         ? { kind: "writing" }
         : null;
 
-  // ── Who is on Home: applied at once, saved, then read back (the look and note follow the choice) ──
+  // Who is on Home: applied at once, saved, then read back (the look and note follow the choice)
   const saving = useRef(0);
   const [saveError, setSaveError] = useState<string | null>(null);
   const save = async (patch: Partial<HomeState>) => {
@@ -393,8 +391,8 @@ export function HomeScreen({ runKey, view, onOpenPhone, onOpenRemind, onOpenHear
     if (mine === saving.current) void queryClient.invalidateQueries({ queryKey: key });
   };
 
-  // ── Taps: a line written in advance, at once, with no request. Each love interest's own: picking another starts his
-  // taps afresh, and a bubble shows only beside the one who said it. ──
+  // Taps: a line written in advance, at once, with no request. Each love interest's own: picking another starts his
+  // taps afresh, and a bubble shows only beside the one who said it.
   const taps = useRef<number[]>([]);
   const lastLine = useRef<string | null>(null);
   const voice = useLineVoice();
@@ -447,7 +445,7 @@ export function HomeScreen({ runKey, view, onOpenPhone, onOpenRemind, onOpenHear
     setAnnounce(t(saved ? "ui.otomeForge.home.thoughtsSaved" : "ui.otomeForge.home.thoughtsCleared"));
   };
 
-  // ── The door to the Hearth (#2542): open once someone stands at the rank that makes him a guest ──
+  // The door to the Hearth (#2542): open once someone stands at the rank that makes him a guest
   const hearthOpen = view.lis.some((entry) => isHearthGuest(entry.level));
   const hearthLockId = useId();
   const goodnightLockId = useId();
@@ -462,9 +460,9 @@ export function HomeScreen({ runKey, view, onOpenPhone, onOpenRemind, onOpenHear
     return () => clearTimeout(timer);
   }, [lockedNote]);
 
-  // ── The period tracker (this browser only): the Rough day window holds the caring message's part on a day it has
+  // The period tracker (this browser only): the Rough day window holds the caring message's part on a day it has
   // something to say (#2587), once Home knows whose home it is. Followed in other tabs too, so the part goes as the
-  // tracker stops marking the day; a caring message from another day is dropped as the day changes. ──
+  // tracker stops marking the day; a caring message from another day is dropped as the day changes.
   const { cycle } = useCycle();
   const care = cycleToday(cycle, day);
   useEffect(() => dropStaleCareNotes(day), [day]);
@@ -494,8 +492,8 @@ export function HomeScreen({ runKey, view, onOpenPhone, onOpenRemind, onOpenHear
   const lockedWords =
     lockedNote?.of === "hearth" ? (hearthOpen ? null : hearthLocked) : lockedNote ? goodnightLocked : null;
 
-  // ── The figure. The cached look belongs to whoever it pictures: right after Him / Me flips, the other one's look is
-  // still cached, so each side checks the URL before using it. His face (homeFace) when painted, cut-out first. ──
+  // The figure. The cached look belongs to whoever it pictures: right after Him / Me flips, the other one's look is
+  // still cached, so each side checks the URL before using it. His face (homeFace) when painted, cut-out first.
   const cached = data?.look ?? null;
   const pictures = (url: string | undefined) => !!url && (cached?.url === url || cached?.cutout === url);
   const face = homeFace(note?.face ?? "", said?.face ?? null, rupture);
@@ -642,7 +640,7 @@ export function HomeScreen({ runKey, view, onOpenPhone, onOpenRemind, onOpenHear
           <UsersRound size={17} strokeWidth={1.9} aria-hidden="true" />
           <span>{t("ui.otomeForge.home.whoIsHome")}</span>
         </button>
-        {/* M6's Remind Me, Your thoughts… (#2127), Goodnight (#2587) and the Hearth's door (#2542), as round buttons
+        {/* Remind Me, Your thoughts… (#2127), Goodnight (#2587) and the Hearth's door (#2542), as round buttons
             in one row at the rail's foot, named for screen readers and in a tooltip. The row always holds these four,
             so nothing on Home moves with the day, and the note keeps its words on the shortest phones. */}
         <div className="of-home-rail-row">

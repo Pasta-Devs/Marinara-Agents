@@ -1,4 +1,3 @@
-// ──────────────────────────────────────────────
 // Otome Forge: the Story screen. A rupture's banner first ("{name} is keeping {their} distance", with Make it right,
 // which plans or opens the repair chapter), the open stories (0.51.0: every story open to play, one under another,
 // each with Continue: the chapter being read, and what Wish, the Wardrobe, the Album and Messages opened, a date and a
@@ -17,7 +16,6 @@
 // ratings and open answers about the arc just finished, which the next arc is planned from.
 // #2591: End the Story, the epilogue and the ways on wait only while a main chapter is unfinished; a side story left
 // open never holds them back.
-// ──────────────────────────────────────────────
 import { Fragment, useEffect, useId, useRef, useState, type CSSProperties, type RefObject } from "react";
 import { useTranslation } from "react-i18next";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -237,7 +235,7 @@ export function StoryHome({ runKey, view, onOpenChapter, onOpenDate }: StoryHome
             total: story.data.arc.endsAt - story.data.arc.from + 1,
             label: story.data.arc.label,
           })}{" "}
-          {/* #1983 M4: a breathing arc says what it is (after a space, so the line wraps before it, centred). */}
+          {/* #1983: a breathing arc says what it is (after a space, so the line wraps before it, centred). */}
           {story.data.arc.kind === "breathing" ? (
             <span className="of-badge of-badge--soft of-story-arc-kind">{t("ui.otomeForge.story.arcQuiet")}</span>
           ) : null}
@@ -589,7 +587,7 @@ function Affection({
             <li key={li.id} className="of-affection" style={{ "--of-li-accent": accent } as CSSProperties}>
               <Avatar name={li.name} url={li.portrait} accent={accent} size={38} />
               {/* Name and level share one line, so a long name never narrows the hearts. The level is his real one,
-                  11 to 20 past his finale, not the ten outer hearts (2026-11-19: it read "Level 10 · named"). */}
+                  11 to 20 past his finale, not the ten outer hearts (it read "Level 10 · named"). */}
               <span className="of-affection-head">
                 <span className="of-affection-name">{li.name}</span>
                 <span className="of-affection-level" aria-hidden="true">
@@ -657,7 +655,7 @@ function Affection({
                     // The server reports a finished ladder as a full meter (600 of 600 at level 10 with the gate shut,
                     // 1,100 of 1,100 at the last rank); level 10 with his finale read is 0 of 650 toward rank 11.
                     // A full bar with bond ranks open is not the end: the rank is reached and its story waits, so nine
-                    // ranks can remain behind a meter that reads as finished (Dottore, #2254).
+                    // ranks can remain behind a meter that reads as finished (#2254).
                     li.affectionProgress.current >= li.affectionProgress.required && !li.bond
                       ? t("ui.otomeForge.story.affectionProgressMax")
                       : t("ui.otomeForge.story.affectionProgressValue", li.affectionProgress)
@@ -775,9 +773,9 @@ function ChapterList({
               : entry.state === "in-progress"
                 ? { key: "ui.otomeForge.story.continue", Icon: BookOpen, primary: true }
                 : null;
-          // #1983 M4: a heading where a new arc's chapters begin, and where the ones from before arcs do. Only the
+          // #1983: a heading where a new arc's chapters begin, and where the ones from before arcs do. Only the
           // prologue and main chapters belong to an arc: route, repair and story chapters get no heading of their own
-          // and never open a second "before the arcs" one (Dottore on #1991).
+          // and never open a second "before the arcs" one (#1991).
           const inArc = entry.kind === "prologue" || entry.kind === "main";
           const previous = chapters
             .slice(0, index)
@@ -952,7 +950,7 @@ function LeadDialog({ runKey, view, held, next, opensArc, onClose, onPlanned }: 
   );
 }
 
-// ── Planning a chapter (shared by the Lead dialog, routes and repairs) ──
+// Planning a chapter (shared by the Lead dialog, routes and repairs)
 
 /**
  * "What happened so far…" (#2040): the story's running summary (the memory's saved overview, as written) to read while
@@ -992,7 +990,7 @@ function StorySoFar({ runKey }: { runKey: string }) {
  * second press while one runs does nothing. The story list is refreshed once the plan lands.
  */
 /**
- * The end of an arc (#1983 M2/M3): three ways on, each explained, and the cost before the tap. Breathing room and the
+ * The end of an arc (#1983): three ways on, each explained, and the cost before the tap. Breathing room and the
  * story going on plan the next arc; someone new first writes them, then the arc that brings them in. 0.51.0: each way
  * first asks how the arc just finished was (SurveyDialog), and the answers go with the request that plans the next.
  */
@@ -1149,7 +1147,7 @@ function ArcChoiceCard({
         ]
       : []),
   ];
-  // Someone new is written first, then the arc that brings them in (#1983 M3).
+  // Someone new is written first, then the arc that brings them in (#1983).
   const cost = options.options.includes("newcomer")
     ? "ui.otomeForge.story.arcChoiceNewcomerCost"
     : "ui.otomeForge.story.arcChoiceCost";
@@ -1298,7 +1296,7 @@ function SurveyDialog({
 }
 
 /**
- * Who arrives (#1983 M3): one of the player's cards, or someone invented. While they and their arc are written, the
+ * Who arrives (#1983): one of the player's cards, or someone invented. While they and their arc are written, the
  * dialog shows the arc's planning status and what happened so far (#2040) in place of the choices.
  */
 function NewcomerDialog({
@@ -1324,7 +1322,7 @@ function NewcomerDialog({
   const [cardId, setCardId] = useState("");
   const [name, setName] = useState("");
   const [archetype, setArchetype] = useState(ARCHETYPE_IDS[0]);
-  // A card carries no pronouns of its own: the player picks them, as setup asks (#1985 review).
+  // A card carries no pronouns of its own: the player picks them, as setup asks (#1985).
   const [pronouns, setPronouns] = useState<PronounChoice>(emptyPronouns());
   const resolved = resolvePronouns(pronouns);
   const byItself = usePaintsByItself(images);
@@ -1514,7 +1512,7 @@ function useDialogFocus(
   }, [actionRef, planning, failed]);
 }
 
-// ── Arcs: routes, ruptures and repairs ──
+// Arcs: routes, ruptures and repairs
 
 /**
  * A route or repair chapter, an extra story (#2025) or his side of story arc `arc` (#2155), to open, planning it first

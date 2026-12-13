@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
 // Otome Forge: love interests' intimacy preferences (#1936)
-// ──────────────────────────────────────────────
 // An NSFW-only part of a love interest's bible: what they are into and what draws them. It sets no limits of its own:
 // the player's content settings (Heat, Darkness, Lines & Veils and the consent toggles) decide what a scene may hold.
 //   - only a story with NSFW Heat (Fade or Explicit, behind the 18+ confirmation: intimacyOpen) writes or reads it;
@@ -9,7 +7,7 @@
 //     Cast's explicit "Add intimacy preferences" (POST /runs/:run/lis/:li/intimacy), which writes this block alone and
 //     keeps every other field, the story and its progress as they are;
 //   - scenes, dates and banner stories see it beside the love interest's scene card, to bring in when a scene turns
-//     intimate and it fits, not in every scene (the maintainer's #1936).
+//     intimate and it fits, not in every scene (#1936).
 import { z, type ZodType } from "zod";
 import type { BibleIntimacy } from "../../../../client/src/features/otome-forge/shared/api-types.js";
 import { intimacyOpen } from "../../../../client/src/features/otome-forge/shared/content.js";

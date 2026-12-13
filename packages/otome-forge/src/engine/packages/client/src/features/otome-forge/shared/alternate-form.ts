@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
 // Otome Hearth: alternative forms (#2646): a love interest's disguise, transformation, or second form as a wardrobe item
-// ──────────────────────────────────────────────
 // Pure TypeScript shared by both bundles. An alternate form is a look item no Wish banner writes (SH/wish.ts Item),
 // one per love interest, with the id `alt-form-<liId>`. Like Underwear, once painted it is always attached to scene
 // wardrobes without taking random 4★ look slots; AI-generated forms start spoilered in the Wardrobe until they appear

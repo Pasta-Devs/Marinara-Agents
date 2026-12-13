@@ -1,6 +1,3 @@
-// ──────────────────────────────────────────────
-// Zustand Store: Blackjack Table
-// ──────────────────────────────────────────────
 // Holds the live, per-viewer blackjack snapshot of each chat, fetched from the
 // game-agnostic /turn-games state resource. Keyed by chatId, so a response for
 // a chat the player has left can never replace the visible table. Synchronous

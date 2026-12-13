@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
 // Otome Hearth: the Tarot night routes (#2151)
-// ──────────────────────────────────────────────
 // GET  /runs/:run/lis/:li/tarot                          → TarotView {open, deck}: their unfinished reading, and the
 //                                                          deck cards their readings show (no model call)
 // POST /runs/:run/tarot {li, mode, question?, picks}     → TarotReadingView: their unfinished reading, or a new one

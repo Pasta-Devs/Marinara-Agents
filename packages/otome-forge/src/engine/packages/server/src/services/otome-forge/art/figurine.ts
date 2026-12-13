@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
 // Otome Hearth: a love interest's Shop figurine, painted once it is bought (#2138)
-// ──────────────────────────────────────────────
 // A figurine is one paid image (figurinePrompt): a small collectible figure of them in their standard outfit, on a
 // round display base, full figure on a look's chroma matte and at a look's size, with their likeness as a look gets it
 // (generateOutfit: their card or portrait, never a look they wear). Its record is `unit.figurine`, with the item art's

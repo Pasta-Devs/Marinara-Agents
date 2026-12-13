@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
 // Otome Hearth: Kitty Cards' rules, numbers and wire shapes, shared by both bundles (0.35.0)
-// ──────────────────────────────────────────────
 // Our version of Love and Deep Space's Kitty Cards: the Normal mode and his cheat, played on a date with one love
 // interest. Pure TypeScript, and nothing in a game calls a model: the client plays it (C/screens/dates/KittyCards.tsx)
 // with his pre-written lines, and the server pays it (S/minigames/kitty.ts), trusting the result within the day's caps.
@@ -237,7 +235,7 @@ export function partnerMove(game: KittyGame, seed: number): KittyMove {
   return { kind: "play", card: pick.card, cup: pick.cup };
 }
 
-// ── His cheat ──
+// His cheat
 
 /** The two filled cups whose kittens swapped gain him the most over her, or null when no swap gains him anything. */
 export function nudgeSwap(game: Pick<KittyGame, "cups">): [number, number] | null {
@@ -344,7 +342,7 @@ export function takeBack(game: KittyGame): KittyGame {
   };
 }
 
-// ── The finish ──
+// The finish
 
 export type KittyResult = "win" | "lose" | "draw";
 
@@ -391,7 +389,7 @@ export interface KittyFinishResult {
   starlight: number;
 }
 
-// ── Their painted kittens ──
+// Their painted kittens
 
 /** Whose painted kitten: the protagonist's, or a love interest's. */
 export type KittenOwner = "player" | LiId;

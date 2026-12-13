@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
 // Story Writer: small form controls shared by the sidebar sections and the sticky note
-// ──────────────────────────────────────────────
 import { useCallback, useId, useMemo, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { ChevronDown, Search } from "lucide-react";

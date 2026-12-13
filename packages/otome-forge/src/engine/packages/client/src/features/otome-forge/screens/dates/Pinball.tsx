@@ -1,10 +1,8 @@
-// ──────────────────────────────────────────────
 // Otome Hearth: Pinball (0.65.0), played on a date with the love interest picked in Games, taking turns: her ball,
 // then his, three each, and the higher total wins. A game makes no model call: the table is C/lib/pinball-physics.ts,
 // and his balls are played by its partnerInput from the game's seed. The table is drawn in Otome Hearth's own look;
 // with an image connection the player may paint a backdrop in the story's look (POST .../pinball/table, one image, a
 // tap only: Paint the table, Try again, Repaint), which the table is drawn over.
-// ──────────────────────────────────────────────
 // Play: the flippers answer the left and right halves of the table, the buttons below it and the keys (Left: ←, Z,
 // A; Right: →, M, L, /); Launch is held and let go (or Space, ↓, Enter), and the longer the pull the harder the shot.
 // During his ball Speed up runs his turn at three times the pace. Reduced motion changes nothing here: the table only
@@ -116,7 +114,7 @@ const CONTROLS =
 
 const formatScore = (score: number, locale: string) => score.toLocaleString(locale);
 
-// ── Sound, buzz and his lines ──
+// Sound, buzz and his lines
 
 /** Each sound's Engine tag (`sfx:<folder>:<file>`): the Engine's library has no pinball set, so these are its nearest. */
 const SOUNDS = {
@@ -220,7 +218,7 @@ const GOOD_BALL = 6000;
 const POOR_BALL = 1000;
 const BUBBLE_MS = 3000;
 
-// ── Drawing ──
+// Drawing
 
 type Ctx = CanvasRenderingContext2D;
 
@@ -430,7 +428,7 @@ function drawTable(ctx: Ctx, table: TableState, { flipper, backdrop, pull }: Dra
   ctx.shadowBlur = 0;
 }
 
-// ── The table in play ──
+// The table in play
 
 interface TableProps {
   li: RunLiView;
@@ -954,7 +952,7 @@ function PinballTable({
   );
 }
 
-// ── High scores ──
+// High scores
 
 interface ScoreRow {
   key: string;
@@ -1007,7 +1005,7 @@ function HighScores({ best, view, id }: { best: PinballBest | null; view: RunVie
   );
 }
 
-// ── The screen ──
+// The screen
 
 type Phase =
   | { kind: "intro" }
@@ -1346,7 +1344,7 @@ export function Pinball({ runKey, view, li, onExit }: ActivityScreenProps) {
   );
 }
 
-// ── Styles: theme/styles.ts otomeForgeStyles() adds PINBALL_RULES after CLAW_RULES, whose classes this reuses (the
+// Styles: theme/styles.ts otomeForgeStyles() adds PINBALL_RULES after CLAW_RULES, whose classes this reuses (the
 // intro, the end screen). The page is also `.of-claw`, so it plays under the Engine's ambient setting as the Claw does.
 
 const R = ".of-root";

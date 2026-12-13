@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
 // Otome Hearth: the Shop in Wish (#2128): its gifts, the love interests' figurines, their prices and wire shapes
-// ──────────────────────────────────────────────
 // Pure TypeScript shared by both bundles: the server charges by these numbers (S/routes/shop.ts applyPurchase) and the
 // client shows them. A gift is unlimited (bought one at a time, kept as a count per gift) and is given on a date or a
 // birthday (#2153); the aphrodisiac is offered only under NSFW Heat (giftsFor), which the server enforces too. Each love interest has one
@@ -22,7 +20,7 @@ import type { ShopHomeView } from "./hearth";
 export const GIFT_IDS = ["flowers", "chocolates", "wine", "aphrodisiac"] as const;
 export type GiftId = (typeof GIFT_IDS)[number];
 
-/** Starlight per gift (the maintainer's, 2026-11-06: between 100 and 1,000 each). */
+/** Starlight per gift (between 100 and 1,000 each). */
 export const GIFT_PRICES: Readonly<Record<GiftId, number>> = {
   flowers: 200,
   chocolates: 300,
@@ -71,7 +69,7 @@ export const figurineSceneKey = (li: LiId) => `${FIGURINE_SCENE}${li}`;
 export const figurineLiOf = (key: string): LiId | null =>
   key.startsWith(FIGURINE_SCENE) ? key.slice(FIGURINE_SCENE.length) || null : null;
 
-// ── Wire shapes ──
+// Wire shapes
 
 /** A gift on the Shop's shelf. */
 export interface ShopGiftView {

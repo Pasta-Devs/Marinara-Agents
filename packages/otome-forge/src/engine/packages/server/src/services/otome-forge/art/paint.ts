@@ -1,13 +1,11 @@
-// ──────────────────────────────────────────────
-// Otome Forge: paid paints and their records (plan §1.8, "Paint records")
-// ──────────────────────────────────────────────
+// Otome Forge: paid paints and their records
 // A look is painted only after an explicit tap (the forge's consent or the art route). Its record follows GF's rules
 // for paid work: `pending` is saved before the paid call, a failure is saved as `failed` and is never repainted
 // without another tap, and a `pending` record with no live owner in this process (the server restarted mid-paint) is
 // shown as `stopped` (paintView, which every view of the run, its world, a beat and its scene applies). The previous
 // portrait stays until a new one is saved, then its gallery image is deleted.
 //
-// M2b paints places, story CGs and expressions the same way, through one lane per image connection (paintSlot): one
+// Places, story CGs and expressions are painted the same way, through one lane per image connection (paintSlot): one
 // paid image at a time, taps and scene art ahead of background faces. paintRecord is the shared lifecycle of a scene
 // paint: right before the paid call it checks the record is still the one this paint marked pending, and it saves the
 // result only onto that record, so a rewritten beat, a deleted run or a setting turned off never receives (or pays for)
@@ -66,11 +64,11 @@ export function parseLookOwner(value: unknown): LookOwner | null {
 
 const notFound = () => new OtomeForgeError(404, "No such Otome Hearth story.", "not-found");
 
-// ── Live paints in this process ──
+// Live paints in this process
 
 /**
- * Whose paint: a look (`player`, `li:<id>`), a place (`place:<key>`), a story CG (`cg:<key>/<i>@<written at>`), (M4,
- * S/art/outfits.ts) an item's art (`item:<item id>`) or a couple set's pair portrait (`item:<her look's id>/pair`),
+ * Whose paint: a look (`player`, `li:<id>`), a place (`place:<key>`), a story CG (`cg:<key>/<i>@<written at>`),
+ * (S/art/outfits.ts) an item's art (`item:<item id>`) or a couple set's pair portrait (`item:<her look's id>/pair`),
  * (#2044, S/art/stickers.ts) a chat sticker (`sticker:<sticker id>`), (#2087, S/minigames/photo-shoot.ts) a Photo
  * Shoot photo (`photo:<photo id>`), (#2138, S/art/figurine.ts) a love interest's Shop figurine (`figurine:<li id>`),
  * (#2151, S/art/tarot-deck.ts) a card of the Tarot deck (`tarot:<deckKey>`), (0.20.0, S/art/side-sprites.ts) a
@@ -200,7 +198,7 @@ export function paintView(runId: string, owner: PaintOwner, paint: Paint | undef
   return paint?.state === "pending" && !paintIsLive(runId, owner) ? { ...paint, state: "stopped" } : paint;
 }
 
-// ── One paid image at a time per image connection ──
+// One paid image at a time per image connection
 
 /** `high`: taps and scene art (places, CGs); `low`: background faces, which wait for every `high` paint. */
 export type PaintLane = "high" | "low";
@@ -249,7 +247,7 @@ export function paintSlot<T>(connectionId: string, task: () => Promise<T>, lane:
   });
 }
 
-// ── Repainting a picture that is already there ──
+// Repainting a picture that is already there
 
 /** A paint record's picture, or an Album entry's (a couple set's pair portrait is kept as one). */
 type Picture = Pick<Paint, "url" | "ref">;
@@ -291,7 +289,7 @@ export async function releaseReplacedImage(
     .catch(() => false);
 }
 
-// ── Writes that may change nothing ──
+// Writes that may change nothing
 
 const UNCHANGED = Symbol("unchanged");
 
@@ -320,7 +318,7 @@ export async function updateIfChanged<T>(
   }
 }
 
-// ── A scene paint's record ──
+// A scene paint's record
 
 /** What the record says right before the paid call: paint now, or stop (and how to leave the record). */
 export type PaintCheck = "paint" | "stopped" | "waiting-consent" | "gone";
@@ -439,7 +437,7 @@ export function paintRecord(deps: ArtDeps, job: PaintRecordJob): Promise<Paint |
   return paintSlot(job.connectionId, paint, job.lane);
 }
 
-// ── Whose look, and how it reads ──
+// Whose look, and how it reads
 
 export interface LookSubject {
   name: string;
@@ -528,7 +526,7 @@ export async function lookPromptFor(
   return { ...lookPrompt({ ...subject, world, style, matte: true }, edited), world, subject };
 }
 
-// ── The record ──
+// The record
 
 /** Saves the owner's paint record (and, on success, the portrait); returns the portrait ref it replaced. */
 async function savePaint(

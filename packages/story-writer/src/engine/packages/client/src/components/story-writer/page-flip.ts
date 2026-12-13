@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
 // Story Writer: the book's page-turn animation
-// ──────────────────────────────────────────────
 // The real track jumps to the new spread at once; this overlay hides the jump. It holds static copies of the pages
 // involved and a leaf (front = the page being turned, back = the page it uncovers on the other side) that rotates around
 // the spine. When the animation ends the overlay shows exactly what the real pages show, so removing it is seamless.

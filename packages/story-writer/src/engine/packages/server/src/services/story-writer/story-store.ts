@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
 // Story Writer: stories, chapters and preferences in the package's document store
-// ──────────────────────────────────────────────
 // Chapters are separate documents, so listing stories never loads their text. Writes to one story run one at a time
 // in this process, and every revisioned update re-reads and re-applies its change when another writer got there first.
 import { randomUUID } from "node:crypto";

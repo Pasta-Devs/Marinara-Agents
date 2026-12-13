@@ -1,11 +1,9 @@
-// ──────────────────────────────────────────────
-// Otome Forge: the Home routes (plan M3 "Routes")
-// ──────────────────────────────────────────────
+// Otome Forge: the Home routes
 // GET  /runs/:run/home                → HomeView: who Home shows, today's note (null when there is none, or it was
-//                                       written before a rupture opened or was repaired), the look worn (M4's Wear at
+//                                       written before a rupture opened or was repaired), the look worn (Wear at
 //                                       home) and its cut-out, his ready faces with their cut-outs, whether his lines
 //                                       are ready, a rupture, unread replies, L0's picture (backdropOf), what a
-//                                       love interest noticed about her look (M4's P19, and whether it is on its way),
+//                                       love interest noticed about her look (P19, and whether it is on its way),
 //                                       the newest Photo Shoot photo with him, taped into his note (#2087), Your
 //                                       thoughts… waiting for the next main chapter (#2127), and each figurine
 //                                       bought in the Shop (#2128) once painted or while it paints (#2138), which
@@ -220,7 +218,7 @@ export function registerHomeRoutes(router: OtomeRouter, deps: HomeRouteDeps): vo
         (entry) => entry.at,
       );
 
-      // His ready faces on his worn look (M2b paints them in the background, as the reader and the phone read them),
+      // His ready faces on his worn look (painted in the background, as the reader and the phone read them),
       // each with its cut-out once it is made, and whether one is on its way (the client asks again until it lands).
       const faces: HomeView["faces"] = unit && base ? facesOf(runId, unit, ready) : {};
       // The first visit backfills every love interest's pack; later visits catch a new stage's.

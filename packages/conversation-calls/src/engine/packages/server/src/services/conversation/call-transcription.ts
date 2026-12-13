@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
 // Call transcription: the Engine's speech-to-text server, or Local Whisper
-// ──────────────────────────────────────────────
 
 /**
  * `api.runtime.integrations.speech` on an Engine with Speech to Text in Connections

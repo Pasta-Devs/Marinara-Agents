@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
 // Otome Forge: the setup wizard's draft, kept on this device in `otome-forge:setup-draft:v1` until the world is made
-// ──────────────────────────────────────────────
 // Browser storage may be missing, full or throw (private windows, blocked site data), so every access is guarded: the
 // wizard still works, the draft just isn't kept. A stored draft is read field by field, so a damaged or older one
 // keeps what it can. Nothing here is trusted by the server, which checks every limit again.
@@ -266,7 +264,7 @@ export function newLiKey(): string {
   return `li-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 7)}`;
 }
 
-// ── Reading a stored draft ──
+// Reading a stored draft
 
 type Row = Record<string, unknown>;
 const isRecord = (value: unknown): value is Row => !!value && typeof value === "object" && !Array.isArray(value);
@@ -503,7 +501,7 @@ export function dropMissingPicks(
   };
 }
 
-// ── #2576: Create your bible's quiz, kept per story ──
+// #2576: Create your bible's quiz, kept per story
 
 /**
  * Where "Create your bible" (screens/CreatePlayerBible.tsx) keeps a story's quiz on this device until its bible is
@@ -563,7 +561,7 @@ export function clearBibleQuiz(runKey: string) {
   }
 }
 
-// ── Checks and the request ──
+// Checks and the request
 
 /** The chosen pronouns, or null while none are chosen or a custom set is incomplete. */
 export function resolvePronouns(choice: PronounChoice): Pronouns | null {

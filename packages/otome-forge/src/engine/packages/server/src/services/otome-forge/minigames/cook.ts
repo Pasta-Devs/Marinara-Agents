@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
 // Otome Hearth: Cook together's server side (#2542): a round's pay and his memory of it
-// ──────────────────────────────────────────────
 // The round runs in the client by SH/hearth.ts's rules, with a guest at her home. Nothing here calls a model or paints
 // an image: as a Kitty Cards game's (S/minigames/kitty.ts), a round's memory is written by us, and the kit records a
 // `chat` source as it stands, with no model call. His reaction lines are his pack's, written ahead (#2722, GET /hearth's
@@ -102,7 +100,7 @@ export function finishCookRound(
   return { state: next, result: resultFor(round, next, false) };
 }
 
-// ── His private memory of each round ──
+// His private memory of each round
 
 /** Each dish as his memory names it, in English (the client names it in the player's language). */
 const DISH_MEMORY: Record<CookDish, string> = {

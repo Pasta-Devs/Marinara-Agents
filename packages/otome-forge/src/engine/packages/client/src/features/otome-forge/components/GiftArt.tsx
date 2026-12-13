@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
 // Otome Hearth: the Shop's gifts, drawn by hand in SVG, and a love interest's figurine (#2128, painted since #2138)
-// ──────────────────────────────────────────────
 // Four gifts in the plush shelf's style (C/components/PlushShelf.tsx): a 64 × 64 box, flat fills, the plush ink outline
 // and a soft white shine. A heart-shaped box of chocolates, a wrapped bouquet, a bottle of wine with a glass, and a
 // small pink heart-shaped potion bottle for the aphrodisiac. Each is decorative: its name is the parent's to say.

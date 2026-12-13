@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
 // Otome Hearth: the Shop's costumes, drawn by hand in SVG (#2583), and every costume's name
-// ──────────────────────────────────────────────
 // The four costumes the Shop sells (SH/costumes.ts), in the gifts' style (C/components/GiftArt.tsx): a 64 × 64 box,
 // flat fills, the plush ink outline and a soft white shine. A maid costume with its apron and headband, a latex bunny
 // suit with its ears, collar, cuffs and tail, a striped swimsuit under a sun, and a laced kink suit on a harness under

@@ -1,11 +1,9 @@
-// ──────────────────────────────────────────────
 // Otome Forge: the dock. Story · Dates · Wish (raised) · Wardrobe · Album. 0.21.0: the Wardrobe and the Album carry a
 // dot while they hold an item won from Wish that has not been looked at (RunView `unseen`), said to screen readers too.
 // 0.51.0: a story begun on 0.51.0 or later starts with Wish and Games locked (RunView `locked`): each is greyed out
 // under a small lock, still takes focus, and says what to finish first instead of opening: as its title and
 // description, and in a note above the dock that goes after a few seconds, on Escape, or with another item.
 // #2592: each item carries `data-of-guide="dock-<screen>"`, by which Home's guide (HomeGuide.tsx) shows it.
-// ──────────────────────────────────────────────
 import { Fragment, useEffect, useId, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Lock } from "lucide-react";

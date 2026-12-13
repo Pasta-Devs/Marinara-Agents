@@ -1,6 +1,3 @@
-// ──────────────────────────────────────────────
-// Blackjack — State, Moves, Config
-// ──────────────────────────────────────────────
 // Every seated player plays their own hands against one house dealer. The
 // engine plays the dealer itself; a Conversation character may VOICE the
 // dealer (announcements only) and, when that character is also seated, sits
@@ -10,7 +7,7 @@ import { z } from "zod";
 import type { GameEvent } from "../engine.types.js";
 import type { Card } from "../poker/deck.js";
 
-// ── Config ───────────────────────────────────────────────────────────────────
+// Config
 
 export interface BlackjackConfig {
   /** Chips each player starts with. */
@@ -73,7 +70,7 @@ export const BLACKJACK_MIN_PLAYERS = 2;
 export const BLACKJACK_MAX_PLAYERS = 7;
 export const BLACKJACK_LOG_CAP = 30;
 
-// ── Moves ────────────────────────────────────────────────────────────────────
+// Moves
 
 export type BlackjackAction = "hit" | "stand" | "double" | "split";
 
@@ -98,7 +95,7 @@ export const blackjackMoveSchema: z.ZodType<BlackjackMove> = z.discriminatedUnio
   z.object({ type: z.literal("next_round") }),
 ]);
 
-// ── State ────────────────────────────────────────────────────────────────────
+// State
 
 export type BlackjackStatus = "betting" | "playing" | "round_over" | "finished";
 export type BlackjackHandStatus = "playing" | "stood" | "busted" | "blackjack";
@@ -155,7 +152,7 @@ export interface BlackjackState {
   log: GameEvent[];
 }
 
-// ── Public (per-viewer) view rendered by the client board ───────────────────
+// Public (per-viewer) view rendered by the client board
 
 export interface BlackjackPublicHand {
   /** Compact codes, e.g. ["Ah", "Td"]. */

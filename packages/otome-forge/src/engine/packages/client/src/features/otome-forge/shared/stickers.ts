@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
 // Otome Hearth: chat stickers (#2044), shared by both bundles
-// ──────────────────────────────────────────────
 // The protagonist has five chibi stickers (painted for the run with images on, else a built-in set), and each love
 // interest nine of himself, one unlocked at each affection level from 2 to 10 and painted only with images on
 // (S/art/stickers.ts). #2477: each friend has five, one at each friend level from 1 to 5, on the same rules. A message

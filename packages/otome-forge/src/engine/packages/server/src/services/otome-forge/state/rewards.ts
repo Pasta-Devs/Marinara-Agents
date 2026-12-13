@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
-// Otome Forge: Starlight and affection grants (plan §1.11, M2a "Rewards")
-// ──────────────────────────────────────────────
+// Otome Forge: Starlight and affection grants
 // grant() is the one place Starlight and affection are added, but for a side-with pick's gain (#2046), which lands with
 // its pick (S/state/relationship.ts), and a repair's clearing (#2156, payClearing below). Story earnings (a beat, a chapter, and the chapter's Lead and Foil) are never
 // capped. Activity earnings are capped per local day: Starlight at 300 in all, affection at 150 per
@@ -86,7 +84,7 @@ export function grant(
   // #2458: one of her friends earns as a love interest does, within the same daily cap, kept in `state.friends`.
   const friend = !li && request.li && state.friends[request.li] ? request.li : null;
   const who = li ?? friend;
-  // #2608 (the maintainer's): a date always pays a love interest's affection, whatever the games have earned today. A
+  // #2608: a date always pays a love interest's affection, whatever the games have earned today. A
   // hangout pays her friends through the same source and keeps the cap, the only limit on what hangouts pay.
   const uncapped = story || (!!li && request.source === "date");
   const starlight = story
@@ -145,7 +143,7 @@ export interface ReadOutcome {
 /**
  * Completion pay per chapter kind. A repair chapter pays a main one's Starlight (proposal: the plan names no number for
  * it), and the repair of a grievance he holds its clearing in place of the Lead's affection (#2156, payClearing). A
- * Character Story (M4) pays only for its beats, and a date (M5) pays as an activity from its own route, so neither is
+ * Character Story pays only for its beats, and a date pays as an activity from its own route, so neither is
  * here.
  */
 const COMPLETION: Partial<Record<ChapterKind, { source: RewardSource; starlight: number }>> = {

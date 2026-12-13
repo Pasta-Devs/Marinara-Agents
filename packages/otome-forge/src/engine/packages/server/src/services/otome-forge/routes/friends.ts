@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
 // Otome Hearth: friends (#2458) routes
-// ──────────────────────────────────────────────
 // GET  /runs/:run/friends/met                                   → {met: [{key, name, cardId?}], block}: the people she
 //      has met who could become her friend, newest first, and why none may join now (SH/friends.ts friendBlock)
 // POST /runs/:run/friends {source: "met"|"card"|"new", …}        → {friend: {id, name}}: writes one friend (S/story/

@@ -1,8 +1,6 @@
-// ──────────────────────────────────────────────
 // Otome Hearth: Spend time (#2542). A window over the Hearth: pick which guest, and a mood (Relax, Talk, Get close),
 // then read one scene at home with him in the reader. Get close is offered at every Heat and goes as far as the
 // story's Heat does; nothing here decides content.
-// ──────────────────────────────────────────────
 // POST /runs/:run/hearth/visit {li, mood} → {key, resumed} (S/routes/hearth.ts) makes the scene's chapter with no
 // model call; the reader then writes it as it opens (ONE model call, with places, voices and music as in any scene),
 // and its Back returns to the Hearth. One scene with a guest is open at a time: while one waits unread, the server

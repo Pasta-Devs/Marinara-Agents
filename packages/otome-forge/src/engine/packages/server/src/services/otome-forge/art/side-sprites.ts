@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
 // Otome Hearth: a recurring side character's sprite (0.20.0)
-// ──────────────────────────────────────────────
 // One paid image per side character who qualifies (S/story/side-cast.ts), only while Settings → Images "Side character
 // sprites" is on and the world has an image connection: their look painted full body on its chroma matte with
 // lookPrompt, as a love interest's look is (S/art/paint.ts), then cut out of it by the free cut-out queue

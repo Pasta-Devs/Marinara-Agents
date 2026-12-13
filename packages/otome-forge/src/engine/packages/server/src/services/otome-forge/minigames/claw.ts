@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
-// Otome Forge: the Claw Machine's server side (plan M5 "Claw Machine"): the round's pay, the shelf, and his memory
-// ──────────────────────────────────────────────
+// Otome Forge: the Claw Machine's server side: the round's pay, the shelf, and his memory
 // The game itself runs in the client (C/lib/claw-physics.ts). Nothing here calls a model or paints an image, and the
 // route never starts memory upkeep (which may summarize other canon): a round's memory is written by us, not a model,
 // and the kit records a `chat` source as it stands on the next upkeep.
@@ -16,8 +14,8 @@
 // calling the route by hand earns at most that cap, and the upgrade path is a start-token document holding the seed.
 //
 // clawMemorySources makes each kept round a `chat` source with `audience: [li]`, titled private as a phone session is:
-// only his own readers and scenes he is in recall it, never the shared overview (plan §1.9, design: Private memory).
-// His plush wears his worn look, cut out of its background once Home has made the cut-out (M3, S/art/cutout.ts); the
+// only his own readers and scenes he is in recall it, never the shared overview.
+// His plush wears his worn look, cut out of its background once Home has made the cut-out (S/art/cutout.ts); the
 // Claw Machine never asks for one, since a cut-out is an Engine call. His lines come with the play view, read from the
 // packs he has (S/home/lines.ts linesView): the machine never asks GET /lis/:li/lines, which queues a missing pack's
 // write (a model call).
@@ -180,7 +178,7 @@ export function finishClawRound(
 }
 
 /**
- * The picture his plush wears: the cut-out of his worn look (M4's Wear at home, else his portrait, as Home's is:
+ * The picture his plush wears: the cut-out of his worn look (Wear at home, else his portrait, as Home's is:
  * S/routes/home.ts lookOf) once it is ready, else the look itself; none without one.
  */
 export function plushArtOf(unit: Pick<Unit, "portrait" | "cutouts" | "outfits" | "wornOutfit">): string | undefined {
@@ -235,7 +233,7 @@ export function playView(
   };
 }
 
-// ── His private memory of each round ──
+// His private memory of each round
 
 const SERIES_NAMES: Record<PlushSeries, string> = {
   chick: "a chick plush",

@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
 // Otome Hearth: alternative forms (#2646): syncing a love interest's alternate form item, painting it, and revealing it
-// ──────────────────────────────────────────────
 // An alternate form is stored as a `his-look4` item (`alt-form-<liId>`, banner ALT_FORM_BANNER) owned by the run.
 // - AI-generated alternate forms (written in P3 bible generation or mid-story arrival) start `spoilered: true` so the
 //   Wardrobe conceals their name, description, and art until the form first appears in a served story scene (or the

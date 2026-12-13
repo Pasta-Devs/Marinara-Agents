@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
 // Otome Hearth: an ended story only opens to look at (#2459)
-// ──────────────────────────────────────────────
 // Once its epilogue is read to its end (`state.ended`), every POST under /runs/:run/ is a 409 `locked`, but for the
 // ones that play nothing and call no model: opening, deleting or cancelling the story, its settings and audio
 // settings, reading its scenes again (a scene not written yet is refused where it is served, S/story/beats.ts), marks

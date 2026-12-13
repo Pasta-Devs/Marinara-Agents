@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
 // Otome Hearth: friends (#2458), the protagonist's close platonic friends, Persona's confidants in spirit
-// ──────────────────────────────────────────────
 // Pure TypeScript shared by both bundles. A friend has five levels, shown as stars, bought with affection on the love
 // interests' first four steps (200, 250, 300, 350: level 5 at 1,100). A story holds as many friends as love interests,
 // and at most one joins in each story arc (the arc number they joined in, 0 before the first arc). A friend who speaks

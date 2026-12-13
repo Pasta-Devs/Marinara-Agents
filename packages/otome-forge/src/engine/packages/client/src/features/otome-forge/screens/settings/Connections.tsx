@@ -1,4 +1,3 @@
-// ──────────────────────────────────────────────
 // Otome Forge Settings → Connections: the story's text connection for each job ("Same as story" by default), how many
 // love interests may write first each day, each once (#2044, S/phone/daily.ts; 0, the default, is off), how many times
 // a day they may squabble in the group chat on their own (#2154, S/phone/group.ts; 0, the default, is off), how many
@@ -12,7 +11,7 @@
 // and Retry indexing are in the memory section.
 // Memory size (#2571, SH/memory.ts): how many tokens of each story prompt memory may use, stepped by minus and plus
 // between its two ends and saved with the rest of the tab; the server condenses the timeline when it is lowered.
-// Saved summaries (#2675, the maintainer's, 2026-12-08: "allow the user to open the saved summaries and edit them. No
+// Saved summaries (#2675: "allow the user to open the saved summaries and edit them. No
 // pinning"), at the end of the memory section: the condensed story so far and each chapter's summary (S/routes/memory.ts),
 // read only while open, each titled as the Story screen titles its chapter (ReaderControls' chapterEyebrowKey and
 // chapterTitle) with whose it is when it is a love interest's own; Edit opens one as text with Save and Cancel, as the
@@ -24,7 +23,6 @@
 // #2728: under NSFW Heat (Fade or Explicit) only, a switch hands sex scenes to another connection, picked below it while
 // it is on (S/story/beats.ts). Under SFW Heat neither shows and what the story saved is kept; switched off, the picked
 // connection is kept for next time.
-// ──────────────────────────────────────────────
 import { useEffect, useId, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useQuery, useQueryClient } from "@tanstack/react-query";

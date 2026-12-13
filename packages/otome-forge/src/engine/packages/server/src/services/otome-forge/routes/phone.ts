@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
-// Otome Forge: the phone routes (plan M3 "Phone server")
-// ──────────────────────────────────────────────
+// Otome Forge: the phone routes
 // GET  /runs/:run/phone                                              → PhoneListView {threads: [{li, last, unread, busy,
 //                                                                       closing?, remembered?}], group: {members, last,
 //                                                                       unread, busy, closing?, remembered?} | null}
