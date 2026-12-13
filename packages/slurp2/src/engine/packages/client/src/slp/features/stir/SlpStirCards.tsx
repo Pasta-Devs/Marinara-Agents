@@ -257,7 +257,7 @@ export function useSlpStirDoIt() {
   return { run, pending: play.isPending };
 }
 
-/** Two small avatars (who), or one; a brand deal shows the Creator and the brand's logo (R). */
+/** Two small avatars (who), or one; a brand deal shows the Creator and the brand's logo. */
 function Who({ card }: { card: SlpActionPreview }) {
   if (card.action === "offer-brand-deal" && card.detail.brand)
     return (

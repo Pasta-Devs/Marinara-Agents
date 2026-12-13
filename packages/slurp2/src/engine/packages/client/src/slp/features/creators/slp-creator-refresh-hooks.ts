@@ -50,7 +50,7 @@ export function useRefreshTargetedCreatorsNow(onRemaining?: (remaining: number) 
         const accounts = qc.getQueryData<Array<{ id: string; displayName: string }>>(slpKeys.noodlerAccounts());
         const byId = new Map((accounts ?? []).map((account) => [account.id, account.displayName]));
         const nameFor = (accountId: string) => byId.get(accountId) ?? t("ui.slurp.ties.someone");
-        // Name the Creators that did not post, so a short batch is never a mystery (R1-068).
+        // Name the Creators that did not post, so a short batch is never a mystery.
         const list = (outcomeClass: "skipped" | "failed", key: string, moreKey: string) => {
           const { names, extra } = slurpRefreshOutcomeNames(result.outcomes, outcomeClass, nameFor);
           if (names.length === 0) return null;

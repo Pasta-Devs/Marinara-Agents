@@ -1,5 +1,5 @@
 /**
- * Support offers the extras that are still off (docs/CONFIGURATOR.md, slice 4): after the first posts,
+ * Support offers the extras that are still off (docs/CONFIGURATOR.md): after the first posts,
  * after the first unlock and after a few days, at most one a day and none while Slurp is paused.
  * Pure, so the rules run in tests; the server keeps the state in one app setting.
  */

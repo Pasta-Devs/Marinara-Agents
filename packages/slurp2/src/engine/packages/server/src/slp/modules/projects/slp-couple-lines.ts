@@ -1,6 +1,6 @@
 /**
  * What a Creator knows about their own love life, as plain sentences for the briefs and the DMs:
- * a crush before dating, the partner while together, an ex after a breakup (U).
+ * a crush before dating, the partner while together, an ex after a breakup.
  */
 import { slurpCoupleActive, slurpCoupleFor, slurpCoupleOf, type SlurpCouple } from "./slp-creator-couples.js";
 import { slurpForcedCoupleLine } from "./slp-couple-words.js";
@@ -26,7 +26,7 @@ export type SlurpRelationshipOptions = {
 /**
  * What a Creator knows about their own love life, in one plain sentence, or "". In a chat with the
  * partner (or the ex) it says who they are to each other; anywhere else it is part of their life,
- * and for a while after a breakup the ex is too (U: exes show up in posts and DMs).
+ * and for a while after a breakup the ex is too (exes show up in posts and DMs).
  */
 export function slurpRelationshipLine(
   couples: readonly SlurpCouple[],
@@ -78,7 +78,7 @@ function oneRelationshipLine(
       days,
     });
   const trouble = [...couple.moments].reverse().find((moment) => moment.kind === "fight" || moment.kind === "jealous");
-  // A couple the player forced against a card: the card colors how it feels (slice I).
+  // A couple the player forced against a card: the card colors how it feels.
   const tone = slurpCoupleActive(couple) ? slurpForcedCoupleLine(couple, creatorId, partner) : "";
   const colored = (line: string) => (tone ? `${line} ${tone}` : line);
   if (withThem) {

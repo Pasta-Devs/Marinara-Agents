@@ -8,7 +8,7 @@ import type {
  * The privacy core of Slurp's disclosure tiers, kept in a leaf module on purpose.
  *
  * These functions decide what a Hinted or Secret creator may say and what leaks out of generated
- * text. They used to live inside slurp-generation.service.ts, which pulls in the database, storage,
+ * text. They used to live inside slp-generation-service.ts, which pulls in the database, storage,
  * and LLM providers, so nothing could import them and every test that covered them had to grep the
  * source instead of running it. A grep passes forever regardless of runtime behaviour, which is how
  * the highest-consequence logic in the feature ended up with no behavioural coverage at all.
@@ -72,7 +72,7 @@ export function stageProfileContainsPublicIdentity(
 /**
  * Words shorter than four characters are dropped before the overlap check below, so the rule the
  * model is given must be worded as "distinctive words, ignoring short connecting words" rather than
- * "four consecutive words". See the concealment briefs in slurp-stage-profile-draft.service.ts.
+ * "four consecutive words". See the concealment briefs in slp-stage-profile-draft-service.ts.
  */
 export function normalizedDisclosureWords(value: string): string[] {
   return value
@@ -87,7 +87,7 @@ export function normalizedDisclosureWords(value: string): string[] {
 function textCopiesSourceDetails(text: string, source: SlpCreatorSourceSnapshot): boolean {
   const normalizedText = ` ${normalizedDisclosureWords(text).join(" ")} `;
   // Personality is deliberately part of the seed both concealed modes receive: "body, voice, and
-  // everyday texture are inseparable from the person and stay in" (slurp-prompt-safety.ts). Checking
+  // everyday texture are inseparable from the person and stay in" (slp-prompt-safety.ts). Checking
   // Secret against it punished that mode for using material it was handed, and made Secret the tier
   // most likely to fail creation. Both modes are now held to the same field set.
   const sourceFields = [source.name, source.description, source.scenario, source.appearance, source.backstory];

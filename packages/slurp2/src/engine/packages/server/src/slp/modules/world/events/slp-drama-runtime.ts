@@ -241,7 +241,7 @@ export const slpDramaStopOutcomes = (storyline: SlpStoryline, stage: string): Sl
   const tag = storyline.stages.find((entry) => entry.key === stage)?.condition?.tag;
   return tag ? [{ kind: "remove-creator-fact", tag }] : [];
 };
-// ─── Jobs ───────────────────────────────────────────────────────────────────────────────────────
+// Jobs
 
 function job(
   beat: SlpDramaBeat,
@@ -286,7 +286,7 @@ function job(
   };
 }
 
-// ─── One tick ───────────────────────────────────────────────────────────────────────────────────
+// One tick
 
 export function slpAdvanceDrama(
   state: SlpDramaState,
@@ -704,7 +704,7 @@ export function slpAdvanceDrama(
   };
 }
 
-// ─── The player's answer, and the planner's pick ────────────────────────────────────────────────
+// The player's answer, and the planner's pick
 
 /** The player answered a choice: the next tick moves on with it. Unknown or settled: unchanged. */
 export function slpAnswerDramaChoice(

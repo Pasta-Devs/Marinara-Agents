@@ -2,7 +2,7 @@
  * What kind of day this creator is having.
  *
  * The scoring half is pure, like every other Slurp rule module, and deliberately reads state
- * instead of rolling dice. `slurp-audience-arc.ts` states the reason and it applies here without change: "a
+ * instead of rolling dice. `slp-audience-arc.ts` states the reason and it applies here without change: "a
  * trajectory the player cannot account for is worse than no trajectory, because they would learn
  * to distrust the ones that are real."
  *
@@ -10,7 +10,7 @@
  * player can see the same numbers the creator is reacting to. That is what makes a tip on a bad
  * day mean something. A dice roll could never earn that.
  *
- * The day vibe only ever colours a reply. `slurp-stance.ts` will not let it decide one, because
+ * The day vibe only ever colours a reply. `slp-stance.ts` will not let it decide one, because
  * somebody having a hard morning is still pleased to hear from a fan they like.
  */
 import type { SlurpEarnings } from "../economy/slp-earnings.js";

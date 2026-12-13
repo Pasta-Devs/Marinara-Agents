@@ -39,7 +39,7 @@ export async function syncGarnishAdsWithLorebook(
   }
   if (!options.force && context.revision === settings.inlineAdsLorebookRevision) return "unchanged";
   // A failed run waits before it tries the same revision again: each try is two model calls, and the
-  // scheduler polls every minute (R1-094). A new revision or a forced run goes at once.
+  // scheduler polls every minute. A new revision or a forced run goes at once.
   const failed = failedSyncs.get(settings.inlineAdsLorebookId);
   if (!options.force && failed?.revision === context.revision && Date.now() < failed.retryAt) return "failed";
 

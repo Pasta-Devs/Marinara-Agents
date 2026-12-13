@@ -69,7 +69,7 @@ export function slpStirPlayTarget(play: SlpStirPlay): SlpPulseTarget | null {
 }
 
 /**
- * How a collab a play started is going now (Step 1, Stir follows through), from its record only:
+ * How a collab a play started is going now (Stir follows through), from its record only:
  * the locale key and names for the row, the joint post to open once it is up, the one move that
  * fits ("Make it happen" on a request still waiting), and whether Undo can still take it back.
  * Null when the play made no collab or was taken back.

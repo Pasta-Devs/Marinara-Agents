@@ -175,7 +175,7 @@ export function createProjectsStorage2(context: SlurpStorageContext) {
         ({ pick, projects } = await roll());
         if (!pick) return null;
         // The budget refused the call (the default AI mode does for unattended work) or it failed:
-        // the Creator still gets a storyline, from the library (R1-108).
+        // the Creator still gets a storyline, from the library.
         if (!project) {
           ({ pick, projects } = await roll("library"));
           if (!pick || !("type" in pick)) return null;
@@ -197,7 +197,7 @@ export function createProjectsStorage2(context: SlurpStorageContext) {
       // The cooldown starts for every participant.
       for (const id of isSlurpCrossover(project) ? project.creatorIds : [creatorAccountId]) {
         await settingsStore.set(slurpArcAutoKey(id), at.toISOString());
-        // Only a storyline that really started is news; a suggestion waits in Storylines (R1-080).
+        // Only a storyline that really started is news; a suggestion waits in Storylines.
         if (project.status === "active")
           await this.recordCreatorEvent(id, "arc_started", {
             actorLabel: project.title,

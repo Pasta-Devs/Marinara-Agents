@@ -190,7 +190,7 @@ export async function topUpSlurpReactionBank(
       return "unavailable";
     }
     // Merge into the bank as it is now, not as it was before the model call: an edit the player saved
-    // while the call ran would otherwise be overwritten (R1-118).
+    // while the call ran would otherwise be overwritten.
     const current = (await noodle.getSettings()).audienceReactionBank;
     const merged = mergeSlurpReactionBankBatch(current, parsed, targets);
     if (merged === current) return "unavailable";

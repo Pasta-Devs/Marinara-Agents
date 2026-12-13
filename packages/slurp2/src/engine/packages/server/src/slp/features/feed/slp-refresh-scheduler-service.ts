@@ -146,7 +146,7 @@ export function startSlpRefreshScheduler(
         );
       }
       if (!slpAutomaticGenerationAllowed()) return;
-      // Older ads get their wide banner once (V), one picture per poll at most, paced over the day.
+      // Older ads get their wide banner once, one picture per poll at most, paced over the day.
       if (slpInlineAdsOn(settings) && settings.inlineAdsImagesEnabled) {
         await redrawOldGarnishAdBanner(app.db, createGarnishAds(app.db).pool, now).catch((error) =>
           logger.warn(error, "[slurp-scheduler] Ad banner redraw failed"),

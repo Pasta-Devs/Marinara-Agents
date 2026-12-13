@@ -236,7 +236,7 @@ export const SLP_BACKSTAGE_SETTING_PLACEMENT: Record<keyof SlurpSettings, SlpBac
   viewerPersonaId: internal(place("overview", "all-slurp", "viewer persona", "browse as")),
 };
 
-/** The pages an extension owns. Each gate adds its pages here (slice 3). */
+/** The pages an extension owns. Each gate adds its pages here. */
 const SLP_EXTENSION_TARGETS: Partial<Record<SlpBackstageTarget, SlpExtensionId>> = {
   ads: "ads",
   events: "world",

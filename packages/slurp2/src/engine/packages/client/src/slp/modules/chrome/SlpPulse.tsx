@@ -81,7 +81,7 @@ function SlpPulseCardBody({ open, onOpen, note = false }: { open: boolean; onOpe
 
 /**
  * Pulse: what Slurp is doing, what it did and what comes next (task C). A SlpSheet, so it never
- * stacks on the More sheet (B8). Sections: Running · Queued · Failed (why + Try again) · Coming up ·
+ * stacks on the More sheet. Sections: Running · Queued · Failed (why + Try again) · Coming up ·
  * Done, with today's AI use on top. A tap on a task opens what it made: the post, the chat, the
  * Creator. Long actions started anywhere land here (task B); Stir plays are tasks too.
  */

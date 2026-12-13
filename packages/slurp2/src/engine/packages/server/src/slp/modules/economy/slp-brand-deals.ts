@@ -7,7 +7,7 @@
  * ordinary slot (no extra model call), and the fee reaches their earnings when it goes up. An offer
  * to a page the player runs waits for the player in Studio; a yes pays at once.
  *
- * The spice slice may later tag offers by heat; the ad's own `contentRating` under the ads ceiling
+ * Offers may later be tagged by heat; the ad's own `contentRating` under the ads ceiling
  * is the only gate here.
  */
 import { SLURP_DRAMATIC, SLURP_NEVER_PATTERN } from "../feed/slp-life-moments.js";
@@ -24,7 +24,7 @@ const HOUR_MS = 60 * 60 * 1000;
 const ANSWER_AFTER_MS = 2 * HOUR_MS;
 const PLAYER_ANSWER_DAYS = 3;
 const MAX_OPEN_OFFERS = 4;
-/** A brand looks for a Creator in this share of the world's windows (slice I pace: ties ≈ 4 % of posts). */
+/** A brand looks for a Creator in this share of the world's windows (ties ≈ 4 % of posts). */
 export const SLURP_DEAL_CHANCE = 60;
 /** The same brand does not come back to the same Creator for a while. */
 const BRAND_REST_DAYS = 14;
@@ -32,7 +32,7 @@ const BRAND_REST_DAYS = 14;
 const REFUSAL_NEWS_DAYS = 3;
 const KEEP_FINISHED = 40;
 
-/** One ad from the pool (a brand's product, R), as far as a deal needs it. */
+/** One ad from the pool (a brand's product), as far as a deal needs it. */
 export type SlurpDealAd = {
   id: string;
   brand: string;
@@ -40,7 +40,7 @@ export type SlurpDealAd = {
   copy: string;
   categories: readonly string[];
   contextTags: readonly string[];
-  /** R: the brand it belongs to, its category and how it talks; the product's look and spice fit. */
+  /** The brand it belongs to, its category and how it talks; the product's look and spice fit. */
   brandId?: string;
   brandCategory?: string;
   tone?: string;
@@ -55,7 +55,7 @@ export type SlurpDealRating = "tame" | "suggestive" | "explicit";
 export type SlurpDealSpice = "flirty" | "suggestive" | "explicit";
 
 /**
- * Spice fit (R): a tame product suits anyone, a suggestive one a page at "suggestive" or more, an
+ * Spice fit: a tame product suits anyone, a suggestive one a page at "suggestive" or more, an
  * explicit one only an explicit page. A Creator with no known level counts as flirty.
  */
 export function slurpDealSpiceFits(rating: SlurpDealRating | undefined, spice: SlurpDealSpice | undefined): boolean {
@@ -85,12 +85,12 @@ export type SlurpBrandDeal = {
   paidAt: string | null;
   /** They already posted about turning it down. */
   toldFans: boolean;
-  /** The player said the owed post is up ("Mark as posted", U): the reminder goes, no post needed. */
+  /** The player said the owed post is up ("Mark as posted"): the reminder goes, no post needed. */
   markedAt?: string | null;
-  /** R: what the product looks like and how the brand talks, for the sponsored post. */
+  /** What the product looks like and how the brand talks, for the sponsored post. */
   look?: string;
   tone?: string;
-  /** R: the player made it happen from Stir; the Creator said yes. */
+  /** The player made it happen from Stir; the Creator said yes. */
   pushed?: boolean;
 };
 
@@ -144,7 +144,7 @@ export function slurpDealAnswer(
     : { accept: true, decline: null };
 }
 
-// ─── Storage shape ──────────────────────────────────────────────────────────────────────────────
+// Storage shape
 
 const STATUSES: readonly SlurpBrandDealStatus[] = ["offered", "accepted", "planned", "done", "declined"];
 const DECLINES: readonly SlurpDealDecline[] = ["offBrand", "noAds", "notNow", "noAnswer", "player"];
@@ -196,7 +196,7 @@ function trim(deals: SlurpBrandDeal[]): SlurpBrandDeal[] {
   return [...deals.filter(slurpDealOpen), ...finished];
 }
 
-// ─── The world clock ────────────────────────────────────────────────────────────────────────────
+// The world clock
 
 export type SlurpDealsInput = {
   creators: readonly SlurpTieCreator[];
@@ -207,13 +207,13 @@ export type SlurpDealsInput = {
   /** When the ties were last looked at; deals move on the same clock. */
   lastLook: string | null;
   newId: () => string;
-  /** The player's "Brand deals" pace (R): 0 = off, 1 = as before. */
+  /** The player's "Brand deals" pace: 0 = off, 1 = as before. */
   pace?: number;
-  /** Each Creator's spice level (R), for the spice fit. */
+  /** Each Creator's spice level, for the spice fit. */
   spice?: ReadonlyMap<string, SlurpDealSpice>;
 };
 
-/** The "Brand deals" setting (R) as a multiplier on how often a brand looks for a Creator. */
+/** The "Brand deals" setting as a multiplier on how often a brand looks for a Creator. */
 export const SLURP_DEAL_PACE = { off: 0, rare: 0.4, normal: 1, often: 1.7 } as const;
 export type SlurpDealPace = keyof typeof SLURP_DEAL_PACE;
 
@@ -311,7 +311,7 @@ function slurpNewDeal(
   };
 }
 
-// ─── The Stir lever (R): "give <Creator> a deal with <brand / product>" ────────────────────────
+// The Stir lever: "give <Creator> a deal with <brand / product>"
 
 export type SlurpDealLeverInput = {
   creator: SlurpTieCreator & { spice?: SlurpDealSpice };
@@ -378,7 +378,7 @@ export function slurpRefusalWorthAPost(
   return SLURP_DRAMATIC.test(creator.text) || PICKY.test(creator.text) || hash(`${deal.id}:tell`) % 3 === 0;
 }
 
-// ─── The player's answer (pages the player runs) and posts ──────────────────────────────────────
+// The player's answer (pages the player runs) and posts
 
 export function slurpAnswerDeal(
   deals: SlurpBrandDeal[],
@@ -428,7 +428,7 @@ export function slurpPostPaysOwedDeal(
   );
 }
 
-/** The player marks an owed post as posted (U: no dead end when the post has no #ad or brand name). */
+/** The player marks an owed post as posted (no dead end when the post has no #ad or brand name). */
 export function slurpMarkDealPosted(
   deals: SlurpBrandDeal[],
   id: string,

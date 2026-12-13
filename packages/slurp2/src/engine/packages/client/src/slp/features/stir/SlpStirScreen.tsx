@@ -539,7 +539,7 @@ function StartAStory({
 }
 
 /**
- * The Stir tab (W): make things happen in the world. The box turns words into a plan, "In play"
+ * The Stir tab: make things happen in the world. The box turns words into a plan, "In play"
  * shows what is going on, suggestions offer a next move, the deck holds every lever as a card, and
  * the full Business and Relationships lists sit at the end. Every play shows a preview first; plays
  * are free, only a card marked AI calls the AI connection.

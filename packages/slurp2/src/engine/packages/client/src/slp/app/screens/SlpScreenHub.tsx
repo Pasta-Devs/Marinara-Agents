@@ -54,13 +54,9 @@ import { SlpHubDiscover } from "./SlpHubDiscover";
 import { useSlurpSettings, useTurnOnSlurpAutoPosting } from "../../features/settings/slp-settings-hooks";
 import { SlpHubTopCards } from "./SlpHubTopCards";
 
-// ---------------------------------------------------------------------------
 // Local types
-// ---------------------------------------------------------------------------
 
-// ---------------------------------------------------------------------------
 // ViewerHub
-// ---------------------------------------------------------------------------
 
 export function ViewerHub({
   personas,
@@ -179,7 +175,7 @@ export function ViewerHub({
     if (feedIsOnScreen) onFeedShown();
   }, [feedIsOnScreen, onFeedShown]);
   const searchTerm = useDeferredValue(search).trim().toLowerCase(); // filtering no longer blocks typing
-  // Search and Following come from the server, page by page (R1-084); the loaded feed alone missed
+  // Search and Following come from the server, page by page; the loaded feed alone missed
   // older posts. The derived view below still gives Stories, Creators and the "all" feed.
   const sliceActive = Boolean(searchTerm) || tab === "following";
   const slice = useSlurpViewerFeedSlice(scope?.viewer.entityId ?? null, searchTerm ? "all" : tab, search);
@@ -226,7 +222,7 @@ export function ViewerHub({
   }, [moments, pendingStories, storiesTaken, storyStartOf, postCardCtx]);
   const fullFeed = !searchTerm && sliceItems ? sliceItems : derivedFeed;
   const searchResults = searchTerm && sliceItems ? sliceItems : derivedSearchResults;
-  // "Load more" pages whichever list is on screen; the total is the server's count, not a guess (R1-042).
+  // "Load more" pages whichever list is on screen; the total is the server's count, not a guess.
   const feedHasMore = sliceActive ? Boolean(slice.hasNextPage) : hasMore;
   const loadMoreFeed = sliceActive
     ? async () => {
@@ -732,7 +728,7 @@ export function ViewerHub({
           detail={localizeUi(
             authorProfile ? "ui.noodle.viewerhub.ownStageProfileStillAvailable" : "ui.slurp.empty.noCreatorsDetail",
           )}
-          // First run ended here with no way on: with no Creators at all, the action adds some (R1-131).
+          // First run ended here with no way on: with no Creators at all, the action adds some.
           action={
             authorProfile && onOpenAuthorProfile
               ? localizeUi("ui.noodle.viewerhub.viewValue1", { value1: authorProfile.displayName })

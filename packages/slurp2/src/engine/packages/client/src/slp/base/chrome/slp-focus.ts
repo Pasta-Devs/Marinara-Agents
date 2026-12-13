@@ -1,5 +1,5 @@
 /**
- * The one focus ring for Slurp's own controls. Slice 9 left this string copied into four files;
+ * The one focus ring for Slurp's own controls. This string was once copied into four files;
  * they were byte-identical, so a change to the focus treatment had to be made four times.
  *
  * The `quietButton` composites built on top of it are deliberately NOT shared: the Creators,

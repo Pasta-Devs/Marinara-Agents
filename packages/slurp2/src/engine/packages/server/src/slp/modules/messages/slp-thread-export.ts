@@ -1,5 +1,5 @@
 /**
- * A DM thread as plain text, to paste into a lorebook or a memory agent (R10), and the prompt that
+ * A DM thread as plain text, to paste into a lorebook or a memory agent, and the prompt that
  * sums one up. Pure. The messages arrive already masked for the side that asks, so a locked picture's
  * words never reach the transcript.
  */

@@ -14,7 +14,7 @@
  *
  * ## Rates
  *
- * The maintainer set the volume at a readable handful — ten to twenty notable events a day across
+ * The volume is a readable handful — ten to twenty notable events a day across
  * every Creator. A commission request is the heaviest event there is, so it must be rare. Elapsed
  * time is **capped** rather than scaled linearly: coming back after a month must not produce a
  * month of backlog, because an inbox that cannot be cleared is the failure mode this rule exists

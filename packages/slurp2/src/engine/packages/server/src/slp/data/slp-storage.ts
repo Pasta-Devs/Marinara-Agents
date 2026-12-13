@@ -57,7 +57,7 @@ export function createSlurpStorage(db: DB) {
   );
 }
 
-/** `core` lets a caller hand in its own storage, so the world tick keeps its event cap (R1-119). */
+/** `core` lets a caller hand in its own storage, so the world tick keeps its event cap. */
 export function createSlurpMessagesStorage(
   db: DB,
   core: (db: DB) => ReturnType<typeof createSlurpStorage> = createSlurpStorage,

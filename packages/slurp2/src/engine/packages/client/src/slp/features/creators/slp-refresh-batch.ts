@@ -42,7 +42,7 @@ export function classifySlurpRefreshOutcome(
   return "failed";
 }
 
-/** What "Generate posts" did, for the toast after it (R1-068: failures and skips were never told). */
+/** What "Generate posts" did, for the toast after it (failures and skips were never told). */
 export function countSlurpRefreshOutcomes(outcomes: readonly SlpCreatorRefreshNowOutcome[]) {
   let made = 0;
   let skipped = 0;

@@ -10,9 +10,9 @@ import { slurpWorldNowMs, slurpWorldNow } from "../../../../../shared/src/slp/sl
  * neither: no code path ever wrote them, so every Creator reported an empty need list and the
  * strategy `express_self` forever. `interest` and `commercialTrust` were written but duplicated
  * work already done better elsewhere — mood already tracks how a conversation is going, and
- * `slurp-rapport.ts` already scores tips, unlocks and commissions from the real ledger rather
+ * `slp-rapport.ts` already scores tips, unlocks and commissions from the real ledger rather
  * than from the model's claim about it. A dial the prompt cannot distinguish from its neighbour
- * is not detail, it is the averaging problem `slurp-stance.ts` was written to avoid.
+ * is not detail, it is the averaging problem `slp-stance.ts` was written to avoid.
  */
 
 export const SLURP_CREATOR_EMOTIONS = [
@@ -192,7 +192,7 @@ export const SLURP_EXPOSURE_PER_POST = { public: 8, locked: 16 } as const;
 /**
  * Reactions inside one world pulse that mean a post has landed.
  *
- * A follow is the rare one that actually moves the funnel, per `slurp-world-pulse.ts`, so it
+ * A follow is the rare one that actually moves the funnel, per `slp-world-pulse.ts`, so it
  * counts for more than a like. This is deliberately about one tick rather than a rolling average:
  * the feeling being modelled is noticing your notifications, not auditing your analytics.
  */
@@ -221,7 +221,7 @@ export type SlurpCreatorState = {
 };
 
 export type SlurpThreadState = {
-  /** Named `posture`, not `stance`: `slurp-stance.ts` owns the word for the resolved position. */
+  /** Named `posture`, not `stance`: `slp-stance.ts` owns the word for the resolved position. */
   posture: SlurpThreadPosture;
   familiarity: number;
   sexualComfort: number;
@@ -358,7 +358,7 @@ export function stateDeltaForSignal(signal: SlurpCreatorStateSignal): SlurpState
     case "fan_requested_free_content":
       delta.respect = -3;
       break;
-    // Paying is not a thread dial. `slurp-rapport.ts` scores tips, unlocks and commissions from
+    // Paying is not a thread dial. `slp-rapport.ts` scores tips, unlocks and commissions from
     // the wallet, so scoring the model's claim about them here only ever disagreed with the money.
     case "fan_paid_for_content":
       break;
@@ -573,7 +573,7 @@ export function lowerSlurpAdultLevel(a: SlurpAdultLevel, b: SlurpAdultLevel): Sl
  */
 /**
  * What holds the next step back, read off the same rule `nextSlurpAdultLevel` applies, so the
- * Details panel says what the server decides instead of guessing (R1-012). `falling`: the thread no
+ * Details panel says what the server decides instead of guessing. `falling`: the thread no
  * longer holds its own level; `top`: there is no next step.
  */
 export function slurpAdultRiseBlock(

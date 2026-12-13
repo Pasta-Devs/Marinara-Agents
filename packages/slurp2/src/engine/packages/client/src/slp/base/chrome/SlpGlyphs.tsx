@@ -1,12 +1,10 @@
-// ──────────────────────────────────────────────
-// Slurp's own glyphs (design language §5, de-vibe pass): the bottom nav, like, lock and the ✦
+// Slurp's own glyphs (de-vibe pass): the bottom nav, like, lock and the ✦
 // sparkle. One grid (24), one stroke (1.75, round caps and joins), soft candy shapes. `filled` is
 // the active state: the shape fills and its small inner mark (heart, star) is cut out of it. In the
 // outline state the inner mark is solid, so it reads at 16 px.
 //
 // They take Lucide's props and ref, so a glyph drops in wherever a Lucide icon is expected
 // (`icon={SlpSparkleGlyph}`). Lucide stays for small utility icons.
-// ──────────────────────────────────────────────
 import { forwardRef, type ReactNode } from "react";
 import type { LucideProps } from "lucide-react";
 import { cn } from "../../../lib/utils";
@@ -156,7 +154,7 @@ export const SlpSparkleGlyph = slpGlyph("Sparkle", (filled) => (
 ));
 
 /**
- * Stir (W): a wooden-spoon silhouette, tipped as if it stirs the pot: an egg-shaped bowl, a narrow
+ * Stir: a wooden-spoon silhouette, tipped as if it stirs the pot: an egg-shaped bowl, a narrow
  * neck and a handle with a rounded end, drawn upright and turned 45°. The whole spoon fills when
  * active; the small ✦ keeps it in the family.
  */

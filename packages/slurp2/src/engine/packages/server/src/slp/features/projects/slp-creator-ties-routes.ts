@@ -60,7 +60,7 @@ const ERRORS: Record<SlurpTieError | "notFound" | "notOpen", [number, string]> =
   noHost: [400, "Pick at least one Creator Slurp posts for, so someone can write the joint post."],
   busy: [409, "Those two are already talking about a collab."],
 };
-/** Why a couple cannot happen, in the world's words (7b-couples). */
+/** Why a couple cannot happen, in the world's words. */
 const COUPLE_ERRORS: Record<SlurpCoupleError, [number, string]> = {
   notFound: [404, "That couple is gone."],
   notOpen: [409, "That does not fit where those two are right now."],
@@ -104,9 +104,9 @@ export async function slpCreatorTiesRoutes(app: FastifyInstance, deps: SlpRouteD
       pool.listAll("slurp"),
       pool.listBrands("slurp"),
     ]);
-    // Q: an open offer shows the brand's 1.91:1 banner (the feed picture for an older ad).
+    // An open offer shows the brand's 1.91:1 banner (the feed picture for an older ad).
     const bannerOf = new Map(ads.map((ad: GarnishAd) => [ad.id, ad.wideImageUrl || ad.imageUrl || null]));
-    // R: every offer card wears its brand's logo.
+    // Every offer card wears its brand's logo.
     const logos = new Map(brands.map((brand: GarnishBrand) => [brand.id, brand.logoUrl ?? null]));
     const logoOf = new Map(ads.map((ad: GarnishAd) => [ad.id, logos.get(garnishAdBrandId(ad)) ?? null]));
     const newest = <T>(list: T[], at: (entry: T) => string) =>
@@ -305,7 +305,7 @@ export async function slpCreatorTiesRoutes(app: FastifyInstance, deps: SlpRouteD
     return view(viewer);
   });
 
-  /** "Mark as posted" (U): the player's own page posted the sponsored post its own way; the reminder goes. */
+  /** "Mark as posted": the player's own page posted the sponsored post its own way; the reminder goes. */
   app.post("/slurp/ties/deals/:id/posted", async (req, reply) => {
     const viewer = await viewerFrom(req.body, reply);
     const own = viewer ? await ownDeal(id(req), viewer, reply) : null;

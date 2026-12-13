@@ -1,7 +1,7 @@
 import type { SlurpSettings } from "../settings/slp-settings-contract";
 
 /**
- * The label a setting shows on its page, for Settings search (R1-132: search showed code names such
+ * The label a setting shows on its page, for Settings search (search showed code names such
  * as "Wallet Unlock Cost" and missed 58 visible labels). Generated once from the pages' own
  * `settingKey` / `label` pairs; the regression test checks every visible setting has one that exists.
  */

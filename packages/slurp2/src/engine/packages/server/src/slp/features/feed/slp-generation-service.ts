@@ -154,7 +154,7 @@ export async function generateCreatorPost(
     promptInstructions: input.promptInstructions ?? settings.promptInstructions,
   });
   // The player's steering. The oldest idea is this post's beat (a slot held for a teased drop leaves it for
-  // the next one, U); the classic planner has no beats, so there it becomes the post direction instead.
+  // the next one); the classic planner has no beats, so there it becomes the post direction instead.
   const steering = await readSlurpCreatorSteering(db, account.id).catch(() => null);
   const nudge =
     input.heldDrop || input.previewOnly || input.request.noodlerPostGuide?.trim() ? null : steering?.nudges[0];
@@ -278,7 +278,7 @@ export async function generateCreatorPost(
         // phone snap gets a caption about a set that took all afternoon.
         postImages && variation ? slurpEffortInstruction(effort) : "",
         shoot ? slurpShootInstruction(shoot) : "",
-        // Why this post goes up and what it leads to: a tease's drop, a drop's tease, a Story's job (3b).
+        // Why this post goes up and what it leads to: a tease's drop, a drop's tease, a Story's job.
         purpose.line,
         // A count under a label the Creator typed. Never a fan, never their words.
         demandTopic ? `Several subscribers have asked for: ${demandTopic}. Do not name or quote anyone.` : "",

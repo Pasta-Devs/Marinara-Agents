@@ -1,6 +1,3 @@
-// ──────────────────────────────────────────────
-// Noodle Prompt Instructions
-// ──────────────────────────────────────────────
 import { LIMITS } from "@marinara-engine/shared";
 import { readSlpPollFromMetadata } from "../../../../../shared/src/slp/slp-polls.js";
 import {

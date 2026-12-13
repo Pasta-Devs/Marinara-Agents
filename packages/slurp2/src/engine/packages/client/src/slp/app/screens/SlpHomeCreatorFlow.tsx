@@ -350,7 +350,7 @@ export function renderSlurpHomeCreatorFlow({
                 },
               },
               {
-                // W: Studio's own-page half is the Dashboard sheet on the profile now.
+                // Studio's own-page half is the Dashboard sheet on the profile now.
                 label: localizeUi("ui.slurp.profile.openDashboard"),
                 icon: LayoutGrid,
                 action: () =>
@@ -383,7 +383,7 @@ export function renderSlurpHomeCreatorFlow({
           <h2 id="slurp-similar-creators-heading" className={cn(SLP_EYEBROW_CLASS, "px-1")}>
             {localizeUi("ui.slurp.profile.similarCreators", { defaultValue: "More creators" })}
           </h2>
-          {/* Compact rows in one raised group (design step 3): five Creators fit where two tall cards did. */}
+          {/* Compact rows in one raised group: five Creators fit where two tall cards did. */}
           <div className={SLP_RAIL_GROUP_CLASS}>
             {similarCreators.map((creator) => (
               <SlurpCreatorProfileCard

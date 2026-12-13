@@ -2,7 +2,7 @@ import { slurpWorldNow } from "../../../../../shared/src/slp/slp-world-clock.js"
 /**
  * Conversation momentum: tracks whether a thread is in active flow or has gone cold.
  *
- * Pure function module like slurp-rapport.ts and slurp-messaging.ts. Momentum describes:
+ * Pure function module like slp-rapport.ts and slp-messaging.ts. Momentum describes:
  * - Conversational heat: hot conversations are active and flowing
  * - Pacing: replies during hot flow are faster
  * - Mood recovery: paused during active conflict

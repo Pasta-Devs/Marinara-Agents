@@ -184,7 +184,7 @@ function useSlurpThreadActions(state: SlurpThreadViewState) {
     }
     // The server charges the request fee only when it creates the thread.
     const feeDue = !thread;
-    // A paid first message is one tap (design step 6): the price sits in the Send button before the
+    // A paid first message is one tap: the price sits in the Send button before the
     // tap, and the spend moment plays from that button once the message is through.
     const paidRequest =
       !ownsCreator && !asSupport && feeDue && messaging?.dmPolicy === "paid" && !subscribed && messaging.requestFee > 0;
@@ -273,7 +273,7 @@ function useSlurpThreadActions(state: SlurpThreadViewState) {
     }
   };
 
-  /** One tap (design step 6): the price is on the button, the spend moment is the feedback. */
+  /** One tap: the price is on the button, the spend moment is the feedback. */
   const sendTip = async (amount: number, note = "", origin?: DOMRect) => {
     if (!personaId || !targetCreatorAccountId || busy) return;
     setError(null);

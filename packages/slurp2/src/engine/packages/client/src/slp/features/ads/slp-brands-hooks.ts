@@ -4,7 +4,7 @@ import { slpKeys } from "../../base/state/slp-query-keys.js";
 import type { SlurpContentRating } from "../../base/state/slp-state-types.js";
 import type { SlurpPromotion } from "./slp-ads-contract";
 
-/** A brand and its products (each product is an ad in the pool), as Backstage shows them (R). */
+/** A brand and its products (each product is an ad in the pool), as Backstage shows them. */
 export type SlurpBrand = {
   id: string;
   name: string;

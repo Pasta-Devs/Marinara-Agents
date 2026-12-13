@@ -1,7 +1,5 @@
-// ──────────────────────────────────────────────
 // Slurp social schemas. Copied from the Engine Noodle schemas so Slurp2 owns its own
 // vocabulary. Every string literal, enum value and wire key is unchanged.
-// ──────────────────────────────────────────────
 import { SLP_CLOTHING_STYLES } from "./slp-gender.js";
 import { z } from "zod";
 import { slpFilledDefault, slpPartialInput } from "./slp-schema-defaults.js";
@@ -400,7 +398,7 @@ export const slpStageProfileDraftRequestSchema = z
     disclosureMode: slpIdentityDisclosureSchema,
     guidance: z.string().trim().max(2000).default(""),
     // The editor sends its whole form, discovery fields (gender, tags, location) included. The draft
-    // reads only the stage fields, so the rest is dropped instead of failing the request (R1-070).
+    // reads only the stage fields, so the rest is dropped instead of failing the request.
     currentDraft: slpPartialInput(z.object(slpStageProfileShape)).optional(),
     connectionId: z.string().min(1).optional(),
   })
@@ -587,7 +585,7 @@ export const slpCreatorPostUpdateSchema = z
     removeImage: z.literal(true).optional(),
     imageCrop: slpPostImageCropSchema.nullable().optional(),
     /**
-     * Which picture of a photo set a crop or a replacement is for (R1-039). Absent or 0 is the post
+     * Which picture of a photo set a crop or a replacement is for. Absent or 0 is the post
      * picture; a later one is the set picture at that position. Remove always takes the whole set.
      */
     imagePosition: z.number().int().min(0).max(64).optional(),

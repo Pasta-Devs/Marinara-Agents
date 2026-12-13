@@ -142,7 +142,7 @@ export async function slpSettingsRoutes(app: FastifyInstance, deps: SlpRouteDeps
   });
   // The shipped values, so Settings can show what differs and reset one section.
   // Normalized, like every stored value: the raw constant lacks the built-in instructions the
-  // normalizer adds, so a fresh install read "1 setting differs" (R1-125).
+  // normalizer adds, so a fresh install read "1 setting differs".
   // "Posts per day" is shown sized for today's Creators, like the stored value an untouched one reads as.
   app.get("/settings/defaults", async () => ({
     ...normalizeSlurpSettings(null),

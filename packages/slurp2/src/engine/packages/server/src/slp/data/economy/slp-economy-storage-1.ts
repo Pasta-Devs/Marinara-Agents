@@ -64,7 +64,7 @@ export function createEconomyStorage1(context: SlurpStorageContext) {
     async subscribe(viewerAccountId: string, creatorAccountId: string): Promise<SlpAccountSubscription | null> {
       if (viewerAccountId === creatorAccountId) return null;
       const settings = await this.getSettings();
-      // Only events running for this Creator move the charge (R1-112).
+      // Only events running for this Creator move the charge.
       const influenceStory = await this.platformInfluenceStory(creatorAccountId);
       return enqueueFinancial(async () => {
         const viewer = await this.getViewer(viewerAccountId);

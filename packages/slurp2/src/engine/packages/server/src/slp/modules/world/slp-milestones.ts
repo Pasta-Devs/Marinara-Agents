@@ -1,7 +1,7 @@
 /**
  * Follower milestones: the thing a Creator is aiming at.
  *
- * Pure, like `slurp-wallet.ts` and `slurp-earnings.ts` beside it.
+ * Pure, like `slp-wallet.ts` and `slp-earnings.ts` beside it.
  *
  * A review of the live-world plan found it had systems and no goals. Numbers moved and nothing
  * marked progress, so "more followers" was not something a player could aim at. A milestone is

@@ -1,4 +1,4 @@
-// Support offers an extra that is still off (docs/CONFIGURATOR.md, slice 4), as a notice on top of the
+// Support offers an extra that is still off (docs/CONFIGURATOR.md), as a notice on top of the
 // feed: "Add" switches it on, "Not now" puts it away. The server decides when (shared slp-extras-offer).
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";

@@ -9,7 +9,7 @@ import type { SlpStepStatus } from "./SlpDeepDetailsParts";
 import type { SlpFlowNode, SlpFlowRow } from "./slp-deep-details-flow";
 
 /**
- * Deep details as a short story (M): what a post was for, what happened in it, who the Creator was
+ * Deep details as a short story: what a post was for, what happened in it, who the Creator was
  * that day, the player's steering, the spice, who it was made with, the picture, the writing and the
  * cost. Plain in-world words from the stored record; nothing is re-read from today's settings. Pure,
  * so the phone summary and the tests read one model.
@@ -50,7 +50,7 @@ const str = (value: unknown) => (typeof value === "string" && value ? value : nu
 const join = (parts: (string | null | undefined | false)[]) => parts.filter(Boolean).join(" · ");
 const plural = (count: number, one: string, many: string) => `${count} ${count === 1 ? one : many}`;
 
-/** What the post or Story was for, in plain words (3b). Null on posts made before purposes existed. */
+/** What the post or Story was for, in plain words. Null on posts made before purposes existed. */
 export function slpPurposeSentence(purpose: SlpPurpose | null, locale = "en"): string | null {
   if (!purpose) return null;
   const time = (value: string) => formatFullTime(value, locale) || value;
@@ -108,7 +108,7 @@ const INTENT_WORDS: Record<string, string> = {
 
 type Beat = NonNullable<NonNullable<SlpDeepDetailsRecord["planner"]>["beat"]>;
 
-/** A pack's dated moment (S) is a life beat whose shared id starts with `occasion:`. */
+/** A pack's dated moment is a life beat whose shared id starts with `occasion:`. */
 const occasionOf = (beat: Beat | null | undefined) => (beat?.sharedId?.startsWith("occasion:") ? beat.anchor : null);
 
 function purposeChain(data: SlpDeepDetailsResponse, purpose: SlpPurpose | null, locale: string): SlpDeepChainStep[] {
@@ -363,7 +363,7 @@ function steeringRow(data: SlpDeepDetailsResponse): SlpDeepRow | null {
   };
 }
 
-/** The picture levels as the player knows them (7b-spice). */
+/** The picture levels as the player knows them. */
 const LEVEL_WORDS: Record<string, string> = {
   none: "Not spicy",
   suggestive: "Flirty",
@@ -705,7 +705,7 @@ export function buildSlpDeepDetailsStory(data: SlpDeepDetailsResponse, locale = 
   ].filter((row): row is SlpDeepRow => Boolean(row));
 }
 
-/** Where each story row joins the chart (M): its column, the steps it feeds, and why it matters. */
+/** Where each story row joins the chart: its column, the steps it feeds, and why it matters. */
 const fact = (label: string, value: string | null | undefined): SlpFlowRow => ({
   label,
   value: value ?? null,

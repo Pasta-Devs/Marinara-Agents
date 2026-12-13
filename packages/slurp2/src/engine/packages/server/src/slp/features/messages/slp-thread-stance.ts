@@ -3,8 +3,8 @@
  * question the reply does.
  *
  * The thread route used to re-derive "Pictures" from the mood and the Details panel "blocked by"
- * from its own thresholds (R1-012), and the Prompt details view built its prompt from a different
- * connection, availability and strike count than the reply (R1-011). Each now reads these helpers,
+ * from its own thresholds, and the Prompt details view built its prompt from a different
+ * connection, availability and strike count than the reply. Each now reads these helpers,
  * which the reply operation and `buildSlurpMessagePrompt` read too.
  */
 import type { DB } from "../../../db/connection.js";
@@ -45,7 +45,7 @@ export async function resolveSlurpReplyAvailability(db: DB, thread: SlurpThread,
   // Occasions may slow or speed replies ("messages.reply-delay"); the editor offered it, nothing read it.
   const replyDelays = {
     ...settingsForDelays,
-    // 0 means "always answer right away" and stays 0; the old floor of 1 queued the reply (R1-004).
+    // 0 means "always answer right away" and stays 0; the old floor of 1 queued the reply.
     messagesMaxReplyDelayMinutes:
       settingsForDelays.messagesMaxReplyDelayMinutes <= 0
         ? 0
@@ -144,7 +144,7 @@ export async function resolveSlurpThreadStance(
     subscribed: input.subscribed,
     isRequest: input.isRequest,
     // The audience dial reaches private chat for the first time. It governed comments and
-    // reactions only, so a maintainer who chose `unfiltered` still met a uniformly
+    // reactions only, so a player who chose `unfiltered` still met a uniformly
     // accommodating creator in every DM.
     tone: details.audienceTone ?? readSlurpAudienceTone(settings.audienceTone),
     coolingOff: input.coolingOff ?? false,
@@ -161,7 +161,7 @@ export async function resolveSlurpThreadStance(
 /**
  * Who the reply answers: the persona, Slurp Support in its own thread, or, for a Creator the player
  * drafts for, the audience member who wrote. The Prompt details view reads this too; with
- * `getViewer` alone it answered only for persona fans, which a player-run Creator rarely has (R1-011).
+ * `getViewer` alone it answered only for persona fans, which a player-run Creator rarely has.
  */
 export async function resolveSlurpReplyViewer(
   db: DB,

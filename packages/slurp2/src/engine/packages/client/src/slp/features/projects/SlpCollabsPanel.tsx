@@ -34,7 +34,7 @@ const rowClass = "flex flex-col gap-2 py-3";
 // Inside Studio's group surface: rows and hairlines, no second box.
 const listClass = "divide-y divide-[var(--noodle-divider)]";
 
-/** Two overlapping avatars: who is in it. A Creator with a live Story wears the Story ring (T). */
+/** Two overlapping avatars: who is in it. A Creator with a live Story wears the Story ring. */
 function Pair({ a, b }: { a?: SlurpTiesCreator; b?: SlurpTiesCreator }) {
   return (
     <span className="flex shrink-0 -space-x-2" aria-hidden="true">
@@ -115,7 +115,7 @@ function Intro({ children }: { children: ReactNode }) {
 }
 
 /**
- * Business (U: collab = work): collab requests between Creators (push one through, block a pair,
+ * Business (collab = work): collab requests between Creators (push one through, block a pair,
  * suggest a collab), where an agreed collab stands (announced, drops on a day, up on both pages, the
  * fans it brought across), rivalries (cool one down) and brand deals. Studio, after the Creators.
  * Everything here happens in-world on its own; this is where the player steers. Couples, crushes and
@@ -157,7 +157,7 @@ export function SlpCollabsPanel({ personaId }: { personaId: string }) {
       return byId.get(collab.partnerId)?.own
         ? t("ui.slurp.ties.collab.waitingForYou")
         : t("ui.slurp.ties.collab.waiting", { partner: name(collab.partnerId) });
-    // U: agreed → announced ("drops Friday, 7 pm") → posted, with the fans it brought across.
+    // Agreed → announced ("drops Friday, 7 pm") → posted, with the fans it brought across.
     if (collab.status === "agreed" && collab.dropAt)
       return `${t("ui.slurp.ties.collab.announced", { when: dropWhen(collab.dropAt) })} · ${split}`;
     if (collab.status === "agreed")
@@ -235,7 +235,7 @@ export function SlpCollabsPanel({ personaId }: { personaId: string }) {
                     detail={collab.idea ? `“${collab.idea}”` : undefined}
                   />
                   <p className={cn(SLP_TYPE.meta, "text-[var(--slurp-muted)]")}>
-                    {/* Planned in their DMs as a spicy shoot together (U). */}
+                    {/* Planned in their DMs as a spicy shoot together. */}
                     {collab.shoot && (
                       <span className={cn(slpTagClass(), "mr-1.5")}>{t("ui.slurp.ties.collab.shoot")}</span>
                     )}
@@ -437,7 +437,7 @@ export function SlpCollabsPanel({ personaId }: { personaId: string }) {
 }
 
 /**
- * Relationships (U: couple = life): set two Creators up, then their crushes, couples and exes with the
+ * Relationships (couple = life): set two Creators up, then their crushes, couples and exes with the
  * player's steering (dates, drama, a shared page, getting back together) and a way for a couple to
  * make a real collab too. Studio, right after Business.
  */
@@ -530,7 +530,7 @@ export function SlpBrandOffers({ personaId, creatorId }: { personaId: string; cr
   return (
     <section className="space-y-2" aria-label={t(heading)} data-slurp-brand-offers>
       <h3 className={cn(SLP_EYEBROW_CLASS, "px-1")}>{t(heading)}</h3>
-      {/* The owed note and the offers are two cards: the shared card gap between them (T). */}
+      {/* The owed note and the offers are two cards: the shared card gap between them. */}
       <div className={SLP_CARD_STACK_CLASS}>
         {owed.length > 0 && (
           <ul className={SLP_GROUP_CLASS} data-slurp-owed-posts>
@@ -546,7 +546,7 @@ export function SlpBrandOffers({ personaId, creatorId }: { personaId: string; cr
                   <p className={cn(SLP_TYPE.meta, "text-[var(--slurp-muted)] [overflow-wrap:anywhere]")}>
                     {t("ui.slurp.ties.owed.detail", { product: deal.product })}
                   </p>
-                  {/* U: no dead end when the post went up without #ad or the brand's name. */}
+                  {/* No dead end when the post went up without #ad or the brand's name. */}
                   <SlpButton
                     variant="secondary"
                     disabled={markPosted.isPending}
@@ -590,7 +590,7 @@ export function SlpBrandOffers({ personaId, creatorId }: { personaId: string; cr
                 )}
                 <div className="flex items-center justify-between gap-3">
                   <span className="flex min-w-0 items-center gap-2.5">
-                    {/* R: the brand's logo, or its initials (the feed ad's avatar). */}
+                    {/* The brand's logo, or its initials (the feed ad's avatar). */}
                     <Avatar
                       account={{
                         displayName: deal.brand.split(/\s+/u).slice(0, 2).join(" "),

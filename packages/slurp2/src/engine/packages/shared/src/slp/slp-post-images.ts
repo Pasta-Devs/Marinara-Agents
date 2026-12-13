@@ -7,7 +7,7 @@ export function readSlpPostImageCrop(metadata: Record<string, unknown> | null | 
 }
 
 /**
- * One picture of a photo set after a crop or a replacement (R1-039), as the `postMedia` mirror in
+ * One picture of a photo set after a crop or a replacement, as the `postMedia` mirror in
  * the post metadata holds it. Null when the set has no picture at that position. A replacement
  * drops the old prompt and crop (they described the old picture); `crop` undefined keeps the crop,
  * null clears it.

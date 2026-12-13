@@ -2,9 +2,9 @@ import { slpIsGenerationHoursClosed } from "../../base/model/slp-generation-hour
 /**
  * Tier 2: rewriting what the world wrote from a template.
  *
- * The maintainer's rule is that unattended work never calls the model. So a commission brief, a
+ * The rule is that unattended work never calls the model. So a commission brief, a
  * question, or an opening message created by a background tick comes from the combinatorial bank
- * in `slurp-world-copy.ts`, deliberately vague — a template that fakes specificity about a post it
+ * in `slp-world-copy.ts`, deliberately vague — a template that fakes specificity about a post it
  * never read is worse than one that does not try.
  *
  * That vagueness is the cost of the rule, and this is where the cost is paid back. When the player

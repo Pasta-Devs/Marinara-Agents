@@ -1,5 +1,5 @@
 /**
- * A picture's pixel size from its file header (V: adaptive post frames). The client reserves each
+ * A picture's pixel size from its file header (adaptive post frames). The client reserves each
  * post's frame in its picture's own ratio before the picture loads, so nothing jumps; the size comes
  * from the stored file, so old posts get it too without a migration.
  *

@@ -17,7 +17,7 @@ type StoryCreator = {
   };
 };
 
-/** One size for Story tiles, their skeleton and the Add Story tile (tall photo tiles, design step 2). */
+/** One size for Story tiles, their skeleton and the Add Story tile (tall photo tiles). */
 export const SLP_STORY_TILE_SIZE_CLASS = "h-[8.25rem] w-[5.5rem] @min-[1024px]:h-[9rem] @min-[1024px]:w-[6rem]";
 
 export type SlpStoryTileProps = {
@@ -91,7 +91,7 @@ export function SlpStoryTile({ creator, post, mediaSrc, fallback, isNew, onOpen 
         aria-hidden="true"
       />
       <span
-        // Seen: no ring at all, so only new Stories carry the hero ring (step 2 follow-up).
+        // Seen: no ring at all, so only new Stories carry the hero ring.
         className={cn("absolute start-1.5 top-1.5 rounded-full", isNew && "bg-[image:var(--slurp-hero)] p-[2px]")}
         aria-hidden="true"
       >

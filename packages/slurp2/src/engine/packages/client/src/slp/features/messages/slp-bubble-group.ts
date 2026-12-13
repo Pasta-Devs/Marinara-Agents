@@ -1,4 +1,4 @@
-// How quick messages from one sender join into a run, and the corners that show it (step 4).
+// How quick messages from one sender join into a run, and the corners that show it.
 // Pure, so the regression can run it.
 import type { SlurpMessage } from "./slp-messages-contract";
 
@@ -49,7 +49,7 @@ const BIG = "1.25rem";
 const SMALL = "0.4rem";
 
 /**
- * Corners in `border-radius` order. No tail (it rendered as a notch or a hairline curl, B30): the
+ * Corners in `border-radius` order. No tail (it rendered as a notch or a hairline curl): the
  * sender's side tightens where the burst continues, so the run itself shows who is talking.
  */
 export function slurpBubbleRadius(group: SlurpBubbleGroup, mine: boolean): string {

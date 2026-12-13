@@ -247,7 +247,7 @@ async function pruneSlurpOpportunities(db: DB, creatorAccountId: string): Promis
 /**
  * A promise was kept: record it in the thread it was made in, once. Called where a post goes up:
  * a direct post when it lands, a scheduled one when the reserve publishes it. Recording it when the
- * slot was only prepared kept promises a discarded slot never delivered (R1-034).
+ * slot was only prepared kept promises a discarded slot never delivered.
  */
 export async function recordSlurpPromiseKept(
   db: DB,

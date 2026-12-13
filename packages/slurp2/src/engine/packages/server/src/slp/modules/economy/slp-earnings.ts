@@ -1,7 +1,7 @@
 /**
  * What a Creator has earned. Separate from what the player can spend.
  *
- * Pure by design, like `slurp-wallet.ts` beside it: nothing here touches the DB, so the rules are
+ * Pure by design, like `slp-wallet.ts` beside it: nothing here touches the DB, so the rules are
  * unit-testable without an Engine checkout.
  *
  * ## Why this is not the wallet
@@ -117,7 +117,7 @@ export const slurpPayoutCoins = (dollars: number, crowdWeight: number): number =
  *
  * Grows on a square-root curve, so early success is felt immediately and later success keeps
  * mattering without ever running away. `othersToday` is what the persona's other Creators already
- * withdrew today, in coins. `dailyLimit` false (Settings › Fans & money, R5) lets every whole coin
+ * withdrew today, in coins. `dailyLimit` false (Settings › Fans & money) lets every whole coin
  * of the balance through.
  */
 export function slurpPayoutAllowance(
@@ -140,7 +140,7 @@ export function slurpPayoutAllowance(
 export const slurpPaidOutToday = (earnings: SlurpEarnings, at: Date): number =>
   earnings.payoutOn === slurpDayKey(at) ? Math.max(0, earnings.paidOutToday) : 0;
 
-// The Slurp day, like the wallet's refill (starts 08:00 host time), not the UTC day (R1-087).
+// The Slurp day, like the wallet's refill (starts 08:00 host time), not the UTC day.
 // ponytail: the default start hour; pass walletDayStartHour through if players move it.
 
 const LEDGER_LIMIT = 60;

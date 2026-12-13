@@ -78,7 +78,7 @@ async function resolveGarnishImageConnection(db: DB, connectionIds: ReadonlyArra
   return connections.getDefaultForImageGeneration();
 }
 
-/** What a brand's logo or a product picture is drawn from (R): the brand's own words and the player's request. */
+/** What a brand's logo or a product picture is drawn from: the brand's own words and the player's request. */
 export function garnishBrandPicturePrompt(input: {
   kind: "logo" | "product";
   brand: { name: string; category: string; tone: string; logoPrompt: string };
@@ -110,7 +110,7 @@ export function garnishBrandPicturePrompt(input: {
 }
 
 /**
- * Draw one brand picture and hand it back as a data URL without keeping it (the 3c picture assist:
+ * Draw one brand picture and hand it back as a data URL without keeping it (the picture assist:
  * the player sees it, then Use stores it). Square for a logo, the 4:5 feed shape for a product.
  */
 export async function drawGarnishPicture(
@@ -173,7 +173,7 @@ export async function generateGarnishAdImage(
   ad: GarnishAd,
   /** Preferred connections in order (the ad connection); the Creator picture default follows. */
   connectionIds: ReadonlyArray<string | null | undefined> = [],
-  /** Draw only this format (the one-time banner for an older ad, V); the other picture stays. */
+  /** Draw only this format (the one-time banner for an older ad); the other picture stays. */
   only?: GarnishAdImageField,
 ): Promise<GarnishAdImageOutcome> {
   const connection = await resolveGarnishImageConnection(db, connectionIds);
@@ -263,7 +263,7 @@ export async function generateGarnishAdImage(
       } catch (error) {
         // The feed picture is the ad's picture; a missing banner only means the wide slot crops it.
         if (format.field === "imageUrl") throw error;
-        // Drawing only the banner (V), its failure is the outcome.
+        // Drawing only the banner, its failure is the outcome.
         if (only) throw error;
         logger.warn(error, "[garnish-ads] Could not draw the wide banner for %s; the feed picture stands in", ad.brand);
       }
@@ -319,7 +319,7 @@ export async function redrawOldGarnishAdBanner(
   return outcome;
 }
 
-/** The `draw-brand-picture` action (R): a logo, or a product picture, drawn and handed back unsaved. */
+/** The `draw-brand-picture` action: a logo, or a product picture, drawn and handed back unsaved. */
 export async function drawSlurpBrandPicture(
   db: DB,
   input: { brandId: string; productId?: string; request: string },

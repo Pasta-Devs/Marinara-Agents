@@ -46,7 +46,7 @@ export function SlpSharedPostCard({
   const authorName = text(meta.authorName);
   const authorId = text(meta.authorAccountId) || (message.role === "creator" ? message.senderAccountId : "");
   const price = typeof meta.price === "number" ? meta.price : null;
-  // V: the card keeps the post's own picture ratio (4:5 to 1.91:1); older shares use Slurp's 4:5.
+  // The card keeps the post's own picture ratio (4:5 to 1.91:1); older shares use Slurp's 4:5.
   const frameRatio = slpPostMediaRatio({
     width: typeof meta.imageWidth === "number" ? meta.imageWidth : null,
     height: typeof meta.imageHeight === "number" ? meta.imageHeight : null,

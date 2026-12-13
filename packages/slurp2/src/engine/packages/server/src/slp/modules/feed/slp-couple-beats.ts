@@ -6,7 +6,7 @@
  * news (launch, anniversary, breakup, reunion, a shared page opening or closing) takes the next
  * ordinary slot; small moments only now and then, and each Creator posts a moment once.
  *
- * A couple is LIFE, a collab is WORK (U, user): a couple post is the Creator's own post with the
+ * A couple is LIFE, a collab is WORK: a couple post is the Creator's own post with the
  * partner in it as a cameo (date night, their hoodie), no collab tag, no split, not on the partner's
  * page. Only their optional shared page is theirs together.
  */
@@ -24,7 +24,7 @@ import { slurpCouplePartners, slurpNameList } from "../projects/slp-couple-group
 import type { SlurpBeat } from "./slp-post-beat.js";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
-// Moving on (U: exes) is posted once by each, so it always takes the slot like the other news.
+// Moving on (exes) is posted once by each, so it always takes the slot like the other news.
 const BIG: readonly SlurpCoupleMomentKind[] = [
   "joined",
   "launch",
@@ -37,7 +37,7 @@ const BIG: readonly SlurpCoupleMomentKind[] = [
 ];
 /** Made together: on their shared page when it is open; otherwise each posts their own. */
 const JOINT: readonly SlurpCoupleMomentKind[] = ["launch", "anniversary", "reunion"];
-/** The partner in an everyday post, like real couples show up in each other's lives (U). */
+/** The partner in an everyday post, like real couples show up in each other's lives. */
 const CAMEOS = [
   "date night: a table for two and their hand across it",
   "you in their hoodie, way too big for you",
@@ -187,7 +187,7 @@ export function slurpCoupleBeat(input: {
       const other = moment.withId && moment.withId !== creatorId ? (names.get(moment.withId) ?? null) : null;
       const told =
         moment.kind === "joined" && other ? slurpNameList(partnerNames.filter((name) => name !== other)) : partner;
-      // Not a collab (U): on their own page, each posts their side; the partner is in it, not tagged.
+      // Not a collab: on their own page, each posts their side; the partner is in it, not tagged.
       const where = onPage
         ? ` It goes up on ${names.get(page.accountId) ?? "your shared page"}, the page you two share, not your own.`
         : joint
@@ -227,7 +227,7 @@ export function slurpCoupleBeat(input: {
         tie: { kind: "couple", id: couple.id, partnerId, pageId: page!.accountId, hostId: creatorId },
       };
     }
-    // Now and then the partner is just part of the day: a cameo, never a collab (U).
+    // Now and then the partner is just part of the day: a cameo, never a collab.
     if (
       (couple.stage === "dating" || couple.stage === "together") &&
       hash(`${couple.id}:${creatorId}:${input.sequence}:cameo`) % 5 === 0

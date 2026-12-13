@@ -394,7 +394,7 @@ export function createProjectsStorage1(context: SlurpStorageContext) {
     },
     /**
      * The running arcs' multiplier for one stat, under `arcStatEffects`, times the platform events
-     * aimed at this Creator on the same stat (R1-112: growth, loyalty and earnings were never read).
+     * aimed at this Creator on the same stat (growth, loyalty and earnings were never read).
      */
     async arcEffectMultiplier(creatorAccountId: string, stat: SlurpArcEffectStat): Promise<number> {
       const settings = await this.getSettings();
@@ -445,7 +445,7 @@ export function createProjectsStorage1(context: SlurpStorageContext) {
       const label = `${after.chapters.length ? `${after.title} (${slurpProjectChapter(after)})` : after.title}${pollNote}`;
       // A chapter's mood arrives through the ordinary modifier list, so it expires like any other feeling.
       // A new chapter, or a storyline that just started (created active or accepted): the first
-      // chapter's mood applied to nobody before (R1-071).
+      // chapter's mood applied to nobody before.
       const started = after.status === "active" && before.status !== "active";
       const entered = (after.chapter !== before.chapter || started) && after.status !== "complete";
       const finished = after.status === "complete" && before.status !== "complete";

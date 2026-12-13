@@ -112,7 +112,7 @@ export function createSlurpPostProvider(input: {
     category: "main",
     admissionMode: input.admissionMode,
   });
-  // Posts get the same wait on a rate limit or a DNS hiccup as every other Slurp call (G8).
+  // Posts get the same wait on a rate limit or a DNS hiccup as every other Slurp call.
   if (hosted) return slpWithProviderRetry(hosted);
   return slpWithProviderRetry(
     withConnectionAdmissionProvider(

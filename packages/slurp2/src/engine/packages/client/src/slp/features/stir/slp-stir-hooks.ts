@@ -86,7 +86,7 @@ export function useSlurpStirDismiss() {
   });
 }
 
-/** Brands and products for the brand deal card (R), each product marked with its fit for this Creator. */
+/** Brands and products for the brand deal card, each product marked with its fit for this Creator. */
 export function useSlurpStirBrands(accountId: string | null) {
   return useQuery({
     queryKey: [...slpKeys.noodlerRoot(), "stir", "brands", accountId ?? "none"] as const,

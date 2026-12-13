@@ -1,5 +1,5 @@
 /**
- * The words a failed action shows (R1-138). The server's own sentence only for a request the player
+ * The words a failed action shows. The server's own sentence only for a request the player
  * can fix (a 4xx with a plain `error` string); "Not enough coins" for a 402 whatever the server said;
  * otherwise the caller's localized fallback, never "Internal Server Error", "Failed to fetch" or the
  * first zod issue. Both `errorMessage` helpers route through here.

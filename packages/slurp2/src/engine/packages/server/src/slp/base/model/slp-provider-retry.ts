@@ -76,7 +76,7 @@ export function slpUnreachableCode(error: unknown): string | null {
  * such wrapper, so a busy free tier, a proxy or a flaky resolver failed Slurp's calls while every
  * other mode worked.
  *
- * Every Slurp call site builds its provider through `slpWithProviderRetry` (G8), so this covers
+ * Every Slurp call site builds its provider through `slpWithProviderRetry`, so this covers
  * all of Slurp's model calls, not only the bulk draft.
  *
  * ponytail: fixed backoff, no Retry-After and no per-connection pacing. Upgrade path: once the

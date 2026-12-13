@@ -57,7 +57,7 @@ export type { PendingCreatorImage } from "./SlpHomeHelpers";
 export type SlpCreatorComposerTool = "image" | "poll" | "media" | "draw";
 
 /**
- * The one composer (design step 7): a full-screen glass sheet on phones, a centred modal on wide
+ * The one composer: a full-screen glass sheet on phones, a centred modal on wide
  * screens. Post | Story switch in the header, then the picture, who sees it, and one switch for the
  * text: "Write it myself" (title and text) or "Guided" (a wish, written by the page). Operator
  * settings sit under "Advanced", with a sticky Post bar. A guided draft fills these same fields (0.3.31): there
@@ -95,7 +95,7 @@ export function NoodlerPostComposer({
       ? composerSettings.storyImageWidth / composerSettings.storyImageHeight
       : 4 / 5;
   // The Creator's own unlock price, the one the server stamps on a locked post (weekly dynamic
-  // pricing moves it); the Slurp-wide price only until it loads (R1-025).
+  // pricing moves it); the Slurp-wide price only until it loads.
   const viewerPersonaId = useSlpViewerPersonaId();
   const creatorPrices = useSlurpCreatorMessagingSettings(profile.id, viewerPersonaId).data;
   // The guided post (0.3.14): an idea Stir handed over for this page drafts once when the sheet opens.
@@ -207,7 +207,7 @@ export function NoodlerPostComposer({
     resetLocal();
     onClose();
   };
-  // Remove is one tap; the toast offers Undo (design step 7).
+  // Remove is one tap; the toast offers Undo.
   const removeImage = () => {
     if (!image || composerBusyRef.current) return;
     const removed = image;
@@ -310,7 +310,7 @@ export function NoodlerPostComposer({
   const submission = (): SlpCreatorPostSubmission => ({
     profileId: profile.id,
     title,
-    // A post needs text; an image-only post carries a camera, not an English sentence (R1-043).
+    // A post needs text; an image-only post carries a camera, not an English sentence.
     body: body.trim() || (image && !poll ? "📸" : ""),
     access,
     image,

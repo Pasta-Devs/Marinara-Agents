@@ -119,7 +119,7 @@ export const slurpModelBudgetSchema = slpFilledDefault(
         z.object({
           dm_reply: jobPolicy(1, 15),
           rewrite: jobPolicy(2, 3),
-          // Sized so the shipped audience is not capped below its "Runs per day" (R1-104).
+          // Sized so the shipped audience is not capped below its "Runs per day".
           thread: jobPolicy(3, 8),
           brief: jobPolicy(4, 2),
           bank_grow: jobPolicy(5, 5),
@@ -132,7 +132,7 @@ export const slurpModelBudgetSchema = slpFilledDefault(
           assist: jobPolicy(2, 40),
           // "Enhance image prompts": one rewrite per picture. Its own daily limit only (see below).
           image_prompt: jobPolicy(3, 60),
-          // Stir (W): "What should we stir up?" turns the player's words into a plan. Present work, never
+          // Stir: "What should we stir up?" turns the player's words into a plan. Present work, never
           // paced. Flat like writing help (the player's own taps, not the world), so no sizing entry.
           plan: jobPolicy(2, 20),
           // Creator Pages (design and refresh). Low priority: a page can wait for a quiet hour.
@@ -235,7 +235,7 @@ export const SLURP_UPKEEP_JOB_KINDS: ReadonlySet<SlurpModelJobKind> = new Set([
 ]);
 
 /**
- * How much of a daily cap world upkeep may have used by `at` (user, fix phase 1b): the day's calls are
+ * How much of a daily cap world upkeep may have used by `at`: the day's calls are
  * spread evenly over the whole (UTC ledger) day, so the budget is reached by the evening instead of
  * being spent in the first hour and then leaving the world quiet until midnight. One hour of headroom
  * lets the first call of the day through; allowance a quiet morning did not use carries over.
@@ -263,7 +263,7 @@ export function spendSlurpModelBudget(
   const policy = budget.jobs[kind];
   const kindCalls = ledger.byKindToday[kind] ?? 0;
   if (SLURP_OWN_CAP_JOB_KINDS.has(kind)) {
-    // Its own limit, but still Slurp's AI: the budget mode "Off" stops it too (user, V).
+    // Its own limit, but still Slurp's AI: the budget mode "Off" stops it too.
     if (budget.mode === "off" || !policy.enabled || policy.maxPerDay <= kindCalls) return null;
     return { ...ledger, byKindToday: { ...ledger.byKindToday, [kind]: kindCalls + 1 } };
   }
@@ -316,7 +316,7 @@ export const SLURP_TOKENS_PER_CALL_ESTIMATE = 3000;
 
 /**
  * "Posts per day" grows with the Creators too (user decision on F): 2 + 1.9 per active Creator, the
- * sim's sizing (17 at 8 Creators), never below the old default 4 (orchestrator, 2026-09-29) and at
+ * sim's sizing (17 at 8 Creators), never below the old default 4 and at
  * most the setting's 96. A number the player set stays theirs, low or not.
  */
 export const SLURP_SIZED_POSTS_PER_DAY_MIN = 4;

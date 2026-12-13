@@ -112,7 +112,7 @@ export function useSlurpHomePostActions({
   ) => {
     if (!viewerPersonaId) return;
     // Cancel on the AI cost note posts the comment without a reply request; it used to drop the
-    // comment the player had typed (R1-027).
+    // comment the player had typed.
     const askForReply = input.askForReply && (await confirmProviderDisclosure());
     const viewerReply = await createInteraction.mutateAsync(
       {
@@ -181,7 +181,7 @@ export function useSlurpHomePostActions({
     asWritten?: boolean,
   ) => {
     setGeneratingPostImageIds((current) => [...current, post.id]);
-    // B: a (re)draw is a Pulse task; the card keeps its own spinner, a toast opens the post when done.
+    // A (re)draw is a Pulse task; the card keeps its own spinner, a toast opens the post when done.
     void startSlpTask({
       t: localizeUi,
       kind: "generate-post-image",

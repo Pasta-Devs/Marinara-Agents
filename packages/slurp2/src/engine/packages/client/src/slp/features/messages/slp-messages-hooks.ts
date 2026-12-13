@@ -251,7 +251,7 @@ export function useRecordSlurpStoryView() {
         `/slurp2/slurp/stories/${encodeURIComponent(input.storyId)}/view`,
         { personaId: input.personaId },
       ),
-    // A first view drops the Story's ring on the shelf (R1-024).
+    // A first view drops the Story's ring on the shelf.
     onSuccess: (result, input) => {
       if (!result.duplicate) void qc.invalidateQueries({ queryKey: slpKeys.viewer(input.personaId) });
     },

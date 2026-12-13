@@ -77,7 +77,7 @@ export function slpPulseNextTarget(next: PulseNext, ownViewerIds: ReadonlySet<st
   return { accountId };
 }
 
-/** Today's AI use against the day's limit, in tokens (F: tokens only, no money). */
+/** Today's AI use against the day's limit, in tokens (tokens only, no money). */
 export function slpPulseAiToday(usage: PulseUsage | undefined) {
   if (!usage) return null;
   const perCall = usage.tokensPerCall ?? 3000;
@@ -139,7 +139,7 @@ export function slpPulseTaskDone(status: string) {
     "undone",
     // A first post that was made: the server reports "generated"; Pulse kept it "running" for a day.
     "generated",
-    // A fan run that found nothing to do ends as "skipped"; Pulse showed it "Working" forever (R1-103).
+    // A fan run that found nothing to do ends as "skipped"; Pulse showed it "Working" forever.
     "skipped",
   ]).has(status);
 }

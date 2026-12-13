@@ -33,7 +33,7 @@ const QUICK: SlpActionName[] = [
 ];
 
 /**
- * The ✦ sheet (W): Stir, from the Creator or post you are looking at. The same box (about them),
+ * The ✦ sheet: Stir, from the Creator or post you are looking at. The same box (about them),
  * their quick cards, the full steering (moved here from Creator tools), and a way to talk to them as
  * Slurp Support. Mounted once in the app; opened from a profile, a post's ⋯ or Creator tools.
  */

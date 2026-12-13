@@ -37,7 +37,7 @@ export function SlurpArcTimelineCard({
   const total = shown.chapters.length;
   const at = complete ? total : Math.min(shown.chapter, total - 1);
   // The open vote's own poll post. Until it is posted there is nothing to vote on, so the card says
-  // nothing about voting (R1-067).
+  // nothing about voting.
   const votePostId = shown.openChoice?.pollPostId ?? undefined;
   return (
     <section className="rounded-2xl bg-[var(--slurp-surface-raised)] px-4 py-3.5 shadow-[var(--slurp-shadow-raised),var(--slurp-highlight)]">
@@ -244,7 +244,7 @@ export function SlurpArcEffectsList({ arcs, heading }: { arcs: SlurpArcTimeline[
   if (rows.length === 0) return null;
   return (
     <div>
-      {/* The heading comes with the rows, so it never stands over nothing (R1-079). */}
+      {/* The heading comes with the rows, so it never stands over nothing. */}
       {heading && <p className="mb-1.5 text-xs font-semibold text-[var(--slurp-muted)]">{heading}</p>}
       <ul className="space-y-1.5 text-xs leading-4">
         {rows.map((row) => (

@@ -77,7 +77,7 @@ async function invalidateNearFutureReserve(
 }
 
 /**
- * Reusable generated-post application seam for HTTP now and Slice 8 scheduling later.
+ * Reusable generated-post application seam for HTTP now and scheduling later.
  * Provider and persistence failures intentionally throw for the caller to handle.
  */
 export async function generateAndApplyCreatorPost(
@@ -349,7 +349,7 @@ export async function updateCreatorPostWithMedia(
     const current = await noodle.getNoodlerPostById(id);
     if (!current) return { status: "noodler_post_not_found" } as const;
     if (current.authorAccountId !== accountId) return { status: "forbidden" } as const;
-    // A later picture of a set is replaced in its own row (R1-039); the post picture as before.
+    // A later picture of a set is replaced in its own row; the post picture as before.
     const position = input.imagePosition ?? 0;
     const setFile = async () =>
       position > 0

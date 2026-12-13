@@ -193,7 +193,7 @@ export const SLURP_SETTINGS_NOT_RESET: readonly (keyof SlurpSettings)[] = [
   "paused",
   // Who is browsing, not a tuning (#103).
   "viewerPersonaId",
-  // Saved presets and reusable instructions are the player's own writing (R1-121).
+  // Saved presets and reusable instructions are the player's own writing.
   "promptPresets",
   "promptInstructions",
   "classicPromptBlocks",

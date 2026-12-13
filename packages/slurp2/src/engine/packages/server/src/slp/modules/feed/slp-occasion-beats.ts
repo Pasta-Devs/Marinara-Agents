@@ -139,7 +139,7 @@ export function slurpPackTopicOff(
 
 /**
  * The moment's words for this Creator: the couple or collab line when they have that person. The
- * moment is always their own post (U: a collab is announced work with a tag and a split, a couple is
+ * moment is always their own post (a collab is announced work with a tag and a split, a couple is
  * life), so a named person is in it without a collab tag.
  */
 function lineFor(beat: SlurpPackBeat, creator: SlurpOccasionCreator): { line: string; cast: string[] } {

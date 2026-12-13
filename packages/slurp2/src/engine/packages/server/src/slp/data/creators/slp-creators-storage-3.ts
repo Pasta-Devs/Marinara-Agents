@@ -181,7 +181,7 @@ export function createCreatorsStorage3(context: SlurpStorageContext) {
           : [];
       const interactionIds = interactionRows.map((interaction) => interaction.id);
       // The player's chat uploads live in the shared messages folder, not the Creator's, so the
-      // folder removal after this delete does not reach them (R1-061).
+      // folder removal after this delete does not reach them.
       const uploadedMessageMedia: string[] = [];
       await db.transaction(async (tx) => {
         if (postIds.length > 0) {
@@ -406,7 +406,7 @@ export function createCreatorsStorage3(context: SlurpStorageContext) {
           gender: stageProfile.gender,
           tags: stageProfile.tags,
         },
-        // "Enable images for new creators" applies to every new Creator, not only the wizard's (R1-123).
+        // "Enable images for new creators" applies to every new Creator, not only the wizard's.
         scheduler: {
           autoPosting: {
             ...defaultAutoPostingSettings(),

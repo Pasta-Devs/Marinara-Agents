@@ -47,7 +47,7 @@ export const SLURP_CAMPAIGN_TEMPLATE: readonly {
 ];
 
 /**
- * A free tease's campaign (3b): the tease comes first and promises the drop, which is the next
+ * A free tease's campaign: the tease comes first and promises the drop, which is the next
  * locked post a few hours later, then the usual callback. A drop needs a locked slot, or the
  * people who read the tease for free would get it for free too.
  */
@@ -60,7 +60,7 @@ export const SLURP_TEASE_CAMPAIGN_TEMPLATE: typeof SLURP_CAMPAIGN_TEMPLATE = [
 const NIGHT = (at: Date) => at.getHours() >= 23 || at.getHours() < 7;
 
 /**
- * When a tease's drop goes up (slice I, user: the tease names an exact time and Slurp holds that
+ * When a tease's drop goes up (the tease names an exact time and Slurp holds that
  * slot): the first full hour at least `minGapMs` after the tease that is not in the night (23:00 to
  * 07:00, local) and clear of this Creator's other posts and slots by their own spacing. Looks a day
  * and a half ahead; past that it takes the first hour out of the night.

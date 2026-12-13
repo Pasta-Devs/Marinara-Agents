@@ -1,6 +1,6 @@
-// Brands and their products in Backstage › Ads (R): who sponsors your Creators and what the feed
+// Brands and their products in Backstage › Ads: who sponsors your Creators and what the feed
 // advertises. A brand holds products; switch a brand off and none of its products show or sponsor
-// anyone. Logos and product pictures come from an upload or the AI picture assist (3c).
+// anyone. Logos and product pictures come from an upload or the AI picture assist.
 import { useRef, useState, type FormEvent, type ReactNode } from "react";
 import { ChevronDown, Image, Pencil, Plus, RotateCcw, Trash2, Upload } from "lucide-react";
 import { toast } from "sonner";
@@ -628,7 +628,7 @@ function ProductForm({
 }
 
 /**
- * A logo or product picture: upload one, or describe it and let Slurp draw it (the 3c picture assist).
+ * A logo or product picture: upload one, or describe it and let Slurp draw it (the picture assist).
  * Every save can be undone once: the picture from before is read back and put in again.
  */
 function PicturePanel({

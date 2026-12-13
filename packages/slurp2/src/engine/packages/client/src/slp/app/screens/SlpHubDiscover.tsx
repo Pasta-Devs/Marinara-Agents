@@ -377,7 +377,7 @@ export function SlpHubDiscover({
               value={search}
               onChange={(event) => onSearchChange(event.target.value)}
               placeholder={searchLabel}
-              // B11: one clear button. The browser's own search cancel glyph is hidden; ours is 44 px.
+              // One clear button. The browser's own search cancel glyph is hidden; ours is 44 px.
               className={cn(SLP_SEARCH_FIELD_CLASS, search && "pe-11", "[&::-webkit-search-cancel-button]:hidden")}
             />
             {search && (

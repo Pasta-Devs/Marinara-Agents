@@ -14,7 +14,7 @@ export function slpCreatorReadablePostCondition(options: SlpCreatorPostPageOptio
 export function slpCreatorPostPageCondition(options: SlpCreatorPostPageOptions, includeCursor: boolean) {
   const readable = slpCreatorReadablePostCondition(options);
   return and(
-    // A collab post shows on the partner's page too (7b-c).
+    // A collab post shows on the partner's page too.
     options.extraPostIds?.length
       ? or(inArray(slpPosts.authorAccountId, options.accountIds), inArray(slpPosts.id, options.extraPostIds))
       : inArray(slpPosts.authorAccountId, options.accountIds),

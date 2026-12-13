@@ -318,7 +318,7 @@ export function readCreatorMediaPath(post: Pick<SlpCreatorManagedPost, "metadata
 }
 
 /** Resolve a stored relative NoodleR-media path to an absolute path inside the gallery dir. */
-/** The pixel size of a stored post picture (V: the client reserves its frame from it). */
+/** The pixel size of a stored post picture (the client reserves its frame from it). */
 export function slpStoredMediaSize(mediaPath: unknown): SlpImageSize | null {
   const absolute = typeof mediaPath === "string" ? resolveCreatorMediaAbsolutePath(mediaPath) : null;
   return absolute ? slpImageSizeOfFile(absolute) : null;

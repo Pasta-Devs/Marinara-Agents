@@ -10,7 +10,7 @@ import {
 } from "../../modules/feed/slp-post-purpose.js";
 
 /**
- * The read and write side of post purposes (3b): a Creator's recent posts and the comments on
+ * The read and write side of post purposes: a Creator's recent posts and the comments on
  * them, poll votes, and the links a published drop or a taken-up poll leaves behind. Every write
  * touches only `metadata` and never `updatedAt`, which the picture URLs are cache-busted on.
  */

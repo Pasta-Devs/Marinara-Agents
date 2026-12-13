@@ -11,7 +11,7 @@ const TOTAL_MAX = 1900;
 const clip = (value: string, max: number) => (value.length <= max ? value : `${value.slice(0, max - 1)}…`);
 
 /**
- * "Help me write" in a DM (7c M-004): the newest lines of the chat, each named by who said it, and
+ * "Help me write" in a DM: the newest lines of the chat, each named by who said it, and
  * one line saying who the player writes as and to whom. Events (tips, payments, locked photos,
  * shared posts, commission steps, Slurp's notices) are marked as events, never as anyone's words.
  */

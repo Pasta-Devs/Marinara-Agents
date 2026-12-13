@@ -8,7 +8,7 @@ import { localDayKey } from "./slp-world-actions.js";
 import { logger } from "../../../lib/logger.js";
 
 /**
- * A chat that exists and went quiet: now and then the Creator writes first in it (G5). It goes
+ * A chat that exists and went quiet: now and then the Creator writes first in it. It goes
  * through the follow-up writer as an `opener`, so it is the full DM path inside the AI budget, and
  * the player writing first cancels it. Only the player's own personas read chats, so nobody else
  * gets one. True when one was planned.

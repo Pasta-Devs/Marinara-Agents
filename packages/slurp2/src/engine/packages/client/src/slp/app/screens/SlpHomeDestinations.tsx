@@ -39,7 +39,7 @@ export function renderSlurpHomeDestinations({
     viewerPersonaId,
   } = model;
   // These pages all read one persona's data; with none there is nothing to load, so they said
-  // "Still connecting…" forever or offered a Try again that could not work (R1-139).
+  // "Still connecting…" forever or offered a Try again that could not work.
   if (
     navigation.mode === "creator" &&
     !viewerPersonaId &&
@@ -94,7 +94,7 @@ export function renderSlurpHomeDestinations({
     );
   }
 
-  // W: the Stir tab. An old Studio link lands here too (its own-page half is the profile's Dashboard). Links
+  // The Stir tab. An old Studio link lands here too (its own-page half is the profile's Dashboard). Links
   // open it as a sheet (SlpStirDeck); this page is only for a restored navigation.
   if (navigation.mode === "creator" && (navigation.view === "stir" || navigation.view === "studio")) {
     return (
@@ -326,7 +326,7 @@ function slpStirLinks(
   };
 }
 
-/** W: the Stir tab as a sheet over the page it was opened from. Mounted on first open, then kept. */
+/** The Stir tab as a sheet over the page it was opened from. Mounted on first open, then kept. */
 export function SlpStirDeck({
   model,
   onOpenTarget,

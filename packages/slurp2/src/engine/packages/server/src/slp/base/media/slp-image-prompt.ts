@@ -62,7 +62,7 @@ export function stripAppearanceLabel(value: string): string {
  * Card appearance paragraphs describe a wardrobe too — "favours pastel dresses … for cosplay she
  * wears a costume and carries a prop". Sent with every picture, the image model drew all of it,
  * often as a second person in the costume. Clothing now comes from the post's own scene, so the
- * clothes are dropped here: only the clothing part of a sentence (V, user), so "Her curvy figure looks
+ * clothes are dropped here: only the clothing part of a sentence, so "Her curvy figure looks
  * great in tight clothing" keeps "Her curvy figure looks great" and "red hair, green eyes and a black
  * hoodie" keeps the hair and eyes. A Creator's own Stage appearance gets the same filter: a Stage
  * look drafted from a card kept its clothes, and nude pictures came out dressed.
@@ -117,7 +117,7 @@ const SEX_WORD =
   /\b(?:male|female|man|woman|men|women|boy|girl|guy|lady|gentleman|femboy|tomboy|futa\w*|trans(?:gender|woman|man|girl|guy)?|androgynous|non-binary|nonbinary|enby|1girl|1boy|he|she|his|her|him)\b/iu;
 
 /**
- * "Male." or "Female." in front of a look that does not say it (user, 2026-10-14): without it an
+ * "Male." or "Female." in front of a look that does not say it: without it an
  * image model mostly draws a woman, whatever the page's gender. Other, no gender, or an empty look:
  * as written.
  */
@@ -240,7 +240,7 @@ const TRAIT_PRESENT_SHARE = 0.6;
  *
  * Only the traits the prompt does not already carry are added, each once. The whole look used to
  * go in front whenever the prompt did not contain it word for word — and a rewrite rewords it, the
- * fallback template holds the unfiltered Stage text — so 88 of 102 prod pictures (2026-09-28) sent
+ * fallback template holds the unfiltered Stage text — so 88 of 102 prod pictures sent
  * the appearance twice.
  */
 export function ensureSlpImageAppearance(prompt: string, appearance: string): string {
@@ -491,7 +491,7 @@ export function slurpImageCompanionBlocks(
  * (0.2.74). The camera choice already decides how the picture was taken; the picture itself must
  * not show the device. `headphones`, `microphone` and `camera-shy` do not match.
  *
- * The arm is no longer stripped (PERSPECTIVE-RESEARCH.md): "selfie" and "arm extended toward the
+ * The arm is no longer stripped: "selfie" and "arm extended toward the
  * viewer" are the only cues that make a weak model draw a selfie without a phone in the hand.
  */
 const CAMERA_DEVICE_WORDS =
@@ -540,7 +540,7 @@ export function slurpPictureSubject(prompt: string): string {
 }
 
 /**
- * Which viewpoint words the image model understands (PERSPECTIVE-RESEARCH.md §6). The Engine style
+ * Which viewpoint words the image model understands. The Engine style
  * profile's prompt mode decides; a hybrid profile falls back to the service and model name.
  * ComfyUI hides its checkpoint in the workflow, so there the style profile is the player's knob.
  */

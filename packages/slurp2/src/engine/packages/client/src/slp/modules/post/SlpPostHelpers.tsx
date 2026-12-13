@@ -147,7 +147,7 @@ export function SlpMentionSuggestions({
 }
 
 /**
- * The like count every surface shows (B35). The server's `likeCount` adds the silent crowd to the
+ * The like count every surface shows. The server's `likeCount` adds the silent crowd to the
  * real likes; a card without it (managed posts) counts the likes it has loaded.
  */
 export function slpPostLikeCount(post: { likeCount?: number | null }, rootInteractions: SlpInteraction[]) {
@@ -169,7 +169,7 @@ export function slpPostImageSlotState(
 }
 
 /**
- * Media frame of a post, with `slpPostFrameStyle` (V): the picture's own ratio between 4:5 and
+ * Media frame of a post, with `slpPostFrameStyle`: the picture's own ratio between 4:5 and
  * 1.91:1, capped on wide screens. The picture, its loading state and the reserved image-generation
  * slot all use it, so nothing jumps when the picture lands.
  */

@@ -27,18 +27,14 @@ import { readSlpPurpose, slpStoryPollTally } from "../../../../../shared/src/slp
 import { readSlpPollFromMetadata } from "../../../../../shared/src/slp/slp-polls.js";
 import { SlpCommentSticker, SlpCountdownSticker, SlpPollSticker } from "../../modules/story/SlpStoryStickers";
 
-// ---------------------------------------------------------------------------
 // Local types
-// ---------------------------------------------------------------------------
 
 type SlurpMoment = {
   creator: SlurpViewerCreator;
   post: SlpCreatorPostView;
 };
 
-// ---------------------------------------------------------------------------
 // SlurpMomentShelfTile
-// ---------------------------------------------------------------------------
 
 export function SlurpMomentShelfTile({
   moment,
@@ -62,9 +58,7 @@ export function SlurpMomentShelfTile({
   );
 }
 
-// ---------------------------------------------------------------------------
 // SlurpMomentsShelf
-// ---------------------------------------------------------------------------
 
 export function SlurpMomentsShelf({
   moments,
@@ -85,7 +79,7 @@ export function SlurpMomentsShelf({
 }) {
   const { t: localizeUi } = useUiTranslation();
   // One tile per Creator, on its first Story this persona has not watched (else its first). The ring
-  // means "not watched yet", from recorded views, not "posted since your last visit" (R1-024).
+  // means "not watched yet", from recorded views, not "posted since your last visit".
   const watched = (moment: (typeof moments)[number]) => (moment.post as { watched?: boolean }).watched === true;
   const tileByCreator = new Map<string, (typeof moments)[number]>();
   for (const moment of moments) {
@@ -173,9 +167,7 @@ export function SlurpMomentsShelf({
   );
 }
 
-// ---------------------------------------------------------------------------
 // SlurpMomentViewer
-// ---------------------------------------------------------------------------
 
 export function SlurpMomentViewer({
   moment,
@@ -232,7 +224,7 @@ export function SlurpMomentViewer({
     onOpenProfile?.(moment.creator.profile.id);
   };
   const seePost = (postId: string) => (onOpenPost ? onOpenPost(postId) : openProfile());
-  // What this Story is for (3b): a countdown, a poll with its results, or the comment it answers.
+  // What this Story is for: a countdown, a poll with its results, or the comment it answers.
   const purpose = moment.post.locked ? null : readSlpPurpose(moment.post.metadata);
   const poll = purpose?.kind === "poll" ? readSlpPollFromMetadata(moment.post.metadata) : null;
   const pollVotes = poll
@@ -556,7 +548,7 @@ export function SlurpMomentViewer({
                   ).catch(() => undefined)
                 }
               >
-                {/* Every spend shows its price on the button (R1-045). */}
+                {/* Every spend shows its price on the button. */}
                 <SlpCoinText>
                   {localizeUi("ui.slurp.moments.subscribePrice", {
                     price: (moment.creator as { subscriptionPrice?: number }).subscriptionPrice ?? 0,

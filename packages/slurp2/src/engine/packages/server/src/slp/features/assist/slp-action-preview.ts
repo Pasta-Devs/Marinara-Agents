@@ -1,5 +1,5 @@
 /**
- * `preview(name, input)` for every action (W): who it touches, what happens, when it shows, what it
+ * `preview(name, input)` for every action: who it touches, what happens, when it shows, what it
  * costs, the fit notes from the Creator's card, and why it cannot happen, without writing anything.
  * Stir shows it as a card before "Do it"; Professor Mari can ask for it before she runs something.
  */

@@ -210,7 +210,7 @@ export function reconcileSlpFanActivityDayPlan(
     }
     // The plan was made with the Creators of that moment. A Creator made (or switched on) since
     // then joins today's remaining runs, and a removed one leaves them, instead of waiting for
-    // tomorrow; a fresh install gets its first fans the same day (R1-102).
+    // tomorrow; a fresh install gets its first fans the same day.
     const eligible = new Set(creators);
     const pending = [...retainedScheduledRuns, ...addedRuns].map((run) => ({
       ...run,

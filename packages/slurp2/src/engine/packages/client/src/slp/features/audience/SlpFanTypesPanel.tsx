@@ -131,7 +131,7 @@ export function SlurpFanTypesSettings({
     const original = slurpFanTypesDefault().find((type) => type.id === selected.id);
     if (original && (await onSave(replace(original)))) setDraft(clone(original));
   };
-  // The fan type's own writer (R1-107), behind the shared assist: Write from the name, archetype,
+  // The fan type's own writer, behind the shared assist: Write from the name, archetype,
   // traits and tone, or Improve the voice as it stands, with the player's note.
   const draftVoice: SlpTextAssistRun = async ({ mode, note }) => {
     if (!draft) return "";
@@ -151,7 +151,7 @@ export function SlurpFanTypesSettings({
     try {
       setPreview(await api.get<RebalancePreview>("/slurp2/fan-types/rebalance/preview"));
     } catch (error) {
-      // Failures used to vanish without a word (R1-141).
+      // Failures used to vanish without a word.
       toast.error(
         errorMessage(
           error,

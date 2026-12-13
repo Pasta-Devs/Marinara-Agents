@@ -64,7 +64,7 @@ export function PulseQuickStarts({ t, onGeneratePosts }: { t: Translate; onGener
   );
 }
 
-/** Today's AI use against the day's limit, in tokens (F), with the way to the AI budget. */
+/** Today's AI use against the day's limit, in tokens, with the way to the AI budget. */
 export function PulseAiToday({
   usage,
   t,

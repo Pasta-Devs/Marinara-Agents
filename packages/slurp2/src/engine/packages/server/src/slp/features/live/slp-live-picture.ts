@@ -14,7 +14,7 @@ import { generateCreatorPostImage } from "../media/slp-media-contract.js";
 import { withSlurpLiveShow } from "./slp-live-lock.js";
 
 /**
- * Takes a live picture when one is due (LIVE-V3-PLAN.md "Pictures"). Marks the show as shooting at once, then
+ * Takes a live picture when one is due. Marks the show as shooting at once, then
  * draws in the background; the stage keeps the last picture until this one lands. Only called while
  * somebody watches (from a beat), so nobody pays for pictures of an empty room.
  */

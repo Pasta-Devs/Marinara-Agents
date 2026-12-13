@@ -292,7 +292,7 @@ export const MessageBubble = memo(function MessageBubble({
   hasDeepDetails?: boolean;
   /** A shared post opens its author's page. */
   onOpenProfile?: (accountId: string) => void;
-  /** The Creator's last answer (R9): write it again. */
+  /** The Creator's last answer: write it again. */
   onWriteAgain?: () => void;
 }) {
   const { t: localizeUi } = useUiTranslation();
@@ -588,7 +588,7 @@ export const MessageBubble = memo(function MessageBubble({
       )}
       {unlock.isError && (
         <p role="alert" className="px-2 text-xs text-[var(--slurp-danger)]">
-          {/* A 402 says "Not enough coins" (R1-017), like every other spend. */}
+          {/* A 402 says "Not enough coins", like every other spend. */}
           {slpErrorText(
             unlock.error,
             localizeUi("ui.slurp.messages.unlockFailed", { defaultValue: "Unlock failed." }),

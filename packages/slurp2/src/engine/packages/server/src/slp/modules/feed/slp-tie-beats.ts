@@ -20,7 +20,7 @@ import type { SlurpBeat } from "./slp-post-beat.js";
 /** The collab partner's own post about it comes within this many days of the joint post, or not at all. */
 export const SLURP_COLLAB_ECHO_DAYS = 3;
 
-/** A beat from a tie, and what it claims once planned; `dropAt` is the hour an announcement names (V). */
+/** A beat from a tie, and what it claims once planned; `dropAt` is the hour an announcement names. */
 export type SlurpTieBeat = { beat: SlurpBeat & { tie: SlurpTieStamp }; dropAt?: string };
 
 const REFUSAL_REASON: Record<string, string> = {
@@ -70,7 +70,7 @@ export function slurpTieBeat(input: {
   sequence: number;
   ties: SlurpCreatorTies;
   deals: readonly SlurpBrandDeal[];
-  /** Couples (7b-couples): their moments come after a collab and a deal, before a rivalry. */
+  /** Couples: their moments come after a collab and a deal, before a rivalry. */
   couples?: readonly SlurpCouple[];
   /** Public names by account id. */
   names: ReadonlyMap<string, string>;
@@ -80,16 +80,16 @@ export function slurpTieBeat(input: {
   at: Date;
   /** The slot's own time (the reserve prepares ahead): a collab drop goes to the slot held at its hour. */
   dueAt?: Date | null;
-  /** The host's post times and spacing, so an announced drop hour is one Slurp can hold (V). */
+  /** The host's post times and spacing, so an announced drop hour is one Slurp can hold. */
   slots?: { busy: readonly number[]; spacingMs: number } | null;
-  /** Hook for the spice slice: the lowest heat a tie post may go (0-3). Unused until then. */
+  /** Hook for later heat rules: the lowest heat a tie post may go (0-3). Unused for now. */
   heatFloor?: number;
 }): SlurpTieBeat | null {
   const { creatorId, ties, names } = input;
   if (input.intents.every((intent) => intent === "teaser")) return null;
   const heat = input.heatFloor === undefined ? {} : { heatFloor: input.heatFloor };
 
-  // A collab is work (U): announced first, then the joint post on its drop day. While it waits for
+  // A collab is work: announced first, then the joint post on its drop day. While it waits for
   // that day, the host's slots are ordinary.
   const collab = ties.collabs.find(
     (entry) =>
@@ -148,7 +148,7 @@ export function slurpTieBeat(input: {
     };
   }
 
-  // The partner posts their own side once, within a few days of the joint post (slice I pace).
+  // The partner posts their own side once, within a few days of the joint post.
   const posted = ties.collabs.find(
     (entry) =>
       entry.status === "posted" &&
@@ -176,7 +176,7 @@ export function slurpTieBeat(input: {
   const deal = input.deals.find((entry) => entry.status === "accepted" && entry.creatorId === creatorId);
   if (deal) {
     const told = deal.copy ? ` What they told you about it: ${deal.copy.slice(0, 220)}` : "";
-    // R: the product is in the picture, and the brand's own pitch voice is theirs, not yours.
+    // The product is in the picture, and the brand's own pitch voice is theirs, not yours.
     const look = deal.look ? ` Show it in the picture: ${deal.look.slice(0, 200)}.` : "";
     const tone = deal.tone
       ? ` The brand talks like this: ${deal.tone.slice(0, 160)} You can wink at that, but the post is in your own voice.`
@@ -198,7 +198,7 @@ export function slurpTieBeat(input: {
   const couple = slurpCoupleBeat({ ...input, couples: input.couples ?? [] });
   if (couple) return { beat: { ...couple, ...heat } };
 
-  // Occasional: about one ordinary slot in two while a rivalry is on (slice I pace).
+  // Occasional: about one ordinary slot in two while a rivalry is on.
   // One post per stage each: a spat is news, not a series.
   const rivalry = input.ties.rivalries.find(
     (entry) =>

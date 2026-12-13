@@ -1,4 +1,4 @@
-// The row above the scene's composer, kept short on purpose (onboarding pass 2): the best reply for
+// The row above the scene's composer, kept short on purpose: the best reply for
 // this moment (highlighted, so the first tap is obvious), two more, "Next" once a moment is done,
 // and one "More" sheet for everything else: let it play, direction, update page, other replies and
 // the moments.

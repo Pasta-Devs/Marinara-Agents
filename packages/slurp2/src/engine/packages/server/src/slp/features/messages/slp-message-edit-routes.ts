@@ -1,5 +1,5 @@
 /**
- * Editing a DM thread by hand (R9): change your own words, delete a
+ * Editing a DM thread by hand: change your own words, delete a
  * message, or have the Creator write their last answer again. The rules are in
  * `shared/src/slp/slp-message-edit.ts`; a scene in progress locks all three (slp-roleplay-scene-lock.ts).
  */

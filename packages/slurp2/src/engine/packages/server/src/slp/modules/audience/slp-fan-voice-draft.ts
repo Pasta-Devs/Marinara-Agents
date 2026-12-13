@@ -1,4 +1,4 @@
-// Fan type voice drafts (AI budget row "Fan type voice drafts", fix phase 1b / R1-107): the pure half.
+// Fan type voice drafts (AI budget row "Fan type voice drafts"): the pure half.
 // One model call writes the "Writing voice" of a fan type from what the player set on it.
 import { z } from "zod";
 import { SLURP_FAN_VOICE_MAX, slurpFanTypeSchema } from "../../../../../shared/src/slp/slp-fan-types.js";

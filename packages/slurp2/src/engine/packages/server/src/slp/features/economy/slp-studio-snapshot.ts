@@ -7,7 +7,7 @@
  *
  * Written on the Studio's first read of a visit, so the mark is always "your last visit". The mark it
  * replaced is kept as `baseline`: the other reads of the same visit (after Collect, a goal edit, from
- * the Wallet) compare against it and show the same trends instead of zero (R1-065).
+ * the Wallet) compare against it and show the same trends instead of zero.
  */
 import type { DB } from "../../../db/connection.js";
 import { createAppSettingsStorage } from "../../../services/storage/app-settings.storage.js";

@@ -24,7 +24,7 @@ export function SlpStirRecentPlays({
   onOpen,
 }: {
   plays: SlpStirPlay[];
-  /** Step 1: a collab play says how it is going and opens its joint post. */
+  /** A collab play says how it is going and opens its joint post. */
   collabs?: SlpStirView["playedCollabs"];
   creators: SlpStirView["creators"];
   onOpenTarget?: (target: SlpPulseTarget) => void;

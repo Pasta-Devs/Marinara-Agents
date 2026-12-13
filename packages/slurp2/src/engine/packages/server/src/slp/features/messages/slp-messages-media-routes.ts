@@ -112,7 +112,7 @@ export async function slpMessagesMediaRoutes(app: FastifyInstance, messaging: Sl
   };
   /**
    * The Creator's answer to a photo, returned like the answer to a text: the reply, its status and
-   * how long they type first, so the chat shows the typing indicator after a photo too (R1-019). A
+   * how long they type first, so the chat shows the typing indicator after a photo too. A
    * failed reply is a status, never an error: the photo is already stored and must stay.
    */
   const replyToPhoto = async (threadId: string, triggerMessageId: string) => {
@@ -297,7 +297,7 @@ export async function slpMessagesMediaRoutes(app: FastifyInstance, messaging: Sl
     if (thread.coolUntil && thread.coolUntil > slurpWorldNow().toISOString())
       return reply.code(409).send({ error: "This conversation is cooling off." });
     // The wait between two drawn pictures is the player's setting (minutes, 0 = off).
-    // The whole thread, not the newest 120 messages: a long chat forgot the last picture (R1-015).
+    // The whole thread, not the newest 120 messages: a long chat forgot the last picture.
     // ponytail: reads every message of the thread; store the last picture time on the thread if chats get huge.
     const cooldownMinutes = (await slurp.getSettings()).messagesViewerImageCooldownMinutes;
     const readyAt =

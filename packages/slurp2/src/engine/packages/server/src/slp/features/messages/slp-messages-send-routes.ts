@@ -129,7 +129,7 @@ export async function slpMessagesSendRoutes(app: FastifyInstance, messaging: Slp
         price: slpCreatorUnlockPriceFromMetadata(post.metadata as Record<string, unknown> | undefined),
         shareReason: "player",
         ...(asSupport ? { sceneSpeaker: SLURP_SUPPORT_NAME, supportVoice: true } : {}),
-        // The card reserves the post's own picture ratio (V).
+        // The card reserves the post's own picture ratio.
         ...(size ? { imageWidth: size.width, imageHeight: size.height } : {}),
       },
     });

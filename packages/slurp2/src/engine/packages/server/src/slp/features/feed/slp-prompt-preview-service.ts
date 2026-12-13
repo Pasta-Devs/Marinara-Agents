@@ -103,7 +103,7 @@ export async function previewSlurpPromptBlocks(
     publicIdentity,
     recentPosts: [],
     request: { format: variation.format },
-    // The same picture path the post call takes (R1-126): a Creator that draws gets a scene plan
+    // The same picture path the post call takes: a Creator that draws gets a scene plan
     // (and a scene per extra picture of a set), never the old `enableImagePrompts` flag.
     // ponytail: the wardrobe block is left out of the preview; add it when players ask about it.
     allowImagePrompt: false,

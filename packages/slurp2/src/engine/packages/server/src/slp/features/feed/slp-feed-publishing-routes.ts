@@ -272,7 +272,7 @@ export async function slpFeedPublishingRoutes(app: FastifyInstance, deps: SlpRou
       if (result.status === "disabled") {
         return reply.code(400).send({ error: "Persona-owned Slurp profiles cannot post automatically" });
       }
-      // The Creator exists; the Engine character or persona it was made from is gone (R1-078).
+      // The Creator exists; the Engine character or persona it was made from is gone.
       return reply
         .code(409)
         .send({ error: "This Creator's Engine character is gone. Link a new one in its settings to post again." });
@@ -360,7 +360,7 @@ export async function slpFeedPublishingRoutes(app: FastifyInstance, deps: SlpRou
       if (result.status === "disabled") {
         return reply.code(400).send({ error: "Persona-owned Slurp profiles cannot post automatically" });
       }
-      // The Creator exists; the Engine character or persona it was made from is gone (R1-078).
+      // The Creator exists; the Engine character or persona it was made from is gone.
       return reply
         .code(409)
         .send({ error: "This Creator's Engine character is gone. Link a new one in its settings to post again." });

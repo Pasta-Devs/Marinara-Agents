@@ -150,7 +150,7 @@ export function createEconomyStorage2(context: SlurpStorageContext) {
             // reported 0: no Creator share, no income note, and a paid gamble told the fan "free".
             chargedAmount = wallet.coins - charged.coins;
             const post = (await db.select().from(slpPosts).where(eq(slpPosts.id, postId)))[0];
-            // A collab post pays both pages (7b-c); every other post pays its author.
+            // A collab post pays both pages; every other post pays its author.
             const parts = post
               ? slurpPostIncomeParts(
                   { authorAccountId: post.authorAccountId, metadata: parseRecord(post.metadata) },
@@ -296,14 +296,14 @@ export function createEconomyStorage2(context: SlurpStorageContext) {
     },
     /**
      * What a new subscription costs right now: the weekly price moved by any running platform event,
-     * exactly as `subscribe` charges it. Buttons, the 402 check and the price filter read this (R1-066).
+     * exactly as `subscribe` charges it. Buttons, the 402 check and the price filter read this.
      */
     async getCreatorSubscriptionCharge(creatorAccountId: string, at: Date = slurpWorldNow()): Promise<number> {
       const [base, settings] = await Promise.all([
         this.getCreatorSubscriptionPrice(creatorAccountId),
         this.getSettings(),
       ]);
-      // SlurpCoins off: everything is on the house, and the buttons say no price (R1-077).
+      // SlurpCoins off: everything is on the house, and the buttons say no price.
       if (!settings.walletEnabled) return 0;
       return slurpSubscriptionCharge(
         base,
@@ -486,7 +486,7 @@ export function createEconomyStorage2(context: SlurpStorageContext) {
     async creditSponsorFee(creatorAccountId: string, fee: number, brand: string, receiptId: string) {
       await enqueueFinancial(() => creditEarningsNow(creatorAccountId, "sponsor", fee, `sponsor: ${brand}`, receiptId));
     },
-    /** A fan paid for a post: a collab post's income is split with the partner (7b-c). */
+    /** A fan paid for a post: a collab post's income is split with the partner. */
     async creditPostIncome(
       postId: string,
       creatorAccountId: string,
@@ -518,7 +518,7 @@ export function createEconomyStorage2(context: SlurpStorageContext) {
       if (share <= 0) return;
       // Earnings belong to the Creator, not to the persona operating it. Paying into the
       // operator's spending wallet made income and spending money the same balance, so a real
-      // audience would have ended every purchasing decision in the game. See slurp-earnings.ts.
+      // audience would have ended every purchasing decision in the game. See slp-earnings.ts.
       await enqueueFinancial(() =>
         creditEarningsNow(creator.id, reason, share, `${reason}: ${creator.handle}`, operationId),
       );

@@ -58,7 +58,7 @@ export type SlurpFlavourSource = {
   lately?: readonly SlurpLatelyLine[];
   /** How spicy they are and what they will never do, already plain sentences (`slurpSpiceBriefLines`). */
   spice?: readonly string[];
-  /** Their love life with another Creator (7b-couples), one plain sentence (`slurpRelationshipLine`). */
+  /** Their love life with another Creator, one plain sentence (`slurpRelationshipLine`). */
   relationship?: string;
 };
 

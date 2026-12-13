@@ -51,7 +51,7 @@ export type SlpCreatorPostGenerationInput = {
   publicationTime?: Date;
   /** False keeps the Story rotation out: "Create posts now" asks for feed posts, not Stories. */
   allowStory?: boolean;
-  /** A slot held for a teased drop: the drop wins over the player's idea, which waits for the next slot (U). */
+  /** A slot held for a teased drop: the drop wins over the player's idea, which waits for the next slot. */
   heldDrop?: boolean;
   /** Preview calls use the supplied draft without changing saved settings. */
   promptBlocks?: SlurpPromptBlockOverrides;

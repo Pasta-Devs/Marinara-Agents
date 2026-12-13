@@ -9,7 +9,7 @@ import { slpImgFade } from "../../base/chrome/SlpChrome";
 import { SlurpCoinAmount } from "../coin/SlpCoin";
 import { SlpRingGlint, SlpTwinkle } from "../sparkle/SlpSparkle";
 
-// The shared locked media (design language §7 "Locked media tile"): the sparkle lock badge and the
+// The shared locked media: the sparkle lock badge and the
 // locked picture as a grid tile. Used by the locked post card, the profile Media tab and the paywall card.
 
 /**
@@ -49,7 +49,7 @@ export function SlpLockedMediaTile({
   label: string;
   onOpen?: () => void;
   className?: string;
-  /** A frame in the post's own ratio (V: shared-post cards). */
+  /** A frame in the post's own ratio (shared-post cards). */
   style?: CSSProperties;
 }) {
   const { src, observe } = useNearViewportSlurpMediaSrc(imageUrl, { width: 480 });

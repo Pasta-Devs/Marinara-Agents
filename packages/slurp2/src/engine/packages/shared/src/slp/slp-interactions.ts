@@ -11,7 +11,7 @@ interface SlpReplyManagementInput {
 /**
  * Whether an interaction is the player's own. The server records a like, comment or vote under the
  * persona's own Creator on that Creator's posts and under the persona's fan account everywhere else,
- * so both ids are "me" (R1-020).
+ * so both ids are "me".
  */
 export function slpIsOwnActor(
   account: { id: string; fanActorAccountId?: string | null } | null | undefined,

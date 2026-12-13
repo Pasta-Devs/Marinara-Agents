@@ -65,7 +65,7 @@ export function isCreatorNightQuietTime(at: Date): boolean {
 
 export async function prepareNextCreatorReservePost(db: DB, at = slurpWorldNow()): Promise<SlurpReservePollOutcome> {
   const noodle = createSlurpStorage(db);
-  // "feed.posting-rate" events scale posts per day; the reserve storage reads the same value (R1-112).
+  // "feed.posting-rate" events scale posts per day; the reserve storage reads the same value.
   const settings = await noodle.getPostingSettings(at);
   if (!settings.autoPostingScheduleEnabled || settings.postsPerDay <= 0) return "disabled";
   if (settings.autoPostGenerationMode === "pre_generate" && !slpAutomaticGenerationAllowed()) return "holding";
@@ -243,7 +243,7 @@ export async function prepareNextCreatorReservePost(db: DB, at = slurpWorldNow()
         await listOpenSlurpCampaignStages(db, selectedAccount.id, at).catch(() => []),
         publicationTime,
       );
-      // The slot held at a collab drop's hour (V) keeps ideas and Stories off it too; its access stays.
+      // The slot held at a collab drop's hour keeps ideas and Stories off it too; its access stays.
       const heldCollab =
         !heldDrop && (await slurpHeldCollabDrop(db, selectedAccount.id, publicationTime).catch(() => false));
       let payload = await generateCreatorPost(db, {
@@ -269,7 +269,7 @@ export async function prepareNextCreatorReservePost(db: DB, at = slurpWorldNow()
           // always `caption`, and the constant guide read as player direction, which makes the
           // generator stand its rotating variation down. The guide also said nothing the system prompt
           // does not already say.
-          // A slot held for a teased drop is a locked feed post: the drop is for subscribers (slice I).
+          // A slot held for a teased drop is a locked feed post: the drop is for subscribers.
           access: heldDrop ? "locked" : await resolveSlurpAutomaticPostAccess(noodle, selectedAccount.id),
         },
         publicationTime,
@@ -419,7 +419,7 @@ export async function prepareNextCreatorReservePost(db: DB, at = slurpWorldNow()
           // The set's post id is not known until it publishes, so a scheduled set's teaser falls
           // back to the newest locked picture, which by then is normally that set.
           await completeSlurpCampaignStageFor(db, opportunity.id, { at: completedAt });
-          // The kept promise waits for the publish: a prepared slot can still be discarded (R1-034).
+          // The kept promise waits for the publish: a prepared slot can still be discarded.
         }
       } catch (persistError) {
         // The row never landed, so the staged image belongs to nothing: drop it before rethrowing.

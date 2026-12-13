@@ -2,7 +2,7 @@
  * Creator prices that move: commission quotes read from the brief, haggling on both sides, and the
  * weekly drift of a character Creator's prices.
  *
- * Pure and standalone, like `slurp-prices.ts`, so the rules can be tested without an Engine checkout.
+ * Pure and standalone, like `slp-prices.ts`, so the rules can be tested without an Engine checkout.
  */
 import { slpApplyModifiers } from "../../base/modifiers/slp-modifier-resolver.js";
 import type { SlpActiveModifierProvider } from "../../../../../shared/src/slp/slp-modifier.types.js";

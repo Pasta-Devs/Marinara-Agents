@@ -53,7 +53,7 @@ function cached<T extends Intl.NumberFormat | Intl.DateTimeFormat | Intl.Relativ
 }
 
 /**
- * The list and feed time (design language §7 Timestamp): "now", "4m", "2h", "Tue", "Sep 12", and
+ * The list and feed time: "now", "4m", "2h", "Tue", "Sep 12", and
  * "Sep 12, 2025" for another year. A time in the future (scheduled) reads as the full date.
  */
 export function formatRelativeTime(value: string, locale: string, now = slurpWorldNowMs()) {

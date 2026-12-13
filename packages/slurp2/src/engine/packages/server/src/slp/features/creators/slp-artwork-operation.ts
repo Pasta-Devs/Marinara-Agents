@@ -177,7 +177,7 @@ export async function backfillNextCreatorArtwork(db: DB): Promise<SlpCreatorArtw
   const profiles = await noodle.listNoodlerStageProfiles();
   // The first missing picture that can make progress. An open Creator whose source has no banner
   // to borrow stays "idle" forever, and taking only the first gap stalled every Creator after it
-  // (R1-056). A generating Creator still gets its avatar before its banner.
+  //. A generating Creator still gets its avatar before its banner.
   for (const { target, kind } of slurpArtworkGaps(profiles)) {
     const outcome = await backfillCreatorArtwork(db, noodle, settings, target, kind);
     if (outcome !== "idle") return outcome;

@@ -1,5 +1,5 @@
 /**
- * Stir (W): plans, plays and the Stir tab, over the one action layer.
+ * Stir: plans, plays and the Stir tab, over the one action layer.
  *
  * - `planSlpStir`: plain words → one model call (the AI budget's "Plans" row) → steps, each checked
  *   against the action schemas and previewed. Nothing runs.
@@ -448,7 +448,7 @@ export async function readSlpStirView(
     dismissed,
   };
   const shownPlays = plays.slice(0, 12);
-  // Step 1 (Stir follows through): the collabs the shown plays started or pushed, finished ones too,
+  // Stir follows through: the collabs the shown plays started or pushed, finished ones too,
   // so a row can say how it went and open the joint post while it exists.
   const playedIds = new Set(
     shownPlays.flatMap((play) =>

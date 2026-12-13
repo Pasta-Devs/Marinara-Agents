@@ -113,7 +113,7 @@ export async function activate({
   package: installed,
 }: {
   app: FastifyInstance;
-  /** The installed package; its manifest's permissions say whether Professor Mari may act (J2). */
+  /** The installed package; its manifest's permissions say whether Professor Mari may act. */
   package?: { manifest?: { permissions?: readonly string[] } };
   api: {
     registerService<T>(key: string, service: T): () => void | Promise<void>;

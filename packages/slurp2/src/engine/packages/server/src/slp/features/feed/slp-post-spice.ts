@@ -33,7 +33,7 @@ export async function resolveSlurpPostDial(
   creatorId: string,
   tie: SlurpTieStamp | undefined,
 ): Promise<SlurpExplicitLevel> {
-  // A couple post too: it shows on the partner's page or their shared page (7b-couples).
+  // A couple post too: it shows on the partner's page or their shared page.
   const partnerId = tie?.kind === "collab" || tie?.kind === "couple" ? tie.partnerId : undefined;
   const [own, partner] = await Promise.all([
     resolveSlurpExplicitLevel(db, creatorId),
@@ -54,14 +54,14 @@ async function spicePartners(
   paired: readonly SlurpCreatorCollab[],
   tie: SlurpTieStamp | undefined,
 ): Promise<{ collabs: string[]; madeWith?: string | null; intimate?: boolean; couple?: string | null }> {
-  // A couple post (a cameo, a date, their shared page) is intimate, with the partner or nobody (U).
+  // A couple post (a cameo, a date, their shared page) is intimate, with the partner or nobody.
   if ((tie?.kind === "collab" || tie?.kind === "couple") && tie.partnerId)
     return {
       collabs: [],
       madeWith: (await slurpSpicyCollabNames(db, [tie.partnerId]))[0] ?? null,
       ...(tie.kind === "couple" ? { intimate: true } : {}),
     };
-  // Taken: the couple partner is the partner, when their level and hard noes allow it (7b-couples).
+  // Taken: the couple partner is the partner, when their level and hard noes allow it.
   const couple = await readSlurpCouplePartner(db, creatorId);
   if (couple.inCouple)
     return {
@@ -107,7 +107,7 @@ export async function planSlurpPostSpice(
     sequence: number;
     variation: SlurpPostVariation | null;
     beat: SlurpBeat | null;
-    /** A drop delivers the kind its tease hinted at (3b). */
+    /** A drop delivers the kind its tease hinted at. */
     teasedKind?: string | null;
     /** When the post is written for; other Creators' spice is read around it. */
     at?: Date;

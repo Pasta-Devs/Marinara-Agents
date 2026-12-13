@@ -1,4 +1,3 @@
-// ──────────────────────────────────────────────
 // Android / browser back for Slurp's own sub-pages (release step: Stir sub-pages). While one is
 // open, a back step is cancelled before it happens and the top page closes instead, so back
 // returns to the screen under it and does not close Slurp.
@@ -11,7 +10,6 @@
 // ponytail: no Navigation API (older Safari / Firefox) or no tap since the last cancel (the browser's
 // anti-trap rule): back behaves as before and leaves Slurp. Upgrade path: a host API to register a
 // back layer in the Engine's own stack.
-// ──────────────────────────────────────────────
 
 type SlpNavigateEvent = Event & {
   navigationType?: string;

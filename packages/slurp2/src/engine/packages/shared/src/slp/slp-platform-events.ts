@@ -355,7 +355,7 @@ export function slurpRunningPlatformEventWindows(
 }
 
 /**
- * What an influence needs to know besides the date (R1-112): the story engine's occurrences (a started
+ * What an influence needs to know besides the date: the story engine's occurrences (a started
  * manual event runs, a dismissed or suggested one does not) and the Creator it is read for (targets).
  * With no Creator only events aimed at everybody count.
  */
@@ -405,7 +405,7 @@ export function slurpActivePlatformInfluences(
 
 /**
  * Product of the running "multiply" influences on one target for one Creator. Every target the editor
- * offers is read somewhere (R1-112): growth, loyalty and earnings next to the storyline effects, reach
+ * offers is read somewhere: growth, loyalty and earnings next to the storyline effects, reach
  * in the world tick, posting rate in the post reserve, activity, reply delay and subscription price.
  */
 export function slurpInfluenceMultiplier(

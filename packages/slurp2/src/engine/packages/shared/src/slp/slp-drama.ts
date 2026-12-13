@@ -282,7 +282,6 @@ export const slpDramaSchema = z
   });
 export type SlpDrama = z.infer<typeof slpDramaSchema>;
 
-// ---------------------------------------------------------------------------------------------
 // Settings (Backstage › Drama)
 
 export const SLP_DRAMA_LEVELS = ["calm", "lively", "soap"] as const;

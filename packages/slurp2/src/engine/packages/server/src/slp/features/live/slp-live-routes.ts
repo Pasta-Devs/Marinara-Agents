@@ -21,7 +21,7 @@ const TIP_ERRORS = {
   hosting: [409, "You host this show"],
 } as const;
 
-/** Live shows (LIVE-V3-PLAN.md): who is live now, one show for the screen, and the player's tips. */
+/** Live shows: who is live now, one show for the screen, and the player's tips. */
 export async function slpLiveRoutes(app: FastifyInstance, { noodle, resolveViewerPersona }: SlpRouteDeps) {
   const storage = createSlurpLiveStorage(app.db);
   const liveOn = async () => slpExtensionOn(await noodle.getSettings(), "live");

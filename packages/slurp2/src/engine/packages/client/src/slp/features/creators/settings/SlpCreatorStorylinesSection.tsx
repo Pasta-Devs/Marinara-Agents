@@ -10,7 +10,7 @@ import { SlpCreatorLifeCard } from "../SlpCreatorLifeCard";
 /**
  * This Creator's storylines: the running ones with accept / dismiss / direct / end, a new one, and
  * the overrides for how they start and move. The board used to live only in the Studio, which lists
- * persona Creators, so a character Creator's suggestions waited forever (R1-063).
+ * persona Creators, so a character Creator's suggestions waited forever.
  */
 export function SlpCreatorStorylinesSection({ creator }: SlpCreatorSettingsSectionProps) {
   const { t } = useTranslation();

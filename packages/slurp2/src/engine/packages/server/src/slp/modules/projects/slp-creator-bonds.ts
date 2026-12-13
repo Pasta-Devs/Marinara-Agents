@@ -11,7 +11,7 @@
  *   while they still have something in common, and drifts back down when they do not.
  * - **Roommates and coworkers are facts of life.** Only a card or the player makes them; the world
  *   never invents a flatmate.
- * - **Family is never an automatic couple (R3).** Only a card or the player makes it; couple fit reads
+ * - **Family is never an automatic couple.** Only a card or the player makes it; couple fit reads
  *   every active family bond as kin (`kin` in `loadSlurpTieCreators`).
  * - **Exes come from breakups.** A couple that broke up leaves an ex bond; getting back together ends it.
  * - **Cards first.** A person the card names (canon anchors) who is another Creator on Slurp becomes
@@ -92,7 +92,7 @@ export const slurpBondOther = (bond: SlurpBond, id: string) =>
 export const slurpBondsFor = (bonds: readonly SlurpBond[], creatorId: string) =>
   bonds.filter((bond) => slurpBondActive(bond) && slurpBondOther(bond, creatorId)).reverse();
 
-// ─── Cards ──────────────────────────────────────────────────────────────────────────────────────
+// Cards
 
 const EX = /\b(ex|ex-\w+|former (partner|girlfriend|boyfriend|wife|husband|lover))\b/iu;
 const BEST = /\b(best ?friends?|bff|bestie|beste freundin|bester freund)\b/iu;
@@ -143,7 +143,7 @@ export function slurpCreatorNamed(
   return first.length === 1 ? first[0]! : null;
 }
 
-// ─── Storage shape ──────────────────────────────────────────────────────────────────────────────
+// Storage shape
 
 const pick = <T extends string>(list: readonly T[], value: unknown, fallback: T): T =>
   list.find((entry) => entry === value) ?? fallback;
@@ -188,7 +188,7 @@ export function readSlurpBonds(raw: unknown): SlurpBond[] {
   });
 }
 
-// ─── Changes ────────────────────────────────────────────────────────────────────────────────────
+// Changes
 
 const note = (bond: SlurpBond, entry: SlurpBondNote): SlurpBond => ({
   ...bond,
@@ -436,7 +436,7 @@ function trim(bonds: SlurpBond[]): SlurpBond[] {
   return bonds.filter((bond) => !drop.has(bond));
 }
 
-// ─── The player ─────────────────────────────────────────────────────────────────────────────────
+// The player
 
 export type SlurpBondError = "same" | "unknown" | "full" | "couple";
 
@@ -452,7 +452,7 @@ export function slurpSetBond(
   if (input.aId === input.bId) return "same";
   const stamp = options.at.toISOString();
   const level = input.kind === "friend" ? Math.min(SLURP_BOND_MAX_LEVEL, Math.max(0, Math.round(input.level ?? 1))) : 1;
-  // An ex while they are together is a couple's business; family is never a couple (R3).
+  // An ex while they are together is a couple's business; family is never a couple.
   if (
     (input.kind === "ex" || input.kind === "family") &&
     input.couples?.some(

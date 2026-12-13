@@ -49,7 +49,7 @@ export function createStoryEngineStorage(context: SlurpStorageContext) {
     async listStoryOccurrences() {
       return readSlpOccurrences(await settingsStore.get(SLP_STORY_OCCURRENCES_KEY));
     },
-    /** Occurrences plus the Creator's tags: what an event influence needs besides the date (R1-112). */
+    /** Occurrences plus the Creator's tags: what an event influence needs besides the date. */
     async platformInfluenceStory(creatorAccountId?: string): Promise<SlurpInfluenceStory> {
       const [occurrences, creator] = await Promise.all([
         this.listStoryOccurrences().catch(() => []),
@@ -178,7 +178,7 @@ export function createStoryEngineStorage(context: SlurpStorageContext) {
         blueprint: structuredClone(event),
         participantIds: selectSlpEventParticipants(event, accounts, activationKey),
         // "Start now" is the player's own decision, so it runs whatever the automation choice is
-        // (that choice governs what starts by itself) and applies its outcomes like any start (R1-111).
+        // (that choice governs what starts by itself) and applies its outcomes like any start.
         status: "active",
         startsAt: at.toISOString(),
         endsAt: new Date(at.getTime() + duration * 86_400_000).toISOString(),

@@ -27,7 +27,7 @@ export type SlurpTiesCollab = {
   answeredAt: string | null;
   postId: string | null;
   decline: "busy" | "offBrand" | "noCollabs" | "noAnswer" | "player" | null;
-  /** Announced (U): the joint post drops at `dropAt`. */
+  /** Announced: the joint post drops at `dropAt`. */
   announcedAt?: string | null;
   dropAt?: string | null;
   /** Planned in their DMs as a spicy shoot together. */
@@ -61,9 +61,9 @@ export type SlurpTiesDeal = {
   owesPost?: boolean;
   /** The player marked the owed post as posted. */
   markedAt?: string | null;
-  /** An open offer: the brand's ad banner (Q), or its feed picture for an older ad. */
+  /** An open offer: the brand's ad banner, or its feed picture for an older ad. */
   bannerUrl?: string | null;
-  /** The brand's logo (R). */
+  /** The brand's logo. */
   logoUrl?: string | null;
 };
 export type SlurpTiesCoupleStage = "sparks" | "dating" | "together" | "rocky" | "split";

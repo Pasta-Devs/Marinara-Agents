@@ -343,7 +343,7 @@ const slpCreatorStaffDmSchema = {
   required: [...slpCreatorDmSchema.required, "staff", "desk"],
 } as const;
 
-/** Creator to Creator: the two may agree on a joint post (7b-c). */
+/** Creator to Creator: the two may agree on a joint post. */
 const slpCreatorCollabDmSchema = {
   ...slpCreatorDmSchema,
   properties: {

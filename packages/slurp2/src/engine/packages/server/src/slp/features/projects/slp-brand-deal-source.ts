@@ -1,5 +1,5 @@
 /**
- * Brands and their products as brand deals and the Stir lever see them (R): live products of
+ * Brands and their products as brand deals and the Stir lever see them: live products of
  * switched-on brands with their brand's category and voice, and each Creator's spice level.
  */
 import type { DB } from "../../../db/connection.js";

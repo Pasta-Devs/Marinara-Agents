@@ -1,8 +1,6 @@
-// ──────────────────────────────────────────────
 // Noodle: domain-neutral chrome primitives — accent tokens, logo, avatar, scroll behaviour.
 // These import no module and no feature, so they stay in base/ while the shell itself (which
 // renders a wallet balance) does not.
-// ──────────────────────────────────────────────
 import { UserRound } from "lucide-react";
 import { useReducedMotion } from "framer-motion";
 import {
@@ -149,7 +147,7 @@ export function getSlpAccentStyle(accent: string, style: CSSProperties = {}): CS
 }
 
 /**
- * The compact type scale (design language §4). Six steps; nothing under 11 px. Numbers and money
+ * The compact type scale. Six steps; nothing under 11 px. Numbers and money
  * add `tabular-nums` themselves.
  */
 export const SLP_TYPE = {
@@ -164,7 +162,7 @@ export const SLP_TYPE = {
 export const SLP_EYEBROW_CLASS = "text-xs font-bold uppercase tracking-[0.14em] text-[var(--noodle-accent-foreground)]";
 
 /**
- * The settings-group recipe for fan pages (design language §7 Group / Row): one raised surface, no
+ * The settings-group recipe for fan pages: one raised surface, no
  * border, hairline rows. Headed by `SLP_EYEBROW_CLASS`, never boxed inside another box.
  */
 export const SLP_GROUP_CLASS =

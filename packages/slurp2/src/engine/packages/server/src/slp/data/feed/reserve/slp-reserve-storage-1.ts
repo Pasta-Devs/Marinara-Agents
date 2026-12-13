@@ -202,7 +202,7 @@ export function createReserveStorage1(context: SlurpStorageContext) {
     }): Promise<string | null> {
       const id = newId();
       return db.transaction(async (tx) => {
-        // Posting settings: "feed.posting-rate" events scale posts per day here (R1-112).
+        // Posting settings: "feed.posting-rate" events scale posts per day here.
         const settings = await this.getPostingSettings();
         const publishMs = Date.parse(input.publishAt);
         const posts = await tx.select().from(slpPosts).where(eq(slpPosts.authorAccountId, input.creatorAccountId));
@@ -294,7 +294,7 @@ export function createReserveStorage1(context: SlurpStorageContext) {
     ): Promise<"updated" | "not_found" | "not_future" | "not_editable" | "conflict"> {
       const publishMs = Date.parse(publishAt);
       if (Number.isNaN(publishMs) || publishMs <= at.getTime()) return "not_future";
-      // Posting settings: "feed.posting-rate" events scale posts per day here (R1-112).
+      // Posting settings: "feed.posting-rate" events scale posts per day here.
       const settings = await this.getPostingSettings();
       let mediaPath: string | null = null;
       const result = await db.transaction(async (tx) => {
@@ -404,7 +404,7 @@ export function createReserveStorage1(context: SlurpStorageContext) {
     },
     async discardPreparedPostsAfterManualPost(creatorAccountId: string, manualCreatedAt: string): Promise<number> {
       const start = Date.parse(manualCreatedAt);
-      // Posting settings: "feed.posting-rate" events scale posts per day here (R1-112).
+      // Posting settings: "feed.posting-rate" events scale posts per day here.
       const settings = await this.getPostingSettings();
       const end = start + slurpCreatorPostingIntervalMs(settings.postsPerDay);
       const rows = await db

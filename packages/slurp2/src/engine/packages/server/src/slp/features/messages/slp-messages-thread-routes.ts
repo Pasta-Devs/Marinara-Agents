@@ -62,7 +62,7 @@ export async function slpMessagesThreadRoutes(app: FastifyInstance, messaging: S
   /**
    * What the Details panel shows, for the thread route and the compose route alike. "Pictures" and
    * "blocked by" are the server's verdicts, read off the stance the reply itself is written from,
-   * not a second copy of its thresholds on the client (R1-012).
+   * not a second copy of its thresholds on the client.
    */
   const relationshipFor = async (
     thread: Thread,
@@ -127,7 +127,7 @@ export async function slpMessagesThreadRoutes(app: FastifyInstance, messaging: S
       escalation: { blockedBy: slurpAdultRiseBlock(thread.threadState) },
       creatorState,
       threadState: thread.threadState,
-      // The same list on both routes, so a chat opened from a profile lists its follow-ups (R1-008).
+      // The same list on both routes, so a chat opened from a profile lists its follow-ups.
       scheduledFollowUps: thread.scheduledFollowUps,
       // The player's own side: her and the player's page as a couple (Details › You two), or null.
       couple:
@@ -238,7 +238,7 @@ export async function slpMessagesThreadRoutes(app: FastifyInstance, messaging: S
         .map((thread) => ({ ...thread, side: "viewer" as const })),
       inbound: inboundViews.filter((thread) => thread.state !== "declined"),
       // Counted over the threads the list shows, like the nav badge: a closed thread is hidden, so
-      // its unread never cleared (R1-007).
+      // its unread never cleared.
       unread: threads
         .filter((thread) => thread.state !== "declined")
         .reduce((sum, thread) => sum + thread.viewerUnread, 0),

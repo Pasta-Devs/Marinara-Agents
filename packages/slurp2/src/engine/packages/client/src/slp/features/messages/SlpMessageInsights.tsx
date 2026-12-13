@@ -199,7 +199,7 @@ export function SlurpRelationshipPanel({
   const { creatorState, threadState, availability } = relationship;
   const cooling = Boolean(relationship.coolUntil && relationship.coolUntil > slurpWorldNow().toISOString());
   const mood = relationship.mood ?? 0;
-  // The server's verdicts (R1-012). "top" is not a block: there is simply no step left.
+  // The server's verdicts. "top" is not a block: there is simply no step left.
   const riseBlock = relationship.escalation?.blockedBy ?? null;
   const blockedBy = riseBlock && riseBlock !== "top" ? ESCALATION_BLOCK_TEXT[riseBlock] : null;
   const pictures = relationship.pictures ?? { mode: relationship.imageMode, blockedBy: null };

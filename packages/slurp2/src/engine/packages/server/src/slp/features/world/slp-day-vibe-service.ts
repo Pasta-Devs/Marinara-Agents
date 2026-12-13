@@ -1,8 +1,8 @@
 /**
  * Reading one creator's day out of storage.
  *
- * Split from `slurp-day-vibe.ts` so the scoring rules stay importable without an Engine checkout,
- * the way `slurp-rapport.ts` and `slurp-messaging.ts` are.
+ * Split from `slp-day-vibe.ts` so the scoring rules stay importable without an Engine checkout,
+ * the way `slp-rapport.ts` and `slp-messaging.ts` are.
  */
 import type { DB } from "../../../db/connection.js";
 import { createAppSettingsStorage } from "../../../services/storage/app-settings.storage.js";
@@ -16,12 +16,12 @@ import {
 } from "../../modules/world/slp-day-vibe.js";
 
 import { slurpWorldNow } from "../../../../../shared/src/slp/slp-world-clock.js";
-/** Where the cached vibe lives. One entry per creator per day, like `slurp-studio-snapshot.ts`. */
+/** Where the cached vibe lives. One entry per creator per day, like `slp-studio-snapshot.ts`. */
 const key = (creatorAccountId: string) => `slurp2.creator.${creatorAccountId}.dayvibe`;
 
 /**
  * A four-hour window, not the UTC day: the mood reads the last 24 hours (Plane 300) and a mood cached
- * just after midnight described yesterday for the whole day (R1-076). Still stable within a chat.
+ * just after midnight described yesterday for the whole day. Still stable within a chat.
  */
 const dayKey = (at: Date) => `${at.toISOString().slice(0, 10)}#${Math.floor(at.getUTCHours() / 4)}`;
 

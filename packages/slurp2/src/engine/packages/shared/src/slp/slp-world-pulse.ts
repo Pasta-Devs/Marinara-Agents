@@ -228,7 +228,7 @@ export function planSlurpWorldPulse(
     // Comments were one in ten, which at this budget is one free comment every two and a half
     // hours — the comment section is the part a player actually reads, and it was the rarest
     // thing the free tier produced. Likes are still the clear majority, as every real feed has
-    // and as `slurp-reach.ts` already claims in its counts.
+    // and as `slp-reach.ts` already claims in its counts.
     const kindRoll = random();
     actions.push({
       creatorAccountId: chosen.target.creatorAccountId,

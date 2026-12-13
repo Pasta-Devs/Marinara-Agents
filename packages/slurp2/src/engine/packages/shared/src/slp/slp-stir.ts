@@ -1,5 +1,5 @@
 /**
- * Stir (W): one lever system over the action layer. Three ways in (the Stir tab, the ✦ sheet on a
+ * Stir: one lever system over the action layer. Three ways in (the Stir tab, the ✦ sheet on a
  * Creator or post, plain words in the box or in a Slurp Support thread), one preview, one "Do it".
  * These are the shapes both sides share: a preview card, a planned step, a play in the ledger, and
  * what the Stir tab shows ("In play", suggestions). See docs/architecture/README.md ("Stir").
@@ -50,7 +50,7 @@ export type SlpStirNote = {
     | "capped"
     | "alreadyRunning"
     | "notAutomatic"
-    // Brand deals (R): the product is spicier than the page, the Creator dislikes ads, not their thing.
+    // Brand deals: the product is spicier than the page, the Creator dislikes ads, not their thing.
     | "spice"
     | "noAds"
     | "offBrand"

@@ -42,7 +42,7 @@ export function readSlpStirProposal(metadata: Record<string, unknown> | null | u
 }
 
 /**
- * Slurp Support can Stir too (W): what the talk would change comes as the same preview cards, under
+ * Slurp Support can Stir too: what the talk would change comes as the same preview cards, under
  * the Creator's reply, and nothing changes until "Do it". Support stays the voice in the chat; the
  * cards are the paperwork.
  */

@@ -90,7 +90,7 @@ export function useSlurpMediaSrc(
 
 /**
  * The resolved source, and whether the fetch failed. A non-OK response resolves to no object URL;
- * without `failed` a post picture that could not load shimmered as "loading" forever (R1-060).
+ * without `failed` a post picture that could not load shimmered as "loading" forever.
  */
 function useSlurpMediaResolution(
   imageUrl: string | null | undefined,

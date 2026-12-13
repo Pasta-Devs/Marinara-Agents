@@ -27,7 +27,7 @@ import { Spinner } from "../../../components/ui/Spinner";
 // Creator-side tools: broadcast, the message toolbar and the fan image picker.
 
 /**
- * Broadcast to subscribers (design step 7): a quiet "Broadcast" pill that opens a sheet titled with
+ * Broadcast to subscribers: a quiet "Broadcast" pill that opens a sheet titled with
  * who receives it ("To 37 subscribers"), a text field, and a preview of the bubble each subscriber
  * gets in their chat. Send stays off until there is text and someone to send it to.
  */
@@ -342,7 +342,7 @@ export function FanImageTool({
   mode: "choose" | "upload" | "generate";
   /** Slurp Support sends it, in Support's thread; a created picture shows only what is described. */
   asSupport?: boolean;
-  /** The photo landed: the thread shows the answer (typing first) and closes the sheet (R1-019). */
+  /** The photo landed: the thread shows the answer (typing first) and closes the sheet. */
   onSent?: (result: SlurpPhotoSendResult) => void;
 }) {
   const { t: localizeUi, i18n } = useUiTranslation();
@@ -355,7 +355,7 @@ export function FanImageTool({
   const [reviewing, setReviewing] = useState(false);
   const [selectedMode, setSelectedMode] = useState<"upload" | "generate">("upload");
   const activeMode = mode === "choose" ? selectedMode : mode;
-  // The server frames it as the player's own photo (R1-054); the review shows the player's words (R1-019).
+  // The server frames it as the player's own photo; the review shows the player's words.
   const viewerPrompt = prompt.trim();
   return (
     <div className="overflow-hidden rounded-xl bg-[var(--slurp-surface)] ring-1 ring-inset ring-[var(--noodle-divider)]">

@@ -2,7 +2,7 @@ import { slurpWorldNow } from "../../../../../shared/src/slp/slp-world-clock.js"
 /**
  * Talkativeness: use generated schedule personality traits to shape reply behavior.
  *
- * Generated schedules (from slurp-conversation-schedule-generation.ts) include:
+ * Generated schedules (from slp-conversation-schedule-generation.ts) include:
  * - talkativeness (0-100): how chatty/verbose this Creator is
  * - inactivityThresholdMinutes (15-360): how long before they "wander off" from a conversation
  *
