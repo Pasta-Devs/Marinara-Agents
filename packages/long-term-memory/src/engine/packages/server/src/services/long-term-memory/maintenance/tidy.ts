@@ -120,7 +120,29 @@ function inTidyScope(note: LtmNote, scope: LtmScope | undefined) {
   return scope === undefined || matchesLtmScope(note, { scope, includeGlobal: false });
 }
 
-function parseSuggestions(content: string, chunk: TidyMemory[], scope: LtmScope): LtmTidySuggestion[] | null {
+/**
+ * Archiving a memory also archives the memories extracted from it; with a scope, every one must be inside it, so a
+ * memory with one outside is never archived (or offered) by that run.
+ */
+function cascadeLeavesScope(notes: LtmNote[], id: string, scope: LtmScope | undefined) {
+  return (
+    scope !== undefined &&
+    notes.some(
+      (other) =>
+        other.id !== id &&
+        other.status !== "archived" &&
+        other.links.some((link) => link.relation === "extracted_from" && link.target === id) &&
+        !inTidyScope(other, scope),
+    )
+  );
+}
+
+function parseSuggestions(
+  content: string,
+  chunk: TidyMemory[],
+  scope: LtmScope,
+  held: Set<string>,
+): LtmTidySuggestion[] | null {
   const text = content.trim();
   const fenced = text.match(/```(?:json)?\s*([\s\S]*?)\s*```/i)?.[1];
   let reply;
@@ -146,7 +168,7 @@ function parseSuggestions(content: string, chunk: TidyMemory[], scope: LtmScope)
     // A memory is archived once, and one that stays can never also be archived (the earlier group wins).
     if (keep && archived.has(keep.id)) continue;
     if (targets.some((memory) => kept.has(memory.id))) continue;
-    const fresh = targets.filter((memory) => !archived.has(memory.id));
+    const fresh = targets.filter((memory) => !archived.has(memory.id) && !held.has(memory.id));
     if (!fresh.length) continue;
     for (const memory of fresh) archived.add(memory.id);
     if (keep) kept.add(keep.id);
@@ -192,9 +214,12 @@ export function defaultComplete(
 async function planLtmTidy(storage: LongTermMemoryStorage, after?: string, scope?: LtmScope) {
   // Source records are not memories, and an archived note is already tidy. Nothing else is held back: the Vault
   // has no profile-style note type, so character and relationship memories are compared like the rest.
-  const eligible = (await storage.listNotes({ skipInvalid: true })).filter(
+  const notes = await storage.listNotes({ skipInvalid: true });
+  const eligible = notes.filter(
     (note) => note.type !== "source" && note.status !== "archived" && inTidyScope(note, scope),
   );
+  // Apply skips these, so the preview never offers to archive them.
+  const held = new Set(eligible.filter((note) => cascadeLeavesScope(notes, note.id, scope)).map((note) => note.id));
   const groups = new Map<string, { scope: LtmScope; memories: TidyMemory[] }>();
   for (const note of [...eligible].sort((a, b) => byPlan(a.id, b.id))) {
     const key = groupKey(note);
@@ -207,7 +232,7 @@ async function planLtmTidy(storage: LongTermMemoryStorage, after?: string, scope
     .filter(([, group]) => group.memories.length >= 2)
     .sort((a, b) => byPlan(a[0], b[0]))
     .flatMap(([key, group]) => chunkGroup(group.memories).map((memories) => ({ key, scope: group.scope, memories })));
-  return { eligible, chunks };
+  return { eligible, chunks, held };
 }
 
 /**
@@ -232,7 +257,7 @@ export async function previewLtmTidy(options: {
 }): Promise<LtmTidyPreviewResponse> {
   const { root, languageModel, signal } = options;
   const complete = options.complete ?? defaultComplete(languageModel);
-  const { eligible, chunks } = await planLtmTidy(options.storage, options.after, options.scope);
+  const { eligible, chunks, held } = await planLtmTidy(options.storage, options.after, options.scope);
   const { processed, next } = takeBatch(chunks, (chunk) => planPosition(chunk.key, chunk.memories.at(-1)!.id));
   const suggestions: LtmTidySuggestion[] = [];
   let checked = 0;
@@ -253,7 +278,7 @@ export async function previewLtmTidy(options: {
     };
     try {
       const content = await complete(messages, { signal });
-      const found = parseSuggestions(content, chunk, scope);
+      const found = parseSuggestions(content, chunk, scope, held);
       const counts = { memories: chunk.length, responseChars: content.length, suggestions: found?.length ?? 0 };
       if (!found) {
         failedChunks += 1;
@@ -314,15 +339,6 @@ export async function applyLtmTidy(options: {
   const skipped: string[] = [];
   await withLtmVaultLock(root, async () => {
     const notes = options.scope ? await storage.listNotes() : [];
-    // Archiving a memory also archives the memories extracted from it; with a scope, every one must be inside it.
-    const cascadeLeavesScope = (id: string) =>
-      notes.some(
-        (other) =>
-          other.id !== id &&
-          other.status !== "archived" &&
-          other.links.some((link) => link.relation === "extracted_from" && link.target === id) &&
-          !inTidyScope(other, options.scope),
-      );
     for (const id of [...new Set(options.noteIds)].slice(0, LTM_TIDY_APPLY_MAX_NOTES)) {
       const note = await storage.getNote(id);
       // Archiving a source record would also archive every memory extracted from it, which tidy never proposes.
@@ -331,7 +347,7 @@ export async function applyLtmTidy(options: {
         note.status === "archived" ||
         note.type === "source" ||
         !inTidyScope(note, options.scope) ||
-        cascadeLeavesScope(id)
+        cascadeLeavesScope(notes, id, options.scope)
       ) {
         skipped.push(id);
         continue;

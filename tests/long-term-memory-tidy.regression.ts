@@ -304,6 +304,22 @@ async function main() {
       });
       assert.deepEqual([cascade.archived, cascade.skipped], [[], [rope.id]]);
       assert.equal((await storage.getNote(ropeChild.id))?.status, "active", "the cascade never leaves the chat");
+      // The scoped preview never offers what apply would skip, though that memory can still be the one kept.
+      const heldPreview = async (keep: string, archive: string) =>
+        (
+          await previewLtmTidy({
+            root,
+            storage,
+            languageModel: model as never,
+            scope: chatB,
+            complete: async (messages) => {
+              const prompt = messages[1]!.content;
+              return reply(shortIdOf(prompt, keep)!, [shortIdOf(prompt, archive)!]);
+            },
+          })
+        ).suggestions.map((suggestion) => [suggestion.keep?.id, suggestion.archive.map((item) => item.id)]);
+      assert.deepEqual(await heldPreview("Harbor bell", "Rope"), [], "the memory whose cascade leaves is not offered");
+      assert.deepEqual(await heldPreview("Rope", "Harbor bell"), [[rope.id, [otherChat1.id]]]);
 
       // Only Tidy's preview takes a scope; the other AI checks' shared request is unchanged.
       assert.ok(ltmTidyPreviewRequestSchema.safeParse({ after: "x", scope: chatB }).success);
