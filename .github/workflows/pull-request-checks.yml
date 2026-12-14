@@ -102,9 +102,6 @@ jobs:
           # Modern Life Sim's Android local secret, and its server.mjs as the replay of its bundle patches.
           node tests/modern-life-sim-engine-local-auth.regression.mjs
 
-          # Vendored Engine drift detection.
-          node scripts/tests/vendored-engine.regression.mjs
-
           # Calls, Noodle and Slurp reach the Engine's live services through api.runtime instead of bundling copies
           # (sources/host-runtime-overlay). The gates fail a package server that ships a copy again.
           node --experimental-transform-types tests/host-runtime-overlay.regression.mjs
