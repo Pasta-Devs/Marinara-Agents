@@ -889,6 +889,17 @@ async function main() {
         prompts[2].previousPiece.relationships.map(({ id }: { id: string }) => id),
         [relationship],
       );
+      // Issue #2733: piece 3 names Mira, so it sees what her memory already says; piece 2 names nobody and sees none.
+      assert.equal(
+        prompts[2].previousPiece.characters.find(({ id }: { id: string }) => id === miraVance)?.savedSections?.traits,
+        "- Mira Vance is a lamplighter.",
+        `piece 3 shows Mira Vance's saved traits: ${JSON.stringify(prompts[2].previousPiece.characters)}`,
+      );
+      assert.match(prompts[2].previousPiece.savedSectionsRule, /Add only facts that are new or changed/);
+      assert.ok(
+        prompts[1].previousPiece.characters.every((item: { savedSections?: unknown }) => !item.savedSections),
+        "a piece that names no listed character shows no saved sections",
+      );
       const thirdMutations = named.imported[2].draft?.mutations ?? [];
       assert.deepEqual(
         thirdMutations

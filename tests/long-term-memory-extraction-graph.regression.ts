@@ -12,6 +12,8 @@ async function main() {
     diagnosticsRequireExtractionReview,
     evidenceUnitMessages,
     evidenceUnitResponseFormat,
+    SAVED_SECTIONS_CHARACTER_CHARS,
+    SAVED_SECTIONS_TOTAL_CHARS,
     parseEvidenceUnitPayload,
   } = await import(`${source}/extraction/evidence-unit-extraction.ts`);
   const { compileLtmEvidenceUnits } = await import(`${source}/extraction/evidence-unit-compiler.ts`);
@@ -647,6 +649,82 @@ async function main() {
   assert.ok(participantPrompt([{ id: listedCharacter, title: "Mira Vale" }]).includes(listedRule));
   assert.ok(!participantPrompt([]).includes(listedRule));
   assert.ok(participantPrompt([]).includes("with involves (target char_<that unit's subjectId>)"));
+  // Issue #2733: a listed character this piece names gets its saved section text, newest first and within the caps,
+  // with the rule to add only new or changed facts. A listed character the piece does not name gets none.
+  const savedCharacter = (id: string, title: string, text: string) => ({
+    id,
+    title,
+    sections: { identity: { text: `${title} is a courier.` }, backstory: { text } },
+  });
+  const savedPrompt = (sourceText: string, characters: any[]) =>
+    JSON.parse(
+      String(
+        evidenceUnitMessages({
+          sourceNote: chat,
+          sourceText,
+          scope: {},
+          modes: ["roleplay"],
+          sourceHash: sourceHashForLtmSourceNote(chat),
+          mode: "roleplay",
+          resolveSubjectNames: true,
+          previousPiece: { tail: "", events: [], threads: [], characters, relationships: [] },
+        } as any)[1]?.content,
+      ),
+    ).previousPiece;
+  const longText = "Grew up by the docks. ".repeat(200);
+  const savedCharacters = [
+    savedCharacter("char_mira_vale", "Mira Vale", "Mira Vale grew up in the archive."),
+    savedCharacter("char_ilse_dorn", "Ilse Dorn", longText),
+    ...["Aren", "Bram", "Cato", "Dara", "Edda"].map((name) =>
+      savedCharacter(`char_${name.toLowerCase()}`, name, longText),
+    ),
+    savedCharacter("char_tom_reed", "Tom Reed", "Tom Reed keeps the gate."),
+  ];
+  const saved = savedPrompt(
+    "Mira hands Ilse the ledger while Aren, Bram, Cato, Dara and Edda watch the gate.",
+    savedCharacters,
+  );
+  const savedOf = (id: string) => saved.characters.find((item: any) => item.id === id)?.savedSections;
+  assert.deepEqual(
+    savedOf("char_mira_vale"),
+    { identity: "Mira Vale is a courier.", backstory: "Mira Vale grew up in the archive." },
+    "a character named by first name shows its saved sections whole",
+  );
+  assert.equal(savedOf("char_tom_reed"), undefined, "a listed character the piece does not name shows none");
+  const shownLength = (sections: Record<string, string> = {}) =>
+    Object.values(sections).reduce((total, text) => total + text.length, 0);
+  const ilseShown = shownLength(savedOf("char_ilse_dorn"));
+  assert.ok(
+    ilseShown <= SAVED_SECTIONS_CHARACTER_CHARS && ilseShown > SAVED_SECTIONS_CHARACTER_CHARS - 10,
+    `a long memory is cut at the cap: ${ilseShown}`,
+  );
+  assert.ok(savedOf("char_ilse_dorn").backstory.endsWith("…"), "a cut section says it was cut");
+  const totalShown = saved.characters.reduce((total: number, item: any) => total + shownLength(item.savedSections), 0);
+  assert.ok(
+    totalShown <= SAVED_SECTIONS_TOTAL_CHARS,
+    `all shown section text stays within the total cap: ${totalShown}`,
+  );
+  assert.equal(savedOf("char_edda"), undefined, "a character past the total cap shows none");
+  const titled = [
+    savedCharacter("char_archivist", "The Archivist", "The Archivist keeps the keys."),
+    savedCharacter("char_dr_wren", "Dr. Wren", "Dr. Wren mends the lamps."),
+  ];
+  assert.deepEqual(
+    savedPrompt("The gate opens before Dr. Haskel.", titled).characters.map((item: any) => item.savedSections),
+    [undefined, undefined],
+    "an article or honorific in a title does not name the character",
+  );
+  assert.deepEqual(
+    savedPrompt("Wren waves.", titled).characters.map((item: any) => Boolean(item.savedSections)),
+    [false, true],
+    "a title with a regex character still matches its name",
+  );
+  assert.match(saved.savedSectionsRule, /Add only facts that are new or changed\. Do not re-introduce the character/);
+  assert.equal(
+    savedPrompt("Nobody listed speaks here.", savedCharacters).savedSectionsRule,
+    undefined,
+    "no rule when no saved sections are shown",
+  );
 
   const relationshipWithEvent = compile(chat, [
     unit(chat, {

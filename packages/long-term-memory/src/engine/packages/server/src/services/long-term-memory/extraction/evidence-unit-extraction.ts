@@ -69,6 +69,85 @@ const MIN_LTM_EXTRACTION_OUTPUT_TOKENS = 256;
 const MAX_LTM_EXTRACTION_DIAGNOSTICS = 500;
 /** The most memories of one kind a prompt lists: existing world memories, and earlier pieces' characters or relationships. */
 export const LISTED_MEMORY_LIMIT = 40;
+/**
+ * The most saved section text a prompt shows for one listed character, and for all of them together.
+ * ponytail: listed characters are walked newest first, as they are listed, and a character's sections are cut at the
+ * per-character cap in stored order, so an older or very long memory shows only its start. To show more, summarize a
+ * long memory instead of cutting it. The extra text (about 1,500 tokens at most) also shrinks the answer budget the
+ * context preflight leaves, and it is not dropped first when the prompt itself does not fit.
+ */
+export const SAVED_SECTIONS_CHARACTER_CHARS = 1_500;
+export const SAVED_SECTIONS_TOTAL_CHARS = 6_000;
+
+/** Capitalized title words that do not name anyone on their own. */
+const TITLE_WORDS_NOT_NAMES = new Set([
+  "The",
+  "A",
+  "An",
+  "Old",
+  "Young",
+  "Lady",
+  "Lord",
+  "Sir",
+  "Dame",
+  "Mr",
+  "Mrs",
+  "Ms",
+  "Miss",
+  "Dr",
+  "Captain",
+  "King",
+  "Queen",
+  "Prince",
+  "Princess",
+]);
+
+/**
+ * A listed character this piece names, by any capitalized word of its title, gets its saved section text, within the
+ * caps.
+ * ponytail: a piece that names a character only by a nickname or alias does not count as naming it, and a title in a
+ * script without capital letters (Japanese, Chinese, Arabic) never matches; matching the trusted catalog's aliases, and
+ * other letters without word boundaries, would.
+ */
+function savedCharacterSections(characters: readonly LtmNote[], sourceText: string) {
+  const shown = new Map<string, Record<string, string>>();
+  let budget = SAVED_SECTIONS_TOTAL_CHARS;
+  for (const note of characters) {
+    if (budget < 100) break;
+    const named = (note.title ?? "")
+      .split(/\s+/)
+      .filter((word) => /^\p{Lu}/u.test(word) && !TITLE_WORDS_NOT_NAMES.has(word.replace(/\.$/, "")))
+      .some((word) =>
+        new RegExp(`(?<![\\p{L}\\p{N}])${word.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(?![\\p{L}\\p{N}])`, "u").test(
+          sourceText,
+        ),
+      );
+    if (!named) continue;
+    const cap = Math.min(SAVED_SECTIONS_CHARACTER_CHARS, budget);
+    let room = cap;
+    const sections: Record<string, string> = {};
+    for (const [key, section] of Object.entries(note.sections ?? {})) {
+      const text = section.text.trim();
+      if (!text) continue;
+      if (text.length <= room) {
+        sections[key] = text;
+        room -= text.length;
+        continue;
+      }
+      // Never leave half of a surrogate pair at the cut.
+      sections[key] = `${text
+        .slice(0, room - 1)
+        .replace(/[\uD800-\uDBFF]$/, "")
+        .trimEnd()}…`;
+      room -= sections[key].length;
+      break;
+    }
+    if (!Object.keys(sections).length) continue;
+    shown.set(note.id, sections);
+    budget -= cap - room;
+  }
+  return shown;
+}
 const LTM_EXTRACTION_TIMELINE_LINK_RELATIONS = new Set<string>([
   "occurred_in",
   "triggered_by",
@@ -1325,6 +1404,8 @@ export function evidenceUnitMessages(options: RunLongTermMemoryEvidenceUnitExtra
     });
   const existingWorld = listedMemory("world", options.existingWorldTone?.world);
   const existingTone = listedMemory("tone", options.existingWorldTone?.tone);
+  const listedCharacters = options.previousPiece?.characters.slice(0, LISTED_MEMORY_LIMIT) ?? [];
+  const savedSections = savedCharacterSections(listedCharacters, options.sourceText);
 
   return [
     {
@@ -1411,14 +1492,22 @@ export function evidenceUnitMessages(options: RunLongTermMemoryEvidenceUnitExtra
                 events: options.previousPiece.events.map(({ id, title }) => ({ id, title })),
                 ...(options.previousPiece.characters.length || options.previousPiece.relationships.length
                   ? {
-                      characters: options.previousPiece.characters
-                        .slice(0, LISTED_MEMORY_LIMIT)
-                        .map(({ id, title }) => ({ id, title })),
+                      characters: listedCharacters.map(({ id, title }) => ({
+                        id,
+                        title,
+                        ...(savedSections.has(id) ? { savedSections: savedSections.get(id) } : {}),
+                      })),
                       relationships: options.previousPiece.relationships
                         .slice(0, LISTED_MEMORY_LIMIT)
                         .map(({ id, title }) => ({ id, title })),
                       characterRule:
                         "Earlier pieces of this chat saved these characters and relationships. To add to one, name each character in subjectNames by its full name as listed here, even where this piece uses a first name, so the unit updates that memory instead of creating another. Never use one of their ids as a subjectId; a timeline_event may use a listed character id only as an involves link target.",
+                      ...(savedSections.size
+                        ? {
+                            savedSectionsRule:
+                              "A character's savedSections is what its memory already says, by sectionKey, and may be cut short. Add only facts that are new or changed. Do not re-introduce the character or restate a saved detail in other words.",
+                          }
+                        : {}),
                     }
                   : {}),
                 threads: options.previousPiece.threads.map((note) => ({
