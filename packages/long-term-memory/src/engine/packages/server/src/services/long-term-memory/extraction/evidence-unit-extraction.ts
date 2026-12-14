@@ -130,6 +130,7 @@ function savedCharacterSections(characters: readonly LtmNote[], sourceText: stri
     let room = cap;
     const sections: Record<string, string> = {};
     for (const [key, section] of Object.entries(note.sections ?? {})) {
+      if (room <= 0) break;
       const text = section.text.trim();
       if (!text) continue;
       if (text.length <= room) {
