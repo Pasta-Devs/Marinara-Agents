@@ -6,6 +6,8 @@ import { basename, delimiter, dirname, join, relative, resolve, sep } from "node
 import { spawnSync } from "node:child_process";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { createRequire } from "node:module";
+import { analyze } from "eslint-scope";
+import { latestEcmaVersion, parse } from "espree";
 import { catalogArtworkUrl } from "./catalog-artwork.mjs";
 import { createDeterministicZip } from "./deterministic-zip.mjs";
 import { readCatalogFamily, writeCatalogFamily } from "./catalog-lanes.mjs";
@@ -1052,6 +1054,22 @@ async function stackHostRuntimeOverlay(feature, buildRoot) {
   return paths;
 }
 
+// esbuild's ESM output has no `require`, so a server bundle that reads one gets it from node:module through this
+// banner. esbuild's __require helper reads it when bundled CommonJS code requires a Node built-in or a host external.
+const REQUIRE_BANNER =
+  "import { createRequire as __createRequire } from 'node:module'; const require = __createRequire(import.meta.url);";
+
+/**
+ * Whether bundled code reads a `require` it does not declare, by ESLint's parser and scope analysis: a text search would
+ * also match the word in strings and property names.
+ */
+function readsUndeclaredRequire(code) {
+  const options = { ecmaVersion: latestEcmaVersion, sourceType: "module", range: true };
+  return analyze(parse(code, options), options).globalScope.through.some(
+    (reference) => reference.identifier.name === "require",
+  );
+}
+
 async function bundleServer(feature, output) {
   await assertHostServerExternals();
   const temporary = await mkdtemp(join(tmpdir(), `marinara-feature-entry-${feature.id}-`));
@@ -1195,16 +1213,16 @@ export async function selfCheck() {
       format: "esm",
       target: "node22",
       minify: true,
-      banner: {
-        js: "import { createRequire as __createRequire } from 'node:module'; const require = __createRequire(import.meta.url);",
-      },
       external: HOST_SERVER_EXTERNALS,
       alias: { "@marinara-engine/shared": sharedBundleEntry, "@forge-kit": forgeKitRoot },
       nodePaths: engineNodePath.split(delimiter),
       metafile: true,
       outfile: output,
+      write: false,
       plugins: [sharedTreeShakingPlugin({ roots: sharedRoots, files: [packageSharedEntry] })],
     });
+    const [bundle] = result.outputFiles;
+    await writeFile(output, readsUndeclaredRequire(bundle.text) ? `${REQUIRE_BANNER}\n${bundle.text}` : bundle.text);
     await writeFile(metafile, JSON.stringify(result.metafile));
     const { assertServerHostGates } = await import("./server-host-gates.mjs");
     assertServerHostGates({
