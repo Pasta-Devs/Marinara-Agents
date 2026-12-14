@@ -1,5 +1,9 @@
 # Calls release notes
 
+## 1.1.12 — 2026-12-14
+
+- A call now answers with the model you picked for the chat in the model selector, as the chat's replies do. Before, a call used the model saved on that Model, so a pick you had not starred was ignored: an audio model picked for Provider Native audio input failed with "cannot receive provider-native audio input". (Pasta-Devs/Marinara-Engine#10793)
+
 ## 1.1.11 — 2026-12-01 [highlight]
 
 - Important: please install this update before your next Marinara Engine update. That Engine update hands packages each persona in the same card format as characters, and older Calls versions would read a persona's appearance, backstory, About Me and avatar there as blank in calls, call prompts and persona videos. Calls now reads personas in both formats. Your personas and chats stay as they are. (#2554)
