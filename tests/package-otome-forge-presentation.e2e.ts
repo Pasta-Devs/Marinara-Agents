@@ -4121,6 +4121,13 @@ test("#2458, #2459: a friend's rank story and Wingman, a hangout planned from th
     about: "Architect. Your neighbour.",
   };
   view.friends = [kaveh];
+  (view.world as Json).places = {
+    "the-lantern-market": {
+      name: "The Lantern Market",
+      tags: "lanterns, night",
+      art: { state: "ready", at: now(), url: PLACE_ART },
+    },
+  };
   const calls: Call[] = [];
   const answer = (call: Call): Answer | undefined => {
     const path = call.path.replace(/^\/api\/otome-forge/u, "");
@@ -4226,6 +4233,18 @@ test("#2458, #2459: a friend's rank story and Wingman, a hangout planned from th
   const plan = page.getByRole("dialog", { name: "Plan a hangout" });
   const go = plan.getByRole("button", { name: "Hang out", exact: true });
   await expect(go).toBeDisabled();
+  // A story's own places draw their icons without the glass blur (a story can have hundreds, and on an iPhone each blur
+  // held graphics memory until Plan a hangout reloaded the page); the picker's own places keep it.
+  const blurOf = (card: Locator) =>
+    card.locator(".of-place-icon").evaluate((icon) => {
+      const style = getComputedStyle(icon) as CSSStyleDeclaration & { webkitBackdropFilter?: string };
+      return style.backdropFilter || style.webkitBackdropFilter || "none";
+    });
+  // Reduced motion takes every blur away, so the check runs without it.
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await expect.poll(() => blurOf(plan.locator('.of-date-place[data-place="aquarium"]'))).not.toBe("none");
+  expect(await blurOf(plan.locator('.of-date-place[data-place="story"]'))).toBe("none");
+  await page.emulateMedia({ reducedMotion: "reduce" });
   await plan.getByRole("button", { name: "Kaveh", exact: true }).click();
   await plan.getByText("Let Kaveh choose", { exact: true }).click();
   // #2502: what she wants to talk about goes with the plan, trimmed; Close stops a plan being written.
