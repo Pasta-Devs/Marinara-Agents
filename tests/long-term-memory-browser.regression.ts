@@ -14673,6 +14673,128 @@ async function main() {
       await restoredSourceResult.getByRole("button", { name: "Back to preview" }).click();
       assert.equal(await restoredSourceResult.count(), 0);
 
+      // #2718: a result the user left stays closed, and Open Review shows only while a draft is pending.
+      {
+        const importRoute = "**/api/long-term-memory/import/source-notes";
+        const countRoute = "**/api/long-term-memory/drafts/pending-count";
+        let countGate = Promise.resolve();
+        let releaseCount = () => {};
+        await page.route(countRoute, async (route) => {
+          await countGate;
+          await route.continue();
+        });
+        await page.route(importRoute, async (route) => {
+          const [sourceId] = (route.request().postDataJSON() as { sourceIds: string[] }).sourceIds;
+          pendingDraftCount = 1;
+          await route.fulfill({
+            json: {
+              operationId: "00000000-0000-4000-8000-000000000003",
+              batchStatus: "success",
+              source: "characters",
+              imported: [
+                {
+                  sourceId,
+                  title: "Pending draft fixture",
+                  note: { id: "source_pending_fixture", modes: ["conversation"] },
+                  sourceWriteStatus: "created",
+                  extractionStatus: "succeeded",
+                  extractionMode: "conversation",
+                  outcome: { state: "suggestions_created", totalCandidates: 1, keptUnits: 1, droppedUnits: 0 },
+                  draft: { status: "pending", mutations: [{ id: "mutation_pending_fixture" }] },
+                  appliedMutationIds: [],
+                  diagnostics: [],
+                  retryable: false,
+                },
+              ],
+              writeFailures: [],
+              missingSourceIds: [],
+              counts: {
+                requested: 1,
+                sourceNotesWritten: 1,
+                succeeded: 1,
+                failed: 0,
+                cancelled: 0,
+                missing: 0,
+                sourceWriteFailed: 0,
+              },
+            },
+          });
+        });
+        const previousDraftCount: number = pendingDraftCount;
+        // Review is empty before the import, so the cached count is 0.
+        pendingDraftCount = 0;
+        // A chat gives the import its destination.
+        await page.reload();
+        const firstCount = page.waitForResponse((response) => response.url().includes("/drafts/pending-count"));
+        await page.evaluate((version) => {
+          const element = document.createElement("marinara-capability-long-term-memory") as HTMLElement & {
+            capabilityProps?: unknown;
+          };
+          element.setAttribute("view", "detail");
+          element.capabilityProps = {
+            agent: { name: "Long-Term Memory" },
+            package: { version },
+            chatId: "desktop-chat",
+            chatName: "desktop chat",
+            chatMode: "conversation",
+            enabledForChat: true,
+          };
+          document.body.append(element);
+        }, packageManifest.version);
+        await page.locator('[data-ltm-surface="detail"]').waitFor();
+        const openPage = (destination: "review" | "sources") =>
+          page.locator(`[data-ltm-control="navigation"][data-ltm-destination="${destination}"]`).first().click();
+        try {
+          await firstCount;
+          await openPage("sources");
+          await page.locator('[data-ltm-source-tab="characters"]').click();
+          // Held, so the result renders while the cached count is still the one from before the import.
+          countGate = new Promise<void>((resolve) => {
+            releaseCount = resolve;
+          });
+          await page.locator('[data-ltm-source-action="import"][data-ltm-source-id]').first().click();
+          const openReviewButton = liveImportResult.locator('[data-ltm-source-action="review-imported-drafts"]');
+          await openReviewButton.waitFor();
+          assert.equal(
+            await liveImportResult.locator("[data-ltm-import-result-details]").getAttribute("open"),
+            null,
+            "a clean import keeps Details closed while the count is out of date",
+          );
+          releaseCount();
+          await openPage("review");
+          await liveImportResult.waitFor({ state: "detached" });
+          pendingDraftCount = 0;
+          const recounted = page.waitForResponse((response) => response.url().includes("/drafts/pending-count"));
+          // Stands in for Review refreshing the count after the last draft is decided: a new mount asks again, and
+          // the finished task stays in memory.
+          await page.evaluate(() => {
+            const element = document.querySelector("marinara-capability-long-term-memory") as HTMLElement & {
+              capabilityProps?: unknown;
+            };
+            const next = document.createElement("marinara-capability-long-term-memory") as typeof element;
+            next.setAttribute("view", "detail");
+            next.capabilityProps = element.capabilityProps;
+            element.replaceWith(next);
+          });
+          await recounted;
+          await openPage("sources");
+          await liveImportResult.waitFor();
+          await openReviewButton.waitFor({ state: "detached" });
+          await liveImportResult.getByRole("button", { name: "Back to preview" }).click();
+          await liveImportResult.waitFor({ state: "detached" });
+          await openPage("review");
+          await openPage("sources");
+          // The result is portaled into this host, so it would be on screen once the host is.
+          await page.locator("div.contents[data-ltm-source-task-result-workbench]").waitFor({ state: "attached" });
+          assert.equal(await liveImportResult.count(), 0, "a closed result stays closed after leaving Sources");
+        } finally {
+          releaseCount();
+          pendingDraftCount = previousDraftCount;
+          await page.unroute(importRoute);
+          await page.unroute(countRoute);
+        }
+      }
+
       // While availability settings load, an imported row's Re-extract stays focusable, says why it waits, and a
       // press sends nothing.
       {

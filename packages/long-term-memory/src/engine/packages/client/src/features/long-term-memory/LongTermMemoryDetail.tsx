@@ -1035,6 +1035,8 @@ export function LongTermMemoryDetail({ props }: { props: CapabilityProps }) {
                   onOpenSources={openSources}
                   onOpenVault={() => void selectDestination("vault")}
                   onOpenReview={openReview}
+                  pendingDraftCount={pendingDrafts.data?.count}
+                  pendingDraftCountedAt={pendingDrafts.dataUpdatedAt}
                   onOpenExtractionSettings={() => void openExtractionSettings()}
                   onOpenSetup={setupProgress === "done" ? undefined : () => setSetupOpen(true)}
                   onRunSetup={runSetup}

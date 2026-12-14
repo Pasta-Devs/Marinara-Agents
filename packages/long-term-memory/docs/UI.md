@@ -441,6 +441,11 @@ A finished import puts its outcome first: "Done: {n} memories are waiting in Rev
 "Open Review" button, and "Retry failed" beside it when some sources failed. The scope line, the
 counts and each source's result sit under "Details", which is closed after a clean import and open
 when anything failed, was cancelled or went missing. "Back to preview" stays visible.
+"Open Review" and the "waiting in Review" line show only while this import made drafts and Review
+still has a pending one; after that the outcome is the plain saved-source line, which still counts the
+proposals as ready for review, and "Details" is open.
+Leaving the result with "Back to preview" or "Open Review" closes it for the rest of the session, and
+the Last import button reopens it.
 The Chat Messages tab imports a chat's own messages in pieces of up to 24,000
 characters, or 12,000 when the Sources Import detail is
 Detailed. Each chat keeps the piece size of its first import, and a branch

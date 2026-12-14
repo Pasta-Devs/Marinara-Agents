@@ -134,7 +134,7 @@ assert.doesNotMatch(workspace, /data-ltm-source-action="cancel-import"|data-ltm-
 assert.match(workspace, /data-ltm-import-result-outcome/u);
 assert.match(
   workspace,
-  /primary=\{!retryableIds\.length\}\s+onClick=\{\(\) => onOpenReview\?\.\(\)\}\s+data-ltm-source-action="review-imported-drafts"/u,
+  /primary=\{!retryableIds\.length\}\s+onClick=\{\(\) => \{\s+closeTaskResult\(\);\s+onOpenReview\?\.\(\);\s+\}\}\s+data-ltm-source-action="review-imported-drafts"/u,
 );
 assert.match(
   workspace,
