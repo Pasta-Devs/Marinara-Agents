@@ -220,6 +220,15 @@ const fakePage = () => {
       this.state = "suspended";
       return Promise.resolve();
     }
+    stateListeners = [];
+    addEventListener(type, listener) {
+      if (type === "statechange") this.stateListeners.push(listener);
+    }
+    /** The browser moves the context to `state` on its own, as WebKit does for a call or a backgrounded page. */
+    enter(state) {
+      this.state = state;
+      for (const listener of this.stateListeners) listener();
+    }
   }
   const listeners = [];
   return {
@@ -272,6 +281,32 @@ test("a touch's pointerdown does not spend the audio unlock", async () => {
   await settle();
   assert.equal(ctx.state, "running", "a later pointerup resumes the context");
   assert.equal(page.listenerCount(), 0, "the unlock listeners are removed once audio runs");
+});
+
+test("an interrupted context resumes on the next tap, and a closed one is left alone", async () => {
+  const page = fakePage();
+  const { PM: pm } = load(page.globals);
+  pm.Synth.play({ mood: "calm" });
+  const ctx = pm.Synth.ctx;
+  page.dispatch("pointerup", true);
+  await settle();
+  assert.equal(page.listenerCount(), 0);
+
+  ctx.enter("interrupted");
+  assert.ok(page.listenerCount() > 0, "an interruption binds the unlock again");
+  page.dispatch("click", true);
+  await settle();
+  assert.equal(ctx.state, "running", "a tap resumes the interrupted context");
+  assert.equal(page.listenerCount(), 0, "the unlock listeners are removed once audio runs again");
+
+  ctx.enter("closed");
+  let resumed = false;
+  ctx.resume = () => {
+    resumed = true;
+    return Promise.resolve();
+  };
+  await pm.Synth.resume();
+  assert.equal(resumed, false, "a closed context is not resumed");
 });
 
 test("a stalled scheduler does not schedule notes in the past", () => {

@@ -83,6 +83,11 @@ PM.Synth = {
     for (let index = 0; index < channel.length; index++) channel[index] = Math.random() * 2 - 1;
     this.noise = noise;
 
+    // WebKit interrupts a running context (a call, the page sent to the background) and resumes it only on a
+    // gesture, so listen for one again while the music should play.
+    ctx.addEventListener?.("statechange", () => {
+      if (this.running && ctx.state !== "running" && ctx.state !== "closed") this.bindUnlock();
+    });
     this.bindUnlock();
     return true;
   },
@@ -98,17 +103,19 @@ PM.Synth = {
     const events = ["pointerup", "touchend", "click", "keydown"];
     const options = { capture: true, passive: true };
     const unlock = () => {
+      if (!this.running) return;
       this.resume().then(() => {
-        if (this.ctx?.state !== "running") return;
+        if (this.ctx?.state !== "running" || !this.unlockBound) return;
+        this.unlockBound = false;
         for (const type of events) globalThis.removeEventListener(type, unlock, options);
       });
     };
     for (const type of events) globalThis.addEventListener(type, unlock, options);
   },
 
-  /** Resume a suspended context; the promise settles once the browser answers. */
+  /** Resume a suspended or interrupted context; the promise settles once the browser answers. */
   resume() {
-    if (!this.ctx || this.ctx.state !== "suspended") return Promise.resolve();
+    if (!this.ctx || this.ctx.state === "running" || this.ctx.state === "closed") return Promise.resolve();
     return this.ctx.resume().catch(() => {});
   },
 
