@@ -1,5 +1,9 @@
 # Otome Hearth release notes
 
+## 0.76.3 — 2026-12-14 [highlight]
+
+- Plan a hangout no longer reloads the page on an iPhone in a story that has been to many places. Each of the story's own places in its Where list drew its icon on blurred glass, and every blur took graphics memory: a story with 400 places ran out. Those icons now sit on a solid circle. Photo Shoot's list of places gets the same fix.
+
 ## 0.76.2 — 2026-12-13 [highlight]
 
 - A story that has been to as many places as it may keep no longer loses the ones its new scenes are set in. When the story is full, a place a scene names now makes room for itself by dropping the oldest place that scene does not name (an unpainted one first). Before, it was left out of the story, so its scene showed no background and Paint answered "That isn't here any more."
