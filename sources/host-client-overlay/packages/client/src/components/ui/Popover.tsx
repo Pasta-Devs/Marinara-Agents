@@ -132,6 +132,8 @@ function PlainPopover({
         ...style,
         ...placement,
         position: "fixed",
+        // A package dialog's layer passes presses through; its panels take them back.
+        pointerEvents: "auto",
         zIndex,
         overflowY: "auto",
         maxHeight: Math.max(0, (above ? box.top : view.innerHeight - box.bottom) - gap - WINDOW_PADDING),

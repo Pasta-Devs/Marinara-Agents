@@ -562,6 +562,7 @@ for (const [label, options] of [
     layer,
     "inside a package dialog the panel renders into its layer and keeps its styles",
   );
+  assert.equal(inDialog.portal.props.style.pointerEvents, "auto", "presses on the panel reach it through the layer");
   const panel = below.portal;
   assert.equal(panel.props.role, "menu");
   assert.equal(panel.props["data-test"], "x");
