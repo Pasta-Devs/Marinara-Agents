@@ -1581,7 +1581,7 @@
   "ui.longTermMemory.chatsettings.saveTo": "Save new memories to",
   "ui.longTermMemory.chatsettings.saveToDescription": "Where new memories from this chat are saved. Memories already saved stay where they are.",
   "ui.longTermMemory.chatsettings.saveToShared": "A character or persona is shared: its memories are available in every chat that has it.",
-  "ui.longTermMemory.chatsettings.saveToLeavesChatOut": "This choice does not include this chat, so it will not recall the new memories.",
+  "ui.longTermMemory.chatsettings.saveToLeavesChatOut": "This choice does not include this chat, so the new memories are not directly available here.",
   "ui.longTermMemory.chatsettings.saveToUseThisChat": "Save in this chat only",
   "ui.longTermMemory.chatsettings.memoriesFromThisChat": "Memories from this chat",
   "ui.longTermMemory.chatsettings.setUp": "Set up",

@@ -7,6 +7,7 @@ import {
   getLtmScopeGroupIds,
   getLtmScopePersonaIds,
   normalizeLtmScope,
+  withMergedLtmScopeLinks,
 } from "../../../../shared/src/features/agents/long-term-memory/scope.js";
 import { scopeTargetsQueryOptions } from "./api";
 import { AvailabilityTabRail, type AvailabilityPlaceKind } from "./AvailabilityTabRail";
@@ -96,8 +97,10 @@ export function ChatDestinationField({
     const next = new Set(selection);
     if (!next.delete(key)) next.add(key);
     const scope = scopeOf(next);
-    // A pick the scope cannot hold (100 places of one kind) is left out rather than saved and dropped later.
-    if (!next.has(key) || hasDestinationScopeCapacity(scope ?? undefined)) onChange(scope);
+    // A pick the scope cannot hold (100 places of one kind) is left out rather than saved and dropped later. Import
+    // adds this chat to the scope of what it saves, so the check counts it too.
+    const saved = scope ? withMergedLtmScopeLinks(scope, { chatIds: [chatId] }) : undefined;
+    if (!next.has(key) || hasDestinationScopeCapacity(saved)) onChange(scope);
   };
   return (
     <div data-ltm-chat-destination-field className="space-y-1 text-[0.625rem] font-medium">
