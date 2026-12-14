@@ -122,20 +122,10 @@ sources/engine/packages/server/src/services/game/asset-manifest.service.ts node:
 sources/engine/packages/server/src/services/game/game-asset-generation.ts node:crypto node:fs node:path
 sources/engine/packages/server/src/services/game/sprite.service.ts node:fs node:path
 sources/engine/packages/server/src/services/generation/fallback-notification.ts node:async_hooks
-sources/engine/packages/server/src/services/image/image-generation.ts node:crypto node:fs node:path node:zlib
 sources/engine/packages/server/src/services/import/import-timestamps.ts node:fs
-sources/engine/packages/server/src/services/llm/openai-chatgpt-auth.ts node:fs/promises node:os node:path
-sources/engine/packages/server/src/services/llm/providers/claude-subscription.provider.ts node:crypto
-sources/engine/packages/server/src/services/llm/providers/claude-subscription/jsonl-entries.ts node:crypto node:fs node:module node:path
-sources/engine/packages/server/src/services/llm/providers/claude-subscription/session-store.ts node:fs node:path
-sources/engine/packages/server/src/services/llm/providers/google.provider.ts node:crypto
-sources/engine/packages/server/src/services/llm/providers/grok-subscription.provider.ts node:child_process node:crypto node:fs/promises node:os node:path
 sources/engine/packages/server/src/services/lorebook/lorebook-images.ts node:crypto node:fs node:fs/promises node:path
 sources/engine/packages/server/src/services/lorebook/regex-timeout.ts node:vm
-sources/engine/packages/server/src/services/sidecar/sidecar-model.service.ts node:fs node:path
-sources/engine/packages/server/src/services/sidecar/sidecar-process.service.ts node:child_process node:fs node:net node:path
 sources/engine/packages/server/src/services/storage/chats.storage.ts node:fs node:path
-sources/engine/packages/server/src/services/video/video-generation.ts node:fs/promises node:path
 sources/engine/packages/server/src/utils/app-folder.ts node:fs node:path
 sources/engine/packages/server/src/utils/crypto.ts node:crypto node:fs node:path
 sources/engine/packages/server/src/utils/security.ts node:crypto node:dns node:path node:zlib

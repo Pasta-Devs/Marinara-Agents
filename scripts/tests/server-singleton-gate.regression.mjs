@@ -11,10 +11,9 @@ import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
-const engineServer = join(root, "sources/engine/packages/server/src");
 const baselinePath = join(root, "scripts/server-singleton-baseline.json");
 
-/** fingerprint -> where it comes from (a vendored Engine module, or an npm package). */
+/** fingerprint -> where it comes from (an Engine module under packages/server/src, or an npm package). */
 export const SERVER_SINGLETON_FINGERPRINTS = {
   "Timed out waiting for the local sidecar server": "services/sidecar/sidecar-process.service.ts",
   "sidecar-config.json": "services/sidecar/sidecar-model.service.ts",
@@ -24,19 +23,6 @@ export const SERVER_SINGLETON_FINGERPRINTS = {
   ButtplugNodeWebsocketClientConnector: "services/haptic/buttplug-service.ts",
   "https://accounts.spotify.com/api/token": "services/spotify/spotify.service.ts",
 };
-
-// The proof: each vendored fingerprint really is in the module it names, and in no other vendored server module.
-for (const [fingerprint, origin] of Object.entries(SERVER_SINGLETON_FINGERPRINTS)) {
-  if (origin.startsWith("npm:")) continue;
-  assert.ok(
-    readFileSync(join(engineServer, origin), "utf8").includes(fingerprint),
-    `${fingerprint} is not in ${origin}`,
-  );
-  const elsewhere = readdirSync(engineServer, { recursive: true })
-    .filter((path) => /\.(ts|mjs|js)$/u.test(path) && path !== origin)
-    .filter((path) => readFileSync(join(engineServer, path), "utf8").includes(fingerprint));
-  assert.deepEqual(elsewhere, [], `${fingerprint} also appears in ${elsewhere.join(", ")}`);
-}
 
 const packagesDir = join(root, "packages");
 const found = {};

@@ -58,8 +58,8 @@ jobs:
           node scripts/tests/node-imports.regression.mjs
           npm run test:security
 
-          # Calls: autoplay recovery, speech-to-text server fallback and speech queue, mic clips and media uploads,
-          # character-started calls, the chat's model pick, call summaries, release and SwarmUI video generation.
+          # Calls: speech-to-text server fallback and speech queue, mic clips and media uploads, character-started
+          # calls, the chat's model pick, call summaries, release and character video clips.
           npx tsx --test "tests/*calls*.regression.ts"
           node --test "tests/*calls*.regression.mjs"
 

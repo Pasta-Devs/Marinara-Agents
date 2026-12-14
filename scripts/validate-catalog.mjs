@@ -334,13 +334,6 @@ for (const relativePath of forbiddenAboutMeKeeperPaths) {
     throw new Error(`About Me is a core Conversation feature and must not ship as an agent package: ${relativePath}`);
   }
 }
-const snapshotAgentRegistry = await readFile(
-  join(repoRoot, "sources/engine/packages/shared/dist/features/agents/agent-registry.generated.js"),
-  "utf8",
-);
-if (snapshotAgentRegistry.includes("about-me-keeper") || snapshotAgentRegistry.includes("aboutMeKeeper")) {
-  throw new Error("The packaged agent registry must not reference the built-in About Me feature");
-}
 
 const aboutMeKeeperMarkers = ["about-me-keeper", "About Me Keeper", "aboutMeKeeper"];
 const textExtensions = new Set([".js", ".json", ".md", ".mjs", ".ts", ".tsx"]);

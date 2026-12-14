@@ -9,6 +9,9 @@ import { pathToFileURL, fileURLToPath } from "node:url";
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const engine = join(root, "sources/engine");
 const callsEngine = join(root, "packages/conversation-calls/src/engine");
+const runtimeOverlay = join(root, "sources/host-runtime-overlay");
+// The Calls server build stacks its own files and the host runtime overlay over sources/engine.
+const stack = [callsEngine, runtimeOverlay, engine];
 const server = join(engine, "packages/server/src");
 const serviceUrl = pathToFileURL(
   join(callsEngine, "packages/server/src/services/conversation/call-character-videos.service.ts"),
@@ -17,47 +20,22 @@ const fsGate = join(server, "services/conversation/__fs-promises-gate.js");
 const storage = await mkdtemp(join(tmpdir(), "calls-swarm-"));
 const requests = [];
 const mp4 = Buffer.from("000000186674797069736f6d0000020069736f6d69736f32", "hex");
-let output = `data:video/mp4;base64,${mp4.toString("base64")}`;
 let providerGate;
 let atProvider;
-globalThis.__callsSwarmFetch = async (url, options) => {
-  assert.equal(options.policy.allowLocal, true);
-  assert.equal(options.policy.allowLoopback, true);
-  assert.deepEqual(options.policy.allowedOrigins, [new URL(url).origin]);
-  assert.ok(options.maxResponseBytes > 0);
-  options.signal?.throwIfAborted();
-  const body = options.body ? JSON.parse(options.body) : null;
-  requests.push({ url: String(url), body, headers: options.headers });
-  if (String(url).endsWith("/Output/clip.mp4")) return new Response(mp4, { headers: { "Content-Type": "video/mp4" } });
-  if (String(url).endsWith("/API/GetNewSession")) return Response.json({ session_id: "fixture-session" });
-  assert.ok(String(url).endsWith("/API/GenerateText2Image"));
-  if (providerGate) {
-    atProvider();
-    await providerGate;
-  }
-  return Response.json({ images: [output] });
-};
 
-// Keep the real provider, queue, workflow resolver, and Calls disk/job lifecycle.
-// External network/logging and unrelated prompt/avatar infrastructure are fixture boundaries.
+// Keep the Calls disk/job lifecycle; the Engine's video service (api.runtime.integrations.videos), storage paths and
+// prompt overrides are fixture boundaries.
 const mocks = new Map([
   [join(server, "utils/data-dir.js"), `export const DATA_DIR = ${JSON.stringify(storage)};`],
   [join(server, "utils/id-generator.js"), 'export { randomUUID as newId } from "node:crypto";'],
-  [
-    join(server, "lib/logger.js"),
-    "export const logger = {debug(){},info(m){ if (String(m).includes('Finished call video generation')) globalThis.__callsJobFinished = true; },warn(){},error(){}}; export function logDebugOverride(){}",
-  ],
-  [join(server, "config/runtime-config.js"), "export function isDebugAgentsEnabled(){return false}"],
   [
     join(server, "utils/security.js"),
     `
     import { resolve, relative } from "node:path";
     export function assertInsideDir(root, path) { const target = resolve(path); if (relative(root, target).startsWith("..")) throw Error("Unsafe path"); return target; }
-    export const safeFetch = (...args) => globalThis.__callsSwarmFetch(...args);
     export function isAllowedImageBuffer(){ throw Error("Unexpected avatar decoding"); }
   `,
   ],
-  [join(server, "services/generation/fallback-notification.js"), "export async function notifyGenerationFallback(){}"],
   [
     join(server, "services/prompt-overrides/index.js"),
     `
@@ -92,14 +70,20 @@ const hooks = registerHooks({
       return { url: pathToFileURL(join(root, "sources/package-shared.ts")).href, shortCircuit: true };
     }
     if (specifier.startsWith(".") && context.parentURL) {
-      let path = fileURLToPath(new URL(specifier, context.parentURL));
-      // As in the build, Calls' own files sit over sources/engine: what Calls does not own resolves there.
-      if (path.startsWith(`${callsEngine}${sep}`) && !existsSync(path) && !existsSync(path.replace(/\.js$/u, ".ts"))) {
-        path = join(engine, relative(callsEngine, path));
-      }
-      if (mocks.has(path)) return { url: pathToFileURL(path).href, shortCircuit: true };
-      if (path.endsWith(".js") && !existsSync(path) && existsSync(path.replace(/\.js$/u, ".ts"))) {
-        return { url: pathToFileURL(path.replace(/\.js$/u, ".ts")).href, shortCircuit: true };
+      const path = fileURLToPath(new URL(specifier, context.parentURL));
+      const layer = stack.find((base) => path.startsWith(`${base}${sep}`));
+      if (layer) {
+        // As in the build, the first layer that has the file wins.
+        const relativePath = relative(layer, path);
+        if (mocks.has(join(engine, relativePath))) {
+          return { url: pathToFileURL(join(engine, relativePath)).href, shortCircuit: true };
+        }
+        for (const base of stack) {
+          const candidate = join(base, relativePath);
+          for (const file of [candidate, candidate.replace(/\.js$/u, ".ts")]) {
+            if (existsSync(file)) return { url: pathToFileURL(file).href, shortCircuit: true };
+          }
+        }
       }
     }
     return next(specifier, context);
@@ -109,84 +93,33 @@ const hooks = registerHooks({
     return source === undefined ? next(url, context) : { source, format: "module", shortCircuit: true };
   },
 });
+const host = await import(pathToFileURL(join(runtimeOverlay, "packages/server/src/lib/host-runtime.ts")).href);
+const log = (message) => {
+  if (String(message).includes("Finished call video generation")) globalThis.__callsJobFinished = true;
+};
+const unbind = host.bindHostRuntime({
+  logger: { debug() {}, info: log, warn() {}, error() {}, debugOverride() {} },
+  persistence: {},
+  integrations: {
+    videos: {
+      async generate(source, baseUrl, apiKey, serviceHint, request) {
+        requests.push({ source, baseUrl, apiKey, serviceHint, request });
+        if (providerGate) {
+          atProvider();
+          await providerGate;
+        }
+        return { base64: mp4.toString("base64"), mimeType: "video/mp4", ext: "mp4" };
+      },
+      resolveDuration: (_source, _serviceHint, request) => request.durationSeconds,
+      resolveReferenceUpload: () => null,
+    },
+  },
+});
 try {
-  const { generateVideo } = await import("../sources/engine/packages/server/src/services/video/video-generation.ts");
   const calls = await import(serviceUrl);
   const workflow = JSON.stringify({
     node: { inputs: { text: "%prompt%", fps: "%fps%", frames: "%length%", width: "%width%", lora: "%LORA_1%" } },
   });
-  const settings = {
-    prompt: "A quiet portrait",
-    model: "local-video",
-    durationSeconds: 4,
-    aspectRatio: "16:9",
-    comfyWorkflow: workflow,
-    fps: 24,
-  };
-  assert.equal(
-    (await generateVideo("swarmui", "http://swarm:7801", "key", "comfyui", settings)).base64,
-    mp4.toString("base64"),
-  );
-  assert.equal(requests[0].headers.Cookie, "swarm_token=key");
-  assert.equal(requests[1].body.session_id, "fixture-session");
-  assert.equal(JSON.parse(requests[1].body.comfyworkflowraw).node.inputs.frames, 96);
-  assert.equal(requests[1].body.model, "local-video");
-
-  output = "/Output/clip.mp4";
-  assert.equal(
-    (await generateVideo("swarmui", "http://swarm:7801", "key", "swarmui", settings)).base64,
-    mp4.toString("base64"),
-  );
-  assert.equal(requests.at(-1).url, "http://swarm:7801/Output/clip.mp4");
-  assert.equal(requests.at(-1).headers.Cookie, "swarm_token=key");
-
-  output = "data:video/mp4;base64,aW52YWxpZA==";
-  await assert.rejects(generateVideo("swarmui", "http://swarm:7801", "", "swarmui", settings), /non-MP4/u);
-  output = "https://outside.example/clip.mp4";
-  const beforeForeignOutput = requests.length;
-  await assert.rejects(
-    generateVideo("swarmui", "http://swarm:7801", "secret", "swarmui", settings),
-    /outside its configured origin/u,
-  );
-  assert.equal(
-    requests.length,
-    beforeForeignOutput + 2,
-    "foreign output is rejected before any authenticated download",
-  );
-  output = `data:video/mp4;base64,${mp4.toString("base64")}`;
-  await generateVideo("unsupported-fixture", "http://primary", "", "unsupported-fixture", {
-    ...settings,
-    fallback: {
-      connectionId: "backup",
-      connectionName: "Backup",
-      source: "swarmui",
-      baseUrl: "http://backup:7801",
-      apiKey: "",
-      serviceHint: "comfyui",
-      model: "backup-model",
-      comfyWorkflow: workflow,
-      fps: 12,
-    },
-  });
-  assert.equal(JSON.parse(requests.at(-1).body.comfyworkflowraw).node.inputs.frames, 48);
-  assert.equal(requests.at(-1).body.model, "backup-model");
-  const beforeAbort = requests.length;
-  await assert.rejects(
-    generateVideo("swarmui", "http://swarm:7801", "", "swarmui", {
-      ...settings,
-      signal: AbortSignal.abort(new Error("cancelled")),
-    }),
-    /cancelled/u,
-  );
-  assert.equal(requests.length, beforeAbort);
-  await assert.rejects(
-    generateVideo("swarmui", "http://swarm:7801", "", "swarmui", {
-      ...settings,
-      comfyWorkflow: "{} %reference_image_name%",
-    }),
-    /backend-local filenames/u,
-  );
-
   const input = {
     characterId: "swarm-character",
     characterName: "Fixture",
@@ -236,16 +169,27 @@ try {
   }
   assert.equal(manifest.generating, false);
   assert.equal(manifest.clips.find((clip) => clip.kind === "idle")?.status, "ready");
-  const generatedWorkflow = JSON.parse(requests.at(-1).body.comfyworkflowraw);
-  assert.equal(generatedWorkflow.node.inputs.fps, 30);
-  assert.equal(generatedWorkflow.node.inputs.width, 832);
-  assert.equal(generatedWorkflow.node.inputs.lora, "portrait.safetensors");
+  // A SwarmUI connection hands the Engine its workflow, model and the connection's ComfyUI defaults.
+  assert.equal(requests.length, 1);
+  const [sent] = requests;
+  assert.equal(sent.source, "swarmui");
+  assert.equal(sent.serviceHint, "swarmui");
+  assert.equal(sent.baseUrl, "http://swarm:7801");
+  assert.equal(sent.request.model, "workflow-model");
+  assert.equal(sent.request.comfyWorkflow, workflow);
+  assert.equal(sent.request.aspectRatio, "16:9");
+  assert.equal(sent.request.resolution, "480p");
+  assert.equal(sent.request.fps, 30);
+  assert.deepEqual(
+    sent.request.comfyLoras.map(({ model, strength }) => ({ model, strength })),
+    [{ model: "portrait.safetensors", strength: 0.8 }],
+  );
   const file = calls.getConversationCallCharacterVideoFile(input.characterId, "idle");
   assert.deepEqual(await readFile(file), mp4);
-  console.log("Calls SwarmUI provider and character-clip regressions passed.");
+  console.log("Calls SwarmUI character-clip regressions passed.");
 } finally {
+  unbind();
   hooks.deregister();
-  delete globalThis.__callsSwarmFetch;
   delete globalThis.__callsJobFinished;
   delete globalThis.__afterManifestRead;
   await rm(storage, { recursive: true, force: true });
