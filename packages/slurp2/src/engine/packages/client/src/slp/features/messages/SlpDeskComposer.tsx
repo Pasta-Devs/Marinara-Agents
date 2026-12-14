@@ -169,7 +169,7 @@ export function SlpDeskPlayHost({ model }: { model: SlurpThreadViewModel }) {
   );
 }
 
-/** "Photo, right now" on the next line, above the composer, one tap from removing it (0.3.6). */
+/** "Photo, right now" on the next line, above the composer, one tap from removing it. */
 export function SlpPhotoDemandChip({ model }: { model: SlurpThreadViewModel }) {
   const { t } = useTranslation();
   const { photoDemand, setPhotoDemand } = model;
@@ -261,7 +261,7 @@ function SlpSupportPostRow({ post, busy, onPick }: { post: SlpCreatorPostView; b
   );
 }
 
-/** "Show a post" (0.3.6): one of this Creator's posts or Stories goes into Support's thread as a card. */
+/** "Show a post": one of this Creator's posts or Stories goes into Support's thread as a card. */
 export function SlpSupportPostPicker({ model, onDone }: { model: SlurpThreadViewModel; onDone: () => void }) {
   const { t } = useTranslation();
   const { personaId, targetCreatorAccountId } = model;

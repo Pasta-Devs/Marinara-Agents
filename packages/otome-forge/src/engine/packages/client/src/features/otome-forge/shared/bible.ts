@@ -1,4 +1,4 @@
-// Otome Forge: the rules a love interest's bible keeps, shared by the server and the bible editor
+// Otome Hearth: the rules a love interest's bible keeps, shared by the server and the bible editor
 // The server is the authority: S/schemas/unit.ts (BibleSchema) and S/setup/bible.ts (checkBible) build on these, and
 // check every rule again. The editor checks the same rules before it saves, so the player sees which one an edit breaks.
 import type { Bible } from "./api-types";

@@ -1,10 +1,10 @@
-// Otome Forge M4 (0.0.6): NSFW mode, written out for the maintainer's NSFW prompt within Otome's rules. NSFW Heat and
+// Otome Hearth M4: NSFW mode, written out for the maintainer's NSFW prompt within Otome's rules. NSFW Heat and
 // Dark romance reach the story prompts only through the 18+ gate and the settings that ask for them; the player's
 // Lines and Veils always appear, last, and win; non-consent stays a Line unless the player lifted it under Dark, NSFW
 // Heat and the gate, and only then (or with dubious consent open) does the consent framing appear; summaries keep an
-// adult story as it was written (0.3.0). Every image keeps the adult-only negatives at every rating and after any edit; looks, faces, outfits,
-// the pair portrait and Memory art stay clothed portraits; places carry no person tags above SFW; and the explicit
-// tags appear only on a story CG whose brief set `explicit` under Explicit Heat and the Explicit rating.
+// adult story as it was written. Every image keeps the adult-only negatives at every rating and after any edit; looks,
+// faces, outfits, the pair portrait and Memory art stay clothed portraits; places carry no person tags above SFW; and
+// the explicit tags appear only on a story CG whose brief set `explicit` under Explicit Heat and the Explicit rating.
 // #2728: sex scenes go to their own connection only while the switch is on, a connection is picked and Heat is NSFW:
 // then the node planners ask for the sex mark in the maintainer's words, the plans keep it, and a marked node (only) is
 // written on that connection, which a provider failure names; the client never sees the mark. Otherwise nothing is
@@ -101,7 +101,7 @@ const NSFW_WORDING = {
   language: /Language is not sanitized/,
   fade: /cut at the threshold and pick up in the aftermath/,
   explicit: /explicit, anatomically grounded, emotionally reactive and detailed/,
-  // 0.52.6, the maintainer's: the place and situation shape the sex, only under Explicit Heat.
+  // The maintainer's: the place and situation shape the sex, only under Explicit Heat.
   place:
     /Where it happens shapes how: the place, the time they have and the risk of being caught decide their positions, pace and how quiet they keep, and a hurried encounter is still written in full\./,
   dark: /Villains disregard boundaries and play dirty/,
@@ -145,7 +145,7 @@ test("each Heat and Darkness adds only its own wording, and only in NSFW mode (N
         has(NSFW_WORDING.fade, heat === "fade");
         has(NSFW_WORDING.explicit, heat === "explicit");
         has(NSFW_WORDING.place, heat === "explicit");
-        // 0.52.6: 0.34.7's whole-body sentences are gone from every Heat.
+        // The whole-body sentences are gone from every Heat.
         has(/tactile degradation|surfaces and orifices|canvas for sensory overload/, false);
         has(NSFW_WORDING.dark, darkness === "dark");
         has(NSFW_WORDING.darkAddition, darkness === "dark");
@@ -384,7 +384,7 @@ test("summaries keep an adult story as it was written: never SFW by themselves (
   );
   assert.ok(memory.includes(contract(open, "summary", [{ name: "Kai" }])));
   assert.match(memory, /Record what happened as it happened, without softening it\./);
-  // 0.34.1: a story's own periods and pregnancies are remembered; the tracker's data never reaches memory at all.
+  // A story's own periods and pregnancies are remembered; the tracker's data never reaches memory at all.
   assert.doesNotMatch(memory, /period or cycle/);
   assert.doesNotMatch(memory, /no sexual detail|health or body|SFW/);
 });
@@ -482,7 +482,7 @@ test("NSFW Heat and Dark romance reach the story prompts only with the 18+ confi
 test("the cg brief learns what the rating lets it show; only Explicit Heat with the Explicit rating may mark it explicit", () => {
   for (const kind of ["beat", "confrontation"] as const) {
     const both = beatPrompt(stored("explicit", "dark"), "explicit", kind);
-    // 0.50.0: the scene writer only marks the key image; its prompt is written from the scene.
+    // The scene writer only marks the key image; its prompt is written from the scene.
     assert.match(both, /"cg": \{"at": 0, "cast": \["\.\.\."\], "explicit": false\}/, kind);
     assert.match(
       both,
@@ -584,7 +584,7 @@ test("a brief's explicit mark is kept only when the world allowed it as the beat
   assert.ok(typeof kept !== "string" && typeof dropped !== "string");
   assert.equal(kept.cg?.explicit, true);
   assert.equal(dropped.cg?.explicit, undefined);
-  // 0.50.0: the mark and the cast stay; a brief the reply still sends is not kept (the prompt is written from the scene).
+  // The mark and the cast stay; a brief the reply still sends is not kept (the prompt is written from the scene).
   assert.deepEqual(dropped.cg?.cast, ["Kai"]);
   assert.equal(dropped.cg?.brief, undefined);
 });
@@ -645,7 +645,7 @@ test("non-explicit assets retain adult romance and lingerie, with no graphic wor
     for (const image of images) {
       assert.doesNotMatch(image.negativePrompt, AGE_WORDS);
       assert.match(image.negativePrompt, /nudity, explicit sexual activity/);
-      // 0.47.2: a tag model also gets them as tags, which it reads where it skips the words; lingerie stays allowed.
+      // A tag model also gets them as tags, which it reads where it skips the words; lingerie stays allowed.
       if (style.tagged)
         assert.match(image.negativePrompt, /nudity, explicit sexual activity, nude, topless, nipples, sex/);
       assert.doesNotMatch(
@@ -794,7 +794,7 @@ test("no negative names an age, at any rating or after any edit, and each keeps 
   assert.doesNotMatch(prompt, /16-year-old|schoolgirl/);
   assert.match(prompt, /in the lamp room, candlelight/);
   // An explicit CG draws each person from who they are: its references give their faces and builds, never the
-  // clothing of the clothed looks it is sent (2026-11-03), even when each reference is the outfit they wear (0.36.5).
+  // clothing of the clothed looks it is sent (2026-11-03), even when each reference is the outfit they wear.
   const pictured = [KAI_LOOK, INES_LOOK].map((person) => ({ ...person, outfitPictured: true }));
   const two = cgPrompt({
     brief: "In the lamp room",
@@ -928,7 +928,7 @@ test("a stored CG is painted explicit only while Heat and the rating are both Ex
   const bare = await cgPromptFor(t.deps, t.runId, KEY, 1);
   assert.match(bare.prompt, /explicit adult scene/);
   assert.doesNotMatch(bare.prompt, /keeper's coat/);
-  // 0.50.0: the prompt's writer drew him from who he is, with no outfit to dress the explicit moment.
+  // The prompt's writer drew him from who he is, with no outfit to dress the explicit moment.
   assert.match(cgWriterCalls(t.calls).at(-1)!.user, /^Kai: tall man, grey eyes$/m);
   assert.match(bare.negativePrompt, /censored, mosaic censoring, bar censor/);
   assert.doesNotMatch(bare.negativePrompt, AGE_WORDS);

@@ -56,8 +56,8 @@ export async function rewriteNoodleImagePrompt(input: {
       NOODLE_IMAGE_INTERPRET,
       {},
     );
-    // Without an Agents default, Noodle's own text connection rewrites the prompt; before 1.5.3 the
-    // rewrite was skipped and the image settings were silently dropped (Pasta-Devs/Marinara-Agents#1282).
+    // Without an Agents default, Noodle's own text connection rewrites the prompt; the rewrite was
+    // once skipped and the image settings were silently dropped (Pasta-Devs/Marinara-Agents#1282).
     const noodleConnectionId = input.noodleConnectionId?.trim();
     const textConnection =
       (await connections.getDefaultForAgents()) ??

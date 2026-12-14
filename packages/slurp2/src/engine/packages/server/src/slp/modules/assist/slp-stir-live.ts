@@ -8,7 +8,7 @@ export type SlpStirLiveInput = {
   at: Date;
   creators: (Person & {
     automatic: boolean;
-    /** A couple's shared page: never "quiet", never set up (0.3.1). */
+    /** A couple's shared page: never "quiet", never set up. */
     couplePage?: boolean;
     lastPostAt: string | null;
     pace: string;

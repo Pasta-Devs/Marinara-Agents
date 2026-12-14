@@ -1,4 +1,4 @@
-// Otome Forge: the plushies (drawn in SVG, never painted) and the shelf they line up on
+// Otome Hearth: the plushies (drawn in SVG, never painted) and the shelf they line up on
 // Six series plushes and each love interest's own. Theirs is the animal that fits them, drawn as SVG by the model in the
 // background (#1954, S/minigames/plush.ts; GET /play's `animal`, a data URL shown as an <image>, which runs nothing).
 // Until it is drawn: the look they wear at home (the Wardrobe's, else their portrait; cut out of its background once

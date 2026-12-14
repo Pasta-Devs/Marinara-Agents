@@ -10,7 +10,7 @@ import { ChoiceSetting } from "../../modules/settings/SlpSettingsInputs";
 const INHERIT = "inherit";
 
 /**
- * The one spice scale (0.3.17), wherever a level is picked: the Slurp-wide default (Settings › Spice),
+ * The one spice scale, wherever a level is picked: the Slurp-wide default (Settings › Spice),
  * a Creator's Content rules and their Stir sheet. It drives text and pictures; public posts stay one
  * step tamer, and the Slurp-wide limit caps it. `inherited` adds "Use Slurp-wide (…)" (null value).
  */

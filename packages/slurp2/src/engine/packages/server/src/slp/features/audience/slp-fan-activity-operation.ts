@@ -401,7 +401,7 @@ export async function runCreatorFanActivity(input: {
       // Fan activity has its own on switch, and a scheduled run is what that switch asked for. Sent as
       // "background", every run was refused under the default "present" budget mode — nothing
       // detects presence — so automatic audience activity never ran. The daily caps still apply.
-      // A run the player started ("Refresh now", Stir's "Run audience") never spends the budget (0.3.6).
+      // A run the player started ("Refresh now", Stir's "Run audience") never spends the budget.
       const world = input.mode !== "manual";
       const workerContext = "present";
       if (world && !slurpModelWorkerAllows(settings.modelBudget, workerContext))

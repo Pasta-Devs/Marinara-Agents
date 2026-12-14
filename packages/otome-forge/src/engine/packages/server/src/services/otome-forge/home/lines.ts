@@ -1,4 +1,4 @@
-// Otome Forge: a love interest's pre-written Home lines (P15)
+// Otome Hearth: a love interest's pre-written Home lines (P15)
 // `unit.lines` holds one pack per stage (taps by zone and time of day, annoyed and cold lines) and one fixed pack
 // written with his first stage pack (rough-day comfort and the Claw Machine's lines). Taps never wait: the client
 // reads the pack once and plays lines from it, and until his own pack exists it plays the catalog's fallback lines.
@@ -22,7 +22,7 @@
 // The fixed pack carries the same stamp: its claw lines follow the rule (comfort keeps the care rule's warmth in any
 // world, so it always serves), and a fixed pack Home may not serve is written again in the call that rewrites the stage.
 //
-// Kitty Cards (0.35.0), Pinball (0.66.0) and Cook together (#2722): a new fixed pack holds his lines for each game too.
+// Kitty Cards, Pinball and Cook together (#2722): a new fixed pack holds his lines for each game too.
 // A fixed pack written before a game's lines is kept, and a small job of its own (ensureGameLines, queued by GET /play
 // for Kitty Cards and Pinball, and by GET /hearth for Cook together, for its guests) writes only that game's lines into
 // it, under the content its stamp stands for, so the pack's one stamp stays true of every line in it. It never touches
@@ -364,7 +364,7 @@ export async function writeLinePacks(
   });
 }
 
-// One game's lines for a fixed pack written before them (Kitty Cards 0.35.0, Pinball 0.66.0, Cook together #2722)
+// One game's lines for a fixed pack written before them (Kitty Cards, Pinball, Cook together #2722)
 
 /** True while his fixed pack may be served under these settings but holds no lines for `game` (written before them). */
 function needsGameLines(unit: Pick<Unit, "lines">, content: ContentSettings, game: GameLines): boolean {

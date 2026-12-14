@@ -159,7 +159,7 @@ async function previewOther(
       return {
         who,
         detail: { idea: post.idea ?? null, story: post.story },
-        // Review for everyone (0.3.14): Stir never posts this; the card opens the page's composer,
+        // Review for everyone: Stir never posts this; the card opens the page's composer,
         // which drafts the idea for the player to check. Professor Mari still runs it directly.
         error: "draftInComposer",
         summary: `${nameOf} drafts their next ${post.story ? "Story" : "post"} for the player to review.`,

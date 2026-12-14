@@ -1,18 +1,18 @@
-// Otome Forge 0.6.5: seasonal banners (SH/wish.ts rotationSeason, S/wish/prompts.ts, S/wish/banners.ts). A month's
+// Otome Hearth: seasonal banners (SH/wish.ts rotationSeason, S/wish/prompts.ts, S/wish/banners.ts). A month's
 // first rotation, the one that starts on day 1–14, carries that month's theme on its three banners: P20 is told the
 // month and theme (a world without the holiday takes its own version of it), the banner keeps it as `season`, and its
 // view shows it, as an Echo too. The theme's earlier banners of the kind are named even once they are past the last
 // twelve, so next year's October is not this year's again. Any other rotation's P20 prompt is byte for byte the one it
-// was before: its digests were taken from the 0.6.3 builder before seasons were written, with 0.6.17's one change: the
+// was before: its digests were taken from the 0.6.3 builder before seasons were written, with one later change: the
 // story is headed "THE STORY SO FAR", no longer "(what everyone knows)", since its overview now tells every love
-// interest's own chapters too, titled private (#2039); and 0.6.22's (#2054): the shared writing rules say a love interest
+// interest's own chapters too, titled private (#2039); and #2054's: the shared writing rules say a love interest
 // may be genuinely evil, that taming them is the point, that they keep whatever red lines they have, and that love does
 // not make a monster good at once; Angst no longer sanitizes cruelty.
-// 0.6.25 (#2061): the maintainer's own edit of the shared writing rules.
-// 0.36.3: the shared writing rules no longer ask for what the protagonist feels in their body.
-// 0.36.4 (#2384): the shared writing rules drop the dialogue rule (fragments, dodged questions).
-// 0.36.9: the writing rules ask not to fall into patterns, so every prompt that carries them moved.
-// 0.38.2: the writing rules and the pacing line are reworded for plainer speech, narration and plot, so every prompt
+// #2061: the maintainer's own edit of the shared writing rules.
+// The shared writing rules no longer ask for what the protagonist feels in their body.
+// #2384: the shared writing rules drop the dialogue rule (fragments, dodged questions).
+// The writing rules ask not to fall into patterns, so every prompt that carries them moved.
+// The writing rules and the pacing line are reworded for plainer speech, narration and plot, so every prompt
 // that carries them moved.
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
@@ -160,11 +160,11 @@ const digest = (messages: Array<{ role: string; content: string }>) =>
     .digest("hex")
     .slice(0, 16);
 
-/** Taken from the 0.6.3 builder, before seasons; 0.18.1's canon writing rule ("characters") moved them. */
+/** Taken from the 0.6.3 builder, before seasons; the canon writing rule ("characters") moved them. */
 // 2026-11-10: betweenYou's slow burn holds back love, not attraction, and carries the affection level, so these moved.
-// 0.23.0: the affection line reads "of 20" (the bond ranks), so these moved again.
-// 0.26.0: the writing rules ask for plain prose and dialogue in each speaker's own register, so these moved again.
-// 0.33.3: the writing rules add the maintainer's lines on narration, spoken dialogue and echoing, so these moved.
+// The affection line reads "of 20" (the bond ranks), so these moved again.
+// The writing rules ask for plain prose and dialogue in each speaker's own register, so these moved again.
+// The writing rules add the maintainer's lines on narration, spoken dialogue and echoing, so these moved.
 // 2026-11-14 (#2303): the wardrobe banners ask for three 3★ looks and three Snapshots, so theirs moved; Memories is
 // unchanged, and the Dates banner's is new.
 // 2026-11-23: the affection line asks for tension, then smaller intimate scenes past level 10, so these moved.
@@ -175,15 +175,16 @@ const digest = (messages: Array<{ role: string; content: string }>) =>
 // everywhere and flourishes of speech join the tells, so every prompt with the writing rules or the spoken-line rule moved.
 // 2026-11-28 (#2521): the writing rules' voice line is the maintainer's paragraph on distinct, natural voices, and the
 // spoken-line rule loses the clause it covers, so every prompt with the writing rules or the spoken-line rule moved.
-// 2026-11-29 (0.49.4): the voice line is back to how people's lives make them speak, with a sentence on clever people,
+// 2026-11-29: the voice line is back to how people's lives make them speak, with a sentence on clever people,
 // and the spoken-line rule gets its clause back, so the same prompts moved again.
 // #2542: every banner's plan also writes one piece for her home (the `home` field and its rule: a wallpaper on
 // Memories, a furniture piece on the others), so all four moved.
-// 2026-12-05 (0.58.3, #2629): the writing rules say an open grievance shows in how its holder treats the other, so all
+// 2026-12-05 (#2629): the writing rules say an open grievance shows in how its holder treats the other, so all
 // four moved.
-// 2026-12-11 (0.73.2, #2720): the writing rules gain the maintainer's line on people's motives, so all four moved.
-// 2026-12-12 (0.74.2, #2726): the affection line says it never caps a scene, so all four moved.
-// 2026-12-12 (0.76.0, #2735): story prompts open with the writer's role and the content contract's school-role sentence allows a university student, so all four moved.
+// 2026-12-11 (#2720): the writing rules gain the maintainer's line on people's motives, so all four moved.
+// 2026-12-12 (#2726): the affection line says it never caps a scene, so all four moved.
+// 2026-12-12 (#2735): story prompts open with the writer's role and the content contract's school-role sentence allows
+// a university student, so all four moved.
 const BEFORE_SEASONS: Record<wish.RotationKind, string> = {
   memories: "0f2e97609eabcd9c",
   "his-wardrobe": "f3d8d82d44d7ffd4",

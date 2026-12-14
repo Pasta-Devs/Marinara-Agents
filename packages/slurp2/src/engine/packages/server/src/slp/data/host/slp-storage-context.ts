@@ -292,7 +292,7 @@ export function createSlurpStorageContext(db: DB) {
       return;
     }
     const settings = normalizeSlurpSettings(await settingsStore.get(SLURP_SETTINGS_KEY));
-    // Fan money is platform money (0.3.7): a real payment stands for the crowd, less Slurp's fee. A
+    // Fan money is platform money: a real payment stands for the crowd, less Slurp's fee. A
     // brand's fee is already priced on the shown audience, so it is not scaled again.
     // The mood reads the payment itself: dollars would make every small unlock feel like being paid well.
     const paidCoins = amount;

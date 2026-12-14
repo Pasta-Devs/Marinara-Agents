@@ -1,8 +1,8 @@
-// Otome Forge: the story routes
+// Otome Hearth: the story routes
 // GET  /runs/:run/story                                        → StoryView
 // POST /runs/:run/arcs {choice, newcomer?, survey?}            → {arc: StoryArcView}: the next arc, once the last has ended
 //                                                                 (#1983: breathing room, the story goes on, or
-//                                                                 someone new arrives; 0.51.0: `survey`, the player's
+//                                                                 someone new arrives; `survey`, the player's
 //                                                                 ratings and answers about the arc just finished,
 //                                                                 goes to the arc planner alone and is never stored;
 //                                                                 #2689: before the plan, one call writes what the arc
@@ -106,7 +106,7 @@ const ArcBody = z.object({
     ])
     .optional(),
   /**
-   * 0.51.0: the survey of the arc just finished (SH/survey.ts), every rating and answer optional and any other key
+   * The survey of the arc just finished (SH/survey.ts), every rating and answer optional and any other key
    * dropped. What the story does not ask is dropped where the prompt is written (S/prompts.ts arcPlanMessages).
    */
   survey: z
@@ -141,7 +141,7 @@ const FavoriteBody = z.object({
   text: z.string().min(1).max(2000),
   ref: z.string().min(1).max(200),
   li: z.string().max(80).optional(),
-  /** 0.34.0: the line with its Emotion cues (Segment.voiced), so the favourite replays the clip the reader voiced. */
+  /** The line with its Emotion cues (Segment.voiced), so the favourite replays the clip the reader voiced. */
   voiced: z.string().min(1).max(4000).optional(),
   /** False lets the line go; absent or true keeps it. */
   keep: z.boolean().optional(),

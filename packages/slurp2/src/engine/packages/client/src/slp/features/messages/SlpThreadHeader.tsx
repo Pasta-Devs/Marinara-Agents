@@ -343,7 +343,7 @@ export function SlpThreadHeader({ model }: { model: SlurpThreadViewModel }) {
               {localizeUi("ui.slurp.rpScene.menuStart")}
             </SlpSheetItem>
           )}
-          {/* Slurp's staff do not commission pictures: Support has its own photo tools (0.3.6). */}
+          {/* Slurp's staff do not commission pictures: Support has its own photo tools. */}
           {threadId && !asSupport && (
             <SlpSheetItem onSelect={menuAction(() => setDrawerMode("commissions"))}>
               <BriefcaseBusiness aria-hidden="true" />

@@ -1058,7 +1058,7 @@ const ENUM_PREREQUISITES = {
   sanctification: ["sanctification", ["holy", "unholy"]],
 };
 const ROW_TEXT_MAX = 1000;
-// Never shown: key_ability always holds one of the six attributes. The 0.1.0 helpers hide the same way.
+// Never shown: key_ability always holds one of the six attributes. The sheet's other helpers hide the same way.
 const HIDDEN = { field: "key_ability", in: Object.keys(ATTRIBUTE_NAMES) };
 const snake = (id) => id.replace(/-/gu, "_");
 const sentence = (text) => `${text.trim().replace(/\.$/u, "")}.`;

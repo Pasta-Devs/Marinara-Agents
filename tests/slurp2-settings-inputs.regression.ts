@@ -134,7 +134,7 @@ for (const [name, source] of [
     `${name} shows a status strip under its header`,
   );
 }
-// 0.3.17: the default level moved to Settings › Spice, next to the limit and the language.
+// The default level moved to Settings › Spice, next to the limit and the language.
 assert.match(
   slurp2Source(`${root}features/creators/SlpSpicePanel.tsx`),
   /function SpiceDefaults[\s\S]*<SlpSpiceLevelChoice[\s\S]*<SpiceDefaults/u,

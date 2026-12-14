@@ -148,9 +148,9 @@ test("seeded Auto-vs-Auto fights end, split evenly and keep a sane energy econom
         assert.ok(Number.isInteger(amount) && amount >= 0, `bank stays a whole, non-negative count (${index})`);
   }
   lengths.sort((a, b) => a - b);
-  // ponytail: thresholds from the 1.24.0 tuning run (1 stall, p95 21 rounds, median 9, 217 wins of 400, an Ultimate
+  // ponytail: thresholds from engine 2's tuning run (1 stall, p95 21 rounds, median 9, 217 wins of 400, an Ultimate
   // in 292 fights, p95 peak bank 26); retune budgets, the energy floor, fatigue and the AI against it, not by feel.
-  // 1.24.5 (rules 3) seats a support in each fallen fighter's place, so fights run past the old win point: 5 stalls,
+  // Rules 3 seats a support in each fallen fighter's place, so fights run past the old win point: 5 stalls,
   // p95 27 rounds, median 11, 218 wins, an Ultimate in 293 fights, p95 peak bank 17. Only the p95 bound moved (25 -> 28).
   assert.ok(stalled / total < 0.02, `stall rate ${stalled}/${total}`);
   assert.ok(

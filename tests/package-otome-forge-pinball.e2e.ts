@@ -1,11 +1,11 @@
-// Otome Hearth's Pinball (0.65.0) in the Engine's Home tab, with /api/otome-forge/** stubbed. The game's seed is one
+// Otome Hearth's Pinball in the Engine's Home tab, with /api/otome-forge/** stubbed. The game's seed is one
 // the test picks (the page's next 32-bit random number), so his three balls play as the shared physics plays them in
 // Node (C/lib/pinball-physics.ts partnerInput): the test knows his total before the page shows it. Desktop and phone
 // (the two projects) each play a whole game from Games: her balls launched (held Space on the desktop, a held Launch
 // on the phone), his sped up, and the game saved once with both totals, which the result and High scores then show.
 // On a short phone (320×440) the table, its scores and Launch share one screen, and during her ball Enter on the
 // focused Back still goes back: the table's keys never take a key from a control outside the game.
-// Sounds and lines (0.66.0): a game plays the Engine's sounds (the launch, his flips, the drain, the end) at the world's
+// Sounds and lines: a game plays the Engine's sounds (the launch, his flips, the drain, the end) at the world's
 // sound-effect volume, and his start line shows over the table and is voiced under Pinball's own ref; while it shows,
 // Launch and the table stay where they are, on the desktop, the phone and the short phone. His lines are his own pack's
 // (GET /play `lines.pinball`) when he has them, the end screen's too, and the catalog's until then. Enter on the

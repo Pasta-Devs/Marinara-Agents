@@ -745,7 +745,7 @@ try {
   // the curriculum slots cover ranks 1 to 9; the 10th rank gets none
   assert.match(wizardSource.spellcasting.curriculum, /spell rank from 1 to 9 that you can cast/u);
   assert.match(wizardSource.spellcasting.curriculum, /The 10th-rank slot gets no curriculum slot/u);
-  // the school pick, not the class, writes the curriculum row (rank 9 wording as 0.2.0 fixed it)
+  // the school pick, not the class, writes the curriculum row (with the corrected rank 9 wording)
   const arcaneSchool = entryOf("advancement", "wizard-01-school-battle-magic").rows[0];
   assert.equal(arcaneSchool.values.name, "Arcane school: Battle Magic");
   assert.match(arcaneSchool.values.text, /spell rank from 1 to 9 that you can cast/u);
@@ -5124,9 +5124,9 @@ try {
     console.log(
       `2e Remaster (ORC) spells: ${entriesOf("spells").length} entries; fields ${fields.length}, derived ${derived.length}, lists ${lists.length}, steps ${definition.sheet.builder.steps.length}, ruleset.json ${rulesetBytes} bytes, spells.json ${spellsBytes} bytes`,
     );
-    // 0.5.0 adds armor_rank, feat_armor_proficiency_heavy and feat_unburdened_iron (0.4.0 added none)
+    // with armor_rank, feat_armor_proficiency_heavy and feat_unburdened_iron
     assert.equal(fields.length, 235);
-    // 0.4.0 added four steps: Spells, Domain spells, Advanced domain spells and Witch hex; 0.5.0 adds Gear
+    // with the Spells, Domain spells, Advanced domain spells, Witch hex and Gear steps
     assert.equal(definition.sheet.builder.steps.length, 25);
     // the Engine takes ids of 40 characters at most (a generated offer or gate id is cut to fit)
     for (const each of derived) assert.ok(each.id.length <= 40, `derived id ${each.id} is over 40 characters`);
@@ -6682,7 +6682,7 @@ try {
   assert.deepEqual(manifest.capabilityApi, { major: 1, minor: 791 });
   assert.equal(manifest.engine.min, "2.5.2");
   // the Engine refuses a changed ruleset under a version it already holds, so each release raises it
-  // (0.1.0 shipped version 1); the sheet layout only gained fields, so its version stays
+  // (the first release shipped version 1); the sheet layout only gained fields, so its version stays
   assert.equal(definition.version, 5);
   assert.equal(definition.sheet.version, 1);
 

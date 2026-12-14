@@ -1,5 +1,5 @@
 /**
- * The guided post (0.3.14): one line drafts a post for review on every page, and Stir never posts a
+ * The guided post: one line drafts a post for review on every page, and Stir never posts a
  * "write a post" card directly; it hands the idea to the page's composer.
  */
 import assert from "node:assert/strict";
@@ -34,7 +34,7 @@ assert.doesNotMatch(
   "A draft posts nothing",
 );
 assert.match(service, /That brand deal is not this page's/u, "A deal from another page is refused");
-// 0.3.31: the draft is the page's normal post, written by the post generator in draft mode with the
+// The draft is the page's normal post, written by the post generator in draft mode with the
 // wish as its direction. Its picture is drawn from the image prompt the post wrote, not from the wish.
 const drafting = service.slice(service.indexOf("export async function draftSlpPost"));
 assert.match(

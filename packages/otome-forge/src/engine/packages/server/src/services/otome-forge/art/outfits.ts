@@ -1,4 +1,4 @@
-// Otome Forge: the art of items won on Wish: Memory, Moment and Snapshot illustrations, every look, and a couple set's
+// Otome Hearth: the art of items won on Wish: Memory, Moment and Snapshot illustrations, every look, and a couple set's
 // pair portrait
 // An item's art is painted once, on its first open (S/items/open.ts), and only under the player's image settings: with
 // an image connection; waiting for the tap while Ask before painting is on or the player reviews image prompts (the
@@ -135,7 +135,7 @@ export function itemArtView(runId: string, item: Pick<Item, "id" | "art" | "bann
 }
 
 /**
- * A featured 5★'s painted picture becomes its banner's art too, so the banner never pays for it again — and (0.24.0) a
+ * A featured 5★'s painted picture becomes its banner's art too, so the banner never pays for it again — and a
  * repaint of it replaces the banner's copy of the picture it painted over. Never throws: the item's own art is saved
  * already, and its image must stay.
  */
@@ -186,7 +186,7 @@ export function outfitOf(item: Item): Outfit | null {
 }
 
 /**
- * Adds a painted look to its wearer's `outfits` (the wardrobe can wear it from then on), and (0.24.0) keeps that entry
+ * Adds a painted look to its wearer's `outfits` (the wardrobe can wear it from then on), and keeps that entry
  * on the picture a repaint of the look now shows. With `repoint`, only an entry already there is moved: a repaint of a
  * look's picture elsewhere (its banner's) never makes a look the player has not opened wearable. Resolves the wearer's
  * document as saved or as it stands, or null when the look is not painted or the run is gone.
@@ -346,7 +346,7 @@ async function buildItemArt(
       : item.cg!;
     // A 5★ Memory wears its rotation's (or welcome banner's) 5★ outfits rather than whatever LI/MC currently wear.
     const dressed = privateScene ? run : await dressForMemoryBanner(deps.store, runId, item, run);
-    // 0.36.5: each person's outfit goes cut out first (free, art/cg.ts), for the paint and its prompt review alike.
+    // Each person's outfit goes cut out first (free, art/cg.ts), for the paint and its prompt review alike.
     const subjects = await outfitCutouts(deps, runId, cgSubjects(cg.cast, li ? [li] : dressed.units, dressed.player));
     // Collectible illustrations stay clothed (at most Suggestive), independently of a later Character Story, a
     // Memory's cover too (#2467).
@@ -486,7 +486,7 @@ async function paintItem(
       ]);
       if (!current || !world || current.art?.state !== "pending" || current.art.at !== at) return "gone";
       // Its banner's art (the same picture) is painted: it is this item's art too, and nothing more is paid for.
-      // 0.24.0: unless it is the very picture this repaint replaces, which the pending record still shows.
+      // Unless it is the very picture this repaint replaces, which the pending record still shows.
       if (banner?.key === item.banner && banner.art?.state === "ready" && !samePicture(banner.art, current.art)) {
         await save(banner.art);
         return "gone";
@@ -508,7 +508,7 @@ async function paintItem(
     // The wearer's entry moves to the new picture before the old one is released: the Engine refuses to delete an image
     // a document still holds, so releasing first would leave the replaced picture in the gallery.
     await addOutfit(deps, runId, saved);
-    // 0.24.0: a repaint replaces the picture it painted over; only a gallery image of ours is deleted.
+    // A repaint replaces the picture it painted over; only a gallery image of ours is deleted.
     await releaseReplacedImage(deps, replaced, saved.art);
   }
   return left;
@@ -646,7 +646,7 @@ export async function requeueItemArt(
 
 /**
  * POST /runs/:run/items/:item/art: the tap that paints an owned item's art now (Ask's consent, a reviewed prompt, or
- * Retry), or (0.24.0) repaints a ready one. Waits for the paint and resolves the record as left; a tap while it paints
+ * Retry), or repaints a ready one. Waits for the paint and resolves the record as left; a tap while it paints
  * waits for that paint, so no tap pays twice. A repainted look's picture is its `outfits` entry's too.
  */
 export async function paintItemNow(
@@ -663,7 +663,7 @@ export async function paintItemNow(
   };
   // The banner's art is the same picture: a tap while it paints waits for it, and pays only if it did not land.
   const first = await read();
-  // Only a picture that was already painted when the tap began is one the tap repaints (0.24.0). One that lands while the
+  // Only a picture that was already painted when the tap began is one the tap repaints. One that lands while the
   // tap waits for it — the banner's shared paint above — is the tap's answer, so adopting it is what keeps a tap from
   // paying twice for the same picture.
   const painted = first.art?.state === "ready";
@@ -749,7 +749,7 @@ async function buildPair(deps: ArtDeps, runId: string, hers: string, edited: Par
       identityLine: unit.identityLine || unit.bible?.look.identityLine || "",
       outfitLine: hisOutfit.outfitLine,
       presentation: unit.bible?.look.presentation ?? "person",
-      // Each reference is the pair look itself, so it dresses them (0.36.5, cgPrompt).
+      // Each reference is the pair look itself, so it dresses them (cgPrompt).
       outfitPictured: true,
     },
     {
@@ -777,7 +777,7 @@ async function buildPair(deps: ArtDeps, runId: string, hers: string, edited: Par
   );
   // One reference each, the pair's looks (each painted from its wearer's likeness): with his card's full body beside
   // his look, the model got two standing pictures of him and merged bodies. Each look goes cut out of its
-  // backdrop, as a scene's people do (0.36.7, art/cg.ts loadedCutouts, for the paint and its prompt review alike); one
+  // backdrop, as a scene's people do (art/cg.ts loadedCutouts, for the paint and its prompt review alike); one
   // that cannot be cut is sent as painted, since the look is what this portrait shows. A look that does not load
   // stops the paint: the labels say each picture is them in this outfit.
   const cutoutOf = await loadedCutouts(deps, runId, [
@@ -850,7 +850,7 @@ export async function paintPairNow(
         painted = await paintSlot(connectionId, async () => {
           if (!activeOf(deps)()) throw new Error("Otome Hearth stopped before painting");
           // Built now, so the run, both looks, the rating (and its 18+ gate) and the connection are the ones in force
-          // once it leaves the queue behind other paints. Building waits for the looks' free cut-outs (0.36.7), as a
+          // once it leaves the queue behind other paints. Building waits for the looks' free cut-outs, as a
           // scene paint waits for its people's; a connection changed during that wait paints on the one it started on.
           const built = await buildPair(deps, runId, hers, edited);
           if (built.run.world.images.connectionId !== connectionId) {

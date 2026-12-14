@@ -47,7 +47,7 @@ export function SlpCanvasAmbient() {
       if (src) setLayers((now) => (now.current === src ? now : { current: src, previous: now.current }));
     };
     // Measure just after a frame is painted, when layout is clean: from a bare timer the rects forced
-    // an extra layout while a screen was still mounting (177 ms of a 4x-throttled open, 0.3.41).
+    // an extra layout while a screen was still mounting (177 ms of a 4x-throttled open).
     let pending = 0;
     let lookTimer: number | undefined;
     const lookAfterPaint = () => {

@@ -50,7 +50,7 @@ assert.match(
   /useSlurpConnections\([\s\S]*?creatorView === "create-profile"[\s\S]*?creationStep === "draft"[\s\S]*?editingProfileId !== null/u,
 );
 assert.doesNotMatch(homeState, /useSlurpNotifications|useSlurpThreads/u);
-// 0.3.5: the Inbox badge counts unread messages only, so Home no longer reads the Activity count.
+// The Inbox badge counts unread messages only, so Home no longer reads the Activity count.
 assert.doesNotMatch(homeState, /useSlurpNotificationUnseenCount/u);
 assert.match(homeState, /useSlurpUnreadCount\(viewerPersonaId\)/u);
 
@@ -104,7 +104,7 @@ assert.match(storage, /select\(\{[\s\S]*?viewerUnread:[\s\S]*?creatorUnread:[\s\
 const fallback = read("server/src/slp/data/messages/slp-messages-storage-facet.ts");
 assert.match(fallback, /countUnread: \(\) => \(\{ unread: 0, inboundUnread: 0 \}\)/u);
 
-// 0.3.6: stage profiles are cached by the accounts, characters and personas write generations (15 s at most),
+// Stage profiles are cached by the accounts, characters and personas write generations (15 s at most),
 // and the Backstage asks only the open page's queries.
 const creatorsStorage = read("server/src/slp/data/creators/slp-creators-storage-3.ts");
 assert.match(creatorsStorage, /\["slurp2_accounts", "characters", "personas"\]/u);
@@ -123,7 +123,7 @@ assert.match(
   "a fold draws nothing until it is first opened",
 );
 
-// 0.3.6 (measured on a phone-sized, 4x-throttled browser): long lists draw a few cards at a time, no feed
+// Measured on a phone-sized, 4x-throttled browser: long lists draw a few cards at a time, no feed
 // row carries a framer layout node, the nav hide restyles only its bottom bars, and picture load marks
 // are written once per frame.
 const hub = read("client/src/slp/app/screens/SlpScreenHub.tsx");

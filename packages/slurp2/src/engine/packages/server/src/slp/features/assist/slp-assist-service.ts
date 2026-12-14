@@ -107,7 +107,7 @@ export async function runSlpAssistText(
   db: DB,
   input: SlpActionParsed<"write-text"> & { text?: string; mode: "write" | "improve" },
 ): Promise<SlpAssistOutcome<SlpActionResult["write-text"]>> {
-  // The player pressed Write or Improve: their own tap never spends the world's AI budget (0.3.6).
+  // The player pressed Write or Improve: their own tap never spends the world's AI budget.
   const settings = await createSlurpStorage(db).getSettings();
   const connection = await resolveSlurpTextConnection(
     createConnectionsStorage(db),
@@ -385,7 +385,7 @@ export async function keepSlpAssistPicture(
 
 /**
  * One idea in, a post to review out: the page's normal post, written by the post generator in draft
- * mode with the player's wish as its direction (0.3.31). So the draft has what every post has: bio,
+ * mode with the player's wish as its direction. So the draft has what every post has: bio,
  * stage voice, brief, the guidance for its audience, the image directions, a title, and an image
  * prompt of its own. Nothing is posted or recorded. What rides along (an owed #ad, a collab, a
  * storyline, a wardrobe look) is read here by id and added to the direction.

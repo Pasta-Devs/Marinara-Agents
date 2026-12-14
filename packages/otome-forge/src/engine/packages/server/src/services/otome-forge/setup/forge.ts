@@ -1,4 +1,4 @@
-// Otome Forge: the forge job that turns a new world's setup into a playable world
+// Otome Hearth: the forge job that turns a new world's setup into a playable world
 // Steps: `player-bible` (#2570: the protagonist's own bible, S/setup/player-bible.ts; a world begun before 0.54.0 has
 // no such step and forges as it always did), `world-plan`, then `bible:<li>` for each love interest, then (with an
 // image connection) `paint:<li>` and `paint:player`. A new world paints them by itself once the text steps are
@@ -15,7 +15,7 @@
 //   bibles are written knowing the protagonist.
 // - Paints run one at a time in their own queue per run, so a slow image never holds up the story, and only once
 //   their love interest's bible (or, for the protagonist, their own bible, else the world plan) is done
-//   (SH/forge.ts forgePrerequisite). 0.47.1: the art route's tap (startPaintWithStep) answers once its record is
+//   (SH/forge.ts forgePrerequisite). The art route's tap (startPaintWithStep) answers once its record is
 //   pending and paints on in the background.
 // - A step that reads `running` with no live owner in this process (the server restarted), or `pending` with no job
 //   left to run it, is shown and stored as `failed` (error "stopped"), with Retry.
@@ -556,7 +556,7 @@ export async function paintWithStep(
 }
 
 /**
- * 0.47.1: the art route's tap (Repaint, a reviewed Paint the cast): paintWithStep, answered with the record once it is
+ * The art route's tap (Repaint, a reviewed Paint the cast): paintWithStep, answered with the record once it is
  * pending, while the paid paint goes on in the background (answerOnceStarted). Another paint of that look (409 `busy`),
  * no image connection or no bible yet is still the answer.
  */

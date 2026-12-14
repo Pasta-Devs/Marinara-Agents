@@ -194,7 +194,7 @@ test("(a, c) a choice beat takes Otome's label as plain ESM", () => {
 });
 
 test("(a) a refused choice beat names the rule it broke, and nothing changes without reject", () => {
-  // 0.34.5: a repair turn only said "2-4 options, a selection each, branches of 1-8 segments, distinct at indexes",
+  // A repair turn once only said "2-4 options, a selection each, branches of 1-8 segments, distinct at indexes",
   // so a reply that broke any other rule came back broken the same way and the scene failed (Gemini, #2338).
   const normalizeBeat = (value) =>
     value.segments.some((segment) => !segment.text)
@@ -323,7 +323,7 @@ test("(a) a refused choice beat names the rule it broke, and nothing changes wit
     refuse((raw) => (raw.choices[0].options[0].segments[0].choices = [])),
     /option 1 has a choice inside its branch; never nest choices/u,
   );
-  // 0.34.6: a null entry is not a nested choice; a quoted "at" is told it must be a number; the places are named.
+  // A null entry is not a nested choice; a quoted "at" is told it must be a number; the places are named.
   assert.match(
     refuse((raw) => raw.choices[0].options[0].segments.push(null)),
     /option 1's branch has an entry that is not a segment/u,

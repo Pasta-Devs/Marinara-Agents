@@ -1,4 +1,4 @@
-// Otome Forge #2025: prestige past level 10. Every 300 affection past level 10 is a prestige point and every three
+// Otome Hearth #2025: prestige past level 10. Every 300 affection past level 10 is a prestige point and every three
 // unlock one extra story with him (SH/economy.ts, derived from his points); a choice loss never takes an unlocked story
 // back; POST /runs/:run/prestige/:li writes each unlocked story once (S/items/prestige.ts), planned by P25 with a kind
 // this world may have (a kink only under NSFW Heat), the not-canon framing and his earlier stories to avoid; and the
@@ -43,7 +43,7 @@ const L20 = economy.BOND_MAX_POINTS;
 const PLANNER = "You are the Extra Story planner";
 
 /**
- * 0.23.0: marks the ten bond stories played for `li`, so they stand at the last rank and the extra stories open
+ * Marks the ten bond stories played for `li`, so they stand at the last rank and the extra stories open
  * (S/story/bond.ts counts the played ones, and prestige needs rank 20).
  */
 async function playBondRanks(t: Awaited<ReturnType<typeof storyWorld>>, li = KAI) {
@@ -101,7 +101,7 @@ test("prestige is derived from his points: none before level 20, a point per 300
   );
   assert.deepEqual(prestigeOf(L20 + 2000, true), { ...zero, unlocked: 2, current: 200 }, "+2000: two stories, 200/300");
   assert.deepEqual(prestigeOf(Number.NaN, true), zero);
-  // 0.23.0: the origin needs his finale's gate, so banked points alone open nothing.
+  // The origin needs his finale's gate, so banked points alone open nothing.
   assert.deepEqual(prestigeOf(L20 + 2000), zero, "no gate, no prestige");
   assert.deepEqual(prestigeOf(L20 + 2000, false), zero, "the gate shut reads the same");
   assert.deepEqual(

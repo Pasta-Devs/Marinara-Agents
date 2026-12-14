@@ -1,4 +1,4 @@
-// Otome Forge: the love interest on stage. His face changes line by line: with his five faces painted (a ready
+// Otome Hearth: the love interest on stage. His face changes line by line: with his five faces painted (a ready
 // set only, while expressions are on) the two image layers crossfade, every face decoded ahead the moment he comes on
 // stage; a face not painted shows his portrait with the face as a labelled chip; without art he is his initials on his
 // accent colour with the face as an aura and the chip, so the change never rests on colour or a picture alone.

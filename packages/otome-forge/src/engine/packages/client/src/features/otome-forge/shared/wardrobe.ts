@@ -1,4 +1,4 @@
-// Otome Forge: the Wardrobe and the Album: their numbers and wire shapes
+// Otome Hearth: the Wardrobe and the Album: their numbers and wire shapes
 // Pure TypeScript shared by both bundles (S/routes/{items,wardrobe,album}.ts answer with these shapes). Everyone
 // starts in their base look (his setup portrait, her persona portrait); every other look is an item won on Wish, worn
 // once it is painted. A her-look5 names the his-look5 it pairs with as a couple set (SH/wish.ts `coupleWith`).
@@ -92,7 +92,7 @@ export interface LookView {
   story?: { key: string } | null;
   /** Her looks: the love interests already shown it, whose first Show paid its affection. */
   shownTo?: LiId[];
-  /** 0.21.0: won from Wish and not looked at yet (a dot by it until it is clicked). */
+  /** Won from Wish and not looked at yet (a dot by it until it is clicked). */
   new?: true;
   /**
    * #2583: the costume this look is (SH/costumes.ts). Until its first open has written its look, `name` is "" and it has
@@ -221,7 +221,7 @@ export interface ShowResult {
 
 /**
  * An image the Album keeps: a story CG once seen, a Memory's CG once painted, a couple set's pair portrait, a sticker,
- * (#2087) a Photo Shoot photo, (#2151) a Tarot card's painted picture or (0.36.0) a Kitty Cards kitten.
+ * (#2087) a Photo Shoot photo, (#2151) a Tarot card's painted picture or a Kitty Cards kitten.
  */
 export interface AlbumImage {
   key: string;
@@ -267,7 +267,7 @@ export interface AlbumCard {
 /** An owned Memory, Moment or Snapshot, with how far its story has been read (null: it has none, or not yet). */
 export interface AlbumMemory extends ItemView {
   read: "unread" | "in-progress" | "done" | null;
-  /** 0.21.0: won from Wish and not looked at yet (a dot by it until it is opened). */
+  /** Won from Wish and not looked at yet (a dot by it until it is opened). */
   new?: true;
 }
 
@@ -294,7 +294,7 @@ export interface AlbumView {
   /** #2151: the Tarot deck's drawn cards in Arcana order, then by love interest in cast order. */
   cards: AlbumCard[];
   /**
-   * 0.36.0: Kitty Cards' painted kittens, hers then the cast's, only those painted and cut out (GET /play's own, each
+   * Kitty Cards' painted kittens, hers then the cast's, only those painted and cut out (GET /play's own, each
    * with a `url`); `art` is `pending` while the Album's Repaint paints one again. None with images off.
    */
   kittens: KittenView[];

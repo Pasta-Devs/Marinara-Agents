@@ -1,5 +1,5 @@
 // Otome Hearth M4: a CG dresses each person in the look they wear now. The prompt describes the worn look's outfit
-// line. 0.36.5 (the maintainer's call): each person is ONE reference, the picture of the outfit they wear (the worn
+// line. The maintainer's call: each person is ONE reference, the picture of the outfit they wear (the worn
 // look, else their painted base look), and only while that outfit has no picture yet their card or persona avatar,
 // never the card's full-body sprite, with the outfit line dressing them. The cast's names resolve at paint time
 // (art/cg.ts resolveCast): ids, "you", titles, honorifics, surnames, accents.
@@ -22,7 +22,7 @@ const coat = { id: "coat", name: "Coat", outfitLine: "long black greatcoat", url
 const gown = { id: "gown", name: "Gown", outfitLine: "silver evening gown", url: "/api/global-gallery/file/gown.png" };
 const KAI_BASE = "/api/global-gallery/file/kai.png";
 const SOL_BASE = "/api/global-gallery/file/sol.png";
-// 0.36.5: each look is sent cut out of its backdrop, as the free cleanup saves it.
+// Each look is sent cut out of its backdrop, as the free cleanup saves it.
 const cut = (url: string) => `${url}.cut.png`;
 const cutouts = (...urls: string[]) =>
   Object.fromEntries(urls.map((url) => [url, { state: "ready", at: "2026-11-18T00:00:00.000Z", url: cut(url) }]));
@@ -126,8 +126,7 @@ test("an archetype alone in a look, with no card or portrait, sends the look lab
     units: [{ kind: "character", avatarPath: cut(coat.url), who: "Kai" }],
     labels: ["Kai"],
   });
-  // Not cut out yet, and no avatar to stand in: the uncut look, so he is still drawn as himself, and dressed by it
-  // (0.36.5).
+  // Not cut out yet, and no avatar to stand in: the uncut look, so he is still drawn as himself, and dressed by it.
   const [uncut] = cgSubjects(["Kai"], [{ ...archetype, cutouts: {} } as unknown as Unit], player());
   assert.deepEqual(uncut!.image, { kind: "character", avatarPath: coat.url, who: "Kai" });
   assert.equal(uncut!.person.outfitPictured, true);

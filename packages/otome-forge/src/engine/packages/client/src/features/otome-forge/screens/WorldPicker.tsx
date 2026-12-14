@@ -1,4 +1,4 @@
-// Otome Forge: the opening screen. The player's stories (open one, or delete it after typing its title) and the way
+// Otome Hearth: the opening screen. The player's stories (open one, or delete it after typing its title) and the way
 // into a new one. With no stories yet it is the title screen.
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";

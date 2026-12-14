@@ -1,4 +1,4 @@
-// Otome Forge's Caring message and Remind Me calendar (M6, server). A valid care line reaches P27 whatever debug
+// Otome Hearth's Caring message and Remind Me calendar (M6, server). A valid care line reaches P27 whatever debug
 // setting is on (#2586: the request's debugMode in the body or the query, DEBUG_AGENTS, a logger writing debug), and
 // the call still asks the Engine for no debug logging; "Keep it off the model" sends no line and makes no call; the
 // line must be exactly one of the protagonist's three templates or the request is a 400 that never quotes it; P27

@@ -1,5 +1,5 @@
-// Otome Forge: the Story screen. A rupture's banner first ("{name} is keeping {their} distance", with Make it right,
-// which plans or opens the repair chapter), the open stories (0.51.0: every story open to play, one under another,
+// Otome Hearth: the Story screen. A rupture's banner first ("{name} is keeping {their} distance", with Make it right,
+// which plans or opens the repair chapter), the open stories (every story open to play, one under another,
 // each with Continue: the chapter being read, and what Wish, the Wardrobe, the Album and Messages opened, a date and a
 // friend's hangout too; an older server's one chapter being read), the next main chapter ("Who walks with
 // you this chapter?": the server offers two Leads, the one least recently with her and the one with the ripest
@@ -12,7 +12,7 @@
 // Planning a chapter is one model call with Cancel while it runs, with something to do meanwhile: the story so far to
 // read while an arc is planned (#2040), the personality quiz while any other chapter is (#2174). A chapter already
 // planned opens with none, and so does his side, which is written with no model call.
-// 0.51.0: each way on at an arc's end first asks "How was that arc?" (SurveyDialog, SH/survey.ts): optional 1-to-5
+// Each way on at an arc's end first asks "How was that arc?" (SurveyDialog, SH/survey.ts): optional 1-to-5
 // ratings and open answers about the arc just finished, which the next arc is planned from.
 // #2591: End the Story, the epilogue and the ways on wait only while a main chapter is unfinished; a side story left
 // open never holds them back.
@@ -120,7 +120,7 @@ interface StoryHomeProps {
   runKey: string;
   view: RunView;
   onOpenChapter: (key: string) => void;
-  /** 0.51.0: a date still open plays on the date screen, not in the reader. */
+  /** A date still open plays on the date screen, not in the reader. */
   onOpenDate: (key: string) => void;
 }
 
@@ -177,12 +177,12 @@ export function StoryHome({ runKey, view, onOpenChapter, onOpenDate }: StoryHome
   const routes = Array.isArray(story.data.routes) ? story.data.routes : [];
   const repairs = Array.isArray(story.data.repairs) ? story.data.repairs : [];
   const prestige = Array.isArray(story.data.prestige) ? story.data.prestige : [];
-  // 0.23.0: each love interest's bond rank whose story is waiting (POST /runs/:run/bond/:li opens it).
+  // Each love interest's bond rank whose story is waiting (POST /runs/:run/bond/:li opens it).
   const bond = Array.isArray(story.data.bond) ? story.data.bond : [];
   // #2156: each love interest whose grievance with her stands (his repair carries the space it waits for).
   const held = new Set(repairs.flatMap((repair) => (repair.space ? [repair.li] : [])));
   const sides = Array.isArray(story.data.hisSides) ? story.data.hisSides : [];
-  // 0.51.0: every story open to play; null from an older server, which shows the one chapter being read instead.
+  // Every story open to play; null from an older server, which shows the one chapter being read instead.
   const open = Array.isArray(story.data.open) ? story.data.open : null;
   // A main chapter in progress is the one to continue; a route or repair chapter, and his side, has its own card.
   const mainReading = chapters.find((chapter) => chapter.state === "in-progress" && chapter.kind === "main") ?? null;
@@ -387,7 +387,7 @@ function ContinueCard({
 }
 
 /**
- * 0.51.0: where an item's own story came from, as its row in Open stories names it: a Memory, a Moment, or the Wardrobe
+ * Where an item's own story came from, as its row in Open stories names it: a Memory, a Moment, or the Wardrobe
  * for a look's first wear.
  */
 const itemSourceKey = (item: ItemKind) =>
@@ -400,7 +400,7 @@ const itemSourceKey = (item: ItemKind) =>
         : null;
 
 /**
- * 0.51.0: every story open to play (StoryView `open`), one under another, each with Continue: the first is the one to
+ * Every story open to play (StoryView `open`), one under another, each with Continue: the first is the one to
  * go on with (a main chapter when one is being read), and shows each scene's kind on its path. Nothing when none is open.
  */
 function OpenStories({
@@ -472,7 +472,7 @@ function OpenStories({
   );
 }
 
-/** A chapter's eyebrow in a list; `source` names it instead of its kind (0.51.0: an item's own story, by its item). */
+/** A chapter's eyebrow in a list; `source` names it instead of its kind (an item's own story, by its item). */
 function eyebrow(
   t: ReturnType<typeof useTranslation>["t"],
   entry: StoryChapterEntry,
@@ -546,7 +546,7 @@ function NodePath({
 
 /**
  * Each love interest's affection level (1–20, it only rises), as ten outer hearts for levels 1-10 and an inner heart in
- * each for a bond rank once his finale is read (0.23.0). At the last rank (#2025), prestige: three pips, progress toward
+ * each for a bond rank once his finale is read. At the last rank (#2025), prestige: three pips, progress toward
  * the next one, and a way to the extra story three of them unlock, while it waits to be written.
  */
 function Affection({
@@ -564,7 +564,7 @@ function Affection({
   images: RunView["world"]["images"];
   prestige: PrestigeEntry[];
   onPrestige: (entry: PrestigeEntry) => void;
-  /** 0.23.0: each love interest's bond rank whose story waits. */
+  /** Each love interest's bond rank whose story waits. */
   bondStories: BondEntry[];
   onBond: (entry: BondEntry) => void;
 }) {
@@ -577,7 +577,7 @@ function Affection({
       <ul className="of-affection-list">
         {lis.map((li) => {
           const accent = accentOf(li);
-          // 0.23.0: ten outer hearts for levels 1-10, and an inner heart in each for a bond rank once his finale is
+          // Ten outer hearts for levels 1-10, and an inner heart in each for a bond rank once his finale is
           // read (rank 11 is the first inner heart), so the row shows both ladders at a glance.
           const level = Math.max(1, Math.min(BOND_MAX_LEVEL, li.level));
           const outer = Math.min(MAX_LEVEL, level);
@@ -991,7 +991,7 @@ function StorySoFar({ runKey }: { runKey: string }) {
  */
 /**
  * The end of an arc (#1983): three ways on, each explained, and the cost before the tap. Breathing room and the
- * story going on plan the next arc; someone new first writes them, then the arc that brings them in. 0.51.0: each way
+ * story going on plan the next arc; someone new first writes them, then the arc that brings them in. Each way
  * first asks how the arc just finished was (SurveyDialog), and the answers go with the request that plans the next.
  */
 /**
@@ -1097,7 +1097,7 @@ function ArcChoiceCard({
   const [busy, setBusy] = useState<ArcChoice | null>(null);
   const [failed, setFailed] = useState<unknown>(null);
   const [arriving, setArriving] = useState(false);
-  // 0.51.0: the way on whose survey is open, and the survey itself. It is kept here, so a plan that fails still has
+  // The way on whose survey is open, and the survey itself. It is kept here, so a plan that fails still has
   // the answers for the next try, and Skip the survey empties it.
   const [asking, setAsking] = useState<ArcChoice | null>(null);
   const [survey, setSurvey] = useState<ArcSurvey>({});
@@ -1221,7 +1221,7 @@ const SURVEY_ANSWER_KEYS: Record<SurveyAnswer, string> = {
 };
 
 /**
- * 0.51.0: "How was that arc?", asked before the next arc is planned: the arc just finished, rated 1 to 5 part by part
+ * "How was that arc?", asked before the next arc is planned: the arc just finished, rated 1 to 5 part by part
  * and answered in the player's own words, every one optional. The sex scenes' questions show at explicit Heat alone and
  * the dark side's in Dark romance alone (surveyAsks). Each rating is setup's radio group (Pills), whose first choice
  * takes a rating back. Plan the arc goes on with the answers, Skip the survey with none, and closing it plans nothing.
@@ -1555,7 +1555,7 @@ const ARC_DIALOG_KEYS: Record<ArcTarget["kind"], { title: string; planning: stri
     planning: "ui.otomeForge.arcs.planningPrestige",
     locked: "ui.otomeForge.story.prestigeLocked",
   },
-  // 0.23.0: a bond rank's story, planned on the tap like the others.
+  // A bond rank's story, planned on the tap like the others.
   bond: {
     title: "ui.otomeForge.story.bondNew",
     planning: "ui.otomeForge.arcs.planningBond",
@@ -1714,7 +1714,7 @@ function Routes({
   onOpen: (route: RouteEntry) => void;
   onMakeItRight: (li: string) => void;
   sides: HisSideEntry[];
-  /** 0.24.5: each love interest's bond rank whose story waits, so his card says so past his finale. */
+  /** Each love interest's bond rank whose story waits, so his card says so past his finale. */
   bondStories: BondEntry[];
   /** The key being opened (usePlanChapter's `planning`), so a side's Read shows the wait. */
   planning: string | null;
@@ -1782,7 +1782,7 @@ function RouteCard({
   onOpen: () => void;
   onMakeItRight: () => void;
   sides: HisSideEntry[];
-  /** 0.24.5: his bond rank is reached and its story waits (GET /runs/:run/story `bond`). */
+  /** His bond rank is reached and its story waits (GET /runs/:run/story `bond`). */
   bondWaits: boolean;
   planning: string | null;
   onReadSide: (entry: HisSideEntry) => void;
@@ -1792,7 +1792,7 @@ function RouteCard({
   const accent = accentOf(li);
   const next = route.next;
   const values = pronounValues(li);
-  // 0.24.5: past his finale (no next stage) the route goes on in the bond ranks, 11-20, so the card names the next one,
+  // Past his finale (no next stage) the route goes on in the bond ranks, 11-20, so the card names the next one,
   // or the one whose story waits, and is complete only at the last rank (C/shared/bond.ts bondStepOf). It said
   // "complete" from the finale on, with ten ranks still ahead.
   const step = next ? null : bondStepOf(li.bond, bondWaits);

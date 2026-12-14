@@ -32,7 +32,7 @@ assert.deepEqual(SLP_BACKSTAGE_SECTIONS, [
   "ads",
   "content",
   "world",
-  // 0.3.5: Settings › Stir, now labelled Support desk; polyamory and drama moved to Storylines.
+  // Settings › Stir, now labelled Support desk; polyamory and drama moved to Storylines.
   "stir",
   "live",
   "engine",

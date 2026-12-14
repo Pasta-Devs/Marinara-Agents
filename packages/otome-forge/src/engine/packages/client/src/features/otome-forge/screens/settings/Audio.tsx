@@ -1,8 +1,8 @@
-// Otome Forge Settings → Audio: voiced dialogue (and everyone else), sound cues (#2585: sounds marked in the narration,
-// played as sound effects), generated music on an audio connection, the volumes and Mute. Saved on the story (POST
-// /runs/:run/audio/settings); the volumes and Mute apply while they move, so the player hears the level before saving.
-// Voices, sound cues, music and its connection change only once saved, so nothing is generated (or paid for) on a
-// setting the player never saved. Voices themselves are the Engine's: assigned in its TTS settings.
+// Otome Hearth Settings → Audio: voiced dialogue (and everyone else), sound cues (#2585: sounds marked in the
+// narration, played as sound effects), generated music on an audio connection, the volumes and Mute. Saved on the story
+// (POST /runs/:run/audio/settings); the volumes and Mute apply while they move, so the player hears the level before
+// saving. Voices, sound cues, music and its connection change only once saved, so nothing is generated (or paid for) on
+// a setting the player never saved. Voices themselves are the Engine's: assigned in its TTS settings.
 import { useEffect, useId, useRef, useState, type CSSProperties } from "react";
 import { useTranslation } from "react-i18next";
 import { useQueryClient } from "@tanstack/react-query";

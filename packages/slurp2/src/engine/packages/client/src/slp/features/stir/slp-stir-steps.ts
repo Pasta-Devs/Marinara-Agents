@@ -64,7 +64,7 @@ export function slpStirStepOf(action: SlpActionName, form: Form): Record<string,
     }
     case "run-audience":
       return {};
-    // 0.3.11: bonds and drama packs are plays too.
+    // Bonds and drama packs are plays too.
     case "set-bond":
       return two?.length === 2 && form.kind
         ? {
@@ -107,7 +107,7 @@ export function slpStirStepOf(action: SlpActionName, form: Form): Record<string,
       const days = Number(form.days ?? 1);
       return name ? { name, ...(text ? { guidance: text } : {}), days } : null;
     }
-    // The Support desk (0.3.5, docs/SUPPORT-DESK.md).
+    // The Support desk (docs/SUPPORT-DESK.md).
     case "grant-perk": {
       if (!one || !form.perk) return null;
       if (form.perk === "badge") return form.badge ? { accountId: one, perk: "badge", badge: form.badge } : null;

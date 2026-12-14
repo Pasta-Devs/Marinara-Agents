@@ -277,7 +277,7 @@ const otomeForgeOwnedSourcePaths = [
   "packages/client/src/features/otome-forge",
   "packages/server/src/services/otome-forge",
 ];
-// 0.35.0: Kitty Cards' 20 pre-made kittens, one per colour and value (C/lib/kitty-cards.ts kittyCardUrl).
+// Kitty Cards' 20 pre-made kittens, one per colour and value (C/lib/kitty-cards.ts kittyCardUrl).
 const otomeForgeServedAssetPaths = ["rose", "sky", "lemon", "mint"].flatMap((colour) =>
   [1, 2, 3, 4, 5].map((value) => `kitty/${colour}-${value}.webp`),
 );
@@ -285,6 +285,8 @@ const otomeForgeServedAssetPaths = ["rose", "sky", "lemon", "mint"].flatMap((col
 // `@forge-kit/<module>.mjs`. Package sources are copied into a temporary build root, so a relative import out of it
 // cannot resolve; both bundles alias the name instead. The gates and source capture skip files outside the build root.
 const forgeKitRoot = join(repoRoot, "sources/forge-kit");
+// The helper kit: typed, Node-free readers any package may import as `@helper-kit/<module>`, aliased the same way.
+const helperKitRoot = join(repoRoot, "sources/helper-kit");
 // Package clients use the Engine's stores, services and components through `__MARINARA_HOST__` (capability API 1.341):
 // every feature build stacks these adapters over the vendored modules, so no client bundles a copy that keeps its own
 // state (#1478: the UI store copy reset Engine settings; #1487). scripts/client-host-gates.mjs holds each bundle to it.
@@ -596,7 +598,7 @@ const features = [
     // package-asset content types, so the route 404s it whatever the manifest declares. The coin
     // is inlined as a data URI in SlurpCoin.tsx instead, from the same file kept as source.
     // The UI catalogs other than English are served as package assets and fetched on demand, so
-    // client.js carries one language instead of four (slp-client-entry.tsx, 0.3.6).
+    // client.js carries one language instead of four (slp-client-entry.tsx).
     assetPaths: ["slurp2-logo.png", "slurp2agent.png", ...slurp2ServedAssetPaths],
     contributions: {
       slots: ["home-browser-tab"],
@@ -941,7 +943,7 @@ const features = [
   },
   {
     id: "otome-forge",
-    version: "0.76.1",
+    version: "0.76.3",
     minEngineVersion: "2.5.1",
     // The browser tab's openConnection prop and the debugMode field of /generate/raw arrived in capability API 1.386.
     capabilityApi: Object.freeze({ major: 1, minor: 386 }),
@@ -953,7 +955,7 @@ const features = [
     category: "misc",
     kind: ["agent"],
     modes: ["conversation", "roleplay", "game"],
-    // 0.34.0: `network` for the Engine's haptics (api.runtime.integrations.haptics, Capability API 1.341).
+    // `network` for the Engine's haptics (api.runtime.integrations.haptics, Capability API 1.341).
     permissions: ["network", "routes", "storage", "ui"],
     serverImport: "packages/server/src/services/otome-forge/server-entry.ts",
     serverEntry: true,
@@ -1199,7 +1201,7 @@ export async function selfCheck() {
         js: "import { createRequire as __createRequire } from 'node:module'; const require = __createRequire(import.meta.url);",
       },
       external: HOST_SERVER_EXTERNALS,
-      alias: { "@marinara-engine/shared": sharedBundleEntry, "@forge-kit": forgeKitRoot },
+      alias: { "@marinara-engine/shared": sharedBundleEntry, "@forge-kit": forgeKitRoot, "@helper-kit": helperKitRoot },
       nodePaths: engineNodePath.split(delimiter),
       metafile: true,
       outfile: output,
@@ -1284,7 +1286,7 @@ async function bundleClientEntry(feature, entry, output, metafilePath, buildRoot
       "import.meta.env.PROD": "true",
       "import.meta.env.MODE": '"production"',
     },
-    alias: { "@marinara-engine/shared": sharedBundleEntry, "@forge-kit": forgeKitRoot },
+    alias: { "@marinara-engine/shared": sharedBundleEntry, "@forge-kit": forgeKitRoot, "@helper-kit": helperKitRoot },
     nodePaths: engineNodePath.split(delimiter),
     metafile: true,
     outfile: output,

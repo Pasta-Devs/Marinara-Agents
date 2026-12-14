@@ -180,7 +180,7 @@ test("a main chapter has at most one climax; two alike in a row force the other;
   assert.ok(typeof ok === "object", String(ok));
   assert.equal(ok.nodes[5]!.kind, "closer");
   assert.ok(typeof normalizeChapterPlan(planReply() as never, planContext()) === "object", "a Confrontation still");
-  // At most one climax, of either kind, near the end; a chapter may have none (0.19.1), even when a kind is forced.
+  // At most one climax, of either kind, near the end; a chapter may have none, even when a kind is forced.
   const both = closerPlanReply();
   both.nodes[4] = { ...both.nodes[4], kind: "confrontation" };
   assert.match(String(normalizeChapterPlan(both as never, planContext())), /at most one climax node/);

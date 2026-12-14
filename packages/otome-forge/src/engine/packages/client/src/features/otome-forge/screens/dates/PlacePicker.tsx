@@ -1,4 +1,4 @@
-// Otome Forge: Date Night's places. A radio group of cards, each in its scene's gradient (no image needed), plus
+// Otome Hearth: Date Night's places. A radio group of cards, each in its scene's gradient (no image needed), plus
 // "Let {name} choose". The planner adapts the place to the world and names it in the world's language. After them come
 // the places the story has painted (world.places with ready art), each over its own picture: the date goes there
 // under the name the story gave it. The Photo Shoot (#2087) offers only those (`storyOnly`).

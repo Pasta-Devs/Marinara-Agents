@@ -1,5 +1,5 @@
-// Otome Forge: music, voices and sound cues, through the Engine's own player (`services.audio.createPlayer()`) and voice
-// service (`services.tts.ttsService`), as Gacha Forge's audio client does it.
+// Otome Hearth: music, voices and sound cues, through the Engine's own player (`services.audio.createPlayer()`) and
+// voice service (`services.tts.ttsService`), as Gacha Forge's audio client does it.
 // - Music: the cue's generated track when this story has one, otherwise a stock track from the Engine's library (#2636:
 //   lib/audio.ts stockMusic goes through every track that fits the cue, and changes track when the cue does). With
 //   "Generate music" on, a cue without a track is made once on the audio connection: Otome's brief (POST
@@ -12,7 +12,7 @@
 //   generated while generation is off, muted or silent as saved: Settings → Audio's unsaved preview of Mute and the
 //   volumes changes only what is heard. A chapter's theme is held with its chapter: its saved track plays wherever it is
 //   held (the reader, the Album's Soundtrack), never a chosen music folder in its place, and a new one is made only
-//   while chapter themes are on. 0.44.0: Home's music is the Album → Soundtrack row the player chose for it (a mood, or
+//   while chapter themes are on. Home's music is the Album → Soundtrack row the player chose for it (a mood, or
 //   a chapter's saved theme), Home's own otherwise.
 // - Voices: the kit's voice picking over the Engine's TTS settings (explicit assignments win, and anyone outside the
 //   cast takes the voice assigned to their name, lib/audio.ts lineVoice; the protagonist uses her persona's voice or
@@ -426,7 +426,7 @@ export class OtomeAudioController {
       if (held !== undefined) return held;
     }
     if (this.baseCue !== "home") return this.baseCue;
-    // 0.44.0: the Album → Soundtrack row chosen for Home, as the Album plays it.
+    // The Album → Soundtrack row chosen for Home, as the Album plays it.
     const { homeCue, homeTrack } = this.saved;
     if (homeTrack) return { chapterKey: homeCue.slice(chapterMusicCue("").length), mood: "home", track: homeTrack };
     return (MUSIC_MOODS as readonly string[]).includes(homeCue) ? (homeCue as MusicMood) : "home";

@@ -504,7 +504,7 @@ export function SlpCreatorImagesSection({ creator, active }: SlpCreatorSettingsS
         </select>
       </Field>
       {creator.sourceAccountId && settings && (
-        // 0.3.5 (player report): a model that learned a known character draws them from the name.
+        // Player report: a model that learned a known character draws them from the name.
         <Toggle
           settingKey="creatorImageNames"
           label={t("ui.slurp.settings.creators.imageName", { defaultValue: "The image model knows this character" })}
@@ -649,7 +649,7 @@ export function SlpCreatorDangerSection({ creator, onClose }: SlpCreatorSettings
       });
       if (!confirmed) return;
       // Awaited, not per-call `mutate` callbacks: the list refetch removes this Creator and unmounts
-      // this section before they ran, so the toast never showed and the modal spun (0.3.0 report B).
+      // this section before they ran, so the toast never showed and the modal spun (report B).
       await deleteCreator.mutateAsync(creator.id);
       toast.success(t("ui.slurp.settings.creators.deleted", { name: creator.displayName }));
       onClose();

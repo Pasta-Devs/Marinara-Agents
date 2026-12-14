@@ -1,4 +1,4 @@
-// Otome Forge: Rough day. One of his comfort lines, written in advance (warmth, rest, food, company; never advice), so
+// Otome Hearth: Rough day. One of his comfort lines, written in advance (warmth, rest, food, company; never advice), so
 // nothing asks the model. Play reads it aloud in his voice (the story's voice picking) with no cache key: comfort lines
 // stand in for the care note on a tracked day, so their audio never lands in the Engine's audio cache.
 // #2587: on a day the period tracker marks, the window also holds the caring message's part: what a press sends, in

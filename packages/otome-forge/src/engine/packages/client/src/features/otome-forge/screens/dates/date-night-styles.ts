@@ -1,4 +1,4 @@
-// Otome Forge: Date Night's rules for the one stylesheet (theme/styles.ts lists DATE_NIGHT_RULES with the others)
+// Otome Hearth: Date Night's rules for the one stylesheet (theme/styles.ts lists DATE_NIGHT_RULES with the others)
 // Scoped under `.of-root`, on the look's tokens. Places wear their scene's mood gradient (`.of-mood`, READER_RULES),
 // so the screen needs no image; a place the story painted wears its picture over it. The cards are `.of-date-place`,
 // apart from `.of-place` (the reader's painted backdrop layer). Layout is one column at phone width (390 px): two place cards a row, the two looks
@@ -68,6 +68,11 @@ ${R} .of-places-story { grid-column: 1 / -1; margin: 6px 2px 0; }
 ${R} .of-place-icon {
   display: grid; place-items: center; width: 38px; height: 38px; border-radius: 50%; margin-bottom: auto;
   color: var(--of-champagne-text);
+}
+/* A story can have hundreds of places. Their icons skip the glass blur and take its solid surface, because each blur
+   costs WebKit a graphics layer: 400 of them reloaded the page on an iPhone. */
+${R} .of-date-place[data-place="story"] .of-place-icon {
+  -webkit-backdrop-filter: none; backdrop-filter: none; background: var(--of-surface-solid);
 }
 ${R} .of-place-name {
   font-family: var(--of-font-display); font-weight: 600; font-size: 1.12rem; line-height: 1.08; overflow-wrap: anywhere;

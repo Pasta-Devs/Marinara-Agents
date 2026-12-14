@@ -1,5 +1,5 @@
-// Otome Forge: the one stylesheet (frame, panels, controls), scoped under `.of-root`
-// client-entry.tsx injects it as one <style> while an Otome Forge element is on the page. The look comes from
+// Otome Hearth: the one stylesheet (frame, panels, controls), scoped under `.of-root`
+// client-entry.tsx injects it as one <style> while an Otome Hearth element is on the page. The look comes from
 // `.of-root[data-look]` (tokens.ts); the stage sizes itself from the panel the Engine gives it (container queries), not
 // from the window, because the Engine may show its sidebar beside the tab. Motion is calm (400–700 ms) and all of it
 // stops under prefers-reduced-motion or the Engine's "Reduce Ambient Animations & Effects" (reducedRules).

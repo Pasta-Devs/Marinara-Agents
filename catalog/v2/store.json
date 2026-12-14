@@ -233,6 +233,13 @@
       "bannerPath": "../../store/banners/poker.webp",
       "bannerSmallPath": "../../store/banners/poker-1200.webp"
     },
+    "procedural-music": {
+      "section": "media",
+      "tagline": "A soundtrack that plays itself.",
+      "iconPath": "../../store/icons/procedural-music.webp",
+      "bannerPath": "../../store/banners/procedural-music.webp",
+      "bannerSmallPath": "../../store/banners/procedural-music-1200.webp"
+    },
     "prose-guardian": {
       "section": "writing",
       "tagline": "Removes repetition and banned words.",

@@ -1,4 +1,4 @@
-// Otome Forge: the figure on Home (layer L2). His cut-out when the server has made one, else his uncut look under a
+// Otome Hearth: the figure on Home (layer L2). His cut-out when the server has made one, else his uncut look under a
 // slow pan with soft edges, else his initials on his accent colour (an image that fails to load steps down the same
 // way); the player the same way (a painted look, then her
 // persona avatar in a cameo, then initials). Three wrappers move it: parallax (20 px at most, from the pointer),

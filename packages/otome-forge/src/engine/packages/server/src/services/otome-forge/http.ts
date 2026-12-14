@@ -1,4 +1,4 @@
-// Otome Forge: route plumbing under /api/otome-forge
+// Otome Hearth: route plumbing under /api/otome-forge
 // Errors go out as { error, code? }. The client shows `code`, localized as ui.otomeForge.errors.<code>; `error` is
 // English for logs and Debug only. A 502 `provider` (#2594, S/generation.ts) adds `provider`: the connection that
 // failed and the provider's own reason, which the player reads; it is logged here as it was before it had a code. A
@@ -150,7 +150,7 @@ export interface RouteDeps {
    * beat written, a replaced beat's CG released. Without it nothing is painted.
    */
   art?: OtomeArt;
-  /** 0.34.0: the toys, through the Engine's Intiface connection (S/haptics.ts); without it nothing is played. */
+  /** The toys, through the Engine's Intiface connection (S/haptics.ts); without it nothing is played. */
   haptics?: OtomeHaptics;
 }
 

@@ -1,4 +1,4 @@
-// Otome Forge: the Engine's connections, characters, personas and lorebooks, for setup and Settings (Story Writer's
+// Otome Hearth: the Engine's connections, characters, personas and lorebooks, for setup and Settings (Story Writer's
 // pattern)
 // Rows are read defensively: the Engine stores flags as "true"/"false" strings, and older routes return arrays where
 // newer ones page. Characters are paged until `hasMore` clears.

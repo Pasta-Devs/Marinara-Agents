@@ -44,7 +44,7 @@ import { slurpWeightedPick } from "./slp-weighted.js";
  * they usually are, doing something unremarkable, by themselves and fine about it.
 
  */
-// 0.2.75: the pools grew. With six places at these weights, seven Creators posting in one evening
+// The pools grew. With six places at these weights, seven Creators posting in one evening
 // shared "somewhere other than where this creator usually posts from" in 7 of 14 posts, so the
 // most common entries lost weight to the new ones.
 const PLACE_WEIGHTS = [16, 5, 12, 9, 18, 12, 8, 5, 5, 4, 6, 4, 7, 5] as const;

@@ -1,4 +1,4 @@
-// Otome Forge: chat stickers (#2044). The picker offers the protagonist's five (painted for the run with images on,
+// Otome Hearth: chat stickers (#2044). The picker offers the protagonist's five (painted for the run with images on,
 // else the built-in set) and, with images on, his painted ones (S/art/stickers.ts sendableStickers offers P17 the
 // same; #2477: a friend's in their thread). In the group chat (#2477) it offers every sticker she has, each owner's
 // painted ones under their name (S/art/stickers.ts groupSendable). A bubble shows a sticker by its id from the run

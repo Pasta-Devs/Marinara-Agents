@@ -1,5 +1,5 @@
 /**
- * Post jobs (slurp2 0.4.6): the niche weighs the job, the main niche keeps at most half of the
+ * Post jobs: the niche weighs the job, the main niche keeps at most half of the
  * last 8 posts, a Creator never repeats one of the last 3 jobs, and jobs never touch spice.
  */
 import assert from "node:assert/strict";

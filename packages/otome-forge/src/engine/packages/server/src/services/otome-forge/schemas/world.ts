@@ -1,4 +1,4 @@
-// Otome Forge: the `${R}:world` document (premise, mystery, web, content, images, connections, forge steps)
+// Otome Hearth: the `${R}:world` document (premise, mystery, web, content, images, connections, forge steps)
 // The mystery's truth and pieces and the web's secrets are the hidden story: toWorldView strips them before anything
 // reaches the client. `audio` and `places` are read here so every normalized write keeps them; S/art and
 // S/audio write them. `phoneDaily` (#2044) is S/phone/daily.ts's quota, and stays on the server too.
@@ -198,6 +198,22 @@ function normalizePlaces(data: unknown): World["places"] {
     if (parsed.success) places[slug] = parsed.data;
   }
   return places;
+}
+
+/**
+ * Room in `places`, a copy the caller writes, for one place it is about to add: true when there is room already. At
+ * PLACES_MAX the oldest place (recorded first) that `keep` does not name is dropped, an unpainted one before a
+ * painted one, so a full world keeps its newest places and the paid pictures it can. False when every place is kept:
+ * then nothing may be added. S/art/places.ts and S/minigames/date-night.ts add places through it; a dropped place is
+ * recorded again, and painted, the next time a scene is there.
+ */
+export function makeRoom(places: World["places"], keep: (key: string) => boolean): boolean {
+  if (Object.keys(places).length < PLACES_MAX) return true;
+  const free = Object.keys(places).filter((key) => !keep(key));
+  const oldest = free.find((key) => places[key]?.art?.state !== "ready") ?? free[0];
+  if (oldest === undefined) return false;
+  delete places[oldest];
+  return true;
 }
 
 const defaultWorld = (): World => ({

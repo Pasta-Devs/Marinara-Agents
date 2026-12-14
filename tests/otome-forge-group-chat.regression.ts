@@ -515,7 +515,7 @@ test("P17g's parser: speakers by name, the repair turn for the protagonist, a st
     normalizeGroupReply({ messages }, { player: "Ines", members: speakers, yours }, { squabble });
   assert.match(read([{ speaker: "Ines", text: "Fine." }]) as string, /^a message was written as Ines/);
   assert.match(read([{ speaker: "Kai", text: "Hm.\nInes: fine" }]) as string, /^a message was written as Ines/);
-  // 0.36.8 (#2394): an emoticon after her name is his message to her, not a line written as her.
+  // #2394: an emoticon after her name is his message to her, not a line written as her.
   assert.deepEqual(read([{ speaker: "Kai", text: "ines :(" }]), { messages: [{ li: KAI, text: "ines :(" }] });
   assert.match(read([{ speaker: "Noor", text: "Hello." }]) as string, /"Noor" is not in the group chat/);
   assert.match(read([{ text: "Hello." }]) as string, /names no speaker/);
@@ -666,10 +666,10 @@ test("P17g: the plural rules, the knowledge line, each member's card, ties witho
     "Nothing happens in the story because of this conversation",
     "Everyone in the group reads everything said here",
     "CONTENT CONTRACT",
-    // 0.29.0: nobody echoes her words, and each texts like a person, not a novel.
+    // Nobody echoes her words, and each texts like a person, not a novel.
     "Nobody parrots or echoes what Ines wrote",
     "Each of them texts the way a real person texts: plain, everyday words",
-    // 0.36.8 (#2394): the thread reads like a chat, and stickers go out the way people send them in one.
+    // #2394: the thread reads like a chat, and stickers go out the way people send them in one.
     "- Whatever carries these messages, they read like a chat, as far as it fits the one writing",
     "CAPS to scream when excited, angry or flustered",
     "the way people do in a group chat: to react, tease, sulk or answer without words. At most one sticker from each",
@@ -1039,7 +1039,7 @@ test("Close and remember in the group: P18g, one session with its members, no af
   try {
     const closed = await within(t.call("POST", close), "the close's answer");
     assert.equal(closed.status, 200, JSON.stringify(closed.body));
-    // 0.47.1: accepted at once, and remembered by the background lane's job.
+    // Accepted at once, and remembered by the background lane's job.
     assert.deepEqual(closed.body, { remembering: true, start: 0 });
     assert.deepEqual((await t.call("GET", list)).body.group.closing, {});
     // Noor joins before the job runs: the close keeps the members it was accepted with.

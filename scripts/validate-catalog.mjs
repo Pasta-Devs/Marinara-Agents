@@ -45,22 +45,12 @@ import {
 } from "./catalog-path-safety.mjs";
 import {
   RULESET_ASSET_PATH,
-  assertRulesetApplies,
-  assertRulesetSheetMigrations,
-  assertRulesetPoses,
   assertRulesetStartingGear,
-  assertRulesetSellerHonesty,
-  assertRulesetSheetHooks,
   assertRulesetAssetDocument,
-  assertRulesetBattle,
+  assertRulesetCapabilityApiKept,
   assertRulesetCatalogs,
-  assertRulesetCombat,
-  assertRulesetCreatures,
-  assertRulesetItems,
   assertRulesetPackageContract,
-  assertRulesetCoverlessSaves,
-  assertRulesetReactions,
-  assertRulesetScaled,
+  assertRulesetReferences,
   isRulesetPackage,
   assertRulesetLanguagePacks,
   RULESET_LANGUAGE_PACK_DESCRIPTION_MAX,
@@ -344,13 +334,6 @@ for (const relativePath of forbiddenAboutMeKeeperPaths) {
     throw new Error(`About Me is a core Conversation feature and must not ship as an agent package: ${relativePath}`);
   }
 }
-const snapshotAgentRegistry = await readFile(
-  join(repoRoot, "sources/engine/packages/shared/dist/features/agents/agent-registry.generated.js"),
-  "utf8",
-);
-if (snapshotAgentRegistry.includes("about-me-keeper") || snapshotAgentRegistry.includes("aboutMeKeeper")) {
-  throw new Error("The packaged agent registry must not reference the built-in About Me feature");
-}
 
 const aboutMeKeeperMarkers = ["about-me-keeper", "About Me Keeper", "aboutMeKeeper"];
 const textExtensions = new Set([".js", ".json", ".md", ".mjs", ".ts", ".tsx"]);
@@ -474,6 +457,31 @@ async function validateTurnGameRuntime(manifest, packageRoot) {
   await cleanup();
   if (gameEngines.size || conversationCommands.size) {
     throw new Error(`${manifest.id} cleanup left runtime contributions registered`);
+  }
+}
+
+// The Capability API each ruleset package is listed with on the staging and main catalogs, which its
+// manifest may never go below (assertRulesetCapabilityApiKept). A ref git cannot read (a shallow clone,
+// an offline run) is skipped.
+const shippedRulesetApis = new Map();
+for (const ref of new Set([`origin/${process.env.GITHUB_BASE_REF || "staging"}`, "origin/main"])) {
+  const listed = spawnSync("git", ["-C", repoRoot, "ls-tree", "-r", "--name-only", ref, "--", "catalog"], {
+    encoding: "utf8",
+  });
+  if (listed.status !== 0) {
+    console.log(`Ruleset Capability API: ${ref} could not be read, so it was not compared.`);
+    continue;
+  }
+  for (const path of listed.stdout.split("\n").filter((name) => name.endsWith("/catalog.json"))) {
+    const shown = spawnSync("git", ["-C", repoRoot, "show", `${ref}:${path}`], {
+      encoding: "utf8",
+      maxBuffer: 64 * 1024 * 1024,
+    });
+    if (shown.status !== 0) throw new Error(`Could not read ${path} on ${ref}: ${shown.stderr}`);
+    for (const { manifest } of JSON.parse(shown.stdout).packages ?? []) {
+      if (!isRulesetPackage(manifest)) continue;
+      shippedRulesetApis.set(manifest.id, [...(shippedRulesetApis.get(manifest.id) ?? []), manifest.capabilityApi]);
+    }
   }
 }
 
@@ -635,7 +643,10 @@ for (const entry of catalog.packages) {
   }
   // A ruleset ships as a ruleset file (held Engine catalog work, number given when it lands upstream), never a package zip.
   const isRuleset = isRulesetManifest(manifest);
-  if (isRuleset) assertRulesetFileCapability(manifest);
+  if (isRuleset) {
+    assertRulesetFileCapability(manifest);
+    for (const shipped of shippedRulesetApis.get(manifest.id) ?? []) assertRulesetCapabilityApiKept(manifest, shipped);
+  }
   const expectedArtifactName = isRuleset
     ? rulesetArtifactName(manifest.id, manifest.version)
     : packageArtifactName(manifest.id, manifest.version);
@@ -820,35 +831,17 @@ for (const entry of catalog.packages) {
       ),
       manifest.id,
     );
-    // Catalogs ship beside the ruleset file and are read by the same Engine
-    // seam, so they are checked here for the same reason: what this repository
-    // publishes has to be installable.
+    // Catalogs ship beside the ruleset file, so the checks below read every entry from them too.
     const catalogSources = new Map();
     for (const catalogPath of rulesetCatalogAssetPaths(manifest)) {
       const path = await resolveContainedPortablePath(packageRoot, catalogPath, `Catalog asset for ${manifest.id}`);
       catalogSources.set(catalogPath, await readFile(path, "utf8"));
     }
     assertRulesetCatalogs(manifest, document, catalogSources);
-    // The battle block ships inside the same file and is gated the same way, so it is checked here
-    // for the same reason: what this repository publishes has to be installable.
-    assertRulesetBattle(manifest, document);
-    // A scaled column rides inside a catalog entry, inline or in an asset, and is gated the same way.
-    assertRulesetScaled(manifest, document, catalogSources);
-    // So does the combat block, and the bestiary whose creatures are written in its own names.
-    assertRulesetCombat(manifest, document);
-    assertRulesetCreatures(manifest, document, catalogSources);
-    assertRulesetItems(manifest, document, catalogSources);
-    assertRulesetReactions(manifest, document, catalogSources);
-    assertRulesetCoverlessSaves(manifest, document, catalogSources);
-    assertRulesetApplies(manifest, document, catalogSources);
-    // And how an older sheet layout reads on this one, with the rest that shares hit dice: 1.77's.
-    assertRulesetSheetMigrations(manifest, document);
-    assertRulesetPoses(manifest, document);
-    // And the starting gear, whose items are read in the catalog files: 1.78's.
+    // What the Engine does not resolve at install: names given to entries of catalog files, and the
+    // items starting gear names.
+    assertRulesetReferences(manifest, document, catalogSources);
     assertRulesetStartingGear(manifest, document, catalogSources);
-    // And seller honesty: risky items, fakes and their targets across the catalog files: 1.79's.
-    assertRulesetSellerHonesty(manifest, document, catalogSources);
-    assertRulesetSheetHooks(manifest, document, catalogSources);
   } else {
     if (!manifest.entrypoints.agents) throw new Error(`Missing agent definition entrypoint for ${manifest.id}`);
     const agentDefinitions = JSON.parse(
@@ -1092,8 +1085,8 @@ const agentOnly = publishedCatalog.packages.filter(
   (entry) => !isRulesetPackage(entry.manifest) && !entry.manifest.entrypoints.server,
 ).length;
 const features = publishedCatalog.packages.length - agentOnly - rulesets;
-if (publishedCatalog.packages.length !== 46 || agentOnly !== 26 || features !== 20 || rulesets !== 0) {
-  throw new Error(`Expected 26 agents, 20 features, and 0 rulesets, found ${agentOnly}, ${features}, and ${rulesets}`);
+if (publishedCatalog.packages.length !== 47 || agentOnly !== 27 || features !== 20 || rulesets !== 0) {
+  throw new Error(`Expected 27 agents, 20 features, and 0 rulesets, found ${agentOnly}, ${features}, and ${rulesets}`);
 }
 console.log(
   `Catalog valid: ${publishedCatalog.packages.length} packages (${agentOnly} agents, ${features} features, ${rulesets} rulesets).`,

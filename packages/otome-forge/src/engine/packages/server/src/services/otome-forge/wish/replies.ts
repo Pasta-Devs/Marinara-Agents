@@ -1,4 +1,4 @@
-// Otome Forge: what P20, the banner plan, sends back, and how a banner is written from it
+// Otome Hearth: what P20, the banner plan, sends back, and how a banner is written from it
 // One structured call per banner, when the banner is created (Wish open); the prompt is in
 // S/prompts.ts. normalizeBannerPlan reads the reply as the banner (love interests named by id or by name, every text
 // clipped to its document's limit) or names what is wrong for the repair turn. Pulls never call a model.

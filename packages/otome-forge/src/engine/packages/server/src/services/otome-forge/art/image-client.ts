@@ -1,4 +1,4 @@
-// Otome Forge: painting over loopback
+// Otome Hearth: painting over loopback
 // A port of Gacha Forge's forgeLegacyImageClient (server.mjs, around offset 185975), reduced to what setup paints. The
 // Engine has no server image API that takes a connection id, so the server calls its own HTTP routes on 127.0.0.1:
 // POST /api/characters/avatar-generation paints (with debugMode, so the Engine logs the prompt in debug mode), and
@@ -136,12 +136,12 @@ export interface ImageRequest {
    * alone, never the outfit or place pictures after them, which it would read as more people.
    */
   characters?: number;
-  /** 0.50.0: NovelAI V4+ captions, one per person (only where promptWriter reported the connection takes them). */
+  /** NovelAI V4+ captions, one per person (only where promptWriter reported the connection takes them). */
   characterPrompts?: CharacterCaption[];
 }
 
 /**
- * 0.50.0: what a key image's prompt writer gets from the Engine for an image connection (S/prompts.ts
+ * What a key image's prompt writer gets from the Engine for an image connection (S/prompts.ts
  * cgWriterMessages): the Illustrator's Illustration mode whole (null while it is not installed, or on an Engine before
  * GET /api/characters/avatar-generation/prompt-writer), how many NovelAI captions the connection takes (0: none), and
  * the connection's Image prompting instructions whole.
@@ -223,7 +223,7 @@ export interface ImageClient {
   novelAi?(connectionId: string): Promise<boolean>;
   /** #2654: the connection draws real alpha from NovelAI's transparency tags (drawsAlphaFromTags); false when unread. */
   transparencyTags?(connectionId: string): Promise<boolean>;
-  /** 0.50.0: the Engine's guidance for a key image's prompt writer (PromptWriterGuide); never throws. */
+  /** The Engine's guidance for a key image's prompt writer (PromptWriterGuide); never throws. */
   promptWriter?(connectionId: string): Promise<PromptWriterGuide>;
   /** The Engine's image style profiles and its default, for the picker (empty when they cannot be read). */
   styleProfiles?(): Promise<{ defaultProfileId: string; profiles: StyleProfileOption[] }>;
@@ -484,7 +484,7 @@ export function createImageClient({
       characterPrompts,
     }) {
       // #2465: every prompt here names what people wear, so on NovelAI the prompt dresses them rather than the
-      // reference (the Engine's preferReferenceOutfit, which an Engine before it ignores). 0.47.2: NovelAI got only the
+      // reference (the Engine's preferReferenceOutfit, which an Engine before it ignores). NovelAI got only the
       // picture's focus, and drew everyone in a picture of two with that one face; V5 tells several character
       // references apart, so it gets one per person in the picture, as NovelAI's own client
       // sends them.

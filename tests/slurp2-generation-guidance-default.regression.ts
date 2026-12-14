@@ -60,7 +60,7 @@ assert.equal(
   "Slurp settings and server spice levels must match exactly, or the level picker cannot tell which one is active",
 );
 
-// Since 0.3.17 the shipped default is the house style. It names no spice level: the level and the
+// The shipped default is the house style. It names no spice level: the level and the
 // Language choice reach the prompt as their own lines. The three old levels stay so an install that
 // still holds one can be recognised and migrated. Every level is adult-first; they differ only in
 // how explicit they let the posts get.
@@ -93,7 +93,7 @@ assert.doesNotMatch(serverPresets, /normallly/u);
 assert.match(serverPresets, /\n  steamy:\s+"[^"]*tits, nipples, ass, pussy, clit, cock, balls, cum/u);
 assert.match(serverPresets, /\n  explicit:\s+"[^"]*tits, nipples, ass, pussy, clit, cock, balls, cum/u);
 assert.doesNotMatch(serverPresets, /\n  mild:\s+"[^"]*tits, nipples, ass/u);
-// Since 0.2.9 both image defaults follow the post's own explicitness instead of carrying a word list.
+// Both image defaults follow the post's own explicitness instead of carrying a word list.
 assert.match(
   SLP_CREATOR_DEFAULT_IMAGE_GENERATION_PROMPT,
   /Add nudity, explicit anatomy, or sexual activity only when the post or an explicit trusted instruction already requires it\./u,

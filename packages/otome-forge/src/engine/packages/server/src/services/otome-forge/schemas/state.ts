@@ -1,27 +1,27 @@
-// Otome Forge: the `${R}:state` document (Starlight and each love interest's points and stage), and the RunView
+// Otome Hearth: the `${R}:state` document (Starlight and each love interest's points and stage), and the RunView
 // Later features add their own fields here, each with a default, so older states keep reading: `home`,
 // `pity`, `owned`, `selector` and `pulls` (S/wish/pull.ts writes them, in the same write as the Starlight they cost).
 // Each love interest's `tellsLearned`, the plush shelf (`owned.plush`), each love interest's newest Claw Machine
 // rounds (`claw.rounds`) and the newest paid Read Him sets (`readHim.paid`).
 // The period tracker and caring messages never reach a server document.
-// 0.5.0 (#1945): each love interest's notebook (`known`, what they know about the protagonist) and the newest paid
+// #1945: each love interest's notebook (`known`, what they know about the protagonist) and the newest paid
 // Read Me sets (`readMe.paid`), written in the same write.
-// 0.9.0 (#2128): the Shop's gifts and figurines (`owned.gifts`, `owned.figurines`) and the newest purchases by request
+// #2128: the Shop's gifts and figurines (`owned.gifts`, `owned.figurines`) and the newest purchases by request
 // id (`purchases`), written in the same write as the Starlight they cost (S/routes/shop.ts).
-// 0.11.0 (#2151): the newest paid Tarot night readings (`tarot.paid`), written in the same write as their pay.
-// 0.15.0 (#2155): each love interest's big moment of each story arc his side may retell (`hisSide`, S/story/his-side.ts),
+// #2151: the newest paid Tarot night readings (`tarot.paid`), written in the same write as their pay.
+// #2155: each love interest's big moment of each story arc his side may retell (`hisSide`, S/story/his-side.ts),
 // written in the same write as the read that made it.
-// 0.8.12 (#2127): Your thoughts… waiting for the next main chapter (`thoughts`, S/routes/home.ts writes them and
+// #2127: Your thoughts… waiting for the next main chapter (`thoughts`, S/routes/home.ts writes them and
 // S/story/chapters.ts lets them go); a damaged or too long one reads as none.
-// 0.21.0: the items won from Wish not looked at yet (`owned.unseen`, S/wish/pull.ts adds them in the pull's write,
+// The items won from Wish not looked at yet (`owned.unseen`, S/wish/pull.ts adds them in the pull's write,
 // S/routes/items.ts `seen` lets one go); the RunView counts them by where they are kept, for the dock's dots.
-// 0.35.0: each love interest's newest Kitty Cards games (`kitty.rounds`), kept as the Claw's rounds are.
+// Each love interest's newest Kitty Cards games (`kitty.rounds`), kept as the Claw's rounds are.
 // #2504: each love interest's notes from his Messages thread (`notes`, S/phone/chat.ts keepNotes), absent while none.
-// 0.51.0: `gated`, set at setup (S/routes/runs.ts): the story's Wish and Games start locked in the menu (runLocks).
+// `gated`, set at setup (S/routes/runs.ts): the story's Wish and Games start locked in the menu (runLocks).
 // #2542: her own home (`hearth`, SH/hearth.ts, S/hearth/hearth.ts): its design, the pieces bought, the painted room,
 // the letters opened, the newest Cook together rounds and the home scenes started. Absent until something of it is
 // saved, so a state without it reads exactly as before; each part of a damaged one takes its default on its own.
-// 0.65.0: Pinball (`pinball`, SH/pinball.ts): each love interest's newest games (kept as the Claw's rounds are), the
+// Pinball (`pinball`, SH/pinball.ts): each love interest's newest games (kept as the Claw's rounds are), the
 // best scores, kept beyond them, and the painted table. Absent until a game or a paint, as `hearth` is.
 // #2673: `ledgers.promises`, the promises and plans chapter summaries record
 // (S/memory/memory.ts), each open, kept or broken. Bounded like the other ledgers, but the oldest closed ones go before
@@ -571,7 +571,7 @@ function normalizeHearth(raw: unknown, lis: RunState["lis"]): HearthState | unde
   };
 }
 
-/** 0.65.0: Pinball, or undefined while nothing of it is saved; a best score of a love interest the run lost is dropped. */
+/** Pinball, or undefined while nothing of it is saved; a best score of a love interest the run lost is dropped. */
 function normalizePinball(raw: unknown, lis: RunState["lis"]): PinballState | undefined {
   if (!isRecord(raw)) return undefined;
   const score = (value: unknown) => {
@@ -691,7 +691,7 @@ export function normalizeState(data: unknown): RunState {
     // #2459: the finale read to its end, then the epilogue, after which the story only opens to look at.
     finale: stamp(field(data, "finale")),
     ended: stamp(field(data, "ended")),
-    // 0.51.0: absent from every story begun before it, which is never locked.
+    // Absent from every story begun before 0.51.0, which is never locked.
     ...(field(data, "gated") === true ? { gated: true as const } : {}),
     ...(hearth ? { hearth } : {}),
     ...(pinball ? { pinball } : {}),
@@ -841,7 +841,7 @@ export function facesComing(world: Pick<World, "images">, unit: Unit): boolean {
 /**
  * The Claw Machine rounds the state keeps, in the order they were played: each love interest's newest
  * CLAW_ROUNDS_KEPT, and each one's first-plush round as well, so one love interest's play never evicts another's.
- * Kitty Cards' games (0.35.0) are kept the same way; they have no first plush.
+ * Kitty Cards' games are kept the same way; they have no first plush.
  * ponytail: a love interest's rounds older than his newest CLAW_ROUNDS_KEPT leave his memory and the replay guard (a
  * finish of one sent again by hand would pay again, within the day's cap); the upgrade path is rounds kept as their own
  * documents, as Read Him sets are, or a digest of each love interest's older rounds.
@@ -882,7 +882,7 @@ export function levelIn(state: Pick<RunState, "lis" | "chapters">, id: string): 
 }
 
 /**
- * His level and its progress (1–20, 0.23.0): 1–10 from affection alone, and past his finale one bond rank at a time,
+ * His level and its progress (1–20): 1–10 from affection alone, and past his finale one bond rank at a time,
  * each rank's story played before the next opens. `prestige` appears only at the last rank, and only then does the
  * infinite loop (#2025) open; `bond` names the rank he stands at, for the Story screen.
  */
@@ -908,7 +908,7 @@ function bondView(
 }
 
 /**
- * 0.51.0: what the menu keeps locked for now (RunView `locked`), in a story begun on 0.51.0 or later (`state.gated`):
+ * What the menu keeps locked for now (RunView `locked`), in a story begun on 0.51.0 or later (`state.gated`):
  * Wish until a main chapter is read to its end (the prologue is none), Games until the story's first arc is (every main
  * chapter it covers) or the story has ended. Each is present only while locked; undefined when nothing is.
  * ponytail: the lock is the menu's only: the Wish and Games routes still answer a request made by hand. Upgrade path: a

@@ -1,5 +1,5 @@
 /**
- * World skin (slurp2 0.4.8): a Creator from another era or world speaks their world's nouns, gets no
+ * World skin: a Creator from another era or world speaks their world's nouns, gets no
  * phone or screen camera, plays holidays as their own festivals, and meets culture-shock fans. A
  * modern Creator sees no change.
  */

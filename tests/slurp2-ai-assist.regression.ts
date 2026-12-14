@@ -63,15 +63,15 @@ assert.deepEqual(
     "steer-couple",
     "steer-storyline",
     "suggest-collab",
-    // 0.3.1: storylines, goals, looks and made-up events.
+    // Storylines, goals, looks and made-up events.
     "invent-event",
     "new-look",
     "set-tip-goal",
     "start-storyline",
-    // 0.3.44: trends.
+    // Trends.
     "start-trend",
     "steer-trend",
-    // 0.3.5: polyamory and the Slurp Support desk.
+    // Polyamory and the Slurp Support desk.
     "add-to-couple",
     "cash-favour",
     "grant-perk",
@@ -81,7 +81,7 @@ assert.deepEqual(
     "set-challenge",
     "throttle-reach",
     "warn-creator",
-    // 0.3.11: bonds and drama packs are Stir plays too.
+    // Bonds and drama packs are Stir plays too.
     "end-bond",
     "end-drama",
     "set-bond",
@@ -144,10 +144,10 @@ assert.match(runner, /if \(!parsed\.success\) return \{ ok: false, status: 400/u
 // W: the tie levers dispatch through the projects contract (`runSlurpTieLever`); their cases live there.
 const tieLevers = server("features/projects/slp-stir-ties.ts");
 assert.match(runner, /if \(isSlurpTieLever\(name\)\) \{\s+const ran = await runSlurpTieLever\(db, name, input\);/u);
-// 0.3.5: the Support desk's levers dispatch through `runSlpDeskLever` (`slp-desk-levers.ts`).
+// The Support desk's levers dispatch through `runSlpDeskLever` (`slp-desk-levers.ts`).
 const deskLevers = server("features/assist/slp-desk-levers.ts");
 assert.match(runner, /if \(isSlpDeskLever\(name\)\) return runSlpDeskLever\(db, name, input\);/u);
-// 0.3.11: drama packs dispatch through `runSlurpDramaLever` (`slp-drama-levers.ts`).
+// Drama packs dispatch through `runSlurpDramaLever` (`slp-drama-levers.ts`).
 const dramaLevers = server("features/world/slp-drama-levers.ts");
 assert.match(runner, /if \(isSlurpDramaLever\(name\)\) \{\s+const ran = await runSlurpDramaLever\(db, name, input\);/u);
 for (const name of SLP_ACTION_NAMES)
@@ -254,7 +254,7 @@ assert.match(
 assert.match(service, /generateCreatorPostImage\(\{/u, "the Creator's own image pipeline");
 assert.match(service, /from "\.\.\/media\/slp-media-contract\.js"/u);
 assert.match(service, /finally \{\s*unlinkCreatorMedia\(mediaPath\);/u, "a drawn picture is never kept on disk");
-// 0.3.6: Write and Improve are the player's tap: never on the AI budget, never blocked by its mode.
+// Write and Improve are the player's tap: never on the AI budget, never blocked by its mode.
 assert.doesNotMatch(service, /claimSlurpModelBudget|slurpModelWorkerAllows/u, "the player's own tap is off the budget");
 assert.match(service, /playerAsked: true/u, "a drawn picture's prompt rewrite is off the budget too");
 // A concealed Creator keeps their voice: the brief is read at their disclosure level and protected.

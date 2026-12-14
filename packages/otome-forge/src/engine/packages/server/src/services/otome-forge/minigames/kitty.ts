@@ -1,4 +1,4 @@
-// Otome Hearth: Kitty Cards' server side (0.35.0): a game's pay and his memory of it
+// Otome Hearth: Kitty Cards' server side: a game's pay and his memory of it
 // The game runs in the client by SH/kitty.ts's rules. Nothing here calls a model or paints an image, and the route
 // never starts memory upkeep: as a Claw round's (S/minigames/claw.ts), a game's memory is written by us, and the kit
 // records a `chat` source as it stands on the next upkeep.

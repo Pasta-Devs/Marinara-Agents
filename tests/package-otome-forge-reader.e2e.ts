@@ -1,4 +1,4 @@
-// Otome Forge's Story screen and reader (M2a) in the Engine's Home tab, with /api/otome-forge/** stubbed: the Lead
+// Otome Hearth's Story screen and reader (M2a) in the Engine's Home tab, with /api/otome-forge/** stubbed: the Lead
 // dialog, a dark chapter's content tags, faces line by line, her thoughts and his, a choice and "{name} will remember
 // that.", the keys after a click on the dialogue box or the stage, the backlog star, an end of a beat that was not
 // saved (Next sends it again, nothing loops, Ease off comes back), → from the Next button, the declined panel and
@@ -10,7 +10,7 @@
 // written, on a phone and a desktop; and a side-with choice
 // (#2046), marked as one, each option naming whom it backs, with the affection it moved for each love interest; and
 // Write your own… (#2146) at a chapter's closing decision only, its draft kept until sent, on a phone and a desktop;
-// and a recurring side character (0.20.0) standing in their own sprite while they speak, painted on a tap under Ask;
+// and a recurring side character standing in their own sprite while they speak, painted on a tap under Ask;
 // and Before this chapter (#2503): the plan's questions about the protagonist before the first scene, on a phone and a
 // desktop, again when a chapter planned ahead has its first scene refused for them, and closed when they were answered
 // in another tab. #2591: the ways on at an arc's end and End the Story show beside a side story still open (a look's
@@ -1170,7 +1170,7 @@ test("Otome Hearth waits: the personality quiz while a chapter inside an arc is 
   const again = await openStory(page);
   await hold(page, "**/arcs");
   await again.getByRole("button", { name: /Go on with the story/ }).click();
-  // 0.51.0: the survey of the arc just finished comes first; skipping it plans the arc.
+  // The survey of the arc just finished comes first; skipping it plans the arc.
   await page
     .getByRole("dialog", { name: "How was that arc?" })
     .getByRole("button", { name: "Skip the survey" })
@@ -1209,7 +1209,7 @@ test("Otome Hearth waits: the personality quiz while a chapter inside an arc is 
     }),
   );
   await third.getByRole("button", { name: /Meet someone new/ }).click();
-  // 0.51.0: the survey first, here answered with nothing filled in; then who arrives.
+  // The survey first, here answered with nothing filled in; then who arrives.
   await page.getByRole("dialog", { name: "How was that arc?" }).getByRole("button", { name: "Plan the arc" }).click();
   const arrives = page.getByRole("dialog", { name: "Who arrives?" });
   const tiles = arrives.getByRole("list", { name: "Someone from your cards" }).getByRole("button");
@@ -1837,7 +1837,7 @@ test("Otome Hearth a click held on a typing line still shows it whole", async ({
 
 /**
  * The maintainer's iPhone: a box scrolled as its text changed shook and fell back short of the end. Here every scroll
- * of the box is undone once its text changes, which 0.7.1's box fails.
+ * of the box is undone once its text changes, which the old box failed.
  */
 async function undoScrollsOnTextChange(root: Locator) {
   await line(root).evaluate((box) =>
@@ -2655,7 +2655,7 @@ test("Otome Hearth polls a free cut-out replacement while keeping its previous i
       (call) =>
         call.method === "POST" &&
         !call.path.endsWith("/index/opened") &&
-        // 0.22.7: the accent pick saves once (POST …/accent) and is not what this watches.
+        // The accent pick saves once (POST …/accent) and is not what this watches.
         !call.path.endsWith("/accent"),
     ),
   ).toHaveLength(0);
@@ -2726,7 +2726,7 @@ for (const outcome of ["ready", "uncut"] as const) {
         (call) =>
           call.method === "POST" &&
           !call.path.endsWith("/index/opened") &&
-          // 0.22.7: the accent pick saves once (POST …/accent) and is not what this watches.
+          // The accent pick saves once (POST …/accent) and is not what this watches.
           !call.path.endsWith("/accent"),
       );
     const opened = packagePosts();
@@ -2839,7 +2839,7 @@ test("Otome Hearth stands him in a first-wear scene's look, not the look he wear
       (call) =>
         call.method === "POST" &&
         !call.path.endsWith("/index/opened") &&
-        // 0.22.7: the accent pick saves once (POST …/accent) and is not what this watches.
+        // The accent pick saves once (POST …/accent) and is not what this watches.
         !call.path.endsWith("/accent"),
     ),
   ).toHaveLength(1);
@@ -2929,7 +2929,7 @@ test("Otome Hearth waits for a first-wear scene's look while it paints, with exp
   expect(sceneReads(), "the look in place, the scene's art is not read again").toBe(settled);
 });
 
-/** 0.20.0: a scene where a recurring side character speaks between Ilvar's lines, and the scene art that carries them. */
+/** A scene where a recurring side character speaks between Ilvar's lines, and the scene art that carries them. */
 function sideCharacterStub(side: () => Json, { sideSprites = true } = {}) {
   const stub = createStoryStub({
     done: true,

@@ -1,4 +1,4 @@
-// Otome Hearth 0.54.0 (#2570): the protagonist's own character bible.
+// Otome Hearth #2570: the protagonist's own character bible.
 // - A new protagonist is made with pick-one questions, trait statements (scored in code, with no model call) and a
 //   free-text sheet; the model gets their English text, and the English catalog shows the same words.
 // - The bible keeps its rules wherever it is written, saved or edited: an adult (18 or more), each list within its

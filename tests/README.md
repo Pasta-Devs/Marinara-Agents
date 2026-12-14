@@ -177,19 +177,3 @@ baseline `9f8a5d81a`.
 
 The scope-targets route still asserts that it does not load the trusted subject
 catalog: route tests cannot prove that it avoids that work.
-
-## Exact-artifact lifecycle regression
-
-`hierarchical-maps-lifecycle.regression.ts` installs an immutable prior Maps
-artifact through an isolated catalog, updates to the exact current artifact,
-then proves reviewed existing-campaign Game map reconciliation, offline restart,
-uninstall, reinstall, full-backup creation, and full-backup restore without
-deleting the stored definition or spatial snapshot.
-
-Run it with the Engine server toolchain so the package is exercised against the
-real host runtime:
-
-```bash
-cd ../Marinara-Engine
-pnpm --filter @marinara-engine/server exec tsx ../Marinara-Agents/tests/hierarchical-maps-lifecycle.regression.ts
-```

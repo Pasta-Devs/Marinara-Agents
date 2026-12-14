@@ -1,11 +1,11 @@
-// Otome Forge's Remind Me and period tracker (M6) in the Engine's Home tab, with /api/otome-forge/** stubbed: the
+// Otome Hearth's Remind Me and period tracker (M6) in the Engine's Home tab, with /api/otome-forge/** stubbed: the
 // calendar with his birthday, the story's first day and the month grid by keyboard; the tracker off by default with
 // its agreed copy; opting in and logging a first day; filled "logged" and outlined "predicted" hearts; a stubbed
 // Caring message, pressed in the Rough day window (#2587: the window holds it on a day the tracker marks, and nothing
 // is sent before the press), that carries exactly one line about today (no other request, query string or body says
 // anything about the cycle), kept for the day with no second request and voiced in his voice through M2b's audio with
 // no cacheKey (a spy on the host's voice service); "Keep it off the model" sending nothing; and Delete all. Then, with
-// Otome Forge's storage blocked (a private window), Remind Me and the tracker still render and say what they could not
+// Otome Hearth's storage blocked (a private window), Remind Me and the tracker still render and say what they could not
 // keep. Across midnight, a caring message that shows gives way to its button rather than ask again, one still on its
 // way is not kept for yesterday, and its part of the window goes with the day. In two tabs, a mode, a change or a
 // Delete all made in the other one is what counts, and focus waits on the window's Close when the part goes while it
@@ -242,7 +242,7 @@ function createRemindStub({
 
 type Stub = ReturnType<typeof createRemindStub>;
 
-/** Every request to the Engine's /api, Otome Forge's or not: its path with the query string, and its raw body. */
+/** Every request to the Engine's /api, Otome Hearth's or not: its path with the query string, and its raw body. */
 interface Seen {
   method: string;
   url: string;
@@ -538,7 +538,7 @@ test("Otome Forge Remind Me: the calendar, the tracker off by default, hearts, a
     timeZone: zone,
     debugMode: false,
   });
-  // No other request to the Engine, Otome Forge's or not, ever carried anything about the cycle: not in its path,
+  // No other request to the Engine, Otome Hearth's or not, ever carried anything about the cycle: not in its path,
   // its query string or its body. Only the one care-note POST names it, and no request names a logged day.
   const aboutCycle = (entry: Seen) => /period|cycle|starts/iu.test(entry.url + entry.body);
   expect(seen.filter(aboutCycle).map((entry) => `${entry.method} ${entry.url}`)).toEqual([
@@ -612,7 +612,7 @@ test("Otome Forge Remind Me with its storage blocked, at reduced motion in Pearl
 }, testInfo) => {
   test.setTimeout(120_000);
   await page.emulateMedia({ reducedMotion: "reduce", colorScheme: "light" });
-  // A private window that refuses Otome Forge's storage: every access to its keys throws.
+  // A private window that refuses Otome Hearth's storage: every access to its keys throws.
   await page.addInitScript(() => {
     for (const method of ["getItem", "setItem", "removeItem"] as const) {
       const original = Storage.prototype[method] as (...args: string[]) => unknown;

@@ -289,8 +289,8 @@ assert.match(slurpStorage, /listViewerWallets[\s\S]{0,700}?coins: \(await getWal
 // A persona's own Slurp identity is provisioned the first time it likes or replies. It was then
 // listed in Creator profiles as "Setup Needed" and shown in every other viewer's Discover.
 assert.match(slurpStorage, /export function isSlurpViewerActorAccount\(/u);
-// listNoodlerStageProfiles grew a 15s cache (0.3.6) in front of the real builder, which also
-// gained a fan-account exclusion (0.3.0 report B) alongside the original viewer-actor filter.
+// listNoodlerStageProfiles grew a 15s cache in front of the real builder, which also
+// gained a fan-account exclusion (report B) alongside the original viewer-actor filter.
 assert.match(
   slurpStorage,
   /buildNoodlerStageProfiles[\s\S]{0,300}?\.filter\(\s*\(account\) => !isSlurpViewerActorAccount\(account\) && !isSlurpCharacterFanAccount\(account\),/u,

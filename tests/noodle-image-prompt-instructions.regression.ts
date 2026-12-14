@@ -343,7 +343,7 @@ async function runRewrite(options: { agentsDefault: boolean; answer: string; noo
 }
 
 async function rewriteChecks() {
-  // Before 1.5.3 no Agents default meant no rewrite, so the image settings were silently dropped.
+  // No Agents default once meant no rewrite, so the image settings were silently dropped.
   const noodleOnly = await runRewrite({ agentsDefault: false, noodleConnectionId: "noodle-writer", answer: "1BOY" });
   assert.deepEqual(noodleOnly.used, ["noodle-writer"]);
   assert.equal(noodleOnly.prompt, "1BOY");

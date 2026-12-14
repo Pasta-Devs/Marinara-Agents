@@ -3,8 +3,8 @@
 //
 // The runner declines the updates the live catalog offers when it starts (scripts/install-package-browser-fixture.mjs
 // declineLiveUpdates), but a package published while a suite runs was offered from then on, and its modal covered the
-// page: on 2026-11-06 Otome Hearth 0.9.0 merged during its own mobile run, and every test after it timed out clicking
-// under the modal until the job's hour ran out. No package suite tests that dialog.
+// page: on 2026-11-06 an Otome Hearth release merged during its own mobile run, and every test after it timed out
+// clicking under the modal until the job's hour ran out. No package suite tests that dialog.
 //
 // A second automatic fixture keeps the browser's own fullscreen from starting. Since Engine #9376 a Home package's
 // fullscreen also asks for the browser's (document.documentElement.requestFullscreen), and Playwright cannot resize a

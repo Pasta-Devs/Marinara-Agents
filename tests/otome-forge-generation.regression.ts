@@ -1,4 +1,4 @@
-// Otome Forge's generation core (M1): a JSON reply is parsed, checked by its schema and `normalize`, and gets exactly
+// Otome Hearth's generation core (M1): a JSON reply is parsed, checked by its schema and `normalize`, and gets exactly
 // one repair turn; a refusal is a 422; every prompt is logged through debugOverride with care lines redacted; the
 // per-run queue reads the cache again, so a request behind the writer never writes twice; and the background queue
 // requeues a job only when admission refused it, so an admitted job never calls the model twice. #2039: a prompt
@@ -136,7 +136,7 @@ test("a cache mark is sent as it is, through the fit and the repair turn, for an
       messages,
       "both marks reach the Engine, and the part that changes has none",
     );
-    // 0.24.1: a marked prompt asks for the five-minute cache. Its reads come within a minute or two, and the hour-long
+    // A marked prompt asks for the five-minute cache. Its reads come within a minute or two, and the hour-long
     // write costs 2x the input against the five-minute one's 1.25x, so the hour doubled every miss for little extra read.
     assert.equal((call.options as { cacheTtl?: string }).cacheTtl, "5m");
   }

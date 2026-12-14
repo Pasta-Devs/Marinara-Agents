@@ -1,4 +1,4 @@
-// Otome Forge 0.3.0 (#1936): love interests' optional intimacy preferences and the protagonist's own role.
+// Otome Hearth #1936: love interests' optional intimacy preferences and the protagonist's own role.
 // - Only an adult NSFW story (Heat Fade or Explicit, kept only behind the 18+ confirmation) writes or reads either; an
 //   SFW story's prompts never carry them, even when a bible kept its block from before Heat was lowered.
 // - A new NSFW bible is asked for the block; an older one gains it only through the Cast's explicit action, which writes

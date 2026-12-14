@@ -7,6 +7,7 @@ const maintainedSourceFiles = [
   "packages/**/src/**/*.{js,mjs,ts,tsx}",
   "sources/*-overlay/**/*.{mjs,ts,tsx}",
   "sources/forge-kit/**/*.mjs",
+  "sources/helper-kit/**/*.ts",
   "scripts/**/*.{js,mjs}",
   "tests/**/*.{js,mjs,ts,tsx}",
   "eslint.config.mjs",
@@ -20,6 +21,8 @@ const clientFiles = [
   "sources/host-client-overlay/**",
   // scripts/build-{beholder,pixelforge,quartermaster}-package.mjs concatenate these into client.js.
   "packages/{beholder,pixelforge,quartermaster}/src/**",
+  // scripts/build-procedural-music-package.mjs concatenates these into client.js.
+  "packages/procedural-music/src/**",
   // Gacha Forge's bundle-patches.json pastes these into its client.js; Otome Hearth's client imports the kit one too.
   "packages/gacha-forge/src/{*-client,*-en,audio-story,browser-presentation,home-presentation,material-navigation,story-entry,unit-notifications}.mjs",
   "sources/forge-kit/voice-picking.mjs",
@@ -66,17 +69,12 @@ export default tseslint.config(
   },
   {
     // Playwright runs these files' page.evaluate callbacks in a browser page.
-    files: [
-      "scripts/build-store.mjs",
-      "tests/beholder-ui-parity.e2e.mjs",
-      "tests/beholder-ui.e2e.mjs",
-      "tests/gacha-forge-story-portrait-dom.regression.mjs",
-    ],
+    files: ["scripts/build-store.mjs", "tests/gacha-forge-story-portrait-dom.regression.mjs"],
     languageOptions: { globals: globals.browser },
   },
   {
     // Shared code may use neither runtime's own globals; the next two let client and server code use their own.
-    files: ["packages/*/src/**/*.{ts,tsx}", "sources/*-overlay/**/*.{ts,tsx}"],
+    files: ["packages/*/src/**/*.{ts,tsx}", "sources/*-overlay/**/*.{ts,tsx}", "sources/helper-kit/**/*.ts"],
     rules: { "no-restricted-globals": ["error", ...nodeOnlyGlobals, ...browserOnlyGlobals] },
   },
   {
@@ -139,6 +137,31 @@ export default tseslint.config(
         "error",
         { selector: "ImportExpression", message: "Forge kit modules may not use dynamic import()." },
       ],
+    },
+  },
+  {
+    // A package declaration named like a sources/helper-kit/readers.ts export is a copy of that reader. It only warns:
+    // packages move to the kit in their next release, and their copies keep building until then.
+    files: ["packages/*/src/**", "sources/*-overlay/**"],
+    rules: {
+      "no-restricted-syntax": [
+        "warn",
+        ...["FunctionDeclaration", "VariableDeclarator[init.type=/FunctionExpression$/]"].map((declaration) => ({
+          selector: `${declaration}[id.name=/^(isRecord|parseJson|parseRecord|parseStringArray|readNumber|readString)$/]`,
+          message: "Import this reader from @helper-kit/readers (sources/helper-kit/readers.ts) instead of a copy.",
+        })),
+      ],
+    },
+  },
+  {
+    // Procedural Music's client modules are concatenated into one IIFE by
+    // scripts/build-procedural-music-package.mjs, so they share a namespace
+    // that per-file linting cannot see.
+    files: ["packages/procedural-music/src/**/*.js"],
+    languageOptions: {
+      globals: {
+        PM: "readonly",
+      },
     },
   },
   {

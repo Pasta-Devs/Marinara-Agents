@@ -81,7 +81,7 @@ assert.match(
   composer,
   /footer=\{[\s\S]*?<SlpPrimaryButton onClick=\{\(\) => void publish\(\)\} disabled=\{!canPost\}/u,
 );
-// 0.3.31: the picture, who sees it, then one switch for the text: typed by hand or Guided.
+// The picture, who sees it, then one switch for the text: typed by hand or Guided.
 const body = composer.slice(composer.indexOf('data-component="SlurpHome.NoodlerPostComposer"'));
 assert.ok(body.indexOf("{media}") < body.indexOf("<SlpComposerAudience"), "the picture on top");
 assert.ok(body.indexOf("<SlpComposerAudience") < body.indexOf("<SlpSegment"), "audience before the text switch");

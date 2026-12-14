@@ -154,7 +154,7 @@ assert.equal(slurpCommissionBrief("seed-1", []), slurpCommissionBrief("seed-1"))
 const root = join(import.meta.dirname, "..", "packages/slurp2/src/engine/packages/server/src");
 const read = (path: string) => slurp2Source(join(root, path));
 
-// 0.3.7: `applyAction` takes the settings (for the player's own openers); `applyPulse` still takes the
+// `applyAction` takes the settings (for the player's own openers); `applyPulse` still takes the
 // Fan Type list its caller passes. A pulse given the wrong shape read `fanTypes` as undefined.
 const worldActions = read("slp/features/world/slp-world-actions.ts");
 assert.match(

@@ -1,4 +1,4 @@
-// Otome Hearth haptics (0.34.0): cues read from a reply, the scene and message paths, the server's loop over the Engine's
+// Otome Hearth haptics: cues read from a reply, the scene and message paths, the server's loop over the Engine's
 // Intiface connection (a fake one here), and what the reader plays at a line. The maintainer's rules: no cap on strength
 // anywhere, every pattern loops until the story changes it, and Stop always stops every toy.
 import assert from "node:assert/strict";

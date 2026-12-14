@@ -1,4 +1,4 @@
-// Otome Forge: the Wardrobe: complete looks for each love interest and the protagonist, Wear at
+// Otome Hearth: the Wardrobe: complete looks for each love interest and the protagonist, Wear at
 // home, Show {{name}}, couple sets and their pair portrait
 // GET  /runs/:run/wardrobe                                   → WardrobeView {him, me, couples, noticed, noticing,
 //                                                               gifts, figurines}: #2128, her Shop gifts (those her
@@ -215,7 +215,7 @@ export async function wardrobeView(deps: FigurineDeps, runId: string): Promise<W
   const allItems = await readItems(deps.store, runId);
   const looks = ownedItems(run, allItems).filter((item) => isLookKind(item.kind));
   const owned = new Set(run.state.owned.items);
-  // 0.21.0: a look won from Wish and not looked at yet carries its dot.
+  // A look won from Wish and not looked at yet carries its dot.
   const unseen = new Set(run.state.owned.unseen);
   const marked = (look: LookView): LookView => (unseen.has(look.id) ? { ...look, new: true } : look);
   const cutouts = viewCutouts(deps, runId);

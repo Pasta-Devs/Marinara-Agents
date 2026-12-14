@@ -200,7 +200,7 @@ const briefs = slurp2Source(
 );
 assert.match(briefs, /normalizeSlpImagePrompt\(input\.modelImagePrompt\) \?\?/u);
 
-// The picture never shows the device (0.2.75: a phone was in 37 of 46 prod pictures). Only the
+// The picture never shows the device (a phone was in 37 of 46 prod pictures). Only the
 // parts that name it go; the rest of the scene stays word for word.
 assert.equal(
   slurpWithoutCameraDevice(
@@ -222,7 +222,7 @@ assert.match(
 assert.match(slurpImageNegativePrompt("none"), /smartphone/u, "the negative prompt names the phone");
 assert.match(slurpImageNegativePrompt("explicit"), /duplicate person/u, "and a doubled Creator");
 
-// ── A post about somebody else (0.3.7): they may be in it, nobody is forced in ───────────────
+// ── A post about somebody else: they may be in it, nobody is forced in ───────────────
 // A couple or collab post used to say "The only person in the photo." and ban a second person, so the
 // partner the post was about could never appear.
 const withKai = slurpImageBrief({
@@ -242,7 +242,7 @@ assert.doesNotMatch(slurpImageNegativePrompt("none", true) ?? "", /second person
 // The writer gets their looks with the choice; a reference picture only for somebody the final prompt names.
 assert.match(images, /Put one in the picture only when the post or the scene calls for them/u);
 assert.match(images, /slurpCompanionReferenceImages\([^)]*finalPrompt,/u);
-// A companion's picture goes along even when the Creator has no picture of their own (0.4.16, player report).
+// A companion's picture goes along even when the Creator has no picture of their own (player report).
 assert.match(images, /companionRefs = input\.settings\.imageGenerationUseAvatarReferences && allowReferences;/u);
 assert.match(images, /if \(referenceImages\?\.length \|\| \(companionRefs && inPicture\.length\)\)/u);
 assert.match(

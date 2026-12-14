@@ -1,4 +1,4 @@
-// Otome Forge: Read Him (P25). The user-facing title reads "Read {{name}}".
+// Otome Hearth: Read Him (P25). The user-facing title reads "Read {{name}}".
 // A set is `${R}:readhim:${setId}`: five rounds P25 writes in one call, each a small moment, what he says, the face he
 // wears, three or four readings of what he really feels, and (hidden) the true reading, his thought and the mask tell
 // that gave him away. The readings are shuffled before they are saved, so the true one has no favourite place.

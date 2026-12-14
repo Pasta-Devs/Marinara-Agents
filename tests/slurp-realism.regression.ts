@@ -31,7 +31,7 @@ const setShare = (source: string) => share({ companyCanHoldCamera: true, intent:
 const setHandsFree = setShare("tripod") + setShare("desk") + setShare("partner");
 assert.ok(setHandsFree > 0.5, `a planned shoot is hands-free only ${Math.round(setHandsFree * 100)}% of the time`);
 assert.ok(setShare("tripod") > 0.1 && setShare("tripod") < 0.35, "the timer is part of a shoot, not all of it");
-// Nothing is ruled out: the draw stays a draw. Mirror shots are rare on purpose since 0.2.75 (image
+// Nothing is ruled out: the draw stays a draw. Mirror shots are rare on purpose (image
 // models drew the Creator twice), but a planned shoot can still use one.
 assert.ok(share({ companyCanHoldCamera: true, intent: "set", effort: "high" }, "mirror") > 0.01);
 

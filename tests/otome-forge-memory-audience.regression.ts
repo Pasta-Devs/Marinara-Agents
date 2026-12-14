@@ -1,4 +1,4 @@
-// Otome Forge's private memory (M2a): each love interest knows only what he saw or was told. A `chat` source (a phone
+// Otome Hearth's private memory (M2a): each love interest knows only what he saw or was told. A `chat` source (a phone
 // session) with audience [A] is recalled only for reader A or a scene whose cast includes A, never into the shared
 // overview and never by a call that names nobody; the latest chapter is left to the caller, who sends it in full.
 // Summaries run on the background lane with the `summary` contract and its summary wording, never with the knowledge
@@ -7,11 +7,11 @@
 // queue a Retry, and give the overview as plain paragraphs for "What happened so far…" (#2040): [] before the first
 // one, no heading or source key, never the private chat, 404 for an unknown run. A request in the queue's release gap,
 // or a job admission refuses before it starts, never leaves the status pending. An overview fold is told the overview is
-// the story's timeline, a recollection in prose (0.6.19); one saved before that is folded again from the records, once,
+// the story's timeline, a recollection in prose; one saved in an earlier form is folded again from the records, once,
 // in the background; the panel shows no bold label or markdown emphasis.
 // #2066: the overview is the story's timeline. A chapter's summary (at most 1000 words, said in its prompt) joins it with
 // no model call, and only a timeline past the story's part of the memory size is condensed (all but its newest three
-// entries, #2091, 0.34.0, in as few calls as the memory model's context allows; a fold that adds nothing condenses
+// entries, #2091, in as few calls as the memory model's context allows; a fold that adds nothing condenses
 // nothing); a date is never in it (a Character Story joins it, titled private). Memory never waits for a context size
 // (the maintainer's, 2026-11-04): a memory model that reports none writes every summary, each request whole, and
 // condenses in one call; a summary its provider refuses is status `error` with the provider's own message, which Retry
@@ -31,7 +31,7 @@
 // it in every scene; it is no last Character Story and takes no hand-off. The Home note, Read Him, Read Me and
 // a new letter's own prompt send one memory without its title, so they never take a letter, however many he left. A
 // new round and an opened letter queue memory upkeep, so a summary they landed on is written again.
-// 2026-12-02 (#2571, 0.53.0): the sizes are the run's own, from the memory size its player chose (Settings →
+// 2026-12-02 (#2571): the sizes are the run's own, from the memory size its player chose (Settings →
 // Connections; SH/memory.ts memoryBudget): three quarters for the story so far, where the timeline is condensed (15k at
 // the default 20k, where it was 13k and 1k of leeway), and one quarter for the recalls (5k, where it was 5k and 1k).
 // The condensed head's words, its length check and its reply room follow the size; a size lowered in Settings
@@ -229,7 +229,7 @@ const SOURCES: ForgeMemorySource[] = [
   },
   // A side story of the kit's own kind, as Otome's dates are (S/story/canon.ts): summarized, never in the timeline,
   // recalled only for its love interest; otome-forge-beats.regression.ts checks them with memory ready. A Character
-  // Story (a `story-` key) joins the timeline instead (0.7.3, checked below).
+  // Story (a `story-` key) joins the timeline instead (checked below).
   {
     id: "route-li-mireille-cd34-2",
     kind: "character-story",
@@ -702,7 +702,7 @@ const foldedInput = (messages: Array<{ role?: string; content: string }>) =>
     source?: { id: string };
     timeline?: string;
   };
-/** A shortening call (0.34.2): a condensed head over its length, sent back alone. */
+/** A shortening call: a condensed head over its length, sent back alone. */
 const shortening = (messages: Array<{ content: string }>) =>
   messages[0]!.content.startsWith("Shorten only the supplied recollection");
 /** A repair turn's note (S/generation.ts): the reply before it was refused. */
@@ -752,21 +752,21 @@ test("the timeline grows with no call and is condensed only past the story's par
     const system = call.messages[0]!.content;
     const detail = kinds[index] === "detail";
     assert.ok(system.includes(SUMMARY_WORDING), "every summary keeps the summary wording");
-    // 0.34.1: a story's own periods and pregnancies are remembered like anything else that happened.
+    // A story's own periods and pregnancies are remembered like anything else that happened.
     assert.doesNotMatch(system, /period or cycle/iu, "no summary is told to leave out a period or cycle");
     assert.equal(system.includes(CHAPTER_SUMMARY_WORDING), detail, "a chapter summary: at most 1000 words, said");
     assert.match(CHAPTER_SUMMARY_WORDING, /at most 1000 words/u);
     assert.equal(system.includes(timelineFoldWording(4300)), !detail, "condensing: at most 4300 words, said");
     if (!detail) {
-      // 0.34.0: the length first, and that it must come back far shorter; what gives way, and what never does.
+      // The length first, and that it must come back far shorter; what gives way, and what never does.
       assert.ok(system.includes("at most 4300 words"), "a third of the 13k it condenses at, in words");
       assert.ok(system.includes("far shorter than the timeline you are given: never copy it out"));
       assert.ok(system.includes("Compress the oldest parts the most"));
-      // 0.34.4 (the maintainer's): fitting comes first, and details may go; only what matters most is kept.
+      // The maintainer's: fitting comes first, and details may go; only what matters most is kept.
       assert.ok(system.includes("Fitting the length comes first: to fit, leave details out entirely"));
       assert.ok(system.includes("Keep only what still matters most"));
       assert.doesNotMatch(system, /every big choice|the turns that brought it there/u, "no keep-everything list");
-      // 0.34.1: nothing after the limit asks to keep every event, which brought heads back at ~7,400 words.
+      // Nothing after the limit asks to keep every event, which brought heads back at ~7,400 words.
       assert.doesNotMatch(system, /keep every/iu, "no keep-everything line fights the 4300-word limit");
     }
     assert.equal(system.includes(OVERVIEW_WORDING), !detail, "the condensed part reads as a recollection");
@@ -881,7 +881,7 @@ test("condensing the timeline has room for its 5000 words and a thinking model's
 
 test("a condensed head over its length goes back alone, told how many words to cut, and a date's fold condenses nothing (0.34.2)", async () => {
   // A real story's condensing came back about 13,000 words, nearly the whole timeline copied, and four chapters at its
-  // end were gone; nothing checked it (0.34.0). Sending the whole timeline again with the long reply was copied out a
+  // end were gone; nothing checked it. Sending the whole timeline again with the long reply was copied out a
   // second time; now the long head goes back alone, with its length and the words to cut, and the shorter one is kept.
   // Then a date is folded in: it adds no summary, so nothing is condensed. #2614 (strict 65%): with summaries of about
   // 5,200 tokens, the third already takes the story so far past 13k and only one more beside a head at its longest
@@ -1181,7 +1181,7 @@ test("an overview saved before the timeline is folded again from the records in 
   assert.equal(before.overview, "");
   assert.equal(before.lagging, true, "the rebuild is owed, so recall queues it");
   assert.ok(!before.text.includes("OLD-OVERVIEW"));
-  // What a story prompt reads meanwhile (S/story/canon.ts), 0.34.2 (the maintainer's): the earlier overview and what it
+  // What a story prompt reads meanwhile (S/story/canon.ts; the maintainer's): the earlier overview and what it
   // covered, and every saved summary.
   const read = savedStory(saved());
   assert.equal(read.timeline, old.overview.content);

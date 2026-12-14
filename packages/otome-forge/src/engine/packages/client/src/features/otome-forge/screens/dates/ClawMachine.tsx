@@ -1,4 +1,4 @@
-// Otome Forge: the Claw Machine. Six drops, taking turns with the love interest you picked: steer the claw (it swings
+// Otome Hearth: the Claw Machine. Six drops, taking turns with the love interest you picked: steer the claw (it swings
 // on its cable), drop it before the timer runs out, and cheer on their turns until they cheat in their own way. Every
 // plush won lines the shelf. A round makes no model call and paints no image: the plushies are drawn (a love
 // interest's own drawn once in the background, #1954), and the lines are the love interest's own pack written ahead,
@@ -178,7 +178,7 @@ const FAIL_KEYS: Record<NonNullable<DropOutcome["fail"]>, string> = {
   rim: "ui.otomeForge.claw.announceRim",
 };
 
-/** A pool's lines that say something. Kitty Cards (0.35.0) picks its lines the same way. */
+/** A pool's lines that say something. Kitty Cards picks its lines the same way. */
 export const usable = (pool: readonly string[] | undefined) => (pool ?? []).filter((line) => line.trim());
 
 /** His cold lines during a rupture (Home's), else the catalog's; Kitty Cards says one of them instead of its lines. */

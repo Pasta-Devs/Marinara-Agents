@@ -1,4 +1,4 @@
-// Otome Forge: the reader's title, scene count, place and content tags. Desktop shows its tools inline; mobile keeps
+// Otome Hearth: the reader's title, scene count, place and content tags. Desktop shows its tools inline; mobile keeps
 // mute, fullscreen and the disclosure visible, with the secondary tools stacked below. Rewrite names its call cost.
 // A place waiting for "Ask before painting" (or failed) offers its paint beside its name, with its cost, and every place
 // offers a background from the Engine's library (#2147), which paints nothing.
@@ -162,10 +162,10 @@ interface ReaderControlsProps {
   imageDescription?: string;
   /** The place's picture waits for a tap (consent, a retry after a failure), or a painted one can be repainted. */
   placePaint?: { retry: boolean; repaint: boolean; busy: boolean; onPaint: () => void };
-  /** 0.20.0: the speaking side character's sprite waits for a tap (Ask before painting) or a Retry, or a painted one
+  /** The speaking side character's sprite waits for a tap (Ask before painting) or a Retry, or a painted one
    * can be repainted. */
   sidePaint?: { name: string; retry: boolean; repaint: boolean; busy: boolean; onPaint: () => void };
-  /** 0.24.0: the key image on screen is painted, so it can be painted again (or, if that failed, tried again). */
+  /** The key image on screen is painted, so it can be painted again (or, if that failed, tried again). */
   cgPaint?: { retry: boolean; busy: boolean; onPaint: () => void };
   /** #2147: opens the Engine's backgrounds for the place, with or without an image connection. */
   onPlaceBackground?: () => void;
@@ -179,7 +179,7 @@ interface ReaderControlsProps {
   onLog: () => void;
   onHide: () => void;
   canRewrite: boolean;
-  /** 0.38.0: why the server cannot take this scene back, so Rewrite shows greyed with the reason. */
+  /** Why the server cannot take this scene back, so Rewrite shows greyed with the reason. */
   rewriteBlocked?: "stance" | "moved" | "unrecorded" | null;
   /** A rewrite paints the scene's key moment again by itself (its old image is let go). */
   rewritePaints?: boolean;
@@ -191,7 +191,7 @@ interface ReaderControlsProps {
   inert?: boolean;
 }
 
-/** 0.38.0: why Rewrite is greyed (use-reader rewriteBlocked). */
+/** Why Rewrite is greyed (use-reader rewriteBlocked). */
 const REWRITE_BLOCKED_KEYS = {
   stance: "ui.otomeForge.reader.rewriteBlockedStance",
   moved: "ui.otomeForge.reader.rewriteBlockedMoved",

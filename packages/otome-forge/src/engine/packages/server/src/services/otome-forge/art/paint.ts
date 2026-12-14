@@ -1,4 +1,4 @@
-// Otome Forge: paid paints and their records
+// Otome Hearth: paid paints and their records
 // A look is painted only after an explicit tap (the forge's consent or the art route). Its record follows GF's rules
 // for paid work: `pending` is saved before the paid call, a failure is saved as `failed` and is never repainted
 // without another tap, and a `pending` record with no live owner in this process (the server restarted mid-paint) is
@@ -10,7 +10,7 @@
 // paint: right before the paid call it checks the record is still the one this paint marked pending, and it saves the
 // result only onto that record, so a rewritten beat, a deleted run or a setting turned off never receives (or pays for)
 // an image meant for something else; an image nothing keeps is deleted from the gallery again.
-// 0.47.1: Your cast's taps (Repaint, Repaint expressions, a reviewed Paint the cast) answer once their record is pending
+// Your cast's taps (Repaint, Repaint expressions, a reviewed Paint the cast) answer once their record is pending
 // (answerOnceStarted), and the paint goes on in the background, whether the player stays or leaves.
 import type { CapabilityRuntimeHost } from "@marinara-engine/shared";
 import type {
@@ -71,11 +71,11 @@ const notFound = () => new OtomeForgeError(404, "No such Otome Hearth story.", "
  * (S/art/outfits.ts) an item's art (`item:<item id>`) or a couple set's pair portrait (`item:<her look's id>/pair`),
  * (#2044, S/art/stickers.ts) a chat sticker (`sticker:<sticker id>`), (#2087, S/minigames/photo-shoot.ts) a Photo
  * Shoot photo (`photo:<photo id>`), (#2138, S/art/figurine.ts) a love interest's Shop figurine (`figurine:<li id>`),
- * (#2151, S/art/tarot-deck.ts) a card of the Tarot deck (`tarot:<deckKey>`), (0.20.0, S/art/side-sprites.ts) a
- * recurring side character's sprite (`side:<record key>`), (0.35.0, S/art/kittens.ts) a Kitty Cards kitten
- * (`kitten:<player or li id>`), (0.47.1, S/art/expressions.ts) the faces Repaint expressions paints (`faces:<li id>`),
- * (#2542, S/hearth) her painted room (`hearth:room`) or a letter's drawing (`hearth:<letter id>`), or (0.65.0,
- * S/minigames/pinball-table.ts) Pinball's painted table (`pinball:table`).
+ * (#2151, S/art/tarot-deck.ts) a card of the Tarot deck (`tarot:<deckKey>`), (S/art/side-sprites.ts) a
+ * recurring side character's sprite (`side:<record key>`), (S/art/kittens.ts) a Kitty Cards kitten
+ * (`kitten:<player or li id>`), (S/art/expressions.ts) the faces Repaint expressions paints (`faces:<li id>`),
+ * (#2542, S/hearth) her painted room (`hearth:room`) or a letter's drawing (`hearth:<letter id>`), or
+ * (S/minigames/pinball-table.ts) Pinball's painted table (`pinball:table`).
  */
 export type PaintOwner =
   | LookOwner
@@ -100,7 +100,7 @@ export function paintIsLive(runId: string, owner: PaintOwner): boolean {
   return live.has(liveKey(runId, owner));
 }
 
-/** 0.47.1: the owners whose paint is live in run `runId` now, so a read can tell what was painting when it began. */
+/** The owners whose paint is live in run `runId` now, so a read can tell what was painting when it began. */
 export function livePaints(runId: string): Set<string> {
   const prefix = `${runId}|`;
   return new Set([...live.keys()].filter((key) => key.startsWith(prefix)).map((key) => key.slice(prefix.length)));
@@ -161,7 +161,7 @@ export async function tapPaint<T>(
 }
 
 /**
- * 0.47.1: a tap's paint, answered once it has started: `paint` calls `started` with its record once that is pending,
+ * A tap's paint, answered once it has started: `paint` calls `started` with its record once that is pending,
  * and the answer is that record while the paint goes on. What `paint` throws before then is the answer, as it was; what
  * it throws after is logged.
  */
@@ -253,7 +253,7 @@ export function paintSlot<T>(connectionId: string, task: () => Promise<T>, lane:
 type Picture = Pick<Paint, "url" | "ref">;
 
 /**
- * The record an explicit repaint starts on (0.24.0): pending, keeping the picture it showed, so it is still on screen
+ * The record an explicit repaint starts on: pending, keeping the picture it showed, so it is still on screen
  * while the new one paints and still there if it fails, as a base look's portrait stays until its new one is saved.
  * Only a tap starts one: every automatic paint leaves a ready record alone (places.ts automatic, cg.ts startBeatCg,
  * outfits.ts queueItemArt, tarot-deck.ts claimDeckCards).
@@ -330,7 +330,7 @@ export interface PaintRecordJob {
   /** Re-reads the record: still the one this paint marked pending, the run and connection unchanged, consent still given. */
   check: () => Promise<PaintCheck>;
   /**
-   * 0.50.0: unpaid work the paid call needs that takes a while (a key image's prompt writer, S/art/cg.ts), done once
+   * Unpaid work the paid call needs that takes a while (a key image's prompt writer, S/art/cg.ts), done once
    * `check` passes; `check` then runs again, so the paid call still follows the check right before it. A failure is
    * saved as a failed paint.
    */
@@ -559,7 +559,7 @@ async function savePaint(
 
 export type PaintClaimedOptions = Partial<ImagePrompt> & {
   debugMode: boolean;
-  /** 0.47.1: told the record once it is saved pending, right before the paid call (answerOnceStarted). */
+  /** Told the record once it is saved pending, right before the paid call (answerOnceStarted). */
   started?: (record: Paint) => void;
 };
 

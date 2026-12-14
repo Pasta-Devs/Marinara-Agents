@@ -235,8 +235,8 @@ export function buildStartingGear({ classFeatures, classNames, acolyteText, item
           .replace(/[\s,]*(?:\bor)?[\s,]*$/u, "")
           .replaceAll("’", "'");
         const lines = splitPhrases(said).flatMap(linesOf);
-        // The cleric's "a warhammer (if proficient)" and "chain mail (if proficient)" (0.301.0, Capability
-        // API 1.661): offered only to a sheet trained in martial weapons or heavy armor.
+        // The cleric's "a warhammer (if proficient)" and "chain mail (if proficient)" (Capability API 1.661):
+        // offered only to a sheet trained in martial weapons or heavy armor.
         if (!/\(if proficient\)$/u.test(said)) return { label: capitalize(said), lines };
         const tags =
           lines.length === 1 ? (entries.get(lines[0].item?.slice(`${EQUIPMENT}/`.length))?.item.tags ?? []) : [];
@@ -250,7 +250,7 @@ export function buildStartingGear({ classFeatures, classNames, acolyteText, item
       });
       choices.push({ label: `Choice ${choices.length + 1}`, options });
     }
-    // Weapons arrive in hand (0.377.0): the ones picked at a choice, or the fixed ones where no choice
+    // Weapons arrive in hand: the ones picked at a choice, or the fixed ones where no choice
     // offers a weapon, never a stack thrown or spent (four javelins, ten darts). Armor and shields are
     // already worn. The Engine puts each on where its slots are still free, in order.
     const isWeapon = (ref) => entries.get(ref.slice(`${EQUIPMENT}/`.length))?.item.category === "weapon";

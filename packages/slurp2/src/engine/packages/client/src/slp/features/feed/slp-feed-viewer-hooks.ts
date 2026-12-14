@@ -107,7 +107,7 @@ export function useCreatorViewer(personaId: string | null, enabled = true) {
     // The feed keeps itself fresh (there is no refresh button): on focus (the Slurp query client's
     // default), and whenever the cheap unseen-count poll sees new posts (`useCreatorUnseenCount`), with
     // a slow poll behind that. New posts wait behind the Hub's "New posts" pill, so a refresh never
-    // moves what the reader is looking at. The full feed every 30 s was the Hub's heaviest cost (0.3.6).
+    // moves what the reader is looking at. The full feed every 30 s was the Hub's heaviest cost.
     refetchInterval: enabled && personaId ? 180_000 : false,
     refetchIntervalInBackground: false,
   });

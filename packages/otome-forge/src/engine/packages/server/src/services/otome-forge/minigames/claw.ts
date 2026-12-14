@@ -1,4 +1,4 @@
-// Otome Forge: the Claw Machine's server side: the round's pay, the shelf, and his memory
+// Otome Hearth: the Claw Machine's server side: the round's pay, the shelf, and his memory
 // The game itself runs in the client (C/lib/claw-physics.ts). Nothing here calls a model or paints an image, and the
 // route never starts memory upkeep (which may summarize other canon): a round's memory is written by us, not a model,
 // and the kit records a `chat` source as it stands on the next upkeep.
@@ -191,8 +191,8 @@ export function plushArtOf(unit: Pick<Unit, "portrait" | "cutouts" | "outfits" |
 /**
  * GET /runs/:run/play: today's capped earnings (zero on a new local day), the shelf, and how each LI plays (the
  * picture their plush wears, and their claw and cold lines, from a pack the world's `content` allows: #2152), and
- * #2156: whether his grievance with her holds every date with him. 0.35.0: his Kitty Cards lines by the same rule, and
- * 0.66.0 his Pinball lines, none during a rupture (the client says the cold line instead).
+ * #2156: whether his grievance with her holds every date with him. His Kitty Cards lines by the same rule, and
+ * his Pinball lines, none during a rupture (the client says the cold line instead).
  */
 export function playView(
   state: RunState,

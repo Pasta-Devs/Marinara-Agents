@@ -29,7 +29,7 @@ export function useSpeakerSprite(name: string | null, lineKey: string) {
 
 /**
  * A fresh named line begins empty; no state or crossfade layer belongs to the previous speaker. `cut` false shows an
- * image with its backdrop (a side character's sprite whose cleanup failed, 0.20.0) cropped and faded, as an uncut look.
+ * image with its backdrop (a side character's sprite whose cleanup failed) cropped and faded, as an uncut look.
  */
 export function SpeakerPlate({
   name,

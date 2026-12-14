@@ -1,4 +1,4 @@
-// Otome Forge: how long he "types" a phone message before it appears: 40 ms per character, at most 4 s.
+// Otome Hearth: how long he "types" a phone message before it appears: 40 ms per character, at most 4 s.
 // The first message of a reply counts the time the player already waited for the model, so a slow reply never waits
 // twice. Pure.
 

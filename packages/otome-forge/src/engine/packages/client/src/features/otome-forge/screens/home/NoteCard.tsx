@@ -1,4 +1,4 @@
-// Otome Forge: his message of the day, handwritten on a slip of paper. It is written once per local day on the first
+// Otome Hearth: his message of the day, handwritten on a slip of paper. It is written once per local day on the first
 // Home visit (the server keeps it after that); Play reads it in his voice, Reply opens his thread with the note quoted.
 // The note can be folded away so his face shows. The newest Photo Shoot photo with him (#2087) is taped into it, its
 // words wrapping around the print: the print floats inside the note's scrolling text, so it scrolls with the words.

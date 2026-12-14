@@ -1,4 +1,4 @@
-// Otome Forge: dates (#2303, won from Wish). A date's place and premise,
+// Otome Hearth: dates (#2303, won from Wish). A date's place and premise,
 // whoever the player takes, her look, scenes of scored choices, an outcome that always pays its first-timers, and a
 // keepsake painted only when asked for
 // - Start (POST /dates/pulled, #2303): a date won on Wish's Dates banner (an owned date5 or date4 item), taken with
@@ -127,7 +127,7 @@ import {
 import { generateJson, runForeground } from "../generation.js";
 import { OtomeForgeError } from "../http.js";
 import { chapterId, runDocTarget, stateId, worldId } from "../ids.js";
-import { PLACES_MAX, normalizeWorld } from "../schemas/world.js";
+import { makeRoom, normalizeWorld } from "../schemas/world.js";
 import { defaultLiState, keepTimeline, normalizeState, readRun, type RunDocuments } from "../schemas/state.js";
 import { normalizeChapter } from "../schemas/story.js";
 import { withPersonaImageAppearance } from "../setup/cast.js";
@@ -726,11 +726,13 @@ async function keepDatePlace(deps: DateDeps, runId: string, item: Item): Promise
     const key = placeKey(place.name);
     const current = world.places[key];
     if (current?.art?.state === "ready") return undefined;
-    if (!current && Object.keys(world.places).length >= PLACES_MAX) return undefined;
+    const places = { ...world.places };
+    // A date's place is kept like a scene's: at the world's limit the oldest place it does not name makes room.
+    if (!current && !makeRoom(places, (other) => other === key)) return undefined;
     const record = current
       ? { ...current, tags: current.tags.trim() ? current.tags : place.tags }
       : { name: place.name, tags: place.tags };
-    return { ...world, places: { ...world.places, [key]: { ...record, art } } };
+    return { ...world, places: { ...places, [key]: { ...record, art } } };
   }).catch((error: unknown) => {
     deps.runtime.logger.warn(
       "[otome-forge] keeping date %s's place failed: %s",
@@ -913,7 +915,7 @@ async function keepsakeSubject(deps: DateDeps, runId: string, key: string) {
   // Each of them, one reference each in that order, as a story CG sends them: with only his two pictures, the model
   // drew him twice or gave her his body. By id and role, so a namesake or a
   // protagonist without a name is still each of them.
-  // 0.36.5: each person's outfit goes cut out first (free, art/cg.ts), for the paint and its prompt review alike.
+  // Each person's outfit goes cut out first (free, art/cg.ts), for the paint and its prompt review alike.
   const subjects = await outfitCutouts(
     deps,
     runId,

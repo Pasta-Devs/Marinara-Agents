@@ -1,22 +1,13 @@
 name: Otome Forge Package Browser
 
+# "Otome Hearth browser" is a required check, so this workflow runs on every pull request: under a `paths` filter, a
+# pull request that changes no Otome Hearth file would wait for a check that never reports. The changes job runs the
+# shards only when the pull request changes a path it lists.
 on:
   pull_request:
-    # Closing or merging a pull request starts a run whose job is skipped, and the concurrency group cancels the run
+    # Closing or merging a pull request starts a run whose jobs are skipped, and the concurrency group cancels the run
     # still in progress. Pull requests often merge before the suite finishes, and no one reads it after that.
     types: [opened, reopened, synchronize, ready_for_review, closed]
-    paths:
-      - ".github/workflows/otome-forge-browser.yml"
-      - "artifacts/otome-forge-*.zip"
-      - "packages/otome-forge/**"
-      - "scripts/install-package-browser-fixture.mjs"
-      - "scripts/run-package-browser-tests.mjs"
-      - "scripts/start-package-browser-servers.mjs"
-      - "scripts/typecheck-packages.mjs"
-      - "sources/forge-kit/**"
-      - "tests/otome-forge-*"
-      - "tests/package-otome-forge*.e2e.ts"
-      - "tests/playwright.package.config.ts"
 
 concurrency:
   group: otome-forge-browser-pr-${{ github.event.pull_request.number }}
@@ -26,10 +17,53 @@ permissions:
   contents: read
 
 jobs:
+  changes:
+    name: Otome Hearth changes
+    if: github.event.action != 'closed'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      pull-requests: read
+    outputs:
+      run: ${{ steps.files.outputs.run }}
+    steps:
+      - name: Find Otome Hearth changes
+        id: files
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+        run: |
+          # A rename lists its old path too: moving a file out of Otome Hearth changes it.
+          files=$(gh api --paginate "repos/$GITHUB_REPOSITORY/pulls/$PR_NUMBER/files?per_page=100" \
+            --jq '.[] | .filename, (.previous_filename // empty)')
+          run=false
+          # GitHub lists at most 3,000 files of a pull request; past that, an Otome Hearth file may be missing here.
+          if [ "$(grep -c '' <<<"$files")" -ge 3000 ]; then
+            echo "The list of changed files may be cut short; the suite runs."
+            run=true
+          else
+            while IFS= read -r file; do
+              case "$file" in
+                .github/workflows/otome-forge-browser.yml | artifacts/otome-forge-*.zip | packages/otome-forge/* | \
+                  scripts/catalog-incomplete.mjs | scripts/install-package-browser-fixture.mjs | \
+                  scripts/run-package-browser-tests.mjs | scripts/start-package-browser-servers.mjs | \
+                  scripts/typecheck-packages.mjs | sources/forge-kit/* | \
+                  tests/otome-forge-* | tests/package-browser-warmup.ts | tests/package-otome-forge*.e2e.ts | \
+                  tests/playwright.package.config.ts)
+                  echo "$file changed; the suite runs."
+                  run=true
+                  break
+                  ;;
+              esac
+            done <<<"$files"
+          fi
+          echo "run=$run" >>"$GITHUB_OUTPUT"
+
   otome-forge-browser:
     # Two shards per browser project: one project's tests alone reached the 60-minute limit (#2596).
     name: Otome Forge package browser (${{ matrix.project }}, ${{ matrix.shard }}/2)
-    if: github.event.action != 'closed'
+    needs: changes
+    if: needs.changes.outputs.run == 'true'
     strategy:
       fail-fast: false
       matrix:
@@ -121,3 +155,15 @@ jobs:
           path: test-results/
           if-no-files-found: ignore
           retention-days: 7
+
+  # The check the staging ruleset requires. Skipped shards pass it; a failed or cancelled job fails it. always() makes
+  # it report from a cancelled run too, where a skipped check would pass.
+  otome-hearth-browser:
+    name: Otome Hearth browser
+    needs: [changes, otome-forge-browser]
+    if: always() && github.event.action != 'closed'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Fail when a job failed or was cancelled
+        if: contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled')
+        run: exit 1

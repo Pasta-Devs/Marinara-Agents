@@ -1,4 +1,4 @@
-// Otome Forge: Ease off. The scene ends where the player is, with no model call; the story picks up from its
+// Otome Hearth: Ease off. The scene ends where the player is, with no model call; the story picks up from its
 // aftermath. Then, when the server suggests some, "Veil this from now on": a veiled subject happens off the page only.
 import { useRef, useState } from "react";
 import { useTranslation } from "react-i18next";

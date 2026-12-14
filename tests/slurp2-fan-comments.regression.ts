@@ -1,5 +1,5 @@
 /**
- * Fan comments (slurp2 0.4.7): a fan line never repeats one already under the post, short titles get
+ * Fan comments: a fan line never repeats one already under the post, short titles get
  * quoted, a fan's question can come back as a callback, and the business arcs ship.
  */
 import assert from "node:assert/strict";

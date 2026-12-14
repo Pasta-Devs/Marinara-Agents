@@ -1,4 +1,4 @@
-// Otome Forge: his mood today, from the message of the day ("irritable · audit"): one word and a reason of four words
+// Otome Hearth: his mood today, from the message of the day ("irritable · audit"): one word and a reason of four words
 // at most, both written by the model in the world's language.
 import { useTranslation } from "react-i18next";
 import { Sparkle } from "lucide-react";

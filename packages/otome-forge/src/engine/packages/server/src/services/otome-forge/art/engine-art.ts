@@ -1,4 +1,4 @@
-// Otome Forge: the Engine's own art in a story that paints nothing (#2147)
+// Otome Hearth: the Engine's own art in a story that paints nothing (#2147)
 // In a world with no image connection, a love interest from a character card stands in the card's Engine sprites, else
 // its avatar, and the protagonist in her persona's avatar. Only an owner with no look yet adopts it (POST /runs, and GET
 // /runs/:run for stories in progress and a card linked later): `portrait` is the Engine file, with no `portraitRef`, and

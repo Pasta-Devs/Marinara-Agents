@@ -548,7 +548,7 @@ for (const inactive of ["expiry", "opt-out"])
     assert.deepEqual(f.session().wallet, wallet);
   });
 
-// 1.27.0: a finished event's fights open on Hard, then Very Hard, with the main chapters' unlock (the bundle's cc).
+// A finished event's fights open on Hard, then Very Hard, with the main chapters' unlock (the bundle's cc).
 // Each difficulty keeps its own count in progress["event-N"]; Hard and Very Hard list only the fights, so a fight's
 // place there is its combat index.
 const finishedEvent = async (progress = { normal: 10 }, options) => {

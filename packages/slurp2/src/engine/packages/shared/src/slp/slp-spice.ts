@@ -34,7 +34,7 @@ export function slpClampExplicitLevel<T extends SlpExplicitLevelName>(level: T, 
 }
 
 /**
- * One scale everywhere (0.3.17): Clean, then the three spice levels. Clean is the picture level
+ * One scale everywhere: Clean, then the three spice levels. Clean is the picture level
  * "none". The Slurp-wide limit keeps the three spice levels; a Creator's level may also be Clean.
  */
 export const SLP_SPICE_STEPS = ["clean", ...SLP_SPICE_LEVELS] as const;
@@ -45,7 +45,7 @@ export const slpExplicitOfStep = (step: SlpSpiceStep): SlpExplicitLevelName =>
   step === "clean" ? "none" : SLP_SPICE_TO_EXPLICIT[step];
 
 /**
- * Which words posts and chats use once they get naked (0.3.17). It took the word lists out of the
+ * Which words posts and chats use once they get naked. It took the word lists out of the
  * old Writing presets, so the level alone says how far and this says how it is said.
  */
 export const SLP_SPICE_LANGUAGES = ["soft", "frank", "dirty"] as const;

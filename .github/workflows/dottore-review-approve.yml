@@ -6,7 +6,7 @@ run-name: "Dottore Approval Dispatch: ${{ github.event.workflow_run.head_sha }} 
 # approve that head now. List here the workflows that report the base branch's required checks.
 on:
   workflow_run:
-    workflows: [Pull Request Checks, CodeQL, Owner Approval Review Evaluator]
+    workflows: [Pull Request Checks, CodeQL, Owner Approval Review Evaluator, Otome Forge Package Browser]
     types: [completed]
 
 permissions:

@@ -31,7 +31,7 @@ import {
   type SlurpCouple,
 } from "../packages/slurp2/src/engine/packages/server/src/slp/modules/projects/slp-creator-couples.ts";
 import { readSlurpCouples } from "../packages/slurp2/src/engine/packages/server/src/slp/modules/projects/slp-couple-read.ts";
-// Moved with polyamory (0.3.5): the couple-page helpers live with the group rules.
+// Moved with polyamory: the couple-page helpers live with the group rules.
 import { slurpCoupleBuzz } from "../packages/slurp2/src/engine/packages/server/src/slp/modules/projects/slp-couple-group.ts";
 import {
   SLURP_EX_DAYS,
@@ -573,13 +573,13 @@ const beatFor = (creatorId: string, ties: SlurpCreatorTies, at: Date, couples: S
 // --- 11. Studio: two areas, plain words ------------------------------------------------------------------
 {
   const studio = client("app/screens/SlpScreenStudio.tsx");
-  // 0.3.11 Stir overhaul: the Business and Relationships sheets became rows of "Now showing", below
+  // Stir overhaul: the Business and Relationships sheets became rows of "Now showing", below
   // the player's own relationship.
   assert.ok(
     studio.indexOf("<YourRelationship") >= 0 && studio.indexOf("<YourRelationship") < studio.indexOf("<NowShowing"),
     "Your relationship, then everything else that runs",
   );
-  // W: the two areas moved into the Stir tab, which words them with `t` (0.3.11: "Now showing").
+  // W: the two areas moved into the Stir tab, which words them with `t` ("Now showing").
   assert.match(studio, /\{t\("ui\.slurp\.stir\.now\.title"\)\}/u);
   const panel = client("features/projects/SlpCollabsPanel.tsx");
   assert.doesNotMatch(

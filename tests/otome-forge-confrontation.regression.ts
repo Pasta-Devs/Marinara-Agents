@@ -1,4 +1,4 @@
-// Otome Forge's Confrontation (M2b): P12's reply is normalized list by list with P6's rules; composure starts at 2 and
+// Otome Hearth's Confrontation (M2b): P12's reply is normalized list by list with P6's rules; composure starts at 2 and
 // moves by each picked stance within 0–4, so 0 is the truth (trust +1), 4 a walkout (a major grievance, or a rupture at
 // trust −2 or below) and anything else a standoff (tension +1); Reveal records her disclosure; every stance is first
 // play only and lands once, with the clamps; the view never shows composure, an answer not taken or an ending not
@@ -483,7 +483,7 @@ test("in Dark romance her stances include refusing him", async () => {
 });
 
 test("no stance gets through by default: each has its situation, and P12 shows no example disclosure", async () => {
-  // 0.38.3 (#2425): the maintainer's rule. A confrontation is the protagonist making a case for themselves, so press,
+  // #2425: the maintainer's rule. A confrontation is the protagonist making a case for themselves, so press,
   // yield, hold and reveal each get through in their own situation. Reveal had no such line, and the model scored the
   // protagonist's own trauma, offered back against his, as the stance that wins.
   const t = await fightWorld("r-rvel-aaaaaa");

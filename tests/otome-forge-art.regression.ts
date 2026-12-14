@@ -1,4 +1,4 @@
-// Otome Forge M2b: painted places and story CGs (S/art/{places,cg}.ts, S/routes/art.ts). Paints run against a fake
+// Otome Hearth M2b: painted places and story CGs (S/art/{places,cg}.ts, S/routes/art.ts). Paints run against a fake
 // image client that counts paid calls; the CG's loopback request is checked against the real client.
 import assert from "node:assert/strict";
 import { FACES } from "../packages/otome-forge/src/engine/packages/client/src/features/otome-forge/shared/faces.ts";
@@ -64,7 +64,10 @@ import {
   normalizeChapter,
 } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/schemas/story.ts";
 import { normalizeUnit } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/schemas/unit.ts";
-import { normalizeWorld } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/schemas/world.ts";
+import {
+  PLACES_MAX,
+  normalizeWorld,
+} from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/schemas/world.ts";
 import {
   KEY,
   PNG,
@@ -78,7 +81,10 @@ import {
   until,
   type PaidCall,
 } from "./fixtures/otome-forge-art.ts";
-import { normalizeBeatBody } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/story/beats.ts";
+import {
+  normalizeBeatBody,
+  serveBeat,
+} from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/story/beats.ts";
 import { runForeground } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/generation.ts";
 import {
   KAI,
@@ -294,7 +300,7 @@ test(
 );
 
 test("a scene written ahead paints its CG as soon as it is written, so it is ready when the reader gets there", async (context) => {
-  // The maintainer's, 2026-11-03: the key image should be waiting when its moment comes, as before 0.6.27. An Ease off
+  // The maintainer's, 2026-11-03: the key image should be waiting when its moment comes, as it used to be. An Ease off
   // that drops the scene written ahead lets its CG go, and the scene written again paints its own.
   for (const easeOff of [false, true]) {
     const runKey = easeOff ? "r-cgahead-bbbbbb" : "r-cgahead-aaaaaa";
@@ -359,6 +365,85 @@ test("genuinely different numbered rooms keep separate backgrounds even with ide
   assert.deepEqual(Object.keys((await t.world()).places), ["room-4", "room-5"]);
 });
 
+test("a place first named when the world is full makes room for itself, so Paint never answers 404", async () => {
+  const t = await sceneWorld("r-bglimit-aaaaaa");
+  // A long story that has been to as many places as the world may hold: the oldest (recorded first) are unpainted.
+  const many = Object.fromEntries(
+    Array.from({ length: PLACES_MAX }, (_, i) => [
+      placeKey(`Old ${i}`),
+      { name: `Old ${i}`, tags: "somewhere, no humans" },
+    ]),
+  );
+  await t.store.updateDoc(runDocTarget("world", worldId(t.runId)), normalizeWorld, (world) => ({
+    ...world,
+    places: many,
+  }));
+  const written = await t.write(0, { places: [{ name: "New Pier", tags: "harbour, no humans" }], cg: undefined });
+  const places = (await t.world()).places;
+  assert.equal(Object.keys(places).length, PLACES_MAX, "the world stays bounded");
+  assert.ok(Object.hasOwn(places, placeKey("New Pier")), "the place this scene names is recorded");
+  assert.ok(!Object.hasOwn(places, placeKey("Old 0")), "the oldest place it does not name made room");
+  assert.ok(Object.hasOwn(places, placeKey("Old 1")));
+  assert.equal(places[placeKey("New Pier")]?.art?.state, "ready", "and it paints as any new place");
+  assert.equal(t.paid.length, 1);
+  const tap = await t.call("POST", "/runs/:run/art/place", { place: "New Pier" });
+  assert.equal(tap.status, 200, JSON.stringify(tap.body));
+  assert.equal(tap.body.place.name, "New Pier");
+  assert.equal(written.places[0]?.name, "New Pier");
+});
+
+test("a served scene records a place the story no longer holds, so Paint works again", async () => {
+  const t = await sceneWorld("r-bgrepair-aaaaaa", {
+    runKey: "r-bgrepair-aaaaaa",
+    images: { expressions: false, ask: true },
+  });
+  await saveBeat(t.store, t.runId, beat(0, { cg: undefined }));
+  // The chapter is finished: reading it again used to prepare nothing, so a lost place stayed lost.
+  await t.store.updateDoc(runDocTarget("state", stateId(t.runId)), normalizeState, (state) => ({
+    ...state,
+    chapters: { ...state.chapters, [KEY]: { beatsRead: 3, completed: "2026-10-28T10:00:00.000Z", applied: [] } },
+  }));
+  assert.equal(Object.keys((await t.world()).places).length, 0);
+  const art = createOtomeArt(t.deps);
+  try {
+    await serveBeat({ ...t.deps, art }, t.runId, KEY, 0, { debugMode: false });
+  } finally {
+    art.dispose();
+  }
+  const place = (await t.world()).places[placeKey("The Lamp Room")];
+  assert.equal(place?.art?.state, "waiting-consent", "recorded by the served scene, waiting for its tap");
+  assert.equal(t.paid.length, 0, "serving a scene already read pays for nothing");
+  const tap = await t.call("POST", "/runs/:run/art/place", { place: "The Lamp Room" });
+  assert.equal(tap.status, 200, JSON.stringify(tap.body));
+  assert.equal(tap.body.place.art.state, "ready");
+  assert.equal(t.paid.length, 1);
+});
+
+test("an ended story records a lost place without painting it, and its Paint still works", async () => {
+  const t = await sceneWorld("r-bgendrepair-aaaaaa", {
+    runKey: "r-bgendrepair-aaaaaa",
+    images: { expressions: false },
+  });
+  await saveBeat(t.store, t.runId, beat(0, { cg: undefined }));
+  await t.store.updateDoc(runDocTarget("state", stateId(t.runId)), normalizeState, (state) => ({
+    ...state,
+    ended: { at: "2026-10-28T10:00:00.000Z" },
+  }));
+  const art = createOtomeArt(t.deps);
+  try {
+    await serveBeat({ ...t.deps, art }, t.runId, KEY, 0, { debugMode: false });
+  } finally {
+    art.dispose();
+  }
+  const place = (await t.world()).places[placeKey("The Lamp Room")];
+  assert.ok(place, "recorded by the served scene");
+  assert.equal(place.art, undefined, "an ended story paints nothing new by itself");
+  assert.equal(t.paid.length, 0);
+  const tap = await t.call("POST", "/runs/:run/art/place", { place: "The Lamp Room" });
+  assert.equal(tap.status, 200, JSON.stringify(tap.body));
+  assert.equal(tap.body.place.art.state, "ready");
+});
+
 test("registration-only preparation preserves consent and failed records; disposal stops queued payment", async () => {
   for (const mode of ["ask", "review", "failed"] as const) {
     const t = await artWorld({ runKey: `r-bg${mode}-aaaaaa`, images: { ask: mode === "ask", expressions: false } });
@@ -421,7 +506,7 @@ test("Ask before painting holds every scene paint until its tap, and a tap never
   assert.deepEqual(second.body.art, first.body.art);
   assert.equal(t.paid.length, 1);
   assert.equal(t.paid[0]!.method, "generateBannerArt");
-  // 0.24.0: tapping a ready CG again repaints it (one more image), and the picture it painted over is deleted.
+  // Tapping a ready CG again repaints it (one more image), and the picture it painted over is deleted.
   const repainted = await t.call("POST", "/runs/:run/art/cg", { key: KEY, i: 1 });
   assert.equal(repainted.body.art.state, "ready");
   assert.notEqual(repainted.body.art.ref, first.body.art.ref);
@@ -439,7 +524,7 @@ test("Ask before painting holds every scene paint until its tap, and a tap never
   assert.equal(t.paid.length, 4);
   assert.deepEqual(t.deleted, ["img1", "img3"]);
 
-  // 0.50.0: the review of a painted key image (a Repaint's) writes its new prompt from the scene, and the reviewed
+  // The review of a painted key image (a Repaint's) writes its new prompt from the scene, and the reviewed
   // Repaint paints that one without writing it again.
   const writes = cgWriterCalls(t.calls).length;
   const prompt = await t.call("POST", "/runs/:run/art/cg/prompt", { key: KEY, i: 1 });
@@ -501,7 +586,7 @@ test("#2509: a scene's key image dresses each of them in the look the scene puts
     prompt: string;
     units?: Array<{ avatarPath?: string; who?: string }>;
   };
-  // His reference is the scene's look, cut out, and the prompt's writer dresses him in it (0.50.0).
+  // His reference is the scene's look, cut out, and the prompt's writer dresses him in it.
   assert.equal(request.units?.find((unit) => unit.who === "Kai")?.avatarPath, `${scene.url}.cut.png`);
   const writer = cgWriterCalls(t.calls).at(-1)!;
   assert.match(writer.user, /^Kai: [^\n]*SCENE-SUIT: black three-piece suit$/m);
@@ -563,7 +648,7 @@ test("a CG unlocks only once it is ready and shown, exactly once", async () => {
 });
 
 test("a picture kept through a failed repaint is the one unlocked: the Album takes what was on screen", async () => {
-  // 0.24.0 (Dottore, #2255): a repaint keeps the old picture on screen while it paints, and keeps it if it fails, so the
+  // #2255 (Dottore): a repaint keeps the old picture on screen while it paints, and keeps it if it fails, so the
   // picture the reader saw is the one that enters the Album — not a 409 because the record's state moved on.
   const t = await sceneWorld("r-m2bart09-iiiiii");
   await t.write(1, { cg: CG });
@@ -596,7 +681,7 @@ test("a picture kept through a failed repaint is the one unlocked: the Album tak
 });
 
 test("a repaint that saves while its key image unlocks leaves the Album on the picture the record shows", async () => {
-  // 0.24.0 (Dottore, #2255): the unlock reads the beat, then writes the Album some awaits later. A repaint saving in
+  // #2255 (Dottore): the unlock reads the beat, then writes the Album some awaits later. A repaint saving in
   // that gap moves an entry that does not exist yet and releases the picture the unlock is about to file, so the entry
   // is read back and followed to the record's picture.
   const t = await sceneWorld("r-m2bart11-kkkkkk");
@@ -767,19 +852,19 @@ test("a CG's loopback request carries the override and at most four references, 
   assert.equal(body.debugMode, true);
   assert.deepEqual([body.width, body.height], [768, 1344]);
   const { prompt, negativePrompt } = body.promptOverrides[0];
-  // 0.50.0: the prompt opens with what the writer wrote from the scene, which drew each person from their look.
+  // The prompt opens with what the writer wrote from the scene, which drew each person from their look.
   assert.match(prompt, /^The moment: /);
   const writer = cgWriterCalls(t.calls).at(-1)!;
   assert.match(writer.user, /^Kai: tall man, grey eyes; keeper's coat$/m);
   assert.doesNotMatch(writer.user.split("THE SCENE")[0]!, /Ines|Harbour Master/, "three people at most");
   assert.doesNotMatch(prompt, /Ines|Harbour Master/, "three people at most");
   // Which picture is whose, and how many people to draw, so nobody is drawn twice or merged (2026-11-03). Kai and
-  // Mireille have no outfit picture, so their card avatars give their faces; Sol's painted look dresses him (0.36.5).
+  // Mireille have no outfit picture, so their card avatars give their faces; Sol's painted look dresses him.
   assert.match(
     prompt,
     /Reference images, in order: Kai; Mireille; Sol\. Use them only for each person's face, hair and build, and for the clothing of Sol, never for the pose, framing or background\./,
   );
-  // 0.36.5: the count, with no limbs or fingers counted (they pulled legs into waist-up shots); the negative names them.
+  // The count, with no limbs or fingers counted (they pulled legs into waist-up shots); the negative names them.
   assert.match(prompt, /Draw exactly three people, each appearing once\./);
   assert.doesNotMatch(prompt, /two arms|five fingers/);
   assert.match(negativePrompt, /bad anatomy, deformed body, merged bodies, fused limbs, extra limbs/);
@@ -1416,7 +1501,7 @@ test("0.47.2: on NovelAI a key image of two people sends both their references, 
   assert.equal(both.preferReferenceOutfit, false, "the prompt dresses them");
   const { prompt, negativePrompt } = both.promptOverrides[0];
   assert.ok(prompt.startsWith("1girl, 1boy, The moment: "), prompt);
-  // 0.50.0: the prompt's writer draws each of them from their look, which it is given whole.
+  // The prompt's writer draws each of them from their look, which it is given whole.
   const writer = cgWriterCalls(t.calls).at(-1)!;
   assert.match(writer.user, /^Kai: tall man, grey hair; keeper's coat$/m);
   assert.match(writer.user, /^Ines: short dark hair; oilskin$/m);
@@ -1634,7 +1719,7 @@ test("#2719: a tap prompt is written once while nothing changes, and again on an
   assert.equal(writers().length, 3, "and then once again");
 });
 
-// ── 0.47.1: Your cast's paints go on in the background ──
+// ── Your cast's paints go on in the background ──
 
 /** A cast whose looks wait for the tap, with Kai painted on a gallery look and Expressions on; `n` gates paid call n. */
 async function castWorld(runKey: string, gated: number) {

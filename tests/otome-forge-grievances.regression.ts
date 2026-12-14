@@ -113,7 +113,7 @@ const system = (messages: Messages) =>
     .filter((message) => message.role === "system")
     .map((message) => message.content)
     .join("\n\n");
-// 0.20.2: P17's user part is two messages, the cached one and the thread now with the task.
+// P17's user part is two messages, the cached one and the thread now with the task.
 const user = (messages: Messages) =>
   messages
     .filter((message) => message.role === "user")

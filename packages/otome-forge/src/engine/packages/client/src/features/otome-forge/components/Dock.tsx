@@ -1,6 +1,6 @@
-// Otome Forge: the dock. Story · Dates · Wish (raised) · Wardrobe · Album. 0.21.0: the Wardrobe and the Album carry a
+// Otome Hearth: the dock. Story · Dates · Wish (raised) · Wardrobe · Album. The Wardrobe and the Album carry a
 // dot while they hold an item won from Wish that has not been looked at (RunView `unseen`), said to screen readers too.
-// 0.51.0: a story begun on 0.51.0 or later starts with Wish and Games locked (RunView `locked`): each is greyed out
+// A story begun on 0.51.0 or later starts with Wish and Games locked (RunView `locked`): each is greyed out
 // under a small lock, still takes focus, and says what to finish first instead of opening: as its title and
 // description, and in a note above the dock that goes after a few seconds, on Escape, or with another item.
 // #2592: each item carries `data-of-guide="dock-<screen>"`, by which Home's guide (HomeGuide.tsx) shows it.
@@ -19,14 +19,14 @@ interface DockProps {
   unseen?: UnseenCounts;
   /** #2459: the story has ended: Games and Wish, where only playing happens, leave the menu. */
   ended?: boolean;
-  /** 0.51.0: what the story keeps locked for now (absent: nothing, as in every story begun before 0.51.0). */
+  /** What the story keeps locked for now (absent: nothing, as in every story begun before 0.51.0). */
   locked?: RunView["locked"];
 }
 
 /** #2459: the screens an ended story no longer offers. */
 const PLAY_ONLY = new Set<DockScreen>(["dates", "wish"]);
 
-/** 0.51.0: how long the note of what to finish first stays above the dock. */
+/** How long the note of what to finish first stays above the dock. */
 const LOCK_NOTE_MS = 5000;
 
 export function Dock({ active, onSelect, unseen, ended = false, locked }: DockProps) {

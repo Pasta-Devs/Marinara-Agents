@@ -1,4 +1,4 @@
-// Otome Forge: content settings (Heat, Darkness, Lines & Veils, image rating) and the rules that bound them
+// Otome Hearth: content settings (Heat, Darkness, Lines & Veils, image rating) and the rules that bound them
 // Pure TypeScript shared by both bundles: the client's Content step shows these choices, and the server enforces the
 // same rules on every write (the client is never trusted). Prompt wording for each limit is English and never
 // localized; the client labels limits through its own literal map of ui.otomeForge.* keys.

@@ -1,4 +1,4 @@
-// Otome Forge: bond stories (0.23.0)
+// Otome Hearth: bond stories
 // POST /runs/:run/bond/:li writes the story of the bond rank he stands at (C/shared/bond.ts), once, on the tap: a canon
 // Character Story of his (`story-bond-<li>-<level>`, no new chapter regex) whose heart is that rank's reveal, planned by
 // bondPlanMessages in the post-confession register. Playing it is what opens the next rank (bondRankOf counts the played

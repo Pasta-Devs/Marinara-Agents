@@ -1,4 +1,4 @@
-// Otome Forge: Who said what? (#2041). While a scene is written, the player may guess which love interest said a line
+// Otome Hearth: Who said what? (#2041). While a scene is written, the player may guess which love interest said a line
 // from the story already read. No model call, no write, nothing rewarded or recorded: the client keeps the round's
 // right or wrong on screen only.
 // Lines come only from what the player read along the path they played: the first-play canon (S/story/canon.ts

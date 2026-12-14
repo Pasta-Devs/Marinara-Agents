@@ -261,7 +261,7 @@ export function SlurpAudienceConfigSettings({
         )}
       </section>
 
-      {/* 0.3.6: one switch, one slider, one toggle per area. What the player asks for never counts. */}
+      {/* One switch, one slider, one toggle per area. What the player asks for never counts. */}
       <SettingsGroup title={t("ui.slurp.settings.aiBudget.worldTitle", { defaultValue: "World AI" })}>
         <Field
           label={t("ui.slurp.settings.aiBudget.mode", { defaultValue: "When models may run" })}

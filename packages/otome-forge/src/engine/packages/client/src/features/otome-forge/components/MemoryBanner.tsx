@@ -1,4 +1,4 @@
-// Otome Forge: a failed summary is never silent. On every screen of an open story (mounted once by OtomeForgeView), a
+// Otome Hearth: a failed summary is never silent. On every screen of an open story (mounted once by OtomeForgeView), a
 // banner says that a summary failed, with the provider's own words (Otome's, without "The connection said", when the
 // memory model is too small), Retry, and the way to Settings → Connections at the Memory connection (More connections,
 // focused), to give it a model with a larger context; or that no connection can write summaries, with only the way to

@@ -1,4 +1,4 @@
-// Otome Forge: the `${R}:chapter:${key}` and `${R}:beat:${key}:${i}` documents, read back into their full shapes
+// Otome Hearth: the `${R}:chapter:${key}` and `${R}:beat:${key}:${i}` documents, read back into their full shapes
 // Both are written once by the story (S/story/*) and only ever read here, so a damaged list item is dropped and a
 // damaged field takes its default; a document with no key or no index reads as missing (null), and is written again.
 // The hidden parts (node guides, the ledger, a node's side-with and sex marks, a main chapter's copy of Your thoughts…
@@ -83,7 +83,7 @@ export const HisSideNoteSchema: ZodType<HisSideNote> = z.object({
   at: short(40),
 });
 
-/** 0.34.0: a segment's haptic cues as normalizeHapticCues keeps them (SH/haptics.ts). */
+/** A segment's haptic cues as normalizeHapticCues keeps them (SH/haptics.ts). */
 export const HapticCuesSchema = z
   .array(
     z.object({
@@ -350,7 +350,7 @@ export function normalizeChapter(data: unknown): Chapter | null {
       // #2615: no fixed count any more (the room of what is recalled by meaning decides), so only a
       // generous bound on a saved list (S/memory/recall-index.ts RECALLED_MAX).
       recalled: z.array(z.string().refine(isChapterKey)).min(1).max(RECALLED_MAX).optional(),
-      // 0.24.2: the story context its plan or first scene read, sent by every scene (S/story/beats.ts). Bounded by no
+      // The story context its plan or first scene read, sent by every scene (S/story/beats.ts). Bounded by no
       // length: recallText caps nothing, and a dropped-too-long context would read as never saved (#2262).
       context: z
         .object({
@@ -359,13 +359,13 @@ export function normalizeChapter(data: unknown): Chapter | null {
           prefix: z.string(),
           fate: z.string(),
           optional: z.array(z.string()),
-          // 0.34.0: the timeline form it was read from. Optional, so a context saved before reads with none.
+          // The timeline form it was read from. Optional, so a context saved without one reads with none.
           form: z.number().int().optional(),
           // #2614: the memory size it was read at. Optional: one saved before reads as the default's.
           memoryTokens: z.number().int().positive().optional(),
         })
         .optional(),
-      // 0.20.4: its small memories' ids, [] when it has none (S/story/beats.ts).
+      // Its small memories' ids, [] when it has none (S/story/beats.ts).
       memories: z.array(z.string().min(1).max(300)).max(200).optional(),
       // #2710: its cast as its first scene wrote it (S/prompts.ts chapterCastText).
       cards: z.string().max(200_000).optional(),
@@ -396,7 +396,7 @@ export function normalizeChapter(data: unknown): Chapter | null {
   return chapter.nodes.length ? chapter : null;
 }
 
-/** 0.38.0: one change a scene made to the story state (S/story/rewrite-undo.ts), as stored on its beat. */
+/** One change a scene made to the story state (S/story/rewrite-undo.ts), as stored on its beat. */
 const UndoSchema: ZodType<StateUndo> = z.object({
   kind: z.enum(["pick", "finish"]),
   choice: z.string().max(40).optional(),
@@ -500,7 +500,7 @@ export function normalizeBeat(data: unknown): Beat | null {
  * The plan as the client sees it: no guides, casts, reveals, ledger, the grievance a repair is for, a date's plan
  * (GET .../dates shows a date), an extra story's premise (#2025), the Your thoughts… its plan read (#2127; Home shows
  * the player only the ones still waiting), a birthday scene's gift (#2153), the moment his side retells (#2155), the
- * earlier chapters it recalls (0.19.0) or its small memories (0.20.4). A main chapter's questions about the protagonist
+ * earlier chapters it recalls or its small memories. A main chapter's questions about the protagonist
  * (#2503) go with it, so the reader can ask them.
  */
 export function toChapterView(chapter: Chapter): ChapterView {
@@ -569,6 +569,6 @@ export function toBeatView(beat: Beat): BeatView {
         ),
       }
     : rest;
-  // 0.38.0: only a scene a Rewrite cannot take back says so.
+  // Only a scene a Rewrite cannot take back says so.
   return rewriteBlock(beat) ? { ...view, rewritable: false } : view;
 }

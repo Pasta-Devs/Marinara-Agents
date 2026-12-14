@@ -361,7 +361,7 @@ async function main() {
     await slurp.updateSettings({ walletCreatorRevenueSharePercent: 90 });
     await messagesModule.compensateSlurpPaymentForDatabase(db, exact, new Error("fixture"), exact.creditOperationId);
     assert.equal((await slurp.getEarnings("creator")).coins, 0);
-    // 0.3.7 made every non-sponsor credit stand for the crowd, less Slurp's fee: floor(99 * 37%) =
+    // Every non-sponsor credit stands for the crowd, less Slurp's fee: floor(99 * 37%) =
     // 36 revenue-share dollars, then floor(36 * crowdWeight(5) * (100 - 20%) / 100) = 144. The
     // reversal still exactly undoes the persisted 37% credit; it is just no longer a 1:1 dollar.
     assert.equal(

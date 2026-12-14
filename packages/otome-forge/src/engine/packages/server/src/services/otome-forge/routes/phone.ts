@@ -1,4 +1,4 @@
-// Otome Forge: the phone routes
+// Otome Hearth: the phone routes
 // GET  /runs/:run/phone                                              → PhoneListView {threads: [{li, last, unread, busy,
 //                                                                       closing?, remembered?}], group: {members, last,
 //                                                                       unread, busy, closing?, remembered?} | null}
@@ -26,7 +26,7 @@
 //      with no selfie. A send's reply saved with one pending is painted in the background once the send answers.
 // A thread has one send or close in flight at a time: another is a 409 `busy`. Writing his reply may fail with 503
 // `no-connection`, 422 `declined` or 502 `bad-format`; the player's message stays saved and the history page offers
-// Retry. 0.47.1: a close answers once it is accepted, and its memory is written in the background (S/phone/memory.ts):
+// Retry. A close answers once it is accepted, and its memory is written in the background (S/phone/memory.ts):
 // the list and the history page say `closing` while it is, and its error once it failed; each read of them, and each
 // heartbeat, queues a close a restart left remembering again. Sending and closing wait for a forged world (409
 // `conflict`); an unknown run or love interest is a 404.
@@ -71,7 +71,7 @@ const SendBody = z.object({
   sticker: z.string().regex(STICKER_ID).optional(),
   id: z.string().max(60).optional(),
   retry: z.boolean().optional(),
-  // 0.34.0: the minutes he still holds the remote of her toys (the client keeps it), or none.
+  // The minutes he still holds the remote of her toys (the client keeps it), or none.
   remote: z.number().int().min(1).max(1440).optional(),
 });
 const GroupSendBody = SendBody.omit({ quote: true, remote: true });
@@ -94,7 +94,7 @@ function messageParam(request: OtomeRequest): string {
 export const registerPhoneRoutes: RegisterRoutes = (router, deps) => {
   const { handle } = deps;
   /**
-   * 0.47.1: a close a restart left remembering, queued again by this read (S/phone/memory.ts resumeClose). One that
+   * A close a restart left remembering, queued again by this read (S/phone/memory.ts resumeClose). One that
    * cannot be is logged, and the read still answers; its mark stands for the next read.
    */
   const resume = (runId: string, key: string, view: PhoneCloseView, debugMode: boolean) =>
@@ -181,7 +181,7 @@ export const registerPhoneRoutes: RegisterRoutes = (router, deps) => {
       if (await runEnded(deps.store, runId)) return { status: "disabled", latest: null };
       const options = { open: open ?? null, debugMode: debugModeOf(request) };
       const daily = await phoneDue(deps, runId, options);
-      // 0.47.1: nobody writes first in a thread being remembered, so the heartbeat queues a close a restart left too.
+      // Nobody writes first in a thread being remembered, so the heartbeat queues a close a restart left too.
       await resumedList(runId, options.debugMode);
       return {
         ...daily,

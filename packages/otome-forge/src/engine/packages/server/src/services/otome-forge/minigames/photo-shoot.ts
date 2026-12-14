@@ -19,7 +19,7 @@
 //   result saved only onto the record still waiting for it.
 // - The references are exactly the three the issue names, people first (a provider that keeps fewer still gets both
 //   likenesses): his chosen look, hers, then the place's picture, each fetched as a data URL, the looks cut out of
-//   their backdrops (0.36.7); a base look with no portrait falls back to his card's or her persona's avatar, labelled
+//   their backdrops; a base look with no portrait falls back to his card's or her persona's avatar, labelled
 //   as their face (it may wear something else).
 //   When one of them has a picture that does not load, the paint fails before the paid call (Try again), rather than
 //   paying for a stranger. Only the label `photo <id>` is ever logged.
@@ -286,7 +286,7 @@ async function buildPhoto(
   } = await resolveSetup(deps, runId, setup);
   const player = await withPersonaImageAppearance(deps.runtime, run.player);
   const images = imagesOf(deps);
-  // 0.36.7: each look goes cut out of its backdrop, as a scene's people do (art/cg.ts loadedCutouts, for the paint and
+  // Each look goes cut out of its backdrop, as a scene's people do (art/cg.ts loadedCutouts, for the paint and
   // its prompt review alike), so only the place's picture brings a background. An avatar standing in for a look is
   // sent as it is, and a look that cannot be cut is sent as painted: the look is what the photo shows.
   const painted = (owner: CutoutOwner, look: PhotoLook) =>
@@ -361,7 +361,7 @@ async function buildPhoto(
 /**
  * POST /runs/:run/photos/prompt: the prompt Take picture would send (the review dialog shows it); 503 too. It paints
  * nothing, but writes the prompt (#2719, the one Take picture then sends) and cuts out each look with no cut-out yet
- * (free, art/cg.ts loadedCutouts) and waits for it (0.36.7).
+ * (free, art/cg.ts loadedCutouts) and waits for it.
  */
 export async function photoPromptFor(
   deps: PhotoDeps,

@@ -1,10 +1,10 @@
-// Otome Forge M4: banners (S/wish/banners.ts, S/wish/prompts.ts, S/routes/wish.ts). The 14-day rotation is created only
-// on Wish open (a read creates nothing), once even under concurrent opens, featuring the love interest featured least
-// recently; past banners stay as Echoes; a pull succeeds with a model that throws if called; P20 keeps the knowledge
-// boundary and only shared canon; banner art paints once under the image settings (Ask before painting, prompt review,
-// no connection); a kind that fails is reported and retried on the next open; a Cancel stops the open; a run deleted
-// meanwhile gets nothing back; owned Snapshots are private memory sources of their love interest. #2627: with one love
-// interest, His Wardrobe's 4★s are more looks for him; a larger cast's prompt keeps its words.
+// Otome Hearth M4: banners (S/wish/banners.ts, S/wish/prompts.ts, S/routes/wish.ts). The 14-day rotation is created
+// only on Wish open (a read creates nothing), once even under concurrent opens, featuring the love interest featured
+// least recently; past banners stay as Echoes; a pull succeeds with a model that throws if called; P20 keeps the
+// knowledge boundary and only shared canon; banner art paints once under the image settings (Ask before painting,
+// prompt review, no connection); a kind that fails is reported and retried on the next open; a Cancel stops the open; a
+// run deleted meanwhile gets nothing back; owned Snapshots are private memory sources of their love interest. #2627:
+// with one love interest, His Wardrobe's 4★s are more looks for him; a larger cast's prompt keeps its words.
 import assert from "node:assert/strict";
 import test, { mock } from "node:test";
 import { createForgeStoryCancellation } from "@forge-kit/story-cancel-server.mjs";
@@ -821,7 +821,7 @@ test("banner art paints once, in the background, or waits for its tap under Ask 
     assert.equal(banner.five.art?.url, banner.art?.url);
     assert.equal((await readItem(t.store, t.runId, banner.four[0]!.id))?.art, null);
   }
-  // 0.24.0: a tap on ready art repaints it (see the repaint test below); it is still ready when it answers.
+  // A tap on ready art repaints it (see the repaint test below); it is still ready when it answers.
   assert.equal((await t.call("POST", "/runs/:run/wish/art", { banner: "memories-0" })).body.art.state, "ready");
   assert.equal(t.paid.length, 5);
 
@@ -900,7 +900,7 @@ test("a featured 5★ and its banner share one picture: whichever paints first i
   await queueItemArt(v.deps, v.runId, await item(v, "memories-0-f"), { debugMode: false });
   const cg = await paintItemNow(v.deps, v.runId, "memories-0-f", { debugMode: false });
   assert.equal(cg?.state, "ready");
-  // 0.24.0: a tap on a painted banner repaints it. Its featured 5★ held that same picture, so the item follows the new
+  // A tap on a painted banner repaints it. Its featured 5★ held that same picture, so the item follows the new
   // one rather than keeping the image the repaint replaced, which then leaves the gallery.
   const again = await v.call("POST", "/runs/:run/wish/art", { banner: "memories-0" });
   assert.equal(again.body.art.state, "ready");

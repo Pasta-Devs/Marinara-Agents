@@ -1,4 +1,4 @@
-// Otome Forge: Wish: banners, items, pity and their wire shapes
+// Otome Hearth: Wish: banners, items, pity and their wire shapes
 // Pure TypeScript shared by both bundles: the server rolls and charges by these numbers (S/wish/pull.ts), and the
 // client shows the exact pity count and the costs from them. A regression pins every number here
 // (tests/otome-forge-pity.regression.ts), so a change is always on purpose.
@@ -349,7 +349,7 @@ export const bannerKeyOfItem = (itemId: string) => itemId.replace(/-(?:f2?|a[1-3
 export const friendGiftItemId = (n: number) => itemIdOf("my-wardrobe-0", `g${n}` as ItemSlot);
 
 /**
- * Where an owned item is kept (0.21.0): a wardrobe banner's looks (its 5★, 4★s and, #2303, 3★ `l` looks), (#2583)
+ * Where an owned item is kept: a wardrobe banner's looks (its 5★, 4★s and, #2303, 3★ `l` looks), (#2583)
  * every costume and (#2584) a welcome banner's looks (`f2`, `a2`, `l1`, `l2`) in the Wardrobe, all else in the Album
  * (a pulled date in its Dates tab).
  */
@@ -360,7 +360,7 @@ const WARDROBE_ITEM = /^(?:(?:his|my)-wardrobe-\d+-(?:f|a[1-3]|l[1-3]|g[1-5])|we
 export const collectionOf = (itemId: string): CollectionScreen =>
   WARDROBE_ITEM.test(itemId) || parseCostumeItemId(itemId) || parseAltFormItemId(itemId) ? "wardrobe" : "album";
 
-/** 0.21.0: how many items won from Wish wait unseen in each (the dock's dots). */
+/** How many items won from Wish wait unseen in each (the dock's dots). */
 export type UnseenCounts = Record<CollectionScreen, number>;
 
 export function unseenCounts(unseen: readonly string[]): UnseenCounts {

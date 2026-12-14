@@ -1,4 +1,4 @@
-// Otome Hearth's Kitty Cards (0.35.0). The rules are pure and deterministic for a seed: the deal's shape, the
+// Otome Hearth's Kitty Cards. The rules are pure and deterministic for a seed: the deal's shape, the
 // scoring, a card burned into a full hand, both ways a game ends and the turn skipping a player who cannot act, his move
 // (always legal, the same for the same seed, his second best a quarter of the time, a draw when nothing scores) and
 // each cheat's change to the game. The finish pays 20 Starlight and 30 affection a game and 20 more for a win, within
@@ -7,7 +7,7 @@
 // plain words; the state keeps each love interest's newest games; the play view brings his kitty lines by the claw
 // lines' content rule, and none during a rupture. His lines: a new fixed pack (P15) holds the six kitty kinds by their
 // counts and rules; a pack written before them gains only kitty lines from a background job GET /play queues (once, under
-// the pack's own content stamp, with the line packs' cool-down), never touching comfort or claw. 0.66.0: Pinball's nine
+// the pack's own content stamp, with the line packs' cool-down), never touching comfort or claw. Pinball's nine
 // kinds are written the same way, into the pack or by their own job with the approved field and sentence; the catalog has a
 // fallback line for every kind and every cheat style. #2722: Cook together's six kinds too, their job queued by
 // GET /hearth for its guests alone (it queues no other game's lines), and the Hearth's view serves them, none during a
@@ -16,7 +16,7 @@
 // waiting for a tap under Ask or review (which paints once), rests after a failure, reads a restart's paint as stopped
 // and paints nothing with images off; the kitten prompt keeps its rating and adult tags on an edit; and the kittens
 // take rose 5 (hers), sky 5 (his) and lemon and mint 5 (the next two).
-// 0.36.0: the Album lists the play view's painted, cut-out kittens (hers, then the cast's) and queues nothing; its
+// The Album lists the play view's painted, cut-out kittens (hers, then the cast's) and queues nothing; its
 // Repaint paints one again in the low lane, one at a time, with the tap as the consent and a reviewed prompt kept, shows
 // the old one (cut out) in the Album and Kitty Cards until the new one is cut out, keeps it on a failure, deletes the
 // replaced original, and pays nothing with images off; Kitty Cards' own tap still never repaints a painted kitten.
@@ -1485,7 +1485,7 @@ async function kittenWorld(
     assert.equal(result.status, 200, JSON.stringify(result.body));
     return result.body as PlayView;
   };
-  /** GET /runs/:run/album's kittens (0.36.0). */
+  /** GET /runs/:run/album's kittens. */
   const album = async () => {
     const result = await albumRoutes("GET", "/runs/:run/album");
     assert.equal(result.status, 200, JSON.stringify(result.body));
@@ -1696,7 +1696,7 @@ test("a kitten claim that does not stay ends the chain instead of claiming that 
   assert.deepEqual([ended, claims, t.paid.length], [true, 1, 0], "claimed once, and nothing paid");
 });
 
-// ── 0.36.0: the Album's Kittens and their Repaint ──
+// ── The Album's Kittens and their Repaint ──
 
 /** A kitten as a view lists it: [url, its paint's state], or null when it is not listed. */
 const listed = (kittens: readonly KittenView[] | undefined, owner: string) => {

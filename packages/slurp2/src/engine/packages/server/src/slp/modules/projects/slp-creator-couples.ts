@@ -63,7 +63,7 @@ export type SlurpCoupleMomentKind =
   | "pageClose"
   /** An ex posts about moving on, once, a week or so after the breakup (exes). */
   | "movingOn"
-  /** Polyamory (0.3.5): someone joined the couple; `withId` is who. */
+  /** Polyamory: someone joined the couple; `withId` is who. */
   | "joined";
 
 export type SlurpCoupleMoment = {
@@ -95,7 +95,7 @@ export type SlurpCouple = {
   id: string;
   aId: string;
   bId: string;
-  /** Polyamory (0.3.5, `slp-couple-group.ts`): more partners, up to four people in all. */
+  /** Polyamory (`slp-couple-group.ts`): more partners, up to four people in all. */
   moreIds?: string[];
   origin: "card" | "world" | "player" | "storyline";
   stage: SlurpCoupleStage;
@@ -587,7 +587,7 @@ export function slurpSetUpCouple(
   if (!a.automatic && !b.automatic) return "noHost";
   const fit = slurpCoupleFit(a, b);
   if (fit.misfit === "same") return "same";
-  // Polyamory (0.3.5): someone already with somebody may start another couple only if they are poly.
+  // Polyamory: someone already with somebody may start another couple only if they are poly.
   const paired = couples.some((c) => slurpCoupleActive(c) && slurpCoupleOther(c, a.id) && slurpCoupleOther(c, b.id));
   const blocked = (x: SlurpTieCreator) => Boolean(slurpCoupleFor(couples, x.id)) && !(input.polyamory && x.poly);
   if (paired || ((blocked(a) || blocked(b)) && !input.polyamory)) return "busy";

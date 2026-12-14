@@ -1,4 +1,4 @@
-// Otome Forge's Read Him (M5): P25's reply holds exactly one true reading per round (three or four different readings,
+// Otome Hearth's Read Him (M5): P25's reply holds exactly one true reading per round (three or four different readings,
 // a true index that names one, five rounds), the readings are shuffled with the truth, and the truth, the thought and
 // the tell never reach the client before that round is answered; the first pick is the answer, also through a race;
 // one set per start (a double tap, a reload, a hard set kept) and a new one at a new stage; finishing needs every

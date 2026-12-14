@@ -19,7 +19,7 @@ export type SlurpStudioSnapshot = {
   at: string;
   platformScale?: number;
   creators: Record<string, { followers: number; lifetimeEarnings: number; subscribers?: number }>;
-  /** Earnings in platform dollars and shown subscribers (0.3.7). An older mark counted coins and real fans. */
+  /** Earnings in platform dollars and shown subscribers. An older mark counted coins and real fans. */
   platform?: true;
   /** The mark this visit measures from (the one this snapshot replaced). */
   baseline?: SlurpStudioSnapshot | null;

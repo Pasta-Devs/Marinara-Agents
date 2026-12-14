@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
-// Pins the staging 0.2.41 tick fixes (merged in 4b): the world tick froze the Engine for seconds
+// Pins the staging tick fixes (merged in 4b): the world tick froze the Engine for seconds
 // because every getSettings() ran a full zod parse and the storage calls never gave the event loop a
 // turn. Source pins: both modules import the Engine logger, which tests cannot load.
 const server = (path: string) =>

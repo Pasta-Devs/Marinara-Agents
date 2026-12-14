@@ -1,4 +1,4 @@
-// Otome Forge: what P17 (chat reply) and P18 (chat memory) send back, and how it is read
+// Otome Hearth: what P17 (chat reply) and P18 (chat memory) send back, and how it is read
 // The prompts are in S/prompts.ts (with renderThread, the thread as prompt text). Here: the limits they share with the
 // routes, the sticker names P17 lists and its parser matches (#2044: either order; a sticker-shaped name that is not
 // listed is dropped), and the checks that send the repair turn: a message written as the protagonist or a reply with
@@ -36,7 +36,7 @@ const squash = (value: string) => value.normalize("NFKC").toLocaleLowerCase().re
 
 /**
  * A colon that ends a speaker's name: any colon but one that opens an emoticon (":(", ":D", ":3", ":-P", ":(("), with
- * only a space or the line's end after it. 0.36.8 (#2394): the chat prompts ask for emoticons, and "ines :(" is his
+ * only a space or the line's end after it. #2394: the chat prompts ask for emoticons, and "ines :(" is his
  * message to her, not a line written as her.
  */
 const SPEAKER_COLON = /[:：](?!-?[()DPpOo03/\\|*[\]<>@$xX]+(?:\s|$))/u;
@@ -133,7 +133,7 @@ type ReplySelfie = { brief: string; explicit?: true };
 
 export interface ChatReply {
   /**
-   * `sticker` is a listed sticker's id (S/art/stickers.ts); `haptic` (0.34.0) only while he holds the remote; `selfie`
+   * `sticker` is a listed sticker's id (S/art/stickers.ts); `haptic` only while he holds the remote; `selfie`
    * (#2504) the selfie he sends with it.
    */
   messages: Array<{ text: string; sticker?: string; haptic?: HapticCue[]; selfie?: ReplySelfie }>;
@@ -166,7 +166,7 @@ export const ChatReplySchema: ZodType<ChatReplyRaw> = z.object({
  * written as the protagonist, or a reply with nothing in it, is refused (the repair turn names why). A sticker is the
  * first bracketed name of `listed` in the reply (either order; a `sticker` field is read the same way); every other
  * sticker-shaped bracketed name is taken out of the text, and other bracketed text stays. `invite` (#2156) is kept
- * only when P17 offered it (`offered`); a message's haptic cues (0.34.0) only while he holds the remote (`remote`).
+ * only when P17 offered it (`offered`); a message's haptic cues only while he holds the remote (`remote`).
  * `hurt` (#2424) only when the reply answers her message (`answering`); one with no words or no listed severity goes.
  * `commands` (#2504, his own thread only): his [note: …] and [selfie] are taken out of the text (takeCommands), the
  * newest HIS_NOTES_KEPT notes and the first selfie a reply kept; a message they leave empty goes, unless it carries

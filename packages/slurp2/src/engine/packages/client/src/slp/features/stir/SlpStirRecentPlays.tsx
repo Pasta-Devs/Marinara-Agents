@@ -13,7 +13,7 @@ import { useSlpStirUndo } from "./SlpStirCards";
 import { slpStirPlayCollab, slpStirPlayTarget } from "./slp-stir-screen-model";
 
 /**
- * "Recent plays" (0.3.1): what the player made happen, newest first, with Undo while it can still
+ * "Recent plays": what the player made happen, newest first, with Undo while it can still
  * be taken back and a way to what it touched. The ledger keeps a short memory, not history.
  */
 export function SlpStirRecentPlays({

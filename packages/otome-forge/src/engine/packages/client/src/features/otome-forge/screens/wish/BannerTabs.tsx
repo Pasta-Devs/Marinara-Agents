@@ -1,4 +1,4 @@
-// Otome Forge: Wish's tabs. Memories · Dates (#2303) · {name}'s Wardrobe · My Wardrobe · Echoes · Shop (#2128:
+// Otome Hearth: Wish's tabs. Memories · Dates (#2303) · {name}'s Wardrobe · My Wardrobe · Echoes · Shop (#2128:
 // ShopPanel.tsx, where Starlight buys gifts and figurines). The love interest's wardrobe is named after the one it
 // features this fortnight (whoever they are), never "his". #2584: "Welcome, {name}" comes first, only while a love
 // interest who arrived mid-story has a live welcome banner or is still owed one. TabList is the tab row itself, which

@@ -95,5 +95,5 @@ export { SlpCollabsPanel, SlpRelationshipsPanel } from "./SlpCollabsPanel";
 // Drama: the People map (who is what to whom, and why).
 export { SlpPeoplePanel } from "./SlpPeoplePanel";
 export { SlpArcChapterControls } from "./SlpArcChapterControls";
-// The guided post (0.3.14): the player's own page drafts its owed #ad and its collab side.
+// The guided post: the player's own page drafts its owed #ad and its collab side.
 export { useSlurpTies, useSlurpTiesMutations, type SlurpTiesCollab, type SlurpTiesDeal } from "./slp-ties-hooks";

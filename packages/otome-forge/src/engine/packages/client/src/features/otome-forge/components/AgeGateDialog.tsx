@@ -1,4 +1,4 @@
-// Otome Forge: the 18+ gate. One confirmation, stored on the server with a timestamp, unlocks NSFW Heat, Dark romance
+// Otome Hearth: the 18+ gate. One confirmation, stored on the server with a timestamp, unlocks NSFW Heat, Dark romance
 // and image ratings above SFW. Turning a setting down never asks. The server enforces the gate on every write; this
 // dialog only asks.
 import { useCallback, useState } from "react";

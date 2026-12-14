@@ -1,4 +1,4 @@
-// Otome Forge setup, step 5: connections. One text connection for the story, optional ones for planning, the phone
+// Otome Hearth setup, step 5: connections. One text connection for the story, optional ones for planning, the phone
 // and memory, an optional image connection (the game is fully playable without one), and (#2448) Settings → Audio's
 // voices and music, so the prologue is written and played with them. "Edit" opens the Engine's
 // own connection editor. The same controls serve Settings → Connections and Settings → Images. A text connection set
