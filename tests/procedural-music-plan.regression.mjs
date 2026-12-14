@@ -115,6 +115,13 @@ test("mood words match whole words only", () => {
   assert.equal(PM.moodFromText("Battle!"), "battle");
   assert.equal(PM.moodFromText("calm"), "calm");
   assert.equal(PM.moodFromText("a tense chase"), "tense");
+  // A plain English ending still reads as its word.
+  assert.equal(PM.moodFromText("epic battles"), "battle");
+  assert.equal(PM.moodFromText("fighting"), "battle");
+  assert.equal(PM.moodFromText("battling the wars"), "battle");
+  assert.equal(PM.moodFromText("loved", "mystery"), "romance");
+  assert.equal(PM.moodFromText("updated", "mystery"), "mystery", "updated is not date");
+  assert.equal(PM.moodFromText("warming", "mystery"), "mystery", "warming is not war");
   assert.equal(PM.moodFromText("", "mystery"), "mystery");
 });
 

@@ -54,8 +54,16 @@ const MOOD_WORDS = [
 PM.moodFromText = (value, fallback = PM.DEFAULT_INTENT.mood) => {
   const text = typeof value === "string" ? value.toLowerCase() : "";
   // Whole words only, so "warm" is not "war" and "update" is not "date". Letters
-  // and combining marks from any script belong to the word around them.
-  const words = new Set(text.split(/[^\p{L}\p{M}]+/u).filter(Boolean));
+  // and combining marks from any script belong to the word around them. A word
+  // also counts with a plain English ending: "battles", "fighting", "battling", "loved".
+  const words = new Set();
+  for (const token of text.split(/[^\p{L}\p{M}]+/u).filter(Boolean)) {
+    words.add(token);
+    for (const ending of ["s", "es", "ing", "ed", "d"]) {
+      if (token.length > ending.length + 2 && token.endsWith(ending)) words.add(token.slice(0, -ending.length));
+    }
+    if (token.length > 5 && token.endsWith("ing")) words.add(`${token.slice(0, -3)}e`);
+  }
   for (const [mood, moodWords] of MOOD_WORDS) {
     if (moodWords.some((word) => words.has(word))) return mood;
   }
