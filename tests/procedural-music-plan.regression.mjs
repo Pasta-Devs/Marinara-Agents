@@ -1,16 +1,22 @@
 // The procedural plan is pure data and functions, so it runs in Node without
 // Web Audio. These checks pin what the Music DJ's JSON (or Game Mode's scene)
-// turns into before any sound is scheduled.
+// turns into before any sound is scheduled. The synth checks at the end drive
+// the scheduler and the audio unlock against a fake AudioContext and page.
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { dirname, join, resolve } from "node:path";
+import test from "node:test";
 import { fileURLToPath } from "node:url";
 import vm from "node:vm";
 
 const packageRoot = resolve(dirname(fileURLToPath(import.meta.url)), "../packages/procedural-music");
-const prelude = await readFile(join(packageRoot, "src/00-prelude.js"), "utf8");
-const plan = await readFile(join(packageRoot, "src/10-plan.js"), "utf8");
-const PM = vm.runInNewContext(`(() => {\n${prelude}\n${plan}\nreturn PM;\n})();`);
+const sources = await Promise.all(
+  ["00-prelude.js", "10-plan.js", "20-synth.js"].map((name) => readFile(join(packageRoot, "src", name), "utf8")),
+);
+// A fresh copy of the package's modules, with `globals` as the page they run in.
+const load = (globals = {}) =>
+  vm.runInNewContext(`(() => {\n${sources.join("\n")}\nreturn { PM, MODE_ALIASES };\n})();`, globals);
+const { PM, MODE_ALIASES } = load();
 
 // ── Intent normalization ─────────────────────────────────────────────────────
 const defaults = PM.normalizeIntent(undefined);
@@ -90,4 +96,188 @@ assert.equal(tenseChord.length, 5, "tension adds a rubbing note");
 assert.ok(PM.melodyNote(exploration, 48, 0.001) >= 72, "a melody note sits above the chord");
 assert.equal(PM.melodyNote(exploration, 48, 1), null, "a high roll rests");
 
-console.log("procedural-music plan regression passed");
+// ── Review fixes ─────────────────────────────────────────────────────────────
+test("every mode alias names a mode the player has", () => {
+  for (const mode of Object.keys(MODE_ALIASES)) assert.ok(Object.hasOwn(PM.MODES, mode), `${mode} is in PM.MODES`);
+  assert.equal(PM.modeFromText("harmonic minor"), "harmonicMinor");
+  assert.equal(PM.modeFromText("harmonicMinor"), "harmonicMinor");
+  assert.equal(PM.normalizeIntent({ mood: "mystery", mode: "Harmonic Minor" }).mode, "harmonicMinor");
+});
+
+test("mood words match whole words only", () => {
+  assert.equal(PM.moodFromText("warm", "mystery"), "mystery", "warm is not war");
+  assert.equal(PM.moodFromText("an update", "mystery"), "mystery", "update is not date");
+  assert.equal(PM.moodFromText("a warm evening at home"), "calm");
+  // Non-ASCII letters belong to the word: "sadık" and "restés" are not "sad" and "rest".
+  assert.equal(PM.moodFromText("sadık bir dost", "mystery"), "mystery");
+  assert.equal(PM.moodFromText("ils sont restés", "mystery"), "mystery");
+  assert.equal(PM.moodFromText("battle"), "battle");
+  assert.equal(PM.moodFromText("Battle!"), "battle");
+  assert.equal(PM.moodFromText("calm"), "calm");
+  assert.equal(PM.moodFromText("a tense chase"), "tense");
+  assert.equal(PM.moodFromText("", "mystery"), "mystery");
+});
+
+test("a partial intent with the same mood keeps the previous values", () => {
+  const previous = PM.normalizeIntent({
+    mood: "battle",
+    energy: 0.6,
+    tension: 0.3,
+    tempo: 160,
+    mode: "minor",
+    palette: "dark",
+  });
+  const partials = [
+    { action: "play" },
+    { mood: "a fierce battle" },
+    { mood: "battle", energy: "loud", mode: "nope", palette: "chrome" },
+  ];
+  for (const partial of partials) {
+    const next = PM.normalizeIntent(partial, previous);
+    const label = JSON.stringify(partial);
+    assert.equal(next.mood, "battle", label);
+    assert.equal(next.energy, 0.6, label);
+    assert.equal(next.tension, 0.3, label);
+    assert.equal(next.tempo, 160, label);
+    assert.equal(next.mode, "minor", label);
+    assert.equal(next.palette, "dark", label);
+  }
+});
+
+test("a changed mood takes the new mood's values for absent fields", () => {
+  const previous = PM.normalizeIntent({
+    mood: "calm",
+    energy: 0.05,
+    tension: 0.02,
+    tempo: 48,
+    mode: "lydian",
+    palette: "glass",
+  });
+  const next = PM.normalizeIntent({ mood: "battle" }, previous);
+  for (const field of ["energy", "tension", "tempo", "mode", "palette"]) {
+    assert.equal(next[field], PM.MOODS.battle[field], field);
+  }
+  assert.equal(PM.normalizeIntent({ mood: "battle", tempo: 170 }, previous).tempo, 170, "a given field still wins");
+});
+
+// A fake page and AudioContext: the context resumes only during a user
+// activation, and every source start time is recorded.
+const fakePage = () => {
+  let activation = false;
+  const param = () => ({
+    value: 0,
+    setTargetAtTime() {},
+    setValueAtTime() {},
+    exponentialRampToValueAtTime() {},
+    cancelScheduledValues() {},
+  });
+  class FakeAudioContext {
+    state = "suspended";
+    currentTime = 0;
+    sampleRate = 100;
+    destination = {};
+    starts = [];
+    node(fields) {
+      return { connect() {}, ...fields };
+    }
+    source(fields) {
+      return this.node({ ...fields, start: (time) => this.starts.push(time), stop() {} });
+    }
+    createGain() {
+      return this.node({ gain: param() });
+    }
+    createDynamicsCompressor() {
+      return this.node({ threshold: param(), knee: param(), ratio: param(), attack: param(), release: param() });
+    }
+    createDelay() {
+      return this.node({ delayTime: param() });
+    }
+    createBiquadFilter() {
+      return this.node({ frequency: param(), Q: param() });
+    }
+    createBuffer(channels, length) {
+      const data = new Float32Array(length);
+      return { getChannelData: () => data };
+    }
+    createOscillator() {
+      return this.source({ frequency: param(), detune: param() });
+    }
+    createBufferSource() {
+      return this.source({});
+    }
+    resume() {
+      if (activation) this.state = "running";
+      return Promise.resolve();
+    }
+    suspend() {
+      this.state = "suspended";
+      return Promise.resolve();
+    }
+  }
+  const listeners = [];
+  return {
+    globals: {
+      AudioContext: FakeAudioContext,
+      setInterval: () => 1,
+      clearInterval() {},
+      setTimeout: () => 1,
+      addEventListener(type, listener, options) {
+        listeners.push({ type, listener, once: Boolean(options?.once) });
+      },
+      removeEventListener(type, listener) {
+        const index = listeners.findIndex((entry) => entry.type === type && entry.listener === listener);
+        if (index >= 0) listeners.splice(index, 1);
+      },
+    },
+    listenerCount: () => listeners.length,
+    /** Dispatch an event; `isActivation` says whether the browser counts it as a user activation. */
+    dispatch(type, isActivation) {
+      activation = isActivation;
+      for (const entry of listeners.filter((candidate) => candidate.type === type)) {
+        if (entry.once) listeners.splice(listeners.indexOf(entry), 1);
+        entry.listener({ type });
+      }
+      activation = false;
+    },
+  };
+};
+const settle = () => new Promise((done) => setImmediate(done));
+
+test("a touch's pointerdown does not spend the audio unlock", async () => {
+  const page = fakePage();
+  const { PM: pm } = load(page.globals);
+  pm.Synth.play({ mood: "calm" });
+  const ctx = pm.Synth.ctx;
+  await settle();
+  assert.equal(ctx.state, "suspended", "audio waits for a gesture");
+
+  page.dispatch("pointerdown", false);
+  await settle();
+  assert.equal(ctx.state, "suspended");
+  assert.ok(page.listenerCount() > 0, "a pointerdown leaves the unlock bound");
+
+  page.dispatch("click", false);
+  await settle();
+  assert.equal(ctx.state, "suspended", "a refused resume keeps waiting");
+  assert.ok(page.listenerCount() > 0, "a refused resume leaves the unlock bound");
+
+  page.dispatch("pointerup", true);
+  await settle();
+  assert.equal(ctx.state, "running", "a later pointerup resumes the context");
+  assert.equal(page.listenerCount(), 0, "the unlock listeners are removed once audio runs");
+});
+
+test("a stalled scheduler does not schedule notes in the past", () => {
+  const page = fakePage();
+  const { PM: pm } = load(page.globals);
+  pm.Synth.play({ mood: "battle" });
+  const ctx = pm.Synth.ctx;
+  assert.ok(ctx.starts.length > 0, "the first pump schedules notes");
+
+  ctx.currentTime += 60;
+  ctx.starts.length = 0;
+  pm.Synth.pump();
+  assert.ok(ctx.starts.length > 0, "the pump after a stall schedules notes again");
+  const earliest = Math.min(...ctx.starts);
+  assert.ok(earliest >= ctx.currentTime, `earliest start ${earliest} is not before ${ctx.currentTime}`);
+});

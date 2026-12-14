@@ -25,18 +25,6 @@ PM.PALETTES = {
   glass: { wave: "sine", detune: 3, cutoff: 3200, wet: 0.45 },
 };
 
-// Defaults are the target of every partial intent: a field the model leaves out
-// keeps the value it already had (or the calm default at the start).
-PM.DEFAULT_INTENT = Object.freeze({
-  action: "play",
-  mood: "calm",
-  energy: 0.25,
-  tension: 0.15,
-  tempo: 76,
-  mode: "dorian",
-  palette: "warm",
-});
-
 PM.MOODS = {
   calm: { energy: 0.2, tension: 0.1, tempo: 72, mode: "dorian", palette: "warm" },
   happy: { energy: 0.5, tension: 0.1, tempo: 104, mode: "major", palette: "bright" },
@@ -47,6 +35,9 @@ PM.MOODS = {
   mystery: { energy: 0.35, tension: 0.52, tempo: 84, mode: "harmonicMinor", palette: "dark" },
   epic: { energy: 0.8, tension: 0.4, tempo: 122, mode: "minor", palette: "epic" },
 };
+
+// Where the music starts before any intent arrives: the calm mood's own values.
+PM.DEFAULT_INTENT = Object.freeze({ action: "play", mood: "calm", ...PM.MOODS.calm });
 
 const MOOD_WORDS = [
   ["battle", ["battle", "fight", "combat", "war", "boss", "clash"]],
@@ -62,9 +53,11 @@ const MOOD_WORDS = [
 /** The closest known mood for free text the model wrote, or fall back to the previous mood. */
 PM.moodFromText = (value, fallback = PM.DEFAULT_INTENT.mood) => {
   const text = typeof value === "string" ? value.toLowerCase() : "";
-  if (!text.trim()) return fallback;
-  for (const [mood, words] of MOOD_WORDS) {
-    if (words.some((word) => text.includes(word))) return mood;
+  // Whole words only, so "warm" is not "war" and "update" is not "date". Letters
+  // and combining marks from any script belong to the word around them.
+  const words = new Set(text.split(/[^\p{L}\p{M}]+/u).filter(Boolean));
+  for (const [mood, moodWords] of MOOD_WORDS) {
+    if (moodWords.some((word) => words.has(word))) return mood;
   }
   return fallback;
 };
@@ -76,7 +69,7 @@ const MODE_ALIASES = {
   phrygian: ["phrygian", "spanish"],
   lydian: ["lydian"],
   mixolydian: ["mixolydian"],
-  harmonicminor: ["harmonicminor", "harmonic minor", "harmonic"],
+  harmonicMinor: ["harmonicminor", "harmonic minor", "harmonic"],
 };
 
 /** A named mode from model text, or null when it is not one this package plays. */
@@ -96,21 +89,23 @@ PM.paletteFromText = (value) => {
 
 /**
  * Normalize Music DJ's JSON (or a test's object) into a complete intent.
- * Missing fields keep the previous intent's values, so a model that only sends
- * `{ mood }` nudges the music instead of resetting it. Unknown values fall back
- * to the mood's own suggestion.
+ * When the mood is absent or resolves to the previous intent's mood, a field
+ * that is missing or holds an unknown value keeps the previous intent's value,
+ * so `{ energy }` alone nudges the music instead of resetting it. When the mood
+ * changes, those fields take the new mood's defaults instead, so "battle" after
+ * "calm" sounds like a battle.
  */
 PM.normalizeIntent = (value, previous = PM.DEFAULT_INTENT) => {
   const base = previous && typeof previous === "object" ? previous : PM.DEFAULT_INTENT;
   const source = value && typeof value === "object" && !Array.isArray(value) ? value : {};
   const action = typeof source.action === "string" ? source.action.toLowerCase().trim() : base.action;
   const mood = PM.moodFromText(source.mood, base.mood);
-  const moodDefaults = PM.MOODS[mood] || PM.MOODS.calm;
-  const energy = PM.clamp(PM.number(source.energy, moodDefaults.energy), 0, 1);
-  const tension = PM.clamp(PM.number(source.tension, moodDefaults.tension), 0, 1);
-  const tempo = PM.clamp(PM.number(source.tempo, moodDefaults.tempo), 40, 220);
-  const mode = PM.modeFromText(source.mode) || moodDefaults.mode;
-  const palette = PM.paletteFromText(source.palette) || moodDefaults.palette;
+  const fallback = mood === base.mood ? base : PM.MOODS[mood] || PM.MOODS.calm;
+  const energy = PM.clamp(PM.number(source.energy, fallback.energy), 0, 1);
+  const tension = PM.clamp(PM.number(source.tension, fallback.tension), 0, 1);
+  const tempo = PM.clamp(PM.number(source.tempo, fallback.tempo), 40, 220);
+  const mode = PM.modeFromText(source.mode) || fallback.mode;
+  const palette = PM.paletteFromText(source.palette) || fallback.palette;
   return { action, mood, energy, tension, tempo, mode, palette };
 };
 

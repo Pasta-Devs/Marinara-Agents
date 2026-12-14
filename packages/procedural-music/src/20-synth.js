@@ -87,17 +87,29 @@ PM.Synth = {
     return true;
   },
 
-  /** Browsers may hold the context until a gesture; the first tap or key resumes it. */
+  /**
+   * Browsers hold the context until a user activation. A touch's pointerdown is
+   * not one, so listen for the events that are and stay bound until the context
+   * actually runs.
+   */
   bindUnlock() {
     if (this.unlockBound || !globalThis.addEventListener) return;
     this.unlockBound = true;
-    const resume = () => this.resume();
-    globalThis.addEventListener("pointerdown", resume, { once: true, passive: true });
-    globalThis.addEventListener("keydown", resume, { once: true });
+    const events = ["pointerup", "touchend", "click", "keydown"];
+    const options = { capture: true, passive: true };
+    const unlock = () => {
+      this.resume().then(() => {
+        if (this.ctx?.state !== "running") return;
+        for (const type of events) globalThis.removeEventListener(type, unlock, options);
+      });
+    };
+    for (const type of events) globalThis.addEventListener(type, unlock, options);
   },
 
+  /** Resume a suspended context; the promise settles once the browser answers. */
   resume() {
-    if (this.ctx && this.ctx.state === "suspended") this.ctx.resume().catch(() => {});
+    if (!this.ctx || this.ctx.state !== "suspended") return Promise.resolve();
+    return this.ctx.resume().catch(() => {});
   },
 
   stepSeconds() {
@@ -121,7 +133,15 @@ PM.Synth = {
   /** Schedule everything inside a short lookahead; Web Audio's clock keeps the beat. */
   pump() {
     if (!this.running || !this.ctx) return;
-    const horizon = this.ctx.currentTime + 1.4;
+    const now = this.ctx.currentTime;
+    // A throttled or frozen tab falls behind the audio clock. Skip the missed
+    // steps instead of firing them all at once in the past, and come back in on
+    // the next downbeat with a fresh chord.
+    if (this.nextTime < now) {
+      this.nextTime = now + 0.05;
+      this.step += (16 - (this.step % 16)) % 16;
+    }
+    const horizon = now + 1.4;
     let guard = 0;
     while (this.nextTime < horizon && guard++ < 64) {
       this.playStep(this.nextTime, this.step);
