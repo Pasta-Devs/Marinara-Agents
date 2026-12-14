@@ -1,5 +1,14 @@
 # Long-Term Memory changelog
 
+## Unreleased
+
+- After you review an import's drafts, Sources no longer brings back the finished import panel or its Open Review button.
+- Tidy with AI now checks only the chat the Vault is filtered to, and each suggestion shows where its memories are available.
+- A chat's Long-Term Memory panel has a new "Save new memories to" choice, so several chats can share the memories they make.
+- Importing a long chat repeats fewer details in a character's memory, because each part of the import now sees what is already saved.
+- Character memories now file details under a standard set of section names instead of near-duplicates such as "trait" and "traits".
+- A character memory has a new "Tidy sections" action that rewrites repeated details into one place and lists contradictions for you to settle.
+
 ## 1.6.25 — 2026-12-12
 
 - List, Graph, Timeline, Select and the filter buttons now use the same text size as the buttons beside them, not the larger page text.
