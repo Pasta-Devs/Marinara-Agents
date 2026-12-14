@@ -3669,7 +3669,7 @@
         },
         "builtAgainst": {
           "engineVersion": "2.5.3",
-          "engineCommit": "db617fa4cb82fdea4f45391ad32997b36ec604ae"
+          "engineCommit": "92a4312e7f4ffaa2fe2c021d262f46f928468e45"
         },
         "id": "procedural-music",
         "name": "Procedural Music",
@@ -3707,7 +3707,7 @@
       "iconUrl": "https://raw.githubusercontent.com/Pasta-Devs/Marinara-Agents/main/artwork/agent-covers/procedural-music.png",
       "artifact": {
         "url": "https://raw.githubusercontent.com/Pasta-Devs/Marinara-Agents/main/artifacts/procedural-music-0.1.0.zip",
-        "sha256": "d6fc801e7515c5e60a9f7bd2a956463371d6d41f6113865251b4f21f205e14fb",
+        "sha256": "6271638900fa4395aef9c320676ac967b443ad3f84f29fefb7c1246cf5bd9103",
         "bytes": 29103
       },
       "documentationUrl": "https://github.com/Pasta-Devs/Marinara-Agents/blob/main/packages/procedural-music/README.md"

@@ -6,7 +6,7 @@
   },
   "builtAgainst": {
     "engineVersion": "2.5.3",
-    "engineCommit": "db617fa4cb82fdea4f45391ad32997b36ec604ae"
+    "engineCommit": "92a4312e7f4ffaa2fe2c021d262f46f928468e45"
   },
   "id": "procedural-music",
   "name": "Procedural Music",
