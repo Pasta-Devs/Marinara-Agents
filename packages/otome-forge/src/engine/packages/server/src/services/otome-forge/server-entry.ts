@@ -1,4 +1,4 @@
-// Otome Forge: server activation and the REST routes under /api/otome-forge
+// Otome Hearth: server activation and the REST routes under /api/otome-forge
 // The server bundle may not import Engine storage, db or logger modules; everything goes through api.runtime.
 import { createForgeStoryCancellation } from "@forge-kit/story-cancel-server.mjs";
 import { forgeTimeZoneRoutes } from "@forge-kit/time-zone-server.mjs";

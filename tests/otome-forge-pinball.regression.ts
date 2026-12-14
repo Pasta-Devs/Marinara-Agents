@@ -1,7 +1,7 @@
-// Otome Hearth Pinball's table (0.65.0): the physics the client runs (C/lib/pinball-physics.ts). A top lane scores
+// Otome Hearth Pinball's table: the physics the client runs (C/lib/pinball-physics.ts). A top lane scores
 // once for each passage through it: the passage that lights the third lane resets the set while the ball is still in
-// that lane, and the next step must not light it again at the raised multiplier. The events its sounds play from
-// (0.66.0): a launch, a flipper going up (from rest, or turning back up as it falls) and a hard hit each make one, and
+// that lane, and the next step must not light it again at the raised multiplier. The events its sounds play from:
+// a launch, a flipper going up (from rest, or turning back up as it falls) and a hard hit each make one, and
 // a held flipper, a ball at rest or a rolling ball makes none.
 // Run: node_modules/.bin/tsx --tsconfig tests/tsconfig.regressions.json --test tests/otome-forge-pinball.regression.ts
 import assert from "node:assert/strict";

@@ -5,7 +5,7 @@ import { dirname, join, resolve, sep } from "node:path";
 import { pathToFileURL } from "node:url";
 
 // Engine avatars are 1-2.5 MB card PNGs that the feed shows at 44 px; Slurp serves a small copy of
-// them (0.3.41). The copy must come only from a plain file in the Engine's avatar folder, be cached in
+// them. The copy must come only from a plain file in the Engine's avatar folder, be cached in
 // Slurp's own media namespace (never next to the Engine's file) and stay out of backups. Needs
 // MARINARA_ENGINE_ROOT (a staging Engine checkout with node_modules); run it without
 // tests/tsconfig.regressions.json, like slurp2-reset-activity.

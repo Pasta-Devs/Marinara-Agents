@@ -44,7 +44,7 @@ const LEVEL_NEGATIVE: Record<SlurpExplicitLevel, string> = {
 };
 
 /** Always true for a Creator's own photo: one person, no stray body parts. */
-// The phone and a doubled Creator are what the prompt side kept producing (0.2.74 on prod: a phone
+// The phone and a doubled Creator are what the prompt side kept producing (on prod: a phone
 // in 37 of 46 pictures, a second copy of the Creator beside every few mirrors).
 const SHARED_NEGATIVE = "second person, extra people, duplicate person, twins, extra limbs, disembodied hands";
 /** A picture without a known camera keeps the device out; a known camera names its own terms. */
@@ -57,7 +57,7 @@ const SECOND_PERSON_NEGATIVE = "second person, extra people, ";
 const MIRROR_COUNT_NEGATIVE = /multiple girls, multiple boys, two people,? ?/g;
 const PARTNER_NEGATIVE = SHARED_NEGATIVE.replace(SECOND_PERSON_NEGATIVE, "");
 
-/** A negative prompt that lets a second person in: for a picture whose final prompt names one (0.3.7). */
+/** A negative prompt that lets a second person in: for a picture whose final prompt names one. */
 export const slurpImageNegativeWithCompany = (negative: string): string =>
   negative.replace(SECOND_PERSON_NEGATIVE, "").replace(MIRROR_COUNT_NEGATIVE, "");
 

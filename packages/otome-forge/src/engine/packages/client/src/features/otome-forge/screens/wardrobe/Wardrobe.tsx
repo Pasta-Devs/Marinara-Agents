@@ -1,4 +1,4 @@
-// Otome Forge: the Wardrobe. Complete looks only, for each love interest and for the player (Me): wear one at home,
+// Otome Hearth: the Wardrobe. Complete looks only, for each love interest and for the player (Me): wear one at home,
 // show one of hers to a love interest (their one line about it, voiced; the first show of a look pays affection), and
 // the couple sets a look of hers makes with one of theirs, with a pair portrait once both are painted (#2299: and its
 // Repaint once it is painted, the old portrait shown until the new one lands). A love
@@ -10,7 +10,7 @@
 // #2128: My Wardrobe also lists the gifts bought in Wish's Shop, with how many of each (Date Night gives them), and the
 // figurines bought, each with Play the scene and (#2138) its paint: Painting…, or Paint / Try again as in the Shop
 // (ShopPanel.tsx FigurinePaint); the view's `gifts` and `figurines`, absent from an older server.
-// 0.21.0: a look won from Wish and not looked at yet has a dot by its name, and so does the tab of whose it is; a click
+// A look won from Wish and not looked at yet has a dot by its name, and so does the tab of whose it is; a click
 // anywhere on its card (its picture, or any of its buttons) lets it go (useMarkSeen).
 // #2583: a costume (SH/costumes.ts: bought in the Shop, or Underwear, which is given) is a look like any other. Until
 // its look is written it has no name of its own, so it is named by its costume, its Open says the model call that
@@ -486,7 +486,7 @@ interface LookCardProps {
   onReveal: () => void;
   onShow: () => void;
   onOpenStory: (key: string) => void;
-  /** 0.21.0: the card was clicked, so a new look is new no more. */
+  /** The card was clicked, so a new look is new no more. */
   onSeen: () => void;
 }
 
@@ -544,7 +544,7 @@ function LookCard({
   // Wearing one of theirs paints its faces in the background when they are not painted yet (S/routes/wardrobe.ts).
   const wearPaintsFaces = look.owner !== "me" && images && view.world.images.expressions && faces.length < FACES.length;
   const held = !!item && (paintWaits(look.art) || (!!look.alternateForm && !look.spoilered && !look.art && images));
-  // 0.24.0: a painted look can be painted again, as the base look's Repaint does; its picture stays until a new one lands.
+  // A painted look can be painted again, as the base look's Repaint does; its picture stays until a new one lands.
   const repaint = item ? !held && look.art?.state === "ready" && images : !!standard;
   const shownAll = look.owner === "me" && view.lis.length > 0 && view.lis.every((li) => look.shownTo?.includes(li.id));
   const single = view.lis.length === 1 ? view.lis[0]! : null;

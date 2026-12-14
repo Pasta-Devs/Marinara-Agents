@@ -1,4 +1,4 @@
-// Otome Forge's phone (M3): private threads with one reply in flight each, history pages, a send that lands once (its
+// Otome Hearth's phone (M3): private threads with one reply in flight each, history pages, a send that lands once (its
 // id sent again makes no second message or call), Retry after a failed reply, P17 written as a message from him alone
 // (the knowledge boundary, his chat contract, the comfort rule, his stage, a rupture, the quoted note, nothing hidden,
 // never the protagonist's words), Close and remember (one session, P18 on the summary contract, a verbatim quote, the
@@ -6,7 +6,7 @@
 // source recalled only by its own love interest, unread and seen, and a run deleted mid-reply leaving no thread; P17
 // keeps recalled memory whole beside the previous chapter in full; a card name of any length never costs a session; a
 // note's full length fits the Reply quote; Close and remember never waits behind the run's story queue, yet still holds
-// its thread, and P18 gets a thinking model's summary room (#2039). 0.47.1: a close answers before its summary, which
+// its thread, and P18 gets a thinking model's summary room (#2039). A close answers before its summary, which
 // runs once in the background lane while sends and first messages wait; a restart's mark resumes once from a read or
 // the heartbeat, a failure keeps the conversation open with Try again, and her next message lets it go; one landing on
 // a later day never turns the daily tally back.
@@ -208,7 +208,7 @@ async function phoneWorld(
     replies?: FakeReply[];
     withMemory?: boolean;
     model?: Pick<FakeRuntimeOptions, "maxContext" | "maxOutputTokens">;
-    /** 0.47.1: the background lane Close and remember runs in; off where a test builds its own (dailyWorld). */
+    /** The background lane Close and remember runs in; off where a test builds its own (dailyWorld). */
     lane?: boolean;
     /**
      * #2504: an image connection with these settings, painted by a fake image client that counts paid calls (`paid`);
@@ -249,7 +249,7 @@ async function phoneWorld(
   const thread = async (li: string): Promise<PhoneThread | null> =>
     t.store.readDoc(chatId(t.runId, li), normalizeThread);
   const phone = phoneRoutes(deps, runKey);
-  /** 0.47.1: lets thread `li`'s close job finish, and returns the thread as it left it. */
+  /** Lets thread `li`'s close job finish, and returns the thread as it left it. */
   const remembered = async (li: string = KAI) => {
     for (let round = 0; round < 400 && background?.has(closeJobKey(t.runId, li)); round += 1) await tick();
     return (await thread(li))!;
@@ -412,7 +412,7 @@ test("a reply written as the protagonist on a later line is refused, an ordinary
   assert.match(refused("He waits.\nInes: fine") as string, /^a message was written as Ines/);
   const kept = refused("Kai: Meet at 7:30\nBring the key.");
   assert.deepEqual(kept, { messages: [{ text: "Meet at 7:30\nBring the key." }] });
-  // 0.36.8 (#2394): an emoticon after a name is his message, kept whole; a speaker's colon still counts, space or not.
+  // #2394: an emoticon after a name is his message, kept whole; a speaker's colon still counts, space or not.
   for (const text of ["ines :(", "Ines :P", "INES :D", "Ines:3", "omg\nines :((", "Kai :)", "Ines :-P see you"]) {
     assert.deepEqual(refused(text), { messages: [{ text }] }, text);
   }
@@ -473,17 +473,17 @@ test("P17 is a message from him alone: boundary, chat contract, comfort rule, st
     "Your mask has started to crack",
     "A rupture stands between you",
     "anything about their life outside the story",
-    // 0.29.0: he never echoes her words, and texts like a person, not a novel.
+    // He never echoes her words, and texts like a person, not a novel.
     "Never parrot or echo what Ines wrote",
     "Text the way a real person texts: plain, everyday words",
-    // 0.36.8 (#2394): the thread reads like a chat (capitals to scream, emoji and so on), as far as fits who writes.
+    // #2394: the thread reads like a chat (capitals to scream, emoji and so on), as far as fits who writes.
     "- Whatever carries these messages, they read like a chat, as far as it fits the one writing",
     "CAPS to scream when excited, angry or flustered",
     "Someone stiff or formal still texts stiff and formal",
   ]) {
     assert.ok(head.includes(part), `system has: ${part.slice(0, 50)}`);
   }
-  // 0.20.2: the cached part (his card, the story, the conversations that are over), then the thread now.
+  // The cached part (his card, the story, the conversations that are over), then the thread now.
   const user = prompt
     .filter((message) => message.role === "user")
     .map((message) => message.content)
@@ -1170,7 +1170,7 @@ test("P17 keeps the overview and recalled details whole beside the previous chap
     connectionId: "conn-text",
   };
   await t.store.mutateDoc(runDocTarget("chapter", chapterId(t.runId, key)), normalizeChapter, () => chapter);
-  // Six beats of about 650 words (the narrator's cap): far past the 2000 tokens P17 read of it before 0.6.17.
+  // Six beats of about 650 words (the narrator's cap): far past the 2000 tokens P17 once read of it.
   const words = Array.from({ length: 65 }, () => "harbour").join(" ");
   for (let i = 0; i < 6; i += 1) {
     const segments = Array.from({ length: 10 }, (_, n) => ({
@@ -2373,12 +2373,14 @@ function friendChatPrompt() {
 
 /**
  * That prompt on staging before #2504 (2026-11-27): a friend's thread never offers his commands. Retaken the same day
- * for #2513, which rewords the writing rules it carries, and on 2026-11-28 for #2521, which replaces their voice line, and on 2026-11-29 for 0.49.4, which rewords it again.
- * Retaken on 2026-12-01 for 0.52.6, which rewords Explicit Heat's line in its content contract.
- * Retaken on 2026-12-05 for 0.58.3 (#2629), which rewords the writing rules' grievance line.
- * Retaken on 2026-12-11 for 0.73.2 (#2720), which adds the maintainer's line on people's motives to the writing rules.
- * Retaken on 2026-12-12 for 0.74.2 (#2726), in which the affection line says it never caps a scene and the intimacy choice rule is reworded.
- * Retaken on 2026-12-12 for 0.76.0 (#2735), in which the content contract's school-role sentence allows a university student.
+ * for #2513, which rewords the writing rules it carries, and on 2026-11-28 for #2521, which replaces their voice line,
+ * and on 2026-11-29, when it was reworded again.
+ * Retaken on 2026-12-01 for the rewording of Explicit Heat's line in its content contract.
+ * Retaken on 2026-12-05 for #2629, which rewords the writing rules' grievance line.
+ * Retaken on 2026-12-11 for #2720, which adds the maintainer's line on people's motives to the writing rules.
+ * Retaken on 2026-12-12 for #2726, in which the affection line says it never caps a scene and the intimacy choice rule
+ * is reworded.
+ * Retaken on 2026-12-12 for #2735, in which the content contract's school-role sentence allows a university student.
  */
 const FRIEND_CHAT_BEFORE = "3d0efce5b593715e";
 

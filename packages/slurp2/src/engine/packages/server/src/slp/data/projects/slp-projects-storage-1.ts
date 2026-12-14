@@ -101,7 +101,7 @@ export function createProjectsStorage1(context: SlurpStorageContext) {
       return goal;
     },
     /**
-     * Put a goal back exactly as it was (a Stir Undo, 0.3.1), progress included: `setGoal` would
+     * Put a goal back exactly as it was (a Stir Undo), progress included: `setGoal` would
      * start its count again from today's earnings.
      */
     async restoreGoal(creatorAccountId: string, goal: SlurpGoal | null): Promise<void> {

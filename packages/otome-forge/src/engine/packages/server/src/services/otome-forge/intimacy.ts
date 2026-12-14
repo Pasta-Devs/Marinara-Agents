@@ -1,4 +1,4 @@
-// Otome Forge: love interests' intimacy preferences (#1936)
+// Otome Hearth: love interests' intimacy preferences (#1936)
 // An NSFW-only part of a love interest's bible: what they are into and what draws them. It sets no limits of its own:
 // the player's content settings (Heat, Darkness, Lines & Veils and the consent toggles) decide what a scene may hold.
 //   - only a story with NSFW Heat (Fade or Explicit, behind the 18+ confirmation: intimacyOpen) writes or reads it;

@@ -20,7 +20,7 @@ export async function slpStoryStateRoutes(app: FastifyInstance, { noodle }: SlpR
     );
     return { facts, state: (await loadSlurpStoryState(app.db, accountId, new Date(now))).state };
   });
-  // A double tap sends two adds at once; the second would store a second copy (0.4.25).
+  // A double tap sends two adds at once; the second would store a second copy.
   const adding = new Set<string>();
   app.post("/story/state/:accountId", async (req, reply) => {
     const { accountId } = req.params as { accountId: string };

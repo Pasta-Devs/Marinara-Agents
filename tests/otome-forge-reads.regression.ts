@@ -1,4 +1,4 @@
-// Otome Forge's reads on a long story (M7 playtest): the Engine's documents.list returns every world's documents of a
+// Otome Hearth's reads on a long story (M7 playtest): the Engine's documents.list returns every world's documents of a
 // kind, so a route reads its own run's units and threads by id; and the memory's sources (every chapter's beats) are
 // read once per store write, not once per summary piece, so a first summary pass on a long story stays bounded.
 import assert from "node:assert/strict";

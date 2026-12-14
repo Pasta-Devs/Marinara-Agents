@@ -1,4 +1,4 @@
-// Otome Forge: Home. The love interest the player chose (or the player, in her own look) stands in a layered scene
+// Otome Hearth: Home. The love interest the player chose (or the player, in her own look) stands in a layered scene
 // tinted by the time of day, breathing, with a handwritten message of the day, his mood, touch zones (#2152: head,
 // cheek, chest, hand, and the crotch under NSFW Heat) that answer at once from lines written in advance, Him / Me, the
 // phone, Rough day (which holds the Caring message on a day the period tracker has something to say, #2587) and Remind

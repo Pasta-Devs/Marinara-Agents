@@ -1,4 +1,4 @@
-// Otome Hearth 0.28.0: a scene's reply shape sits at the very end of the task turn, not only near the top of the
+// Otome Hearth: a scene's reply shape sits at the very end of the task turn, not only near the top of the
 // cached instructions. The shape used to appear about a fifth of the way into the third system message, with the whole
 // choice-rules block, the effects block, the voices block and the task after it, so a model reading only the tail had
 // nothing to copy and answered in prose or in a fence. The two places now say the same thing from one constant.

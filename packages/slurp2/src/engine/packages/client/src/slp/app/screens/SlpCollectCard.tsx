@@ -31,7 +31,7 @@ export function SlpCollectCard({
 }) {
   const { t: localizeUi, i18n } = useUiTranslation();
   const payout = useSlurpPayout();
-  // Earnings are platform dollars; the Wallet gets SlurpCoins (0.3.7). `allowance` is the dollars.
+  // Earnings are platform dollars; the Wallet gets SlurpCoins. `allowance` is the dollars.
   const allowance = creator.payoutAllowance;
   const coins = creator.payoutCoins;
   const collect = (button: HTMLElement) => {

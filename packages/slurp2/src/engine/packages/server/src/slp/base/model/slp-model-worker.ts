@@ -25,7 +25,7 @@ let claimQueue: Promise<unknown> = Promise.resolve();
  */
 export async function countSlurpActiveCreators(db: DB): Promise<number> {
   // Every `getSettings()` asks for this, and it parses every account row: the feed paid for it several
-  // times per Creator per request. Cached until the accounts table is written again (0.3.6).
+  // times per Creator per request. Cached until the accounts table is written again.
   const store = (db as { _fileStore?: { getTableWriteGeneration?: (table: string) => number } })._fileStore;
   const generation = store?.getTableWriteGeneration?.("slurp2_accounts");
   const cached = store ? activeCreatorsCache.get(store) : undefined;

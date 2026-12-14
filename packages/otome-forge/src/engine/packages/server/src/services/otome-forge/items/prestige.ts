@@ -1,4 +1,4 @@
-// Otome Forge: extra stories, unlocked by prestige past level 10 (#2025)
+// Otome Hearth: extra stories, unlocked by prestige past level 10 (#2025)
 // Past level 10 a love interest's affection keeps counting: every 300 is a prestige point, and every three points
 // unlock one extra story with him (SH/economy.ts prestigeOf, derived from his points, which are never capped; a choice
 // loss never takes an unlocked story back: affectionFloorOf). POST /runs/:run/prestige/:li writes the next one on the
@@ -93,7 +93,7 @@ export async function ensurePrestigeStory(
   const liState = run.state.lis[li];
   if (!unit || !liState) throw notFound("love interest");
   const written = await prestigeStories(deps.store, runId, li);
-  // 0.23.0: the extra stories open at the last bond rank, not merely past the finale.
+  // The extra stories open at the last bond rank, not merely past the finale.
   const lastRank =
     bondRankOf(liState.points, liState.stage >= LAST_STAGE, bondStoriesPlayed(run.state.chapters, li)) ===
     BOND_MAX_LEVEL;

@@ -1,4 +1,4 @@
-// Otome Forge: which pre-written line a tap on Home plays. The zone, the time of day in the player's zone
+// Otome Hearth: which pre-written line a tap on Home plays. The zone, the time of day in the player's zone
 // (SH/home.ts timeOfDayOf, as the server writes the packs) and his mood pick the pool: more than 5 taps in 20 s and he
 // is annoyed; during a rupture every line is cold. His own lines (GET .../lis/:li/lines) are used once they exist,
 // the catalog's fallback lines until then. Pure: a tap never waits for a request.

@@ -1,17 +1,17 @@
-// Otome Forge: premise suggestions, the forge's Retry and consent, and the art routes
+// Otome Hearth: premise suggestions, the forge's Retry and consent, and the art routes
 // POST /premise/suggest {language, connectionId, job?}                 → {premise}
 //   `job` (#2594): the Settings slot connectionId came from, "structured" (Planning) unless the wizard used Story's
 //   connection in its place; a provider failure names that slot.
 // POST /runs/:run/forge/retry {step}                                   → {forge}  (failed steps only)
 // POST /runs/:run/forge/consent {steps}                                → {forge}  (paint steps waiting for consent)
 // POST /runs/:run/art/prompt {target:{kind:"look", owner}}             → {prompt, negativePrompt}
-// POST /runs/:run/art/paint {target, prompt?, negativePrompt?}         → {paint} (pending, 0.47.1)
+// POST /runs/:run/art/paint {target, prompt?, negativePrompt?}         → {paint} (pending)
 // POST /runs/:run/art/expressions/prompt {li}                         → {base, prompts} (five read-only previews)
 // POST /runs/:run/art/expressions {li, base?, prompts?}               → {paint} (one explicit replacement set, pending)
 // GET  /image-style-profiles                                          → {defaultProfileId, profiles: [{id, name, promptMode}]}
 //                                                                        (the Engine's, for Settings → Images)
 // `owner` is "player" or "li:<li id>". The paint route is the explicit tap: it paints once and keeps an edited prompt's
-// safety tags. 0.47.1: it and the expressions route answer once their record is pending, and the paint goes on in the
+// safety tags. It and the expressions route answer once their record is pending, and the paint goes on in the
 // background: the run view shows it painting, then `ready`, or `failed` with Retry (its
 // step's, or Repaint expressions again). What is wrong before the paint starts (another paint of that look, no image
 // connection, a look not painted or reviewed against another one) is still the answer.

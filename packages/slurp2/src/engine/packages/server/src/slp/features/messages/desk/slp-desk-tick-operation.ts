@@ -218,7 +218,7 @@ async function applyEvents(
   return next;
 }
 
-/** The one-time mark that milestones count shown followers (0.3.7). */
+/** The one-time mark that milestones count shown followers. */
 const MILESTONE_SHOWN = "milestone:shown";
 
 /** The newest 40 notices. The one-time mark stays however many come after it, so the silent pass never repeats. */
@@ -238,7 +238,7 @@ async function milestoneNotice(
   followers: number,
 ) {
   const reached = MILESTONES.filter((step) => followers >= step).at(-1);
-  // 0.3.7 counts shown followers, which are far above the real ones: the first pass records where a
+  // Milestones count shown followers, which are far above the real ones: the first pass records where a
   // Creator already is without a notice, so the update does not send one for every Creator at once.
   if (!desk.noticed.includes(MILESTONE_SHOWN))
     return {

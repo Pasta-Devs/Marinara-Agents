@@ -123,7 +123,7 @@ function viralFollowerRush(accountId: string, createdAt: string, ceiling: number
 }
 
 /**
- * How many subscribers a creator appears to have (0.3.7). Each real paying fan stands for
+ * How many subscribers a creator appears to have. Each real paying fan stands for
  * `crowdWeight` people, like the earnings they bring; a player's own subscription counts once.
  */
 export const slurpShownSubscribers = (fans: number, players: number, crowdWeight: number): number =>

@@ -9,7 +9,7 @@ function formatter(locale: string, options: Intl.NumberFormatOptions) {
   return found;
 }
 
-/** Creator earnings are platform dollars (0.3.7), never cents: "$1,284", "1.284 $". */
+/** Creator earnings are platform dollars, never cents: "$1,284", "1.284 $". */
 export function formatSlpDollars(value: number, locale: string) {
   return formatter(locale, {
     style: "currency",

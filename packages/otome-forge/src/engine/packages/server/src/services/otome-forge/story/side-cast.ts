@@ -1,4 +1,4 @@
-// Otome Hearth: side characters who come back (0.20.0): who spoke, who qualifies, their look, and when their sprite is
+// Otome Hearth: side characters who come back: who spoke, who qualifies, their look, and when their sprite is
 // painted
 // A side character is a named speaker who is neither a love interest nor the protagonist: the reader shows their line as
 // "other" (C/lib/reader-state.ts voiceOf), and here a name that names a love interest or the protagonist in any way
@@ -13,11 +13,12 @@
 //   name's core words (titles, articles and honorifics dropped, S/names.ts nameKey) among the player's cards that are
 //   not a love interest's. Two cards that match are namesakes, and neither is guessed. Cards are read only while the
 //   toggle is on, for someone with nothing written or painted yet, once per person in this process.
-// - Their look (not for a card with an Appearance; 0.59.1: a card without one gets a look too): one structured call on the Messages connection, on the background lane (one job per
+// - Their look (not for a card with an Appearance; a card without one gets a look too): one structured call on the
+//   Messages connection, on the background lane (one job per
 //   person, the queue's key), once they qualify: English visual-only tags (identityLine, outfitLine, presentation) from
 //   the setting and the scenes they spoke in (bounded, SIDE_SCENES_MAX). A known character of an existing world gets
-//   their canonical look, the scenes deciding only their clothes, and (0.50.0) `canon`, their name with its work for
-//   the sprite prompt (S/prompts.ts sideLookMessages), and (0.59.0) `child`. It is kept once written; one that failed
+//   their canonical look, the scenes deciding only their clothes, and `canon`, their name with its work for
+//   the sprite prompt (S/prompts.ts sideLookMessages), and `child`. It is kept once written; one that failed
 //   waits SIDE_LOOK_RETRY_MS before the next tend queues it again. Then their sprite is claimed (S/art/side-sprites.ts
 //   queueSideSprite). A look written before 0.59.0 has no `child`: it is written again only on the reader's next
 //   paint tap or prompt review (refreshSideLook), never in the background.
@@ -334,7 +335,7 @@ export async function sideScenes(
 }
 
 /**
- * Their card's Appearance, which stands in for a written look; "" for no card, a card gone, or (0.59.1) a card without
+ * Their card's Appearance, which stands in for a written look; "" for no card, a card gone, or a card without
  * one, who gets a look written as anyone else does (their sprite then shows nobody in particular without it).
  */
 export async function cardAppearance(deps: Pick<SideCastDeps, "runtime">, person: SidePerson): Promise<string> {
@@ -398,9 +399,9 @@ export async function writeSideLook(
 const refreshing = new Map<string, Promise<void>>();
 
 /**
- * 0.50.0: a side character's look written before canon names (0.59.0: or before `child`) is written again on the
+ * A side character's look written before canon names (or before `child`) is written again on the
  * reader's paint tap (Repaint, Retry, Ask's consent) or prompt review, so a known character gets their canonical look
- * and is named in their sprite's prompt, and a child is painted as one. 0.59.1: a card without an Appearance, painted
+ * and is named in their sprite's prompt, and a child is painted as one. A card without an Appearance, painted
  * before it got a look, gets its first look the same way. Only on a tap, on the foreground lane but not behind the
  * story's scene writing (as the setup and wardrobe taps are), never in the background, so no story pays for every
  * side character at once. A rewrite that fails keeps the old look, and the paint goes on with it.
@@ -415,7 +416,7 @@ export function refreshSideLook(deps: SideCastDeps, runId: string, key: string, 
       deps.store.readDoc(sideCastId(runId), normalizeSideCast),
     ]);
     const person = sides?.people[key];
-    // An outdated look, or none for a card without an Appearance (0.59.1); a card's own Appearance needs neither.
+    // An outdated look, or none for a card without an Appearance; a card's own Appearance needs neither.
     if (!person || (person.look ? !outdated(person) : !person.cardId) || (await cardAppearance(deps, person))) return;
     // The standalone art calls run on the Messages connection, as tendSideCast's look jobs do.
     const connectionId = resolveConnectionId(world, "chat");

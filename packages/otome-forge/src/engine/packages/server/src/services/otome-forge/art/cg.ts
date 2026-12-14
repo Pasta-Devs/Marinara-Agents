@@ -1,4 +1,4 @@
-// Otome Forge: story CGs: painted onto the beat that holds them, unlocked once seen
+// Otome Hearth: story CGs: painted onto the beat that holds them, unlocked once seen
 // A beat on a `cg` node may carry a brief (beat.cg: the segment it opens on, an English brief, the names of at most 3
 // people in the frame). Once the beat is written (the lookahead's included, so it is ready when the reader gets there),
 // its CG is painted in the background (beat.cg.art), unless Ask before painting is on or the player reviews image
@@ -311,7 +311,7 @@ export interface CgSubject {
  * The CG's people, in the brief's order: a love interest, the protagonist, or someone only named (at most
  * CG_PEOPLE_MAX), each matched by resolveCast. A story key image (`scene`) whose cast names nobody takes them from its
  * brief (briefCast). Story CGs, date keepsakes, Wish art, banner art and tarot cards all draw their people from here.
- * 0.36.5: each person is ONE reference, the outfit they wear, cut out of its backdrop, so the
+ * Each person is ONE reference, the outfit they wear, cut out of its backdrop, so the
  * picture shows them in the clothes the prompt names and brings no background (`outfitPictured`). Only while that
  * outfit has no picture or no cut-out do they send their card or persona avatar instead (never a card's full-body
  * sprite, whose clothes would contradict the outfit), and the prompt dresses them in words. This reads the cut-outs
@@ -559,7 +559,7 @@ function castSubjects(
   });
 }
 
-// 0.50.0: the key image's prompt, written from the scene
+// The key image's prompt, written from the scene
 
 const CaptionReplySchema = z.object({
   name: z.string(),
@@ -583,7 +583,7 @@ function sceneLine(segment: Segment): string {
 }
 
 /**
- * 0.50.0: a story key image's prompt is written by a call of its own, on the Image prompts
+ * A story key image's prompt is written by a call of its own, on the Image prompts
  * connection (Messages' unless Settings → Connections picks one), from only its instructions, the people in the frame
  * and the scene with the moment marked: the Illustrator's Illustration mode and the image connection's Image prompting
  * instructions ride whole (cgWriterMessages). On NovelAI V4+ with two or more people it also writes each one's caption.
@@ -719,12 +719,12 @@ async function buildCg(
   const present = chapter?.nodes[beat.i]?.cast ?? [];
   // #2509: each of them in the look this scene dresses them in (S/story/scene-looks.ts): its picture is their reference.
   const dressedRun = dressRun(run, chapter ? await beatLooks(deps.store, runId, chapter, beat.i) : null);
-  // 0.36.5: each person's outfit goes cut out, so what is not cut yet is cut first (free), for the paint and for the
+  // Each person's outfit goes cut out, so what is not cut yet is cut first (free), for the paint and for the
   // prompt review alike, so both name the same pictures.
   const subjects = await outfitCutouts(
     deps,
     runId,
-    // A cast that names nobody is taken from the brief, or since 0.50.0 from the line the key image opens on.
+    // A cast that names nobody is taken from the brief, else from the line the key image opens on.
     cgSubjects(cg.cast, dressedRun.units, dressedRun.player, {
       present,
       brief: cg.brief || beat.segments[cg.at]?.text || "",
@@ -862,7 +862,7 @@ async function paintCg(
       });
       if (!saved?.changed) return false;
       const now = saved.beat.cg?.art;
-      // 0.24.0: a repaint replaces the picture it painted over; only a gallery image of ours is deleted, and only once
+      // A repaint replaces the picture it painted over; only a gallery image of ours is deleted, and only once
       // the Album shows the new picture too.
       if (now?.state === "ready") {
         await updateAlbumPicture(deps, runId, albumKey(beat.key, beat.i), now);
@@ -874,7 +874,7 @@ async function paintCg(
 }
 
 /**
- * Points the Album's CG entry for `key` at the picture its record now shows (0.24.0: a repaint of an unlocked CG), so
+ * Points the Album's CG entry for `key` at the picture its record now shows (a repaint of an unlocked CG), so
  * the keepsake follows the beat instead of holding the image the repaint replaced. Never throws: the CG is painted.
  */
 async function updateAlbumPicture(deps: ArtDeps, runId: string, key: string, art: Paint): Promise<void> {
@@ -961,7 +961,7 @@ export async function paintBeatCg(deps: ArtDeps, runId: string, written: Beat, o
 }
 
 /**
- * POST /runs/:run/art/cg: the tap that paints a beat's CG now (its consent, Retry, or 0.24.0 a repaint of a ready one).
+ * POST /runs/:run/art/cg: the tap that paints a beat's CG now (its consent, Retry, or a repaint of a ready one).
  * Waits for the paint and resolves the CG's record as left; a tap while it is painting waits for that paint, so no tap
  * pays twice.
  */
@@ -992,7 +992,7 @@ export async function paintCgNow(
       const connectionId = imageConnectionFor(run.world.images, "scene");
       if (!connectionId) throw new OtomeForgeError(503, "This world has no image connection.", "no-connection");
       const at = new Date().toISOString();
-      // Repaint (a ready picture) writes its prompt again (0.50.0); Retry and consent keep it,
+      // Repaint (a ready picture) writes its prompt again; Retry and consent keep it,
       // and so does a reviewed Repaint, whose review wrote the new one (cgPromptFor).
       const reviewed = !!edited?.prompt?.trim();
       const saved = await updateCg(deps, runId, beat, beat.written.at, ({ prompt, ...cg }) => ({
@@ -1026,8 +1026,8 @@ export function queueScenePaints(deps: ArtDeps, runId: string, beat: Beat, optio
 /**
  * POST /runs/:run/art/cg/seen: adds the beat's CG to the album once it has a picture and the beat has been read to the
  * segment it opens on (POST .../read reports how far). `unlocked` is true only on the request that added it. The picture
- * counts whatever its state: a repaint in flight, failed or stopped keeps the old one on screen, so it is the one seen
- * (0.24.0); updateAlbumPicture moves the entry when the new picture lands.
+ * counts whatever its state: a repaint in flight, failed or stopped keeps the old one on screen, so it is the one seen;
+ * updateAlbumPicture moves the entry when the new picture lands.
  */
 export async function markCgSeen(
   deps: ArtDeps,

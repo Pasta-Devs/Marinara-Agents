@@ -1,4 +1,4 @@
-// Otome Forge: a love interest who arrives mid-story (#1983).
+// Otome Hearth: a love interest who arrives mid-story (#1983).
 // The end-of-arc "meet someone new" choice writes one love interest: their unit, their bible and their ties into the
 // world's web, then adds them to the cast LAST (cast order is Object.keys(state.lis), and a newcomer appended last is
 // safe everywhere). Nothing here adds to world.forge.steps: the forge phase turns "forging" the moment a text step is

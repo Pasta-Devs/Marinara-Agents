@@ -1,4 +1,4 @@
-// Otome Forge: first-play canon. What a beat says once its choices are made, the chapter so far, the story reader that
+// Otome Hearth: first-play canon. What a beat says once its choices are made, the chapter so far, the story reader that
 // hands completed chapters to the kit's memory (S/memory/sources.ts) and to Who said what? (#2041,
 // S/minigames/who-said-what.ts), and the story before a prompt (recallText)
 // A beat's canon is the kit's forgeCanonicalSegments: the mainline with each first-play pick's marker, selection and
@@ -14,7 +14,7 @@
 //   date, story              → kind "character-story": a love interest's date, or a Memory's Character Story,
 //                              Moment or first-wear scene (GF's bond chapter), each summarized: a date is recalled by
 //                              its summary as a small memory of his (#2066, S/memory/memory.ts), never in the
-//                              timeline; a Character Story joins the timeline (0.7.3)
+//                              timeline; a Character Story joins the timeline
 //   an extra story (#2025)   → none: it is imagined together for fun, never canon
 //   his side (#2155)         → kind "chapter", his own (audience [li], no cameos): a scene beside the chapter it follows that the protagonist never saw
 //                              from his point of view, summarized into the timeline when it is read, titled as that
@@ -22,7 +22,7 @@
 // Every chapter but a main one has audience [its love interest's id]: as recent canon, as a recall and in full it
 // reaches only a prompt for his own reader or a scene he is in (mayKnow), but for the last Character Story in the
 // storyline chapters' prompts (`lastStory`, below). Another love interest knows his route or repair chapter only
-// through the timeline (0.6.17: before it such a chapter was a `chat`, out of the overview, so long routes lost their
+// through the timeline (such a chapter was once a `chat`, out of the overview, so long routes lost their
 // history), where its summary opens by saying whose it is and that it is private (titleOf,
 // S/prompts.ts CHAPTER_SUMMARY_WORDING), and the knowledge boundary keeps him from claiming he was there. Audience entries are plain LI ids, so recall's `cast` and `reader` are LI ids too. Care data is
 // never a source. The group chat's sessions add "group" to their members, and its prompt reads as reader "group" (#2154,
@@ -41,7 +41,7 @@
 // - the story's timeline as saved (#2066, S/memory/timeline.ts savedStory: the summaries of the chapters folded so far,
 //   a condensed head and the newest after it, in story order), without the previous chapter's own entry, which goes in
 //   full;
-// - long-term recall (0.19.0, S/memory/recall-index.ts): between the timeline's condensed head and its newest entries
+// - long-term recall (S/memory/recall-index.ts): between the timeline's condensed head and its newest entries
 //   ("# Canon to date, continued"), earlier chapters by their original summaries ("# Chapter 3 in detail"),
 //   in story order: only chapters the head condensed, so none the prompt has otherwise (an entry, the previous chapter
 //   or his side of it, the last Character Story), and with `cached` only those every call of its chapter may know,
@@ -163,12 +163,12 @@
 // chapters 3 and 4] …", S/memory/memory.ts), as is each conversation P17 and the group chat list as over (tagAt), so
 // a prompt reads as one timeline. The tags are worked out each time
 // from the keys and story order, never saved, so a story already in progress has them on its next prompt, its
-// summaries untouched; a chapter that saved its story context (0.24.2) keeps it as it was, but for one read from an
-// earlier timeline form (0.34.0, ChapterContext.form), replaced once the rebuild is done, and (#2614) one read at a
+// summaries untouched; a chapter that saved its story context keeps it as it was, but for one read from an
+// earlier timeline form (ChapterContext.form), replaced once the rebuild is done, and (#2614) one read at a
 // larger memory size than the run's now (ChapterContext.memoryTokens), replaced once the upkeep has brought the
 // timeline within the new size, its small memories and recalled chapters fitted to it (`fit`). A context read while
 // the timeline is owed the upkeep is not settled, so it is never saved as current.
-// 0.20.4, a chapter's small memories (`pool`: cached, and never switching between scenes): with
+// A chapter's small memories (`pool`: cached, and never switching between scenes): with
 // `cached`, the recall pool is everyone's in the chapter, chosen once (`memories`, which S/story/beats.ts saves on the
 // chapter) and a context of its own (`pool`), which the prompt sends as its own cached part after the story context.
 // Each memory's title says who knows it, as the last Character Story's does. They give way all together or not at
@@ -826,7 +826,7 @@ export type StoryContext = ForgeMemoryContext & {
    */
   handOff?: string;
   /**
-   * 0.34.0: read from the timeline in its current form with no rebuild under way, and the story and its memory both read:
+   * Read from the timeline in its current form with no rebuild under way, and the story and its memory both read:
    * a chapter context saved from it is marked current (chapterContextOf), and one that is not may be replaced by it.
    */
   settled?: boolean;
@@ -923,8 +923,8 @@ function contextOf(
 }
 
 /**
- * 0.24.2: what a chapter keeps of its story context (Chapter.context): the parts it is rendered from (frozenContext).
- * 0.34.0: marked with the timeline form it was read from when it was read whole (StoryContext `settled`). #2614: and
+ * What a chapter keeps of its story context (Chapter.context): the parts it is rendered from (frozenContext).
+ * Marked with the timeline form it was read from when it was read whole (StoryContext `settled`). #2614: and
  * with the memory size it was read at.
  */
 export const chapterContextOf = ({
@@ -949,14 +949,14 @@ export const chapterContextOf = ({
 const contextTokens = (context: ChapterContext) => context.memoryTokens ?? MEMORY_TOKENS_DEFAULT;
 
 /**
- * 0.34.0: a saved chapter context read from the timeline in its current form (chapterContextOf); #2614: at no larger a
+ * A saved chapter context read from the timeline in its current form (chapterContextOf); #2614: at no larger a
  * memory size than the run's `memoryTokens` now.
  */
 export const currentContext = (context: ChapterContext | undefined, memoryTokens = MEMORY_TOKENS_DEFAULT) =>
   context?.form === OVERVIEW_STYLE && contextTokens(context) <= memoryTokens;
 
 /**
- * 0.24.2: `live` with the chapter's story context in place of its own: rebuilt from what the chapter kept, not only its
+ * `live` with the chapter's story context in place of its own: rebuilt from what the chapter kept, not only its
  * text, so the fitter, which renders a context again from its parts when the prompt must shed some, sheds this one's.
  * The connection's limit, the recalls and the pool stay `live`'s.
  */
@@ -1132,7 +1132,7 @@ export async function recallText(
   const chapterPool = !!cached && !!recall.pool;
   const warn = (what: string, error: unknown) =>
     deps.runtime?.logger.warn("[otome-forge] %s: %s", what, error instanceof Error ? error.message : String(error));
-  // 0.34.0: either read failing leaves the context unsettled (StoryContext `settled`).
+  // Either read failing leaves the context unsettled (StoryContext `settled`).
   let unread = false;
   const [story, saved, world] = await Promise.all([
     (async () => {

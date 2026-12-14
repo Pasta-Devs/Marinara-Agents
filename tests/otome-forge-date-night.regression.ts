@@ -1,4 +1,4 @@
-// Otome Forge's dates (M5; #2303, won from Wish and played with whoever the player takes): a date of three scenes is
+// Otome Hearth's dates (M5; #2303, won from Wish and played with whoever the player takes): a date of three scenes is
 // one plan call and three beats (4 model calls); each date beat has one choice scored by option index, the scores
 // never reach the client before the date ends, and a date never ends on a big choice; the outcome follows the total of
 // the first-play picks; every outcome pays once (a replay pays nothing), its Starlight within the day's cap and its
@@ -212,7 +212,7 @@ function fakeImages() {
     async personaAvatar() {
       return "";
     },
-    // Only an outfit's cut-out (the fake cutter's) loads, so a keepsake sends it (0.36.5).
+    // Only an outfit's cut-out (the fake cutter's) loads, so a keepsake sends it.
     async cardAvatarImage(path) {
       return path.endsWith(".cut.png") ? { mime: "image/png", base64: "iVBORw0KGgo=" } : null;
     },
@@ -301,7 +301,7 @@ async function dateWorld(
     }));
   }
   const art = fakeImages();
-  // A free cut-out as the Engine's sprite cleanup makes it: a keepsake sends each person's outfit cut out (0.36.5).
+  // A free cut-out as the Engine's sprite cleanup makes it: a keepsake sends each person's outfit cut out.
   const cutouts: CutoutClient = {
     cutOut: async (url) => ({ url: `${url}.cut.png`, id: `cut-${url}` }),
     deleteGalleryImage: async () => true,
@@ -838,7 +838,7 @@ test("#2509: a date dresses her in the look picked for it, for the date only; he
   assert.match(looks, /^Kai: tall man, salt-white hair, grey eyes; HIS-LOOK: navy greatcoat, brass buttons$/m);
   assert.match(looks, /^Ines: [^\n]*HER-LOOK: amber silk dress$/m);
   assert.doesNotMatch(looks, /dark keeper's coat/, "never his everyday coat over the date look");
-  // 0.36.5: each reference is the look they wear, so it dresses them too.
+  // Each reference is the look they wear, so it dresses them too.
   assert.match(keepsake, /face, hair, build and clothing, never/);
 });
 
@@ -968,7 +968,7 @@ test("a date is his own memory: a Character Story source for its love interest, 
   const sources = await readStorySources(t.store, t.runId, await t.state(), "Ines");
   const source = sources.find((item) => item.id === date.key);
   assert.ok(source);
-  // GF's bond chapter (0.6.17): summarized and folded into the overview, recalled in detail only by its love interest.
+  // GF's bond chapter: summarized and folded into the overview, recalled in detail only by its love interest.
   assert.equal(source.kind, "character-story");
   // Private, as M3 titles a love interest's own chapter: a scene with others in it knows nobody else was there.
   assert.equal(
@@ -1406,16 +1406,17 @@ test("the aphrodisiac is refused under SFW Heat; under Fade or Explicit desire b
 
 // What a date's prompts sent before #2128 (staging 0.8.10, sha256 of the messages as JSON), for datePrompts() below
 // with no gift: a date without one is planned and written exactly as before.
-// 0.18.1: the canon writing rule now names an existing world's characters, so every date prompt's bytes moved.
+// The canon writing rule now names an existing world's characters, so every date prompt's bytes moved.
 // 2026-11-10: betweenYou's slow burn holds back love, not attraction, and carries the affection level, so these moved.
 // 2026-11-11: a chapter's last scene hands an open decision to the player, and no scene assumes a choice never made.
-// 0.23.0: the affection line reads "of 20" (the bond ranks), so these moved again.
-// 0.26.0: the writing rules ask for plain prose and dialogue in each speaker's own register, so these moved.
-// 0.33.3: the writing rules add the maintainer's lines on narration, spoken dialogue and echoing, so these moved.
-// 0.36.3: the writing rules no longer ask for what the protagonist feels in their body, so these moved.
-// 0.36.4 (#2384): the writing rules drop the dialogue rule, and scenes ask for spoken lines in its place, so these moved.
-// 0.36.9: the writing rules ask not to fall into patterns, so every prompt that carries them moved.
-// 0.38.2: the writing rules, the spoken-line rule and the pacing line are reworded for plainer speech, narration and plot, so every prompt that carries them moved.
+// The affection line reads "of 20" (the bond ranks), so these moved again.
+// The writing rules ask for plain prose and dialogue in each speaker's own register, so these moved.
+// The writing rules add the maintainer's lines on narration, spoken dialogue and echoing, so these moved.
+// The writing rules no longer ask for what the protagonist feels in their body, so these moved.
+// #2384: the writing rules drop the dialogue rule, and scenes ask for spoken lines in its place, so these moved.
+// The writing rules ask not to fall into patterns, so every prompt that carries them moved.
+// The writing rules, the spoken-line rule and the pacing line are reworded for plainer speech, narration and plot, so
+// every prompt that carries them moved.
 // 2026-11-23: the story context names the central mystery, and the affection line asks for tension, then smaller intimate scenes past level 10, so these moved.
 // 2026-11-23 (dialogue): spoken lines run like real conversation, narration goes in whole sentences in order, the
 // protagonist may be silly or wrong, faces contradict words only now and then, and the built-in sentence patterns are
@@ -1424,17 +1425,20 @@ test("the aphrodisiac is refused under SFW Heat; under Fade or Explicit desire b
 // everywhere and flourishes of speech join the tells, so every prompt with the writing rules or the spoken-line rule moved.
 // 2026-11-28 (#2521): the writing rules' voice line is the maintainer's paragraph on distinct, natural voices, and the
 // spoken-line rule loses the clause it covers, so every prompt with the writing rules or the spoken-line rule moved.
-// 2026-11-29 (0.49.4): the voice line is back to how people's lives make them speak, with a sentence on clever people,
+// 2026-11-29: the voice line is back to how people's lives make them speak, with a sentence on clever people,
 // and the spoken-line rule gets its clause back, so the same prompts moved again.
-// 0.50.0: the scene writer writes no cg brief (a key image's prompt is written from the scene), so its language line
+// The scene writer writes no cg brief (a key image's prompt is written from the scene), so its language line
 // asks for "tags in English" only, and every scene moved.
-// 2026-12-02 (0.54.2, #2577): a love interest's bible holds no sample lines, so the plan's full bible lost its empty
+// 2026-12-02 (#2577): a love interest's bible holds no sample lines, so the plan's full bible lost its empty
 // `samples` and the plan moved by that alone.
-// 2026-12-05 (0.58.3, #2629): the writing rules say an open grievance shows in how its holder treats the other, and the
+// 2026-12-05 (#2629): the writing rules say an open grievance shows in how its holder treats the other, and the
 // scenes' choice effects ask for options that can hurt a love interest, so the plan and every scene moved.
-// 2026-12-11 (0.73.2, #2720): the writing rules gain the maintainer's line on people's motives, so the plan and every scene moved.
-// 2026-12-12 (0.74.2, #2726): the affection line says it never caps a scene and the intimacy choice rule is reworded, so the plan and every scene moved.
-// 2026-12-12 (0.76.0, #2735): story prompts open with the writer's role and the content contract's school-role sentence allows a university student, so the plan and every scene moved.
+// 2026-12-11 (#2720): the writing rules gain the maintainer's line on people's motives, so the plan and every scene
+// moved.
+// 2026-12-12 (#2726): the affection line says it never caps a scene and the intimacy choice rule is reworded, so the
+// plan and every scene moved.
+// 2026-12-12 (#2735): story prompts open with the writer's role and the content contract's school-role sentence allows
+// a university student, so the plan and every scene moved.
 const BEFORE_GIFTS: Record<string, string> = {
   plan: "3c4dffc2d753d1a5",
   scene1: "762632f4e29a2d7a",

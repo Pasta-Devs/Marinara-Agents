@@ -264,7 +264,7 @@ export function SlurpAccessTransition({
   const previousLocked = useRef(locked);
   const [celebrating, setCelebrating] = useState(false);
   // Only a card that starts locked can grow on a reveal. A layout node on every card made framer
-  // measure the whole feed on each mount: most of a Hub tab switch on a phone (0.3.6).
+  // measure the whole feed on each mount: most of a Hub tab switch on a phone.
   const [mayReveal] = useState(locked);
 
   useEffect(() => {
@@ -282,7 +282,7 @@ export function SlurpAccessTransition({
       layout={reduceMotion || !mayReveal ? false : "size"}
       transition={{ type: "spring", duration: 0.58, bounce: 0 }}
       // `content-visibility` is desktop-only (slp-client-entry.tsx): on a phone a fast flick outran it
-      // and showed half-black pages; on desktop it spares off-screen cards every restyle (0.3.6).
+      // and showed half-black pages; on desktop it spares off-screen cards every restyle.
       style={menuOpen ? { position: "relative", zIndex: 40 } : undefined}
       data-slurp-access-transition={postId}
       data-slp-menu-open={menuOpen ? "" : undefined}

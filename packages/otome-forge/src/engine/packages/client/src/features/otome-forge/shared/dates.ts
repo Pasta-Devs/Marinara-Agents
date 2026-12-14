@@ -1,4 +1,4 @@
-// Otome Forge: Date Night's shapes and numbers, shared by the server and the client
+// Otome Hearth: Date Night's shapes and numbers, shared by the server and the client
 // A date is a chapter `date-<n>` of kind "date": a place, the looks they wear, beats of choices that the love interests
 // on it score against their likes and dislikes, and an outcome from the total over the first-play picks. Every outcome
 // pays (SH/economy.ts: its Starlight within the daily activity cap, its affection never capped, #2608). #2128: the
@@ -202,7 +202,7 @@ export interface PulledDate {
   item: ItemView;
   plays: DateEntry[];
   playedBy: LiId[];
-  /** Won and not looked at yet (0.21.0's unseen items): the Album's Dates tab shows a dot until it is opened. */
+  /** Won and not looked at yet (an unseen item): the Album's Dates tab shows a dot until it is opened. */
   new?: true;
 }
 

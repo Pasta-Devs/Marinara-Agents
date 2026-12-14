@@ -1,4 +1,4 @@
-// Otome Forge: what P15 (line pack) and P16 (message of the day) send back, and its checks
+// Otome Hearth: what P15 (line pack) and P16 (message of the day) send back, and its checks
 // The prompts are in S/prompts.ts. Here: the reply shapes, and the check the repair turn names (S/home/lines.ts,
 // S/home/note.ts, and the care note's S/care/care-note.ts): a question mark in any script.
 import { z, type ZodType } from "zod";
@@ -46,9 +46,9 @@ export interface LinePackReply {
   cold: string[];
   comfort?: string[] | null;
   claw?: { cheer: string[]; cheat: string[]; win: string[]; miss: string[]; plush: string[] } | null;
-  /** 0.35.0: Kitty Cards' lines, written with the claw lines. */
+  /** Kitty Cards' lines, written with the claw lines. */
   kitty?: KittyLines | null;
-  /** 0.66.0: Pinball's lines, written with the claw lines. */
+  /** Pinball's lines, written with the claw lines. */
   pinball?: PinballLines | null;
   /** #2722: Cook together's lines, written with the claw lines. */
   cook?: CookLines | null;
@@ -67,8 +67,8 @@ export const LinePackReplySchema: ZodType<LinePackReply> = z.object({
 });
 
 /**
- * One game's lines alone, for a fixed pack written before them (S/home/lines.ts writeGameLines): Kitty Cards' (0.35.0),
- * Pinball's (0.66.0) or Cook together's (#2722). The job asks for one; the others are absent.
+ * One game's lines alone, for a fixed pack written before them (S/home/lines.ts writeGameLines): Kitty Cards',
+ * Pinball's or Cook together's (#2722). The job asks for one; the others are absent.
  */
 export interface GameLinesReply {
   kitty?: KittyLines;

@@ -1,4 +1,4 @@
-// Otome Forge: the cast and the protagonist as setup reads them from the Engine, and the shapes P1's and P2's replies
+// Otome Hearth: the cast and the protagonist as setup reads them from the Engine, and the shapes P1's and P2's replies
 // take
 // Cards and personas are read through api.runtime.resources; a card love interest's canon is read for each request
 // (castOf, the kit's forgeHydrateStoryCharacters) and never saved. The setup prompts P1 (premise), P2 (world plan)
@@ -74,7 +74,7 @@ function cardFields(stored: unknown): CardFields | null {
   };
 }
 
-/** Every character card the player has, with its name (0.20.0: S/story/side-cast.ts matches side characters to them). */
+/** Every character card the player has, with its name (S/story/side-cast.ts matches side characters to them). */
 export async function listCardNames(
   runtime: Pick<CapabilityRuntimeHost, "resources">,
 ): Promise<Array<{ id: string; name: string }>> {

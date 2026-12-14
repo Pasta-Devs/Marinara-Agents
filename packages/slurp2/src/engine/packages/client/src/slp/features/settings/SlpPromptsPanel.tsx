@@ -183,7 +183,7 @@ export function SlpPromptsPanel(page: SlpBackstagePageProps) {
           },
         ]}
       />
-      {/* 0.3.17: how far and which words live in Settings › Spice; this page is the house style. */}
+      {/* How far and which words live in Settings › Spice; this page is the house style. */}
       <p className="px-1 text-xs leading-5 text-[var(--slurp-muted)] text-pretty">
         {t("ui.slurp.settings.prompts.spiceMoved")}
       </p>

@@ -18,7 +18,7 @@ export function useSlpAudienceBackstageState({
     section === "overview" || target === "audience" || target === "basic",
   );
   const refreshFans = useRefreshCreatorFanActivityNow();
-  // Only the Audience page lists characters (0.3.6: every Backstage page used to load them).
+  // Only the Audience page lists characters (every Backstage page used to load them).
   const audienceCharactersQuery = useSlurpAudienceCharacters(target === "audience");
   const audienceCharacterGroupsQuery = useSlurpAudienceCharacterGroups(target === "audience");
   const [audienceWizardOpen, setAudienceWizardOpen] = useState(false);

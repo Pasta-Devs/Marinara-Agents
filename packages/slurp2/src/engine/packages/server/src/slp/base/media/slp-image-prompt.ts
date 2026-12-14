@@ -260,7 +260,7 @@ export function ensureSlpImageAppearance(prompt: string, appearance: string): st
 }
 
 /**
- * The character's name at the head of a picture prompt (0.3.5, player report): an image model that
+ * The character's name at the head of a picture prompt (player report): an image model that
  * learned a known character draws them from the name far better than from any appearance text, and
  * no scene field carried it, so every picture came out as a stranger with the same hair. Only when
  * the Creator's "The image model knows this character" switch is on and the identity is open.
@@ -269,12 +269,12 @@ export function slurpApplyImageSubject(prompt: string, name: string, family: Slu
   const who = name.replace(/\s+/gu, " ").trim();
   if (!who) return prompt;
   // A name tag behind other tags (the look Slurp inserted, a writer's line) moves to the front, once
-  // (0.3.47, player report and review).
+  // (player report and review).
   const [rest, written] = slurpWithoutImageSubject(prompt, who, family);
   if (rest !== prompt) return [written.toLocaleLowerCase(), rest].filter(Boolean).join(", ");
   // Danbooru-style Appearance fields write the name as a tag ("asuka_langley_soryu", "\(eva\)"):
-  // that counts as present too, so a tag prompt never gets the name twice (player report 0.3.5),
-  // and so does the family name first ("ryuuzaki umi" for "Umi Ryuuzaki", 0.3.47).
+  // that counts as present too, so a tag prompt never gets the name twice (player report),
+  // and so does the family name first ("ryuuzaki umi" for "Umi Ryuuzaki").
   if (plainTag(prompt).includes(plainTag(who)) || slurpImageNamesPerson(prompt, [who])) return prompt;
   return family === "natural" ? `${who}\n${prompt}` : `${who.toLocaleLowerCase()}, ${prompt}`;
 }
@@ -288,7 +288,7 @@ const plainTag = (text: string) =>
 
 /**
  * A tag prompt without the name's own tags, and the name as the prompt spelled it, so
- * `slurpApplyImageSubject` puts it in front (0.3.47, player report): the writer wrote "1girl, blue
+ * `slurpApplyImageSubject` puts it in front (player report): the writer wrote "1girl, blue
  * hair, ryuuzaki umi, magic knight rayearth", the name and "Always in their pictures" counted as
  * present, and the identity tags stayed behind the body tags. A tag in another word order
  * ("ryuuzaki umi" for the card's "Umi Ryuuzaki") keeps the writer's order, the one a tag model
@@ -342,7 +342,7 @@ const nameWords = (text: string) =>
 const nameKey = (text: string) => nameWords(text).sort().join(" ");
 
 /**
- * Whether a picture prompt names a person (0.3.47, player report): a tag prompt writes the card name
+ * Whether a picture prompt names a person (player report): a tag prompt writes the card name
  * as a tag, often family name first ("ryuuzaki_umi" for "Umi Ryuuzaki"), so a plain substring check
  * missed a companion the writer did put in the picture. Whole words, in any order, next to each other
  * inside one tag or line: "summer, rain" is not "Summer Rain".
@@ -369,7 +369,7 @@ export function slurpImageNamesPerson(prompt: string, names: readonly string[]):
 }
 
 /**
- * A final prompt cut behind its style lead (0.3.23, player report): the style profile's tags open
+ * A final prompt cut behind its style lead (player report): the style profile's tags open
  * the compiled prompt, and the name and the look belong after them, in front of the scene. A name
  * ahead of the style tags read as style, and in a picture of two people the model mixed their
  * features. `lead` is the same profile compiled around an empty prompt; a prompt that no longer
@@ -384,7 +384,7 @@ export function slurpSplitStyleLead(prompt: string, lead: string): [lead: string
 
 /**
  * The name the picture leads with: the post writer's tagged name ("fubuki (one punch man)", player
- * report 0.3.5) when it names the same character as the card or the page, else the card name. A
+ * report) when it names the same character as the card or the page, else the card name. A
  * writer's name for somebody else (a partner, another series) is never used.
  */
 export function slurpImageSubjectName(knownAs: string | null | undefined, names: readonly string[]): string {
@@ -422,8 +422,8 @@ export function slurpImageIdentityContext(name: string, cardDescription: string)
 }
 
 /**
- * How Slurp adds the Creator's look to a picture prompt (`imageAppearanceMode`, player report on
- * 0.2.41): one setting used to both hand the look to the prompt writer and insert it again, so a
+ * How Slurp adds the Creator's look to a picture prompt (`imageAppearanceMode`, player report):
+ * one setting used to both hand the look to the prompt writer and insert it again, so a
  * look the writer had already worded was added a second time.
  * - `writer`: only the prompt writer gets it and words it into the scene (default).
  * - `insert`: the writer does not see it; Slurp inserts it into the final prompt.
@@ -450,7 +450,7 @@ export function slurpApplyImageLook(
 }
 
 /**
- * One block per other person the scene names (0.3.24, player report): their look reached only the
+ * One block per other person the scene names (player report): their look reached only the
  * enhancer, so without it a collab picture had a second person with no look, and the image model
  * gave them the Creator's features. Each gets a labelled look, to go in front of the scene; a tag model
  * gets their known name as a tag, since it reads no labels. The look follows the Creator's rule
@@ -487,8 +487,8 @@ export function slurpImageCompanionBlocks(
 
 /**
  * The device, as words. The post writer kept putting "phone held at arm's length" into the scene
- * even when the camera was a tripod, and the image model drew a phone in 37 of 46 pictures on prod
- * (0.2.74). The camera choice already decides how the picture was taken; the picture itself must
+ * even when the camera was a tripod, and the image model drew a phone in 37 of 46 pictures on prod.
+ * The camera choice already decides how the picture was taken; the picture itself must
  * not show the device. `headphones`, `microphone` and `camera-shy` do not match.
  *
  * The arm is no longer stripped: "selfie" and "arm extended toward the

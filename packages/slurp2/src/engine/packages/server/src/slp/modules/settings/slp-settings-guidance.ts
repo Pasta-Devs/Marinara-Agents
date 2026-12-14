@@ -21,7 +21,7 @@ export const SLURP_GUIDANCE_PRESETS = {
 
 export type SlurpGuidanceLevel = keyof typeof SLURP_GUIDANCE_PRESETS;
 
-// House style (0.3.17), no spice: level and Language reach the prompt as their own lines. The presets
+// House style, no spice: level and Language reach the prompt as their own lines. The presets
 // above stay only so `readSlurpSpice` can recognise and migrate them.
 export const SLURP_HOUSE_STYLE_GUIDANCE =
   "All Slurp creators and viewers are adults (18+). This is an adult creator page. How far each creator goes is set by their spice level; their personality decides how: a shy creator stays tamer and flirts shyly, an outgoing one is bolder and blunter. Tease the locked posts and answer flirty comments in kind. Ordinary posts about their day, work, and mood matter just as much and keep the feed believable. Keep each creator's personality intact.";

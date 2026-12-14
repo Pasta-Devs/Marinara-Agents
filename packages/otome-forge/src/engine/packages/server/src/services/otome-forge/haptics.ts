@@ -1,4 +1,4 @@
-// Otome Hearth: the toys (0.34.0), through the Engine's one Intiface Central connection
+// Otome Hearth: the toys, through the Engine's one Intiface Central connection
 // api.runtime.integrations.haptics (Capability API 1.341, the `network` permission): status, connect and one command at
 // a time. The Engine plays a pattern once, so the loop is Otome's: every CYCLE_MS it sends each cue again to the toys it
 // is for, each command lasting about one cycle, so the toys go quiet within a cycle of the loop ending.

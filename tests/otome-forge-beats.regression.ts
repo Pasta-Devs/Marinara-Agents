@@ -1,4 +1,4 @@
-// Otome Forge's beats (M2a): the narrator's "NEVER offer choices" sentence is the one the kit replaces; effects are
+// Otome Hearth's beats (M2a): the narrator's "NEVER offer choices" sentence is the one the kit replaces; effects are
 // read at the indexes the kit numbers choices and options by; the first canonical pick applies its effects once and a
 // replay changes nothing; Rewrite only before a choice; Ease off cuts the canon with its marker and makes no model
 // call; a refusal is a 422 that writes nothing; the lookahead and the player's own request write a beat once; moment
@@ -18,7 +18,7 @@
 // Side with (#2046): a side-with node's reply needs ONE small choice with an option backing each love interest present
 // (a repair turn names what is missing); its effects are the game's, never the reply's; the pick moves affection once
 // (+ for the one backed, − for each one passed over, never below a level reached), and the decisions name it.
-// 0.36.4 (#2384): scenes, Confrontations and Closers ask for spoken lines that say what the person would really say,
+// #2384: scenes, Confrontations and Closers ask for spoken lines that say what the person would really say,
 // in everyday words, with no rule asking for fragments; each carries How it's written and the player's banned phrases.
 // Your thoughts… (#2127): every scene of the main chapter whose plan read them, its Confrontation included, carries
 // them with its task and nowhere else (each prompt is otherwise byte for byte the same); a route, repair, date or story
@@ -38,7 +38,7 @@
 // too; at an unchanged or a raised size, every scene sends what the chapter saved, byte for byte. Strict 65% (the
 // maintainer's): at 10k with long summaries, and with the last Character Story beside the timeline, the story so far a
 // scene sends stays within it, fewer summaries kept whole.
-// 0.34.0, Emotion cues: with the world's switch on, P6, P12 and P12c ask for bracketed cues in spoken lines (and only
+// Emotion cues: with the world's switch on, P6, P12 and P12c ask for bracketed cues in spoken lines (and only
 // then); a spoken line keeps them in `voiced` and shows its words without them, narration and thoughts lose theirs, a
 // cue-only line stays as "…" so no choice moves, a repeat that differs only by cues still goes; off, a line is kept as
 // written.
@@ -196,7 +196,7 @@ const MIREILLE_LEDGER =
   "Mireille's own route chapter \"Mireille's Ledger\" (private: only the people in its scenes know what happened in it)";
 /**
  * A chapter's title as a prompt tags it with where it falls (S/story/canon.ts storyTags): "[After chapter 3] …".
- * 2026-12-02 (#2571, 0.53.0): a chapter that is no main one falls "between chapters 3 and 4" once main chapter 4 is
+ * 2026-12-02 (#2571): a chapter that is no main one falls "between chapters 3 and 4" once main chapter 4 is
  * completed too, and "after chapter 3" only until then, so the expectations below whose story has that next main
  * chapter done moved to the new words; the others stay.
  */
@@ -460,7 +460,7 @@ test("Rewrite is for the scene on screen, picks included, and takes them back; i
   await t.settle();
   assert.equal(labels(t, "beat/main-1/2"), 2, "beat 2 followed the old beat 1 and was written again");
 
-  // 0.38.0: picks no longer lock the scene. A Rewrite takes back every change they made.
+  // Picks no longer lock the scene. A Rewrite takes back every change they made.
   const before = await state();
   await t.call("POST", `${beatPath}/choose`, { choice: "choice-2", option: "option-2" }, node(1));
   const picked = await t.call("POST", `${beatPath}/choose`, { choice: "choice-1", option: "option-1" }, node(1));
@@ -674,7 +674,7 @@ test("a refused scene tells the repair turn which choice rule it broke (0.34.5)"
     /^choice 1's "at" is 2; it must be the zero-based index of a mainline segment, 0 to 1/u,
   );
   assert.match(String(refused), /\(see the PLAYER CHOICES rules\)$/u);
-  // 0.34.6: a repeated line is dropped before the check, so the note says its numbers count the lines without it.
+  // A repeated line is dropped before the check, so the note says its numbers count the lines without it.
   const repeated = {
     ...reply(3),
     segments: [
@@ -922,7 +922,7 @@ test("0.34.0: Emotion cues go to a spoken line's `voiced`, never its text; off, 
     ["I— [gasps] —can't.", "I—can't."],
     ["Please[gasps]stop", "Please stop"],
     ["Stay [softly], please.", "Stay, please."],
-    // 0.44.1: a line's own opening ellipsis stays; only a cue that opens the line takes the punctuation after it.
+    // A line's own opening ellipsis stays; only a cue that opens the line takes the punctuation after it.
     ["…and something [sighs].", "…and something."],
     ["...and then [whispers] nothing.", "...and then nothing."],
     // A line that opens with a cue keeps its own opening after it: an ellipsis or a dash is the line's, not the cue's.
@@ -1653,7 +1653,7 @@ test("a chapter's plan and scenes share their cached prefix byte for byte; only 
     assert.ok(![messages[0]!, ...messages.slice(2)].some((message) => message.content.includes("PRIVATE-LEDGER")));
   }
   // The Confrontation is given the same story context and (#2710) the scenes' own chapter part, those two marked alone
-  // (its instructions are its own), and every marked prompt asks for the five-minute cache (0.24.1: its reads come
+  // (its instructions are its own), and every marked prompt asks for the five-minute cache (its reads come
   // within a minute or two, and the hour-long write costs 2x the input against the five-minute one's 1.25x).
   const climax = t.calls.find((call) => isConfrontationPrompt(call.messages))!;
   assert.equal(climax.messages[0]!.content, plan[0]!.content);
@@ -3100,7 +3100,7 @@ test("a story saved by 0.6.16 catches up in the background: its own chapters are
   const memory = createOtomeMemory({ runtime: t.runtime, store: t.store });
   t.deps.memory = memory;
   try {
-    // Before the catch-up: a prompt goes out at once on what is saved, and queues the upkeep. 0.34.2 (the maintainer's):
+    // Before the catch-up: a prompt goes out at once on what is saved, and queues the upkeep. The maintainer's:
     // the old overview stays the timeline until the new one is ready, so Night 1 goes in through it alone; her route
     // chapter, whose 0.6.16 record is a `chat`, has no summary of its own yet, so it goes in full.
     const before = await recallText(t.deps, t.runId, { job: "narration", cast: [MIR], continues: "main" });
@@ -3243,8 +3243,8 @@ test("the previous chapter in full is the last of the storyline the prompt conti
 test("with memory ready, recent canon is GF's: only older chapter summaries may give way, nothing twice", async () => {
   // Summaries long enough that the timeline is past its ceiling from Night 2, and a condensing call that is refused.
   // #2614 (strict 65%): no summary this long fits beside a head at its longest, so the condensing is due from Night 2
-  // (0.34.0 waited for a fourth entry), and the timeline holds Night 1 alone; everything after it is recent canon beside
-  // it (#2066).
+  // (it once waited for a fourth entry), and the timeline holds Night 1 alone; everything after it is recent canon
+  // beside it (#2066).
   const ebb = Array.from({ length: 6000 }, (_, n) => `ebb${n % 89}`).join(" ");
   const replies = Array.from({ length: 40 }, () => (messages: CapabilityLanguageModelMessage[]) => {
     const input = JSON.parse(messages.at(-1)!.content);
@@ -3472,7 +3472,7 @@ test("dates with no summary yet go in full beside the summaries there are, the o
   });
   const memory = createOtomeMemory({ runtime: t.runtime, store: t.store });
   try {
-    // As saved: the old overview is the timeline until the new one is ready (0.34.2), so Night 1 goes in through it. His
+    // As saved: the old overview is the timeline until the new one is ready, so Night 1 goes in through it. His
     // dates, whose 0.6.16 records are `chat`s, have no summary of their own yet: each goes in full, and at the reply
     // floor the older gives way first.
     const context = await recallText({ store: t.store, memory }, t.runId, {
@@ -4128,7 +4128,7 @@ test("keeping a line twice keeps it once; letting it go removes it", async () =>
   assert.equal((await keep({ keep: true })).body.favorites.length, 1, "sent again, it is kept once");
   assert.deepEqual((await keep({ keep: false })).body.favorites, []);
   assert.deepEqual((await keep({ keep: false })).body.favorites, [], "letting it go twice changes nothing");
-  // 0.34.0: a line with Emotion cues keeps them, so the Album replays the clip the reader voiced.
+  // A line with Emotion cues keeps them, so the Album replays the clip the reader voiced.
   const [cued] = (await keep({ voiced: "[softly] Stay." })).body.favorites;
   assert.deepEqual([cued.text, cued.voiced], ["Stay.", "[softly] Stay."]);
   const saved = await t.state();
@@ -4626,7 +4626,7 @@ test("in his own route chapter, a love interest's own canon is cached with the r
     assert.equal(call.messages[0]!.content, scenes[0]!.messages[0]!.content, "one story context, whoever is present");
     assert.ok(call.messages[0]!.content.includes("KAI-DATE"), "his own date is cached in his own chapter");
   }
-  // 0.20.2: the route plan opens with that story context, marked, so the first scene reads what it wrote.
+  // The route plan opens with that story context, marked, so the first scene reads what it wrote.
   const plan = t.calls.find((call) => system(call.messages).includes("route planner"))!;
   assert.equal(plan.messages[0]!.content, scenes[0]!.messages[0]!.content, "the plan's story context is the scenes'");
   assert.equal(plan.messages[0]!.cacheBreakpoint, true);
@@ -5027,7 +5027,7 @@ test("the next main chapter's plan and first scene pick up from a bond story (th
   );
 });
 
-// ── 0.24.2 (the maintainer's rule): what the chapter was planned with is what each of its scenes gets ──
+// ── The maintainer's rule: what the chapter was planned with is what each of its scenes gets ──
 
 test("a chapter's scenes keep the story context it opened with, though memory upkeep moves the story between them", async () => {
   // recallText reads the story as it is NOW, so without the freeze a summary or fold landing mid-chapter hands the later
@@ -5401,7 +5401,7 @@ test("a chapter saved by 0.24.2 with only its context's text gets the parts from
 
 test("a scene that must shed some of the story sheds the chapter's own context, never the story as it is now", async () => {
   // The fitter renders a context again from its parts when the prompt does not fit, so a chapter that kept only its
-  // context's text would be sent the live story the moment a scene had to shed anything (0.24.2 review).
+  // context's text would be sent the live story the moment a scene had to shed anything (review).
   const t = await storyWorld({
     runKey: "r-ctxshed-aaaaaa",
     replies: router(),
@@ -5491,8 +5491,8 @@ test("0.36.4 (#2384): spoken lines say what the person would say, and every scen
     );
     assert.ok(prompt.includes(`one piece of narration. ${SPOKEN_LINE_RULE}`), `${kind}: the spoken-line rule`);
     // 2026-11-23: a conversation runs as between real people (the maintainer: natural dialogue). #2513: and speech is
-    // said on the spot, never composed. 0.49.3 (#2521) moved how a conversation runs to the writing rules' voice
-    // paragraph; 0.49.4 put it back here and the voice rule back to how people's lives make them speak.
+    // said on the spot, never composed. #2521 moved how a conversation runs to the writing rules' voice
+    // paragraph; it is back here now, and the voice rule is back to how people's lives make them speak.
     assert.ok(
       prompt.includes(
         "Speech uses everyday words and is said on the spot, never composed like a speech or an argument, and a conversation runs as it does between real people: they react to what was just said, chat about small things or say something silly, and lines may follow one another with no narration between them.",

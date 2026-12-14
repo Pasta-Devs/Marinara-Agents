@@ -945,7 +945,7 @@ test("a card's tap pays once, a failure waits for Retry, a painted card repaints
   assert.equal(t.paid.length, 2, "a double tap pays once");
   assert.equal(one.body.art.state, "ready");
   assert.deepEqual(two.body.art, one.body.art);
-  // 0.24.0: a tap on a painted card repaints it, one more image, and the picture it painted over leaves the gallery.
+  // A tap on a painted card repaints it, one more image, and the picture it painted over leaves the gallery.
   // Deleting answers as the Engine does: a picture a stored document still holds is refused (409), as on a real run.
   t.deps.images = { ...t.deps.images!, deleteGalleryImage: engineDeletes(t.fake.rows, t.deleted) };
   const repainted = await t.call("POST", ART, { li: KAI, card: "hermit" });
@@ -995,7 +995,7 @@ test("a card's picture: a CG's size, by id and role, clothed at most, no letteri
   // The two of them, by id and role: his likeness first, then hers.
   assert.equal(lovers.method, "generateBannerArt");
   assert.deepEqual(
-    // 0.36.5: his painted look is his one picture; she has no outfit picture, so her persona's avatar.
+    // His painted look is his one picture; she has no outfit picture, so her persona's avatar.
     lovers.request.units!.map((unit) => [unit.who, unit.personaId ?? unit.avatarPath]),
     [
       ["Kai", "/api/global-gallery/file/kai.png"],

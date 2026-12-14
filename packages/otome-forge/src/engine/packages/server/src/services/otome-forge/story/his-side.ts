@@ -123,7 +123,7 @@ export function stateAtMoment(state: RunState, li: LiId, note: HisSideNote): Run
   const disclosures = current.disclosures.filter(then);
   // #2504: and only the notes he had written by then.
   const notes = current.notes?.filter(then);
-  // 0.23.0: a bond story played after the moment goes too, so his card counts only the ranks he had reached then
+  // A bond story played after the moment goes too, so his card counts only the ranks he had reached then
   // (#2254). No bond story can have been played before it: they open past his finale.
   const chapters = Object.fromEntries(
     Object.entries(state.chapters).filter(

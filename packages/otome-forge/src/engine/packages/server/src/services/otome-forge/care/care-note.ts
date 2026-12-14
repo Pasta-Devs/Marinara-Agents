@@ -1,4 +1,4 @@
-// Otome Forge: the Caring message and its privacy rules
+// Otome Hearth: the Caring message and its privacy rules
 // POST .../care-note answers a Caring message press with one note from a love interest. A request that carries the
 // client's single care line sends it to the model (P27). The tracker's mode, in the browser, is the only switch: with
 // "Keep it off the model", or the tracker off, the browser sends no request and picks a comfort line itself

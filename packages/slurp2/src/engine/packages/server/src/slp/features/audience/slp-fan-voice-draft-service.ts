@@ -19,7 +19,7 @@ export type SlpFanVoiceDraftResult =
 
 /**
  * One model call for the fan type editor's "Draft voice". The player pressed it, so it uses the AI
- * budget's connection but never its mode or caps (0.3.6).
+ * budget's connection but never its mode or caps.
  */
 // ponytail: plain prompt, not a Prompt Studio recipe; add a recipe if players want to edit it.
 export async function draftSlpFanTypeVoice(db: DB, input: SlpFanVoiceDraftInput): Promise<SlpFanVoiceDraftResult> {

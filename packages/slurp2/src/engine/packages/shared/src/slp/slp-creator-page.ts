@@ -142,7 +142,7 @@ const words = (value: unknown): unknown => {
 };
 
 function clipBlock(input: Record<string, unknown>): Record<string, unknown> {
-  // A model's own names for the same fields (0.3.6): "type" for kind, "content" or "body" for text.
+  // A model's own names for the same fields: "type" for kind, "content" or "body" for text.
   const named = input.kind ?? input.type ?? input.block;
   const kind = typeof named === "string" ? KIND_BY_LETTERS.get(named.toLowerCase().replace(/[^a-z]/gu, "")) : null;
   const raw: Record<string, unknown> = { ...input, ...(kind ? { kind } : {}) };
@@ -150,7 +150,7 @@ function clipBlock(input: Record<string, unknown>): Record<string, unknown> {
   delete raw.block;
   if (raw.text === undefined) raw.text = raw.content ?? raw.body ?? raw.quote ?? raw.line;
   const out: Record<string, unknown> = { ...raw, title: clip(raw.title, L.title) };
-  // A layout or style the model made up gets the default, not a dropped block (0.3.6).
+  // A layout or style the model made up gets the default, not a dropped block.
   if (raw.kind === "collage" && !SLP_CREATOR_PAGE_COLLAGE_LAYOUTS.includes(raw.layout as SlpCreatorPageCollageLayout))
     out.layout = "bento";
   if (raw.kind === "list" && raw.style !== "bullets" && raw.style !== "numbered") out.style = "bullets";

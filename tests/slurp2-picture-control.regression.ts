@@ -64,7 +64,7 @@ assert.match(
   /const ownWords =\s*!input\.suppressCreatorDetails &&\s*!input\.suppressCharacterContext &&\s*input\.disclosureMode === "open";/u,
 );
 assert.match(images, /\(ownWords && input\.settings\.creatorImagePrefixes/u);
-// The prefix wins over the card name; the writer's copy of it moves to the front (0.3.47).
+// The prefix wins over the card name; the writer's copy of it moves to the front.
 assert.match(images, /slurpWithoutImageSubject\(writtenBody, imagePrefix \|\| subjectName, promptFamily\)/u);
 assert.match(images, /slurpApplyImageSubject\(finalPromptLook, subject, promptFamily\)/u);
 

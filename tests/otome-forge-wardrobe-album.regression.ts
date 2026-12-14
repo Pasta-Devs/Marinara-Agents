@@ -1,4 +1,4 @@
-// Otome Forge M4: items, the Wardrobe and the Album (S/items/*, S/art/outfits.ts, S/routes/{items,wardrobe,album}.ts).
+// Otome Hearth M4: items, the Wardrobe and the Album (S/items/*, S/art/outfits.ts, S/routes/{items,wardrobe,album}.ts).
 // Items are written straight into the store as Wish's banners write them (SH/wish.ts Item) and owned through the state;
 // paints run against the art fixture's image client, which counts paid calls, and model replies are scripted.
 import assert from "node:assert/strict";
@@ -344,7 +344,7 @@ test("an existing owned Snapshot paints its saved vignette once without rewritin
   assert.equal(t.paid[0]!.method, "generateBannerArt");
   assert.ok(t.paid[0]!.request.prompt.includes(original.text!), "the legacy vignette remains the scene context");
   // Only its love interest and protagonist, and only who has a picture to send: this world's love interest has no
-  // card, portrait or look, so only her persona goes (2026-11-03), as its avatar: she has no outfit picture (0.36.5).
+  // card, portrait or look, so only her persona goes (2026-11-03), as its avatar: she has no outfit picture.
   assert.deepEqual(
     t.paid[0]!.request.units,
     [{ kind: "character", personaId: "persona-ines", avatarOnly: true, who: "Ines" }],
@@ -455,7 +455,7 @@ test("new Snapshot artwork uses its English brief and only the reward's own char
   assert.ok(request.negativePrompt.includes(negative), "reviewed Snapshot negatives are not shortened either");
   assert.ok(!request.prompt.includes("SNAP-KAI"), "new artwork uses its planned English brief");
   assert.equal(request.units?.length, 2);
-  // 0.36.5: each person's one picture is the outfit they wear, here his painted base look.
+  // Each person's one picture is the outfit they wear, here his painted base look.
   assert.ok(
     request.units?.some((unit) => unit.avatarPath === "/kai.png.cut.png"),
     "cut out of its backdrop",
@@ -588,7 +588,7 @@ test("a four-star Moment paints once on concurrent first opens and remains a pla
   assert.equal(memory.read, "unread");
   assert.equal(memory.cg, undefined, "no private art brief leaks to the client");
   assert.equal((await t.open(original.id)).body.art.url, saved.art!.url);
-  // 0.24.0: a tap on the painted illustration repaints it (one more image), and the picture it painted over goes.
+  // A tap on the painted illustration repaints it (one more image), and the picture it painted over goes.
   const tap = await t.call("POST", "/runs/:run/items/:item/art", {}, { item: original.id });
   assert.equal(tap.body.art.state, "ready");
   assert.notEqual(tap.body.art.url, saved.art!.url);
@@ -678,7 +678,7 @@ test("a Character Story plays privately, and an already-read four-star Moment ga
   const story = sources.find((source) => source.id === key);
   assert.ok(story, "the finished Moment is canon");
   assert.equal(story.kind, "character-story", "a side story of his, as GF's Character Story");
-  // The fixture's scene has Kai speak in it, so he appears in her Moment and may recall it too (0.8.5 cameos).
+  // The fixture's scene has Kai speak in it, so he appears in her Moment and may recall it too (cameos).
   assert.deepEqual(story.audience, [MIR, KAI], "Mireille, and Kai who speaks in it");
   const snapshot = sources.find((source) => source.content.includes("SNAP-KAI"));
   assert.ok(snapshot, "the owned Snapshot is canon");
@@ -772,7 +772,7 @@ test("Ask before painting and prompt review hold a first open's paint for the ta
   assert.doesNotMatch(sent.negativePrompt, AGE_WORDS, "#2739: no negative names an age");
   assert.equal(sent.unit.personaId, "persona-ines", "her persona keeps her likeness");
 
-  // 0.24.0: repainting a painted look costs one more image, and the wardrobe's entry follows the new picture, so
+  // Repainting a painted look costs one more image, and the wardrobe's entry follows the new picture, so
   // wearing it never shows the one the repaint replaced.
   // Deleting answers as the Engine does: a picture a stored document still holds is refused (409), as on a real run.
   t.deps.images = {

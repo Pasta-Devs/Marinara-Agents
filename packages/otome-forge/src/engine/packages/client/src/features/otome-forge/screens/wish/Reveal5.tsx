@@ -1,4 +1,4 @@
-// Otome Forge: a 5★ arrives. The stage dims and gathers gold for 600 ms; then a stock UI sound from the Engine's
+// Otome Hearth: a 5★ arrives. The stage dims and gathers gold for 600 ms; then a stock UI sound from the Engine's
 // library plays, the art pans slowly (the item's own, or its banner's), the title rises in serif and, once the item has
 // been opened, the line in their voice plays. Its first open (the story it writes, the art it paints) is offered here
 // with its cost, never started by the reveal. Under reduced motion everything shows at once, with no pan.

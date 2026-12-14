@@ -1,4 +1,4 @@
-// Otome Forge: the backlog. Every line read since the chapter opened, newest last, each speaker in their colour and
+// Otome Hearth: the backlog. Every line read since the chapter opened, newest last, each speaker in their colour and
 // thoughts in italics. A star keeps a line as a favourite (it goes to the Album's favourite lines). With voices on, a
 // spoken line plays its voice again (the Engine keeps the clip, so a replay costs nothing more); pressed again, it stops.
 import { useEffect, useRef, useState, type CSSProperties } from "react";

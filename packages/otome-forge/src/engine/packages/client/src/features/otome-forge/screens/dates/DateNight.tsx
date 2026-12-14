@@ -1,4 +1,4 @@
-// Otome Forge: a date (#2303, dates won from Wish). Who's coming, and what she wears; the date's scenes in the
+// Otome Hearth: a date (#2303, dates won from Wish). Who's coming, and what she wears; the date's scenes in the
 // reader (one choice each, scored in secret against what they like); then how it went: what landed with them, their
 // last words, what it earned, and a keepsake that paints only when the player asks for it.
 // #2303: Date Night is no longer started. A date is won on Wish's Dates banner (an item: its title, premise, place and
@@ -74,7 +74,7 @@ export function useDates(runKey: string) {
     queryFn: () => otome.get<DatesView>(`${runPath(runKey)}/dates`),
     // A plan left mid-write can still finish on the server, so a list cached earlier may miss that date.
     refetchOnMount: "always",
-    // 0.34.8: a won date's place painting in the background (Album → Dates, Paint it) is read again until it lands.
+    // A won date's place painting in the background (Album → Dates, Paint it) is read again until it lands.
     refetchInterval: (query) =>
       query.state.data?.pulled?.some(({ item }) => item.art?.state === "pending") ? 4_000 : false,
   });
@@ -629,7 +629,7 @@ function CompanyPicker({ view, playedBy, held, value, onChange }: CompanyPickerP
   const id = useId();
   return (
     // A group with a heading, not a fieldset: Safari keeps a legend on the card's top border in a flex fieldset
-    // (.of-section), with the glass painted above it (0.34.8).
+    // (.of-section), with the glass painted above it.
     <div
       role="group"
       className="of-section of-glass of-partners"

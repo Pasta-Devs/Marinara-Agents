@@ -1,4 +1,4 @@
-// Otome Forge setup, step 1: the premise, the Engine lorebooks for its world (#2637), the story's language, how it's
+// Otome Hearth setup, step 1: the premise, the Engine lorebooks for its world (#2637), the story's language, how it's
 // written, banned phrases and an optional title. "Surprise me" asks the model for a premise (POST /premise/suggest) and
 // can be undone.
 import { useEffect, useId, useRef, useState } from "react";

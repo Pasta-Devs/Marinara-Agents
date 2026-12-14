@@ -1,4 +1,4 @@
-// Otome Forge: what a scene changed in the story state, so a Rewrite can take it back (0.38.0)
+// Otome Hearth: what a scene changed in the story state, so a Rewrite can take it back
 // Rewrite always shows, in dates and Character Stories as in the main story, and it
 // takes back the scene's picks. A pick's effects (trust, tension, affection points, grievances, disclosures, a rupture)
 // and a plain read to the end (the scene counted, its Starlight) are recorded on the beat as they land (StateUndo), as

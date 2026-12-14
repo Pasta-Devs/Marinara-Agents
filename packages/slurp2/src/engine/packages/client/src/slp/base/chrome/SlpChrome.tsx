@@ -321,7 +321,7 @@ export function slpPreviewIsCut(naturalWidth: number, naturalHeight: number, box
 }
 // Pictures that loaded since the last frame. Their marks are written together in one frame, reads
 // first: marking each picture in its own load event forced a layout per picture while the feed
-// scrolled (0.3.6).
+// scrolled.
 let slpLoadedImages: HTMLImageElement[] = [];
 const flushSlpLoadedImages = () => {
   const images = slpLoadedImages;

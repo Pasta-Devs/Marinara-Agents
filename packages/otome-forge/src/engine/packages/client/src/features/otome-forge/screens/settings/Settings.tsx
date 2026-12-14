@@ -1,4 +1,4 @@
-// Otome Forge: Settings. Tabs for the look, Stories (the way to the story's cast and to Your stories), the current
+// Otome Hearth: Settings. Tabs for the look, Stories (the way to the story's cast and to Your stories), the current
 // story's content, connections, images and audio, the period tracker, Privacy & data, and Debug. Story settings edit
 // the active run; the look, the tracker and the 18+ confirmation are the player's own. Each way in (`ask`) names its
 // tab; one that comes while Settings shows (the memory banner's) switches to that tab without opening Settings afresh,

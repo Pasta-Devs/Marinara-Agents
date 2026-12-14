@@ -1,4 +1,4 @@
-// Otome Forge 0.23.0: the bond ranks. After a love interest's finale (stage 6) levels 11-20 open, one rank at a time,
+// Otome Hearth: the bond ranks. After a love interest's finale (stage 6) levels 11-20 open, one rank at a time,
 // each rank's story played before the next opens (C/shared/bond.ts, SH/economy.ts bondRankOf, S/story/bond.ts), and the
 // last of them opens the prestige loop (#2025). Past the finale the scene card sends the bond reveals up to the rank he
 // stands at INSTEAD of his stage secrets, which his route already revealed; the planners' bible JSON keeps them.
@@ -135,7 +135,7 @@ test("the run view projects the bond rank, the stories played and the prestige a
 });
 
 test("past the finale his route shows the next bond rank, the one whose story waits, and is complete only at 20", () => {
-  // 0.24.5: Story → Routes said the route was complete from the finale on, with ten ranks still ahead. Each case reads
+  // Story → Routes said the route was complete from the finale on, with ten ranks still ahead. Each case reads
   // the run view the client gets (toRunView), as the card does.
   const unit = normalizeUnit({ id: KAI, name: "Kai", source: "archetype" })!;
   const bondOf = (points: number, played: number) =>

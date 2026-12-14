@@ -1,4 +1,4 @@
-// Otome Forge: the cost line shown before anything that paints (images are paid, labelled, and never retried by
+// Otome Hearth: the cost line shown before anything that paints (images are paid, labelled, and never retried by
 // themselves)
 import { useTranslation } from "react-i18next";
 import { Paintbrush } from "lucide-react";

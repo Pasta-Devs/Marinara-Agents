@@ -371,7 +371,7 @@ assert.ok(
   "sexting touches the taste",
 );
 assert.deepEqual(slurpSpiceBriefLines({ use: "dm", level: "none", turnOns: ["x"], hardNoes: [], never: [] }), []);
-// 0.3.17: the Language choice says which words (how far is the post's own level line), and the
+// The Language choice says which words (how far is the post's own level line), and the
 // dirty word list only once nudity is allowed. No stored language reads as "dirty" (the old default).
 const post = (level: "suggestive" | "nudity" | "explicit", language?: "soft" | "frank" | "dirty") =>
   slurpSpiceBriefLines({ use: "post", level, turnOns: [], hardNoes: [], never: [], language }).join(" ");

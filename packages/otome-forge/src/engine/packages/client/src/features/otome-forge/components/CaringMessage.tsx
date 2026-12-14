@@ -1,4 +1,4 @@
-// Otome Forge: the caring message, on a day the period tracker has something to say. #2587: it is a part of
+// Otome Hearth: the caring message, on a day the period tracker has something to say. #2587: it is a part of
 // the Rough day window (screens/home/RoughDaySheet.tsx), which shows this once its Caring message button is pressed.
 // That press asks for today's note once; it is kept only in this browser (`otome-forge:care-note:v1`) until the day
 // changes, voiced in their voice through the story's audio with no cache key, and never quoted into a Reply.

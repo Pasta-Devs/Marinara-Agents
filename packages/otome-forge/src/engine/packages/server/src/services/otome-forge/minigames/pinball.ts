@@ -1,4 +1,4 @@
-// Otome Hearth: Pinball's server side (0.65.0): a game's pay, the best scores, and what the love interests know
+// Otome Hearth: Pinball's server side: a game's pay, the best scores, and what the love interests know
 // The table runs in the client (C/lib/pinball-physics.ts), which also plays his balls. Nothing here calls a model or
 // paints an image, and the route never starts memory upkeep: as a Kitty Cards game's (S/minigames/kitty.ts), a game's
 // memory is written by us, and the kit records a `chat` source as it stands on the next upkeep.

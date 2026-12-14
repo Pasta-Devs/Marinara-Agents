@@ -1,4 +1,4 @@
-// Otome Forge: what the tracker, the caring message and Remind Me keep in this browser, and nowhere else
+// Otome Hearth: what the tracker, the caring message and Remind Me keep in this browser, and nowhere else
 // `otome-forge:cycle:v1`      the period tracker (C/lib/cycle.ts CycleData)
 // `otome-forge:care-note:v1`  today's caring messages, dropped when the day changes
 // `otome-forge:profile:v1`    the player's own birthday, if they add one
@@ -233,7 +233,7 @@ export function writeCareNote(
   return writeJson(CARE_NOTE_STORAGE_KEY, store, storage);
 }
 
-/** Drops caring messages kept for any day but `todayKey` (as Otome Forge opens, and as Home sees the day change). */
+/** Drops caring messages kept for any day but `todayKey` (as Otome Hearth opens, and as Home sees the day change). */
 export function dropStaleCareNotes(todayKey: string, storage: StorageLike | null = browserStorage()): void {
   readCareNotes(todayKey, storage);
 }

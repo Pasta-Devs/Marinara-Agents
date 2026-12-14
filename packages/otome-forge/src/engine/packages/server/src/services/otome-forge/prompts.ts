@@ -55,7 +55,7 @@
 //     only (never Home, a date's plan or scenes, Read Me, Read Him or the banners)
 //   plannerPremise: the player's premise line, in the planners only (the arc planner, P5, P10, P11, P21 and the extra
 //     story plan); the other story prompts read the setting alone (P2, P14 and P20 send the premise their own way)
-//   arcPlanMessages: the arc planner, #1980 (S/story/arc.ts); 0.51.0: with the player's survey of the arc before it
+//   arcPlanMessages: the arc planner, #1980 (S/story/arc.ts); with the player's survey of the arc before it
 //     when one came (SH/survey.ts: a rule and a block before the task; none adds nothing), and its `directions` for
 //     the arc's writers, which storyContext sends with every chapter call of that arc
 //   chapterPlanMessages: P5 chapter plan (S/story/chapters.ts)
@@ -79,14 +79,14 @@
 // (f) Phone
 //   renderThread: the thread as prompt text (P17, S/phone/memory.ts)
 //   chatReplyMessages: P17 chat reply, with stickers (#2044) and daily messages (S/phone/chat.ts, S/phone/daily.ts);
-//     0.20.2: its instructions and his card, the story and the conversations that are over are cached (five minutes),
+//     Its instructions and his card, the story and the conversations that are over are cached (five minutes),
 //     the thread now and the task after them
 //   chatMemoryMessages: P18 what he remembers of a closed conversation (S/phone/memory.ts), and the group chat's
 //   groupChatMessages: P17g the group chat's reply and squabble (#2154, S/phone/group.ts); both P17 and P17g may name
 //     what her message hurt (#2424), and P17 with reason "date" is his date invitation (S/phone/invite.ts)
 // (g) Home and care
-//   linePackMessages: P15 Home line pack (S/home/lines.ts); with `only`, one game's lines alone (Kitty Cards' since
-//     0.35.0, Pinball's since 0.66.0, Cook together's since #2722), for a fixed pack written before them
+//   linePackMessages: P15 Home line pack (S/home/lines.ts); with `only`, one game's lines alone (Kitty Cards',
+//     Pinball's, Cook together's since #2722), for a fixed pack written before them
 //     (S/home/lines.ts writeGameLines)
 //   noteMessages: P16 message of the day (S/home/note.ts)
 //   letterMessages: a letter a guest left at her home, #2542 (S/hearth/letters.ts): P16 with its own lines, under the
@@ -130,7 +130,7 @@
 //   hearthRoomPrompt, hearthDrawingPrompt: her painted room and a letter's drawing, #2542 (S/hearth/room-art.ts,
 //     S/hearth/letters.ts)
 // (m) Side characters
-//   sideLookMessages: a recurring side character's look, for their sprite, 0.20.0 (S/story/side-cast.ts); the sprite
+//   sideLookMessages: a recurring side character's look, for their sprite (S/story/side-cast.ts); the sprite
 //     itself is lookPrompt's (S/art/side-sprites.ts)
 //
 // ELSEWHERE, and why
@@ -403,7 +403,7 @@ import {
 // Writing rules. The bible prompt receives them so it designs a character they
 // can hold; every prompt that writes story or his words receives them with the knowledge boundary first. The world
 // plan and the bible author the hidden truth, so they never get the boundary.
-// 0.5.3 (#1955): what the protagonist knows is only what the story has shown them, never a card or a bible, and an
+// #1955: what the protagonist knows is only what the story has shown them, never a card or a bible, and an
 // existing world's canon holds (worldPlanMessages, Setup).
 // Knowledge boundary: the kit's forgeKnowledgeBoundary (sources/forge-kit/story-memory-integration.mjs, shared with
 // Gacha Forge), which otomeWritingRules puts first for `story: true` and P27 carries on its own.
@@ -421,13 +421,13 @@ import {
 // Every contract keeps the fixed rules: adults only, no real people, nothing aimed at the real player, no medical or
 // self-harm advice outside the fiction, a story that reaches for a Line turns away, and the contract is never
 // mentioned in the prose. Prompts are English and never localized.
-// NSFW mode (0.0.6) is NSFW Heat or Dark romance, both behind the 18+ gate (SH/content.ts contentNeedsAgeGate). For
+// NSFW mode is NSFW Heat or Dark romance, both behind the 18+ gate (SH/content.ts contentNeedsAgeGate). For
 // `planner`, `scene` and `chat` it writes out what the player opted into: romance that escalates without
 // out-of-character pauses, unsanitized language, the Heat's and the Darkness's full wording, what the player allowed
 // on the page, and, only while a consent limit is not a Line, the consent framing whose real stop is Ease off. The
 // Lines and Veils still come last and win. `home` and `care` never change; P15 (#2152) is the one prompt that picks
 // its kind by setting: under NSFW Heat a line pack is written under `chat`, so touch on Home follows the Heat (its
-// comfort lines still keep the care rule's warmth only). `summary` (0.3.0)
+// comfort lines still keep the care rule's warmth only). `summary`
 // records an NSFW story's intimacy and darkness as they were written, never SFW by itself. A world that raised nothing
 // (the SFW defaults) gets a fixed contract (tests/otome-forge-sfw-defaults.regression.ts).
 // The stored world is enforced on every write and lowered when the gate is revoked (S/routes/runs.ts enforceContent),
@@ -518,7 +518,7 @@ export const WRITING_RULES = [
   "Care is shown in the love interest's own register, never in borrowed comfort lines.",
   "Every cruelty has a reason the love interest believes, and the love interest keeps whatever red lines they have.",
   "A love interest may be genuinely evil, a monster or a villain, as dark as this story's Darkness allows: taming them is the point, so never soften them before the story earns it.",
-  // 0.38.2: Claude models were found writing every line as coded subtext and narration and plots hard to
+  // Claude models were found writing every line as coded subtext and narration and plots hard to
   // follow, where Gemini wrote easy, natural dialogue. The hat stayed, with a request for balance ("humans don't always
   // speak with subtext"), by editing these lines rather than adding new ones (the prompt is long already), with no
   // examples so nothing is primed. Was "A face may contradict the words it speaks." The plain-words line stays as it
@@ -528,11 +528,11 @@ export const WRITING_RULES = [
   // #2513: "whole sentences, in the order things happen" was always narration's; read as written it bound
   // speech too, and nobody talks in whole sentences.
   "Write in plain, everyday words: say what happens and what it means without ornate metaphors, stacked adjectives or vocabulary a reader would have to stop at, and let a character stay ordinary if they are ordinary. Narration runs in whole sentences, in the order things happen.",
-  // 0.49.3 (#2521) put an approved paragraph here in place of "People speak the way their life taught them…"
-  // (two scholars' bibles both got "numbers his points"). 0.49.4: in play it made the protagonist, the friends, the
+  // #2521 put an approved paragraph here in place of "People speak the way their life taught them…"
+  // (two scholars' bibles both got "numbers his points"). In play it made the protagonist, the friends, the
   // minor characters and the narration sound technical and robotic, the love interests too, so the old first sentence
   // is back and the paragraph keeps only its chatter sentence. Gone: "They assume shared context…" (lines and narration
-  // ran on the story's own unexplained terms), "react selectively, interrupt, hesitate…" (close to the list 0.36.4
+  // ran on the story's own unexplained terms), "react selectively, interrupt, hesitate…" (close to the list #2384
   // removed for fragmentary one-liners), "Let what they notice… affect what they say" and "Smart shows in what they
   // notice" (everyone reported exact observations), and the sentence on syntax, clarity, volume and composure. The
   // clever-person sentence keeps a scholar's knowledge in what they talk about. The protagonist's sentence is the old
@@ -540,18 +540,18 @@ export const WRITING_RULES = [
   "People speak the way their life taught them: a common man sounds like one, a scholar like one, a sharper like one, each with their own words, rhythm and education, never the same polished voice for all of them, and anyone may joke when it fits them. Leave room for ordinary chatter, affection, small complaints, and imperfect jokes; every line needn’t convey information, advance the scene, or sound clever. A clever person still talks like anyone else, in everyday words: what they know shows in what they talk about, not in how they say it. The protagonist is just as human: they can be silly, clumsy with words, flustered or plain wrong, and the choices they are offered are plain too, not riddles, and not always the sensible one.",
   // #2513: "and flourishes of speech": a grand manner in the bible's voice was performed in every line.
   "A love interest's tells, tics, habits and flourishes of speech are a few possible signs among many, never all they do: show one only now and then, among other, fresh reactions, and never reuse the same one, or a sentence already written, within a chapter.",
-  // 0.36.3: removed "Write what the protagonist feels in their body when something happens to them, not
-  // only the action." (0.6.6, #1978). With the rule on thought lines, it made the protagonist's thoughts open with a
+  // Removed "Write what the protagonist feels in their body when something happens to them, not
+  // only the action." (#1978). With the rule on thought lines, it made the protagonist's thoughts open with a
   // bodily sensation every time ("My stomach knots…", "My heart is pounding in my chest.").
   // Approved wording, word for word.
   "Narration should show what happens, not what doesn’t.",
-  // 0.36.4 (#2384): removed "Dialogue must be realistic in the speaker’s own voice and rhythm, as if
+  // #2384: removed "Dialogue must be realistic in the speaker’s own voice and rhythm, as if
   // spoken: with contractions, fragments, abandoned sentences, dodged questions, interruptions, stutters, ramblings,
   // and so on. Speech uses everyday words. The line itself must convey its emotions." Every character spoke in
   // fragmentary one-liners that made no sense in the scene. "Speech uses everyday words." moved to the scene prompts'
   // dialogue instructions (SPOKEN_LINE_RULE).
   "Ban echoing and parroting in any form.",
-  // 0.36.9: Gemini fell into patterns (every thought opening "My X feels…", beats built the
+  // Gemini fell into patterns (every thought opening "My X feels…", beats built the
   // same way), hence an anti-pattern line, in a version with no example, which could prime the model.
   "Never fall into patterns: lines of the same kind (narration, speech, thoughts, messages) never keep opening or running the same way, and scenes or replies never keep the same build. Vary how each one starts and is built, across what you write now and what was written before.",
   "All characters, player included, can change; for better, or worse.",
@@ -562,7 +562,7 @@ export const WRITING_RULES = [
   "When the story is set in an existing world from a game, book, film or show, keep to its canon: its places, peoples, characters, powers, history and terms. Never rename, replace, or reinvent them.",
 ] as const;
 
-// 0.38.2 (folded into their pacing line): twists need build-up too, and the plot makes sense.
+// Folded into their pacing line: twists need build-up too, and the plot makes sense.
 export const STORY_PACING_INSTRUCTION =
   'If everything is special, nothing is. Depth, real or fake, is a "sometimes" ingredient. Introduce emotional payoffs and twists only if they have proper build-ups between more mundane scenes; the plot always makes sense to an ordinary reader.';
 
@@ -636,7 +636,7 @@ export interface ContentContractInput {
 export const COMFORT_RULE =
   "Comfort only: warmth, rest, food, company. No medical advice, medication, or guesses about their body, fertility or pregnancy. Even if you are a doctor in the story, you do not diagnose or prescribe here.";
 
-// 0.52.6: 0.34.7's four whole-body sentences are gone (they steered every scene to the
+// The four whole-body sentences are gone (they steered every scene to the
 // same moves); positions change and vary between scenes, and the place and situation shape the sex. Fade leaves sex
 // off the page, so these are Explicit's alone.
 const HEAT_TEXT: Record<Heat, string> = {
@@ -841,7 +841,7 @@ const NAME_MAX = 60;
 export type SceneCardUnit = Pick<Unit, "name" | "pronouns" | "bible">;
 /**
  * `tellsLearned` is optional so a prompt that only knows the stage (a line pack) still builds a card. `points` and
- * `bondPlayed` are what names his bond rank past the finale (0.23.0); a caller without them reads him at rank 11, the
+ * `bondPlayed` are what names his bond rank past the finale; a caller without them reads him at rank 11, the
  * first, which reveals nothing beyond what his route already told her.
  */
 export type SceneCardState = Pick<RunState["lis"][string], "stage"> & {
@@ -866,13 +866,13 @@ interface Limits {
   item: number;
 }
 
-/** His bond rank from the state a card is built with (0.23.0): 11 unless the caller says how far he has come. */
+/** His bond rank from the state a card is built with: 11 unless the caller says how far he has come. */
 function bondRankFrom(liState: Pick<SceneCardState, "points" | "bondPlayed">): number {
   return bondRankOf(liState.points ?? 0, true, liState.bondPlayed ?? 0);
 }
 
 /**
- * 0.23.0: past the finale the bond ranks' reveals are what the protagonist learns as the relationship settles; his stage
+ * Past the finale the bond ranks' reveals are what the protagonist learns as the relationship settles; his stage
  * secrets were all revealed on his route, so the card carries them no longer. Below the finale the card is unchanged.
  * `bonded` tells the two apart: a bond rank's truth is settled ground, so the card keeps every one she has reached
  * rather than the three newest items a list there keeps.
@@ -1007,7 +1007,7 @@ export function otomeSceneCard(unit: SceneCardUnit, liState: SceneCardState): st
 // Intimacy (#1936)
 
 /**
- * His preferences beside his scene card ("" for an SFW story, or one he has none in). 0.52.6: he acts on them whenever
+ * His preferences beside his scene card ("" for an SFW story, or one he has none in). He acts on them whenever
  * a scene turns intimate, one or two at a time and different ones from scene to
  * scene, within the content contract (whose Lines win only inside the contract, so this line names it).
  */
@@ -1766,7 +1766,7 @@ export function intimacyMessages({
   ];
 }
 
-// Bond reveals (0.23.0)
+// Bond reveals
 
 export const BOND_SHAPE = '"bond": [{"level": 11, "truth": ""}, {"level": 12, "truth": ""}]';
 
@@ -1868,18 +1868,18 @@ export function musicBriefMessages(world: Pick<World, "premise" | "setting">, cu
 // use the pronouns of his bible, never a fixed "he".
 // P6 also writes a Character Story's nodes (P22, and P23 for a one-scene Moment or first-wear beat) with
 // storyFraming; its planner, P21, is in Items below, which reuses these blocks.
-// 0.0.6 (NSFW mode): under NSFW Heat the planners may give a first night together a key image, and P6 and P12 tell the
+// NSFW mode: under NSFW Heat the planners may give a first night together a key image, and P6 and P12 tell the
 // cg brief what the image rating lets it show (imageBriefRule, Shared blocks); only under Explicit Heat and the
 // Explicit rating does the brief's shape carry "explicit". A world that raised nothing gets the prompts it got before.
-// 0.5.0 (Read Me, #1945): a love interest's notebook (knowsAboutYou) rides beside that love interest's own card only:
+// Read Me (#1945): a love interest's notebook (knowsAboutYou) rides beside that love interest's own card only:
 // P5's Lead, P10/P11's owner, P12's opponent, and in P6 each love interest present (main chapters too: they act on
 // what they know in every scene they are in, and the others learn only what happens on the page). Never another's
 // card in a planner (P5's others, othersBlock). An empty notebook adds nothing, so those prompts stay byte for byte.
 // ponytail: a scene already written (the lookahead) keeps the notebook it was written with; an edit or delete reaches
 // the next one written. The upgrade path is dropping an unread lookahead beat when a notebook it carried is edited.
-// 0.5.1 (#1949): P5 plans no chapter on the template of the ones before it, and a chapter's closing decision (P5's
+// #1949: P5 plans no chapter on the template of the ones before it, and a chapter's closing decision (P5's
 // plan, P6's last node) is a different kind from the recent ones; the Foil's rivalry is not always for the protagonist.
-// 0.5.3 (#1955): P5 gives minor characters real parts and lets a node go without any love interest (never a moment or
+// #1955: P5 gives minor characters real parts and lets a node go without any love interest (never a moment or
 // the climax, S/story/chapters.ts); P5, P10 and P11 let time pass, with rest or sleep after a night, a long day or an
 // exhausting stretch (TIME_RULE).
 // #2046 (Side with): while a side-with scene may come (S/story/chapters.ts sideWithOpen), P5 may mark one beat node
@@ -1889,9 +1889,9 @@ export function musicBriefMessages(world: Pick<World, "premise" | "setting">, cu
 // point of view (hisSideFraming): its instructions let
 // only him think and carry no choice rules, its card is as things stood at the moment (the caller's state), and the
 // scene as the protagonist lived it goes in the last turn, after the cached part. Its story context and every other chapter's messages are unchanged.
-// 0.19.1: P5's climax is optional, planned only when the chapter builds to one; a story arc's last chapter keeps one
+// P5's climax is optional, planned only when the chapter builds to one; a story arc's last chapter keeps one
 // for its big event.
-// 0.51.0: the climax streak counts route chapters too (S/story/chapters.ts requiredClimax): once the last two climaxes
+// The climax streak counts route chapters too (S/story/chapters.ts requiredClimax): once the last two climaxes
 // were both confrontations, P10 plans none unless its stage asks for one; otherwise P10 is byte for byte as it was.
 // #2627: with one love interest in the cast, P5 has no Foil (its clause, field, rule and THE OTHERS are left out) and
 // P2 no web, in approved wording; a cast of two or more gets the prompts it got before.
@@ -2027,7 +2027,7 @@ const OWN_PROMISES = 3;
  * What a love interest's own reader (the note P16 and chat reply P17) may know of the state, as a planner for them
  * sees it: their state without another love interest's own chapter (seenBy), and their latest relationship and
  * off-screen lines among the rows they may see (knownRows), "" for none. `bondPlayed` is the bond stories he has
- * played (0.23.0), so his card names the rank he stands at. Among the same rows, #2674
+ * played, so his card names the rank he stands at. Among the same rows, #2674
  * `relationshipLines`, his newest OWN_RELATIONSHIP_LINES relationship lines, and #2673 `promises`, his newest
  * OWN_PROMISES open promises, each oldest first (P17 sends them; the other readers keep what they sent).
  */
@@ -2081,7 +2081,7 @@ function romanceLine(name: string, stage: number): string {
 }
 
 /**
- * The affection the player sees, as the model is told it (0.23.0): level 1–20, and past his finale the bond rank he
+ * The affection the player sees, as the model is told it: level 1–20, and past his finale the bond rank he
  * stands at, so a settled couple writes like one instead of like a confession from yesterday. It never caps how far a
  * scene goes; the content contract decides that.
  */
@@ -2402,7 +2402,7 @@ export function bibleBlock(unit: Unit, state: RunState, knows: readonly LiId[], 
     bond: bondReveals,
     ...bible
   } = unit.bible ?? ({} as NonNullable<Unit["bible"]>);
-  // 0.23.0: so are the bond reveals past the rank he stands at, which the protagonist does not know yet.
+  // So are the bond reveals past the rank he stands at, which the protagonist does not know yet.
   const played = bondStoriesPlayed(state.chapters, unit.id);
   const rank = bondRankOf(liState.points, liState.stage >= LAST_STAGE, played);
   const bond = bondReveals?.filter((entry) => entry.level <= rank);
@@ -2413,7 +2413,7 @@ export function bibleBlock(unit: Unit, state: RunState, knows: readonly LiId[], 
     ...[appearanceLine({ ...unit, wornOutfit: undefined }), intimacyLine(world, unit)].filter(Boolean),
     // Every unresolved grievance, so a node may resolve any of them. ponytail: the ceiling is GRIEVANCES_MAX (60) at
     // up to 300 characters each; the upgrade path is clipping those older than the newest three to an id and excerpt.
-    // The affection line names the rank he stands at, as every other prompt's does (0.23.0).
+    // The affection line names the rank he stands at, as every other prompt's does.
     betweenYou(unit, { ...liState, bondPlayed: played }, "all"),
   ].join("\n");
 }
@@ -2460,7 +2460,7 @@ export function sceneCardBlock(
 // Nothing in the story context may follow the node, its cast or the prompt's kind. #2710: P6 sends the chapter's
 // recalls and its cast (chapterCastText: the scene cards of every love interest in the chapter and what everyone wears,
 // saved by its first scene) in the chapter's own cached part below, so its last turn holds only the newest scene and the
-// node; no story prompt lists the saved places (a place is matched by its name, S/art/places.ts). 0.20.4: P6, P12 and
+// node; no story prompt lists the saved places (a place is matched by its name, S/art/places.ts). P6, P12 and
 // P12c send the chapter's small memories (S/story/canon.ts `pool`) as a cached part of their own right after it, the same for every
 // scene of the chapter; P5's own recalls still follow its cached part.
 
@@ -2537,7 +2537,7 @@ export function storyContext({ world, player, units, number, arc, memory, friend
           `Arc ${arc.number} "${arc.label}" (chapters ${arc.from}–${arc.endsAt}; this is chapter ${number}).`,
           `Goal: ${arc.goal}`,
           `This chapter's purpose: ${purpose}`,
-          // 0.51.0: the arc planner's own direction for the whole arc, when it wrote one.
+          // The arc planner's own direction for the whole arc, when it wrote one.
           ...(arc.directions?.trim() ? [`Directions for the whole arc: ${arc.directions.trim()}`] : []),
         ]
       : []),
@@ -2583,7 +2583,7 @@ function storyMessages(
     marks === "none" ? { role: "system", content } : { role: "system", content, cacheBreakpoint: true };
   return [
     cachedPart(context),
-    // The chapter's small memories under their heading (S/story/canon.ts), the same for each of its scenes (0.20.4);
+    // The chapter's small memories under their heading (S/story/canon.ts), the same for each of its scenes;
     // left empty when they give way, which the Engine drops. At most four marks in all.
     ...(pool.trim() ? [cachedPart(pool.trim())] : []),
     marked({ role: "system", content: instructions }),
@@ -2630,7 +2630,7 @@ const plannedArcLine = (arc: StoryArc) =>
       : ""
   }`;
 
-/** 0.51.0: what each rating and answer of the player's survey is called in the arc planner's prompt, in its order. */
+/** What each rating and answer of the player's survey is called in the arc planner's prompt, in its order. */
 const SURVEY_LINES: Record<SurveyRating | SurveyAnswer, string> = {
   story: "Story",
   characters: "Character arcs",
@@ -2649,7 +2649,7 @@ const SURVEY_LINES: Record<SurveyRating | SurveyAnswer, string> = {
  * The arc planner's prompt: the world, the mystery in full (this is the only writer that always sees the truth), what
  * each love interest wants, the arcs before this one so it does not repeat them, and the rule that keeps it brief.
  * `revealed` is what the run already told (revealedSoFar): a spent piece or truth is marked, so the planner never
- * schedules it again (#2172). 0.51.0: with the player's survey of the arc before this one (`survey`, kept to what the
+ * schedules it again (#2172). With the player's survey of the arc before this one (`survey`, kept to what the
  * story asks: surveyOf), a rule and a block of what was filled in, each on its own line; with none, nothing is added.
  */
 export function arcPlanMessages(
@@ -3183,14 +3183,14 @@ export const BEAT_WORDS = 650;
 export const BEAT_WORDS_MAX = 950;
 
 /**
- * 0.36.4 (#2384): what a spoken segment is, in P6, P12 and P12c. Players found every character speaking in short,
+ * #2384: what a spoken segment is, in P6, P12 and P12c. Players found every character speaking in short,
  * "witty" one-liners that made no sense in the scene ("Jules. The piano. I hear it's sharp."), so a line says what the
  * person would really say, about what is happening, at the length it needs. "Speech uses everyday words." is
- * kept from the dialogue rule removed from the writing rules. 0.38.2: a line
+ * kept from the dialogue rule removed from the writing rules. A line
  * may also be a single word, as people really react, so a surprise need not be wrapped in a sentence. #2513: "said on
  * the spot, never composed": on Mythos 5.2 lines still read written, with mirrored pairs and counted points. It names no
- * fragments or stutters, which 0.36.4 removed for making every line a one-liner. 0.49.3 (#2521) moved "a conversation
- * runs as it does between real people…" out to the writing rules' voice paragraph; 0.49.4 puts it back, since that
+ * fragments or stutters, which #2384 removed for making every line a one-liner. #2521 moved "a conversation
+ * runs as it does between real people…" out to the writing rules' voice paragraph; it is back, since that
  * paragraph no longer says it.
  */
 export const SPOKEN_LINE_RULE =
@@ -3292,7 +3292,7 @@ SIDE WITH (this node): ${who} disagree here: they argue, or want to handle somet
 }
 
 /**
- * 0.34.0: the haptic cues a scene may carry when the story's haptics are on (an explicit story; SH/haptics.ts). Constant,
+ * The haptic cues a scene may carry when the story's haptics are on (an explicit story; SH/haptics.ts). Constant,
  * so the cached instructions stay the same through the chapter; the connected toys go in the task turn (toysLines).
  * The rules: no cap on strength (the whole 0–1, 1.0 included), and every cue loops until it is replaced.
  * #2587: GOODNIGHT_HAPTICS_RULE is this rule for a goodnight's lines; reword the two together.
@@ -3304,7 +3304,7 @@ const HAPTICS_RULE =
 const hapticRules = (world: Pick<World, "content" | "audio">) => (hapticsOn(world) ? [HAPTICS_RULE] : []);
 
 /**
- * 0.34.0: the connected toys, in a scene's task turn (never the cached instructions), when haptics are on. #2587: a
+ * The connected toys, in a scene's task turn (never the cached instructions), when haptics are on. #2587: a
  * goodnight's user turn carries the same block.
  */
 const toysLines = (world: Pick<World, "content" | "audio">, toys = "") =>
@@ -3322,7 +3322,7 @@ const EXITS_RULE =
   '- exits: only on the segment where love interests leave the scene, or the protagonist leaves them behind: the exact names of those no longer with the protagonist ("exits": ["Name"]). Omit it on every other segment.';
 
 /**
- * 0.34.0: the world's Emotion cues (Settings, Audio, Voices). S/story/beats.ts withoutCues keeps them from the reader and
+ * The world's Emotion cues (Settings, Audio, Voices). S/story/beats.ts withoutCues keeps them from the reader and
  * sends the line with them to the voice model (Segment.voiced). The scene prompts carry it only while the setting is on.
  * #2448: no hesitation or rhythm cues, which ElevenLabs performs by repeating words (C/lib/audio.ts voicedText).
  * #2585: without its last sentence, which says where no bracket may go and is added by emotionCues.
@@ -3411,7 +3411,7 @@ export interface BeatMessagesInput {
   hisSide?: string;
   /** The last Character Story's title when this chapter picks up from it (recallText `handOff`, storyHandOff), or "". */
   handOff?: string;
-  /** 0.34.0: the protagonist's connected toys as S/haptics.ts devicesText lists them, or "" (with haptics on). */
+  /** The protagonist's connected toys as S/haptics.ts devicesText lists them, or "" (with haptics on). */
   toys?: string;
   /** #2509: what the people in the chapter wear and may change into (S/story/scene-looks.ts); absent: no one may. */
   looks?: SceneLooks;
@@ -3460,7 +3460,7 @@ function chapterLis({ units, state, chapter }: Pick<BeatMessagesInput, "units" |
   const cast = new Set(chapter.nodes.flatMap((node) => node.cast));
   // A date is their own evening, so their card holds only what they may know (ownView), as the date's plan did.
   const date = chapter.kind === "date";
-  // 0.23.0: with the bond stories he has played, so the card names the rank he stands at (#2254).
+  // With the bond stories he has played, so the card names the rank he stands at (#2254).
   const cardState = (li: LiId): LiState & { bondPlayed: number } => ({
     ...(date ? ownView(state, li).liState : liStateOf(state, li)),
     bondPlayed: bondStoriesPlayed(state.chapters, li),
@@ -3548,7 +3548,7 @@ export function beatMessages({
   // The narrator's instructions are the same for every node: what a node changes (who may think aloud, whether it is
   // the chapter's last and may end on a big choice, its key-image rules, a date's or side-with's choice) is told with
   // the task, so a chapter's scenes share one cached prompt (#2066, #2091).
-  // 0.28.0: the shape is repeated at the very end of the task turn (BEAT_SHAPE_TRAILER). Everything between the shape
+  // The shape is repeated at the very end of the task turn (BEAT_SHAPE_TRAILER). Everything between the shape
   // above and that line is instruction, so a model reading only the tail of a long prompt had nothing to copy; the two
   // say the same thing from one constant, so they cannot drift. #2509: `wear` is in the shape when anyone may change, so
   // a model that copies the shape never leaves a change of clothes off the stage.
@@ -3651,7 +3651,7 @@ export function beatMessages({
       : []),
     date && partner ? dateChoiceInstruction(partner, date.goesWrong, company).trim() : "",
     side ? sideWithInstruction(side, player.name || "the protagonist").trim() : "",
-    // 0.28.0: the shape once more, at the end of the task turn, so the last thing the model reads before it writes is
+    // The shape once more, at the end of the task turn, so the last thing the model reads before it writes is
     // the shape it must reply in. It sits before the content-contract reminder, which stays the final line; this
     // message is never cached, so saying it here costs nothing. "PLUS the extra keys this node asks for" keeps the
     // choice-effects, cg and voices blocks above from reading as optional extras a strict "ONLY" would drop.
@@ -3968,7 +3968,7 @@ function prestigeFraming(name: string, prestige: NonNullable<Chapter["prestige"]
 }
 
 /**
- * 0.23.0: what P6 adds to a bond story (`story-bond-<li>-<level>`, S/story/bond.ts) in place of the Character Story's
+ * What P6 adds to a bond story (`story-bond-<li>-<level>`, S/story/bond.ts) in place of the Character Story's
  * framing. It IS canon (unlike an extra story): it is where the relationship settles one rank further, so it may reveal
  * the rank's truth, which the Character Story framing forbids.
  */
@@ -4132,7 +4132,7 @@ export interface ArcPlanInput {
   memory: string;
   /** The recalls' text (recallText with `cached`), or "". */
   recalls?: string;
-  /** 0.20.2: the chapter's scenes run on this connection too, so its story context is marked for them to read. */
+  /** The chapter's scenes run on this connection too, so its story context is marked for them to read. */
   sharesCache?: boolean;
 }
 
@@ -4168,7 +4168,7 @@ function othersBlock(units: readonly Unit[], state: RunState, li: LiId): string 
 }
 
 /**
- * P10's and P11's own part (0.20.2): what follows the story context they share with their chapter's scenes, which
+ * P10's and P11's own part: what follows the story context they share with their chapter's scenes, which
  * holds the world, the protagonist and the story memory. The premise and the mystery's truth are the planner's alone.
  */
 function arcPlanUser(input: ArcPlanInput, heading: string, task: string[]): string {
@@ -4207,7 +4207,7 @@ function arcPlanUser(input: ArcPlanInput, heading: string, task: string[]): stri
 }
 
 /**
- * P10 and P11 in the cached layout, as P5 is (0.20.2): the story context their chapter's scenes open with (its writing
+ * P10 and P11 in the cached layout, as P5 is: the story context their chapter's scenes open with (its writing
  * rules and content contract, the world, the protagonist, the story memory as his chapter's scenes get it), marked
  * when the scenes run on the same connection, so the first scene reads what the plan wrote; then the plan's own
  * instructions; then its own part.
@@ -4228,7 +4228,7 @@ export interface RoutePlanInput extends ArcPlanInput {
   /** The stage the chapter's gate may move him to (2–6). */
   stage: number;
   /**
-   * 0.51.0: the streak's verdict (S/story/chapters.ts requiredClimax): while it is `closer`, the last two climaxes were
+   * The streak's verdict (S/story/chapters.ts requiredClimax): while it is `closer`, the last two climaxes were
    * both confrontations, so a chapter whose stage asks for no confrontation holds none.
    */
   climax?: ClimaxKind | null;
@@ -4530,7 +4530,7 @@ export function closerMessages(input: ConfrontationMessagesInput): OtomeMessage[
 
 /**
  * The `summary` wording every summary prompt carries besides its contract: memory summaries, chat memory.
- * A summary keeps what happened. 0.34.1: it no longer says never to record anyone's period or cycle,
+ * A summary keeps what happened. It no longer says never to record anyone's period or cycle,
  * which dropped story content (a character's period, a pregnancy). The tracker's history still never reaches memory:
  * its line goes only to the Caring message (P27), and care data is never
  * a memory source (S/phone/memory.ts).
@@ -4538,9 +4538,9 @@ export function closerMessages(input: ConfrontationMessagesInput): OtomeMessage[
 export const SUMMARY_WORDING = "Record what happened as it happened, without softening it.";
 
 /**
- * How the condensed timeline reads (0.6.19; since #2066 only the condensing call carries it). Models kept persona
+ * How the condensed timeline reads (since #2066 only the condensing call carries it). Models kept persona
  * facts, a summary per chapter and markdown labels in an overview; the prompts carry the cast on their own.
- * 0.34.1: it no longer says to keep "every established event": after timelineFoldWording's 5000-word limit, that line
+ * It no longer says to keep "every established event": after timelineFoldWording's 5000-word limit, that line
  * made a model bring back about 7,400 words twice, so the rebuild stopped. What to keep is timelineFoldWording's list.
  */
 export const OVERVIEW_WORDING =
@@ -4556,8 +4556,8 @@ export const CHAPTER_SUMMARY_WORDS = 1000;
 export const CHAPTER_SUMMARY_WORDING = `Summarize this one chapter, as it was played, in at most ${CHAPTER_SUMMARY_WORDS} words, in the past tense and in story order: what happened; the most important lines of dialogue, quoted with who said them; and every choice the protagonist made, including any big choice, a judgment they made and whom they sided with over whom. When the source's title says it is someone's own private chapter, begin the summary with "Private: only <their name> and the protagonist know this." When its title says someone else also appears in it, name them in that opening instead ("Private: only <their name>, <who also appears> and the protagonist know this.") and say in the summary which parts each of them was there for.`;
 
 /**
- * What gives way and what stays when the timeline is condensed or shortened (timelineFoldWording, 0.34.2's shortening).
- * 0.34.4: fitting the length comes first, and only the most important things are kept. The list it
+ * What gives way and what stays when the timeline is condensed or shortened (timelineFoldWording, and its shortening).
+ * Fitting the length comes first, and only the most important things are kept. The list it
  * replaced asked to keep every big choice, every turn of every relationship and everything that changed, which fought
  * the 5000 words, so condensed heads kept coming back too long.
  */
@@ -4565,11 +4565,12 @@ const TIMELINE_KEEP_WORDING = `Fitting the length comes first: to fit, leave det
 
 /**
  * What condensing the timeline asks for (#2066): everything but the newest chapters (S/memory/timeline.ts
- * KEPT_ENTRIES, #2614 fewer where the size cannot hold them: keptCount), retold much shorter, in at most `words` words: about half the size the timeline condenses at. 0.53.0 (#2571): that size is the run's own, so `words` is its budget's `foldWords`
- * (SH/memory.ts memoryBudget: 4,300 at the default size since #2614's 65% split, 5000 before). 0.34.0: a model told to
- * keep "every event" copied a 20,000-word timeline nearly whole and lost four chapters at its end, so the wording puts
- * the length first and says what gives way: the oldest parts, and detail that no longer matters, never the state things
- * are in now. A head over the length is refused (S/memory/memory.ts).
+ * KEPT_ENTRIES, #2614 fewer where the size cannot hold them: keptCount), retold much shorter, in at most `words` words:
+ * about half the size the timeline condenses at. #2571: that size is the run's own, so `words` is its budget's
+ * `foldWords` (SH/memory.ts memoryBudget: 4,300 at the default size since #2614's 65% split, 5000 before). A model told
+ * to keep "every event" copied a 20,000-word timeline nearly whole and lost four chapters at its end, so the wording
+ * puts the length first and says what gives way: the oldest parts, and detail that no longer matters, never the state
+ * things are in now. A head over the length is refused (S/memory/memory.ts).
  */
 export const timelineFoldWording = (words: number) =>
   `Condense the story's timeline below into a recollection of at most ${words} words. It must come back far shorter than the timeline you are given: never copy it out, and never go past ${words} words, however long the story is. ${TIMELINE_KEEP_WORDING}`;
@@ -4589,7 +4590,7 @@ export function timelineFoldMessages(timeline: string, limit: number): OtomeMess
 }
 
 /**
- * 0.34.2: a condensed timeline that came back over its length goes back alone, told how long it is
+ * A condensed timeline that came back over its length goes back alone, told how long it is
  * and how many words to cut. The whole timeline sent again with the long reply was copied out a second time.
  * `words` is the reply's length as the limit counts it (S/memory/memory.ts headWords), `limit` the most it may run to
  * (the run's `foldWords`).
@@ -4751,7 +4752,7 @@ const RUPTURE_LINE =
   "A rupture stands between you. Answer curt and cold, at a distance, within your red lines. Do not pretend it is fine, and do not mend it here.";
 
 /**
- * 0.34.0: what a message may do with her toys, in the system while the story's haptics are on (constant, so the system
+ * What a message may do with her toys, in the system while the story's haptics are on (constant, so the system
  * prefix never varies); whether he holds the remote now, and the toys, go in the turn after it. No cap on strength.
  */
 const CHAT_HAPTICS_RULE =
@@ -4762,7 +4763,7 @@ const CLEAR_AIR_RULE =
   "- The one exception: when you are told below that you may ask them out to clear the air, or that you are asking them on a date, you may. That evening is kept by the game, not by your message.";
 
 /**
- * 0.36.8 (#2394): love interests treat the thread as messages: "allowing them to SCREAM in
+ * #2394: love interests treat the thread as messages: "allowing them to SCREAM in
  * caps lock, use stickers, etc." P17 and P17g carry it after their plain-words line; each writer's voice decides how
  * much of it they use. It names emoji, not stickers, for the shortest reply: a sticker alone is allowed by the sticker
  * lines, which P17 carries only when there is a sticker to send.
@@ -4775,7 +4776,7 @@ export interface ChatReplyInput {
   player: Pick<Player, "name" | "pronouns" | "traits" | "about" | "bible">;
   unit: Pick<Unit, "name" | "pronouns" | "bible">;
   liState: LiState;
-  /** 0.23.0: the bond stories he has played, so his card names the rank he stands at (absent: the first). */
+  /** The bond stories he has played, so his card names the rank he stands at (absent: the first). */
   bondPlayed?: number;
   /** The open conversation's newest messages, oldest first; the last is the protagonist's unless he writes first. */
   tail: readonly PhoneMessage[];
@@ -4808,11 +4809,11 @@ export interface ChatReplyInput {
    * her on a date of his own choosing (S/phone/invite.ts).
    */
   reason?: "upset" | "date" | "hangout";
-  /** 0.34.0: he holds the remote of her toys for about this many more minutes (with haptics on), or none. */
+  /** He holds the remote of her toys for about this many more minutes (with haptics on), or none. */
   remote?: number;
-  /** 0.34.0: her connected toys as S/haptics.ts devicesText lists them, while he holds the remote. */
+  /** Her connected toys as S/haptics.ts devicesText lists them, while he holds the remote. */
   toys?: string;
-  /** 0.65.0: the best Pinball scores everyone knows (S/minigames/pinball.ts pinballStandings), or "" before any game. */
+  /** The best Pinball scores everyone knows (S/minigames/pinball.ts pinballStandings), or "" before any game. */
   pinball?: string;
   /**
    * #2458: the thread is one of her friends': their bible and level, the love interests (by id and name), and what
@@ -4992,14 +4993,14 @@ export function chatReplyMessages({
   ]
     .filter((line, index, lines) => line !== "" || lines[index - 1] !== "")
     .join("\n");
-  // 0.20.2: everything above stays the same through a conversation, so it is cached; the thread and the task follow,
+  // Everything above stays the same through a conversation, so it is cached; the thread and the task follow,
   // after the older memories its newest messages bring back (#2430), which change from reply to reply.
   const now = [
     ...(notes ? [notes, ""] : []),
     ...(recalls.trim()
       ? [`OLDER MEMORIES THE THREAD BRINGS BACK (part of what you know of the story)\n${recalls.trim()}`, ""]
       : []),
-    // 0.65.0: after the cached part, as a game can change it between replies.
+    // After the cached part, as a game can change it between replies.
     ...(pinball ? [pinball, ""] : []),
     "THE THREAD NOW (oldest first)",
     tail.length ? renderThread(tail, { li: name, player: them }, "his", stickers?.name) : "(no messages yet)",
@@ -5105,7 +5106,7 @@ export interface GroupChatInput {
   recalls?: string;
   /** A squabble: the two who start it, by name; absent, a reply to the protagonist. */
   squabble?: readonly string[];
-  /** 0.65.0: the best Pinball scores everyone knows (as ChatReplyInput's), or "". */
+  /** The best Pinball scores everyone knows (as ChatReplyInput's), or "". */
   pinball?: string;
 }
 
@@ -5284,7 +5285,7 @@ const CHEAT_TEXT: Record<ClawCheat, string> = {
 };
 
 /**
- * Kitty Cards (0.35.0): his cheat moment for each play style (bible.play.cheat), and the moment a cheat is caught,
+ * Kitty Cards: his cheat moment for each play style (bible.play.cheat), and the moment a cheat is caught,
  * without a pronoun. Steady and calculate are never caught in the game; their caught lines are written all the same.
  */
 const KITTY_CHEAT_TEXT: Record<ClawCheat, (name: string) => { cheat: string; caught: string }> = {
@@ -5318,8 +5319,8 @@ export interface LinePackInput {
   /** Write the lines written once as well: comfort, the Claw Machine's, Kitty Cards', Pinball's and Cook together's. */
   withFixed: boolean;
   /**
-   * Write one game's lines and nothing else, for a fixed pack written before them: Kitty Cards' (0.35.0), Pinball's
-   * (0.66.0), Cook together's (#2722).
+   * Write one game's lines and nothing else, for a fixed pack written before them: Kitty Cards', Pinball's,
+   * Cook together's (#2722).
    */
   only?: "kitty" | "pinball" | "cook";
 }
@@ -5453,7 +5454,7 @@ export interface NoteInput {
   player: Pick<Player, "name" | "pronouns">;
   unit: Pick<Unit, "name" | "pronouns" | "bible">;
   liState: LiState;
-  /** 0.23.0: the bond stories he has played, so his card names the rank he stands at (absent: the first). */
+  /** The bond stories he has played, so his card names the rank he stands at (absent: the first). */
   bondPlayed?: number;
   today: NoteDay;
   /** One thing he may know, from his own recall (reader: him), or "". */
@@ -5811,7 +5812,7 @@ export interface ReadMePromptInput {
   unit: Pick<Unit, "name" | "pronouns" | "bible">;
   /** Their state as their own reader may know it (ownView), their own notebook with it. */
   liState: LiState;
-  /** 0.23.0: the bond stories they have played, so their card names the rank they stand at (absent: the first). */
+  /** The bond stories they have played, so their card names the rank they stand at (absent: the first). */
   bondPlayed?: number;
 
   /** One thing they may know, from their own recall (reader: them), or "". */
@@ -6042,7 +6043,7 @@ export interface TarotPromptInput {
   unit: Pick<Unit, "name" | "pronouns" | "bible">;
   /** Their state as their own reader may know it (ownView), their own notebook with it. */
   liState: LiState;
-  /** 0.23.0: the bond stories they have played, so their card names the rank they stand at (absent: the first). */
+  /** The bond stories they have played, so their card names the rank they stand at (absent: the first). */
   bondPlayed?: number;
   /** Their newest relationship and off-screen ledger lines among those they may know (ownView). */
   lately: string[];
@@ -6160,7 +6161,7 @@ export interface ReadHimPromptInput {
   unit: Pick<Unit, "name" | "pronouns" | "bible">;
   /** His state as his own reader may know it (ownView). */
   liState: LiState;
-  /** 0.23.0: the bond stories they have played, so their card names the rank they stand at (absent: the first). */
+  /** The bond stories they have played, so their card names the rank they stand at (absent: the first). */
   bondPlayed?: number;
 
   /** One thing he may know, from his own recall (reader: him), or "". */
@@ -6724,11 +6725,11 @@ export function stickerSetMessages({
 //   be revealing but stays a complete clothed look. Memory art follows its premise: at most Suggestive, unless Explicit
 //   Heat and the Explicit rating both allow an explicit one and its brief sets `explicit` (imageBriefRule,
 //   Shared blocks, as a story CG). A world that raised nothing gets the prompt it got before.
-// - 0.5.2 (#1951): above SFW Heat a Memories banner's premises span the Heat: SFW and suggestive ones, and explicit ones
+// - #1951: above SFW Heat a Memories banner's premises span the Heat: SFW and suggestive ones, and explicit ones
 //   at Explicit Heat. Each 4★ Moment then gets its own English brief within the image rating (momentBriefs), since its
 //   illustration would otherwise be painted from a premise that may go further. Snapshots stay SFW, and an SFW world's
 //   prompt is unchanged.
-// - 0.6.5: a month's first rotation is seasonal (SH/wish.ts rotationSeason): its three banners follow that month's
+// - A month's first rotation is seasonal (SH/wish.ts rotationSeason): its three banners follow that month's
 //   theme (SEASON_CUES), a world without the holiday taking its own version of it. The theme's earlier banners of the
 //   kind are named apart from the last twelve, so next year's October banner is not this year's again. A rotation that
 //   is not seasonal gets the prompt it got before.
@@ -7227,7 +7228,7 @@ export function prestigePlanMessages({
   );
 }
 
-// The bond plan (0.23.0, structured, `planner`): a bond story, canon, one rank further
+// The bond plan (structured, `planner`): a bond story, canon, one rank further
 
 export interface BondPlanInput {
   world: World;
@@ -7646,9 +7647,9 @@ export function costumeMessages({ costume, world, wearer, tastes }: CostumeInput
 // then each person's identity and outfit lines; at most 4 people, matching the references) and an expression edit (the
 // kit's edit instruction, which changes only the face). Expression edits use their own adult, nonsexual policy;
 // raising a world's image ceiling never changes the requested face edit or its reference's clothing coverage.
-// 0.0.6: the tags follow what the image is for (otomeImageTags and ImageUse, below). Looks, faces, outfits, the pair
+// The tags follow what the image is for (otomeImageTags and ImageUse, below). Looks, faces, outfits, the pair
 // portrait, Moment and Snapshot art, and Memory art not marked explicit stay clothed portraits at most Suggestive; above
-// SFW a place carries no person or rating tags; a story CG or a Memory's art (0.5.2, #1951) is explicit only when its
+// SFW a place carries no person or rating tags; a story CG or a Memory's art (#1951) is explicit only when its
 // brief set `explicit` under Explicit Heat and the Explicit rating (a lowered Memory paints its clothed brief instead,
 // memoryArtBrief, below), and then its people are drawn from their identity lines alone (an outfit line
 // would dress the moment). The rating negatives stay on every image, whatever the player's edit, and above SFW no part
@@ -7662,10 +7663,10 @@ export function costumeMessages({ costume, world, wearer, tastes }: CostumeInput
 // base, full figure on the look's chroma matte for the cut-out, with a look's own tags (`clothed`, never explicit).
 // #2151 adds a Tarot card: the card's iconography with its people (`clothed`, never explicit) or, for a card of
 // nobody, scenery as a place is painted; the illustration only, full-bleed, with no border or lettering.
-// 0.35.0 adds a Kitty Cards kitten: the protagonist or a love interest drawn as a chibi kitten in the sticker style, on
+// A Kitty Cards kitten is the protagonist or a love interest drawn as a chibi kitten in the sticker style, on
 // the look's chroma matte for the cut-out. It draws no person, so it carries a person-less picture's tags (`clothed`,
 // "adults only") and the same rating negatives as a sticker.
-// #2739 (0.76.1): no negative prompt names an age (NanoGPT refused SFW places whose negatives did; the story's own
+// #2739: no negative prompt names an age (NanoGPT refused SFW places whose negatives did; the story's own
 // rules keep everyone an adult), and an SFW place says only "safe for work": it draws nobody to clothe or age.
 
 // An image's rating and adult tags
@@ -7727,9 +7728,9 @@ export function effectiveImageRating({
 /**
  * The content limits and adult tags an image prompt always carries (an edit gets every one back). Positive wording
  * only: tag and CLIP models do not read "no …", so what a rating rules out goes to the negative prompt (requiredNegative, below). At SFW
- * every image but a place gets what it got before 0.0.6; a place says only "safe for work" (#2739). ponytail: Pony's
- * rating_* tokens are left to the player's style profile; ceiling: a Pony profile without them weighs the rating less;
- * upgrade path: a rating-token map per model family once the Engine's style profile names it.
+ * every image but a place gets what it got before NSFW mode; a place says only "safe for work" (#2739). ponytail:
+ * Pony's rating_* tokens are left to the player's style profile; ceiling: a Pony profile without them weighs the rating
+ * less; upgrade path: a rating-token map per model family once the Engine's style profile names it.
  */
 export function otomeImageTags(input: ImageTagsInput): string {
   const { world, use, tagged = false } = input;
@@ -7887,8 +7888,8 @@ function adultsOnly(world: Pick<World, "images">, prompt: string, keep = ""): st
 }
 
 /**
- * 0.47.2: Suggestive's exclusions as tags, which tag models (NovelAI, Danbooru profiles) read where they skip the words:
- * a NovelAI supper scene came out topless. Sentence prompts keep the words alone (0.2.0 took the graphic list out of
+ * Suggestive's exclusions as tags, which tag models (NovelAI, Danbooru profiles) read where they skip the words:
+ * a NovelAI supper scene came out topless. Sentence prompts keep the words alone (the graphic list was taken out of
  * them).
  */
 const SUGGESTIVE_NEGATIVE_TAGS = "nude, topless, nipples, sex";
@@ -7931,12 +7932,12 @@ export interface LookInput {
   outfitLine: string;
   presentation: Presentation;
   /**
-   * 0.50.0: a known character's name with their work (a side character's look, S/schemas/side-cast.ts), named first in
+   * A known character's name with their work (a side character's look, S/schemas/side-cast.ts), named first in
    * the prompt unless the world's Images setting turns that off (`images.nameKnownCharacters === false`).
    */
   canon?: string;
   /**
-   * 0.59.0: a side character the look call marked a child (S/schemas/side-cast.ts). Painted safe for work whatever the
+   * A side character the look call marked a child (S/schemas/side-cast.ts). Painted safe for work whatever the
    * world's rating, and drawn as themselves: no adult tags or negatives, and no part of the prompt that sexualises.
    */
   child?: boolean;
@@ -8050,7 +8051,7 @@ const PLACE_NEGATIVE =
   "people, person, humans, crowd, character, text, captions, logos, watermarks, borders, UI, collage layouts";
 export const CG_FRAMING = "cinematic composition, detailed background, dramatic lighting, emotional moment";
 /**
- * 0.36.5: the scene's bodies, named for what goes wrong in a picture of people who touch
+ * The scene's bodies, named for what goes wrong in a picture of people who touch
  * (merged and duplicated figures, extra or missing limbs, wrong hands), beside the layout ones. The count of limbs and
  * fingers left the positive prompt, where it pulled legs into waist-up shots.
  */
@@ -8180,7 +8181,7 @@ export interface CgInput {
    */
   references?: readonly string[];
   /**
-   * 0.50.0: a key image's prompt as its own call wrote it (cgWriterMessages), which stands in for the brief and the
+   * A key image's prompt as its own call wrote it (cgWriterMessages), which stands in for the brief and the
    * look lines: the writer drew each person from their look. With `captions`, NovelAI V4+ draws each person from their
    * own caption: their look, then what the writer gave them. #2719: a date's keepsake, a hangout's memento and a
    * Photo Shoot photo are written too (S/art/cg.ts writeTapPrompt).
@@ -8216,7 +8217,7 @@ export function cgPrompt(input: CgInput, edited: Partial<ImagePrompt> = {}): Cap
   const names = imageNames(people.map((person) => person.name));
   const lookOf = (person: CgPerson) =>
     [person.identityLine, bare ? "" : person.outfitLine].map((line) => line.trim()).filter(Boolean);
-  // 0.50.0: on NovelAI V4+ each person's look leads their own caption, so no trait leaks to another; the writer's part
+  // On NovelAI V4+ each person's look leads their own caption, so no trait leaks to another; the writer's part
   // (expression, pose, action roles), negative and place follow. #2719: a picture of two or more that nothing wrote
   // (a Memory, a pair portrait, a Tarot card) gets them too, each holding that person's look alone.
   const captioned = written ? !!written.captions : people.length >= 2 && style.captions === true;
@@ -8270,7 +8271,7 @@ export function cgPrompt(input: CgInput, edited: Partial<ImagePrompt> = {}): Cap
   // Sentence prompts say how many people there are and which picture is whose: unlabelled full-body references of
   // people standing, beside a brief where they touch, are how bodies come out merged or with extra limbs.
   const tagged = style.tagged === true;
-  // 0.36.5: a person whose reference is the outfit they wear (`outfitPictured`) is dressed by it; one whose picture is
+  // A person whose reference is the outfit they wear (`outfitPictured`) is dressed by it; one whose picture is
   // only their avatar gives their face alone, and their outfit line dresses them. Read from each person, never from
   // the labels, which may say more ("Kai in this outfit"). An explicit moment takes no clothing from any of them.
   const sent = input.references ?? [];
@@ -8328,7 +8329,7 @@ export function cgPrompt(input: CgInput, edited: Partial<ImagePrompt> = {}): Cap
   return characterPrompts ? { ...finished, characterPrompts } : finished;
 }
 
-// 0.50.0: a story key image's prompt, written by its own call
+// A story key image's prompt, written by its own call
 
 export interface CgWriterInput {
   world: Pick<World, "content" | "images">;
@@ -8592,7 +8593,7 @@ export function stickerPrompt(input: StickerInput, edited: Partial<ImagePrompt> 
   );
 }
 
-// 0.35.0: Kitty Cards' painted kittens
+// Kitty Cards' painted kittens
 
 /**
  * A kitten in the stickers' style (thick clean line art, soft cel shading, no white rim), a whole cat so it sits in a
@@ -8710,7 +8711,7 @@ export function hearthRoomPrompt(input: HearthRoomInput, edited: Partial<ImagePr
 }
 
 /**
- * 0.65.0: Pinball's painted table (S/minigames/pinball-table.ts): a place with nobody in it, painted as a scene's place
+ * Pinball's painted table (S/minigames/pinball-table.ts): a place with nobody in it, painted as a scene's place
  * is (placePrompt: its framing, rating tags and negatives), as pinball playfield art from the English tags of the
  * places the story has been.
  */
@@ -9135,13 +9136,13 @@ export function photoPrompt(input: PhotoInput, edited: Partial<ImagePrompt> = {}
 }
 
 // (m) Side characters
-// 0.20.0: a side character who keeps coming back (S/story/side-cast.ts) gets one full-body sprite, painted with
+// A side character who keeps coming back (S/story/side-cast.ts) gets one full-body sprite, painted with
 // lookPrompt from a look written here in one background call on the Messages connection: their name, the setting, and
 // the scenes they spoke in, as the story wrote them (bounded by the caller). The reply is English, visual-only tags, as
-// a love interest's bible look is. 0.50.0: a known character of an existing world gets their canonical look (the scenes
+// a love interest's bible look is. A known character of an existing world gets their canonical look (the scenes
 // decide only their clothes) and `canon`, their name with its work as fans tag them, which their sprite's prompt names
 // them by (lookPrompt). A character card's own Appearance stands in for this call, so it is never made for one.
-// 0.59.0: the look names no adult features, and `child` marks a child, whose sprite lookPrompt paints safe for work,
+// The look names no adult features, and `child` marks a child, whose sprite lookPrompt paints safe for work,
 // as themselves, whatever the story's rating.
 
 /** The look call's prompt. `scenes` is the text of the scenes they spoke in, in story order, already bounded. */

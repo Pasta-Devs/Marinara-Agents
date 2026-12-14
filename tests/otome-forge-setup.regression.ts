@@ -1,7 +1,7 @@
-// Otome Forge's setup (M1): the forge job writes the world plan and one bible per love interest from the cards and
+// Otome Hearth's setup (M1): the forge job writes the world plan and one bible per love interest from the cards and
 // archetypes; a bible must be an adult's with no school role (one repair turn, then the step fails and waits for
 // Retry); paint steps wait for consent, paint once, and are never repainted after a failure; with neither Ask before
-// painting nor prompt review a new world paints each look by itself and queues his faces (0.22.0), and someone new
+// painting nor prompt review a new world paints each look by itself and queues his faces, and someone new
 // mid-story gets his paint step on the next read; a step left running by a restart is stored as failed; and every
 // document the setup writes keeps the `otome-forge:` prefix. #2570: a new story's forge writes the protagonist's own
 // bible first; a failed one holds the world plan and everything after it until its Retry, and a world from before it
@@ -680,7 +680,7 @@ test("paint steps wait for consent, paint once, and a failed paint is repainted 
     prompt: "oil painting, red hair, ball gown",
     negativePrompt: "blurry",
   });
-  // 0.47.1: answered once its record is pending; the paint goes on in the background.
+  // Answered once its record is pending; the paint goes on in the background.
   assert.equal((edited.body.paint as Paint).state, "pending");
   await paintSettled(t.runId, `li:${MIR}`);
   assert.equal((await t.unit(MIR)).art?.state, "ready");

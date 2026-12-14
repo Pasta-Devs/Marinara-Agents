@@ -22,7 +22,7 @@ export function normalizeOtomeAudio(value: unknown): AudioSettings {
 }
 
 /**
- * 0.44.0: Home's chosen row. A mood plays as Home's own music would (this world's track, or the Engine's); a chapter's
+ * Home's chosen row. A mood plays as Home's own music would (this world's track, or the Engine's); a chapter's
  * theme only with its own saved track. Anything else plays Home's own music.
  */
 function homeTheme(cue: unknown, track: unknown): Pick<AudioSettings, "homeCue" | "homeTrack"> {

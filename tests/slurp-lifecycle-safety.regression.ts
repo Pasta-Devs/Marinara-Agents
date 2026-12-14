@@ -331,7 +331,7 @@ assert.match(creatorPublishingSection, /import \{[^}]*Toggle \} from "[./]*modul
 assert.match(creatorPublishingSection, /<Toggle/u, "Settings panels must use the extracted shared toggle");
 assert.match(settingsControls, /data-slurp-setting-toggle/u);
 assert.match(settingsControls, /<Switch\b/u, "settings toggles use the Engine switch");
-// The Creators list's own fixed-height scroll box (0.0.17) is gone after "settings round 2: rows,
+// The Creators list's own fixed-height scroll box is gone after "settings round 2: rows,
 // one hub, phone settings list" (01a648ade): the list itself is a plain flow, and `xl:sticky
 // xl:top-4` below is what keeps it browsable beside its detail on wide screens now.
 // The inline side-by-side detail panel is gone: a Creator's detail is now one modal

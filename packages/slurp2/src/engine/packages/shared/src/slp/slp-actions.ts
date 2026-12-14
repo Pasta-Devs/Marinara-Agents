@@ -425,7 +425,7 @@ export const SLP_ACTIONS = {
       })
       .strict(),
   },
-  // 0.3.1: new world levers over systems that already exist (storylines, goals, looks, events).
+  // New world levers over systems that already exist (storylines, goals, looks, events).
   "start-storyline": {
     summary:
       "Give a Creator a new storyline: what they go through over the next posts (training for a marathon, a move abroad). With withIds it is a crossover the others share.",
@@ -503,7 +503,7 @@ export const SLP_ACTIONS = {
     inputs: { coupleId: "The couple (from list-world).", accountId: "The Creator who joins." },
     schema: z.object({ coupleId: accountId, accountId }).strict(),
   },
-  // 0.3.5: the Slurp Support desk (docs/SUPPORT-DESK.md). Offered in a Support thread, the Creator
+  // The Slurp Support desk (docs/SUPPORT-DESK.md). Offered in a Support thread, the Creator
   // answers first; run from Stir or a helper, they just happen.
   "grant-perk": {
     summary:
@@ -636,7 +636,7 @@ export type SlpStirWorld = {
     id: string;
     aId: string;
     bId: string;
-    /** Polyamory (0.3.5): more partners. */
+    /** Polyamory: more partners. */
     moreIds?: string[];
     stage: string;
     page: "open" | "closed" | null;
@@ -649,9 +649,9 @@ export type SlpStirWorld = {
   rivalries: { id: string; fromId: string; toId: string; stage: string }[];
   events: { id: string; name: string; running: boolean }[];
   storylines: { accountId: string; projectId: string; title: string; chapter: string; held: boolean }[];
-  /** Friends, roommates, coworkers and exes (0.3.11: Stir sets and ends them). */
+  /** Friends, roommates, coworkers and exes (Stir sets and ends them). */
   bonds?: { id: string; aId: string; bId: string; kind: string; level: number }[];
-  /** Drama packs switched on, and the ones running now with their cast (0.3.11). */
+  /** Drama packs switched on, and the ones running now with their cast. */
   dramas?: { id: string; name: string; description: string; leadRole: string }[];
   runs?: { id: string; dramaId: string; name: string; stage: string; cast: Record<string, string> }[];
 };

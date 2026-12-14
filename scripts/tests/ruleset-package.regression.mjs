@@ -392,7 +392,7 @@ const repoRoot = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
 const packageRoot = join(repoRoot, "packages/ruleset-5e-2014");
 const shippedManifest = JSON.parse(await readFile(join(packageRoot, "manifest.json"), "utf8"));
 const shippedAsset = await readFile(join(packageRoot, RULESET_ASSET_PATH), "utf8");
-// 0.282.0's save-trait conditions, kept on stat blocks.
+// The save-trait conditions, kept on stat blocks.
 const SAVE_TRAITS = [
   "turn_resistance",
   "turn_defiance",
@@ -555,8 +555,8 @@ assert.throws(
   /must carry a non-empty string name/u,
 );
 assert.throws(() => assertRulesetAssetDocument("{ not json", "ruleset-test"), /is not valid JSON/u);
-// (e) The Engine's cap on ruleset.json (0.187.0): the bytes as written, spaces and $comment text too.
-// 512 KB since the Engine raised it (Capability API 1.340 upstream; 0.195.0 here).
+// (e) The Engine's cap on ruleset.json: the bytes as written, spaces and $comment text too.
+// 512 KB since the Engine raised it (Capability API 1.340 upstream).
 {
   assert.equal(RULESET_MAX_BYTES, 512 * 1024);
   const sized = (bytes) => {
@@ -592,8 +592,9 @@ const shippedCatalogPaths = rulesetCatalogAssetPaths(shippedManifest);
 const shippedCatalogSources = new Map();
 for (const catalogPath of shippedCatalogPaths)
   shippedCatalogSources.set(catalogPath, await readFile(join(packageRoot, catalogPath), "utf8"));
+// The made-up casters, which the checks listing the SRD's own creatures leave out.
 const MADE_CASTER =
-  /^(pyromancer|cryomancer|necromancer|enchanter|support-priest|battle-priest|nature-priest)-(novice|adept|veteran|master|legendary)$/u; // 0.434.0's made-up casters, which the checks listing the SRD's own creatures leave out.
+  /^(pyromancer|cryomancer|necromancer|enchanter|support-priest|battle-priest|nature-priest)-(novice|adept|veteran|master|legendary)$/u;
 const srdCatalogSources = new Map(
   [...shippedCatalogSources].map(([path, text]) => [
     path,
@@ -633,8 +634,9 @@ assert.deepEqual(
   [1, 3, 5],
 );
 assert.equal(pactLevel({ level_warlock: 1, pact_slot_level: 4 }), 4);
-// The sheet hooks of 1.81 to 1.84 (0.21.0): a critical range off the sheet, multiplying derived values,
-// Second Wind's fighter level on its amount (and, since 0.138.0, six spells' spellcasting modifier) and more than 60 derived values, each gated at its minor; the Deflect Missiles throw back (0.208.0) adds a ninth, and Preserve Life (0.264.0) a tenth.
+// The sheet hooks of 1.81 to 1.84: a critical range off the sheet, multiplying derived values,
+// Second Wind's fighter level on its amount (and six spells' spellcasting modifier) and more than 60 derived
+// values, each gated at its minor; the Deflect Missiles throw back adds a ninth, and Preserve Life a tenth.
 {
   const found = assertRulesetSheetHooks(shippedManifest, parsedAsset, shippedCatalogSources);
   assert.equal(found.criticalFrom, true);
@@ -763,7 +765,7 @@ assert.equal(pactLevel({ level_warlock: 1, pact_slot_level: 4 }), 4);
     /amountAdd names unknown field/u,
   );
 }
-// Races (0.22.0): one entry a race or subrace, six rows at most, the speed and Dwarven Toughness in
+// Races: one entry a race or subrace, six rows at most, the speed and Dwarven Toughness in
 // their columns, which the sheet's speed and hit points read; a race's speed wins over a typed one.
 {
   const races = JSON.parse(shippedCatalogSources.get("catalogs/races.json")).entries;
@@ -816,18 +818,18 @@ assert.equal(pactLevel({ level_warlock: 1, pact_slot_level: 4 }), 4);
       sheet({ level_fighter: 4 }, rowsOf("dwarf")).derived("hp_max_total"),
     4,
   );
-  // The load's speed since 0.411.0.
+  // The load's speed.
   assert.deepEqual(parsedAsset.combat.economy.movement, { derived: "speed_carrying" });
 }
-// Conditional level inputs (0.51.0, 1.107) keep chosen and hand-entered classes visible.
+// Conditional level inputs (1.107) keep chosen and hand-entered classes visible.
 {
   const classes = parsedAsset.sheet.fields.find((field) => field.id === "first_class").values.slice(1);
   const levels = parsedAsset.sheet.builder.steps.find((step) => step.id === "levels");
   const levelFields = [...classes, "other"].map((id) => `level_${id}`);
   assert.deepEqual(levels.shownWhen, {
     ...Object.fromEntries([...classes, "other"].map((id) => [`level_${id}`, { derived: `shows_level_${id}` }])),
-    // Maximum hit points typed by hand only when they are not rolled (0.407.0); the class choices
-    // have a step of their own since 0.404.0.
+    // Maximum hit points typed by hand only when they are not rolled; the class choices
+    // have a step of their own.
     hp_max: { derived: "hp_is_by_hand" },
   });
   assert.deepEqual(levels.total, { fields: levelFields, max: 20 });
@@ -916,12 +918,17 @@ assert.equal(pactLevel({ level_warlock: 1, pact_slot_level: 4 }), 4);
   }
 
   // The new helper values cross the old 240 limit: 1.111 allows up to 400.
-  // Sacred Weapon's bonus since 0.250.0.
-  // Arcane Hand's push since 0.275.0, and medium armor proficiency's two since 0.287.0.
-  // 0.292.0: the wind instruments a piper may play.
-  // And a rider's body and weight (0.295.0).
-  // Witch Sight (0.300.0) and heavy armor proficiency's two (0.301.0).
-  assert.equal(parsedAsset.sheet.derived.length, 456); // 1.0.1 two above prof_shortsword for a monk taken later, 0.432.0 twenty-six for spotting fakes, 0.425.0 one for the druid's scimitar, 0.424.0 two for the guided hit point rolls, 0.423.0 two for the ranger's pick counts, 0.378.0 three for the subclass spell levels, 0.302.0 added ten (six attunements, Use Magic Device, three thieves' tools), 0.305.0 the alignment's words, 0.307.0 four for the talismans and the Sphere, 0.317.0 eight for armor training, 0.320.0 Magical Secrets, 0.343.0 eight for the Dancing Sword (1.729 allows up to 800), 0.346.0 the dwarf
+  // Sacred Weapon's bonus.
+  // Arcane Hand's push, and medium armor proficiency's two.
+  // The wind instruments a piper may play.
+  // And a rider's body and weight.
+  // Witch Sight and heavy armor proficiency's two.
+  // Two above prof_shortsword for a monk taken later, twenty-six for spotting fakes, one for the druid's
+  // scimitar, two for the guided hit point rolls, two for the ranger's pick counts, three for the subclass spell
+  // levels, ten (six attunements, Use Magic Device, three thieves' tools), the alignment's words, four for the
+  // talismans and the Sphere, eight for armor training, Magical Secrets, eight for the Dancing Sword (1.729 allows
+  // up to 800) and the dwarf.
+  assert.equal(parsedAsset.sheet.derived.length, 456);
   const many = (count) => ({
     sheet: { derived: Array.from({ length: count }, (_, i) => ({ id: `value_${i}`, op: "max", of: [{ const: 1 }] })) },
   });
@@ -931,13 +938,13 @@ assert.equal(pactLevel({ level_warlock: 1, pact_slot_level: 4 }), 4);
   assert.throws(() => assertRulesetSheetHooks(at(111), many(401)), /401 derived values, over 400/u);
 }
 
-// The guided builder (0.23.0, 1.86): the steps, the classes' and the background's grants, the races'
+// The guided builder (1.86): the steps, the classes' and the background's grants, the races'
 // increases, gated at 1.86.
 {
   const found = assertRulesetSheetHooks(shippedManifest, parsedAsset, shippedCatalogSources);
   assert.equal(
     found.builderSteps,
-    // And Class choices (0.404.0) and Hit point rolls (0.407.0).
+    // And Class choices and Hit point rolls.
     29,
     "the Metamagic step since 0.120.0, Pact Boon and Eldritch Invocations since 0.165.0, Mystic Arcanum, Spell Mastery and Signature Spells since 0.189.0, Magical Secrets since 0.320.0, Spellbook and Prepared spells since 0.376.0, Domain, oath and circle spells since 0.378.0, Subclass since 0.382.0",
   );
@@ -948,8 +955,8 @@ assert.equal(pactLevel({ level_warlock: 1, pact_slot_level: 4 }), 4);
   );
   assert.equal(
     found.exclusive,
-    // And a Fiendish Resilience for each of thirteen damage types (0.400.0).
-    // Less the four Hunter parents, which pick nothing themselves (0.405.0), and Fiendish Resilience's (0.428.0).
+    // And a Fiendish Resilience for each of thirteen damage types.
+    // Less the four Hunter parents, which pick nothing themselves, and Fiendish Resilience's.
     193,
     "four Hunter defense alternatives (Stand Against the Tide, 0.214.0), Hunter's Prey with Colossus Slayer (0.192.0), Giant Killer (0.214.0) and Horde Breaker (0.219.0), Multiattack with Volley and Whirlwind Attack (0.219.0), Defensive Tactics with Steel Will (0.211.0), Escape the Horde and Multiattack Defense (0.221.0), 63 improvements and the 63 Grapplers in their place, and 12 first, 12 second and 12 third classes, and the seven Circle of the Land spell lists (0.378.0)",
   );
@@ -1031,8 +1038,8 @@ assert.equal(pactLevel({ level_warlock: 1, pact_slot_level: 4 }), 4);
   const paladin = JSON.parse(shippedCatalogSources.get("catalogs/spells.json")).entries.filter((entry) =>
     entry.filters.class_ids.includes("paladin"),
   );
-  // 31, Command's Drop, Flee, Grovel and Halt picks (0.131.0, Drop 0.133.0), and Magic Circle's
-  // creature kinds and its reversed circles (0.238.0); Command's Approach its own since 0.383.0.
+  // 31, Command's Drop, Flee, Grovel and Halt picks, and Magic Circle's
+  // creature kinds and its reversed circles; Command's Approach its own.
   assert.equal(paladin.length, 47, "the SRD's Paladin Spells");
   assert.ok(["bless", "find-steed", "branding-smite"].every((id) => paladin.some((entry) => entry.id === id)));
   assert.throws(
@@ -1070,7 +1077,7 @@ assert.equal(pactLevel({ level_warlock: 1, pact_slot_level: 4 }), 4);
   assert.deepEqual(classes.get("wizard").grants.sets, {
     level_wizard: 1,
     first_class: "wizard",
-    // And the Class text (0.435.0).
+    // And the Class text.
     class: "Wizard",
     hp_first_die: "d6",
     weapon_training: "simple",
@@ -1078,7 +1085,7 @@ assert.equal(pactLevel({ level_warlock: 1, pact_slot_level: 4 }), 4);
   });
   assert.equal(classes.get("barbarian").grants.sets.unarmored_defense, "con");
   assert.equal(classes.get("monk").grants.sets.unarmored_defense, "wis");
-  // Second classes (0.38.0, 1.99): offered only while the prerequisites are met, no saves, only the
+  // Second classes (1.99): offered only while the prerequisites are met, no saves, only the
   // Multiclassing Proficiencies.
   const second = (id) => classes.get(`${id}-multiclass`);
   assert.deepEqual(second("fighter").offeredWhen, { derived: "mc_ok_fighter" });
@@ -1111,7 +1118,7 @@ assert.equal(pactLevel({ level_warlock: 1, pact_slot_level: 4 }), 4);
   assert.equal(ok("monk", { dex: 13, wis: 13, cha: 13 }, "monk"), 0, "never the first class again");
   assert.equal(ok("none", { str: 18 }, "barbarian"), 0, "never before a first class");
   assert.equal(ok("paladin", { str: 13, cha: 12, dex: 13 }, "rogue"), 0, "a paladin needs Charisma 13 too");
-  // A third class (0.39.0): every class's prerequisites, never one already held.
+  // A third class: every class's prerequisites, never one already held.
   const third = classes.get("wizard-third-class");
   assert.deepEqual(third.offeredWhen, { derived: "mc3_ok_wizard" });
   assert.deepEqual(third.grants.sets, { level_wizard: 1 });
@@ -1157,7 +1164,7 @@ assert.equal(pactLevel({ level_warlock: 1, pact_slot_level: 4 }), 4);
     },
   });
 }
-// Spell counts and the monk's shortswords (0.25.0).
+// Spell counts and the monk's shortswords.
 {
   const count = (fields, abilities = {}) =>
     evaluateSheet(parsedAsset, { abilities, skills: {}, saves: {}, bonuses: {}, fields, lists: {} });
@@ -1183,7 +1190,7 @@ assert.equal(pactLevel({ level_warlock: 1, pact_slot_level: 4 }), 4);
   );
   assert.equal(count({ weapon_training: "simple_shortsword" }).derived("prof_shortsword"), 1);
   // SRD 5.1 Multiclassing Proficiencies, Monk: "Simple weapons, shortswords", so a monk taken after a
-  // simple-weapons class is proficient with shortswords too (1.0.1).
+  // simple-weapons class is proficient with shortswords too.
   assert.equal(count({ weapon_training: "simple", level_monk: 1 }).derived("prof_shortsword"), 1);
   assert.equal(count({ weapon_training: "simple", level_monk: 0 }).derived("prof_shortsword"), 0);
   assert.equal(count({ weapon_training: "simple" }).derived("prof_shortsword"), 0);
@@ -1193,7 +1200,7 @@ assert.equal(pactLevel({ level_warlock: 1, pact_slot_level: 4 }), 4);
     "no rapier for a monk",
   );
 }
-// The second class's gate (0.38.0, 1.99).
+// The second class's gate (1.99).
 assert.throws(
   () =>
     assertRulesetSheetHooks(
@@ -1203,7 +1210,7 @@ assert.throws(
     ),
   /offered only while the sheet allows and must declare capability API 1\.99/u,
 );
-// Great Weapon Fighting (0.37.0, 1.98).
+// Great Weapon Fighting (1.98).
 {
   const equipment = JSON.parse(shippedCatalogSources.get("catalogs/equipment.json")).entries;
   const damage = (id) => equipment.find((entry) => entry.id === id).item.attack.damage;
@@ -1222,7 +1229,7 @@ assert.throws(
     /has weapons that reroll low damage dice and must declare capability API 1\.98/u,
   );
 }
-// Dueling and Two-Weapon Fighting (0.36.0, 1.97).
+// Dueling and Two-Weapon Fighting (1.97).
 {
   const equipment = JSON.parse(shippedCatalogSources.get("catalogs/equipment.json")).entries;
   const damage = (id) => equipment.find((entry) => entry.id === id).item.attack.damage;
@@ -1258,7 +1265,7 @@ assert.throws(
     /read the sheet for damage and must declare capability API 1\.97/u,
   );
 }
-// The improvement's cap of 20 (0.35.0, 1.96).
+// The improvement's cap of 20 (1.96).
 assert.throws(
   () =>
     assertRulesetSheetHooks(
@@ -1268,7 +1275,7 @@ assert.throws(
     ),
   /has a score choice with a cap and must declare capability API 1\.96/u,
 );
-// Archery (0.34.0, 1.95): every ranged weapon's to-hit reads the sheet's archery value.
+// Archery (1.95): every ranged weapon's to-hit reads the sheet's archery value.
 {
   const equipment = JSON.parse(shippedCatalogSources.get("catalogs/equipment.json")).entries;
   const toHit = (id) => equipment.find((entry) => entry.id === id).item.attack.toHit;
@@ -1296,7 +1303,7 @@ assert.throws(
     /has items whose to-hit reads the sheet and must declare capability API 1\.95/u,
   );
 }
-// Resistance to nonmagical attacks (0.41.0, 1.101): what gets past it, and what carries it.
+// Resistance to nonmagical attacks (1.101): what gets past it, and what carries it.
 {
   const creatures = JSON.parse(shippedCatalogSources.get("catalogs/creatures.json")).entries;
   const spells = JSON.parse(shippedCatalogSources.get("catalogs/spells.json")).entries;
@@ -1304,8 +1311,8 @@ assert.throws(
   const qualified = creatures.filter((entry) =>
     [...(entry.creature.resist ?? []), ...(entry.creature.immune ?? [])].some((each) => typeof each === "object"),
   );
-  // And the lycanthropes' ten beast and hybrid forms (0.297.0).
-  // And the imp's and quasit's six beast forms (0.400.0).
+  // And the lycanthropes' ten beast and hybrid forms.
+  // And the imp's and quasit's six beast forms.
   assert.equal(qualified.length, 76, "every creature the SRD qualifies");
   for (const entry of creatures) {
     assert.ok(
@@ -1360,7 +1367,7 @@ assert.throws(
     /carries qualities .* and must declare capability API 1\.101/u,
   );
 }
-// Another amount with two hands or at half health (0.42.0, 1.102).
+// Another amount with two hands or at half health (1.102).
 {
   const creatures = JSON.parse(shippedCatalogSources.get("catalogs/creatures.json")).entries;
   const byId = new Map(creatures.map((entry) => [entry.id, entry.creature]));
@@ -1384,7 +1391,7 @@ assert.throws(
   assert.ok(carried.length >= 25, `${carried.length} alternatives`);
   for (const each of carried) assert.equal(each.damage.alternatives.length, 1, each.id);
 }
-// Sizes and escape DCs (0.43.0, 1.103).
+// Sizes and escape DCs (1.103).
 {
   const creatures = JSON.parse(shippedCatalogSources.get("catalogs/creatures.json")).entries;
   const races = JSON.parse(shippedCatalogSources.get("catalogs/races.json")).entries;
@@ -1408,7 +1415,7 @@ assert.throws(
   const sizeField = parsedAsset.sheet.fields.find((field) => field.id === "size");
   assert.equal(sizeField.default, 3, "Medium without a race");
   const bite = byId.get("crocodile").actions.find((action) => action.name === "Bite");
-  // Since 0.99.0 "Until this grapple ends, the target is restrained" is put on with the grab (1.202).
+  // "Until this grapple ends, the target is restrained" is put on with the grab (1.202).
   assert.deepEqual(bite.applies, [
     { condition: "grappled", duration: "instant", escapeDc: 12 },
     { condition: "restrained", duration: "instant", endsWith: "grappled" },
@@ -1416,10 +1423,9 @@ assert.throws(
   const held = creatures
     .flatMap((entry) => entry.creature.actions)
     .filter((action) => (action.applies ?? []).some((each) => each.escapeDc));
-  // Since 0.74.0 the giant spider's and the ettercap's webs, broken with Strength (1.175).
-  // Since 0.195.0 six grabs held by size (1.403), two engulfs and the water elemental's Whelm; since
-  // 0.199.0 the rug of smothering's Smother (1.407), since 0.310.0 the mimic's Pseudopod and since 0.338.0
-  // the chain devil's animated chain.
+  // The giant spider's and the ettercap's webs, broken with Strength (1.175).
+  // Six grabs held by size (1.403), two engulfs and the water elemental's Whelm; the rug of smothering's
+  // Smother (1.407), the mimic's Pseudopod and the chain devil's animated chain.
   assert.equal(
     held.length,
     40,
@@ -1432,14 +1438,14 @@ assert.throws(
     !byId.get("giant-spider")?.actions?.some((action) => action.applies?.some((each) => each.condition === "grappled")),
   );
 }
-// Ways of moving and flying height (0.44.0, 1.113 and 1.114).
+// Ways of moving and flying height (1.113 and 1.114).
 {
   const creatures = JSON.parse(shippedCatalogSources.get("catalogs/creatures.json")).entries;
   const byId = new Map(creatures.map((entry) => [entry.id, entry.creature]));
   assert.deepEqual(parsedAsset.combat.economy.movementModes, {
     fly: { derived: "fly_speed_total" },
     swim: { derived: "swim_speed_total" },
-    // The typed climb only since 0.302.0: the slippers climb through a condition of their own.
+    // The typed climb only: the slippers climb through a condition of their own.
     climb: { field: "climb_speed" },
   });
   for (const id of ["fly_speed", "swim_speed", "climb_speed"]) {
@@ -1455,11 +1461,11 @@ assert.throws(
   );
   assert.deepEqual([byId.get("ghost").speeds, byId.get("ghost").hover], [{ fly: 40 }, true]);
   assert.equal(byId.get("griffon").hover, undefined, "a griffon has to keep flying");
-  // And Arcane Hand's hand (0.275.0).
-  // And Carpet of Flying's four carpets (0.295.0); a lycanthrope form (0.297.0).
-  // And the Broom of Flying's broom (0.301.0), and the Feather Token's whip (0.325.0), and the Dancing Sword's four
-  // swords (0.343.0), and the Feather Token's bird (0.352.0), and the ebony fly's giant fly (0.358.0).
-  // And the imp's, quasit's and oni's forms (0.400.0).
+  // And Arcane Hand's hand.
+  // And Carpet of Flying's four carpets; a lycanthrope form.
+  // And the Broom of Flying's broom, and the Feather Token's whip, and the Dancing Sword's four
+  // swords, and the Feather Token's bird, and the ebony fly's giant fly.
+  // And the imp's, quasit's and oni's forms.
   assert.equal(creatures.filter((entry) => entry.creature.speeds).length, 199);
   assert.equal(creatures.filter((entry) => entry.creature.hover).length, 18);
   for (const entry of creatures) {
@@ -1467,7 +1473,7 @@ assert.throws(
     if (entry.creature.hover) assert.ok(entry.creature.speeds?.fly, `${entry.id} hovers with a fly speed`);
   }
 }
-// Exhaustion's fourth and sixth levels, and creatures immune to it (0.45.0, 1.115).
+// Exhaustion's fourth and sixth levels, and creatures immune to it (1.115).
 {
   const creatures = JSON.parse(shippedCatalogSources.get("catalogs/creatures.json")).entries;
   const levels = parsedAsset.combat.levels.filter((level) => level.track === "exhaustion");
@@ -1498,7 +1504,7 @@ assert.throws(
     );
   }
 }
-// Counterspell's reach, and Shield against Magic Missile (0.46.0, 1.116 and 1.117).
+// Counterspell's reach, and Shield against Magic Missile (1.116 and 1.117).
 {
   const spells = JSON.parse(shippedCatalogSources.get("catalogs/spells.json")).entries;
   const spell = (id) => spells.find((entry) => entry.id === id)?.mechanics;
@@ -1523,7 +1529,7 @@ assert.throws(
   assert.deepEqual(pact.level, { derived: "pact_slot_level_now" });
   assert.equal(parsedAsset.sheet.live.pools.find((pool) => pool.id === "slots_3").level, undefined, "its place says 3");
 }
-// A Parry against melee only, and Guiding Bolt on its caster's turns (0.47.0, 1.118 and 1.119).
+// A Parry against melee only, and Guiding Bolt on its caster's turns (1.118 and 1.119).
 {
   const creatures = JSON.parse(shippedCatalogSources.get("catalogs/creatures.json")).entries;
   const spells = JSON.parse(shippedCatalogSources.get("catalogs/spells.json")).entries;
@@ -1545,7 +1551,7 @@ assert.throws(
     /delay what their holder uses and must declare capability API 1\.120/u,
   );
 }
-// Expertise in skills already proficient (0.48.0, 1.105).
+// Expertise in skills already proficient (1.105).
 {
   const features = JSON.parse(shippedCatalogSources.get("catalogs/features.json")).entries;
   const expertise = features.filter((entry) => /expertise/u.test(entry.id));
@@ -1558,7 +1564,7 @@ assert.throws(
       ["rogue-expertise-6", 6],
     ],
   );
-  // A rogue's may double thieves' tools, the sheet's skill since 0.402.0; a bard's names the eighteen skills.
+  // A rogue's may double thieves' tools, the sheet's skill; a bard's names the eighteen skills.
   const eighteen = parsedAsset.sheet.skills.map((one) => one.id).filter((id) => id !== "thieves_tools");
   assert.equal(eighteen.length, 18);
   for (const entry of expertise) {
@@ -1570,7 +1576,7 @@ assert.throws(
     });
   }
 }
-// Builder legality fixes (0.49.0).
+// Builder legality fixes.
 {
   const steps = parsedAsset.sheet.builder.steps;
   assert.ok(!steps.find((step) => step.id === "levels").fields.includes("hp_first_die"));
@@ -1612,7 +1618,7 @@ assert.throws(
     },
   });
 }
-// Grappler in place of an improvement (0.33.0, 1.94).
+// Grappler in place of an improvement (1.94).
 {
   const features = JSON.parse(shippedCatalogSources.get("catalogs/features.json")).entries;
   const grapplers = features.filter((entry) => /grappler/u.test(entry.id));
@@ -1620,7 +1626,7 @@ assert.throws(
   const alone = features.find((entry) => entry.id === "grappler");
   assert.deepEqual(alone.filters, { kind: "feat" });
   assert.match(alone.rows[0].values.text, /^Prerequisite: Strength 13 or higher\./u);
-  // Its Strength 13 is checked (0.40.0, 1.99 offeredWhen): every Grappler, alone or in an improvement's place.
+  // Its Strength 13 is checked (1.99 offeredWhen): every Grappler, alone or in an improvement's place.
   for (const grappler of grapplers) assert.deepEqual(grappler.offeredWhen, { derived: "mc_str_13" }, grappler.id);
   const strength = (str) =>
     evaluateSheet(parsedAsset, {
@@ -1648,7 +1654,7 @@ assert.throws(
     /has catalog entries exclusive of each other and must declare capability API 1\.94/u,
   );
 }
-// Fighting styles (0.32.0): picks by class, and Defense on the Armor Class in armor.
+// Fighting styles: picks by class, and Defense on the Armor Class in armor.
 {
   const styles = parsedAsset.catalogs.find((each) => each.id === "fighting_styles").entries;
   const of = (cls) => styles.filter((style) => style.filters.class_ids.includes(cls)).map((style) => style.id);
@@ -1675,7 +1681,7 @@ assert.throws(
     sheet({ features: [defenseRow.values] }).derived("armor_class"),
   );
 }
-// Ability Score Improvement (0.31.0, 1.93): one entry per level, +2 to one score or +1 to two.
+// Ability Score Improvement (1.93): one entry per level, +2 to one score or +1 to two.
 {
   const features = JSON.parse(shippedCatalogSources.get("catalogs/features.json")).entries;
   const asi = features.filter((entry) => /ability-score-improvement/u.test(entry.id));
@@ -1708,7 +1714,7 @@ assert.throws(
     /has a score choice that repeats and must declare capability API 1\.93/u,
   );
 }
-// The tiefling's Infernal Legacy uses (0.30.0, 1.92): two scaled counters on one entry, by name.
+// The tiefling's Infernal Legacy uses (1.92): two scaled counters on one entry, by name.
 {
   const races = JSON.parse(shippedCatalogSources.get("catalogs/races.json")).entries;
   const tiefling = races.find((entry) => entry.id === "tiefling");
@@ -1767,7 +1773,7 @@ assert.throws(
     /not named apart/u,
   );
 }
-// Languages and tools to choose (0.29.0, 1.91).
+// Languages and tools to choose (1.91).
 {
   const found = assertRulesetSheetHooks(shippedManifest, parsedAsset, shippedCatalogSources);
   assert.equal(
@@ -1840,7 +1846,7 @@ assert.throws(
     .entries.find((entry) => entry.id === "bard").grants.entries.choose[0].count = 11;
   assert.throws(() => assertRulesetSheetHooks(shippedManifest, tooMany, shippedCatalogSources), /11 of 10 offered/u);
 }
-// Cantrips and spells to pick (0.28.0, 1.90): the builder's counts off the class tables.
+// Cantrips and spells to pick (1.90): the builder's counts off the class tables.
 {
   const sheet = (fields, abilities = {}) =>
     evaluateSheet(parsedAsset, { abilities, skills: {}, saves: {}, bonuses: {}, fields, lists: {} });
@@ -1848,7 +1854,7 @@ assert.throws(
     sheet(fields, abilities).derived("builder_cantrips"),
     sheet(fields, abilities).derived("builder_spells"),
   ];
-  // A wizard's spells go in the Spellbook step since 0.376.0, counted by wizard_spellbook.
+  // A wizard's spells go in the Spellbook step, counted by wizard_spellbook.
   assert.deepEqual(picks({ level_wizard: 1 }), [3, 0], "a 1st-level wizard: 3 cantrips, none at the Spells step");
   assert.deepEqual(picks({ level_wizard: 5 }), [4, 0]);
   assert.deepEqual(
@@ -1868,18 +1874,18 @@ assert.throws(
   assert.deepEqual(step("spells").countFrom, { derived: "builder_spells" });
   assert.deepEqual(step("spells").filters, { kind: "spell" });
   const spells = JSON.parse(shippedCatalogSources.get("catalogs/spells.json")).entries;
-  // A spell's special function (Dispel Evil and Good's, 0.103.0) is neither, so the guided steps never offer it.
+  // A spell's special function (Dispel Evil and Good's) is neither, so the guided steps never offer it.
   assert.ok(
     spells.every(
       (entry) =>
         entry.filters.kind === (entry.filters.level === 0 ? "cantrip" : "spell") ||
-        // And the flame a held Flame Blade or Produce Flame is used with (0.164.0), Sunbeam's later
-        // lines (0.175.0), Compulsion's steering (0.242.0), seeing through a familiar's eyes (0.246.0)
-        // and Pact of the Chain's own copy of Find Familiar (0.248.0).
+        // And the flame a held Flame Blade or Produce Flame is used with, Sunbeam's later
+        // lines, Compulsion's steering, seeing through a familiar's eyes
+        // and Pact of the Chain's own copy of Find Familiar.
         (entry.filters.kind === "special function" &&
           (entry.id.startsWith("dispel-evil-and-good-") ||
-            // And Wind Walk's way back (0.284.0) and into the cloud again (0.288.0), and looking through
-            // Mislead's and Project Image's double (0.296.0), and Magic Jar's possession and return (0.366.0).
+            // And Wind Walk's way back and into the cloud again, and looking through
+            // Mislead's and Project Image's double, and Magic Jar's possession and return.
             [
               "flame-blade-strike",
               "produce-flame-hurl",
@@ -1909,7 +1915,7 @@ assert.throws(
   badCount.sheet.builder.steps.find((each) => each.id === "spells").countFrom = { derived: "nope" };
   assert.throws(() => assertRulesetSheetHooks(shippedManifest, badCount, shippedCatalogSources), /countFrom/u);
 }
-// Racial spells (0.27.0): the high elf's wizard cantrip and the tiefling's thaumaturgy, cast with the
+// Racial spells: the high elf's wizard cantrip and the tiefling's thaumaturgy, cast with the
 // race's own ability whatever the class casts with.
 {
   const sheet = (fields, abilities = {}) =>
@@ -1953,8 +1959,8 @@ assert.throws(
   assert.equal(step.max, 1);
 }
 // Seller honesty: the shipped package's five fakes, each a real, sellable item's look-alike read across
-// the catalog FILES, gated at 1.79.
-assert.equal(assertRulesetSellerHonesty(shippedManifest, parsedAsset, shippedCatalogSources), 8); // and the three typed Armors of Vulnerability (0.431.0)
+// the catalog FILES, gated at 1.79, and the three typed Armors of Vulnerability.
+assert.equal(assertRulesetSellerHonesty(shippedManifest, parsedAsset, shippedCatalogSources), 8);
 {
   const magic = JSON.parse(shippedCatalogSources.get("catalogs/magic_items.json"));
   const withMagic = (edit) => {
@@ -2119,7 +2125,7 @@ assert.equal(assertRulesetStartingGear(shippedManifest, parsedAsset, shippedCata
   );
   // Armor and a shield are put on; a quiver's 20 arrows are part of the phrase; "two" of a kind is two picks.
   assert.deepEqual(fighter.choices[0].options[0].lines, [{ item: "equipment/chain-mail", equip: true }]);
-  // "(if proficient)" is offered only with the training (0.301.0).
+  // "(if proficient)" is offered only with the training.
   assert.deepEqual(fighter.choices[0].options[0].offeredWhen, { derived: "prof_heavy_armor" });
   assert.deepEqual(fighter.choices[0].options[1].lines, [
     { item: "equipment/shortbow", equip: true },
@@ -2636,8 +2642,8 @@ assert.doesNotThrow(() =>
 
 // The package as committed keeps eleven class resources (nine classes', the tiefling's two), and its
 // references hold together; Unarmored Movement adds one scaled speed column, Brutal Critical
-// (0.114.0) one scaled dice column, Wild Shape's unlimited Archdruid uses (0.211.0) one more, and
-// Cleansing Touch's uses (0.216.0) one more.
+// one scaled dice column, Wild Shape's unlimited Archdruid uses one more, and
+// Cleansing Touch's uses one more.
 assert.equal(assertRulesetScaled(shippedManifest, parsedAsset, shippedCatalogSources), 15);
 
 const scaledSheet = {
@@ -2860,7 +2866,7 @@ for (const [table, message] of [
 // entirely in the combat block's own names, so the same pinning applies once more: each rejection
 // is a package that would install and then be a missing number in the middle of a turn, or one an
 // Engine that predates the key would refuse outright. These mirror the Engine's own rules and are
-// never stricter than them: that was the review lesson on 0.3.0 and 0.4.0.
+// never stricter than them: that was an early review lesson.
 
 // The package as committed opts into both, and everything they name holds together.
 assert.equal(assertRulesetCombat(shippedManifest, parsedAsset), true);
@@ -3009,7 +3015,7 @@ assert.doesNotThrow(() =>
   assertRulesetCombat(rulesetManifest({ capabilityApi: { major: 2, minor: 0 } }), combatDocument(combatBlock)),
 );
 
-// Multiclass spellcasting (0.56.0, 1.108): each spell's class supplies its ability.
+// Multiclass spellcasting (1.108): each spell's class supplies its ability.
 {
   const source = parsedAsset.combat.abilities.find((each) => each.list === "spells");
   assert.equal(source.byColumn.column, "class");
@@ -3151,7 +3157,7 @@ assert.doesNotThrow(() =>
   for (const id of ["cantrips", "spells"]) {
     assert.deepEqual(parsedAsset.sheet.builder.steps.find((step) => step.id === id).stamp, {
       class: { fromWithin: "spell_class" },
-      // 0.373.0: a picked spell comes prepared.
+      // A picked spell comes prepared.
       ...(id === "spells" ? { prepared: true } : {}),
     });
   }
@@ -3737,7 +3743,7 @@ const bestiaryDocument = (edit = () => {}, header = {}) => {
 };
 const creatureManifest = rulesetManifest({ capabilityApi: { major: 1, minor: 27 } });
 
-// The ancient dragons' 10-foot-wide lines (0.55.0, 1.128).
+// The ancient dragons' 10-foot-wide lines (1.128).
 {
   const entries = JSON.parse(shippedCatalogSources.get("catalogs/creatures.json")).entries;
   const wide = entries.flatMap((entry) =>
@@ -3771,7 +3777,7 @@ const creatureManifest = rulesetManifest({ capabilityApi: { major: 1, minor: 27 
 // Healing Touch (1.121): printed dice and daily uses, without an attack roll.
 {
   const entries = JSON.parse(shippedCatalogSources.get("catalogs/creatures.json")).entries;
-  // Five since 0.144.0, with the unicorn's Heal Self, a legendary action on itself.
+  // Five, with the unicorn's Heal Self, a legendary action on itself.
   assert.equal(entries.flatMap((entry) => entry.creature.actions).filter((action) => action.heal).length, 5);
   assert.deepEqual(
     entries.find((entry) => entry.id === "unicorn").creature.actions.find((action) => action.id === "heal_self"),
@@ -4263,7 +4269,7 @@ assert.throws(
   assert.deepEqual(armor("plate-armor").stats, { weight: 65, ac_base: 18, dex_cap: 0, dex_floor: 0 });
   assert.deepEqual(armor("plate-armor").requires, [
     { value: { derived: "armor_speed_strength" }, atLeast: 15, otherwise: { modifiers: [{ to: "speed", flat: -10 }] } },
-    // Worn without its training, since 0.317.0.
+    // Worn without its training.
     { value: { derived: "heavy_armor_levels" }, atLeast: 1, otherwise: { keepsOn: ["armor_untrained"] } },
   ]);
   assert.deepEqual(armor("half-plate").stats, { weight: 40, ac_base: 15, dex_cap: 2 });
@@ -4321,7 +4327,7 @@ assert.throws(
   assert.equal(byId.get("greataxe").attack.toHit.proficiency.derived, "prof_martial_weapons");
   assert.equal(byId.get("club").attack.toHit.proficiency.derived, "prof_simple_weapons");
   assert.deepEqual(byId.get("lance").slots, { hands: 2 }, "the lance on foot");
-  // From 0.254.0 (1.511) the blowgun deals its flat 1 and the net only restrains.
+  // The blowgun deals its flat 1 and the net only restrains (1.511).
   assert.deepEqual(byId.get("blowgun").attack.damage, { bonus: 1, abilities: ["dex"], type: "piercing" });
   assert.deepEqual(byId.get("net").attack.damage, {});
   // Weights and costs: the SRD's own, the fixture's three missing weights put back.
@@ -4331,7 +4337,7 @@ assert.throws(
   assert.deepEqual(byId.get("arrow-bow").cost, { amount: 5, unit: "cp" });
   assert.deepEqual(byId.get("paper-one-sheet").cost, { amount: 2, unit: "sp" });
   assert.deepEqual(byId.get("spyglass").cost, { amount: 1000, unit: "gp" });
-  // Metal-headed since 0.296.0, for what corrodes metal.
+  // Metal-headed, for what corrodes metal.
   assert.deepEqual(byId.get("arrow-bow").tags, ["arrow", "metal", "mundane"]);
   // Spellcasting focuses, from the SRD's own lists of them.
   const focus = (tag) => equipment.filter((entry) => entry.item.tags?.includes(tag)).map((entry) => entry.id);
@@ -4374,7 +4380,7 @@ assert.throws(
   const potions = magic.filter((entry) => entry.item.category === "potion");
   const scrolls = magic.filter((entry) => entry.item.category === "scroll");
   assert.equal(potions.length, 38, "the SRD potions and ten resistance choices");
-  // Nor a plain entry holding only a spell's choices (0.379.0): each choice has its own scroll.
+  // Nor a plain entry holding only a spell's choices: each choice has its own scroll.
   const spells = JSON.parse(shippedCatalogSources.get("catalogs/spells.json")).entries.filter(
     (entry) => entry.filters.kind !== "special function" && !(entry.variants && !entry.mechanics),
   );
@@ -4432,11 +4438,11 @@ assert.throws(
   );
   assert.equal(byId.get("spell-scroll-knock").use, undefined, "a utility spell's scroll is text");
   assert.equal(byId.get("spell-scroll-healing-word").use.budget, "action", "a scroll is read with an action");
-  // A reaction's scroll is read as its reaction since 0.318.0.
+  // A reaction's scroll is read as its reaction.
   assert.equal(byId.get("spell-scroll-shield").use.budget, "reaction", "a reaction's scroll is read with a reaction");
   for (const scroll of scrolls) {
     if (scroll.item.use && scroll.item.use.budget !== "reaction") {
-      // Concentration rides along since 0.73.0 (Capability API 1.174), checked there.
+      // Concentration rides along (Capability API 1.174), checked with 0.73.0.
       for (const key of ["cost", "perCostStep", "scales", "reaction"]) {
         assert.equal(scroll.item.use[key], undefined, `${scroll.id} carries no ${key}`);
       }
@@ -4458,7 +4464,7 @@ assert.throws(
   });
   assert.deepEqual(
     [equipment.get("alchemists-fire-flask").use.amount, equipment.get("alchemists-fire-flask").use.damageType],
-    // Since 0.255.0 its 1d4 burns as each of its target's turns starts (alchemists_fire), not on the hit.
+    // Its 1d4 burns as each of its target's turns starts (alchemists_fire), not on the hit.
     [{ flat: 0 }, "fire"],
   );
   assert.deepEqual(
@@ -4477,30 +4483,29 @@ assert.throws(
   for (const item of byId.values()) counts[item.category] = (counts[item.category] ?? 0) + 1;
   assert.deepEqual(counts, {
     potion: 38,
-    // 0.164.0: one more, Produce Flame held, as Enlarge/Reduce has its Reduce; 0.191.0: Plane Shift (Banish); 0.237.0: Glyph of Warding's cold, fire, lightning and thunder runes;
-    // 0.238.0: Magic Circle's eleven more; 0.239.0: Symbol's five; 0.240.0: its Fear and Hopelessness;
-    // 0.242.0: Bestow Curse's ability scores and Hallow's Extradimensional Interference; 0.244.0: Bestow
-    // Curse one scroll again.
-    // And Antipathy/Sympathy on an object (0.246.0), a scroll of each; Forcecage's box (0.284.0); True
-    // Polymorph's object choices (0.296.0); Alter Self's Natural Weapons (0.297.0); Wish's menu (0.368.0, 0.369.0).
+    // One more, Produce Flame held, as Enlarge/Reduce has its Reduce; Plane Shift (Banish); Glyph of Warding's
+    // cold, fire, lightning and thunder runes; Magic Circle's eleven more; Symbol's five; its Fear and
+    // Hopelessness; Hallow's Extradimensional Interference; Bestow Curse's curses on one scroll.
+    // And Antipathy/Sympathy on an object, a scroll of each; Forcecage's box; True Polymorph's object choices;
+    // Alter Self's Natural Weapons; Wish's menu.
     scroll: 418,
-    // The Rod of Lordly Might's three forms (0.270.0).
-    // The Berserker Axe's three axes (0.431.0).
+    // The Rod of Lordly Might's three forms.
+    // The Berserker Axe's three axes.
     weapon: 220,
-    // Armor +1/+2/+3 for the twelve armors and the three typed Armors of Vulnerability (0.431.0).
+    // Armor +1/+2/+3 for the twelve armors and the three typed Armors of Vulnerability.
     armor: 205,
-    // Shield +1/+2/+3 (0.431.0).
+    // Shield +1/+2/+3.
     shield: 7,
-    // The Rings of Elemental Command, each with its elemental slain (0.323.0).
+    // The Rings of Elemental Command, each with its elemental slain.
     ring: 40,
     rod: 6,
     staff: 12,
     wand: 15,
-    // Bag of Tricks' rust and tan bags (0.266.0); Carpet of Flying's three larger carpets (0.295.0); the
-    // Feather Token's whip (0.325.0), two more ivory goats (0.327.0) and Goodberry's berry (0.335.0); the Feather Token's bird (0.352.0); Creation's object (0.369.0).
-    // And the Ioun Stone of Fortitude (0.431.0).
+    // Bag of Tricks' rust and tan bags; Carpet of Flying's three larger carpets; the
+    // Feather Token's whip, two more ivory goats and Goodberry's berry; the Feather Token's bird; Creation's object.
+    // And the Ioun Stone of Fortitude.
     wondrous: 167,
-    // An arrow of slaying for each creature type (0.301.0); Ammunition +1/+2/+3 of four kinds (0.431.0).
+    // An arrow of slaying for each creature type; Ammunition +1/+2/+3 of four kinds.
     ammunition: 27,
   });
   // A +N weapon is its SRD weapon with the bonus to hit and to damage, and is magical.
@@ -4514,7 +4519,7 @@ assert.throws(
   };
   // The fixture files mithral half plate as a weapon and the potion of fire giant strength as wondrous.
   for (const entry of magic) {
-    // A shield's training (0.317.0) is no armor's number.
+    // A shield's training is no armor's number.
     if (
       entry.item.requires?.some((one) => one.value.derived !== "shield_levels") ||
       entry.item.stats?.ac_base !== undefined
@@ -4533,7 +4538,7 @@ assert.throws(
   assert.equal(byId.get("dwarven-plate").requires[0].atLeast, 15);
   assert.deepEqual(
     [byId.get("mithral-armor-plate").requires, byId.get("mithral-armor-plate").worn],
-    // Its training still asked since 0.317.0.
+    // Its training still asked.
     [
       [{ value: { derived: "heavy_armor_levels" }, atLeast: 1, otherwise: { keepsOn: ["armor_untrained"] } }],
       undefined,
@@ -4566,7 +4571,7 @@ assert.throws(
   );
   assert.equal(shield.item.stats.unarmored_ac_bonus, 0, "a shield cancels bracers");
   assert.equal(byId.get("animated-shield").stats.unarmored_ac_bonus, 0, "and so does a magic shield");
-  // Hit points from the class levels at the SRD's fixed values (0.21.0): the largest die's highest face
+  // Hit points from the class levels at the SRD's fixed values: the largest die's highest face
   // at 1st level, its average after, Constitution once a level, at least 1; a typed number wins.
   {
     const hp = (fields, con) =>
@@ -4685,8 +4690,8 @@ assert.throws(
   );
   assert.equal(byId.get("arrow-catching-shield").stats.ac_bonus, 2, "its +2 is only against ranged attacks");
   assert.equal(byId.get("ring-of-elemental-command").worn, undefined, "earned by slaying an elemental");
-  // Since 0.322.0 the helm resists fire while worn, its gems' light kept on.
-  // Since 0.337.0 only while a ruby, and its light while any gem, is left.
+  // The helm resists fire while worn, its gems' light kept on.
+  // Only while a ruby, and its light while any gem, is left.
   assert.deepEqual(
     byId.get("helm-of-brilliance").worn,
     {
@@ -4702,7 +4707,7 @@ assert.throws(
   assert.deepEqual(byId.get("periapt-of-proof-against-poison").worn.immune, ["poison"]);
   assert.equal(byId.get("dragon-scale-mail").stats.ac_bonus, 1, "+1 to AC beside a clause about dragons");
   // Attunement, its restriction, and curses.
-  // Its class read off the sheet since 0.302.0.
+  // Its class read off the sheet.
   assert.deepEqual(byId.get("holy-avenger-longsword").binds, {
     restriction: "Requires Attunement by a Paladin",
     needs: [{ value: { field: "level_paladin" }, atLeast: 1 }],
@@ -4733,28 +4738,28 @@ assert.throws(
       "bag-of-tricks",
       "bag-of-tricks-rust",
       "bag-of-tricks-tan",
-      // The boots, the robe's stars, the ointment's doses and the fan count theirs since 0.289.0.
+      // The boots, the robe's stars, the ointment's doses and the fan count theirs.
       "boots-of-speed",
-      // The elemental vessels, the silver horn and the djinni's ring call creatures since 0.283.0.
+      // The elemental vessels, the silver horn and the djinni's ring call creatures.
       "bowl-of-commanding-water-elementals",
       "brazier-of-commanding-fire-elementals",
       "cape-of-the-mountebank",
       "censer-of-controlling-air-elementals",
       "circlet-of-blasting",
-      // The cube's faces since 0.298.0.
+      // The cube's faces.
       "cube-of-force",
-      // The Dagger of Venom's coating (0.400.0).
+      // The Dagger of Venom's coating.
       "dagger-of-venom",
-      // The dust's pinches, the gem's, the ring's stars and the robe's flashes since 0.297.0.
+      // The dust's pinches, the gem's, the ring's stars and the robe's flashes.
       "dust-of-dryness",
       "efreeti-bottle",
-      // These lenses, and the helm and the Wand of Polymorph below, cast since 0.285.0.
+      // These lenses, and the helm and the Wand of Polymorph below, cast.
       "eyes-of-charming",
       "figurine-of-wondrous-power-bronze-griffon",
-      // The ebony fly's since 0.358.0.
+      // The ebony fly's.
       "figurine-of-wondrous-power-ebony-fly",
       "figurine-of-wondrous-power-golden-lions",
-      // The ivory goats call theirs since 0.327.0.
+      // The ivory goats call theirs.
       "figurine-of-wondrous-power-ivory-goat-of-terror",
       "figurine-of-wondrous-power-ivory-goat-of-traveling",
       "figurine-of-wondrous-power-ivory-goats",
@@ -4766,37 +4771,37 @@ assert.throws(
       "gem-of-brightness",
       "gem-of-seeing",
       "hammer-of-thunderbolts",
-      // The Helm of Brilliance's gems (0.322.0) and the Helm of Telepathy's Suggestion (0.321.0).
+      // The Helm of Brilliance's gems and the Helm of Telepathy's Suggestion.
       "helm-of-brilliance",
       "helm-of-telepathy",
       "helm-of-teleportation",
-      // The brass, bronze and iron horns call theirs since 0.287.0.
+      // The brass, bronze and iron horns call theirs.
       "horn-of-valhalla-brass",
       "horn-of-valhalla-bronze",
       "horn-of-valhalla-iron",
       "horn-of-valhalla-silver",
       "ioun-stone-absorption",
       "ioun-stone-greater-absorption",
-      // Once a dawn since 0.294.0.
+      // Once a dawn.
       "iron-bands-of-binding",
       "javelin-of-lightning",
-      // The mace's Terror and the plate's etherealness since 0.311.0.
+      // The mace's Terror and the plate's etherealness.
       "mace-of-terror",
-      // The necklace's beads since 0.348.0.
+      // The necklace's beads.
       "necklace-of-fireballs",
       "nine-lives-stealer-greatsword",
       "nine-lives-stealer-longsword",
       "nine-lives-stealer-rapier",
       "nine-lives-stealer-shortsword",
       "oathbow",
-      // Once a dawn since 0.301.0.
+      // Once a dawn.
       "pearl-of-power",
-      // The haunting pipes since 0.290.0; the sewers' pipes call their swarms since 0.288.0.
+      // The haunting pipes; the sewers' pipes call their swarms.
       "pipes-of-haunting",
       "pipes-of-the-sewers",
       "plate-armor-of-etherealness",
       "restorative-ointment",
-      // The elemental rings' spells (0.323.0) and the Ring of Animal Influence's (0.315.0).
+      // The elemental rings' spells and the Ring of Animal Influence's.
       "ring-of-air-elemental-command",
       "ring-of-air-elemental-command-elemental-slain",
       "ring-of-animal-influence",
@@ -4808,7 +4813,7 @@ assert.throws(
       "ring-of-fire-elemental-command-elemental-slain",
       "ring-of-shooting-stars",
       "ring-of-the-ram",
-      // Its wishes since 0.295.0.
+      // Its wishes.
       "ring-of-three-wishes",
       "ring-of-water-elemental-command",
       "ring-of-water-elemental-command-elemental-slain",
@@ -4816,9 +4821,9 @@ assert.throws(
       "robe-of-stars",
       "rod-of-absorption",
       "rod-of-lordly-might",
-      // Once a dawn since 0.290.0.
+      // Once a dawn.
       "rod-of-rulership",
-      // The Scarab of Protection's charges (0.403.0).
+      // The Scarab of Protection's charges.
       "scarab-of-protection",
       "staff-of-charming",
       "staff-of-fire",
@@ -4832,10 +4837,10 @@ assert.throws(
       "staff-of-thunder-and-lightning",
       "staff-of-withering",
       "stone-of-controlling-earth-elementals",
-      // The talismans' fissures since 0.307.0.
+      // The talismans' fissures.
       "talisman-of-pure-good",
       "talisman-of-ultimate-evil",
-      // Its Dominate Beast, 0.296.0.
+      // Its Dominate Beast.
       "trident-of-fish-command",
       "wand-of-binding",
       "wand-of-fear",
@@ -4861,7 +4866,7 @@ assert.throws(
   assert.ok(!byId.get("quarterstaff-1").tags.includes("druidic_focus"), "a +1 quarterstaff is no focus");
 }
 
-// 0.59.0: SRD item effects use existing Engine primitives, with unsupported effects left as text.
+// SRD item effects use existing Engine primitives, with unsupported effects left as text.
 {
   const entries = JSON.parse(shippedCatalogSources.get("catalogs/magic_items.json")).entries;
   const items = new Map(entries.map((entry) => [entry.id, entry.item]));
@@ -5016,7 +5021,7 @@ assert.throws(
     [true, 60, 15, { dice: "8d6" }, { shape: "burst", size: 20 }],
   );
   assert.equal(bead.slots, undefined, "a detached bead is used from the bag");
-  // Since 0.348.0 its 1d6 + 3 beads are rolled as it is found (1.573), never a fixed count.
+  // Its 1d6 + 3 beads are rolled as it is found (1.573), never a fixed count.
   assert.deepEqual(
     items.get("necklace-of-fireballs").charges,
     { max: 9, rolled: "1d6+3" },
@@ -5070,18 +5075,18 @@ assert.throws(
     "ioun-stone-leadership",
     "ioun-stone-strength",
   ])
-    // A capped add since 0.181.0 (1.313).
+    // A capped add (1.313).
     assert.equal(Object.values(items.get(id).worn?.abilities ?? {})[0]?.max, 20, "a +2 to at most 20");
   for (const id of [
     "ring-of-feather-falling",
-    // The Dust of Sneezing and Choking chokes since 0.300.0. The Elemental Gem calls its elemental since 0.193.0, and the Trident of Fish Command dominates
-    // since 0.296.0.
-    // The Broom of Flying flies since 0.193.0.
+    // The Dust of Sneezing and Choking chokes. The Elemental Gem calls its elemental, and the Trident of Fish
+    // Command dominates.
+    // The Broom of Flying flies.
   ])
     assert.equal(items.get(id).use, undefined, `${id} needs unsupported Engine keys`);
-  // Since 0.131.0 (1.264) the Wand of Fear has its Cone of Fear; its Command waits on a use menu.
+  // The Wand of Fear has its Cone of Fear (1.264); its Command waits on a use menu.
   assert.equal(items.get("wand-of-fear").use.charges, 2);
-  // Since 0.74.0 (1.175) the Wand of Web casts Web at DC 15.
+  // The Wand of Web casts Web at DC 15 (1.175).
   assert.equal(items.get("wand-of-web").use.zone.terrain.difficult, true);
 }
 
@@ -5134,14 +5139,14 @@ assert.throws(
     [6000, 2400, 600, 2400, 6000, 96000, 9600, 900],
   );
   // Never for sale: an artifact, a wish (the deck of many things aside), the efreeti bottle, a cursed
-  // item with nothing to pass for, and the shield guardian's amulet, which is no SRD item (0.265.0).
+  // item with nothing to pass for, and the shield guardian's amulet, which is no SRD item.
   const unpriced = [...magic].filter(([, item]) => !item.cost).map(([id]) => id);
   assert.deepEqual(unpriced, [
-    // The cursed Berserker Axe (0.431.0).
+    // The cursed Berserker Axe.
     "berserker-axe-battleaxe",
     "berserker-axe-greataxe",
     "berserker-axe-handaxe",
-    // Creation's object (0.369.0) and Goodberry's berry (0.335.0), only ever made by the spell.
+    // Creation's object and Goodberry's berry, only ever made by the spell.
     "created-object",
     "demon-armor",
     "efreeti-bottle",
@@ -5152,13 +5157,13 @@ assert.throws(
     "luck-blade-shortsword",
     "orb-of-dragonkind",
     "ring-of-three-wishes",
-    // The Rod of Lordly Might's forms (0.270.0), only ever the rod itself.
+    // The Rod of Lordly Might's forms, only ever the rod itself.
     "rod-of-lordly-might-battleaxe",
     "rod-of-lordly-might-flame-tongue",
     "rod-of-lordly-might-spear",
     "shield-guardian-amulet",
     "spell-scroll-wish",
-    // And its menu's scrolls (0.368.0, 0.369.0).
+    // And its menu's scrolls.
     ...[
       "heal",
       "immunity",
@@ -5359,7 +5364,7 @@ assert.throws(
 // reach or range with no `distance` anywhere, which has been legal since 1.27.
 
 const positionsManifest = rulesetManifest({ capabilityApi: { major: 1, minor: 28 } });
-// And the ice devil's wall since 0.342.0 (1.728).
+// And the ice devil's wall (1.728).
 const RULESET_AREA_SHAPES_FOR_TEST = ["burst", "cone", "line", "wall"];
 /** The shipped block plus a cell size, with one further thing changed. */
 const positionsWith = (edit = () => {}) =>
@@ -5991,7 +5996,7 @@ assert.equal(
 );
 assert.equal(assertRulesetReactions(rulesetManifest(), momentDocument(true)), 0, "true needs no 1.33");
 
-// Feather Fall answers a fall and lands the faller safely (0.53.0, 1.124).
+// Feather Fall answers a fall and lands the faller safely (1.124).
 {
   const spells = JSON.parse(shippedCatalogSources.get("catalogs/spells.json")).entries;
   const featherFall = spells.find((entry) => entry.id === "feather-fall").mechanics;
@@ -6021,7 +6026,7 @@ assert.equal(assertRulesetReactions(rulesetManifest(), momentDocument(true)), 0,
   );
 }
 
-// Sneak Attack's adjacent-ally branch holds only without disadvantage (0.54.0, 1.126).
+// Sneak Attack's adjacent-ally branch holds only without disadvantage (1.126).
 {
   const features = JSON.parse(shippedCatalogSources.get("catalogs/features.json")).entries;
   const sneak = features.find((entry) => entry.id === "rogue-sneak-attack").mechanics.rider;
@@ -6037,14 +6042,14 @@ assert.equal(assertRulesetReactions(rulesetManifest(), momentDocument(true)), 0,
   );
 }
 
-// Charm endings and damage saves (0.54.0, 1.125), with the old charm combat behavior preserved.
+// Charm endings and damage saves (1.125), with the old charm combat behavior preserved.
 {
   const spells = JSON.parse(shippedCatalogSources.get("catalogs/spells.json")).entries;
   const spell = (id) => spells.find((entry) => entry.id === id).mechanics;
   const condition = (id) => parsedAsset.combat.conditions.find((entry) => entry.condition === id);
   const charmed = condition("charmed");
   for (const [id, extra] of [
-    // Each counted as charmed (dominated since 0.312.0, the rest since 0.430.0).
+    // Each counted as charmed.
     ["charmed_by_person", { endsWhen: ["harmed-by-source-side"], countsAs: ["charmed"] }],
     ["dominated", { saveWhenDamaged: true, controls: true, countsAs: ["charmed"] }],
     ["hypnotized", { endsWhen: ["damaged"], shakeOff: { budget: "action", reach: 5 }, countsAs: ["charmed"] }],
@@ -6068,7 +6073,7 @@ assert.equal(assertRulesetReactions(rulesetManifest(), momentDocument(true)), 0,
     /save made when damaged and must declare capability API 1\.129/u,
   );
   for (const id of ["dominate-person", "dominate-beast", "dominate-monster"]) {
-    // With advantage when fought since 0.309.0.
+    // With advantage when fought.
     assert.deepEqual(spell(id).save, { save: "wis_save", onSuccess: "negates", advantageIfFought: true }, id);
     assert.deepEqual(
       spell(id).applies,
@@ -6099,7 +6104,7 @@ assert.equal(assertRulesetReactions(rulesetManifest(), momentDocument(true)), 0,
       ["vampire-bat-form", "charm"],
     ],
   );
-  // 0.400.0: the aboleth enslaves (enslaved) and the succubus's Charm is a domination of humanoids.
+  // The aboleth enslaves (enslaved) and the succubus's Charm is a domination of humanoids.
   for (const [id, action, condition] of [
     ["aboleth", "enslave", "enslaved"],
     ["succubusincubus", "charm", "dominated"],
@@ -6112,7 +6117,7 @@ assert.equal(assertRulesetReactions(rulesetManifest(), momentDocument(true)), 0,
     );
   }
 
-  // The harpy's song lures since 0.313.0: charmed and drawn in, as harpy_lured.
+  // The harpy's song lures: charmed and drawn in, as harpy_lured.
   assert.equal(
     creatures.find((entry) => entry.id === "harpy").creature.actions.find((entry) => entry.id === "luring_song")
       .applies[0].condition,
@@ -6165,7 +6170,7 @@ assert.equal(assertRulesetReactions(rulesetManifest(), momentDocument(true)), 0,
   const spells = JSON.parse(shippedCatalogSources.get("catalogs/spells.json")).entries;
   assert.deepEqual(
     spells.filter((entry) => entry.mechanics?.needs).map((entry) => [entry.id, entry.mechanics?.needs]),
-    // Hypnotic Pattern is seen (0.430.0).
+    // Hypnotic Pattern is seen.
     [
       "compulsion",
       "divine-word",
@@ -6185,15 +6190,15 @@ assert.equal(assertRulesetReactions(rulesetManifest(), momentDocument(true)), 0,
       entry.creature.actions.filter((action) => action.needs).map((action) => [entry.id, action.id, action.needs]),
     ),
     [
-      // The androsphinx's three roars since 0.305.0, each heard.
+      // The androsphinx's three roars, each heard.
       ["androsphinx", "roar_1", ["hearing"]],
       ["androsphinx", "roar_2", ["hearing"]],
       ["androsphinx", "roar_3", ["hearing"]],
       ["chain-devil", "unnerving_mask", ["sight"]],
       ["cloaker", "moan", ["hearing"]],
-      // The gazes and charms that need the target's sight (0.430.0).
+      // The gazes and charms that need the target's sight.
       ["dryad", "fey_charm", ["sight"]],
-      // 0.399.0's bursts: "each creature within 60 feet of the ghost that can see it".
+      // The bursts: "each creature within 60 feet of the ghost that can see it".
       ["ghost", "horrifying_visage", ["sight"]],
       ["harpy", "luring_song", ["hearing"]],
       ["mummy", "dreadful_glare", ["sight"]],
@@ -6201,7 +6206,7 @@ assert.equal(assertRulesetReactions(rulesetManifest(), momentDocument(true)), 0,
       ["mummy-lord", "attack_dreadful_glare", ["sight"]],
       ["mummy-lord", "blasphemous_word", ["hearing"]],
       ["nalfeshnee", "horror_nimbus", ["sight"]],
-      // The sea hag's Death Glare since 0.303.0: "If the target can see the hag".
+      // The sea hag's Death Glare: "If the target can see the hag".
       ["sea-hag", "death_glare", ["sight"]],
       ["solar", "blinding_gaze", ["sight"]],
       ["vampire", "charm", ["sight"]],
@@ -6276,7 +6281,7 @@ assert.equal(assertRulesetReactions(rulesetManifest(), momentDocument(true)), 0,
     assert.doesNotThrow(() => check(at(127), document, sources));
     assert.throws(() => check(at(126), document, sources), /needs.*1\.127/u);
   }
-  // 1.628: an item use may carry needs, checked against the sheet's senses with the newest (0.295.0).
+  // 1.628: an item use may carry needs, checked against the sheet's senses with the newest.
   assert.doesNotThrow(() =>
     assertRulesetItems(
       at(127),
@@ -6565,12 +6570,12 @@ for (const [what, edit, message] of [
   const bestiary = JSON.parse(shippedCatalogSources.get("catalogs/creatures.json"));
   const casting = (id) => bestiary.entries.find((entry) => entry.id === id).creature.spellcasting;
   const spell = (id, name) => casting(id).spells.find((entry) => entry.entry === `spells/${name}`);
-  // And the oni in its humanoid form (0.400.0).
+  // And the oni in its humanoid form.
   assert.equal(bestiary.entries.filter((entry) => entry.creature.spellcasting).length, 27);
   // A slot caster casts its slots from its sheet; its menu holds only what it casts at will outside them.
   assert.equal(casting("lich"), undefined, "the lich casts from its sheet");
   assert.deepEqual(spell("green-hag", "vicious-mockery"), { entry: "spells/vicious-mockery" });
-  // The coven's spells spend its shared slots since 0.297.0, at the coven's DC 13.
+  // The coven's spells spend its shared slots, at the coven's DC 13.
   assert.deepEqual(spell("green-hag", "hold-person"), {
     entry: "spells/hold-person",
     level: 2,
@@ -6599,7 +6604,7 @@ for (const [what, edit, message] of [
   assert.equal(casting("green-hag").saveDifficulty, 12, "the printed innate DC takes precedence");
   assert.equal(casting("green-hag").toHit, 5, "the coven supplies the missing spell attack bonus");
   assert.equal(casting("sea-hag").saveDifficulty, 13, "a coven-only hag uses its Intelligence formula");
-  // Since 0.80.0 a spell carries the components its trait needs where they differ (1.181), read apart here.
+  // A spell carries the components its trait needs where they differ (1.181), read apart here.
   const bare = (entry) => entry && Object.fromEntries(Object.entries(entry).filter(([key]) => key !== "components"));
   for (const [id, name] of [
     ["dust-mephit", "sleep"],
@@ -6613,7 +6618,7 @@ for (const [what, edit, message] of [
   assert.deepEqual(bare(spell("deep-gnome-svirfneblin", "nondetection")), { entry: "spells/nondetection" });
   assert.equal(spell("archmage", "mage-armor"), undefined, "the archmage's slots are its sheet's");
   assert.deepEqual(bare(spell("archmage", "disguise-self")), { entry: "spells/disguise-self" });
-  // 0.84.0: Dispel Evil and Good rolls no attack, so the planetar's spells need no attack bonus at all.
+  // Dispel Evil and Good rolls no attack, so the planetar's spells need no attack bonus at all.
   assert.equal(casting("planetar").toHit, undefined, "no spell of the planetar's rolls an attack");
 }
 
@@ -7166,7 +7171,7 @@ for (const [edit, message] of [
 // and the Engine would see an "update" that changed nothing.
 const assetBuffer = await readFile(join(packageRoot, RULESET_ASSET_PATH));
 // Every declared asset rides the ruleset file in declaration order, catalogs included; never a zip.
-// Translations (0.439.0) ride it too, read as they are committed.
+// Translations ride it too, read as they are committed.
 const fileEntries = await Promise.all(
   shippedManifest.contributions.assets.paths.map(async (path) => ({
     path,
@@ -7244,7 +7249,7 @@ console.log("ruleset package contract: OK");
   );
 }
 
-// Release 0.58.0: resolve limits only with the existing sheet/catalog vocabulary.
+// Resolve limits only with the existing sheet/catalog vocabulary.
 {
   const catalog = (name) => JSON.parse(shippedCatalogSources.get(`catalogs/${name}.json`)).entries;
   const races = new Map(catalog("races").map((entry) => [entry.id, entry]));
@@ -7262,7 +7267,7 @@ console.log("ruleset package contract: OK");
   assert.equal(dwarf.derived("speed_total"), 25);
   assert.equal(evaluated({}, { str: 8 }).derived("armor_speed_strength"), 8);
   assert.equal(evaluated({}, { str: 18 }, { features: dwarfRows }).derived("armor_speed_strength"), 18);
-  // Training (0.317.0) is its own requirement.
+  // Training is its own requirement.
   const strength = (one) => one.value.derived === "armor_speed_strength";
   const armor = [...catalog("equipment"), ...catalog("magic_items")].filter((entry) =>
     entry.item.requires?.some(strength),
@@ -7403,24 +7408,24 @@ console.log("ruleset package contract: OK");
     assert.equal(djinni.get(id).damage.dice, "2d6");
     assert.equal(djinni.get(id).damage.flat, 5);
   }
-  // The duergar's "while enlarged" is its Enlarge's doubled dice since 0.94.0.
-  // The oni's Glaive "in Small or Medium form" is its own action in its humanoid form since 0.400.0.
+  // The duergar's "while enlarged" is its Enlarge's doubled dice.
+  // The oni's Glaive "in Small or Medium form" is its own action in its humanoid form.
   assert.ok(
     creatures.get("oni").actions.some((action) => action.id === "glaive_small" && /humanoid form/u.test(action.name)),
   );
   assert.ok(!creatures.get("oni").actions.some((action) => /enlarged|small|medium/iu.test(action.name)));
 
   // 5. Empty actions are legal on sheets. Preserve each supplied stat block and the Shriek text.
-  // And the enchanted object Antipathy/Sympathy is cast on (0.246.0), no SRD stat block of its own.
-  // And Mislead's illusory double (0.273.0) and Arcane Hand's hand (0.275.0).
-  // And the animated tree a treant wakes (0.288.0), and Animate Objects' five objects (0.291.0).
-  // And Carpet of Flying's four carpets (0.295.0), and the object True Polymorph makes (0.296.0).
-  // And the five lycanthropes' two forms each (0.297.0), and the Broom of Flying (0.301.0).
-  // And Phantom Steed's horse (0.315.0), the Feather Token's whip (0.325.0) and the goat of terror (0.327.0).
-  // And the chain devil's animated chain (0.338.0) and the four Dancing Swords in the air (0.343.0).
-  // And the Feather Token's bird (0.352.0), and the ebony fly's giant fly and the onyx dog's mastiff (0.358.0).
-  // And the imp's, quasit's and oni's seven forms (0.400.0).
-  // And the 35 caster archetypes, seven kinds at five ranks (0.434.0).
+  // And the enchanted object Antipathy/Sympathy is cast on, no SRD stat block of its own.
+  // And Mislead's illusory double and Arcane Hand's hand.
+  // And the animated tree a treant wakes, and Animate Objects' five objects.
+  // And Carpet of Flying's four carpets, and the object True Polymorph makes.
+  // And the five lycanthropes' two forms each, and the Broom of Flying.
+  // And Phantom Steed's horse, the Feather Token's whip and the goat of terror.
+  // And the chain devil's animated chain and the four Dancing Swords in the air.
+  // And the Feather Token's bird, and the ebony fly's giant fly and the onyx dog's mastiff.
+  // And the imp's, quasit's and oni's seven forms.
+  // And the 35 caster archetypes, seven kinds at five ranks.
   assert.equal(creatures.size, 404);
   for (const [id, hp, ac, speed, initiative] of [
     ["donkey", 11, 10, 0, 0],
@@ -7485,7 +7490,7 @@ console.log("ruleset package contract: OK");
   }
   assert.equal(spells.get("hallucinatory-terrain").kind, "utility");
   assert.equal(spells.get("hallucinatory-terrain").targetCount, undefined);
-  // Antipathy/Sympathy is a target's aura since 0.137.0, never an area's count.
+  // Antipathy/Sympathy is a target's aura, never an area's count.
   assert.equal(spells.get("antipathysympathy-antipathy").targetCount, undefined);
 
   // 7. Existing builder total.max handles 20 and refuses 21; free-edit maxima remain per field.
@@ -7511,7 +7516,7 @@ console.log("ruleset 0.58.0 supported-limit regression checks passed");
 
 console.log("ruleset 0.59.0 supported-item regression checks passed");
 
-// Release 0.60.0: condition spell choices, priced standard actions and passive class effects.
+// Condition spell choices, priced standard actions and passive class effects.
 {
   const entries = (asset) => JSON.parse(shippedCatalogSources.get(`catalogs/${asset}.json`)).entries;
   const spells = new Map(entries("spells").map((entry) => [entry.id, entry]));
@@ -7536,7 +7541,7 @@ console.log("ruleset 0.59.0 supported-item regression checks passed");
       save: { save: "con_save", onSuccess: "negates" },
       applies: [{ condition, duration: { rounds: 10 }, saveEnds: { save: "con_save", at: "turn-end" } }],
       cost: [{ pool: "slots_2", amount: 1 }],
-      // One more target for each slot level above 2nd (0.70.0).
+      // One more target for each slot level above 2nd.
       targetCount: 1,
       targetsPerCostStep: 1,
     });
@@ -7559,14 +7564,14 @@ console.log("ruleset 0.59.0 supported-item regression checks passed");
     concentration: true,
   });
   // SRD: invisible until the spell ends; concentration, up to one minute.
-  // Since 0.77.0 its advantage and the disadvantage against it are combat.sight's unseen attacks.
+  // Its advantage and the disadvantage against it are combat.sight's unseen attacks.
   assert.deepEqual(parsedAsset.combat.conditions.find((entry) => entry.condition === "invisible").unseen, {
     pierced: ["blindsight", "tremorsense", "truesight", "see_invisibility"],
   });
 
   assert.equal(parsedAsset.combat.abilities.find((entry) => entry.list === "spells").budget, "action");
   const scrolls = new Map(entries("magic_items").map((entry) => [entry.id, entry.item]));
-  // Since 0.73.0 (Capability API 1.174) an item's use holds concentration.
+  // An item's use holds concentration (Capability API 1.174).
   assert.equal(scrolls.get("spell-scroll-greater-invisibility").use.concentration, true);
   for (const [id, condition] of [
     ["blindnessdeafness", "blinded"],
@@ -7624,17 +7629,17 @@ console.log("ruleset 0.59.0 supported-item regression checks passed");
   assert.deepEqual(source.byColumn, {
     column: "class",
     values: {
-      // Intimidating Presence (0.222.0): 8 + proficiency + Charisma.
+      // Intimidating Presence: 8 + proficiency + Charisma.
       Barbarian: { saveDifficulty: { derived: "spell_save_dc_cha" } },
-      // The Deflect Missiles throw back (0.208.0) with proficiency and the better of Strength or Dexterity.
+      // The Deflect Missiles throw back with proficiency and the better of Strength or Dexterity.
       Monk: { toHit: { derived: "deflect_missiles_attack" }, saveDifficulty: { derived: "ki_save_dc" } },
       Cleric: { saveDifficulty: { derived: "spell_save_dc_wis" } },
       Paladin: { saveDifficulty: { derived: "spell_save_dc_cha" } },
-      // Draconic Presence (0.190.0) against the sorcerer's spell save DC.
+      // Draconic Presence against the sorcerer's spell save DC.
       Sorcerer: { saveDifficulty: { derived: "spell_save_dc_cha" } },
-      // Spell Mastery and Signature Spells (0.189.0) cast with the wizard's Intelligence.
+      // Spell Mastery and Signature Spells cast with the wizard's Intelligence.
       Wizard: { toHit: { derived: "spell_attack_int" }, saveDifficulty: { derived: "spell_save_dc_int" } },
-      // The tiefling's Infernal Legacy (0.424.0) at the racial spell attack and DC.
+      // The tiefling's Infernal Legacy at the racial spell attack and DC.
       Tiefling: { toHit: { derived: "racial_spell_attack" }, saveDifficulty: { derived: "racial_spell_save_dc" } },
     },
   });
@@ -7756,13 +7761,13 @@ console.log("ruleset 0.59.0 supported-item regression checks passed");
 }
 console.log("ruleset 0.60.0 spell and feature regression checks passed");
 
-// Release 0.61.0: SRD reaction facts are inline; only shipped data is read.
+// SRD reaction facts are inline; only shipped data is read.
 {
   const entries = (asset) => JSON.parse(shippedCatalogSources.get(`catalogs/${asset}.json`)).entries;
   const beasts = new Map(entries("creatures").map((entry) => [entry.id, entry.creature]));
   const action = (id, name) => beasts.get(id).actions.find((entry) => entry.name === name);
   const guardian = action("shield-guardian", "Shield");
-  // Only for whoever wears its amulet, aimed at that friend (0.265.0).
+  // Only for whoever wears its amulet, aimed at that friend.
   assert.deepEqual(guardian.reaction, {
     on: "hit",
     for: "ally",
@@ -7794,7 +7799,7 @@ console.log("ruleset 0.60.0 spell and feature regression checks passed");
   );
   assert.deepEqual(catching[0][1].reaction, {
     on: "aimed",
-    // Any thrown rock since 0.265.0.
+    // Any thrown rock.
     against: { qualities: ["thrown_object"] },
     cancels: true,
     cancelSave: { save: "dex_save", dc: 10 },
@@ -7952,9 +7957,9 @@ console.log("ruleset 0.61.0 reaction regression checks passed");
       for (const [, id] of names.matchAll(/\(`([a-z0-9_-]+)`\)/gu)) {
         const entry = entries.get(id);
         assert.ok(entry, `${kind}/${id} is a real source entry`);
-        // Glyph of Warding and Symbol left the audit in 0.241.0, working whole, and Hallow in 0.302.0.
-        // Branding Smite and Magic Weapon work at their lowest slot since 0.253.0, their higher ones named.
-        // Geas, Telekinesis and Enthrall work in a fight since 0.265.0, their other parts named; Sequester since 0.299.0.
+        // Glyph of Warding and Symbol are out of the audit, working whole, and Hallow too.
+        // Branding Smite and Magic Weapon work at their lowest slot, their higher ones named.
+        // Geas, Telekinesis and Enthrall work in a fight, their other parts named; Sequester too.
         if (kind === "spells")
           assert.equal(
             entry.mechanics?.kind,
@@ -7967,40 +7972,35 @@ console.log("ruleset 0.61.0 reaction regression checks passed");
                   : "utility",
             id,
           );
-        // Ki, Empty Body and Second-Story Work work in part, their missing piece named (0.211.0); Fast Hands'
-        // Use an Object since 0.296.0.
+        // Ki, Empty Body and Second-Story Work work in part, their missing piece named; Fast Hands'
+        // Use an Object too.
         else if (!["monk-ki", "monk-empty-body", "thief-second-story-work", "thief-fast-hands"].includes(id))
           assert.equal(entry.mechanics, undefined, id);
         checked++;
       }
     }
-    // Web left the spell audit in 0.74.0, Silence and Stinking Cloud in 0.78.0, Invisibility in 0.79.0, and
-    // Animal Friendship, Dispel Evil and Good, Foresight and Protection from Evil and Good in 0.84.0, and
-    // Power Word Stun, Color Spray and Sleep in 0.94.0, and Banishment in 0.103.0, and Guidance and
-    // Resistance in 0.116.0. Cutting Words and the rogue's and monk's Evasion left the feature audit in 0.117.0,
-    // and Lay on Hands in 0.118.0, Font of Magic in 0.119.0 and Metamagic in 0.120.0. Contagion and Divine
-    // Health left them in 0.125.0, and the paladin's auras, Holy Nimbus, Purity of Spirit and Countercharm in 0.130.0,
-    // and Command, Confusion and Irresistible Dance in 0.131.0, and Antipathy/Sympathy in 0.137.0, and
-    // Calm Emotions in 0.142.0, and Eyebite in 0.149.0, and Feral Senses in 0.177.0, and Resilient Sphere in 0.182.0,
-    // and Song of Rest in 0.184.0, and Mystic Arcanum, Signature Spells and Spell Mastery in 0.189.0, and
-    // Draconic Presence in 0.190.0, and Divine Strike in 0.192.0, and Levitate, Survivor and Dragon Wings in 0.193.0, and Wild Shape in 0.194.0, and
-    // Arcane Recovery and Natural Recovery in 0.202.0, and Font of Inspiration, Superior Inspiration and
-    // Perfect Self in 0.203.0, and Dark One's Blessing in 0.204.0, and Deflect Missiles and Slow Fall in 0.205.0,
-    // and Sculpt Spells, Potent Cantrip and Empowered Evocation in 0.206.0, and Overchannel and Supreme
-    // Healing in 0.207.0, and Elusive, Danger Sense and Primal Champion in 0.209.0, and Tranquility and
-    // Nature's Sanctuary in 0.217.0, and Dispel Magic and Cleansing Touch in 0.218.0, and Hunter's Prey
-    // and Multiattack in 0.219.0, and Elemental Affinity, Natural Explorer and Foe Slayer in 0.220.0, and Defensive Tactics in 0.221.0, and both Land's Strides and Unarmored Movement in 0.222.0, and Intimidating Presence in 0.223.0, and Sorcerous Restoration in 0.224.0, and Beast Spells and Archdruid in 0.225.0, and Persistent Rage in 0.226.0, and Glyph of Warding, Symbol and
-    // Magic Circle in 0.241.0, and Bestow Curse and Compulsion in 0.242.0, and Freedom of Movement in 0.245.0, and Holy Aura in 0.247.0.
-    // Ki, Remarkable Athlete and Second-Story Work left the feature audit with their jumps in 0.252.0.
-    // Branding Smite left the spell audit in 0.257.0, working to its 9d6, Reverse Gravity in 0.264.0, and
-    // Enthrall in 0.267.0. 0.296.0's sweep of the stale rows leaves five features and four spells, and
-    // 0.300.0's Witch Sight and its sweep two features. 0.302.0 sees Hallow and Use Magic Device off.
-    // 0.415.0 leaves no spell in the table.
+    // Web, Silence, Stinking Cloud, Invisibility, Animal Friendship, Dispel Evil and Good, Foresight, Protection
+    // from Evil and Good, Power Word Stun, Color Spray, Sleep, Banishment, Guidance and Resistance are out of the
+    // spell audit; Cutting Words, the rogue's and monk's Evasion, Lay on Hands, Font of Magic and Metamagic out of
+    // the feature audit. Out of them too: Contagion, Divine Health, the paladin's auras, Holy Nimbus, Purity of
+    // Spirit, Countercharm, Command, Confusion, Irresistible Dance, Antipathy/Sympathy, Calm Emotions, Eyebite,
+    // Feral Senses, Resilient Sphere, Song of Rest, Mystic Arcanum, Signature Spells, Spell Mastery, Draconic
+    // Presence, Divine Strike, Levitate, Survivor, Dragon Wings, Wild Shape, Arcane Recovery, Natural Recovery,
+    // Font of Inspiration, Superior Inspiration, Perfect Self, Dark One's Blessing, Deflect Missiles, Slow Fall,
+    // Sculpt Spells, Potent Cantrip, Empowered Evocation, Overchannel, Supreme Healing, Elusive, Danger Sense,
+    // Primal Champion, Tranquility, Nature's Sanctuary, Dispel Magic, Cleansing Touch, Hunter's Prey, Multiattack,
+    // Elemental Affinity, Natural Explorer, Foe Slayer, Defensive Tactics, both Land's Strides, Unarmored Movement,
+    // Intimidating Presence, Sorcerous Restoration, Beast Spells, Archdruid, Persistent Rage, Glyph of Warding,
+    // Symbol, Magic Circle, Bestow Curse, Compulsion, Freedom of Movement and Holy Aura.
+    // Ki, Remarkable Athlete and Second-Story Work are out of the feature audit with their jumps.
+    // Branding Smite, working to its 9d6, Reverse Gravity and Enthrall are out of the spell audit. A sweep of the
+    // stale rows leaves five features and four spells, and Witch Sight and its sweep two features. Hallow and Use
+    // Magic Device are off too, and no spell is left in the table.
     assert.ok(checked >= (kind === "features" ? 1 : 0), `${kind}: ${checked} audited items`);
   }
 }
 
-// Release 0.62.0: SRD facts are inline; generation is tested through shipped assets.
+// SRD facts are inline; generation is tested through shipped assets.
 {
   assert.deepEqual(RULESET_TYPED_HIDES_MIN, { major: 1, minor: 132 });
   const entries = (asset) =>
@@ -8070,7 +8070,7 @@ console.log("ruleset 0.61.0 reaction regression checks passed");
     assert.deepEqual(applies(entry), [{ condition: `resist_${type}`, duration: { rounds: 600 } }]);
     assert.equal(entry.mechanics?.concentration, true);
     assert.deepEqual(conditions.get(`resist_${type}`).resist, [type]);
-    // Since 0.73.0 (Capability API 1.174) the scroll holds its concentration.
+    // The scroll holds its concentration (Capability API 1.174).
     assert.equal(magic.get(`spell-scroll-${entry.id}`).item.use.concentration, true);
   }
   assert.deepEqual(applies(spells.get("protection-from-poison")), [
@@ -8085,9 +8085,9 @@ console.log("ruleset 0.61.0 reaction regression checks passed");
     ["fire-shield", "cold"],
     ["fire-shield-fire", "fire"],
   ]) {
-    // From 0.161.0 the shield sheds its light too (Capability API 1.294), and from 0.254.0 it answers a
+    // The shield sheds its light too (Capability API 1.294), and it answers a
     // melee hit (1.508): a warm shield (resisting cold) burns, a chill one (resisting fire) freezes.
-    // From 0.400.0 its resistance and light end with the shield, so dismissing it ends all three.
+    // Its resistance and light end with the shield, so dismissing it ends all three.
     const shield = type === "cold" ? "fire_shield_warm" : "fire_shield_chill";
     assert.deepEqual(applies(spells.get(id)), [
       { condition: `resist_${type}`, duration: { rounds: 100 }, endsWith: shield },
@@ -8106,14 +8106,14 @@ console.log("ruleset 0.61.0 reaction regression checks passed");
   assert.deepEqual(applies(spells.get("heroism")), [
     { condition: "heroic", duration: { rounds: 10 }, value: { abilityModFromField: "spellcasting_ability" } },
   ]);
-  // A day-long buff since 0.245.0 (1.482 clocks reach 14400 rounds).
+  // A day-long buff (1.482 clocks reach 14400 rounds).
   assert.deepEqual(
     [spells.get("mind-blank").mechanics.kind, spells.get("mind-blank").mechanics.applies],
     ["buff", [{ condition: "mind_blank", duration: { rounds: 14400 } }]],
   );
   assert.deepEqual(conditions.get("mind_blank").immune, ["psychic"]);
   assert.ok(conditions.get("mind_blank").conditionImmunities.includes("charmed"));
-  // A buff set up before a fight since 0.242.0, the meal eaten beforehand.
+  // A buff set up before a fight, the meal eaten beforehand.
   assert.deepEqual(
     [spells.get("heroes-feast").mechanics.kind, spells.get("heroes-feast").mechanics.beforeFight],
     ["buff", true],
@@ -8164,7 +8164,7 @@ console.log("ruleset 0.61.0 reaction regression checks passed");
       name: features.get(id).label,
       immune: "poison",
       condition_immunities: "poisoned",
-      // Their disease since 0.125.0.
+      // Their disease.
       disease_immune: 1,
     });
   }
@@ -8172,7 +8172,7 @@ console.log("ruleset 0.61.0 reaction regression checks passed");
     features.get("monk-diamond-soul").rows.some((row) => row.list === "defenses"),
     false,
   );
-  // An aura of its own since 0.130.0 (1.263).
+  // An aura of its own (1.263).
   assert.deepEqual(features.get("oath-of-devotion-aura-of-devotion").mechanics, {
     kind: "utility",
     keepsOn: ["aura_of_devotion"],
@@ -8194,7 +8194,7 @@ console.log("ruleset 0.61.0 reaction regression checks passed");
     document.combat.conditions = [{ condition: "blessed" }];
     document.combat.levels = [];
     // The 1.193 contests against a fixed number are newer than what this reads, and 1.407's pulls,
-    // and 1.578's pin (0.265.0).
+    // and 1.578's pin.
     document.combat.contests = document.combat.contests.filter(
       (one) => one.difficulty === undefined && !one.pulls && !one.actorHolds,
     );
@@ -8358,7 +8358,7 @@ console.log("ruleset 0.63.0 usable-when regression checks passed");
     { to: "damage", attacks: "weapon", dice: "1d4", damageType: "radiant" },
   ]);
   // Hunter's Mark: "you deal an extra 1d6 damage to the target whenever you hit it with a weapon attack".
-  // An hour, and since 0.245.0 8 hours at 3rd or 4th level and 24 at 5th (1.482).
+  // An hour, and 8 hours at 3rd or 4th level and 24 at 5th (1.482).
   assert.deepEqual(applies("hunters-mark"), [
     { condition: "hunters_mark", duration: { rounds: 600, bySteps: [600, 4800, 4800, 14400] } },
   ]);
@@ -8449,7 +8449,7 @@ console.log("ruleset 0.64.0 damage-modifier regression checks passed");
     [{ to: "saves", saves: ["int_save", "wis_save", "cha_save"], mode: "advantage", against: { magic: true } }],
   );
   for (const level of levels.values()) {
-    // Brutal Critical's three steps (0.114.0) are 1, 2 and 3, and Savage Attacks' fourth (0.188.0);
+    // Brutal Critical's three steps are 1, 2 and 3, and Savage Attacks' fourth;
     // every other level is a yes at 1. The map keeps the last step of each.
     assert.equal(level.at, level.derived === "brutal_dice" ? 4 : 1);
     assert.ok(parsedAsset.sheet.derived.some((value) => value.id === level.derived));
@@ -8472,7 +8472,7 @@ console.log("ruleset 0.64.0 damage-modifier regression checks passed");
   // The checks: `against` needs 1.134, only on saves, and names known conditions.
   const at = (minor) => ({ ...shippedManifest, capabilityApi: { major: 1, minor } });
   assert.equal(assertRulesetCombat(at(446), structuredClone(parsedAsset)), true);
-  // Assassinate's advantage (0.261.0) reads 1.185 first, so without it.
+  // Assassinate's advantage reads 1.185 first, so without it.
   const unassassinated = structuredClone(parsedAsset);
   unassassinated.combat.conditions = unassassinated.combat.conditions.filter((one) => one.condition !== "assassinate");
   assert.throws(() => assertRulesetCombat(at(133), unassassinated), /against.*1\.134/u);
@@ -8501,7 +8501,7 @@ console.log("ruleset 0.65.0 save-against regression checks passed");
   const level = { field: "level_barbarian" };
   assert.deepEqual(features.get("barbarian-rage").mechanics.applies, [
     { condition: "raging", duration: { rounds: 10 } },
-    // Mindless Rage (0.144.0).
+    // Mindless Rage.
     {
       condition: "mindless_raging",
       duration: { rounds: 10 },
@@ -8548,7 +8548,7 @@ console.log("ruleset 0.66.0 applies-when regression checks passed");
   const spells = catalog("catalogs/spells.json");
   const creatures = catalog("catalogs/creatures.json");
   const magic = catalog("catalogs/magic_items.json");
-  // SRD 5.1, Creature Types: fourteen, and a character is a humanoid; and since 0.246.0 an object,
+  // SRD 5.1, Creature Types: fourteen, and a character is a humanoid; and an object,
   // what Antipathy/Sympathy is cast on.
   const kinds = parsedAsset.combat.creatureTypes;
   assert.equal(kinds.types.length, 15);
@@ -8560,13 +8560,13 @@ console.log("ruleset 0.66.0 applies-when regression checks passed");
     "inorganic",
     "headless",
     "legendary",
-    // Maze's (0.181.0).
+    // Maze's.
     "minotaur",
   ]);
-  // Antipathy/Sympathy's kinds after them (0.137.0): 13 families, 10 dragon colours, 11 peoples; water
-  // breathers and breath holders (0.252.0), those breathing only water (0.254.0), the antimagic-susceptible
-  // (0.256.0) and the formless (0.258.0); rat swarms and glass or crystal (0.295.0); swimmers (0.296.0);
-  // those made of water (0.297.0); the five alignment words (0.307.0); the four elementals (0.323.0); elves (0.344.0).
+  // Antipathy/Sympathy's kinds after them: 13 families, 10 dragon colours, 11 peoples; water
+  // breathers and breath holders, those breathing only water, the antimagic-susceptible
+  // and the formless; rat swarms and glass or crystal; swimmers;
+  // those made of water; the five alignment words; the four elementals; elves.
   assert.equal(kinds.tags.length, 7 + 13 + 10 + 11 + 5 + 2 + 1 + 1 + 5 + 4 + 1);
   // "Medium undead", "Tiny fiend (devil, shapechanger)", "Medium humanoid (human, shapechanger)".
   assert.equal(creatures.get("zombie").creature.type, "undead");
@@ -8627,9 +8627,9 @@ console.log("ruleset 0.67.0 creature-type regression checks passed");
   assert.deepEqual(plus("frost-brand-shortsword"), [{ dice: "1d6", type: "cold" }]);
   assert.deepEqual(plus("sword-of-sharpness-scimitar"), [{ dice: "4d6", type: "slashing", when: "critical" }]);
   assert.deepEqual(plus("vicious-weapon-scimitar"), [{ dice: "2d6", type: "slashing", when: "critical" }]);
-  // From 0.254.0 (1.511) a magic blowgun's needle deals its flat 1, and 2d6 more on a critical.
+  // A magic blowgun's needle deals its flat 1 (1.511), and 2d6 more on a critical.
   assert.deepEqual(plus("vicious-weapon-blowgun"), [{ dice: "2d6", type: "piercing", when: "critical" }]);
-  // Since 1.187 (0.86.0), not to constructs or undead.
+  // Since 1.187, not to constructs or undead.
   assert.deepEqual(plus("sword-of-life-stealing-longsword")[0].not, { types: ["construct", "undead"] });
   assert.equal(plus("mace-of-smiting").length, 3);
   // The sun blade: finesse, radiant, and 1d8 more against undead.
@@ -8639,12 +8639,12 @@ console.log("ruleset 0.67.0 creature-type regression checks passed");
   assert.ok(sun.tags.includes("finesse"));
   // The checks: 1.169, one to three clauses, dice or a flat amount, a known `when`.
   const at = (minor) => ({ ...shippedManifest, capabilityApi: { major: 1, minor } });
-  // From 0.162.0 the hooded lantern switches too (1.170), and the equipment is read first.
+  // The hooded lantern switches too (1.170), and the equipment is read first.
   const untoggled = new Map(shippedCatalogSources);
   const gear = JSON.parse(untoggled.get("catalogs/equipment.json"));
   for (const entry of gear.entries) delete entry.item?.toggle;
   untoggled.set("catalogs/equipment.json", JSON.stringify(gear));
-  // And the Animated Shield (0.308.0).
+  // And the Animated Shield.
   const magicGear = JSON.parse(untoggled.get("catalogs/magic_items.json"));
   for (const entry of magicGear.entries) delete entry.item?.toggle;
   untoggled.set("catalogs/magic_items.json", JSON.stringify(magicGear));
@@ -8755,7 +8755,7 @@ console.log("ruleset 0.70.0 pact-slot regression checks passed");
   );
   // What 1.173 added (moving, drifting, ground) is checked with 0.72.0 below.
   const zone = (id) => {
-    // 0.374.0's enterOnlyByMoving (1.764) is checked with 0.374.0 below.
+    // enterOnlyByMoving (1.764) is checked with 0.374.0 below.
     const {
       move: _m,
       drift: _d,
@@ -8820,7 +8820,7 @@ console.log("ruleset 0.71.0 zone regression checks passed");
     rounds: 10,
     triggers: ["turn-end"],
     atCast: false,
-    // Rammed into a creature since 0.74.0 (1.175).
+    // Rammed into a creature (1.175).
     move: { budget: "bonus", distance: 30, ram: true },
   });
   assert.deepEqual(sphere.area, { shape: "burst", size: 5 });
@@ -8838,8 +8838,8 @@ console.log("ruleset 0.71.0 zone regression checks passed");
     atCast: false,
     terrain: { difficult: true, perDistance: { every: 5, amount: { dice: "2d4" }, damageType: "piercing" } },
   });
-  // Spirit Guardians' half speed is its own key since 0.74.0.
-  // Grease's ground is also slippery since 0.302.0 (1.671).
+  // Spirit Guardians' half speed is its own key.
+  // Grease's ground is also slippery (1.671).
   for (const id of ["black-tentacles", "grease", "insect-plague", "sleet-storm"]) {
     assert.deepEqual(
       mechanics(id).zone.terrain,
@@ -8885,7 +8885,7 @@ console.log("ruleset 0.72.0 moving zone regression checks passed");
   assert.equal(spells.get("sleet-storm").mechanics.zone.breaksConcentration, true);
   // "moves to a space within 10 feet of the guardian", hostile only, "a total of 60 damage".
   const guardian = spells.get("guardian-of-faith").mechanics;
-  // Held by no concentration, it outlasts its caster (0.240.0).
+  // Held by no concentration, it outlasts its caster.
   assert.deepEqual(guardian.zone, { rounds: 1000, triggers: ["enter"], atCast: false, damageCap: 60, outlasts: true });
   assert.deepEqual(guardian.area, { shape: "burst", size: 10 });
   assert.equal(guardian.friendlyFire, false);
@@ -8902,7 +8902,7 @@ console.log("ruleset 0.72.0 moving zone regression checks passed");
   for (const item of items.values()) {
     const use = item.item?.use;
     if (item.id.startsWith("spell-scroll-") && use) {
-      // Command's scroll casts its Approach (0.383.0).
+      // Command's scroll casts its Approach.
       const spell = spells.get(item.id.slice("spell-scroll-".length).replace(/^command$/u, "command-approach"));
       if (spell) assert.equal(use.concentration, spell.mechanics.concentration, item.id);
     }
@@ -8986,7 +8986,7 @@ console.log("ruleset 0.73.0 zone rule regression checks passed");
     { condition: "restrained", duration: "instant", escapeDc: 12, escapeChecks: ["might"] },
   ]);
   assert.deepEqual(webOf("ettercap"), [
-    // Since 0.195.0 "one Large or smaller creature" (1.403).
+    // "one Large or smaller creature" (1.403).
     {
       condition: "restrained",
       duration: "instant",
@@ -9030,7 +9030,7 @@ console.log("ruleset 0.73.0 zone rule regression checks passed");
 }
 console.log("ruleset 0.74.0 hold regression checks passed");
 
-// 0.75.0 (Capability API 1.176): cures that end conditions, steady the dying or bring back the dead.
+// Capability API 1.176: cures that end conditions, steady the dying or bring back the dead.
 {
   assert.deepEqual(RULESET_CURES_MIN, { major: 1, minor: 176 });
   const read = (asset) =>
@@ -9041,7 +9041,7 @@ console.log("ruleset 0.74.0 hold regression checks passed");
   // "The condition can be blinded, deafened, paralyzed, or poisoned": one of them.
   assert.equal(mechanics("lesser-restoration").kind, "utility");
   assert.equal(mechanics("lesser-restoration").targets, "ally");
-  // "one disease or one condition": the kind first, since 0.125.0.
+  // "one disease or one condition": the kind first.
   assert.deepEqual(mechanics("lesser-restoration").ends, {
     conditions: ["disease", "blinded", "deafened", "paralyzed", "poisoned"],
     count: 1,
@@ -9083,7 +9083,7 @@ console.log("ruleset 0.74.0 hold regression checks passed");
   for (const [id, edit, message] of [
     ["lesser-restoration", (one) => (one.ends.conditions = ["nope"]), /ends the sheet's conditions/u],
     ["lesser-restoration", (one) => (one.ends.conditions = ["blinded", "blinded"]), /ends the sheet's conditions/u],
-    // A kind's count is not held to the names (0.125.0), but is still at most 16.
+    // A kind's count is not held to the names, but is still at most 16.
     ["lesser-restoration", (one) => (one.ends.count = 17), /ends the sheet's conditions/u],
     ["protection-from-poison", (one) => (one.ends.count = 2), /ends the sheet's conditions/u],
     ["spare-the-dying", (one) => (one.stabilizes = false), /stabilizes is true/u],
@@ -9102,7 +9102,7 @@ console.log("ruleset 0.74.0 hold regression checks passed");
 }
 console.log("ruleset 0.75.0 cure regression checks passed");
 
-// 0.76.0 (Capability API 1.177): boxes and walls.
+// Capability API 1.177: boxes and walls.
 {
   assert.deepEqual(RULESET_WALLS_MIN, { major: 1, minor: 177 });
   const spells = new Map(
@@ -9123,7 +9123,7 @@ console.log("ruleset 0.75.0 cure regression checks passed");
   });
   assert.deepEqual(mechanics("blade-barrier").area, { shape: "wall", size: 100, width: 5, ring: 60 });
   assert.deepEqual(mechanics("wall-of-stone").zone.blocks, ["move", "sight"]);
-  // Shots and spells too since 0.309.0.
+  // Shots and spells too.
   assert.deepEqual(mechanics("wall-of-force").zone.blocks, ["move", "ranged", "spells"]);
   assert.deepEqual(mechanics("wall-of-thorns").zone.terrain, { costTimes: 4 });
   assert.equal(mechanics("wall-of-stone").kind, "debuff");
@@ -9151,7 +9151,7 @@ console.log("ruleset 0.75.0 cure regression checks passed");
 }
 console.log("ruleset 0.76.0 box and wall regression checks passed");
 
-// 0.77.0 (Capability API 1.178): senses, sight, obscuring areas, "a creature you can see", copies.
+// Capability API 1.178: senses, sight, obscuring areas, "a creature you can see", copies.
 {
   assert.deepEqual(RULESET_SIGHT_MIN, { major: 1, minor: 178 });
   const read = (asset) =>
@@ -9160,7 +9160,7 @@ console.log("ruleset 0.76.0 box and wall regression checks passed");
   const creatures = read("creatures");
   const races = read("races");
   const mechanics = (id) => spells.get(id).mechanics;
-  // From 0.161.0 (Capability API 1.294) the dark keeps eyes from seeing too.
+  // The dark keeps eyes from seeing too (Capability API 1.294).
   assert.deepEqual(
     { ...parsedAsset.combat.sight, darkness: undefined },
     {
@@ -9171,7 +9171,6 @@ console.log("ruleset 0.76.0 box and wall regression checks passed");
   );
   assert.deepEqual(
     parsedAsset.combat.senses.map((sense) => sense.id),
-    // devils_sight from 0.164.0, warlock_devils_sight from 0.165.0.
     [
       "darkvision",
       "blindsight",
@@ -9180,9 +9179,7 @@ console.log("ruleset 0.76.0 box and wall regression checks passed");
       "see_invisibility",
       "devils_sight",
       "warlock_devils_sight",
-      // witch_sight since 0.300.0.
       "witch_sight",
-      // xray since 0.355.0.
       "xray",
     ],
   );
@@ -9197,12 +9194,12 @@ console.log("ruleset 0.76.0 box and wall regression checks passed");
     races.get("human").rows.some((row) => row.values.darkvision),
     false,
   );
-  // A bat's blindsight is its Echolocation's since 0.306.0, held off while it is deafened.
+  // A bat's blindsight is its Echolocation's, held off while it is deafened.
   assert.deepEqual(
     [creatures.get("bat").creature.senses, creatures.get("bat").creature.keepsOn],
     [undefined, ["echolocation_60"]],
   );
-  // Blown away by a wind since 0.153.0.
+  // Blown away by a wind.
   assert.deepEqual(mechanics("fog-cloud").zone, {
     rounds: 600,
     triggers: [],
@@ -9210,7 +9207,7 @@ console.log("ruleset 0.76.0 box and wall regression checks passed");
     obscures: { dispersed: true },
   });
   assert.equal(mechanics("fog-cloud").targets, "any");
-  // From 0.164.0 magical darkness that a devil's darkvision sees through (1.297).
+  // Magical darkness that a devil's darkvision sees through (1.297).
   assert.deepEqual(mechanics("darkness").zone.obscures, {
     pierced: ["blindsight", "tremorsense", "truesight", "devils_sight", "warlock_devils_sight"],
     darkness: true,
@@ -9244,7 +9241,7 @@ console.log("ruleset 0.76.0 box and wall regression checks passed");
 }
 console.log("ruleset 0.77.0 sight regression checks passed");
 
-// 0.78.0 (Capability API 1.179): components, Silence, Globe of Invulnerability, Stinking Cloud.
+// Capability API 1.179: components, Silence, Globe of Invulnerability, Stinking Cloud.
 {
   assert.deepEqual(RULESET_COMPONENTS_MIN, { major: 1, minor: 179 });
   const read = (asset) =>
@@ -9254,14 +9251,14 @@ console.log("ruleset 0.77.0 sight regression checks passed");
   const mechanics = (id) => spells.get(id).mechanics;
   assert.deepEqual(
     parsedAsset.combat.components.map((one) => one.id),
-    // A costly or consumed material is material_cost as well since 0.225.0.
+    // A costly or consumed material is material_cost as well.
     ["verbal", "somatic", "material", "material_cost"],
   );
   assert.deepEqual(mechanics("fireball").components, ["verbal", "somatic", "material"]);
   assert.deepEqual(mechanics("silence").components, ["verbal", "somatic"]);
   assert.deepEqual(mechanics("misty-step").components, ["verbal"]);
   assert.deepEqual(mechanics("shatter").area, { shape: "burst", size: 10 });
-  // Since 0.79.0 a spell cast from an item needs no components (SRD 5.1, Activating an Item).
+  // A spell cast from an item needs no components (SRD 5.1, Activating an Item).
   assert.equal(items.get("spell-scroll-fireball").item.use.components, undefined);
   assert.deepEqual(mechanics("silence").zone, {
     rounds: 100,
@@ -9319,7 +9316,7 @@ console.log("ruleset 0.77.0 sight regression checks passed");
 }
 console.log("ruleset 0.78.0 component and warding zone regression checks passed");
 
-// 0.79.0 (Capability API 1.180): Invisibility's ending, cast-from-item, granted senses, Faerie Fire.
+// Capability API 1.180: Invisibility's ending, cast-from-item, granted senses, Faerie Fire.
 {
   assert.deepEqual(RULESET_GIVEN_SENSES_MIN, { major: 1, minor: 180 });
   const read = (asset) =>
@@ -9341,7 +9338,7 @@ console.log("ruleset 0.78.0 component and warding zone regression checks passed"
   assert.equal(mechanics("see-invisibility").seen, undefined);
   assert.deepEqual(items.get("goggles-of-night").item.worn.senses, { darkvision: { add: 60 } });
   assert.equal(items.get("gem-of-seeing").item.charges.max, 3);
-  // True Seeing's own in 0.258.0 and 0.259.0, its own again since 0.260.0.
+  // Its own condition, not True Seeing's.
   assert.equal(items.get("gem-of-seeing").item.use.applies[0].condition, "gem_of_seeing");
   for (const id of ["spell-scroll-fireball", "wand-of-fireballs", "staff-of-power"]) {
     assert.equal(items.get(id).item.use.casts, "spells", id);
@@ -9374,7 +9371,7 @@ console.log("ruleset 0.78.0 component and warding zone regression checks passed"
 }
 console.log("ruleset 0.79.0 invisibility and granted sense regression checks passed");
 
-// 0.80.0 (Capability API 1.181): wards by base level, saves passed or against poison, creature
+// Capability API 1.181: wards by base level, saves passed or against poison, creature
 // spell components, utility item uses.
 {
   assert.deepEqual(RULESET_SAVES_PASSED_MIN, { major: 1, minor: 181 });
@@ -9392,7 +9389,7 @@ console.log("ruleset 0.79.0 invisibility and granted sense regression checks pas
   assert.deepEqual(spells.get("stinking-cloud").mechanics.save, {
     save: "con_save",
     onSuccess: "negates",
-    // A gas since 0.300.0.
+    // A gas.
     against: { damage: ["poison"], qualities: ["gas"] },
     succeeds: { immune: ["poison"], conditionImmune: ["poisoned"] },
   });
@@ -9450,7 +9447,7 @@ console.log("ruleset 0.79.0 invisibility and granted sense regression checks pas
 }
 console.log("ruleset 0.80.0 ward, save and creature component regression checks passed");
 
-// 0.81.0 (Capability API 1.182): pushes, Gust of Wind's held line, goggles that add.
+// Capability API 1.182: pushes, Gust of Wind's held line, goggles that add.
 {
   assert.deepEqual(RULESET_PUSHES_MIN, { major: 1, minor: 182 });
   const read = (asset) =>
@@ -9468,7 +9465,7 @@ console.log("ruleset 0.80.0 ward, save and creature component regression checks 
     atCast: false,
     turn: { budget: "bonus" },
     terrain: { difficult: true, towardCaster: true },
-    // And blows fog away since 0.153.0.
+    // And blows fog away.
     disperses: true,
   });
   assert.equal(spells.get("thunderwave").mechanics.push, 10);
@@ -9499,7 +9496,7 @@ console.log("ruleset 0.80.0 ward, save and creature component regression checks 
 }
 console.log("ruleset 0.81.0 push and held line regression checks passed");
 
-// 0.82.0 (Capability API 1.183): Delayed Blast Fireball's bead, Web that burns.
+// Capability API 1.183: Delayed Blast Fireball's bead, Web that burns.
 {
   assert.deepEqual(RULESET_DETONATES_MIN, { major: 1, minor: 183 });
   const read = (asset) =>
@@ -9542,7 +9539,7 @@ console.log("ruleset 0.81.0 push and held line regression checks passed");
 }
 console.log("ruleset 0.82.0 detonating and burning zone regression checks passed");
 
-// 0.83.0 (Capability API 1.184): the dragon turtle's Tail pushes, item lines with a width.
+// Capability API 1.184: the dragon turtle's Tail pushes, item lines with a width.
 {
   assert.deepEqual(RULESET_CREATURE_PUSHES_MIN, { major: 1, minor: 184 });
   const read = (asset) =>
@@ -9587,7 +9584,7 @@ console.log("ruleset 0.82.0 detonating and burning zone regression checks passed
 }
 console.log("ruleset 0.83.0 creature push and item line width regression checks passed");
 
-// 0.84.0 (Capability API 1.185): saves and damage by what a target is, gates, attacks by or against a kind.
+// Capability API 1.185: saves and damage by what a target is, gates, attacks by or against a kind.
 {
   assert.deepEqual(RULESET_KINDS_MIN, { major: 1, minor: 185 });
   const read = (asset) =>
@@ -9656,7 +9653,7 @@ console.log("ruleset 0.83.0 creature push and item line width regression checks 
 }
 console.log("ruleset 0.84.0 creature kind regression checks passed");
 
-// 0.85.0 (Capability API 1.186): actions sharing one recharge, a blow that adds more after a run.
+// Capability API 1.186: actions sharing one recharge, a blow that adds more after a run.
 {
   assert.deepEqual(RULESET_GROUPS_MIN, { major: 1, minor: 186 });
   const creatures = new Map(
@@ -9677,7 +9674,7 @@ console.log("ruleset 0.84.0 creature kind regression checks passed");
   assert.deepEqual(
     [brass.save, brass.applies, brass.area, brass.targetCount],
     [
-      // A gas since 0.300.0.
+      // A gas.
       { save: "con_save", difficulty: 18, onSuccess: "negates", against: { qualities: ["gas"] } },
       [{ condition: "asleep", duration: { rounds: 100 } }],
       { shape: "cone", size: 60 },
@@ -9741,7 +9738,7 @@ console.log("ruleset 0.84.0 creature kind regression checks passed");
 }
 console.log("ruleset 0.85.0 shared recharge and charge regression checks passed");
 
-// 0.85.0 (Capability API 1.188): attacks and checks narrowed to an ability, 160 conditions.
+// Capability API 1.188: attacks and checks narrowed to an ability, 160 conditions.
 {
   assert.deepEqual(RULESET_ABILITY_NARROWING_MIN, { major: 1, minor: 188 });
   const conditions = new Map(parsedAsset.combat.conditions.map((entry) => [entry.condition, entry]));
@@ -9778,7 +9775,7 @@ console.log("ruleset 0.85.0 shared recharge and charge regression checks passed"
   assert.equal(assertRulesetCombat(at(446), parsedAsset), true);
   assert.throws(() => assertRulesetCombat(at(187), parsedAsset), /conditions, over 80.*1\.188/u);
   const trimmed = structuredClone(parsedAsset);
-  // The first 80 as they stood before True Polymorph's object (0.296.0) came among them.
+  // The first 80 as they stood before True Polymorph's object came among them.
   trimmed.combat.conditions = trimmed.combat.conditions
     .filter((one) => one.condition !== "polymorphed_object")
     .slice(0, 80);
@@ -9809,7 +9806,7 @@ console.log("ruleset 0.85.0 shared recharge and charge regression checks passed"
 }
 console.log("ruleset 0.85.0 ability-narrowed attacks and checks regression checks passed");
 
-// 0.86.0 (Capability API 1.187): weapons that know what they hit.
+// Capability API 1.187: weapons that know what they hit.
 {
   assert.deepEqual(RULESET_SLAY_MIN, { major: 1, minor: 187 });
   const magic = new Map(
@@ -9846,7 +9843,7 @@ console.log("ruleset 0.85.0 ability-narrowed attacks and checks regression check
     ],
   );
   for (const id of ["nine-lives-stealer-greatsword", "nine-lives-stealer-shortsword"]) {
-    // Found with 1d8 + 1 charges since 0.431.0.
+    // Found with 1d8 + 1 charges.
     assert.deepEqual([magic.get(id).item.charges, magic.get(id).item.stack], [{ max: 9, rolled: "1d8+1" }, 1], id);
     assert.equal(attack(id).slay[0].charges, 1, id);
   }
@@ -9885,7 +9882,7 @@ console.log("ruleset 0.85.0 ability-narrowed attacks and checks regression check
 }
 console.log("ruleset 0.86.0 weapon slay regression checks passed");
 
-// 0.87.0 (Capability API 1.189): wounds, sworn enemies, monster attacks by ability.
+// Capability API 1.189: wounds, sworn enemies, monster attacks by ability.
 {
   assert.deepEqual(RULESET_MARKS_MIN, { major: 1, minor: 189 });
   const read = (asset) =>
@@ -9964,7 +9961,7 @@ console.log("ruleset 0.86.0 weapon slay regression checks passed");
 }
 console.log("ruleset 0.87.0 wounds, sworn enemies and monster ability regression checks passed");
 
-// 0.88.0 (Capability API 1.190): the javelin of lightning's bolt, a weapon mode of its own.
+// Capability API 1.190: the javelin of lightning's bolt, a weapon mode of its own.
 {
   assert.deepEqual(RULESET_WEAPON_MODES_MIN, { major: 1, minor: 190 });
   const magic = new Map(
@@ -10007,7 +10004,7 @@ console.log("ruleset 0.87.0 wounds, sworn enemies and monster ability regression
 }
 console.log("ruleset 0.88.0 javelin of lightning regression checks passed");
 
-// 0.89.0 (Capability API 1.191): heals that fail, wards by kind, a least ability, saves against actions.
+// Capability API 1.191: heals that fail, wards by kind, a least ability, saves against actions.
 {
   assert.deepEqual(RULESET_HEAL_WARDS_MIN, { major: 1, minor: 191 });
   const read = (asset) =>
@@ -10031,7 +10028,7 @@ console.log("ruleset 0.88.0 javelin of lightning regression checks passed");
         "charmed_by_creature",
         "dominated",
         "frightened",
-        // And possessed since 0.305.0.
+        // And possessed.
         "possessed",
         "antipathy_frightened",
         "antipathy_repelled",
@@ -10039,7 +10036,7 @@ console.log("ruleset 0.88.0 javelin of lightning regression checks passed");
       from: { types: ["aberration", "celestial", "elemental", "fey", "fiend", "undead"] },
     },
   ]);
-  assert.equal(ward.modifiers[1].against.conditions.length, 7); // possessed since 0.305.0
+  assert.equal(ward.modifiers[1].against.conditions.length, 7); // possessed among them
   assert.deepEqual(spells.get("hideous-laughter").mechanics.targetTypes, { abilityAtLeast: { int: 5 } });
   // Dragon scale mail names every breath and fear a dragon has, and no other action.
   const named = magic.get("dragon-scale-mail").item.worn.modifiers.find((one) => one.to === "saves").against.actions;
@@ -10089,7 +10086,7 @@ console.log("ruleset 0.88.0 javelin of lightning regression checks passed");
 }
 console.log("ruleset 0.89.0 heal wards regression checks passed");
 
-// 0.90.0 (Capability API 1.192): vorpal through resistance, disruption's fear, the oathbow's other weapons.
+// Capability API 1.192: vorpal through resistance, disruption's fear, the oathbow's other weapons.
 {
   assert.deepEqual(RULESET_WEAPON_RIDERS_MIN, { major: 1, minor: 192 });
   const magic = new Map(
@@ -10124,7 +10121,7 @@ console.log("ruleset 0.89.0 heal wards regression checks passed");
 }
 console.log("ruleset 0.90.0 weapon rider regression checks passed");
 
-// 0.91.0 (Capability API 1.193): first aid, treating wounds, hit points only a rest gives back.
+// Capability API 1.193: first aid, treating wounds, hit points only a rest gives back.
 {
   assert.deepEqual(RULESET_MEDICINE_MIN, { major: 1, minor: 193 });
   const contests = new Map(parsedAsset.combat.contests.map((one) => [one.id, one]));
@@ -10189,7 +10186,7 @@ console.log("ruleset 0.90.0 weapon rider regression checks passed");
 }
 console.log("ruleset 0.91.0 medicine regression checks passed");
 
-// 0.92.0 (Capability API 1.194): creatures fill their size's cells.
+// Capability API 1.194: creatures fill their size's cells.
 {
   assert.deepEqual(RULESET_FOOTPRINTS_MIN, { major: 1, minor: 194 });
   assert.deepEqual(
@@ -10218,7 +10215,7 @@ console.log("ruleset 0.91.0 medicine regression checks passed");
 }
 console.log("ruleset 0.92.0 footprint regression checks passed");
 
-// 0.93.0 (Capability API 1.195): Enlarge/Reduce change size.
+// Capability API 1.195: Enlarge/Reduce change size.
 {
   assert.deepEqual(RULESET_SIZE_CHANGES_MIN, { major: 1, minor: 195 });
   const steps = Object.fromEntries(
@@ -10246,7 +10243,7 @@ console.log("ruleset 0.92.0 footprint regression checks passed");
 }
 console.log("ruleset 0.93.0 size change regression checks passed");
 
-// 0.94.0 (Capability API 1.196 and 1.197): Sleep, Color Spray and the Power Words by hit points left;
+// Capability API 1.196 and 1.197: Sleep, Color Spray and the Power Words by hit points left;
 // the duergar's Enlarge on itself, throwing its dice twice.
 {
   assert.deepEqual(RULESET_HEALTH_GATES_MIN, { major: 1, minor: 196 });
@@ -10281,7 +10278,7 @@ console.log("ruleset 0.93.0 size change regression checks passed");
   });
   assert.deepEqual(
     duergar.traits.map((one) => one.name),
-    // Its Invisibility an action from 0.166.0.
+    // Its Invisibility an action.
     ["Duergar Resilience", "Sunlight Sensitivity"],
   );
   const at = (minor) => ({ ...shippedManifest, capabilityApi: { major: 1, minor } });
@@ -10316,7 +10313,7 @@ console.log("ruleset 0.93.0 size change regression checks passed");
 }
 console.log("ruleset 0.94.0 health gate and dice regression checks passed");
 
-// 0.95.0 (Capability API 1.198): Wall of Thorns slashes at its triggers, piercing as it appears.
+// Capability API 1.198: Wall of Thorns slashes at its triggers, piercing as it appears.
 {
   assert.deepEqual(RULESET_ZONE_DAMAGE_TYPES_MIN, { major: 1, minor: 198 });
   const at = (minor) => ({ ...shippedManifest, capabilityApi: { major: 1, minor } });
@@ -10348,7 +10345,7 @@ console.log("ruleset 0.94.0 health gate and dice regression checks passed");
 }
 console.log("ruleset 0.95.0 zone damage type regression checks passed");
 
-// 0.96.0 (Capability API 1.199): Sleep and Color Spray pass over the unconscious, Color Spray the unseeing.
+// Capability API 1.199: Sleep and Color Spray pass over the unconscious, Color Spray the unseeing.
 {
   assert.deepEqual(RULESET_POOL_SKIPS_MIN, { major: 1, minor: 199 });
   const at = (minor) => ({ ...shippedManifest, capabilityApi: { major: 1, minor } });
@@ -10378,7 +10375,7 @@ console.log("ruleset 0.95.0 zone damage type regression checks passed");
 }
 console.log("ruleset 0.96.0 pool skip regression checks passed");
 
-// 0.97.0 (Capability API 1.200): Wall of Ice in sections, broken into frigid air.
+// Capability API 1.200: Wall of Ice in sections, broken into frigid air.
 {
   assert.deepEqual(RULESET_WALL_SECTIONS_MIN, { major: 1, minor: 200 });
   const at = (minor) => ({ ...shippedManifest, capabilityApi: { major: 1, minor } });
@@ -10424,7 +10421,7 @@ console.log("ruleset 0.96.0 pool skip regression checks passed");
 }
 console.log("ruleset 0.97.0 wall section regression checks passed");
 
-// 0.98.0 (Capability API 1.201): Greater Restoration moves exhaustion and unseals; frigid air upcasts.
+// Capability API 1.201: Greater Restoration moves exhaustion and unseals; frigid air upcasts.
 {
   assert.deepEqual(RULESET_TRACK_CURES_MIN, { major: 1, minor: 201 });
   const at = (minor) => ({ ...shippedManifest, capabilityApi: { major: 1, minor } });
@@ -10472,7 +10469,7 @@ console.log("ruleset 0.97.0 wall section regression checks passed");
 }
 console.log("ruleset 0.98.0 track cure regression checks passed");
 
-// 0.99.0 (Capability API 1.202): conditions that end with another put on with them.
+// Capability API 1.202: conditions that end with another put on with them.
 {
   assert.deepEqual(RULESET_LINKED_ENDS_MIN, { major: 1, minor: 202 });
   const at = (minor) => ({ ...shippedManifest, capabilityApi: { major: 1, minor } });
@@ -10497,8 +10494,8 @@ console.log("ruleset 0.98.0 track cure regression checks passed");
       ),
     )
     .map((entry) => entry.id);
-  // Since 0.195.0 the marilith, otyugh, tyrannosaurus, shambling mound and water elemental too; since
-  // 0.199.0 the rug of smothering; since 0.338.0 the chain devil's animated chain.
+  // The marilith, otyugh, tyrannosaurus, shambling mound and water elemental too, the rug of smothering and
+  // the chain devil's animated chain.
   assert.equal(holders.length, 23);
   assert.ok(holders.includes("giant-frog") && holders.includes("roper") && holders.includes("otyugh"));
   const rage = catalog("features").entries.find((entry) => entry.id === "barbarian-rage").mechanics.applies;
@@ -10527,7 +10524,7 @@ console.log("ruleset 0.98.0 track cure regression checks passed");
 }
 console.log("ruleset 0.99.0 linked ending regression checks passed");
 
-// 0.100.0 (Capability API 1.203): Life Drain and the clay golem's Slam lower the maximum.
+// Capability API 1.203: Life Drain and the clay golem's Slam lower the maximum.
 {
   assert.deepEqual(RULESET_REDUCES_MAX_MIN, { major: 1, minor: 203 });
   const at = (minor) => ({ ...shippedManifest, capabilityApi: { major: 1, minor } });
@@ -10544,11 +10541,11 @@ console.log("ruleset 0.99.0 linked ending regression checks passed");
     "specter/life_drain": { save: "con_save", difficulty: 10 },
     "wight/life_drain": { save: "con_save", difficulty: 13 },
     "wraith/life_drain": { save: "con_save", difficulty: 14 },
-    // Since 0.102.0 (1.235), with no save of their own.
+    // With no save of their own (1.235).
     "succubusincubus/draining_kiss": {},
     "vampire/bite": { damageType: "necrotic", heals: true },
     "vampire/legendary_bite": { damageType: "necrotic", heals: true },
-    // And in bat form, since 0.367.0.
+    // And in bat form.
     "vampire-bat-form/bite": { damageType: "necrotic", heals: true },
     "vampire-bat-form/legendary_bite": { damageType: "necrotic", heals: true },
     "vampire-spawn/bite": { damageType: "necrotic", heals: true },
@@ -10572,7 +10569,7 @@ console.log("ruleset 0.99.0 linked ending regression checks passed");
 }
 console.log("ruleset 0.100.0 reduces max regression checks passed");
 
-// 0.101.0 (Capability API 1.204): Greater Restoration does one of its cures.
+// Capability API 1.204: Greater Restoration does one of its cures.
 {
   assert.deepEqual(RULESET_CURE_ONE_OF_MIN, { major: 1, minor: 204 });
   const at = (minor) => ({ ...shippedManifest, capabilityApi: { major: 1, minor } });
@@ -10601,7 +10598,7 @@ console.log("ruleset 0.100.0 reduces max regression checks passed");
 }
 console.log("ruleset 0.101.0 cure one-of regression checks passed");
 
-// 0.102.0 (Capability API 1.235): vampire Bite, Draining Kiss and Harm.
+// Capability API 1.235: vampire Bite, Draining Kiss and Harm.
 {
   assert.deepEqual(RULESET_DRAINS_MIN, { major: 1, minor: 235 });
   const at = (minor) => ({ ...shippedManifest, capabilityApi: { major: 1, minor } });
@@ -10610,10 +10607,10 @@ console.log("ruleset 0.101.0 cure one-of regression checks passed");
     creatures.entries.find((entry) => entry.id === creature).creature.actions.find((one) => one.id === id);
   assert.deepEqual(action("vampire", "bite").targetHolds, {
     conditions: ["incapacitated", "restrained"],
-    // And one it has charmed, "one willing creature" (0.430.0).
+    // And one it has charmed, "one willing creature".
     fromSelf: ["grappled", "charmed_by_creature"],
   });
-  // The succubus's Charm dominates since 0.400.0, and the Kiss reaches either side.
+  // The succubus's Charm dominates, and the Kiss reaches either side.
   assert.deepEqual(action("succubusincubus", "draining_kiss").targetHolds, { fromSelf: ["charmed", "dominated"] });
   assert.equal(action("succubusincubus", "draining_kiss").targets, "any");
   const harm = JSON.parse(shippedCatalogSources.get("catalogs/spells.json")).entries.find(
@@ -10650,7 +10647,7 @@ console.log("ruleset 0.101.0 cure one-of regression checks passed");
 }
 console.log("ruleset 0.102.0 drain regression checks passed");
 
-// 0.103.0 (Capability API 1.236): Dispel Evil and Good's special functions and Banishment.
+// Capability API 1.236: Dispel Evil and Good's special functions and Banishment.
 {
   assert.deepEqual(RULESET_DISMISSALS_MIN, { major: 1, minor: 236 });
   const at = (minor) => ({ ...shippedManifest, capabilityApi: { major: 1, minor } });
@@ -10725,7 +10722,7 @@ console.log("ruleset 0.102.0 drain regression checks passed");
 }
 console.log("ruleset 0.103.0 dismissal regression checks passed");
 
-// 0.104.0 (Capability API 1.237): Foresight can't be surprised; Feral Instinct rages through surprise.
+// Capability API 1.237: Foresight can't be surprised; Feral Instinct rages through surprise.
 {
   assert.deepEqual(RULESET_SURPRISE_MIN, { major: 1, minor: 237 });
   const at = (minor) => ({ ...shippedManifest, capabilityApi: { major: 1, minor } });
@@ -10755,7 +10752,7 @@ console.log("ruleset 0.103.0 dismissal regression checks passed");
 }
 console.log("ruleset 0.104.0 surprise regression checks passed");
 
-// 0.105.0 (Capability API 1.238): Thief's Reflexes, a second first-round turn.
+// Capability API 1.238: Thief's Reflexes, a second first-round turn.
 {
   assert.deepEqual(RULESET_EXTRA_FIRST_TURN_MIN, { major: 1, minor: 238 });
   const at = (minor) => ({ ...shippedManifest, capabilityApi: { major: 1, minor } });
@@ -10780,7 +10777,7 @@ console.log("ruleset 0.104.0 surprise regression checks passed");
 }
 console.log("ruleset 0.105.0 extra first turn regression checks passed");
 
-// 0.106.0 (Capability API 1.239): Berserker Frenzy.
+// Capability API 1.239: Berserker Frenzy.
 {
   assert.deepEqual(RULESET_FRENZY_MIN, { major: 1, minor: 239 });
   const at = (minor) => ({ ...shippedManifest, capabilityApi: { major: 1, minor } });
@@ -10796,7 +10793,7 @@ console.log("ruleset 0.105.0 extra first turn regression checks passed");
     frenzy.applies,
     rage.applies.map((one) => ({ ...one, condition: one.condition.replace("raging_damage_", "frenzied_") })),
   );
-  // Five since 0.144.0, with Mindless Rage (1.277 allows six).
+  // Five, with Mindless Rage (1.277 allows six).
   assert.ok(frenzy.applies.length <= 6);
   for (const bonus of [2, 3, 4]) {
     const raging = parsedAsset.combat.conditions.find((one) => one.condition === `raging_damage_${bonus}`);
@@ -10835,7 +10832,7 @@ console.log("ruleset 0.105.0 extra first turn regression checks passed");
 }
 console.log("ruleset 0.106.0 frenzy regression checks passed");
 
-// 0.107.0 (Capability API 1.240): initiative is a Dexterity check; Feral Instinct rolls it twice.
+// Capability API 1.240: initiative is a Dexterity check; Feral Instinct rolls it twice.
 {
   assert.deepEqual(RULESET_INITIATIVE_MODE_MIN, { major: 1, minor: 240 });
   const at = (minor) => ({ ...shippedManifest, capabilityApi: { major: 1, minor } });
@@ -10861,7 +10858,7 @@ console.log("ruleset 0.106.0 frenzy regression checks passed");
 }
 console.log("ruleset 0.107.0 initiative mode regression checks passed");
 
-// 0.108.0 (Capability API 1.241): Divine Smite and Stunning Strike answer their holder's own weapon hit.
+// Capability API 1.241: Divine Smite and Stunning Strike answer their holder's own weapon hit.
 {
   assert.deepEqual(RULESET_OWN_HIT_MIN, { major: 1, minor: 241 });
   const at = (minor) => ({ ...shippedManifest, capabilityApi: { major: 1, minor } });
@@ -10901,14 +10898,14 @@ console.log("ruleset 0.107.0 initiative mode regression checks passed");
 }
 console.log("ruleset 0.108.0 own hit regression checks passed");
 
-// 0.109.0 (Capability API 1.242): Martial Arts, Flurry of Blows and Ki-Empowered Strikes.
+// Capability API 1.242: Martial Arts, Flurry of Blows and Ki-Empowered Strikes.
 {
   assert.deepEqual(RULESET_MARTIAL_ARTS_MIN, { major: 1, minor: 242 });
   const at = (minor) => ({ ...shippedManifest, capabilityApi: { major: 1, minor } });
   const features = JSON.parse(shippedCatalogSources.get("catalogs/features.json")).entries;
   const byId = (id) => features.find((entry) => entry.id === id);
   const arts = byId("monk-martial-arts");
-  // 0.111.0: the Unarmed Strike is every sheet's (combat.attacks always), not a Martial Arts row.
+  // The Unarmed Strike is every sheet's (combat.attacks always), not a Martial Arts row.
   assert.equal(arts.rows.length, 1);
   const [rule] = arts.mechanics.attackRows;
   assert.deepEqual(rule.die.table, [
@@ -10921,7 +10918,7 @@ console.log("ruleset 0.108.0 own hit regression checks passed");
     [rule.abilities, rule.when],
     [["str", "dex"], { value: { derived: "martial_arts_hindered" }, atLeast: 0 }],
   );
-  // 0.419.0: every monk weapon's row, as the bonus strike reads them.
+  // Every monk weapon's row, as the bonus strike reads them.
   assert.deepEqual(rule.names, arts.mechanics.grantsStrike.afterAttack.names);
   assert.ok(rule.names.includes("Quarterstaff") && rule.names.includes("Shortsword"));
   assert.deepEqual(arts.mechanics.grantsStrike.names, ["Unarmed Strike"]);
@@ -10956,12 +10953,12 @@ console.log("ruleset 0.108.0 own hit regression checks passed");
 }
 console.log("ruleset 0.109.0 martial arts regression checks passed");
 
-// 0.110.0 (Capability API 1.243): opportunity attacks' hits are held, so Divine Smite and Stunning
+// Capability API 1.243: opportunity attacks' hits are held, so Divine Smite and Stunning
 // Strike answer them with no new key; the package needs that Engine.
 assert.equal(shippedManifest.capabilityApi.minor >= 243, true);
 console.log("ruleset 0.110.0 opportunity smite regression checks passed");
 
-// 0.111.0 (Capability API 1.244): every sheet's Unarmed Strike, and Martial Arts on held monk weapons.
+// Capability API 1.244: every sheet's Unarmed Strike, and Martial Arts on held monk weapons.
 {
   assert.deepEqual(RULESET_HELD_WEAPONS_MIN, { major: 1, minor: 244 });
   const at = (minor) => ({ ...shippedManifest, capabilityApi: { major: 1, minor } });
@@ -11017,7 +11014,7 @@ console.log("ruleset 0.110.0 opportunity smite regression checks passed");
 }
 console.log("ruleset 0.111.0 held weapons regression checks passed");
 
-// 0.112.0 (Capability API 1.245): Quivering Palm, its two endings, and Hurl Through Hell.
+// Capability API 1.245: Quivering Palm, its two endings, and Hurl Through Hell.
 {
   assert.deepEqual(RULESET_QUIVERING_MIN, { major: 1, minor: 245 });
   const at = (minor) => ({ ...shippedManifest, capabilityApi: { major: 1, minor } });
@@ -11030,7 +11027,7 @@ console.log("ruleset 0.111.0 held weapons regression checks passed");
     usesOf: "Ki",
     usesSpent: 3,
     reaction: { on: "hit", by: "self", names: ["Unarmed Strike"], at: "target" },
-    // A day since 0.245.0 (1.482 clocks reach 14400 rounds), and the monk's level in days since 0.302.0 (1.663).
+    // A day (1.482 clocks reach 14400 rounds), and the monk's level in days (1.663).
     applies: [{ condition: "quivering", duration: "until-dispelled", lastsDays: { field: "level_monk" } }],
   });
   const end = byId("way-of-the-open-hand-quivering-palm-end-the-vibrations");
@@ -11088,7 +11085,7 @@ console.log("ruleset 0.111.0 held weapons regression checks passed");
   }
   assert.doesNotThrow(() => assertRulesetSheetHooks(at(749), ...shippedUpTo(749)));
   assert.throws(() => assertRulesetSheetHooks(at(244), parsedAsset, shippedCatalogSources), /of 1\.245/u);
-  // The first reaction named is refused; since 0.115.0 that can be Open Hand Technique's (1.248).
+  // The first reaction named is refused; that can be Open Hand Technique's (1.248).
   assert.throws(
     () => assertRulesetReactions(at(244), parsedAsset, shippedCatalogSources),
     /older Engine does not open .* 1\.24[58]/u,
@@ -11121,7 +11118,7 @@ console.log("ruleset 0.111.0 held weapons regression checks passed");
 }
 console.log("ruleset 0.112.0 quivering palm regression checks passed");
 
-// 0.113.0 (Capability API 1.246): Martial Arts' bonus strike follows held monk weapons by their tags.
+// Capability API 1.246: Martial Arts' bonus strike follows held monk weapons by their tags.
 {
   assert.deepEqual(RULESET_AFTER_ATTACK_ITEMS_MIN, { major: 1, minor: 246 });
   const at = (minor) => ({ ...shippedManifest, capabilityApi: { major: 1, minor } });
@@ -11151,7 +11148,7 @@ console.log("ruleset 0.112.0 quivering palm regression checks passed");
 }
 console.log("ruleset 0.113.0 after-attack items regression checks passed");
 
-// 0.114.0 (Capability API 1.247): Reckless Attack and Brutal Critical.
+// Capability API 1.247: Reckless Attack and Brutal Critical.
 {
   assert.deepEqual(RULESET_RECKLESS_MIN, { major: 1, minor: 247 });
   const at = (minor) => ({ ...shippedManifest, capabilityApi: { major: 1, minor } });
@@ -11181,11 +11178,11 @@ console.log("ruleset 0.113.0 after-attack items regression checks passed");
   ]);
   assert.deepEqual(
     parsedAsset.combat.levels.filter((level) => level.derived === "brutal_dice"),
-    // A fourth step since 0.188.0, for the half-orc's Savage Attacks beside Brutal Critical's three.
+    // A fourth step, for the half-orc's Savage Attacks beside Brutal Critical's three.
     [1, 2, 3, 4].map((step) => ({
       derived: "brutal_dice",
       at: step,
-      // Labelled since 0.427.0.
+      // Labelled.
       modifiers: [
         {
           to: "damage",
@@ -11222,7 +11219,7 @@ console.log("ruleset 0.113.0 after-attack items regression checks passed");
 }
 console.log("ruleset 0.114.0 reckless attack regression checks passed");
 
-// 0.115.0 (Capability API 1.248): Open Hand Technique on Flurry of Blows hits, one effect per hit.
+// Capability API 1.248: Open Hand Technique on Flurry of Blows hits, one effect per hit.
 {
   assert.deepEqual(RULESET_OPEN_HAND_MIN, { major: 1, minor: 248 });
   const at = (minor) => ({ ...shippedManifest, capabilityApi: { major: 1, minor } });
@@ -11273,7 +11270,7 @@ console.log("ruleset 0.114.0 reckless attack regression checks passed");
 }
 console.log("ruleset 0.115.0 open hand regression checks passed");
 
-// 0.116.0 (Capability API 1.249): dice held back for a roll that falls short, and features spent on a
+// Capability API 1.249: dice held back for a roll that falls short, and features spent on a
 // failed roll by themselves.
 {
   assert.deepEqual(RULESET_RESCUE_MIN, { major: 1, minor: 249 });
@@ -11319,7 +11316,7 @@ console.log("ruleset 0.115.0 open hand regression checks passed");
   assert.deepEqual(rescue("rogue-stroke-of-luck"), { roll: "attacks", by: "success" });
   assert.deepEqual(
     [rescue("rogue-stroke-of-luck-ability-check"), features.get("rogue-stroke-of-luck-ability-check").mechanics.usesOf],
-    [{ roll: "checks", by: "twenty" }, "Stroke of Luck"], // a d20 of 20 since 0.123.0,
+    [{ roll: "checks", by: "twenty" }, "Stroke of Luck"], // a d20 of 20
   );
   assert.ok(
     features
@@ -11359,7 +11356,7 @@ console.log("ruleset 0.115.0 open hand regression checks passed");
 }
 console.log("ruleset 0.116.0 rescue regression checks passed");
 
-// 0.117.0 (Capability API 1.250): Cutting Words takes the bard's die off an attack roll that hit, and
+// Capability API 1.250: Cutting Words takes the bard's die off an attack roll that hit, and
 // Evasion turns a Dexterity half save into nothing or half.
 {
   assert.deepEqual(RULESET_CUTTING_WORDS_MIN, { major: 1, minor: 250 });
@@ -11367,7 +11364,7 @@ console.log("ruleset 0.116.0 rescue regression checks passed");
   const features = new Map(
     JSON.parse(shippedCatalogSources.get("catalogs/features.json")).entries.map((entry) => [entry.id, entry]),
   );
-  // 0.124.0 adds its hearing, its charm immunity and its checks and damage.
+  // The 0.124.0 checks add its hearing, its charm immunity and its checks and damage.
   const { needs, targetTypes, ...cutting } = features.get("college-of-lore-cutting-words").mechanics;
   const { also, ...lowers } = cutting.lowersRoll;
   assert.deepEqual(
@@ -11434,7 +11431,7 @@ console.log("ruleset 0.116.0 rescue regression checks passed");
 }
 console.log("ruleset 0.117.0 cutting words and evasion regression checks passed");
 
-// 0.118.0 (Capability API 1.251): Lay on Hands heals as many points as its user picks from the pool.
+// Capability API 1.251: Lay on Hands heals as many points as its user picks from the pool.
 {
   assert.deepEqual(RULESET_USES_CHOSEN_MIN, { major: 1, minor: 251 });
   const at = (minor) => ({ ...shippedManifest, capabilityApi: { major: 1, minor } });
@@ -11454,7 +11451,7 @@ console.log("ruleset 0.117.0 cutting words and evasion regression checks passed"
   const cure = features.get("paladin-lay-on-hands-neutralize-poison");
   assert.deepEqual(
     [cure.mechanics.usesOf, cure.mechanics.usesSpent, cure.mechanics.ends],
-    ["Lay on Hands", 5, { conditions: ["disease", "poisoned"], count: 1 }], // one disease too since 0.125.0
+    ["Lay on Hands", 5, { conditions: ["disease", "poisoned"], count: 1 }], // one disease too
   );
   assert.ok(cure.rows.every((row) => row.list !== "counters"));
   assert.doesNotThrow(() => assertRulesetSheetHooks(at(749), ...shippedUpTo(749)));
@@ -11472,7 +11469,7 @@ console.log("ruleset 0.117.0 cutting words and evasion regression checks passed"
 }
 console.log("ruleset 0.118.0 lay on hands regression checks passed");
 
-// 0.119.0 (Capability API 1.252): Font of Magic turns slots into sorcery points and points into slots.
+// Capability API 1.252: Font of Magic turns slots into sorcery points and points into slots.
 {
   assert.deepEqual(RULESET_RESTORE_POOL_MIN, { major: 1, minor: 252 });
   const at = (minor) => ({ ...shippedManifest, capabilityApi: { major: 1, minor } });
@@ -11520,7 +11517,7 @@ console.log("ruleset 0.118.0 lay on hands regression checks passed");
 }
 console.log("ruleset 0.119.0 font of magic regression checks passed");
 
-// 0.120.0 (Capability API 1.253): Metamagic, chosen with a spell as it is cast.
+// Capability API 1.253: Metamagic, chosen with a spell as it is cast.
 {
   assert.deepEqual(RULESET_ALTERS_MIN, { major: 1, minor: 253 });
   const at = (minor) => ({ ...shippedManifest, capabilityApi: { major: 1, minor } });
@@ -11598,7 +11595,7 @@ console.log("ruleset 0.119.0 font of magic regression checks passed");
 }
 console.log("ruleset 0.120.0 metamagic regression checks passed");
 
-// 0.121.0 (Capability API 1.254): Careful Spell's picks and Empowered Spell over every damage die need
+// Capability API 1.254: Careful Spell's picks and Empowered Spell over every damage die need
 // no new key; the package needs that Engine. Acid Arrow's later damage is a turn-end condition.
 {
   assert.equal(shippedManifest.capabilityApi.minor >= 254, true);
@@ -11634,7 +11631,7 @@ console.log("ruleset 0.120.0 metamagic regression checks passed");
 }
 console.log("ruleset 0.121.0 careful picks regression checks passed");
 
-// 0.122.0 (Capability API 1.255): Acid Arrow's half on a miss and its later damage per higher slot.
+// Capability API 1.255: Acid Arrow's half on a miss and its later damage per higher slot.
 {
   assert.deepEqual(RULESET_HALF_ON_MISS_MIN, { major: 1, minor: 255 });
   const at = (minor) => ({ ...shippedManifest, capabilityApi: { major: 1, minor } });
@@ -11660,7 +11657,7 @@ console.log("ruleset 0.121.0 careful picks regression checks passed");
 }
 console.log("ruleset 0.122.0 half on a miss regression checks passed");
 
-// 0.123.0 (Capability API 1.256): Bardic Inspiration on another, one die at a time; Stroke of Luck's
+// Capability API 1.256: Bardic Inspiration on another, one die at a time; Stroke of Luck's
 // check as a 20; Peerless Skill's and Dark One's Own Luck's own dice.
 {
   assert.deepEqual(RULESET_OWN_RESCUE_MIN, { major: 1, minor: 256 });
@@ -11727,7 +11724,7 @@ console.log("ruleset 0.122.0 half on a miss regression checks passed");
 }
 console.log("ruleset 0.123.0 own rescue regression checks passed");
 
-// 0.124.0 (Capability API 1.257): Cutting Words off checks and damage too, and its immunity; a scroll's
+// Capability API 1.257: Cutting Words off checks and damage too, and its immunity; a scroll's
 // half on a miss.
 {
   assert.deepEqual(RULESET_LOWERS_ALSO_MIN, { major: 1, minor: 257 });
@@ -11759,7 +11756,7 @@ console.log("ruleset 0.123.0 own rescue regression checks passed");
 }
 console.log("ruleset 0.124.0 cutting words on checks regression checks passed");
 
-// 0.125.0 (Capability API 1.258): diseases, a kind of condition, and Contagion's saves counted three
+// Capability API 1.258: diseases, a kind of condition, and Contagion's saves counted three
 // either way.
 {
   assert.deepEqual(RULESET_CONDITION_KINDS_MIN, { major: 1, minor: 258 });
@@ -11813,7 +11810,7 @@ console.log("ruleset 0.124.0 cutting words on checks regression checks passed");
   }
   assert.deepEqual(conditions.get("otyugh_disease").effects, conditions.get("poisoned").effects);
   assert.deepEqual(spells.get("heal").mechanics.ends.conditions, ["blinded", "deafened", "disease"]);
-  // And since 0.245.0 the diseases already held are held off while it is worn (1.477).
+  // And the diseases already held are held off while it is worn (1.477).
   assert.deepEqual(read("magic_items").get("periapt-of-health").item.worn, {
     conditionImmunities: ["disease"],
     suppresses: ["disease"],
@@ -11858,7 +11855,7 @@ console.log("ruleset 0.124.0 cutting words on checks regression checks passed");
 }
 console.log("ruleset 0.125.0 diseases regression checks passed");
 
-// 0.126.0 (Capability API 1.259): the ring of evasion, a rescue on a worn item's use paid with a charge.
+// Capability API 1.259: the ring of evasion, a rescue on a worn item's use paid with a charge.
 {
   assert.deepEqual(RULESET_ITEM_RESCUE_MIN, { major: 1, minor: 259 });
   const at = (minor) => ({ ...shippedManifest, capabilityApi: { major: 1, minor } });
@@ -11897,7 +11894,7 @@ console.log("ruleset 0.125.0 diseases regression checks passed");
 }
 console.log("ruleset 0.126.0 ring of evasion regression checks passed");
 
-// 0.127.0 (Capability API 1.260): a disease's daily loss at each long rest, and mummy rot.
+// Capability API 1.260: a disease's daily loss at each long rest, and mummy rot.
 {
   assert.deepEqual(RULESET_REST_LOSS_MIN, { major: 1, minor: 260 });
   const at = (minor) => ({ ...shippedManifest, capabilityApi: { major: 1, minor } });
@@ -11951,7 +11948,7 @@ console.log("ruleset 0.126.0 ring of evasion regression checks passed");
 }
 console.log("ruleset 0.127.0 diseases between fights regression checks passed");
 
-// 0.128.0 (Capability API 1.261): disease stages.
+// Capability API 1.261: disease stages.
 {
   assert.deepEqual(RULESET_DISEASE_STAGES_MIN, { major: 1, minor: 261 });
   const at = (minor) => ({ ...shippedManifest, capabilityApi: { major: 1, minor } });
@@ -11977,7 +11974,7 @@ console.log("ruleset 0.127.0 diseases between fights regression checks passed");
     effects: ["cannot-heal"],
     kinds: ["disease"],
     curedOnlyBy: { minLevel: 6 },
-    // Only away from water since 0.245.0 (1.478).
+    // Only away from water (1.478).
     whileOffTerrain: ["water"],
   });
   const read = (asset) =>
@@ -12069,7 +12066,7 @@ console.log("ruleset 0.127.0 diseases between fights regression checks passed");
 }
 console.log("ruleset 0.128.0 disease stages regression checks passed");
 
-// 0.129.0 (Capability API 1.262): a stat block's own qualities.
+// Capability API 1.262: a stat block's own qualities.
 {
   assert.deepEqual(RULESET_CREATURE_QUALITIES_MIN, { major: 1, minor: 262 });
   const at = (minor) => ({ ...shippedManifest, capabilityApi: { major: 1, minor } });
@@ -12080,16 +12077,16 @@ console.log("ruleset 0.128.0 disease stages regression checks passed");
   const magical = [...creatures.values()].flatMap((one) =>
     one.actions.filter((each) => each.qualities?.includes("magical")),
   );
-  // Eight more since 0.143.0: the creatures that magically teleport.
-  // And three legendary actions since 0.144.0: Heal Self, Shimmering Shield and the kraken's Lightning Storm.
-  // And Channel Negative Energy since 0.149.0, and Whirlwind of Sand since 0.150.0.
-  // And the ten Change Shape actions since 0.194.0.
-  // And Arcane Hand's three since 0.275.0, and the darkmantle's Darkness Aura, the stone golem's Slow and the
-  // lamia's Intoxicating Touch since 0.296.0, the sea hag's Death Glare since 0.303.0, and the nightmare's
-  // Ethereal Stride and the phase spider's Ethereal Jaunt since 0.304.0, and the androsphinx's three roars since 0.305.0.
-  // And the Feather Token's whip since 0.325.0, and the Dancing Sword's four swords since 0.343.0.
-  // And the night hag's and succubus's Etherealness and the oni's two Change Shapes since 0.400.0.
-  // And the mummies' glares, the vampire's charm (in both shapes) and the lich's gaze since 0.430.0.
+  // Eight more: the creatures that magically teleport.
+  // And three legendary actions: Heal Self, Shimmering Shield and the kraken's Lightning Storm.
+  // And Channel Negative Energy, and Whirlwind of Sand.
+  // And the ten Change Shape actions.
+  // And Arcane Hand's three, and the darkmantle's Darkness Aura, the stone golem's Slow and the
+  // lamia's Intoxicating Touch, the sea hag's Death Glare, and the nightmare's
+  // Ethereal Stride and the phase spider's Ethereal Jaunt, and the androsphinx's three roars.
+  // And the Feather Token's whip, and the Dancing Sword's four swords.
+  // And the night hag's and succubus's Etherealness and the oni's two Change Shapes.
+  // And the mummies' glares, the vampire's charm (in both shapes) and the lich's gaze.
   assert.equal(magical.length, 70);
   for (const [creature, id] of [
     ["unicorn", "healing_touch"],
@@ -12099,7 +12096,7 @@ console.log("ruleset 0.128.0 disease stages regression checks passed");
   ])
     assert.deepEqual(action(creature, id).qualities, ["magical"], `${creature} ${id}`);
   // Another's magic is not the action's own: the bearded devil's glaive closes with "magical healing".
-  // A glaive it holds, tagged held (0.133.0).
+  // A glaive it holds, tagged held.
   assert.deepEqual(action("bearded-devil", "glaive").qualities, ["held"]);
   assert.equal(action("giant-rat-diseased", "bite").qualities, undefined);
   // Its damage is no magic weapon's.
@@ -12123,7 +12120,7 @@ console.log("ruleset 0.128.0 disease stages regression checks passed");
 }
 console.log("ruleset 0.129.0 magic monster actions regression checks passed");
 
-// 0.130.0 (Capability API 1.263): auras, and conditions kept on all fight.
+// Capability API 1.263: auras, and conditions kept on all fight.
 {
   assert.deepEqual(RULESET_AURAS_MIN, { major: 1, minor: 263 });
   const at = (minor) => ({ ...shippedManifest, capabilityApi: { major: 1, minor } });
@@ -12202,7 +12199,7 @@ console.log("ruleset 0.129.0 magic monster actions regression checks passed");
 }
 console.log("ruleset 0.130.0 auras regression checks passed");
 
-// 0.131.0 (Capability API 1.264): conditions that decide their holder's turn, a save spent an action on.
+// Capability API 1.264: conditions that decide their holder's turn, a save spent an action on.
 {
   assert.deepEqual(RULESET_BEHAVIOR_MIN, { major: 1, minor: 264 });
   const at = (minor) => ({ ...shippedManifest, capabilityApi: { major: 1, minor } });
@@ -12225,12 +12222,11 @@ console.log("ruleset 0.130.0 auras regression checks passed");
   assert.deepEqual(conditions.get("turned"), {
     condition: "turned",
     effects: ["cannot-react"],
-    // keepsOut since 0.133.0.
     behavior: { only: ["move", "dash", "escape"], onlyWhenStuck: ["dodge"], moves: "away", keepsOut: 30 },
     endsWhen: ["damaged"],
   });
   assert.deepEqual(conditions.get("fear_cone_fleeing").behavior, conditions.get("turned").behavior);
-  // fear_fleeing grew its drops in 0.133.0, checked there.
+  // fear_fleeing's drops are checked with 0.133.0.
   assert.deepEqual(conditions.get("commanded_approach").behavior, { only: ["move"], moves: "toward" });
   assert.deepEqual(conditions.get("commanded_flee").behavior, { only: ["move", "dash"], moves: "away" });
   assert.deepEqual(conditions.get("commanded_halt").behavior, { only: [] });
@@ -12276,7 +12272,7 @@ console.log("ruleset 0.130.0 auras regression checks passed");
     const mechanics = features.get(id).mechanics;
     assert.equal(mechanics.usesOf, "Channel Divinity", id);
     assert.deepEqual(mechanics.targetTypes, { is: { types } }, id);
-    // Destroy Undead's destroysUpTo on Turn Undead since 0.133.0, checked there.
+    // Destroy Undead's destroysUpTo on Turn Undead is checked with 0.133.0.
     assert.deepEqual(
       mechanics.applies.map(({ destroysUpTo: _, ...one }) => one),
       [{ condition: "turned", duration: { rounds: 10 } }],
@@ -12317,7 +12313,7 @@ console.log("ruleset 0.130.0 auras regression checks passed");
 }
 console.log("ruleset 0.131.0 forced behavior regression checks passed");
 
-// 0.132.0 (Capability API 1.265): auras that need senses, harm on the holder's turn, or ask a save.
+// Capability API 1.265: auras that need senses, harm on the holder's turn, or ask a save.
 {
   assert.deepEqual(RULESET_AURA_TURNS_MIN, { major: 1, minor: 265 });
   const at = (minor) => ({ ...shippedManifest, capabilityApi: { major: 1, minor } });
@@ -12379,7 +12375,7 @@ console.log("ruleset 0.131.0 forced behavior regression checks passed");
 }
 console.log("ruleset 0.132.0 aura turns regression checks passed");
 
-// 0.133.0 (Capability API 1.266): dropping what is held, keep-out rings, saves out of sight, Destroy Undead.
+// Capability API 1.266: dropping what is held, keep-out rings, saves out of sight, Destroy Undead.
 {
   assert.deepEqual(RULESET_DROPS_MIN, { major: 1, minor: 266 });
   const at = (minor) => ({ ...shippedManifest, capabilityApi: { major: 1, minor } });
@@ -12403,7 +12399,7 @@ console.log("ruleset 0.132.0 aura turns regression checks passed");
   assert.ok(parsedAsset.items.tags.some((tag) => tag.id === "held"));
   assert.deepEqual(
     spells.get("fear").mechanics.applies.map((one) => [one.condition, one.saveEnds]),
-    // The fleeing ends with the fright since 0.134.0.
+    // The fleeing ends with the fright.
     [
       ["frightened", { save: "wis_save", at: "turn-end", unseen: true }],
       ["fear_fleeing", undefined],
@@ -12473,7 +12469,7 @@ console.log("ruleset 0.132.0 aura turns regression checks passed");
 }
 console.log("ruleset 0.133.0 drops regression checks passed");
 
-// 0.134.0 (Capability API 1.267): any one sense, targets near each other, growing areas, more uses, held shields.
+// Capability API 1.267: any one sense, targets near each other, growing areas, more uses, held shields.
 {
   assert.deepEqual(RULESET_SPREAD_MIN, { major: 1, minor: 267 });
   const at = (minor) => ({ ...shippedManifest, capabilityApi: { major: 1, minor } });
@@ -12578,7 +12574,7 @@ console.log("ruleset 0.133.0 drops regression checks passed");
 }
 console.log("ruleset 0.134.0 spread regression checks passed");
 
-// 0.135.0 (Capability API 1.268): averting the eyes, a save failed by 5, auras by who they reach.
+// Capability API 1.268: averting the eyes, a save failed by 5, auras by who they reach.
 {
   assert.deepEqual(RULESET_GAZES_MIN, { major: 1, minor: 268 });
   const at = (minor) => ({ ...shippedManifest, capabilityApi: { major: 1, minor } });
@@ -12649,7 +12645,7 @@ console.log("ruleset 0.134.0 spread regression checks passed");
 }
 console.log("ruleset 0.135.0 gazes regression checks passed");
 
-// 0.136.0 (Capability API 1.269): staffs cast at their holder's numbers, more charges for more.
+// Capability API 1.269: staffs cast at their holder's numbers, more charges for more.
 {
   assert.deepEqual(RULESET_STAFFS_MIN, { major: 1, minor: 269 });
   const at = (minor) => ({ ...shippedManifest, capabilityApi: { major: 1, minor } });
@@ -12657,7 +12653,7 @@ console.log("ruleset 0.135.0 gazes regression checks passed");
     JSON.parse(shippedCatalogSources.get("catalogs/magic_items.json")).entries.map((entry) => [entry.id, entry.item]),
   );
   const menu = (id) => [
-    // The first use is named since 0.138.0.
+    // The first use is named.
     [items.get(id).use.label, items.get(id).use.charges],
     ...(items.get(id).moreUses ?? []).map((more) => [more.label, more.use.charges]),
   ];
@@ -12676,17 +12672,15 @@ console.log("ruleset 0.135.0 gazes regression checks passed");
   assert.deepEqual(menu("staff-of-charming"), [
     ["Charm Person", 1],
     ["Command", 1],
-    // 0.415.0.
     ["Comprehend Languages", 1],
   ]);
   assert.deepEqual(menu("wand-of-binding"), [
     ["Hold Person", 2],
     ["Hold Monster", 5],
   ]);
-  // Levitate joined it in 0.256.0.
+  // Levitate among them.
   assert.equal(menu("staff-of-power").length, 9);
-  // Dispel Magic joined it in 0.218.0; Passwall, Plane Shift and the three free spells in 0.256.0; Conjure
-  // Elemental in 0.260.0; Telekinesis in 0.265.0.
+  // Dispel Magic, Passwall, Plane Shift and the three free spells, Conjure Elemental and Telekinesis among them.
   assert.equal(menu("staff-of-the-magi").length, 15);
   const power = items.get("staff-of-power");
   const fireball = power.moreUses.find((more) => more.label === "Fireball").use;
@@ -12705,8 +12699,8 @@ console.log("ruleset 0.135.0 gazes regression checks passed");
   assert.deepEqual(items.get("wand-of-magic-missiles").use.chargeStep, { max: 6, targets: 1 });
   assert.deepEqual(items.get("ring-of-the-ram").use.chargeStep, { max: 2, amount: { dice: "2d10" }, push: 5 });
   assert.deepEqual(items.get("staff-of-fire").charges.breaksOn, { die: 20, atMost: 1 });
-  // The Staff of Power and the Magi get charges back on a 20 since 0.138.0.
-  // The staffs of charming and the woodlands become a quarterstaff on a 1 since 0.139.0.
+  // The Staff of Power and the Magi get charges back on a 20.
+  // The staffs of charming and the woodlands become a quarterstaff on a 1.
   const missile = JSON.parse(shippedCatalogSources.get("catalogs/spells.json")).entries.find(
     (entry) => entry.id === "magic-missile",
   );
@@ -12732,7 +12726,7 @@ console.log("ruleset 0.135.0 gazes regression checks passed");
 }
 console.log("ruleset 0.136.0 staffs regression checks passed");
 
-// 0.137.0 (Capability API 1.270): Antipathy/Sympathy's chosen kind, auras by kind or sight, far-off saves.
+// Capability API 1.270: Antipathy/Sympathy's chosen kind, auras by kind or sight, far-off saves.
 {
   assert.deepEqual(RULESET_KIND_CHOICE_MIN, { major: 1, minor: 270 });
   const at = (minor) => ({ ...shippedManifest, capabilityApi: { major: 1, minor } });
@@ -12762,7 +12756,7 @@ console.log("ruleset 0.136.0 staffs regression checks passed");
     ["antipathy_frightened", "antipathy_repelled"],
   );
   assert.deepEqual(conditions.get("antipathy_repelled").behavior, { moves: "away" });
-  // Kept in reach since 0.141.0.
+  // Kept in reach.
   assert.deepEqual(conditions.get("sympathy_drawn").behavior, { moves: "toward", keepsIn: 5 });
   const tags = new Set(parsedAsset.combat.creatureTypes.tags.map((tag) => tag.id));
   for (const id of ["vampire", "red_dragon", "goblinoid", "golem", "hag"]) assert.ok(tags.has(id), id);
@@ -12770,7 +12764,7 @@ console.log("ruleset 0.136.0 staffs regression checks passed");
   assert.ok(creatures.get("goblin").creature.tags.includes("goblinoid"));
   assert.ok(creatures.get("vampire").creature.tags.includes("vampire"));
   assert.equal(creatures.get("half-red-dragon-veteran").creature.tags?.includes("red_dragon") ?? false, false);
-  // The scroll names its kind since 0.141.0.
+  // The scroll names its kind.
   assert.equal(
     JSON.parse(shippedCatalogSources.get("catalogs/magic_items.json")).entries.find(
       (entry) => entry.id === "spell-scroll-antipathysympathy-antipathy",
@@ -12796,7 +12790,7 @@ console.log("ruleset 0.136.0 staffs regression checks passed");
 }
 console.log("ruleset 0.137.0 kinds regression checks passed");
 
-// 0.138.0 (Capability API 1.271): first uses named, sheet values on a use, more push, charges back.
+// Capability API 1.271: first uses named, sheet values on a use, more push, charges back.
 {
   assert.deepEqual(RULESET_STAFF_EXTRAS_MIN, { major: 1, minor: 271 });
   const at = (minor) => ({ ...shippedManifest, capabilityApi: { major: 1, minor } });
@@ -12823,7 +12817,7 @@ console.log("ruleset 0.137.0 kinds regression checks passed");
     healing.moreUses.map((more) => more.use.amountAdd),
     [undefined, mod],
   );
-  // A scroll adds its reader's modifier (0.138.1).
+  // A scroll adds its reader's modifier.
   assert.deepEqual(items.get("spell-scroll-cure-wounds").use.amountAdd, mod);
   assert.equal(items.get("spell-scroll-heal").use?.amountAdd, undefined);
   assert.equal(items.get("staff-of-fire").use.label, "Burning Hands");
@@ -12836,7 +12830,7 @@ console.log("ruleset 0.137.0 kinds regression checks passed");
   });
   assert.deepEqual(items.get("staff-of-power").charges.breaksOn, {
     die: 20,
-    // Becomes a +2 quarterstaff on a 1 since 0.139.0.
+    // Becomes a +2 quarterstaff on a 1.
     atMost: 1,
     becomes: "magic_items/quarterstaff-2",
     regains: { atLeast: 20, amount: { dice: "1d8+2" } },
@@ -12852,7 +12846,7 @@ console.log("ruleset 0.137.0 kinds regression checks passed");
     assert.throws(() => assertRulesetSheetHooks(at(446), parsedAsset, sources), message);
   };
   broken((all) => (all.get("staff-of-fire").moreUses[0].use.label = "Fireball"), /its own label/u);
-  // Since 0.311.0 a lone use may be named too (the Mace of Terror's Terror).
+  // A lone use may be named too (the Mace of Terror's Terror).
   broken((all) => (all.get("wand-of-web").use.label = "x".repeat(61)), /up to 60 characters/u);
   broken((all) => (all.get("staff-of-healing").use.amountAdd = { field: "no_such_field" }), /amountAdd is one/u);
   broken((all) => delete all.get("staff-of-healing").moreUses[1].use.amount, /amountAdd is one/u);
@@ -12862,7 +12856,7 @@ console.log("ruleset 0.137.0 kinds regression checks passed");
 }
 console.log("ruleset 0.138.0 staff extras regression checks passed");
 
-// 0.139.0 (Capability API 1.272): a staff that becomes another item on its last charge.
+// Capability API 1.272: a staff that becomes another item on its last charge.
 {
   assert.deepEqual(RULESET_ITEM_BECOMES_MIN, { major: 1, minor: 272 });
   const at = (minor) => ({ ...shippedManifest, capabilityApi: { major: 1, minor } });
@@ -12888,7 +12882,7 @@ console.log("ruleset 0.138.0 staff extras regression checks passed");
 }
 console.log("ruleset 0.139.0 item becomes regression checks passed");
 
-// 0.140.0 (Capability API 1.273): charges spent on a weapon's hit.
+// Capability API 1.273: charges spent on a weapon's hit.
 {
   assert.deepEqual(RULESET_HIT_SPENDS_MIN, { major: 1, minor: 273 });
   const at = (minor) => ({ ...shippedManifest, capabilityApi: { major: 1, minor } });
@@ -12927,7 +12921,7 @@ console.log("ruleset 0.139.0 item becomes regression checks passed");
 }
 console.log("ruleset 0.140.0 hit spends regression checks passed");
 
-// 0.141.0 (Capability API 1.274): numbers fixed off whoever put a condition on.
+// Capability API 1.274: numbers fixed off whoever put a condition on.
 {
   assert.deepEqual(RULESET_APPLIED_VALUES_MIN, { major: 1, minor: 274 });
   const at = (minor) => ({ ...shippedManifest, capabilityApi: { major: 1, minor } });
@@ -12972,7 +12966,7 @@ console.log("ruleset 0.140.0 hit spends regression checks passed");
 }
 console.log("ruleset 0.141.0 applied values regression checks passed");
 
-// 0.142.0 (Capability API 1.275): conditions held off rather than ended.
+// Capability API 1.275: conditions held off rather than ended.
 {
   assert.deepEqual(RULESET_HELD_OFF_MIN, { major: 1, minor: 275 });
   const at = (minor) => ({ ...shippedManifest, capabilityApi: { major: 1, minor } });
@@ -13027,18 +13021,18 @@ console.log("ruleset 0.141.0 applied values regression checks passed");
     "antipathy_repelled",
     "fear_fleeing",
     "fear_cone_fleeing",
-    // Symbol's flight from the glyph since 0.240.0.
+    // Symbol's flight from the glyph.
     "symbol_fleeing",
     "charmed",
     "charmed_by_person",
     "charmed_by_creature",
     "dominated",
     "hypnotized",
-    // Geas since 0.265.0.
+    // Geas.
     "geased",
   ];
   assert.deepEqual(conditions.get("calmed"), { condition: "calmed", suppresses: held });
-  // Its source's whole side, and its endings, since 0.145.0.
+  // Its source's whole side, and its endings.
   assert.deepEqual(conditions.get("calmed_indifferent"), {
     condition: "calmed_indifferent",
     effects: ["cannot-target-source-side"],
@@ -13087,7 +13081,7 @@ console.log("ruleset 0.141.0 applied values regression checks passed");
 }
 console.log("ruleset 0.142.0 held off regression checks passed");
 
-// 0.143.0 (Capability API 1.276): teleports.
+// Capability API 1.276: teleports.
 {
   assert.deepEqual(RULESET_TELEPORT_MIN, { major: 1, minor: 276 });
   const at = (minor) => ({ ...shippedManifest, capabilityApi: { major: 1, minor } });
@@ -13120,7 +13114,7 @@ console.log("ruleset 0.142.0 held off regression checks passed");
     kind: "utility",
     budget: "action",
     casts: "spells",
-    // Its smoke since 0.153.0.
+    // Its smoke.
     teleport: { distance: 500, carries: 1, carriesWithin: 5, smoke: { light: true, dispersed: true } },
     charges: 1,
   });
@@ -13163,7 +13157,7 @@ console.log("ruleset 0.142.0 held off regression checks passed");
 }
 console.log("ruleset 0.143.0 teleport regression checks passed");
 
-// 0.144.0 (Capability API 1.277): Mindless Rage, a fifth condition beside Rage's four.
+// Capability API 1.277: Mindless Rage, a fifth condition beside Rage's four.
 {
   assert.deepEqual(RULESET_MORE_APPLIES_MIN, { major: 1, minor: 277 });
   const at = (minor) => ({ ...shippedManifest, capabilityApi: { major: 1, minor } });
@@ -13202,7 +13196,7 @@ console.log("ruleset 0.143.0 teleport regression checks passed");
   sources.set("catalogs/features.json", JSON.stringify(doc));
   assert.throws(() => assertRulesetSheetHooks(at(446), parsedAsset, sources), /more than 6/u);
 }
-// 0.144.0: legendary actions that only point at another action are that action, bought with points.
+// Legendary actions that only point at another action are that action, bought with points.
 {
   const creatures = new Map(
     JSON.parse(shippedCatalogSources.get("catalogs/creatures.json")).entries.map((entry) => [entry.id, entry.creature]),
@@ -13221,7 +13215,7 @@ console.log("ruleset 0.143.0 teleport regression checks passed");
   assert.deepEqual(bought("tarrasque"), [
     ["attack", 1],
     ["attack_tail", 1],
-    // Its Move since 0.150.0, and the vampire's.
+    // Its Move, and the vampire's.
     ["move", 1],
     ["chomp", 2],
     ["chomp_swallow", 2],
@@ -13251,7 +13245,7 @@ console.log("ruleset 0.143.0 teleport regression checks passed");
 }
 console.log("ruleset 0.144.0 more applies regression checks passed");
 
-// 0.145.0 (Capability API 1.278): Calm Emotions in full.
+// Capability API 1.278: Calm Emotions in full.
 {
   assert.deepEqual(RULESET_CALM_MIN, { major: 1, minor: 278 });
   const at = (minor) => ({ ...shippedManifest, capabilityApi: { major: 1, minor } });
@@ -13282,7 +13276,7 @@ console.log("ruleset 0.144.0 more applies regression checks passed");
 }
 console.log("ruleset 0.145.0 calm regression checks passed");
 
-// 0.146.0 (Capability API 1.279): the unicorn leaves the fight with the allies it sees.
+// Capability API 1.279: the unicorn leaves the fight with the allies it sees.
 {
   assert.deepEqual(RULESET_TELEPORT_EXTRAS_MIN, { major: 1, minor: 279 });
   const at = (minor) => ({ ...shippedManifest, capabilityApi: { major: 1, minor } });
@@ -13304,7 +13298,7 @@ console.log("ruleset 0.145.0 calm regression checks passed");
   const items = new Map(
     JSON.parse(shippedCatalogSources.get("catalogs/magic_items.json")).entries.map((entry) => [entry.id, entry]),
   );
-  // The Cape left its smoke out until 0.153.0 brought a light one.
+  // The Cape's smoke is a light one.
   assert.deepEqual(items.get("cape-of-the-mountebank").item.use.teleport.smoke, { light: true, dispersed: true });
   assert.doesNotThrow(() => assertRulesetSheetHooks(at(749), ...shippedUpTo(749)));
   assert.throws(() => assertRulesetSheetHooks(at(278), ...shippedUpTo(279)), /1\.279/u);
@@ -13327,7 +13321,7 @@ console.log("ruleset 0.145.0 calm regression checks passed");
 }
 console.log("ruleset 0.146.0 teleport leave regression checks passed");
 
-// 0.147.0 (Capability API 1.280): the blink dog bites before or after its teleport.
+// Capability API 1.280: the blink dog bites before or after its teleport.
 {
   assert.deepEqual(RULESET_TELEPORT_STRIKE_MIN, { major: 1, minor: 280 });
   const at = (minor) => ({ ...shippedManifest, capabilityApi: { major: 1, minor } });
@@ -13383,7 +13377,7 @@ console.log("ruleset 0.146.0 teleport leave regression checks passed");
 }
 console.log("ruleset 0.147.0 teleport strike regression checks passed");
 
-// 0.148.0 (Capability API 1.281): blows that heal their maker, and the Arcane Sword that stays.
+// Capability API 1.281: blows that heal their maker, and the Arcane Sword that stays.
 {
   assert.deepEqual(RULESET_DRAIN_MIN, { major: 1, minor: 281 });
   const at = (minor) => ({ ...shippedManifest, capabilityApi: { major: 1, minor } });
@@ -13445,7 +13439,7 @@ console.log("ruleset 0.147.0 teleport strike regression checks passed");
 }
 console.log("ruleset 0.148.0 drain regression checks passed");
 
-// 0.149.0 (Capability API 1.282): Channel Negative Energy around the mummy lord, and Eyebite's picks.
+// Capability API 1.282: Channel Negative Energy around the mummy lord, and Eyebite's picks.
 {
   assert.deepEqual(RULESET_AROUND_MIN, { major: 1, minor: 282 });
   const at = (minor) => ({ ...shippedManifest, capabilityApi: { major: 1, minor } });
@@ -13496,7 +13490,7 @@ console.log("ruleset 0.148.0 drain regression checks passed");
     [
       [{ condition: "slept", duration: { rounds: 10 } }],
       [
-        // Ending at a distance from 0.178.0.
+        // Ending at a distance.
         { condition: "frightened", duration: { rounds: 10 }, endsAway: { beyond: 55, unseen: true } },
         { condition: "fear_fleeing", duration: { rounds: 10 }, endsWith: "frightened" },
       ],
@@ -13523,16 +13517,16 @@ console.log("ruleset 0.148.0 drain regression checks passed");
 }
 console.log("ruleset 0.149.0 around regression checks passed");
 
-// 0.150.0 (Capability API 1.283): the tarrasque's, vampire's and mummy lord's legendary moves.
+// Capability API 1.283: the tarrasque's, vampire's and mummy lord's legendary moves.
 {
   assert.deepEqual(RULESET_LEGENDARY_MOVE_MIN, { major: 1, minor: 283 });
   const at = (minor) => ({ ...shippedManifest, capabilityApi: { major: 1, minor } });
   const creatures = new Map(
     JSON.parse(shippedCatalogSources.get("catalogs/creatures.json")).entries.map((entry) => [entry.id, entry.creature]),
   );
-  // Those that only move (Wing Attack moves after its buffet since 0.152.0).
+  // Those that only move (Wing Attack moves after its buffet).
   const moves = [...creatures].flatMap(([id, creature]) =>
-    // An orc's Aggressive (0.286.0) moves on its own turn, no legendary move.
+    // An orc's Aggressive moves on its own turn, no legendary move.
     creature.actions
       .filter((action) => action.move && !action.save && !action.move.toward)
       .map((action) => [id, action]),
@@ -13550,7 +13544,7 @@ console.log("ruleset 0.149.0 around regression checks passed");
       },
     ],
     ["tarrasque", { id: "move", name: "Move", budget: "action", move: { share: 0.5 }, signature: { cost: 1 } }],
-    // In bat form too, since 0.367.0.
+    // In bat form too.
     ...["vampire", "vampire-bat-form"].map((id) => [
       id,
       {
@@ -13577,12 +13571,12 @@ console.log("ruleset 0.149.0 around regression checks passed");
   bad((action) => (action.move.untouchable = false), /move is/u);
   bad((action) => (action.move.far = true), /move is/u);
   bad((action) => delete action.signature, /move is/u);
-  // (A move after damage is fine since 0.152.0; a teleport never.)
+  // (A move after damage is fine; a teleport never.)
   bad((action) => (action.teleport = { distance: 30 }), /move is/u);
 }
 console.log("ruleset 0.150.0 legendary move regression checks passed");
 
-// 0.151.0 (Capability API 1.284): the lich's Cantrip and the sphinxes' Cast a Spell.
+// Capability API 1.284: the lich's Cantrip and the sphinxes' Cast a Spell.
 {
   assert.deepEqual(RULESET_LEGENDARY_CAST_MIN, { major: 1, minor: 284 });
   const at = (minor) => ({ ...shippedManifest, capabilityApi: { major: 1, minor } });
@@ -13621,7 +13615,7 @@ console.log("ruleset 0.150.0 legendary move regression checks passed");
 }
 console.log("ruleset 0.151.0 legendary cast regression checks passed");
 
-// 0.152.0 (Capability API 1.285): the dragons' Wing Attack, a burst around them and then a flight.
+// Capability API 1.285: the dragons' Wing Attack, a burst around them and then a flight.
 {
   assert.deepEqual(RULESET_MOVE_AFTER_MIN, { major: 1, minor: 285 });
   const at = (minor) => ({ ...shippedManifest, capabilityApi: { major: 1, minor } });
@@ -13660,7 +13654,7 @@ console.log("ruleset 0.151.0 legendary cast regression checks passed");
 }
 console.log("ruleset 0.152.0 move after regression checks passed");
 
-// 0.153.0 (Capability API 1.286): the Cape's light smoke, and Gust of Wind blowing fog away.
+// Capability API 1.286: the Cape's light smoke, and Gust of Wind blowing fog away.
 {
   assert.deepEqual(RULESET_LIGHT_WIND_MIN, { major: 1, minor: 286 });
   const at = (minor) => ({ ...shippedManifest, capabilityApi: { major: 1, minor } });
@@ -13701,7 +13695,7 @@ console.log("ruleset 0.152.0 move after regression checks passed");
 }
 console.log("ruleset 0.153.0 light and wind regression checks passed");
 
-// 0.154.0 (Capability API 1.287): real Hide, Search and passive Perception, and the Detect legendary action.
+// Capability API 1.287: real Hide, Search and passive Perception, and the Detect legendary action.
 {
   assert.deepEqual(RULESET_HIDING_MIN, { major: 1, minor: 287 });
   const at = (minor) => ({ ...shippedManifest, capabilityApi: { major: 1, minor } });
@@ -13759,7 +13753,7 @@ console.log("ruleset 0.153.0 light and wind regression checks passed");
 }
 console.log("ruleset 0.154.0 hiding regression checks passed");
 
-// 0.155.0 (Capability API 1.288): Ready for real, a readied spell held by concentration.
+// Capability API 1.288: Ready for real, a readied spell held by concentration.
 {
   assert.deepEqual(RULESET_READYING_MIN, { major: 1, minor: 288 });
   const at = (minor) => ({ ...shippedManifest, capabilityApi: { major: 1, minor } });
@@ -13782,7 +13776,7 @@ console.log("ruleset 0.154.0 hiding regression checks passed");
 }
 console.log("ruleset 0.155.0 ready regression checks passed");
 
-// 0.156.0 (Capability API 1.289): Stinking Cloud blown away after a round of wind.
+// Capability API 1.289: Stinking Cloud blown away after a round of wind.
 {
   assert.deepEqual(RULESET_SLOW_WIND_MIN, { major: 1, minor: 289 });
   const at = (minor) => ({ ...shippedManifest, capabilityApi: { major: 1, minor } });
@@ -13807,7 +13801,7 @@ console.log("ruleset 0.155.0 ready regression checks passed");
 }
 console.log("ruleset 0.156.0 slow wind regression checks passed");
 
-// 0.157.0 (Capability API 1.290): Stealth and Perception changes on Hide and Search, passive advantage,
+// Capability API 1.290: Stealth and Perception changes on Hide and Search, passive advantage,
 // Cloak of Elvenkind's disadvantage on finding its wearer, and Pass without Trace.
 {
   assert.deepEqual(RULESET_LOOKING_MIN, { major: 1, minor: 290 });
@@ -13840,7 +13834,7 @@ console.log("ruleset 0.156.0 slow wind regression checks passed");
 }
 console.log("ruleset 0.157.0 looking regression checks passed");
 
-// 0.158.0 (Capability API 1.291): monsters' own ways of hiding and looking.
+// Capability API 1.291: monsters' own ways of hiding and looking.
 {
   assert.deepEqual(RULESET_CREATURE_LOOKING_MIN, { major: 1, minor: 291 });
   const at = (minor) => ({ ...shippedManifest, capabilityApi: { major: 1, minor } });
@@ -13902,7 +13896,7 @@ console.log("ruleset 0.157.0 looking regression checks passed");
 }
 console.log("ruleset 0.158.0 creature hiding regression checks passed");
 
-// 0.159.0 (Capability API 1.292): own ways of hiding and finding the hidden.
+// Capability API 1.292: own ways of hiding and finding the hidden.
 {
   assert.deepEqual(RULESET_OWN_HIDING_MIN, { major: 1, minor: 292 });
   const at = (minor) => ({ ...shippedManifest, capabilityApi: { major: 1, minor } });
@@ -13917,10 +13911,10 @@ console.log("ruleset 0.158.0 creature hiding regression checks passed");
   assert.deepEqual(own(features.get("ranger-hide-in-plain-sight")), {
     still: 10,
     stillWhile: { holds: "camouflaged", wall: true },
-  }); // the camouflage and the wall from 0.177.0
+  }); // the camouflage and the wall
   assert.deepEqual(own(features.get("thief-supreme-sneak")), { slow: "advantage" });
   assert.deepEqual(own(features.get("rogue-blindsense")), { aware: { within: 10, lostWith: ["deafened"] } });
-  assert.deepEqual(creatures.get("gelatinous-cube").creature.hiding, { starts: 15, surprises: true }); // surprising from 0.177.0
+  assert.deepEqual(creatures.get("gelatinous-cube").creature.hiding, { starts: 15, surprises: true });
   assert.equal([...creatures.values()].filter((entry) => entry.creature.hiding).length, 1);
   assert.doesNotThrow(() => assertRulesetSheetHooks(at(749), ...shippedUpTo(749)));
   assert.throws(() => assertRulesetSheetHooks(at(291), ...shippedUpTo(292)), /1\.292/u);
@@ -13971,7 +13965,7 @@ console.log("ruleset 0.158.0 creature hiding regression checks passed");
 }
 console.log("ruleset 0.159.0 own hiding regression checks passed");
 
-// 0.160.0 (Capability API 1.293): monsters' attack rolls by light.
+// Capability API 1.293: monsters' attack rolls by light.
 {
   assert.deepEqual(RULESET_ATTACK_MODES_MIN, { major: 1, minor: 293 });
   const at = (minor) => ({ ...shippedManifest, capabilityApi: { major: 1, minor } });
@@ -13981,11 +13975,11 @@ console.log("ruleset 0.159.0 own hiding regression checks passed");
   assert.deepEqual(creatures.get("drow").attackModes, [{ mode: "disadvantage", light: ["sunlight"] }]);
   assert.deepEqual(creatures.get("cloaker").attackModes, [{ mode: "disadvantage", light: ["bright"] }]);
   assert.equal(creatures.get("goblin").attackModes, undefined);
-  // 0.192.0: 16 Pack Tactics and 5 Blood Frenzy blocks, the kobold's beside its Sunlight Sensitivity;
-  // 0.261.0 the doppelganger's Ambusher; 0.262.0 the mimic's Grappler.
+  // 16 Pack Tactics and 5 Blood Frenzy blocks, the kobold's beside its Sunlight Sensitivity;
+  // the doppelganger's Ambusher; the mimic's Grappler.
   assert.equal([...creatures.values()].filter((creature) => creature.attackModes).length, 30);
   assert.doesNotThrow(() => assertRulesetSheetHooks(at(749), ...shippedUpTo(749)));
-  // The package as it stood at 1.293 already carries 0.161.0's darkness, which the check reads before the
+  // The package as it stood at 1.293 already carries the darkness (1.294), which the check reads before the
   // creatures, so below 1.293 either gate may speak first.
   assert.throws(() => assertRulesetSheetHooks(at(292), ...shippedUpTo(293)), /of 1\.29[34]/u);
   const bad = (edit) => {
@@ -14004,7 +13998,7 @@ console.log("ruleset 0.159.0 own hiding regression checks passed");
 }
 console.log("ruleset 0.160.0 attack modes regression checks passed");
 
-// 0.161.0 (Capability API 1.294): darkness, darkvision and light.
+// Capability API 1.294: darkness, darkvision and light.
 {
   assert.deepEqual(RULESET_DARKNESS_MIN, { major: 1, minor: 294 });
   const at = (minor) => ({ ...shippedManifest, capabilityApi: { major: 1, minor } });
@@ -14028,17 +14022,17 @@ console.log("ruleset 0.160.0 attack modes regression checks passed");
     new Map(JSON.parse(shippedCatalogSources.get(path)).entries.map((entry) => [entry.id, entry]));
   const spells = entries("catalogs/spells.json");
   assert.deepEqual(spells.get("light").mechanics.applies, [{ condition: "light_spell", duration: { rounds: 600 } }]);
-  // From 0.164.0 Daylight is a zone at a point (1.297).
+  // Daylight is a zone at a point (1.297).
   assert.equal(spells.get("daylight").mechanics.targets, "any");
   const equipment = entries("catalogs/equipment.json");
   const magic = entries("catalogs/magic_items.json");
   assert.deepEqual(equipment.get("lamp").item.carried.light, { bright: 15, dim: 30 });
   assert.deepEqual(equipment.get("candle").item.carried.light, { bright: 5, dim: 5 });
   assert.equal(equipment.get("lantern-bullseye").item.carried, undefined);
-  assert.deepEqual(magic.get("mace-of-disruption").item.worn.light, { bright: 20, dim: 20, magical: true }); // magical from 0.167.0
+  assert.deepEqual(magic.get("mace-of-disruption").item.worn.light, { bright: 20, dim: 20, magical: true });
   const creatures = entries("catalogs/creatures.json");
   assert.deepEqual(creatures.get("fire-elemental").creature.light, { bright: 30, dim: 30 });
-  // From 0.163.0 the magmin (unlit until it ignites) and the will-o'-wisp shed light too (1.296).
+  // The magmin (unlit until it ignites) and the will-o'-wisp shed light too (1.296).
   assert.equal(creatures.get("magmin").creature.unlit, true);
   assert.equal([...creatures.values()].filter((entry) => entry.creature.light).length, 6);
   assert.doesNotThrow(() => assertRulesetSheetHooks(at(749), ...shippedUpTo(749)));
@@ -14084,7 +14078,7 @@ console.log("ruleset 0.160.0 attack modes regression checks passed");
 }
 console.log("ruleset 0.161.0 darkness and light regression checks passed");
 
-// 0.162.0 (Capability API 1.295): putting a light out and lighting it again.
+// Capability API 1.295: putting a light out and lighting it again.
 {
   assert.deepEqual(RULESET_CARRIED_SWITCH_MIN, { major: 1, minor: 295 });
   const at = (minor) => ({ ...shippedManifest, capabilityApi: { major: 1, minor } });
@@ -14103,7 +14097,7 @@ console.log("ruleset 0.161.0 darkness and light regression checks passed");
     budget: "action",
   });
   assert.deepEqual(without(items.get("sun-blade").toggle, "onLabel", "offLabel"), { label: "Blade", budget: "bonus" });
-  assert.deepEqual(items.get("sun-blade").worn.light, { bright: 15, dim: 15, sunlight: true, magical: true }); // sunlight from 0.166.0, magical from 0.167.0
+  assert.deepEqual(items.get("sun-blade").worn.light, { bright: 15, dim: 15, sunlight: true, magical: true });
   assert.deepEqual(items.get("flame-tongue-longsword").worn.light, { bright: 40, dim: 40, magical: true });
   assert.equal(items.get("lamp").toggle, undefined);
   assert.doesNotThrow(() => assertRulesetSheetHooks(at(749), ...shippedUpTo(749)));
@@ -14117,7 +14111,7 @@ console.log("ruleset 0.161.0 darkness and light regression checks passed");
 }
 console.log("ruleset 0.162.0 light switch regression checks passed");
 
-// 0.163.0 (Capability API 1.296): lights monsters switch, and light an item sheds switched off.
+// Capability API 1.296: lights monsters switch, and light an item sheds switched off.
 {
   assert.deepEqual(RULESET_CREATURE_LIGHT_MIN, { major: 1, minor: 296 });
   const at = (minor) => ({ ...shippedManifest, capabilityApi: { major: 1, minor } });
@@ -14148,7 +14142,7 @@ console.log("ruleset 0.162.0 light switch regression checks passed");
       JSON.parse(shippedCatalogSources.get(path)).entries.map((entry) => [entry.id, entry.item]),
     ),
   );
-  assert.deepEqual(items.get("lantern-of-revealing").toggle.offLight, { bright: 0, dim: 5, magical: true }); // magical from 0.167.0
+  assert.deepEqual(items.get("lantern-of-revealing").toggle.offLight, { bright: 0, dim: 5, magical: true });
   assert.equal(items.get("gem-of-brightness").toggle.offLight, undefined);
   assert.doesNotThrow(() => assertRulesetSheetHooks(at(749), ...shippedUpTo(749)));
   assert.throws(() => assertRulesetSheetHooks(at(295), ...shippedUpTo(296)), /1\.296/u);
@@ -14182,7 +14176,7 @@ console.log("ruleset 0.162.0 light switch regression checks passed");
 }
 console.log("ruleset 0.163.0 creature light regression checks passed");
 
-// 0.164.0 (Capability API 1.297): light from zones, magical darkness ended, light that reveals.
+// Capability API 1.297: light from zones, magical darkness ended, light that reveals.
 {
   assert.deepEqual(RULESET_ZONE_LIGHT_MIN, { major: 1, minor: 297 });
   const at = (minor) => ({ ...shippedManifest, capabilityApi: { major: 1, minor } });
@@ -14192,7 +14186,7 @@ console.log("ruleset 0.163.0 creature light regression checks passed");
   const daylight = spells.get("daylight").mechanics;
   assert.deepEqual(daylight.area, { shape: "burst", size: 120 });
   assert.deepEqual(daylight.zone.lights, { bright: 60, dim: 60 });
-  assert.deepEqual(daylight.zone.dispelsDark, { upTo: 3, within: 60 }); // within from 0.167.0
+  assert.deepEqual(daylight.zone.dispelsDark, { upTo: 3, within: 60 });
   assert.equal(daylight.applies, undefined);
   assert.equal(spells.get("darkness").mechanics.zone.obscures.darkness, true);
   assert.ok(spells.get("darkness").mechanics.zone.obscures.pierced.includes("devils_sight"));
@@ -14236,7 +14230,7 @@ console.log("ruleset 0.163.0 creature light regression checks passed");
       .filter((entry) => entry.creature.senses?.devils_sight)
       .map((entry) => entry.id)
       .sort(),
-    // And the imp's forms (0.400.0).
+    // And the imp's forms.
     [
       "barbed-devil",
       "bearded-devil",
@@ -14271,7 +14265,7 @@ console.log("ruleset 0.163.0 creature light regression checks passed");
 }
 console.log("ruleset 0.164.0 zone light regression checks passed");
 
-// 0.165.0 (Capability API 1.297): the Pact Boon and the eldritch invocations.
+// Capability API 1.297: the Pact Boon and the eldritch invocations.
 {
   const features = new Map(
     JSON.parse(shippedCatalogSources.get("catalogs/features.json")).entries.map((entry) => [entry.id, entry]),
@@ -14355,11 +14349,11 @@ console.log("ruleset 0.164.0 zone light regression checks passed");
   assert.equal(
     kind("invocation").filter((entry) => entry.mechanics && !entry.mechanics?.cost && !entry.mechanics?.amends).length,
     15,
-  ); // amends from 0.170.0, One with Shadows from 0.171.0
+  ); // amends, One with Shadows
   assert.deepEqual(features.get("invocation-chains-of-carceri").mechanics.targetTypes, {
     is: { types: ["celestial", "fiend", "elemental"] },
   });
-  assert.equal(features.get("pact-of-the-chain").rows[1].values.name, "Find Familiar (Pact of the Chain)"); // one row since 0.425.0
+  assert.equal(features.get("pact-of-the-chain").rows[1].values.name, "Find Familiar (Pact of the Chain)"); // one row
   assert.deepEqual(features.get("pact-of-the-tome").grants.entries.choose, [
     { catalog: "spells", count: 3, filters: { level: 0 } },
   ]);
@@ -14376,7 +14370,7 @@ console.log("ruleset 0.164.0 zone light regression checks passed");
 }
 console.log("ruleset 0.165.0 eldritch invocations regression checks passed");
 
-// 0.166.0 (Capability API 1.298): sunlight, and a monster's own Invisibility.
+// Capability API 1.298: sunlight, and a monster's own Invisibility.
 {
   assert.deepEqual(RULESET_SUNLIGHT_MIN, { major: 1, minor: 298 });
   const at = (minor) => ({ ...shippedManifest, capabilityApi: { major: 1, minor } });
@@ -14395,7 +14389,7 @@ console.log("ruleset 0.165.0 eldritch invocations regression checks passed");
     )
     .map((entry) => entry.id)
     .sort();
-  // And the imp's and quasit's forms (0.400.0).
+  // And the imp's and quasit's forms.
   assert.deepEqual(vanishing, [
     "duergar",
     "green-hag",
@@ -14437,7 +14431,7 @@ console.log("ruleset 0.165.0 eldritch invocations regression checks passed");
 }
 console.log("ruleset 0.166.0 sunlight and invisibility regression checks passed");
 
-// 0.167.0 (Capability API 1.299): Darkness that puts out spell light, magical light, Daylight's reach.
+// Capability API 1.299: Darkness that puts out spell light, magical light, Daylight's reach.
 {
   assert.deepEqual(RULESET_DARK_AGAINST_LIGHT_MIN, { major: 1, minor: 299 });
   const at = (minor) => ({ ...shippedManifest, capabilityApi: { major: 1, minor } });
@@ -14499,7 +14493,7 @@ console.log("ruleset 0.166.0 sunlight and invisibility regression checks passed"
 }
 console.log("ruleset 0.167.0 darkness against light regression checks passed");
 
-// 0.168.0 (Capability API 1.300): a step every second slot level, and on what a condition gives.
+// Capability API 1.300: a step every second slot level, and on what a condition gives.
 {
   assert.deepEqual(RULESET_STEPS_EVERY_MIN, { major: 1, minor: 300 });
   const at = (minor) => ({ ...shippedManifest, capabilityApi: { major: 1, minor } });
@@ -14537,7 +14531,7 @@ console.log("ruleset 0.167.0 darkness against light regression checks passed");
 }
 console.log("ruleset 0.168.0 every second level regression checks passed");
 
-// 0.169.0 (Capability API 1.301): zones carried with their caster, and Dancing Lights' four lights.
+// Capability API 1.301: zones carried with their caster, and Dancing Lights' four lights.
 {
   assert.deepEqual(RULESET_CARRIED_ZONE_MIN, { major: 1, minor: 301 });
   const at = (minor) => ({ ...shippedManifest, capabilityApi: { major: 1, minor } });
@@ -14580,7 +14574,7 @@ console.log("ruleset 0.168.0 every second level regression checks passed");
 }
 console.log("ruleset 0.169.0 carried zones and Dancing Lights regression checks passed");
 
-// 0.170.0 (Capability API 1.302): invocations that change eldritch blast.
+// Capability API 1.302: invocations that change eldritch blast.
 {
   assert.deepEqual(RULESET_AMENDS_MIN, { major: 1, minor: 302 });
   const at = (minor) => ({ ...shippedManifest, capabilityApi: { major: 1, minor } });
@@ -14622,7 +14616,7 @@ console.log("ruleset 0.169.0 carried zones and Dancing Lights regression checks 
 }
 console.log("ruleset 0.170.0 eldritch blast amends regression checks passed");
 
-// 0.171.0 (Capability API 1.303): One with Shadows.
+// Capability API 1.303: One with Shadows.
 {
   assert.deepEqual(RULESET_SHADOWS_MIN, { major: 1, minor: 303 });
   const at = (minor) => ({ ...shippedManifest, capabilityApi: { major: 1, minor } });
@@ -14654,7 +14648,7 @@ console.log("ruleset 0.170.0 eldritch blast amends regression checks passed");
 }
 console.log("ruleset 0.171.0 One with Shadows regression checks passed");
 
-// 0.172.0 (Capability API 1.304): Chains of Carceri once a creature until a long rest.
+// Capability API 1.304: Chains of Carceri once a creature until a long rest.
 {
   assert.deepEqual(RULESET_ONCE_PER_TARGET_MIN, { major: 1, minor: 304 });
   const at = (minor) => ({ ...shippedManifest, capabilityApi: { major: 1, minor } });
@@ -14664,7 +14658,7 @@ console.log("ruleset 0.171.0 One with Shadows regression checks passed");
   assert.deepEqual(features.get("invocation-chains-of-carceri").mechanics.oncePerTarget, { until: "long" });
   assert.deepEqual(
     [...features.values()].filter((entry) => entry.mechanics?.oncePerTarget).map((entry) => entry.id),
-    // Intimidating Presence (0.222.0) spares only a creature that saved.
+    // Intimidating Presence spares only a creature that saved.
     ["invocation-chains-of-carceri", "path-of-the-berserker-intimidating-presence"],
   );
   assert.doesNotThrow(() => assertRulesetSheetHooks(at(749), ...shippedUpTo(749)));
@@ -14680,7 +14674,7 @@ console.log("ruleset 0.171.0 One with Shadows regression checks passed");
     sources.set("catalogs/features.json", JSON.stringify(parsed));
     assert.throws(() => assertRulesetSheetHooks(at(446), parsedAsset, sources), /oncePerTarget is/u);
   }
-  // Beside an area since 1.628 (0.295.0).
+  // Beside an area since 1.628.
   {
     const sources = new Map(shippedCatalogSources);
     const parsed = JSON.parse(sources.get("catalogs/features.json"));
@@ -14694,7 +14688,7 @@ console.log("ruleset 0.171.0 One with Shadows regression checks passed");
 }
 console.log("ruleset 0.172.0 Chains of Carceri once a creature regression checks passed");
 
-// 0.173.0 (Capability API 1.305): eldritch blast's beams, and darts and rays at one target or several.
+// Capability API 1.305: eldritch blast's beams, and darts and rays at one target or several.
 {
   assert.deepEqual(RULESET_TARGETS_SCALE_MIN, { major: 1, minor: 305 });
   const at = (minor) => ({ ...shippedManifest, capabilityApi: { major: 1, minor } });
@@ -14718,14 +14712,14 @@ console.log("ruleset 0.172.0 Chains of Carceri once a creature regression checks
     ],
   });
   const items = JSON.parse(shippedCatalogSources.get("catalogs/magic_items.json")).entries;
-  // From 0.176.0 (1.308) the scrolls of these and the wand of magic missiles carry them too.
+  // The scrolls of these and the wand of magic missiles carry them too (1.308).
   assert.deepEqual(
     items
       .filter((entry) => entry.item?.use?.targetsRepeat !== undefined || entry.item?.use?.targetsScale !== undefined)
       .map((entry) => entry.id)
       .sort(),
     [
-      // The Robe of Stars' stars since 0.289.0.
+      // The Robe of Stars' stars.
       "robe-of-stars",
       "spell-scroll-eldritch-blast",
       "spell-scroll-magic-missile",
@@ -14758,7 +14752,7 @@ console.log("ruleset 0.172.0 Chains of Carceri once a creature regression checks
 }
 console.log("ruleset 0.173.0 beams, darts and rays regression checks passed");
 
-// 0.174.0 (Capability API 1.306): the pact weapon, Lifedrinker and Thirsting Blade.
+// Capability API 1.306: the pact weapon, Lifedrinker and Thirsting Blade.
 {
   assert.deepEqual(RULESET_CONJURES_MIN, { major: 1, minor: 306 });
   const at = (minor) => ({ ...shippedManifest, capabilityApi: { major: 1, minor } });
@@ -14807,7 +14801,7 @@ console.log("ruleset 0.173.0 beams, darts and rays regression checks passed");
 }
 console.log("ruleset 0.174.0 pact weapon regression checks passed");
 
-// 0.175.0 (Capability API 1.307): monsters' concentration, Scare and Enlarge, the invisible stalker, Sunbeam's mote.
+// Capability API 1.307: monsters' concentration, Scare and Enlarge, the invisible stalker, Sunbeam's mote.
 {
   assert.deepEqual(RULESET_SELF_HELD_MIN, { major: 1, minor: 307 });
   const at = (minor) => ({ ...shippedManifest, capabilityApi: { major: 1, minor } });
@@ -14823,7 +14817,7 @@ console.log("ruleset 0.174.0 pact weapon regression checks passed");
     casts: ["spells"],
     uses: ["enlarge"],
   });
-  assert.deepEqual(vanish("will-o-wisp").applies[0].endsWhenHolder.uses, ["consume_life"]); // its Consume Life from 0.179.0
+  assert.deepEqual(vanish("will-o-wisp").applies[0].endsWhenHolder.uses, ["consume_life"]);
   assert.deepEqual(creatures.get("invisible-stalker").creature.keepsOn, ["invisible"]);
   const spells = new Map(
     JSON.parse(shippedCatalogSources.get("catalogs/spells.json")).entries.map((entry) => [entry.id, entry]),
@@ -14874,7 +14868,7 @@ console.log("ruleset 0.174.0 pact weapon regression checks passed");
 }
 console.log("ruleset 0.175.0 concentration and mote regression checks passed");
 
-// 0.176.0 (Capability API 1.308): thrown pact weapons, and beams, darts and rays on an item's use.
+// Capability API 1.308: thrown pact weapons, and beams, darts and rays on an item's use.
 {
   assert.deepEqual(RULESET_ITEM_BEAMS_MIN, { major: 1, minor: 308 });
   const at = (minor) => ({ ...shippedManifest, capabilityApi: { major: 1, minor } });
@@ -14923,7 +14917,7 @@ console.log("ruleset 0.175.0 concentration and mote regression checks passed");
 }
 console.log("ruleset 0.176.0 thrown pact weapons and item beams regression checks passed");
 
-// 0.177.0 (Capability API 1.309): Hide in Plain Sight's needs, Feral Senses, the cube's surprise, the ritual.
+// Capability API 1.309: Hide in Plain Sight's needs, Feral Senses, the cube's surprise, the ritual.
 {
   assert.deepEqual(RULESET_HIDING_NEEDS_MIN, { major: 1, minor: 309 });
   const at = (minor) => ({ ...shippedManifest, capabilityApi: { major: 1, minor } });
@@ -14974,7 +14968,7 @@ console.log("ruleset 0.176.0 thrown pact weapons and item beams regression check
 }
 console.log("ruleset 0.177.0 hiding needs and pact ritual regression checks passed");
 
-// 0.178.0 (Capability API 1.310): used again while concentrating, and Eyebite's panic ending at a distance.
+// Capability API 1.310: used again while concentrating, and Eyebite's panic ending at a distance.
 {
   assert.deepEqual(RULESET_REPEATS_MIN, { major: 1, minor: 310 });
   const at = (minor) => ({ ...shippedManifest, capabilityApi: { major: 1, minor } });
@@ -14985,9 +14979,9 @@ console.log("ruleset 0.177.0 hiding needs and pact ritual regression checks pass
   assert.deepEqual(spells.get("call-lightning").mechanics.repeats, { budget: "action" });
   assert.deepEqual(spells.get("heat-metal").mechanics.repeats, { budget: "bonus", sameTargets: true });
   for (const id of ["eyebite", "eyebite-panicked", "eyebite-sickened"])
-    assert.deepEqual(spells.get(id).mechanics.repeats, { budget: "action", notSaved: true, group: "eyebite" }, id); // group from 0.181.0
+    assert.deepEqual(spells.get(id).mechanics.repeats, { budget: "action", notSaved: true, group: "eyebite" }, id);
   assert.deepEqual(spells.get("eyebite-panicked").mechanics.applies[0].endsAway, { beyond: 55, unseen: true });
-  // Telekinesis since 0.265.0, Hunter's Mark since 0.284.0.
+  // Telekinesis, Hunter's Mark.
   assert.equal([...spells.values()].filter((entry) => entry.mechanics?.repeats).length, 8);
   assert.doesNotThrow(() => assertRulesetSheetHooks(at(749), ...shippedUpTo(749)));
   assert.throws(() => assertRulesetSheetHooks(at(309), ...shippedUpTo(310)), /1\.310/u);
@@ -15005,7 +14999,7 @@ console.log("ruleset 0.177.0 hiding needs and pact ritual regression checks pass
 }
 console.log("ruleset 0.178.0 repeats and endsAway regression checks passed");
 
-// 0.179.0 (Capability API 1.311): Consume Life, a scroll of Sunbeam's mote, the camouflage wearing off.
+// Capability API 1.311: Consume Life, a scroll of Sunbeam's mote, the camouflage wearing off.
 {
   assert.deepEqual(RULESET_LEFTOVERS_306_MIN, { major: 1, minor: 311 });
   const at = (minor) => ({ ...shippedManifest, capabilityApi: { major: 1, minor } });
@@ -15073,7 +15067,7 @@ console.log("ruleset 0.178.0 repeats and endsAway regression checks passed");
 }
 console.log("ruleset 0.179.0 leftovers of 1.307 and 1.309 regression checks passed");
 
-// 0.180.0 (Capability API 1.312): the Hammer of Thunderbolts hurled, its thunderclap and Giant's Bane.
+// Capability API 1.312: the Hammer of Thunderbolts hurled, its thunderclap and Giant's Bane.
 {
   assert.deepEqual(RULESET_THUNDERCLAP_MIN, { major: 1, minor: 312 });
   const at = (minor) => ({ ...shippedManifest, capabilityApi: { major: 1, minor } });
@@ -15120,7 +15114,7 @@ console.log("ruleset 0.179.0 leftovers of 1.307 and 1.309 regression checks pass
 }
 console.log("ruleset 0.180.0 Hammer of Thunderbolts regression checks passed");
 
-// 0.181.0 (Capability API 1.313): Maze, Expeditious Retreat, Eyebite's choices, capped scores, the hammer's binding.
+// Capability API 1.313: Maze, Expeditious Retreat, Eyebite's choices, capped scores, the hammer's binding.
 {
   assert.deepEqual(RULESET_LEFTOVERS_308_MIN, { major: 1, minor: 313 });
   const at = (minor) => ({ ...shippedManifest, capabilityApi: { major: 1, minor } });
@@ -15219,7 +15213,7 @@ console.log("ruleset 0.180.0 Hammer of Thunderbolts regression checks passed");
 }
 console.log("ruleset 0.181.0 Maze, Expeditious Retreat, Eyebite and capped scores regression checks passed");
 
-// 0.182.0 (Capability API 1.314): Resilient Sphere.
+// Capability API 1.314: Resilient Sphere.
 {
   assert.deepEqual(RULESET_SEALED_MIN, { major: 1, minor: 314 });
   const at = (minor) => ({ ...shippedManifest, capabilityApi: { major: 1, minor } });
@@ -15263,7 +15257,7 @@ console.log("ruleset 0.181.0 Maze, Expeditious Retreat, Eyebite and capped score
 }
 console.log("ruleset 0.182.0 Resilient Sphere regression checks passed");
 
-// 0.183.0 (Capability API 1.317): Legendary Resistance, and the Resilient Sphere scroll held to a size.
+// Capability API 1.317: Legendary Resistance, and the Resilient Sphere scroll held to a size.
 {
   assert.deepEqual(RULESET_LEGENDARY_RESISTANCE_MIN, { major: 1, minor: 317 });
   const at = (minor) => ({ ...shippedManifest, capabilityApi: { major: 1, minor } });
@@ -15307,7 +15301,7 @@ console.log("ruleset 0.182.0 Resilient Sphere regression checks passed");
 }
 console.log("ruleset 0.183.0 Legendary Resistance regression checks passed");
 
-// 0.184.0 (Capability API 1.337): a short rest spends hit dice, one entry per pool, with Song of Rest.
+// Capability API 1.337: a short rest spends hit dice, one entry per pool, with Song of Rest.
 {
   assert.deepEqual(RULESET_REST_DICE_MIN, { major: 1, minor: 335 });
   assert.deepEqual(RULESET_REST_DICE_LIST_MIN, { major: 1, minor: 337 });
@@ -15340,7 +15334,7 @@ console.log("ruleset 0.183.0 Legendary Resistance regression checks passed");
     parsedAsset.items.stats.find((stat) => stat.id === "song_of_rest_add"),
     { id: "song_of_rest_add", label: "Song of Rest die bonus", type: "number", min: 0, max: 10 },
   );
-  // 0.418.0's setColumn hop is 1.794's: the older minors read the sheet without it.
+  // The setColumn hop is 1.794's: the older minors read the sheet without it.
   const beforeSetColumn = structuredClone(parsedAsset);
   beforeSetColumn.sheet.migrations = beforeSetColumn.sheet.migrations.filter((hop) => hop.from < 4);
   beforeSetColumn.sheet.version = 4;
@@ -15370,7 +15364,7 @@ console.log("ruleset 0.183.0 Legendary Resistance regression checks passed");
 }
 console.log("ruleset 0.184.0 hit dice regression checks passed");
 
-// 0.185.0 (Capability API 1.786): who is drawn sneaking, and who kneels to cast. Art only.
+// Capability API 1.786: who is drawn sneaking, and who kneels to cast. Art only.
 {
   assert.deepEqual(RULESET_POSES_MIN, { major: 1, minor: 786 });
   const at = (minor) => ({ ...shippedManifest, capabilityApi: { major: 1, minor } });
@@ -15407,14 +15401,14 @@ console.log("ruleset 0.184.0 hit dice regression checks passed");
 }
 console.log("ruleset 0.185.0 poses regression checks passed");
 
-// 0.188.0: stat-block traits the Engine already reads. Magic Resistance on its 31 blocks, Charge, Pounce
+// Stat-block traits the Engine already reads. Magic Resistance on its 31 blocks, Charge, Pounce
 // and Trampling Charge on 21 attacks, Martial Advantage and Sneak Attack as riders, and the half-orc's
 // Savage Attacks as one more melee critical die.
 {
   const creatures = JSON.parse(shippedCatalogSources.get("catalogs/creatures.json")).entries;
   const creature = (id) => creatures.find((entry) => entry.id === id).creature;
   const resisting = creatures.filter((entry) => entry.creature.keepsOn?.includes("magic_resistance"));
-  // And the imp's and quasit's forms (0.400.0).
+  // And the imp's and quasit's forms.
   assert.equal(resisting.length, 38);
   const printing = creatures.filter((entry) =>
     entry.creature.traits?.some((trait) => trait.name === "Magic Resistance"),
@@ -15430,7 +15424,7 @@ console.log("ruleset 0.185.0 poses regression checks passed");
   const charging = creatures.flatMap((entry) =>
     entry.creature.actions.filter((action) => action.charge).map((action) => `${entry.id}/${action.id}`),
   );
-  // And the wereboar's charge in boar and hybrid form, its shapes since 0.297.0.
+  // And the wereboar's charge in boar and hybrid form, its shapes.
   assert.equal(charging.length, 27);
   assert.ok(
     charging.some((ref) => ref.startsWith("wereboar-boar-form/")),
@@ -15453,7 +15447,7 @@ console.log("ruleset 0.185.0 poses regression checks passed");
     atLeast: 20,
     save: { save: "str_save", difficulty: 13 },
     applies: [{ condition: "prone", duration: "instant" }],
-    // Since 0.261.0 (1.546): "the lion can make one bite attack against it as a bonus action".
+    // 1.546: "the lion can make one bite attack against it as a bonus action".
     then: { action: "bite", budget: "bonus", targetHolds: ["prone"] },
   });
   assert.deepEqual(creature("hobgoblin").riders, [
@@ -15483,7 +15477,7 @@ console.log("ruleset 0.185.0 poses regression checks passed");
 }
 console.log("ruleset 0.188.0 stat-block traits regression checks passed");
 
-// 0.192.0 (Capability API 1.393): Pack Tactics, Blood Frenzy, Colossus Slayer and Divine Strike.
+// Capability API 1.393: Pack Tactics, Blood Frenzy, Colossus Slayer and Divine Strike.
 {
   assert.deepEqual(RULESET_ATTACK_GATES_MIN, { major: 1, minor: 393 });
   const at = (minor) => ({ ...shippedManifest, capabilityApi: { major: 1, minor } });
@@ -18564,7 +18558,7 @@ function shippedUpToFresh(minor) {
   return [doc, sources];
 }
 
-// 0.193.0 (Capability API 1.394): summons from spells, scrolls and items.
+// Capability API 1.394: summons from spells, scrolls and items.
 {
   assert.deepEqual(RULESET_CATALOG_CALLS_MIN, { major: 1, minor: 394 });
   const at = (minor) => ({ ...shippedManifest, capabilityApi: { major: 1, minor } });
@@ -18576,7 +18570,7 @@ function shippedUpToFresh(minor) {
   assert.equal(animals.kind, "utility");
   assert.equal(animals.concentration, true);
   assert.equal(animals.calls.rounds, 600);
-  // Since 0.194.0 (1.402) each printed choice reads every beast of its challenge from the bestiary.
+  // Each printed choice reads every beast of its challenge from the bestiary (1.402).
   assert.deepEqual(
     animals.calls.options.map((one) => [one.from.filters.type, one.upTo.at, one.count.flat]),
     [
@@ -18588,7 +18582,7 @@ function shippedUpToFresh(minor) {
   );
   assert.equal(spells.get("conjure-woodland-beings").mechanics.calls.options.length, 4);
   assert.deepEqual(items.get("spell-scroll-conjure-animals").item.use.calls, animals.calls);
-  // Since 0.263.0 (1.556) the lions wait seven days, not a long rest.
+  // The lions wait seven days, not a long rest (1.556).
   assert.deepEqual(items.get("figurine-of-wondrous-power-golden-lions").item.charges, {
     max: 2,
     recharge: { rests: [], amount: "max", after: { days: 7 } },
@@ -18645,7 +18639,7 @@ function shippedUpToFresh(minor) {
 }
 console.log("ruleset 0.193.0 summons regression checks passed");
 
-// 0.193.0 (Capability API 1.395 and 1.396): ways of moving, and regeneration.
+// Capability API 1.395 and 1.396: ways of moving, and regeneration.
 {
   assert.deepEqual(RULESET_CONDITION_SPEEDS_MIN, { major: 1, minor: 395 });
   assert.deepEqual(RULESET_REGENERATES_MIN, { major: 1, minor: 396 });
@@ -18682,14 +18676,14 @@ console.log("ruleset 0.193.0 summons regression checks passed");
     stoppedBy: ["acid", "fire"],
     keepsUp: true,
   });
-  // Since 0.263.0 (1.555) sunlight and running water stop it too.
+  // Sunlight and running water stop it too (1.555).
   assert.deepEqual(creatures.get("vampire").creature.regenerates, {
     flat: 20,
     stoppedBy: ["radiant"],
     notAtZero: true,
     notIn: { light: ["sunlight"], terrain: ["running-water"] },
   });
-  // And the oni in its humanoid form (0.400.0).
+  // And the oni in its humanoid form.
   assert.equal([...creatures.values()].filter((entry) => entry.creature.regenerates).length, 8);
   assert.throws(() => assertRulesetSheetHooks(at(394), ...shippedUpTo(395)), /of 1\.395/u);
   assert.throws(() => assertRulesetSheetHooks(at(395), ...shippedUpTo(396)), /of 1\.396/u);
@@ -18726,7 +18720,7 @@ console.log("ruleset 0.193.0 summons regression checks passed");
 }
 console.log("ruleset 0.193.0 moving and regeneration regression checks passed");
 
-// 0.194.0 (Capability API 1.392, 1.400, 1.401 and 1.402): shape changes, hanging on, and calls read from the bestiary.
+// Capability API 1.392, 1.400, 1.401 and 1.402: shape changes, hanging on, and calls read from the bestiary.
 {
   assert.deepEqual(RULESET_SHAPES_MIN, { major: 1, minor: 392 });
   assert.deepEqual(RULESET_HANGS_ON_MIN, { major: 1, minor: 400 });
@@ -18763,9 +18757,9 @@ console.log("ruleset 0.193.0 moving and regeneration regression checks passed");
     label: "Undead Fortitude",
   });
   assert.deepEqual(creatures.get("boar").creature.hangsOn, { uses: 1, dealtAtMost: 7, label: "Relentless" });
-  // And the wereboar's two shapes (0.297.0), and every lycanthrope changing shape.
+  // And the wereboar's two shapes, and every lycanthrope changing shape.
   assert.equal([...creatures.values()].filter((entry) => entry.creature.hangsOn).length, 8);
-  // And the imp's, quasit's and oni's shapes and their forms (0.400.0).
+  // And the imp's, quasit's and oni's shapes and their forms.
   assert.equal(
     [...creatures.values()].filter((entry) => (entry.creature.actions ?? []).some((one) => one.forms)).length,
     38,
@@ -18836,12 +18830,12 @@ console.log("ruleset 0.193.0 moving and regeneration regression checks passed");
 }
 console.log("ruleset 0.194.0 shapes and hanging on regression checks passed");
 
-// 0.195.0 (Capability API 1.403): holds by size, swallows and engulfing.
+// Capability API 1.403: holds by size, swallows and engulfing.
 {
   assert.deepEqual(RULESET_TARGET_SIZES_MIN, { major: 1, minor: 403 });
   const at = (minor) => ({ ...shippedManifest, capabilityApi: { major: 1, minor } });
   const condition = (id) => parsedAsset.combat.conditions.find((one) => one.condition === id);
-  // Since 0.197.0 one for each swallower, with how it lets its prey out (1.405).
+  // One for each swallower, with how it lets its prey out (1.405).
   assert.deepEqual(condition("swallowed_behir").harms, { at: "source-turn-start", dice: "6d6", type: "acid" });
   assert.equal(condition("swallowed_behir").endsWhenSourceDown, true);
   assert.deepEqual(condition("engulfed_mound").harms.save, { save: "con_save", difficulty: 14 });
@@ -18910,7 +18904,7 @@ console.log("ruleset 0.194.0 shapes and hanging on regression checks passed");
 }
 console.log("ruleset 0.195.0 swallows, engulfing and holds by size regression checks passed");
 
-// 0.196.0 (Capability API 1.404 and 1.405): Relentless Endurance, Relentless Rage and the better of two forms.
+// Capability API 1.404 and 1.405: Relentless Endurance, Relentless Rage and the better of two forms.
 {
   assert.deepEqual(RULESET_HANGS_BY_ROW_MIN, { major: 1, minor: 404 });
   assert.deepEqual(RULESET_BETTER_OF_MIN, { major: 1, minor: 405 });
@@ -18969,7 +18963,7 @@ console.log("ruleset 0.195.0 swallows, engulfing and holds by size regression ch
 }
 console.log("ruleset 0.196.0 Relentless Endurance, Relentless Rage and better-of shapes regression checks passed");
 
-// 0.197.0 (Capability API 1.405): regurgitating, climbing out, room inside, aimed at a size, all-hit riders.
+// Capability API 1.405: regurgitating, climbing out, room inside, aimed at a size, all-hit riders.
 {
   assert.deepEqual(RULESET_SWALLOWING_MIN, { major: 1, minor: 405 });
   const at = (minor) => ({ ...shippedManifest, capabilityApi: { major: 1, minor } });
@@ -18991,7 +18985,9 @@ console.log("ruleset 0.196.0 Relentless Endurance, Relentless Rage and better-of
   const action = (creature, id) => creatures.get(creature).actions.find((one) => one.id === id);
   assert.deepEqual(action("behir", "constrict").targetTypes, { is: { upToSize: "large" } });
   assert.deepEqual(action("couatl", "constrict").targetTypes, { is: { upToSize: "medium" } });
-  assert.equal([...creatures.values()].flatMap((one) => one.actions).filter((one) => one.targetTypes).length, 15); // the ghost's Possession since 0.305.0, the harpy's song since 0.313.0, 0.399.0's bursts, 0.400.0's succubus, 0.430.0's vampire (both shapes) and dryad charms
+  // The ghost's Possession, the harpy's song, the bursts, the succubus, and the vampire (both shapes) and dryad
+  // charms.
+  assert.equal([...creatures.values()].flatMap((one) => one.actions).filter((one) => one.targetTypes).length, 15);
   assert.deepEqual(action("gelatinous-cube", "engulf").engulf.room, { of: 4, takes: { large: 4 } });
   assert.deepEqual(action("shambling-mound", "multiattack").allHit, {
     targetIs: { upToSize: "medium" },
@@ -19054,7 +19050,7 @@ console.log("ruleset 0.196.0 Relentless Endurance, Relentless Rage and better-of
 }
 console.log("ruleset 0.197.0 regurgitating, climbing out and room inside regression checks passed");
 
-// 0.198.0 (Capability API 1.406): Barkskin and Mage Armor, floors under defense.
+// Capability API 1.406: Barkskin and Mage Armor, floors under defense.
 {
   assert.deepEqual(RULESET_DEFENSE_FLOOR_MIN, { major: 1, minor: 406 });
   const at = (minor) => ({ ...shippedManifest, capabilityApi: { major: 1, minor } });
@@ -19109,7 +19105,7 @@ console.log("ruleset 0.197.0 regurgitating, climbing out and room inside regress
 }
 console.log("ruleset 0.198.0 Barkskin and Mage Armor regression checks passed");
 
-// 0.199.0 (Capability API 1.407): the kraken's swallow, pulling creatures out, the rug of smothering.
+// Capability API 1.407: the kraken's swallow, pulling creatures out, the rug of smothering.
 {
   assert.deepEqual(RULESET_PULLS_MIN, { major: 1, minor: 407 });
   const at = (minor) => ({ ...shippedManifest, capabilityApi: { major: 1, minor } });
@@ -19213,7 +19209,7 @@ console.log(
   "ruleset 0.199.0 the kraken's swallow, pulling creatures out and the rug of smothering regression checks passed",
 );
 
-// 0.200.0 (Capability API 1.408): the halfling's Lucky.
+// Capability API 1.408: the halfling's Lucky.
 {
   assert.deepEqual(RULESET_REROLLS_FACE_MIN, { major: 1, minor: 408 });
   const at = (minor) => ({ ...shippedManifest, capabilityApi: { major: 1, minor } });
@@ -19242,7 +19238,7 @@ console.log(
 }
 console.log("ruleset 0.200.0 Lucky regression checks passed");
 
-// 0.201.0 (Capability API 1.409): Warding Bond.
+// Capability API 1.409: Warding Bond.
 {
   assert.deepEqual(RULESET_COPIES_HARM_MIN, { major: 1, minor: 409 });
   const at = (minor) => ({ ...shippedManifest, capabilityApi: { major: 1, minor } });
@@ -19265,7 +19261,7 @@ console.log("ruleset 0.200.0 Lucky regression checks passed");
 }
 console.log("ruleset 0.201.0 Warding Bond regression checks passed");
 
-// 0.202.0 (Capability API 1.410): Arcane Recovery and Natural Recovery.
+// Capability API 1.410: Arcane Recovery and Natural Recovery.
 {
   assert.deepEqual(RULESET_RECOVERS_MIN, { major: 1, minor: 410 });
   const at = (minor) => ({ ...shippedManifest, capabilityApi: { major: 1, minor } });
@@ -19318,7 +19314,7 @@ console.log("ruleset 0.201.0 Warding Bond regression checks passed");
 }
 console.log("ruleset 0.202.0 Arcane Recovery and Natural Recovery regression checks passed");
 
-// 0.203.0 (Capability API 1.411): Font of Inspiration, Superior Inspiration and Perfect Self.
+// Capability API 1.411: Font of Inspiration, Superior Inspiration and Perfect Self.
 {
   assert.deepEqual(RULESET_TEXTS_MIN, { major: 1, minor: 411 });
   const at = (minor) => ({ ...shippedManifest, capabilityApi: { major: 1, minor } });
@@ -19404,7 +19400,7 @@ console.log("ruleset 0.202.0 Arcane Recovery and Natural Recovery regression che
 }
 console.log("ruleset 0.203.0 Font of Inspiration, Superior Inspiration and Perfect Self regression checks passed");
 
-// 0.204.0 (Capability API 1.412): Dark One's Blessing.
+// Capability API 1.412: Dark One's Blessing.
 {
   assert.deepEqual(RULESET_FELLS_GRANT_MIN, { major: 1, minor: 412 });
   const at = (minor) => ({ ...shippedManifest, capabilityApi: { major: 1, minor } });
@@ -19444,7 +19440,7 @@ console.log("ruleset 0.203.0 Font of Inspiration, Superior Inspiration and Perfe
 }
 console.log("ruleset 0.204.0 Dark One's Blessing regression checks passed");
 
-// 0.205.0 (Capability API 1.413): Deflect Missiles and Slow Fall.
+// Capability API 1.413: Deflect Missiles and Slow Fall.
 {
   assert.deepEqual(RULESET_LESSENED_MIN, { major: 1, minor: 413 });
   const at = (minor) => ({ ...shippedManifest, capabilityApi: { major: 1, minor } });
@@ -19469,7 +19465,7 @@ console.log("ruleset 0.204.0 Dark One's Blessing regression checks passed");
   const features = new Map(
     JSON.parse(shippedCatalogSources.get("catalogs/features.json")).entries.map((entry) => [entry.id, entry]),
   );
-  // Only a ranged weapon attack since 0.431.0.
+  // Only a ranged weapon attack.
   assert.deepEqual(features.get("monk-deflect-missiles").mechanics.reaction, {
     on: "hit",
     blow: "ranged",
@@ -19493,7 +19489,7 @@ console.log("ruleset 0.204.0 Dark One's Blessing regression checks passed");
 }
 console.log("ruleset 0.205.0 Deflect Missiles and Slow Fall regression checks passed");
 
-// 0.206.0 (Capability API 1.414): Sculpt Spells, Potent Cantrip and Empowered Evocation.
+// Capability API 1.414: Sculpt Spells, Potent Cantrip and Empowered Evocation.
 {
   assert.deepEqual(RULESET_BY_FILTER_MIN, { major: 1, minor: 414 });
   const at = (minor) => ({ ...shippedManifest, capabilityApi: { major: 1, minor } });
@@ -19536,7 +19532,7 @@ console.log("ruleset 0.205.0 Deflect Missiles and Slow Fall regression checks pa
 }
 console.log("ruleset 0.206.0 Sculpt Spells, Potent Cantrip and Empowered Evocation regression checks passed");
 
-// 0.207.0 (Capability API 1.415): Overchannel and Supreme Healing.
+// Capability API 1.415: Overchannel and Supreme Healing.
 {
   assert.deepEqual(RULESET_MAXIMIZED_MIN, { major: 1, minor: 415 });
   const at = (minor) => ({ ...shippedManifest, capabilityApi: { major: 1, minor } });
@@ -19559,7 +19555,7 @@ console.log("ruleset 0.206.0 Sculpt Spells, Potent Cantrip and Empowered Evocati
     max: 20,
     recharge: "long",
     tally: true,
-  }); // tallied since 0.427.0
+  });
   assert.deepEqual(features.get("life-domain-supreme-healing").mechanics, {
     kind: "utility",
     amends: [{ catalogs: ["spells"], maxHeal: true }],
@@ -19587,7 +19583,7 @@ console.log("ruleset 0.206.0 Sculpt Spells, Potent Cantrip and Empowered Evocati
 }
 console.log("ruleset 0.207.0 Overchannel and Supreme Healing regression checks passed");
 
-// 0.208.0 (Capability API 1.416): Deflect Missiles' catch and throw back.
+// Capability API 1.416: Deflect Missiles' catch and throw back.
 {
   assert.deepEqual(RULESET_CAUGHT_MIN, { major: 1, minor: 416 });
   const at = (minor) => ({ ...shippedManifest, capabilityApi: { major: 1, minor } });
@@ -19653,7 +19649,7 @@ console.log("ruleset 0.207.0 Overchannel and Supreme Healing regression checks p
 }
 console.log("ruleset 0.208.0 Deflect Missiles catch and throw back regression checks passed");
 
-// 0.209.0 (Capability API 1.417): Elusive, Danger Sense and Primal Champion.
+// Capability API 1.417: Elusive, Danger Sense and Primal Champion.
 {
   assert.deepEqual(RULESET_UNSEEN_MIN, { major: 1, minor: 417 });
   const at = (minor) => ({ ...shippedManifest, capabilityApi: { major: 1, minor } });
@@ -19720,7 +19716,7 @@ console.log("ruleset 0.208.0 Deflect Missiles catch and throw back regression ch
 }
 console.log("ruleset 0.209.0 Elusive, Danger Sense and Primal Champion regression checks passed");
 
-// 0.210.0 (Capability API 1.418 and 1.419): Reliable Talent, Indomitable Might, Jack of All Trades and Remarkable Athlete.
+// Capability API 1.418 and 1.419: Reliable Talent, Indomitable Might, Jack of All Trades and Remarkable Athlete.
 {
   assert.deepEqual(RULESET_CHECK_FLOOR_MIN, { major: 1, minor: 418 });
   const at = (minor) => ({ ...shippedManifest, capabilityApi: { major: 1, minor } });
@@ -19862,7 +19858,7 @@ console.log(
   "ruleset 0.210.0 Reliable Talent, Indomitable Might, Jack of All Trades and Remarkable Athlete regression checks passed",
 );
 
-// 0.211.0: item 21's features that need no new Engine key.
+// Item 21's features that need no new Engine key.
 {
   const features = new Map(
     JSON.parse(shippedCatalogSources.get("catalogs/features.json")).entries.map((entry) => [entry.id, entry]),
@@ -19954,11 +19950,11 @@ console.log(
 }
 console.log("ruleset 0.211.0 item 21 features regression checks passed");
 
-// 0.212.0: Fiendish Resilience, past which a magic weapon or a silvered one gets and a spell doesn't.
+// Fiendish Resilience, past which a magic weapon or a silvered one gets and a spell doesn't.
 {
   const catalog = (file) => JSON.parse(shippedCatalogSources.get(`catalogs/${file}.json`)).entries;
   const features = new Map(catalog("features").map((entry) => [entry.id, entry]));
-  // Each damage type's choice carries the words; the feature's own row holds none since 0.428.0.
+  // Each damage type's choice carries the words; the feature's own row holds none.
   assert.equal(
     features.get("the-fiend-fiendish-resilience-fire").rows[0].values.resist,
     "fire except magic_weapon silvered",
@@ -19980,7 +19976,7 @@ console.log("ruleset 0.211.0 item 21 features regression checks passed");
   const qualities = actions.map((one) => one.damage?.qualities ?? []);
   assert.ok(qualities.filter((one) => one.includes("magic_weapon")).length >= 18);
   assert.ok(qualities.every((one) => !one.includes("magic_weapon") || one.includes("magical")));
-  // 0.253.0: the Magic Weapon spell applies its own magic_weapon condition, no item tag.
+  // The Magic Weapon spell applies its own magic_weapon condition, no item tag.
   assert.ok(
     catalog("spells").every(
       (entry) => entry.id === "magic-weapon" || !JSON.stringify(entry.mechanics ?? {}).includes("magic_weapon"),
@@ -19989,7 +19985,7 @@ console.log("ruleset 0.211.0 item 21 features regression checks passed");
 }
 console.log("ruleset 0.212.0 Fiendish Resilience regression checks passed");
 
-// 0.213.0 (Capability API 1.421): Disciple of Life and Blessed Healer.
+// Capability API 1.421: Disciple of Life and Blessed Healer.
 {
   assert.deepEqual(RULESET_HEAL_ADD_MIN, { major: 1, minor: 421 });
   const at = (minor) => ({ ...shippedManifest, capabilityApi: { major: 1, minor } });
@@ -20024,7 +20020,7 @@ console.log("ruleset 0.212.0 Fiendish Resilience regression checks passed");
 }
 console.log("ruleset 0.213.0 Disciple of Life and Blessed Healer regression checks passed");
 
-// 0.214.0 (Capability API 1.422): Retaliation, Giant Killer and Stand Against the Tide.
+// Capability API 1.422: Retaliation, Giant Killer and Stand Against the Tide.
 {
   assert.deepEqual(RULESET_STRIKES_BACK_MIN, { major: 1, minor: 422 });
   const at = (minor) => ({ ...shippedManifest, capabilityApi: { major: 1, minor } });
@@ -20085,7 +20081,7 @@ console.log("ruleset 0.213.0 Disciple of Life and Blessed Healer regression chec
 }
 console.log("ruleset 0.214.0 Retaliation, Giant Killer and Stand Against the Tide regression checks passed");
 
-// 0.215.0 (Capability API 1.423): Sanctuary and Nature's Sanctuary.
+// Capability API 1.423: Sanctuary and Nature's Sanctuary.
 {
   assert.deepEqual(RULESET_SANCTUARY_MIN, { major: 1, minor: 423 });
   const at = (minor) => ({ ...shippedManifest, capabilityApi: { major: 1, minor } });
@@ -20145,7 +20141,7 @@ console.log("ruleset 0.214.0 Retaliation, Giant Killer and Stand Against the Tid
 }
 console.log("ruleset 0.215.0 Sanctuary and Nature's Sanctuary regression checks passed");
 
-// 0.216.0 (Capability API 1.424): Dispel Magic and Cleansing Touch.
+// Capability API 1.424: Dispel Magic and Cleansing Touch.
 {
   assert.deepEqual(RULESET_ENDS_SPELLS_MIN, { major: 1, minor: 424 });
   const at = (minor) => ({ ...shippedManifest, capabilityApi: { major: 1, minor } });
@@ -20157,11 +20153,11 @@ console.log("ruleset 0.215.0 Sanctuary and Nature's Sanctuary regression checks 
     catalogs: ["spells"],
     upTo: "paid",
     above: { check: { abilityModFromField: "spellcasting_ability" }, dc: 10 },
-    // On a lasting area too since 0.218.0.
+    // On a lasting area too.
     zones: true,
   });
   const touch = entries("features").get("paladin-cleansing-touch");
-  // Picked since 0.218.0.
+  // Picked.
   assert.deepEqual(touch.mechanics, {
     kind: "utility",
     targets: "ally",
@@ -20207,7 +20203,7 @@ console.log("ruleset 0.215.0 Sanctuary and Nature's Sanctuary regression checks 
 }
 console.log("ruleset 0.216.0 Dispel Magic and Cleansing Touch regression checks passed");
 
-// 0.217.0 (Capability API 1.425 and 1.426): Tranquility, and Sanctuary in full.
+// Capability API 1.425 and 1.426: Tranquility, and Sanctuary in full.
 {
   assert.deepEqual(RULESET_REACHES_FOES_MIN, { major: 1, minor: 425 });
   assert.deepEqual(RULESET_REST_PUTS_MIN, { major: 1, minor: 426 });
@@ -20224,7 +20220,7 @@ console.log("ruleset 0.216.0 Dispel Magic and Cleansing Touch regression checks 
   });
   const long = parsedAsset.rests.find((one) => one.id === "long");
   assert.deepEqual(long.puts, [{ condition: "tranquility", when: { value: { derived: "tranquility" }, atLeast: 1 } }]);
-  // And Wish's stress since 0.368.0.
+  // And Wish's stress.
   assert.deepEqual(long.clear.conditions, ["tranquility", "wish_stressed", "strength_drained"]);
   assert.equal(parsedAsset.sheet.derived.at(-94).id, "tranquility", "new derived values go at the end");
   assert.ok(
@@ -20282,7 +20278,7 @@ console.log("ruleset 0.216.0 Dispel Magic and Cleansing Touch regression checks 
 }
 console.log("ruleset 0.217.0 Tranquility and Sanctuary in full regression checks passed");
 
-// 0.218.0 (Capability API 1.427): Dispel Magic in full, and Cleansing Touch's pick.
+// Capability API 1.427: Dispel Magic in full, and Cleansing Touch's pick.
 {
   assert.deepEqual(RULESET_DISPELS_MORE_MIN, { major: 1, minor: 427 });
   const at = (minor) => ({ ...shippedManifest, capabilityApi: { major: 1, minor } });
@@ -20359,7 +20355,7 @@ console.log("ruleset 0.217.0 Tranquility and Sanctuary in full regression checks
 }
 console.log("ruleset 0.218.0 Dispel Magic in full and Cleansing Touch's pick regression checks passed");
 
-// 0.219.0 (Capability API 1.428): Volley, Whirlwind Attack and Horde Breaker.
+// Capability API 1.428: Volley, Whirlwind Attack and Horde Breaker.
 {
   assert.deepEqual(RULESET_AREA_STRIKES_MIN, { major: 1, minor: 428 });
   const at = (minor) => ({ ...shippedManifest, capabilityApi: { major: 1, minor } });
@@ -20424,7 +20420,7 @@ console.log("ruleset 0.218.0 Dispel Magic in full and Cleansing Touch's pick reg
 }
 console.log("ruleset 0.219.0 Volley, Whirlwind Attack and Horde Breaker regression checks passed");
 
-// 0.220.0 (Capability API 1.429): Foe Slayer, Elemental Affinity and Natural Explorer.
+// Capability API 1.429: Foe Slayer, Elemental Affinity and Natural Explorer.
 {
   assert.deepEqual(RULESET_SHEET_CHOICES_MIN, { major: 1, minor: 429 });
   const at = (minor) => ({ ...shippedManifest, capabilityApi: { major: 1, minor } });
@@ -20438,7 +20434,7 @@ console.log("ruleset 0.219.0 Volley, Whirlwind Attack and Horde Breaker regressi
   );
   const choices = parsedAsset.sheet.builder.steps.find((one) => one.id === "class_choices");
   assert.deepEqual(
-    // On a step of their own since 0.404.0.
+    // On a step of their own.
     ["favored_enemies", "favored_terrain", "draconic_damage_type"].map((id) => [
       choices.fields.includes(id),
       true,
@@ -20514,7 +20510,7 @@ console.log("ruleset 0.219.0 Volley, Whirlwind Attack and Horde Breaker regressi
 }
 console.log("ruleset 0.220.0 Foe Slayer, Elemental Affinity and Natural Explorer regression checks passed");
 
-// 0.221.0 (Capability API 1.430): Escape the Horde and Multiattack Defense.
+// Capability API 1.430: Escape the Horde and Multiattack Defense.
 {
   assert.deepEqual(RULESET_DEFENSE_AFTER_HIT_MIN, { major: 1, minor: 430 });
   const at = (minor) => ({ ...shippedManifest, capabilityApi: { major: 1, minor } });
@@ -20589,7 +20585,7 @@ console.log("ruleset 0.220.0 Foe Slayer, Elemental Affinity and Natural Explorer
 }
 console.log("ruleset 0.221.0 Escape the Horde and Multiattack Defense regression checks passed");
 
-// 0.222.0 (Capability API 1.432): Land's Stride and Unarmored Movement on walls and water.
+// Capability API 1.432: Land's Stride and Unarmored Movement on walls and water.
 {
   assert.deepEqual(RULESET_HARD_GROUND_MIN, { major: 1, minor: 432 });
   const at = (minor) => ({ ...shippedManifest, capabilityApi: { major: 1, minor } });
@@ -20638,7 +20634,7 @@ console.log("ruleset 0.221.0 Escape the Horde and Multiattack Defense regression
   editing((doc) => (doc.combat.levels.find((one) => one.runsAcross).runsAcross = 1), /runsAcross is true/u);
 }
 console.log("ruleset 0.222.0 Land's Stride and Unarmored Movement regression checks passed");
-// 0.223.0 (Capability API 1.431 and 1.433): Intimidating Presence.
+// Capability API 1.431 and 1.433: Intimidating Presence.
 {
   assert.deepEqual(
     [RULESET_SUSTAINS_MIN, RULESET_AWAY_OR_UNSEEN_MIN],
@@ -20694,7 +20690,7 @@ console.log("ruleset 0.222.0 Land's Stride and Unarmored Movement regression che
 }
 console.log("ruleset 0.223.0 Intimidating Presence regression checks passed");
 
-// 0.224.0 (Capability API 1.434): Sorcerous Restoration.
+// Capability API 1.434: Sorcerous Restoration.
 {
   assert.deepEqual(RULESET_REST_ROW_MIN, { major: 1, minor: 434 });
   const at = (minor) => ({ ...shippedManifest, capabilityApi: { major: 1, minor } });
@@ -20733,7 +20729,7 @@ console.log("ruleset 0.223.0 Intimidating Presence regression checks passed");
 }
 console.log("ruleset 0.224.0 Sorcerous Restoration regression checks passed");
 
-// 0.225.0 (Capability API 1.435): Beast Spells and Archdruid.
+// Capability API 1.435: Beast Spells and Archdruid.
 {
   assert.deepEqual(RULESET_SHAPE_KEEPS_MIN, { major: 1, minor: 435 });
   const at = (minor) => ({ ...shippedManifest, capabilityApi: { major: 1, minor } });
@@ -20800,7 +20796,7 @@ console.log("ruleset 0.224.0 Sorcerous Restoration regression checks passed");
 }
 console.log("ruleset 0.225.0 Beast Spells and Archdruid regression checks passed");
 
-// 0.226.0 (Capability API 1.436): Rage ends on an idle turn, and Persistent Rage.
+// Capability API 1.436: Rage ends on an idle turn, and Persistent Rage.
 {
   assert.deepEqual(RULESET_ENDS_IDLE_MIN, { major: 1, minor: 436 });
   const at = (minor) => ({ ...shippedManifest, capabilityApi: { major: 1, minor } });
@@ -20835,7 +20831,7 @@ console.log("ruleset 0.225.0 Beast Spells and Archdruid regression checks passed
 }
 console.log("ruleset 0.226.0 Rage idle ending and Persistent Rage regression checks passed");
 
-// 0.227.0 (Capability API 1.438): Beast Spells and Archdruid reach only druid spells, and Rage stops
+// Capability API 1.438: Beast Spells and Archdruid reach only druid spells, and Rage stops
 // casting and concentrating and ends when the barbarian goes down.
 {
   assert.deepEqual(
@@ -20899,7 +20895,7 @@ console.log("ruleset 0.226.0 Rage idle ending and Persistent Rage regression che
 }
 console.log("ruleset 0.227.0 druid-only Beast Spells and Archdruid, and Rage's limits regression checks passed");
 
-// 0.228.0 (Capability API 1.439): Divine Sense finds celestials, fiends and undead within 60 feet that are
+// Capability API 1.439: Divine Sense finds celestials, fiends and undead within 60 feet that are
 // not behind total cover until the end of the paladin's next turn.
 {
   assert.deepEqual(RULESET_AWARE_OF_MIN, { major: 1, minor: 439 });
@@ -20958,7 +20954,7 @@ console.log("ruleset 0.227.0 druid-only Beast Spells and Archdruid, and Rage's l
 }
 console.log("ruleset 0.228.0 Divine Sense regression checks passed");
 
-// 0.229.0 (Capability API 1.440): Rage ends when the barbarian is knocked unconscious, by Sleep too.
+// Capability API 1.440: Rage ends when the barbarian is knocked unconscious, by Sleep too.
 {
   assert.deepEqual(RULESET_ENDS_ON_GAIN_MIN, { major: 1, minor: 440 });
   const at = (minor) => ({ ...shippedManifest, capabilityApi: { major: 1, minor } });
@@ -20987,7 +20983,7 @@ console.log("ruleset 0.228.0 Divine Sense regression checks passed");
 }
 console.log("ruleset 0.229.0 Rage ends when knocked unconscious regression checks passed");
 
-// 0.230.0 (Capability API 1.442): the caster picks what Lesser Restoration ends, and the Class
+// Capability API 1.442: the caster picks what Lesser Restoration ends, and the Class
 // features step takes up to 40 picks.
 {
   assert.deepEqual(RULESET_ENDS_CHOSEN_MIN, { major: 1, minor: 442 });
@@ -21022,7 +21018,7 @@ console.log("ruleset 0.229.0 Rage ends when knocked unconscious regression check
 }
 console.log("ruleset 0.230.0 picked Lesser Restoration and 40 feature picks regression checks passed");
 
-// 0.231.0 (Capability API 1.443, 1.444): Divine Intervention on a percentile roll, and Primeval Awareness
+// Capability API 1.443, 1.444: Divine Intervention on a percentile roll, and Primeval Awareness
 // sensing only presence.
 {
   assert.deepEqual(
@@ -21117,7 +21113,7 @@ console.log("ruleset 0.230.0 picked Lesser Restoration and 40 feature picks regr
 }
 console.log("ruleset 0.231.0 Divine Intervention and Primeval Awareness regression checks passed");
 
-// 0.232.0 (Capability API 1.445): Divine Intervention back after seven days of game time.
+// Capability API 1.445: Divine Intervention back after seven days of game time.
 {
   assert.deepEqual(RULESET_TIMED_RECHARGE_MIN, { major: 1, minor: 445 });
   const at = (minor) => ({ ...shippedManifest, capabilityApi: { major: 1, minor } });
@@ -21156,7 +21152,7 @@ console.log("ruleset 0.231.0 Divine Intervention and Primeval Awareness regressi
 }
 console.log("ruleset 0.232.0 Divine Intervention after seven days regression checks passed");
 
-// 0.233.0 (Capability API 1.446): demons and mephits summon.
+// Capability API 1.446: demons and mephits summon.
 {
   assert.deepEqual(RULESET_CREATURE_CALL_OPTIONS_MIN, { major: 1, minor: 446 });
   const at = (minor) => ({ ...shippedManifest, capabilityApi: { major: 1, minor } });
@@ -21223,7 +21219,7 @@ console.log("ruleset 0.232.0 Divine Intervention after seven days regression che
 }
 console.log("ruleset 0.233.0 Summon Demon and Summon Mephits regression checks passed");
 
-// 0.234.0 (Capability API 1.447, 1.448): Primeval Awareness a minute per slot level, and 6 miles in favored terrain.
+// Capability API 1.447, 1.448: Primeval Awareness a minute per slot level, and 6 miles in favored terrain.
 {
   assert.deepEqual(
     [RULESET_DURATION_PER_STEP_MIN, RULESET_APPLIES_ONE_OF_MIN],
@@ -21283,7 +21279,7 @@ console.log("ruleset 0.233.0 Summon Demon and Summon Mephits regression checks p
 }
 console.log("ruleset 0.234.0 Primeval Awareness in full regression checks passed");
 
-// 0.235.0 (Capability API 1.449): a summoner sends its summons away.
+// Capability API 1.449: a summoner sends its summons away.
 {
   assert.deepEqual(RULESET_CALLS_DISMISSIBLE_MIN, { major: 1, minor: 449 });
   assert.ok(shippedManifest.capabilityApi.minor >= 449);
@@ -21315,7 +21311,7 @@ console.log("ruleset 0.234.0 Primeval Awareness in full regression checks passed
 }
 console.log("ruleset 0.235.0 dismissing summons regression checks passed");
 
-// 0.236.0 (Capability API 1.450): Divine Word.
+// Capability API 1.450: Divine Word.
 {
   assert.deepEqual(RULESET_HEALTH_TIERS_MIN, { major: 1, minor: 450 });
   assert.ok(shippedManifest.capabilityApi.minor >= 450);
@@ -21376,7 +21372,7 @@ console.log("ruleset 0.235.0 dismissing summons regression checks passed");
 }
 console.log("ruleset 0.236.0 Divine Word regression checks passed");
 
-// 0.237.0 (Capability API 1.451): Glyph of Warding's explosive runes.
+// Capability API 1.451: Glyph of Warding's explosive runes.
 {
   assert.deepEqual(RULESET_GLYPHS_MIN, { major: 1, minor: 451 });
   assert.ok(shippedManifest.capabilityApi.minor >= 451);
@@ -21403,16 +21399,16 @@ console.log("ruleset 0.236.0 Divine Word regression checks passed");
     amount: { dice: "5d8" },
     perCostStep: { dice: "1d8" },
     qualities: ["magical"],
-    // The spell glyph rides on the spell's own entry since 0.239.0.
+    // The spell glyph rides on the spell's own entry.
     zone: {
       rounds: 1000,
       triggers: [],
       detonates: { entered: true, within: 20, stores: true },
-      // Hidden and outlasting since 0.240.0.
+      // Hidden and outlasting.
       hidden: { check: "investigation" },
       outlasts: true,
     },
-    // An hour to cast: set up before a fight only since 0.241.0.
+    // An hour to cast: set up before a fight only.
     beforeFight: true,
   });
   assert.throws(() => assertRulesetSheetHooks(at(450), ...shippedUpTo(451)), /detonates entered or within, of 1\.451/u);
@@ -21435,7 +21431,7 @@ console.log("ruleset 0.236.0 Divine Word regression checks passed");
 }
 console.log("ruleset 0.237.0 Glyph of Warding regression checks passed");
 
-// 0.238.0 (Capability API 1.452): Magic Circle and Hallow keep the five kinds out.
+// Capability API 1.452: Magic Circle and Hallow keep the five kinds out.
 {
   assert.deepEqual(RULESET_KEEPS_OUT_MIN, { major: 1, minor: 452 });
   assert.ok(shippedManifest.capabilityApi.minor >= 452);
@@ -21451,7 +21447,7 @@ console.log("ruleset 0.237.0 Glyph of Warding regression checks passed");
     "antipathy_frightened",
     "fear_fleeing",
     "fear_cone_fleeing",
-    // Possession too since 0.307.0.
+    // Possession too.
     "possessed",
   ];
   const circles = spells.filter((one) => one.id.startsWith("magic-circle"));
@@ -21497,7 +21493,7 @@ console.log("ruleset 0.237.0 Glyph of Warding regression checks passed");
       keepsOut: { is: { types: kinds }, attacksInto: "disadvantage", cantGive },
       outlasts: true,
     },
-    // A minute to cast, ten rounds since 0.241.0.
+    // A minute to cast, ten rounds.
     castingRounds: 10,
   });
   const { cost: ___, components: ____, material: _h, ...hallow } = spells.find((one) => one.id === "hallow").mechanics;
@@ -21506,7 +21502,7 @@ console.log("ruleset 0.237.0 Glyph of Warding regression checks passed");
     range: 0,
     targets: "any",
     area: { shape: "burst", size: 60 },
-    // Freeing whoever steps in, and set up before a fight only, since 0.241.0.
+    // Freeing whoever steps in, and set up before a fight only.
     zone: {
       rounds: 1000,
       triggers: [],
@@ -21537,14 +21533,14 @@ console.log("ruleset 0.237.0 Glyph of Warding regression checks passed");
 }
 console.log("ruleset 0.238.0 Magic Circle and Hallow regression checks passed");
 
-// 0.239.0 (Capability API 1.453 and 1.454): Symbol, and Glyph of Warding's spell glyph.
+// Capability API 1.453 and 1.454: Symbol, and Glyph of Warding's spell glyph.
 {
   assert.deepEqual(RULESET_BECOMES_MIN, { major: 1, minor: 453 });
   assert.deepEqual(RULESET_STORES_MIN, { major: 1, minor: 454 });
   assert.ok(shippedManifest.capabilityApi.minor >= 454);
   const at = (minor) => ({ ...shippedManifest, capabilityApi: { major: 1, minor } });
   const spells = JSON.parse(shippedCatalogSources.get("catalogs/spells.json")).entries;
-  // Fear and Hopelessness joined in 0.240.0.
+  // Fear and Hopelessness are checked with 0.240.0.
   const symbols = spells.filter(
     (one) => one.id.startsWith("symbol") && !["symbol-fear", "symbol-hopelessness"].includes(one.id),
   );
@@ -21617,7 +21613,7 @@ console.log("ruleset 0.238.0 Magic Circle and Hallow regression checks passed");
 }
 console.log("ruleset 0.239.0 Symbol and spell glyph regression checks passed");
 
-// 0.240.0 (Capability API 1.455 to 1.457): hidden glyphs, spells outlasting their caster, Symbol's Fear and Hopelessness.
+// Capability API 1.455 to 1.457: hidden glyphs, spells outlasting their caster, Symbol's Fear and Hopelessness.
 {
   assert.deepEqual(RULESET_HIDDEN_ZONES_MIN, { major: 1, minor: 455 });
   assert.deepEqual(RULESET_OUTLASTS_MIN, { major: 1, minor: 456 });
@@ -21652,7 +21648,7 @@ console.log("ruleset 0.239.0 Symbol and spell glyph regression checks passed");
           .map((one) => one.id.replace(/^(magic-circle|symbol|glyph-of-warding|hallow)-.*$/u, "$1")),
       ),
     ].sort(),
-    // Forcecage's box since 0.284.0.
+    // Forcecage's box.
     [
       "forbiddance",
       "forcecage",
@@ -21717,7 +21713,7 @@ console.log("ruleset 0.239.0 Symbol and spell glyph regression checks passed");
 }
 console.log("ruleset 0.240.0 hidden glyphs, outlasting and Symbol's Fear and Hopelessness regression checks passed");
 
-// 0.241.0 (Capability API 1.458 to 1.462): Magic Circle reversed wards those outside, Hallow frees and
+// Capability API 1.458 to 1.462: Magic Circle reversed wards those outside, Hallow frees and
 // binds an extra effect, minute-long casting over ten rounds, and glyphs and Hallow set up before a fight.
 {
   assert.deepEqual(RULESET_KEEPS_IN_WARDS_MIN, { major: 1, minor: 458 });
@@ -21749,13 +21745,12 @@ console.log("ruleset 0.240.0 hidden glyphs, outlasting and Symbol's Fear and Hop
       "hallow-daylight",
       ...types.map((type) => `hallow-energy-protection-${type}`),
       ...types.map((type) => `hallow-energy-vulnerability-${type}`),
-      // Since 0.242.0.
       "hallow-extradimensional-interference",
       "hallow-fear",
       "hallow-silence",
     ],
   );
-  // Each on a creature type picked as it is cast since 0.242.0.
+  // Each on a creature type picked as it is cast.
   const save = { save: "cha_save", ignoresUntilLeaves: true };
   const chooses = "type";
   assert.deepEqual(byId.get("hallow-courage").zone.inside, { conditions: ["couraged"], save, chooses });
@@ -21787,7 +21782,7 @@ console.log("ruleset 0.240.0 hidden glyphs, outlasting and Symbol's Fear and Hop
   for (const id of ["magic-circle", "symbol", "symbol-fear", "conjure-elemental", "foresight", "regenerate"])
     assert.equal(byId.get(id).castingRounds, 10, id);
   assert.equal(byId.get("fireball").castingRounds, undefined);
-  // Every other spell that long since 0.242.0.
+  // Every other spell that long.
   for (const one of spells.filter((entry) => /^(glyph-of-warding|hallow)(-|$)/u.test(entry.id)))
     assert.equal(one.mechanics?.beforeFight, true, one.id);
   // SRD 5.1, Spell Scroll: "you can use an action to read the scroll and cast its spell", whatever its
@@ -21850,7 +21845,7 @@ console.log(
   "ruleset 0.241.0 reversed circles, Hallow's effects, casting over rounds and set-up zones regression checks passed",
 );
 
-// 0.242.0 (Capability API 1.463 to 1.467): Bestow Curse's curses, Compulsion steered, every long casting
+// Capability API 1.463 to 1.467: Bestow Curse's curses, Compulsion steered, every long casting
 // set up before a fight, Hallow on a chosen kind and Extradimensional Interference.
 {
   assert.deepEqual(RULESET_WASTES_MIN, { major: 1, minor: 463 });
@@ -21860,7 +21855,7 @@ console.log(
   assert.deepEqual(RULESET_FORBIDS_TELEPORT_MIN, { major: 1, minor: 467 });
   assert.ok(shippedManifest.capabilityApi.minor >= 467);
   const at = (minor) => ({ ...shippedManifest, capabilityApi: { major: 1, minor } });
-  // As it shipped on 1.467 (0.244.0 put the six ability scores' curses back on the one entry).
+  // As it shipped on 1.467, before the six ability scores' curses went back on the one entry.
   const [past, pastSources] = shippedUpTo(467);
   const catalog = (file) => JSON.parse(pastSources.get(`catalogs/${file}.json`)).entries;
   const spells = catalog("spells");
@@ -22016,7 +22011,7 @@ console.log(
   "ruleset 0.242.0 curses, steering, set-up spells, Hallow's kinds and teleport bans regression checks passed",
 );
 
-// 0.243.0 (Capability API 1.468): Prismatic Spray's rays, a d8 for each target.
+// Capability API 1.468: Prismatic Spray's rays, a d8 for each target.
 {
   assert.deepEqual(RULESET_RAYS_MIN, { major: 1, minor: 468 });
   assert.ok(shippedManifest.capabilityApi.minor >= 468);
@@ -22048,7 +22043,7 @@ console.log(
     successes: 3,
     failures: { count: 3, becomes: "petrified" },
   });
-  // 0.245.0: on the caster's turn, and out of the fight (1.483).
+  // On the caster's turn, and out of the fight (1.483).
   assert.deepEqual(spray.applies[1].saveEnds, {
     save: "wis_save",
     at: "source-turn-start",
@@ -22078,7 +22073,7 @@ console.log(
 }
 console.log("ruleset 0.243.0 Prismatic Spray rays regression checks passed");
 
-// 0.244.0 (Capability API 1.469 to 1.473): Bestow Curse's nine curses on one entry, lasting by the slot
+// Capability API 1.469 to 1.473: Bestow Curse's nine curses on one entry, lasting by the slot
 // and its necrotic on every spell, Compulsion acting before it walks, and Aid and Heroes' Feast raising
 // the hit point maximum.
 {
@@ -22098,7 +22093,7 @@ console.log("ruleset 0.243.0 Prismatic Spray rays regression checks passed");
   // Bestow Curse: all nine curses picked on one entry; "concentration, up to 10 minutes" from a 4th-level
   // slot, "8 hours" from a 5th with no concentration, "24 hours" from a 7th.
   const curse = spells.get("bestow-curse");
-  // 0.245.0: "until dispelled" from a 9th (1.482).
+  // "until dispelled" from a 9th (1.482).
   const lasting = { rounds: 10, bySteps: [100, 4800, 4800, 14400, 14400, "until-dispelled"] };
   const nine = ["str", "dex", "con", "int", "wis", "cha", "attacks", "wasted", "necrotic"];
   assert.deepEqual(
@@ -22213,7 +22208,7 @@ console.log(
   "ruleset 0.244.0 nine curses, curse durations, unrolled necrotic, walking after acting and raised maxima regression checks passed",
 );
 
-// 0.245.0 (Capability API 1.474 to 1.483): Wish duplicating a spell, the black pudding and ochre jelly
+// Capability API 1.474 to 1.483: Wish duplicating a spell, the black pudding and ochre jelly
 // splitting, Freedom of Movement, the Periapt of Health and Ring of Feather Falling, the aboleth's curse
 // off underwater, clocks up to a day, and Prismatic Spray's violet ray banishing on the caster's turn.
 {
@@ -22241,7 +22236,7 @@ console.log(
   assert.deepEqual(spells.get("freedom-of-movement").applies, [
     { condition: "freedom_of_movement", duration: { rounds: 600 } },
   ]);
-  // 0.247.0: its speed kept and its slipping free too (1.486).
+  // Its speed kept and its slipping free too (1.486).
   assert.deepEqual(conditions.get("freedom_of_movement"), {
     condition: "freedom_of_movement",
     ignoresHardGround: true,
@@ -22252,7 +22247,7 @@ console.log(
   // Mind Blank, 24 hours.
   assert.deepEqual(spells.get("mind-blank").applies, [{ condition: "mind_blank", duration: { rounds: 14400 } }]);
   // Periapt of Health: "immune to contracting any disease"; a disease already caught held off while worn.
-  // 0.247.0: every disease, by its kind (1.484).
+  // Every disease, by its kind (1.484).
   assert.deepEqual(items.get("periapt-of-health").worn.suppresses, ["disease"]);
   assert.deepEqual(items.get("ring-of-feather-falling").worn, { fallsSafely: true });
   // The aboleth's curse: "can't regain hit points unless it is underwater".
@@ -22331,7 +22326,7 @@ console.log(
   "ruleset 0.245.0 Wish, splitting, Freedom of Movement, worn holds, terrain holds, day-long clocks and violet's banishing regression checks passed",
 );
 
-// 0.246.0 (Capability API 1.479 to 1.481): Antipathy/Sympathy on an object, Find Familiar and seeing
+// Capability API 1.479 to 1.481: Antipathy/Sympathy on an object, Find Familiar and seeing
 // through a familiar or a willing humanoid, and the pact weapon's minute.
 {
   assert.deepEqual(RULESET_APPLIES_TO_CALLED_MIN, { major: 1, minor: 479 });
@@ -22350,7 +22345,7 @@ console.log(
     const object = spells.get(`antipathysympathy-${effect}-object`).mechanics;
     assert.deepEqual(
       [object.targets, object.kindChoice, object.calls, object.applies, object.appliesToCalled],
-      // Set down within its 60 feet since 0.292.0.
+      // Set down within its 60 feet.
       [
         "self",
         true,
@@ -22375,8 +22370,8 @@ console.log(
   assert.deepEqual(
     [familiar.calls, familiar.applies, familiar.appliesToCalled, familiar.appliesSelf],
     [
-      // 0.248.0: a celestial, fey or fiend (1.487), and with the pact an attack lent (1.488).
-      // Within its 10 feet since 0.292.0.
+      // A celestial, fey or fiend (1.487), and with the pact an attack lent (1.488).
+      // Within its 10 feet.
       {
         from: { catalog: "creatures", filters: { familiar: ["Find Familiar"] } },
         count: { flat: 1 },
@@ -22395,11 +22390,11 @@ console.log(
       ],
     ],
   );
-  // 0.248.0: the pact's copy calls only its four special forms, which keep their own types.
+  // The pact's copy calls only its four special forms, which keep their own types.
   assert.deepEqual(spells.get("find-familiar-pact-of-the-chain").mechanics.calls.from.filters.familiar, [
     "Find Familiar",
     "Pact of the Chain",
-  ]); // every form since 0.425.0
+  ]); // every form
   assert.equal(spells.get("find-familiar-pact-of-the-chain").filters.kind, "special function");
   assert.equal(features.get("pact-of-the-chain").rows[1].values.name, "Find Familiar (Pact of the Chain)");
   assert.deepEqual(items.get("spell-scroll-find-familiar").use.appliesSelf, familiar.appliesSelf);
@@ -22418,7 +22413,7 @@ console.log(
     [look.budget, look.targets, look.applies, look.appliesSelf],
     ["action", "ally", [{ condition: "seen_through", duration: { rounds: 1 } }], blinding],
   );
-  // 0.248.0: only one's own familiar (1.487).
+  // Only one's own familiar (1.487).
   assert.deepEqual(look.targetTypes, { calledBySelf: true });
   const voice = features.get("invocation-voice-of-the-chain-master").mechanics;
   assert.deepEqual(
@@ -22471,7 +22466,7 @@ console.log(
   "ruleset 0.246.0 familiars, seeing through, Antipathy/Sympathy on an object and the pact weapon's minute regression checks passed",
 );
 
-// 0.247.0 (Capability API 1.484 to 1.486): the Periapt of Health holding off every disease, Continual
+// Capability API 1.484 to 1.486: the Periapt of Health holding off every disease, Continual
 // Flame until dispelled, Freedom of Movement's speed and slipping free, the Ring of Free Action, and
 // Holy Aura's ward.
 {
@@ -22496,13 +22491,13 @@ console.log(
     { condition: "continual_flame", duration: "until-dispelled" },
   ]);
   // Ring of Free Action: "magic can neither reduce your speed nor cause you to be paralyzed or restrained".
-  // 0.248.0: and hard going at full speed (1.489).
+  // And hard going at full speed (1.489).
   assert.deepEqual(items.get("ring-of-free-action").worn, {
     conditionImmunitiesFrom: [{ conditions: ["paralyzed", "restrained"], catalogs: ["spells", "magic_items"] }],
     speedKeptFrom: { catalogs: ["spells", "magic_items"] },
     ignoresHardGround: true,
   });
-  // Holy Aura: 30 feet, on the caster's side; no save of its own. Since 0.248.0 the ward goes on each
+  // Holy Aura: 30 feet, on the caster's side; no save of its own. The ward goes on each
   // creature chosen as it is cast, not an aura.
   const aura = spells.get("holy-aura");
   assert.deepEqual(
@@ -22515,7 +22510,7 @@ console.log(
     light: { bright: 0, dim: 5 },
     effects: ["attacks-against-disadvantage"],
     modifiers: [{ to: "saves", mode: "advantage" }],
-    // 0.248.0: the flash (1.489).
+    // The flash (1.489).
     whenHit: conditions.get("holy_aura_warded").whenHit,
   });
   assert.ok(!sheet.has("holy_aura") && sheet.has("holy_aura_warded"));
@@ -22572,7 +22567,7 @@ console.log(
   "ruleset 0.247.0 the periapt's every disease, until dispelled, freedom of movement and Holy Aura regression checks passed",
 );
 
-// 0.248.0 (Capability API 1.487 to 1.490): a familiar's type and only one's own, Pact of the Chain's lent
+// Capability API 1.487 to 1.490: a familiar's type and only one's own, Pact of the Chain's lent
 // attack, the Ring of Free Action's hard going, Holy Aura's flash and Prismatic Wall's layers.
 {
   assert.deepEqual(RULESET_FAMILIARS_MIN, { major: 1, minor: 487 });
@@ -22593,9 +22588,9 @@ console.log(
     assert.deepEqual(mechanics.calls.asTypes, ["celestial", "fey", "fiend"], id);
   }
   assert.deepEqual(items.get("spell-scroll-find-familiar").use.calls, spells.get("find-familiar").calls);
-  // Since 0.425.0 the pact's copy calls every form, as a celestial, fey or fiend.
+  // The pact's copy calls every form, as a celestial, fey or fiend.
   assert.deepEqual(spells.get("find-familiar-pact-of-the-chain").calls.asTypes, ["celestial", "fey", "fiend"]);
-  // "You learn the find familiar spell": the pact's own copy, one row since 0.425.0.
+  // "You learn the find familiar spell": the pact's own copy, one row.
   assert.deepEqual(
     features
       .get("pact-of-the-chain")
@@ -22653,7 +22648,7 @@ console.log(
     [wall.zone.rounds, wall.zone.triggers, wall.zone.atCast, wall.zone.lights],
     [100, ["enter"], false, { bright: 100, dim: 100 }],
   );
-  // Opaque, and since 0.249.0 its layers say what passes and it spares whom its caster picks.
+  // Opaque, and its layers say what passes and it spares whom its caster picks.
   const layers = wall.zone.layers;
   assert.deepEqual(
     layers.rows.map((row) => [row.id, row.damageType ?? row.applies?.[0], row.endedBy]),
@@ -22756,7 +22751,7 @@ console.log(
   "ruleset 0.248.0 familiars' types and lent attacks, free action, Holy Aura's flash and Prismatic Wall regression checks passed",
 );
 
-// 0.249.0 (Capability API 1.491 to 1.492): Passwall breaks Prismatic Wall's green layer, the wall's
+// Capability API 1.491 to 1.492: Passwall breaks Prismatic Wall's green layer, the wall's
 // layers stop arrows, magic and spells passing, and it spares the creatures its caster designates.
 {
   assert.deepEqual(RULESET_ENDS_LAYERS_MIN, { major: 1, minor: 491 });
@@ -22770,8 +22765,8 @@ console.log(
     [spells.get("passwall").kind, spells.get("passwall").range, spells.get("passwall").endsLayers],
     ["utility", 30, true],
   );
-  // An item's use that only breaks a layer was refused on 1.492, so the scroll stayed one of text until
-  // 0.250.0 (1.494).
+  // An item's use that only breaks a layer is refused on 1.492, so the scroll there is one of text (it breaks
+  // the layer from 1.494).
   assert.equal(shippedUpTo(492)[1].get("catalogs/magic_items.json").includes('"endsLayersAs"'), false);
   // Prismatic Wall: opaque, so it obscures and lets its layers say what passes; "nonmagical ranged
   // attacks", "magical ranged attacks" and "spells can't be cast through the wall"; "You and creatures
@@ -22824,7 +22819,7 @@ console.log(
 }
 console.log("ruleset 0.249.0 Passwall and Prismatic Wall's blocking layers regression checks passed");
 
-// 0.250.0 (Capability API 1.493 to 1.494): Glibness, Detect Evil and Good, Meteor Swarm's four spheres,
+// Capability API 1.493 to 1.494: Glibness, Detect Evil and Good, Meteor Swarm's four spheres,
 // Sacred Weapon, the scroll of Passwall at a Prismatic Wall, and the rows that stand for their spells.
 {
   assert.deepEqual(RULESET_STANDS_FOR_MIN, { major: 1, minor: 493 });
@@ -22866,7 +22861,7 @@ console.log("ruleset 0.249.0 Passwall and Prismatic Wall's blocking layers regre
     [items.get("spell-scroll-passwall").use.endsLayers, items.get("spell-scroll-passwall").use.endsLayersAs],
     [true, "spells/passwall"],
   );
-  // Pact of the Chain's Find Familiar (its one row since 0.425.0) and the tiefling's spells stand for the spells they copy.
+  // Pact of the Chain's Find Familiar (its one row) and the tiefling's spells stand for the spells they copy.
   const standing = [...catalog("features"), ...catalog("races")]
     .flatMap((one) => (one.rows ?? []).map((row) => row.standsFor))
     .filter(Boolean);
@@ -22887,7 +22882,7 @@ console.log(
   "ruleset 0.250.0 Glibness, Detect Evil and Good, Meteor Swarm, Sacred Weapon and the scroll of Passwall regression checks passed",
 );
 
-// 0.251.0 (Capability API 1.495 to 1.497): walking through creatures and solid ground, mounts, and
+// Capability API 1.495 to 1.497: walking through creatures and solid ground, mounts, and
 // dragging whoever one grapples.
 {
   assert.deepEqual(RULESET_PASSING_MIN, { major: 1, minor: 495 });
@@ -22915,12 +22910,12 @@ console.log(
     assert.ok(creatures.get(id).keepsOn.includes("incorporeal_movement"), id);
   for (const id of ["air-elemental", "water-elemental"])
     assert.ok(creatures.get(id).keepsOn.includes("elemental_form"), id);
-  // 0.253.0: the fire elemental keeps on its own Fire Form, which passes as Elemental Form does.
+  // The fire elemental keeps on its own Fire Form, which passes as Elemental Form does.
   assert.ok(creatures.get("fire-elemental").keepsOn.includes("fire_form"));
   // Mounted combat: one size larger, Dash, Disengage and Dodge, a DC 10 Dexterity save or prone.
   assert.deepEqual(parsedAsset.combat.mounts, {
     larger: 1,
-    // Riders weighed for Carpet of Flying since 0.295.0.
+    // Riders weighed for Carpet of Flying.
     weights: {
       bySize: { tiny: 7, small: 40, medium: 150, large: 900, huge: 5400, gargantuan: 32000 },
       sheet: { derived: "rider_weight" },
@@ -22975,7 +22970,7 @@ console.log(
 }
 console.log("ruleset 0.251.0 walking through creatures, mounts and dragging regression checks passed");
 
-// 0.252.0 (Capability API 1.498 to 1.500): under water, jumping, death saves as saves and Beacon of Hope.
+// Capability API 1.498 to 1.500: under water, jumping, death saves as saves and Beacon of Hope.
 {
   assert.deepEqual(RULESET_UNDERWATER_MIN, { major: 1, minor: 498 });
   assert.deepEqual(RULESET_JUMPING_MIN, { major: 1, minor: 499 });
@@ -23074,7 +23069,7 @@ console.log("ruleset 0.251.0 walking through creatures, mounts and dragging regr
 }
 console.log("ruleset 0.252.0 under water, jumping, death saves and Beacon of Hope regression checks passed");
 
-// 0.253.0 (Capability API 1.501 to 1.504): Magic Weapon, Shillelagh, Oil of Sharpness, True Strike, Branding
+// Capability API 1.501 to 1.504: Magic Weapon, Shillelagh, Oil of Sharpness, True Strike, Branding
 // Smite, Fire Form and landing from a fallen mount.
 {
   assert.deepEqual(RULESET_CONDITION_WEAPON_MIN, { major: 1, minor: 501 });
@@ -23105,7 +23100,7 @@ console.log("ruleset 0.252.0 under water, jumping, death saves and Beacon of Hop
     qualities: ["magical"],
   });
   assert.deepEqual(conditions.get("sacred_weapon").weapon, { qualities: ["magical"] });
-  // The +1 of a 2nd or 3rd-level slot (0.255.0 adds +2 and +3 by the slot paid).
+  // The +1 of a 2nd or 3rd-level slot (+2 and +3 by the slot paid are checked with 0.255.0).
   assert.deepEqual(spells.get("magic-weapon").applies[0], {
     condition: "magic_weapon",
     duration: { rounds: 600 },
@@ -23136,7 +23131,7 @@ console.log("ruleset 0.252.0 under water, jumping, death saves and Beacon of Hop
     onHit: { weapon: true, applies: [{ condition: "branded", duration: { rounds: 10 } }] },
   });
   assert.deepEqual(conditions.get("branded").suppresses, ["invisible"]);
-  // The 2d6 of a 2nd-level slot (0.255.0 adds a die for each slot above).
+  // The 2d6 of a 2nd-level slot (a die for each slot above is checked with 0.255.0).
   assert.deepEqual(spells.get("branding-smite").applies[0], {
     condition: "branding_smite",
     duration: { rounds: 10 },
@@ -23146,7 +23141,7 @@ console.log("ruleset 0.252.0 under water, jumping, death saves and Beacon of Hop
   // Air, Fire and Water Form stop in a foe's space; the fire elemental burns whoever's it enters, and its
   // Touch sets alight; an action douses.
   assert.equal(conditions.get("elemental_form").stopsInFoes, true);
-  // Anybody next to it may douse it (0.255.0, 1.518).
+  // Anybody next to it may douse it (1.518).
   const burning = {
     condition: "on_fire",
     duration: "until-dispelled",
@@ -23157,7 +23152,7 @@ console.log("ruleset 0.252.0 under water, jumping, death saves and Beacon of Hop
     applies: [burning],
   });
   assert.deepEqual(conditions.get("on_fire").harms, { at: "turn-start", dice: "1d10", type: "fire" });
-  // Water Susceptibility rides along since 0.308.0.
+  // Water Susceptibility rides along.
   assert.deepEqual(creatures.get("fire-elemental").keepsOn, ["fire_form", "water_susceptible"]);
   assert.deepEqual(creatures.get("air-elemental").keepsOn, ["elemental_form"]);
   assert.deepEqual(creatures.get("fire-elemental").actions.find((one) => one.id === "touch").applies, [burning]);
@@ -23197,7 +23192,7 @@ console.log(
   "ruleset 0.253.0 Magic Weapon, Shillelagh, True Strike, Branding Smite and Fire Form regression checks passed",
 );
 
-// 0.254.0 (Capability API 1.505 to 1.514): Mirror Image, Blink, Time Stop, Fire Shield and Heated Body's burns,
+// Capability API 1.505 to 1.514: Mirror Image, Blink, Time Stop, Fire Shield and Heated Body's burns,
 // the Arrow-Catching Shield, Adamantine Armor, the net and the blowgun, creatures that breathe only water,
 // Boots of Striding and Springing, the Cloak of Displacement and the Ioun Stone of Awareness.
 {
@@ -23281,7 +23276,7 @@ console.log(
   assert.deepEqual(gear.get("blowgun").attack.damage, { bonus: 1, abilities: ["dex"], type: "piercing" });
   assert.deepEqual(gear.get("net").attack.damage, {});
   assert.deepEqual(gear.get("net").attack.onHit, [
-    // Anybody next to it may free it (0.255.0, 1.518); its own restraint, missing the formless, since 0.258.0.
+    // Anybody next to it may free it (1.518); its own restraint, missing the formless.
     {
       condition: "netted",
       atLeast: 0,
@@ -23342,7 +23337,7 @@ console.log(
   "ruleset 0.254.0 Mirror Image, Blink, Time Stop, Fire Shield, Arrow-Catching Shield and worn items regression checks passed",
 );
 
-// 0.255.0 (Capability API 1.515 to 1.518): Potions of Giant Strength and Feeblemind's scores, Manuals and Tomes,
+// Capability API 1.515 to 1.518: Potions of Giant Strength and Feeblemind's scores, Manuals and Tomes,
 // Magic Weapon and Branding Smite by the slot paid, and the net, fire and alchemist's fire ended by anybody
 // next to their holder.
 {
@@ -23479,7 +23474,7 @@ console.log(
   "ruleset 0.255.0 giant strength, Manuals and Tomes, Feeblemind, slot-scaled Magic Weapon and Branding Smite and ending others' conditions regression checks passed",
 );
 
-// 0.256.0 (Capability API 1.519 to 1.521): Antimagic Field, Limited Magic Immunity and the staffs' full
+// Capability API 1.519 to 1.521: Antimagic Field, Limited Magic Immunity and the staffs' full
 // menus.
 {
   const gates = [
@@ -23501,7 +23496,7 @@ console.log(
     triggers: [],
     atCast: false,
     anchor: "caster",
-    // Called creatures set aside since 0.258.0.
+    // Called creatures set aside.
     suppresses: { catalogs: ["spells"], tags: ["magical"], setsAsideCalled: true },
     forbids: { casts: ["spells"] },
     wards: { catalogs: ["spells"], maxLevel: 9 },
@@ -23513,7 +23508,7 @@ console.log(
   assert.deepEqual(conditions.get("limited_magic_immunity").wards, { catalogs: ["spells"], maxLevel: 6 });
   const labels = (id) => items.get(id).moreUses.map((more) => more.label);
   assert.ok(labels("staff-of-power").includes("Levitate"));
-  // Telekinesis since 0.265.0.
+  // Telekinesis.
   assert.deepEqual(labels("staff-of-the-magi").slice(-6), [
     "Passwall",
     "Plane Shift",
@@ -23533,7 +23528,7 @@ console.log(
     "spells/passwall",
   );
   assert.ok(labels("staff-of-the-woodlands").includes("Pass without Trace"));
-  // Thunderclap and Terrify came in 0.258.0, centred on their user; Thunder and Lightning in 0.259.0.
+  // Thunderclap and Terrify are centred on their user; Thunder and Lightning joins them.
   assert.deepEqual(labels("staff-of-thunder-and-lightning"), ["Thunderclap", "Thunder and Lightning"]);
   assert.equal(items.get("rod-of-lordly-might").use.area.around, true);
   // Each gated at its own minor.
@@ -23587,7 +23582,7 @@ console.log(
 }
 console.log("ruleset 0.256.0 Antimagic Field, Limited Magic Immunity and staff menus regression checks passed");
 
-// 0.257.0 (Capability API 1.522 to 1.528): absorbing, turning and storing spells, Feeblemind's items and
+// Capability API 1.522 to 1.528: absorbing, turning and storing spells, Feeblemind's items and
 // thirty days, Branding Smite to 9d6, touches burning and the Cloak of Displacement held off.
 {
   const gates = [
@@ -23606,7 +23601,7 @@ console.log("ruleset 0.256.0 Antimagic Field, Limited Magic Immunity and staff m
   const creatures = new Map(catalog("creatures").map((one) => [one.id, one.creature]));
   const spells = new Map(catalog("spells").map((one) => [one.id, one.mechanics]));
   const conditions = new Map(parsedAsset.combat.conditions.map((one) => [one.condition, one]));
-  // What 0.257.0 gave each; later versions add to them (0.271.0: reactions, lifetimes, rolled and found contents).
+  // What this block gave each; later blocks add to them (reactions, lifetimes, rolled and found contents).
   const firstKeys = (value, keys) =>
     Object.fromEntries(keys.filter((key) => key in value).map((key) => [key, value[key]]));
   assert.deepEqual(firstKeys(items.get("rod-of-absorption").worn.absorbs, ["catalogs", "maxLevel", "charges"]), {
@@ -23684,7 +23679,7 @@ console.log(
   "ruleset 0.257.0 absorbing, turning and storing spells, Feeblemind, Branding Smite, touches and displacement regression checks passed",
 );
 
-// 0.258.0 (Capability API 1.529 to 1.534): Water Walk, the net, the Staff of Thunder and Lightning, the Rod of
+// Capability API 1.529 to 1.534: Water Walk, the net, the Staff of Thunder and Lightning, the Rod of
 // Lordly Might and Antimagic Field's summons.
 {
   const gates = [
@@ -23817,7 +23812,7 @@ console.log(
   "ruleset 0.258.0 Water Walk, the net, the Staff of Thunder and Lightning, the Rod of Lordly Might and Antimagic Field's summons regression checks passed",
 );
 
-// 0.259.0 (Capability API 1.535, 1.539 to 1.541): Thunder and Lightning, Faithful Hound, death bursts and
+// Capability API 1.535, 1.539 to 1.541: Thunder and Lightning, Faithful Hound, death bursts and
 // absorption.
 {
   const gates = [
@@ -23928,7 +23923,7 @@ console.log(
   "ruleset 0.259.0 Thunder and Lightning, Faithful Hound, death bursts and absorption regression checks passed",
 );
 
-// 0.260.0 (Capability API 1.537, 1.538, 1.542, 1.552, 1.554): conjurings and raisings, Create Specter,
+// Capability API 1.537, 1.538, 1.542, 1.552, 1.554: conjurings and raisings, Create Specter,
 // Aversion of Fire and Freeze, the Gem of Seeing's own truesight.
 {
   const gates = [
@@ -24073,7 +24068,7 @@ console.log(
   "ruleset 0.260.0 conjurings and raisings, Create Specter, Aversion of Fire and Freeze regression checks passed",
 );
 
-// 0.261.0 (Capability API 1.543 to 1.549): the golems' Berserk, Assassinate, Surprise Attack and Ambusher,
+// Capability API 1.543 to 1.549: the golems' Berserk, Assassinate, Surprise Attack and Ambusher,
 // Rampage, what follows Pounce and Trampling Charge, and the marilith's Reactive.
 {
   const gates = [
@@ -24126,8 +24121,8 @@ console.log(
     budget: "bonus",
     targetHolds: ["prone"],
   });
-  // The warhorse's follow-up, its charging blow again, joined them in 0.264.0 (1.574); the weretiger's
-  // pounce, in its own and its tiger and hybrid shapes, in 0.297.0.
+  // The warhorse's follow-up, its charging blow again, is among them (1.574), and the weretiger's
+  // pounce, in its own and its tiger and hybrid shapes.
   assert.equal(
     [...creatures.values()].filter((one) => (one.actions ?? []).some((action) => action.charge?.then)).length,
     12,
@@ -24179,7 +24174,7 @@ console.log(
 }
 console.log("ruleset 0.261.0 Berserk, Assassinate, Rampage, follow-up charges and Reactive regression checks passed");
 
-// 0.262.0 (Capability API 1.550, 1.553): the hydra's heads, the Grappler feat and the mimic's Grappler.
+// Capability API 1.550, 1.553: the hydra's heads, the Grappler feat and the mimic's Grappler.
 {
   assert.deepEqual(RULESET_HEADS_MIN, { major: 1, minor: 550 });
   assert.deepEqual(RULESET_HELD_BY_SELF_MIN, { major: 1, minor: 553 });
@@ -24244,7 +24239,7 @@ console.log("ruleset 0.261.0 Berserk, Assassinate, Rampage, follow-up charges an
 }
 console.log("ruleset 0.262.0 the hydra's heads, the Grappler feat and the mimic's Grappler regression checks passed");
 
-// 0.263.0 (Capability API 1.555, 1.556): Blade Barrier's cover, Gaseous Form's only speed, the vampires'
+// Capability API 1.555, 1.556: Blade Barrier's cover, Gaseous Form's only speed, the vampires'
 // sunlight and running water, Wind Wall, and the figurines' and wings' waits.
 {
   const gates = [
@@ -24322,7 +24317,7 @@ console.log("ruleset 0.262.0 the hydra's heads, the Grappler feat and the mimic'
     (entry) => (entry.item.charges.recharge.after = { weeks: 1 }),
     /recharge after is/u,
   );
-  // 0.268.0: hours are dice or a flat number, as the Engine reads them, never a bare number.
+  // Hours are dice or a flat number, as the Engine reads them, never a bare number.
   editing(
     "magic_items",
     "wings-of-flying",
@@ -24342,7 +24337,7 @@ console.log("ruleset 0.262.0 the hydra's heads, the Grappler feat and the mimic'
 console.log(
   "ruleset 0.263.0 Blade Barrier's cover, Gaseous Form, the vampires, Wind Wall and the figurines' days regression checks passed",
 );
-// 0.264.0 (Capability API 1.557, 1.560, 1.563, 1.566, 1.574): Storm of Vengeance's rounds, Siege Monster,
+// Capability API 1.557, 1.560, 1.563, 1.566, 1.574: Storm of Vengeance's rounds, Siege Monster,
 // Preserve Life, Reverse Gravity and the warhorse's Trampling Charge.
 {
   const gates = [
@@ -24381,7 +24376,7 @@ console.log(
     [[], "negates", "deafened"],
   );
   assert.deepEqual(items.get("spell-scroll-storm-of-vengeance").use.zone.stages, storm.zone.stages);
-  // Its save thrown as it is cast since 0.266.0.
+  // Its save thrown as it is cast.
   assert.deepEqual(spells.get("reverse-gravity").zone.inside, {
     conditions: ["reverse_gravity"],
     save: { save: "dex_save", ignoresUntilLeaves: true, onCast: true },
@@ -24425,7 +24420,7 @@ console.log(
   "ruleset 0.264.0 Storm of Vengeance, Siege Monster, Preserve Life, Reverse Gravity and the warhorse regression checks passed",
 );
 
-// 0.265.0 (Capability API 1.562, 1.564, 1.565, 1.567, 1.578): Geas, Rock Catching, the shield guardian's
+// Capability API 1.562, 1.564, 1.565, 1.567, 1.578: Geas, Rock Catching, the shield guardian's
 // amulet, Telekinesis, Enthrall and Grappler's pin.
 {
   const gates = [
@@ -24450,7 +24445,7 @@ console.log(
   const items = new Map(catalog("magic_items").map((one) => [one.id, one.item]));
   const condition = (id) => parsedAsset.combat.conditions.find((one) => one.condition === id);
   const geas = spells.get("geas");
-  // Its one command became a choice of four in 0.299.0, each a geased condition.
+  // Its one command is a choice of four, each a geased condition.
   assert.deepEqual([geas.kind, geas.save.onSuccess, geas.amount], ["debuff", "negates", undefined]);
   assert.ok(
     geas.appliesOneOf === true &&
@@ -24471,7 +24466,7 @@ console.log(
   assert.deepEqual(
     [telekinesis.contest, telekinesis.movesTarget, telekinesis.repeats],
     [
-      // Since 0.305.0 it can take what a creature holds (takes, takesMode).
+      // It can take what a creature holds (takes, takesMode).
       {
         attacker: ["spellcasting"],
         defender: ["strength"],
@@ -24566,7 +24561,7 @@ console.log(
   "ruleset 0.265.0 Geas, Rock Catching, the shield guardian's amulet, Telekinesis, Enthrall and the pin regression checks passed",
 );
 
-// 0.266.0 (Capability API 1.579, 1.580, 1.581, 1.582): Reverse Gravity's grab, Storm of Vengeance's gusts,
+// Capability API 1.579, 1.580, 1.581, 1.582: Reverse Gravity's grab, Storm of Vengeance's gusts,
 // Wind Wall's turned arrows and the save of a creature being fought.
 {
   const gates = [
@@ -24630,7 +24625,7 @@ console.log(
   "ruleset 0.266.0 Reverse Gravity's grab, Storm of Vengeance's gusts, Wind Wall's arrows and the fought creature's save regression checks passed",
 );
 
-// 0.267.0 (Capability API 1.583, 1.584, 1.585): repeating scrolls, Enthrall's endings, and Enthrall and Geas
+// Capability API 1.583, 1.584, 1.585: repeating scrolls, Enthrall's endings, and Enthrall and Geas
 // counting as charmed.
 {
   const gates = [
@@ -24658,7 +24653,6 @@ console.log(
     "spell-scroll-eyebite-panicked",
     "spell-scroll-eyebite-sickened",
     "spell-scroll-heat-metal",
-    // Since 0.284.0.
     "spell-scroll-hunters-mark",
     "spell-scroll-telekinesis",
     "spell-scroll-vampiric-touch",
@@ -24666,7 +24660,7 @@ console.log(
   ]);
   assert.deepEqual(items.get("spell-scroll-heat-metal").use.repeats, { budget: "bonus", sameTargets: true });
   const condition = (id) => parsedAsset.combat.conditions.find((one) => one.condition === id);
-  // Its hearing from 0.272.0, once the Engine read a condition's `lacks` as senses.
+  // Its hearing, once the Engine read a condition's `lacks` as senses.
   assert.deepEqual(condition("enthralled").endsWhenSource, {
     effects: ["cannot-act"],
     components: ["verbal"],
@@ -24716,7 +24710,7 @@ console.log(
   "ruleset 0.267.0 repeating scrolls, Enthrall's endings and charms that count as charmed regression checks passed",
 );
 
-// 0.268.0 (Capability API 1.559): the three Bags of Tricks and the Efreeti Bottle, rolled.
+// Capability API 1.559: the three Bags of Tricks and the Efreeti Bottle, rolled.
 {
   assert.deepEqual(RULESET_ROLLED_CALLS_MIN, { major: 1, minor: 559 });
   const at = (minor) => ({ ...shippedManifest, capabilityApi: { major: 1, minor } });
@@ -24751,7 +24745,7 @@ console.log(
       ["creatures/efreeti", 1, true, undefined],
       ["creatures/efreeti", 8, undefined, undefined],
       [undefined, 1, undefined, true],
-      // Past its three openings (0.277.0).
+      // Past its three openings.
       [undefined, undefined, undefined, true],
     ],
   );
@@ -24771,7 +24765,7 @@ console.log(
 }
 console.log("ruleset 0.268.0 Bags of Tricks and the Efreeti Bottle regression checks passed");
 
-// 0.269.0 (Capability API 1.559): the Wand of Wonder's table.
+// Capability API 1.559: the Wand of Wonder's table.
 {
   const at = (minor) => ({ ...shippedManifest, capabilityApi: { major: 1, minor } });
   assert.throws(() => assertRulesetSheetHooks(at(558), ...shippedUpTo(559)), /of 1\.559/u);
@@ -24871,7 +24865,7 @@ console.log("ruleset 0.268.0 Bags of Tricks and the Efreeti Bottle regression ch
 }
 console.log("ruleset 0.269.0 Wand of Wonder regression checks passed");
 
-// 0.270.0 (Capability API 1.575): the Rod of Lordly Might's buttons.
+// Capability API 1.575: the Rod of Lordly Might's buttons.
 {
   assert.deepEqual(RULESET_ITEM_FORMS_MIN, { major: 1, minor: 575 });
   const at = (minor) => ({ ...shippedManifest, capabilityApi: { major: 1, minor } });
@@ -24927,7 +24921,7 @@ console.log("ruleset 0.269.0 Wand of Wonder regression checks passed");
   editing((items) => delete items.get("rod-of-lordly-might-spear").stack, /one to a stack/u);
 }
 console.log("ruleset 0.270.0 Rod of Lordly Might regression checks passed");
-// 0.271.0 (Capability API 1.570 to 1.573, 1.576): items that absorb for a reaction, pay for slots and are
+// Capability API 1.570 to 1.573, 1.576: items that absorb for a reaction, pay for slots and are
 // found holding something.
 {
   assert.deepEqual(RULESET_ABSORBS_SEEN_MIN, { major: 1, minor: 570 });
@@ -24996,7 +24990,7 @@ console.log("ruleset 0.270.0 Rod of Lordly Might regression checks passed");
   );
 }
 console.log("ruleset 0.271.0 absorbing and storing items regression checks passed");
-// 0.273.0 (Capability API 1.558, 1.568): Mislead's and Project Image's images.
+// Capability API 1.558, 1.568: Mislead's and Project Image's images.
 {
   assert.deepEqual(RULESET_COMMANDED_CALLS_MIN, { major: 1, minor: 558 });
   assert.deepEqual(RULESET_CALLED_IMAGES_MIN, { major: 1, minor: 568 });
@@ -25035,7 +25029,7 @@ console.log("ruleset 0.271.0 absorbing and storing items regression checks passe
   editing((spells) => (spells.get("mislead").calls.commandedWith = "no_such"), /calls are/u);
 }
 console.log("ruleset 0.273.0 Mislead and Project Image regression checks passed");
-// 0.274.0: Chain Lightning's leaps, Death Ward and Antilife Shell, on keys the Engine already reads.
+// Chain Lightning's leaps, Death Ward and Antilife Shell, on keys the Engine already reads.
 {
   const catalog = (file) => JSON.parse(shippedCatalogSources.get(`catalogs/${file}.json`)).entries;
   const spells = new Map(catalog("spells").map((one) => [one.id, one.mechanics]));
@@ -25060,7 +25054,7 @@ console.log("ruleset 0.273.0 Mislead and Project Image regression checks passed"
   );
 }
 console.log("ruleset 0.274.0 Chain Lightning, Death Ward and Antilife Shell regression checks passed");
-// 0.275.0 (Capability API 1.558, 1.578, 1.586 to 1.588): Arcane Hand's hand and its four effects.
+// Capability API 1.558, 1.578, 1.586 to 1.588: Arcane Hand's hand and its four effects.
 {
   assert.deepEqual(RULESET_CALLER_STEPS_MIN, { major: 1, minor: 586 });
   assert.deepEqual(RULESET_CONTEST_SIZE_PUSH_MIN, { major: 1, minor: 587 });
@@ -25079,7 +25073,7 @@ console.log("ruleset 0.274.0 Chain Lightning, Death Ward and Antilife Shell regr
     rounds: 10,
     commandedWith: "bonus",
     fromCaller: { health: true, toHit: { derived: "spell_attack_int" }, adds: { abilityMod: "int" } },
-    // Set down within its 120 feet, seen, since 0.292.0.
+    // Set down within its 120 feet, seen.
     within: { distance: 120, seen: true },
   });
   assert.deepEqual(
@@ -25131,7 +25125,7 @@ console.log("ruleset 0.274.0 Chain Lightning, Death Ward and Antilife Shell regr
   );
 }
 console.log("ruleset 0.275.0 Arcane Hand regression checks passed");
-// 0.276.0 (Capability API 1.561, 1.589, 1.590): who understands whom, and the Rod of Absorption's slots.
+// Capability API 1.561, 1.589, 1.590: who understands whom, and the Rod of Absorption's slots.
 {
   assert.deepEqual(RULESET_LANGUAGES_MIN, { major: 1, minor: 561 });
   assert.deepEqual(RULESET_LANGUAGE_SPLIT_MIN, { major: 1, minor: 589 });
@@ -25164,7 +25158,7 @@ console.log("ruleset 0.275.0 Arcane Hand regression checks passed");
   assert.throws(() => assertRulesetSheetHooks(shippedManifest, parsedAsset, sources), /paysSlotsMax names a pool/u);
 }
 console.log("ruleset 0.276.0 languages and Rod of Absorption regression checks passed");
-// 0.277.0 (Capability API 1.591): the Efreeti Bottle's first roll holds, and it runs out.
+// Capability API 1.591: the Efreeti Bottle's first roll holds, and it runs out.
 {
   assert.deepEqual(RULESET_KEPT_ROLLS_MIN, { major: 1, minor: 591 });
   const at = (minor) => ({ ...shippedManifest, capabilityApi: { major: 1, minor } });
@@ -25195,7 +25189,7 @@ console.log("ruleset 0.276.0 languages and Rod of Absorption regression checks p
   editing((one) => (one.keepsRoll = false), /calls are/u);
 }
 console.log("ruleset 0.277.0 Efreeti Bottle regression checks passed");
-// 0.278.0 (Capability API 1.592, 1.593): the Wand of Wonder's petrification outright and its gems.
+// Capability API 1.592, 1.593: the Wand of Wonder's petrification outright and its gems.
 {
   assert.deepEqual(RULESET_FAILED_BY_MIN, { major: 1, minor: 592 });
   assert.deepEqual(RULESET_AMOUNT_SHARED_MIN, { major: 1, minor: 593 });
@@ -25233,7 +25227,7 @@ console.log("ruleset 0.277.0 Efreeti Bottle regression checks passed");
   editing((rows) => (rows.find((one) => one.use?.save?.failedBy).use.save.failedBy.atLeast = 0), /failedBy is/u);
 }
 console.log("ruleset 0.278.0 Wand of Wonder regression checks passed");
-// 0.279.0 (Capability API 1.594 to 1.596): Chain Lightning's leaps from the first, Antilife Shell's
+// Capability API 1.594 to 1.596: Chain Lightning's leaps from the first, Antilife Shell's
 // reach and sweep, and Death Ward's ending and its ward against being slain outright.
 {
   assert.deepEqual(RULESET_TARGETS_NEAR_FIRST_MIN, { major: 1, minor: 594 });
@@ -25282,7 +25276,7 @@ console.log("ruleset 0.278.0 Wand of Wonder regression checks passed");
   editingWard((hangs) => (hangs.notCritical = true));
 }
 console.log("ruleset 0.279.0 Chain Lightning, Antilife Shell and Death Ward regression checks passed");
-// 0.280.0 (Capability API 1.597 to 1.600): Arcane Hand's Grasping Hand, a Forceful Hand that follows, an
+// Capability API 1.597 to 1.600: Arcane Hand's Grasping Hand, a Forceful Hand that follows, an
 // Interposing Hand given another command, and a hand only the strong pass.
 {
   assert.deepEqual(RULESET_MORE_CONTESTS_MIN, { major: 1, minor: 597 });
@@ -25299,7 +25293,7 @@ console.log("ruleset 0.279.0 Chain Lightning, Antilife Shell and Death Ward regr
   assert.throws(() => assertRulesetSheetHooks(at(596), ...shippedUpTo(597)), /over 12, of 1\.597/u);
   assert.doesNotThrow(() => assertRulesetSheetHooks(at(596), ...shippedUpTo(596)));
   const contests = new Map(parsedAsset.combat.contests.map((one) => [one.id, one]));
-  // And breaking the Rope of Entanglement (0.295.0).
+  // And breaking the Rope of Entanglement.
   assert.equal(parsedAsset.combat.contests.length, 14);
   assert.deepEqual(contests.get("forceful_hand").onWin, {
     push: 5,
@@ -25365,13 +25359,13 @@ console.log("ruleset 0.279.0 Chain Lightning, Antilife Shell and Death Ward regr
   );
 }
 console.log("ruleset 0.280.0 Arcane Hand's commands regression checks passed");
-// 0.281.0: Forcecage and Wind Walk, on keys the Engine already reads.
+// Forcecage and Wind Walk, on keys the Engine already reads.
 {
   const spells = new Map(
     JSON.parse(shippedCatalogSources.get("catalogs/spells.json")).entries.map((one) => [one.id, one.mechanics]),
   );
   const cage = spells.get("forcecage");
-  // From 0.284.0 the cage is a ring alone (its bars let spells through), and a Charisma save gets past its
+  // The cage is a ring alone (its bars let spells through), and a Charisma save gets past its
   // teleport ban.
   assert.deepEqual(
     [cage.area, cage.zone.blocks, cage.zone.forbids, cage.zone.rounds, cage.concentration],
@@ -25384,13 +25378,13 @@ console.log("ruleset 0.280.0 Arcane Hand's commands regression checks passed");
     ],
   );
   const walk = spells.get("wind-walk");
-  // From 0.288.0 the spell's 8 hours are held beside the cloud, for the way back into it.
+  // The spell's 8 hours are held beside the cloud, for the way back into it.
   assert.deepEqual(
     [walk.targets, walk.targetCount, walk.applies[0]],
     ["ally", 11, { condition: "wind_walking", duration: { rounds: 4800 } }],
   );
   const cloud = parsedAsset.combat.conditions.find((one) => one.condition === "wind_walking");
-  // From 0.284.0 the cloud keeps its own way back.
+  // The cloud keeps its own way back.
   assert.deepEqual(
     [cloud.speeds, cloud.resist.map((one) => one.type), cloud.behavior],
     [{ fly: 300 }, ["bludgeoning", "piercing", "slashing"], { only: ["move", "dash"], actions: true }],
@@ -25399,7 +25393,7 @@ console.log("ruleset 0.280.0 Arcane Hand's commands regression checks passed");
 }
 console.log("ruleset 0.281.0 Forcecage and Wind Walk regression checks passed");
 
-// 0.282.0: save traits on stat blocks, on keys the Engine already reads.
+// Save traits on stat blocks, on keys the Engine already reads.
 {
   const creatures = new Map(
     JSON.parse(shippedCatalogSources.get("catalogs/creatures.json")).entries.map((one) => [one.id, one.creature]),
@@ -25457,7 +25451,7 @@ console.log("ruleset 0.281.0 Forcecage and Wind Walk regression checks passed");
 }
 console.log("ruleset 0.282.0 save traits regression checks passed");
 
-// 0.283.0: items that call creatures, on keys the Engine already reads.
+// Items that call creatures, on keys the Engine already reads.
 {
   const items = new Map(
     JSON.parse(shippedCatalogSources.get("catalogs/magic_items.json")).entries.map((one) => [one.id, one.item]),
@@ -25481,7 +25475,7 @@ console.log("ruleset 0.282.0 save traits regression checks passed");
     [horn.use.calls, horn.charges.recharge.after],
     [{ creature: "creatures/berserker", count: { dice: "2d4", flat: 2 }, rounds: 600 }, { days: 7 }],
   );
-  // The other three horns call theirs since 0.287.0, the ring waits from its djinni's departure, and the staff
+  // The other three horns call theirs, the ring waits from its djinni's departure, and the staff
   // adds its Insect Cloud.
   for (const metal of ["brass", "bronze", "iron"])
     assert.ok(items.get(`horn-of-valhalla-${metal}`).use.calls.hostileUnless, metal);
@@ -25503,7 +25497,7 @@ console.log("ruleset 0.282.0 save traits regression checks passed");
 }
 console.log("ruleset 0.283.0 items that call creatures regression checks passed");
 
-// 0.284.0 (Capability API 1.601 to 1.604): Wind Walk's way back, Forcecage's box and its save, and Hunter's
+// Capability API 1.601 to 1.604: Wind Walk's way back, Forcecage's box and its save, and Hunter's
 // Mark moved once its target drops.
 {
   assert.deepEqual(RULESET_BEHAVIOR_ACTIONS_MIN, { major: 1, minor: 601 });
@@ -25558,7 +25552,7 @@ console.log("ruleset 0.283.0 items that call creatures regression checks passed"
 }
 console.log("ruleset 0.284.0 Wind Walk, Forcecage and Hunter's Mark regression checks passed");
 
-// 0.285.0: a wand, a helm, lenses and a potion that cast, on keys the Engine already reads.
+// A wand, a helm, lenses and a potion that cast, on keys the Engine already reads.
 {
   const items = new Map(
     JSON.parse(shippedCatalogSources.get("catalogs/magic_items.json")).entries.map((one) => [one.id, one.item]),
@@ -25611,7 +25605,7 @@ console.log("ruleset 0.284.0 Wind Walk, Forcecage and Hunter's Mark regression c
 }
 console.log("ruleset 0.285.0 items that cast regression checks passed");
 
-// 0.286.0 (Capability API 1.605 to 1.608): Sunlight Weakness, Reckless, Aggressive and Leadership.
+// Capability API 1.605 to 1.608: Sunlight Weakness, Reckless, Aggressive and Leadership.
 {
   assert.deepEqual(RULESET_HELD_ONLY_IN_MIN, { major: 1, minor: 605 });
   assert.deepEqual(RULESET_FREE_BEFORE_ATTACK_MIN, { major: 1, minor: 606 });
@@ -25630,7 +25624,7 @@ console.log("ruleset 0.285.0 items that cast regression checks passed");
     JSON.parse(shippedCatalogSources.get("catalogs/creatures.json")).entries.map((one) => [one.id, one.creature]),
   );
   const condition = (id) => parsedAsset.combat.conditions.find((one) => one.condition === id);
-  // Amorphous too since 0.303.0.
+  // Amorphous too.
   assert.deepEqual(creatures.get("shadow").keepsOn, ["amorphous", "sunlight_weakness"]);
   assert.deepEqual(condition("sunlight_weakness").heldOnlyIn, { light: ["sunlight"] });
   for (const id of ["berserker", "minotaur"]) {
@@ -25695,7 +25689,7 @@ console.log("ruleset 0.285.0 items that cast regression checks passed");
 }
 console.log("ruleset 0.286.0 Sunlight Weakness, Reckless, Aggressive and Leadership regression checks passed");
 
-// 0.287.0 (Capability API 1.609 to 1.613): the Horns of Valhalla's requirements, the djinni's ring, the
+// Capability API 1.609 to 1.613: the Horns of Valhalla's requirements, the djinni's ring, the
 // Staff of the Python and Insect Cloud.
 {
   assert.deepEqual(RULESET_NOT_FOR_CASTER_MIN, { major: 1, minor: 609 });
@@ -25736,7 +25730,7 @@ console.log("ruleset 0.286.0 Sunlight Weakness, Reckless, Aggressive and Leaders
   assert.deepEqual(
     derived.get("medium_armor_levels").of.map((one) => one.field ?? one.derived),
     ["level_cleric", "level_druid", "level_fighter", "level_paladin", "level_ranger", "armor_first_barbarian"],
-  ); // A first barbarian level's training since 0.317.0.
+  ); // A first barbarian level's training.
   assert.equal(parsedAsset.combat.roundSeconds, 6);
   const ring = items.get("ring-of-djinni-summoning");
   assert.deepEqual(
@@ -25806,7 +25800,7 @@ console.log(
   "ruleset 0.287.0 Horns of Valhalla, djinni's ring, Staff of the Python and Insect Cloud regression checks passed",
 );
 
-// 0.288.0 (Capability API 1.610 and 1.614 to 1.616): Animate Trees, Children of the Night, the Pipes of the
+// Capability API 1.610 and 1.614 to 1.616: Animate Trees, Children of the Night, the Pipes of the
 // Sewers and Wind Walk's way back into the cloud.
 {
   assert.deepEqual(RULESET_CALL_LEASH_MIN, { major: 1, minor: 610 });
@@ -25816,7 +25810,7 @@ console.log(
   const at = (minor) => ({ ...shippedManifest, capabilityApi: { major: 1, minor } });
   assert.throws(() => assertRulesetSheetHooks(at(615), ...shippedUpTo(616)), /of 1\.616/u);
   assert.doesNotThrow(() => assertRulesetSheetHooks(at(615), ...shippedUpTo(615)));
-  // The pipes' calls ship with their playing from 1.621 (0.292.0), so nothing of 1.615's is left below it.
+  // The pipes' calls ship with their playing from 1.621, so nothing of 1.615's is left below it.
   assert.throws(
     () => assertRulesetSheetHooks(at(614), ...shippedUpTo(621)),
     /of 1\.(614|615|616|617|618|619|620|621)/u,
@@ -25900,7 +25894,7 @@ console.log(
       { creature: "creatures/swarm-of-rats", count: { flat: 1 }, perStep: 1, side: "none", tamedWhile: "piped" },
     ],
   );
-  // Played, and its sway a use of its own, since 0.292.0.
+  // Played, and its sway a use of its own.
   assert.deepEqual(
     pipes.moreUses.map((more) => [
       more.label,
@@ -25913,7 +25907,7 @@ console.log(
       ["Sway a Swarm", ["charisma"], ["wisdom"], true],
     ],
   );
-  // A Dexterity check follows them since 0.290.0, and thieves' tools after that since 0.304.0.
+  // A Dexterity check follows them, and thieves' tools after that.
   assert.deepEqual(
     parsedAsset.combat.checks.slice(-5, -3).map((one) => [one.id, one.value]),
     [
@@ -25977,7 +25971,7 @@ console.log(
   "ruleset 0.288.0 Animate Trees, Children of the Night, Pipes of the Sewers and Wind Walk regression checks passed",
 );
 
-// 0.289.0 (Capability API 1.616, data only): Gloves of Missile Snaring, the Robe of Stars, the Ring of
+// Capability API 1.616, data only: Gloves of Missile Snaring, the Robe of Stars, the Ring of
 // Invisibility, the Wind Fan, Restorative Ointment, Boots of Speed and the Potion of Gaseous Form.
 {
   const items = new Map(
@@ -26051,7 +26045,7 @@ console.log(
   "ruleset 0.289.0 snaring gloves, starry robe, invisibility ring, wind fan, ointment, speed boots and gaseous potion regression checks passed",
 );
 
-// 0.290.0 (Capability API 1.616, data only): the Pipes of Haunting, the Rod of Rulership, the Horn of Blasting,
+// Capability API 1.616, data only: the Pipes of Haunting, the Rod of Rulership, the Horn of Blasting,
 // Dust of Disappearance, the Rope of Entanglement and the Bead of Force.
 {
   const items = new Map(
@@ -26132,7 +26126,7 @@ console.log(
   "ruleset 0.290.0 haunting pipes, rod of rulership, horn of blasting, dust, rope and bead of force regression checks passed",
 );
 
-// 0.291.0 (Capability API 1.616, data only): Animate Objects.
+// Capability API 1.616, data only: Animate Objects.
 {
   const creatures = new Map(
     JSON.parse(shippedCatalogSources.get("catalogs/creatures.json")).entries.map((one) => [one.id, one.creature]),
@@ -26189,7 +26183,7 @@ console.log(
 }
 console.log("ruleset 0.291.0 Animate Objects regression checks passed");
 
-// 0.292.0 (Capability API 1.617 to 1.621): the Pipes of the Sewers played, the Staff of the Python's reach, and
+// Capability API 1.617 to 1.621: the Pipes of the Sewers played, the Staff of the Python's reach, and
 // what a treant or a summoning spell calls set down within range.
 {
   assert.ok(shippedManifest.capabilityApi.minor >= 621);
@@ -26290,7 +26284,7 @@ console.log("ruleset 0.291.0 Animate Objects regression checks passed");
 }
 console.log("ruleset 0.292.0 pipes played, python's reach and calls within range regression checks passed");
 
-// 0.293.0 (Capability API 1.622 to 1.627): invisibility, a gaseous form and speed ended as a bonus action, speed
+// Capability API 1.622 to 1.627: invisibility, a gaseous form and speed ended as a bonus action, speed
 // spent by the round, a fan that tears, rolled durations, caught missiles and the Astral Plane.
 {
   assert.ok(shippedManifest.capabilityApi.minor >= 627);
@@ -26379,7 +26373,7 @@ console.log(
   "ruleset 0.293.0 ended conditions, rounds of speed, a tearing fan, rolled durations, caught missiles and the Astral Plane regression checks passed",
 );
 
-// 0.294.0 (Capability API 1.627, data only): the Iron Bands of Binding and the Oil of Slipperiness.
+// Capability API 1.627, data only: the Iron Bands of Binding and the Oil of Slipperiness.
 {
   const items = new Map(
     JSON.parse(shippedCatalogSources.get("catalogs/magic_items.json")).entries.map((one) => [one.id, one.item]),
@@ -26401,7 +26395,7 @@ console.log(
       60,
       true,
       { abilities: ["dex"], proficiency: { const: 1 } },
-      { is: { upToSize: "huge" } }, // Spending the bands, and no second try for a day, since 0.295.0.
+      { is: { upToSize: "huge" } }, // Spending the bands, and no second try for a day.
       [
         {
           condition: "restrained",
@@ -26424,7 +26418,7 @@ console.log(
 }
 console.log("ruleset 0.294.0 iron bands and oil of slipperiness regression checks passed");
 
-// 0.295.0 (Capability API 1.628 to 1.641): carpets, wishes, haunting pipes, a blasting horn and three potions.
+// Capability API 1.628 to 1.641: carpets, wishes, haunting pipes, a blasting horn and three potions.
 {
   const items = new Map(
     JSON.parse(shippedCatalogSources.get("catalogs/magic_items.json")).entries.map((one) => [one.id, one.item]),
@@ -26499,7 +26493,7 @@ console.log("ruleset 0.294.0 iron bands and oil of slipperiness regression check
 console.log(
   "ruleset 0.295.0 carpets, wishes, haunting pipes, a blasting horn and three potions regression checks passed",
 );
-// 0.296.0 (Capability API 1.641 kept): venom saves, stone golems, corroding oozes and the fish-commanding trident.
+// Capability API 1.641 kept: venom saves, stone golems, corroding oozes and the fish-commanding trident.
 {
   const catalog = (file) =>
     new Map(JSON.parse(shippedCatalogSources.get(`catalogs/${file}.json`)).entries.map((one) => [one.id, one]));
@@ -26524,7 +26518,7 @@ console.log(
 }
 console.log("ruleset 0.296.0 Suggestion, venom saves, golems and corrosion regression checks passed");
 
-// 0.297.0 (Capability API 1.642): coven slots, the Iron Flask, the Ring of Shooting Stars, mundane gear and Earthquake.
+// Capability API 1.642: coven slots, the Iron Flask, the Ring of Shooting Stars, mundane gear and Earthquake.
 {
   const catalog = (file) =>
     new Map(JSON.parse(shippedCatalogSources.get(`catalogs/${file}.json`)).entries.map((one) => [one.id, one]));
@@ -26554,7 +26548,7 @@ console.log("ruleset 0.296.0 Suggestion, venom saves, golems and corrosion regre
 }
 console.log("ruleset 0.297.0 coven slots, flasks, shooting stars and mundane gear regression checks passed");
 
-// 0.298.0 (Capability API 1.642 kept) and 0.299.0 (1.643 to 1.647): nightmares, the Cube of Force, sequences, Geas,
+// Capability API 1.642 kept, and 1.643 to 1.647: nightmares, the Cube of Force, sequences, Geas,
 // Mind Blank and Sequester.
 {
   const catalog = (file) =>
@@ -26589,7 +26583,7 @@ console.log("ruleset 0.297.0 coven slots, flasks, shooting stars and mundane gea
 }
 console.log("ruleset 0.298.0 and 0.299.0 nightmares, sequences, Geas and Sequester regression checks passed");
 
-// 0.300.0 (Capability API 1.648 to 1.654) and 0.301.0 (1.655 to 1.661): languages, true sight, safe falls,
+// Capability API 1.648 to 1.661: languages, true sight, safe falls,
 // choking dust, gases, the Holy Avenger's aura, the robe seen, the Pearl of Power, arrows of slaying, the
 // missile-drawing shield, the Cube of Force's first faces, the Broom of Flying and the cleric's gear.
 {
@@ -26605,7 +26599,7 @@ console.log("ruleset 0.298.0 and 0.299.0 nightmares, sequences, Geas and Sequest
     assertRulesetSheetHooks(manifest, doc, sources);
   };
   for (const minor of [641, 648]) assert.doesNotThrow(() => both(at(minor), ...shippedUpTo(minor)), String(minor));
-  // 0.300.0 reads nothing newer than 1.652.
+  // The package as shipped at 1.654 reads nothing newer than 1.652.
   assert.throws(() => both(at(651), ...shippedUpTo(654)), /of 1\.652/u);
   assert.throws(() => both(at(654), ...shippedUpTo(661)), /of 1\.(654|655|656|657|658|659|660|661)/u);
   assert.equal(conditions.get("feebleminded").languages, "none");
@@ -26668,7 +26662,7 @@ console.log(
   "ruleset 0.300.0 and 0.301.0 languages, gases, auras, slaying arrows, the broom and the cleric's gear regression checks passed",
 );
 
-// 0.302.0 (Capability API 1.662 to 1.674): Bull's Strength, Quivering Palm's days, Armor of Invulnerability,
+// Capability API 1.662 to 1.674: Bull's Strength, Quivering Palm's days, Armor of Invulnerability,
 // attunement by class and Use Magic Device, Teleport's table, the slippers, the level cap and creature saves.
 {
   const catalog = (file) =>
@@ -26702,7 +26696,8 @@ console.log(
   assert.deepEqual(items.get("wand-of-fireballs").item.binds.needs, [
     { value: { derived: "max_spell_level" }, atLeast: 1 },
   ]);
-  assert.equal([...items.values()].filter((one) => one.item?.binds?.needs).length, 30); // and the two talismans' alignments since 0.305.0, and the Dwarven Thrower's dwarf since 0.346.0
+  // And the two talismans' alignments, and the Dwarven Thrower's dwarf.
+  assert.equal([...items.values()].filter((one) => one.item?.binds?.needs).length, 30);
   assert.ok(parsedAsset.sheet.derived.every((one) => one.id.length <= 40));
   assert.deepEqual(parsedAsset.items.needsWaivedBy, { derived: "use_magic_device" });
   assert.deepEqual(
@@ -26776,7 +26771,7 @@ console.log(
   assert.deepEqual(action("mummy", "dreadful_glare").save.failedBy, {
     atLeast: 5,
     applies: [
-      // On the mummy's clock since 0.309.0.
+      // On the mummy's clock.
       { condition: "frightened", duration: { rounds: 1, of: "source" } },
       { duration: { rounds: 1, of: "source" }, condition: "paralyzed" },
     ],
@@ -26812,7 +26807,7 @@ console.log(
   "ruleset 0.302.0 Bull's Strength, attunement, Teleport's table, the slippers, the level cap and creature saves regression checks passed",
 );
 
-// 0.303.0 (Capability API 1.675 to 1.682): pulls, creatures that hang on, the spiders' poison, slaying held
+// Capability API 1.675 to 1.682: pulls, creatures that hang on, the spiders' poison, slaying held
 // to the low, Flyby, swarms, squeezing and Steadfast.
 {
   const creatures = new Map(
@@ -26893,7 +26888,7 @@ console.log(
   "ruleset 0.303.0 pulls, hangers-on, spiders, slaying, Flyby, swarms, squeezing and Steadfast regression checks passed",
 );
 
-// 0.304.0 (Capability API 1.689): weapon poisons, wounds that close on healing, caltrops that slow, disarming,
+// Capability API 1.689: weapon poisons, wounds that close on healing, caltrops that slow, disarming,
 // Etherealness and the Periapt of Wound Closure.
 {
   const creatures = new Map(
@@ -26955,7 +26950,7 @@ console.log(
   assert.deepEqual(equipment.get("hunting-trap").item.use.zone.disarm, { check: "thieves_tools", tripsOnFailBy: 5 });
   assert.ok(parsedAsset.combat.standard.includes("disarm"));
   assert.deepEqual(conditions.get("fast_hands").grants.standard, ["disarm"]);
-  // The skill or the Proficiencies row, whichever is larger, since 0.402.0.
+  // The skill or the Proficiencies row, whichever is larger.
   assert.deepEqual(parsedAsset.combat.checks.find((one) => one.id === "thieves_tools").value, {
     derived: "thieves_tools_total",
   });
@@ -26976,7 +26971,7 @@ console.log(
   "ruleset 0.304.0 weapon poisons, wounds, caltrops, disarming, Etherealness and Periapt regression checks passed",
 );
 
-// 0.305.0 (Capability API 1.696): the androsphinx's Roar, the merrow's Harpoon, the ghost's Possession,
+// Capability API 1.696: the androsphinx's Roar, the merrow's Harpoon, the ghost's Possession,
 // domination, Telekinesis on what a creature holds, the talismans, who reads a scroll, the thrower's sneeze, and
 // every fight check a creature gives.
 {
@@ -27075,7 +27070,7 @@ console.log(
   "ruleset 0.305.0 Roar, Harpoon, Possession, domination, Telekinesis, talismans, scrolls, dust and creature checks regression checks passed",
 );
 
-// 0.306.0 (Capability API 1.696, no new keys): Echolocation and a creature's spellcasting ability check.
+// Capability API 1.696, no new keys: Echolocation and a creature's spellcasting ability check.
 {
   const creatures = new Map(
     JSON.parse(shippedCatalogSources.get("catalogs/creatures.json")).entries.map((one) => [one.id, one.creature]),
@@ -27103,7 +27098,7 @@ console.log(
   // "The pit fiend's spellcasting ability is Charisma": its Spellcasting ability check is Charisma's +7.
   assert.equal(creatures.get("pit-fiend").checks.spellcasting, 7);
   assert.equal(creatures.get("goblin").checks.spellcasting, undefined);
-  // And the oni in its humanoid form (0.400.0).
+  // And the oni in its humanoid form.
   assert.equal(
     [...creatures.values()].filter((one) => !one.sheet && one.checks?.spellcasting !== undefined).length,
     23,
@@ -27111,7 +27106,7 @@ console.log(
 }
 console.log("ruleset 0.306.0 Echolocation and creature spellcasting checks regression checks passed");
 
-// 0.307.0 (Capability API 1.697 to 1.703): possession kept out, the Harpoon's size, alignment, the talismans
+// Capability API 1.697 to 1.703: possession kept out, the Harpoon's size, alignment, the talismans
 // and the Sphere of Annihilation.
 {
   const read = (file) =>
@@ -27142,7 +27137,7 @@ console.log("ruleset 0.306.0 Echolocation and creature spellcasting checks regre
     upToSize: "huge",
   });
   assert.equal(creatures.get("orc").creature.alignment, "chaotic evil");
-  // And the race since 0.344.0 (1.713).
+  // And the race (1.713).
   assert.deepEqual(parsedAsset.combat.creatureTypes.tagsFrom, ["race", "alignment"]);
   assert.deepEqual(
     ["lawful", "chaotic", "good", "evil", "neutral"].map((id) =>
@@ -27176,7 +27171,7 @@ console.log(
   "ruleset 0.307.0 possession wards, the Harpoon's size, alignment, talismans and the Sphere regression checks passed",
 );
 
-// 0.308.0 (Capability API 1.704 to 1.708): web and ice walkers, the War Mage's cover, the Animated Shield, the
+// Capability API 1.704 to 1.708: web and ice walkers, the War Mage's cover, the Animated Shield, the
 // solar's Flying Sword and water's harm.
 {
   const read = (file) =>
@@ -27230,7 +27225,7 @@ console.log(
   "ruleset 0.308.0 web and ice walkers, War Mage cover, Animated Shield, Flying Sword and water's harm regression checks passed",
 );
 
-// 0.309.0 (Capability API 1.708, no new keys): Dominate's advantage, ending Rage, Shocking Grasp, Sunburst, Wall
+// Capability API 1.708, no new keys: Dominate's advantage, ending Rage, Shocking Grasp, Sunburst, Wall
 // of Force, ghoul claws and turn-long monster effects.
 {
   const read = (file) =>
@@ -27249,7 +27244,7 @@ console.log(
     { condition: "blinded", duration: { rounds: 10 }, saveEnds: { save: "con_save", at: "turn-end" } },
   ]);
   assert.deepEqual(spells.get("wall-of-force").mechanics.zone.blocks, ["move", "ranged", "spells"]);
-  // The ghoul's spares elves too since 0.344.0.
+  // The ghoul's spares elves too.
   assert.deepEqual(creatures.get("ghoul").creature.actions.find((one) => one.id === "claws").ridersIs, {
     except: { types: ["undead"], tags: ["elf"] },
   });
@@ -27271,7 +27266,7 @@ console.log(
   "ruleset 0.309.0 Dominate's advantage, ending Rage, Shocking Grasp, Sunburst, Wall of Force, ghoul claws and turn clocks regression checks passed",
 );
 
-// 0.310.0 (Capability API 1.708, no new keys): Heat Metal's searing, the fiends' venoms, the vampires' sunlight, the
+// Capability API 1.708, no new keys: Heat Metal's searing, the fiends' venoms, the vampires' sunlight, the
 // chuul's and otyugh's tentacles and the mimic's Adhesive.
 {
   const read = (file) =>
@@ -27320,7 +27315,7 @@ console.log(
   "ruleset 0.310.0 Heat Metal, fiends' venom, vampires' sunlight, tentacles and the mimic regression checks passed",
 );
 
-// 0.311.0 to 0.337.0 (Capability API 1.708, then 1.726, then 1.739): every gate after 1.708 is checked after the older ones,
+// Capability API 1.708, then 1.726, then 1.739: every gate after 1.708 is checked after the older ones,
 // the lowest first, and the combat block takes the new keys at any minor.
 {
   const read = (file) =>
@@ -27457,7 +27452,7 @@ console.log(
 }
 console.log("ruleset 0.336.0 late gates, the rakshasa's curse and the tarrasque's carapace regression checks passed");
 
-// 0.337.0 (Capability API 1.739): Shocking Grasp against metal, what each creature wears, Comprehend Languages,
+// Capability API 1.739: Shocking Grasp against metal, what each creature wears, Comprehend Languages,
 // the feather token's whip and the Helm of Brilliance's gems.
 {
   const read = (file) =>
@@ -27470,7 +27465,7 @@ console.log("ruleset 0.336.0 late gates, the rakshasa's curse and the tarrasque'
     { is: { wears: { tags: ["metal"] } }, mode: "advantage" },
   ]);
   const metal = [...creatures.values()].filter((one) => one.creature.wears?.includes("metal")).map((one) => one.id);
-  // And the oni in its humanoid form (0.400.0), and the roped erinyes (0.414.0).
+  // And the oni in its humanoid form, and the roped erinyes.
   assert.equal(metal.length, 16);
   for (const id of ["knight", "guard", "veteran", "hobgoblin"]) assert.ok(metal.includes(id), id);
   assert.ok(!metal.includes("bandit"));
@@ -27510,7 +27505,7 @@ console.log(
   "ruleset 0.337.0 Shocking Grasp, Comprehend Languages, the whip and the Helm of Brilliance regression checks passed",
 );
 
-// 0.338.0 to 0.340.0 (Capability API 1.739): the chain devil's chains, Defender, the scroll of Counterspell and
+// Capability API 1.739: the chain devil's chains, Defender, the scroll of Counterspell and
 // Magical Secrets' cantrips.
 {
   const read = (file) =>
@@ -27579,7 +27574,7 @@ console.log(
   "ruleset 0.340.0 the chain devil's chains, Defender, the scroll of Counterspell and Magical Secrets regression checks passed",
 );
 
-// 0.341.0 to 0.344.0 (Capability API 1.739): the goat of terror's horns and aura, the ice devil's Wall of Ice, the
+// Capability API 1.739: the goat of terror's horns and aura, the ice devil's Wall of Ice, the
 // Dancing Sword, and ghouls and elves.
 {
   const read = (file) =>
@@ -27659,7 +27654,7 @@ console.log(
   "ruleset 0.344.0 the goat of terror, the ice devil's wall, the Dancing Sword and ghouls and elves regression checks passed",
 );
 
-// 0.345.0 to 0.352.0 (Capability API 1.739): Raise Dead's ordeal, the Dwarven Thrower's dwarf, Simulacrum, the
+// Capability API 1.739: Raise Dead's ordeal, the Dwarven Thrower's dwarf, Simulacrum, the
 // Necklace of Fireballs, the Helm of Brilliance's rolled gems, the Helm of Comprehending Languages, the Cloak of the
 // Manta Ray, the Mirror of Life Trapping and the Feather Token's bird.
 {
@@ -27770,7 +27765,7 @@ console.log(
   "ruleset 0.352.0 Raise Dead's ordeal, the Dwarven Thrower, Simulacrum, the necklace, the helms, the cloak, the mirror and the bird regression checks passed",
 );
 
-// 0.353.0 to 0.360.0 (Capability API 1.740 to 1.749): the lamp oil poured and lit, the chain devil's one grapple, the
+// Capability API 1.740 to 1.749: the lamp oil poured and lit, the chain devil's one grapple, the
 // ice devil's wall ending with it, the Dancing Sword's return, X-ray Vision, the Goodberry scroll, the harpy's song
 // kept up, the ebony fly and onyx dog, breaking Dimensional Shackles and the Necklace of Prayer Beads.
 {
@@ -27794,7 +27789,7 @@ console.log(
   );
   for (const kind of ["greatsword", "longsword", "rapier", "shortsword"])
     assert.equal(items.get(`dancing-sword-${kind}`).item.use.calls.endsWhenSpent, true, kind);
-  // By material since 0.369.0.
+  // By material.
   assert.deepEqual(
     parsedAsset.combat.senses.find((one) => one.id === "xray"),
     { id: "xray", label: "X-ray Vision", throughWalls: { stone: 12, metal: 1, wood: 36, dirt: 36 } },
@@ -27805,7 +27800,7 @@ console.log(
     save: { save: "con_save", difficulty: 15 },
     tracks: [{ track: "exhaustion", by: 1 }],
   });
-  // Gone after a day since 0.369.0.
+  // Gone after a day.
   assert.deepEqual(items.get("spell-scroll-goodberry").item.use.makesItems, {
     item: "magic_items/goodberry",
     count: 10,
@@ -27882,7 +27877,7 @@ console.log(
   "ruleset 0.360.0 the lamp oil, the devils, the Dancing Sword, X-ray Vision, Goodberry, the harpy, the figurines, the shackles and the Prayer Beads regression checks passed",
 );
 
-// 0.361.0 to 0.365.0 (Capability API 1.750 to 1.752): the contact and ingested poisons, the mummy lord's Blinding Dust
+// Capability API 1.750 to 1.752: the contact and ingested poisons, the mummy lord's Blinding Dust
 // around it, the Game Master's rules reference, Forbiddance, Contingency's statuettes and the climbing gloves.
 {
   const read = (file) =>
@@ -27983,7 +27978,7 @@ console.log(
   "ruleset 0.365.0 the poisons, Blinding Dust, the rules reference, Forbiddance, Contingency and the gloves regression checks passed",
 );
 
-// 0.366.0 to 0.367.0 (Capability API 1.753 to 1.755): Magic Jar, Forbiddance's choices, Magic Circle's ward and the
+// Capability API 1.753 to 1.755: Magic Jar, Forbiddance's choices, Magic Circle's ward and the
 // vampire's forms.
 {
   const read = (file) =>
@@ -28068,7 +28063,7 @@ console.log(
   "ruleset 0.367.0 Magic Jar, Forbiddance's choices, Magic Circle's ward and the vampire's forms regression checks passed",
 );
 
-// 0.368.0 and 0.369.0 (Capability API 1.756 to 1.760): Wish's menu and its stress, Wish's immunity to one spell,
+// Capability API 1.756 to 1.760: Wish's menu and its stress, Wish's immunity to one spell,
 // X-ray Vision's limits by material, Creation's object and Goodberry's day.
 {
   const read = (file) =>
@@ -28182,7 +28177,7 @@ console.log(
 }
 console.log("ruleset 0.368.0 and 0.369.0 Wish, X-ray Vision's limits and Creation regression checks passed");
 
-// 0.370.0 (Capability API 1.761): how much thought each creature puts into a fight.
+// Capability API 1.761: how much thought each creature puts into a fight.
 {
   const creatures = new Map(
     JSON.parse(srdCatalogSources.get("catalogs/creatures.json")).entries.map((one) => [one.id, one.creature]),
@@ -28262,7 +28257,7 @@ console.log("ruleset 0.368.0 and 0.369.0 Wish, X-ray Vision's limits and Creatio
 }
 console.log("ruleset 0.370.0 creature minds regression checks passed");
 
-// 0.371.0 (Capability API 1.762): morale, the Dungeon Master's optional variant.
+// Capability API 1.762: morale, the Dungeon Master's optional variant.
 {
   const creatures = new Map(
     JSON.parse(shippedCatalogSources.get("catalogs/creatures.json")).entries.map((one) => [one.id, one.creature]),
@@ -28310,7 +28305,7 @@ console.log("ruleset 0.370.0 creature minds regression checks passed");
 }
 console.log("ruleset 0.371.0 morale regression checks passed");
 
-// 0.372.0 (Capability API 1.763): how a creature goes about a fight.
+// Capability API 1.763: how a creature goes about a fight.
 {
   const creatures = new Map(
     JSON.parse(shippedCatalogSources.get("catalogs/creatures.json")).entries.map((one) => [one.id, one.creature]),
@@ -28383,7 +28378,7 @@ console.log("ruleset 0.371.0 morale regression checks passed");
 }
 console.log("ruleset 0.372.0 creature behavior regression checks passed");
 
-// 0.373.0: spells the guided builder adds come prepared; a catalog row still starts unprepared.
+// Spells the guided builder adds come prepared; a catalog row still starts unprepared.
 {
   const steps = new Map(parsedAsset.sheet.builder.steps.map((step) => [step.id, step]));
   assert.deepEqual(steps.get("spells").stamp, { class: { fromWithin: "spell_class" }, prepared: true });
@@ -28393,7 +28388,7 @@ console.log("ruleset 0.372.0 creature behavior regression checks passed");
 }
 console.log("ruleset 0.373.0 builder spells prepared regression checks passed");
 
-// 0.374.0 (Capability API 1.764 and 1.765): prone with unconsciousness, zones entered only by moving.
+// Capability API 1.764 and 1.765: prone with unconsciousness, zones entered only by moving.
 {
   const at = (minor) => ({ ...shippedManifest, capabilityApi: { major: 1, minor } });
   const conditions = new Map(parsedAsset.combat.conditions.map((one) => [one.condition, one]));
@@ -28460,7 +28455,7 @@ console.log("ruleset 0.373.0 builder spells prepared regression checks passed");
 }
 console.log("ruleset 0.374.0 prone and moving zones regression checks passed");
 
-// 0.375.0 (Capability API 1.766): class features come with the class.
+// Capability API 1.766: class features come with the class.
 {
   const at = (minor) => ({ ...shippedManifest, capabilityApi: { major: 1, minor } });
   const step = parsedAsset.sheet.builder.steps.find((one) => one.id === "features");
@@ -28511,7 +28506,7 @@ console.log("ruleset 0.374.0 prone and moving zones regression checks passed");
 }
 console.log("ruleset 0.375.0 class features regression checks passed");
 
-// 0.376.0 (Capability API 1.767): a wizard prepares from the spellbook.
+// Capability API 1.767: a wizard prepares from the spellbook.
 {
   const at = (minor) => ({ ...shippedManifest, capabilityApi: { major: 1, minor } });
   const steps = parsedAsset.sheet.builder.steps;
@@ -28594,7 +28589,7 @@ console.log("ruleset 0.375.0 class features regression checks passed");
 }
 console.log("ruleset 0.376.0 wizard spellbook regression checks passed");
 
-// 0.377.0: starting weapons arrive in hand; the summary shows the hit point maximum.
+// Starting weapons arrive in hand; the summary shows the hit point maximum.
 {
   const gear = new Map(parsedAsset.items.startingGear.map((one) => [one.id, one]));
   const equipped = (id) => [
@@ -28625,7 +28620,7 @@ console.log("ruleset 0.376.0 wizard spellbook regression checks passed");
 }
 console.log("ruleset 0.377.0 starting weapons and summary hit points regression checks passed");
 
-// 0.378.0: domain, oath and circle spells come prepared; the class spell lists are SRD 5.1's.
+// Domain, oath and circle spells come prepared; the class spell lists are SRD 5.1's.
 {
   const step = parsedAsset.sheet.builder.steps.find((one) => one.id === "subclass_spells");
   assert.equal(step.takesAll, true);
@@ -28686,7 +28681,7 @@ console.log("ruleset 0.377.0 starting weapons and summary hit points regression 
 }
 console.log("ruleset 0.378.0 domain, oath and circle spells regression checks passed");
 
-// 0.379.0 (Capability API 1.769 and 1.770): spells cast several ways are one spell; cover only from what lies between.
+// Capability API 1.769 and 1.770: spells cast several ways are one spell; cover only from what lies between.
 {
   const at = (minor) => ({ ...shippedManifest, capabilityApi: { major: 1, minor } });
   const spells = new Map(
@@ -28750,7 +28745,7 @@ console.log("ruleset 0.378.0 domain, oath and circle spells regression checks pa
 }
 console.log("ruleset 0.379.0 spells cast several ways regression checks passed");
 
-// 0.380.0 (Capability API 1.771): Help only beside an opponent, and only against one who was beside the helper.
+// Capability API 1.771: Help only beside an opponent, and only against one who was beside the helper.
 {
   const at = (minor) => ({ ...shippedManifest, capabilityApi: { major: 1, minor } });
   assert.deepEqual(parsedAsset.combat.standardEffects.help, { beside: true });
@@ -28784,7 +28779,7 @@ console.log("ruleset 0.379.0 spells cast several ways regression checks passed")
 }
 console.log("ruleset 0.380.0 Help beside a foe regression checks passed");
 
-// 0.381.0 (Capability API 1.772): each Ability Score Improvement is its group's default; the ranger's fields hide for others.
+// Capability API 1.772: each Ability Score Improvement is its group's default; the ranger's fields hide for others.
 {
   const at = (minor) => ({ ...shippedManifest, capabilityApi: { major: 1, minor } });
   const features = JSON.parse(shippedCatalogSources.get("catalogs/features.json")).entries;
@@ -28827,7 +28822,7 @@ console.log("ruleset 0.380.0 Help beside a foe regression checks passed");
 }
 console.log("ruleset 0.381.0 improvements taken by default regression checks passed");
 
-// 0.382.0 (Capability API 1.773): each class's subclass, taken with the class, named in the Subclasses field.
+// Capability API 1.773: each class's subclass, taken with the class, named in the Subclasses field.
 {
   const at = (minor) => ({ ...shippedManifest, capabilityApi: { major: 1, minor } });
   const features = JSON.parse(shippedCatalogSources.get("catalogs/features.json")).entries;
@@ -28866,7 +28861,7 @@ console.log("ruleset 0.381.0 improvements taken by default regression checks pas
 }
 console.log("ruleset 0.382.0 subclass on the sheet regression checks passed");
 
-// 0.383.0: Command's plain entry holds its five words; Approach is one of them (re-test 9).
+// Command's plain entry holds its five words; Approach is one of them (re-test 9).
 {
   const spells = new Map(
     JSON.parse(shippedCatalogSources.get("catalogs/spells.json")).entries.map((one) => [one.id, one]),
@@ -28897,7 +28892,7 @@ console.log("ruleset 0.382.0 subclass on the sheet regression checks passed");
 }
 console.log("ruleset 0.383.0 Command (Approach) regression checks passed");
 
-// 0.384.0: the bandit captain's "Or the captain makes two ranged attacks with its daggers" (re-test 9).
+// The bandit captain's "Or the captain makes two ranged attacks with its daggers" (re-test 9).
 {
   const creatures = new Map(
     JSON.parse(shippedCatalogSources.get("catalogs/creatures.json")).entries.map((one) => [one.id, one]),
@@ -28920,7 +28915,7 @@ console.log("ruleset 0.383.0 Command (Approach) regression checks passed");
 }
 console.log("ruleset 0.384.0 the captain's two daggers regression checks passed");
 
-// 0.385.0: the combat AI re-scan's data fixes. The animal monstrosities, at Intelligence 1 or 2, fight by
+// The combat AI re-scan's data fixes. The animal monstrosities, at Intelligence 1 or 2, fight by
 // instinct; the homunculus thinks; a spell-made object never plans; morale also breaks when half a side is down.
 {
   const creatures = new Map(
@@ -28954,7 +28949,7 @@ console.log("ruleset 0.384.0 the captain's two daggers regression checks passed"
 }
 console.log("ruleset 0.385.0 combat minds and morale regression checks passed");
 
-// 0.386.0 (Capability API 1.775): the Dungeon Master's full morale variant. A creature also loses heart on a turn it
+// Capability API 1.775: the Dungeon Master's full morale variant. A creature also loses heart on a turn it
 // starts surprised or with no way to harm the other side, and half its group down counts only while unanswered.
 {
   const at = (minor) => ({ ...shippedManifest, capabilityApi: { major: 1, minor } });
@@ -29001,7 +28996,7 @@ console.log("ruleset 0.385.0 combat minds and morale regression checks passed");
 }
 console.log("ruleset 0.386.0 the full morale variant regression checks passed");
 
-// 0.387.0 (Capability API 1.776): what a creature is for where its stat block reads otherwise.
+// Capability API 1.776: what a creature is for where its stat block reads otherwise.
 {
   const at = (minor) => ({ ...shippedManifest, capabilityApi: { major: 1, minor } });
   const creatures = new Map(
@@ -29049,7 +29044,7 @@ console.log("ruleset 0.386.0 the full morale variant regression checks passed");
 }
 console.log("ruleset 0.387.0 combat roles regression checks passed");
 
-// 0.388.0 (Capability API 1.777): bodyguards, keeping by a leader or a caster.
+// Capability API 1.777: bodyguards, keeping by a leader or a caster.
 {
   const at = (minor) => ({ ...shippedManifest, capabilityApi: { major: 1, minor } });
   const creatures = new Map(
@@ -29087,7 +29082,7 @@ console.log("ruleset 0.387.0 combat roles regression checks passed");
 }
 console.log("ruleset 0.388.0 bodyguards regression checks passed");
 
-// 0.389.0 (Capability API 1.778): fanatics who never lose heart, and drilled soldiers.
+// Capability API 1.778: fanatics who never lose heart, and drilled soldiers.
 {
   const at = (minor) => ({ ...shippedManifest, capabilityApi: { major: 1, minor } });
   const creatures = new Map(
@@ -29119,7 +29114,7 @@ console.log("ruleset 0.388.0 bodyguards regression checks passed");
 }
 console.log("ruleset 0.389.0 fanatics and soldiers regression checks passed");
 
-// 0.390.0 (Capability API 1.779): temperaments that turn mid-fight.
+// Capability API 1.779: temperaments that turn mid-fight.
 {
   const at = (minor) => ({ ...shippedManifest, capabilityApi: { major: 1, minor } });
   const creatures = new Map(
@@ -29175,7 +29170,7 @@ console.log("ruleset 0.389.0 fanatics and soldiers regression checks passed");
 }
 console.log("ruleset 0.390.0 temperaments that turn regression checks passed");
 
-// 0.391.0 (Capability API 1.780): the arrogant.
+// Capability API 1.780: the arrogant.
 {
   const at = (minor) => ({ ...shippedManifest, capabilityApi: { major: 1, minor } });
   const creatures = new Map(
@@ -29199,7 +29194,7 @@ console.log("ruleset 0.390.0 temperaments that turn regression checks passed");
 }
 console.log("ruleset 0.391.0 arrogance regression checks passed");
 
-// 0.392.0 (Capability API 1.781): guardians of a place.
+// Capability API 1.781: guardians of a place.
 {
   const at = (minor) => ({ ...shippedManifest, capabilityApi: { major: 1, minor } });
   const creatures = new Map(
@@ -29242,7 +29237,7 @@ console.log("ruleset 0.391.0 arrogance regression checks passed");
 }
 console.log("ruleset 0.392.0 guardians regression checks passed");
 
-// 0.393.0 (Capability API 1.782): the cruel.
+// Capability API 1.782: the cruel.
 {
   const at = (minor) => ({ ...shippedManifest, capabilityApi: { major: 1, minor } });
   const creatures = new Map(
@@ -29282,7 +29277,7 @@ console.log("ruleset 0.392.0 guardians regression checks passed");
 }
 console.log("ruleset 0.393.0 the cruel regression checks passed");
 
-// 0.394.0 (Capability API 1.783): the honourable.
+// Capability API 1.783: the honourable.
 {
   const at = (minor) => ({ ...shippedManifest, capabilityApi: { major: 1, minor } });
   const creatures = new Map(
@@ -29313,7 +29308,7 @@ console.log("ruleset 0.393.0 the cruel regression checks passed");
 }
 console.log("ruleset 0.394.0 the honourable regression checks passed");
 
-// 0.395.0 (Capability API 1.784): the hungry, dragging off one victim.
+// Capability API 1.784: the hungry, dragging off one victim.
 {
   const at = (minor) => ({ ...shippedManifest, capabilityApi: { major: 1, minor } });
   const creatures = new Map(
@@ -29335,7 +29330,7 @@ console.log("ruleset 0.394.0 the honourable regression checks passed");
 }
 console.log("ruleset 0.395.0 the hungry regression checks passed");
 
-// 0.396.0 (Capability API 1.785): undead and fiends break and run, but never surrender.
+// Capability API 1.785: undead and fiends break and run, but never surrender.
 {
   const at = (minor) => ({ ...shippedManifest, capabilityApi: { major: 1, minor } });
   const moraled = (change) => {
@@ -29364,7 +29359,7 @@ console.log("ruleset 0.395.0 the hungry regression checks passed");
 }
 console.log("ruleset 0.396.0 undead and fiends never yield regression checks passed");
 
-// 0.398.0 (Capability API 1.378): the ruleset's own words on the sheet, the menu and the cards.
+// Capability API 1.378: the ruleset's own words on the sheet, the menu and the cards.
 {
   const at = (minor) => ({ ...shippedManifest, capabilityApi: { major: 1, minor } });
   const changed = (change) => {
@@ -29410,9 +29405,9 @@ console.log("ruleset 0.396.0 undead and fiends never yield regression checks pas
 }
 console.log("ruleset 0.398.0 your own words on the sheet and the menu regression checks passed");
 
-// 0.437.0 (Capability API 1.806): translations ship as locales/<language>.json beside the catalogs.
+// Capability API 1.806: translations ship as locales/<language>.json beside the catalogs.
 {
-  // The package without the translations it ships (0.439.0), for adding one at a time.
+  // The package without the translations it ships, for adding one at a time.
   const bareManifest = {
     ...shippedManifest,
     contributions: {
@@ -29472,7 +29467,7 @@ console.log("ruleset 0.398.0 your own words on the sheet and the menu regression
 }
 console.log("ruleset 0.437.0 translations regression checks passed");
 
-// 0.438.0 (Capability API 1.807): ritual spells and cantrips that come prepared.
+// Capability API 1.807: ritual spells and cantrips that come prepared.
 {
   assert.equal(shippedManifest.capabilityApi.minor >= 807, true);
   assert.equal(parsedAsset.sheet.lists.find((one) => one.id === "spells").ritual, "ritual");
@@ -29487,7 +29482,7 @@ console.log("ruleset 0.437.0 translations regression checks passed");
 }
 console.log("ruleset 0.438.0 rituals regression checks passed");
 
-// 0.439.0: eleven translations ship; from 0.441.0 (Capability API 1.811) as language packs beside the ruleset file.
+// Eleven translations ship, as language packs beside the ruleset file (Capability API 1.811).
 {
   const { assertRulesetLanguagePacks, rulesetLanguagePackName } = await import("../ruleset-package-checks.mjs");
   const LOCALES = ["ar", "de", "es", "fr", "hi", "ja", "ko", "pl", "pt-BR", "ru", "zh-Hans"];
@@ -29529,7 +29524,7 @@ console.log("ruleset 0.438.0 rituals regression checks passed");
 }
 console.log("ruleset 0.439.0 eleven translations regression checks passed");
 
-// 0.440.0 (Capability API 1.808): a carried weapon is drawn as it is used.
+// Capability API 1.808: a carried weapon is drawn as it is used.
 {
   assert.equal(shippedManifest.capabilityApi.minor >= 808, true);
   assert.deepEqual(parsedAsset.items.drawOnUse, { categories: ["weapon"] });
@@ -29546,7 +29541,7 @@ console.log("ruleset 0.439.0 eleven translations regression checks passed");
 }
 console.log("ruleset 0.440.0 weapons drawn on use and Ritual Casting regression checks passed");
 
-// 0.441.0: each translated description says how to choose the ruleset once, at its end.
+// Each translated description says how to choose the ruleset once, at its end.
 {
   for (const locale of ["ar", "de", "es", "fr", "hi", "ja", "ko", "pl", "pt-BR", "ru", "zh-Hans"]) {
     const text = JSON.parse(await readFile(join(packageRoot, `locales/${locale}.json`), "utf8")).package.description;
@@ -29593,7 +29588,7 @@ console.log(
   "ruleset 0.441.0 language packs, layout 10, the features summary and translated sheet labels regression checks passed",
 );
 
-// 0.442.0: every language pack's store-card name and description fits the Engine's caps.
+// Every language pack's store-card name and description fits the Engine's caps.
 {
   for (const locale of ["ar", "de", "es", "fr", "hi", "ja", "ko", "pl", "pt-BR", "ru", "zh-Hans"]) {
     const card = JSON.parse(await readFile(join(packageRoot, `locales/${locale}.json`), "utf8")).package;
@@ -29617,7 +29612,7 @@ console.log(
 }
 console.log("ruleset 0.442.0 store descriptions within the Engine's cap regression checks passed");
 
-// 0.443.0: Wild Shape leaves out the SRD's ten swarms.
+// Wild Shape leaves out the SRD's ten swarms.
 {
   const creatures = JSON.parse(await readFile(join(packageRoot, "catalogs/creatures.json"), "utf8")).entries;
   const swarms = creatures
@@ -29643,7 +29638,7 @@ console.log("ruleset 0.442.0 store descriptions within the Engine's cap regressi
 }
 console.log("ruleset 0.443.0 Wild Shape skips swarms regression checks passed");
 
-// 0.444.0: Polymorph and Animal Shapes leave out the swarms too; Shapechange and True Polymorph do not.
+// Polymorph and Animal Shapes leave out the swarms too; Shapechange and True Polymorph do not.
 {
   const spells = JSON.parse(await readFile(join(packageRoot, "catalogs/spells.json"), "utf8")).entries;
   const from = (id) => spells.find((one) => one.id === id).mechanics.forms.from;
@@ -29654,7 +29649,7 @@ console.log("ruleset 0.443.0 Wild Shape skips swarms regression checks passed");
 }
 console.log("ruleset 0.444.0 Polymorph and Animal Shapes skip swarms regression checks passed");
 
-// 0.445.0: the Spanish scimitar is a "cimitarra" again.
+// The Spanish scimitar is a "cimitarra" again.
 {
   const es = JSON.parse(await readFile(join(packageRoot, "locales/es.json"), "utf8")).ruleset;
   assert.deepEqual(
@@ -29665,7 +29660,7 @@ console.log("ruleset 0.444.0 Polymorph and Animal Shapes skip swarms regression 
 }
 console.log("ruleset 0.445.0 Spanish scimitar regression checks passed");
 
-// 0.446.0: True Polymorph and Shapechange leave out what a spell, item or ability makes.
+// True Polymorph and Shapechange leave out what a spell, item or ability makes.
 {
   const creatures = JSON.parse(await readFile(join(packageRoot, "catalogs/creatures.json"), "utf8")).entries;
   const made = creatures.filter((one) => one.filters.origin === "Spell, item or ability").map((one) => one.id);
@@ -29692,7 +29687,7 @@ console.log("ruleset 0.445.0 Spanish scimitar regression checks passed");
 }
 console.log("ruleset 0.446.0 forms are creatures regression checks passed");
 
-// 0.447.0: the Light weapon property reads "Light (weapon)"; "Light" is the cantrip.
+// The Light weapon property reads "Light (weapon)"; "Light" is the cantrip.
 {
   const weapons = JSON.parse(await readFile(join(packageRoot, "catalogs/weapons.json"), "utf8")).entries;
   assert.deepEqual(
@@ -29708,7 +29703,7 @@ console.log("ruleset 0.446.0 forms are creatures regression checks passed");
 }
 console.log("ruleset 0.447.0 Light weapons and the Light cantrip regression checks passed");
 
-// 0.448.0: +N ammunition adds its N to the attack roll (Capability API 1.812).
+// +N ammunition adds its N to the attack roll (Capability API 1.812).
 {
   const items = JSON.parse(await readFile(join(packageRoot, "catalogs/magic_items.json"), "utf8")).entries;
   const plusN = items.filter((one) => /^(arrow|bolt|bullet|needle)-[123]$/u.test(one.id));
@@ -29718,7 +29713,7 @@ console.log("ruleset 0.447.0 Light weapons and the Light cantrip regression chec
 }
 console.log("ruleset 0.448.0 magic ammunition to hit regression checks passed");
 
-// 0.449.0: the made-up casters sit within 1 of their challenge's threat tier; the plain Arrow of Slaying
+// The made-up casters sit within 1 of their challenge's threat tier; the plain Arrow of Slaying
 // points to a kind.
 {
   const creatures = JSON.parse(await readFile(join(packageRoot, "catalogs/creatures.json"), "utf8")).entries;

@@ -1,5 +1,5 @@
 /**
- * Slurp 0.3.0 release step (user, 2026-09-29): restored failed Pulse tasks say where to start them
+ * Slurp release step (user, 2026-09-29): restored failed Pulse tasks say where to start them
  * again, Stir sub-pages have a back arrow and close on Android / browser back, the Stir tab icon is
  * a plain nav glyph, the last phone tab is More again, and Pulse has its quick starts back.
  */
@@ -73,7 +73,7 @@ backLayer();
   assert.match(client("features/stir/SlpStirCards.tsx"), /onClose=\{close\}\n\s+back\n/u);
   assert.match(client("features/stir/SlpStirCreatorSheet.tsx"), /onClose=\{close\}\s+back\s/u);
   const stir = client("features/stir/SlpStirScreen.tsx");
-  // 0.3.11: the People map is Stir's one full sheet, with the back arrow.
+  // The People map is Stir's one full sheet, with the back arrow.
   assert.match(
     stir,
     /<SlpSheet\s+open=\{people\}\s+onClose=\{\(\) => setPeople\(false\)\}[\s\S]{0,120}size="full"[\s\S]{0,60}back/u,
@@ -115,7 +115,7 @@ backLayer();
   assert.deepEqual(slpCreatorChipList(creators, [], "  zz ").length, 0);
   const chips = client("modules/chrome/SlpCreatorChips.tsx");
   assert.match(chips, /const searchable = creators\.length > SLP_CREATOR_CHIPS_SEARCH_FROM;/u);
-  // 0.3.5: the play sheet's creator picker moved to SlpStirFormParts.tsx.
+  // The play sheet's creator picker moved to SlpStirFormParts.tsx.
   assert.match(client("features/stir/SlpStirFormParts.tsx"), /<SlpCreatorChips creators=\{creators\}/u);
   assert.match(client("features/projects/SlpCollabsPanel.tsx"), /<SlpCreatorChips\s+creators=\{creators\.filter/u);
 }

@@ -1,4 +1,4 @@
-// Otome Forge: the shapes the story prompts' replies take (P5 chapter plan, P6 beat, P12 Confrontation and P12c
+// Otome Hearth: the shapes the story prompts' replies take (P5 chapter plan, P6 beat, P12 Confrontation and P12c
 // Closer), and the tags, kinds and limits those prompts share with the checks that read the replies
 // The prompts themselves (P5, P6, P10, P11, P12 and P12c) are in S/prompts.ts, which imports from here the angst kinds
 // and chapter tags a plan may name, its node counts, which love interests a side-with node is between (#2046) and the

@@ -1,4 +1,4 @@
-// Otome Forge: the message of the day (P16)
+// Otome Hearth: the message of the day (P16)
 // `${R}:note:${dayKey}:${li}` holds one love interest's handwritten note for one local day: the request's time zone
 // names the day (forgeDayKey), so it turns over at the player's own midnight. The day's first request writes it and
 // every later one reads it back. A rupture makes the note curt, and the note records whether it was (`curt`): one

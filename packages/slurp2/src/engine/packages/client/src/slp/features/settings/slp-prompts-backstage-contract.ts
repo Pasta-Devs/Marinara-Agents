@@ -46,7 +46,7 @@ export function useSlpPromptsBackstageState({
     {},
   );
   const presetImportRef = useRef<HTMLInputElement>(null);
-  // Only the Prompts page shows it (0.3.6: every Backstage page used to load it).
+  // Only the Prompts page shows it (every Backstage page used to load it).
   const postGuidanceQuery = useSlurpPostGuidance(target === "prompts");
   const updatePostGuidance = useUpdateSlurpPostGuidance();
 

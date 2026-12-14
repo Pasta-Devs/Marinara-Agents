@@ -1,4 +1,4 @@
-// Otome Forge's Claw Machine (M5): the finish route accepts only this machine's prizes (the six series plushes and the
+// Otome Hearth's Claw Machine (M5): the finish route accepts only this machine's prizes (the six series plushes and the
 // partner's own, each once, at most seven), pays every round even when nothing was caught, within the day's activity
 // caps, and pays a round once however often (or however concurrently) its finish is sent; the shelf counts, a first
 // plush of his is a timeline entry with his plush line; the play view, where his plush wears his look or its Home

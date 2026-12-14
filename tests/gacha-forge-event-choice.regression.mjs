@@ -1,6 +1,6 @@
-// Chapters → What happens next offers the season's story event beside the next chapter and any Character Story
-// (1.26.0). This reads the shipped client: the chapter list renderer, the forge loader, the chapter map and the
-// busy labels, plus the seasonal source that wires the event's row.
+// Chapters → What happens next offers the season's story event beside the next chapter and any Character Story.
+// This reads the shipped client: the chapter list renderer, the forge loader, the chapter map and the busy labels,
+// plus the seasonal source that wires the event's row.
 import assert from "node:assert/strict";
 import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
@@ -280,8 +280,8 @@ test("opening the event while Chapters reads the events again keeps the list, so
   assert.equal(forgeSeasonalNextStory(host)?.opened, now);
 });
 
-// 1.26.3: a played event sits in the chapter timeline after the chapter it followed, as a finished Character Story
-// does. Before, Chapters drew only an event that could start or was open, so a finished one was missing.
+// A played event sits in the chapter timeline after the chapter it followed, as a finished Character Story does.
+// Before, Chapters drew only an event that could start or was open, so a finished one was missing.
 const two = [...cleared, { ...cleared[0], chapter: 2, title: "Ash" }];
 const cards = (html) =>
   [...html.matchAll(/<article class="ch-card ([a-z ]+)"( data-[a-z-]+="[^"]*")?>/gu)].map((match) =>
@@ -299,7 +299,7 @@ test("a played story event sits in the timeline after the chapter it followed, D
     'cleared data-open-chapter="2"',
     'new data-open-chapter="3"',
   ]);
-  // Done, it shows a cleared chapter's marks (1.27.0); with its Hard fights closed it is read again only.
+  // Done, it shows a cleared chapter's marks; with its Hard fights closed it is read again only.
   assert.match(
     html,
     /data-story-event-open="event-1">.*Story event · Done.*<h3 class="ch-title">The Lantern Crossing<\/h3>.*Played\. Enter to read it again; reading changes nothing\..*<span class="diffs"><span class="on">N<\/span><span class="">H<\/span><span class="">V<\/span><\/span>.*Revisit played scenes/u,
@@ -390,7 +390,7 @@ test("Chapters passes the read events to the timeline, so the finished event sho
 });
 
 test("an event's map draws the chapter's pills: Hard once the event is done, Very Hard once every fight is won on Hard", () => {
-  // 1.26.3 removed them, since events were Normal-only; 1.27.0 gives a finished event's fights Hard and Very Hard.
+  // The pills were once removed, since events were Normal-only; a finished event's fights now have Hard and Very Hard.
   const plan = {
     title: "The crossing",
     nodes: Array.from({ length: 10 }, (_, index) => ({

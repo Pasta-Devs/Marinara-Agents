@@ -92,7 +92,7 @@ function TasteRow({
  * noticed they like. No AI calls here; the taste reaches posts, offers and chats Slurp already writes.
  */
 /**
- * Every Creator's default level and the words they use (0.3.17). The level lives with the post
+ * Every Creator's default level and the words they use. The level lives with the post
  * guidance (Creators override it in Content rules); the language with the rest of spice.
  */
 function SpiceDefaults({

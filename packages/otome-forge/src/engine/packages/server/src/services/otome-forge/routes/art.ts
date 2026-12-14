@@ -1,11 +1,11 @@
-// Otome Forge: the scene art routes: places, story CGs and their unlock
+// Otome Hearth: the scene art routes: places, story CGs and their unlock
 // GET  /runs/:run/art/scene?key&i                          → SceneArt: the beat's places and CG with their paints, and
 //                                                            each love interest's ready faces (the reader polls it
 //                                                            while something is painting); in his 5★ look's
 //                                                            first-wear scene, him in that look (`looks`; #2509:
 //                                                            in any scene, the look it dresses him in), and
 //                                                            `lookComing` while that look paints or is cut out;
-//                                                            0.20.0: its recurring side speakers' sprites (`sides`)
+//                                                            its recurring side speakers' sprites (`sides`)
 // POST /runs/:run/art/place {place, prompt?, negativePrompt?} → {place, world}; paints that place now (the tap)
 // POST /runs/:run/art/place/background {place, url}        → {place, world}; #2147: a background from the Engine's
 //                                                            library as that place's picture, painting nothing
@@ -17,12 +17,12 @@
 //                                                            protagonist's five stickers start (#2044, once)
 // POST /runs/:run/art/sticker {sticker, prompt?, negativePrompt?} → {art}; paints that sticker now (the tap)
 // POST /runs/:run/art/sticker/prompt {sticker}             → {prompt, negativePrompt}
-// POST /runs/:run/art/kitten {owner, repaint?, prompt?, negativePrompt?} → {art}; 0.35.0: paints that Kitty Cards
+// POST /runs/:run/art/kitten {owner, repaint?, prompt?, negativePrompt?} → {art}; paints that Kitty Cards
 //                                                            kitten now (`player` or a love interest's id,
-//                                                            S/art/kittens.ts); 0.36.0: `repaint`, the Album's
+//                                                            S/art/kittens.ts); `repaint`, the Album's
 //                                                            Repaint, paints a painted one again
 // POST /runs/:run/art/kitten/prompt {owner}                → {prompt, negativePrompt}
-// POST /runs/:run/art/side {key, repaint?, prompt?, negativePrompt?} → {art}; 0.20.0: paints that side character's sprite now
+// POST /runs/:run/art/side {key, repaint?, prompt?, negativePrompt?} → {art}; paints that side character's sprite now
 // POST /runs/:run/art/side/prompt {key}                    → {prompt, negativePrompt} (S/art/side-sprites.ts)
 // A tap is the consent Ask before painting waits for, and the Retry for a failed or stopped paint: it waits for the
 // paint and answers with the record as left (`ready`, or `failed` with Retry). A tap on a ready image changes nothing,
@@ -347,7 +347,7 @@ export const registerArtRoutes: RegisterRoutes = (router, deps) => {
     handle(async (request) => {
       const body = parseBody(SideBody, request.body);
       const key = canonicalSideKey(body.key);
-      // 0.50.0: a look written before canon names is written again before this tap paints (S/story/side-cast.ts).
+      // A look written before canon names is written again before this tap paints (S/story/side-cast.ts).
       await refreshSideLook(deps, runParam(request).runId, key, debugModeOf(request));
       const art = await paintSideNow(deps, runParam(request).runId, key, {
         debugMode: debugModeOf(request),

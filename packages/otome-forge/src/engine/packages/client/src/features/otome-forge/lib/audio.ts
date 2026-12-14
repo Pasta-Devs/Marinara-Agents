@@ -1,4 +1,4 @@
-// Otome Forge: the pure half of music, voices and sound cues. Which stock track plays for each story cue, who speaks a
+// Otome Hearth: the pure half of music, voices and sound cues. Which stock track plays for each story cue, who speaks a
 // line (and whether anyone would voice it), the keys a line's audio is cached and generated under, and (#2585) whether
 // a narration line's sound cue would play and which cues are the same sound.
 // hooks/use-otome-audio.ts plays them through the Engine's player and voice service; this file has no host access, so
@@ -285,7 +285,7 @@ export function voicedText(voiced: string): string {
 }
 
 /**
- * What a line is voiced with. 0.34.0: with Emotion cues on, the line as written, cues and all (but voicedText's), kept
+ * What a line is voiced with. With Emotion cues on, the line as written, cues and all (but voicedText's), kept
  * apart from the plain clip. A line voicedText changed has a key of its own, so a clip made with the cue it drops
  * before #2448 is never replayed. `cache` false voices it with no cache key.
  */
@@ -321,8 +321,8 @@ export interface PrepLine {
  * the lines still waiting, and a line is asked for once (until `reset`: the voice settings changed). A failure drops
  * only the lines still waiting, until the next list comes (the reader hands one over at every line): a provider that
  * refuses every line then gets one request ahead per line shown, not one per waiting line, and a refused line never
- * stops the scenes and chapters after it (0.52.4; before, one failure stopped them for the rest of the visit). A list
- * handed over while the failing line was being made is kept (0.52.5). A stopped wait (AbortError) is no failure, and
+ * stops the scenes and chapters after it (one failure used to stop them for the rest of the visit). A list
+ * handed over while the failing line was being made is kept. A stopped wait (AbortError) is no failure, and
  * neither is one from a line asked for before the last reset. #2585: a scene's sound cues are made ahead by a second
  * one, keyed by the sound (soundKey), so the same sound is asked for once; `what` names what it makes in the console.
  */

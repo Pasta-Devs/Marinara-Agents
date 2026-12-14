@@ -192,7 +192,7 @@ export async function slpOnboardingRoutes(app: FastifyInstance, deps: SlpRouteDe
     }
     const input = { noodleAccountIds, disclosureMode, disclosureExceptions, autoPosting, connection, executionId };
     if (!parsed.data.background || !executionId) return reply.code(201).send(await signUp(input));
-    // In the background (0.3.11): a big batch takes minutes, longer than a proxy, a phone or a closed
+    // In the background: a big batch takes minutes, longer than a proxy, a phone or a closed
     // tab waits for one request. The wizard polls; the Creators, their image connection and their first
     // posts keep coming either way, and a notification says when it is done.
     const running = signUpJobs.get(executionId);

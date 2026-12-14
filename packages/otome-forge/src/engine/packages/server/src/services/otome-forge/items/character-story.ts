@@ -1,4 +1,4 @@
-// Otome Forge: an item's own chapter `story-<itemId>`: a Memory's Character Story, a Moment, or
+// Otome Hearth: an item's own chapter `story-<itemId>`: a Memory's Character Story, a Moment, or
 // a look's first-wear beat
 // Written on the item's first open (S/items/open.ts), against the canon of that day, and then read like any chapter:
 // the beat engine writes each node with P6 and its Character Story framing (P22; P23 for a single node), the

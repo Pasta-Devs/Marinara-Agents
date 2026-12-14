@@ -1,10 +1,10 @@
-// Otome Forge: route chapters (P10) and repair chapters (P11)
+// Otome Hearth: route chapters (P10) and repair chapters (P11)
 // A route chapter `route-<li>-<s>` is his own story toward stage s: free, opened once his affection reaches the
 // stage's level and no rupture stands (SH/arcs.ts routeStatus), planned on the player's tap (POST
 // /runs/:run/routes/:li/next). Its plan has 4–6 nodes, him in every one, and its gate as the last node; the gate
 // reveals every secret due at that stage (his stage-4 secret at stage 4), a stage-5 chapter holds one confrontation
 // before the gate (whose beat ends on a big choice), and at most one confrontation is allowed otherwise, never as the
-// gate, and none once the last two climaxes were both confrontations (0.51.0: the streak counts main and route
+// gate, and none once the last two climaxes were both confrontations (the streak counts main and route
 // chapters together, S/story/chapters.ts requiredClimax; a stage-5 chapter keeps its own). The planner is told only
 // that the chapter MAY move him; the gate's read moves the stage (S/state/stages.ts).
 // A repair chapter `repair-<li>-<n>` is offered while a rupture stands (POST /runs/:run/repairs/:li): 2–3 nodes of beats
@@ -110,7 +110,7 @@ function planArc(
 
 /**
  * P10's reply as a route chapter toward `stage`, or the first rule it breaks. The gate is the last node; it reveals
- * every secret of his due at that stage. 0.51.0: while `context.climax` is `closer` (the last two climaxes were both
+ * every secret of his due at that stage. While `context.climax` is `closer` (the last two climaxes were both
  * confrontations) it holds no confrontation, unless its stage asks for one.
  */
 export function normalizeRoutePlan(
@@ -173,7 +173,7 @@ export function normalizeRepairPlan(
 
 // Planning
 
-/** The chapter's scenes read the story context its plan caches only on the same connection (#2091, 0.20.2). */
+/** The chapter's scenes read the story context its plan caches only on the same connection (#2091). */
 const sharesScenesCache = (world: RunDocuments["world"]) =>
   resolveConnectionId(world, "structured") === resolveConnectionId(world, "narration");
 
@@ -243,7 +243,7 @@ export async function planRouteChapter(
       job: "structured",
       cast: [li],
       continues: li,
-      // 0.20.2: the story context the route chapter's scenes cache, so the first reads what this plan wrote.
+      // The story context the route chapter's scenes cache, so the first reads what this plan wrote.
       cached: { li },
       // The last Character Story, whoever's it is, as the route chapter's scenes are given it (#2126).
       lastStory: true,
@@ -256,7 +256,7 @@ export async function planRouteChapter(
       debugMode,
     };
     const memory = await recallText(deps, runId, recallOptions);
-    // 0.51.0: the streak a main chapter keeps (requiredClimax), which route chapters now count toward and keep too.
+    // The streak a main chapter keeps (requiredClimax), which route chapters now count toward and keep too.
     const climax = requiredClimax(await climaxChapters(deps.store, runId));
     const context = {
       units,
@@ -361,7 +361,7 @@ export async function planRepairChapter(
       job: "structured",
       cast: [li],
       continues: li,
-      // 0.20.2: the story context the repair chapter's scenes cache, so the first reads what this plan wrote.
+      // The story context the repair chapter's scenes cache, so the first reads what this plan wrote.
       cached: { li },
       // The last Character Story, whoever's it is, as the repair chapter's scenes are given it (#2126).
       lastStory: true,

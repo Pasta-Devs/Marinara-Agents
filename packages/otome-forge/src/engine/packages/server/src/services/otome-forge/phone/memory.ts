@@ -1,9 +1,9 @@
-// Otome Forge: Close and remember, and the phone's memory sources
+// Otome Hearth: Close and remember, and the phone's memory sources
 // Close and remember turns the open conversation into a session: P18 writes what he will remember of it (2 to 4
 // sentences, for his prompts; the thread shows only that he remembers it and the line quoted from it), the session is
 // appended once, and he earns Close and remember's affection (SH/economy.ts, within the per-LI daily cap for
 // everything outside the story; S/state/rewards.ts grant).
-// 0.47.1: the summary runs in the background, so the player goes back to Messages at once.
+// The summary runs in the background, so the player goes back to Messages at once.
 // - The close is accepted in the thread's one write in flight, as a send is (S/phone/chat.ts inThreadLock): its checks,
 //   then the thread's `closing` mark (the open conversation's range, when, the player's local day, and in the group
 //   its members), saved before it answers `{remembering: true}`. While the mark stands, a send is a 409 `busy`, and so
@@ -380,7 +380,7 @@ export async function acceptClose(
 }
 
 /**
- * 0.47.1: thread `key`'s close, when its mark stands with no job for it in this process (a restart), queued again from
+ * Thread `key`'s close, when its mark stands with no job for it in this process (a restart), queued again from
  * a read of the list or the thread, or the heartbeat (see the header).
  */
 export async function resumeClose(

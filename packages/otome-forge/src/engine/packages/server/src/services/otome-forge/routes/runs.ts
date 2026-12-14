@@ -1,4 +1,4 @@
-// Otome Forge: the 18+ gate, runs and their settings, bibles and accents
+// Otome Hearth: the 18+ gate, runs and their settings, bibles and accents
 // POST /age-gate {confirm:true}            → {ageGate}
 // POST /age-gate/revoke                    → {ageGate:null}; every world drops to SFW Heat, Angst at most, SFW images,
 //                                             and (#2570) lets go of the kinks a bible not written yet was waiting for
@@ -10,14 +10,14 @@
 //                                             an image connection, the cast's looks paint by themselves unless Ask
 //                                             before painting or prompt review holds them); #2424: `setup` may set
 //                                             Settings → Connections' dailyMessages, groupSquabbles and dateInvites,
-//                                             and #2448 Settings → Audio's voices and music (`audio`); 0.51.0: the
+//                                             and #2448 Settings → Audio's voices and music (`audio`); the
 //                                             state is written `gated`, so the view's `locked` keeps Wish and Games
 //                                             locked in the menu until they open (S/schemas/state.ts runLocks);
 //                                             #2637: `setup.lorebookIds` are the Engine lorebooks the story uses
 // GET  /runs/:run                          → {view: RunView}; with the stickers the player has (#2044), whose owed
 //                                             sets and paints it queues in the background, as it queues the love
 //                                             interests' missing personality quiz answers (#2174), long-term recall's
-//                                             indexing of chapter summaries not indexed yet (0.19.0), records the side
+//                                             indexing of chapter summaries not indexed yet, records the side
 //                                             characters of scenes read before 0.20.0 (once) and, with Side
 //                                             character sprites on, tends their looks and sprites (S/story/side-cast.ts);
 //                                             someone new mid-story gets his forge steps (setup/forge.ts forgeCast);
@@ -291,7 +291,7 @@ const readIndex = async (store: Pick<OtomeStore, "readDoc">) =>
   (await store.readDoc(INDEX_ID, normalizeIndex)) ?? normalizeIndex(undefined);
 
 /**
- * 0.47.1: each love interest's and friend's Repaint expressions as facesView says it now, for `run`'s faces; `before`
+ * Each love interest's and friend's Repaint expressions as facesView says it now, for `run`'s faces; `before`
  * holds the paints that were live when they began to be read (livePaints).
  */
 const castFaces = (
@@ -301,9 +301,9 @@ const castFaces = (
 ) => new Map([...units, ...friends].map((unit) => [unit.id, facesView(runId, unit, before.has(`faces:${unit.id}`))]));
 
 /**
- * The run as the client sees it: a look's or a place's paint left pending by a restart reads as `stopped`. 0.47.1: each
+ * The run as the client sees it: a look's or a place's paint left pending by a restart reads as `stopped`. Each
  * love interest and friend whose Repaint expressions paints, stopped or failed says so (`facesPaint`, facesView), as
- * `faces` says it at the read the run's faces came from. 0.51.0: `locked` is what the menu keeps locked (runLocks).
+ * `faces` says it at the read the run's faces came from. `locked` is what the menu keeps locked (runLocks).
  */
 function runView(
   runKey: string,
@@ -507,7 +507,7 @@ export const registerRunRoutes: RegisterRoutes = (router, deps) => {
       await store.mutateDoc(runDocTarget("state", stateId(runId)), normalizeState, (state) => ({
         ...state,
         lis: Object.fromEntries(liIds.map((id) => [id, defaultLiState()])),
-        // 0.51.0: a story begun from here on opens with Wish and Games locked in the menu (runLocks).
+        // A story begun from here on opens with Wish and Games locked in the menu (runLocks).
         gated: true as const,
       }));
       const world = await store.mutateDoc(runDocTarget("world", worldId(runId)), normalizeWorld, (current) => ({
@@ -622,7 +622,7 @@ export const registerRunRoutes: RegisterRoutes = (router, deps) => {
               error instanceof Error ? error.message : String(error),
             ),
           );
-      // 0.20.0: the side characters of scenes read before they were recorded, once; then, with Side character
+      // The side characters of scenes read before they were recorded, once; then, with Side character
       // sprites on, what the recurring ones are owed. Neither is waited for.
       const sideMode = { debugMode: debugModeOf(request), review: reviewModeOf(request) };
       if (!ended) void backfillSideCast(deps, runId).then(() => tendSideCast(deps, runId, sideMode));

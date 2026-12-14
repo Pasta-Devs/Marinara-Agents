@@ -184,7 +184,7 @@ export async function generateSlurpArc(
         });
     }
     // A storyline the world starts on its own is upkeep: the budget's mode, pace and caps apply. One the
-    // player asks for (the routes pass foreground) never spends the budget (0.3.6).
+    // player asks for (the routes pass foreground) never spends the budget.
     const world = admissionMode.kind === "background";
     if (world && !slurpModelWorkerAllows(settings.modelBudget, "background")) return null;
     if (world && !(await slurpModelBudgetPaceOpen(db, settings.modelBudget, "arc"))) return null;

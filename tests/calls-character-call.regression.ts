@@ -143,7 +143,7 @@ async function main() {
     assert.equal(run.created.length, 0);
   }
 
-  // The built package registers the real handler. Calls 1.0.x-1.1.1 registered the Engine's host shim, which only
+  // The built package registers the real handler. Older builds registered the Engine's host shim, which only
   // looked the [call] service up again in its own empty copy of the registry, so a character's call never rang.
   const server = await readFile(new URL("../packages/conversation-calls/server.mjs", import.meta.url), "utf8");
   // The shim names the service key a second time to look it up; the real handler only registers it.

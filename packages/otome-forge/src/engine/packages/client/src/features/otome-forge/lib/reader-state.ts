@@ -1,4 +1,4 @@
-// Otome Forge: the reader's pure logic. A beat's mainline with each picked option's selection and branch spliced in,
+// Otome Hearth: the reader's pure logic. A beat's mainline with each picked option's selection and branch spliced in,
 // the choice waiting at a line, which lines were read before (skip-read), who is on stage with which face, how long
 // Auto waits, and whose rupture holds a route chapter.
 // Choices follow the kit (player-choices-client.mjs): first play is canon. A big choice, once made, is kept on every
@@ -130,7 +130,7 @@ export function lineRef(timeline: Timeline, index: number, base: string): string
 }
 
 /**
- * 0.34.0: what the toys do at line `index`: the newest line up to it that carries haptic cues, by its index (null before
+ * What the toys do at line `index`: the newest line up to it that carries haptic cues, by its index (null before
  * the first, and from a line of stops on). A line's cues replace every cue before it, and each beat starts still.
  * #2587: a goodnight's lines are read the same way, so it takes any lines that hold a segment.
  */
@@ -194,7 +194,7 @@ export function readerBeat(response: BeatResponse): { beat: BeatView; confrontat
 
 /**
  * Whether the beat's key image is on screen at line `index`: from its own line (`at`) until the first later line that
- * moves the scene to another place, where that place's background takes over (0.21.1). Going back to its lines shows it
+ * moves the scene to another place, where that place's background takes over. Going back to its lines shows it
  * again. False with no key image or no line.
  */
 export function cgOnLine(timeline: Timeline | null, cg: { at: number } | null | undefined, index: number): boolean {
@@ -228,7 +228,7 @@ export const worldPlaces = (world: WorldView): PlaceArt[] => Object.values(world
 
 /** A paint's image URL once it is ready. */
 /**
- * The picture a record shows: its own once ready, and (0.24.0) the one a repaint kept on screen while the new one
+ * The picture a record shows: its own once ready, and the one a repaint kept on screen while the new one
  * paints and after it failed (the place, CG or side chip beside it offers Retry then).
  */
 export const readyUrl = (paint: Paint | undefined | null): string | null => paint?.url || null;

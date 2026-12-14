@@ -1,4 +1,4 @@
-// Otome Forge's content contract and content rules (M1): every prompt kind gets the wording it may use (Home and
+// Otome Hearth's content contract and content rules (M1): every prompt kind gets the wording it may use (Home and
 // care stay SFW under any Heat and still list the Lines), the Dark romance addition appears only under Dark, image
 // prompts carry the rating and an adult tag for every person, and the 18+ gate and fixed Lines are enforced by the
 // same pure rules on the client and the server. The player's own limits take Allow, Veil or Line, as the built-in
@@ -82,7 +82,7 @@ test("Home and care prompts use SFW wording under any Heat, and still list the L
   assert.doesNotMatch(contract("home", { darkness: "angst" }), /possessive/);
   assert.ok(contract("care", { heat: "explicit", darkness: "dark" }).includes(COMFORT_RULE));
   assert.ok(!contract("home").includes(COMFORT_RULE), "the comfort rule is only for care");
-  // Summaries follow the story's own Heat and Darkness (0.3.0): never SFW by themselves, and still never a Line.
+  // Summaries follow the story's own Heat and Darkness: never SFW by themselves, and still never a Line.
   for (const heat of HEATS) {
     const summary = contract("summary", { heat, darkness: "dark", custom });
     assert.match(summary, /record intimacy, violence and darkness plainly, in adult terms/, heat);

@@ -57,7 +57,7 @@ async function main() {
   assert.match(audienceReply, /claimSlurpModelBudget\(db, settings\.modelBudget, "thread"\)/u);
   assert.match(audienceReply, /settings\.modelBudget\.connectionId \?\? settings\.generationConnectionId/u);
 
-  // ── R1-107, changed in 0.3.6: the schedule refresh is the player's tap and never spends the budget ──
+  // ── R1-107, since changed: the schedule refresh is the player's tap and never spends the budget ──
   const creatorsRoutes = read("server/src/slp/features/creators/slp-creators-routes.ts");
   assert.doesNotMatch(creatorsRoutes, /claimSlurpModelBudget|slurpModelWorkerAllows/u);
   const refresh = creatorsRoutes.slice(

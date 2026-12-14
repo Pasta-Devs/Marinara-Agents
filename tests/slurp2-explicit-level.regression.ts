@@ -63,7 +63,7 @@ for (const level of ["none", "suggestive", "nudity", "explicit"]) {
 const creatorPublishing = slurp2Source(
   "packages/slurp2/src/engine/packages/client/src/slp/features/creators/settings/SlpCreatorPublishingSection.tsx",
 );
-// 0.3.17: one spice scale (Clean = "none", then Flirty, Suggestive, Explicit) offers every level.
+// One spice scale (Clean = "none", then Flirty, Suggestive, Explicit) offers every level.
 assert.match(creatorPublishing, /<SlpSpiceLevelChoice/u, "Creator settings must offer every picture level");
 assert.match(
   slurp2Source("packages/slurp2/src/engine/packages/client/src/slp/features/creators/SlpSpiceLevelChoice.tsx"),

@@ -1,4 +1,4 @@
-// Otome Forge: the bond ranks, 11–20 (0.23.0)
+// Otome Hearth: the bond ranks, 11–20
 // After his finale (stage 6), affection keeps opening ranks, one at a time, each with a Character Story of its own
 // (S/story/bond.ts writes it) that reveals how the relationship grows once the confession is behind them. A rank's
 // story must be played before the next opens; the last one opens the prestige loop (#2025, C/shared/economy.ts).
@@ -111,7 +111,7 @@ export function bondStoriesPlayed(
 }
 
 /**
- * 0.24.5: what his route shows past his finale (Story → Routes): the rank he stands at while its story waits, else the
+ * What his route shows past his finale (Story → Routes): the rank he stands at while its story waits, else the
  * next rank (rank 11 before he has one), else nothing at the last rank, where the route is complete. `bond` is his
  * view's (RunLiView.bond), absent below rank 11.
  */

@@ -1,4 +1,4 @@
-// Otome Forge: dates (#2303, won from Wish). A date's place and premise,
+// Otome Hearth: dates (#2303, won from Wish). A date's place and premise,
 // whoever the player takes, her look, scenes of scored choices, an outcome that always pays its first-timers, and a
 // keepsake painted only when asked for
 // - Start (POST /dates/pulled, #2303): a date won on Wish's Dates banner (an owned date5 or date4 item), taken with
@@ -915,7 +915,7 @@ async function keepsakeSubject(deps: DateDeps, runId: string, key: string) {
   // Each of them, one reference each in that order, as a story CG sends them: with only his two pictures, the model
   // drew him twice or gave her his body. By id and role, so a namesake or a
   // protagonist without a name is still each of them.
-  // 0.36.5: each person's outfit goes cut out first (free, art/cg.ts), for the paint and its prompt review alike.
+  // Each person's outfit goes cut out first (free, art/cg.ts), for the paint and its prompt review alike.
   const subjects = await outfitCutouts(
     deps,
     runId,

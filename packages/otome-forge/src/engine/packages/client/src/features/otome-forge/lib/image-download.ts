@@ -1,4 +1,4 @@
-// Otome Forge: saving an Album image to the device through the Engine's own gallery service
+// Otome Hearth: saving an Album image to the device through the Engine's own gallery service
 // (`host.services.imageDownloads`, capability API 1.385): the browser's download, the Android shell, or on an iPhone
 // the share sheet, which needs the file fetched before the tap (ImageDownloadButton's and Gacha Forge's pattern).
 import { useEffect, useState } from "react";

@@ -1,4 +1,4 @@
-// Otome Forge: a choice as pill cards (intent labels, never numbers). First play is canon: the pick is saved, and
+// Otome Hearth: a choice as pill cards (intent labels, never numbers). First play is canon: the pick is saved, and
 // when it changes something between them "{name} will remember that." rises over the scene ("They'll remember that."
 // when it touched more than one). A big choice says it lasts. A side-with choice (#2046) says so, in the group's name
 // too (focus lands on an option, so a screen reader would skip the note), and each option names whom it backs. On a

@@ -1,4 +1,4 @@
-// Otome Forge: Close and remember, labelled just "Close" so it fits beside his name on one row at any phone width; its
+// Otome Hearth: Close and remember, labelled just "Close" so it fits beside his name on one row at any phone width; its
 // accessible name and tooltip still say "Close and remember". The open conversation becomes a memory only this love
 // interest can recall (a chat source with audience [li]), the next message starts a new one, and closing grants a
 // little affection (capped per day). One close at a time: the confirm button is inert while it is sent, and the
@@ -6,7 +6,7 @@
 // tooltip and description saying which. The server holds one send or close per thread (409 busy), and a close sent
 // again after it landed gets the same memory and earns nothing. In the group chat (#2154) the memory is everyone's in
 // it, and it earns nothing.
-// 0.47.1: the server answers once the close is accepted and writes the memory in the background, so the thread goes
+// The server answers once the close is accepted and writes the memory in the background, so the thread goes
 // back to Messages at once (onClosed). closeSent remembers the closes this page sent, so the list can say once what
 // each earned when it lands (ThreadList); CloseRetry is Try again for a close that failed, in the list and the thread.
 // ClosesLanding reads the run view again each time one lands while the list is not showing.
@@ -199,7 +199,7 @@ export function CloseAndRemember({ path, text, waitText, blocked, onClosed }: Cl
 }
 
 /**
- * 0.47.1: a close that failed in the background, why (its stored code), and Try again, which closes it again. Its
+ * A close that failed in the background, why (its stored code), and Try again, which closes it again. Its
  * button goes once the close is accepted, so `onRetried` moves focus on (the list: to his row; the thread: back to it).
  */
 export function CloseRetry({

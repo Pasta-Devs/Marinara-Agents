@@ -275,7 +275,7 @@ export function StageProfileView({
   useEffect(() => {
     if (openDashboard && viewingOwnCreator) setDashboardOpen(true);
   }, [openDashboard, viewingOwnCreator]);
-  // The guided post (0.3.14): an idea Stir handed to this page opens its composer, which drafts it.
+  // The guided post: an idea Stir handed to this page opens its composer, which drafts it.
   const guideHandedOver = useSlurpUIStore((state) => state.composeGuide?.accountId === profile.id);
   useEffect(() => {
     if (guideHandedOver) model.setComposerOpen(true);

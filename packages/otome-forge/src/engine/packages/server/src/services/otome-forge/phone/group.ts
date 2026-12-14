@@ -1,4 +1,4 @@
-// Otome Forge: the group chat (#2154), one thread with every love interest the protagonist has met
+// Otome Hearth: the group chat (#2154), one thread with every love interest the protagonist has met
 // `${R}:chat:group` is a phone thread of the usual shape (S/phone/chat.ts) whose messages name their speaker (`li`) and
 // whose closed sessions name their members. It sends, answers, pages and closes through the DM thread's helpers, with
 // its own checks, its own prompt (P17g, S/prompts.ts groupChatMessages) and P18's group wording.
@@ -20,13 +20,13 @@
 //   (POST /runs/:run/phone/due) answers for it too (groupDue), by daily messages' own rule (dailyDecision: armed a
 //   minute after a visit starts, spread 24 h / limit apart, reset at local midnight, an attempt spent before any
 //   provider work and never retried), on world.groupDaily, with heartbeats of its own. None is armed or written while
-//   the group is open, a reply or a close is being written there (0.47.1: or its conversation is being remembered in
+//   the group is open, a reply or a close is being written there (or its conversation is being remembered in
 //   the background), the open conversation ends on the player's message,
 //   or it has fewer than two members; the job checks all of that again once it is admitted, and drops (the slot stays
 //   spent). The job is a background job on the Messages connection, inside the thread's lock (so the thread shows
 //   someone typing), and lands unread, only while the thread still ends where it was read. Two members picked at random
 //   start it; the others may join.
-// - Close and remember: one P18 call with the group wording, one session with its members, and no affection. 0.47.1:
+// - Close and remember: one P18 call with the group wording, one session with its members, and no affection. It runs
 //   in the background, as a love interest's (S/phone/memory.ts), with the members it had when the close was accepted
 //   (kept on its mark, so one who joins before its job runs, or a restart, is not in it).
 //   ponytail: the group remembers only through Close and remember, so squabbles pile up in the open conversation and
@@ -263,7 +263,7 @@ async function writeGroup(
     }),
     memory: story,
     // Everyone's answer comes minutes after the last, as a thread's replies do, so the cheaper five-minute write
-    // carries it (0.24.1: the default moved with it, and this is said where the reply is asked for).
+    // carries it (the default moved with it, and this is said where the reply is asked for).
     cacheTtl: "5m",
     schema: GroupReplySchema,
     normalize: (raw) =>

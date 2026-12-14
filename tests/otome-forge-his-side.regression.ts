@@ -816,7 +816,7 @@ test("his side's reply: only his thoughts, at any stage, and no choice; other ch
 
 test("every other chapter's P6 is byte for byte the builder's from before his side", () => {
   // The sha256 of beatMessages' output for a main chapter's last node (thinkers, choices, the closing decision) and a
-  // Character Story's first node, taken from the builder before #2155 (origin/staging at 0.12.0; 0.18.1's canon writing
+  // Character Story's first node, taken from the builder before #2155 (origin/staging at 0.12.0; the canon writing
   // rule, which names an existing world's characters, moved both). A change to what
   // these prompts share with his side's must show here; a deliberate change to P6 updates both, with the reason.
   const units = CAST.map((li) => normalizeUnit({ id: li.id, name: li.name, source: "archetype", bible: bible() })!);
@@ -843,28 +843,29 @@ test("every other chapter's P6 is byte for byte the builder's from before his si
   assert.ok(/PLAYER CHOICES/u.test(mainMessages[2]!.content), "the fixture reaches the choice rules");
   // Retaken 2026-11-10: betweenYou's slow burn and affection level lines changed on purpose.
   // Retaken 2026-11-11: the last scene's open-decision rule and the no-assumed-choice rule.
-  // Retaken 0.23.0: the affection line reads "of 20" (the bond ranks).
-  // Retaken 0.26.0: the writing rules ask for plain prose and dialogue in each speaker's own register.
-  // Retaken 0.33.3: the writing rules add the maintainer's lines on narration, spoken dialogue and echoing.
-  // Retaken 0.36.3: the writing rules no longer ask for what the protagonist feels in their body.
-  // Retaken 0.36.4 (#2384): the writing rules drop the dialogue rule; the scene asks for spoken lines in its place.
-  // Retaken 0.36.9: the writing rules ask not to fall into patterns.
-  // Retaken 0.38.2: the writing rules, the spoken-line rule and the pacing line are reworded for plainer speech.
+  // Retaken: the affection line reads "of 20" (the bond ranks).
+  // Retaken: the writing rules ask for plain prose and dialogue in each speaker's own register.
+  // Retaken: the writing rules add the maintainer's lines on narration, spoken dialogue and echoing.
+  // Retaken: the writing rules no longer ask for what the protagonist feels in their body.
+  // Retaken (#2384): the writing rules drop the dialogue rule; the scene asks for spoken lines in its place.
+  // Retaken: the writing rules ask not to fall into patterns.
+  // Retaken: the writing rules, the spoken-line rule and the pacing line are reworded for plainer speech.
   // Retaken 2026-11-23: the story context names the central mystery, and the affection line asks for intimate scenes.
   // Retaken 2026-11-23 (the Character Story): it is set between main chapters, never straight on from the previous one.
   // Retaken 2026-11-23 (dialogue): spoken lines run like real conversation; narration in whole sentences, in order.
   // Retaken 2026-11-23 (bans): the built-in sentence patterns are banned in narration only.
   // Retaken 2026-11-27 (#2513): the writing rules and the spoken-line rule are reworded for speech said on the spot.
   // Retaken 2026-11-28 (#2521): the voice line is the maintainer's paragraph; the spoken-line rule loses its clause.
-  // Retaken 2026-11-29 (0.49.4): the voice line and the spoken-line rule are reworded again.
-  // Retaken 0.50.0: the scene writer writes no cg brief, so its language line asks for "tags in English" only.
-  // Retaken 0.58.3 (#2629): the grievance writing rule says an open one shows, and choice effects ask for options that
+  // Retaken 2026-11-29: the voice line and the spoken-line rule are reworded again.
+  // Retaken: the scene writer writes no cg brief, so its language line asks for "tags in English" only.
+  // Retaken (#2629): the grievance writing rule says an open one shows, and choice effects ask for options that
   // can hurt a love interest.
-  // Retaken 0.72.0 (#2710): no saved places list; recalls, cards and looks move to the cached chapter part.
-  // Retaken 0.73.1 (#2714): the expression line no longer repeats the writing rule on faces.
-  // Retaken 0.73.2 (#2720): the writing rules gain the maintainer's line on people's motives.
-  // Retaken 0.74.2 (#2726): the affection line says it never caps a scene and the intimacy choice rule is reworded.
-  // Retaken 0.76.0 (#2735): story prompts open with the writer's role and the content contract's school-role sentence allows a university student.
+  // Retaken (#2710): no saved places list; recalls, cards and looks move to the cached chapter part.
+  // Retaken (#2714): the expression line no longer repeats the writing rule on faces.
+  // Retaken (#2720): the writing rules gain the maintainer's line on people's motives.
+  // Retaken (#2726): the affection line says it never caps a scene and the intimacy choice rule is reworded.
+  // Retaken (#2735): story prompts open with the writer's role and the content contract's school-role sentence allows a
+  // university student.
   assert.equal(sha(mainMessages), "c7e173843597a9e11df31c3dfdd1ddf914d33643ee74b5b69f792c6b9b2f1b46", "a main chapter");
   assert.equal(
     sha(beatMessages({ ...common, chapter: story, node: story.nodes[0]!, storySoFar: [], hisSide: "A SCENE" })),

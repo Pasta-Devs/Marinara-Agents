@@ -1,4 +1,4 @@
-// Otome Forge: banners: the 14-day rotation, Echoes, banner creation and banner art
+// Otome Hearth: banners: the 14-day rotation, Echoes, banner creation and banner art
 // Rotation = floor(days(world created → today) / 14), both days in the request's time zone. A rotation's three banners
 // (Memories, His Wardrobe, My Wardrobe) are created only on POST .../wish/open, never by a read: GET .../wish lists
 // what exists and which kinds are missing. Past banners stay as Echoes, pullable with the same pity, and nothing
@@ -1005,7 +1005,7 @@ async function buildBannerArt(deps: WishDeps, runId: string, banner: Banner, edi
   if (five.kind === "memory5") {
     // Dress LI and protagonist in the banner's 5★ outfits rather than whatever they currently wear at home.
     const dressed = await dressForMemoryBanner(deps.store, runId, five, run);
-    // 0.36.5: each person's outfit goes cut out first (free, art/cg.ts), for the paint and its prompt review alike.
+    // Each person's outfit goes cut out first (free, art/cg.ts), for the paint and its prompt review alike.
     const subjects = await outfitCutouts(deps, runId, cgSubjects(five.cg?.cast ?? [], dressed.units, dressed.player));
     // Banner art stays clothed (at most Suggestive), a Memory's cover too (#2467).
     const brief = memoryArtBrief(five.cg, five.title);
@@ -1109,7 +1109,7 @@ function paintBanner(
       return { ...banner, art: withKeptPicture(art, replaced) };
     });
     if (!saved?.changed) return false;
-    // The banner's art is its featured item's own picture: the item takes it while its own is not painted, and (0.24.0)
+    // The banner's art is its featured item's own picture: the item takes it while its own is not painted, and
     // while its own is the picture this repaint replaces, so one repaint moves both rather than leaving the item behind.
     // Still in the slot, and never thrown: the banner's art is saved already, and its image must stay.
     const five = saved.value.items.five[0];
@@ -1142,7 +1142,7 @@ function paintBanner(
           return null;
         });
     }
-    // 0.24.0: a repaint replaces the picture it painted over; only a gallery image neither the banner nor its item still
+    // A repaint replaces the picture it painted over; only a gallery image neither the banner nor its item still
     // holds is deleted (the Engine refuses to delete one a document refers to).
     if (saved.value.art?.state === "ready") await releaseReplacedImage(deps, replaced, saved.value.art);
     return true;
@@ -1158,7 +1158,7 @@ function paintBanner(
       ]);
       if (!world || !banner || !mine(banner)) return "gone";
       // Its featured item's art (the same picture) is painted: it is the banner's art too, and nothing more is paid.
-      // 0.24.0: unless it is the very picture this repaint replaces, which the pending record still shows.
+      // Unless it is the very picture this repaint replaces, which the pending record still shows.
       const five = banner.items.five[0];
       const featured = five ? await readItem(deps.store, runId, five) : null;
       if (featured?.art?.state === "ready" && !samePicture(featured.art, banner.art)) {
@@ -1181,7 +1181,7 @@ function paintBanner(
 }
 
 /**
- * POST /runs/:run/wish/art: the tap that paints a banner's art now (its consent, Retry, or 0.24.0 a repaint of a ready
+ * POST /runs/:run/wish/art: the tap that paints a banner's art now (its consent, Retry, or a repaint of a ready
  * one, which its featured item follows). A tap while it paints waits for that paint, so no tap pays twice.
  */
 export async function paintBannerArtNow(
@@ -1199,7 +1199,7 @@ export async function paintBannerArtNow(
   const before = await read();
   // The featured item's art is the same picture: a tap while that paints waits for it (it then becomes this art).
   const five = before.items.five[0];
-  // Only a picture that was already painted when the tap began is one the tap repaints (0.24.0). One that lands while the
+  // Only a picture that was already painted when the tap began is one the tap repaints. One that lands while the
   // tap waits — the item's shared paint above — is the tap's answer, so adopting it keeps a tap from paying twice.
   const painted = before.art?.state === "ready";
   if (five) await paintSettled(runId, itemArtOwner(five));

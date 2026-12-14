@@ -1,4 +1,4 @@
-// Otome Forge: the generation core. Every model call that expects JSON goes through generateJson, and so does a call
+// Otome Hearth: the generation core. Every model call that expects JSON goes through generateJson, and so does a call
 // that asks for its own plain-text shape (`parse`, the personality quiz's lines, S/minigames/quiz.ts).
 // 1. Connection: the request's own, else world.connections[job], else world.connections.narration; none is a 503.
 // 2. Model: runtime.languageModels.resolveForRequest({connectionId}).
@@ -13,7 +13,7 @@
 //    chapter's earliest scenes. The timeline, the previous chapter's last scene and the newest summary always stay,
 //    and nothing outside the memory is ever cut. A cached prompt's own canon
 //    (S/story/canon.ts `cached`) is a context of its own, beside the recalls, and its summaries give way before the
-//    cached part's, each part keeping its newest (#2091); a chapter's small memories (0.20.4, the context's `pool`) are
+//    cached part's, each part keeping its newest (#2091); a chapter's small memories (the context's `pool`) are
 //    one more, after the recalls, whose memories give way all together or not at all. A message's `cacheBreakpoint`
 //    (#2066) is sent as it is. A
 //    prompt that still leaves the reply less than the floor (or the connection's own smaller cap) is a 413 `capacity`

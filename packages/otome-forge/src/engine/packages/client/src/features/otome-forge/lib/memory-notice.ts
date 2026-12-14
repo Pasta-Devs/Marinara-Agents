@@ -1,4 +1,4 @@
-// Otome Forge: what the story memory's status asks of the player, on every screen of an open story
+// Otome Hearth: what the story memory's status asks of the player, on every screen of an open story
 // (components/MemoryBanner.tsx) and beside the connection that writes the summaries (Settings' MemorySection).
 // A failed summary (phase `error`, which the kit always marks retryable) is never silent: it offers Retry, with the
 // provider's own words (a context that is too small, say), or Otome's own when the memory model reports a context too
@@ -39,7 +39,7 @@ export function nextMemoryView(before: MemoryView | undefined, status: MemorySta
 }
 
 /**
- * Whether a status's `message` is Otome's own (the memory model too small, or 0.34.0's condensed timeline refused as too
+ * Whether a status's `message` is Otome's own (the memory model too small, or the condensed timeline refused as too
  * long twice; S/memory/memory.ts), not the provider's.
  */
 export const ownMessage = (status: Pick<MemoryStatus, "reason">) =>

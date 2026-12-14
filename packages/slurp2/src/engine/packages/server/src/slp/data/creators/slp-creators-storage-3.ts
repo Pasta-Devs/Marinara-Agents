@@ -261,7 +261,7 @@ export function createCreatorsStorage3(context: SlurpStorageContext) {
     /**
      * Every Creator's stage profile. It resolves each Creator's source card, so the feed, the Creators
      * poll and many routes paid for it on every request; it is kept until an account, character or
-     * persona is written, and at most 15 s for the schedule status, which ages with time (0.3.6).
+     * persona is written, and at most 15 s for the schedule status, which ages with time.
      */
     async listNoodlerStageProfiles(): Promise<SlurpManagedStageProfile[]> {
       const store = (db as { _fileStore?: { getTableWriteGeneration?: (table: string) => number } })._fileStore;
@@ -278,8 +278,8 @@ export function createCreatorsStorage3(context: SlurpStorageContext) {
       return value;
     },
     async buildNoodlerStageProfiles(): Promise<SlurpManagedStageProfile[]> {
-      // A character in the audience has its own fan row with no source; it is not a Creator (0.3.0
-      // report B: it showed as a second Creator with an appearance nobody could extract).
+      // A character in the audience has its own fan row with no source; it is not a Creator (report B:
+      // it showed as a second Creator with an appearance nobody could extract).
       const accounts = (await this.listNoodlerAccounts()).filter(
         (account) => !isSlurpViewerActorAccount(account) && !isSlurpCharacterFanAccount(account),
       );

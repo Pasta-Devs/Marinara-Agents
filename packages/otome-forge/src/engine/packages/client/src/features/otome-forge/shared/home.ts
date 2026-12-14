@@ -1,4 +1,4 @@
-// Otome Forge: Home's numbers and words shared by both bundles (P15, P16)
+// Otome Hearth: Home's numbers and words shared by both bundles (P15, P16)
 // Pure TypeScript. The server writes line packs and notes by these counts and limits (S/home), checks Your thoughts… by
 // THOUGHTS_MAX and reads the time of day with timeOfDayOf; the client picks a tap line by the same zones and times of
 // day (C/lib/tap-mood.ts, which also holds the catalog's fallback lines until his own pack exists), and counts the
@@ -30,12 +30,12 @@ export const LINE_COUNTS = {
   comfort: 8,
   claw: { cheer: 4, cheat: 3, win: 3, miss: 3, plush: 3 },
   /**
-   * Kitty Cards (0.35.0): start (as a game begins), good (she fills a cup of its own colour), cheat (his cheat moment),
+   * Kitty Cards: start (as a game begins), good (she fills a cup of its own colour), cheat (his cheat moment),
    * caught (a cheat found out, either way), win (she wins), lose (he wins).
    */
   kitty: { start: 2, good: 3, cheat: 3, caught: 2, win: 3, lose: 3 },
   /**
-   * Pinball (0.66.0): start (as a game begins), turn (his ball next), cheer (her ball scoring big), good (after her good
+   * Pinball: start (as a game begins), turn (his ball next), cheer (her ball scoring big), good (after her good
    * ball), proud (after his own good ball), oops (his ball drained), win (she wins), lose (he wins), draw (a tie).
    */
   pinball: { start: 2, turn: 2, cheer: 2, good: 3, proud: 2, oops: 2, win: 3, lose: 3, draw: 2 },

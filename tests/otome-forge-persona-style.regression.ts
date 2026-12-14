@@ -1,4 +1,4 @@
-// Otome Forge 0.1.1: what the story's prompts carry of the player's own words, and how a love interest stands on stage.
+// Otome Hearth: what the story's prompts carry of the player's own words, and how a love interest stands on stage.
 // - The persona's description reaches every protagonist block whole (a story made before 0.1.1 reads it on its first
 //   open), and the player's own writing style reaches the writing rules of every prompt that writes.
 // - A love interest's look is painted on the chroma matte its colours name least (the Engine's sprite rule), the

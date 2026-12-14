@@ -33,7 +33,7 @@ export type SlpTask = {
   retry?: () => void;
   /**
    * The server keeps its own Pulse row for this work (a Stir play's `play:<id>`), which lasts past a
-   * reload: the client's copy goes once it is finished, so Pulse shows it once (0.3.1).
+   * reload: the client's copy goes once it is finished, so Pulse shows it once.
    */
   serverId?: string;
 };

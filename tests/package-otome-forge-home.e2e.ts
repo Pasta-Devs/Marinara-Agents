@@ -1,4 +1,4 @@
-// Otome Forge's Home and phone (M3) in the Engine's Home tab, with /api/otome-forge/** stubbed: the layered Home with
+// Otome Hearth's Home and phone (M3) in the Engine's Home tab, with /api/otome-forge/** stubbed: the layered Home with
 // his figure and face before a painted place, the message of the day written once (and never asked for again by itself
 // after a failure), his mood, tap lines that need no Otome request (and annoy him after too many, his face showing it),
 // each voiced with his card's Engine voice under a cache key and cut short by Me, Play (cached), Him / Me, Home read
@@ -168,7 +168,7 @@ function createHomeStub({
     replying: false,
     sendFailures: 0,
     closeFailures: 0,
-    // 0.47.1: a close accepted and remembered in the background (its session's start), held until `closeHold` resolves.
+    // A close accepted and remembered in the background (its session's start), held until `closeHold` resolves.
     remembering: null as number | null,
     closeHold: null as Promise<void> | null,
     // How many of those fail as they land (the mark keeps "declined", Try again closes again), and Ilvar's level once
@@ -303,7 +303,7 @@ function createHomeStub({
   let held = false;
   let closeError: string | null = null;
   /**
-   * 0.47.1: what the list and the page say of a close: remembering while held, then landed with its affection, or
+   * What the list and the page say of a close: remembering while held, then landed with its affection, or
    * failed (`backgroundFailures`).
    */
   const closeView = () => {
@@ -668,7 +668,7 @@ const posts = (stub: Stub, suffix: string) =>
   stub.calls.filter((call) => call.method === "POST" && call.path.endsWith(suffix));
 
 /**
- * Every request Otome Forge makes to its own routes from now on. The voice service's (a voiced line) and the Engine
+ * Every request Otome Hearth makes to its own routes from now on. The voice service's (a voiced line) and the Engine
  * shell's own traffic (its polls and late first loads) are left out.
  */
 /**
@@ -1205,7 +1205,7 @@ test("Otome Forge phone: a thread with typing, his sticker, her sticker and Clos
   await root.getByRole("button", { name: "Close and remember" }).click();
   await expect(dialog).toContainText("Ilvar Thorne");
   await expect(dialog.getByRole("alert")).toHaveCount(0);
-  // 0.47.1: accepted, the player is back in Messages at once while the memory is written in the background.
+  // Accepted, the player is back in Messages at once while the memory is written in the background.
   let remember = () => {};
   stub.state.closeHold = new Promise<void>((done) => (remember = done));
   await dialog.getByRole("button", { name: "Close and remember" }).click();
@@ -1630,7 +1630,7 @@ test("Otome Forge phone: his thread's header keeps Close beside his name on one 
   await expect(dialog).toBeVisible();
   await page.keyboard.press("Escape");
   await expect(dialog).toHaveCount(0);
-  // "You unlocked a new sticker" landing once the close is remembered (0.47.1: back in Messages, which reads the run
+  // "You unlocked a new sticker" landing once the close is remembered (back in Messages, which reads the run
   // again then) sits below the top bar, so its controls stay in view.
   await page.setViewportSize({ width: 320, height: 640 });
   stub.stickerState.unlock = true;
@@ -2288,7 +2288,7 @@ for (const outcome of ["ready", "uncut", "load-error"] as const) {
         (call) =>
           call.method === "POST" &&
           !call.path.endsWith("/index/opened") &&
-          // 0.22.7: the accent pick saves once (POST …/accent) and is not what this watches.
+          // The accent pick saves once (POST …/accent) and is not what this watches.
           !call.path.endsWith("/accent"),
       ),
     ).toHaveLength(0);

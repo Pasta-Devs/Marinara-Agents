@@ -1,4 +1,4 @@
-// Otome Forge: the period tracker's arithmetic, for anyone who has periods. Pure: no storage, no DOM.
+// Otome Hearth: the period tracker's arithmetic, for anyone who has periods. Pure: no storage, no DOM.
 // What the player logs stays in this browser (C/lib/cycle-storage.ts). A prompt only ever receives `careLine`: one
 // templated line about today, never the history. "Late" is never computed: a predicted start that passes without a
 // logged one simply gives way to the next prediction. With `irregular` on, nothing is predicted and only logged starts

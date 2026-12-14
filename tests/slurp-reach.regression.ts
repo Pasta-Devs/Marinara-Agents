@@ -117,14 +117,14 @@ for (const postId of ["post-c", "post-d", "post-e", "post-f"]) {
 //
 // Two halves, both from real rows: the personas on this install pay through subscription rows, and
 // the generated audience pays through the funnel, because an audience member is not a viewer and
-// holds no wallet. Neither half is reach. Since 0.3.7 each real audience subscriber is shown as the
+// holds no wallet. Neither half is reach. Each real audience subscriber is shown as the
 // crowd it stands for (`crowdWeight`), the same weight their payments earn at; payouts stay exact in coins.
 const routes = slurp2Source(
   join(import.meta.dirname, "..", "packages/slurp2/src/engine/packages/server/src/routes/slurp.routes.ts"),
 );
 assert.match(
   routes,
-  // 0.3.7: the shown count, each real paying fan standing for the crowd (slurpShownSubscribers).
+  // The shown count, each real paying fan standing for the crowd (slurpShownSubscribers).
   /fans: slurpShownSubscribers\(\s*countsSubscribers\.get\(creator\.id\) \?\? 0,\s*\(await noodle\.listSubscriptionsForCreator\(creator\.id\)\)\.length,/u,
 );
 assert.match(routes, /followers: slurpCreatorReach\(/u);

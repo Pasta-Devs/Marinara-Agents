@@ -1,4 +1,4 @@
-// Otome Hearth 0.20.0: side characters who come back get a sprite (S/story/side-cast.ts, S/art/side-sprites.ts).
+// Otome Hearth: side characters who come back get a sprite (S/story/side-cast.ts, S/art/side-sprites.ts).
 // - A beat read to its end records its named side speakers by their name's core words, never a love interest or the
 //   protagonist (however they are named), several people at once, a thought or an option not picked; with no call.
 // - Someone qualifies after speaking in two different chapters, or at once when one Engine card matches their name; two
@@ -10,7 +10,7 @@
 //   Retry, never paid twice for one tap; cut out for free, and GET .../art/scene carries it for the speaker. Repaint
 //   paints a ready one again, keeping the old sprite on screen while it paints and if that fails.
 // - Toggle off: nothing is called, matched or painted, and the scene carries no sprite.
-// - 0.50.0: a known character's look carries `canon` (her name with its work); her sprite's prompt names her by it, as
+// - A known character's look carries `canon` (her name with its work); her sprite's prompt names her by it, as
 //   written for a sentence model and as a lowercase tag for a tag model, unless Settings → Images turns that off. A
 //   look written before 0.50.0 (no `canon`) is written again once, on the Messages connection, on the next paint tap or
 //   prompt review; two taps pay for one rewrite, and a rewrite that fails leaves the old look for the paint.

@@ -100,7 +100,7 @@ function Faces({ who }: { who: { id: string; name: string; avatarUrl: string | n
 }
 
 /**
- * "Now showing" (0.3.11): everything running in the world, one row each, newest story first: drama
+ * "Now showing": everything running in the world, one row each, newest story first: drama
  * packs, couples, rivalries, collabs, events, storylines. A row with something to steer opens that
  * lever; a running drama can end here. The player's own couple is above, in "Your relationship".
  */
@@ -239,7 +239,7 @@ function NowShowing({
 }
 
 /**
- * "Your relationship" (0.3.11): one small row per Creator the player's own page is with, above the
+ * "Your relationship": one small row per Creator the player's own page is with, above the
  * world. It stays out of the way of the stories; a tap opens You two with every move.
  */
 function YourRelationship({ view }: { view: SlpStirView }) {
@@ -353,7 +353,7 @@ function Suggested({
 }
 
 /**
- * "Start a story" (0.3.11): the drama packs first, then every lever as a one-step story, by genre. A
+ * "Start a story": the drama packs first, then every lever as a one-step story, by genre. A
  * card shows its icon, a name and one line; a card with nothing to act on yet says what it needs.
  * The genres are tabs (arrow keys move between them).
  */
@@ -372,7 +372,7 @@ function StartAStory({
 }) {
   const { t } = useTranslation();
   const [category, setCategory] = useState<SlpStirCategory>(() => (view?.dramas.length ? "drama" : "love"));
-  // Polyamory is a Settings › Stir choice (0.3.5): off, its card stays out of the deck.
+  // Polyamory is a Settings › Stir choice: off, its card stays out of the deck.
   const settings = useSlurpSettings().data;
   const polyamory = settings?.polyamory === true;
   // The packs are the drama cards; "start-drama" is how they play, not a card of its own.
@@ -558,7 +558,7 @@ export function SlpStirScreen({
   personaId: string | null;
   /** The tab as a sheet over the page it was opened from; its own sheets stack on top of it. */
   sheet?: { open: boolean; onClose: () => void };
-  /** Settings › Stir › Drama, where the packs are switched on (0.3.11). */
+  /** Settings › Stir › Drama, where the packs are switched on. */
   onOpenSettings?: () => void;
   /** A Creator's Slurp Support chat, from the Support desk (docs/SUPPORT-DESK.md). */
   onOpenSupport?: (creatorId: string) => void;
@@ -576,7 +576,7 @@ export function SlpStirScreen({
   const [suggested, setSuggested] = useState<{ cards: SlpActionPreview[]; cant: string[]; key: number } | null>(null);
   const preview = useSlurpStirPreview();
   const doIt = useSlpStirDoIt();
-  // Stir is the world's levers; the Support desk is Slurp's own staff work (0.3.11: its own mode).
+  // Stir is the world's levers; the Support desk is Slurp's own staff work (its own mode).
   // Remembered across the Support chat it opens: leaving that chat remounts Stir, which reset to Stir.
   const [mode, setModeState] = useState<"stir" | "desk">(() => lastStirMode);
   const setMode = (next: "stir" | "desk") => {
@@ -613,7 +613,7 @@ export function SlpStirScreen({
       setPlaying({ action: "add-idea", who: suggestion.who.map((entry) => entry.id) });
     else if (suggestion.kind === "owedAd") onOpenDashboard?.();
   };
-  // "Surprise me" (0.3.1): a suggestion that is ready to play, else a random deck card that has
+  // "Surprise me": a suggestion that is ready to play, else a random deck card that has
   // something to act on. Code only; the preview comes first as always.
   const surprise = () => {
     const ready = (view?.suggestions ?? []).filter((suggestion) => suggestion.step);

@@ -1,4 +1,4 @@
-// Otome Forge: a love interest's character bible, behind a "Show spoilers" gate, readable and editable as a form.
+// Otome Hearth: a love interest's character bible, behind a "Show spoilers" gate, readable and editable as a form.
 // A card's canon wins over the bible; an edit steers the story from then on. The editor checks the bible's rules
 // (SH/bible.ts: adults only, no school roles, a secret at stage 4…) before it saves, and names the one an edit breaks;
 // the server checks every save again. #2475: a friend's bible (FriendBibleView) is shown and edited the same way, with
@@ -997,7 +997,7 @@ export function BibleView({ runKey, li, lis }: BibleViewProps) {
             })}
           </Block>
 
-          {/* 0.24.5: past the finale the arc goes on in the bond ranks (C/shared/bond.ts): each rank's truth, written
+          {/* Past the finale the arc goes on in the bond ranks (C/shared/bond.ts): each rank's truth, written
               in one call when rank 11's story first opens (S/bond.ts fillBondReveals). Shown, never edited here: an
               edit carries them through as they are. */}
           {li.stage >= LAST_STAGE ? (

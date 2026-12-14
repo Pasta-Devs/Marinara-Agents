@@ -28,7 +28,7 @@ assert.match(nav, /rounded-full p-1[\s\S]*?SLP_BAR_GLASS_CLASS/u);
 assert.match(nav, /bottom-\[calc\(10px\+var\(--slurp-bottom-safe-inset\)\)\]/u, "safe-area aware");
 assert.match(shell, /useHideOnScroll\(scrollRoot,/u);
 assert.match(shell, /resetKey: activeView/u, "a new screen brings the nav back");
-// 0.3.6: the nav-hidden flag restyles only the bars that follow it, not every post under the scroll root.
+// The nav-hidden flag restyles only the bars that follow it, not every post under the scroll root.
 assert.match(shell, /toggleAttribute\("data-slp-nav-hidden", hidden\)/u);
 assert.match(entry, /\[data-slp-nav-hidden\] \.slp-nav-live \{ --slp-nav-live: 0px; \}/u);
 assert.match(
@@ -64,7 +64,7 @@ assert.match(shell, /export function SlpBalanceChip[\s\S]*?SLP_BALANCE_CHIP_CLAS
 
 // More is an SlpSheet; Pulse closes it first so Pulse is not hidden under the sheet.
 // Step 7: Pulse is a SlpSheet too, and opening a sheet closes the one that is open (B8). Only the Stir
-// tab's base sheet (0.3.63) lets the sheets it opens stack on top.
+// tab's base sheet lets the sheets it opens stack on top.
 assert.match(shell, /<SlpSheet\s+open=\{mobileDrawerOpen\}/u);
 assert.match(src("modules/chrome/SlpPulse.tsx"), /<SlpSheet open=\{open\} onClose=\{onClose\}/u);
 assert.match(src("modules/chrome/SlpSheet.tsx"), /closeOpenOverlay\?\.\(\);\s*if \(!base\) closeOpenOverlay = close;/u);

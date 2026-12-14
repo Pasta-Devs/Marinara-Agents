@@ -1,4 +1,4 @@
-// Otome Forge: the world setup wizard. Six steps (story, content, you, cast, connections, review), a stepper that
+// Otome Hearth: the world setup wizard. Six steps (story, content, you, cast, connections, review), a stepper that
 // can go back to any finished step, and a draft kept on this device (`otome-forge:setup-draft:v1`) until the world is
 // made. "Forge our story" sends POST /runs; the server checks every limit and the 18+ gate again. #2570: content comes
 // before you, so Heat is chosen before the protagonist's kinks field can be offered.

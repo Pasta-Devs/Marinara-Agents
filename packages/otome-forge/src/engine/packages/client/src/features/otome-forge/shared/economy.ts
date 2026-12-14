@@ -1,4 +1,4 @@
-// Otome Forge: the economy's numbers: Starlight, affection, and the bounds of trust and tension
+// Otome Hearth: the economy's numbers: Starlight, affection, and the bounds of trust and tension
 // Pure TypeScript shared by both bundles: the server grants by these numbers (S/state/rewards.ts) and moves trust and
 // tension within these bounds (S/state/relationship.ts); the client shows levels and costs from them. A regression pins
 // every value (tests/otome-forge-state-caps.regression.ts), so a change here is always on purpose.
@@ -27,7 +27,7 @@ export const STARLIGHT_EARNINGS = {
   clawRound: 20,
   /** Per plush caught (proposal). */
   clawPlush: 30,
-  /** A finished Kitty Cards game, whatever its result (0.35.0: like the Claw). */
+  /** A finished Kitty Cards game, whatever its result (like the Claw). */
   kittyGame: 20,
   /** More for a Kitty Cards game she won. */
   kittyWin: 20,
@@ -35,7 +35,7 @@ export const STARLIGHT_EARNINGS = {
   cookRound: 20,
   /** More for a dish that came out delicious. */
   cookDelicious: 20,
-  /** A finished Pinball game, whatever its score (0.65.0, proposal: like Kitty Cards). */
+  /** A finished Pinball game, whatever its score (proposal: like Kitty Cards). */
   pinballGame: 20,
   /** More for each SH/pinball.ts PINBALL_SCORE_STEP points she scored, up to its PINBALL_SCORE_BONUS_MAX. */
   pinballScore: 10,
@@ -56,7 +56,7 @@ export const MAX_LEVEL = 10;
  */
 export const LEVEL_COSTS: readonly number[] = Array.from({ length: 9 }, (_, i) => 200 + 50 * i);
 /**
- * 0.23.0, the bond ranks: levels 11–20 continue the same curve past the finale, 50 more per level (650 … 1,100), so the
+ * The bond ranks: levels 11–20 continue the same curve past the finale, 50 more per level (650 … 1,100), so the
  * ladder is one rule and a choice loss stops where it always did. Rank n is reached at the sum of every cost before it:
  * rank 11 at 4,250 (level 10's 3,600 plus 650) and rank 20 at 12,350. They open only for a love interest past his finale
  * (S/schemas/state.ts bondOpen) and one rank at a time, each rank's story played first (bondRankOf).
@@ -95,11 +95,11 @@ export const AFFECTION_EARNINGS = {
   tarot: 40,
   /** proposal */
   clawRound: 30,
-  /** A finished Kitty Cards game, whatever its result (0.35.0: like the Claw). */
+  /** A finished Kitty Cards game, whatever its result (like the Claw). */
   kittyGame: 30,
   /** #2542: a finished Cook together round at home (like Kitty Cards). */
   cookRound: 30,
-  /** A finished Pinball game (0.65.0, proposal: like Kitty Cards). */
+  /** A finished Pinball game (proposal: like Kitty Cards). */
   pinballGame: 30,
   /** A phone thread closed with "Close and remember", for an exchange with words from both of them. */
   closeAndRemember: 5,
@@ -155,7 +155,7 @@ export function levelOf(points: number): number {
 }
 
 /**
- * The level he stands at, 1–20 (0.23.0). Below the finale's gate (`open`: LiState.stage is the last stage) it is his
+ * The level he stands at, 1–20. Below the finale's gate (`open`: LiState.stage is the last stage) it is his
  * affection level, 1–10, exactly as before. Past it, the bond ranks open one at a time: his points buy ranks, but only
  * one beyond the bond stories he has played (`played`), so a story already under way cannot bank its way to 20.
  */
@@ -187,8 +187,8 @@ export function affectionProgressOf(points: number, open = false, played = 0): {
 // Prestige (#2025): past level 20, affection keeps counting. Every POINTS_PER_LEVEL is a prestige point, and every
 // PRESTIGE_POINTS_PER_STORY of them unlocks one extra story with him (S/items/prestige.ts); the pips then start again.
 // All of it is derived from his points, which are never capped, so no affection is lost and nothing is stored but
-// the stories written (their chapter keys `prestige-<li>-<n>`). 0.23.0: the origin moves from level 10 to level 20
-// (BOND_MAX_POINTS) and needs the finale's gate, so the bond ranks come first and the infinite loop opens last.
+// the stories written (their chapter keys `prestige-<li>-<n>`). The origin is level 20 (BOND_MAX_POINTS), not
+// level 10, and needs the finale's gate, so the bond ranks come first and the infinite loop opens last.
 
 /** The affection points at which level 10 is reached: where the bond ranks begin. */
 export const MAX_LEVEL_POINTS = levelFloor(MAX_LEVEL);

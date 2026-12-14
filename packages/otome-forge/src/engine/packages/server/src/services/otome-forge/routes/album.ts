@@ -1,4 +1,4 @@
-// Otome Forge: the Album: only what is unlocked
+// Otome Hearth: the Album: only what is unlocked
 // GET /runs/:run/album → AlbumView {cgs, memories, timeline, favorites, soundtrack, tells, stickers, photos, cards,
 //                                   kittens}
 // - cgs: story CGs once seen (POST .../art/cg/seen), each owned Memory's CG once painted, and couple sets' pair
@@ -21,7 +21,7 @@
 //   paint as the client should see it (S/art/tarot-deck.ts albumCards): painted, painting, or waiting for a tap. Only
 //   drawn cards are listed, as the deck has an entry only for a card drawn and claimed for painting; nothing else
 //   exists to show. Reading them paints nothing.
-// - kittens (0.36.0): Kitty Cards' painted kittens, hers then each love interest's in cast order, only those painted
+// - kittens: Kitty Cards' painted kittens, hers then each love interest's in cast order, only those painted
 //   and cut out, with images on: the play view's own (S/art/kittens.ts albumKittens), each with its repaint's paint
 //   while the Album's Repaint paints it again. Reading them paints and queues nothing.
 // Nothing the player has not won, seen, drawn or learned is listed: no banner item not owned, no CG not seen, no card
@@ -162,7 +162,7 @@ export async function albumView(deps: Pick<RouteDeps, "store">, runId: string): 
       .map((item) => ({
         ...itemView(runId, item, true),
         read: readState(run.state, item),
-        // 0.21.0: won from Wish and not looked at yet.
+        // Won from Wish and not looked at yet.
         ...(run.state.owned.unseen.includes(item.id) ? { new: true as const } : {}),
       })),
     timeline: albumTimeline(run, owned),

@@ -1,4 +1,4 @@
-// Otome Forge M2b: painted places and story CGs (S/art/{places,cg}.ts, S/routes/art.ts). Paints run against a fake
+// Otome Hearth M2b: painted places and story CGs (S/art/{places,cg}.ts, S/routes/art.ts). Paints run against a fake
 // image client that counts paid calls; the CG's loopback request is checked against the real client.
 import assert from "node:assert/strict";
 import { FACES } from "../packages/otome-forge/src/engine/packages/client/src/features/otome-forge/shared/faces.ts";
@@ -300,7 +300,7 @@ test(
 );
 
 test("a scene written ahead paints its CG as soon as it is written, so it is ready when the reader gets there", async (context) => {
-  // The maintainer's, 2026-11-03: the key image should be waiting when its moment comes, as before 0.6.27. An Ease off
+  // The maintainer's, 2026-11-03: the key image should be waiting when its moment comes, as it used to be. An Ease off
   // that drops the scene written ahead lets its CG go, and the scene written again paints its own.
   for (const easeOff of [false, true]) {
     const runKey = easeOff ? "r-cgahead-bbbbbb" : "r-cgahead-aaaaaa";
@@ -506,7 +506,7 @@ test("Ask before painting holds every scene paint until its tap, and a tap never
   assert.deepEqual(second.body.art, first.body.art);
   assert.equal(t.paid.length, 1);
   assert.equal(t.paid[0]!.method, "generateBannerArt");
-  // 0.24.0: tapping a ready CG again repaints it (one more image), and the picture it painted over is deleted.
+  // Tapping a ready CG again repaints it (one more image), and the picture it painted over is deleted.
   const repainted = await t.call("POST", "/runs/:run/art/cg", { key: KEY, i: 1 });
   assert.equal(repainted.body.art.state, "ready");
   assert.notEqual(repainted.body.art.ref, first.body.art.ref);
@@ -524,7 +524,7 @@ test("Ask before painting holds every scene paint until its tap, and a tap never
   assert.equal(t.paid.length, 4);
   assert.deepEqual(t.deleted, ["img1", "img3"]);
 
-  // 0.50.0: the review of a painted key image (a Repaint's) writes its new prompt from the scene, and the reviewed
+  // The review of a painted key image (a Repaint's) writes its new prompt from the scene, and the reviewed
   // Repaint paints that one without writing it again.
   const writes = cgWriterCalls(t.calls).length;
   const prompt = await t.call("POST", "/runs/:run/art/cg/prompt", { key: KEY, i: 1 });
@@ -586,7 +586,7 @@ test("#2509: a scene's key image dresses each of them in the look the scene puts
     prompt: string;
     units?: Array<{ avatarPath?: string; who?: string }>;
   };
-  // His reference is the scene's look, cut out, and the prompt's writer dresses him in it (0.50.0).
+  // His reference is the scene's look, cut out, and the prompt's writer dresses him in it.
   assert.equal(request.units?.find((unit) => unit.who === "Kai")?.avatarPath, `${scene.url}.cut.png`);
   const writer = cgWriterCalls(t.calls).at(-1)!;
   assert.match(writer.user, /^Kai: [^\n]*SCENE-SUIT: black three-piece suit$/m);
@@ -648,7 +648,7 @@ test("a CG unlocks only once it is ready and shown, exactly once", async () => {
 });
 
 test("a picture kept through a failed repaint is the one unlocked: the Album takes what was on screen", async () => {
-  // 0.24.0 (Dottore, #2255): a repaint keeps the old picture on screen while it paints, and keeps it if it fails, so the
+  // #2255 (Dottore): a repaint keeps the old picture on screen while it paints, and keeps it if it fails, so the
   // picture the reader saw is the one that enters the Album — not a 409 because the record's state moved on.
   const t = await sceneWorld("r-m2bart09-iiiiii");
   await t.write(1, { cg: CG });
@@ -681,7 +681,7 @@ test("a picture kept through a failed repaint is the one unlocked: the Album tak
 });
 
 test("a repaint that saves while its key image unlocks leaves the Album on the picture the record shows", async () => {
-  // 0.24.0 (Dottore, #2255): the unlock reads the beat, then writes the Album some awaits later. A repaint saving in
+  // #2255 (Dottore): the unlock reads the beat, then writes the Album some awaits later. A repaint saving in
   // that gap moves an entry that does not exist yet and releases the picture the unlock is about to file, so the entry
   // is read back and followed to the record's picture.
   const t = await sceneWorld("r-m2bart11-kkkkkk");
@@ -852,19 +852,19 @@ test("a CG's loopback request carries the override and at most four references, 
   assert.equal(body.debugMode, true);
   assert.deepEqual([body.width, body.height], [768, 1344]);
   const { prompt, negativePrompt } = body.promptOverrides[0];
-  // 0.50.0: the prompt opens with what the writer wrote from the scene, which drew each person from their look.
+  // The prompt opens with what the writer wrote from the scene, which drew each person from their look.
   assert.match(prompt, /^The moment: /);
   const writer = cgWriterCalls(t.calls).at(-1)!;
   assert.match(writer.user, /^Kai: tall man, grey eyes; keeper's coat$/m);
   assert.doesNotMatch(writer.user.split("THE SCENE")[0]!, /Ines|Harbour Master/, "three people at most");
   assert.doesNotMatch(prompt, /Ines|Harbour Master/, "three people at most");
   // Which picture is whose, and how many people to draw, so nobody is drawn twice or merged (2026-11-03). Kai and
-  // Mireille have no outfit picture, so their card avatars give their faces; Sol's painted look dresses him (0.36.5).
+  // Mireille have no outfit picture, so their card avatars give their faces; Sol's painted look dresses him.
   assert.match(
     prompt,
     /Reference images, in order: Kai; Mireille; Sol\. Use them only for each person's face, hair and build, and for the clothing of Sol, never for the pose, framing or background\./,
   );
-  // 0.36.5: the count, with no limbs or fingers counted (they pulled legs into waist-up shots); the negative names them.
+  // The count, with no limbs or fingers counted (they pulled legs into waist-up shots); the negative names them.
   assert.match(prompt, /Draw exactly three people, each appearing once\./);
   assert.doesNotMatch(prompt, /two arms|five fingers/);
   assert.match(negativePrompt, /bad anatomy, deformed body, merged bodies, fused limbs, extra limbs/);
@@ -1501,7 +1501,7 @@ test("0.47.2: on NovelAI a key image of two people sends both their references, 
   assert.equal(both.preferReferenceOutfit, false, "the prompt dresses them");
   const { prompt, negativePrompt } = both.promptOverrides[0];
   assert.ok(prompt.startsWith("1girl, 1boy, The moment: "), prompt);
-  // 0.50.0: the prompt's writer draws each of them from their look, which it is given whole.
+  // The prompt's writer draws each of them from their look, which it is given whole.
   const writer = cgWriterCalls(t.calls).at(-1)!;
   assert.match(writer.user, /^Kai: tall man, grey hair; keeper's coat$/m);
   assert.match(writer.user, /^Ines: short dark hair; oilskin$/m);
@@ -1719,7 +1719,7 @@ test("#2719: a tap prompt is written once while nothing changes, and again on an
   assert.equal(writers().length, 3, "and then once again");
 });
 
-// ── 0.47.1: Your cast's paints go on in the background ──
+// ── Your cast's paints go on in the background ──
 
 /** A cast whose looks wait for the tap, with Kai painted on a gallery look and Expressions on; `n` gates paid call n. */
 async function castWorld(runKey: string, gated: number) {

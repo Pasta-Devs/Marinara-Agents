@@ -6,7 +6,7 @@
 // spent before any provider work and never retried. The limit counts friends: one who wrote this week is not picked
 // again until the next.
 // - Who may write: a friend whose grievance with her does not stand, whose thread is not open or busy, is not being
-//   remembered (0.47.1) and does not end on her unanswered message; to ask her to hang out, also with no invitation of
+//   remembered and does not end on her unanswered message; to ask her to hang out, also with no invitation of
 //   theirs still waiting.
 // - The job (the background lane, on the Messages connection) writes P17 as that friend, first (S/phone/chat.ts
 //   writeFirstMessage): a plain message, or (reason "hangout") one asking her to hang out, whose last message carries

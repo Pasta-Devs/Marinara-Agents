@@ -1,4 +1,4 @@
-// Otome Forge: the Home tab. Reads the host props, applies the look, and routes between the screens on the stage.
+// Otome Hearth: the Home tab. Reads the host props, applies the look, and routes between the screens on the stage.
 // The active story's audio (hooks/use-otome-audio.ts) is held here for every screen, so its player and its music
 // carry on from Home to the Story screen, the reader and back: the reader's own provider then adds nothing. Its music
 // claims each scene's cue; the screens of a story play the home cue, and the others are silent.
@@ -134,7 +134,7 @@ const ACTIVITIES: ReadonlySet<DateActivity> = new Set<DateActivity>([
 ]);
 
 /**
- * 0.51.0: whether the story keeps `screen` locked for now (RunView `locked`): Wish, or Games and the games in it. A
+ * Whether the story keeps `screen` locked for now (RunView `locked`): Wish, or Games and the games in it. A
  * date is none of them: it opens from Messages, Wish, the Album or Story.
  */
 const lockedScreen = (screen: ScreenId, locked: RunView["locked"]) =>
@@ -198,7 +198,7 @@ function OtomeForgeScreens({ lookPreference, onLookPreference }: ScreensProps) {
   // With no choice made, the active story opens where it is: forging, or Home once it is ready.
   const wanted: ScreenId =
     chosen ?? (!activeRun || run.isError ? "picker" : view?.forge.phase === "ready" ? "home" : "forge");
-  // 0.51.0: a screen the story keeps locked (one remembered from another story, say) is Home instead.
+  // A screen the story keeps locked (one remembered from another story, say) is Home instead.
   const screen: ScreenId = lockedScreen(wanted, view?.locked) ? "home" : wanted;
   const waiting = index.isPending || (chosen === null && !!activeRun && run.isPending);
   // A failed background refetch keeps the screen it already loaded; only a first load that failed shows the error.
@@ -333,7 +333,7 @@ function OtomeForgeScreens({ lookPreference, onLookPreference }: ScreensProps) {
     setReaderReturn(from);
     setChosen("reader");
   };
-  /** #2303: the date screen, for a won date or an earlier date, from Wish or the Album (0.51.0: or Story). */
+  /** #2303: the date screen, for a won date or an earlier date, from Wish or the Album (or Story). */
   const openDate = (from: ScreenId) => (open: DateOpen) => {
     setDateOpen(open);
     setDateAt(null);
@@ -595,11 +595,11 @@ function OtomeForgeScreens({ lookPreference, onLookPreference }: ScreensProps) {
         </div>
         {/* "You unlocked a new sticker" (#2044), over whichever screen is open. */}
         {view && activeRun ? <StickerNotice view={view} /> : null}
-        {/* 0.47.1: a close remembered while the player is away from Messages reads the run view again as it lands. */}
+        {/* A close remembered while the player is away from Messages reads the run view again as it lands. */}
         {activeRun ? (
           <ClosesLanding key={`closes:${activeRun}`} runKey={activeRun} listShown={screen === "phone" && !phoneOpen} />
         ) : null}
-        {/* 0.34.0: Stop the toys, over whichever screen is open while they play. */}
+        {/* Stop the toys, over whichever screen is open while they play. */}
         <HapticsStop />
         {DOCKED.has(screen) ? (
           <Dock
@@ -633,7 +633,7 @@ export function OtomeForgeView({ capabilityProps }: { capabilityProps: Record<st
   // that language too, so English under a right-to-left Engine locale keeps its punctuation where it belongs.
   const { i18n } = useTranslation();
   const language = i18n.resolvedLanguage ?? "en";
-  // A caring message from another day goes as Otome Forge opens, whichever screen it opens on (Home also drops one as
+  // A caring message from another day goes as Otome Hearth opens, whichever screen it opens on (Home also drops one as
   // it sees the day change). ponytail: nothing can run while the page is closed, or at midnight on another screen, so
   // until the next open (or Home) yesterday's note stays in this browser. Upgrade path: a day timer here.
   useEffect(() => dropStaleCareNotes(localDay(props.timeZone, new Date())), [props.timeZone]);

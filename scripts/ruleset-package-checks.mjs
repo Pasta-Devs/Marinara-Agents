@@ -7873,7 +7873,7 @@ export function assertRulesetSheetHooks(manifest, document, catalogSources = new
   if (found.grants > 0)
     gate(RULESET_BUILDER_MIN_CAPABILITY_API, "has catalog entries that grant through the guided builder");
   const catalogIds = new Set((document?.catalogs ?? []).map((catalog) => catalog?.id));
-  // The Engine reads at most 8 filters of a catalog (found again at 0.378.0, whose spells needed 10).
+  // The Engine reads at most 8 filters of a catalog (found again when the spells needed 10).
   for (const catalog of document?.catalogs ?? [])
     if ((catalog?.filters ?? []).length > 8)
       throw new Error(`${id} catalog "${catalog.id}" has ${catalog.filters.length} filters, over 8`);
@@ -14654,7 +14654,7 @@ export function assertRulesetSheetHooks(manifest, document, catalogSources = new
           typeof change !== "object" ||
           Object.keys(change).length === 0 ||
           Object.keys(change).some((key) => !keys.includes(key)) ||
-          // An `add` may take some off (Capability API 1.478 allows it): 5e's Strength Drain (0.430.0).
+          // An `add` may take some off (Capability API 1.478 allows it): 5e's Strength Drain.
           Object.entries(change).some(
             ([key, one]) =>
               !Number.isInteger(one) || one < (keys.includes("by") ? 1 : key === "add" ? -30 : 0) || one > 30,

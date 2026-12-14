@@ -163,7 +163,7 @@ type CreatorPostImageInput = {
   beforeProviderAttempt?: (attempt: number) => Promise<void>;
   onProviderAttemptFailure?: (attempt: number) => Promise<void>;
   admissionMode?: ConnectionAdmissionMode;
-  /** The player asked for this picture: its prompt rewrite never spends the world's AI budget (0.3.6). */
+  /** The player asked for this picture: its prompt rewrite never spends the world's AI budget. */
   playerAsked?: boolean;
   /** An avatar or banner outlives a condition, so it never shows one (STORYLINES.md). */
   skipCondition?: boolean;
@@ -375,7 +375,7 @@ async function generateCreatorPostImageRun(
 
   // Every appearance source carries clothes (Stage too); the wardrobe and the scene dress this picture.
   characterDescription = slurpImageLook(characterDescription);
-  // A character the image model knows is drawn from their name (0.3.5, player report). The card's
+  // A character the image model knows is drawn from their name (player report). The card's
   // own name, on by default per Creator, only for an open identity; an OC's switch can be turned off.
   const sourceName = sourceCharacter ? characterNameFromRow(sourceCharacter) : sourcePersona?.name?.trim() || "";
   const subjectName =

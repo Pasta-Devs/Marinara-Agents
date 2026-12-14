@@ -98,7 +98,7 @@ export function slpPagePeople(creatorId: string, ties: SlpPageTies | null | unde
   };
   for (const couple of ties.couples) {
     if (couple.ending || couple.stage === "split") continue;
-    // Polyamory (0.3.5): everyone else in their couple is a partner.
+    // Polyamory: everyone else in their couple is a partner.
     const members = [couple.aId, couple.bId, ...(couple.moreIds ?? [])];
     if (members.includes(creatorId))
       for (const other of members)

@@ -1,12 +1,12 @@
-// Otome Hearth: Kitty Cards (0.35.0). Our version of Love and Deep Space's Kitty Cards, played on a date with the love
+// Otome Hearth: Kitty Cards. Our version of Love and Deep Space's Kitty Cards, played on a date with the love
 // interest picked in Dates: kittens into cups, 2 × a card's value in a cup of its own colour, its value in a white one,
 // nothing in another colour's, and one cheat moment in his own way. A game makes no model call and paints nothing: the
 // rules are SH/kitty.ts (pure, seeded per game), his lines are his own pack's written ahead or the catalog's, and the
 // cards are the package's own kittens. With images on, the value-5 cards show the protagonist's and the love
 // interests' painted kittens (GET /play's `kittens`, SH/kitty.ts kittenCards); Paint our kittens is the tap that pays
 // for them while Ask before painting or prompt review holds them, and Try again repaints a failed one (the Album's
-// Repaint, 0.36.0, paints a painted one again). The intro's "How {name} plays" says what his cheat does in this game
-// (0.36.0; his bible's style sentence is the Claw Machine's).
+// Repaint paints a painted one again). The intro's "How {name} plays" says what his cheat does in this game
+// (his bible's style sentence is the Claw Machine's).
 // Play: pick a card in her hand, then a cup (the cups it would score in light up), or Draw. His turn plays after a
 // short pause. His cheat moment comes before his move (SH/kitty.ts cheatDue) and changes only the game. Every control
 // is a button with a visible label, so it all plays by keyboard; reduced motion stops the animations, never the timers.

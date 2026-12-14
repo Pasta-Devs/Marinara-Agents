@@ -1,4 +1,4 @@
-// Otome Forge's main chapters (M2a): the two Lead candidates (least recent, ripest conflict above 0), the chapter
+// Otome Hearth's main chapters (M2a): the two Lead candidates (least recent, ripest conflict above 0), the chapter
 // plan's checks (6–9 nodes, 1–2 moments, at most one climax, at most two CGs, the Foil on stage, every
 // love interest in chapter 1, an off-screen line for each absent one, no tag for a Line, and conflict seeds that never
 // repeat that love interest's last two kinds of angst, counting the same plan's), and the plan route: the prompt

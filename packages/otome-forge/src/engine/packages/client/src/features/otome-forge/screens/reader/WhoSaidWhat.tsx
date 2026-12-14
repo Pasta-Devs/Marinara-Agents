@@ -1,4 +1,4 @@
-// Otome Forge: Who said what? (#2041), under "Writing the next scene…" while a scene is written. Optional: one Play
+// Otome Hearth: Who said what? (#2041), under "Writing the next scene…" while a scene is written. Optional: one Play
 // button, then a line from the story already read and the love interests to choose from; the answer is revealed in a
 // polite live region with who really said it, then Next line. No model call and nothing saved: the lines come from
 // GET /runs/:run/who-said-what (S/minigames/who-said-what.ts), and the tally lives only while this scene is written.

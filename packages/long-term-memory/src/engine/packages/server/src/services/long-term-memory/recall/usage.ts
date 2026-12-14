@@ -41,7 +41,7 @@ export async function readLongTermMemoryUsage(root = getLongTermMemoryRoot()) {
   try {
     return parseUsage(await readJsonFile(path, empty()));
   } catch (error) {
-    // The file only holds the receipt de-duplication list (per-chat counters stopped in 1.4.42), so
+    // The file only holds the receipt de-duplication list (per-chat counters are no longer kept), so
     // malformed content is set aside and restarted rather than failing recall and activation.
     // An I/O failure is rethrown: the file may be intact.
     if (!(error instanceof SyntaxError || (error as { name?: string } | null)?.name === "ZodError")) throw error;

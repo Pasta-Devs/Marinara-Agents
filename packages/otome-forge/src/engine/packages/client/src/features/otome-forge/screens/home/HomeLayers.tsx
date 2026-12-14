@@ -1,4 +1,4 @@
-// Otome Forge: Home's layers, back to front. L0 the place: his newest unlocked CG, else the newest painted place (the
+// Otome Hearth: Home's layers, back to front. L0 the place: his newest unlocked CG, else the newest painted place (the
 // server names it, S/routes/home.ts), over a soft room-light gradient with stars after dark, which is all L0 shows
 // without one or when it fails to load; L1 the time-of-day tint from the player's zone (the sky is .of-home's
 // data-sky); L2 the figure (children), laid out by Home's grid; L3 light: a window beam and drifting motes, with the

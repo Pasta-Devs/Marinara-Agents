@@ -373,7 +373,7 @@ function useSlpPulseTasks(active = false) {
   return useQuery({
     queryKey: ["slurp", "pulse", "tasks"],
     queryFn: () => api.get<PulseTasksResponse>("/slurp2/slurp/tasks"),
-    // The route reads many tables: poll fast only while something runs (0.3.6), slowly otherwise.
+    // The route reads many tables: poll fast only while something runs, slowly otherwise.
     refetchInterval: (query) =>
       clientRunning || slpPulseRunningCount(query.state.data?.tasks) > 0
         ? active

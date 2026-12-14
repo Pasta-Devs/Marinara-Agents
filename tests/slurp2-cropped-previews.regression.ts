@@ -77,7 +77,7 @@ assert.doesNotMatch(entry, /\[data-slp-whole\] \.slp-crop-top/u, "banners keep f
 const chrome = client("base/chrome/SlpChrome.tsx");
 assert.match(
   chrome,
-  // 0.3.6: measured in the once-per-frame flush (reads first, then the marks), still from real sizes.
+  // Measured in the once-per-frame flush (reads first, then the marks), still from real sizes.
   /classList\.contains\(SLP_CROP_CLASS\)\s*\?\s*slpPreviewIsCut\(image\.naturalWidth, image\.naturalHeight, image\.clientWidth, image\.clientHeight\)/u,
   "the mark follows the real picture and frame sizes",
 );
@@ -96,7 +96,7 @@ assert.match(
   /document\.documentElement\.toggleAttribute\("data-slp-whole", wholePictures\)/u,
 );
 
-// --- "Blur pictures until tapped" (0.3.7): off by default, CSS blurs, the first tap shows ------------
+// --- "Blur pictures until tapped": off by default, CSS blurs, the first tap shows ------------
 assert.match(serverSettings, /blurPictures: false,/u);
 assert.match(images, /settingKey="blurPictures"/u);
 const hostSource = client("app/SlpHomeHost.tsx");

@@ -1,4 +1,4 @@
-// Otome Forge: the reader. The scene is the painted place (or, without one, a gradient by the beat's music mood), the
+// Otome Hearth: the reader. The scene is the painted place (or, without one, a gradient by the beat's music mood), the
 // love interest on stage changes face line by line, and the dialogue box sits in the bottom third. A tap, Enter,
 // Space, → or PageDown goes on; choices (in a Confrontation, the four stances) take the Next button's place. Panels
 // replace the box while a beat is written (with Cancel), when it was stopped or could not be written, before a dark
@@ -6,13 +6,13 @@
 // off stays at the top for every node not yet finished, written or not. A rupture that opens elsewhere holds a route
 // chapter (its next scene, or its gate's end): the reader says with whom, and leads back to the story to make it right.
 // A painted story CG takes over the stage when its line comes (components/CgTakeover.tsx), until the scene moves to
-// another place (0.21.1, lib/reader-state.ts cgOnLine); the beat's music cue
+// another place (lib/reader-state.ts cgOnLine); the beat's music cue
 // plays and each spoken line is voiced (hooks/use-otome-audio.ts), and Auto waits for the voice. Everything works the
 // same with no image, music or voice connection. While a scene is written, Who said what? may be played under the
 // panel (#2041, WhoSaidWhat.tsx). A side-with choice (#2046) is marked as one, each option names whom it backs, and its
 // pick shows the affection it moved with each love interest. A chapter's closing decision (its big choice, #2146) may be
 // answered in the player's own words (OwnAnswerDialog.tsx); the draft outlives the dialog until it is sent. A big
-// moment's side (#2155) is announced at the chapter's end, waiting in Routes. A recurring side character (0.20.0, Side
+// moment's side (#2155) is announced at the chapter's end, waiting in Routes. A recurring side character (Side
 // character sprites) stands in their one neutral sprite while they speak, in the speaker's figure slot; one whose
 // sprite waits for a tap (Ask before painting, a failure) offers Paint beside the place, with its cost. A main chapter
 // whose plan asked about the protagonist (#2503) asks it in Before this chapter (QuestionsDialog.tsx) before its first
@@ -258,10 +258,10 @@ function ReaderScene({ runKey, chapterKey, view, startNode, onExit, exitLabel, o
   const canPaint = !!view.world.images.connectionId;
   const paintsByItself = usePaintsByItself(view.world.images);
   const placeState = placeInfo?.art?.state;
-  // From its line until the scene moves to another place (0.21.1: it stayed to the end of the scene).
+  // From its line until the scene moves to another place (it used to stay to the end of the scene).
   const cg = reader.cg && current && cgOnLine(reader.timeline, reader.cg, reader.lineIndex) ? reader.cg : null;
   const cgUrl = readyUrl(cg?.art);
-  // 0.24.0: a painted place offers a repaint while it is the picture on screen (not under a key image); the picture
+  // A painted place offers a repaint while it is the picture on screen (not under a key image); the picture
   // it shows stays until a new one is saved.
   const placeRepaint = placeState === "ready" && !!placeUrl && !cgUrl;
   const placePaint =
@@ -309,7 +309,7 @@ function ReaderScene({ runKey, chapterKey, view, startNode, onExit, exitLabel, o
       }
     : null;
   const otherSpeaker = voice?.kind === "other" && !voice.thought ? voice.name : null;
-  // 0.20.0: a recurring side character's own sprite (SceneArt.sides) comes first; else an Engine card's, as before.
+  // A recurring side character's own sprite (SceneArt.sides) comes first; else an Engine card's, as before.
   const side = otherSpeaker ? reader.sceneArt?.sides?.[otherSpeaker] : undefined;
   // #2458: a friend stands in the line's face once their faces are painted.
   const sideFace = side?.friend && current?.segment.expression ? side.faces?.[current.segment.expression] : undefined;
@@ -396,7 +396,7 @@ function ReaderScene({ runKey, chapterKey, view, startNode, onExit, exitLabel, o
     return () => audio.prepare([]);
   }, [audio, timeline, lineIndex, refBase, audioSettings]);
 
-  // 0.34.0: the toys play the newest cue up to this line, from the line it is on, and loop until a later line's cue
+  // The toys play the newest cue up to this line, from the line it is on, and loop until a later line's cue
   // replaces it; leaving the scene (or its end, or the tags card) lets them go. A beat starts still.
   const haptics = useOtomeHaptics();
   const cue = reading && !aftermath && reader.timeline ? hapticAt(reader.timeline, reader.lineIndex) : null;
@@ -521,7 +521,7 @@ function ReaderScene({ runKey, chapterKey, view, startNode, onExit, exitLabel, o
           place={reading ? place : undefined}
           imageDescription={
             // It stands in for a picture that isn't there: the place's tags without a background on screen (a key image
-            // on screen covers it too), a key image's brief (since 0.50.0 its written prompt, else its line) until its
+            // on screen covers it too), a key image's brief (its written prompt, else its line) until its
             // picture shows.
             // Art that failed to load is none.
             reading && !usesCharacterSprite
@@ -540,7 +540,7 @@ function ReaderScene({ runKey, chapterKey, view, startNode, onExit, exitLabel, o
           }
           placePaint={placePaint}
           cgPaint={
-            // 0.24.0: a key image on screen can be painted again; one whose repaint failed keeps its picture and a Retry.
+            // A key image on screen can be painted again; one whose repaint failed keeps its picture and a Retry.
             reading && cg && cgUrl && canPaint
               ? {
                   retry: cg.art?.state === "failed" || cg.art?.state === "stopped",

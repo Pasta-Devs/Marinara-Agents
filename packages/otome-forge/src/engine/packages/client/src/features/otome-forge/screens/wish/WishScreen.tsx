@@ -1,7 +1,7 @@
-// Otome Forge: Wish. This fortnight's banners (Memories, a love interest's Wardrobe, My Wardrobe) and every past one in
-// Echoes, each with the exact pity count; Starlight is the only currency, earned in play. A wish never calls a model:
-// the server charges and rolls in one write and answers with what arrived, which comes in a sealed letter, a 5★ reveal
-// for each 5★, and the results. Skip always goes straight to the results. A month's seasonal banners (SH/wish.ts
+// Otome Hearth: Wish. This fortnight's banners (Memories, a love interest's Wardrobe, My Wardrobe) and every past one
+// in Echoes, each with the exact pity count; Starlight is the only currency, earned in play. A wish never calls a
+// model: the server charges and rolls in one write and answers with what arrived, which comes in a sealed letter, a 5★
+// reveal for each 5★, and the results. Skip always goes straight to the results. A month's seasonal banners (SH/wish.ts
 // rotationSeason) wear a badge naming the month and its theme, here and in Echoes. The Shop tab (#2128, ShopPanel.tsx)
 // spends Starlight on gifts, (#2583) costumes and figurines instead: it runs no banner logic (no banner, pity or "write
 // the new banners"), and under it stay only what every tab shares, the Memory Selectors and the footer hint.
@@ -648,7 +648,7 @@ function BannerPanel({ view, banner, wish, actions, pulling, error, onPull, onBa
   const viewerBlocked = actions.busy.size > 0 || !!actions.review;
   useEffect(() => setExpanded(false), [art, viewerBlocked]);
   const held = paintWaits(banner.art) ? banner.art : null;
-  // 0.24.0: a painted banner can be painted again; its picture stays on the hero until the new one is saved.
+  // A painted banner can be painted again; its picture stays on the hero until the new one is saved.
   const repaint = !held && banner.art?.state === "ready" && imagesOn(view);
   const heldId = `banner:${banner.key}`;
   const pity = wish.pity[banner.kind];

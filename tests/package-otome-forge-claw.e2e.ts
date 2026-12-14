@@ -1,4 +1,4 @@
-// Otome Forge's Dates and Claw Machine (M5) in the Engine's Home tab, with /api/otome-forge/** stubbed: the Dates hub
+// Otome Hearth's Dates and Claw Machine (M5) in the Engine's Home tab, with /api/otome-forge/** stubbed: the Dates hub
 // (who to spend time with, the four activities with their pay and cost, today's caps, the shelf), then a full Claw
 // round at phone width played by keyboard: his turn first, cheering until his cheat (a nudge) goes off with his own
 // line, her drops, the round paid once (a lost answer retried with the same round), the shelf with what is new, the

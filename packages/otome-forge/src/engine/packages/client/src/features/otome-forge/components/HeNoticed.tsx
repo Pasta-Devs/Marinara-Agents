@@ -1,4 +1,4 @@
-// Otome Forge: "{name} noticed: …", a love interest's line about the look she wears now (P19), in their colour.
+// Otome Hearth: "{name} noticed: …", a love interest's line about the look she wears now (P19), in their colour.
 // The Wardrobe's Me view and Home's Me side show it; the server keeps only a line about the look worn now.
 import type { CSSProperties } from "react";
 import { useTranslation } from "react-i18next";

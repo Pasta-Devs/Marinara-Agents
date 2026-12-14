@@ -1,4 +1,4 @@
-// Otome Forge: the form pieces the setup wizard, Settings and the bible editor share (text fields, choice cards,
+// Otome Hearth: the form pieces the setup wizard, Settings and the bible editor share (text fields, choice cards,
 // pronouns, switches, connection pickers, lorebooks)
 // Every control is a native input with its own label, so keyboard and screen readers work as they do anywhere:
 // radio groups move with the arrow keys, switches toggle with Space.

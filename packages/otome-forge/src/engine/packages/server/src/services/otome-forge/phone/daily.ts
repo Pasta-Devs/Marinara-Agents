@@ -1,4 +1,4 @@
-// Otome Forge: daily messages from love interests (#2044), Settings → Connections' "Love interests who message you
+// Otome Hearth: daily messages from love interests (#2044), Settings → Connections' "Love interests who message you
 // each day" (world.dailyMessages, 0 to 24; absent or 0 is off)
 // ponytail: a port of Gacha Forge's createForgeProactiveMessages (packages/gacha-forge/src/proactive-messages-server.mjs)
 // rather than a shared kit module: GF's is bound to its index, session and roster documents, its transaction and its
@@ -19,7 +19,7 @@
 // - An attempt is spent when it is reserved, before any provider work, and never retried: a failed or dropped message
 //   costs that day's slot, and a crash never pays twice.
 // - The writer is picked at random (Fisher–Yates) among the love interests the player has met, never the one whose
-//   thread she has open, whose reply is being written, whose conversation is being remembered (0.47.1: nothing is
+//   thread she has open, whose reply is being written, whose conversation is being remembered (nothing is
 //   armed or spent for it, so he writes later), or whose open conversation ends on her unanswered message.
 //   ponytail: "met" is a cast member once any chapter but the prologue is read (the prologue meets no one, chapter 1
 //   brings the cast in), so a newcomer may write before the scene they are met in is read; the upgrade path is the

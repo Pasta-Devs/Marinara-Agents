@@ -1,5 +1,5 @@
 /**
- * 0.3.5: polyamory (Settings › Stir, off by default). A couple that is dating or together can grow to
+ * Polyamory (Settings › Stir, off by default). A couple that is dating or together can grow to
  * four; everyone in it is a partner in prompts and posts; a shared page splits among all of them.
  */
 import assert from "node:assert/strict";
@@ -56,7 +56,7 @@ assert.equal(
   const four = slurpAddToCouple(three, "c", { id: "mo", poly: true }, on);
   assert.ok(Array.isArray(four));
   assert.equal(slurpAddToCouple(four, "c", { id: "zoe", poly: true }, on), "full");
-  // Undo takes the one who joined out again (review 0.3.5).
+  // Undo takes the one who joined out again (review).
   const previous = base.find((entry) => entry.id === "c")!;
   const undone = slurpUndoTie(
     { ties: { collabs: [], rivalries: [], deals: [] } as never, couples: three },

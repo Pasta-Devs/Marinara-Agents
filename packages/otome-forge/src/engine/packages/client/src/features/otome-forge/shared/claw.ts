@@ -1,4 +1,4 @@
-// Otome Forge: the Claw Machine's prizes, numbers and wire shapes, shared by both bundles
+// Otome Hearth: the Claw Machine's prizes, numbers and wire shapes, shared by both bundles
 // Pure TypeScript. The client plays the round (C/lib/claw-physics.ts) and the server checks the catch list and pays it
 // (S/minigames/claw.ts). Nothing here, and nothing in a round, calls a model or paints an image: the prizes are six
 // drawn plushes plus each love interest's own, the animal that fits them, drawn once in the background (#1954,
@@ -123,7 +123,7 @@ export interface PlayView {
    * plush wears (their look, cut out once Home has made the cut-out), absent without a look. `animal`: their own plush, the animal that fits them drawn as SVG
    * (#1954), as a data URL; absent until it is drawn, and it replaces the framed look when present. `lines`: the Claw Machine's lines, their fixed claw lines and the
    * cold ones a rupture uses (as GET /lis/:li/lines gives them, read here so the machine never queues a pack's write),
-   * and (0.35.0) his Kitty Cards lines and (0.66.0) his Pinball lines, by the claw lines' content rule, each absent
+   * and his Kitty Cards lines and his Pinball lines, by the claw lines' content rule, each absent
    * until his own exist and during a rupture.
    */
   lis: Record<
@@ -140,12 +140,12 @@ export interface PlayView {
     }
   >;
   /**
-   * 0.35.0, with images on only: Kitty Cards' painted kittens (S/art/kittens.ts), the protagonist's first, then each
+   * With images on only: Kitty Cards' painted kittens (S/art/kittens.ts), the protagonist's first, then each
    * love interest's with a bible, in cast order (SH/kitty.ts kittenCards puts them on the cards).
    */
   kittens?: KittenView[];
   /** A kitten may still land without a tap (one is owed, painting or being cut out): the client reads again. */
   kittensPending?: true;
-  /** 0.65.0: Pinball's best scores (hers and each love interest's) and the story's painted table; always sent. */
+  /** Pinball's best scores (hers and each love interest's) and the story's painted table; always sent. */
   pinball?: PinballView;
 }

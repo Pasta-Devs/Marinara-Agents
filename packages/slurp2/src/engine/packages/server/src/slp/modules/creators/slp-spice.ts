@@ -454,7 +454,7 @@ const DM_LEVEL: Record<Exclude<SlpExplicitLevelName, "none">, string> = {
 };
 
 /**
- * Which words, once it gets naked (0.3.17). "dirty" is the word list the old steamy and explicit
+ * Which words, once it gets naked. "dirty" is the word list the old steamy and explicit
  * Writing presets carried, now only where the level allows nudity. How far a post goes is already
  * its own line (`slurpPostLevelInstruction`), a chat's is DM_LEVEL.
  */
@@ -610,7 +610,7 @@ export function slurpAnswerNoticed(
 }
 
 /**
- * The Language an install starts with (0.3.17), from the Writing text it had: the mild preset was
+ * The Language an install starts with, from the Writing text it had: the mild preset was
  * soft words, the steamy and explicit presets (and the shipped default) the dirty word list. An
  * edited text keeps its own words: the word list means dirty, "no explicit detail" soft, else frank.
  */

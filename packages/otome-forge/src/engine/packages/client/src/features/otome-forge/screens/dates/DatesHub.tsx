@@ -1,7 +1,7 @@
-// Otome Forge: Games, the dock's screen with id "dates" (titled Dates before #2429, which left that name to the dates
+// Otome Hearth: Games, the dock's screen with id "dates" (titled Dates before #2429, which left that name to the dates
 // won in Wish). Pick who to spend time with, then one of the seven activities: Read {{name}}, Read Me (#1945),
-// Tarot night (#2151), the Photo Shoot (#2087: only with an image connection, and it pays nothing), (0.35.0) Kitty Cards,
-// (0.65.0) Pinball and the Claw Machine (last since 0.36.7), each with what it pays and what it
+// Tarot night (#2151), the Photo Shoot (#2087: only with an image connection, and it pays nothing), Kitty Cards,
+// Pinball and the Claw Machine (last), each with what it pays and what it
 // costs; today's capped rewards; and the plush shelf. Play is never limited, only the day's rewards are.
 // #2303: Date Night is gone; dates are won on Wish's Dates banner and planned from Album → Dates.
 // GET /runs/:run/play → PlayView (S/routes/claw.ts). Each activity is a screen of its own that OtomeForgeView opens
@@ -56,8 +56,8 @@ export const playQueryKey = (runKey: string) => ["otome-forge", "play", runKey] 
 const KITTEN_POLL_MS = 3_000;
 
 /**
- * GET /runs/:run/play: today's capped earnings, the shelf, and how each love interest plays. `kittens` (Kitty Cards,
- * 0.35.0): read again every few seconds while a painted kitten may still land by itself (`kittensPending`).
+ * GET /runs/:run/play: today's capped earnings, the shelf, and how each love interest plays. `kittens` (Kitty Cards):
+ * read again every few seconds while a painted kitten may still land by itself (`kittensPending`).
  */
 export function usePlay(runKey: string, { kittens = false, table = false } = {}) {
   const otome = useOtomeApi();
@@ -174,7 +174,7 @@ const REWARDS: Record<DateActivity, { key: string; values: Record<string, number
       affection: AFFECTION_EARNINGS.kittyGame,
     },
   },
-  // 0.65.0: more Starlight the higher she scores.
+  // More Starlight the higher she scores.
   pinball: {
     key: "ui.otomeForge.pinball.reward",
     values: {

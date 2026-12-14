@@ -60,7 +60,7 @@ export type SlpCreatorComposerTool = "image" | "poll" | "media" | "draw";
  * The one composer: a full-screen glass sheet on phones, a centred modal on wide
  * screens. Post | Story switch in the header, then the picture, who sees it, and one switch for the
  * text: "Write it myself" (title and text) or "Guided" (a wish, written by the page). Operator
- * settings sit under "Advanced", with a sticky Post bar. A guided draft fills these same fields (0.3.31): there
+ * settings sit under "Advanced", with a sticky Post bar. A guided draft fills these same fields: there
  * is no second, read-only mode. The draft lives outside the sheet, so closing it keeps it.
  */
 export function NoodlerPostComposer({
@@ -98,7 +98,7 @@ export function NoodlerPostComposer({
   // pricing moves it); the Slurp-wide price only until it loads.
   const viewerPersonaId = useSlpViewerPersonaId();
   const creatorPrices = useSlurpCreatorMessagingSettings(profile.id, viewerPersonaId).data;
-  // The guided post (0.3.14): an idea Stir handed over for this page drafts once when the sheet opens.
+  // The guided post: an idea Stir handed over for this page drafts once when the sheet opens.
   const handedGuide = useSlurpUIStore((state) =>
     state.composeGuide?.accountId === profile.id ? state.composeGuide : null,
   );

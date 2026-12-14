@@ -4,7 +4,7 @@
 // timeline head just says it covers chapters 1–x. The tags are worked out from the chapter keys and story order each
 // time a prompt is built, never saved: a story already in progress has them on its next prompt, with no summary written
 // again and its memory document untouched.
-// 2026-12-02 (#2571, 0.53.0): what is no main chapter falls "between chapters 3 and 4" once main chapter 4 is completed
+// 2026-12-02 (#2571): what is no main chapter falls "between chapters 3 and 4" once main chapter 4 is completed
 // too, and "after chapter 3" only until then, so the expectations below that named a chapter with a completed one after
 // it moved to the new words; every small memory of the recall pool is told under the same words.
 import assert from "node:assert/strict";

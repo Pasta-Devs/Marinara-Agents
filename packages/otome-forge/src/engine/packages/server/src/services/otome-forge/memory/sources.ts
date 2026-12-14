@@ -1,4 +1,4 @@
-// Otome Forge: every canonical memory source of a run, for the kit's createForgeStoryMemory (S/memory/memory.ts)
+// Otome Hearth: every canonical memory source of a run, for the kit's createForgeStoryMemory (S/memory/memory.ts)
 // Each area exports one reader and this file concatenates them; a feature that adds a kind of canon adds one line:
 //   story chapters (S/story/canon.ts readStorySources): main, route and repair chapters (a Confrontation as the
 //        rounds played and its ending) are the kit's `chapter`; a date, and a Memory's Character Story or Moment (a
@@ -9,7 +9,7 @@
 //   Read Him sets (S/minigames/read-him.ts readHimMemorySources) and Claw Machine rounds (S/minigames/claw.ts
 //        clawMemorySources), each `chat` with audience [their id] and titled private, as a phone session is
 //   #2151 Tarot night readings (S/minigames/tarot.ts tarotMemorySources: `chat`, audience [their id], titled private)
-//   0.35.0 Kitty Cards games (S/minigames/kitty.ts kittyMemorySources), each `chat` as a Claw round is
+//   Kitty Cards games (S/minigames/kitty.ts kittyMemorySources), each `chat` as a Claw round is
 //   #2572 what happens at her home (the Hearth, #2542): opened letters (S/hearth/letters.ts letterMemorySources) and
 //        finished Cook together rounds (S/minigames/cook.ts cookMemorySources), each `chat` as a Claw round is. A
 //        home scene (`story-home-<li>-<n>`) is a story chapter

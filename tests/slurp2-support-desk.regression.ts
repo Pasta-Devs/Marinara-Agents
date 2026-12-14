@@ -1,5 +1,5 @@
 /**
- * 0.3.5: the Slurp Support desk (packages/slurp2/docs/SUPPORT-DESK.md). Trust and suspicion, the
+ * The Slurp Support desk (packages/slurp2/docs/SUPPORT-DESK.md). Trust and suspicion, the
  * risk of being caught, challenges, contracts, leaving, tickets; the Creator's "desk" answer to an
  * Offer; notes never reach a prompt. Runs the pure rules; wiring pins at the end.
  */
@@ -352,7 +352,7 @@ assert.deepEqual(slurpDeskAcceptedInput({ input: { accountId: "a" } }), { accoun
   );
   assert.match(read("server/src/slp/data/messages/slp-reply-storage-methods.ts"), /"deskQuiet":true/u);
   assert.match(read("server/src/slp/data/messages/slp-support-desk-thread.ts"), /deskQuiet: true/u);
-  // A resend of the same request runs its move once (review 0.3.5).
+  // A resend of the same request runs its move once (review).
   assert.match(
     read("server/src/slp/features/messages/slp-messages-send-routes.ts"),
     /!\("replayed" in sent && sent\.replayed\)/u,

@@ -1,4 +1,4 @@
-// Otome Forge: arcs. Each love interest's six stages, what opens the next one, and the
+// Otome Hearth: arcs. Each love interest's six stages, what opens the next one, and the
 // Confrontation's numbers
 // Pure TypeScript shared by both bundles. A love interest starts at stage 1 (Mask). Each later stage is opened by a free
 // route chapter, which unlocks at an affection level; the stage itself moves only when that chapter's gate node is

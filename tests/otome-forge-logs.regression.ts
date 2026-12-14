@@ -1,4 +1,4 @@
-// Otome Forge's log audit (M7 playtest, plan §1.9): with every debug condition off (no debugMode, no DEBUG_AGENTS, the
+// Otome Hearth's log audit (M7 playtest, plan §1.9): with every debug condition off (no debugMode, no DEBUG_AGENTS, the
 // logger below the debug level), a session that plans a chapter, writes a scene through a bad reply, a provider failure
 // and a refusal, texts a love interest and asks for a Caring message leaves no prompt, request body, care line or care
 // note in any line written at info, warn or error, and no prompt is logged at all.
