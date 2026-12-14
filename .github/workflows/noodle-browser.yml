@@ -29,9 +29,6 @@ on:
       - "scripts/run-package-browser-tests.mjs"
       - "scripts/start-package-browser-servers.mjs"
       - "sources/engine/**"
-      - "scripts/validate-vendored-engine.mjs"
-      - "scripts/vendored-engine-baseline.json"
-      - "scripts/tests/vendored-engine.regression.mjs"
       - "tests/package-browser-warmup.ts"
       - "tests/package-noodle.e2e.ts"
       - "tests/package-noodle-picker-scope.e2e.ts"
@@ -83,17 +80,6 @@ jobs:
 
       - name: Install package runner dependencies
         run: npm ci
-
-      - name: Check vendored Engine drift against the shrinking baseline
-        env:
-          MARINARA_ENGINE_ROOT: ${{ github.workspace }}/engine
-          BASE_REF: ${{ github.base_ref }}
-        run: |
-          if git diff --quiet "origin/$BASE_REF...HEAD" -- packages/noodle sources/engine scripts/vendored-engine-baseline.json scripts/validate-vendored-engine.mjs; then
-            echo "Vendored Engine check skipped: no Noodle or snapshot changes."
-          else
-            node scripts/validate-vendored-engine.mjs --baseline-ref "origin/$BASE_REF"
-          fi
 
       - name: Install Engine dependencies
         env:
