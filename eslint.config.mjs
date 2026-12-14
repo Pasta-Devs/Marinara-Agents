@@ -66,12 +66,7 @@ export default tseslint.config(
   },
   {
     // Playwright runs these files' page.evaluate callbacks in a browser page.
-    files: [
-      "scripts/build-store.mjs",
-      "tests/beholder-ui-parity.e2e.mjs",
-      "tests/beholder-ui.e2e.mjs",
-      "tests/gacha-forge-story-portrait-dom.regression.mjs",
-    ],
+    files: ["scripts/build-store.mjs", "tests/gacha-forge-story-portrait-dom.regression.mjs"],
     languageOptions: { globals: globals.browser },
   },
   {

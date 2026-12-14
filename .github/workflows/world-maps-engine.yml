@@ -63,9 +63,8 @@ jobs:
         run: pnpm --dir engine --filter @marinara-engine/shared build
 
       # These load the Engine's server modules and dependencies, so Pull Request Checks, which has no Engine checkout,
-      # cannot run them. hierarchical-maps-lifecycle is left out: it installs every Maps release from 1.0.6 on, and
-      # artifacts/ no longer keeps those zips (#2754, #2772).
+      # cannot run them.
       - name: Run Engine-backed World Maps regressions
         env:
           MARINARA_ENGINE_ROOT: ${{ github.workspace }}/engine
-        run: npx tsx --test "tests/hierarchical-maps-!(lifecycle).regression.ts"
+        run: npx tsx --test "tests/hierarchical-maps-*.regression.ts"
