@@ -76,6 +76,9 @@ jobs:
           node packages/pixelforge/test-brief.mjs
           node --test "tests/pixelforge-*.regression.mjs"
 
+          # Procedural Music's plan: Music DJ intents, Game Mode scenes and the per-chat seed.
+          node --test "tests/procedural-music-*.regression.mjs"
+
           # Beholder client bundle contract, host release and interface parity. The parity test prints how much of
           # the reference extension's interface the package actually renders, so the number is read from a run rather
           # than asserted from memory — three separate claims of parity were wrong before this test existed.
