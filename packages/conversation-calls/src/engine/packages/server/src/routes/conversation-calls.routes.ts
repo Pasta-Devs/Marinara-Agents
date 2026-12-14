@@ -1,4 +1,4 @@
-import type { FastifyInstance } from "fastify";
+import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import { createReadStream, existsSync, mkdirSync, unlinkSync } from "node:fs";
 import { createWriteStream } from "node:fs";
 import { basename, extname, join } from "node:path";
@@ -41,7 +41,13 @@ import {
   type CallTranscription,
 } from "../services/conversation/call-transcription.js";
 import { readCallUpload } from "../services/conversation/call-upload.js";
-import { applyChatModelPick } from "../services/conversation/call-model-pick.js";
+import {
+  applyChatModelPick,
+  callReplyMaxTokens,
+  resolveCallConnection,
+  resolveCallReasoning,
+} from "../services/conversation/call-model-pick.js";
+import { createCallTurnStreamParser } from "../services/conversation/call-turn-stream.js";
 import {
   getActiveStatusOverride,
   getEffectiveCurrentStatus,
@@ -109,7 +115,7 @@ import {
   requireHostMember,
   type HostPersistence,
 } from "../lib/host-runtime.js";
-import type { ChatMediaAttachment, ChatMessage } from "../services/llm/base-provider.js";
+import type { ChatMediaAttachment, ChatMessage, ChatOptions } from "../services/llm/base-provider.js";
 
 const SOUNDBOARD_ROOT = join(DATA_DIR, "conversation-call-sounds");
 const ALLOWED_SOUND_EXTS = new Set([".mp3", ".wav", ".ogg", ".webm", ".m4a"]);
@@ -1221,8 +1227,8 @@ async function buildCallPrompt(input: {
   const outputFormat = [
     "<output_format>",
     voiceCuesEnabled
-      ? 'Return ONLY valid JSON with this shape: {"turns":[{"speakerName":"Exact character name","mode":"voice|text|command","content":"message text, voice text with TTS [cues], or command text","tone":"voice-only tone tags"}]}'
-      : 'Return ONLY valid JSON with this shape: {"turns":[{"speakerName":"Exact character name","mode":"voice|text|command","content":"message text, plain voice text without bracketed cues, or command text","tone":"voice-only tone description"}]}',
+      ? 'Return ONLY valid JSON with this shape: {"turns":[{"speakerName":"Exact character name","mode":"voice|text|command","tone":"voice-only tone tags","content":"message text, voice text with TTS [cues], or command text"}]}'
+      : 'Return ONLY valid JSON with this shape: {"turns":[{"speakerName":"Exact character name","mode":"voice|text|command","tone":"voice-only tone description","content":"message text, plain voice text without bracketed cues, or command text"}]}',
     'Use mode "voice" for characters who can speak, "text" when a character should type, and "command" for hidden actions.',
     "One response may include several ordered turns from multiple characters. Use that when a natural live-call exchange should happen before the user speaks again.",
     "If multiple characters respond, order the turns exactly as they should be heard or displayed.",
@@ -1343,8 +1349,10 @@ async function createCallTurns(input: {
   musicPlayerEnabled?: boolean;
   musicPlayerSource?: "spotify" | "youtube" | "custom" | null;
   debugMode?: boolean;
+  /** Streams the reply's text as the model writes it. */
+  onToken?: (chunk: string) => void;
+  signal?: AbortSignal;
 }): Promise<{ turns: ConversationCallTurn[]; fallbackSpeaker: string }> {
-  const connId = input.chat.connectionId;
   const prompt = await buildCallPrompt({
     app: input.app,
     chat: input.chat,
@@ -1363,6 +1371,9 @@ async function createCallTurns(input: {
     logDebugOverride(debugOverrideEnabled, message, ...args);
   };
   if (prompt.characters.length === 0) return { turns: [], fallbackSpeaker };
+  // The Call model from the chat's Calls settings, else the chat's own Model.
+  const callConnection = await resolveCallConnection(input.connections, input.chat);
+  const connId = callConnection?.connectionId;
   if (!connId) {
     logger.warn("[conversation-call] Chat %s has no connection; the call cannot answer", input.chat.id);
     return { turns: [], fallbackSpeaker };
@@ -1374,8 +1385,7 @@ async function createCallTurns(input: {
     conn = { provider: "local_sidecar", model: LOCAL_SIDECAR_MODEL };
     provider = withConnectionAdmissionProvider(getLocalSidecarProvider(), LOCAL_SIDECAR_CONNECTION_ID);
   } else {
-    const saved = await input.connections.getWithKey(connId);
-    const connection = saved ? applyChatModelPick(input.chat, saved) : null;
+    const connection = callConnection.connection;
     if (!connection) {
       logger.warn(
         "[conversation-call] Connection %s of chat %s was not found; the call cannot answer",
@@ -1387,22 +1397,39 @@ async function createCallTurns(input: {
     conn = connection;
     provider = await createConversationCallProvider(input.connections, connection, "main");
   }
+  const metadata = parseJsonRecord(input.chat.metadata);
+  const reasoning = resolveCallReasoning({
+    callEffort: metadata.conversationCallReasoningEffort,
+    chatParameters: metadata.chatParameters,
+    connectionParameters: callConnection.connection?.defaultParameters,
+    provider: conn.provider,
+  });
   try {
     if (shouldLogDebug) {
       debugLog(
-        "[conversation-call/debug] Prompt sent to model callId=%s chatId=%s provider=%s model=%s messages=%s",
+        "[conversation-call/debug] Prompt sent to model callId=%s chatId=%s provider=%s model=%s reasoning=%s messages=%s",
         input.session.id,
         input.chat.id,
         conn.provider,
         conn.model,
+        reasoning.reasoningEffort ?? "default",
         JSON.stringify(sanitizeCallPromptMessagesForLog(prompt.messages), null, 2),
       );
     }
     const result = await provider.chatComplete(prompt.messages, {
       model: conn.model,
-      maxTokens: 1400,
+      maxTokens: callReplyMaxTokens(conn.provider, reasoning),
       temperature: 0.75,
+      enableThinking: reasoning.enableThinking,
+      reasoningEffort: reasoning.reasoningEffort as ChatOptions["reasoningEffort"],
+      signal: input.signal,
+      ...(input.onToken ? { stream: true, onToken: input.onToken } : {}),
     });
+    if (input.signal?.aborted) return { turns: [], fallbackSpeaker };
+    // A streamed reply that broke off resolves with the text so far; the call must not save half a reply.
+    if (input.onToken && result.finishReason === "error") {
+      throw new Error("The call model's reply broke off before it finished.");
+    }
     const rawContent = result.content ?? "";
     const turns = parseModelTurns(rawContent, fallbackSpeaker);
     if (shouldLogDebug) {
@@ -1422,6 +1449,7 @@ async function createCallTurns(input: {
     }
     return { turns, fallbackSpeaker };
   } catch (error) {
+    if (input.signal?.aborted) return { turns: [], fallbackSpeaker };
     logger.warn(error, "[conversation-call] Call generation failed");
     throw error;
   }
@@ -2335,6 +2363,83 @@ export async function conversationCallsRoutes(
   const calls = createConversationCallsStorage(app.db);
   const connections = createConnectionsStorage(app.db);
   const characters = createCharactersStorage(app.db);
+  // Replies the model is writing, by call, so hanging up stops the model too.
+  const activeReplies = new Map<string, Set<AbortController>>();
+
+  /**
+   * Writes a call's reply, saves it and sends it back: as JSON, or, when the browser asks for text/event-stream, as
+   * server-sent events while the model writes (the user's saved line, each turn's start, its text and its end, then
+   * "done" with what JSON would have returned). Leaving the request or ending the call stops the model, and an ended
+   * call saves nothing.
+   */
+  async function answerCall(
+    req: FastifyRequest,
+    reply: FastifyReply,
+    input: Omit<Parameters<typeof createCallTurns>[0], "app" | "connections" | "onToken" | "signal">,
+    userMessage: ConversationCallMessage | null,
+  ) {
+    const controller = new AbortController();
+    const replies = activeReplies.get(input.session.id) ?? new Set<AbortController>();
+    activeReplies.set(input.session.id, replies.add(controller));
+    const onClose = () => {
+      if (!reply.raw.writableFinished) controller.abort();
+    };
+    reply.raw.once("close", onClose);
+    const stream = String(req.headers.accept ?? "").includes("text/event-stream");
+    const write = (text: string) => {
+      if (!reply.raw.destroyed && !reply.raw.writableEnded) reply.raw.write(text);
+    };
+    const send = (event: Record<string, unknown>) => write(`data: ${JSON.stringify(event)}\n\n`);
+    let keepalive: ReturnType<typeof setInterval> | undefined;
+    if (stream) {
+      reply.raw.writeHead(200, {
+        "Content-Type": "text/event-stream",
+        "Cache-Control": "no-store",
+        Connection: "keep-alive",
+        "X-Accel-Buffering": "no",
+      });
+      keepalive = setInterval(() => write(": keepalive\n\n"), 15_000);
+      keepalive.unref?.();
+      // The user's line shows while the characters answer.
+      if (userMessage) send({ type: "user", message: userMessage });
+    }
+    try {
+      const parser = stream ? createCallTurnStreamParser(send) : null;
+      const { turns } = await createCallTurns({
+        ...input,
+        app,
+        connections,
+        signal: controller.signal,
+        ...(parser ? { onToken: (chunk: string) => parser.push(chunk) } : {}),
+      });
+      // A call ended or left while the model wrote saves and runs nothing.
+      const current = controller.signal.aborted ? null : await calls.getSession(input.session.id);
+      const persisted =
+        current?.status === "active"
+          ? await persistCallAssistantTurns({ app, chat: input.chat, session: input.session, calls, turns })
+          : { assistantMessages: [], turns: [], session: current ?? input.session };
+      const response = {
+        ...(userMessage ? { userMessage } : {}),
+        assistantMessages: persisted.assistantMessages,
+        turns: persisted.turns,
+        session: persisted.session,
+      };
+      if (!stream) return response;
+      send({ type: "done", response });
+    } catch (error) {
+      if (!stream) throw error;
+      if (!controller.signal.aborted) {
+        logger.warn(error, "[conversation-call] Streamed call reply failed");
+        send({ type: "error", message: error instanceof Error ? error.message : "The call could not answer." });
+      }
+    } finally {
+      clearInterval(keepalive);
+      reply.raw.off("close", onClose);
+      replies.delete(controller);
+      if (replies.size === 0) activeReplies.delete(input.session.id);
+      if (stream) reply.raw.end();
+    }
+  }
 
   app.get<{ Params: { chatId: string } }>("/chat/:chatId/status", async (req) => {
     const [activeCall, ringingCall] = await Promise.all([
@@ -2658,6 +2763,7 @@ export async function conversationCallsRoutes(
     if (!session) return reply.status(404).send({ error: "Call not found" });
     const chat = await chats.getById(session.chatId);
     if (!chat) return reply.status(404).send({ error: "Chat not found" });
+    for (const controller of activeReplies.get(session.id) ?? []) controller.abort();
     const ended = await endConversationCallWithSummary({ app, chat, session });
     return ended;
   });
@@ -2735,25 +2841,21 @@ export async function conversationCallsRoutes(
     });
     if (!userMessage) return reply.status(500).send({ error: "Failed to save call message" });
 
-    const { turns } = await createCallTurns({
-      app,
-      chat,
-      session,
-      connections,
-      userText: input.content,
-      userInputKind: input.inputMode === "speech" ? "speech" : "text",
-      latestCallMessageId: userMessage.id,
-      debugMode: input.debugMode,
-      musicPlayerEnabled: input.musicPlayerEnabled,
-      musicPlayerSource: input.musicPlayerSource,
-    });
-    const persisted = await persistCallAssistantTurns({ app, chat, session, calls, turns });
-    return {
+    return answerCall(
+      req,
+      reply,
+      {
+        chat,
+        session,
+        userText: input.content,
+        userInputKind: input.inputMode === "speech" ? "speech" : "text",
+        latestCallMessageId: userMessage.id,
+        debugMode: input.debugMode,
+        musicPlayerEnabled: input.musicPlayerEnabled,
+        musicPlayerSource: input.musicPlayerSource,
+      },
       userMessage,
-      assistantMessages: persisted.assistantMessages,
-      turns: persisted.turns,
-      session: persisted.session,
-    };
+    );
   });
 
   app.post<{ Params: { id: string } }>("/:id/idle", async (req, reply) => {
@@ -2773,23 +2875,20 @@ export async function conversationCallsRoutes(
       "This is not a user message. If the user recently said they were going brb, away, busy, sleeping, or intentionally quiet, return an empty turns array and wait patiently.",
       "Otherwise, generate at most one brief, gentle check-in asking if they are still there or all right.]",
     ].join(" ");
-    const { turns } = await createCallTurns({
-      app,
-      chat,
-      session,
-      connections,
-      userText,
-      userInputKind: "system",
-      debugMode: input.debugMode,
-      musicPlayerEnabled: input.musicPlayerEnabled,
-      musicPlayerSource: input.musicPlayerSource,
-    });
-    const persisted = await persistCallAssistantTurns({ app, chat, session, calls, turns });
-    return {
-      assistantMessages: persisted.assistantMessages,
-      turns: persisted.turns,
-      session: persisted.session,
-    };
+    return answerCall(
+      req,
+      reply,
+      {
+        chat,
+        session,
+        userText,
+        userInputKind: "system",
+        debugMode: input.debugMode,
+        musicPlayerEnabled: input.musicPlayerEnabled,
+        musicPlayerSource: input.musicPlayerSource,
+      },
+      null,
+    );
   });
 
   app.post<{ Params: { id: string } }>("/:id/media", async (req, reply) => {
@@ -2896,29 +2995,25 @@ export async function conversationCallsRoutes(
       });
       if (!userMessage) return reply.status(500).send({ error: "Failed to save call message" });
 
-      const { turns } = await createCallTurns({
-        app,
-        chat,
-        session,
-        connections,
-        userText: transcript,
-        userInputKind: "speech",
-        latestCallMessageId: userMessage.id,
-        debugMode: requestDebug,
-        musicPlayerEnabled: requestMusicPlayerEnabled,
-        musicPlayerSource: requestMusicPlayerSource,
-      });
-      const persisted = await persistCallAssistantTurns({ app, chat, session, calls, turns });
-      return {
+      return answerCall(
+        req,
+        reply,
+        {
+          chat,
+          session,
+          userText: transcript,
+          userInputKind: "speech",
+          latestCallMessageId: userMessage.id,
+          debugMode: requestDebug,
+          musicPlayerEnabled: requestMusicPlayerEnabled,
+          musicPlayerSource: requestMusicPlayerSource,
+        },
         userMessage,
-        assistantMessages: persisted.assistantMessages,
-        turns: persisted.turns,
-        session: persisted.session,
-      };
+      );
     }
 
-    const savedConn = chat.connectionId ? await connections.getWithKey(chat.connectionId) : null;
-    const conn = savedConn ? applyChatModelPick(chat, savedConn) : null;
+    // The Model that answers the call decides whether it can hear the media.
+    const conn = (await resolveCallConnection(connections, chat))?.connection ?? null;
     const canSendNative =
       nativePreferred &&
       conn &&

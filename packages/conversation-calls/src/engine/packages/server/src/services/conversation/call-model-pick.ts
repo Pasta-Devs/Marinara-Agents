@@ -78,3 +78,86 @@ export function applyChatModelPick<T extends { id: string }>(
     maxTokensOverride: pick.maxTokensOverride ?? null,
   };
 }
+
+/** The Engine's NON_CHAT_PROVIDERS: Models that cannot answer a chat request. */
+const NON_CHAT_PROVIDERS = new Set(["image_generation", "video_generation", "audio_generation", "audio", "decision"]);
+
+/**
+ * The Model a call answers with: the one picked as Call model in the chat's Calls settings, or, when none is picked or
+ * it was deleted or cannot chat, the chat's own Model with the chat's model pick. A picked Model is used as saved.
+ * `connection` is null when the chat's Model is not saved (the Local Model, or a deleted Model).
+ */
+export async function resolveCallConnection<T extends { id: string; provider: string }>(
+  connections: { getWithKey(id: string): Promise<T | null> },
+  chat: { connectionId?: string | null; metadata?: unknown },
+): Promise<{ connectionId: string; connection: T | null } | null> {
+  const pickedId = boundedText(asRecord(chat.metadata).conversationCallConnectionId, 200);
+  const picked = pickedId ? await connections.getWithKey(pickedId) : null;
+  if (picked && !NON_CHAT_PROVIDERS.has(picked.provider)) return { connectionId: picked.id, connection: picked };
+  if (!chat.connectionId) return null;
+  const saved = await connections.getWithKey(chat.connectionId);
+  return { connectionId: chat.connectionId, connection: saved ? applyChatModelPick(chat, saved) : null };
+}
+
+const EFFORT_LEVELS = ["low", "medium", "high", "xhigh", "maximum"];
+
+/** A saved reasoning effort: a level, "none" for Off (the Engine saves Off as null), or undefined when unset. */
+function readEffort(value: unknown): string | undefined {
+  if (value === null || value === "none") return "none";
+  return typeof value === "string" && EFFORT_LEVELS.includes(value) ? value : undefined;
+}
+
+export type CallReasoning = {
+  reasoningEffort?: "none" | "low" | "medium" | "high" | "xhigh" | "max";
+  enableThinking?: boolean;
+};
+
+/**
+ * What a call sends for reasoning. Call reasoning in the chat's Calls settings wins. Unset, the call thinks as the
+ * chat's replies do: the chat's own setting, then the Model's, then the Engine's default, maximum. Codex keeps its own
+ * level when nothing is saved and has no Off (the Engine's keepsCodexDefaultEffort). A Reasoning Effort send switch
+ * turned off on the chat or the Model sends nothing. The provider maps each level to one its model takes.
+ */
+export function resolveCallReasoning(input: {
+  callEffort: unknown;
+  chatParameters: unknown;
+  connectionParameters: unknown;
+  provider: string;
+}): CallReasoning {
+  const chat = asRecord(input.chatParameters);
+  const connection = asRecord(input.connectionParameters);
+  const send =
+    asRecord(chat.enabledParameters).reasoningEffort ?? asRecord(connection.enabledParameters).reasoningEffort;
+  if (send === false) return {};
+  const codex = input.provider === "openai_chatgpt";
+  const effort =
+    readEffort(input.callEffort) ??
+    readEffort(chat.reasoningEffort) ??
+    readEffort(connection.reasoningEffort) ??
+    (codex ? undefined : "maximum");
+  if (!effort || (effort === "none" && codex)) return {};
+  if (effort === "none") return { reasoningEffort: "none", enableThinking: false };
+  return {
+    reasoningEffort: effort === "maximum" ? "max" : (effort as CallReasoning["reasoningEffort"]),
+    enableThinking: true,
+  };
+}
+
+const CALL_REPLY_MAX_TOKENS = 1400;
+/** Providers that size thinking on top of max tokens themselves, or send none (the Engine's list). */
+const PROVIDERS_WITHOUT_THINKING_HEADROOM = new Set([
+  "anthropic",
+  "claude_subscription",
+  "openai_chatgpt",
+  "grok_subscription",
+]);
+
+/**
+ * A call reply's max tokens: 1,400 for the reply, plus room for thinking where the provider counts it inside the limit,
+ * as the Engine gives an agent call (resolveThinkingHeadroom: the effort's budget, at most twice the reply's).
+ */
+export function callReplyMaxTokens(provider: string, reasoning: CallReasoning): number {
+  const effort = reasoning.reasoningEffort;
+  if (!effort || effort === "none" || PROVIDERS_WITHOUT_THINKING_HEADROOM.has(provider)) return CALL_REPLY_MAX_TOKENS;
+  return CALL_REPLY_MAX_TOKENS + Math.min(effort === "low" ? 1024 : 4096, CALL_REPLY_MAX_TOKENS * 2);
+}

@@ -1,5 +1,10 @@
 import assert from "node:assert/strict";
-import { applyChatModelPick } from "../packages/conversation-calls/src/engine/packages/server/src/services/conversation/call-model-pick.ts";
+import {
+  applyChatModelPick,
+  callReplyMaxTokens,
+  resolveCallConnection,
+  resolveCallReasoning,
+} from "../packages/conversation-calls/src/engine/packages/server/src/services/conversation/call-model-pick.ts";
 
 // Pasta-Devs/Marinara-Engine#10793: a call must answer with the model the chat picked in the model selector, not the
 // saved Model's model.
@@ -69,4 +74,73 @@ assert.equal(bare.maxContext, 128000);
 const other = { ...saved, id: "conn-9" };
 assert.equal(applyChatModelPick({ connectionId: "conn-1", metadata: { modelOverride: pick } }, other), other);
 
-console.log("calls-chat-model-pick regression passed");
+async function main() {
+  // Pasta-Devs/Marinara-Agents#2798: the Call model from the chat's Calls settings answers the call. A missing, deleted or
+  // non-chat pick falls back to the chat's own Model, and only the chat's own Model takes the chat's model pick.
+  const saved2 = { ...saved, id: "conn-2", provider: "openai", model: "gpt-fast" };
+  const imageModel = { ...saved, id: "conn-img", provider: "image_generation", model: "flux" };
+  const storage = {
+    async getWithKey(id: string) {
+      return [saved, saved2, imageModel].find((connection) => connection.id === id) ?? null;
+    },
+  };
+  const chatWith = (metadata: Record<string, unknown>) => ({ connectionId: "conn-1", metadata });
+  const callModel = await resolveCallConnection(
+    storage,
+    chatWith({ conversationCallConnectionId: "conn-2", modelOverride: pick }),
+  );
+  assert.equal(callModel?.connectionId, "conn-2");
+  assert.equal(callModel?.connection, saved2, "a picked Call model is used as saved, without the chat's model pick");
+  for (const conversationCallConnectionId of [undefined, null, "", "deleted", "conn-img", 42]) {
+    const fallback = await resolveCallConnection(
+      storage,
+      chatWith({ conversationCallConnectionId, modelOverride: pick }),
+    );
+    assert.equal(fallback?.connectionId, "conn-1", String(conversationCallConnectionId));
+    assert.equal(fallback?.connection?.model, "openai/gpt-audio-mini", "the chat's Model keeps the chat's model pick");
+  }
+  assert.deepEqual(await resolveCallConnection(storage, { connectionId: "gone", metadata: {} }), {
+    connectionId: "gone",
+    connection: null,
+  });
+  assert.equal(await resolveCallConnection(storage, { connectionId: null, metadata: {} }), null);
+
+  // Call reasoning wins; unset, the call thinks as the chat does (the chat's, then the Model's, then maximum).
+  const reasoning = (
+    callEffort: unknown,
+    chatParameters: unknown = {},
+    connectionParameters: unknown = {},
+    provider = "openai",
+  ) => resolveCallReasoning({ callEffort, chatParameters, connectionParameters, provider });
+  assert.deepEqual(reasoning("low", { reasoningEffort: "high" }), { reasoningEffort: "low", enableThinking: true });
+  assert.deepEqual(reasoning("none", { reasoningEffort: "high" }), { reasoningEffort: "none", enableThinking: false });
+  assert.deepEqual(reasoning(undefined, { reasoningEffort: "medium" }, { reasoningEffort: "low" }), {
+    reasoningEffort: "medium",
+    enableThinking: true,
+  });
+  assert.deepEqual(reasoning(undefined, { reasoningEffort: null }), { reasoningEffort: "none", enableThinking: false });
+  assert.deepEqual(reasoning(undefined, {}, { reasoningEffort: "xhigh" }), {
+    reasoningEffort: "xhigh",
+    enableThinking: true,
+  });
+  assert.deepEqual(reasoning(undefined), { reasoningEffort: "max", enableThinking: true });
+  assert.deepEqual(reasoning("bogus"), { reasoningEffort: "max", enableThinking: true });
+  // Codex keeps its own level when nothing is saved and has no Off; a send switch turned off sends nothing.
+  assert.deepEqual(reasoning(undefined, {}, {}, "openai_chatgpt"), {});
+  assert.deepEqual(reasoning("none", {}, {}, "openai_chatgpt"), {});
+  assert.deepEqual(reasoning("high", { enabledParameters: { reasoningEffort: false } }), {});
+  assert.deepEqual(reasoning("high", {}, { enabledParameters: { reasoningEffort: false } }), {});
+  // Thinking counts inside max tokens on most providers, so the reply keeps its 1,400 on top.
+  assert.equal(callReplyMaxTokens("openai", {}), 1400);
+  assert.equal(callReplyMaxTokens("openai", { reasoningEffort: "none" }), 1400);
+  assert.equal(callReplyMaxTokens("openai", { reasoningEffort: "low" }), 1400 + 1024);
+  assert.equal(callReplyMaxTokens("openrouter", { reasoningEffort: "max" }), 1400 + 2800);
+  assert.equal(callReplyMaxTokens("anthropic", { reasoningEffort: "max" }), 1400);
+
+  console.log("calls-chat-model-pick regression passed");
+}
+
+main().catch((error) => {
+  console.error(error);
+  process.exitCode = 1;
+});
