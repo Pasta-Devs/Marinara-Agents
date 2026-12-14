@@ -7128,7 +7128,9 @@ async function main() {
         })()`);
         await tidyChatPage.locator('[data-ltm-navigation="desktop"] [data-ltm-destination="vault"]').click();
         const openTidy = async () => {
-          await tidyChatPage.locator("[data-ltm-vault-more]").click();
+          // The More row stays open after a dialog closes, so a second click would fold it away.
+          const more = tidyChatPage.locator("[data-ltm-vault-more]");
+          if ((await more.getAttribute("aria-expanded")) !== "true") await more.click();
           await tidyChatPage.locator("[data-ltm-vault-tidy]").click();
           await tidyChatPage.locator('[data-ltm-tidy-state="confirm"]').waitFor();
         };
