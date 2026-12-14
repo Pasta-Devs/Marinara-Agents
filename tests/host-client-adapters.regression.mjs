@@ -56,6 +56,12 @@ globalThis.__standInReact = {
     values.set(context, value);
     try { return read(); } finally { values.delete(context); }
   },
+  /** Runs read() with every context created with this default value set to value. */
+  insideDefault(defaultValue, value, read) {
+    const chosen = contexts.filter((candidate) => candidate.defaultValue === defaultValue);
+    for (const context of chosen) values.set(context, value);
+    try { return read(); } finally { for (const context of chosen) values.delete(context); }
+  },
 };`,
   "react-i18next": `
 import { createContext } from "react";
@@ -478,7 +484,7 @@ for (const [label, options] of [
   });
   assert.equal(hostSelect.Select, HostSelect, "the package's Select is the Engine's");
   const { module: hostPopover } = await load("components/ui/Popover.tsx", {
-    host: hostWith({ components: { Popover: HostPopover } }),
+    host: hostWith({ components: { Popover: HostPopover, Modal: () => null } }),
   });
   assert.equal(hostPopover.Popover, HostPopover, "the package's Popover is the Engine's");
 
@@ -522,7 +528,10 @@ for (const [label, options] of [
     );
   }
 
-  const { module: plain } = await load("components/ui/Popover.tsx", { host: hostWith({ components: {} }) });
+  // The Modal is in every Engine with the host namespace; the fallback reads its portal layer.
+  const { module: plain } = await load("components/ui/Popover.tsx", {
+    host: hostWith({ components: { Modal: () => null } }),
+  });
   const listeners = new Map();
   const view = {
     innerWidth: 800,
@@ -546,6 +555,13 @@ for (const [label, options] of [
     panelAttributes: { "data-test": "x" },
   });
   assert.equal(below.container, body, "the panel renders into the anchor's page");
+  const layer = { tagName: "DIV" };
+  const inDialog = globalThis.__standInReact.insideDefault(null, layer, () => plain.Popover(props));
+  assert.equal(
+    inDialog.container,
+    layer,
+    "inside a package dialog the panel renders into its layer and keeps its styles",
+  );
   const panel = below.portal;
   assert.equal(panel.props.role, "menu");
   assert.equal(panel.props["data-test"], "x");

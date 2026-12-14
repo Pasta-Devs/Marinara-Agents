@@ -2,9 +2,10 @@
 // no room, stays inside the window, and closes on Escape, an outside press and back, topmost layer first. On an older
 // Engine it is a plain panel below or above the anchor that closes on Escape and an outside press, so a package can
 // use it without raising its capability API.
-import { useEffect, useRef, type CSSProperties, type ReactNode, type RefObject } from "react";
+import { useContext, useEffect, useRef, type CSSProperties, type ReactNode, type RefObject } from "react";
 import { createPortal } from "react-dom";
 import { marinaraHost } from "../../lib/marinara-host-bridge";
+import { ModalPortalContext } from "./Modal";
 
 export interface DismissOptions {
   /** Close on a press outside the layer. Off for layers that stay while you work elsewhere (a pinned window). */
@@ -81,6 +82,8 @@ function PlainPopover({
   dismiss,
   zIndex = 10001,
 }: PopoverProps) {
+  // Inside a package dialog this is its layer, which carries the package's scoped styles.
+  const portalContainer = useContext(ModalPortalContext);
   const panelRef = useRef<HTMLDivElement | null>(null);
   useEffect(() => {
     const view = anchorRef.current?.ownerDocument.defaultView;
@@ -137,7 +140,7 @@ function PlainPopover({
     >
       {children}
     </div>,
-    anchor.ownerDocument.body,
+    portalContainer ?? anchor.ownerDocument.body,
   );
 }
 
