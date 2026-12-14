@@ -7,9 +7,11 @@ on:
       - ".github/workflows/calls-browser.yml"
       - "artifacts/conversation-calls-*.zip"
       - "packages/conversation-calls/**"
+      - "scripts/catalog-incomplete.mjs"
       - "scripts/install-package-browser-fixture.mjs"
       - "scripts/run-package-browser-tests.mjs"
       - "scripts/start-package-browser-servers.mjs"
+      - "tests/package-browser-warmup.ts"
       - "tests/package-calls.e2e.ts"
       - "tests/playwright.package.config.ts"
 

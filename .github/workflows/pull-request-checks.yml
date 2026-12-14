@@ -59,40 +59,33 @@ jobs:
           npm run test:security
 
           # Calls: autoplay recovery, speech-to-text server fallback and speech queue, mic clips and media uploads,
-          # character-started calls, release and SwarmUI video generation.
-          npx tsx tests/calls-playback.regression.ts
-          npx tsx tests/calls-speech-to-text.regression.ts
-          npx tsx tests/calls-mic-segments.regression.ts
-          npx tsx tests/calls-character-call.regression.ts
-          npx tsx tests/calls-chat-model-pick.regression.ts
-          node tests/conversation-calls-summary.regression.mjs
-          node tests/calls-swarmui-video.regression.mjs
+          # character-started calls, the chat's model pick, call summaries, release and SwarmUI video generation.
+          npx tsx --test "tests/*calls*.regression.ts"
+          node --test "tests/*calls*.regression.mjs"
 
-          # Memory Nag recall selection and ranges, the Pixelforge weather contract, and Relationship Tracker and
-          # Memory Nag reading Roleplay whispers.
-          npx tsx tests/memory-nag-selection.regression.ts
-          npx tsx tests/memory-nag-range.regression.ts
+          # Memory Nag recall selection and ranges, and Relationship Tracker and Memory Nag reading Roleplay
+          # whispers.
+          npx tsx --test "tests/memory-nag-*.regression.ts"
           # Memory Nag and Long-Term Memory read a persona as the flat row or the character card (#2554).
           npx tsx tests/persona-card-or-flat.regression.ts
-          node tests/pixelforge-weather-contract.regression.mjs
           # The tracker prompts keep updates nested under their groups (#2077).
           node tests/inventory-tracker-contract.regression.mjs
           npx tsx tests/roleplay-whispers.regression.ts
 
-          # Pixelforge world, setup, and startup contracts.
+          # Pixelforge world, setup, startup and weather contracts.
           node packages/pixelforge/test-brief.mjs
-          node tests/pixelforge-startup.regression.mjs
+          node --test "tests/pixelforge-*.regression.mjs"
 
           # Procedural Music's plan: Music DJ intents, Game Mode scenes and the per-chat seed.
-          node tests/procedural-music-plan.regression.mjs
+          node --test "tests/procedural-music-*.regression.mjs"
 
-          # Beholder client bundle contract and host release.
-          npx tsx tests/beholder-client-contract.regression.ts
-          npx tsx tests/beholder-host-release.regression.ts
+          # Beholder client bundle contract, host release and interface parity. The parity test prints how much of
+          # the reference extension's interface the package actually renders, so the number is read from a run rather
+          # than asserted from memory — three separate claims of parity were wrong before this test existed.
+          npx tsx --test "tests/beholder-*.regression.ts"
 
           # Quartermaster dialogs, inventory export and the Android local secret.
-          node tests/quartermaster-modal-lifecycle.regression.mjs
-          node tests/quartermaster-engine-local-auth.regression.mjs
+          node --test "tests/quartermaster-*.regression.mjs"
 
           # Every Gacha Forge and forge-kit regression, by name, so a new file runs without a line here.
           # gacha-forge-story-portrait-dom opens Chromium and WebKit, which this job does not install; the Gacha Forge
@@ -108,11 +101,6 @@ jobs:
 
           # Modern Life Sim's Android local secret, and its server.mjs as the replay of its bundle patches.
           node tests/modern-life-sim-engine-local-auth.regression.mjs
-
-          # Prints how much of the reference extension's interface the Beholder package actually
-          # renders. It is here so the number is read from a run rather than asserted from
-          # memory — three separate claims of parity were wrong before this test existed.
-          npx tsx tests/beholder-parity.regression.ts
 
           # Vendored Engine drift detection.
           node scripts/tests/vendored-engine.regression.mjs
