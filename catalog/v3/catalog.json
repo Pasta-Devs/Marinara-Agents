@@ -395,8 +395,8 @@
           },
           {
             "path": "server.mjs",
-            "sha256": "4b7434f1cff0a64e903c11d31a0f8bc9571be5c304d58c73fcb8e5384a2fe7c4",
-            "bytes": 393982
+            "sha256": "15aa61ee63ddc278545279d501547c300578a61124e464c0985d40123cff5974",
+            "bytes": 394275
           },
           {
             "path": "client.js",
@@ -420,8 +420,8 @@
       "iconUrl": "https://raw.githubusercontent.com/Pasta-Devs/Marinara-Agents/main/artwork/agent-covers/conversation-calls.png",
       "artifact": {
         "url": "https://raw.githubusercontent.com/Pasta-Devs/Marinara-Agents/main/artifacts/conversation-calls-1.1.12.zip",
-        "sha256": "b46acb104b5408e6ba9c103356f07d5a2df289c3b54fe734dd22e26cfdf57699",
-        "bytes": 565326
+        "sha256": "64060276892547b3103ae6fc2c76474668ca41fa0515b913ed5e2041fa6cab90",
+        "bytes": 565619
       },
       "documentationUrl": "https://github.com/Pasta-Devs/Marinara-Agents#conversation-calls"
     },

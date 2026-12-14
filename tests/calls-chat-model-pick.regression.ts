@@ -42,6 +42,29 @@ assert.equal(
   "openai/gpt-text",
 );
 
+// A malformed field drops the whole pick, as the Engine's chatModelChoiceSchema does, so the call uses the saved Model.
+for (const malformed of [
+  { ...pick, maxContext: null },
+  { ...pick, maxTokensOverride: 0 },
+  { ...pick, maxContext: 1.5 },
+  { ...pick, name: "" },
+  { ...pick, name: null },
+  { ...pick, model: "   " },
+]) {
+  assert.equal(
+    applyChatModelPick({ connectionId: "conn-1", metadata: { modelOverride: malformed } }, saved),
+    saved,
+    JSON.stringify(malformed),
+  );
+}
+// Absent optional fields keep the defaults.
+const bare = applyChatModelPick(
+  { connectionId: "conn-1", metadata: { modelOverride: { connectionId: "conn-1", model: "openai/gpt-audio-mini" } } },
+  saved,
+);
+assert.equal(bare.name, "openai/gpt-audio-mini");
+assert.equal(bare.maxContext, 128000);
+
 // A connection that is not the chat's Model (a separate selfie prompt Model) is left as it is.
 const other = { ...saved, id: "conn-9" };
 assert.equal(applyChatModelPick({ connectionId: "conn-1", metadata: { modelOverride: pick } }, other), other);
