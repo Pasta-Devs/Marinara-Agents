@@ -313,10 +313,26 @@ export async function applyLtmTidy(options: {
   const archived: string[] = [];
   const skipped: string[] = [];
   await withLtmVaultLock(root, async () => {
+    const notes = options.scope ? await storage.listNotes() : [];
+    // Archiving a memory also archives the memories extracted from it; with a scope, every one must be inside it.
+    const cascadeLeavesScope = (id: string) =>
+      notes.some(
+        (other) =>
+          other.id !== id &&
+          other.status !== "archived" &&
+          other.links.some((link) => link.relation === "extracted_from" && link.target === id) &&
+          !inTidyScope(other, options.scope),
+      );
     for (const id of [...new Set(options.noteIds)].slice(0, LTM_TIDY_APPLY_MAX_NOTES)) {
       const note = await storage.getNote(id);
       // Archiving a source record would also archive every memory extracted from it, which tidy never proposes.
-      if (!note || note.status === "archived" || note.type === "source" || !inTidyScope(note, options.scope)) {
+      if (
+        !note ||
+        note.status === "archived" ||
+        note.type === "source" ||
+        !inTidyScope(note, options.scope) ||
+        cascadeLeavesScope(id)
+      ) {
         skipped.push(id);
         continue;
       }

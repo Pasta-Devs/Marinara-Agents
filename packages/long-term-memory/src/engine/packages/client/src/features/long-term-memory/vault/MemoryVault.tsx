@@ -1619,18 +1619,14 @@ export default function MemoryVault({
   // the viewed place, since the suggestions differ).
   const tidyScope = target && /^(chat|group):/u.test(target.id) ? (notesScope ?? target.scope) : undefined;
   const tidyFilter: LtmAiCheckFilter | undefined =
-    target && tidyScope
-      ? {
-          scope: tidyScope,
-          label: targetDisplayLabel(target),
-          placeLabel: (scope) =>
-            hasExplicitScope(scope)
-              ? availabilityEntries(scope, pickerTargets, unavailablePlaceLabels, availabilityTargets.chats)
-                  .map((entry) => entry.label)
-                  .join(", ")
-              : localizeUi("ui.longTermMemory.memoryvault.availableEverywhere"),
-        }
-      : undefined;
+    target && tidyScope ? { scope: tidyScope, label: targetDisplayLabel(target) } : undefined;
+  // Available to an unfiltered run too: All memories can suggest changes in several places.
+  const tidyPlaceLabel = (scope: LtmScope) =>
+    hasExplicitScope(scope)
+      ? availabilityEntries(scope, pickerTargets, unavailablePlaceLabels, availabilityTargets.chats)
+          .map((entry) => entry.label)
+          .join(", ")
+      : localizeUi("ui.longTermMemory.memoryvault.availableEverywhere");
   // The age sits on the title line; its tooltip is "Updated" and the full date and time.
   const rowUpdated = (note: LtmNote) => formatAge(note.updatedAt, locale, Date.now()) || undefined;
   const rowUpdatedTitle = (note: LtmNote) =>
@@ -3094,6 +3090,7 @@ export default function MemoryVault({
             kind={aiCheck}
             onClose={() => setAiCheck(null)}
             filter={aiCheck === "tidy" ? tidyFilter : undefined}
+            placeLabel={tidyPlaceLabel}
           />
         ) : null}
         {storyDatesOpen ? <FindStoryDatesDialog onClose={() => setStoryDatesOpen(false)} /> : null}

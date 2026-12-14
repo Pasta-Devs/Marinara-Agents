@@ -37,9 +37,9 @@ type CheckTranslate = (key: string, values?: Record<string, string | number>) =>
 
 /**
  * The Vault list a check was opened from, when that list shows one chat. Tidy then reads only the memories the list
- * shows. `label` names the chat, and `placeLabel` words an availability as the Vault's rows do.
+ * shows. `label` names the chat.
  */
-export type LtmAiCheckFilter = { scope: LtmScope; label: string; placeLabel: (scope: LtmScope) => string };
+export type LtmAiCheckFilter = { scope: LtmScope; label: string };
 
 type CheckConfig = {
   /** Read-only: how many memories the check will read and which connection it will use. */
@@ -238,11 +238,14 @@ export function TidyWithAi({
   kind = "tidy",
   onBack,
   filter,
+  placeLabel,
 }: {
   kind?: LtmAiCheckKind;
   onBack: () => void;
   /** Only Tidy takes a filter; the other checks always read the whole vault. */
   filter?: LtmAiCheckFilter;
+  /** Words an availability as the Vault's rows do; it works with or without a filter, so All memories gets places too. */
+  placeLabel?: (scope: LtmScope) => string;
 }) {
   const check = CHECKS[kind];
   const listScope = kind === "tidy" ? filter?.scope : undefined;
@@ -299,7 +302,7 @@ export function TidyWithAi({
         current.signal,
       );
       if (current.signal.aborted) return;
-      const next = check.preview(response, localizeUi, filter?.placeLabel);
+      const next = check.preview(response, localizeUi, placeLabel);
       // A place is shown only when the suggestions are in more than one.
       if (new Set(next.rows.map((row) => row.place)).size < 2) for (const row of next.rows) delete row.place;
       setPreview(next);
@@ -508,10 +511,12 @@ export function TidyDialog({
   kind = "tidy",
   onClose,
   filter,
+  placeLabel,
 }: {
   kind?: LtmAiCheckKind;
   onClose: () => void;
   filter?: LtmAiCheckFilter;
+  placeLabel?: (scope: LtmScope) => string;
 }) {
   const check = CHECKS[kind];
   const { t: localizeUi } = useLtmTranslation();
@@ -533,7 +538,7 @@ export function TidyDialog({
       <p id={descriptionId} className="text-sm text-[var(--muted-foreground)]">
         {localizeUi(check.textKey)}
       </p>
-      <TidyWithAi kind={kind} onBack={onClose} filter={filter} />
+      <TidyWithAi kind={kind} onBack={onClose} filter={filter} placeLabel={placeLabel} />
     </ModalDialog>
   );
 }

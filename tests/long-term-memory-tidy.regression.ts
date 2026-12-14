@@ -285,6 +285,22 @@ async function main() {
       });
       assert.deepEqual([chatOnly.archived, chatOnly.skipped], [[otherChat2.id], [bell1.id]]);
       assert.equal((await storage.getNote(bell1.id))?.status, "active", "chat A's memory stays");
+      // Archiving a memory also archives what was extracted from it, so one whose cascade leaves the chat is skipped.
+      const rope = await storage.createNote(note("world", "Rope", "The rope is frayed.", chatB));
+      const ropeChild = await storage.createNote(
+        note("world", "Rope knot", "The rope holds a knot.", chatA, {
+          links: [{ target: rope.id, relation: "extracted_from" }],
+        }),
+      );
+      const cascade = await applyLtmTidy({
+        root,
+        storage,
+        noteIds: [rope.id],
+        scope: chatB,
+        rebuild: async () => ({ status: "deferred" as const, error: "test" }) as never,
+      });
+      assert.deepEqual([cascade.archived, cascade.skipped], [[], [rope.id]]);
+      assert.equal((await storage.getNote(ropeChild.id))?.status, "active", "the cascade never leaves the chat");
 
       // Only Tidy's preview takes a scope; the other AI checks' shared request is unchanged.
       assert.ok(ltmTidyPreviewRequestSchema.safeParse({ after: "x", scope: chatB }).success);
