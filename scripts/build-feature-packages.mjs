@@ -285,6 +285,8 @@ const otomeForgeServedAssetPaths = ["rose", "sky", "lemon", "mint"].flatMap((col
 // `@forge-kit/<module>.mjs`. Package sources are copied into a temporary build root, so a relative import out of it
 // cannot resolve; both bundles alias the name instead. The gates and source capture skip files outside the build root.
 const forgeKitRoot = join(repoRoot, "sources/forge-kit");
+// The helper kit: typed, Node-free readers any package may import as `@helper-kit/<module>`, aliased the same way.
+const helperKitRoot = join(repoRoot, "sources/helper-kit");
 // Package clients use the Engine's stores, services and components through `__MARINARA_HOST__` (capability API 1.341):
 // every feature build stacks these adapters over the vendored modules, so no client bundles a copy that keeps its own
 // state (#1478: the UI store copy reset Engine settings; #1487). scripts/client-host-gates.mjs holds each bundle to it.
@@ -1199,7 +1201,7 @@ export async function selfCheck() {
         js: "import { createRequire as __createRequire } from 'node:module'; const require = __createRequire(import.meta.url);",
       },
       external: HOST_SERVER_EXTERNALS,
-      alias: { "@marinara-engine/shared": sharedBundleEntry, "@forge-kit": forgeKitRoot },
+      alias: { "@marinara-engine/shared": sharedBundleEntry, "@forge-kit": forgeKitRoot, "@helper-kit": helperKitRoot },
       nodePaths: engineNodePath.split(delimiter),
       metafile: true,
       outfile: output,
@@ -1284,7 +1286,7 @@ async function bundleClientEntry(feature, entry, output, metafilePath, buildRoot
       "import.meta.env.PROD": "true",
       "import.meta.env.MODE": '"production"',
     },
-    alias: { "@marinara-engine/shared": sharedBundleEntry, "@forge-kit": forgeKitRoot },
+    alias: { "@marinara-engine/shared": sharedBundleEntry, "@forge-kit": forgeKitRoot, "@helper-kit": helperKitRoot },
     nodePaths: engineNodePath.split(delimiter),
     metafile: true,
     outfile: output,

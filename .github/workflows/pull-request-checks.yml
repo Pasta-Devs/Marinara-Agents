@@ -93,6 +93,9 @@ jobs:
           node --test "tests/gacha-forge-!(story-portrait-dom).regression.mjs"
           node --test "tests/forge-kit-*.regression.mjs"
 
+          # The helper kit's readers, and ESLint's warning on a package copy of one.
+          node --test "tests/helper-kit-*.regression.mjs"
+
           # Blackjack and Wordle rules against the server bundles the packages ship, and the package copy of the
           # Engine's character hooks reading every page of the character list (#2318).
           node tests/blackjack-engine.regression.mjs

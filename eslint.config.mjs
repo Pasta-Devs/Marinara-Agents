@@ -7,6 +7,7 @@ const maintainedSourceFiles = [
   "packages/**/src/**/*.{js,mjs,ts,tsx}",
   "sources/*-overlay/**/*.{mjs,ts,tsx}",
   "sources/forge-kit/**/*.mjs",
+  "sources/helper-kit/**/*.ts",
   "scripts/**/*.{js,mjs}",
   "tests/**/*.{js,mjs,ts,tsx}",
   "eslint.config.mjs",
@@ -73,7 +74,7 @@ export default tseslint.config(
   },
   {
     // Shared code may use neither runtime's own globals; the next two let client and server code use their own.
-    files: ["packages/*/src/**/*.{ts,tsx}", "sources/*-overlay/**/*.{ts,tsx}"],
+    files: ["packages/*/src/**/*.{ts,tsx}", "sources/*-overlay/**/*.{ts,tsx}", "sources/helper-kit/**/*.ts"],
     rules: { "no-restricted-globals": ["error", ...nodeOnlyGlobals, ...browserOnlyGlobals] },
   },
   {
@@ -135,6 +136,20 @@ export default tseslint.config(
       "no-restricted-syntax": [
         "error",
         { selector: "ImportExpression", message: "Forge kit modules may not use dynamic import()." },
+      ],
+    },
+  },
+  {
+    // A package declaration named like a sources/helper-kit/readers.ts export is a copy of that reader. It only warns:
+    // packages move to the kit in their next release, and their copies keep building until then.
+    files: ["packages/*/src/**", "sources/*-overlay/**"],
+    rules: {
+      "no-restricted-syntax": [
+        "warn",
+        ...["FunctionDeclaration", "VariableDeclarator[init.type=/FunctionExpression$/]"].map((declaration) => ({
+          selector: `${declaration}[id.name=/^(isRecord|parseJson|parseRecord|parseStringArray|readNumber|readString)$/]`,
+          message: "Import this reader from @helper-kit/readers (sources/helper-kit/readers.ts) instead of a copy.",
+        })),
       ],
     },
   },
