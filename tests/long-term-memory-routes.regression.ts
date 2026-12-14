@@ -4442,6 +4442,8 @@ async function main(routeScenario: RouteScenario) {
       // The Review tab counts the memories waiting in the suggestions, not the suggestions.
       assert.equal(pendingCount.mutations, extracted.json().draft.mutations.length);
       assert.equal(pendingCount.mutations > 0, true);
+      // Sources checks the pending drafts alone, without sources that only have dropped memories.
+      assert.equal(pendingCount.drafts, 1);
       assert.equal(modelCalls > 1, true);
       const autoApplied = await app.inject({
         method: "POST",
@@ -7437,21 +7439,29 @@ async function main(routeScenario: RouteScenario) {
         assert.equal(applied.draft?.status, "auto_applied", JSON.stringify(applied));
         assert.equal(applied.appliedMutationIds!.length > 0, true, "the kept memory still applies");
         assert.deepEqual(await droppedCodes("applied"), ["invalid_evidence_unit_format"]);
-        assert.deepEqual(await countFor("applied"), { count: 1, mutations: 1 });
+        assert.deepEqual(await countFor("applied"), { count: 1, mutations: 1, drafts: 0 });
 
         const placeholder = await readWithDrop("placeholder", "None.", true);
         assert.equal(placeholder.draft?.status, "auto_applied", JSON.stringify(placeholder));
         assert.deepEqual(await droppedCodes("placeholder"), ["placeholder_text"]);
-        assert.deepEqual(await countFor("placeholder"), { count: 0, mutations: 0 });
+        assert.deepEqual(await countFor("placeholder"), { count: 0, mutations: 0, drafts: 0 });
 
         // A source with a pending draft and a dropped memory is one source, with both memories waiting.
         const pending = await readWithDrop("pending", "Willow booked the van.", false);
         assert.equal(pending.draft?.status, "pending", JSON.stringify(pending));
-        assert.deepEqual(await countFor("pending"), { count: 1, mutations: pending.draft!.mutations.length + 1 });
+        assert.deepEqual(await countFor("pending"), {
+          count: 1,
+          mutations: pending.draft!.mutations.length + 1,
+          drafts: 1,
+        });
 
         // An unreadable rejected-suggestion list must not hide the drafts that are waiting.
         await writeFile(ltmRejectedSuggestionsPath(storageService.root), "{}");
-        assert.deepEqual(await countFor("pending"), { count: 1, mutations: pending.draft!.mutations.length });
+        assert.deepEqual(await countFor("pending"), {
+          count: 1,
+          mutations: pending.draft!.mutations.length,
+          drafts: 1,
+        });
       }
       await cleanup();
       cleanup = undefined;

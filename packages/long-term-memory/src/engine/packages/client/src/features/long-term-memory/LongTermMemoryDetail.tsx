@@ -147,7 +147,7 @@ export function LongTermMemoryDetail({ props }: { props: CapabilityProps }) {
   const status = useQuery(statusQueryOptions);
   const pendingDrafts = useQuery({
     queryKey: queryKeys.pendingDrafts,
-    queryFn: () => request<{ count: number; mutations?: number }>("/drafts/pending-count"),
+    queryFn: () => request<{ count: number; mutations?: number; drafts?: number }>("/drafts/pending-count"),
   });
   // Chat Settings can ask for the Review Queue or the Extraction settings; the request is read once, on open.
   const [destination, setDestination] = useState<LongTermMemoryDestination>(() => {
@@ -1035,7 +1035,7 @@ export function LongTermMemoryDetail({ props }: { props: CapabilityProps }) {
                   onOpenSources={openSources}
                   onOpenVault={() => void selectDestination("vault")}
                   onOpenReview={openReview}
-                  pendingDraftCount={pendingDrafts.data?.count}
+                  pendingDraftCount={pendingDrafts.data?.drafts ?? pendingDrafts.data?.count}
                   pendingDraftCountedAt={pendingDrafts.dataUpdatedAt}
                   onOpenExtractionSettings={() => void openExtractionSettings()}
                   onOpenSetup={setupProgress === "done" ? undefined : () => setSetupOpen(true)}

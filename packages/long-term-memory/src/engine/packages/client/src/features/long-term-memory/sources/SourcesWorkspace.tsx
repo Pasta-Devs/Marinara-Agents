@@ -1243,6 +1243,8 @@ export default function SourcesWorkspace({
   }, [importedRows.length, selectableRows.length, source, sourceGroupsOpen, sourceQuery]);
 
   const invalidateAfterMutation = async () => {
+    // A count request still in flight from before this change would otherwise be reused and arrive as current.
+    await client.cancelQueries({ queryKey: queryKeys.pendingDrafts });
     await invalidateLtmQueries(client, [
       queryKeys.notes,
       queryKeys.scopeTargetsRoot,

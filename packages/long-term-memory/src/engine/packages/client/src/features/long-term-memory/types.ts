@@ -84,7 +84,7 @@ export type LongTermMemoryDestinationProps = {
   onOpenVault?: () => void;
   onOpenSources?: (source?: SourceTab, sourceNoteId?: string) => boolean | Promise<boolean>;
   onOpenReview?: (sourceNoteId?: string) => void;
-  /** Drafts waiting in Review right now; Sources offers Open Review only while there are any. */
+  /** Pending drafts right now, without sources that only have dropped memories; Sources offers Open Review only while there are any. */
   pendingDraftCount?: number;
   /** When that count was fetched, so Sources can tell a zero from before an import. */
   pendingDraftCountedAt?: number;
