@@ -64,6 +64,7 @@ jobs:
           npx tsx tests/calls-speech-to-text.regression.ts
           npx tsx tests/calls-mic-segments.regression.ts
           npx tsx tests/calls-character-call.regression.ts
+          npx tsx tests/calls-chat-model-pick.regression.ts
           node tests/conversation-calls-summary.regression.mjs
           node tests/calls-swarmui-video.regression.mjs
 

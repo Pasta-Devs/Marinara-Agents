@@ -226,6 +226,7 @@ const conversationCallsOwnedSourcePaths = [
   "packages/server/src/routes/conversation-calls.routes.ts",
   "packages/server/src/services/conversation/call-character-videos.service.ts",
   "packages/server/src/services/conversation/call-command.ts",
+  "packages/server/src/services/conversation/call-model-pick.ts",
   "packages/server/src/services/conversation/call-transcription.ts",
   "packages/server/src/services/conversation/call-upload.ts",
   // Replaces the vendored host shim, which rang nothing when registered as the [call] service.
@@ -770,7 +771,7 @@ const features = [
   {
     id: "conversation-calls",
     name: "Calls",
-    version: "1.1.11",
+    version: "1.1.12",
     minEngineVersion: HOST_CHARACTERS_BUILT_AGAINST.engineVersion,
     capabilityApi: HOST_CHARACTERS_CAPABILITY_API,
     builtAgainst: HOST_CHARACTERS_BUILT_AGAINST,

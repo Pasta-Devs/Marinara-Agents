@@ -41,6 +41,7 @@ import {
   type CallTranscription,
 } from "../services/conversation/call-transcription.js";
 import { readCallUpload } from "../services/conversation/call-upload.js";
+import { applyChatModelPick } from "../services/conversation/call-model-pick.js";
 import {
   getActiveStatusOverride,
   getEffectiveCurrentStatus,
@@ -1373,7 +1374,8 @@ async function createCallTurns(input: {
     conn = { provider: "local_sidecar", model: LOCAL_SIDECAR_MODEL };
     provider = withConnectionAdmissionProvider(getLocalSidecarProvider(), LOCAL_SIDECAR_CONNECTION_ID);
   } else {
-    const connection = await input.connections.getWithKey(connId);
+    const saved = await input.connections.getWithKey(connId);
+    const connection = saved ? applyChatModelPick(input.chat, saved) : null;
     if (!connection) {
       logger.warn(
         "[conversation-call] Connection %s of chat %s was not found; the call cannot answer",
@@ -1656,8 +1658,9 @@ async function buildCallSelfiePrompt(input: {
     .join("\n");
   if (!promptConnectionId) return fallback;
 
-  const promptConn = await connections.getWithKey(promptConnectionId);
-  if (!promptConn) return fallback;
+  const savedPromptConn = await connections.getWithKey(promptConnectionId);
+  if (!savedPromptConn) return fallback;
+  const promptConn = applyChatModelPick(input.chat, savedPromptConn);
   try {
     const provider = await createConversationCallProvider(connections, promptConn, "agents");
     const selfieSystemPrompt = await resolveConversationSelfieSystemPrompt({
@@ -2914,7 +2917,8 @@ export async function conversationCallsRoutes(
       };
     }
 
-    const conn = chat.connectionId ? await connections.getWithKey(chat.connectionId) : null;
+    const savedConn = chat.connectionId ? await connections.getWithKey(chat.connectionId) : null;
+    const conn = savedConn ? applyChatModelPick(chat, savedConn) : null;
     const canSendNative =
       nativePreferred &&
       conn &&
