@@ -668,9 +668,14 @@ function isSamePersistedCallMessage(
 }
 
 function findParticipantForTurn(turn: ConversationCallTurn, participants: Participant[]) {
+  const speaker = turn.speakerName.trim().toLowerCase();
   return (
     participants.find((participant) => participant.characterId && participant.characterId === turn.characterId) ??
     participants.find((participant) => participant.name === turn.speakerName) ??
+    // The server finds a turn's character by its name this way (resolveTurnCharacterId), so a streamed turn does too.
+    participants.find(
+      (participant) => participant.kind === "character" && participant.name.trim().toLowerCase() === speaker,
+    ) ??
     null
   );
 }
@@ -1905,8 +1910,8 @@ export function ConversationCallSurface({
         if (video) clearParticipantVideoTalking(video.participantId, video.voiceKey);
         video = null;
       };
-      const speechFor = (step: CallSpeechStep<ConversationCallTurn>) => {
-        const { turn } = step;
+      /** Who speaks a voice turn and in which voice, or null when the call does not voice it. */
+      const voiceFor = (turn: ConversationCallTurn) => {
         if (!ttsConfig?.enabled || characterVoicesMuted || turn.mode !== "voice") return null;
         const participant = findParticipantForTurn(turn, participants);
         // A streamed speaker who is not on the call is dropped when the reply is saved, so it is not heard either.
@@ -1916,7 +1921,13 @@ export function ConversationCallSurface({
           turn.speakerName,
           turn.characterId ?? participant?.characterId,
         );
-        if (!voice) return null;
+        return voice ? { participant, voice } : null;
+      };
+      const speechFor = (step: CallSpeechStep<ConversationCallTurn>) => {
+        const { turn } = step;
+        const speaker = voiceFor(turn);
+        if (!speaker) return null;
+        const { participant, voice } = speaker;
         const tone = turn.tone?.trim() ?? "";
         const chunks = buildCallTtsVideoChunks([step.text], step.segmentIndex === 0 ? tone : "", participants);
         const requests = chunks.map((chunk, chunkIndex) => ({
@@ -1935,8 +1946,12 @@ export function ConversationCallSurface({
           voiceKey: `${replyKey}:${participant?.id ?? turn.speakerName}:${step.turnKey}`,
         };
       };
+      // What the character has said of the turn being spoken, up to the sentence playing; the rest is not heard yet.
+      let spoken = { turnKey: "", text: "" };
       const player = createCallReplyPlayer<ConversationCallTurn>({
         signal: controller.signal,
+        // A sentence that ends before the next one is written leaves the tile still, not talking in silence.
+        waiting: endVideo,
         // The next sentence is synthesized while this one plays (capability API 1.835; older Engines skip it).
         prepare: (step) => {
           const speech = speechFor(step);
@@ -1951,46 +1966,44 @@ export function ConversationCallSurface({
           const speech = speechFor(step);
           if (!speech || speech.requests.length === 0) return;
           const participantId = speech.participant?.id ?? null;
+          spoken = {
+            turnKey: step.turnKey,
+            text: spoken.turnKey === step.turnKey ? `${spoken.text} ${step.text}` : step.text,
+          };
           const activeVoice: ActiveCallVoice = {
             key: speech.voiceKey,
             characterId: speech.participant?.characterId ?? step.turn.characterId ?? null,
             speakerName: step.turn.speakerName,
-            spokenText: step.turn.content.trim(),
+            spokenText: spoken.text,
           };
-          if (video && video.voiceKey !== speech.voiceKey) endVideo();
-          try {
-            await ttsService.speakSequence(speech.requests, participantId ?? `${session.id}:${step.turnKey}`, {
-              signal: controller.signal,
-              progressive: ttsConfig?.progressivePlayback,
-              volume: characterVoicePlaybackVolume,
-              muted: characterVoicesMuted,
-              onChunkStart: (_request, chunkIndex) => {
-                const chunk = speech.chunks[chunkIndex];
-                if (!chunk) return;
-                activeCallVoiceRef.current = { ...activeVoice, spokenText: step.turn.content.trim() };
-                userInterruptionVoicedMsRef.current = 0;
-                if (!characterVideoEnabled || !participantId) return;
-                // A plain sentence keeps the talking clip running instead of restarting it.
-                if (video?.kind === "talking" && chunk.videoKind === "talking" && !chunk.followKind) return;
-                video = { participantId, voiceKey: speech.voiceKey, kind: chunk.videoKind };
-                setParticipantVideoTalking(
-                  participantId,
-                  makeCallVideoCueKey(speech.voiceKey, videoCueCount++),
-                  chunk.videoKind,
-                  chunk.followKind,
-                );
-              },
-              onChunkEnd: () => {
-                if (activeCallVoiceRef.current?.key === speech.voiceKey) {
-                  activeCallVoiceRef.current = null;
-                  userInterruptionVoicedMsRef.current = 0;
-                }
-              },
-            });
-          } finally {
+          // The sentences of one voice turn share its interruption count; another turn starts it over. The reply's
+          // end clears the active voice.
+          if (activeCallVoiceRef.current?.key !== speech.voiceKey) {
             activeCallVoiceRef.current = null;
             userInterruptionVoicedMsRef.current = 0;
           }
+          if (video && video.voiceKey !== speech.voiceKey) endVideo();
+          await ttsService.speakSequence(speech.requests, participantId ?? `${session.id}:${step.turnKey}`, {
+            signal: controller.signal,
+            progressive: ttsConfig?.progressivePlayback,
+            volume: characterVoicePlaybackVolume,
+            muted: characterVoicesMuted,
+            onChunkStart: (_request, chunkIndex) => {
+              const chunk = speech.chunks[chunkIndex];
+              if (!chunk) return;
+              activeCallVoiceRef.current = activeVoice;
+              if (!characterVideoEnabled || !participantId) return;
+              // A plain sentence keeps the talking clip running instead of restarting it.
+              if (video?.kind === "talking" && chunk.videoKind === "talking" && !chunk.followKind) return;
+              video = { participantId, voiceKey: speech.voiceKey, kind: chunk.videoKind };
+              setParticipantVideoTalking(
+                participantId,
+                makeCallVideoCueKey(speech.voiceKey, videoCueCount++),
+                chunk.videoKind,
+                chunk.followKind,
+              );
+            },
+          });
           if (voicePlaybackInterruptedRef.current) return "stop";
         },
         runTurn: async ({ turn, next }) => {
@@ -2034,7 +2047,7 @@ export function ConversationCallSurface({
           }
         },
       });
-      const feed = createCallReplyFeed<ConversationCallTurn>(player);
+      const feed = createCallReplyFeed<ConversationCallTurn>(player, (turn) => voiceFor(turn) !== null);
       playingTurnsRef.current = true;
       voicePlaybackInterruptedRef.current = false;
       try {
@@ -2226,22 +2239,32 @@ export function ConversationCallSurface({
       }
       await enqueueCallInteraction(
         async () => {
+          // The server answers once it has saved the line: a reply that fails after that leaves it in the call chat.
+          let saved = false;
           try {
             // The saved line replaces the optimistic one on screen as soon as it arrives.
-            await streamCallReply("messages", {
-              content: text,
-              inputMode,
-              debugMode: useUIStore.getState().debugMode,
-              ...readCallMusicPlayerState(),
-            });
+            await streamCallReply(
+              "messages",
+              {
+                content: text,
+                inputMode,
+                debugMode: useUIStore.getState().debugMode,
+                ...readCallMusicPlayerState(),
+              },
+              () => {
+                saved = true;
+              },
+            );
             if (optimisticMessageId) {
               setOptimisticCallMessages((current) => current.filter((message) => message.id !== optimisticMessageId));
             }
           } catch (error) {
             if (optimisticMessageId) {
               setOptimisticCallMessages((current) => current.filter((message) => message.id !== optimisticMessageId));
-              setDraft((current) => (current.trim() ? current : text));
-              window.requestAnimationFrame(resizeDraftTextarea);
+              if (!saved) {
+                setDraft((current) => (current.trim() ? current : text));
+                window.requestAnimationFrame(resizeDraftTextarea);
+              }
             }
             throw error;
           }

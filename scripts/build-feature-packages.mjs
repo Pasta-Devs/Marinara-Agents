@@ -2053,7 +2053,7 @@ function Settings({ props }) {
         <Toggle label="Generate voice cues in [tags]" description="Ask call models for cues like [whispering], [laughing], and [sighs] for TTS/video timing." enabled={metadata.conversationCallVoiceCues !== false} onClick={() => updateMetadata({ conversationCallVoiceCues: metadata.conversationCallVoiceCues === false })} />
         <div className="flex flex-col gap-1.5 rounded-lg bg-[var(--background)]/35 px-2.5 py-2">
           <span className="text-[0.6875rem] font-medium text-[var(--foreground)]">Call model</span>
-          {pickConnection ? <button type="button" onClick={() => void chooseCallConnection()} className={callFieldClass + " text-left"}>{callConnectionText}</button> : <select aria-label="Call model" value={callConnectionId} onChange={(event) => updateMetadata({ conversationCallConnectionId: event.target.value || null })} className={callFieldClass}>
+          {pickConnection ? <button type="button" aria-label={"Call model: " + callConnectionText} onClick={() => void chooseCallConnection()} className={callFieldClass + " text-left"}>{callConnectionText}</button> : <select aria-label="Call model" value={callConnectionId} onChange={(event) => updateMetadata({ conversationCallConnectionId: event.target.value || null })} className={callFieldClass}>
             <option value="">Same as this chat</option>
             {callConnectionId && !callConnection ? <option value={callConnectionId}>{callConnectionText}</option> : null}
             {connections.map((connection) => <option key={connection.id} value={connection.id}>{connectionLabel(connection)}</option>)}

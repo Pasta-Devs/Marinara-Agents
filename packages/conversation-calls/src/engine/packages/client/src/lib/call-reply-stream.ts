@@ -42,8 +42,9 @@ const WIDE_CLAUSE_END = /[，、；：]/;
 
 /**
  * Takes the sentences that are ready to speak from a voice turn's text. A sentence ends at . ! ? … (with any closing
- * quote) followed by a space (。！？ need none), or at a line break; [cues] are never cut. A long run with no sentence end is cut at its
- * last clause mark, else its last space. `rest` is kept for more text; `final` speaks everything.
+ * quote) followed by a space (。！？ need none), or at a line break; [cues] are never cut, and [cues] alone wait for the
+ * speech after them, so a cue plays with what it cues. A long run with no sentence end is cut at its last clause mark,
+ * else its last space. `rest` is kept for more text; `final` speaks everything.
  */
 export function takeSpeakableSegments(text: string, final: boolean): { segments: string[]; rest: string } {
   const segments: string[] = [];
@@ -51,8 +52,9 @@ export function takeSpeakableSegments(text: string, final: boolean): { segments:
   let depth = 0;
   let lastClause = -1;
   let lastSpace = -1;
-  const cut = (end: number) => {
+  const cut = (end: number, last = false) => {
     const segment = text.slice(start, end).trim();
+    if (!last && !segment.replace(/\[[^\]]*\]/g, "").trim()) return;
     if (segment) segments.push(segment);
     start = end;
     lastClause = -1;
@@ -87,7 +89,7 @@ export function takeSpeakableSegments(text: string, final: boolean): { segments:
     }
   }
   if (!final) return { segments, rest: text.slice(start) };
-  cut(text.length);
+  cut(text.length, true);
   return { segments, rest: "" };
 }
 
@@ -126,13 +128,14 @@ export async function* readCallReplyEvents<R>(response: Response): AsyncGenerato
 /**
  * Plays a reply's steps in order as they arrive, one at a time. While a sentence plays or a text turn pauses, the next
  * sentence is prepared (one ahead, never during a command, which may end the call). A step that returns "stop" (an
- * interruption, end_call) ends the reply, and so does the signal.
+ * interruption, end_call) ends the reply, and so does the signal. `waiting` runs when the next step is not written yet.
  */
 export function createCallReplyPlayer<T extends CallReplyTurn>(deps: {
   signal: AbortSignal;
   speak: (step: CallSpeechStep<T>) => Promise<"stop" | void>;
   prepare: (step: CallSpeechStep<T>) => void;
   runTurn: (step: CallTurnStep<T>) => Promise<"stop" | void>;
+  waiting?: () => void;
 }) {
   const steps: CallReplyStep<T>[] = [];
   let closed = false;
@@ -156,6 +159,7 @@ export function createCallReplyPlayer<T extends CallReplyTurn>(deps: {
   const done = (async () => {
     try {
       for (let index = 0; ; index += 1) {
+        if (!steps[index] && !closed && !deps.signal.aborted) deps.waiting?.();
         while (!steps[index] && !closed && !deps.signal.aborted) await new Promise<void>((resolve) => (wake = resolve));
         const step = steps[index];
         if (!step || deps.signal.aborted) return;
@@ -186,18 +190,24 @@ export function createCallReplyPlayer<T extends CallReplyTurn>(deps: {
   };
 }
 
+const sameSpeaker = (left: string, right: string) => left.trim().toLowerCase() === right.trim().toLowerCase();
+
 /**
- * Turns a reply into player steps. Streamed voice turns speak sentence by sentence while the model writes; from the
- * first streamed text or command turn on, the rest waits for the saved reply, so every turn keeps its place. The saved
- * turns then play, less the voice already heard, which is matched by its text.
+ * Turns a reply into player steps. Streamed voice turns speak sentence by sentence while the model writes. Once a
+ * streamed turn is a text or command turn, or a voice turn `canSpeak` turns down (a speaker the call cannot voice), the
+ * rest waits for the saved reply, so every turn keeps its place. The saved turns then play, less the streamed turns
+ * already played, each matched to its own saved turn by speaker and words, in order.
  */
-export function createCallReplyFeed<T extends CallReplyTurn>(player: {
-  push: (step: CallReplyStep<T>) => void;
-  close: () => void;
-}) {
+export function createCallReplyFeed<T extends CallReplyTurn>(
+  player: {
+    push: (step: CallReplyStep<T>) => void;
+    close: () => void;
+  },
+  canSpeak: (turn: T) => boolean = () => true,
+) {
   const turns = new Map<number, { turn: T; rest: string; segmentIndex: number }>();
   let streaming = true;
-  let heard = "";
+  const heard: T[] = [];
   const pushSegments = (turnKey: string, turn: T, segments: string[], from: number) =>
     segments.forEach((text, offset) =>
       player.push({ kind: "speech", turnKey, turn, segmentIndex: from + offset, text }),
@@ -222,6 +232,10 @@ export function createCallReplyFeed<T extends CallReplyTurn>(player: {
           tone: event.tone ?? null,
         };
         const turn = voice as T;
+        if (!canSpeak(turn)) {
+          streaming = false;
+          return;
+        }
         turns.set(event.index, { turn, rest: "", segmentIndex: 0 });
       } else if (event.type === "text") {
         const entry = turns.get(event.index);
@@ -230,9 +244,10 @@ export function createCallReplyFeed<T extends CallReplyTurn>(player: {
         entry.rest += event.text;
         take(event.index, false);
       } else if (event.type === "turn_end") {
-        if (!turns.has(event.index)) return;
+        const entry = turns.get(event.index);
+        if (!entry) return;
         take(event.index, true);
-        heard += `${turns.get(event.index)!.turn.content.trim()}\n`;
+        heard.push(entry.turn);
       }
     },
     /** The saved reply's turns: plays what was not heard yet, then ends the reply. */
@@ -240,9 +255,17 @@ export function createCallReplyFeed<T extends CallReplyTurn>(player: {
       let cursor = 0;
       saved.forEach((turn, index) => {
         const content = turn.content.trim();
-        const at = turn.mode === "command" || !content ? -1 : heard.indexOf(content, cursor);
+        const at =
+          turn.mode === "command"
+            ? -1
+            : heard.findIndex(
+                (played, position) =>
+                  position >= cursor &&
+                  played.content.trim() === content &&
+                  sameSpeaker(played.speakerName, turn.speakerName),
+              );
         if (at >= 0) {
-          cursor = at + content.length;
+          cursor = at + 1;
           return;
         }
         if (turn.mode === "voice") pushSegments(`f${index}`, turn, takeSpeakableSegments(content, true).segments, 0);

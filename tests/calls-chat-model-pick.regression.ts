@@ -125,6 +125,16 @@ async function main() {
   });
   assert.deepEqual(reasoning(undefined), { reasoningEffort: "max", enableThinking: true });
   assert.deepEqual(reasoning("bogus"), { reasoningEffort: "max", enableThinking: true });
+  // "Same as this chat" saves null in the chat's metadata: the call then thinks as the chat does, not Off.
+  const sameAsChat = JSON.parse(JSON.stringify({ conversationCallReasoningEffort: null })) as Record<string, unknown>;
+  assert.deepEqual(reasoning(sameAsChat.conversationCallReasoningEffort, { reasoningEffort: "high" }), {
+    reasoningEffort: "high",
+    enableThinking: true,
+  });
+  assert.deepEqual(reasoning(sameAsChat.conversationCallReasoningEffort), {
+    reasoningEffort: "max",
+    enableThinking: true,
+  });
   // Codex keeps its own level when nothing is saved and has no Off; a send switch turned off sends nothing.
   assert.deepEqual(reasoning(undefined, {}, {}, "openai_chatgpt"), {});
   assert.deepEqual(reasoning("none", {}, {}, "openai_chatgpt"), {});

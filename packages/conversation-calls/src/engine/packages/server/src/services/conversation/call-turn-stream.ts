@@ -12,6 +12,8 @@ type TurnState = {
   speakerName: string | null;
   mode: CallTurnMode | null;
   tone: string | null;
+  /** Its tone was read (a string or null): a voice turn waits for it, since its first sentence is spoken in it. */
+  toneRead: boolean;
   /** Its content has begun: the turn starts once its speaker and mode are known too. */
   content: boolean;
   started: boolean;
@@ -26,9 +28,10 @@ const ESCAPES: Record<string, string> = { '"': '"', "\\": "\\", "/": "/", b: "\b
 
 /**
  * Reads the model's `{"turns":[...]}` reply while it streams. A turn starts when its content begins and its speakerName
- * and mode are known (the prompt asks for them, and tone, before content), then its content follows piece by piece. `<think>` blocks
- * outside JSON strings are dropped. The whole reply is still parsed when it ends (parseModelTurns), and that parse is
- * what the call saves; this only lets the voice start early.
+ * and mode are known (the prompt asks for them, and tone, before content), a voice turn once its tone is read too (or
+ * its object ends without one), then its content follows piece by piece. `<think>` blocks outside JSON strings are
+ * dropped. The whole reply is still parsed when it ends (parseModelTurns), and that parse is what the call saves; this
+ * only lets the voice start early.
  */
 export function createCallTurnStreamParser(emit: (event: CallTurnStreamEvent) => void) {
   let buffer = "";
@@ -39,8 +42,10 @@ export function createCallTurnStreamParser(emit: (event: CallTurnStreamEvent) =>
   // The string being read: its decoded text so far, and whether it is a key or a turn's content.
   let string: { text: string; key: boolean; content: TurnState | null } | null = null;
 
-  const startTurn = (turn: TurnState) => {
+  /** `closing`: the turn's object ended, so a voice turn without a tone starts without one. */
+  const startTurn = (turn: TurnState, closing = false) => {
     if (turn.started || !turn.speakerName || !turn.mode) return;
+    if (turn.mode === "voice" && !turn.toneRead && !closing) return;
     turn.started = true;
     emit({ type: "turn", index: turn.index, speakerName: turn.speakerName, mode: turn.mode, tone: turn.tone });
     if (turn.pending) emit({ type: "text", index: turn.index, text: turn.pending });
@@ -58,7 +63,10 @@ export function createCallTurnStreamParser(emit: (event: CallTurnStreamEvent) =>
     if (!turn) return;
     if (top.key === "speakerName" && text.trim()) turn.speakerName = text.trim();
     else if (top.key === "mode" && (text === "voice" || text === "text" || text === "command")) turn.mode = text;
-    else if (top.key === "tone") turn.tone = text;
+    else if (top.key === "tone") {
+      turn.tone = text;
+      turn.toneRead = true;
+    }
     if (turn.content) startTurn(turn);
   };
 
@@ -146,6 +154,7 @@ export function createCallTurnStreamParser(emit: (event: CallTurnStreamEvent) =>
                 speakerName: null,
                 mode: null,
                 tone: null,
+                toneRead: false,
                 content: false,
                 started: false,
                 pending: "",
@@ -154,12 +163,17 @@ export function createCallTurnStreamParser(emit: (event: CallTurnStreamEvent) =>
         stack.push({ array, key: null, turns, turn });
       } else if (char === "}" || char === "]") {
         const closed = stack.pop();
-        if (closed?.turn) startTurn(closed.turn);
+        if (closed?.turn) startTurn(closed.turn, true);
         if (closed?.turn?.started) emit({ type: "turn_end", index: closed.turn.index, tone: closed.turn.tone });
         const parent = stack.at(-1);
         if (parent && !parent.array) parent.key = null;
         if (stack.length === 0) afterRoot = true;
       } else if (char === "," && top && !top.array) {
+        // A tone that is not a string (null) ends at the comma after it.
+        if (top.turn && top.key === "tone") {
+          top.turn.toneRead = true;
+          if (top.turn.content) startTurn(top.turn);
+        }
         top.key = null;
       }
       index += 1;

@@ -113,10 +113,11 @@ export type CallReasoning = {
 };
 
 /**
- * What a call sends for reasoning. Call reasoning in the chat's Calls settings wins. Unset, the call thinks as the
- * chat's replies do: the chat's own setting, then the Model's, then the Engine's default, maximum. Codex keeps its own
- * level when nothing is saved and has no Off (the Engine's keepsCodexDefaultEffort). A Reasoning Effort send switch
- * turned off on the chat or the Model sends nothing. The provider maps each level to one its model takes.
+ * What a call sends for reasoning. Call reasoning in the chat's Calls settings wins. Unset (its null is "Same as this
+ * chat", not Off), the call thinks as the chat's replies do: the chat's own setting, then the Model's, then the Engine's
+ * default, maximum. Codex keeps its own level when nothing is saved and has no Off (the Engine's
+ * keepsCodexDefaultEffort). A Reasoning Effort send switch turned off on the chat or the Model sends nothing. The
+ * provider maps each level to one its model takes.
  */
 export function resolveCallReasoning(input: {
   callEffort: unknown;
@@ -131,7 +132,7 @@ export function resolveCallReasoning(input: {
   if (send === false) return {};
   const codex = input.provider === "openai_chatgpt";
   const effort =
-    readEffort(input.callEffort) ??
+    readEffort(input.callEffort ?? undefined) ??
     readEffort(chat.reasoningEffort) ??
     readEffort(connection.reasoningEffort) ??
     (codex ? undefined : "maximum");

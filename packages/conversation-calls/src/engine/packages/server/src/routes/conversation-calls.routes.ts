@@ -2123,21 +2123,27 @@ async function persistCallAssistantTurns(input: {
     const effectiveMode =
       turn.mode === "voice" && character && !characterCanSpeak(ttsSettings, character) ? "text" : turn.mode;
     const turnWithResolvedCharacter = { ...turn, mode: effectiveMode, characterId };
-    resolvedTurns.push(turnWithResolvedCharacter);
+    // Each turn is saved only while the call is active (read in the same write): a call that ended meanwhile keeps
+    // nothing more of the reply.
     if (effectiveMode === "command") {
       const command = normalizeBracketCommand(turn.content) ?? "[command]";
       const commandTurn = { ...turnWithResolvedCharacter, content: command, command };
-      const commandMessage = await input.calls.createMessage({
-        callId: input.session.id,
-        chatId: input.session.chatId,
-        role: "system",
-        characterId,
-        participantKind: "character",
-        kind: "command",
-        content: command,
-        extra: { turn: commandTurn },
-      });
-      if (commandMessage) assistantMessages.push(commandMessage);
+      const commandMessage = await input.calls.createMessage(
+        {
+          callId: input.session.id,
+          chatId: input.session.chatId,
+          role: "system",
+          characterId,
+          participantKind: "character",
+          kind: "command",
+          content: command,
+          extra: { turn: commandTurn },
+        },
+        { whileActive: true },
+      );
+      if (!commandMessage) break;
+      resolvedTurns.push(turnWithResolvedCharacter);
+      assistantMessages.push(commandMessage);
       const commandOutputMessages = await executeCallConversationCommand({
         app: input.app,
         chat: input.chat,
@@ -2145,7 +2151,7 @@ async function persistCallAssistantTurns(input: {
         calls: input.calls,
         commandText: command,
         characterId,
-        anchorMessageId: commandMessage?.id ?? null,
+        anchorMessageId: commandMessage.id,
         sourceContent: lastVisibleAssistantContent,
       });
       assistantMessages.push(...commandOutputMessages);
@@ -2156,18 +2162,23 @@ async function persistCallAssistantTurns(input: {
       }
       continue;
     }
-    const assistantMessage = await input.calls.createMessage({
-      callId: input.session.id,
-      chatId: input.session.chatId,
-      role: "assistant",
-      characterId,
-      participantKind: "character",
-      kind: effectiveMode === "voice" ? "speech" : "text",
-      content: turn.content,
-      extra: { turn: turnWithResolvedCharacter },
-    });
-    if (assistantMessage) assistantMessages.push(assistantMessage);
-    lastVisibleAssistantContent = assistantMessage?.content ?? turn.content;
+    const assistantMessage = await input.calls.createMessage(
+      {
+        callId: input.session.id,
+        chatId: input.session.chatId,
+        role: "assistant",
+        characterId,
+        participantKind: "character",
+        kind: effectiveMode === "voice" ? "speech" : "text",
+        content: turn.content,
+        extra: { turn: turnWithResolvedCharacter },
+      },
+      { whileActive: true },
+    );
+    if (!assistantMessage) break;
+    resolvedTurns.push(turnWithResolvedCharacter);
+    assistantMessages.push(assistantMessage);
+    lastVisibleAssistantContent = assistantMessage.content;
   }
   return {
     assistantMessages,
@@ -2367,10 +2378,33 @@ export async function conversationCallsRoutes(
   const activeReplies = new Map<string, Set<AbortController>>();
 
   /**
+   * A reply's signal: leaving the request or ending the call aborts it. A browser that left before this (while its line
+   * was saved or transcribed) has had its close event already, so the signal starts aborted. `release` when done.
+   */
+  function trackReply(sessionId: string, reply: FastifyReply) {
+    const controller = new AbortController();
+    const replies = activeReplies.get(sessionId) ?? new Set<AbortController>();
+    activeReplies.set(sessionId, replies.add(controller));
+    const onClose = () => {
+      if (!reply.raw.writableFinished) controller.abort();
+    };
+    reply.raw.once("close", onClose);
+    if (reply.raw.destroyed) controller.abort();
+    return {
+      signal: controller.signal,
+      release() {
+        reply.raw.off("close", onClose);
+        replies.delete(controller);
+        if (replies.size === 0) activeReplies.delete(sessionId);
+      },
+    };
+  }
+
+  /**
    * Writes a call's reply, saves it and sends it back: as JSON, or, when the browser asks for text/event-stream, as
    * server-sent events while the model writes (the user's saved line, each turn's start, its text and its end, then
    * "done" with what JSON would have returned). Leaving the request or ending the call stops the model, and an ended
-   * call saves nothing.
+   * call saves nothing. A browser that already left gets no reply written.
    */
   async function answerCall(
     req: FastifyRequest,
@@ -2378,13 +2412,11 @@ export async function conversationCallsRoutes(
     input: Omit<Parameters<typeof createCallTurns>[0], "app" | "connections" | "onToken" | "signal">,
     userMessage: ConversationCallMessage | null,
   ) {
-    const controller = new AbortController();
-    const replies = activeReplies.get(input.session.id) ?? new Set<AbortController>();
-    activeReplies.set(input.session.id, replies.add(controller));
-    const onClose = () => {
-      if (!reply.raw.writableFinished) controller.abort();
-    };
-    reply.raw.once("close", onClose);
+    const tracked = trackReply(input.session.id, reply);
+    if (tracked.signal.aborted) {
+      tracked.release();
+      return;
+    }
     const stream = String(req.headers.accept ?? "").includes("text/event-stream");
     const write = (text: string) => {
       if (!reply.raw.destroyed && !reply.raw.writableEnded) reply.raw.write(text);
@@ -2409,11 +2441,11 @@ export async function conversationCallsRoutes(
         ...input,
         app,
         connections,
-        signal: controller.signal,
+        signal: tracked.signal,
         ...(parser ? { onToken: (chunk: string) => parser.push(chunk) } : {}),
       });
       // A call ended or left while the model wrote saves and runs nothing.
-      const current = controller.signal.aborted ? null : await calls.getSession(input.session.id);
+      const current = tracked.signal.aborted ? null : await calls.getSession(input.session.id);
       const persisted =
         current?.status === "active"
           ? await persistCallAssistantTurns({ app, chat: input.chat, session: input.session, calls, turns })
@@ -2428,15 +2460,13 @@ export async function conversationCallsRoutes(
       send({ type: "done", response });
     } catch (error) {
       if (!stream) throw error;
-      if (!controller.signal.aborted) {
+      if (!tracked.signal.aborted) {
         logger.warn(error, "[conversation-call] Streamed call reply failed");
         send({ type: "error", message: error instanceof Error ? error.message : "The call could not answer." });
       }
     } finally {
       clearInterval(keepalive);
-      reply.raw.off("close", onClose);
-      replies.delete(controller);
-      if (replies.size === 0) activeReplies.delete(input.session.id);
+      tracked.release();
       if (stream) reply.raw.end();
     }
   }
@@ -3036,7 +3066,10 @@ export async function conversationCallsRoutes(
           filename: data.filename || (kind === "video" ? "call-video.webm" : "call-audio.webm"),
         },
       ];
+      // Hanging up or leaving stops this reply as it stops a streamed one.
+      const tracked = trackReply(session.id, reply);
       try {
+        if (tracked.signal.aborted) return;
         const { turns } = await createCallTurns({
           app,
           chat,
@@ -3048,7 +3081,10 @@ export async function conversationCallsRoutes(
           debugMode: requestDebug,
           musicPlayerEnabled: requestMusicPlayerEnabled,
           musicPlayerSource: requestMusicPlayerSource,
+          signal: tracked.signal,
         });
+        // A call ended or left while the model wrote saves nothing.
+        if (tracked.signal.aborted) return reply.status(400).send({ error: "Call is not active" });
         const userMessage = await calls.createMessage({
           callId: session.id,
           chatId: session.chatId,
@@ -3077,6 +3113,8 @@ export async function conversationCallsRoutes(
         if (kind === "video") {
           return reply.status(502).send({ error: "Selected model could not process native video input" });
         }
+      } finally {
+        tracked.release();
       }
     }
 

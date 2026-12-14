@@ -49,6 +49,16 @@ test("sentences are cut where they end, never inside a [cue], with a clause fall
     rest: "はい",
   });
   assert.deepEqual(takeSpeakableSegments("Line one\nLine two", false).segments, ["Line one"]);
+  // [cues] alone wait for the speech after them, so the cue's clip plays with it; a turn's last cue still plays.
+  assert.deepEqual(takeSpeakableSegments("[laughs]\nThat was a funny joke, honestly. And", false), {
+    segments: ["[laughs]\nThat was a funny joke, honestly."],
+    rest: " And",
+  });
+  assert.deepEqual(takeSpeakableSegments("[laughs]\nHa.", true).segments, ["[laughs]\nHa."]);
+  assert.deepEqual(takeSpeakableSegments("That was a funny joke, honestly. [laughs]", true).segments, [
+    "That was a funny joke, honestly.",
+    "[laughs]",
+  ]);
   assert.deepEqual(takeSpeakableSegments("  ", true), { segments: [], rest: "" });
 });
 
@@ -77,6 +87,40 @@ test("the server reads turns from the streamed JSON, dropping <think> blocks", (
     assert.equal(text(0), 'Hi "you". [laughs] Café?');
     assert.equal(text(1), "before", "content written before the speaker waits for the turn to start");
     assert.equal(text(2), "[end_call]");
+  }
+});
+
+test("a voice turn starts once its tone is read, written before or after its content", () => {
+  const read = (reply: string) => {
+    const events: CallTurnStreamEvent[] = [];
+    const parser = createCallTurnStreamParser((event) => events.push(event));
+    for (const char of reply) parser.push(char);
+    return events;
+  };
+  // Tone after content: the content waits, then the turn starts in its tone.
+  assert.deepEqual(
+    read('{"turns":[{"speakerName":"Alice","mode":"voice","content":"Hi there.","tone":"whispering"}]}'),
+    [
+      { type: "turn", index: 0, speakerName: "Alice", mode: "voice", tone: "whispering" },
+      { type: "text", index: 0, text: "Hi there." },
+      { type: "turn_end", index: 0, tone: "whispering" },
+    ],
+  );
+  // No tone at all: the turn starts when its object ends.
+  assert.deepEqual(read('{"turns":[{"speakerName":"Alice","mode":"voice","content":"Hi there."}]}'), [
+    { type: "turn", index: 0, speakerName: "Alice", mode: "voice", tone: null },
+    { type: "text", index: 0, text: "Hi there." },
+    { type: "turn_end", index: 0, tone: null },
+  ]);
+  // A tone written first, null included, lets the turn start as soon as its content does.
+  for (const tone of ["null", '"warm"']) {
+    const events: CallTurnStreamEvent[] = [];
+    const parser = createCallTurnStreamParser((event) => events.push(event));
+    parser.push(`{"turns":[{"speakerName":"Alice","mode":"voice","tone":${tone},"content":"Hel`);
+    assert.deepEqual(events, [
+      { type: "turn", index: 0, speakerName: "Alice", mode: "voice", tone: JSON.parse(tone) },
+      { type: "text", index: 0, text: "Hel" },
+    ]);
   }
 });
 
@@ -163,6 +207,84 @@ test(
     ]);
   },
 );
+
+test(
+  "a streamed voice turn the call cannot voice does not hide a saved line with the same words, nor jump the queue",
+  { timeout: 5_000 },
+  async () => {
+    // Only Alice is on the call; the server drops "Nobody" and saves Alice's turns.
+    const { log, player, finish } = fakePlayer();
+    const feed = createCallReplyFeed<Turn>(player, (turn) => turn.speakerName.trim().toLowerCase() === "alice");
+    for (const event of [
+      { type: "turn", index: 0, speakerName: "Nobody", mode: "voice" },
+      { type: "text", index: 0, text: "I will be right there for you." },
+      { type: "turn_end", index: 0 },
+      { type: "turn", index: 1, speakerName: "Alice", mode: "voice" },
+      { type: "text", index: 1, text: "Alice waits for the saved reply." },
+      { type: "turn_end", index: 1 },
+    ] satisfies CallReplyEvent<unknown>[])
+      feed.event(event);
+    await tick();
+    assert.deepEqual(log, [], "after a turn it cannot voice, the reply waits for the saved turns");
+    feed.finish([
+      { speakerName: "Alice", characterId: "alice", mode: "voice", content: "Alice waits for the saved reply." },
+      { speakerName: "Alice", characterId: "alice", mode: "voice", content: "I will be right there for you." },
+    ]);
+    await finish();
+    await player.done;
+    assert.deepEqual(log, [
+      "speak Alice waits for the saved reply.",
+      "prepare I will be right there for you.",
+      "speak I will be right there for you.",
+    ]);
+
+    // A speaker named in another case is the same character: heard while written, not again from the saved reply.
+    // A streamed line only matches its own speaker's saved line.
+    const named = fakePlayer();
+    const namedFeed = createCallReplyFeed<Turn>(named.player, (turn) =>
+      ["alice", "bob"].includes(turn.speakerName.trim().toLowerCase()),
+    );
+    for (const event of [
+      { type: "turn", index: 0, speakerName: "alice", mode: "voice" },
+      { type: "text", index: 0, text: "Yes, of course I will." },
+      { type: "turn_end", index: 0 },
+    ] satisfies CallReplyEvent<unknown>[])
+      namedFeed.event(event);
+    namedFeed.finish([
+      { speakerName: "alice", characterId: "alice", mode: "voice", content: "Yes, of course I will." },
+      { speakerName: "Bob", characterId: "bob", mode: "voice", content: "Yes, of course I will." },
+    ]);
+    await named.finish();
+    await named.player.done;
+    assert.deepEqual(named.log, [
+      "speak Yes, of course I will.",
+      "prepare Yes, of course I will.",
+      "speak Yes, of course I will.",
+    ]);
+  },
+);
+
+test("the player says when it waits for a sentence that is not written yet", { timeout: 5_000 }, async () => {
+  const log: string[] = [];
+  const player = createCallReplyPlayer<Turn>({
+    signal: new AbortController().signal,
+    prepare: () => undefined,
+    speak: async (step) => {
+      log.push(`speak ${step.text}`);
+    },
+    runTurn: async () => undefined,
+    waiting: () => log.push("waiting"),
+  });
+  const turn: Turn = { speakerName: "Alice", mode: "voice", content: "" };
+  player.push({ kind: "speech", turnKey: "s0", turn, segmentIndex: 0, text: "One." });
+  player.push({ kind: "speech", turnKey: "s0", turn, segmentIndex: 1, text: "Two." });
+  await tick();
+  player.push({ kind: "speech", turnKey: "s0", turn, segmentIndex: 2, text: "Three." });
+  player.close();
+  await player.done;
+  // Queued sentences play straight on; the talking clip stops only while the next one is still being written.
+  assert.deepEqual(log, ["waiting", "speak One.", "speak Two.", "waiting", "speak Three."]);
+});
 
 test("a reply that was not streamed plays from the saved turns the same way", { timeout: 5_000 }, async () => {
   const { log, player, finish } = fakePlayer();
