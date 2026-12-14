@@ -7,10 +7,12 @@ on:
       - ".github/workflows/story-writer-browser.yml"
       - "artifacts/story-writer-*.zip"
       - "packages/story-writer/**"
+      - "scripts/catalog-incomplete.mjs"
       - "scripts/install-package-browser-fixture.mjs"
       - "scripts/run-package-browser-tests.mjs"
       - "scripts/start-package-browser-servers.mjs"
       - "tests/story-writer-*"
+      - "tests/package-browser-warmup.ts"
       - "tests/package-story-writer*.e2e.ts"
       - "tests/playwright.package.config.ts"
 
