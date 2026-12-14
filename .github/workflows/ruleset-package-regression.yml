@@ -1,10 +1,9 @@
 name: Ruleset Package Regression
 
-# Runs only when a ruleset input changes: nothing else touches these files, and the regression takes 10-17 minutes
-# on a runner. The push trigger is the safety net, because no other workflow runs this test and a break that slipped
-# past the filter would otherwise never be caught. A pull request that touches no ruleset path shows no check from
-# this workflow; it is not a required check. GitHub reads at most the first 300 changed files of a pull request
-# against `paths`, which the staging push run also covers.
+# Runs only when a ruleset input changes: nothing else touches these files. The push trigger is the safety net,
+# because no other workflow runs this test and a break that slipped past the filter would otherwise never be caught. A
+# pull request that touches no ruleset path shows no check from this workflow; it is not a required check. GitHub
+# reads at most the first 300 changed files of a pull request against `paths`, which the staging push run also covers.
 on:
   pull_request:
     types: [opened, reopened, synchronize, ready_for_review]
@@ -33,11 +32,9 @@ jobs:
   ruleset-package-regression:
     name: Ruleset package regression
     runs-on: ubuntu-latest
-    # The ruleset regression replays every shipped Capability API minor of every ruleset package; with the 5e SRD
-    # package it takes 10-21 minutes alone, past the catalog job's 15-minute stall guard, so it has its own job. A
-    # ruleset package ships no Agent, so the catalog's agent-definition checks are skipped for it and this contract is
-    # the only thing holding its shape.
-    timeout-minutes: 45
+    # A ruleset package ships no Agent, so the catalog's agent-definition checks are skipped for it. The Engine's
+    # install gate holds its shape; this regression holds the content checks this repository owns.
+    timeout-minutes: 15
     permissions:
       contents: read
 

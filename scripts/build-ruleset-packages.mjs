@@ -25,21 +25,10 @@ import {
 import { writeEnglishPackageLocale } from "./package-locales.mjs";
 import {
   RULESET_ASSET_PATH,
-  assertRulesetBattle,
-  assertRulesetSheetMigrations,
-  assertRulesetPoses,
   assertRulesetStartingGear,
-  assertRulesetSellerHonesty,
-  assertRulesetSheetHooks,
-  assertRulesetApplies,
   assertRulesetCatalogs,
-  assertRulesetCombat,
-  assertRulesetCreatures,
-  assertRulesetItems,
   assertRulesetPackageContract,
-  assertRulesetCoverlessSaves,
-  assertRulesetReactions,
-  assertRulesetScaled,
+  assertRulesetReferences,
   assertRulesetLanguagePacks,
   assertRulesetLocales,
   isRulesetCatalogAssetPath,
@@ -141,23 +130,8 @@ for (const id of packageIds) {
     manifest,
     new Map([...packs].map(([locale, buffer]) => [locale, buffer.toString("utf8")])),
   );
-  assertRulesetBattle(manifest, rulesetDocument);
-  assertRulesetSheetMigrations(manifest, rulesetDocument);
-  assertRulesetPoses(manifest, rulesetDocument);
   assertRulesetStartingGear(manifest, rulesetDocument, catalogSources);
-  assertRulesetSellerHonesty(manifest, rulesetDocument, catalogSources);
-  assertRulesetSheetHooks(manifest, rulesetDocument, catalogSources);
-  // A scaled column is read from the same bytes and gated the same way, so it is checked here too.
-  assertRulesetScaled(manifest, rulesetDocument, catalogSources);
-  // So are the combat block and the bestiary that is written in its names.
-  assertRulesetCombat(manifest, rulesetDocument);
-  assertRulesetCreatures(manifest, rulesetDocument, catalogSources);
-  assertRulesetItems(manifest, rulesetDocument, catalogSources);
-  // And a reaction that names the moment it waits for, which has its own version too.
-  assertRulesetReactions(manifest, rulesetDocument, catalogSources);
-  assertRulesetCoverlessSaves(manifest, rulesetDocument, catalogSources);
-  // And how the conditions an entry applies come off, which has its own version too.
-  assertRulesetApplies(manifest, rulesetDocument, catalogSources);
+  assertRulesetReferences(manifest, rulesetDocument, catalogSources);
 
   // Written back only when something actually changed, so a no-op rebuild leaves
   // the tree byte-identical and does not show up as a spurious diff in a PR.
