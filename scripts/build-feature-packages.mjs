@@ -224,12 +224,14 @@ const conversationCallsSourceRoot = join(packagesDir, "conversation-calls/src/en
 const conversationCallsOwnedSourcePaths = [
   "packages/client/src/components/chat/ConversationCallSurface.tsx",
   "packages/client/src/lib/call-mic-segmenter.ts",
+  "packages/client/src/lib/call-reply-stream.ts",
   "packages/client/src/lib/call-speech-queue.ts",
   "packages/server/src/routes/conversation-calls.routes.ts",
   "packages/server/src/services/conversation/call-character-videos.service.ts",
   "packages/server/src/services/conversation/call-command.ts",
   "packages/server/src/services/conversation/call-model-pick.ts",
   "packages/server/src/services/conversation/call-transcription.ts",
+  "packages/server/src/services/conversation/call-turn-stream.ts",
   "packages/server/src/services/conversation/call-upload.ts",
   // Replaces the vendored host shim, which rang nothing when registered as the [call] service.
   "packages/server/src/services/generation/conversation-call-command-runtime.ts",
@@ -775,7 +777,7 @@ const features = [
   {
     id: "conversation-calls",
     name: "Calls",
-    version: "1.1.12",
+    version: "1.2.0",
     minEngineVersion: HOST_CHARACTERS_BUILT_AGAINST.engineVersion,
     capabilityApi: HOST_CHARACTERS_CAPABILITY_API,
     builtAgainst: HOST_CHARACTERS_BUILT_AGAINST,
@@ -1987,7 +1989,7 @@ if (!customElements.get(${JSON.stringify(tag)})) customElements.define(${JSON.st
 import React, { useEffect, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { QueryClientProvider } from "@tanstack/react-query";
-import { queryClient as client } from "marinara:host";
+import { host, queryClient as client } from "marinara:host";
 import { ChevronRight, Loader2, Phone, PhoneIncoming, PhoneOff } from "lucide-react";
 import { toast } from "sonner";
 import { ConversationCallSurface } from ${JSON.stringify(surface)};
@@ -2008,6 +2010,10 @@ function Toggle({ label, description, enabled, disabled, pending, compact, onCli
     </span>
   </button>;
 }
+// Call reasoning levels; each provider sends its own value for the level (the Engine maps them), and "" keeps the chat's.
+const CALL_REASONING_OPTIONS = [{ value: "", label: "Same as this chat" }, { value: "none", label: "Off" }, { value: "low", label: "Low" }, { value: "medium", label: "Medium" }, { value: "high", label: "High" }, { value: "xhigh", label: "Extra high" }, { value: "maximum", label: "Maximum" }];
+const callFieldClass = "w-full rounded-lg border border-[var(--border)] bg-[var(--background)] px-2.5 py-2 text-xs text-[var(--foreground)] outline-none transition-colors focus:border-[var(--primary)]/50";
+function connectionLabel(connection) { return (connection.name || "Connection") + (connection.model ? " · " + connection.model : ""); }
 function Settings({ props }) {
   const metadata = props.metadata && typeof props.metadata === "object" ? props.metadata : {};
   const updateMetadata = typeof props.updateMetadata === "function" ? props.updateMetadata : () => {};
@@ -2025,6 +2031,23 @@ function Settings({ props }) {
   const summaryConnectionId = typeof metadata.conversationCallSummaryConnectionId === "string" ? metadata.conversationCallSummaryConnectionId : "";
   const summaryConnectionPending = !connectionsKnown && summaryConnectionId;
   const summaryConnectionMissing = connectionsKnown && summaryConnectionId && !connections.some((connection) => connection.id === summaryConnectionId);
+  // The Call model answers during calls (Pasta-Devs/Marinara-Agents#2798); unset, the chat's own connection does.
+  const callConnectionId = typeof metadata.conversationCallConnectionId === "string" ? metadata.conversationCallConnectionId : "";
+  const callConnection = connections.find((connection) => connection.id === callConnectionId);
+  const callConnectionText = !callConnectionId ? "Same as this chat" : callConnection ? connectionLabel(callConnection) : connectionsKnown ? "Missing connection" : "Loading connection…";
+  const pickConnection = typeof props.ui?.pickConnection === "function";
+  const chooseCallConnection = async () => {
+    try {
+      const result = await props.ui.pickConnection({ kind: "chat", value: callConnectionId || null, title: "Call model", defaultLabel: "Same as this chat", includeDefault: true });
+      if (result?.status === "selected") updateMetadata({ conversationCallConnectionId: result.value || null });
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Could not open the connection picker.");
+    }
+  };
+  const callReasoning = typeof metadata.conversationCallReasoningEffort === "string" ? metadata.conversationCallReasoningEffort : "";
+  const setCallReasoning = (next) => updateMetadata({ conversationCallReasoningEffort: next || null });
+  // The Engine's dropdown (capability API 1.831), else a native one.
+  const HostSelect = host.components?.Select;
   const audio = value?.callAudioEnabled === true;
   const videoInput = value?.callVideoInputEnabled === true;
   const videoPresence = value?.callCharacterVideoEnabled === true;
@@ -2048,6 +2071,20 @@ function Settings({ props }) {
     {callsEnabled ? <>
       <div className="space-y-1.5 border-t border-[var(--border)]/60 pt-3">
         <Toggle label="Generate voice cues in [tags]" description="Ask call models for cues like [whispering], [laughing], and [sighs] for TTS/video timing." enabled={metadata.conversationCallVoiceCues !== false} onClick={() => updateMetadata({ conversationCallVoiceCues: metadata.conversationCallVoiceCues === false })} />
+        <div className="flex flex-col gap-1.5 rounded-lg bg-[var(--background)]/35 px-2.5 py-2">
+          <span className="text-[0.6875rem] font-medium text-[var(--foreground)]">Call model</span>
+          {pickConnection ? <button type="button" aria-label={"Call model: " + callConnectionText} onClick={() => void chooseCallConnection()} className={callFieldClass + " text-left"}>{callConnectionText}</button> : <select aria-label="Call model" value={callConnectionId} onChange={(event) => updateMetadata({ conversationCallConnectionId: event.target.value || null })} className={callFieldClass}>
+            <option value="">Same as this chat</option>
+            {callConnectionId && !callConnection ? <option value={callConnectionId}>{callConnectionText}</option> : null}
+            {connections.map((connection) => <option key={connection.id} value={connection.id}>{connectionLabel(connection)}</option>)}
+          </select>}
+          <span className="text-[0.55rem] leading-snug text-[var(--muted-foreground)]">Answers during calls. A faster model makes the characters reply sooner.</span>
+          <span className="pt-1 text-[0.6875rem] font-medium text-[var(--foreground)]">Call reasoning</span>
+          {HostSelect ? <HostSelect label="Call reasoning" value={callReasoning} options={CALL_REASONING_OPTIONS} onChange={setCallReasoning} className={callFieldClass} /> : <select aria-label="Call reasoning" value={callReasoning} onChange={(event) => setCallReasoning(event.target.value)} className={callFieldClass}>
+            {CALL_REASONING_OPTIONS.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
+          </select>}
+          <span className="text-[0.55rem] leading-snug text-[var(--muted-foreground)]">How long the call model thinks before it answers. Off or Low answers fastest where the model allows it.</span>
+        </div>
         <label className="flex flex-col gap-1.5 rounded-lg bg-[var(--background)]/35 px-2.5 py-2">
           <span className="text-[0.6875rem] font-medium text-[var(--foreground)]">Call summary connection</span>
           <select value={summaryConnectionId} onChange={(event) => updateMetadata({ conversationCallSummaryConnectionId: event.target.value || null })} className="w-full rounded-lg border border-[var(--border)] bg-[var(--background)] px-2.5 py-2 text-xs text-[var(--foreground)] outline-none transition-colors focus:border-[var(--primary)]/50">

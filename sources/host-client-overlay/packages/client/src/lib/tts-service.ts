@@ -19,6 +19,12 @@ export interface TTSService {
   generateAudio: (text: string, options?: object) => Promise<Blob>;
   speak: (text: string, id?: string, options?: object) => Promise<void>;
   speakSequence: (requests: object[], id?: string, options?: object) => Promise<void>;
+  /** Capability API 1.835: makes a line's clip into the audio cache, found later by its `cacheKey`. */
+  prepareAudio?: (text: string, options?: object) => Promise<void>;
+  /** Capability API 1.858: a line's text after the user's saved TTS cleanup, or "" when nothing is left to say. */
+  cleanSpeechText?: (text: string) => string;
+  /** Drops these clips from the audio cache. */
+  clearCachedAudio?: (requests: Array<{ cacheKey?: string; cacheAliases?: string[] }>) => Promise<void>;
   stop: () => void;
   pause: () => void;
   resume: () => void;
