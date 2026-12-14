@@ -22,7 +22,10 @@ them for me also accepts the low-risk suggestions. Chat summaries are not read
 in the background unless Read from is Summaries, in Memory Settings for every
 chat or in one chat's Chat Settings; then a chat reads its finished summaries
 instead of its messages, never both. A chat's own choice wins over the global
-one, and Mari's setup asks about Memories from chats in its How step.
+one, and Mari's setup asks about Memories from chats in its How step. A chat's
+Chat Settings also has Save new memories to: new memories stay in that chat
+unless you pick other chats, characters or personas there, and the pick applies
+only to memories made afterwards.
 
 In Sources, Chat Messages does not list messages you hid from the AI by hand. They
 appear only in the "Hidden messages" window for the chat or branch you are viewing, where you can unhide them; once unhidden

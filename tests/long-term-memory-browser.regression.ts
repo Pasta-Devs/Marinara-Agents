@@ -8155,13 +8155,44 @@ async function main() {
           stored = { ...stored, ...body };
           return route.fulfill({ json: stored });
         });
+        let destination: unknown = null;
         await memoriesPage.route("**/api/long-term-memory/chat-memories/*", (route) => {
           assert.match(route.request().url(), /chat-memories\/chat-memories$/u, "the choice is read for this chat");
-          return route.fulfill({ json: { chatMemories: override } });
+          return route.fulfill({ json: { chatMemories: override, destinationScope: destination } });
         });
+        await memoriesPage.route("**/api/long-term-memory/scope-targets*", (route) =>
+          route.fulfill({
+            json: {
+              currentScope: { chatId: "chat-memories", chatIds: ["chat-memories"] },
+              chats: [
+                {
+                  id: "chat-memories",
+                  label: "Memories chat",
+                  mode: "roleplay",
+                  groupId: null,
+                  personaId: null,
+                  characterIds: [],
+                },
+                {
+                  id: "chat-other",
+                  label: "Other chat",
+                  mode: "roleplay",
+                  groupId: "group-other",
+                  personaId: null,
+                  characterIds: [],
+                },
+              ],
+              groups: [],
+              characters: [{ id: "character-a", label: "Aria" }],
+              personas: [],
+              localCharacters: [],
+            },
+          }),
+        );
         await memoriesPage.exposeFunction("onMemoriesChatPatch", (patch: Record<string, unknown>) => {
           chatPatches.push(patch);
           if ("longTermMemoryChatMemories" in patch) override = patch.longTermMemoryChatMemories as string | null;
+          if ("longTermMemoryChatDestination" in patch) destination = patch.longTermMemoryChatDestination;
         });
         await memoriesPage.goto(`http://127.0.0.1:${address.port}/`);
         await memoriesPage.evaluate(() => customElements.whenDefined("marinara-capability-long-term-memory"));
@@ -8200,8 +8231,52 @@ async function main() {
         await chatChoiceIs("review");
         await memoriesField.getByText("Default for all chats", { exact: true }).waitFor({ timeout: 5_000 });
         assert.deepEqual(chatPatches.at(-1), { longTermMemoryChatMemories: null });
+        // Save new memories to: this chat until places are picked; a character pick is shared and, here, leaves this chat out.
+        const destinationField = memoriesPage.locator("[data-ltm-chat-destination-field]");
+        const destinationIs = (text: string) =>
+          memoriesPage.waitForFunction(
+            (want) => document.querySelector("[data-ltm-chat-destination-summary]")?.textContent === want,
+            text,
+            { timeout: 5_000 },
+          );
+        await destinationIs("This chat");
+        assert.equal(await destinationField.locator("[data-ltm-chat-destination-reset]").count(), 0);
+        await destinationField.locator("[data-ltm-chat-destination-picker] > summary").click();
+        await destinationField.locator('[data-ltm-availability-tab="character"]').click();
+        await destinationField.locator('[data-ltm-availability-target="character:character-a"]').click();
+        await destinationIs("Aria");
+        assert.deepEqual(chatPatches.at(-1), { longTermMemoryChatDestination: { characterIds: ["character-a"] } });
+        await destinationField.locator("[data-ltm-chat-destination-shared]").waitFor({ timeout: 5_000 });
+        await destinationField.locator("[data-ltm-chat-destination-warning]").waitFor({ timeout: 5_000 });
+        await destinationField.locator('[data-ltm-availability-tab="chat"]').click();
+        assert.equal(
+          await destinationField.locator('[data-ltm-availability-target="chat:all"]').count(),
+          0,
+          "the picker has no All chats row",
+        );
+        assert.equal(
+          await destinationField.locator('[data-ltm-availability-target="chat:chat-other"]').count(),
+          1,
+          "a chat with branches is offered",
+        );
+        await destinationField.locator('[data-ltm-availability-target="chat:chat-memories"]').click();
+        await destinationIs("This chat, Aria");
+        assert.deepEqual(chatPatches.at(-1), {
+          longTermMemoryChatDestination: {
+            chatId: "chat-memories",
+            chatIds: ["chat-memories"],
+            characterIds: ["character-a"],
+          },
+        });
+        await destinationField
+          .locator("[data-ltm-chat-destination-warning]")
+          .waitFor({ state: "detached", timeout: 5_000 });
+        await destinationField.locator("[data-ltm-chat-destination-reset]").click();
+        await destinationIs("This chat");
+        assert.deepEqual(chatPatches.at(-1), { longTermMemoryChatDestination: null });
         await chatChoice.selectOption("manual");
         await memoriesField.getByRole("button", { name: "Use the default for all chats" }).waitFor({ timeout: 5_000 });
+        assert.equal(await destinationField.count(), 0, "I add them myself hides Save new memories to");
         assert.deepEqual(chatPatches.at(-1), { longTermMemoryChatMemories: "manual" });
         assert.equal(writes.length, 0, "a chat's choice never writes the global settings");
         await memoriesPage.evaluate(`(() => {

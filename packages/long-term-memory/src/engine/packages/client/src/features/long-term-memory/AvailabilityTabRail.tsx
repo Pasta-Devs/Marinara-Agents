@@ -34,6 +34,7 @@ export function AvailabilityTabRail({
   selectedIds,
   tablistLabel,
   disabled = false,
+  allChatsRow = true,
   onToggle,
 }: {
   characters: readonly AvailabilityTarget[];
@@ -42,6 +43,8 @@ export function AvailabilityTabRail({
   selectedIds: ReadonlySet<string>;
   tablistLabel: string;
   disabled?: boolean;
+  /** The Chats tab's "All chats" row; a picker where that has no meaning leaves it out. */
+  allChatsRow?: boolean;
   onToggle: (kind: AvailabilityPlaceKind, id: string) => void;
 }) {
   const { locale, t: localizeUi } = useLtmTranslation();
@@ -60,11 +63,11 @@ export function AvailabilityTabRail({
     const personaRows = rows("persona", personas);
     return [
       ["all", [...chatRows, ...characterRows, ...personaRows]],
-      ["chat", [...rows("chat", [{ id: "all", label: allChatsLabel }]), ...chatRows]],
+      ["chat", [...(allChatsRow ? rows("chat", [{ id: "all", label: allChatsLabel }]) : []), ...chatRows]],
       ["character", characterRows],
       ["persona", personaRows],
     ];
-  }, [allChatsLabel, characters, chats, personas]);
+  }, [allChatsLabel, allChatsRow, characters, chats, personas]);
   const copy = {
     all: {
       searchPlaceholder: localizeUi("ui.longTermMemory.sourcesworkspace.searchScopes"),

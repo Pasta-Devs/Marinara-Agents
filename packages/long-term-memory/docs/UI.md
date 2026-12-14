@@ -572,7 +572,13 @@ settings change. Memories from this chat is the first field. Under it, except fo
 Summaries; stored as `longTermMemoryChatReadFrom` and returned as `readFrom` by the same route) picks what background
 import reads in the chat. A chat with no stored choice follows the global Read from (`autoImportReadFrom`, Memory
 Settings → Extraction, under Memories from chats, hidden for I add them myself) and shows the Default chip; a chat with its own
-choice shows "Use the default for all chats", which clears it (`readFromOverride` in the route's response is that stored choice or `null`). Below these fields the drawer keeps one status line only for I add them myself
+choice shows "Use the default for all chats", which clears it (`readFromOverride` in the route's response is that stored choice or `null`). Save new memories to
+(`ChatDestinationField.tsx`, also hidden for I add them myself) picks where background import saves what it learns from
+the chat: "This chat" until the user picks places with the Sources places picker (`AvailabilityTabRail`, without its
+"All chats" row). The choice is stored as `longTermMemoryChatDestination` and returned as `destinationScope` by the same
+route; "Save in this chat only" clears it. A character or persona pick says the memory is shared with every chat that has
+it, and a pick that covers neither this chat, its group, a character in it nor its persona warns that this chat will not
+recall the new memories. It applies only to memories made afterwards. Below these fields the drawer keeps one status line only for I add them myself
 (`ChatMemoriesStatusLine` in `chat-memories.tsx`, shared with the "After a reply" sample): "Nothing is added on its own"
 with an Import button that opens Sources. For Save them for me and Collect them, I'll review the counts moved onto the
 Long-Term Memory card (part 3, below), so the drawer repeats nothing. Review and Import leave a short-lived open

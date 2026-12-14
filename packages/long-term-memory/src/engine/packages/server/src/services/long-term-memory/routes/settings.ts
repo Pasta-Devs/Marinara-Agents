@@ -15,6 +15,7 @@ import { getPackagePersistence, logger } from "../package-runtime.js";
 import { ltmModeForChatMode, parseLtmChatMetadata } from "../identity/chat-scope.js";
 import { isLtmAutoImportReading, retryLtmAutoImport } from "../sources/auto-import-job.js";
 import {
+  readLtmChatDestination,
   readLtmChatMemoriesMode,
   readLtmChatReadFrom,
   resolveLtmChatMemories,
@@ -102,6 +103,8 @@ export function registerSettingsRoutes(app: FastifyInstance, runtime: LtmRouteRu
       // What background import reads in this chat: its own choice, else the global one (messages by default).
       readFrom: resolveLtmChatMemories(metadata, config).readFrom,
       readFromOverride: readLtmChatReadFrom(metadata.longTermMemoryChatReadFrom) ?? null,
+      // Where background import saves this chat's new memories; null keeps them in this chat.
+      destinationScope: readLtmChatDestination(metadata.longTermMemoryChatDestination) ?? null,
       // A background read of this chat's messages is running, and the latest messages an import hid in it.
       reading: isLtmAutoImportReading(root, chat.id),
       hidden: readLtmMessagesJustHidden(root, chat.id),

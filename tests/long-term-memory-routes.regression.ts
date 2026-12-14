@@ -1068,6 +1068,7 @@ async function main(routeScenario: RouteScenario) {
         readFromOverride: null,
         reading: false,
         hidden: null,
+        destinationScope: null,
       });
       chats[1].metadata = { longTermMemoryChatMemories: "review", longTermMemoryChatReadFrom: "summaries" };
       assert.deepEqual((await chatMemoriesFor("chat-b")).json(), {
@@ -1076,6 +1077,7 @@ async function main(routeScenario: RouteScenario) {
         readFromOverride: "summaries",
         reading: false,
         hidden: null,
+        destinationScope: null,
       });
       // The global "Read from" is what a chat with no choice reads; a stored choice still wins.
       const savedReadFrom = await app.inject({
@@ -1097,12 +1099,20 @@ async function main(routeScenario: RouteScenario) {
         readFromOverride: null,
         reading: false,
         hidden: null,
+        destinationScope: null,
       });
       const chatAMetadata = chats[0].metadata;
       chats[0].metadata = { longTermMemoryChatReadFrom: "bogus" };
       assert.deepEqual(
         (await chatMemoriesFor("chat-a")).json(),
-        { chatMemories: null, readFrom: "summaries", readFromOverride: null, reading: false, hidden: null },
+        {
+          chatMemories: null,
+          readFrom: "summaries",
+          readFromOverride: null,
+          reading: false,
+          hidden: null,
+          destinationScope: null,
+        },
         "an invalid stored Read from follows the global default",
       );
       chats[0].metadata = chatAMetadata;
@@ -1131,9 +1141,24 @@ async function main(routeScenario: RouteScenario) {
       chats[1].metadata = JSON.stringify({ longTermMemoryChatMemories: "everything" });
       assert.deepEqual(
         (await chatMemoriesFor("chat-b")).json(),
-        { chatMemories: null, readFrom: "messages", readFromOverride: null, reading: false, hidden: null },
+        {
+          chatMemories: null,
+          readFrom: "messages",
+          readFromOverride: null,
+          reading: false,
+          hidden: null,
+          destinationScope: null,
+        },
         "an unknown stored choice reads as the global default",
       );
+      // "Save new memories to": a stored write scope is returned as is; a global, empty or invalid one reads as none.
+      const storedDestination = { characterIds: ["character-a"], chatIds: ["chat-b"], chatId: "chat-b" };
+      chats[1].metadata = { longTermMemoryChatDestination: storedDestination };
+      assert.deepEqual((await chatMemoriesFor("chat-b")).json().destinationScope, storedDestination);
+      for (const invalid of [{}, null, "chat-b", { chatIds: "chat-b" }]) {
+        chats[1].metadata = { longTermMemoryChatDestination: invalid };
+        assert.equal((await chatMemoriesFor("chat-b")).json().destinationScope, null, JSON.stringify(invalid));
+      }
       chats[1].metadata = {};
       assert.equal((await chatMemoriesFor("missing-chat")).statusCode, 404);
       // Retry is for a chat that reads its messages on its own; the default here is manual.
