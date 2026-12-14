@@ -27,7 +27,10 @@ import type { PackageLanguageModel, PackageLanguageModelError } from "../package
 import { logger } from "../package-runtime.js";
 import { isPackageDebugAgentsEnabled } from "../package-runtime.js";
 import { countBy, safeSnippet } from "../ltm-utils.js";
-import { DEFAULT_LTM_EXTRACTION_PROMPTS_BY_MODE } from "../../../../../shared/src/features/agents/long-term-memory/constants.js";
+import {
+  DEFAULT_LTM_EXTRACTION_PROMPTS_BY_MODE,
+  standardLtmCharacterSectionKey,
+} from "../../../../../shared/src/features/agents/long-term-memory/constants.js";
 import { stableJsonHash } from "../recall/chunking.js";
 import { LtmServiceError } from "../service-error.js";
 import { extractionFingerprintForLtmSourceNote, sourceHashForLtmSourceNote } from "./source-hash.js";
@@ -1923,7 +1926,11 @@ export function compileEvidenceUnitExtraction(options: {
     modes: options.modes,
     addStructuredUnits: !options.skipStructuredBackfill,
   });
-  const normalizedUnits = normalized.units;
+  // A character fact filed under a near-synonym ("trait") is saved under its standard key ("traits"). Sections already
+  // stored under the near-synonym stay as they are.
+  const normalizedUnits = normalized.units.map((unit) =>
+    unit.bucket === "character_fact" ? { ...unit, sectionKey: standardLtmCharacterSectionKey(unit.sectionKey) } : unit,
+  );
   const validated = validateLtmEvidenceUnits({
     units: normalizedUnits,
     sourceText: options.sourceText,

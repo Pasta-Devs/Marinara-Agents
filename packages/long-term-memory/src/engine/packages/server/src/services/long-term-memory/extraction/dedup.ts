@@ -6,6 +6,7 @@ import type {
   LtmSubject,
 } from "../../../../../shared/src/features/agents/long-term-memory/schema.js";
 import { normalizeLtmScope } from "../../../../../shared/src/features/agents/long-term-memory/scope.js";
+import { standardLtmCharacterSectionKey } from "../../../../../shared/src/features/agents/long-term-memory/constants.js";
 import { jaccardSimilarity, tokenize } from "../../../../../shared/src/features/agents/long-term-memory/utils.js";
 import { noteIdForEvidenceUnit } from "./evidence-unit-validation.js";
 
@@ -93,11 +94,13 @@ function existingSectionCandidates(notes: LtmNote[]) {
   const byNote = new Map<string, ExistingSectionCandidate[]>();
   const bySubjects = new Map<string, ExistingSectionCandidate[]>();
   for (const note of notes) {
-    for (const [sectionKey, section] of Object.entries(note.sections)) {
+    for (const [storedKey, section] of Object.entries(note.sections)) {
       const text = section.text.trim();
       if (!text) continue;
+      // A new unit under a standard key is also checked against a saved near-synonym section ("trait" for "traits").
+      const sectionKey = note.type === "character" ? standardLtmCharacterSectionKey(storedKey) : storedKey;
       const key = `${note.id}\u0000${sectionKey}`;
-      const candidate = { noteId: note.id, sectionKey, text, tokens: allTokens(text), scope: note.scope };
+      const candidate = { noteId: note.id, sectionKey: storedKey, text, tokens: allTokens(text), scope: note.scope };
       const noteBucket = byNote.get(key) ?? [];
       noteBucket.push(candidate);
       byNote.set(key, noteBucket);

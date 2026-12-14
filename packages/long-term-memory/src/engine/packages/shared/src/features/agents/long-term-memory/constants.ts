@@ -38,6 +38,38 @@ export const RELATIONSHIP_DIMENSIONS = [
 
 export const QUEST_THREAD_SECTION_KEYS = ["objective", "stage", "resolution"] as const;
 
+/** The section keys the extraction prompt offers for a character fact. `facts` takes anything that fits none. */
+export const LTM_CHARACTER_SECTION_KEYS = [
+  "identity",
+  "appearance",
+  "traits",
+  "backstory",
+  "abilities",
+  "items",
+  "developments",
+  "voice",
+  "progression",
+  "facts",
+] as const;
+
+/** Near-synonyms a model coins for a standard character section key. Any other key is saved as written. */
+const LTM_CHARACTER_SECTION_KEY_SYNONYMS = new Map<string, (typeof LTM_CHARACTER_SECTION_KEYS)[number]>([
+  ["trait", "traits"],
+  ["personality", "traits"],
+  ["ability", "abilities"],
+  ["skill", "abilities"],
+  ["skills", "abilities"],
+  ["background", "backstory"],
+  ["item", "items"],
+  ["development", "developments"],
+  ["fact", "facts"],
+]);
+
+/** The standard key a character section is saved under: a listed near-synonym maps onto its key, any other key stays. */
+export function standardLtmCharacterSectionKey(sectionKey: string): string {
+  return LTM_CHARACTER_SECTION_KEY_SYNONYMS.get(sectionKey) ?? sectionKey;
+}
+
 export const CORE_LTM_EXTRACTION_RULES = [
   "Use exactly one extraction pass for all durable memory streams.",
   "Allowed buckets are timeline_event, character_fact, relationship_state, world_fact, thread, tone, and anchor.",
@@ -109,6 +141,7 @@ export const DEFAULT_LTM_EXTRACTION_PROMPT = [
   "STREAM CONTRACTS",
   "- timeline_event: specific past beat that changes a state, a relationship, or a plan: a decision, promise, discovery, outcome, or an arrival or departure that matters. subjectId names the event. From a summary or chat, not something from before the story began: that is the character's backstory in character_fact.",
   "- character_fact: durable identity, trait, role, affiliation, backstory, ability, item, voice, or lasting development; not an ordinary action. From a summary or chat, emit it only for a character who recurs or matters to a main character; a walk-on who appears once gets no character_fact and stays in the event where they appear.",
+  `- character_fact sectionKey: one of ${LTM_CHARACTER_SECTION_KEYS.join(", ")}; use facts for a detail that fits none. items and progression hold only the current value. Never coin a near-synonym such as trait, ability, or background.`,
   "- relationship_state: durable observed state or change between exactly two named characters.",
   "- world_fact: stable setting rule, place, faction, or lore that matters beyond one scene. Never a single object, prop, wound, or outfit unless the story keeps returning to it (that is an anchor). A single object (a keepsake, letter, key, watch, weapon, garment) is never a world memory: put it in the event where it matters or in the holder's character memory. A world_reference entry that defines an object of the setting is the exception: keep it as static world_fact.",
   "- thread: unresolved situation plus an explicitly supported condition that would resolve it. No supported resolver means no thread.",
@@ -157,14 +190,14 @@ export const DEFAULT_LTM_EXTRACTION_PROMPT_CONVERSATION = [
   '- Durable relationship changes → relationship_state with sectionKey "state" and a caused_by timeline link.',
   "",
   "SECTION KEY CONVENTIONS:",
-  "- character_fact: facts, developments, or voice. Never use it for ordinary conversational turns, transient opinions, or one-off statements.",
+  "- character_fact: facts, developments, voice, or items. Never use it for ordinary conversational turns, transient opinions, or one-off statements.",
   "- world_fact: facts. Only for verified information, not speculation.",
   "- thread: summary. The text must describe an unresolved topic and what would resolve it.",
   "- tone: observations. Conversation-level register or recurring style only, not single-message mood.",
   "- anchor: the source section key. Recurring motif or planted callback only.",
   "",
   "Apply a high confidence bar. Only emit a unit when the fact is clearly durable — not a one-off mention, transient opinion, or casual aside.",
-  "Use real lowercase snake_case subjectId and sectionKey values derived from the source.",
+  "Use real lowercase snake_case subjectId and sectionKey values derived from the source. For character_fact, use only the section keys listed under SECTION KEY CONVENTIONS.",
   "For character_fact, copy exactly one source-visible character name into subjectNames. All other Conversation streams use subjectNames: [].",
   "Never output placeholder values such as lowercase_snake_case_scope_id, lowercase_snake_case, target_note_id, or copied schema/example text.",
   "Omit optional fields unless they are real and evidence-backed.",
@@ -217,7 +250,7 @@ export const DEFAULT_LTM_EXTRACTION_PROMPT_GAME = [
   "- anchor: the source section key. Recurring motif or planted callback only.",
   "",
   "Do not track transient mechanical state such as HP, buffs, debuffs, or temporary conditions.",
-  "Use real lowercase snake_case subjectId and sectionKey values derived from the source.",
+  "Use real lowercase snake_case subjectId and sectionKey values derived from the source. For character_fact, use only the section keys listed under SECTION KEY CONVENTIONS.",
   "Never output placeholder values.",
   "Omit optional fields unless they are real and evidence-backed.",
   "Use timeline_event for earlier game-session beats; never call those current_scene.",
