@@ -272,15 +272,22 @@ export async function applyLtmSectionTidy(options: {
       hosts = kept.slice(0, hosts.length + 1);
       absorbed = piecesOf([...removedSectionKeys, ...hosts]);
     }
-    // A pending suggestion from an absorbed piece would be skipped as already held, and one that adds to a removed
-    // section would be invalidated, so either way its facts would be lost before anyone reviewed them.
+    // A pending suggestion from an absorbed piece that writes to this memory would be skipped as already held, and
+    // one that adds to a removed section would be invalidated, so either way its facts would be lost before anyone
+    // reviewed them.
     const absorbedSet = new Set(absorbed);
     const waiting =
       absorbed.length || removed.size
         ? (await new LongTermMemoryDraftStore(storage.root).listDrafts({ status: "pending" })).some(
             (draft) =>
               (draft.source.sourceHash &&
-                absorbedSet.has(absorbedPieceEvidence(draft.source.sourceNoteId, draft.source.sourceHash))) ||
+                absorbedSet.has(absorbedPieceEvidence(draft.source.sourceNoteId, draft.source.sourceHash)) &&
+                draft.mutations.some(
+                  (mutation) =>
+                    ((mutation.kind === "append_section" || mutation.kind === "update_section") &&
+                      mutation.noteId === note.id) ||
+                    (mutation.kind === "create_note" && mutation.note.id === note.id),
+                )) ||
               draft.mutations.some(
                 (mutation) =>
                   (mutation.kind === "append_section" || mutation.kind === "update_section") &&

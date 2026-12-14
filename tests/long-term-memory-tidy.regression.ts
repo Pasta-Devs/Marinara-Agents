@@ -701,6 +701,39 @@ async function main() {
         (error: { code?: string }) => error.code === "ltm_section_tidy_pending_review",
       );
       await reviewQueue.deleteDraft(absorbedWaiting.id);
+      // A suggestion from the same piece that writes to another memory loses nothing here, so it does not block.
+      const elsewhereWaiting = await reviewQueue.createDraft({
+        source: { sourceNoteId: "source_000000a3", sourceHash: hashOf("c"), chatId: "chat-a" },
+        scope: chatA,
+        modes: ["roleplay"],
+        response: {
+          summary: "Harbor weather.",
+          mutations: [
+            {
+              id: crypto.randomUUID(),
+              kind: "append_section",
+              claimKind: "change",
+              risk: "low",
+              confidence: 0.8,
+              summary: "Harbor weather.",
+              evidence: ["source_note:source_000000a3"],
+              noteId: "world_0000a0ff",
+              sectionKey: "facts",
+              text: "Storms reach the harbor.",
+            },
+          ],
+        },
+      });
+      await applyLtmSectionTidy({
+        root,
+        storage: people,
+        noteId: mira.id,
+        revision: sectionTidyRevision(afterAgain),
+        sections: { identity: "Mira is a sailor.", traits: "Mira is brave and timid." },
+        rebuild: tidyRebuild,
+      });
+      assert.equal((await reviewQueue.getDraft(elsewhereWaiting.id))?.status, "pending");
+      await reviewQueue.deleteDraft(elsewhereWaiting.id);
 
       // A rewrite may replace every old section, and a contradiction statement longer than the list shows is put back
       // whole.
