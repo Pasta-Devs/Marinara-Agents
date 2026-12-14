@@ -527,8 +527,17 @@ PM.Synth = {
     osc.stop(time + 0.6);
   },
 
-  applyTimbre(time = this.ctx?.currentTime ?? 0) {
+  /**
+   * Move the filter, echo and pad level toward the intent from `time`. Without a time it applies a new intent now, and
+   * first drops the targets the scheduler queued for coming downbeats under the old one.
+   */
+  applyTimbre(time) {
     if (!this.ctx) return;
+    if (time === undefined) {
+      time = this.ctx.currentTime;
+      for (const param of [this.padFilter.frequency, this.wet.gain, this.padBus.gain])
+        param.cancelScheduledValues(time);
+    }
     const palette = PM.PALETTES[this.intent.palette] || PM.PALETTES.warm;
     this.padFilter.frequency.setTargetAtTime(
       Math.max(300, palette.cutoff * (1 - this.intent.tension * 0.35)),
@@ -539,14 +548,17 @@ PM.Synth = {
     this.padBus.gain.setTargetAtTime(0.12 + this.intent.energy * 0.1, time, 0.6);
   },
 
+  // Stopped music keeps fading out to silence; start() brings back the volume and mute set meanwhile.
   setVolume(value) {
     this.volume = PM.clamp(PM.number(value, this.volume), 0, 1);
-    if (this.ctx) this.master.gain.setTargetAtTime(this.muted ? 0 : this.volume, this.ctx.currentTime, 0.1);
+    if (this.ctx && this.running)
+      this.master.gain.setTargetAtTime(this.muted ? 0 : this.volume, this.ctx.currentTime, 0.1);
   },
 
   setMuted(muted) {
     this.muted = Boolean(muted);
-    if (this.ctx) this.master.gain.setTargetAtTime(this.muted ? 0 : this.volume, this.ctx.currentTime, 0.1);
+    if (this.ctx && this.running)
+      this.master.gain.setTargetAtTime(this.muted ? 0 : this.volume, this.ctx.currentTime, 0.1);
   },
 
   /** The chat seeds the music; changing chats reseeds the next phrase. */

@@ -334,6 +334,41 @@ test("music played again after stop() waits for the next tap", async () => {
   assert.equal(page.listenerCount(), 0, "a running context binds no listeners");
 });
 
+test("volume and mute changes keep stopped music silent until it plays again", () => {
+  const page = fakePage();
+  const { PM: pm } = load(page.globals);
+  pm.Synth.play({ mood: "battle" });
+  const targets = [];
+  pm.Synth.master.gain.setTargetAtTime = (value) => targets.push(value);
+  pm.Synth.stop();
+  targets.length = 0;
+  pm.Synth.setVolume(0.9);
+  pm.Synth.setMuted(false);
+  assert.deepEqual(targets, [], "the fade to silence keeps going");
+  pm.Synth.play({ mood: "battle" });
+  assert.equal(targets.at(-1), 0.9, "playing again brings back the volume set while stopped");
+});
+
+test("a new intent drops the timbre the scheduler queued under the old one", () => {
+  const page = fakePage();
+  const { PM: pm } = load(page.globals);
+  pm.Synth.play({ mood: "calm" });
+  const synth = pm.Synth;
+  const cancelled = [];
+  for (const [name, param] of [
+    ["cutoff", synth.padFilter.frequency],
+    ["wet", synth.wet.gain],
+    ["pad", synth.padBus.gain],
+  ]) {
+    param.cancelScheduledValues = (time) => cancelled.push(`${name}@${time}`);
+  }
+  synth.ctx.currentTime = 3;
+  synth.pump();
+  assert.deepEqual(cancelled, [], "the scheduler's own downbeats keep their queued targets");
+  synth.play({ mood: "battle" });
+  assert.deepEqual(cancelled, ["cutoff@3", "wet@3", "pad@3"]);
+});
+
 test("a stalled scheduler does not schedule notes in the past", () => {
   const page = fakePage();
   const { PM: pm } = load(page.globals);
