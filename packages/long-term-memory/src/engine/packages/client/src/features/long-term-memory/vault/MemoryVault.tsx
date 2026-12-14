@@ -118,7 +118,7 @@ import { MemoryAvailabilityWorkbench } from "./MemoryAvailabilityWorkbench";
 import { BulkAvailabilityWorkbench } from "./BulkAvailabilityWorkbench";
 import { useVaultBackup } from "./useVaultBackup";
 import { useVaultFix } from "./useVaultFix";
-import { TidyDialog, type LtmAiCheckKind } from "../onboarding/TidyWithAi";
+import { TidyDialog, type LtmAiCheckFilter, type LtmAiCheckKind } from "../onboarding/TidyWithAi";
 import { FindStoryDatesDialog } from "../onboarding/FindStoryDates";
 import { StoryDateLine } from "./StoryDateLine";
 import { formatAge } from "../settings/debug-activity";
@@ -1613,6 +1613,23 @@ export default function MemoryVault({
     const viewed = new Set([target?.id, secondaryTarget?.id].filter((id) => id && id !== "all"));
     return entries.filter((entry) => !viewed.has(`${entry.kind}:${entry.id}`)).map((entry) => entry.label);
   };
+  // Tidy with AI follows the place picker when it names one chat (a chat with branches is a group: entry): it reads
+  // the memories that list's scope matches, and names each suggestion's availability as the rows do (without hiding
+  // the viewed place, since the suggestions differ).
+  const tidyScope = target && /^(chat|group):/u.test(target.id) ? (notesScope ?? target.scope) : undefined;
+  const tidyFilter: LtmAiCheckFilter | undefined =
+    target && tidyScope
+      ? {
+          scope: tidyScope,
+          label: targetDisplayLabel(target),
+          placeLabel: (scope) =>
+            hasExplicitScope(scope)
+              ? availabilityEntries(scope, pickerTargets, unavailablePlaceLabels, availabilityTargets.chats)
+                  .map((entry) => entry.label)
+                  .join(", ")
+              : localizeUi("ui.longTermMemory.memoryvault.availableEverywhere"),
+        }
+      : undefined;
   // The age sits on the title line; its tooltip is "Updated" and the full date and time.
   const rowUpdated = (note: LtmNote) => formatAge(note.updatedAt, locale, Date.now()) || undefined;
   const rowUpdatedTitle = (note: LtmNote) =>
@@ -3055,7 +3072,13 @@ export default function MemoryVault({
             </Button>
           </div>
         ) : null}
-        {aiCheck ? <TidyDialog kind={aiCheck} onClose={() => setAiCheck(null)} /> : null}
+        {aiCheck ? (
+          <TidyDialog
+            kind={aiCheck}
+            onClose={() => setAiCheck(null)}
+            filter={aiCheck === "tidy" ? tidyFilter : undefined}
+          />
+        ) : null}
         {storyDatesOpen ? <FindStoryDatesDialog onClose={() => setStoryDatesOpen(false)} /> : null}
         {backup.panel}
         {fix}

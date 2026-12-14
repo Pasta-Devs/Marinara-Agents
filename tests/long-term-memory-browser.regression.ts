@@ -579,7 +579,8 @@ async function main() {
       let linksScopeReply: { status: number; body: unknown } = { status: 200, body: {} };
       let peopleScopeReply: { status: number; body: unknown } = { status: 200, body: {} };
       let holdTidyPreview: Promise<void> | null = null;
-      const tidyApplyBodies: Array<{ noteIds: string[] }> = [];
+      const tidyApplyBodies: Array<{ noteIds: string[]; scope?: unknown }> = [];
+      const tidyScopeQueries: string[] = [];
       // Link older relationships: the same, for its own two routes.
       let linksPreviewReply: { status: number; body: unknown } = { status: 200, body: {} };
       let linksPreviewRequests = 0;
@@ -744,8 +745,10 @@ async function main() {
         }
         if (request.method === "GET" && url.pathname.endsWith("/integrity"))
           return send(200, { health: "healthy", ok: true, noteCount: 3, issues: [] });
-        if (request.method === "GET" && url.pathname.endsWith("/tidy/scope"))
+        if (request.method === "GET" && url.pathname.endsWith("/tidy/scope")) {
+          tidyScopeQueries.push(url.searchParams.get("scope") ?? "");
           return send(tidyScopeReply.status, tidyScopeReply.body);
+        }
         if (request.method === "GET" && url.pathname.endsWith("/links/scope"))
           return send(linksScopeReply.status, linksScopeReply.body);
         if (request.method === "GET" && url.pathname.endsWith("/people/scope"))
@@ -761,7 +764,10 @@ async function main() {
         if (request.method === "POST" && url.pathname.endsWith("/tidy/apply")) {
           const chunks: Buffer[] = [];
           for await (const chunk of request) chunks.push(Buffer.from(chunk));
-          const body = JSON.parse(Buffer.concat(chunks).toString("utf8") || "{}") as { noteIds: string[] };
+          const body = JSON.parse(Buffer.concat(chunks).toString("utf8") || "{}") as {
+            noteIds: string[];
+            scope?: unknown;
+          };
           tidyApplyBodies.push(body);
           return send(200, { archived: body.noteIds, skipped: [], rebuild: null });
         }
@@ -6958,6 +6964,108 @@ async function main() {
         assert.equal(await groupCapWithMore.count(), 0);
         assert.equal(await groupCapWith.locator('[data-ltm-scope-option="chat:cap-chat-100"]').count(), 1);
         await groupCapPage.close();
+      }
+      // #2734: with the place picker on one chat, Tidy with AI checks that chat's list. The count line names the chat,
+      // the scope read, the preview and the apply all carry the list's scope, and when the suggestions sit in more
+      // than one availability each names its own as the Vault rows do. A chat with branches is one Chats entry too.
+      {
+        const chatScope = { chatId: "desktop-chat", chatIds: ["desktop-chat"] };
+        const tidyChatPage = await browserContext.newPage();
+        tidyScopeQueries.length = 0;
+        tidyScopeReply = { status: 200, body: { count: 2, connectionId: "conn-missing", model: "fictional-model-1" } };
+        await tidyChatPage.goto(`http://127.0.0.1:${address.port}/`);
+        await tidyChatPage.evaluate(() => customElements.whenDefined("marinara-capability-long-term-memory"));
+        await tidyChatPage.evaluate(`(() => {
+          const element = document.createElement("marinara-capability-long-term-memory");
+          element.setAttribute("view", "detail");
+          element.capabilityProps = {
+            chatId: "desktop-chat",
+            chatName: "desktop chat",
+            chatMode: "conversation",
+            enabledForChat: true,
+            confirmAction: () => true,
+          };
+          document.body.append(element);
+        })()`);
+        await tidyChatPage.locator('[data-ltm-navigation="desktop"] [data-ltm-destination="vault"]').click();
+        const openTidy = async () => {
+          await tidyChatPage.locator("[data-ltm-vault-more]").click();
+          await tidyChatPage.locator("[data-ltm-vault-tidy]").click();
+          await tidyChatPage.locator('[data-ltm-tidy-state="confirm"]').waitFor();
+        };
+        // The Vault opens on the current chat.
+        await openTidy();
+        const tidyChatScope = tidyChatPage.locator("[data-ltm-tidy-scope]");
+        await tidyChatScope.getByText(/Checks 2 memories in desktop chat\./u).waitFor();
+        assert.deepEqual(
+          tidyScopeQueries.map((query) => JSON.parse(query)),
+          [chatScope],
+          "the scope read carries the list's scope",
+        );
+        const previewsBefore = tidyPreviewBodies.length;
+        const chatSuggestion = (id: string, scope: unknown) => ({
+          reason: "duplicate",
+          keep: { id: `${id}-keep`, title: `${id} kept` },
+          archive: [{ id, title: `${id} copy` }],
+          scope,
+        });
+        tidyPreviewReply = {
+          status: 200,
+          body: {
+            total: 2,
+            checked: 2,
+            truncated: false,
+            failedChunks: 0,
+            suggestions: [
+              chatSuggestion("tidy-chat-1", chatScope),
+              chatSuggestion("tidy-chat-2", { chatId: "desktop-chat", chatIds: ["desktop-chat", "memory-chat"] }),
+            ],
+          },
+        };
+        await tidyChatPage.locator("[data-ltm-tidy-start]").click();
+        await tidyChatPage.locator('[data-ltm-tidy-state="results"]').waitFor();
+        assert.deepEqual(JSON.parse(tidyPreviewBodies.at(-1) ?? ""), { scope: chatScope });
+        assert.equal(tidyPreviewBodies.length, previewsBefore + 1);
+        const places = await tidyChatPage.locator("[data-ltm-tidy-place]").allInnerTexts();
+        assert.equal(places.length, 2, "each suggestion names its availability");
+        assert.ok(places[0] && !places[0].includes(","), `one place: ${places[0]}`);
+        assert.ok(places[1]?.startsWith(`${places[0]}, `), `the same place first: ${places[1]}`);
+        assert.match(places[1]!, /Member Final Branch/u);
+        tidyApplyBodies.length = 0;
+        await tidyChatPage.locator("[data-ltm-tidy-apply]").click();
+        await tidyChatPage.locator('[data-ltm-tidy-state="done"]').waitFor();
+        assert.deepEqual(tidyApplyBodies, [{ noteIds: ["tidy-chat-1", "tidy-chat-2"], scope: chatScope }]);
+        tidyApplyBodies.length = 0;
+        await tidyChatPage.locator('[data-ltm-tidy-state="done"] [data-ltm-tidy-focus]').click();
+        await tidyChatPage.locator("[data-ltm-tidy-dialog]").waitFor({ state: "detached" });
+        // A chat with branches: the scope is the list's (every branch), and one availability needs no names.
+        const tidyChatPicker = tidyChatPage.locator('[data-ltm-scope-picker="vault"]');
+        await tidyChatPicker.locator("[data-ltm-scope-picker-trigger]").click();
+        await tidyChatPicker.locator('[data-ltm-scope-tab="chat"]').click();
+        await tidyChatPicker.locator('[data-ltm-scope-option="group:conversation-a"]').click();
+        tidyScopeQueries.length = 0;
+        await openTidy();
+        await tidyChatScope.getByText(/Checks 2 memories in Conversation A/u).waitFor();
+        const groupScope = JSON.parse(tidyScopeQueries.at(-1) ?? "{}") as { groupId?: string; chatIds?: string[] };
+        assert.equal(groupScope.groupId, "conversation-a");
+        assert.deepEqual(groupScope.chatIds, ["memory-chat", "memory-conversation-branch"]);
+        tidyPreviewReply = {
+          status: 200,
+          body: {
+            total: 2,
+            checked: 2,
+            truncated: false,
+            failedChunks: 0,
+            suggestions: [chatSuggestion("tidy-chat-3", groupScope), chatSuggestion("tidy-chat-4", groupScope)],
+          },
+        };
+        await tidyChatPage.locator("[data-ltm-tidy-start]").click();
+        await tidyChatPage.locator('[data-ltm-tidy-state="results"]').waitFor();
+        assert.deepEqual(JSON.parse(tidyPreviewBodies.at(-1) ?? "").scope, groupScope);
+        assert.equal(await tidyChatPage.locator("[data-ltm-tidy-place]").count(), 0, "one availability needs no names");
+        await tidyChatPage.close();
+        tidyPreviewReply = { status: 200, body: {} };
+        tidyScopeReply = { status: 200, body: {} };
       }
       // #1376: "Reset to defaults" (beside the Memory Settings reassurance) reloads the forms. The Troubleshooting
       // section stays mounted and its Delete button stays locked until the settings refetch resolves.

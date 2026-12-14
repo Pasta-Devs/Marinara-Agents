@@ -4,11 +4,15 @@ import {
   ltmTidyReasonSchema,
   LTM_TIDY_APPLY_MAX_NOTES,
   type LtmNote,
+  type LtmScope,
   type LtmTidyApplyResponse,
   type LtmTidyPreviewResponse,
   type LtmTidySuggestion,
 } from "../../../../../shared/src/features/agents/long-term-memory/schema.js";
-import { normalizeLtmScope } from "../../../../../shared/src/features/agents/long-term-memory/scope.js";
+import {
+  matchesLtmScope,
+  normalizeLtmScope,
+} from "../../../../../shared/src/features/agents/long-term-memory/scope.js";
 import { logger, type PackageLanguageModel } from "../package-runtime.js";
 import type { LongTermMemoryStorage } from "../persistence/storage.js";
 import { withLtmVaultLock } from "../persistence/vault-lock.js";
@@ -105,9 +109,18 @@ function chunkGroup(group: TidyMemory[]) {
   return chunks.filter((chunk) => chunk.length >= 2);
 }
 
-type TidyChunk = { key: string; memories: TidyMemory[] };
+/** `scope` is where every memory of the chunk is available; they share it, since a chunk holds one group. */
+type TidyChunk = { key: string; scope: LtmScope; memories: TidyMemory[] };
 
-function parseSuggestions(content: string, chunk: TidyMemory[]): LtmTidySuggestion[] | null {
+/**
+ * Whether a memory is in the Vault list a Tidy run was started from: the list's own filter, without memories
+ * available everywhere. With no scope the run covers the whole vault.
+ */
+function inTidyScope(note: LtmNote, scope: LtmScope | undefined) {
+  return scope === undefined || matchesLtmScope(note, { scope, includeGlobal: false });
+}
+
+function parseSuggestions(content: string, chunk: TidyMemory[], scope: LtmScope): LtmTidySuggestion[] | null {
   const text = content.trim();
   const fenced = text.match(/```(?:json)?\s*([\s\S]*?)\s*```/i)?.[1];
   let reply;
@@ -141,6 +154,7 @@ function parseSuggestions(content: string, chunk: TidyMemory[]): LtmTidySuggesti
       reason,
       keep: keep ? { id: keep.id, title: keep.title } : null,
       archive: fresh.map((memory) => ({ id: memory.id, title: memory.title })),
+      scope,
     });
   }
   return suggestions;
@@ -172,28 +186,33 @@ export function defaultComplete(languageModel: PackageLanguageModel): LtmTidyCom
  * `after`, only the memories after that position are planned; a group split by a batch boundary continues from its
  * next memory, and the memories before and after the boundary are not compared with each other.
  */
-async function planLtmTidy(storage: LongTermMemoryStorage, after?: string) {
+async function planLtmTidy(storage: LongTermMemoryStorage, after?: string, scope?: LtmScope) {
   // Source records are not memories, and an archived note is already tidy. Nothing else is held back: the Vault
   // has no profile-style note type, so character and relationship memories are compared like the rest.
   const eligible = (await storage.listNotes({ skipInvalid: true })).filter(
-    (note) => note.type !== "source" && note.status !== "archived",
+    (note) => note.type !== "source" && note.status !== "archived" && inTidyScope(note, scope),
   );
-  const groups = new Map<string, TidyMemory[]>();
+  const groups = new Map<string, { scope: LtmScope; memories: TidyMemory[] }>();
   for (const note of [...eligible].sort((a, b) => byPlan(a.id, b.id))) {
     const key = groupKey(note);
-    if (after === undefined || planPosition(key, note.id) > after)
-      groups.set(key, [...(groups.get(key) ?? []), toMemory(note)]);
+    if (after !== undefined && planPosition(key, note.id) <= after) continue;
+    const group = groups.get(key) ?? { scope: normalizeLtmScope(note.scope), memories: [] };
+    group.memories.push(toMemory(note));
+    groups.set(key, group);
   }
   const chunks: TidyChunk[] = [...groups.entries()]
-    .filter(([, group]) => group.length >= 2)
+    .filter(([, group]) => group.memories.length >= 2)
     .sort((a, b) => byPlan(a[0], b[0]))
-    .flatMap(([key, group]) => chunkGroup(group).map((memories) => ({ key, memories })));
+    .flatMap(([key, group]) => chunkGroup(group.memories).map((memories) => ({ key, scope: group.scope, memories })));
   return { eligible, chunks };
 }
 
-/** How many memories a Tidy check would read if every model call succeeded. Reads notes only; the model is not called. */
-export async function scopeLtmTidy(options: { storage: LongTermMemoryStorage }) {
-  const { chunks } = await planLtmTidy(options.storage);
+/**
+ * How many memories a Tidy check would read if every model call succeeded. Reads notes only; the model is not called.
+ * `scope` is the Vault list's filter when it shows one chat; without it the whole vault is counted.
+ */
+export async function scopeLtmTidy(options: { storage: LongTermMemoryStorage; scope?: LtmScope }) {
+  const { chunks } = await planLtmTidy(options.storage, undefined, options.scope);
   return { count: chunks.slice(0, MAX_CHUNKS).reduce((sum, chunk) => sum + chunk.memories.length, 0) };
 }
 
@@ -205,15 +224,17 @@ export async function previewLtmTidy(options: {
   complete?: LtmTidyComplete;
   /** Position to carry on after; a check cut short at the call limit returns it as `next`. */
   after?: string;
+  /** Only memories in this Vault list filter are read (see scopeLtmTidy). */
+  scope?: LtmScope;
 }): Promise<LtmTidyPreviewResponse> {
   const { root, languageModel, signal } = options;
   const complete = options.complete ?? defaultComplete(languageModel);
-  const { eligible, chunks } = await planLtmTidy(options.storage, options.after);
+  const { eligible, chunks } = await planLtmTidy(options.storage, options.after, options.scope);
   const { processed, next } = takeBatch(chunks, (chunk) => planPosition(chunk.key, chunk.memories.at(-1)!.id));
   const suggestions: LtmTidySuggestion[] = [];
   let checked = 0;
   let failedChunks = 0;
-  for (const { memories: chunk } of processed) {
+  for (const { memories: chunk, scope } of processed) {
     signal?.throwIfAborted();
     const messages: TidyMessage[] = [
       { role: "system", content: TIDY_SYSTEM_PROMPT },
@@ -229,7 +250,7 @@ export async function previewLtmTidy(options: {
     };
     try {
       const content = await complete(messages, { signal });
-      const found = parseSuggestions(content, chunk);
+      const found = parseSuggestions(content, chunk, scope);
       const counts = { memories: chunk.length, responseChars: content.length, suggestions: found?.length ?? 0 };
       if (!found) {
         failedChunks += 1;
@@ -274,11 +295,15 @@ export async function previewLtmTidy(options: {
   });
 }
 
-/** Archives each memory like DELETE /notes/:id, then rebuilds the recall index once. */
+/**
+ * Archives each memory like DELETE /notes/:id, then rebuilds the recall index once. With `scope`, a memory outside
+ * that Vault list filter is skipped, so a run started for one chat never archives another chat's memories.
+ */
 export async function applyLtmTidy(options: {
   root: string;
   storage: LongTermMemoryStorage;
   noteIds: string[];
+  scope?: LtmScope;
   rebuild?: () => ReturnType<typeof rebuildAfterMutation>;
 }): Promise<LtmTidyApplyResponse> {
   const { root, storage } = options;
@@ -288,7 +313,7 @@ export async function applyLtmTidy(options: {
     for (const id of [...new Set(options.noteIds)].slice(0, LTM_TIDY_APPLY_MAX_NOTES)) {
       const note = await storage.getNote(id);
       // Archiving a source record would also archive every memory extracted from it, which tidy never proposes.
-      if (!note || note.status === "archived" || note.type === "source") {
+      if (!note || note.status === "archived" || note.type === "source" || !inTidyScope(note, options.scope)) {
         skipped.push(id);
         continue;
       }

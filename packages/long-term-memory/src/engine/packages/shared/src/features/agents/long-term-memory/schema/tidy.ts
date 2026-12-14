@@ -1,5 +1,11 @@
 import { z } from "zod";
-import { ltmIsoTimestampSchema, ltmNoteIdSchema, ltmStoryTimeJumpSchema, ltmStoryTimeSchema } from "./primitives.js";
+import {
+  ltmIsoTimestampSchema,
+  ltmNoteIdSchema,
+  ltmScopeSchema,
+  ltmStoryTimeJumpSchema,
+  ltmStoryTimeSchema,
+} from "./primitives.js";
 
 /** One Tidy with AI apply archives at most this many memories (the same cap as other bulk note requests). */
 export const LTM_TIDY_APPLY_MAX_NOTES = 500;
@@ -9,6 +15,20 @@ export const LTM_TIDY_APPLY_MAX_NOTES = 500;
  * check's order. Only memories after it are read, so the vault changing between batches cannot skip or repeat any.
  */
 export const ltmAiCheckPreviewRequestSchema = z.object({ after: z.string().optional() }).strict();
+
+/**
+ * Tidy's preview also takes `scope`: the Vault list's filter when the list shows one chat. Only memories that list
+ * shows (without those available everywhere) are checked. Without it the whole vault is.
+ */
+/** A Tidy filter names at least one place: an empty scope would mean "every memory not available everywhere". */
+export const ltmTidyScopeSchema = ltmScopeSchema.refine(
+  (scope) => Object.values(scope).some((value) => (Array.isArray(value) ? value.length > 0 : Boolean(value))),
+  { message: "scope must name at least one place." },
+);
+
+export const ltmTidyPreviewRequestSchema = ltmAiCheckPreviewRequestSchema.extend({
+  scope: ltmTidyScopeSchema.optional(),
+});
 
 export const ltmTidyReasonSchema = z.enum(["duplicate", "covered", "placeholder"]);
 
@@ -20,6 +40,8 @@ export const ltmTidySuggestionSchema = z
     /** The memory that stays. Null for a placeholder, which has nothing to stay for. */
     keep: ltmTidyMemoryRefSchema.nullable(),
     archive: z.array(ltmTidyMemoryRefSchema).min(1).max(LTM_TIDY_APPLY_MAX_NOTES),
+    /** Where the suggestion's memories are available; every memory in one suggestion shares it. */
+    scope: ltmScopeSchema.optional(),
   })
   .strict();
 
@@ -46,6 +68,8 @@ export const ltmTidyApplyRequestSchema = z
       .min(1)
       .max(LTM_TIDY_APPLY_MAX_NOTES)
       .refine((ids) => new Set(ids).size === ids.length, { message: "Memory ids must be unique." }),
+    /** The preview's `scope`. A memory outside it is skipped, not archived. */
+    scope: ltmTidyScopeSchema.optional(),
   })
   .strict();
 

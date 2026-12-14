@@ -738,6 +738,24 @@ async function main(routeScenario: RouteScenario) {
           payload: { rows: [] },
         });
         assert.equal(badApply.statusCode, 400, badApply.body);
+        // Tidy's count takes the Vault list's scope as JSON in the query; anything else in it is refused.
+        const tidyScopeUrl = (scope: string) => `/api/long-term-memory/tidy/scope?${new URLSearchParams({ scope })}`;
+        const tidyChatScope = await app.inject({
+          method: "GET",
+          url: tidyScopeUrl(JSON.stringify({ chatId: "chat-a", chatIds: ["chat-a"] })),
+          headers,
+        });
+        assert.equal(tidyChatScope.statusCode, 200, tidyChatScope.body);
+        assert.equal(typeof tidyChatScope.json().count, "number");
+        for (const bad of [
+          "not json",
+          JSON.stringify({ chatIds: "chat-a" }),
+          JSON.stringify({ chat: "chat-a" }),
+          "{}",
+        ]) {
+          const refused = await app.inject({ method: "GET", url: tidyScopeUrl(bad), headers });
+          assert.equal(refused.statusCode, 400, refused.body);
+        }
         // Preview needs a model connection; without one it says so and calls nothing.
         const callsBeforePreview = modelCalls;
         noModelConnection = true;

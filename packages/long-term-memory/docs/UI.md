@@ -212,7 +212,13 @@ current and incoming counts, then Replace with this backup asks the host "Replac
 replaces the whole vault and the settings, so it drops the open draft and the selection and refetches everything
 (Memory Settings refills its forms when it opens). Their results are toasts; the Restore preview stays in the panel.
 The same menu holds Tidy with AI, Link memories, People and Find story dates (`onboarding/FindStoryDates.tsx`,
-`data-ltm-vault-story-dates`). Find story dates opens a dialog like Tidy with AI's. It shows the connection it will use
+`data-ltm-vault-story-dates`). When the place picker shows one chat (a chat with branches counts as one), Tidy with
+AI, from this menu or from the Fix panel, checks only the memories whose availability matches that list's place. It
+leaves out memories available everywhere and those the list borrows from other branches, and no other filter applies.
+Its count line names the chat ("Checks 40 memories in Rika's story."), and Apply skips a memory outside that place.
+When the suggestions sit in more than one availability, each names its own beside the reason (`data-ltm-tidy-place`),
+worded as the Vault rows word it. Choose All memories to tidy the whole vault.
+Find story dates opens a dialog like Tidy with AI's. It shows the connection it will use
 and how many chat pieces are not checked yet (a chat summary counts and is listed as a piece). Start reads one batch. Each row names its piece, then
 `date · where from · "quote"`, and each time jump reads `"quote" → +3 weeks → Day 23 · Friday`, with "(implied)" for a
 new morning the text implies. Leave out drops a row from the save, and a folded list shows what the checks dropped, with

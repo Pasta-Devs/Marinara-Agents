@@ -8,11 +8,12 @@ import type {
   LtmTidyApplyResponse,
   LtmTidyPreviewResponse,
   LtmAiCheckScopeResponse,
+  LtmScope,
 } from "../../../../../shared/src/features/agents/long-term-memory/schema.js";
 import { errorMessage, invalidateLtmQueries, queryKeys, request } from "../api";
 import { connectionLabel, languageConnectionsQueryOptions } from "../language-connections";
 import { selectLtmPluralForm, useLtmTranslation } from "../localization";
-import { Button, ModalDialog, Spinner, StatusSurface, lockedActionProps } from "../shared-controls";
+import { Button, Chip, ModalDialog, Spinner, StatusSurface, lockedActionProps } from "../shared-controls";
 import { sourceCheckboxClass } from "../sources/source-shared";
 
 type Phase = "confirm" | "checking" | "results" | "empty" | "error" | "done";
@@ -21,7 +22,8 @@ type Phase = "confirm" | "checking" | "results" | "empty" | "error" | "done";
 export type LtmAiCheckKind = "tidy" | "links" | "people";
 
 type CheckItem = { id: string; label: string };
-type CheckRow = { heading: string; keepLine: string | null; marker: string; items: CheckItem[] };
+/** `place` is where the row's memories are available, worded as the Vault words it; set only by Tidy. */
+type CheckRow = { heading: string; keepLine: string | null; marker: string; items: CheckItem[]; place?: string };
 type CheckPreview = {
   checked: number;
   total: number;
@@ -32,6 +34,12 @@ type CheckPreview = {
   rows: CheckRow[];
 };
 type CheckTranslate = (key: string, values?: Record<string, string | number>) => string;
+
+/**
+ * The Vault list a check was opened from, when that list shows one chat. Tidy then reads only the memories the list
+ * shows. `label` names the chat, and `placeLabel` words an availability as the Vault's rows do.
+ */
+export type LtmAiCheckFilter = { scope: LtmScope; label: string; placeLabel: (scope: LtmScope) => string };
 
 type CheckConfig = {
   /** Read-only: how many memories the check will read and which connection it will use. */
@@ -54,7 +62,11 @@ type CheckConfig = {
   hintKey: string | null;
   /** Rows start ticked, except for checks whose changes are harder to undo. */
   tickAll: boolean;
-  preview: (response: never, translate: CheckTranslate) => CheckPreview;
+  preview: (
+    response: never,
+    translate: CheckTranslate,
+    placeLabel: ((scope: LtmScope) => string) | undefined,
+  ) => CheckPreview;
   /** The request body for the ticked item ids. */
   body: (ids: string[]) => unknown;
   /** How many changes the apply response reports. */
@@ -96,7 +108,7 @@ const CHECKS: Record<LtmAiCheckKind, CheckConfig> = {
     doneOtherKey: "ui.longTermMemory.memoryvault.archiveSuccessOther",
     hintKey: "ui.longTermMemory.tidy.restoreHint",
     tickAll: true,
-    preview: (response: LtmTidyPreviewResponse, translate) => ({
+    preview: (response: LtmTidyPreviewResponse, translate, placeLabel) => ({
       checked: response.checked,
       total: response.total,
       truncated: response.truncated,
@@ -107,6 +119,7 @@ const CHECKS: Record<LtmAiCheckKind, CheckConfig> = {
         keepLine: suggestion.keep ? translate("ui.longTermMemory.tidy.keeps", { title: suggestion.keep.title }) : null,
         marker: suggestion.reason,
         items: suggestion.archive.map((memory) => ({ id: memory.id, label: memory.title })),
+        place: suggestion.scope && placeLabel ? placeLabel(suggestion.scope) : undefined,
       })),
     }),
     body: (ids) => ({ noteIds: ids }),
@@ -221,8 +234,19 @@ const CHECKS: Record<LtmAiCheckKind, CheckConfig> = {
  * extraction model reads the memories, and only the rows the user ticks are changed. Nothing is sent until Start; the
  * view lives inside whatever dialog or page renders it.
  */
-export function TidyWithAi({ kind = "tidy", onBack }: { kind?: LtmAiCheckKind; onBack: () => void }) {
+export function TidyWithAi({
+  kind = "tidy",
+  onBack,
+  filter,
+}: {
+  kind?: LtmAiCheckKind;
+  onBack: () => void;
+  /** Only Tidy takes a filter; the other checks always read the whole vault. */
+  filter?: LtmAiCheckFilter;
+}) {
   const check = CHECKS[kind];
+  const listScope = kind === "tidy" ? filter?.scope : undefined;
+  const scopeJson = listScope ? JSON.stringify(listScope) : undefined;
   const { t: localizeUi, locale } = useLtmTranslation();
   const queryClient = useQueryClient();
   const [phase, setPhase] = useState<Phase>("confirm");
@@ -238,8 +262,11 @@ export function TidyWithAi({ kind = "tidy", onBack }: { kind?: LtmAiCheckKind; o
   // What Start will read and with which connection, fetched when the confirm view shows. A failed read shows nothing
   // extra: Start still works and reports a missing connection itself.
   const scope = useQuery({
-    queryKey: [...queryKeys.root, "ai-check-scope", kind],
-    queryFn: () => request<LtmAiCheckScopeResponse>(check.scopePath),
+    queryKey: [...queryKeys.root, "ai-check-scope", kind, scopeJson ?? null],
+    queryFn: () =>
+      request<LtmAiCheckScopeResponse>(
+        scopeJson ? `${check.scopePath}?${new URLSearchParams({ scope: scopeJson })}` : check.scopePath,
+      ),
     enabled: phase === "confirm",
     retry: false,
     gcTime: 0,
@@ -266,11 +293,15 @@ export function TidyWithAi({ kind = "tidy", onBack }: { kind?: LtmAiCheckKind; o
       const response = await request<never>(
         check.previewPath,
         "POST",
-        after === undefined ? undefined : { after },
+        after === undefined && !listScope
+          ? undefined
+          : { ...(after === undefined ? {} : { after }), ...(listScope ? { scope: listScope } : {}) },
         current.signal,
       );
       if (current.signal.aborted) return;
-      const next = check.preview(response, localizeUi);
+      const next = check.preview(response, localizeUi, filter?.placeLabel);
+      // A place is shown only when the suggestions are in more than one.
+      if (new Set(next.rows.map((row) => row.place)).size < 2) for (const row of next.rows) delete row.place;
       setPreview(next);
       setTicked(new Set(check.tickAll ? next.rows.flatMap((row) => row.items.map((item) => item.id)) : []));
       setPhase(next.rows.length ? "results" : "empty");
@@ -289,7 +320,8 @@ export function TidyWithAi({ kind = "tidy", onBack }: { kind?: LtmAiCheckKind; o
     setSaving(true);
     setMessage("");
     try {
-      const response = await request<never>(check.applyPath, "POST", check.body([...ticked]));
+      const body = check.body([...ticked]) as Record<string, unknown>;
+      const response = await request<never>(check.applyPath, "POST", listScope ? { ...body, scope: listScope } : body);
       setChangedCount(check.changed(response));
       setPhase("done");
       await invalidateLtmQueries(queryClient, [...check.queries]);
@@ -306,8 +338,8 @@ export function TidyWithAi({ kind = "tidy", onBack }: { kind?: LtmAiCheckKind; o
       return next;
     });
 
-  const plural = (count: number, one: string, other: string) =>
-    localizeUi(selectLtmPluralForm(locale, count) === "one" ? one : other, { count });
+  const plural = (count: number, one: string, other: string, values?: Record<string, string>) =>
+    localizeUi(selectLtmPluralForm(locale, count) === "one" ? one : other, { ...values, count });
   // Wait for the connection list before naming a connection, so the line does not change its words once it shows.
   const scopeReady = scope.data && (scopeConnectionId === null || !connections.isPending);
   const scopeConnection = scopeConnectionId
@@ -317,7 +349,11 @@ export function TidyWithAi({ kind = "tidy", onBack }: { kind?: LtmAiCheckKind; o
   const scopeLine = scopeReady
     ? [
         scopeName ? localizeUi("ui.longTermMemory.tidy.scopeUses", { connection: scopeName }) : null,
-        plural(scope.data.count, check.scopeOneKey, check.scopeOtherKey),
+        listScope
+          ? plural(scope.data.count, "ui.longTermMemory.tidy.scopeChatOne", "ui.longTermMemory.tidy.scopeChatOther", {
+              chat: filter!.label,
+            })
+          : plural(scope.data.count, check.scopeOneKey, check.scopeOtherKey),
       ]
         .filter(Boolean)
         .join(" ")
@@ -384,7 +420,16 @@ export function TidyWithAi({ kind = "tidy", onBack }: { kind?: LtmAiCheckKind; o
           <ul data-ltm-tidy-list className="space-y-3 overflow-y-auto" style={{ maxHeight: "min(20rem, 40vh)" }}>
             {preview.rows.map((row, index) => (
               <li key={index} data-ltm-tidy-suggestion={row.marker} className="space-y-1">
-                <p className="text-xs font-semibold text-[var(--marinara-editor-accent)]">{row.heading}</p>
+                {row.place ? (
+                  <p className="flex flex-wrap items-center gap-2">
+                    <span className="text-xs font-semibold text-[var(--marinara-editor-accent)]">{row.heading}</span>
+                    <Chip tone="muted" data-ltm-tidy-place>
+                      {row.place}
+                    </Chip>
+                  </p>
+                ) : (
+                  <p className="text-xs font-semibold text-[var(--marinara-editor-accent)]">{row.heading}</p>
+                )}
                 {row.keepLine ? (
                   <p className="break-words text-xs text-[var(--muted-foreground)]">{row.keepLine}</p>
                 ) : null}
@@ -459,7 +504,15 @@ export function TidyWithAi({ kind = "tidy", onBack }: { kind?: LtmAiCheckKind; o
 }
 
 /** An AI check as a dialog of its own, for the Memory Vault. */
-export function TidyDialog({ kind = "tidy", onClose }: { kind?: LtmAiCheckKind; onClose: () => void }) {
+export function TidyDialog({
+  kind = "tidy",
+  onClose,
+  filter,
+}: {
+  kind?: LtmAiCheckKind;
+  onClose: () => void;
+  filter?: LtmAiCheckFilter;
+}) {
   const check = CHECKS[kind];
   const { t: localizeUi } = useLtmTranslation();
   const titleId = useId();
@@ -480,7 +533,7 @@ export function TidyDialog({ kind = "tidy", onClose }: { kind?: LtmAiCheckKind; 
       <p id={descriptionId} className="text-sm text-[var(--muted-foreground)]">
         {localizeUi(check.textKey)}
       </p>
-      <TidyWithAi kind={kind} onBack={onClose} />
+      <TidyWithAi kind={kind} onBack={onClose} filter={filter} />
     </ModalDialog>
   );
 }

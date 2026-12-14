@@ -26,7 +26,9 @@ import {
   ltmStatusResponseSchema,
   ltmTidyApplyRequestSchema,
   ltmTidyApplyResponseSchema,
+  ltmTidyPreviewRequestSchema,
   ltmTidyPreviewResponseSchema,
+  ltmTidyScopeSchema,
   ltmStoryDatesApplyRequestSchema,
   ltmStoryDatesApplyResponseSchema,
   ltmStoryDatesPreviewResponseSchema,
@@ -93,6 +95,23 @@ const noteEventsQuery = z
   .object({
     noteId: ltmNoteIdSchema,
     limit: z.coerce.number().int().min(1).max(20).default(5),
+  })
+  .strict();
+// Tidy's count takes the preview's `scope` as JSON, since a GET has no body.
+const tidyScopeQuery = z
+  .object({
+    scope: z
+      .string()
+      .transform((raw, context) => {
+        try {
+          return JSON.parse(raw) as unknown;
+        } catch {
+          context.addIssue({ code: z.ZodIssueCode.custom, message: "scope must be JSON." });
+          return z.NEVER;
+        }
+      })
+      .pipe(ltmTidyScopeSchema)
+      .optional(),
   })
   .strict();
 const debugQuery = z
@@ -416,11 +435,11 @@ export function registerMaintenanceRoutes(app: FastifyInstance, runtime: LtmRout
     request.raw.once("aborted", abort);
     request.raw.once("close", close);
     try {
-      const cursor = ltmAiCheckPreviewRequestSchema.parse(request.body ?? {});
+      const body = ltmTidyPreviewRequestSchema.parse(request.body ?? {});
       const extractionConfig = await getLtmExtractionConfig(root);
       const languageModel = await resolvePackageLanguageModel({ connectionId: extractionConfig.connectionId });
       return ltmTidyPreviewResponseSchema.parse(
-        await previewLtmTidy({ root, storage, languageModel, signal: controller.signal, ...cursor }),
+        await previewLtmTidy({ root, storage, languageModel, signal: controller.signal, ...body }),
       );
     } catch (error) {
       const result = routeError(error, "Could not preview Tidy with AI");
@@ -430,10 +449,11 @@ export function registerMaintenanceRoutes(app: FastifyInstance, runtime: LtmRout
       request.raw.off("close", close);
     }
   });
-  app.get("/tidy/scope", async (_request, reply) => {
+  app.get("/tidy/scope", async (request, reply) => {
     try {
+      const { scope } = tidyScopeQuery.parse(request.query ?? {});
       return ltmAiCheckScopeResponseSchema.parse({
-        ...(await scopeLtmTidy({ storage })),
+        ...(await scopeLtmTidy({ storage, scope })),
         ...(await resolveAiCheckConnection(root)),
       });
     } catch (error) {
@@ -444,7 +464,9 @@ export function registerMaintenanceRoutes(app: FastifyInstance, runtime: LtmRout
   app.post<{ Body: unknown }>("/tidy/apply", { bodyLimit: MAINTENANCE_BODY_LIMIT_BYTES }, async (request, reply) => {
     try {
       const body = ltmTidyApplyRequestSchema.parse(request.body ?? {});
-      return ltmTidyApplyResponseSchema.parse(await applyLtmTidy({ root, storage, noteIds: body.noteIds }));
+      return ltmTidyApplyResponseSchema.parse(
+        await applyLtmTidy({ root, storage, noteIds: body.noteIds, scope: body.scope }),
+      );
     } catch (error) {
       const result = routeError(error, "Could not apply Tidy with AI");
       return reply.status(result.statusCode).send(result.body);

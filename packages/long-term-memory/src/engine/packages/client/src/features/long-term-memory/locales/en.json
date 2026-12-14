@@ -872,6 +872,8 @@
   "ui.longTermMemory.tidy.scopeUses": "Uses {{connection}}.",
   "ui.longTermMemory.tidy.scopeOne": "Checks {{count}} memory.",
   "ui.longTermMemory.tidy.scopeOther": "Checks {{count}} memories.",
+  "ui.longTermMemory.tidy.scopeChatOne": "Checks {{count}} memory in {{chat}}.",
+  "ui.longTermMemory.tidy.scopeChatOther": "Checks {{count}} memories in {{chat}}.",
   "ui.longTermMemory.tidy.empty": "Nothing to tidy.",
   "ui.longTermMemory.tidy.failed": "Tidy with AI could not finish. Try again.",
   "ui.longTermMemory.tidy.restoreHint": "To restore them, open the Vault and set Show to Archived.",
