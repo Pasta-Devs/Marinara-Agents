@@ -160,11 +160,14 @@ function parseSuggestions(content: string, chunk: TidyMemory[], scope: LtmScope)
   return suggestions;
 }
 
-export function defaultComplete(languageModel: PackageLanguageModel): LtmTidyComplete {
+export function defaultComplete(
+  languageModel: PackageLanguageModel,
+  maxOutputTokens = MAX_OUTPUT_TOKENS,
+): LtmTidyComplete {
   return async (messages, { signal }) => {
     const options = {
       temperature: 0,
-      maxTokens: Math.min(MAX_OUTPUT_TOKENS, languageModel.maxOutputTokens ?? MAX_OUTPUT_TOKENS),
+      maxTokens: Math.min(maxOutputTokens, languageModel.maxOutputTokens ?? maxOutputTokens),
       signal,
       responseFormat: { type: "json_object" },
     };

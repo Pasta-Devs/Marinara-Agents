@@ -11,6 +11,9 @@ async function main() {
   const { LongTermMemoryStorage } = await import(`${source}/persistence/storage.ts`);
   const { applyLtmTidy, previewLtmTidy, scopeLtmTidy } = await import(`${source}/maintenance/tidy.ts`);
   const { readLtmDebugLog } = await import(`${source}/maintenance/debug-log.ts`);
+  const { applyLtmSectionTidy, previewLtmSectionTidy } = await import(`${source}/maintenance/tidy-sections.ts`);
+  const { projectLtmDraftMutationGroup } = await import(`${source}/drafts/draft-projector.ts`);
+  const { LongTermMemoryDraftStore } = await import(`${source}/drafts/draft-store.ts`);
   const {
     LTM_TIDY_APPLY_MAX_NOTES,
     ltmAiCheckPreviewRequestSchema,
@@ -393,12 +396,290 @@ async function main() {
         "after an apply, the next batch reads exactly what the first did not",
       );
       assert.equal(seen.length, 4);
+
+      // Tidy sections: one character memory, rewritten so each fact appears once; nothing is written before apply.
+      const people = new LongTermMemoryStorage(join(dataDir, "people"));
+      await people.initializeLtmStore();
+      const mira = await people.createNote(
+        note("character", "Mira", "Mira is a sailor.", chatA, {
+          id: "char_0000a001",
+          sections: { identity: { text: "Mira is a sailor.", updatedAt: timestamp } },
+        }),
+      );
+      const hashOf = (digit: string) => digit.repeat(64);
+      // A chat piece's facts reach the memory as extraction does: a source-owned contribution per piece.
+      const extract = async (
+        pieceId: string,
+        hash: string,
+        sectionKey: string,
+        text: string,
+        kind: "append_section" | "update_section" | "create_note" = "append_section",
+      ) => {
+        const current = await people.getNote(mira.id);
+        const base = {
+          id: crypto.randomUUID(),
+          claimKind: "change",
+          risk: "low",
+          confidence: 0.8,
+          summary: "A fact about Mira.",
+          evidence: [`source_note:${pieceId}`],
+        };
+        const section = { text, updatedAt: timestamp };
+        const projected = projectLtmDraftMutationGroup({
+          existing: current,
+          mutations: [
+            kind === "append_section"
+              ? { ...base, kind, noteId: mira.id, sectionKey, text }
+              : kind === "update_section"
+                ? { ...base, kind, noteId: mira.id, sectionKey, section }
+                : {
+                    ...base,
+                    kind,
+                    note: {
+                      id: mira.id,
+                      title: "Mira",
+                      type: "character",
+                      status: "active",
+                      modes: ["roleplay"],
+                      scope: chatA,
+                      subjects: current!.subjects,
+                      tags: [],
+                      keywords: [],
+                      links: [],
+                      sections: { [sectionKey]: section },
+                    },
+                  },
+          ],
+          context: { source: { sourceNoteId: pieceId, sourceHash: hash }, scope: chatA, modes: ["roleplay"] },
+          timestamp: new Date().toISOString(),
+        });
+        if (projected.changed) await people.projectNote(mira.id, "character", () => projected.after);
+        return projected.changed;
+      };
+      assert.equal(await extract("source_000000a1", hashOf("a"), "traits", "Mira is brave."), true);
+      assert.equal(await extract("source_000000a2", hashOf("b"), "facts", "Mira is brave.\nMira has blue eyes."), true);
+      assert.equal(await extract("source_000000a3", hashOf("c"), "traits", "Mira is timid."), true);
+      const beforeSections = JSON.stringify(await people.getNote(mira.id));
+      const sectionPrompts: string[] = [];
+      const sectionsPreview = await previewLtmSectionTidy({
+        root,
+        storage: people,
+        noteId: mira.id,
+        languageModel: model as never,
+        complete: async (messages) => {
+          sectionPrompts.push(messages[1]!.content);
+          return JSON.stringify({
+            sections: {
+              identity: "Mira is a sailor.",
+              personality: "Mira is brave.",
+              appearance: "Mira has blue eyes.",
+              made_up_key: "Mira hums at night.",
+            },
+            // A statement the memory never held is the model's own and is dropped.
+            contradictions: [
+              { sectionKey: " Traits ", statements: ["Mira is brave.", "Mira is timid.", "Mira is a dragon."] },
+              { statements: ["Mira is brave.", "Mira can fly."] },
+            ],
+          });
+        },
+      });
+      assert.equal(JSON.stringify(await people.getNote(mira.id)), beforeSections, "a preview writes nothing");
+      assert.equal(sectionPrompts.length, 1, "one model call reads every section");
+      assert.ok(sectionPrompts[0]!.includes("Mira is timid.") && sectionPrompts[0]!.includes("blue eyes"));
+      assert.deepEqual(Object.keys(sectionsPreview.before).sort(), ["facts", "identity", "traits"]);
+      assert.deepEqual(
+        sectionsPreview.after,
+        {
+          identity: "Mira is a sailor.",
+          traits: "Mira is brave.\nMira is timid.",
+          appearance: "Mira has blue eyes.",
+          facts: "Mira hums at night.",
+        },
+        "a coined key maps to its standard key or to facts, and a contradiction the model dropped is put back",
+      );
+      assert.deepEqual(sectionsPreview.contradictions, [
+        { sectionKey: "traits", statements: ["Mira is brave.", "Mira is timid."] },
+      ]);
+
+      // Apply refuses a memory that changed after the preview, and writes nothing.
+      const tidyRebuild = async () => ({ status: "deferred" as const, error: "test" }) as never;
+      const stale = await previewLtmSectionTidy({
+        root,
+        storage: people,
+        noteId: mira.id,
+        languageModel: model as never,
+        complete: async () => JSON.stringify({ sections: { identity: "Mira is a sailor." }, contradictions: [] }),
+      });
+      await people.updateNote(mira.id, { title: "Mira Vale" });
+      const changedNote = JSON.stringify(await people.getNote(mira.id));
+      await assert.rejects(
+        applyLtmSectionTidy({
+          root,
+          storage: people,
+          noteId: mira.id,
+          revision: stale.revision,
+          sections: stale.after,
+          rebuild: tidyRebuild,
+        }),
+        (error: { code?: string; statusCode?: number }) =>
+          error.code === "ltm_section_tidy_changed" && error.statusCode === 409,
+      );
+      assert.equal(JSON.stringify(await people.getNote(mira.id)), changedNote, "a refused apply writes nothing");
+
+      // Apply writes manual sections, keeps both contradicting statements, and drops sections the rewrite left out.
+      const fresh = await previewLtmSectionTidy({
+        root,
+        storage: people,
+        noteId: mira.id,
+        languageModel: model as never,
+        complete: async () =>
+          JSON.stringify({
+            sections: { identity: "Mira is a sailor.", traits: "Mira is brave.\nMira is timid." },
+            contradictions: [{ statements: ["Mira is brave.", "Mira is timid."] }],
+          }),
+      });
+      const appliedSections = await applyLtmSectionTidy({
+        root,
+        storage: people,
+        noteId: mira.id,
+        revision: fresh.revision,
+        sections: { ...fresh.after, appearance: "Mira has blue eyes." },
+        rebuild: tidyRebuild,
+      });
+      assert.equal(appliedSections.rebuild.status, "deferred");
+      const tidied = (await people.getNote(mira.id))!;
+      assert.deepEqual(Object.keys(tidied.sections).sort(), ["appearance", "identity", "traits"]);
+      assert.deepEqual(
+        tidied.sections.identity,
+        JSON.parse(changedNote).sections.identity,
+        "a section the rewrite left as it was keeps its pieces",
+      );
+      assert.equal(tidied.sections.traits!.text, "Mira is brave.\n\nMira is timid.", "both statements are kept");
+      assert.deepEqual(
+        tidied.sections.traits!.contributions?.map((contribution) => contribution.owner),
+        ["source", "source"],
+        "a section whose text differs only in line breaks is left as it was",
+      );
+      assert.deepEqual(
+        tidied.sections.appearance!.contributions?.map((contribution) => contribution.owner),
+        ["manual"],
+        "a rewritten section is a manual section",
+      );
+      assert.equal(
+        tidied.sections.appearance!.evidence?.filter((value) => value.startsWith("absorbed:")).length,
+        3,
+        "the manual section records every piece the old sections held",
+      );
+
+      // Re-reading an absorbed piece's unchanged text brings no repeats back; a piece whose text changed still adds.
+      assert.equal(await extract("source_000000a1", hashOf("a"), "traits", "Mira is brave."), false);
+      assert.equal(
+        await extract("source_000000a2", hashOf("b"), "facts", "Mira is brave.\nMira has blue eyes."),
+        false,
+      );
+      assert.equal(JSON.stringify((await people.getNote(mira.id))!.sections), JSON.stringify(tidied.sections));
+      assert.equal(await extract("source_000000a1", hashOf("d"), "traits", "Mira is loyal."), true);
+      assert.match((await people.getNote(mira.id))!.sections.traits!.text, /Mira is loyal\./);
+      // The same holds when the piece comes back as a section update or as a create that merges into this memory.
+      const withLoyal = JSON.stringify((await people.getNote(mira.id))!.sections);
+      await extract("source_000000a2", hashOf("b"), "facts", "Mira has blue eyes.", "update_section");
+      await extract("source_000000a3", hashOf("c"), "traits", "Mira is timid.", "create_note");
+      assert.equal(JSON.stringify((await people.getNote(mira.id))!.sections), withLoyal);
+
+      // A second tidy keeps the pieces the first one absorbed.
+      const again = await previewLtmSectionTidy({
+        root,
+        storage: people,
+        noteId: mira.id,
+        languageModel: model as never,
+        complete: async () =>
+          JSON.stringify({ sections: { identity: "Mira is a sailor.", traits: "Mira is brave, timid and loyal." } }),
+      });
+      // A suggestion waiting in Review that adds to a section the rewrite removes would be lost, so apply refuses.
+      const reviewQueue = new LongTermMemoryDraftStore(people.root);
+      const waitingDraft = await reviewQueue.createDraft({
+        source: { sourceNoteId: "source_000000a4", chatId: "chat-a" },
+        scope: chatA,
+        modes: ["roleplay"],
+        response: {
+          summary: "Mira's eyes.",
+          mutations: [
+            {
+              id: crypto.randomUUID(),
+              kind: "append_section",
+              claimKind: "change",
+              risk: "low",
+              confidence: 0.8,
+              summary: "Mira's eyes.",
+              evidence: ["source_note:source_000000a4"],
+              noteId: mira.id,
+              sectionKey: "appearance",
+              text: "Mira's eyes are grey in winter.",
+            },
+          ],
+        },
+      });
+      const beforeWaiting = JSON.stringify(await people.getNote(mira.id));
+      await assert.rejects(
+        applyLtmSectionTidy({
+          root,
+          storage: people,
+          noteId: mira.id,
+          revision: again.revision,
+          sections: again.after,
+          rebuild: tidyRebuild,
+        }),
+        (error: { code?: string; statusCode?: number }) =>
+          error.code === "ltm_section_tidy_pending_review" && error.statusCode === 409,
+      );
+      assert.equal(JSON.stringify(await people.getNote(mira.id)), beforeWaiting);
+      assert.equal((await reviewQueue.getDraft(waitingDraft.id))?.status, "pending", "the suggestion stays pending");
+      await reviewQueue.deleteDraft(waitingDraft.id);
+      await applyLtmSectionTidy({
+        root,
+        storage: people,
+        noteId: mira.id,
+        revision: again.revision,
+        sections: again.after,
+        rebuild: tidyRebuild,
+      });
+      assert.equal(await extract("source_000000a3", hashOf("c"), "traits", "Mira is timid."), false);
+      assert.equal(await extract("source_000000a1", hashOf("d"), "traits", "Mira is loyal."), false);
+
+      // Only a character memory can be tidied, and an unusable reply is an error that writes nothing.
+      const place = await people.createNote(note("world", "Harbor", "A harbor."));
+      await assert.rejects(
+        previewLtmSectionTidy({
+          root,
+          storage: people,
+          noteId: place.id,
+          languageModel: model as never,
+          complete: async () => assert.fail("no model call"),
+        }),
+        (error: { code?: string }) => error.code === "ltm_section_tidy_unsupported",
+      );
+      const beforeJunk = JSON.stringify(await people.getNote(mira.id));
+      await assert.rejects(
+        previewLtmSectionTidy({
+          root,
+          storage: people,
+          noteId: mira.id,
+          languageModel: model as never,
+          complete: async () => "Looks tidy to me.",
+        }),
+        (error: { code?: string; statusCode?: number }) =>
+          error.code === "ltm_model_output_unusable" && error.statusCode === 400,
+      );
+      assert.equal(JSON.stringify(await people.getNote(mira.id)), beforeJunk);
+      const sectionLog = JSON.stringify(await readLtmDebugLog(root));
+      assert.ok(sectionLog.includes("tidy_sections") && sectionLog.includes("tidy_sections_apply"));
+      assert.ok(!sectionLog.includes("blue eyes"), "the debug log holds no memory text");
     },
     [() => releaseHost(), () => rm(dataDir, { recursive: true, force: true })],
   );
 
   process.stdout.write(
-    "Long-Term Memory tidy regression: grouping, parsing, chat filter, failures, abort, log, apply ok\n",
+    "Long-Term Memory tidy regression: grouping, parsing, chat filter, failures, abort, log, apply, tidy sections ok\n",
   );
 }
 

@@ -84,6 +84,8 @@ const EXPECTED_ROUTES = [
   "POST /api/long-term-memory/settings/reset",
   "POST /api/long-term-memory/story-dates/apply",
   "POST /api/long-term-memory/story-dates/preview",
+  "POST /api/long-term-memory/tidy-sections/apply",
+  "POST /api/long-term-memory/tidy-sections/preview",
   "POST /api/long-term-memory/tidy/apply",
   "POST /api/long-term-memory/tidy/preview",
   "PUT /api/long-term-memory/extraction-settings",
@@ -1406,6 +1408,47 @@ async function main(routeScenario: RouteScenario) {
         },
       });
       assert.equal(validCharacter.statusCode, 201, validCharacter.body);
+      // Tidy sections: an unusable model reply, a stale revision and a missing memory are refused without a write.
+      const beforeSectionTidy = await storageService.storage.getNote("char_route_subject");
+      const sectionTidyPreview = await app.inject({
+        method: "POST",
+        url: "/api/long-term-memory/tidy-sections/preview",
+        headers,
+        payload: { noteId: "char_route_subject" },
+      });
+      assert.equal(sectionTidyPreview.statusCode, 400, sectionTidyPreview.body);
+      assert.equal(sectionTidyPreview.json().code, "ltm_model_output_unusable");
+      const staleSectionTidy = await app.inject({
+        method: "POST",
+        url: "/api/long-term-memory/tidy-sections/apply",
+        headers,
+        payload: { noteId: "char_route_subject", revision: "0".repeat(64), sections: { facts: "Mara is careful." } },
+      });
+      assert.equal(staleSectionTidy.statusCode, 409, staleSectionTidy.body);
+      assert.equal(staleSectionTidy.json().code, "ltm_section_tidy_changed");
+      // A rewrite as long as the preview allows reaches apply: 20,000 Hangul characters are 60 KB of UTF-8.
+      const longSectionTidy = await app.inject({
+        method: "POST",
+        url: "/api/long-term-memory/tidy-sections/apply",
+        headers,
+        payload: { noteId: "char_route_subject", revision: "0".repeat(64), sections: { facts: "마".repeat(20_000) } },
+      });
+      assert.equal(longSectionTidy.statusCode, 409, longSectionTidy.body);
+      const badSectionTidy = await app.inject({
+        method: "POST",
+        url: "/api/long-term-memory/tidy-sections/apply",
+        headers,
+        payload: { noteId: "char_route_subject", revision: "stale", sections: {} },
+      });
+      assert.equal(badSectionTidy.statusCode, 400, badSectionTidy.body);
+      const missingSectionTidy = await app.inject({
+        method: "POST",
+        url: "/api/long-term-memory/tidy-sections/preview",
+        headers,
+        payload: { noteId: "char_route_missing" },
+      });
+      assert.equal(missingSectionTidy.statusCode, 404, missingSectionTidy.body);
+      assert.deepEqual(await storageService.storage.getNote("char_route_subject"), beforeSectionTidy);
       const invalidCharacterPatch = await app.inject({
         method: "PATCH",
         url: "/api/long-term-memory/notes/char_route_subject",

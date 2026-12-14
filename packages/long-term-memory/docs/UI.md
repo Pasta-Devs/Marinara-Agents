@@ -261,6 +261,15 @@ Record info has a Story date row (`vault/StoryDateLine.tsx`, `data-ltm-record-st
 came from (World State, Game clock, message date, found in the text with its quote, counted, typed by you, or not worked
 out yet). Edit takes free text and saves it at once as the user's own date, apart from the editor's Save; Clear shows
 only when the user typed the date.
+A character memory's sections heading has Tidy sections (`vault/TidySections.tsx`, `data-ltm-tidy-sections`) beside
+Create new memory detail; with unsaved edits it asks to save or discard first. Its dialog takes Tidy with AI's steps:
+Start sends the memory's text to the extraction model, Cancel drops the request, and the results show each section
+before and after (a new section reads "New section", a dropped one asks you to check the others) under the contradictions
+the model found. A contradiction is listed, not settled: both statements stay in the text. Nothing is written before
+Apply, which sends the preview's revision, so a memory changed since the preview is refused and Try again previews it
+again. Apply also refuses while suggestions in Review add to a section it would remove. Only sections whose text
+changed become hand-edited. Deleting the chat pieces it came from no longer removes its
+details, and a piece it absorbed is not added again unless that piece's text changes.
 The workbench distinguishes read-only
 source notes from editable memories and keeps validation, evidence, freshness,
 confidence, subjects, links, keywords, and availability visible as applicable.

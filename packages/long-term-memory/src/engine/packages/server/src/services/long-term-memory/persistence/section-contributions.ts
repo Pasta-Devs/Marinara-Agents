@@ -1,5 +1,6 @@
 import {
   type LtmDraftSource,
+  type LtmNote,
   type LtmSection,
   type LtmSectionContribution,
 } from "../../../../../shared/src/features/agents/long-term-memory/schema.js";
@@ -27,6 +28,37 @@ export function sourceContribution(section: LtmSection, source: LtmDraftSource):
 
 export function sectionContributions(section: LtmSection) {
   return section.contributions?.length ? section.contributions : [manualContribution(section)];
+}
+
+const ABSORBED_PREFIX = "absorbed:";
+
+/**
+ * The evidence entry a "Tidy sections" rewrite keeps for each source piece it absorbed. Hash and id together, so a
+ * piece whose text grew later is read again; only the same unchanged text is skipped.
+ */
+export function absorbedPieceEvidence(sourceNoteId: string, sourceHash: string) {
+  return `${ABSORBED_PREFIX}${sourceNoteId}:${sourceHash}`;
+}
+
+/** The absorbed pieces recorded in a note's manual sections. */
+export function absorbedPieces(note: Pick<LtmNote, "sections">) {
+  return new Set(
+    Object.values(note.sections).flatMap((section) =>
+      sectionContributions(section).flatMap((contribution) =>
+        contribution.owner === "manual"
+          ? (contribution.evidence ?? []).filter((value) => value.startsWith(ABSORBED_PREFIX))
+          : [],
+      ),
+    ),
+  );
+}
+
+/** Whether a tidied note already holds what this source piece's unchanged text says. */
+export function absorbsSource(note: Pick<LtmNote, "sections">, source: LtmDraftSource) {
+  return (
+    Boolean(source.sourceHash) &&
+    absorbedPieces(note).has(absorbedPieceEvidence(source.sourceNoteId, source.sourceHash!))
+  );
 }
 
 export function renderSectionContributions(

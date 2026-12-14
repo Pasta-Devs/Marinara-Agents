@@ -6491,6 +6491,145 @@ async function main() {
         );
         await phonePage.close();
       }
+      // #2733: "Tidy sections" on a character memory. Start sends the memory, the dialog shows each section before
+      // and after with the contradictions, nothing is written before Apply, and Apply sends the preview's revision and
+      // rewrite, then reloads the memory. A world memory has no such button.
+      {
+        const stamp = "2026-12-14T00:00:00.000Z";
+        const tidyNote = (id: string, title: string, type: string, sections: Record<string, string>) => ({
+          id,
+          title,
+          type,
+          status: "active",
+          modes: ["roleplay"],
+          scope: {},
+          tags: [],
+          keywords: [],
+          links: [],
+          sections: Object.fromEntries(
+            Object.entries(sections).map(([key, text]) => [key, { text, importance: "major", updatedAt: stamp }]),
+          ),
+          createdAt: stamp,
+          updatedAt: stamp,
+          version: 1,
+        });
+        let mira = tidyNote("char_tidy_mira", "Mira Tidy", "character", {
+          traits: "Mira is brave.",
+          facts: "Mira is brave. Mira has blue eyes. Mira is timid.",
+        });
+        const world = tidyNote("world_tidy_harbour", "Tidy harbour", "world", { facts: "The harbour is quiet." });
+        const preview = {
+          noteId: mira.id,
+          revision: "a".repeat(64),
+          before: { traits: "Mira is brave.", facts: "Mira is brave. Mira has blue eyes. Mira is timid." },
+          after: { traits: "Mira is brave.\nMira is timid.", appearance: "Mira has blue eyes." },
+          contradictions: [{ sectionKey: "traits", statements: ["Mira is brave.", "Mira is timid."] }],
+        };
+        const applyBodies: unknown[] = [];
+        const tidyPage = await browserContext.newPage();
+        await tidyPage.route(
+          (url) => url.pathname.endsWith("/api/long-term-memory/notes"),
+          (route) =>
+            route.request().method() === "GET" && !new URL(route.request().url()).searchParams.has("ids")
+              ? route.fulfill({ json: [mira, world] })
+              : route.continue(),
+        );
+        await tidyPage.route(`**/api/long-term-memory/notes/${mira.id}`, (route) =>
+          route.request().method() === "GET" ? route.fulfill({ json: mira }) : route.continue(),
+        );
+        await tidyPage.route("**/api/long-term-memory/tidy-sections/preview", (route) =>
+          route.fulfill({ json: preview }),
+        );
+        await tidyPage.route("**/api/long-term-memory/tidy-sections/apply", (route) => {
+          applyBodies.push(route.request().postDataJSON());
+          mira = tidyNote(mira.id, mira.title, "character", {
+            traits: "Mira is brave.\n\nMira is timid.",
+            appearance: "Mira has blue eyes.",
+          });
+          mira.version = 2;
+          return route.fulfill({
+            json: {
+              noteId: mira.id,
+              rebuild: {
+                status: "complete",
+                generatedAt: stamp,
+                noteCount: 2,
+                chunkCount: 2,
+                embeddedChunkCount: 0,
+                embeddingsAvailable: false,
+              },
+            },
+          });
+        });
+        await tidyPage.goto(`http://127.0.0.1:${address.port}/`);
+        await tidyPage.evaluate(() => customElements.whenDefined("marinara-capability-long-term-memory"));
+        await tidyPage.evaluate(`(() => {
+          const element = document.createElement("marinara-capability-long-term-memory");
+          element.setAttribute("view", "detail");
+          element.capabilityProps = { confirmAction: () => true };
+          document.body.append(element);
+        })()`);
+        await tidyPage.setViewportSize({ width: 1440, height: 900 });
+        await tidyPage.locator('[data-ltm-navigation="desktop"] [data-ltm-destination="vault"]').click();
+        await tidyPage.getByText("2 shown").waitFor();
+        const openTidyNote = async (id: string, group: string) => {
+          const summary = tidyPage.locator(`[data-ltm-memory-group="${group}"] > summary`);
+          await summary.waitFor();
+          if (!(await tidyPage.locator(`[data-ltm-memory-group="${group}"][open]`).count())) await summary.click();
+          await tidyPage.locator(`[data-ltm-note-id="${id}"] button`).first().click();
+        };
+        await openTidyNote(world.id, "world");
+        await tidyPage.locator("#ltm-section-facts").waitFor();
+        assert.equal(
+          await tidyPage.locator("[data-ltm-tidy-sections]").count(),
+          0,
+          "a world memory has no Tidy sections",
+        );
+        await openTidyNote(mira.id, "character");
+        await tidyPage.locator("#ltm-section-traits").waitFor();
+        await tidyPage.locator("[data-ltm-tidy-sections]").click();
+        const tidyDialog = tidyPage.locator("[data-ltm-tidy-sections-dialog]");
+        await tidyDialog.locator('[data-ltm-tidy-sections-state="confirm"]').waitFor();
+        await tidyDialog.locator("[data-ltm-tidy-start]").click();
+        await tidyDialog.locator('[data-ltm-tidy-sections-state="results"]').waitFor();
+        assert.deepEqual(
+          await tidyDialog
+            .locator("[data-ltm-tidy-section]")
+            .evaluateAll((items) =>
+              items.map((item) => [
+                item.getAttribute("data-ltm-tidy-section"),
+                item.querySelector("[data-ltm-tidy-before]")?.textContent,
+                item.querySelector("[data-ltm-tidy-after]")?.textContent,
+              ]),
+            ),
+          [
+            ["traits", "Mira is brave.", "Mira is brave.\nMira is timid."],
+            [
+              "facts",
+              preview.before.facts,
+              "Not in the rewrite. Check that its details appear in another section before you apply.",
+            ],
+            ["appearance", "New section", "Mira has blue eyes."],
+          ],
+        );
+        assert.match(
+          await tidyDialog.locator("[data-ltm-tidy-contradiction]").innerText(),
+          /Mira is brave\. \/ Mira is timid\./u,
+        );
+        assert.equal(applyBodies.length, 0, "nothing is written before Apply");
+        await tidyDialog.locator("[data-ltm-tidy-apply]").click();
+        await tidyDialog.waitFor({ state: "detached" });
+        assert.deepEqual(applyBodies, [{ noteId: mira.id, revision: preview.revision, sections: preview.after }]);
+        await tidyPage.waitForFunction(
+          () => document.querySelector<HTMLTextAreaElement>("#ltm-section-appearance")?.value === "Mira has blue eyes.",
+        );
+        assert.equal(
+          await tidyPage.locator("#ltm-section-facts").count(),
+          0,
+          "the reloaded memory drops the removed section",
+        );
+        await tidyPage.close();
+      }
       // soup/vault-graph-widths: the Graph at phone, tablet and desktop width in both themes. The page never
       // scrolls sideways, the canvas fills its pane, the filter row is one swipeable line on a phone and wraps wider,
       // and the zoom buttons sit on the canvas. With MARINARA_VISUAL_OUTPUT_DIR set, each combination is saved as

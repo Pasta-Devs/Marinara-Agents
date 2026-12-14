@@ -119,6 +119,7 @@ import { BulkAvailabilityWorkbench } from "./BulkAvailabilityWorkbench";
 import { useVaultBackup } from "./useVaultBackup";
 import { useVaultFix } from "./useVaultFix";
 import { TidyDialog, type LtmAiCheckFilter, type LtmAiCheckKind } from "../onboarding/TidyWithAi";
+import { TidySectionsDialog } from "./TidySections";
 import { FindStoryDatesDialog } from "../onboarding/FindStoryDates";
 import { StoryDateLine } from "./StoryDateLine";
 import { formatAge } from "../settings/debug-activity";
@@ -2706,6 +2707,21 @@ export default function MemoryVault({
       ),
     );
   };
+  // Tidy sections reads the saved memory, so unsaved edits are saved or discarded first, as for a rename.
+  const beginTidySections = async () => {
+    if (!draft || isNew || busy) return;
+    if (dirty) {
+      const saveFirst = await confirm(
+        props,
+        localizeUi("ui.longTermMemory.tidySections.saveFirstTitle"),
+        localizeUi("ui.longTermMemory.tidySections.saveFirstDescription"),
+        localizeUi("ui.longTermMemory.memoryvault.save"),
+      );
+      if (saveFirst) await save();
+      return;
+    }
+    setTidyingSections(true);
+  };
   const beginRename = async (key: string) => {
     if (!draft || isNew || busy) return;
     if (dirty) {
@@ -2886,6 +2902,7 @@ export default function MemoryVault({
     requestAnimationFrame(reveal);
   };
   const [aiCheck, setAiCheck] = useState<LtmAiCheckKind | null>(null);
+  const [tidyingSections, setTidyingSections] = useState(false);
   const [storyDatesOpen, setStoryDatesOpen] = useState(false);
   const fix = useVaultFix({
     props,
@@ -3925,6 +3942,16 @@ export default function MemoryVault({
                             <h4 className="mr-auto text-xs font-medium">
                               {localizeUi("ui.longTermMemory.memoryvault.memorySections")}
                             </h4>
+                            {draft.type === "character" && !isNew && draft.status !== "archived" ? (
+                              <Button
+                                data-ltm-tidy-sections
+                                {...busyActionProps}
+                                onClick={() => void beginTidySections()}
+                              >
+                                <Sparkles aria-hidden="true" size="0.875rem" />
+                                {localizeUi("ui.longTermMemory.tidySections.title")}
+                              </Button>
+                            ) : null}
                             {!addingSection ? (
                               <Button
                                 ref={addSectionButtonRef}
@@ -4359,10 +4386,13 @@ export default function MemoryVault({
                                           ? localizeUi("ui.longTermMemory.memoryvault.editedManually")
                                           : ""}
                                       </dd>
-                                      {section.evidence?.length ? (
+                                      {/* Tidy sections' absorbed-piece markers are bookkeeping, not evidence to read. */}
+                                      {section.evidence?.some((value) => !value.startsWith("absorbed:")) ? (
                                         <dd>
                                           {localizeUi("ui.longTermMemory.memoryvault.evidence")}:{" "}
-                                          {section.evidence.join("; ")}
+                                          {section.evidence
+                                            .filter((value) => !value.startsWith("absorbed:"))
+                                            .join("; ")}
                                         </dd>
                                       ) : null}
                                       {section.importance ? (
@@ -4499,6 +4529,18 @@ export default function MemoryVault({
         <UnsavedChangesDialog
           description={localizeUi("ui.longTermMemory.memoryvault.unsavedNavigationDescription")}
           onDecision={finishUnsavedDecision}
+        />
+      ) : null}
+      {tidyingSections && draft ? (
+        <TidySectionsDialog
+          noteId={draft.id}
+          sectionLabel={noteTypeLabel}
+          onClose={() => setTidyingSections(false)}
+          onApplied={async (response) => {
+            if (response.rebuild.status === "deferred") warnRecallStale(localizeUi, response.rebuild.error);
+            else toast.success(localizeUi("ui.longTermMemory.tidySections.done"));
+            await refreshAfterBatch([response.noteId]);
+          }}
         />
       ) : null}
       {renamingSectionKey ? (

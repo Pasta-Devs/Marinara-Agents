@@ -59,6 +59,14 @@ type your own. Find story dates, in the Vault's ⋯ menu, dates the chat pieces 
 yet: it reads what the Engine saved (World State, the game clock, message times) and asks the AI for dates and time
 jumps in the text, and you choose which rows to save. Timeline memories reach the AI with their dates.
 
+A character memory has a Tidy sections button above its sections. Your extraction model rewrites the sections so each
+detail appears once, in the section it belongs to, and lists the contradictions it finds. It does not pick a side:
+both statements stay in the text until you edit one out. You see each section before and after, and nothing changes
+until you choose Apply. A tidied section counts as edited by hand, so deleting the chat pieces it came from no longer
+removes its details, and reading those pieces again does not bring the repeats back unless their text changed. A
+section left out of the rewrite is removed, so check that its details appear elsewhere before you apply. When
+suggestions waiting in Review add to a section the rewrite removes, Apply refuses until you review them.
+
 ## Source Layout
 
 ```text

@@ -3,6 +3,7 @@ import {
   ltmIsoTimestampSchema,
   ltmNoteIdSchema,
   ltmScopeSchema,
+  ltmSectionKeySchema,
   ltmStoryTimeJumpSchema,
   ltmStoryTimeSchema,
 } from "./primitives.js";
@@ -263,6 +264,52 @@ export const ltmStoryDatesApplyResponseSchema = z
   })
   .strict();
 
+// Tidy sections: the extraction model rewrites one character memory's sections so each fact appears once, in the
+// section it belongs to, and lists contradictions instead of deciding them. Nothing is written until apply.
+const ltmSectionTextsSchema = z
+  .record(ltmSectionKeySchema, z.string().min(1).max(24_000))
+  .refine((sections) => Object.keys(sections).length > 0 && Object.keys(sections).length <= 40, {
+    message: "A memory keeps between 1 and 40 sections.",
+  });
+/** The note's state the preview read; apply refuses when the memory changed since. */
+const ltmSectionTidyRevisionSchema = z.string().regex(/^[a-f0-9]{64}$/);
+
+export const ltmSectionTidyPreviewRequestSchema = z.object({ noteId: ltmNoteIdSchema }).strict();
+
+export const ltmSectionTidyContradictionSchema = z
+  .object({
+    /** The section the statements sit in after the rewrite, when the model named one. */
+    sectionKey: ltmSectionKeySchema.optional(),
+    statements: z.array(z.string().min(1).max(1_000)).min(2).max(10),
+  })
+  .strict();
+
+export const ltmSectionTidyPreviewResponseSchema = z
+  .object({
+    noteId: ltmNoteIdSchema,
+    revision: ltmSectionTidyRevisionSchema,
+    before: ltmSectionTextsSchema,
+    after: ltmSectionTextsSchema,
+    contradictions: z.array(ltmSectionTidyContradictionSchema).max(50),
+  })
+  .strict();
+
+export const ltmSectionTidyApplyRequestSchema = z
+  .object({
+    noteId: ltmNoteIdSchema,
+    revision: ltmSectionTidyRevisionSchema,
+    /** Every section the memory keeps; a section left out is removed. */
+    sections: ltmSectionTextsSchema,
+  })
+  .strict();
+
+export const ltmSectionTidyApplyResponseSchema = z
+  .object({
+    noteId: ltmNoteIdSchema,
+    rebuild: ltmAiCheckRebuildSchema,
+  })
+  .strict();
+
 export type LtmAiCheckScopeResponse = z.infer<typeof ltmAiCheckScopeResponseSchema>;
 export type LtmTidySuggestion = z.infer<typeof ltmTidySuggestionSchema>;
 export type LtmTidyPreviewResponse = z.infer<typeof ltmTidyPreviewResponseSchema>;
@@ -275,3 +322,7 @@ export type LtmStoryDatesRejected = z.infer<typeof ltmStoryDatesRejectedSchema>;
 export type LtmStoryDatesPreviewResponse = z.infer<typeof ltmStoryDatesPreviewResponseSchema>;
 export type LtmStoryDatesApplyRow = z.infer<typeof ltmStoryDatesApplyRowSchema>;
 export type LtmStoryDatesApplyResponse = z.infer<typeof ltmStoryDatesApplyResponseSchema>;
+export type LtmSectionTidyContradiction = z.infer<typeof ltmSectionTidyContradictionSchema>;
+export type LtmSectionTidyPreviewResponse = z.infer<typeof ltmSectionTidyPreviewResponseSchema>;
+export type LtmSectionTidyApplyRequest = z.infer<typeof ltmSectionTidyApplyRequestSchema>;
+export type LtmSectionTidyApplyResponse = z.infer<typeof ltmSectionTidyApplyResponseSchema>;
