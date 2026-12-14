@@ -550,6 +550,11 @@ ${we} .of-place-icon {
   display: grid; place-items: center; width: 38px; height: 38px; border-radius: 50%; margin-bottom: auto;
   color: var(--of-champagne-text);
 }
+/* A story can have hundreds of places. Their icons skip the glass blur and take its solid surface, because each blur
+   costs WebKit a graphics layer: 400 of them reloaded the page on an iPhone. */
+${we} .of-date-place[data-place="story"] .of-place-icon {
+  -webkit-backdrop-filter: none; backdrop-filter: none; background: var(--of-surface-solid);
+}
 ${we} .of-place-name {
   font-family: var(--of-font-display); font-weight: 600; font-size: 1.12rem; line-height: 1.08; overflow-wrap: anywhere;
 }

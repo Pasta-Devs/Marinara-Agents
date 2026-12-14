@@ -200,6 +200,22 @@ function normalizePlaces(data: unknown): World["places"] {
   return places;
 }
 
+/**
+ * Room in `places`, a copy the caller writes, for one place it is about to add: true when there is room already. At
+ * PLACES_MAX the oldest place (recorded first) that `keep` does not name is dropped, an unpainted one before a
+ * painted one, so a full world keeps its newest places and the paid pictures it can. False when every place is kept:
+ * then nothing may be added. S/art/places.ts and S/minigames/date-night.ts add places through it; a dropped place is
+ * recorded again, and painted, the next time a scene is there.
+ */
+export function makeRoom(places: World["places"], keep: (key: string) => boolean): boolean {
+  if (Object.keys(places).length < PLACES_MAX) return true;
+  const free = Object.keys(places).filter((key) => !keep(key));
+  const oldest = free.find((key) => places[key]?.art?.state !== "ready") ?? free[0];
+  if (oldest === undefined) return false;
+  delete places[oldest];
+  return true;
+}
+
 const defaultWorld = (): World => ({
   version: 1,
   title: "",

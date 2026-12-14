@@ -1,5 +1,14 @@
 # Otome Hearth release notes
 
+## 0.76.3 — 2026-12-14 [highlight]
+
+- Plan a hangout no longer reloads the page on an iPhone in a story that has been to many places. Each of the story's own places in its Where list drew its icon on blurred glass, and every blur took graphics memory: a story with 400 places ran out. Those icons now sit on a solid circle. Photo Shoot's list of places gets the same fix.
+
+## 0.76.2 — 2026-12-13 [highlight]
+
+- A story that has been to as many places as it may keep no longer loses the ones its new scenes are set in. When the story is full, a place a scene names now makes room for itself by dropping the oldest place that scene does not name (an unpainted one first). Before, it was left out of the story, so its scene showed no background and Paint answered "That isn't here any more."
+- Opening a scene whose place had already gone records it again, so its background can be painted. A lost place stays lost no more.
+
 ## 0.76.1 — 2026-12-12
 
 - Negative prompts no longer list age words, which NanoGPT image models such as Nano Banana 3, Seedream and Grok Imagine may have read as a reason to refuse place and background pictures with a content policy error. The rating words that keep SFW and Suggestive pictures clothed stay, and so do the adult tags in image prompts and the word list that drops minor words from prompts above SFW.

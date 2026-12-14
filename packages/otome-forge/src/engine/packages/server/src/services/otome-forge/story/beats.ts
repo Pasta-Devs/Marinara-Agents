@@ -107,6 +107,7 @@ import {
   HIS_SIDE_MIN_STAGE,
 } from "../../../../../client/src/features/otome-forge/shared/arcs.js";
 import { heldAgainst, type DateScore } from "../../../../../client/src/features/otome-forge/shared/dates.js";
+import { placeKey } from "../../../../../client/src/features/otome-forge/shared/places.js";
 import { SIDE_WITH_AFFECTION } from "../../../../../client/src/features/otome-forge/shared/economy.js";
 import { LIMIT_IDS, sexHandoff, type LimitId } from "../../../../../client/src/features/otome-forge/shared/content.js";
 import {
@@ -1823,11 +1824,22 @@ export async function serveBeat(
     }
   }
   // A rewrite of the scene just read to its end took that read back, so it is the one being read again.
-  if (!ended && !run.state.chapters[key]?.completed && (rewrite || i >= (run.state.chapters[key]?.beatsRead ?? 0))) {
+  const progress = run.state.chapters[key];
+  const frontier = !ended && !progress?.completed && (rewrite || i >= (progress?.beatsRead ?? 0));
+  if (frontier) {
     // generateBeat may itself run inside the foreground queue. Await its place registration only after that lock
     // has been released; the reader's first art response must distinguish pending from no image/description.
     await deps.art?.prepareScenePlaces?.(runId, beat, { debugMode, review });
     beat = await prepareCg(deps, runId, beat, { debugMode, review });
+  } else if (beat.places.some((place) => !run.world.places[placeKey(place.name)])) {
+    // A scene served long after it was written records a place the story no longer holds (a world at its place limit
+    // before 0.76.2, or a registration a restart lost); Paint would answer 404 for it otherwise. An ended story
+    // records it without painting, so it keeps #2459's rule that it paints nothing new but its Paint works.
+    await deps.art?.prepareScenePlaces?.(runId, beat, {
+      debugMode,
+      review,
+      ...(ended ? { recordOnly: true } : {}),
+    });
   }
   if (!ended) queueFaces(deps, runId, beat, debugMode);
   if (!ended && !run.state.chapters[key]?.completed) queueLookahead(deps, runId, chapter, beat, { debugMode, review });
