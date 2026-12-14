@@ -1,8 +1,9 @@
 // Package clients use the Engine's stores, services and components through sources/host-client-overlay
 // (Pasta-Devs/Marinara-Agents#1478, #1487). With `globalThis.__MARINARA_HOST__` (version 1) every adapter hands package
 // code the Engine's live object. Without a member, the ui and chat stores are read-only copies that never write, the
-// other stores are inert, dialogs resolve as cancelled with a notice, voice playback reports it is unavailable, and the
-// API client, emoji catalog and Modal fail the package load: never a bundled copy.
+// other stores are inert, dialogs resolve as cancelled with a notice, voice playback reports it is unavailable, Select
+// and Popover are a native select and a plain panel, and the API client, emoji catalog and Modal fail the package load:
+// never a bundled copy.
 //
 // Each adapter is bundled by esbuild exactly as the feature build resolves it, with small stand-ins for react, zustand
 // and sonner, then evaluated against a host namespace (or none).
@@ -37,10 +38,14 @@ export const useLayoutEffect = () => undefined;
 export const useMemo = (factory) => factory();
 export const useCallback = (callback) => callback;
 export const useId = () => ":r1:";
+export const useRef = (initial) => ({ current: initial });
+export const useEffect = (effect) => globalThis.__standInReact.effects.push(effect);
 export const useSyncExternalStore = (_subscribe, snapshot) => snapshot();
 const contexts = [];
 const createContextImpl = createContext;
 globalThis.__standInReact = {
+  /** useEffect callbacks in render order; a test runs them itself. */
+  effects: [],
   inside(element, read) {
     values.set(element.type.context, element.props.value);
     try { return read(); } finally { values.delete(element.type.context); }
@@ -51,12 +56,19 @@ globalThis.__standInReact = {
     values.set(context, value);
     try { return read(); } finally { values.delete(context); }
   },
+  /** Runs read() with every context created with this default value set to value. */
+  insideDefault(defaultValue, value, read) {
+    const chosen = contexts.filter((candidate) => candidate.defaultValue === defaultValue);
+    for (const context of chosen) values.set(context, value);
+    try { return read(); } finally { for (const context of chosen) values.delete(context); }
+  },
 };`,
   "react-i18next": `
 import { createContext } from "react";
 export const I18nContext = createContext(undefined);
 export const I18nextProvider = function I18nextProvider() {};
 export const getI18n = () => globalThis.__engineI18n;`,
+  "react-dom": `export const createPortal = (children, container) => ({ portal: children, container });`,
   "react/jsx-runtime": `
 export const jsx = (type, props) => ({ type, props });
 export const jsxs = jsx;
@@ -110,7 +122,7 @@ async function bundle(relativePath, sourceRoot = overlay) {
         name: "stand-ins",
         setup(build) {
           build.onResolve(
-            { filter: /^(react|react\/jsx-runtime|react-i18next|zustand|sonner|clsx|tailwind-merge)$/ },
+            { filter: /^(react|react-dom|react\/jsx-runtime|react-i18next|zustand|sonner|clsx|tailwind-merge)$/ },
             (args) => ({
               path: args.path,
               namespace: "stand-in",
@@ -149,6 +161,8 @@ for (const path of [
   "components/ui/Spinner.tsx",
   "components/ui/Tabs.tsx",
   "components/ui/SearchInput.tsx",
+  "components/ui/Select.tsx",
+  "components/ui/Popover.tsx",
 ]) {
   bundles[path] = await bundle(path);
 }
@@ -459,6 +473,129 @@ for (const [label, options] of [
   assert.equal(packageProvider.props.children, "hello");
   delete globalThis.__engineI18n;
   await assert.rejects(load("components/ui/Modal.tsx"), /does not provide the Modal component/u);
+}
+
+// ── Select and Popover (capability API 1.831 and 1.836): the Engine's, or a native select and a plain panel ──────
+{
+  function HostSelect() {}
+  function HostPopover() {}
+  const { module: hostSelect } = await load("components/ui/Select.tsx", {
+    host: hostWith({ components: { Select: HostSelect } }),
+  });
+  assert.equal(hostSelect.Select, HostSelect, "the package's Select is the Engine's");
+  const { module: hostPopover } = await load("components/ui/Popover.tsx", {
+    host: hostWith({ components: { Popover: HostPopover, Modal: () => null } }),
+  });
+  assert.equal(hostPopover.Popover, HostPopover, "the package's Popover is the Engine's");
+
+  const options = [
+    { value: "calm", label: "Calm", description: "Slow and quiet" },
+    { value: "loud", label: "Loud", disabledReason: "Needs a voice" },
+  ];
+  const rows = (field) => [field.props.children].flat(Infinity).filter(Boolean);
+  for (const host of [hostWith({ components: {} }), undefined]) {
+    const { module } = await load("components/ui/Select.tsx", { host });
+    const picks = [];
+    const empty = module.Select({
+      value: null,
+      options,
+      onChange: (value) => picks.push(value),
+      label: "Mood",
+      placeholder: "Pick a mood",
+      className: "field",
+      id: "mood",
+    });
+    assert.equal(empty.type, "select", "an older Engine gets a native select");
+    assert.equal(empty.props["aria-label"], "Mood");
+    assert.equal(empty.props.className, "field");
+    assert.equal(empty.props.value, "", "nothing picked shows the placeholder");
+    assert.deepEqual(
+      rows(empty).map((row) => [row.props.value, row.props.children, Boolean(row.props.disabled), row.props.title]),
+      [
+        ["", "Pick a mood", true, undefined],
+        ["calm", "Calm", false, "Slow and quiet"],
+        ["loud", "Loud", true, "Needs a voice"],
+      ],
+    );
+    empty.props.onChange({ target: { value: "calm" } });
+    assert.deepEqual(picks, ["calm"]);
+    const picked = module.Select({ value: "calm", options, onChange() {}, label: "Mood" });
+    assert.equal(picked.props.value, "calm");
+    assert.deepEqual(
+      rows(picked).map((row) => row.props.value),
+      ["calm", "loud"],
+      "no placeholder row once a value is picked",
+    );
+  }
+
+  // The Modal is in every Engine with the host namespace; the fallback reads its portal layer.
+  const { module: plain } = await load("components/ui/Popover.tsx", {
+    host: hostWith({ components: { Modal: () => null } }),
+  });
+  const listeners = new Map();
+  const view = {
+    innerWidth: 800,
+    innerHeight: 600,
+    addEventListener: (type, listener) => listeners.set(type, listener),
+    removeEventListener: (type, listener) => listeners.get(type) === listener && listeners.delete(type),
+  };
+  const body = { tagName: "BODY" };
+  const anchor = {
+    ownerDocument: { defaultView: view, body },
+    getBoundingClientRect: () => ({ top: 100, bottom: 130, left: 40, right: 140, width: 100 }),
+    contains: (node) => node === anchor,
+  };
+  let closes = 0;
+  const props = { open: true, onClose: () => (closes += 1), anchorRef: { current: anchor }, children: "menu" };
+  globalThis.__standInReact.effects = [];
+  const below = plain.Popover({
+    ...props,
+    matchAnchorWidth: true,
+    role: "menu",
+    panelAttributes: { "data-test": "x" },
+  });
+  assert.equal(below.container, body, "the panel renders into the anchor's page");
+  const layer = { tagName: "DIV" };
+  const inDialog = globalThis.__standInReact.insideDefault(null, layer, () => plain.Popover(props));
+  assert.equal(
+    inDialog.container,
+    layer,
+    "inside a package dialog the panel renders into its layer and keeps its styles",
+  );
+  assert.equal(inDialog.portal.props.style.pointerEvents, "auto", "presses on the panel reach it through the layer");
+  const panel = below.portal;
+  assert.equal(panel.props.role, "menu");
+  assert.equal(panel.props["data-test"], "x");
+  assert.equal(panel.props.children, "menu");
+  const { top, left, minWidth, maxHeight, position, zIndex } = panel.props.style;
+  assert.deepEqual(
+    { top, left, minWidth, maxHeight, position, zIndex },
+    { top: 136, left: 40, minWidth: 100, maxHeight: 456, position: "fixed", zIndex: 10001 },
+    "below the anchor, lined up with its start, as wide, above a dialog",
+  );
+  const above = plain.Popover({ ...props, side: "top", align: "end" }).portal.props.style;
+  assert.deepEqual([above.bottom, above.right, above.top, above.left], [506, 660, undefined, undefined]);
+  assert.equal(plain.Popover({ ...props, open: false }), null);
+
+  // Escape and a press outside close it; a press inside it or on its anchor does not.
+  panel.props.ref.current = { contains: (node) => node === "row" };
+  const cleanup = globalThis.__standInReact.effects[0]();
+  for (const target of ["row", anchor]) listeners.get("pointerdown")({ target });
+  assert.equal(closes, 0);
+  listeners.get("pointerdown")({ target: "page" });
+  let stopped = false;
+  listeners.get("keydown")({ key: "Escape", stopPropagation: () => (stopped = true) });
+  assert.equal(closes, 2);
+  assert.equal(stopped, true, "the dialog under it does not also close");
+  cleanup();
+  assert.equal(listeners.size, 0, "closing removes both listeners");
+
+  globalThis.__standInReact.effects = [];
+  plain.Popover({ ...props, dismiss: { outsideClick: false, escape: false } });
+  globalThis.__standInReact.effects[0]();
+  listeners.get("pointerdown")({ target: "page" });
+  listeners.get("keydown")({ key: "Escape", stopPropagation() {} });
+  assert.equal(closes, 2, "dismiss options turn both off");
 }
 
 // ── World Maps: pending moves live in the Engine's chat store; the package never writes their key ─────────────────

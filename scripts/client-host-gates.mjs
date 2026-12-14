@@ -33,6 +33,8 @@ export const HOST_CLIENT_PATHS = [
   "components/ui/Spinner.tsx",
   "components/ui/Tabs.tsx",
   "components/ui/SearchInput.tsx",
+  "components/ui/Select.tsx",
+  "components/ui/Popover.tsx",
 ];
 
 const CLIENT_SOURCE = "packages/client/src/";
