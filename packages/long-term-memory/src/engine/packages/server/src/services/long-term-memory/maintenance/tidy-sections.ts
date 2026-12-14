@@ -96,7 +96,7 @@ function parseRewrite(content: string, note: LtmNote) {
   if (!reply.success) return null;
   const after: Record<string, string> = {};
   const add = (key: string, value: string) => {
-    after[key] = after[key] ? `${after[key]}\n${value}` : value;
+    after[key] = Object.hasOwn(after, key) ? `${after[key]}\n${value}` : value;
   };
   for (const [rawKey, rawText] of Object.entries(reply.data.sections)) {
     if (typeof rawText !== "string" || !rawText.trim()) continue;
@@ -119,17 +119,17 @@ function parseRewrite(content: string, note: LtmNote) {
     const rewritten = Object.values(after).map(normalized).join("\n");
     const held = (statement: string) =>
       rewritten.includes(normalized(statement)) || original.includes(normalized(statement));
-    const statements = [...new Set(parsed.data.statements.map((value) => value.trim()).filter(Boolean))]
+    const kept = [...new Set(parsed.data.statements.map((value) => value.trim()).filter(Boolean))]
       .filter(held)
-      .slice(0, 10)
-      .map((value) => value.slice(0, 1_000));
-    if (statements.length < 2) continue;
+      .slice(0, 10);
+    if (kept.length < 2) continue;
     const named = parsed.data.sectionKey
       ? standardLtmCharacterSectionKey(parsed.data.sectionKey.trim().toLowerCase())
       : undefined;
     const sectionKey = named && Object.hasOwn(after, named) ? named : undefined;
-    for (const statement of statements)
-      if (!rewritten.includes(normalized(statement))) add(sectionKey ?? "facts", statement);
+    // The whole statement goes back into the text; only the contradiction list shows a shortened copy.
+    for (const statement of kept) if (!rewritten.includes(normalized(statement))) add(sectionKey ?? "facts", statement);
+    const statements = kept.map((value) => value.slice(0, 1_000));
     contradictions.push({ ...(sectionKey ? { sectionKey } : {}), statements });
     if (contradictions.length >= 50) break;
   }
@@ -243,51 +243,66 @@ export async function applyLtmSectionTidy(options: {
       );
     const kept = Object.keys(options.sections);
     const removedSectionKeys = Object.keys(note.sections).filter((key) => !Object.hasOwn(options.sections, key));
-    // A pending suggestion that adds to a removed section would be invalidated by the removal, so its facts would be
-    // lost before anyone reviewed them.
     const removed = new Set(removedSectionKeys);
-    const waiting = removed.size
-      ? (await new LongTermMemoryDraftStore(storage.root).listDrafts({ status: "pending" })).some((draft) =>
-          draft.mutations.some(
-            (mutation) =>
-              (mutation.kind === "append_section" || mutation.kind === "update_section") &&
-              mutation.noteId === note.id &&
-              removed.has(mutation.sectionKey),
-          ),
-        )
-      : false;
-    if (waiting)
-      throw new LtmServiceError(
-        "Suggestions waiting in Review add to a section this rewrite removes; review them, then preview again",
-        409,
-        "ltm_section_tidy_pending_review",
-      );
-    const absorbed = [
-      ...new Set([
-        ...absorbedPieces(note),
-        ...Object.values(note.sections).flatMap((section) =>
-          sectionContributions(section).flatMap((contribution) =>
-            contribution.owner === "source"
-              ? [absorbedPieceEvidence(contribution.sourceNoteId, contribution.sourceHash)]
-              : [],
-          ),
-        ),
-      ]),
-    ];
     // A section the rewrite leaves as it was keeps its pieces; only changed sections become manual.
     const changed = kept.filter(
       (key) => !note.sections[key] || !sameSectionText(note.sections[key]!.text, options.sections[key]!),
     );
-    // The absorbed list needs a manual section to live on, even when the rewrite only removed sections.
-    const hosts = changed.length || !removed.size ? changed : kept;
+    // A rewrite absorbs every piece the memory held. A cleanup that only removes sections absorbs the removed
+    // sections' pieces, so the kept sections stay as they were.
+    const absorbedFrom = changed.length ? Object.keys(note.sections) : removedSectionKeys;
+    const absorbed = [
+      ...new Set(
+        absorbedFrom.flatMap((key) => {
+          const section = note.sections[key]!;
+          return [
+            ...absorbedPieces({ sections: { [key]: section } }),
+            ...sectionContributions(section).flatMap((contribution) =>
+              contribution.owner === "source"
+                ? [absorbedPieceEvidence(contribution.sourceNoteId, contribution.sourceHash)]
+                : [],
+            ),
+          ];
+        }),
+      ),
+    ];
+    // A pending suggestion from an absorbed piece would be skipped as already held, and one that adds to a removed
+    // section would be invalidated, so either way its facts would be lost before anyone reviewed them.
+    const absorbedSet = new Set(absorbed);
+    const waiting =
+      absorbed.length || removed.size
+        ? (await new LongTermMemoryDraftStore(storage.root).listDrafts({ status: "pending" })).some(
+            (draft) =>
+              (draft.source.sourceHash &&
+                absorbedSet.has(absorbedPieceEvidence(draft.source.sourceNoteId, draft.source.sourceHash))) ||
+              draft.mutations.some(
+                (mutation) =>
+                  (mutation.kind === "append_section" || mutation.kind === "update_section") &&
+                  mutation.noteId === note.id &&
+                  removed.has(mutation.sectionKey),
+              ),
+          )
+        : false;
+    if (waiting)
+      throw new LtmServiceError(
+        "Suggestions waiting in Review would be lost by this rewrite; review them, then preview again",
+        409,
+        "ltm_section_tidy_pending_review",
+      );
+    // The absorbed list lives on manual sections, at most 100 per section (the evidence cap). A removal-only cleanup
+    // uses as few kept sections as the list needs.
+    const hosts = changed.length ? changed : kept.slice(0, Math.ceil(absorbed.length / MAX_EVIDENCE));
+    if (absorbed.length > hosts.length * MAX_EVIDENCE)
+      throw new LtmServiceError(
+        "This memory is built from too many imported pieces to tidy in one pass",
+        400,
+        "ltm_section_tidy_too_long",
+      );
     const timestamp = new Date().toISOString();
-    // ponytail: the absorbed list is dealt across the rewritten sections, 100 per section (the evidence cap), so a
-    // memory built from more than 100 × that many pieces loses the rest and their unchanged re-read can add repeats.
-    // Upgrade path: a stored absorbed-pieces field on the note.
     const sections: Record<string, LtmSection> = Object.fromEntries(
       hosts.map((key, index) => {
         const { contributions: _contributions, ...previous } = note.sections[key] ?? {};
-        const evidence = absorbed.filter((_, position) => position % hosts.length === index).slice(0, MAX_EVIDENCE);
+        const evidence = absorbed.filter((_, position) => position % hosts.length === index);
         return [
           key,
           {

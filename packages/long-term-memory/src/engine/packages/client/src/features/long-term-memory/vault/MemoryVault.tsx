@@ -724,6 +724,8 @@ export default function MemoryVault({
   const validationRef = useRef<HTMLDivElement>(null);
   const navigatorContextRef = useRef<string | null>(null);
   const editorSession = useRef(0);
+  // The editor session whose open memory could not be reloaded after Tidy sections: its draft still holds the old sections.
+  const staleSectionsSession = useRef<number | null>(null);
   const noteLoadSession = useRef(0);
   // A permanent-delete confirmation must not act on targets the user has since
   // deselected or re-scoped while its target lookup was still resolving. The
@@ -1894,20 +1896,22 @@ export default function MemoryVault({
   // A bulk change edits notes on the server whatever the editor has opened since. Reload the lists, and the open
   // memory if the change edited it, so the editor neither shows nor saves back the availability from before the
   // change. Unsaved edits keep everything but the availability, as in saveAvailability. The reloaded copy is dropped
-  // when the editor changed memory meanwhile or already holds a newer save.
-  async function refreshAfterBatch(changedNoteIds: string[]) {
+  // when the editor changed memory meanwhile or already holds a newer save. Returns false only when the open memory was
+  // changed and could not be reloaded.
+  async function refreshAfterBatch(changedNoteIds: string[]): Promise<boolean> {
     await invalidate();
     const session = editorSession.current;
     const openNoteId = draftRef.current?.id;
-    if (!openNoteId || !changedNoteIds.includes(openNoteId)) return;
+    if (!openNoteId || !changedNoteIds.includes(openNoteId)) return true;
     const next = await request<LtmNote>(`/notes/${encodeURIComponent(openNoteId)}`).catch(() => null);
+    if (!next) return false;
     if (
-      !next ||
       session !== editorSession.current ||
       draftRef.current?.id !== next.id ||
       draftRef.current.version > next.version
     )
-      return;
+      return true;
+    if (staleSectionsSession.current === session) staleSectionsSession.current = null;
     const editorWasDirty = dirtyRef.current;
     setDraft((current) =>
       current?.id === next.id
@@ -1917,6 +1921,7 @@ export default function MemoryVault({
         : current,
     );
     setSaved(fingerprint(next));
+    return true;
   }
   // The toast outlives the render that made it, so read the lock from refs, not from the closure.
   const undoLocked = () => busyRef.current || batchPendingRef.current;
@@ -2074,6 +2079,11 @@ export default function MemoryVault({
   }
   async function runSave(): Promise<boolean> {
     if (!draft) return false;
+    // A save would send the sections from before Tidy sections back, without a revision, and undo the tidy.
+    if (staleSectionsSession.current === editorSession.current) {
+      setError(localizeUi("ui.longTermMemory.tidySections.reloadFailed"));
+      return false;
+    }
     const errors: Array<{ message: string; focus: "title" | "details" | "subjects" | "links" | "availability" }> = [];
     if (!draft.title?.trim())
       errors.push({ message: localizeUi("ui.longTermMemory.memoryvault.memoryTitleRequired"), focus: "title" });
@@ -4536,7 +4546,11 @@ export default function MemoryVault({
           onApplied={async (response) => {
             if (response.rebuild.status === "deferred") warnRecallStale(localizeUi, response.rebuild.error);
             else toast.success(localizeUi("ui.longTermMemory.tidySections.done"));
-            await refreshAfterBatch([response.noteId]);
+            const session = editorSession.current;
+            if (!(await refreshAfterBatch([response.noteId])) && session === editorSession.current) {
+              staleSectionsSession.current = session;
+              setError(localizeUi("ui.longTermMemory.tidySections.reloadFailed"));
+            }
           }}
         />
       ) : null}

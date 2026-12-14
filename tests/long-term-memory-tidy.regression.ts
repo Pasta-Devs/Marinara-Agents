@@ -11,7 +11,9 @@ async function main() {
   const { LongTermMemoryStorage } = await import(`${source}/persistence/storage.ts`);
   const { applyLtmTidy, previewLtmTidy, scopeLtmTidy } = await import(`${source}/maintenance/tidy.ts`);
   const { readLtmDebugLog } = await import(`${source}/maintenance/debug-log.ts`);
-  const { applyLtmSectionTidy, previewLtmSectionTidy } = await import(`${source}/maintenance/tidy-sections.ts`);
+  const { applyLtmSectionTidy, previewLtmSectionTidy, sectionTidyRevision } = await import(
+    `${source}/maintenance/tidy-sections.ts`
+  );
   const { projectLtmDraftMutationGroup } = await import(`${source}/drafts/draft-projector.ts`);
   const { LongTermMemoryDraftStore } = await import(`${source}/drafts/draft-store.ts`);
   const {
@@ -661,6 +663,99 @@ async function main() {
       });
       assert.equal(await extract("source_000000a3", hashOf("c"), "traits", "Mira is timid."), false);
       assert.equal(await extract("source_000000a1", hashOf("d"), "traits", "Mira is loyal."), false);
+
+      // A suggestion waiting in Review from a piece the rewrite absorbs would be skipped as held, so apply refuses.
+      const absorbedWaiting = await reviewQueue.createDraft({
+        source: { sourceNoteId: "source_000000a3", sourceHash: hashOf("c"), chatId: "chat-a" },
+        scope: chatA,
+        modes: ["roleplay"],
+        response: {
+          summary: "Mira's courage.",
+          mutations: [
+            {
+              id: crypto.randomUUID(),
+              kind: "append_section",
+              claimKind: "change",
+              risk: "low",
+              confidence: 0.8,
+              summary: "Mira's courage.",
+              evidence: ["source_note:source_000000a3"],
+              noteId: mira.id,
+              sectionKey: "traits",
+              text: "Mira faces storms.",
+            },
+          ],
+        },
+      });
+      const afterAgain = (await people.getNote(mira.id))!;
+      await assert.rejects(
+        applyLtmSectionTidy({
+          root,
+          storage: people,
+          noteId: mira.id,
+          revision: sectionTidyRevision(afterAgain),
+          sections: { identity: "Mira is a sailor.", traits: "Mira is brave and timid." },
+          rebuild: tidyRebuild,
+        }),
+        (error: { code?: string }) => error.code === "ltm_section_tidy_pending_review",
+      );
+      await reviewQueue.deleteDraft(absorbedWaiting.id);
+
+      // A rewrite may replace every old section, and a contradiction statement longer than the list shows is put back
+      // whole.
+      const long = `Tam ${"never sleeps ".repeat(100).trim()}.`;
+      const tam = await people.createNote(
+        note("character", "Tam", "Tam is quiet.", chatA, {
+          id: "char_0000a002",
+          sections: {
+            identity: { text: "Tam is quiet.", updatedAt: timestamp },
+            facts: { text: long, updatedAt: timestamp },
+          },
+        }),
+      );
+      const tamPreview = await previewLtmSectionTidy({
+        root,
+        storage: people,
+        noteId: tam.id,
+        languageModel: model as never,
+        complete: async () =>
+          JSON.stringify({
+            sections: { traits: "Tam is quiet." },
+            contradictions: [{ statements: ["Tam is quiet.", long] }],
+          }),
+      });
+      assert.equal(tamPreview.after.facts, long, "the whole statement is put back");
+      assert.equal(tamPreview.contradictions[0]!.statements[1]!.length, 1_000);
+      await applyLtmSectionTidy({
+        root,
+        storage: people,
+        noteId: tam.id,
+        revision: tamPreview.revision,
+        sections: { traits: `Tam is quiet.\n${long}` },
+        rebuild: tidyRebuild,
+      });
+      assert.deepEqual(Object.keys((await people.getNote(tam.id))!.sections), ["traits"]);
+
+      // A cleanup that only removes a section leaves the kept sections as they were.
+      const ivy = await people.createNote(
+        note("character", "Ivy", "Ivy is tall.", chatA, {
+          id: "char_0000a003",
+          sections: {
+            identity: { text: "Ivy is tall.", updatedAt: timestamp },
+            facts: { text: "Ivy is tall.", updatedAt: timestamp },
+          },
+        }),
+      );
+      await applyLtmSectionTidy({
+        root,
+        storage: people,
+        noteId: ivy.id,
+        revision: sectionTidyRevision(ivy),
+        sections: { identity: "Ivy is tall." },
+        rebuild: tidyRebuild,
+      });
+      const ivyAfter = (await people.getNote(ivy.id))!;
+      assert.deepEqual(ivyAfter.sections, { identity: ivy.sections.identity }, "the kept section is unchanged");
 
       // Only a character memory can be tidied, and an unusable reply is an error that writes nothing.
       const place = await people.createNote(note("world", "Harbor", "A harbor."));

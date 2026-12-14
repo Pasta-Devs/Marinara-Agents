@@ -890,6 +890,7 @@
   "ui.longTermMemory.tidySections.empty": "Nothing to tidy.",
   "ui.longTermMemory.tidySections.failed": "Tidy sections could not finish. Try again.",
   "ui.longTermMemory.tidySections.done": "Sections tidied.",
+  "ui.longTermMemory.tidySections.reloadFailed": "The sections were tidied, but this memory could not be reloaded. Reopen it before you save.",
   "ui.longTermMemory.tidySections.saveFirstTitle": "Save before tidying sections",
   "ui.longTermMemory.tidySections.saveFirstDescription": "Save or discard this draft before tidying its sections.",
   "ui.longTermMemory.whatsnew.reopenHint": "You can open this again from the ? button.",

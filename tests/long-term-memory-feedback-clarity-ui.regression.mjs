@@ -405,6 +405,13 @@ assert.match(vault, /useQuery\(scopeTargetsQueryOptions\(props\.chatId\)\)/u);
 assert.doesNotMatch(workspace, /id: `branch:\$\{chat\.id\}`/u);
 assert.match(workspace, /destinationScopeLimitReached/u);
 assert.match(workspace, /hasDestinationScopeCapacity\(target\.destinationScope\)/u);
+// A pending import count from before the import must not arrive as current, and Open Review counts drafts only.
+assert.match(workspace, /cancelQueries\(\{ queryKey: queryKeys\.pendingDrafts \}\)/u);
+assert.match(detail, /pendingDraftCount=\{pendingDrafts\.data\?\.drafts \?\? pendingDrafts\.data\?\.count\}/u);
+// An unfiltered Tidy run still names each suggestion's availability.
+assert.match(vault, /placeLabel=\{tidyPlaceLabel\}/u);
+// A save is blocked when the open memory could not be reloaded after Tidy sections.
+assert.match(vault, /staleSectionsSession\.current === editorSession\.current/u);
 assert.match(availabilityTabRail, /data-ltm-availability-target/u);
 assert.match(sourceScopeCombobox, /data-ltm-scope-picker-popup/u);
 assert.match(sourceScopeCombobox, /data-ltm-scope-tab=\{kind\}/u);

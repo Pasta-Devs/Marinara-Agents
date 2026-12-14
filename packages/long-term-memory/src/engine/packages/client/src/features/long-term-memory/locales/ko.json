@@ -890,6 +890,7 @@
   "ui.longTermMemory.tidySections.empty": "정리할 내용이 없어요.",
   "ui.longTermMemory.tidySections.failed": "섹션 정리를 끝내지 못했어요. 다시 시도하세요.",
   "ui.longTermMemory.tidySections.done": "섹션을 정리했어요.",
+  "ui.longTermMemory.tidySections.reloadFailed": "섹션은 정리했지만 이 기억을 다시 불러오지 못했어요. 저장하기 전에 다시 여세요.",
   "ui.longTermMemory.tidySections.saveFirstTitle": "섹션을 정리하기 전에 저장",
   "ui.longTermMemory.tidySections.saveFirstDescription": "섹션을 정리하기 전에 이 초안을 저장하거나 삭제하세요.",
   "ui.longTermMemory.whatsnew.reopenHint": "이 창은 ? 버튼에서 다시 열 수 있어요.",
