@@ -44,20 +44,9 @@ import {
   RULESET_CATALOG_ROW_KEY,
   RULESET_CREATURE_MAX_ACTIONS,
   RULESET_CREATURE_MAX_TRAITS,
-  assertRulesetApplies,
-  assertRulesetBattle,
-  assertRulesetSheetMigrations,
-  assertRulesetPoses,
   assertRulesetStartingGear,
-  assertRulesetSellerHonesty,
-  assertRulesetSheetHooks,
   assertRulesetCatalogs,
-  assertRulesetCombat,
-  assertRulesetCreatures,
-  assertRulesetItems,
-  assertRulesetCoverlessSaves,
-  assertRulesetReactions,
-  assertRulesetScaled,
+  assertRulesetReferences,
   RULESET_MAX_BYTES,
 } from "./ruleset-package-checks.mjs";
 import { assertSpellSlots, evaluateSheet } from "./ruleset-5e-sheet.mjs";
@@ -78,7 +67,7 @@ const SOURCE_PATH = "data/v2/wizards-of-the-coast/srd-2014";
 
 // The ruleset's own ids. Nothing here is Engine vocabulary: these are the list,
 // column, field, save and pool ids that packages/ruleset-5e-2014/ruleset.json
-// declares, and assertRulesetCatalogs re-checks every one of them.
+// declares, and the Engine's install gate checks every one of them.
 const SPELL_LIST = "spells";
 const FEATURE_LIST = "features";
 const COUNTER_LIST = "counters";
@@ -156,7 +145,7 @@ const ATTACK_LONG_RANGE_COLUMN = "long_range";
 
 // The combat block's own ids, all declared by ruleset.json: the budgets a turn
 // holds, the save the sheet keeps concentration on and the thirteen damage
-// types. assertRulesetCombat re-checks every one of them against the sheet.
+// types. The Engine's install gate checks every one of them against the sheet.
 const BUDGET_ACTION = "action";
 const BUDGET_BONUS = "bonus";
 const ORDINALS = ["1st", "2nd", "3rd", "4th", "5th", "6th", "7th", "8th", "9th"];
@@ -4079,7 +4068,7 @@ const EFFECT_CONDITION_SET = new Set(EFFECT_CONDITIONS.map((entry) => entry.id))
 const APPLIED_CONDITION_SET = new Set([...CONDITIONS, ...EFFECT_CONDITION_SET]);
 
 // Sheet column ceilings, mirrored here so the converter trims to fit instead of
-// emitting a row the sheet would refuse. assertRulesetCatalogs is the check;
+// emitting a row the sheet would refuse. The Engine's install gate is the check;
 // these are the budgets the text is built to.
 // How many damage clauses one blow may carry beside its first amount, which is the Engine's own
 // ceiling (Capability API 1.29). A stat block that prints more keeps the rest as a trait.
@@ -6699,7 +6688,7 @@ const DICE_PATTERN = /^(\d{1,3})d(\d{1,4})$/u;
 // Everything the catalog's own dice field accepts, plus the plain number a few
 // SRD entries state instead (the blowgun's 1, Guardian of Faith's 20). The dice
 // shape is the Engine's: at least one die, of at least two sides, no leading zeros.
-// One copy of it, kept beside the package checks that restate the Engine's rules.
+// One copy of it, kept beside the package checks.
 const CATALOG_DICE_PATTERN = RULESET_CATALOG_DICE_PATTERN;
 const FLAT_DAMAGE_PATTERN = /^\d{1,3}$/u;
 
@@ -32453,19 +32442,15 @@ const manifest = JSON.parse(await readFile(join(packageRoot, "manifest.json"), "
 const sources = new Map();
 for (const assetPath of assets.keys()) sources.set(assetPath, await readFile(join(packageRoot, assetPath), "utf8"));
 const summaries = assertRulesetCatalogs(manifest, document, sources);
-assertRulesetBattle(manifest, document);
-assertRulesetSheetMigrations(manifest, document);
-assertRulesetPoses(manifest, document);
 assertRulesetStartingGear(manifest, document, sources);
-assertRulesetSellerHonesty(manifest, document, sources);
-assertRulesetSheetHooks(manifest, document, sources);
-assertRulesetCombat(manifest, document);
-assertRulesetCreatures(manifest, document, sources);
-assertRulesetItems(manifest, document, sources);
-assertRulesetReactions(manifest, document, sources);
-assertRulesetCoverlessSaves(manifest, document, sources);
-assertRulesetApplies(manifest, document, sources);
-const scaledRows = assertRulesetScaled(manifest, document, sources);
+assertRulesetReferences(manifest, document, sources);
+// How many catalog rows the sheet keeps up to date, for the report.
+const scaledRows = [
+  ...document.catalogs.flatMap((catalog) => catalog.entries ?? []),
+  ...[...sources.values()].flatMap((text) => JSON.parse(text).entries ?? []),
+]
+  .flatMap((entry) => entry.rows ?? [])
+  .filter((row) => row.scaled !== undefined).length;
 // A kept maximum is fitted to its column when the sheet is edited, so the column has to have room
 // for the most the rules can give (Lay on Hands is 100 at level 20).
 const counterMax = document.sheet.lists

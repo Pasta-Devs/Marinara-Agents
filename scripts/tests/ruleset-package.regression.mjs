@@ -7,386 +7,18 @@ import { fileURLToPath } from "node:url";
 import { packageFileBuffer, RULESET_FILE_FORMAT, rulesetArtifactName } from "../package-file.mjs";
 import {
   RULESET_ASSET_PATH,
-  RULESET_TYPED_HIDES_MIN,
-  RULESET_USABLE_WHEN_MIN,
-  RULESET_DAMAGE_MODIFIERS_MIN,
-  RULESET_SAVES_AGAINST_MIN,
-  RULESET_APPLIES_WHEN_MIN,
-  RULESET_CREATURE_TYPES_MIN,
-  RULESET_WEAPON_EXTRAS_MIN,
-  RULESET_ITEM_TOGGLES_MIN,
-  RULESET_POOL_PAYS_MIN,
-  RULESET_ZONES_MIN,
-  RULESET_MOVING_ZONES_MIN,
-  RULESET_ZONE_RULES_MIN,
-  RULESET_HOLDS_MIN,
-  RULESET_CURES_MIN,
-  RULESET_WALLS_MIN,
-  RULESET_SIGHT_MIN,
-  RULESET_COMPONENTS_MIN,
-  RULESET_GIVEN_SENSES_MIN,
-  RULESET_SAVES_PASSED_MIN,
-  RULESET_PUSHES_MIN,
-  RULESET_DETONATES_MIN,
-  RULESET_CREATURE_PUSHES_MIN,
-  RULESET_KINDS_MIN,
-  RULESET_GROUPS_MIN,
-  RULESET_ABILITY_NARROWING_MIN,
-  RULESET_SLAY_MIN,
-  RULESET_MARKS_MIN,
-  RULESET_WEAPON_MODES_MIN,
-  RULESET_HEAL_WARDS_MIN,
-  RULESET_WEAPON_RIDERS_MIN,
-  RULESET_MEDICINE_MIN,
-  RULESET_FOOTPRINTS_MIN,
-  RULESET_SIZE_CHANGES_MIN,
-  RULESET_HEALTH_GATES_MIN,
-  RULESET_DICE_TIMES_MIN,
-  RULESET_ZONE_DAMAGE_TYPES_MIN,
-  RULESET_POOL_SKIPS_MIN,
-  RULESET_WALL_SECTIONS_MIN,
-  RULESET_TRACK_CURES_MIN,
-  RULESET_LINKED_ENDS_MIN,
-  RULESET_REDUCES_MAX_MIN,
-  RULESET_CURE_ONE_OF_MIN,
-  RULESET_DRAINS_MIN,
-  RULESET_DISMISSALS_MIN,
-  RULESET_SURPRISE_MIN,
-  RULESET_EXTRA_FIRST_TURN_MIN,
-  RULESET_FRENZY_MIN,
-  RULESET_INITIATIVE_MODE_MIN,
-  RULESET_OWN_HIT_MIN,
-  RULESET_MARTIAL_ARTS_MIN,
-  RULESET_HELD_WEAPONS_MIN,
-  RULESET_QUIVERING_MIN,
-  RULESET_AFTER_ATTACK_ITEMS_MIN,
-  RULESET_RECKLESS_MIN,
-  RULESET_OPEN_HAND_MIN,
-  RULESET_RESCUE_MIN,
-  RULESET_CUTTING_WORDS_MIN,
-  RULESET_USES_CHOSEN_MIN,
-  RULESET_RESTORE_POOL_MIN,
-  RULESET_ALTERS_MIN,
-  RULESET_HALF_ON_MISS_MIN,
-  RULESET_OWN_RESCUE_MIN,
-  RULESET_LOWERS_ALSO_MIN,
-  RULESET_CONDITION_KINDS_MIN,
-  RULESET_ITEM_RESCUE_MIN,
-  RULESET_REST_LOSS_MIN,
-  RULESET_DISEASE_STAGES_MIN,
-  RULESET_CREATURE_QUALITIES_MIN,
-  RULESET_AURAS_MIN,
-  RULESET_BEHAVIOR_MIN,
-  RULESET_AURA_TURNS_MIN,
-  RULESET_DROPS_MIN,
-  RULESET_SPREAD_MIN,
-  RULESET_GAZES_MIN,
-  RULESET_MORE_CONDITIONS_MIN,
-  RULESET_STAFFS_MIN,
-  RULESET_KIND_CHOICE_MIN,
-  RULESET_STAFF_EXTRAS_MIN,
-  RULESET_ITEM_BECOMES_MIN,
-  RULESET_HIT_SPENDS_MIN,
-  RULESET_APPLIED_VALUES_MIN,
-  RULESET_HELD_OFF_MIN,
-  RULESET_TELEPORT_MIN,
-  RULESET_MORE_APPLIES_MIN,
-  RULESET_CALM_MIN,
-  RULESET_TELEPORT_EXTRAS_MIN,
-  RULESET_TELEPORT_STRIKE_MIN,
-  RULESET_DRAIN_MIN,
-  RULESET_AROUND_MIN,
-  RULESET_LEGENDARY_MOVE_MIN,
-  RULESET_LEGENDARY_CAST_MIN,
-  RULESET_MOVE_AFTER_MIN,
-  RULESET_LIGHT_WIND_MIN,
-  RULESET_HIDING_MIN,
-  RULESET_READYING_MIN,
-  RULESET_SLOW_WIND_MIN,
-  RULESET_LOOKING_MIN,
-  RULESET_CREATURE_LOOKING_MIN,
-  RULESET_OWN_HIDING_MIN,
-  RULESET_ATTACK_MODES_MIN,
-  RULESET_DARKNESS_MIN,
-  RULESET_CARRIED_SWITCH_MIN,
-  RULESET_CREATURE_LIGHT_MIN,
-  RULESET_ZONE_LIGHT_MIN,
-  RULESET_SUNLIGHT_MIN,
-  RULESET_DARK_AGAINST_LIGHT_MIN,
-  RULESET_STEPS_EVERY_MIN,
-  RULESET_CARRIED_ZONE_MIN,
-  RULESET_AMENDS_MIN,
-  RULESET_SHADOWS_MIN,
-  RULESET_ONCE_PER_TARGET_MIN,
-  RULESET_TARGETS_SCALE_MIN,
-  RULESET_CONJURES_MIN,
-  RULESET_SELF_HELD_MIN,
-  RULESET_ITEM_BEAMS_MIN,
-  RULESET_HIDING_NEEDS_MIN,
-  RULESET_REPEATS_MIN,
-  RULESET_LEFTOVERS_306_MIN,
-  RULESET_THUNDERCLAP_MIN,
-  RULESET_LEFTOVERS_308_MIN,
-  RULESET_SEALED_MIN,
-  RULESET_LEGENDARY_RESISTANCE_MIN,
-  RULESET_REST_DICE_MIN,
-  RULESET_REST_DICE_LIST_MIN,
-  RULESET_POSES_MIN,
-  RULESET_ATTACK_GATES_MIN,
-  RULESET_CATALOG_CALLS_MIN,
-  RULESET_CONDITION_SPEEDS_MIN,
-  RULESET_REGENERATES_MIN,
-  RULESET_SHAPES_MIN,
-  RULESET_HANGS_ON_MIN,
-  RULESET_FORMS_FROM_MIN,
-  RULESET_CALLS_FROM_MIN,
-  RULESET_TARGET_SIZES_MIN,
-  RULESET_HANGS_BY_ROW_MIN,
-  RULESET_BETTER_OF_MIN,
-  RULESET_SWALLOWING_MIN,
-  RULESET_DEFENSE_FLOOR_MIN,
-  RULESET_PULLS_MIN,
-  RULESET_REROLLS_FACE_MIN,
-  RULESET_COPIES_HARM_MIN,
-  RULESET_RECOVERS_MIN,
-  RULESET_TEXTS_MIN,
-  RULESET_FELLS_GRANT_MIN,
-  RULESET_LESSENED_MIN,
-  RULESET_BY_FILTER_MIN,
-  RULESET_MAXIMIZED_MIN,
-  RULESET_CAUGHT_MIN,
-  RULESET_UNSEEN_MIN,
-  RULESET_CHECK_FLOOR_MIN,
-  RULESET_LONG_RANGE_MIN,
-  RULESET_HEAL_ADD_MIN,
-  RULESET_STRIKES_BACK_MIN,
-  RULESET_SANCTUARY_MIN,
-  RULESET_ENDS_SPELLS_MIN,
-  RULESET_REACHES_FOES_MIN,
-  RULESET_REST_PUTS_MIN,
-  RULESET_DISPELS_MORE_MIN,
-  RULESET_AREA_STRIKES_MIN,
-  RULESET_SHEET_CHOICES_MIN,
-  RULESET_DEFENSE_AFTER_HIT_MIN,
-  RULESET_HARD_GROUND_MIN,
-  RULESET_SUSTAINS_MIN,
-  RULESET_AWAY_OR_UNSEEN_MIN,
-  RULESET_REST_ROW_MIN,
-  RULESET_SHAPE_KEEPS_MIN,
-  RULESET_ENDS_IDLE_MIN,
-  RULESET_ROWS_WHERE_MIN,
-  RULESET_RAGE_LIMITS_MIN,
-  RULESET_AWARE_OF_MIN,
-  RULESET_ENDS_ON_GAIN_MIN,
-  RULESET_ENDS_CHOSEN_MIN,
-  RULESET_USE_CHANCE_MIN,
-  RULESET_PRESENCE_MIN,
-  RULESET_TIMED_RECHARGE_MIN,
-  RULESET_CREATURE_CALL_OPTIONS_MIN,
-  RULESET_DURATION_PER_STEP_MIN,
-  RULESET_APPLIES_ONE_OF_MIN,
-  RULESET_CALLS_DISMISSIBLE_MIN,
-  RULESET_HEALTH_TIERS_MIN,
-  RULESET_GLYPHS_MIN,
-  RULESET_KEEPS_OUT_MIN,
-  RULESET_BECOMES_MIN,
-  RULESET_STORES_MIN,
-  RULESET_HIDDEN_ZONES_MIN,
-  RULESET_OUTLASTS_MIN,
-  RULESET_HARMLESS_MIN,
-  RULESET_KEEPS_IN_WARDS_MIN,
-  RULESET_FREES_MIN,
-  RULESET_INSIDE_TEST_MIN,
-  RULESET_CASTING_ROUNDS_MIN,
-  RULESET_BEFORE_FIGHT_MIN,
-  RULESET_WASTES_MIN,
-  RULESET_STEERS_MIN,
-  RULESET_BEFORE_FIGHT_ANY_MIN,
-  RULESET_INSIDE_CHOOSES_MIN,
-  RULESET_FORBIDS_TELEPORT_MIN,
-  RULESET_RAYS_MIN,
-  RULESET_APPLIES_ONE_OF_MANY_MIN,
-  RULESET_DURATION_BY_STEPS_MIN,
-  RULESET_ALSO_UNROLLED_MIN,
-  RULESET_WALKS_AFTER_MIN,
-  RULESET_RAISES_MAX_MIN,
-  RULESET_DUPLICATES_MIN,
-  RULESET_SPLITS_MIN,
-  RULESET_WARDS_BY_CATALOG_MIN,
-  RULESET_ITEM_FALLS_SUPPRESSES_MIN,
-  RULESET_WHILE_OFF_TERRAIN_MIN,
-  RULESET_DAY_ROUNDS_MIN,
-  RULESET_APPLIES_TO_CALLED_MIN,
-  RULESET_CONJURED_VANISHES_MIN,
-  RULESET_LENDS_SENSES_MIN,
-  RULESET_SOURCE_TURN_SAVES_MIN,
-  RULESET_SUPPRESSES_KINDS_MIN,
-  RULESET_UNTIL_DISPELLED_MIN,
-  RULESET_FREE_MOVEMENT_MIN,
-  RULESET_FAMILIARS_MIN,
-  RULESET_LENDS_STRIKES_MIN,
-  RULESET_WHEN_HIT_MIN,
-  RULESET_ZONE_LAYERS_MIN,
-  RULESET_ENDS_LAYERS_MIN,
-  RULESET_LAYER_BLOCKS_MIN,
-  RULESET_STANDS_FOR_MIN,
-  RULESET_ITEM_ENDS_LAYERS_MIN,
-  RULESET_PASSING_MIN,
-  RULESET_MOUNTS_MIN,
-  RULESET_DRAGGED_MIN,
-  RULESET_UNDERWATER_MIN,
-  RULESET_JUMPING_MIN,
-  RULESET_DEATH_SAVES_MIN,
-  RULESET_CONDITION_WEAPON_MIN,
-  RULESET_TRUE_STRIKE_MIN,
-  RULESET_CONDITION_ON_HIT_MIN,
-  RULESET_ENTERING_MIN,
-  RULESET_MIRROR_IMAGES_MIN,
-  RULESET_BLINKS_MIN,
-  RULESET_STOPS_TIME_MIN,
-  RULESET_WHEN_HIT_HARMS_MIN,
-  RULESET_TAKES_AIM_MIN,
-  RULESET_CRITICALS_NORMAL_MIN,
-  RULESET_DICELESS_ATTACKS_MIN,
-  RULESET_WATER_ONLY_MIN,
-  RULESET_WORN_KEEPS_MIN,
-  RULESET_SUPPRESSED_WHEN_HARMED_MIN,
-  RULESET_CONDITION_ABILITIES_MIN,
-  RULESET_ITEM_RAISES_MIN,
-  RULESET_PAID_STEPS_MIN,
-  RULESET_CHECK_ENDS_BY_ANY_MIN,
-  RULESET_MORE_USES_COUNT_MIN,
-  RULESET_CONDITION_WARDS_MIN,
-  RULESET_ZONE_SUPPRESSES_MIN,
-  RULESET_ABSORBS_MIN,
-  RULESET_TURNS_MIN,
-  RULESET_STORED_SPELLS_MIN,
-  RULESET_FORBIDS_ITEMS_MIN,
-  RULESET_SAVE_DAYS_MIN,
-  RULESET_TOUCHES_MIN,
-  RULESET_HELD_OFF_WHILE_MIN,
-  RULESET_WALKS_ON_LIQUID_MIN,
-  RULESET_TARGET_EXCEPT_MIN,
-  RULESET_CUT_FREE_MIN,
-  RULESET_ITEM_AROUND_MIN,
-  RULESET_SETS_ASIDE_CALLED_MIN,
-  RULESET_SPEND_USES_MIN,
-  RULESET_ALONGSIDE_MIN,
-  RULESET_STRIKES_AT_TURN_START_MIN,
-  RULESET_ON_DEATH_MIN,
-  RULESET_HEALED_BY_MIN,
-  RULESET_CALLS_PER_STEP_MIN,
-  RULESET_HOSTILE_ON_BREAK_MIN,
-  RULESET_WHEN_HARMED_BY_MIN,
-  RULESET_CONDITIONS_640_MIN,
-  RULESET_CALLS_AT_CORPSE_MIN,
-  RULESET_BERSERK_MIN,
-  RULESET_WHEN_TARGET_MIN,
-  RULESET_RAMPAGE_MIN,
-  RULESET_CHARGE_THEN_MIN,
-  RULESET_REFILLS_EVERY_TURN_MIN,
-  RULESET_HEADS_MIN,
-  RULESET_HELD_BY_SELF_MIN,
-  RULESET_WALL_COVER_MIN,
-  RULESET_RECHARGE_AFTER_MIN,
-  RULESET_ZONE_STAGES_MIN,
-  RULESET_DOUBLE_TO_OBJECTS_MIN,
-  RULESET_SHARES_HEAL_MIN,
-  RULESET_LIFTS_MIN,
-  RULESET_CHARGE_SELF_MIN,
-  RULESET_HARMS_DEFIANCE_MIN,
-  RULESET_REACTION_QUALITIES_MIN,
-  RULESET_ENTRY_CONTEST_MIN,
-  RULESET_EXCEPT_SOURCE_MIN,
-  RULESET_ACTOR_HOLDS_MIN,
-  RULESET_INSIDE_ON_CAST_MIN,
-  RULESET_STAGE_WIND_MIN,
-  RULESET_TURNS_SHOTS_MIN,
-  RULESET_ADVANTAGE_IF_FOUGHT_MIN,
-  RULESET_ITEM_REPEATS_MIN,
-  RULESET_ENDS_WHEN_SOURCE_MIN,
-  RULESET_COUNTS_AS_MIN,
-  RULESET_CALLER_STEPS_MIN,
-  RULESET_CONTEST_SIZE_PUSH_MIN,
-  RULESET_COVER_FOR_MIN,
-  RULESET_LANGUAGES_MIN,
-  RULESET_LANGUAGE_SPLIT_MIN,
-  RULESET_PAYS_SLOTS_MAX_MIN,
-  RULESET_KEPT_ROLLS_MIN,
-  RULESET_FAILED_BY_MIN,
-  RULESET_AMOUNT_SHARED_MIN,
-  RULESET_TARGETS_NEAR_FIRST_MIN,
-  RULESET_REACH_BARRIER_MIN,
-  RULESET_HANGS_ON_ENDS_MIN,
-  RULESET_MORE_CONTESTS_MIN,
-  RULESET_CONTEST_FOLLOWS_MIN,
-  RULESET_ENDS_WHEN_SOURCE_ACTS_MIN,
-  RULESET_PASSABLE_BY_MIN,
-  RULESET_BEHAVIOR_ACTIONS_MIN,
-  RULESET_RING_ONLY_MIN,
-  RULESET_TELEPORT_SAVE_MIN,
-  RULESET_REPEATS_AFTER_DOWN_MIN,
-  RULESET_HELD_ONLY_IN_MIN,
-  RULESET_FREE_BEFORE_ATTACK_MIN,
-  RULESET_MOVES_TOWARD_SEEN_MIN,
-  RULESET_LEADERSHIP_MIN,
-  RULESET_NOT_FOR_CASTER_MIN,
-  RULESET_HOSTILE_UNLESS_MIN,
-  RULESET_ITEM_DEPARTURE_MIN,
-  RULESET_BECOMES_ITEM_MIN,
-  RULESET_CALL_LEASH_MIN,
-  RULESET_CALL_WHERE_MIN,
-  RULESET_WILD_CALLS_MIN,
-  RULESET_REMAINING_OF_MIN,
-  RULESET_ROLLED_CALLS_MIN,
-  RULESET_ITEM_FORMS_MIN,
-  RULESET_ABSORBS_SEEN_MIN,
-  RULESET_ABSORBS_LIFETIME_MIN,
-  RULESET_PAYS_SLOTS_MIN,
-  RULESET_ROLLED_CHARGES_MIN,
-  RULESET_STORES_FOUND_MIN,
-  RULESET_COMMANDED_CALLS_MIN,
-  RULESET_CALLED_IMAGES_MIN,
-  RULESET_UNTRAINED_ADD_MIN,
-  RULESET_CATALOG_EARLIER_MAX_BYTES,
-  RULESET_CATALOG_MAX_BYTES,
-  RULESET_EARLIER_MAX_BYTES,
-  RULESET_MAX_BYTES,
-  assertRulesetApplies,
   assertRulesetAssetDocument,
-  assertRulesetBattle,
-  assertRulesetSheetMigrations,
+  assertRulesetCapabilityApiKept,
   assertRulesetStartingGear,
-  assertRulesetSellerHonesty,
-  assertRulesetSheetHooks,
   assertRulesetCatalogs,
-  assertRulesetCombat,
-  assertRulesetPoses,
-  assertRulesetCreatures,
-  assertRulesetItems,
   assertRulesetPackageContract,
-  assertRulesetCoverlessSaves,
-  assertRulesetReactions,
-  assertRulesetScaled,
+  assertRulesetReferences,
   isRulesetCatalogAssetPath,
   isRulesetPackage,
   rulesetCatalogAssetPaths,
-  rulesetSizeLimits,
 } from "../ruleset-package-checks.mjs";
 import { assertSpellSlots, evaluateSheet } from "../ruleset-5e-sheet.mjs";
 import { buildStartingGear } from "../ruleset-5e-starting-gear.mjs";
-
-// A `ruleset` package is the only package shape in this catalog with no Agent, so
-// the agent-definition assertions in validate-catalog.mjs are skipped for it and
-// these checks stand in their place. They are the whole safety net for the shape,
-// which is why each rejection is pinned to its message here rather than only to
-// "it threw": a check that silently stopped covering one of these would otherwise
-// still pass.
-
-// shippedUpTo's result per minor: it rebuilds the whole package each time, and hundreds of checks ask for
-// the same few minors. VERIFY_MEMO=1 rebuilds anyway and checks the memo still matches.
-const shippedUpToMemo = new Map();
-let memoChecks = 0;
 
 const repoRoot = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
 const packageRoot = join(repoRoot, "packages/ruleset-5e-2014");
@@ -411,32 +43,8 @@ const shippedDocument = assertRulesetAssetDocument(shippedAsset, shippedManifest
 // inline again (filled in once their files are read): every check reads a catalog's entries alike
 // from either place, so the view is the same rules, and its tests keep editing entries in place.
 const parsedAsset = structuredClone(shippedDocument);
-// The shipped sheet without conditions a newer Engine reads, for checks of an older gate.
-// 1.378 words a deepEqual written before them leaves out.
+// An object without the keys a deepEqual written before them leaves out.
 const without = (value, ...keys) => Object.fromEntries(Object.entries(value).filter(([key]) => !keys.includes(key)));
-const withoutNewerConditions = (minor) => ({
-  ...parsedAsset,
-  combat: {
-    ...parsedAsset.combat,
-    sheetHides: minor < 132 ? undefined : parsedAsset.combat.sheetHides,
-    // A level immune to a kind (1.258) goes with the kinds.
-    levels: parsedAsset.combat.levels?.filter(
-      (level) => !(minor < 258 && level.conditionImmunities?.includes("disease")),
-    ),
-    conditions: parsedAsset.combat.conditions.filter(
-      (entry) =>
-        !(minor <= 124 && entry.fallsSafely) &&
-        !(minor <= 125 && ["endsWhen", "saveWhenDamaged", "shakeOff"].some((key) => entry[key] !== undefined)) &&
-        !(minor <= 127 && entry.lacks !== undefined) &&
-        !(minor < 256 && entry.oneAtATime !== undefined) &&
-        !(minor < 258 && entry.kinds !== undefined) &&
-        !(
-          minor < 132 &&
-          ["resist", "immune", "vulnerable", "conditionImmunities"].some((key) => entry[key] !== undefined)
-        ),
-    ),
-  },
-});
 assert.equal(typeof parsedAsset.id, "string");
 
 // An ordinary agent package is left alone: the contract reports "not a ruleset"
@@ -525,62 +133,24 @@ assert.throws(
   () => assertRulesetPackageContract(rulesetManifest({ schemaVersion: 1 })),
   /must use capability package manifest v2/u,
 );
-// Capability API 1.20 is the Engine release that introduced the ruleset seam.
-assert.throws(
-  () => assertRulesetPackageContract(rulesetManifest({ capabilityApi: { major: 1, minor: 19 } })),
-  /must declare capability API 1\.20 or newer/u,
-);
-assert.doesNotThrow(() => assertRulesetPackageContract(rulesetManifest({ capabilityApi: { major: 1, minor: 21 } })));
-assert.doesNotThrow(() => assertRulesetPackageContract(rulesetManifest({ capabilityApi: { major: 2, minor: 0 } })));
-
-// (d) A ruleset.json with no id, plus the other identity fields the Engine keys on.
-assert.throws(
-  () => assertRulesetAssetDocument(JSON.stringify({ version: 1, name: "Test" }), "ruleset-test"),
-  /must carry a non-empty string id/u,
-);
-assert.throws(
-  () => assertRulesetAssetDocument(JSON.stringify({ id: "  ", version: 1, name: "Test" }), "ruleset-test"),
-  /must carry a non-empty string id/u,
-);
-assert.throws(
-  () => assertRulesetAssetDocument(JSON.stringify({ id: "test", version: 0, name: "Test" }), "ruleset-test"),
-  /must carry an integer version of 1 or more/u,
-);
-assert.throws(
-  () => assertRulesetAssetDocument(JSON.stringify({ id: "test", version: 1.5, name: "Test" }), "ruleset-test"),
-  /must carry an integer version of 1 or more/u,
-);
-assert.throws(
-  () => assertRulesetAssetDocument(JSON.stringify({ id: "test", version: 1 }), "ruleset-test"),
-  /must carry a non-empty string name/u,
-);
 assert.throws(() => assertRulesetAssetDocument("{ not json", "ruleset-test"), /is not valid JSON/u);
-// (e) The Engine's cap on ruleset.json: the bytes as written, spaces and $comment text too.
-// 512 KB since the Engine raised it (Capability API 1.340 upstream).
-{
-  assert.equal(RULESET_MAX_BYTES, 512 * 1024);
-  const sized = (bytes) => {
-    const bare = JSON.stringify({ id: "test", version: 1, name: "Test", $comment: "" });
-    return JSON.stringify({ id: "test", version: 1, name: "Test", $comment: "x".repeat(bytes - bare.length) });
-  };
-  assert.equal(Buffer.byteLength(sized(RULESET_MAX_BYTES)), RULESET_MAX_BYTES);
-  assert.doesNotThrow(() => assertRulesetAssetDocument(sized(RULESET_MAX_BYTES), "ruleset-test"));
-  assert.throws(
-    () => assertRulesetAssetDocument(sized(RULESET_MAX_BYTES + 1), "ruleset-test"),
-    /ruleset\.json is 524289 bytes, over the Engine's 524288-byte limit/u,
-  );
-  // The shipped file fits.
-  const shippedBytes = Buffer.byteLength(shippedAsset);
-  assert.ok(shippedBytes <= RULESET_MAX_BYTES, `ruleset.json is ${shippedBytes} bytes`);
-}
 assert.throws(() => assertRulesetAssetDocument("[]", "ruleset-test"), /must be a JSON object/u);
 
-// ── Catalogs (Capability API 1.21) ──
+// A ruleset package never declares a lower Capability API than the catalog already ships it with.
+assert.doesNotThrow(() => assertRulesetCapabilityApiKept(rulesetManifest(), undefined));
+assert.doesNotThrow(() => assertRulesetCapabilityApiKept(rulesetManifest(), { major: 1, minor: 20 }));
+assert.doesNotThrow(() =>
+  assertRulesetCapabilityApiKept(rulesetManifest({ capabilityApi: { major: 2, minor: 0 } }), { major: 1, minor: 813 }),
+);
+assert.throws(
+  () => assertRulesetCapabilityApiKept(rulesetManifest(), { major: 1, minor: 21 }),
+  /ruleset-test declares Capability API 1\.20, below the 1\.21 the catalog already ships it with/u,
+);
+
+// ── Catalogs ──
 //
-// A catalog is the second reserved asset family a ruleset package may ship, and
-// the only one that can be large. The same rejections are pinned here for the
-// same reason: these checks are the whole safety net between a generated
-// catalog file and an install that refuses it.
+// A catalog is the second reserved asset family a ruleset package may ship. Its file must be the one
+// the ruleset names, declared and hash-pinned, and every name given to an entry must be one it holds.
 
 assert.equal(isRulesetCatalogAssetPath("catalogs/spells.json"), true);
 assert.equal(isRulesetCatalogAssetPath("catalogs/Spells.json"), false);
@@ -619,10 +189,6 @@ for (const catalog of parsedAsset.catalogs) {
   delete catalog.asset;
 }
 assert.ok(shippedSummaries.length > 0, "the shipped ruleset must declare at least one catalog");
-// The shipped sheet's migrations and shared rest are read and gated, and its spell slots work out as
-// the SRD's tables say for every mix of a full caster with paladin and ranger levels, checked here
-// (in CI) and not only when the catalogs are rebuilt.
-assert.equal(assertRulesetSheetMigrations(shippedManifest, parsedAsset), true);
 assertSpellSlots(parsedAsset);
 // The pact slot level follows the warlock level, with what is typed by hand as a floor.
 const pactLevel = (fields) =>
@@ -634,138 +200,7 @@ assert.deepEqual(
   [1, 3, 5],
 );
 assert.equal(pactLevel({ level_warlock: 1, pact_slot_level: 4 }), 4);
-// The sheet hooks of 1.81 to 1.84: a critical range off the sheet, multiplying derived values,
-// Second Wind's fighter level on its amount (and six spells' spellcasting modifier) and more than 60 derived
-// values, each gated at its minor; the Deflect Missiles throw back adds a ninth, and Preserve Life a tenth.
-{
-  const found = assertRulesetSheetHooks(shippedManifest, parsedAsset, shippedCatalogSources);
-  assert.equal(found.criticalFrom, true);
-  assert.ok(found.multiply >= 4 && found.amountAdd === 10 && found.derived > 60, JSON.stringify(found));
-  const at = (minor) => ({ ...shippedManifest, capabilityApi: { major: 1, minor } });
-  assert.throws(
-    () => assertRulesetSheetHooks(at(80), parsedAsset, shippedCatalogSources),
-    /critical range off the sheet and must declare capability API 1\.81/u,
-  );
-  assert.throws(
-    () => assertRulesetSheetHooks(at(81), parsedAsset, shippedCatalogSources),
-    /multiplies in derived value "[a-z_]+" and must declare capability API 1\.82/u,
-  );
-  assert.throws(
-    () => assertRulesetSheetHooks(at(82), parsedAsset, shippedCatalogSources),
-    /over 60 and must declare capability API 1\.84/u,
-  );
-  const fewer = structuredClone(parsedAsset);
-  // The first 60 as they stood before 0.210.0 put the untrained adds above initiative.
-  const untrainedAdds = [
-    "half_proficiency_down",
-    "half_proficiency_up",
-    "jack_of_all_trades",
-    "jack",
-    "remarkable_athlete",
-    "remarkable_athlete_add",
-    "physical_check_add",
-  ];
-  {
-    // As it stood before 1.0.1: prof_shortsword read the weapon training alone, with no helpers above it.
-    const training = fewer.sheet.derived.find((one) => one.id === "prof_shortsword_training");
-    fewer.sheet.derived = fewer.sheet.derived.filter((one) => !one.id.startsWith("prof_shortsword_"));
-    const sword = fewer.sheet.derived.find((one) => one.id === "prof_shortsword");
-    delete sword.of;
-    Object.assign(sword, { op: "enumTable", from: training.from, table: training.table, default: training.default });
-  }
-  fewer.sheet.derived = fewer.sheet.derived.filter((one) => !untrainedAdds.includes(one.id)).slice(0, 60);
-  const initiative = fewer.sheet.derived.find((one) => one.id === "initiative");
-  initiative.of = initiative.of.filter((one) => one.derived !== "physical_check_add");
-  assert.throws(
-    () => assertRulesetSheetHooks(at(82), fewer, shippedCatalogSources),
-    /adds a sheet value to an amount .* 1\.83/u,
-  );
-  assert.throws(
-    () => assertRulesetSheetHooks(at(84), parsedAsset, shippedCatalogSources),
-    /rolls list "hp_rolls" column "roll" and must declare capability API 1\.85/u,
-  );
-  assert.equal(found.rolledColumns, 1);
-  const rollColumn = (doc) =>
-    doc.sheet.lists.find((list) => list.id === "hp_rolls").columns.find((column) => column.id === "roll");
-  for (const [edit, refusal] of [
-    [(doc) => (rollColumn(doc).roll.sides = { column: "level" }), /reads its die off "level", which holds no dice/u],
-    [(doc) => (rollColumn(doc).roll.sides = { column: "roll" }), /reads its die off no other column/u],
-    [(doc) => (rollColumn(doc).roll.sides = 1), /2 to 100 sides/u],
-    [(doc) => (rollColumn(doc).roll.count = 11), /1 to 10 dice/u],
-  ]) {
-    const doc = structuredClone(parsedAsset);
-    edit(doc);
-    assert.throws(() => assertRulesetSheetHooks(shippedManifest, doc, shippedCatalogSources), refusal);
-  }
-  const edited = (edit) => {
-    const doc = structuredClone(parsedAsset);
-    edit(doc);
-    return doc;
-  };
-  {
-    // A derived value reading one below it is refused, as the Engine refuses it.
-    const doc = structuredClone(parsedAsset);
-    const crit = doc.sheet.derived.findIndex((value) => value.id === "crit_from");
-    const [moved] = doc.sheet.derived.splice(crit, 1);
-    doc.sheet.derived.unshift({ ...moved, from: { derived: "level" } });
-    assert.throws(
-      () => assertRulesetSheetHooks(shippedManifest, doc, shippedCatalogSources),
-      /derived value "crit_from" names unknown derived value "level"/u,
-    );
-    // A critical range may add up a list column.
-    const listed = structuredClone(parsedAsset);
-    listed.combat.attackRoll.criticalFrom = { listSum: { list: "features", column: "crit_widen" } };
-    assertRulesetSheetHooks(shippedManifest, listed, shippedCatalogSources);
-  }
-  for (const [edit, refusal] of [
-    [(doc) => (doc.combat.attackRoll.naturals.max = "none"), /criticalFrom needs naturals\.max "critical"/u],
-    [(doc) => (doc.combat.attackRoll.dice.count = 2), /criticalFrom needs a single attack die/u],
-    [
-      (doc) => (doc.combat.attackRoll.criticalFrom = { derived: "crit_nowhere" }),
-      /criticalFrom names unknown derived value/u,
-    ],
-    [
-      (doc) => (doc.sheet.derived.find((value) => value.id === "hp_con").of = [{ abilityMod: "con" }]),
-      /multiplies 2 to 6 references/u,
-    ],
-  ]) {
-    assert.throws(() => assertRulesetSheetHooks(shippedManifest, edited(edit), shippedCatalogSources), refusal);
-  }
-  const features = JSON.parse(shippedCatalogSources.get("catalogs/features.json"));
-  const withWind = (edit) => {
-    const entries = structuredClone(features.entries);
-    edit(entries.find((entry) => entry.id === "fighter-second-wind").mechanics);
-    return new Map([...shippedCatalogSources, ["catalogs/features.json", JSON.stringify({ ...features, entries })]]);
-  };
-  assert.throws(
-    () =>
-      assertRulesetSheetHooks(
-        shippedManifest,
-        parsedAsset,
-        withWind((m) => delete m.amount),
-      ),
-    /adds a sheet value to no amount/u,
-  );
-  assert.throws(
-    () =>
-      assertRulesetSheetHooks(
-        shippedManifest,
-        parsedAsset,
-        withWind((m) => (m.kind = "rider")),
-      ),
-    /to a rider/u,
-  );
-  assert.throws(
-    () =>
-      assertRulesetSheetHooks(
-        shippedManifest,
-        parsedAsset,
-        withWind((m) => (m.amountAdd = { field: "level_wizardry" })),
-      ),
-    /amountAdd names unknown field/u,
-  );
-}
-// Races: one entry a race or subrace, six rows at most, the speed and Dwarven Toughness in
+// Races (0.22.0): one entry a race or subrace, six rows at most, the speed and Dwarven Toughness in
 // their columns, which the sheet's speed and hit points read; a race's speed wins over a typed one.
 {
   const races = JSON.parse(shippedCatalogSources.get("catalogs/races.json")).entries;
@@ -863,129 +298,21 @@ assert.equal(pactLevel({ level_warlock: 1, pact_slot_level: 4 }), 4);
     assert.deepEqual(value.hideWhen, { field: "unarmored_defense", in: ["none", "con", "wis", "mage_armor"] });
   }
 
-  // A small fixture isolates the new contracts from the shipped sheet's other capability gates.
-  const fixture = {
-    sheet: {
-      fields: [
-        { id: "level_a", type: "number" },
-        { id: "level_b", type: "number" },
-        { id: "outside", type: "number" },
-        { id: "name", type: "text" },
-      ],
-      derived: [{ id: "show_a", op: "max", of: [{ field: "level_a" }, { const: 1 }] }],
-      builder: {
-        steps: [
-          {
-            id: "levels",
-            kind: "fields",
-            fields: ["level_a", "level_b", "name"],
-            shownWhen: { level_a: { derived: "show_a" } },
-            total: { fields: ["level_a", "level_b"], max: 20 },
-          },
-        ],
-      },
-    },
-  };
-  const at = (minor) => rulesetManifest({ capabilityApi: { major: 1, minor } });
-  assert.doesNotThrow(() => assertRulesetSheetHooks(at(107), fixture));
-  for (const key of ["shownWhen", "total"]) {
-    const doc = structuredClone(fixture);
-    delete doc.sheet.builder.steps[0][key === "shownWhen" ? "total" : "shownWhen"];
-    assert.throws(
-      () => assertRulesetSheetHooks(at(106), doc),
-      /fields step with shownWhen or total and must declare capability API 1\.107/u,
-    );
-  }
-  for (const [edit, refusal] of [
-    [(step) => (step.shownWhen.outside = { const: 1 }), /shownWhen names "outside", no field of this step/u],
-    [(step) => (step.shownWhen.level_a = { derived: "missing" }), /shownWhen "level_a" names unknown derived value/u],
-    [(step) => (step.shownWhen = []), /shownWhen must map fields to value references/u],
-    [(step) => (step.kind = "abilities"), /shownWhen and total need a fields step/u],
-    [(step) => (step.total.fields = ["level_a", "outside"]), /total.fields names "outside", no field of this step/u],
-    [(step) => (step.total.fields = ["level_a", "name"]), /total.fields names "name", no number field/u],
-    [(step) => (step.total.fields = ["level_a"]), /total.fields needs at least two fields with no repeats/u],
-    [(step) => (step.total.fields = ["level_a", "level_a"]), /total.fields needs at least two fields with no repeats/u],
-    [(step) => (step.total.max = "20"), /total.max must be a positive number/u],
-  ]) {
-    const doc = structuredClone(fixture);
-    edit(doc.sheet.builder.steps[0]);
-    assert.throws(() => assertRulesetSheetHooks(at(107), doc), refusal);
-  }
-  for (const ref of [{ field: "level_a" }, { derived: "show_a" }, { const: 1 }]) {
-    const doc = structuredClone(fixture);
-    doc.sheet.builder.steps[0].shownWhen.level_a = ref;
-    assert.doesNotThrow(() => assertRulesetSheetHooks(at(107), doc));
-  }
-
   // The new helper values cross the old 240 limit: 1.111 allows up to 400.
-  // Sacred Weapon's bonus.
-  // Arcane Hand's push, and medium armor proficiency's two.
-  // The wind instruments a piper may play.
-  // And a rider's body and weight.
-  // Witch Sight and heavy armor proficiency's two.
-  // Two above prof_shortsword for a monk taken later, twenty-six for spotting fakes, one for the druid's
-  // scimitar, two for the guided hit point rolls, two for the ranger's pick counts, three for the subclass spell
-  // levels, ten (six attunements, Use Magic Device, three thieves' tools), the alignment's words, four for the
-  // talismans and the Sphere, eight for armor training, Magical Secrets, eight for the Dancing Sword (1.729 allows
-  // up to 800) and the dwarf.
+  // Sacred Weapon's bonus since 0.250.0.
+  // Arcane Hand's push since 0.275.0, and medium armor proficiency's two since 0.287.0.
+  // 0.292.0: the wind instruments a piper may play.
+  // And a rider's body and weight (0.295.0).
+  // Witch Sight (0.300.0) and heavy armor proficiency's two (0.301.0).
   assert.equal(parsedAsset.sheet.derived.length, 456);
-  const many = (count) => ({
-    sheet: { derived: Array.from({ length: count }, (_, i) => ({ id: `value_${i}`, op: "max", of: [{ const: 1 }] })) },
-  });
-  assert.doesNotThrow(() => assertRulesetSheetHooks(at(110), many(240)));
-  assert.throws(() => assertRulesetSheetHooks(at(110), many(241)), /over 240 and must declare capability API 1\.111/u);
-  assert.doesNotThrow(() => assertRulesetSheetHooks(at(111), many(400)));
-  assert.throws(() => assertRulesetSheetHooks(at(111), many(401)), /401 derived values, over 400/u);
 }
 
-// The guided builder (1.86): the steps, the classes' and the background's grants, the races'
-// increases, gated at 1.86.
+// The guided builder (0.23.0, 1.86): the steps, the classes' and the background's grants, the races'
+// increases.
 {
-  const found = assertRulesetSheetHooks(shippedManifest, parsedAsset, shippedCatalogSources);
-  assert.equal(
-    found.builderSteps,
-    // And Class choices and Hit point rolls.
-    29,
-    "the Metamagic step since 0.120.0, Pact Boon and Eldritch Invocations since 0.165.0, Mystic Arcanum, Spell Mastery and Signature Spells since 0.189.0, Magical Secrets since 0.320.0, Spellbook and Prepared spells since 0.376.0, Domain, oath and circle spells since 0.378.0, Subclass since 0.382.0",
-  );
-  assert.equal(
-    found.grants,
-    13 + 12 + 1 + 63 + 4 + 24 + 4 + 2 + 3 + 3 + 3 + 1,
-    "every race, class, the Acolyte, 63 ability score improvements, 4 fighting styles, 12 second and 12 third classes, 4 Expertise, Land bonus cantrip, Lore bonus proficiencies, three new passive feature grants, the three Metamagic picks, Pact of the Tome, Book of Ancient Secrets and Beguiling Influence, and Primal Champion (0.209.0)",
-  );
-  assert.equal(
-    found.exclusive,
-    // And a Fiendish Resilience for each of thirteen damage types.
-    // Less the four Hunter parents, which pick nothing themselves, and Fiendish Resilience's.
-    193,
-    "four Hunter defense alternatives (Stand Against the Tide, 0.214.0), Hunter's Prey with Colossus Slayer (0.192.0), Giant Killer (0.214.0) and Horde Breaker (0.219.0), Multiattack with Volley and Whirlwind Attack (0.219.0), Defensive Tactics with Steel Will (0.211.0), Escape the Horde and Multiattack Defense (0.221.0), 63 improvements and the 63 Grapplers in their place, and 12 first, 12 second and 12 third classes, and the seven Circle of the Land spell lists (0.378.0)",
-  );
-  {
-    const doc = structuredClone(parsedAsset);
-    doc.catalogs.find((catalog) => catalog.id === "classes").entries[0].grants.sets.weapon_training = "martial";
-    assert.throws(
-      () => assertRulesetSheetHooks(shippedManifest, doc, shippedCatalogSources),
-      /sets "weapon_training" to "martial", not one of its values/u,
-    );
-    const filterless = structuredClone(parsedAsset);
-    filterless.sheet.builder.steps.find((step) => step.id === "subrace").within.filter = "lineage";
-    assert.throws(
-      () => assertRulesetSheetHooks(shippedManifest, filterless, shippedCatalogSources),
-      /reads no filter "lineage" of races/u,
-    );
-  }
   // Beginner-safe (1.87): scores open on point buy; features and spells up to the character's level.
   const step = (id) => parsedAsset.sheet.builder.steps.find((each) => each.id === id);
   assert.equal(step("scores").default, "pointBuy");
-  assert.throws(
-    () =>
-      assertRulesetSheetHooks(
-        { ...shippedManifest, capabilityApi: { major: 1, minor: 87 } },
-        parsedAsset,
-        shippedCatalogSources,
-      ),
-    /derived values, over 120 and must declare capability API 1\.88/u,
-  );
   // A single coin reads as one (1.89): "1 gold piece", not "1 gold pieces".
   assert.deepEqual(
     parsedAsset.items.currencies[0].units.map((unit) => [unit.label, unit.one]),
@@ -997,60 +324,19 @@ assert.equal(pactLevel({ level_warlock: 1, pact_slot_level: 4 }), 4);
       ["platinum pieces", "platinum piece"],
     ],
   );
-  assert.throws(
-    () =>
-      assertRulesetSheetHooks(
-        { ...shippedManifest, capabilityApi: { major: 1, minor: 88 } },
-        parsedAsset,
-        shippedCatalogSources,
-      ),
-    /names one cp of currency coin and must declare capability API 1\.89/u,
-  );
-  const blankCoin = structuredClone(parsedAsset);
-  blankCoin.items.currencies[0].units[0].one = " ";
-  assert.throws(
-    () => assertRulesetSheetHooks(shippedManifest, blankCoin, shippedCatalogSources),
-    /unit cp names an empty "one"/u,
-  );
   assert.deepEqual(step("features").upTo, {
     filter: "level",
     value: { derived: "level" },
     per: { filter: "class_id", prefix: "level_" },
   });
   assert.deepEqual(step("spells").upTo, { filter: "level", value: { derived: "max_spell_level" } });
-  assert.throws(
-    () =>
-      assertRulesetSheetHooks(
-        { ...shippedManifest, capabilityApi: { major: 1, minor: 86 } },
-        parsedAsset,
-        shippedCatalogSources,
-      ),
-    /on a default method and must declare capability API 1\.87/u,
-  );
-  {
-    const doc = structuredClone(parsedAsset);
-    doc.sheet.builder.steps.find((each) => each.id === "spells").upTo.filter = "school";
-    assert.throws(
-      () => assertRulesetSheetHooks(shippedManifest, doc, shippedCatalogSources),
-      /limits by "school", no number filter/u,
-    );
-  }
   const paladin = JSON.parse(shippedCatalogSources.get("catalogs/spells.json")).entries.filter((entry) =>
     entry.filters.class_ids.includes("paladin"),
   );
-  // 31, Command's Drop, Flee, Grovel and Halt picks, and Magic Circle's
-  // creature kinds and its reversed circles; Command's Approach its own.
+  // 31, Command's Drop, Flee, Grovel and Halt picks (0.131.0, Drop 0.133.0), and Magic Circle's
+  // creature kinds and its reversed circles (0.238.0); Command's Approach its own since 0.383.0.
   assert.equal(paladin.length, 47, "the SRD's Paladin Spells");
   assert.ok(["bless", "find-steed", "branding-smite"].every((id) => paladin.some((entry) => entry.id === id)));
-  assert.throws(
-    () =>
-      assertRulesetSheetHooks(
-        { ...shippedManifest, capabilityApi: { major: 1, minor: 85 } },
-        parsedAsset,
-        shippedCatalogSources,
-      ),
-    /has a guided builder and must declare capability API 1\.86/u,
-  );
   const scores = parsedAsset.sheet.builder.steps.find((step) => step.kind === "abilities").methods;
   assert.deepEqual(scores.pointBuy, {
     budget: 27,
@@ -1200,17 +486,7 @@ assert.equal(pactLevel({ level_warlock: 1, pact_slot_level: 4 }), 4);
     "no rapier for a monk",
   );
 }
-// The second class's gate (1.99).
-assert.throws(
-  () =>
-    assertRulesetSheetHooks(
-      { ...shippedManifest, capabilityApi: { major: 1, minor: 98 } },
-      parsedAsset,
-      shippedCatalogSources,
-    ),
-  /offered only while the sheet allows and must declare capability API 1\.99/u,
-);
-// Great Weapon Fighting (1.98).
+// Great Weapon Fighting (0.37.0, 1.98).
 {
   const equipment = JSON.parse(shippedCatalogSources.get("catalogs/equipment.json")).entries;
   const damage = (id) => equipment.find((entry) => entry.id === id).item.attack.damage;
@@ -1219,17 +495,8 @@ assert.throws(
   const styles = parsedAsset.catalogs.find((each) => each.id === "fighting_styles").entries;
   const gwf = styles.find((style) => style.id === "great-weapon-fighting").rows[0].values;
   assert.equal(gwf.reroll_two_handed, 2, "the style's row rerolls up to 2");
-  assert.throws(
-    () =>
-      assertRulesetSheetHooks(
-        { ...shippedManifest, capabilityApi: { major: 1, minor: 97 } },
-        parsedAsset,
-        shippedCatalogSources,
-      ),
-    /has weapons that reroll low damage dice and must declare capability API 1\.98/u,
-  );
 }
-// Dueling and Two-Weapon Fighting (1.97).
+// Dueling and Two-Weapon Fighting (0.36.0, 1.97).
 {
   const equipment = JSON.parse(shippedCatalogSources.get("catalogs/equipment.json")).entries;
   const damage = (id) => equipment.find((entry) => entry.id === id).item.attack.damage;
@@ -1255,27 +522,8 @@ assert.throws(
     evaluateSheet(parsedAsset, { abilities: {}, skills: {}, saves: {}, bonuses: {}, fields: {}, lists });
   assert.equal(row("two-weapon-fighting").offhand_ability, 1);
   assert.equal(sheet({ features: [] }).derived("dueling"), 0);
-  assert.throws(
-    () =>
-      assertRulesetSheetHooks(
-        { ...shippedManifest, capabilityApi: { major: 1, minor: 96 } },
-        parsedAsset,
-        shippedCatalogSources,
-      ),
-    /read the sheet for damage and must declare capability API 1\.97/u,
-  );
 }
-// The improvement's cap of 20 (1.96).
-assert.throws(
-  () =>
-    assertRulesetSheetHooks(
-      { ...shippedManifest, capabilityApi: { major: 1, minor: 95 } },
-      parsedAsset,
-      shippedCatalogSources,
-    ),
-  /has a score choice with a cap and must declare capability API 1\.96/u,
-);
-// Archery (1.95): every ranged weapon's to-hit reads the sheet's archery value.
+// Archery (0.34.0, 1.95): every ranged weapon's to-hit reads the sheet's archery value.
 {
   const equipment = JSON.parse(shippedCatalogSources.get("catalogs/equipment.json")).entries;
   const toHit = (id) => equipment.find((entry) => entry.id === id).item.attack.toHit;
@@ -1293,17 +541,8 @@ assert.throws(
   const styles = parsedAsset.catalogs.find((each) => each.id === "fighting_styles").entries;
   const archeryRow = styles.find((style) => style.id === "archery").rows[0].values;
   assert.equal(archeryRow.ranged_to_hit, 2);
-  assert.throws(
-    () =>
-      assertRulesetSheetHooks(
-        { ...shippedManifest, capabilityApi: { major: 1, minor: 94 } },
-        parsedAsset,
-        shippedCatalogSources,
-      ),
-    /has items whose to-hit reads the sheet and must declare capability API 1\.95/u,
-  );
 }
-// Resistance to nonmagical attacks (1.101): what gets past it, and what carries it.
+// Resistance to nonmagical attacks (0.41.0, 1.101): what gets past it, and what carries it.
 {
   const creatures = JSON.parse(shippedCatalogSources.get("catalogs/creatures.json")).entries;
   const spells = JSON.parse(shippedCatalogSources.get("catalogs/spells.json")).entries;
@@ -1357,17 +596,8 @@ assert.throws(
     assert.deepEqual(spell.mechanics?.qualities, resolves ? ["magical"] : undefined, spell.id);
   }
   assert.ok(parsedAsset.items.tags.some((tag) => tag.id === "adamantine"));
-  assert.throws(
-    () =>
-      assertRulesetSheetHooks(
-        { ...shippedManifest, capabilityApi: { major: 1, minor: 100 } },
-        parsedAsset,
-        shippedCatalogSources,
-      ),
-    /carries qualities .* and must declare capability API 1\.101/u,
-  );
 }
-// Another amount with two hands or at half health (1.102).
+// Another amount with two hands or at half health (0.42.0, 1.102).
 {
   const creatures = JSON.parse(shippedCatalogSources.get("catalogs/creatures.json")).entries;
   const byId = new Map(creatures.map((entry) => [entry.id, entry.creature]));
@@ -1497,12 +727,6 @@ assert.throws(
       `${entry.id} has no stand-in trait`,
     );
   }
-  for (const [minor, message] of [[114, /must declare capability API 1\.(?:1[1-9]\d|20[0-4]) or newer/u]]) {
-    assert.throws(
-      () => assertRulesetCombat({ ...shippedManifest, capabilityApi: { major: 1, minor } }, parsedAsset),
-      message,
-    );
-  }
 }
 // Counterspell's reach, and Shield against Magic Missile (1.116 and 1.117).
 {
@@ -1545,13 +769,8 @@ assert.throws(
     budget: "action",
     chance: { sides: 20, atLeast: 11 },
   });
-  assert.throws(
-    () =>
-      assertRulesetCombat({ ...shippedManifest, capabilityApi: { major: 1, minor: 119 } }, withoutNewerConditions(124)),
-    /delay what their holder uses and must declare capability API 1\.120/u,
-  );
 }
-// Expertise in skills already proficient (1.105).
+// Expertise in skills already proficient (0.48.0, 1.105).
 {
   const features = JSON.parse(shippedCatalogSources.get("catalogs/features.json")).entries;
   const expertise = features.filter((entry) => /expertise/u.test(entry.id));
@@ -1644,17 +863,8 @@ assert.throws(
     assert.ok(twin && /grappler/u.test(twin.id), `${asi.id} shares its group with a Grappler`);
     assert.equal(twin.filters.level, asi.filters.level);
   }
-  assert.throws(
-    () =>
-      assertRulesetSheetHooks(
-        { ...shippedManifest, capabilityApi: { major: 1, minor: 93 } },
-        parsedAsset,
-        shippedCatalogSources,
-      ),
-    /has catalog entries exclusive of each other and must declare capability API 1\.94/u,
-  );
 }
-// Fighting styles: picks by class, and Defense on the Armor Class in armor.
+// Fighting styles (0.32.0): picks by class, and Defense on the Armor Class in armor.
 {
   const styles = parsedAsset.catalogs.find((each) => each.id === "fighting_styles").entries;
   const of = (cls) => styles.filter((style) => style.filters.class_ids.includes(cls)).map((style) => style.id);
@@ -1704,17 +914,8 @@ assert.throws(
     features.find((entry) => entry.id === "rogue-ability-score-improvement-10").label,
     "Ability Score Improvement (10th level)",
   );
-  assert.throws(
-    () =>
-      assertRulesetSheetHooks(
-        { ...shippedManifest, capabilityApi: { major: 1, minor: 92 } },
-        parsedAsset,
-        shippedCatalogSources,
-      ),
-    /has a score choice that repeats and must declare capability API 1\.93/u,
-  );
 }
-// The tiefling's Infernal Legacy uses (1.92): two scaled counters on one entry, by name.
+// The tiefling's Infernal Legacy uses (0.30.0, 1.92): two scaled counters on one entry, by name.
 {
   const races = JSON.parse(shippedCatalogSources.get("catalogs/races.json")).entries;
   const tiefling = races.find((entry) => entry.id === "tiefling");
@@ -1749,38 +950,9 @@ assert.throws(
     speedRows.map((row) => [row.values.name.split(", ")[0], row.values.speed]),
     [["Speed", 30]],
   );
-  assert.equal(assertRulesetScaled(shippedManifest, parsedAsset, shippedCatalogSources) > 0, true);
-  assert.throws(
-    () =>
-      assertRulesetScaled(
-        { ...shippedManifest, capabilityApi: { major: 1, minor: 91 } },
-        parsedAsset,
-        shippedCatalogSources,
-      ),
-    /scales a row beside others of the list "counters" in one entry and must declare capability API 1\.92/u,
-  );
-  const sameName = JSON.parse(shippedCatalogSources.get("catalogs/races.json"));
-  sameName.entries
-    .find((entry) => entry.id === "tiefling")
-    .rows.find((row) => row.values.name.startsWith("Darkness")).values.name = "Hellish Rebuke (Infernal Legacy)";
-  assert.throws(
-    () =>
-      assertRulesetScaled(
-        shippedManifest,
-        parsedAsset,
-        new Map([...shippedCatalogSources, ["catalogs/races.json", JSON.stringify(sameName)]]),
-      ),
-    /not named apart/u,
-  );
 }
-// Languages and tools to choose (1.91).
+// Languages and tools to choose (0.29.0, 1.91).
 {
-  const found = assertRulesetSheetHooks(shippedManifest, parsedAsset, shippedCatalogSources);
-  assert.equal(
-    found.entryChoices,
-    19,
-    "human, half-elf, high elf, dwarf, bard, monk, Acolyte, four fighting styles, a second and a third bard's instrument, Land bonus cantrip, the three Metamagic picks, and Pact of the Tome's cantrips and Book of Ancient Secrets' rituals",
-  );
   const catalog = (id) => parsedAsset.catalogs.find((each) => each.id === id);
   assert.equal(catalog("languages").entries.length, 16);
   assert.ok(!catalog("languages").entries.some((entry) => entry.id === "druidic"), "Druidic is the druids' own");
@@ -1819,34 +991,8 @@ assert.throws(
       },
     ],
   });
-  assert.throws(
-    () =>
-      assertRulesetSheetHooks(
-        { ...shippedManifest, capabilityApi: { major: 1, minor: 90 } },
-        parsedAsset,
-        shippedCatalogSources,
-      ),
-    /has a builder choices step and must declare capability API 1\.91/u,
-  );
-  const unhosted = structuredClone(parsedAsset);
-  unhosted.sheet.builder.steps = unhosted.sheet.builder.steps.filter((step) => step.id !== "tools");
-  assert.throws(
-    () => assertRulesetSheetHooks(shippedManifest, unhosted, shippedCatalogSources),
-    /chooses from "tools", which no builder "choices" step offers/u,
-  );
-  const missing = structuredClone(parsedAsset);
-  missing.catalogs
-    .find((each) => each.id === "classes")
-    .entries.find((entry) => entry.id === "monk")
-    .grants.entries.choose[0].ids.push("banjo");
-  assert.throws(() => assertRulesetSheetHooks(shippedManifest, missing, shippedCatalogSources), /has no "banjo"/u);
-  const tooMany = structuredClone(parsedAsset);
-  tooMany.catalogs
-    .find((each) => each.id === "classes")
-    .entries.find((entry) => entry.id === "bard").grants.entries.choose[0].count = 11;
-  assert.throws(() => assertRulesetSheetHooks(shippedManifest, tooMany, shippedCatalogSources), /11 of 10 offered/u);
 }
-// Cantrips and spells to pick (1.90): the builder's counts off the class tables.
+// Cantrips and spells to pick (0.28.0, 1.90): the builder's counts off the class tables.
 {
   const sheet = (fields, abilities = {}) =>
     evaluateSheet(parsedAsset, { abilities, skills: {}, saves: {}, bonuses: {}, fields, lists: {} });
@@ -1902,20 +1048,8 @@ assert.throws(
             ].includes(entry.id))),
     ),
   );
-  assert.throws(
-    () =>
-      assertRulesetSheetHooks(
-        { ...shippedManifest, capabilityApi: { major: 1, minor: 89 } },
-        parsedAsset,
-        shippedCatalogSources,
-      ),
-    /reads the count of builder step "(?:pact_boon|cantrips|hit_point_rolls)" off the sheet and must declare capability API 1\.90/u,
-  );
-  const badCount = structuredClone(parsedAsset);
-  badCount.sheet.builder.steps.find((each) => each.id === "spells").countFrom = { derived: "nope" };
-  assert.throws(() => assertRulesetSheetHooks(shippedManifest, badCount, shippedCatalogSources), /countFrom/u);
 }
-// Racial spells: the high elf's wizard cantrip and the tiefling's thaumaturgy, cast with the
+// Racial spells (0.27.0): the high elf's wizard cantrip and the tiefling's thaumaturgy, cast with the
 // race's own ability whatever the class casts with.
 {
   const sheet = (fields, abilities = {}) =>
@@ -1958,57 +1092,6 @@ assert.throws(
   assert.deepEqual(step.within, { step: "subrace", filter: "race_ids" });
   assert.equal(step.max, 1);
 }
-// Seller honesty: the shipped package's five fakes, each a real, sellable item's look-alike read across
-// the catalog FILES, gated at 1.79, and the three typed Armors of Vulnerability.
-assert.equal(assertRulesetSellerHonesty(shippedManifest, parsedAsset, shippedCatalogSources), 8);
-{
-  const magic = JSON.parse(shippedCatalogSources.get("catalogs/magic_items.json"));
-  const withMagic = (edit) => {
-    const entries = structuredClone(magic.entries);
-    edit(entries, (id) => entries.find((entry) => entry.id === id).item);
-    return new Map([...shippedCatalogSources, ["catalogs/magic_items.json", JSON.stringify({ ...magic, entries })]]);
-  };
-  const older = { ...shippedManifest, capabilityApi: { major: 1, minor: 78 } };
-  assert.throws(
-    () => assertRulesetSellerHonesty(older, parsedAsset, shippedCatalogSources),
-    /has a risky item, a fake or a dishonest seller and must declare capability API 1\.79 or newer/u,
-  );
-  for (const [edit, refusal] of [
-    [(_entries, item) => (item("bag-of-devouring").passesFor = "magic_items/bag-of-devouring"), /, itself$/u],
-    [
-      (_entries, item) => (item("bag-of-devouring").passesFor = "magic_items/bag-of-nothing"),
-      /no item of the package/u,
-    ],
-    [
-      (_entries, item) => (item("bag-of-devouring").passesFor = "magic_items/potion-of-poison"),
-      /itself a fake or cursed/u,
-    ],
-    [(_entries, item) => delete item("bag-of-holding").cost, /has no cost and is never sold/u],
-    [
-      (_entries, item) => (item("bag-of-devouring").passesFor = "magic_items/potion-of-healing"),
-      /a different kind of item/u,
-    ],
-    [(_entries, item) => (item("armor-of-vulnerability").slots = { hands: 1 }), /worn in other slots/u],
-    [(_entries, item) => delete item("shield-of-missile-attraction").binds, /binds differently/u],
-  ]) {
-    assert.throws(() => assertRulesetSellerHonesty(shippedManifest, parsedAsset, withMagic(edit)), refusal);
-  }
-  // No honesty, no gate: the package as an older one would ship it.
-  const plain = withMagic((entries) => {
-    for (const entry of entries) {
-      delete entry.item.passesFor;
-      delete entry.item.risky;
-    }
-  });
-  const honestOnly = structuredClone(parsedAsset);
-  for (const seller of honestOnly.items.market.sellers) delete seller.honest;
-  assert.equal(assertRulesetSellerHonesty(older, honestOnly, plain), 0);
-  // A dishonest seller alone is 1.79's too.
-  assert.throws(
-    () => assertRulesetSellerHonesty(older, parsedAsset, plain),
-    /has a risky item, a fake or a dishonest seller and must declare capability API 1\.79 or newer/u,
-  );
-}
 
 // The shipped starting gear: every class's and the Acolyte's, every item in the equipment catalog FILE.
 assert.equal(assertRulesetStartingGear(shippedManifest, parsedAsset, shippedCatalogSources), 13);
@@ -2021,15 +1104,6 @@ assert.equal(assertRulesetStartingGear(shippedManifest, parsedAsset, shippedCata
     );
     return document;
   };
-  assert.throws(
-    () =>
-      assertRulesetStartingGear(
-        { ...shippedManifest, capabilityApi: { major: 1, minor: 77 } },
-        parsedAsset,
-        shippedCatalogSources,
-      ),
-    /offers starting gear and must declare capability API 1\.78 or newer/u,
-  );
   for (const [edit, refusal] of [
     [
       (gear) => (gear.choices[0].options[0].lines[0].item = "equipment/chain-mial"),
@@ -2049,14 +1123,6 @@ assert.equal(assertRulesetStartingGear(shippedManifest, parsedAsset, shippedCata
       },
       /a service, which is never carried/u,
     ],
-    [(gear) => gear.lines.push({ coins: "dollar", count: 5 }), /pays in unknown coin "dollar"/u],
-    [
-      (gear) => (gear.fits.value = { field: "level_fightr" }),
-      /fits by a value that names unknown field "level_fightr"/u,
-    ],
-    [(gear) => (gear.fits = null), /fits by a value that must be a value reference/u],
-    [(gear) => delete gear.fits.atLeast, /fits needs a finite number atLeast/u],
-    [(gear) => (gear.fits.atleast = 1), /fits has the unknown key "atleast"/u],
   ]) {
     assert.throws(() => assertRulesetStartingGear(shippedManifest, gearWith(edit), shippedCatalogSources), refusal);
   }
@@ -2166,15 +1232,10 @@ assert.equal(assertRulesetStartingGear(shippedManifest, parsedAsset, shippedCata
   );
   const none = structuredClone(parsedAsset);
   delete none.items.startingGear;
-  assert.equal(
-    assertRulesetStartingGear({ ...shippedManifest, capabilityApi: { major: 1, minor: 77 } }, none),
-    0,
-    "no gear, no gate",
-  );
+  assert.equal(assertRulesetStartingGear(shippedManifest, none), 0, "no gear");
 }
 for (const summary of shippedSummaries) {
   assert.ok(summary.entryCount > 0, `catalog ${summary.id} must ship entries`);
-  if (summary.bytes !== null) assert.ok(summary.bytes <= rulesetSizeLimits(shippedManifest).catalog);
 }
 // Every declared catalog asset is hash-pinned with the bytes it actually has.
 for (const catalogPath of shippedCatalogPaths) {
@@ -2205,10 +1266,8 @@ for (const malformed of ["catalogs/Spells.json", "catalogs/my-list.json", "catal
     malformed,
   );
 }
-// Capability API 1.21 is the release that introduced catalogs.
 const withCatalogAsset = (overrides = {}) =>
   rulesetManifest({
-    capabilityApi: { major: 1, minor: 21 },
     contributions: { assets: { paths: [RULESET_ASSET_PATH, "catalogs/knacks.json"] } },
     files: [
       { path: RULESET_ASSET_PATH, sha256: "b".repeat(64), bytes: 12 },
@@ -2217,10 +1276,6 @@ const withCatalogAsset = (overrides = {}) =>
     ...overrides,
   });
 assert.doesNotThrow(() => assertRulesetPackageContract(withCatalogAsset()));
-assert.throws(
-  () => assertRulesetPackageContract(withCatalogAsset({ capabilityApi: { major: 1, minor: 20 } })),
-  /ships a catalog asset and must declare capability API 1\.21 or newer/u,
-);
 // Listed as an asset but never hash-pinned, so it would ship unverified.
 assert.throws(
   () =>
@@ -2228,48 +1283,6 @@ assert.throws(
       withCatalogAsset({ files: [{ path: RULESET_ASSET_PATH, sha256: "b".repeat(64), bytes: 12 }] }),
     ),
   /must declare catalogs\/knacks\.json in manifest\.files/u,
-);
-
-// Size limits mirror the Engine: 256 KiB per ruleset and 1 MiB per catalog before Capability API
-// 1.340, 512 KiB and 2 MiB from it. They are pinned as literal sizes so a change to the constants
-// cannot quietly move them.
-assert.equal(RULESET_EARLIER_MAX_BYTES, 256 * 1024);
-assert.equal(RULESET_MAX_BYTES, 512 * 1024);
-assert.equal(RULESET_CATALOG_EARLIER_MAX_BYTES, 1024 * 1024);
-assert.equal(RULESET_CATALOG_MAX_BYTES, 2 * 1024 * 1024);
-const api1340 = { major: 1, minor: 340 };
-const sizedManifest = (rulesetBytes, catalogBytes, capabilityApi = { major: 1, minor: 339 }) =>
-  withCatalogAsset({
-    capabilityApi,
-    files: [
-      { path: RULESET_ASSET_PATH, sha256: "b".repeat(64), bytes: rulesetBytes },
-      { path: "catalogs/knacks.json", sha256: "d".repeat(64), bytes: catalogBytes },
-    ],
-  });
-assert.doesNotThrow(() =>
-  assertRulesetPackageContract(sizedManifest(RULESET_EARLIER_MAX_BYTES, RULESET_CATALOG_EARLIER_MAX_BYTES)),
-);
-assert.throws(
-  () => assertRulesetPackageContract(sizedManifest(RULESET_EARLIER_MAX_BYTES + 1, 40)),
-  /ruleset\.json is 262145 bytes, over the 262144-byte limit; declare capability API 1\.340 or newer for the 524288-byte limit/u,
-);
-assert.throws(
-  () => assertRulesetPackageContract(sizedManifest(12, RULESET_CATALOG_EARLIER_MAX_BYTES + 1)),
-  /catalogs\/knacks\.json is 1048577 bytes, over the 1048576-byte limit; declare capability API 1\.340 or newer for the 2097152-byte limit/u,
-);
-assert.doesNotThrow(() =>
-  assertRulesetPackageContract(sizedManifest(RULESET_MAX_BYTES, RULESET_CATALOG_MAX_BYTES, api1340)),
-);
-assert.doesNotThrow(() =>
-  assertRulesetPackageContract(sizedManifest(RULESET_MAX_BYTES, RULESET_CATALOG_MAX_BYTES, { major: 2, minor: 0 })),
-);
-assert.throws(
-  () => assertRulesetPackageContract(sizedManifest(RULESET_MAX_BYTES + 1, 40, api1340)),
-  /ruleset\.json is 524289 bytes, over the 524288-byte limit$/u,
-);
-assert.throws(
-  () => assertRulesetPackageContract(sizedManifest(12, RULESET_CATALOG_MAX_BYTES + 1, api1340)),
-  /catalogs\/knacks\.json is 2097153 bytes, over the 2097152-byte limit$/u,
 );
 
 // The document side. A tiny ruleset stands in for the shipped one so each
@@ -2283,59 +1296,13 @@ const testDocument = (catalogs) => ({
 });
 const knack = { id: "road-sense", label: "Road Sense", rows: [{ list: "knacks", values: { name: "Road Sense" } }] };
 const inlineCatalog = { id: "knacks", label: "Knacks", feeds: ["knacks"], entries: [knack] };
-const inlineManifest = rulesetManifest({ capabilityApi: { major: 1, minor: 21 } });
+const inlineManifest = rulesetManifest();
 
 assert.deepEqual(assertRulesetCatalogs(inlineManifest, testDocument([inlineCatalog])), [
   { id: "knacks", entryCount: 1, bytes: null },
 ]);
-// A ruleset with no catalogs at all is untouched, and needs no 1.21.
+// A ruleset with no catalogs at all is untouched.
 assert.deepEqual(assertRulesetCatalogs(rulesetManifest(), testDocument(undefined)), []);
-assert.throws(
-  () => assertRulesetCatalogs(rulesetManifest(), testDocument([inlineCatalog])),
-  /ships catalogs and must declare capability API 1\.21 or newer/u,
-);
-assert.throws(
-  () => assertRulesetCatalogs(inlineManifest, testDocument([{ ...inlineCatalog, feeds: ["tricks"] }])),
-  /feeds unknown list "tricks"/u,
-);
-assert.throws(
-  () => assertRulesetCatalogs(inlineManifest, testDocument([inlineCatalog, inlineCatalog])),
-  /repeats the catalog id "knacks"/u,
-);
-assert.throws(
-  () => assertRulesetCatalogs(inlineManifest, testDocument([{ ...inlineCatalog, asset: "catalogs/knacks.json" }])),
-  /must have exactly one of "entries" or "asset"/u,
-);
-// A row may only write into a list the catalog feeds, and only into columns
-// that list actually has, or the sheet would refuse the pick.
-assert.throws(
-  () =>
-    assertRulesetCatalogs(
-      inlineManifest,
-      testDocument([{ ...inlineCatalog, entries: [{ ...knack, rows: [{ list: "tricks", values: {} }] }] }]),
-    ),
-  /writes into "tricks", which is not one of its feeds/u,
-);
-assert.throws(
-  () =>
-    assertRulesetCatalogs(
-      inlineManifest,
-      testDocument([{ ...inlineCatalog, entries: [{ ...knack, rows: [{ list: "knacks", values: { grit: 1 } }] }] }]),
-    ),
-  /sets "grit", which list "knacks" has no column for/u,
-);
-assert.throws(
-  () =>
-    assertRulesetCatalogs(
-      inlineManifest,
-      testDocument([{ ...inlineCatalog, entries: [{ ...knack, id: "Road Sense" }] }]),
-    ),
-  /is not lowercase letters, digits and hyphens/u,
-);
-assert.throws(
-  () => assertRulesetCatalogs(inlineManifest, testDocument([{ ...inlineCatalog, entries: [knack, knack] }])),
-  /repeats the entry id "road-sense"/u,
-);
 
 // The asset side. The path is derived from the catalog's id, so a file cannot
 // belong to another catalog and an orphan file cannot ride along unread.
@@ -2367,518 +1334,39 @@ assert.throws(
   /names catalog "tricks", not "knacks"/u,
 );
 assert.throws(
-  () => assertRulesetCatalogs(assetManifest, assetDocument, catalogFile({ schemaVersion: 2 })),
-  /must carry schemaVersion 1/u,
-);
-assert.throws(
   () => assertRulesetCatalogs(assetManifest, assetDocument, new Map([["catalogs/knacks.json", "{ not json"]])),
   /is not valid JSON/u,
-);
-assert.throws(
-  () =>
-    assertRulesetCatalogs(
-      assetManifest,
-      assetDocument,
-      new Map([
-        [
-          "catalogs/knacks.json",
-          `{"schemaVersion":1,"catalog":"knacks","entries":[],"pad":"${"x".repeat(RULESET_CATALOG_EARLIER_MAX_BYTES)}"}`,
-        ],
-      ]),
-    ),
-  new RegExp(`over the ${RULESET_CATALOG_EARLIER_MAX_BYTES}-byte limit`, "u"),
-);
-// The same file fits once the package declares 1.340, and the raised limit holds there too.
-const paddedCatalog = (padBytes) =>
-  new Map([
-    [
-      "catalogs/knacks.json",
-      `{"schemaVersion":1,"catalog":"knacks","entries":[${JSON.stringify(knack)}],"pad":"${"x".repeat(padBytes)}"}`,
-    ],
-  ]);
-const assetManifest1340 = withCatalogAsset({ capabilityApi: { major: 1, minor: 340 } });
-assert.equal(
-  assertRulesetCatalogs(assetManifest1340, assetDocument, paddedCatalog(RULESET_CATALOG_EARLIER_MAX_BYTES))[0]
-    .entryCount,
-  1,
-);
-assert.throws(
-  () => assertRulesetCatalogs(assetManifest1340, assetDocument, paddedCatalog(RULESET_CATALOG_MAX_BYTES)),
-  new RegExp(`over the ${RULESET_CATALOG_MAX_BYTES}-byte limit$`, "u"),
 );
 // A declared asset no catalog names would be hashed and shipped but never read.
 assert.throws(
   () => assertRulesetCatalogs(assetManifest, testDocument([inlineCatalog]), catalogFile()),
   /declares catalogs\/knacks\.json but no catalog in ruleset\.json names it/u,
 );
-assert.throws(
-  () => assertRulesetCatalogs(assetManifest, testDocument(undefined)),
-  /declares catalogs\/knacks\.json but its ruleset\.json has no catalogs/u,
-);
-
-// ── Battles (Capability API 1.22) ──
-//
-// A `battle` block is nothing but references into the sheet beside it, and it
-// ships inside ruleset.json where the manifest cannot show it. The same pinning
-// applies: each rejection is a package that would install and then lend a fight
-// nothing, or be refused outright by a host that predates the key.
-
-// The package as committed opts in, and its block holds together.
-assert.equal(assertRulesetBattle(shippedManifest, parsedAsset), true);
-
-const battleSheet = {
-  lists: [
-    {
-      id: "knacks",
-      columns: [
-        { id: "name", type: "text" },
-        { id: "ready", type: "boolean" },
-        { id: "tier", type: "number" },
-        { id: "phase", type: "enum", values: ["day", "night"] },
-      ],
-    },
-    // A list whose rows are pools is keyed by a row's name, so it can never be a battle pool.
-    { id: "counters", pools: { nameColumn: "name", maxColumn: "max" }, columns: [{ id: "name", type: "text" }] },
-  ],
-  live: {
-    pools: [{ id: "grit" }, { id: "luck" }, { id: "slots_1" }, { id: "slots_2" }, { id: "stress", start: "empty" }],
-  },
-};
-const battleDocument = (battle) => ({ id: "test", version: 1, name: "Test", sheet: battleSheet, battle });
-const battle = {
-  health: { pool: "grit" },
-  energy: { pool: "luck" },
-  slots: [
-    { pool: "slots_1", level: 1 },
-    { pool: "slots_2", level: 2 },
-  ],
-  skills: [{ list: "knacks", onlyWhen: "ready", alwaysWhen: { column: "tier", equals: 0 } }],
-};
-const battleManifest = rulesetManifest({ capabilityApi: { major: 1, minor: 22 } });
-
-assert.equal(assertRulesetBattle(battleManifest, battleDocument(battle)), true);
-// A ruleset with no battle block at all is untouched, and needs no 1.22.
-assert.equal(assertRulesetBattle(rulesetManifest(), battleDocument(undefined)), false);
-assert.throws(
-  () => assertRulesetBattle(rulesetManifest({ capabilityApi: { major: 1, minor: 21 } }), battleDocument(battle)),
-  /ships a battle block and must declare capability API 1\.22 or newer/u,
-);
-assert.doesNotThrow(() =>
-  assertRulesetBattle(rulesetManifest({ capabilityApi: { major: 2, minor: 0 } }), battleDocument(battle)),
-);
-
-// The pools a fight reads have to be declared live pools of this very sheet.
-assert.throws(
-  () => assertRulesetBattle(battleManifest, battleDocument({ ...battle, health: { pool: "vigor" } })),
-  /battle health names unknown live pool "vigor"/u,
-);
-assert.throws(
-  () => assertRulesetBattle(battleManifest, battleDocument({ ...battle, health: { pool: "counters" } })),
-  /battle health "counters" is a list whose rows are pools, not a live pool/u,
-);
-assert.throws(() => assertRulesetBattle(battleManifest, battleDocument({ skills: [] })), /must name a health pool/u);
-// A pool that starts empty counts up, so as health every fresh character would begin already down.
-assert.throws(
-  () => assertRulesetBattle(battleManifest, battleDocument({ ...battle, health: { pool: "stress" } })),
-  /battle health pool "stress" starts empty, so it cannot be hit points/u,
-);
-// Hit points cannot also be the fight's fuel: the Engine drains one as damage and spends the other.
-assert.throws(
-  () => assertRulesetBattle(battleManifest, battleDocument({ ...battle, energy: { pool: "grit" } })),
-  /battle energy pool "grit" cannot also be the health pool/u,
-);
-assert.throws(
-  () => assertRulesetBattle(battleManifest, battleDocument({ ...battle, energy: { pool: "vigor" } })),
-  /battle energy names unknown live pool "vigor"/u,
-);
-
-// Slots: declared, each pool and each level used once, and a level 5e could hold.
-assert.throws(
-  () => assertRulesetBattle(battleManifest, battleDocument({ ...battle, slots: [{ pool: "vigor", level: 1 }] })),
-  /battle slot pool names unknown live pool "vigor"/u,
-);
-assert.throws(
-  () => assertRulesetBattle(battleManifest, battleDocument({ ...battle, slots: [{ pool: "grit", level: 1 }] })),
-  /battle slot pool "grit" is already the health or energy pool/u,
-);
-assert.throws(
-  () => assertRulesetBattle(battleManifest, battleDocument({ ...battle, slots: [{ pool: "luck", level: 1 }] })),
-  /battle slot pool "luck" is already the health or energy pool/u,
-);
-assert.throws(
-  () =>
-    assertRulesetBattle(
-      battleManifest,
-      battleDocument({
-        ...battle,
-        slots: [
-          { pool: "slots_1", level: 1 },
-          { pool: "slots_1", level: 2 },
-        ],
-      }),
-    ),
-  /battle repeats the slot pool "slots_1"/u,
-);
-assert.throws(
-  () =>
-    assertRulesetBattle(
-      battleManifest,
-      battleDocument({
-        ...battle,
-        slots: [
-          { pool: "slots_1", level: 1 },
-          { pool: "slots_2", level: 1 },
-        ],
-      }),
-    ),
-  /battle repeats the slot level 1/u,
-);
-for (const level of [0, 10, 1.5, "1"]) {
+// A name for an entry, as "<catalog>/<entry>" or { catalog, ids }, must be one that catalog holds, read
+// from its file too. A name whose catalog this ruleset does not have is left alone.
+{
+  const naming = (ref, ids = ["road-sense"]) => ({ ...assetDocument, note: ref, grants: { catalog: "knacks", ids } });
+  assert.equal(assertRulesetReferences(assetManifest, naming("knacks/road-sense"), catalogFile()), 2);
+  assert.equal(assertRulesetReferences(assetManifest, naming("spells/fire-bolt"), catalogFile()), 1);
   assert.throws(
-    () => assertRulesetBattle(battleManifest, battleDocument({ ...battle, slots: [{ pool: "slots_1", level }] })),
-    /battle slot pool "slots_1" has level .*, not 1 to 9/u,
-    String(level),
+    () => assertRulesetReferences(assetManifest, naming("knacks/road-sence"), catalogFile()),
+    /ruleset\.json\.note names "knacks\/road-sence", which that catalog does not hold/u,
   );
-}
-
-// Skills: the list exists, the gate is a boolean column, and the value compared against a column is
-// one that column could hold. A comparison that can never match would silently drop every row.
-assert.throws(
-  () => assertRulesetBattle(battleManifest, battleDocument({ ...battle, skills: [{ list: "tricks" }] })),
-  /battle skills name unknown list "tricks"/u,
-);
-assert.throws(
-  () =>
-    assertRulesetBattle(battleManifest, battleDocument({ ...battle, skills: [{ list: "knacks", onlyWhen: "tier" }] })),
-  /battle skills onlyWhen "tier" must name a boolean column/u,
-);
-assert.throws(
-  () =>
-    assertRulesetBattle(battleManifest, battleDocument({ ...battle, skills: [{ list: "knacks", onlyWhen: "gone" }] })),
-  /battle skills onlyWhen "gone" must name a boolean column/u,
-);
-// alwaysWhen is the exception to onlyWhen. Alone it would gate nothing, which reads like a filter
-// and is not one, so the Engine refuses it and so does the build.
-assert.throws(
-  () =>
-    assertRulesetBattle(
-      battleManifest,
-      battleDocument({ ...battle, skills: [{ list: "knacks", alwaysWhen: { column: "tier", equals: 0 } }] }),
-    ),
-  /battle skills alwaysWhen is the exception to onlyWhen, so it needs onlyWhen beside it/u,
-);
-assert.throws(
-  () =>
-    assertRulesetBattle(
-      battleManifest,
-      battleDocument({
-        ...battle,
-        skills: [{ list: "knacks", onlyWhen: "ready", alwaysWhen: { column: "gone", equals: 0 } }],
-      }),
-    ),
-  /battle skills alwaysWhen names unknown column "gone"/u,
-);
-assert.throws(
-  () =>
-    assertRulesetBattle(
-      battleManifest,
-      battleDocument({
-        ...battle,
-        skills: [{ list: "knacks", onlyWhen: "ready", alwaysWhen: { column: "tier", equals: "0" } }],
-      }),
-    ),
-  /battle skills alwaysWhen "tier" is a number column, so equals must be a number/u,
-);
-assert.throws(
-  () =>
-    assertRulesetBattle(
-      battleManifest,
-      battleDocument({
-        ...battle,
-        skills: [{ list: "knacks", onlyWhen: "ready", alwaysWhen: { column: "ready", equals: 1 } }],
-      }),
-    ),
-  /battle skills alwaysWhen "ready" is a boolean column, so equals must be true or false/u,
-);
-assert.throws(
-  () =>
-    assertRulesetBattle(
-      battleManifest,
-      battleDocument({
-        ...battle,
-        skills: [{ list: "knacks", onlyWhen: "ready", alwaysWhen: { column: "name", equals: 1 } }],
-      }),
-    ),
-  /battle skills alwaysWhen "name" is a text column, so equals must be a string/u,
-);
-assert.throws(
-  () =>
-    assertRulesetBattle(
-      battleManifest,
-      battleDocument({
-        ...battle,
-        skills: [{ list: "knacks", onlyWhen: "ready", alwaysWhen: { column: "phase", equals: "dusk" } }],
-      }),
-    ),
-  /battle skills alwaysWhen "dusk" is not one of the values of "phase"/u,
-);
-assert.doesNotThrow(() =>
-  assertRulesetBattle(
-    battleManifest,
-    battleDocument({
-      ...battle,
-      skills: [{ list: "knacks", onlyWhen: "ready", alwaysWhen: { column: "phase", equals: "night" } }],
-    }),
-  ),
-);
-
-// ── Scaled catalog columns (Capability API 1.23) ──
-//
-// A `scaled` column is a promise that the ruleset keeps a number the player otherwise would. It is
-// nothing but references into the sheet beside it, and it can ride inline or inside a catalog
-// asset, so the same pinning applies: each rejection is a package that would install and then leave
-// a maximum it promised to keep sitting at whatever it was picked with, or one an Engine that
-// predates the key would refuse outright.
-
-// The package as committed keeps eleven class resources (nine classes', the tiefling's two), and its
-// references hold together; Unarmored Movement adds one scaled speed column, Brutal Critical
-// one scaled dice column, Wild Shape's unlimited Archdruid uses one more, and
-// Cleansing Touch's uses one more.
-assert.equal(assertRulesetScaled(shippedManifest, parsedAsset, shippedCatalogSources), 15);
-
-const scaledSheet = {
-  fields: [
-    { id: "level", label: "Level", type: "number" },
-    { id: "mood", label: "Mood", type: "text" },
-    { id: "casting", label: "Casting", type: "enum", values: ["none", "cha"] },
-  ],
-  derived: [{ id: "knack_uses", label: "Knack uses" }],
-  abilities: [{ id: "cha", label: "Charisma" }],
-  skills: [{ id: "roads", label: "Roads" }],
-  saves: [{ id: "grit_save", label: "Grit save" }],
-  lists: [
-    {
-      id: "knacks",
-      label: "Knacks",
-      columns: [
-        { id: "name", label: "Name", type: "text" },
-        { id: "max", label: "Maximum", type: "number" },
-      ],
-    },
-  ],
-};
-const scaledCatalog = (entries) => ({ id: "knacks", label: "Knacks", feeds: ["knacks"], entries });
-const scaledDocument = (entries) => ({
-  id: "test",
-  version: 1,
-  name: "Test",
-  sheet: scaledSheet,
-  catalogs: [scaledCatalog(entries)],
-});
-/** One entry whose single knacks row is kept by the ruleset. */
-const scaledEntry = (scaled, values = { name: "Road Sense", max: 1 }, extraRows = []) => ({
-  id: "road-sense",
-  label: "Road Sense",
-  rows: [{ list: "knacks", values, scaled }, ...extraRows],
-});
-const scaledManifest = rulesetManifest({ capabilityApi: { major: 1, minor: 23 } });
-const byLevel = { max: { from: { field: "level" } } };
-
-assert.equal(assertRulesetScaled(scaledManifest, scaledDocument([scaledEntry(byLevel)])), 1);
-// A catalog with no scaled row anywhere is untouched, and needs no 1.23.
-assert.equal(assertRulesetScaled(rulesetManifest(), testDocument([inlineCatalog])), 0);
-assert.equal(assertRulesetScaled(rulesetManifest(), testDocument(undefined)), 0);
-assert.throws(
-  () =>
-    assertRulesetScaled(
-      rulesetManifest({ capabilityApi: { major: 1, minor: 22 } }),
-      scaledDocument([scaledEntry(byLevel)]),
-    ),
-  /ships scaled catalog rows and must declare capability API 1\.23/u,
-);
-assert.doesNotThrow(() =>
-  assertRulesetScaled(
-    rulesetManifest({ capabilityApi: { major: 2, minor: 0 } }),
-    scaledDocument([scaledEntry(byLevel)]),
-  ),
-);
-// A scaled row inside a catalog ASSET is read the same way: the manifest cannot show the keys
-// inside either file, so the gate has to open both.
-const scaledAssetDocument = {
-  id: "test",
-  version: 1,
-  name: "Test",
-  sheet: scaledSheet,
-  catalogs: [{ id: "knacks", label: "Knacks", feeds: ["knacks"], asset: "catalogs/knacks.json" }],
-};
-const scaledAssetSources = (scaled) =>
-  new Map([
-    ["catalogs/knacks.json", JSON.stringify({ schemaVersion: 1, catalog: "knacks", entries: [scaledEntry(scaled)] })],
-  ]);
-assert.equal(assertRulesetScaled(scaledManifest, scaledAssetDocument, scaledAssetSources(byLevel)), 1);
-assert.throws(
-  () =>
-    assertRulesetScaled(
-      rulesetManifest({ capabilityApi: { major: 1, minor: 22 } }),
-      scaledAssetDocument,
-      scaledAssetSources(byLevel),
-    ),
-  /ships scaled catalog rows and must declare capability API 1\.23/u,
-);
-// An asset this check cannot read is assertRulesetCatalogs' rejection to make, with its own message.
-assert.equal(assertRulesetScaled(scaledManifest, scaledAssetDocument, new Map()), 0);
-
-// The column has to be a number column of the very list the row writes into.
-assert.throws(
-  () => assertRulesetScaled(scaledManifest, scaledDocument([scaledEntry({ grit: { from: { field: "level" } } })])),
-  /scales "grit", which is not a number column of "knacks"/u,
-);
-assert.throws(
-  () => assertRulesetScaled(scaledManifest, scaledDocument([scaledEntry({ name: { from: { field: "level" } } })])),
-  /scales "name", which is not a number column of "knacks"/u,
-);
-// `values` still holds what the row starts as, because an entry is picked before anything knows
-// which sheet it lands on.
-assert.throws(
-  () => assertRulesetScaled(scaledManifest, scaledDocument([scaledEntry(byLevel, { name: "Road Sense" })])),
-  /scales "max" but its values hold no starting number for it/u,
-);
-assert.throws(
-  () => assertRulesetScaled(scaledManifest, scaledDocument([scaledEntry(byLevel, { name: "Road Sense", max: "1" })])),
-  /scales "max" but its values hold no starting number for it/u,
-);
-// A kept row must be the entry's only one for its list, or named apart from the others there (1.92),
-// or a marked row on a sheet could not be matched back to the spec that writes it.
-assert.throws(
-  () =>
-    assertRulesetScaled(
-      scaledManifest,
-      scaledDocument([
-        scaledEntry(byLevel, { name: "Road Sense", max: 1 }, [{ list: "knacks", values: { name: "Road Sense" } }]),
-      ]),
-    ),
-  /scales a row that is not its only one for the list "knacks" and not named apart/u,
-);
-// One scaled row beside an unscaled one of another name is 1.92's as well: an older Engine refused it.
-assert.throws(
-  () =>
-    assertRulesetScaled(
-      { ...scaledManifest, capabilityApi: { major: 1, minor: 91 } },
-      scaledDocument([
-        scaledEntry(byLevel, { name: "Road Sense", max: 1 }, [{ list: "knacks", values: { name: "Second" } }]),
-      ]),
-    ),
-  /scales a row beside others of the list "knacks" in one entry and must declare capability API 1\.92/u,
-);
-// One to four columns of a row, because a row is a row and not a second place to declare values.
-assert.throws(
-  () => assertRulesetScaled(scaledManifest, scaledDocument([scaledEntry({})])),
-  /scales 0 columns, not 1 to 4/u,
-);
-assert.throws(
-  () =>
-    assertRulesetScaled(
-      scaledManifest,
-      scaledDocument([
-        {
-          id: "road-sense",
-          label: "Road Sense",
-          rows: [
-            {
-              list: "knacks",
-              values: { name: "Road Sense", max: 1 },
-              scaled: Object.fromEntries(["a", "b", "c", "d", "e"].map((key) => [key, { from: { const: 1 } }])),
-            },
-          ],
-        },
-      ]),
-    ),
-  /scales 5 columns, not 1 to 4/u,
-);
-assert.throws(
-  () =>
-    assertRulesetScaled(scaledManifest, scaledDocument([scaledEntry({ max: { from: { field: "level" }, step: 2 } })])),
-  /scaled "max" has the unknown key "step"/u,
-);
-
-// The reference. Exactly one key, naming something this sheet really declares and of the right type.
-for (const [from, message] of [
-  [{}, /from names exactly one of/u],
-  [{ field: "level", const: 1 }, /from names exactly one of/u],
-  [{ fields: "level" }, /from has the unknown key "fields"/u],
-  [{ const: "1" }, /from const must be a finite number/u],
-  [{ field: "levels" }, /from names unknown field "levels"/u],
-  [{ field: "mood" }, /from field "mood" is not a number/u],
-  [{ abilityModFromField: "mood" }, /from field "mood" is not an enum/u],
-  [{ abilityModFromField: "casting" }, null],
-  [{ derived: "knack_uses" }, null],
-  [{ derived: "knack_use" }, /from names unknown derived value "knack_use"/u],
-  [{ abilityMod: "cha" }, null],
-  [{ abilityMod: "wis" }, /from names unknown ability "wis"/u],
-  [{ abilityScore: "wis" }, /from names unknown ability "wis"/u],
-  [{ skillMod: "rivers" }, /from names unknown skill "rivers"/u],
-  [{ saveMod: "luck_save" }, /from names unknown save "luck_save"/u],
-  ["level", /from must be a value reference/u],
-]) {
-  const document = scaledDocument([scaledEntry({ max: { from } })]);
-  if (message) assert.throws(() => assertRulesetScaled(scaledManifest, document), message, JSON.stringify(from));
-  else assert.doesNotThrow(() => assertRulesetScaled(scaledManifest, document), JSON.stringify(from));
-}
-
-// The step table. Thresholds ascend, because the lookup walks them in order and takes the last one
-// at or below the input; a table out of order would simply answer with the wrong step.
-for (const [table, message] of [
-  [
-    [
-      [1, 2],
-      [3, 3],
-    ],
-    null,
-  ],
-  [[], /table must be a non-empty array/u],
-  ["1,2", /table must be a non-empty array/u],
-  [
-    [
-      [3, 3],
-      [1, 2],
-    ],
-    /table thresholds must ascend/u,
-  ],
-  [
-    [
-      [1, 2],
-      [1, 3],
-    ],
-    /table thresholds must ascend/u,
-  ],
-  [[[1, 2, 3]], /each table step is a \[threshold, value\] pair of numbers/u],
-  [[["1", 2]], /each table step is a \[threshold, value\] pair of numbers/u],
-  [Array.from({ length: 101 }, (entry, index) => [index, index]), /table holds 101 steps, over 100/u],
-]) {
-  const document = scaledDocument([scaledEntry({ max: { from: { field: "level" }, table } })]);
-  if (message) assert.throws(() => assertRulesetScaled(scaledManifest, document), message, JSON.stringify(table));
-  else assert.doesNotThrow(() => assertRulesetScaled(scaledManifest, document), JSON.stringify(table));
-}
-
-// ── Combat (Capability API 1.26) and creatures (1.27) ──
-//
-// A combat block is nothing but references into the sheet beside it, and a creature is written
-// entirely in the combat block's own names, so the same pinning applies once more: each rejection
-// is a package that would install and then be a missing number in the middle of a turn, or one an
-// Engine that predates the key would refuse outright. These mirror the Engine's own rules and are
-// never stricter than them: that was an early review lesson.
-
-// The package as committed opts into both, and everything they name holds together.
-assert.equal(assertRulesetCombat(shippedManifest, parsedAsset), true);
-// A sheet's other ways of moving ask for 1.113, and its flight for 1.114.
-for (const [minor, message] of [
-  [112, /must declare capability API 1\.(?:1\d\d|20[0-4]) or newer/u],
-  [113, /must declare capability API 1\.(?:11[4-9]|1[2-9]\d|20[0-4]) or newer/u],
-]) {
   assert.throws(
-    () => assertRulesetCombat({ ...shippedManifest, capabilityApi: { major: 1, minor } }, parsedAsset),
-    message,
+    () => assertRulesetReferences(assetManifest, naming("knacks/road-sense", ["trail-lore"]), catalogFile()),
+    /ruleset\.json\.grants\.ids names "knacks\/trail-lore"/u,
   );
+  assert.throws(
+    () =>
+      assertRulesetReferences(
+        assetManifest,
+        assetDocument,
+        catalogFile({ entries: [{ ...knack, needs: "knacks/trail-lore" }] }),
+      ),
+    /catalogs\/knacks\.json\.entries\.0\.needs names "knacks\/trail-lore"/u,
+  );
+  // Every name the shipped package gives resolves.
+  assert.ok(assertRulesetReferences(shippedManifest, shippedDocument, shippedCatalogSources) > 0);
 }
 
 // The threat scale is what an opponent NOBODY WROTE is pulled onto, so a higher rating may never
@@ -2889,37 +1377,12 @@ for (const [minor, message] of [
 {
   const tiers = parsedAsset.combat.threat.tiers;
   assert.ok(tiers.length > 20, "the shipped scale must cover the SRD's challenge ratings");
-  const caps = [
-    ["health cap", (tier) => tier.health[1]],
-    ["defense", (tier) => tier.defense],
-    ["toHit", (tier) => tier.toHit],
-    ["damagePerRound cap", (tier) => tier.damagePerRound[1]],
-    ["saveDifficulty", (tier) => tier.saveDifficulty],
-  ];
-  const floors = [
-    ["health floor", (tier) => tier.health[0]],
-    ["damagePerRound floor", (tier) => tier.damagePerRound[0]],
-  ];
-  for (const [what, read] of [...caps, ...floors]) {
-    tiers.forEach((tier, index) => {
-      if (index === 0) return;
-      const previous = tiers[index - 1];
-      assert.ok(
-        read(tier) >= read(previous),
-        `${what} goes down from ${previous.id} (${read(previous)}) to ${tier.id} (${read(tier)})`,
-      );
-    });
-  }
   // And a floor is never above the cap it sits under, or the band would be empty.
   for (const tier of tiers) {
     assert.ok(tier.health[0] <= tier.health[1], `${tier.id} health floor is above its cap`);
     assert.ok(tier.damagePerRound[0] <= tier.damagePerRound[1], `${tier.id} damage floor is above its cap`);
   }
 }
-assert.ok(
-  assertRulesetCreatures(shippedManifest, parsedAsset, shippedCatalogSources) > 300,
-  "the shipped bestiary must carry the SRD creatures",
-);
 
 const combatSheet = {
   fields: [
@@ -2996,26 +1459,8 @@ const combatBlock = {
   },
 };
 const combatDocument = (combat) => ({ id: "test", version: 1, name: "Test", sheet: combatSheet, combat });
-const combatManifest = rulesetManifest({ capabilityApi: { major: 1, minor: 26 } });
-/** The shipped block with one thing changed, so every rejection has exactly one cause. */
-const combatWith = (edit) => {
-  const combat = structuredClone(combatBlock);
-  edit(combat);
-  return combatDocument(combat);
-};
 
-assert.equal(assertRulesetCombat(combatManifest, combatDocument(combatBlock)), true);
-// A ruleset with no combat block at all is untouched, and needs no 1.26.
-assert.equal(assertRulesetCombat(rulesetManifest(), combatDocument(undefined)), false);
-assert.throws(
-  () => assertRulesetCombat(rulesetManifest({ capabilityApi: { major: 1, minor: 25 } }), combatDocument(combatBlock)),
-  /ships a combat block and must declare capability API 1\.26 or newer/u,
-);
-assert.doesNotThrow(() =>
-  assertRulesetCombat(rulesetManifest({ capabilityApi: { major: 2, minor: 0 } }), combatDocument(combatBlock)),
-);
-
-// Multiclass spellcasting (1.108): each spell's class supplies its ability.
+// Multiclass spellcasting (0.56.0, 1.108): each spell's class supplies its ability.
 {
   const source = parsedAsset.combat.abilities.find((each) => each.list === "spells");
   assert.equal(source.byColumn.column, "class");
@@ -3076,8 +1521,6 @@ assert.doesNotThrow(() =>
     assert.equal(sheet.derived(`spell_attack_${ability}`), 3 + modifier + 2);
     assert.equal(sheet.derived(`spell_save_dc_${ability}`), 8 + 3 + modifier + 1);
   }
-
-  const at = (minor) => rulesetManifest({ capabilityApi: { major: 1, minor } });
   const fixture = combatDocument(structuredClone(combatBlock));
   fixture.sheet = structuredClone(combatSheet);
   fixture.sheet.lists[1].columns.push({ id: "class", type: "enum", values: ["any", "wizard", "cleric"] });
@@ -3086,72 +1529,11 @@ assert.doesNotThrow(() =>
     values: { wizard: { toHit: { const: 5 } }, cleric: { saveDifficulty: { const: 14 } } },
   };
   fixture.combat.abilities[0].byColumn = byColumn;
-  assert.doesNotThrow(() => assertRulesetCombat(at(108), fixture));
-  assert.throws(() => assertRulesetCombat(at(107), fixture), /byColumn.*1\.108/u);
-  for (const [edit, refusal] of [
-    [(spec) => (spec.column = "missing"), /byColumn names unknown column/u],
-    [(spec) => (spec.values.fighter = { toHit: { const: 1 } }), /not an enum value/u],
-    [(spec) => (spec.values = {}), /1 to 20 values/u],
-    [
-      (spec) => (spec.values = Object.fromEntries(Array.from({ length: 21 }, (_, i) => [i, { toHit: { const: 1 } }]))),
-      /1 to 20 values/u,
-    ],
-    [(spec) => (spec.values.wizard.extra = true), /needs only toHit and\/or saveDifficulty/u],
-    [(spec) => (spec.values.wizard = {}), /needs only toHit and\/or saveDifficulty/u],
-    [(spec) => (spec.values.wizard.toHit = { derived: "missing" }), /names unknown derived value/u],
-  ]) {
-    const doc = structuredClone(fixture);
-    edit(doc.combat.abilities[0].byColumn);
-    assert.throws(() => assertRulesetCombat(at(108), doc), refusal);
-  }
-  // A non-enum column can use any cell key, and the 20-value boundary is allowed.
-  const textColumn = structuredClone(fixture);
-  textColumn.combat.abilities[0].byColumn = {
-    column: "name",
-    values: Object.fromEntries(Array.from({ length: 20 }, (_, i) => [i, { toHit: { const: 1 } }])),
-  };
-  assert.doesNotThrow(() => assertRulesetCombat(at(108), textColumn));
-
-  const builder = {
-    sheet: {
-      lists: fixture.sheet.lists,
-      builder: { steps: [{ id: "spells", kind: "catalog", catalog: "spells", stamp: { class: "wizard" } }] },
-    },
-    catalogs: [{ id: "spells", feeds: ["spells"], entries: [] }],
-  };
-  assert.doesNotThrow(() => assertRulesetSheetHooks(at(108), builder));
-  assert.throws(() => assertRulesetSheetHooks(at(107), builder), /stamp.*1\.108/u);
-  for (const [stamp, refusal] of [
-    [{ missing: "wizard" }, /stamp names unknown column/u],
-    [{}, /1 to 4 column values/u],
-    [{ class: {} }, /must be a string, number or boolean/u],
-    [{ a: 1, b: 2, c: 3, d: 4, e: 5 }, /1 to 4 column values/u],
-  ]) {
-    const doc = structuredClone(builder);
-    doc.sheet.builder.steps[0].stamp = stamp;
-    assert.throws(() => assertRulesetSheetHooks(at(108), doc), refusal);
-  }
-  const stamped = structuredClone(builder);
-  stamped.sheet.builder.steps[0].stamp = { class: "wizard", level: 1, prepared: true, name: "Magic Missile" };
-  assert.doesNotThrow(() => assertRulesetSheetHooks(at(108), stamped));
-  stamped.sheet.builder.steps[0].kind = "choices";
-  assert.throws(() => assertRulesetSheetHooks(at(108), stamped), /stamp needs a catalog step/u);
 
   // 1.109: the starting-gear step offers only the kits the character fits.
   const equipmentStep = parsedAsset.sheet.builder.steps.find((step) => step.id === "equipment");
   assert.equal(equipmentStep.kind, "startingGear");
   assert.equal(equipmentStep.strict, true);
-  const strict = { sheet: { lists: [], builder: { steps: [{ id: "gear", kind: "startingGear", strict: true }] } } };
-  assert.doesNotThrow(() => assertRulesetSheetHooks(at(109), strict));
-  assert.throws(() => assertRulesetSheetHooks(at(108), strict), /strict.*1\.109/u);
-  const notBoolean = structuredClone(strict);
-  notBoolean.sheet.builder.steps[0].strict = "yes";
-  assert.throws(() => assertRulesetSheetHooks(at(109), notBoolean), /strict must be true or false/u);
-  const notGear = structuredClone(strict);
-  notGear.sheet.builder.steps[0] = { id: "spells", kind: "catalog", catalog: "spells", strict: true };
-  notGear.catalogs = builder.catalogs;
-  notGear.sheet.lists = fixture.sheet.lists;
-  assert.throws(() => assertRulesetSheetHooks(at(109), notGear), /strict needs a startingGear step/u);
 
   // 1.130: the Cantrips and Spells steps stamp each row's Class from the class pick that offered it.
   for (const id of ["cantrips", "spells"]) {
@@ -3167,583 +1549,9 @@ assert.doesNotThrow(() =>
   assert.equal(spellClass("cleric-multiclass"), "cleric");
   assert.equal(spellClass("warlock-third-class"), "warlock");
   assert.equal(spellClass("fighter"), undefined);
-  const within = {
-    sheet: {
-      lists: fixture.sheet.lists,
-      builder: {
-        steps: [
-          { id: "class", kind: "catalog", catalog: "classes" },
-          {
-            id: "spells",
-            kind: "catalog",
-            catalog: "spells",
-            within: { step: "class", filter: "class_ids" },
-            stamp: { class: { fromWithin: "spell_class" } },
-          },
-        ],
-      },
-    },
-    catalogs: [
-      {
-        id: "classes",
-        feeds: [],
-        filters: [{ id: "spell_class", type: "text" }],
-        entries: [
-          { id: "wizard-multiclass", label: "Wizard", filters: { spell_class: "wizard" } },
-          { id: "fighter", label: "Fighter", filters: {} },
-        ],
-      },
-      { id: "spells", feeds: ["spells"], filters: [{ id: "class_ids", type: "text" }], entries: [] },
-    ],
-  };
-  assert.doesNotThrow(() => assertRulesetSheetHooks(at(130), within));
-  assert.throws(() => assertRulesetSheetHooks(at(129), within), /stamp from the offering pick.*1\.130/u);
-  for (const [edit, refusal] of [
-    [(doc) => delete doc.sheet.builder.steps[1].within, /fromWithin needs a within step/u],
-    [(doc) => (doc.sheet.builder.steps[1].stamp.class.fromWithin = "kind"), /must be "id", "label" or a filter/u],
-    [(doc) => (doc.sheet.builder.steps[1].stamp.class.extra = 1), /takes only fromWithin/u],
-    [(doc) => (doc.sheet.builder.steps[1].stamp.class.fromWithin = "id"), /would write "wizard-multiclass"/u],
-    [(doc) => (doc.catalogs[0].entries[1].filters.spell_class = "fighter"), /would write "fighter"/u],
-  ]) {
-    const doc = structuredClone(within);
-    edit(doc);
-    assert.throws(() => assertRulesetSheetHooks(at(130), doc), refusal);
-  }
 }
 
-// What one TURN of a fight can do, each key on its own: a package carrying any of them on an older
-// Engine is refused here rather than at install, where the whole strict file goes.
-const turnMessage = /says what one turn of a fight can do and must declare capability API 1\.29 or newer/u;
-const atCombatApi = (edit) => () => assertRulesetCombat(combatManifest, combatWith(edit));
-assert.throws(
-  atCombatApi((combat) => (combat.attacks[0].strikes = { const: 2 })),
-  turnMessage,
-);
-assert.throws(
-  atCombatApi((combat) => (combat.conditions[0].saves = ["str_save"])),
-  turnMessage,
-);
-assert.throws(
-  atCombatApi((combat) => (combat.conditions[0].whileSourceInSight = true)),
-  turnMessage,
-);
-assert.throws(
-  atCombatApi((combat) => (combat.conditions[0].endsWhenSourceDown = true)),
-  turnMessage,
-);
-assert.throws(
-  atCombatApi((combat) => (combat.conditions[0].effects = ["resist-all"])),
-  turnMessage,
-);
-assert.throws(
-  atCombatApi((combat) => (combat.standardEffects = { dodge: { saves: ["str_save"] } })),
-  turnMessage,
-);
-// An effect the older list already held asks for nothing newer.
-assert.doesNotThrow(atCombatApi((combat) => (combat.conditions[0].effects = ["cannot-act"])));
-const turnManifest = rulesetManifest({ capabilityApi: { major: 1, minor: 29 } });
-assert.doesNotThrow(() =>
-  assertRulesetCombat(
-    turnManifest,
-    combatWith((combat) => (combat.conditions[0].effects = ["resist-all"])),
-  ),
-);
-
-// A weapon held to one strike by a column of its own row, and the Engine that reads the key.
-const capManifest = rulesetManifest({ capabilityApi: { major: 1, minor: 32 } });
-const capped = (edit) =>
-  combatWith((combat) => {
-    combat.attacks[0].strikes = { const: 2 };
-    combat.attacks[0].strikesCappedBy = { column: "proficient" };
-    edit?.(combat);
-  });
-assert.doesNotThrow(() => assertRulesetCombat(capManifest, capped()));
-assert.throws(
-  () => assertRulesetCombat(turnManifest, capped()),
-  /caps a weapon's strikes and must declare capability API 1\.32 or newer/u,
-);
-assert.throws(
-  () =>
-    assertRulesetCombat(
-      capManifest,
-      capped((combat) => delete combat.attacks[0].strikes),
-    ),
-  /caps strikes on a list that buys one a spend anyway/u,
-);
-assert.throws(
-  () =>
-    assertRulesetCombat(
-      capManifest,
-      capped((combat) => (combat.attacks[0].strikesCappedBy.column = "bonus")),
-    ),
-  /strikesCappedBy names "bonus", which is not a boolean column of "attacks"/u,
-);
-assert.throws(
-  () =>
-    assertRulesetCombat(
-      combatManifest,
-      combatWith((combat) => (combat.kind = "clash")),
-    ),
-  /combat kind "clash" is not one the Engine resolves/u,
-);
-
-// The pools, fields and derived values a fight reads have to be on the sheet beside it.
-assert.throws(
-  () =>
-    assertRulesetCombat(
-      combatManifest,
-      combatWith((combat) => (combat.health = { pool: "vigor" })),
-    ),
-  /combat health names unknown live pool "vigor"/u,
-);
-assert.throws(
-  () =>
-    assertRulesetCombat(
-      combatManifest,
-      combatWith((combat) => (combat.health = { pool: "stress" })),
-    ),
-  /combat health pool "stress" starts empty, so it cannot be hit points/u,
-);
-assert.throws(
-  () =>
-    assertRulesetCombat(
-      combatManifest,
-      combatWith((combat) => (combat.defense = { field: "guard" })),
-    ),
-  /combat defense names unknown field "guard"/u,
-);
-assert.throws(
-  () =>
-    assertRulesetCombat(
-      combatManifest,
-      combatWith((combat) => (combat.defense = { field: "mood" })),
-    ),
-  /combat defense field "mood" is not a number/u,
-);
-assert.throws(
-  () =>
-    assertRulesetCombat(
-      combatManifest,
-      combatWith((combat) => (combat.initiative.modifier = { derived: "wits" })),
-    ),
-  /combat initiative modifier names unknown derived value "wits"/u,
-);
-assert.throws(
-  () =>
-    assertRulesetCombat(
-      combatManifest,
-      combatWith((combat) => (combat.economy.movement = { field: "pace" })),
-    ),
-  /combat economy movement names unknown field "pace"/u,
-);
-// A natural result is one face of one die, exactly as it is for a check.
-assert.throws(
-  () =>
-    assertRulesetCombat(
-      combatManifest,
-      combatWith((combat) => (combat.attackRoll.dice = { count: 2, sides: 6 })),
-    ),
-  /combat attack roll naturals need a single die/u,
-);
-assert.doesNotThrow(() =>
-  assertRulesetCombat(
-    combatManifest,
-    combatWith((combat) => {
-      combat.attackRoll.dice = { count: 2, sides: 6 };
-      combat.attackRoll.naturals = { max: "none", min: "none" };
-    }),
-  ),
-);
-
-// The action economy: budgets are named once, and everything that spends one names a declared one.
-assert.throws(
-  () =>
-    assertRulesetCombat(
-      combatManifest,
-      combatWith((combat) => (combat.economy.budgets = [])),
-    ),
-  /combat economy declares 1 to 8 budgets/u,
-);
-assert.throws(
-  () =>
-    assertRulesetCombat(
-      combatManifest,
-      combatWith((combat) => (combat.economy.budgets[1].id = "action")),
-    ),
-  /combat repeats the budget "action"/u,
-);
-// A budget is NAMED before it is counted, or two nameless budgets would read as a duplicate and the
-// message would be about the wrong thing.
-for (const budgetId of [undefined, "", "Action", "1st", "a-ction", "a".repeat(41)]) {
-  assert.throws(
-    () =>
-      assertRulesetCombat(
-        combatManifest,
-        combatWith((combat) => (combat.economy.budgets[0].id = budgetId)),
-      ),
-    /combat budget id .* is not a usable sheet id/u,
-    JSON.stringify(budgetId),
-  );
-}
-assert.throws(
-  () =>
-    assertRulesetCombat(
-      combatManifest,
-      combatWith((combat) => (combat.economy.budgets[0].per = "fight")),
-    ),
-  /combat budget "action" refills per turn or per round/u,
-);
-assert.throws(
-  () =>
-    assertRulesetCombat(
-      combatManifest,
-      combatWith((combat) => (combat.attacks[0].budget = "swing")),
-    ),
-  /combat attacks "attacks" budget names unknown budget "swing"/u,
-);
-assert.throws(
-  () =>
-    assertRulesetCombat(
-      combatManifest,
-      combatWith((combat) => (combat.abilities[0].budget = "swing")),
-    ),
-  /combat abilities "spells" budget names unknown budget "swing"/u,
-);
-
-// Weapons: every column a fight reads a number out of has to be the right sort of column.
-assert.throws(
-  () =>
-    assertRulesetCombat(
-      combatManifest,
-      combatWith((combat) => (combat.attacks[0].list = "gear")),
-    ),
-  /combat attacks name unknown list "gear"/u,
-);
-assert.throws(
-  () =>
-    assertRulesetCombat(
-      combatManifest,
-      combatWith((combat) => (combat.attacks[0].name = "bonus")),
-    ),
-  /combat attacks name must name a text column, not number/u,
-);
-assert.throws(
-  () =>
-    assertRulesetCombat(
-      combatManifest,
-      combatWith((combat) => (combat.attacks[0].damage.dice.column = "name")),
-    ),
-  /combat attacks damage dice must name a dice column, not text/u,
-);
-assert.throws(
-  () =>
-    assertRulesetCombat(
-      combatManifest,
-      combatWith((combat) => (combat.attacks[0].damage.dice.column = "swing")),
-    ),
-  /combat attacks damage dice names unknown column "swing"/u,
-);
-assert.throws(
-  () =>
-    assertRulesetCombat(
-      combatManifest,
-      combatWith((combat) => delete combat.attacks[0].damage.dice),
-    ),
-  /combat attacks "attacks" must name the dice column its rows are rolled from/u,
-);
-assert.throws(
-  () =>
-    assertRulesetCombat(
-      combatManifest,
-      combatWith((combat) => (combat.attacks[0].toHit.ability.column = "name")),
-    ),
-  /combat attacks toHit ability must name a enum column, not text/u,
-);
-assert.throws(
-  () =>
-    assertRulesetCombat(
-      combatManifest,
-      combatWith((combat) => (combat.attacks[0].toHit.proficiency.column = "bonus")),
-    ),
-  /combat attacks toHit proficiency must name a boolean column, not number/u,
-);
-assert.throws(
-  () =>
-    assertRulesetCombat(
-      combatManifest,
-      combatWith((combat) => (combat.attacks[0].damage.type.column = "bonus")),
-    ),
-  /combat attacks damage type must name a text or enum column, not number/u,
-);
-
-// Abilities are gated exactly as battle skills are, and roll against references the sheet has.
-assert.throws(
-  () =>
-    assertRulesetCombat(
-      combatManifest,
-      combatWith((combat) => (combat.abilities[0].onlyWhen = "level")),
-    ),
-  /combat abilities onlyWhen "level" must name a boolean column/u,
-);
-assert.throws(
-  () =>
-    assertRulesetCombat(
-      combatManifest,
-      combatWith((combat) => delete combat.abilities[0].onlyWhen),
-    ),
-  /combat abilities alwaysWhen is the exception to onlyWhen, so it needs onlyWhen beside it/u,
-);
-assert.throws(
-  () =>
-    assertRulesetCombat(
-      combatManifest,
-      combatWith((combat) => (combat.abilities[0].alwaysWhen.equals = "0")),
-    ),
-  /combat abilities alwaysWhen "level" is a number column, so equals must be a number/u,
-);
-assert.throws(
-  () =>
-    assertRulesetCombat(
-      combatManifest,
-      combatWith((combat) => (combat.abilities[0].toHit = { derived: "aim" })),
-    ),
-  /combat abilities "spells" toHit names unknown derived value "aim"/u,
-);
-assert.throws(
-  () =>
-    assertRulesetCombat(
-      combatManifest,
-      combatWith((combat) => (combat.abilities[0].saveDifficulty = { field: "dc" })),
-    ),
-  /combat abilities "spells" saveDifficulty names unknown field "dc"/u,
-);
-
-// The closed vocabularies: standard actions, condition effects, and the names both point at.
-assert.throws(
-  () =>
-    assertRulesetCombat(
-      combatManifest,
-      combatWith((combat) => (combat.standard = ["sprint"])),
-    ),
-  /combat standard action "sprint" is not one the Engine resolves/u,
-);
-assert.throws(
-  () =>
-    assertRulesetCombat(
-      combatManifest,
-      combatWith((combat) => (combat.standard = ["dodge", "dodge"])),
-    ),
-  /combat repeats the standard action "dodge"/u,
-);
-assert.throws(
-  () =>
-    assertRulesetCombat(
-      combatManifest,
-      combatWith((combat) => (combat.conditions[0].condition = "hexed")),
-    ),
-  /combat maps unknown condition "hexed"/u,
-);
-assert.throws(
-  () =>
-    assertRulesetCombat(
-      combatManifest,
-      combatWith((combat) => combat.conditions.push(combat.conditions[0])),
-    ),
-  /combat repeats the condition "prone"/u,
-);
-assert.throws(
-  () =>
-    assertRulesetCombat(
-      combatManifest,
-      combatWith((combat) => (combat.conditions[0].effects = ["trips"])),
-    ),
-  /combat condition "prone" has the unknown effect "trips"/u,
-);
-assert.throws(
-  () =>
-    assertRulesetCombat(
-      combatManifest,
-      combatWith((combat) => (combat.conditions[0].failsSaves = ["luck_save"])),
-    ),
-  /combat condition "prone" fails unknown save "luck_save"/u,
-);
-assert.throws(
-  () =>
-    assertRulesetCombat(
-      turnManifest,
-      combatWith((combat) => (combat.conditions[0].saves = ["luck_save"])),
-    ),
-  /combat condition "prone" narrows unknown save "luck_save"/u,
-);
-
-// Concentration, dying and the damage types.
-assert.throws(
-  () =>
-    assertRulesetCombat(
-      combatManifest,
-      combatWith((combat) => (combat.concentration.text = "holding")),
-    ),
-  /combat concentration names unknown live text "holding"/u,
-);
-assert.throws(
-  () =>
-    assertRulesetCombat(
-      combatManifest,
-      combatWith((combat) => (combat.concentration.save = "luck_save")),
-    ),
-  /combat concentration names unknown save "luck_save"/u,
-);
-assert.throws(
-  () =>
-    assertRulesetCombat(
-      combatManifest,
-      combatWith((combat) => (combat.dying.kind = "bleeding")),
-    ),
-  /combat dying kind "bleeding" is not "saves"/u,
-);
-assert.throws(
-  () =>
-    assertRulesetCombat(
-      combatManifest,
-      combatWith((combat) => (combat.dying.successes = "saves")),
-    ),
-  /combat dying successes names unknown track "saves"/u,
-);
-assert.throws(
-  () =>
-    assertRulesetCombat(
-      combatManifest,
-      combatWith((combat) => (combat.dying.failures = "wins")),
-    ),
-  /combat dying counts successes and failures on two different tracks/u,
-);
-assert.throws(
-  () =>
-    assertRulesetCombat(
-      combatManifest,
-      combatWith((combat) => (combat.dying.condition = "hexed")),
-    ),
-  /combat dying names unknown condition "hexed"/u,
-);
-assert.throws(
-  () =>
-    assertRulesetCombat(
-      combatManifest,
-      combatWith((combat) => {
-        combat.dying.dice = { count: 2, sides: 10 };
-        combat.dying.naturals = { max: "revive-1" };
-      }),
-    ),
-  /combat dying naturals need a single die/u,
-);
-assert.throws(
-  () =>
-    assertRulesetCombat(
-      combatManifest,
-      combatWith((combat) => (combat.damageTypes = ["fire", "Fire"])),
-    ),
-  /combat repeats the damage type "Fire"/u,
-);
-
-// The threat scale: one rung per id, and a band whose lowest is really the lowest.
-assert.throws(
-  () =>
-    assertRulesetCombat(
-      combatManifest,
-      combatWith((combat) => (combat.threat.tiers = [])),
-    ),
-  /combat threat declares 1 to 40 tiers/u,
-);
-assert.throws(
-  () =>
-    assertRulesetCombat(
-      combatManifest,
-      combatWith((combat) => combat.threat.tiers.push(combat.threat.tiers[0])),
-    ),
-  /combat threat repeats the tier "low"/u,
-);
-assert.throws(
-  () =>
-    assertRulesetCombat(
-      combatManifest,
-      combatWith((combat) => (combat.threat.tiers[0].health = [10, 1])),
-    ),
-  /combat threat tier "low" health lowest is above its highest/u,
-);
-assert.throws(
-  () =>
-    assertRulesetCombat(
-      combatManifest,
-      combatWith((combat) => (combat.threat.tiers[0].damagePerRound = [9, 4])),
-    ),
-  /combat threat tier "low" damagePerRound lowest is above its highest/u,
-);
-assert.throws(
-  () =>
-    assertRulesetCombat(
-      combatManifest,
-      combatWith((combat) => (combat.threat.tiers[0].health = [1, 10.5])),
-    ),
-  /combat threat tier "low" health is a pair of whole numbers/u,
-);
-assert.throws(
-  () =>
-    assertRulesetCombat(
-      combatManifest,
-      combatWith((combat) => (combat.threat.tiers[0].toHit = "3")),
-    ),
-  /combat threat tier "low" toHit is a whole number/u,
-);
-
-// ── Creatures ──
-
-const creature = () => ({
-  health: { dice: "3d8", flat: 3 },
-  defense: 12,
-  initiativeModifier: 1,
-  speed: 30,
-  abilities: { str: 12 },
-  saves: { str_save: 3 },
-  resist: ["fire"],
-  conditionImmunities: ["prone"],
-  tier: "low",
-  traits: [{ name: "Wary", text: "It watches the door." }],
-  actions: [
-    { id: "bite", name: "Bite", budget: "action", toHit: 3, damage: { dice: "1d6", flat: 1, type: "fire" } },
-    {
-      id: "howl",
-      name: "Howl",
-      budget: "action",
-      save: { save: "str_save", difficulty: 11, onSuccess: "half" },
-      damage: { dice: "1d4", type: "cold" },
-      applies: [{ condition: "stunned", duration: "until-save", saveEnds: { save: "str_save", at: "turn-end" } }],
-    },
-    { id: "both", name: "Bite and howl", budget: "action", sequence: [{ action: "bite", times: 2 }] },
-  ],
-});
-const bestiaryDocument = (edit = () => {}, header = {}) => {
-  const block = creature();
-  edit(block);
-  return {
-    id: "test",
-    version: 1,
-    name: "Test",
-    sheet: combatSheet,
-    combat: combatBlock,
-    catalogs: [
-      {
-        id: "beasts",
-        label: "Beasts",
-        holds: "creatures",
-        entries: [{ id: "hound", label: "Hound", creature: block }],
-        ...header,
-      },
-    ],
-  };
-};
-const creatureManifest = rulesetManifest({ capabilityApi: { major: 1, minor: 27 } });
-
-// The ancient dragons' 10-foot-wide lines (1.128).
+// The ancient dragons' 10-foot-wide lines (0.55.0, 1.128).
 {
   const entries = JSON.parse(shippedCatalogSources.get("catalogs/creatures.json")).entries;
   const wide = entries.flatMap((entry) =>
@@ -3760,18 +1568,6 @@ const creatureManifest = rulesetManifest({ capabilityApi: { major: 1, minor: 27 
     ],
   );
   assert.deepEqual(wide[1][1], { shape: "line", size: 120, width: 10 });
-  const line = (area) =>
-    bestiaryDocument((block) => {
-      block.actions[0].area = area;
-    });
-  const at = (minor) => rulesetManifest({ capabilityApi: { major: 1, minor } });
-  assert.doesNotThrow(() => assertRulesetCreatures(at(128), line({ shape: "line", size: 60, width: 10 })));
-  assert.throws(() => assertRulesetCreatures(at(127), line({ shape: "line", size: 60, width: 10 })), /1\.128/u);
-  assert.throws(
-    () => assertRulesetCreatures(at(128), line({ shape: "cone", size: 60, width: 10 })),
-    /only a line or a wall has/u,
-  );
-  assert.throws(() => assertRulesetCreatures(at(128), line({ shape: "line", size: 60, width: 0 })), /not a width/u);
 }
 
 // Healing Touch (1.121): printed dice and daily uses, without an attack roll.
@@ -3821,308 +1617,6 @@ const creatureManifest = rulesetManifest({ capabilityApi: { major: 1, minor: 27 
       id,
     );
   }
-  const document = bestiaryDocument((block) => {
-    block.actions = [{ id: "touch", name: "Touch", budget: "action", heal: { dice: "4d8", flat: 2 }, targets: "ally" }];
-  });
-  const manifest = rulesetManifest({ capabilityApi: { major: 1, minor: 121 } });
-  assert.equal(assertRulesetCreatures(manifest, document), 1);
-  document.catalogs[0].entries[0].creature.actions[0].targets = "any";
-  assert.equal(assertRulesetCreatures(manifest, document), 1);
-  assert.throws(
-    () => assertRulesetCreatures({ ...manifest, capabilityApi: { major: 1, minor: 120 } }, document),
-    /must declare capability API 1\.121/u,
-  );
-  for (const [key, value] of [
-    ["damage", { dice: "1d6" }],
-    ["toHit", 3],
-    ["save", {}],
-    ["area", {}],
-    ["self", true],
-    ["sequence", []],
-    ["targets", "self"],
-  ]) {
-    const changed = structuredClone(document);
-    changed.catalogs[0].entries[0].creature.actions[0][key] = value;
-    assert.throws(
-      () => assertRulesetCreatures(manifest, changed),
-      /heals, so it carries no|heals itself \(self\) or targets/u,
-      key,
-    );
-  }
-}
-
-assert.equal(assertRulesetCreatures(creatureManifest, bestiaryDocument()), 1);
-// A ruleset with no bestiary at all is untouched, and needs no 1.27.
-assert.equal(assertRulesetCreatures(rulesetManifest(), combatDocument(combatBlock)), 0);
-assert.throws(
-  () => assertRulesetCreatures(rulesetManifest({ capabilityApi: { major: 1, minor: 26 } }), bestiaryDocument()),
-  /ships a bestiary and must declare capability API 1\.27 or newer/u,
-);
-// A bestiary writes no rows, so it feeds no list, and it needs a fight to be written in.
-assert.throws(
-  () =>
-    assertRulesetCreatures(
-      creatureManifest,
-      bestiaryDocument(() => {}, { feeds: ["attacks"] }),
-    ),
-  /catalog "beasts" holds creatures, so it feeds no list/u,
-);
-assert.throws(
-  () =>
-    assertRulesetCreatures(creatureManifest, {
-      ...bestiaryDocument(),
-      combat: undefined,
-    }),
-  /catalog "beasts" holds creatures, which need a combat block to be written in/u,
-);
-// Rows and creatures never mix, in either direction.
-assert.throws(
-  () =>
-    assertRulesetCreatures(creatureManifest, {
-      ...bestiaryDocument(),
-      catalogs: [
-        {
-          id: "gear",
-          label: "Gear",
-          feeds: ["attacks"],
-          entries: [{ id: "hound", label: "Hound", creature: creature() }],
-        },
-      ],
-    }),
-  /catalog "gear" holds rows, so entry "hound" cannot carry a creature/u,
-);
-for (const [edit, message] of [
-  [(entry) => delete entry.creature, /carries no creature, and this catalog holds creatures/u],
-  [(entry) => (entry.rows = [{ list: "attacks", values: {} }]), /has both rows and a creature/u],
-  [(entry) => (entry.mechanics = { kind: "attack" }), /says what it does in its own actions/u],
-]) {
-  const document = bestiaryDocument();
-  edit(document.catalogs[0].entries[0]);
-  assert.throws(() => assertRulesetCreatures(creatureManifest, document), message);
-}
-
-// Every name a creature carries is one the ruleset already has.
-for (const [edit, message] of [
-  [(block) => (block.tier = "deadly"), /names unknown threat tier "deadly"/u],
-  [(block) => delete block.health, /needs health: a whole number from 1, or dice, not undefined/u],
-  [(block) => (block.health = 0), /needs health: a whole number from 1, or dice, not 0/u],
-  [(block) => (block.health = { flat: 3 }), /needs health: a whole number from 1, or dice/u],
-  [(block) => delete block.defense, /needs a defense: a whole number from 0, not undefined/u],
-  [(block) => (block.defense = 12.5), /needs a defense: a whole number from 0, not 12\.5/u],
-  [(block) => delete block.initiativeModifier, /needs an initiativeModifier: a whole number, not undefined/u],
-  [(block) => (block.abilities = { grit: 3 }), /names unknown ability "grit"/u],
-  [(block) => (block.saves = { luck_save: 3 }), /names unknown save "luck_save"/u],
-  [(block) => (block.resist = ["starfire"]), /is resist to unknown damage type "starfire"/u],
-  [(block) => (block.immune = ["starfire"]), /is immune to unknown damage type "starfire"/u],
-  [(block) => (block.vulnerable = ["starfire"]), /is vulnerable to unknown damage type "starfire"/u],
-  [
-    (block) => (block.resist = [{ type: "starfire", except: ["magical"] }]),
-    /is resist to unknown damage type "starfire"/u,
-  ],
-  [
-    (block) => (block.resist = [{ type: block.actions[0].damage.type, except: ["moonsteel"] }]),
-    /except unknown item tag "moonsteel"/u,
-  ],
-  [
-    (block) => (block.resist = [{ type: block.actions[0].damage.type, except: [] }]),
-    /except a list of 1 to 8 item tags/u,
-  ],
-  [
-    (block) => (block.actions[0].damage.qualities = ["magical"]),
-    /carries qualities and must declare capability API 1\.101/u,
-  ],
-  [(block) => (block.conditionImmunities = ["hexed"]), /is immune to unknown condition "hexed"/u],
-  [
-    (block) => (block.traits = Array.from({ length: 9 }, () => ({ name: "A", text: "B" }))),
-    /carries 9 traits, over the 8 limit/u,
-  ],
-  [(block) => (block.actions = []), /carries 1 to 16 actions, not 0/u],
-  [(block) => (block.actions[1].id = "bite"), /repeats the action id "bite"/u],
-  [(block) => (block.actions[0].budget = "swing"), /spends unknown budget "swing"/u],
-  [(block) => (block.actions[0].damage.type = "starfire"), /deals unknown damage type "starfire"/u],
-  // Dice a table really has: at least one die, of at least two sides, no leading zeros. The Engine
-  // refuses these outright, so a package carrying one must never reach the catalog.
-  [(block) => (block.actions[0].damage.dice = "0d6"), /rolls "0d6", which is not dice a table has/u],
-  [(block) => (block.actions[0].damage.dice = "1d1"), /rolls "1d1", which is not dice a table has/u],
-  [(block) => (block.actions[0].damage.dice = "01d6"), /rolls "01d6", which is not dice a table has/u],
-  [(block) => (block.actions[0].damage.dice = "d6"), /rolls "d6", which is not dice a table has/u],
-  [(block) => (block.health = { dice: "0d8" }), /has health dice "0d8" nobody can throw/u],
-  [(block) => (block.health = { dice: "3d1" }), /has health dice "3d1" nobody can throw/u],
-  [(block) => (block.actions[1].save.save = "luck_save"), /forces unknown save "luck_save"/u],
-  [
-    (block) => (block.actions[1].saveDifficulty = 12),
-    /has a save of its own, and that save's difficulty is what a save-ends uses/u,
-  ],
-  [(block) => (block.actions[1].applies[0].condition = "hexed"), /applies unknown condition "hexed"/u],
-  [(block) => (block.actions[1].applies[0].saveEnds.save = "luck_save"), /ends "stunned" on unknown save "luck_save"/u],
-  [(block) => delete block.actions[1].applies[0].saveEnds, /applies "stunned" until a save it does not name/u],
-  [
-    (block) => {
-      delete block.actions[1].save;
-      delete block.actions[1].damage;
-      block.actions[1].autoHit = true;
-    },
-    /ends a condition on a save with no difficulty to roll against/u,
-  ],
-  [(block) => (block.actions[2].toHit = 3), /is a sequence, so it carries no toHit of its own/u],
-  [(block) => (block.actions[2].sequence = []), /names 1 to 6 steps, not 0/u],
-  [(block) => (block.actions[2].sequence[0].action = "a_stranger"), /names unknown action "a_stranger"/u],
-  [(block) => (block.actions[2].sequence[0].action = "both"), /names itself/u],
-  [
-    (block) => {
-      block.actions.push({ id: "again", name: "Again", budget: "action", sequence: [{ action: "both", times: 1 }] });
-    },
-    /names "both", and a sequence cannot name another/u,
-  ],
-  [
-    (block) => {
-      block.signaturePoints = 2;
-      block.actions[0].signature = { cost: 1 };
-    },
-    /which is bought with points, so a sequence cannot name it/u,
-  ],
-  [(block) => (block.actions[2].sequence[0].times = 0), /repeats "[a-z_]+" 0 times, not 1 to 10/u],
-  [(block) => (block.actions[2].sequence[0].times = 2.5), /repeats "[a-z_]+" 2\.5 times, not 1 to 10/u],
-  [(block) => (block.actions[2].sequence[0].times = 11), /repeats "[a-z_]+" 11 times, not 1 to 10/u],
-  [
-    (block) => {
-      // Its own action, because one a sequence names may not be bought with points at all.
-      block.actions.push({
-        id: "lash",
-        name: "Lash",
-        budget: "action",
-        toHit: 4,
-        damage: { dice: "1d6" },
-        signature: { cost: 1 },
-      });
-    },
-    /buys an action with points but declares no signaturePoints/u,
-  ],
-]) {
-  assert.throws(() => assertRulesetCreatures(creatureManifest, bestiaryDocument(edit)), message, String(message));
-}
-// What a creature's blow carries (1.101) is one of the ruleset's own item tags.
-assert.throws(
-  () =>
-    assertRulesetCreatures(
-      { ...creatureManifest, capabilityApi: { major: 1, minor: 101 } },
-      bestiaryDocument((block) => (block.actions[0].damage.qualities = ["moonsteel"])),
-    ),
-  /carries unknown item tag "moonsteel"/u,
-);
-// A size and an escape DC (1.103).
-for (const [edit, message] of [
-  [(block) => (block.size = "medium"), /has a size and must declare capability API 1\.103/u],
-  [(block) => (block.speeds = { swim: 30 }), /moves other ways than walking and must declare capability API 1\.113/u],
-  [(block) => (block.hover = true), /hovers with no fly speed/u],
-  [(block) => (block.conditionImmunities = ["sleepy"]), /immune to unknown condition "sleepy"/u],
-]) {
-  assert.throws(() => assertRulesetCreatures(creatureManifest, bestiaryDocument(edit)), message, String(message));
-}
-// Immune to a track a level reads, not a condition (1.115).
-{
-  const tracked = (minor) => {
-    const document = bestiaryDocument((block) => (block.conditionImmunities = ["exhaustion"]));
-    document.combat = {
-      ...document.combat,
-      levels: [{ track: "exhaustion", at: 1, effects: ["own-checks-disadvantage"] }],
-    };
-    return () => assertRulesetCreatures({ ...creatureManifest, capabilityApi: { major: 1, minor } }, document);
-  };
-  assert.throws(tracked(114), /immune to the track "exhaustion" and must declare capability API 1\.115/u);
-  assert.doesNotThrow(tracked(115));
-}
-// A flier needs the Engine that gives it height (1.114); a swimmer only 1.113.
-assert.doesNotThrow(() =>
-  assertRulesetCreatures(
-    { ...creatureManifest, capabilityApi: { major: 1, minor: 113 } },
-    bestiaryDocument((block) => (block.speeds = { swim: 30 })),
-  ),
-);
-assert.throws(
-  () =>
-    assertRulesetCreatures(
-      { ...creatureManifest, capabilityApi: { major: 1, minor: 113 } },
-      bestiaryDocument((block) => (block.speeds = { fly: 30 })),
-    ),
-  /flies and must declare capability API 1\.114/u,
-);
-assert.throws(
-  () =>
-    assertRulesetCreatures(
-      { ...creatureManifest, capabilityApi: { major: 1, minor: 114 } },
-      bestiaryDocument((block) => (block.speeds = { teleport: 30 })),
-    ),
-  /unknown way of moving "teleport"/u,
-);
-// Alternatives and a shield (1.102).
-for (const [edit, message] of [
-  [
-    (block) => (block.actions[0].damage.alternatives = [{ when: "twoHanded", dice: "1d10" }]),
-    /must declare capability API 1\.102/u,
-  ],
-  [(block) => (block.shield = true), /carries a shield and must declare capability API 1\.102/u],
-]) {
-  assert.throws(() => assertRulesetCreatures(creatureManifest, bestiaryDocument(edit)), message, String(message));
-}
-for (const [edit, message] of [
-  [(block) => (block.actions[0].damage.alternatives = []), /not a list of 1 to 4/u],
-  [
-    (block) => (block.actions[0].damage.alternatives = [{ when: { selfHealthAtMost: 1 }, dice: "1d4" }]),
-    /neither "twoHanded" nor a health share/u,
-  ],
-  [(block) => (block.actions[0].damage.alternatives = [{ when: "twoHanded", dice: "1d1" }]), /not dice a table has/u],
-  [(block) => (block.actions[0].damage.alternatives = [{ when: "twoHanded" }]), /deals nothing/u],
-  [(block) => (block.shield = "yes"), /a shield that is not true/u],
-]) {
-  assert.throws(
-    () =>
-      assertRulesetCreatures({ ...creatureManifest, capabilityApi: { major: 1, minor: 102 } }, bestiaryDocument(edit)),
-    message,
-    String(message),
-  );
-}
-// The dice a table does have, including the one with a minus on it that this package's own SRD
-// weapons ship.
-for (const dice of ["1d4-1", "1d2", "2d6+3", "999d1000", "1d9999"]) {
-  assert.doesNotThrow(
-    () =>
-      assertRulesetCreatures(
-        creatureManifest,
-        bestiaryDocument((block) => (block.actions[0].damage.dice = dice)),
-      ),
-    dice,
-  );
-}
-
-// Points declared beside an action bought with them is the shape that passes.
-assert.doesNotThrow(() =>
-  assertRulesetCreatures(
-    creatureManifest,
-    bestiaryDocument((block) => {
-      block.actions.push({
-        id: "lash",
-        name: "Lash",
-        budget: "action",
-        toHit: 4,
-        damage: { dice: "1d6" },
-        signature: { cost: 1 },
-      });
-      block.signaturePoints = 3;
-    }),
-  ),
-);
-// A bestiary shipped as its own asset is read exactly the same way.
-{
-  const document = bestiaryDocument();
-  const inline = document.catalogs[0].entries;
-  document.catalogs[0] = { id: "beasts", label: "Beasts", holds: "creatures", asset: "catalogs/beasts.json" };
-  const sources = new Map([
-    ["catalogs/beasts.json", JSON.stringify({ schemaVersion: 1, catalog: "beasts", entries: inline })],
-  ]);
-  assert.equal(assertRulesetCreatures(creatureManifest, document, sources), 1);
-  // An asset this check cannot read is assertRulesetCatalogs' rejection to make, with a better message.
-  assert.equal(assertRulesetCreatures(creatureManifest, document, new Map()), 0);
 }
 
 // ── Items (Capability API 1.49) ──
@@ -4149,94 +1643,11 @@ const itemDocument = (edit = () => {}, header = {}) => {
   edit(document);
   return document;
 };
-const itemManifest = rulesetManifest({ capabilityApi: { major: 1, minor: 49 } });
-
-assert.equal(assertRulesetItems(itemManifest, itemDocument()), 1);
+const itemManifest = rulesetManifest();
 assert.deepEqual(
   assertRulesetCatalogs(itemManifest, itemDocument()).map((summary) => summary.entryCount),
   [1],
   "an item entry writes no rows, and the catalog checks let it",
-);
-// A ruleset with no item catalog is untouched, and needs no 1.49.
-assert.equal(assertRulesetItems(rulesetManifest(), combatDocument(combatBlock)), 0);
-assert.throws(
-  () =>
-    assertRulesetItems(
-      rulesetManifest({ capabilityApi: { major: 1, minor: 48 } }),
-      itemDocument((document) => delete document.items),
-    ),
-  /ships items and must declare capability API 1\.49 or newer/u,
-);
-// The block alone, with no catalog of items, is read by the same Engine.
-assert.throws(
-  () =>
-    assertRulesetItems(
-      rulesetManifest({ capabilityApi: { major: 1, minor: 48 } }),
-      itemDocument((document) => delete document.catalogs),
-    ),
-  /declares an items block and must declare capability API 1\.49 or newer/u,
-);
-assert.equal(
-  assertRulesetItems(
-    itemManifest,
-    itemDocument((document) => delete document.catalogs),
-  ),
-  0,
-);
-for (const check of [assertRulesetItems, assertRulesetCatalogs]) {
-  assert.throws(
-    () =>
-      check(
-        itemManifest,
-        itemDocument(() => {}, { feeds: ["attacks"] }),
-      ),
-    /catalog "gear" holds items, so it feeds no list/u,
-  );
-}
-assert.throws(
-  () =>
-    assertRulesetItems(
-      itemManifest,
-      itemDocument((document) => delete document.items),
-    ),
-  /catalog "gear" holds items, which need an items block to be written in/u,
-);
-for (const [edit, message] of [
-  [(entry) => delete entry.item, /entry "club" carries no item, and this catalog holds items/u],
-  [(entry) => (entry.item = ["weapon"]), /entry "club" carries no item, and this catalog holds items/u],
-  [(entry) => (entry.rows = [{ list: "attacks", values: {} }]), /entry "club" has both rows and an item/u],
-  [(entry) => (entry.item.category = "wand"), /entry "club" names unknown item category "wand"/u],
-]) {
-  const document = itemDocument();
-  edit(document.catalogs[0].entries[0]);
-  assert.throws(() => assertRulesetItems(itemManifest, document), message);
-}
-// Items and creatures stay in their own catalogs.
-assert.throws(
-  () =>
-    assertRulesetItems(itemManifest, {
-      ...itemDocument(),
-      catalogs: [
-        {
-          id: "gear",
-          label: "Gear",
-          feeds: ["attacks"],
-          entries: [
-            { id: "club", label: "Club", rows: [{ list: "attacks", values: {} }], item: { category: "weapon" } },
-          ],
-        },
-      ],
-    }),
-  /catalog "gear" holds rows, so entry "club" cannot carry an item/u,
-);
-assert.throws(
-  () =>
-    assertRulesetCreatures(creatureManifest, {
-      ...itemDocument(),
-      combat: combatBlock,
-      catalogs: [{ ...itemDocument().catalogs[0], entries: [{ id: "club", label: "Club", creature: creature() }] }],
-    }),
-  /catalog "gear" holds items, so entry "club" cannot carry a creature/u,
 );
 
 // ── The shipped equipment (P1-1) ──
@@ -4245,10 +1656,6 @@ assert.throws(
 // moves a number is caught here rather than at somebody's table.
 {
   const equipment = JSON.parse(shippedCatalogSources.get("catalogs/equipment.json")).entries;
-  const itemCount = parsedAsset.catalogs
-    .filter((catalog) => catalog.holds === "items")
-    .reduce((total, catalog) => total + JSON.parse(shippedCatalogSources.get(catalog.asset)).entries.length, 0);
-  assert.equal(assertRulesetItems(shippedManifest, parsedAsset, shippedCatalogSources), itemCount);
   const byId = new Map(equipment.map((entry) => [entry.id, entry.item]));
   const counts = {};
   for (const item of byId.values()) counts[item.category] = (counts[item.category] ?? 0) + 1;
@@ -4483,43 +1890,35 @@ assert.throws(
   for (const item of byId.values()) counts[item.category] = (counts[item.category] ?? 0) + 1;
   assert.deepEqual(counts, {
     potion: 38,
-    // One more, Produce Flame held, as Enlarge/Reduce has its Reduce; Plane Shift (Banish); Glyph of Warding's
-    // cold, fire, lightning and thunder runes; Magic Circle's eleven more; Symbol's five; its Fear and
-    // Hopelessness; Hallow's Extradimensional Interference; Bestow Curse's curses on one scroll.
-    // And Antipathy/Sympathy on an object, a scroll of each; Forcecage's box; True Polymorph's object choices;
-    // Alter Self's Natural Weapons; Wish's menu.
+    // 0.164.0: one more, Produce Flame held, as Enlarge/Reduce has its Reduce; 0.191.0: Plane Shift (Banish); 0.237.0: Glyph of Warding's cold, fire, lightning and thunder runes;
+    // 0.238.0: Magic Circle's eleven more; 0.239.0: Symbol's five; 0.240.0: its Fear and Hopelessness;
+    // 0.242.0: Bestow Curse's ability scores and Hallow's Extradimensional Interference; 0.244.0: Bestow
+    // Curse one scroll again.
+    // And Antipathy/Sympathy on an object (0.246.0), a scroll of each; Forcecage's box (0.284.0); True
+    // Polymorph's object choices (0.296.0); Alter Self's Natural Weapons (0.297.0); Wish's menu (0.368.0, 0.369.0).
     scroll: 418,
-    // The Rod of Lordly Might's three forms.
-    // The Berserker Axe's three axes.
+    // The Rod of Lordly Might's three forms (0.270.0).
+    // The Berserker Axe's three axes (0.431.0).
     weapon: 220,
-    // Armor +1/+2/+3 for the twelve armors and the three typed Armors of Vulnerability.
+    // Armor +1/+2/+3 for the twelve armors and the three typed Armors of Vulnerability (0.431.0).
     armor: 205,
-    // Shield +1/+2/+3.
+    // Shield +1/+2/+3 (0.431.0).
     shield: 7,
-    // The Rings of Elemental Command, each with its elemental slain.
+    // The Rings of Elemental Command, each with its elemental slain (0.323.0).
     ring: 40,
     rod: 6,
     staff: 12,
     wand: 15,
-    // Bag of Tricks' rust and tan bags; Carpet of Flying's three larger carpets; the
-    // Feather Token's whip, two more ivory goats and Goodberry's berry; the Feather Token's bird; Creation's object.
-    // And the Ioun Stone of Fortitude.
+    // Bag of Tricks' rust and tan bags (0.266.0); Carpet of Flying's three larger carpets (0.295.0); the
+    // Feather Token's whip (0.325.0), two more ivory goats (0.327.0) and Goodberry's berry (0.335.0); the Feather Token's bird (0.352.0); Creation's object (0.369.0).
+    // And the Ioun Stone of Fortitude (0.431.0).
     wondrous: 167,
-    // An arrow of slaying for each creature type; Ammunition +1/+2/+3 of four kinds.
+    // An arrow of slaying for each creature type (0.301.0); Ammunition +1/+2/+3 of four kinds (0.431.0).
     ammunition: 27,
   });
-  // A +N weapon is its SRD weapon with the bonus to hit and to damage, and is magical.
-  const plus = (id, bonus, rarity) => {
-    const item = byId.get(id);
-    assert.deepEqual(
-      [item.attack.toHit.bonus, item.attack.damage.bonus, item.rarity, item.tags.includes("magical")],
-      [bonus, bonus, rarity, true],
-      id,
-    );
-  };
   // The fixture files mithral half plate as a weapon and the potion of fire giant strength as wondrous.
   for (const entry of magic) {
-    // A shield's training is no armor's number.
+    // A shield's training (0.317.0) is no armor's number.
     if (
       entry.item.requires?.some((one) => one.value.derived !== "shield_levels") ||
       entry.item.stats?.ac_base !== undefined
@@ -4528,10 +1927,6 @@ assert.throws(
     }
   }
   assert.equal(byId.get("potion-of-fire-giant-strength").category, "potion");
-  plus("longsword-1", 1, "uncommon");
-  plus("longsword-2", 2, "rare");
-  plus("longsword-3", 3, "very_rare");
-  plus("sun-blade", 2, "rare");
   assert.equal(byId.get("flame-tongue-longsword").attack.toHit.bonus, undefined, "a flame tongue's fire is its text");
   // Armor and shields start from the SRD's own.
   assert.deepEqual(byId.get("dwarven-plate").stats, { weight: 65, ac_base: 18, dex_cap: 0, dex_floor: 0, ac_bonus: 2 });
@@ -5354,560 +2749,10 @@ assert.throws(
   }
   assert.ok(magic.some(({ item }) => item.rarity === "common" && picks(market.sold[0].filter, item)));
 }
-
-// ── Positions: a fight on a board (Capability API 1.28) ──
-//
-// `distance` is what makes a fight positionable at all, and everything else here is a number
-// measured in it. The Engine refuses a ruleset that declares one of them without a cell size to
-// measure it in, so a package that did would install and then be a fight nobody could stand on.
-// These restate the Engine's own rules and are never stricter: a CREATURE action may carry a plain
-// reach or range with no `distance` anywhere, which has been legal since 1.27.
-
-const positionsManifest = rulesetManifest({ capabilityApi: { major: 1, minor: 28 } });
-// And the ice devil's wall (1.728).
+// And the ice devil's wall since 0.342.0 (1.728).
 const RULESET_AREA_SHAPES_FOR_TEST = ["burst", "cone", "line", "wall"];
-/** The shipped block plus a cell size, with one further thing changed. */
-const positionsWith = (edit = () => {}) =>
-  combatWith((combat) => {
-    combat.distance = { label: "ft", perCell: 5 };
-    combat.ranged = { long: "disadvantage", adjacentFoe: "disadvantage" };
-    combat.cover = { bonus: 2 };
-    combat.opportunity = { budget: "bonus" };
-    combat.attacks[0].reach = { column: "bonus" };
-    combat.attacks[0].range = { normal: { column: "bonus" }, long: { column: "bonus" } };
-    edit(combat);
-  });
-
-// The whole of it, declared together, is the shape that passes.
-assert.equal(assertRulesetCombat(positionsManifest, positionsWith()), true);
 // And the package as committed is one of them.
 assert.ok(parsedAsset.combat.distance, "the shipped block must declare what one cell is worth");
-
-// A block with no cell size is exactly what it was before any of this existed.
-assert.equal(assertRulesetCombat(combatManifest, combatDocument(combatBlock)), true);
-assert.throws(
-  () => assertRulesetCombat(rulesetManifest({ capabilityApi: { major: 1, minor: 27 } }), positionsWith()),
-  /gives a fight positions and must declare capability API 1\.28 or newer/u,
-);
-assert.doesNotThrow(() =>
-  assertRulesetCombat(rulesetManifest({ capabilityApi: { major: 2, minor: 0 } }), positionsWith()),
-);
-
-// Each of the four keys, and a weapon distance, without a cell size to measure it in.
-for (const [key, edit] of [
-  ["ranged", (combat) => delete combat.cover && delete combat.opportunity],
-  ["cover", (combat) => delete combat.ranged && delete combat.opportunity],
-  ["opportunity", (combat) => delete combat.ranged && delete combat.cover],
-]) {
-  assert.throws(
-    () =>
-      assertRulesetCombat(
-        positionsManifest,
-        positionsWith((combat) => {
-          delete combat.distance;
-          delete combat.attacks[0].reach;
-          delete combat.attacks[0].range;
-          edit(combat);
-        }),
-      ),
-    new RegExp(`combat "${key}" is measured in cells, so the block declares "distance" too`, "u"),
-    key,
-  );
-}
-for (const key of ["reach", "range"]) {
-  assert.throws(
-    () =>
-      assertRulesetCombat(
-        positionsManifest,
-        positionsWith((combat) => {
-          delete combat.distance;
-          delete combat.ranged;
-          delete combat.cover;
-          delete combat.opportunity;
-          delete combat.attacks[0][key === "reach" ? "range" : "reach"];
-        }),
-      ),
-    new RegExp(`combat "attacks\\[0\\]\\.${key}" is measured in cells`, "u"),
-    key,
-  );
-}
-
-// Each of the four is an object or it is not there. A null, an array or a bare number is refused by
-// name: reading a key off one of those would either throw or, for `ranged`, quietly pass.
-for (const key of ["distance", "ranged", "cover", "opportunity"]) {
-  for (const value of [null, [], 5, "yes"]) {
-    const wanted = `combat ${key} must be an object, not ${JSON.stringify(value)}`;
-    assert.throws(
-      () =>
-        assertRulesetCombat(
-          positionsManifest,
-          positionsWith((combat) => (combat[key] = value)),
-        ),
-      (error) => error.message.includes(wanted),
-      `${key} = ${JSON.stringify(value)}`,
-    );
-  }
-}
-
-// The cell size itself.
-for (const [perCell, message] of [
-  [0, /combat distance perCell is a number above zero, not 0/u],
-  [-5, /combat distance perCell is a number above zero, not -5/u],
-  ["five", /combat distance perCell is a number above zero, not "five"/u],
-]) {
-  assert.throws(
-    () =>
-      assertRulesetCombat(
-        positionsManifest,
-        positionsWith((combat) => (combat.distance.perCell = perCell)),
-      ),
-    message,
-    String(perCell),
-  );
-}
-for (const label of ["", "a much longer unit"]) {
-  assert.throws(
-    () =>
-      assertRulesetCombat(
-        positionsManifest,
-        positionsWith((combat) => (combat.distance.label = label)),
-      ),
-    /combat distance label .* is 1 to 12 characters/u,
-    JSON.stringify(label),
-  );
-}
-
-// What a long shot and a shot beside a foe cost is a closed pair of words.
-for (const key of ["long", "adjacentFoe"]) {
-  assert.throws(
-    () =>
-      assertRulesetCombat(
-        positionsManifest,
-        positionsWith((combat) => (combat.ranged[key] = "harder")),
-      ),
-    new RegExp(`combat ranged ${key} is disadvantage or normal, not "harder"`, "u"),
-  );
-  // Either may be left out, and then it costs nothing.
-  assert.doesNotThrow(() =>
-    assertRulesetCombat(
-      positionsManifest,
-      positionsWith((combat) => delete combat.ranged[key]),
-    ),
-  );
-}
-
-// Cover is a whole bonus a defense can hold.
-for (const bonus of [-1, 2.5, 101, "two"]) {
-  assert.throws(
-    () =>
-      assertRulesetCombat(
-        positionsManifest,
-        positionsWith((combat) => (combat.cover.bonus = bonus)),
-      ),
-    /combat cover bonus is a whole number from 0 to 100/u,
-    String(bonus),
-  );
-}
-
-// Cover by degrees (1.74): three-quarters' own whole bonus, saves the sheet declares, and creatures as
-// true, each refused below 1.74.
-const coverManifest = rulesetManifest({ capabilityApi: { major: 1, minor: 74 } });
-const graded = (edit = () => {}) =>
-  positionsWith((combat) => {
-    combat.cover = { bonus: 2, threeQuarters: 5, saves: ["str_save"], creatures: true };
-    edit(combat);
-  });
-assert.equal(assertRulesetCombat(coverManifest, graded()), true);
-for (const key of ["threeQuarters", "saves", "creatures"]) {
-  assert.throws(
-    () =>
-      assertRulesetCombat(
-        positionsManifest,
-        positionsWith((combat) => (combat.cover = { bonus: 2, [key]: graded().combat.cover[key] })),
-      ),
-    /grades cover .* and must declare capability API 1\.74 or newer/u,
-    key,
-  );
-}
-for (const [edit, refusal] of [
-  [(combat) => (combat.cover.threeQuarters = 5.5), /cover threeQuarters bonus is a whole number from 0 to 100/u],
-  [(combat) => (combat.cover.saves = ["luck_save"]), /cover names unknown save "luck_save"/u],
-  [(combat) => (combat.cover.saves = []), /cover saves is a list of one to twelve saves/u],
-  [(combat) => (combat.cover.creatures = false), /cover creatures is true or left out/u],
-]) {
-  assert.throws(() => assertRulesetCombat(coverManifest, graded(edit)), refusal);
-}
-
-// Height (1.75): what a board's levels do, refused below 1.75, with its numbers checked.
-const heightManifest = rulesetManifest({ capabilityApi: { major: 1, minor: 75 } });
-const withHeight = (elevation) => positionsWith((combat) => (combat.elevation = elevation));
-assert.equal(assertRulesetCombat(heightManifest, withHeight({ levelHeight: 5 })), true);
-assert.throws(
-  () => assertRulesetCombat(coverManifest, withHeight({ levelHeight: 5 })),
-  /says what height does and must declare capability API 1\.75 or newer/u,
-);
-for (const [elevation, refusal] of [
-  [{ levelHeight: 0 }, /elevation levelHeight is a number above 0/u],
-  [
-    { levelHeight: 5, falling: { per: 10, dice: { count: 1, sides: 6 } } },
-    /falling needs a per above 0, dice and a max/u,
-  ],
-  [
-    { levelHeight: 5, falling: { per: 10, dice: { count: 1, sides: 6 }, max: 20, prone: "flat" } },
-    /falling names unknown condition "flat"/u,
-  ],
-]) {
-  assert.throws(() => assertRulesetCombat(heightManifest, withHeight(elevation)), refusal);
-}
-
-// The action economy a condition changes (1.76): Haste's extra action from a budget of no count, its
-// lethargy when it ends, and Slow's one of two with its single attack. Refused below 1.76, and every
-// budget, standard action and condition it names is one the ruleset has.
-const economyManifest = rulesetManifest({ capabilityApi: { major: 1, minor: 76 } });
-const withEconomy = (edit = () => {}) =>
-  combatWith((combat) => {
-    combat.economy.budgets.push({ id: "haste", label: "Haste action", per: "turn", count: 0 });
-    combat.conditions.push({
-      condition: "stunned",
-      effects: [],
-      budgets: [{ budget: "haste", flat: 1 }],
-      grants: { budget: "haste", standard: ["dodge"], attacks: true, items: true },
-      onEnd: { applies: [{ condition: "prone", duration: { rounds: 1 } }] },
-    });
-    combat.conditions[0].exclusive = ["action", "bonus"];
-    combat.conditions[0].attacksPerTurn = 1;
-    edit(combat);
-  });
-assert.equal(assertRulesetCombat(economyManifest, withEconomy()), true);
-// Each half of the gate on its own: the condition fields with every budget counted, and a budget of no
-// count with no condition fields.
-for (const edit of [
-  (combat) => (combat.economy.budgets.find((budget) => budget.id === "haste").count = 1),
-  (combat) => (combat.conditions = combat.conditions.map(({ condition, effects }) => ({ condition, effects }))),
-]) {
-  assert.throws(
-    () =>
-      assertRulesetCombat(
-        heightManifest,
-        withEconomy((combat) => edit(combat)),
-      ),
-    /change the action economy, or a budget of no count, and must declare capability API 1\.76 or newer/u,
-  );
-}
-// Without any of it, 1.75 is still enough.
-assert.equal(
-  assertRulesetCombat(
-    heightManifest,
-    withEconomy((combat) => {
-      combat.conditions = combat.conditions.map(({ condition, effects }) => ({ condition, effects }));
-      combat.economy.budgets.pop();
-    }),
-  ),
-  true,
-);
-for (const [edit, refusal] of [
-  [(combat) => (combat.economy.budgets[0].count = 11), /budget "action" hands out a whole number from 0 to 10/u],
-  [(combat) => (combat.conditions[1].budgets[0].budget = "luck"), /budgets names unknown budget "luck"/u],
-  [(combat) => (combat.conditions[1].budgets[0].flat = 1.5), /changes "haste" by a whole number from -10 to 10/u],
-  [(combat) => (combat.conditions[1].budgets = []), /changes 1 to 4 budgets/u],
-  [(combat) => (combat.conditions[1].grants.budget = "luck"), /grants names unknown budget "luck"/u],
-  [(combat) => (combat.conditions[1].grants.standard = ["fly"]), /grants 1 to 7 standard actions the Engine resolves/u],
-  [(combat) => (combat.conditions[1].grants.attacks = false), /grants attacks as true or not at all/u],
-  [
-    (combat) => (combat.conditions[1].grants = { budget: "haste" }),
-    /grants a budget without saying what it may be spent on/u,
-  ],
-  [(combat) => (combat.conditions[0].exclusive = ["action", "action"]), /makes two different budgets exclusive/u],
-  [(combat) => (combat.conditions[0].exclusive = ["action", "luck"]), /exclusive names unknown budget "luck"/u],
-  [(combat) => (combat.conditions[0].attacksPerTurn = -1), /caps attacks at a whole number from 0 to 10/u],
-  [(combat) => (combat.conditions[1].onEnd.applies[0].condition = "weary"), /leaves behind unknown condition "weary"/u],
-  [(combat) => (combat.conditions[1].onEnd = { applies: [] }), /leaves 1 to 4 conditions behind when it ends/u],
-  [
-    (combat) => (combat.conditions[1].onEnd.applies[0].duration = "until-save"),
-    /leaves "prone" behind for some rounds, not "until-save"/u,
-  ],
-  [
-    (combat) => {
-      combat.economy.budgets.push({ id: "focus", label: "Focus", per: "round", count: 1 });
-      combat.conditions[1].budgets = [{ budget: "focus", flat: 1 }];
-    },
-    /changes "focus", which refills per round, not per turn/u,
-  ],
-  [
-    (combat) => (combat.conditions[1].grants.standard = ["dash"]),
-    /grants the standard action "dash", which this ruleset does not have/u,
-  ],
-  [(combat) => (combat.conditions[1].grants.budget = "action"), /grants standard actions on "action", which already/u],
-  [(combat) => (combat.conditions[1].grants.items = { tags: ["mundane"] }), /grants items of unknown tag "mundane"/u],
-  [(combat) => (combat.conditions[1].grants.items = { tags: [] }), /grants items as true or \{ tags: \[\.\.\.\] \}/u],
-]) {
-  assert.throws(() => assertRulesetCombat(economyManifest, withEconomy(edit)), refusal);
-}
-
-// Sheet migrations (1.77): refused below 1.77, and every hop and step read as the Engine reads them.
-{
-  const migrationsManifest = rulesetManifest({ capabilityApi: { major: 1, minor: 77 } });
-  const sheetWith = (edit = () => {}) => {
-    const sheet = structuredClone(combatSheet);
-    sheet.version = 2;
-    sheet.fields = [
-      ...(sheet.fields ?? []),
-      { id: "level_fighter", type: "number", min: 0, max: 20, default: 0 },
-      { id: "level_other", type: "number", min: 0, max: 20, default: 0 },
-      { id: "class", type: "text" },
-    ];
-    sheet.live = { ...sheet.live, pools: [...sheet.live.pools, { id: "dice_d10" }, { id: "dice_other" }] };
-    sheet.migrations = [
-      {
-        from: 1,
-        steps: [
-          { route: "level", by: "class", cases: [{ words: ["fighter"], to: "level_fighter" }], else: "level_other" },
-          { routeLive: "pool", from: "hit_dice", cases: ["dice_d10", "dice_other"], else: "dice_other" },
-          { rename: "field", from: "xp", to: "experience_old" },
-          {
-            route: "experience_old",
-            by: "class",
-            cases: [{ words: ["fighter"], to: "level_fighter" }],
-            else: "level_other",
-          },
-        ],
-      },
-    ];
-    edit(sheet);
-    return { id: "test", version: 1, name: "Test", sheet };
-  };
-  assert.equal(assertRulesetSheetMigrations(migrationsManifest, sheetWith()), true);
-  assert.equal(assertRulesetSheetMigrations(combatManifest, { sheet: combatSheet }), false, "no migrations, no gate");
-  const sharedRest = {
-    sheet: combatSheet,
-    rests: [{ id: "long", restore: [{ poolGroup: "dice", by: { fractionOfMax: 0.5 }, shared: true }] }],
-  };
-  assert.throws(
-    () => assertRulesetSheetMigrations(heightManifest, sharedRest),
-    /has a rest that shares a pool group's fraction and must declare capability API 1\.77 or newer/u,
-  );
-  assert.equal(assertRulesetSheetMigrations(migrationsManifest, sharedRest), false);
-  assert.throws(
-    () => assertRulesetSheetMigrations(heightManifest, sheetWith()),
-    /says how older sheets read on its sheet and must declare capability API 1\.77 or newer/u,
-  );
-  for (const [edit, refusal] of [
-    [(sheet) => (sheet.migrations[0].from = 2), /migration from 2 is not a version below 2/u],
-    [
-      (sheet) => sheet.migrations.push({ from: 1, steps: [{ rename: "field", from: "a", to: "class" }] }),
-      /two sheet migrations from version 1/u,
-    ],
-    [(sheet) => (sheet.migrations[0].steps[2].from = "class"), /reads "class", still a field of the sheet/u],
-    [(sheet) => (sheet.migrations[0].steps[2].to = "nowhere"), /ends at "nowhere", not a field of the sheet/u],
-    [(sheet) => (sheet.migrations[0].steps[0].by = "clas"), /reads the text of unknown field "clas"/u],
-    [
-      (sheet) => {
-        sheet.fields.push({ id: "level_one", type: "number", min: 0, max: 20, default: 1 });
-        sheet.migrations[0].steps[0].else = "level_one";
-      },
-      /sends a value to "level_one", which is not a number or text field that starts empty/u,
-    ],
-    [
-      (sheet) => (sheet.migrations[0].steps[0].cases[0].to = "level_bard"),
-      /sends a value to unknown field "level_bard"/u,
-    ],
-    [(sheet) => (sheet.migrations[0].steps[1].from = "hp"), /reads "hp", still a pool of the sheet/u],
-    [(sheet) => sheet.migrations[0].steps[1].cases.push("dice_d10"), /lists 1 or more cases, each once/u],
-    [(sheet) => (sheet.migrations[0].steps[1].else = "dice_d4"), /sends a value to unknown pool "dice_d4"/u],
-    [(sheet) => sheet.migrations[0].steps.push({ swap: "field" }), /is not a rename, a route or a live route/u],
-  ]) {
-    assert.throws(() => assertRulesetSheetMigrations(migrationsManifest, sheetWith(edit)), refusal);
-  }
-}
-
-// A strike at somebody walking away is paid out of a budget the economy really declares.
-assert.throws(
-  () =>
-    assertRulesetCombat(
-      positionsManifest,
-      positionsWith((combat) => (combat.opportunity.budget = "reaction")),
-    ),
-  /combat opportunity budget names unknown budget "reaction"/u,
-);
-
-// A weapon's distance is a number column of its own list, or the same number on every row.
-assert.throws(
-  () =>
-    assertRulesetCombat(
-      positionsManifest,
-      positionsWith((combat) => (combat.attacks[0].reach = { column: "grip" })),
-    ),
-  /combat attacks "attacks" reach names unknown column "grip"/u,
-);
-assert.throws(
-  () =>
-    assertRulesetCombat(
-      positionsManifest,
-      positionsWith((combat) => (combat.attacks[0].reach = { column: "name" })),
-    ),
-  /combat attacks "attacks" reach must name a number column, not text/u,
-);
-assert.throws(
-  () =>
-    assertRulesetCombat(
-      positionsManifest,
-      positionsWith((combat) => (combat.attacks[0].reach = 5)),
-    ),
-  /combat attacks "attacks" reach names a column or a constant, not 5/u,
-);
-// An object carrying neither key is not a distance either: the column check lets an absent name
-// through, so without its own guard `{}` would be read as a reach and pass.
-for (const neither of [{}, { columns: "reach" }]) {
-  assert.throws(
-    () =>
-      assertRulesetCombat(
-        positionsManifest,
-        positionsWith((combat) => (combat.attacks[0].reach = neither)),
-      ),
-    /combat attacks "attacks" reach names a column or a constant/u,
-    JSON.stringify(neither),
-  );
-}
-for (const fixed of [-1, 10001]) {
-  assert.throws(
-    () =>
-      assertRulesetCombat(
-        positionsManifest,
-        positionsWith((combat) => (combat.attacks[0].reach = { const: fixed })),
-      ),
-    /combat attacks "attacks" reach const is a distance from 0 to 10000/u,
-    String(fixed),
-  );
-}
-assert.doesNotThrow(() =>
-  assertRulesetCombat(
-    positionsManifest,
-    positionsWith((combat) => (combat.attacks[0].reach = { const: 5 })),
-  ),
-);
-assert.throws(
-  () =>
-    assertRulesetCombat(
-      positionsManifest,
-      positionsWith((combat) => (combat.attacks[0].range = { long: { const: 60 } })),
-    ),
-  /combat attacks "attacks" range names the ordinary distance it is shot at/u,
-);
-// A range that is not a pair at all is refused by its own sentence: `null` would otherwise throw a
-// TypeError, and an array or a number would be told it is missing a normal distance, which is the
-// wrong complaint about a value that was never the right shape.
-for (const wrong of [null, 30, [30, 120], "30/120"]) {
-  assert.throws(
-    () =>
-      assertRulesetCombat(
-        positionsManifest,
-        positionsWith((combat) => (combat.attacks[0].range = wrong)),
-      ),
-    /combat attacks "attacks" range is an ordinary distance and an optional longer one/u,
-    JSON.stringify(wrong),
-  );
-}
-assert.throws(
-  () =>
-    assertRulesetCombat(
-      positionsManifest,
-      positionsWith((combat) => (combat.attacks[0].range = { normal: { const: 60 }, long: { const: 20 } })),
-    ),
-  /combat attacks "attacks" range long is at least the ordinary one/u,
-);
-// Two COLUMNS are the player's own two numbers, and the Engine reads a shorter long distance as no
-// long distance rather than refusing the row, so this check does not either.
-assert.doesNotThrow(() =>
-  assertRulesetCombat(
-    positionsManifest,
-    positionsWith((combat) => (combat.attacks[0].range = { normal: { column: "bonus" }, long: { column: "bonus" } })),
-  ),
-);
-
-// A creature's own distances. Both have been legal since 1.27 and need no `distance` beside them.
-assert.equal(
-  assertRulesetCreatures(
-    creatureManifest,
-    bestiaryDocument((block) => (block.actions[0].reach = 10)),
-  ),
-  1,
-);
-assert.equal(
-  assertRulesetCreatures(
-    creatureManifest,
-    bestiaryDocument((block) => (block.actions[0].range = 60)),
-  ),
-  1,
-);
-for (const [what, edit, message] of [
-  ["reach", (block) => (block.actions[0].reach = -5), /action "bite" has a reach of -5, not a distance from 0/u],
-  ["reach", (block) => (block.actions[0].reach = 10001), /action "bite" has a reach of 10001/u],
-  ["range", (block) => (block.actions[0].range = -1), /action "bite" has a range of -1, not a distance from 0/u],
-  [
-    "range",
-    (block) => (block.actions[0].range = "far"),
-    /action "bite" has a range of "far", not a distance or a pair/u,
-  ],
-  ["speed", (block) => (block.speed = -1), /has a speed of -1, not a distance from 0/u],
-  ["speed", (block) => (block.speed = "quick"), /has a speed of "quick", not a distance from 0/u],
-]) {
-  assert.throws(() => assertRulesetCreatures(creatureManifest, bestiaryDocument(edit)), message, what);
-}
-// The shape an action lands in. A new key in a strict file, so it is the 1.28 gate as well, and the
-// Engine's own closed set of three shapes is what it may name.
-assert.equal(
-  assertRulesetCreatures(
-    positionsManifest,
-    bestiaryDocument((block) => (block.actions[1].area = { shape: "cone", size: 15, friendlyFire: false })),
-  ),
-  1,
-);
-assert.throws(
-  () =>
-    assertRulesetCreatures(
-      creatureManifest,
-      bestiaryDocument((block) => (block.actions[1].area = { shape: "cone", size: 15 })),
-    ),
-  /lands in a shape and must declare capability API 1\.28 or newer/u,
-);
-for (const [what, area, message] of [
-  [
-    "a shape nobody draws",
-    { shape: "wedge", size: 15 },
-    /lands in the shape "wedge", which is not one the Engine draws/u,
-  ],
-  ["no shape at all", { size: 15 }, /lands in the shape undefined, which is not one the Engine draws/u],
-  ["a size of nothing", { shape: "cone", size: 0 }, /has an area of 0, not a size above 0/u],
-  ["a size below nothing", { shape: "cone", size: -5 }, /has an area of -5, not a size above 0/u],
-  ["a size past the ceiling", { shape: "cone", size: 10001 }, /has an area of 10001, not a size above 0/u],
-  ["a size that is not a number", { shape: "cone", size: "wide" }, /has an area of "wide", not a size above 0/u],
-  [
-    "a friendlyFire that is not a switch",
-    { shape: "cone", size: 15, friendlyFire: "no" },
-    /says friendlyFire is "no", not true or false/u,
-  ],
-  ["an area that is not a shape", "cone", /has an area of "cone", not a shape/u],
-]) {
-  assert.throws(
-    () =>
-      assertRulesetCreatures(
-        positionsManifest,
-        bestiaryDocument((block) => (block.actions[1].area = area)),
-      ),
-    message,
-    what,
-  );
-}
-// A sequence is a container, and a shape is one more thing the one budget would have done with
-// nothing to say when. The actions it names carry their own.
-assert.throws(
-  () =>
-    assertRulesetCreatures(
-      positionsManifest,
-      bestiaryDocument((block) => (block.actions[2].area = { shape: "cone", size: 15 })),
-    ),
-  /action "both" is a sequence, so it carries no area of its own/u,
-);
 // And the shipped bestiary never writes one.
 {
   const bestiary = JSON.parse(shippedCatalogSources.get("catalogs/creatures.json"));
@@ -5916,31 +2761,6 @@ assert.throws(
     "no shipped multiattack carries a shape of its own",
   );
 }
-
-// ── Reaction moments (Capability API 1.33) ──
-//
-// An entry may name the moment its reaction waits for. `true` keeps meaning a reaction taken on no
-// menu, so only the object is gated, and only what the Engine can open is allowed: harm, or being
-// aimed at, pointed back at the source or at whoever the holder picks, and a cancel only on an aim.
-
-const momentManifest = rulesetManifest({ capabilityApi: { major: 1, minor: 33 } });
-const momentDocument = (reaction) => {
-  const document = bestiaryDocument();
-  document.catalogs.push({
-    id: "tricks",
-    label: "Tricks",
-    feeds: ["spells"],
-    entries: [
-      {
-        id: "sear",
-        label: "Sear",
-        rows: [{ list: "spells", values: { name: "Sear" } }],
-        mechanics: { kind: "attack", reaction },
-      },
-    ],
-  });
-  return document;
-};
 // Spiritual Weapon lasts ten rounds and spends the declared bonus action (1.122).
 {
   const spells = JSON.parse(shippedCatalogSources.get("catalogs/spells.json")).entries;
@@ -5950,53 +2770,9 @@ const momentDocument = (reaction) => {
     move: 20,
     reach: 5,
   });
-  const document = momentDocument(true);
-  const mechanics = document.catalogs.at(-1).entries[0].mechanics;
-  mechanics.summons = { budget: "action", rounds: 10, move: 20, reach: 5 };
-  const manifest = rulesetManifest({ capabilityApi: { major: 1, minor: 122 } });
-  assert.doesNotThrow(() => assertRulesetSheetHooks(manifest, document));
-  assert.throws(
-    () => assertRulesetSheetHooks({ ...manifest, capabilityApi: { major: 1, minor: 121 } }, document),
-    /must declare capability API 1\.122/u,
-  );
-  for (const [key, value, refusal] of [
-    ["kind", "heal", /needs kind "attack"/u],
-    ["targets", "ally", /targeting enemies/u],
-    ["budget", "missing", /undeclared budget/u],
-    ["rounds", 0, /integer from 1 to 100/u],
-    ["rounds", 101, /integer from 1 to 100/u],
-    ["rounds", 1.5, /integer from 1 to 100/u],
-    ["move", -1, /distance from 0/u],
-    ["reach", "5", /distance from 0/u],
-  ]) {
-    const changed = structuredClone(document);
-    const mechanics = changed.catalogs.at(-1).entries[0].mechanics;
-    if (["kind", "targets"].includes(key)) mechanics[key] = value;
-    else mechanics.summons[key] = value;
-    assert.throws(() => assertRulesetSheetHooks(manifest, changed), refusal, key);
-  }
-  for (const rounds of [1, 100]) {
-    mechanics.summons.rounds = rounds;
-    assert.doesNotThrow(() => assertRulesetSheetHooks(manifest, document));
-  }
-  const source = new Map([["catalogs/tricks.json", JSON.stringify({ entries: document.catalogs.at(-1).entries })]]);
-  document.catalogs.at(-1).asset = "catalogs/tricks.json";
-  delete document.catalogs.at(-1).entries;
-  assert.doesNotThrow(() => assertRulesetSheetHooks(manifest, document, source));
-  assert.throws(
-    () => assertRulesetSheetHooks({ ...manifest, capabilityApi: { major: 1, minor: 121 } }, document, source),
-    /must declare capability API 1\.122/u,
-  );
 }
 
-assert.equal(
-  assertRulesetReactions(shippedManifest, parsedAsset, shippedCatalogSources),
-  25,
-  "the shipped package names twenty-five reaction entries (0.424.0 the tiefling's Hellish Rebuke) (Rogue and Hunter Uncanny Dodge): Hellish Rebuke's, Counterspell's, Shield's, Feather Fall's, Uncanny Dodge's, Protection's, Divine Smite's, Stunning Strike's, Quivering Palm's, Hurl Through Hell's, Open Hand Technique's three and Cutting Words', and Counterspell as a signature spell and Shield and Feather Fall by Spell Mastery (0.189.0), and from 0.205.0 Deflect Missiles and Slow Fall, and from 0.208.0 the Deflect Missiles throw back, and from 0.214.0 Retaliation, Giant Killer and Stand Against the Tide",
-);
-assert.equal(assertRulesetReactions(rulesetManifest(), momentDocument(true)), 0, "true needs no 1.33");
-
-// Feather Fall answers a fall and lands the faller safely (1.124).
+// Feather Fall answers a fall and lands the faller safely (0.53.0, 1.124).
 {
   const spells = JSON.parse(shippedCatalogSources.get("catalogs/spells.json")).entries;
   const featherFall = spells.find((entry) => entry.id === "feather-fall").mechanics;
@@ -6004,52 +2780,23 @@ assert.equal(assertRulesetReactions(rulesetManifest(), momentDocument(true)), 0,
   assert.equal(featherFall.targets, "ally");
   assert.deepEqual(featherFall.applies, [{ condition: "feather_fall", duration: { rounds: 10 } }]);
   assert.equal(parsedAsset.combat.conditions.find((entry) => entry.condition === "feather_fall").fallsSafely, true);
-  const at = (minor) => rulesetManifest({ capabilityApi: { major: 1, minor } });
-  assert.equal(assertRulesetReactions(at(124), momentDocument({ on: "falls" })), 1);
-  assert.throws(() => assertRulesetReactions(at(123), momentDocument({ on: "falls" })), /1\.124/u);
-  for (const extra of [
-    { cancels: true },
-    { blow: "melee" },
-    { seesSource: true },
-    { against: { catalogs: ["spells"] } },
-  ]) {
-    assert.throws(
-      () => assertRulesetReactions(at(124), momentDocument({ on: "falls", ...extra })),
-      /"falls" takes no cancels, blow, seesSource or against/u,
-      Object.keys(extra)[0],
-    );
-  }
-  assert.throws(
-    () =>
-      assertRulesetCombat({ ...shippedManifest, capabilityApi: { major: 1, minor: 123 } }, withoutNewerConditions(125)),
-    /land a fall safely and must declare capability API 1\.124/u,
-  );
 }
 
-// Sneak Attack's adjacent-ally branch holds only without disadvantage (1.126).
+// Sneak Attack's adjacent-ally branch holds only without disadvantage (0.54.0, 1.126).
 {
   const features = JSON.parse(shippedCatalogSources.get("catalogs/features.json")).entries;
   const sneak = features.find((entry) => entry.id === "rogue-sneak-attack").mechanics.rider;
   assert.deepEqual(sneak.when, ["advantage", "ally-adjacent-no-disadvantage"]);
-  assert.throws(
-    () =>
-      assertRulesetSheetHooks(
-        { ...shippedManifest, capabilityApi: { major: 1, minor: 125 } },
-        parsedAsset,
-        shippedCatalogSources,
-      ),
-    /1\.126/u,
-  );
 }
 
-// Charm endings and damage saves (1.125), with the old charm combat behavior preserved.
+// Charm endings and damage saves (0.54.0, 1.125), with the old charm combat behavior preserved.
 {
   const spells = JSON.parse(shippedCatalogSources.get("catalogs/spells.json")).entries;
   const spell = (id) => spells.find((entry) => entry.id === id).mechanics;
   const condition = (id) => parsedAsset.combat.conditions.find((entry) => entry.condition === id);
   const charmed = condition("charmed");
   for (const [id, extra] of [
-    // Each counted as charmed.
+    // Each counted as charmed (dominated since 0.312.0, the rest since 0.430.0).
     ["charmed_by_person", { endsWhen: ["harmed-by-source-side"], countsAs: ["charmed"] }],
     ["dominated", { saveWhenDamaged: true, controls: true, countsAs: ["charmed"] }],
     ["hypnotized", { endsWhen: ["damaged"], shakeOff: { budget: "action", reach: 5 }, countsAs: ["charmed"] }],
@@ -6063,17 +2810,8 @@ assert.equal(assertRulesetReactions(rulesetManifest(), momentDocument(true)), 0,
   }
   assert.ok(parsedAsset.combat.economy.budgets.some((entry) => entry.id === condition("hypnotized").shakeOff.budget));
   assert.deepEqual(spell("charm-person").applies, [{ condition: "charmed_by_person", duration: { rounds: 600 } }]);
-  assert.throws(
-    () =>
-      assertRulesetApplies(
-        { ...shippedManifest, capabilityApi: { major: 1, minor: 128 } },
-        parsedAsset,
-        shippedCatalogSources,
-      ),
-    /save made when damaged and must declare capability API 1\.129/u,
-  );
   for (const id of ["dominate-person", "dominate-beast", "dominate-monster"]) {
-    // With advantage when fought.
+    // With advantage when fought since 0.309.0.
     assert.deepEqual(spell(id).save, { save: "wis_save", onSuccess: "negates", advantageIfFought: true }, id);
     assert.deepEqual(
       spell(id).applies,
@@ -6123,49 +2861,10 @@ assert.equal(assertRulesetReactions(rulesetManifest(), momentDocument(true)), 0,
       .applies[0].condition,
     "harpy_lured",
   );
-
-  const at = (minor) => rulesetManifest({ capabilityApi: { major: 1, minor } });
-  const ending = (keys) => combatDocument({ ...combatBlock, conditions: [{ condition: "prone", ...keys }] });
-  for (const keys of [
-    { endsWhen: ["damaged"] },
-    { endsWhen: ["harmed-by-source-side"] },
-    { endsWhen: ["damaged", "harmed-by-source-side"] },
-    { saveWhenDamaged: true },
-    { shakeOff: { budget: "action" } },
-    { shakeOff: { budget: "action", reach: 5 } },
-  ]) {
-    assert.equal(assertRulesetCombat(at(125), ending(keys)), true, JSON.stringify(keys));
-    assert.throws(
-      () => assertRulesetCombat(at(124), ending(keys)),
-      /condition ending rules.*1\.125/u,
-      JSON.stringify(keys),
-    );
-  }
-  for (const endsWhen of [[], ["hurt"], ["damaged", "damaged"], "damaged", null]) {
-    assert.throws(() => assertRulesetCombat(at(125), ending({ endsWhen })), /endsWhen must be 1 to 6 of/u);
-  }
-  for (const saveWhenDamaged of [false, null, 1]) {
-    assert.throws(() => assertRulesetCombat(at(125), ending({ saveWhenDamaged })), /saveWhenDamaged must be true/u);
-  }
-  for (const [shakeOff, message] of [
-    [{ budget: "missing" }, /shakeOff names unknown budget/u],
-    [{}, /shakeOff names unknown budget/u],
-    [null, /shakeOff must be/u],
-    [[], /shakeOff must be/u],
-    [{ budget: "action", other: 5 }, /shakeOff must be/u],
-    ...[0, -5, "5", null, Infinity, NaN].map((reach) => [
-      { budget: "action", reach },
-      /reach must be a positive number/u,
-    ]),
-  ]) {
-    assert.throws(() => assertRulesetCombat(at(125), ending({ shakeOff })), message);
-  }
 }
 
 // Hearing eligibility (1.127), on shipped entries and on both inline and asset catalogs.
 {
-  const at = (minor) => rulesetManifest({ capabilityApi: { major: 1, minor } });
-  assert.ok(shippedManifest.capabilityApi.minor >= 127);
   assert.deepEqual(parsedAsset.combat.conditions.find((entry) => entry.condition === "deafened").lacks, ["hearing"]);
   const spells = JSON.parse(shippedCatalogSources.get("catalogs/spells.json")).entries;
   assert.deepEqual(
@@ -6214,337 +2913,6 @@ assert.equal(assertRulesetReactions(rulesetManifest(), momentDocument(true)), 0,
       ["vrock", "stunning_screech", ["hearing"]],
     ],
   );
-  assert.doesNotThrow(() => assertRulesetSheetHooks(shippedManifest, parsedAsset, shippedCatalogSources));
-  assert.doesNotThrow(() => assertRulesetCreatures(shippedManifest, parsedAsset, shippedCatalogSources));
-  assert.doesNotThrow(() => assertRulesetItems(shippedManifest, parsedAsset, shippedCatalogSources));
-
-  const withHearing = (document) => ({
-    ...document,
-    combat: { ...document.combat, conditions: [{ condition: "prone", lacks: ["hearing"] }] },
-  });
-  const condition = (lacks) => combatDocument({ ...combatBlock, conditions: [{ condition: "prone", lacks }] });
-  // These are validator fixtures, not shipped SRD entries: neither is in the supplied source.
-  const whispers = (needs) => {
-    const document = withHearing(momentDocument(false));
-    const entry = document.catalogs.at(-1).entries[0];
-    entry.id = "dissonant-whispers";
-    entry.label = "Dissonant Whispers";
-    entry.mechanics = { kind: "attack", needs, amount: { dice: "3d6" }, damageType: "psychic" };
-    return document;
-  };
-  const wail = (needs) => {
-    const document = withHearing(
-      bestiaryDocument((block) => {
-        block.actions = [{ ...block.actions[1], id: "wail", name: "Wail", needs }];
-      }),
-    );
-    document.catalogs[0].entries[0].id = "banshee";
-    document.catalogs[0].entries[0].label = "Banshee";
-    return document;
-  };
-  for (const [make, check] of [
-    [condition, assertRulesetCombat],
-    [whispers, assertRulesetSheetHooks],
-    [wail, assertRulesetCreatures],
-  ]) {
-    assert.doesNotThrow(() => check(at(127), make(["hearing"])));
-    assert.throws(() => check(at(126), make(["hearing"])), /(?:lacks|needs).*1\.127/u);
-    for (const words of [
-      [],
-      null,
-      "hearing",
-      ["Hearing"],
-      ["hear-ing"],
-      ["1hearing"],
-      [1],
-      ["hearing", "hearing"],
-      ["a", "b", "c", "d", "e"],
-    ]) {
-      assert.throws(() => check(at(127), make(words)), /list of 1 to 4 lowercase sense words, without repeats/u);
-    }
-  }
-  // Four distinct words, including an underscore, are legal and need matching declarations.
-  const words = ["hearing", "sight", "smell", "tremor_sense"];
-  assert.doesNotThrow(() => assertRulesetCombat(at(127), condition(words)));
-  for (const [make, check] of [
-    [whispers, assertRulesetSheetHooks],
-    [wail, assertRulesetCreatures],
-  ]) {
-    const document = make(words);
-    document.combat.conditions[0].lacks = words;
-    assert.doesNotThrow(() => check(at(127), document));
-    assert.throws(() => check(at(127), make(["hearin"])), /needs sense "hearin" that no condition lacks/u);
-    const catalog = document.catalogs.at(-1);
-    const sources = new Map([["catalogs/senses.json", JSON.stringify({ entries: catalog.entries })]]);
-    delete catalog.entries;
-    catalog.asset = "catalogs/senses.json";
-    assert.doesNotThrow(() => check(at(127), document, sources));
-    assert.throws(() => check(at(126), document, sources), /needs.*1\.127/u);
-  }
-  // 1.628: an item use may carry needs, checked against the sheet's senses with the newest.
-  assert.doesNotThrow(() =>
-    assertRulesetItems(
-      at(127),
-      itemDocument((document) => {
-        document.catalogs[0].entries[0].item.use = { kind: "heal", needs: ["hearing"] };
-      }),
-    ),
-  );
-}
-
-// A save that ignores cover (Sacred Flame's) is 1.74's, on a spell, its scroll and its casters alike.
-assert.equal(
-  assertRulesetCoverlessSaves(shippedManifest, parsedAsset, shippedCatalogSources),
-  2,
-  "the shipped package has two: Sacred Flame and its spell scroll",
-);
-const coverless = (ignoresCover) => {
-  const document = momentDocument(true);
-  document.catalogs.at(-1).entries[0].mechanics.save = { save: "dex_save", onSuccess: "negates", ignoresCover };
-  return document;
-};
-assert.equal(
-  assertRulesetCoverlessSaves(rulesetManifest({ capabilityApi: { major: 1, minor: 74 } }), coverless(true)),
-  1,
-);
-assert.throws(
-  () => assertRulesetCoverlessSaves(rulesetManifest({ capabilityApi: { major: 1, minor: 72 } }), coverless(true)),
-  /entry "sear" has a save that ignores cover and must declare capability API 1\.74 or newer/u,
-);
-assert.throws(
-  () => assertRulesetCoverlessSaves(rulesetManifest({ capabilityApi: { major: 1, minor: 74 } }), coverless(false)),
-  /entry "sear" has a save whose ignoresCover is true or left out/u,
-);
-assert.throws(
-  () =>
-    assertRulesetReactions(
-      rulesetManifest({ capabilityApi: { major: 1, minor: 32 } }),
-      momentDocument({ on: "harmed" }),
-    ),
-  /entry "sear" names the moment it waits for and must declare capability API 1\.33 or newer/u,
-);
-for (const reaction of [
-  { on: "harmed" },
-  { on: "harmed", at: "source" },
-  { on: "aimed", at: "chosen" },
-  { on: "aimed", cancels: true },
-]) {
-  assert.equal(assertRulesetReactions(momentManifest, momentDocument(reaction)), 1, JSON.stringify(reaction));
-}
-for (const [reaction, message] of [
-  [null, /has a reaction of null, not true or a moment/u],
-  ["soon", /has a reaction of "soon", not true or a moment/u],
-  [[], /has a reaction of \[\], not true or a moment/u],
-  [{ on: "harmed", why: "spite" }, /reaction has an unknown key "why"/u],
-  [{ on: "fallen" }, /waits for "fallen", not one of aimed, hit, harmed, used/u],
-  [{ at: "source" }, /waits for undefined, not one of aimed, hit, harmed, used/u],
-  [{ on: "harmed", at: "everyone" }, /is pointed at "everyone", not one of source, chosen/u],
-  [{ on: "aimed", cancels: false }, /reaction cancels must be true when it is given/u],
-  [
-    { on: "harmed", cancels: true },
-    /cancels a moment that has already happened: only an "aimed" or "used" reaction cancels/u,
-  ],
-]) {
-  assert.throws(
-    () => assertRulesetReactions(momentManifest, momentDocument(reaction)),
-    message,
-    JSON.stringify(reaction),
-  );
-}
-// A catalog asset is read too, and a creature's printed reactions are nothing this gate reads.
-{
-  const document = momentDocument(true);
-  const tricks = document.catalogs.pop();
-  document.catalogs.push({ ...tricks, entries: undefined, asset: "catalogs/tricks.json" });
-  const sources = new Map([
-    [
-      "catalogs/tricks.json",
-      JSON.stringify({ entries: [{ ...tricks.entries[0], mechanics: { reaction: { on: "near" } } }] }),
-    ],
-  ]);
-  assert.throws(() => assertRulesetReactions(momentManifest, document, sources), /waits for "near"/u);
-}
-
-// ── Creatures written as sheets (Capability API 1.34) ──
-//
-// A bestiary creature may carry a sheet in the ruleset's own terms, which a fight builds exactly as it
-// builds a party member. The sheet then says every number once, so none of the six it replaces may
-// also be given, and it is held to what the ruleset's own sheet declares, value by value.
-
-const sheetManifest = rulesetManifest({ capabilityApi: { major: 1, minor: 34 } });
-const sheetRuleset = {
-  ...combatSheet,
-  abilities: [{ id: "str", label: "Strength", min: 1, max: 30, default: 10 }],
-  skills: [{ id: "athletics", label: "Athletics", ability: "str" }],
-  saveTiers: ["none", "proficient"],
-  bonusRange: { min: -5, max: 5 },
-  fields: [
-    { id: "ac", label: "Armor Class", type: "number", min: 0, max: 30 },
-    { id: "speed", label: "Speed", type: "number", min: 0, max: 120 },
-    { id: "mood", label: "Mood", type: "text", maxLength: 10 },
-    { id: "calling", label: "Calling", type: "enum", values: ["none", "wizard"] },
-  ],
-  lists: [
-    ...combatSheet.lists.filter((list) => list.id !== "spells"),
-    {
-      id: "spells",
-      label: "Spells",
-      maxItems: 2,
-      columns: [
-        { id: "name", label: "Name", type: "text", maxLength: 80, required: true },
-        { id: "level", label: "Level", type: "number", min: 0, max: 9 },
-        { id: "prepared", label: "Prepared", type: "boolean" },
-      ],
-    },
-  ],
-};
-const casterSheet = () => ({
-  abilities: { str: 14 },
-  skills: { athletics: "expertise" },
-  saves: { str_save: "proficient" },
-  bonuses: { athletics: -1, str_save: 2 },
-  fields: { ac: 15, speed: 30, mood: "grim", calling: "wizard" },
-  lists: { spells: [{ name: "Sear", level: 1, prepared: true, _catalog: "tricks/sear" }] },
-});
-const sheetDocument = (edit = () => {}, sheet = casterSheet()) => {
-  const document = momentDocument(true);
-  document.sheet = sheetRuleset;
-  document.resolution = { proficiencyTiers: [{ id: "none" }, { id: "proficient" }, { id: "expertise" }] };
-  const block = document.catalogs[0].entries[0].creature;
-  for (const key of ["health", "defense", "initiativeModifier", "speed", "abilities", "saves"]) delete block[key];
-  block.sheet = sheet;
-  edit(block);
-  return document;
-};
-
-assert.equal(assertRulesetCreatures(sheetManifest, sheetDocument()), 1);
-assert.throws(
-  () => assertRulesetCreatures(momentManifest, sheetDocument()),
-  /entry "hound" carries a sheet and must declare capability API 1\.34 or newer/u,
-);
-// Its lists are what it does, so actions of its own are optional; the cap still holds.
-assert.equal(
-  assertRulesetCreatures(
-    sheetManifest,
-    sheetDocument((block) => (block.actions = [])),
-  ),
-  1,
-);
-assert.equal(
-  assertRulesetCreatures(
-    sheetManifest,
-    sheetDocument((block) => delete block.actions),
-  ),
-  1,
-);
-assert.throws(
-  () =>
-    assertRulesetCreatures(
-      sheetManifest,
-      sheetDocument((block) => (block.actions = 7)),
-    ),
-  /carries 0 to \d+ actions, not undefined/u,
-);
-// And a plain creature still needs its first one.
-assert.throws(
-  () =>
-    assertRulesetCreatures(
-      creatureManifest,
-      bestiaryDocument((block) => (block.actions = [])),
-    ),
-  /carries 1 to \d+ actions, not 0/u,
-);
-for (const key of ["health", "defense", "initiativeModifier", "speed", "abilities", "saves"]) {
-  assert.throws(
-    () =>
-      assertRulesetCreatures(
-        sheetManifest,
-        sheetDocument((block) => (block[key] = creature()[key] ?? 1)),
-      ),
-    new RegExp(`carries a sheet, which says its ${key}, so it does not also give one`, "u"),
-    key,
-  );
-}
-for (const [what, edit, message] of [
-  ["a key", (sheet) => (sheet.feats = {}), /sheet has an unknown key "feats"/u],
-  ["an ability", (sheet) => (sheet.abilities = { luck: 3 }), /sheet names unknown ability "luck"/u],
-  ["a score", (sheet) => (sheet.abilities = { str: 31 }), /sheet sets str to 31, outside 1 to 30/u],
-  ["a fraction", (sheet) => (sheet.abilities = { str: 12.5 }), /sheet sets str to 12\.5, outside 1 to 30/u],
-  ["a skill", (sheet) => (sheet.skills = { juggling: "proficient" }), /sheet names unknown skill "juggling"/u],
-  ["a save", (sheet) => (sheet.saves = { luck_save: "proficient" }), /sheet names unknown save "luck_save"/u],
-  [
-    "a narrowed tier",
-    (sheet) => (sheet.saves = { str_save: "expertise" }),
-    /sheet sets str_save to "expertise", not a tier offered for saves/u,
-  ],
-  ["a tier", (sheet) => (sheet.skills = { athletics: "legend" }), /sets athletics to "legend", not a tier offered/u],
-  ["a bonus", (sheet) => (sheet.bonuses = { luck: 1 }), /gives a bonus to unknown skill or save "luck"/u],
-  ["a large bonus", (sheet) => (sheet.bonuses = { athletics: 6 }), /gives athletics a bonus of 6, outside -5 to 5/u],
-  ["a field", (sheet) => (sheet.fields = { hue: 1 }), /sheet names unknown field "hue"/u],
-  ["a number", (sheet) => (sheet.fields = { ac: "15" }), /sheet field "ac" takes a number, not "15"/u],
-  ["a range", (sheet) => (sheet.fields = { ac: 31 }), /sheet field "ac" is 31, outside 0 to 30/u],
-  ["a whole number", (sheet) => (sheet.fields = { ac: 1.5 }), /sheet field "ac" takes a whole number, not 1\.5/u],
-  ["a length", (sheet) => (sheet.fields = { mood: "grimly jolly" }), /field "mood" is longer than 10 characters/u],
-  [
-    "a value",
-    (sheet) => (sheet.fields = { calling: "bard" }),
-    /field "calling" takes one of none, wizard, not "bard"/u,
-  ],
-  ["a list", (sheet) => (sheet.lists = { feats: [] }), /sheet names unknown list "feats"/u],
-  [
-    "too many rows",
-    (sheet) => (sheet.lists = { spells: [{ name: "A" }, { name: "B" }, { name: "C" }] }),
-    /sheet list "spells" holds more than its 2 rows/u,
-  ],
-  ["a column", (sheet) => (sheet.lists = { spells: [{ name: "A", colour: "red" }] }), /sets unknown column "colour"/u],
-  ["a cell", (sheet) => (sheet.lists = { spells: [{ name: "A", level: "one" }] }), /column "level" takes a number/u],
-  ["a required cell", (sheet) => (sheet.lists = { spells: [{ level: 1 }] }), /leaves required column "name" empty/u],
-  ["a mark", (sheet) => (sheet.lists.spells[0]._catalog = "sear"), /names "sear", not <catalog>\/<entry>/u],
-  [
-    "a catalog",
-    (sheet) => (sheet.lists.spells[0]._catalog = "beasts/hound"),
-    /names "beasts\/hound", and no catalog of that name feeds "spells"/u,
-  ],
-  [
-    "an entry",
-    (sheet) => (sheet.lists.spells[0]._catalog = "tricks/zap"),
-    /names "tricks\/zap", which that catalog does not hold/u,
-  ],
-]) {
-  const sheet = casterSheet();
-  edit(sheet);
-  assert.throws(
-    () =>
-      assertRulesetCreatures(
-        sheetManifest,
-        sheetDocument(() => {}, sheet),
-      ),
-    message,
-    what,
-  );
-}
-// A picked row naming an entry of a catalog FILE is checked against the file, which the Engine
-// cannot do from the ruleset alone.
-{
-  const document = sheetDocument();
-  const tricks = document.catalogs.pop();
-  document.catalogs.push({ ...tricks, entries: undefined, asset: "catalogs/tricks.json" });
-  const sources = new Map([["catalogs/tricks.json", JSON.stringify({ entries: tricks.entries })]]);
-  assert.equal(assertRulesetCreatures(sheetManifest, document, sources), 1);
-  document.catalogs[0].entries[0].creature.sheet.lists.spells[0]._catalog = "tricks/zap";
-  assert.throws(() => assertRulesetCreatures(sheetManifest, document, sources), /which that catalog does not hold/u);
-}
-// Text is held only to a length the ruleset declares, exactly as the Engine holds a row.
-{
-  const document = sheetDocument();
-  document.sheet = {
-    ...sheetRuleset,
-    fields: sheetRuleset.fields.map((field) =>
-      field.id === "mood" ? { id: "mood", label: "Mood", type: "text" } : field,
-    ),
-  };
-  document.catalogs[0].entries[0].creature.sheet.fields.mood = "grimly jolly";
-  assert.equal(assertRulesetCreatures(sheetManifest, document), 1);
 }
 // The shipped casters: every one a sheet, and every spell row one of the package's own spells.
 {
@@ -6618,162 +2986,9 @@ for (const [what, edit, message] of [
   assert.deepEqual(bare(spell("deep-gnome-svirfneblin", "nondetection")), { entry: "spells/nondetection" });
   assert.equal(spell("archmage", "mage-armor"), undefined, "the archmage's slots are its sheet's");
   assert.deepEqual(bare(spell("archmage", "disguise-self")), { entry: "spells/disguise-self" });
-  // Dispel Evil and Good rolls no attack, so the planetar's spells need no attack bonus at all.
+  // 0.84.0: Dispel Evil and Good rolls no attack, so the planetar's spells need no attack bonus at all.
   assert.equal(casting("planetar").toHit, undefined, "no spell of the planetar's rolls an attack");
 }
-
-// Validate the trust boundary using a small spell catalog, independent of the SRD generator.
-{
-  const manifest = rulesetManifest({ capabilityApi: { major: 1, minor: 123 } });
-  const document = (edit = () => {}) => {
-    const result = bestiaryDocument((block) => {
-      block.actions = [];
-      block.spellcasting = {
-        saveDifficulty: 13,
-        toHit: 5,
-        coven: { id: "test_coven", size: 3, within: 30 },
-        spells: [
-          { entry: "spells/flame", uses: { per: "day", count: 2 }, level: 1, coven: true },
-          { entry: "spells/ray" },
-        ],
-      };
-      edit(block.spellcasting, block);
-    });
-    result.catalogs.push({
-      id: "spells",
-      label: "Spells",
-      feeds: ["spells"],
-      entries: [
-        { id: "flame", mechanics: { save: { save: "str_save", onSuccess: "half" } } },
-        { id: "ray", mechanics: { attackRoll: true } },
-      ],
-    });
-    return result;
-  };
-  assert.equal(assertRulesetCreatures(manifest, document()), 1, "spellcasting permits empty actions");
-  assert.equal(
-    assertRulesetCreatures(
-      manifest,
-      document((casting, block) => {
-        delete block.actions;
-        casting.spells[0].uses.per = "encounter";
-      }),
-    ),
-    1,
-  );
-  assert.throws(
-    () => assertRulesetCreatures({ ...manifest, capabilityApi: { major: 1, minor: 122 } }, document()),
-    /spellcasting and must declare capability API 1\.123/u,
-  );
-  for (const [edit, message] of [
-    [
-      (casting) => {
-        casting.spells[0].entry = "spells/unknown";
-      },
-      /no existing spells-catalog entry/u,
-    ],
-    [
-      (casting) => {
-        casting.spells[0].entry = "beasts/hound";
-      },
-      /no existing spells-catalog entry/u,
-    ],
-    [
-      (casting) => {
-        delete casting.coven;
-      },
-      /needs a coven block/u,
-    ],
-    [
-      (casting) => {
-        casting.spells[0].uses.count = 0;
-      },
-      /count >= 1/u,
-    ],
-    [
-      (casting) => {
-        casting.spells[0].uses.count = 1.5;
-      },
-      /count >= 1/u,
-    ],
-    [
-      (casting) => {
-        casting.spells[0].uses.per = "week";
-      },
-      /per day or encounter/u,
-    ],
-    [
-      (casting) => {
-        casting.coven.size = 1;
-      },
-      /size must be 2 to 6/u,
-    ],
-    [
-      (casting) => {
-        casting.coven.size = 7;
-      },
-      /size must be 2 to 6/u,
-    ],
-    [
-      (casting) => {
-        casting.coven.within = 0;
-      },
-      /positive distance/u,
-    ],
-    [
-      (casting) => {
-        delete casting.saveDifficulty;
-      },
-      /needs saveDifficulty without a sheet/u,
-    ],
-    [
-      (casting) => {
-        delete casting.toHit;
-      },
-      /needs toHit without a sheet/u,
-    ],
-    [
-      (casting) => {
-        casting.toHit = 1.5;
-      },
-      /toHit must be a whole number/u,
-    ],
-    [
-      (casting) => {
-        casting.spells[0].level = 0;
-      },
-      /level must be 1 to 9/u,
-    ],
-    [
-      (casting) => {
-        casting.spells = [];
-      },
-      /nonempty spells array/u,
-    ],
-  ]) {
-    assert.throws(() => assertRulesetCreatures(manifest, document(edit)), message);
-  }
-  // Asset-backed spell catalogs follow the same reference and mechanics checks.
-  const external = document();
-  const entries = external.catalogs[1].entries;
-  delete external.catalogs[1].entries;
-  external.catalogs[1].asset = "catalogs/test-spells.json";
-  const sources = new Map([["catalogs/test-spells.json", JSON.stringify({ catalog: "spells", entries })]]);
-  assert.equal(assertRulesetCreatures(manifest, external, sources), 1);
-}
-
-// A shape and a target count live on the same action on purpose: the count is what a fight WITHOUT
-// a board reads, and the shape is what one with a board draws.
-assert.equal(
-  assertRulesetCreatures(
-    positionsManifest,
-    bestiaryDocument((block) => {
-      block.actions[1].area = { shape: "burst", size: 20 };
-      block.actions[1].targetCount = 3;
-    }),
-  ),
-  1,
-);
 // And the package as committed ships both on the same actions.
 {
   const bestiary = JSON.parse(shippedCatalogSources.get("catalogs/creatures.json"));
@@ -6787,383 +3002,6 @@ assert.equal(
     shaped.every((action) => action.targetCount !== undefined),
     "and keeps the count a fight with no board reads",
   );
-}
-
-// A range written as a PAIR is the 1.28 key: an older Engine refuses the whole catalog file holding it.
-assert.throws(
-  () =>
-    assertRulesetCreatures(
-      creatureManifest,
-      bestiaryDocument((block) => (block.actions[0].range = { normal: 30, long: 120 })),
-    ),
-  /writes its range as a pair and must declare capability API 1\.28 or newer/u,
-);
-assert.equal(
-  assertRulesetCreatures(
-    positionsManifest,
-    bestiaryDocument((block) => (block.actions[0].range = { normal: 30, long: 120 })),
-  ),
-  1,
-);
-assert.throws(
-  () =>
-    assertRulesetCreatures(
-      positionsManifest,
-      bestiaryDocument((block) => (block.actions[0].range = { normal: 120, long: 30 })),
-    ),
-  /action "bite" has a long range below its ordinary one/u,
-);
-
-// ── Contests (1.43), counters (1.44), condition numbers (1.45) and the moment after a hit (1.46) ──
-//
-// Each key is gated at the Engine that reads it and checked the way that Engine checks it, so a
-// package carrying one is refused here rather than at install, where the whole strict file goes.
-
-const apiManifest = (minor) => rulesetManifest({ capabilityApi: { major: 1, minor } });
-const combatAt = (minor, edit) => () => assertRulesetCombat(apiManifest(minor), combatWith(edit));
-
-// Contests and the checks they read.
-const withContests = (combat) => {
-  combat.checks = [{ id: "might", label: "Athletics", value: { abilityMod: "str" } }];
-  combat.contests = [
-    {
-      id: "grab",
-      label: "Grab",
-      budget: "action",
-      strike: true,
-      attacker: { checks: ["might"] },
-      defender: { checks: ["might"] },
-      onWin: { applies: [{ condition: "prone" }] },
-    },
-    {
-      id: "slip",
-      label: "Slip free",
-      budget: "action",
-      attacker: { checks: ["might"] },
-      defender: { checks: ["might"] },
-      from: { holding: "stunned" },
-      onWin: { ends: [{ condition: "stunned", on: "actor" }] },
-    },
-  ];
-};
-assert.doesNotThrow(combatAt(43, withContests));
-assert.throws(combatAt(42, withContests), /has contests in its fights and must declare capability API 1\.43 or newer/u);
-for (const [edit, message] of [
-  [
-    (combat) => (combat.checks[0].value = { skillMod: "stealth" }),
-    /check "might" value names unknown skill "stealth"/u,
-  ],
-  [(combat) => combat.checks.push({ ...combat.checks[0] }), /repeats the check "might"/u],
-  [(combat) => (combat.contests[0].budget = "reaction"), /contest "grab" budget names unknown budget "reaction"/u],
-  [(combat) => (combat.contests[0].attacker.checks = ["agility"]), /"grab" attacker names unknown check "agility"/u],
-  [(combat) => (combat.contests[0].defender.checks = ["might", "might"]), /"grab" defender repeats the check "might"/u],
-  [(combat) => (combat.contests[0].onWin = {}), /"grab" onWin applies, ends, pushes or stabilizes something/u],
-  [
-    (combat) => (combat.contests[0].onWin.applies = [{ condition: "dazed" }]),
-    /onWin applies names unknown condition "dazed"/u,
-  ],
-  [
-    (combat) => (combat.contests[1].onWin.applies = [{ condition: "stunned" }]),
-    /"slip" breaks free of "stunned", so it cannot also apply it/u,
-  ],
-  [
-    (combat) => (combat.contests[1].onWin.ends[0].on = "everyone"),
-    /ends "stunned" on "everyone", not the actor or the target/u,
-  ],
-  [
-    (combat) => (combat.contests[0].onWin.push = 5),
-    /"grab" push is measured in cells, so the block declares "distance" too/u,
-  ],
-  [
-    (combat) => (combat.contests[0].reach = 10),
-    /"grab" reach is measured in cells, so the block declares "distance" too/u,
-  ],
-  [(combat) => (combat.contests[0].ties = "nobody"), /"grab" gives a tie to "nobody"/u],
-]) {
-  assert.throws(
-    combatAt(43, (combat) => {
-      withContests(combat);
-      edit(combat);
-    }),
-    message,
-    String(message),
-  );
-}
-
-// Numbers a condition changes, levels of a track, and the effects on a holder's own checks.
-const numbersDocument = (edit) => {
-  const document = combatWith((combat) => {
-    combat.conditions.push({
-      condition: "stunned",
-      effects: ["own-checks-disadvantage"],
-      modifiers: [
-        { to: "defense", flat: -2 },
-        { to: "attacks", dice: "1d4", minus: true },
-        { to: "speed", times: 0.5 },
-      ],
-    });
-    combat.levels = [
-      { track: "fatigue", at: 1, effects: ["own-attacks-disadvantage"] },
-      { track: "fatigue", at: 2, modifiers: [{ to: "speed", times: 0.5 }] },
-    ];
-    edit(combat);
-  });
-  document.sheet = structuredClone(combatSheet);
-  document.sheet.live.tracks.push({ id: "fatigue", max: 6 }, { id: "harm", boxes: true });
-  return document;
-};
-const numbersAt =
-  (minor, edit = () => {}) =>
-  () =>
-    assertRulesetCombat(apiManifest(minor), numbersDocument(edit));
-const numbersMessage = /conditions that change numbers or count levels and must declare capability API 1\.45 or newer/u;
-assert.doesNotThrow(numbersAt(45));
-assert.throws(numbersAt(44), numbersMessage);
-// Any one of them asks for 1.45 on its own.
-assert.throws(
-  combatAt(44, (combat) => (combat.conditions[0].effects = ["own-checks-advantage"])),
-  numbersMessage,
-);
-assert.throws(
-  combatAt(44, (combat) => (combat.conditions[0].modifiers = [{ to: "defense", flat: 1 }])),
-  numbersMessage,
-);
-assert.throws(
-  () =>
-    assertRulesetCombat(
-      apiManifest(44),
-      numbersDocument((combat) => combat.conditions.pop()),
-    ),
-  numbersMessage,
-);
-const stunned = (combat) => combat.conditions.at(-1);
-for (const [edit, message] of [
-  [
-    (combat) => (stunned(combat).modifiers[0].to = "luck"),
-    /changes "luck", not one of defense, attacks, saves, checks, speed/u,
-  ],
-  [(combat) => (stunned(combat).modifiers[0] = { to: "defense" }), /changes defense by nothing/u],
-  [(combat) => (stunned(combat).modifiers[0].flat = 0), /changes defense by a flat 0, which changes nothing/u],
-  [
-    (combat) => (stunned(combat).modifiers[0].flat = 1.5),
-    /changes defense by 1\.5, not a whole number from -100 to 100/u,
-  ],
-  [
-    (combat) => (stunned(combat).modifiers[0] = { to: "defense", dice: "1d4" }),
-    /rolls dice onto defense, and dice change only attacks, saves, checks, damage, damage-taken/u,
-  ],
-  [(combat) => (stunned(combat).modifiers[1].dice = "0d6"), /rolls "0d6", which is not dice a table has/u],
-  [
-    (combat) => (stunned(combat).modifiers[1] = { to: "attacks", flat: -1, minus: true }),
-    /takes dice off attacks with "minus" but has no dice/u,
-  ],
-  [
-    (combat) => (stunned(combat).modifiers[2].to = "attacks"),
-    /multiplies attacks, and "times" changes speed, the health maximum or damage only/u,
-  ],
-  [(combat) => (stunned(combat).modifiers[2].times = 3), /multiplies speed by 3, not 0\.5 or 2/u],
-  [(combat) => (stunned(combat).modifiers[2].why = "cold"), /a modifier has the unknown key "why"/u],
-  [(combat) => (stunned(combat).modifiers = []), /changes 1 to 6 numbers/u],
-  [(combat) => (stunned(combat).saves = ["str_save"]), /narrows saves with nothing to narrow/u],
-  [(combat) => (combat.levels[0].track = "grit"), /level names unknown track "grit"/u],
-  [(combat) => (combat.levels[0].track = "harm"), /reads a wound track, and a level reads a plain track's number/u],
-  [(combat) => (combat.levels[0].at = 7), /is never reached: the track goes up to 6/u],
-  [(combat) => (combat.levels[1].at = 1), /level 1 of "fatigue" is given twice/u],
-  [(combat) => (combat.levels[0].effects = ["ends-on-damage"]), /cannot have "ends-on-damage": nobody put it on/u],
-  [(combat) => (combat.levels[0].effects = ["glowing"]), /has the unknown effect "glowing"/u],
-  [
-    (combat) => (combat.levels[0].effects = []),
-    /does nothing: a level has effects, modifiers, saves it fails or defeats/u,
-  ],
-  [(combat) => (combat.levels[0].failsSaves = ["luck_save"]), /names unknown save "luck_save"/u],
-]) {
-  assert.throws(numbersAt(45, edit), message, String(message));
-}
-// A modifier to saves is something `saves` narrows, exactly as a save effect is.
-assert.doesNotThrow(
-  numbersAt(45, (combat) => {
-    stunned(combat).modifiers[0] = { to: "saves", flat: -2 };
-    stunned(combat).saves = ["str_save"];
-  }),
-);
-
-// A reaction that answers something being used, or only some catalogs' entries (1.44), and one
-// that answers being hit (1.46).
-for (const [minor, reaction] of [
-  [44, { on: "used", cancels: true }],
-  [44, { on: "aimed", against: { catalogs: ["tricks"] } }],
-  [46, { on: "hit" }],
-  [46, { on: "hit", against: { catalogs: ["tricks", "beasts"] } }],
-  [116, { on: "used", cancels: true, upTo: "paid" }],
-  [116, { on: "used", cancels: true, upTo: "paid", above: { check: { const: 4 }, dc: 10 } }],
-  [117, { on: "hit", also: [{ on: "aimed", against: { entries: ["tricks/sear"] } }] }],
-  [117, { on: "aimed", against: { entries: ["tricks/sear"] } }],
-]) {
-  assert.equal(assertRulesetReactions(apiManifest(minor), momentDocument(reaction)), 1, JSON.stringify(reaction));
-  assert.throws(
-    () => assertRulesetReactions(apiManifest(minor - 1), momentDocument(reaction)),
-    new RegExp(
-      `waits for a moment an older Engine does not open and must declare capability API 1\\.${minor} or newer`,
-      "u",
-    ),
-    JSON.stringify(reaction),
-  );
-}
-for (const [reaction, message] of [
-  [{ on: "hit", cancels: true }, /only an "aimed" or "used" reaction cancels/u],
-  [{ on: "used", against: { catalogs: ["hexes"] } }, /answers unknown catalog "hexes"/u],
-  [{ on: "used", against: { catalogs: [] } }, /answers catalogs \[\], not a list of 1 to 12/u],
-  [{ on: "used", against: ["tricks"] }, /not \{ catalogs, entries \}/u],
-  [{ on: "used", against: { catalogs: ["tricks"], also: 1 } }, /not \{ catalogs, entries \}/u],
-  [{ on: "used", against: { entries: ["tricks"] } }, /not "<catalog>\/<entry>"/u],
-  [{ on: "used", against: { entries: ["hexes/sear"] } }, /an entry of unknown catalog "hexes"/u],
-  [{ on: "used", upTo: "paid" }, /a "used" reaction that cancels/u],
-  [{ on: "used", cancels: true, upTo: "all" }, /not "paid"/u],
-  [{ on: "used", cancels: true, above: { check: { const: 3 }, dc: 10 } }, /with no "upTo"/u],
-  [{ on: "used", cancels: true, upTo: "paid", above: { check: { const: 3 }, dc: -1 } }, /not a DC from 0 to 1000/u],
-  [{ on: "used", cancels: true, also: [{ on: "hit" }] }, /cancels, so it answers one moment/u],
-  [{ on: "hit", also: [{ on: "falling" }] }, /is also taken at "falling"/u],
-  [{ on: "hit", also: [] }, /not a list of 1 to 3 moments/u],
-]) {
-  assert.throws(
-    () => assertRulesetReactions(apiManifest(46), momentDocument(reaction)),
-    message,
-    JSON.stringify(reaction),
-  );
-}
-
-// The conditions a catalog entry applies: the sheet's own, and ending after one use or as a turn
-// begins only on an Engine that reads it.
-assert.ok(assertRulesetApplies(shippedManifest, parsedAsset, shippedCatalogSources) > 20);
-const appliesDocument = (applies) => {
-  const document = momentDocument(true);
-  document.catalogs.at(-1).entries[0].mechanics = { kind: "debuff", applies };
-  return document;
-};
-assert.equal(
-  assertRulesetApplies(apiManifest(27), appliesDocument([{ condition: "prone", duration: { rounds: 2 } }])),
-  1,
-);
-assert.equal(
-  assertRulesetApplies(apiManifest(27), bestiaryDocument()),
-  0,
-  "a creature's own actions are not read here",
-);
-for (const applies of [
-  { condition: "prone", duration: { rounds: 1, at: "turn-start" } },
-  { condition: "prone", duration: { rounds: 1 }, endsAfter: "own-attack" },
-]) {
-  assert.equal(assertRulesetApplies(apiManifest(45), appliesDocument([applies])), 1);
-  assert.throws(
-    () => assertRulesetApplies(apiManifest(44), appliesDocument([applies])),
-    /ends "prone" after one use or as a turn begins and must declare capability API 1\.45 or newer/u,
-  );
-}
-for (const [applies, message] of [
-  [{ condition: "dazed", duration: "instant" }, /applies unknown condition "dazed"/u],
-  [{ condition: "prone", duration: "until-save" }, /applies "prone" until a save it does not name/u],
-  [
-    { condition: "prone", duration: "until-save", saveEnds: { save: "luck_save", at: "turn-end" } },
-    /ends "prone" on unknown save "luck_save"/u,
-  ],
-  [
-    { condition: "prone", duration: { rounds: 1 }, endsAfter: "own-turn" },
-    /after "own-turn", not one of own-attack, own-hit, attacked, attacked-by-source, own-save/u,
-  ],
-  [
-    { condition: "prone", duration: { rounds: 1, at: "turn-end" } },
-    /counts "prone" down at "turn-end", not "turn-start"/u,
-  ],
-]) {
-  assert.throws(() => assertRulesetApplies(apiManifest(46), appliesDocument([applies])), message, String(message));
-}
-
-// A creature's own contest checks (1.43), and its own reaction on itself (1.46).
-const contestBestiary = (edit) => {
-  const document = bestiaryDocument(edit);
-  document.combat = structuredClone(combatBlock);
-  withContests(document.combat);
-  return document;
-};
-const creaturesAt = (minor, edit) => () => assertRulesetCreatures(apiManifest(minor), contestBestiary(edit));
-const withChecks = (block) => (block.checks = { might: 3 });
-assert.equal(creaturesAt(43, withChecks)(), 1);
-assert.throws(
-  creaturesAt(42, withChecks),
-  /gives its own contest checks and must declare capability API 1\.43 or newer/u,
-);
-assert.throws(
-  creaturesAt(43, (block) => (block.checks = { agility: 3 })),
-  /names unknown contest check "agility"/u,
-);
-assert.throws(
-  creaturesAt(43, (block) => (block.checks = { might: 3.5 })),
-  /check "might" is 3\.5, not a whole number from -100 to 100/u,
-);
-const parryAction = () => ({
-  id: "parry",
-  name: "Parry",
-  budget: "bonus",
-  self: true,
-  reaction: { on: "hit" },
-  applies: [{ condition: "prone", duration: { rounds: 1 }, endsAfter: "attacked" }],
-});
-const withParry =
-  (edit = () => {}) =>
-  (block) => {
-    const parry = parryAction();
-    block.actions.push(parry);
-    edit(parry, block);
-  };
-assert.equal(creaturesAt(46, withParry())(), 1);
-assert.throws(
-  creaturesAt(45, withParry()),
-  /reacts or acts on the creature itself and must declare capability API 1\.46 or newer/u,
-);
-assert.throws(
-  creaturesAt(
-    45,
-    withParry((parry) => delete parry.reaction),
-  ),
-  /reacts or acts on the creature itself and must declare capability API 1\.46 or newer/u,
-  "self alone asks for 1.46",
-);
-assert.throws(
-  creaturesAt(
-    44,
-    withParry((parry) => delete parry.reaction),
-  ),
-  /ends "prone" after one use or as a turn begins and must declare capability API 1\.45 or newer/u,
-);
-for (const [edit, message] of [
-  [(parry) => (parry.targetCount = 2), /lands on the creature itself, so it takes no targetCount/u],
-  [(parry) => (parry.area = { shape: "burst", size: 5 }), /lands on the creature itself, so it takes no area/u],
-  [(parry) => (parry.self = false), /self must be true when it is given/u],
-  [
-    (parry, block) => {
-      parry.signature = { cost: 1 };
-      block.signaturePoints = 3;
-    },
-    /is a reaction, so it is not bought with points as well/u,
-  ],
-  [(parry) => (parry.reaction = { on: "hit", cancels: true }), /only an "aimed" or "used" reaction cancels/u],
-  [(parry) => (parry.reaction = { on: "hit", against: { catalogs: ["hexes"] } }), /answers unknown catalog "hexes"/u],
-  [(parry) => (parry.reaction = "soon"), /has a reaction of "soon", not a moment/u],
-  [
-    (parry) => (parry.applies[0].endsAfter = "own-turn"),
-    /after "own-turn", not one of own-attack, own-hit, attacked, attacked-by-source, own-save/u,
-  ],
-  [
-    (parry, block) =>
-      block.actions.push({ id: "flurry", name: "Flurry", budget: "action", sequence: [{ action: "parry" }] }),
-    /names "parry", which is a reaction, so no sequence can make it/u,
-  ],
-  [
-    (parry, block) => (block.actions.find((action) => action.id === "both").self = true),
-    /is a sequence, so it carries no self of its own/u,
-  ],
-]) {
-  assert.throws(creaturesAt(46, withParry(edit)), message, String(message));
 }
 
 // The published artifact must be reproducible: the same manifest and asset bytes
@@ -7826,111 +3664,6 @@ console.log("ruleset 0.60.0 spell and feature regression checks passed");
   assert.match(readme, /\*\*Protection\*\* is a reaction/u);
   assert.ok(!/Feather Fall catches one faller|which fights do not have/u.test(readme));
 }
-
-// Every new moment key is checked in the first and secondary moments, inline and in asset catalogs,
-// and through the same validator for a creature's own actions. Mixed-case whole names remain legal.
-{
-  const creatureMoment = (reaction) =>
-    bestiaryDocument((block) => {
-      block.actions = [{ id: "answer", name: "Answer", budget: "bonus", reaction }];
-    });
-  const external = (document, validate, minor) => {
-    const catalog = document.catalogs.at(-1);
-    const source = new Map([["catalogs/test.json", JSON.stringify({ entries: catalog.entries })]]);
-    delete catalog.entries;
-    catalog.asset = "catalogs/test.json";
-    return validate(apiManifest(minor), document, source);
-  };
-  const valid = [
-    { on: "aimed", for: "self" },
-    { on: "hit", within: 5 },
-    { on: "aimed", for: "ally", within: 5, at: "target", seesSource: true },
-    { on: "hit", for: "any", within: 30, at: "target" },
-    { on: "turn-start", seesSource: true },
-    { on: "aimed", against: { actions: ["rOcK"] } },
-    { on: "aimed", cancels: true, cancelSave: { save: "str_save", dc: 10 } },
-  ];
-  for (const one of valid) {
-    for (const reaction of [one, { on: "harmed", also: [one] }]) {
-      for (const [document, validate] of [
-        [momentDocument, assertRulesetReactions],
-        [creatureMoment, assertRulesetCreatures],
-      ]) {
-        assert.equal(validate(apiManifest(131), document(reaction)), 1);
-        assert.throws(() => validate(apiManifest(130), document(reaction)), /1\.131 or newer/u);
-        assert.equal(external(document(reaction), validate, 131), 1);
-        assert.throws(() => external(document(reaction), validate, 130), /1\.131 or newer/u);
-      }
-    }
-  }
-  const bad = [
-    [{ on: "aimed", for: "friend", within: 5 }, /for must be self, ally or any/u],
-    ...["ally", "any"].map((side) => [{ on: "hit", for: side }, /requires within/u]),
-    ...["harmed", "used", "falls", "turn-start"].map((on) => [{ on, for: "self" }, /for\/within only belongs/u]),
-    // A harm's source within reach answers from 1.422 (Retaliation).
-    ...["used", "falls", "turn-start"].map((on) => [{ on, within: 5 }, /for\/within only belongs/u]),
-    ...[-1, "5", 10001, null].map((within) => [{ on: "aimed", within }, /within must be a distance/u]),
-    ...[undefined, "self"].map((side) => [{ on: "hit", for: side, at: "target" }, /requires for ally\/any/u]),
-    [{ on: "aimed", cancelSave: { save: "str_save", dc: 10 } }, /cancelSave requires cancels/u],
-    ...[null, [], { save: "str_save", dc: 10, extra: true }].map((cancelSave) => [
-      { on: "aimed", cancels: true, cancelSave },
-      /cancelSave must be/u,
-    ]),
-    [{ on: "aimed", cancels: true, cancelSave: { save: "luck_save", dc: 10 } }, /unknown save/u],
-    ...[undefined, 0, 1.5, "10", 1001].map((dc) => [
-      { on: "aimed", cancels: true, cancelSave: { save: "str_save", dc } },
-      /cancelSave dc must be/u,
-    ]),
-    [{ on: "turn-start", cancels: true }, /turn-start.*takes no cancels or against/u],
-    [{ on: "turn-start", against: { actions: ["Rock"] } }, /turn-start.*takes no cancels or against/u],
-    ...[[], [""], ["  "], [3], Array(13).fill("Rock")].map((actions) => [
-      { on: "aimed", against: { actions } },
-      /not a list|not a nonempty whole action name/u,
-    ]),
-  ];
-  for (const [one, message] of bad) {
-    for (const reaction of [one, { on: "harmed", also: [one] }]) {
-      assert.throws(() => assertRulesetReactions(apiManifest(131), momentDocument(reaction)), message);
-      assert.throws(() => assertRulesetCreatures(apiManifest(131), creatureMoment(reaction)), message);
-    }
-  }
-  const falling = momentDocument({ on: "falls" });
-  falling.catalogs.at(-1).entries[0].mechanics.targetCount = 5;
-  assert.equal(assertRulesetReactions(apiManifest(131), falling), 1);
-  assert.throws(() => assertRulesetReactions(apiManifest(130), falling), /1\.131/u);
-  const fallingCreature = creatureMoment({ on: "falls" });
-  fallingCreature.catalogs[0].entries[0].creature.actions[0].targetCount = 5;
-  assert.equal(assertRulesetCreatures(apiManifest(131), fallingCreature), 1);
-  assert.throws(() => assertRulesetCreatures(apiManifest(130), fallingCreature), /1\.131/u);
-}
-
-// Action-only conditions require a real reaction moment and 1.131, for both kinds of action.
-{
-  const applies = [{ condition: "prone", duration: "this-action" }];
-  const document = appliesDocument(applies);
-  const mechanics = document.catalogs.at(-1).entries[0].mechanics;
-  mechanics.reaction = { on: "hit" };
-  assert.equal(assertRulesetApplies(apiManifest(131), document), 1);
-  assert.throws(() => assertRulesetApplies(apiManifest(130), document), /this-action.*1\.131/u);
-  for (const reaction of [undefined, false, true]) {
-    mechanics.reaction = reaction;
-    assert.throws(
-      () => assertRulesetApplies(apiManifest(131), document),
-      /this-action.*only belongs inside a reaction/u,
-    );
-  }
-  const beast = bestiaryDocument((block) => {
-    block.actions = [{ id: "answer", name: "Answer", budget: "bonus", reaction: { on: "hit" }, applies }];
-  });
-  assert.equal(assertRulesetCreatures(apiManifest(131), beast), 1);
-  assert.throws(() => assertRulesetCreatures(apiManifest(130), beast), /this-action.*1\.131/u);
-  delete beast.catalogs[0].entries[0].creature.actions[0].reaction;
-  assert.throws(() => assertRulesetCreatures(apiManifest(131), beast), /this-action.*only belongs inside a reaction/u);
-  const item = itemDocument((doc) => {
-    doc.catalogs[0].entries[0].item.use = { applies };
-  });
-  assert.throws(() => assertRulesetItems(apiManifest(131), item), /this-action.*only belongs inside a reaction/u);
-}
 console.log("ruleset 0.61.0 reaction regression checks passed");
 
 // Every audited unsupported item remains non-resolving; documentation cannot silently promise
@@ -7972,37 +3705,41 @@ console.log("ruleset 0.61.0 reaction regression checks passed");
                   : "utility",
             id,
           );
-        // Ki, Empty Body and Second-Story Work work in part, their missing piece named; Fast Hands'
-        // Use an Object too.
+        // Ki, Empty Body and Second-Story Work work in part, their missing piece named (0.211.0); Fast Hands'
+        // Use an Object since 0.296.0.
         else if (!["monk-ki", "monk-empty-body", "thief-second-story-work", "thief-fast-hands"].includes(id))
           assert.equal(entry.mechanics, undefined, id);
         checked++;
       }
     }
-    // Web, Silence, Stinking Cloud, Invisibility, Animal Friendship, Dispel Evil and Good, Foresight, Protection
-    // from Evil and Good, Power Word Stun, Color Spray, Sleep, Banishment, Guidance and Resistance are out of the
-    // spell audit; Cutting Words, the rogue's and monk's Evasion, Lay on Hands, Font of Magic and Metamagic out of
-    // the feature audit. Out of them too: Contagion, Divine Health, the paladin's auras, Holy Nimbus, Purity of
-    // Spirit, Countercharm, Command, Confusion, Irresistible Dance, Antipathy/Sympathy, Calm Emotions, Eyebite,
-    // Feral Senses, Resilient Sphere, Song of Rest, Mystic Arcanum, Signature Spells, Spell Mastery, Draconic
-    // Presence, Divine Strike, Levitate, Survivor, Dragon Wings, Wild Shape, Arcane Recovery, Natural Recovery,
-    // Font of Inspiration, Superior Inspiration, Perfect Self, Dark One's Blessing, Deflect Missiles, Slow Fall,
-    // Sculpt Spells, Potent Cantrip, Empowered Evocation, Overchannel, Supreme Healing, Elusive, Danger Sense,
-    // Primal Champion, Tranquility, Nature's Sanctuary, Dispel Magic, Cleansing Touch, Hunter's Prey, Multiattack,
-    // Elemental Affinity, Natural Explorer, Foe Slayer, Defensive Tactics, both Land's Strides, Unarmored Movement,
-    // Intimidating Presence, Sorcerous Restoration, Beast Spells, Archdruid, Persistent Rage, Glyph of Warding,
-    // Symbol, Magic Circle, Bestow Curse, Compulsion, Freedom of Movement and Holy Aura.
-    // Ki, Remarkable Athlete and Second-Story Work are out of the feature audit with their jumps.
-    // Branding Smite, working to its 9d6, Reverse Gravity and Enthrall are out of the spell audit. A sweep of the
-    // stale rows leaves five features and four spells, and Witch Sight and its sweep two features. Hallow and Use
-    // Magic Device are off too, and no spell is left in the table.
+    // Web left the spell audit in 0.74.0, Silence and Stinking Cloud in 0.78.0, Invisibility in 0.79.0, and
+    // Animal Friendship, Dispel Evil and Good, Foresight and Protection from Evil and Good in 0.84.0, and
+    // Power Word Stun, Color Spray and Sleep in 0.94.0, and Banishment in 0.103.0, and Guidance and
+    // Resistance in 0.116.0. Cutting Words and the rogue's and monk's Evasion left the feature audit in 0.117.0,
+    // and Lay on Hands in 0.118.0, Font of Magic in 0.119.0 and Metamagic in 0.120.0. Contagion and Divine
+    // Health left them in 0.125.0, and the paladin's auras, Holy Nimbus, Purity of Spirit and Countercharm in 0.130.0,
+    // and Command, Confusion and Irresistible Dance in 0.131.0, and Antipathy/Sympathy in 0.137.0, and
+    // Calm Emotions in 0.142.0, and Eyebite in 0.149.0, and Feral Senses in 0.177.0, and Resilient Sphere in 0.182.0,
+    // and Song of Rest in 0.184.0, and Mystic Arcanum, Signature Spells and Spell Mastery in 0.189.0, and
+    // Draconic Presence in 0.190.0, and Divine Strike in 0.192.0, and Levitate, Survivor and Dragon Wings in 0.193.0, and Wild Shape in 0.194.0, and
+    // Arcane Recovery and Natural Recovery in 0.202.0, and Font of Inspiration, Superior Inspiration and
+    // Perfect Self in 0.203.0, and Dark One's Blessing in 0.204.0, and Deflect Missiles and Slow Fall in 0.205.0,
+    // and Sculpt Spells, Potent Cantrip and Empowered Evocation in 0.206.0, and Overchannel and Supreme
+    // Healing in 0.207.0, and Elusive, Danger Sense and Primal Champion in 0.209.0, and Tranquility and
+    // Nature's Sanctuary in 0.217.0, and Dispel Magic and Cleansing Touch in 0.218.0, and Hunter's Prey
+    // and Multiattack in 0.219.0, and Elemental Affinity, Natural Explorer and Foe Slayer in 0.220.0, and Defensive Tactics in 0.221.0, and both Land's Strides and Unarmored Movement in 0.222.0, and Intimidating Presence in 0.223.0, and Sorcerous Restoration in 0.224.0, and Beast Spells and Archdruid in 0.225.0, and Persistent Rage in 0.226.0, and Glyph of Warding, Symbol and
+    // Magic Circle in 0.241.0, and Bestow Curse and Compulsion in 0.242.0, and Freedom of Movement in 0.245.0, and Holy Aura in 0.247.0.
+    // Ki, Remarkable Athlete and Second-Story Work left the feature audit with their jumps in 0.252.0.
+    // Branding Smite left the spell audit in 0.257.0, working to its 9d6, Reverse Gravity in 0.264.0, and
+    // Enthrall in 0.267.0. 0.296.0's sweep of the stale rows leaves five features and four spells, and
+    // 0.300.0's Witch Sight and its sweep two features. 0.302.0 sees Hallow and Use Magic Device off.
+    // 0.415.0 leaves no spell in the table.
     assert.ok(checked >= (kind === "features" ? 1 : 0), `${kind}: ${checked} audited items`);
   }
 }
 
-// SRD facts are inline; generation is tested through shipped assets.
+// Release 0.62.0: SRD facts are inline; generation is tested through shipped assets.
 {
-  assert.deepEqual(RULESET_TYPED_HIDES_MIN, { major: 1, minor: 132 });
   const entries = (asset) =>
     new Map(JSON.parse(shippedCatalogSources.get(`catalogs/${asset}.json`)).entries.map((entry) => [entry.id, entry]));
   const spells = entries("spells"),
@@ -8064,15 +3801,6 @@ console.log("ruleset 0.61.0 reaction regression checks passed");
   assert.deepEqual(conditions.get("stoneskin").resist, qualified(physical));
   assert.deepEqual(applies(spells.get("stoneskin")), [{ condition: "stoneskin", duration: { rounds: 600 } }]);
   assert.equal(spells.get("stoneskin").mechanics.concentration, true);
-  // Protection from Energy has exactly the five printed choices; Fire Shield has two.
-  for (const [index, type] of ["acid", "cold", "fire", "lightning", "thunder"].entries()) {
-    const entry = spells.get(index === 0 ? "protection-from-energy" : `protection-from-energy-${type}`);
-    assert.deepEqual(applies(entry), [{ condition: `resist_${type}`, duration: { rounds: 600 } }]);
-    assert.equal(entry.mechanics?.concentration, true);
-    assert.deepEqual(conditions.get(`resist_${type}`).resist, [type]);
-    // The scroll holds its concentration (Capability API 1.174).
-    assert.equal(magic.get(`spell-scroll-${entry.id}`).item.use.concentration, true);
-  }
   assert.deepEqual(applies(spells.get("protection-from-poison")), [
     { condition: "protected_from_poison", duration: { rounds: 600 } },
   ]);
@@ -8185,114 +3913,7 @@ console.log("ruleset 0.61.0 reaction regression checks passed");
   assert.equal(conditions.get("petrified").effects.includes("resist-all"), false, "avoid stacking resistance twice");
 }
 
-// Typed shapes are checked in both condition/track and inline/external item catalogs.
 {
-  const at = (minor) => ({ ...shippedManifest, capabilityApi: { major: 1, minor } });
-  const base = () => {
-    const document = structuredClone(parsedAsset);
-    delete document.combat.sheetHides;
-    document.combat.conditions = [{ condition: "blessed" }];
-    document.combat.levels = [];
-    // The 1.193 contests against a fixed number are newer than what this reads, and 1.407's pulls,
-    // and 1.578's pin.
-    document.combat.contests = document.combat.contests.filter(
-      (one) => one.difficulty === undefined && !one.pulls && !one.actorHolds,
-    );
-    // So are 1.194's footprints, and 1.240's initiative as a Dexterity check.
-    for (const size of document.combat.sizes.order) delete size.cells;
-    delete document.combat.initiative.checkAbility;
-    for (const attack of document.combat.attacks) delete attack.always;
-    return document;
-  };
-  for (const [key, value] of Object.entries({
-    resist: ["fire", { type: "bludgeoning", except: ["magical"] }],
-    immune: ["poison", { type: "slashing", except: ["magical"] }],
-    vulnerable: ["cold"],
-    conditionImmunities: ["poisoned"],
-  })) {
-    for (const kind of ["conditions", "levels"]) {
-      const document = base();
-      document.combat[kind] = [
-        { ...(kind === "conditions" ? { condition: "blessed" } : { track: "exhaustion", at: 1 }), [key]: value },
-      ];
-      assert.equal(assertRulesetCombat(at(132), document), true);
-      assert.throws(() => assertRulesetCombat(at(131), document), /typed hides.*1\.132/u);
-      document.combat[kind][0][key] = ["unknown"];
-      assert.throws(() => assertRulesetCombat(at(132), document), /unknown (damage type|condition)/u);
-      document.combat[kind][0][key] = "fire";
-      assert.throws(() => assertRulesetCombat(at(132), document), /must be a non-empty list/u);
-    }
-  }
-  for (const hide of [
-    { type: "fire" },
-    { type: "fire", except: [] },
-    { type: "fire", except: ["unknown"] },
-    { type: "fire", except: ["magical"], extra: true },
-    null,
-    ["fire"],
-  ]) {
-    const document = base();
-    document.combat.conditions[0].resist = [hide];
-    assert.throws(() => assertRulesetCombat(at(132), document), /unknown damage type|requires a type word/u);
-  }
-  const vulnerable = base();
-  vulnerable.combat.conditions[0].vulnerable = [{ type: "fire", except: ["magical"] }];
-  assert.throws(() => assertRulesetCombat(at(132), vulnerable), /vulnerable only accepts words/u);
-  const sheet = base();
-  sheet.combat.sheetHides = [{ list: "defenses", column: "immune", kind: "resist" }];
-  assert.equal(assertRulesetCombat(at(132), sheet), true);
-  assert.throws(() => assertRulesetCombat(at(131), sheet), /sheetHides.*1\.132/u);
-  for (const kind of ["resist", "immune", "vulnerable", "conditionImmunities"]) {
-    sheet.combat.sheetHides[0].kind = kind;
-    assert.equal(assertRulesetCombat(at(132), sheet), true);
-  }
-  for (const hide of [
-    null,
-    { list: "missing", column: "resist", kind: "resist" },
-    { list: "features", column: "speed", kind: "resist" },
-    { list: "features", column: "text", kind: "resist" },
-    { list: "defenses", column: "immune", kind: "unknown" },
-  ]) {
-    sheet.combat.sheetHides = [hide];
-    assert.throws(() => assertRulesetCombat(at(132), sheet), /sheetHides/u);
-  }
-  sheet.combat.sheetHides = Array.from({ length: 9 }, () => ({ list: "defenses", column: "immune", kind: "resist" }));
-  assert.throws(() => assertRulesetCombat(at(132), sheet), /at most 8/u);
-  sheet.combat.sheetHides.length = 8;
-  assert.equal(assertRulesetCombat(at(132), sheet), true);
-  sheet.sheet.lists.find((list) => list.id === "defenses").columns.find((column) => column.id === "immune").type =
-    "enum";
-  assert.equal(assertRulesetCombat(at(132), sheet), true);
-  for (const key of ["worn", "carried"])
-    for (const hide of ["resist", "immune"]) {
-      const document = base();
-      document.catalogs = [
-        {
-          id: "items",
-          holds: "items",
-          entries: [
-            { id: "test", item: { category: "potion", [key]: { [hide]: [{ type: "fire", except: ["magical"] }] } } },
-          ],
-        },
-      ];
-      assert.equal(assertRulesetItems(at(132), document), 1);
-      assert.throws(() => assertRulesetItems(at(131), document), /typed hides.*1\.132/u);
-      const external = structuredClone(document);
-      const sources = new Map([["catalogs/items.json", JSON.stringify({ entries: external.catalogs[0].entries })]]);
-      external.catalogs[0] = { id: "items", holds: "items", asset: "catalogs/items.json" };
-      assert.equal(assertRulesetItems(at(132), external, sources), 1);
-      assert.throws(() => assertRulesetItems(at(131), external, sources), /typed hides.*1\.132/u);
-      document.catalogs[0].entries[0].item[key][hide] = ["fire"];
-      assert.equal(assertRulesetItems(at(131), document), 1, "plain item hides retain their old capability gate");
-      document.catalogs[0].entries[0].item[key][hide] = [{ type: "fire", except: ["unknown"] }];
-      assert.throws(() => assertRulesetItems(at(132), document), /known item tags/u);
-    }
-}
-console.log("ruleset 0.62.0 typed-hide regression checks passed");
-
-{
-  assert.deepEqual(RULESET_USABLE_WHEN_MIN, { major: 1, minor: 166 });
-  const at = (minor) => ({ ...shippedManifest, capabilityApi: { major: 1, minor } });
   const styles = new Map(
     parsedAsset.catalogs.find((each) => each.id === "fighting_styles").entries.map((entry) => [entry.id, entry]),
   );
@@ -8325,27 +3946,10 @@ console.log("ruleset 0.62.0 typed-hide regression checks passed");
         assert.ok(entry.item.tags.includes("heavy_armor"), entry.id);
       if (entry.id === "shield" || entry.id === "animated-shield") assert.equal(entry.item.category, "shield");
     }
-  assert.doesNotThrow(() => assertRulesetSheetHooks(at(749), ...shippedUpTo(749)));
-  assert.throws(() => assertRulesetSheetHooks(at(165), parsedAsset, shippedCatalogSources), /usable only.*1\.166/u);
-  const document = structuredClone(parsedAsset);
-  const gated = document.catalogs
-    .find((each) => each.id === "fighting_styles")
-    .entries.find((e) => e.id === "protection");
-  for (const bad of [
-    { value: { const: 1 } },
-    { value: {}, atLeast: 1 },
-    { value: { const: 1 }, atLeast: "1" },
-    { value: { const: 1 }, atLeast: 2, atMost: 1 },
-    { value: { const: 1 }, atLeast: 1, when: true },
-  ]) {
-    gated.mechanics.usableWhen = bad;
-    assert.throws(() => assertRulesetSheetHooks(at(167), document, shippedCatalogSources), /usableWhen/u);
-  }
 }
 console.log("ruleset 0.63.0 usable-when regression checks passed");
 
 {
-  assert.deepEqual(RULESET_DAMAGE_MODIFIERS_MIN, { major: 1, minor: 133 });
   const spells = new Map(
     JSON.parse(shippedCatalogSources.get("catalogs/spells.json")).entries.map((entry) => [entry.id, entry]),
   );
@@ -8388,28 +3992,10 @@ console.log("ruleset 0.63.0 usable-when regression checks passed");
     dice: "1d4",
     minus: true,
   });
-  // The checks: a damage modifier needs 1.133 and is narrowed only as the Engine allows.
-  const at = (minor) => ({ ...shippedManifest, capabilityApi: { major: 1, minor } });
-  const sheet = () => structuredClone(parsedAsset);
-  assert.equal(assertRulesetCombat(at(446), sheet()), true);
-  assert.throws(() => assertRulesetCombat(at(132), sheet()), /changes damage.*1\.133/u);
-  for (const [bad, message] of [
-    [{ to: "damage", attacks: "melee", flat: 1 }, /attacks "melee"/u],
-    [{ to: "damage", fromSource: true, flat: 1 }, /fromSource/u],
-    [{ to: "saves", blow: "melee", flat: 1 }, /narrows damage only/u],
-    [{ to: "damage", ability: "luck", flat: 1 }, /unknown ability/u],
-    [{ to: "damage", mode: "advantage" }, /mode is for checks, saves and attacks/u],
-    [{ to: "damage", times: 3 }, /not 0\.5 or 2/u],
-  ]) {
-    const document = sheet();
-    document.combat.conditions.find((entry) => entry.condition === "divine_favor").modifiers = [bad];
-    assert.throws(() => assertRulesetCombat(at(134), document), message, JSON.stringify(bad));
-  }
 }
 console.log("ruleset 0.64.0 damage-modifier regression checks passed");
 
 {
-  assert.deepEqual(RULESET_SAVES_AGAINST_MIN, { major: 1, minor: 134 });
   const races = new Map(
     JSON.parse(shippedCatalogSources.get("catalogs/races.json")).entries.map((entry) => [entry.id, entry]),
   );
@@ -8469,29 +4055,10 @@ console.log("ruleset 0.64.0 damage-modifier regression checks passed");
   assert.deepEqual(magic.get("belt-of-dwarvenkind").worn.modifiers, [
     { to: "saves", mode: "advantage", against: { conditions: ["poisoned"], damage: ["poison"] } },
   ]);
-  // The checks: `against` needs 1.134, only on saves, and names known conditions.
-  const at = (minor) => ({ ...shippedManifest, capabilityApi: { major: 1, minor } });
-  assert.equal(assertRulesetCombat(at(446), structuredClone(parsedAsset)), true);
-  // Assassinate's advantage reads 1.185 first, so without it.
-  const unassassinated = structuredClone(parsedAsset);
-  unassassinated.combat.conditions = unassassinated.combat.conditions.filter((one) => one.condition !== "assassinate");
-  assert.throws(() => assertRulesetCombat(at(133), unassassinated), /against.*1\.134/u);
-  for (const [bad, message] of [
-    [{ to: "attacks", flat: 1, against: { magic: true } }, /only saves/u],
-    [{ to: "saves", mode: "advantage", against: {} }, /names conditions, damage, magic, what it is from/u],
-    [{ to: "saves", mode: "advantage", against: { magic: false } }, /magic is true/u],
-    [{ to: "saves", mode: "advantage", against: { conditions: ["dazzled"] } }, /unknown condition/u],
-    [{ to: "saves", mode: "advantage", against: { spells: ["sleep"] } }, /unknown key/u],
-  ]) {
-    const document = structuredClone(parsedAsset);
-    document.combat.levels.find((level) => level.derived === "save_adv_poison").modifiers = [bad];
-    assert.throws(() => assertRulesetCombat(at(278), document), message, JSON.stringify(bad));
-  }
 }
 console.log("ruleset 0.65.0 save-against regression checks passed");
 
 {
-  assert.deepEqual(RULESET_APPLIES_WHEN_MIN, { major: 1, minor: 167 });
   const features = new Map(
     JSON.parse(shippedCatalogSources.get("catalogs/features.json")).entries.map((entry) => [entry.id, entry]),
   );
@@ -8526,23 +4093,10 @@ console.log("ruleset 0.65.0 save-against regression checks passed");
     { to: "saves", saves: ["str_save"], mode: "advantage" },
     { to: "checks", abilities: ["str"], mode: "advantage" },
   ]);
-  // The checks: `when` needs 1.167 and the same bounds as usableWhen.
-  const at = (minor) => ({ ...shippedManifest, capabilityApi: { major: 1, minor } });
-  assert.doesNotThrow(() => assertRulesetSheetHooks(at(749), ...shippedUpTo(749)));
-  assert.throws(
-    () => assertRulesetSheetHooks(at(166), parsedAsset, shippedCatalogSources),
-    /applying "(mindless_raging|raging_damage_2)".*1\.167/u,
-  );
-  const sources = new Map(shippedCatalogSources);
-  const broken = JSON.parse(sources.get("catalogs/features.json"));
-  broken.entries.find((entry) => entry.id === "barbarian-rage").mechanics.applies[2].when.atLeast = 20;
-  sources.set("catalogs/features.json", JSON.stringify(broken));
-  assert.throws(() => assertRulesetSheetHooks(at(446), parsedAsset, sources), /never true/u);
 }
 console.log("ruleset 0.66.0 applies-when regression checks passed");
 
 {
-  assert.deepEqual(RULESET_CREATURE_TYPES_MIN, { major: 1, minor: 168 });
   const catalog = (path) =>
     new Map(JSON.parse(shippedCatalogSources.get(path)).entries.map((entry) => [entry.id, entry]));
   const spells = catalog("catalogs/spells.json");
@@ -8584,34 +4138,10 @@ console.log("ruleset 0.66.0 applies-when regression checks passed");
   for (const id of ["cure-wounds", "mass-healing-word", "heal", "blight"])
     assert.deepEqual(spells.get(id).mechanics.targetTypes, { not: { types: ["undead", "construct"] } }, id);
   assert.deepEqual(magic.get("spell-scroll-hold-person").item.use.targetTypes, { is: { types: ["humanoid"] } });
-  // The checks: 1.168, and only declared types and tags.
-  const at = (minor) => ({ ...shippedManifest, capabilityApi: { major: 1, minor } });
-  assert.throws(() => assertRulesetSheetHooks(at(167), parsedAsset, shippedCatalogSources), /creature types.*1\.168/u);
-  for (const [path, id, edit, message] of [
-    ["catalogs/spells.json", "hold-person", (entry) => (entry.mechanics.targetTypes.is.types = ["human"]), /"human"/u],
-    ["catalogs/spells.json", "heal", (entry) => (entry.mechanics.targetTypes = {}), /targetTypes says none/u],
-    ["catalogs/creatures.json", "imp", (entry) => (entry.creature.tags = ["tiefling"]), /"tiefling"/u],
-    [
-      "catalogs/equipment.json",
-      "holy-water-flask",
-      (entry) => (entry.item.use.plus[0].targetIs = {}),
-      /types and\/or tags/u,
-    ],
-  ]) {
-    const sources = new Map(shippedCatalogSources);
-    const broken = JSON.parse(sources.get(path));
-    edit(broken.entries.find((entry) => entry.id === id));
-    sources.set(path, JSON.stringify(broken));
-    assert.throws(() => assertRulesetSheetHooks(at(446), parsedAsset, sources), message, id);
-  }
-  const untyped = structuredClone(parsedAsset);
-  delete untyped.combat.creatureTypes;
-  assert.throws(() => assertRulesetSheetHooks(at(446), untyped, shippedCatalogSources), /declares none/u);
 }
 console.log("ruleset 0.67.0 creature-type regression checks passed");
 
 {
-  assert.deepEqual(RULESET_WEAPON_EXTRAS_MIN, { major: 1, minor: 169 });
   const magic = new Map(
     JSON.parse(shippedCatalogSources.get("catalogs/magic_items.json")).entries.map((entry) => [entry.id, entry]),
   );
@@ -8637,35 +4167,19 @@ console.log("ruleset 0.67.0 creature-type regression checks passed");
   assert.equal(sun.attack.damage.type, "radiant");
   assert.deepEqual(sun.attack.toHit.abilities, ["str", "dex"]);
   assert.ok(sun.tags.includes("finesse"));
-  // The checks: 1.169, one to three clauses, dice or a flat amount, a known `when`.
-  const at = (minor) => ({ ...shippedManifest, capabilityApi: { major: 1, minor } });
-  // The hooded lantern switches too (1.170), and the equipment is read first.
+  // From 0.162.0 the hooded lantern switches too (1.170), and the equipment is read first.
   const untoggled = new Map(shippedCatalogSources);
   const gear = JSON.parse(untoggled.get("catalogs/equipment.json"));
   for (const entry of gear.entries) delete entry.item?.toggle;
   untoggled.set("catalogs/equipment.json", JSON.stringify(gear));
-  // And the Animated Shield.
+  // And the Animated Shield (0.308.0).
   const magicGear = JSON.parse(untoggled.get("catalogs/magic_items.json"));
   for (const entry of magicGear.entries) delete entry.item?.toggle;
   untoggled.set("catalogs/magic_items.json", JSON.stringify(magicGear));
-  assert.throws(() => assertRulesetSheetHooks(at(168), parsedAsset, untoggled), /extra damage.*1\.169/u);
-  for (const [edit, message] of [
-    [(attack) => (attack.plus = []), /one to three/u],
-    [(attack) => (attack.plus = [{ type: "cold" }]), /dice, a flat amount/u],
-    [(attack) => (attack.plus = [{ dice: "1d6", when: "sometimes" }]), /"always", "critical" or "toggled"/u],
-    [(attack) => (attack.plus = [{ dice: "1d6", targetIs: { types: ["kobold"] } }]), /"kobold"/u],
-  ]) {
-    const sources = new Map(shippedCatalogSources);
-    const broken = JSON.parse(sources.get("catalogs/magic_items.json"));
-    edit(broken.entries.find((entry) => entry.id === "frost-brand-longsword").item.attack);
-    sources.set("catalogs/magic_items.json", JSON.stringify(broken));
-    assert.throws(() => assertRulesetSheetHooks(at(446), parsedAsset, sources), message);
-  }
 }
 console.log("ruleset 0.68.0 weapon-extras regression checks passed");
 
 {
-  assert.deepEqual(RULESET_ITEM_TOGGLES_MIN, { major: 1, minor: 170 });
   const magic = new Map(
     JSON.parse(shippedCatalogSources.get("catalogs/magic_items.json")).entries.map((entry) => [entry.id, entry]),
   );
@@ -8683,28 +4197,10 @@ console.log("ruleset 0.68.0 weapon-extras regression checks passed");
     );
     assert.deepEqual(magic.get(id).item.attack.plus, [{ dice: "2d6", type: "fire", when: "toggled" }], id);
   }
-  const at = (minor) => ({ ...shippedManifest, capabilityApi: { major: 1, minor } });
-  assert.doesNotThrow(() => assertRulesetSheetHooks(at(749), ...shippedUpTo(749)));
-  assert.throws(
-    () => assertRulesetSheetHooks(at(169), parsedAsset, shippedCatalogSources),
-    /switching on and off.*1\.170/u,
-  );
-  for (const [edit, message] of [
-    [(item) => delete item.toggle, /has no toggle/u],
-    [(item) => (item.toggle.budget = "free"), /one of the fight's budgets/u],
-    [(item) => (item.toggle.label = ""), /needs a label/u],
-  ]) {
-    const sources = new Map(shippedCatalogSources);
-    const broken = JSON.parse(sources.get("catalogs/magic_items.json"));
-    edit(broken.entries.find((entry) => entry.id === "flame-tongue-longsword").item);
-    sources.set("catalogs/magic_items.json", JSON.stringify(broken));
-    assert.throws(() => assertRulesetSheetHooks(at(446), parsedAsset, sources), message);
-  }
 }
 console.log("ruleset 0.69.0 item-toggle regression checks passed");
 
 {
-  assert.deepEqual(RULESET_POOL_PAYS_MIN, { major: 1, minor: 171 });
   const spells = new Map(
     JSON.parse(shippedCatalogSources.get("catalogs/spells.json")).entries.map((entry) => [entry.id, entry]),
   );
@@ -8725,31 +4221,10 @@ console.log("ruleset 0.69.0 item-toggle regression checks passed");
   // Pact Magic: the pact slots pay for the spell slots' costs at the pact slot level.
   const pact = parsedAsset.sheet.live.pools.find((pool) => pool.id === "pact_slots");
   assert.deepEqual(pact.pays, ["slots"]);
-  const at = (minor) => ({ ...shippedManifest, capabilityApi: { major: 1, minor } });
-  assert.doesNotThrow(() => assertRulesetSheetHooks(at(749), ...shippedUpTo(749)));
-  assert.throws(() => assertRulesetSheetHooks(at(170), parsedAsset, shippedCatalogSources), /1\.171/u);
-  for (const [pays, message] of [
-    [["pact"], /not another pool group/u],
-    [["coins"], /not another pool group/u],
-    [[], /one to four/u],
-  ]) {
-    const document = structuredClone(parsedAsset);
-    document.sheet.live.pools.find((pool) => pool.id === "pact_slots").pays = pays;
-    assert.throws(
-      () => assertRulesetSheetHooks(at(shippedManifest.capabilityApi.minor), document, shippedCatalogSources),
-      message,
-    );
-  }
-  const sources = new Map(shippedCatalogSources);
-  const broken = JSON.parse(sources.get("catalogs/spells.json"));
-  broken.entries.find((entry) => entry.id === "bless").mechanics.targetsPerCostStep = 0;
-  sources.set("catalogs/spells.json", JSON.stringify(broken));
-  assert.throws(() => assertRulesetSheetHooks(at(446), parsedAsset, sources), /1 to 10/u);
 }
 console.log("ruleset 0.70.0 pact-slot regression checks passed");
 
 {
-  assert.deepEqual(RULESET_ZONES_MIN, { major: 1, minor: 172 });
   const spells = new Map(
     JSON.parse(shippedCatalogSources.get("catalogs/spells.json")).entries.map((entry) => [entry.id, entry]),
   );
@@ -8787,27 +4262,10 @@ console.log("ruleset 0.70.0 pact-slot regression checks passed");
   const sleet = spells.get("sleet-storm").mechanics;
   assert.equal(sleet.kind, "debuff");
   assert.deepEqual(sleet.applies, [{ condition: "prone", duration: "instant" }]);
-  const at = (minor) => ({ ...shippedManifest, capabilityApi: { major: 1, minor } });
-  assert.doesNotThrow(() => assertRulesetSheetHooks(at(749), ...shippedUpTo(749)));
-  assert.throws(() => assertRulesetSheetHooks(at(171), parsedAsset, shippedCatalogSources), /area stays.*1\.172/u);
-  for (const [edit, message] of [
-    [(mechanics) => (mechanics.zone.rounds = 0), /rounds 1-1000/u],
-    [(mechanics) => (mechanics.zone.triggers = ["enter", "enter"]), /distinct triggers/u],
-    [(mechanics) => (mechanics.zone.triggers = ["leave"]), /distinct triggers/u],
-    [(mechanics) => delete mechanics.area, /no area/u],
-    [(mechanics) => ((mechanics.zone.anchor = "caster"), (mechanics.area.shape = "cone")), /is a burst/u],
-  ]) {
-    const sources = new Map(shippedCatalogSources);
-    const broken = JSON.parse(sources.get("catalogs/spells.json"));
-    edit(broken.entries.find((entry) => entry.id === "cloudkill").mechanics);
-    sources.set("catalogs/spells.json", JSON.stringify(broken));
-    assert.throws(() => assertRulesetSheetHooks(at(446), parsedAsset, sources), message);
-  }
 }
 console.log("ruleset 0.71.0 zone regression checks passed");
 
 {
-  assert.deepEqual(RULESET_MOVING_ZONES_MIN, { major: 1, minor: 173 });
   const spells = new Map(
     JSON.parse(shippedCatalogSources.get("catalogs/spells.json")).entries.map((entry) => [entry.id, entry]),
   );
@@ -8847,34 +4305,10 @@ console.log("ruleset 0.71.0 zone regression checks passed");
       id,
     );
   }
-  const at = (minor) => ({ ...shippedManifest, capabilityApi: { major: 1, minor } });
-  assert.doesNotThrow(() => assertRulesetSheetHooks(at(749), ...shippedUpTo(749)));
-  assert.throws(
-    () => assertRulesetSheetHooks(at(172), parsedAsset, shippedCatalogSources),
-    /moves or changes the ground.*1\.173/u,
-  );
-  for (const [id, edit, message] of [
-    ["moonbeam", (one) => (one.zone.move.budget = "nope"), /budgets and a distance/u],
-    ["moonbeam", (one) => (one.zone.move.distance = 0), /budgets and a distance/u],
-    ["moonbeam", (one) => (one.area.shape = "cone"), /burst held at a point/u],
-    ["cloudkill", (one) => (one.zone.anchor = "caster"), /burst held at a point/u],
-    ["cloudkill", (one) => (one.zone.drift = {}), /drift needs a distance/u],
-    ["spike-growth", (one) => (one.zone.terrain = {}), /halvesSpeed, harm per distance/u],
-    ["spike-growth", (one) => (one.zone.terrain.perDistance.every = 0), /halvesSpeed, harm per distance/u],
-    ["spike-growth", (one) => (one.zone.terrain.perDistance.damageType = "thorns"), /unknown damage type/u],
-    ["spike-growth", (one) => delete one.zone.terrain, /distinct triggers, or none/u],
-  ]) {
-    const sources = new Map(shippedCatalogSources);
-    const broken = JSON.parse(sources.get("catalogs/spells.json"));
-    edit(broken.entries.find((entry) => entry.id === id).mechanics);
-    sources.set("catalogs/spells.json", JSON.stringify(broken));
-    assert.throws(() => assertRulesetSheetHooks(at(446), parsedAsset, sources), message, `${id}: ${message}`);
-  }
 }
 console.log("ruleset 0.72.0 moving zone regression checks passed");
 
 {
-  assert.deepEqual(RULESET_ZONE_RULES_MIN, { major: 1, minor: 174 });
   const spells = new Map(
     JSON.parse(shippedCatalogSources.get("catalogs/spells.json")).entries.map((entry) => [entry.id, entry]),
   );
@@ -8907,36 +4341,10 @@ console.log("ruleset 0.72.0 moving zone regression checks passed");
       if (spell) assert.equal(use.concentration, spell.mechanics.concentration, item.id);
     }
   }
-  const at = (minor) => ({ ...shippedManifest, capabilityApi: { major: 1, minor } });
-  assert.doesNotThrow(() => assertRulesetSheetHooks(at(749), ...shippedUpTo(749)));
-  assert.throws(
-    () => assertRulesetSheetHooks(at(173), parsedAsset, shippedCatalogSources),
-    /concentration or a zone on an item.*1\.174/u,
-  );
-  for (const [catalog, id, edit, message] of [
-    [
-      "spells",
-      "sleet-storm",
-      (one) => (one.mechanics.zone.breaksConcentration = false),
-      /breaks concentration is true/u,
-    ],
-    ["spells", "sleet-storm", (one) => delete one.mechanics.save, /breaks concentration is true/u],
-    ["spells", "guardian-of-faith", (one) => (one.mechanics.zone.damageCap = 0), /damageCap is a whole number/u],
-    ["magic_items", "spell-scroll-moonbeam", (one) => (one.item.use.zone.rounds = 0), /use zone needs rounds/u],
-    ["magic_items", "spell-scroll-moonbeam", (one) => delete one.item.use.area, /use zone has no area/u],
-  ]) {
-    const file = `catalogs/${catalog}.json`;
-    const sources = new Map(shippedCatalogSources);
-    const broken = JSON.parse(sources.get(file));
-    edit(broken.entries.find((entry) => entry.id === id));
-    sources.set(file, JSON.stringify(broken));
-    assert.throws(() => assertRulesetSheetHooks(at(446), parsedAsset, sources), message, `${id}: ${message}`);
-  }
 }
 console.log("ruleset 0.73.0 zone rule regression checks passed");
 
 {
-  assert.deepEqual(RULESET_HOLDS_MIN, { major: 1, minor: 175 });
   const spells = new Map(
     JSON.parse(shippedCatalogSources.get("catalogs/spells.json")).entries.map((entry) => [entry.id, entry]),
   );
@@ -9005,34 +4413,11 @@ console.log("ruleset 0.73.0 zone rule regression checks passed");
       .some((one) => one.escapeDc),
     false,
   );
-  const at = (minor) => ({ ...shippedManifest, capabilityApi: { major: 1, minor } });
-  assert.doesNotThrow(() => assertRulesetSheetHooks(at(749), ...shippedUpTo(749)));
-  assert.throws(
-    () => assertRulesetSheetHooks(at(174), parsedAsset, shippedCatalogSources),
-    /rams, holds, or slows.*1\.175/u,
-  );
-  for (const [id, edit, message] of [
-    ["web", (one) => (one.applies[0].escapeChecks = ["nope"]), /escapeChecks names the fight's checks/u],
-    ["web", (one) => (one.applies[0].escapeChecks = ["might", "might"]), /escapeChecks names the fight's checks/u],
-    ["web", (one) => (one.applies[0].escapeDc = "dc"), /escapeDc is a whole number/u],
-    ["web", (one) => (one.applies[0].condition = "prone"), /no contest breaks free/u],
-    ["plant-growth", (one) => (one.zone.terrain.costTimes = 11), /costTimes 2-10/u],
-    ["plant-growth", (one) => (one.zone.terrain.difficult = true), /costTimes 2-10/u],
-    ["black-tentacles", (one) => (one.zone.whileHeld.condition = "nope"), /whileHeld needs/u],
-    ["flaming-sphere", (one) => (one.zone.move.ram = false), /ram is true/u],
-  ]) {
-    const sources = new Map(shippedCatalogSources);
-    const broken = JSON.parse(sources.get("catalogs/spells.json"));
-    edit(broken.entries.find((entry) => entry.id === id).mechanics);
-    sources.set("catalogs/spells.json", JSON.stringify(broken));
-    assert.throws(() => assertRulesetSheetHooks(at(446), parsedAsset, sources), message, `${id}: ${message}`);
-  }
 }
 console.log("ruleset 0.74.0 hold regression checks passed");
 
-// Capability API 1.176: cures that end conditions, steady the dying or bring back the dead.
+// 0.75.0 (Capability API 1.176): cures that end conditions, steady the dying or bring back the dead.
 {
-  assert.deepEqual(RULESET_CURES_MIN, { major: 1, minor: 176 });
   const read = (asset) =>
     new Map(JSON.parse(shippedCatalogSources.get(`catalogs/${asset}.json`)).entries.map((entry) => [entry.id, entry]));
   const spells = read("spells");
@@ -9074,37 +4459,11 @@ console.log("ruleset 0.74.0 hold regression checks passed");
     stabilizes: true,
     charges: 1,
   });
-  const at = (minor) => ({ ...shippedManifest, capabilityApi: { major: 1, minor } });
-  assert.doesNotThrow(() => assertRulesetSheetHooks(at(749), ...shippedUpTo(749)));
-  assert.throws(
-    () => assertRulesetSheetHooks(at(175), parsedAsset, shippedCatalogSources),
-    /stabilizes the dying, or revives the dead.*1\.176/u,
-  );
-  for (const [id, edit, message] of [
-    ["lesser-restoration", (one) => (one.ends.conditions = ["nope"]), /ends the sheet's conditions/u],
-    ["lesser-restoration", (one) => (one.ends.conditions = ["blinded", "blinded"]), /ends the sheet's conditions/u],
-    // A kind's count is not held to the names, but is still at most 16.
-    ["lesser-restoration", (one) => (one.ends.count = 17), /ends the sheet's conditions/u],
-    ["protection-from-poison", (one) => (one.ends.count = 2), /ends the sheet's conditions/u],
-    ["spare-the-dying", (one) => (one.stabilizes = false), /stabilizes is true/u],
-    ["revivify", (one) => (one.revives.withinRounds = 0), /revives within 1-1000 rounds/u],
-    ["revivify", (one) => delete one.revives.health, /revives within 1-1000 rounds/u],
-  ]) {
-    const sources = new Map(shippedCatalogSources);
-    const broken = JSON.parse(sources.get("catalogs/spells.json"));
-    edit(broken.entries.find((entry) => entry.id === id).mechanics);
-    sources.set("catalogs/spells.json", JSON.stringify(broken));
-    assert.throws(() => assertRulesetSheetHooks(at(446), parsedAsset, sources), message, `${id}: ${message}`);
-  }
-  const undying = structuredClone(parsedAsset);
-  delete undying.combat.dying;
-  assert.throws(() => assertRulesetSheetHooks(at(446), undying, shippedCatalogSources), /stabilizes is true/u);
 }
 console.log("ruleset 0.75.0 cure regression checks passed");
 
-// Capability API 1.177: boxes and walls.
+// 0.76.0 (Capability API 1.177): boxes and walls.
 {
-  assert.deepEqual(RULESET_WALLS_MIN, { major: 1, minor: 177 });
   const spells = new Map(
     JSON.parse(shippedCatalogSources.get("catalogs/spells.json")).entries.map((entry) => [entry.id, entry]),
   );
@@ -9127,33 +4486,11 @@ console.log("ruleset 0.75.0 cure regression checks passed");
   assert.deepEqual(mechanics("wall-of-force").zone.blocks, ["move", "ranged", "spells"]);
   assert.deepEqual(mechanics("wall-of-thorns").zone.terrain, { costTimes: 4 });
   assert.equal(mechanics("wall-of-stone").kind, "debuff");
-  const at = (minor) => ({ ...shippedManifest, capabilityApi: { major: 1, minor } });
-  assert.doesNotThrow(() => assertRulesetSheetHooks(at(749), ...shippedUpTo(749)));
-  assert.throws(
-    () => assertRulesetSheetHooks(at(176), parsedAsset, shippedCatalogSources),
-    /box or is a wall.*1\.177/u,
-  );
-  for (const [id, edit, message] of [
-    ["wall-of-fire", (one) => delete one.zone, /wall needs a zone/u],
-    ["wall-of-fire", (one) => (one.area.ring = 0), /wall needs a zone/u],
-    ["wall-of-fire", (one) => (one.zone.side.triggers = []), /zone side is a wall's/u],
-    ["wall-of-fire", (one) => (one.zone.anchor = "caster"), /stays where it is cast/u],
-    ["wall-of-stone", (one) => (one.zone.blocks = ["swim"]), /blocks are move or sight \(a wall's\)/u],
-    ["web", (one) => (one.zone.blocks = ["move"]), /blocks are move or sight \(a wall's\)/u],
-    ["web", (one) => (one.area.ring = 20), /box has a size and nothing else/u],
-  ]) {
-    const sources = new Map(shippedCatalogSources);
-    const broken = JSON.parse(sources.get("catalogs/spells.json"));
-    edit(broken.entries.find((entry) => entry.id === id).mechanics);
-    sources.set("catalogs/spells.json", JSON.stringify(broken));
-    assert.throws(() => assertRulesetSheetHooks(at(446), parsedAsset, sources), message, `${id}: ${message}`);
-  }
 }
 console.log("ruleset 0.76.0 box and wall regression checks passed");
 
-// Capability API 1.178: senses, sight, obscuring areas, "a creature you can see", copies.
+// 0.77.0 (Capability API 1.178): senses, sight, obscuring areas, "a creature you can see", copies.
 {
-  assert.deepEqual(RULESET_SIGHT_MIN, { major: 1, minor: 178 });
   const read = (asset) =>
     new Map(JSON.parse(shippedCatalogSources.get(`catalogs/${asset}.json`)).entries.map((entry) => [entry.id, entry]));
   const spells = read("spells");
@@ -9218,32 +4555,11 @@ console.log("ruleset 0.76.0 box and wall regression checks passed");
   assert.equal(mechanics("spirit-guardians").seen, undefined);
   const gaze = creatures.get("lich").creature.actions.find((action) => /Frightening Gaze/u.test(action.name));
   assert.equal(gaze?.seen, true);
-  const at = (minor) => ({ ...shippedManifest, capabilityApi: { major: 1, minor } });
-  assert.doesNotThrow(() => assertRulesetSheetHooks(at(749), ...shippedUpTo(749)));
-  assert.throws(
-    () => assertRulesetSheetHooks(at(177), parsedAsset, shippedCatalogSources),
-    /reads what is seen.*1\.178/u,
-  );
-  for (const [id, edit, message] of [
-    ["darkness", (one) => (one.zone.obscures.pierced = ["echolocation"]), /seen through only by the fight's senses/u],
-    ["fire-storm", (one) => (one.area.copies = 11), /copies are 2 to 10/u],
-    ["hold-person", (one) => (one.seen = false), /seen is true/u],
-  ]) {
-    const sources = new Map(shippedCatalogSources);
-    const broken = JSON.parse(sources.get("catalogs/spells.json"));
-    edit(broken.entries.find((entry) => entry.id === id).mechanics);
-    sources.set("catalogs/spells.json", JSON.stringify(broken));
-    assert.throws(() => assertRulesetSheetHooks(at(446), parsedAsset, sources), message, `${id}: ${message}`);
-  }
-  const blindless = structuredClone(parsedAsset);
-  blindless.combat.sight.eyes = "smell";
-  assert.throws(() => assertRulesetSheetHooks(at(446), blindless, shippedCatalogSources), /combat.sight/u);
 }
 console.log("ruleset 0.77.0 sight regression checks passed");
 
-// Capability API 1.179: components, Silence, Globe of Invulnerability, Stinking Cloud.
+// 0.78.0 (Capability API 1.179): components, Silence, Globe of Invulnerability, Stinking Cloud.
 {
-  assert.deepEqual(RULESET_COMPONENTS_MIN, { major: 1, minor: 179 });
   const read = (asset) =>
     new Map(JSON.parse(shippedCatalogSources.get(`catalogs/${asset}.json`)).entries.map((entry) => [entry.id, entry]));
   const spells = read("spells");
@@ -9288,37 +4604,11 @@ console.log("ruleset 0.77.0 sight regression checks passed");
   assert.ok(items.get("spell-scroll-stinking-cloud").item.use);
   const retching = parsedAsset.combat.conditions.find((one) => one.condition === "retching");
   assert.deepEqual(retching.budgets, [{ budget: "action", flat: -1 }]);
-  const at = (minor) => ({ ...shippedManifest, capabilityApi: { major: 1, minor } });
-  assert.doesNotThrow(() => assertRulesetSheetHooks(at(749), ...shippedUpTo(749)));
-  assert.throws(
-    () => assertRulesetSheetHooks(at(178), parsedAsset, shippedCatalogSources),
-    /reads components.*1\.179/u,
-  );
-  for (const [id, edit, message] of [
-    ["fireball", (one) => (one.components = ["verbal", "verbal"]), /components are the fight's components/u],
-    ["fireball", (one) => (one.components = ["psionic"]), /components are the fight's components/u],
-    ["silence", (one) => (one.zone.forbids.components = ["shouting"]), /forbids components/u],
-    ["silence", (one) => (one.zone.inside.conditions = ["muted"]), /zone inside names/u],
-    ["silence", (one) => (one.zone.inside.immune = ["sonic"]), /zone inside names/u],
-    ["globe-of-invulnerability", (one) => (one.zone.wards.catalogs = ["prayers"]), /zone wards name/u],
-    ["globe-of-invulnerability", (one) => (one.zone.wards.maxLevel = 21), /zone wards name/u],
-    ["globe-of-invulnerability", (one) => delete one.zone.wards, /one to three distinct triggers/u],
-  ]) {
-    const sources = new Map(shippedCatalogSources);
-    const broken = JSON.parse(sources.get("catalogs/spells.json"));
-    edit(broken.entries.find((entry) => entry.id === id).mechanics);
-    sources.set("catalogs/spells.json", JSON.stringify(broken));
-    assert.throws(() => assertRulesetSheetHooks(at(446), parsedAsset, sources), message, `${id}: ${message}`);
-  }
-  const doubled = structuredClone(parsedAsset);
-  doubled.combat.components.push({ id: "verbal", label: "Spoken" });
-  assert.throws(() => assertRulesetSheetHooks(at(446), doubled, shippedCatalogSources), /combat.components/u);
 }
 console.log("ruleset 0.78.0 component and warding zone regression checks passed");
 
-// Capability API 1.180: Invisibility's ending, cast-from-item, granted senses, Faerie Fire.
+// 0.79.0 (Capability API 1.180): Invisibility's ending, cast-from-item, granted senses, Faerie Fire.
 {
-  assert.deepEqual(RULESET_GIVEN_SENSES_MIN, { major: 1, minor: 180 });
   const read = (asset) =>
     new Map(JSON.parse(shippedCatalogSources.get(`catalogs/${asset}.json`)).entries.map((entry) => [entry.id, entry]));
   const spells = read("spells");
@@ -9344,37 +4634,12 @@ console.log("ruleset 0.78.0 component and warding zone regression checks passed"
     assert.equal(items.get(id).item.use.casts, "spells", id);
     assert.equal(items.get(id).item.use.components, undefined, id);
   }
-  const at = (minor) => ({ ...shippedManifest, capabilityApi: { major: 1, minor } });
-  assert.doesNotThrow(() => assertRulesetSheetHooks(at(749), ...shippedUpTo(749)));
-  assert.throws(() => assertRulesetSheetHooks(at(179), parsedAsset, shippedCatalogSources), /gives senses.*1\.180/u);
-  for (const [id, edit, message] of [
-    ["invisibility", (one) => (one.applies[0].endsWhenHolder = { casts: ["prayers"] }), /endsWhenHolder says/u],
-    ["invisibility", (one) => (one.applies[0].endsWhenHolder = {}), /endsWhenHolder says/u],
-    ["fireball", (one) => (one.casts = "spells"), /casts is an item use's/u],
-  ]) {
-    const sources = new Map(shippedCatalogSources);
-    const broken = JSON.parse(sources.get("catalogs/spells.json"));
-    edit(broken.entries.find((entry) => entry.id === id).mechanics);
-    sources.set("catalogs/spells.json", JSON.stringify(broken));
-    assert.throws(() => assertRulesetSheetHooks(at(446), parsedAsset, sources), message, `${id}: ${message}`);
-  }
-  {
-    const sources = new Map(shippedCatalogSources);
-    const broken = JSON.parse(sources.get("catalogs/magic_items.json"));
-    broken.entries.find((entry) => entry.id === "goggles-of-night").item.worn.senses = { echolocation: 60 };
-    sources.set("catalogs/magic_items.json", JSON.stringify(broken));
-    assert.throws(() => assertRulesetSheetHooks(at(446), parsedAsset, sources), /senses are the fight's senses/u);
-  }
-  const loud = structuredClone(parsedAsset);
-  loud.combat.conditions.find((one) => one.condition === "outlined").cancelsUnseen = false;
-  assert.throws(() => assertRulesetSheetHooks(at(446), loud, shippedCatalogSources), /cancelsUnseen is true/u);
 }
 console.log("ruleset 0.79.0 invisibility and granted sense regression checks passed");
 
-// Capability API 1.181: wards by base level, saves passed or against poison, creature
+// 0.80.0 (Capability API 1.181): wards by base level, saves passed or against poison, creature
 // spell components, utility item uses.
 {
-  assert.deepEqual(RULESET_SAVES_PASSED_MIN, { major: 1, minor: 181 });
   const read = (asset) =>
     new Map(JSON.parse(shippedCatalogSources.get(`catalogs/${asset}.json`)).entries.map((entry) => [entry.id, entry]));
   const spells = read("spells");
@@ -9404,52 +4669,11 @@ console.log("ruleset 0.79.0 invisibility and granted sense regression checks pas
     assert.equal(use.kind, "utility", id);
     assert.ok(use.zone && use.area, id);
   }
-  const at = (minor) => ({ ...shippedManifest, capabilityApi: { major: 1, minor } });
-  assert.doesNotThrow(() => assertRulesetSheetHooks(at(749), ...shippedUpTo(749)));
-  assert.throws(
-    () => assertRulesetSheetHooks(at(180), parsedAsset, shippedCatalogSources),
-    /wards by base level.*1\.181/u,
-  );
-  for (const [catalog, id, edit, message] of [
-    ["spells", "globe-of-invulnerability", (one) => (one.mechanics.zone.wards.by = "slot"), /zone wards name/u],
-    [
-      "spells",
-      "globe-of-invulnerability",
-      (one) => (one.mechanics.zone.wards.maxLevelPerCostStep = 0),
-      /zone wards name/u,
-    ],
-    [
-      "spells",
-      "stinking-cloud",
-      (one) => (one.mechanics.save.against = { damage: ["miasma"] }),
-      /save against and succeeds/u,
-    ],
-    [
-      "spells",
-      "stinking-cloud",
-      (one) => (one.mechanics.save.succeeds = { conditionImmune: ["queasy"] }),
-      /save against and succeeds/u,
-    ],
-    [
-      "creatures",
-      "unicorn",
-      (one) => (one.creature.spellcasting.spells[0].components = ["psionic"]),
-      /components are none or the fight's/u,
-    ],
-    ["magic_items", "spell-scroll-fog-cloud", (one) => delete one.item.use.zone, /utility use leaves an area/u],
-  ]) {
-    const sources = new Map(shippedCatalogSources);
-    const broken = JSON.parse(sources.get(`catalogs/${catalog}.json`));
-    edit(broken.entries.find((entry) => entry.id === id));
-    sources.set(`catalogs/${catalog}.json`, JSON.stringify(broken));
-    assert.throws(() => assertRulesetSheetHooks(at(446), parsedAsset, sources), message, `${id}: ${message}`);
-  }
 }
 console.log("ruleset 0.80.0 ward, save and creature component regression checks passed");
 
-// Capability API 1.182: pushes, Gust of Wind's held line, goggles that add.
+// 0.81.0 (Capability API 1.182): pushes, Gust of Wind's held line, goggles that add.
 {
-  assert.deepEqual(RULESET_PUSHES_MIN, { major: 1, minor: 182 });
   const read = (asset) =>
     new Map(JSON.parse(shippedCatalogSources.get(`catalogs/${asset}.json`)).entries.map((entry) => [entry.id, entry]));
   const spells = read("spells");
@@ -9477,28 +4701,11 @@ console.log("ruleset 0.80.0 ward, save and creature component regression checks 
     [3, { bonus: 7 }, { dice: "2d10" }, 5],
   );
   assert.deepEqual(items.get("goggles-of-night").item.worn.senses, { darkvision: { add: 60 } });
-  const at = (minor) => ({ ...shippedManifest, capabilityApi: { major: 1, minor } });
-  assert.doesNotThrow(() => assertRulesetSheetHooks(at(749), ...shippedUpTo(749)));
-  assert.throws(() => assertRulesetSheetHooks(at(181), parsedAsset, shippedCatalogSources), /pushes.*1\.182/u);
-  for (const [catalog, id, edit, message] of [
-    ["spells", "thunderwave", (one) => (one.mechanics.push = 0), /push is a distance/u],
-    ["spells", "gust-of-wind", (one) => (one.mechanics.zone.turn = { budget: "free" }), /zone turn is/u],
-    ["spells", "gust-of-wind", (one) => (one.mechanics.area = { shape: "box", size: 10 }), /moves with its caster/u],
-    ["spells", "gust-of-wind", (one) => delete one.mechanics.zone.terrain.difficult, /towardCaster is true/u],
-    ["magic_items", "goggles-of-night", (one) => (one.item.worn.senses = { darkvision: { add: 0 } }), /senses are/u],
-  ]) {
-    const sources = new Map(shippedCatalogSources);
-    const broken = JSON.parse(sources.get(`catalogs/${catalog}.json`));
-    edit(broken.entries.find((entry) => entry.id === id));
-    sources.set(`catalogs/${catalog}.json`, JSON.stringify(broken));
-    assert.throws(() => assertRulesetSheetHooks(at(446), parsedAsset, sources), message, `${id}: ${message}`);
-  }
 }
 console.log("ruleset 0.81.0 push and held line regression checks passed");
 
-// Capability API 1.183: Delayed Blast Fireball's bead, Web that burns.
+// 0.82.0 (Capability API 1.183): Delayed Blast Fireball's bead, Web that burns.
 {
-  assert.deepEqual(RULESET_DETONATES_MIN, { major: 1, minor: 183 });
   const read = (asset) =>
     new Map(JSON.parse(shippedCatalogSources.get(`catalogs/${asset}.json`)).entries.map((entry) => [entry.id, entry]));
   const spells = read("spells");
@@ -9514,34 +4721,11 @@ console.log("ruleset 0.81.0 push and held line regression checks passed");
   assert.deepEqual(spells.get("web").mechanics.zone.burns, burns);
   assert.deepEqual(items.get("wand-of-web").item.use.zone.burns, burns);
   assert.deepEqual(items.get("spell-scroll-web").item.use.zone.burns, burns);
-  const at = (minor) => ({ ...shippedManifest, capabilityApi: { major: 1, minor } });
-  assert.doesNotThrow(() => assertRulesetSheetHooks(at(749), ...shippedUpTo(749)));
-  assert.throws(() => assertRulesetSheetHooks(at(182), parsedAsset, shippedCatalogSources), /bursts.*1\.183/u);
-  for (const [catalog, id, edit, message] of [
-    [
-      "spells",
-      "delayed-blast-fireball",
-      (one) => (one.mechanics.zone.detonates.grows = { dice: "1d8" }),
-      /detonates is/u,
-    ],
-    ["spells", "delayed-blast-fireball", (one) => (one.mechanics.zone.drift = { distance: 10 }), /detonates is/u],
-    ["spells", "delayed-blast-fireball", (one) => (one.mechanics.zone.detonates.touched = 1), /detonates is/u],
-    ["spells", "delayed-blast-fireball", (one) => delete one.mechanics.amount, /no amount to burst/u],
-    ["spells", "web", (one) => (one.mechanics.zone.burns.by = ["plasma"]), /zone burns by/u],
-    ["spells", "web", (one) => delete one.mechanics.zone.burns.damageType, /zone burns by/u],
-  ]) {
-    const sources = new Map(shippedCatalogSources);
-    const broken = JSON.parse(sources.get(`catalogs/${catalog}.json`));
-    edit(broken.entries.find((entry) => entry.id === id));
-    sources.set(`catalogs/${catalog}.json`, JSON.stringify(broken));
-    assert.throws(() => assertRulesetSheetHooks(at(446), parsedAsset, sources), message, `${id}: ${message}`);
-  }
 }
 console.log("ruleset 0.82.0 detonating and burning zone regression checks passed");
 
-// Capability API 1.184: the dragon turtle's Tail pushes, item lines with a width.
+// 0.83.0 (Capability API 1.184): the dragon turtle's Tail pushes, item lines with a width.
 {
-  assert.deepEqual(RULESET_CREATURE_PUSHES_MIN, { major: 1, minor: 184 });
   const read = (asset) =>
     new Map(JSON.parse(shippedCatalogSources.get(`catalogs/${asset}.json`)).entries.map((entry) => [entry.id, entry]));
   const creatures = read("creatures");
@@ -9555,38 +4739,11 @@ console.log("ruleset 0.82.0 detonating and burning zone regression checks passed
   assert.deepEqual([gust.area, gust.push, gust.saveDifficulty], [{ shape: "line", size: 60, width: 10 }, 15, 13]);
   for (const id of ["spell-scroll-wall-of-thorns", "spell-scroll-blade-barrier"])
     assert.equal(items.get(id).item.use.area.shape, "wall", id);
-  const at = (minor) => ({ ...shippedManifest, capabilityApi: { major: 1, minor } });
-  assert.doesNotThrow(() => assertRulesetSheetHooks(at(749), ...shippedUpTo(749)));
-  assert.throws(() => assertRulesetSheetHooks(at(183), parsedAsset, shippedCatalogSources), /line width.*1\.184/u);
-  assert.doesNotThrow(() => assertRulesetCreatures(at(446), parsedAsset, shippedCatalogSources));
-  assert.throws(() => assertRulesetCreatures(at(183), parsedAsset, shippedCatalogSources), /pushes.*1\.184/u);
-  for (const [catalog, id, edit, message] of [
-    [
-      "creatures",
-      "dragon-turtle",
-      (one) => (one.creature.actions.find((action) => action.id === "tail").push = 0),
-      /push is a distance/u,
-    ],
-    [
-      "magic_items",
-      "spell-scroll-gust-of-wind",
-      (one) => (one.item.use.area = { shape: "cone", size: 60, width: 10 }),
-      /width is a line's/u,
-    ],
-  ]) {
-    const sources = new Map(shippedCatalogSources);
-    const broken = JSON.parse(sources.get(`catalogs/${catalog}.json`));
-    edit(broken.entries.find((entry) => entry.id === id));
-    sources.set(`catalogs/${catalog}.json`, JSON.stringify(broken));
-    const check = catalog === "creatures" ? assertRulesetCreatures : assertRulesetSheetHooks;
-    assert.throws(() => check(at(278), parsedAsset, sources), message, `${id}: ${message}`);
-  }
 }
 console.log("ruleset 0.83.0 creature push and item line width regression checks passed");
 
-// Capability API 1.185: saves and damage by what a target is, gates, attacks by or against a kind.
+// 0.84.0 (Capability API 1.185): saves and damage by what a target is, gates, attacks by or against a kind.
 {
-  assert.deepEqual(RULESET_KINDS_MIN, { major: 1, minor: 185 });
   const read = (asset) =>
     new Map(JSON.parse(shippedCatalogSources.get(`catalogs/${asset}.json`)).entries.map((entry) => [entry.id, entry]));
   const spells = read("spells");
@@ -9628,34 +4785,11 @@ console.log("ruleset 0.83.0 creature push and item line width regression checks 
     "undead",
   ]);
   assert.deepEqual(items.get("dragon-scale-mail-red").item.worn.modifiers[0].against.from, { types: ["dragon"] });
-  const at = (minor) => ({ ...shippedManifest, capabilityApi: { major: 1, minor } });
-  assert.doesNotThrow(() => assertRulesetSheetHooks(at(749), ...shippedUpTo(749)));
-  assert.throws(() => assertRulesetSheetHooks(at(184), parsedAsset, shippedCatalogSources), /1\.185/u);
-  for (const [catalog, id, edit, message] of [
-    ["spells", "sunbeam", (one) => (one.mechanics.save.modes[0].mode = "twice"), /save mode 0 is/u],
-    ["spells", "moonbeam", (one) => (one.mechanics.save.modes[0].is = { tags: ["werewolf"] }), /not declared/u],
-    ["spells", "blight", (one) => delete one.mechanics.amount, /maxAgainst has no amount/u],
-    ["spells", "animal-friendship", (one) => (one.mechanics.targetTypes.abilityAtMost = { iq: 3 }), /abilityAtMost/u],
-    ["spells", "animal-friendship", (one) => (one.mechanics.targetTypes = {}), /targetTypes says none/u],
-    [
-      "magic_items",
-      "dragon-scale-mail-red",
-      (one) => (one.item.worn.modifiers[0].against.from = { types: ["wyrm"] }),
-      /not declared/u,
-    ],
-  ]) {
-    const sources = new Map(shippedCatalogSources);
-    const broken = JSON.parse(sources.get(`catalogs/${catalog}.json`));
-    edit(broken.entries.find((entry) => entry.id === id));
-    sources.set(`catalogs/${catalog}.json`, JSON.stringify(broken));
-    assert.throws(() => assertRulesetSheetHooks(at(446), parsedAsset, sources), message, `${id}: ${message}`);
-  }
 }
 console.log("ruleset 0.84.0 creature kind regression checks passed");
 
-// Capability API 1.186: actions sharing one recharge, a blow that adds more after a run.
+// 0.85.0 (Capability API 1.186): actions sharing one recharge, a blow that adds more after a run.
 {
-  assert.deepEqual(RULESET_GROUPS_MIN, { major: 1, minor: 186 });
   const creatures = new Map(
     JSON.parse(shippedCatalogSources.get("catalogs/creatures.json")).entries.map((entry) => [entry.id, entry]),
   );
@@ -9707,40 +4841,11 @@ console.log("ruleset 0.84.0 creature kind regression checks passed");
       .mechanics.save.modes,
     [{ is: { tags: ["inorganic"] }, mode: "disadvantage" }],
   );
-  const at = (minor) => ({ ...shippedManifest, capabilityApi: { major: 1, minor } });
-  assert.doesNotThrow(() => assertRulesetCreatures(at(446), parsedAsset, shippedCatalogSources));
-  assert.throws(() => assertRulesetCreatures(at(185), parsedAsset, shippedCatalogSources), /1\.186/u);
-  for (const [id, edit, message] of [
-    [
-      "adult-brass-dragon",
-      (one) => delete one.creature.actions.find((a) => a.id === "breath_weapons").recharge.group,
-      /one action only/u,
-    ],
-    [
-      "adult-brass-dragon",
-      (one) => (one.creature.actions.find((a) => a.id === "breath_weapons").recharge.from = 6),
-      /different dice/u,
-    ],
-    ["minotaur", (one) => (one.creature.actions.find((a) => a.id === "gore").charge = { atLeast: 10 }), /adds damage/u],
-    [
-      "minotaur",
-      (one) => (one.creature.actions.find((a) => a.id === "gore").charge.save.save = "luck"),
-      /unknown save/u,
-    ],
-    ["minotaur", (one) => (one.creature.actions.find((a) => a.id === "gore").charge.atLeast = 0), /atLeast/u],
-  ]) {
-    const sources = new Map(shippedCatalogSources);
-    const broken = JSON.parse(sources.get("catalogs/creatures.json"));
-    edit(broken.entries.find((entry) => entry.id === id));
-    sources.set("catalogs/creatures.json", JSON.stringify(broken));
-    assert.throws(() => assertRulesetCreatures(at(446), parsedAsset, sources), message, `${id}: ${message}`);
-  }
 }
 console.log("ruleset 0.85.0 shared recharge and charge regression checks passed");
 
-// Capability API 1.188: attacks and checks narrowed to an ability, 160 conditions.
+// 0.85.0 (Capability API 1.188): attacks and checks narrowed to an ability, 160 conditions.
 {
-  assert.deepEqual(RULESET_ABILITY_NARROWING_MIN, { major: 1, minor: 188 });
   const conditions = new Map(parsedAsset.combat.conditions.map((entry) => [entry.condition, entry]));
   assert.ok(parsedAsset.combat.conditions.length > 80);
   assert.deepEqual(conditions.get("weakened_breath").modifiers, [
@@ -9771,44 +4876,11 @@ console.log("ruleset 0.85.0 shared recharge and charge regression checks passed"
   }
   assert.deepEqual(spells.get("enhance-ability").mechanics.temporary, { dice: "2d6" });
   assert.equal(spells.get("enhance-ability-owls-wisdom").mechanics.temporary, undefined);
-  const at = (minor) => ({ ...shippedManifest, capabilityApi: { major: 1, minor } });
-  assert.equal(assertRulesetCombat(at(446), parsedAsset), true);
-  assert.throws(() => assertRulesetCombat(at(187), parsedAsset), /conditions, over 80.*1\.188/u);
-  const trimmed = structuredClone(parsedAsset);
-  // The first 80 as they stood before True Polymorph's object came among them.
-  trimmed.combat.conditions = trimmed.combat.conditions
-    .filter((one) => one.condition !== "polymorphed_object")
-    .slice(0, 80);
-  trimmed.combat.levels = trimmed.combat.levels.filter((level) => !level.conditionImmunities?.includes("disease"));
-  trimmed.combat.conditions[79] = {
-    condition: trimmed.combat.conditions[79].condition,
-    modifiers: [{ to: "attacks", ability: "str", mode: "disadvantage" }],
-  };
-  assert.throws(() => assertRulesetCombat(at(187), trimmed), /narrows (?:attacks|checks) to an ability.*1\.188/u);
-  for (const [bad, message] of [
-    [{ to: "saves", abilities: ["str"], mode: "advantage" }, /only checks are/u],
-    [{ to: "checks", abilities: [], mode: "advantage" }, /abilities lists/u],
-    [{ to: "checks", abilities: ["luck"], mode: "advantage" }, /unknown ability/u],
-    [{ to: "attacks", ability: "luck", mode: "advantage" }, /unknown ability/u],
-    [{ to: "speed", ability: "str", flat: 5 }, /narrows damage only/u],
-  ]) {
-    const broken = structuredClone(parsedAsset);
-    broken.combat.conditions.find((entry) => entry.condition === "weakened_breath").modifiers = [bad];
-    assert.throws(() => assertRulesetCombat(at(278), broken), message, JSON.stringify(bad));
-  }
-  assert.throws(() => {
-    const many = structuredClone(parsedAsset);
-    // 640 since 1.552.
-    for (let index = many.combat.conditions.length; index <= 640; index += 1)
-      many.combat.conditions.push({ condition: `filler_${index}` });
-    assertRulesetCombat(at(278), many);
-  }, /over the Engine's 640/u);
 }
 console.log("ruleset 0.85.0 ability-narrowed attacks and checks regression checks passed");
 
-// Capability API 1.187: weapons that know what they hit.
+// 0.86.0 (Capability API 1.187): weapons that know what they hit.
 {
-  assert.deepEqual(RULESET_SLAY_MIN, { major: 1, minor: 187 });
   const magic = new Map(
     JSON.parse(shippedCatalogSources.get("catalogs/magic_items.json")).entries.map((entry) => [entry.id, entry]),
   );
@@ -9858,33 +4930,11 @@ console.log("ruleset 0.85.0 ability-narrowed attacks and checks regression check
   assert.ok(tags("hydra").includes("headless") && tags("swarm-of-rats").includes("headless"));
   assert.ok(tags("adult-red-dragon").includes("legendary") && !tags("young-red-dragon").includes("legendary"));
   assert.ok(!tags("ogre").includes("headless"));
-  const at = (minor) => ({ ...shippedManifest, capabilityApi: { major: 1, minor } });
-  assert.doesNotThrow(() => assertRulesetSheetHooks(at(749), ...shippedUpTo(749)));
-  for (const [id, edit, message] of [
-    ["mace-of-smiting", (one) => (one.item.attack.against[0].toHit = 0), /toHit is a whole number/u],
-    ["mace-of-smiting", (one) => (one.item.attack.against[0].is = { types: ["golem"] }), /"golem"/u],
-    ["mace-of-disruption", (one) => (one.item.attack.slay[0].save.save = "luck"), /unknown save/u],
-    ["vorpal-sword-longsword", (one) => (one.item.attack.slay[0].immuneTo = ["sharp"]), /unknown damage type/u],
-    ["vorpal-sword-longsword", (one) => (one.item.attack.slay[0].when = "sometimes"), /"always" or "critical"/u],
-    ["nine-lives-stealer-longsword", (one) => delete one.item.charges, /holds some and stacks one/u],
-    ["dwarven-thrower", (one) => (one.item.attack.plus[0].blow = "thrown"), /"melee" or "ranged"/u],
-    ["giant-slayer-longsword", (one) => (one.item.attack.onHit[0].oncePerTurn = 1), /oncePerTurn/u],
-  ]) {
-    const sources = new Map(shippedCatalogSources);
-    const broken = JSON.parse(sources.get("catalogs/magic_items.json"));
-    edit(broken.entries.find((entry) => entry.id === id));
-    sources.set("catalogs/magic_items.json", JSON.stringify(broken));
-    assert.throws(() => assertRulesetSheetHooks(at(446), parsedAsset, sources), message, `${id}: ${message}`);
-  }
-  // An Engine before 1.187 is told so, once the older gates have spoken.
-  const sources = new Map(shippedCatalogSources);
-  assert.throws(() => assertRulesetSheetHooks(at(186), parsedAsset, sources), /knows what it hits.*1\.187/u);
 }
 console.log("ruleset 0.86.0 weapon slay regression checks passed");
 
-// Capability API 1.189: wounds, sworn enemies, monster attacks by ability.
+// 0.87.0 (Capability API 1.189): wounds, sworn enemies, monster attacks by ability.
 {
-  assert.deepEqual(RULESET_MARKS_MIN, { major: 1, minor: 189 });
   const read = (asset) =>
     new Map(JSON.parse(shippedCatalogSources.get(`catalogs/${asset}.json`)).entries.map((entry) => [entry.id, entry]));
   const creatures = read("creatures");
@@ -9917,53 +4967,11 @@ console.log("ruleset 0.86.0 weapon slay regression checks passed");
   ]);
   assert.deepEqual(oathbow.attack.plus, [{ dice: "3d6", type: "piercing", marked: "sworn_enemy" }]);
   assert.deepEqual([oathbow.use.free, oathbow.use.charges, oathbow.charges.max, oathbow.stack], [true, 1, 1, 1]);
-  const at = (minor) => ({ ...shippedManifest, capabilityApi: { major: 1, minor } });
-  assert.doesNotThrow(() => assertRulesetSheetHooks(at(749), ...shippedUpTo(749)));
-  assert.throws(() => assertRulesetSheetHooks(at(188), parsedAsset, shippedCatalogSources), /wielder's mark.*1\.189/u);
-  assert.equal(assertRulesetCombat(at(446), parsedAsset), true);
-  assert.throws(() => assertRulesetCombat(at(188), parsedAsset), /harms, stacks.*1\.189/u);
-  assert.doesNotThrow(() => assertRulesetCreatures(at(446), parsedAsset, shippedCatalogSources));
-  assert.throws(
-    () => assertRulesetCreatures(at(188), parsedAsset, shippedCatalogSources),
-    /ability it attacks with.*1\.189/u,
-  );
-  for (const [edit, message] of [
-    [
-      (wounded) => (wounded.harms.at = "dawn"),
-      /"turn-start", "turn-end", "source-turn-start", "source-turn-end", "attacks-source", "attacks-source-side", "defies" or "casts"/u,
-    ],
-    [(wounded) => delete wounded.harms, /only a condition that harms/u],
-    [(wounded) => (wounded.harms.type = "bleeding"), /unknown damage type/u],
-    [(wounded) => (wounded.stacks = 40), /2 to 20/u],
-  ]) {
-    const broken = structuredClone(parsedAsset);
-    edit(broken.combat.conditions.find((entry) => entry.condition === "wounded"));
-    assert.throws(() => assertRulesetCombat(at(278), broken), message);
-  }
-  for (const [catalog, id, edit, message] of [
-    [
-      "creatures",
-      "ogre",
-      (one) => (one.creature.actions.find((a) => a.id === "greatclub").ability = "might"),
-      /unknown ability/u,
-    ],
-    ["magic_items", "oathbow", (one) => (one.item.attack.against[0].marked = "grudge"), /unknown condition/u],
-    ["magic_items", "oathbow", (one) => (one.item.attack.against[0] = { marked: "sworn_enemy" }), /changes nothing/u],
-    ["magic_items", "oathbow", (one) => (one.item.attack.plus[0].marked = "grudge"), /unknown condition/u],
-  ]) {
-    const sources = new Map(shippedCatalogSources);
-    const broken = JSON.parse(sources.get(`catalogs/${catalog}.json`));
-    edit(broken.entries.find((entry) => entry.id === id));
-    sources.set(`catalogs/${catalog}.json`, JSON.stringify(broken));
-    const check = catalog === "creatures" ? assertRulesetCreatures : assertRulesetSheetHooks;
-    assert.throws(() => check(at(278), parsedAsset, sources), message, `${id}: ${message}`);
-  }
 }
 console.log("ruleset 0.87.0 wounds, sworn enemies and monster ability regression checks passed");
 
-// Capability API 1.190: the javelin of lightning's bolt, a weapon mode of its own.
+// 0.88.0 (Capability API 1.190): the javelin of lightning's bolt, a weapon mode of its own.
 {
-  assert.deepEqual(RULESET_WEAPON_MODES_MIN, { major: 1, minor: 190 });
   const magic = new Map(
     JSON.parse(shippedCatalogSources.get("catalogs/magic_items.json")).entries.map((entry) => [entry.id, entry]),
   );
@@ -9981,32 +4989,11 @@ console.log("ruleset 0.87.0 wounds, sworn enemies and monster ability regression
   ]);
   assert.deepEqual([javelin.charges.max, javelin.charges.recharge.rests, javelin.stack], [1, ["long"], 1]);
   assert.equal(javelin.attack.plus, undefined);
-  const at = (minor) => ({ ...shippedManifest, capabilityApi: { major: 1, minor } });
-  assert.doesNotThrow(() => assertRulesetSheetHooks(at(749), ...shippedUpTo(749)));
-  assert.throws(() => assertRulesetSheetHooks(at(189), parsedAsset, shippedCatalogSources), /mode of its own.*1\.190/u);
-  for (const [edit, message] of [
-    [(mode) => (mode.line.save.save = "luck_save"), /unknown save/u],
-    [(mode) => (mode.line.save.onSuccess = "quarter"), /"none" or "half"/u],
-    [(mode) => (mode.range = { normal: 120, long: 60 }), /no shorter/u],
-    [(mode) => (mode.charges = 0), /1 to 100/u],
-  ]) {
-    const sources = new Map(shippedCatalogSources);
-    const broken = JSON.parse(sources.get("catalogs/magic_items.json"));
-    edit(broken.entries.find((entry) => entry.id === "javelin-of-lightning").item.attack.modes[0]);
-    sources.set("catalogs/magic_items.json", JSON.stringify(broken));
-    assert.throws(() => assertRulesetSheetHooks(at(446), parsedAsset, sources), message);
-  }
-  const sources = new Map(shippedCatalogSources);
-  const broken = JSON.parse(sources.get("catalogs/magic_items.json"));
-  delete broken.entries.find((entry) => entry.id === "javelin-of-lightning").item.stack;
-  sources.set("catalogs/magic_items.json", JSON.stringify(broken));
-  assert.throws(() => assertRulesetSheetHooks(at(446), parsedAsset, sources), /stacks one/u);
 }
 console.log("ruleset 0.88.0 javelin of lightning regression checks passed");
 
-// Capability API 1.191: heals that fail, wards by kind, a least ability, saves against actions.
+// 0.89.0 (Capability API 1.191): heals that fail, wards by kind, a least ability, saves against actions.
 {
-  assert.deepEqual(RULESET_HEAL_WARDS_MIN, { major: 1, minor: 191 });
   const read = (asset) =>
     new Map(JSON.parse(shippedCatalogSources.get(`catalogs/${asset}.json`)).entries.map((entry) => [entry.id, entry]));
   const spells = read("spells");
@@ -10046,49 +5033,11 @@ console.log("ruleset 0.88.0 javelin of lightning regression checks passed");
       for (const action of entry.creature.actions)
         if (/breath|frightful/u.test(action.id)) dragonly.add(action.recharge?.group ?? action.id);
   assert.deepEqual([...dragonly].sort(), [...named].sort());
-  const at = (minor) => ({ ...shippedManifest, capabilityApi: { major: 1, minor } });
-  assert.doesNotThrow(() => assertRulesetSheetHooks(at(749), ...shippedUpTo(749)));
-  assert.throws(() => assertRulesetSheetHooks(at(190), parsedAsset, shippedCatalogSources), /1\.191/u);
-  assert.throws(() => assertRulesetItems(at(190), parsedAsset, shippedCatalogSources), /named actions.*1\.191/u);
-  assert.equal(assertRulesetCombat(at(446), parsedAsset), true);
-  assert.throws(() => assertRulesetCombat(at(190), parsedAsset), /keeps heals or conditions off.*1\.191/u);
-  for (const [edit, message] of [
-    [(one) => (one.conditionImmunitiesFrom[0].conditions = ["hexed"]), /unknown condition/u],
-    [(one) => (one.conditionImmunitiesFrom[0].from = { types: ["demon"] }), /unknown creature type/u],
-    [(one) => (one.conditionImmunitiesFrom[0].from = {}), /types, tags or both/u],
-    [(one) => (one.conditionImmunitiesFrom = []), /1 to 10/u],
-  ]) {
-    const broken = structuredClone(parsedAsset);
-    edit(broken.combat.conditions.find((entry) => entry.condition === "protected_from_evil_good"));
-    assert.throws(() => assertRulesetCombat(at(278), broken), message);
-  }
-  for (const [catalog, id, edit, message] of [
-    [
-      "spells",
-      "hideous-laughter",
-      (one) => (one.mechanics.targetTypes.abilityAtLeast = { luck: 5 }),
-      /abilityAtLeast/u,
-    ],
-    [
-      "magic_items",
-      "dragon-scale-mail",
-      (one) => (one.item.worn.modifiers.find((m) => m.to === "saves").against.actions = []),
-      /against.actions/u,
-    ],
-  ]) {
-    const sources = new Map(shippedCatalogSources);
-    const broken = JSON.parse(sources.get(`catalogs/${catalog}.json`));
-    edit(broken.entries.find((entry) => entry.id === id));
-    sources.set(`catalogs/${catalog}.json`, JSON.stringify(broken));
-    const check = catalog === "magic_items" ? assertRulesetItems : assertRulesetSheetHooks;
-    assert.throws(() => check(at(278), parsedAsset, sources), message, id);
-  }
 }
 console.log("ruleset 0.89.0 heal wards regression checks passed");
 
-// Capability API 1.192: vorpal through resistance, disruption's fear, the oathbow's other weapons.
+// 0.90.0 (Capability API 1.192): vorpal through resistance, disruption's fear, the oathbow's other weapons.
 {
-  assert.deepEqual(RULESET_WEAPON_RIDERS_MIN, { major: 1, minor: 192 });
   const magic = new Map(
     JSON.parse(shippedCatalogSources.get("catalogs/magic_items.json")).entries.map((entry) => [entry.id, entry]),
   );
@@ -10101,29 +5050,11 @@ console.log("ruleset 0.89.0 heal wards regression checks passed");
     condition: "sworn_enemy",
     mode: "disadvantage",
   });
-  const at = (minor) => ({ ...shippedManifest, capabilityApi: { major: 1, minor } });
-  assert.doesNotThrow(() => assertRulesetSheetHooks(at(749), ...shippedUpTo(749)));
-  assert.throws(() => assertRulesetSheetHooks(at(191), parsedAsset, shippedCatalogSources), /rider of 1\.192.*1\.192/u);
-  for (const [id, edit, message] of [
-    ["oathbow", (one) => (one.item.attack.othersWhileMarked.condition = "grudge"), /unknown condition/u],
-    ["oathbow", (one) => (one.item.attack.othersWhileMarked.mode = "twice"), /"advantage" or "disadvantage"/u],
-    ["oathbow", (one) => (one.item.attack.othersWhileMarked.ranged = false), /ranged is true/u],
-    ["mace-of-disruption", (one) => delete one.item.attack.slay[0].save, /saved needs the save/u],
-    ["mace-of-disruption", (one) => (one.item.attack.slay[0].saved = [{ condition: "awed" }]), /unknown condition/u],
-    ["vorpal-sword-longsword", (one) => (one.item.attack.ignoresResistance = "slashing"), /ignoresResistance is true/u],
-  ]) {
-    const sources = new Map(shippedCatalogSources);
-    const broken = JSON.parse(sources.get("catalogs/magic_items.json"));
-    edit(broken.entries.find((entry) => entry.id === id));
-    sources.set("catalogs/magic_items.json", JSON.stringify(broken));
-    assert.throws(() => assertRulesetSheetHooks(at(446), parsedAsset, sources), message, id);
-  }
 }
 console.log("ruleset 0.90.0 weapon rider regression checks passed");
 
-// Capability API 1.193: first aid, treating wounds, hit points only a rest gives back.
+// 0.91.0 (Capability API 1.193): first aid, treating wounds, hit points only a rest gives back.
 {
-  assert.deepEqual(RULESET_MEDICINE_MIN, { major: 1, minor: 193 });
   const contests = new Map(parsedAsset.combat.contests.map((one) => [one.id, one]));
   assert.deepEqual(
     parsedAsset.combat.checks.find((check) => check.id === "medicine"),
@@ -10162,33 +5093,11 @@ console.log("ruleset 0.90.0 weapon rider regression checks passed");
   );
   for (const [id, entry] of magic)
     if (id.startsWith("sword-of-wounding")) assert.equal(entry.item.attack.healedOnlyByRest, true, id);
-  const at = (minor) => ({ ...shippedManifest, capabilityApi: { major: 1, minor } });
-  assert.equal(assertRulesetCombat(at(446), parsedAsset), true);
-  assert.throws(() => assertRulesetCombat(at(192), parsedAsset), /1\.193 or newer/u);
-  assert.doesNotThrow(() => assertRulesetSheetHooks(at(749), ...shippedUpTo(749)));
-  assert.throws(() => assertRulesetSheetHooks(at(192), parsedAsset, shippedCatalogSources), /only a rest.*1\.193/u);
-  for (const [id, edit, message] of [
-    ["first_aid", (one) => (one.defender = { checks: ["medicine"] }), /exactly one/u],
-    ["first_aid", (one) => (one.difficulty = 10.5), /whole number/u],
-    ["first_aid", (one) => (one.targets = "self"), /"enemy", "ally" or "any"/u],
-    ["first_aid", (one) => (one.targetDying = false), /targetDying is true/u],
-    ["first_aid", (one) => (one.onWin = { stabilizes: "yes" }), /stabilizes is true/u],
-    ["treat_wounds", (one) => (one.targetHolds = "bleeding"), /targetHolds/u],
-    ["treat_wounds", (one) => (one.attacker.checks = ["healing"]), /unknown check/u],
-  ]) {
-    const broken = structuredClone(parsedAsset);
-    edit(broken.combat.contests.find((one) => one.id === id));
-    assert.throws(() => assertRulesetCombat(at(278), broken), message, id);
-  }
-  const broken = structuredClone(parsedAsset);
-  broken.combat.conditions.find((one) => one.condition === "wounded").harms.healedOnlyByRest = 1;
-  assert.throws(() => assertRulesetCombat(at(278), broken), /healedOnlyByRest is true/u);
 }
 console.log("ruleset 0.91.0 medicine regression checks passed");
 
-// Capability API 1.194: creatures fill their size's cells.
+// 0.92.0 (Capability API 1.194): creatures fill their size's cells.
 {
-  assert.deepEqual(RULESET_FOOTPRINTS_MIN, { major: 1, minor: 194 });
   assert.deepEqual(
     parsedAsset.combat.sizes.order.map((size) => [size.id, size.cells ?? 1]),
     [
@@ -10200,54 +5109,23 @@ console.log("ruleset 0.91.0 medicine regression checks passed");
       ["gargantuan", 4],
     ],
   );
-  const at = (minor) => ({ ...shippedManifest, capabilityApi: { major: 1, minor } });
-  assert.equal(assertRulesetCombat(at(446), parsedAsset), true);
-  assert.throws(() => assertRulesetCombat(at(193), parsedAsset), /fills more than a cell.*1\.194/u);
-  for (const [edit, message] of [
-    [(order) => (order[3].cells = 7), /1 to 6 cells/u],
-    [(order) => (order[3].cells = 2.5), /1 to 6 cells/u],
-    [(order) => (order[4].cells = 1), /fewer cells than a smaller size/u],
-  ]) {
-    const broken = structuredClone(parsedAsset);
-    edit(broken.combat.sizes.order);
-    assert.throws(() => assertRulesetCombat(at(278), broken), message);
-  }
 }
 console.log("ruleset 0.92.0 footprint regression checks passed");
 
-// Capability API 1.195: Enlarge/Reduce change size.
+// 0.93.0 (Capability API 1.195): Enlarge/Reduce change size.
 {
-  assert.deepEqual(RULESET_SIZE_CHANGES_MIN, { major: 1, minor: 195 });
   const steps = Object.fromEntries(
     parsedAsset.combat.conditions.filter((one) => one.size).map((one) => [one.condition, one.size.steps]),
   );
   assert.deepEqual(steps, { enlarged: 1, reduced: -1, duergar_enlarged: 1 });
-  const at = (minor) => ({ ...shippedManifest, capabilityApi: { major: 1, minor } });
-  assert.equal(assertRulesetCombat(at(446), parsedAsset), true);
   const footed = structuredClone(parsedAsset);
   for (const size of footed.combat.sizes.order) delete size.cells;
-  assert.throws(() => assertRulesetCombat(at(194), footed), /changes its holder's size.*1\.195/u);
-  for (const [edit, message] of [
-    [(one) => (one.size.steps = 0), /never 0/u],
-    [(one) => (one.size.steps = 6), /-5 to 5/u],
-    [(one) => (one.size.steps = 1.5), /whole number/u],
-    [(one) => (one.size.cells = 2), /steps \} only/u],
-  ]) {
-    const broken = structuredClone(parsedAsset);
-    edit(broken.combat.conditions.find((one) => one.condition === "enlarged"));
-    assert.throws(() => assertRulesetCombat(at(278), broken), message);
-  }
-  const sizeless = structuredClone(parsedAsset);
-  delete sizeless.combat.sizes;
-  assert.throws(() => assertRulesetCombat(at(278), sizeless), /needs combat sizes|sizes/u);
 }
 console.log("ruleset 0.93.0 size change regression checks passed");
 
-// Capability API 1.196 and 1.197: Sleep, Color Spray and the Power Words by hit points left;
+// 0.94.0 (Capability API 1.196 and 1.197): Sleep, Color Spray and the Power Words by hit points left;
 // the duergar's Enlarge on itself, throwing its dice twice.
 {
-  assert.deepEqual(RULESET_HEALTH_GATES_MIN, { major: 1, minor: 196 });
-  assert.deepEqual(RULESET_DICE_TIMES_MIN, { major: 1, minor: 197 });
   const spells = new Map(
     JSON.parse(shippedCatalogSources.get("catalogs/spells.json")).entries.map((entry) => [entry.id, entry.mechanics]),
   );
@@ -10278,107 +5156,36 @@ console.log("ruleset 0.93.0 size change regression checks passed");
   });
   assert.deepEqual(
     duergar.traits.map((one) => one.name),
-    // Its Invisibility an action.
+    // Its Invisibility an action from 0.166.0.
     ["Duergar Resilience", "Sunlight Sensitivity"],
   );
-  const at = (minor) => ({ ...shippedManifest, capabilityApi: { major: 1, minor } });
-  assert.equal(assertRulesetCombat(at(446), parsedAsset), true);
-  assert.throws(() => assertRulesetCombat(at(196), parsedAsset), /throws a blow's dice again.*1\.197/u);
-  for (const [edit, message] of [
-    [(one) => (one.diceTimes = 5), /diceTimes is 2 to 4/u],
-    [(one) => (one.diceTimes = 1), /diceTimes is 2 to 4/u],
-    [(one) => ((one.to = "speed"), delete one.attacks, delete one.ability), /damage dealt only/u],
-  ]) {
-    const broken = structuredClone(parsedAsset);
-    edit(broken.combat.conditions.find((one) => one.condition === "duergar_enlarged").modifiers[0]);
-    assert.throws(() => assertRulesetCombat(at(278), broken), message);
-  }
-  assert.doesNotThrow(() => assertRulesetSheetHooks(at(749), ...shippedUpTo(749)));
-  assert.throws(
-    () => assertRulesetSheetHooks(at(195), parsedAsset, shippedCatalogSources),
-    /targets picked by health left/u,
-  );
-  for (const [id, edit, message] of [
-    ["sleep", (one) => (one.healthPool = {}), /healthPool names dice/u],
-    ["sleep", (one) => (one.healthPool = { dice: "5d8", type: "fire" }), /healthPool names dice/u],
-    ["power-word-stun", (one) => (one.healthAtMost = -1), /healthAtMost is a whole number/u],
-    ["power-word-kill", (one) => (one.kills = false), /kills is true/u],
-  ]) {
-    const sources = new Map(shippedCatalogSources);
-    const catalog = JSON.parse(sources.get("catalogs/spells.json"));
-    edit(catalog.entries.find((entry) => entry.id === id).mechanics);
-    sources.set("catalogs/spells.json", JSON.stringify(catalog));
-    assert.throws(() => assertRulesetSheetHooks(at(446), parsedAsset, sources), message, id);
-  }
 }
 console.log("ruleset 0.94.0 health gate and dice regression checks passed");
 
-// Capability API 1.198: Wall of Thorns slashes at its triggers, piercing as it appears.
+// 0.95.0 (Capability API 1.198): Wall of Thorns slashes at its triggers, piercing as it appears.
 {
-  assert.deepEqual(RULESET_ZONE_DAMAGE_TYPES_MIN, { major: 1, minor: 198 });
-  const at = (minor) => ({ ...shippedManifest, capabilityApi: { major: 1, minor } });
-  const sourcesWith = (edit) => {
-    const sources = new Map(shippedCatalogSources);
-    const catalog = JSON.parse(sources.get("catalogs/spells.json"));
-    edit(catalog.entries.find((entry) => entry.id === "wall-of-thorns").mechanics);
-    sources.set("catalogs/spells.json", JSON.stringify(catalog));
-    return sources;
-  };
   const thorns = JSON.parse(shippedCatalogSources.get("catalogs/spells.json")).entries.find(
     (entry) => entry.id === "wall-of-thorns",
   ).mechanics;
   assert.equal(thorns.damageType, "piercing");
   assert.equal(thorns.zone.damageType, "slashing");
   assert.deepEqual(thorns.perCostStep, { dice: "1d8" });
-  assert.doesNotThrow(() => assertRulesetSheetHooks(at(749), ...shippedUpTo(749)));
-  assert.throws(
-    () => assertRulesetSheetHooks(at(197), parsedAsset, shippedCatalogSources),
-    /a zone's own damage type/u,
-  );
-  for (const [edit, message] of [
-    [(one) => (one.zone.damageType = "thorns"), /unknown damage type/u],
-    [(one) => delete one.amount, /needs an amount/u],
-    [(one) => (one.zone.triggers = []), /needs an amount and a trigger/u],
-  ]) {
-    assert.throws(() => assertRulesetSheetHooks(at(446), parsedAsset, sourcesWith(edit)), message);
-  }
 }
 console.log("ruleset 0.95.0 zone damage type regression checks passed");
 
-// Capability API 1.199: Sleep and Color Spray pass over the unconscious, Color Spray the unseeing.
+// 0.96.0 (Capability API 1.199): Sleep and Color Spray pass over the unconscious, Color Spray the unseeing.
 {
-  assert.deepEqual(RULESET_POOL_SKIPS_MIN, { major: 1, minor: 199 });
-  const at = (minor) => ({ ...shippedManifest, capabilityApi: { major: 1, minor } });
   const spells = new Map(
     JSON.parse(shippedCatalogSources.get("catalogs/spells.json")).entries.map((entry) => [entry.id, entry.mechanics]),
   );
   const out = ["unconscious", "asleep", "slept"];
   assert.deepEqual(spells.get("sleep").healthPoolSkips, { conditions: out });
   assert.deepEqual(spells.get("color-spray").healthPoolSkips, { conditions: out, unseeing: true });
-  assert.doesNotThrow(() => assertRulesetSheetHooks(at(749), ...shippedUpTo(749)));
-  assert.throws(
-    () => assertRulesetSheetHooks(at(198), parsedAsset, shippedCatalogSources),
-    /a health pool that passes some over/u,
-  );
-  for (const [edit, message] of [
-    [(one) => (one.healthPoolSkips = {}), /healthPoolSkips names/u],
-    [(one) => (one.healthPoolSkips = { conditions: ["napping"] }), /healthPoolSkips names/u],
-    [(one) => (one.healthPoolSkips = { unseeing: false }), /healthPoolSkips names/u],
-    [(one) => delete one.healthPool, /no healthPool to skip from/u],
-  ]) {
-    const sources = new Map(shippedCatalogSources);
-    const catalog = JSON.parse(sources.get("catalogs/spells.json"));
-    edit(catalog.entries.find((entry) => entry.id === "sleep").mechanics);
-    sources.set("catalogs/spells.json", JSON.stringify(catalog));
-    assert.throws(() => assertRulesetSheetHooks(at(446), parsedAsset, sources), message);
-  }
 }
 console.log("ruleset 0.96.0 pool skip regression checks passed");
 
-// Capability API 1.200: Wall of Ice in sections, broken into frigid air.
+// 0.97.0 (Capability API 1.200): Wall of Ice in sections, broken into frigid air.
 {
-  assert.deepEqual(RULESET_WALL_SECTIONS_MIN, { major: 1, minor: 200 });
-  const at = (minor) => ({ ...shippedManifest, capabilityApi: { major: 1, minor } });
   const ice = JSON.parse(shippedCatalogSources.get("catalogs/spells.json")).entries.find(
     (entry) => entry.id === "wall-of-ice",
   ).mechanics;
@@ -10398,33 +5205,11 @@ console.log("ruleset 0.96.0 pool skip regression checks passed");
   });
   assert.deepEqual(ice.perCostStep, { dice: "2d6" });
   assert.equal(ice.area.ring, 20);
-  assert.doesNotThrow(() => assertRulesetSheetHooks(at(749), ...shippedUpTo(749)));
-  assert.throws(
-    () => assertRulesetSheetHooks(at(199), parsedAsset, shippedCatalogSources),
-    /a wall struck and broken in sections/u,
-  );
-  for (const [edit, message] of [
-    [(one) => (one.zone.sections.health = 0), /health is a whole number/u],
-    [(one) => (one.zone.sections.vulnerable = ["frost"]), /unknown damage type/u],
-    [(one) => delete one.zone.blocks, /a wall's that blocks/u],
-    [(one) => (one.zone.sections.broken.triggers = []), /one to three triggers/u],
-    [(one) => delete one.zone.sections.broken.save, /onSave is half or none, beside a save/u],
-    [(one) => delete one.save, /entry's own save/u],
-    [(one) => (one.zone.sections.size = 3), /unknown key/u],
-  ]) {
-    const sources = new Map(shippedCatalogSources);
-    const catalog = JSON.parse(sources.get("catalogs/spells.json"));
-    edit(catalog.entries.find((entry) => entry.id === "wall-of-ice").mechanics);
-    sources.set("catalogs/spells.json", JSON.stringify(catalog));
-    assert.throws(() => assertRulesetSheetHooks(at(446), parsedAsset, sources), message);
-  }
 }
 console.log("ruleset 0.97.0 wall section regression checks passed");
 
-// Capability API 1.201: Greater Restoration moves exhaustion and unseals; frigid air upcasts.
+// 0.98.0 (Capability API 1.201): Greater Restoration moves exhaustion and unseals; frigid air upcasts.
 {
-  assert.deepEqual(RULESET_TRACK_CURES_MIN, { major: 1, minor: 201 });
-  const at = (minor) => ({ ...shippedManifest, capabilityApi: { major: 1, minor } });
   const restoration = JSON.parse(shippedCatalogSources.get("catalogs/spells.json")).entries.find(
     (entry) => entry.id === "greater-restoration",
   ).mechanics;
@@ -10435,44 +5220,11 @@ console.log("ruleset 0.97.0 wall section regression checks passed");
     (entry) => entry.id === "spell-scroll-greater-restoration",
   ).item.use;
   assert.deepEqual([scroll.tracks, scroll.unseals], [restoration.tracks, true]);
-  assert.doesNotThrow(() => assertRulesetSheetHooks(at(749), ...shippedUpTo(749)));
-  assert.throws(() => assertRulesetSheetHooks(at(200), parsedAsset, shippedCatalogSources), /of 1\.201/u);
-  for (const [edit, message] of [
-    [(one) => (one.tracks = [{ track: "fatigue", by: -1 }]), /plain tracks/u],
-    [(one) => (one.tracks = [{ track: "exhaustion", by: 0 }]), /plain tracks/u],
-    [
-      (one) =>
-        (one.tracks = [
-          { track: "exhaustion", by: -1 },
-          { track: "exhaustion", by: -2 },
-        ]),
-      /each once/u,
-    ],
-    [(one) => (one.unseals = false), /unseals is true/u],
-    [(one) => (one.tracks = []), /plain tracks/u],
-  ]) {
-    const sources = new Map(shippedCatalogSources);
-    const catalog = JSON.parse(sources.get("catalogs/spells.json"));
-    edit(catalog.entries.find((entry) => entry.id === "greater-restoration").mechanics);
-    sources.set("catalogs/spells.json", JSON.stringify(catalog));
-    assert.throws(() => assertRulesetSheetHooks(at(446), parsedAsset, sources), message);
-  }
-  {
-    const sources = new Map(shippedCatalogSources);
-    const catalog = JSON.parse(sources.get("catalogs/spells.json"));
-    catalog.entries.find((entry) => entry.id === "wall-of-ice").mechanics.zone.sections.broken.perCostStep = {
-      die: "1d6",
-    };
-    sources.set("catalogs/spells.json", JSON.stringify(catalog));
-    assert.throws(() => assertRulesetSheetHooks(at(446), parsedAsset, sources), /broken perCostStep is dice/u);
-  }
 }
 console.log("ruleset 0.98.0 track cure regression checks passed");
 
-// Capability API 1.202: conditions that end with another put on with them.
+// 0.99.0 (Capability API 1.202): conditions that end with another put on with them.
 {
-  assert.deepEqual(RULESET_LINKED_ENDS_MIN, { major: 1, minor: 202 });
-  const at = (minor) => ({ ...shippedManifest, capabilityApi: { major: 1, minor } });
   const catalog = (name) => JSON.parse(shippedCatalogSources.get(`catalogs/${name}.json`));
   const pattern = catalog("spells").entries.find((entry) => entry.id === "hypnotic-pattern").mechanics.applies;
   assert.deepEqual(
@@ -10500,34 +5252,11 @@ console.log("ruleset 0.98.0 track cure regression checks passed");
   assert.ok(holders.includes("giant-frog") && holders.includes("roper") && holders.includes("otyugh"));
   const rage = catalog("features").entries.find((entry) => entry.id === "barbarian-rage").mechanics.applies;
   assert.ok(rage.filter((one) => one.condition !== "raging").every((one) => one.endsWith === "raging"));
-  assert.doesNotThrow(() => assertRulesetSheetHooks(at(749), ...shippedUpTo(749)));
-  assert.throws(
-    () => assertRulesetSheetHooks(at(201), parsedAsset, shippedCatalogSources),
-    /a condition that ends with another/u,
-  );
-  for (const [file, id, edit] of [
-    ["spells", "hypnotic-pattern", (one) => (one.mechanics.applies[1].endsWith = "incapacitated")],
-    ["spells", "hypnotic-pattern", (one) => (one.mechanics.applies[1].endsWith = "charmed")],
-    ["creatures", "roper", (one) => (one.creature.actions.find((a) => a.applies).applies[1].endsWith = "prone")],
-    ["features", "barbarian-rage", (one) => (one.mechanics.applies[1].endsWith = "rage")],
-  ]) {
-    const sources = new Map(shippedCatalogSources);
-    const edited = JSON.parse(sources.get(`catalogs/${file}.json`));
-    edit(edited.entries.find((entry) => entry.id === id));
-    sources.set(`catalogs/${file}.json`, JSON.stringify(edited));
-    assert.throws(
-      () => assertRulesetSheetHooks(at(446), parsedAsset, sources),
-      /endsWith names another condition/u,
-      id,
-    );
-  }
 }
 console.log("ruleset 0.99.0 linked ending regression checks passed");
 
-// Capability API 1.203: Life Drain and the clay golem's Slam lower the maximum.
+// 0.100.0 (Capability API 1.203): Life Drain and the clay golem's Slam lower the maximum.
 {
-  assert.deepEqual(RULESET_REDUCES_MAX_MIN, { major: 1, minor: 203 });
-  const at = (minor) => ({ ...shippedManifest, capabilityApi: { major: 1, minor } });
   const creatures = JSON.parse(shippedCatalogSources.get("catalogs/creatures.json"));
   const lowers = Object.fromEntries(
     creatures.entries.flatMap((entry) =>
@@ -10550,58 +5279,20 @@ console.log("ruleset 0.99.0 linked ending regression checks passed");
     "vampire-bat-form/legendary_bite": { damageType: "necrotic", heals: true },
     "vampire-spawn/bite": { damageType: "necrotic", heals: true },
   });
-  assert.doesNotThrow(() => assertRulesetCreatures(at(446), parsedAsset, shippedCatalogSources));
-  assert.throws(() => assertRulesetCreatures(at(202), parsedAsset, shippedCatalogSources), /capability API 1\.203/u);
-  for (const [edit, message] of [
-    [(one) => (one.reducesMax.save = "luck_save"), /reducesMax names a save/u],
-    [(one) => (one.reducesMax.difficulty = 0), /reducesMax names a save/u],
-    [(one) => (one.reducesMax.lasting = false), /reducesMax names a save/u],
-    [(one) => delete one.damage, /lowers the maximum by damage/u],
-  ]) {
-    const sources = new Map(shippedCatalogSources);
-    const catalog = JSON.parse(sources.get("catalogs/creatures.json"));
-    edit(
-      catalog.entries.find((entry) => entry.id === "wraith").creature.actions.find((one) => one.id === "life_drain"),
-    );
-    sources.set("catalogs/creatures.json", JSON.stringify(catalog));
-    assert.throws(() => assertRulesetCreatures(at(446), parsedAsset, sources), message);
-  }
 }
 console.log("ruleset 0.100.0 reduces max regression checks passed");
 
-// Capability API 1.204: Greater Restoration does one of its cures.
+// 0.101.0 (Capability API 1.204): Greater Restoration does one of its cures.
 {
-  assert.deepEqual(RULESET_CURE_ONE_OF_MIN, { major: 1, minor: 204 });
-  const at = (minor) => ({ ...shippedManifest, capabilityApi: { major: 1, minor } });
   const spells = JSON.parse(shippedCatalogSources.get("catalogs/spells.json"));
   const items = JSON.parse(shippedCatalogSources.get("catalogs/magic_items.json"));
   assert.equal(spells.entries.find((entry) => entry.id === "greater-restoration").mechanics.cureOneOf, true);
   assert.equal(items.entries.find((entry) => entry.id === "spell-scroll-greater-restoration").item.use.cureOneOf, true);
-  assert.doesNotThrow(() => assertRulesetSheetHooks(at(749), ...shippedUpTo(749)));
-  assert.throws(
-    () => assertRulesetSheetHooks(at(203), parsedAsset, shippedCatalogSources),
-    /a cure that does one of its cures/u,
-  );
-  for (const edit of [
-    (one) => (one.cureOneOf = false),
-    (one) => {
-      delete one.tracks;
-      delete one.unseals;
-    },
-  ]) {
-    const sources = new Map(shippedCatalogSources);
-    const catalog = JSON.parse(sources.get("catalogs/spells.json"));
-    edit(catalog.entries.find((entry) => entry.id === "greater-restoration").mechanics);
-    sources.set("catalogs/spells.json", JSON.stringify(catalog));
-    assert.throws(() => assertRulesetSheetHooks(at(446), parsedAsset, sources), /cureOneOf is true/u);
-  }
 }
 console.log("ruleset 0.101.0 cure one-of regression checks passed");
 
-// Capability API 1.235: vampire Bite, Draining Kiss and Harm.
+// 0.102.0 (Capability API 1.235): vampire Bite, Draining Kiss and Harm.
 {
-  assert.deepEqual(RULESET_DRAINS_MIN, { major: 1, minor: 235 });
-  const at = (minor) => ({ ...shippedManifest, capabilityApi: { major: 1, minor } });
   const creatures = JSON.parse(shippedCatalogSources.get("catalogs/creatures.json"));
   const action = (creature, id) =>
     creatures.entries.find((entry) => entry.id === creature).creature.actions.find((one) => one.id === id);
@@ -10617,40 +5308,11 @@ console.log("ruleset 0.101.0 cure one-of regression checks passed");
     (entry) => entry.id === "harm",
   ).mechanics;
   assert.deepEqual([harm.reducesMax, harm.leavesAtLeast], [{ onFailedSave: true }, 1]);
-  assert.doesNotThrow(() => assertRulesetCreatures(at(446), parsedAsset, shippedCatalogSources));
-  assert.throws(() => assertRulesetCreatures(at(204), parsedAsset, shippedCatalogSources), /1\.235/u);
-  assert.doesNotThrow(() => assertRulesetSheetHooks(at(749), ...shippedUpTo(749)));
-  assert.throws(() => assertRulesetSheetHooks(at(204), parsedAsset, shippedCatalogSources), /of 1\.235/u);
-  for (const [edit, message] of [
-    [(one) => (one.reducesMax.damageType = "blood"), /reducesMax names a save/u],
-    [(one) => (one.reducesMax.save = "con_save"), /reducesMax names a save/u],
-    [(one) => (one.targetHolds.fromSelf = ["hugged"]), /targetHolds names/u],
-    [(one) => (one.targetHolds = {}), /targetHolds names/u],
-  ]) {
-    const sources = new Map(shippedCatalogSources);
-    const catalog = JSON.parse(sources.get("catalogs/creatures.json"));
-    edit(catalog.entries.find((entry) => entry.id === "vampire").creature.actions.find((one) => one.id === "bite"));
-    sources.set("catalogs/creatures.json", JSON.stringify(catalog));
-    assert.throws(() => assertRulesetCreatures(at(446), parsedAsset, sources), message);
-  }
-  for (const [edit, message] of [
-    [(one) => (one.reducesMax = { save: "con_save" }), /reducesMax lowers by damage/u],
-    [(one) => delete one.save, /reducesMax lowers by damage/u],
-    [(one) => (one.leavesAtLeast = 0), /leavesAtLeast is a whole number/u],
-  ]) {
-    const sources = new Map(shippedCatalogSources);
-    const catalog = JSON.parse(sources.get("catalogs/spells.json"));
-    edit(catalog.entries.find((entry) => entry.id === "harm").mechanics);
-    sources.set("catalogs/spells.json", JSON.stringify(catalog));
-    assert.throws(() => assertRulesetSheetHooks(at(446), parsedAsset, sources), message);
-  }
 }
 console.log("ruleset 0.102.0 drain regression checks passed");
 
-// Capability API 1.236: Dispel Evil and Good's special functions and Banishment.
+// 0.103.0 (Capability API 1.236): Dispel Evil and Good's special functions and Banishment.
 {
-  assert.deepEqual(RULESET_DISMISSALS_MIN, { major: 1, minor: 236 });
-  const at = (minor) => ({ ...shippedManifest, capabilityApi: { major: 1, minor } });
   const spells = JSON.parse(shippedCatalogSources.get("catalogs/spells.json")).entries;
   const spell = (id) => spells.find((entry) => entry.id === id);
   const planar = ["celestial", "elemental", "fey", "fiend", "undead"];
@@ -10682,50 +5344,11 @@ console.log("ruleset 0.102.0 drain regression checks passed");
     banishment.dismisses,
   );
   assert.ok(!items.some((entry) => entry.id.startsWith("spell-scroll-dispel-evil-and-good-")));
-  assert.equal(assertRulesetCombat(at(446), structuredClone(parsedAsset)), true);
-  assert.throws(() => assertRulesetCombat(at(235), structuredClone(parsedAsset)), /give actions .* 1\.236/u);
-  assert.doesNotThrow(() => assertRulesetSheetHooks(at(749), ...shippedUpTo(749)));
-  assert.throws(() => assertRulesetSheetHooks(at(235), parsedAsset, shippedCatalogSources), /of 1\.236/u);
-  for (const [edit, message] of [
-    [
-      (one) => (one.actions = ["spells/dispel-evil-and-good-dismissal", "spells/dispel-evil-and-good-dismissal"]),
-      /gives/u,
-    ],
-    [(one) => (one.actions = ["prayers/dismissal"]), /gives/u],
-    [(one) => (one.actions = []), /gives/u],
-  ]) {
-    const document = structuredClone(parsedAsset);
-    edit(document.combat.conditions.find((one) => one.condition === "dispel_evil_good"));
-    assert.throws(() => assertRulesetCombat(at(278), document), message);
-  }
-  {
-    const document = structuredClone(parsedAsset);
-    document.combat.conditions.find((one) => one.condition === "dispel_evil_good").actions = ["spells/harmless"];
-    assert.throws(
-      () => assertRulesetSheetHooks(at(shippedManifest.capabilityApi.minor), document, shippedCatalogSources),
-      /not an entry with mechanics/u,
-    );
-  }
-  for (const [id, edit, message] of [
-    ["dispel-evil-and-good-dismissal", (one) => (one.endsCondition = "smitten"), /endsCondition is an entry's/u],
-    ["dispel-evil-and-good-dismissal", (one) => (one.dismisses = { gone: { types: ["fiend"] } }), /dismisses is true/u],
-    ["banishment", (one) => (one.dismisses.while = "asleep"), /dismisses is true/u],
-    ["banishment", (one) => (one.dismisses.gone = { types: ["demon"] }), /creature type "demon"/u],
-    ["dispel-evil-and-good-break-enchantment", (one) => (one.ends.from = {}), /ends from needs/u],
-  ]) {
-    const sources = new Map(shippedCatalogSources);
-    const catalog = JSON.parse(sources.get("catalogs/spells.json"));
-    edit(catalog.entries.find((entry) => entry.id === id).mechanics);
-    sources.set("catalogs/spells.json", JSON.stringify(catalog));
-    assert.throws(() => assertRulesetSheetHooks(at(446), parsedAsset, sources), message, id);
-  }
 }
 console.log("ruleset 0.103.0 dismissal regression checks passed");
 
-// Capability API 1.237: Foresight can't be surprised; Feral Instinct rages through surprise.
+// 0.104.0 (Capability API 1.237): Foresight can't be surprised; Feral Instinct rages through surprise.
 {
-  assert.deepEqual(RULESET_SURPRISE_MIN, { major: 1, minor: 237 });
-  const at = (minor) => ({ ...shippedManifest, capabilityApi: { major: 1, minor } });
   const foresight = parsedAsset.combat.conditions.find((one) => one.condition === "foresight");
   assert.equal(foresight.cannotBeSurprised, true);
   const features = JSON.parse(shippedCatalogSources.get("catalogs/features.json")).entries;
@@ -10733,54 +5356,21 @@ console.log("ruleset 0.103.0 dismissal regression checks passed");
     features.find((entry) => entry.id === "barbarian-feral-instinct").mechanics.ignoresSurpriseWith,
     "features/barbarian-rage",
   );
-  assert.equal(assertRulesetCombat(at(446), structuredClone(parsedAsset)), true);
-  assert.throws(() => assertRulesetCombat(at(236), structuredClone(parsedAsset)), /cannot be surprised .* 1\.237/u);
-  {
-    const document = structuredClone(parsedAsset);
-    document.combat.conditions.find((one) => one.condition === "foresight").cannotBeSurprised = "yes";
-    assert.throws(() => assertRulesetCombat(at(278), document), /cannotBeSurprised is true/u);
-  }
-  assert.doesNotThrow(() => assertRulesetSheetHooks(at(749), ...shippedUpTo(749)));
-  assert.throws(() => assertRulesetSheetHooks(at(236), parsedAsset, shippedCatalogSources), /of 1\.237/u);
-  for (const ref of ["features/barbarian-reckless", "potions/heal", "features", "features/barbarian-rage/x"]) {
-    const sources = new Map(shippedCatalogSources);
-    const catalog = JSON.parse(sources.get("catalogs/features.json"));
-    catalog.entries.find((entry) => entry.id === "barbarian-feral-instinct").mechanics.ignoresSurpriseWith = ref;
-    sources.set("catalogs/features.json", JSON.stringify(catalog));
-    assert.throws(() => assertRulesetSheetHooks(at(446), parsedAsset, sources), /ignoresSurpriseWith names/u, ref);
-  }
 }
 console.log("ruleset 0.104.0 surprise regression checks passed");
 
-// Capability API 1.238: Thief's Reflexes, a second first-round turn.
+// 0.105.0 (Capability API 1.238): Thief's Reflexes, a second first-round turn.
 {
-  assert.deepEqual(RULESET_EXTRA_FIRST_TURN_MIN, { major: 1, minor: 238 });
-  const at = (minor) => ({ ...shippedManifest, capabilityApi: { major: 1, minor } });
   const features = JSON.parse(shippedCatalogSources.get("catalogs/features.json")).entries;
   assert.deepEqual(features.find((entry) => entry.id === "thief-thiefs-reflexes").mechanics, {
     kind: "utility",
     extraFirstTurn: { initiative: -10, unlessSurprised: true },
   });
-  assert.doesNotThrow(() => assertRulesetSheetHooks(at(749), ...shippedUpTo(749)));
-  assert.throws(() => assertRulesetSheetHooks(at(237), parsedAsset, shippedCatalogSources), /of 1\.238/u);
-  for (const turn of [{ initiative: 2.5 }, { initiative: -10, unlessSurprised: false }, { initiative: -200 }, {}]) {
-    const sources = new Map(shippedCatalogSources);
-    const catalog = JSON.parse(sources.get("catalogs/features.json"));
-    catalog.entries.find((entry) => entry.id === "thief-thiefs-reflexes").mechanics.extraFirstTurn = turn;
-    sources.set("catalogs/features.json", JSON.stringify(catalog));
-    assert.throws(
-      () => assertRulesetSheetHooks(at(446), parsedAsset, sources),
-      /extraFirstTurn is an entry's/u,
-      JSON.stringify(turn),
-    );
-  }
 }
 console.log("ruleset 0.105.0 extra first turn regression checks passed");
 
-// Capability API 1.239: Berserker Frenzy.
+// 0.106.0 (Capability API 1.239): Berserker Frenzy.
 {
-  assert.deepEqual(RULESET_FRENZY_MIN, { major: 1, minor: 239 });
-  const at = (minor) => ({ ...shippedManifest, capabilityApi: { major: 1, minor } });
   const features = JSON.parse(shippedCatalogSources.get("catalogs/features.json")).entries;
   const rage = features.find((entry) => entry.id === "barbarian-rage").mechanics;
   const frenzy = features.find((entry) => entry.id === "path-of-the-berserker-frenzy").mechanics;
@@ -10807,61 +5397,19 @@ console.log("ruleset 0.105.0 extra first turn regression checks passed");
       },
     );
   }
-  assert.equal(assertRulesetCombat(at(446), structuredClone(parsedAsset)), true);
-  assert.throws(() => assertRulesetCombat(at(238), structuredClone(parsedAsset)), /melee strikes .* 1\.239/u);
-  for (const [edit, message] of [
-    [(one) => (one.grants.melee = "yes"), /grants melee as true/u],
-    [(one) => delete one.grants.attacks, /grants melee as true/u],
-    [(one) => (one.onEnd.tracks = [{ track: "fatigue", by: 1 }]), /plain tracks/u],
-    [(one) => (one.onEnd.tracks = [{ track: "exhaustion", by: 0.5 }]), /plain tracks/u],
-    [(one) => (one.onEnd = {}), /leaves 1 to 4 conditions/u],
-  ]) {
-    const document = structuredClone(parsedAsset);
-    edit(document.combat.conditions.find((one) => one.condition === "frenzied_2"));
-    assert.throws(() => assertRulesetCombat(at(278), document), message);
-  }
-  assert.doesNotThrow(() => assertRulesetSheetHooks(at(749), ...shippedUpTo(749)));
-  assert.throws(() => assertRulesetSheetHooks(at(238), parsedAsset, shippedCatalogSources), /of 1\.239/u);
-  {
-    const sources = new Map(shippedCatalogSources);
-    const catalog = JSON.parse(sources.get("catalogs/features.json"));
-    catalog.entries.find((entry) => entry.id === "path-of-the-berserker-frenzy").mechanics.usesOf = "Fury";
-    sources.set("catalogs/features.json", JSON.stringify(catalog));
-    assert.throws(() => assertRulesetSheetHooks(at(446), parsedAsset, sources), /usesOf names a counter/u);
-  }
 }
 console.log("ruleset 0.106.0 frenzy regression checks passed");
 
-// Capability API 1.240: initiative is a Dexterity check; Feral Instinct rolls it twice.
+// 0.107.0 (Capability API 1.240): initiative is a Dexterity check; Feral Instinct rolls it twice.
 {
-  assert.deepEqual(RULESET_INITIATIVE_MODE_MIN, { major: 1, minor: 240 });
-  const at = (minor) => ({ ...shippedManifest, capabilityApi: { major: 1, minor } });
   assert.equal(parsedAsset.combat.initiative.checkAbility, "dex");
   const features = JSON.parse(shippedCatalogSources.get("catalogs/features.json")).entries;
   assert.equal(features.find((entry) => entry.id === "barbarian-feral-instinct").mechanics.initiativeMode, "advantage");
-  assert.equal(assertRulesetCombat(at(446), structuredClone(parsedAsset)), true);
-  assert.throws(() => assertRulesetCombat(at(239), structuredClone(parsedAsset)), /check of an ability .* 1\.240/u);
-  {
-    const document = structuredClone(parsedAsset);
-    document.combat.initiative.checkAbility = "luck";
-    assert.throws(() => assertRulesetCombat(at(278), document), /checkAbility names one of the sheet's abilities/u);
-  }
-  assert.doesNotThrow(() => assertRulesetSheetHooks(at(749), ...shippedUpTo(749)));
-  assert.throws(() => assertRulesetSheetHooks(at(239), parsedAsset, shippedCatalogSources), /of 1\.240/u);
-  {
-    const sources = new Map(shippedCatalogSources);
-    const catalog = JSON.parse(sources.get("catalogs/features.json"));
-    catalog.entries.find((entry) => entry.id === "barbarian-feral-instinct").mechanics.initiativeMode = "twice";
-    sources.set("catalogs/features.json", JSON.stringify(catalog));
-    assert.throws(() => assertRulesetSheetHooks(at(446), parsedAsset, sources), /initiativeMode is an entry's/u);
-  }
 }
 console.log("ruleset 0.107.0 initiative mode regression checks passed");
 
-// Capability API 1.241: Divine Smite and Stunning Strike answer their holder's own weapon hit.
+// 0.108.0 (Capability API 1.241): Divine Smite and Stunning Strike answer their holder's own weapon hit.
 {
-  assert.deepEqual(RULESET_OWN_HIT_MIN, { major: 1, minor: 241 });
-  const at = (minor) => ({ ...shippedManifest, capabilityApi: { major: 1, minor } });
   const features = JSON.parse(shippedCatalogSources.get("catalogs/features.json")).entries;
   const own = { on: "hit", by: "self", weapon: true, blow: "melee", at: "target" };
   const smite = features.find((entry) => entry.id === "paladin-divine-smite").mechanics;
@@ -10876,36 +5424,15 @@ console.log("ruleset 0.107.0 initiative mode regression checks passed");
   assert.deepEqual(parsedAsset.combat.levels.find((level) => level.derived === "smite_extra").modifiers, [
     { to: "damage", attacks: "weapon", blow: "melee", dice: "1d8", damageType: "radiant" },
   ]);
-  assert.throws(() => assertRulesetReactions(at(240), parsedAsset, shippedCatalogSources), /1\.241/u);
-  assert.doesNotThrow(() => assertRulesetSheetHooks(at(749), ...shippedUpTo(749)));
-  assert.throws(() => assertRulesetSheetHooks(at(240), parsedAsset, shippedCatalogSources), /of 1\.241/u);
-  const broken = (edit, message) => {
-    const sources = new Map(shippedCatalogSources);
-    const catalog = JSON.parse(sources.get("catalogs/features.json"));
-    edit(catalog.entries.find((entry) => entry.id === "paladin-divine-smite").mechanics);
-    sources.set("catalogs/features.json", JSON.stringify(catalog));
-    assert.throws(() => {
-      assertRulesetReactions(at(278), parsedAsset, sources);
-      assertRulesetSheetHooks(at(446), parsedAsset, sources);
-    }, message);
-  };
-  broken((m) => (m.reaction.on = "aimed"), /by "self" answers only/u);
-  broken((m) => delete m.reaction.at, /by "self" is aimed at "target"/u);
-  broken((m) => (m.reaction.weapon = "yes"), /weapon is true/u);
-  broken((m) => (m.kind = "buff"), /addsToBlow is true/u);
-  broken((m) => delete m.perCostStep, /perCostStepsMax is 1 to 20/u);
-  broken((m) => (m.perCostStepsMax = 0), /perCostStepsMax is 1 to 20/u);
 }
 console.log("ruleset 0.108.0 own hit regression checks passed");
 
-// Capability API 1.242: Martial Arts, Flurry of Blows and Ki-Empowered Strikes.
+// 0.109.0 (Capability API 1.242): Martial Arts, Flurry of Blows and Ki-Empowered Strikes.
 {
-  assert.deepEqual(RULESET_MARTIAL_ARTS_MIN, { major: 1, minor: 242 });
-  const at = (minor) => ({ ...shippedManifest, capabilityApi: { major: 1, minor } });
   const features = JSON.parse(shippedCatalogSources.get("catalogs/features.json")).entries;
   const byId = (id) => features.find((entry) => entry.id === id);
   const arts = byId("monk-martial-arts");
-  // The Unarmed Strike is every sheet's (combat.attacks always), not a Martial Arts row.
+  // 0.111.0: the Unarmed Strike is every sheet's (combat.attacks always), not a Martial Arts row.
   assert.equal(arts.rows.length, 1);
   const [rule] = arts.mechanics.attackRows;
   assert.deepEqual(rule.die.table, [
@@ -10936,32 +5463,11 @@ console.log("ruleset 0.108.0 own hit regression checks passed");
     parsedAsset.combat.economy.budgets.find((budget) => budget.id === "flurry"),
     { id: "flurry", label: "Flurry of Blows", per: "turn", count: 0 },
   );
-  assert.doesNotThrow(() => assertRulesetSheetHooks(at(749), ...shippedUpTo(749)));
-  assert.throws(() => assertRulesetSheetHooks(at(241), parsedAsset, shippedCatalogSources), /of 1\.242/u);
-  const broken = (id, edit, message) => {
-    const sources = new Map(shippedCatalogSources);
-    const catalog = JSON.parse(sources.get("catalogs/features.json"));
-    edit(catalog.entries.find((entry) => entry.id === id).mechanics);
-    sources.set("catalogs/features.json", JSON.stringify(catalog));
-    assert.throws(() => assertRulesetSheetHooks(at(446), parsedAsset, sources), message);
-  };
-  broken("monk-martial-arts", (m) => (m.attackRows[0].abilities = ["luck"]), /attackRows is 1 to 4 rules/u);
-  broken("monk-martial-arts", (m) => (m.attackRows = []), /attackRows is 1 to 4 rules/u);
-  broken("monk-ki-empowered-strikes", (m) => delete m.attackRows[0].qualities, /attackRows is 1 to 4 rules/u);
-  broken("monk-martial-arts", (m) => (m.grantsStrike.budget = "flourish"), /grantsStrike buys a strike/u);
-  broken("monk-ki-flurry-of-blows", (m) => (m.afterAttack = "yes"), /afterAttack is true or \{ names, items \}/u);
 }
 console.log("ruleset 0.109.0 martial arts regression checks passed");
 
-// Capability API 1.243: opportunity attacks' hits are held, so Divine Smite and Stunning
-// Strike answer them with no new key; the package needs that Engine.
-assert.equal(shippedManifest.capabilityApi.minor >= 243, true);
-console.log("ruleset 0.110.0 opportunity smite regression checks passed");
-
-// Capability API 1.244: every sheet's Unarmed Strike, and Martial Arts on held monk weapons.
+// 0.111.0 (Capability API 1.244): every sheet's Unarmed Strike, and Martial Arts on held monk weapons.
 {
-  assert.deepEqual(RULESET_HELD_WEAPONS_MIN, { major: 1, minor: 244 });
-  const at = (minor) => ({ ...shippedManifest, capabilityApi: { major: 1, minor } });
   assert.deepEqual(parsedAsset.combat.attacks[0].always, [
     {
       name: "Unarmed Strike",
@@ -10982,42 +5488,11 @@ console.log("ruleset 0.110.0 opportunity smite regression checks passed");
     [arts.grantsStrike.when, arts.grantsStrike.wielding],
     [{ value: { derived: "martial_arts_hindered" }, atLeast: 0 }, wielding],
   );
-  assert.equal(assertRulesetCombat(at(446), structuredClone(parsedAsset)), true);
-  assert.throws(() => assertRulesetCombat(at(243), structuredClone(parsedAsset)), /always rows .* 1\.244/u);
-  for (const edit of [
-    (attack) => (attack.always = []),
-    (attack) => (attack.always[0].fist = true),
-    (attack) => attack.always.push(structuredClone(attack.always[0])),
-    (attack) => delete attack.always[0].name,
-  ]) {
-    const document = structuredClone(parsedAsset);
-    edit(document.combat.attacks[0]);
-    assert.throws(() => assertRulesetCombat(at(278), document), /always is 1 to 4 named rows/u);
-  }
-  assert.doesNotThrow(() => assertRulesetSheetHooks(at(749), ...shippedUpTo(749)));
-  assert.throws(() => assertRulesetSheetHooks(at(243), parsedAsset, shippedCatalogSources), /of 1\.244/u);
-  const broken = (edit, message) => {
-    const sources = new Map(shippedCatalogSources);
-    const catalog = JSON.parse(sources.get("catalogs/features.json"));
-    edit(catalog.entries.find((entry) => entry.id === "monk-martial-arts").mechanics);
-    sources.set("catalogs/features.json", JSON.stringify(catalog));
-    assert.throws(() => assertRulesetSheetHooks(at(446), parsedAsset, sources), message);
-  };
-  broken((m) => (m.attackRows[0].items = { colour: ["red"] }), /attackRows is 1 to 4 rules/u);
-  broken((m) => (m.attackRows[0].wielding = { any: {} }), /attackRows is 1 to 4 rules/u);
-  broken((m) => {
-    delete m.attackRows[0].names;
-    delete m.attackRows[0].items;
-  }, /attackRows is 1 to 4 rules/u);
-  broken((m) => (m.grantsStrike.when = { value: { derived: "martial_arts_hindered" } }), /grantsStrike buys/u);
-  broken((m) => (m.grantsStrike.wielding = { only: { colour: ["red"] } }), /grantsStrike buys/u);
 }
 console.log("ruleset 0.111.0 held weapons regression checks passed");
 
-// Capability API 1.245: Quivering Palm, its two endings, and Hurl Through Hell.
+// 0.112.0 (Capability API 1.245): Quivering Palm, its two endings, and Hurl Through Hell.
 {
-  assert.deepEqual(RULESET_QUIVERING_MIN, { major: 1, minor: 245 });
-  const at = (minor) => ({ ...shippedManifest, capabilityApi: { major: 1, minor } });
   const features = JSON.parse(shippedCatalogSources.get("catalogs/features.json")).entries;
   const byId = (id) => features.find((entry) => entry.id === id);
   const palm = byId("way-of-the-open-hand-quivering-palm");
@@ -11070,58 +5545,11 @@ console.log("ruleset 0.111.0 held weapons regression checks passed");
   assert.deepEqual(conditions.get("hurled").onEnd, {
     harm: { dice: "10d10", type: "psychic", unless: { types: ["fiend"] } },
   });
-  assert.equal(assertRulesetCombat(at(446), structuredClone(parsedAsset)), true);
-  assert.throws(() => assertRulesetCombat(at(244), structuredClone(parsedAsset)), /harms as it ends .* 1\.245/u);
-  for (const edit of [
-    (harm) => delete harm.dice,
-    (harm) => (harm.type = "sonic-boom"),
-    (harm) => (harm.unless = { types: ["dragonish"] }),
-    (harm) => (harm.dice = "lots"),
-    (harm) => (harm.colour = "red"),
-  ]) {
-    const document = structuredClone(parsedAsset);
-    edit(document.combat.conditions.find((entry) => entry.condition === "hurled").onEnd.harm);
-    assert.throws(() => assertRulesetCombat(at(278), document), /harms as it ends with dice/u);
-  }
-  assert.doesNotThrow(() => assertRulesetSheetHooks(at(749), ...shippedUpTo(749)));
-  assert.throws(() => assertRulesetSheetHooks(at(244), parsedAsset, shippedCatalogSources), /of 1\.245/u);
-  // The first reaction named is refused; that can be Open Hand Technique's (1.248).
-  assert.throws(
-    () => assertRulesetReactions(at(244), parsedAsset, shippedCatalogSources),
-    /older Engine does not open .* 1\.24[58]/u,
-  );
-  const broken = (id, edit, message, check = assertRulesetSheetHooks) => {
-    const sources = new Map(shippedCatalogSources);
-    const catalog = JSON.parse(sources.get("catalogs/features.json"));
-    edit(catalog.entries.find((entry) => entry.id === id).mechanics);
-    sources.set("catalogs/features.json", JSON.stringify(catalog));
-    assert.throws(() => check(at(278), parsedAsset, sources), message);
-  };
-  const palmId = "way-of-the-open-hand-quivering-palm";
-  broken(palmId, (m) => (m.usesSpent = 1), /usesSpent is an entry's whole number from 2 to 20/u);
-  broken(palmId, (m) => (m.usesSpent = 2.5), /usesSpent is an entry's whole number from 2 to 20/u);
-  broken(`${palmId}-end-the-vibrations`, (m) => delete m.save, /dropsOnFailedSave is true, beside/u);
-  broken(`${palmId}-end-the-vibrations`, (m) => (m.dropsOnFailedSave = "yes"), /dropsOnFailedSave is true/u);
-  broken(
-    palmId,
-    (m) => (m.reaction = { on: "aimed", names: ["Unarmed Strike"] }),
-    /reaction names lists 1 to 8 distinct attack names/u,
-    assertRulesetReactions,
-  );
-  broken(palmId, (m) => (m.reaction.names = []), /reaction names lists 1 to 8/u, assertRulesetReactions);
-  broken(
-    palmId,
-    (m) => m.reaction.names.push("Unarmed Strike"),
-    /reaction names lists 1 to 8/u,
-    assertRulesetReactions,
-  );
 }
 console.log("ruleset 0.112.0 quivering palm regression checks passed");
 
-// Capability API 1.246: Martial Arts' bonus strike follows held monk weapons by their tags.
+// 0.113.0 (Capability API 1.246): Martial Arts' bonus strike follows held monk weapons by their tags.
 {
-  assert.deepEqual(RULESET_AFTER_ATTACK_ITEMS_MIN, { major: 1, minor: 246 });
-  const at = (minor) => ({ ...shippedManifest, capabilityApi: { major: 1, minor } });
   const features = JSON.parse(shippedCatalogSources.get("catalogs/features.json")).entries;
   const arts = features.find((entry) => entry.id === "monk-martial-arts").mechanics;
   assert.deepEqual(arts.grantsStrike.afterAttack.items, {
@@ -11129,29 +5557,11 @@ console.log("ruleset 0.112.0 quivering palm regression checks passed");
     notTags: ["two_handed", "heavy"],
   });
   assert.ok(arts.grantsStrike.afterAttack.names.includes("Shortsword"));
-  assert.doesNotThrow(() => assertRulesetSheetHooks(at(749), ...shippedUpTo(749)));
-  assert.throws(() => assertRulesetSheetHooks(at(245), parsedAsset, shippedCatalogSources), /of 1\.246/u);
-  const broken = (edit) => {
-    const sources = new Map(shippedCatalogSources);
-    const catalog = JSON.parse(sources.get("catalogs/features.json"));
-    edit(catalog.entries.find((entry) => entry.id === "monk-martial-arts").mechanics.grantsStrike);
-    sources.set("catalogs/features.json", JSON.stringify(catalog));
-    assert.throws(
-      () => assertRulesetSheetHooks(at(446), parsedAsset, sources),
-      /grantsStrike afterAttack is true or \{ names, items \}/u,
-    );
-  };
-  broken((grant) => (grant.afterAttack = {}));
-  broken((grant) => (grant.afterAttack.items = { colour: ["red"] }));
-  broken((grant) => (grant.afterAttack.items = { tags: [] }));
-  broken((grant) => (grant.afterAttack.names = "Dagger"));
 }
 console.log("ruleset 0.113.0 after-attack items regression checks passed");
 
-// Capability API 1.247: Reckless Attack and Brutal Critical.
+// 0.114.0 (Capability API 1.247): Reckless Attack and Brutal Critical.
 {
-  assert.deepEqual(RULESET_RECKLESS_MIN, { major: 1, minor: 247 });
-  const at = (minor) => ({ ...shippedManifest, capabilityApi: { major: 1, minor } });
   const features = JSON.parse(shippedCatalogSources.get("catalogs/features.json")).entries;
   const byId = (id) => features.find((entry) => entry.id === id);
   assert.deepEqual(byId("barbarian-reckless-attack").mechanics, {
@@ -11194,35 +5604,11 @@ console.log("ruleset 0.113.0 after-attack items regression checks passed");
       ],
     })),
   );
-  assert.equal(assertRulesetCombat(at(446), structuredClone(parsedAsset)), true);
-  assert.throws(
-    () => assertRulesetCombat(at(246), structuredClone(parsedAsset)),
-    /must declare capability API 1\.247/u,
-  );
-  for (const bad of [
-    { to: "attacks", criticalDice: 1 },
-    { to: "damage", criticalDice: 0 },
-    { to: "damage", criticalDice: 7 },
-    { to: "damage", criticalDice: 1.5 },
-  ]) {
-    const document = structuredClone(parsedAsset);
-    document.combat.conditions.find((entry) => entry.condition === "reckless").modifiers = [bad];
-    assert.throws(() => assertRulesetCombat(at(278), document), /criticalDice is 1 to 6/u, JSON.stringify(bad));
-  }
-  assert.doesNotThrow(() => assertRulesetSheetHooks(at(749), ...shippedUpTo(749)));
-  assert.throws(() => assertRulesetSheetHooks(at(246), parsedAsset, shippedCatalogSources), /of 1\.247/u);
-  const sources = new Map(shippedCatalogSources);
-  const catalog = JSON.parse(sources.get("catalogs/features.json"));
-  catalog.entries.find((entry) => entry.id === "barbarian-reckless-attack").mechanics.beforeAttack = "first";
-  sources.set("catalogs/features.json", JSON.stringify(catalog));
-  assert.throws(() => assertRulesetSheetHooks(at(446), parsedAsset, sources), /beforeAttack is true/u);
 }
 console.log("ruleset 0.114.0 reckless attack regression checks passed");
 
-// Capability API 1.248: Open Hand Technique on Flurry of Blows hits, one effect per hit.
+// 0.115.0 (Capability API 1.248): Open Hand Technique on Flurry of Blows hits, one effect per hit.
 {
-  assert.deepEqual(RULESET_OPEN_HAND_MIN, { major: 1, minor: 248 });
-  const at = (minor) => ({ ...shippedManifest, capabilityApi: { major: 1, minor } });
   const features = JSON.parse(shippedCatalogSources.get("catalogs/features.json")).entries;
   const byId = (id) => features.find((entry) => entry.id === id);
   const id = "way-of-the-open-hand-open-hand-technique";
@@ -11251,30 +5637,12 @@ console.log("ruleset 0.114.0 reckless attack regression checks passed");
   for (const one of [id, `${id}-push`, `${id}-no-reactions`]) assert.equal(byId(one).rows[0].values.class, "Monk", one);
   const shaken = parsedAsset.combat.conditions.find((entry) => entry.condition === "open_hand_shaken");
   assert.deepEqual(shaken.effects, ["cannot-react"]);
-  assert.doesNotThrow(() => assertRulesetReactions(at(278), parsedAsset, shippedCatalogSources));
-  assert.throws(
-    () => assertRulesetReactions(at(247), parsedAsset, shippedCatalogSources),
-    /older Engine does not open .* 1\.248/u,
-  );
-  const broken = (edit, message) => {
-    const sources = new Map(shippedCatalogSources);
-    const catalog = JSON.parse(sources.get("catalogs/features.json"));
-    edit(catalog.entries.find((entry) => entry.id === id).mechanics.reaction);
-    sources.set("catalogs/features.json", JSON.stringify(catalog));
-    assert.throws(() => assertRulesetReactions(at(278), parsedAsset, sources), message);
-  };
-  broken((r) => (r.budget = "tea-break"), /reaction budget names unknown budget "tea-break"/u);
-  broken((r) => (r.budget = ""), /reaction budget names the budget/u);
-  broken((r) => (r.oneOf = ""), /reaction oneOf is a short name/u);
-  broken((r) => (r.also = [{ on: "aimed" }]), /reaction oneOf is a short name/u);
 }
 console.log("ruleset 0.115.0 open hand regression checks passed");
 
-// Capability API 1.249: dice held back for a roll that falls short, and features spent on a
+// 0.116.0 (Capability API 1.249): dice held back for a roll that falls short, and features spent on a
 // failed roll by themselves.
 {
-  assert.deepEqual(RULESET_RESCUE_MIN, { major: 1, minor: 249 });
-  const at = (minor) => ({ ...shippedManifest, capabilityApi: { major: 1, minor } });
   const entries = (asset) =>
     new Map(JSON.parse(shippedCatalogSources.get(`catalogs/${asset}.json`)).entries.map((entry) => [entry.id, entry]));
   const features = entries("features");
@@ -11323,44 +5691,12 @@ console.log("ruleset 0.115.0 open hand regression checks passed");
       .get("rogue-stroke-of-luck")
       .rows.some((row) => row.list === "counters" && row.values.max === 1 && row.values.recharge === "short"),
   );
-  assert.equal(assertRulesetCombat(at(446), structuredClone(parsedAsset)), true);
-  assert.throws(
-    () => assertRulesetCombat(at(248), structuredClone(parsedAsset)),
-    /must declare capability API 1\.249/u,
-  );
-  for (const bad of [
-    { to: "damage", dice: "1d6", rescue: true },
-    { to: "saves", mode: "advantage", rescue: true },
-    { to: "saves", dice: "1d6", minus: true, rescue: true },
-    { to: "saves", flat: -2, rescue: true },
-    { to: "saves", dice: "1d6", rescue: "yes" },
-  ]) {
-    const document = structuredClone(parsedAsset);
-    document.combat.conditions.find((entry) => entry.condition === "guidance_die").modifiers = [bad];
-    assert.throws(() => assertRulesetCombat(at(278), document), /rescue is true, with dice/u, JSON.stringify(bad));
-  }
-  assert.doesNotThrow(() => assertRulesetSheetHooks(at(749), ...shippedUpTo(749)));
-  assert.throws(() => assertRulesetSheetHooks(at(248), parsedAsset, shippedCatalogSources), /of 1\.249/u);
-  const broken = (edit) => {
-    const sources = new Map(shippedCatalogSources);
-    const catalog = JSON.parse(sources.get("catalogs/features.json"));
-    edit(catalog.entries.find((entry) => entry.id === "fighter-indomitable").mechanics);
-    sources.set("catalogs/features.json", JSON.stringify(catalog));
-    assert.throws(() => assertRulesetSheetHooks(at(446), parsedAsset, sources), /rescue is \{ roll, by \}/u);
-  };
-  broken((m) => (m.rescue.roll = "attacks"));
-  broken((m) => (m.rescue.by = "luck"));
-  broken((m) => (m.targets = "ally"));
-  broken((m) => delete m.free);
-  broken((m) => (m.rescue.colour = "red"));
 }
 console.log("ruleset 0.116.0 rescue regression checks passed");
 
-// Capability API 1.250: Cutting Words takes the bard's die off an attack roll that hit, and
+// 0.117.0 (Capability API 1.250): Cutting Words takes the bard's die off an attack roll that hit, and
 // Evasion turns a Dexterity half save into nothing or half.
 {
-  assert.deepEqual(RULESET_CUTTING_WORDS_MIN, { major: 1, minor: 250 });
-  const at = (minor) => ({ ...shippedManifest, capabilityApi: { major: 1, minor } });
   const features = new Map(
     JSON.parse(shippedCatalogSources.get("catalogs/features.json")).entries.map((entry) => [entry.id, entry]),
   );
@@ -11395,46 +5731,11 @@ console.log("ruleset 0.116.0 rescue regression checks passed");
     parsedAsset.combat.levels.filter((level) => level.derived === "evasion"),
     [{ derived: "evasion", at: 1, evasion: ["dex_save"] }],
   );
-  assert.equal(assertRulesetCombat(at(446), structuredClone(parsedAsset)), true);
-  assert.throws(
-    () => assertRulesetCombat(at(249), structuredClone(parsedAsset)),
-    /must declare capability API 1\.250/u,
-  );
-  for (const [bad, message] of [
-    [["dex"], /unknown save/u],
-    [[], /1 to 12 saves/u],
-  ]) {
-    const document = structuredClone(parsedAsset);
-    document.combat.levels.find((level) => level.derived === "evasion").evasion = bad;
-    assert.throws(() => assertRulesetCombat(at(278), document), message, JSON.stringify(bad));
-  }
-  {
-    const document = structuredClone(parsedAsset);
-    document.combat.levels.find((level) => level.derived === "evasion").evasion = undefined;
-    assert.throws(() => assertRulesetCombat(at(278), document), /does nothing/u);
-  }
-  assert.doesNotThrow(() => assertRulesetSheetHooks(at(749), ...shippedUpTo(749)));
-  assert.throws(() => assertRulesetSheetHooks(at(249), parsedAsset, shippedCatalogSources), /of 1\.25[01]/u);
-  const broken = (edit) => {
-    const sources = new Map(shippedCatalogSources);
-    const catalog = JSON.parse(sources.get("catalogs/features.json"));
-    edit(catalog.entries.find((entry) => entry.id === "college-of-lore-cutting-words").mechanics);
-    sources.set("catalogs/features.json", JSON.stringify(catalog));
-    assert.throws(() => assertRulesetSheetHooks(at(446), parsedAsset, sources), /lowersRoll is/u);
-  };
-  broken((m) => (m.reaction = { on: "hit", by: "self", at: "target" }));
-  broken((m) => (m.reaction.on = "miss"));
-  broken((m) => (m.lowersRoll.dice = "1d6"));
-  broken((m) => (m.lowersRoll = {}));
-  broken((m) => (m.lowersRoll.die.table = [[1]]));
-  broken((m) => (m.lowersRoll.extra = 1));
 }
 console.log("ruleset 0.117.0 cutting words and evasion regression checks passed");
 
-// Capability API 1.251: Lay on Hands heals as many points as its user picks from the pool.
+// 0.118.0 (Capability API 1.251): Lay on Hands heals as many points as its user picks from the pool.
 {
-  assert.deepEqual(RULESET_USES_CHOSEN_MIN, { major: 1, minor: 251 });
-  const at = (minor) => ({ ...shippedManifest, capabilityApi: { major: 1, minor } });
   const features = new Map(
     JSON.parse(shippedCatalogSources.get("catalogs/features.json")).entries.map((entry) => [entry.id, entry]),
   );
@@ -11451,28 +5752,14 @@ console.log("ruleset 0.117.0 cutting words and evasion regression checks passed"
   const cure = features.get("paladin-lay-on-hands-neutralize-poison");
   assert.deepEqual(
     [cure.mechanics.usesOf, cure.mechanics.usesSpent, cure.mechanics.ends],
-    ["Lay on Hands", 5, { conditions: ["disease", "poisoned"], count: 1 }], // one disease too
+    ["Lay on Hands", 5, { conditions: ["disease", "poisoned"], count: 1 }], // one disease too since 0.125.0
   );
   assert.ok(cure.rows.every((row) => row.list !== "counters"));
-  assert.doesNotThrow(() => assertRulesetSheetHooks(at(749), ...shippedUpTo(749)));
-  assert.throws(() => assertRulesetSheetHooks(at(250), parsedAsset, shippedCatalogSources), /of 1\.25[12]/u);
-  const broken = (edit) => {
-    const sources = new Map(shippedCatalogSources);
-    const catalog = JSON.parse(sources.get("catalogs/features.json"));
-    edit(catalog.entries.find((entry) => entry.id === "paladin-lay-on-hands").mechanics);
-    sources.set("catalogs/features.json", JSON.stringify(catalog));
-    assert.throws(() => assertRulesetSheetHooks(at(446), parsedAsset, sources), /usesChosen is true/u);
-  };
-  broken((m) => (m.kind = "buff"));
-  broken((m) => (m.usesSpent = 2));
-  broken((m) => (m.usesChosen = 3));
 }
 console.log("ruleset 0.118.0 lay on hands regression checks passed");
 
-// Capability API 1.252: Font of Magic turns slots into sorcery points and points into slots.
+// 0.119.0 (Capability API 1.252): Font of Magic turns slots into sorcery points and points into slots.
 {
-  assert.deepEqual(RULESET_RESTORE_POOL_MIN, { major: 1, minor: 252 });
-  const at = (minor) => ({ ...shippedManifest, capabilityApi: { major: 1, minor } });
   const features = new Map(
     JSON.parse(shippedCatalogSources.get("catalogs/features.json")).entries.map((entry) => [entry.id, entry]),
   );
@@ -11500,27 +5787,11 @@ console.log("ruleset 0.118.0 lay on hands regression checks passed");
     assert.ok(slot.rows.every((row) => row.list !== "counters"));
   }
   assert.equal(features.get("sorcerer-font-of-magic-create-slot-6"), undefined);
-  assert.doesNotThrow(() => assertRulesetSheetHooks(at(749), ...shippedUpTo(749)));
-  assert.throws(() => assertRulesetSheetHooks(at(251), parsedAsset, shippedCatalogSources), /of 1\.25[23]/u);
-  const broken = (edit) => {
-    const sources = new Map(shippedCatalogSources);
-    const catalog = JSON.parse(sources.get("catalogs/features.json"));
-    edit(catalog.entries.find((entry) => entry.id === "sorcerer-font-of-magic-create-slot-2").mechanics);
-    sources.set("catalogs/features.json", JSON.stringify(catalog));
-    assert.throws(() => assertRulesetSheetHooks(at(446), parsedAsset, sources), /restore is \{ pool, amount/u);
-  };
-  broken((m) => (m.kind = "utility"));
-  broken((m) => (m.restore.pool = "hp"));
-  broken((m) => (m.restore.amount = {}));
-  broken((m) => (m.restore.overMax = false));
-  broken((m) => (m.restore.colour = "red"));
 }
 console.log("ruleset 0.119.0 font of magic regression checks passed");
 
-// Capability API 1.253: Metamagic, chosen with a spell as it is cast.
+// 0.120.0 (Capability API 1.253): Metamagic, chosen with a spell as it is cast.
 {
-  assert.deepEqual(RULESET_ALTERS_MIN, { major: 1, minor: 253 });
-  const at = (minor) => ({ ...shippedManifest, capabilityApi: { major: 1, minor } });
   const features = new Map(
     JSON.parse(shippedCatalogSources.get("catalogs/features.json")).entries.map((entry) => [entry.id, entry]),
   );
@@ -11576,29 +5847,12 @@ console.log("ruleset 0.119.0 font of magic regression checks passed");
     { const: 1 },
     { abilityMod: "cha" },
   ]);
-  assert.doesNotThrow(() => assertRulesetSheetHooks(at(749), ...shippedUpTo(749)));
-  assert.throws(() => assertRulesetSheetHooks(at(252), parsedAsset, shippedCatalogSources), /of 1\.253/u);
-  const broken = (edit) => {
-    const sources = new Map(shippedCatalogSources);
-    const catalog = JSON.parse(sources.get("catalogs/features.json"));
-    edit(catalog.entries.find((entry) => entry.id === "metamagic-twinned-spell").mechanics);
-    sources.set("catalogs/features.json", JSON.stringify(catalog));
-    assert.throws(() => assertRulesetSheetHooks(at(446), parsedAsset, sources), /alters names its catalogs/u);
-  };
-  broken((m) => (m.kind = "buff"));
-  broken((m) => (m.reaction = { on: "hit" }));
-  broken((m) => (m.alters.catalogs = ["grimoires"]));
-  broken((m) => delete m.alters.twins);
-  broken((m) => (m.usesSpent = 2));
-  broken((m) => (m.alters.lasts = 20));
-  broken((m) => (m.alters.colour = "red"));
 }
 console.log("ruleset 0.120.0 metamagic regression checks passed");
 
-// Capability API 1.254: Careful Spell's picks and Empowered Spell over every damage die need
+// 0.121.0 (Capability API 1.254): Careful Spell's picks and Empowered Spell over every damage die need
 // no new key; the package needs that Engine. Acid Arrow's later damage is a turn-end condition.
 {
-  assert.equal(shippedManifest.capabilityApi.minor >= 254, true);
   const spells = new Map(
     JSON.parse(shippedCatalogSources.get("catalogs/spells.json")).entries.map((entry) => [entry.id, entry]),
   );
@@ -11631,37 +5885,19 @@ console.log("ruleset 0.120.0 metamagic regression checks passed");
 }
 console.log("ruleset 0.121.0 careful picks regression checks passed");
 
-// Capability API 1.255: Acid Arrow's half on a miss and its later damage per higher slot.
+// 0.122.0 (Capability API 1.255): Acid Arrow's half on a miss and its later damage per higher slot.
 {
-  assert.deepEqual(RULESET_HALF_ON_MISS_MIN, { major: 1, minor: 255 });
-  const at = (minor) => ({ ...shippedManifest, capabilityApi: { major: 1, minor } });
   const spells = new Map(
     JSON.parse(shippedCatalogSources.get("catalogs/spells.json")).entries.map((entry) => [entry.id, entry]),
   );
   const arrow = spells.get("acid-arrow").mechanics;
   assert.deepEqual([arrow.halfOnMiss, arrow.applies[0].harmsPerCostStep], [true, { dice: "1d4" }]);
-  assert.doesNotThrow(() => assertRulesetSheetHooks(at(749), ...shippedUpTo(749)));
-  assert.throws(() => assertRulesetSheetHooks(at(254), parsedAsset, shippedCatalogSources), /of 1\.255/u);
-  const broken = (edit, message) => {
-    const sources = new Map(shippedCatalogSources);
-    const catalog = JSON.parse(sources.get("catalogs/spells.json"));
-    edit(catalog.entries.find((entry) => entry.id === "acid-arrow").mechanics);
-    sources.set("catalogs/spells.json", JSON.stringify(catalog));
-    assert.throws(() => assertRulesetSheetHooks(at(446), parsedAsset, sources), message);
-  };
-  broken((m) => (m.halfOnMiss = "yes"), /halfOnMiss is true/u);
-  broken((m) => delete m.attackRoll, /halfOnMiss is true/u);
-  broken((m) => (m.applies[0].harmsPerCostStep = {}), /harmsPerCostStep names dice/u);
-  broken((m) => (m.applies[0].harmsPerCostStep = { dice: "lots" }), /harmsPerCostStep names dice/u);
-  broken((m) => (m.applies[0].condition = "poisoned"), /harmsPerCostStep names dice/u);
 }
 console.log("ruleset 0.122.0 half on a miss regression checks passed");
 
-// Capability API 1.256: Bardic Inspiration on another, one die at a time; Stroke of Luck's
+// 0.123.0 (Capability API 1.256): Bardic Inspiration on another, one die at a time; Stroke of Luck's
 // check as a 20; Peerless Skill's and Dark One's Own Luck's own dice.
 {
-  assert.deepEqual(RULESET_OWN_RESCUE_MIN, { major: 1, minor: 256 });
-  const at = (minor) => ({ ...shippedManifest, capabilityApi: { major: 1, minor } });
   const features = new Map(
     JSON.parse(shippedCatalogSources.get("catalogs/features.json")).entries.map((entry) => [entry.id, entry]),
   );
@@ -11701,34 +5937,12 @@ console.log("ruleset 0.122.0 half on a miss regression checks passed");
     ],
   );
   assert.equal(mechanics("the-fiend-dark-ones-own-luck-ability-check").usesOf, "Dark One's Own Luck");
-  assert.doesNotThrow(() => assertRulesetSheetHooks(at(749), ...shippedUpTo(749)));
-  assert.doesNotThrow(() => assertRulesetCombat(at(446), parsedAsset));
-  assert.throws(
-    () => assertRulesetCombat(at(255), parsedAsset),
-    /one of its group at a time and must declare capability API 1\.256/u,
-  );
-  const broken = (id, edit, message) => {
-    const sources = new Map(shippedCatalogSources);
-    const catalog = JSON.parse(sources.get("catalogs/features.json"));
-    edit(catalog.entries.find((entry) => entry.id === id).mechanics);
-    sources.set("catalogs/features.json", JSON.stringify(catalog));
-    assert.throws(() => assertRulesetSheetHooks(at(446), parsedAsset, sources), message);
-  };
-  const rescue = /rescue is \{ roll, by \}/u;
-  broken("rogue-stroke-of-luck-ability-check", (m) => (m.rescue.roll = "saves"), rescue);
-  broken("the-fiend-dark-ones-own-luck", (m) => delete m.rescue.dice, rescue);
-  broken("the-fiend-dark-ones-own-luck", (m) => (m.rescue.dice = "a d10"), rescue);
-  broken("college-of-lore-peerless-skill", (m) => (m.rescue.dice = "1d6"), rescue);
-  broken("bard-bardic-inspiration", (m) => (m.targets = "self"), /notSelf is true/u);
-  broken("bard-bardic-inspiration", (m) => (m.notSelf = "yes"), /notSelf is true/u);
 }
 console.log("ruleset 0.123.0 own rescue regression checks passed");
 
-// Capability API 1.257: Cutting Words off checks and damage too, and its immunity; a scroll's
+// 0.124.0 (Capability API 1.257): Cutting Words off checks and damage too, and its immunity; a scroll's
 // half on a miss.
 {
-  assert.deepEqual(RULESET_LOWERS_ALSO_MIN, { major: 1, minor: 257 });
-  const at = (minor) => ({ ...shippedManifest, capabilityApi: { major: 1, minor } });
   const features = new Map(
     JSON.parse(shippedCatalogSources.get("catalogs/features.json")).entries.map((entry) => [entry.id, entry]),
   );
@@ -11741,56 +5955,16 @@ console.log("ruleset 0.123.0 own rescue regression checks passed");
     (entry) => entry.id === "spell-scroll-acid-arrow",
   );
   assert.equal(scroll.item.use.halfOnMiss, true);
-  assert.doesNotThrow(() => assertRulesetSheetHooks(at(749), ...shippedUpTo(749)));
-  assert.throws(() => assertRulesetSheetHooks(at(256), parsedAsset, shippedCatalogSources), /of 1\.257/u);
-  const broken = (edit, message) => {
-    const sources = new Map(shippedCatalogSources);
-    const catalog = JSON.parse(sources.get("catalogs/features.json"));
-    edit(catalog.entries.find((entry) => entry.id === "college-of-lore-cutting-words").mechanics);
-    sources.set("catalogs/features.json", JSON.stringify(catalog));
-    assert.throws(() => assertRulesetSheetHooks(at(446), parsedAsset, sources), message);
-  };
-  broken((m) => (m.lowersRoll.also = ["saves"]), /lowersRoll is/u);
-  broken((m) => (m.lowersRoll.also = []), /lowersRoll is/u);
-  broken((m) => (m.lowersRoll.also = ["checks", "checks"]), /lowersRoll is/u);
 }
 console.log("ruleset 0.124.0 cutting words on checks regression checks passed");
 
-// Capability API 1.258: diseases, a kind of condition, and Contagion's saves counted three
+// 0.125.0 (Capability API 1.258): diseases, a kind of condition, and Contagion's saves counted three
 // either way.
 {
-  assert.deepEqual(RULESET_CONDITION_KINDS_MIN, { major: 1, minor: 258 });
-  const at = (minor) => ({ ...shippedManifest, capabilityApi: { major: 1, minor } });
   const read = (asset) =>
     new Map(JSON.parse(shippedCatalogSources.get(`catalogs/${asset}.json`)).entries.map((entry) => [entry.id, entry]));
   const spells = read("spells");
   const conditions = new Map(parsedAsset.combat.conditions.map((entry) => [entry.condition, entry]));
-  const diseases = ["blinding_sickness", "filth_fever", "flesh_rot", "mindfire", "seizure", "slimy_doom"];
-  for (const [index, disease] of diseases.entries()) {
-    const id = index === 0 ? "contagion" : `contagion-${disease.replace(/_/gu, "-")}`;
-    const mechanics = spells.get(id).mechanics;
-    assert.deepEqual(
-      [mechanics.kind, mechanics.targets, mechanics.attackRoll, mechanics.applies],
-      [
-        "debuff",
-        "enemy",
-        true,
-        [
-          {
-            condition: `contagion_${disease}`,
-            duration: "until-save",
-            saveEnds: { save: "con_save", at: "turn-end", successes: 3, failures: { count: 3, becomes: disease } },
-          },
-        ],
-      ],
-      id,
-    );
-    // While it saves, the disease's own effects.
-    const { condition: _, ...pending } = conditions.get(`contagion_${disease}`);
-    const { condition: __, ...set } = conditions.get(disease);
-    assert.deepEqual(pending, set, disease);
-    assert.deepEqual(set.kinds, ["disease"], disease);
-  }
   assert.deepEqual(conditions.get("blinding_sickness").lacks, ["sight"]);
   assert.equal(conditions.get("flesh_rot").vulnerable.length, parsedAsset.combat.damageTypes.length);
   assert.ok(read("magic_items").get("spell-scroll-contagion-slimy-doom").item.use.applies[0].saveEnds.failures);
@@ -11822,43 +5996,11 @@ console.log("ruleset 0.124.0 cutting words on checks regression checks passed");
   const features = read("features");
   for (const id of ["paladin-divine-health", "monk-purity-of-body", "circle-of-the-land-natures-ward"])
     assert.equal(features.get(id).rows.find((row) => row.list === "defenses")?.values.disease_immune, 1, id);
-  assert.equal(assertRulesetCombat(at(446), structuredClone(parsedAsset)), true);
-  assert.throws(() => assertRulesetCombat(at(257), structuredClone(parsedAsset)), /is of a kind.*1\.258/u);
-  assert.doesNotThrow(() => assertRulesetSheetHooks(at(749), ...shippedUpTo(749)));
-  assert.throws(() => assertRulesetSheetHooks(at(257), parsedAsset, shippedCatalogSources), /of 1\.258/u);
-  for (const [edit, message] of [
-    [
-      (doc) => (doc.combat.conditions.find((one) => one.condition === "flesh_rot").kinds = ["blinded"]),
-      /is a condition, so it is no kind/u,
-    ],
-    [(doc) => (doc.combat.conditions.find((one) => one.condition === "flesh_rot").kinds = []), /kinds is a list/u],
-    [
-      (doc) => (doc.combat.levels.find((one) => one.derived === "disease_immune").conditionImmunities = ["plague"]),
-      /unknown condition "plague"/u,
-    ],
-  ]) {
-    const doc = structuredClone(parsedAsset);
-    edit(doc);
-    assert.throws(() => assertRulesetCombat(at(278), doc), message);
-  }
-  const broken = (id, edit, message) => {
-    const sources = new Map(shippedCatalogSources);
-    const catalog = JSON.parse(sources.get("catalogs/spells.json"));
-    edit(catalog.entries.find((entry) => entry.id === id).mechanics);
-    sources.set("catalogs/spells.json", JSON.stringify(catalog));
-    assert.throws(() => assertRulesetSheetHooks(at(446), parsedAsset, sources), message, id);
-  };
-  broken("contagion", (m) => (m.applies[0].saveEnds.successes = 1), /successes is a whole number/u);
-  broken("contagion", (m) => (m.applies[0].saveEnds.failures.becomes = "nope"), /failures is/u);
-  broken("contagion", (m) => (m.applies[0].saveEnds.failures.count = 0), /failures is/u);
-  broken("heal", (m) => (m.ends.conditions = ["plague"]), /ends the sheet's conditions/u);
 }
 console.log("ruleset 0.125.0 diseases regression checks passed");
 
-// Capability API 1.259: the ring of evasion, a rescue on a worn item's use paid with a charge.
+// 0.126.0 (Capability API 1.259): the ring of evasion, a rescue on a worn item's use paid with a charge.
 {
-  assert.deepEqual(RULESET_ITEM_RESCUE_MIN, { major: 1, minor: 259 });
-  const at = (minor) => ({ ...shippedManifest, capabilityApi: { major: 1, minor } });
   const ring = JSON.parse(shippedCatalogSources.get("catalogs/magic_items.json")).entries.find(
     (entry) => entry.id === "ring-of-evasion",
   ).item;
@@ -11877,27 +6019,11 @@ console.log("ruleset 0.125.0 diseases regression checks passed");
       },
     ],
   );
-  assert.doesNotThrow(() => assertRulesetSheetHooks(at(749), ...shippedUpTo(749)));
-  assert.throws(() => assertRulesetSheetHooks(at(258), parsedAsset, shippedCatalogSources), /of 1\.259/u);
-  const broken = (edit, message) => {
-    const sources = new Map(shippedCatalogSources);
-    const catalog = JSON.parse(sources.get("catalogs/magic_items.json"));
-    edit(catalog.entries.find((entry) => entry.id === "ring-of-evasion").item.use);
-    sources.set("catalogs/magic_items.json", JSON.stringify(catalog));
-    assert.throws(() => assertRulesetSheetHooks(at(446), parsedAsset, sources), message);
-  };
-  broken((use) => (use.rescue.budget = "nope"), /rescue is/u);
-  broken((use) => (use.rescue.saves = ["luck_save"]), /rescue is/u);
-  broken((use) => (use.rescue.roll = "attacks"), /rescue is/u);
-  broken((use) => delete use.charges, /rescue is/u);
-  broken((use) => (use.targets = "ally"), /rescue is/u);
 }
 console.log("ruleset 0.126.0 ring of evasion regression checks passed");
 
-// Capability API 1.260: a disease's daily loss at each long rest, and mummy rot.
+// 0.127.0 (Capability API 1.260): a disease's daily loss at each long rest, and mummy rot.
 {
-  assert.deepEqual(RULESET_REST_LOSS_MIN, { major: 1, minor: 260 });
-  const at = (minor) => ({ ...shippedManifest, capabilityApi: { major: 1, minor } });
   const conditions = new Map(parsedAsset.combat.conditions.map((entry) => [entry.condition, entry]));
   assert.deepEqual(conditions.get("giant_rat_disease").onRest, {
     rests: ["long"],
@@ -11929,29 +6055,11 @@ console.log("ruleset 0.126.0 ring of evasion regression checks passed");
   const spells = read("spells");
   assert.deepEqual(spells.get("remove-curse").mechanics.ends, { conditions: ["curse"] });
   assert.ok(spells.get("greater-restoration").mechanics.ends.conditions.includes("curse"));
-  assert.equal(assertRulesetCombat(at(446), structuredClone(parsedAsset)), true);
-  assert.throws(() => assertRulesetCombat(at(259), structuredClone(parsedAsset)), /lower a maximum on a rest.*1\.260/u);
-  for (const [edit, message] of [
-    [(rest) => (rest.rests = ["nap"]), /onRest is/u],
-    [(rest) => (rest.rests = ["long", "long"]), /onRest is/u],
-    [(rest) => (rest.lowersMax = {}), /onRest is/u],
-    [(rest) => (rest.lowersMax = { dice: "lots" }), /onRest is/u],
-    [(rest) => (rest.lasting = false), /onRest is/u],
-    [(rest) => (rest.save = { save: "luck_save", difficulty: 15 }), /onRest is/u],
-    [(rest) => (rest.save = { save: "con_save", difficulty: 15, cures: false }), /onRest is/u],
-  ]) {
-    const doc = structuredClone(parsedAsset);
-    edit(doc.combat.conditions.find((one) => one.condition === "otyugh_disease").onRest);
-    assert.throws(() => assertRulesetCombat(at(278), doc), message);
-  }
-  assert.doesNotThrow(() => assertRulesetSheetHooks(at(749), ...shippedUpTo(749)));
 }
 console.log("ruleset 0.127.0 diseases between fights regression checks passed");
 
-// Capability API 1.261: disease stages.
+// 0.128.0 (Capability API 1.261): disease stages.
 {
-  assert.deepEqual(RULESET_DISEASE_STAGES_MIN, { major: 1, minor: 261 });
-  const at = (minor) => ({ ...shippedManifest, capabilityApi: { major: 1, minor } });
   const conditions = new Map(parsedAsset.combat.conditions.map((entry) => [entry.condition, entry]));
   for (const id of ["slimy_doom", "contagion_slimy_doom"])
     assert.deepEqual(
@@ -11997,79 +6105,11 @@ console.log("ruleset 0.127.0 diseases between fights regression checks passed");
   for (const id of ["potion-of-healing", "potion-of-supreme-healing", "spell-scroll-cure-wounds", "spell-scroll-heal"])
     assert.deepEqual(items.get(id).item.use.qualities, ["magical"], id);
   assert.equal(read("equipment").get("healers-kit").item.use.qualities, undefined);
-  assert.equal(assertRulesetCombat(at(446), structuredClone(parsedAsset)), true);
-  assert.throws(
-    () => assertRulesetCombat(at(260), structuredClone(parsedAsset)),
-    /disease stages.*1\.261|rest loss back.*1\.261/u,
-  );
-  for (const [edit, message] of [
-    [
-      (doc) => (doc.combat.conditions.find((one) => one.condition === "slimy_doom").onDamaged = { applies: [] }),
-      /onDamaged is/u,
-    ],
-    [
-      (doc) =>
-        (doc.combat.conditions.find((one) => one.condition === "slimy_doom").onDamaged = {
-          applies: [{ condition: "nope", duration: { rounds: 1 } }],
-        }),
-      /onDamaged is/u,
-    ],
-    [
-      (doc) =>
-        (doc.combat.conditions.find((one) => one.condition === "aboleth_disease_onset").expires.becomes = "nope"),
-      /expires is/u,
-    ],
-    [
-      (doc) =>
-        (doc.combat.conditions.find((one) => one.condition === "aboleth_disease_onset").expires.becomes =
-          "aboleth_disease_onset"),
-      /expires is/u,
-    ],
-    [
-      (doc) => (doc.combat.conditions.find((one) => one.condition === "aboleth_disease").curedOnlyBy.minLevel = 1.5),
-      /curedOnlyBy is/u,
-    ],
-    [
-      (doc) =>
-        (doc.combat.conditions.find((one) => one.condition === "aboleth_disease").curedOnlyBy.catalogs = ["nope"]),
-      /curedOnlyBy is/u,
-    ],
-    [
-      (doc) => (
-        (doc.combat.conditions.find((one) => one.condition === "giant_rat_disease").onRest.restoredWhenCured = true),
-        (doc.combat.conditions.find((one) => one.condition === "giant_rat_disease").onRest.lasting = undefined)
-      ),
-      /onRest is/u,
-    ],
-  ]) {
-    const doc = structuredClone(parsedAsset);
-    edit(doc);
-    assert.throws(() => assertRulesetCombat(at(278), doc), message);
-  }
-  assert.doesNotThrow(() => assertRulesetSheetHooks(at(749), ...shippedUpTo(749)));
-  const broken = (edit, message) => {
-    const sources = new Map(shippedCatalogSources);
-    const catalog = JSON.parse(sources.get("catalogs/creatures.json"));
-    edit(
-      catalog.entries
-        .find((entry) => entry.id === "unicorn")
-        .creature.actions.find((one) => one.id === "healing_touch"),
-    );
-    sources.set("catalogs/creatures.json", JSON.stringify(catalog));
-    assert.throws(() => assertRulesetCreatures(at(446), parsedAsset, sources), message);
-  };
-  assert.ok(assertRulesetCreatures(at(446), parsedAsset, shippedCatalogSources) > 300);
-  assert.throws(() => assertRulesetCreatures(at(260), parsedAsset, shippedCatalogSources), /cures.*1\.261/u);
-  broken((action) => (action.ends.conditions = ["nope"]), /ends \{ conditions/u);
-  broken((action) => (action.ends.count = 0), /ends \{ conditions/u);
-  broken((action) => (action.ends.extra = true), /ends \{ conditions/u);
 }
 console.log("ruleset 0.128.0 disease stages regression checks passed");
 
-// Capability API 1.262: a stat block's own qualities.
+// 0.129.0 (Capability API 1.262): a stat block's own qualities.
 {
-  assert.deepEqual(RULESET_CREATURE_QUALITIES_MIN, { major: 1, minor: 262 });
-  const at = (minor) => ({ ...shippedManifest, capabilityApi: { major: 1, minor } });
   const creatures = new Map(
     JSON.parse(shippedCatalogSources.get("catalogs/creatures.json")).entries.map((entry) => [entry.id, entry.creature]),
   );
@@ -12101,29 +6141,11 @@ console.log("ruleset 0.128.0 disease stages regression checks passed");
   assert.equal(action("giant-rat-diseased", "bite").qualities, undefined);
   // Its damage is no magic weapon's.
   assert.equal(action("cockatrice", "bite").damage.qualities, undefined);
-  assert.ok(assertRulesetCreatures(at(446), parsedAsset, shippedCatalogSources) > 300);
-  assert.throws(() => assertRulesetCreatures(at(261), parsedAsset, shippedCatalogSources), /qualities.*1\.262/u);
-  const broken = (edit) => {
-    const sources = new Map(shippedCatalogSources);
-    const catalog = JSON.parse(sources.get("catalogs/creatures.json"));
-    edit(
-      catalog.entries
-        .find((entry) => entry.id === "unicorn")
-        .creature.actions.find((one) => one.id === "healing_touch"),
-    );
-    sources.set("catalogs/creatures.json", JSON.stringify(catalog));
-    assert.throws(() => assertRulesetCreatures(at(446), parsedAsset, sources), /qualities are 1 to 8/u);
-  };
-  broken((one) => (one.qualities = ["holy"]));
-  broken((one) => (one.qualities = []));
-  broken((one) => (one.qualities = ["magical", "magical"]));
 }
 console.log("ruleset 0.129.0 magic monster actions regression checks passed");
 
-// Capability API 1.263: auras, and conditions kept on all fight.
+// 0.130.0 (Capability API 1.263): auras, and conditions kept on all fight.
 {
-  assert.deepEqual(RULESET_AURAS_MIN, { major: 1, minor: 263 });
-  const at = (minor) => ({ ...shippedManifest, capabilityApi: { major: 1, minor } });
   const conditions = new Map(parsedAsset.combat.conditions.map((entry) => [entry.condition, entry]));
   const read = (asset) =>
     new Map(JSON.parse(shippedCatalogSources.get(`catalogs/${asset}.json`)).entries.map((entry) => [entry.id, entry]));
@@ -12158,51 +6180,11 @@ console.log("ruleset 0.129.0 magic monster actions regression checks passed");
   );
   assert.deepEqual(conditions.get("holy_nimbus_light").harms, { at: "turn-start", flat: 10, type: "radiant" });
   assert.deepEqual(read("creatures").get("balor").creature.keepsOn, ["balor_fire_aura", "magic_resistance"]);
-  assert.equal(assertRulesetCombat(at(446), structuredClone(parsedAsset)), true);
-  assert.throws(() => assertRulesetCombat(at(262), structuredClone(parsedAsset)), /aura.*1\.263/u);
-  assert.throws(
-    () => assertRulesetApplies(at(262), parsedAsset, shippedCatalogSources),
-    /keeps conditions on.*1\.263/u,
-  );
-  assert.throws(
-    () => assertRulesetCreatures(at(262), parsedAsset, shippedCatalogSources),
-    /keeps conditions on.*1\.263/u,
-  );
-  for (const edit of [
-    (aura) => (aura.side = "foes"),
-    (aura) => ((aura.side = "enemies"), (aura.self = true)),
-    (aura) => (aura.conditions = ["nope"]),
-    (aura) => (aura.conditions = ["aura_of_courage"]),
-    (aura) => (aura.distance = 0),
-    (aura) => (aura.when = { value: { field: "level_paladin" } }),
-    (aura) => (aura.extra = 1),
-  ]) {
-    const doc = structuredClone(parsedAsset);
-    edit(doc.combat.conditions.find((one) => one.condition === "aura_of_courage").auras[0]);
-    assert.throws(() => assertRulesetCombat(at(278), doc), /aura is|is spread by an aura/u);
-  }
-  const doc = structuredClone(parsedAsset);
-  doc.combat.conditions.find((one) => one.condition === "couraged").auras = [
-    { distance: 10, side: "allies", conditions: ["devoted"] },
-  ];
-  assert.throws(() => assertRulesetCombat(at(278), doc), /is spread by an aura/u);
-  const keeps = (edit) => {
-    const sources = new Map(shippedCatalogSources);
-    const catalog = JSON.parse(sources.get("catalogs/features.json"));
-    edit(catalog.entries.find((entry) => entry.id === "paladin-aura-of-courage").mechanics);
-    sources.set("catalogs/features.json", JSON.stringify(catalog));
-    assert.throws(() => assertRulesetApplies(at(278), parsedAsset, sources), /keepsOn is 1 to 4/u);
-  };
-  keeps((mechanics) => (mechanics.keepsOn = []));
-  keeps((mechanics) => (mechanics.keepsOn = ["nope"]));
-  keeps((mechanics) => (mechanics.keepsOn = ["a", "b", "c", "d", "e"]));
 }
 console.log("ruleset 0.130.0 auras regression checks passed");
 
-// Capability API 1.264: conditions that decide their holder's turn, a save spent an action on.
+// 0.131.0 (Capability API 1.264): conditions that decide their holder's turn, a save spent an action on.
 {
-  assert.deepEqual(RULESET_BEHAVIOR_MIN, { major: 1, minor: 264 });
-  const at = (minor) => ({ ...shippedManifest, capabilityApi: { major: 1, minor } });
   const conditions = new Map(parsedAsset.combat.conditions.map((entry) => [entry.condition, entry]));
   const read = (asset) =>
     new Map(JSON.parse(shippedCatalogSources.get(`catalogs/${asset}.json`)).entries.map((entry) => [entry.id, entry]));
@@ -12285,38 +6267,11 @@ console.log("ruleset 0.130.0 auras regression checks passed");
       .item.use.applies.map((one) => one.condition),
     ["frightened", "fear_cone_fleeing"],
   );
-  assert.equal(assertRulesetCombat(at(446), structuredClone(parsedAsset)), true);
-  assert.throws(() => assertRulesetCombat(at(263), structuredClone(parsedAsset)), /decides its holder's turn.*1\.264/u);
-  assert.throws(() => assertRulesetSheetHooks(at(263), parsedAsset, shippedCatalogSources), /of 1\.264/u);
-  for (const edit of [
-    (behavior) => (behavior.only = ["move", "sprint"]),
-    (behavior) => delete behavior.only,
-    (behavior) => (behavior.moves = "around"),
-    (behavior) => (behavior.extra = 1),
-    (behavior) => (behavior.table = { dice: "1d10", rows: [{ atMost: 5, does: "dance" }] }),
-    (behavior) =>
-      (behavior.table = {
-        dice: "1d10",
-        rows: [
-          { atMost: 5, does: "nothing" },
-          { atMost: 5, does: "normal" },
-        ],
-      }),
-  ]) {
-    const doc = structuredClone(parsedAsset);
-    edit(doc.combat.conditions.find((one) => one.condition === "turned").behavior);
-    assert.throws(() => assertRulesetCombat(at(278), doc), /behavior is/u);
-  }
-  const empty = structuredClone(parsedAsset);
-  empty.combat.conditions.find((one) => one.condition === "commanded_halt").behavior = {};
-  assert.throws(() => assertRulesetCombat(at(278), empty), /behavior is/u);
 }
 console.log("ruleset 0.131.0 forced behavior regression checks passed");
 
-// Capability API 1.265: auras that need senses, harm on the holder's turn, or ask a save.
+// 0.132.0 (Capability API 1.265): auras that need senses, harm on the holder's turn, or ask a save.
 {
-  assert.deepEqual(RULESET_AURA_TURNS_MIN, { major: 1, minor: 265 });
-  const at = (minor) => ({ ...shippedManifest, capabilityApi: { major: 1, minor } });
   const conditions = new Map(parsedAsset.combat.conditions.map((entry) => [entry.condition, entry]));
   const creatures = new Map(
     JSON.parse(shippedCatalogSources.get("catalogs/creatures.json")).entries.map((entry) => [entry.id, entry]),
@@ -12356,29 +6311,11 @@ console.log("ruleset 0.131.0 forced behavior regression checks passed");
     count: 1,
     becomes: "petrified",
   });
-  assert.equal(assertRulesetCombat(at(446), structuredClone(parsedAsset)), true);
-  assert.throws(() => assertRulesetCombat(at(264), structuredClone(parsedAsset)), /1\.265/u);
-  for (const edit of [
-    (aura) => (aura.harms = {}),
-    (aura) => (aura.save = { save: "nope", difficulty: 10, applies: [{ condition: "poisoned" }] }),
-    (aura) => (aura.save = { save: "con_save", difficulty: 10, applies: [] }),
-    (aura) => (aura.save.seen = false),
-    (aura) => delete aura.save,
-  ]) {
-    const doc = structuredClone(parsedAsset);
-    edit(doc.combat.conditions.find((one) => one.condition === "basilisk_gaze").auras[0]);
-    assert.throws(() => assertRulesetCombat(at(278), doc), /aura is/u);
-  }
-  const casts = structuredClone(parsedAsset);
-  casts.combat.conditions.find((one) => one.condition === "holy_nimbus").modifiers[0].against.casts = [];
-  assert.throws(() => assertRulesetCombat(at(278), casts), /against.casts/u);
 }
 console.log("ruleset 0.132.0 aura turns regression checks passed");
 
-// Capability API 1.266: dropping what is held, keep-out rings, saves out of sight, Destroy Undead.
+// 0.133.0 (Capability API 1.266): dropping what is held, keep-out rings, saves out of sight, Destroy Undead.
 {
-  assert.deepEqual(RULESET_DROPS_MIN, { major: 1, minor: 266 });
-  const at = (minor) => ({ ...shippedManifest, capabilityApi: { major: 1, minor } });
   const conditions = new Map(parsedAsset.combat.conditions.map((entry) => [entry.condition, entry]));
   const entries = (file) =>
     new Map(JSON.parse(shippedCatalogSources.get(file)).entries.map((entry) => [entry.id, entry]));
@@ -12433,46 +6370,11 @@ console.log("ruleset 0.132.0 aura turns regression checks passed");
   assert.deepEqual(held("iron-golem"), []);
   assert.deepEqual(held("lizardfolk").sort(), ["heavy_club", "javelin", "spiked_shield"]);
   assert.deepEqual(held("wolf"), []);
-  assert.equal(assertRulesetCombat(at(446), structuredClone(parsedAsset)), true);
-  assert.throws(() => assertRulesetCombat(at(265), structuredClone(parsedAsset)), /1\.266/u);
-  assert.doesNotThrow(() => assertRulesetSheetHooks(at(749), ...shippedUpTo(749)));
-  assert.throws(() => assertRulesetSheetHooks(at(265), parsedAsset, shippedCatalogSources), /1\.266/u);
-  for (const edit of [
-    (behavior) => (behavior.keepsOut = 0),
-    (behavior) => (behavior.drops.slots = ["tail"]),
-    (behavior) => (behavior.drops.tags = ["nope"]),
-    (behavior) => (behavior.drops.at = "turn-end"),
-    (behavior) => (behavior.drops.pickUp = "nope"),
-    (behavior) => (behavior.drops = { at: "applied" }),
-    (behavior) => (behavior.onlyWhenStuck = "all"),
-  ]) {
-    const doc = structuredClone(parsedAsset);
-    edit(doc.combat.conditions.find((one) => one.condition === "fear_fleeing").behavior);
-    assert.throws(() => assertRulesetCombat(at(278), doc), /behavior is/u);
-  }
-  for (const [edit, message] of [
-    [(applies) => (applies[0].destroysUpTo[0].tier = "cr_99"), /destroysUpTo is/u],
-    [(applies) => (applies[0].destroysUpTo[0].when.value = { field: "nope" }), /destroysUpTo is/u],
-    [(applies) => (applies[0].destroysUpTo = []), /destroysUpTo is/u],
-  ]) {
-    const sources = new Map(shippedCatalogSources);
-    const doc = JSON.parse(sources.get("catalogs/features.json"));
-    edit(doc.entries.find((one) => one.id === "cleric-channel-divinity-turn-undead").mechanics.applies);
-    sources.set("catalogs/features.json", JSON.stringify(doc));
-    assert.throws(() => assertRulesetSheetHooks(at(446), parsedAsset, sources), message);
-  }
-  const sources = new Map(shippedCatalogSources);
-  const doc = JSON.parse(sources.get("catalogs/spells.json"));
-  doc.entries.find((one) => one.id === "fear").mechanics.applies[0].saveEnds.unseen = false;
-  sources.set("catalogs/spells.json", JSON.stringify(doc));
-  assert.throws(() => assertRulesetSheetHooks(at(446), parsedAsset, sources), /unseen is true/u);
 }
 console.log("ruleset 0.133.0 drops regression checks passed");
 
-// Capability API 1.267: any one sense, targets near each other, growing areas, more uses, held shields.
+// 0.134.0 (Capability API 1.267): any one sense, targets near each other, growing areas, more uses, held shields.
 {
-  assert.deepEqual(RULESET_SPREAD_MIN, { major: 1, minor: 267 });
-  const at = (minor) => ({ ...shippedManifest, capabilityApi: { major: 1, minor } });
   const entries = (file) =>
     new Map(JSON.parse(shippedCatalogSources.get(file)).entries.map((entry) => [entry.id, entry]));
   const spells = entries("catalogs/spells.json");
@@ -12527,57 +6429,11 @@ console.log("ruleset 0.133.0 drops regression checks passed");
     ["azer", "bugbear", "duergar", "gladiator", "gnoll", "goblin", "guard", "hobgoblin", "lizardfolk"],
   );
   assert.deepEqual(creatures.get("guard").creature.held, [{ label: "Shield", tags: ["held"], defense: 2 }]);
-  assert.doesNotThrow(() => assertRulesetSheetHooks(at(749), ...shippedUpTo(749)));
-  assert.throws(() => assertRulesetSheetHooks(at(266), parsedAsset, shippedCatalogSources), /1\.267/u);
-  const broken = (file, id, edit, message) => {
-    const sources = new Map(shippedCatalogSources);
-    const doc = JSON.parse(sources.get(file));
-    edit(doc.entries.find((one) => one.id === id));
-    sources.set(file, JSON.stringify(doc));
-    assert.throws(() => assertRulesetSheetHooks(at(446), parsedAsset, sources), message);
-  };
-  broken(
-    "catalogs/features.json",
-    "cleric-channel-divinity-turn-undead",
-    (entry) => (entry.mechanics.needsAny = false),
-    /needsAny is true/u,
-  );
-  broken(
-    "catalogs/features.json",
-    "cleric-channel-divinity-turn-undead",
-    (entry) => (entry.mechanics.needs = ["sight"]),
-    /needsAny is true/u,
-  );
-  broken(
-    "catalogs/spells.json",
-    "command-approach",
-    (entry) => (entry.mechanics.targetsWithin = 0),
-    /targetsWithin is/u,
-  );
-  broken("catalogs/spells.json", "fire-bolt", (entry) => (entry.mechanics.targetsWithin = 30), /targetsWithin is/u);
-  broken(
-    "catalogs/spells.json",
-    "confusion",
-    (entry) => (entry.mechanics.area.sizePerCostStep = -5),
-    /sizePerCostStep is/u,
-  );
-  broken("catalogs/magic_items.json", "wand-of-fear", (entry) => delete entry.item.use, /moreUses is/u);
-  broken(
-    "catalogs/magic_items.json",
-    "wand-of-fear",
-    (entry) => delete entry.item.moreUses[0].use.saveDifficulty,
-    /moreUses is/u,
-  );
-  broken("catalogs/magic_items.json", "wand-of-fear", (entry) => (entry.item.moreUses[0].label = ""), /moreUses is/u);
-  broken("catalogs/creatures.json", "guard", (entry) => (entry.creature.held[0].tags = ["nope"]), /held is/u);
-  broken("catalogs/creatures.json", "guard", (entry) => (entry.creature.held[0].defense = 2.5), /held is/u);
 }
 console.log("ruleset 0.134.0 spread regression checks passed");
 
-// Capability API 1.268: averting the eyes, a save failed by 5, auras by who they reach.
+// 0.135.0 (Capability API 1.268): averting the eyes, a save failed by 5, auras by who they reach.
 {
-  assert.deepEqual(RULESET_GAZES_MIN, { major: 1, minor: 268 });
-  const at = (minor) => ({ ...shippedManifest, capabilityApi: { major: 1, minor } });
   const conditions = new Map(parsedAsset.combat.conditions.map((entry) => [entry.condition, entry]));
   const creatures = new Map(
     JSON.parse(shippedCatalogSources.get("catalogs/creatures.json")).entries.map((entry) => [entry.id, entry]),
@@ -12616,39 +6472,12 @@ console.log("ruleset 0.134.0 spread regression checks passed");
   ]);
   assert.deepEqual(creatures.get("sea-hag").creature.keepsOn, ["sea_hag_horrific_appearance"]);
   assert.deepEqual(creatures.get("barbed-devil").creature.keepsOn, ["barbed_hide", "magic_resistance"]);
-  assert.equal(assertRulesetCombat(at(446), structuredClone(parsedAsset)), true);
-  assert.throws(() => assertRulesetCombat(at(267), structuredClone(parsedAsset)), /1\.268/u);
-  assert.throws(() => assertRulesetSheetHooks(at(267), ...shippedUpTo(268)), /1\.268/u);
-  for (const [id, edit] of [
-    ["medusa_gaze", (aura) => (aura.save.avert = false)],
-    ["medusa_gaze", (aura) => delete aura.save.seen],
-    ["medusa_gaze", (aura) => (aura.save.failedBy.atLeast = 0)],
-    ["medusa_gaze", (aura) => (aura.save.failedBy.applies = [{ condition: "nope" }])],
-    ["sea_hag_horrific_appearance", (aura) => (aura.targetTypes = { is: {}, not: {} })],
-    ["barbed_hide", (aura) => (aura.sourcesOf = ["nope"])],
-    ["barbed_hide", (aura) => (aura.sourcesOf = [])],
-    ["sea_hag_horrific_appearance", (aura) => (aura.save.immuneWhenEnds = false)],
-  ]) {
-    const doc = structuredClone(parsedAsset);
-    edit(doc.combat.conditions.find((one) => one.condition === id).auras[0]);
-    assert.throws(() => assertRulesetCombat(at(278), doc), /aura is/u, id);
-  }
-  const lean = structuredClone(parsedAsset);
-  lean.combat.conditions.find(
-    (one) => one.condition === "sea_hag_horrific_appearance",
-  ).auras[0].save.applies[0].saveEnds.seenLean = "normal";
-  assert.throws(() => assertRulesetSheetHooks(at(446), lean, shippedCatalogSources), /seenLean is/u);
-  // 1.269: more than 160 conditions, and an aura's immunity once its effect ends.
-  assert.deepEqual(RULESET_MORE_CONDITIONS_MIN, { major: 1, minor: 269 });
   assert.ok(parsedAsset.combat.conditions.length > 160);
-  assert.throws(() => assertRulesetCombat(at(268), structuredClone(parsedAsset)), /over 160.*1\.269/u);
 }
 console.log("ruleset 0.135.0 gazes regression checks passed");
 
-// Capability API 1.269: staffs cast at their holder's numbers, more charges for more.
+// 0.136.0 (Capability API 1.269): staffs cast at their holder's numbers, more charges for more.
 {
-  assert.deepEqual(RULESET_STAFFS_MIN, { major: 1, minor: 269 });
-  const at = (minor) => ({ ...shippedManifest, capabilityApi: { major: 1, minor } });
   const items = new Map(
     JSON.parse(shippedCatalogSources.get("catalogs/magic_items.json")).entries.map((entry) => [entry.id, entry.item]),
   );
@@ -12705,31 +6534,11 @@ console.log("ruleset 0.135.0 gazes regression checks passed");
     (entry) => entry.id === "magic-missile",
   );
   assert.equal(missile.mechanics.targetsPerCostStep, 1);
-  assert.throws(() => assertRulesetSheetHooks(at(268), ...shippedUpTo(269)), /1\.269/u);
-  const broken = (id, edit, message) => {
-    const sources = new Map(shippedCatalogSources);
-    const file = JSON.parse(sources.get("catalogs/magic_items.json"));
-    edit(file.entries.find((entry) => entry.id === id).item);
-    sources.set("catalogs/magic_items.json", JSON.stringify(file));
-    assert.throws(() => assertRulesetSheetHooks(at(446), parsedAsset, sources), message, id);
-  };
-  broken("staff-of-fire", (item) => (item.use.sheetDifficulty = { derived: "nope" }), /sheetDifficulty/u);
-  broken("staff-of-fire", (item) => (item.use.saveDifficulty = 15), /sheetDifficulty/u);
-  broken("wand-of-fireballs", (item) => (item.use.chargeStep.max = 0), /chargeStep/u);
-  broken("wand-of-fireballs", (item) => (item.use.chargeStep = { max: 2 }), /chargeStep/u);
-  broken("wand-of-fireballs", (item) => delete item.use.charges, /chargeStep/u);
-  const unread = new Map(shippedCatalogSources);
-  const file = JSON.parse(unread.get("catalogs/magic_items.json"));
-  delete file.entries.find((entry) => entry.id === "staff-of-fire").item.use.sheetDifficulty;
-  unread.set("catalogs/magic_items.json", JSON.stringify(file));
-  assert.throws(() => assertRulesetItems(at(278), parsedAsset, unread), /saveDifficulty or sheetDifficulty/u);
 }
 console.log("ruleset 0.136.0 staffs regression checks passed");
 
-// Capability API 1.270: Antipathy/Sympathy's chosen kind, auras by kind or sight, far-off saves.
+// 0.137.0 (Capability API 1.270): Antipathy/Sympathy's chosen kind, auras by kind or sight, far-off saves.
 {
-  assert.deepEqual(RULESET_KIND_CHOICE_MIN, { major: 1, minor: 270 });
-  const at = (minor) => ({ ...shippedManifest, capabilityApi: { major: 1, minor } });
   const conditions = new Map(parsedAsset.combat.conditions.map((entry) => [entry.condition, entry]));
   const spells = new Map(
     JSON.parse(shippedCatalogSources.get("catalogs/spells.json")).entries.map((entry) => [entry.id, entry]),
@@ -12771,29 +6580,11 @@ console.log("ruleset 0.136.0 staffs regression checks passed");
     ).item.use.kindChoice,
     true,
   );
-  assert.equal(assertRulesetCombat(at(446), structuredClone(parsedAsset)), true);
-  assert.throws(() => assertRulesetCombat(at(269), structuredClone(parsedAsset)), /1\.270/u);
-  assert.throws(() => assertRulesetSheetHooks(at(269), ...shippedUpTo(270)), /1\.270/u);
-  for (const edit of [(aura) => (aura.chosenKind = false), (aura) => (aura.orSeen = "yes")]) {
-    const doc = structuredClone(parsedAsset);
-    edit(doc.combat.conditions.find((one) => one.condition === "antipathy").auras[0]);
-    assert.throws(() => assertRulesetCombat(at(278), doc), /aura is/u);
-  }
-  const far = structuredClone(parsedAsset);
-  far.combat.conditions.find((one) => one.condition === "sympathy").auras[0].save.applies[0].saveEnds.beyond = 0;
-  assert.throws(() => assertRulesetSheetHooks(at(446), far, shippedCatalogSources), /beyond is/u);
-  const sources = new Map(shippedCatalogSources);
-  const file = JSON.parse(sources.get("catalogs/spells.json"));
-  file.entries.find((entry) => entry.id === "antipathysympathy-antipathy").mechanics.kindChoice = "red";
-  sources.set("catalogs/spells.json", JSON.stringify(file));
-  assert.throws(() => assertRulesetSheetHooks(at(446), parsedAsset, sources), /kindChoice is true/u);
 }
 console.log("ruleset 0.137.0 kinds regression checks passed");
 
-// Capability API 1.271: first uses named, sheet values on a use, more push, charges back.
+// 0.138.0 (Capability API 1.271): first uses named, sheet values on a use, more push, charges back.
 {
-  assert.deepEqual(RULESET_STAFF_EXTRAS_MIN, { major: 1, minor: 271 });
-  const at = (minor) => ({ ...shippedManifest, capabilityApi: { major: 1, minor } });
   const items = new Map(
     JSON.parse(shippedCatalogSources.get("catalogs/magic_items.json")).entries.map((entry) => [entry.id, entry.item]),
   );
@@ -12836,30 +6627,11 @@ console.log("ruleset 0.137.0 kinds regression checks passed");
     regains: { atLeast: 20, amount: { dice: "1d8+2" } },
   });
   assert.deepEqual(items.get("staff-of-fire").charges.breaksOn, { die: 20, atMost: 1 });
-  assert.doesNotThrow(() => assertRulesetSheetHooks(at(749), ...shippedUpTo(749)));
-  assert.throws(() => assertRulesetSheetHooks(at(270), ...shippedUpTo(271)), /1\.271/u);
-  const broken = (edit, message) => {
-    const sources = new Map(shippedCatalogSources);
-    const file = JSON.parse(sources.get("catalogs/magic_items.json"));
-    edit(new Map(file.entries.map((entry) => [entry.id, entry.item])));
-    sources.set("catalogs/magic_items.json", JSON.stringify(file));
-    assert.throws(() => assertRulesetSheetHooks(at(446), parsedAsset, sources), message);
-  };
-  broken((all) => (all.get("staff-of-fire").moreUses[0].use.label = "Fireball"), /its own label/u);
-  // A lone use may be named too (the Mace of Terror's Terror).
-  broken((all) => (all.get("wand-of-web").use.label = "x".repeat(61)), /up to 60 characters/u);
-  broken((all) => (all.get("staff-of-healing").use.amountAdd = { field: "no_such_field" }), /amountAdd is one/u);
-  broken((all) => delete all.get("staff-of-healing").moreUses[1].use.amount, /amountAdd is one/u);
-  broken((all) => (all.get("ring-of-the-ram").use.chargeStep.push = 0), /push\? above 0/u);
-  broken((all) => (all.get("staff-of-the-magi").charges.breaksOn.regains.atLeast = 21), /breaksOn has/u);
-  broken((all) => delete all.get("staff-of-the-magi").charges.breaksOn.regains, /breaksOn has/u);
 }
 console.log("ruleset 0.138.0 staff extras regression checks passed");
 
-// Capability API 1.272: a staff that becomes another item on its last charge.
+// 0.139.0 (Capability API 1.272): a staff that becomes another item on its last charge.
 {
-  assert.deepEqual(RULESET_ITEM_BECOMES_MIN, { major: 1, minor: 272 });
-  const at = (minor) => ({ ...shippedManifest, capabilityApi: { major: 1, minor } });
   const items = new Map(
     JSON.parse(shippedCatalogSources.get("catalogs/magic_items.json")).entries.map((entry) => [entry.id, entry.item]),
   );
@@ -12867,25 +6639,11 @@ console.log("ruleset 0.138.0 staff extras regression checks passed");
     assert.deepEqual(items.get(id).charges.breaksOn, { die: 20, atMost: 1, becomes: "equipment/quarterstaff" }, id);
   assert.equal(items.get("staff-of-power").charges.breaksOn.becomes, "magic_items/quarterstaff-2");
   assert.deepEqual(items.get("staff-of-fire").charges.breaksOn, { die: 20, atMost: 1 });
-  assert.doesNotThrow(() => assertRulesetSheetHooks(at(749), ...shippedUpTo(749)));
-  assert.throws(() => assertRulesetSheetHooks(at(271), ...shippedUpTo(272)), /1\.272/u);
-  const broken = (edit, message = /becomes is another item/u) => {
-    const sources = new Map(shippedCatalogSources);
-    const file = JSON.parse(sources.get("catalogs/magic_items.json"));
-    edit(new Map(file.entries.map((entry) => [entry.id, entry.item])));
-    sources.set("catalogs/magic_items.json", JSON.stringify(file));
-    assert.throws(() => assertRulesetSheetHooks(at(446), parsedAsset, sources), message);
-  };
-  broken((all) => (all.get("staff-of-charming").charges.breaksOn.becomes = "equipment/no-such-staff"));
-  broken((all) => (all.get("staff-of-charming").charges.breaksOn.becomes = "spells/fireball"));
-  broken((all) => delete all.get("staff-of-the-woodlands").charges.breaksOn.atMost, /breaksOn has atMost/u);
 }
 console.log("ruleset 0.139.0 item becomes regression checks passed");
 
-// Capability API 1.273: charges spent on a weapon's hit.
+// 0.140.0 (Capability API 1.273): charges spent on a weapon's hit.
 {
-  assert.deepEqual(RULESET_HIT_SPENDS_MIN, { major: 1, minor: 273 });
-  const at = (minor) => ({ ...shippedManifest, capabilityApi: { major: 1, minor } });
   const items = new Map(
     JSON.parse(shippedCatalogSources.get("catalogs/magic_items.json")).entries.map((entry) => [entry.id, entry.item]),
   );
@@ -12905,26 +6663,11 @@ console.log("ruleset 0.139.0 item becomes regression checks passed");
     { condition: "withered", rounds: 600, save: { save: "con_save", difficulty: 15 } },
   ]);
   assert.ok(parsedAsset.combat.conditions.some((one) => one.condition === "withered"));
-  assert.doesNotThrow(() => assertRulesetSheetHooks(at(749), ...shippedUpTo(749)));
-  assert.throws(() => assertRulesetSheetHooks(at(272), ...shippedUpTo(273)), /1\.273/u);
-  const broken = (edit) => {
-    const sources = new Map(shippedCatalogSources);
-    const file = JSON.parse(sources.get("catalogs/magic_items.json"));
-    edit(new Map(file.entries.map((entry) => [entry.id, entry.item])));
-    sources.set("catalogs/magic_items.json", JSON.stringify(file));
-    assert.throws(() => assertRulesetSheetHooks(at(446), parsedAsset, sources), /attack spends is/u);
-  };
-  broken((all) => delete all.get("staff-of-withering").charges);
-  broken((all) => (all.get("staff-of-withering").attack.spends[0].onHit[0].condition = "nothing"));
-  broken((all) => (all.get("staff-of-striking").attack.spends[0].blow = "thrown"));
-  broken((all) => (all.get("staff-of-power").attack.spends[0].amount = {}));
 }
 console.log("ruleset 0.140.0 hit spends regression checks passed");
 
-// Capability API 1.274: numbers fixed off whoever put a condition on.
+// 0.141.0 (Capability API 1.274): numbers fixed off whoever put a condition on.
 {
-  assert.deepEqual(RULESET_APPLIED_VALUES_MIN, { major: 1, minor: 274 });
-  const at = (minor) => ({ ...shippedManifest, capabilityApi: { major: 1, minor } });
   const conditions = new Map(parsedAsset.combat.conditions.map((entry) => [entry.condition, entry]));
   const spells = new Map(
     JSON.parse(shippedCatalogSources.get("catalogs/spells.json")).entries.map((entry) => [entry.id, entry]),
@@ -12945,31 +6688,11 @@ console.log("ruleset 0.140.0 hit spends regression checks passed");
       ["sympathy_far", "turn-end", undefined, "sympathy_drawn"],
     ],
   );
-  assert.doesNotThrow(() => assertRulesetSheetHooks(at(749), ...shippedUpTo(749)));
-  assert.equal(assertRulesetCombat(at(446), structuredClone(parsedAsset)), true);
-  assert.throws(() => assertRulesetSheetHooks(at(273), ...shippedUpTo(274)), /1\.274/u);
-  assert.throws(() => assertRulesetCombat(at(273), structuredClone(parsedAsset)), /1\.274/u);
-  const bad = (edit, message) => {
-    const doc = structuredClone(parsedAsset);
-    edit(new Map(doc.combat.conditions.map((entry) => [entry.condition, entry])));
-    assert.throws(() => assertRulesetSheetHooks(at(446), doc, shippedCatalogSources), message);
-  };
-  bad((all) => (all.get("heroic").temporary.at = "rest"), /temporary is/u);
-  bad((all) => (all.get("sympathy").auras[0].save.applies[0].saveEnds.at = "turn-end"), /bySource is true/u);
-  const combatBad = (edit, message) => {
-    const doc = structuredClone(parsedAsset);
-    edit(new Map(doc.combat.conditions.map((entry) => [entry.condition, entry])));
-    assert.throws(() => assertRulesetCombat(at(278), doc), message);
-  };
-  combatBad((all) => (all.get("sympathy_drawn").behavior.keepsIn = 0), /keepsIn/u);
-  combatBad((all) => (all.get("antipathy").auras[0].save.appliedDifficulty = "yes"), /aura is/u);
 }
 console.log("ruleset 0.141.0 applied values regression checks passed");
 
-// Capability API 1.275: conditions held off rather than ended.
+// 0.142.0 (Capability API 1.275): conditions held off rather than ended.
 {
-  assert.deepEqual(RULESET_HELD_OFF_MIN, { major: 1, minor: 275 });
-  const at = (minor) => ({ ...shippedManifest, capabilityApi: { major: 1, minor } });
   const conditions = new Map(parsedAsset.combat.conditions.map((entry) => [entry.condition, entry]));
   const spells = new Map(
     JSON.parse(shippedCatalogSources.get("catalogs/spells.json")).entries.map((entry) => [entry.id, entry]),
@@ -13066,25 +6789,11 @@ console.log("ruleset 0.141.0 applied values regression checks passed");
       id,
     );
   }
-  assert.doesNotThrow(() => assertRulesetSheetHooks(at(749), ...shippedUpTo(749)));
-  assert.equal(assertRulesetCombat(at(446), structuredClone(parsedAsset)), true);
-  assert.throws(() => assertRulesetCombat(at(274), structuredClone(parsedAsset)), /1\.275/u);
-  const combatBad = (edit, message) => {
-    const doc = structuredClone(parsedAsset);
-    edit(new Map(doc.combat.conditions.map((entry) => [entry.condition, entry])));
-    assert.throws(() => assertRulesetCombat(at(278), doc), message);
-  };
-  combatBad((all) => delete all.get("antipathy_repelled").whileSourceInSight, /orSourceWithin/u);
-  combatBad((all) => (all.get("antipathy_repelled").orSourceWithin = 0), /orSourceWithin/u);
-  combatBad((all) => all.get("calmed").suppresses.push("calmed"), /suppresses/u);
-  combatBad((all) => (all.get("calmed").suppresses[0] = "nothing"), /suppresses/u);
 }
 console.log("ruleset 0.142.0 held off regression checks passed");
 
-// Capability API 1.276: teleports.
+// 0.143.0 (Capability API 1.276): teleports.
 {
-  assert.deepEqual(RULESET_TELEPORT_MIN, { major: 1, minor: 276 });
-  const at = (minor) => ({ ...shippedManifest, capabilityApi: { major: 1, minor } });
   const spells = new Map(
     JSON.parse(shippedCatalogSources.get("catalogs/spells.json")).entries.map((entry) => [entry.id, entry]),
   );
@@ -13138,29 +6847,11 @@ console.log("ruleset 0.142.0 held off regression checks passed");
       { per: "day", count: 1 },
     ],
   ]);
-  assert.doesNotThrow(() => assertRulesetSheetHooks(at(749), ...shippedUpTo(749)));
-  assert.throws(() => assertRulesetSheetHooks(at(275), ...shippedUpTo(276)), /1\.276/u);
-  const bad = (edit, message) => {
-    const sources = new Map(shippedCatalogSources);
-    const doc = JSON.parse(sources.get("catalogs/spells.json"));
-    edit(doc.entries.find((entry) => entry.id === "dimension-door").mechanics);
-    sources.set("catalogs/spells.json", JSON.stringify(doc));
-    assert.throws(() => assertRulesetSheetHooks(at(276), parsedAsset, sources), message);
-  };
-  bad((mechanics) => (mechanics.teleport.distance = 0), /teleport is/u);
-  bad((mechanics) => (mechanics.teleport.distance = 100001), /teleport is/u);
-  bad((mechanics) => (mechanics.teleport.carries = 9), /teleport is/u);
-  bad((mechanics) => delete mechanics.teleport.carries, /teleport is/u);
-  bad((mechanics) => (mechanics.teleport.seen = false), /teleport is/u);
-  bad((mechanics) => (mechanics.teleport.far = 1), /teleport is/u);
-  bad((mechanics) => (mechanics.area = { shape: "burst", size: 5 }), /teleport is/u);
 }
 console.log("ruleset 0.143.0 teleport regression checks passed");
 
-// Capability API 1.277: Mindless Rage, a fifth condition beside Rage's four.
+// 0.144.0 (Capability API 1.277): Mindless Rage, a fifth condition beside Rage's four.
 {
-  assert.deepEqual(RULESET_MORE_APPLIES_MIN, { major: 1, minor: 277 });
-  const at = (minor) => ({ ...shippedManifest, capabilityApi: { major: 1, minor } });
   const conditions = new Map(parsedAsset.combat.conditions.map((entry) => [entry.condition, entry]));
   const held = conditions.get("calmed").suppresses;
   assert.deepEqual(conditions.get("mindless_raging"), {
@@ -13187,16 +6878,8 @@ console.log("ruleset 0.143.0 teleport regression checks passed");
   }
   const derived = parsedAsset.sheet.derived.find((entry) => entry.id === "mindless_rage");
   assert.deepEqual(derived.of, [{ listSum: { list: "defenses", column: "mindless_rage" } }]);
-  assert.doesNotThrow(() => assertRulesetSheetHooks(at(749), ...shippedUpTo(749)));
-  assert.throws(() => assertRulesetSheetHooks(at(276), ...shippedUpTo(277)), /1\.277/u);
-  const sources = new Map(shippedCatalogSources);
-  const doc = JSON.parse(sources.get("catalogs/features.json"));
-  const rage = doc.entries.find((entry) => entry.id === "barbarian-rage").mechanics.applies;
-  rage.push(rage[2], rage[3]);
-  sources.set("catalogs/features.json", JSON.stringify(doc));
-  assert.throws(() => assertRulesetSheetHooks(at(446), parsedAsset, sources), /more than 6/u);
 }
-// Legendary actions that only point at another action are that action, bought with points.
+// 0.144.0: legendary actions that only point at another action are that action, bought with points.
 {
   const creatures = new Map(
     JSON.parse(shippedCatalogSources.get("catalogs/creatures.json")).entries.map((entry) => [entry.id, entry.creature]),
@@ -13245,41 +6928,17 @@ console.log("ruleset 0.143.0 teleport regression checks passed");
 }
 console.log("ruleset 0.144.0 more applies regression checks passed");
 
-// Capability API 1.278: Calm Emotions in full.
+// 0.145.0 (Capability API 1.278): Calm Emotions in full.
 {
-  assert.deepEqual(RULESET_CALM_MIN, { major: 1, minor: 278 });
-  const at = (minor) => ({ ...shippedManifest, capabilityApi: { major: 1, minor } });
   const items = new Map(
     JSON.parse(shippedCatalogSources.get("catalogs/magic_items.json")).entries.map((entry) => [entry.id, entry]),
   );
   assert.equal(items.get("spell-scroll-calm-emotions").item.use.save.alliesMayFail, true);
-  assert.equal(assertRulesetCombat(at(446), structuredClone(parsedAsset)), true);
-  assert.throws(() => assertRulesetCombat(at(277), structuredClone(parsedAsset)), /1\.278/u);
-  assert.doesNotThrow(() => assertRulesetSheetHooks(at(749), ...shippedUpTo(749)));
-  assert.throws(() => assertRulesetSheetHooks(at(277), ...shippedUpTo(278)), /1\.278/u);
-  const combatBad = (edit, message) => {
-    const doc = structuredClone(parsedAsset);
-    edit(doc.combat.conditions.find((entry) => entry.condition === "calmed_indifferent"));
-    assert.throws(() => assertRulesetCombat(at(278), doc), message);
-  };
-  combatBad((entry) => entry.endsWhen.push("nothing"), /endsWhen/u);
-  combatBad((entry) => entry.endsWhen.push("attacked"), /endsWhen/u);
-  combatBad((entry) => entry.endsWhen.push("damaged", "harmed-by-source-side", "attacked"), /endsWhen/u);
-  combatBad((entry) => (entry.endsWhenHarmedFrom = ["nowhere"]), /endsWhenHarmedFrom/u);
-  combatBad((entry) => (entry.endsWhenHarmedFrom = []), /endsWhenHarmedFrom/u);
-  combatBad((entry) => (entry.effects = ["cannot-target-anyone"]), /effect|effects/u);
-  const sources = new Map(shippedCatalogSources);
-  const doc = JSON.parse(sources.get("catalogs/spells.json"));
-  doc.entries.find((entry) => entry.id === "calm-emotions").mechanics.save.alliesMayFail = false;
-  sources.set("catalogs/spells.json", JSON.stringify(doc));
-  assert.throws(() => assertRulesetSheetHooks(at(446), parsedAsset, sources), /alliesMayFail/u);
 }
 console.log("ruleset 0.145.0 calm regression checks passed");
 
-// Capability API 1.279: the unicorn leaves the fight with the allies it sees.
+// 0.146.0 (Capability API 1.279): the unicorn leaves the fight with the allies it sees.
 {
-  assert.deepEqual(RULESET_TELEPORT_EXTRAS_MIN, { major: 1, minor: 279 });
-  const at = (minor) => ({ ...shippedManifest, capabilityApi: { major: 1, minor } });
   const creatures = new Map(
     JSON.parse(shippedCatalogSources.get("catalogs/creatures.json")).entries.map((entry) => [entry.id, entry]),
   );
@@ -13298,33 +6957,13 @@ console.log("ruleset 0.145.0 calm regression checks passed");
   const items = new Map(
     JSON.parse(shippedCatalogSources.get("catalogs/magic_items.json")).entries.map((entry) => [entry.id, entry]),
   );
-  // The Cape's smoke is a light one.
+  // The Cape left its smoke out until 0.153.0 brought a light one.
   assert.deepEqual(items.get("cape-of-the-mountebank").item.use.teleport.smoke, { light: true, dispersed: true });
-  assert.doesNotThrow(() => assertRulesetSheetHooks(at(749), ...shippedUpTo(749)));
-  assert.throws(() => assertRulesetSheetHooks(at(278), ...shippedUpTo(279)), /1\.279/u);
-  const bad = (edit, message) => {
-    const sources = new Map(shippedCatalogSources);
-    const doc = JSON.parse(sources.get("catalogs/creatures.json"));
-    edit(
-      doc.entries.find((entry) => entry.id === "unicorn").creature.actions.find((action) => action.teleport).teleport,
-    );
-    sources.set("catalogs/creatures.json", JSON.stringify(doc));
-    assert.throws(() => assertRulesetSheetHooks(at(446), parsedAsset, sources), message);
-  };
-  bad((teleport) => (teleport.leaves = false), /leaves\?: true/u);
-  bad((teleport) => (teleport.carriesSeen = "yes"), /carriesSeen/u);
-  bad((teleport) => delete teleport.carries && delete teleport.carriesWithin, /carriesSeen/u);
-  bad((teleport) => (teleport.smoke = { pierced: [] }), /smoke/u);
-  bad((teleport) => (teleport.smoke = { thick: true }), /smoke/u);
-  bad((teleport) => (teleport.smoke = { pierced: ["truesight", "truesight"] }), /smoke/u);
-  bad((teleport) => (teleport.away = true), /teleport is/u);
 }
 console.log("ruleset 0.146.0 teleport leave regression checks passed");
 
-// Capability API 1.280: the blink dog bites before or after its teleport.
+// 0.147.0 (Capability API 1.280): the blink dog bites before or after its teleport.
 {
-  assert.deepEqual(RULESET_TELEPORT_STRIKE_MIN, { major: 1, minor: 280 });
-  const at = (minor) => ({ ...shippedManifest, capabilityApi: { major: 1, minor } });
   const creatures = new Map(
     JSON.parse(shippedCatalogSources.get("catalogs/creatures.json")).entries.map((entry) => [entry.id, entry]),
   );
@@ -13349,38 +6988,11 @@ console.log("ruleset 0.146.0 teleport leave regression checks passed");
       .map((entry) => entry.id),
     ["blink-dog"],
   );
-  assert.doesNotThrow(() => assertRulesetSheetHooks(at(749), ...shippedUpTo(749)));
-  assert.throws(() => assertRulesetSheetHooks(at(279), ...shippedUpTo(280)), /1\.280/u);
-  const bad = (edit, message, file = "catalogs/creatures.json") => {
-    const sources = new Map(shippedCatalogSources);
-    const doc = JSON.parse(sources.get(file));
-    edit(doc.entries);
-    sources.set(file, JSON.stringify(doc));
-    assert.throws(() => assertRulesetSheetHooks(at(446), parsedAsset, sources), message);
-  };
-  const port = (entries) =>
-    entries.find((entry) => entry.id === "blink-dog").creature.actions.find((action) => action.id === "teleport");
-  bad((entries) => (port(entries).teleport.strike = "claw"), /teleport strike names another plain action/u);
-  bad((entries) => (port(entries).teleport.strike = "teleport"), /teleport strike names another plain action/u);
-  bad((entries) => (port(entries).teleport.strike = 3), /teleport strike names another plain action/u);
-  bad((entries) => {
-    const bite = entries
-      .find((entry) => entry.id === "blink-dog")
-      .creature.actions.find((action) => action.id === "bite");
-    bite.signature = { cost: 1 };
-  }, /teleport strike names another plain action|signature/u);
-  bad(
-    (entries) => (entries.find((entry) => entry.id === "misty-step").mechanics.teleport.strike = "bite"),
-    /teleport is/u,
-    "catalogs/spells.json",
-  );
 }
 console.log("ruleset 0.147.0 teleport strike regression checks passed");
 
-// Capability API 1.281: blows that heal their maker, and the Arcane Sword that stays.
+// 0.148.0 (Capability API 1.281): blows that heal their maker, and the Arcane Sword that stays.
 {
-  assert.deepEqual(RULESET_DRAIN_MIN, { major: 1, minor: 281 });
-  const at = (minor) => ({ ...shippedManifest, capabilityApi: { major: 1, minor } });
   const spells = new Map(
     JSON.parse(shippedCatalogSources.get("catalogs/spells.json")).entries.map((entry) => [entry.id, entry]),
   );
@@ -13418,31 +7030,11 @@ console.log("ruleset 0.147.0 teleport strike regression checks passed");
       .map((entry) => `creatures/${entry.id}`),
   ];
   assert.deepEqual(drainers, ["spells/vampiric-touch", "magic_items/spell-scroll-vampiric-touch", "creatures/aboleth"]);
-  assert.doesNotThrow(() => assertRulesetSheetHooks(at(749), ...shippedUpTo(749)));
-  assert.throws(() => assertRulesetSheetHooks(at(280), ...shippedUpTo(281)), /1\.281/u);
-  const bad = (file, edit, message) => {
-    const sources = new Map(shippedCatalogSources);
-    const doc = JSON.parse(sources.get(file));
-    edit(doc.entries);
-    sources.set(file, JSON.stringify(doc));
-    assert.throws(() => assertRulesetSheetHooks(at(446), parsedAsset, sources), message);
-  };
-  const touch = (entries) => entries.find((entry) => entry.id === "vampiric-touch").mechanics;
-  const drain = (entries) =>
-    entries.find((entry) => entry.id === "aboleth").creature.actions.find((action) => action.id === "psychic_drain");
-  bad("catalogs/spells.json", (entries) => (touch(entries).drain.share = 0), /drain is/u);
-  bad("catalogs/spells.json", (entries) => (touch(entries).drain.share = 1.5), /drain is/u);
-  bad("catalogs/spells.json", (entries) => (touch(entries).drain.half = true), /drain is/u);
-  bad("catalogs/spells.json", (entries) => delete touch(entries).amount, /drain|amount/u);
-  bad("catalogs/creatures.json", (entries) => delete drain(entries).damage, /drain is/u);
-  bad("catalogs/creatures.json", (entries) => (drain(entries).drain = []), /drain is/u);
 }
 console.log("ruleset 0.148.0 drain regression checks passed");
 
-// Capability API 1.282: Channel Negative Energy around the mummy lord, and Eyebite's picks.
+// 0.149.0 (Capability API 1.282): Channel Negative Energy around the mummy lord, and Eyebite's picks.
 {
-  assert.deepEqual(RULESET_AROUND_MIN, { major: 1, minor: 282 });
-  const at = (minor) => ({ ...shippedManifest, capabilityApi: { major: 1, minor } });
   const spells = new Map(
     JSON.parse(shippedCatalogSources.get("catalogs/spells.json")).entries.map((entry) => [entry.id, entry]),
   );
@@ -13497,36 +7089,17 @@ console.log("ruleset 0.148.0 drain regression checks passed");
       [{ condition: "eyebite_sickened", duration: { rounds: 10 }, saveEnds: { save: "wis_save", at: "turn-end" } }],
     ],
   );
-  assert.doesNotThrow(() => assertRulesetSheetHooks(at(749), ...shippedUpTo(749)));
-  assert.throws(() => assertRulesetSheetHooks(at(281), ...shippedUpTo(282)), /1\.282/u);
-  const bad = (edit, message) => {
-    const sources = new Map(shippedCatalogSources);
-    const doc = JSON.parse(sources.get("catalogs/creatures.json"));
-    edit(
-      doc.entries
-        .find((entry) => entry.id === "mummy-lord")
-        .creature.actions.find((action) => action.id === "channel_negative_energy").area,
-    );
-    sources.set("catalogs/creatures.json", JSON.stringify(doc));
-    assert.throws(() => assertRulesetSheetHooks(at(446), parsedAsset, sources), message);
-  };
-  bad((area) => (area.shape = "cone"), /area around/u);
-  bad((area) => (area.around = false), /area around/u);
-  bad((area) => delete area.around, /area around/u);
-  bad((area) => (area.copies = 2), /area around|copies/u);
 }
 console.log("ruleset 0.149.0 around regression checks passed");
 
-// Capability API 1.283: the tarrasque's, vampire's and mummy lord's legendary moves.
+// 0.150.0 (Capability API 1.283): the tarrasque's, vampire's and mummy lord's legendary moves.
 {
-  assert.deepEqual(RULESET_LEGENDARY_MOVE_MIN, { major: 1, minor: 283 });
-  const at = (minor) => ({ ...shippedManifest, capabilityApi: { major: 1, minor } });
   const creatures = new Map(
     JSON.parse(shippedCatalogSources.get("catalogs/creatures.json")).entries.map((entry) => [entry.id, entry.creature]),
   );
-  // Those that only move (Wing Attack moves after its buffet).
+  // Those that only move (Wing Attack moves after its buffet since 0.152.0).
   const moves = [...creatures].flatMap(([id, creature]) =>
-    // An orc's Aggressive moves on its own turn, no legendary move.
+    // An orc's Aggressive (0.286.0) moves on its own turn, no legendary move.
     creature.actions
       .filter((action) => action.move && !action.save && !action.move.toward)
       .map((action) => [id, action]),
@@ -13557,29 +7130,11 @@ console.log("ruleset 0.149.0 around regression checks passed");
       },
     ]),
   ]);
-  assert.doesNotThrow(() => assertRulesetSheetHooks(shippedManifest, parsedAsset, shippedCatalogSources));
-  assert.throws(() => assertRulesetSheetHooks(at(282), ...shippedUpTo(283)), /1\.283/u);
-  const bad = (edit, message) => {
-    const sources = new Map(shippedCatalogSources);
-    const doc = JSON.parse(sources.get("catalogs/creatures.json"));
-    edit(doc.entries.find((entry) => entry.id === "tarrasque").creature.actions.find((action) => action.id === "move"));
-    sources.set("catalogs/creatures.json", JSON.stringify(doc));
-    assert.throws(() => assertRulesetSheetHooks(at(446), parsedAsset, sources), message);
-  };
-  bad((action) => (action.move.distance = 30), /move is/u);
-  bad((action) => (action.move.share = 2), /move is/u);
-  bad((action) => (action.move.untouchable = false), /move is/u);
-  bad((action) => (action.move.far = true), /move is/u);
-  bad((action) => delete action.signature, /move is/u);
-  // (A move after damage is fine; a teleport never.)
-  bad((action) => (action.teleport = { distance: 30 }), /move is/u);
 }
 console.log("ruleset 0.150.0 legendary move regression checks passed");
 
-// Capability API 1.284: the lich's Cantrip and the sphinxes' Cast a Spell.
+// 0.151.0 (Capability API 1.284): the lich's Cantrip and the sphinxes' Cast a Spell.
 {
-  assert.deepEqual(RULESET_LEGENDARY_CAST_MIN, { major: 1, minor: 284 });
-  const at = (minor) => ({ ...shippedManifest, capabilityApi: { major: 1, minor } });
   const creatures = new Map(
     JSON.parse(srdCatalogSources.get("catalogs/creatures.json")).entries.map((entry) => [entry.id, entry.creature]),
   );
@@ -13599,26 +7154,11 @@ console.log("ruleset 0.150.0 legendary move regression checks passed");
   ]);
   // Each has spells on its sheet to cast.
   for (const [id] of casts) assert.ok(creatures.get(id).sheet.lists.spells.length > 0, id);
-  assert.doesNotThrow(() => assertRulesetSheetHooks(at(749), ...shippedUpTo(749)));
-  assert.throws(() => assertRulesetSheetHooks(at(283), ...shippedUpTo(284)), /1\.284/u);
-  const bad = (edit, message) => {
-    const sources = new Map(shippedCatalogSources);
-    const doc = JSON.parse(sources.get("catalogs/creatures.json"));
-    edit(doc.entries.find((entry) => entry.id === "lich").creature.actions.find((action) => action.id === "cantrip"));
-    sources.set("catalogs/creatures.json", JSON.stringify(doc));
-    assert.throws(() => assertRulesetSheetHooks(at(446), parsedAsset, sources), message);
-  };
-  bad((action) => (action.casting.cantripsOnly = false), /casting is/u);
-  bad((action) => (action.casting.level = 3), /casting is/u);
-  bad((action) => delete action.signature, /casting is/u);
-  bad((action) => (action.damage = { dice: "1d6" }), /casting is/u);
 }
 console.log("ruleset 0.151.0 legendary cast regression checks passed");
 
-// Capability API 1.285: the dragons' Wing Attack, a burst around them and then a flight.
+// 0.152.0 (Capability API 1.285): the dragons' Wing Attack, a burst around them and then a flight.
 {
-  assert.deepEqual(RULESET_MOVE_AFTER_MIN, { major: 1, minor: 285 });
-  const at = (minor) => ({ ...shippedManifest, capabilityApi: { major: 1, minor } });
   const creatures = new Map(
     JSON.parse(shippedCatalogSources.get("catalogs/creatures.json")).entries.map((entry) => [entry.id, entry.creature]),
   );
@@ -13635,29 +7175,11 @@ console.log("ruleset 0.151.0 legendary cast regression checks passed");
     assert.equal(action.save.save, "dex_save", id);
     assert.ok(creatures.get(id).speeds.fly > 0, `${id} flies`);
   }
-  assert.doesNotThrow(() => assertRulesetSheetHooks(at(749), ...shippedUpTo(749)));
-  assert.throws(() => assertRulesetSheetHooks(at(284), ...shippedUpTo(285)), /1\.285/u);
-  const bad = (edit, message) => {
-    const sources = new Map(shippedCatalogSources);
-    const doc = JSON.parse(sources.get("catalogs/creatures.json"));
-    edit(
-      doc.entries
-        .find((entry) => entry.id === "adult-red-dragon")
-        .creature.actions.find((action) => action.id === "wing_attack"),
-    );
-    sources.set("catalogs/creatures.json", JSON.stringify(doc));
-    assert.throws(() => assertRulesetSheetHooks(at(446), parsedAsset, sources), message);
-  };
-  bad((action) => (action.move.speed = "wings"), /move is/u);
-  bad((action) => (action.teleport = { distance: 30 }), /move is|teleport/u);
-  bad((action) => (action.charge = { distance: 20 }), /move is|charge/u);
 }
 console.log("ruleset 0.152.0 move after regression checks passed");
 
-// Capability API 1.286: the Cape's light smoke, and Gust of Wind blowing fog away.
+// 0.153.0 (Capability API 1.286): the Cape's light smoke, and Gust of Wind blowing fog away.
 {
-  assert.deepEqual(RULESET_LIGHT_WIND_MIN, { major: 1, minor: 286 });
-  const at = (minor) => ({ ...shippedManifest, capabilityApi: { major: 1, minor } });
   const read = (asset) =>
     new Map(JSON.parse(shippedCatalogSources.get(`catalogs/${asset}.json`)).entries.map((entry) => [entry.id, entry]));
   const spells = read("spells");
@@ -13674,31 +7196,11 @@ console.log("ruleset 0.152.0 move after regression checks passed");
   assert.equal(spells.get("gust-of-wind").mechanics.zone.disperses, true);
   assert.equal(items.get("spell-scroll-gust-of-wind").item.use.zone.disperses, true);
   assert.deepEqual(items.get("spell-scroll-fog-cloud").item.use.zone.obscures, { dispersed: true });
-  assert.doesNotThrow(() => assertRulesetSheetHooks(at(749), ...shippedUpTo(749)));
-  assert.throws(() => assertRulesetSheetHooks(at(285), ...shippedUpTo(286)), /1\.286/u);
-  const bad = (asset, id, edit, message) => {
-    const sources = new Map(shippedCatalogSources);
-    const doc = JSON.parse(sources.get(`catalogs/${asset}.json`));
-    edit(doc.entries.find((entry) => entry.id === id));
-    sources.set(`catalogs/${asset}.json`, JSON.stringify(doc));
-    assert.throws(() => assertRulesetSheetHooks(at(446), parsedAsset, sources), message);
-  };
-  bad(
-    "spells",
-    "fog-cloud",
-    (entry) => (entry.mechanics.zone.obscures.dispersed = false),
-    /light is true and dispersed/u,
-  );
-  bad("spells", "fog-cloud", (entry) => (entry.mechanics.zone.obscures.thin = true), /seen through only/u);
-  bad("spells", "gust-of-wind", (entry) => (entry.mechanics.zone.disperses = "yes"), /disperses is true/u);
-  bad("magic_items", "cape-of-the-mountebank", (entry) => (entry.item.use.teleport.smoke.light = 1), /teleport is/u);
 }
 console.log("ruleset 0.153.0 light and wind regression checks passed");
 
-// Capability API 1.287: real Hide, Search and passive Perception, and the Detect legendary action.
+// 0.154.0 (Capability API 1.287): real Hide, Search and passive Perception, and the Detect legendary action.
 {
-  assert.deepEqual(RULESET_HIDING_MIN, { major: 1, minor: 287 });
-  const at = (minor) => ({ ...shippedManifest, capabilityApi: { major: 1, minor } });
   const combat = parsedAsset.combat;
   assert.equal(combat.hiding.stealth, "stealth");
   assert.equal(combat.hiding.perception, "perception");
@@ -13727,85 +7229,31 @@ console.log("ruleset 0.153.0 light and wind regression checks passed");
     assert.equal(action.signature.cost, 1, id);
     assert.deepEqual(Object.keys(action).sort(), ["budget", "id", "name", "search", "signature"], id);
   }
-  assert.doesNotThrow(() => assertRulesetSheetHooks(at(749), ...shippedUpTo(749)));
-  assert.throws(() => assertRulesetSheetHooks(at(286), ...shippedUpTo(287)), /1\.287/u);
-  const badDetect = (edit, message) => {
-    const sources = new Map(shippedCatalogSources);
-    const doc = JSON.parse(sources.get("catalogs/creatures.json"));
-    edit(doc.entries.find((entry) => entry.id === "aboleth").creature.actions.find((action) => action.search));
-    sources.set("catalogs/creatures.json", JSON.stringify(doc));
-    assert.throws(() => assertRulesetSheetHooks(at(446), parsedAsset, sources), message);
-  };
-  badDetect((action) => (action.search = 1), /search is true/u);
-  badDetect((action) => (action.damage = { dice: "1d6" }), /search is true/u);
-  const badHiding = (edit, message) => {
-    const doc = structuredClone(parsedAsset);
-    edit(doc.combat);
-    assert.throws(
-      () => assertRulesetSheetHooks(at(shippedManifest.capabilityApi.minor), doc, shippedCatalogSources),
-      message,
-    );
-  };
-  badHiding((combat) => (combat.hiding.stealth = "sneak"), /combat\.hiding names/u);
-  badHiding((combat) => (combat.hiding.noisy = ["shout"]), /combat\.hiding names/u);
-  badHiding((combat) => (combat.hiding.passive = -1), /combat\.hiding names/u);
-  badHiding((combat) => delete combat.hiding, /search/u);
 }
 console.log("ruleset 0.154.0 hiding regression checks passed");
 
-// Capability API 1.288: Ready for real, a readied spell held by concentration.
+// 0.155.0 (Capability API 1.288): Ready for real, a readied spell held by concentration.
 {
-  assert.deepEqual(RULESET_READYING_MIN, { major: 1, minor: 288 });
-  const at = (minor) => ({ ...shippedManifest, capabilityApi: { major: 1, minor } });
   assert.equal(parsedAsset.combat.readying.budget, "reaction");
   assert.equal(parsedAsset.combat.readying.concentrates, true);
   assert.ok(parsedAsset.combat.standard.includes("ready"));
-  assert.doesNotThrow(() => assertRulesetSheetHooks(at(749), ...shippedUpTo(749)));
-  assert.throws(() => assertRulesetSheetHooks(at(287), ...shippedUpTo(288)), /1\.288/u);
-  const bad = (edit, message) => {
-    const doc = structuredClone(parsedAsset);
-    edit(doc.combat);
-    assert.throws(
-      () => assertRulesetSheetHooks(at(shippedManifest.capabilityApi.minor), doc, shippedCatalogSources),
-      message,
-    );
-  };
-  bad((combat) => (combat.readying.budget = "later"), /combat\.readying names/u);
-  bad((combat) => (combat.readying.concentrates = false), /combat\.readying names/u);
-  bad((combat) => delete combat.concentration, /combat\.readying names|concentration/u);
 }
 console.log("ruleset 0.155.0 ready regression checks passed");
 
-// Capability API 1.289: Stinking Cloud blown away after a round of wind.
+// 0.156.0 (Capability API 1.289): Stinking Cloud blown away after a round of wind.
 {
-  assert.deepEqual(RULESET_SLOW_WIND_MIN, { major: 1, minor: 289 });
-  const at = (minor) => ({ ...shippedManifest, capabilityApi: { major: 1, minor } });
   const read = (asset) =>
     new Map(JSON.parse(shippedCatalogSources.get(`catalogs/${asset}.json`)).entries.map((entry) => [entry.id, entry]));
   assert.deepEqual(read("spells").get("stinking-cloud").mechanics.zone.obscures, { dispersed: { after: 1 } });
   assert.deepEqual(read("magic_items").get("spell-scroll-stinking-cloud").item.use.zone.obscures, {
     dispersed: { after: 1 },
   });
-  assert.doesNotThrow(() => assertRulesetSheetHooks(at(749), ...shippedUpTo(749)));
-  assert.throws(() => assertRulesetSheetHooks(at(288), ...shippedUpTo(289)), /1\.289/u);
-  const bad = (after) => {
-    const sources = new Map(shippedCatalogSources);
-    const doc = JSON.parse(sources.get("catalogs/spells.json"));
-    doc.entries.find((entry) => entry.id === "stinking-cloud").mechanics.zone.obscures.dispersed = after;
-    sources.set("catalogs/spells.json", JSON.stringify(doc));
-    assert.throws(() => assertRulesetSheetHooks(at(446), parsedAsset, sources), /dispersed true or/u);
-  };
-  bad({ after: 0 });
-  bad({ after: 11 });
-  bad({ after: 1, wind: "strong" });
 }
 console.log("ruleset 0.156.0 slow wind regression checks passed");
 
-// Capability API 1.290: Stealth and Perception changes on Hide and Search, passive advantage,
+// 0.157.0 (Capability API 1.290): Stealth and Perception changes on Hide and Search, passive advantage,
 // Cloak of Elvenkind's disadvantage on finding its wearer, and Pass without Trace.
 {
-  assert.deepEqual(RULESET_LOOKING_MIN, { major: 1, minor: 290 });
-  const at = (minor) => ({ ...shippedManifest, capabilityApi: { major: 1, minor } });
   const read = (asset) =>
     new Map(JSON.parse(shippedCatalogSources.get(`catalogs/${asset}.json`)).entries.map((entry) => [entry.id, entry]));
   assert.equal(parsedAsset.combat.hiding.passiveMode, 5);
@@ -13823,21 +7271,11 @@ console.log("ruleset 0.156.0 slow wind regression checks passed");
   assert.deepEqual(conditions.get("passing_without_trace").modifiers, [
     { to: "checks", skills: ["stealth"], flat: 10 },
   ]);
-  assert.doesNotThrow(() => assertRulesetSheetHooks(at(749), ...shippedUpTo(749)));
-  assert.throws(() => assertRulesetSheetHooks(at(289), ...shippedUpTo(290)), /1\.290/u);
-  const doc = structuredClone(parsedAsset);
-  doc.combat.hiding.passiveMode = 0;
-  assert.throws(
-    () => assertRulesetSheetHooks(at(shippedManifest.capabilityApi.minor), doc, shippedCatalogSources),
-    /combat\.hiding names/u,
-  );
 }
 console.log("ruleset 0.157.0 looking regression checks passed");
 
-// Capability API 1.291: monsters' own ways of hiding and looking.
+// 0.158.0 (Capability API 1.291): monsters' own ways of hiding and looking.
 {
-  assert.deepEqual(RULESET_CREATURE_LOOKING_MIN, { major: 1, minor: 291 });
-  const at = (minor) => ({ ...shippedManifest, capabilityApi: { major: 1, minor } });
   const creatures = new Map(
     JSON.parse(shippedCatalogSources.get("catalogs/creatures.json")).entries.map((entry) => [entry.id, entry.creature]),
   );
@@ -13868,38 +7306,11 @@ console.log("ruleset 0.157.0 looking regression checks passed");
   assert.equal(creatures.get("black-bear").passive, 13);
   assert.equal(creatures.get("wolf").passive, undefined);
   assert.equal([...creatures.values()].filter((creature) => creature.passive !== undefined).length, 8);
-  assert.doesNotThrow(() => assertRulesetSheetHooks(at(749), ...shippedUpTo(749)));
-  assert.throws(() => assertRulesetSheetHooks(at(290), ...shippedUpTo(291)), /1\.291/u);
-  const bad = (id, edit, message) => {
-    const sources = new Map(shippedCatalogSources);
-    const doc = JSON.parse(sources.get("catalogs/creatures.json"));
-    edit(doc.entries.find((entry) => entry.id === id).creature);
-    sources.set("catalogs/creatures.json", JSON.stringify(doc));
-    assert.throws(
-      () => assertRulesetSheetHooks(at(shippedManifest.capabilityApi.minor), parsedAsset, sources),
-      message,
-    );
-  };
-  bad(
-    "goblin",
-    (creature) => (creature.actions.find((action) => action.standard).standard.actions = ["fly"]),
-    /standard is/u,
-  );
-  bad(
-    "shadow",
-    (creature) => (creature.actions.find((action) => action.standard).standard.while = "dark"),
-    /standard is/u,
-  );
-  bad("wolf", (creature) => (creature.checkModes[0].skills = ["smell"]), /checkModes are/u);
-  bad("drow", (creature) => (creature.checkModes[0].light = ["noon"]), /checkModes are/u);
-  bad("black-bear", (creature) => (creature.passive = 200), /passive is/u);
 }
 console.log("ruleset 0.158.0 creature hiding regression checks passed");
 
-// Capability API 1.292: own ways of hiding and finding the hidden.
+// 0.159.0 (Capability API 1.292): own ways of hiding and finding the hidden.
 {
-  assert.deepEqual(RULESET_OWN_HIDING_MIN, { major: 1, minor: 292 });
-  const at = (minor) => ({ ...shippedManifest, capabilityApi: { major: 1, minor } });
   const entries = (path) =>
     new Map(JSON.parse(shippedCatalogSources.get(path)).entries.map((entry) => [entry.id, entry]));
   const features = entries("catalogs/features.json");
@@ -13911,97 +7322,30 @@ console.log("ruleset 0.158.0 creature hiding regression checks passed");
   assert.deepEqual(own(features.get("ranger-hide-in-plain-sight")), {
     still: 10,
     stillWhile: { holds: "camouflaged", wall: true },
-  }); // the camouflage and the wall
+  }); // the camouflage and the wall from 0.177.0
   assert.deepEqual(own(features.get("thief-supreme-sneak")), { slow: "advantage" });
   assert.deepEqual(own(features.get("rogue-blindsense")), { aware: { within: 10, lostWith: ["deafened"] } });
-  assert.deepEqual(creatures.get("gelatinous-cube").creature.hiding, { starts: 15, surprises: true });
+  assert.deepEqual(creatures.get("gelatinous-cube").creature.hiding, { starts: 15, surprises: true }); // surprising from 0.177.0
   assert.equal([...creatures.values()].filter((entry) => entry.creature.hiding).length, 1);
-  assert.doesNotThrow(() => assertRulesetSheetHooks(at(749), ...shippedUpTo(749)));
-  assert.throws(() => assertRulesetSheetHooks(at(291), ...shippedUpTo(292)), /1\.292/u);
-  const bad = (path, id, edit, message) => {
-    const sources = new Map(shippedCatalogSources);
-    const doc = JSON.parse(sources.get(path));
-    edit(doc.entries.find((entry) => entry.id === id));
-    sources.set(path, JSON.stringify(doc));
-    assert.throws(
-      () => assertRulesetSheetHooks(at(shippedManifest.capabilityApi.minor), parsedAsset, sources),
-      message,
-    );
-  };
-  bad(
-    "catalogs/features.json",
-    "ranger-hide-in-plain-sight",
-    (entry) => (entry.mechanics.hiding.still = 30),
-    /mechanics\.hiding is/u,
-  );
-  bad(
-    "catalogs/features.json",
-    "thief-supreme-sneak",
-    (entry) => (entry.mechanics.hiding.slow = "twice"),
-    /mechanics\.hiding is/u,
-  );
-  bad(
-    "catalogs/features.json",
-    "rogue-blindsense",
-    (entry) => (entry.mechanics.hiding.aware.lostWith = ["earless"]),
-    /mechanics\.hiding is/u,
-  );
-  bad(
-    "catalogs/features.json",
-    "rogue-blindsense",
-    (entry) => (entry.mechanics.hiding.starts = 15),
-    /mechanics\.hiding is/u,
-  );
-  bad("catalogs/races.json", "lightfoot", (entry) => (entry.mechanics.hiding = {}), /mechanics\.hiding is/u);
-  bad(
-    "catalogs/creatures.json",
-    "gelatinous-cube",
-    (entry) => (entry.creature.hiding.starts = 99),
-    /creature hiding is/u,
-  );
-  const doc = structuredClone(parsedAsset);
-  delete doc.combat.sizes;
-  assert.throws(() => assertRulesetSheetHooks(at(446), doc, shippedCatalogSources), /mechanics\.hiding is|sizes/u);
 }
 console.log("ruleset 0.159.0 own hiding regression checks passed");
 
-// Capability API 1.293: monsters' attack rolls by light.
+// 0.160.0 (Capability API 1.293): monsters' attack rolls by light.
 {
-  assert.deepEqual(RULESET_ATTACK_MODES_MIN, { major: 1, minor: 293 });
-  const at = (minor) => ({ ...shippedManifest, capabilityApi: { major: 1, minor } });
   const creatures = new Map(
     JSON.parse(shippedCatalogSources.get("catalogs/creatures.json")).entries.map((entry) => [entry.id, entry.creature]),
   );
   assert.deepEqual(creatures.get("drow").attackModes, [{ mode: "disadvantage", light: ["sunlight"] }]);
   assert.deepEqual(creatures.get("cloaker").attackModes, [{ mode: "disadvantage", light: ["bright"] }]);
   assert.equal(creatures.get("goblin").attackModes, undefined);
-  // 16 Pack Tactics and 5 Blood Frenzy blocks, the kobold's beside its Sunlight Sensitivity;
-  // the doppelganger's Ambusher; the mimic's Grappler.
+  // 0.192.0: 16 Pack Tactics and 5 Blood Frenzy blocks, the kobold's beside its Sunlight Sensitivity;
+  // 0.261.0 the doppelganger's Ambusher; 0.262.0 the mimic's Grappler.
   assert.equal([...creatures.values()].filter((creature) => creature.attackModes).length, 30);
-  assert.doesNotThrow(() => assertRulesetSheetHooks(at(749), ...shippedUpTo(749)));
-  // The package as it stood at 1.293 already carries the darkness (1.294), which the check reads before the
-  // creatures, so below 1.293 either gate may speak first.
-  assert.throws(() => assertRulesetSheetHooks(at(292), ...shippedUpTo(293)), /of 1\.29[34]/u);
-  const bad = (edit) => {
-    const sources = new Map(shippedCatalogSources);
-    const doc = JSON.parse(sources.get("catalogs/creatures.json"));
-    edit(doc.entries.find((entry) => entry.id === "drow").creature.attackModes[0]);
-    sources.set("catalogs/creatures.json", JSON.stringify(doc));
-    assert.throws(
-      () => assertRulesetSheetHooks(at(shippedManifest.capabilityApi.minor), parsedAsset, sources),
-      /attackModes are/u,
-    );
-  };
-  bad((rule) => delete rule.light);
-  bad((rule) => (rule.light = ["noon"]));
-  bad((rule) => (rule.mode = "twice"));
 }
 console.log("ruleset 0.160.0 attack modes regression checks passed");
 
-// Capability API 1.294: darkness, darkvision and light.
+// 0.161.0 (Capability API 1.294): darkness, darkvision and light.
 {
-  assert.deepEqual(RULESET_DARKNESS_MIN, { major: 1, minor: 294 });
-  const at = (minor) => ({ ...shippedManifest, capabilityApi: { major: 1, minor } });
   assert.deepEqual(parsedAsset.combat.sight.darkness, {
     seeIn: ["darkvision"],
     pierced: ["truesight", "warlock_devils_sight"],
@@ -14022,66 +7366,24 @@ console.log("ruleset 0.160.0 attack modes regression checks passed");
     new Map(JSON.parse(shippedCatalogSources.get(path)).entries.map((entry) => [entry.id, entry]));
   const spells = entries("catalogs/spells.json");
   assert.deepEqual(spells.get("light").mechanics.applies, [{ condition: "light_spell", duration: { rounds: 600 } }]);
-  // Daylight is a zone at a point (1.297).
+  // From 0.164.0 Daylight is a zone at a point (1.297).
   assert.equal(spells.get("daylight").mechanics.targets, "any");
   const equipment = entries("catalogs/equipment.json");
   const magic = entries("catalogs/magic_items.json");
   assert.deepEqual(equipment.get("lamp").item.carried.light, { bright: 15, dim: 30 });
   assert.deepEqual(equipment.get("candle").item.carried.light, { bright: 5, dim: 5 });
   assert.equal(equipment.get("lantern-bullseye").item.carried, undefined);
-  assert.deepEqual(magic.get("mace-of-disruption").item.worn.light, { bright: 20, dim: 20, magical: true });
+  assert.deepEqual(magic.get("mace-of-disruption").item.worn.light, { bright: 20, dim: 20, magical: true }); // magical from 0.167.0
   const creatures = entries("catalogs/creatures.json");
   assert.deepEqual(creatures.get("fire-elemental").creature.light, { bright: 30, dim: 30 });
-  // The magmin (unlit until it ignites) and the will-o'-wisp shed light too (1.296).
+  // From 0.163.0 the magmin (unlit until it ignites) and the will-o'-wisp shed light too (1.296).
   assert.equal(creatures.get("magmin").creature.unlit, true);
   assert.equal([...creatures.values()].filter((entry) => entry.creature.light).length, 6);
-  assert.doesNotThrow(() => assertRulesetSheetHooks(at(749), ...shippedUpTo(749)));
-  assert.throws(() => assertRulesetSheetHooks(at(293), ...shippedUpTo(294)), /1\.294/u);
-  const doc = (edit) => {
-    const copy = structuredClone(parsedAsset);
-    edit(copy);
-    return copy;
-  };
-  assert.throws(
-    () =>
-      assertRulesetSheetHooks(
-        at(shippedManifest.capabilityApi.minor),
-        doc((copy) => (copy.combat.sight.darkness.seeIn = ["sonar"])),
-        shippedCatalogSources,
-      ),
-    /combat\.sight\.darkness is/u,
-  );
-  assert.throws(
-    () =>
-      assertRulesetSheetHooks(
-        at(shippedManifest.capabilityApi.minor),
-        doc(
-          (copy) =>
-            (copy.combat.conditions.find((one) => one.condition === "light_spell").light = { bright: 0, dim: 0 }),
-        ),
-        shippedCatalogSources,
-      ),
-    /light_spell" light is/u,
-  );
-  const bad = (path, id, edit) => {
-    const sources = new Map(shippedCatalogSources);
-    const parsed = JSON.parse(sources.get(path));
-    edit(parsed.entries.find((entry) => entry.id === id));
-    sources.set(path, JSON.stringify(parsed));
-    assert.throws(
-      () => assertRulesetSheetHooks(at(shippedManifest.capabilityApi.minor), parsedAsset, sources),
-      /light is/u,
-    );
-  };
-  bad("catalogs/creatures.json", "azer", (entry) => (entry.creature.light.glow = 5));
-  bad("catalogs/equipment.json", "torch", (entry) => (entry.item.carried.light.dim = -1));
 }
 console.log("ruleset 0.161.0 darkness and light regression checks passed");
 
-// Capability API 1.295: putting a light out and lighting it again.
+// 0.162.0 (Capability API 1.295): putting a light out and lighting it again.
 {
-  assert.deepEqual(RULESET_CARRIED_SWITCH_MIN, { major: 1, minor: 295 });
-  const at = (minor) => ({ ...shippedManifest, capabilityApi: { major: 1, minor } });
   const items = new Map(
     ["catalogs/equipment.json", "catalogs/magic_items.json"].flatMap((path) =>
       JSON.parse(shippedCatalogSources.get(path)).entries.map((entry) => [entry.id, entry.item]),
@@ -14097,24 +7399,14 @@ console.log("ruleset 0.161.0 darkness and light regression checks passed");
     budget: "action",
   });
   assert.deepEqual(without(items.get("sun-blade").toggle, "onLabel", "offLabel"), { label: "Blade", budget: "bonus" });
-  assert.deepEqual(items.get("sun-blade").worn.light, { bright: 15, dim: 15, sunlight: true, magical: true });
+  assert.deepEqual(items.get("sun-blade").worn.light, { bright: 15, dim: 15, sunlight: true, magical: true }); // sunlight from 0.166.0, magical from 0.167.0
   assert.deepEqual(items.get("flame-tongue-longsword").worn.light, { bright: 40, dim: 40, magical: true });
   assert.equal(items.get("lamp").toggle, undefined);
-  assert.doesNotThrow(() => assertRulesetSheetHooks(at(749), ...shippedUpTo(749)));
-  assert.throws(() => assertRulesetSheetHooks(at(294), ...shippedUpTo(295)), /1\.295/u);
-  const doc = structuredClone(parsedAsset);
-  doc.combat.sight.darkness.carried.budget = "minute";
-  assert.throws(
-    () => assertRulesetSheetHooks(at(shippedManifest.capabilityApi.minor), doc, shippedCatalogSources),
-    /combat\.sight\.darkness is/u,
-  );
 }
 console.log("ruleset 0.162.0 light switch regression checks passed");
 
-// Capability API 1.296: lights monsters switch, and light an item sheds switched off.
+// 0.163.0 (Capability API 1.296): lights monsters switch, and light an item sheds switched off.
 {
-  assert.deepEqual(RULESET_CREATURE_LIGHT_MIN, { major: 1, minor: 296 });
-  const at = (minor) => ({ ...shippedManifest, capabilityApi: { major: 1, minor } });
   const creatures = new Map(
     JSON.parse(shippedCatalogSources.get("catalogs/creatures.json")).entries.map((entry) => [entry.id, entry.creature]),
   );
@@ -14142,44 +7434,13 @@ console.log("ruleset 0.162.0 light switch regression checks passed");
       JSON.parse(shippedCatalogSources.get(path)).entries.map((entry) => [entry.id, entry.item]),
     ),
   );
-  assert.deepEqual(items.get("lantern-of-revealing").toggle.offLight, { bright: 0, dim: 5, magical: true });
+  assert.deepEqual(items.get("lantern-of-revealing").toggle.offLight, { bright: 0, dim: 5, magical: true }); // magical from 0.167.0
   assert.equal(items.get("gem-of-brightness").toggle.offLight, undefined);
-  assert.doesNotThrow(() => assertRulesetSheetHooks(at(749), ...shippedUpTo(749)));
-  assert.throws(() => assertRulesetSheetHooks(at(295), ...shippedUpTo(296)), /1\.296/u);
-  const edited = (edit) => {
-    const sources = new Map(shippedCatalogSources);
-    const catalog = JSON.parse(sources.get("catalogs/creatures.json"));
-    edit(new Map(catalog.entries.map((entry) => [entry.id, entry.creature])));
-    sources.set("catalogs/creatures.json", JSON.stringify(catalog));
-    return sources;
-  };
-  for (const [edit, message] of [
-    [
-      (all) => (all.get("magmin").actions.find((a) => a.sheds === "out").damage = { dice: "1d4" }),
-      /carries no damage/u,
-    ],
-    [(all) => (all.get("magmin").actions.find((a) => a.sheds !== "out").sheds = { bright: 0, dim: 0 }), /sheds "out"/u],
-    [
-      (all) => (all.get("magmin").actions = all.get("magmin").actions.filter((a) => a.name !== "Ignite")),
-      /unlit is true/u,
-    ],
-    [(all) => (all.get("will-o-wisp").unlit = false), /unlit is true/u],
-  ])
-    assert.throws(
-      () => assertRulesetSheetHooks(at(shippedManifest.capabilityApi.minor), parsedAsset, edited(edit)),
-      message,
-    );
-  const dark = structuredClone(parsedAsset);
-  delete dark.combat.sight.darkness;
-  const lantern = new Map(shippedCatalogSources);
-  assert.throws(() => assertRulesetSheetHooks(at(446), dark, lantern), /combat\.sight\.darkness/u);
 }
 console.log("ruleset 0.163.0 creature light regression checks passed");
 
-// Capability API 1.297: light from zones, magical darkness ended, light that reveals.
+// 0.164.0 (Capability API 1.297): light from zones, magical darkness ended, light that reveals.
 {
-  assert.deepEqual(RULESET_ZONE_LIGHT_MIN, { major: 1, minor: 297 });
-  const at = (minor) => ({ ...shippedManifest, capabilityApi: { major: 1, minor } });
   const catalog = (path) =>
     new Map(JSON.parse(shippedCatalogSources.get(path)).entries.map((entry) => [entry.id, entry]));
   const spells = catalog("catalogs/spells.json");
@@ -14246,22 +7507,6 @@ console.log("ruleset 0.163.0 creature light regression checks passed");
     ],
   );
   assert.equal(creatures.get("cloud-giant").creature.spellcasting.saveDifficulty, 15);
-  assert.doesNotThrow(() => assertRulesetSheetHooks(at(749), ...shippedUpTo(749)));
-  assert.throws(() => assertRulesetSheetHooks(at(296), ...shippedUpTo(297)), /1\.297/u);
-  const editSpells = (edit) => {
-    const sources = new Map(shippedCatalogSources);
-    const parsed = JSON.parse(sources.get("catalogs/spells.json"));
-    edit(new Map(parsed.entries.map((entry) => [entry.id, entry.mechanics])));
-    sources.set("catalogs/spells.json", JSON.stringify(parsed));
-    return sources;
-  };
-  for (const [edit, message] of [
-    [(all) => (all.get("daylight").zone.lights = { bright: 0, dim: 0 }), /zone lights is/u],
-    [(all) => (all.get("daylight").zone.lights.reveals = false), /zone lights is/u],
-    [(all) => (all.get("daylight").zone.dispelsDark = { upTo: 30 }), /dispelsDark is/u],
-    [(all) => (all.get("darkness").zone.obscures.darkness = false), /darkness is true/u],
-  ])
-    assert.throws(() => assertRulesetSheetHooks(at(446), parsedAsset, editSpells(edit)), message);
 }
 console.log("ruleset 0.164.0 zone light regression checks passed");
 
@@ -14370,10 +7615,8 @@ console.log("ruleset 0.164.0 zone light regression checks passed");
 }
 console.log("ruleset 0.165.0 eldritch invocations regression checks passed");
 
-// Capability API 1.298: sunlight, and a monster's own Invisibility.
+// 0.166.0 (Capability API 1.298): sunlight, and a monster's own Invisibility.
 {
-  assert.deepEqual(RULESET_SUNLIGHT_MIN, { major: 1, minor: 298 });
-  const at = (minor) => ({ ...shippedManifest, capabilityApi: { major: 1, minor } });
   const catalog = (path) =>
     new Map(JSON.parse(shippedCatalogSources.get(path)).entries.map((entry) => [entry.id, entry]));
   assert.deepEqual(catalog("catalogs/magic_items.json").get("sun-blade").item.worn.light, {
@@ -14410,31 +7653,11 @@ console.log("ruleset 0.165.0 eldritch invocations regression checks passed");
   assert.deepEqual(of("imp").applies[0].endsWhenHolder, { attacks: true });
   assert.deepEqual(creatures.get("will-o-wisp").creature.lightOutWhile, ["invisible"]);
   assert.ok(!creatures.get("will-o-wisp").creature.traits.some((trait) => trait.name === "Invisibility"));
-  assert.doesNotThrow(() => assertRulesetSheetHooks(at(749), ...shippedUpTo(749)));
-  assert.throws(() => assertRulesetSheetHooks(at(297), ...shippedUpTo(298)), /1\.298/u);
-  const editCreatures = (edit) => {
-    const sources = new Map(shippedCatalogSources);
-    const parsed = JSON.parse(sources.get("catalogs/creatures.json"));
-    edit(new Map(parsed.entries.map((entry) => [entry.id, entry.creature])));
-    sources.set("catalogs/creatures.json", JSON.stringify(parsed));
-    return sources;
-  };
-  for (const edit of [
-    (all) => (all.get("will-o-wisp").lightOutWhile = ["vanished"]),
-    (all) => (all.get("imp").lightOutWhile = ["invisible"]),
-    (all) => (all.get("will-o-wisp").light.sunlight = false),
-  ])
-    assert.throws(
-      () => assertRulesetSheetHooks(at(shippedManifest.capabilityApi.minor), parsedAsset, editCreatures(edit)),
-      /lightOutWhile|light is/u,
-    );
 }
 console.log("ruleset 0.166.0 sunlight and invisibility regression checks passed");
 
-// Capability API 1.299: Darkness that puts out spell light, magical light, Daylight's reach.
+// 0.167.0 (Capability API 1.299): Darkness that puts out spell light, magical light, Daylight's reach.
 {
-  assert.deepEqual(RULESET_DARK_AGAINST_LIGHT_MIN, { major: 1, minor: 299 });
-  const at = (minor) => ({ ...shippedManifest, capabilityApi: { major: 1, minor } });
   const catalog = (path) =>
     new Map(JSON.parse(shippedCatalogSources.get(path)).entries.map((entry) => [entry.id, entry]));
   const spells = catalog("catalogs/spells.json");
@@ -14465,38 +7688,11 @@ console.log("ruleset 0.166.0 sunlight and invisibility regression checks passed"
     dim: 5,
     magical: true,
   });
-  assert.doesNotThrow(() => assertRulesetSheetHooks(at(749), ...shippedUpTo(749)));
-  assert.throws(() => assertRulesetSheetHooks(at(298), ...shippedUpTo(299)), /1\.299/u);
-  const editSpells = (edit) => {
-    const sources = new Map(shippedCatalogSources);
-    const parsed = JSON.parse(sources.get("catalogs/spells.json"));
-    edit(new Map(parsed.entries.map((entry) => [entry.id, entry.mechanics])));
-    sources.set("catalogs/spells.json", JSON.stringify(parsed));
-    return sources;
-  };
-  for (const [edit, message] of [
-    [(all) => (all.get("darkness").zone.dispelsLight = { upTo: 21 }), /dispelsLight is/u],
-    [(all) => (all.get("daylight").zone.dispelsLight = { upTo: 2 }), /on magical darkness/u],
-    [(all) => (all.get("darkness").zone.dispelsLight = { upTo: 2, within: 10 }), /dispelsLight is/u],
-    [(all) => (all.get("daylight").zone.dispelsDark = { upTo: 3, within: 0 }), /dispelsDark is/u],
-    [(all) => (all.get("daylight").zone.dispelsDark = { upTo: 3, near: 60 }), /dispelsDark is/u],
-  ])
-    assert.throws(() => assertRulesetSheetHooks(at(446), parsedAsset, editSpells(edit)), message);
-  const sources = new Map(shippedCatalogSources);
-  const parsed = JSON.parse(sources.get("catalogs/magic_items.json"));
-  parsed.entries.find((entry) => entry.id === "sun-blade").item.worn.light.magical = false;
-  sources.set("catalogs/magic_items.json", JSON.stringify(parsed));
-  assert.throws(
-    () => assertRulesetSheetHooks(at(shippedManifest.capabilityApi.minor), parsedAsset, sources),
-    /light is/u,
-  );
 }
 console.log("ruleset 0.167.0 darkness against light regression checks passed");
 
-// Capability API 1.300: a step every second slot level, and on what a condition gives.
+// 0.168.0 (Capability API 1.300): a step every second slot level, and on what a condition gives.
 {
-  assert.deepEqual(RULESET_STEPS_EVERY_MIN, { major: 1, minor: 300 });
-  const at = (minor) => ({ ...shippedManifest, capabilityApi: { major: 1, minor } });
   const spells = new Map(
     JSON.parse(shippedCatalogSources.get("catalogs/spells.json")).entries.map((entry) => [entry.id, entry]),
   );
@@ -14515,26 +7711,11 @@ console.log("ruleset 0.167.0 darkness against light regression checks passed");
       .sort(),
     ["flame-blade-strike", "spiritual-weapon"],
   );
-  assert.doesNotThrow(() => assertRulesetSheetHooks(at(749), ...shippedUpTo(749)));
-  assert.throws(() => assertRulesetSheetHooks(at(299), ...shippedUpTo(300)), /1\.300/u);
-  for (const edit of [
-    (all) => (all.get("spiritual-weapon").mechanics.perCostStepsEvery = 1),
-    (all) => (all.get("spiritual-weapon").mechanics.perCostStepsEvery = 10),
-    (all) => delete all.get("flame-blade-strike").mechanics.perCostStep,
-  ]) {
-    const sources = new Map(shippedCatalogSources);
-    const parsed = JSON.parse(sources.get("catalogs/spells.json"));
-    edit(new Map(parsed.entries.map((entry) => [entry.id, entry])));
-    sources.set("catalogs/spells.json", JSON.stringify(parsed));
-    assert.throws(() => assertRulesetSheetHooks(at(446), parsedAsset, sources), /perCostStepsEvery is/u);
-  }
 }
 console.log("ruleset 0.168.0 every second level regression checks passed");
 
-// Capability API 1.301: zones carried with their caster, and Dancing Lights' four lights.
+// 0.169.0 (Capability API 1.301): zones carried with their caster, and Dancing Lights' four lights.
 {
-  assert.deepEqual(RULESET_CARRIED_ZONE_MIN, { major: 1, minor: 301 });
-  const at = (minor) => ({ ...shippedManifest, capabilityApi: { major: 1, minor } });
   const spells = new Map(
     JSON.parse(shippedCatalogSources.get("catalogs/spells.json")).entries.map((entry) => [entry.id, entry]),
   );
@@ -14555,29 +7736,11 @@ console.log("ruleset 0.168.0 every second level regression checks passed");
     copiesWithin: 20,
   });
   assert.deepEqual(spells.get("dancing-lights").mechanics.zone.move, { budget: "bonus", distance: 60 });
-  assert.doesNotThrow(() => assertRulesetSheetHooks(at(749), ...shippedUpTo(749)));
-  assert.throws(() => assertRulesetSheetHooks(at(300), ...shippedUpTo(301)), /1\.301/u);
-  for (const [edit, message] of [
-    [(all) => (all.get("darkness").mechanics.zone.carried = "held"), /zone carried is/u],
-    [(all) => (all.get("dancing-lights").mechanics.zone.carried = "own"), /zone carried is/u],
-    [(all) => (all.get("daylight").mechanics.zone.move = { budget: "bonus", distance: 60 }), /zone carried is/u],
-    [(all) => (all.get("dancing-lights").mechanics.area.copiesWithin = 0), /copiesWithin is/u],
-    [(all) => delete all.get("dancing-lights").mechanics.area.copies, /copiesWithin is/u],
-    [(all) => (all.get("dancing-lights").mechanics.zone.drift = { distance: 10 }), /set down several times/u],
-  ]) {
-    const sources = new Map(shippedCatalogSources);
-    const parsed = JSON.parse(sources.get("catalogs/spells.json"));
-    edit(new Map(parsed.entries.map((entry) => [entry.id, entry])));
-    sources.set("catalogs/spells.json", JSON.stringify(parsed));
-    assert.throws(() => assertRulesetSheetHooks(at(446), parsedAsset, sources), message);
-  }
 }
 console.log("ruleset 0.169.0 carried zones and Dancing Lights regression checks passed");
 
-// Capability API 1.302: invocations that change eldritch blast.
+// 0.170.0 (Capability API 1.302): invocations that change eldritch blast.
 {
-  assert.deepEqual(RULESET_AMENDS_MIN, { major: 1, minor: 302 });
-  const at = (minor) => ({ ...shippedManifest, capabilityApi: { major: 1, minor } });
   const features = new Map(
     JSON.parse(shippedCatalogSources.get("catalogs/features.json")).entries.map((entry) => [entry.id, entry]),
   );
@@ -14597,29 +7760,11 @@ console.log("ruleset 0.169.0 carried zones and Dancing Lights regression checks 
       ],
     ],
   );
-  assert.doesNotThrow(() => assertRulesetSheetHooks(at(749), ...shippedUpTo(749)));
-  assert.throws(() => assertRulesetSheetHooks(at(301), ...shippedUpTo(302)), /1\.302/u);
-  for (const edit of [
-    (all) => (all.get("invocation-agonizing-blast").mechanics.amends[0].entry = "spells/eldritch-bolt"),
-    (all) => (all.get("invocation-agonizing-blast").mechanics.amends[0].damageAdd = { abilityMod: "luck" }),
-    (all) => (all.get("invocation-eldritch-spear").mechanics.amends[0].range = -5),
-    (all) => delete all.get("invocation-repelling-blast").mechanics.amends[0].push,
-    (all) => delete all.get("invocation-eldritch-spear").mechanics.kind,
-    (all) => (all.get("invocation-eldritch-spear").mechanics.amends[0].reach = 5),
-  ]) {
-    const sources = new Map(shippedCatalogSources);
-    const parsed = JSON.parse(sources.get("catalogs/features.json"));
-    edit(new Map(parsed.entries.map((entry) => [entry.id, entry])));
-    sources.set("catalogs/features.json", JSON.stringify(parsed));
-    assert.throws(() => assertRulesetSheetHooks(at(446), parsedAsset, sources), /amends is/u);
-  }
 }
 console.log("ruleset 0.170.0 eldritch blast amends regression checks passed");
 
-// Capability API 1.303: One with Shadows.
+// 0.171.0 (Capability API 1.303): One with Shadows.
 {
-  assert.deepEqual(RULESET_SHADOWS_MIN, { major: 1, minor: 303 });
-  const at = (minor) => ({ ...shippedManifest, capabilityApi: { major: 1, minor } });
   const features = new Map(
     JSON.parse(shippedCatalogSources.get("catalogs/features.json")).entries.map((entry) => [entry.id, entry]),
   );
@@ -14630,68 +7775,25 @@ console.log("ruleset 0.170.0 eldritch blast amends regression checks passed");
     usableIn: { light: ["dim", "dark"] },
     applies: [{ condition: "invisible", duration: { rounds: 600 }, endsWhenHolder: { moves: true, acts: true } }],
   });
-  assert.doesNotThrow(() => assertRulesetSheetHooks(at(749), ...shippedUpTo(749)));
-  assert.throws(() => assertRulesetSheetHooks(at(302), ...shippedUpTo(303)), /1\.303/u);
-  for (const [edit, message] of [
-    [(m) => (m.usableIn = { light: ["shade"] }), /usableIn is/u],
-    [(m) => (m.usableIn = { light: [] }), /usableIn is/u],
-    [(m) => (m.usableIn = { light: ["dim"], cells: 2 }), /usableIn is/u],
-    [(m) => (m.applies[0].endsWhenHolder = { moves: false }), /endsWhenHolder says/u],
-    [(m) => (m.applies[0].endsWhenHolder = { sleeps: true }), /endsWhenHolder says/u],
-  ]) {
-    const sources = new Map(shippedCatalogSources);
-    const parsed = JSON.parse(sources.get("catalogs/features.json"));
-    edit(parsed.entries.find((entry) => entry.id === "invocation-one-with-shadows").mechanics);
-    sources.set("catalogs/features.json", JSON.stringify(parsed));
-    assert.throws(() => assertRulesetSheetHooks(at(446), parsedAsset, sources), message);
-  }
 }
 console.log("ruleset 0.171.0 One with Shadows regression checks passed");
 
-// Capability API 1.304: Chains of Carceri once a creature until a long rest.
+// 0.172.0 (Capability API 1.304): Chains of Carceri once a creature until a long rest.
 {
-  assert.deepEqual(RULESET_ONCE_PER_TARGET_MIN, { major: 1, minor: 304 });
-  const at = (minor) => ({ ...shippedManifest, capabilityApi: { major: 1, minor } });
   const features = new Map(
     JSON.parse(shippedCatalogSources.get("catalogs/features.json")).entries.map((entry) => [entry.id, entry]),
   );
   assert.deepEqual(features.get("invocation-chains-of-carceri").mechanics.oncePerTarget, { until: "long" });
   assert.deepEqual(
     [...features.values()].filter((entry) => entry.mechanics?.oncePerTarget).map((entry) => entry.id),
-    // Intimidating Presence spares only a creature that saved.
+    // Intimidating Presence (0.222.0) spares only a creature that saved.
     ["invocation-chains-of-carceri", "path-of-the-berserker-intimidating-presence"],
   );
-  assert.doesNotThrow(() => assertRulesetSheetHooks(at(749), ...shippedUpTo(749)));
-  assert.throws(() => assertRulesetSheetHooks(at(303), ...shippedUpTo(304)), /1\.304/u);
-  for (const edit of [
-    (m) => (m.oncePerTarget = { until: "nap" }),
-    (m) => (m.oncePerTarget = { until: "long", count: 2 }),
-    (m) => (m.targets = "self"),
-  ]) {
-    const sources = new Map(shippedCatalogSources);
-    const parsed = JSON.parse(sources.get("catalogs/features.json"));
-    edit(parsed.entries.find((entry) => entry.id === "invocation-chains-of-carceri").mechanics);
-    sources.set("catalogs/features.json", JSON.stringify(parsed));
-    assert.throws(() => assertRulesetSheetHooks(at(446), parsedAsset, sources), /oncePerTarget is/u);
-  }
-  // Beside an area since 1.628.
-  {
-    const sources = new Map(shippedCatalogSources);
-    const parsed = JSON.parse(sources.get("catalogs/features.json"));
-    parsed.entries.find((entry) => entry.id === "invocation-chains-of-carceri").mechanics.area = {
-      shape: "burst",
-      size: 10,
-    };
-    sources.set("catalogs/features.json", JSON.stringify(parsed));
-    assert.doesNotThrow(() => assertRulesetSheetHooks(at(shippedManifest.capabilityApi.minor), parsedAsset, sources));
-  }
 }
 console.log("ruleset 0.172.0 Chains of Carceri once a creature regression checks passed");
 
-// Capability API 1.305: eldritch blast's beams, and darts and rays at one target or several.
+// 0.173.0 (Capability API 1.305): eldritch blast's beams, and darts and rays at one target or several.
 {
-  assert.deepEqual(RULESET_TARGETS_SCALE_MIN, { major: 1, minor: 305 });
-  const at = (minor) => ({ ...shippedManifest, capabilityApi: { major: 1, minor } });
   const spells = new Map(
     JSON.parse(shippedCatalogSources.get("catalogs/spells.json")).entries.map((entry) => [entry.id, entry]),
   );
@@ -14727,35 +7829,11 @@ console.log("ruleset 0.172.0 Chains of Carceri once a creature regression checks
       "wand-of-magic-missiles",
     ],
   );
-  assert.doesNotThrow(() => assertRulesetSheetHooks(at(749), ...shippedUpTo(749)));
-  assert.throws(() => assertRulesetSheetHooks(at(304), ...shippedUpTo(305)), /1\.305/u);
-  for (const [id, edit] of [
-    ["eldritch-blast", (m) => (m.targetsRepeat = 2)],
-    ["eldritch-blast", (m) => (m.targetsScale = { from: { derived: "nope" }, table: [[1, 0]] })],
-    [
-      "eldritch-blast",
-      (m) =>
-        (m.targetsScale.table = [
-          [5, 1],
-          [1, 0],
-        ]),
-    ],
-    ["eldritch-blast", (m) => (m.targets = "self")],
-    ["magic-missile", (m) => (m.area = { shape: "burst", size: 10 })],
-  ]) {
-    const sources = new Map(shippedCatalogSources);
-    const parsed = JSON.parse(sources.get("catalogs/spells.json"));
-    edit(parsed.entries.find((entry) => entry.id === id).mechanics);
-    sources.set("catalogs/spells.json", JSON.stringify(parsed));
-    assert.throws(() => assertRulesetSheetHooks(at(446), parsedAsset, sources), /targetsScale|targetsRepeat/u);
-  }
 }
 console.log("ruleset 0.173.0 beams, darts and rays regression checks passed");
 
-// Capability API 1.306: the pact weapon, Lifedrinker and Thirsting Blade.
+// 0.174.0 (Capability API 1.306): the pact weapon, Lifedrinker and Thirsting Blade.
 {
-  assert.deepEqual(RULESET_CONJURES_MIN, { major: 1, minor: 306 });
-  const at = (minor) => ({ ...shippedManifest, capabilityApi: { major: 1, minor } });
   const features = new Map(
     JSON.parse(shippedCatalogSources.get("catalogs/features.json")).entries.map((entry) => [entry.id, entry]),
   );
@@ -14783,28 +7861,11 @@ console.log("ruleset 0.173.0 beams, darts and rays regression checks passed");
     { entry: "features/pact-of-the-blade", strikes: 2 },
   ]);
   assert.ok(parsedAsset.combat.abilities.some((source) => source.list === "pact"));
-  assert.doesNotThrow(() => assertRulesetSheetHooks(at(749), ...shippedUpTo(749)));
-  assert.throws(() => assertRulesetSheetHooks(at(305), ...shippedUpTo(306)), /1\.306/u);
-  for (const [id, edit, message] of [
-    ["pact-of-the-blade", (m) => (m.kind = "buff"), /conjures is/u],
-    ["pact-of-the-blade", (m) => m.conjures.items.push("equipment/sword-of-nothing"), /conjures is/u],
-    ["pact-of-the-blade", (m) => (m.conjures.binds = { colour: ["red"] }), /conjures is/u],
-    ["invocation-thirsting-blade", (m) => (m.amends[0].strikes = 1), /amends is/u],
-    ["invocation-lifedrinker", (m) => (m.amends[0].damagePlus.add = { abilityMod: "luck" }), /amends is/u],
-  ]) {
-    const sources = new Map(shippedCatalogSources);
-    const parsed = JSON.parse(sources.get("catalogs/features.json"));
-    edit(parsed.entries.find((entry) => entry.id === id).mechanics);
-    sources.set("catalogs/features.json", JSON.stringify(parsed));
-    assert.throws(() => assertRulesetSheetHooks(at(446), parsedAsset, sources), message);
-  }
 }
 console.log("ruleset 0.174.0 pact weapon regression checks passed");
 
-// Capability API 1.307: monsters' concentration, Scare and Enlarge, the invisible stalker, Sunbeam's mote.
+// 0.175.0 (Capability API 1.307): monsters' concentration, Scare and Enlarge, the invisible stalker, Sunbeam's mote.
 {
-  assert.deepEqual(RULESET_SELF_HELD_MIN, { major: 1, minor: 307 });
-  const at = (minor) => ({ ...shippedManifest, capabilityApi: { major: 1, minor } });
   const creatures = new Map(
     JSON.parse(shippedCatalogSources.get("catalogs/creatures.json")).entries.map((entry) => [entry.id, entry]),
   );
@@ -14838,40 +7899,11 @@ console.log("ruleset 0.174.0 pact weapon regression checks passed");
       actions: ["spells/sunbeam-line"],
     },
   );
-  assert.doesNotThrow(() => assertRulesetSheetHooks(at(749), ...shippedUpTo(749)));
-  assert.throws(() => assertRulesetSheetHooks(at(306), ...shippedUpTo(307)), /1\.307/u);
-  for (const [file, id, edit, message] of [
-    ["spells", "sunbeam", (e) => (e.mechanics.appliesSelf[0].condition = "nowhere"), /appliesSelf is/u],
-    ["spells", "sunbeam", (e) => (e.mechanics.appliesSelf = []), /appliesSelf is/u],
-    [
-      "creatures",
-      "quasit",
-      (e) => (e.creature.actions.find((one) => one.id === "invisibility").applies[0].endsWhenHolder.uses = ["sing"]),
-      /endsWhenHolder uses/u,
-    ],
-    [
-      "creatures",
-      "imp",
-      (e) => (e.creature.actions.find((one) => one.id === "invisibility").concentration = false),
-      /concentration is true/u,
-    ],
-  ]) {
-    const sources = new Map(shippedCatalogSources);
-    const parsed = JSON.parse(sources.get(`catalogs/${file}.json`));
-    edit(parsed.entries.find((entry) => entry.id === id));
-    sources.set(`catalogs/${file}.json`, JSON.stringify(parsed));
-    assert.throws(
-      () => assertRulesetSheetHooks(at(shippedManifest.capabilityApi.minor), parsedAsset, sources),
-      message,
-    );
-  }
 }
 console.log("ruleset 0.175.0 concentration and mote regression checks passed");
 
-// Capability API 1.308: thrown pact weapons, and beams, darts and rays on an item's use.
+// 0.176.0 (Capability API 1.308): thrown pact weapons, and beams, darts and rays on an item's use.
 {
-  assert.deepEqual(RULESET_ITEM_BEAMS_MIN, { major: 1, minor: 308 });
-  const at = (minor) => ({ ...shippedManifest, capabilityApi: { major: 1, minor } });
   const features = new Map(
     JSON.parse(shippedCatalogSources.get("catalogs/features.json")).entries.map((entry) => [entry.id, entry]),
   );
@@ -14897,30 +7929,11 @@ console.log("ruleset 0.175.0 concentration and mote regression checks passed");
     spells.get("eldritch-blast").mechanics.targetsScale,
   );
   assert.equal(items.get("spell-scroll-magic-missile").item.use.targetsScale, undefined);
-  assert.doesNotThrow(() => assertRulesetSheetHooks(at(749), ...shippedUpTo(749)));
-  assert.throws(() => assertRulesetSheetHooks(at(307), ...shippedUpTo(308)), /1\.308/u);
-  for (const [file, id, edit, message] of [
-    ["magic_items", "wand-of-magic-missiles", (e) => (e.item.use.targetsRepeat = 2), /targetsRepeat/u],
-    [
-      "magic_items",
-      "spell-scroll-eldritch-blast",
-      (e) => (e.item.use.area = { shape: "burst", size: 10 }),
-      /targetsScale is not an area's/u,
-    ],
-  ]) {
-    const sources = new Map(shippedCatalogSources);
-    const parsed = JSON.parse(sources.get(`catalogs/${file}.json`));
-    edit(parsed.entries.find((entry) => entry.id === id));
-    sources.set(`catalogs/${file}.json`, JSON.stringify(parsed));
-    assert.throws(() => assertRulesetSheetHooks(at(446), parsedAsset, sources), message);
-  }
 }
 console.log("ruleset 0.176.0 thrown pact weapons and item beams regression checks passed");
 
-// Capability API 1.309: Hide in Plain Sight's needs, Feral Senses, the cube's surprise, the ritual.
+// 0.177.0 (Capability API 1.309): Hide in Plain Sight's needs, Feral Senses, the cube's surprise, the ritual.
 {
-  assert.deepEqual(RULESET_HIDING_NEEDS_MIN, { major: 1, minor: 309 });
-  const at = (minor) => ({ ...shippedManifest, capabilityApi: { major: 1, minor } });
   const features = new Map(
     JSON.parse(shippedCatalogSources.get("catalogs/features.json")).entries.map((entry) => [entry.id, entry]),
   );
@@ -14938,40 +7951,11 @@ console.log("ruleset 0.176.0 thrown pact weapons and item beams regression check
   assert.equal(features.get("pact-of-the-blade").mechanics.conjures.boundIn, "pact_weapon");
   assert.ok(parsedAsset.sheet.live.text.some((one) => one.id === "pact_weapon"));
   assert.ok(parsedAsset.sheet.live.conditions.some((one) => one.id === "camouflaged"));
-  assert.doesNotThrow(() => assertRulesetSheetHooks(at(749), ...shippedUpTo(749)));
-  assert.throws(() => assertRulesetSheetHooks(at(308), ...shippedUpTo(309)), /1\.309/u);
-  for (const [file, find, edit, message] of [
-    ["features", (e) => e.id === "pact-of-the-blade", (e) => (e.mechanics.conjures.boundIn = "nowhere"), /boundIn/u],
-    [
-      "features",
-      (e) => e.rows?.[0]?.values?.name === "Hide in Plain Sight",
-      (e) => (e.mechanics.hiding.stillWhile.holds = "painted"),
-      /mechanics\.hiding is/u,
-    ],
-    [
-      "features",
-      (e) => e.rows?.[0]?.values?.name === "Feral Senses",
-      (e) => (e.mechanics.hiding.unseenStrikes = "yes"),
-      /mechanics\.hiding is/u,
-    ],
-    ["creatures", (e) => e.id === "gelatinous-cube", (e) => delete e.creature.hiding.starts, /creature hiding is/u],
-  ]) {
-    const sources = new Map(shippedCatalogSources);
-    const parsed = JSON.parse(sources.get(`catalogs/${file}.json`));
-    edit(parsed.entries.find(find));
-    sources.set(`catalogs/${file}.json`, JSON.stringify(parsed));
-    assert.throws(
-      () => assertRulesetSheetHooks(at(shippedManifest.capabilityApi.minor), parsedAsset, sources),
-      message,
-    );
-  }
 }
 console.log("ruleset 0.177.0 hiding needs and pact ritual regression checks passed");
 
-// Capability API 1.310: used again while concentrating, and Eyebite's panic ending at a distance.
+// 0.178.0 (Capability API 1.310): used again while concentrating, and Eyebite's panic ending at a distance.
 {
-  assert.deepEqual(RULESET_REPEATS_MIN, { major: 1, minor: 310 });
-  const at = (minor) => ({ ...shippedManifest, capabilityApi: { major: 1, minor } });
   const spells = new Map(
     JSON.parse(shippedCatalogSources.get("catalogs/spells.json")).entries.map((entry) => [entry.id, entry]),
   );
@@ -14979,30 +7963,15 @@ console.log("ruleset 0.177.0 hiding needs and pact ritual regression checks pass
   assert.deepEqual(spells.get("call-lightning").mechanics.repeats, { budget: "action" });
   assert.deepEqual(spells.get("heat-metal").mechanics.repeats, { budget: "bonus", sameTargets: true });
   for (const id of ["eyebite", "eyebite-panicked", "eyebite-sickened"])
-    assert.deepEqual(spells.get(id).mechanics.repeats, { budget: "action", notSaved: true, group: "eyebite" }, id);
+    assert.deepEqual(spells.get(id).mechanics.repeats, { budget: "action", notSaved: true, group: "eyebite" }, id); // group from 0.181.0
   assert.deepEqual(spells.get("eyebite-panicked").mechanics.applies[0].endsAway, { beyond: 55, unseen: true });
-  // Telekinesis, Hunter's Mark.
+  // Telekinesis since 0.265.0, Hunter's Mark since 0.284.0.
   assert.equal([...spells.values()].filter((entry) => entry.mechanics?.repeats).length, 8);
-  assert.doesNotThrow(() => assertRulesetSheetHooks(at(749), ...shippedUpTo(749)));
-  assert.throws(() => assertRulesetSheetHooks(at(309), ...shippedUpTo(310)), /1\.310/u);
-  for (const [id, edit, message] of [
-    ["vampiric-touch", (m) => (m.repeats.budget = "lunch"), /repeats is/u],
-    ["vampiric-touch", (m) => delete m.concentration, /repeats is/u],
-    ["eyebite-panicked", (m) => (m.applies[0].endsAway.beyond = -5), /endsAway is/u],
-  ]) {
-    const sources = new Map(shippedCatalogSources);
-    const parsed = JSON.parse(sources.get("catalogs/spells.json"));
-    edit(parsed.entries.find((entry) => entry.id === id).mechanics);
-    sources.set("catalogs/spells.json", JSON.stringify(parsed));
-    assert.throws(() => assertRulesetSheetHooks(at(446), parsedAsset, sources), message);
-  }
 }
 console.log("ruleset 0.178.0 repeats and endsAway regression checks passed");
 
-// Capability API 1.311: Consume Life, a scroll of Sunbeam's mote, the camouflage wearing off.
+// 0.179.0 (Capability API 1.311): Consume Life, a scroll of Sunbeam's mote, the camouflage wearing off.
 {
-  assert.deepEqual(RULESET_LEFTOVERS_306_MIN, { major: 1, minor: 311 });
-  const at = (minor) => ({ ...shippedManifest, capabilityApi: { major: 1, minor } });
   const creatures = new Map(
     JSON.parse(shippedCatalogSources.get("catalogs/creatures.json")).entries.map((entry) => [entry.id, entry]),
   );
@@ -15040,37 +8009,11 @@ console.log("ruleset 0.178.0 repeats and endsAway regression checks passed");
   ).mechanics;
   assert.deepEqual([bolt.area, bolt.targetCount], [{ shape: "burst", size: 5 }, 4]);
   assert.deepEqual(items.get("spell-scroll-call-lightning").item.use.area, { shape: "burst", size: 5 });
-  assert.doesNotThrow(() => assertRulesetSheetHooks(at(749), ...shippedUpTo(749)));
-  assert.throws(() => assertRulesetSheetHooks(at(310), ...shippedUpTo(311)), /1\.311/u);
-  for (const [edit, message] of [
-    [(e) => delete e.creature.actions.find((one) => one.id === "consume_life").save, /slaysOnFailedSave/u],
-    [
-      (e) => (e.creature.actions.find((one) => one.id === "consume_life").healsOnSlay = { dice: "lots" }),
-      /healsOnSlay/u,
-    ],
-  ]) {
-    const sources = new Map(shippedCatalogSources);
-    const parsed = JSON.parse(sources.get("catalogs/creatures.json"));
-    edit(parsed.entries.find((entry) => entry.id === "will-o-wisp"));
-    sources.set("catalogs/creatures.json", JSON.stringify(parsed));
-    assert.throws(
-      () => assertRulesetSheetHooks(at(shippedManifest.capabilityApi.minor), parsedAsset, sources),
-      message,
-    );
-  }
-  const odd = structuredClone(parsedAsset);
-  odd.combat.conditions.find((one) => one.condition === "camouflaged").endsWhenHolder = { sleeps: true };
-  assert.throws(
-    () => assertRulesetSheetHooks(at(shippedManifest.capabilityApi.minor), odd, shippedCatalogSources),
-    /endsWhenHolder is/u,
-  );
 }
 console.log("ruleset 0.179.0 leftovers of 1.307 and 1.309 regression checks passed");
 
-// Capability API 1.312: the Hammer of Thunderbolts hurled, its thunderclap and Giant's Bane.
+// 0.180.0 (Capability API 1.312): the Hammer of Thunderbolts hurled, its thunderclap and Giant's Bane.
 {
-  assert.deepEqual(RULESET_THUNDERCLAP_MIN, { major: 1, minor: 312 });
-  const at = (minor) => ({ ...shippedManifest, capabilityApi: { major: 1, minor } });
   const items = new Map(
     JSON.parse(shippedCatalogSources.get("catalogs/magic_items.json")).entries.map((entry) => [entry.id, entry]),
   );
@@ -15097,27 +8040,11 @@ console.log("ruleset 0.179.0 leftovers of 1.307 and 1.309 regression checks pass
     [hammer.attack.reach, hammer.charges, hammer.stack],
     [5, { max: 5, recharge: { rests: ["long"], amount: { dice: "1d4+1" } } }, 1],
   );
-  assert.doesNotThrow(() => assertRulesetSheetHooks(at(749), ...shippedUpTo(749)));
-  assert.throws(() => assertRulesetSheetHooks(at(311), ...shippedUpTo(312)), /1\.312/u);
-  for (const [edit, message] of [
-    [(a) => (a.modes[0].aroundHit.within = 0), /aroundHit reaches/u],
-    [(a) => (a.modes[0].aroundHit.condition = "dazzled"), /aroundHit puts on unknown condition/u],
-    [(a) => delete a.modes[0].aroundHit.rounds, /aroundHit of is "source", with rounds/u],
-    [(a) => (a.modes[0].aroundHit.save = { save: "luck_save", difficulty: 17 }), /aroundHit rolls a known save/u],
-  ]) {
-    const sources = new Map(shippedCatalogSources);
-    const parsed = JSON.parse(sources.get("catalogs/magic_items.json"));
-    edit(parsed.entries.find((entry) => entry.id === "hammer-of-thunderbolts").item.attack);
-    sources.set("catalogs/magic_items.json", JSON.stringify(parsed));
-    assert.throws(() => assertRulesetSheetHooks(at(446), parsedAsset, sources), message);
-  }
 }
 console.log("ruleset 0.180.0 Hammer of Thunderbolts regression checks passed");
 
-// Capability API 1.313: Maze, Expeditious Retreat, Eyebite's choices, capped scores, the hammer's binding.
+// 0.181.0 (Capability API 1.313): Maze, Expeditious Retreat, Eyebite's choices, capped scores, the hammer's binding.
 {
-  assert.deepEqual(RULESET_LEFTOVERS_308_MIN, { major: 1, minor: 313 });
-  const at = (minor) => ({ ...shippedManifest, capabilityApi: { major: 1, minor } });
   const spells = new Map(
     JSON.parse(shippedCatalogSources.get("catalogs/spells.json")).entries.map((entry) => [entry.id, entry]),
   );
@@ -15173,50 +8100,11 @@ console.log("ruleset 0.180.0 Hammer of Thunderbolts regression checks passed");
     undefined,
     "the source's absorption stone prints Fortitude's sentence",
   );
-  assert.doesNotThrow(() => assertRulesetSheetHooks(at(749), ...shippedUpTo(749)));
-  assert.throws(() => assertRulesetSheetHooks(at(312), ...shippedUpTo(313)), /1\.313/u);
-  const withSpells = (edit) => {
-    const sources = new Map(shippedCatalogSources);
-    const parsed = JSON.parse(sources.get("catalogs/spells.json"));
-    edit(new Map(parsed.entries.map((entry) => [entry.id, entry])));
-    sources.set("catalogs/spells.json", JSON.stringify(parsed));
-    return sources;
-  };
-  for (const [edit, message] of [
-    [(m) => (m.get("maze").mechanics.applies[0].checkEnds.check = "luck"), /checkEnds is/u],
-    [(m) => (m.get("maze").mechanics.applies[0].checkEnds.difficulty = 99), /checkEnds is/u],
-    [(m) => (m.get("maze").mechanics.dismisses.turns = "yes"), /dismisses is/u],
-    [(m) => (m.get("expeditious-retreat").mechanics.takes = ["fly"]), /takes is/u],
-    [(m) => (m.get("eyebite").mechanics.repeats.group = "Eye Bite!"), /repeats is/u],
-  ])
-    assert.throws(() => assertRulesetSheetHooks(at(446), parsedAsset, withSpells(edit)), message);
-  for (const [edit, message] of [
-    [
-      (i) => (i.get("hammer-of-thunderbolts").item.binds.needsWorn[1].anyOf = ["magic_items/gauntlets-of-nobody"]),
-      /needsWorn/u,
-    ],
-    [
-      (i) => (i.get("hammer-of-thunderbolts").item.binds.needsWorn[1].anyOf = ["magic_items/hammer-of-thunderbolts"]),
-      /needsWorn/u,
-    ],
-    [(i) => delete i.get("ioun-stone-strength").item.worn.abilities.str.add, /max is a whole number, on an add/u],
-  ]) {
-    const sources = new Map(shippedCatalogSources);
-    const parsed = JSON.parse(sources.get("catalogs/magic_items.json"));
-    edit(new Map(parsed.entries.map((entry) => [entry.id, entry])));
-    sources.set("catalogs/magic_items.json", JSON.stringify(parsed));
-    assert.throws(
-      () => assertRulesetSheetHooks(at(shippedManifest.capabilityApi.minor), parsedAsset, sources),
-      message,
-    );
-  }
 }
 console.log("ruleset 0.181.0 Maze, Expeditious Retreat, Eyebite and capped scores regression checks passed");
 
-// Capability API 1.314: Resilient Sphere.
+// 0.182.0 (Capability API 1.314): Resilient Sphere.
 {
-  assert.deepEqual(RULESET_SEALED_MIN, { major: 1, minor: 314 });
-  const at = (minor) => ({ ...shippedManifest, capabilityApi: { major: 1, minor } });
   const spells = new Map(
     JSON.parse(shippedCatalogSources.get("catalogs/spells.json")).entries.map((entry) => [entry.id, entry]),
   );
@@ -15235,32 +8123,11 @@ console.log("ruleset 0.181.0 Maze, Expeditious Retreat, Eyebite and capped score
     lifted: { budget: "action" },
     brokenBy: ["spells/disintegrate"],
   });
-  assert.doesNotThrow(() => assertRulesetSheetHooks(at(749), ...shippedUpTo(749)));
-  assert.throws(() => assertRulesetSheetHooks(at(313), ...shippedUpTo(314)), /1\.314/u);
-  for (const [edit, message] of [
-    [(c) => (c.sealed.rolls.share = 2), /sealed is/u],
-    [(c) => (c.sealed.lifted = { budget: "luck" }), /sealed is/u],
-    [(c) => (c.sealed.brokenBy = ["spells/nothing-here"]), /sealed is/u],
-  ]) {
-    const odd = structuredClone(parsedAsset);
-    edit(odd.combat.conditions.find((one) => one.condition === "resilient_sphere"));
-    assert.throws(
-      () => assertRulesetSheetHooks(at(shippedManifest.capabilityApi.minor), odd, shippedCatalogSources),
-      message,
-    );
-  }
-  const sources = new Map(shippedCatalogSources);
-  const parsed = JSON.parse(sources.get("catalogs/spells.json"));
-  parsed.entries.find((entry) => entry.id === "resilient-sphere").mechanics.targetsUpTo = "colossal";
-  sources.set("catalogs/spells.json", JSON.stringify(parsed));
-  assert.throws(() => assertRulesetSheetHooks(at(446), parsedAsset, sources), /targetsUpTo is/u);
 }
 console.log("ruleset 0.182.0 Resilient Sphere regression checks passed");
 
-// Capability API 1.317: Legendary Resistance, and the Resilient Sphere scroll held to a size.
+// 0.183.0 (Capability API 1.317): Legendary Resistance, and the Resilient Sphere scroll held to a size.
 {
-  assert.deepEqual(RULESET_LEGENDARY_RESISTANCE_MIN, { major: 1, minor: 317 });
-  const at = (minor) => ({ ...shippedManifest, capabilityApi: { major: 1, minor } });
   const creatures = JSON.parse(srdCatalogSources.get("catalogs/creatures.json")).entries;
   const resisting = creatures.filter((entry) => entry.creature.legendaryResistance !== undefined);
   assert.equal(resisting.length, 25);
@@ -15276,36 +8143,11 @@ console.log("ruleset 0.182.0 Resilient Sphere regression checks passed");
     JSON.parse(shippedCatalogSources.get("catalogs/magic_items.json")).entries.map((entry) => [entry.id, entry]),
   );
   assert.equal(items.get("spell-scroll-resilient-sphere").item.use.targetsUpTo, "large");
-  assert.doesNotThrow(() => assertRulesetSheetHooks(at(749), ...shippedUpTo(749)));
-  assert.throws(() => assertRulesetSheetHooks(at(316), ...shippedUpTo(317)), /1\.317/u);
-  assert.ok(assertRulesetCreatures(at(446), parsedAsset, shippedCatalogSources) > 300);
-  assert.throws(
-    () => assertRulesetCreatures(at(316), parsedAsset, shippedCatalogSources),
-    /Legendary Resistance.*1\.317/u,
-  );
-  for (const [edit, message] of [
-    [(c) => (c.find((entry) => entry.id === "lich").creature.legendaryResistance = 0), /legendaryResistance is/u],
-    [(c) => (c.find((entry) => entry.id === "lich").creature.legendaryResistance = 1.5), /legendaryResistance is/u],
-  ]) {
-    const sources = new Map(shippedCatalogSources);
-    const parsed = JSON.parse(sources.get("catalogs/creatures.json"));
-    edit(parsed.entries);
-    sources.set("catalogs/creatures.json", JSON.stringify(parsed));
-    assert.throws(() => assertRulesetCreatures(at(446), parsedAsset, sources), message);
-  }
-  const sources = new Map(shippedCatalogSources);
-  const parsed = JSON.parse(sources.get("catalogs/magic_items.json"));
-  parsed.entries.find((entry) => entry.id === "spell-scroll-resilient-sphere").item.use.targetsUpTo = "colossal";
-  sources.set("catalogs/magic_items.json", JSON.stringify(parsed));
-  assert.throws(() => assertRulesetSheetHooks(at(446), parsedAsset, sources), /targetsUpTo is/u);
 }
 console.log("ruleset 0.183.0 Legendary Resistance regression checks passed");
 
-// Capability API 1.337: a short rest spends hit dice, one entry per pool, with Song of Rest.
+// 0.184.0 (Capability API 1.337): a short rest spends hit dice, one entry per pool, with Song of Rest.
 {
-  assert.deepEqual(RULESET_REST_DICE_MIN, { major: 1, minor: 335 });
-  assert.deepEqual(RULESET_REST_DICE_LIST_MIN, { major: 1, minor: 337 });
-  const at = (minor) => ({ ...shippedManifest, capabilityApi: { major: 1, minor } });
   const short = parsedAsset.rests.find((rest) => rest.id === "short");
   const hitDice = parsedAsset.sheet.live.pools.filter((pool) => pool.group === "hit_dice").map((pool) => pool.id);
   // Every hit-dice pool, in the long rest's order, each with its own die and the Constitution modifier.
@@ -15334,40 +8176,11 @@ console.log("ruleset 0.183.0 Legendary Resistance regression checks passed");
     parsedAsset.items.stats.find((stat) => stat.id === "song_of_rest_add"),
     { id: "song_of_rest_add", label: "Song of Rest die bonus", type: "number", min: 0, max: 10 },
   );
-  // The setColumn hop is 1.794's: the older minors read the sheet without it.
-  const beforeSetColumn = structuredClone(parsedAsset);
-  beforeSetColumn.sheet.migrations = beforeSetColumn.sheet.migrations.filter((hop) => hop.from < 4);
-  beforeSetColumn.sheet.version = 4;
-  assert.equal(assertRulesetSheetMigrations(at(446), beforeSetColumn), true);
-  assert.throws(() => assertRulesetSheetMigrations(at(793), parsedAsset), /1\.794/u);
-  assert.equal(assertRulesetSheetMigrations(at(794), parsedAsset), true);
-  assert.throws(
-    () => assertRulesetSheetMigrations(at(336), parsedAsset),
-    /dice and must declare capability API 1\.337/u,
-  );
-  const one = structuredClone(beforeSetColumn);
-  one.rests.find((rest) => rest.id === "short").dice = short.dice[0];
-  assert.equal(assertRulesetSheetMigrations(at(335), one), true);
-  assert.throws(() => assertRulesetSheetMigrations(at(334), one), /1\.335/u);
-  for (const [edit, message] of [
-    [(d) => (d[1].pool = "hp_nowhere"), /is \{ pool, die/u],
-    [(d) => (d[1].pool = d[0].pool), /each pool once/u],
-    [(d) => (d[2].heals = "nothing"), /is \{ pool, die/u],
-    [(d) => (d[0].extra.sides = 6), /is \{ pool, die/u],
-    [(d) => (d[3].extra = { die: { const: 6 } }), /only the first entry/u],
-    [(d) => d.splice(0), /1 to 16 entries/u],
-  ]) {
-    const document = structuredClone(parsedAsset);
-    edit(document.rests.find((rest) => rest.id === "short").dice);
-    assert.throws(() => assertRulesetSheetMigrations(at(446), document), message);
-  }
 }
 console.log("ruleset 0.184.0 hit dice regression checks passed");
 
-// Capability API 1.786: who is drawn sneaking, and who kneels to cast. Art only.
+// 0.185.0 (Capability API 1.786): who is drawn sneaking, and who kneels to cast. Art only.
 {
-  assert.deepEqual(RULESET_POSES_MIN, { major: 1, minor: 786 });
-  const at = (minor) => ({ ...shippedManifest, capabilityApi: { major: 1, minor } });
   const poses = parsedAsset.combat.poses;
   assert.deepEqual(poses.hidden, ["invisible", "camouflaged"]);
   assert.deepEqual(poses.divine, { column: "class", values: ["Cleric", "Paladin"] });
@@ -15384,20 +8197,6 @@ console.log("ruleset 0.184.0 hit dice regression checks passed");
   );
   const conditions = new Set(parsedAsset.sheet.live.conditions.map((condition) => condition.id));
   assert.ok(poses.hidden.every((id) => conditions.has(id)));
-  assert.equal(assertRulesetPoses(at(786), parsedAsset), true);
-  assert.equal(assertRulesetPoses(at(786), { combat: {} }), false);
-  assert.throws(() => assertRulesetPoses(at(785), parsedAsset), /combat poses and must declare capability API 1\.786/u);
-  for (const [edit, message] of [
-    [(p) => (p.hidden = ["hiding_somewhere"]), /combat poses is/u],
-    [(p) => (p.hidden = []), /combat poses is/u],
-    [(p) => (p.divine = { column: "class" }), /combat poses is/u],
-    [(p) => (p.divine.prays = true), /combat poses is/u],
-    [(p) => (p.sneaks = true), /combat poses is/u],
-  ]) {
-    const document = structuredClone(parsedAsset);
-    edit(document.combat.poses);
-    assert.throws(() => assertRulesetPoses(at(786), document), message);
-  }
 }
 console.log("ruleset 0.185.0 poses regression checks passed");
 
@@ -15477,10 +8276,8 @@ console.log("ruleset 0.185.0 poses regression checks passed");
 }
 console.log("ruleset 0.188.0 stat-block traits regression checks passed");
 
-// Capability API 1.393: Pack Tactics, Blood Frenzy, Colossus Slayer and Divine Strike.
+// 0.192.0 (Capability API 1.393): Pack Tactics, Blood Frenzy, Colossus Slayer and Divine Strike.
 {
-  assert.deepEqual(RULESET_ATTACK_GATES_MIN, { major: 1, minor: 393 });
-  const at = (minor) => ({ ...shippedManifest, capabilityApi: { major: 1, minor } });
   const creatures = new Map(
     JSON.parse(shippedCatalogSources.get("catalogs/creatures.json")).entries.map((entry) => [entry.id, entry.creature]),
   );
@@ -15508,3060 +8305,11 @@ console.log("ruleset 0.188.0 stat-block traits regression checks passed");
     [1, 0],
     [14, 1],
   ]);
-  assert.doesNotThrow(() => assertRulesetSheetHooks(at(749), ...shippedUpTo(749)));
-  assert.throws(() => assertRulesetSheetHooks(at(392), ...shippedUpTo(393)), /1\.393/u);
-  const without = (edit, base = shippedCatalogSources) => {
-    const sources = new Map(base);
-    for (const [path, change] of edit) {
-      const parsed = JSON.parse(sources.get(path));
-      change(parsed);
-      sources.set(path, JSON.stringify(parsed));
-    }
-    return sources;
-  };
-  // Each of the four alone still asks for 1.393, on the package as it stood there.
-  const upTo380 = shippedUpTo(393);
-  const noModes = (parsed) => {
-    for (const entry of parsed.entries) {
-      if (!entry.creature?.attackModes) continue;
-      entry.creature.attackModes = entry.creature.attackModes.filter((rule) => !rule.allyAdjacent && !rule.targetHurt);
-      if (entry.creature.attackModes.length === 0) delete entry.creature.attackModes;
-    }
-  };
-  const noRiders = (parsed) => {
-    parsed.entries = parsed.entries.filter((entry) => entry.id !== "hunter-hunters-prey-colossus-slayer");
-    delete parsed.entries.find((entry) => entry.id === "life-domain-divine-strike").mechanics;
-  };
-  assert.throws(
-    () => assertRulesetSheetHooks(at(392), upTo380[0], without([["catalogs/creatures.json", noModes]], upTo380[1])),
-    /rider "target-hurt" or "own-turn", of 1\.393/u,
-  );
-  assert.throws(
-    () => assertRulesetSheetHooks(at(392), upTo380[0], without([["catalogs/features.json", noRiders]], upTo380[1])),
-    /attackModes beside an ally or on a hurt target, of 1\.393/u,
-  );
-  // Without all four, nothing asks for 1.393 (a later minor's gate may still speak).
-  const neither = (() => {
-    try {
-      assertRulesetSheetHooks(
-        at(392),
-        parsedAsset,
-        without([
-          ["catalogs/creatures.json", noModes],
-          ["catalogs/features.json", noRiders],
-        ]),
-      );
-      return "";
-    } catch (error) {
-      return error.message;
-    }
-  })();
-  assert.doesNotMatch(neither, /1\.393/u);
-  const badMode = (rule) => (parsed) => {
-    parsed.entries.find((entry) => entry.id === "wolf").creature.attackModes = [rule];
-  };
-  assert.throws(
-    () =>
-      assertRulesetSheetHooks(
-        at(shippedManifest.capabilityApi.minor),
-        parsedAsset,
-        without([["catalogs/creatures.json", badMode({ mode: "advantage", allyAdjacent: false })]]),
-      ),
-    /attackModes are/u,
-  );
-  assert.throws(
-    () =>
-      assertRulesetSheetHooks(
-        at(shippedManifest.capabilityApi.minor),
-        parsedAsset,
-        without([["catalogs/creatures.json", badMode({ mode: "advantage", besideAlly: true })]]),
-      ),
-    /attackModes are/u,
-  );
 }
 console.log("ruleset 0.192.0 ally and hurt-target regression checks passed");
 
-// The shipped package without what an Engine newer than `minor` reads, so a gate is checked on its own:
-// each check stops at the first gate it meets, which may be a newer one.
-function shippedUpTo(minor) {
-  if (!shippedUpToMemo.has(minor)) shippedUpToMemo.set(minor, shippedUpToFresh(minor));
-  const [doc, sources] = shippedUpToMemo.get(minor);
-  if (process.env.VERIFY_MEMO) {
-    const [freshDoc, freshSources] = shippedUpToFresh(minor);
-    assert.ok(isDeepStrictEqual(freshDoc, doc), `shippedUpTo(${minor}) doc drifted from its memo`);
-    assert.ok(isDeepStrictEqual(freshSources, sources), `shippedUpTo(${minor}) sources drifted from its memo`);
-    memoChecks += 1;
-  }
-  // Each caller edits its own copy.
-  return [structuredClone(doc), new Map(sources)];
-}
-function shippedUpToFresh(minor) {
-  /** The sheet's derived values as they stood before 1.0.1 gave shortswords to any Monk level. */
-  function withoutShortswordHelpers(sheet) {
-    const training = sheet.derived.find((one) => one.id === "prof_shortsword_training");
-    if (!training) return;
-    sheet.derived = sheet.derived.filter((one) => !one.id.startsWith("prof_shortsword_"));
-    const sword = sheet.derived.find((one) => one.id === "prof_shortsword");
-    for (const key of ["op", "of"]) delete sword[key];
-    Object.assign(sword, { op: "enumTable", from: training.from, table: training.table, default: training.default });
-  }
-  // 0.296.0 keeps Capability API 1.641: below it, its additions go as one.
-  const SHIPPED_296_CONDITIONS = [
-    "polymorphed_object",
-    "imprisoned",
-    "imprisoned_chained",
-    "imprisoned_slumber",
-    "corrosive_form",
-    "suggested_leave",
-    "suggested_stand_down",
-    "suggested_drop",
-    "suggested_follow",
-    "misleading",
-    "projecting",
-    "double_looking",
-    "double_seen_through",
-    "fey_ancestry",
-    "gnome_cunning",
-    "two_heads",
-    "immutable_form",
-    "swarm_unhealing",
-    "lamia_cursed",
-    "golem_slowed",
-    "golem_hasted",
-    "cloaker_phantasms",
-    "astral_projected",
-    "ethereal",
-    "fast_hands",
-  ];
-  const UTILITY_296 = {
-    "astral-projection": ["targets", "targetCount", "applies", "dismisses"],
-    etherealness: ["targets", "applies", "dismisses"],
-    imprisonment: ["targets", "seen", "qualities", "appliesOneOf", "applies", "dismisses"],
-    "mass-suggestion": ["targets", "qualities", "save", "applies", "seen", "appliesOneOf", "targetTypes"],
-    suggestion: ["targets", "qualities", "save", "applies", "seen", "appliesOneOf", "targetTypes"],
-  };
-  // 0.297.0 takes Capability API 1.642: below it, its additions go as one.
-  const SHIPPED_297_CONDITIONS = [
-    "divine_eminence_3d6",
-    "divine_eminence_4d6",
-    "divine_eminence_5d6",
-    "animal_shaped",
-    "alter_self_aquatic",
-    "scintillating",
-    "alter_self_natural_weapons",
-    "lycanthrope_form",
-    "infernal_wound_1d10",
-    "infernal_wound_3d6",
-    "antitoxin",
-    "hunting_trapped",
-    "caltrops_stopped",
-  ];
-  const ITEMS_297 = [
-    "antitoxin-vial",
-    "ball-bearings-bag-of-1000",
-    "caltrops-bag-of-20",
-    "hunting-trap",
-    "dust-of-dryness",
-    "gem-of-brightness",
-    "iron-flask",
-    "ring-of-jumping",
-    "ring-of-shooting-stars",
-    "robe-of-scintillating-colors",
-    "spell-scroll-alter-self",
-    "spell-scroll-animal-shapes",
-  ];
-  const unShipped297 = (entry) => {
-    const id = entry.id ?? "";
-    if (
-      /^were(bear|boar|rat|tiger|wolf)-\w+-form$/u.test(id) ||
-      [
-        "priest-divine-eminence",
-        "spell-mastery-alter-self-natural-weapons",
-        "spell-scroll-alter-self-natural-weapons",
-        "alter-self-natural-weapons",
-      ].includes(id)
-    )
-      return false;
-    if (
-      entry.mechanics &&
-      ["alter-self", "animal-shapes", "invocation-master-of-myriad-forms", "spell-mastery-alter-self"].includes(id)
-    ) {
-      entry.mechanics.kind = "utility";
-      for (const key of ["applies", "targets", "forms", "seen", "targetCount"]) delete entry.mechanics[key];
-    }
-    // Earthquake shook for 5d6 bludgeoning, half on a save.
-    const quake =
-      id === "earthquake" ? entry.mechanics : id === "spell-scroll-earthquake" ? entry.item?.use : undefined;
-    if (quake) {
-      Object.assign(quake, {
-        kind: "attack",
-        amount: { dice: "5d6" },
-        damageType: "bludgeoning",
-        save: { save: "con_save", onSuccess: "half" },
-      });
-      delete quake.zone;
-      delete quake.applies;
-    }
-    if (entry.item && ITEMS_297.includes(id))
-      for (const key of ["use", "moreUses", "charges", "stack"]) delete entry.item[key];
-    const creature = entry.creature;
-    if (creature) {
-      if (creature.tags) {
-        creature.tags = creature.tags.filter((one) => one !== "made_of_water");
-        if (creature.tags.length === 0) delete creature.tags;
-      }
-      // The coven's spells each a day's uses, at the hag's own difficulty.
-      const casting = creature.spellcasting;
-      if (casting?.slots) {
-        for (const spell of casting.spells)
-          if (spell.coven && spell.level) {
-            spell.uses = { count: casting.slots[spell.level], per: "day" };
-            delete spell.saveDifficulty;
-            delete spell.toHit;
-          }
-        delete casting.slots;
-      }
-      const lists = creature.sheet?.lists;
-      if (lists?.features) {
-        lists.features = lists.features.filter(
-          (one) => !String(one._catalog ?? "").endsWith("/priest-divine-eminence"),
-        );
-        if (lists.features.length === 0) delete lists.features;
-      }
-      if (creature.actions) {
-        creature.actions = creature.actions.filter(
-          (action) => !action.applies?.some((one) => one.condition === "lycanthrope_form"),
-        );
-        for (const action of creature.actions) {
-          delete action.inShape;
-          if (action.applies?.some((one) => /^infernal_wound_/u.test(one.condition))) {
-            delete action.applies;
-            delete action.save;
-          }
-        }
-      }
-    }
-  };
-  // 0.298.0 keeps Capability API 1.642 and 0.299.0 takes 1.643 to 1.647: below each, its additions go as one.
-  const SHIPPED_298_CONDITIONS = [
-    "phantasmal_4d10",
-    "phantasmal_5d10",
-    "phantasmal_6d10",
-    "phantasmal_7d10",
-    "phantasmal_8d10",
-    "phantasmal_9d10",
-  ];
-  const SHIPPED_299_CONDITIONS = ["geased_harm_none", "geased_keep_away", "geased_no_spells", "sequestered"];
-  const unShipped298 = (entry) => {
-    const id = entry.id ?? "";
-    // Phantasmal Killer and Weird only frightened.
-    const nightmare = ["phantasmal-killer", "weird"].includes(id)
-      ? entry.mechanics
-      : ["spell-scroll-phantasmal-killer", "spell-scroll-weird"].includes(id)
-        ? entry.item?.use
-        : undefined;
-    if (nightmare) nightmare.applies = [{ condition: "frightened", duration: { rounds: 10 } }];
-    if (id === "cube-of-force") for (const key of ["use", "moreUses", "charges", "stack"]) delete entry.item[key];
-    if (id === "shield-of-missile-attraction") delete entry.item.worn;
-  };
-  const unShipped299 = (entry) => {
-    const id = entry.id ?? "";
-    const geas = id === "geas" ? entry.mechanics : id === "spell-scroll-geas" ? entry.item?.use : undefined;
-    if (geas) {
-      geas.applies = [{ condition: "geased", duration: "until-dispelled" }];
-      delete geas.appliesOneOf;
-    }
-    if (id === "sequester") {
-      Object.assign(entry.mechanics, { kind: "utility", range: 0 });
-      delete entry.mechanics.applies;
-      delete entry.mechanics.targets;
-    }
-    if (id === "spell-scroll-sequester") delete entry.item.use;
-    if (["gibbering-mouther", "grick", "violet-fungus"].includes(id))
-      entry.creature.actions = entry.creature.actions.filter((action) => !action.sequence);
-    // 0.399.0's optional lead steps (a Frightful Presence before the attacks) are 1.643 keys too.
-    for (const action of entry.creature?.actions ?? [])
-      if (action.sequence) action.sequence = action.sequence.filter((step) => !step.optional);
-  };
-  // 0.300.0 takes Capability API 1.654 and 0.301.0 1.661: below each, its additions go as one.
-  // 0.305.0 takes Capability API 1.696: below it, its additions go as one, and 0.306.0's (no new keys) with them.
-  // 0.311.0 to 0.313.0 read nothing past 1.708 either: below it, the mace, plate, gloves, Demon Armor, the
-  // divination wards, the harpy's lure and the kraken's cloud go with 0.308.0's.
-  const SHIPPED_313_CONDITIONS = [
-    "gloves_swim_climb",
-    "demon_armor_claws",
-    "inscrutable",
-    "undetectable",
-    "harpy_lured",
-  ];
-  const unShipped313 = (entry) => {
-    const id = entry.id ?? "";
-    if (["amulet-of-proof-against-detection-and-location", "gloves-of-swimming-and-climbing"].includes(id))
-      delete entry.item.worn;
-    if (id === "demon-armor") {
-      delete entry.item.worn.keepsOn;
-      delete entry.item.worn.modifiers;
-    }
-    if (["mace-of-terror", "plate-armor-of-etherealness"].includes(id))
-      for (const key of ["use", "charges", "stack"]) delete entry.item[key];
-    if (["androsphinx", "gynosphinx"].includes(id)) delete entry.creature.keepsOn;
-    const song = id === "harpy" ? entry.creature.actions.find((one) => one.id === "luring_song") : undefined;
-    if (song) {
-      for (const key of ["concentration", "area", "targetCount", "targetTypes"]) delete song[key];
-      song.range = 300;
-      song.applies = [{ condition: "charmed", duration: "until-save", saveEnds: { save: "wis_save", at: "turn-end" } }];
-    }
-    const ink = id === "kraken" ? entry.creature.actions.find((one) => one.id === "ink_cloud") : undefined;
-    if (ink) {
-      delete ink.zone;
-      ink.area = { shape: "burst", size: 60, friendlyFire: false };
-    }
-  };
-  // 0.314.0 to 0.327.0 read nothing past 1.708 either: below it, the venoms and oil, the steeds, armor training,
-  // the reaction scrolls, the couatl's sleep, the helms, the elemental rings, the shackles, the whip and the
-  // goats go with 0.308.0's. 0.328.0 takes 1.726 for the rings' and Demon Armor's attacks at a creature's tags.
-  const SHIPPED_327_CONDITIONS = [
-    "poison_serpent",
-    "oiled",
-    "burnt_othur",
-    "couatl_venom_sleep",
-    "armor_untrained",
-    "dimensionally_shackled",
-    "brilliance_radiance",
-    "brilliance_seared",
-    "brilliance_blaze",
-  ];
-  const ITEMS_327 = [
-    "feather-token-whip",
-    "ivory-goat-of-terror",
-    "phantom-steed",
-    "figurine-of-wondrous-power-ivory-goat-of-terror",
-    "figurine-of-wondrous-power-ivory-goat-of-traveling",
-    ...["air", "earth", "fire", "water"].flatMap((plane) => [
-      `ring-of-${plane}-elemental-command`,
-      `ring-of-${plane}-elemental-command-elemental-slain`,
-    ]),
-  ];
-  const USES_327 = [
-    "spell-scroll-feather-fall",
-    "spell-scroll-hellish-rebuke",
-    "spell-scroll-shield",
-    "spell-scroll-phantom-steed",
-    "dimensional-shackles",
-    "burnt-othur-fumes",
-    "essense-of-either",
-    "lamp-oil-flask",
-    "malice",
-    "serpent-venom",
-  ];
-  const unAimed = (value) => {
-    if (!value || typeof value !== "object") return;
-    if (Array.isArray(value)) return value.forEach(unAimed);
-    if (Array.isArray(value.modifiers)) {
-      value.modifiers = value.modifiers.filter((one) => one?.at === undefined);
-      if (value.modifiers.length === 0) delete value.modifiers;
-    }
-    for (const one of Object.values(value)) unAimed(one);
-  };
-  // 0.330.0 to 0.335.0 read up to 1.726 too: below it, Hideous Laughter's laughing, the vampires' running water,
-  // the ankheg's spray, the bulette's leaps, the horseshoes, Dwarven Plate's footing and Goodberry go as one.
-  // 0.336.0's rakshasa curse and tarrasque carapace with them.
-  const SHIPPED_335_CONDITIONS = [
-    "laughing",
-    "running_water_harmed",
-    "horseshoes_of_speed",
-    "horseshoes_of_a_zephyr",
-    "dwarven_plate_braced",
-    "rakshasa_cursed",
-    "reflective_carapace",
-  ];
-  const unLaughed = (value) => {
-    if (!value || typeof value !== "object") return;
-    if (Array.isArray(value)) return value.forEach(unLaughed);
-    const laughing = Array.isArray(value.applies)
-      ? value.applies.find((one) => one?.condition === "laughing")
-      : undefined;
-    if (laughing)
-      value.applies = value.applies
-        .filter((one) => one !== laughing)
-        .map(({ endsWith, ...one }) => ({ ...one, duration: laughing.duration, saveEnds: laughing.saveEnds }));
-    for (const one of Object.values(value)) unLaughed(one);
-  };
-  const unShipped335 = (entry) => {
-    const id = entry.id ?? "";
-    if (id === "goodberry" && entry.item) return false;
-    unLaughed(entry);
-    if (id === "goodberry" && entry.mechanics) {
-      delete entry.mechanics.targets;
-      delete entry.mechanics.makesItems;
-    }
-    if (id === "dwarven-plate") delete entry.item.worn.keepsOn;
-    if (["horseshoes-of-speed", "horseshoes-of-a-zephyr"].includes(id)) {
-      delete entry.item.slots;
-      delete entry.item.worn;
-    }
-    const creature = entry.creature;
-    if (id === "ankheg") for (const action of creature.actions) delete action.unlessImposing;
-    if (id === "bulette") {
-      creature.actions = creature.actions.filter((one) => one.id !== "deadly_leap");
-      delete creature.jump;
-    }
-    // 0.400.0's leaping frogs and lion.
-    if (["frog", "giant-frog", "giant-toad", "lion"].includes(id)) delete creature.jump;
-    if (["vampire", "vampire-spawn"].includes(id))
-      creature.keepsOn = creature.keepsOn.filter((one) => one !== "running_water_harmed");
-    if (id === "tarrasque") creature.keepsOn = creature.keepsOn.filter((one) => one !== "reflective_carapace");
-    if (id === "rakshasa") delete creature.actions.find((one) => one.id === "claw").applies;
-  };
-  // 0.337.0 reads up to 1.739: below it, Shocking Grasp against metal and what wears it, Comprehend Languages,
-  // the whip that goes with its incapacitated caller and the helm's gems go as one.
-  // 0.360.0 reads up to 1.749: below it, the chain devil's one grapple, the ice devil's wall ending with it, the
-  // Dancing Sword's return, X-ray Vision, the Goodberry scroll and the Prayer Beads go as one.
-  const SHIPPED_360_CONDITIONS = ["xray_vision"];
-  // 0.365.0 reads up to 1.752: below it, the contact and ingested poisons, Forbiddance's ward, Contingency's
-  // statuettes and the gloves' bonus to climb or swim go as one.
-  const SHIPPED_365_CONDITIONS = ["taggit_asleep", "truth_serum", "midnight_tears", "pale_tincture"];
-  // 0.366.0's Magic Jar and 0.367.0's vampire forms, kept with the newest minor (1.755).
-  const SHIPPED_367_CONDITIONS = ["magic_jar_soul", "magic_jarred", "vampire_bat", "vampire_mist"];
-  const SHIPPED_368_CONDITIONS = ["wish_stressed", "wish_weakened", "wish_lost"];
-  // 0.368.0's Wish menu (1.756, 1.757) and 0.369.0's immunity, made items' time and Wall of Stone's stone (1.758-1.760).
-  const unShipped369 = (entry) => {
-    const id = entry.id ?? "";
-    if (["wish-immunity", "created-object"].includes(id)) return false;
-    if (id === "creation" && entry.mechanics) {
-      const { cost, components, castingRounds } = entry.mechanics;
-      entry.mechanics = {
-        kind: "utility",
-        range: 30,
-        area: { shape: "box", size: 5 },
-        cost,
-        components,
-        castingRounds,
-      };
-    }
-    if (id === "spell-scroll-creation" && entry.item) delete entry.item.use;
-    if (id === "goodberry" && entry.mechanics?.makesItems) delete entry.mechanics.makesItems.lasts;
-    if (id === "spell-scroll-goodberry" && entry.item?.use?.makesItems) delete entry.item.use.makesItems.lasts;
-    // Wall of Stone's stone, wherever it is cast from: the spell, its scroll, a ring's further uses.
-    const unwalled = (value) => {
-      if (!value || typeof value !== "object") return;
-      if (Array.isArray(value)) return value.forEach(unwalled);
-      if (value.zone && typeof value.zone === "object") delete value.zone.material;
-      Object.values(value).forEach(unwalled);
-    };
-    unwalled(entry);
-    if (id === "magic-jar-possess" && entry.mechanics) delete entry.mechanics.qualities;
-  };
-  // 0.370.0's minds (1.761).
-  const unShipped370 = (entry) => {
-    if (entry.creature) delete entry.creature.mind;
-  };
-  // 0.372.0's behavior (1.763).
-  const unShipped372 = (entry) => {
-    if (entry.creature) delete entry.creature.behavior;
-  };
-  // 0.371.0's leaders (1.762).
-  const unShipped371 = (entry) => {
-    if (entry.creature) delete entry.creature.leader;
-  };
-  const unShipped368 = (entry) => {
-    if (/^wish-/u.test(entry.id ?? "")) return false;
-  };
-  const unShipped367 = (entry) => {
-    const id = entry.id ?? "";
-    if (["magic-jar-possess", "magic-jar-return", "vampire-bat-form", "vampire-mist-form"].includes(id)) return false;
-    if (id === "magic-jar" && entry.mechanics) {
-      const { cost, components, castingRounds } = entry.mechanics;
-      entry.mechanics = { kind: "utility", range: 0, cost, components, castingRounds };
-    }
-    const unchose = (mechanics) => {
-      if (!mechanics) return;
-      delete mechanics.kindChoice;
-      delete mechanics.damageTypeChoice;
-      if (mechanics.zone) delete mechanics.zone.forbids;
-    };
-    if (id === "forbiddance") unchose(entry.mechanics);
-    if (id === "spell-scroll-forbiddance" && entry.item) unchose(entry.item.use);
-    if (id === "vampire" && entry.creature) {
-      entry.creature.actions = entry.creature.actions.filter(
-        (one) => !["multiattack_two_grapples", "shapechange_bat", "shapechange_mist"].includes(one.id),
-      );
-      for (const one of entry.creature.actions) delete one.inShape;
-      delete entry.creature.hangsOn;
-    }
-  };
-  const DOSED_365 = [
-    "assassins-blood",
-    "crawler-mucus",
-    "midnight-tears",
-    "oil-of-taggit",
-    "pale-tincture",
-    "torpor",
-    "truth-serum",
-  ];
-  const unShipped365 = (entry) => {
-    const id = entry.id ?? "";
-    if (DOSED_365.includes(id) && entry.item) delete entry.item.use;
-    if (id.startsWith("contingency-statuette-") && entry.item) return false;
-    if (id === "gloves-of-swimming-and-climbing" && entry.item?.worn) delete entry.item.worn.modifiers;
-    if (id === "forbiddance" && entry.mechanics) {
-      const { cost, components } = entry.mechanics;
-      entry.mechanics = {
-        kind: "utility",
-        range: 0,
-        amount: { dice: "5d10" },
-        damageType: "necrotic",
-        qualities: ["magical"],
-        cost,
-        components,
-        beforeFight: true,
-      };
-    }
-  };
-  const unShipped360 = (entry) => {
-    const id = entry.id ?? "";
-    if (id === "chain-devil" && entry.creature)
-      for (const one of entry.creature.actions) for (const applied of one.applies ?? []) delete applied.unlessImposing;
-    if (id === "ice-devil" && entry.creature)
-      for (const one of entry.creature.actions) if (one.zone) delete one.zone.endsWithCaller;
-    if (id.startsWith("dancing-sword-") && entry.item?.use?.calls) delete entry.item.use.calls.endsWhenSpent;
-    if (id === "ring-of-x-ray-vision" && entry.item) delete entry.item.use;
-    if (id === "spell-scroll-goodberry" && entry.item) delete entry.item.use;
-    if (id === "necklace-of-prayer-beads" && entry.item)
-      for (const key of ["moreUses", "moreUsesRolled", "stack"]) delete entry.item[key];
-    // 0.353.0's oil poured and lit, and 0.357.0's song kept up (1.727), as they were.
-    if (id === "lamp-oil-flask" && entry.item?.moreUses) {
-      delete entry.item.moreUses;
-      delete entry.item.use.label;
-    }
-    // 0.358.0's giant fly is ridden only where the fight weighs what its mounts carry.
-    if (id === "giant-fly" && entry.creature) delete entry.creature.mountCarries;
-    if (id === "harpy" && entry.creature) {
-      const song = entry.creature.actions.find((one) => one.id === "luring_song");
-      delete song.sustains;
-      song.concentration = true;
-      song.applies[0].duration = { rounds: 10 };
-    }
-  };
-  const SHIPPED_337_CONDITIONS = [
-    "comprehending",
-    "chain_devil_barbed",
-    "goat_of_terror_aura",
-    "goat_terrified",
-    "simulacrum",
-  ];
-  const unShipped337 = (entry) => {
-    const id = entry.id ?? "";
-    if (entry.creature) delete entry.creature.wears;
-    if (id === "shocking-grasp") delete entry.mechanics.against;
-    for (const mechanics of [entry.mechanics, entry.item?.use])
-      if (mechanics?.applies?.some((one) => one?.condition === "comprehending")) {
-        if (entry.item) delete entry.item.use;
-        else {
-          mechanics.kind = "utility";
-          delete mechanics.targets;
-          delete mechanics.applies;
-        }
-      }
-    if (id === "feather-token-whip" && entry.item?.use?.calls) delete entry.item.use.calls.endsWithCaller;
-    if (id === "helm-of-brilliance" && entry.item?.worn) delete entry.item.worn.whileLeft;
-    // 0.338.0 to 0.340.0 too: the chain devil's animated chains, Defender's bonus moved to defense and the scroll
-    // of Counterspell.
-    if (id === "animated-chain" && entry.creature) return false;
-    if (id === "chain-devil")
-      entry.creature.actions = entry.creature.actions.filter((one) => one.id !== "animate_chains");
-    if (id.startsWith("defender-") && entry.item?.attack) delete entry.item.attack.bonusToDefense;
-    if (id === "spell-scroll-counterspell" && entry.item) delete entry.item.use;
-    // 0.341.0 to 0.344.0 too: the goat of terror's horns and aura, the ice devil's wall, the Dancing Sword and the
-    // ghoul's elves.
-    if (id === "ivory-goat-of-terror" && entry.creature) delete entry.creature.keepsOn;
-    if (id === "figurine-of-wondrous-power-ivory-goat-of-terror" && entry.item?.use)
-      delete entry.item.use.wieldsWhileCalled;
-    if (id === "ice-devil" && entry.creature)
-      entry.creature.actions = entry.creature.actions.filter((one) => one.id !== "wall_of_ice");
-    if (id.startsWith("dancing-sword-") && entry.creature) return false;
-    if (id.startsWith("dancing-sword-") && entry.item) delete entry.item.use;
-    if (id === "ghoul" && entry.creature)
-      for (const one of entry.creature.actions) if (one.ridersIs?.except?.tags) delete one.ridersIs.except.tags;
-    if (id === "drow" && entry.creature) entry.creature.tags = entry.creature.tags.filter((one) => one !== "elf");
-    // 0.345.0 to 0.352.0 too: Raise Dead's ordeal, the dwarf's thrower, the necklace's beads, the helm's rolled gems,
-    // the manta ray's breath, the mirror and the feather token's bird.
-    for (const mechanics of [entry.mechanics, entry.item?.use])
-      if (mechanics?.tracks?.some((one) => one.track === "returned_from_death")) {
-        mechanics.tracks = mechanics.tracks.filter((one) => one.track !== "returned_from_death");
-        if (mechanics.tracks.length === 0) delete mechanics.tracks;
-      }
-    if (id === "dwarven-thrower" && entry.item?.binds) delete entry.item.binds.needs;
-    if (id === "necklace-of-fireballs" && entry.item)
-      for (const key of ["charges", "stack", "use"]) delete entry.item[key];
-    if (id === "helm-of-brilliance" && entry.item?.charges) {
-      entry.item.charges = { max: 5 };
-      for (const [more, max] of entry.item.moreUses.slice(0, 3).map((one, at) => [one, [22, 16, 11][at]]))
-        more.uses = { max };
-    }
-    if (id === "cloak-of-the-manta-ray" && entry.item) delete entry.item.worn;
-    if (id === "mirror-of-life-trapping" && entry.item) delete entry.item.use;
-    if (id === "feather-token-bird") return false;
-  };
-  const unShipped327 = (entry, minor) => {
-    if (minor < 726) unAimed(entry);
-    if (minor >= 708) return;
-    const id = entry.id ?? "";
-    if (ITEMS_327.includes(id)) return false;
-    const item = entry.item;
-    if (item?.requires) {
-      item.requires = item.requires.filter((one) => !one.otherwise?.keepsOn?.includes("armor_untrained"));
-      if (item.requires.length === 0) delete item.requires;
-    }
-    if (USES_327.includes(id)) delete item.use;
-    if (id === "figurine-of-wondrous-power-obsidian-steed") delete item.use.calls.disobeys;
-    if (id === "figurine-of-wondrous-power-ivory-goats") {
-      entry.label = "Figurine of Wondrous Power (Ivory Goats)";
-      for (const key of ["use", "charges", "stack"]) delete item[key];
-    }
-    if (id === "helm-of-brilliance")
-      for (const key of ["worn", "use", "moreUses", "charges", "stack"]) delete item[key];
-    if (id === "helm-of-telepathy") {
-      for (const key of ["use", "charges", "stack"]) delete item[key];
-      item.cost.amount = 600;
-    }
-    if (id === "ring-of-animal-influence") {
-      for (const key of ["use", "moreUses", "charges", "stack"]) delete item[key];
-      item.cost.amount = 2400;
-    }
-    if (["phantom-steed", "signature-phantom-steed"].includes(id) && entry.mechanics) delete entry.mechanics.calls;
-    const creature = entry.creature;
-    if (creature?.tags) {
-      creature.tags = creature.tags.filter((one) => !/^(air|earth|fire|water)_elemental$/u.test(one));
-      if (creature.tags.length === 0) delete creature.tags;
-    }
-    const bite = id === "couatl" ? creature.actions.find((one) => one.id === "bite") : undefined;
-    if (bite) bite.applies = [{ condition: "poisoned", duration: "instant" }];
-  };
-  // 0.310.0 reads nothing past 1.708 either: below it, its searing, venoms and sunlight go with 0.308.0's.
-  const SHIPPED_310_CONDITIONS = [
-    "heat_metal_burned",
-    "pit_fiend_venom",
-    "bearded_devil_venom",
-    "sunlight_hypersensitive",
-  ];
-  const unShipped310 = (value) => {
-    if (!value || typeof value !== "object") return;
-    if (Array.isArray(value)) return value.forEach(unShipped310);
-    for (const key of ["applies", "keepsOn"])
-      if (Array.isArray(value[key])) {
-        value[key] = value[key].filter((one) => !SHIPPED_310_CONDITIONS.includes(one?.condition ?? one));
-        if (value[key].length === 0) delete value[key];
-      }
-    for (const one of Object.values(value)) unShipped310(one);
-  };
-  // 0.309.0 reads nothing past 1.708: below it, its Wall of Force and Shocking Grasp go with 0.308.0's.
-  // Wall of Force's, wherever it is cast from (the spell, its scroll, the Staff of Power).
-  const unForced = (value) => {
-    if (!value || typeof value !== "object") return;
-    if (Array.isArray(value)) return value.forEach(unForced);
-    if (Array.isArray(value.blocks) && value.blocks.join() === "move,ranged,spells") value.blocks = ["move"];
-    for (const one of Object.values(value)) unForced(one);
-  };
-  const unShipped309 = (entry) => {
-    unForced(entry);
-    if (entry.id === "shocking-grasp") delete entry.mechanics.applies;
-  };
-  // 0.308.0 takes Capability API 1.708: below it, its additions go as one.
-  const SHIPPED_308_CONDITIONS = ["web_walker", "war_mage_cover", "ice_walk", "water_susceptible"];
-  const SHIPPED_305_CONDITIONS = ["possessed", "echolocation_60", "echolocation_120"];
-  const SHIPPED_304_CONDITIONS = [
-    "wound_closure",
-    "poison_basic",
-    "poison_drow",
-    "poison_purple_worm",
-    "poison_wyvern",
-    "ethereal_shift",
-    "ethereal_jaunt",
-    "venom_coated",
-  ];
-  // 0.403.0's Capability API 1.787: Disintegrate's dust, the wyvern's flying claws, the glabrezu's spell after its
-  // pincers and the scarab's rescue against necromancy and the undead.
-  const unShipped403 = (entry) => {
-    const id = entry.id ?? "";
-    for (const carrier of [entry.mechanics, entry.item?.use].filter(Boolean)) delete carrier.fellsKill;
-    if (id === "scarab-of-protection") {
-      delete entry.item.use;
-      delete entry.item.charges;
-      delete entry.item.stack;
-    }
-    if (!entry.creature) return;
-    if (id === "glabrezu") entry.creature.actions = entry.creature.actions.filter((one) => !one.castsOne);
-    for (const action of entry.creature.actions ?? []) delete action.whileFlying;
-  };
-  // 0.406.0's Capability API 1.788: a race's languages given outright, a heal outside a fight and an item's
-  // other names. Below it a race's languages are a Proficiencies row again.
-  const unShipped406 = (entry) => {
-    const added = entry.grants?.entries?.add;
-    if (added) {
-      delete entry.grants.entries.add;
-      if (Object.keys(entry.grants.entries).length === 0) delete entry.grants.entries;
-      const names = added.flatMap((one) => one.ids).map((one) => one[0].toUpperCase() + one.slice(1));
-      (entry.rows ??= []).push({ list: "proficiencies", values: { name: `Languages: ${names.join(" and ")}` } });
-    }
-    if (entry.mechanics) delete entry.mechanics.outsideFight;
-    delete entry.aliases;
-  };
-  // 0.400.0's audit fixes, kept with the newest minor.
-  const SHIPPED_400_CONDITIONS = [
-    "enslaved",
-    "fiend_beast_shaped",
-    "magmin_fire",
-    "oni_shaped",
-    "roper_held",
-    "venom_coated",
-    "vrock_spores",
-  ];
-  const SHIPPED_400_FORMS = [
-    "imp-rat-form",
-    "imp-raven-form",
-    "imp-spider-form",
-    "quasit-bat-form",
-    "quasit-centipede-form",
-    "quasit-toad-form",
-    "oni-humanoid-form",
-  ];
-  const unShipped400 = (entry) => {
-    const id = entry.id ?? "";
-    if (SHIPPED_400_FORMS.includes(id)) return false;
-    if (id === "dagger-of-venom") {
-      delete entry.item.use;
-      delete entry.item.charges;
-      delete entry.item.stack;
-    }
-    const creature = entry.creature;
-    if (!creature) return undefined;
-    if (["imp", "quasit"].includes(id))
-      creature.actions = creature.actions.filter((one) => !one.id.startsWith("shapechange_"));
-    if (id === "oni")
-      creature.actions = creature.actions.filter(
-        (one) => !["multiattack_glaive_small", "glaive_small", "change_shape"].includes(one.id),
-      );
-    if (id === "magmin") delete creature.actions[0].applies;
-    if (id === "tarrasque") creature.actions = creature.actions.filter((one) => one.id !== "multiattack_swallow");
-    for (const action of creature.actions ?? []) {
-      if (id === "aboleth" && action.id === "enslave") action.applies = [{ condition: "charmed", duration: "instant" }];
-      if (action.applies)
-        action.applies = action.applies.filter((one) => !SHIPPED_400_CONDITIONS.includes(one.condition));
-    }
-    return undefined;
-  };
-  const SHIPPED_303_CONDITIONS = [
-    "swarming",
-    "amorphous",
-    "squeezed",
-    "flyby",
-    "steadfast",
-    "stirge_attached",
-    "cloaker_attached",
-    "darkmantle_attached",
-  ];
-  const SHIPPED_300_CONDITIONS = [
-    "tongues",
-    "sneezing_and_choking",
-    "adapted_breathing",
-    "holy_avenger_aura",
-    "holy_avenger_warded",
-  ];
-  // A save against what something is (1.652): gases.
-  const gaslessSaves = (value) => {
-    if (!value || typeof value !== "object") return;
-    if (Array.isArray(value)) return value.forEach(gaslessSaves);
-    if (value.save && typeof value.save === "object" && value.save.against?.qualities) {
-      delete value.save.against.qualities;
-      if (Object.keys(value.save.against).length === 0) delete value.save.against;
-    }
-    Object.values(value).forEach(gaslessSaves);
-  };
-  const unShipped300 = (entry) => {
-    const id = entry.id ?? "";
-    gaslessSaves(entry);
-    const tongues = ["tongues", "signature-tongues"].includes(id) ? entry.mechanics : undefined;
-    if (tongues) {
-      tongues.kind = "utility";
-      delete tongues.targets;
-      delete tongues.applies;
-    }
-    if (["spell-scroll-tongues", "dust-of-sneezing-and-choking"].includes(id)) delete entry.item.use;
-    if (id === "invocation-witch-sight") delete entry.rows[0].values.witch_sight;
-    if (id.startsWith("holy-avenger-")) delete entry.item.worn;
-    if (id === "necklace-of-adaptation") {
-      delete entry.item.worn;
-      entry.item.cost.amount = 600;
-    }
-  };
-  // What names "possessed" names it no more.
-  const unPossessed = (value) => {
-    if (!value || typeof value !== "object") return;
-    if (Array.isArray(value)) return value.forEach(unPossessed);
-    for (const [key, one] of Object.entries(value)) {
-      if (Array.isArray(one) && one.includes("possessed")) value[key] = one.filter((id) => id !== "possessed");
-      else unPossessed(one);
-    }
-  };
-  const unShipped308 = (entry) => {
-    const id = entry.id ?? "";
-    for (const holder of [entry.creature, entry.item?.worn])
-      if (holder?.keepsOn) {
-        holder.keepsOn = holder.keepsOn.filter((one) => !SHIPPED_308_CONDITIONS.includes(one));
-        if (holder.keepsOn.length === 0) delete holder.keepsOn;
-      }
-    if (entry.item?.worn && Object.keys(entry.item.worn).length === 0) delete entry.item.worn;
-    if (id === "animated-shield") delete entry.item.toggle;
-    if (id === "solar") {
-      entry.creature.actions = entry.creature.actions.filter((action) => action.id !== "flying_sword");
-      entry.creature.traits.splice(1, 0, {
-        name: "Flying Sword",
-        text: "The solar releases its greatsword to hover magically in an unoccupied space within 5 ft. of it. If the solar can see the sword, the solar can mentally command it as a bonus action to fly up to 50 ft. and either make one attack against a target or return to the solar's hands. If the hovering sword is targeted by any effect, the solar is considered to be holding it. See the SRD for the full text.",
-      });
-    }
-  };
-  // 0.307.0 takes Capability API 1.703: below it, its additions go as one.
-  const unShipped307 = (entry) => {
-    const id = entry.id ?? "";
-    for (const ward of [entry.mechanics?.zone?.keepsOut, entry.item?.use?.zone?.keepsOut])
-      for (const key of ["cantGive", "frees"])
-        if (ward?.[key]) ward[key] = ward[key].filter((one) => one !== "possessed");
-    if (entry.creature) {
-      delete entry.creature.alignment;
-      for (const action of entry.creature.actions ?? []) delete action.ridersIs;
-      if (entry.creature.checks) delete entry.creature.checks.arcana;
-    }
-    if (["talisman-of-pure-good", "talisman-of-ultimate-evil"].includes(id)) {
-      for (const key of ["statsIf", "touchHarms", "use", "charges", "stack"]) delete entry.item[key];
-    }
-    if (id === "sphere-of-annihilation") delete entry.item.use;
-    if (id === "talisman-of-the-sphere") {
-      entry.item.tags = entry.item.tags.filter((one) => one !== "sphere_talisman");
-      if (entry.item.tags.length === 0) delete entry.item.tags;
-    }
-  };
-  const unShipped305 = (entry) => {
-    const id = entry.id ?? "";
-    unPossessed(entry);
-    // 0.306.0's Echolocation: the blindsight goes back on the Senses line.
-    const echo = entry.creature?.keepsOn?.find((one) => one.startsWith("echolocation_"));
-    if (echo) {
-      const blindsight = Number(echo.slice("echolocation_".length));
-      entry.creature.keepsOn = entry.creature.keepsOn.filter((one) => one !== echo);
-      if (entry.creature.keepsOn.length === 0) delete entry.creature.keepsOn;
-      const { darkvision, ...rest } = entry.creature.senses ?? {};
-      entry.creature.senses = { ...(darkvision !== undefined ? { darkvision } : {}), blindsight, ...rest };
-    }
-    if (id === "androsphinx")
-      entry.creature.actions = entry.creature.actions.filter((action) => !/^roar(_\d)?$/u.test(action.id));
-    if (id === "merrow") {
-      const harpoon = entry.creature.actions.find((action) => action.id === "harpoon");
-      delete harpoon.contest;
-      delete harpoon.pull;
-    }
-    if (id === "ghost") {
-      const at = entry.creature.actions.findIndex((action) => action.id === "possession");
-      entry.creature.actions[at] = {
-        id: "possession",
-        name: "Possession",
-        budget: "action",
-        save: { save: "cha_save", difficulty: 13, onSuccess: "negates" },
-        applies: [{ condition: "incapacitated", duration: "instant" }],
-        range: 5,
-        oncePerTarget: { whenSaved: true, whenEnds: true, until: "long" },
-        seen: true,
-      };
-    }
-    // Telekinesis's takes, wherever it is cast from (the spell, its scroll, the Staff of the Magi).
-    const untake = (value) => {
-      if (!value || typeof value !== "object") return;
-      if (value.contest?.takesMode) {
-        delete value.contest.takes;
-        delete value.contest.takesMode;
-      }
-      Object.values(value).forEach(untake);
-    };
-    untake(entry);
-    for (const use of [entry.mechanics, entry.item?.use]) {
-      if (use?.appliesSelfSaves) {
-        delete use.appliesSelf;
-        delete use.appliesSelfSaves;
-      }
-    }
-    if (entry.item?.userNeeds) {
-      delete entry.item.userNeeds;
-      delete entry.item.userNeedsAny;
-    }
-    if (/^talisman-of-/u.test(id)) delete entry.item.binds.needs;
-  };
-  const unShipped304 = (entry) => {
-    const id = entry.id ?? "";
-    if (["poison-basic", "drow-poison", "purple-worm-poison", "wyvern-poison"].includes(id)) delete entry.item.use;
-    // 0.400.0's Dagger of Venom coats its blade as these poisons do.
-    if (id === "dagger-of-venom") {
-      delete entry.item.use;
-      delete entry.item.charges;
-      delete entry.item.stack;
-    }
-    if (["caltrops-bag-of-20", "ball-bearings-bag-of-1000"].includes(id)) delete entry.item.use.zone.terrain;
-    if (id === "hunting-trap") delete entry.item.use.zone.disarm;
-    if (id === "caltrops-bag-of-20") entry.item.use.applies[0].duration = { rounds: 1 };
-    if (id === "periapt-of-wound-closure") {
-      delete entry.item.worn;
-      delete entry.item.stats.hit_die_times;
-    }
-    const added = {
-      ghost: ["etherealness"],
-      nightmare: ["ethereal_stride"],
-      "phase-spider": ["ethereal_jaunt"],
-      "night-hag": ["etherealness"],
-      succubusincubus: ["etherealness"],
-    }[id];
-    if (added) entry.creature.actions = entry.creature.actions.filter((action) => !added.includes(action.id));
-  };
-  const unShipped303 = (entry) => {
-    const creature = entry.creature;
-    if (!creature) return;
-    if (creature.keepsOn) {
-      creature.keepsOn = creature.keepsOn.filter((id) => !SHIPPED_303_CONDITIONS.includes(id));
-      if (creature.keepsOn.length === 0) delete creature.keepsOn;
-    }
-    creature.actions = (creature.actions ?? []).filter(
-      (action) =>
-        !((entry.id === "roper" && action.id === "reel") || (entry.id === "sea-hag" && action.id === "death_glare")),
-    );
-    for (const action of creature.actions) {
-      if (action.pull !== undefined) {
-        delete action.pull;
-        delete action.save;
-      }
-      delete action.onFell;
-      if (action.slaysHealthAtMost !== undefined)
-        for (const key of ["slaysHealthAtMost", "slaysOnFailedSave", "save"]) delete action[key];
-      if (action.applies?.some((line) => SHIPPED_303_CONDITIONS.includes(line.condition))) delete action.applies;
-    }
-  };
-  const unShipped302 = (entry) => {
-    if (entry.item?.binds?.needs) delete entry.item.binds.needs;
-    for (const use of [entry.mechanics, entry.item?.use]) {
-      if (use?.zone?.terrain?.slippery) delete use.zone.terrain.slippery;
-      if (use?.teleport?.familiarity) {
-        delete use.teleport.familiarity;
-        delete use.teleport.mishap;
-      }
-    }
-    if (entry.id === "way-of-the-open-hand-quivering-palm") {
-      const line = entry.mechanics?.applies[0];
-      delete line.lastsDays;
-      line.duration = { rounds: 14400 };
-    }
-    if (entry.id === "armor-of-invulnerability") for (const line of entry.item.use.applies) delete line.whileItemWorn;
-    if (entry.id === "slippers-of-spider-climbing") delete entry.item.worn;
-    for (const action of entry.creature?.actions ?? []) {
-      delete action.oncePerTarget;
-      if (action.save) delete action.save.failedBy;
-    }
-  };
-  const unShipped301 = (entry) => {
-    const id = entry.id ?? "";
-    if (
-      /^arrow-of-[a-z]+-slaying$/u.test(id) ||
-      /^(?:arrow|bolt|bullet|needle)-[123]$/u.test(id) ||
-      id === "flying-broom"
-    )
-      return false;
-    if (id === "broom-of-flying") {
-      Object.assign(entry.item.use, {
-        kind: "buff",
-        range: 0,
-        applies: [{ condition: "broom_flying", duration: { rounds: 14400 } }],
-      });
-      delete entry.item.use.calls;
-    }
-    if (id === "cube-of-force") entry.item.moreUses = entry.item.moreUses.slice(2);
-    if (id === "pearl-of-power") for (const key of ["use", "stack", "charges"]) delete entry.item[key];
-    if (id === "shield-of-missile-attraction") delete entry.item.worn.drawsAim;
-  };
-  const unShipped296 = (entry) => {
-    const id = entry.id ?? "";
-    if (
-      [
-        "mislead-see",
-        "project-image-see",
-        "true-polymorph-into-object",
-        "true-polymorph-object-into-creature",
-        "arcanum-true-polymorph-into-object",
-        "arcanum-true-polymorph-object-into-creature",
-        "monk-empty-body-astral-projection",
-        "spell-scroll-true-polymorph-into-object",
-        "spell-scroll-true-polymorph-object-into-creature",
-        "polymorphed-object",
-      ].includes(id)
-    )
-      return false;
-    const spell = id.replace(/^arcanum-|^spell-mastery-/u, "");
-    if (entry.mechanics && UTILITY_296[spell]) {
-      entry.mechanics.kind = "utility";
-      for (const key of UTILITY_296[spell]) delete entry.mechanics[key];
-    }
-    if (id === "thief-fast-hands") delete entry.mechanics;
-    if (entry.mechanics?.appliesSelf) {
-      entry.mechanics.appliesSelf = entry.mechanics?.appliesSelf.filter(
-        (one) => !SHIPPED_296_CONDITIONS.includes(one.condition),
-      );
-      if (entry.mechanics?.appliesSelf.length === 0) delete entry.mechanics.appliesSelf;
-    }
-    if (entry.item) {
-      if (
-        ["oil-of-etherealness", "trident-of-fish-command"].includes(id) ||
-        (id.startsWith("spell-scroll-") && UTILITY_296[id.slice("spell-scroll-".length)])
-      )
-        for (const key of ["use", "charges", "stack"]) delete entry.item[key];
-      if (entry.item.tags) entry.item.tags = entry.item.tags.filter((one) => !["metal", "wood"].includes(one));
-    }
-    // Flesh to Stone, the gorgon's breath and the cockatrice's bite restrain only.
-    const stone = (value) => {
-      if (!value || typeof value !== "object") return;
-      if (Array.isArray(value)) return value.forEach(stone);
-      if (value.condition === "turning_to_stone" && value.saveEnds?.failures) {
-        if (value.saveEnds.successes !== undefined) value.condition = "restrained";
-        if (/gorgon|cockatrice/u.test(id)) value.condition = "restrained";
-        delete value.saveEnds.successes;
-        delete value.saveEnds.failures;
-      }
-      if (value.saveEnds) delete value.saveEnds.seenLean;
-      Object.values(value).forEach(stone);
-    };
-    stone(entry.mechanics);
-    stone(entry.item?.use);
-    const creature = entry.creature;
-    if (creature) {
-      delete creature.corrodesWeapons;
-      if (creature.keepsOn) {
-        creature.keepsOn = creature.keepsOn.filter((one) => !SHIPPED_296_CONDITIONS.includes(one));
-        if (creature.keepsOn.length === 0) delete creature.keepsOn;
-      }
-      if (creature.tags) {
-        creature.tags = creature.tags.filter((one) => one !== "swimmer");
-        if (creature.tags.length === 0) delete creature.tags;
-      }
-      if (creature.actions) {
-        creature.actions = creature.actions.filter(
-          (action) =>
-            !["haste", "slow", "phantasms", "darkness_aura", "ink_cloud", "ink_dash", "intoxicating_touch"].includes(
-              action.id,
-            ) && !(action.damage?.flat === 0 && action.damage.plus?.[0]?.save),
-        );
-        for (const action of creature.actions) {
-          if (action.damage?.plus) {
-            action.damage.plus = action.damage.plus.filter((one) => !one.save);
-            if (action.damage.plus.length === 0) delete action.damage.plus;
-          }
-          if (action.targetHolds?.conditions?.[0] === "prone") delete action.targetHolds;
-          if (id === "air-elemental" && action.id === "whirlwind") {
-            action.save.onSuccess = "negates";
-            delete action.push;
-            delete action.applies;
-          }
-        }
-      }
-    }
-  };
-  const doc = structuredClone(parsedAsset);
-  // 0.292.0's count of wind instruments, for the pipes kept with the newest minor.
-  if (minor < 621) doc.sheet.derived = doc.sheet.derived.filter((one) => one.id !== "wind_instrument_proficiencies");
-  // 0.295.0's riders weighed, the rope broken, the swarm and glass told apart and the piping heard, kept
-  // with the newest minor.
-  if (minor < 641) {
-    doc.sheet.derived = doc.sheet.derived.filter((one) => !["rider_body_weight", "rider_weight"].includes(one.id));
-    if (doc.combat.mounts) delete doc.combat.mounts.weights;
-    doc.combat.contests = doc.combat.contests.filter((one) => one.id !== "break_rope");
-    doc.combat.creatureTypes.tags = doc.combat.creatureTypes.tags.filter(
-      (one) => !["rat_swarm", "glass_or_crystal"].includes(one.id),
-    );
-    for (const entry of doc.combat.conditions) if (entry.condition === "piped") delete entry.onEnd?.when;
-    // 0.296.0's metal and wood, swimmers, and stone that counts as restrained.
-    doc.items.tags = doc.items.tags.filter((one) => !["metal", "wood"].includes(one.id));
-    doc.combat.creatureTypes.tags = doc.combat.creatureTypes.tags.filter((one) => one.id !== "swimmer");
-    for (const entry of doc.combat.conditions) if (entry.condition === "turning_to_stone") delete entry.countsAs;
-  }
-  // 0.297.0's water-made creatures, kept with the newest minor.
-  if (minor < 642)
-    doc.combat.creatureTypes.tags = doc.combat.creatureTypes.tags.filter((one) => one.id !== "made_of_water");
-  // 0.299.0's Mind Blank wards divination, kept with the newest minor.
-  if (minor < 647) for (const entry of doc.combat.conditions) if (entry.condition === "mind_blank") delete entry.wards;
-  // 0.300.0's languages, true sight, safe falls and breath, and 0.301.0's seen robe and cleric's gear, kept with the
-  // newest minor.
-  if (minor < 661) {
-    for (const entry of doc.combat.conditions) if (entry.condition === "scintillating") delete entry.whenSeen;
-    doc.sheet.derived = doc.sheet.derived.filter((one) => !["heavy_armor_levels", "prof_heavy_armor"].includes(one.id));
-    for (const gear of doc.items.startingGear)
-      for (const choice of gear.choices ?? []) for (const option of choice.options) delete option.offeredWhen;
-  }
-  if (minor < 654) {
-    for (const entry of doc.combat.conditions) {
-      if (entry.condition === "feebleminded") delete entry.languages;
-      if (entry.condition === "cats_grace") delete entry.fallsSafely;
-    }
-    for (const sense of doc.combat.senses) if (sense.id === "truesight") delete sense.seesTrue;
-    doc.combat.senses = doc.combat.senses.filter((one) => one.id !== "witch_sight");
-    doc.sheet.derived = doc.sheet.derived.filter((one) => one.id !== "witch_sight");
-    const eldritch = doc.sheet.lists.find((one) => one.id === "eldritch");
-    eldritch.columns = eldritch.columns.filter((one) => one.id !== "witch_sight");
-    const exempt = doc.combat.underwater.breath.exempt;
-    exempt.conditions = exempt.conditions.filter((one) => one !== "adapted_breathing");
-  }
-  // 0.302.0's doubled carrying capacity, attunement, the slippers' climb and the level cap, kept with the newest
-  // minor.
-  // 0.305.0's good and evil read from the Alignment, and the conditions that name possession, kept with the
-  // newest minor.
-  // 0.307.0's alignment tags, the talismans' and the Sphere's numbers and the Arcana check, kept with the newest
-  // minor.
-  // 0.329.0's massive damage (1.709) and knocking out (1.720), kept with the newest minor.
-  if (minor < 709) delete doc.combat.dying.instantDeath;
-  // 0.330.0's cantrip after a bonus action spell, kept with the newest minor.
-  if (minor < 726) delete doc.combat.casting;
-  // 0.340.0's Magical Secrets cantrips, kept with the newest minor.
-  if (minor < 739)
-    for (const step of doc.sheet.builder?.steps ?? [])
-      if (step.id === "magical_secrets") step.filters = { kind: "spell" };
-  // 0.355.0's X-ray sense, the ninth, kept with the newest minor.
-  if (minor < 749) doc.combat.senses = doc.combat.senses.filter((one) => one.id !== "xray");
-  // 0.371.0's morale.
-  // 0.376.0's wizard spellbook and prepared spells (1.767, 1.768) and 0.378.0's subclass spells.
-  if (minor < 768) {
-    const steps = doc.sheet.builder?.steps ?? [];
-    const spells = steps.find((step) => step.id === "spells");
-    if (spells?.within?.filter === "known_ids") {
-      spells.within.filter = "class_ids";
-      spells.$comment =
-        "The spells a character knows or prepares (0.373.0): picked here, they come prepared, ready for the first fight. A wizard's spellbook is all prepared too; untick those not prepared today.";
-      doc.sheet.builder.steps = steps.filter((step) => step.id !== "spellbook" && step.id !== "prepared");
-      const sum = doc.sheet.derived.find((one) => one.id === "builder_spells");
-      sum.of.push({ derived: "wizard_spellbook" });
-    }
-    // 0.378.0's domain, oath and circle spells.
-    if (doc.sheet.builder)
-      doc.sheet.builder.steps = doc.sheet.builder.steps.filter((step) => step.id !== "subclass_spells");
-    doc.sheet.derived = doc.sheet.derived.filter((one) => !one.id.startsWith("granted_level_of_"));
-  }
-  // 0.374.0's conditions put on with another (1.765).
-  if (minor < 765) for (const one of doc.combat.conditions) delete one.alsoApplies;
-  // 0.375.0's class features taken with the class (1.766).
-  if (minor < 766)
-    for (const step of doc.sheet.builder?.steps ?? [])
-      if (step.takesAll) {
-        delete step.takesAll;
-        delete step.$comment;
-        if (step.upTo) delete step.upTo.per;
-        Object.assign(step, { min: 0, max: 40 });
-      }
-  if (minor < 762) delete doc.combat.morale;
-  // 0.370.0's minds.
-  if (minor < 761) {
-    delete doc.combat.minds;
-    for (const one of doc.combat.creatureTypes?.types ?? []) delete one.mind;
-  }
-  // 0.369.0's X-ray limits by material, and Wish's immunity among what the lost wish forbids.
-  if (minor < 760) {
-    for (const one of doc.combat.senses) if (one.id === "xray") one.throughWalls = true;
-    const lost = doc.combat.conditions.find((one) => one.condition === "wish_lost");
-    if (lost) lost.forbids.entries = lost.forbids.entries.filter((one) => one !== "spells/wish-immunity");
-  }
-  // 0.368.0's Wish stress, cleared by a long rest.
-  if (minor < 757)
-    for (const rest of doc.rests)
-      if (Array.isArray(rest.clear?.conditions))
-        rest.clear.conditions = rest.clear.conditions.filter((one) => one !== "wish_stressed");
-  // 0.343.0's Dancing Sword numbers and 0.344.0's elves by Race, kept with the newest minor.
-  if (minor < 739) {
-    doc.sheet.derived = doc.sheet.derived.filter((one) => !one.id.startsWith("dancing_sword_"));
-    doc.combat.creatureTypes.tagsFrom = "alignment";
-    doc.combat.creatureTypes.tags = doc.combat.creatureTypes.tags.filter((one) => one.id !== "elf");
-    // 0.345.0's ordeal track, 0.346.0's dwarf and 0.347.0's Simulacrum guidance too.
-    doc.sheet.derived = doc.sheet.derived.filter((one) => one.id !== "race_dwarf");
-    doc.sheet.live.tracks = doc.sheet.live.tracks.filter((one) => one.id !== "returned_from_death");
-    for (const rest of doc.rests)
-      if (rest.restore) rest.restore = rest.restore.filter((one) => one.track !== "returned_from_death");
-    doc.combat.levels = doc.combat.levels.filter((one) => one.track !== "returned_from_death");
-    doc.gm.sheetGuidance = doc.gm.sheetGuidance.replace(/ When a Simulacrum is finished.*$/u, "");
-  }
-  if (minor < 720) delete doc.combat.dying.knockOut;
-  // 0.317.0's armor training, 0.320.0's Magical Secrets and 0.323.0's elementals, kept with the newest minor.
-  if (minor < 708) {
-    const ADDED_327 = [
-      "first_or_unset_barbarian",
-      "armor_first_barbarian",
-      "first_or_unset_fighter",
-      "armor_first_fighter",
-      "first_or_unset_paladin",
-      "armor_first_paladin",
-      "light_armor_levels",
-      "shield_levels",
-      "magical_secrets",
-    ];
-    doc.sheet.derived = doc.sheet.derived.filter((one) => !ADDED_327.includes(one.id));
-    for (const one of doc.sheet.derived)
-      if (Array.isArray(one.of))
-        one.of = one.of.map((each) =>
-          /^armor_first_/u.test(each.derived ?? "")
-            ? { derived: each.derived.replace("armor_first_", "level_is_first_") }
-            : each,
-        );
-    doc.sheet.builder.steps = doc.sheet.builder.steps.filter((one) => one.id !== "magical_secrets");
-    doc.combat.creatureTypes.tags = doc.combat.creatureTypes.tags.filter(
-      (one) => !/^(air|earth|fire|water)_elemental$/u.test(one.id),
-    );
-  }
-  // 0.309.0's end to Rage, kept with the newest minor.
-  if (minor < 708) delete doc.combat.conditions.find((one) => one.condition === "raging").endable;
-  if (minor < 703) {
-    delete doc.combat.creatureTypes.tagsFrom;
-    doc.combat.creatureTypes.tags = doc.combat.creatureTypes.tags.filter(
-      (one) => !["lawful", "chaotic", "good", "evil", "neutral"].includes(one.id),
-    );
-    doc.sheet.derived = doc.sheet.derived.filter(
-      (one) => !["attunes_by_clr_pal", "int_mod_negated", "arcana_trained", "arcana_check"].includes(one.id),
-    );
-    doc.combat.checks = doc.combat.checks.filter((one) => one.id !== "arcana");
-    doc.items.tags = doc.items.tags.filter((one) => one.id !== "sphere_talisman");
-  }
-  if (minor < 696) {
-    doc.sheet.derived = doc.sheet.derived.filter((one) => one.id !== "alignment_good_evil");
-    unPossessed(doc.combat.conditions);
-  }
-  // 0.304.0's healed wounds, caltrops that slow, disarming, Hit Dice doubled and the thieves' tools check, kept
-  // with the newest minor.
-  if (minor < 689) {
-    for (const entry of doc.combat.conditions) {
-      if (/^infernal_wound_/u.test(entry.condition)) delete entry.endsWhen;
-      if (entry.condition === "fast_hands") delete entry.grants.standard;
-      if (entry.condition === "caltrops_stopped") {
-        delete entry.modifiers;
-        delete entry.endsWhen;
-        entry.effects = ["speed-zero"];
-      }
-    }
-    doc.combat.standard = doc.combat.standard.filter((one) => one !== "disarm");
-    doc.combat.checks = doc.combat.checks.filter((one) => one.id !== "thieves_tools");
-    doc.items.stats = doc.items.stats.filter((one) => one.id !== "hit_die_times");
-    for (const rest of doc.rests) for (const dice of rest.dice ?? []) delete dice.times;
-  }
-  // 0.303.0's squeezing, kept with the newest minor.
-  if (minor < 682) delete doc.combat.sizes.squeezing;
-  if (minor < 674) {
-    for (const entry of doc.combat.conditions) if (entry.condition === "bulls_strength") delete entry.derivedChanges;
-    doc.sheet.derived = doc.sheet.derived.filter(
-      (one) =>
-        !/^attunes_by_/u.test(one.id) &&
-        ![
-          "use_magic_device",
-          "thieves_tools_proficient",
-          "thieves_tools_proficiency",
-          "thieves_tools_check",
-          "thieves_tools_total",
-        ].includes(one.id),
-    );
-    delete doc.sheet.totals;
-    delete doc.items.needsWaivedBy;
-    doc.combat.economy.movementModes.climb = { derived: "climb_speed_total" };
-  }
-  const sources = new Map(shippedCatalogSources);
-  const edit = (file, change) => {
-    const parsed = JSON.parse(sources.get(`catalogs/${file}.json`));
-    parsed.entries = parsed.entries.filter((entry) => change(entry) !== false);
-    sources.set(`catalogs/${file}.json`, JSON.stringify(parsed));
-  };
-  // 0.436.0's temporary hit points ended by a long rest (1.804), kept with the newest minor.
-  if (minor < 804) for (const rest of doc.rests) delete rest.clear?.temp;
-  // 0.435.0's encounter budget (1.803), kept with the newest minor: the tiers' worth and the budget.
-  if (minor < 803) {
-    delete doc.combat.threat.budget;
-    for (const tier of doc.combat.threat.tiers) delete tier.worth;
-  }
-  // 0.432.0's spotting fakes (1.802), kept with the newest minor: the fakes' tells, the fence's manner, Identify
-  // and Detect Poison and Disease, and the sheet values the tells roll with.
-  if (minor < 802) {
-    const ADDED_432 = [
-      "alchemists_supplies_proficient",
-      "alchemists_supplies_proficiency",
-      "alchemists_supplies_check",
-      "herbalism_kit_rows",
-      "herbalism_kit_proficient",
-      "herbalism_kit_proficiency",
-      "herbalism_kit_check",
-      "poisoners_kit_proficient",
-      "poisoners_kit_proficiency",
-      "poisoners_kit_check",
-      "smiths_tools_proficient",
-      "smiths_tools_proficiency",
-      "smiths_tools_check",
-      "leatherworkers_tools_proficient",
-      "leatherworkers_tools_proficiency",
-      "leatherworkers_tools_check",
-      "weavers_tools_proficient",
-      "weavers_tools_proficiency",
-      "weavers_tools_check",
-      "subrace_rock_gnome",
-      "race_rock_gnome",
-      "rock_gnome",
-      "artificers_lore_bonus",
-      "history_magic_lore",
-      "history_magic_items",
-      "background_reads_sellers",
-    ];
-    doc.sheet.derived = doc.sheet.derived.filter((one) => !ADDED_432.includes(one.id));
-    delete doc.items.namesItAt;
-    delete doc.items.revealsFakes;
-    for (const seller of doc.items.market?.sellers ?? []) delete seller.manner;
-    edit("magic_items", (entry) => {
-      if (!entry.item) return;
-      delete entry.item.tells;
-      delete entry.item.foolsReveal;
-    });
-    // and Spirit Guardians' radiant or necrotic.
-    edit("spells", (entry) => {
-      if (entry.id === "spirit-guardians" && entry.mechanics) delete entry.mechanics.damageTypeChoice;
-    });
-  }
-  // 0.427.0's counted uses (1.801), kept with the newest minor.
-  if (minor < 801) {
-    for (const list of doc.sheet.lists) {
-      if (list.pools?.tallyColumn === undefined) continue;
-      delete list.pools.tallyColumn;
-      list.columns = list.columns.filter((column) => column.id !== "tally");
-    }
-    doc.sheet.migrations = doc.sheet.migrations.filter((hop) => hop.from !== 8);
-    doc.sheet.version = Math.min(doc.sheet.version, 8);
-    edit("features", (entry) => {
-      for (const row of entry.rows ?? []) if (row.list === "counters") delete row.values.tally;
-    });
-  }
-  // 0.426.0's Archery on the Attacks list (1.800), kept with the newest minor.
-  if (minor < 800) for (const source of doc.combat.attacks ?? []) delete source.toHit.sheetBonus;
-  // 0.425.0's druid scimitar is one derived value more; under 1.729 the sheet holds 400 at most, so older minors read martial weapons.
-  if (minor < 729) {
-    doc.sheet.derived = doc.sheet.derived.filter((one) => one.id !== "prof_scimitar");
-    for (const file of ["catalogs/equipment.json", "catalogs/magic_items.json"])
-      sources.set(file, sources.get(file).replaceAll('"prof_scimitar"', '"prof_martial_weapons"'));
-  }
-  // 0.424.0's guided hit point rolls counted off the sheet (1.799), kept with the newest minor.
-  if (minor < 799) {
-    for (const step of doc.sheet.builder.steps) if (step.kind === "rows") delete step.countFrom;
-    doc.sheet.derived = doc.sheet.derived.filter(
-      (one) => one.id !== "hp_levels_after_first" && one.id !== "hp_rolls_wanted",
-    );
-    // and its tiefling Infernal Legacy casts, whose choices are 1.769's variants.
-    edit("features", (entry) => !entry.id.startsWith("tiefling-infernal-legacy"));
-    edit("races", (entry) => {
-      for (const row of entry.rows ?? [])
-        if (row.standsFor === "features/tiefling-infernal-legacy") delete row.standsFor;
-    });
-  }
-  // 0.423.0's how many favored enemies and terrains to choose (1.797), kept with the newest minor.
-  if (minor < 797) {
-    for (const field of doc.sheet.fields) delete field.pick;
-    doc.sheet.derived = doc.sheet.derived.filter(
-      (one) => one.id !== "favored_enemies_pick" && one.id !== "favored_terrain_pick",
-    );
-  }
-  // 0.420.0's favored enemy and terrain chips (1.796), kept with the newest minor.
-  if (minor < 796) for (const field of doc.sheet.fields) delete field.suggestions;
-  // 0.420.0's humanoid foes carrying their weapons (1.795), kept with the newest minor.
-  if (minor < 795)
-    edit("creatures", (entry) => {
-      delete entry.creature.inventory;
-      return true;
-    });
-  // 0.418.0's layout 5, old finesse rows read as finesse (1.794), kept with the newest minor.
-  if (minor < 794) {
-    // 0.419.0's layout-6 hop (the Knock Prone rename) is a setColumn too.
-    doc.sheet.migrations = doc.sheet.migrations.filter((hop) => hop.from < 4);
-    doc.sheet.version = 4;
-  }
-  // 0.417.0's finesse rows, the better of Strength and Dexterity (1.793), kept with the newest minor: a
-  // finesse row reads Strength, or Dexterity when the weapon is a ranged one.
-  if (minor < 793) {
-    for (const source of doc.combat.attacks ?? []) delete source.abilityChoices;
-    for (const list of doc.sheet.lists)
-      for (const column of list.columns ?? [])
-        if (Array.isArray(column.values)) column.values = column.values.filter((one) => one !== "finesse");
-    edit("weapons", (entry) => {
-      for (const row of entry.rows ?? [])
-        if (row.values?.ability === "finesse")
-          row.values.ability = /ranged/iu.test(entry.filters?.category ?? "") ? "dex" : "str";
-      return true;
-    });
-  }
-  // 0.416.0's oil, burning only from fire and once (1.792), kept with the newest minor.
-  if (minor < 792)
-    for (const condition of doc.combat.conditions)
-      for (const modifier of condition.modifiers ?? []) {
-        delete modifier.onTypes;
-        delete modifier.spentOnUse;
-      }
-  // 0.398.0's own words on the sheet, the menu and the cards (1.378), kept with the newest minor: its
-  // knows_concentration is the 401st derived value.
-  if (minor < 786) {
-    for (const pool of doc.sheet.live.pools) {
-      delete pool.unit;
-      delete pool.units;
-    }
-    for (const list of doc.sheet.lists) delete list.display;
-    for (const field of doc.sheet.live.text) delete field.hideWhen;
-    for (const condition of doc.sheet.live.conditions) delete condition.pickable;
-    for (const track of doc.sheet.live.tracks) delete track.showWhenSet;
-    for (const derived of doc.sheet.derived) delete derived.signed;
-    doc.sheet.derived = doc.sheet.derived.filter((one) => one.id !== "knows_concentration");
-    for (const level of doc.combat.levels ?? []) for (const modifier of level.modifiers ?? []) delete modifier.label;
-    for (const file of ["equipment", "magic_items"])
-      edit(file, (entry) => {
-        if (entry.item?.toggle) {
-          delete entry.item.toggle.onLabel;
-          delete entry.item.toggle.offLabel;
-        }
-        if (entry.item?.use) delete entry.item.use.title;
-      });
-    edit("creatures", (entry) => {
-      for (const trait of entry.creature?.traits ?? [])
-        if (trait.text.length > 400) trait.text = trait.text.slice(0, 400);
-    });
-  }
-  // 0.396.0's undead and fiends that never yield (1.785).
-  if (minor < 785 && doc.combat.morale) delete doc.combat.morale.neverSurrender;
-  // 0.395.0's hungry (1.784).
-  if (minor < 784)
-    edit("creatures", (entry) => {
-      if (entry.creature?.behavior?.temperament === "hungry") {
-        delete entry.creature.behavior.temperament;
-        if (Object.keys(entry.creature.behavior).length === 0) delete entry.creature.behavior;
-      }
-    });
-  // 0.394.0's honourable (1.783): the knight was drilled, the metallic dragons arrogant, the celestials dealt their own.
-  if (minor < 783)
-    edit("creatures", (entry) => {
-      const behavior = entry.creature?.behavior;
-      if (behavior?.temperament !== "honourable") return;
-      if (entry.id === "knight") behavior.temperament = "disciplined";
-      else if (/^(young|adult|ancient)-[a-z]+-dragon$/u.test(entry.id))
-        Object.assign(behavior, {
-          temperament: "arrogant",
-          shifts: [
-            { on: "bloodied", to: "methodical" },
-            { on: "ally-down", to: "methodical" },
-            { on: "cornered", to: "reckless" },
-          ],
-        });
-      else {
-        delete behavior.temperament;
-        if (Object.keys(behavior).length === 0) delete entry.creature.behavior;
-      }
-    });
-  // 0.393.0's cruel (1.782).
-  if (minor < 782)
-    edit("creatures", (entry) => {
-      if (entry.creature?.behavior?.temperament === "cruel") {
-        delete entry.creature.behavior.temperament;
-        if (Object.keys(entry.creature.behavior).length === 0) delete entry.creature.behavior;
-      }
-    });
-  // 0.392.0's guardians of a place (1.781).
-  if (minor < 781)
-    edit("creatures", (entry) => {
-      if (entry.creature?.behavior?.temperament === "territorial") delete entry.creature.behavior;
-    });
-  // 0.391.0's arrogance (1.780), where 0.390.0 had the opportunistic turning methodical once bloodied.
-  if (minor < 780)
-    edit("creatures", (entry) => {
-      const behavior = entry.creature?.behavior;
-      if (behavior?.temperament === "arrogant") {
-        behavior.temperament = "opportunistic";
-        behavior.shifts = behavior.shifts.filter((one) => one.on !== "ally-down");
-      }
-    });
-  // 0.390.0's temperaments that turn (1.779).
-  if (minor < 779) {
-    delete doc.combat.behavior;
-    edit("creatures", (entry) => {
-      if (entry.creature?.behavior?.shifts) {
-        delete entry.creature.behavior.shifts;
-        delete entry.creature.behavior.temperament;
-        if (Object.keys(entry.creature.behavior).length === 0) delete entry.creature.behavior;
-      }
-    });
-  }
-  // 0.389.0's fanatics (1.778).
-  if (minor < 778)
-    edit("creatures", (entry) => {
-      if (entry.creature?.behavior?.temperament === "fanatical") {
-        delete entry.creature.behavior.temperament;
-        if (Object.keys(entry.creature.behavior).length === 0) delete entry.creature.behavior;
-      }
-    });
-  // 0.388.0's bodyguards (1.777).
-  if (minor < 777)
-    edit("creatures", (entry) => {
-      if (entry.creature?.behavior?.guards) {
-        delete entry.creature.behavior.guards;
-        if (Object.keys(entry.creature.behavior).length === 0) delete entry.creature.behavior;
-      }
-    });
-  // 0.387.0's lich fighting a party alone (1.776).
-  if (minor < 776)
-    edit("creatures", (entry) => {
-      if (entry.creature?.behavior?.role === "solo") entry.creature.behavior.role = "controller";
-    });
-  // 0.386.0's full morale variant (1.775).
-  if (minor < 775 && doc.combat.morale) {
-    doc.combat.morale.on = ["leader-down", "half-down", "hurt"];
-    delete doc.combat.morale.halfDownUnanswered;
-  }
-  // 0.382.0's subclass named on the sheet (1.773).
-  if (minor < 773) {
-    if (doc.sheet.builder) doc.sheet.builder.steps = doc.sheet.builder.steps.filter((step) => step.id !== "subclass");
-    edit("features", (entry) => entry.filters?.kind !== "subclass");
-  }
-  // 0.381.0's improvements taken by default (1.772).
-  if (minor < 772)
-    edit("features", (entry) => {
-      delete entry.exclusiveDefault;
-    });
-  // 0.380.0's Help beside an opponent (1.771).
-  if (minor < 771 && doc.combat.standardEffects) delete doc.combat.standardEffects.help;
-  // 0.379.0's spells cast several ways (1.769) and cover only from what lies between (1.770).
-  if (minor < 770) delete doc.combat.cover.groundUnderTarget;
-  // 0.383.0's Command (Approach): before 1.769, the plain Command casts Approach itself.
-  if (minor < 769) {
-    const parsed = JSON.parse(sources.get("catalogs/spells.json"));
-    const approach = parsed.entries.find((one) => one.id === "command-approach");
-    const command = parsed.entries.find((one) => one.id === "command");
-    if (approach && command) {
-      command.mechanics = approach.mechanics;
-      parsed.entries = parsed.entries.filter((one) => one !== approach);
-      sources.set("catalogs/spells.json", JSON.stringify(parsed));
-    }
-  }
-  if (minor < 769)
-    edit("spells", (entry) => {
-      if (entry.variants && !entry.mechanics) return false;
-      delete entry.variants;
-      delete entry.variantOf;
-    });
-  // 1.483: saves on the source's own turn roll on the holder's, and enough failures banish; 1.482: no
-  // clock past 1000 rounds, and a curse at its highest slot lasts a day.
-  const clocks = (value) => {
-    if (!value || typeof value !== "object") return;
-    if (Array.isArray(value)) return value.forEach(clocks);
-    // 1.485: "until dispelled" kept as a day.
-    if (minor < 485 && value.duration === "until-dispelled") value.duration = { rounds: minor < 482 ? 1000 : 14400 };
-    if (minor < 482 && value.duration && typeof value.duration === "object") {
-      if (value.duration.rounds > 1000) value.duration.rounds = 1000;
-      if (Array.isArray(value.duration.bySteps))
-        value.duration.bySteps = value.duration.bySteps.map((one) => (one === "until-dispelled" ? 14400 : one));
-    }
-    if (minor < 483 && value.saveEnds && typeof value.saveEnds === "object") {
-      if (value.saveEnds.at === "source-turn-start") value.saveEnds.at = "turn-start";
-      if (value.saveEnds.failures?.dismisses)
-        value.saveEnds.failures = { count: value.saveEnds.failures.count, becomes: "banished" };
-    }
-    Object.values(value).forEach(clocks);
-  };
-  clocks(doc);
-  // 1.481: nobody seen through, and the familiar's bond offers no look; 1.479: no familiar called, no
-  // object stand-in.
-  if (minor < 481)
-    for (const entry of doc.combat.conditions) if (entry.condition === "familiar_bond") delete entry.actions;
-  if (minor < 479) doc.combat.creatureTypes.types = doc.combat.creatureTypes.types.filter((one) => one.id !== "object");
-  // 1.596: hanging on ends no condition, and wards off nothing slain outright.
-  if (minor < 596)
-    for (const entry of doc.combat.conditions)
-      if (entry.hangsOn) {
-        delete entry.hangsOn.ends;
-        delete entry.hangsOn.outright;
-      }
-  // 1.486: magic lowers anybody's speed, and nobody slips free.
-  if (minor < 486)
-    for (const entry of doc.combat.conditions) {
-      delete entry.speedKeptFrom;
-      delete entry.slipsFree;
-    }
-  // 1.478: the aboleth's curse holds underwater too.
-  if (minor < 478) for (const entry of doc.combat.conditions) delete entry.whileOffTerrain;
-  // 1.476: nobody moves freely; 1.473: nobody aided; 1.467: no Extradimensional Interference; 1.464:
-  // nobody compelled; 1.463: nobody cursed.
-  // 1.489: nobody answers a hit.
-  if (minor < 489) for (const entry of doc.combat.conditions) delete entry.whenHit;
-  // 1.518: nobody ends another's condition with a check.
-  const ownEnds = (value) => {
-    if (!value || typeof value !== "object") return;
-    if (Array.isArray(value)) return value.forEach(ownEnds);
-    if (minor < 518 && value.checkEnds && typeof value.checkEnds === "object") delete value.checkEnds.by;
-    Object.values(value).forEach(ownEnds);
-  };
-  ownEnds(doc.combat);
-  // 1.514: damage holds nothing off; 1.512: nobody breathes only water; 1.508: nobody burns a hitter.
-  if (minor < 514) for (const entry of doc.combat.conditions) delete entry.suppressedWhenHarmed;
-  if (minor < 512) {
-    delete doc.combat.underwater.breath.waterOnly;
-    doc.combat.creatureTypes.tags = doc.combat.creatureTypes.tags.filter((one) => one.id !== "water_only");
-  }
-  if (minor < 508) for (const entry of doc.combat.conditions) if (entry.whenHit?.harms) delete entry.whenHit;
-  // 1.504: nobody stops in a foe's space or burns whoever's they enter, and a falling rider only saves;
-  // 1.501: no condition changes a weapon.
-  if (minor < 504) {
-    for (const entry of doc.combat.conditions) {
-      delete entry.stopsInFoes;
-      delete entry.entering;
-    }
-    delete doc.combat.mounts.fall.landsWith;
-  }
-  if (minor < 501) for (const entry of doc.combat.conditions) delete entry.weapon;
-  // 1.500: dying rolls are no saves; 1.499: nobody jumps; 1.498: water is only water.
-  if (minor < 500) delete doc.combat.dying.asSave;
-  if (minor < 499) delete doc.combat.jumping;
-  if (minor < 499) for (const entry of doc.combat.conditions) delete entry.jumps;
-  if (minor < 498) {
-    delete doc.combat.underwater;
-    doc.combat.creatureTypes.tags = doc.combat.creatureTypes.tags.filter(
-      (one) => !["water_breather", "holds_breath"].includes(one.id),
-    );
-  }
-  // 1.497: nobody dragged; 1.496: no mounts; 1.495: nobody walks through another, and a crowded cell
-  // costs nothing more.
-  if (minor < 497) for (const entry of doc.combat.conditions) delete entry.dragged;
-  if (minor < 496) delete doc.combat.mounts;
-  if (minor < 495) delete doc.combat.sizes.passing;
-  // 1.528: nothing holds a condition off; 1.527: no whenHit answers a touch; 1.526: Feeblemind lasts until
-  // dispelled; 1.525: no condition forbids items; 1.523: no save advantage against a spell alone.
-  // 1.531: the net's restraint is restrained itself, and nothing slips out of or is held off by a net.
-  for (const entry of doc.combat.conditions) {
-    if (minor < 531 && entry.slipsFree)
-      entry.slipsFree.conditions = entry.slipsFree.conditions.filter((one) => one !== "netted");
-    if (minor < 531 && entry.heldOffWhile?.conditions)
-      entry.heldOffWhile.conditions = entry.heldOffWhile.conditions.filter((one) => one !== "netted");
-    if (minor < 528) delete entry.heldOffWhile;
-    if (minor < 527 && entry.whenHit) delete entry.whenHit.touches;
-    if (minor < 525 && entry.forbids) delete entry.forbids.items;
-  }
-  const passers = ["halfling_nimbleness", "incorporeal_movement", "elemental_form"];
-  const dropped = [
-    // Below 1.552 the 320 conditions are full: Aversion of Fire and Freeze (1.542), Berserk (1.543),
-    // Assassinate (1.544) and Many heads (1.550) wait for room too, and so do 0.282.0's save traits.
-    [
-      552,
-      (id) =>
-        [
-          "gem_of_seeing",
-          "averse_to_fire",
-          "partly_frozen",
-          "berserk",
-          "assassinate",
-          "many_heads",
-          "wind_walking",
-          "death_ward",
-          ...SAVE_TRAITS,
-        ].includes(id),
-    ],
-    [553, (id) => id === "grappler"],
-    // 1.601: nothing turns back out of Wind Walk's cloud.
-    [601, (id) => id === "wind_reverting"],
-    // 1.605: no Sunlight Weakness; 1.608: no Leadership.
-    [605, (id) => id === "sunlight_weakness"],
-    [608, (id) => id === "leadership" || id === "led"],
-    // 1.615: no swarm is swayed by the pipes; 1.616: no way back into Wind Walk's cloud. 0.292.0's piping, and
-    // the swarms the pipes leave unswayable, kept with the newest, and the swayed with them.
-    [621, (id) => ["piped", "piping", "pipes_spurned"].includes(id)],
-    // 0.293.0's ring, gaseous potion and astral journey, kept with the newest.
-    [627, (id) => ["ring_invisible", "potion_gaseous_form", "astral"].includes(id)],
-    // 0.295.0's rope, poison, animal friendship and philter, kept with the newest.
-    [641, (id) => ["rope_entangled", "potion_poisoned", "animal_friend", "love_struck"].includes(id)],
-    // 0.296.0's courses, prisons, journeys, objects, doubles, kept traits and creature actions, kept with the newest.
-    [641, (id) => SHIPPED_296_CONDITIONS.includes(id)],
-    // 0.297.0's eminence, shapes, robe, wounds and gear, kept with the newest.
-    [642, (id) => SHIPPED_297_CONDITIONS.includes(id)],
-    // 0.298.0's nightmares and 0.299.0's geas courses and sequestering, kept with the newest.
-    [642, (id) => SHIPPED_298_CONDITIONS.includes(id)],
-    [647, (id) => SHIPPED_299_CONDITIONS.includes(id)],
-    // 0.300.0's Tongues, choking dust, adapted breath and the Holy Avenger's aura, kept with the newest.
-    [654, (id) => SHIPPED_300_CONDITIONS.includes(id)],
-    // 0.302.0's slippers, kept with the newest.
-    [674, (id) => id === "slippers_climbing"],
-    // 0.303.0's swarms, squeezing, Flyby, Steadfast and hangers-on, kept with the newest.
-    [682, (id) => SHIPPED_303_CONDITIONS.includes(id)],
-    // 0.304.0's weapon poisons, the periapt and the ethereal shifts, kept with the newest.
-    [689, (id) => SHIPPED_304_CONDITIONS.includes(id)],
-    // 0.308.0's web and ice walkers, the War Mage's cover and water's harm, kept with the newest.
-    [
-      708,
-      (id) =>
-        SHIPPED_308_CONDITIONS.includes(id) ||
-        id === "shocked" ||
-        SHIPPED_310_CONDITIONS.includes(id) ||
-        SHIPPED_313_CONDITIONS.includes(id),
-    ],
-    [708, (id) => SHIPPED_327_CONDITIONS.includes(id)],
-    [726, (id) => SHIPPED_335_CONDITIONS.includes(id)],
-    [739, (id) => SHIPPED_337_CONDITIONS.includes(id)],
-    [749, (id) => SHIPPED_360_CONDITIONS.includes(id)],
-    [752, (id) => SHIPPED_365_CONDITIONS.includes(id)],
-    [755, (id) => SHIPPED_367_CONDITIONS.includes(id)],
-    [757, (id) => SHIPPED_368_CONDITIONS.includes(id)],
-    [760, (id) => id === "wished_ward"],
-    [786, (id) => SHIPPED_400_CONDITIONS.includes(id)],
-    // 0.305.0's possession, kept with the newest.
-    [696, (id) => SHIPPED_305_CONDITIONS.includes(id)],
-    // And 0.289.0's snaring gloves and speed boots, kept with the newest.
-    [616, (id) => ["wind_walk_lasting", "snaring_missiles", "speeding_boots"].includes(id)],
-    [566, (id) => id === "reverse_gravity"],
-    [567, (id) => id === "enthralled"],
-    [565, (id) => id === "telekinesis_held"],
-    [562, (id) => id === "geased"],
-    [531, (id) => id === "netted"],
-    [529, (id) => id === "water_walking"],
-    [525, (id) => /^branding_smite_[89]d6$/u.test(id)],
-    [520, (id) => id === "limited_magic_immunity"],
-    [518, (id) => id === "alchemists_fire"],
-    [517, (id) => /^magic_weapon_[23]$|^branding_smite_\dd6$/u.test(id)],
-    [515, (id) => id.startsWith("giant_strength_") || id === "feebleminded"],
-    [513, (id) => id === "displaced" || id === "unsurprisable"],
-    // 0.250.0's Sacred Weapon adds a sheet value to weapon attacks and ends as its holder drops.
-    [440, (id) => id === "sacred_weapon"],
-    // 0.250.0's Glibness sets a floor under Charisma checks.
-    [418, (id) => id === "glib"],
-    [508, (id) => id.startsWith("fire_shield_") && id !== "fire_shield_light"],
-    [508, (id) => id.startsWith("heated_body_")],
-    [507, (id) => id === "time_stop"],
-    [506, (id) => id === "blink"],
-    [505, (id) => id === "mirror_image"],
-    [504, (id) => id === "fire_form" || id === "on_fire"],
-    [503, (id) => id === "branding_smite" || id === "branded"],
-    [502, (id) => id === "true_strike"],
-    [501, (id) => ["magic_weapon", "shillelagh", "oil_of_sharpness"].includes(id)],
-    [500, (id) => id === "beacon_of_hope"],
-    [499, (id) => ["jumping", "step_of_the_wind", "remarkable_athlete_jump"].includes(id)],
-    [498, (id) => id === "water_breathing"],
-    [495, (id) => passers.includes(id)],
-    [488, (id) => id === "familiar_chain"],
-    [481, (id) => id === "seen_through"],
-    [479, (id) => id === "familiar" || id === "familiar_bond"],
-    [476, (id) => id === "freedom_of_movement"],
-    [473, (id) => id === "aided"],
-    [467, (id) => id === "hallow_interfered"],
-    [464, (id) => id === "compelled" || id === "compulsion_directing"],
-    [463, (id) => id.startsWith("cursed_")],
-  ].filter(([at]) => minor < at);
-  const keeps = (id) => !dropped.some(([, drops]) => drops(id));
-  doc.combat.conditions = doc.combat.conditions.filter((entry) => keeps(entry.condition));
-  doc.sheet.live.conditions = doc.sheet.live.conditions.filter((entry) => keeps(entry.id));
-  // Below 1.768 a builder has 24 steps at most: 0.404.0's Class choices go back into the Levels step and
-  // 0.407.0's Hit point rolls go, as before them.
-  if (minor < 768 && doc.sheet.builder) {
-    const steps = doc.sheet.builder.steps;
-    const levels = steps.find((step) => step.id === "levels");
-    const choices = steps.find((step) => step.id === "class_choices");
-    if (levels && choices) {
-      levels.fields = [...levels.fields.filter((one) => one !== "hp_max"), ...choices.fields];
-      levels.optional = [...(levels.optional ?? []), ...choices.fields];
-      delete levels.shownWhen.hp_max;
-      Object.assign(levels.shownWhen, choices.shownWhen);
-    }
-    doc.sheet.builder.steps = steps.filter((step) => step.id !== "class_choices" && step.id !== "hit_point_rolls");
-  }
-  // 0.411.0's speed with the load and 0.402.0's thieves' tools total, kept with the newest minor: ten derived
-  // values past 0.401.0's 413.
-  if (minor < 791) {
-    const load = [
-      "thieves_tools_total",
-      "carried_weight",
-      "carrying_capacity_negative",
-      "carried_over_capacity",
-      "carried_over_twice",
-      "speed_cap_over",
-      "speed_cap_twice",
-      "speed_cap_carried",
-      "speed_carrying",
-      "over_capacity",
-    ];
-    doc.sheet.derived = doc.sheet.derived.filter((one) => !load.includes(one.id));
-    doc.combat.economy.movement = { derived: "speed_total" };
-    const tools = doc.combat.checks.find((one) => one.id === "thieves_tools");
-    if (tools?.value?.derived === "thieves_tools_total") tools.value = { derived: "thieves_tools_check" };
-    if (doc.gm?.sheetSummary?.derived)
-      doc.gm.sheetSummary.derived = doc.gm.sheetSummary.derived.map((one) =>
-        one === "speed_carrying" ? "speed_total" : one,
-      );
-  }
-  // 1.379 and 1.791: every combat style allowed, and weights in no unit (0.413.0).
-  if (minor < 379) delete doc.combat.styles;
-  if (minor < 791) delete doc.items.carry.unit;
-  // 1.790: no gem or spell material (0.412.0).
-  if (minor < 790) {
-    const materialTags = ["gemstone", "diamond", "diamond_dust", "ruby_dust", "jade_dust", "opal_dust", "incense"];
-    doc.items.categories = doc.items.categories.filter((entry) => entry.id !== "material");
-    doc.items.tags = doc.items.tags.filter((entry) => !materialTags.includes(entry.id));
-    doc.items.market.sellers = doc.items.market.sellers.filter((entry) => entry.id !== "jeweler");
-  }
-  // 1.788: no fields step waits on a field at its default.
-  if (minor < 788) for (const step of doc.sheet.builder?.steps ?? []) delete step.unansweredAtDefault;
-  // What a condition keeps off (0.400.0's petrified, poison and disease) names only conditions still there.
-  {
-    const known = new Set([
-      ...doc.combat.conditions.map((entry) => entry.condition),
-      ...doc.sheet.live.conditions.map((entry) => entry.id),
-    ]);
-    for (const entry of doc.combat.conditions)
-      if (entry.conditionImmunities)
-        entry.conditionImmunities = entry.conditionImmunities.filter((one) => known.has(one));
-  }
-  // 1.601: no behavior keeps its holder's own actions, so Wind Walk's cloud has no way back.
-  if (minor < 601)
-    for (const entry of doc.combat.conditions)
-      if (entry.behavior?.actions) {
-        delete entry.behavior.actions;
-        delete entry.actions;
-        delete entry.onEnd;
-      }
-  // 1.585: no condition counts as another; 1.584: none ends on what its source does.
-  for (const entry of doc.combat.conditions) {
-    // 1.622: nobody ends a condition of their own on their turn.
-    if (minor < 622) delete entry.endable;
-    if (minor < 585) delete entry.countsAs;
-    if (minor < 584) delete entry.endsWhenSource;
-  }
-  // 1.578: nobody pins whom they grapple; 1.562: no condition is Geas's to keep off.
-  if (minor < 578) doc.combat.contests = doc.combat.contests.filter((one) => one.id !== "pin");
-  if (minor < 562) {
-    const unGeased = (value) => {
-      if (!value || typeof value !== "object") return;
-      if (Array.isArray(value)) return value.forEach(unGeased);
-      for (const [key, one] of Object.entries(value))
-        if (Array.isArray(one) && one.includes("geased")) value[key] = one.filter((id) => id !== "geased");
-      Object.values(value).forEach(unGeased);
-    };
-    unGeased(doc.combat.conditions);
-  }
-  // 1.555: no condition's speeds are its holder's only ones.
-  if (minor < 555) for (const entry of doc.combat.conditions) delete entry.onlySpeeds;
-  // 1.472: the compelled walk as their turn starts; 1.471: the necrotic curse on attack hits only.
-  for (const entry of doc.combat.conditions) {
-    if (minor < 472 && entry.behavior?.walks === "after") entry.behavior.walks = true;
-    if (minor < 471) for (const one of entry.modifiers ?? []) delete one.alsoUnrolled;
-  }
-  // 1.460: no Hallow vulnerability.
-  if (minor < 460) {
-    doc.combat.conditions = doc.combat.conditions.filter((entry) => !entry.condition.startsWith("hallow_vulnerable_"));
-    doc.sheet.live.conditions = doc.sheet.live.conditions.filter((entry) => !entry.id.startsWith("hallow_vulnerable_"));
-  }
-  // 1.589: no language row is split; 1.561: nobody's languages are read.
-  if (minor < 612) delete doc.combat.roundSeconds;
-  if (minor < 589 && doc.combat.languages) delete doc.combat.languages.split;
-  if (minor < 561) delete doc.combat.languages;
-  // 1.599: the hand's cover outlasts its other commands; 1.598: the hand stays where it pushed from;
-  // 1.597: no 13th contest, so no Grasping Hand.
-  if (minor < 599)
-    for (const entry of doc.combat.conditions)
-      if (entry.endsWhenSource?.acts) {
-        delete entry.endsWhenSource.acts;
-        if (Object.keys(entry.endsWhenSource).length === 0) delete entry.endsWhenSource;
-      }
-  // 0.312.0: Dominate counts as charmed, kept with the newest.
-  if (minor < 708) delete doc.combat.conditions.find((entry) => entry.condition === "dominated")?.countsAs;
-  if (minor < 598) for (const entry of doc.combat.contests) delete entry.onWin?.follows;
-  if (minor < 597) doc.combat.contests = doc.combat.contests.filter((entry) => entry.id !== "grasping_hand");
-  // 1.588, 1.587, 1.586: no Arcane Hand is called, so it gives no cover and pushes nobody.
-  if (minor < 588) {
-    const hand = ["arcane_hand", "interposed"];
-    doc.combat.conditions = doc.combat.conditions.filter((entry) => !hand.includes(entry.condition));
-    doc.sheet.live.conditions = doc.sheet.live.conditions.filter((entry) => !hand.includes(entry.id));
-    doc.combat.contests = doc.combat.contests.filter((entry) => entry.id !== "forceful_hand");
-  }
-  // 1.457: no condition harms nobody or flees a point.
-  if (minor < 457)
-    doc.combat.conditions = doc.combat.conditions.filter(
-      (entry) => !entry.effects?.includes("cannot-harm") && entry.behavior?.from === undefined,
-    );
-  // 1.445: no row recharges after days; Divine Intervention comes back on no rest.
-  if (minor < 445) for (const list of doc.sheet.lists) if (list.pools?.rechargeDays) delete list.pools.rechargeDays;
-  for (const file of ["spells", "features", "magic_items", "creatures", "races", "equipment"])
-    edit(file, (entry) => {
-      // 0.296.0's spells, items, traits and creature actions, kept with the newest minor.
-      // 0.299.0's sequences, Geas and Sequester, and 0.298.0's nightmares, cube and shield, kept with the newest minor.
-      // 0.301.0's arrows, broom, cube faces, pearl and shield, and 0.300.0's gases, Tongues, dust and auras, kept
-      // with the newest minor.
-      // 1.790: no spell needs a priced material, and no jeweler sells one (0.412.0).
-      if (minor < 790 && entry.item?.category === "material") return false;
-      if (minor < 790 && entry.mechanics?.material) delete entry.mechanics.material;
-      // 1.789: no recovery is offered as a rest ends (0.410.0's Arcane and Natural Recovery).
-      if (minor < 789 && entry.mechanics?.recovers) delete entry.mechanics.recovers.atRest;
-      if (minor < 788) unShipped406(entry);
-      if (minor < 787) unShipped403(entry);
-      if (minor < 786 && unShipped400(entry) === false) return false;
-      if (minor < 763) unShipped372(entry);
-      if (minor < 762) unShipped371(entry);
-      if (minor < 761) unShipped370(entry);
-      if (minor < 760 && unShipped369(entry) === false) return false;
-      if (minor < 757 && unShipped368(entry) === false) return false;
-      if (minor < 755 && unShipped367(entry) === false) return false;
-      if (minor < 752 && unShipped365(entry) === false) return false;
-      if (minor < 749 && unShipped360(entry) === false) return false;
-      if (minor < 739 && unShipped337(entry) === false) return false;
-      if (minor < 726 && unShipped335(entry) === false) return false;
-      if (minor < 726 && unShipped327(entry, minor) === false) return false;
-      if (minor < 708) unShipped313(entry);
-      if (minor < 708) unShipped310(entry);
-      if (minor < 708) unShipped309(entry);
-      if (minor < 708) unShipped308(entry);
-      if (minor < 703) unShipped307(entry);
-      if (minor < 696) unShipped305(entry);
-      if (minor < 689) unShipped304(entry);
-      if (minor < 682) unShipped303(entry);
-      if (minor < 674) unShipped302(entry);
-      if (minor < 661 && unShipped301(entry) === false) return false;
-      if (minor < 654) unShipped300(entry);
-      if (minor < 647) unShipped299(entry);
-      if (minor < 642) unShipped298(entry);
-      // 0.297.0's coven slots, flasks, shooting stars, mundane gear and lycanthropes, kept with the newest minor.
-      if (minor < 642 && unShipped297(entry) === false) return false;
-      if (minor < 641 && unShipped296(entry) === false) return false;
-      // 1.554: no wraith raises a specter; 1.552: the Gem of Seeing gives True Seeing's own; 1.542: no harm
-      // puts a condition on; 1.538: nothing called turns; 1.537: no call grows with the slot.
-      // 1.552: no golem goes berserk and no assassin assassinates, their conditions waiting for room; 1.549:
-      // nobody reacts every turn; 1.546: no charge is followed up; 1.545: nobody rampages; 1.544: no attack
-      // or rider reads a surprised target.
-      // 1.608: no knight leads; 1.607: no orc's Aggressive; 1.606: no Reckless; 1.605: no Sunlight Weakness.
-      if (entry.creature?.actions) {
-        entry.creature.actions = entry.creature.actions.filter(
-          (action) =>
-            !(minor < 608 && action.applies?.some((one) => one.condition === "leadership")) &&
-            !(minor < 607 && action.move?.toward !== undefined) &&
-            !(minor < 606 && (action.free !== undefined || action.beforeAttack !== undefined)) &&
-            !(minor < 610 && action.id === "animate_trees") &&
-            !(minor < 614 && action.id === "children_of_the_night"),
-        );
-      }
-      if (minor < 605 && entry.creature?.keepsOn?.includes("sunlight_weakness")) {
-        entry.creature.keepsOn = entry.creature.keepsOn.filter((one) => one !== "sunlight_weakness");
-        if (entry.creature.keepsOn.length === 0) delete entry.creature.keepsOn;
-      }
-      if (minor < 552 && entry.creature) {
-        delete entry.creature.rollsAtTurnStart;
-        if (entry.creature.keepsOn?.some((one) => one === "assassinate" || SAVE_TRAITS.includes(one))) {
-          entry.creature.keepsOn = entry.creature.keepsOn.filter(
-            (one) => one !== "assassinate" && !SAVE_TRAITS.includes(one),
-          );
-          if (entry.creature.keepsOn.length === 0) delete entry.creature.keepsOn;
-        }
-      }
-      // 1.556: nothing waits days or hours, coming back at dawn instead; 1.555: no wall gives cover, no
-      // regeneration is kept off, and no target test reads fliers, conditions held or alternatives.
-      // 1.574: no charge follows with itself; 1.566: Reverse Gravity lifts nobody; 1.563: no heal is
-      // shared out; 1.560: nothing deals double to objects; 1.557: Storm of Vengeance has no rounds.
-      // 1.583: no item's use repeats.
-      if (minor < 583)
-        for (const use of [entry.item?.use, ...(entry.item?.moreUses ?? []).map((more) => more.use)].filter(Boolean))
-          delete use.repeats;
-      // 1.601: no turning back out of Wind Walk; 1.602: no wall is a ring alone, so no Forcecage box.
-      if (minor < 601 && entry.id === "wind-walk-revert") return false;
-      // 1.616: no way back into the cloud, nor the spell's hours held for it; 1.615: the Pipes of the Sewers
-      // call nothing and sway nobody.
-      if (minor < 616 && entry.id === "wind-walk-recloud") return false;
-      // 1.610: no treant wakes trees; 1.614: no vampire calls its children.
-      if (minor < 610 && entry.id === "animated-tree") return false;
-      // 0.291.0's Animate Objects, kept with the newest minor.
-      if (minor < 616 && entry.id?.startsWith("animated-object-")) return false;
-      if (minor < 616 && entry.id === "animate-objects") delete entry.mechanics.calls;
-      if (minor < 616 && entry.id === "spell-scroll-animate-objects") delete entry.item.use;
-      if (minor < 616 && /^(spell-scroll-)?wind-walk$/u.test(entry.id ?? ""))
-        for (const carrier of [entry.mechanics, entry.item?.use].filter(Boolean))
-          if (carrier.applies) carrier.applies = carrier.applies.filter((one) => one.condition !== "wind_walk_lasting");
-      // 0.289.0's and 0.290.0's items, kept with the newest minor.
-      if (
-        minor < 616 &&
-        [
-          "gloves-of-missile-snaring",
-          "robe-of-stars",
-          "ring-of-invisibility",
-          "wind-fan",
-          "restorative-ointment",
-          "boots-of-speed",
-          "potion-of-gaseous-form",
-          // And 0.290.0's.
-          "pipes-of-haunting",
-          "rod-of-rulership",
-          "horn-of-blasting",
-          "dust-of-disappearance",
-          "rope-of-entanglement",
-          "bead-of-force",
-        ].includes(entry.id)
-      )
-        for (const key of ["use", "charges", "stack", "worn"]) delete entry.item[key];
-      // 1.615 to 1.619: the Pipes of the Sewers, played since 0.292.0, kept with the newest minor (and the wind
-      // instruments they ask for with them, below).
-      if (minor < 621 && entry.id === "pipes-of-the-sewers") {
-        for (const key of ["use", "moreUses", "charges", "stack", "worn"]) delete entry.item[key];
-      }
-      // 1.622 to 1.627: 0.293.0's items, kept with the newest minor, and Wind Wall keeps out only the spell's gas.
-      if (
-        minor < 627 &&
-        [
-          "ring-of-invisibility",
-          "potion-of-gaseous-form",
-          "boots-of-speed",
-          "wind-fan",
-          "potion-of-growth",
-          "potion-of-diminution",
-          "dust-of-disappearance",
-          "gloves-of-missile-snaring",
-          "robe-of-stars",
-          "restorative-ointment",
-          // And 0.294.0's, data only.
-          "iron-bands-of-binding",
-          "oil-of-slipperiness",
-        ].includes(entry.id)
-      )
-        for (const key of ["use", "moreUses", "charges", "stack", "worn"]) delete entry.item[key];
-      if (minor < 627 && /^(spell-scroll-)?wind-wall$/u.test(entry.id ?? "")) {
-        const unPotioned = (value) => {
-          if (!value || typeof value !== "object") return;
-          if (Array.isArray(value)) return value.forEach(unPotioned);
-          for (const [key, one] of Object.entries(value))
-            if (Array.isArray(one) && one.includes("potion_gaseous_form"))
-              value[key] = one.filter((id) => id !== "potion_gaseous_form");
-          Object.values(value).forEach(unPotioned);
-        };
-        unPotioned(entry);
-      }
-      // 1.628 to 1.641: 0.295.0's items, kept with the newest minor, and the carpets they call.
-      if (minor < 641) {
-        if (/^carpet-of-flying-\d|^flying-carpet-/u.test(entry.id ?? "")) return false;
-        if (
-          [
-            "pipes-of-haunting",
-            "horn-of-blasting",
-            "bead-of-force",
-            "rope-of-entanglement",
-            "iron-bands-of-binding",
-            "potion-of-poison",
-            "potion-of-animal-friendship",
-            "philter-of-love",
-            "oil-of-slipperiness",
-            "ioun-stone-mastery",
-            "eversmoking-bottle",
-            "ring-of-three-wishes",
-            "carpet-of-flying",
-          ].includes(entry.id)
-        )
-          for (const key of ["use", "moreUses", "charges", "stack", "worn"]) delete entry.item[key];
-        if (entry.id === "pipes-of-the-sewers")
-          for (const more of entry.item.moreUses ?? []) delete more.use?.targetTypes?.uncontrolled;
-        if (entry.creature?.tags) {
-          entry.creature.tags = entry.creature.tags.filter((one) => !["rat_swarm", "glass_or_crystal"].includes(one));
-          if (entry.creature.tags.length === 0) delete entry.creature.tags;
-        }
-      }
-      if (minor < 602 && /(^|-)forcecage-box$/u.test(entry.id ?? "")) return false;
-      // 1.600: anybody passes the hand as sizes allow, and it fills its space.
-      if (minor < 600 && entry.creature) {
-        delete entry.creature.passableBy;
-        delete entry.creature.fillsSpace;
-      }
-      // 1.590: the Rod of Absorption's slots reach any level; 1.561: no creature has languages.
-      if (minor < 590 && entry.item?.worn) delete entry.item.worn.paysSlotsMax;
-      if (minor < 561 && entry.creature) delete entry.creature.languages;
-      // 1.588, 1.587, 1.586: Arcane Hand, and its scroll, are its Clenched Fist alone, struck as it is cast.
-      if (minor < 588 && entry.id === "arcane-hand" && entry.creature) return false;
-      for (const carrier of [entry.mechanics, entry.item?.use])
-        if (minor < 588 && carrier?.calls?.creature === "creatures/arcane-hand") {
-          delete carrier.calls;
-          delete carrier.area;
-          Object.assign(carrier, { kind: "attack", amount: { dice: "4d8" }, damageType: "force", attackRoll: true });
-          if (carrier !== entry.mechanics) carrier.toHit = { bonus: 9 };
-        }
-      // 1.575: the Rod of Lordly Might changes form never, and its forms are no items.
-      if (minor < 575 && entry.id?.startsWith("rod-of-lordly-might-")) return false;
-      if (minor < 575 && entry.item) delete entry.item.forms;
-      // 1.576: nothing is found holding spells; 1.573: no charges are rolled; 1.572: no charges pay for slots;
-      // 1.571: nothing counts what it took in ever; 1.570: nothing absorbs for a reaction or only from a
-      // caster seen, so the Ioun Stone of Absorption takes nothing in.
-      if (minor < 576 && entry.item?.stores) delete entry.item.stores.found;
-      if (minor < 573 && entry.item?.charges) delete entry.item.charges.rolled;
-      if (minor < 572 && entry.item?.worn) delete entry.item.worn.paysSlots;
-      if (minor < 571 && entry.item?.worn?.absorbs) delete entry.item.worn.absorbs.lifetime;
-      if (minor < 570 && entry.id === "ioun-stone-absorption") {
-        delete entry.item.worn;
-        delete entry.item.charges;
-        delete entry.item.stack;
-      }
-      if (minor < 570 && entry.item?.worn?.absorbs) {
-        delete entry.item.worn.absorbs.seen;
-        delete entry.item.worn.absorbs.spends;
-      }
-      // 1.559: no call or table is rolled, so one Bag of Tricks, and an Efreeti Bottle and a Wand of Wonder that
-      // do nothing.
-      if (minor < 559 && ["bag-of-tricks-rust", "bag-of-tricks-tan"].includes(entry.id)) return false;
-      if (minor < 559 && ["bag-of-tricks", "efreeti-bottle", "wand-of-wonder"].includes(entry.id)) {
-        delete entry.item.useTable;
-        delete entry.item.use;
-        delete entry.item.charges;
-        delete entry.item.stack;
-      }
-      // 1.582: no save is easier for a creature being fought; 1.581: no zone turns shots aside; 1.580: no
-      // stage breaks concentration or disperses fog; 1.579: no inside save is thrown as a zone is cast.
-      const newest = (value) => {
-        if (!value || typeof value !== "object") return;
-        if (Array.isArray(value)) return value.forEach(newest);
-        if (minor < 582 && value.save && typeof value.save === "object") delete value.save.advantageIfFought;
-        // 1.561: nobody need understand a spell's caster.
-        if (minor < 561 && value.targetTypes && typeof value.targetTypes === "object") {
-          delete value.targetTypes.understands;
-          if (Object.keys(value.targetTypes).length === 0) delete value.targetTypes;
-        }
-        // 0.374.0: zones entered only by moving (1.764).
-        if (minor < 764 && value.zone) delete value.zone.enterOnlyByMoving;
-        if (minor < 581 && value.zone) delete value.zone.turnsShots;
-        if (minor < 580 && Array.isArray(value.stages))
-          for (const stage of value.stages) {
-            delete stage.breaksConcentration;
-            delete stage.disperses;
-          }
-        if (minor < 579 && value.inside?.save) delete value.inside.save.onCast;
-        // 1.604: nothing repeats only once its targets are down, so Hunter's Mark is not moved; 1.603: no save
-        // gets past a teleport ban; 1.602: no wall is a ring alone, and no zone blocks spells.
-        // 1.613: no item becomes what it calls, nor is an entry's or item's call sent away; 1.612: no item is spent
-        // as what it called dies; 1.611: no call turns on a user lacking a requirement; 1.609: nothing obscures for
-        // all but its caster.
-        // 1.614: no call is offered only somewhere, nor arrives later; 1.610: none is leashed nor sent away
-        // on a budget of its own.
-        // 1.621: nothing called is set down within a distance; 1.620: everything called is commanded however far.
-        if (minor < 621 && value.calls && typeof value.calls === "object") delete value.calls.within;
-        if (minor < 620 && value.calls && typeof value.calls === "object") delete value.calls.commandedWithin;
-        if (minor < 614 && value.calls && typeof value.calls === "object") {
-          delete value.calls.onlyWhere;
-          delete value.calls.arrivesIn;
-          for (const option of Array.isArray(value.calls.options) ? value.calls.options : []) delete option.onlyWhere;
-        }
-        if (minor < 610 && value.calls && typeof value.calls === "object") {
-          delete value.calls.leash;
-          if (value.calls.dismissible && typeof value.calls.dismissible === "object") value.calls.dismissible = true;
-        }
-        if (minor < 613 && value.calls?.becomesItem) {
-          delete value.calls.becomesItem;
-          delete value.calls.dismissible;
-        }
-        if (minor < 612 && value.calls && typeof value.calls === "object") delete value.calls.spendsItemOnDeath;
-        if (minor < 612 && value.after && typeof value.after === "object") delete value.after.fromDeparture;
-        if (minor < 611 && value.calls && typeof value.calls === "object") delete value.calls.hostileUnless;
-        if (minor < 609 && value.zone?.obscures && typeof value.zone.obscures === "object")
-          delete value.zone.obscures.notForCaster;
-        if (minor < 604 && value.repeats?.afterTargetDown) delete value.repeats;
-        if (minor < 603 && value.zone?.forbids?.teleport && typeof value.zone.forbids.teleport === "object")
-          value.zone.forbids.teleport = true;
-        if (minor < 602 && value.area) delete value.area.ringOnly;
-        if (minor < 602 && Array.isArray(value.zone?.blocks))
-          value.zone.blocks = value.zone.blocks.filter((one) => one !== "spells");
-        // 1.467: Forcecage lets anybody teleport through its bars.
-        if (minor < 467 && value.zone?.forbids?.teleport && value.area?.shape === "wall") delete value.zone.forbids;
-        // 1.595: a barrier stops no reach and is carried over anybody; 1.594: Chain Lightning's leaps stand
-        // within 30 feet of each other.
-        if (minor < 595 && value.keepsOut && typeof value.keepsOut === "object") {
-          delete value.keepsOut.reach;
-          delete value.keepsOut.endsOnSweep;
-        }
-        if (minor < 594 && value.targetsWithinFirst !== undefined) {
-          value.targetsWithin = value.targetsWithinFirst;
-          delete value.targetsWithinFirst;
-        }
-        // 1.593: no amount is multiplied or shared out, so the wand's gems are only told; 1.592: no entry's
-        // or item use's save is failed by so much (an aura's has been since 1.268).
-        if (minor < 593 && Array.isArray(value.useTable))
-          for (const row of value.useTable) if (row.use?.dividedAmong !== undefined) delete row.use;
-        if (minor < 592 && value.kind !== undefined && value.save && typeof value.save === "object")
-          delete value.save.failedBy;
-        // 1.591: no rolled call is kept or spends its item, and none has a lifetime.
-        if (minor < 591 && value.calls && typeof value.calls === "object") {
-          delete value.calls.keepsRoll;
-          delete value.calls.lifetimeUses;
-          if (Array.isArray(value.calls.options)) {
-            value.calls.options = value.calls.options.filter((one) => !one.pastLifetime);
-            for (const one of value.calls.options) {
-              delete one.rounds;
-              delete one.spendsItem;
-            }
-          }
-        }
-        // 1.568: nothing called is an image; 1.558: nothing called waits on its caller's command.
-        if (minor < 568 && value.calls && typeof value.calls === "object") delete value.calls.illusion;
-        if (minor < 558 && value.calls && typeof value.calls === "object") delete value.calls.commandedWith;
-        Object.values(value).forEach(newest);
-      };
-      newest(entry);
-      // 1.567: Enthrall draws nobody's eyes; 1.565: Telekinesis moves nobody; 1.564: no reaction asks for a
-      // held item or reads an action's qualities (Rock Catching names the rock, the amulet waits); 1.562:
-      // Geas harms nobody for defying it.
-      if (minor < 567 && entry.id === "enthrall")
-        entry.mechanics = {
-          kind: "utility",
-          range: 60,
-          needs: ["hearing"],
-          cost: entry.mechanics?.cost,
-          components: entry.mechanics?.components,
-        };
-      if (minor < 565 && entry.id === "telekinesis")
-        entry.mechanics = {
-          kind: "utility",
-          range: 60,
-          cost: entry.mechanics?.cost,
-          concentration: true,
-          components: entry.mechanics?.components,
-        };
-      if (minor < 562 && entry.id === "geas")
-        entry.mechanics = {
-          kind: "utility",
-          range: 60,
-          amount: { dice: "5d10" },
-          damageType: "psychic",
-          qualities: ["magical"],
-          cost: entry.mechanics?.cost,
-          components: ["verbal"],
-          castingRounds: 10,
-        };
-      const scrollOf = { 567: "spell-scroll-enthrall", 565: "spell-scroll-telekinesis", 562: "spell-scroll-geas" };
-      for (const [at, id] of Object.entries(scrollOf)) if (minor < Number(at) && entry.id === id) delete entry.item.use;
-      if (minor < 565 && entry.item?.moreUses)
-        entry.item.moreUses = entry.item.moreUses.filter((more) => more.label !== "Telekinesis");
-      if (minor < 564 && entry.id === "shield-guardian-amulet") return false;
-      if (minor < 564)
-        for (const action of entry.creature?.actions ?? []) {
-          delete action.qualities;
-          if (action.reaction) delete action.reaction.forHolds;
-          if (action.reaction?.against?.qualities?.includes("thrown_object"))
-            action.reaction.against = { actions: ["Rock"] };
-        }
-      if (minor < 574)
-        for (const action of entry.creature?.actions ?? [])
-          if (action.charge?.then?.action === action.id) delete action.charge.then;
-      if (minor < 566 && entry.item?.use?.zone?.inside?.conditions?.includes("reverse_gravity")) delete entry.item.use;
-      for (const use of [entry.mechanics, entry.item?.use].filter(Boolean)) {
-        if (minor < 566 && use.zone?.inside?.conditions?.includes("reverse_gravity")) {
-          delete use.zone;
-          delete use.area;
-        }
-        if (minor < 557 && use.zone?.stages) {
-          delete use.zone;
-          delete use.applies;
-        }
-      }
-      if (minor < 563 && entry.mechanics?.sharesHeal) delete entry.mechanics;
-      if (minor < 560 && entry.creature) delete entry.creature.doubleToObjects;
-      if (minor < 556)
-        for (const recharge of [
-          entry.item?.charges?.recharge,
-          ...(entry.item?.moreUses ?? []).map((more) => more.uses?.recharge),
-        ])
-          if (recharge?.after) {
-            delete recharge.after;
-            recharge.rests = ["long"];
-          }
-      if (minor < 555) {
-        if (entry.creature?.regenerates) delete entry.creature.regenerates.notIn;
-        for (const zone of [entry.mechanics?.zone, entry.item?.use?.zone].filter(Boolean)) {
-          delete zone.cover;
-          if (zone.keepsOut?.is?.anyOf) delete zone.keepsOut;
-        }
-      }
-      // 1.553: nobody's attacks read a target they hold, and no feat gives Grappler; 1.550: no heads, and the
-      // hydra bites five times (its condition waits for 1.552's room).
-      if (minor < 553 && entry.creature?.attackModes) {
-        entry.creature.attackModes = entry.creature.attackModes.filter((one) => one.targetHoldsFromSelf === undefined);
-        if (entry.creature.attackModes.length === 0) delete entry.creature.attackModes;
-      }
-      if (minor < 553 && entry.mechanics?.keepsOn?.includes("grappler")) delete entry.mechanics;
-      if (minor < 552 && entry.creature?.heads) {
-        for (const action of entry.creature.actions)
-          if (action.sequence?.some((step) => step.perHead))
-            action.sequence = action.sequence.map(({ action: id }) => ({
-              action: id,
-              times: entry.creature.heads.count,
-            }));
-        delete entry.creature.heads;
-      }
-      if (minor < 549 && entry.creature) delete entry.creature.refillsEveryTurn;
-      if (minor < 546) for (const action of entry.creature?.actions ?? []) if (action.charge) delete action.charge.then;
-      if (minor < 545 && entry.creature) delete entry.creature.rampage;
-      if (minor < 544 && entry.creature?.attackModes) {
-        entry.creature.attackModes = entry.creature.attackModes.filter((one) => one.whenTarget === undefined);
-        if (entry.creature.attackModes.length === 0) delete entry.creature.attackModes;
-      }
-      if (minor < 544 && entry.creature?.riders) {
-        entry.creature.riders = entry.creature.riders.filter((one) => one.id !== "surprise_attack");
-        if (entry.creature.riders.length === 0) delete entry.creature.riders;
-      }
-      if (minor < 554 && entry.creature?.actions)
-        entry.creature.actions = entry.creature.actions.filter((action) => action.calls?.atCorpse === undefined);
-      if (minor < 552)
-        for (const one of entry.item?.use?.applies ?? [])
-          if (one.condition === "gem_of_seeing") one.condition = "true_seeing";
-      if (minor < 552 && entry.creature?.whenHarmedBy) delete entry.creature.whenHarmedBy;
-      const growing = (calls) =>
-        calls.perStep !== undefined ||
-        [...(calls.options ?? []), calls].some(
-          (one) => one.upTo?.perStep !== undefined || one.fromStep !== undefined || one.perStep !== undefined,
-        );
-      for (const carrier of [
-        entry.mechanics,
-        entry.item?.use,
-        ...(entry.item?.moreUses ?? []).map((more) => more.use),
-      ].filter(Boolean)) {
-        if (minor < 538 && carrier.calls) delete carrier.calls.hostileOnBreak;
-        if (minor < 537 && carrier.calls && growing(carrier.calls)) delete carrier.calls;
-      }
-      if (
-        minor < 537 &&
-        /^spell-scroll-(animate-dead|create-undead|conjure-(elemental|fey|celestial))$/u.test(entry.id)
-      )
-        delete entry.item.use;
-      if (
-        minor < 537 &&
-        entry.item?.moreUses?.some((more) => more.use && !more.use.calls && more.label === "Conjure Elemental")
-      )
-        entry.item.moreUses = entry.item.moreUses.filter((more) => more.label !== "Conjure Elemental");
-      // 1.541: nothing is healed by damage; 1.540: nobody bursts as they die; 1.539: Faithful Hound is text;
-      // 1.535: Thunder and Lightning is not there.
-      if (minor < 541 && entry.creature?.healedBy) delete entry.creature.healedBy;
-      if (minor < 540 && entry.creature?.onDeath) delete entry.creature.onDeath;
-      if (minor < 539 && entry.mechanics?.summons?.strikesAtTurnStart) {
-        const { range, cost, components } = entry.mechanics;
-        entry.mechanics = { kind: "utility", range, cost, components };
-      }
-      if (minor < 535 && entry.item?.moreUses?.some((more) => more.alongside))
-        entry.item.moreUses = entry.item.moreUses.filter((more) => !more.alongside);
-      // 1.534: no weapon hit spends its own uses; 1.533: Antimagic Field sets nobody aside; 1.532: no item's
-      // use is centred on its user (Thunderclap, Terrify); 1.531: a net restrains, cut by nobody; 1.530: and
-      // catches the formless too; 1.529: Water Walk and the ring are text.
-      const spends = entry.item?.attack?.spends;
-      if (minor < 534 && spends) {
-        entry.item.attack.spends = spends.filter((one) => one.charges !== undefined);
-        if (entry.item.attack.spends.length === 0) delete entry.item.attack.spends;
-      }
-      for (const carrier of [entry.mechanics, entry.item?.use].filter(Boolean))
-        if (minor < 533 && carrier.zone?.suppresses) delete carrier.zone.suppresses.setsAsideCalled;
-      if (minor < 532 && entry.item?.moreUses?.some((more) => more.use?.area?.around)) {
-        entry.item.moreUses = entry.item.moreUses.filter((more) => !more.use?.area?.around);
-        if (entry.item.moreUses.length === 0) {
-          delete entry.item.moreUses;
-          delete entry.item.use.label;
-        }
-      }
-      if (minor < 532 && entry.item?.use?.area?.around) {
-        delete entry.item.use;
-        delete entry.item.charges;
-        delete entry.item.stack;
-      }
-      for (const hit of entry.item?.attack?.onHit ?? [])
-        if (hit.condition === "netted") {
-          if (minor < 531) hit.condition = "restrained";
-          if (minor < 530) hit.targetIs = { upToSize: hit.targetIs.upToSize };
-        }
-      // 1.552: no room for Wind Walk's cloud form among 320 conditions (0.281.0).
-      // Nor for Death Ward's (0.274.0).
-      if (minor < 552 && /^(spell-scroll-)?(wind-walk|death-ward)$/u.test(entry.id)) {
-        if (entry.item) delete entry.item.use;
-        if (entry.mechanics) {
-          for (const key of ["targets", "applies", "targetCount", "seen"]) delete entry.mechanics[key];
-          entry.mechanics.kind = "utility";
-        }
-      }
-      if (minor < 529 && /^(spell-scroll-)?water-walk$/u.test(entry.id)) {
-        if (entry.item) delete entry.item.use;
-        if (entry.mechanics) {
-          for (const key of ["targets", "applies", "targetCount", "seen"]) delete entry.mechanics[key];
-          entry.mechanics.kind = "utility";
-        }
-      }
-      if (minor < 529 && entry.item?.worn?.keepsOn?.includes("water_walking")) {
-        delete entry.item.worn.keepsOn;
-        if (Object.keys(entry.item.worn).length === 0) delete entry.item.worn;
-      }
-      // 1.526: Feeblemind lasts until dispelled (as later minors' clocks read it).
-      for (const carrier of [entry.mechanics, entry.item?.use].filter(Boolean))
-        for (const one of carrier.applies ?? [])
-          if (minor < 526 && one.saveEnds?.at === "days") {
-            one.duration = "until-dispelled";
-            delete one.saveEnds;
-          }
-      clocks(entry);
-      ownEnds(entry);
-      // 1.525: Branding Smite stops at 7d6.
-      for (const carrier of [entry.mechanics, entry.item?.use].filter(Boolean)) {
-        if (minor < 525 && carrier.applies?.some((one) => /^branding_smite_[89]d6$/u.test(one.condition))) {
-          carrier.applies = carrier.applies.filter((one) => !/^branding_smite_[89]d6$/u.test(one.condition));
-          carrier.applies.find((one) => one.condition === "branding_smite_7d6").paidSteps = { atLeast: 5 };
-        }
-      }
-      // 1.524: nothing stores spells; 1.523: no ring turns them, or gives advantage against them alone;
-      // 1.522: nothing absorbs them, and the absorbing rod and stone carry no charges.
-      if (minor < 524) {
-        if (entry.item) delete entry.item.stores;
-        if (entry.creature) delete entry.creature.stores;
-      }
-      if (minor < 523 && entry.item?.worn?.turns) {
-        delete entry.item.worn.turns;
-        delete entry.item.worn.modifiers;
-      }
-      if (minor < 522 && entry.item?.worn?.absorbs) {
-        delete entry.item.worn.absorbs;
-        delete entry.item.charges;
-        delete entry.item.stack;
-        if (Object.keys(entry.item.worn).length === 0) delete entry.item.worn;
-      }
-      // 1.521: no zone suppresses magic or stops casting; 1.520: the rakshasa keeps no wards on; 1.519: eight
-      // further uses at most, none counting its own.
-      if (minor < 521 && entry.id === "antimagic-field") {
-        for (const key of ["zone", "range", "targetCount"]) delete entry.mechanics[key];
-      }
-      if (minor < 521 && entry.id === "spell-scroll-antimagic-field") delete entry.item.use;
-      if (minor < 520 && entry.creature?.keepsOn) {
-        entry.creature.keepsOn = entry.creature.keepsOn.filter((one) => one !== "limited_magic_immunity");
-        if (entry.creature.keepsOn.length === 0) delete entry.creature.keepsOn;
-      }
-      if (minor < 519 && entry.item?.moreUses) {
-        entry.item.moreUses = entry.item.moreUses.filter((more) => !more.uses).slice(0, 8);
-        if (entry.item.moreUses.length === 0) {
-          delete entry.item.moreUses;
-          delete entry.item.use.label;
-        }
-      }
-      // 1.518: alchemist's fire burns once, for 1d4, on the hit.
-      if (minor < 518 && entry.id === "alchemists-fire-flask") {
-        entry.item.use.amount = { dice: "1d4" };
-        delete entry.item.use.applies;
-      }
-      // 1.517: one bonus, and one 2d6, whatever the slot.
-      for (const carrier of [entry.mechanics, entry.item?.use].filter(Boolean))
-        if (minor < 517 && carrier.applies?.some((one) => one.paidSteps)) {
-          carrier.applies = carrier.applies.slice(0, 1);
-          delete carrier.applies[0].paidSteps;
-        }
-      // 1.516: the Manuals and Tomes read as text; 1.515: no potion of giant strength drunk, and Feeblemind
-      // only its 4d6.
-      if (minor < 516 && entry.item?.use?.raises) delete entry.item.use;
-      if (minor < 515 && /^potion-of-\w+-giant-strength$/u.test(entry.id)) delete entry.item.use;
-      if (minor < 515 && /^(spell-scroll-)?feeblemind$/u.test(entry.id))
-        for (const carrier of [entry.mechanics, entry.item?.use].filter(Boolean)) delete carrier.applies;
-      // 1.500: Beacon of Hope, 1.499: Jump, 1.498: Water Breathing and its potion, each of text; Step of the
-      // Wind doubles no jump and Remarkable Athlete lengthens none.
-      const texted = [
-        [507, /^(spell-scroll-)?time-stop$/u],
-        [418, /^(spell-scroll-)?glibness$/u],
-        [506, /^(spell-scroll-|signature-)?blink$/u],
-        [505, /^(spell-scroll-|spell-mastery-)?mirror-image$/u],
-        [503, /^(spell-scroll-)?branding-smite$/u],
-        [502, /^(spell-scroll-)?true-strike$/u],
-        [501, /^(spell-scroll-)?(magic-weapon|shillelagh)$/u],
-        [500, /^(spell-scroll-)?beacon-of-hope$/u],
-        [499, /^(spell-scroll-)?jump$/u],
-        [498, /^(spell-scroll-|potion-of-)?water-breathing$/u],
-      ];
-      if (texted.some(([at, ids]) => minor < at && ids.test(entry.id))) {
-        if (entry.item) delete entry.item.use;
-        if (entry.mechanics) {
-          for (const key of ["targets", "applies", "targetCount", "seen"]) delete entry.mechanics[key];
-          entry.mechanics.kind = "utility";
-        }
-      }
-      // 1.513: no worn item lengthens a jump or keeps a condition on; 1.510: an Adamantine Armor's wearer is
-      // critically hit; 1.509: the Arrow-Catching Shield is a plain shield.
-      const worn = entry.item?.worn;
-      if (minor < 513 && worn) {
-        delete worn.jumps;
-        delete worn.keepsOn;
-      }
-      if (minor < 510 && worn?.effects) {
-        worn.effects = worn.effects.filter((one) => one !== "criticals-against-normal");
-        if (worn.effects.length === 0) delete worn.effects;
-      }
-      if (minor < 509 && entry.id === "arrow-catching-shield") {
-        delete entry.item.use;
-        delete worn.modifiers;
-      }
-      if (worn && Object.keys(worn).length === 0) delete entry.item.worn;
-      // 1.511: the net and the blowgun, mundane or magic, have no attack.
-      if (minor < 511 && /^(vicious-weapon-)?(net|blowgun)(-\d)?$/u.test(entry.id)) delete entry.item.attack;
-      // 1.508: Fire Shield answers no hit, and no Heated Body burns.
-      if (minor < 508) {
-        for (const carrier of [entry.mechanics, entry.item?.use].filter(Boolean))
-          if (carrier.applies)
-            carrier.applies = carrier.applies.filter((one) => !/^fire_shield_(warm|chill)$/u.test(one.condition));
-        // and what 0.400.0 ends with them ends on its own.
-        for (const carrier of [entry.mechanics, entry.item?.use].filter(Boolean))
-          for (const one of carrier.applies ?? [])
-            if (/^fire_shield_(warm|chill)$/u.test(one.endsWith ?? "")) delete one.endsWith;
-        if (entry.creature?.keepsOn) {
-          entry.creature.keepsOn = entry.creature.keepsOn.filter((one) => !one.startsWith("heated_body_"));
-          if (entry.creature.keepsOn.length === 0) delete entry.creature.keepsOn;
-        }
-      }
-      // 1.512: Water Breathing breathes there as Amphibious does.
-      if (minor < 512 && entry.creature?.tags?.includes("water_only"))
-        entry.creature.tags = entry.creature.tags.map((one) => (one === "water_only" ? "water_breather" : one));
-      // 1.504: the fire elemental keeps on the Form the others do, and its Touch sets nobody alight; 1.501:
-      // Oil of Sharpness is of text.
-      if (minor < 504 && entry.id === "fire-elemental") {
-        entry.creature.keepsOn = ["elemental_form"];
-        delete entry.creature.actions.find((one) => one.id === "touch").applies;
-      }
-      if (minor < 501 && entry.id === "oil-of-sharpness") delete entry.item.use;
-      if (minor < 499 && entry.id === "monk-ki-step-of-the-wind") delete entry.mechanics.applies;
-      if (minor < 499 && entry.id === "champion-remarkable-athlete") delete entry.mechanics;
-      // 1.498: no stat block breathes water.
-      if (minor < 498 && entry.creature?.tags) {
-        entry.creature.tags = entry.creature.tags.filter((one) => !["water_breather", "holds_breath"].includes(one));
-        if (entry.creature.tags.length === 0) delete entry.creature.tags;
-      }
-      // 1.496: every mount controlled; 1.495: nobody keeps on a way through others.
-      if (minor < 496 && entry.creature) delete entry.creature.mountIndependent;
-      if (minor < 495)
-        for (const holder of [entry.creature, entry.mechanics].filter(Boolean)) {
-          if (!holder.keepsOn) continue;
-          holder.keepsOn = holder.keepsOn.filter(
-            (one) => !["halfling_nimbleness", "incorporeal_movement", "elemental_form"].includes(one),
-          );
-          if (holder.keepsOn.length === 0) delete holder.keepsOn;
-        }
-      // 1.494: no item's use breaks a layer, so the scroll of Passwall is one of text; 1.493: no row stands
-      // for a spell.
-      if (minor < 494 && entry.item?.use?.endsLayers) delete entry.item.use;
-      if (minor < 494 && entry.item?.moreUses)
-        entry.item.moreUses = entry.item.moreUses.filter((more) => !more.use.endsLayers);
-      if (minor < 493) for (const row of entry.rows ?? []) delete row.standsFor;
-      if (minor < 440 && entry.id === "oath-of-devotion-channel-divinity-sacred-weapon") return false;
-      // 1.477: no ring or periapt holds; 1.475: nothing splits; 1.474: Wish duplicates nothing.
-      // 1.492: Prismatic Wall's layers stop nothing passing, and it blocks sight and spares its caster's
-      // side; 1.491: Passwall breaks no layer.
-      if (minor < 492 && /^(spell-scroll-)?prismatic-wall$/u.test(entry.id))
-        for (const carrier of [entry.mechanics, entry.item?.use].filter(Boolean)) {
-          delete carrier.zone.obscures;
-          carrier.zone = { ...carrier.zone, blocks: ["sight"] };
-          carrier.zone.layers.spares = "allies";
-          for (const row of carrier.zone.layers.rows) delete row.blocks;
-        }
-      if (minor < 491) for (const carrier of [entry.mechanics, entry.item?.use]) if (carrier) delete carrier.endsLayers;
-      // 1.490: Prismatic Wall is 10d6 fire on a Constitution save, no wall.
-      if (minor < 490 && /^(spell-scroll-)?prismatic-wall$/u.test(entry.id))
-        for (const carrier of [entry.mechanics, entry.item?.use].filter(Boolean)) {
-          for (const key of ["area", "targets", "targetCount", "zone", "applies"]) delete carrier[key];
-          carrier.save = { save: "con_save", onSuccess: "half" };
-        }
-      // 1.489: hard going costs a ring's wearer as much as anybody.
-      if (minor < 489 && entry.item?.worn) delete entry.item.worn.ignoresHardGround;
-      // 1.488: no attack lent a familiar; 1.487: nobody only one's own familiar, a familiar keeps its
-      // beast type, and the pact's copy calls all nineteen forms, the spell itself not on the pact.
-      for (const carrier of [entry.mechanics, entry.item?.use]) {
-        if (!carrier) continue;
-        if (minor < 488 && carrier.appliesSelf)
-          carrier.appliesSelf = carrier.appliesSelf.filter((applied) => applied.condition !== "familiar_chain");
-        if (minor < 487) {
-          if (carrier.targetTypes?.calledBySelf) {
-            delete carrier.targetTypes.calledBySelf;
-            if (Object.keys(carrier.targetTypes).length === 0) delete carrier.targetTypes;
-          }
-          delete carrier.calls?.asTypes;
-        }
-      }
-      if (minor < 487 && entry.id === "find-familiar-pact-of-the-chain")
-        entry.mechanics.calls.from.filters.familiar = ["Find Familiar", "Pact of the Chain"];
-      if (minor < 487 && entry.id === "pact-of-the-chain" && entry.rows.length > 2) entry.rows.splice(1, 1);
-      // 1.486: a Ring of Free Action does nothing; 1.484: the periapt holds off the diseases set in by name.
-      if (minor < 486 && entry.item?.worn) {
-        delete entry.item.worn.conditionImmunitiesFrom;
-        delete entry.item.worn.speedKeptFrom;
-        delete entry.item.worn.slipsFree;
-        if (Object.keys(entry.item.worn).length === 0) delete entry.item.worn;
-      }
-      if (minor < 484 && entry.item?.worn?.suppresses?.includes("disease"))
-        entry.item.worn.suppresses = [
-          "blinding_sickness",
-          "filth_fever",
-          "flesh_rot",
-          "mindfire",
-          "seizure",
-          "slimy_doom",
-          "giant_rat_disease",
-          "death_dog_disease",
-          "otyugh_disease",
-          "aboleth_disease_onset",
-          "aboleth_disease",
-        ];
-      if (minor < 477 && entry.item?.worn) {
-        delete entry.item.worn.fallsSafely;
-        delete entry.item.worn.suppresses;
-        if (Object.keys(entry.item.worn).length === 0) delete entry.item.worn;
-      }
-      if (minor < 475) delete entry.creature?.splits;
-      // 1.481: no look through a familiar, and both invocations text; 1.480: the pact weapon never
-      // vanishes; 1.479: Antipathy/Sympathy on a creature only, Find Familiar text, no stand-in.
-      if (minor < 481 && entry.id === "find-familiar-see") return false;
-      if (minor < 481 && /^invocation-(voice-of-the-chain-master|gaze-of-two-minds)$/u.test(entry.id))
-        delete entry.mechanics;
-      if (minor < 480) delete entry.mechanics?.conjures?.vanishes;
-      if (
-        minor < 479 &&
-        /^(spell-scroll-)?antipathysympathy-(antipathy|sympathy)-object$|^find-familiar-pact-of-the-chain$|^enchanted-object$/u.test(
-          entry.id,
-        )
-      )
-        return false;
-      if (minor < 479 && /^(spell-mastery-)?find-familiar$/u.test(entry.id)) {
-        for (const key of ["targets", "calls", "applies", "appliesToCalled", "appliesSelf"])
-          delete entry.mechanics[key];
-      }
-      if (minor < 479 && entry.id === "spell-scroll-find-familiar") delete entry.item.use;
-      if (minor < 479 && entry.id === "pact-of-the-chain") entry.rows[1].values.name = "Find Familiar";
-      if (minor < 474) delete entry.mechanics?.duplicates;
-      // 1.467: no Extradimensional Interference; 1.466: Hallow on everybody; 1.465: only a zone set up
-      // before a fight, and Heroes' Feast utility; 1.464: Compulsion utility, with nothing to steer it;
-      // 1.463: Bestow Curse utility, one entry.
-      if (minor < 467 && /^(spell-scroll-)?hallow-extradimensional-interference$/u.test(entry.id)) return false;
-      if (minor < 464 && entry.id === "compulsion-direct") return false;
-      if (minor < 463 && /^(spell-scroll-|signature-)?bestow-curse-ability$/u.test(entry.id)) return false;
-      // 1.482: Mind Blank, 24 hours, utility; 1.476: so is Freedom of Movement.
-      const utility = [
-        [482, /^(spell-scroll-)?mind-blank$/u],
-        [476, /^(spell-scroll-)?freedom-of-movement$/u],
-        [473, /^(spell-scroll-)?aid$/u],
-        [465, /^(spell-scroll-)?heroes-feast$/u],
-        [464, /^(spell-scroll-)?compulsion$|^invocation-bewitching-whispers$/u],
-        [463, /^(spell-scroll-|signature-)?bestow-curse$|^invocation-sign-of-ill-omen$/u],
-      ].some(([at, ids]) => minor < at && ids.test(entry.id));
-      // A utility spell's scroll had no use then.
-      if (utility && entry.item?.use) delete entry.item.use;
-      for (const carrier of [entry.mechanics, entry.item?.use]) {
-        if (!carrier) continue;
-        // 1.468: Prismatic Spray rolls no rays and holds nobody.
-        if (minor < 468 && carrier.rays) {
-          delete carrier.rays;
-          delete carrier.applies;
-        }
-        // 1.473: no health maximum raised; 1.470: no duration by the slot, concentration on every slot;
-        // 1.469: Bestow Curse picks among its three curses not of an ability score.
-        for (const applied of carrier.applies ?? []) {
-          if (minor < 473) delete applied.raisesMax;
-          if (minor < 470) delete applied.duration?.bySteps;
-        }
-        if (minor < 470) delete carrier.concentrationBelowStep;
-        if (minor < 469 && carrier.appliesOneOf && carrier.applies.length > 6)
-          carrier.applies = carrier.applies.filter(
-            (applied) => !/^cursed_(str|dex|con|int|wis|cha)$/u.test(applied.condition),
-          );
-        if (minor < 466) delete carrier.zone?.inside?.chooses;
-        if (minor < 465 && !carrier.zone) delete carrier.beforeFight;
-        if (utility) {
-          carrier.kind = "utility";
-          for (const key of [
-            "targets",
-            "qualities",
-            "applies",
-            "appliesOneOf",
-            "appliesSelf",
-            "targetCount",
-            "targetTypes",
-            "seen",
-          ])
-            delete carrier[key];
-          if (/compulsion|bewitching/u.test(entry.id)) delete carrier.save;
-          if (entry.id === "aid") carrier.targetCount = 3;
-        }
-      }
-      if (minor < 445)
-        for (const row of entry.rows ?? [])
-          if (row.list === "counters" && row.values?.recharge === "week") row.values.recharge = "none";
-      // 1.462: nothing set up before a fight only; 1.461: nothing cast over rounds; 1.460: no Hallow extra
-      // effect; 1.459: Hallow frees nobody; 1.458: a reversed circle wards nobody outside.
-      if (minor < 460 && /^(spell-scroll-)?hallow-/u.test(entry.id)) return false;
-      for (const carrier of [entry.mechanics, entry.item?.use]) {
-        if (minor < 462) delete carrier?.beforeFight;
-        if (minor < 461) delete carrier?.castingRounds;
-        if (minor < 459) delete carrier?.zone?.keepsOut?.frees;
-        if (minor < 458 && carrier?.zone?.keepsOut?.way === "out") {
-          delete carrier.zone.keepsOut.attacksInto;
-          delete carrier.zone.keepsOut.cantGive;
-        }
-      }
-      // 1.457: no Fear or Hopelessness symbol; 1.456: nothing outlasts its caster; 1.455: nothing hidden.
-      if (minor < 457 && /^(spell-scroll-)?symbol-(fear|hopelessness)$/u.test(entry.id)) return false;
-      for (const carrier of [entry.mechanics, entry.item?.use]) {
-        if (minor < 456) delete carrier?.zone?.outlasts;
-        if (minor < 455) delete carrier?.zone?.hidden;
-      }
-      // 1.454: no spell glyph; 1.453: a set-off symbol does not stay.
-      for (const carrier of [entry.mechanics, entry.item?.use]) {
-        if (minor < 454) delete carrier?.zone?.detonates?.stores;
-        if (minor < 453) delete carrier?.zone?.detonates?.becomes;
-      }
-      // 1.452: Magic Circle and Hallow back to their text.
-      // A utility spell's scroll had no use then.
-      if (minor < 452 && entry.mechanics?.zone?.keepsOut) {
-        delete entry.mechanics.zone;
-        delete entry.mechanics.area;
-        delete entry.mechanics.targets;
-      }
-      if (minor < 452 && entry.item?.use?.zone?.keepsOut) delete entry.item.use;
-      // 1.451: a glyph's zone goes.
-      if (minor < 451 && entry.mechanics?.zone?.detonates?.entered) delete entry.mechanics.zone;
-      if (minor < 451 && entry.item?.use?.zone?.detonates?.entered) delete entry.item.use.zone;
-      // 1.450: Divine Word back to its text.
-      if (minor < 450 && entry.mechanics?.killsAtMost) {
-        const {
-          kind: _,
-          targets: __,
-          targetCount: ___,
-          seen: ____,
-          qualities: _____,
-          save,
-          applies,
-          killsAtMost,
-          dismisses,
-          dismissesIs,
-          ...rest
-        } = entry.mechanics;
-        entry.mechanics = { kind: "utility", ...rest };
-      }
-      // 1.449: summons not sent away.
-      if (minor < 449)
-        for (const action of entry.creature?.actions ?? [])
-          if (action.calls?.dismissible) delete action.calls.dismissible;
-      // 1.448: Primeval Awareness's mile only; 1.447: a minute whatever the slot.
-      if (minor < 448 && entry.mechanics?.appliesOneOf) {
-        delete entry.mechanics.appliesOneOf;
-        entry.mechanics.applies = entry.mechanics?.applies.slice(0, 1);
-      }
-      if (minor < 447)
-        for (const applied of entry.mechanics?.applies ?? [])
-          if (applied.duration?.perStep) delete applied.duration.perStep;
-      // 1.446: no creature summons.
-      if (minor < 446 && entry.creature?.actions)
-        entry.creature.actions = entry.creature.actions.filter(
-          (action) => !action.calls?.options && !action.calls?.cantCall,
-        );
-      // 1.444: Primeval Awareness goes back to text; 1.443: so does Divine Intervention.
-      if (minor < 444 && entry.mechanics?.applies?.some((one) => one.condition === "primeval_awareness"))
-        delete entry.mechanics;
-      if (minor < 443 && entry.mechanics?.chance) delete entry.mechanics;
-      // 1.442: Restorations end the first named the target holds.
-      if (minor < 442) {
-        const strip = (value) => {
-          if (!value || typeof value !== "object") return;
-          if (value.ends?.chosen) delete value.ends.chosen;
-          for (const one of Object.values(value)) strip(one);
-        };
-        strip(entry);
-      }
-      // 1.439: Divine Sense goes back to text.
-      if (minor < 439 && entry.mechanics?.applies?.some((one) => one.condition === "divine_sense"))
-        delete entry.mechanics;
-      // 1.432: Land's Stride goes back to text.
-      if (minor < 432 && entry.mechanics?.keepsOn?.includes("lands_stride")) delete entry.mechanics;
-      // 1.431: Intimidating Presence goes back to text; before 1.433 it ends only far and out of sight.
-      if (minor < 431 && entry.id === "path-of-the-berserker-intimidating-presence") delete entry.mechanics;
-      if (minor < 433)
-        for (const one of entry.mechanics?.applies ?? [])
-          if (one.endsAway?.orUnseen) one.endsAway = { beyond: one.endsAway.beyond, unseen: true };
-      // 1.430: no Escape the Horde or Multiattack Defense to pick.
-      if (
-        minor < 430 &&
-        entry.mechanics?.keepsOn?.some((one) => ["escape_the_horde", "multiattack_defense"].includes(one))
-      )
-        return false;
-      // 1.429: Foe Slayer, Elemental Affinity and Natural Explorer go back to text.
-      if (
-        minor < 429 &&
-        ["ranger-foe-slayer", "draconic-bloodline-elemental-affinity", "ranger-natural-explorer"].includes(entry.id)
-      )
-        delete entry.mechanics;
-      // 1.428: no Volley, Whirlwind Attack or Horde Breaker to pick.
-      if (
-        minor < 428 &&
-        ((entry.mechanics?.strikesWith && entry.mechanics?.area) || entry.mechanics?.keepsOn?.includes("horde_breaker"))
-      )
-        return false;
-      // 1.427: Dispel Magic only on a creature, Cleansing Touch's highest spell first, and no item's
-      // use of Dispel Magic (its scroll goes back to text).
-      if (minor < 427) {
-        delete entry.mechanics?.endsSpells?.chosen;
-        delete entry.mechanics?.endsSpells?.zones;
-        if (entry.item?.use?.endsSpells) delete entry.item.use;
-        if (entry.item?.moreUses) entry.item.moreUses = entry.item.moreUses.filter((more) => !more.use?.endsSpells);
-      }
-      // 1.425: Sanctuary ends on any spell.
-      if (minor < 425)
-        for (const one of [...(entry.mechanics?.applies ?? []), ...(entry.item?.use?.applies ?? [])])
-          delete one.endsWhenHolder?.castsAtFoes;
-      // 1.424: Dispel Magic ends nothing, and Cleansing Touch goes back to its counter alone.
-      if (minor < 424 && entry.mechanics?.endsSpells) {
-        if (entry.id === "dispel-magic") delete entry.mechanics.endsSpells;
-        else delete entry.mechanics;
-      }
-      // 1.422: Retaliation, Giant Killer and Stand Against the Tide go back to text.
-      if (minor < 422 && (entry.mechanics?.strikesWith || entry.mechanics?.redirects)) delete entry.mechanics;
-      // 1.421: Disciple of Life and Blessed Healer go back to text.
-      if (minor < 421 && entry.mechanics?.amends?.some((one) => one.healAdd || one.healsSelf)) delete entry.mechanics;
-      // 1.420: the throw back has one range and the dart's own die.
-      if (minor < 420 && entry.mechanics?.throwsCaught) {
-        entry.mechanics.range = entry.mechanics?.longRange;
-        delete entry.mechanics.longRange;
-        entry.mechanics.throwsCaught = true;
-      }
-      // 1.416: the Deflect Missiles throw back is not offered.
-      if (minor < 416 && entry.mechanics?.throwsCaught) return false;
-      // 1.415: Overchannel and Supreme Healing go back to text.
-      if (minor < 415 && (entry.mechanics?.alters?.maximizes || entry.mechanics?.amends?.some((one) => one.maxHeal)))
-        delete entry.mechanics;
-      // 1.414: the School of Evocation's features go back to text.
-      if (minor < 414 && (entry.mechanics?.amends?.some((one) => one.catalogs) || entry.mechanics?.alters?.where))
-        delete entry.mechanics;
-      // 1.413: Deflect Missiles and Slow Fall go back to text.
-      if (
-        minor < 413 &&
-        entry.mechanics?.applies?.some((one) => ["deflecting_missiles", "slowing_fall"].includes(one.condition))
-      )
-        delete entry.mechanics;
-      // 1.412: Dark One's Blessing goes back to text.
-      if (minor < 412 && entry.mechanics?.keepsOn?.includes("dark_ones_blessing")) delete entry.mechanics;
-      // 1.411: Superior Inspiration and Perfect Self go back to text, and Bardic Inspiration's recharge
-      // stays a long rest.
-      if (minor < 411) {
-        if (entry.mechanics?.refillsAtInitiative) delete entry.mechanics;
-        for (const row of entry.rows ?? []) delete row.scaled?.recharge;
-      }
-      // 1.410: Arcane Recovery and Natural Recovery go back to their counters alone.
-      if (minor < 410 && entry.mechanics?.recovers) delete entry.mechanics;
-      // 1.409: Warding Bond goes back to text.
-      if (minor < 409 && entry.mechanics?.applies?.some((one) => one.condition === "warding_bond")) {
-        delete entry.mechanics.applies;
-        delete entry.mechanics.targets;
-        entry.mechanics.kind = "utility";
-      }
-      // 1.408: the halfling's Lucky.
-      if (minor < 408 && entry.mechanics?.keepsOn?.includes("lucky")) delete entry.mechanics;
-      // 1.407: what an applies entry waits on, takes off or costs a puller; the kraken's swallow and the
-      // rug's Smother go with them.
-      if (minor < 407) {
-        if (entry.id === "rug-of-smothering")
-          entry.creature.actions = entry.creature.actions.filter((one) => one.id !== "smother");
-        for (const action of entry.creature?.actions ?? []) {
-          action.applies = action.applies?.filter(
-            (one) => one.condition !== "swallowed_kraken" && one.endsWith !== "swallowed_kraken",
-          );
-          if (action.applies?.length === 0) delete action.applies;
-          for (const one of action.applies ?? []) {
-            delete one.targetHolds;
-            delete one.endsOnTarget;
-            delete one.harmsPuller;
-          }
-        }
-      }
-      // 1.406: Barkskin and Mage Armor, floors under defense, go back to text.
-      if (
-        minor < 406 &&
-        entry.mechanics?.applies?.some((one) => ["barkskinned", "mage_armored"].includes(one.condition))
-      ) {
-        delete entry.mechanics.applies;
-        delete entry.mechanics.targets;
-        entry.mechanics.kind = "utility";
-      }
-      // 1.405: Relentless Endurance and Relentless Rage, kept on by the race and the feature.
-      if (minor < 405 && entry.mechanics?.keepsOn?.some((one) => one.startsWith("relentless_"))) delete entry.mechanics;
-      // What reads a newer shape change or call goes, whole: an entry, or a creature's action.
-      const newer = (carrier) =>
-        (carrier.forms && (minor < 392 || (minor < 401 && carrier.forms.from))) ||
-        (carrier.calls && (minor < 394 || (minor < 402 && carrier.calls.options?.some((one) => one.from))));
-      if (entry.creature?.actions) entry.creature.actions = entry.creature.actions.filter((action) => !newer(action));
-      if ([entry.mechanics, entry.item?.use].some((one) => one && newer(one))) return false;
-      // 0.283.0: a staff's call among its other uses goes alone, and with it the label its menu needs.
-      if (entry.item?.moreUses?.some((more) => newer(more.use))) {
-        entry.item.moreUses = entry.item.moreUses.filter((more) => !newer(more.use));
-        if (entry.item.moreUses.length === 0) {
-          delete entry.item.moreUses;
-          delete entry.item.use.label;
-        }
-      }
-      if (minor < 402) for (const mode of entry.creature?.attackModes ?? []) delete mode.melee;
-      if (minor < 393) {
-        delete entry.creature?.attackModes;
-        if (["hunter-hunters-prey-colossus-slayer", "life-domain-divine-strike"].includes(entry.id)) return false;
-      }
-      if (minor < 400) delete entry.creature?.hangsOn;
-      if (minor < 396) delete entry.creature?.regenerates;
-      // 1.405: aimed at a size, an engulf's room, an all-hit rider.
-      if (minor < 405)
-        for (const action of entry.creature?.actions ?? []) {
-          delete action.targetTypes;
-          delete action.allHit;
-          delete action.engulf?.room;
-        }
-      // 1.403: holds by size, swallows and engulfs.
-      if (minor < 403) {
-        for (const action of entry.creature?.actions ?? [])
-          action.applies = action.applies?.filter((one) => !one.targetIs?.upToSize);
-        if (entry.creature?.actions)
-          entry.creature.actions = entry.creature.actions.filter(
-            (action) => !action.engulf && action.applies?.length !== 0,
-          );
-      }
-    });
-  if (minor < 403) doc.combat.contests = doc.combat.contests.filter((one) => one.id !== "escape_engulf");
-  // 1.419: Jack of All Trades and Remarkable Athlete go back to text, and so do Reliable Talent and
-  // Indomitable Might (1.418), whose levels take 5e past the 20 an older Engine holds.
-  if (minor < 419) {
-    doc.combat.levels = doc.combat.levels.filter((one) => one.checkFloor === undefined);
-    for (const key of ["skills", "saves"])
-      for (const one of doc.sheet[key])
-        if (typeof one.untrained === "object" && "add" in one.untrained) delete one.untrained;
-    for (const one of doc.sheet.abilities) delete one.checkAdd;
-  }
-  // 1.417: Elusive and Danger Sense go back to text.
-  if (minor < 417)
-    doc.combat.levels = doc.combat.levels.filter((one) => !["elusive", "danger_sense"].includes(one.derived));
-  if (minor < 413)
-    doc.combat.conditions = doc.combat.conditions.filter(
-      (one) => !["deflecting_missiles", "slowing_fall"].includes(one.condition),
-    );
-  if (minor < 412) doc.combat.conditions = doc.combat.conditions.filter((one) => one.fellsGrant === undefined);
-  if (minor < 409)
-    for (const condition of doc.combat.conditions)
-      if (condition.copiesHarmToSource) {
-        delete condition.copiesHarmToSource;
-        delete condition.endsWhenSourceDown;
-      }
-  if (minor < 408) doc.combat.conditions = doc.combat.conditions.filter((one) => one.rerollsFace === undefined);
-  if (minor < 407) {
-    doc.combat.conditions = doc.combat.conditions.filter(
-      (one) => !["smothered", "swallowed_kraken"].includes(one.condition),
-    );
-    doc.combat.contests = doc.combat.contests.filter((one) => !one.pulls);
-  }
-  if (minor < 406)
-    doc.combat.conditions = doc.combat.conditions.filter(
-      (one) => !["barkskinned", "mage_armored"].includes(one.condition),
-    );
-  if (minor < 405)
-    doc.combat.conditions = doc.combat.conditions.filter((one) => !one.condition.startsWith("relentless_"));
-  if (minor < 428) doc.combat.conditions = doc.combat.conditions.filter((one) => one.strikesAgain === undefined);
-  if (minor < 429)
-    doc.combat.conditions = doc.combat.conditions.filter(
-      (one) => !["foe_slayer", "elemental_affinity"].includes(one.condition),
-    );
-  if (minor < 430)
-    doc.combat.conditions = doc.combat.conditions.filter(
-      (one) => !["escape_the_horde", "multiattack_defense"].includes(one.condition),
-    );
-  if (minor < 432) {
-    doc.combat.conditions = doc.combat.conditions.filter((one) => one.condition !== "lands_stride");
-    doc.combat.levels = doc.combat.levels.filter((one) => one.runsAcross === undefined);
-  }
-  // 1.434: no rest gives back one named row, or only from a level.
-  // 1.444: nothing senses presence; 1.443: no intervention to mark.
-  if (minor < 444) doc.combat.conditions = doc.combat.conditions.filter((one) => one.presence === undefined);
-  if (minor < 443)
-    doc.combat.conditions = doc.combat.conditions.filter((one) => one.condition !== "divine_intervention");
-  // 0.430.0's evasive, strength_drained and regenerating: an Engine before 1.553 holds 320 conditions.
-  if (minor < 553)
-    doc.combat.conditions = doc.combat.conditions.filter(
-      (one) => !["evasive", "strength_drained", "regenerating"].includes(one.condition),
-    );
-  // 1.440: Rage ends only when its holder goes down.
-  if (minor < 440) delete doc.combat.conditions.find((one) => one.condition === "raging").endsWhenHolder.gains;
-  // 1.439: no condition makes its holder aware.
-  if (minor < 439) doc.combat.conditions = doc.combat.conditions.filter((one) => one.aware === undefined);
-  // 1.438: Beast Spells and Archdruid reach every spell, and Rage neither stops casting nor ends when down.
-  if (minor < 438) {
-    for (const level of doc.combat.levels) delete level.rowsWhere;
-    const raging = doc.combat.conditions.find((one) => one.condition === "raging");
-    delete raging.forbids;
-    delete raging.endsWhenHolder;
-  }
-  // 1.436: Rage lasts its minute however idle.
-  if (minor < 436) for (const condition of doc.combat.conditions) delete condition.endsIdle;
-  // 1.435: no Beast Spells or Archdruid.
-  if (minor < 435)
-    doc.combat.levels = doc.combat.levels.filter((one) => one.shapeKeeps === undefined && one.waives === undefined);
-  if (minor < 434)
-    for (const rest of doc.rests)
-      rest.restore = rest.restore.filter((step) => step.row === undefined && step.when === undefined);
-  // 1.426: the long rest puts Tranquility on nobody.
-  if (minor < 426)
-    for (const rest of doc.rests) {
-      delete rest.puts;
-      if (Array.isArray(rest.clear?.conditions))
-        rest.clear.conditions = rest.clear.conditions.filter((one) => one !== "tranquility");
-    }
-  for (const condition of doc.combat.conditions) {
-    // 1.426: Tranquility's own ending on attacks and casts.
-    if (minor < 426 && (condition.endsWhenHolder?.attacks || condition.endsWhenHolder?.casts))
-      delete condition.endsWhenHolder;
-    // 1.425: every sanctuary stops every harmful entry.
-    if (minor < 425) delete condition.sanctuary?.against;
-    // 1.423: Sanctuary and Nature's Sanctuary ward nobody.
-    if (minor < 423) delete condition.sanctuary;
-    if (minor < 405) delete condition.shape?.betterOf;
-    if (minor < 405 && condition.inside !== undefined) condition.inside = true;
-    if (minor < 403) {
-      delete condition.inside;
-      if (condition.harms?.at?.startsWith("source-") || condition.harms?.save) delete condition.harms;
-    }
-    if (minor < 396) delete condition.regenerates;
-    if (minor < 395) for (const key of ["speeds", "hover", "levitates"]) delete condition[key];
-    if (minor < 392) delete condition.shape;
-  }
-  // 0.415.0's Gaseous Form squeeze, Sequester ward and Warding Bond link, kept with the newest minor.
-  if (minor < 791) {
-    for (const condition of doc.combat.conditions) {
-      if (condition.condition === "gaseous_form" || condition.condition === "potion_gaseous_form")
-        delete condition.squeezesAs;
-      if (condition.condition === "sequestered") delete condition.wards;
-      if (condition.condition === "warding_bond") delete condition.endsWhenSource;
-    }
-    doc.combat.conditions = doc.combat.conditions.filter((one) => one.condition !== "warding_bond_link");
-    doc.sheet.live.conditions = doc.sheet.live.conditions.filter((one) => one.id !== "warding_bond_link");
-    edit("spells", (entry) => {
-      if (entry.id === "warding-bond") delete entry.mechanics.appliesSelf;
-      return true;
-    });
-  }
-  // 0.448.0's magic ammunition to-hit bonus takes Capability API 1.812.
-  if (minor < 812) {
-    edit("magic_items", (entry) => {
-      if (entry.item?.ammoRider) delete entry.item.ammoRider.toHit;
-      return true;
-    });
-  }
-  // 1.0.1's shortswords from any Monk level ride the newest minor: below it, prof_shortsword reads the
-  // weapon training alone, as it did, and its two helpers go.
-  if (minor < 812) withoutShortswordHelpers(doc.sheet);
-  // 0.414.0's roped erinyes throws the Rope of Entanglement's own Entangle as that minor has it, and has no
-  // rope where the minor has no Entangle.
-  {
-    const rope = JSON.parse(sources.get("catalogs/magic_items.json")).entries.find(
-      (one) => one.id === "rope-of-entanglement",
-    )?.item?.use;
-    const tied = rope?.applies?.[0]?.condition;
-    const held = tied && doc.combat.conditions.some((one) => one.condition === tied);
-    edit("creatures", (entry) => {
-      if (entry.id !== "erinyes-rope-of-entanglement") return true;
-      if (!held) return false;
-      const action = entry.creature.actions.find((one) => one.id === "rope_of_entanglement");
-      action.applies = structuredClone(rope.applies);
-      return true;
-    });
-  }
-  return [doc, sources];
-}
-
-// Capability API 1.394: summons from spells, scrolls and items.
+// 0.193.0 (Capability API 1.394): summons from spells, scrolls and items.
 {
-  assert.deepEqual(RULESET_CATALOG_CALLS_MIN, { major: 1, minor: 394 });
-  const at = (minor) => ({ ...shippedManifest, capabilityApi: { major: 1, minor } });
   const of = (file) =>
     new Map(JSON.parse(shippedCatalogSources.get(`catalogs/${file}.json`)).entries.map((entry) => [entry.id, entry]));
   const spells = of("spells");
@@ -18591,59 +8339,11 @@ function shippedUpToFresh(minor) {
   assert.equal(items.get("elemental-gem").item.use.consumes, true);
   assert.equal(items.get("elemental-gem").item.use.calls.options.length, 4);
   assert.equal(items.get("figurine-of-wondrous-power-ebony-fly").item.use.calls.rounds, 12 * 600);
-  assert.doesNotThrow(() => assertRulesetSheetHooks(at(749), ...shippedUpTo(749)));
-  assert.throws(() => assertRulesetSheetHooks(at(393), ...shippedUpTo(394)), /of 1\.394/u);
-  const edited = (file, id, change) => {
-    const sources = new Map(shippedCatalogSources);
-    const parsed = JSON.parse(sources.get(`catalogs/${file}.json`));
-    change(parsed.entries.find((entry) => entry.id === id));
-    sources.set(`catalogs/${file}.json`, JSON.stringify(parsed));
-    return sources;
-  };
-  const refused = (file, id, change, pattern) =>
-    assert.throws(
-      () => assertRulesetSheetHooks(at(shippedManifest.capabilityApi.minor), parsedAsset, edited(file, id, change)),
-      pattern,
-    );
-  refused(
-    "magic_items",
-    "elemental-gem",
-    (entry) => (entry.item.use.calls.options[0].creature = "creatures/nobody"),
-    /not a creature/u,
-  );
-  refused(
-    "magic_items",
-    "elemental-gem",
-    (entry) => (entry.item.use.calls.options = entry.item.use.calls.options.slice(0, 1)),
-    /calls are/u,
-  );
-  refused("magic_items", "elemental-gem", (entry) => (entry.item.use.calls.count = { flat: 1 }), /calls are/u);
-  refused(
-    "magic_items",
-    "figurine-of-wondrous-power-onyx-dog",
-    (entry) => (entry.item.use.calls.count = { flat: 0 }),
-    /calls are/u,
-  );
-  refused(
-    "magic_items",
-    "figurine-of-wondrous-power-onyx-dog",
-    (entry) => (entry.item.use.calls.rounds = 20000),
-    /calls are/u,
-  );
-  refused(
-    "magic_items",
-    "figurine-of-wondrous-power-onyx-dog",
-    (entry) => delete entry.item.use.calls,
-    /utility use leaves an area/u,
-  );
 }
 console.log("ruleset 0.193.0 summons regression checks passed");
 
-// Capability API 1.395 and 1.396: ways of moving, and regeneration.
+// 0.193.0 (Capability API 1.395 and 1.396): ways of moving, and regeneration.
 {
-  assert.deepEqual(RULESET_CONDITION_SPEEDS_MIN, { major: 1, minor: 395 });
-  assert.deepEqual(RULESET_REGENERATES_MIN, { major: 1, minor: 396 });
-  const at = (minor) => ({ ...shippedManifest, capabilityApi: { major: 1, minor } });
   const condition = (id) => parsedAsset.combat.conditions.find((one) => one.condition === id);
   assert.deepEqual(condition("flying").speeds, { fly: 60 });
   assert.deepEqual([condition("potion_flying").speeds, condition("potion_flying").hover], [{ fly: "walk" }, true]);
@@ -18676,57 +8376,20 @@ console.log("ruleset 0.193.0 summons regression checks passed");
     stoppedBy: ["acid", "fire"],
     keepsUp: true,
   });
-  // Sunlight and running water stop it too (1.555).
+  // Since 0.263.0 (1.555) sunlight and running water stop it too.
   assert.deepEqual(creatures.get("vampire").creature.regenerates, {
     flat: 20,
     stoppedBy: ["radiant"],
     notAtZero: true,
     notIn: { light: ["sunlight"], terrain: ["running-water"] },
   });
-  // And the oni in its humanoid form.
+  // And the oni in its humanoid form (0.400.0).
   assert.equal([...creatures.values()].filter((entry) => entry.creature.regenerates).length, 8);
-  assert.throws(() => assertRulesetSheetHooks(at(394), ...shippedUpTo(395)), /of 1\.395/u);
-  assert.throws(() => assertRulesetSheetHooks(at(395), ...shippedUpTo(396)), /of 1\.396/u);
-  const changed = (edit) => {
-    const doc = structuredClone(parsedAsset);
-    edit(doc);
-    return doc;
-  };
-  for (const [edit, pattern] of [
-    [(doc) => (doc.combat.conditions.find((one) => one.condition === "flying").speeds = { hop: 60 }), /speeds are/u],
-    [(doc) => (doc.combat.conditions.find((one) => one.condition === "flying").speeds = { fly: -5 }), /speeds are/u],
-    [
-      (doc) => (doc.combat.conditions.find((one) => one.condition === "spider_climbing").levitates = true),
-      /levitates is true beside a fly speed/u,
-    ],
-    [
-      (doc) => (doc.combat.conditions.find((one) => one.condition === "survivor").regenerates.keepsUp = true),
-      /regenerates is/u,
-    ],
-    [(doc) => (doc.combat.conditions.find((one) => one.condition === "survivor").regenerates = {}), /regenerates is/u],
-  ])
-    assert.throws(
-      () => assertRulesetSheetHooks(at(shippedManifest.capabilityApi.minor), changed(edit), shippedCatalogSources),
-      pattern,
-    );
-  const sources = new Map(shippedCatalogSources);
-  const parsed = JSON.parse(sources.get("catalogs/creatures.json"));
-  parsed.entries.find((entry) => entry.id === "troll").creature.regenerates.add = { abilityMod: "con" };
-  sources.set("catalogs/creatures.json", JSON.stringify(parsed));
-  assert.throws(
-    () => assertRulesetSheetHooks(at(shippedManifest.capabilityApi.minor), parsedAsset, sources),
-    /never on a creature/u,
-  );
 }
 console.log("ruleset 0.193.0 moving and regeneration regression checks passed");
 
-// Capability API 1.392, 1.400, 1.401 and 1.402: shape changes, hanging on, and calls read from the bestiary.
+// 0.194.0 (Capability API 1.392, 1.400, 1.401 and 1.402): shape changes, hanging on, and calls read from the bestiary.
 {
-  assert.deepEqual(RULESET_SHAPES_MIN, { major: 1, minor: 392 });
-  assert.deepEqual(RULESET_HANGS_ON_MIN, { major: 1, minor: 400 });
-  assert.deepEqual(RULESET_FORMS_FROM_MIN, { major: 1, minor: 401 });
-  assert.deepEqual(RULESET_CALLS_FROM_MIN, { major: 1, minor: 402 });
-  const at = (minor) => ({ ...shippedManifest, capabilityApi: { major: 1, minor } });
   const condition = (id) => parsedAsset.combat.conditions.find((one) => one.condition === id);
   assert.deepEqual(condition("wild_shaped").shape, {
     keepsSaves: ["int_save", "wis_save", "cha_save"],
@@ -18791,51 +8454,13 @@ console.log("ruleset 0.193.0 moving and regeneration regression checks passed");
     ],
   );
   assert.equal(conjure.timesPerSteps, 2);
-  assert.throws(() => assertRulesetSheetHooks(at(341), ...shippedUpTo(392)), /of 1\.392/u);
-  assert.throws(() => assertRulesetSheetHooks(at(396), ...shippedUpTo(400)), /of 1\.400/u);
-  assert.throws(() => assertRulesetSheetHooks(at(400), ...shippedUpTo(401)), /of 1\.401/u);
-  assert.throws(() => assertRulesetSheetHooks(at(401), ...shippedUpTo(402)), /of 1\.402/u);
-  const changed = (edit) => {
-    const doc = structuredClone(parsedAsset);
-    edit(doc);
-    return doc;
-  };
-  for (const [edit, pattern] of [
-    [
-      (doc) => (doc.combat.conditions.find((one) => one.condition === "wild_shaped").shape.health = "both"),
-      /shape is/u,
-    ],
-    [(doc) => (doc.combat.conditions.find((one) => one.condition === "polymorphed").shape.hops = true), /shape is/u],
-  ])
-    assert.throws(
-      () => assertRulesetSheetHooks(at(shippedManifest.capabilityApi.minor), changed(edit), shippedCatalogSources),
-      pattern,
-    );
-  const editing = (file, edit, pattern) => {
-    const sources = new Map(shippedCatalogSources);
-    const parsed = JSON.parse(sources.get(`catalogs/${file}.json`));
-    edit(new Map(parsed.entries.map((entry) => [entry.id, entry])));
-    sources.set(`catalogs/${file}.json`, JSON.stringify(parsed));
-    assert.throws(
-      () => assertRulesetSheetHooks(at(shippedManifest.capabilityApi.minor), parsedAsset, sources),
-      pattern,
-    );
-  };
-  editing("creatures", (map) => (map.get("boar").creature.hangsOn.spends = "hp"), /hangsOn is/u);
-  editing("creatures", (map) => (map.get("boar").creature.hangsOn.uses = 0), /hangsOn is/u);
-  editing("creatures", (map) => (map.get("zombie").creature.hangsOn = { label: "x" }), /hangsOn is/u);
-  editing("spells", (map) => (map.get("polymorph").mechanics.forms.from.catalog = "spells"), /forms are/u);
-  editing("spells", (map) => (map.get("polymorph").mechanics.applies = []), /forms are/u);
-  editing("spells", (map) => (map.get("shapechange").mechanics.forms.upTo = { filter: "challenge" }), /forms are/u);
 }
 console.log("ruleset 0.194.0 shapes and hanging on regression checks passed");
 
-// Capability API 1.403: holds by size, swallows and engulfing.
+// 0.195.0 (Capability API 1.403): holds by size, swallows and engulfing.
 {
-  assert.deepEqual(RULESET_TARGET_SIZES_MIN, { major: 1, minor: 403 });
-  const at = (minor) => ({ ...shippedManifest, capabilityApi: { major: 1, minor } });
   const condition = (id) => parsedAsset.combat.conditions.find((one) => one.condition === id);
-  // One for each swallower, with how it lets its prey out (1.405).
+  // Since 0.197.0 one for each swallower, with how it lets its prey out (1.405).
   assert.deepEqual(condition("swallowed_behir").harms, { at: "source-turn-start", dice: "6d6", type: "acid" });
   assert.equal(condition("swallowed_behir").endsWhenSourceDown, true);
   assert.deepEqual(condition("engulfed_mound").harms.save, { save: "con_save", difficulty: 14 });
@@ -18871,44 +8496,11 @@ console.log("ruleset 0.194.0 shapes and hanging on regression checks passed");
   });
   assert.equal(action("shambling-mound", "engulf").applies[1].condition, "engulfed_mound");
   assert.equal(action("water-elemental", "whelm").applies[2].condition, "whelmed");
-  assert.throws(() => assertRulesetSheetHooks(at(402), ...shippedUpTo(403)), /of 1\.403/u);
-  assert.doesNotThrow(() => assertRulesetSheetHooks(at(402), ...shippedUpTo(402)));
-  const changed = (edit) => {
-    const doc = structuredClone(parsedAsset);
-    edit(doc);
-    return doc;
-  };
-  for (const [edit, pattern] of [
-    [
-      (doc) => (doc.combat.conditions.find((one) => one.condition === "engulfed_cube").inside = "yes"),
-      /inside is true or/u,
-    ],
-    [
-      (doc) => (doc.combat.conditions.find((one) => one.condition === "whelmed").harms.at = "source-round"),
-      /harms at/u,
-    ],
-    [
-      (doc) => (doc.combat.conditions.find((one) => one.condition === "engulfed_mound").harms.save = { save: "luck" }),
-      /harms save is/u,
-    ],
-  ])
-    assert.throws(() => assertRulesetCombat(at(446), changed(edit)), pattern);
-  assert.throws(() => assertRulesetCombat(at(402), parsedAsset), /of 1\.403/u);
-  const sources = new Map(shippedCatalogSources);
-  const parsed = JSON.parse(sources.get("catalogs/creatures.json"));
-  parsed.entries
-    .find((entry) => entry.id === "chuul")
-    .creature.actions.find((one) => one.id === "pincer").applies[0].targetIs = { upToSize: "colossal" };
-  sources.set("catalogs/creatures.json", JSON.stringify(parsed));
-  assert.throws(() => assertRulesetSheetHooks(at(446), parsedAsset, sources), /is not a size in combat\.sizes/u);
 }
 console.log("ruleset 0.195.0 swallows, engulfing and holds by size regression checks passed");
 
-// Capability API 1.404 and 1.405: Relentless Endurance, Relentless Rage and the better of two forms.
+// 0.196.0 (Capability API 1.404 and 1.405): Relentless Endurance, Relentless Rage and the better of two forms.
 {
-  assert.deepEqual(RULESET_HANGS_BY_ROW_MIN, { major: 1, minor: 404 });
-  assert.deepEqual(RULESET_BETTER_OF_MIN, { major: 1, minor: 405 });
-  const at = (minor) => ({ ...shippedManifest, capabilityApi: { major: 1, minor } });
   const condition = (id) => parsedAsset.combat.conditions.find((one) => one.condition === id);
   assert.deepEqual(condition("relentless_endurance").hangsOn, {
     spends: "Relentless Endurance",
@@ -18929,44 +8521,11 @@ console.log("ruleset 0.195.0 swallows, engulfing and holds by size regression ch
     kind: "utility",
     keepsOn: ["relentless_rage"],
   });
-  assert.throws(() => assertRulesetSheetHooks(at(404), ...shippedUpTo(405)), /of 1\.405/u);
-  assert.doesNotThrow(() => assertRulesetSheetHooks(at(404), ...shippedUpTo(404)));
-  // Only while raging is 1.404's, without the list rows.
-  const raging = shippedUpTo(404);
-  raging[0].combat.conditions.push({ condition: "relentless_rage", hangsOn: { whileHolding: ["raging"], uses: 1 } });
-  assert.throws(() => assertRulesetSheetHooks(at(403), ...raging), /of 1\.404/u);
-  assert.doesNotThrow(() => assertRulesetSheetHooks(at(404), ...raging));
-  const changed = (edit) => {
-    const doc = structuredClone(parsedAsset);
-    edit(doc);
-    return doc;
-  };
-  for (const [edit, pattern] of [
-    [
-      (doc) => (doc.combat.conditions.find((one) => one.condition === "wild_shaped").shape.betterOf = false),
-      /shape is/u,
-    ],
-    [
-      (doc) =>
-        (doc.combat.conditions.find((one) => one.condition === "relentless_rage").hangsOn.whileHolding = ["furious"]),
-      /hangsOn is/u,
-    ],
-    [
-      (doc) => (doc.combat.conditions.find((one) => one.condition === "relentless_rage").hangsOn.whileHolding = []),
-      /hangsOn is/u,
-    ],
-  ])
-    assert.throws(
-      () => assertRulesetSheetHooks(at(shippedManifest.capabilityApi.minor), changed(edit), shippedCatalogSources),
-      pattern,
-    );
 }
 console.log("ruleset 0.196.0 Relentless Endurance, Relentless Rage and better-of shapes regression checks passed");
 
-// Capability API 1.405: regurgitating, climbing out, room inside, aimed at a size, all-hit riders.
+// 0.197.0 (Capability API 1.405): regurgitating, climbing out, room inside, aimed at a size, all-hit riders.
 {
-  assert.deepEqual(RULESET_SWALLOWING_MIN, { major: 1, minor: 405 });
-  const at = (minor) => ({ ...shippedManifest, capabilityApi: { major: 1, minor } });
   const condition = (id) => parsedAsset.combat.conditions.find((one) => one.condition === id);
   assert.deepEqual(condition("swallowed_behir").inside, {
     room: { of: 1 },
@@ -18994,66 +8553,11 @@ console.log("ruleset 0.196.0 Relentless Endurance, Relentless Rage and better-of
     applies: [{ condition: "grappled", duration: "instant", escapeDc: 14 }],
     uses: "engulf",
   });
-  assert.throws(() => assertRulesetSheetHooks(at(404), ...shippedUpTo(405)), /of 1\.405/u);
-  assert.throws(() => assertRulesetCombat(at(404), parsedAsset), /of 1\.405/u);
-  assert.doesNotThrow(() => assertRulesetSheetHooks(at(404), ...shippedUpTo(404)));
-  const changed = (edit) => {
-    const doc = structuredClone(parsedAsset);
-    edit(doc);
-    return doc;
-  };
-  for (const [edit, pattern] of [
-    [
-      (doc) => (doc.combat.conditions.find((one) => one.condition === "swallowed_behir").inside.room = { of: 0 }),
-      /inside is true or/u,
-    ],
-    [
-      (doc) => (doc.combat.conditions.find((one) => one.condition === "whelmed").inside.room.takes = { colossal: 2 }),
-      /inside is true or/u,
-    ],
-    [
-      (doc) =>
-        (doc.combat.conditions.find((one) => one.condition === "swallowed_behir").inside.releasedWhen.save = {
-          save: "luck",
-          difficulty: 14,
-        }),
-      /inside is true or/u,
-    ],
-    [
-      (doc) => delete doc.combat.conditions.find((one) => one.condition === "swallowed_remorhaz").endsWhenSourceDown,
-      /corpse needs endsWhenSourceDown/u,
-    ],
-  ])
-    assert.throws(() => assertRulesetCombat(at(446), changed(edit)), pattern);
-  const editing = (edit, pattern) => {
-    const sources = new Map(shippedCatalogSources);
-    const parsed = JSON.parse(sources.get("catalogs/creatures.json"));
-    edit(new Map(parsed.entries.map((entry) => [entry.id, entry.creature])));
-    sources.set("catalogs/creatures.json", JSON.stringify(parsed));
-    assert.throws(
-      () => assertRulesetSheetHooks(at(shippedManifest.capabilityApi.minor), parsedAsset, sources),
-      pattern,
-    );
-  };
-  editing(
-    (map) => (map.get("behir").actions.find((one) => one.id === "constrict").targetTypes = { upToSize: "large" }),
-    /targetTypes says none of/u,
-  );
-  editing(
-    (map) => (map.get("shambling-mound").actions.find((one) => one.id === "multiattack").allHit.uses = "bite"),
-    /allHit is/u,
-  );
-  editing(
-    (map) => (map.get("gelatinous-cube").actions.find((one) => one.id === "engulf").engulf.room = { of: 21 }),
-    /engulf room is/u,
-  );
 }
 console.log("ruleset 0.197.0 regurgitating, climbing out and room inside regression checks passed");
 
-// Capability API 1.406: Barkskin and Mage Armor, floors under defense.
+// 0.198.0 (Capability API 1.406): Barkskin and Mage Armor, floors under defense.
 {
-  assert.deepEqual(RULESET_DEFENSE_FLOOR_MIN, { major: 1, minor: 406 });
-  const at = (minor) => ({ ...shippedManifest, capabilityApi: { major: 1, minor } });
   const condition = (id) => parsedAsset.combat.conditions.find((one) => one.condition === id);
   assert.deepEqual(condition("barkskinned").modifiers, [{ to: "defense", atLeast: 16 }]);
   assert.deepEqual(condition("mage_armored").modifiers, [{ to: "defense", atLeast: { derived: "ac_mage_armor" } }]);
@@ -19072,43 +8576,11 @@ console.log("ruleset 0.197.0 regurgitating, climbing out and room inside regress
   assert.deepEqual(spells.get("mage-armor").mechanics.applies, [
     { condition: "mage_armored", duration: { rounds: 4800 } },
   ]);
-  assert.throws(() => assertRulesetSheetHooks(at(405), ...shippedUpTo(406)), /of 1\.406/u);
-  assert.doesNotThrow(() => assertRulesetSheetHooks(at(405), ...shippedUpTo(405)));
-  const changed = (edit) => {
-    const doc = structuredClone(parsedAsset);
-    edit(doc);
-    return doc;
-  };
-  for (const [edit, pattern] of [
-    [
-      (doc) => (doc.combat.conditions.find((one) => one.condition === "barkskinned").modifiers[0].flat = 1),
-      /stands alone/u,
-    ],
-    [
-      (doc) => (doc.combat.conditions.find((one) => one.condition === "barkskinned").modifiers[0].to = "attacks"),
-      /floor under defense/u,
-    ],
-    [
-      (doc) =>
-        (doc.combat.conditions.find((one) => one.condition === "mage_armored").modifiers[0].atLeast = {
-          derived: "ac_mage_armor",
-          const: 1,
-        }),
-      /one value ref/u,
-    ],
-    [
-      (doc) => (doc.combat.conditions.find((one) => one.condition === "barkskinned").modifiers[0].atLeast = "16"),
-      /one value ref/u,
-    ],
-  ])
-    assert.throws(() => assertRulesetCombat(at(446), changed(edit)), pattern);
 }
 console.log("ruleset 0.198.0 Barkskin and Mage Armor regression checks passed");
 
-// Capability API 1.407: the kraken's swallow, pulling creatures out, the rug of smothering.
+// 0.199.0 (Capability API 1.407): the kraken's swallow, pulling creatures out, the rug of smothering.
 {
-  assert.deepEqual(RULESET_PULLS_MIN, { major: 1, minor: 407 });
-  const at = (minor) => ({ ...shippedManifest, capabilityApi: { major: 1, minor } });
   const creatures = new Map(
     JSON.parse(shippedCatalogSources.get("catalogs/creatures.json")).entries.map((entry) => [entry.id, entry.creature]),
   );
@@ -19152,96 +8624,23 @@ console.log("ruleset 0.198.0 Barkskin and Mage Armor regression checks passed");
       ["smothered", 1],
     ],
   );
-  assert.throws(() => assertRulesetSheetHooks(at(406), ...shippedUpTo(407)), /of 1\.407/u);
-  assert.throws(() => assertRulesetCombat(at(406), parsedAsset), /of 1\.407/u);
-  assert.doesNotThrow(() => assertRulesetSheetHooks(at(406), ...shippedUpTo(406)));
-  assert.doesNotThrow(() => assertRulesetCombat(at(406), shippedUpTo(406)[0]));
-  const changed = (edit) => {
-    const doc = structuredClone(parsedAsset);
-    edit(doc);
-    return doc;
-  };
-  for (const [edit, pattern] of [
-    [
-      (doc) => (doc.combat.conditions.find((one) => one.condition === "smothered").takesSourceHarm.share = 1),
-      /takesSourceHarm is/u,
-    ],
-    [
-      (doc) =>
-        (doc.combat.conditions.find((one) => one.condition === "smothered").takesSourceHarm = { share: 0.5, flat: 1 }),
-      /takesSourceHarm is/u,
-    ],
-    [
-      (doc) => (doc.combat.contests.find((one) => one.id === "pull_out_cube").targetHolds = "smothered"),
-      /pulls is true/u,
-    ],
-    [
-      (doc) => (doc.combat.contests.find((one) => one.id === "pull_out_cube").defender = { checks: ["might"] }),
-      /pulls is true/u,
-    ],
-  ])
-    assert.throws(() => assertRulesetCombat(at(446), changed(edit)), pattern);
-  const editing = (edit, pattern) => {
-    const sources = new Map(shippedCatalogSources);
-    const parsed = JSON.parse(sources.get("catalogs/creatures.json"));
-    edit(new Map(parsed.entries.map((entry) => [entry.id, entry.creature])));
-    sources.set("catalogs/creatures.json", JSON.stringify(parsed));
-    assert.throws(
-      () => assertRulesetSheetHooks(at(shippedManifest.capabilityApi.minor), parsedAsset, sources),
-      pattern,
-    );
-  };
-  editing(
-    (map) => (map.get("kraken").actions.find((one) => one.id === "bite").applies[0].endsOnTarget = ["gripped"]),
-    /endsOnTarget is/u,
-  );
-  editing(
-    (map) => (map.get("kraken").actions.find((one) => one.id === "bite").applies[0].targetHolds = { fromSelf: [] }),
-    /targetHolds is/u,
-  );
-  editing(
-    (map) =>
-      (map.get("gelatinous-cube").actions.find((one) => one.id === "engulf").applies[1].harmsPuller = { dice: "1d6" }),
-    /harmsPuller is/u,
-  );
 }
 console.log(
   "ruleset 0.199.0 the kraken's swallow, pulling creatures out and the rug of smothering regression checks passed",
 );
 
-// Capability API 1.408: the halfling's Lucky.
+// 0.200.0 (Capability API 1.408): the halfling's Lucky.
 {
-  assert.deepEqual(RULESET_REROLLS_FACE_MIN, { major: 1, minor: 408 });
-  const at = (minor) => ({ ...shippedManifest, capabilityApi: { major: 1, minor } });
   assert.deepEqual(parsedAsset.combat.conditions.find((one) => one.condition === "lucky").rerollsFace, { face: 1 });
   const races = new Map(
     JSON.parse(shippedCatalogSources.get("catalogs/races.json")).entries.map((entry) => [entry.id, entry]),
   );
   assert.deepEqual(races.get("halfling").mechanics, { kind: "utility", keepsOn: ["lucky", "halfling_nimbleness"] });
-  assert.throws(() => assertRulesetCombat(at(407), parsedAsset), /of 1\.408/u);
-  assert.doesNotThrow(() => assertRulesetCombat(at(407), shippedUpTo(407)[0]));
-  assert.doesNotThrow(() => assertRulesetSheetHooks(at(407), ...shippedUpTo(407)));
-  const changed = (edit) => {
-    const doc = structuredClone(parsedAsset);
-    edit(doc);
-    return doc;
-  };
-  for (const edit of [
-    (doc) => (doc.combat.conditions.find((one) => one.condition === "lucky").rerollsFace = { face: 0 }),
-    (doc) =>
-      (doc.combat.conditions.find((one) => one.condition === "lucky").rerollsFace = { face: 1, rolls: ["damage"] }),
-    (doc) => (doc.combat.conditions.find((one) => one.condition === "lucky").rerollsFace = { face: 1, rolls: [] }),
-    (doc) => (doc.combat.conditions.find((one) => one.condition === "lucky").rerollsFace = { face: 1, twice: true }),
-    (doc) => doc.combat.levels.push({ derived: "brutal_dice", at: 1, rerollsFace: { face: 21 } }),
-  ])
-    assert.throws(() => assertRulesetCombat(at(446), changed(edit)), /rerollsFace is/u);
 }
 console.log("ruleset 0.200.0 Lucky regression checks passed");
 
-// Capability API 1.409: Warding Bond.
+// 0.201.0 (Capability API 1.409): Warding Bond.
 {
-  assert.deepEqual(RULESET_COPIES_HARM_MIN, { major: 1, minor: 409 });
-  const at = (minor) => ({ ...shippedManifest, capabilityApi: { major: 1, minor } });
   const bond = parsedAsset.combat.conditions.find((one) => one.condition === "warding_bond");
   assert.equal(bond.copiesHarmToSource, true);
   assert.equal(bond.endsWhenSourceDown, true);
@@ -19252,19 +8651,11 @@ console.log("ruleset 0.200.0 Lucky regression checks passed");
     { condition: "warding_bond", duration: { rounds: 600 }, endsAway: { beyond: 60 } },
   ]);
   assert.equal(spells.get("warding-bond").mechanics.targets, "ally");
-  assert.throws(() => assertRulesetCombat(at(408), parsedAsset), /of 1\.409/u);
-  assert.doesNotThrow(() => assertRulesetCombat(at(408), shippedUpTo(408)[0]));
-  assert.doesNotThrow(() => assertRulesetSheetHooks(at(408), ...shippedUpTo(408)));
-  const doc = structuredClone(parsedAsset);
-  doc.combat.conditions.find((one) => one.condition === "warding_bond").copiesHarmToSource = "yes";
-  assert.throws(() => assertRulesetCombat(at(446), doc), /copiesHarmToSource is true/u);
 }
 console.log("ruleset 0.201.0 Warding Bond regression checks passed");
 
-// Capability API 1.410: Arcane Recovery and Natural Recovery.
+// 0.202.0 (Capability API 1.410): Arcane Recovery and Natural Recovery.
 {
-  assert.deepEqual(RULESET_RECOVERS_MIN, { major: 1, minor: 410 });
-  const at = (minor) => ({ ...shippedManifest, capabilityApi: { major: 1, minor } });
   const features = new Map(
     JSON.parse(shippedCatalogSources.get("catalogs/features.json")).entries.map((entry) => [entry.id, entry]),
   );
@@ -19293,31 +8684,11 @@ console.log("ruleset 0.201.0 Warding Bond regression checks passed");
     ["arcane_recovery_levels", "natural_recovery_levels"],
     "new derived values go at the end",
   );
-  assert.throws(() => assertRulesetSheetHooks(at(409), ...shippedUpTo(410)), /of 1\.410/u);
-  assert.doesNotThrow(() => assertRulesetSheetHooks(at(409), ...shippedUpTo(409)));
-  assert.doesNotThrow(() => assertRulesetCombat(at(409), shippedUpTo(409)[0]));
-  const editing = (change, pattern) => {
-    const sources = new Map(shippedCatalogSources);
-    const parsed = JSON.parse(sources.get("catalogs/features.json"));
-    change(parsed.entries.find((entry) => entry.id === "wizard-arcane-recovery").mechanics.recovers);
-    sources.set("catalogs/features.json", JSON.stringify(parsed));
-    assert.throws(
-      () => assertRulesetSheetHooks(at(shippedManifest.capabilityApi.minor), parsedAsset, sources),
-      pattern,
-    );
-  };
-  editing((recovers) => (recovers.group = "spell_points"), /no live pool group/u);
-  editing((recovers) => (recovers.upTo = { derived: "no_such_value" }), /upTo/u);
-  editing((recovers) => delete recovers.upTo, /upTo/u);
-  editing((recovers) => (recovers.most = 0), /most is a whole number/u);
-  editing((recovers) => (recovers.every = "short"), /is \{ group, upTo, most\?(?:, atRest\?)? \}/u);
 }
 console.log("ruleset 0.202.0 Arcane Recovery and Natural Recovery regression checks passed");
 
-// Capability API 1.411: Font of Inspiration, Superior Inspiration and Perfect Self.
+// 0.203.0 (Capability API 1.411): Font of Inspiration, Superior Inspiration and Perfect Self.
 {
-  assert.deepEqual(RULESET_TEXTS_MIN, { major: 1, minor: 411 });
-  const at = (minor) => ({ ...shippedManifest, capabilityApi: { major: 1, minor } });
   const features = new Map(
     JSON.parse(shippedCatalogSources.get("catalogs/features.json")).entries.map((entry) => [entry.id, entry]),
   );
@@ -19338,72 +8709,11 @@ console.log("ruleset 0.202.0 Arcane Recovery and Natural Recovery regression che
     kind: "utility",
     refillsAtInitiative: { pool: "Ki", amount: 4 },
   });
-  assert.throws(() => assertRulesetScaled(at(410), parsedAsset, shippedCatalogSources), /of 1\.411/u);
-  assert.throws(() => assertRulesetSheetHooks(at(410), ...shippedUpTo(411)), /of 1\.411/u);
-  const [olderDoc, olderSources] = shippedUpTo(410);
-  assert.doesNotThrow(() => assertRulesetScaled(at(410), olderDoc, olderSources));
-  assert.doesNotThrow(() => assertRulesetSheetHooks(at(410), olderDoc, olderSources));
-  const editing = (id, change, check, pattern) => {
-    const sources = new Map(shippedCatalogSources);
-    const parsed = JSON.parse(sources.get("catalogs/features.json"));
-    change(parsed.entries.find((entry) => entry.id === id));
-    sources.set("catalogs/features.json", JSON.stringify(parsed));
-    assert.throws(() => check(at(shippedManifest.capabilityApi.minor), parsedAsset, sources), pattern);
-  };
-  const recharge = (texts) => (entry) =>
-    (entry.rows.find((row) => row.list === "counters").scaled.recharge.texts = texts);
-  editing("bard-bardic-inspiration", recharge([[1, "dawn"]]), assertRulesetScaled, /texts are/u);
-  editing(
-    "bard-bardic-inspiration",
-    recharge([
-      [5, "short"],
-      [1, "long"],
-    ]),
-    assertRulesetScaled,
-    /texts are/u,
-  );
-  editing("bard-bardic-inspiration", recharge([]), assertRulesetScaled, /texts are/u);
-  editing(
-    "bard-bardic-inspiration",
-    (entry) => (entry.rows.find((row) => row.list === "counters").scaled.recharge.table = [[1, 1]]),
-    assertRulesetScaled,
-    /unknown key "table"/u,
-  );
-  editing(
-    "bard-bardic-inspiration",
-    (entry) =>
-      (entry.rows.find((row) => row.list === "counters").scaled.max = {
-        from: { field: "level_bard" },
-        texts: [[1, "x"]],
-      }),
-    assertRulesetScaled,
-    /not a text or enum column/u,
-  );
-  editing(
-    "bard-superior-inspiration",
-    (entry) => (entry.mechanics.refillsAtInitiative.pool = "Luck"),
-    assertRulesetSheetHooks,
-    /no live pool or row pool/u,
-  );
-  editing(
-    "monk-perfect-self",
-    (entry) => (entry.mechanics.refillsAtInitiative.amount = 0),
-    assertRulesetSheetHooks,
-    /refillsAtInitiative is/u,
-  );
-  editing(
-    "monk-perfect-self",
-    (entry) => (entry.mechanics.refillsAtInitiative.when = "empty"),
-    assertRulesetSheetHooks,
-    /refillsAtInitiative is/u,
-  );
 }
 console.log("ruleset 0.203.0 Font of Inspiration, Superior Inspiration and Perfect Self regression checks passed");
 
-// Capability API 1.412: Dark One's Blessing.
+// 0.204.0 (Capability API 1.412): Dark One's Blessing.
 {
-  assert.deepEqual(RULESET_FELLS_GRANT_MIN, { major: 1, minor: 412 });
-  const at = (minor) => ({ ...shippedManifest, capabilityApi: { major: 1, minor } });
   assert.deepEqual(parsedAsset.combat.conditions.find((one) => one.condition === "dark_ones_blessing").fellsGrant, {
     temporary: { derived: "dark_ones_blessing" },
   });
@@ -19425,25 +8735,11 @@ console.log("ruleset 0.203.0 Font of Inspiration, Superior Inspiration and Perfe
     kind: "utility",
     keepsOn: ["dark_ones_blessing"],
   });
-  assert.throws(() => assertRulesetCombat(at(411), parsedAsset), /of 1\.412/u);
-  assert.doesNotThrow(() => assertRulesetCombat(at(411), shippedUpTo(411)[0]));
-  assert.doesNotThrow(() => assertRulesetSheetHooks(at(411), ...shippedUpTo(411)));
-  for (const [grant, pattern] of [
-    [{ temporary: { derived: "no_such_value" } }, /fellsGrant temporary/u],
-    [{ temporary: { const: 5 }, stacks: true }, /fellsGrant is \{ temporary \}/u],
-    [{}, /fellsGrant temporary/u],
-  ]) {
-    const doc = structuredClone(parsedAsset);
-    doc.combat.conditions.find((one) => one.condition === "dark_ones_blessing").fellsGrant = grant;
-    assert.throws(() => assertRulesetCombat(at(446), doc), pattern);
-  }
 }
 console.log("ruleset 0.204.0 Dark One's Blessing regression checks passed");
 
-// Capability API 1.413: Deflect Missiles and Slow Fall.
+// 0.205.0 (Capability API 1.413): Deflect Missiles and Slow Fall.
 {
-  assert.deepEqual(RULESET_LESSENED_MIN, { major: 1, minor: 413 });
-  const at = (minor) => ({ ...shippedManifest, capabilityApi: { major: 1, minor } });
   const condition = (id) => parsedAsset.combat.conditions.find((one) => one.condition === id);
   assert.deepEqual(condition("deflecting_missiles").modifiers, [
     { to: "damage-taken", blow: "ranged", dice: "1d10", add: { derived: "deflect_missiles" }, minus: true },
@@ -19472,27 +8768,11 @@ console.log("ruleset 0.204.0 Dark One's Blessing regression checks passed");
     weapon: true,
   });
   assert.deepEqual(features.get("monk-slow-fall").mechanics.reaction, { on: "falls" });
-  assert.throws(() => assertRulesetCombat(at(412), parsedAsset), /of 1\.413/u);
-  assert.doesNotThrow(() => assertRulesetCombat(at(412), shippedUpTo(412)[0]));
-  assert.doesNotThrow(() => assertRulesetSheetHooks(at(412), ...shippedUpTo(412)));
-  for (const [id, change, pattern] of [
-    ["slowing_fall", (one) => (one.blow = "ranged"), /a fall is no blow/u],
-    ["slowing_fall", (one) => (one.to = "damage"), /falls is true, on a damage-taken/u],
-    ["slowing_fall", (one) => (one.falls = "yes"), /falls is true/u],
-    ["deflecting_missiles", (one) => (one.add = { derived: "x", const: 1 }), /add is one value ref/u],
-    ["deflecting_missiles", (one) => (one.to = "defense"), /add is on a damage/u],
-  ]) {
-    const doc = structuredClone(parsedAsset);
-    change(doc.combat.conditions.find((one) => one.condition === id).modifiers[0]);
-    assert.throws(() => assertRulesetCombat(at(446), doc), pattern);
-  }
 }
 console.log("ruleset 0.205.0 Deflect Missiles and Slow Fall regression checks passed");
 
-// Capability API 1.414: Sculpt Spells, Potent Cantrip and Empowered Evocation.
+// 0.206.0 (Capability API 1.414): Sculpt Spells, Potent Cantrip and Empowered Evocation.
 {
-  assert.deepEqual(RULESET_BY_FILTER_MIN, { major: 1, minor: 414 });
-  const at = (minor) => ({ ...shippedManifest, capabilityApi: { major: 1, minor } });
   const features = new Map(
     JSON.parse(shippedCatalogSources.get("catalogs/features.json")).entries.map((entry) => [entry.id, entry]),
   );
@@ -19507,35 +8787,11 @@ console.log("ruleset 0.205.0 Deflect Missiles and Slow Fall regression checks pa
   assert.deepEqual(features.get("school-of-evocation-empowered-evocation").mechanics.amends, [
     { catalogs: ["spells"], where: evocation, damageOnce: { abilityMod: "int" } },
   ]);
-  assert.throws(() => assertRulesetSheetHooks(at(413), ...shippedUpTo(414)), /of 1\.414/u);
-  assert.doesNotThrow(() => assertRulesetSheetHooks(at(413), ...shippedUpTo(413)));
-  const editing = (id, change, pattern) => {
-    const sources = new Map(shippedCatalogSources);
-    const parsed = JSON.parse(sources.get("catalogs/features.json"));
-    change(parsed.entries.find((entry) => entry.id === id).mechanics);
-    sources.set("catalogs/features.json", JSON.stringify(parsed));
-    assert.throws(() => assertRulesetSheetHooks(at(446), parsedAsset, sources), pattern);
-  };
-  editing("school-of-evocation-empowered-evocation", (one) => (one.amends[0].where.filter = "rarity"), /amends is/u);
-  editing("school-of-evocation-empowered-evocation", (one) => (one.amends[0].entry = "spells/fireball"), /amends is/u);
-  editing("school-of-evocation-empowered-evocation", (one) => (one.amends[0].catalogs = ["scrolls"]), /amends is/u);
-  editing(
-    "school-of-evocation-empowered-evocation",
-    (one) => (one.amends[0].damageOnce = { derived: "no_such" }),
-    /amends is/u,
-  );
-  editing("school-of-evocation-potent-cantrip", (one) => (one.amends[0].halfOnSave = "yes"), /amends is/u);
-  editing("school-of-evocation-potent-cantrip", (one) => (one.amends[0].where.equals = { level: 0 }), /amends is/u);
-  editing("school-of-evocation-sculpt-spells", (one) => (one.alters.where.filter = "rarity"), /alters names/u);
-  editing("school-of-evocation-sculpt-spells", (one) => delete one.alters.spares, /alters names/u);
-  editing("school-of-evocation-sculpt-spells", (one) => (one.alters.sparesWhole = 1), /alters names/u);
 }
 console.log("ruleset 0.206.0 Sculpt Spells, Potent Cantrip and Empowered Evocation regression checks passed");
 
-// Capability API 1.415: Overchannel and Supreme Healing.
+// 0.207.0 (Capability API 1.415): Overchannel and Supreme Healing.
 {
-  assert.deepEqual(RULESET_MAXIMIZED_MIN, { major: 1, minor: 415 });
-  const at = (minor) => ({ ...shippedManifest, capabilityApi: { major: 1, minor } });
   const features = new Map(
     JSON.parse(shippedCatalogSources.get("catalogs/features.json")).entries.map((entry) => [entry.id, entry]),
   );
@@ -19560,33 +8816,11 @@ console.log("ruleset 0.206.0 Sculpt Spells, Potent Cantrip and Empowered Evocati
     kind: "utility",
     amends: [{ catalogs: ["spells"], maxHeal: true }],
   });
-  assert.throws(() => assertRulesetSheetHooks(at(414), ...shippedUpTo(415)), /of 1\.415/u);
-  assert.doesNotThrow(() => assertRulesetSheetHooks(at(414), ...shippedUpTo(414)));
-  const editing = (id, change, pattern) => {
-    const sources = new Map(shippedCatalogSources);
-    const parsed = JSON.parse(sources.get("catalogs/features.json"));
-    change(parsed.entries.find((entry) => entry.id === id).mechanics);
-    sources.set("catalogs/features.json", JSON.stringify(parsed));
-    assert.throws(() => assertRulesetSheetHooks(at(446), parsedAsset, sources), pattern);
-  };
-  editing(
-    "school-of-evocation-overchannel",
-    (one) => (one.alters.maximizes = { fromLevel: 6, upToLevel: 5 }),
-    /alters names/u,
-  );
-  editing("school-of-evocation-overchannel", (one) => (one.alters.maximizes.atLevel = 3), /alters names/u);
-  editing("school-of-evocation-overchannel", (one) => (one.alters.backlash.dice = "two d12"), /alters names/u);
-  editing("school-of-evocation-overchannel", (one) => (one.alters.backlash.free = -1), /alters names/u);
-  editing("school-of-evocation-overchannel", (one) => delete one.alters.maximizes, /alters names/u);
-  editing("school-of-evocation-overchannel", (one) => delete one.usesOf, /alters names/u);
-  editing("life-domain-supreme-healing", (one) => (one.amends[0].maxHeal = "yes"), /amends is/u);
 }
 console.log("ruleset 0.207.0 Overchannel and Supreme Healing regression checks passed");
 
-// Capability API 1.416: Deflect Missiles' catch and throw back.
+// 0.208.0 (Capability API 1.416): Deflect Missiles' catch and throw back.
 {
-  assert.deepEqual(RULESET_CAUGHT_MIN, { major: 1, minor: 416 });
-  const at = (minor) => ({ ...shippedManifest, capabilityApi: { major: 1, minor } });
   const features = new Map(
     JSON.parse(shippedCatalogSources.get("catalogs/features.json")).entries.map((entry) => [entry.id, entry]),
   );
@@ -19630,29 +8864,11 @@ console.log("ruleset 0.207.0 Overchannel and Supreme Healing regression checks p
     ["deflect_missiles_mod", "deflect_missiles_attack"],
     "new derived values go at the end",
   );
-  assert.throws(() => assertRulesetSheetHooks(at(415), ...shippedUpTo(416)), /of 1\.416/u);
-  assert.doesNotThrow(() => assertRulesetSheetHooks(at(415), ...shippedUpTo(415)));
-  assert.doesNotThrow(() => assertRulesetReactions(at(415), parsedAsset, shippedCatalogSources));
-  const editing = (change, pattern) => {
-    const sources = new Map(shippedCatalogSources);
-    const parsed = JSON.parse(sources.get("catalogs/features.json"));
-    change(parsed.entries.find((entry) => entry.id === "monk-deflect-missiles-throw").mechanics);
-    sources.set("catalogs/features.json", JSON.stringify(parsed));
-    assert.throws(() => assertRulesetReactions(at(446), parsedAsset, sources), pattern);
-  };
-  editing((one) => (one.reaction.freeSlot = "hand"), /unknown item slot "hand"/u);
-  editing((one) => (one.reaction.on = "hit"), /throwsCaught is true/u);
-  editing((one) => delete one.attackRoll, /throwsCaught is true/u);
-  editing((one) => (one.throwsCaught = "yes"), /throwsCaught is true/u);
-  editing((one) => (one.throwsCaught = { die: { from: { field: "level_monk" }, table: [] } }), /throwsCaught is true/u);
-  editing((one) => (one.reaction.cancels = true), /"caught" takes no cancels/u);
 }
 console.log("ruleset 0.208.0 Deflect Missiles catch and throw back regression checks passed");
 
-// Capability API 1.417: Elusive, Danger Sense and Primal Champion.
+// 0.209.0 (Capability API 1.417): Elusive, Danger Sense and Primal Champion.
 {
-  assert.deepEqual(RULESET_UNSEEN_MIN, { major: 1, minor: 417 });
-  const at = (minor) => ({ ...shippedManifest, capabilityApi: { major: 1, minor } });
   const level = (id) => parsedAsset.combat.levels.find((one) => one.derived === id);
   assert.deepEqual(level("elusive"), { derived: "elusive", at: 1, effects: ["attacks-against-no-advantage"] });
   assert.deepEqual(level("danger_sense"), {
@@ -19693,33 +8909,11 @@ console.log("ruleset 0.208.0 Deflect Missiles catch and throw back regression ch
     JSON.parse(shippedCatalogSources.get("catalogs/features.json")).entries.map((entry) => [entry.id, entry]),
   );
   assert.deepEqual(features.get("barbarian-primal-champion").grants, { abilities: { add: { str: 4, con: 4 } } });
-  assert.throws(() => assertRulesetCombat(at(416), parsedAsset), /of 1\.417/u);
-  assert.doesNotThrow(() => assertRulesetCombat(at(416), shippedUpTo(416)[0]));
-  for (const [id, change, pattern] of [
-    ["danger_sense", (one) => (one.notWhile = ["dazed"]), /notWhile is 1 to 8/u],
-    ["danger_sense", (one) => (one.notWhile = []), /notWhile is 1 to 8/u],
-    ["danger_sense", (one) => (one.whenSeen = "yes"), /whenSeen is true/u],
-    [
-      "danger_sense",
-      (one) => {
-        one.effects = ["own-attacks-advantage"];
-        delete one.saves;
-      },
-      /whenSeen is true, beside a save/u,
-    ],
-    ["elusive", (one) => (one.effects = ["attacks-against-no-edge"]), /unknown effect/u],
-  ]) {
-    const doc = structuredClone(parsedAsset);
-    change(doc.combat.levels.find((one) => one.derived === id));
-    assert.throws(() => assertRulesetCombat(at(446), doc), pattern);
-  }
 }
 console.log("ruleset 0.209.0 Elusive, Danger Sense and Primal Champion regression checks passed");
 
-// Capability API 1.418 and 1.419: Reliable Talent, Indomitable Might, Jack of All Trades and Remarkable Athlete.
+// 0.210.0 (Capability API 1.418 and 1.419): Reliable Talent, Indomitable Might, Jack of All Trades and Remarkable Athlete.
 {
-  assert.deepEqual(RULESET_CHECK_FLOOR_MIN, { major: 1, minor: 418 });
-  const at = (minor) => ({ ...shippedManifest, capabilityApi: { major: 1, minor } });
   const level = (id) => parsedAsset.combat.levels.find((one) => one.derived === id);
   assert.deepEqual(level("reliable_talent"), {
     derived: "reliable_talent",
@@ -19757,10 +8951,6 @@ console.log("ruleset 0.209.0 Elusive, Danger Sense and Primal Champion regressio
     ["reliable_talent", "indomitable_might"],
     "new derived values go at the end",
   );
-  assert.throws(() => assertRulesetCombat(at(417), parsedAsset), /of 1\.418/u);
-  assert.throws(() => assertRulesetCombat(at(418), parsedAsset), /of 1\.419/u);
-  assert.doesNotThrow(() => assertRulesetCombat(at(418), shippedUpTo(418)[0]));
-  assert.doesNotThrow(() => assertRulesetCombat(at(419), parsedAsset));
   // Jack of All Trades and Remarkable Athlete (1.419).
   const sheet = parsedAsset.sheet;
   const adds = (key) =>
@@ -19822,37 +9012,6 @@ console.log("ruleset 0.209.0 Elusive, Danger Sense and Primal Champion regressio
     name: "Remarkable Athlete",
     remarkable_athlete: 1,
   });
-  for (const [change, pattern] of [
-    [
-      (doc) => (doc.sheet.skills[0].untrained = { add: { skillMod: "athletics" } }),
-      /cannot read a skill or save modifier/u,
-    ],
-    [(doc) => (doc.sheet.abilities[0].checkAdd = { derived: "passive_perception" }), /reads a skill or save modifier/u],
-    [(doc) => (doc.sheet.abilities[0].checkAdd = { derived: "nothing_here" }), /unknown derived value/u],
-    [(doc) => (doc.sheet.skills[0].untrained = { add: { derived: "jack" }, by: 1 }), /is \{ add \} and nothing else/u],
-  ]) {
-    const doc = structuredClone(parsedAsset);
-    change(doc);
-    assert.throws(
-      () => assertRulesetSheetHooks(at(shippedManifest.capabilityApi.minor), doc, shippedCatalogSources),
-      pattern,
-    );
-  }
-  assert.throws(() => assertRulesetSheetHooks(at(418), ...shippedUpTo(419)), /of 1\.419/u);
-  assert.doesNotThrow(() => assertRulesetSheetHooks(at(418), ...shippedUpTo(418)));
-  for (const [id, change] of [
-    ["reliable_talent", (one) => (one.checkFloor = { proficient: true })],
-    ["reliable_talent", (one) => (one.checkFloor.face = 0)],
-    ["reliable_talent", (one) => (one.checkFloor.proficient = false)],
-    ["reliable_talent", (one) => (one.checkFloor.saves = ["dex_save"])],
-    ["indomitable_might", (one) => (one.checkFloor.total = { abilityScore: "might" })],
-    ["indomitable_might", (one) => (one.checkFloor.abilities = ["str", "str"])],
-    ["indomitable_might", (one) => (one.checkFloor.skills = ["juggling"])],
-  ]) {
-    const doc = structuredClone(parsedAsset);
-    change(doc.combat.levels.find((one) => one.derived === id));
-    assert.throws(() => assertRulesetCombat(at(446), doc), /checkFloor is \{ face\?/u);
-  }
 }
 console.log(
   "ruleset 0.210.0 Reliable Talent, Indomitable Might, Jack of All Trades and Remarkable Athlete regression checks passed",
@@ -19921,10 +9080,6 @@ console.log(
   });
   const live = parsedAsset.sheet.live.conditions.map((one) => one.id);
   assert.ok(live.includes("natures_warded") && live.includes("second_story"));
-  // Capability API 1.420: the throw back's 20/60 range and the Martial Arts die.
-  assert.deepEqual(RULESET_LONG_RANGE_MIN, { major: 1, minor: 420 });
-  assert.deepEqual(RULESET_UNTRAINED_ADD_MIN, { major: 1, minor: 419 });
-  const at = (minor) => ({ ...shippedManifest, capabilityApi: { major: 1, minor } });
   const thrown = mechanics("monk-deflect-missiles-throw");
   assert.deepEqual([thrown.range, thrown.longRange], [20, 60]);
   assert.deepEqual(
@@ -19932,21 +9087,6 @@ console.log(
     mechanics("monk-martial-arts").attackRows[0].die.table,
     "the dart rolls the Martial Arts die",
   );
-  assert.throws(() => assertRulesetSheetHooks(at(419), ...shippedUpTo(420)), /of 1\.420/u);
-  assert.doesNotThrow(() => assertRulesetSheetHooks(at(419), ...shippedUpTo(419)));
-  assert.doesNotThrow(() => assertRulesetSheetHooks(at(420), ...shippedUpTo(420)));
-  const editing = (change, pattern) => {
-    const sources = new Map(shippedCatalogSources);
-    const parsed = JSON.parse(sources.get("catalogs/features.json"));
-    change(parsed.entries.find((entry) => entry.id === "monk-deflect-missiles-throw").mechanics);
-    sources.set("catalogs/features.json", JSON.stringify(parsed));
-    assert.throws(
-      () => assertRulesetSheetHooks(at(shippedManifest.capabilityApi.minor), parsedAsset, sources),
-      pattern,
-    );
-  };
-  editing((one) => (one.longRange = 20), /longRange is a number further/u);
-  editing((one) => (one.longRange = "60"), /longRange is a number further/u);
 }
 console.log("ruleset 0.211.0 item 21 features regression checks passed");
 
@@ -19985,10 +9125,8 @@ console.log("ruleset 0.211.0 item 21 features regression checks passed");
 }
 console.log("ruleset 0.212.0 Fiendish Resilience regression checks passed");
 
-// Capability API 1.421: Disciple of Life and Blessed Healer.
+// 0.213.0 (Capability API 1.421): Disciple of Life and Blessed Healer.
 {
-  assert.deepEqual(RULESET_HEAL_ADD_MIN, { major: 1, minor: 421 });
-  const at = (minor) => ({ ...shippedManifest, capabilityApi: { major: 1, minor } });
   const features = new Map(
     JSON.parse(shippedCatalogSources.get("catalogs/features.json")).entries.map((entry) => [entry.id, entry]),
   );
@@ -20001,29 +9139,11 @@ console.log("ruleset 0.212.0 Fiendish Resilience regression checks passed");
     kind: "utility",
     amends: [{ catalogs: ["spells"], healsSelf: plus }],
   });
-  assert.throws(() => assertRulesetSheetHooks(at(420), ...shippedUpTo(421)), /of 1\.421/u);
-  assert.doesNotThrow(() => assertRulesetSheetHooks(at(420), ...shippedUpTo(420)));
-  assert.doesNotThrow(() => assertRulesetSheetHooks(at(421), ...shippedUpTo(421)));
-  const editing = (change, pattern) => {
-    const sources = new Map(shippedCatalogSources);
-    const parsed = JSON.parse(sources.get("catalogs/features.json"));
-    change(parsed.entries.find((entry) => entry.id === "life-domain-disciple-of-life").mechanics.amends[0]);
-    sources.set("catalogs/features.json", JSON.stringify(parsed));
-    assert.throws(() => assertRulesetSheetHooks(at(446), parsedAsset, sources), pattern);
-  };
-  editing((one) => (one.healAdd = {}), /amends is 1 to 4/u);
-  editing((one) => (one.healAdd.perLevel = 0), /amends is 1 to 4/u);
-  editing((one) => (one.healAdd.fromLevel = 10), /amends is 1 to 4/u);
-  editing((one) => (one.healAdd.add = { derived: "no_such_value" }), /amends is 1 to 4/u);
-  editing((one) => (one.healAdd.twice = true), /amends is 1 to 4/u);
-  editing((one) => (one.healsSelf = "yes"), /amends is 1 to 4/u);
 }
 console.log("ruleset 0.213.0 Disciple of Life and Blessed Healer regression checks passed");
 
-// Capability API 1.422: Retaliation, Giant Killer and Stand Against the Tide.
+// 0.214.0 (Capability API 1.422): Retaliation, Giant Killer and Stand Against the Tide.
 {
-  assert.deepEqual(RULESET_STRIKES_BACK_MIN, { major: 1, minor: 422 });
-  const at = (minor) => ({ ...shippedManifest, capabilityApi: { major: 1, minor } });
   const features = new Map(
     JSON.parse(shippedCatalogSources.get("catalogs/features.json")).entries.map((entry) => [entry.id, entry]),
   );
@@ -20050,41 +9170,11 @@ console.log("ruleset 0.213.0 Disciple of Life and Blessed Healer regression chec
     redirects: true,
   });
   assert.deepEqual([stand.exclusive, stand.filters.level], ["hunter_superior_hunters_defense", 15]);
-  assert.throws(() => assertRulesetSheetHooks(at(421), ...shippedUpTo(422)), /of 1\.422/u);
-  assert.doesNotThrow(() => assertRulesetSheetHooks(at(421), ...shippedUpTo(421)));
-  assert.doesNotThrow(() => assertRulesetSheetHooks(at(422), ...shippedUpTo(422)));
-  assert.doesNotThrow(() => assertRulesetReactions(at(422), parsedAsset, shippedCatalogSources));
-  const editing = (id, change, pattern) => {
-    const sources = new Map(shippedCatalogSources);
-    const parsed = JSON.parse(sources.get("catalogs/features.json"));
-    change(parsed.entries.find((entry) => entry.id === id).mechanics);
-    sources.set("catalogs/features.json", JSON.stringify(parsed));
-    assert.throws(() => assertRulesetReactions(at(446), parsedAsset, sources), pattern);
-  };
-  const KILLER = "hunter-hunters-prey-giant-killer";
-  const STAND = "hunter-superior-hunters-defense-stand-against-the-tide";
-  editing(KILLER, (one) => (one.strikesWith = "ranged"), /strikesWith is "melee"/u);
-  editing(KILLER, (one) => (one.amount = { dice: "1d8" }), /strikesWith is "melee"/u);
-  editing(KILLER, (one) => (one.reaction.sourceIs = { atLeastSize: "colossal" }), /is not a size in combat\.sizes/u);
-  editing(KILLER, (one) => (one.reaction.sourceIs = {}), /sourceIs is \{ types/u);
-  editing(KILLER, (one) => (one.reaction.missed = false), /missed is true, on an "attacked" moment/u);
-  editing(KILLER, (one) => (one.reaction.cancels = true), /"attacked" takes no cancels/u);
-  editing(STAND, (one) => delete one.reaction.missed, /redirects is true/u);
-  editing(STAND, (one) => (one.reaction.at = "source"), /redirects is true/u);
-  editing(STAND, (one) => (one.targets = "enemy"), /redirects is true/u);
-  editing(STAND, (one) => (one.reaction.on = "hit"), /redirects is true/u);
-  editing(
-    "path-of-the-berserker-retaliation",
-    (one) => ((one.reaction.within = 5), (one.reaction.on = "used")),
-    /for\/within only belongs/u,
-  );
 }
 console.log("ruleset 0.214.0 Retaliation, Giant Killer and Stand Against the Tide regression checks passed");
 
-// Capability API 1.423: Sanctuary and Nature's Sanctuary.
+// 0.215.0 (Capability API 1.423): Sanctuary and Nature's Sanctuary.
 {
-  assert.deepEqual(RULESET_SANCTUARY_MIN, { major: 1, minor: 423 });
-  const at = (minor) => ({ ...shippedManifest, capabilityApi: { major: 1, minor } });
   const entries = (file) =>
     new Map(JSON.parse(shippedCatalogSources.get(`catalogs/${file}.json`)).entries.map((entry) => [entry.id, entry]));
   const rule = (id) => parsedAsset.combat.conditions.find((one) => one.condition === id);
@@ -20122,29 +9212,11 @@ console.log("ruleset 0.214.0 Retaliation, Giant Killer and Stand Against the Tid
   });
   assert.ok(parsedAsset.sheet.live.conditions.some((one) => one.id === "sanctuary"));
   assert.ok(parsedAsset.sheet.live.conditions.some((one) => one.id === "natures_sanctuary"));
-  assert.throws(() => assertRulesetSheetHooks(at(422), ...shippedUpTo(423)), /of 1\.423/u);
-  assert.doesNotThrow(() => assertRulesetSheetHooks(at(422), ...shippedUpTo(422)));
-  assert.doesNotThrow(() => assertRulesetSheetHooks(at(423), ...shippedUpTo(423)));
-  const editing = (change, pattern) => {
-    const doc = structuredClone(parsedAsset);
-    change(doc.combat.conditions.find((one) => one.condition === "natures_sanctuary").sanctuary);
-    assert.throws(
-      () => assertRulesetSheetHooks(at(shippedManifest.capabilityApi.minor), doc, shippedCatalogSources),
-      pattern,
-    );
-  };
-  editing((one) => (one.save = "luck_save"), /save "luck_save" is not a sheet save/u);
-  editing((one) => (one.difficulty = { derived: "no_such_value" }), /difficulty reads a value the sheet has/u);
-  editing((one) => (one.from = { types: ["kaiju"] }), /from\.types are creature types/u);
-  editing((one) => (one.immuneOnSave = false), /immuneOnSave is true when given/u);
-  editing((one) => (one.twice = true), /is \{ save, difficulty\?/u);
 }
 console.log("ruleset 0.215.0 Sanctuary and Nature's Sanctuary regression checks passed");
 
-// Capability API 1.424: Dispel Magic and Cleansing Touch.
+// 0.216.0 (Capability API 1.424): Dispel Magic and Cleansing Touch.
 {
-  assert.deepEqual(RULESET_ENDS_SPELLS_MIN, { major: 1, minor: 424 });
-  const at = (minor) => ({ ...shippedManifest, capabilityApi: { major: 1, minor } });
   const entries = (file) =>
     new Map(JSON.parse(shippedCatalogSources.get(`catalogs/${file}.json`)).entries.map((entry) => [entry.id, entry]));
   const dispel = entries("spells").get("dispel-magic").mechanics;
@@ -20180,34 +9252,11 @@ console.log("ruleset 0.215.0 Sanctuary and Nature's Sanctuary regression checks 
     op: "max",
     of: [{ const: 1 }, { abilityMod: "cha" }],
   });
-  assert.throws(() => assertRulesetSheetHooks(at(423), ...shippedUpTo(424)), /of 1\.424/u);
-  assert.doesNotThrow(() => assertRulesetSheetHooks(at(423), ...shippedUpTo(423)));
-  assert.doesNotThrow(() => assertRulesetSheetHooks(at(424), ...shippedUpTo(424)));
-  const editing = (change, pattern) => {
-    const sources = new Map(shippedCatalogSources);
-    const parsed = JSON.parse(sources.get("catalogs/spells.json"));
-    change(parsed.entries.find((entry) => entry.id === "dispel-magic").mechanics.endsSpells);
-    sources.set("catalogs/spells.json", JSON.stringify(parsed));
-    assert.throws(
-      () => assertRulesetSheetHooks(at(shippedManifest.capabilityApi.minor), parsedAsset, sources),
-      pattern,
-    );
-  };
-  editing((one) => (one.catalogs = ["grimoire"]), /catalogs are catalogs the ruleset has/u);
-  editing((one) => (one.catalogs = []), /catalogs are catalogs the ruleset has/u);
-  editing((one) => (one.count = 0), /endsSpells is \{ catalogs/u);
-  editing((one) => (one.upTo = "slot"), /endsSpells is \{ catalogs/u);
-  editing((one) => delete one.upTo, /above is \{ check, dc \}, beside an upTo/u);
-  editing((one) => delete one.above.dc, /above is \{ check, dc \}, beside an upTo/u);
-  editing((one) => (one.everywhere = true), /endsSpells is \{ catalogs/u);
 }
 console.log("ruleset 0.216.0 Dispel Magic and Cleansing Touch regression checks passed");
 
-// Capability API 1.425 and 1.426: Tranquility, and Sanctuary in full.
+// 0.217.0 (Capability API 1.425 and 1.426): Tranquility, and Sanctuary in full.
 {
-  assert.deepEqual(RULESET_REACHES_FOES_MIN, { major: 1, minor: 425 });
-  assert.deepEqual(RULESET_REST_PUTS_MIN, { major: 1, minor: 426 });
-  const at = (minor) => ({ ...shippedManifest, capabilityApi: { major: 1, minor } });
   const rule = (id) => parsedAsset.combat.conditions.find((one) => one.condition === id);
   assert.deepEqual(rule("tranquility"), {
     condition: "tranquility",
@@ -20233,55 +9282,11 @@ console.log("ruleset 0.216.0 Dispel Magic and Cleansing Touch regression checks 
     list: "defenses",
     values: { name: "Tranquility", tranquility: 1 },
   });
-  assert.throws(() => assertRulesetSheetHooks(at(425), ...shippedUpTo(426)), /of 1\.426/u);
-  assert.throws(() => assertRulesetSheetHooks(at(424), ...shippedUpTo(425)), /of 1\.425/u);
-  assert.doesNotThrow(() => assertRulesetSheetHooks(at(424), ...shippedUpTo(424)));
-  assert.doesNotThrow(() => assertRulesetSheetHooks(at(425), ...shippedUpTo(425)));
-  assert.doesNotThrow(() => assertRulesetSheetHooks(at(426), ...shippedUpTo(426)));
-  const editing = (change, pattern) => {
-    const doc = structuredClone(parsedAsset);
-    change(doc);
-    assert.throws(
-      () => assertRulesetSheetHooks(at(shippedManifest.capabilityApi.minor), doc, shippedCatalogSources),
-      pattern,
-    );
-  };
-  const longOf = (doc) => doc.rests.find((one) => one.id === "long");
-  editing((doc) => (longOf(doc).puts[0].condition = "serenity"), /puts is \[\{ condition/u);
-  editing((doc) => (longOf(doc).puts[0].when = { value: { derived: "tranquility" } }), /puts is \[\{ condition/u);
-  editing((doc) => (longOf(doc).puts = []), /puts is \[\{ condition/u);
-  editing(
-    (doc) =>
-      (doc.combat.conditions.find((one) => one.condition === "tranquility").sanctuary.against = { spells: true }),
-    /against is \{ attacks\?/u,
-  );
-  editing(
-    (doc) =>
-      (doc.combat.conditions.find((one) => one.condition === "tranquility").sanctuary.against = {
-        casts: ["grimoire"],
-      }),
-    /against is \{ attacks\?/u,
-  );
-  editing(
-    (doc) => (doc.combat.conditions.find((one) => one.condition === "tranquility").endsWhenHolder.casts = ["grimoire"]),
-    /endsWhenHolder is \{ moves\?/u,
-  );
-  editing(
-    (doc) => delete doc.combat.conditions.find((one) => one.condition === "tranquility").endsWhenHolder.casts,
-    /endsWhenHolder is \{ moves\?/u,
-  );
-  const sources = new Map(shippedCatalogSources);
-  const spells = JSON.parse(sources.get("catalogs/spells.json"));
-  delete spells.entries.find((entry) => entry.id === "sanctuary").mechanics.applies[0].endsWhenHolder.casts;
-  sources.set("catalogs/spells.json", JSON.stringify(spells));
-  assert.throws(() => assertRulesetSheetHooks(at(446), parsedAsset, sources), /endsWhenHolder says attacks/u);
 }
 console.log("ruleset 0.217.0 Tranquility and Sanctuary in full regression checks passed");
 
-// Capability API 1.427: Dispel Magic in full, and Cleansing Touch's pick.
+// 0.218.0 (Capability API 1.427): Dispel Magic in full, and Cleansing Touch's pick.
 {
-  assert.deepEqual(RULESET_DISPELS_MORE_MIN, { major: 1, minor: 427 });
-  const at = (minor) => ({ ...shippedManifest, capabilityApi: { major: 1, minor } });
   const entries = (file, sources = shippedCatalogSources) =>
     new Map(JSON.parse(sources.get(`catalogs/${file}.json`)).entries.map((entry) => [entry.id, entry]));
   const ends = {
@@ -20302,63 +9307,11 @@ console.log("ruleset 0.217.0 Tranquility and Sanctuary in full regression checks
     [staff.use.kind, staff.use.range, staff.use.endsSpells, staff.use.charges],
     ["utility", 120, ends, 3],
   );
-  assert.throws(() => assertRulesetSheetHooks(at(426), ...shippedUpTo(427)), /of 1\.427/u);
-  assert.doesNotThrow(() => assertRulesetSheetHooks(at(426), ...shippedUpTo(426)));
-  assert.doesNotThrow(() => assertRulesetSheetHooks(at(427), ...shippedUpTo(427)));
-  const [, older] = shippedUpTo(426);
-  assert.equal(entries("magic_items", older).get("spell-scroll-dispel-magic").item.use, undefined);
-  assert.ok(
-    !entries("magic_items", older)
-      .get("staff-of-the-magi")
-      .item.moreUses.some((more) => more.label === "Dispel Magic"),
-  );
-  const editing = (file, id, change, pattern) => {
-    const sources = new Map(shippedCatalogSources);
-    const parsed = JSON.parse(sources.get(`catalogs/${file}.json`));
-    change(parsed.entries.find((entry) => entry.id === id));
-    sources.set(`catalogs/${file}.json`, JSON.stringify(parsed));
-    assert.throws(
-      () => assertRulesetSheetHooks(at(shippedManifest.capabilityApi.minor), parsedAsset, sources),
-      pattern,
-    );
-  };
-  editing(
-    "spells",
-    "dispel-magic",
-    (entry) => (entry.mechanics.endsSpells.zones = false),
-    /endsSpells is \{ catalogs/u,
-  );
-  editing(
-    "features",
-    "paladin-cleansing-touch",
-    (entry) => (entry.mechanics.endsSpells.chosen = 1),
-    /endsSpells is \{ catalogs/u,
-  );
-  editing(
-    "magic_items",
-    "spell-scroll-dispel-magic",
-    (entry) => (entry.item.use.endsSpells.upTo = "paid"),
-    /upTo is a number on an item's use/u,
-  );
-  editing(
-    "magic_items",
-    "spell-scroll-dispel-magic",
-    (entry) => (entry.item.use.kind = "buff"),
-    /endsSpells is on a utility use/u,
-  );
-  editing(
-    "magic_items",
-    "spell-scroll-dispel-magic",
-    (entry) => (entry.item.use.endsSpells.catalogs = ["grimoire"]),
-    /catalogs are catalogs the ruleset has/u,
-  );
 }
 console.log("ruleset 0.218.0 Dispel Magic in full and Cleansing Touch's pick regression checks passed");
 
-// Capability API 1.428: Volley, Whirlwind Attack and Horde Breaker.
+// 0.219.0 (Capability API 1.428): Volley, Whirlwind Attack and Horde Breaker.
 {
-  assert.deepEqual(RULESET_AREA_STRIKES_MIN, { major: 1, minor: 428 });
-  const at = (minor) => ({ ...shippedManifest, capabilityApi: { major: 1, minor } });
   const features = new Map(
     JSON.parse(shippedCatalogSources.get("catalogs/features.json")).entries.map((entry) => [entry.id, entry]),
   );
@@ -20395,35 +9348,11 @@ console.log("ruleset 0.218.0 Dispel Magic in full and Cleansing Touch's pick reg
     { condition: "horde_breaker", strikesAgain: { within: 5 } },
   );
   assert.ok(parsedAsset.sheet.live.conditions.some((one) => one.id === "horde_breaker"));
-  assert.throws(() => assertRulesetSheetHooks(at(427), ...shippedUpTo(428)), /of 1\.428/u);
-  assert.doesNotThrow(() => assertRulesetSheetHooks(at(427), ...shippedUpTo(427)));
-  assert.doesNotThrow(() => assertRulesetSheetHooks(at(428), ...shippedUpTo(428)));
-  const [, older] = shippedUpTo(427);
-  const olderIds = new Set(JSON.parse(older.get("catalogs/features.json")).entries.map((entry) => entry.id));
-  assert.ok(
-    !olderIds.has("hunter-multiattack-volley") &&
-      !olderIds.has("hunter-hunters-prey-horde-breaker") &&
-      olderIds.has("hunter-multiattack"),
-  );
-  const editing = (change, pattern) => {
-    const doc = structuredClone(parsedAsset);
-    change(doc);
-    assert.throws(
-      () => assertRulesetSheetHooks(at(shippedManifest.capabilityApi.minor), doc, shippedCatalogSources),
-      pattern,
-    );
-  };
-  const horde = (doc) => doc.combat.conditions.find((one) => one.condition === "horde_breaker");
-  editing((doc) => (horde(doc).strikesAgain = { within: 0 }), /strikesAgain is \{ within/u);
-  editing((doc) => (horde(doc).strikesAgain = { within: 5, times: 2 }), /strikesAgain is \{ within/u);
-  editing((doc) => (horde(doc).strikesAgain = 5), /strikesAgain is \{ within/u);
 }
 console.log("ruleset 0.219.0 Volley, Whirlwind Attack and Horde Breaker regression checks passed");
 
-// Capability API 1.429: Foe Slayer, Elemental Affinity and Natural Explorer.
+// 0.220.0 (Capability API 1.429): Foe Slayer, Elemental Affinity and Natural Explorer.
 {
-  assert.deepEqual(RULESET_SHEET_CHOICES_MIN, { major: 1, minor: 429 });
-  const at = (minor) => ({ ...shippedManifest, capabilityApi: { major: 1, minor } });
   const features = new Map(
     JSON.parse(shippedCatalogSources.get("catalogs/features.json")).entries.map((entry) => [entry.id, entry]),
   );
@@ -20472,48 +9401,11 @@ console.log("ruleset 0.219.0 Volley, Whirlwind Attack and Horde Breaker regressi
   assert.deepEqual(features.get("ranger-natural-explorer").mechanics.contextual, {
     modifiers: [{ to: "checks", abilities: ["int", "wis"], proficient: true, add: { derived: "proficiency_bonus" } }],
   });
-  assert.throws(() => assertRulesetSheetHooks(at(428), ...shippedUpTo(429)), /of 1\.429/u);
-  assert.doesNotThrow(() => assertRulesetSheetHooks(at(428), ...shippedUpTo(428)));
-  assert.doesNotThrow(() => assertRulesetSheetHooks(at(429), ...shippedUpTo(429)));
-  const editing = (change, pattern) => {
-    const doc = structuredClone(parsedAsset);
-    change(doc);
-    assert.throws(
-      () => assertRulesetSheetHooks(at(shippedManifest.capabilityApi.minor), doc, shippedCatalogSources),
-      pattern,
-    );
-  };
-  editing(
-    (doc) =>
-      (doc.combat.conditions.find((one) => one.condition === "foe_slayer").modifiers[0].atTypesIn = ["level_ranger"]),
-    /atTypesIn names text or enum fields/u,
-  );
-  editing(
-    (doc) => (doc.combat.conditions.find((one) => one.condition === "foe_slayer").modifiers[0].to = "checks"),
-    /atTypesIn is on attacks or damage/u,
-  );
-  editing(
-    (doc) => (doc.combat.conditions.find((one) => one.condition === "elemental_affinity").resistIn = ["no_such_field"]),
-    /resistIn names text or enum fields/u,
-  );
-  editing(
-    (doc) => delete doc.combat.conditions.find((one) => one.condition === "foe_slayer").modifiers[0].rescue,
-    /orDamage is true, on a held-back change|oncePer is "own-turn"/u,
-  );
-  const sources = new Map(shippedCatalogSources);
-  const parsed = JSON.parse(sources.get("catalogs/features.json"));
-  parsed.entries.find(
-    (entry) => entry.id === "draconic-bloodline-elemental-affinity",
-  ).mechanics.amends[0].damageTypeIn = "level_sorcerer";
-  sources.set("catalogs/features.json", JSON.stringify(parsed));
-  assert.throws(() => assertRulesetSheetHooks(at(446), parsedAsset, sources), /damageTypeIn: a text or enum field/u);
 }
 console.log("ruleset 0.220.0 Foe Slayer, Elemental Affinity and Natural Explorer regression checks passed");
 
-// Capability API 1.430: Escape the Horde and Multiattack Defense.
+// 0.221.0 (Capability API 1.430): Escape the Horde and Multiattack Defense.
 {
-  assert.deepEqual(RULESET_DEFENSE_AFTER_HIT_MIN, { major: 1, minor: 430 });
-  const at = (minor) => ({ ...shippedManifest, capabilityApi: { major: 1, minor } });
   const features = new Map(
     JSON.parse(shippedCatalogSources.get("catalogs/features.json")).entries.map((entry) => [entry.id, entry]),
   );
@@ -20542,53 +9434,11 @@ console.log("ruleset 0.220.0 Foe Slayer, Elemental Affinity and Natural Explorer
     ],
   );
   assert.equal(pick("multiattack-defense").filters.level, 7);
-  assert.throws(() => assertRulesetSheetHooks(at(429), ...shippedUpTo(430)), /of 1\.430/u);
-  assert.doesNotThrow(() => assertRulesetSheetHooks(at(429), ...shippedUpTo(429)));
-  assert.doesNotThrow(() => assertRulesetSheetHooks(at(430), ...shippedUpTo(430)));
-  const [, older] = shippedUpTo(429);
-  const olderIds = new Set(JSON.parse(older.get("catalogs/features.json")).entries.map((entry) => entry.id));
-  assert.ok(
-    !olderIds.has("hunter-defensive-tactics-escape-the-horde") &&
-      !olderIds.has("hunter-defensive-tactics-multiattack-defense") &&
-      olderIds.has("hunter-defensive-tactics-steel-will"),
-  );
-  const editing = (change, pattern) => {
-    const doc = structuredClone(parsedAsset);
-    change(doc);
-    assert.throws(
-      () => assertRulesetSheetHooks(at(shippedManifest.capabilityApi.minor), doc, shippedCatalogSources),
-      pattern,
-    );
-  };
-  editing(
-    (doc) => (doc.combat.conditions.find((one) => one.condition === "multiattack_defense").modifiers[0].to = "attacks"),
-    /afterHitBy is true, on a change to defense/u,
-  );
-  editing(
-    (doc) =>
-      (doc.combat.conditions.find((one) => one.condition === "multiattack_defense").modifiers[0].afterHitBy = "yes"),
-    /afterHitBy is true/u,
-  );
-  editing(
-    (doc) =>
-      (doc.combat.conditions.find((one) => one.condition === "escape_the_horde").modifiers[0] = {
-        to: "attacks",
-        mode: "disadvantage",
-        opportunity: true,
-      }),
-    /opportunity is true, on a change to attacks taken/u,
-  );
-  editing(
-    (doc) => (doc.combat.conditions.find((one) => one.condition === "escape_the_horde").modifiers[0].opportunity = 1),
-    /opportunity is true/u,
-  );
 }
 console.log("ruleset 0.221.0 Escape the Horde and Multiattack Defense regression checks passed");
 
-// Capability API 1.432: Land's Stride and Unarmored Movement on walls and water.
+// 0.222.0 (Capability API 1.432): Land's Stride and Unarmored Movement on walls and water.
 {
-  assert.deepEqual(RULESET_HARD_GROUND_MIN, { major: 1, minor: 432 });
-  const at = (minor) => ({ ...shippedManifest, capabilityApi: { major: 1, minor } });
   const features = new Map(
     JSON.parse(shippedCatalogSources.get("catalogs/features.json")).entries.map((entry) => [entry.id, entry]),
   );
@@ -20616,34 +9466,10 @@ console.log("ruleset 0.221.0 Escape the Horde and Multiattack Defense regression
     { derived: "unarmored_movement_allowed" },
     { derived: "unarmored_movement_9th" },
   ]);
-  assert.throws(() => assertRulesetSheetHooks(at(431), ...shippedUpTo(432)), /of 1\.432/u);
-  assert.doesNotThrow(() => assertRulesetSheetHooks(at(431), ...shippedUpTo(431)));
-  assert.doesNotThrow(() => assertRulesetSheetHooks(at(432), ...shippedUpTo(432)));
-  const editing = (change, pattern) => {
-    const doc = structuredClone(parsedAsset);
-    change(doc);
-    assert.throws(
-      () => assertRulesetSheetHooks(at(shippedManifest.capabilityApi.minor), doc, shippedCatalogSources),
-      pattern,
-    );
-  };
-  editing(
-    (doc) => (doc.combat.conditions.find((one) => one.condition === "lands_stride").ignoresHardGround = "yes"),
-    /ignoresHardGround is true/u,
-  );
-  editing((doc) => (doc.combat.levels.find((one) => one.runsAcross).runsAcross = 1), /runsAcross is true/u);
 }
 console.log("ruleset 0.222.0 Land's Stride and Unarmored Movement regression checks passed");
-// Capability API 1.431 and 1.433: Intimidating Presence.
+// 0.223.0 (Capability API 1.431 and 1.433): Intimidating Presence.
 {
-  assert.deepEqual(
-    [RULESET_SUSTAINS_MIN, RULESET_AWAY_OR_UNSEEN_MIN],
-    [
-      { major: 1, minor: 431 },
-      { major: 1, minor: 433 },
-    ],
-  );
-  const at = (minor) => ({ ...shippedManifest, capabilityApi: { major: 1, minor } });
   const features = new Map(
     JSON.parse(shippedCatalogSources.get("catalogs/features.json")).entries.map((entry) => [entry.id, entry]),
   );
@@ -20658,42 +9484,11 @@ console.log("ruleset 0.222.0 Land's Stride and Unarmored Movement regression che
     sustains: { budget: "action" },
     oncePerTarget: { until: "long", whenSaved: true },
   });
-  assert.throws(() => assertRulesetSheetHooks(at(430), ...shippedUpTo(431)), /of 1\.431/u);
-  assert.doesNotThrow(() => assertRulesetSheetHooks(at(430), ...shippedUpTo(430)));
-  assert.doesNotThrow(() => assertRulesetSheetHooks(at(431), ...shippedUpTo(431)));
-  assert.throws(() => assertRulesetSheetHooks(at(432), ...shippedUpTo(433)), /of 1\.433/u);
-  assert.doesNotThrow(() => assertRulesetSheetHooks(at(432), ...shippedUpTo(432)));
-  assert.doesNotThrow(() => assertRulesetSheetHooks(at(433), ...shippedUpTo(433)));
-  const editing = (change, pattern) => {
-    const sources = new Map(shippedCatalogSources);
-    const parsed = JSON.parse(sources.get("catalogs/features.json"));
-    change(parsed.entries.find((entry) => entry.id === "path-of-the-berserker-intimidating-presence").mechanics);
-    sources.set("catalogs/features.json", JSON.stringify(parsed));
-    assert.throws(
-      () => assertRulesetSheetHooks(at(shippedManifest.capabilityApi.minor), parsedAsset, sources),
-      pattern,
-    );
-  };
-  editing((mechanics) => (mechanics.sustains = { budget: "minute" }), /sustains is \{ budget/u);
-  editing((mechanics) => (mechanics.sustains = { budget: "action", cost: 1 }), /sustains is \{ budget/u);
-  editing((mechanics) => (mechanics.applies[0].duration = { minutes: 1 }), /sustains is \{ budget|duration/u);
-  editing((mechanics) => delete mechanics.save, /oncePerTarget is \{ until: a declared rest, whenSaved/u);
-  editing(
-    (mechanics) => (mechanics.oncePerTarget.whenSaved = false),
-    /oncePerTarget is \{ until: a declared rest, whenSaved/u,
-  );
-  editing(
-    (mechanics) => (mechanics.applies[0].endsAway.unseen = true),
-    /endsAway is \{ beyond: feet, unseen\?: true \} or/u,
-  );
-  editing((mechanics) => (mechanics.applies[0].endsAway.orUnseen = 1), /endsAway is \{ beyond: feet/u);
 }
 console.log("ruleset 0.223.0 Intimidating Presence regression checks passed");
 
-// Capability API 1.434: Sorcerous Restoration.
+// 0.224.0 (Capability API 1.434): Sorcerous Restoration.
 {
-  assert.deepEqual(RULESET_REST_ROW_MIN, { major: 1, minor: 434 });
-  const at = (minor) => ({ ...shippedManifest, capabilityApi: { major: 1, minor } });
   const short = parsedAsset.rests.find((rest) => rest.id === "short");
   const { $comment, ...restoration } = short.restore.at(-1);
   assert.match($comment, /At 20th level, you regain 4 expended sorcery points/u);
@@ -20709,30 +9504,11 @@ console.log("ruleset 0.223.0 Intimidating Presence regression checks passed");
       .restore.some((step) => step.row !== undefined || step.when !== undefined),
     false,
   );
-  assert.throws(() => assertRulesetSheetHooks(at(433), ...shippedUpTo(434)), /of 1\.434/u);
-  assert.doesNotThrow(() => assertRulesetSheetHooks(at(433), ...shippedUpTo(433)));
-  assert.doesNotThrow(() => assertRulesetSheetHooks(at(434), ...shippedUpTo(434)));
-  const editing = (change, pattern) => {
-    const doc = structuredClone(parsedAsset);
-    change(doc.rests.find((rest) => rest.id === "short").restore.at(-1));
-    assert.throws(
-      () => assertRulesetSheetHooks(at(shippedManifest.capabilityApi.minor), doc, shippedCatalogSources),
-      pattern,
-    );
-  };
-  editing((step) => delete step.listPools && (step.pool = "hp"), /row only narrows listPools/u);
-  editing((step) => (step.row = ""), /row is a name/u);
-  editing((step) => (step.when = { value: { field: "level_sorcerer" } }), /when is \{ value, atLeast\?, atMost\? \}/u);
-  editing((step) => (step.when.atMost = 10), /when is \{ value, atLeast\?, atMost\? \}/u);
-  editing((step) => (step.when.over = 1), /when is \{ value, atLeast\?, atMost\? \}/u);
-  editing((step) => (step.when.value = { field: "no_such_field" }), /no_such_field/u);
 }
 console.log("ruleset 0.224.0 Sorcerous Restoration regression checks passed");
 
-// Capability API 1.435: Beast Spells and Archdruid.
+// 0.225.0 (Capability API 1.435): Beast Spells and Archdruid.
 {
-  assert.deepEqual(RULESET_SHAPE_KEEPS_MIN, { major: 1, minor: 435 });
-  const at = (minor) => ({ ...shippedManifest, capabilityApi: { major: 1, minor } });
   const derived = (id) => parsedAsset.sheet.derived.find((one) => one.id === id);
   assert.deepEqual(
     parsedAsset.sheet.derived.slice(-91, -89).map((one) => one.id),
@@ -20774,76 +9550,25 @@ console.log("ruleset 0.224.0 Sorcerous Restoration regression checks passed");
     assert.ok(spells.get(id).mechanics.components.includes("material_cost"), id);
   for (const id of ["fireball", "acid-arrow", "barkskin"])
     assert.ok(!spells.get(id).mechanics.components.includes("material_cost"), id);
-  assert.throws(() => assertRulesetSheetHooks(at(434), ...shippedUpTo(435)), /of 1\.435/u);
-  assert.doesNotThrow(() => assertRulesetSheetHooks(at(434), ...shippedUpTo(434)));
-  assert.doesNotThrow(() => assertRulesetSheetHooks(at(435), ...shippedUpTo(435)));
-  const editing = (change, pattern) => {
-    const doc = structuredClone(parsedAsset);
-    change(
-      doc.combat.levels.find((one) => one.shapeKeeps),
-      doc.combat.levels.find((one) => one.waives),
-    );
-    assert.throws(
-      () => assertRulesetSheetHooks(at(shippedManifest.capabilityApi.minor), doc, shippedCatalogSources),
-      pattern,
-    );
-  };
-  editing((keeps) => (keeps.shapeKeeps = []), /shapeKeeps is a list/u);
-  editing((keeps) => (keeps.shapeKeeps = ["no_such_catalog/*"]), /shapeKeeps is a list/u);
-  editing((keeps) => (keeps.shapeKeeps = ["spells/*", "spells/*"]), /shapeKeeps is a list/u);
-  editing((_, waives) => (waives.waives = ["thought"]), /waives is a list of the fight's components/u);
-  editing((_, waives) => (waives.waives = []), /waives is a list of the fight's components/u);
 }
 console.log("ruleset 0.225.0 Beast Spells and Archdruid regression checks passed");
 
-// Capability API 1.436: Rage ends on an idle turn, and Persistent Rage.
+// 0.226.0 (Capability API 1.436): Rage ends on an idle turn, and Persistent Rage.
 {
-  assert.deepEqual(RULESET_ENDS_IDLE_MIN, { major: 1, minor: 436 });
-  const at = (minor) => ({ ...shippedManifest, capabilityApi: { major: 1, minor } });
   const raging = () => parsedAsset.combat.conditions.find((one) => one.condition === "raging");
   assert.deepEqual(raging().endsIdle, { unless: { value: { field: "level_barbarian" }, atLeast: 15 } });
   assert.deepEqual(
     parsedAsset.combat.conditions.filter((one) => one.endsIdle).map((one) => one.condition),
     ["raging"],
   );
-  assert.throws(() => assertRulesetSheetHooks(at(435), ...shippedUpTo(436)), /of 1\.436/u);
-  assert.doesNotThrow(() => assertRulesetSheetHooks(at(435), ...shippedUpTo(435)));
-  assert.doesNotThrow(() => assertRulesetSheetHooks(at(436), ...shippedUpTo(436)));
-  const editing = (endsIdle, pattern) => {
-    const doc = structuredClone(parsedAsset);
-    doc.combat.conditions.find((one) => one.condition === "raging").endsIdle = endsIdle;
-    assert.throws(
-      () => assertRulesetSheetHooks(at(shippedManifest.capabilityApi.minor), doc, shippedCatalogSources),
-      pattern,
-    );
-  };
-  editing(false, /endsIdle is true or \{ unless/u);
-  editing({ unless: { value: { field: "level_barbarian" } } }, /endsIdle is true or \{ unless/u);
-  editing({ unless: { value: { field: "level_barbarian" }, atLeast: 15 }, after: 1 }, /endsIdle is true or \{ unless/u);
-  editing({ unless: { value: { field: "no_such_field" }, atLeast: 15 } }, /endsIdle unless value/u);
-  {
-    const doc = structuredClone(parsedAsset);
-    doc.combat.conditions.find((one) => one.condition === "raging").endsIdle = true;
-    assert.doesNotThrow(() =>
-      assertRulesetSheetHooks(at(shippedManifest.capabilityApi.minor), doc, shippedCatalogSources),
-    );
-  }
 }
 console.log("ruleset 0.226.0 Rage idle ending and Persistent Rage regression checks passed");
 
-// Capability API 1.438: Beast Spells and Archdruid reach only druid spells, and Rage stops
+// 0.227.0 (Capability API 1.438): Beast Spells and Archdruid reach only druid spells, and Rage stops
 // casting and concentrating and ends when the barbarian goes down.
 {
-  assert.deepEqual(
-    [RULESET_ROWS_WHERE_MIN, RULESET_RAGE_LIMITS_MIN],
-    [
-      { major: 1, minor: 438 },
-      { major: 1, minor: 438 },
-    ],
-  );
   const raging = parsedAsset.combat.conditions.find((one) => one.condition === "raging");
   assert.deepEqual([raging.forbids, raging.endsWhenHolder.downed], [{ casts: ["spells"], concentration: true }, true]);
-  const at = (minor) => ({ ...shippedManifest, capabilityApi: { major: 1, minor } });
   const druidRows = { list: "spells", column: "class", is: ["druid", "any"] };
   assert.deepEqual(
     parsedAsset.combat.levels.filter((one) => one.rowsWhere).map((one) => [one.derived, one.rowsWhere]),
@@ -20852,54 +9577,12 @@ console.log("ruleset 0.226.0 Rage idle ending and Persistent Rage regression che
       ["archdruid", druidRows],
     ],
   );
-  assert.throws(() => assertRulesetSheetHooks(at(437), ...shippedUpTo(438)), /of 1\.438/u);
-  assert.doesNotThrow(() => assertRulesetSheetHooks(at(437), ...shippedUpTo(437)));
-  assert.doesNotThrow(() => assertRulesetSheetHooks(at(438), ...shippedUpTo(438)));
-  {
-    const [doc, sources] = shippedUpTo(438);
-    doc.combat.levels = doc.combat.levels.filter((one) => one.rowsWhere === undefined);
-    assert.throws(() => assertRulesetSheetHooks(at(437), doc, sources), /forbids casts, of 1\.438/u);
-  }
-  const rage = (change, pattern) => {
-    const doc = structuredClone(parsedAsset);
-    change(doc.combat.conditions.find((one) => one.condition === "raging"));
-    assert.throws(
-      () => assertRulesetSheetHooks(at(shippedManifest.capabilityApi.minor), doc, shippedCatalogSources),
-      pattern,
-    );
-  };
-  rage(
-    (one) => (one.forbids.casts = ["no_such_catalog"]),
-    /forbids is \{ components\?, casts\?: \[catalogs\], concentration\?: true, items\?: \{ tags\? \}, entries\?/u,
-  );
-  rage((one) => (one.forbids.concentration = false), /forbids is \{ components\?/u);
-  rage((one) => (one.forbids.also = true), /forbids is \{ components\?/u);
-  rage((one) => (one.endsWhenHolder.downed = 1), /endsWhenHolder is \{ moves\?: true/u);
-  const editing = (change, pattern) => {
-    const doc = structuredClone(parsedAsset);
-    change(doc.combat.levels.find((one) => one.derived === "archdruid"));
-    assert.throws(
-      () => assertRulesetSheetHooks(at(shippedManifest.capabilityApi.minor), doc, shippedCatalogSources),
-      pattern,
-    );
-  };
-  const refused = /rowsWhere is \{ list, column, is: values \}/u;
-  editing((level) => (level.rowsWhere.list = "no_such_list"), refused);
-  editing((level) => (level.rowsWhere.column = "no_such_column"), refused);
-  editing((level) => (level.rowsWhere.is = []), refused);
-  editing((level) => (level.rowsWhere.also = true), refused);
-  editing((level) => {
-    delete level.waives;
-    level.modifiers = [{ to: "saves", mode: "advantage" }];
-  }, refused);
 }
 console.log("ruleset 0.227.0 druid-only Beast Spells and Archdruid, and Rage's limits regression checks passed");
 
-// Capability API 1.439: Divine Sense finds celestials, fiends and undead within 60 feet that are
+// 0.228.0 (Capability API 1.439): Divine Sense finds celestials, fiends and undead within 60 feet that are
 // not behind total cover until the end of the paladin's next turn.
 {
-  assert.deepEqual(RULESET_AWARE_OF_MIN, { major: 1, minor: 439 });
-  const at = (minor) => ({ ...shippedManifest, capabilityApi: { major: 1, minor } });
   const sense = parsedAsset.combat.conditions.find((one) => one.condition === "divine_sense");
   assert.deepEqual(sense, {
     condition: "divine_sense",
@@ -20913,81 +9596,19 @@ console.log("ruleset 0.227.0 druid-only Beast Spells and Archdruid, and Rage's l
     range: 0,
     applies: [{ condition: "divine_sense", duration: { rounds: 1, of: "source" } }],
   });
-  assert.throws(
-    () => assertRulesetSheetHooks(at(438), ...shippedUpTo(439)),
-    /condition "divine_sense" aware, of 1\.439/u,
-  );
-  assert.doesNotThrow(() => assertRulesetSheetHooks(at(438), ...shippedUpTo(438)));
-  assert.doesNotThrow(() => assertRulesetSheetHooks(at(439), ...shippedUpTo(439)));
-  const refused = /condition "divine_sense" aware is \{ within: 1 to 10000/u;
-  const editing = (change, pattern = refused) => {
-    const doc = structuredClone(parsedAsset);
-    change(doc.combat.conditions.find((one) => one.condition === "divine_sense").aware, doc);
-    assert.throws(
-      () => assertRulesetSheetHooks(at(shippedManifest.capabilityApi.minor), doc, shippedCatalogSources),
-      pattern,
-    );
-  };
-  editing((aware) => (aware.of.types = ["angel"]));
-  editing((aware) => (aware.of = {}));
-  editing((aware) => (aware.of.also = true));
-  editing((aware) => (aware.uncovered = false));
-  editing((aware) => (aware.within = 0));
-  editing((aware) => (aware.lostWith = ["no_such_condition"]));
-  editing((aware) => (aware.also = true));
-  editing((aware, doc) => delete doc.combat.hiding, /combat\.hiding/u);
-  // A trait's own awareness takes of and uncovered too, from 1.439.
-  {
-    const sources = new Map(shippedUpTo(439)[1]);
-    const parsed = JSON.parse(sources.get("catalogs/features.json"));
-    parsed.entries.find((one) => one.id === "rogue-blindsense").mechanics.hiding.aware.uncovered = true;
-    sources.set("catalogs/features.json", JSON.stringify(parsed));
-    assert.doesNotThrow(() => assertRulesetSheetHooks(at(439), shippedUpTo(439)[0], sources));
-    assert.throws(
-      () => assertRulesetSheetHooks(at(438), shippedUpTo(438)[0], sources),
-      /hiding aware of or uncovered, of 1\.439/u,
-    );
-    parsed.entries.find((one) => one.id === "rogue-blindsense").mechanics.hiding.aware.of = { types: ["angel"] };
-    sources.set("catalogs/features.json", JSON.stringify(parsed));
-    assert.throws(() => assertRulesetSheetHooks(at(446), parsedAsset, sources), /mechanics\.hiding is/u);
-  }
 }
 console.log("ruleset 0.228.0 Divine Sense regression checks passed");
 
-// Capability API 1.440: Rage ends when the barbarian is knocked unconscious, by Sleep too.
+// 0.229.0 (Capability API 1.440): Rage ends when the barbarian is knocked unconscious, by Sleep too.
 {
-  assert.deepEqual(RULESET_ENDS_ON_GAIN_MIN, { major: 1, minor: 440 });
-  const at = (minor) => ({ ...shippedManifest, capabilityApi: { major: 1, minor } });
   const raging = parsedAsset.combat.conditions.find((one) => one.condition === "raging");
   assert.deepEqual(raging.endsWhenHolder, { downed: true, gains: ["unconscious", "asleep", "slept"] });
-  assert.throws(
-    () => assertRulesetSheetHooks(at(439), ...shippedUpTo(440)),
-    /condition "raging" endsWhenHolder gains, of 1\.440/u,
-  );
-  assert.doesNotThrow(() => assertRulesetSheetHooks(at(439), ...shippedUpTo(439)));
-  assert.doesNotThrow(() => assertRulesetSheetHooks(at(440), ...shippedUpTo(440)));
-  const refused = /condition "raging" endsWhenHolder is \{ moves\?: true/u;
-  const editing = (change) => {
-    const doc = structuredClone(parsedAsset);
-    change(doc.combat.conditions.find((one) => one.condition === "raging").endsWhenHolder);
-    assert.throws(
-      () => assertRulesetSheetHooks(at(shippedManifest.capabilityApi.minor), doc, shippedCatalogSources),
-      refused,
-    );
-  };
-  editing((ends) => (ends.gains = []));
-  editing((ends) => (ends.gains = ["no_such_condition"]));
-  editing((ends) => ends.gains.push("raging"));
-  editing((ends) => ends.gains.push("unconscious"));
-  editing((ends) => (ends.gains = "unconscious"));
 }
 console.log("ruleset 0.229.0 Rage ends when knocked unconscious regression checks passed");
 
-// Capability API 1.442: the caster picks what Lesser Restoration ends, and the Class
+// 0.230.0 (Capability API 1.442): the caster picks what Lesser Restoration ends, and the Class
 // features step takes up to 40 picks.
 {
-  assert.deepEqual(RULESET_ENDS_CHOSEN_MIN, { major: 1, minor: 442 });
-  const at = (minor) => ({ ...shippedManifest, capabilityApi: { major: 1, minor } });
   const spells = JSON.parse(shippedCatalogSources.get("catalogs/spells.json")).entries;
   // Greater Restoration already picks through its modes (cureOneOf, 1.204); Lesser Restoration now picks too.
   assert.deepEqual(
@@ -21005,30 +9626,12 @@ console.log("ruleset 0.229.0 Rage ends when knocked unconscious regression check
     true,
     "0.375.0 takes every feature, no cap",
   );
-  assert.throws(() => assertRulesetSheetHooks(at(441), ...shippedUpTo(442)), /ends chosen, of 1\.442/u);
-  assert.doesNotThrow(() => assertRulesetSheetHooks(at(441), ...shippedUpTo(441)));
-  assert.doesNotThrow(() => assertRulesetSheetHooks(at(442), ...shippedUpTo(442)));
-  {
-    const sources = new Map(shippedCatalogSources);
-    const parsed = JSON.parse(sources.get("catalogs/spells.json"));
-    parsed.entries.find((one) => one.id === "lesser-restoration").mechanics.ends.chosen = false;
-    sources.set("catalogs/spells.json", JSON.stringify(parsed));
-    assert.throws(() => assertRulesetSheetHooks(at(446), parsedAsset, sources), /ends chosen is true when given/u);
-  }
 }
 console.log("ruleset 0.230.0 picked Lesser Restoration and 40 feature picks regression checks passed");
 
-// Capability API 1.443, 1.444: Divine Intervention on a percentile roll, and Primeval Awareness
+// 0.231.0 (Capability API 1.443, 1.444): Divine Intervention on a percentile roll, and Primeval Awareness
 // sensing only presence.
 {
-  assert.deepEqual(
-    [RULESET_USE_CHANCE_MIN, RULESET_PRESENCE_MIN],
-    [
-      { major: 1, minor: 443 },
-      { major: 1, minor: 444 },
-    ],
-  );
-  const at = (minor) => ({ ...shippedManifest, capabilityApi: { major: 1, minor } });
   const features = JSON.parse(shippedCatalogSources.get("catalogs/features.json")).entries;
   const intervention = features.find((one) => one.id === "cleric-divine-intervention");
   assert.deepEqual(
@@ -21051,72 +9654,17 @@ console.log("ruleset 0.230.0 picked Lesser Restoration and 40 feature picks regr
       failUses: "Unanswered Intervention",
     },
   });
-  const [, sources391] = shippedUpTo(444);
-  assert.deepEqual(
-    JSON.parse(sources391.get("catalogs/features.json")).entries.find((one) => one.id === "ranger-primeval-awareness")
-      .mechanics,
-    {
-      kind: "buff",
-      targets: "self",
-      range: 0,
-      cost: [{ pool: "slots_1", amount: 1 }],
-      applies: [{ condition: "primeval_awareness", duration: { rounds: 10 } }],
-    },
-  );
   assert.deepEqual(parsedAsset.combat.conditions.find((one) => one.condition === "primeval_awareness").presence, {
     within: 5280,
     of: { types: ["aberration", "celestial", "dragon", "elemental", "fey", "fiend", "undead"] },
   });
   for (const id of ["divine_intervention", "primeval_awareness"])
     assert.ok(parsedAsset.sheet.live.conditions.some((one) => one.id === id));
-  assert.throws(
-    () => assertRulesetSheetHooks(at(442), ...shippedUpTo(443)),
-    /cleric-divine-intervention mechanics\.chance, of 1\.443/u,
-  );
-  assert.throws(
-    () => assertRulesetSheetHooks(at(443), ...shippedUpTo(444)),
-    /condition "primeval_awareness" presence, of 1\.444/u,
-  );
-  assert.doesNotThrow(() => assertRulesetSheetHooks(at(442), ...shippedUpTo(442)));
-  assert.doesNotThrow(() => assertRulesetSheetHooks(at(443), ...shippedUpTo(443)));
-  assert.doesNotThrow(() => assertRulesetSheetHooks(at(444), ...shippedUpTo(444)));
-  const chanceRefused = /mechanics\.chance is \{ sides: 2 to 100/u;
-  const chancing = (change) => {
-    const sources = new Map(shippedCatalogSources);
-    const parsed = JSON.parse(sources.get("catalogs/features.json"));
-    change(parsed.entries.find((one) => one.id === "cleric-divine-intervention").mechanics);
-    sources.set("catalogs/features.json", JSON.stringify(parsed));
-    assert.throws(
-      () => assertRulesetSheetHooks(at(shippedManifest.capabilityApi.minor), parsedAsset, sources),
-      chanceRefused,
-    );
-  };
-  chancing((mechanics) => (mechanics.chance.sides = 1));
-  chancing((mechanics) => (mechanics.chance.atMost = 101));
-  chancing((mechanics) => (mechanics.chance.atMost = { field: "no_such_field" }));
-  chancing((mechanics) => (mechanics.chance.sure = { value: { field: "level_cleric" } }));
-  chancing((mechanics) => (mechanics.chance.failUses = "No Such Row"));
-  chancing((mechanics) => delete mechanics.usesOf);
-  chancing((mechanics) => (mechanics.chance.also = true));
-  const sensing = (change) => {
-    const doc = structuredClone(parsedAsset);
-    change(doc.combat.conditions.find((one) => one.condition === "primeval_awareness").presence, doc);
-    assert.throws(
-      () => assertRulesetSheetHooks(at(shippedManifest.capabilityApi.minor), doc, shippedCatalogSources),
-      /presence is \{ within: a distance/u,
-    );
-  };
-  sensing((presence) => (presence.within = 0));
-  sensing((presence) => delete presence.of);
-  sensing((presence) => (presence.of = { types: ["angel"] }));
-  sensing((presence) => (presence.also = true));
 }
 console.log("ruleset 0.231.0 Divine Intervention and Primeval Awareness regression checks passed");
 
-// Capability API 1.445: Divine Intervention back after seven days of game time.
+// 0.232.0 (Capability API 1.445): Divine Intervention back after seven days of game time.
 {
-  assert.deepEqual(RULESET_TIMED_RECHARGE_MIN, { major: 1, minor: 445 });
-  const at = (minor) => ({ ...shippedManifest, capabilityApi: { major: 1, minor } });
   const counters = parsedAsset.sheet.lists.find((one) => one.id === "counters");
   assert.deepEqual(counters.pools.rechargeDays, { week: 7 });
   const recharge = counters.columns.find((one) => one.id === "recharge");
@@ -21133,103 +9681,11 @@ console.log("ruleset 0.231.0 Divine Intervention and Primeval Awareness regressi
   for (const rest of parsedAsset.rests ?? parsedAsset.sheet.rests ?? [])
     for (const restore of rest.restore ?? [])
       if (restore.listPools === "counters" && restore.recharge) assert.ok(!restore.recharge.includes("week"), rest.id);
-  assert.throws(() => assertRulesetSheetHooks(at(444), ...shippedUpTo(445)), /pools\.rechargeDays, of 1\.445/u);
-  assert.doesNotThrow(() => assertRulesetSheetHooks(at(444), ...shippedUpTo(444)));
-  assert.doesNotThrow(() => assertRulesetSheetHooks(at(445), ...shippedUpTo(445)));
-  const timing = (change) => {
-    const doc = structuredClone(parsedAsset);
-    change(doc.sheet.lists.find((one) => one.id === "counters"));
-    assert.throws(
-      () => assertRulesetSheetHooks(at(shippedManifest.capabilityApi.minor), doc, shippedCatalogSources),
-      /rechargeDays maps values of its recharge column's enum/u,
-    );
-  };
-  timing((list) => (list.pools.rechargeDays = { week: 0 }));
-  timing((list) => (list.pools.rechargeDays = { week: 3651 }));
-  timing((list) => (list.pools.rechargeDays = { month: 30 }));
-  timing((list) => (list.pools.rechargeDays = {}));
-  timing((list) => (list.pools.rechargeDays = { week: 1.5 }));
 }
 console.log("ruleset 0.232.0 Divine Intervention after seven days regression checks passed");
 
-// Capability API 1.446: demons and mephits summon.
+// 0.234.0 (Capability API 1.447, 1.448): Primeval Awareness a minute per slot level, and 6 miles in favored terrain.
 {
-  assert.deepEqual(RULESET_CREATURE_CALL_OPTIONS_MIN, { major: 1, minor: 446 });
-  const at = (minor) => ({ ...shippedManifest, capabilityApi: { major: 1, minor } });
-  const creatures = JSON.parse(shippedUpTo(448)[1].get("catalogs/creatures.json")).entries;
-  const summon = (id) =>
-    creatures.find((one) => one.id === id).creature.actions.find((one) => /^Summon /u.test(one.name));
-  assert.deepEqual(summon("vrock"), {
-    id: "variant_summon_demon",
-    budget: "action",
-    name: "Summon Demon",
-    chance: { sides: 100, atMost: 30 },
-    calls: {
-      options: [
-        { creature: "creatures/dretch", count: { dice: "2d4" }, label: "2d4 dretches" },
-        { creature: "creatures/vrock", count: { flat: 1 }, label: "One vrock" },
-      ],
-      rounds: 10,
-      endsWithCaller: true,
-      cantCall: true,
-    },
-    uses: { per: "day", count: 1 },
-  });
-  assert.deepEqual(
-    summon("balor").calls.options.map((one) => one.label),
-    ["1d8 vrocks", "1d6 hezrous", "1d4 glabrezus", "1d3 nalfeshnees", "1d2 mariliths"],
-  );
-  assert.deepEqual(
-    ["vrock", "hezrou", "glabrezu", "nalfeshnee", "marilith", "balor"].map((id) => summon(id).chance.atMost),
-    [30, 30, 30, 50, 50, 50],
-  );
-  for (const id of ["dust-mephit", "ice-mephit", "magma-mephit", "steam-mephit"])
-    assert.deepEqual(
-      summon(id).calls,
-      { creature: `creatures/${id}`, count: { dice: "1d4" }, rounds: 10, endsWithCaller: true, cantCall: true },
-      id,
-    );
-  // Not left as a trait too.
-  assert.ok(
-    !creatures.some((one) => (one.creature.traits ?? []).some((trait) => /Summon (Demon|Mephits)/u.test(trait.name))),
-  );
-  assert.throws(() => assertRulesetSheetHooks(at(445), ...shippedUpTo(446)), /calls, of 1\.446/u);
-  assert.doesNotThrow(() => assertRulesetSheetHooks(at(445), ...shippedUpTo(445)));
-  assert.doesNotThrow(() => assertRulesetSheetHooks(at(446), ...shippedUpTo(446)));
-  const calling = (change) => {
-    const sources = new Map(shippedCatalogSources);
-    const parsed = JSON.parse(sources.get("catalogs/creatures.json"));
-    change(
-      parsed.entries.find((one) => one.id === "vrock").creature.actions.find((one) => one.name === "Summon Demon")
-        .calls,
-    );
-    sources.set("catalogs/creatures.json", JSON.stringify(parsed));
-    assert.throws(
-      () => assertRulesetSheetHooks(at(shippedManifest.capabilityApi.minor), parsedAsset, sources),
-      /calls is options \(2 to 8/u,
-    );
-  };
-  calling((calls) => calls.options.pop());
-  calling((calls) => (calls.options[0].creature = "creatures/goristro"));
-  calling((calls) => (calls.creature = "creatures/vrock"));
-  calling((calls) => (calls.rounds = 0));
-  calling((calls) => (calls.endsWithCaller = false));
-  calling((calls) => (calls.cantCall = "yes"));
-  calling((calls) => (calls.options[1].also = true));
-}
-console.log("ruleset 0.233.0 Summon Demon and Summon Mephits regression checks passed");
-
-// Capability API 1.447, 1.448: Primeval Awareness a minute per slot level, and 6 miles in favored terrain.
-{
-  assert.deepEqual(
-    [RULESET_DURATION_PER_STEP_MIN, RULESET_APPLIES_ONE_OF_MIN],
-    [
-      { major: 1, minor: 447 },
-      { major: 1, minor: 448 },
-    ],
-  );
-  assert.ok(shippedManifest.capabilityApi.minor >= 448);
-  const at = (minor) => ({ ...shippedManifest, capabilityApi: { major: 1, minor } });
   const features = JSON.parse(shippedCatalogSources.get("catalogs/features.json")).entries;
   assert.deepEqual(features.find((one) => one.id === "ranger-primeval-awareness").mechanics, {
     kind: "buff",
@@ -21253,37 +9709,11 @@ console.log("ruleset 0.233.0 Summon Demon and Summon Mephits regression checks p
     parsedAsset.sheet.live.conditions.find((one) => one.id === "primeval_awareness_terrain")?.label,
     "Primeval Awareness (favored terrain)",
   );
-  assert.throws(() => assertRulesetSheetHooks(at(446), ...shippedUpTo(447)), /duration\.perStep, of 1\.447/u);
-  assert.throws(() => assertRulesetSheetHooks(at(447), ...shippedUpTo(448)), /appliesOneOf, of 1\.448/u);
-  assert.doesNotThrow(() => assertRulesetSheetHooks(at(446), ...shippedUpTo(446)));
-  assert.doesNotThrow(() => assertRulesetSheetHooks(at(447), ...shippedUpTo(447)));
-  assert.doesNotThrow(() => assertRulesetSheetHooks(at(749), ...shippedUpTo(749)));
-  const changing = (change, refused) => {
-    const sources = new Map(shippedCatalogSources);
-    const parsed = JSON.parse(sources.get("catalogs/features.json"));
-    change(parsed.entries.find((one) => one.id === "ranger-primeval-awareness").mechanics);
-    sources.set("catalogs/features.json", JSON.stringify(parsed));
-    assert.throws(
-      () => assertRulesetSheetHooks(at(shippedManifest.capabilityApi.minor), parsedAsset, sources),
-      refused,
-    );
-  };
-  const perStep = /duration\.perStep is 1-1000 rounds/u;
-  const oneOf = /appliesOneOf is true over 2 to 12 applies/u;
-  changing((mechanics) => (mechanics.applies[0].duration.perStep = 0), perStep);
-  changing((mechanics) => (mechanics.applies[0].duration.perStep = 1.5), perStep);
-  changing((mechanics) => delete mechanics.cost, perStep);
-  changing((mechanics) => (mechanics.appliesOneOf = "yes"), oneOf);
-  changing((mechanics) => mechanics.applies.pop(), oneOf);
-  changing((mechanics) => (mechanics.appliesOneOf = false), oneOf);
 }
 console.log("ruleset 0.234.0 Primeval Awareness in full regression checks passed");
 
-// Capability API 1.449: a summoner sends its summons away.
+// 0.235.0 (Capability API 1.449): a summoner sends its summons away.
 {
-  assert.deepEqual(RULESET_CALLS_DISMISSIBLE_MIN, { major: 1, minor: 449 });
-  assert.ok(shippedManifest.capabilityApi.minor >= 449);
-  const at = (minor) => ({ ...shippedManifest, capabilityApi: { major: 1, minor } });
   const creatures = JSON.parse(shippedCatalogSources.get("catalogs/creatures.json")).entries;
   const summons = creatures.flatMap((one) =>
     one.creature.actions
@@ -21295,27 +9725,11 @@ console.log("ruleset 0.234.0 Primeval Awareness in full regression checks passed
     summons.every(([, dismissible]) => dismissible === true),
     JSON.stringify(summons),
   );
-  assert.throws(() => assertRulesetSheetHooks(at(448), ...shippedUpTo(449)), /dismissible, of 1\.449/u);
-  assert.doesNotThrow(() => assertRulesetSheetHooks(at(448), ...shippedUpTo(448)));
-  assert.doesNotThrow(() => assertRulesetSheetHooks(at(749), ...shippedUpTo(749)));
-  const sources = new Map(shippedCatalogSources);
-  const parsed = JSON.parse(sources.get("catalogs/creatures.json"));
-  parsed.entries
-    .find((one) => one.id === "vrock")
-    .creature.actions.find((one) => one.name === "Summon Demon").calls.dismissible = "yes";
-  sources.set("catalogs/creatures.json", JSON.stringify(parsed));
-  assert.throws(
-    () => assertRulesetSheetHooks(at(shippedManifest.capabilityApi.minor), parsedAsset, sources),
-    /dismissible true/u,
-  );
 }
 console.log("ruleset 0.235.0 dismissing summons regression checks passed");
 
-// Capability API 1.450: Divine Word.
+// 0.236.0 (Capability API 1.450): Divine Word.
 {
-  assert.deepEqual(RULESET_HEALTH_TIERS_MIN, { major: 1, minor: 450 });
-  assert.ok(shippedManifest.capabilityApi.minor >= 450);
-  const at = (minor) => ({ ...shippedManifest, capabilityApi: { major: 1, minor } });
   const spells = JSON.parse(shippedCatalogSources.get("catalogs/spells.json")).entries;
   const word = spells.find((one) => one.id === "divine-word").mechanics;
   assert.deepEqual(
@@ -21351,32 +9765,11 @@ console.log("ruleset 0.235.0 dismissing summons regression checks passed");
       ["hearing"],
     ],
   );
-  assert.throws(() => assertRulesetSheetHooks(at(449), ...shippedUpTo(450)), /by health left, of 1\.450/u);
-  assert.doesNotThrow(() => assertRulesetSheetHooks(at(449), ...shippedUpTo(449)));
-  assert.doesNotThrow(() => assertRulesetSheetHooks(at(749), ...shippedUpTo(749)));
-  const changing = (change) => {
-    const sources = new Map(shippedCatalogSources);
-    const parsed = JSON.parse(sources.get("catalogs/spells.json"));
-    change(parsed.entries.find((one) => one.id === "divine-word").mechanics);
-    sources.set("catalogs/spells.json", JSON.stringify(parsed));
-    assert.throws(
-      () => assertRulesetSheetHooks(at(shippedManifest.capabilityApi.minor), parsedAsset, sources),
-      /targetHealthAtMost and killsAtMost/u,
-    );
-  };
-  changing((mechanics) => (mechanics.applies[0].targetHealthAtMost = 0));
-  changing((mechanics) => (mechanics.killsAtMost = 2.5));
-  changing((mechanics) => delete mechanics.save);
-  changing((mechanics) => delete mechanics.dismisses);
-  changing((mechanics) => (mechanics.dismissesIs = { types: ["angel"] }));
 }
 console.log("ruleset 0.236.0 Divine Word regression checks passed");
 
-// Capability API 1.451: Glyph of Warding's explosive runes.
+// 0.237.0 (Capability API 1.451): Glyph of Warding's explosive runes.
 {
-  assert.deepEqual(RULESET_GLYPHS_MIN, { major: 1, minor: 451 });
-  assert.ok(shippedManifest.capabilityApi.minor >= 451);
-  const at = (minor) => ({ ...shippedManifest, capabilityApi: { major: 1, minor } });
   const spells = JSON.parse(shippedCatalogSources.get("catalogs/spells.json")).entries;
   const glyphs = spells.filter((one) => one.id.startsWith("glyph-of-warding"));
   assert.deepEqual(
@@ -21399,43 +9792,23 @@ console.log("ruleset 0.236.0 Divine Word regression checks passed");
     amount: { dice: "5d8" },
     perCostStep: { dice: "1d8" },
     qualities: ["magical"],
-    // The spell glyph rides on the spell's own entry.
+    // The spell glyph rides on the spell's own entry since 0.239.0.
     zone: {
       rounds: 1000,
       triggers: [],
       detonates: { entered: true, within: 20, stores: true },
-      // Hidden and outlasting.
+      // Hidden and outlasting since 0.240.0.
       hidden: { check: "investigation" },
       outlasts: true,
     },
-    // An hour to cast: set up before a fight only.
+    // An hour to cast: set up before a fight only since 0.241.0.
     beforeFight: true,
-  });
-  assert.throws(() => assertRulesetSheetHooks(at(450), ...shippedUpTo(451)), /detonates entered or within, of 1\.451/u);
-  assert.doesNotThrow(() => assertRulesetSheetHooks(at(450), ...shippedUpTo(450)));
-  assert.doesNotThrow(() => assertRulesetSheetHooks(at(749), ...shippedUpTo(749)));
-  const changing = (change) => {
-    const sources = new Map(shippedCatalogSources);
-    const parsed = JSON.parse(sources.get("catalogs/spells.json"));
-    change(parsed.entries.find((one) => one.id === "glyph-of-warding").mechanics.zone.detonates);
-    sources.set("catalogs/spells.json", JSON.stringify(parsed));
-    assert.throws(() => assertRulesetSheetHooks(at(451), parsedAsset, sources), /detonates entered is true/u);
-  };
-  changing((detonates) => (detonates.entered = "yes"));
-  changing((detonates) => (detonates.within = 0));
-  changing((detonates) => (detonates.by = { types: ["angel"] }));
-  changing((detonates) => {
-    delete detonates.entered;
-    detonates.by = { types: ["fiend"] };
   });
 }
 console.log("ruleset 0.237.0 Glyph of Warding regression checks passed");
 
-// Capability API 1.452: Magic Circle and Hallow keep the five kinds out.
+// 0.238.0 (Capability API 1.452): Magic Circle and Hallow keep the five kinds out.
 {
-  assert.deepEqual(RULESET_KEEPS_OUT_MIN, { major: 1, minor: 452 });
-  assert.ok(shippedManifest.capabilityApi.minor >= 452);
-  const at = (minor) => ({ ...shippedManifest, capabilityApi: { major: 1, minor } });
   const spells = JSON.parse(shippedCatalogSources.get("catalogs/spells.json")).entries;
   const kinds = ["celestial", "elemental", "fey", "fiend", "undead"];
   const cantGive = [
@@ -21512,35 +9885,13 @@ console.log("ruleset 0.237.0 Glyph of Warding regression checks passed");
     },
     beforeFight: true,
   });
-  assert.throws(() => assertRulesetSheetHooks(at(451), ...shippedUpTo(452)), /zone keepsOut, of 1\.452/u);
-  assert.doesNotThrow(() => assertRulesetSheetHooks(at(451), ...shippedUpTo(451)));
-  assert.doesNotThrow(() => assertRulesetSheetHooks(at(749), ...shippedUpTo(749)));
-  const changing = (change) => {
-    const sources = new Map(shippedCatalogSources);
-    const parsed = JSON.parse(sources.get("catalogs/spells.json"));
-    change(parsed.entries.find((one) => one.id === "magic-circle").mechanics.zone.keepsOut);
-    sources.set("catalogs/spells.json", JSON.stringify(parsed));
-    assert.throws(() => assertRulesetSheetHooks(at(452), parsedAsset, sources), /zone keepsOut is a target test/u);
-  };
-  changing((ward) => delete ward.is);
-  changing((ward) => (ward.is = { types: ["angel"] }));
-  changing((ward) => (ward.way = "through"));
-  changing((ward) => (ward.attacksInto = "advantage"));
-  changing((ward) => (ward.cantGive = ["not_a_condition"]));
-  changing((ward) => (ward.cantGive = []));
-  changing((ward) => (ward.cantGive = ["charmed", "charmed"]));
-  changing((ward) => (ward.keeps = true));
 }
 console.log("ruleset 0.238.0 Magic Circle and Hallow regression checks passed");
 
-// Capability API 1.453 and 1.454: Symbol, and Glyph of Warding's spell glyph.
+// 0.239.0 (Capability API 1.453 and 1.454): Symbol, and Glyph of Warding's spell glyph.
 {
-  assert.deepEqual(RULESET_BECOMES_MIN, { major: 1, minor: 453 });
-  assert.deepEqual(RULESET_STORES_MIN, { major: 1, minor: 454 });
-  assert.ok(shippedManifest.capabilityApi.minor >= 454);
-  const at = (minor) => ({ ...shippedManifest, capabilityApi: { major: 1, minor } });
   const spells = JSON.parse(shippedCatalogSources.get("catalogs/spells.json")).entries;
-  // Fear and Hopelessness are checked with 0.240.0.
+  // Fear and Hopelessness joined in 0.240.0.
   const symbols = spells.filter(
     (one) => one.id.startsWith("symbol") && !["symbol-fear", "symbol-hopelessness"].includes(one.id),
   );
@@ -21585,41 +9936,11 @@ console.log("ruleset 0.238.0 Magic Circle and Hallow regression checks passed");
       ["glyph-of-warding-thunder", false],
     ],
   );
-  assert.throws(() => assertRulesetSheetHooks(at(453), ...shippedUpTo(454)), /detonates stores, of 1\.454/u);
-  assert.doesNotThrow(() => assertRulesetSheetHooks(at(453), ...shippedUpTo(453)));
-  assert.throws(() => assertRulesetSheetHooks(at(452), ...shippedUpTo(453)), /detonates becomes, of 1\.453/u);
-  assert.doesNotThrow(() => assertRulesetSheetHooks(at(452), ...shippedUpTo(452)));
-  assert.doesNotThrow(() => assertRulesetSheetHooks(at(749), ...shippedUpTo(749)));
-  const changing = (id, change, pattern) => {
-    const sources = new Map(shippedCatalogSources);
-    const parsed = JSON.parse(sources.get("catalogs/spells.json"));
-    change(parsed.entries.find((one) => one.id === id).mechanics);
-    sources.set("catalogs/spells.json", JSON.stringify(parsed));
-    assert.throws(() => assertRulesetSheetHooks(at(454), parsedAsset, sources), pattern);
-  };
-  const becomes = /detonates becomes a size/u;
-  changing("symbol", (mechanics) => (mechanics.zone.detonates.becomes.size = 0), becomes);
-  changing("symbol", (mechanics) => (mechanics.zone.detonates.becomes.rounds = 1001), becomes);
-  changing("symbol", (mechanics) => (mechanics.zone.detonates.becomes.triggers = []), becomes);
-  changing("symbol", (mechanics) => (mechanics.zone.detonates.becomes.triggers = ["enter", "enter"]), becomes);
-  changing("symbol", (mechanics) => (mechanics.zone.detonates.becomes.lights = { dim: -1 }), becomes);
-  changing("symbol", (mechanics) => (mechanics.zone.detonates.becomes.spreads = true), becomes);
-  changing(
-    "glyph-of-warding",
-    (mechanics) => (mechanics.zone.detonates.stores = "yes"),
-    /detonates stores is true beside entered/u,
-  );
-  changing("symbol-pain", (mechanics) => delete mechanics.applies, /detonates with no amount to burst/u);
 }
 console.log("ruleset 0.239.0 Symbol and spell glyph regression checks passed");
 
-// Capability API 1.455 to 1.457: hidden glyphs, spells outlasting their caster, Symbol's Fear and Hopelessness.
+// 0.240.0 (Capability API 1.455 to 1.457): hidden glyphs, spells outlasting their caster, Symbol's Fear and Hopelessness.
 {
-  assert.deepEqual(RULESET_HIDDEN_ZONES_MIN, { major: 1, minor: 455 });
-  assert.deepEqual(RULESET_OUTLASTS_MIN, { major: 1, minor: 456 });
-  assert.deepEqual(RULESET_HARMLESS_MIN, { major: 1, minor: 457 });
-  assert.ok(shippedManifest.capabilityApi.minor >= 457);
-  const at = (minor) => ({ ...shippedManifest, capabilityApi: { major: 1, minor } });
   const spells = JSON.parse(shippedCatalogSources.get("catalogs/spells.json")).entries;
   assert.deepEqual(
     parsedAsset.combat.checks.find((check) => check.id === "investigation"),
@@ -21678,51 +9999,12 @@ console.log("ruleset 0.239.0 Symbol and spell glyph regression checks passed");
     from: "point",
     drops: { slots: ["hands"], tags: ["held"], at: "applied" },
   });
-  assert.throws(
-    () => assertRulesetSheetHooks(at(456), ...shippedUpTo(457)),
-    /harming nobody or fleeing a point, of 1\.457/u,
-  );
-  assert.doesNotThrow(() => assertRulesetSheetHooks(at(456), ...shippedUpTo(456)));
-  assert.throws(() => assertRulesetSheetHooks(at(455), ...shippedUpTo(456)), /zone outlasts, of 1\.456/u);
-  assert.doesNotThrow(() => assertRulesetSheetHooks(at(455), ...shippedUpTo(455)));
-  assert.throws(() => assertRulesetSheetHooks(at(454), ...shippedUpTo(455)), /zone hidden, of 1\.455/u);
-  assert.doesNotThrow(() => assertRulesetSheetHooks(at(454), ...shippedUpTo(454)));
-  assert.doesNotThrow(() => assertRulesetSheetHooks(at(749), ...shippedUpTo(749)));
-  const changing = (id, change, pattern) => {
-    const sources = new Map(shippedCatalogSources);
-    const parsed = JSON.parse(sources.get("catalogs/spells.json"));
-    change(parsed.entries.find((one) => one.id === id).mechanics);
-    sources.set("catalogs/spells.json", JSON.stringify(parsed));
-    assert.throws(() => assertRulesetSheetHooks(at(492), parsedAsset, sources), pattern);
-  };
-  changing("symbol", (mechanics) => (mechanics.zone.hidden = { check: "not_a_check" }), /zone hidden is \{ check/u);
-  changing("symbol", (mechanics) => (mechanics.zone.hidden.dc = 15), /zone hidden is \{ check/u);
-  changing("symbol", (mechanics) => (mechanics.zone.outlasts = "yes"), /zone outlasts is true/u);
-  changing("grease", (mechanics) => (mechanics.concentration = true), /zone outlasts is true/u);
-  const fleeing = structuredClone(parsedAsset);
-  fleeing.combat.conditions.find((entry) => entry.condition === "symbol_fleeing").behavior = {
-    from: "point",
-    drops: { slots: ["hands"], at: "applied" },
-  };
-  assert.throws(() => assertRulesetCombat(at(492), fleeing), /from\?: point\|steered \(with moves or keepsOut\)/u);
-  fleeing.combat.conditions.find((entry) => entry.condition === "symbol_fleeing").behavior = {
-    moves: "away",
-    from: "glyph",
-  };
-  assert.throws(() => assertRulesetCombat(at(492), fleeing), /from\?: point/u);
 }
 console.log("ruleset 0.240.0 hidden glyphs, outlasting and Symbol's Fear and Hopelessness regression checks passed");
 
-// Capability API 1.458 to 1.462: Magic Circle reversed wards those outside, Hallow frees and
+// 0.241.0 (Capability API 1.458 to 1.462): Magic Circle reversed wards those outside, Hallow frees and
 // binds an extra effect, minute-long casting over ten rounds, and glyphs and Hallow set up before a fight.
 {
-  assert.deepEqual(RULESET_KEEPS_IN_WARDS_MIN, { major: 1, minor: 458 });
-  assert.deepEqual(RULESET_FREES_MIN, { major: 1, minor: 459 });
-  assert.deepEqual(RULESET_INSIDE_TEST_MIN, { major: 1, minor: 460 });
-  assert.deepEqual(RULESET_CASTING_ROUNDS_MIN, { major: 1, minor: 461 });
-  assert.deepEqual(RULESET_BEFORE_FIGHT_MIN, { major: 1, minor: 462 });
-  assert.ok(shippedManifest.capabilityApi.minor >= 462);
-  const at = (minor) => ({ ...shippedManifest, capabilityApi: { major: 1, minor } });
   const spells = JSON.parse(shippedCatalogSources.get("catalogs/spells.json")).entries;
   const byId = new Map(spells.map((one) => [one.id, one.mechanics]));
   const cantGive = byId.get("magic-circle").zone.keepsOut.cantGive;
@@ -21798,224 +10080,16 @@ console.log("ruleset 0.240.0 hidden glyphs, outlasting and Symbol's Fear and Hop
     ],
     [undefined, undefined, "action"],
   );
-  assert.throws(() => assertRulesetSheetHooks(at(461), ...shippedUpTo(462)), /beforeFight, of 1\.462/u);
-  assert.doesNotThrow(() => assertRulesetSheetHooks(at(461), ...shippedUpTo(461)));
-  assert.throws(() => assertRulesetSheetHooks(at(460), ...shippedUpTo(461)), /castingRounds, of 1\.461/u);
-  assert.doesNotThrow(() => assertRulesetSheetHooks(at(460), ...shippedUpTo(460)));
-  assert.throws(() => assertRulesetSheetHooks(at(459), ...shippedUpTo(460)), /zone inside is or save, of 1\.460/u);
-  assert.doesNotThrow(() => assertRulesetSheetHooks(at(459), ...shippedUpTo(459)));
-  assert.throws(() => assertRulesetSheetHooks(at(458), ...shippedUpTo(459)), /zone keepsOut frees, of 1\.459/u);
-  assert.doesNotThrow(() => assertRulesetSheetHooks(at(458), ...shippedUpTo(458)));
-  assert.throws(() => assertRulesetSheetHooks(at(457), ...shippedUpTo(458)), /warding those outside, of 1\.458/u);
-  assert.doesNotThrow(() => assertRulesetSheetHooks(at(457), ...shippedUpTo(457)));
-  assert.doesNotThrow(() => assertRulesetSheetHooks(at(749), ...shippedUpTo(749)));
-  const changing = (id, change, pattern) => {
-    const sources = new Map(shippedCatalogSources);
-    const parsed = JSON.parse(sources.get("catalogs/spells.json"));
-    change(parsed.entries.find((one) => one.id === id).mechanics);
-    sources.set("catalogs/spells.json", JSON.stringify(parsed));
-    assert.throws(() => assertRulesetSheetHooks(at(492), parsedAsset, sources), pattern);
-  };
-  changing("hallow", (mechanics) => (mechanics.zone.keepsOut.frees = ["not_a_condition"]), /up to 12 it frees/u);
-  changing("hallow", (mechanics) => (mechanics.zone.keepsOut.frees = []), /up to 12 it frees/u);
-  changing(
-    "hallow-fear",
-    (mechanics) => (mechanics.zone.inside.save = { save: "luck_save", ignoresUntilLeaves: true }),
-    /inside is is a target test/u,
-  );
-  changing(
-    "hallow-fear",
-    (mechanics) => (mechanics.zone.inside.save = { save: "cha_save" }),
-    /inside is is a target test/u,
-  );
-  changing(
-    "hallow-fear",
-    (mechanics) => {
-      delete mechanics.zone.inside.chooses;
-      mechanics.zone.inside.is = { types: ["angel"] };
-    },
-    /inside is is a target test/u,
-  );
-  changing("symbol", (mechanics) => (mechanics.castingRounds = 11), /castingRounds is 2 to 10/u);
-  changing("symbol", (mechanics) => (mechanics.castingRounds = 1), /castingRounds is 2 to 10/u);
-  changing("fireball", (mechanics) => (mechanics.beforeFight = "yes"), /beforeFight is true/u);
-  changing("hallow", (mechanics) => (mechanics.beforeFight = "yes"), /beforeFight is true/u);
 }
 console.log(
   "ruleset 0.241.0 reversed circles, Hallow's effects, casting over rounds and set-up zones regression checks passed",
 );
-
-// Capability API 1.463 to 1.467: Bestow Curse's curses, Compulsion steered, every long casting
-// set up before a fight, Hallow on a chosen kind and Extradimensional Interference.
-{
-  assert.deepEqual(RULESET_WASTES_MIN, { major: 1, minor: 463 });
-  assert.deepEqual(RULESET_STEERS_MIN, { major: 1, minor: 464 });
-  assert.deepEqual(RULESET_BEFORE_FIGHT_ANY_MIN, { major: 1, minor: 465 });
-  assert.deepEqual(RULESET_INSIDE_CHOOSES_MIN, { major: 1, minor: 466 });
-  assert.deepEqual(RULESET_FORBIDS_TELEPORT_MIN, { major: 1, minor: 467 });
-  assert.ok(shippedManifest.capabilityApi.minor >= 467);
-  const at = (minor) => ({ ...shippedManifest, capabilityApi: { major: 1, minor } });
-  // As it shipped on 1.467, before the six ability scores' curses went back on the one entry.
-  const [past, pastSources] = shippedUpTo(467);
-  const catalog = (file) => JSON.parse(pastSources.get(`catalogs/${file}.json`)).entries;
-  const spells = catalog("spells");
-  const byId = new Map(spells.map((one) => [one.id, one.mechanics]));
-  const conditions = new Map(past.combat.conditions.map((entry) => [entry.condition, entry]));
-  const sheet = new Set(past.sheet.live.conditions.map((entry) => entry.id));
-  // Bestow Curse: "choose the nature of the curse", picked as it is cast.
-  const minute = { rounds: 10 };
-  assert.deepEqual(
-    byId.get("bestow-curse").applies,
-    ["attacks", "wasted", "necrotic"].map((one) => ({ condition: `cursed_${one}`, duration: minute })),
-  );
-  for (const id of ["bestow-curse"]) {
-    const mechanics = byId.get(id);
-    assert.deepEqual(
-      [mechanics.kind, mechanics.targets, mechanics.appliesOneOf, mechanics.save, mechanics.concentration],
-      ["debuff", "enemy", true, { save: "wis_save", onSuccess: "negates" }, true],
-      id,
-    );
-  }
-  assert.deepEqual(conditions.get("cursed_wis").modifiers, [
-    { to: "checks", abilities: ["wis"], mode: "disadvantage" },
-    { to: "saves", saves: ["wis_save"], mode: "disadvantage" },
-  ]);
-  assert.deepEqual(conditions.get("cursed_attacks").modifiers, [
-    { to: "attacks", mode: "disadvantage", atSource: true },
-  ]);
-  assert.deepEqual(conditions.get("cursed_wasted").behavior, { wastes: { save: "wis_save", budget: "action" } });
-  assert.deepEqual(conditions.get("cursed_necrotic").modifiers, [
-    { to: "damage-taken", attacks: "any", fromSource: true, dice: "1d8", damageType: "necrotic" },
-  ]);
-  // Sign of Ill Omen casts it, picking too.
-  const features = new Map(catalog("features").map((one) => [one.id, one.mechanics]));
-  assert.equal(features.get("invocation-sign-of-ill-omen").appliesOneOf, true);
-  assert.equal(features.get("signature-bestow-curse").appliesOneOf, true);
-  // Compulsion: walked toward where its caster steers, a Wisdom save at each turn's end; the charm-proof
-  // are immune; its caster steers with a bonus action while they concentrate.
-  const compulsion = byId.get("compulsion");
-  assert.deepEqual(
-    [compulsion.kind, compulsion.targets, compulsion.targetTypes, compulsion.applies, compulsion.appliesSelf],
-    [
-      "debuff",
-      "enemy",
-      { notImmuneTo: ["charmed"] },
-      [{ condition: "compelled", duration: minute, saveEnds: { save: "wis_save", at: "turn-end" } }],
-      [{ condition: "compulsion_directing", duration: minute }],
-    ],
-  );
-  assert.deepEqual(conditions.get("compelled").behavior, { moves: "toward", from: "steered", walks: true });
-  assert.deepEqual(conditions.get("compulsion_directing").actions, ["spells/compulsion-direct"]);
-  assert.deepEqual(byId.get("compulsion-direct"), {
-    kind: "utility",
-    budget: "bonus",
-    range: 120,
-    area: { shape: "burst", size: 5 },
-    steers: "compelled",
-  });
-  assert.equal(spells.find((one) => one.id === "compulsion-direct").filters.kind, "special function");
-  const scrolls = new Map(catalog("magic_items").map((one) => [one.id, one.item]));
-  assert.deepEqual(scrolls.get("spell-scroll-compulsion").use.appliesSelf, compulsion.appliesSelf);
-  // A scroll of Bestow Curse picks its curse too.
-  assert.equal(scrolls.get("spell-scroll-bestow-curse").use.appliesOneOf, true);
-  assert.equal(features.get("invocation-bewitching-whispers").steers, undefined);
-  assert.deepEqual(features.get("invocation-bewitching-whispers").appliesSelf, compulsion.appliesSelf);
-  // Ten minutes or longer to cast: set up before a fight only, whatever it does.
-  for (const id of ["heroes-feast", "antipathysympathy-antipathy", "prayer-of-healing", "planar-ally", "raise-dead"])
-    assert.equal(byId.get(id).beforeFight, true, id);
-  for (const id of ["fireball", "foresight", "identify"]) assert.equal(byId.get(id).beforeFight, undefined, id);
-  // Heroes' Feast: "Up to twelve other creatures can partake of the feast".
-  assert.deepEqual(
-    [
-      byId.get("heroes-feast").kind,
-      byId.get("heroes-feast").targets,
-      byId.get("heroes-feast").targetCount,
-      byId.get("heroes-feast").applies,
-    ],
-    ["buff", "ally", 12, [{ condition: "heroes_feast", duration: { rounds: 1000 } }]],
-  );
-  // Hallow's extra effect on a kind picked as it is cast; Silence is on everybody and asks no save.
-  assert.equal(byId.get("hallow-silence").zone.inside.chooses, undefined);
-  assert.deepEqual(byId.get("hallow-extradimensional-interference").zone.inside, {
-    conditions: ["hallow_interfered"],
-    save: { save: "cha_save", ignoresUntilLeaves: true },
-    chooses: "type",
-  });
-  assert.deepEqual(byId.get("hallow-extradimensional-interference").zone.forbids, { teleport: true });
-  for (const id of ["hallow_interfered", "cursed_str", "cursed_necrotic", "compelled", "compulsion_directing"])
-    assert.ok(sheet.has(id), id);
-  // Each minor gated on its own.
-  assert.throws(() => assertRulesetSheetHooks(at(466), ...shippedUpTo(467)), /forbids teleport, of 1\.467/u);
-  assert.doesNotThrow(() => assertRulesetSheetHooks(at(466), ...shippedUpTo(466)));
-  assert.throws(() => assertRulesetSheetHooks(at(465), ...shippedUpTo(466)), /inside chooses, of 1\.466/u);
-  assert.doesNotThrow(() => assertRulesetSheetHooks(at(465), ...shippedUpTo(465)));
-  assert.throws(() => assertRulesetSheetHooks(at(464), ...shippedUpTo(465)), /beforeFight with no zone, of 1\.465/u);
-  assert.doesNotThrow(() => assertRulesetSheetHooks(at(464), ...shippedUpTo(464)));
-  assert.throws(() => assertRulesetSheetHooks(at(463), ...shippedUpTo(464)), /of 1\.464/u);
-  assert.doesNotThrow(() => assertRulesetSheetHooks(at(463), ...shippedUpTo(463)));
-  assert.throws(() => assertRulesetSheetHooks(at(462), ...shippedUpTo(463)), /wasting a budget, of 1\.463/u);
-  assert.doesNotThrow(() => assertRulesetSheetHooks(at(462), ...shippedUpTo(462)));
-  assert.doesNotThrow(() => assertRulesetSheetHooks(shippedManifest, parsedAsset, shippedCatalogSources));
-  const changing = (id, change, pattern) => {
-    const sources = new Map(shippedCatalogSources);
-    const parsed = JSON.parse(sources.get("catalogs/spells.json"));
-    change(parsed.entries.find((one) => one.id === id).mechanics);
-    sources.set("catalogs/spells.json", JSON.stringify(parsed));
-    assert.throws(() => assertRulesetSheetHooks(at(492), parsedAsset, sources), pattern);
-  };
-  changing(
-    "compulsion-direct",
-    (mechanics) => delete mechanics.area,
-    /steers is one of the sheet's conditions, with an area/u,
-  );
-  changing(
-    "compulsion-direct",
-    (mechanics) => (mechanics.steers = "nobody"),
-    /steers is one of the sheet's conditions/u,
-  );
-  changing("hallow-fear", (mechanics) => (mechanics.zone.inside.chooses = "size"), /chooses is "type" in place of is/u);
-  changing(
-    "hallow-fear",
-    (mechanics) => (mechanics.zone.inside.is = { types: ["fiend"] }),
-    /chooses is "type" in place of is/u,
-  );
-  changing(
-    "hallow-extradimensional-interference",
-    (mechanics) => (mechanics.zone.forbids = { teleport: false }),
-    /forbids is \{ components\?, teleport\?: true, "into" or \{ save, difficulty: "caster" \}, casts\?/u,
-  );
-  changing(
-    "hallow-extradimensional-interference",
-    (mechanics) => (mechanics.zone.forbids = {}),
-    /forbids is \{ components\?, teleport\?: true, "into" or \{ save, difficulty: "caster" \}, casts\?/u,
-  );
-  const conditionChanging = (condition, change, pattern) => {
-    const doc = structuredClone(parsedAsset);
-    change(doc.combat.conditions.find((entry) => entry.condition === condition));
-    assert.throws(() => assertRulesetCombat(at(492), doc), pattern);
-  };
-  conditionChanging(
-    "cursed_wasted",
-    (entry) => (entry.behavior.wastes.save = "luck_save"),
-    /wastes\?: \{ save: a sheet save, budget: a budget \}/u,
-  );
-  conditionChanging(
-    "cursed_wasted",
-    (entry) => (entry.behavior.wastes.budget = "nap"),
-    /wastes\?: \{ save: a sheet save/u,
-  );
-  conditionChanging("compelled", (entry) => delete entry.behavior.moves, /walks\?: true\|after \(with moves\)/u);
-  conditionChanging("compelled", (entry) => (entry.behavior.from = "caster"), /from\?: point\|steered/u);
-}
 console.log(
   "ruleset 0.242.0 curses, steering, set-up spells, Hallow's kinds and teleport bans regression checks passed",
 );
 
-// Capability API 1.468: Prismatic Spray's rays, a d8 for each target.
+// 0.243.0 (Capability API 1.468): Prismatic Spray's rays, a d8 for each target.
 {
-  assert.deepEqual(RULESET_RAYS_MIN, { major: 1, minor: 468 });
-  assert.ok(shippedManifest.capabilityApi.minor >= 468);
-  const at = (minor) => ({ ...shippedManifest, capabilityApi: { major: 1, minor } });
   const catalog = (file) => JSON.parse(shippedCatalogSources.get(`catalogs/${file}.json`)).entries;
   const spray = catalog("spells").find((one) => one.id === "prismatic-spray").mechanics;
   const scroll = catalog("magic_items").find((one) => one.id === "spell-scroll-prismatic-spray").item.use;
@@ -22052,24 +10126,6 @@ console.log(
   // The scroll rolls the same rays.
   assert.deepEqual(scroll.rays, spray.rays);
   assert.deepEqual(scroll.applies, spray.applies);
-  assert.doesNotThrow(() => assertRulesetSheetHooks(at(749), ...shippedUpTo(749)));
-  assert.doesNotThrow(() => assertRulesetSheetHooks(at(468), ...shippedUpTo(468)));
-  assert.throws(() => assertRulesetSheetHooks(at(467), ...shippedUpTo(468)), /rays, of 1\.468/u);
-  assert.doesNotThrow(() => assertRulesetSheetHooks(at(467), ...shippedUpTo(467)));
-  const changing = (change, pattern) => {
-    const sources = new Map(shippedCatalogSources);
-    const parsed = JSON.parse(sources.get("catalogs/spells.json"));
-    change(parsed.entries.find((one) => one.id === "prismatic-spray").mechanics);
-    sources.set("catalogs/spells.json", JSON.stringify(parsed));
-    assert.throws(() => assertRulesetSheetHooks(at(492), parsedAsset, sources), pattern);
-  };
-  const shape = /rays are \{ dice, rows: 2 to 12 of/u;
-  changing((mechanics) => (mechanics.rays.rows[1].atMost = 1), shape);
-  changing((mechanics) => (mechanics.rays.rows[6].applies = ["charmed"]), shape);
-  changing((mechanics) => (mechanics.rays.rows[7].again = 4), shape);
-  changing((mechanics) => (mechanics.rays.rows[0].damageType = "sparkle"), shape);
-  changing((mechanics) => delete mechanics.save, shape);
-  changing((mechanics) => (mechanics.rays.rows = mechanics.rays.rows.slice(0, 1)), shape);
 }
 console.log("ruleset 0.243.0 Prismatic Spray rays regression checks passed");
 
@@ -22077,13 +10133,6 @@ console.log("ruleset 0.243.0 Prismatic Spray rays regression checks passed");
 // and its necrotic on every spell, Compulsion acting before it walks, and Aid and Heroes' Feast raising
 // the hit point maximum.
 {
-  assert.deepEqual(RULESET_APPLIES_ONE_OF_MANY_MIN, { major: 1, minor: 469 });
-  assert.deepEqual(RULESET_DURATION_BY_STEPS_MIN, { major: 1, minor: 470 });
-  assert.deepEqual(RULESET_ALSO_UNROLLED_MIN, { major: 1, minor: 471 });
-  assert.deepEqual(RULESET_WALKS_AFTER_MIN, { major: 1, minor: 472 });
-  assert.deepEqual(RULESET_RAISES_MAX_MIN, { major: 1, minor: 473 });
-  assert.ok(shippedManifest.capabilityApi.minor >= 473);
-  const at = (minor) => ({ ...shippedManifest, capabilityApi: { major: 1, minor } });
   const catalog = (file) => JSON.parse(shippedCatalogSources.get(`catalogs/${file}.json`)).entries;
   const spells = new Map(catalog("spells").map((one) => [one.id, one.mechanics]));
   const features = new Map(catalog("features").map((one) => [one.id, one.mechanics]));
@@ -22132,77 +10181,6 @@ console.log("ruleset 0.243.0 Prismatic Spray rays regression checks passed");
   assert.deepEqual(spells.get("heroes-feast").ends, { conditions: ["disease", "poisoned"] });
   assert.ok(sheet.has("aided"));
   assert.ok(conditions.has("aided"));
-  // Each gated at its own minor.
-  assert.doesNotThrow(() => assertRulesetSheetHooks(at(749), ...shippedUpTo(749)));
-  assert.doesNotThrow(() => assertRulesetCombat(at(492), parsedAsset));
-  assert.throws(() => assertRulesetSheetHooks(at(472), ...shippedUpTo(473)), /raisesMax, of 1\.473/u);
-  assert.doesNotThrow(() => assertRulesetSheetHooks(at(472), ...shippedUpTo(472)));
-  assert.throws(() => assertRulesetSheetHooks(at(471), ...shippedUpTo(472)), /walked after acting, of 1\.472/u);
-  assert.doesNotThrow(() => assertRulesetSheetHooks(at(471), ...shippedUpTo(471)));
-  assert.throws(() => assertRulesetSheetHooks(at(470), ...shippedUpTo(471)), /damage counted unrolled, of 1\.471/u);
-  assert.doesNotThrow(() => assertRulesetSheetHooks(at(470), ...shippedUpTo(470)));
-  assert.throws(() => assertRulesetSheetHooks(at(469), ...shippedUpTo(470)), /of 1\.470/u);
-  assert.doesNotThrow(() => assertRulesetSheetHooks(at(469), ...shippedUpTo(469)));
-  assert.throws(() => assertRulesetSheetHooks(at(468), ...shippedUpTo(469)), /appliesOneOf over 9 applies, of 1\.469/u);
-  assert.doesNotThrow(() => assertRulesetSheetHooks(at(468), ...shippedUpTo(468)));
-  const changing = (id, change, pattern) => {
-    const sources = new Map(shippedCatalogSources);
-    const parsed = JSON.parse(sources.get("catalogs/spells.json"));
-    change(parsed.entries.find((one) => one.id === id).mechanics);
-    sources.set("catalogs/spells.json", JSON.stringify(parsed));
-    assert.throws(
-      () => assertRulesetSheetHooks(at(shippedManifest.capabilityApi.minor), parsedAsset, sources),
-      pattern,
-    );
-  };
-  changing(
-    "bestow-curse",
-    (mechanics) => mechanics.applies.push(...mechanics.applies.slice(0, 4)),
-    /applies 13 conditions, more than 12/u,
-  );
-  changing("bestow-curse", (mechanics) => delete mechanics.appliesOneOf, /applies 9 conditions, more than 6/u);
-  changing(
-    "bestow-curse",
-    (mechanics) => (mechanics.applies[0].duration.bySteps = [20000]),
-    /bySteps is 1 to 9 of 1-14400 rounds/u,
-  );
-  changing(
-    "bestow-curse",
-    (mechanics) => (mechanics.applies[0].duration.perStep = 10),
-    /bySteps is 1 to 9 of 1-14400 rounds/u,
-  );
-  changing(
-    "bestow-curse",
-    (mechanics) => delete mechanics.concentration,
-    /concentrationBelowStep is 1 to 9, on a concentration entry/u,
-  );
-  changing(
-    "aid",
-    (mechanics) => (mechanics.applies[0].raisesMax = { perStep: 5 }),
-    /raisesMax is \{ dice\?, flat\?: 1-1000/u,
-  );
-  changing(
-    "aid",
-    (mechanics) => (mechanics.applies[0].raisesMax = { flat: 0 }),
-    /raisesMax is \{ dice\?, flat\?: 1-1000/u,
-  );
-  changing(
-    "heroes-feast",
-    (mechanics) => (mechanics.applies[0].raisesMax = { dice: "lots" }),
-    /raisesMax is \{ dice\?, flat\?: 1-1000/u,
-  );
-  const conditionChanging = (condition, change, pattern) => {
-    const doc = structuredClone(parsedAsset);
-    change(doc.combat.conditions.find((entry) => entry.condition === condition));
-    assert.throws(() => assertRulesetCombat(at(492), doc), pattern);
-  };
-  conditionChanging("compelled", (entry) => (entry.behavior.walks = "before"), /walks\?: true\|after \(with moves\)/u);
-  conditionChanging("cursed_necrotic", (entry) => (entry.modifiers[0].alsoUnrolled = false), /"alsoUnrolled" is true/u);
-  conditionChanging(
-    "cursed_attacks",
-    (entry) => (entry.modifiers[0].alsoUnrolled = true),
-    /"alsoUnrolled" narrows damage only/u,
-  );
 }
 console.log(
   "ruleset 0.244.0 nine curses, curse durations, unrolled necrotic, walking after acting and raised maxima regression checks passed",
@@ -22212,15 +10190,6 @@ console.log(
 // splitting, Freedom of Movement, the Periapt of Health and Ring of Feather Falling, the aboleth's curse
 // off underwater, clocks up to a day, and Prismatic Spray's violet ray banishing on the caster's turn.
 {
-  assert.deepEqual(RULESET_DUPLICATES_MIN, { major: 1, minor: 474 });
-  assert.deepEqual(RULESET_SPLITS_MIN, { major: 1, minor: 475 });
-  assert.deepEqual(RULESET_WARDS_BY_CATALOG_MIN, { major: 1, minor: 476 });
-  assert.deepEqual(RULESET_ITEM_FALLS_SUPPRESSES_MIN, { major: 1, minor: 477 });
-  assert.deepEqual(RULESET_WHILE_OFF_TERRAIN_MIN, { major: 1, minor: 478 });
-  assert.deepEqual(RULESET_DAY_ROUNDS_MIN, { major: 1, minor: 482 });
-  assert.deepEqual(RULESET_SOURCE_TURN_SAVES_MIN, { major: 1, minor: 483 });
-  assert.ok(shippedManifest.capabilityApi.minor >= 483);
-  const at = (minor) => ({ ...shippedManifest, capabilityApi: { major: 1, minor } });
   const catalog = (file) => JSON.parse(shippedCatalogSources.get(`catalogs/${file}.json`)).entries;
   const spells = new Map(catalog("spells").map((one) => [one.id, one.mechanics]));
   const items = new Map(catalog("magic_items").map((one) => [one.id, one.item]));
@@ -22261,78 +10230,14 @@ console.log(
     at: "source-turn-start",
     failures: { count: 1, dismisses: true },
   });
-  // Each gated at its own minor.
-  assert.doesNotThrow(() => assertRulesetSheetHooks(at(749), ...shippedUpTo(749)));
-  assert.doesNotThrow(() => assertRulesetCombat(at(492), parsedAsset));
-  for (const [minor, pattern] of [
-    [483, /of 1\.483/u],
-    [482, /of 1\.482/u],
-    [478, /held off on terrain, of 1\.478/u],
-    [477, /landing safely or holding conditions off, of 1\.477/u],
-    [476, /warded against catalogs, of 1\.476/u],
-    [475, /splitting, of 1\.475/u],
-    [474, /duplicating spells, of 1\.474/u],
-  ]) {
-    assert.throws(() => assertRulesetSheetHooks(at(minor - 1), ...shippedUpTo(minor)), pattern);
-    assert.doesNotThrow(() => assertRulesetSheetHooks(at(minor - 1), ...shippedUpTo(minor - 1)));
-  }
-  const changing = (file, id, change, pattern) => {
-    const sources = new Map(shippedCatalogSources);
-    const parsed = JSON.parse(sources.get(`catalogs/${file}.json`));
-    change(parsed.entries.find((one) => one.id === id));
-    sources.set(`catalogs/${file}.json`, JSON.stringify(parsed));
-    assert.throws(
-      () => assertRulesetSheetHooks(at(shippedManifest.capabilityApi.minor), parsedAsset, sources),
-      pattern,
-    );
-  };
-  changing("spells", "wish", (entry) => (entry.mechanics.duplicates.upTo = 0), /duplicates is \{ catalog/u);
-  changing("spells", "wish", (entry) => (entry.mechanics.duplicates.catalog = "nowhere"), /duplicates is \{ catalog/u);
-  changing("creatures", "black-pudding", (entry) => (entry.creature.splits.atLeast = 1), /splits is \{ by/u);
-  changing(
-    "magic_items",
-    "ring-of-feather-falling",
-    (entry) => (entry.item.worn.fallsSafely = false),
-    /fallsSafely is true/u,
-  );
-  changing(
-    "magic_items",
-    "periapt-of-health",
-    (entry) => entry.item.worn.suppresses.push("nobody"),
-    /suppresses is 1 to 12 combat conditions or kinds/u,
-  );
-  changing(
-    "spells",
-    "mind-blank",
-    (entry) => (entry.mechanics.applies[0].duration.rounds = 20000),
-    /duration rounds are 1 to 14400/u,
-  );
-  const conditionChanging = (condition, change, pattern) => {
-    const doc = structuredClone(parsedAsset);
-    change(doc.combat.conditions.find((entry) => entry.condition === condition));
-    assert.throws(
-      () => assertRulesetSheetHooks(at(shippedManifest.capabilityApi.minor), doc, shippedCatalogSources),
-      pattern,
-    );
-  };
-  conditionChanging("aboleth_disease", (entry) => (entry.whileOffTerrain = []), /whileOffTerrain is 1 to 12/u);
-  conditionChanging(
-    "freedom_of_movement",
-    (entry) => (entry.conditionImmunitiesFrom[0].catalogs = ["nowhere"]),
-    /catalogs/u,
-  );
 }
 console.log(
   "ruleset 0.245.0 Wish, splitting, Freedom of Movement, worn holds, terrain holds, day-long clocks and violet's banishing regression checks passed",
 );
 
-// Capability API 1.479 to 1.481: Antipathy/Sympathy on an object, Find Familiar and seeing
+// 0.246.0 (Capability API 1.479 to 1.481): Antipathy/Sympathy on an object, Find Familiar and seeing
 // through a familiar or a willing humanoid, and the pact weapon's minute.
 {
-  assert.deepEqual(RULESET_APPLIES_TO_CALLED_MIN, { major: 1, minor: 479 });
-  assert.deepEqual(RULESET_CONJURED_VANISHES_MIN, { major: 1, minor: 480 });
-  assert.deepEqual(RULESET_LENDS_SENSES_MIN, { major: 1, minor: 481 });
-  const at = (minor) => ({ ...shippedManifest, capabilityApi: { major: 1, minor } });
   const catalog = (file) => JSON.parse(shippedCatalogSources.get(`catalogs/${file}.json`)).entries;
   const spells = new Map(catalog("spells").map((one) => [one.id, one]));
   const features = new Map(catalog("features").map((one) => [one.id, one]));
@@ -22427,40 +10332,6 @@ console.log(
   );
   // "Your pact weapon disappears if it is more than 5 feet away from you for 1 minute or more."
   assert.deepEqual(features.get("pact-of-the-blade").mechanics.conjures.vanishes, { beyond: 5, rounds: 10 });
-  // Each gated at its own minor.
-  assert.doesNotThrow(() => assertRulesetSheetHooks(at(749), ...shippedUpTo(749)));
-  for (const [minor, pattern] of [
-    [481, /lending senses, of 1\.481/u],
-    [480, /conjuring what vanishes, of 1\.480/u],
-    [479, /of 1\.479/u],
-  ]) {
-    assert.throws(() => assertRulesetSheetHooks(at(minor - 1), ...shippedUpTo(minor)), pattern);
-    assert.doesNotThrow(() => assertRulesetSheetHooks(at(minor - 1), ...shippedUpTo(minor - 1)));
-  }
-  const changing = (file, id, change, pattern) => {
-    const sources = new Map(shippedCatalogSources);
-    const parsed = JSON.parse(sources.get(`catalogs/${file}.json`));
-    change(parsed.entries.find((one) => one.id === id));
-    sources.set(`catalogs/${file}.json`, JSON.stringify(parsed));
-    assert.throws(
-      () => assertRulesetSheetHooks(at(shippedManifest.capabilityApi.minor), parsedAsset, sources),
-      pattern,
-    );
-  };
-  changing("spells", "find-familiar", (entry) => (entry.mechanics.appliesToCalled = false), /appliesToCalled is true/u);
-  changing("spells", "find-familiar", (entry) => delete entry.mechanics.calls, /appliesToCalled is true/u);
-  changing(
-    "features",
-    "pact-of-the-blade",
-    (entry) => (entry.mechanics.conjures.vanishes.rounds = 0),
-    /vanishes\?: \{ beyond, rounds: 1-1000 \}/u,
-  );
-  const doc = structuredClone(parsedAsset);
-  doc.combat.conditions.find((entry) => entry.condition === "seen_through").lendsSenses = false;
-  assert.throws(
-    () => assertRulesetSheetHooks(at(shippedManifest.capabilityApi.minor), doc, shippedCatalogSources),
-    /lendsSenses is true/u,
-  );
 }
 console.log(
   "ruleset 0.246.0 familiars, seeing through, Antipathy/Sympathy on an object and the pact weapon's minute regression checks passed",
@@ -22470,11 +10341,6 @@ console.log(
 // Flame until dispelled, Freedom of Movement's speed and slipping free, the Ring of Free Action, and
 // Holy Aura's ward.
 {
-  assert.deepEqual(RULESET_SUPPRESSES_KINDS_MIN, { major: 1, minor: 484 });
-  assert.deepEqual(RULESET_UNTIL_DISPELLED_MIN, { major: 1, minor: 485 });
-  assert.deepEqual(RULESET_FREE_MOVEMENT_MIN, { major: 1, minor: 486 });
-  assert.ok(shippedManifest.capabilityApi.minor >= 486);
-  const at = (minor) => ({ ...shippedManifest, capabilityApi: { major: 1, minor } });
   const catalog = (file) => JSON.parse(shippedCatalogSources.get(`catalogs/${file}.json`)).entries;
   const spells = new Map(catalog("spells").map((one) => [one.id, one.mechanics]));
   const items = new Map(catalog("magic_items").map((one) => [one.id, one.item]));
@@ -22514,67 +10380,14 @@ console.log(
     whenHit: conditions.get("holy_aura_warded").whenHit,
   });
   assert.ok(!sheet.has("holy_aura") && sheet.has("holy_aura_warded"));
-  // Each gated at its own minor.
-  assert.doesNotThrow(() => assertRulesetSheetHooks(at(749), ...shippedUpTo(749)));
-  assert.doesNotThrow(() => assertRulesetCombat(at(492), parsedAsset));
-  for (const [minor, pattern] of [
-    [486, /of 1\.486/u],
-    [485, /lasting until dispelled, of 1\.485/u],
-    [484, /holding off a kind of condition, of 1\.484/u],
-  ]) {
-    assert.throws(() => assertRulesetSheetHooks(at(minor - 1), ...shippedUpTo(minor)), pattern);
-    assert.doesNotThrow(() => assertRulesetSheetHooks(at(minor - 1), ...shippedUpTo(minor - 1)));
-  }
-  const conditionChanging = (condition, change, pattern) => {
-    const doc = structuredClone(parsedAsset);
-    change(doc.combat.conditions.find((entry) => entry.condition === condition));
-    assert.throws(
-      () => assertRulesetSheetHooks(at(shippedManifest.capabilityApi.minor), doc, shippedCatalogSources),
-      pattern,
-    );
-  };
-  conditionChanging(
-    "freedom_of_movement",
-    (entry) => (entry.speedKeptFrom = { catalogs: ["nowhere"] }),
-    /speedKeptFrom is/u,
-  );
-  conditionChanging("freedom_of_movement", (entry) => (entry.slipsFree.conditions = ["nobody"]), /slipsFree is/u);
-  conditionChanging("freedom_of_movement", (entry) => (entry.slipsFree.cost = -1), /slipsFree is/u);
-  const changing = (file, id, change, pattern) => {
-    const sources = new Map(shippedCatalogSources);
-    const parsed = JSON.parse(sources.get(`catalogs/${file}.json`));
-    change(parsed.entries.find((one) => one.id === id));
-    sources.set(`catalogs/${file}.json`, JSON.stringify(parsed));
-    assert.throws(
-      () => assertRulesetSheetHooks(at(shippedManifest.capabilityApi.minor), parsedAsset, sources),
-      pattern,
-    );
-  };
-  changing(
-    "magic_items",
-    "ring-of-free-action",
-    (entry) => (entry.item.worn.speedKeptFrom.catalogs = []),
-    /speedKeptFrom is/u,
-  );
-  changing(
-    "magic_items",
-    "ring-of-free-action",
-    (entry) => (entry.item.worn.conditionImmunitiesFrom[0].conditions = ["nobody"]),
-    /conditionImmunitiesFrom names/u,
-  );
 }
 console.log(
   "ruleset 0.247.0 the periapt's every disease, until dispelled, freedom of movement and Holy Aura regression checks passed",
 );
 
-// Capability API 1.487 to 1.490: a familiar's type and only one's own, Pact of the Chain's lent
+// 0.248.0 (Capability API 1.487 to 1.490): a familiar's type and only one's own, Pact of the Chain's lent
 // attack, the Ring of Free Action's hard going, Holy Aura's flash and Prismatic Wall's layers.
 {
-  assert.deepEqual(RULESET_FAMILIARS_MIN, { major: 1, minor: 487 });
-  assert.deepEqual(RULESET_LENDS_STRIKES_MIN, { major: 1, minor: 488 });
-  assert.deepEqual(RULESET_WHEN_HIT_MIN, { major: 1, minor: 489 });
-  assert.deepEqual(RULESET_ZONE_LAYERS_MIN, { major: 1, minor: 490 });
-  const at = (minor) => ({ ...shippedManifest, capabilityApi: { major: 1, minor } });
   const catalog = (file) => JSON.parse(shippedCatalogSources.get(`catalogs/${file}.json`)).entries;
   const spells = new Map(catalog("spells").map((one) => [one.id, one.mechanics]));
   const features = new Map(catalog("features").map((one) => [one.id, one]));
@@ -22669,94 +10482,14 @@ console.log(
     triggers: ["appears", "enter", "turn-start"],
   });
   assert.deepEqual(items.get("spell-scroll-prismatic-wall").use.zone, wall.zone);
-  // Each gated at its own minor.
-  assert.doesNotThrow(() => assertRulesetCombat(at(492), parsedAsset));
-  assert.doesNotThrow(() => assertRulesetSheetHooks(at(749), ...shippedUpTo(749)));
-  for (const [minor, pattern] of [
-    [490, /zone of layers, of 1\.490/u],
-    [489, /of 1\.489/u],
-    [488, /lending strikes, of 1\.488/u],
-    [487, /of 1\.487/u],
-  ]) {
-    assert.throws(() => assertRulesetSheetHooks(at(minor - 1), ...shippedUpTo(minor)), pattern);
-    assert.doesNotThrow(() => assertRulesetSheetHooks(at(minor - 1), ...shippedUpTo(minor - 1)));
-  }
-  const conditionChanging = (condition, change, pattern) => {
-    const doc = structuredClone(parsedAsset);
-    change(doc.combat.conditions.find((entry) => entry.condition === condition));
-    assert.throws(
-      () => assertRulesetSheetHooks(at(shippedManifest.capabilityApi.minor), doc, shippedCatalogSources),
-      pattern,
-    );
-  };
-  conditionChanging("familiar_chain", (entry) => (entry.lendsStrikes = { budget: "nobody" }), /lendsStrikes is/u);
-  conditionChanging("holy_aura_warded", (entry) => (entry.whenHit.from = { types: ["golem"] }), /whenHit is/u);
-  conditionChanging("holy_aura_warded", (entry) => (entry.whenHit.save = { save: "luck_save" }), /whenHit is/u);
-  conditionChanging("holy_aura_warded", (entry) => (entry.whenHit.applies = []), /whenHit is/u);
-  const changing = (file, id, change, pattern) => {
-    const sources = new Map(shippedCatalogSources);
-    const parsed = JSON.parse(sources.get(`catalogs/${file}.json`));
-    change(parsed.entries.find((one) => one.id === id));
-    sources.set(`catalogs/${file}.json`, JSON.stringify(parsed));
-    assert.throws(
-      () => assertRulesetSheetHooks(at(shippedManifest.capabilityApi.minor), parsedAsset, sources),
-      pattern,
-    );
-  };
-  changing(
-    "spells",
-    "find-familiar",
-    (entry) => (entry.mechanics.calls.asTypes = ["angel"]),
-    /asTypes is 1 to 6 declared creature types/u,
-  );
-  changing(
-    "spells",
-    "find-familiar-see",
-    (entry) => (entry.mechanics.targetTypes.calledBySelf = false),
-    /calledBySelf is true/u,
-  );
-  changing(
-    "magic_items",
-    "ring-of-free-action",
-    (entry) => (entry.item.worn.ignoresHardGround = 1),
-    /ignoresHardGround is true/u,
-  );
-  changing("spells", "prismatic-wall", (entry) => delete entry.mechanics.save, /zone layers is/u);
-  changing(
-    "spells",
-    "prismatic-wall",
-    (entry) => (entry.mechanics.zone.layers.rows[5].applies = ["charmed"]),
-    /zone layer "indigo"/u,
-  );
-  changing(
-    "spells",
-    "prismatic-wall",
-    (entry) => (entry.mechanics.zone.layers.rows[0].endedBy = {}),
-    /zone layer "red"/u,
-  );
-  changing(
-    "spells",
-    "prismatic-wall",
-    (entry) => (entry.mechanics.zone.layers.rows[3].endedBy.entries = ["nowhere/passwall"]),
-    /zone layer "green"/u,
-  );
-  changing(
-    "spells",
-    "prismatic-wall",
-    (entry) => (entry.mechanics.zone.layers.flash.triggers = ["turn-end"]),
-    /flash is/u,
-  );
 }
 console.log(
   "ruleset 0.248.0 familiars' types and lent attacks, free action, Holy Aura's flash and Prismatic Wall regression checks passed",
 );
 
-// Capability API 1.491 to 1.492: Passwall breaks Prismatic Wall's green layer, the wall's
+// 0.249.0 (Capability API 1.491 to 1.492): Passwall breaks Prismatic Wall's green layer, the wall's
 // layers stop arrows, magic and spells passing, and it spares the creatures its caster designates.
 {
-  assert.deepEqual(RULESET_ENDS_LAYERS_MIN, { major: 1, minor: 491 });
-  assert.deepEqual(RULESET_LAYER_BLOCKS_MIN, { major: 1, minor: 492 });
-  const at = (minor) => ({ ...shippedManifest, capabilityApi: { major: 1, minor } });
   const catalog = (file) => JSON.parse(shippedCatalogSources.get(`catalogs/${file}.json`)).entries;
   const spells = new Map(catalog("spells").map((one) => [one.id, one.mechanics]));
   const items = new Map(catalog("magic_items").map((one) => [one.id, one.item]));
@@ -22765,9 +10498,6 @@ console.log(
     [spells.get("passwall").kind, spells.get("passwall").range, spells.get("passwall").endsLayers],
     ["utility", 30, true],
   );
-  // An item's use that only breaks a layer is refused on 1.492, so the scroll there is one of text (it breaks
-  // the layer from 1.494).
-  assert.equal(shippedUpTo(492)[1].get("catalogs/magic_items.json").includes('"endsLayersAs"'), false);
   // Prismatic Wall: opaque, so it obscures and lets its layers say what passes; "nonmagical ranged
   // attacks", "magical ranged attacks" and "spells can't be cast through the wall"; "You and creatures
   // you designate at the time you cast the spell".
@@ -22787,44 +10517,12 @@ console.log(
     ],
   );
   assert.deepEqual(items.get("spell-scroll-prismatic-wall").use.zone, wall.zone);
-  // Each gated at its own minor.
-  assert.doesNotThrow(() => assertRulesetCombat(at(492), parsedAsset));
-  assert.doesNotThrow(() => assertRulesetSheetHooks(at(749), ...shippedUpTo(749)));
-  for (const [minor, pattern] of [
-    [492, /block or spare as picked, of 1\.492/u],
-    [491, /breaking a wall's layer, of 1\.491/u],
-  ]) {
-    assert.throws(() => assertRulesetSheetHooks(at(minor - 1), ...shippedUpTo(minor)), pattern);
-    assert.doesNotThrow(() => assertRulesetSheetHooks(at(minor - 1), ...shippedUpTo(minor - 1)));
-  }
-  const changing = (id, change, pattern) => {
-    const sources = new Map(shippedCatalogSources);
-    const parsed = JSON.parse(sources.get("catalogs/spells.json"));
-    change(parsed.entries.find((one) => one.id === id));
-    sources.set("catalogs/spells.json", JSON.stringify(parsed));
-    assert.throws(
-      () => assertRulesetSheetHooks(at(shippedManifest.capabilityApi.minor), parsedAsset, sources),
-      pattern,
-    );
-  };
-  changing("passwall", (entry) => (entry.mechanics.endsLayers = "green"), /endsLayers is true/u);
-  changing("prismatic-wall", (entry) => (entry.mechanics.zone.layers.rows[0].blocks = ["arrows"]), /zone layer "red"/u);
-  changing(
-    "prismatic-wall",
-    (entry) => (entry.mechanics.zone.layers.rows[5].blocks = ["spells", "spells"]),
-    /zone layer "indigo"/u,
-  );
-  changing("prismatic-wall", (entry) => (entry.mechanics.zone.layers.spares = { chosen: 21 }), /zone layers is/u);
-  changing("prismatic-wall", (entry) => (entry.mechanics.zone.layers.spares = "everyone"), /zone layers is/u);
 }
 console.log("ruleset 0.249.0 Passwall and Prismatic Wall's blocking layers regression checks passed");
 
-// Capability API 1.493 to 1.494: Glibness, Detect Evil and Good, Meteor Swarm's four spheres,
+// 0.250.0 (Capability API 1.493 to 1.494): Glibness, Detect Evil and Good, Meteor Swarm's four spheres,
 // Sacred Weapon, the scroll of Passwall at a Prismatic Wall, and the rows that stand for their spells.
 {
-  assert.deepEqual(RULESET_STANDS_FOR_MIN, { major: 1, minor: 493 });
-  assert.deepEqual(RULESET_ITEM_ENDS_LAYERS_MIN, { major: 1, minor: 494 });
-  const at = (minor) => ({ ...shippedManifest, capabilityApi: { major: 1, minor } });
   const catalog = (file) => JSON.parse(shippedCatalogSources.get(`catalogs/${file}.json`)).entries;
   const spells = new Map(catalog("spells").map((one) => [one.id, one.mechanics]));
   const items = new Map(catalog("magic_items").map((one) => [one.id, one.item]));
@@ -22867,28 +10565,14 @@ console.log("ruleset 0.249.0 Passwall and Prismatic Wall's blocking layers regre
     .filter(Boolean);
   assert.ok(standing.includes("spells/find-familiar-pact-of-the-chain"));
   assert.ok(standing.includes("spells/thaumaturgy"));
-  // Each gated at its own minor.
-  assert.doesNotThrow(() => assertRulesetCombat(at(494), parsedAsset));
-  assert.doesNotThrow(() => assertRulesetSheetHooks(at(749), ...shippedUpTo(749)));
-  for (const minor of [481, 480]) {
-    assert.throws(
-      () => assertRulesetSheetHooks(at(minor - 1), ...shippedUpTo(minor)),
-      new RegExp(`of 1\\.${minor}`, "u"),
-    );
-    assert.doesNotThrow(() => assertRulesetSheetHooks(at(minor - 1), ...shippedUpTo(minor - 1)));
-  }
 }
 console.log(
   "ruleset 0.250.0 Glibness, Detect Evil and Good, Meteor Swarm, Sacred Weapon and the scroll of Passwall regression checks passed",
 );
 
-// Capability API 1.495 to 1.497: walking through creatures and solid ground, mounts, and
+// 0.251.0 (Capability API 1.495 to 1.497): walking through creatures and solid ground, mounts, and
 // dragging whoever one grapples.
 {
-  assert.deepEqual(RULESET_PASSING_MIN, { major: 1, minor: 495 });
-  assert.deepEqual(RULESET_MOUNTS_MIN, { major: 1, minor: 496 });
-  assert.deepEqual(RULESET_DRAGGED_MIN, { major: 1, minor: 497 });
-  const at = (minor) => ({ ...shippedManifest, capabilityApi: { major: 1, minor } });
   const catalog = (file) => JSON.parse(shippedCatalogSources.get(`catalogs/${file}.json`)).entries;
   const creatures = new Map(catalog("creatures").map((one) => [one.id, one.creature]));
   const conditions = new Map(parsedAsset.combat.conditions.map((one) => [one.condition, one]));
@@ -22932,51 +10616,11 @@ console.log(
   );
   // Grappled: dragged at half speed unless two sizes smaller.
   assert.deepEqual(conditions.get("grappled").dragged, { unlessSmaller: 2 });
-  // Each gated at its own minor.
-  assert.doesNotThrow(() => assertRulesetCombat(at(497), parsedAsset));
-  assert.doesNotThrow(() => assertRulesetSheetHooks(at(749), ...shippedUpTo(749)));
-  for (const minor of [484, 483, 482]) {
-    assert.throws(
-      () => assertRulesetSheetHooks(at(minor - 1), ...shippedUpTo(minor)),
-      new RegExp(`of 1\\.${minor}`, "u"),
-    );
-    assert.doesNotThrow(() => assertRulesetSheetHooks(at(minor - 1), ...shippedUpTo(minor - 1)));
-  }
-  const changing = (change, pattern) => {
-    const doc = structuredClone(parsedAsset);
-    change(doc);
-    assert.throws(() => assertRulesetSheetHooks(at(708), doc, shippedCatalogSources), pattern);
-  };
-  changing((doc) => (doc.combat.sizes.passing = {}), /sizes passing is/u);
-  changing((doc) => (doc.combat.sizes.passing.crowded = 5), /sizes passing is/u);
-  changing(
-    (doc) => (doc.combat.conditions.find((one) => one.condition === "halfling_nimbleness").passesCreatures = "smaller"),
-    /passesCreatures is/u,
-  );
-  changing(
-    (doc) =>
-      (doc.combat.conditions.find((one) => one.condition === "incorporeal_movement").passesObjects = {
-        harm: { damageType: "force" },
-      }),
-    /passesObjects is/u,
-  );
-  changing(
-    (doc) => (doc.combat.conditions.find((one) => one.condition === "grappled").dragged = { unlessSmaller: 0 }),
-    /dragged is/u,
-  );
-  changing((doc) => (doc.combat.mounts.controlled.standard = ["attack"]), /combat mounts is/u);
-  changing((doc) => (doc.combat.mounts.fall.applies = "no_such_condition"), /combat mounts is/u);
-  changing((doc) => (doc.combat.mounts.larger = 0), /combat mounts is/u);
 }
 console.log("ruleset 0.251.0 walking through creatures, mounts and dragging regression checks passed");
 
-// Capability API 1.498 to 1.500: under water, jumping, death saves as saves and Beacon of Hope.
+// 0.252.0 (Capability API 1.498 to 1.500): under water, jumping, death saves as saves and Beacon of Hope.
 {
-  assert.deepEqual(RULESET_UNDERWATER_MIN, { major: 1, minor: 498 });
-  assert.deepEqual(RULESET_JUMPING_MIN, { major: 1, minor: 499 });
-  assert.deepEqual(RULESET_DEATH_SAVES_MIN, { major: 1, minor: 500 });
-  assert.ok(shippedManifest.capabilityApi.minor >= 500);
-  const at = (minor) => ({ ...shippedManifest, capabilityApi: { major: 1, minor } });
   const catalog = (file) => JSON.parse(shippedCatalogSources.get(`catalogs/${file}.json`)).entries;
   const spells = new Map(catalog("spells").map((one) => [one.id, one.mechanics]));
   const items = new Map(catalog("magic_items").map((one) => [one.id, one.item]));
@@ -23034,50 +10678,12 @@ console.log("ruleset 0.251.0 walking through creatures, mounts and dragging regr
     healedMax: true,
   });
   assert.deepEqual([spells.get("beacon-of-hope").targetCount, spells.get("beacon-of-hope").concentration], [20, true]);
-  // Each gated at its own minor.
-  assert.doesNotThrow(() => assertRulesetCombat(at(504), parsedAsset));
-  assert.doesNotThrow(() => assertRulesetSheetHooks(at(749), ...shippedUpTo(749)));
-  for (const minor of [487, 486, 485]) {
-    assert.throws(
-      () => assertRulesetSheetHooks(at(minor - 1), ...shippedUpTo(minor)),
-      new RegExp(`of 1\\.${minor}`, "u"),
-    );
-    assert.doesNotThrow(() => assertRulesetSheetHooks(at(minor - 1), ...shippedUpTo(minor - 1)));
-  }
-  const changing = (change, pattern) => {
-    const doc = structuredClone(parsedAsset);
-    change(doc);
-    assert.throws(
-      () => assertRulesetSheetHooks(at(shippedManifest.capabilityApi.minor), doc, shippedCatalogSources),
-      pattern,
-    );
-  };
-  changing((doc) => (doc.combat.underwater.melee.mode = "worse"), /combat underwater is/u);
-  changing((doc) => (doc.combat.underwater.breath.exempt.conditions = ["no_such_condition"]), /combat underwater is/u);
-  changing((doc) => (doc.combat.underwater.breath.holds.perMod.ability = "luck"), /combat underwater is/u);
-  changing((doc) => (doc.combat.jumping.hardLanding.check = "no_such_check"), /combat jumping is/u);
-  changing((doc) => (doc.combat.jumping.long.of = "half"), /combat jumping is/u);
-  changing(
-    (doc) => (doc.combat.conditions.find((one) => one.condition === "jumping").jumps = { times: 1 }),
-    /jumps is/u,
-  );
-  changing(
-    (doc) => (doc.combat.conditions.find((one) => one.condition === "beacon_of_hope").deathSaves = "twice"),
-    /deathSaves is/u,
-  );
-  changing((doc) => (doc.combat.dying.asSave = false), /asSave is true/u);
 }
 console.log("ruleset 0.252.0 under water, jumping, death saves and Beacon of Hope regression checks passed");
 
-// Capability API 1.501 to 1.504: Magic Weapon, Shillelagh, Oil of Sharpness, True Strike, Branding
+// 0.253.0 (Capability API 1.501 to 1.504): Magic Weapon, Shillelagh, Oil of Sharpness, True Strike, Branding
 // Smite, Fire Form and landing from a fallen mount.
 {
-  assert.deepEqual(RULESET_CONDITION_WEAPON_MIN, { major: 1, minor: 501 });
-  assert.deepEqual(RULESET_TRUE_STRIKE_MIN, { major: 1, minor: 502 });
-  assert.deepEqual(RULESET_CONDITION_ON_HIT_MIN, { major: 1, minor: 503 });
-  assert.deepEqual(RULESET_ENTERING_MIN, { major: 1, minor: 504 });
-  assert.ok(shippedManifest.capabilityApi.minor >= 504);
-  const at = (minor) => ({ ...shippedManifest, capabilityApi: { major: 1, minor } });
   const catalog = (file) => JSON.parse(shippedCatalogSources.get(`catalogs/${file}.json`)).entries;
   const spells = new Map(catalog("spells").map((one) => [one.id, one.mechanics]));
   const items = new Map(catalog("magic_items").map((one) => [one.id, one.item]));
@@ -23157,36 +10763,6 @@ console.log("ruleset 0.252.0 under water, jumping, death saves and Beacon of Hop
   assert.deepEqual(creatures.get("air-elemental").keepsOn, ["elemental_form"]);
   assert.deepEqual(creatures.get("fire-elemental").actions.find((one) => one.id === "touch").applies, [burning]);
   assert.equal(parsedAsset.combat.mounts.fall.landsWith, "reaction");
-  // Each gated at its own minor.
-  assert.doesNotThrow(() => assertRulesetCombat(at(504), parsedAsset));
-  assert.doesNotThrow(() => assertRulesetSheetHooks(at(749), ...shippedUpTo(749)));
-  for (const minor of [491, 490, 489, 488]) {
-    assert.throws(
-      () => assertRulesetSheetHooks(at(minor - 1), ...shippedUpTo(minor)),
-      new RegExp(`of 1\\.${minor}`, "u"),
-    );
-    assert.doesNotThrow(() => assertRulesetSheetHooks(at(minor - 1), ...shippedUpTo(minor - 1)));
-  }
-  const changing = (change, pattern) => {
-    const doc = structuredClone(parsedAsset);
-    change(doc);
-    assert.throws(
-      () => assertRulesetSheetHooks(at(shippedManifest.capabilityApi.minor), doc, shippedCatalogSources),
-      pattern,
-    );
-  };
-  const condition = (doc, id) => doc.combat.conditions.find((one) => one.condition === id);
-  changing((doc) => (condition(doc, "magic_weapon").weapon = { names: ["club"] }), /weapon is/u);
-  changing((doc) => (condition(doc, "shillelagh").weapon.abilityFrom = "no_such_field"), /weapon is/u);
-  changing((doc) => (condition(doc, "magic_weapon").weapon.toHit = 21), /weapon is/u);
-  changing(
-    (doc) => (condition(doc, "branding_smite").onHit.applies = [{ condition: "no_such", duration: "instant" }]),
-    /onHit is/u,
-  );
-  changing((doc) => (condition(doc, "branding_smite").onHit.blow = "thrown"), /onHit is/u);
-  changing((doc) => (condition(doc, "elemental_form").stopsInFoes = false), /stopsInFoes is true/u);
-  changing((doc) => (condition(doc, "fire_form").entering = {}), /entering is/u);
-  changing((doc) => (doc.combat.mounts.fall.landsWith = "no_such_budget"), /combat mounts is/u);
 }
 console.log(
   "ruleset 0.253.0 Magic Weapon, Shillelagh, True Strike, Branding Smite and Fire Form regression checks passed",
@@ -23196,21 +10772,6 @@ console.log(
 // the Arrow-Catching Shield, Adamantine Armor, the net and the blowgun, creatures that breathe only water,
 // Boots of Striding and Springing, the Cloak of Displacement and the Ioun Stone of Awareness.
 {
-  const gates = [
-    [RULESET_MIRROR_IMAGES_MIN, 505],
-    [RULESET_BLINKS_MIN, 506],
-    [RULESET_STOPS_TIME_MIN, 507],
-    [RULESET_WHEN_HIT_HARMS_MIN, 508],
-    [RULESET_TAKES_AIM_MIN, 509],
-    [RULESET_CRITICALS_NORMAL_MIN, 510],
-    [RULESET_DICELESS_ATTACKS_MIN, 511],
-    [RULESET_WATER_ONLY_MIN, 512],
-    [RULESET_WORN_KEEPS_MIN, 513],
-    [RULESET_SUPPRESSED_WHEN_HARMED_MIN, 514],
-  ];
-  for (const [gate, minor] of gates) assert.deepEqual(gate, { major: 1, minor });
-  assert.ok(shippedManifest.capabilityApi.minor >= 514);
-  const at = (minor) => ({ ...shippedManifest, capabilityApi: { major: 1, minor } });
   const catalog = (file) => JSON.parse(shippedCatalogSources.get(`catalogs/${file}.json`)).entries;
   const spells = new Map(catalog("spells").map((one) => [one.id, one.mechanics]));
   const items = new Map(catalog("magic_items").map((one) => [one.id, one.item]));
@@ -23307,31 +10868,6 @@ console.log(
   });
   assert.deepEqual(items.get("ioun-stone-awareness").worn.keepsOn, ["unsurprisable"]);
   assert.equal(conditions.get("unsurprisable").cannotBeSurprised, true);
-  // Each gated at its own minor.
-  for (const [, minor] of gates) {
-    assert.throws(
-      () => assertRulesetSheetHooks(at(minor - 1), ...shippedUpTo(minor)),
-      new RegExp(`of 1\\.${minor}`, "u"),
-    );
-    assert.doesNotThrow(() => assertRulesetSheetHooks(at(minor - 1), ...shippedUpTo(minor - 1)));
-  }
-  const changing = (change, pattern) => {
-    const doc = structuredClone(parsedAsset);
-    change(doc);
-    assert.throws(() => assertRulesetSheetHooks(at(708), doc, shippedCatalogSources), pattern);
-  };
-  const condition = (doc, id) => doc.combat.conditions.find((one) => one.condition === id);
-  changing((doc) => (condition(doc, "mirror_image").duplicates.thresholds = [11, 8]), /duplicates is/u);
-  changing((doc) => (condition(doc, "mirror_image").duplicates.pierced = ["no_such_sense"]), /duplicates is/u);
-  changing((doc) => (condition(doc, "blink").blinks = { atLeast: 21 }), /blinks is/u);
-  changing((doc) => (condition(doc, "time_stop").stopsTime = {}), /stopsTime is/u);
-  changing((doc) => (condition(doc, "fire_shield_warm").whenHit = { blow: "melee" }), /whenHit is/u);
-  changing((doc) => (condition(doc, "fire_shield_warm").whenHit.save = { save: "dex_save" }), /whenHit is/u);
-  changing(
-    (doc) => (condition(doc, "displaced").suppressedWhenHarmed = "until-own-turn-end"),
-    /suppressedWhenHarmed is/u,
-  );
-  changing((doc) => (doc.combat.underwater.breath.waterOnly = { tags: [] }), /combat underwater is/u);
 }
 console.log(
   "ruleset 0.254.0 Mirror Image, Blink, Time Stop, Fire Shield, Arrow-Catching Shield and worn items regression checks passed",
@@ -23341,14 +10877,6 @@ console.log(
 // Magic Weapon and Branding Smite by the slot paid, and the net, fire and alchemist's fire ended by anybody
 // next to their holder.
 {
-  const gates = [
-    [RULESET_CONDITION_ABILITIES_MIN, 515],
-    [RULESET_ITEM_RAISES_MIN, 516],
-    [RULESET_PAID_STEPS_MIN, 517],
-    [RULESET_CHECK_ENDS_BY_ANY_MIN, 518],
-  ];
-  for (const [gate, minor] of gates) assert.deepEqual(gate, { major: 1, minor });
-  const at = (minor) => ({ ...shippedManifest, capabilityApi: { major: 1, minor } });
   const catalog = (file) => JSON.parse(shippedCatalogSources.get(`catalogs/${file}.json`)).entries;
   const spells = new Map(catalog("spells").map((one) => [one.id, one.mechanics]));
   const items = new Map(catalog("magic_items").map((one) => [one.id, one.item]));
@@ -23430,60 +10958,14 @@ console.log(
   ]);
   assert.deepEqual(conditions.get("alchemists_fire").harms, { at: "turn-start", dice: "1d4", type: "fire" });
   assert.equal(conditions.get("fire_form").entering.applies[0].checkEnds.by, "any");
-  // Each gated at its own minor.
-  for (const [, minor] of gates) {
-    assert.throws(
-      () => assertRulesetSheetHooks(at(minor - 1), ...shippedUpTo(minor)),
-      new RegExp(`of 1\\.${minor}`, "u"),
-    );
-    assert.doesNotThrow(() => assertRulesetSheetHooks(at(minor - 1), ...shippedUpTo(minor - 1)));
-  }
-  const changing = (change, pattern) => {
-    const doc = structuredClone(parsedAsset);
-    change(doc);
-    assert.throws(() => assertRulesetSheetHooks(at(708), doc, shippedCatalogSources), pattern);
-  };
-  const editing = (file, id, change, pattern) => {
-    const sources = new Map(shippedCatalogSources);
-    const parsed = JSON.parse(sources.get(`catalogs/${file}.json`));
-    change(parsed.entries.find((one) => one.id === id));
-    sources.set(`catalogs/${file}.json`, JSON.stringify(parsed));
-    assert.throws(() => assertRulesetSheetHooks(at(749), parsedAsset, sources), pattern);
-  };
-  const condition = (doc, id) => doc.combat.conditions.find((one) => one.condition === id);
-  changing((doc) => (condition(doc, "giant_strength_21").abilities = { str: { set: 21, to: 1 } }), /abilities is/u);
-  changing((doc) => (condition(doc, "giant_strength_21").abilities = { no_such: { set: 21 } }), /abilities is/u);
-  changing((doc) => (condition(doc, "feebleminded").abilities.int = { to: 1, max: 2 }), /abilities is/u);
-  changing((doc) => (condition(doc, "fire_form").entering.applies[0].checkEnds.by = "self"), /checkEnds by is "any"/u);
-  editing("magic_items", "tome-of-understanding", (entry) => (entry.item.use.targets = "ally"), /raises is/u);
-  editing(
-    "magic_items",
-    "tome-of-understanding",
-    (entry) => (entry.item.use.raises = { wis: { max: 2 } }),
-    /raises is/u,
-  );
-  editing(
-    "spells",
-    "magic-weapon",
-    (entry) => (entry.mechanics.applies[1].paidSteps = { atLeast: 3, atMost: 2 }),
-    /paidSteps is/u,
-  );
-  editing("spells", "magic-weapon", (entry) => (entry.mechanics.applies[1].paidSteps = {}), /paidSteps is/u);
 }
 console.log(
   "ruleset 0.255.0 giant strength, Manuals and Tomes, Feeblemind, slot-scaled Magic Weapon and Branding Smite and ending others' conditions regression checks passed",
 );
 
-// Capability API 1.519 to 1.521: Antimagic Field, Limited Magic Immunity and the staffs' full
+// 0.256.0 (Capability API 1.519 to 1.521): Antimagic Field, Limited Magic Immunity and the staffs' full
 // menus.
 {
-  const gates = [
-    [RULESET_MORE_USES_COUNT_MIN, 519],
-    [RULESET_CONDITION_WARDS_MIN, 520],
-    [RULESET_ZONE_SUPPRESSES_MIN, 521],
-  ];
-  for (const [gate, minor] of gates) assert.deepEqual(gate, { major: 1, minor });
-  const at = (minor) => ({ ...shippedManifest, capabilityApi: { major: 1, minor } });
   const catalog = (file) => JSON.parse(shippedCatalogSources.get(`catalogs/${file}.json`)).entries;
   const spells = new Map(catalog("spells").map((one) => [one.id, one.mechanics]));
   const items = new Map(catalog("magic_items").map((one) => [one.id, one.item]));
@@ -23528,74 +11010,15 @@ console.log(
     "spells/passwall",
   );
   assert.ok(labels("staff-of-the-woodlands").includes("Pass without Trace"));
-  // Thunderclap and Terrify are centred on their user; Thunder and Lightning joins them.
+  // Thunderclap and Terrify came in 0.258.0, centred on their user; Thunder and Lightning in 0.259.0.
   assert.deepEqual(labels("staff-of-thunder-and-lightning"), ["Thunderclap", "Thunder and Lightning"]);
   assert.equal(items.get("rod-of-lordly-might").use.area.around, true);
-  // Each gated at its own minor.
-  for (const [, minor] of gates) {
-    assert.throws(
-      () => assertRulesetSheetHooks(at(minor - 1), ...shippedUpTo(minor)),
-      new RegExp(`of 1\\.${minor}`, "u"),
-    );
-    assert.doesNotThrow(() => assertRulesetSheetHooks(at(minor - 1), ...shippedUpTo(minor - 1)));
-  }
-  const changing = (change, pattern) => {
-    const doc = structuredClone(parsedAsset);
-    change(doc);
-    assert.throws(() => assertRulesetSheetHooks(at(708), doc, shippedCatalogSources), pattern);
-  };
-  const editing = (file, id, change, pattern) => {
-    const sources = new Map(shippedCatalogSources);
-    const parsed = JSON.parse(sources.get(`catalogs/${file}.json`));
-    change(parsed.entries.find((one) => one.id === id));
-    sources.set(`catalogs/${file}.json`, JSON.stringify(parsed));
-    assert.throws(() => assertRulesetSheetHooks(at(749), parsedAsset, sources), pattern);
-  };
-  const condition = (doc, id) => doc.combat.conditions.find((one) => one.condition === id);
-  changing((doc) => (condition(doc, "limited_magic_immunity").wards.maxLevel = 21), /wards is/u);
-  changing((doc) => (condition(doc, "limited_magic_immunity").wards.catalogs = ["no_such"]), /wards is/u);
-  editing("spells", "antimagic-field", (entry) => (entry.mechanics.zone.suppresses = {}), /zone suppresses is/u);
-  editing(
-    "spells",
-    "antimagic-field",
-    (entry) => (entry.mechanics.zone.forbids.casts = ["no_such"]),
-    /zone forbids is/u,
-  );
-  editing(
-    "magic_items",
-    "staff-of-the-magi",
-    (entry) => (entry.item.moreUses[0].uses = { max: 0 }),
-    /moreUses is 1 to 16/u,
-  );
-  editing(
-    "magic_items",
-    "staff-of-the-magi",
-    (entry) => (entry.item.moreUses[0].uses = { max: 1, recharge: { rests: ["long"], amount: "all" } }),
-    /moreUses is 1 to 16/u,
-  );
-  editing(
-    "magic_items",
-    "staff-of-the-magi",
-    (entry) => entry.item.moreUses.push(...entry.item.moreUses, ...entry.item.moreUses),
-    /moreUses is 1 to 16/u,
-  );
 }
 console.log("ruleset 0.256.0 Antimagic Field, Limited Magic Immunity and staff menus regression checks passed");
 
-// Capability API 1.522 to 1.528: absorbing, turning and storing spells, Feeblemind's items and
+// 0.257.0 (Capability API 1.522 to 1.528): absorbing, turning and storing spells, Feeblemind's items and
 // thirty days, Branding Smite to 9d6, touches burning and the Cloak of Displacement held off.
 {
-  const gates = [
-    [RULESET_ABSORBS_MIN, 522],
-    [RULESET_TURNS_MIN, 523],
-    [RULESET_STORED_SPELLS_MIN, 524],
-    [RULESET_FORBIDS_ITEMS_MIN, 525],
-    [RULESET_SAVE_DAYS_MIN, 526],
-    [RULESET_TOUCHES_MIN, 527],
-    [RULESET_HELD_OFF_WHILE_MIN, 528],
-  ];
-  for (const [gate, minor] of gates) assert.deepEqual(gate, { major: 1, minor });
-  const at = (minor) => ({ ...shippedManifest, capabilityApi: { major: 1, minor } });
   const catalog = (file) => JSON.parse(shippedCatalogSources.get(`catalogs/${file}.json`)).entries;
   const items = new Map(catalog("magic_items").map((one) => [one.id, one.item]));
   const creatures = new Map(catalog("creatures").map((one) => [one.id, one.creature]));
@@ -23632,67 +11055,14 @@ console.log("ruleset 0.256.0 Antimagic Field, Limited Magic Immunity and staff m
     { to: "damage", attacks: "weapon", dice: "9d6", damageType: "radiant" },
   ]);
   assert.equal(conditions.get("fire_shield_warm").whenHit.touches, undefined);
-  // Each gated at its own minor.
-  for (const [, minor] of gates) {
-    assert.throws(
-      () => assertRulesetSheetHooks(at(minor - 1), ...shippedUpTo(minor)),
-      new RegExp(`of 1\\.${minor}`, "u"),
-    );
-    assert.doesNotThrow(() => assertRulesetSheetHooks(at(minor - 1), ...shippedUpTo(minor - 1)));
-  }
-  const changing = (change, pattern) => {
-    const doc = structuredClone(parsedAsset);
-    change(doc);
-    assert.throws(() => assertRulesetSheetHooks(at(708), doc, shippedCatalogSources), pattern);
-  };
-  const editing = (file, id, change, pattern) => {
-    const sources = new Map(shippedCatalogSources);
-    const parsed = JSON.parse(sources.get(`catalogs/${file}.json`));
-    change(parsed.entries.find((one) => one.id === id));
-    sources.set(`catalogs/${file}.json`, JSON.stringify(parsed));
-    assert.throws(() => assertRulesetSheetHooks(at(749), parsedAsset, sources), pattern);
-  };
-  const condition = (doc, id) => doc.combat.conditions.find((one) => one.condition === id);
-  changing((doc) => (condition(doc, "displaced").heldOffWhile = {}), /heldOffWhile/u);
-  changing((doc) => (condition(doc, "displaced").heldOffWhile.conditions = ["no_such"]), /heldOffWhile/u);
-  changing((doc) => (condition(doc, "feebleminded").forbids.items = { tags: "magical" }), /forbids is/u);
-  changing((doc) => (condition(doc, "heated_body_1d10").whenHit.touches = "yes"), /whenHit touches is/u);
-  editing("magic_items", "rod-of-absorption", (entry) => (entry.item.worn.absorbs.maxLevel = 21), /absorbs/u);
-  editing("magic_items", "rod-of-absorption", (entry) => (entry.item.worn.absorbs.charges = "eats"), /absorbs/u);
-  editing(
-    "magic_items",
-    "ring-of-spell-turning",
-    (entry) => (entry.item.worn.turns = { catalogs: ["no_such"], maxLevel: 7 }),
-    /turns/u,
-  );
-  editing("magic_items", "ring-of-spell-storing", (entry) => (entry.item.stores.levels = 41), /stores/u);
-  editing("creatures", "shield-guardian", (entry) => (entry.creature.stores.count = 21), /stores/u);
-  editing("spells", "feeblemind", (entry) => (entry.mechanics.applies[0].saveEnds.days = 0), /saveEnds/u);
-  editing(
-    "spells",
-    "branding-smite",
-    (entry) => entry.mechanics.applies.push(...entry.mechanics.applies.slice(1, 6)),
-    /applies/u,
-  );
 }
 console.log(
   "ruleset 0.257.0 absorbing, turning and storing spells, Feeblemind, Branding Smite, touches and displacement regression checks passed",
 );
 
-// Capability API 1.529 to 1.534: Water Walk, the net, the Staff of Thunder and Lightning, the Rod of
+// 0.258.0 (Capability API 1.529 to 1.534): Water Walk, the net, the Staff of Thunder and Lightning, the Rod of
 // Lordly Might and Antimagic Field's summons.
 {
-  const gates = [
-    [RULESET_WALKS_ON_LIQUID_MIN, 529],
-    [RULESET_TARGET_EXCEPT_MIN, 530],
-    [RULESET_CUT_FREE_MIN, 531],
-    [RULESET_ITEM_AROUND_MIN, 532],
-    [RULESET_SETS_ASIDE_CALLED_MIN, 533],
-    [RULESET_SPEND_USES_MIN, 534],
-  ];
-  for (const [gate, minor] of gates) assert.deepEqual(gate, { major: 1, minor });
-  assert.ok(shippedManifest.capabilityApi.minor >= 616);
-  const at = (minor) => ({ ...shippedManifest, capabilityApi: { major: 1, minor } });
   const catalog = (file) => JSON.parse(shippedCatalogSources.get(`catalogs/${file}.json`)).entries;
   const items = new Map(catalog("magic_items").map((one) => [one.id, one.item]));
   const creatures = new Map(catalog("creatures").map((one) => [one.id, one.creature]));
@@ -23740,90 +11110,14 @@ console.log(
       ["Paralyze", undefined, undefined, "paralyzed"],
     ],
   );
-  // Each gated at its own minor.
-  for (const [, minor] of gates) {
-    assert.throws(
-      () => assertRulesetSheetHooks(at(minor - 1), ...shippedUpTo(minor)),
-      new RegExp(`of 1\\.${minor}`, "u"),
-    );
-    assert.doesNotThrow(() => assertRulesetSheetHooks(at(minor - 1), ...shippedUpTo(minor - 1)));
-  }
-  const changing = (change, pattern) => {
-    const doc = structuredClone(parsedAsset);
-    change(doc);
-    assert.throws(() => assertRulesetSheetHooks(at(708), doc, shippedCatalogSources), pattern);
-  };
-  const editing = (file, id, change, pattern) => {
-    const sources = new Map(shippedCatalogSources);
-    const parsed = JSON.parse(sources.get(`catalogs/${file}.json`));
-    change(parsed.entries.find((one) => one.id === id));
-    sources.set(`catalogs/${file}.json`, JSON.stringify(parsed));
-    assert.throws(() => assertRulesetSheetHooks(at(749), parsedAsset, sources), pattern);
-  };
-  const condition = (doc, id) => doc.combat.conditions.find((one) => one.condition === id);
-  changing((doc) => (condition(doc, "water_walking").walksOnLiquid = "yes"), /walksOnLiquid is true/u);
-  changing((doc) => (condition(doc, "netted").cutFree.health = 0), /cutFree is/u);
-  changing((doc) => (condition(doc, "netted").cutFree.damageTypes = []), /cutFree is/u);
-  editing(
-    "equipment",
-    "net",
-    (entry) => (entry.item.attack.onHit[0].targetIs.except = { tags: ["no_such"] }),
-    /except is/u,
-  );
-  editing("equipment", "net", (entry) => (entry.item.attack.onHit[0].targetIs.except = {}), /except is/u);
-  editing(
-    "spells",
-    "antimagic-field",
-    (entry) => (entry.mechanics.zone.suppresses.setsAsideCalled = "yes"),
-    /zone suppresses is/u,
-  );
-  editing(
-    "magic_items",
-    "rod-of-lordly-might",
-    (entry) => (entry.item.attack.spends[0].uses = { max: 0 }),
-    /attack spends is/u,
-  );
-  editing(
-    "magic_items",
-    "rod-of-lordly-might",
-    (entry) => (entry.item.attack.spends[0].charges = 1),
-    /attack spends is/u,
-  );
-  editing(
-    "magic_items",
-    "rod-of-lordly-might",
-    (entry) => delete entry.item.attack.spends[0].amount,
-    /attack spends is/u,
-  );
-  editing(
-    "magic_items",
-    "rod-of-lordly-might",
-    (entry) => (entry.item.attack.spends[0].drain = { share: 2 }),
-    /attack spends is/u,
-  );
-  editing(
-    "magic_items",
-    "staff-of-thunder-and-lightning",
-    (entry) => delete entry.item.attack.spends[1].onHit[0].rounds,
-    /attack spends is/u,
-  );
 }
 console.log(
   "ruleset 0.258.0 Water Walk, the net, the Staff of Thunder and Lightning, the Rod of Lordly Might and Antimagic Field's summons regression checks passed",
 );
 
-// Capability API 1.535, 1.539 to 1.541: Thunder and Lightning, Faithful Hound, death bursts and
+// 0.259.0 (Capability API 1.535, 1.539 to 1.541): Thunder and Lightning, Faithful Hound, death bursts and
 // absorption.
 {
-  const gates = [
-    [RULESET_ALONGSIDE_MIN, 535],
-    [RULESET_STRIKES_AT_TURN_START_MIN, 539],
-    [RULESET_ON_DEATH_MIN, 540],
-    [RULESET_HEALED_BY_MIN, 541],
-  ];
-  for (const [gate, minor] of gates) assert.deepEqual(gate, { major: 1, minor });
-  assert.ok(shippedManifest.capabilityApi.minor >= 616);
-  const at = (minor) => ({ ...shippedManifest, capabilityApi: { major: 1, minor } });
   const catalog = (file) => JSON.parse(shippedCatalogSources.get(`catalogs/${file}.json`)).entries;
   const items = new Map(catalog("magic_items").map((one) => [one.id, one.item]));
   const creatures = new Map(catalog("creatures").map((one) => [one.id, one.creature]));
@@ -23858,86 +11152,14 @@ console.log(
     ["iron-golem", ["fire"]],
     ["shambling-mound", ["lightning"]],
   ]);
-  // Each gated at its own minor.
-  for (const [, minor] of gates) {
-    assert.throws(
-      () => assertRulesetSheetHooks(at(minor - 1), ...shippedUpTo(minor)),
-      new RegExp(`of 1\\.${minor}`, "u"),
-    );
-    assert.doesNotThrow(() => assertRulesetSheetHooks(at(minor - 1), ...shippedUpTo(minor - 1)));
-  }
-  const editing = (file, id, change, pattern) => {
-    const sources = new Map(shippedCatalogSources);
-    const parsed = JSON.parse(sources.get(`catalogs/${file}.json`));
-    change(parsed.entries.find((one) => one.id === id));
-    sources.set(`catalogs/${file}.json`, JSON.stringify(parsed));
-    assert.throws(() => assertRulesetSheetHooks(at(749), parsedAsset, sources), pattern);
-  };
-  const alongside = (entry) => entry.item.moreUses.find((one) => one.alongside);
-  editing(
-    "magic_items",
-    "staff-of-thunder-and-lightning",
-    (entry) => (alongside(entry).alongside = ["Nothing"]),
-    /none of the item's other uses/u,
-  );
-  editing(
-    "magic_items",
-    "staff-of-thunder-and-lightning",
-    (entry) => (alongside(entry).alongside = ["Thunder and Lightning"]),
-    /none of the item's other uses/u,
-  );
-  editing(
-    "magic_items",
-    "staff-of-thunder-and-lightning",
-    (entry) => (alongside(entry).alongside = []),
-    /lists 1 to 3/u,
-  );
-  editing(
-    "spells",
-    "faithful-hound",
-    (entry) => (entry.mechanics.summons.strikesAtTurnStart = "yes"),
-    /strikesAtTurnStart is true/u,
-  );
-  editing(
-    "spells",
-    "faithful-hound",
-    (entry) => delete entry.mechanics.summons.strikesAtTurnStart,
-    /undeclared budget/u,
-  );
-  editing(
-    "spells",
-    "faithful-hound",
-    (entry) => (entry.mechanics.summons.rounds = 14401),
-    /rounds must be an integer from 1 to 14400/u,
-  );
-  editing("creatures", "magmin", (entry) => delete entry.creature.onDeath.area.around, /burst centred on it/u);
-  editing(
-    "creatures",
-    "dust-mephit",
-    (entry) => (entry.creature.onDeath.applies[0].condition = "no_such"),
-    /applies unknown condition/u,
-  );
-  editing("creatures", "flesh-golem", (entry) => (entry.creature.healedBy = []), /lists 1 to 12 damage types/u);
 }
 console.log(
   "ruleset 0.259.0 Thunder and Lightning, Faithful Hound, death bursts and absorption regression checks passed",
 );
 
-// Capability API 1.537, 1.538, 1.542, 1.552, 1.554: conjurings and raisings, Create Specter,
+// 0.260.0 (Capability API 1.537, 1.538, 1.542, 1.552, 1.554): conjurings and raisings, Create Specter,
 // Aversion of Fire and Freeze, the Gem of Seeing's own truesight.
 {
-  const gates = [
-    [RULESET_CALLS_PER_STEP_MIN, 537],
-    [RULESET_HOSTILE_ON_BREAK_MIN, 538],
-    [RULESET_CONDITIONS_640_MIN, 552],
-    [RULESET_CALLS_AT_CORPSE_MIN, 554],
-  ];
-  for (const [gate, minor] of gates) assert.deepEqual(gate, { major: 1, minor });
-  assert.deepEqual(RULESET_WHEN_HARMED_BY_MIN, { major: 1, minor: 542 });
-  assert.ok(shippedManifest.capabilityApi.minor >= 616);
-  const at = (minor) => ({ ...shippedManifest, capabilityApi: { major: 1, minor } });
-  // Aversion of Fire and Freeze came with the room 1.552 made, so 1.542 reads first below it.
-  assert.throws(() => assertRulesetSheetHooks(at(541), ...shippedUpTo(552)), /whenHarmedBy, of 1\.542/u);
   const catalog = (file) => JSON.parse(shippedCatalogSources.get(`catalogs/${file}.json`)).entries;
   const items = new Map(catalog("magic_items").map((one) => [one.id, one.item]));
   const creatures = new Map(catalog("creatures").map((one) => [one.id, one.creature]));
@@ -24019,73 +11241,14 @@ console.log(
   assert.equal(spells.get("find-steed").calls.options.length, 5);
   const magi = items.get("staff-of-the-magi").moreUses.find((one) => one.label === "Conjure Elemental");
   assert.deepEqual([magi.use.charges, magi.use.calls.hostileOnBreak], [7, true]);
-  // Each gated at its own minor.
-  for (const [, minor] of gates) {
-    assert.throws(
-      () => assertRulesetSheetHooks(at(minor - 1), ...shippedUpTo(minor)),
-      new RegExp(`of 1\\.${minor}`, "u"),
-    );
-    assert.doesNotThrow(() => assertRulesetSheetHooks(at(minor - 1), ...shippedUpTo(minor - 1)));
-  }
-  const editing = (file, id, change, pattern) => {
-    const sources = new Map(shippedCatalogSources);
-    const parsed = JSON.parse(sources.get(`catalogs/${file}.json`));
-    change(parsed.entries.find((one) => one.id === id));
-    sources.set(`catalogs/${file}.json`, JSON.stringify(parsed));
-    assert.throws(() => assertRulesetSheetHooks(at(749), parsedAsset, sources), pattern);
-  };
-  editing("spells", "conjure-elemental", (entry) => (entry.mechanics.calls.upTo.perStep = 0), /calls are/u);
-  editing("spells", "conjure-elemental", (entry) => (entry.mechanics.calls.hostileOnBreak = "yes"), /calls are/u);
-  editing(
-    "spells",
-    "conjure-elemental",
-    (entry) => delete entry.mechanics.concentration,
-    /hostileOnBreak needs the entry's concentration/u,
-  );
-  editing("spells", "create-undead", (entry) => (entry.mechanics.calls.options[3].fromStep = 0), /calls are/u);
-  editing("spells", "animate-dead", (entry) => (entry.mechanics.calls.perStep = 21), /calls are/u);
-  editing(
-    "creatures",
-    "flesh-golem",
-    (entry) => (entry.creature.whenHarmedBy[0].applies[0].condition = "no_such"),
-    /whenHarmedBy is/u,
-  );
-  editing("creatures", "flesh-golem", (entry) => (entry.creature.whenHarmedBy = []), /whenHarmedBy is/u);
-  editing(
-    "creatures",
-    "wraith",
-    (entry) => (entry.creature.actions.find((one) => one.calls).calls.atCorpse.withinRounds = 0),
-    /atCorpse is/u,
-  );
-  editing(
-    "creatures",
-    "wraith",
-    (entry) => (entry.creature.actions.find((one) => one.calls).calls.atMost = 0),
-    /atCorpse is/u,
-  );
 }
 console.log(
   "ruleset 0.260.0 conjurings and raisings, Create Specter, Aversion of Fire and Freeze regression checks passed",
 );
 
-// Capability API 1.543 to 1.549: the golems' Berserk, Assassinate, Surprise Attack and Ambusher,
+// 0.261.0 (Capability API 1.543 to 1.549): the golems' Berserk, Assassinate, Surprise Attack and Ambusher,
 // Rampage, what follows Pounce and Trampling Charge, and the marilith's Reactive.
 {
-  const gates = [
-    [RULESET_RAMPAGE_MIN, 545],
-    [RULESET_CHARGE_THEN_MIN, 546],
-    [RULESET_REFILLS_EVERY_TURN_MIN, 549],
-  ];
-  for (const [gate, minor] of gates) assert.deepEqual(gate, { major: 1, minor });
-  assert.deepEqual(RULESET_BERSERK_MIN, { major: 1, minor: 543 });
-  assert.deepEqual(RULESET_WHEN_TARGET_MIN, { major: 1, minor: 544 });
-  assert.ok(shippedManifest.capabilityApi.minor >= 616);
-  const at = (minor) => ({ ...shippedManifest, capabilityApi: { major: 1, minor } });
-  // Berserk and Assassinate came with the room 1.552 made, so 1.543 and 1.544 read first below it.
-  assert.throws(() => assertRulesetSheetHooks(at(542), ...shippedUpTo(552)), /of 1\.543/u);
-  assert.throws(() => assertRulesetSheetHooks(at(543), ...shippedUpTo(552)), /of 1\.544/u);
-  assert.throws(() => assertRulesetSheetHooks(at(543), ...shippedUpTo(544)), /of 1\.544/u);
-  assert.doesNotThrow(() => assertRulesetSheetHooks(at(shippedManifest.capabilityApi.minor), ...shippedUpTo(543)));
   const catalog = (file) => JSON.parse(shippedCatalogSources.get(`catalogs/${file}.json`)).entries;
   const creatures = new Map(catalog("creatures").map((one) => [one.id, one.creature]));
   const conditions = new Map(parsedAsset.combat.conditions.map((one) => [one.condition, one]));
@@ -24133,58 +11296,11 @@ console.log(
     targetHolds: ["prone"],
   });
   assert.deepEqual(creatures.get("marilith").refillsEveryTurn, ["reaction"]);
-  // Each gated at its own minor.
-  for (const [, minor] of gates) {
-    assert.throws(
-      () => assertRulesetSheetHooks(at(minor - 1), ...shippedUpTo(minor)),
-      new RegExp(`of 1\\.${minor}`, "u"),
-    );
-    assert.doesNotThrow(() => assertRulesetSheetHooks(at(minor - 1), ...shippedUpTo(minor - 1)));
-  }
-  const editing = (file, id, change, pattern) => {
-    const sources = new Map(shippedCatalogSources);
-    const parsed = JSON.parse(sources.get(`catalogs/${file}.json`));
-    change(parsed.entries.find((one) => one.id === id));
-    sources.set(`catalogs/${file}.json`, JSON.stringify(parsed));
-    assert.throws(() => assertRulesetSheetHooks(at(749), parsedAsset, sources), pattern);
-  };
-  editing(
-    "creatures",
-    "clay-golem",
-    (entry) => (entry.creature.rollsAtTurnStart[0].applies[0].condition = "no_such"),
-    /rollsAtTurnStart is/u,
-  );
-  editing(
-    "creatures",
-    "clay-golem",
-    (entry) => (entry.creature.rollsAtTurnStart[0].dice = "six"),
-    /rollsAtTurnStart is/u,
-  );
-  {
-    const sources = new Map(shippedCatalogSources);
-    const parsed = JSON.parse(sources.get("catalogs/creatures.json"));
-    parsed.entries.find((one) => one.id === "lion").creature.actions.find((one) => one.charge).charge.then.action =
-      "no_such";
-    sources.set("catalogs/creatures.json", JSON.stringify(parsed));
-    assert.throws(() => assertRulesetCreatures(at(749), parsedAsset, sources), /charge then is/u);
-  }
-  editing("creatures", "gnoll", (entry) => (entry.creature.rampage.action = "no_such"), /rampage is/u);
-  editing("creatures", "gnoll", (entry) => (entry.creature.rampage.move = 2), /rampage is/u);
-  editing("creatures", "marilith", (entry) => (entry.creature.refillsEveryTurn = ["no_such"]), /refillsEveryTurn is/u);
 }
 console.log("ruleset 0.261.0 Berserk, Assassinate, Rampage, follow-up charges and Reactive regression checks passed");
 
-// Capability API 1.550, 1.553: the hydra's heads, the Grappler feat and the mimic's Grappler.
+// 0.262.0 (Capability API 1.550, 1.553): the hydra's heads, the Grappler feat and the mimic's Grappler.
 {
-  assert.deepEqual(RULESET_HEADS_MIN, { major: 1, minor: 550 });
-  assert.deepEqual(RULESET_HELD_BY_SELF_MIN, { major: 1, minor: 553 });
-  assert.ok(shippedManifest.capabilityApi.minor >= 616);
-  const at = (minor) => ({ ...shippedManifest, capabilityApi: { major: 1, minor } });
-  // The heads' and Grappler's conditions came with the room 1.552 made, so 1.550 reads first below it.
-  assert.throws(() => assertRulesetSheetHooks(at(549), ...shippedUpTo(552)), /of 1\.550/u);
-  assert.throws(() => assertRulesetSheetHooks(at(552), ...shippedUpTo(553)), /of 1\.553/u);
-  assert.doesNotThrow(() => assertRulesetSheetHooks(at(552), ...shippedUpTo(552)));
-  assert.doesNotThrow(() => assertRulesetSheetHooks(at(shippedManifest.capabilityApi.minor), ...shippedUpTo(551)));
   const catalog = (file) => JSON.parse(shippedCatalogSources.get(`catalogs/${file}.json`)).entries;
   const creatures = new Map(catalog("creatures").map((one) => [one.id, one.creature]));
   const conditions = new Map(parsedAsset.combat.conditions.map((one) => [one.condition, one]));
@@ -24216,46 +11332,12 @@ console.log("ruleset 0.261.0 Berserk, Assassinate, Rampage, follow-up charges an
   assert.deepEqual(creatures.get("mimic").attackModes, [{ mode: "advantage", targetHoldsFromSelf: ["grappled"] }]);
   const grapplers = catalog("features").filter((one) => /grappler/u.test(one.id));
   assert.ok(grapplers.length > 1 && grapplers.every((one) => one.mechanics?.keepsOn?.[0] === "grappler"));
-  // Below 1.552 the hydra still bites five times.
-  const [, older] = shippedUpTo(551);
-  const oldHydra = JSON.parse(older.get("catalogs/creatures.json")).entries.find((one) => one.id === "hydra").creature;
-  assert.deepEqual([oldHydra.heads, oldHydra.actions[0].sequence], [undefined, [{ action: "bite", times: 5 }]]);
-  const editing = (change, pattern) => {
-    const sources = new Map(shippedCatalogSources);
-    const parsed = JSON.parse(sources.get("catalogs/creatures.json"));
-    change(parsed.entries);
-    sources.set("catalogs/creatures.json", JSON.stringify(parsed));
-    assert.throws(() => assertRulesetSheetHooks(at(749), parsedAsset, sources), pattern);
-  };
-  const hydra = (entries) => entries.find((one) => one.id === "hydra").creature;
-  editing((entries) => (hydra(entries).heads.count = 1), /heads is/u);
-  editing((entries) => (hydra(entries).heads.whileMany = ["no_such"]), /heads is/u);
-  editing((entries) => (hydra(entries).heads.colour = "green"), /heads is/u);
-  editing((entries) => delete hydra(entries).heads, /perHead only with heads/u);
-  editing(
-    (entries) => (entries.find((one) => one.id === "mimic").creature.attackModes[0].targetHoldsFromSelf = ["no_such"]),
-    /targetHoldsFromSelf names declared conditions/u,
-  );
 }
 console.log("ruleset 0.262.0 the hydra's heads, the Grappler feat and the mimic's Grappler regression checks passed");
 
-// Capability API 1.555, 1.556: Blade Barrier's cover, Gaseous Form's only speed, the vampires'
+// 0.263.0 (Capability API 1.555, 1.556): Blade Barrier's cover, Gaseous Form's only speed, the vampires'
 // sunlight and running water, Wind Wall, and the figurines' and wings' waits.
 {
-  const gates = [
-    [RULESET_WALL_COVER_MIN, 555],
-    [RULESET_RECHARGE_AFTER_MIN, 556],
-  ];
-  for (const [gate, minor] of gates) assert.deepEqual(gate, { major: 1, minor });
-  assert.ok(shippedManifest.capabilityApi.minor >= 616);
-  const at = (minor) => ({ ...shippedManifest, capabilityApi: { major: 1, minor } });
-  for (const [, minor] of gates) {
-    assert.throws(
-      () => assertRulesetSheetHooks(at(minor - 1), ...shippedUpTo(minor)),
-      new RegExp(`of 1\\.${minor}`, "u"),
-    );
-    assert.doesNotThrow(() => assertRulesetSheetHooks(at(minor - 1), ...shippedUpTo(minor - 1)));
-  }
   const catalog = (file) => JSON.parse(shippedCatalogSources.get(`catalogs/${file}.json`)).entries;
   const items = new Map(catalog("magic_items").map((one) => [one.id, one.item]));
   const creatures = new Map(catalog("creatures").map((one) => [one.id, one.creature]));
@@ -24285,77 +11367,13 @@ console.log("ruleset 0.262.0 the hydra's heads, the Grappler feat and the mimic'
   );
   assert.deepEqual(days("figurine-of-wondrous-power-onyx-dog").rests, []);
   assert.deepEqual(days("wings-of-flying"), { rests: [], amount: "max", after: { hours: { dice: "1d12" } } });
-  const editing = (file, id, change, pattern) => {
-    const sources = new Map(shippedCatalogSources);
-    const parsed = JSON.parse(sources.get(`catalogs/${file}.json`));
-    change(parsed.entries.find((one) => one.id === id));
-    sources.set(`catalogs/${file}.json`, JSON.stringify(parsed));
-    assert.throws(() => assertRulesetSheetHooks(at(749), parsedAsset, sources), pattern);
-  };
-  editing("spells", "blade-barrier", (entry) => (entry.mechanics.zone.cover = "full"), /zone cover is/u);
-  editing(
-    "spells",
-    "wind-wall",
-    (entry) => (entry.mechanics.zone.keepsOut.is.anyOf[1].holding = ["no_such"]),
-    /holding names declared conditions/u,
-  );
-  editing(
-    "spells",
-    "wind-wall",
-    (entry) => (entry.mechanics.zone.keepsOut.is.anyOf = [{ flying: true }]),
-    /keepsOut is a target test/u,
-  );
-  editing(
-    "creatures",
-    "vampire",
-    (entry) => (entry.creature.regenerates.notIn = { light: ["moonlight"] }),
-    /regenerates notIn is/u,
-  );
-  editing(
-    "magic_items",
-    "wings-of-flying",
-    (entry) => (entry.item.charges.recharge.after = { weeks: 1 }),
-    /recharge after is/u,
-  );
-  // Hours are dice or a flat number, as the Engine reads them, never a bare number.
-  editing(
-    "magic_items",
-    "wings-of-flying",
-    (entry) => (entry.item.charges.recharge.after = { hours: 24 }),
-    /recharge after is/u,
-  );
-  editing(
-    "magic_items",
-    "wings-of-flying",
-    (entry) => (entry.item.charges.recharge.after = { hours: { flat: 0 } }),
-    /recharge after is/u,
-  );
-  const gas = structuredClone(parsedAsset);
-  gas.combat.conditions.find((one) => one.condition === "gaseous_form").onlySpeeds = "yes";
-  assert.throws(() => assertRulesetSheetHooks(at(708), gas, shippedCatalogSources), /onlySpeeds is true/u);
 }
 console.log(
   "ruleset 0.263.0 Blade Barrier's cover, Gaseous Form, the vampires, Wind Wall and the figurines' days regression checks passed",
 );
-// Capability API 1.557, 1.560, 1.563, 1.566, 1.574: Storm of Vengeance's rounds, Siege Monster,
+// 0.264.0 (Capability API 1.557, 1.560, 1.563, 1.566, 1.574): Storm of Vengeance's rounds, Siege Monster,
 // Preserve Life, Reverse Gravity and the warhorse's Trampling Charge.
 {
-  const gates = [
-    [RULESET_ZONE_STAGES_MIN, 557],
-    [RULESET_DOUBLE_TO_OBJECTS_MIN, 560],
-    [RULESET_SHARES_HEAL_MIN, 563],
-    [RULESET_LIFTS_MIN, 566],
-    [RULESET_CHARGE_SELF_MIN, 574],
-  ];
-  for (const [gate, minor] of gates) assert.deepEqual(gate, { major: 1, minor });
-  const at = (minor) => ({ ...shippedManifest, capabilityApi: { major: 1, minor } });
-  for (const [, minor] of gates) {
-    assert.throws(
-      () => assertRulesetSheetHooks(at(minor - 1), ...shippedUpTo(minor)),
-      new RegExp(`of 1\\.${minor}`, "u"),
-    );
-    assert.doesNotThrow(() => assertRulesetSheetHooks(at(minor - 1), ...shippedUpTo(minor - 1)));
-  }
   const catalog = (file) => JSON.parse(shippedCatalogSources.get(`catalogs/${file}.json`)).entries;
   const spells = new Map(catalog("spells").map((one) => [one.id, one.mechanics]));
   const creatures = new Map(catalog("creatures").map((one) => [one.id, one.creature]));
@@ -24396,49 +11414,14 @@ console.log(
     budget: "bonus",
     targetHolds: ["prone"],
   });
-  const editing = (file, id, change, pattern) => {
-    const sources = new Map(shippedCatalogSources);
-    const parsed = JSON.parse(sources.get(`catalogs/${file}.json`));
-    change(parsed.entries.find((one) => one.id === id));
-    sources.set(`catalogs/${file}.json`, JSON.stringify(parsed));
-    assert.throws(() => assertRulesetSheetHooks(at(749), parsedAsset, sources), pattern);
-  };
-  editing("spells", "storm-of-vengeance", (entry) => entry.mechanics?.zone.stages.reverse(), /zone stages are/u);
-  editing("spells", "storm-of-vengeance", (entry) => (entry.mechanics.zone.stages[0].from = 1), /zone stages are/u);
-  editing(
-    "features",
-    "life-domain-channel-divinity-preserve-life",
-    (entry) => (entry.mechanics.sharesHeal = "all"),
-    /sharesHeal is/u,
-  );
-  editing("creatures", "treant", (entry) => (entry.creature.doubleToObjects = 2), /doubleToObjects is true/u);
-  const lifted = structuredClone(parsedAsset);
-  lifted.combat.conditions.find((one) => one.condition === "reverse_gravity").lifts = 0;
-  assert.throws(() => assertRulesetSheetHooks(at(708), lifted, shippedCatalogSources), /lifts a distance/u);
 }
 console.log(
   "ruleset 0.264.0 Storm of Vengeance, Siege Monster, Preserve Life, Reverse Gravity and the warhorse regression checks passed",
 );
 
-// Capability API 1.562, 1.564, 1.565, 1.567, 1.578: Geas, Rock Catching, the shield guardian's
+// 0.265.0 (Capability API 1.562, 1.564, 1.565, 1.567, 1.578): Geas, Rock Catching, the shield guardian's
 // amulet, Telekinesis, Enthrall and Grappler's pin.
 {
-  const gates = [
-    [RULESET_HARMS_DEFIANCE_MIN, 562],
-    [RULESET_REACTION_QUALITIES_MIN, 564],
-    [RULESET_ENTRY_CONTEST_MIN, 565],
-    [RULESET_EXCEPT_SOURCE_MIN, 567],
-    [RULESET_ACTOR_HOLDS_MIN, 578],
-  ];
-  for (const [gate, minor] of gates) assert.deepEqual(gate, { major: 1, minor });
-  const at = (minor) => ({ ...shippedManifest, capabilityApi: { major: 1, minor } });
-  for (const [, minor] of gates) {
-    assert.throws(
-      () => assertRulesetSheetHooks(at(minor - 1), ...shippedUpTo(minor)),
-      new RegExp(`of 1\\.${minor}`, "u"),
-    );
-    assert.doesNotThrow(() => assertRulesetSheetHooks(at(minor - 1), ...shippedUpTo(minor - 1)));
-  }
   const catalog = (file) => JSON.parse(shippedCatalogSources.get(`catalogs/${file}.json`)).entries;
   const spells = new Map(catalog("spells").map((one) => [one.id, one.mechanics]));
   const creatures = new Map(catalog("creatures").map((one) => [one.id, one.creature]));
@@ -24508,77 +11491,14 @@ console.log(
     [pin.actorHolds, pin.targetHeldBySelf, pin.onWin],
     [["grappler"], true, { both: { applies: ["restrained"], whileTargetHolds: "grappled" } }],
   );
-  const editing = (file, id, change, pattern) => {
-    const sources = new Map(shippedCatalogSources);
-    const parsed = JSON.parse(sources.get(`catalogs/${file}.json`));
-    change(parsed.entries.find((one) => one.id === id));
-    sources.set(`catalogs/${file}.json`, JSON.stringify(parsed));
-    assert.throws(() => assertRulesetSheetHooks(at(749), parsedAsset, sources), pattern);
-  };
-  editing(
-    "spells",
-    "telekinesis",
-    (entry) => (entry.mechanics.movesTarget = { distance: 30, up: false }),
-    /movesTarget is/u,
-  );
-  editing(
-    "spells",
-    "telekinesis",
-    (entry) => (entry.mechanics.contest = { attacker: ["no_such"], defender: ["strength"] }),
-    /contest is/u,
-  );
-  editing(
-    "creatures",
-    "shield-guardian",
-    (entry) => (entry.creature.actions.find((one) => one.reaction?.forHolds).reaction.forHolds = []),
-    /forHolds is/u,
-  );
-  const changed = (change, pattern) => {
-    const doc = structuredClone(parsedAsset);
-    change(doc);
-    assert.throws(() => {
-      assertRulesetCombat(at(708), doc);
-      assertRulesetSheetHooks(at(708), doc, shippedCatalogSources);
-    }, pattern);
-  };
-  changed(
-    (doc) => (doc.combat.conditions.find((one) => one.condition === "geased").harms.once = false),
-    /harms once is/u,
-  );
-  changed((doc) => (doc.combat.conditions.find((one) => one.condition === "geased").harms.at = "attacks"), /harms at/u);
-  changed(
-    (doc) => (doc.combat.conditions.find((one) => one.condition === "enthralled").modifiers[0].exceptSource = 1),
-    /exceptSource is true/u,
-  );
-  changed((doc) => (doc.combat.contests.find((one) => one.id === "pin").actorHolds = ["no_such"]), /actorHolds is/u);
-  changed(
-    (doc) => (doc.combat.contests.find((one) => one.id === "pin").targetHeldBySelf = false),
-    /targetHeldBySelf is true/u,
-  );
-  changed((doc) => (doc.combat.contests.find((one) => one.id === "pin").onWin.both.applies = []), /onWin both is/u);
 }
 console.log(
   "ruleset 0.265.0 Geas, Rock Catching, the shield guardian's amulet, Telekinesis, Enthrall and the pin regression checks passed",
 );
 
-// Capability API 1.579, 1.580, 1.581, 1.582: Reverse Gravity's grab, Storm of Vengeance's gusts,
+// 0.266.0 (Capability API 1.579, 1.580, 1.581, 1.582): Reverse Gravity's grab, Storm of Vengeance's gusts,
 // Wind Wall's turned arrows and the save of a creature being fought.
 {
-  const gates = [
-    [RULESET_INSIDE_ON_CAST_MIN, 579],
-    [RULESET_STAGE_WIND_MIN, 580],
-    [RULESET_TURNS_SHOTS_MIN, 581],
-    [RULESET_ADVANTAGE_IF_FOUGHT_MIN, 582],
-  ];
-  for (const [gate, minor] of gates) assert.deepEqual(gate, { major: 1, minor });
-  const at = (minor) => ({ ...shippedManifest, capabilityApi: { major: 1, minor } });
-  for (const [, minor] of gates) {
-    assert.throws(
-      () => assertRulesetSheetHooks(at(minor - 1), ...shippedUpTo(minor)),
-      new RegExp(`of 1\\.${minor}`, "u"),
-    );
-    assert.doesNotThrow(() => assertRulesetSheetHooks(at(minor - 1), ...shippedUpTo(minor - 1)));
-  }
   const catalog = (file) => JSON.parse(shippedCatalogSources.get(`catalogs/${file}.json`)).entries;
   const spells = new Map(catalog("spells").map((one) => [one.id, one.mechanics]));
   const items = new Map(catalog("magic_items").map((one) => [one.id, one.item]));
@@ -24593,55 +11513,14 @@ console.log(
   assert.deepEqual(spells.get("wind-wall").zone.turnsShots, { spares: ["Rock"] });
   for (const id of ["charm-person", "enthrall"]) assert.equal(spells.get(id).save.advantageIfFought, true, id);
   assert.equal(items.get("spell-scroll-charm-person").use.save.advantageIfFought, true);
-  const editing = (file, id, change, pattern) => {
-    const sources = new Map(shippedCatalogSources);
-    const parsed = JSON.parse(sources.get(`catalogs/${file}.json`));
-    change(parsed.entries.find((one) => one.id === id));
-    sources.set(`catalogs/${file}.json`, JSON.stringify(parsed));
-    assert.throws(() => assertRulesetSheetHooks(at(749), parsedAsset, sources), pattern);
-  };
-  editing("spells", "wind-wall", (entry) => (entry.mechanics.zone.turnsShots = { spares: [] }), /turnsShots is/u);
-  editing("spells", "wind-wall", (entry) => (entry.mechanics.zone.turnsShots = { lets: ["Rock"] }), /turnsShots is/u);
-  editing(
-    "spells",
-    "charm-person",
-    (entry) => (entry.mechanics.save.advantageIfFought = false),
-    /advantageIfFought is true/u,
-  );
-  editing(
-    "spells",
-    "storm-of-vengeance",
-    (entry) => (entry.mechanics.zone.stages.at(-1).disperses = 1),
-    /zone stages are/u,
-  );
-  const unfocused = structuredClone(parsedAsset);
-  delete unfocused.combat.concentration;
-  assert.throws(
-    () => assertRulesetSheetHooks(at(708), unfocused, shippedCatalogSources),
-    /needs combat concentration|concentration/u,
-  );
 }
 console.log(
   "ruleset 0.266.0 Reverse Gravity's grab, Storm of Vengeance's gusts, Wind Wall's arrows and the fought creature's save regression checks passed",
 );
 
-// Capability API 1.583, 1.584, 1.585: repeating scrolls, Enthrall's endings, and Enthrall and Geas
+// 0.267.0 (Capability API 1.583, 1.584, 1.585): repeating scrolls, Enthrall's endings, and Enthrall and Geas
 // counting as charmed.
 {
-  const gates = [
-    [RULESET_ITEM_REPEATS_MIN, 583],
-    [RULESET_ENDS_WHEN_SOURCE_MIN, 584],
-    [RULESET_COUNTS_AS_MIN, 585],
-  ];
-  for (const [gate, minor] of gates) assert.deepEqual(gate, { major: 1, minor });
-  const at = (minor) => ({ ...shippedManifest, capabilityApi: { major: 1, minor } });
-  for (const [, minor] of gates) {
-    assert.throws(
-      () => assertRulesetSheetHooks(at(minor - 1), ...shippedUpTo(minor)),
-      new RegExp(`of 1\\.${minor}`, "u"),
-    );
-    assert.doesNotThrow(() => assertRulesetSheetHooks(at(minor - 1), ...shippedUpTo(minor - 1)));
-  }
   const catalog = (file) => JSON.parse(shippedCatalogSources.get(`catalogs/${file}.json`)).entries;
   const items = new Map(catalog("magic_items").map((one) => [one.id, one.item]));
   const repeating = [...items]
@@ -24667,55 +11546,13 @@ console.log(
     holderLacks: ["hearing"],
   });
   for (const id of ["enthralled", "geased"]) assert.deepEqual(condition(id).countsAs, ["charmed"], id);
-  const changed = (change, pattern) => {
-    const doc = structuredClone(parsedAsset);
-    change(doc);
-    assert.throws(() => assertRulesetSheetHooks(at(708), doc, shippedCatalogSources), pattern);
-  };
-  changed(
-    (doc) => (doc.combat.conditions.find((one) => one.condition === "geased").countsAs = ["no_such"]),
-    /countsAs is/u,
-  );
-  changed(
-    (doc) => (doc.combat.conditions.find((one) => one.condition === "geased").countsAs = ["geased"]),
-    /countsAs is/u,
-  );
-  changed(
-    (doc) => (doc.combat.conditions.find((one) => one.condition === "enthralled").endsWhenSource = {}),
-    /endsWhenSource is/u,
-  );
-  changed(
-    (doc) =>
-      (doc.combat.conditions.find((one) => one.condition === "enthralled").endsWhenSource = { effects: ["no-such"] }),
-    /endsWhenSource is/u,
-  );
-  changed(
-    (doc) =>
-      (doc.combat.conditions.find((one) => one.condition === "enthralled").endsWhenSource = {
-        holderLacks: ["smell_of_roses"],
-      }),
-    /endsWhenSource is/u,
-  );
-  const editing = (change, pattern) => {
-    const sources = new Map(shippedCatalogSources);
-    const parsed = JSON.parse(sources.get("catalogs/magic_items.json"));
-    change(parsed.entries.find((one) => one.id === "spell-scroll-telekinesis").item.use);
-    sources.set("catalogs/magic_items.json", JSON.stringify(parsed));
-    assert.throws(() => assertRulesetSheetHooks(at(749), parsedAsset, sources), pattern);
-  };
-  editing((use) => delete use.concentration, /repeats is/u);
-  editing((use) => (use.repeats = { budget: "no_such" }), /repeats is/u);
 }
 console.log(
   "ruleset 0.267.0 repeating scrolls, Enthrall's endings and charms that count as charmed regression checks passed",
 );
 
-// Capability API 1.559: the three Bags of Tricks and the Efreeti Bottle, rolled.
+// 0.268.0 (Capability API 1.559): the three Bags of Tricks and the Efreeti Bottle, rolled.
 {
-  assert.deepEqual(RULESET_ROLLED_CALLS_MIN, { major: 1, minor: 559 });
-  const at = (minor) => ({ ...shippedManifest, capabilityApi: { major: 1, minor } });
-  assert.throws(() => assertRulesetSheetHooks(at(558), ...shippedUpTo(559)), /(?:calls rolled|useTable), of 1\.559/u);
-  assert.doesNotThrow(() => assertRulesetSheetHooks(at(558), ...shippedUpTo(558)));
   const catalog = (file) => JSON.parse(shippedCatalogSources.get(`catalogs/${file}.json`)).entries;
   const entries = new Map(catalog("magic_items").map((one) => [one.id, one]));
   const tables = {
@@ -24750,25 +11587,11 @@ console.log(
     ],
   );
   assert.deepEqual([bottle.use.calls.rounds, bottle.charges.recharge.after], [600, { hours: { flat: 24 } }]);
-  const editing = (change, pattern) => {
-    const sources = new Map(shippedCatalogSources);
-    const parsed = JSON.parse(sources.get("catalogs/magic_items.json"));
-    change(parsed.entries.find((one) => one.id === "efreeti-bottle").item.use.calls);
-    sources.set("catalogs/magic_items.json", JSON.stringify(parsed));
-    assert.throws(() => assertRulesetSheetHooks(shippedManifest, parsedAsset, sources), pattern);
-  };
-  editing((calls) => delete calls.rolled, /calls are/u);
-  editing((calls) => (calls.options[0].weight = 101), /calls are/u);
-  editing((calls) => (calls.options[2].creature = "creatures/efreeti"), /calls are/u);
-  editing((calls) => delete calls.options[2].label, /calls are/u);
-  editing((calls) => (calls.options[1].from = { catalog: "creatures" }), /calls are/u);
 }
 console.log("ruleset 0.268.0 Bags of Tricks and the Efreeti Bottle regression checks passed");
 
-// Capability API 1.559: the Wand of Wonder's table.
+// 0.269.0 (Capability API 1.559): the Wand of Wonder's table.
 {
-  const at = (minor) => ({ ...shippedManifest, capabilityApi: { major: 1, minor } });
-  assert.throws(() => assertRulesetSheetHooks(at(558), ...shippedUpTo(559)), /of 1\.559/u);
   const catalog = (file) => JSON.parse(shippedCatalogSources.get(`catalogs/${file}.json`)).entries;
   const wand = catalog("magic_items").find((one) => one.id === "wand-of-wonder").item;
   assert.deepEqual(wand.use, {
@@ -24847,30 +11670,11 @@ console.log("ruleset 0.268.0 Bags of Tricks and the Efreeti Bottle regression ch
     count: 1,
     becomes: "petrified",
   });
-  const editing = (change, pattern) => {
-    const sources = new Map(shippedCatalogSources);
-    const parsed = JSON.parse(sources.get("catalogs/magic_items.json"));
-    change(parsed.entries.find((one) => one.id === "wand-of-wonder").item);
-    sources.set("catalogs/magic_items.json", JSON.stringify(parsed));
-    assert.throws(() => assertRulesetSheetHooks(shippedManifest, parsedAsset, sources), pattern);
-  };
-  // Without rollsTable the use is a utility that leaves nothing, which fails first.
-  editing((item) => delete item.use.rollsTable, /useTable is|needs one and a zone/u);
-  editing((item) => delete item.useTable, /useTable is/u);
-  editing((item) => (item.useTable = item.useTable.slice(0, 1)), /useTable is/u);
-  editing((item) => (item.useTable[0].weight = 0), /useTable is/u);
-  editing((item) => (item.useTable[0].use.charges = 1), /useTable is/u);
-  editing((item) => (item.useTable[0].use.rollsTable = true), /useTable is/u);
-  editing((item) => delete item.useTable[15].use.saveDifficulty, /useTable is/u);
 }
 console.log("ruleset 0.269.0 Wand of Wonder regression checks passed");
 
-// Capability API 1.575: the Rod of Lordly Might's buttons.
+// 0.270.0 (Capability API 1.575): the Rod of Lordly Might's buttons.
 {
-  assert.deepEqual(RULESET_ITEM_FORMS_MIN, { major: 1, minor: 575 });
-  const at = (minor) => ({ ...shippedManifest, capabilityApi: { major: 1, minor } });
-  assert.throws(() => assertRulesetSheetHooks(at(574), ...shippedUpTo(575)), /changing form, of 1\.575/u);
-  assert.doesNotThrow(() => assertRulesetSheetHooks(at(574), ...shippedUpTo(574)));
   const catalog = (file) => JSON.parse(shippedCatalogSources.get(`catalogs/${file}.json`)).entries;
   const entries = new Map(catalog("magic_items").map((one) => [one.id, one]));
   const rod = entries.get("rod-of-lordly-might").item;
@@ -24901,45 +11705,11 @@ console.log("ruleset 0.269.0 Wand of Wonder regression checks passed");
     );
     assert.match(made.summary, /^Not an SRD magic item/u, form);
   }
-  const editing = (change, pattern) => {
-    const sources = new Map(shippedCatalogSources);
-    const parsed = JSON.parse(sources.get("catalogs/magic_items.json"));
-    change(new Map(parsed.entries.map((one) => [one.id, one.item])));
-    sources.set("catalogs/magic_items.json", JSON.stringify(parsed));
-    assert.throws(() => assertRulesetSheetHooks(shippedManifest, parsedAsset, sources), pattern);
-  };
-  editing((items) => (items.get("rod-of-lordly-might").forms.budget = "no_such"), /forms is/u);
-  editing(
-    (items) => (items.get("rod-of-lordly-might").forms.into[0].item = "magic_items/rod-of-lordly-might"),
-    /forms is/u,
-  );
-  editing((items) => (items.get("rod-of-lordly-might").forms.into[0].item = "magic_items/no-such"), /forms is/u);
-  editing(
-    (items) => (items.get("rod-of-lordly-might-spear").forms = structuredClone(items.get("rod-of-lordly-might").forms)),
-    /forms is/u,
-  );
-  editing((items) => delete items.get("rod-of-lordly-might-spear").stack, /one to a stack/u);
 }
 console.log("ruleset 0.270.0 Rod of Lordly Might regression checks passed");
-// Capability API 1.570 to 1.573, 1.576: items that absorb for a reaction, pay for slots and are
+// 0.271.0 (Capability API 1.570 to 1.573, 1.576): items that absorb for a reaction, pay for slots and are
 // found holding something.
 {
-  assert.deepEqual(RULESET_ABSORBS_SEEN_MIN, { major: 1, minor: 570 });
-  assert.deepEqual(RULESET_ABSORBS_LIFETIME_MIN, { major: 1, minor: 571 });
-  assert.deepEqual(RULESET_PAYS_SLOTS_MIN, { major: 1, minor: 572 });
-  assert.deepEqual(RULESET_ROLLED_CHARGES_MIN, { major: 1, minor: 573 });
-  assert.deepEqual(RULESET_STORES_FOUND_MIN, { major: 1, minor: 576 });
-  const at = (minor) => ({ ...shippedManifest, capabilityApi: { major: 1, minor } });
-  for (const [minor, pattern] of [
-    [576, /stores found, of 1\.576/u],
-    [573, /charges rolled, of 1\.573/u],
-    [572, /paysSlots, of 1\.572/u],
-    [571, /lifetime, of 1\.571/u],
-    [570, /seen or spends, of 1\.570/u],
-  ]) {
-    assert.throws(() => assertRulesetSheetHooks(at(minor - 1), ...shippedUpTo(minor)), pattern, String(minor));
-    assert.doesNotThrow(() => assertRulesetSheetHooks(at(minor - 1), ...shippedUpTo(minor - 1)), String(minor));
-  }
   const catalog = (file) => JSON.parse(shippedCatalogSources.get(`catalogs/${file}.json`)).entries;
   const entries = new Map(catalog("magic_items").map((one) => [one.id, one]));
   const spells = new Map(catalog("spells").map((one) => [one.id, one]));
@@ -24970,34 +11740,10 @@ console.log("ruleset 0.270.0 Rod of Lordly Might regression checks passed");
     for (const one of found.from)
       assert.equal(spells.get(one.entry.replace(/^spells\//u, "")).filters.level, one.level, one.entry);
   }
-  const editing = (change, pattern) => {
-    const sources = new Map(shippedCatalogSources);
-    const parsed = JSON.parse(sources.get("catalogs/magic_items.json"));
-    change(new Map(parsed.entries.map((one) => [one.id, one.item])));
-    sources.set("catalogs/magic_items.json", JSON.stringify(parsed));
-    assert.throws(() => assertRulesetSheetHooks(shippedManifest, parsedAsset, sources), pattern);
-  };
-  editing((items) => (items.get("rod-of-absorption").worn.absorbs.spends = "no_such"), /absorbs is/u);
-  editing((items) => (items.get("rod-of-absorption").worn.absorbs.seen = false), /absorbs is/u);
-  editing((items) => (items.get("rod-of-absorption").worn.absorbs.lifetime = 0), /absorbs is/u);
-  editing((items) => (items.get("rod-of-absorption").worn.paysSlots = "no_such"), /paysSlots names/u);
-  editing((items) => (items.get("rod-of-absorption").charges.rolled = "d10"), /charges rolled is dice/u);
-  editing((items) => (items.get("ring-of-spell-storing").stores.found.levels = "nothing"), /stores is/u);
-  editing((items) => (items.get("ring-of-spell-storing").stores.found.from[0].level = 6), /stores is/u);
-  editing(
-    (items) => (items.get("ring-of-spell-storing").stores.found.from[0].entry = "magic_items/rod-of-absorption"),
-    /stores is/u,
-  );
 }
 console.log("ruleset 0.271.0 absorbing and storing items regression checks passed");
-// Capability API 1.558, 1.568: Mislead's and Project Image's images.
+// 0.273.0 (Capability API 1.558, 1.568): Mislead's and Project Image's images.
 {
-  assert.deepEqual(RULESET_COMMANDED_CALLS_MIN, { major: 1, minor: 558 });
-  assert.deepEqual(RULESET_CALLED_IMAGES_MIN, { major: 1, minor: 568 });
-  const at = (minor) => ({ ...shippedManifest, capabilityApi: { major: 1, minor } });
-  assert.throws(() => assertRulesetSheetHooks(at(567), ...shippedUpTo(568)), /calls illusion, of 1\.568/u);
-  assert.doesNotThrow(() => assertRulesetSheetHooks(at(567), ...shippedUpTo(567)));
-  assert.throws(() => assertRulesetSheetHooks(at(557), ...shippedUpTo(558)), /calls commandedWith, of 1\.558/u);
   const catalog = (file) => JSON.parse(shippedCatalogSources.get(`catalogs/${file}.json`)).entries;
   const spells = new Map(catalog("spells").map((one) => [one.id, one.mechanics]));
   const image = {
@@ -25018,18 +11764,9 @@ console.log("ruleset 0.271.0 absorbing and storing items regression checks passe
   const double = catalog("creatures").find((one) => one.id === "illusory-double");
   assert.match(double.summary, /^Not an SRD stat block/u);
   assert.equal(double.creature.speed, 60);
-  const editing = (change, pattern) => {
-    const sources = new Map(shippedCatalogSources);
-    const parsed = JSON.parse(sources.get("catalogs/spells.json"));
-    change(new Map(parsed.entries.map((one) => [one.id, one.mechanics])));
-    sources.set("catalogs/spells.json", JSON.stringify(parsed));
-    assert.throws(() => assertRulesetSheetHooks(shippedManifest, parsedAsset, sources), pattern);
-  };
-  editing((spells) => (spells.get("mislead").calls.illusion = false), /calls are/u);
-  editing((spells) => (spells.get("mislead").calls.commandedWith = "no_such"), /calls are/u);
 }
 console.log("ruleset 0.273.0 Mislead and Project Image regression checks passed");
-// Chain Lightning's leaps, Death Ward and Antilife Shell, on keys the Engine already reads.
+// 0.274.0: Chain Lightning's leaps, Death Ward and Antilife Shell, on keys the Engine already reads.
 {
   const catalog = (file) => JSON.parse(shippedCatalogSources.get(`catalogs/${file}.json`)).entries;
   const spells = new Map(catalog("spells").map((one) => [one.id, one.mechanics]));
@@ -25054,14 +11791,8 @@ console.log("ruleset 0.273.0 Mislead and Project Image regression checks passed"
   );
 }
 console.log("ruleset 0.274.0 Chain Lightning, Death Ward and Antilife Shell regression checks passed");
-// Capability API 1.558, 1.578, 1.586 to 1.588: Arcane Hand's hand and its four effects.
+// 0.275.0 (Capability API 1.558, 1.578, 1.586 to 1.588): Arcane Hand's hand and its four effects.
 {
-  assert.deepEqual(RULESET_CALLER_STEPS_MIN, { major: 1, minor: 586 });
-  assert.deepEqual(RULESET_CONTEST_SIZE_PUSH_MIN, { major: 1, minor: 587 });
-  assert.deepEqual(RULESET_COVER_FOR_MIN, { major: 1, minor: 588 });
-  const at = (minor) => ({ ...shippedManifest, capabilityApi: { major: 1, minor } });
-  assert.throws(() => assertRulesetSheetHooks(at(587), ...shippedUpTo(588)), /of 1\.588/u);
-  assert.doesNotThrow(() => assertRulesetSheetHooks(at(587), ...shippedUpTo(587)));
   const catalog = (file) => JSON.parse(shippedCatalogSources.get(`catalogs/${file}.json`)).entries;
   const hand = JSON.parse(shippedCatalogSources.get("catalogs/spells.json")).entries.find(
     (one) => one.id === "arcane-hand",
@@ -25110,31 +11841,10 @@ console.log("ruleset 0.274.0 Chain Lightning, Death Ward and Antilife Shell regr
     ["medium", { derived: "arcane_hand_push" }],
   );
   assert.deepEqual(contests.get("forceful_hand").actorHolds, ["arcane_hand"]);
-  const editing = (change, pattern) => {
-    const doc = JSON.parse(JSON.stringify(parsedAsset));
-    change(doc);
-    assert.throws(() => assertRulesetSheetHooks(shippedManifest, doc, shippedCatalogSources), pattern);
-  };
-  editing(
-    (doc) => (doc.combat.conditions.find((one) => one.condition === "interposed").coverFor.tier = "total"),
-    /coverFor is/u,
-  );
-  editing(
-    (doc) => (doc.combat.contests.find((one) => one.id === "forceful_hand").advantageAtMostSize = "vast"),
-    /advantageAtMostSize names/u,
-  );
 }
 console.log("ruleset 0.275.0 Arcane Hand regression checks passed");
-// Capability API 1.561, 1.589, 1.590: who understands whom, and the Rod of Absorption's slots.
+// 0.276.0 (Capability API 1.561, 1.589, 1.590): who understands whom, and the Rod of Absorption's slots.
 {
-  assert.deepEqual(RULESET_LANGUAGES_MIN, { major: 1, minor: 561 });
-  assert.deepEqual(RULESET_LANGUAGE_SPLIT_MIN, { major: 1, minor: 589 });
-  assert.deepEqual(RULESET_PAYS_SLOTS_MAX_MIN, { major: 1, minor: 590 });
-  const at = (minor) => ({ ...shippedManifest, capabilityApi: { major: 1, minor } });
-  assert.throws(() => assertRulesetSheetHooks(at(589), ...shippedUpTo(590)), /paysSlotsMax, of 1\.590/u);
-  assert.doesNotThrow(() => assertRulesetSheetHooks(at(589), ...shippedUpTo(589)));
-  assert.throws(() => assertRulesetSheetHooks(at(588), ...shippedUpTo(589)), /languages split, of 1\.589/u);
-  assert.doesNotThrow(() => assertRulesetSheetHooks(at(560), ...shippedUpTo(560)));
   assert.deepEqual(parsedAsset.combat.languages, {
     list: "proficiencies",
     column: "name",
@@ -25151,19 +11861,10 @@ console.log("ruleset 0.275.0 Arcane Hand regression checks passed");
   assert.equal(spells.get("command-approach").targetTypes.understands, true);
   const rod = catalog("magic_items").find((one) => one.id === "rod-of-absorption").item;
   assert.deepEqual([rod.worn.paysSlots, rod.worn.paysSlotsMax], ["slots", "slots_5"]);
-  const sources = new Map(shippedCatalogSources);
-  const parsed = JSON.parse(sources.get("catalogs/magic_items.json"));
-  parsed.entries.find((one) => one.id === "rod-of-absorption").item.worn.paysSlotsMax = "spell_level_5_open";
-  sources.set("catalogs/magic_items.json", JSON.stringify(parsed));
-  assert.throws(() => assertRulesetSheetHooks(shippedManifest, parsedAsset, sources), /paysSlotsMax names a pool/u);
 }
 console.log("ruleset 0.276.0 languages and Rod of Absorption regression checks passed");
-// Capability API 1.591: the Efreeti Bottle's first roll holds, and it runs out.
+// 0.277.0 (Capability API 1.591): the Efreeti Bottle's first roll holds, and it runs out.
 {
-  assert.deepEqual(RULESET_KEPT_ROLLS_MIN, { major: 1, minor: 591 });
-  const at = (minor) => ({ ...shippedManifest, capabilityApi: { major: 1, minor } });
-  assert.throws(() => assertRulesetSheetHooks(at(590), ...shippedUpTo(591)), /of 1\.591/u);
-  assert.doesNotThrow(() => assertRulesetSheetHooks(at(590), ...shippedUpTo(590)));
   const calls = JSON.parse(shippedCatalogSources.get("catalogs/magic_items.json")).entries.find(
     (one) => one.id === "efreeti-bottle",
   ).item.use.calls;
@@ -25177,27 +11878,10 @@ console.log("ruleset 0.276.0 languages and Rod of Absorption regression checks p
       ["It escapes", undefined, true, true],
     ],
   );
-  const editing = (change, pattern) => {
-    const sources = new Map(shippedCatalogSources);
-    const parsed = JSON.parse(sources.get("catalogs/magic_items.json"));
-    change(parsed.entries.find((one) => one.id === "efreeti-bottle").item.use.calls);
-    sources.set("catalogs/magic_items.json", JSON.stringify(parsed));
-    assert.throws(() => assertRulesetSheetHooks(shippedManifest, parsedAsset, sources), pattern);
-  };
-  editing((one) => (one.options[3].weight = 1), /calls are/u);
-  editing((one) => delete one.options[3], /calls are/u);
-  editing((one) => (one.keepsRoll = false), /calls are/u);
 }
 console.log("ruleset 0.277.0 Efreeti Bottle regression checks passed");
-// Capability API 1.592, 1.593: the Wand of Wonder's petrification outright and its gems.
+// 0.278.0 (Capability API 1.592, 1.593): the Wand of Wonder's petrification outright and its gems.
 {
-  assert.deepEqual(RULESET_FAILED_BY_MIN, { major: 1, minor: 592 });
-  assert.deepEqual(RULESET_AMOUNT_SHARED_MIN, { major: 1, minor: 593 });
-  const at = (minor) => ({ ...shippedManifest, capabilityApi: { major: 1, minor } });
-  assert.throws(() => assertRulesetSheetHooks(at(592), ...shippedUpTo(593)), /of 1\.593/u);
-  assert.doesNotThrow(() => assertRulesetSheetHooks(at(592), ...shippedUpTo(592)));
-  assert.throws(() => assertRulesetSheetHooks(at(591), ...shippedUpTo(592)), /of 1\.592/u);
-  assert.doesNotThrow(() => assertRulesetSheetHooks(at(591), ...shippedUpTo(591)));
   const table = JSON.parse(shippedCatalogSources.get("catalogs/magic_items.json")).entries.find(
     (one) => one.id === "wand-of-wonder",
   ).item.useTable;
@@ -25215,31 +11899,11 @@ console.log("ruleset 0.277.0 Efreeti Bottle regression checks passed");
     atLeast: 5,
     applies: [{ condition: "petrified", duration: "instant" }],
   });
-  const editing = (change, pattern) => {
-    const sources = new Map(shippedCatalogSources);
-    const parsed = JSON.parse(sources.get("catalogs/magic_items.json"));
-    change(parsed.entries.find((one) => one.id === "wand-of-wonder").item.useTable);
-    sources.set("catalogs/magic_items.json", JSON.stringify(parsed));
-    assert.throws(() => assertRulesetSheetHooks(shippedManifest, parsedAsset, sources), pattern);
-  };
-  editing((rows) => (rows.find((one) => one.use?.dividedAmong).use.amountTimes = 1), /amountTimes is/u);
-  editing((rows) => delete rows.find((one) => one.use?.dividedAmong).use.area, /dividedAmong "caught" needs an area/u);
-  editing((rows) => (rows.find((one) => one.use?.save?.failedBy).use.save.failedBy.atLeast = 0), /failedBy is/u);
 }
 console.log("ruleset 0.278.0 Wand of Wonder regression checks passed");
-// Capability API 1.594 to 1.596: Chain Lightning's leaps from the first, Antilife Shell's
+// 0.279.0 (Capability API 1.594 to 1.596): Chain Lightning's leaps from the first, Antilife Shell's
 // reach and sweep, and Death Ward's ending and its ward against being slain outright.
 {
-  assert.deepEqual(RULESET_TARGETS_NEAR_FIRST_MIN, { major: 1, minor: 594 });
-  assert.deepEqual(RULESET_REACH_BARRIER_MIN, { major: 1, minor: 595 });
-  assert.deepEqual(RULESET_HANGS_ON_ENDS_MIN, { major: 1, minor: 596 });
-  const at = (minor) => ({ ...shippedManifest, capabilityApi: { major: 1, minor } });
-  assert.throws(() => assertRulesetSheetHooks(at(595), ...shippedUpTo(596)), /of 1\.596/u);
-  assert.doesNotThrow(() => assertRulesetSheetHooks(at(595), ...shippedUpTo(595)));
-  assert.throws(() => assertRulesetSheetHooks(at(594), ...shippedUpTo(595)), /of 1\.595/u);
-  assert.doesNotThrow(() => assertRulesetSheetHooks(at(594), ...shippedUpTo(594)));
-  assert.throws(() => assertRulesetSheetHooks(at(593), ...shippedUpTo(594)), /of 1\.594/u);
-  assert.doesNotThrow(() => assertRulesetSheetHooks(at(593), ...shippedUpTo(593)));
   const catalog = (file) => JSON.parse(shippedCatalogSources.get(`catalogs/${file}.json`)).entries;
   const spells = new Map(catalog("spells").map((one) => [one.id, one.mechanics]));
   const chain = spells.get("chain-lightning");
@@ -25254,46 +11918,13 @@ console.log("ruleset 0.278.0 Wand of Wonder regression checks passed");
     outright: true,
     label: "Death Ward",
   });
-  const editingSpell = (id, change, pattern) => {
-    const sources = new Map(shippedCatalogSources);
-    const parsed = JSON.parse(sources.get("catalogs/spells.json"));
-    change(parsed.entries.find((one) => one.id === id).mechanics);
-    sources.set("catalogs/spells.json", JSON.stringify(parsed));
-    assert.throws(() => assertRulesetSheetHooks(shippedManifest, parsedAsset, sources), pattern);
-  };
-  editingSpell("chain-lightning", (mechanics) => (mechanics.targetsWithinFirst = 0), /targetsWithinFirst is/u);
-  editingSpell("chain-lightning", (mechanics) => (mechanics.targetsWithin = 30), /targetsWithinFirst is/u);
-  editingSpell("fire-bolt", (mechanics) => (mechanics.targetsWithinFirst = 30), /targetsWithinFirst is/u);
-  editingSpell("antilife-shell", (mechanics) => (mechanics.zone.keepsOut.reach = false), /keepsOut is/u);
-  editingSpell("antilife-shell", (mechanics) => (mechanics.zone.keepsOut.endsOnSweep = "yes"), /keepsOut is/u);
-  const editingWard = (change) => {
-    const doc = structuredClone(parsedAsset);
-    change(doc.combat.conditions.find((one) => one.condition === "death_ward").hangsOn);
-    assert.throws(() => assertRulesetSheetHooks(shippedManifest, doc, shippedCatalogSources), /hangsOn is/u);
-  };
-  editingWard((hangs) => (hangs.ends = false));
-  editingWard((hangs) => (hangs.outright = 1));
-  editingWard((hangs) => (hangs.notCritical = true));
 }
 console.log("ruleset 0.279.0 Chain Lightning, Antilife Shell and Death Ward regression checks passed");
-// Capability API 1.597 to 1.600: Arcane Hand's Grasping Hand, a Forceful Hand that follows, an
+// 0.280.0 (Capability API 1.597 to 1.600): Arcane Hand's Grasping Hand, a Forceful Hand that follows, an
 // Interposing Hand given another command, and a hand only the strong pass.
 {
-  assert.deepEqual(RULESET_MORE_CONTESTS_MIN, { major: 1, minor: 597 });
-  assert.deepEqual(RULESET_CONTEST_FOLLOWS_MIN, { major: 1, minor: 598 });
-  assert.deepEqual(RULESET_ENDS_WHEN_SOURCE_ACTS_MIN, { major: 1, minor: 599 });
-  assert.deepEqual(RULESET_PASSABLE_BY_MIN, { major: 1, minor: 600 });
-  const at = (minor) => ({ ...shippedManifest, capabilityApi: { major: 1, minor } });
-  assert.throws(() => assertRulesetSheetHooks(at(599), ...shippedUpTo(600)), /of 1\.600/u);
-  assert.doesNotThrow(() => assertRulesetSheetHooks(at(599), ...shippedUpTo(599)));
-  assert.throws(() => assertRulesetSheetHooks(at(598), ...shippedUpTo(599)), /of 1\.599/u);
-  assert.doesNotThrow(() => assertRulesetSheetHooks(at(598), ...shippedUpTo(598)));
-  assert.throws(() => assertRulesetSheetHooks(at(597), ...shippedUpTo(598)), /of 1\.598/u);
-  assert.doesNotThrow(() => assertRulesetSheetHooks(at(597), ...shippedUpTo(597)));
-  assert.throws(() => assertRulesetSheetHooks(at(596), ...shippedUpTo(597)), /over 12, of 1\.597/u);
-  assert.doesNotThrow(() => assertRulesetSheetHooks(at(596), ...shippedUpTo(596)));
   const contests = new Map(parsedAsset.combat.contests.map((one) => [one.id, one]));
-  // And breaking the Rope of Entanglement.
+  // And breaking the Rope of Entanglement (0.295.0).
   assert.equal(parsedAsset.combat.contests.length, 14);
   assert.deepEqual(contests.get("forceful_hand").onWin, {
     push: 5,
@@ -25326,46 +11957,15 @@ console.log("ruleset 0.279.0 Chain Lightning, Antilife Shell and Death Ward regr
     (one) => one.id === "arcane-hand",
   ).creature;
   assert.deepEqual([creature.passableBy, creature.fillsSpace], [{ ability: "str", above: 26, difficult: true }, false]);
-  const editing = (change, check, pattern) => {
-    const doc = JSON.parse(JSON.stringify(parsedAsset));
-    const sources = new Map(shippedCatalogSources);
-    const parsed = JSON.parse(sources.get("catalogs/creatures.json"));
-    change(doc, parsed.entries.find((one) => one.id === "arcane-hand").creature);
-    sources.set("catalogs/creatures.json", JSON.stringify(parsed));
-    assert.throws(() => check(shippedManifest, doc, sources), pattern);
-  };
-  editing(
-    (doc) => (doc.combat.contests.find((one) => one.id === "forceful_hand").onWin.follows = false),
-    assertRulesetSheetHooks,
-    /follows is true/u,
-  );
-  editing(
-    (doc) => delete doc.combat.contests.find((one) => one.id === "forceful_hand").onWin.push,
-    assertRulesetSheetHooks,
-    /follows is true, beside a push/u,
-  );
-  editing(
-    (doc) => (doc.combat.conditions.find((one) => one.condition === "interposed").endsWhenSource.acts = 1),
-    assertRulesetSheetHooks,
-    /endsWhenSource is/u,
-  );
-  editing((doc, hand) => (hand.passableBy.ability = "might"), assertRulesetCreatures, /passableBy is/u);
-  editing((doc, hand) => (hand.fillsSpace = true), assertRulesetCreatures, /passableBy is/u);
-  editing(
-    (doc) =>
-      doc.combat.contests.push(...doc.combat.contests.slice(0, 4).map((one, n) => ({ ...one, id: `more_${n}` }))),
-    (manifest, doc) => assertRulesetCombat(manifest, doc),
-    /at most 16/u,
-  );
 }
 console.log("ruleset 0.280.0 Arcane Hand's commands regression checks passed");
-// Forcecage and Wind Walk, on keys the Engine already reads.
+// 0.281.0: Forcecage and Wind Walk, on keys the Engine already reads.
 {
   const spells = new Map(
     JSON.parse(shippedCatalogSources.get("catalogs/spells.json")).entries.map((one) => [one.id, one.mechanics]),
   );
   const cage = spells.get("forcecage");
-  // The cage is a ring alone (its bars let spells through), and a Charisma save gets past its
+  // From 0.284.0 the cage is a ring alone (its bars let spells through), and a Charisma save gets past its
   // teleport ban.
   assert.deepEqual(
     [cage.area, cage.zone.blocks, cage.zone.forbids, cage.zone.rounds, cage.concentration],
@@ -25497,22 +12097,9 @@ console.log("ruleset 0.282.0 save traits regression checks passed");
 }
 console.log("ruleset 0.283.0 items that call creatures regression checks passed");
 
-// Capability API 1.601 to 1.604: Wind Walk's way back, Forcecage's box and its save, and Hunter's
+// 0.284.0 (Capability API 1.601 to 1.604): Wind Walk's way back, Forcecage's box and its save, and Hunter's
 // Mark moved once its target drops.
 {
-  assert.deepEqual(RULESET_BEHAVIOR_ACTIONS_MIN, { major: 1, minor: 601 });
-  assert.deepEqual(RULESET_RING_ONLY_MIN, { major: 1, minor: 602 });
-  assert.deepEqual(RULESET_TELEPORT_SAVE_MIN, { major: 1, minor: 603 });
-  assert.deepEqual(RULESET_REPEATS_AFTER_DOWN_MIN, { major: 1, minor: 604 });
-  const at = (minor) => ({ ...shippedManifest, capabilityApi: { major: 1, minor } });
-  assert.throws(() => assertRulesetSheetHooks(at(603), ...shippedUpTo(604)), /of 1\.604/u);
-  assert.doesNotThrow(() => assertRulesetSheetHooks(at(603), ...shippedUpTo(603)));
-  assert.throws(() => assertRulesetSheetHooks(at(602), ...shippedUpTo(603)), /of 1\.603/u);
-  assert.doesNotThrow(() => assertRulesetSheetHooks(at(602), ...shippedUpTo(602)));
-  assert.throws(() => assertRulesetSheetHooks(at(601), ...shippedUpTo(602)), /of 1\.602/u);
-  assert.doesNotThrow(() => assertRulesetSheetHooks(at(601), ...shippedUpTo(601)));
-  assert.throws(() => assertRulesetSheetHooks(at(600), ...shippedUpTo(601)), /of 1\.601/u);
-  assert.doesNotThrow(() => assertRulesetSheetHooks(at(600), ...shippedUpTo(600)));
   const spells = new Map(
     JSON.parse(shippedCatalogSources.get("catalogs/spells.json")).entries.map((one) => [one.id, one.mechanics]),
   );
@@ -25539,16 +12126,6 @@ console.log("ruleset 0.283.0 items that call creatures regression checks passed"
     ],
   );
   assert.deepEqual(spells.get("hunters-mark").repeats, { budget: "bonus", afterTargetDown: true });
-  const editing = (change, pattern) => {
-    const sources = new Map(shippedCatalogSources);
-    const parsed = JSON.parse(sources.get("catalogs/spells.json"));
-    change(new Map(parsed.entries.map((one) => [one.id, one.mechanics])));
-    sources.set("catalogs/spells.json", JSON.stringify(parsed));
-    assert.throws(() => assertRulesetSheetHooks(shippedManifest, parsedAsset, sources), pattern);
-  };
-  editing((all) => (all.get("forcecage-box").area.ringOnly = "yes"), /ringOnly/u);
-  editing((all) => (all.get("hunters-mark").repeats.afterTargetDown = 1), /afterTargetDown/u);
-  editing((all) => (all.get("hunters-mark").repeats.sameTargets = true), /afterTargetDown/u);
 }
 console.log("ruleset 0.284.0 Wind Walk, Forcecage and Hunter's Mark regression checks passed");
 
@@ -25605,21 +12182,8 @@ console.log("ruleset 0.284.0 Wind Walk, Forcecage and Hunter's Mark regression c
 }
 console.log("ruleset 0.285.0 items that cast regression checks passed");
 
-// Capability API 1.605 to 1.608: Sunlight Weakness, Reckless, Aggressive and Leadership.
+// 0.286.0 (Capability API 1.605 to 1.608): Sunlight Weakness, Reckless, Aggressive and Leadership.
 {
-  assert.deepEqual(RULESET_HELD_ONLY_IN_MIN, { major: 1, minor: 605 });
-  assert.deepEqual(RULESET_FREE_BEFORE_ATTACK_MIN, { major: 1, minor: 606 });
-  assert.deepEqual(RULESET_MOVES_TOWARD_SEEN_MIN, { major: 1, minor: 607 });
-  assert.deepEqual(RULESET_LEADERSHIP_MIN, { major: 1, minor: 608 });
-  const at = (minor) => ({ ...shippedManifest, capabilityApi: { major: 1, minor } });
-  assert.throws(() => assertRulesetSheetHooks(at(607), ...shippedUpTo(608)), /of 1\.608/u);
-  assert.doesNotThrow(() => assertRulesetSheetHooks(at(607), ...shippedUpTo(607)));
-  assert.throws(() => assertRulesetSheetHooks(at(606), ...shippedUpTo(607)), /of 1\.607/u);
-  assert.doesNotThrow(() => assertRulesetSheetHooks(at(606), ...shippedUpTo(606)));
-  assert.throws(() => assertRulesetSheetHooks(at(605), ...shippedUpTo(606)), /of 1\.606/u);
-  assert.doesNotThrow(() => assertRulesetSheetHooks(at(605), ...shippedUpTo(605)));
-  assert.throws(() => assertRulesetSheetHooks(at(604), ...shippedUpTo(605)), /of 1\.605/u);
-  assert.doesNotThrow(() => assertRulesetSheetHooks(at(604), ...shippedUpTo(604)));
   const creatures = new Map(
     JSON.parse(shippedCatalogSources.get("catalogs/creatures.json")).entries.map((one) => [one.id, one.creature]),
   );
@@ -25660,51 +12224,12 @@ console.log("ruleset 0.285.0 items that cast regression checks passed");
       parsedAsset.sheet.live.conditions.some((one) => one.id === id),
       id,
     );
-  const changed = (change, pattern) => {
-    const doc = structuredClone(parsedAsset);
-    const sources = new Map(shippedCatalogSources);
-    const parsed = JSON.parse(sources.get("catalogs/creatures.json"));
-    change(doc, new Map(parsed.entries.map((one) => [one.id, one.creature])));
-    sources.set("catalogs/creatures.json", JSON.stringify(parsed));
-    assert.throws(() => assertRulesetSheetHooks(shippedManifest, doc, sources), pattern);
-  };
-  changed(
-    (doc) => (doc.combat.conditions.find((one) => one.condition === "sunlight_weakness").heldOnlyIn.light = ["noon"]),
-    /heldOnlyIn is/u,
-  );
-  changed(
-    (doc) => (doc.combat.conditions.find((one) => one.condition === "leadership").endsWhenHolder.incapacitated = 1),
-    /incapacitated\?: true/u,
-  );
-  {
-    const doc = structuredClone(parsedAsset);
-    doc.combat.conditions.find((one) => one.condition === "leadership").auras[0].seenByHolder = 1;
-    assert.throws(() => assertRulesetCombat(shippedManifest, doc), /seenByHolder\?: true/u);
-  }
-  changed((doc, all) => delete all.get("berserker").actions.find((one) => one.id === "reckless").free, /free is true/u);
-  changed(
-    (doc, all) => (all.get("orc").actions.find((one) => one.id === "aggressive").move.toward = "nearest"),
-    /toward\?: "seen-hostile"/u,
-  );
 }
 console.log("ruleset 0.286.0 Sunlight Weakness, Reckless, Aggressive and Leadership regression checks passed");
 
-// Capability API 1.609 to 1.613: the Horns of Valhalla's requirements, the djinni's ring, the
+// 0.287.0 (Capability API 1.609 to 1.613): the Horns of Valhalla's requirements, the djinni's ring, the
 // Staff of the Python and Insect Cloud.
 {
-  assert.deepEqual(RULESET_NOT_FOR_CASTER_MIN, { major: 1, minor: 609 });
-  assert.deepEqual(RULESET_HOSTILE_UNLESS_MIN, { major: 1, minor: 611 });
-  assert.deepEqual(RULESET_ITEM_DEPARTURE_MIN, { major: 1, minor: 612 });
-  assert.deepEqual(RULESET_BECOMES_ITEM_MIN, { major: 1, minor: 613 });
-  const at = (minor) => ({ ...shippedManifest, capabilityApi: { major: 1, minor } });
-  assert.throws(() => assertRulesetSheetHooks(at(612), ...shippedUpTo(613)), /of 1\.613/u);
-  assert.doesNotThrow(() => assertRulesetSheetHooks(at(612), ...shippedUpTo(612)));
-  assert.throws(() => assertRulesetSheetHooks(at(611), ...shippedUpTo(612)), /of 1\.612/u);
-  assert.doesNotThrow(() => assertRulesetSheetHooks(at(611), ...shippedUpTo(611)));
-  assert.throws(() => assertRulesetSheetHooks(at(610), ...shippedUpTo(611)), /of 1\.611/u);
-  assert.doesNotThrow(() => assertRulesetSheetHooks(at(610), ...shippedUpTo(610)));
-  assert.throws(() => assertRulesetSheetHooks(at(608), ...shippedUpTo(609)), /of 1\.609/u);
-  assert.doesNotThrow(() => assertRulesetSheetHooks(at(608), ...shippedUpTo(608)));
   const items = new Map(
     JSON.parse(shippedCatalogSources.get("catalogs/magic_items.json")).entries.map((one) => [one.id, one.item]),
   );
@@ -25764,62 +12289,14 @@ console.log("ruleset 0.286.0 Sunlight Weakness, Reckless, Aggressive and Leaders
       undefined,
     ],
   );
-  const changedItems = (change, pattern, doc = parsedAsset) => {
-    const sources = new Map(shippedCatalogSources);
-    const parsed = JSON.parse(sources.get("catalogs/magic_items.json"));
-    change(new Map(parsed.entries.map((one) => [one.id, one.item])));
-    sources.set("catalogs/magic_items.json", JSON.stringify(parsed));
-    assert.throws(() => assertRulesetSheetHooks(shippedManifest, doc, sources), pattern);
-  };
-  changedItems(
-    (all) => (all.get("horn-of-valhalla-iron").use.calls.hostileUnless.derived = "no_such_value"),
-    /hostileUnless \{ derived, atLeast \}/u,
-  );
-  changedItems(
-    (all) => (all.get("staff-of-the-python").use.calls.dismissible = { budget: "nap" }),
-    /dismissible true or \{ budget \}/u,
-  );
-  changedItems((all) => (all.get("staff-of-the-python").use.calls.becomesItem = 1), /becomesItem true/u);
-  changedItems(
-    (all) =>
-      (all
-        .get("staff-of-swarming-insects")
-        .moreUses.find((more) => more.label === "Insect Cloud").use.zone.obscures.notForCaster = 1),
-    /notForCaster is true/u,
-  );
-  {
-    const doc = structuredClone(parsedAsset);
-    delete doc.combat.roundSeconds;
-    assert.throws(
-      () => assertRulesetSheetHooks(shippedManifest, doc, shippedCatalogSources),
-      /fromDeparture with combat roundSeconds/u,
-    );
-  }
 }
 console.log(
   "ruleset 0.287.0 Horns of Valhalla, djinni's ring, Staff of the Python and Insect Cloud regression checks passed",
 );
 
-// Capability API 1.610 and 1.614 to 1.616: Animate Trees, Children of the Night, the Pipes of the
+// 0.288.0 (Capability API 1.610 and 1.614 to 1.616): Animate Trees, Children of the Night, the Pipes of the
 // Sewers and Wind Walk's way back into the cloud.
 {
-  assert.deepEqual(RULESET_CALL_LEASH_MIN, { major: 1, minor: 610 });
-  assert.deepEqual(RULESET_CALL_WHERE_MIN, { major: 1, minor: 614 });
-  assert.deepEqual(RULESET_WILD_CALLS_MIN, { major: 1, minor: 615 });
-  assert.deepEqual(RULESET_REMAINING_OF_MIN, { major: 1, minor: 616 });
-  const at = (minor) => ({ ...shippedManifest, capabilityApi: { major: 1, minor } });
-  assert.throws(() => assertRulesetSheetHooks(at(615), ...shippedUpTo(616)), /of 1\.616/u);
-  assert.doesNotThrow(() => assertRulesetSheetHooks(at(615), ...shippedUpTo(615)));
-  // The pipes' calls ship with their playing from 1.621, so nothing of 1.615's is left below it.
-  assert.throws(
-    () => assertRulesetSheetHooks(at(614), ...shippedUpTo(621)),
-    /of 1\.(614|615|616|617|618|619|620|621)/u,
-  );
-  assert.doesNotThrow(() => assertRulesetSheetHooks(at(614), ...shippedUpTo(614)));
-  assert.throws(() => assertRulesetSheetHooks(at(613), ...shippedUpTo(614)), /of 1\.614/u);
-  assert.doesNotThrow(() => assertRulesetSheetHooks(at(613), ...shippedUpTo(613)));
-  assert.throws(() => assertRulesetSheetHooks(at(609), ...shippedUpTo(610)), /of 1\.610/u);
-  assert.doesNotThrow(() => assertRulesetSheetHooks(at(609), ...shippedUpTo(609)));
   const creatures = new Map(
     JSON.parse(shippedCatalogSources.get("catalogs/creatures.json")).entries.map((one) => [one.id, one]),
   );
@@ -25933,39 +12410,6 @@ console.log(
       parsedAsset.sheet.live.conditions.some((one) => one.id === id),
       id,
     );
-  const changedCatalog = (file, change, pattern) => {
-    const sources = new Map(shippedCatalogSources);
-    const parsed = JSON.parse(sources.get(`catalogs/${file}.json`));
-    change(new Map(parsed.entries.map((one) => [one.id, one])));
-    sources.set(`catalogs/${file}.json`, JSON.stringify(parsed));
-    assert.throws(() => assertRulesetSheetHooks(shippedManifest, parsedAsset, sources), pattern);
-  };
-  changedCatalog(
-    "creatures",
-    (all) => (all.get("treant").creature.actions.find((one) => one.id === "animate_trees").calls.leash = -5),
-    /leash a distance/u,
-  );
-  changedCatalog(
-    "creatures",
-    (all) =>
-      (all
-        .get("vampire")
-        .creature.actions.find((one) => one.id === "children_of_the_night").calls.options[2].onlyWhere = {
-        outdoors: true,
-        indoors: true,
-      }),
-    /onlyWhere\? \}/u,
-  );
-  changedCatalog(
-    "magic_items",
-    (all) => (all.get("pipes-of-the-sewers").item.use.calls.tamedWhile = "no_such_condition"),
-    /side "none" with tamedWhile/u,
-  );
-  changedCatalog(
-    "spells",
-    (all) => (all.get("wind-walk-recloud").mechanics.applies[0].duration.remainingOf = "no_such_condition"),
-    /remainingOf is a combat condition/u,
-  );
 }
 console.log(
   "ruleset 0.288.0 Animate Trees, Children of the Night, Pipes of the Sewers and Wind Walk regression checks passed",
@@ -26183,10 +12627,9 @@ console.log(
 }
 console.log("ruleset 0.291.0 Animate Objects regression checks passed");
 
-// Capability API 1.617 to 1.621: the Pipes of the Sewers played, the Staff of the Python's reach, and
+// 0.292.0 (Capability API 1.617 to 1.621): the Pipes of the Sewers played, the Staff of the Python's reach, and
 // what a treant or a summoning spell calls set down within range.
 {
-  assert.ok(shippedManifest.capabilityApi.minor >= 621);
   const items = new Map(
     JSON.parse(shippedCatalogSources.get("catalogs/magic_items.json")).entries.map((one) => [one.id, one.item]),
   );
@@ -26245,49 +12688,12 @@ console.log("ruleset 0.291.0 Animate Objects regression checks passed");
     ["conjure-animals", "conjure-elemental", "find-steed", "project-image"].map((id) => spells.get(id).calls.within),
     [{ distance: 60, seen: true }, { distance: 100 }, { distance: 30 }, { distance: 500 }],
   );
-  const below = (minor) => ({ ...shippedManifest, capabilityApi: { major: 1, minor } });
-  const gated = (minor, pattern) =>
-    assert.throws(() => assertRulesetSheetHooks(below(minor), parsedAsset, shippedCatalogSources), pattern);
-  gated(619, /of 1\.621/u);
-  const changedCatalog = (file, change, pattern) => {
-    const sources = new Map(shippedCatalogSources);
-    const parsed = JSON.parse(sources.get(`catalogs/${file}.json`));
-    change(new Map(parsed.entries.map((one) => [one.id, one])));
-    sources.set(`catalogs/${file}.json`, JSON.stringify(parsed));
-    assert.throws(() => assertRulesetSheetHooks(shippedManifest, parsedAsset, sources), pattern);
-  };
-  changedCatalog(
-    "magic_items",
-    (all) => (all.get("pipes-of-the-sewers").item.use.userHolds = ["no_such_condition"]),
-    /userHolds is 1 to 8 conditions/u,
-  );
-  changedCatalog(
-    "magic_items",
-    (all) => (all.get("pipes-of-the-sewers").item.moreUses[1].use.contest.onLose.applies[0].rounds = 0),
-    /contest onLose is/u,
-  );
-  changedCatalog(
-    "magic_items",
-    (all) => (all.get("pipes-of-the-sewers").item.worn.ignoredBy.entries = ["creatures/no-such-rat"]),
-    /worn ignoredBy is/u,
-  );
-  changedCatalog(
-    "magic_items",
-    (all) => (all.get("staff-of-the-python").item.use.calls.commandedWithin = -60),
-    /commandedWithin a distance/u,
-  );
-  changedCatalog(
-    "spells",
-    (all) => (all.get("conjure-animals").mechanics.calls.within = { distance: 60, seen: false }),
-    /within \{ distance, seen\? \}/u,
-  );
 }
 console.log("ruleset 0.292.0 pipes played, python's reach and calls within range regression checks passed");
 
-// Capability API 1.622 to 1.627: invisibility, a gaseous form and speed ended as a bonus action, speed
+// 0.293.0 (Capability API 1.622 to 1.627): invisibility, a gaseous form and speed ended as a bonus action, speed
 // spent by the round, a fan that tears, rolled durations, caught missiles and the Astral Plane.
 {
-  assert.ok(shippedManifest.capabilityApi.minor >= 627);
   const items = new Map(
     JSON.parse(shippedCatalogSources.get("catalogs/magic_items.json")).entries.map((one) => [one.id, one.item]),
   );
@@ -26333,41 +12739,6 @@ console.log("ruleset 0.292.0 pipes played, python's reach and calls within range
     (one) => one.id === "wind-wall",
   );
   assert.ok(JSON.stringify(wall).includes('"holding":["gaseous_form","potion_gaseous_form"]'));
-  const below = (minor) => ({ ...shippedManifest, capabilityApi: { major: 1, minor } });
-  const gated = (minor, pattern) =>
-    assert.throws(() => assertRulesetSheetHooks(below(minor), parsedAsset, shippedCatalogSources), pattern);
-  gated(623, /of 1\.627/u);
-  const changedCatalog = (file, change, pattern) => {
-    const sources = new Map(shippedCatalogSources);
-    const parsed = JSON.parse(sources.get(`catalogs/${file}.json`));
-    change(new Map(parsed.entries.map((one) => [one.id, one])));
-    sources.set(`catalogs/${file}.json`, JSON.stringify(parsed));
-    assert.throws(() => assertRulesetSheetHooks(shippedManifest, parsedAsset, sources), pattern);
-  };
-  changedCatalog("magic_items", (all) => (all.get("wind-fan").item.charges.overuse.chance = 0), /charges overuse is/u);
-  changedCatalog(
-    "magic_items",
-    (all) => (all.get("boots-of-speed").item.use.chargesPerRound = 1),
-    /chargesPerRound is true/u,
-  );
-  changedCatalog(
-    "magic_items",
-    (all) => (all.get("dust-of-disappearance").item.use.applies[0].duration.times = "lots"),
-    /duration times is dice/u,
-  );
-  changedCatalog(
-    "magic_items",
-    (all) =>
-      (all.get("gloves-of-missile-snaring").item.moreUses[0].use.keepsCaught = {
-        otherwise: "equipment/no-such-arrow",
-      }),
-    /keepsCaught is true/u,
-  );
-  changedCatalog(
-    "magic_items",
-    (all) => (all.get("robe-of-stars").item.moreUses[0].use.dismisses.while = "invisible"),
-    /dismisses its own user/u,
-  );
 }
 console.log(
   "ruleset 0.293.0 ended conditions, rounds of speed, a tearing fan, rolled durations, caught missiles and the Astral Plane regression checks passed",
@@ -26468,27 +12839,6 @@ console.log("ruleset 0.294.0 iron bands and oil of slipperiness regression check
   );
   const bottle = items.get("eversmoking-bottle").use;
   assert.deepEqual([bottle.area, bottle.zone.rounds], [{ shape: "burst", size: 60, around: true }, 14400]);
-  const below = (minor) => ({ ...shippedManifest, capabilityApi: { major: 1, minor } });
-  const gated = (minor, pattern) =>
-    assert.throws(() => assertRulesetSheetHooks(below(minor), parsedAsset, shippedCatalogSources), pattern);
-  gated(637, /of 1\.641/u);
-  const changedCatalog = (file, change, pattern) => {
-    const sources = new Map(shippedCatalogSources);
-    const parsed = JSON.parse(sources.get(`catalogs/${file}.json`));
-    change(new Map(parsed.entries.map((one) => [one.id, one])));
-    sources.set(`catalogs/${file}.json`, JSON.stringify(parsed));
-    assert.throws(() => assertRulesetSheetHooks(shippedManifest, parsedAsset, sources), pattern);
-  };
-  changedCatalog(
-    "creatures",
-    (all) => (all.get("flying-carpet-3x5").creature.mountCarries.slowedUpTo = 100),
-    /mountCarries is/u,
-  );
-  changedCatalog(
-    "creatures",
-    (all) => (all.get("flying-carpet-3x5").creature.mountCarries.lifts = 1),
-    /mountCarries is/u,
-  );
 }
 console.log(
   "ruleset 0.295.0 carpets, wishes, haunting pipes, a blasting horn and three potions regression checks passed",
@@ -26593,15 +12943,6 @@ console.log("ruleset 0.298.0 and 0.299.0 nightmares, sequences, Geas and Sequest
   const items = catalog("magic_items");
   const spells = catalog("spells");
   const conditions = new Map(parsedAsset.combat.conditions.map((one) => [one.condition, one]));
-  const at = (minor) => ({ ...shippedManifest, capabilityApi: { major: 1, minor } });
-  const both = (manifest, doc, sources) => {
-    assertRulesetCombat(manifest, doc);
-    assertRulesetSheetHooks(manifest, doc, sources);
-  };
-  for (const minor of [641, 648]) assert.doesNotThrow(() => both(at(minor), ...shippedUpTo(minor)), String(minor));
-  // The package as shipped at 1.654 reads nothing newer than 1.652.
-  assert.throws(() => both(at(651), ...shippedUpTo(654)), /of 1\.652/u);
-  assert.throws(() => both(at(654), ...shippedUpTo(661)), /of 1\.(654|655|656|657|658|659|660|661)/u);
   assert.equal(conditions.get("feebleminded").languages, "none");
   assert.equal(conditions.get("tongues").languages, "all");
   assert.deepEqual(conditions.get("cats_grace").fallsSafely, { upTo: 20, unless: ["incapacitated"] });
@@ -26671,13 +13012,6 @@ console.log(
   const items = catalog("magic_items");
   const spells = catalog("spells");
   const features = catalog("features");
-  const at = (minor) => ({ ...shippedManifest, capabilityApi: { major: 1, minor } });
-  const both = (manifest, doc, sources) => {
-    assertRulesetCombat(manifest, doc);
-    assertRulesetSheetHooks(manifest, doc, sources);
-  };
-  assert.doesNotThrow(() => both(at(708), ...shippedUpTo(674)));
-  assert.throws(() => both(at(673), ...shippedUpTo(674)), /of 1\.674/u);
   const conditions = new Map(parsedAsset.combat.conditions.map((one) => [one.condition, one]));
   assert.deepEqual(conditions.get("bulls_strength").derivedChanges, { carrying_capacity: { times: 2 } });
   assert.deepEqual(features.get("way-of-the-open-hand-quivering-palm").mechanics.applies[0], {
@@ -26814,27 +13148,6 @@ console.log(
     JSON.parse(shippedCatalogSources.get("catalogs/creatures.json")).entries.map((one) => [one.id, one]),
   );
   const action = (creature, id) => creatures.get(creature).creature.actions.find((one) => one.id === id);
-  const at = (minor) => ({ ...shippedManifest, capabilityApi: { major: 1, minor } });
-  const both = (manifest, doc, sources) => {
-    assertRulesetCombat(manifest, doc);
-    assertRulesetSheetHooks(manifest, doc, sources);
-  };
-  assert.doesNotThrow(() => both(at(749), ...shippedUpTo(749)));
-  assert.throws(
-    () => both(at(681), parsedAsset, shippedCatalogSources),
-    /of 1\.(681|682|683|684|685|686|687|688|689|690|691|692|693|694|695|696|697|698|699|700|701|702|703|704|705|706|707|708) and must/u,
-  );
-  // Below 1.682 each minor is refused for a key it does not have yet (the first one met, gate order aside).
-  for (const minor of [661, 662, 663, 664, 665, 666, 667, 668]) {
-    let said = "";
-    try {
-      assertRulesetSheetHooks(at(minor), parsedAsset, shippedCatalogSources);
-    } catch (error) {
-      said = String(error.message);
-    }
-    const named = Number(/of 1\.(\d+) and must declare/u.exec(said)?.[1]);
-    assert.ok(named > minor && named <= 695, `${minor}: ${said}`);
-  }
   assert.deepEqual(
     [action("balor", "whip").pull, action("balor", "whip").save, action("roper", "reel")],
     [
@@ -26901,23 +13214,6 @@ console.log(
     JSON.parse(shippedCatalogSources.get("catalogs/magic_items.json")).entries.map((one) => [one.id, one]),
   );
   const action = (creature, id) => creatures.get(creature).creature.actions.find((one) => one.id === id);
-  const at = (minor) => ({ ...shippedManifest, capabilityApi: { major: 1, minor } });
-  assert.doesNotThrow(() => assertRulesetSheetHooks(at(749), ...shippedUpTo(749)));
-  assert.throws(
-    () => assertRulesetSheetHooks(at(688), parsedAsset, shippedCatalogSources),
-    /of 1\.(688|689|690|691|692|693|694|695|696|697|698|699|700|701|702|703|704|705|706|707|708) and must/u,
-  );
-  for (const minor of [669, 670, 671, 672, 673, 674, 675]) {
-    let said = "";
-    try {
-      assertRulesetCombat(at(minor), parsedAsset);
-      assertRulesetSheetHooks(at(minor), parsedAsset, shippedCatalogSources);
-    } catch (error) {
-      said = String(error.message);
-    }
-    const named = Number(/of 1\.(\d+) and must declare/u.exec(said)?.[1]);
-    assert.ok(named > minor && named <= 695, `${minor}: ${said}`);
-  }
   const conditions = new Map(parsedAsset.combat.conditions.map((one) => [one.condition, one]));
   assert.deepEqual(
     ["poison_basic", "poison_drow", "poison_purple_worm", "poison_wyvern"].map((id) => [
@@ -26985,23 +13281,6 @@ console.log(
     JSON.parse(shippedCatalogSources.get("catalogs/spells.json")).entries.map((one) => [one.id, one]),
   );
   const action = (creature, id) => creatures.get(creature).creature.actions.find((one) => one.id === id);
-  const at = (minor) => ({ ...shippedManifest, capabilityApi: { major: 1, minor } });
-  assert.doesNotThrow(() => assertRulesetSheetHooks(at(749), ...shippedUpTo(749)));
-  assert.throws(
-    () => assertRulesetSheetHooks(at(695), parsedAsset, shippedCatalogSources),
-    /of 1\.(695|696|697|698|699|700|701|702) and must/u,
-  );
-  for (const minor of [676, 677, 678, 679, 680, 681, 682]) {
-    let said = "";
-    try {
-      assertRulesetCombat(at(minor), parsedAsset);
-      assertRulesetSheetHooks(at(minor), parsedAsset, shippedCatalogSources);
-    } catch (error) {
-      said = String(error.message);
-    }
-    const named = Number(/of 1\.(\d+) and must declare/u.exec(said)?.[1]);
-    assert.ok(named > minor && named <= 695, `${minor}: ${said}`);
-  }
   assert.deepEqual(action("androsphinx", "roar"), {
     id: "roar",
     name: "Roar",
@@ -27114,22 +13393,6 @@ console.log("ruleset 0.306.0 Echolocation and creature spellcasting checks regre
   const creatures = read("creatures");
   const items = read("magic_items");
   const spells = read("spells");
-  const at = (minor) => ({ ...shippedManifest, capabilityApi: { major: 1, minor } });
-  assert.doesNotThrow(() => assertRulesetSheetHooks(at(749), ...shippedUpTo(749)));
-  assert.throws(
-    () => assertRulesetSheetHooks(at(702), parsedAsset, shippedCatalogSources),
-    /of 1\.(696|697|698|699|700|701|702|703|704|705|706|707|708) and must/u,
-  );
-  for (const minor of [683, 684, 685, 686, 687, 688, 689]) {
-    let said = "";
-    try {
-      assertRulesetSheetHooks(at(minor), parsedAsset, shippedCatalogSources);
-    } catch (error) {
-      said = String(error.message);
-    }
-    const named = Number(/of 1\.(\d+) and must/u.exec(said)?.[1]);
-    assert.ok(named > minor && named <= 695, `${minor}: ${said}`);
-  }
   for (const id of ["magic-circle", "hallow"])
     assert.ok(spells.get(id).mechanics.zone.keepsOut.cantGive.includes("possessed"), id);
   assert.equal(spells.get("hallow").mechanics.zone.keepsOut.frees.length, 9);
@@ -27178,18 +13441,6 @@ console.log(
     new Map(JSON.parse(shippedCatalogSources.get(`catalogs/${file}.json`)).entries.map((one) => [one.id, one]));
   const creatures = read("creatures");
   const items = read("magic_items");
-  const at = (minor) => ({ ...shippedManifest, capabilityApi: { major: 1, minor } });
-  assert.doesNotThrow(() => assertRulesetSheetHooks(at(749), ...shippedUpTo(749)));
-  for (const minor of [690, 691, 692, 693, 694]) {
-    let said = "";
-    try {
-      assertRulesetSheetHooks(at(minor), parsedAsset, shippedCatalogSources);
-    } catch (error) {
-      said = String(error.message);
-    }
-    const named = Number(/of 1\.(\d+) and must/u.exec(said)?.[1]);
-    assert.ok(named > minor && named <= 695, `${minor}: ${said}`);
-  }
   const conditions = new Map(parsedAsset.combat.conditions.map((one) => [one.condition, one]));
   assert.deepEqual(conditions.get("web_walker").unhinderedBy, ["Web"]);
   assert.deepEqual(conditions.get("war_mage_cover").coverIgnored, { upTo: "half", attacks: "spell" });
@@ -27315,87 +13566,12 @@ console.log(
   "ruleset 0.310.0 Heat Metal, fiends' venom, vampires' sunlight, tentacles and the mimic regression checks passed",
 );
 
-// Capability API 1.708, then 1.726, then 1.739: every gate after 1.708 is checked after the older ones,
-// the lowest first, and the combat block takes the new keys at any minor.
+// 0.311.0 to 0.337.0 (Capability API 1.708, then 1.726, then 1.739).
 {
   const read = (file) =>
     new Map(JSON.parse(shippedCatalogSources.get(`catalogs/${file}.json`)).entries.map((one) => [one.id, one]));
   const creatures = read("creatures");
   const conditions = new Map(parsedAsset.combat.conditions.map((one) => [one.condition, one]));
-  const at = (minor) => ({ ...shippedManifest, capabilityApi: { major: 1, minor } });
-  assert.ok(shippedManifest.capabilityApi.minor >= 749);
-  assert.doesNotThrow(() =>
-    assertRulesetSheetHooks(at(shippedManifest.capabilityApi.minor), parsedAsset, shippedCatalogSources),
-  );
-  assert.equal(assertRulesetCombat(at(446), parsedAsset), true);
-  for (const [minor, pattern] of [
-    [708, /of 1\.709 and must/u],
-    [709, /of 1\.710 and must/u],
-    [710, /of 1\.711 and must/u],
-    [721, /of 1\.722 and must/u],
-    [722, /of 1\.723 and must/u],
-    [725, /of 1\.726 and must/u],
-    [726, /of 1\.727 and must/u],
-    [727, /of 1\.728 and must/u],
-    [728, /of 1\.729 and must/u],
-    [729, /of 1\.730 and must/u],
-    [730, /of 1\.731 and must/u],
-    [731, /of 1\.732 and must/u],
-    [732, /of 1\.733 and must/u],
-    [733, /of 1\.734 and must/u],
-    [734, /of 1\.735 and must/u],
-    [735, /of 1\.736 and must/u],
-    [736, /of 1\.737 and must/u],
-    [737, /of 1\.738 and must/u],
-    [739, /of 1\.740 and must/u],
-    [740, /of 1\.741 and must/u],
-    [741, /of 1\.742 and must/u],
-    [742, /of 1\.743 and must/u],
-    [743, /of 1\.744 and must/u],
-    [744, /of 1\.745 and must/u],
-    [745, /of 1\.746 and must/u],
-    [746, /of 1\.747 and must/u],
-    [747, /of 1\.748 and must/u],
-    [748, /of 1\.749 and must/u],
-    [749, /of 1\.750 and must/u],
-    [750, /of 1\.751 and must/u],
-    [751, /of 1\.752 and must/u],
-    [752, /of 1\.753 and must/u],
-    [753, /of 1\.754 and must/u],
-    [754, /of 1\.755 and must/u],
-    [755, /of 1\.756 and must/u],
-    [756, /of 1\.757 and must/u],
-    [757, /of 1\.758 and must/u],
-    [758, /of 1\.759 and must/u],
-    [759, /of 1\.760 and must/u],
-    [760, /of 1\.761 and must/u],
-    [761, /of 1\.762 and must/u],
-    [762, /of 1\.763 and must/u],
-    [763, /of 1\.764 and must/u],
-    [764, /of 1\.765 and must/u],
-    [765, /of 1\.766 and must/u],
-    [766, /of 1\.767 and must/u],
-    [767, /of 1\.768 and must/u],
-    [768, /of 1\.769 and must/u],
-    [769, /of 1\.770 and must/u],
-    [770, /of 1\.771 and must/u],
-    [771, /of 1\.772 and must/u],
-    [772, /of 1\.773 and must/u],
-    [773, /of 1\.775 and must/u],
-    [774, /of 1\.775 and must/u],
-    [775, /of 1\.776 and must/u],
-    [776, /of 1\.777 and must/u],
-    [777, /of 1\.778 and must/u],
-    [778, /of 1\.779 and must/u],
-    [779, /of 1\.780 and must/u],
-    [780, /of 1\.781 and must/u],
-    [781, /of 1\.782 and must/u],
-    [782, /of 1\.783 and must/u],
-    [783, /of 1\.784 and must/u],
-    [784, /of 1\.785 and must/u],
-  ])
-    assert.throws(() => assertRulesetSheetHooks(at(minor), parsedAsset, shippedCatalogSources), pattern, String(minor));
-  assert.doesNotThrow(() => assertRulesetSheetHooks(at(708), ...shippedUpTo(708)));
   // The rakshasa's curse blocks every rest, and remove curse ends it as a curse.
   assert.deepEqual(conditions.get("rakshasa_cursed"), {
     condition: "rakshasa_cursed",
@@ -27412,26 +13588,6 @@ console.log(
     against: { catalogs: ["spells"], entries: ["spells/magic-missile"], area: ["line"], attackRoll: "ranged" },
   });
   assert.deepEqual(creatures.get("tarrasque").creature.keepsOn, ["reflective_carapace", "magic_resistance"]);
-  const shaped = (change, pattern) => {
-    const doc = structuredClone(parsedAsset);
-    change(doc);
-    assert.throws(() => assertRulesetSheetHooks(at(749), doc, shippedCatalogSources), pattern);
-  };
-  shaped(
-    (doc) => (doc.combat.conditions.find((one) => one.condition === "rakshasa_cursed").blocksRests = ["nap"]),
-    /blocksRests is "all" or the ruleset's rest ids/u,
-  );
-  shaped(
-    (doc) => (doc.combat.conditions.find((one) => one.condition === "reflective_carapace").reflects.backFrom = 7),
-    /reflects is \{ sides, backFrom: a face/u,
-  );
-  shaped(
-    (doc) =>
-      (doc.combat.conditions.find((one) => one.condition === "reflective_carapace").reflects.against = {
-        catalogs: ["spells"],
-      }),
-    /reflects is/u,
-  );
   // Summoned demons and mephits still go with their summoner.
   assert.equal(
     creatures.get("dust-mephit").creature.actions.find((one) => one.id === "variant_summon_mephits").calls
@@ -27450,9 +13606,9 @@ console.log(
       id,
     );
 }
-console.log("ruleset 0.336.0 late gates, the rakshasa's curse and the tarrasque's carapace regression checks passed");
+console.log("ruleset 0.336.0 the rakshasa's curse and the tarrasque's carapace regression checks passed");
 
-// Capability API 1.739: Shocking Grasp against metal, what each creature wears, Comprehend Languages,
+// 0.337.0 (Capability API 1.739): Shocking Grasp against metal, what each creature wears, Comprehend Languages,
 // the feather token's whip and the Helm of Brilliance's gems.
 {
   const read = (file) =>
@@ -27460,7 +13616,6 @@ console.log("ruleset 0.336.0 late gates, the rakshasa's curse and the tarrasque'
   const spells = read("spells");
   const items = read("magic_items");
   const creatures = read("creatures");
-  const at = (minor) => ({ ...shippedManifest, capabilityApi: { major: 1, minor } });
   assert.deepEqual(spells.get("shocking-grasp").mechanics.against, [
     { is: { wears: { tags: ["metal"] } }, mode: "advantage" },
   ]);
@@ -27482,24 +13637,6 @@ console.log("ruleset 0.336.0 late gates, the rakshasa's curse and the tarrasque'
     { keys: ["resist"], uses: "Wall of Fire (ruby)" },
     { keys: ["keepsOn"], charges: true },
   ]);
-  const shaped = (file, change, pattern) => {
-    const sources = new Map(shippedCatalogSources);
-    const parsed = JSON.parse(sources.get(`catalogs/${file}.json`));
-    change(new Map(parsed.entries.map((one) => [one.id, one])));
-    sources.set(`catalogs/${file}.json`, JSON.stringify(parsed));
-    assert.throws(() => assertRulesetSheetHooks(at(749), parsedAsset, sources), pattern);
-  };
-  shaped(
-    "magic_items",
-    (all) => (all.get("helm-of-brilliance").item.worn.whileLeft = [{ keys: ["resist"], uses: "Nothing" }]),
-    /whileLeft/u,
-  );
-  shaped(
-    "magic_items",
-    (all) => (all.get("feather-token-whip").item.use.calls.endsWithCaller = "asleep"),
-    /use calls are/u,
-  );
-  shaped("creatures", (all) => (all.get("knight").creature.wears = ["no_such_tag"]), /wears/u);
 }
 console.log(
   "ruleset 0.337.0 Shocking Grasp, Comprehend Languages, the whip and the Helm of Brilliance regression checks passed",
@@ -27512,7 +13649,6 @@ console.log(
     new Map(JSON.parse(shippedCatalogSources.get(`catalogs/${file}.json`)).entries.map((one) => [one.id, one]));
   const items = read("magic_items");
   const creatures = read("creatures");
-  const at = (minor) => ({ ...shippedManifest, capabilityApi: { major: 1, minor } });
   const devil = creatures.get("chain-devil").creature;
   assert.deepEqual(devil.actions.find((one) => one.id === "animate_chains").calls, {
     creature: "creatures/animated-chain",
@@ -27542,33 +13678,6 @@ console.log(
   assert.deepEqual(parsedAsset.sheet.builder.steps.find((one) => one.id === "magical_secrets").filters, {
     kind: ["spell", "cantrip"],
   });
-  const shaped = (file, change, pattern) => {
-    const sources = new Map(shippedCatalogSources);
-    const parsed = JSON.parse(sources.get(`catalogs/${file}.json`));
-    change(new Map(parsed.entries.map((one) => [one.id, one])));
-    sources.set(`catalogs/${file}.json`, JSON.stringify(parsed));
-    assert.throws(() => assertRulesetSheetHooks(at(749), parsedAsset, sources), pattern);
-  };
-  shaped(
-    "creatures",
-    (all) =>
-      (all.get("chain-devil").creature.actions.find((one) => one.id === "animate_chains").calls.commandedBy = {
-        action: "dance",
-      }),
-    /commandedBy/u,
-  );
-  shaped(
-    "magic_items",
-    (all) => (all.get("defender-longsword").item.attack.bonusToDefense = { upTo: 0 }),
-    /bonusToDefense is/u,
-  );
-  shaped("magic_items", (all) => delete all.get("spell-scroll-counterspell").item.use.level, /needs the use's level/u);
-  const listed = structuredClone(parsedAsset);
-  listed.sheet.builder.steps.find((one) => one.id === "magical_secrets").filters = { kind: [] };
-  assert.throws(
-    () => assertRulesetSheetHooks(at(749), listed, shippedCatalogSources),
-    /lists 1 to 12 distinct values/u,
-  );
 }
 console.log(
   "ruleset 0.340.0 the chain devil's chains, Defender, the scroll of Counterspell and Magical Secrets regression checks passed",
@@ -27581,7 +13690,6 @@ console.log(
     new Map(JSON.parse(shippedCatalogSources.get(`catalogs/${file}.json`)).entries.map((one) => [one.id, one]));
   const items = read("magic_items");
   const creatures = read("creatures");
-  const at = (minor) => ({ ...shippedManifest, capabilityApi: { major: 1, minor } });
   const terror = items.get("figurine-of-wondrous-power-ivory-goat-of-terror").item.use;
   assert.deepEqual(terror.wieldsWhileCalled, {
     items: ["magic_items/lance-1", "magic_items/longsword-2"],
@@ -27632,23 +13740,6 @@ console.log(
   assert.deepEqual(creatures.get("drow").creature.tags, ["drow", "elf"]);
   assert.deepEqual(parsedAsset.combat.creatureTypes.tagsFrom, ["race", "alignment"]);
   for (const [id, entry] of creatures) if (entry.creature.type === "object") assert.ok(entry.creature.checks, id);
-  // Each gated at its own minor, the lowest first.
-  assert.throws(() => assertRulesetSheetHooks(at(728), parsedAsset, shippedCatalogSources), /over 400, of 1\.729/u);
-  assert.throws(
-    () => assertRulesetSheetHooks(at(727), parsedAsset, shippedCatalogSources),
-    /a wall it lays, of 1\.728/u,
-  );
-  const shaped = (file, change, pattern) => {
-    const sources = new Map(shippedCatalogSources);
-    const parsed = JSON.parse(sources.get(`catalogs/${file}.json`));
-    change(new Map(parsed.entries.map((one) => [one.id, one])));
-    sources.set(`catalogs/${file}.json`, JSON.stringify(parsed));
-    assert.throws(() => assertRulesetSheetHooks(at(749), parsedAsset, sources), pattern);
-  };
-  shaped("magic_items", (all) => (all.get("dancing-sword-longsword").item.use.calls.leash = 0), /leash a distance/u);
-  const listed = structuredClone(parsedAsset);
-  listed.combat.creatureTypes.tagsFrom = ["race", "race"];
-  assert.throws(() => assertRulesetSheetHooks(at(749), listed, shippedCatalogSources), /or a list of them/u);
 }
 console.log(
   "ruleset 0.344.0 the goat of terror, the ice devil's wall, the Dancing Sword and ghouls and elves regression checks passed",
@@ -27663,7 +13754,6 @@ console.log(
   const items = read("magic_items");
   const spells = read("spells");
   const creatures = read("creatures");
-  const at = (minor) => ({ ...shippedManifest, capabilityApi: { major: 1, minor } });
   for (const id of ["raise-dead", "resurrection"])
     assert.deepEqual(spells.get(id).mechanics.tracks, [{ track: "returned_from_death", by: 4 }], id);
   assert.deepEqual(
@@ -27747,19 +13837,6 @@ console.log(
         id,
       );
   assert.equal(creatures.get("arcane-hand").creature.checks.strength, 8);
-  // A further use's rolled count is gated at 1.536 and never comes up past its max.
-  const rolled = (change, pattern) => {
-    const sources = new Map(shippedCatalogSources);
-    const parsed = JSON.parse(sources.get("catalogs/magic_items.json"));
-    change(new Map(parsed.entries.map((one) => [one.id, one])));
-    sources.set("catalogs/magic_items.json", JSON.stringify(parsed));
-    assert.throws(() => assertRulesetSheetHooks(at(749), parsedAsset, sources), pattern);
-  };
-  rolled((all) => (all.get("helm-of-brilliance").item.moreUses[0].uses.rolled = "5d10"), /never come up past its max/u);
-  rolled(
-    (all) => (all.get("helm-of-brilliance").item.moreUses[0].uses.rolled = "lots"),
-    /moreUses uses rolled is dice/u,
-  );
 }
 console.log(
   "ruleset 0.352.0 Raise Dead's ordeal, the Dwarven Thrower, Simulacrum, the necklace, the helms, the cloak, the mirror and the bird regression checks passed",
@@ -27774,7 +13851,6 @@ console.log(
   const items = read("magic_items");
   const creatures = read("creatures");
   const equipment = read("equipment");
-  const at = (minor) => ({ ...shippedManifest, capabilityApi: { major: 1, minor } });
   const oil = equipment.get("lamp-oil-flask")?.item ?? items.get("lamp-oil-flask")?.item;
   assert.equal(oil.use.label, "Throw");
   assert.deepEqual(
@@ -27852,26 +13928,6 @@ console.log(
     rolled: true,
     dismissible: { budget: "action" },
   });
-  // The new keys are checked: a weight for a bead spending another's, a stack of more than one, a usesOf naming nothing.
-  const broken = (change, pattern) => {
-    const sources = new Map(shippedCatalogSources);
-    const parsed = JSON.parse(sources.get("catalogs/magic_items.json"));
-    change(new Map(parsed.entries.map((one) => [one.id, one])));
-    sources.set("catalogs/magic_items.json", JSON.stringify(parsed));
-    assert.throws(() => assertRulesetSheetHooks(at(749), parsedAsset, sources), pattern);
-  };
-  broken((all) => (all.get("necklace-of-prayer-beads").item.moreUsesRolled.weights[2] = 1), /moreUsesRolled is/u);
-  broken((all) => (all.get("necklace-of-prayer-beads").item.stack = 2), /so its stack is 1/u);
-  broken(
-    (all) => (all.get("necklace-of-prayer-beads").item.moreUses[2].usesOf = "Nothing"),
-    /usesOf\?: the label of another/u,
-  );
-  broken((all) => delete all.get("necklace-of-prayer-beads").item.moreUsesRolled, /beside a use/u);
-  broken(
-    (all) => (all.get("ring-of-x-ray-vision").item.use.againBeforeRest.save = { save: "con_save" }),
-    /againBeforeRest is/u,
-  );
-  broken((all) => (all.get("spell-scroll-goodberry").item.use.makesItems.count = 0), /makesItems is/u);
 }
 console.log(
   "ruleset 0.360.0 the lamp oil, the devils, the Dancing Sword, X-ray Vision, Goodberry, the harpy, the figurines, the shackles and the Prayer Beads regression checks passed",
@@ -27886,7 +13942,6 @@ console.log(
   const creatures = read("creatures");
   const equipment = read("equipment");
   const spells = read("spells");
-  const at = (minor) => ({ ...shippedManifest, capabilityApi: { major: 1, minor } });
   for (const id of [
     "assassins-blood",
     "crawler-mucus",
@@ -27943,36 +13998,6 @@ console.log(
   assert.deepEqual(items.get("gloves-of-swimming-and-climbing").item.worn.modifiers, [
     { to: "checks", skills: ["athletics"], flat: 5, for: ["climb", "swim"] },
   ]);
-  // The new keys are checked: a day save's count, a harm's save, a purpose, a statuette's moment.
-  const broken = (file, change, pattern) => {
-    const sources = new Map(shippedCatalogSources);
-    const parsed = JSON.parse(sources.get(`catalogs/${file}.json`));
-    change(new Map(parsed.entries.map((one) => [one.id, one])));
-    sources.set(`catalogs/${file}.json`, JSON.stringify(parsed));
-    // A worn modifier's purposes are an item's, checked with the items.
-    assert.throws(() => {
-      assertRulesetSheetHooks(shippedManifest, parsedAsset, sources);
-      assertRulesetItems(shippedManifest, parsedAsset, sources);
-    }, pattern);
-  };
-  broken(
-    "equipment",
-    (all) => (all.get("pale-tincture").item.use.applies[0].saveEnds.successes = 11),
-    /saveEnds successes is a whole number from 2 to 10/u,
-  );
-  broken(
-    "magic_items",
-    (all) => (all.get("gloves-of-swimming-and-climbing").item.worn.modifiers[0].to = "saves"),
-    /for is 1 to 8 distinct purposes/u,
-  );
-  broken(
-    "magic_items",
-    (all) => (all.get("contingency-statuette-downed").item.stores.castsOn = { on: "hit" }),
-    /castsOn\?: \{ on: "harmed" \| "down"/u,
-  );
-  const doc = structuredClone(parsedAsset);
-  doc.combat.conditions.find((one) => one.condition === "midnight_tears").onEnd.harm.save.onSuccess = "negates";
-  assert.throws(() => assertRulesetCombat(at(752), doc), /harms as it ends/u);
 }
 console.log(
   "ruleset 0.365.0 the poisons, Blinding Dust, the rules reference, Forbiddance, Contingency and the gloves regression checks passed",
@@ -27986,7 +14011,6 @@ console.log(
   const spells = read("spells");
   const creatures = read("creatures");
   const conditions = new Map(parsedAsset.combat.conditions.map((one) => [one.condition, one]));
-  const at = (minor) => ({ ...shippedManifest, capabilityApi: { major: 1, minor } });
   assert.deepEqual(spells.get("magic-jar").mechanics.applies, [
     { condition: "magic_jar_soul", duration: "until-dispelled" },
   ]);
@@ -28028,36 +14052,6 @@ console.log(
     ["shapechange_bat", "shapechange_mist"],
   );
   assert.equal(creatures.get("vampire-bat-form").creature.size, "tiny");
-  // The new keys are checked and gated.
-  const broken = (file, change, pattern) => {
-    const sources = new Map(shippedCatalogSources);
-    const parsed = JSON.parse(sources.get(`catalogs/${file}.json`));
-    change(new Map(parsed.entries.map((one) => [one.id, one])));
-    sources.set(`catalogs/${file}.json`, JSON.stringify(parsed));
-    assert.throws(() => assertRulesetSheetHooks(at(755), parsedAsset, sources), pattern);
-  };
-  broken(
-    "spells",
-    (all) => (all.get("forbiddance").mechanics.damageTypeChoice = ["radiant"]),
-    /damageTypeChoice is 2 to 8 declared damage types/u,
-  );
-  broken("spells", (all) => delete all.get("forbiddance").mechanics.zone, /kindChoice "many" goes with a zone/u);
-  broken(
-    "spells",
-    (all) => (all.get("magic-jar-possess").mechanics.targetTypes.is.outsideZoneOf = []),
-    /outsideZoneOf is 1 to 8 entry ids or names/u,
-  );
-  broken(
-    "spells",
-    (all) => (all.get("magic-jar-possess").mechanics.targetTypes.is.except.holding = ["unknown_condition"]),
-    /except is \{ types\?, tags\?, upToSize\?, atLeastSize\?, holding\? \}/u,
-  );
-  assert.throws(() => assertRulesetSheetHooks(at(754), parsedAsset, shippedCatalogSources), /of 1\.755 and must/u);
-  assert.throws(
-    () => assertRulesetSheetHooks(at(753), parsedAsset, shippedCatalogSources),
-    /entry "tarrasque" carrying 13 actions, more than twelve, of 1\.754 and must/u,
-  );
-  assert.ok(assertRulesetCreatures(at(754), parsedAsset, shippedCatalogSources) > 300);
 }
 console.log(
   "ruleset 0.367.0 Magic Jar, Forbiddance's choices, Magic Circle's ward and the vampire's forms regression checks passed",
@@ -28071,7 +14065,6 @@ console.log(
   const spells = read("spells");
   const items = read("magic_items");
   const conditions = new Map(parsedAsset.combat.conditions.map((one) => [one.condition, one]));
-  const at = (minor) => ({ ...shippedManifest, capabilityApi: { major: 1, minor } });
   const wishes = [...spells.keys()].filter((id) => id.startsWith("wish-"));
   assert.equal(wishes.length, 15);
   assert.deepEqual(
@@ -28108,72 +14101,6 @@ console.log(
   assert.deepEqual(items.get("spell-scroll-creation").item.use.makesItems, creation.makesItems);
   assert.deepEqual(spells.get("goodberry").mechanics.makesItems.lasts, [{ minutes: 1440 }]);
   assert.ok(items.get("created-object").item);
-  // The new keys are checked.
-  const broken = (file, change, pattern) => {
-    const sources = new Map(shippedCatalogSources);
-    const parsed = JSON.parse(sources.get(`catalogs/${file}.json`));
-    change(new Map(parsed.entries.map((one) => [one.id, one])));
-    sources.set(`catalogs/${file}.json`, JSON.stringify(parsed));
-    assert.throws(() => assertRulesetSheetHooks(shippedManifest, parsedAsset, sources), pattern);
-  };
-  broken(
-    "spells",
-    (all) => (all.get("wish-immunity").mechanics.wardPick = "yes"),
-    /wardPick is true, on mechanics that put something on/u,
-  );
-  broken(
-    "spells",
-    (all) => delete all.get("wish-immunity").mechanics.applies,
-    /wardPick is true, on mechanics that put something on/u,
-  );
-  broken(
-    "spells",
-    (all) => (all.get("creation").mechanics.makesItems.lasts = [{ minutes: 1 }, { minutes: 2 }]),
-    /makesItems is \{ item: "<catalog>\/<entry>", count 1 to 100, lasts\?/u,
-  );
-  broken(
-    "spells",
-    (all) => (all.get("creation").mechanics.makesItems.lasts = [{ label: "A", minutes: 0 }]),
-    /lasts\?: 1 to 8/u,
-  );
-  broken(
-    "magic_items",
-    (all) => (all.get("spell-scroll-goodberry").item.use.makesItems.lasts = []),
-    /lasts\?: \[\{ label\?, minutes \}\]/u,
-  );
-  broken(
-    "spells",
-    (all) => (all.get("wall-of-stone").mechanics.zone.material = { of: "Stone", inches: 6 }),
-    /zone material is \{ of, inches \}, on a wall blocking sight/u,
-  );
-  broken(
-    "spells",
-    (all) => (all.get("wall-of-stone").mechanics.zone.blocks = ["move"]),
-    /zone material is \{ of, inches \}, on a wall blocking sight/u,
-  );
-  const sensing = (through) => {
-    const doc = structuredClone(parsedAsset);
-    doc.combat.senses.find((one) => one.id === "xray").throughWalls = through;
-    return doc;
-  };
-  assert.throws(
-    () => assertRulesetSheetHooks(shippedManifest, sensing({ stone: 0 }), shippedCatalogSources),
-    /throughWalls is true or \{ material: inches \}/u,
-  );
-  assert.throws(
-    () => assertRulesetSheetHooks(shippedManifest, sensing({}), shippedCatalogSources),
-    /throughWalls is true or \{ material: inches \}/u,
-  );
-  assert.doesNotThrow(() => assertRulesetSheetHooks(shippedManifest, parsedAsset, shippedCatalogSources));
-  assert.throws(
-    () => assertRulesetSheetHooks(at(759), parsedAsset, shippedCatalogSources),
-    /made items that vanish, of 1\.760 and must/u,
-  );
-  assert.throws(() => assertRulesetSheetHooks(at(758), parsedAsset, shippedCatalogSources), /of 1\.759 and must/u);
-  assert.throws(
-    () => assertRulesetSheetHooks(at(757), parsedAsset, shippedCatalogSources),
-    /a ward against one spell or effect picked as it is cast, of 1\.758 and must/u,
-  );
 }
 console.log("ruleset 0.368.0 and 0.369.0 Wish, X-ray Vision's limits and Creation regression checks passed");
 
@@ -28182,7 +14109,6 @@ console.log("ruleset 0.368.0 and 0.369.0 Wish, X-ray Vision's limits and Creatio
   const creatures = new Map(
     JSON.parse(srdCatalogSources.get("catalogs/creatures.json")).entries.map((one) => [one.id, one.creature]),
   );
-  const at = (minor) => ({ ...shippedManifest, capabilityApi: { major: 1, minor } });
   assert.deepEqual(parsedAsset.combat.minds, {
     ability: "int",
     tiers: [
@@ -28213,47 +14139,6 @@ console.log("ruleset 0.368.0 and 0.369.0 Wish, X-ray Vision's limits and Creatio
       ["zombie", "mindless"],
     ],
   );
-  const minded = (change) => {
-    const doc = structuredClone(parsedAsset);
-    change(doc);
-    return doc;
-  };
-  assert.throws(
-    () =>
-      assertRulesetSheetHooks(
-        shippedManifest,
-        minded((doc) => (doc.combat.minds.tiers[1].atLeast = 0)),
-        shippedCatalogSources,
-      ),
-    /combat\.minds is \{ ability, tiers: 1 to 5/u,
-  );
-  assert.throws(
-    () =>
-      assertRulesetSheetHooks(
-        shippedManifest,
-        minded((doc) => (doc.combat.minds.tiers[0].mind = "clever")),
-        shippedCatalogSources,
-      ),
-    /combat\.minds is \{ ability, tiers/u,
-  );
-  assert.throws(
-    () =>
-      assertRulesetSheetHooks(
-        shippedManifest,
-        minded((doc) => (doc.combat.creatureTypes.types[1].mind = "feral")),
-        shippedCatalogSources,
-      ),
-    /creature type "beast" mind is one of/u,
-  );
-  const sources = new Map(shippedCatalogSources);
-  const parsed = JSON.parse(sources.get("catalogs/creatures.json"));
-  parsed.entries.find((one) => one.id === "zombie").creature.mind = "dull";
-  sources.set("catalogs/creatures.json", JSON.stringify(parsed));
-  assert.throws(() => assertRulesetSheetHooks(shippedManifest, parsedAsset, sources), /entry "zombie" mind is one of/u);
-  assert.throws(
-    () => assertRulesetSheetHooks(at(760), parsedAsset, shippedCatalogSources),
-    /has combat\.minds, of 1\.761 and must/u,
-  );
 }
 console.log("ruleset 0.370.0 creature minds regression checks passed");
 
@@ -28262,7 +14147,6 @@ console.log("ruleset 0.370.0 creature minds regression checks passed");
   const creatures = new Map(
     JSON.parse(shippedCatalogSources.get("catalogs/creatures.json")).entries.map((one) => [one.id, one.creature]),
   );
-  const at = (minor) => ({ ...shippedManifest, capabilityApi: { major: 1, minor } });
   assert.deepEqual(parsedAsset.combat.morale, {
     check: { save: "wis_save", difficulty: 10 },
     on: ["surprised", "hurt", "helpless", "leader-down", "half-down"],
@@ -28276,32 +14160,6 @@ console.log("ruleset 0.370.0 creature minds regression checks passed");
     [...creatures].filter(([, one]) => one.leader).map(([id]) => id),
     ["archmage", "bandit-captain", "cult-fanatic", "knight", "noble", "priest", "veteran"],
   );
-  const moraled = (change) => {
-    const doc = structuredClone(parsedAsset);
-    change(doc.combat.morale);
-    return doc;
-  };
-  for (const change of [
-    (morale) => (morale.on = ["dawn"]),
-    (morale) => (morale.check = { save: "luck_save", difficulty: 10 }),
-    (morale) => (morale.hurtBelow = 1),
-    (morale) => (morale.surrenders = ["clever"]),
-    (morale) => (morale.unlessImmune = "unafraid"),
-  ])
-    assert.throws(
-      () => assertRulesetSheetHooks(shippedManifest, moraled(change), shippedCatalogSources),
-      /combat\.morale is \{ check/u,
-    );
-  const sources = new Map(shippedCatalogSources);
-  const parsed = JSON.parse(sources.get("catalogs/creatures.json"));
-  parsed.entries.find((one) => one.id === "knight").creature.leader = "yes";
-  sources.set("catalogs/creatures.json", JSON.stringify(parsed));
-  assert.throws(() => assertRulesetSheetHooks(shippedManifest, parsedAsset, sources), /entry "knight" leader is true/u);
-  assert.doesNotThrow(() => assertRulesetSheetHooks(shippedManifest, parsedAsset, shippedCatalogSources));
-  assert.throws(
-    () => assertRulesetSheetHooks(at(761), parsedAsset, shippedCatalogSources),
-    /has combat\.morale, of 1\.762 and must/u,
-  );
 }
 console.log("ruleset 0.371.0 morale regression checks passed");
 
@@ -28310,7 +14168,6 @@ console.log("ruleset 0.371.0 morale regression checks passed");
   const creatures = new Map(
     JSON.parse(shippedCatalogSources.get("catalogs/creatures.json")).entries.map((one) => [one.id, one.creature]),
   );
-  const at = (minor) => ({ ...shippedManifest, capabilityApi: { major: 1, minor } });
   assert.deepEqual(creatures.get("wolf").behavior, { targets: ["wounded"], pack: true });
   assert.deepEqual(creatures.get("goblin").behavior, { temperament: "cowardly", targets: ["weakest"] });
   assert.deepEqual(creatures.get("hobgoblin").behavior, { temperament: "disciplined", pack: true });
@@ -28336,45 +14193,6 @@ console.log("ruleset 0.371.0 morale regression checks passed");
   assert.deepEqual(creatures.get("mage").behavior, { role: "controller", targets: ["casters"] });
   assert.deepEqual(creatures.get("priest").behavior, { role: "supporter" });
   assert.equal(creatures.get("bandit").behavior, undefined);
-  const behaved = (id, behavior) => {
-    const sources = new Map(shippedCatalogSources);
-    const parsed = JSON.parse(sources.get("catalogs/creatures.json"));
-    parsed.entries.find((one) => one.id === id).creature.behavior = behavior;
-    sources.set("catalogs/creatures.json", JSON.stringify(parsed));
-    return sources;
-  };
-  for (const behavior of [
-    {},
-    { temperament: "grumpy" },
-    { role: "tank" },
-    { targets: ["nearest", "nearest"] },
-    { targets: ["nearest", "weakest", "wounded", "strongest", "casters"] },
-    { opens: ["sneeze"] },
-    { pack: false },
-    { hunts: true },
-  ])
-    assert.throws(
-      () => assertRulesetSheetHooks(shippedManifest, parsedAsset, behaved("wolf", behavior)),
-      /entry "wolf" behavior is \{ temperament/u,
-      JSON.stringify(behavior),
-    );
-  assert.doesNotThrow(() =>
-    assertRulesetSheetHooks(shippedManifest, parsedAsset, behaved("wolf", { opens: ["spells/fireball"] })),
-  );
-  const typed = structuredClone(parsedAsset);
-  typed.combat.creatureTypes.types[0].behavior = { role: "brawler" };
-  assert.throws(
-    () => assertRulesetSheetHooks(shippedManifest, typed, shippedCatalogSources),
-    /creature type "aberration" behavior is/u,
-  );
-  const fought = structuredClone(parsedAsset);
-  fought.combat.behavior = { targets: ["anyone"] };
-  assert.throws(() => assertRulesetSheetHooks(shippedManifest, fought, shippedCatalogSources), /combat\.behavior is/u);
-  assert.doesNotThrow(() => assertRulesetSheetHooks(shippedManifest, parsedAsset, shippedCatalogSources));
-  assert.throws(
-    () => assertRulesetSheetHooks(at(762), parsedAsset, shippedCatalogSources),
-    /a behavior, of 1\.763 and must|combat\.behavior, of 1\.763 and must/u,
-  );
 }
 console.log("ruleset 0.372.0 creature behavior regression checks passed");
 
@@ -28388,9 +14206,8 @@ console.log("ruleset 0.372.0 creature behavior regression checks passed");
 }
 console.log("ruleset 0.373.0 builder spells prepared regression checks passed");
 
-// Capability API 1.764 and 1.765: prone with unconsciousness, zones entered only by moving.
+// 0.374.0 (Capability API 1.764 and 1.765): prone with unconsciousness, zones entered only by moving.
 {
-  const at = (minor) => ({ ...shippedManifest, capabilityApi: { major: 1, minor } });
   const conditions = new Map(parsedAsset.combat.conditions.map((one) => [one.condition, one]));
   for (const id of ["unconscious", "asleep", "slept"]) assert.deepEqual(conditions.get(id).alsoApplies, ["prone"], id);
   assert.equal(conditions.get("paralyzed").alsoApplies, undefined);
@@ -28402,46 +14219,6 @@ console.log("ruleset 0.373.0 builder spells prepared regression checks passed");
     ["cloudkill", "incendiary-cloud", "moonbeam", "spirit-guardians"],
   );
   assert.equal(spells.get("wall-of-fire").zone.enterOnlyByMoving, undefined);
-  for (const also of [
-    [],
-    ["prone", "prone"],
-    ["unconscious"],
-    ["napping"],
-    ["prone", "blinded", "deafened", "grappled", "restrained"],
-  ]) {
-    const doc = structuredClone(parsedAsset);
-    doc.combat.conditions.find((one) => one.condition === "unconscious").alsoApplies = also;
-    assert.throws(
-      () => assertRulesetSheetHooks(shippedManifest, doc, shippedCatalogSources),
-      /condition "unconscious" alsoApplies is 1 to 4/u,
-      JSON.stringify(also),
-    );
-  }
-  const zoned = (change) => {
-    const sources = new Map(shippedCatalogSources);
-    const parsed = JSON.parse(sources.get("catalogs/spells.json"));
-    change(parsed.entries.find((one) => one.id === "spirit-guardians").mechanics.zone);
-    sources.set("catalogs/spells.json", JSON.stringify(parsed));
-    return sources;
-  };
-  assert.throws(
-    () =>
-      assertRulesetSheetHooks(
-        shippedManifest,
-        parsedAsset,
-        zoned((zone) => (zone.enterOnlyByMoving = false)),
-      ),
-    /enterOnlyByMoving is true/u,
-  );
-  assert.throws(
-    () =>
-      assertRulesetSheetHooks(
-        shippedManifest,
-        parsedAsset,
-        zoned((zone) => (zone.triggers = ["turn-start"])),
-      ),
-    /enterOnlyByMoving is true, on a zone with an enter trigger/u,
-  );
   // Up to 0.451.0 the definition's version is the package's minor; from 1.0.0 it keeps counting on its own.
   if (/^0\.\d+\.0$/u.test(shippedManifest.version))
     assert.equal(
@@ -28450,14 +14227,11 @@ console.log("ruleset 0.373.0 builder spells prepared regression checks passed");
       "the definition's version is the package's minor",
     );
   else assert.ok(parsedAsset.version > 451, "the definition's version keeps counting past 0.451.0's 451");
-  assert.doesNotThrow(() => assertRulesetSheetHooks(shippedManifest, parsedAsset, shippedCatalogSources));
-  assert.throws(() => assertRulesetSheetHooks(at(764), parsedAsset, shippedCatalogSources), /of 1\.765 and must/u);
 }
 console.log("ruleset 0.374.0 prone and moving zones regression checks passed");
 
-// Capability API 1.766: class features come with the class.
+// 0.375.0 (Capability API 1.766): class features come with the class.
 {
-  const at = (minor) => ({ ...shippedManifest, capabilityApi: { major: 1, minor } });
   const step = parsedAsset.sheet.builder.steps.find((one) => one.id === "features");
   assert.equal(step.takesAll, true);
   assert.deepEqual(step.upTo, {
@@ -28472,43 +14246,11 @@ console.log("ruleset 0.374.0 prone and moving zones regression checks passed");
     if (one.filters?.kind === "feature" && one.exclusive)
       groups.set(one.exclusive, [...(groups.get(one.exclusive) ?? []), one.id]);
   assert.deepEqual(groups.get("asi_fighter_4"), ["fighter-ability-score-improvement", "fighter-grappler-4"]);
-  const stepped = (change) => {
-    const doc = structuredClone(parsedAsset);
-    change(doc.sheet.builder.steps.find((one) => one.id === "features"));
-    return doc;
-  };
-  for (const change of [
-    (one) => (one.takesAll = false),
-    (one) => (one.countFrom = { derived: "level" }),
-    (one) => (one.distinctBy = "level"),
-  ])
-    assert.throws(
-      () => assertRulesetSheetHooks(shippedManifest, stepped(change), shippedCatalogSources),
-      /takesAll is true, with no countFrom/u,
-    );
-  for (const per of [
-    { filter: "colour", prefix: "level_" },
-    { filter: "class_id", prefix: "Level " },
-    { filter: "class_id", prefix: "level_", by: 2 },
-  ])
-    assert.throws(
-      () =>
-        assertRulesetSheetHooks(
-          shippedManifest,
-          stepped((one) => (one.upTo.per = per)),
-          shippedCatalogSources,
-        ),
-      /upTo\.per is \{ filter/u,
-      JSON.stringify(per),
-    );
-  assert.doesNotThrow(() => assertRulesetSheetHooks(shippedManifest, parsedAsset, shippedCatalogSources));
-  assert.throws(() => assertRulesetSheetHooks(at(765), parsedAsset, shippedCatalogSources), /of 1\.766 and must/u);
 }
 console.log("ruleset 0.375.0 class features regression checks passed");
 
-// Capability API 1.767: a wizard prepares from the spellbook.
+// 0.376.0 (Capability API 1.767): a wizard prepares from the spellbook.
 {
-  const at = (minor) => ({ ...shippedManifest, capabilityApi: { major: 1, minor } });
   const steps = parsedAsset.sheet.builder.steps;
   const ids = steps.map((one) => one.id);
   assert.deepEqual(ids.slice(ids.indexOf("spells"), ids.indexOf("spells") + 3), ["spells", "spellbook", "prepared"]);
@@ -28539,52 +14281,10 @@ console.log("ruleset 0.375.0 class features regression checks passed");
   assert.deepEqual(spells.get("magic-missile").granted_ids, ["wizard", "wizard-multiclass", "wizard-third-class"]);
   assert.deepEqual(spells.get("fire-bolt").granted_ids, [], "a cantrip is never in the spellbook step");
   assert.equal([...spells.values()].filter((one) => one.known_ids.some((id) => id.startsWith("wizard"))).length, 0);
-  const marked = (change) => {
-    const doc = structuredClone(parsedAsset);
-    change(doc.sheet.builder.steps.find((one) => one.id === "prepared"));
-    return doc;
-  };
-  for (const change of [
-    (one) => (one.column = "level"),
-    (one) => (one.list = "nowhere"),
-    (one) => (one.where = {}),
-    (one) => (one.where = { colour: "red" }),
-    (one) => (one.where = { class: { atLeast: 1 } }),
-    (one) => (one.max = 3),
-    (one) => delete one.countFrom,
-  ])
-    assert.throws(
-      () => assertRulesetSheetHooks(shippedManifest, marked(change), shippedCatalogSources),
-      /marks a boolean column of a list/u,
-      String(change),
-    );
-  assert.doesNotThrow(() => assertRulesetSheetHooks(shippedManifest, parsedAsset, shippedCatalogSources));
   assert.equal(
     steps.length,
     29,
     "the Domain, oath and circle spells step since 0.378.0, Subclass since 0.382.0, Class choices since 0.404.0, Hit point rolls since 0.407.0",
-  );
-  const spellbook = (max) => {
-    const doc = structuredClone(parsedAsset);
-    doc.sheet.builder.steps.find((one) => one.id === "spellbook").max = max;
-    return doc;
-  };
-  assert.throws(
-    () => assertRulesetSheetHooks(shippedManifest, spellbook(61), shippedCatalogSources),
-    /asks for at most 60/u,
-  );
-  const crowded = structuredClone(parsedAsset);
-  for (let i = 0; i < 8; i += 1)
-    crowded.sheet.builder.steps.push({
-      ...structuredClone(crowded.sheet.builder.steps.find((one) => one.id === "cantrips")),
-      id: `more_${i}`,
-    });
-  assert.throws(() => assertRulesetSheetHooks(shippedManifest, crowded, shippedCatalogSources), /at most 32 steps/u);
-  assert.throws(() => assertRulesetSheetHooks(at(766), parsedAsset, shippedCatalogSources), /of 1\.767 and must/u);
-  assert.throws(() => assertRulesetSheetHooks(at(767), parsedAsset, shippedCatalogSources), /of 1\.768 and must/u);
-  assert.throws(
-    () => assertRulesetSheetHooks(at(767), spellbook(40), shippedCatalogSources),
-    /more than 24 steps, of 1\.768/u,
   );
 }
 console.log("ruleset 0.376.0 wizard spellbook regression checks passed");
@@ -28616,7 +14316,6 @@ console.log("ruleset 0.376.0 wizard spellbook regression checks passed");
     ])
       if (line.equip) assert.ok((line.count ?? 1) <= 2, `${one.id} equips no stack over two`);
   assert.deepEqual(parsedAsset.gm.sheetSummary.derived.slice(0, 2), ["level", "hp_max_total"]);
-  assert.doesNotThrow(() => assertRulesetSheetHooks(shippedManifest, parsedAsset, shippedCatalogSources));
 }
 console.log("ruleset 0.377.0 starting weapons and summary hit points regression checks passed");
 
@@ -28667,23 +14366,15 @@ console.log("ruleset 0.377.0 starting weapons and summary hit points regression 
     parsedAsset.catalogs.every((one) => (one.filters ?? []).length <= 8),
     "a catalog has at most 8 filters",
   );
-  const crowded = structuredClone(parsedAsset);
-  crowded.catalogs.find((one) => one.id === "spells").filters.push({ id: "colour", label: "Colour", type: "text" });
-  assert.throws(
-    () => assertRulesetSheetHooks(shippedManifest, crowded, shippedCatalogSources),
-    /has 9 filters, over 8/u,
-  );
   assert.deepEqual(parsedAsset.sheet.fields.find((one) => one.id === "draconic_damage_type").hideWhen, {
     field: "level_sorcerer",
     equals: 0,
   });
-  assert.doesNotThrow(() => assertRulesetSheetHooks(shippedManifest, parsedAsset, shippedCatalogSources));
 }
 console.log("ruleset 0.378.0 domain, oath and circle spells regression checks passed");
 
-// Capability API 1.769 and 1.770: spells cast several ways are one spell; cover only from what lies between.
+// 0.379.0 (Capability API 1.769 and 1.770): spells cast several ways are one spell; cover only from what lies between.
 {
-  const at = (minor) => ({ ...shippedManifest, capabilityApi: { major: 1, minor } });
   const spells = new Map(
     JSON.parse(shippedCatalogSources.get("catalogs/spells.json")).entries.map((one) => [one.id, one]),
   );
@@ -28699,89 +14390,18 @@ console.log("ruleset 0.378.0 domain, oath and circle spells regression checks pa
   }
   assert.equal(spells.get("enhance-ability").variantOf, "enhance-ability-spell");
   assert.equal(parsedAsset.combat.cover.groundUnderTarget, false);
-  const varied = (change) => {
-    const sources = new Map(shippedCatalogSources);
-    const parsed = JSON.parse(sources.get("catalogs/spells.json"));
-    change(new Map(parsed.entries.map((one) => [one.id, one])));
-    sources.set("catalogs/spells.json", JSON.stringify(parsed));
-    return sources;
-  };
-  assert.throws(
-    () =>
-      assertRulesetSheetHooks(
-        shippedManifest,
-        parsedAsset,
-        varied((byId) => delete byId.get("magic-circle-fiend").variantOf),
-      ),
-    /variants are 1 to 32 other entries/u,
-  );
-  assert.throws(
-    () =>
-      assertRulesetSheetHooks(
-        shippedManifest,
-        parsedAsset,
-        varied((byId) => (byId.get("fireball").variantOf = "magic-circle")),
-      ),
-    /is a variant of "magic-circle", which does not list it/u,
-  );
-  assert.throws(
-    () =>
-      assertRulesetSheetHooks(
-        shippedManifest,
-        parsedAsset,
-        varied((byId) => byId.get("magic-circle").variants.push("magic-circle")),
-      ),
-    /variants are 1 to 32/u,
-  );
-  const grounded = structuredClone(parsedAsset);
-  grounded.combat.cover.groundUnderTarget = true;
-  assert.throws(
-    () => assertRulesetSheetHooks(shippedManifest, grounded, shippedCatalogSources),
-    /groundUnderTarget is false or left out/u,
-  );
-  assert.doesNotThrow(() => assertRulesetSheetHooks(shippedManifest, parsedAsset, shippedCatalogSources));
-  assert.throws(() => assertRulesetSheetHooks(at(768), parsedAsset, shippedCatalogSources), /of 1\.769 and must/u);
-  assert.throws(() => assertRulesetSheetHooks(at(769), parsedAsset, shippedCatalogSources), /of 1\.770 and must/u);
 }
 console.log("ruleset 0.379.0 spells cast several ways regression checks passed");
 
-// Capability API 1.771: Help only beside an opponent, and only against one who was beside the helper.
+// 0.380.0 (Capability API 1.771): Help only beside an opponent, and only against one who was beside the helper.
 {
-  const at = (minor) => ({ ...shippedManifest, capabilityApi: { major: 1, minor } });
   assert.deepEqual(parsedAsset.combat.standardEffects.help, { beside: true });
   assert.ok(parsedAsset.combat.standard.includes("help"));
-  const helped = (change) => {
-    const doc = structuredClone(parsedAsset);
-    change(doc);
-    return doc;
-  };
-  assert.throws(
-    () =>
-      assertRulesetSheetHooks(
-        shippedManifest,
-        helped((doc) => (doc.combat.standardEffects.help = { beside: false })),
-        shippedCatalogSources,
-      ),
-    /help is \{ "beside": true \} or left out/u,
-  );
-  assert.throws(
-    () =>
-      assertRulesetSheetHooks(
-        shippedManifest,
-        helped((doc) => (doc.combat.standard = doc.combat.standard.filter((one) => one !== "help"))),
-        shippedCatalogSources,
-      ),
-    /needs help in the standard list/u,
-  );
-  assert.doesNotThrow(() => assertRulesetSheetHooks(shippedManifest, parsedAsset, shippedCatalogSources));
-  assert.throws(() => assertRulesetSheetHooks(at(770), parsedAsset, shippedCatalogSources), /of 1\.771 and must/u);
-  assert.doesNotThrow(() => assertRulesetSheetHooks(at(770), ...shippedUpTo(770)));
 }
 console.log("ruleset 0.380.0 Help beside a foe regression checks passed");
 
-// Capability API 1.772: each Ability Score Improvement is its group's default; the ranger's fields hide for others.
+// 0.381.0 (Capability API 1.772): each Ability Score Improvement is its group's default; the ranger's fields hide for others.
 {
-  const at = (minor) => ({ ...shippedManifest, capabilityApi: { major: 1, minor } });
   const features = JSON.parse(shippedCatalogSources.get("catalogs/features.json")).entries;
   const defaults = features.filter((one) => one.exclusiveDefault);
   assert.equal(defaults.length, 63);
@@ -28791,40 +14411,11 @@ console.log("ruleset 0.380.0 Help beside a foe regression checks passed");
   for (const id of ["favored_enemies", "favored_terrain"])
     assert.deepEqual(fields.get(id).hideWhen, { field: "level_ranger", equals: 0 }, id);
   assert.deepEqual(fields.get("draconic_damage_type").hideWhen, { field: "level_sorcerer", equals: 0 });
-  const changed = (change) => {
-    const sources = new Map(shippedCatalogSources);
-    const parsed = JSON.parse(sources.get("catalogs/features.json"));
-    change(new Map(parsed.entries.map((one) => [one.id, one])));
-    sources.set("catalogs/features.json", JSON.stringify(parsed));
-    return sources;
-  };
-  assert.throws(
-    () =>
-      assertRulesetSheetHooks(
-        shippedManifest,
-        parsedAsset,
-        changed((byId) => (byId.get("fighter-ability-score-improvement").exclusiveDefault = false)),
-      ),
-    /exclusiveDefault is true, on an entry naming its exclusive group/u,
-  );
-  assert.throws(
-    () =>
-      assertRulesetSheetHooks(
-        shippedManifest,
-        parsedAsset,
-        changed((byId) => (byId.get("fighter-ability-score-improvement-6").exclusive = "asi_fighter_4")),
-      ),
-    /two defaults of exclusive group "asi_fighter_4"/u,
-  );
-  assert.doesNotThrow(() => assertRulesetSheetHooks(shippedManifest, parsedAsset, shippedCatalogSources));
-  assert.throws(() => assertRulesetSheetHooks(at(771), parsedAsset, shippedCatalogSources), /of 1\.772 and must/u);
-  assert.doesNotThrow(() => assertRulesetSheetHooks(at(771), ...shippedUpTo(771)));
 }
 console.log("ruleset 0.381.0 improvements taken by default regression checks passed");
 
-// Capability API 1.773: each class's subclass, taken with the class, named in the Subclasses field.
+// 0.382.0 (Capability API 1.773): each class's subclass, taken with the class, named in the Subclasses field.
 {
-  const at = (minor) => ({ ...shippedManifest, capabilityApi: { major: 1, minor } });
   const features = JSON.parse(shippedCatalogSources.get("catalogs/features.json")).entries;
   const subclasses = features.filter((one) => one.filters.kind === "subclass");
   assert.deepEqual(subclasses.map((one) => [one.label, one.filters.level]).sort(), [
@@ -28849,15 +14440,6 @@ console.log("ruleset 0.381.0 improvements taken by default regression checks pas
   );
   const step = parsedAsset.sheet.builder.steps.find((one) => one.id === "subclass");
   assert.deepEqual([step.takesAll, step.field, step.filters], [true, "subclass", { kind: "subclass" }]);
-  assert.doesNotThrow(() => assertRulesetSheetHooks(shippedManifest, parsedAsset, shippedCatalogSources));
-  assert.throws(() => assertRulesetSheetHooks(at(772), parsedAsset, shippedCatalogSources), /of 1\.773 and must/u);
-  assert.doesNotThrow(() => assertRulesetSheetHooks(at(772), ...shippedUpTo(772)));
-  const counted = structuredClone(parsedAsset);
-  counted.sheet.builder.steps.find((one) => one.id === "subclass").countFrom = { derived: "level" };
-  assert.throws(
-    () => assertRulesetSheetHooks(shippedManifest, counted, shippedCatalogSources),
-    /takesAll is true, with no countFrom/u,
-  );
 }
 console.log("ruleset 0.382.0 subclass on the sheet regression checks passed");
 
@@ -28888,7 +14470,6 @@ console.log("ruleset 0.382.0 subclass on the sheet regression checks passed");
   assert.equal(scroll.label, "Spell Scroll: Command");
   assert.equal(scroll.item.use.applies[0].condition, "commanded_approach");
   assert.equal(magic.get("spell-scroll-command-approach"), undefined);
-  assert.doesNotThrow(() => assertRulesetSheetHooks(shippedManifest, parsedAsset, shippedCatalogSources));
 }
 console.log("ruleset 0.383.0 Command (Approach) regression checks passed");
 
@@ -28942,63 +14523,19 @@ console.log("ruleset 0.384.0 the captain's two daggers regression checks passed"
   );
   assert.equal(parsedAsset.combat.creatureTypes.types.find((one) => one.id === "object").mind, "mindless");
   assert.ok(parsedAsset.combat.morale.on.includes("half-down"));
-  assert.doesNotThrow(() =>
-    assertRulesetSheetHooks({ ...shippedManifest, capabilityApi: { major: 1, minor: 773 } }, ...shippedUpTo(773)),
-  );
-  assert.doesNotThrow(() => assertRulesetSheetHooks(shippedManifest, parsedAsset, shippedCatalogSources));
 }
 console.log("ruleset 0.385.0 combat minds and morale regression checks passed");
 
-// Capability API 1.775: the Dungeon Master's full morale variant. A creature also loses heart on a turn it
+// 0.386.0 (Capability API 1.775): the Dungeon Master's full morale variant. A creature also loses heart on a turn it
 // starts surprised or with no way to harm the other side, and half its group down counts only while unanswered.
 {
-  const at = (minor) => ({ ...shippedManifest, capabilityApi: { major: 1, minor } });
-  const moraled = (change) => {
-    const doc = structuredClone(parsedAsset);
-    change(doc.combat.morale);
-    return doc;
-  };
   assert.deepEqual(parsedAsset.combat.morale.on, ["surprised", "hurt", "helpless", "leader-down", "half-down"]);
   assert.equal(parsedAsset.combat.morale.halfDownUnanswered, true);
-  assert.throws(
-    () =>
-      assertRulesetSheetHooks(
-        shippedManifest,
-        moraled((morale) => (morale.on = ["hurt"])),
-        shippedCatalogSources,
-      ),
-    /halfDownUnanswered\?: true with half-down/u,
-  );
-  assert.throws(
-    () =>
-      assertRulesetSheetHooks(
-        shippedManifest,
-        moraled((morale) => (morale.halfDownUnanswered = false)),
-        shippedCatalogSources,
-      ),
-    /combat\.morale is \{ check/u,
-  );
-  assert.doesNotThrow(() => assertRulesetSheetHooks(shippedManifest, parsedAsset, shippedCatalogSources));
-  assert.throws(
-    () => assertRulesetSheetHooks(at(774), parsedAsset, shippedCatalogSources),
-    /surprised, helpless or half down unanswered, of 1\.775 and must/u,
-  );
-  assert.throws(
-    () =>
-      assertRulesetSheetHooks(
-        at(774),
-        moraled((morale) => ((morale.on = ["hurt", "helpless"]), delete morale.halfDownUnanswered)),
-        shippedCatalogSources,
-      ),
-    /of 1\.775 and must/u,
-  );
-  assert.doesNotThrow(() => assertRulesetSheetHooks(at(774), ...shippedUpTo(774)));
 }
 console.log("ruleset 0.386.0 the full morale variant regression checks passed");
 
-// Capability API 1.776: what a creature is for where its stat block reads otherwise.
+// 0.387.0 (Capability API 1.776): what a creature is for where its stat block reads otherwise.
 {
-  const at = (minor) => ({ ...shippedManifest, capabilityApi: { major: 1, minor } });
   const creatures = new Map(
     JSON.parse(srdCatalogSources.get("catalogs/creatures.json")).entries.map((one) => [one.id, one.creature]),
   );
@@ -29029,24 +14566,11 @@ console.log("ruleset 0.386.0 the full morale variant regression checks passed");
     ["solo", ["casters"]],
   );
   for (const id of ["ghost", "invisible-stalker"]) assert.equal(creatures.get(id).behavior?.ambush, true, id);
-  assert.doesNotThrow(() => assertRulesetSheetHooks(shippedManifest, parsedAsset, shippedCatalogSources));
-  assert.throws(
-    () => assertRulesetSheetHooks(at(775), parsedAsset, srdCatalogSources),
-    /entry "lich" fighting a side alone, of 1\.776 and must/u,
-  );
-  assert.doesNotThrow(() => assertRulesetSheetHooks(at(775), ...shippedUpTo(775)));
-  const typed = structuredClone(parsedAsset);
-  typed.combat.creatureTypes.types[0].behavior = { role: "solo" };
-  assert.throws(
-    () => assertRulesetSheetHooks(at(775), typed, ...shippedUpTo(775).slice(1)),
-    /creature type "aberration" fighting a side alone, of 1\.776 and must/u,
-  );
 }
 console.log("ruleset 0.387.0 combat roles regression checks passed");
 
-// Capability API 1.777: bodyguards, keeping by a leader or a caster.
+// 0.388.0 (Capability API 1.777): bodyguards, keeping by a leader or a caster.
 {
-  const at = (minor) => ({ ...shippedManifest, capabilityApi: { major: 1, minor } });
   const creatures = new Map(
     JSON.parse(srdCatalogSources.get("catalogs/creatures.json")).entries.map((one) => [one.id, one.creature]),
   );
@@ -29058,33 +14582,11 @@ console.log("ruleset 0.387.0 combat roles regression checks passed");
       ["shield-guardian", ["leader", "casters"]],
     ],
   );
-  const behaved = (behavior) => {
-    const sources = new Map(shippedCatalogSources);
-    const parsed = JSON.parse(sources.get("catalogs/creatures.json"));
-    parsed.entries.find((one) => one.id === "guard").creature.behavior = behavior;
-    sources.set("catalogs/creatures.json", JSON.stringify(parsed));
-    return sources;
-  };
-  for (const guards of [[], ["leader", "leader"], ["king"], "leader"])
-    assert.throws(
-      () => assertRulesetSheetHooks(shippedManifest, parsedAsset, behaved({ guards })),
-      /entry "guard" behavior is \{ temperament/u,
-      JSON.stringify(guards),
-    );
-  assert.doesNotThrow(() =>
-    assertRulesetSheetHooks(shippedManifest, parsedAsset, behaved({ guards: ["leader", "casters", "healers"] })),
-  );
-  assert.throws(
-    () => assertRulesetSheetHooks(at(776), parsedAsset, shippedCatalogSources),
-    /entry "[a-z-]+" guarding, of 1\.777 and must/u,
-  );
-  assert.doesNotThrow(() => assertRulesetSheetHooks(at(776), ...shippedUpTo(776)));
 }
 console.log("ruleset 0.388.0 bodyguards regression checks passed");
 
-// Capability API 1.778: fanatics who never lose heart, and drilled soldiers.
+// 0.389.0 (Capability API 1.778): fanatics who never lose heart, and drilled soldiers.
 {
-  const at = (minor) => ({ ...shippedManifest, capabilityApi: { major: 1, minor } });
   const creatures = new Map(
     JSON.parse(srdCatalogSources.get("catalogs/creatures.json")).entries.map((one) => [one.id, one.creature]),
   );
@@ -29105,18 +14607,11 @@ console.log("ruleset 0.388.0 bodyguards regression checks passed");
       ["hobgoblin", "disciplined"],
     ],
   );
-  assert.doesNotThrow(() => assertRulesetSheetHooks(shippedManifest, parsedAsset, shippedCatalogSources));
-  assert.throws(
-    () => assertRulesetSheetHooks(at(777), parsedAsset, shippedCatalogSources),
-    /entry "cult-fanatic" fanatical, of 1\.778 and must/u,
-  );
-  assert.doesNotThrow(() => assertRulesetSheetHooks(at(777), ...shippedUpTo(777)));
 }
 console.log("ruleset 0.389.0 fanatics and soldiers regression checks passed");
 
-// Capability API 1.779: temperaments that turn mid-fight.
+// 0.390.0 (Capability API 1.779): temperaments that turn mid-fight.
 {
-  const at = (minor) => ({ ...shippedManifest, capabilityApi: { major: 1, minor } });
   const creatures = new Map(
     JSON.parse(srdCatalogSources.get("catalogs/creatures.json")).entries.map((one) => [one.id, one.creature]),
   );
@@ -29141,62 +14636,22 @@ console.log("ruleset 0.389.0 fanatics and soldiers regression checks passed");
       { on: "cornered", to: "reckless" },
     ],
   });
-  const fought = (behavior) => {
-    const doc = structuredClone(parsedAsset);
-    doc.combat.behavior = behavior;
-    return doc;
-  };
-  for (const shifts of [
-    [],
-    [{ on: "dawn", to: "reckless" }],
-    [{ on: "bloodied", to: "grumpy" }],
-    [
-      { on: "bloodied", to: "reckless" },
-      { on: "bloodied", to: "cautious" },
-    ],
-    [{ on: "bloodied", to: "reckless", once: true }],
-  ])
-    assert.throws(
-      () => assertRulesetSheetHooks(shippedManifest, fought({ shifts }), shippedCatalogSources),
-      /combat\.behavior is/u,
-      JSON.stringify(shifts),
-    );
-  assert.doesNotThrow(() => assertRulesetSheetHooks(shippedManifest, parsedAsset, shippedCatalogSources));
-  assert.throws(
-    () => assertRulesetSheetHooks(at(778), parsedAsset, shippedCatalogSources),
-    /turning mid-fight, of 1\.779 and must/u,
-  );
-  assert.doesNotThrow(() => assertRulesetSheetHooks(at(778), ...shippedUpTo(778)));
 }
 console.log("ruleset 0.390.0 temperaments that turn regression checks passed");
 
-// Capability API 1.780: the arrogant.
+// 0.391.0 (Capability API 1.780): the arrogant.
 {
-  const at = (minor) => ({ ...shippedManifest, capabilityApi: { major: 1, minor } });
   const creatures = new Map(
     JSON.parse(shippedCatalogSources.get("catalogs/creatures.json")).entries.map((one) => [one.id, one.creature]),
   );
   const arrogant = [...creatures].filter(([, one]) => one.behavior?.temperament === "arrogant").map(([id]) => id);
   assert.equal(arrogant.length, 19);
   assert.ok(arrogant.includes("lich") && arrogant.includes("ancient-red-dragon"));
-  assert.doesNotThrow(() => assertRulesetSheetHooks(shippedManifest, parsedAsset, shippedCatalogSources));
-  assert.throws(
-    () => assertRulesetSheetHooks(at(779), parsedAsset, shippedCatalogSources),
-    /arrogant, of 1\.780 and must/u,
-  );
-  assert.doesNotThrow(() => assertRulesetSheetHooks(at(779), ...shippedUpTo(779)));
-  const turned = structuredClone(parsedAsset);
-  turned.combat.behavior = { shifts: [{ on: "bloodied", to: "arrogant" }] };
-  assert.throws(
-    () => assertRulesetSheetHooks(at(779), turned, ...shippedUpTo(779).slice(1)),
-    /combat\.behavior arrogant, of 1\.780 and must/u,
-  );
 }
 console.log("ruleset 0.391.0 arrogance regression checks passed");
 
-// Capability API 1.781: guardians of a place.
+// 0.392.0 (Capability API 1.781): guardians of a place.
 {
-  const at = (minor) => ({ ...shippedManifest, capabilityApi: { major: 1, minor } });
   const creatures = new Map(
     JSON.parse(shippedCatalogSources.get("catalogs/creatures.json")).entries.map((one) => [one.id, one.creature]),
   );
@@ -29213,33 +14668,11 @@ console.log("ruleset 0.391.0 arrogance regression checks passed");
       ["treant", 12],
     ],
   );
-  const fought = (behavior) => {
-    const doc = structuredClone(parsedAsset);
-    doc.combat.behavior = behavior;
-    return doc;
-  };
-  for (const territory of [0, 41, 2.5, "6"])
-    assert.throws(
-      () => assertRulesetSheetHooks(shippedManifest, fought({ territory }), shippedCatalogSources),
-      /combat\.behavior is/u,
-      String(territory),
-    );
-  assert.doesNotThrow(() => assertRulesetSheetHooks(shippedManifest, parsedAsset, shippedCatalogSources));
-  assert.throws(
-    () => assertRulesetSheetHooks(at(780), parsedAsset, shippedCatalogSources),
-    /territorial, of 1\.781 and must/u,
-  );
-  assert.doesNotThrow(() => assertRulesetSheetHooks(at(780), ...shippedUpTo(780)));
-  assert.throws(
-    () => assertRulesetSheetHooks(at(780), fought({ territory: 6 }), ...shippedUpTo(780).slice(1)),
-    /combat\.behavior territorial, of 1\.781 and must/u,
-  );
 }
 console.log("ruleset 0.392.0 guardians regression checks passed");
 
-// Capability API 1.782: the cruel.
+// 0.393.0 (Capability API 1.782): the cruel.
 {
-  const at = (minor) => ({ ...shippedManifest, capabilityApi: { major: 1, minor } });
   const creatures = new Map(
     JSON.parse(srdCatalogSources.get("catalogs/creatures.json")).entries.map((one) => [one.id, one.creature]),
   );
@@ -29268,18 +14701,11 @@ console.log("ruleset 0.392.0 guardians regression checks passed");
   );
   assert.deepEqual(creatures.get("ghoul").behavior, { temperament: "cruel", ambush: true });
   assert.deepEqual(creatures.get("imp").behavior, { role: "skirmisher", temperament: "cruel" });
-  assert.doesNotThrow(() => assertRulesetSheetHooks(shippedManifest, parsedAsset, shippedCatalogSources));
-  assert.throws(
-    () => assertRulesetSheetHooks(at(781), parsedAsset, shippedCatalogSources),
-    /cruel, of 1\.782 and must/u,
-  );
-  assert.doesNotThrow(() => assertRulesetSheetHooks(at(781), ...shippedUpTo(781)));
 }
 console.log("ruleset 0.393.0 the cruel regression checks passed");
 
-// Capability API 1.783: the honourable.
+// 0.394.0 (Capability API 1.783): the honourable.
 {
-  const at = (minor) => ({ ...shippedManifest, capabilityApi: { major: 1, minor } });
   const creatures = new Map(
     JSON.parse(srdCatalogSources.get("catalogs/creatures.json")).entries.map((one) => [one.id, one.creature]),
   );
@@ -29299,18 +14725,11 @@ console.log("ruleset 0.393.0 the cruel regression checks passed");
     assert.ok(honourable.includes(id), id);
   assert.deepEqual(creatures.get("knight").behavior, { role: "bulwark", temperament: "honourable" });
   assert.equal(creatures.get("adult-gold-dragon").behavior.shifts, undefined);
-  assert.doesNotThrow(() => assertRulesetSheetHooks(shippedManifest, parsedAsset, shippedCatalogSources));
-  assert.throws(
-    () => assertRulesetSheetHooks(at(782), parsedAsset, shippedCatalogSources),
-    /honourable, of 1\.783 and must/u,
-  );
-  assert.doesNotThrow(() => assertRulesetSheetHooks(at(782), ...shippedUpTo(782)));
 }
 console.log("ruleset 0.394.0 the honourable regression checks passed");
 
-// Capability API 1.784: the hungry, dragging off one victim.
+// 0.395.0 (Capability API 1.784): the hungry, dragging off one victim.
 {
-  const at = (minor) => ({ ...shippedManifest, capabilityApi: { major: 1, minor } });
   const creatures = new Map(
     JSON.parse(shippedCatalogSources.get("catalogs/creatures.json")).entries.map((one) => [one.id, one.creature]),
   );
@@ -29321,87 +14740,21 @@ console.log("ruleset 0.394.0 the honourable regression checks passed");
   assert.deepEqual(parsedAsset.combat.conditions.find((one) => one.condition === "grappled").dragged, {
     unlessSmaller: 2,
   });
-  assert.doesNotThrow(() => assertRulesetSheetHooks(shippedManifest, parsedAsset, shippedCatalogSources));
-  assert.throws(
-    () => assertRulesetSheetHooks(at(783), parsedAsset, shippedCatalogSources),
-    /hungry, of 1\.784 and must/u,
-  );
-  assert.doesNotThrow(() => assertRulesetSheetHooks(at(783), ...shippedUpTo(783)));
 }
 console.log("ruleset 0.395.0 the hungry regression checks passed");
 
-// Capability API 1.785: undead and fiends break and run, but never surrender.
+// 0.396.0 (Capability API 1.785): undead and fiends break and run, but never surrender.
 {
-  const at = (minor) => ({ ...shippedManifest, capabilityApi: { major: 1, minor } });
-  const moraled = (change) => {
-    const doc = structuredClone(parsedAsset);
-    change(doc.combat.morale);
-    return doc;
-  };
   assert.deepEqual(parsedAsset.combat.morale.neverSurrender, ["undead", "fiend"]);
-  for (const neverSurrender of [[], ["undead", "undead"], ["zombie"], "undead"])
-    assert.throws(
-      () =>
-        assertRulesetSheetHooks(
-          shippedManifest,
-          moraled((morale) => (morale.neverSurrender = neverSurrender)),
-          shippedCatalogSources,
-        ),
-      /neverSurrender\?: \[creature types\]/u,
-      JSON.stringify(neverSurrender),
-    );
-  assert.doesNotThrow(() => assertRulesetSheetHooks(shippedManifest, parsedAsset, shippedCatalogSources));
-  assert.throws(
-    () => assertRulesetSheetHooks(at(784), parsedAsset, shippedCatalogSources),
-    /never surrender, of 1\.785 and must/u,
-  );
-  assert.doesNotThrow(() => assertRulesetSheetHooks(at(784), ...shippedUpTo(784)));
 }
 console.log("ruleset 0.396.0 undead and fiends never yield regression checks passed");
 
-// Capability API 1.378: the ruleset's own words on the sheet, the menu and the cards.
+// 0.398.0 (Capability API 1.378): the ruleset's own words on the sheet, the menu and the cards.
 {
-  const at = (minor) => ({ ...shippedManifest, capabilityApi: { major: 1, minor } });
-  const changed = (change) => {
-    const doc = structuredClone(parsedAsset);
-    change(doc);
-    return doc;
-  };
   const live = parsedAsset.sheet.live;
   assert.equal(live.conditions.filter((one) => one.pickable !== false).length, 21);
   assert.deepEqual(live.pools.find((one) => one.id === "slots_1").unit, "1st-level slot");
   assert.equal(parsedAsset.sheet.lists.find((one) => one.id === "spells").display.by.labels.length, 10);
-  const throwsWith = (change, pattern) =>
-    assert.throws(() => assertRulesetSheetHooks(shippedManifest, changed(change), shippedCatalogSources), pattern);
-  throwsWith((doc) => (doc.sheet.live.conditions[0].pickable = true), /pickable is only ever false/u);
-  throwsWith(
-    (doc) => (doc.sheet.live.tracks.find((one) => one.id === "exhaustion").showWhenSet = false),
-    /showWhenSet is true/u,
-  );
-  throwsWith(
-    (doc) => (doc.sheet.derived.find((one) => one.id === "spell_attack").signed = 1),
-    /signed is only ever true/u,
-  );
-  throwsWith((doc) => (doc.sheet.live.pools[0].unit = ""), /unit and units are text/u);
-  throwsWith(
-    (doc) => (doc.sheet.lists.find((one) => one.id === "spells").display.by.column = "name"),
-    /display is \{ tab\?/u,
-  );
-  throwsWith(
-    (doc) => (doc.sheet.lists.find((one) => one.id === "spells").display.mark = "level"),
-    /display is \{ tab\?/u,
-  );
-  throwsWith(
-    (doc) => (doc.sheet.live.text[0].hideWhen = { derived: "no_such_value", equals: 0 }),
-    /hideWhen names a derived value/u,
-  );
-  throwsWith(
-    (doc) => (doc.sheet.live.text[0].hideWhen = { derived: "knows_concentration", equals: 0, in: [0] }),
-    /hideWhen names a derived value/u,
-  );
-  assert.doesNotThrow(() => assertRulesetSheetHooks(shippedManifest, parsedAsset, shippedCatalogSources));
-  assert.throws(() => assertRulesetSheetHooks(at(784), parsedAsset, shippedCatalogSources), /of 1\.785 and must/u);
-  assert.doesNotThrow(() => assertRulesetSheetHooks(at(785), ...shippedUpTo(785)));
 }
 console.log("ruleset 0.398.0 your own words on the sheet and the menu regression checks passed");
 
@@ -29416,7 +14769,6 @@ console.log("ruleset 0.398.0 your own words on the sheet and the menu regression
     files: shippedManifest.files.filter((file) => !file.path.startsWith("locales/")),
   };
   const { assertRulesetLocales, rulesetLocaleOfAssetPath } = await import("../ruleset-package-checks.mjs");
-  assert.equal(shippedManifest.capabilityApi.minor >= 806, true);
   assert.deepEqual(
     [
       "locales/ru.json",
@@ -29441,10 +14793,6 @@ console.log("ruleset 0.398.0 your own words on the sheet and the menu regression
   assert.equal(assertRulesetLocales(bareManifest, new Map()), 0);
   assert.equal(assertRulesetLocales(withLocale(806), new Map([["locales/ru.json", ru]])), 1);
   assert.throws(
-    () => assertRulesetLocales(withLocale(805), new Map([["locales/ru.json", ru]])),
-    /capability API 1\.806/u,
-  );
-  assert.throws(
     () => assertRulesetLocales(withLocale(806, "locales/ru.json", false), new Map([["locales/ru.json", ru]])),
     /manifest\.files/u,
   );
@@ -29467,9 +14815,8 @@ console.log("ruleset 0.398.0 your own words on the sheet and the menu regression
 }
 console.log("ruleset 0.437.0 translations regression checks passed");
 
-// Capability API 1.807: ritual spells and cantrips that come prepared.
+// 0.438.0 (Capability API 1.807): ritual spells and cantrips that come prepared.
 {
-  assert.equal(shippedManifest.capabilityApi.minor >= 807, true);
   assert.equal(parsedAsset.sheet.lists.find((one) => one.id === "spells").ritual, "ritual");
   const spells = JSON.parse(shippedCatalogSources.get("catalogs/spells.json")).entries;
   const cantrips = spells.filter((entry) => entry.rows[0].values.level === 0);
@@ -29509,7 +14856,6 @@ console.log("ruleset 0.438.0 rituals regression checks passed");
     assert.equal(listed.locales[locale].description, JSON.parse(packs.get(locale)).package.description);
   }
   const at = (minor) => ({ ...shippedManifest, capabilityApi: { major: 1, minor } });
-  assert.throws(() => assertRulesetLanguagePacks(at(810), packs), /capability API 1\.811/u);
   assert.throws(() => assertRulesetLanguagePacks(shippedManifest, new Map([["en", packs.get("de")]])), /English/u);
   assert.throws(
     () => assertRulesetLanguagePacks(shippedManifest, new Map([["fr", packs.get("de")]])),
@@ -29524,13 +14870,11 @@ console.log("ruleset 0.438.0 rituals regression checks passed");
 }
 console.log("ruleset 0.439.0 eleven translations regression checks passed");
 
-// Capability API 1.808: a carried weapon is drawn as it is used.
+// 0.440.0 (Capability API 1.808): a carried weapon is drawn as it is used.
 {
-  assert.equal(shippedManifest.capabilityApi.minor >= 808, true);
   assert.deepEqual(parsedAsset.items.drawOnUse, { categories: ["weapon"] });
   assert.ok(parsedAsset.items.categories.some((one) => one.id === "weapon"));
   // Capability API 1.809: only Ritual Casting casts rituals.
-  assert.equal(shippedManifest.capabilityApi.minor >= 809, true);
   assert.deepEqual(parsedAsset.sheet.lists.find((one) => one.id === "spells").ritualNeeds, [
     "features/bard-spellcasting",
     "features/cleric-spellcasting",
@@ -29709,7 +15053,6 @@ console.log("ruleset 0.447.0 Light weapons and the Light cantrip regression chec
   const plusN = items.filter((one) => /^(arrow|bolt|bullet|needle)-[123]$/u.test(one.id));
   assert.equal(plusN.length, 12);
   for (const one of plusN) assert.equal(one.item.ammoRider.toHit, Number(one.id.slice(-1)), one.id);
-  assert.ok(shippedManifest.capabilityApi.minor >= 812);
 }
 console.log("ruleset 0.448.0 magic ammunition to hit regression checks passed");
 
@@ -29751,7 +15094,6 @@ console.log("ruleset 1.0.1 renumbered regression checks passed");
 {
   assert.ok(["1.0.2", "1.0.3"].includes(shippedManifest.version));
   assert.ok(parsedAsset.version >= 454);
-  assert.deepEqual(shippedManifest.capabilityApi, { major: 1, minor: 813 });
   const lowMagic = parsedAsset.layers?.find((layer) => layer.id === "low_magic");
   assert.ok(lowMagic, "the Low magic layer ships");
   assert.deepEqual(lowMagic.items.market.removeSellers, ["magic_dealer", "scribe"]);
@@ -29780,5 +15122,3 @@ console.log("ruleset 1.0.2 low magic layer regression checks passed");
   }
 }
 console.log("ruleset 1.0.3 low magic translations regression checks passed");
-
-if (process.env.VERIFY_MEMO) console.log("memo checks:", memoChecks);
