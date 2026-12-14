@@ -15,6 +15,7 @@ async function main() {
     `${source}/maintenance/tidy-sections.ts`
   );
   const { projectLtmDraftMutationGroup } = await import(`${source}/drafts/draft-projector.ts`);
+  const { absorbsSource, sourceContribution } = await import(`${source}/persistence/section-contributions.ts`);
   const { LongTermMemoryDraftStore } = await import(`${source}/drafts/draft-store.ts`);
   const {
     LTM_TIDY_APPLY_MAX_NOTES,
@@ -756,6 +757,36 @@ async function main() {
       });
       const ivyAfter = (await people.getNote(ivy.id))!;
       assert.deepEqual(ivyAfter.sections, { identity: ivy.sections.identity }, "the kept section is unchanged");
+
+      // When a removal-only cleanup writes a kept section to hold the removed pieces, that section's own pieces are
+      // absorbed too, so neither comes back from its chat piece.
+      const wrenText = { text: "Wren is a pilot.", updatedAt: timestamp };
+      const pieceP = { sourceNoteId: "source_000000b1", sourceHash: hashOf("e") };
+      const pieceQ = { sourceNoteId: "source_000000b2", sourceHash: hashOf("f") };
+      const wrenNote = await people.createNote(
+        note("character", "Wren", "Wren is a pilot.", chatA, { id: "char_0000a004" }),
+      );
+      // Extraction writes source-owned sections through projectNote; createNote would make them manual.
+      await people.projectNote(wrenNote.id, "character", () => ({
+        ...wrenNote,
+        sections: {
+          identity: { ...wrenText, contributions: [sourceContribution(wrenText, pieceP)] },
+          facts: { ...wrenText, contributions: [sourceContribution(wrenText, pieceQ)] },
+        },
+      }));
+      const wren = (await people.getNote(wrenNote.id))!;
+      await applyLtmSectionTidy({
+        root,
+        storage: people,
+        noteId: wren.id,
+        revision: sectionTidyRevision(wren),
+        sections: { identity: "Wren is a pilot." },
+        rebuild: tidyRebuild,
+      });
+      const wrenAfter = (await people.getNote(wren.id))!;
+      assert.deepEqual(Object.keys(wrenAfter.sections), ["identity"]);
+      assert.ok(absorbsSource(wrenAfter, pieceQ), "the removed section's piece is absorbed");
+      assert.ok(absorbsSource(wrenAfter, pieceP), "the kept section's own piece is absorbed with it");
 
       // Only a character memory can be tidied, and an unusable reply is an error that writes nothing.
       const place = await people.createNote(note("world", "Harbor", "A harbor."));

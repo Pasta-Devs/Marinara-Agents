@@ -248,12 +248,9 @@ export async function applyLtmSectionTidy(options: {
     const changed = kept.filter(
       (key) => !note.sections[key] || !sameSectionText(note.sections[key]!.text, options.sections[key]!),
     );
-    // A rewrite absorbs every piece the memory held. A cleanup that only removes sections absorbs the removed
-    // sections' pieces, so the kept sections stay as they were.
-    const absorbedFrom = changed.length ? Object.keys(note.sections) : removedSectionKeys;
-    const absorbed = [
+    const piecesOf = (keys: string[]) => [
       ...new Set(
-        absorbedFrom.flatMap((key) => {
+        keys.flatMap((key) => {
           const section = note.sections[key]!;
           return [
             ...absorbedPieces({ sections: { [key]: section } }),
@@ -266,6 +263,15 @@ export async function applyLtmSectionTidy(options: {
         }),
       ),
     ];
+    // A rewrite absorbs every piece the memory held. A cleanup that only removes sections absorbs the removed
+    // sections' pieces into as few kept sections as the list needs (at most 100 each, the evidence cap); writing a
+    // kept section turns it manual, so that host's own pieces join the list too.
+    let hosts = changed;
+    let absorbed = piecesOf(changed.length ? Object.keys(note.sections) : removedSectionKeys);
+    while (!changed.length && hosts.length < kept.length && absorbed.length > hosts.length * MAX_EVIDENCE) {
+      hosts = kept.slice(0, hosts.length + 1);
+      absorbed = piecesOf([...removedSectionKeys, ...hosts]);
+    }
     // A pending suggestion from an absorbed piece would be skipped as already held, and one that adds to a removed
     // section would be invalidated, so either way its facts would be lost before anyone reviewed them.
     const absorbedSet = new Set(absorbed);
@@ -289,9 +295,6 @@ export async function applyLtmSectionTidy(options: {
         409,
         "ltm_section_tidy_pending_review",
       );
-    // The absorbed list lives on manual sections, at most 100 per section (the evidence cap). A removal-only cleanup
-    // uses as few kept sections as the list needs.
-    const hosts = changed.length ? changed : kept.slice(0, Math.ceil(absorbed.length / MAX_EVIDENCE));
     if (absorbed.length > hosts.length * MAX_EVIDENCE)
       throw new LtmServiceError(
         "This memory is built from too many imported pieces to tidy in one pass",
