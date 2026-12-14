@@ -1,6 +1,6 @@
 # Long-Term Memory changelog
 
-## Unreleased
+## 1.6.26 — 2026-12-14
 
 - After you review an import's drafts, Sources no longer brings back the finished import panel or its Open Review button.
 - Tidy with AI now checks only the chat the Vault is filtered to, and each suggestion shows where its memories are available.

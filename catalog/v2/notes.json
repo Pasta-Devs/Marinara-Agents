@@ -120,6 +120,12 @@
     "conversation-calls": {
       "versions": [
         {
+          "version": "1.1.12",
+          "date": "2026-12-14",
+          "notes": "- A call now answers with the model you picked for the chat in the model selector, as the chat's replies do. Before, a call used the model saved on that Model, so a pick you had not starred was ignored: an audio model picked for Provider Native audio input failed with \"cannot receive provider-native audio input\". (Pasta-Devs/Marinara-Engine#10793)",
+          "highlight": false
+        },
+        {
           "version": "1.1.11",
           "date": "2026-12-01",
           "notes": "- Important: please install this update before your next Marinara Engine update. That Engine update hands packages each persona in the same card format as characters, and older Calls versions would read a persona's appearance, backstory, About Me and avatar there as blank in calls, call prompts and persona videos. Calls now reads personas in both formats. Your personas and chats stay as they are. (#2554)",
@@ -452,6 +458,12 @@
     "long-term-memory": {
       "versions": [
         {
+          "version": "1.6.26",
+          "date": "2026-12-14",
+          "notes": "- After you review an import's drafts, Sources no longer brings back the finished import panel or its Open Review button.\n- Tidy with AI now checks only the chat the Vault is filtered to, and each suggestion shows where its memories are available.\n- A chat's Long-Term Memory panel has a new \"Save new memories to\" choice, so several chats can share the memories they make.\n- Importing a long chat repeats fewer details in a character's memory, because each part of the import now sees what is already saved.\n- Character memories now file details under a standard set of section names instead of near-duplicates such as \"trait\" and \"traits\".\n- A character memory has a new \"Tidy sections\" action that rewrites repeated details into one place and lists contradictions for you to settle.",
+          "highlight": false
+        },
+        {
           "version": "1.6.25",
           "date": "2026-12-12",
           "notes": "- List, Graph, Timeline, Select and the filter buttons now use the same text size as the buttons beside them, not the larger page text.\n- The bars pinned over the Sources lists no longer let the rows show through them.\n- Keyword, place and subject chips are shorter, and the \"Reset to defaults\" line in Memory Settings no longer has extra space above and below it. Both keep their full-size tap areas.\n- On a phone, the memory count in the bottom bar now sits on the Memories icon's top-right corner instead of over the icon, and shows 999+ above 999.",
@@ -563,12 +575,6 @@
           "version": "1.6.7",
           "date": "2026-11-20",
           "notes": "- Chat summaries get a story date when they say which messages they cover, and Conversation day and week summaries get their own days. Find story dates dates the ones imported before.",
-          "highlight": false
-        },
-        {
-          "version": "1.6.6",
-          "date": "2026-11-20",
-          "notes": "- The Vault and Sources open and respond quickly with a very large character library (tens of thousands of cards) instead of freezing for minutes.",
           "highlight": false
         }
       ]

@@ -365,7 +365,7 @@
         },
         "id": "conversation-calls",
         "name": "Calls",
-        "version": "1.1.11",
+        "version": "1.1.12",
         "description": "Adds live audio and video calls with Conversation characters. Add as both a Command and an Agent in Chat Settings → Agents → Commands/Calls for Conversation mode.",
         "engine": {
           "min": "2.5.2",
@@ -395,8 +395,8 @@
           },
           {
             "path": "server.mjs",
-            "sha256": "fa8028ca83ee081cf44b4b924b90a3397dc18d64f8e91f6b9048069d2d9eedf0",
-            "bytes": 393144
+            "sha256": "15aa61ee63ddc278545279d501547c300578a61124e464c0985d40123cff5974",
+            "bytes": 394275
           },
           {
             "path": "client.js",
@@ -419,9 +419,9 @@
       "category": "misc",
       "iconUrl": "https://raw.githubusercontent.com/Pasta-Devs/Marinara-Agents/main/artwork/agent-covers/conversation-calls.png",
       "artifact": {
-        "url": "https://raw.githubusercontent.com/Pasta-Devs/Marinara-Agents/main/artifacts/conversation-calls-1.1.11.zip",
-        "sha256": "ae3be862031aa7f4c2d300f5af679b415939e60e95f5957f602ee3fadc3a5b1b",
-        "bytes": 564488
+        "url": "https://raw.githubusercontent.com/Pasta-Devs/Marinara-Agents/main/artifacts/conversation-calls-1.1.12.zip",
+        "sha256": "64060276892547b3103ae6fc2c76474668ca41fa0515b913ed5e2041fa6cab90",
+        "bytes": 565619
       },
       "documentationUrl": "https://github.com/Pasta-Devs/Marinara-Agents#conversation-calls"
     },
@@ -2761,7 +2761,7 @@
         },
         "id": "long-term-memory",
         "name": "Long-Term Memory",
-        "version": "1.6.25",
+        "version": "1.6.26",
         "description": "Remembers important things from your chats, characters, and lorebooks, and brings them back when they matter. Enable it per chat from Chat Settings → Agents → Long-Term Memory. In Roleplay and Game, you can also add it from Chat Settings → Agents → Misc Agents.",
         "engine": {
           "min": "2.5.2",
@@ -2828,13 +2828,13 @@
           },
           {
             "path": "server.mjs",
-            "sha256": "8d69627438d21d07e2d347c983d9368199c111f7d477d43bbbfce8547734f4f6",
-            "bytes": 609140
+            "sha256": "2a0985167bb721cf5b58474e554a76eaaa744ce899bf4ff4b6c6b1b2e816d233",
+            "bytes": 619680
           },
           {
             "path": "client.js",
-            "sha256": "8d6c736b585deb0c0f5f26ad26b6e6fcf18a8c9e1788d4391a9e532ca615c728",
-            "bytes": 1193140
+            "sha256": "53633aeb4af5af975da96a0b76eaa85210eb14f5dc8d07dc0174c14e62842a07",
+            "bytes": 1213754
           },
           {
             "path": "assets/onboarding/activity-log-small.webp",
@@ -2990,9 +2990,9 @@
       "category": "misc",
       "iconUrl": "https://raw.githubusercontent.com/Pasta-Devs/Marinara-Agents/main/artwork/agent-covers/long-term-memory.png",
       "artifact": {
-        "url": "https://raw.githubusercontent.com/Pasta-Devs/Marinara-Agents/main/artifacts/long-term-memory-1.6.25.zip",
-        "sha256": "d6967251f77e1395764d7aae22922aab486117d28ca57f17ecd800f446b6e53e",
-        "bytes": 3689520
+        "url": "https://raw.githubusercontent.com/Pasta-Devs/Marinara-Agents/main/artifacts/long-term-memory-1.6.26.zip",
+        "sha256": "7826fa55ed01f3306514121d963b62f1852ccffe93dc7b6f2e53e14fac2ad7f5",
+        "bytes": 3720674
       },
       "documentationUrl": "https://github.com/Pasta-Devs/Marinara-Agents#long-term-memory"
     },

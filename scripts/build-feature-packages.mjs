@@ -226,6 +226,7 @@ const conversationCallsOwnedSourcePaths = [
   "packages/server/src/routes/conversation-calls.routes.ts",
   "packages/server/src/services/conversation/call-character-videos.service.ts",
   "packages/server/src/services/conversation/call-command.ts",
+  "packages/server/src/services/conversation/call-model-pick.ts",
   "packages/server/src/services/conversation/call-transcription.ts",
   "packages/server/src/services/conversation/call-upload.ts",
   // Replaces the vendored host shim, which rang nothing when registered as the [call] service.
@@ -609,7 +610,7 @@ const features = [
   },
   {
     id: "long-term-memory",
-    version: "1.6.25",
+    version: "1.6.26",
     // ponytail: Engine 2.5.2 is the newest release and predates Capability API 1.820, so a version cannot tell an Engine
     // with it from one without; the capabilityApi declaration is what makes an older Engine refuse this package. Raise
     // minEngineVersion to the first Engine release that carries 1.820 once it exists.
@@ -770,7 +771,7 @@ const features = [
   {
     id: "conversation-calls",
     name: "Calls",
-    version: "1.1.11",
+    version: "1.1.12",
     minEngineVersion: HOST_CHARACTERS_BUILT_AGAINST.engineVersion,
     capabilityApi: HOST_CHARACTERS_CAPABILITY_API,
     builtAgainst: HOST_CHARACTERS_BUILT_AGAINST,
