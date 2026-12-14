@@ -1,4 +1,3 @@
-import { createHash } from "node:crypto";
 import { z } from "zod";
 import {
   ltmSectionKeySchema,
@@ -13,7 +12,7 @@ import {
   LTM_CHARACTER_SECTION_KEYS,
   standardLtmCharacterSectionKey,
 } from "../../../../../shared/src/features/agents/long-term-memory/constants.js";
-import { stableStringify } from "../recall/chunking.js";
+import { stableJsonHash } from "../recall/chunking.js";
 import { logger, type PackageLanguageModel } from "../package-runtime.js";
 import { LongTermMemoryDraftStore } from "../drafts/draft-store.js";
 import type { LongTermMemoryStorage } from "../persistence/storage.js";
@@ -55,7 +54,7 @@ const STANDARD_KEYS = new Set<string>(LTM_CHARACTER_SECTION_KEYS);
 
 /** The state of a memory a preview read, so apply can tell whether it changed since. */
 export function sectionTidyRevision(note: LtmNote) {
-  return createHash("sha256").update(stableStringify(note)).digest("hex");
+  return stableJsonHash(note);
 }
 
 function sectionTexts(note: LtmNote) {
