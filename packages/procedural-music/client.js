@@ -369,6 +369,12 @@ PM.Synth = {
     return this.ctx.resume().catch(() => {});
   },
 
+  /** Ask for sound now, and keep a gesture listener bound in case the browser waits for the next tap. */
+  wake() {
+    this.resume();
+    if (this.ctx && this.ctx.state !== "running") this.bindUnlock();
+  },
+
   stepSeconds() {
     return 60 / this.intent.tempo / 2;
   },
@@ -376,7 +382,7 @@ PM.Synth = {
   start() {
     this.ensureGraph();
     if (!this.ctx) return;
-    this.resume();
+    this.wake();
     if (this.running) return;
     this.running = true;
     this.step = 0;
@@ -558,7 +564,7 @@ PM.Synth = {
       this.bar = 0;
       this.step = 0;
     }
-    this.resume();
+    this.wake();
   },
 
   /** Music DJ's intent, partial or complete. "stop"/"pause"/"none" ends the music. */

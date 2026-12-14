@@ -309,6 +309,31 @@ test("an interrupted context resumes on the next tap, and a closed one is left a
   assert.equal(resumed, false, "a closed context is not resumed");
 });
 
+test("music played again after stop() waits for the next tap", async () => {
+  const page = fakePage();
+  const { PM: pm } = load(page.globals);
+  pm.Synth.play({ mood: "calm" });
+  const ctx = pm.Synth.ctx;
+  page.dispatch("pointerup", true);
+  await settle();
+  assert.equal(page.listenerCount(), 0);
+
+  pm.Synth.stop();
+  await ctx.suspend();
+  pm.Synth.play({ mood: "romance" });
+  await settle();
+  assert.equal(ctx.state, "suspended", "the browser refuses a resume without a gesture");
+  assert.ok(page.listenerCount() > 0, "a gesture listener is bound again");
+  page.dispatch("click", true);
+  await settle();
+  assert.equal(ctx.state, "running");
+  assert.equal(page.listenerCount(), 0, "the new listeners detach like the first ones");
+
+  pm.Synth.setActive(true, "chat-1");
+  pm.Synth.setActive(true, "chat-2");
+  assert.equal(page.listenerCount(), 0, "a running context binds no listeners");
+});
+
 test("a stalled scheduler does not schedule notes in the past", () => {
   const page = fakePage();
   const { PM: pm } = load(page.globals);
