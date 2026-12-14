@@ -1,4 +1,4 @@
-// Otome Hearth's long-term recall (0.19.0, S/memory/recall-index.ts, S/story/canon.ts recallText): each chapter's
+// Otome Hearth's long-term recall (S/memory/recall-index.ts, S/story/canon.ts recallText): each chapter's
 // original summary is indexed by meaning in the background (pieces of about 180 words, best piece scores, the Engine's
 // caps per embed call, a fingerprint per summary and the model's spaceId), when a story opens, after memory upkeep and
 // when the Memory recall embeddings change (checked on save). A main chapter's plan chooses up to three earlier chapters
@@ -10,7 +10,7 @@
 // they may be known; a deleted one never comes back, and nothing is embedded when nothing is left out. P17 and the group
 // chat's take them apart, after their cached part, which stays the same through a conversation; a query's vectors are
 // waited for 1.5 s at most; a reader of the newest memory alone embeds nothing.
-// 2026-12-02 (#2571, 0.53.0): the recalled chapters count inside the story's part of the run's memory size (three
+// 2026-12-02 (#2571): the recalled chapters count inside the story's part of the run's memory size (three
 // quarters of it): a plan keeps each only while the timeline it sends plus those kept stays within it, closest first,
 // and its scenes send exactly what it kept. The recall pool's room is the size's other quarter (5k at the default, where
 // it was 5k and 1k of leeway), and every small memory's title says where it falls ("[After chapter 1] …"); a chapter

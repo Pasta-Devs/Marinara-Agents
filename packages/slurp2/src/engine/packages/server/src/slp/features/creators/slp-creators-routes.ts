@@ -204,7 +204,7 @@ export async function slpCreatorsRoutes(app: FastifyInstance, deps: SlpRouteDeps
     const character = await characters.getById(source.entityId);
     if (!character) return reply.code(404).send({ error: "Linked Engine character not found." });
     const scheduleSettings = await noodle.getSettings();
-    // The player pressed it: the AI budget's connection applies, never its mode or caps (0.3.6).
+    // The player pressed it: the AI budget's connection applies, never its mode or caps.
     const connection = await resolveSlurpTextConnection(
       connections,
       scheduleSettings.modelBudget.connectionId ?? scheduleSettings.generationConnectionId,

@@ -1,4 +1,4 @@
-// Otome Forge: Date Night's rules for the one stylesheet (theme/styles.ts lists DATE_NIGHT_RULES with the others)
+// Otome Hearth: Date Night's rules for the one stylesheet (theme/styles.ts lists DATE_NIGHT_RULES with the others)
 // Scoped under `.of-root`, on the look's tokens. Places wear their scene's mood gradient (`.of-mood`, READER_RULES),
 // so the screen needs no image; a place the story painted wears its picture over it. The cards are `.of-date-place`,
 // apart from `.of-place` (the reader's painted backdrop layer). Layout is one column at phone width (390 px): two place cards a row, the two looks

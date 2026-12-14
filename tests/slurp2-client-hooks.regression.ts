@@ -227,7 +227,7 @@ const EXPORTED_BEFORE = [
   "useSetSlurpImprovementJobState",
   "useSetSlurpThreadNotes",
   "useSetSlurpWalletCoinsForDevelopment",
-  // useSlurpAdPool was removed in 0.3.9 with its only caller, so it is no longer a snapshot export.
+  // useSlurpAdPool was removed with its only caller, so it is no longer a snapshot export.
   "useSlurpAdLorebooks",
   "useSlurpAdState",
   "useSlurpAmbientProfiles",
@@ -360,7 +360,7 @@ const callsBefore = readFileSync(join(import.meta.dirname, "fixtures/slurp2-clie
   .filter(Boolean);
 const mapStagingCall = (call: string) => call.replace("/slurp2/noodler/", "/slurp2/slurp/");
 const addedCalls = [
-  // World clock (docs/WORLD-CLOCK.md), 0.4.20
+  // World clock (docs/WORLD-CLOCK.md)
   "get /slurp2/world/clock",
   "post /slurp2/world/clock/skip",
   "post /slurp2/world/clock/checkpoints",
@@ -528,7 +528,7 @@ const addedCalls = [
   "get /long-term-memory/settings",
 ];
 const removedCalls = [
-  // The staging ads-pool GET went with the removed useSlurpAdPool hook (0.3.9).
+  // The staging ads-pool GET went with the removed useSlurpAdPool hook.
   "get /slurp2/slurp/ads/pool",
   "post /slurp2/slurp/posts/${encodeURIComponent(id)}/restore",
   "patch /slurp2/accounts/${encodeURIComponent(accountId)}/settings",
@@ -583,18 +583,19 @@ const counts = Object.fromEntries(
 assert.deepEqual(
   counts,
   {
-    // 0.3.27 "Suggest page style": one mutation, its two error states, and the strategy save now
+    // "Suggest page style": one mutation, its two error states, and the strategy save now
     // refreshes the list when settled (a refused apply also means the list is stale).
-    // 0.3.63: +1 (useStartSlurpSexting buys a sexting session).
-    // 0.4.12: Live v3 hooks: +4 useMutation, +7 useQuery, +3 setQueryData (a tip, a beat or a private block returns the fresh show).
+    // +1 (useStartSlurpSexting buys a sexting session).
+    // Live v3 hooks: +4 useMutation, +7 useQuery, +3 setQueryData (a tip, a beat or a private block
+    // returns the fresh show).
     useMutation: 238,
-    // 0.3.28: +2 (the import and the one query of SlpMessageDeepDetails). 0.3.42: +1 (carryover reach).
-    // 0.3.44: +2 (the import and the trends row query).
-    // 0.3.63: +1 (its useQueryClient). Long-Term Memory recall: +1 (useSlurpMemoryStatus).
-    // 0.4.32: +1 (Engine time zone for generation hours).
+    // +2 (the import and the one query of SlpMessageDeepDetails). +1 (carryover reach).
+    // +2 (the import and the trends row query).
+    // +1 (its useQueryClient). Long-Term Memory recall: +1 (useSlurpMemoryStatus).
+    // +1 (Engine time zone for generation hours).
     useQuery: 320,
     useInfiniteQuery: 9,
-    // 0.3.35: +2 (adding a Creator refreshes the settings, which now hold the image name choice).
+    // +2 (adding a Creator refreshes the settings, which now hold the image name choice).
     // Configurator: +1 (an extension switch drops the cached feed, trend and Stir reads).
     // Life panel: +3 useMutation, +4 useQuery, +1 invalidateQueries, +3 onError.
     invalidateQueries: 166,
@@ -606,7 +607,7 @@ assert.deepEqual(
     // SlpConnectionsPanel.tsx moved into the SlurpBackstagePrompts component mapping, so its one
     // onError no longer counts as state-layer code. +1: SlpDeskQuickReplies (R2) toasts a failed save.
     onError: 102,
-    // 0.3.63: +1 (the sexting buy refreshes the thread when settled).
+    // +1 (the sexting buy refreshes the thread when settled).
     onSettled: 44,
   },
   "query and mutation wiring counts match the monolith plus the later Slurp2 hooks",
@@ -621,7 +622,7 @@ const invalidatorCalls = {
 assert.deepEqual(
   invalidatorCalls,
   {
-    // 0.3.63: +1 (the sexting buy).
+    // +1 (the sexting buy).
     invalidateSlurpMessages: 36,
     invalidateSlurpProjects: 5,
     mergeSlurpViewerShell: 4,

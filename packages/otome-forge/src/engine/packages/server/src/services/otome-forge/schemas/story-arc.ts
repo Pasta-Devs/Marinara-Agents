@@ -1,4 +1,4 @@
-// Otome Forge: the `${R}:arc:<n>` document (story arcs, #1980): a long-term plan for a run of main chapters.
+// Otome Hearth: the `${R}:arc:<n>` document (story arcs, #1980): a long-term plan for a run of main chapters.
 // One document per arc, read only by the arc path and storyView, never sent raw. The hidden story lives here (goal, the
 // big event, the reveal schedule, the antagonist), so only toArcView may describe it, and only with the few fields a
 // player may see. Outside the story, only Tarot night's roadAhead (S/minigames/tarot.ts) reads it: the covering arc's
@@ -45,7 +45,7 @@ export const JUDGMENT_QUESTION = 300;
 export const JUDGMENT_ANSWER = 160;
 
 const text = (max = 600) => z.string().max(max);
-/** The longest an arc's directions are kept (0.51.0): one or two short sentences, cut here when a reply runs on. */
+/** The longest an arc's directions are kept: one or two short sentences, cut here when a reply runs on. */
 const DIRECTIONS_MAX = 400;
 
 /**
@@ -174,7 +174,7 @@ export interface ArcPlanReply {
   label: string;
   theme: string;
   goal: string;
-  /** 0.51.0, optional: general direction for the arc's writers (StoryArc.directions). */
+  /** Optional: general direction for the arc's writers (StoryArc.directions). */
   directions?: string | null;
   /** One short sentence each, in play order; the server stamps the chapter numbers. */
   chapters: string[];

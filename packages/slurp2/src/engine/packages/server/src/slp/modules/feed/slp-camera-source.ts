@@ -331,10 +331,10 @@ export function slurpPermittedCameraSources(options: {
  * the permitted-sources filter already removes it when she is alone, so its weight should reflect
  * how often it happens *given* company.
  */
-// 0.2.75: on prod, 27 of 40 pictures were selfie or mirror (68 %) once "homemade" preferences,
+// On prod, 27 of 40 pictures were selfie or mirror (68 %) once "homemade" preferences,
 // casual intent and low effort stacked on 28 + 17. Mirror shots also drew the Creator twice
 // (image models paint the reflection as a second person), so mirror is now occasional.
-// 0.2.79: the 7-day simulation drew a timer shot for 45 % of posts once the intent and effort
+// The 7-day simulation drew a timer shot for 45 % of posts once the intent and effort
 // biases stacked on 25 (the new sameness after the selfies). Timer and hand-held now start even,
 // and the biases below bend less, so no camera takes more than about a quarter of a Creator's feed.
 // Timer shots at about 15-20 % with more camera variety. A planned shoot is no

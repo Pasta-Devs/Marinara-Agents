@@ -40,7 +40,7 @@ type SlpReportModalProps = {
 
 /**
  * Every post card and reply carries one, and almost none are ever opened: rendering the closed sheet
- * on each was the biggest single Slurp cost when a feed or profile mounted (0.3.41). It stays away
+ * on each was the biggest single Slurp cost when a feed or profile mounted. It stays away
  * until the first open, then stays mounted so the sheet can play its close.
  */
 export function SlpReportModal(props: SlpReportModalProps) {

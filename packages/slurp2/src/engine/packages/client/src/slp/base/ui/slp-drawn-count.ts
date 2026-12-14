@@ -15,7 +15,7 @@ export function slpDrawAllCards(): void {
  * How many cards of a long list are drawn so far. A screen draws its first cards at once and the rest
  * between frames, twice as many each time, with a shimmer card below until they are all in: drawing
  * every card in one go blocked a phone for over a second on each switch back to the Hub or into a
- * profile (0.3.6). `resetKey` starts over when the list itself changes (a tab, a search, a persona).
+ * profile. `resetKey` starts over when the list itself changes (a tab, a search, a persona).
  */
 export function useSlpDrawnCount(total: number, resetKey?: string): number {
   const [state, setState] = useState({ key: resetKey, drawn: 3 });

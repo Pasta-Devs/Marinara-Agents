@@ -1,4 +1,4 @@
-// Otome Forge: what Wish, the Wardrobe and the Album share about items: their queries, an item's first open, and
+// Otome Hearth: what Wish, the Wardrobe and the Album share about items: their queries, an item's first open, and
 // a tap that paints (an item's art, a banner's, a couple set's pair portrait, a Shop figurine's, #2138, a Tarot card's,
 // #2151), and the request id a wish or a Shop purchase (#2128) keeps until it is answered.
 // Routes: POST /runs/:run/items/:item/open → ItemOpenResult (S/routes/items.ts) writes a Memory's Character Story, a
@@ -7,7 +7,7 @@
 // review. A tap paints through the target's own route (`paintPath`, with an edited prompt when reviewed) and the
 // prompt to review comes from `promptPath`; it is also the Retry of a failed or stopped paint. One open per item, and
 // one paint per target, is in flight from this page however many screens or taps ask.
-// 0.21.0: POST /runs/:run/items/:item/seen lets an item won from Wish go from unseen (useMarkSeen): its dot in the
+// POST /runs/:run/items/:item/seen lets an item won from Wish go from unseen (useMarkSeen): its dot in the
 // Wardrobe or the Album, and the count on the dock, go at once; the server's answer and a read again settle them.
 import { useEffect, useMemo, useRef, useState, type FocusEvent } from "react";
 import { useQueryClient, type QueryClient } from "@tanstack/react-query";
@@ -41,7 +41,7 @@ export const datesQueryKey = (runKey: string) => ["otome-forge", "dates", runKey
 
 /**
  * Everything an item can change: what Wish (and its Shop), the Wardrobe, the Album and its Dates, Home, Tarot night's
- * deck and the run view show. 0.34.8: the dates too, so a date's Paint it shows the painting it started at once.
+ * deck and the run view show. The dates too, so a date's Paint it shows the painting it started at once.
  * Resolves once the screens on show have read it again, so a button that waited on the change never shows the old item
  * in between.
  */
@@ -59,7 +59,7 @@ export async function invalidateCollection(queryClient: QueryClient, runKey: str
 }
 
 /**
- * 0.21.0: marks an item won from Wish as looked at. Its dot goes from the cached Wardrobe or Album and the dock's count
+ * Marks an item won from Wish as looked at. Its dot goes from the cached Wardrobe or Album and the dock's count
  * drops at once; then the run view and its screen are read again (a failed request brings the dot back). One request
  * per item at a time.
  */
@@ -155,7 +155,7 @@ export const paintWaits = (art: Paint | null | undefined) =>
   !!art && (art.state === "waiting-consent" || art.state === "failed" || art.state === "stopped");
 
 /**
- * The picture a record shows: its own once ready, and (0.24.0) the one a repaint kept on screen while the new one
+ * The picture a record shows: its own once ready, and the one a repaint kept on screen while the new one
  * paints and after it failed. Only a repaint puts a url on a record that is not ready, as a base look's portrait stays.
  */
 export const readyArt = (art: Paint | null | undefined): string | null => art?.url || null;

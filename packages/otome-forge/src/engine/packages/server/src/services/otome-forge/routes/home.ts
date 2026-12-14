@@ -1,4 +1,4 @@
-// Otome Forge: the Home routes
+// Otome Hearth: the Home routes
 // GET  /runs/:run/home                → HomeView: who Home shows, today's note (null when there is none, or it was
 //                                       written before a rupture opened or was repaired), the look worn (Wear at
 //                                       home) and its cut-out, his ready faces with their cut-outs, whether his lines

@@ -1,4 +1,4 @@
-// Otome Forge: the `${R}:world` document (premise, mystery, web, content, images, connections, forge steps)
+// Otome Hearth: the `${R}:world` document (premise, mystery, web, content, images, connections, forge steps)
 // The mystery's truth and pieces and the web's secrets are the hidden story: toWorldView strips them before anything
 // reaches the client. `audio` and `places` are read here so every normalized write keeps them; S/art and
 // S/audio write them. `phoneDaily` (#2044) is S/phone/daily.ts's quota, and stays on the server too.

@@ -1,4 +1,4 @@
-// Otome Forge: the five faces, and the art service the beat writer calls
+// Otome Hearth: the five faces, and the art service the beat writer calls
 // The kit's createForgeStoryExpressions paints, for each love interest who speaks in a beat, his five faces (SH/faces.ts:
 // tender, flustered, cold, hurt, angry) as edits of his look, in the background and in the image connection's low
 // lane, so places, CGs and taps go first; a new story's (the forge's, #2448) take the high lane, so each love interest's
@@ -13,7 +13,7 @@
 // beat is served, queueScenePaints for a beat's places and CG once written and prepareSceneCg for a CG still without
 // a record once served (art/cg.ts), dispose on teardown, after which nothing more is paid for. queueStickers (#2044, art/stickers.ts) runs
 // each run's sticker chain from GET /runs/:run.
-// 0.47.1: Repaint expressions is told once its set is scheduled (`started`), so its route answers then and the five
+// Repaint expressions is told once its set is scheduled (`started`), so its route answers then and the five
 // faces paint on in the background; the set is live as `faces:<li>` (S/art/paint.ts startPaint) until it settles, and
 // facesView shows Your cast its replacement painting, stopped by a restart, or failed.
 import { AsyncLocalStorage } from "node:async_hooks";
@@ -70,7 +70,7 @@ export type ExpressionBeat = Pick<Beat, "segments" | "choices">;
 
 export interface OtomeArt {
   /**
-   * Explicitly replaces the current look's five faces, preserving its usable set until completion. `started` (0.47.1)
+   * Explicitly replaces the current look's five faces, preserving its usable set until completion. `started`
    * is told once the set is scheduled, before any paid image.
    */
   repaintExpressions(
@@ -134,14 +134,14 @@ const outfitLineOf = (unit: Pick<Unit, "outfits" | "outfitLine">, base: string) 
   unit.outfits.find((outfit) => outfit.url === base)?.outfitLine ?? unit.outfitLine;
 
 /**
- * 0.47.1: a Repaint expressions the kit ended before it wrote a replacement set (the base could not be read, the
+ * A Repaint expressions the kit ended before it wrote a replacement set (the base could not be read, the
  * connection or the setting was gone, the look changed), by `${runId}|${li}`, with the look it was asked for. Kept in
  * this process until his next Repaint expressions starts: a restart forgets it, as it forgets the paint itself.
  */
 const unstarted = new Map<string, { base: string; paint: Paint }>();
 
 /**
- * 0.47.1: Repaint expressions for his current look as Your cast shows it: pending while it is live here (from before
+ * Repaint expressions for his current look as Your cast shows it: pending while it is live here (from before
  * the kit writes its replacement set), or was live when `unit` began to be read (`wasLive`), `stopped` once a restart
  * left that set pending or the kit ended it before it started, `stopped` or `failed` with the reason once it did not
  * land, or undefined when none was asked or it landed (the kit's record keeps the replacement only until then).

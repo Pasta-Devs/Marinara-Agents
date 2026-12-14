@@ -1,4 +1,4 @@
-// Otome Forge: overused phrases every prompt that writes prose bans
+// Otome Hearth: overused phrases every prompt that writes prose bans
 // Pure TypeScript shared by both bundles. Prompt text: English, never localized.
 
 /**

@@ -144,7 +144,7 @@ const client = (path: string) => slurp2Source(new URL(`client/src/slp/${path}`, 
   const storage = server("data/messages/slp-messages-storage-follow-ups.ts");
   assert.match(storage, /firstDueAt: followUp\.scheduledAt,\s+status: "pending"/u, "the first due time is kept");
   assert.match(storage, /firstDueAt: row\.firstDueAt \?\? row\.scheduledAt/u, "old rows use their due time");
-  // 0.3.0 review: the failure update pins firstDueAt, so an old row (none stored) backs off too.
+  // From review: the failure update pins firstDueAt, so an old row (none stored) backs off too.
   assert.match(storage, /\.set\(\{\s+\.\.\.slurpFailedFollowUpPatch\(row, new Date\(timestamp\)\),/u);
   assert.match(storage, /firstDueAt: row\?\.firstDueAt \?\? row\?\.scheduledAt \?\? scheduledAt,/u, "postpone too");
   const opener = slurpFailedFollowUpPatch({ type: "opener", scheduledAt: due, firstDueAt: null }, now);

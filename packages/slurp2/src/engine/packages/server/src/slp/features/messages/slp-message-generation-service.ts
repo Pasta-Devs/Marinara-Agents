@@ -686,7 +686,7 @@ export async function generateSlurpMessageReply(input: SlurpMessagePromptInput):
   const budget = (await createSlurpStorage(input.db).getSettings()).modelBudget;
   const context = input.workerContext ?? "present";
   // A reply to the player's own send is chat, not upkeep: the AI budget (mode, job switch, caps) is
-  // only for the world's own messages (0.3.6). Counting it let four messages an hour stall a chat.
+  // only for the world's own messages. Counting it let four messages an hour stall a chat.
   const world = !input.skipBudgetCap && !input.playerSend;
   if (world && !slurpModelWorkerAllows(budget, context)) throw new SlurpMessageBudgetUnavailableError(null);
   if (world && !(await claimSlurpModelBudget(input.db, budget, "dm_reply")))

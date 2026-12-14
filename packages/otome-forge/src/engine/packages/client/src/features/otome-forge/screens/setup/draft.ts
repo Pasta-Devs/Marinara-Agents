@@ -1,4 +1,4 @@
-// Otome Forge: the setup wizard's draft, kept on this device in `otome-forge:setup-draft:v1` until the world is made
+// Otome Hearth: the setup wizard's draft, kept on this device in `otome-forge:setup-draft:v1` until the world is made
 // Browser storage may be missing, full or throw (private windows, blocked site data), so every access is guarded: the
 // wizard still works, the draft just isn't kept. A stored draft is read field by field, so a damaged or older one
 // keeps what it can. Nothing here is trusted by the server, which checks every limit again.

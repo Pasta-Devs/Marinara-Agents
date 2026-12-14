@@ -83,7 +83,7 @@ assert.match(
   "the Wallet balance must animate spending and earning",
 );
 assert.match(home, /function SlurpAccessTransition/u, "locked and revealed post shapes need a persistent shell");
-// 0.3.6: only a card that starts locked keeps the layout animation; the rest skip framer's measuring.
+// Only a card that starts locked keeps the layout animation; the rest skip framer's measuring.
 assert.match(
   home,
   /layout=\{reduceMotion \|\| !mayReveal \? false : "size"\}/u,
@@ -95,7 +95,7 @@ assert.match(creatorPostCard, /ui\.slurp\.unlocksheet\.bestValue/u, "the subscri
 assert.match(sparkle, /data-slurp-celebration-ring/u, "creator identity must share the reveal celebration");
 assert.match(sparkle, /new IntersectionObserver/u, "sparkles must observe their viewport visibility");
 assert.match(sparkle, /\{inViewport && \(/u, "off-screen sparkle particles must not remain mounted");
-// 0.3.6: desktop keeps content-visibility (off-screen cards skip restyles); phones do not.
+// Desktop keeps content-visibility (off-screen cards skip restyles); phones do not.
 assert.match(
   slurp2Source(join(root, "packages/slurp2/src/engine/packages/client/src/slp/slp-client-entry.tsx")),
   /@media \(min-width: 1024px\) \{\s*\[data-slurp-access-transition\]:not\(\[data-slp-menu-open\]\) \{\s*content-visibility: auto;/u,

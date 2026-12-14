@@ -45,7 +45,7 @@ for (const { path, text } of sources) {
   assert.doesNotMatch(lucide, /\bSparkles\b/u, `${path} imports Lucide Sparkles`);
 }
 const shell = client("modules/chrome/SlpShell.tsx");
-// Release 0.3.0 (user): the last tab is "More" again (the persona's avatar, else the More glyph), and
+// At the user's request, the last tab is "More" again (the persona's avatar, else the More glyph), and
 // the Stir spoon is a plain nav glyph like the others.
 for (const glyph of ["SlpHubGlyph", "SlpMoreGlyph", "SlpInboxGlyph", "SlpDiscoverGlyph", "SlpStirGlyph"])
   assert.match(shell, new RegExp(`<${glyph} size=\\{20\\} filled=`, "u"), `${glyph} fills when active`);

@@ -1,4 +1,4 @@
-// Otome Forge: an owned item's first open, the item as the client sees it, and couple sets
+// Otome Hearth: an owned item's first open, the item as the client sees it, and couple sets
 // POST /runs/:run/items/:item/open is the one place an item's paid work starts, and it does each part once however many
 // times or tabs ask:
 // 1. Art (S/art/outfits.ts queueItemArt): a Memory's CG or a look, claimed in one revision-checked write of the item and

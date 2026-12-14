@@ -1,4 +1,4 @@
-// Otome Hearth: Pinball's numbers, pay and wire shapes, shared by both bundles (0.65.0)
+// Otome Hearth: Pinball's numbers, pay and wire shapes, shared by both bundles
 // Pinball is played on a date with one love interest, taking turns: her ball, then his, PINBALL_BALLS each. The
 // client runs the table (C/lib/pinball-physics.ts) and plays his balls itself, with no model call; the server pays her
 // score (S/minigames/pinball.ts), trusting it within the day's caps as Kitty Cards' finish does.

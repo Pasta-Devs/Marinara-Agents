@@ -1,4 +1,4 @@
-// Otome Forge: the Confrontation, a three-round argument at a chapter's climax. Each round she answers
+// Otome Hearth: the Confrontation, a three-round argument at a chapter's climax. Each round she answers
 // with a stance, Press, Hold, Yield or Reveal, each carrying the line she would say; his face swaps with his answer.
 // Composure decides the ending and is never shown: the round ends on his lines, and the ending on its own card.
 // The Closer (#1938), the warm climax, plays on the same pills and card with its own answers (Reassure, Tease, Mirror,

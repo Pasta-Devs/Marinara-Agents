@@ -1,6 +1,6 @@
-// Seasonal story events pre-forge on the main chapter chain (1.26.0, Pasta-Devs/Marinara-Agents#1780). This drives
-// the shipped server's real routes, chain, dedupe and cancellation; only the host boundary is faked: deterministic
-// model replies, isolated documents and a stub Engine image endpoint.
+// Seasonal story events pre-forge on the main chapter chain (Pasta-Devs/Marinara-Agents#1780). This drives the
+// shipped server's real routes, chain, dedupe and cancellation; only the host boundary is faked: deterministic model
+// replies, isolated documents and a stub Engine image endpoint.
 import assert from "node:assert/strict";
 
 const serverUrl = new URL(
@@ -683,7 +683,7 @@ await test("writing the event ahead keeps the 1.24.10 rule, the main-story hold 
   assert.equal((await host.post("/preforge", { chapter: "event-x" })).error, "bad-request");
 });
 
-// An open event holds every main chapter after the one it follows (1.26.1, Pasta-Devs/Marinara-Agents#1786).
+// An open event holds every main chapter after the one it follows (Pasta-Devs/Marinara-Agents#1786).
 const eventCanon = "SEASONAL EVENT CHARACTER CANON";
 const mainScene = (call) => call.kind === "scene" && !JSON.stringify(call.messages).includes(eventCanon);
 const mainBeats = (host) => [...host.docs.keys()].filter((id) => id.startsWith(`${runId}:beat:2:`)).length;

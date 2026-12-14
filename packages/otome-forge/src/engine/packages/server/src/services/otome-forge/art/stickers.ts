@@ -185,7 +185,7 @@ const ownerDoc = (run: Pick<Run, "player" | "units" | "friends">, owner: Owner) 
 /**
  * #2299: the pictures each saved repaint replaced, newest first, by run and new picture, so a cut-out of one of them
  * shows until the new one's is ready (a second repaint before the first new picture is cut out keeps the older one).
- * 0.36.0: a Kitty Cards kitten's repaint (S/art/kittens.ts) keeps its own here too.
+ * A Kitty Cards kitten's repaint (S/art/kittens.ts) keeps its own here too.
  * ponytail: kept in this process; a restart before the new picture is cut out shows the sticker as painting for that
  * wait, as a first paint does. Upgrade path: keep the replaced urls on the sticker's record.
  */
@@ -220,7 +220,7 @@ function shownSticker(
   return shownPicture(runId, doc, url);
 }
 
-/** shownSticker's rule for the picture at `url`, kept in `doc`'s cut-outs (0.36.0: a kitten's too). */
+/** shownSticker's rule for the picture at `url`, kept in `doc`'s cut-outs (a kitten's too). */
 export function shownPicture(
   runId: string,
   doc: Parameters<typeof cutoutView>[1],

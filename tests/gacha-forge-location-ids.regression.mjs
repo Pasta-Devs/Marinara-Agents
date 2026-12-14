@@ -1,8 +1,8 @@
 // Gacha Forge ships pre-built bundles whose source tree lives outside this repository, so this proof
 // reads the committed bundles: it runs the shipped location-ID code (Pasta-Devs/Marinara-Agents#1460)
 // and pins the iPhone landscape layout rules (Pasta-Devs/Marinara-Agents#1461), the sideways-phone world
-// creator and the 16px touch field floor (1.8.14), and the cast and outfit theme lists keeping their place
-// when ticked (1.8.15), so a later bundle drop cannot lose a fix silently. It also rebuilds the shipped
+// creator and the 16px touch field floor, and the cast and outfit theme lists keeping their place
+// when ticked, so a later bundle drop cannot lose a fix silently. It also rebuilds the shipped
 // client.js and server.mjs from the last contributed bundles and the hand edits recorded in
 // bundle-patches.json.
 import { loadGachaBundlePatches } from "../scripts/gacha-forge-bundle-patches.mjs";
@@ -183,7 +183,7 @@ function mediaBlocks(source, query) {
   return found;
 }
 
-// World creation on a phone held sideways (1.8.14). The creator's sheet is inlined in the view, in the
+// World creation on a phone held sideways. The creator's sheet is inlined in the view, in the
 // same shadow root as the stage, so its :has() can widen the stage; a nested root would hide the stage.
 css(/e==="setup"\)x=`<style>\$\{Oh\}<\/style>\$\{Fh\(/u, "the creator's sheet is mounted inside the view");
 css(/this\._root\.innerHTML=`<style>\$\{mc\}[^`]*<\/style>`\+vc\(x\+/u, "the view renders inside the shell's stage");
@@ -246,7 +246,7 @@ assert.equal(
 
 // Ticking a card for the cast or a theme for outfits rebuilds that list's rows through innerHTML, and
 // WebKit then drops the scroll position of the list and of every scrolling ancestor (on a sideways
-// phone, the whole creator page). Each render notes them first and puts them back after (1.8.15).
+// phone, the whole creator page). Each render notes them first and puts them back after.
 const keep = (list) => `kept=[];for(let e=${list};e;e=e.parentElement)e.scrollTop&&kept.push([e,e.scrollTop]);`;
 const putBack = "for(let[e,y]of kept)e.scrollTop=y";
 // The shipped statements from `start` up to (not including) `end`, which must each occur once.

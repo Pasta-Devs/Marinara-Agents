@@ -48,7 +48,7 @@ export function useBulkCreateCreatorStageProfiles() {
   const { t: localizeUi } = useUiTranslation();
   return useMutation({
     /**
-     * A server job (0.3.11): the request answers at once and this polls the progress, so a big batch
+     * A server job: the request answers at once and this polls the progress, so a big batch
      * never hangs on one request a proxy or a phone gives up on. `then` runs on the server when it is
      * done (image connection, first posts, onboarding, a notification), even if this tab is gone.
      */

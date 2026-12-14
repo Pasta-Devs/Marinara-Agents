@@ -43,7 +43,7 @@ const needsAutomatic = new Set<SlpActionName>([
   "start-storyline",
 ]);
 
-/** Everyday moments a Creator could post about (0.3.1): one tap fills the idea. */
+/** Everyday moments a Creator could post about: one tap fills the idea. */
 const MOMENTS = ["badDay", "workout", "newOutfit", "bigWin", "quietWeek", "tripAway"] as const;
 
 /** A picked thing in the world (a couple, a collab, a rivalry, an event, a storyline) as rows. */
@@ -165,7 +165,7 @@ export function SlpStirPlaySheet({
   const nameOf = (id: string) => byId.get(id)?.name ?? "";
   const step = slpStirStepOf(action, form);
   const picked = (form.who as string[] | undefined) ?? [];
-  // Desk levers (0.3.5) are no deck cards, so the action's own metadata says what it acts on.
+  // Desk levers are no deck cards, so the action's own metadata says what it acts on.
   const deck = SLP_ACTION_META[action];
 
   const body: ReactNode[] = [];
@@ -236,7 +236,7 @@ export function SlpStirPlaySheet({
         onPick={(ids) => set({ who: ids })}
       />,
     );
-  // Who starts a rivalry matters: say the order and let it flip (0.3.1).
+  // Who starts a rivalry matters: say the order and let it flip.
   if (action === "start-rivalry" && picked.length === 2)
     body.push(
       <div key="order" className="flex items-center justify-between gap-2">
@@ -468,7 +468,7 @@ export function SlpStirPlaySheet({
         );
       break;
     case "add-to-couple": {
-      // Polyamory (0.3.5): a couple that is dating or together, and someone who is in no couple.
+      // Polyamory: a couple that is dating or together, and someone who is in no couple.
       const couples = (view?.couples ?? []).filter(
         (couple) =>
           (couple.stage === "dating" || couple.stage === "together" || couple.stage === "rocky") &&

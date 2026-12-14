@@ -1579,7 +1579,7 @@ test("unplanned immunity never wards a Back Row support: it holds unpaid, while 
   );
 });
 
-// Rules 3 (1.24.5): a support steps into each Front Row seat a fallen fighter leaves, and a side loses only when
+// Rules 3: a support steps into each Front Row seat a fallen fighter leaves, and a side loses only when
 // nobody is left.
 const deathStep = (battle, id) =>
   battle.steps.find((step) => step.events.some((event) => event.op === "death" && event.id === id));
@@ -1860,7 +1860,7 @@ test("a shuffle keeps a support's step-up seat when an enter trigger kills mid-s
     "a1 steps up for a2 and keeps the seat; a2 stays dead",
   );
   assert.ok(now.steps.indexOf(shuffled(now)) < now.steps.length - 2, "the fight goes on after the shuffle");
-  // Revision 2 keeps the 1.24.4 shuffle, which seated the fallen a2 and lost on the spot.
+  // Revision 2 keeps the old shuffle, which seated the fallen a2 and lost on the spot.
   const old = drive({ ...snapshot, formationRevision: 2 });
   assert.equal(
     trace(shuffled(old)),

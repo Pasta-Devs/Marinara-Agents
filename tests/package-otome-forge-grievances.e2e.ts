@@ -42,7 +42,7 @@ const WON_DATE = {
   art: null,
   story: null,
 };
-/** A second won date, no picture, its title one word wider than a phone's card (Dottore, 0.33.3). */
+/** A second won date, no picture, its title one word wider than a phone's card (Dottore). */
 const LONG_DATE = {
   ...WON_DATE,
   id: "dates-0-a2",
@@ -59,7 +59,7 @@ function createStub({
   dateInvite = false,
 }: { images?: boolean; ask?: boolean; arc?: Json | null; dateInvite?: boolean } = {}) {
   const calls: Call[] = [];
-  // 0.34.8: with an image connection, a won 4★ date's first open paints its place in the background.
+  // With an image connection, a won 4★ date's first open paints its place in the background.
   let placeArt: Json | null = null;
   let releaseOpen: () => void = () => undefined;
   const openHeld = new Promise<void>((resolve) => (releaseOpen = resolve));
@@ -294,7 +294,7 @@ function createStub({
       li: MIR,
       title: "Lanterns on the Canal",
       place: "fairground",
-      // As long as the maintainer's own (0.33.3): the card must still give the text its width.
+      // As long as the maintainer's own: the card must still give the text its width.
       placeName: "The Ninth's private box at the capital's opera house, on a closed dress-rehearsal night",
       makeItRight: false,
       state: eveningCounted ? "finished" : "done",
@@ -513,7 +513,7 @@ test("Otome Hearth grievances: his space, paused affection and waiting dates; I'
 
   // I'm upset with her, beside her route at stage 6: asked first, and Escape sends nothing.
   const mirRoute = root.locator(".of-route").filter({ has: page.getByRole("heading", { name: "Mireille" }) });
-  // Past her finale at level 10 the route goes on in the bond ranks: the card names rank 11, never "complete" (0.24.5).
+  // Past her finale at level 10 the route goes on in the bond ranks: the card names rank 11, never "complete".
   await expect(mirRoute).toContainText("Affection 11 · named, her next bond story");
   await expect(mirRoute).toContainText("Next: named");
   await expect(mirRoute).not.toContainText("route is complete");
@@ -831,7 +831,7 @@ test("Otome Hearth 0.34.8: a date's Take them along card holds its icon and titl
   await press(root.getByRole("tablist", { name: "Album" }).getByRole("tab", { name: "Dates", exact: true }));
   await press(root.getByRole("button", { name: "Plan a date: An Evening at the Aquarium" }));
   await expect(root.getByRole("heading", { level: 1, name: "Who's coming?" })).toBeFocused();
-  // A group with a heading, not a fieldset whose legend Safari left on the card's top border (0.34.8).
+  // A group with a heading, not a fieldset whose legend Safari left on the card's top border.
   const company = root.getByRole("group", { name: "Take them along" });
   const title = company.getByRole("heading", { level: 2, name: "Take them along" });
   await expect(title).toBeVisible();

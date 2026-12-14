@@ -1,4 +1,4 @@
-// Otome Forge's story arcs (#1980): the arc a run of main chapters follows. An arc's schedule is code, not prose: the
+// Otome Hearth's story arcs (#1980): the arc a run of main chapters follows. An arc's schedule is code, not prose: the
 // model gives purposes and 1-based positions and the server stamps every chapter number (off-by-one in a twelve-chapter
 // schedule is the likeliest failure); a breathing arc has no reveals, no big event and no antagonist; a reveal outside
 // the arc or out of order is dropped; the truth comes only in the arc's last chapter, after its pieces, and never twice
@@ -480,7 +480,7 @@ test("a chapter that reveals nothing never carries a reveal, and the last chapte
   if (typeof last === "string") return;
   assert.equal(last.nodes[5]!.arcEvent, true);
   assert.deepEqual(last.nodes[5]!.reveal, { kind: "truth" }, "the truth reveal is stamped from the schedule");
-  // 0.19.1: a chapter may go without a climax, but a story arc's last one keeps it for the big event; a breathing
+  // A chapter may go without a climax, but a story arc's last one keeps it for the big event; a breathing
   // arc's last chapter has none to carry.
   const calm = reply({
     eventNode: 5,

@@ -85,7 +85,7 @@ export function useSlurpOnboardingWizardModel(props: WizardProps) {
   const [outcomes, setOutcomes] = useState<SlpCreatorRefreshNowOutcome[]>([]);
   const [completion, setCompletion] = useState<CompletionKind | null>(null);
   const [executionId, setExecutionId] = useState("");
-  // A background sign-up's progress (0.3.11): how many of the batch are done.
+  // A background sign-up's progress: how many of the batch are done.
   const [signUpProgress, setSignUpProgress] = useState<{ done: number; total: number } | null>(null);
   const [firstPostsQueued, setFirstPostsQueued] = useState(false);
   const [providerConfirmationOpen, setProviderConfirmationOpen] = useState(false);

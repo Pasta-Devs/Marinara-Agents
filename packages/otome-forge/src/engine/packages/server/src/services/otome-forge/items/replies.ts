@@ -1,4 +1,4 @@
-// Otome Forge: what the item prompts P19 (he noticed), P21 (a Memory's Character Story plan), the extra story plan
+// Otome Hearth: what the item prompts P19 (he noticed), P21 (a Memory's Character Story plan), the extra story plan
 // (#2025) and P24 (Show {{name}}) send back, and the checks on a line
 // The prompts are in S/prompts.ts. P21's and the extra story's plans are P5's shape (S/story/replies.ts
 // ChapterPlanSchema) with their own fields; the extra story kinds a world may have (prestigeKindsFor) are read by the
@@ -50,7 +50,7 @@ export interface PrestigePlanReply extends Pick<ChapterPlanReply, "title" | "tag
   premise: string;
 }
 
-// The bond story plan's reply (0.23.0; the prompt: S/prompts.ts bondPlanMessages)
+// The bond story plan's reply (the prompt: S/prompts.ts bondPlanMessages)
 
 /** The bond story plan: the Character Story plan's fields, canon, with the rank the story settles. */
 export type BondPlanReply = Pick<ChapterPlanReply, "title" | "tags" | "summary" | "nodes"> & {

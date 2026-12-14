@@ -1,4 +1,4 @@
-// Otome Forge: the Claw Machine's rules and physics. Pure, and deterministic for a seed.
+// Otome Hearth: the Claw Machine's rules and physics. Pure, and deterministic for a seed.
 // A round is a value: createRound lays the seven prizes out from the seed, and every random draw after that (the
 // partner's aim, each grip roll, a prize nudged aside) is the next number of one mulberry32 stream, counted in
 // `round.draws`. The same seed and the same drop positions always give the same round, whatever the frame rate.

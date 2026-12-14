@@ -1,4 +1,4 @@
-// Otome Forge: Starlight and affection grants
+// Otome Hearth: Starlight and affection grants
 // grant() is the one place Starlight and affection are added, but for a side-with pick's gain (#2046), which lands with
 // its pick (S/state/relationship.ts), and a repair's clearing (#2156, payClearing below). Story earnings (a beat, a chapter, and the chapter's Lead and Foil) are never
 // capped. Activity earnings are capped per local day: Starlight at 300 in all, affection at 150 per

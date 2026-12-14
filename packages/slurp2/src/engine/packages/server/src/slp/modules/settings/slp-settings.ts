@@ -438,7 +438,7 @@ export const slurpSettingsSchema = z.object({
   supportDesk: slpSupportDeskSettingsSchema,
   drama: slpDramaSettingsSchema,
   live: slpLiveSettingsField,
-  /** Settings › Stir: a couple may grow to four people (0.3.5). Off by default. */
+  /** Settings › Stir: a couple may grow to four people. Off by default. */
   polyamory: z.boolean(),
   /** Settings › Overview › Pause all: no model or image call, no tick, nothing (`slp-pause.ts`). */
   paused: z.boolean(),
@@ -573,7 +573,7 @@ export const DEFAULT_SLURP_SETTINGS: SlurpSettings = {
   flavourFromAgents: true,
   memoryRecall: "relevant",
   shareWithMemory: false,
-  // Beats by default since 0.2.55: the fixes for same-y, canon-less, tame posts live there.
+  // Beats by default: the fixes for same-y, canon-less, tame posts live there.
   postPlanner: "beats",
   lifeMomentRate: "sometimes",
   storyJobs: { ...SLURP_STORY_JOB_DEFAULTS },

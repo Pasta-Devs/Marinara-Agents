@@ -1,4 +1,4 @@
-// Otome Forge in the Engine's Home tab: the setup wizard (with stubbed /api/otome-forge routes, connections, personas
+// Otome Hearth in the Engine's Home tab: the setup wizard (with stubbed /api/otome-forge routes, connections, personas
 // and cards), the 18+ gate when Explicit is picked, forging with Retry and paint consent, the stage at desktop and phone
 // sizes, and one visit to the real package server (beside Gacha Forge when MARINARA_PACKAGE_IDS installs it).
 // #2570: Content comes before You; a protagonist made new with the quiz and the sheet (on a 360 px phone too), whose
@@ -148,7 +148,7 @@ function createOtomeStub({ failPlayerBible = false, older = false } = {}) {
           content: setup.content,
           images: setup.images,
           connections: setup.connections,
-          // The server's world view always carries its audio settings (normalizeWorld); 0.34.0's haptics read them.
+          // The server's world view always carries its audio settings (normalizeWorld); the haptics read them.
           audio: {},
           forge,
         },
@@ -755,7 +755,7 @@ test("Otome Forge opens on its real server, beside Gacha Forge when that is inst
   const withGachaForge = (process.env.MARINARA_PACKAGE_IDS ?? "").split(",").includes("gacha-forge");
   if (withGachaForge) {
     // Gacha Forge keeps its run index in the unprefixed `index` document, and a first visit alone never writes it:
-    // marking a guide seen does. Otome Forge then writes `otome-forge:index` beside it on the real Engine.
+    // marking a guide seen does. Otome Hearth then writes `otome-forge:index` beside it on the real Engine.
     const seeded = await page.request.post("/api/gacha-forge/guide/seen", { data: { id: "welcome" } });
     expect(seeded.ok()).toBe(true);
     expect(await seeded.json()).toMatchObject({ ok: true, guidesSeen: expect.arrayContaining(["welcome"]) });

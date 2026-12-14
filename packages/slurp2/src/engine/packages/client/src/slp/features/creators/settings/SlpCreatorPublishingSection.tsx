@@ -111,7 +111,7 @@ export function SlpCreatorPublishingSection({ creator, active, mode = "automatio
       {mode === "content-rules" && (
         <SettingsGroup title={t("ui.slurp.settings.creators.guidanceGroup")}>
           <p className={noteClass}>{t("ui.slurp.settings.creators.guidanceDetail")}</p>
-          {/* The one spice scale (0.3.17): this Creator's level for text and pictures. */}
+          {/* The one spice scale: this Creator's level for text and pictures. */}
           {postGuidanceQuery.data && (
             <SlpSpiceLevelChoice
               label={t("ui.slurp.spice.level", { name: creator.displayName })}

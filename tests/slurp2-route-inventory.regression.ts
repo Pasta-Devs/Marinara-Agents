@@ -6,14 +6,14 @@ import { join } from "node:path";
 // parser. The route list below is the post-rename inventory. BASELINE is derived from it through
 // the explicit mapping table, so a method change or a missing route cannot pass by rebaselining.
 const EXPECTED = [
-  // World clock (docs/WORLD-CLOCK.md), 0.4.20
+  // World clock (docs/WORLD-CLOCK.md)
   "GET /world/clock",
   "POST /world/clock/skip",
   "POST /world/clock/checkpoints",
   "DELETE /world/clock/checkpoints/:id",
   "POST /world/clock/checkpoints/:id/restore",
   "PUT /world/clock/settings",
-  // 0.3.18: edit, delete and write again a DM; copy and sum up a thread (docs/FEEDBACK-2026-10.md R9, R10).
+  // Edit, delete and write again a DM; copy and sum up a thread (docs/FEEDBACK-2026-10.md R9, R10).
   "GET /messages/threads/:threadId/export",
   "POST /messages/sexting",
   "POST /messages/threads/:threadId/messages/:messageId/delete",
@@ -25,7 +25,7 @@ const EXPECTED = [
   "POST /messages/threads/:threadId/scene/invite/:messageId/decline",
   "POST /messages/threads/:threadId/scene/plan",
   "POST /messages/threads/:threadId/scene/recap/:messageId/reach",
-  // 0.3.5: the Slurp Support desk.
+  // The Slurp Support desk.
   "GET /slurp/desk",
   "POST /slurp/desk/note",
   "POST /slurp/desk/ticket/resolve",
@@ -65,12 +65,12 @@ const EXPECTED = [
   "POST /slurp/stir/plan",
   "POST /slurp/stir/play",
   "POST /slurp/stir/plays/:id/undo",
-  // 0.3.1: "Not now" on a Stir suggestion.
+  // "Not now" on a Stir suggestion.
   "POST /slurp/stir/suggestions/:id/dismiss",
   "GET /slurp/stir",
   // 7b-c: collabs, rivalries and brand deals in Studio.
   "GET /slurp/ties",
-  // 0.3.44: what is trending, for Discover.
+  // What is trending, for Discover.
   "GET /slurp/trends",
   "POST /slurp/ties/collabs",
   "POST /slurp/ties/collabs/:id/push",
@@ -87,14 +87,14 @@ const EXPECTED = [
   "POST /slurp/ties/couples",
   "POST /slurp/ties/couples/:id/steer",
   "POST /slurp/ties/couples/:id/page",
-  // 0.3.8 Drama: bonds on the People map; what runs, the player's answer, start and end (docs/DRAMA.md).
+  // Drama: bonds on the People map; what runs, the player's answer, start and end (docs/DRAMA.md).
   "POST /slurp/ties/bonds",
   "POST /slurp/ties/bonds/:id/end",
   "GET /slurp/drama",
   "POST /slurp/drama/choice",
   "POST /slurp/drama/start",
   "POST /slurp/drama/runs/:id/end",
-  // 0.4.12: Live v3 (who is live, one show, the player's tip, the next beat).
+  // Live v3 (who is live, one show, the player's tip, the next beat).
   "GET /slurp/live",
   "GET /slurp/live/:id",
   "GET /slurp/live/:id/picture/:n",
@@ -103,10 +103,10 @@ const EXPECTED = [
   "POST /slurp/live/:id/private",
   "POST /slurp/live/:id/tip",
   "POST /slurp/live/host",
-  // 0.3.2 Creator Pages: the player's edit, and "Let <Creator> design it".
+  // Creator Pages: the player's edit, and "Let <Creator> design it".
   "PUT /slurp/accounts/:id/page",
   "POST /slurp/accounts/:id/page/compose",
-  // 0.3.27: "Suggest page style" proposes a Creator strategy; applying it uses the settings PATCH.
+  // "Suggest page style" proposes a Creator strategy; applying it uses the settings PATCH.
   "POST /slurp/accounts/:id/strategy/suggest",
   // 7b-spice: Backstage › Spice (the Slurp-wide limit, the player's taste, "Slurp noticed you like …").
   "GET /slurp/spice",
@@ -358,7 +358,7 @@ const RETAINED_OLD_PATHS = new Set([
   "GET /noodler/posts/:id/media/:position",
 ]);
 const ADDED_ROUTES = new Set([
-  // World clock (docs/WORLD-CLOCK.md), 0.4.20
+  // World clock (docs/WORLD-CLOCK.md)
   "GET /world/clock",
   "POST /world/clock/skip",
   "POST /world/clock/checkpoints",
@@ -382,11 +382,11 @@ const ADDED_ROUTES = new Set([
   "POST /slurp/onboarding/scene/keep",
   // Fix phase 1 (R1-047): closing the picture review ends the wait.
   "POST /slurp/refresh/images/cancel",
-  // 0.2.47: "Save to Slurp" from an Engine chat.
+  // "Save to Slurp" from an Engine chat.
   "POST /continuity/from-chat",
-  // 0.2.53: a Creator's recent signals.
+  // A Creator's recent signals.
   "GET /continuity/:creatorAccountId/signals",
-  // 0.2.51: the canon anchor editor.
+  // The canon anchor editor.
   "GET /slurp/accounts/:id/canon-anchors",
   "PUT /slurp/accounts/:id/canon-anchors",
   "DELETE /slurp/accounts/:id/canon-anchors",
@@ -409,12 +409,12 @@ const ADDED_ROUTES = new Set([
   "POST /slurp/stir/plan",
   "POST /slurp/stir/play",
   "POST /slurp/stir/plays/:id/undo",
-  // 0.3.1: "Not now" on a Stir suggestion.
+  // "Not now" on a Stir suggestion.
   "POST /slurp/stir/suggestions/:id/dismiss",
   "GET /slurp/stir",
   // 7b-c: collabs, rivalries and brand deals in Studio.
   "GET /slurp/ties",
-  // 0.3.44: what is trending, for Discover.
+  // What is trending, for Discover.
   "GET /slurp/trends",
   "POST /slurp/ties/collabs",
   "POST /slurp/ties/collabs/:id/push",
@@ -431,14 +431,14 @@ const ADDED_ROUTES = new Set([
   "POST /slurp/ties/couples",
   "POST /slurp/ties/couples/:id/steer",
   "POST /slurp/ties/couples/:id/page",
-  // 0.3.8 Drama: bonds on the People map; what runs, the player's answer, start and end (docs/DRAMA.md).
+  // Drama: bonds on the People map; what runs, the player's answer, start and end (docs/DRAMA.md).
   "POST /slurp/ties/bonds",
   "POST /slurp/ties/bonds/:id/end",
   "GET /slurp/drama",
   "POST /slurp/drama/choice",
   "POST /slurp/drama/start",
   "POST /slurp/drama/runs/:id/end",
-  // 0.4.12: Live v3 (who is live, one show, the player's tip, the next beat).
+  // Live v3 (who is live, one show, the player's tip, the next beat).
   "GET /slurp/live",
   "GET /slurp/live/:id",
   "GET /slurp/live/:id/picture/:n",
@@ -447,14 +447,14 @@ const ADDED_ROUTES = new Set([
   "POST /slurp/live/:id/private",
   "POST /slurp/live/:id/tip",
   "POST /slurp/live/host",
-  // 0.3.11: a heart or one reply to a fan's note on the player's own page (fans write notes there, not chats).
+  // A heart or one reply to a fan's note on the player's own page (fans write notes there, not chats).
   "POST /slurp/notifications/:id/fan-note",
-  // 0.3.11: a background sign-up's progress (big batches run as a server job).
+  // A background sign-up's progress (big batches run as a server job).
   "GET /slurp/accounts/bulk/:executionId",
-  // 0.3.2 Creator Pages: the player's edit, and "Let <Creator> design it".
+  // Creator Pages: the player's edit, and "Let <Creator> design it".
   "PUT /slurp/accounts/:id/page",
   "POST /slurp/accounts/:id/page/compose",
-  // 0.3.27: "Suggest page style" proposes a Creator strategy; applying it uses the settings PATCH.
+  // "Suggest page style" proposes a Creator strategy; applying it uses the settings PATCH.
   "POST /slurp/accounts/:id/strategy/suggest",
   // 7b-spice: Backstage › Spice (the Slurp-wide limit, the player's taste, "Slurp noticed you like …").
   "GET /slurp/spice",
@@ -513,21 +513,21 @@ const ADDED_ROUTES = new Set([
   "DELETE /slurp/ads/brands/:id",
   "POST /slurp/ads/brands/:id/products",
   "POST /slurp/ads/pool/:id/picture",
-  // 0.3.5: the Slurp Support desk (case files, notes, ticket resolve, answering an Offer as your Creator).
+  // The Slurp Support desk (case files, notes, ticket resolve, answering an Offer as your Creator).
   "GET /slurp/desk",
   "POST /slurp/desk/note",
   "POST /slurp/desk/ticket/resolve",
   "POST /slurp/desk/offer/answer",
-  // 0.3.7: "Rewrite all now" in AI budget settings.
+  // "Rewrite all now" in AI budget settings.
   "POST /model-budget/rewrite-pending",
-  // 0.3.41: small copies of Engine avatars, which the Engine serves only at full size.
+  // Small copies of Engine avatars, which the Engine serves only at full size.
   "GET /engine-avatars/:fileName",
-  // 0.3.42: carryover settings count the Creator chats that let Slurp activity in.
+  // Carryover settings count the Creator chats that let Slurp activity in.
   "GET /settings/carryover-reach",
   "GET /settings/generation-time-zone",
   // The last outcome of asking Long-Term Memory, for the Engine link page (#1841).
   "GET /settings/memory-status",
-  // 0.3.43: edit, delete and write again a DM; copy and sum up a thread (docs/FEEDBACK-2026-10.md R9, R10).
+  // Edit, delete and write again a DM; copy and sum up a thread (docs/FEEDBACK-2026-10.md R9, R10).
   "GET /messages/threads/:threadId/export",
   "POST /messages/threads/:threadId/messages/:messageId/delete",
   "POST /messages/threads/:threadId/messages/:messageId/edit",
@@ -572,7 +572,7 @@ const EXPECTED_HANDLER_COUNTS = {
   "features/live": 8,
   "features/maintenance": 21,
   "features/media": 8,
-  // 0.3.63: +1 (the sexting session).
+  // +1 (the sexting session).
   "features/messages": 56,
   "features/notifications": 4,
   "features/onboarding": 7,
@@ -582,10 +582,11 @@ const EXPECTED_HANDLER_COUNTS = {
   "features/world": 16,
 } as const;
 // W: +5 POST, +1 GET (Stir). R: +3 POST, +1 GET, +1 PATCH, +1 DELETE (brands).
-// 0.3.4: +1 POST, +1 PUT (Creator Pages). 0.3.5: +1 GET, +3 POST (Support desk). 0.3.7: +1 POST (rewrite all).
-// 0.3.8: +1 GET, +5 POST (Drama: bonds, drama view, choice, start, end). 0.3.11: +1 POST (fan notes).
-// DM edit tools and thread export: +1 GET, +4 POST. 0.3.28: +1 GET (Deep details for a chat reply). 0.3.42: +1 GET (carryover reach). Story state (Life panel): +1 GET, +1 POST.
-// 0.3.63: +1 POST (sexting session). 0.4.12: +2 GET, +2 POST (Live v3). Long-Term Memory recall: +1 GET (memory status).
+// +1 POST, +1 PUT (Creator Pages). +1 GET, +3 POST (Support desk). +1 POST (rewrite all).
+// +1 GET, +5 POST (Drama: bonds, drama view, choice, start, end). +1 POST (fan notes).
+// DM edit tools and thread export: +1 GET, +4 POST. +1 GET (Deep details for a chat reply). +1 GET (carryover reach).
+// Story state (Life panel): +1 GET, +1 POST.
+// +1 POST (sexting session). +2 GET, +2 POST (Live v3). Long-Term Memory recall: +1 GET (memory status).
 const EXPECTED_METHOD_COUNTS = { DELETE: 21, GET: 97, PATCH: 20, POST: 174, PUT: 9 } as const;
 
 const root = join(import.meta.dirname, "../packages/slurp2/src/engine/packages/server/src/slp");
@@ -641,10 +642,10 @@ const methodCounts = Object.fromEntries(
     }, new Map<string, number>()),
 );
 assert.deepEqual(methodCounts, EXPECTED_METHOD_COUNTS, "HTTP method multiset changed from staging");
-// 0.3.5: +4 (the Support desk). 0.3.7: +1 (rewrite all). Roleplay scenes: +4. 0.3.17: +2 (collab drop, post now).
-// 0.3.41: +1 (Engine avatar copies).
+// +4 (the Support desk). +1 (rewrite all). Roleplay scenes: +4. +2 (collab drop, post now).
+// +1 (Engine avatar copies).
 // DM edit tools, thread export: +5. Story state (Life panel): +2. Remove an imported pack: +1.
-// 0.3.63: +1 (the sexting session).
+// +1 (the sexting session).
 assert.equal(foundRoutes.filter((route) => !route.startsWith("ADDCONTENTTYPEPARSER ")).length, 321);
 assert.deepEqual(handlerCounts, EXPECTED_HANDLER_COUNTS, "handler count changed in a feature");
 assert.ok(foundRoutes.includes("POST /slurp/posts/:id/media"), "the renamed POST media route must remain registered");
@@ -669,7 +670,7 @@ const entry = readFileSync(join(root, "slp-server-entry.ts"), "utf8");
 assert.match(entry, /mountSlpRoutes\(Object\.assign\(router, \{ db: app\.db, noodle \}\)/u);
 assert.equal(existsSync(join(root, "features/maintenance/slp-backup-routes.ts")), true);
 // A route that builds the messages storage from the facet module gets no core factory and throws
-// "Slurp core storage factory is required" (0.3.1 Start over, 0.3.0 Stir); data/slp-storage.ts wires it.
+// "Slurp core storage factory is required" (Start over, Stir); data/slp-storage.ts wires it.
 for (const route of ["features/maintenance/slp-maintenance-routes.ts", "features/assist/slp-stir-routes.ts"]) {
   assert.doesNotMatch(
     readFileSync(join(root, route), "utf8"),

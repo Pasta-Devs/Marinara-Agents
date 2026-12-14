@@ -1,4 +1,4 @@
-// Otome Forge: Remind Me's routes
+// Otome Hearth: Remind Me's routes
 // POST /runs/:run/care-note {li, careLine?} → CareNoteResult {note, source}: the Caring message (S/care/care-note.ts).
 //      Always `Cache-Control: no-store`, errors included; nothing is written; no error carries the body. Otome writes
 //      no log line of its own about it, its failures included, and the route's `logLevel: "silent"` drops the Engine's

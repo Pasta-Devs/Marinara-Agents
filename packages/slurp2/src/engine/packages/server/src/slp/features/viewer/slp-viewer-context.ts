@@ -72,7 +72,7 @@ export function createSlpViewerContext(
     const followedIds = new Set([...(viewer.settings.social.followingAccountIds ?? []), ...subscribedIds]);
     const unlockedIds = new Set(unlocks.map((item) => item.postId));
     const profileById = new Map(profiles.map((profile) => [profile.id, projectCreatorAudienceProfile(profile)]));
-    // Only accounts with a stage profile are Creators. A character fan in the audience (0.3.0) is an
+    // Only accounts with a stage profile are Creators. A character fan in the audience is an
     // account without one; listed here it reached the client as a Creator with no `profile`, and the
     // feed query threw on `creator.profile.id` ("Viewer access could not be loaded").
     const visibleAccounts = accounts.filter(

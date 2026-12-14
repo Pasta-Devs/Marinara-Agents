@@ -25,7 +25,7 @@ import { slpImageSizeOfFile, type SlpImageSize } from "./slp-image-size.js";
 import { slurpImageExtension } from "./slp-image-format.js";
 
 /**
- * A generated PNG (or BMP) stored as a WebP at quality 90, same size (0.3.6): about a fifth of the
+ * A generated PNG (or BMP) stored as a WebP at quality 90, same size: about a fifth of the
  * bytes on disk and in the full-screen view, with no visible change in a generated picture. Other
  * formats, and hosts without `sharp`, keep the provider's bytes.
  */
@@ -139,7 +139,7 @@ export async function persistCreatorPostWithUploadedMedia<T>(
 // rather than merely hidden.
 const TEASER_WIDTH = 64;
 const TEASER_SUFFIX = ".teaser-v4.jpg";
-// 160: a thumbnail asked for it and, not listed, got the full original (about 2 MB) instead (0.3.6).
+// 160: a thumbnail asked for it and, not listed, got the full original (about 2 MB) instead.
 export const SLP_CREATOR_MEDIA_WIDTHS = [96, 160, 320, 480, 640, 960, 1280, 1600] as const;
 
 export async function resolveCreatorMediaVariant(
@@ -261,7 +261,7 @@ function engineAvatarSource(fileName: string): string | null {
 
 /**
  * A width variant of an Engine avatar (`/api/avatars/file/<name>`). The Engine serves only the original,
- * often a 1-2.5 MB card PNG, and a feed of 44 px avatars pulled 16 MB on open (0.3.41). The variant is
+ * often a 1-2.5 MB card PNG, and a feed of 44 px avatars pulled 16 MB on open. The variant is
  * cached in Slurp's own media namespace, never in the Engine's avatar folder; the `.w<width>.webp`
  * suffix keeps it out of backups. Null when the name is not an avatar picture the Engine would serve.
  */

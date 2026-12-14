@@ -1,4 +1,4 @@
-// Otome Forge: Remind Me. A month of the story's days: each love interest's birthday, the player's own (opt-in, kept
+// Otome Hearth: Remind Me. A month of the story's days: each love interest's birthday, the player's own (opt-in, kept
 // on this device), anniversaries, Wish banners' last days, and, when the period tracker is on, a heart on each period
 // day: filled for a logged day, outlined and labelled "predicted" for a forecast one, so colour is never the only
 // signal. The grid follows the date-grid pattern: arrow keys move by day and week, Home and End to the week's ends,

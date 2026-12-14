@@ -1,4 +1,4 @@
-// Otome Hearth: long-term recall (0.19.0), each earlier chapter's original summary found again by meaning
+// Otome Hearth: long-term recall, each earlier chapter's original summary found again by meaning
 // The timeline (S/memory/timeline.ts) condenses everything before the newest main chapter's entry into one head, again
 // and again, so on a long story its opening is condensed three or four times over. Each chapter's original summary is
 // still saved (the kit's detail record, savedStory's `summaries`). This indexes those summaries by meaning, so a
@@ -57,7 +57,7 @@ import { inTimeline, savedStory } from "./timeline.js";
 /** The words in a piece the index embeds: the built-in MiniLM reads about 256 tokens, some 190 words. */
 export const RECALL_CHUNK_WORDS = 180;
 /**
- * The most a choice returns by default (0.19.0): #2430's small memories a scene or a plan chooses by
+ * The most a choice returns by default: #2430's small memories a scene or a plan chooses by
  * meaning, in the pool's own room. #2615: earlier chapters, and P17's and the group chat's small memories, take as many
  * as fit the tenth of the memory size recalled by meaning instead (RECALLED_MAX).
  */

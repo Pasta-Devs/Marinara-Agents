@@ -1,4 +1,4 @@
-// Otome Forge's period tracker (M6, C/lib/cycle.ts and C/lib/cycle-storage.ts): today's state at every boundary (day
+// Otome Hearth's period tracker (M6, C/lib/cycle.ts and C/lib/cycle-storage.ts): today's state at every boundary (day
 // n of a logged period, due in 3..1 days, due around today, nothing), never "late" (a passed prediction gives way to
 // the next), irregular cycles predicting nothing, future and repeated starts ignored, the calendar's logged and
 // predicted hearts, the day changing in two zones and across midnight; the care line's three templates with the

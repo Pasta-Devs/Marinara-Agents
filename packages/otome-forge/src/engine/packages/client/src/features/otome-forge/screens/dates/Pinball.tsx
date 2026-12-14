@@ -1,4 +1,4 @@
-// Otome Hearth: Pinball (0.65.0), played on a date with the love interest picked in Games, taking turns: her ball,
+// Otome Hearth: Pinball, played on a date with the love interest picked in Games, taking turns: her ball,
 // then his, three each, and the higher total wins. A game makes no model call: the table is C/lib/pinball-physics.ts,
 // and his balls are played by its partnerInput from the game's seed. The table is drawn in Otome Hearth's own look;
 // with an image connection the player may paint a backdrop in the story's look (POST .../pinball/table, one image, a
@@ -8,7 +8,7 @@
 // During his ball Speed up runs his turn at three times the pace. Reduced motion changes nothing here: the table only
 // moves as the ball does.
 //
-// Sound (0.66.0): every launch, flip, bounce, hit and drain plays one of the Engine's own sounds (SOUNDS, through
+// Sound: every launch, flip, bounce, hit and drain plays one of the Engine's own sounds (SOUNDS, through
 // hooks/use-game-feedback.ts, as the Claw Machine's do), his balls' too, each at most once every SOUND_GAP_MS; the
 // game's end plays its own. His lines: his own pack's Pinball lines, else the catalog's (LINES), in a bubble over the top
 // of the table (out of the flow, so showing one moves nothing) and in his voice, gated as the Claw Machine's are; his

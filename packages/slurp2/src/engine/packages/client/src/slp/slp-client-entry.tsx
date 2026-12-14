@@ -43,7 +43,7 @@ void localization.init({
 });
 
 /**
- * Only English ships inside client.js (0.3.6): the other catalogs were about 650 KB the app parsed on
+ * Only English ships inside client.js: the other catalogs were about 650 KB the app parsed on
  * every start. They are package assets (`contributions.assets` in scripts/build-feature-packages.mjs),
  * fetched once when the Engine asks for that language. Until one arrives, or if it fails, English shows.
  */

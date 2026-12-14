@@ -1,4 +1,4 @@
-// Otome Forge: private story memory
+// Otome Hearth: private story memory
 // The kit's createForgeStoryMemory, wired to Otome's documents and generation core:
 // - `${R}:memory` holds the kit's store (records, overview, checkpoints, status), revision-checked. A write for a run
 //   that no longer exists is refused, and one that lands just after the run's delete is removed again.
@@ -29,8 +29,8 @@
 //   queue, which holds the compress connection's background admission slot for the whole job (generateJson with lane
 //   "background"); a second call while it waits or runs makes the job go round once more. Every summary prompt ends its
 //   system message with the `summary` content contract and SUMMARY_WORDING, an overview fold's with OVERVIEW_WORDING
-//   too: the overview is the story's timeline told as a recollection, which "What happened so far…" shows as written
-//   (0.6.19). An overview saved before that is read as none, so the next maintenance folds it again (OVERVIEW_STYLE).
+//   too: the overview is the story's timeline told as a recollection, which "What happened so far…" shows as written.
+//   An overview saved in an earlier form is read as none, so the next maintenance folds it again (OVERVIEW_STYLE).
 //   The knowledge boundary is left out: the summarizer writes no character's words.
 // - The player's Retry (maintain's `retry`) is their own request, so its job runs under foreground admission
 //   (S/background-queue.ts): it runs at once even while they read, and status gives its outcome, done or failed again.
@@ -81,7 +81,7 @@
 //   chapter's tag already. A date (the kit's `character-story`) never joins the
 //   timeline's text: it is its love interest's own, and until its summary is folded (the timeline covers it) it goes
 //   in as recent canon, by its summary or in full while it has none (S/story/canon.ts). The pool is the same in every
-//   phase. Long-term recall (0.19.0) embeds the saved summaries apart from this: each upkeep job hands its run to
+//   phase. Long-term recall embeds the saved summaries apart from this: each upkeep job hands its run to
 //   `afterUpkeep`, which indexes what is new (S/memory/recall-index.ts). #2430: it indexes the `chat` sources too, and
 //   when the pool leaves some of those this prompt may know out, the few closest in meaning to its query (`recall`'s
 //   choose, among all of them) go in first, then the newest as before, so an older small exchange with a love interest
@@ -95,7 +95,7 @@
 //   chapters chosen by the same messages; the pool keeps its whole quarter. The wait for the query's
 //   vectors is capped (S/memory/recall-index.ts queryDeadline), whatever the embedder does with its signal, and P17 and
 //   the group chat's earlier chapters chosen by meaning share it (`deadline`, S/story/canon.ts recallText).
-//   0.20.4, a chapter's small memories (`pool`): a story chapter's scenes recall the pool for everyone in the chapter
+//   A chapter's small memories (`pool`): a story chapter's scenes recall the pool for everyone in the chapter
 //   (`cast`), chosen once and then sent as those exact memories (`ids`), so it never changes from scene to scene
 //   (S/story/beats.ts saves them on the chapter). Each is titled with who knows it.
 //   #2572, `untitled`: the Home note, Read Him, Read Me and a letter's own prompt send the newest of the pool by its
@@ -282,7 +282,7 @@ const tooSmall = (maxContext: number, task: "write a summary" | "condense the st
 /** About how many words a condensed head of `tokens` estimated tokens holds, as the shortening and the status say it. */
 const headWords = (tokens: number) => Math.round(tokens / 1.35);
 /**
- * 0.34.2: how many times a condensed head longer than S/memory/timeline.ts headTokens goes back to be shortened. Still
+ * How many times a condensed head longer than S/memory/timeline.ts headTokens goes back to be shortened. Still
  * over, the condensing fails as a summary does, with Otome's own words (timelineTooLong), and nothing of it is saved;
  * #2614: unless one of its replies is shorter than the timeline it condenses, which is kept (shortened).
  */
@@ -330,7 +330,7 @@ type SavedForm =
 const currentForm = (data: unknown) => {
   const saved = data as SavedForm;
   const earlier = !!saved?.overview && saved.overviewStyle !== OVERVIEW_STYLE;
-  // 0.34.0: a story whose memory waited for Retry when its form changed rebuilds by itself, as every other one does.
+  // A story whose memory waited for Retry when its form changed rebuilds by itself, as every other one does.
   const form: SavedForm = earlier
     ? {
         ...saved,
@@ -352,7 +352,7 @@ const currentForm = (data: unknown) => {
 };
 
 /**
- * The memory as the kit writes it: one with an overview carries its form. 0.34.0: the earlier overview is let go only
+ * The memory as the kit writes it: one with an overview carries its form. The earlier overview is let go only
  * once the rebuild's status is ready, so `legacyOverview` says a rebuild is under way through all of its folds
  * (S/memory/timeline.ts savedStory `rebuilding`); What happened so far… shows the new timeline as soon as it has one.
  */
@@ -558,7 +558,7 @@ export function createOtomeMemory({
   /** Why each run's summary failed this round (the call's own message, or tooSmall), for the kit's next error status. */
   const failures = new Map<string, { message: string; reason?: string }>();
   /**
-   * 0.34.3: a condensing's last reply, kept by run and by what it was condensed from, so a Retry
+   * A condensing's last reply, kept by run and by what it was condensed from, so a Retry
    * after a failed shortening goes on from that reply instead of condensing again. Kept only until the server restarts.
    */
   const condenseDrafts = new Map<string, { from: string; head: string }>();
@@ -842,7 +842,7 @@ export function createOtomeMemory({
         throw new Error("summary-context-too-small");
       }
       const part = renderTimeline({ head, entries: pending.slice(0, take) });
-      // 0.34.3: a Retry goes on from the last reply for this same part (condenseDrafts), not from a new condensing.
+      // A Retry goes on from the last reply for this same part (condenseDrafts), not from a new condensing.
       const draft = condenseDrafts.get(runId);
       const next =
         draft?.from === part
@@ -867,10 +867,10 @@ export function createOtomeMemory({
   }
 
   /**
-   * `head`, a condensed head written from `from`, within the run's head length (headTokens of `foldWords`). 0.34.2: one
+   * `head`, a condensed head written from `from`, within the run's head length (headTokens of `foldWords`). One
    * over it goes back alone, told how many words to cut, up to SHORTEN_PASSES times, each from the
    * last one's reply. Still over, it fails the condensing, so a copied-out timeline is never saved in place of a
-   * condensed one. The last reply is kept (condenseDrafts) until one fits, so a Retry goes on from it (0.34.3).
+   * condensed one. The last reply is kept (condenseDrafts) until one fits, so a Retry goes on from it.
    * #2614: a wordy Memory model's condensing no longer saves nothing when one of its
    * replies (the first or a shortening) still makes the timeline shorter (`keeps`): the shortest is returned, logged,
    * and the timeline is saved with it, over its length (S/memory/timeline.ts `triedAt`). A copied-out timeline is

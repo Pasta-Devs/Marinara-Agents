@@ -2,7 +2,7 @@
  * Take a DM thread out of Slurp: the whole conversation as text, or a
  * short summary for a lorebook or the Long-Term Memory agent. Either side of the thread may ask; each
  * reads what their side may see. The summary is the player's own tap, so it never spends the world's
- * AI budget (like Write and Improve, 0.3.6).
+ * AI budget (like Write and Improve).
  */
 import type { FastifyInstance } from "fastify";
 import { resolveBaseUrl } from "../../../services/generation/connection-base-url.js";

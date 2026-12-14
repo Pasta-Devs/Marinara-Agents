@@ -1,4 +1,4 @@
-// Otome Forge: the care line, and what P27, the Caring message, sends back
+// Otome Hearth: the care line, and what P27, the Caring message, sends back
 // The tracker lives only in the player's browser. On a tracked day the client may send ONE line about today, built
 // from the protagonist's own name and possessive pronoun, in exactly one of three templates (careLineFor). The server
 // accepts nothing else (allowedCareLines), so free text and the cycle's history can never reach a prompt.

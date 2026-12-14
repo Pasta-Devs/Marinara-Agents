@@ -137,7 +137,7 @@ export function slurpCoupleMisfitOf(a: SlurpTieCreator, b: SlurpTieCreator): Slu
     const hit = pairs.find(([self, other]) => self.automatic && test(self, other));
     return hit ? { misfit, byId: hit[0].id } : null;
   };
-  // The player's romance setting (0.3.17) is about Creators with each other: a crush on the player's
+  // The player's romance setting is about Creators with each other: a crush on the player's
   // own page, or the player's own steers, are not held to it.
   const romance = pairs.find(
     ([self, other]) => self.automatic && other.automatic && !slpRomanceAllows(self, { id: other.id }),

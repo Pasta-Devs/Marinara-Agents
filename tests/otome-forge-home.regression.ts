@@ -1,4 +1,4 @@
-// Otome Forge's Home (M3): one message of the day per love interest per local day, across midnight in two zones and
+// Otome Hearth's Home (M3): one message of the day per love interest per local day, across midnight in two zones and
 // under requests that arrive together; a rupture makes the note curt and the lines cold; P16 and P15 carry the `home`
 // wording (SFW whatever the Heat), the knowledge boundary, and P15 the comfort rule word for word;
 // the note recalls as his own reader; line packs are background "ensure" jobs that backfill every love interest once,

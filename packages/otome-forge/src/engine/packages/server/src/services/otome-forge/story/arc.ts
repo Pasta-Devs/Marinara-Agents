@@ -1,4 +1,4 @@
-// Otome Forge: story arcs (#1980): the arc planner and the arc a chapter belongs to.
+// Otome Hearth: story arcs (#1980): the arc planner and the arc a chapter belongs to.
 // An arc is a run of main chapters with a goal, a big event near its end and a reveal schedule; it lives in its own
 // document (S/schemas/story-arc.ts) and is planned when no arc covers the chapter about to be played: lazily for the
 // first, and from the end-of-arc choice for later ones. The arc planner is the ONE writer that always sees the
@@ -8,7 +8,7 @@
 // itself on the run's serial lane and hang.
 // The prompt asks for brevity on purpose: one short sentence per chapter purpose, and the normalizer refuses a longer
 // one. An arc is a direction, not twelve chapters written in advance.
-// 0.51.0: an arc asked for at the end of another may come with the player's survey of that one (SH/survey.ts), which
+// An arc asked for at the end of another may come with the player's survey of that one (SH/survey.ts), which
 // its prompt alone is given as the basis to steer by; it is never saved, here or anywhere.
 import type { ForgeMemoryContext } from "@forge-kit/story-memory-fit.mjs";
 import type {
@@ -99,7 +99,7 @@ export interface ArcPlanInput {
   choice?: ArcChoice;
   /** The newcomer this arc brings in (#1983), when the choice is "newcomer" and they are written already. */
   newcomer?: { id: LiId; name: string } | null;
-  /** 0.51.0: the player's survey of the arc before this one, as the route took it; the prompt keeps what the story asks. */
+  /** The player's survey of the arc before this one, as the route took it; the prompt keeps what the story asks. */
   survey?: ArcSurvey;
 }
 

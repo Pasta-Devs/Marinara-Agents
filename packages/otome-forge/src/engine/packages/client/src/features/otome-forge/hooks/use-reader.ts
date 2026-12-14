@@ -1,4 +1,4 @@
-// Otome Forge: the story's queries (GET /story, GET /chapters/:key) and the reader's state. The reader asks for one
+// Otome Hearth: the story's queries (GET /story, GET /chapters/:key) and the reader's state. The reader asks for one
 // beat at a time (POST .../beats/:i writes it if it is missing; the server then writes the next one ahead), plays it
 // line by line, saves first-play choices, tells the server how far it was read (Starlight and affection come back),
 // and handles Ease off, Rewrite beat and Cancel. A side-with pick (#2046) shows the affection it moved with each love
@@ -6,7 +6,7 @@
 // four stances (lib/reader-state.ts confrontationBeat): each stance is sent once, and the server reveals the next round
 // or, after the third, the ending, which closes on its own card. A key image is marked seen once it has been shown,
 // after the server has heard the read reached it; a paint that waits for consent is painted on a tap, as is a recurring
-// side character's sprite (0.20.0, SceneArt.sides). #2503: a main chapter whose plan asked about the protagonist asks
+// side character's sprite (SceneArt.sides). #2503: a main chapter whose plan asked about the protagonist asks
 // its questions first, and its first beat is asked for once they are answered; a beat refused as `needs-answer` (a
 // chapter planned ahead) reads the chapter again, which brings them.
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -71,7 +71,7 @@ export const chapterQueryKey = (runKey: string, key: string) => ["otome-forge", 
 export const runPath = (runKey: string) => `/runs/${encodeURIComponent(runKey)}`;
 
 /**
- * GET /runs/:run/story: the chapters so far, and the next main chapter's two Lead candidates. 0.51.0: read again each
+ * GET /runs/:run/story: the chapters so far, and the next main chapter's two Lead candidates. Read again each
  * time the Story screen opens, as the Album's lists are: it now lists the stories other screens open (an item's from
  * Wish, a date, a hangout), which never told this query.
  */
@@ -276,7 +276,7 @@ export function useReader({ runKey, chapterKey, view, startNode, reducedMotion, 
    * end, a Rewrite or an Ease off (holdFor).
    */
   const [held, setHeld] = useState<LiId | null>(null);
-  /** 0.38.0: the version of the beat (refBase) whose read to the end moved more than the scene, so no Rewrite. */
+  /** The version of the beat (refBase) whose read to the end moved more than the scene, so no Rewrite. */
   const [readMovedOn, setReadMovedOn] = useState<string | null>(null);
   const [log, setLog] = useState<LogEntry[]>([]);
   const [starred, setStarred] = useState<ReadonlySet<string>>(() => new Set());
@@ -517,7 +517,7 @@ export function useReader({ runKey, chapterKey, view, startNode, reducedMotion, 
       setLoad({ status: "ready", node, beat: next, confrontation: shown });
       setPosition(openPosition(next, node, false, protagonist));
       refreshStory();
-      // 0.38.0: the old scene's picks and read were taken back: affection, Starlight and levels follow.
+      // The old scene's picks and read were taken back: affection, Starlight and levels follow.
       void queryClient.invalidateQueries({ queryKey: runQueryKey(runKey) });
     } catch (error) {
       if (controller.signal.aborted) return;
@@ -552,7 +552,7 @@ export function useReader({ runKey, chapterKey, view, startNode, reducedMotion, 
       if (typeof result.starlight === "number") {
         patchRun(queryClient, runKey, (current) => ({ ...current, starlight: result.starlight }));
       }
-      // Affection changes each level; the run view carries the levels. 0.51.0: and what the menu keeps locked, which a
+      // Affection changes each level; the run view carries the levels, and what the menu keeps locked, which a
       // chapter read to its end may open (RunView `locked`).
       if (result.chapterDone || grants.some((grant) => grant.affection))
         void queryClient.invalidateQueries({ queryKey: runQueryKey(runKey) });
@@ -650,7 +650,7 @@ export function useReader({ runKey, chapterKey, view, startNode, reducedMotion, 
       // A first-wear look is waited for with expressions off too, while it paints and then its cut-out: only this read
       // brings it, as the run's own reads stand him in his worn look.
       art.lookComing === true ||
-      // A side character's sprite while it paints or is cut out (0.20.0).
+      // A side character's sprite while it paints or is cut out.
       Object.values(art.sides ?? {}).some((side) => side.coming === true);
     const look = async () => {
       tries += 1;
@@ -831,7 +831,7 @@ export function useReader({ runKey, chapterKey, view, startNode, reducedMotion, 
     [chapterKey, node, paint],
   );
   const paintPlace = useCallback((place: string) => paint({ kind: "place", place }), [paint]);
-  /** 0.20.0: a recurring side character's sprite, on the tap (its consent, or Retry); `repaint` paints a ready one again. */
+  /** A recurring side character's sprite, on the tap (its consent, or Retry); `repaint` paints a ready one again. */
   const paintSide = useCallback(
     (key: string, name: string, repaint = false) => paint({ kind: "side", key, name, ...(repaint ? { repaint } : {}) }),
     [paint],
@@ -891,7 +891,7 @@ export function useReader({ runKey, chapterKey, view, startNode, reducedMotion, 
       return;
     }
     // A key image shown in this beat whose unlock failed is tried once more now that the whole beat is read.
-    // A picture seen is unlocked whatever its repaint is doing (0.24.0, S/art/cg.ts markCgSeen).
+    // A picture seen is unlocked whatever its repaint is doing (S/art/cg.ts markCgSeen).
     if (cg?.art?.url && current.main >= cg.at && !seenCgs.current.has(refBase)) void markCgSeen();
     refreshStory();
     void queryClient.invalidateQueries({ queryKey: runQueryKey(runKey) });
@@ -1173,7 +1173,7 @@ export function useReader({ runKey, chapterKey, view, startNode, reducedMotion, 
   // `locked`.
   const heldBy = held ?? (load?.status === "failed" ? ruptureHold(otomeErrorCode(load.error), detail?.chapter) : null);
 
-  // 0.38.0: Rewrite shows for the scene on screen while its chapter is open, after its picks and its read to the end too
+  // Rewrite shows for the scene on screen while its chapter is open, after its picks and its read to the end too
   // (the server takes them back, S/story/rewrite-undo.ts). It is greyed, saying why, when the server cannot.
   const canRewrite =
     !preparingBackground &&

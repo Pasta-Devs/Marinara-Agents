@@ -1,4 +1,4 @@
-// Otome Hearth Settings → Audio → Haptics (0.34.0): the toys, in an explicit story only
+// Otome Hearth Settings → Audio → Haptics: the toys, in an explicit story only
 // The switch and the Intiface Central address are the story's (saved with the rest of Audio). Connect, the toys
 // connected now and Test all act at once, through the story's haptics routes (S/routes/haptics.ts), so the player can set
 // the toys up before turning haptics on. Several toys can be connected at once: Intiface Central finds them, and Test

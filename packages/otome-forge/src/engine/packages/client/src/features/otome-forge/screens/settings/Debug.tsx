@@ -1,10 +1,10 @@
-// Otome Forge Settings → Debug: whether prompts are being logged, the story's ids and connections, the raw error of
+// Otome Hearth Settings → Debug: whether prompts are being logged, the story's ids and connections, the raw error of
 // every step that failed (English, for logs and bug reports), with a copy button, and the story memory's status with
 // its Retry (a failed summary is never retried by itself) and the provider's whole message (Otome's own, on a line of
 // its own and not as the connection's, when the memory model is too small). The status and Retry are
 // hooks/use-memory.ts's, shared with the banner every screen of the story shows (components/MemoryBanner.tsx). The
 // memory section is also under Settings → Connections, beside the connection that writes the summaries. Below it,
-// long-term recall's index (0.19.0): indexing, how many chapter summaries and memories it holds, or its failure with
+// long-term recall's index: indexing, how many chapter summaries and memories it holds, or its failure with
 // Retry indexing. #2675: under Connections it ends with the saved summaries (`children`, Connections.tsx).
 import { useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";

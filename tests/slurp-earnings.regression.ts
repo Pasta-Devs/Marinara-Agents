@@ -64,8 +64,8 @@ assert.equal(earn(earned, "tip", 1.5, at), earned);
 
 // ── The daily allowance protects the fan economy ────────────────────────────
 // This is the whole reason the two balances are separate. Earnings are meant to be large; spending
-// money is meant to be scarce, because a purchase you can always afford is not a choice. 0.3.7:
-// earnings are platform dollars and the allowance is counted in coins (15 to 60 a day) at
+// money is meant to be scarce, because a purchase you can always afford is not a choice.
+// Earnings are platform dollars and the allowance is counted in coins (15 to 60 a day) at
 // `crowdWeight` dollars per coin, shared by every Creator one persona runs.
 const W = 5;
 {
@@ -265,7 +265,7 @@ const payoutRoutes = slurp2Source(
 );
 assert.match(payoutRoutes, /app\.post\("\/slurp\/accounts\/:id\/payout"/u);
 
-// 0.3.7 wiring: fan money is credited at the platform scale (a brand's fee is not scaled twice), and
+// Wiring: fan money is credited at the platform scale (a brand's fee is not scaled twice), and
 // the wallet gets coins at the weight, under one limit per persona.
 const context = slurp2Source("packages/slurp2/src/engine/packages/server/src/slp/data/host/slp-storage-context.ts");
 assert.match(

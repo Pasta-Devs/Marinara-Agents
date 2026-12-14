@@ -48,7 +48,7 @@ export async function slpSpiceRoutes(app: FastifyInstance) {
           .max(SLP_TASTES_MAX)
           .optional(),
         never: z.array(chip).max(SLP_TASTE_NEVER_MAX).optional(),
-        /** Which words once it gets naked (0.3.17). */
+        /** Which words once it gets naked. */
         language: z.enum(SLP_SPICE_LANGUAGES).optional(),
       })
       .strict()

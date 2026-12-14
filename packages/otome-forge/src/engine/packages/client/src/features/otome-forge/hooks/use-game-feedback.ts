@@ -1,4 +1,4 @@
-// Otome Hearth: a game screen's sounds and buzz (the Claw Machine's, and Pinball's since 0.66.0)
+// Otome Hearth: a game screen's sounds and buzz (the Claw Machine's and Pinball's)
 // Sounds play through the Engine's audio service (Capability API 1.381) from its own sound library (`sfx:<folder>:<file>`
 // tags), at the world's sound-effect volume, and never while Settings → Audio mutes everything: both are read as each
 // sound plays, so a change there applies at once. The screen's own Sound and Vibration toggles come in as `sound` and

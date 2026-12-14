@@ -159,7 +159,7 @@ assert.match(
   "wallet writes must update the canonical key and mirrored settings key",
 );
 assert.match(storage, /await writeWallet\(viewerAccountId, \{ \.\.\.wallet, subscriptions \}\)/u);
-// Coins are on out of the box as of 1.1.3: the balance is a gameplay element, not an opt-in.
+// Coins are on out of the box: the balance is a gameplay element, not an opt-in.
 // An install that already stored `false` keeps it, because `normalizeSlurpSettings` only falls
 // back to the default for a key it has no stored value for.
 assert.match(storage, /walletEnabled: true/u, "the economy is on by default");

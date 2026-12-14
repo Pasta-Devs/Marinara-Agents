@@ -2,7 +2,7 @@
 //
 // validate-catalog.mjs walks `catalog.packages`, so a package held back by
 // INCOMPLETE_PACKAGE_IDS (scripts/catalog-incomplete.mjs) is in no catalog and
-// was therefore never reached by any byte check. That is how pixelforge 0.11.0
+// was therefore never reached by any byte check. That is how pixelforge once
 // shipped a commit whose manifest, artifact zip, and source file disagreed
 // about client.js by 3,280 bytes — one source file had been built while it sat
 // CRLF on disk (#544, #545).

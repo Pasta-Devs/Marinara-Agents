@@ -1,4 +1,4 @@
-// Otome Forge M2b: the five expression faces, through the forge kit's createForgeStoryExpressions with Otome's options
+// Otome Hearth M2b: the five expression faces, through the forge kit's createForgeStoryExpressions with Otome's options
 // (S/art/expressions.ts). A fake image client counts every paid call.
 import assert from "node:assert/strict";
 import test from "node:test";

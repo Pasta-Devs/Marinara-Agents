@@ -1,4 +1,4 @@
-// Otome Forge: a love interest's five faces and whose line it is, shared by the narrator and the
+// Otome Hearth: a love interest's five faces and whose line it is, shared by the narrator and the
 // reader
 // Pure TypeScript shared by both bundles. A dialogue or thought line may name one face; an untagged line shows his
 // plain portrait. The narrator's prompt lists these names, the reader passes them to the kit's

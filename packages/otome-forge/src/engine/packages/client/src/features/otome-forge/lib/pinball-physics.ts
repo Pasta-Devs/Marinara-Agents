@@ -1,4 +1,4 @@
-// Otome Hearth: Pinball's table and physics (0.65.0). Pure, stepped at a fixed rate; no model call, nothing painted.
+// Otome Hearth: Pinball's table and physics. Pure, stepped at a fixed rate; no model call, nothing painted.
 // The table is TABLE.width × TABLE.height units, y down. The plunger lane is on the right; the ball is launched up it,
 // rolls round the top arch into the playfield, and the lane's gate closes behind it until the next ball. A ball is
 // lost below the flippers.

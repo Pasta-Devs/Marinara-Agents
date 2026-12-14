@@ -1,4 +1,4 @@
-// Otome Forge: the `${R}:player` document (the protagonist, from an Engine persona or made new, with their bible)
+// Otome Hearth: the `${R}:player` document (the protagonist, from an Engine persona or made new, with their bible)
 // #2570: PlayerBibleSchema is the structural check for a bible the model wrote or the player edited (age 18 or over);
 // S/setup/player-bible.ts's checkPlayerBible adds the rules counted on the whole bible (SH/player-bible.ts). A stored
 // bible that fails either reads as none, so the story sends the persona's text again and offers to write a new one.
@@ -185,7 +185,7 @@ export function normalizePlayer(data: unknown): Player {
       noticed: NoticedSchema.nullable(),
       // #2044: absent until the phone first opens with images on (S/art/stickers.ts).
       stickers: (value) => (isRecord(value) ? normalizePaints(value, isPlayerSticker) : undefined),
-      // 0.35.0: absent until GET /play is read with images on (S/art/kittens.ts).
+      // Absent until GET /play is read with images on (S/art/kittens.ts).
       kitten: PaintSchema.optional(),
       // #2570: absent until the protagonist's bible is written; `creation` only until then.
       bible: normalizePlayerBible,

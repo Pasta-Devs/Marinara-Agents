@@ -1,4 +1,4 @@
-// Otome Forge's M2b presentation in the Engine's Home tab, with /api/otome-forge/** and the Engine's audio routes
+// Otome Hearth's M2b presentation in the Engine's Home tab, with /api/otome-forge/** and the Engine's audio routes
 // stubbed: a rupture's banner plans the repair ("Make it right"), route cards open, wait for affection or stay shut,
 // and a route chapter's gate shows the stage it opened; a rupture that opens elsewhere while a gate scene is on screen
 // holds it, and the reader says with whom and leads back to the banner's Make it right, also when it refuses a Rewrite
@@ -368,7 +368,7 @@ const REPAINT_ERROR = "The new expressions didn’t finish. Your current artwork
 const LOOK_PROMPT = { prompt: "Ilvar Thorne, copper etching portrait.", negativePrompt: "lowres, child, underage" };
 
 /**
- * 0.47.1: a repaint answers pending at once and paints on in the background: the run view says so until `land`
+ * A repaint answers pending at once and paints on in the background: the run view says so until `land`
  * resolves (at once without it), then has the new picture, or (`failFirst`'s first set, `failLookFirst`'s first look)
  * says it failed.
  */
@@ -610,7 +610,7 @@ test("Otome Hearth expression repaint reviews five prompts before paying, cancel
     if (index < REPAINT_FACES.length - 1) await dialog.getByRole("button", { name: "Review next expression" }).click();
   }
   await page.screenshot({ path: testInfo.outputPath("expression-repaint-last-review-pearl.png") });
-  // 0.47.1: the reviewed set starts and the dialog closes; the faces paint in the background.
+  // The reviewed set starts and the dialog closes; the faces paint in the background.
   await dialog.getByRole("button", { name: "Repaint 5 expressions", exact: true }).click();
   await expect(dialog).toHaveCount(0);
   const first = posts(calls, "/art/expressions")[0]!.body!;
@@ -1934,7 +1934,7 @@ test("Otome Hearth backgrounds: reading waits for the current place paint and im
   ).toHaveCount(0);
   await page.getByRole("dialog", { name: "Backlog" }).getByRole("button", { name: "Close" }).click();
   expect(posts(calls, "/read")).toHaveLength(0);
-  // 0.37.0: the held line's voice may be made ahead, but nothing is spoken before its place paints.
+  // The held line's voice may be made ahead, but nothing is spoken before its place paints.
   expect(await spoken(page)).toEqual([]);
   painted = true;
   await expect.poll(() => decodeRequested).toBe(true);
@@ -2815,7 +2815,7 @@ test("Otome Forge reader: a CG unlocks once seen, faces swap, lines are voiced, 
     characterId: "card-ilvar",
   });
   expect(first.cacheKey).toBe(`otome-forge:${RUN}:main-1/0r0/1`);
-  // 0.37.0: his later line is made ahead too; this one is asked for once, ahead and played alike.
+  // His later line is made ahead too; this one is asked for once, ahead and played alike.
   await expect
     .poll(() => posts(calls, "/api/tts/speak").filter((call) => call.body!.text === first.text).length)
     .toBe(1);
@@ -4385,7 +4385,7 @@ test("Otome Hearth shows prestige at the last bond rank and writes an unlocked e
     ...lis[2]!,
     id: MARIN,
     name: "Marin",
-    // 0.23.0: prestige opens at the last bond rank (20), the ten bond stories played, never at level 10.
+    // Prestige opens at the last bond rank (20), the ten bond stories played, never at level 10.
     level: 20,
     bond: { level: 20, name: "always", played: 10, next: null },
     affectionProgress: { current: 1100, required: 1100 },

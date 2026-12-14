@@ -1,4 +1,4 @@
-// Otome Forge's run routes (M1): the 18+ gate is stored with a timestamp and enforced by the server (raising a gated
+// Otome Hearth's run routes (M1): the 18+ gate is stored with a timestamp and enforced by the server (raising a gated
 // setting needs it, lowering never does, revoking drops every world), bibles stay behind the spoiler gate and are
 // validated on edit, and deleting a run removes every one of its documents and gallery images and nothing else.
 // Settings → Connections' love interests who message you each day (#2044) is 0 to 24, off by default, kept by every

@@ -17,7 +17,7 @@ export const isSlpStirPlayAction = (name: string): name is SlpActionName =>
 
 /**
  * The input a play runs with: never a dry run. `preview` belongs to outside helpers (Mari, the brand
- * picker); a Stir step that carried it would say "done" and change nothing (0.3.1).
+ * picker); a Stir step that carried it would say "done" and change nothing.
  */
 export const slpStirPlayInput = (input: Record<string, unknown>): Record<string, unknown> => {
   const { preview: _preview, ...rest } = input;
@@ -25,7 +25,7 @@ export const slpStirPlayInput = (input: Record<string, unknown>): Record<string,
 };
 
 /**
- * A "cannot" line the app words itself (0.3.1), so it reads in the player's language: a step that is
+ * A "cannot" line the app words itself, so it reads in the player's language: a step that is
  * no play at all, or one whose input the preview refused. The planner's own lines stay as written.
  */
 export const SLP_STIR_CANT_UNKNOWN = "slp-stir:unknown:";
@@ -101,7 +101,7 @@ export function slpSupportPlayOnce() {
 }
 
 /**
- * What an Undo may put back (0.3.1): only the keys that still hold what the play set. A later change
+ * What an Undo may put back: only the keys that still hold what the play set. A later change
  * by the player, a Support talk or another play is kept. An entry from before `set` was kept puts
  * everything back, as it did then.
  */

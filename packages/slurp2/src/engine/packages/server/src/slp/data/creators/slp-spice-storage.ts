@@ -52,7 +52,7 @@ export async function readSlurpSpice(db: DB): Promise<SlpSpiceState> {
 }
 
 /**
- * Once (0.3.17): the old Writing preset becomes the Language choice, and a still-shipped preset text
+ * Once: the old Writing preset becomes the Language choice, and a still-shipped preset text
  * becomes the house style. Mild was soft words; steamy and explicit carried the dirty word list,
  * as does anything else (the shipped default). An edited guidance text is never touched.
  */

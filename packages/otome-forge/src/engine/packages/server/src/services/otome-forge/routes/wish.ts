@@ -1,4 +1,4 @@
-// Otome Forge: the Wish routes
+// Otome Hearth: the Wish routes
 // GET  /runs/:run/wish                                   → WishView: the current banners, Echoes, exact pity, the
 //                                                          kinds still missing, `creating`, each Memory Selector,
 //                                                          and (#2584) `welcome`: the newcomer whose welcome banner

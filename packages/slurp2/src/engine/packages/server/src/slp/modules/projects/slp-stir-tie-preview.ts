@@ -41,7 +41,7 @@ export const SLURP_TIE_LEVERS = [
   "steer-couple",
   "couple-page",
   "add-to-couple",
-  // 0.3.11: bonds are Stir plays too (preview, the ledger, Undo), not a side route.
+  // Bonds are Stir plays too (preview, the ledger, Undo), not a side route.
   "set-bond",
   "end-bond",
 ] as const;
@@ -51,7 +51,7 @@ export const isSlurpTieLever = (name: string): name is SlurpTieLever =>
 
 /** The world a tie play is worked out on: the Creators as the tie rules see them, and the ties. */
 export type SlurpStirTieWorld = {
-  /** Settings › Stir: a couple may grow past two (0.3.5). */
+  /** Settings › Stir: a couple may grow past two. */
   polyamory?: boolean;
   creators: readonly SlurpTieCreator[];
   avatars: ReadonlyMap<string, string | null>;

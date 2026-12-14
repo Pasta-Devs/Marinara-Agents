@@ -102,7 +102,7 @@ const noWork = fan.indexOf('status: "no_eligible_posts"');
 const claim = fan.indexOf("await claimSlurpModelBudget(input.db, settings.modelBudget,");
 assert.ok(noWork > 0 && claim > noWork, "the budget claim comes after the no-eligible-posts exit");
 assert.match(read("server/src/slp/features/audience/slp-audience-routes.ts"), /result\.status === "ai_off"/u);
-// W, changed in 0.3.6: "Run audience" (Stir's "Wake the fans") is the player's tap: AI Off never blocks it,
+// W, since changed: "Run audience" (Stir's "Wake the fans") is the player's tap: AI Off never blocks it,
 // and a manual run spends no budget.
 assert.doesNotMatch(read("server/src/slp/features/assist/slp-action-preview.ts"), /slurpModelWorkerAllows/u);
 assert.doesNotMatch(read("server/src/slp/features/assist/slp-stir-levers.ts"), /The AI budget is off\./u);

@@ -1,4 +1,4 @@
-// Otome Hearth: the story memory's size (#2571, 0.53.0)
+// Otome Hearth: the story memory's size (#2571)
 // Pure TypeScript shared by both bundles. Settings → Connections lets the player choose how many estimated tokens of
 // each story prompt memory may use (`World.memoryTokens`; absent is the default). The server checks the value on save
 // (S/routes/runs.ts) and sizes every run's memory from it (S/memory/memory.ts, S/story/canon.ts); the client steps it

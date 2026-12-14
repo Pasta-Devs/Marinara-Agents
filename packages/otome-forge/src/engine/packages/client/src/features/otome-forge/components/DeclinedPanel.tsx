@@ -1,4 +1,4 @@
-// Otome Forge: a scene (or chapter plan) that could not be written. A refusal is said honestly ("Your model declined
+// Otome Hearth: a scene (or chapter plan) that could not be written. A refusal is said honestly ("Your model declined
 // this scene") with Ease off, Retry and Switch connection; any other failure says why, with Ease off (a scene), Retry,
 // and Switch connection when no connection is set, the reply was malformed, or the prompt no longer fits the model's
 // context window (`capacity`). Switching saves the story's connection for that job (Settings → Connections does the

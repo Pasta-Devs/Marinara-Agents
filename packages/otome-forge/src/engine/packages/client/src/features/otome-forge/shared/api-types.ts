@@ -1,4 +1,4 @@
-// Otome Forge: the wire contract between the package's routes and its client (types only)
+// Otome Hearth: the wire contract between the package's routes and its client (types only)
 // Imported by both bundles, so a code or field added on one side has to be handled on the other.
 import type { ClimaxEnding, ClimaxMove, HisSideEntry, HisSideMoment, RouteEntry } from "./arcs";
 import type { BirthdayOffer } from "./birthdays";
@@ -145,10 +145,10 @@ export interface Connections {
   structured?: string;
   chat?: string;
   compress?: string;
-  /** 0.50.0: the connection that writes the story's key image prompts (S/art/cg.ts); absent, Messages' (chat). */
+  /** The connection that writes the story's key image prompts (S/art/cg.ts); absent, Messages' (chat). */
   imagePrompts?: string;
   /**
-   * Memory recall embeddings (0.19.0, S/memory/recall-index.ts): the Engine connection whose own embedding model indexes
+   * Memory recall embeddings (S/memory/recall-index.ts): the Engine connection whose own embedding model indexes
    * the chapter summaries; absent, the Engine's built-in local model. Never a text job's connection.
    */
   embeddings?: string;
@@ -178,12 +178,12 @@ export interface ImageSettings {
   /** The player's own words for how every picture looks (art style, medium); they lead each image prompt. */
   style?: string;
   /**
-   * 0.20.0: a full-body sprite for each recurring side character (S/story/side-cast.ts), shown while they speak; absent
+   * A full-body sprite for each recurring side character (S/story/side-cast.ts), shown while they speak; absent
    * or false: none, and nothing is called or painted for them.
    */
   sideSprites?: boolean;
   /**
-   * 0.50.0: a known side character's sprite prompt names them with their work (S/prompts.ts lookPrompt); absent or
+   * A known side character's sprite prompt names them with their work (S/prompts.ts lookPrompt); absent or
    * true: named, false: their look alone (for an image service that refuses named characters).
    */
   nameKnownCharacters?: boolean;
@@ -234,12 +234,12 @@ export interface AudioSettings {
   chapterThemes: boolean;
   /** A Music asset folder (including its subfolders), or empty for Engine's mood library. */
   musicFolder: string;
-  /** 0.34.0: haptics play in this story (only with explicit Heat; SH/haptics.ts hapticsOn). */
+  /** Haptics play in this story (only with explicit Heat; SH/haptics.ts hapticsOn). */
   haptics: boolean;
-  /** 0.34.0: the Intiface Central address to connect to, or "" for the Engine's own. */
+  /** The Intiface Central address to connect to, or "" for the Engine's own. */
   hapticsUrl: string;
   /**
-   * 0.34.0: scenes write bracketed delivery cues ("[hushed whisper]", "[gasps]") into spoken lines for the voice model
+   * Scenes write bracketed delivery cues ("[hushed whisper]", "[gasps]") into spoken lines for the voice model
    * (Segment.voiced); the reader never shows them.
    */
   emotionCues: boolean;
@@ -249,7 +249,7 @@ export interface AudioSettings {
    */
   soundCues: boolean;
   /**
-   * 0.44.0: the Album → Soundtrack row Home plays instead of its own music: a mood's cue, or a chapter's theme
+   * The Album → Soundtrack row Home plays instead of its own music: a mood's cue, or a chapter's theme
    * (`chapter-<key>`, its saved track in `homeTrack`); "" plays Home's own.
    */
   homeCue: string;
@@ -476,7 +476,7 @@ export interface Player {
    * on, which starts them; absent: the built-in set only.
    */
   stickers?: Partial<Record<PlayerSticker, Paint>>;
-  /** 0.35.0: her Kitty Cards kitten's paint (S/art/kittens.ts), claimed once GET /play is read with images on. */
+  /** Her Kitty Cards kitten's paint (S/art/kittens.ts), claimed once GET /play is read with images on. */
   kitten?: Paint;
   /** #2570: their own bible; absent until it is written (the persona's text is sent until then). */
   bible?: PlayerBible;
@@ -573,7 +573,7 @@ export interface Bible {
   /** Optional (#1936): written for adult NSFW stories only, and added to an older bible only on request. */
   intimacy?: BibleIntimacy;
   /**
-   * Optional (0.23.0): one entry per bond rank (11-20), written in one call the first time his finale is read. Past the
+   * Optional: one entry per bond rank (11-20), written in one call the first time his finale is read. Past the
    * finale the scene card sends these, up to the rank he stands at, instead of his stage secrets.
    */
   bond?: BibleBond[];
@@ -628,7 +628,7 @@ export interface Unit {
   figurine?: Paint;
   /** #2044: his nine chibi stickers, designed once he reaches level 2 with images on (S/art/stickers.ts). */
   stickers?: StickerSet;
-  /** 0.35.0: their Kitty Cards kitten's paint (S/art/kittens.ts), claimed once GET /play is read with images on. */
+  /** Their Kitty Cards kitten's paint (S/art/kittens.ts), claimed once GET /play is read with images on. */
   kitten?: Paint;
   /**
    * #2458: a friend's bible, for a friend's unit only (`state.friends`); a friend's `bible` stays null, so nothing that
@@ -707,9 +707,9 @@ export type CookLines = Record<CookLineKind, string[]>;
 export interface FixedLines {
   comfort: string[];
   claw: ClawLines;
-  /** 0.35.0: absent in a pack written before Kitty Cards (the client plays the catalog's fallback lines). */
+  /** Absent in a pack written before Kitty Cards (the client plays the catalog's fallback lines). */
   kitty?: KittyLines;
-  /** 0.66.0: absent in a pack written before Pinball's lines (the client plays the catalog's). */
+  /** Absent in a pack written before Pinball's lines (the client plays the catalog's). */
   pinball?: PinballLines;
   /** #2722: absent in a pack written before Cook together's lines (the client plays the catalog's). */
   cook?: CookLines;
@@ -866,7 +866,7 @@ export interface PhoneMessage {
    */
   /** #2458: `kind` "hangout" is a friend asking her to hang out. */
   invite?: { status: PhoneInviteStatus; scene?: string; kind?: "date" | "hangout" };
-  /** 0.34.0: his message drives the toys while he holds the remote (SH/haptics.ts); it loops until his next cue. */
+  /** His message drives the toys while he holds the remote (SH/haptics.ts); it loops until his next cue. */
   haptic?: HapticCue[];
   /**
    * #2504: the selfie he sent with this message ([selfie: …] in his own thread): what it shows (English, "" for a plain
@@ -890,12 +890,12 @@ export interface PhoneSession {
   name?: string;
   /** #2154: in the group chat, the love interests in it when it closed: only they recall it. */
   members?: LiId[];
-  /** 0.47.1: the affection its close earned; absent when it earned none. */
+  /** The affection its close earned; absent when it earned none. */
   affection?: number;
 }
 
 /**
- * 0.47.1: Close and remember in the background (S/phone/memory.ts). The open conversation, messages `start` to
+ * Close and remember in the background (S/phone/memory.ts). The open conversation, messages `start` to
  * `end - 1`, has been remembered since `at`, or (`error`) its summary failed and the conversation stays open. `tries`
  * counts the summaries started, each saved before its call; `day` is the player's local date when the close was
  * accepted. Its affection counts on that day, or on a newer day's tally if one has started by the time it lands.
@@ -913,7 +913,7 @@ export interface PhoneClosing {
 }
 
 /**
- * 0.47.1: what a thread's list row and its history page say of Close and remember: `closing` while it remembers (or,
+ * What a thread's list row and its history page say of Close and remember: `closing` while it remembers (or,
  * with `error`, once it failed), and `remembered`, the newest closed conversation, so the page that sent a close can
  * tell it landed and what it earned.
  */
@@ -992,7 +992,7 @@ export interface PhoneSendResult {
 }
 
 /**
- * POST .../close (0.47.1): the close was accepted and is being remembered in the background (`remembering`, with the
+ * POST .../close: the close was accepted and is being remembered in the background (`remembering`, with the
  * `start` its session will have), or, with nothing open, it already landed and this is its memory again, earning nothing.
  */
 export type PhoneCloseResult = { remembering: true; start: number } | { memory: PhoneSession["memory"] };
@@ -1186,7 +1186,7 @@ export interface Favorite {
    * lines (C/hooks/use-reader.ts).
    */
   ref: string;
-  /** 0.34.0: the line with its Emotion cues, as the reader voiced it (Segment.voiced); absent when it had none. */
+  /** The line with its Emotion cues, as the reader voiced it (Segment.voiced); absent when it had none. */
   voiced?: string;
 }
 
@@ -1224,7 +1224,7 @@ export interface RunState {
   owned: {
     items: string[];
     at: Record<string, string>;
-    /** 0.21.0: the items won from Wish not looked at yet, in the order won (S/routes/items.ts `seen` lets one go). */
+    /** The items won from Wish not looked at yet, in the order won (S/routes/items.ts `seen` lets one go). */
     unseen: string[];
     plush: Record<string, number>;
     gifts: Partial<Record<GiftId, number>>;
@@ -1241,9 +1241,9 @@ export interface RunState {
   purchases: ShopPurchaseRecord[];
   /** Each LI's newest finished Claw Machine rounds: a repeated finish is answered from here; each is his memory. */
   claw: { rounds: ClawRound[] };
-  /** 0.35.0: each LI's newest finished Kitty Cards games, kept as the Claw's rounds are. */
+  /** Each LI's newest finished Kitty Cards games, kept as the Claw's rounds are. */
   kitty: { rounds: KittyRound[] };
-  /** 0.65.0: Pinball's kept games, the best scores and the painted table; absent in a state saved before it. */
+  /** Pinball's kept games, the best scores and the painted table; absent in a state saved before it. */
   pinball?: PinballState;
   /** The newest paid Read Him sets: the finish's once-only mark, in the same write as its pay. */
   readHim: { paid: ReadHimPaid[] };
@@ -1263,7 +1263,7 @@ export interface RunState {
   /** #2459: when the epilogue was read to its end: the story has ended and only opens to look at. Null until then. */
   ended: { at: string } | null;
   /**
-   * 0.51.0: set when the story is set up (POST /runs), from 0.51.0 on: its Wish and Games start locked in the menu
+   * Set when the story is set up (POST /runs), from 0.51.0 on: its Wish and Games start locked in the menu
    * (RunView `locked`, S/schemas/state.ts runLocks). Absent from every story begun before, which is never locked.
    */
   gated?: true;
@@ -1349,7 +1349,7 @@ export interface ChapterLedger {
 }
 
 /**
- * 0.24.2: a chapter's story context as its plan or first scene read it (Chapter.context): the parts the kit's memory
+ * A chapter's story context as its plan or first scene read it (Chapter.context): the parts the kit's memory
  * context is rendered from (@forge-kit/story-memory-fit.mjs forgeMemoryContext), so every scene rebuilds the same one.
  */
 export interface ChapterContext {
@@ -1359,7 +1359,7 @@ export interface ChapterContext {
   fate: string;
   optional: string[];
   /**
-   * 0.34.0: the timeline's form (S/memory/timeline.ts OVERVIEW_STYLE) it was read from, once that timeline was whole (no
+   * The timeline's form (S/memory/timeline.ts OVERVIEW_STYLE) it was read from, once that timeline was whole (no
    * rebuild under way, every read made). Absent on one saved before, or meanwhile: the chapter's next scene after the
    * rebuild replaces it once (S/story/beats.ts).
    */
@@ -1407,7 +1407,7 @@ export interface Chapter {
    */
   prestige?: { kind: PrestigeKind; premise: string };
   /**
-   * A bond story (0.23.0, kind "story", key `story-bond-<li>-<level>`): the rank it opens, and the reveal it is written
+   * A bond story (kind "story", key `story-bond-<li>-<level>`): the rank it opens, and the reveal it is written
    * around (hidden from the client, which reads the reveal from the bible once it is due).
    */
   bond?: { rank: number; reveal: string };
@@ -1456,14 +1456,14 @@ export interface Chapter {
    */
   home?: { mood: HearthMood };
   /**
-   * 0.19.0: a main chapter's earlier chapters recalled in detail, by chapter key, in the order they go, chosen once when
+   * A main chapter's earlier chapters recalled in detail, by chapter key, in the order they go, chosen once when
    * it was planned so every scene's story context is the same (S/story/canon.ts recallText; hidden from the client).
    * #2615: a date's, a route or repair chapter's, a Character Story's and a friend's story's too, as many as fit the
    * tenth of the memory size recalled by meaning.
    */
   recalled?: string[];
   /**
-   * 0.24.2: the chapter's story context (S/prompts.ts storyContext's `memory`), saved by its plan or its first scene and
+   * The chapter's story context (S/prompts.ts storyContext's `memory`), saved by its plan or its first scene and
    * sent by every scene of the chapter (hidden from the client). Background memory upkeep can finish mid-chapter, and
    * this is what keeps a scene's context the one the chapter opened with, in the prompt and the cache alike. It keeps
    * what the context is rendered from, not its text, so a scene that must shed part of it sheds part of this one
@@ -1471,7 +1471,7 @@ export interface Chapter {
    */
   context?: ChapterContext;
   /**
-   * 0.20.4: the chapter's small memories, by id, in the order they go, chosen by its first scene for everyone in it so
+   * The chapter's small memories, by id, in the order they go, chosen by its first scene for everyone in it so
    * every scene sends the same ones; [] when it has none (S/story/beats.ts; hidden from the client).
    */
   memories?: string[];
@@ -1493,7 +1493,7 @@ export interface Chapter {
 
 /** A segment of a beat: one line of dialogue, one thought, or one piece of narration. */
 /**
- * 0.34.0: one haptic cue on a line or a message (SH/haptics.ts): an action and a pattern at an intensity (0–1, never
+ * One haptic cue on a line or a message (SH/haptics.ts): an action and a pattern at an intensity (0–1, never
  * capped), for the toy `device` names (as the device list gives it) or for every connected toy that can do it. It loops
  * until a later cue replaces it or the player stops it.
  */
@@ -1521,12 +1521,12 @@ export interface Segment {
    */
   exits?: LiId[];
   /**
-   * 0.34.0: what the toys do from this line on (explicit stories with Haptics on): it replaces every cue before it in the
+   * What the toys do from this line on (explicit stories with Haptics on): it replaces every cue before it in the
    * beat and loops until the next one.
    */
   haptic?: HapticCue[];
   /**
-   * 0.34.0: a spoken line as written with the world's Emotion cues on, its bracketed cues kept for the voice model;
+   * A spoken line as written with the world's Emotion cues on, its bracketed cues kept for the voice model;
    * `text` is the same line without them. Absent when the line had no cue.
    */
   voiced?: string;
@@ -1630,7 +1630,7 @@ export interface Beat {
   /** The arc's riddle this beat ends on (its choice RIDDLE_CHOICE), with its one-word answer (hidden from the client). */
   riddle?: { question: string; answer: string };
   /**
-   * 0.38.0: what this scene's picks and its read to the end changed in the story state, oldest first, so a Rewrite can
+   * What this scene's picks and its read to the end changed in the story state, oldest first, so a Rewrite can
    * take them back (S/story/rewrite-undo.ts). Hidden from the client.
    */
   undo?: StateUndo[];
@@ -1642,7 +1642,7 @@ export interface Beat {
 }
 
 /**
- * 0.38.0: one change a scene made to the story state: a pick's effects, or its read to the end. `before` and `after`
+ * One change a scene made to the story state: a pick's effects, or its read to the end. `before` and `after`
  * hold the parts of RunState it changed (`lis` and `chapters` by id, other fields whole). `blocked` says why a Rewrite
  * cannot take it back: a read that moved more than the scene (a stage, a repair, his side, the chapter's end).
  */
@@ -1784,7 +1784,7 @@ export type ChapterView = Omit<
 export type BeatView = Omit<Beat, "effects" | "applied" | "confrontation" | "scores" | "undo" | "riddle"> & {
   /** The riddle's question alone. */
   riddle?: { question: string };
-  /** 0.38.0: false when a Rewrite cannot take this scene's picks or read back (S/story/rewrite-undo.ts rewriteBlock). */
+  /** False when a Rewrite cannot take this scene's picks or read back (S/story/rewrite-undo.ts rewriteBlock). */
   rewritable?: boolean;
 };
 
@@ -1810,13 +1810,13 @@ export interface SceneArt {
    */
   lookComing?: true;
   /**
-   * 0.20.0: the recurring side characters who speak in this beat, by the speaker name as the beat writes it, while Side
+   * The recurring side characters who speak in this beat, by the speaker name as the beat writes it, while Side
    * character sprites is on (S/art/side-sprites.ts). Absent with none.
    */
   sides?: Record<string, SideSpriteView>;
 }
 
-/** A recurring side character's sprite as the reader sees it (0.20.0): one neutral full-body picture, never a face. */
+/** A recurring side character's sprite as the reader sees it: one neutral full-body picture, never a face. */
 export interface SideSpriteView {
   /** Their record's key (POST /runs/:run/art/side {key}). */
   key: string;
@@ -1857,7 +1857,7 @@ export interface StoryChapterEntry {
 }
 
 /**
- * 0.51.0: a story open to play (StoryView `open`): a chapter that exists and is not read to its end. A date (kind
+ * A story open to play (StoryView `open`): a chapter that exists and is not read to its end. A date (kind
  * "date") is played on the date screen; every other one is read in the reader by its key.
  */
 export interface OpenStoryEntry extends StoryChapterEntry {
@@ -1889,7 +1889,7 @@ export interface StoryArc {
   /** How the arc ends up: the protagonist's stake in it. */
   goal: string;
   /**
-   * 0.51.0: the arc planner's general direction for whoever writes this arc's chapters and scenes (how it is written,
+   * The arc planner's general direction for whoever writes this arc's chapters and scenes (how it is written,
    * never what happens; mostly what the player's survey asked for). Every chapter call of the arc carries it
    * (S/prompts.ts storyContext); the player never sees it. Absent from an arc planned before, or with nothing to say.
    */
@@ -1936,7 +1936,7 @@ export interface StoryArcView {
 export interface StoryView {
   chapters: StoryChapterEntry[];
   /**
-   * 0.51.0: every story open to play, a main chapter first, then the oldest first: the dates and friends' hangouts
+   * Every story open to play, a main chapter first, then the oldest first: the dates and friends' hangouts
    * `chapters` leaves out too. Absent from an older server.
    */
   open?: OpenStoryEntry[];
@@ -1956,7 +1956,7 @@ export interface StoryView {
    */
   prestige?: PrestigeEntry[];
   /**
-   * 0.23.0: each love interest's bond rank waiting to be opened (`story-bond-<li>-<level>`, POST /runs/:run/bond/:li).
+   * Each love interest's bond rank waiting to be opened (`story-bond-<li>-<level>`, POST /runs/:run/bond/:li).
    * Optional while an older view is cached.
    */
   bond?: BondEntry[];
@@ -1997,7 +1997,7 @@ export interface FriendStoryEntry {
   wingman: LiId[];
 }
 
-/** A bond rank whose story is waiting to be opened (0.23.0). */
+/** A bond rank whose story is waiting to be opened. */
 export interface BondEntry {
   li: LiId;
   key: string;
@@ -2056,7 +2056,7 @@ export interface ReadResult {
    * side now waits in Routes.
    */
   hisSide?: LiId;
-  /** 0.38.0: false once this read moved more than the scene, so a Rewrite cannot take it back. */
+  /** False once this read moved more than the scene, so a Rewrite cannot take it back. */
   rewritable?: boolean;
 }
 
@@ -2078,7 +2078,7 @@ export interface MemoryStatus {
   retryable: boolean;
   /**
    * English, for Debug: not-prepared, interrupted, source-changed, generation-failed, … With `error`,
-   * `context-too-small` (the memory model too small) and `timeline-too-long` (0.34.0: its condensed timeline came back
+   * `context-too-small` (the memory model too small) and `timeline-too-long` (its condensed timeline came back
    * over its length twice) say the server wrote `message` itself, not the provider.
    */
   reason?: string;
@@ -2096,8 +2096,8 @@ export interface MemoryStatus {
 }
 
 /**
- * GET /runs/:run/memory/recall and POST .../memory/recall/retry → {status}: the long-term recall index (0.19.0,
- * S/memory/recall-index.ts). `failed` waits for Retry indexing, with the error (English, raw).
+ * GET /runs/:run/memory/recall and POST .../memory/recall/retry → {status}: the long-term recall index
+ * (S/memory/recall-index.ts). `failed` waits for Retry indexing, with the error (English, raw).
  */
 export interface RecallIndexStatus {
   phase: "indexing" | "ready" | "failed";
@@ -2157,12 +2157,12 @@ export interface RunLiView {
   cut?: string[];
   /** His bible has its intimacy block (#1936): only that it exists, never its text. */
   intimacy?: true;
-  /** 1–20 (0.23.0): affection alone to 10, then the bond ranks after his finale. */
+  /** 1–20: affection alone to 10, then the bond ranks after his finale. */
   level: number;
   /** Current-level progress only; optional while a pre-update run view remains cached. */
   affectionProgress?: { current: number; required: number };
   /**
-   * 0.23.0: the bond rank he stands at, from 11 on (Named … Always); `played` bond stories of the ten, and the level the
+   * The bond rank he stands at, from 11 on (Named … Always); `played` bond stories of the ten, and the level the
    * next one opens, null at the last rank. Absent below 11.
    */
   bond?: { level: number; name: string; played: number; next: number | null };
@@ -2172,7 +2172,7 @@ export interface RunLiView {
   /** His painted faces for the current look, once the whole set is ready and expressions are on. */
   expressions?: Partial<Record<Face, string>>;
   /**
-   * 0.47.1: Repaint expressions for the current look: `pending` while its new faces paint in the background, `stopped`
+   * Repaint expressions for the current look: `pending` while its new faces paint in the background, `stopped`
    * or `failed` (with the reason) when they did not land; absent when none was asked or they landed.
    */
   facesPaint?: Paint;
@@ -2195,7 +2195,7 @@ export interface RunView {
   /** A sticker set is being designed or a sticker painted in the background: poll the run until it lands. */
   stickersPending?: true;
   starlight: number;
-  /** 0.21.0: the items won from Wish not looked at yet, by where they are kept (absent from an older server). */
+  /** The items won from Wish not looked at yet, by where they are kept (absent from an older server). */
   unseen?: UnseenCounts;
   /** GET /runs/:run: the prologue has been read to its end (Begin then goes straight Home). */
   prologue?: boolean;
@@ -2204,7 +2204,7 @@ export interface RunView {
   /** #2459: when the story ended (its epilogue read): it only opens to look at. */
   ended?: string;
   /**
-   * 0.51.0: what the menu keeps locked for now in a story begun on 0.51.0 or later, each present only while locked:
+   * What the menu keeps locked for now in a story begun on 0.51.0 or later, each present only while locked:
    * Wish until a main chapter is read to its end, Games until the first arc is. Absent from an older server.
    */
   locked?: { wish?: true; games?: true };

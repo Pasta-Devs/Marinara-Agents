@@ -356,7 +356,7 @@ try {
 
 // Keep playing: leaving a forging main chapter keeps its request alive, and its settlement is reported and
 // pre-forged without disturbing the screen the player is on. No fight is designed before the chapter opens:
-// pre-forge designs them beside its scenes (since 1.24.9).
+// pre-forge designs them beside its scenes.
 {
   const toasts = [],
     previousHost = globalThis.__MARINARA_HOST__,
@@ -416,7 +416,7 @@ try {
         this.checks += 1;
       },
       _loadChapterPlan: load,
-      // Removed in 1.24.9; kept as a probe that nothing still warms fights before a chapter opens.
+      // The client no longer has it; kept as a probe that nothing still warms fights before a chapter opens.
       _prewarmCombats(...args) {
         prewarms.push(args);
       },

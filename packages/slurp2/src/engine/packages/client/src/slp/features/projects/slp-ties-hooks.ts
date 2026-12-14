@@ -71,7 +71,7 @@ export type SlurpTiesCouple = {
   id: string;
   aId: string;
   bId: string;
-  /** Polyamory (0.3.5): more partners. */
+  /** Polyamory: more partners. */
   moreIds?: string[];
   origin: "card" | "world" | "player" | "storyline";
   stage: SlurpTiesCoupleStage;
@@ -135,7 +135,7 @@ export function useSlurpTies(personaId: string | null) {
 
 /**
  * Every change answers with the whole view, which replaces the cached copy. A change that is also a
- * Stir play (0.3.11: couples, bonds, collabs, rivalries) runs through the one runner instead of a side
+ * Stir play (couples, bonds, collabs, rivalries) runs through the one runner instead of a side
  * route, so it lands in Recent plays with Undo, whichever screen started it.
  */
 export function useSlurpTiesMutations(personaId: string) {

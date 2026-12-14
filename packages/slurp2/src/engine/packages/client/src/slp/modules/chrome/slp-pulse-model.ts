@@ -118,7 +118,7 @@ export function slpPulseSummaryCounts(counts: Record<PulseSection | "next", numb
   return (["running", "queued", "failed", "next"] as const).filter((key) => counts[key] > 0);
 }
 
-/** Server tasks still running: Pulse polls fast only while there are any (0.3.6). */
+/** Server tasks still running: Pulse polls fast only while there are any. */
 export const slpPulseRunningCount = (tasks: readonly PulseServerTask[] = []) =>
   tasks.filter((task) => slpPulseServerSection(task.status, slpPulseTaskDone(task.status)) === "running").length;
 

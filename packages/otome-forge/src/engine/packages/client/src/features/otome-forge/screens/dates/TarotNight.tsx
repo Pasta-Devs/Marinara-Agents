@@ -16,7 +16,7 @@
 // - The deck: each card shows its painting once it is ready (crossfading in), our SVG card until then with a small
 //   "Painting…" badge while it paints (this screen reads the deck again every few seconds meanwhile, the Done screen
 //   too); turned cards held for consent offer one Paint these cards bar, a failed or stopped one Try painting it again,
-//   and (0.24.0) a painted one Repaint this card (a face-down card is never named, by its prompt review either). Without
+//   and a painted one Repaint this card (a face-down card is never named, by its prompt review either). Without
 //   an image connection the cards are ours, with no paint controls.
 import {
   useEffect,
@@ -466,7 +466,7 @@ export function TarotNight({ runKey, view, li: picked, onExit }: ActivityScreenP
   );
 }
 
-/** The picture a card shows: its own once ready, and (0.24.0) the one a repaint kept on screen while it paints. */
+/** The picture a card shows: its own once ready, and the one a repaint kept on screen while it paints. */
 const readyArt = (entry: TarotDeckCard | undefined) => entry?.art.url || null;
 
 /** "Past: The Tower, reversed". */
@@ -756,7 +756,7 @@ function Spread({ runKey, view, li, reading, deck, turned, next, actions, onTurn
           const art = entry?.art;
           const painting = actions.busy.has(target.id) || art?.state === "pending";
           const retry = images && up && !painting && (art?.state === "failed" || art?.state === "stopped");
-          // 0.24.0: a painted card can be painted again, its picture staying until the new one is saved.
+          // A painted card can be painted again, its picture staying until the new one is saved.
           const repaint = images && up && !painting && art?.state === "ready";
           const error = actions.errors[target.id];
           return (
@@ -803,7 +803,7 @@ function Spread({ runKey, view, li, reading, deck, turned, next, actions, onTurn
                   {repaint ? t("ui.otomeForge.tarot.repaintCard") : t("ui.otomeForge.wish.paintRetry")}
                 </button>
               ) : null}
-              {/* 0.24.0: a retry and a repaint both spend one image, so the price stands beside whichever button does. */}
+              {/* A retry and a repaint both spend one image, so the price stands beside whichever button does. */}
               {retry || repaint ? <CostHint images={1} /> : null}
               {error ? (
                 <p className="of-notice of-notice--error" role="alert">
@@ -834,7 +834,7 @@ function Spread({ runKey, view, li, reading, deck, turned, next, actions, onTurn
 
 /**
  * The love interest's line and the player's reading (if any), voiced once each, the player's in the persona's voice.
- * `ahead`, the lines still to come, is made ahead after them (0.52.5).
+ * `ahead`, the lines still to come, is made ahead after them.
  */
 function useVoiced(lines: VoicedLine[], key: string, ahead: VoicedLine[] = []) {
   const audio = useOtomeAudio();

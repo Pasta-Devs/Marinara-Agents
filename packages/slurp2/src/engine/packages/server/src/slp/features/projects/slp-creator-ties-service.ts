@@ -98,7 +98,7 @@ export async function loadSlurpTieCreators(db: DB, at = slurpWorldNow()): Promis
   return Promise.all(
     accounts.map(async (account: Account) => {
       const text = await readSlurpCreatorFitText(db, { account, source: await storage.resolveAccountSource(account) });
-      // Polyamory (0.3.5): the style the player picked, else poly words on their card.
+      // Polyamory: the style the player picked, else poly words on their card.
       const steering = await readSlurpCreatorSteering(db, account.id).catch(() => null);
       const style = steering?.relationshipStyle ?? null;
       const cardPeople = await readSlurpCardPeople(db, account.id).catch(() => []);

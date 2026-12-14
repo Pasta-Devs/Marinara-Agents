@@ -1,4 +1,4 @@
-// Otome Forge: phone threads
+// Otome Hearth: phone threads
 // One private thread per love interest, `${R}:chat:${li}`, in the shape the kit's forgeChatHistoryPage reads:
 //   messages     every message, oldest first: {id, who: "player" | "li", text, sticker?, at, quote?}
 //   sessions     the closed conversations in order; session n covers `count` messages from `start`, and holds what he
@@ -16,7 +16,7 @@
 // friend's thread gets neither.
 //
 // Send (P17) and close (P18) each hold the thread's one write in flight (the kit's withForgeChatSend): a second while
-// one runs is a 409 `busy`, and forgeChatReplyBusy shows it on the history page. 0.47.1: a close holds it only while it
+// one runs is a 409 `busy`, and forgeChatReplyBusy shows it on the history page. A close holds it only while it
 // is accepted; its summary runs in the background, and while the thread's `closing` mark says it is remembered, a send
 // is a 409 `busy` too (S/phone/memory.ts), and so is a message he would write first (writeFirstIn), so nothing joins a
 // conversation once it is being remembered. Her next message after a close that failed clears its mark: the next close
@@ -167,7 +167,7 @@ const SessionSchema: ZodType<PhoneSession> = z.object({
   affection: SESSION_DISPLAY.affection.optional(),
 });
 
-/** 0.47.1: the close being remembered (S/phone/memory.ts); one that fails this schema reads as none. */
+/** The close being remembered (S/phone/memory.ts); one that fails this schema reads as none. */
 const ClosingSchema: ZodType<PhoneClosing> = z.object({
   start: z.number().int().min(0),
   end: z.number().int().min(1),
@@ -227,10 +227,10 @@ export function archivedCount(thread: Pick<PhoneThread, "messages" | "sessions">
 /** The open conversation's messages. */
 export const openMessages = (thread: PhoneThread) => thread.messages.slice(archivedCount(thread));
 
-/** 0.47.1: its open conversation is being remembered right now (a close that failed is not). */
+/** Its open conversation is being remembered right now (a close that failed is not). */
 export const remembering = (thread: Pick<PhoneThread, "closing"> | null) => !!thread?.closing && !thread.closing.error;
 
-/** 0.47.1: what the list row and the history page say of Close and remember (SH/api-types.ts PhoneCloseView). */
+/** What the list row and the history page say of Close and remember (SH/api-types.ts PhoneCloseView). */
 export function closeView(thread: Pick<PhoneThread, "closing" | "sessions">): PhoneCloseView {
   const newest = thread.sessions.at(-1);
   return {
@@ -264,7 +264,7 @@ export interface PhoneDeps extends GenerationDeps {
   memory?: StoryMemory;
   /** #2615: long-term recall's index, which P17 and the group chat choose earlier chapters by (see the header). */
   recall?: Pick<RecallIndex, "choose">;
-  /** 0.34.0: the toys (S/haptics.ts), whose connected list his reply's prompt names while he holds the remote. */
+  /** The toys (S/haptics.ts), whose connected list his reply's prompt names while he holds the remote. */
   haptics?: Pick<OtomeHaptics, "devicesText">;
 }
 
@@ -445,7 +445,7 @@ export interface SendInput {
   /** Answer the messages still waiting for his reply (after one failed) without a new message. */
   retry?: boolean;
   /**
-   * 0.34.0: he holds the remote of her toys for about this many more minutes (the client keeps it): his reply may drive
+   * He holds the remote of her toys for about this many more minutes (the client keeps it): his reply may drive
    * them. Read only while the story's haptics are on.
    */
   remote?: number;
@@ -538,7 +538,7 @@ async function writeReply(
   }
   // A date invitation is his whole message: it never also asks her out to clear the air.
   const invite = !dating && inviteOffered(friendState ? friendInviteState(friendState) : run.state.lis[li]!, thread);
-  // 0.34.0: only her reply while he holds the remote, never a message he writes first, may drive her toys. Never a
+  // Only her reply while he holds the remote, never a message he writes first, may drive her toys. Never a
   // friend's (#2458).
   const remote = !first && !friend && heldFor && hapticsOn(run.world) ? Math.round(heldFor) : 0;
   const tail = openMessages(thread).slice(-TAIL_MESSAGES);
@@ -584,7 +584,7 @@ async function writeReply(
       pinball: pinballStandings(run.state, run.units, run.player.name),
     }),
     memory: story,
-    // A conversation's replies come minutes apart, so the five-minute cache, at a cheaper write, carries it (0.20.2).
+    // A conversation's replies come minutes apart, so the five-minute cache, at a cheaper write, carries it.
     cacheTtl: "5m",
     schema: ChatReplySchema,
     normalize: (raw) =>
@@ -785,7 +785,7 @@ export async function writeFirstMessage(
 
 /**
  * writeFirstMessage's rule for thread `key` (the group chat's squabbles too, S/phone/group.ts): a 409 `busy` while its
- * conversation is being remembered (0.47.1), null when the open conversation waits on her message; otherwise what
+ * conversation is being remembered, null when the open conversation waits on her message; otherwise what
  * `write` wrote, appended only while the thread still ends where it was read.
  */
 export async function writeFirstIn<T>(
@@ -861,7 +861,7 @@ export async function sendIn(
     if (remembering(thread)) throw stillRemembering();
     return answered([message], await answer());
   }
-  // 0.47.1: nothing new goes in, or is answered, while the last conversation is remembered.
+  // Nothing new goes in, or is answered, while the last conversation is remembered.
   if (remembering(thread)) throw stillRemembering();
   if (input.retry) return answered([], await answer());
   const text = (input.text ?? "").trim();

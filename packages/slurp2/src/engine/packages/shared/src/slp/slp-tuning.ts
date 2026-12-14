@@ -111,7 +111,7 @@ export const slurpSimulationTuningSchema = z.object({
       /** Share of a fan's weekly budget one tip is worth. A Whale tips like a Whale for free. */
       audienceTipShare: num(0, 1, 0.25),
       /**
-       * How many people on the platform one real paying fan stands for (0.3.7): the shown subscriber
+       * How many people on the platform one real paying fan stands for: the shown subscriber
        * count, the Creator's earnings in dollars, and the dollars per coin at payout all use it.
        */
       crowdWeight: int(1, 20, 5),

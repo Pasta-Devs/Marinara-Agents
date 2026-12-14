@@ -1,6 +1,6 @@
-// Otome Forge's knowledge boundary across M2b and M3: another love interest's route or repair chapter never reaches a
+// Otome Hearth's knowledge boundary across M2b and M3: another love interest's route or repair chapter never reaches a
 // love interest's message of the day (P16), line pack (P15) or chat reply (P17), through recall, the ledgers or the
-// grievances and disclosures it left behind, while the shared story and their own chapters do; since 0.6.17 a route or
+// grievances and disclosures it left behind, while the shared story and their own chapters do; a route or
 // repair chapter is summarized into the overview of the whole timeline, titled private, and reaches another love
 // interest's chat reply only there; a closed phone session stays a `chat` source for its own love interest beside the
 // private chapters, out of the overview, and never reaches another one's reply.
@@ -434,7 +434,7 @@ test("another love interest's route or repair chapter never reaches a note, a li
 
     // Kai's closed conversation is a `chat` source for him alone, and never reaches Mireille's next reply.
     await closeAndRemember(t.deps, t.runId, KAI, { debugMode: false });
-    // 0.47.1: the memory is written by the background lane's job.
+    // The memory is written by the background lane's job.
     for (let turn = 0; turn < 400 && t.background.has(closeJobKey(t.runId, KAI)); turn += 1) {
       await new Promise((resolve) => setImmediate(resolve));
     }

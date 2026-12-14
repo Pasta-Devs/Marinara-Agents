@@ -1,4 +1,4 @@
-// Otome Forge: the audio routes: music briefs, generated tracks and the audio settings
+// Otome Hearth: the audio routes: music briefs, generated tracks and the audio settings
 // POST /runs/:run/audio/brief {cue}                          → {prompt}; P14, once per cue (409 while music is off)
 // POST /runs/:run/audio/track {cue, connectionId, tag, path} → {tracks}; a track the Engine generated for this run
 // POST /runs/:run/audio/settings {audio}                     → {audio}; the settings with the tracks, never the briefs

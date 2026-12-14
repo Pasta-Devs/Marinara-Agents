@@ -146,7 +146,7 @@ export function slurpCoupleBeat(input: {
     // #1293: forgetting stops the relationship from reaching any future post, big moment or cameo.
     if (couple.aftermath === "forget") continue;
     const partnerId = slurpCoupleOther(couple, creatorId);
-    // Polyamory (0.3.5): every partner is named; the stamp keeps the first one.
+    // Polyamory: every partner is named; the stamp keeps the first one.
     const partnerIds = slurpCouplePartners(couple, creatorId).filter((id) => input.names.has(id));
     const withPlayer = partnerIds.some((id) => input.playerIds?.has(id));
     // A secret couple with the player (Drama, "your relationship"): never named in public.

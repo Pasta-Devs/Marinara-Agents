@@ -192,7 +192,7 @@ async function photoWorld(
     },
   };
   const cutouts: CutoutClient = {
-    // One cut-out per picture, as the Engine's free cleanup makes them (0.36.7: the looks are sent cut out).
+    // One cut-out per picture, as the Engine's free cleanup makes them (the looks are sent cut out).
     cutOut: async (url) => ({ id: `cut-${url}`, url: `${url}.cut.png` }),
     deleteGalleryImage: async () => true,
   };
@@ -247,7 +247,7 @@ test("Take picture paints one photo, its prompt written once: his look, her look
   assert.equal(t.paid.length, 1);
   const paid = t.paid[0]!;
   assert.equal(paid.method, "generateImage", "the kit wrapper never rebuilds these references");
-  // Each look cut out of its backdrop (0.36.7); the place keeps its picture, the photo's only background.
+  // Each look cut out of its backdrop; the place keeps its picture, the photo's only background.
   assert.deepEqual(
     decoded(paid),
     [`${HIS_URL}.cut.png`, `${HER_URL}.cut.png`, PLACE_URL],
@@ -267,7 +267,7 @@ test("Take picture paints one photo, its prompt written once: his look, her look
   assert.equal((await t.store.readDoc(unitId(t.runId, KAI), normalizeUnit))!.wornOutfit, undefined);
   assert.deepEqual(await t.store.readDoc(stateId(t.runId), normalizeState), stateBefore);
 
-  // Everyday looks send their portraits, cut out (0.36.7); without one, his card's avatar and her persona's, as they are.
+  // Everyday looks send their portraits, cut out; without one, his card's avatar and her persona's, as they are.
   const base = await take(t, { id: newPhotoId(), ...setup({ hisLook: "base", herLook: "base" }) });
   assert.equal(base.body.photo.art.state, "ready");
   assert.deepEqual(decoded(t.paid[1]!), [`${KAI_PORTRAIT}.cut.png`, `${INES_PORTRAIT}.cut.png`, PLACE_URL]);
@@ -459,7 +459,7 @@ test("the photo's prompt: both of them posing, each pick in words, the labels, t
   assert.match(solo.prompt, /safe for work, fully clothed/u);
   assert.match(solo.negativePrompt, /nudity, nsfw, sexual content, lingerie/u);
   assert.match(solo.negativePrompt, /extra people/u);
-  // How many people to draw (the maintainer's anatomy report, 2026-11-03), with no limbs counted since 0.36.5.
+  // How many people to draw (the maintainer's anatomy report, 2026-11-03), with no limbs counted.
   assert.match(solo.prompt, /Draw exactly two people, each appearing once\./u);
   assert.doesNotMatch(solo.prompt, /two arms|five fingers/u);
 

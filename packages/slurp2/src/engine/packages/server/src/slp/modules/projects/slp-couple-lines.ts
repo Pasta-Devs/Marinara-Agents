@@ -35,7 +35,7 @@ export function slurpRelationshipLine(
   options: SlurpRelationshipOptions = {},
 ): string {
   const line = oneRelationshipLine(couples, creatorId, names, options);
-  // Polyamory (0.3.5): one person in several couples hears about all of them.
+  // Polyamory: one person in several couples hears about all of them.
   const main = options.withId ? slurpCoupleOf(couples, creatorId, options.withId) : slurpCoupleFor(couples, creatorId);
   const more = couples
     .filter((couple) => couple !== main && slurpCoupleActive(couple))
@@ -65,7 +65,7 @@ function oneRelationshipLine(
   const withThem = options.withId ? slurpCoupleOf(couples, creatorId, options.withId) : null;
   const couple = withThem ?? slurpCoupleFor(couples, creatorId) ?? slurpRecentEx(couples, creatorId, at);
   if (!couple) return "";
-  // Polyamory (0.3.5): a couple of three or four names every partner; "they" for more than one.
+  // Polyamory: a couple of three or four names every partner; "they" for more than one.
   const partnerIds = slurpCouplePartners(couple, creatorId);
   const partner = slurpNameList(partnerIds.flatMap((id) => (names.has(id) ? [names.get(id)!] : [])));
   if (!partner) return "";

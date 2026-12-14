@@ -1,4 +1,4 @@
-// The Stir tab's small rules (0.3.1), apart from the screen so they run in tests: which lever an
+// The Stir tab's small rules, apart from the screen so they run in tests: which lever an
 // "In play" card opens, what a deck card needs first, and where a recent play leads.
 import type { SlpActionName } from "../../../../../shared/src/slp/slp-actions.js";
 import type {
@@ -29,7 +29,7 @@ export function slpStirLiveLever(entry: SlpStirLive): { action: SlpActionName; w
   }
 }
 
-/** What a deck card needs before it can do anything, or null when it is ready (0.3.1). */
+/** What a deck card needs before it can do anything, or null when it is ready. */
 export function slpStirDeckNeed(action: SlpActionName, view: SlpStirView | undefined): string | null {
   if (!view) return null;
   switch (action) {

@@ -1,4 +1,4 @@
-// Otome Forge setup, step 3: the protagonist. Either an Engine persona (Otome keeps its id: the Engine has no active
+// Otome Hearth setup, step 3: the protagonist. Either an Engine persona (Otome keeps its id: the Engine has no active
 // persona) or, #2570, someone made new with a quiz and a sheet (McQuiz.tsx), a few questions at a time. Either way:
 // pronouns the player chooses (nothing is assumed), up to five traits, a goal of their own, and "Kinks and turn-ons"
 // while Heat is NSFW (the step before this one chose it). The forge writes their bible from whichever was given.

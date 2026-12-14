@@ -44,7 +44,7 @@ test("every hand-drawn portrait circle frames its image through FaceImage, never
     dirname(fileURLToPath(import.meta.url)),
     "../packages/otome-forge/src/engine/packages/client/src/features/otome-forge",
   );
-  // 0.21.0: the top bar's Home button draws a house, no portrait (checked below).
+  // The top bar's Home button draws a house, no portrait (checked below).
   for (const file of ["screens/wardrobe/Wardrobe.tsx"]) {
     const source = readFileSync(join(client, file), "utf8");
     const circles = [...source.matchAll(/<span className="of-avatar[^"]*"[^>]*>\s*\{[^}]*\?\s*(<[A-Za-z]+)/gu)];

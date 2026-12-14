@@ -151,7 +151,7 @@ const read = (path: string) => readFileSync(new URL(path, root), "utf8");
     "a painted medium styles the prompt",
   );
   const service = read("server/src/slp/features/media/slp-images-service.ts");
-  // 0.3.5: the known character's name leads before the style is applied (finalPromptSubject).
+  // The known character's name leads before the style is applied (finalPromptSubject).
   assert.match(
     service,
     /slurpStyledImagePrompt\(finalPromptSubject, styleSource, medium\)/u,

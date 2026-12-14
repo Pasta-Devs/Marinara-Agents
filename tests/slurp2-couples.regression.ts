@@ -28,7 +28,7 @@ import {
 } from "../packages/slurp2/src/engine/packages/server/src/slp/modules/projects/slp-creator-couples.ts";
 import { readSlurpCouples } from "../packages/slurp2/src/engine/packages/server/src/slp/modules/projects/slp-couple-read.ts";
 import { slurpCoupleFit } from "../packages/slurp2/src/engine/packages/server/src/slp/modules/projects/slp-couple-fit.ts";
-// Moved with polyamory (0.3.5): the couple-page helpers live with the group rules.
+// Moved with polyamory: the couple-page helpers live with the group rules.
 import {
   slurpCoupleBuzz,
   slurpCouplePageSplit,
@@ -121,7 +121,7 @@ const input = (at: number, over: Partial<SlurpCouplesInput> = {}): SlurpCouplesI
   assert.equal(slurpCoupleFit(creator("x", "Asexual and proud, loves climbing.", ["fitness"]), mira).misfit, "notInto");
   assert.equal(slurpCoupleFit(tess, kai).misfit, "orientation", "a lesbian card is not paired with a man");
   assert.ok(slurpCoupleFit(tess, rue).fits, "a lesbian card with a woman fits");
-  // 0.3.17: the player's romance setting, per Creator: off, or only with some Creators.
+  // The player's romance setting, per Creator: off, or only with some Creators.
   assert.ok(slurpCoupleFit(mira, kai).fits, "no setting changes nothing");
   assert.deepEqual(
     slurpCoupleFit({ ...mira, romance: { off: true, only: [] } }, kai),

@@ -4,7 +4,7 @@ import { join } from "node:path";
 import { SLURP_LOGO_SRC } from "../packages/slurp2/src/engine/packages/client/src/slp/base/chrome/slp-logo";
 
 // The header logo used to load through the package-asset route, which only answers while the Engine
-// lists this exact package as ready. 0.0.1 even pointed it at Slurp Legacy's package. Inlined, it
+// lists this exact package as ready. An early release even pointed it at Slurp Legacy's package. Inlined, it
 // cannot break on install state.
 const clientRoot = "packages/slurp2/src/engine/packages/client/src";
 const sources = (readdirSync(clientRoot, { recursive: true }) as string[]).filter((file) => /\.tsx?$/u.test(file));

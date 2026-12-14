@@ -277,7 +277,7 @@ const otomeForgeOwnedSourcePaths = [
   "packages/client/src/features/otome-forge",
   "packages/server/src/services/otome-forge",
 ];
-// 0.35.0: Kitty Cards' 20 pre-made kittens, one per colour and value (C/lib/kitty-cards.ts kittyCardUrl).
+// Kitty Cards' 20 pre-made kittens, one per colour and value (C/lib/kitty-cards.ts kittyCardUrl).
 const otomeForgeServedAssetPaths = ["rose", "sky", "lemon", "mint"].flatMap((colour) =>
   [1, 2, 3, 4, 5].map((value) => `kitty/${colour}-${value}.webp`),
 );
@@ -596,7 +596,7 @@ const features = [
     // package-asset content types, so the route 404s it whatever the manifest declares. The coin
     // is inlined as a data URI in SlurpCoin.tsx instead, from the same file kept as source.
     // The UI catalogs other than English are served as package assets and fetched on demand, so
-    // client.js carries one language instead of four (slp-client-entry.tsx, 0.3.6).
+    // client.js carries one language instead of four (slp-client-entry.tsx).
     assetPaths: ["slurp2-logo.png", "slurp2agent.png", ...slurp2ServedAssetPaths],
     contributions: {
       slots: ["home-browser-tab"],
@@ -953,7 +953,7 @@ const features = [
     category: "misc",
     kind: ["agent"],
     modes: ["conversation", "roleplay", "game"],
-    // 0.34.0: `network` for the Engine's haptics (api.runtime.integrations.haptics, Capability API 1.341).
+    // `network` for the Engine's haptics (api.runtime.integrations.haptics, Capability API 1.341).
     permissions: ["network", "routes", "storage", "ui"],
     serverImport: "packages/server/src/services/otome-forge/server-entry.ts",
     serverEntry: true,

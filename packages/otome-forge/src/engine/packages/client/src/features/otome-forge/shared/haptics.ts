@@ -1,4 +1,4 @@
-// Otome Hearth: haptic cues (0.34.0), read from a model's reply the same way by both bundles
+// Otome Hearth: haptic cues, read from a model's reply the same way by both bundles
 // Pure TypeScript shared by both bundles. A cue is device-agnostic: an action and a pattern, at an intensity, for the
 // toy it names or for every connected toy that can do it. The server's loop (S/haptics.ts) plays it until the story
 // changes it or the player stops it. Haptics play only in an explicit story with the setting on (hapticsOn).

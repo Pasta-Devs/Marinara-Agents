@@ -1,4 +1,4 @@
-// Otome Forge: angst as state
+// Otome Hearth: angst as state
 // Trust (−3..+3) and tension (0..3) move only through the effects of a first-play choice, at most ±1 within a beat and
 // ±2 within a chapter on each axis, and are never shown. Each unfinished chapter keeps its own counters, since route
 // and repair chapters are read alongside a main one. Grievances run both ways: one never closes in the beat that
@@ -88,7 +88,7 @@ export function readChapterDelta(value: unknown): LiState["chapterDelta"] {
 const isUnresolved = (grievance: Grievance) => grievance.status === "open" || grievance.status === "festering";
 
 /**
- * Where a loss stops for this love interest (0.23.0): his current level's floor, or at the last bond rank the last extra
+ * Where a loss stops for this love interest: his current level's floor, or at the last bond rank the last extra
  * story unlocked. Bond ranks only open past his finale (`li.stage`), and only one beyond the bond stories he has played,
  * so the floor has to know both.
  */

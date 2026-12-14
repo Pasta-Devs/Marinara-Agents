@@ -1,4 +1,4 @@
-// Otome Forge: the top bar. Back, when the screen has one; inside a run, the Home button (0.57.0: round like the rest,
+// Otome Hearth: the top bar. Back, when the screen has one; inside a run, the Home button (round like the rest,
 // only a house in the colour of the love interest on Home, with no name beside it; its label and tooltip say who is
 // home) and the Starlight counter; on Home, the guide's question mark (#2592, components/HomeGuide.tsx); always
 // fullscreen; the settings gear everywhere but Settings. When a pressed button leaves with its screen, OtomeForgeView

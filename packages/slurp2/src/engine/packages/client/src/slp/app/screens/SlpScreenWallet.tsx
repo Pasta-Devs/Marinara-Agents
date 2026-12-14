@@ -503,7 +503,7 @@ export function SlurpWalletView({
                             {gamble && entry.amount === 0 ? (
                               localizeUi("ui.slurp.wallet.free", { defaultValue: "Free" })
                             ) : entry.kind === "renew" && entry.amount === 0 ? null : ledgerMode === "earnings" ? (
-                              // Earnings are platform dollars (0.3.7); only the Wallet counts SlurpCoins.
+                              // Earnings are platform dollars; only the Wallet counts SlurpCoins.
                               `${entry.amount > 0 ? "+" : ""}${formatSlpDollars(entry.amount, i18n.language)}`
                             ) : (
                               <SlurpCoinAmount

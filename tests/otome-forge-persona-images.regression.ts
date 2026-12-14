@@ -123,7 +123,7 @@ for (const [i, scenario] of [
       assert.equal((await paint())?.state, "ready");
     }
     assert.equal(t.paid.length, 5);
-    // 0.50.0: the key image (path 3) is drawn from the look its prompt's writer is given, so that is where it goes.
+    // The key image (path 3) is drawn from the look its prompt's writer is given, so that is where it goes.
     const writers = cgWriterCalls(t.calls);
     assert.equal(writers.length, 1, "the key image's prompt is written once");
     for (const [i, call] of t.paid.entries()) {

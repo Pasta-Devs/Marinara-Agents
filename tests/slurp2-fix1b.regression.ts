@@ -77,7 +77,7 @@ assert.match(
 );
 assert.match(
   readSlurp2Source("server", "features/projects/slp-arc-generation-service.ts"),
-  // 0.3.6: only a world storyline is paced and counted; the player's request never is.
+  // Only a world storyline is paced and counted; the player's request never is.
   /if \(world && !\(await slurpModelBudgetPaceOpen\(db, settings\.modelBudget, "arc"\)\)\) return null;/u,
 );
 
@@ -114,7 +114,7 @@ const long = cleanSlpFanVoiceDraft(`${"Short, warm comments about the post. ".re
 assert.ok(long.length <= 600 && long.endsWith("."), "cut at a sentence, inside the field limit");
 assert.throws(() => slpFanVoiceDraftSchema.parse({ ...voiceInput, extra: 1 }), "strict body");
 const voiceService = readSlurp2Source("server", "features/audience/slp-fan-voice-draft-service.ts");
-// 0.3.6: "Draft voice" is the player's tap: the budget's connection, never its mode or caps.
+// "Draft voice" is the player's tap: the budget's connection, never its mode or caps.
 assert.doesNotMatch(voiceService, /claimSlurpModelBudget|slurpModelWorkerAllows/u);
 assert.match(
   readSlurp2Source("client", "features/audience/SlpFanTypesPanel.tsx"),

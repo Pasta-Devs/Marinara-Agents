@@ -1,4 +1,4 @@
-// Otome Forge: Read {{name}}. Five small moments with one love interest: the moment, what is said
+// Otome Hearth: Read {{name}}. Five small moments with one love interest: the moment, what is said
 // and the face worn saying it; the player picks which reading is what is really felt, then hears the thought behind
 // it. Failure still pays, the day's caps limit only the pay, and a set left half-played picks up where it stopped.
 // Routes (S/routes/read-him.ts): POST /runs/:run/read-him {li} → ReadHimSetView (never a round's truth before it is
@@ -397,7 +397,7 @@ function Round({ li, set, index, label, answering, error, roundRef, nextRef, onA
 
   // Their line is voiced once, as the moment opens (never for a moment answered before, when a set is picked up again),
   // and leaving the moment stops it. The snapshot re-renders this when the voice settings change. The lines of the
-  // moments still to come are made ahead after it (0.52.5), so each starts as its moment opens.
+  // moments still to come are made ahead after it, so each starts as its moment opens.
   const audio = useOtomeAudio();
   useAudioSnapshot();
   const [opened] = useState(() => !round.answer);

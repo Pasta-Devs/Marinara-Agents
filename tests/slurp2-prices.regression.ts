@@ -7,7 +7,7 @@ import {
 } from "../packages/slurp2/src/engine/packages/server/src/slp/modules/economy/slp-prices";
 import { slurp2Source } from "./slurp2-source";
 
-// Prices became real in the coin economy, but only when the player turns it on. Until 1.0.12 the
+// Prices became real in the coin economy, but only when the player turns it on. The
 // old wallet gated access unconditionally, so an imported, restored, or hand-edited wallet could
 // silently break access. That is why every debit is gated behind `walletEnabled`, and
 // must stay that way: an install that never opted in behaves exactly as it always has.

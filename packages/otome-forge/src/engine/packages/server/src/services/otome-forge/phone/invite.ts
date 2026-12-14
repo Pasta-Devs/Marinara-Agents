@@ -1,11 +1,11 @@
-// Otome Forge: love interests ask the protagonist on dates (#2424), Settings → Connections' "Date invitations each
+// Otome Hearth: love interests ask the protagonist on dates (#2424), Settings → Connections' "Date invitations each
 // week" (world.dateInvites, 0 to DATE_INVITES_MAX; absent or 0, the default, is off)
 // - The daily messages' heartbeat (POST /runs/:run/phone/due) answers for it too (inviteDue), by their own rule
 //   (S/phone/daily.ts dailyDecision with `week`): a quota per local week from Monday, on world.inviteWeekly, attempts
 //   spread over the week (7 days / the limit apart, or the number met if that is smaller) and never past the next
 //   Monday, armed a minute after a visit starts, each spent before any provider work and never retried. As with daily
 //   messages, the limit counts love interests: one who asked this week is not picked again until the next.
-// - Who may ask: a love interest she has met, whose thread is not open, busy, being remembered (0.47.1) or waiting on
+// - Who may ask: a love interest she has met, whose thread is not open, busy, being remembered or waiting on
 //   her message, who holds no grievance with her (#2156: his dates wait) and has no invitation of his still waiting, of
 //   either kind.
 // - Who asks: the one she has spent the least time with: the fewest scenes with him in

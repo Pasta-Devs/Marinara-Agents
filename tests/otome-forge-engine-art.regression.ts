@@ -1,6 +1,6 @@
 // Otome Hearth's Engine art (#2147, S/art/engine-art.ts): in a story with no image connection, a card love interest
 // stands in his Engine sprites (else his card avatar) and the protagonist in her persona avatar; with one, nobody without
-// a look takes Engine art (0.22.0: they are painted), except (#2680) a card love interest whose look failed to paint,
+// a look takes Engine art (they are painted), except (#2680) a card love interest whose look failed to paint,
 // who takes his sprites (never a bare avatar) and gets his alternate form painted, and anyone already in it keeps it.
 // His sprites bring the faces they have, and the kit pays only for the missing ones, never under Ask before painting; a
 // painted look is never replaced; an adopted avatar follows a new one; their paint steps are done, also for a connection

@@ -1,4 +1,4 @@
-// Types for the forge-kit modules Otome Forge imports as `@forge-kit/<module>.mjs`. The kit is plain .mjs that Gacha
+// Types for the forge-kit modules Otome Hearth imports as `@forge-kit/<module>.mjs`. The kit is plain .mjs that Gacha
 // Forge pastes into its bundle, so it carries no types; this declares only the surface Otome uses, and grows with each
 // milestone.
 

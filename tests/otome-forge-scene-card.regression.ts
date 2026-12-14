@@ -1,9 +1,9 @@
-// Otome Forge's scene card (M1): a secret not yet revealed never reaches a prompt, only its tells do; a revealed one is
-// something the protagonist knows; every list keeps at most 3 items and the card fits its token budget, in any
+// Otome Hearth's scene card (M1): a secret not yet revealed never reaches a prompt, only its tells do; a revealed one
+// is something the protagonist knows; every list keeps at most 3 items and the card fits its token budget, in any
 // script. The writing rules carry the knowledge boundary only for prompts that write story. Tells are a few possible
-// signs among others, and the writing rules forbid reusing one, or a sentence, within a chapter. 0.49.3 (#2521): the
-// bible prompts ask for small tics. 0.49.4: the voice rule says how people's lives make them speak, and that a clever
-// person still talks in everyday words. 0.54.2 (#2577): no bible holds sample lines, and one saved with them sends none.
+// signs among others, and the writing rules forbid reusing one, or a sentence, within a chapter. #2521: the
+// bible prompts ask for small tics. The voice rule says how people's lives make them speak, and that a clever
+// person still talks in everyday words. #2577: no bible holds sample lines, and one saved with them sends none.
 import assert from "node:assert/strict";
 import test from "node:test";
 import { estimateTextTokens } from "@forge-kit/shared-token-estimator.mjs";
@@ -205,8 +205,8 @@ test("writing rules: story prompts get the knowledge boundary first, planners ne
 });
 
 test("the writing rules carry the maintainer's lines on narration and echoing, word for word", () => {
-  // The maintainer's (2026-11-15), added to every story prompt's and planner's WRITING RULES as written. 0.36.4
-  // (#2384): they removed the spoken-dialogue line (fragments, dodged questions); its "Speech uses everyday words."
+  // The maintainer's (2026-11-15), added to every story prompt's and planner's WRITING RULES as written. #2384:
+  // they removed the spoken-dialogue line (fragments, dodged questions); its "Speech uses everyday words."
   // lives in the scene prompts' dialogue instructions (otome-forge-beats pins it there).
   for (const story of [true, false]) {
     const rules = otomeWritingRules({ story });
@@ -259,7 +259,7 @@ test("0.38.2: the writing rules balance subtext and allow jokes by rewording lin
       ),
     );
     assert.doesNotMatch(rules, /always knows where they are/u, "no line asks the model to spell everything out");
-    // 0.49.4: "anyone may joke when it fits them" is back, beside the maintainer's chatter sentence from 0.49.3.
+    // "anyone may joke when it fits them" is back, beside the maintainer's chatter sentence from #2521.
     assert.ok(rules.includes("and anyone may joke when it fits them."), "jokes are allowed");
     assert.ok(
       rules.includes("Leave room for ordinary chatter, affection, small complaints, and imperfect jokes;"),
@@ -271,9 +271,9 @@ test("0.38.2: the writing rules balance subtext and allow jokes by rewording lin
 });
 
 test("0.49.4: voices sound like people again, a clever one in everyday words, and a bible's tics are small habits", () => {
-  // 0.49.3 (#2521): in a story set up on 2026-11-23 each love interest's bible had a tic that numbers his points and an
+  // #2521: in a story set up on 2026-11-23 each love interest's bible had a tic that numbers his points and an
   // angry sample that counts things off, so both men kept tallying and sounded alike; the maintainer's own paragraph
-  // replaced the voice rule. 0.49.4 (2026-11-29): in play that paragraph made the protagonist, the friends, the minor
+  // replaced the voice rule. In play (2026-11-29) that paragraph made the protagonist, the friends, the minor
   // characters and the narration technical and robotic, the love interests too. The maintainer approved this rule: the
   // old first sentence, the paragraph's chatter sentence, one sentence on clever people, then the protagonist's.
   const VOICE =
@@ -287,7 +287,7 @@ test("0.49.4: voices sound like people again, a clever one in everyday words, an
       "0.49.3's sentences that made lines technical are gone",
     );
   }
-  // The clause 0.49.3 moved out is back in the spoken-line rule.
+  // The clause #2521 moved out is back in the spoken-line rule.
   assert.equal(
     SPOKEN_LINE_RULE,
     "A spoken line is what that person would really say at that moment, to the people there, about what is happening, so the reader always understands what they mean; it can be a single word or a few sentences, whatever they would really say. Speech uses everyday words and is said on the spot, never composed like a speech or an argument, and a conversation runs as it does between real people: they react to what was just said, chat about small things or say something silly, and lines may follow one another with no narration between them.",

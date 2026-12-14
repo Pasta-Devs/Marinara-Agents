@@ -1,11 +1,11 @@
-// Otome Forge's economy and angst state (M2a): the pinned numbers; trust and tension in their ranges, capped per beat
+// Otome Hearth's economy and angst state (M2a): the pinned numbers; trust and tension in their ranges, capped per beat
 // and per chapter, also across a save; a grievance never closes in the beat that opened it, and closes only where its
 // node allows; a rupture never takes anything unlocked back, and moves to another rupture still owed instead of
 // closing; a pick applies once (first play only) and names whom it touched; reading pays each
 // beat and each chapter once; hostile first-play picks cost affection above the reached level's floor; a side-with
 // pick (#2046) gains uncapped and loses only above that floor, once; the daily caps follow the player's own
 // midnight in each zone; a date's affection (#2608) is never capped and never counts toward the day's; and Your
-// thoughts… (#2127) survive a save, while a damaged or too long one reads as none. Pinball (0.65.0) pays by her score,
+// thoughts… (#2127) survive a save, while a damaged or too long one reads as none. Pinball pays by her score,
 // once per game, and keeps the best scores every love interest knows. #2673: a chapter's ledger saved on its last read
 // keeps the promises the chapter summaries recorded.
 import assert from "node:assert/strict";
@@ -93,13 +93,13 @@ test("the economy's numbers are pinned", () => {
         tarot: 40,
         clawRound: 20,
         clawPlush: 30,
-        // 0.35.0, the maintainer's: Kitty Cards pays like the Claw, and a win 20 more.
+        // The maintainer's: Kitty Cards pays like the Claw, and a win 20 more.
         kittyGame: 20,
         kittyWin: 20,
         // #2542, the maintainer's: Cook together pays like Kitty Cards, and a delicious dish 20 more.
         cookRound: 20,
         cookDelicious: 20,
-        // 0.65.0 (proposal): Pinball pays like Kitty Cards, and 10 more for every 5,000 points, up to 80 more.
+        // Proposal: Pinball pays like Kitty Cards, and 10 more for every 5,000 points, up to 80 more.
         pinballGame: 20,
         pinballScore: 10,
       },

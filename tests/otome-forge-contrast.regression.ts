@@ -1,4 +1,4 @@
-// Otome Forge's two looks (C/theme/tokens.ts) against WCAG AA: every text token keeps 4.5:1 and the focus ring 3:1
+// Otome Hearth's two looks (C/theme/tokens.ts) against WCAG AA: every text token keeps 4.5:1 and the focus ring 3:1
 // wherever it can sit on the stage. The stage is drawn as styles.ts draws it (FRAME_RULES): the look's `bg` (its linear
 // gradient under three radial glows), the scene's two drifting glows, and its veil (the floor, then the vignette),
 // sampled over a 41 × 41 grid of a 9:16 stage. Text sits on that bare, on one layer of glass (surface, surface-strong,

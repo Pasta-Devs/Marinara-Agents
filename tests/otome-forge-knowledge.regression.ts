@@ -4,7 +4,7 @@
 // - The world plan (P2) names an existing world as it is; the Surprise me premise stays original.
 // - The chapter planner (P5) gives minor characters parts and lets a node go without any love interest; P5, P10 and P11
 //   let time pass, with rest or sleep. A route or repair chapter keeps its love interest in every node.
-// - 0.8.7: the world the player chose holds. Only the arc and chapter planners read the premise (the maintainer's), for
+// - The world the player chose holds. Only the arc and chapter planners read the premise (the maintainer's), for
 //   its genre, era and technology alone; the world plan keeps them; every other prompt sends what staging sent.
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
@@ -196,7 +196,7 @@ test("the world plan names an existing world as it is; the Surprise me premise s
     plan,
     /- In an existing world, the mystery, the pieces and the web fit its canon: [^\n]*never contradict it\./,
   );
-  // 0.38.2 (the maintainer's ask): the truth a story is built on makes sense once told, in its field, not a new rule.
+  // The maintainer's ask: the truth a story is built on makes sense once told, in its field, not a new rule.
   assert.match(
     plan,
     /mystery\.truth: the full hidden answer, 2 to 4 sentences, in plain cause and effect that makes sense once told\./,
@@ -403,23 +403,23 @@ test("a scene knows what the protagonist wears in it, as it does a love interest
 
 // What every prompt but the planners and the world plan sent on staging (e01922d19), for build() below with the premise:
 // sha256 of the messages as JSON. A change to one of them is a change to a prompt the world limits keep as it was; a
-// release that changes one on purpose (0.8.7 moves the date plan's WHAT THEY WEAR into protagonistBlock) retakes it.
-// 0.18.1: the canon writing rule now names an existing world's characters, so these prompts' bytes moved.
+// release that changes one on purpose (as moving the date plan's WHAT THEY WEAR into protagonistBlock did) retakes it.
+// The canon writing rule now names an existing world's characters, so these prompts' bytes moved.
 // 2026-11-10: betweenYou's slow burn holds back love, not attraction, and carries the affection level, so every prompt
 // with a love interest's card moved (the bible, which has none, did not).
 // 2026-11-11: a chapter's last scene hands an open decision to the player, and no scene assumes a choice never made.
-// 0.23.0: betweenYou's affection line reads "of 20" (the bond ranks), so every prompt with a love interest's card moved
+// betweenYou's affection line reads "of 20" (the bond ranks), so every prompt with a love interest's card moved
 // again; the bible has no card and kept its bytes.
-// 0.33.3: the writing rules add the maintainer's lines on narration, spoken dialogue and echoing, so every prompt
+// The writing rules add the maintainer's lines on narration, spoken dialogue and echoing, so every prompt
 // that carries them moved.
-// 0.36.3: the writing rules no longer ask for what the protagonist feels in their body, so every prompt that carries
+// The writing rules no longer ask for what the protagonist feels in their body, so every prompt that carries
 // them moved.
-// 0.36.4 (#2384): the writing rules drop the dialogue rule (fragments, dodged questions), and scenes, Confrontations
+// #2384: the writing rules drop the dialogue rule (fragments, dodged questions), and scenes, Confrontations
 // and Closers ask for spoken lines in its place, so every prompt that carries them moved.
-// 0.36.9: the writing rules ask not to fall into patterns, so every prompt that carries them moved.
-// 0.38.2: the writing rules, the spoken-line rule and the pacing line are reworded for plainer speech, narration and
+// The writing rules ask not to fall into patterns, so every prompt that carries them moved.
+// The writing rules, the spoken-line rule and the pacing line are reworded for plainer speech, narration and
 // plot, so every prompt that carries them moved.
-// 0.38.3 (#2425): P12's composure line gives each stance its situation, and its disclosure field loses its example.
+// #2425: P12's composure line gives each stance its situation, and its disclosure field loses its example.
 // 2026-11-23: the story context names the central mystery, and the affection line asks for tension, then smaller
 // intimate scenes past level 10, so every prompt with a love interest's card moved (the bible, which has none, did not).
 // 2026-11-23 (dialogue): spoken lines run like real conversation, narration goes in whole sentences in order, the
@@ -430,43 +430,45 @@ test("a scene knows what the protagonist wears in it, as it does a love interest
 // 2026-11-28 (#2521): the writing rules' voice line is the maintainer's paragraph on distinct, natural voices, and the
 // spoken-line rule loses the clause it covers, so every prompt with the writing rules or the spoken-line rule moved. The bible's voice
 // field also asks for small tics and samples said on the spot.
-// 2026-11-29 (0.49.4): the voice line is back to how people's lives make them speak, with a sentence on clever people,
+// 2026-11-29: the voice line is back to how people's lives make them speak, with a sentence on clever people,
 // and the spoken-line rule gets its clause back, so the same prompts moved again.
-// 0.50.0: the scene writers write no cg brief (a key image's prompt is written from the scene): the cg line and shape
+// The scene writers write no cg brief (a key image's prompt is written from the scene): the cg line and shape
 // lose it and the language line asks for "tags in English" only, so the scenes, the confrontation and the closer moved.
-// 2026-12-02 (0.54.2, #2577): the bible asks for no sample lines (its shape and its voice field lose them), so the
+// 2026-12-02 (#2577): the bible asks for no sample lines (its shape and its voice field lose them), so the
 // bible moved, and the date plan's full bible lost its empty `samples`, so the date plan moved; nothing else did.
-// 2026-12-05 (0.58.3, #2629): the writing rules say an open grievance shows in how its holder treats the other, the
+// 2026-12-05 (#2629): the writing rules say an open grievance shows in how its holder treats the other, the
 // scenes' choice effects ask for options that can hurt a love interest, and the confrontation's walkout and the
 // closer's shut say the hurt lasts until it is mended, so every prompt here moved.
-// 2026-12-10 (0.72.0, #2710): the scene writers lose the saved places list and gain the cached chapter part (recalls,
+// 2026-12-10 (#2710): the scene writers lose the saved places list and gain the cached chapter part (recalls,
 // cards, looks), so the scenes, the call scene, the confrontation and the closer moved; nothing else did.
-// 2026-12-10 (0.73.1, #2714): the scene writers' expression line no longer repeats the writing rule on faces, so the
+// 2026-12-10 (#2714): the scene writers' expression line no longer repeats the writing rule on faces, so the
 // same four moved again.
-// 2026-12-11 (0.73.2, #2720): the writing rules gain the maintainer's line on people's motives, so every prompt here moved.
-// 2026-12-12 (0.74.2, #2726): the affection line says it never caps a scene and the intimacy choice rule is reworded, so every prompt here but the bible moved.
-// 2026-12-12 (0.76.0, #2735): story prompts open with the writer's role and the content contract's school-role sentence allows a university student, and the bible allows a university student, so every prompt here moved.
+// 2026-12-11 (#2720): the writing rules gain the maintainer's line on people's motives, so every prompt here moved.
+// 2026-12-12 (#2726): the affection line says it never caps a scene and the intimacy choice rule is reworded, so every
+// prompt here but the bible moved.
+// 2026-12-12 (#2735): story prompts open with the writer's role and the content contract's school-role sentence allows
+// a university student, and the bible allows a university student, so every prompt here moved.
 const STAGING_OTHERS: Record<string, string> = {
   scene: "d866cfac9d4ec4ae",
   callScene: "ebecc05db90bedfd",
   confrontation: "0a1cfb01127fc895",
   closer: "89e1816b097d1300",
-  // #2646 (0.61.0): P3 gained hasAlternateForm / alternateForm for disguises and transformations.
-  // #2651 (0.63.0): P3 softened wound stakes ("scaled to the premise's tone").
+  // #2646: P3 gained hasAlternateForm / alternateForm for disguises and transformations.
+  // #2651: P3 softened wound stakes ("scaled to the premise's tone").
   bible: "14c50d82accccda3",
   // #2156: P17's one exception to "no meeting the story must keep", his invitation to clear the air.
-  // 0.20.2: P17 is cached: the same words, its user part split before the thread now, so both digests moved.
-  // 2026-11-14 (0.29.0): P17's HARD RULES gained the no-echo line and the plain-texting line, so both moved again.
-  // 0.36.8 (#2394): P17's HARD RULES gained the chat-habits line (capitals, emoji and so on), so both moved again.
-  // 0.39.0 (#2424): P17 gained the hurt field (beside "messages"), its no-story-effect line names the hurt, and its one
+  // P17 is cached: the same words, its user part split before the thread now, so both digests moved.
+  // 2026-11-14: P17's HARD RULES gained the no-echo line and the plain-texting line, so both moved again.
+  // #2394: P17's HARD RULES gained the chat-habits line (capitals, emoji and so on), so both moved again.
+  // #2424: P17 gained the hurt field (beside "messages"), its no-story-effect line names the hurt, and its one
   // exception names his date invitations too, so both moved again.
   // 2026-11-27 (#2504): P17 in his own thread gained the [note: …] line (and [selfie: …] with scene art), so both moved
   // again.
   chat: "fbc3b337400b910c",
   daily: "393433aceb8d6626",
-  // 2026-11-30 (0.52.0): P16 lost its rule against mentioning the protagonist being away, its only change.
+  // 2026-11-30: P16 lost its rule against mentioning the protagonist being away, its only change.
   note: "69f0e81dcaf5c71d",
-  // Retaken 2026-11-05 when the outfit and world fixes shipped together in 0.8.7: the date plan lost its WHAT THEY
+  // Retaken 2026-11-05 when the outfit and world fixes shipped together: the date plan lost its WHAT THEY
   // WEAR block (now in protagonistBlock), its only change from staging; it still never reads the premise (above).
   datePlan: "22a4bc23fbe8b4d3",
 };
@@ -566,7 +568,7 @@ test("only the arc and chapter planners read the premise, for its world alone; t
     assert.equal(prompt.split(PREMISE).length - 1, 1, `${kind}: in that line alone`);
     assert.ok(prompt.includes(SETTING), `${kind} keeps the setting`);
     const bare = text(without.planners[kind as keyof typeof withPremise.planners]);
-    // P5 opens its own part with the line and a blank, P10 and P11 (0.20.2, the same cached layout) with the line;
+    // P5 opens its own part with the line and a blank, P10 and P11 (the same cached layout) with the line;
     // the others put it on the line after the setting.
     const own = kind === "chapterPlan" || kind === "routePlan" || kind === "repairPlan";
     const added = kind === "chapterPlan" ? `${line}\n\n` : `${line}\n`;

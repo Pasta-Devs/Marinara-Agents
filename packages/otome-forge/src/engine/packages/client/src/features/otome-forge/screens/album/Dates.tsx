@@ -231,7 +231,7 @@ function DatePlacePaint({ item, view, actions }: { item: ItemView; view: RunView
         <Paintbrush size={14} strokeWidth={2} aria-hidden="true" />
         {t("ui.otomeForge.wish.paint")}
       </button>
-      {/* 0.34.8: painting from the tap on, not only once the dates are read again. */}
+      {/* Painting from the tap on, not only once the dates are read again. */}
       {busy && (!first || paintsByItself) ? (
         <span className="of-hint" role="status">
           {t("ui.otomeForge.wish.painting")}

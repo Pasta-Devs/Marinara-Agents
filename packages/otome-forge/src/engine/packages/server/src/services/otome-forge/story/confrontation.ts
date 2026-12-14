@@ -1,4 +1,4 @@
-// Otome Forge: the Confrontation (P12: three rounds of argument)
+// Otome Hearth: the Confrontation (P12: three rounds of argument)
 // A confrontation node is written in one call (P12, S/story/beats.ts writes it): an opening, three rounds of his lines
 // with four stances each (Press, Hold, Yield, Reveal), and three endings. The beat keeps the opening as its `segments`
 // and the rest as `confrontation`, which never reaches the client whole: toConfrontationView shows the rounds played
@@ -151,7 +151,7 @@ export interface SegmentLists {
   /** The list without masked love interests' thought lines, and where an index into it moves (beats.ts withoutMaskedThoughts). */
   unmask(raw: unknown): { segments: unknown; at(index: unknown): unknown };
   /**
-   * 0.34.0: the protagonist's own line as shown: without its cues while the world's Emotion cues or (#2585) Sound cues
+   * The protagonist's own line as shown: without its cues while the world's Emotion cues or (#2585) Sound cues
    * are on (beats.ts withoutCues).
    */
   shown?(text: string): string;
@@ -320,7 +320,7 @@ export function normalizeConfrontationReply(
     },
   };
   const cg = record(reply.cg);
-  // 0.50.0: the scene writer only marks the key image; its prompt is written from the scene (S/art/cg.ts).
+  // The scene writer only marks the key image; its prompt is written from the scene (S/art/cg.ts).
   // Only a mark with the segment it opens on is one: an empty {} or [], or an `at` of null, is no key image, and
   // pays for nothing.
   const at =

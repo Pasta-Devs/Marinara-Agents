@@ -1,10 +1,10 @@
-// Otome Forge: an owned item's first open and its art
+// Otome Hearth: an owned item's first open and its art
 // POST /runs/:run/items/:item/open {reviewImagePrompts?}        → ItemOpenResult {item, story, art}; its art and its
 //                                                                 story are each started once (S/items/open.ts)
 // POST /runs/:run/items/:item/art {prompt?, negativePrompt?}    → {art}; the tap: Ask's consent, a reviewed prompt,
 //                                                                 or Retry. Waits for the paint; never pays twice
 // POST /runs/:run/items/:item/art/prompt                        → {prompt, negativePrompt}; for the prompt review
-// POST /runs/:run/items/:item/seen                              → {unseen}; 0.21.0: the item was looked at, so its
+// POST /runs/:run/items/:item/seen                              → {unseen}; the item was looked at, so its
 //                                                                 dot in the Wardrobe or the Album goes (idempotent;
 //                                                                 an item that is not unseen changes nothing)
 // Only an owned item opens or paints (409 `locked` before it is won; 404 for no such item). The story's call may fail

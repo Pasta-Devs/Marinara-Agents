@@ -1,4 +1,4 @@
-// Otome Forge's Wish, Wardrobe and Album (M4) in the Engine's Home tab, with /api/otome-forge/** stubbed: a ten-wish
+// Otome Hearth's Wish, Wardrobe and Album (M4) in the Engine's Home tab, with /api/otome-forge/** stubbed: a ten-wish
 // arrives in a sealed letter, Skip goes straight to the results (NEW ribbons, a repeat's Starlight back), and a double
 // tap is one charged wish with one request id; a wish whose answer was lost is sent again with the same id; a single
 // wish opens by dragging the seal up into a 5★ reveal, whose first open is one request however often it is tapped; at
@@ -6,7 +6,7 @@
 // toggle moves between a love interest's looks and mine, wears a look at home (his line about it replaces the
 // "noticing" hint in one live region) and shows one of mine; the Album opens a CG large and saves it through the
 // Engine, and its Cards tab (#2151) lists Tarot night's drawn cards on their faces, opens a painted one large to save
-// and paints a waiting one, or says how to get cards. 0.36.0: the Album opens on Memories, its tabs start from Memories,
+// and paints a waiting one, or says how to get cards. The Album opens on Memories, its tabs start from Memories,
 // Dates and CGs, and its Kittens tab lists Kitty Cards' painted kittens, saves one and repaints one in place, or says
 // how kittens are painted, with images on and off. With the Engine's prompt review on, an open on the 5★ reveal
 // hands focus to Continue, and the review a wish's results open is the dialog on top, and it paints. The Shop tab
@@ -55,7 +55,7 @@ const PNG = Buffer.from(
   "base64",
 );
 const GALLERY_CG = "/api/gallery/file/otome-forge-cg-observation-room.png";
-/** The Album's tabs, from the left (0.36.0: Memories, Dates and CGs first; #2458: Hangouts after Dates). */
+/** The Album's tabs, from the left (Memories, Dates and CGs first; #2458: Hangouts after Dates). */
 const ALBUM_TABS = [
   "Memories",
   "Dates",
@@ -1530,7 +1530,7 @@ test("Otome Hearth 0.21.0: a house leads Home, and an item won from Wish has a d
   );
   const root = await openOtome(page);
 
-  // 0.57.0: the Home button is a round button the size of Settings, only a house in the colour of whoever is on Home
+  // The Home button is a round button the size of Settings, only a house in the colour of whoever is on Home
   // (a step deeper on Pearl's pale glass): no name beside it, never their portrait. Its name and tooltip say who.
   const bar = root.locator(".of-topbar");
   const home = bar.getByRole("button", { name: "Home with Ilvar Thorne", exact: true });
@@ -1751,7 +1751,7 @@ test("Otome Hearth Album: the Stickers tab shows hers and his cut out, saves one
   });
   const root = await openOtome(page);
   await openDock(root, "Album");
-  // By keyboard: the Stickers tab comes right after CGs (0.36.0: the Album opens on Memories, so CGs is picked first).
+  // By keyboard: the Stickers tab comes right after CGs (the Album opens on Memories, so CGs is picked first).
   const tabs = root.getByRole("tablist", { name: "Album" });
   await tabs.getByRole("tab", { name: "CGs" }).click();
   await page.keyboard.press("ArrowRight");
@@ -1935,7 +1935,7 @@ test("Otome Hearth Album: an empty Cards tab says how to get cards", async ({ pa
 test("Otome Hearth Album: the Kittens tab lists her kitten and theirs, saves one, and repaints one in place", async ({
   page,
 }, testInfo) => {
-  // 0.36.0: Kitty Cards' painted kittens, cut out, hers then the cast's. Ilvar's repaints: the server lists it painting
+  // Kitty Cards' painted kittens, cut out, hers then the cast's. Ilvar's repaints: the server lists it painting
   // over its old picture until the new one is cut out.
   const calls: Call[] = [];
   const view = runView(2000);
@@ -2088,7 +2088,7 @@ test("Otome Hearth Album: every tab is in reach with a mouse, and a phone keeps 
   await openDock(root, "Album");
   const tabs = root.getByRole("tablist", { name: "Album" });
   const names = ALBUM_TABS;
-  // 0.36.0: from the left, Memories, Dates and CGs (#2458: Hangouts after Dates), then the rest, and it opens on Memories.
+  // From the left, Memories, Dates and CGs (#2458: Hangouts after Dates), then the rest, and it opens on Memories.
   await expect(tabs.getByRole("tab")).toHaveText(names);
   await expect(tabs.getByRole("tab", { name: "Memories" })).toHaveAttribute("aria-selected", "true");
   await expect(root.getByRole("tabpanel").getByRole("group", { name: "Memory rarity" })).toBeVisible();

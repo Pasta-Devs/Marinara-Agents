@@ -1,4 +1,4 @@
-// Otome Forge M4: Wish's numbers and the pull (SH/wish.ts, S/wish/pull.ts). The roll is Gacha Forge's interpolated
+// Otome Hearth M4: Wish's numbers and the pull (SH/wish.ts, S/wish/pull.ts). The roll is Gacha Forge's interpolated
 // pity with Otome's constants: 1.5% from the first pull, rising from pull 46 by (1 − 1.5%) / 15 a pull, certain at 60;
 // a 4★ at 10%, and every 10th pull a 4★ at least; a 5★ resets both. Pity is per banner kind, carried over and shared
 // by Echoes. The charge and the roll land in one state write, which re-rolls on a conflict; a pull the wallet cannot

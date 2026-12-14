@@ -1,4 +1,4 @@
-// Otome Hearth: a recurring side character's sprite (0.20.0)
+// Otome Hearth: a recurring side character's sprite
 // One paid image per side character who qualifies (S/story/side-cast.ts), only while Settings → Images "Side character
 // sprites" is on and the world has an image connection: their look painted full body on its chroma matte with
 // lookPrompt, as a love interest's look is (S/art/paint.ts), then cut out of it by the free cut-out queue
@@ -6,7 +6,7 @@
 // - Whose look: theirs as the look call wrote it, or for an Engine card the card's own Appearance (read at the paid
 //   call) in place of the look call, drawn as the card's likeness: the image client sends the card's Full Body →
 //   Neutral sprite and its avatar as references (S/art/image-client.ts likeness), and a card whose pictures exist but
-//   none loads stops before the paid call (MissingLikenessError), saved as failed with Retry. 0.59.1: a card without an
+//   none loads stops before the paid call (MissingLikenessError), saved as failed with Retry. A card without an
 //   Appearance gets the look call too, and is drawn from that look with the card's likeness.
 // - Its record is `person.art`, with the item art's rules for paid work (S/art/outfits.ts, S/art/figurine.ts): claimed
 //   once, `pending` (or `waiting-consent` under Ask before painting or the Engine's prompt review) in one
@@ -124,16 +124,16 @@ async function spriteSubject(
   identityLine: string;
   outfitLine: string;
   presentation: Presentation;
-  /** 0.50.0: a known character's name with their work, which lookPrompt names them by. */
+  /** A known character's name with their work, which lookPrompt names them by. */
   canon?: string;
-  /** 0.59.0: a child, painted safe for work (lookPrompt). */
+  /** A child, painted safe for work (lookPrompt). */
   child?: boolean;
   image: ImageSubject;
 }> {
   if (person.cardId) {
     const card = await readCard(deps.runtime, person.cardId);
     const likeness: ImageSubject = { kind: "character", cardId: person.cardId, who: person.name };
-    // 0.59.1: a card without an Appearance is drawn from the look written for them (S/story/side-cast.ts), with the
+    // A card without an Appearance is drawn from the look written for them (S/story/side-cast.ts), with the
     // card's picture as their likeness. Before, its prompt described nobody, so its sprite showed someone else.
     if (!card?.appearance.trim() && person.look) return { ...lookSubject(person.name, person.look), image: likeness };
     return {

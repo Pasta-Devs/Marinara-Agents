@@ -1,4 +1,4 @@
-// Otome Hearth: Kitty Cards' finish (0.35.0)
+// Otome Hearth: Kitty Cards' finish
 // POST /runs/:run/kitty/finish {li, round, first, result, me, partner, cheat} → KittyFinishResult {grants, capped,
 //                                                             replay, starlight}
 // A finish never calls a model or paints an image (S/minigames/kitty.ts), and is answered once per game id: the same

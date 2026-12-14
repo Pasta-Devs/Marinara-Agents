@@ -109,7 +109,7 @@ export function SlpCouplesSection({
       { aId: couple.aId, bId: couple.bId },
       { onSuccess: () => toast.success(t("ui.slurp.ties.couple.workDone")), onError },
     );
-  // Polyamory (0.3.5): a couple of three or four reads "A, B & C" in the same line.
+  // Polyamory: a couple of three or four reads "A, B & C" in the same line.
   const title = (couple: SlurpTiesCouple) =>
     t(`ui.slurp.ties.couple.${couple.stage === "split" && couple.ending === "fizzled" ? "fizzled" : couple.stage}`, {
       a: [couple.aId, ...(couple.moreIds ?? [])].map(name).join(", "),

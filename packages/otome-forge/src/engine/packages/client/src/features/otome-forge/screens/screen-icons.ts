@@ -1,4 +1,4 @@
-// Otome Forge: each screen's icon (apart from screens.ts, so its pure rules load without the icon library)
+// Otome Hearth: each screen's icon (apart from screens.ts, so its pure rules load without the icon library)
 import {
   BookHeart,
   BookLock,

@@ -1,4 +1,4 @@
-// Otome Forge: main chapters. Who may lead the next one, its plan (P5), and the story's chapter list
+// Otome Hearth: main chapters. Who may lead the next one, its plan (P5), and the story's chapter list
 // The server offers two Lead candidates: the love interest featured least recently (lowest
 // lastLead; never led counts lowest; ties by cast order), and the one with the ripest open conflict (highest
 // ripeness above 0: tension + 2 × unresolved grievances + 3 for a rupture; ties by cast order). When nobody's conflict
@@ -7,9 +7,9 @@
 // as the Lead (he may still be in the chapter); in a story where every one of them holds one (only from before #2156)
 // the usual pair is offered.
 // A plan is checked before it is saved (normalizeChapterPlan): 6–9 nodes, 1–2 moments, at most one climax node (a
-// Confrontation, or a Closer with the Lead in it: #1938; 0.19.1: none when the chapter does not build to one, except a
+// Confrontation, or a Closer with the Lead in it: #1938; none when the chapter does not build to one, except a
 // story arc's last, which carries its big event) as the second-to-last or last node, the other kind after the last two
-// climaxes were alike (requiredClimax; 0.51.0: counted over main and route chapters together, in the order planned), at
+// climaxes were alike (requiredClimax; counted over main and route chapters together, in the order planned), at
 // most two CG nodes, the Lead and the Foil each in at least one node (#2627: a cast of one has no Foil), every love
 // interest in chapter 1,
 // an off-screen line for each absent one, no tag for a Line, and conflict seeds that never repeat that love interest's
@@ -21,14 +21,14 @@
 // cached part, and copied onto the chapter for its scenes (S/story/beats.ts); the write that registers the chapter lets
 // them go, unless newer ones were sent meanwhile. A plan that fails, is cancelled or refused saves nothing and keeps
 // them.
-// Long-term recall (0.19.0, S/story/canon.ts recallText): the plan chooses the earlier chapters its story context
+// Long-term recall (S/story/canon.ts recallText): the plan chooses the earlier chapters its story context
 // recalls in detail, by its arc's purpose for it, its Lead and cast, those thoughts and how the previous chapter ended,
 // after its arc is known, among the chapters its Lead led (#2304: main chapters they led, their route and repair), and
 // saves them on the chapter (`recalled`), so each of its scenes sends exactly those; #2614: but for a memory size
 // lowered since, to which its first scene after the upkeep fits them once (S/story/beats.ts). #2676: once the plan
 // names its places, they are chosen again with those the story has been to, and that list
 // and its story context are saved when it differs; the plan read the first (S/story/canon.ts recallAtPlaces).
-// #2503: the plan asks the player 1 to QUESTIONS_MAX questions about the protagonist (required since 0.71.1), each for
+// #2503: the plan asks the player 1 to QUESTIONS_MAX questions about the protagonist (required), each for
 // the node that first needs the answer; one that names no node of the plan or asks nothing is dropped, never repaired,
 // and a plan that asks none still goes ahead. They are saved on
 // the chapter, and its scenes wait for the answers (S/story/beats.ts, S/routes/story.ts).
@@ -407,7 +407,7 @@ export function normalizeChapterPlan(reply: ChapterPlanReply, context: PlanConte
   const nodes = planNodes(reply, context);
   const moments = nodes.filter((node) => node.kind === "moment").length;
   if (moments < 1 || moments > 2) return `the chapter needs 1 or 2 moment nodes, not ${moments}`;
-  // 0.19.1: a chapter that does not build to a climax has none.
+  // A chapter that does not build to a climax has none.
   const climaxes = nodes.filter((node) => node.kind === "confrontation" || node.kind === "closer");
   if (climaxes.length > 1) {
     return `the chapter has at most one climax node (a confrontation or a closer), not ${climaxes.length}`;
@@ -509,7 +509,7 @@ export async function mainChapters(store: OtomeStore, runId: string): Promise<Ch
 }
 
 /**
- * 0.51.0: the chapters whose climaxes the streak counts (requiredClimax): main and route chapters together, in the
+ * The chapters whose climaxes the streak counts (requiredClimax): main and route chapters together, in the
  * order they were planned. Counting main chapters alone let every route chapter between them hold a confrontation.
  */
 export async function climaxChapters(store: Pick<OtomeStore, "listRun">, runId: string): Promise<Chapter[]> {
@@ -768,7 +768,7 @@ export async function planNextChapter(
       connectionId,
       ...(thoughts ? { thoughts: thoughts.text } : {}),
       ...(placed.recalled ? { recalled: placed.recalled } : {}),
-      // 0.24.2: the story context the plan read, which every scene of the chapter sends (S/story/beats.ts). #2614:
+      // The story context the plan read, which every scene of the chapter sends (S/story/beats.ts). #2614:
       // marked with the memory size it was read at; one read while the timeline is owed the upkeep is not current.
       // #2676: or the one chosen again at its places.
       ...(placed.text ? { context: chapterContextOf(placed) } : {}),
@@ -798,7 +798,7 @@ export async function planNextChapter(
  * is written and nothing else, so a lost request cannot half-apply. The gates, the newcomer's arrival and the plan are
  * one task in the run's queue: a repeat call made while the first plans (another tab, a tap after coming back to Story)
  * waits, then gets the 409 without a model call or a second newcomer. 409 while the current arc is unfinished or a next
- * arc already exists. 0.51.0: `survey`, the player's survey of the arc just finished, goes to the arc's plan and nowhere
+ * arc already exists. `survey`, the player's survey of the arc just finished, goes to the arc's plan and nowhere
  * else.
  * #2689: before the plan, one more call writes what the arc just finished changed in the cast into their bibles
  * (S/story/growth.ts), so the arc is planned from who they are now. It is made once for that arc: after a plan that
@@ -820,7 +820,7 @@ export async function startArc(
     newcomer?: { id: LiId; name: string };
     /** Writes the newcomer, called only once every gate above has passed (#1983): a refused choice writes no one. */
     arrive?: () => Promise<{ id: LiId; name: string }>;
-    /** 0.51.0: the player's survey of the arc just finished (SH/survey.ts), for the arc's plan alone. */
+    /** The player's survey of the arc just finished (SH/survey.ts), for the arc's plan alone. */
     survey?: ArcSurvey;
   },
 ): Promise<StoryArc> {
@@ -909,7 +909,7 @@ export async function startArc(
 /**
  * GET /runs/:run/story: every chapter planned so far but dates, the next main chapter's candidates when it may start,
  * each love interest's stage and next route chapter, a repair for each rupture, and each side waiting (#2155).
- * 0.51.0: and `open`, every story open to play, the dates and hangouts `chapters` leaves out too.
+ * And `open`, every story open to play, the dates and hangouts `chapters` leaves out too.
  */
 /** The prologue first, then main chapters by number, then every other chapter. */
 const storyOrder = (key: string) => (key === PROLOGUE_KEY ? 0 : (mainChapterNumber(key) ?? Infinity));
@@ -957,7 +957,7 @@ export async function storyView(deps: { store: OtomeStore }, runId: string): Pro
     };
   };
   const entries = chapters.map(entryOf);
-  // 0.51.0: every story open to play: each chapter not read to its end that its screen opens by key (the reader, or
+  // Every story open to play: each chapter not read to its end that its screen opens by key (the reader, or
   // the date screen for a date), a main chapter first, then the oldest first. Left out: a date without its plan (the
   // date screen lists none), a route chapter while his rupture stands (S/story/beats.ts refuses its scenes), and every
   // chapter once the story has ended (it is then read again but never counted, so it could never leave the list).
@@ -1018,7 +1018,7 @@ export async function storyView(deps: { store: OtomeStore }, runId: string): Pro
       ? cast.flatMap((li) => {
           const liState = run.state.lis[li];
           const played = bondStoriesPlayed(run.state.chapters, li);
-          // 0.23.0: the extra stories open at the last bond rank, not merely past the finale.
+          // The extra stories open at the last bond rank, not merely past the finale.
           const n =
             bondRankOf(liState?.points ?? 0, (liState?.stage ?? 0) >= LAST_STAGE, played) === BOND_MAX_LEVEL
               ? nextPrestige(
@@ -1030,7 +1030,7 @@ export async function storyView(deps: { store: OtomeStore }, runId: string): Pro
           return n ? [{ li, key: prestigeKey(li, n) }] : [];
         })
       : [],
-    // 0.23.0: each love interest's bond rank whose story is waiting, once his finale is read (S/story/bond.ts).
+    // Each love interest's bond rank whose story is waiting, once his finale is read (S/story/bond.ts).
     bond: playable
       ? cast.flatMap((li) => {
           const liState = run.state.lis[li];

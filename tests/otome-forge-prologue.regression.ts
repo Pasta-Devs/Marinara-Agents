@@ -1,7 +1,7 @@
-// Otome Forge: the prologue (S/story/prologue.ts). Begin opens a one-scene chapter in the reader: the protagonist alone
-// before chapter 1, a scene like any other (places, music, choices) with no love interest shown or named. It is made
-// without a model call, a scene that names a love interest is sent back for its repair turn, it pays Starlight and no
-// affection, no love interest may know it, and chapter 1's first scene is given its canon to pick up from.
+// Otome Hearth: the prologue (S/story/prologue.ts). Begin opens a one-scene chapter in the reader: the protagonist
+// alone before chapter 1, a scene like any other (places, music, choices) with no love interest shown or named. It is
+// made without a model call, a scene that names a love interest is sent back for its repair turn, it pays Starlight and
+// no affection, no love interest may know it, and chapter 1's first scene is given its canon to pick up from.
 import assert from "node:assert/strict";
 import test from "node:test";
 import type { CapabilityLanguageModelMessage } from "@marinara-engine/shared";

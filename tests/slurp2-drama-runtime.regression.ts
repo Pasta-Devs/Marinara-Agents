@@ -172,7 +172,7 @@ async function main() {
     { world: world(), busy: new Set(), seed: "s", at: new Date(T0) },
   );
   assert.deepEqual(cast, { her: "mia", you: "me", him: "jake" });
-  // 0.3.17: a role pair that ends as a couple never pairs two the player's romance settings keep apart.
+  // A role pair that ends as a couple never pairs two the player's romance settings keep apart.
   const kept = people.map((entry) => (entry.id === "jake" ? { ...entry, romance: { off: true, only: [] } } : entry));
   const recast = slpDramaCast(
     open.roles,
@@ -213,7 +213,7 @@ async function main() {
     null,
   );
 
-  // Stir's lead pick (0.3.11): only someone who fits the first role, not someone already busy, and
+  // Stir's lead pick: only someone who fits the first role, not someone already busy, and
   // not on a drama that stands on a situation (its people come from the situation).
   const lead = rivalry.roles[0]!.key;
   const fits = (id: string, busy: string[] = []) =>

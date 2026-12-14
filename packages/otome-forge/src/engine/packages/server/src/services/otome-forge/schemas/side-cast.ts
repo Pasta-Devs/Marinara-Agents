@@ -1,4 +1,4 @@
-// Otome Hearth: the `${R}:sides` document (0.20.0), the story's side characters, read back into its full shape
+// Otome Hearth: the `${R}:sides` document, the story's side characters, read back into its full shape
 // One record per side character who spoke in a scene read to its end (S/story/side-cast.ts decides who), keyed by
 // nameKey(name), the name's core words (S/names.ts), so "Lady Arlecchino" and "Arlecchino" are one person. A record keeps
 // the distinct chapters they spoke in, the Engine card their name matches, their look once written (English image tags)
@@ -28,12 +28,12 @@ export interface SideLook {
   outfitLine: string;
   presentation: Presentation;
   /**
-   * 0.50.0: a known character's name with their source work, as fans tag them ("" for anyone else); their sprite's
+   * A known character's name with their source work, as fans tag them ("" for anyone else); their sprite's
    * prompt names them by it. Absent on a look written before 0.50.0.
    */
   canon?: string;
   /**
-   * 0.59.0: a child, whose sprite is painted safe for work whatever the story's rating (prompts.ts lookPrompt). Absent
+   * A child, whose sprite is painted safe for work whatever the story's rating (prompts.ts lookPrompt). Absent
    * on a look written before 0.59.0, which is written again on the next paint tap.
    */
   child?: boolean;
