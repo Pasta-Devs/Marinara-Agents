@@ -1,11 +1,11 @@
-// ── World Maps (spatial context) client ───────────────────────────────────────
-// Authority rule (exploration §02): spatial context owns where the party is;
+// World Maps (spatial context) client
+// Authority rule: spatial context owns where the party is;
 // the tile world is a view of it. Reads go through the same REST endpoint the
 // host uses; writes ride sendMessage's third argument with optimistic
 // concurrency. A location change with no in-flight command is narrated drift:
 // teleport to the bound zone (or toast), never queue a compensating transition.
 //
-// Review-hardened: a generation counter guards cross-chat races (a refresh
+// A generation counter guards cross-chat races (a refresh
 // started for chat A must never write into chat B's world). Transition
 // outcomes normally arrive as host events: the engine addresses the
 // commit/reject events to this package (onHostEvent, immediate). Every engine
@@ -66,7 +66,7 @@ PF.spatial = {
     const saveGen = PF.save._gen ?? 0;
     // Latest-started wins: event refreshes overlap the per-turn ones, and
     // a slow pre-commit response landing AFTER a post-commit refresh would
-    // otherwise roll the world back to the departed zone (review finding).
+    // otherwise roll the world back to the departed zone.
     const seq = ++this._seq;
     try {
       const data = await PF.api.getSpatial(chatId);
@@ -83,7 +83,7 @@ PF.spatial = {
       // Seed the starting binding: first location we ever see maps to the
       // exterior — the world's OWN start zone, never a hardcoded id (compiled
       // worlds key zones z1..; the legacy literal poisoned their bindings
-      // forever and broke drift-following — review blocker).
+      // forever and broke drift-following).
       const world = core.sim?.world;
       const rootZone = world ? world.zones[world.startZone] : null;
       if (world && rootZone && Object.keys(world.bindings).length === 0) {
@@ -97,8 +97,8 @@ PF.spatial = {
         } else if (loc !== this._lastLocationId) {
           if (this.pending.stepwise) {
             // An intermediate hop of a step_by_step route: progress, not
-            // supersession — the completing event clears it (review finding:
-            // the old rule dropped a kept stepwise pending one GET later).
+            // supersession — the completing event clears it (the old rule
+            // dropped a kept stepwise pending one GET later).
             this.pending.staleCount = 0;
           } else {
             this.pending = null; // superseded server-side
@@ -107,7 +107,7 @@ PF.spatial = {
           // Two turns with no movement → the transition was rejected somewhere
           // we can't observe. Let go so drift-following resumes. Event-driven
           // refreshes pass countStale:false so live event delivery doesn't
-          // halve this fallback budget (review finding).
+          // halve this fallback budget.
           this.pending = null;
           core.hud?.toast("Travel didn't happen — the story stayed put.");
         }
@@ -118,15 +118,15 @@ PF.spatial = {
         const target = zoneId ? world?.zones[zoneId] : null;
         if (target && core.sim && core.sim.zoneId !== zoneId) {
           core.sim.teleport(zoneId, target.spawn.x, target.spawn.y);
-          // THE VISIT VERB'S OTHER SITE (0.13 §2.3), and the async one. An
+          // THE VISIT VERB'S OTHER SITE, and the async one. An
           // arrival the GM narrated is an arrival: the player is standing in the
           // zone the work named, and refusing to answer for it because they got
           // there by being told rather than by walking would leave a row nothing
           // can ever complete. Inside the zone-CHANGED test on purpose, so a
           // refresh that finds the party where it already was settles nothing.
           core.hud?.questFilled(PF.pack.visited(core, zoneId, saveGen));
-          // THE OTHER REAL ZONE-CHANGE CALLER'S SHARE OF THE ARRIVAL (0.16
-          // §2.3). This arm teleports without ever calling `_zoneChanged`, so
+          // THE OTHER REAL ZONE-CHANGE CALLER'S SHARE OF THE ARRIVAL.
+          // This arm teleports without ever calling `_zoneChanged`, so
           // the lattice would otherwise never hear about it: the cell the GM
           // moved the player OUT of would stay the most-recently-entered one for
           // the rest of the session, and the residency order that reads it would
@@ -140,7 +140,7 @@ PF.spatial = {
       }
       this._lastLocationId = loc;
       core.hud?.refreshChips();
-      // Spec §8: once the exterior is bound, generated zones register as map
+      // Once the exterior is bound, generated zones register as map
       // locations. Fire-and-forget — every guard (done-key, in-flight, backoff,
       // chat-switch generation) lives inside the export module.
       void PF.mapsExport?.maybeSync(core);
@@ -222,16 +222,16 @@ PF.spatial = {
       if (ok !== false) {
         core.sim?.commitIntro?.();
         // The burn, on the accepted turn. Guarded inside the mutator and its
-        // refusal deliberately swallowed (plan §2.6). The captured pending hands
+        // refusal deliberately swallowed. The captured pending hands
         // back BOTH halves of what was told — the day and the notice ROWS — so
         // the burn marks the band this turn carried and not whatever a rebuild
-        // has written into the live one since (plan §2.5).
+        // has written into the live one since.
         if (pend?.ledger) PF.player.flush(core, pend.ledger.throughDay, pend.ledger.notices, saveGen);
       }
       // Both post-await branches act only on THIS journey's pending entry: a
       // 1.12 reject event may already have cleared it mid-await (a second,
       // contradictory toast would follow), and the player may already have
-      // started journey B, which an unconditional clear would wipe (review).
+      // started journey B, which an unconditional clear would wipe.
       if (ok === false && this.pending?.commandId === transition.commandId) {
         // The host refused the turn (e.g. session concluded) — nothing is in flight.
         this.pending = null;

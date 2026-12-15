@@ -1,4 +1,4 @@
-// ── Persistence ───────────────────────────────────────────────────────────────
+// Persistence
 // Two-tier, engine-version adaptive:
 //   routes mode (engine #5102+) — GET/PUT /api/game/:chatId/experience-state is
 //     the AUTHORITY: rows anchor to the visible message, so swipes, branches,
@@ -6,16 +6,16 @@
 //     on each finished turn and rebuilds the sim when the server state moved
 //     under us. Metadata stays a write-through cache (instant synchronous boot
 //     + fallback if the chat later opens on an older engine).
-//   metadata mode (older engines) — the Phase-1 behavior: one small `pixelforge`
+//   metadata mode (older engines) — the original behavior: one small `pixelforge`
 //     key via the queued PATCH route, with the documented limitation that
 //     timeline seams do not rewind it.
 // Both: debounced, event-driven, flushed with keepalive on teardown — never
-// per-frame (Android whole-blob-rewrite shape, exploration R11/R28).
+// per-frame (Android whole-blob-rewrite shape).
 //
-// This module also owns the CREATION SEQUENCE, and as of 0.13 that is two paid
+// This module also owns the CREATION SEQUENCE, and that is two paid
 // calls rather than one: the world brief (18-brief) and then the offline content
 // pack (61-pack), behind a single loading gate and a single in-flight hold. The
-// window between them is a state 0.12 could not be in — a real, compiled world
+// window between them is a state a one-call creation could not be in — a real, compiled world
 // whose people have nothing to say yet — so the four consumers of "is this chat
 // still waiting" are answered separately rather than by one widened predicate:
 // the interim mark and stamp evaluability stay BRIEF-only (identity), the gate is
@@ -26,8 +26,8 @@
 // was written by a NEWER build: simFromSaved parks it on sim._envelopeExtra and
 // snapshot() re-emits it. Without that, round-tripping a chat through an older
 // client is data-destructive — the older read drops the fields on the floor and
-// the very next flush overwrites the row without them (plan §Q1, additive-only
-// by policy). Additions to the snapshot literal below MUST be added here too.
+// the very next flush overwrites the row without them (additive-only by
+// policy). Additions to the snapshot literal below MUST be added here too.
 const ENVELOPE_KEYS = new Set([
   "v",
   "chatId",
@@ -45,7 +45,7 @@ const ENVELOPE_KEYS = new Set([
 ]);
 
 // The chat-metadata key a corrupt route row's raw text is parked in before the
-// repairing write replaces it (plan §Q2 row 1, Engine #5407). Bounded hard: this
+// repairing write replaces it (Engine #5407). Bounded hard: this
 // is evidence for a bug report, not a backup — the row it came from is already
 // unreadable by every means the client has.
 const CORRUPT_EXCERPT_KEY = "pixelforgeCorruptExcerpt";
@@ -73,18 +73,18 @@ const ordinalOf = (value) => (typeof value === "number" && Number.isSafeInteger(
 
 /** The row's `schemaVersion` column (#5102), validated exactly the way the route's
  *  own schema validates it: an integer in [1, 1,000,000]. Everything else —
- *  absent (a pre-slice-8 reader's body), `null` (the GET's no-row shape), a float,
+ *  absent (an older reader's body), `null` (the GET's no-row shape), a float,
  *  a string — is "the row does not say", and every reader treats that as no
  *  corroboration rather than as a claim. */
 const schemaVersionOf = (value) =>
   typeof value === "number" && Number.isSafeInteger(value) && value >= 1 && value <= 1_000_000 ? value : null;
 
-// Sealed briefs this session stored, by chat id (plan §Q3, "sealed-brief in-memory
-// cache on read and write sides"). Bounded: a brief is a few KB and a long session
+// Sealed briefs this session stored, by chat id, on the read and write sides.
+// Bounded: a brief is a few KB and a long session
 // can visit many chats, so the oldest entry goes rather than the map growing.
 const BRIEF_CACHE_MAX = 8;
 
-// THE CONTENT PACK'S TWO TOP-LEVEL KEYS (0.13, plan §2.2a/§2.2g). The pack is a
+// THE CONTENT PACK'S TWO TOP-LEVEL KEYS. The pack is a
 // SECOND sealed blob at its own key beside the brief's, per-key shallow-merge
 // PATCH like every other: an older client carries it untouched across a round
 // trip because it never reads or writes that key at all. It has no legacy nested
@@ -100,19 +100,19 @@ const BRIEF_CACHE_MAX = 8;
 // mid-creation with a pack call still owed (silently packless forever). The seal
 // PATCH takes a COPY of the answer and stores it beside the brief it sealed, and
 // packExpected() reads only that copy — which no setupConfig rewrite can mint and
-// none can erase. A chat sealed before this release carries no copy and is
-// therefore never expected to have a pack, which is exactly the ruling (Q9).
+// none can erase. A chat sealed before the content pack existed carries no copy
+// and is therefore never expected to have a pack, which is exactly the intent.
 const PACK_META_KEY = "pixelforgePack";
 const PACK_WANTED_META_KEY = "pixelforgePackWanted";
 
-// ── THE GENERATION RETRY SURFACE (0.16 §2.10, maintainer ruling 4) ────────────
-// Ruling 4 rejected putting anything on the fallback map — "no one should play
-// in the fallback map" — and asked instead for a way OUT of it: after the game
-// starts, anything generated before game start that failed or is standing on a
-// fallback appears on a popup, and the player re-attempts THAT stage, keeping
-// the stages that succeeded. Ruling 8 fixed the one thing no recovery path may
-// do: the seed is the world's IDENTITY for the life of the chat, so nothing
-// here ever moves it — a regenerated stage re-runs everything DOWNSTREAM of it
+// THE GENERATION RETRY SURFACE
+// Nothing goes on the fallback map — nobody should play in the fallback map —
+// and the player gets a way OUT of it instead: after the game starts, anything
+// generated before game start that failed or is standing on a fallback appears
+// on a popup, and the player re-attempts THAT stage, keeping the stages that
+// succeeded. The one thing no recovery path may do is move the seed: it is the
+// world's IDENTITY for the life of the chat, so nothing here ever moves it — a
+// regenerated stage re-runs everything DOWNSTREAM of it
 // instead (new brief → pack re-run), rather than orphaning an artifact built on
 // the old value.
 //
@@ -136,8 +136,8 @@ const RETRY_KEYS = {
   PRIOR_BRIEF: "pixelforgeBriefPrior",
 };
 
-// PROVISIONAL — maintainer ruling 2026-09-05: playtest values, expected to
-// change; one edit here changes code and lanes together.
+// PROVISIONAL — playtest values, expected to change; one edit here changes code
+// and lanes together.
 const RETRY_TUNE = {
   /** The marker PATCHes ride the seal PATCH's own ladder, deliberately: three
    *  attempts at the same spacing, so a storage failure here reads on the
@@ -188,7 +188,7 @@ const RETRY_COPY = {
   footer:
     "Or leave this world and start a new game — set up a fresh chat and it writes itself from scratch. Nothing here carries over.",
   chip: "World: part stand-in",
-  // The free rebuild is DETERMINISTIC (ruling 8: same setting, same seed), so it
+  // The free rebuild is DETERMINISTIC (same setting, same seed), so it
   // succeeds only once an update has fixed the builder. The copy says so before
   // the press rather than after it, and a repeat press is provably identical.
   rebuildUnchanged:
@@ -232,7 +232,7 @@ const RETRY_COPY = {
   pressInFlight: "That attempt is already running, so this press changed nothing — it finishes on its own.",
 };
 
-/** THE STAGE REGISTRY (ruling 4's extensibility demand, §2.10a). One row per
+/** THE STAGE REGISTRY, built to take more stages. One row per
  *  pre-game generation stage, each a self-contained bundle of
  *  derive + regenerable modes + the strings its screens read. The gate's own
  *  hardcoded brief-vs-pack ternaries move in here, so ONE table now runs the
@@ -240,10 +240,10 @@ const RETRY_COPY = {
  *  for the boot-armed states they were written for.
  *
  *  `historygen` and `storyboard` are RESERVED IDS WITH NO ROWS SHIPPED, and
- *  deliberately: historygen (W10) is designed to reduce connection dependency
+ *  deliberately: historygen is designed to reduce connection dependency
  *  and may fail like the pack's substance floor rather than like a network call,
- *  and GM storyboarding has zero repo footprint — it was named for the first
- *  time in the ruling. The registry accommodates them BY SHAPE, not by guessing
+ *  and GM storyboarding has zero repo footprint — it is only named as a future
+ *  stage. The registry accommodates them BY SHAPE, not by guessing
  *  a failure vocabulary neither has yet. */
 const RESERVED_STAGE_IDS = Object.freeze(["historygen", "storyboard"]);
 
@@ -263,11 +263,11 @@ const STAGE_ROWS = [
      *  it in exactly one state, which is `retryReplacesWorld`'s job to know. */
     modes: { rebuild: { gated: false, installs: true }, reroll: { gated: true, installs: true } },
     screens: {
-      /** THE SCREEN SAYS WHICH WORLD IT IS WRITING (0.16.1). The static pair below
+      /** THE SCREEN SAYS WHICH WORLD IT IS WRITING. The static pair below
        *  is what an older chat still reads — there is no stored name on one — and
        *  the `*Named` pair is what a chat created by a 0.16.1 wizard gets, because
-       *  by then the player has typed a name and the whole point of this release
-       *  is that the name is not decoration. Two forms rather than one templated
+       *  by then the player has typed a name and the whole point of the name
+       *  field is that the name is not decoration. Two forms rather than one templated
        *  string with an empty slot: "Writing …" with nothing in it is worse than
        *  the sentence it replaced. */
       generating: {
@@ -355,7 +355,7 @@ const STAGE_ROWS = [
       // spans the whole pack call.
       if (world.interim) return "pending";
       // `brieved` is written by compile() alone, so a sealed brief standing on a
-      // world without it is exactly the degrade — the case ruling 4 is aimed at.
+      // world without it is exactly the degrade — the case the retry surface is aimed at.
       return world.brieved ? "ok" : "fallback";
     },
   },
@@ -363,11 +363,11 @@ const STAGE_ROWS = [
     id: "pack",
     label: "What the people say and do",
     modes: { retry: { gated: true }, rewrite: { gated: true } },
-    /** WHAT A PRESS MEANS WHEN THIS STAGE WAS REACHED BY CASCADE (ruling 8's
-     *  law, §2.10d). A regenerated stage re-runs everything downstream of it, so
-     *  a paid re-roll whose brief SEALED and whose pack then failed is standing
-     *  at this stage carrying the BRIEF's mode name — a mode this row does not
-     *  offer. Resolved against `gate.mode` alone the press would find no
+    /** WHAT A PRESS MEANS WHEN THIS STAGE WAS REACHED BY CASCADE. A regenerated
+     *  stage re-runs everything downstream of it, so a paid re-roll whose brief
+     *  SEALED and whose pack then failed is standing at this stage carrying the
+     *  BRIEF's mode name — a mode this row does not offer. Resolved against
+     *  `gate.mode` alone the press would find no
      *  descriptor, refuse, and change nothing: a dead button on the one screen
      *  built around it, over a world the freeze is still holding. So the row
      *  says what a press owes here instead — the brief moved, so what is owed is
@@ -436,8 +436,8 @@ const STAGE_ROWS = [
   },
 ];
 
-// The ladder's rows and what each one MEANS at each site (plan §Q2). A table
-// rather than a switch in three places: the whole finding behind slice 4 is that
+// The ladder's rows and what each one MEANS at each site. A table
+// rather than a switch in three places: the whole finding behind it is that
 // the sites disagreed about rows nobody had written down.
 //   adopt  — boot-time probe:  metadata | repair | ignore | first-write | rebuild | reread | none
 //   rewind — turn-edge check:  ignore | latch | rewind | reread | none
@@ -476,8 +476,8 @@ const LADDER = Object.freeze({
     anchorCache: true,
     toast: null,
     // `toast` is what a REWIND CHECK says; `adoptToast` is what BOOT says, and
-    // they differ on exactly this row (plan §Q2a: "the route row always wins at
-    // adopt, and the player is told"). A row-6 difference found mid-session is
+    // they differ on exactly this row (the route row always wins at adopt, and
+    // the player is told). A row-6 difference found mid-session is
     // latched in silence — nothing visibly changed. The same row at boot means
     // the world the metadata just built is being replaced under them, which is
     // the one time they need the sentence.
@@ -501,7 +501,7 @@ const LADDER = Object.freeze({
 // response still in flight across our own write read a row that predates the
 // one we just wrote, so adopting it as authority would rewind the world to a
 // state we ourselves superseded. Infrastructure for the decision ladder
-// (plan §Q2) — checkRewind is its one consumer today, more arrive with it.
+// — checkRewind is its one consumer today, more arrive with it.
 let _writeSeq = 0;
 
 // Retry backoff for a transient write failure. Today a failed PUT waits for
@@ -515,7 +515,7 @@ const FLUSH_BACKOFF_GIVEUP = 8;
 // WALL 1, and it is the ORDINARY path's only one: the Engine's per-row ceiling.
 // The route 422s above 262,144 chars, so this mirrors it exactly — the local
 // pre-flight exists to keep that 422's retry loop unreachable and for no other
-// reason. It was 32,768 (maintainer ruling, round 2: inherited caution from a
+// reason. It was 32,768 (inherited caution from a
 // mobile-payload worry, the same one that shrank the player caps), which refused
 // perfectly savable worlds and degraded the session permanently for doing it.
 const MAX_SNAPSHOT_CHARS = 262_144;
@@ -531,7 +531,7 @@ const MAX_SNAPSHOT_CHARS = 262_144;
 // ordinary flush is bounded by the server cap alone.
 const KEEPALIVE_PAIR_BUDGET_BYTES = 57_000;
 // Re-probe cadence while a probe FAILURE pinned the session to metadata mode
-// (plan §Q2a): a transient 500 at boot otherwise costs timeline rewind for the
+//: a transient 500 at boot otherwise costs timeline rewind for the
 // entire session, because adopt() short-circuits on mode !== null forever.
 const REPROBE_INTERVAL_MS = 60_000;
 // …and the cadence is bounded for the same reason the write ladder is: a route
@@ -580,15 +580,15 @@ PF.save = {
    *  chat, straight off the PUT echo. Per-chat, so reset() clears it. */
   _putOrdinal: null,
   /** One-shot per chat: whether a row has already been seen whose out-of-band
-   *  `schemaVersion` disagreed with the block inside it (S5 slice 8). Said once,
+   *  `schemaVersion` disagreed with the block inside it. Said once,
    *  because it is a fact about how the row was WRITTEN and repeating it every
    *  turn edge would be noise. */
   _schemaVersionNoted: false,
-  /** THE LOADING GATE (plan §Q3b, maintainer ruling #7). null while the chat plays;
+  /** THE LOADING GATE. null while the chat plays;
    *  otherwise `{ chatId, state: "generating" | "failed", attempts }`.
    *
    *  A generate-configured chat does NOT enter play until its brief is sealed. The
-   *  ruling that produced this is worth restating where the flag lives, because the
+   *  reason is worth restating where the flag lives, because the
    *  alternative it replaced looked cheaper: a player must never invest in a world
    *  that is going to be discarded, so there is no interim playable world any more
    *  and a long loading screen is the accepted cost. While the gate holds, the sim
@@ -626,7 +626,7 @@ PF.save = {
    *  it is evicted with the `_packCache` entry it belongs to rather than growing
    *  for the life of the session (`_cachePack` says why the two share a rule). */
   _packWantedSealed: new Set(),
-  /** THE POST-START REGENERATION RECORD (0.16 §2.10d). chatId → {stage, mode}
+  /** THE POST-START REGENERATION RECORD. chatId → {stage, mode}
    *  while a regeneration this session started is still in flight. Its ONE job
    *  is the re-arm: `reset()` nulls the gate and `armGate` arms only on
    *  briefExpected ∨ packExpected — both false by construction post-start — so
@@ -657,7 +657,7 @@ PF.save = {
    *  enough: after a real reload the host serves the PATCHed metadata and the
    *  blob IS the new brief. */
   _briefSuperseded: new Map(),
-  /** Chats whose brief THIS SESSION re-rolled and sealed (0.16 §2.10d). The
+  /** Chats whose brief THIS SESSION re-rolled and sealed. The
    *  CONSENT witness, and it is what the world-replacing tail of a cascade hangs
    *  on: the paid re-roll is the press that showed the keeps-and-loses confirm,
    *  and the world that press was confirmed against is the world the install
@@ -704,15 +704,15 @@ PF.save = {
     snap.clockMin = sim.clockMin;
     snap.day = sim.day;
     snap.bindings = sim.world.bindings;
-    // §7 one-shot injection flags: persisted so a reload never re-taxes the
+    // One-shot injection flags: persisted so a reload never re-taxes the
     // GM context with prose that already lives in chat history.
     snap.intro = sim.intro ?? { world: false, zones: {}, npcs: {} };
-    // The S5 player block, and it is emitted UNCONDITIONALLY like every line
+    // The player block, and it is emitted UNCONDITIONALLY like every line
     // above it — no `if (sim.player)`, no "only when it has something in it".
     // A key that is listed in ENVELOPE_KEYS but only SOMETIMES emitted is worse
     // than one missing from the list: the list makes simFromSaved skip it on the
     // way in, so it never reaches _envelopeExtra either, and the write silently
-    // deletes a newer build's field. That is the exact slice-1 failure, rebuilt
+    // deletes a newer build's field. That is the original envelope failure, rebuilt
     // one branch at a time. serialize() takes an absent block and hands back the
     // default one, which is what makes the unconditional emission possible on
     // the synthetic cores the snapshot regression and load-time assertion build.
@@ -758,7 +758,7 @@ PF.save = {
 
   /** Restore a saved state into a freshly built world. Returns the sim.
    *
-   *  The one place the quarantine bag is hydrated (plan §Q1a). Deliberately not
+   *  The one place the quarantine bag is hydrated. Deliberately not
    *  simFromSaved, which also runs on every _rebuild: re-reading the key there
    *  would resurrect a slot a version re-adoption had just consumed, and the
    *  re-adoption would then run again on the same boot. */
@@ -778,7 +778,7 @@ PF.save = {
     const top =
       meta && typeof meta.pixelforgeBrief === "object" && meta.pixelforgeBrief !== null ? meta.pixelforgeBrief : null;
     if (top && Array.isArray(top.cast)) {
-      // THE ONE BLOB THIS ARM MAY NOT BELIEVE (0.16 §2.10d): a brief THIS
+      // THE ONE BLOB THIS ARM MAY NOT BELIEVE: a brief THIS
       // SESSION already re-rolled away from. The blob-wins ordering is right for
       // every other case — anything the host delivered is the newer truth — but
       // a re-roll PATCHes the host while the blob in our hand still carries the
@@ -850,7 +850,7 @@ PF.save = {
    *  which is a handful of a few KB each.
    *
    *  PF.quarantine's `_unsettled` map answers the identical fork identically, and
-   *  the two are deliberately aligned (O-2): both are per-session maps of small
+   *  the two are deliberately aligned: both are per-session maps of small
    *  byte strings in which each entry is the sole record of something a later
    *  visit needs, so a ceiling that can only be met by dropping one of those is
    *  not a ceiling either of them meets. */
@@ -880,8 +880,8 @@ PF.save = {
    *  copies of a predicate this load-bearing is how the gate and the interim mark
    *  come to disagree about which chats are which.
    *
-   *  0.13 SPLIT THOSE FOUR CONSUMERS RATHER THAN WIDENING THIS ONE, and the split
-   *  is the design (plan §2.2a): the brief is world IDENTITY and the pack is world
+   *  THE FOUR CONSUMERS ARE SPLIT RATHER THAN THIS ONE WIDENED, and the split
+   *  is the design: the brief is world IDENTITY and the pack is world
    *  CONTENT, so the interim mark and stamp evaluability stay BRIEF-ONLY (a world
    *  compiled from a sealed brief is a real world whether or not anybody has
    *  written what its people say), while the loading GATE is the DISJUNCTION —
@@ -940,7 +940,7 @@ PF.save = {
     }
   },
 
-  /** THE WORLD'S PACK, FOLDED ONCE (plan §2.2d) — what this world can actually
+  /** THE WORLD'S PACK, FOLDED ONCE — what this world can actually
    *  offer, which is a different question from what the artifact says.
    *
    *  RESIDENT ON THE SIM, and the two halves of that are both deliberate. It is
@@ -951,7 +951,7 @@ PF.save = {
    *  `_rebuild`, `_installSealedWorld`) assigns a new sim and the fold goes with the
    *  old one.
    *
-   *  THE ONE RULE THAT IS NOT FREE IS THE GATE'S LIFT, and 0.13 is what opened it:
+   *  THE ONE RULE THAT IS NOT FREE IS THE GATE'S LIFT, and the pack is what opened it:
    *  two of the three ways out of the gate seal a pack under a world that is
    *  deliberately NOT replaced (`_resumeHeldWorld` and the bare lift both leave the
    *  standing world alone — a transplant there would be destructive). A memo taken
@@ -1010,20 +1010,20 @@ PF.save = {
     return inner?.packWanted === true || outer?.packWanted === true;
   },
 
-  /** "This chat is owed a content pack." The brief's predicate, one release later
-   *  and one term wider: the seal-side marker is present, the brief is sealed or
+  /** "This chat is owed a content pack." The brief's predicate, one term wider:
+   *  the seal-side marker is present, the brief is sealed or
    *  still coming, and no pack exists yet.
    *
    *  Every excluded case is excluded by the middle term. A `{skipped:true}` chat
    *  declined the call, so `_configBrief` is null and `briefExpected` is false and
    *  no pack is ever owed. A legacy chat has no generate flag and reads the same
-   *  way. A chat sealed before this release carries no seal-side marker and fails
-   *  the first term forever, which is Q9's ruling made structural rather than
+   *  way. A chat sealed before the content pack existed carries no seal-side
+   *  marker and fails the first term forever, which is that rule made structural rather than
    *  documented: there is no side door through which a wizard re-run can start
    *  retro-generating work for a world somebody has been playing for months. */
   packExpected(meta, chatId) {
     if (!this.packDeferred(meta, chatId)) return false;
-    // …AND THE PLAYER'S OWN "LATER" (0.16 §2.10b), and it belongs INSIDE this
+    // …AND THE PLAYER'S OWN "LATER", and it belongs INSIDE this
     // predicate rather than at its consumers. One predicate, four consumers: put
     // the term at `armGate` and `wantPack` only and every future visit of an
     // accepted chat still enters the ladder body and runs a resume plus a save
@@ -1068,8 +1068,8 @@ PF.save = {
    *  THE FAILURE MODE, STATED: if this never lands — or on a second device that
    *  never saw the metadata — the next boot re-arms the pack gate and runs the
    *  deferred call. That is a bounded loss of ONE call, not a nuisance, and the
-   *  alternative (a boot gate that asks first) is a loading-gate redesign this
-   *  release declines. */
+   *  alternative (a boot gate that asks first) is a loading-gate redesign not
+   *  worth making. */
   async _acceptFallback(chatId, stageId) {
     const key = RETRY_KEYS.ACCEPTED[stageId];
     if (!chatId || !key) return false;
@@ -1153,7 +1153,7 @@ PF.save = {
    *  play immediately; so does a chat whose generation was declined, whose
    *  `{skipped:true}` marker briefExpected() reads as "sealed enough". */
   armGate(core, meta) {
-    // THE POST-START RE-ARM, FIRST AND ON ITS OWN TERM (0.16 §2.10d). A
+    // THE POST-START RE-ARM, FIRST AND ON ITS OWN TERM. A
     // regeneration started from the popup is expected by neither predicate below
     // — the brief is sealed and the pack marker is cleared — so without this a
     // chat switch mid-regeneration nulls the gate for good and the install lands
@@ -1187,7 +1187,7 @@ PF.save = {
     const packWanted = !!core?.chatId && this.packExpected(meta, core.chatId);
     if (!briefWanted && !packWanted) {
       this.gate = null;
-      // THE STARTING PURSE IS A PROPERTY OF STATE, NOT OF AN INSTANT (slice 6).
+      // THE STARTING PURSE IS A PROPERTY OF STATE, NOT OF AN INSTANT.
       // It used to be paid at exactly ONE moment — the tail of the generation
       // that sealed the brief — and every ordinary way of not being there for
       // that moment cost it permanently: leaving the chat while generation ran
@@ -1234,7 +1234,7 @@ PF.save = {
     return this.gate !== null && !!core && this.gate.chatId === core.chatId;
   },
 
-  /** …and the WRITE refusals ask this one instead (0.16 §2.10d). Every one of
+  /** …and the WRITE refusals ask this one instead. Every one of
    *  them was written for a PLACEHOLDER world nobody had entered: a chat that
    *  has not begun play emits nothing, so a world about to be discarded can
    *  never stamp the store. Post-start there is a PLAYED world behind the gate,
@@ -1276,7 +1276,7 @@ PF.save = {
     this.gate = null;
     core.hud?.update?.();
     void this.adopt(core);
-    // S3'S STARTING PURSE, AT THE LIFT — every lift, which is the 0.13 correction.
+    // THE STARTING PURSE, AT THE LIFT — every lift, which is the correction.
     // It used to be paid at the two sites that arrive at a playable world (armGate
     // for the chats that never gate, `_installSealedWorld` for the ones that do),
     // and the two-call gate opened a third way out that touched neither: a gate
@@ -1320,7 +1320,7 @@ PF.save = {
     // is a newer build's fields) and rides across regardless, exactly as it does
     // through _rebuild.
     const carriedExtra = core.sim?._envelopeExtra;
-    // The player block crosses the same seam, and it crosses SPLIT (plan §Q5).
+    // The player block crosses the same seam, and it crosses SPLIT.
     // THE GATE MAKES THIS PATH A COMPAT SHIM, NOT THE NORMAL ONE, and it stays
     // for two reasons the gate cannot cover: a chat CREATED BEFORE the gate
     // shipped has a real interim save with real play in it, and a legacy save
@@ -1332,11 +1332,11 @@ PF.save = {
     // block is a fresh default and the split moves nothing, which is the point:
     // the safety net costs nothing when the gate has already done its job.
     const carriedPlayer = core.sim?.player;
-    // ── THE EIGHT POST-START GAP CLOSURES (0.16 §2.10d) ──────────────────────
+    // THE EIGHT POST-START GAP CLOSURES
     // Every one of them is conditional on `postStart`, which only
     // `regenerateStage`'s two world-replacing paths pass — the paid re-roll and
     // the free same-seed rebuild — so the boot and compat-shim behaviour through
-    // here is byte-identical. Until 0.16 this path only ever ran against an
+    // here is byte-identical. Before the retry surface this path only ever ran against an
     // untouched placeholder, where all eight cost nothing.
     //
     // (1) AN OPEN CONVERSATION DOES NOT SURVIVE THE WORLD BEING REPLACED. Only
@@ -1410,7 +1410,7 @@ PF.save = {
     // The gate lifts BEFORE the first dirty flag, and the order is load-bearing:
     // markDirty refuses while the gate holds, so arming the save first would
     // arm nothing and the freshly compiled world would wait for some unrelated
-    // later event to be written at all. The lift also pays S3's starting purse —
+    // later event to be written at all. The lift also pays the starting purse —
     // at the one moment that is unambiguously "this world begins now", through the
     // mutators the gate was refusing a line ago, and for sealed worlds only.
     const lifted = this.gateHolds(core);
@@ -1496,7 +1496,7 @@ PF.save = {
       // world it made is missing.
       //
       // THE STAMPED STAGE IS THE HONEST AXIS FOR A CALLER THAT DOES NOT SAY, and
-      // 0.13 tried deriving one here before settling that. The stamp says which
+      // an earlier version tried deriving one here before settling that. The stamp says which
       // artifact this chat is still owed, which is the same thing as which artifact
       // a retry can still re-roll — and THAT is the only question the two screens
       // answer differently. The placeholder is NOT that question: it is standing
@@ -1527,14 +1527,14 @@ PF.save = {
    *  panel.
    *
    *  TWO KINDS READ BY STAGE, and "storage" is the second of them for the same
-   *  reason "refused" was the first: 0.13 gave it a pack-stage arm and the
+   *  reason "refused" was the first: the pack gave it a pack-stage arm and the
    *  brief-stage sentence stopped being true there. A stage-blind "the world was
    *  written, but saving it…" prints directly above a pack-stage note that says
    *  the setting is written and settled, and a screen that says the save failed
    *  beside a screen that says the world is safe is one a player has to guess
    *  at. What did not store at the pack stage is the WORK, not the world. */
   gateReason(kind, stage, detail) {
-    // THE TWO STAGE-FORKED KINDS ARE THE ROW'S NOW (0.16 §2.10a). They used to
+    // THE TWO STAGE-FORKED KINDS ARE THE ROW'S NOW. They used to
     // be ternaries here, which is a shape that costs one edit per kind per new
     // stage; the rest of the switch is genuinely cross-stage and stays shared.
     const row = this.stage(stage);
@@ -1549,7 +1549,7 @@ PF.save = {
         // like the worthwhile thing it is (another draw, not the same verdict).
         return "The reply came back with too little in it to keep, so none of it was written down.";
       // "refused" and "storage" USED TO BE TERNARIES HERE and are now the rows'
-      // (0.16 §2.10a): the advice half of "refused" is brief-stage only — at the
+      //: the advice half of "refused" is brief-stage only — at the
       // pack stage the setting has already been spent and telling the player to
       // rewrite it would be asking them to change the one thing that worked —
       // and "storage" names WHICH artifact did not store, which is the stage's
@@ -1580,7 +1580,7 @@ PF.save = {
 
   /** The sentence AFTER the reason, which is the half that differs by STAGE — and
    *  every clause of it has to be true in EVERY state its stage can be in, which is
-   *  what 0.13 got wrong twice.
+   *  what an earlier version got wrong twice.
    *
    *  THE PACK STAGE HAS FOUR, not the two the first correction counted and not the
    *  three the second did. The pack call runs while the placeholder is still
@@ -1612,7 +1612,7 @@ PF.save = {
    *  re-stamped once the brief SEALS on a chat that wants no pack — so a throw out
    *  of the install lands here with `pixelforgeBrief` already PATCHed, one-shot, and
    *  a retry that recompiles from it rather than re-rolling it. "Exactly as you left
-   *  it" was false for that chat. What survives both is what ruling #7 actually
+   *  it" was false for that chat. What survives both is what the loading gate actually
    *  guarantees: NO failure seals a world on the player's behalf, ever.
    *
    *  THE PACK STAGE HAS A FIFTH, and it is the one the cascade opened: a paid
@@ -1683,12 +1683,12 @@ PF.save = {
     return named ? row.screens.generating.bodyNamed(named) : row.screens.generating.body;
   },
 
-  /** THE REGISTRY, exposed (0.16 §2.10a). One ordered table: the gate reads its
+  /** THE REGISTRY, exposed. One ordered table: the gate reads its
    *  screens, the popup reads its rows, and a future stage is one entry rather
    *  than four hardcoded two-way branches. */
   STAGES: STAGE_ROWS,
   /** Ids a stage registry must ACCOMMODATE without pretending to know them.
-   *  Neither has a row: historygen (W10) is designed to reduce connection
+   *  Neither has a row: historygen is designed to reduce connection
    *  dependency and may fail like the pack's substance floor rather than like a
    *  network call, and GM storyboarding has no repo footprint at all. */
   RESERVED_STAGES: RESERVED_STAGE_IDS,
@@ -1726,7 +1726,7 @@ PF.save = {
    *  boot path's repaint lands in the pressing frame exactly as it always has. */
   async retryGeneration(core) {
     if (!this.gateHolds(core) || this.gate.state !== "failed") return false;
-    // "TRY AGAIN" KNOWS WHERE IT IS (0.16 §2.10d). On a boot gate this is the
+    // "TRY AGAIN" KNOWS WHERE IT IS. On a boot gate this is the
     // shipped behaviour, byte-untouched: re-stamp and re-enter the ladder, which
     // always runs. On a POST-START gate the ladder is not the entry point —
     // `regenerateStage` is, with its own preconditions and its own re-entrancy
@@ -1738,14 +1738,14 @@ PF.save = {
     // check passes. The gate literal carries both halves the press needs.
     //
     // …AND THE MODE IS RESOLVED AGAINST THE STAMPED STAGE, never assumed to
-    // match it. Ruling 8's cascade moves the stage downstream MID-ATTEMPT — a
+    // match it. The cascade moves the stage downstream MID-ATTEMPT — a
     // paid re-roll whose brief seals fails at the pack stage still carrying
     // "reroll" — and a mode the stamped row does not offer is a `regenerateStage`
     // that refuses having touched nothing, which is a dead button on the one
     // screen built around it, over a world the freeze is still holding. The
     // ROW says what a press owes at its own stage; `_pressMode` asks it.
     //
-    // AND THE DELEGATION'S ANSWER IS THE PRESS'S ANSWER (§2.10d). A `true`
+    // AND THE DELEGATION'S ANSWER IS THE PRESS'S ANSWER. A `true`
     // returned over a refusal is the silence that made the dead press invisible:
     // the caller cannot tell a live press from a spent one, and neither can a
     // lane. This is the one path that can refuse, so it is the one that reports.
@@ -1757,7 +1757,7 @@ PF.save = {
     return true;
   },
 
-  /** THE FAILED SCREEN'S SECOND EXIT (0.16 §2.10d), shown whenever a playable
+  /** THE FAILED SCREEN'S SECOND EXIT, shown whenever a playable
    *  non-interim world stands behind the gate. Two shapes, because the two gates
    *  are two different situations:
    *
@@ -1783,8 +1783,8 @@ PF.save = {
       // gone by here: every `_failGate` that can paint this screen is followed
       // by an immediate `return`, so `regenerateStage`'s own `finally` clears it
       // in the same microtask run as the failure stamp — before any click can
-      // land, clicks being macrotasks. It stays because the plan writes the
-      // clear into this exit and because the alternative is an arm that silently
+      // land, clicks being macrotasks. It stays because the clear belongs in
+      // this exit and because the alternative is an arm that silently
       // depends on another function's ordering: a record that outlived its
       // attempt refuses every later press and re-freezes every later visit
       // through `armGate`. Deliberately unwatched — a lane for it would have to
@@ -1811,7 +1811,7 @@ PF.save = {
     return true;
   },
 
-  /** THE POPUP'S ROWS (0.16 §2.10c), derived fresh from durable records every
+  /** THE POPUP'S ROWS, derived fresh from durable records every
    *  time it is asked — never from a log of what failed. A failure kind is
    *  session-only and no durable one is written: the write that would record it
    *  runs from a code path whose own PATCH may be the thing failing, which is a
@@ -1871,7 +1871,7 @@ PF.save = {
       core?.host && typeof core.host.chatMeta === "object" && core.host.chatMeta !== null ? core.host.chatMeta : {};
     const sealed = this._configBrief(meta, core?.chatId);
     if (!this.briefCompiles(sealed)) return false;
-    // THE SEAL FIRST, THE CONFIG SECOND (0.16.2), AND IT IS A POLICY MATCH RATHER
+    // THE SEAL FIRST, THE CONFIG SECOND, AND IT IS A POLICY MATCH RATHER
     // THAN A REPAIR. The kit is no longer a dropdown answer the config owns: on a
     // generated world the MODEL chose it, and the brief is where that choice was
     // written down — so this reads the same pair in the same order as the install
@@ -1893,7 +1893,7 @@ PF.save = {
    *  changes nothing until an update fixes it — and there are two states where
    *  every clause of it is false: an update HAS fixed the builder, and the
    *  cascade, where a paid re-roll has just stored a setting this build compiles
-   *  and the free press installs its world immediately. §2.10a asks every clause
+   *  and the free press installs its world immediately. The registry asks every clause
    *  to be true in every state its stage can be in, so a row that carries a
    *  `noteReady` gets it asked; a row that does not is a constant, exactly as
    *  before. Asked THROUGH the same probe the press makes, so the sentence and
@@ -1926,7 +1926,7 @@ PF.save = {
     return row.cascade?.mode === mode && this.worldBehindBrief(core) && this.canRebuild(core);
   },
 
-  /** THE WORLD'S SEED, AND IT NEVER MOVES (maintainer ruling 8). The seed is the
+  /** THE WORLD'S SEED, AND IT NEVER MOVES. The seed is the
    *  world's identity for the life of the chat: historygen and every future
    *  downstream stage must derive from the world that STANDS, so a regenerated
    *  stage cascades downstream instead of orphaning what was built on the old
@@ -1941,7 +1941,7 @@ PF.save = {
     return configured === null ? PF.hashStr(String(core?.chatId)) : configured;
   },
 
-  /** ONE ENTRY POINT FOR EVERY POST-START RE-ATTEMPT (0.16 §2.10d).
+  /** ONE ENTRY POINT FOR EVERY POST-START RE-ATTEMPT.
    *
    *  ORDER IS THE DESIGN HERE, and each step is a bug that was found rather than
    *  a preference:
@@ -2003,11 +2003,11 @@ PF.save = {
         core.hud?.update?.();
         return false;
       }
-      // THE FREE SAME-SEED REBUILD (ruling 8's replacement for the vetoed
-      // reseed). No LLM call, no ladder, no gate, no in-flight hold — one
+      // THE FREE SAME-SEED REBUILD (in place of a reseed, which would move the
+      // world's identity). No LLM call, no ladder, no gate, no in-flight hold — one
       // compile attempt, and a still-degraded result changes nothing and says
       // so. The seed does not move, so this succeeds only once an update has
-      // fixed the builder; when it does, it answers the maintainer's flagship
+      // fixed the builder; when it does, it answers the main
       // case — worldgen failed, everything else sealed — for zero tokens, and
       // the sealed pack stays valid by construction because the brief, and so
       // its hash, are untouched.
@@ -2019,7 +2019,7 @@ PF.save = {
         const seed = this._regenSeed(core, meta);
         const sealed = this._configBrief(meta, chatId);
         if (!this.briefCompiles(sealed)) return false;
-        // THE THEME READ MOVED BELOW THE SEAL (0.16.2): it is `sealed.theme` first
+        // THE THEME READ MOVED BELOW THE SEAL: it is `sealed.theme` first
         // now — the kit the model chose, written into the brief — with the config's
         // answer behind it for a chat whose brief predates the ladder. It is the
         // same pair `canRebuild` probes with, read in the same order for
@@ -2080,12 +2080,11 @@ PF.save = {
     return this.regenerateStage(core, stageId, action.mode);
   },
 
-  /** Surface-side world generation (spec §5, amended by plan §Q3b): BLOCKING now,
-   *  behind the loading gate. The old contract booted the chat on a throwaway
-   *  themed world and generated behind a toast; the maintainer rejected that
-   *  outright (ruling #7) — a player must never invest in a world that is going to
-   *  be discarded. So the gate holds play, this runs the one #5135 call behind it
-   *  with the retry/salvage ladder 0.4.0 already shipped, the sealed brief stores
+  /** Surface-side world generation: BLOCKING now, behind the loading gate. The
+   *  old contract booted the chat on a throwaway themed world and generated
+   *  behind a toast, and that was rejected outright — a player must never invest
+   *  in a world that is going to be discarded. So the gate holds play, this runs
+   *  the one #5135 call behind it with the existing retry/salvage ladder, the sealed brief stores
    *  atomically under pixelforgeBrief (3 retries), the world compiles, and the gate
    *  lifts. On failure the gate offers retry and the chat stays unsealed.
    *
@@ -2097,12 +2096,12 @@ PF.save = {
    *  pre-0.4.0 chats never re-generate. */
   async maybeGenerateBrief(core, opts) {
     const chatId = core.chatId;
-    // THE SCOPED FORCE (0.16 §2.10d), and "scoped" means every read-site in this
+    // THE SCOPED FORCE, and "scoped" means every read-site in this
     // function that asks what is owed, enumerated. The two shipped entry points
     // pass nothing and are byte-identical under it; only `regenerateStage`
     // passes one, and only for a stage the player pressed a priced button for.
     const force = opts && (opts.force === "brief" || opts.force === "pack") ? opts.force : null;
-    // ONE HOLD FOR THE WHOLE SEQUENCE (plan §2.2a): brief call, store, cache, pack
+    // ONE HOLD FOR THE WHOLE SEQUENCE: brief call, store, cache, pack
     // call, store, cache, fence, install. Every dispatcher entry checks it — this
     // one, the retry button's, and the boot's — because the two calls are one
     // paid transaction and re-entering it halfway would run the second call twice.
@@ -2150,7 +2149,7 @@ PF.save = {
     }
     this._generating.add(chatId);
     try {
-      // THE WIZARD'S THEME, AND FROM 0.16.2 IT IS ONE HALF OF A PAIR. It used to
+      // THE WIZARD'S THEME, AND IT IS ONE HALF OF A PAIR. It used to
       // be the whole answer: the dropdown said `sci-fi-colony`, the config stored
       // it, and every generator downstream of this line read it. The kit is derived
       // from the player's own Setting text now, and on a GENERATED world the model
@@ -2160,8 +2159,8 @@ PF.save = {
       // seal below. Still the answer on its own for the interim world, for a
       // declined chat, and for a pre-0.16.2 chat that stored a dropdown's answer.
       const configTheme = this._configTheme(meta) ?? "cozy-village";
-      // READ-SITE 5 — THE SEED, AND ON A FORCE IT IS THE STANDING WORLD'S
-      // (maintainer ruling 8). The seed is the world's identity for the life of
+      // READ-SITE 5 — THE SEED, AND ON A FORCE IT IS THE STANDING WORLD'S.
+      // The seed is the world's identity for the life of
       // the chat, so no recovery path may move it — and the wizard config is not
       // where that identity lives: `/game/create`'s reuse-an-existing-chat arm
       // rewrites `gameSetupConfig` wholesale, `simFromSaved` prefers the SAVE
@@ -2175,7 +2174,7 @@ PF.save = {
       let seed = force ? this._regenSeed(core, meta) : this._configSeed(meta);
       if (seed === null) seed = PF.hashStr(String(chatId));
       const setup = meta.gameSetupConfig && typeof meta.gameSetupConfig === "object" ? meta.gameSetupConfig : {};
-      // THE WORLD'S NAME LEADS THE PAYLOAD (0.16.1). The brief call asks the model
+      // THE WORLD'S NAME LEADS THE PAYLOAD. The brief call asks the model
       // for `name: the settlement's name` and the player had already answered that
       // question in the wizard's first field — but the name went to the chat and
       // nowhere near this payload, so the model was asked to invent one while
@@ -2194,7 +2193,7 @@ PF.save = {
       ]
         .filter(Boolean)
         .join("\n");
-      // ── CALL ONE: THE BRIEF ─────────────────────────────────────────────────
+      // CALL ONE: THE BRIEF
       let sealed = this._configBrief(meta, chatId);
       // The brief a forced re-roll is about to replace, captured before the call
       // overwrites the binding: it is parked beside the new one in the same
@@ -2213,7 +2212,7 @@ PF.save = {
           theme: configTheme,
           seed,
           preferences,
-          // THE PLAYER'S TICKED LORE ENTRIES (0.16.2, R-D6). It rides the CALL
+          // THE PLAYER'S TICKED LORE ENTRIES. It rides the CALL
           // rather than the preferences on purpose: the server resolves the ids
           // itself — macros, scope exclusions, the eligibility gates, the
           // before/depth/after ordering — and appends the result to the system
@@ -2232,17 +2231,17 @@ PF.save = {
           // seal. The key stays absent, this visit offers retry, and the next visit
           // arms the gate again. There is deliberately no "play the default world"
           // escape on any branch: sealing a default world for a player who wrote
-          // three paragraphs of setting is the outcome ruling #7 exists to forbid,
+          // three paragraphs of setting is the outcome the loading gate exists to forbid,
           // and a deterministic failure is the one case they could never undo.
           if (chatId === core.chatId) this._failGate(core, failure, "brief", failureDetail);
           return;
         }
-        // THE SEAL PATCH CARRIES THE MARKER'S COPY (plan §2.2a). One PATCH, two
+        // THE SEAL PATCH CARRIES THE MARKER'S COPY. One PATCH, two
         // keys: the artifact and the era fact that this chat was created wanting a
         // pack. Copied HERE and nowhere else, which is what makes the copy
         // unmintable by any later rewrite of the wizard config it was read from.
         const patch = { pixelforgeBrief: sealed };
-        // THE OUTGOING BRIEF IS PARKED IN THE SAME PATCH (0.16 §2.10d). One
+        // THE OUTGOING BRIEF IS PARKED IN THE SAME PATCH. One
         // deep, additive, atomic: every other destroy-the-only-copy path in this
         // module parks first, and the case a re-roll is FOR is precisely a brief
         // a newer build wrote that this one cannot compile — the one artifact
@@ -2254,7 +2253,7 @@ PF.save = {
         // READ-SITE 2 — the marker copy is SUPPRESSED on the force path. The
         // mint stays a creation-era one-shot: a force on a months-old chat must
         // never be able to mint `pixelforgePackWanted` out of a wizard config
-        // that has been rewritten since, which is the whole of Q9's ruling.
+        // that has been rewritten since, which is the whole point.
         const wantsPack = !force && this._configPackWanted(meta);
         if (wantsPack) patch[PACK_WANTED_META_KEY] = true;
         const stored = await storeWithRetry(
@@ -2288,9 +2287,9 @@ PF.save = {
         if (wantsPack) this._packWantedSealed.add(chatId);
       }
 
-      // ── THE KIT THE WORLD IS ACTUALLY BUILT IN, OFF THE SEAL (0.16.2) ───────
+      // THE KIT THE WORLD IS ACTUALLY BUILT IN, OFF THE SEAL
       // Everything below this line — the content pack, the compile, the install —
-      // belongs to the world that was SEALED, and from this release the model is
+      // belongs to the world that was SEALED, and the model is
       // the one that chose its kit. Reading the wizard's copy here would write a
       // content pack for a theme the world does not have and then paint the world
       // in a third one. The config stays behind it for a chat whose brief predates
@@ -2304,7 +2303,7 @@ PF.save = {
       // path is already guarded the same way.
       const theme = sealed?.theme ?? configTheme ?? "cozy-village";
 
-      // ── CALL TWO: THE CONTENT PACK ──────────────────────────────────────────
+      // CALL TWO: THE CONTENT PACK
       // Wanted when the formula already says so (the half-sealed chat this visit
       // arrived at), or when THIS visit just sealed the brief for a chat whose
       // wizard asked for one. The second arm cannot ask the formula: the formula
@@ -2319,9 +2318,9 @@ PF.save = {
       const packStale = !!existingPack && existingPack.briefHash !== PF.player.briefHashOf(sealed);
       // READ-SITE 3 — the force's own arm, and it reads SEAL-SIDE EVIDENCE ONLY:
       // the durable marker, or the sealed pack object itself, which a re-roll is
-      // about to strand. Never the wizard's copy — that is the Q9 side door, and
+      // about to strand. Never the wizard's copy — that is the side door packExpected closes, and
       // the shipped wizard-config arm below is dead on the force path anyway
-      // because `briefWanted` stays false there. This is also ruling 8's cascade
+      // because `briefWanted` stays false there. This is also the downstream cascade
       // made mechanical: a regenerated brief re-runs everything downstream that
       // exists rather than orphaning it.
       const forcePack = force === "pack" || (force === "brief" && (this._packWanted(meta, chatId) || !!existingPack));
@@ -2403,7 +2402,7 @@ PF.save = {
       // path whose answer was known a term earlier. (It is also the only one
       // whose seed is the STANDING world's — READ-SITE 5 gives an unforced run
       // the wizard's, and installing at that number is precisely the reseed
-      // ruling 8 forbids.)
+      // the seed rule forbids.)
       const cascadeInstall =
         postStart && force === "pack" && this.worldBehindBrief(core) && PF.world.build(seed, theme, sealed).brieved;
       if (briefWanted || force === "brief" || core.sim?.world?.interim || cascadeInstall)
@@ -2444,12 +2443,12 @@ PF.save = {
     return typeof setup?.setting === "string" ? PF.theme.themeFromWords(setup.setting) : null;
   },
 
-  /** THE LOREBOOK ENTRIES THE PLAYER TICKED (0.16.2, R-D6), from the same
+  /** THE LOREBOOK ENTRIES THE PLAYER TICKED, from the same
    *  config home as the seed, the theme and the name.
    *
-   *  ENTRY ids and never book ids: the ruling is that "the player must be able to
-   *  select specific lorebook entries rather than the entire lorebook getting
-   *  sent", so the wire format is a flat list and this reader keeps it one.
+   *  ENTRY ids and never book ids: the player must be able to select specific
+   *  lorebook entries rather than the entire lorebook getting sent, so the wire
+   *  format is a flat list and this reader keeps it one.
    *
    *  ABSENT ON EVERY CHAT THAT DID NOT USE THE PICKER, which is most of them and
    *  is not a migration: an empty list here sends no key at all, and the brief
@@ -2481,7 +2480,7 @@ PF.save = {
     return [];
   },
 
-  /** THE NAME THE PLAYER TYPED IN THE WIZARD (0.16.1), from the same
+  /** THE NAME THE PLAYER TYPED IN THE WIZARD, from the same
    *  config home as the seed and the theme. "Typed" resolves at
    *  write time: the wizard stores the field's value trimmed, and an emptied
    *  field stores the theme's default name instead — a world needs SOME name,
@@ -2551,9 +2550,9 @@ PF.save = {
     const brief = this._configBrief(meta, chatId);
     const world = PF.world.build(seed, theme, brief);
     // The pre-brief world of a generation-enabled chat is a placeholder the sealed
-    // brief will replace — stamped so the World Maps export (§8) never registers
+    // brief will replace — stamped so the World Maps export never registers
     // its zones on the user's map. A sealed brief or a {skipped:true} marker makes
-    // the world final. The LOADING GATE (plan §Q3b) now keeps the player out of
+    // the world final. The LOADING GATE now keeps the player out of
     // this world entirely, so on the normal path nothing is ever played here; the
     // mark stays as the safety net it also always was — for chats created before
     // the gate shipped (whose interim saves are real), and for the window between
@@ -2572,13 +2571,13 @@ PF.save = {
     // registered key that emits only sometimes throws the load-time registry
     // probe for every user on every boot, and past that assert it is the
     // "listed but not emitted -> silently deleted" case the registry's own
-    // comment calls the slice-1 bug. Metadata costs zero envelope bytes and zero
+    // comment calls the original envelope bug. Metadata costs zero envelope bytes and zero
     // pins, and it carries the forward-compat argument the pack key already
     // states in its own header: an older client never reads or writes this key
     // at all, so a word this build does not know survives a round trip through
     // it verbatim.
     //
-    // FOLD, NEVER WRITE BACK. 0.14 reads the row, folds an unknown word to "no
+    // FOLD, NEVER WRITE BACK. This build reads the row, folds an unknown word to "no
     // override" for its own runtime only, and writes nothing — so the raw row is
     // still there for the build that understands it.
     //
@@ -2601,7 +2600,7 @@ PF.save = {
     // next daypart roll as the first repair. Gated on the override being real so
     // a world that boots without one keeps the constructor's single pass.
     if (sim.weatherOverride && !(saved && typeof saved.v === "number" && saved.v >= 1)) sim.resolveSchedules();
-    // Additive-only by policy (plan §Q1): keys a NEWER build added ride through
+    // Additive-only by policy: keys a NEWER build added ride through
     // this one instead of being erased by the next flush. Collected OUTSIDE the
     // version gate deliberately — a build that cannot even parse `v` is exactly
     // the build most likely to be destroying data it does not understand.
@@ -2616,7 +2615,7 @@ PF.save = {
       }
       sim._envelopeExtra = extra;
     }
-    // Tolerant read (plan §Q1): the old strict `saved.v === 1` half-applied a
+    // Tolerant read: the old strict `saved.v === 1` half-applied a
     // forward-version save — right world (seed/theme resolve above the gate),
     // but spawn/08:00/day-1, no intro flags, no bindings. Every field below
     // carries its own type check, so a higher envelope version restores exactly
@@ -2631,7 +2630,7 @@ PF.save = {
       // spawn instead, which is the one tile every zone guarantees is walkable.
       //
       // THE CELL THE SESSION ENDED IN, MATERIALIZED BEFORE ANYTHING ASKS
-      // WHETHER IT EXISTS (0.16 §2.3, hook 2). A wilderness cell is a cache fill
+      // WHETHER IT EXISTS. A wilderness cell is a cache fill
       // rather than a zone the compiler built, so a save row naming one resolves
       // to nothing on a freshly-built world — and the arm below would drop the
       // player at the start zone and discard the saved x/y ON PURPOSE. A session
@@ -2675,7 +2674,7 @@ PF.save = {
           world: saved.intro.world === true,
           zones: saved.intro.zones && typeof saved.intro.zones === "object" ? { ...saved.intro.zones } : {},
           npcs: saved.intro.npcs && typeof saved.intro.npcs === "object" ? { ...saved.intro.npcs } : {},
-          // THE DURABLE HALF OF THE TWO-FIELD FLUSH (plan §2.5): the last day a
+          // THE DURABLE HALF OF THE TWO-FIELD FLUSH: the last day a
           // completed sleep made owed. It lives under `intro` because that key is
           // already in the envelope and a wrap-up marker is not worth an
           // ENVELOPE_KEYS entry of its own — and the whole design is void without
@@ -2718,7 +2717,7 @@ PF.save = {
         sim.y = (spawn.y + 0.5) * PF.TILE;
       }
     }
-    // ── The player block, rehydrated in the order §Q5 fixes ───────────────────
+    // The player block, rehydrated in a fixed order:
     // parse/migrate → stamps/severance → gated dangling repair → notices. The
     // order is the whole correctness argument: a repair run before severance
     // would drop quests the severance was about to quarantine intact, and a
@@ -2749,7 +2748,7 @@ PF.save = {
     return false;
   },
 
-  /** The §Q5 rehydration, factored out so the ordering is one readable list
+  /** The player-block rehydration, factored out so the ordering is one readable list
    *  rather than a tail on a 90-line function. Never throws: every branch has a
    *  defaults boot behind it. */
   _rehydratePlayer(saved, world, brief, meta, chatId, sim) {
@@ -2774,7 +2773,7 @@ PF.save = {
     // explanation for it.
     //
     // AT THE DAY IT HAPPENED, which took a format change to be able to say
-    // (plan §2.5). These used to be ledger LINES, and a line at or below the
+    //. These used to be ledger LINES, and a line at or below the
     // flush gate is one the wrap-up skips — so the day was shifted up to
     // `max(sim.day, flushedDay + 1)` to keep the notice tellable, which printed
     // a day header from the FUTURE into the tell whenever the gate had run
@@ -2784,12 +2783,12 @@ PF.save = {
     return player;
   },
 
-  /** Steps 1b-3 of the §Q5 rehydration: the arm that CONSUMES the version slot,
+  /** Steps 1b-3 of the rehydration: the arm that CONSUMES the version slot,
    *  the severance that fills the stamp one, the arm that consumes THAT, and the
    *  gated dangling repair. Returns the notices they wrote.
    *
    *  FACTORED OUT BECAUSE IT NOW HAS TWO CALLERS, and the second one is the whole
-   *  point (plan §2.2a, round-3 fresh B1). Under a held gate, rehydration is
+   *  point. Under a held gate, rehydration is
    *  CONSUME-FREE: the two arms that take a quarantine slot are skipped, because a
    *  boot that consumes a slot and then fails its generation has spent the bag on a
    *  session that never played — the save flush refuses under the gate, so nothing
@@ -2846,8 +2845,7 @@ PF.save = {
       // it takes that sentence's own subject. applyStamps says "what you had
       // done here"; this one used to say "what belonged to the world that
       // changed", which is true, abstract, and reads like a different incident
-      // when the two sit a scroll apart in the band (plan §2.5, M3's
-      // writer-site kind copy).
+      // when the two sit a scroll apart in the band.
       notices.push("What you had done in the world that changed could not be kept, and is gone.");
     }
     // 2b. …AND THE OTHER DIRECTION, which is the second arm a held gate defers:
@@ -2872,7 +2870,7 @@ PF.save = {
     return notices;
   },
 
-  /** Self-heal (review finding): ~40 engine call sites still use the unqueued
+  /** Self-heal: ~40 engine call sites still use the unqueued
    *  whole-blob updateMetadata (issue #5076 class), any of which can silently
    *  erase our key between turns. If we have saved state but the incoming
    *  chatMeta lost the key, re-save from the in-memory authority. */
@@ -2915,7 +2913,7 @@ PF.save = {
     this._probePinned = false;
     this._reprobedAfterFlush = false;
     this._reprobeFailures = 0;
-    // Ladder state (slice 4). _lastCheck is what teardown's clean-gate derives
+    // Ladder state. _lastCheck is what teardown's clean-gate derives
     // from, so it must not survive into a chat whose row it never looked at.
     this._lastCheck = null;
     this._lastCheckAt = 0;
@@ -2937,7 +2935,7 @@ PF.save = {
     // and so do the pack's two: a pack that seals after the player has left is
     // exactly the case its cache exists for.)
     //
-    // AND SO ARE THE RETRY SURFACE'S FOUR (0.16 §2.10d), on the identical
+    // AND SO ARE THE RETRY SURFACE'S FOUR, on the identical
     // argument: `_regenPending` is what re-arms the gate for a regeneration
     // still in flight when the player comes back, `_briefSuperseded` is what
     // stops the metadata blob a re-roll replaced from winning on the way in,
@@ -2968,7 +2966,7 @@ PF.save = {
    *  chain, that probe can read the row the queued write is about to replace,
    *  latch it as _serverSerialized, and rebuild the sim onto a state we
    *  ourselves superseded a moment later. */
-  /** THE DECISION LADDER (plan §Q2) — ONE implementation, three consumers, and
+  /** THE DECISION LADDER — ONE implementation, three consumers, and
    *  a fourth that derives from it. Every site used to ask its own version of
    *  "is this row mine, and is it newer than what I hold?", and they disagreed:
    *  adopt compared against the local snapshot, checkRewind against the last
@@ -2993,7 +2991,7 @@ PF.save = {
    *  different sites: row 6 is "the row wins" at adopt and "latch it, do not
    *  rebuild" at a rewind check.
    *
-   *  ── #5406, THE WRITE ORDINAL, CONSUMED ────────────────────────────────────
+   *  #5406, THE WRITE ORDINAL, CONSUMED
    *  The engine now stamps every experience row and every metadata key from ONE
    *  per-chat monotonic counter (GET and PUT both report `writeOrdinal`; the
    *  metadata side is mirrored at `metadataWriteOrdinals[<key>]`). It is BETTER
@@ -3010,12 +3008,12 @@ PF.save = {
    *     classification falls through to the byte comparison instead.
    *
    *   • ROWS 6/7/8. The byte comparison still picks the row. The ordinal answers
-   *     the one question bytes cannot (plan §Q2a): when the row differs from a
+   *     the one question bytes cannot: when the row differs from a
    *     baseline that is our own metadata-booted snapshot — row 6's precondition,
    *     no anchor of ours — is the row AHEAD of that cache or BEHIND it? A row
    *     strictly behind the mirror's entry for our key is provably older than the
    *     world we are standing in, and adopting it would throw away a degraded
-   *     session's entire play. That is the §5 row #5406 was filed to close, and it
+   *     session's entire play. That is the case #5406 was filed to close, and it
    *     classifies ROW 5, whose meaning it already is: this row predates a write
    *     of ours, so ignore it and let our write proceed over it.
    *
@@ -3034,7 +3032,7 @@ PF.save = {
    *  falls back to exactly the byte ladder that shipped without it. */
   classify(get, ctx) {
     const c = ctx || {};
-    // The row's out-of-band wire era (S5 slice 8), read once and carried on every
+    // The row's out-of-band wire era, read once and carried on every
     // decision below. It is CORROBORATION and never a row of its own: the block's
     // own `player.v` travels with the bytes it describes, and this travels with
     // the row, so nothing here may branch on it. Rows 0 and 9 return before it is
@@ -3079,7 +3077,7 @@ PF.save = {
     const state = body.state;
     const shaped = !!state && typeof state === "object" && !Array.isArray(state);
 
-    // ── 1. UNPARSEABLE ────────────────────────────────────────────────────────
+    // 1. UNPARSEABLE
     // Engine #5407 hands the raw stored text back on the failure path only, so
     // the PRESENCE of the key is the corruption signal — that is what keeps a
     // damaged row distinguishable from a legitimately stored null. Older engines
@@ -3092,10 +3090,10 @@ PF.save = {
       if (body.stateUnparseable === true || rawState !== null || !shaped) {
         return decide(1, { anchor, rawState, rawStateTruncated: body.rawStateTruncated === true });
       }
-      // ── 2. FOREIGN GAME ORDINAL ─────────────────────────────────────────────
+      // 2. FOREIGN GAME ORDINAL
       // TOTAL by construction: a row with no player block, or one whose ordinal
       // is not a finite number, reads as game 1 — which is what every row
-      // written before S5 is. Unshaped rows never reach here; they are row 1.
+      // written before the player block is. Unshaped rows never reach here; they are row 1.
       // The row is IGNORED outright: no rebuild, no toast, and _serverSerialized
       // is NOT updated, because a row from a game the player retired is not
       // evidence about the game they are in.
@@ -3108,7 +3106,7 @@ PF.save = {
       if (g !== ours) return decide(2, { anchor, state, foreignGame: g });
     }
 
-    // ── 3 / 4. NO ROW AT THIS ANCHOR, split by whether we ever had one ────────
+    // 3 / 4. NO ROW AT THIS ANCHOR, split by whether we ever had one
     if (!exists) {
       if (c.serverSerialized === null || c.serverSerialized === undefined) return decide(3, { anchor });
       // We held an anchor and the row is gone: the timeline rewound PAST our
@@ -3123,7 +3121,7 @@ PF.save = {
     const putOrdinal = ordinalOf(c.putOrdinal);
     const mirrorOrdinal = ordinalOf(c.mirrorOrdinal);
 
-    // ── 5. OWN-COMMIT SUSPECT ─────────────────────────────────────────────────
+    // 5. OWN-COMMIT SUSPECT
     // A PUT of ours completed while this GET was in flight, so the row it read
     // predates the one we just wrote. Adopting it would rewind the world onto a
     // state we superseded ourselves; the cure at a write site is to re-PUT.
@@ -3139,7 +3137,7 @@ PF.save = {
       if (!carriesOurWrite) return decide(5, { anchor, state, serialized, writeOrdinal: rowOrdinal });
     }
 
-    // ── 6 / 7 / 8. THE BYTE COMPARISON ────────────────────────────────────────
+    // 6 / 7 / 8. THE BYTE COMPARISON
     // The baseline is the last row we know the server held; with none, it is our
     // own snapshot, which is what makes adopt's "the row wins" and a rewind
     // check's "latch it" the same comparison with different actions.
@@ -3200,7 +3198,7 @@ PF.save = {
     return decided;
   },
 
-  /** THE PRECEDENCE, stated where it is enforced (S5 slice 8). A row carries its
+  /** THE PRECEDENCE, stated where it is enforced. A row carries its
    *  wire era twice over: **in band** as `state.player.v`, and **out of band** as
    *  the route's own `schemaVersion` column. The in-band value is the AUTHORITY
    *  and the column is corroboration, and the reason is which one travels with
@@ -3254,7 +3252,7 @@ PF.save = {
     );
   },
 
-  /** The wire era this build stamps on a row it writes (S5 slice 8): the player
+  /** The wire era this build stamps on a row it writes: the player
    *  block's own derived version, which is the only versioned thing in the
    *  envelope that moves. Both write paths send it, so a row's column and the
    *  `player.v` inside it agree on every row this build produces — and _check's
@@ -3291,7 +3289,7 @@ PF.save = {
 
   /** The "New game" ordinal this session is playing. Older-game rows are inert
    *  at every ladder site and are RETAINED — deletion is the player's explicit
-   *  choice through the engine's management verbs (plan §8 #5). */
+   *  choice through the engine's management verbs. */
   _gameOrdinal(core) {
     const g = core?.sim?.player?.game;
     return typeof g === "number" && Number.isFinite(g) ? g : 1;
@@ -3303,7 +3301,7 @@ PF.save = {
    *  it, `settled` is the row the call actually ENDED on — which is not the row
    *  it was handed when a row-4 re-read resolves to something else, and the
    *  pre-check has to decide on the row that is really there. */
-  /** MAY THIS SITE REPLACE THE WORLD RIGHT NOW? (0.16 §2.10d.) The write
+  /** MAY THIS SITE REPLACE THE WORLD RIGHT NOW? The write
    *  exemption is scoped to the WRITE, not to the ladder underneath it: exempting
    *  `_pendingWrite` re-opens `_precheck` → `_applyRewind`, whose row-4 and row-7
    *  arms rebuild the sim wholesale — so a checkpoint load landing mid-regeneration
@@ -3367,8 +3365,8 @@ PF.save = {
       this._serverSerialized = decided.serialized;
       this._rebuild(core, decided.state);
       core.hud?.toast(decided.toast);
-      // The rebuilt snapshot need not serialize to the row's own bytes (a pre-S5
-      // row rebuilds with a default player block on it), so the world we now
+      // The rebuilt snapshot need not serialize to the row's own bytes (a row
+      // from before the player block rebuilds with a default one on it), so the world we now
       // show still owes the server a write — and _rebuild just primed the cache
       // with those very bytes, so it owes it through the force flag.
       this._forceWrite = true;
@@ -3442,9 +3440,9 @@ PF.save = {
     }
     void this._clearCorruptExcerpt(core, chatId);
     if (decided.adopt === "rebuild") {
-      // THE ROW WINS (plan §Q2a). No client-visible datum orders the two stores
+      // THE ROW WINS. No client-visible datum orders the two stores
       // across a timeline move, so the anchored row is authority and the
-      // metadata-booted world yields to it — and §Q2a's other half is that the
+      // metadata-booted world yields to it — and the rule's other half is that the
       // player is TOLD, which shipped missing. The message is the LADDER's
       // (`adoptToast`) rather than the site's, because row 6 says a different
       // thing here than it says at a rewind check.
@@ -3517,8 +3515,8 @@ PF.save = {
     }
   },
 
-  /** Metadata mode entered by FAILURE rather than by a 404/409 mode signal
-   *  (plan §Q2a). Re-probed once after the first metadata write that lands and
+  /** Metadata mode entered by FAILURE rather than by a 404/409 mode signal.
+   *  Re-probed once after the first metadata write that lands and
    *  on a ~60s timer until it clears, which shrinks the window in which a
    *  pinned session's play is stranded outside the timeline-anchored store. */
   _pinMetadataMode(core) {
@@ -3643,7 +3641,7 @@ PF.save = {
     const meta =
       core.host && typeof core.host.chatMeta === "object" && core.host.chatMeta !== null ? core.host.chatMeta : {};
     core.sim = this.simFromSaved(saved, meta, core.chatId);
-    // AN OPEN CONVERSATION DOES NOT SURVIVE THE WORLD BEING REPLACED (plan §2.5).
+    // AN OPEN CONVERSATION DOES NOT SURVIVE THE WORLD BEING REPLACED.
     // The anchor it was rendering is an orphan of a destroyed world that nothing
     // will ever move again, and the load-bearing half of this call is what the
     // fresh sim's own constructor cannot do: unmount the window's DOM and unbind
@@ -3660,7 +3658,7 @@ PF.save = {
   },
 
   markDirty(core) {
-    // THE LOADING GATE (plan §Q3b): a chat that has not entered play emits
+    // THE LOADING GATE: a chat that has not entered play emits
     // nothing. Refused HERE and not merely at the write, so a gated chat arms no
     // timer either — a world nobody is playing should cost no wakeups. A
     // POST-START hold is the exception: see `_gateBlocksWrites`.
@@ -3712,7 +3710,7 @@ PF.save = {
 
   /** Pre-flight fallback. When the snapshot will not fit, the FIRST thing to
    *  drop is a newer build's block: our own state is what this session is
-   *  playing, and a build older than slice 1 wrote rows without any carry at
+   *  playing, and a build older than the carry wrote rows without any carry at
    *  all — so dropping it is a return to the previous contract, not new loss.
    *  Returns null when there is no carry to drop; the caller decides whether
    *  what comes back actually fits.
@@ -3818,7 +3816,7 @@ PF.save = {
       // rung and retries a broken metadata route every 2.5s for the session.
       let landed = false;
       if (job.mode === "routes") {
-        // CHECK, THEN WRITE (plan §Q2). A PUT is a full-snapshot overwrite of
+        // CHECK, THEN WRITE. A PUT is a full-snapshot overwrite of
         // whatever stands at the visible anchor, so writing without looking is
         // how a swipe-back gets clobbered by a debounce timer that fired half a
         // second later. Rows 4 and 7 are the two that block; everything else
@@ -3847,7 +3845,7 @@ PF.save = {
           // pre-check may have been skipped as fresh, in which case this is the
           // last completed check's verdict rather than a new one.
           //
-          // SCOPED TO THE ROUTE WRITE (round-2 fix), and the order is why: the
+          // SCOPED TO THE ROUTE WRITE, and the order is why: the
           // gate protects the PUT, the one write nobody takes back, and row 9
           // above has already withdrawn it. Unscoped, the gate then re-blocked
           // on that same row 9 — the cache-only downgrade sets _lastCheck
@@ -4052,7 +4050,7 @@ PF.save = {
     }, delay);
   },
 
-  /** THE PUT-ANCHOR ECHO (plan §Q2). The row lands at whatever the visible
+  /** THE PUT-ANCHOR ECHO. The row lands at whatever the visible
    *  anchor is when the write is SERVED, and a turn can finish between the check
    *  and the write. When the echoed anchor is not the one we checked, two things
    *  follow and both are load-bearing: the next flush may NOT skip its pre-check
@@ -4165,7 +4163,7 @@ PF.save = {
       console.warn("[pixelforge] teardown snapshot failed", err);
       return;
     }
-    // THE CLEAN-GATE, derived from the decision ladder (plan §3.4): the write
+    // THE CLEAN-GATE, derived from the decision ladder: the write
     // goes out iff the bytes actually changed AND the last completed check
     // resolved to a proceed row. Teardown cannot afford a GET of its own — the
     // page is going away and an await would spend the unload window — so it
@@ -4262,7 +4260,7 @@ PF.save = {
 //   • a key emitted but NOT listed → simFromSaved treats it as foreign on the
 //     way in and parks a stale copy of our own field on _envelopeExtra;
 //   • a key listed but NOT emitted → the read skips it and the write omits it,
-//     so a newer build's field is silently deleted. That is the slice-1 bug.
+//     so a newer build's field is silently deleted. That is the original envelope bug.
 // Cheap enough to run at load: one snapshot off a synthetic sim.
 {
   const probe = PF.save.snapshot({

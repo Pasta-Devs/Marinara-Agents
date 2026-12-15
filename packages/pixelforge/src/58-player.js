@@ -1,21 +1,21 @@
-// ── The player state block (S5) ───────────────────────────────────────────────
+// The player state block
 // One namespaced, versioned `player` block inside the save snapshot: inventory
 // and money, skills and equipped tools, the relationship ledger, quest state,
 // the day-ledger buffer, discovery state, and the home anchor. Everything else
 // in the world stays a pure function of (seed, theme, brief, clock) — that is
 // what keeps a rebuild byte-identical and a rewind safe.
 //
-// THREE PROPERTIES, declared per field (plan §0):
+// THREE PROPERTIES, declared per field:
 //   • world-free  — means the same thing in any world (pouch, skills, board-done)
 //   • world-bound — meaningless once the world changed under it (rel, quests,
 //                   found, home, ledger lines)
 //   • coupled     — `flushedDay`, which is only interpretable against the lines
 //                   it gates, so it is quarantined WITH them and clamped when
-//                   they go (plan §0, §Q3a)
+//                   they go
 //
 // The block carries its OWN version (`player.v`), not the envelope's: an
 // envelope bump would force a player migration that changes nothing, and a
-// player bump would invalidate envelopes that were fine (ROADMAP §S5).
+// player bump would invalidate envelopes that were fine.
 
 // The player block's schema version is DERIVED from the migration table, never
 // written twice: `MIGRATIONS[i]` takes v(i+1) to v(i+2), so an empty table is
@@ -24,8 +24,8 @@
 const PLAYER_MIGRATIONS = [];
 const currentPlayerV = () => PLAYER_MIGRATIONS.length + 1;
 
-// Size caps (plan §4), and they do not all bite the same way. Stated honestly
-// because a consumer in slice 6 has to know which calls can come back empty:
+// Size caps, and they do not all bite the same way. Stated honestly
+// because a consumer has to know which calls can come back empty:
 //
 //   EVICT (the cap makes room and the call succeeds) — relLines evicts the
 //     oldest line and leaves its row standing; boardDone / packDone evict the
@@ -40,8 +40,8 @@ const currentPlayerV = () => PLAYER_MIGRATIONS.length + 1;
 //     `relRows`: bump() returns null when the cap is reached and there is no
 //     STRANGER-tier row left to evict for the newcomer.
 //
-// THESE ARE GAMEPLAY AND HYGIENE BOUNDS, NOT A SIZE BUDGET (maintainer ruling,
-// round 2). A previous pass shrank every one of them to hold a saturated town
+// THESE ARE GAMEPLAY AND HYGIENE BOUNDS, NOT A SIZE BUDGET. A previous pass
+// shrank every one of them to hold a saturated town
 // inside a 24 KB "design budget" carried over from a mobile-payload worry, and
 // what that bought was settlements that feel tiny. The budget is abolished. The
 // only real walls are the Engine's per-row cap (MAX_SNAPSHOT_CHARS, 262,144 —
@@ -49,7 +49,7 @@ const currentPlayerV = () => PLAYER_MIGRATIONS.length + 1;
 // teardown path specifically; a saturated world sits far under both, and
 // test-brief case (ah) MEASURES the shape and asserts against those walls rather
 // than a budget. Size optimization is explicitly deferred: nothing below is
-// chosen for bytes. The numbers are the plan's own.
+// chosen for bytes.
 const CAPS = {
   items: 60, // pouch rows, keyed (t,k)
   relRows: 150, // relationship rows per SAVE, across zones
@@ -63,7 +63,7 @@ const CAPS = {
   ledgerPerDay: 15,
   ledgerStubs: 30, // elided days, one stub line each
   ledgerChars: 200,
-  // The notice band's own rows (plan §2.5). Notices are explanations for
+  // The notice band's own rows. Notices are explanations for
   // something that already happened to the save — a severance, a loss, a
   // restore — and a block carrying a dozen unread ones has bigger news than the
   // thirteenth. Small on purpose, and it evicts TOLD rows first: an untold
@@ -73,7 +73,7 @@ const CAPS = {
   skillLevel: 20,
 };
 
-// Placeholder curve, exported so slice 6 can retune it without touching the
+// Placeholder curve, exported so a retune does not have to touch the
 // mutator: experience needed to leave level `l`.
 const xpPerLevel = (l) => 10 * Math.max(1, l);
 
@@ -91,21 +91,21 @@ const xpPerLevel = (l) => 10 * Math.max(1, l);
 // rows are graded; grant() and equip() refuse a graded row whose `k` is off the
 // ladder and leave every other row's `k` free.
 //
-// `rod` is 0.12's only tool, and it is named HERE while its item vocabulary and
+// `rod` is the only tool, and it is named HERE while its item vocabulary and
 // its skins land with the verb that uses it: what the pouch needs at this layer
 // is the grading rule, which is a property of the key and belongs beside the
 // caps the mutators enforce.
 const QUALITY = Object.freeze(["crude", "decent", "fine", "masterwork"]);
 const TOOL_TYPES = new Set(["rod"]);
 
-// The quarantine bag's own ceiling, independent of the snapshot's (plan §4).
+// The quarantine bag's own ceiling, independent of the snapshot's.
 // It lives in its own metadata key, so it competes with nothing — which is why
 // this is a TRIPWIRE against a pathological blob bloating the chat's metadata
-// and not a size allowance to fit inside (maintainer ruling, round 2). At any
+// and not a size allowance to fit inside. At any
 // realistic severance size the overflow logic below should never fire; it stays
 // because it is the tripwire's mechanism, and because "held" has to mean held.
 const QUARANTINE_MAX_CHARS = 131_072;
-// Least-recoverable first (plan §Q1a). `setAside` goes before anything else:
+// Least-recoverable first. `setAside` goes before anything else:
 // nothing else in the bag is waiting on a machine to hand it back.
 const QUARANTINE_DROP_ORDER = ["setAside", "stamp", "migration", "version"];
 const QUARANTINE_SLOTS = ["migration", "stamp", "setAside", "version"];
@@ -123,7 +123,7 @@ const SETASIDE_MAX = 4;
 // than the loss.
 //
 // That is the same trade PF.save._cacheBrief makes for the sealed-brief cache,
-// and the alignment is deliberate (O-2): the two are the same shape of thing — a
+// and the alignment is deliberate: the two are the same shape of thing — a
 // per-session map of small byte strings where each entry is the sole record of
 // something a later visit needs — and they were shipped answering the same fork
 // two different ways. A session visits a handful of chats, and only a chat that
@@ -149,9 +149,9 @@ const ownEntries = (obj) => {
 // The player-block keys THIS build understands, in wire order. Anything else on
 // a restored block was written by a NEWER build at the same `player.v`, and
 // serialize() re-emits it rather than dropping it — the same additive-only
-// contract ENVELOPE_KEYS gives the envelope one level up (ROADMAP §S5: "unknown
-// keys preserved rather than dropped so a downgrade does not silently destroy
-// data a newer build wrote"; plan §Q1 "unknown-key retention both levels").
+// contract ENVELOPE_KEYS gives the envelope one level up (unknown keys are
+// preserved rather than dropped so a downgrade does not silently destroy data a
+// newer build wrote).
 // Additions to serialize()'s literal MUST be added here too.
 const PLAYER_KEYS = new Set([
   "v",
@@ -230,23 +230,22 @@ const evictNotices = (rows) => {
   return out;
 };
 
-// ── The disposition ladder's promotion line (P2, plan §13) ────────────────────
-// The ladder has been in the block since 0.11 — d 0..3, stored, capped, merged,
-// evicted — and for four releases nothing in the game ever moved it: every bump
-// wrote `t` and `s`, every resident stayed d 0, and the journal counted a town
-// of permanent strangers. 0.15 is where it moves, and the WHOLE heuristic is
-// this table: a rung is EARNED when the encounter count crosses its line.
+// The disposition ladder's promotion line
+// The ladder was in the block — d 0..3, stored, capped, merged, evicted — long
+// before anything in the game moved it: every bump wrote `t` and `s`, every
+// resident stayed d 0, and the journal counted a town of permanent strangers.
+// Now it moves, and the WHOLE heuristic is this table: a rung is EARNED when the
+// encounter count crosses its line.
 //
 // Encounters are already weighted at the verb sites — an accepted talk turn, a
 // purchase and a night's berth each count one, and a finished job counts three
-// (61-pack settle(); the reward ruling's "money and the giver's rapport" finally
+// (61-pack settle(); the reward rule's "money and the giver's rapport" finally
 // cashing out as movement rather than a tally). So the lines below read in
 // those units: acquainted after a few real exchanges, friendly after sustained
 // business or a couple of jobs, close after the kind of history a player builds
 // on purpose. Numbers are alpha tuning, one edit each, and deliberately high
-// enough that one conversation's presses cannot vault a rung (§12.3's four-bump
-// question is absorbed here: four sends in one window is four points, short of
-// friendly from any distance).
+// enough that one conversation's presses cannot vault a rung (four sends in one
+// window is four points, short of friendly from any distance).
 //
 // PROMOTION IS A CROSSING, NOT A CEILING. bump() promotes only when the count
 // moves from below a line to at-or-past it, and never demotes — so a `d` set
@@ -255,11 +254,11 @@ const evictNotices = (rows) => {
 // re-promoted anybody a future demotion verb tried to lower, and fighting the
 // GM is the one thing the heuristic must never do. Hostility is not on this
 // ladder at all: `h` is a flag beside it, set and cleared by the storyteller's
-// standing command (62-gm, shipped in 0.16.0) rather than by any of bump's
+// standing command (62-gm) rather than by any of bump's
 // heuristic callers.
 const PROMOTION = [3, 10, 25]; // t at which d 1, 2, 3 are earned
 
-// ── THE VERB CLASSES (0.15, the maintainer's ruling) ──────────────────────────
+// THE VERB CLASSES
 // Saying good morning and asking after the rumors should not, over enough
 // mornings, make you somebody's best friend. Small interactions raise standing
 // only to a point; doing jobs, running quests, being business partners are what
@@ -280,7 +279,7 @@ const PROMOTION = [3, 10, 25]; // t at which d 1, 2, 3 are earned
 // that CROSSES — and the crossing press still buys one rung and no more.
 //
 // The class is a field of the PATCH, read here and never written to a row: the
-// wire is 0.11's, to the byte, and `meaningful` never reaches it.
+// wire is unchanged, to the byte, and `meaningful` never reaches it.
 const CASUAL_CEILING = 1; // the highest rung small talk alone can leave a row on
 
 /** The rung the encounter count has EARNED, 0..3. */
@@ -295,7 +294,7 @@ PF.player = {
   // The ladder's words, one authority for every surface that says them — the
   // window title, the promotion toast, the turn header and the journal all read
   // from here, because two spellings of "acquainted" is a bug report waiting.
-  // Theme-BLIND on purpose (plan §2.8): a stranger is a stranger in any world.
+  // Theme-BLIND on purpose: a stranger is a stranger in any world.
   RUNGS: ["stranger", "acquainted", "friendly", "close friend"],
   PROMOTION,
   QUALITY,
@@ -306,7 +305,7 @@ PF.player = {
   /** The schema version THIS build writes. Derived — see PLAYER_MIGRATIONS. */
   currentV: currentPlayerV,
 
-  /** A brand-new block. The key order here is the wire order (plan §2) and the
+  /** A brand-new block. The key order here is the wire order and the
    *  serializer reproduces it exactly; `bought` boots ABSENT (it is an optional
    *  seam that activates with the stock-table model) and is only emitted once
    *  something is in it. */
@@ -328,7 +327,7 @@ PF.player = {
     };
   },
 
-  // ── World identity (plan §Q3, §Q3a) ────────────────────────────────────────
+  // World identity
 
   /** FNV over the SEALED brief, which is the artifact the world was compiled
    *  from. Absent brief → 0, which is also what a legacy world stamps, so the
@@ -352,7 +351,7 @@ PF.player = {
     };
   },
 
-  // ── Serialization (plan §2) ────────────────────────────────────────────────
+  // Serialization
 
   /** By value, deterministic, byte-stable under JSON.stringify. Every dedupe in
    *  the save path is string equality over the serialized snapshot, so an order
@@ -384,9 +383,9 @@ PF.player = {
       briefHash: posInt(p.world?.briefHash, 0) >>> 0,
       mintStamp: posInt(p.world?.mintStamp, 0) >>> 0,
     };
-    // The INTERIM mark (plan §Q3a): a save flushed while standing in the
+    // The INTERIM mark: a save flushed while standing in the
     // throwaway pre-brief world has all-zero stamps, which is also exactly what
-    // a pre-S5 save looks like — and `unstamped` adopts one of those WHOLESALE.
+    // a save from before the player block looks like — and `unstamped` adopts one of those WHOLESALE.
     // The key says which is which. Emitted only when set, so nothing else moves.
     if (p.world?.interim) out.world.interim = 1;
     out.flushedDay = posInt(p.flushedDay, 0);
@@ -489,8 +488,8 @@ PF.player = {
           return out;
         }),
     };
-    // THE NOTICE BAND, which is a subtree and not a line class (plan §2.5,
-    // round-5 BLOCKER-1). A notice explains something that happened TO the save
+    // THE NOTICE BAND, which is a subtree and not a line class. A notice
+    // explains something that happened TO the save
     // rather than something the player did in the world, so it is not part of
     // the day transcript and does not belong in a day group: rows are
     // `[day, text]` untold and `[day, text, 1]` told, and the TOLD FLAG is what
@@ -533,13 +532,13 @@ PF.player = {
           return ka < kb ? -1 : ka > kb ? 1 : 0;
         }),
     };
-    // A sealed anchor ("z3") or { minted: true } — never a bare h{n} (§2).
+    // A sealed anchor ("z3") or { minted: true } — never a bare h{n}.
     out.home =
       typeof p.home === "string" && p.home ? p.home : p.home && p.home.minted === true ? { minted: true } : null;
     return out;
   },
 
-  // ── Parse / migrate (plan §Q1) ─────────────────────────────────────────────
+  // Parse / migrate
 
   /** Read a saved `player` block. NEVER throws: every failure boots defaults and
    *  says why, because a save path that can brick the surface is worse than one
@@ -550,8 +549,8 @@ PF.player = {
     const fresh = () => this.defaultPlayer();
     if (raw === undefined || raw === null) return { player: fresh(), source: "defaults", quarantine: null };
     if (typeof raw !== "object" || Array.isArray(raw)) {
-      // Not even the right kind of thing. There is no corrupt slot (plan §Q1a:
-      // unimplementable client-side), and a scalar carries nothing to recover.
+      // Not even the right kind of thing. There is no corrupt slot (it cannot be
+      // implemented client-side), and a scalar carries nothing to recover.
       return { player: fresh(), source: "defaults", quarantine: null };
     }
     const v = raw.v;
@@ -568,7 +567,7 @@ PF.player = {
     const current = currentPlayerV();
     if (v > current) {
       // TOO NEW. Never parsed, never overwritten — quarantined VERBATIM so the
-      // build that wrote it can take it back (plan §Q1). `adoptable` is written
+      // build that wrote it can take it back. `adoptable` is written
       // at creation and is what a later build looks for.
       return {
         player: fresh(),
@@ -614,7 +613,7 @@ PF.player = {
     return { player, source: "saved", quarantine: null };
   },
 
-  // ── Stamps, severance, restoration (plan §Q3a) ─────────────────────────────
+  // Stamps, severance, restoration
 
   /** Are the stamps comparable at all? Never against an absent-or-EXPECTED
    *  brief: an interim world is a throwaway the sealed brief will replace, and
@@ -634,7 +633,8 @@ PF.player = {
     if (!this.stampsEvaluable(world, brief, briefExpected)) {
       // Nothing to compare against — but an INTERIM world still leaves a mark.
       // A save flushed while standing in the throwaway pre-brief world is
-      // all-zero, and all-zero is also what a pre-S5 save looks like, so the
+      // all-zero, and all-zero is also what a save from before the player block
+      // looks like, so the
       // next boot's `unstamped` branch would adopt it WHOLESALE into the
       // compiled world: relationship rows, quests and discoveries belonging to
       // people the sealed brief never named. Marked, the same boot takes the
@@ -649,7 +649,7 @@ PF.player = {
       return { severed: null, notices, evaluated: false };
     }
     const was = player.world;
-    // A block with no stamps of its own (a pre-S5 save, or a fresh default) has
+    // A block with no stamps of its own (a save from before the player block, or a fresh default) has
     // nothing to disagree with: stamp it and move on. An INTERIM-marked block is
     // not one of those — it is a save that knows which world it came from, and
     // that world is not this one.
@@ -681,7 +681,7 @@ PF.player = {
       entry.fields.home = player.home;
       entry.fields.ledgerLines = player.ledger.lines;
       entry.fields.flushedDayWas = player.flushedDay;
-      // `bought` is world-BOUND (plan §2 puts it under the world-bound banner):
+      // `bought` is world-BOUND:
       // it counts what a NAMED shop's stock has lost, and both the shop and its
       // stock table are compiled from the brief. Carried across a brief change
       // it depletes a stranger's shelves.
@@ -693,7 +693,7 @@ PF.player = {
       player.bought = null;
       const lines = player.ledger.lines;
       // THE BAND GOES WITH THE TRANSCRIPT, AND IT IS A REAL LOSS — accepted, and
-      // stated rather than dressed up as the status quo (plan §5). A notice used
+      // stated rather than dressed up as the status quo. A notice used
       // to BE a ledger line, so a brief severance always took the pending ones;
       // but a severed line was PARKED in the quarantine entry above and came home
       // with the rest of the world-bound set, and the band is not parked and
@@ -704,7 +704,7 @@ PF.player = {
       // and correctly is not: it is world-unbound, and the days it owes are days
       // the player lived whatever world they lived them in.)
       player.ledger = { lines: [] };
-      // COUPLED, and only when lines were ACTUALLY severed (plan §0): an empty
+      // COUPLED, and only when lines were ACTUALLY severed: an empty
       // buffer must leave the gate exactly where it was, or a save with nothing
       // to lose still loses its day boundary.
       if (lines.length) {
@@ -769,7 +769,7 @@ PF.player = {
 
   /** The other direction: a stamp slot whose stamps match the world we just
    *  built is a save coming HOME. Restoration DISCARDS whatever world-bound
-   *  fields were written during the quarantine window (plan §Q3a) — the point
+   *  fields were written during the quarantine window — the point
    *  of the window is that everything in it belonged to the wrong world. */
   restoreStamped(player, entry, world, brief) {
     if (!entry || typeof entry !== "object") return false;
@@ -834,7 +834,7 @@ PF.player = {
     return normalized;
   },
 
-  // ── Quest-dangling repair (plan §Q5) ───────────────────────────────────────
+  // Quest-dangling repair
 
   /** Drop active quests whose giver is not in this world. GATED, because the
    *  four ways to be wrong all look the same from here: an interim world has
@@ -862,13 +862,12 @@ PF.player = {
     // aside, recoverable, and their copy says as much — while this quest is
     // dropped and nothing brings it back. "No one left to hand it back to" is
     // true and stops one clause short of the outcome, which is the difference
-    // between a notice and an explanation now that the band is re-readable
-    // (plan §2.5, M3's writer-site kind copy).
+    // between a notice and an explanation now that the band is re-readable.
     notices.push("A task you had taken on has no one left to hand it back to, so you have let it go.");
     return { dropped: dangling, notices };
   },
 
-  // ── The brief-arrival transplant (plan §Q5, one release of compat) ─────────
+  // The brief-arrival transplant
 
   /** A chat created BEFORE the loading gate boots on a throwaway world and
    *  rebuilds when its generated brief seals. World-free fields cross; every
@@ -882,7 +881,7 @@ PF.player = {
     next.pouch = source.pouch ?? next.pouch;
     next.skills = source.skills ?? next.skills;
     next.quests_done_board = source.quests_done_board ?? next.quests_done_board;
-    // `bought` does NOT cross: it is world-bound (plan §2), and the shops it
+    // `bought` does NOT cross: it is world-bound, and the shops it
     // counts against were compiled from a brief that did not exist yet. It goes
     // to the stamp slot with the rest of the world-bound set below.
     // A newer build's unknown player-level keys DO cross, exactly as the
@@ -941,14 +940,14 @@ PF.player = {
     return { player: normalized, severed };
   },
 
-  // ── Re-entry invariants (plan §3, §4) ──────────────────────────────────────
+  // Re-entry invariants
 
   /** Dedupe active quests by id. `liveCount` is how many of the leading rows
    *  came from the LIVE block: the row the player is playing wins outright, and
    *  two parked copies of one quest fall back to whichever got further.
    *
    *  BOARD INSTANCES DEDUPE AT TEMPLATE GRAIN, which is wider than the id and has
-   *  to be (0.13). A board instance id carries the day it was offered on
+   *  to be. A board instance id carries the day it was offered on
    *  (`b1.d37.<template>` — 61-pack `instanceId`), so two instances of ONE template
    *  taken on different days never collide by id, and the "at most one live
    *  instance per template" invariant the offer layer enforces has NO owner below
@@ -1034,7 +1033,7 @@ PF.player = {
     // player built something with — the same trade bump() makes.
     let guard = CAPS.relRows * 2 + 8;
     while (this._relRowCount(p) > CAPS.relRows && guard-- > 0 && this._evictStranger(p));
-    // …and then the cap holds WHATEVER is left (round-2 fix). The stranger pass
+    // …and then the cap holds WHATEVER is left. The stranger pass
     // can run out of strangers with the block still over: hostile rows are not
     // strangers, so a hostile-on-hostile restore arrives at twice the cap and
     // the pass has nothing it is willing to take. A cap that a restore can walk
@@ -1123,7 +1122,7 @@ PF.player = {
     return fresh;
   },
 
-  // ── Resolve-at-read (plan §2.1) ────────────────────────────────────────────
+  // Resolve-at-read
   // A SAVED STRING IS EVIDENCE, NEVER A VALUE. Each of these takes what the
   // block happens to hold and answers with a number inside a stated range, so a
   // row written by a hostile hand, an older build or a newer one can move the
@@ -1160,7 +1159,7 @@ PF.player = {
    *  verb's own per-session act and by nothing else, so a pair in it is a pair
    *  the verb put there; a hostile save that slots something odd and carries a
    *  real stack for it has spent a real stack, which is the thing the multiplier
-   *  is paid for. Graded modifiers are L2 content (§5) and arrive as a second
+   *  is paid for. Graded modifiers are later content and arrive as a second
    *  tier here, never as a QUALITY read. */
   resolvedModTier(slot, stack) {
     if (!Array.isArray(slot) || !str(slot[0])) return 0;
@@ -1195,18 +1194,18 @@ PF.player = {
     return PF.clamp(posInt(l, 1), 1, CAPS.skillLevel);
   },
 
-  // ── Mutation API (plan §3) ─────────────────────────────────────────────────
+  // Mutation API
   // Every mutator RE-RESOLVES core.sim (never a captured sim — a chat switch
   // reassigns it under any caller holding one), is generation-FENCED on the
   // optional trailing `gen`, and is SELF-DIRTYING: markDirty lives inside the
-  // mutator so a consumer cannot forget it. Consumers land in slice 6.
+  // mutator so a consumer cannot forget it.
 
   /** The live block, minted on demand. Returns null when the fence says this
    *  call belongs to a chat we already left. */
   _live(core, gen) {
     if (!core || typeof core !== "object") return null;
     if (gen !== undefined && gen !== (PF.save?._gen ?? 0)) return null;
-    // THE LOADING GATE (plan §Q3b): a world nobody has entered has no player in
+    // THE LOADING GATE: a world nobody has entered has no player in
     // it. Refused HERE rather than at nine call sites, which is what makes "no
     // mutator is reachable while the gate holds" true of every verb at once —
     // including the ones written after the gate. Each verb's documented refusal
@@ -1337,11 +1336,11 @@ PF.player = {
   /** Move a relationship. `patch` is { d, t, h, s }: d is the 0-3 ladder, t
    *  counts encounters (weighted at the verb sites — a finished job is three),
    *  h flags hostility, s is the last line worth remembering.
-   *  Two caps bite here and they bite DIFFERENTLY (plan §4): the row cap evicts
+   *  Two caps bite here and they bite DIFFERENTLY: the row cap evicts
    *  whole STRANGER rows, and the line cap evicts the oldest LINE and leaves the
    *  row standing.
    *
-   *  THE LADDER MOVES HERE AND NOWHERE ELSE (0.15, plan §13). When the patch
+   *  THE LADDER MOVES HERE AND NOWHERE ELSE. When the patch
    *  carries no explicit `d`, an encounter that crosses a PROMOTION line lifts
    *  the rung — a crossing, never a max(), so a precisely-set d is not fought
    *  (the header note above bump's table says why). An explicit `d` stays the
@@ -1351,7 +1350,7 @@ PF.player = {
    *  `patch.meaningful` is the VERB CLASS, not a stored field: without it the
    *  bump is small talk and can never leave the row above acquainted; with it
    *  the press may cross any line. Either way a single call moves the row AT
-   *  MOST ONE RUNG. The header note above CASUAL_CEILING has the ruling.
+   *  MOST ONE RUNG. The header note above CASUAL_CEILING has the rule.
    *
    *  Returns `{ row, rose }` — `rose` is the new rung when THIS call earned one
    *  and 0 otherwise, so a caller with a toast to show knows without diffing.
@@ -1406,7 +1405,7 @@ PF.player = {
     // The crossing. Gated on the ABSENCE of an explicit d — a patch that set the
     // ladder said exactly where it wanted the row, and the heuristic yields.
     //
-    // TWO RULES, and between them they are the ruling in the header note above:
+    // TWO RULES, and between them they are the rule in the header note above:
     //   1. THE CEILING is the verb class's. Casual tops out at acquainted; only
     //      a meaningful press reaches the rungs above it.
     //   2. ONE RUNG PER PRESS, whatever the count has earned. Without it
@@ -1420,7 +1419,7 @@ PF.player = {
     // which is what keeps the heuristic from re-fighting a precise demotion on
     // every subsequent hello. A meaningful press does not require one, because
     // a padded row is already past every line it could cross — and freezing the
-    // player out of the ladder for having been friendly is not the ruling.
+    // player out of the ladder for having been friendly is not the rule.
     if (!(patch && typeof patch === "object" && patch.d !== undefined)) {
       const meaningful = !!(patch && typeof patch === "object" && patch.meaningful);
       const count = rungOf(posInt(row.t, 0));
@@ -1437,7 +1436,7 @@ PF.player = {
 
   /** Where the player stands with one person: `{ d, h }`, zeros for a stranger
    *  and for anybody the block has never met — the ladder read the window, the
-   *  header and the pack all share (0.15, plan §13). Read-only and cheap on
+   *  header and the pack all share. Read-only and cheap on
    *  purpose: it is called from a per-turn composer and from a window that
    *  rebuilds on every press, so it allocates one small literal and touches
    *  nothing. */
@@ -1616,8 +1615,8 @@ PF.player = {
       this._trimCounters(board, cap - 1);
     }
     if (template && template !== "__proto__") board[template] = posInt(standing, 0) + 1;
-    // NO VERB, AND NO FALLBACK TO THE ROW'S (the maintainer's reward ruling,
-    // plan §2.6). Quests never grant SKILL experience. A quest's task may raise a
+    // NO VERB, AND NO FALLBACK TO THE ROW'S (the reward rule). Quests never
+    // grant SKILL experience. A quest's task may raise a
     // skill — catching fish for a catch order levels fishing, because the
     // CATCHING does, through fish()'s own award — but the reward itself is money
     // and the giver's rapport and nothing else.
@@ -1661,7 +1660,7 @@ PF.player = {
    *  THE DAY IS THE DAY IT HAPPENED. The band is told-flagged rather than
    *  day-gated, so nothing here has to lift a notice above the flush gate to keep
    *  it tellable — which is what the old lines back-door had to do, and what put
-   *  a day header from the FUTURE into the wrap-up (plan §2.5).
+   *  a day header from the FUTURE into the wrap-up.
    *
    *  Returns true when a row was appended, false for text that clips to nothing. */
   notice(player, text, day) {
@@ -1675,7 +1674,7 @@ PF.player = {
     return true;
   },
 
-  /** THE WRAP-UP BURN (plan §2.5), and the other half of the two-field flush.
+  /** THE WRAP-UP BURN, and the other half of the two-field flush.
    *  The compose selected `flushedDay < day ≤ intro.ledgerOwed` and the host has
    *  ACCEPTED the turn carrying it; this is what makes that telling permanent —
    *  the day gate rises to `throughDay`, and every notice that rode the same tell
@@ -1721,7 +1720,7 @@ PF.player = {
    *  that would raise the gate) either of the two day inequalities.
    *  The senders SWALLOW the refusal (no toast, no retry): a guard refusal after
    *  an accepted send leaves the tell in history un-burned and the next compose
-   *  re-tells it, which is a §5 lost-flush cause and not something to interrupt
+   *  re-tells it, which is a lost-flush cause and not something to interrupt
    *  the player about. The value is for the tests. */
   flush(core, throughDay, notices, gen) {
     const p = this._live(core, gen);
@@ -1758,7 +1757,7 @@ PF.player = {
     return true;
   },
 
-  /** Three days in full, one stub per elided day beyond them (plan §4). The
+  /** Three days in full, one stub per elided day beyond them. The
    *  stub is what keeps an unslept week from silently vanishing. */
   _compactLedger(p) {
     const lines = p.ledger.lines;
@@ -1782,7 +1781,7 @@ PF.player = {
         out.push([day, `Day ${day}: ${n} thing${n === 1 ? "" : "s"} happened.`, n]);
       }
     }
-    // Bounded stubs, oldest first: an unslept month is a §5 limitation, not a
+    // Bounded stubs, oldest first: an unslept month is a known limitation, not a
     // licence to grow the block without end.
     const stubDays = [...stubbed].sort((a, b) => a - b);
     const dropped = new Set(stubDays.slice(0, Math.max(0, stubDays.length - CAPS.ledgerStubs)));
@@ -1826,7 +1825,7 @@ PF.player = {
 
   /** Set the home anchor. A SEALED anchor ("z3") or { minted: true } — never a
    *  bare h{n}, which is a compiler-minted building id that moves with the mint
-   *  and would silently rehome the player on the next world change (§2). */
+   *  and would silently rehome the player on the next world change. */
   setHome(core, anchor, gen) {
     const p = this._live(core, gen);
     if (!p) return false;
@@ -1956,7 +1955,7 @@ const mergeStampEntries = (held, incoming) => {
   return { ...held, fields, mergedCount: posInt(held.mergedCount, 1) + 1 };
 };
 
-// ── The quarantine store (plan §Q1a) ─────────────────────────────────────────
+// The quarantine store
 // Its OWN chat-metadata key, never the snapshot and never the route row: the
 // whole point of a quarantine is that it survives the write that replaces the
 // thing it is holding. Written immediately at creation with the brief path's
@@ -1971,7 +1970,7 @@ PF.quarantine = {
   /** Dedupe for the PATCH, entirely separate from the save path's caches. */
   _bagSerialized: null,
   _chatId: null,
-  /** THE SINGLE WRITER (slice-4 fix). Every bag write goes down one promise
+  /** THE SINGLE WRITER. Every bag write goes down one promise
    *  chain, the same arrangement PF.save._flushChain makes for the snapshot and
    *  for the same reason: the writes used to be `void this._write(...)`, each
    *  with its own retry loop, and the version re-adoption fires THREE of them in
@@ -1986,7 +1985,7 @@ PF.quarantine = {
    *  trip that sends the same bytes twice.
    *
    *  THE HOLDER IS BOUND TO THE TASK, not to this object, and that is the whole
-   *  point (round-2 fix). The payload used to live in a field the queued task
+   *  point. The payload used to live in a field the queued task
    *  read at RUN time, so reset() — which must clear it, or task A writes chat
    *  B's bytes — left the queued task reading null and _writeNow dropped it on
    *  the floor. The severance parked at the moment of leaving a chat never
@@ -2143,7 +2142,7 @@ PF.quarantine = {
     } else {
       next = stamped;
     }
-    // FIT-CHECK BEFORE MUTATING (slice-4 fix). The drop loop used to run after
+    // FIT-CHECK BEFORE MUTATING. The drop loop used to run after
     // the fact, so an entry too large to store spent every OTHER slot on its way
     // to being dropped itself — while `put` had already returned true. An entry
     // that cannot be held even alone is refused here, with the bag untouched.
@@ -2158,11 +2157,11 @@ PF.quarantine = {
    *  the OLDEST entry, leaving the rest of the list in the bag for the next
    *  caller. `consumeAll` is the bulk verb and pairs with `peekAll`.
    *
-   *  Stated because it was not true (round-2 fix): consume returned `setAside`'s
+   *  Stated because it was not true: consume returned `setAside`'s
    *  LIST WRAPPER while peek returned an entry, so the one slot a human resolves
    *  one item at a time was also the one slot whose two readers disagreed about
-   *  what they were handing back. Slice 6's resolution UI is the first live
-   *  caller and would have found it the hard way.
+   *  what they were handing back. The resolution UI is the first live caller
+   *  and would have found it the hard way.
    *
    *  The version slot's re-adoption consumes it, which is what makes a third
    *  boot a no-op. */
@@ -2261,7 +2260,7 @@ PF.quarantine = {
    *  KNOWN TO HOLD, excluding the chat the caller is writing for.
    *
    *  THE BRANCH IS NARROWER THAN IT SOUNDS, and the comment that used to stand in
-   *  for it read as though it ranged over the whole map (O-4). `_bagSerialized`
+   *  for it read as though it ranged over the whole map. `_bagSerialized`
    *  records what we believe disk holds for the LIVE chat and for no other chat
    *  at all, so "known to hold" is a question that can only be asked about
    *  `_chatId`'s own record — a record for any other chat has nothing to compare
@@ -2291,7 +2290,7 @@ PF.quarantine = {
     this._unsettled.delete(id);
     this._unsettled.set(id, captured);
     // THE LEAK GUARD MUST NOT BECOME THE LEAK, and the only way to keep that true
-    // is to CARRY THE OVERFLOW rather than the loss (O-2 — see UNSETTLED_MAX, and
+    // is to CARRY THE OVERFLOW rather than the loss (see UNSETTLED_MAX, and
     // PF.save._cacheBrief, which answers the identical fork the identical way).
     // Every entry in this map is by construction a write that has NOT been shown
     // to reach disk — queued, in flight, or failed out — so evicting one silently
@@ -2367,12 +2366,12 @@ PF.quarantine = {
 // fails loudly on its own.
 //   • a key emitted but NOT listed → the carry loop copies the restored value in
 //     ahead of everything as an unknown key, so our own field lands out of wire
-//     order and every dedupe in the save path drifts with it (§2.1);
+//     order and every dedupe in the save path drifts with it;
 //   • a key listed but NOT emitted → the list makes the read skip it, so it
 //     never reaches the carry either, and the write silently deletes a newer
-//     build's field. That is the slice-1 bug, one level down.
+//     build's field. That is the envelope's bug, one level down.
 // Probed on a MAX-SHAPE block: `bought` is an optional seam and an empty one is
-// deliberately not emitted (§2.3), so a default block alone would not exercise
+// deliberately not emitted, so a default block alone would not exercise
 // the second direction at all. Cheap enough to run at load.
 {
   const probe = PF.player.serialize({ ...PF.player.defaultPlayer(), bought: { shop: { "lodging-key": 1 } } });

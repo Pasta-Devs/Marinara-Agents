@@ -64,8 +64,8 @@ const KIT_WORDS = {
  *  explicitly about farms and inns, so a single stray token flips the answer.
  *  Measured against the shipped lexicon — "hab", "dome" and "crew" are all in it
  *  — "Domestic and slow" reads as a space colony, so does "habitually … a habit
- *  of centuries", and so does "a crewel-work shop". The first of those is the
- *  maintainer's own worked example rendered as a hab ring.
+ *  of centuries", and so does "a crewel-work shop". The first of those is a
+ *  real player's Setting rendered as a hab ring.
  *
  *  Exact-token matching fixes those three and breaks more than it fixes:
  *  "coloni", "hydroponic", "terraform" and "innkeep" are deliberate STEMS, and
@@ -116,7 +116,7 @@ const matches = (token, word) => token === word || (token.startsWith(word) && SU
  *  It offered "hydroponics domes is two votes and not four" as its worked
  *  example, which is simply false: `hydroponics` fires `hydroponic` and nothing
  *  else, `domes` fires `dome` and nothing else, so that phrase is two votes
- *  under either counting rule. A review round then read the rule as an untested
+ *  under either counting rule. A later change then read the rule as an untested
  *  claim and set out to pin it, on "a colony village" — also false, because
  *  `colony` and the stem `coloni` diverge at their sixth letter and no token
  *  starts with both.

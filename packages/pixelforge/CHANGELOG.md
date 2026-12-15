@@ -1,5 +1,9 @@
 # Pixelforge release notes
 
+## 0.16.10 — 2026-12-15
+
+- Maintenance release: source comments tidied and two unused helpers removed. Nothing changes in play.
+
 ## 0.16.9 — 2026-10-01
 
 - The description now says what it does in plain words.

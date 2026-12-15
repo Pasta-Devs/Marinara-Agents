@@ -10,7 +10,7 @@
   },
   "id": "pixelforge",
   "name": "Pixelforge",
-  "version": "0.16.9",
+  "version": "0.16.10",
   "description": "A pixel-art RPG world for Game Mode that you walk around in. Pick a setting, like a cozy village or a sci-fi colony, then explore, talk to NPCs, and let the Game Master narrate. Install it, then choose Pixelforge as the Experience when creating a Game Mode chat.",
   "engine": {
     "min": "2.4.5",
@@ -66,8 +66,8 @@
     },
     {
       "path": "client.js",
-      "sha256": "04f224c564aa23562f6276204275503f3906819bdd828c74d0b44e7d72405a81",
-      "bytes": 1447084
+      "sha256": "855529d888c9f7b5d9fe4e78945e064c6bd189d1ac8477b2c828502a9d9e7c5d",
+      "bytes": 1417900
     },
     {
       "path": "tiles.png",
