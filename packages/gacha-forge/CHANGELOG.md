@@ -1,3 +1,7 @@
+## 1.27.11 — 2026-12-16
+
+- Maintenance rebuild: story memory makes its ids with the standard web function instead of a Node.js one. Gacha Forge plays exactly as before.
+
 ## 1.27.10 — 2026-12-15
 
 - Maintenance rebuild: Gacha Forge's server makes its ids with the standard web function instead of a Node.js one. Gacha Forge plays exactly as before.
