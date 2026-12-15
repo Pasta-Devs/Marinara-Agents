@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
 // A call reply heard while the model writes it (Pasta-Devs/Marinara-Agents#2798)
-// ──────────────────────────────────────────────
 // The server streams each turn's start, its text and its end. Voice turns are cut into sentences here, so the first
 // sentence plays while the rest is still being written, and the next sentence is synthesized while one plays. Text
 // and command turns wait for the saved reply and run in their place. No React or host imports, so Node tests run it.

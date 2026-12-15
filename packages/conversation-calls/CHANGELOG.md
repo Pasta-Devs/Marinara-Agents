@@ -1,5 +1,9 @@
 # Calls release notes
 
+## 1.2.1 — 2026-12-15
+
+- Nothing changes in calls. Calls' code was tidied: a helper that reads stored settings has a new name, and one comment lost its divider lines. (#2836)
+
 ## 1.2.0 — 2026-12-14
 
 - Added: **Call model** and **Call reasoning** in the chat's Calls settings, so calls can use a faster model and think less. Both start as the same as the chat. A deleted Call model falls back to the chat's. (#2798)
