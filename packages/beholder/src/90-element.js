@@ -1,4 +1,4 @@
-// ── Custom element ───────────────────────────────────────────────────────────
+// Custom element
 // The host mounts <marinara-capability-beholder view="toolbar"> in the roleplay
 // toolbar for every chat where the Beholder agent is switched on, and assigns
 // node.capabilityProps before dispatching marinara-capability-props. The element

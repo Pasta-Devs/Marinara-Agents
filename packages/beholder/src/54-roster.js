@@ -1,4 +1,4 @@
-// ── The roster: who the panel shows, and in what order ──────────────────────
+// The roster: who the panel shows, and in what order
 //
 // A long scene accumulates people — a barman named once, a guard, someone's horse —
 // and the panel gives each of them a tab whether or not anyone cares. The reference

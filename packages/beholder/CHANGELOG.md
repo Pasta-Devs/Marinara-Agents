@@ -1,3 +1,7 @@
+## 1.3.15 — 2026-12-15
+
+- Nothing changes in use. The panel's code drops comment dividers, old planning notes and a list nothing read, so the download is a little smaller.
+
 ## 1.3.14 — 2026-10-19
 
 - Clicking elsewhere in the chat no longer closes Beholder when you opened it from its shortcut. It stays open until you close it or leave the chat.

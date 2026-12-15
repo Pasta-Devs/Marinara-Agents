@@ -1,4 +1,4 @@
-// ── The first time you open it ──────────────────────────────────────────────
+// The first time you open it
 //
 // A silhouette with coloured marks on it, a row of small buttons, and no explanation.
 // Someone opening Beholder for the first time has no reason to know that the ring

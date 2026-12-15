@@ -1,4 +1,4 @@
-// ── The local model slot ────────────────────────────────────────────────────
+// The local model slot
 //
 // Beholder can be answered by a purpose-trained model held in the engine's utility
 // model slot, which is separate from the engine's own sidecar and never displaces it.

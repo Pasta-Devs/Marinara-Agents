@@ -1,4 +1,4 @@
-// ── Beholder capability client: prelude ──────────────────────────────────────
+// Beholder capability client: prelude
 // Namespace, one-time stylesheet injection, and the state fetch.
 //
 // The renderer modules that follow (garment data, colors, state, paperdoll) are
