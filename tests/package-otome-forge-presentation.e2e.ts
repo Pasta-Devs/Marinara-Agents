@@ -4253,12 +4253,21 @@ test("#2458, #2459: a friend's rank story and Wingman, a hangout planned from th
   // And a card lifts under the pointer by its top, not a transform: while a transform moved, WebKit layered every card
   // after it.
   const lifted = plan.locator('.of-date-place[data-place="aquarium"]');
+  await page.mouse.move(0, 0);
+  await expect.poll(() => lifted.evaluate((card) => getComputedStyle(card).top)).toBe("0px");
+  // It rests at a top of 0, not auto, so the lift eases in: from auto, top would jump with no transition. The lift is
+  // slowed here so it is still running when the check reads it, then finished.
+  await lifted.evaluate((card) => {
+    (card as HTMLElement).style.transitionDuration = "60s";
+  });
   await lifted.hover();
-  // It rests at a top of 0, not auto, so the lift eases in: from auto, top would jump with no transition.
   expect(
-    await lifted.evaluate((card) =>
-      card.getAnimations().map((animation) => (animation as CSSTransition).transitionProperty),
-    ),
+    await lifted.evaluate((card) => {
+      const eased = card.getAnimations().map((animation) => (animation as CSSTransition).transitionProperty);
+      for (const animation of card.getAnimations()) animation.finish();
+      (card as HTMLElement).style.transitionDuration = "";
+      return eased;
+    }),
   ).toContain("top");
   await expect.poll(() => lifted.evaluate((card) => getComputedStyle(card).top)).toBe("-2px");
   expect(await lifted.evaluate((card) => getComputedStyle(card).transform)).toBe("none");
