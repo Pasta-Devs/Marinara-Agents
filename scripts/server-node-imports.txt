@@ -68,7 +68,7 @@ packages/otome-forge/src/engine/packages/server/src/services/otome-forge/minigam
 packages/otome-forge/src/engine/packages/server/src/services/otome-forge/phone/chat.ts node:crypto
 packages/otome-forge/src/engine/packages/server/src/services/otome-forge/state/relationship.ts node:crypto
 packages/otome-forge/src/engine/packages/server/src/services/otome-forge/story/growth.ts node:util
-packages/quartermaster/server.mjs node:crypto node:fs/promises node:os node:path node:url
+packages/quartermaster/server.mjs node:fs/promises node:os node:path node:url
 packages/saucelings/src/engine/packages/server/src/services/saucelings/care-profile.ts node:crypto
 packages/saucelings/src/engine/packages/server/src/services/saucelings/store.ts node:crypto
 packages/slurp2/src/engine/packages/server/src/slp/base/host/slp-wardrobe-host.ts node:crypto

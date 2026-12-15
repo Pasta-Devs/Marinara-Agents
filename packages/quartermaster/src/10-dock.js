@@ -1372,9 +1372,9 @@ QM.dock = {
   // itself uses (a purely local, per-chat preference -- never an Engine-wide
   // default, see server.mjs's own comment), and the two editable prompt
   // templates. The connection list is fetched client-side straight from the
-  // Engine's own /api/connections (QM.listImageConnections, mirrors
-  // pixelforge's PF.api.getJson) since no package permission gates what
-  // browser JS can fetch same-origin.
+  // Engine's own /api/connections (QM.listImageConnections, a plain fetch
+  // with qmAuthHeaders) since no package permission gates what browser JS
+  // can fetch same-origin.
   _buildImageGenerationSettingsRow() {
     const wrapper = document.createElement("div");
     Object.assign(wrapper.style, { fontSize: "12px", display: "flex", flexDirection: "column", gap: "8px" });

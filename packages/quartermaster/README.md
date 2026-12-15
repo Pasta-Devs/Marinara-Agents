@@ -288,6 +288,10 @@ overwrite an already-released version's artifact file if you forget to bump `VER
 
 ## Changelog
 
+### 0.1.36
+- The server makes ids with the web-standard crypto API instead of Node's, and two code
+  comments were corrected. Nothing changes in use.
+
 ### 0.1.35
 - Tidied code comments and removed code nothing used. Nothing changes in use.
 
