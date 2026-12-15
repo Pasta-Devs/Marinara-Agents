@@ -19,7 +19,7 @@ import {
 } from "../../../db/schema/slurp.js";
 import { NOODLER_CONTENT_HARD_MAX_LENGTH } from "../../base/prompting/slp-content-format.js";
 import { newId, now } from "../../../utils/id-generator.js";
-import { parseRecord, parseStringArray } from "../../modules/records/slp-storage-model.js";
+import { parseRecord, parseStringArray } from "@helper-kit/readers";
 import {
   snapshotForAccount,
   mapPost,
@@ -30,33 +30,7 @@ import {
 import type { SlurpStorageContext } from "../host/slp-storage-context.js";
 
 export function createFeedPostStorage2(context: SlurpStorageContext) {
-  const {
-    db,
-    settingsStore,
-    characters,
-    readProjectEntries,
-    isProjectEntry,
-    loadProjects,
-    writeProjects,
-    readCreatorPrices,
-    economyFrom,
-    compensate,
-    writeWallet,
-    restoreSetting,
-    restoreWallet,
-    enqueueFinancial,
-    writeEarnings,
-    mutateCreatorStateNow,
-    creditEarningsNow,
-    getWalletNow,
-    pruneFinishedRefreshRuns,
-    reconcilePublicHandles,
-    insertInteraction,
-    normalizeLegacyNoodlerToggleInteraction,
-    upsertPollVote,
-    deleteInteractionChildren,
-    deleteStoredInteraction,
-  } = context;
+  const { db } = context;
   const storage = {
     async createPost(
       input: Omit<SlpCreatePostInput, "authorKind" | "authorEntityId"> & {

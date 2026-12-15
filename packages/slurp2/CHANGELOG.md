@@ -1,5 +1,10 @@
 # Slurp release notes
 
+## 0.4.34 — 2026-12-15
+
+- Changed: Slurp's storage code no longer carries unused imports and context members, helpers and types that nothing used, or date arguments that the canon anchor and tracker readers never read. No behaviour changes.
+- Changed: the storage files read records and string lists with the shared helper kit's readers in place of Slurp's own copies, which return the same for every input. Two readers that read some values differently keep their own code under new names, `parseNestedRecord` and `parseJsonOr`.
+
 ## 0.4.33 — 2026-12-03
 
 - Linked Marinara card outfits join Slurp’s photo rotation and Guided picker. In Creator settings, you can follow a chat’s wardrobe for new photos.

@@ -3,8 +3,6 @@ import { createAppSettingsStorage } from "../../../services/storage/app-settings
 
 const KEY = "slurp2.image-connections";
 const LEGACY_KEY = "noodle.noodler-image-connections";
-export const SLURP_IMAGE_CONNECTIONS_KEY = KEY;
-export const LEGACY_SLP_CREATOR_IMAGE_CONNECTIONS_KEY = LEGACY_KEY;
 
 export type SlpCreatorImageConnections = {
   defaultConnectionId: string | null;

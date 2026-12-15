@@ -64,13 +64,12 @@ import {
 import { createCharactersStorage } from "../../../lib/host-characters-storage.js";
 import { SLURP_SETTINGS_KEY, SLURP_CREATOR_STATE_KEY, slurpViewerSettingsKey } from "./slp-storage-constants.js";
 import {
-  parseRecord,
   normalizeSlpAccountSettings,
-  parseStringArray,
   normalizeHandle,
   nextAvailablePublicHandle,
   isToggleInteractionType,
 } from "../../modules/records/slp-storage-model.js";
+import { parseRecord, parseStringArray } from "@helper-kit/readers";
 import type {
   AccountRow,
   DeleteStoredInteractionCommand,

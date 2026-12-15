@@ -1,5 +1,4 @@
 import { PROFESSOR_MARI_ID } from "@marinara-engine/shared";
-import { type SlpAccount } from "../../../../../shared/src/slp/slp-social.types.js";
 import { createCharactersStorage } from "../../../lib/host-characters-storage.js";
 import { createSlurpStorage, type SlurpBootstrap } from "../slp-storage.js";
 import { parseSlpAvatarCrop } from "../../modules/records/slp-storage-model.js";
@@ -139,39 +138,4 @@ export async function resolvePersonaAccount(
     bio: persona.aboutMe || persona.description || "",
     invited: true,
   });
-}
-
-/**
- * Drops character accounts whose character card no longer exists.
- *
- * A Noodle account stores its own name and handle, so a stale account keeps rendering in the
- * "Active Noodle Accounts" list while `characters.getById` returns null for it. The refresh prompt
- * then carries the name with no character card, and the lorebook scan is scoped to a character ID
- * that cannot match anything — every character and lore detail silently disappears from generation
- * with no error. Accounts are left in place (posts still reference them); they are only skipped
- * when choosing who takes part in a refresh.
- *
- * Accounts go stale whenever a character's row stops matching the stored entityId: deleting the
- * character (`characters.remove` does not touch slurp2_accounts, and there is no cascade), or any
- * re-create path that mints a fresh ID, such as a profile import (`characters.create` calls newId).
- */
-export async function filterResolvableSlpParticipants(
-  accounts: SlpAccount[],
-  characters: ReturnType<typeof createCharactersStorage>,
-): Promise<{ resolvable: SlpAccount[]; staleAccounts: SlpAccount[] }> {
-  const resolvable: SlpAccount[] = [];
-  const staleAccounts: SlpAccount[] = [];
-  const hasCharacterAccount = accounts.some((account) => account.kind === "character");
-  const liveCharacterIds = hasCharacterAccount
-    ? new Set((await characters.list()).map((row) => row.id))
-    : new Set<string>();
-  for (const account of accounts) {
-    if (account.kind !== "character") {
-      resolvable.push(account);
-      continue;
-    }
-    if (liveCharacterIds.has(account.entityId)) resolvable.push(account);
-    else staleAccounts.push(account);
-  }
-  return { resolvable, staleAccounts };
 }

@@ -1,4 +1,4 @@
-import { and, eq, or } from "../../../db/file-query.js";
+import { and, eq } from "../../../db/file-query.js";
 import { SlpAccount, SlpAccountSettings } from "../../../../../shared/src/slp/slp-social.types.js";
 import { slpAccounts } from "../../../db/schema/slurp.js";
 import { now } from "../../../utils/id-generator.js";
@@ -15,33 +15,7 @@ import type { SlurpStorageContext } from "../host/slp-storage-context.js";
 
 import { slurpWorldNow } from "../../../../../shared/src/slp/slp-world-clock.js";
 export function createAudienceStorage1(context: SlurpStorageContext) {
-  const {
-    db,
-    settingsStore,
-    characters,
-    readProjectEntries,
-    isProjectEntry,
-    loadProjects,
-    writeProjects,
-    readCreatorPrices,
-    economyFrom,
-    compensate,
-    writeWallet,
-    restoreSetting,
-    restoreWallet,
-    enqueueFinancial,
-    writeEarnings,
-    mutateCreatorStateNow,
-    creditEarningsNow,
-    getWalletNow,
-    pruneFinishedRefreshRuns,
-    reconcilePublicHandles,
-    insertInteraction,
-    normalizeLegacyNoodlerToggleInteraction,
-    upsertPollVote,
-    deleteInteractionChildren,
-    deleteStoredInteraction,
-  } = context;
+  const { db, characters } = context;
   const storage = {
     async updateAccountFollow(
       id: string,

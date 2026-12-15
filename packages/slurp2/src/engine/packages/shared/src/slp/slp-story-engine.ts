@@ -17,7 +17,6 @@ const tags = z.array(tag).max(50).default([]);
 const storyTags = z.array(tag).max(50).optional();
 
 export const slpStoryAutomationSchema = z.enum(["inherit", "manual", "suggest", "auto"]);
-export type SlpStoryAutomation = z.infer<typeof slpStoryAutomationSchema>;
 
 export const slpStoryProvenanceSchema = z
   .object({
@@ -300,7 +299,6 @@ export const slpEventTargetSchema = z.discriminatedUnion("kind", [
     })
     .strict(),
 ]);
-export type SlpEventTarget = z.infer<typeof slpEventTargetSchema>;
 
 export const slpEventBlueprintSchema = z
   .object({
@@ -426,7 +424,3 @@ export type SlpStoryCalendarItem = {
 
 export type SlpInfluenceSourceRef = { kind: "platform-event" | "arc-chapter"; id: string; label: string };
 export type SlpInfluence = SlpInfluenceDraft & { source: SlpInfluenceSourceRef };
-export type SlpInfluenceSubject = { creatorId: string; tags?: readonly string[] };
-export type SlpActiveInfluenceProvider = {
-  influencesFor(target: SlpInfluenceTarget, at: Date, subject: SlpInfluenceSubject): SlpInfluence[];
-};

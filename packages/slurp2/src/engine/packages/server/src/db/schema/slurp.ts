@@ -398,7 +398,7 @@ export const slurpFollowUps = fileTable(
     recurringPattern: text("recurring_pattern"),
     /**
      * When the promise first came due. `scheduledAt` moves with every wait; this does not, so the
-     * Creator knows when she is late (task E). Null on rows from before it: `scheduledAt` stands in.
+     * Creator knows when she is late. Null on rows from before it: `scheduledAt` stands in.
      */
     firstDueAt: text("first_due_at"),
     status: text("status").notNull().default("pending"),

@@ -105,7 +105,8 @@ The neighboring Engine needs its installed dependencies and built shared
 package. Source-only fixtures use `tests/tsconfig.regressions.json` to resolve
 `@marinara-engine/shared` through the same captured compatibility entry as the
 package builder. The Slurp file-native durability fixture instead uses the
-real Engine's shared module and an isolated temporary source/data overlay.
+real Engine's shared module and an isolated temporary source/data overlay, with
+`tests/tsconfig.kits.json` mapping only `@forge-kit` and `@helper-kit`.
 It preserves the host's legacy tables while registering Slurp's
 package-owned tables. No real user data or provider connection is used.
 

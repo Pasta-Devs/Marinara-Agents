@@ -1,4 +1,4 @@
-import { and, desc, eq, gt, inArray, or } from "../../../db/file-query.js";
+import { and, desc, eq, gt, inArray } from "../../../db/file-query.js";
 import { DEFAULT_SLP_CREATOR_REPLIES_PER_24_HOURS } from "../../../../../shared/src/slp/slp-social.schema.js";
 import { SlpInteraction, SlpPost } from "../../../../../shared/src/slp/slp-social.types.js";
 import { NOODLER_FAN_IDENTITY_PREFIX } from "../../modules/audience/slp-fan-identity-provider.js";
@@ -14,7 +14,7 @@ import {
 } from "../../../db/schema/slurp.js";
 import { newId, now } from "../../../utils/id-generator.js";
 import { ROLLING_DAY_MS } from "../host/slp-storage-constants.js";
-import { parseStringArray } from "../../modules/records/slp-storage-model.js";
+import { parseStringArray } from "@helper-kit/readers";
 import type {
   PublicCreateInteractionCommand,
   PublicRemoveInteractionCommand,
@@ -24,33 +24,7 @@ import { mapAccount, mapManagedPost, mapInteraction } from "../host/slp-storage-
 import type { SlurpStorageContext } from "../host/slp-storage-context.js";
 
 export function createFeedInteractionStorage1(context: SlurpStorageContext) {
-  const {
-    db,
-    settingsStore,
-    characters,
-    readProjectEntries,
-    isProjectEntry,
-    loadProjects,
-    writeProjects,
-    readCreatorPrices,
-    economyFrom,
-    compensate,
-    writeWallet,
-    restoreSetting,
-    restoreWallet,
-    enqueueFinancial,
-    writeEarnings,
-    mutateCreatorStateNow,
-    creditEarningsNow,
-    getWalletNow,
-    pruneFinishedRefreshRuns,
-    reconcilePublicHandles,
-    insertInteraction,
-    normalizeLegacyNoodlerToggleInteraction,
-    upsertPollVote,
-    deleteInteractionChildren,
-    deleteStoredInteraction,
-  } = context;
+  const { db, insertInteraction, upsertPollVote, deleteStoredInteraction } = context;
   const storage = {
     async listInteractions(postIds: string[] = []): Promise<SlpInteraction[]> {
       if (postIds.length === 0) return [];

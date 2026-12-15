@@ -24,7 +24,6 @@ import {
   characterContextFromRow,
   escapePromptAttribute,
   generatedProfileSettings,
-  parseRecord,
 } from "../../modules/creators/slp-public-support.js";
 import { composeSlurpPromptBlocks, type SlurpPromptBlockOverrides } from "../../base/prompting/slp-prompt-blocks.js";
 

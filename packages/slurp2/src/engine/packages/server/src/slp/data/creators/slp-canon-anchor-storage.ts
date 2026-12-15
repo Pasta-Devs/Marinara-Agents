@@ -120,7 +120,6 @@ export async function slurpCanonAnchorsFor(
   db: DB,
   accountId: string,
   text: string,
-  at: Date,
   read: () => Promise<SlurpCanonAnchors | null>,
 ): Promise<SlurpCanonAnchors | null> {
   const cached = (await readAnchorCache(db))[accountId];

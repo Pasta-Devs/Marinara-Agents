@@ -43,7 +43,8 @@ import {
 import { readCreatorAccountMediaPath, readCreatorAvatarMediaPath } from "../../base/identity/slp-avatar.js";
 import { NOODLER_MEDIA_PREFIX, unlinkCreatorMedia } from "../../base/media/slp-media.js";
 import { slurpUploadedMessageMediaPaths } from "../../modules/messages/slp-messaging.js";
-import { nextAvailablePublicHandle, parseRecord } from "../../modules/records/slp-storage-model.js";
+import { nextAvailablePublicHandle } from "../../modules/records/slp-storage-model.js";
+import { parseRecord } from "@helper-kit/readers";
 import { isSlurpFileUniqueConstraintError } from "../../base/host/slp-file-errors.js";
 import { newId, now } from "../../../utils/id-generator.js";
 import {
@@ -75,33 +76,7 @@ const stageProfilesCache = new WeakMap<
 >();
 
 export function createCreatorsStorage3(context: SlurpStorageContext) {
-  const {
-    db,
-    settingsStore,
-    characters,
-    readProjectEntries,
-    isProjectEntry,
-    loadProjects,
-    writeProjects,
-    readCreatorPrices,
-    economyFrom,
-    compensate,
-    writeWallet,
-    restoreSetting,
-    restoreWallet,
-    enqueueFinancial,
-    writeEarnings,
-    mutateCreatorStateNow,
-    creditEarningsNow,
-    getWalletNow,
-    pruneFinishedRefreshRuns,
-    reconcilePublicHandles,
-    insertInteraction,
-    normalizeLegacyNoodlerToggleInteraction,
-    upsertPollVote,
-    deleteInteractionChildren,
-    deleteStoredInteraction,
-  } = context;
+  const { db, settingsStore, characters, enqueueFinancial } = context;
   const storage = {
     async listNoodlerAccounts(options: { includeHidden?: boolean } = {}): Promise<SlurpAccount[]> {
       const rows = await db

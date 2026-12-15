@@ -84,7 +84,6 @@ export type SlpSceneDraft = {
 export type SlpScenePatch = Partial<SlpSceneDraft>;
 
 export const SLP_SCENE_SPEAKERS = ["host", "newcomer"] as const;
-export type SlpSceneSpeaker = (typeof SLP_SCENE_SPEAKERS)[number];
 export const SLP_SCENE_LINE_MAX = 1200;
 /** How much of the conversation one turn sends back. Older lines are already in the draft. */
 export const SLP_SCENE_TRANSCRIPT_MAX = 40;

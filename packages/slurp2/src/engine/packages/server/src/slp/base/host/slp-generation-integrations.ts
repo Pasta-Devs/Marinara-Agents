@@ -21,10 +21,6 @@ export function setSlurpGenerationIntegrations(next: CapabilityIntegrationHost |
   host = next ?? null;
 }
 
-export function slurpGenerationIntegrations(): CapabilityIntegrationHost | null {
-  return host;
-}
-
 export function createSlurpProvider(input: {
   provider: string;
   baseUrl: string;

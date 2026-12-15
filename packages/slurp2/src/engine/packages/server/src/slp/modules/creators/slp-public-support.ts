@@ -9,11 +9,12 @@ import { parseSlpAvatarCrop } from "../records/slp-storage-model.js";
 import { normalizeSlpHandle } from "../../base/identity/slp-handle.js";
 
 import { slurpWorldNowMs } from "../../../../../shared/src/slp/slp-world-clock.js";
-export function parseRecord(value: unknown): Record<string, unknown> {
+// Not the helper kit's parseRecord: it unwraps a JSON string that holds JSON text again, which the kit reads as {}.
+export function parseNestedRecord(value: unknown): Record<string, unknown> {
   if (!value) return {};
   if (typeof value === "string") {
     try {
-      return parseRecord(JSON.parse(value));
+      return parseNestedRecord(JSON.parse(value));
     } catch {
       return {};
     }
@@ -56,11 +57,11 @@ export function sinceHoursIso(hours: number) {
 }
 
 export function characterAvatarCrop(row: { data: unknown }) {
-  return parseSlpAvatarCrop(parseRecord(parseRecord(row.data).extensions).avatarCrop);
+  return parseSlpAvatarCrop(parseNestedRecord(parseNestedRecord(row.data).extensions).avatarCrop);
 }
 
 export function characterNameFromRow(row: { data: unknown } | null | undefined) {
-  const data = parseRecord(row?.data);
+  const data = parseNestedRecord(row?.data);
   return typeof data.name === "string" && data.name.trim() ? data.name.trim() : "Character";
 }
 

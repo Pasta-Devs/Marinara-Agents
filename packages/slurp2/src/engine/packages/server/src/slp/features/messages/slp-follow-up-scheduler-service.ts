@@ -1,5 +1,5 @@
 import { slpAutomaticGenerationAllowed, withSlpAutomaticGeneration } from "../../base/model/slp-generation-hours.js";
-import { parseRecord } from "../../modules/creators/slp-public-support.js";
+import { parseNestedRecord } from "../../modules/creators/slp-public-support.js";
 import type { FastifyInstance } from "fastify";
 import { logger } from "../../../lib/logger.js";
 import { createSlurpMessagesStorage } from "../../data/slp-storage.js";
@@ -287,7 +287,7 @@ export function startSlurpFollowUpScheduler(app: FastifyInstance, registerStop?:
                 createdAt: message.createdAt,
                 preserveReplyObligation: true,
                 scheduledFollowUpId: followUp.id,
-                metadata: parseRecord(message.metadata),
+                metadata: parseNestedRecord(message.metadata),
               });
               // The thread closed or the follow-up was cancelled while the model wrote. Nothing failed.
               if (!stored) {

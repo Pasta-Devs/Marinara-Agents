@@ -1,36 +1,10 @@
 import { inArray } from "../../../db/file-query.js";
 import { slpActivityDigests, slpInteractions, slpPosts, slpRefreshRuns } from "../../../db/schema/slurp.js";
-import { parseStringArray } from "../../modules/records/slp-storage-model.js";
+import { parseStringArray } from "@helper-kit/readers";
 import type { SlurpStorageContext } from "../host/slp-storage-context.js";
 
 export function createFeedPostStorage3(context: SlurpStorageContext) {
-  const {
-    db,
-    settingsStore,
-    characters,
-    readProjectEntries,
-    isProjectEntry,
-    loadProjects,
-    writeProjects,
-    readCreatorPrices,
-    economyFrom,
-    compensate,
-    writeWallet,
-    restoreSetting,
-    restoreWallet,
-    enqueueFinancial,
-    writeEarnings,
-    mutateCreatorStateNow,
-    creditEarningsNow,
-    getWalletNow,
-    pruneFinishedRefreshRuns,
-    reconcilePublicHandles,
-    insertInteraction,
-    normalizeLegacyNoodlerToggleInteraction,
-    upsertPollVote,
-    deleteInteractionChildren,
-    deleteStoredInteraction,
-  } = context;
+  const { db } = context;
   const storage = {
     async resetTimeline(): Promise<void> {
       const slurpSourceAccountIds = (await this.listAccounts({ includeHidden: true })).map((account) => account.id);
