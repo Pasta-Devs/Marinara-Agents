@@ -66,7 +66,6 @@ export type SlurpViewerCreator = NonNullable<ReturnType<typeof useCreatorViewer>
 // Constants
 
 export const SLP_CREATOR_FEED_WINDOW_SIZE = 20;
-export const STAGE_PERSONALITY_MAX_LENGTH = 1000;
 
 export const EMPTY_SLP_CREATOR_POST_DRAFT: SlpCreatorPostDraft = {
   title: "",
@@ -98,8 +97,6 @@ export const EMPTY_STAGE_PROFILE: SlurpStageProfileInput = {
 
 export const fieldClass =
   "mari-chrome-field h-11 w-full rounded-lg border border-[var(--marinara-chat-chrome-panel-border)] bg-[var(--background)] px-3 text-sm text-[var(--foreground)] outline-none transition-colors focus:border-[var(--noodle-accent)]";
-export const textareaClass =
-  "mari-chrome-field min-h-24 w-full resize-y rounded-lg border border-[var(--marinara-chat-chrome-panel-border)] bg-[var(--background)] p-3 text-sm leading-6 text-[var(--foreground)] outline-none transition-colors focus:border-[var(--noodle-accent)]";
 
 // Utility functions
 

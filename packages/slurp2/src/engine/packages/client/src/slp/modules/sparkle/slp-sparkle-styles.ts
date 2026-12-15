@@ -114,7 +114,7 @@ export const SLP_SPARKLE_STYLES = `
     .slp-veil-dissolve { animation: slp-veil-dissolve 1000ms cubic-bezier(0.45, 0, 0.3, 1) 120ms both; }
     .slp-image-shimmer::after { animation: slp-image-sweep 4s ease-in-out infinite; }
     .slp-field-glow { animation: slp-field-glow 1800ms ${EASE} both; }
-    /* The role-play sign-up (onboarding pass 3): a chapter note pops in, the phone goes live, the
+    /* The role-play sign-up: a chapter note pops in, the phone goes live, the
        finale's lines land one after another, and the chosen casting card flies into the scene. */
     .slp-chapter-in { animation: slp-chapter-in 520ms cubic-bezier(0.34, 1.56, 0.64, 1) both; }
     .slp-live-in { animation: slp-live-in 700ms cubic-bezier(0.34, 1.56, 0.64, 1) both; }

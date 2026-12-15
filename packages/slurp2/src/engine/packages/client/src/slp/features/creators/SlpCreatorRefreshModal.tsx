@@ -9,7 +9,7 @@ import { countSlurpRefreshOutcomes } from "./slp-refresh-batch";
 import type { SlpBackstagePageProps } from "../backstage/slp-backstage-contract";
 import { Checkbox } from "../../../components/ui/Checkbox";
 
-/** Create posts now: pick Creators and access; the run goes on in Pulse (task B). */
+/** Create posts now: pick Creators and access; the run goes on in Pulse. */
 export function SlpCreatorRefreshModal(page: SlpBackstagePageProps) {
   const {
     t,

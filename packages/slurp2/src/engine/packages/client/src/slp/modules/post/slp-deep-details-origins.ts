@@ -1,4 +1,4 @@
-import type { SlpDeepDetailsImageRun, SlpDeepDetailsRecord } from "../../../../../shared/src/slp/slp-deep-details.js";
+import type { SlpDeepDetailsImageRun } from "../../../../../shared/src/slp/slp-deep-details.js";
 import type { SlpFlowEdge, SlpFlowNode } from "./slp-deep-details-flow";
 
 /**
@@ -55,7 +55,7 @@ const step = (title: string, output: string): Origin => ({ sources: [], field: `
  * Where every value on the map comes from, keyed by `node:row label`. This one table is the map:
  * the "From" line on each row and every source arrow are drawn from it, so they cannot drift apart.
  */
-export function originTable(details: SlpDeepDetailsRecord, run: SlpDeepDetailsImageRun | null): Record<string, Origin> {
+export function originTable(run: SlpDeepDetailsImageRun | null): Record<string, Origin> {
   const creator = SOURCES.creator.where;
   const appearance: Origin = !run
     ? from("creator", "Appearance")

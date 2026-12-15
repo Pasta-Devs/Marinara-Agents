@@ -1,4 +1,4 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import { api } from "../../../lib/api-client";
 import { slpKeys } from "../../base/state/slp-query-keys";
 import type { SlpDramaSettings } from "../../../../../shared/src/slp/slp-drama.js";
@@ -46,22 +46,6 @@ const key = () => [...slpKeys.noodlerRoot(), "drama"] as const;
 
 export function useSlurpDrama() {
   return useQuery({ queryKey: key(), queryFn: () => api.get<SlpDramaView>("/slurp2/slurp/drama") });
-}
-
-export function useSlurpDramaMutations(personaId: string | null) {
-  const qc = useQueryClient();
-  const refresh = () => void qc.invalidateQueries({ queryKey: key() });
-  return {
-    start: useMutation({
-      mutationFn: (dramaId: string) => api.post("/slurp2/slurp/drama/start", { personaId, dramaId }),
-      onSettled: refresh,
-    }),
-    end: useMutation({
-      mutationFn: (runId: string) =>
-        api.post(`/slurp2/slurp/drama/runs/${encodeURIComponent(runId)}/end`, { personaId }),
-      onSettled: refresh,
-    }),
-  };
 }
 
 /** A pack key ("audience-knows") as words ("Audience knows"). */

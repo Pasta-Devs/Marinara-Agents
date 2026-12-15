@@ -1,11 +1,5 @@
-import type { SlpCreatorPostView } from "../../../../../shared/src/slp/slp-social.types.js";
 import { isSlurpStory, type SlurpViewerCreator } from "./SlpHomeHelpers";
 import type { SlpLiveStory } from "../../modules/story/slp-story-rings";
-
-export type SlurpMoment = {
-  creator: SlurpViewerCreator;
-  post: SlpCreatorPostView;
-};
 
 /**
  * What the Hub shows, derived from one viewer scope: the moment reel, the feed, the search hits,

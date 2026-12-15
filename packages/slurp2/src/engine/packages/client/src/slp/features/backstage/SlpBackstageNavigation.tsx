@@ -8,7 +8,6 @@ import { cn } from "../../../lib/utils";
 import { SlpSettingScopeBadge } from "../../modules/settings/SlpSettingsKit";
 
 import {
-  destinationForTarget,
   SLP_BACKSTAGE_SECTION_LABELS,
   SLP_BACKSTAGE_TARGET_LABELS,
   SLP_BACKSTAGE_TARGETS_BY_SECTION,
@@ -253,9 +252,4 @@ export function SlurpBackstageSearch({
       )}
     </div>
   );
-}
-
-export function resolveBackstageSearchDestination(setting: keyof SlurpSettings) {
-  const placement = SLP_BACKSTAGE_SETTING_PLACEMENT[setting];
-  return { section: destinationForTarget(placement.target), target: placement.target };
 }

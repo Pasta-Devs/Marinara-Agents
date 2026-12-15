@@ -1,7 +1,7 @@
 import type { SlpPulseTarget, SlpTask } from "../../base/state/slp-task-store";
 
 /**
- * Pulse (task C), the pure part: which section a task sits in, where a tap goes, today's AI use,
+ * Pulse, the pure part: which section a task sits in, where a tap goes, today's AI use,
  * and one "Coming up" list. The sheet in `SlpPulse.tsx` only draws this.
  */
 
@@ -135,7 +135,7 @@ export function slpPulseTaskDone(status: string) {
     "discarded",
     "sent",
     "cancelled",
-    // A Stir play taken back with Undo (task C).
+    // A Stir play taken back with Undo.
     "undone",
     // A first post that was made: the server reports "generated"; Pulse kept it "running" for a day.
     "generated",

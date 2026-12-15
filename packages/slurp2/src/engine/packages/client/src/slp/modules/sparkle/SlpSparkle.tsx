@@ -4,7 +4,7 @@
 // SlpTwinkle. Each is an absolutely positioned span at z-index -1: put it inside a
 // `relative isolate` parent and it paints over the parent's background but under its content.
 //
-// Reward moments (imperative, Web Animations): playSlpBurst, playSlpPop, playSlpCoinFly,
+// Reward moments (imperative, Web Animations): playSlpBurst, playSlpPop, playSlpCoinRain,
 // playSlpSpendMoment. They draw into one fixed layer on <body>, so they survive the button that
 // started them unmounting, and a new reward replaces the running one (one at a time).
 import { useEffect, useRef, type CSSProperties } from "react";
@@ -308,15 +308,6 @@ function coinsInto(layer: HTMLElement, from: DOMRect, to: DOMRect | null, delay 
       { duration: 600, delay: delay + index * 70, easing: "cubic-bezier(0.45, 0, 0.3, 1)", fill: "both" },
     );
   });
-}
-
-/** Coin fly: coins arc from a control into the balance chip. */
-export function playSlpCoinFly(origin: SlpOrigin, target: Element | null = visibleBalance()) {
-  const rect = rectOf(origin);
-  if (slpPrefersReducedMotion()) return staticSparkle(rect);
-  const layer = openRewardLayer("coins");
-  if (!layer) return;
-  closeWhenDone(layer, coinsInto(layer, rect, target?.getBoundingClientRect() ?? null));
 }
 
 /**

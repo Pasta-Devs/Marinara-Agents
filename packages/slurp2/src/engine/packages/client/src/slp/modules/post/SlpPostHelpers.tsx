@@ -18,9 +18,9 @@ import type { ActiveComposerMention } from "./SlpPostTypes";
 
 export type { SlpPostCardModel, SlpPostImageUpdate, SlpPostCardCtx } from "./SlpPostTypes";
 export type { SlpPostCardControllerOptions } from "./SlpPostTypes";
-export { SlpToolButton, SlpComposerToolRow, SlurpToolPopover } from "./SlpPostComposerTools";
+export { SlpToolButton, SlurpToolPopover } from "./SlpPostComposerTools";
 export { useSlpPostImageEditor, useSlpPostCardController } from "./SlpPostHooks";
-export { SlpCustomEmojiText, SlpTextContent } from "./SlpMarkdownRenderer";
+export { SlpTextContent } from "./SlpMarkdownRenderer";
 export { SlpPollCard } from "./SlpPollCard";
 export { PostImageEditControls } from "./SlpPostImageEditControls";
 
@@ -82,15 +82,6 @@ export const SLP_TEXT_MEDIA_PICKER_TABS: ConversationMediaPickerTab[] = [
   { id: "emoji", label: "Emoji" },
   { id: "stickers", label: "Stickers" },
 ];
-
-export function insertAtSelection(value: string, insertion: string, start: number, end: number) {
-  const boundedStart = Math.max(0, Math.min(start, value.length));
-  const boundedEnd = Math.max(boundedStart, Math.min(end, value.length));
-  return {
-    value: value.slice(0, boundedStart) + insertion + value.slice(boundedEnd),
-    caret: boundedStart + insertion.length,
-  };
-}
 
 export function SlpMentionSuggestions({
   activeMention,
@@ -182,7 +173,7 @@ export const SLP_FEED_MEDIA_FRAME_CLASS = "mx-auto w-full";
 export const SLP_CARD_STACK_CLASS = "flex flex-col gap-4";
 
 /**
- * The reserved image slot (design 04 §12): a picture that is still being drawn, or one that
+ * The reserved image slot: a picture that is still being drawn, or one that
  * failed. Pending shows the same frame to everyone; failure is for the operator (Try again / Edit
  * prompt, the provider error behind Details).
  */
