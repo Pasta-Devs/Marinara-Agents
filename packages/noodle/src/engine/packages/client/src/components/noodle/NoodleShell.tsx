@@ -204,7 +204,7 @@ export type NoodleShellView = "home" | "search" | "notifications" | "profile" | 
 
 export interface NoodleShellProps {
   activeView: NoodleShellView;
-  /** The same for the public Noodle timeline. */
+  /** Posts published since this viewer persona last had the public Noodle timeline shown to it. */
   noodleUnseenCount?: number;
   personaAccount: NoodleAccount | null;
   sortedPersonaAccounts: NoodleAccount[];

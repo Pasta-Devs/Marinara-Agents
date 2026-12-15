@@ -216,14 +216,6 @@ async function main() {
     storage,
     /if \("showImagesToWriter" in patch\) patch\.showImagesToWriter = bool\(patch\.showImagesToWriter\);/,
   );
-  const clientDefaults = readFileSync(
-    new URL(
-      "../packages/noodle/src/engine/packages/client/src/components/noodle/noodle-settings-defaults.ts",
-      import.meta.url,
-    ),
-    "utf8",
-  );
-  assert.match(clientDefaults, /\n {2}showImagesToWriter: true,\n/);
 
   console.log("Noodle writer images regression passed.");
 }

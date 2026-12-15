@@ -1,3 +1,5 @@
+import { isRecord } from "@helper-kit/readers";
+
 export const NOODLE_PROMPT_PRESET_KEY = "noodle.timelineBase";
 export const NOODLE_PROMPT_PRESET_LIMIT = 20;
 export const NOODLE_PROMPT_PRESET_NAME_LIMIT = 60;
@@ -8,10 +10,6 @@ export type NoodlePromptPreset = {
   key: typeof NOODLE_PROMPT_PRESET_KEY;
   template: string;
 };
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return value !== null && typeof value === "object" && !Array.isArray(value);
-}
 
 export function sanitizeNoodlePromptPresets(value: unknown): NoodlePromptPreset[] {
   if (!Array.isArray(value)) return [];

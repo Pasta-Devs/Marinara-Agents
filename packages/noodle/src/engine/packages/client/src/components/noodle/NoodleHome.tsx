@@ -68,6 +68,7 @@ import { api, ApiError } from "../../lib/api-client";
 import { showConfirmDialog } from "../../lib/app-dialogs";
 import { DEFAULT_NOODLE_SETTINGS, normalizeAvatarCrop, type AvatarCrop } from "@marinara-engine/shared";
 import { cn } from "../../lib/utils";
+import { isRecord, parseRecord, readString } from "@helper-kit/readers";
 import {
   useActivePersona,
   useCharacterGroups,
@@ -207,10 +208,6 @@ const SOCIAL_SETTINGS_SECTIONS: Record<SocialSettingsTab, Array<{ id: SocialSett
   ],
 };
 
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return value !== null && typeof value === "object" && !Array.isArray(value);
-}
-
 function isRawCharacter(value: unknown): value is RawCharacter {
   return isRecord(value);
 }
@@ -301,23 +298,6 @@ const NOTIFICATION_TABS: Array<{ id: NotificationTab; label: string }> = [
   { id: "follows", label: "Follows" },
   { id: "replies", label: "Replies" },
 ];
-
-function parseRecord(value: unknown): Record<string, unknown> {
-  if (!value) return {};
-  if (typeof value === "string") {
-    try {
-      const parsed = JSON.parse(value);
-      return isRecord(parsed) ? parsed : {};
-    } catch {
-      return {};
-    }
-  }
-  return isRecord(value) ? value : {};
-}
-
-function readString(value: unknown) {
-  return typeof value === "string" ? value : "";
-}
 
 function readStringArray(value: unknown) {
   if (Array.isArray(value)) return value.filter((item): item is string => typeof item === "string" && item.length > 0);

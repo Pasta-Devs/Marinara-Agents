@@ -39,7 +39,7 @@ import {
   characterNameFromRow,
   galleryImageUrl,
   getErrorMessage,
-  parseRecord,
+  parseNestedRecord,
 } from "./noodle-public-support.js";
 
 type ImageConnection = NonNullable<Awaited<ReturnType<ReturnType<typeof createConnectionsStorage>["getWithKey"]>>>;
@@ -108,12 +108,12 @@ export function imageAppearanceOverride(fields: Record<string, unknown>) {
 }
 
 function characterImageAppearanceOverride(row: { data: unknown }) {
-  return imageAppearanceOverride(parseRecord(parseRecord(row.data).extensions));
+  return imageAppearanceOverride(parseNestedRecord(parseNestedRecord(row.data).extensions));
 }
 
 /** The appearance image prompts use for a character: its Image Generation Appearance Override first. */
 export function characterAppearanceFromRow(row: { data: unknown }) {
-  const data = parseRecord(row.data);
+  const data = parseNestedRecord(row.data);
   return (
     characterImageAppearanceOverride(row) ??
     readIllustratorAppearance(data) ??
@@ -141,8 +141,8 @@ async function personaImageReference(
 }
 
 export function characterNoodleImageContextFromRow(row: { data: unknown }) {
-  const data = parseRecord(row.data);
-  const extensions = parseRecord(data.extensions);
+  const data = parseNestedRecord(row.data);
+  const extensions = parseNestedRecord(data.extensions);
   return {
     personality: typeof data.personality === "string" ? data.personality.trim() : "",
     imageInstructions:
@@ -161,7 +161,7 @@ async function characterImageConnection(input: {
 }): Promise<ImageConnection | null> {
   if (input.account.kind !== "character") return null;
   const character = await input.characters.getById(input.account.entityId);
-  const connectionId = parseRecord(parseRecord(character?.data).extensions).noodleImageConnectionId;
+  const connectionId = parseNestedRecord(parseNestedRecord(character?.data).extensions).noodleImageConnectionId;
   if (typeof connectionId !== "string" || !connectionId) return null;
   const connection = await createConnectionsStorage(input.db).getWithKey(connectionId);
   return connection?.provider === "image_generation" ? connection : null;
@@ -255,11 +255,11 @@ export async function generateNoodlePostImage(baseInput: {
         const allRows = (await input.characters.list()).map((row) => {
           const override = characterImageAppearanceOverride(row);
           if (!override) return row;
-          const data = parseRecord(row.data);
+          const data = parseNestedRecord(row.data);
           noteOverride(stripMacroComments(typeof data.name === "string" ? data.name : "").trim(), override);
           return {
             ...row,
-            data: { ...data, extensions: { ...parseRecord(data.extensions), appearance: override } },
+            data: { ...data, extensions: { ...parseNestedRecord(data.extensions), appearance: override } },
           };
         });
         const referenceResolution = await resolveIllustratorCharacterReferences({

@@ -1,5 +1,9 @@
 # Noodle release notes
 
+## 1.5.21 — 2026-12-15
+
+- Nothing changes in Noodle. Its code was tidied: code nothing used is gone, a few small checks now come from a helper other packages share, and two comments were cleaned up. (#2847)
+
 ## 1.5.20 — 2026-12-01 [highlight]
 
 - Important: please install this update before your next Marinara Engine update. That Engine update hands packages each persona in the same card format as characters, and older Noodle versions would read a persona's profile, appearance and avatar there as blank on Noodle. Noodle now reads personas in both formats. Your personas and chats stay as they are. (#2554)

@@ -48,10 +48,10 @@ import {
   characterContextFromRow,
   characterNameFromRow,
   escapePromptAttribute,
-  parseRecord,
-  parseStringArray,
+  parseNestedRecord,
   sinceHoursIso,
 } from "./noodle-public-support.js";
+import { parseStringArray } from "@helper-kit/readers";
 import { noodleTimelinePostTargetInstruction } from "./noodle-post-target.js";
 import { areConversationSchedulesEnabled } from "../generation/conversation-context-utils.js";
 import { getTodaySchedule, scheduleNeedsRefresh } from "../conversation/schedule.service.js";
@@ -94,7 +94,7 @@ export async function buildGeneratedCharacterScheduleContext(
   const scheduleLines: string[] = [];
   for (const chat of await chats.list()) {
     if (chat.mode !== "conversation" || missingCharacterIds.size === 0) continue;
-    const metadata = parseRecord(chat.metadata);
+    const metadata = parseNestedRecord(chat.metadata);
     const resolvePresence = (
       chats as ReturnType<typeof createChatsStorage> & {
         resolveConversationPresenceState?: (id: string) => Promise<{ schedules: Record<string, unknown> }>;
@@ -103,7 +103,7 @@ export async function buildGeneratedCharacterScheduleContext(
     const schedules = resolvePresence
       ? (await resolvePresence(chat.id)).schedules
       : areConversationSchedulesEnabled(metadata)
-        ? parseRecord(metadata.characterSchedules)
+        ? parseNestedRecord(metadata.characterSchedules)
         : {};
     const timeZone = resolveConversationTimeZone(metadata) ?? normalizePromptTimeZone(fallbackTimeZone);
     const scheduleNow = toZonedWallClockDate(now, timeZone);
@@ -127,7 +127,7 @@ export async function buildGeneratedCharacterScheduleContext(
  * cheap enough to attach to every opted-in chat_context block without a separate token budget.
  */
 function parseConversationCharacterStatuses(metadata: unknown): Record<string, { status: string; activity: string }> {
-  const raw = parseRecord(metadata).conversationCharacterStatuses;
+  const raw = parseNestedRecord(metadata).conversationCharacterStatuses;
   if (!raw || typeof raw !== "object") return {};
   const result: Record<string, { status: string; activity: string }> = {};
   for (const [characterId, value] of Object.entries(raw as Record<string, unknown>)) {
@@ -218,7 +218,7 @@ export async function buildOptedInChatContext(
   const selected = new Set(selectedCharacterIds);
   const allChats = await chats.list();
   const relevant = allChats
-    .filter((chat) => parseRecord(chat.metadata).noodleTimelineContextEnabled === true)
+    .filter((chat) => parseNestedRecord(chat.metadata).noodleTimelineContextEnabled === true)
     .filter((chat) => parseStringArray(chat.characterIds).some((characterId) => selected.has(characterId)));
   const blocks: string[] = [];
   const characterNameCache = new Map<string, string>();
