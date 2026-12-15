@@ -2383,8 +2383,8 @@ function forgeSeasonalEnabled(run) {
 function forgeSeasonalChapter(value) {
   return typeof value === "string" && /^event-[1-9]\d{0,8}$/u.test(value);
 }
-// A finished event's fights also open on Hard, then Very Hard (1.27.0), as a main chapter's do; anything else asked
-// for is Normal, as main reads it.
+// A finished event's fights also open on Hard, then Very Hard, as a main chapter's do; anything else asked for is
+// Normal, as main reads it.
 const forgeSeasonalDifficulty = (value) => (value === "hard" || value === "veryhard" ? value : "normal");
 // How far an event is played on one difficulty: {normal, hard, veryhard}, like a main chapter's. A save from before
 // 1.27.0 holds only normal, so Hard and Very Hard read 0.
@@ -2982,7 +2982,7 @@ function createForgeSeasonalEvents({
     async runBattle(body, start = false) {
       // A fight cleared on its difficulty is never loaded either: it could not start (each difficulty pays a fight
       // once), so the fight screen says why at once instead of offering a Start that is refused. Main /battle does not
-      // check this; an event's fights do, since 1.26.3.
+      // check this; an event's fights do.
       const target = await guardNode(body, "combat", "combatIndex", false);
       return target.ok ? battle({ body, target, start }) : target;
     },
@@ -3024,14 +3024,14 @@ function createForgeSeasonalEvents({
 /* forge-formation-combat-server-source:start */
 /* global forgeFormationLegacyReplay */
 // One deterministic implementation is shipped to the client and the claim verifier.
-// Engine 2 (1.24.0): the player plans every Front Row fighter, then the plan resolves in order.
+// Engine 2: the player plans every Front Row fighter, then the plan resolves in order.
 const FORGE_FORMATION_ENGINE = 2;
-// The revision of engine 2's resolution rules (1.24.0 = 1, which sent none). Every Formation start names it, and
+// The revision of engine 2's resolution rules (a tab on revision 1 sent none). Every Formation start names it, and
 // a tab on another revision starts nothing until it reloads. Raise it whenever the same plan log would resolve
 // differently; raising FORGE_FORMATION_ENGINE instead would send unstamped engine-2 fights to the legacy replay.
-// Revision 3 (1.24.5): a support steps into each Front Row seat a fallen fighter leaves. Battle snapshots are
+// Revision 3: a support steps into each Front Row seat a fallen fighter leaves. Battle snapshots are
 // stamped with it (formationRevision), and an unstamped one replays under revision 2.
-// Revision 4 (1.25.2): a two-unit move (a planned swap or a Swap effect) seats both units, and shows them, before
+// Revision 4: a two-unit move (a planned swap or a Swap effect) seats both units, and shows them, before
 // either one's enter trigger fires, so nothing it sets off sees the seat the mover left as free or a fourth unit in a
 // row. A Shuffle also shows every move before its enter triggers, and a revive into another row is shown.
 const FORGE_FORMATION_RULES = 4;
@@ -3468,10 +3468,6 @@ function normalizeForgeFormationKit(raw, { rarity, fallback } = {}) {
     passive,
     traits,
   };
-}
-
-function forgeFormationReady(unit) {
-  return !!normalizeForgeFormationKit(unit?.formationKit);
 }
 
 /** Encounter rules are kept when they can be played and dropped when they cannot, never failing a guide. */
@@ -9947,11 +9943,11 @@ s.post("/chat/proactive/due", (request) => {
 /* forge-proactive-messages-adapter-source:end */
 s.post("/combat-mode/switch",p=>forgeFormationMigration.start(p?.body||{}));s.post("/combat-mode/status",p=>forgeFormationMigration.status(p?.body||{}));s.post("/combat-mode/retry",p=>forgeFormationMigration.retry(p?.body||{}));s.post("/combat-mode/cancel",p=>forgeFormationMigration.cancel(p?.body||{}));s.post("/combat-voices/prepare",p=>forgeCombatVoices.prepare(p?.body||{}));s.post("/combat-voices/reserve",p=>forgeCombatVoices.reserve(p?.body||{}));s.post("/combat-voices/commit",p=>forgeCombatVoices.commit(p?.body||{}));s.post("/combat-voices/fail",p=>forgeCombatVoices.fail(p?.body||{}));s.get("/combat-voices/file/:world/:filename",(p,reply)=>forgeCombatVoices.serve(p,reply));/* forge-seasonal-events-adapter-source:start */
 /* global createForgeSeasonalEvents, forgeHydrateStoryCharacters, forgeComposeMemoryPrompt, forgeChoicePlanMessages,
-forgeChoicesEnabled, forgeSeasonalChapter, forgeAddCalendarDays, forgeWallDate,
-a, n, r, be, Ae, pe, Gn, Le, _t, It, Vt, uh, gS, yS, Uo, _r, fu, Ei, tr, wy, Ur, Cr,
-nt, nn, vn, ch, P0, Ph, vS, ES, U0, rt, Vr, gc, H0, zo, yu, I, ze, forgeEnemyCombatMetadata,
-forgeEncounterPresentation, dh, W, Gs, ro, Bo, Wf, at, ie, forgeChoices, forgeStoryMemory, forgeStoryCancellation,
-forgeStoryPost, B, k, q, bgSlug, l, Xt, vf, jg, Qn, forgeBannerAnimations, xn, Bf, cc, ty, Mi, vr, Bn, qn, Xe */
+forgeChoicesEnabled, forgeAddCalendarDays, forgeWallDate,
+a, n, r, be, Ae, pe, Gn, Le, _t, It, Vt, gS, yS, Uo, _r, fu, Ei, tr, Cr,
+nt, nn, vn, ch, vS, ES, U0, rt, Vr, gc, H0, zo, yu, I, ze, forgeEnemyCombatMetadata,
+forgeEncounterPresentation, dh, W, Gs, ro, Bo, Wf, at, ie, forgeChoices, forgeStoryMemory,
+forgeStoryPost, B, Xt, vf, jg, Qn, xn, Bf, cc, ty, Mi, vr, Bn, qn, Xe */
 /* global forgeFormationClassicFields, forgeFormationEncounterMessages, forgeFormationMode, forgeFormationNormalizeGuide, forgeCanonicalSegments, forgeSeasonalEnabled, forgeSeasonalProgress */
 
 // ponytail: this is the narrow adapter for the contributed bundle; move its aliases to imports when that source lands.

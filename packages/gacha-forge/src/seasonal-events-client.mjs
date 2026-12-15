@@ -152,8 +152,8 @@ export function openForgeSeasonalEvent(host, event) {
   host._hudView = "chapter";
   host._renderBrowser();
 }
-// The event the next-story choice offers beside the next chapter: one that can start now (the 1.24.10 rule), or
-// one already started and unfinished, which holds the main story as an open Character Story does.
+// The event the next-story choice offers beside the next chapter: one that can start now, or one already started
+// and unfinished, which holds the main story as an open Character Story does.
 export function forgeSeasonalNextStory(host) {
   if (host._run?.story?.seasonalEvents !== true) return null;
   const now = forgeSeasonalNow(host);

@@ -8,8 +8,8 @@ export function forgeSeasonalEnabled(run) {
 export function forgeSeasonalChapter(value) {
   return typeof value === "string" && /^event-[1-9]\d{0,8}$/u.test(value);
 }
-// A finished event's fights also open on Hard, then Very Hard (1.27.0), as a main chapter's do; anything else asked
-// for is Normal, as main reads it.
+// A finished event's fights also open on Hard, then Very Hard, as a main chapter's do; anything else asked for is
+// Normal, as main reads it.
 const forgeSeasonalDifficulty = (value) => (value === "hard" || value === "veryhard" ? value : "normal");
 // How far an event is played on one difficulty: {normal, hard, veryhard}, like a main chapter's. A save from before
 // 1.27.0 holds only normal, so Hard and Very Hard read 0.
@@ -607,7 +607,7 @@ export function createForgeSeasonalEvents({
     async runBattle(body, start = false) {
       // A fight cleared on its difficulty is never loaded either: it could not start (each difficulty pays a fight
       // once), so the fight screen says why at once instead of offering a Start that is refused. Main /battle does not
-      // check this; an event's fights do, since 1.26.3.
+      // check this; an event's fights do.
       const target = await guardNode(body, "combat", "combatIndex", false);
       return target.ok ? battle({ body, target, start }) : target;
     },

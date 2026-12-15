@@ -2364,6 +2364,20 @@
               "replace": "var oy=[{version:null,fixed:[\"An open conversation keeps your place when Home updates around it, for example when a Vigor point comes in: it no longer jumps to the newest message or moves your typing focus to the text box. It also stays on the newest message when the screen changes size.\"]},{version:\"1.27.7\",fixed:["
             }
           ]
+        },
+        {
+          "version": "1.27.9",
+          "commits": [],
+          "edits": [
+            {
+              "find": "ds=\"1.27.8\"",
+              "replace": "ds=\"1.27.9\""
+            },
+            {
+              "find": "var oy=[{version:null,fixed:[",
+              "replace": "var oy=[{version:null,fixed:[\"Maintenance rebuild: code comments were tidied and a helper nothing called was removed. Gacha Forge plays exactly as before.\"]},{version:\"1.27.8\",fixed:["
+            }
+          ]
         }
       ]
     },

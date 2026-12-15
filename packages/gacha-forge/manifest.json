@@ -10,7 +10,7 @@
   },
   "id": "gacha-forge",
   "name": "Gacha Forge",
-  "version": "1.27.8",
+  "version": "1.27.9",
   "description": "A complete gacha game mode. Describe a world and Gacha Forge builds the rest: banners to pull on, a cast the model writes and paints for you, story chapters told by a visual-novel narrator, and the battles, gear and events that grow around them. Install it, restart Marinara Engine when prompted, then open Home → Gacha Forge.",
   "engine": {
     "min": "2.5.1",
@@ -299,8 +299,8 @@
     },
     {
       "path": "client.js",
-      "sha256": "677144903cf093d32484cf08a7c7d3a085288128e3917f975a6d4b284774b063",
-      "bytes": 1926317
+      "sha256": "d0b308dd8ade1cf2a7a02763f19f07a55784725489fc6d1e55470e367849e178",
+      "bytes": 1926328
     },
     {
       "path": "farm-asc.webp",
@@ -774,8 +774,8 @@
     },
     {
       "path": "server.mjs",
-      "sha256": "4af4e04f5cee8d1466cd8896a37611b9445e2682eff363e2254c15b158f6d7f0",
-      "bytes": 1040637
+      "sha256": "cfe3add72cfa351c4b56166bbac8547688ff4b13c3596d9376b12e6ab86b5b85",
+      "bytes": 1040384
     },
     {
       "path": "skill-aoe_damage-dark.webp",
@@ -1544,8 +1544,8 @@
     },
     {
       "path": "src/formation-combat-shared.mjs",
-      "sha256": "a032ed3d7073133ce9a18cdc0e0a5af09128b2bc587d5f097813d10ce214b505",
-      "bytes": 71666
+      "sha256": "79a2bcf00be8b691ef8278dee54dc0634a814656d318e9d28314f4c4c5110e2c",
+      "bytes": 71535
     },
     {
       "path": "src/formation-migration-server.mjs",
