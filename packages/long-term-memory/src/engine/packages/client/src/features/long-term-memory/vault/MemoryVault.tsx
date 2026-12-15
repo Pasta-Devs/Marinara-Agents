@@ -1941,7 +1941,9 @@ export default function MemoryVault({
   function releaseStaleSections() {
     if (staleSectionsSession.current !== editorSession.current) return;
     staleSectionsSession.current = null;
-    setError("");
+    // Only that message goes: a failed batch-delete lookup may have shown its own error meanwhile.
+    const reloadFailed = localizeUi("ui.longTermMemory.tidySections.reloadFailed");
+    setError((current) => (current === reloadFailed ? "" : current));
   }
   // The toast outlives the render that made it, so read the lock from refs, not from the closure.
   const undoLocked = () => busyRef.current || batchPendingRef.current;

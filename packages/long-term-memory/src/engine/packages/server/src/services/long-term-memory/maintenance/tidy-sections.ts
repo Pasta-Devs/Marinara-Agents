@@ -88,11 +88,15 @@ const statementKey = (text: string) =>
   normalized(text)
     .replace(/^[-*•]\s*/u, "")
     .replace(/[.!?;,]+$/u, "");
-/** Each complete statement of some texts: the whole text for one that wraps, every line, and every sentence of a line. */
+/** Each complete statement of some texts: the whole text, every line, and every sentence, also one wrapped across lines. */
 const statementsOf = (texts: string[]) =>
   new Set(
     texts
-      .flatMap((text) => [text, ...text.split(/\r?\n/).flatMap((line) => [line, ...line.split(/(?<=[.!?])\s+/u)])])
+      .flatMap((text) => [
+        text,
+        ...text.replace(/\s+/g, " ").split(/(?<=[.!?])\s+/u),
+        ...text.split(/\r?\n/).flatMap((line) => [line, ...line.split(/(?<=[.!?])\s+/u)]),
+      ])
       .map(statementKey)
       .filter(Boolean),
   );
@@ -347,7 +351,11 @@ export async function applyLtmSectionTidy(options: {
         }
         if (!held) unheld.push(...markers);
       }
-    const unplaced = uniqueStrings(unheld);
+    // A marker a kept section already records needs no new slot, so it does not count against the remaining room.
+    const recordedKept = new Set(
+      kept.flatMap((key) => (existing(key) ? [...absorbedPieces({ sections: { [key]: existing(key)! } })] : [])),
+    );
+    const unplaced = uniqueStrings(unheld).filter((marker) => !recordedKept.has(marker));
     let placed = changed.length * MAX_EVIDENCE;
     for (const key of changed.length ? [] : kept) {
       if (placed >= unplaced.length) break;

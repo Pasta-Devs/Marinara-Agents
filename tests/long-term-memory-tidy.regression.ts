@@ -17,7 +17,9 @@ async function main() {
     `${source}/maintenance/tidy-sections.ts`
   );
   const { projectLtmDraftMutationGroup } = await import(`${source}/drafts/draft-projector.ts`);
-  const { absorbsSource, sourceContribution } = await import(`${source}/persistence/section-contributions.ts`);
+  const { absorbedPieceEvidence, absorbsSource, sourceContribution } = await import(
+    `${source}/persistence/section-contributions.ts`
+  );
   const { LongTermMemoryDraftStore } = await import(`${source}/drafts/draft-store.ts`);
   const {
     LTM_TIDY_APPLY_MAX_NOTES,
@@ -1022,6 +1024,45 @@ async function main() {
       );
       assert.deepEqual((await people.getNote(sal.id))!.sections, sal.sections, "a refused cleanup writes nothing");
 
+      // A marker the kept section already records needs no new slot, so full evidence does not refuse the cleanup.
+      const tessText = { text: "Tess carries a key.", updatedAt: timestamp };
+      const pieceU = { sourceNoteId: "source_000000b6", sourceHash: hashOf("5") };
+      const pieceV = { sourceNoteId: "source_000000b7", sourceHash: hashOf("6") };
+      const tessNote = await people.createNote(
+        note("character", "Tess", "Tess carries a key.", chatA, { id: "char_0000a008" }),
+      );
+      await people.projectNote(tessNote.id, "character", () => ({
+        ...tessNote,
+        sections: {
+          items: {
+            ...tessText,
+            contributions: [
+              {
+                ...sourceContribution(tessText, pieceU),
+                evidence: [
+                  absorbedPieceEvidence(pieceV.sourceNoteId, pieceV.sourceHash),
+                  ...Array.from({ length: 99 }, (_, index) => `source_note:full_${index}`),
+                ],
+              },
+            ],
+          },
+          facts: { ...tessText, contributions: [sourceContribution(tessText, pieceV)] },
+        },
+      }));
+      const tess = (await people.getNote(tessNote.id))!;
+      await applyLtmSectionTidy({
+        root,
+        storage: people,
+        noteId: tess.id,
+        revision: sectionTidyRevision(tess),
+        sections: { items: "Tess carries a key." },
+        rebuild: tidyRebuild,
+      });
+      assert.ok(
+        absorbsSource((await people.getNote(tess.id))!, pieceV),
+        "the removed piece stays recorded as absorbed",
+      );
+
       // A rewritten section named like an Object.prototype key is a new section, not a server error.
       const juno = await people.createNote(
         note("character", "Juno", "Juno is a cook.", chatA, { id: "char_0000a005" }),
@@ -1082,6 +1123,31 @@ async function main() {
           }),
       });
       assert.deepEqual(patPreview.after, { identity: "Pat is a pilot's assistant", facts: "Pat is a pilot" });
+      // A sentence the memory wrapped across a line break is still one statement, omitted or already rewritten.
+      const dee = await people.createNote(
+        note("character", "Dee", "Dee is a pilot. Dee is\nnot a baker.", chatA, {
+          id: "char_0000a016",
+          sections: { identity: { text: "Dee is a pilot. Dee is\nnot a baker.", updatedAt: timestamp } },
+        }),
+      );
+      const wrapped = (identity: string) =>
+        previewLtmSectionTidy({
+          root,
+          storage: people,
+          noteId: dee.id,
+          languageModel: model as never,
+          complete: async () =>
+            JSON.stringify({
+              sections: { identity },
+              contradictions: [{ statements: ["Dee is not a baker.", "Dee is a baker."] }],
+            }),
+        });
+      const deeOmitted = await wrapped("Dee is a pilot. Dee is a baker.");
+      assert.equal(deeOmitted.contradictions.length, 1, "the wrapped statement keeps its contradiction");
+      assert.match(deeOmitted.after.facts ?? "", /Dee is not a baker\./u, "the omitted wrapped statement is put back");
+      const deeKept = await wrapped("Dee is a pilot. Dee is\nnot a baker. Dee is a baker.");
+      assert.equal(deeKept.contradictions.length, 1);
+      assert.deepEqual(Object.keys(deeKept.after), ["identity"], "a rewritten wrapped statement is not added again");
       const quin = await people.createNote(
         note("character", "Quin", "Quin is a pilot's assistant", chatA, {
           id: "char_0000a015",
