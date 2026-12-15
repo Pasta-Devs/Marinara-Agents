@@ -10,7 +10,8 @@ import { removeCopiedPromptGuidance } from "./noodle-image-prompt.js";
 const MAX_REWRITTEN_PROMPT_LENGTH = 12_000;
 const MAX_INSTRUCTIONS_LENGTH = 5_000;
 
-function parseRecord(value: unknown): Record<string, unknown> {
+// Not the kit's parseRecord: it also reads the JSON object a model reply wraps in a code fence or in prose.
+function parseReplyRecord(value: unknown): Record<string, unknown> {
   if (value && typeof value === "object" && !Array.isArray(value)) {
     return value as Record<string, unknown>;
   }
@@ -115,7 +116,7 @@ export async function rewriteNoodleImagePrompt(input: {
         anthropicExtendedCacheTtl: runtime.anthropicExtendedCacheTtl,
       },
     );
-    const parsed = parseRecord(result.content);
+    const parsed = parseReplyRecord(result.content);
     const rewritten =
       typeof parsed.prompt === "string" ? parsed.prompt.trim().slice(0, MAX_REWRITTEN_PROMPT_LENGTH) : "";
     // Guidance is applied, never sent as written, even when the model copies it. A rewrite that was

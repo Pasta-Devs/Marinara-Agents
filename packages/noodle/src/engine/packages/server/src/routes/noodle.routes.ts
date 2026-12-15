@@ -17,7 +17,7 @@ import {
   mentionedAccountMetadata,
   mentionedCharacterAccounts,
   noodleDigestAccountLabel,
-  parseRecord,
+  parseNestedRecord,
   resolvePersonaAccount,
 } from "../services/noodle/noodle-public-support.js";
 import { isDirectlyInvitedNoodleCharacter } from "../services/noodle/noodle-invited-post-draft-access.js";
@@ -405,7 +405,7 @@ export async function noodleRoutes(app: FastifyInstance) {
       displayName: characterNameFromRow(character),
       avatarUrl: character.avatarPath ?? null,
       avatarCrop: characterAvatarCrop(character),
-      bio: String(parseRecord(character.data).description ?? ""),
+      bio: String(parseNestedRecord(character.data).description ?? ""),
       invited: true,
     });
   });
@@ -419,7 +419,7 @@ export async function noodleRoutes(app: FastifyInstance) {
           displayName: characterNameFromRow(character!),
           avatarUrl: character!.avatarPath ?? null,
           avatarCrop: characterAvatarCrop(character!),
-          bio: String(parseRecord(character!.data).description ?? ""),
+          bio: String(parseNestedRecord(character!.data).description ?? ""),
           invited: true,
         });
       }),

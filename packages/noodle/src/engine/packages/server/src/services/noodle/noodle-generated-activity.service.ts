@@ -34,9 +34,9 @@ import {
   mentionedAccountMetadata,
   mentionedCharacterAccounts,
   noodleDigestAccountLabel,
-  parseStringArray,
   sinceHoursIso,
 } from "./noodle-public-support.js";
+import { parseStringArray } from "@helper-kit/readers";
 
 type ImageConnection = NonNullable<Awaited<ReturnType<ReturnType<typeof createConnectionsStorage>["getWithKey"]>>>;
 

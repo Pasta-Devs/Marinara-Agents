@@ -183,7 +183,6 @@ const noodleOwnedSourcePaths = [
   "packages/server/src/services/noodle/noodle-operation-lock.ts",
   "packages/server/src/services/noodle/noodle-participant-selection.ts",
   "packages/server/src/services/noodle/noodle-post-target.ts",
-  "packages/server/src/services/noodle/noodle-profile-avatar.ts",
   "packages/server/src/services/noodle/noodle-profile-selection.ts",
   "packages/server/src/services/noodle/noodle-prompt.ts",
   "packages/server/src/services/noodle/noodle-public-generation.service.ts",
@@ -461,7 +460,7 @@ async function removeOwnedSourceSnapshots(excludedPaths) {
 const features = [
   {
     id: "noodle",
-    version: "1.5.20",
+    version: "1.5.21",
     minEngineVersion: HOST_COMPONENTS_BUILT_AGAINST.engineVersion,
     capabilityApi: HOST_COMPONENTS_CAPABILITY_API,
     builtAgainst: HOST_COMPONENTS_BUILT_AGAINST,

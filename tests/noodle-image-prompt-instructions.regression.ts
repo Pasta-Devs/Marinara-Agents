@@ -241,7 +241,7 @@ async function postImagePrompt(options: {
       def: typeof NOODLE_IMAGE_POST,
       ctx: Parameters<typeof def.defaultBuilder>[0],
     ) => def.defaultBuilder(ctx),
-    parseRecord: (value: unknown) => (value && typeof value === "object" ? value : {}),
+    parseNestedRecord: (value: unknown) => (value && typeof value === "object" ? value : {}),
     readIllustratorAppearance: references.readIllustratorAppearance,
     normalizeIllustratorAppearance: references.normalizeIllustratorAppearance,
     resolveIllustratorCharacterReferences: references.resolveIllustratorCharacterReferences,

@@ -90,11 +90,11 @@ const scheduleSource = promptSource.slice(
   promptSource.indexOf("/**", promptSource.indexOf("export async function buildGeneratedCharacterScheduleContext(")),
 );
 const recordSource = supportSource.slice(
-  supportSource.indexOf("export function parseRecord("),
-  supportSource.indexOf("export function parseStringArray("),
+  supportSource.indexOf("export function parseNestedRecord("),
+  supportSource.indexOf("export {", supportSource.indexOf("export function parseNestedRecord(")),
 );
 assert.ok(scheduleSource.includes("export async function buildGeneratedCharacterScheduleContext("));
-assert.ok(recordSource.includes("export function parseRecord("));
+assert.ok(recordSource.includes("export function parseNestedRecord("));
 const buildGeneratedCharacterScheduleContext = runInNewContext(
   stripTypeScriptTypes(
     `${recordSource}\n${scheduleSource}\nbuildGeneratedCharacterScheduleContext;`.replace(/^export /gmu, ""),

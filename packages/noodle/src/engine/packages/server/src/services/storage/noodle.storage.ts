@@ -25,7 +25,6 @@ import {
   staleNoodleAccountIds,
   type NoodleDataDeletionCounts,
 } from "../noodle/noodle-data-cleanup.js";
-export type { NoodleDataDeletionCounts } from "../noodle/noodle-data-cleanup.js";
 
 const SETTINGS_ID = "noodle.settings";
 export type PackageNoodleSettings = NoodleSettings & { imageWidth: number; imageHeight: number };

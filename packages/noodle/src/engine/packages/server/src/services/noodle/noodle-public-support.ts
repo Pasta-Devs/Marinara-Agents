@@ -18,11 +18,12 @@ import { normalizeNoodleHandle } from "./noodle-handle.js";
 const PROFESSOR_MARI_NOODLE_BIO =
   "She/Her | 18+ | Skill Issue | Your Assistant After Hours (hey, I get to do fun stuff, too!) | Simp for Il Dottore 24/7 | LLMs Fan";
 
-export function parseRecord(value: unknown): Record<string, unknown> {
+// Not the kit's parseRecord: this one also unwraps a JSON string that holds JSON text (a value encoded twice).
+export function parseNestedRecord(value: unknown): Record<string, unknown> {
   if (!value) return {};
   if (typeof value === "string") {
     try {
-      return parseRecord(JSON.parse(value));
+      return parseNestedRecord(JSON.parse(value));
     } catch {
       return {};
     }
@@ -30,20 +31,7 @@ export function parseRecord(value: unknown): Record<string, unknown> {
   return typeof value === "object" && !Array.isArray(value) ? (value as Record<string, unknown>) : {};
 }
 
-export function parseStringArray(value: unknown): string[] {
-  if (Array.isArray(value)) return value.filter((item): item is string => typeof item === "string" && item.length > 0);
-  if (typeof value !== "string") return [];
-  try {
-    const parsed = JSON.parse(value);
-    return Array.isArray(parsed)
-      ? parsed.filter((item): item is string => typeof item === "string" && item.length > 0)
-      : [];
-  } catch {
-    return [];
-  }
-}
-
-export { characterContextFromRow, escapePromptAttribute, escapePromptText } from "./noodle-prompt-safety.js";
+export { characterContextFromRow, escapePromptAttribute } from "./noodle-prompt-safety.js";
 
 export function galleryImageUrl(filePath: string, fallbackChatId: string) {
   const filename = basename(filePath.replace(/\\/g, "/"));
@@ -60,11 +48,11 @@ export function sinceHoursIso(hours: number) {
 }
 
 export function characterAvatarCrop(row: { data: unknown }) {
-  return parseNoodleAvatarCrop(parseRecord(parseRecord(row.data).extensions).avatarCrop);
+  return parseNoodleAvatarCrop(parseNestedRecord(parseNestedRecord(row.data).extensions).avatarCrop);
 }
 
 export function characterNameFromRow(row: { data: unknown } | null | undefined) {
-  const data = parseRecord(row?.data);
+  const data = parseNestedRecord(row?.data);
   return typeof data.name === "string" && data.name.trim() ? data.name.trim() : "Character";
 }
 

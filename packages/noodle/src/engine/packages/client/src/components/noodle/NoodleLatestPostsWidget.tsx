@@ -24,9 +24,6 @@ export function NoodleLatestPostsWidget({
   active,
   onOpenPost,
   onOpenNoodle,
-  widgetLabel,
-  widgetDescription,
-  widgetAccent,
   packageId,
   packageVersion,
   compact = false,
@@ -34,9 +31,6 @@ export function NoodleLatestPostsWidget({
   active: boolean;
   onOpenPost?: (postId: string) => void;
   onOpenNoodle?: () => void;
-  widgetLabel?: string;
-  widgetDescription?: string;
-  widgetAccent?: string;
   packageId?: string;
   packageVersion?: string | null;
   compact?: boolean;
