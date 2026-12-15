@@ -702,7 +702,7 @@ const features = [
   },
   {
     id: "saucelings",
-    version: "0.23.2",
+    version: "0.23.3",
     // Home widgets need capability API 1.35+, first released in Engine 2.5.0 (2.4.6 shipped 1.18).
     minEngineVersion: "2.5.0",
     maxEngineExclusive: MAX_ENGINE_EXCLUSIVE,

@@ -88,7 +88,7 @@ export function SaucelingsSettingsView({ state }: { state: SaucelingStateRespons
   const [confirmReset, setConfirmReset] = useState(false);
   const connections = useQuery({
     queryKey: ["saucelings", "connections"],
-    queryFn: () => marinaraRequest<ConnectionSummary[]>("/api/connections"),
+    queryFn: () => marinaraRequest<ConnectionSummary[]>("/connections"),
   });
   const textConnections = (connections.data ?? []).filter((connection) => !NON_TEXT_PROVIDERS.has(connection.provider));
   const imageConnections = connections.data?.filter((connection) => connection.provider === "image_generation");

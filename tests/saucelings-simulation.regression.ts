@@ -64,10 +64,7 @@ import {
   standingCaretaker,
 } from "../packages/saucelings/src/engine/packages/client/src/features/saucelings/caretaker-look.ts";
 import { SAUCELINGS_STYLES } from "../packages/saucelings/src/engine/packages/client/src/features/saucelings/styles.ts";
-import {
-  HATCH_MOMENTS,
-  MOVE_PIECES,
-} from "../packages/saucelings/src/engine/packages/client/src/features/saucelings/move-player.ts";
+import { HATCH_MOMENTS } from "../packages/saucelings/src/engine/packages/client/src/features/saucelings/move-player.ts";
 import {
   EGG_FORM_NEGATIVE,
   FIGURE_NEGATIVE,
@@ -1177,6 +1174,35 @@ const inkMoth = normalizeDesign(inkMothAnswer(), "found")!;
     for (const move of moment.moves) assert.ok(SAUCELING_EVOLVE_MOVES.includes(move), `${species} ${move}`);
   }
   // The move pieces share one sheet: every piece the client draws, each frame inside it
+  const MOVE_PIECES = [
+    "flamepuff",
+    "smokering",
+    "frostpatch",
+    "coin",
+    "coinflat",
+    "shockring",
+    "waterring",
+    "burstring",
+    "bolt",
+    "scorch",
+    "bubble",
+    "pop",
+    "droplet",
+    "crown",
+    "sprout",
+    "flower",
+    "icicle",
+    "shard",
+    "bigstar",
+    "glint",
+    "petal",
+    "leaf",
+    "shadow",
+    "speck",
+    "dust",
+    "wisp",
+    "bang",
+  ];
   const [movesWidth, movesHeight] = webpSize(atlas.moves.path);
   for (const name of [...MOVE_PIECES, ...SAUCELING_EVOLVE_AURAS]) {
     const frames = atlas.moves.pieces[name];
