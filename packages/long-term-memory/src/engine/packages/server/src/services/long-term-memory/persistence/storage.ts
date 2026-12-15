@@ -1084,9 +1084,12 @@ export class LongTermMemoryStorage {
       const notes = await this.listNotes();
       const targets = [
         source,
+        // An extracted memory that is already archived stays as it is: updating it would only raise its version.
         ...notes.filter(
           (note) =>
-            note.id !== id && note.links.some((link) => link.relation === "extracted_from" && link.target === id),
+            note.id !== id &&
+            note.status !== "archived" &&
+            note.links.some((link) => link.relation === "extracted_from" && link.target === id),
         ),
       ];
       const archived = [];

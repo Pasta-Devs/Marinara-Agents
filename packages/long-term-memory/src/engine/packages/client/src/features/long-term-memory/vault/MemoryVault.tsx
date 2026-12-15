@@ -1926,7 +1926,7 @@ export default function MemoryVault({
       return true;
     const editorWasDirty = dirtyRef.current;
     // Unsaved edits keep the old sections, so the stale-sections guard stays until the editor takes the reloaded copy.
-    if (!editorWasDirty && staleSectionsSession.current === session) staleSectionsSession.current = null;
+    if (!editorWasDirty) releaseStaleSections();
     setDraft((current) =>
       current?.id === next.id
         ? editorWasDirty
@@ -1936,6 +1936,12 @@ export default function MemoryVault({
     );
     setSaved(fingerprint(next));
     return true;
+  }
+  // A clean editor that takes a full, current copy no longer holds the sections from before Tidy sections.
+  function releaseStaleSections() {
+    if (staleSectionsSession.current !== editorSession.current) return;
+    staleSectionsSession.current = null;
+    setError("");
   }
   // The toast outlives the render that made it, so read the lock from refs, not from the closure.
   const undoLocked = () => busyRef.current || batchPendingRef.current;
@@ -2040,6 +2046,7 @@ export default function MemoryVault({
       toast.success(localizeUi("ui.longTermMemory.memoryvault.availabilityStaged"));
       return;
     }
+    const session = editorSession.current;
     const response = await request<NoteResponse, Pick<LtmNote, "scope" | "modes">>(
       `/notes/${encodeURIComponent(draft.id)}`,
       "PATCH",
@@ -2047,6 +2054,7 @@ export default function MemoryVault({
     );
     const next = structuredClone(response.note);
     const editorWasDirty = fingerprint(draft) !== saved;
+    if (!editorWasDirty && session === editorSession.current) releaseStaleSections();
     setDraft((current) =>
       current
         ? editorWasDirty
@@ -2066,6 +2074,7 @@ export default function MemoryVault({
     const next = structuredClone(changed);
     if (draftRef.current?.id === next.id) {
       const editorWasDirty = fingerprint(draftRef.current) !== saved;
+      if (!editorWasDirty) releaseStaleSections();
       setDraft((current) =>
         current && current.id === next.id
           ? editorWasDirty
@@ -2368,6 +2377,8 @@ export default function MemoryVault({
         { fromSectionKey, toSectionKey },
       );
       if (session !== editorSession.current) return;
+      if (draftRef.current?.id === noteId && fingerprint(draftRef.current) === submittedFingerprint)
+        releaseStaleSections();
       if (result.rebuild?.status === "deferred") {
         setSaved(fingerprint(result.note));
         setDraft((current) => (fingerprint(current) === submittedFingerprint ? result.note : current));

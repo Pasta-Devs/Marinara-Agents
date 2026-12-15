@@ -3,6 +3,7 @@ import type {
   LtmExtractionDropReason,
   LtmNote,
 } from "../../../../shared/src/features/agents/long-term-memory/schema.js";
+import { ltmConflictMatchesSection } from "../../../../shared/src/features/agents/long-term-memory/utils.js";
 
 export type LabelLocalizer = (key: string) => string;
 
@@ -318,16 +319,5 @@ export function scopeTargetLabel(
   return fallbackLabels[kind] ?? humanizeLabel(kind);
 }
 
-/**
- * Whether a conflict's field names this section; the Vault and the review share the match. The key must stand as a
- * whole word of the field ("facts", "sections.facts.text"), so a conflict on "facts" does not also name a "fact" section.
- */
-export function conflictMatchesSection(field: string, sectionKey: string) {
-  if (!sectionKey) return false;
-  const isWordCharacter = (character: string | undefined) =>
-    character !== undefined && /[\p{L}\p{N}_]/u.test(character);
-  for (let from = field.indexOf(sectionKey); from !== -1; from = field.indexOf(sectionKey, from + 1)) {
-    if (!isWordCharacter(field[from - 1]) && !isWordCharacter(field[from + sectionKey.length])) return true;
-  }
-  return false;
-}
+/** Whether a conflict's field names this section; the Vault and the review share the match. */
+export const conflictMatchesSection = ltmConflictMatchesSection;

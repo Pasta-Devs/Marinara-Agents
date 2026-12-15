@@ -337,9 +337,18 @@ export async function applyLtmTidy(options: {
   const { root, storage } = options;
   const archived: string[] = [];
   const skipped: string[] = [];
+  const ids = [...new Set(options.noteIds)].slice(0, LTM_TIDY_APPLY_MAX_NOTES);
   await withLtmVaultLock(root, async () => {
-    const held = tidyCascadeHeldIds(options.scope ? await storage.listNotes() : [], options.scope);
-    for (const id of [...new Set(options.noteIds)].slice(0, LTM_TIDY_APPLY_MAX_NOTES)) {
+    // The scan is strict, so one invalid file elsewhere fails it; then no archive is safe to make and each is skipped.
+    let held: Set<string>;
+    try {
+      held = tidyCascadeHeldIds(options.scope ? await storage.listNotes() : [], options.scope);
+    } catch (error) {
+      logger.warn(error, "[ltm] Tidy could not scan the vault for cascade holds");
+      skipped.push(...ids);
+      return;
+    }
+    for (const id of ids) {
       const note = await storage.getNote(id);
       // Archiving a source record would also archive every memory extracted from it, which tidy never proposes.
       if (

@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { mkdtemp, rm } from "node:fs/promises";
+import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { runRegressionToCompletion, runWithSafeCleanup } from "./regression-helpers.ts";
@@ -306,6 +306,43 @@ async function main() {
       });
       assert.deepEqual([cascade.archived, cascade.skipped], [[], [rope.id]]);
       assert.equal((await storage.getNote(ropeChild.id))?.status, "active", "the cascade never leaves the chat");
+      // An archived memory outside the chat does not hold its parent back, and the cascade leaves it as it is.
+      const shade = await storage.createNote(note("world", "Shade", "The shade is blue.", chatA));
+      const shadeChild = await storage.createNote(
+        note("world", "Shade dye", "The shade is dyed.", chatB, {
+          status: "archived",
+          links: [{ target: shade.id, relation: "extracted_from" }],
+        }),
+      );
+      const shadeApply = await applyLtmTidy({
+        root,
+        storage,
+        noteIds: [shade.id],
+        scope: chatA,
+        rebuild: async () => ({ status: "deferred" as const, error: "test" }) as never,
+      });
+      assert.deepEqual([shadeApply.archived, shadeApply.skipped], [[shade.id], []]);
+      assert.equal(
+        (await storage.getNote(shadeChild.id))?.version,
+        shadeChild.version,
+        "an archived child is not updated",
+      );
+      // One invalid memory file elsewhere fails the strict scan; the requested memories are skipped, not the request.
+      const brokenFile = join(root, "vault", "world", "world_00000bad.json");
+      await mkdir(join(root, "vault", "world"), { recursive: true });
+      await writeFile(brokenFile, "{not-json\n");
+      try {
+        const scanFailed = await applyLtmTidy({
+          root,
+          storage,
+          noteIds: [otherChat1.id, otherChat1.id],
+          scope: chatB,
+          rebuild: async () => ({ status: "deferred" as const, error: "test" }) as never,
+        });
+        assert.deepEqual([scanFailed.archived, scanFailed.skipped, scanFailed.rebuild], [[], [otherChat1.id], null]);
+      } finally {
+        await rm(brokenFile, { force: true });
+      }
       // The scoped preview never offers what apply would skip, though that memory can still be the one kept.
       const heldPreview = async (keep: string, archive: string) =>
         (
@@ -922,6 +959,202 @@ async function main() {
       const junoAfter = (await people.getNote(juno.id))!;
       assert.ok(Object.hasOwn(junoAfter.sections, "constructor"));
       assert.equal(junoAfter.sections.constructor!.text, "Juno builds boats.");
+
+      // A contradiction statement is kept only as a whole statement, not as the start of a longer one.
+      const kit = await people.createNote(
+        note("character", "Kit", "Kit is a pilot", chatA, {
+          id: "char_0000a010",
+          sections: { identity: { text: "Kit is a pilot", updatedAt: timestamp } },
+        }),
+      );
+      const kitPreview = await previewLtmSectionTidy({
+        root,
+        storage: people,
+        noteId: kit.id,
+        languageModel: model as never,
+        complete: async () =>
+          JSON.stringify({
+            sections: { identity: "Kit is a pilot's assistant" },
+            contradictions: [{ statements: ["Kit is a pilot", "Kit is a pilot's assistant"] }],
+          }),
+      });
+      assert.deepEqual(
+        kitPreview.after,
+        { identity: "Kit is a pilot's assistant", facts: "Kit is a pilot" },
+        "the whole statement is put back; a longer statement does not stand in for it",
+      );
+      assert.deepEqual(kitPreview.contradictions[0]!.statements, ["Kit is a pilot", "Kit is a pilot's assistant"]);
+
+      // Closing punctuation does not make a different statement, and a statement the memory never held is not restored.
+      const pat = await people.createNote(
+        note("character", "Pat", "Pat is a pilot.", chatA, {
+          id: "char_0000a014",
+          sections: { identity: { text: "Pat is a pilot.", updatedAt: timestamp } },
+        }),
+      );
+      const patPreview = await previewLtmSectionTidy({
+        root,
+        storage: people,
+        noteId: pat.id,
+        languageModel: model as never,
+        complete: async () =>
+          JSON.stringify({
+            sections: { identity: "Pat is a pilot's assistant" },
+            contradictions: [{ statements: ["Pat is a pilot", "Pat is a pilot's assistant"] }],
+          }),
+      });
+      assert.deepEqual(patPreview.after, { identity: "Pat is a pilot's assistant", facts: "Pat is a pilot" });
+      const quin = await people.createNote(
+        note("character", "Quin", "Quin is a pilot's assistant", chatA, {
+          id: "char_0000a015",
+          sections: { identity: { text: "Quin is a pilot's assistant", updatedAt: timestamp } },
+        }),
+      );
+      const quinPreview = await previewLtmSectionTidy({
+        root,
+        storage: people,
+        noteId: quin.id,
+        languageModel: model as never,
+        complete: async () =>
+          JSON.stringify({
+            sections: { identity: "Quin flies" },
+            contradictions: [{ statements: ["Quin is a pilot", "Quin is a pilot's assistant"] }],
+          }),
+      });
+      assert.deepEqual(quinPreview.after, { identity: "Quin flies" });
+      assert.deepEqual(quinPreview.contradictions, []);
+
+      // A reply that passes parsing but breaks the preview limits is unusable, and is not logged as ok.
+      const legacy = Object.fromEntries(
+        Array.from({ length: 40 }, (_, index) => [
+          `legacy_${index}`,
+          { text: `Lee fact ${index}.`, updatedAt: timestamp },
+        ]),
+      );
+      const lee = await people.createNote(
+        note("character", "Lee", "Lee fact 0.", chatA, { id: "char_0000a011", sections: legacy }),
+      );
+      const logBeforeLee = (await readLtmDebugLog(root)).length;
+      await assert.rejects(
+        previewLtmSectionTidy({
+          root,
+          storage: people,
+          noteId: lee.id,
+          languageModel: model as never,
+          complete: async () =>
+            JSON.stringify({
+              sections: {
+                ...Object.fromEntries(Object.entries(legacy).map(([key, section]) => [key, section.text])),
+                identity: "Lee is calm.",
+              },
+            }),
+        }),
+        (error: { code?: string; statusCode?: number }) =>
+          error.code === "ltm_model_output_unusable" && error.statusCode === 400,
+      );
+      const leeEvents = (await readLtmDebugLog(root)).slice(logBeforeLee);
+      assert.ok(
+        leeEvents.length > 0 && leeEvents.every((event: { status?: string }) => event.status !== "ok"),
+        "an over-limit reply is not logged as ok",
+      );
+
+      // A pending conflict keeps the last section that shows its resolution control.
+      const gus = await people.createNote(
+        note("character", "Gus", "Gus is tall.", chatA, {
+          id: "char_0000a012",
+          sections: {
+            identity: { text: "Gus is tall.", updatedAt: timestamp },
+            facts: { text: "Gus is short.", updatedAt: timestamp },
+          },
+          conflicts: [
+            {
+              field: "facts",
+              existing: "Gus is short.",
+              proposed: "Gus is tall.",
+              resolution: "pending",
+              policy: "ask",
+            },
+          ],
+        }),
+      );
+      const gusBefore = JSON.stringify(await people.getNote(gus.id));
+      await assert.rejects(
+        applyLtmSectionTidy({
+          root,
+          storage: people,
+          noteId: gus.id,
+          revision: sectionTidyRevision(gus),
+          sections: { identity: "Gus is tall." },
+          rebuild: tidyRebuild,
+        }),
+        (error: { code?: string; statusCode?: number }) =>
+          error.code === "ltm_section_tidy_pending_conflict" && error.statusCode === 409,
+      );
+      assert.equal(JSON.stringify(await people.getNote(gus.id)), gusBefore, "a refused rewrite writes nothing");
+      await applyLtmSectionTidy({
+        root,
+        storage: people,
+        noteId: gus.id,
+        revision: sectionTidyRevision(gus),
+        sections: { identity: "Gus is tall.", facts: "Gus is short." },
+        rebuild: tidyRebuild,
+      });
+
+      // A pending create that merges into this memory blocks removing a section it adds, as an append does.
+      const hal = await people.createNote(
+        note("character", "Hal", "Hal is a baker.", chatA, {
+          id: "char_0000a013",
+          sections: {
+            identity: { text: "Hal is a baker.", updatedAt: timestamp },
+            appearance: { text: "Hal is stout.", updatedAt: timestamp },
+          },
+        }),
+      );
+      const halDraft = await reviewQueue.createDraft({
+        source: { sourceNoteId: "source_000000a9", sourceHash: hashOf("e"), chatId: "chat-a" },
+        scope: chatA,
+        modes: ["roleplay"],
+        response: {
+          summary: "Hal's looks.",
+          mutations: [
+            {
+              id: crypto.randomUUID(),
+              kind: "create_note",
+              claimKind: "change",
+              risk: "low",
+              confidence: 0.8,
+              summary: "Hal's looks.",
+              evidence: ["source_note:source_000000a9"],
+              note: {
+                id: hal.id,
+                title: "Hal",
+                type: "character",
+                status: "active",
+                modes: ["roleplay"],
+                scope: chatA,
+                subjects: hal.subjects,
+                tags: [],
+                keywords: [],
+                links: [],
+                sections: { appearance: { text: "Hal has a scar.", updatedAt: timestamp } },
+              },
+            },
+          ],
+        },
+      });
+      await assert.rejects(
+        applyLtmSectionTidy({
+          root,
+          storage: people,
+          noteId: hal.id,
+          revision: sectionTidyRevision(hal),
+          sections: { identity: "Hal is a baker." },
+          rebuild: tidyRebuild,
+        }),
+        (error: { code?: string; statusCode?: number }) =>
+          error.code === "ltm_section_tidy_pending_review" && error.statusCode === 409,
+      );
+      await reviewQueue.deleteDraft(halDraft.id);
 
       // Only a character memory can be tidied, and an unusable reply is an error that writes nothing.
       const place = await people.createNote(note("world", "Harbor", "A harbor."));
