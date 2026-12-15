@@ -1,6 +1,7 @@
 // Story Writer: the data model both the package client and its server use
-// Pure TypeScript with no imports, so the server bundle can take it by relative path. The server normalizes every
-// write through these functions; the client uses the same defaults for a story it has not saved yet.
+// Pure TypeScript that imports only the helper kit, so the server bundle can take it by relative path. The server
+// normalizes every write through these functions; the client uses the same defaults for a story it has not saved yet.
+import { isRecord } from "@helper-kit/readers";
 
 export const STORY_WRITER_PACKAGE_ID = "story-writer";
 
@@ -358,10 +359,6 @@ export function defaultStorySettings(): StorySettings {
 }
 
 // Normalizers: every write passes through these, so stored data always has the full shape
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return !!value && typeof value === "object" && !Array.isArray(value);
-}
 
 function text(value: unknown, max: number, fallback: string): string {
   return typeof value === "string" ? value.slice(0, max) : fallback;

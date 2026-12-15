@@ -8,7 +8,6 @@ import {
   anchorIndex,
   anchorText,
   htmlToMarkdown,
-  markdownBlockTexts,
   markdownBlocks,
   markdownToHtml,
   markdownToPlainText,
@@ -22,6 +21,11 @@ import {
 
 interface FakeNode extends MarkdownNode {
   childNodes: FakeNode[];
+}
+
+/** The plain text of each block of chapter Markdown, as export.ts hands them to anchorIndex. */
+function markdownBlockTexts(markdown: string): string[] {
+  return markdownBlocks(markdown).map((block) => markdownToPlainText(block.source));
 }
 
 function element(name: string, children: Array<FakeNode | string> = []): FakeNode {

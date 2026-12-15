@@ -2,6 +2,7 @@
 // Chapters are separate documents, so listing stories never loads their text. Writes to one story run one at a time
 // in this process, and every revisioned update re-reads and re-applies its change when another writer got there first.
 import { randomUUID } from "node:crypto";
+import { isRecord } from "@helper-kit/readers";
 import {
   CLIENT_ID_PATTERN,
   LIMITS,
@@ -81,10 +82,6 @@ const STORY_NOT_FOUND = "Story not found.";
 const CHAPTER_NOT_FOUND = "Chapter not found.";
 const ILLUSTRATION_NOT_FOUND = "Picture not found.";
 const TOO_MANY = `A chapter can have at most ${LIMITS.illustrationsPerChapter} pictures.`;
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return !!value && typeof value === "object" && !Array.isArray(value);
-}
 
 function stringOr(value: unknown, fallback: string): string {
   return typeof value === "string" && value ? value : fallback;
