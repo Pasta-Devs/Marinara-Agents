@@ -1,3 +1,7 @@
+## 1.1.3 — 2026-12-15
+
+- Nothing changes in play. The game's client code now comes from code the other turn games share, in place of its own copies.
+
 ## 1.1.2 — 2026-12-15
 
 - Nothing changes in play. Two small checks in the code now come from a helper other packages share, in place of Wordle's own copies.

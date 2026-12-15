@@ -1,3 +1,7 @@
+## 1.0.4 — 2026-12-15
+
+- Nothing changes in play. The game's client code now comes from code the other turn games share, in place of its own copies.
+
 ## 1.0.3 — 2026-12-15
 
 - Changed: on the setup screen, Dealer and "Decks in the shoe" open Marinara's own dropdown in place of the browser's.

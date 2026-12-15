@@ -10,7 +10,7 @@
   },
   "id": "wordle",
   "name": "Wordle",
-  "version": "1.1.2",
+  "version": "1.1.3",
   "description": "A daily Wordle race with Conversation characters. Install to use /wordle manually in any Conversation chat, or type a message like \"let's play wordle\" to open today's game. Where Chat Settings → Agents → Commands lists Wordle, characters can start today's game while its switch is on.",
   "engine": {
     "min": "2.5.1",
@@ -52,8 +52,8 @@
     },
     {
       "path": "client.js",
-      "sha256": "64e37d32ea6dbd2d389ceecb5336602ab5b3bc1ada59dfcc3eb5261f16c5cb81",
-      "bytes": 33497
+      "sha256": "6a529939f7ae7626fc0fa5e043b87864748f0f8b481fd8fd3492c1367a874fd7",
+      "bytes": 34537
     }
   ],
   "permissions": [

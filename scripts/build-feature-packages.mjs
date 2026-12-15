@@ -835,7 +835,7 @@ const features = [
   ].map(([id, name, description, clientName, command, aliases, playerLabel]) => ({
     id,
     name,
-    version: "1.0.7",
+    version: "1.0.8",
     maxEngineExclusive: "4.0.0",
     capabilityApi: PACKAGE_CAPABILITY_API,
     builtAgainst: PACKAGE_BUILT_AGAINST,
@@ -862,7 +862,7 @@ const features = [
   {
     id: "blackjack",
     name: "Blackjack",
-    version: "1.0.3",
+    version: "1.0.4",
     maxEngineExclusive: "4.0.0",
     capabilityApi: PACKAGE_CAPABILITY_API,
     builtAgainst: PACKAGE_BUILT_AGAINST,
@@ -889,7 +889,7 @@ const features = [
   {
     id: "wordle",
     name: "Wordle",
-    version: "1.1.2",
+    version: "1.1.3",
     // Package storage and routes (api.runtime.persistence, registerPrivilegedRoutes) arrived in capability API 1.386.
     minEngineVersion: "2.5.1",
     capabilityApi: Object.freeze({ major: 1, minor: 386 }),
