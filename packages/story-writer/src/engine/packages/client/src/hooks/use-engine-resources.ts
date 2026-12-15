@@ -4,7 +4,7 @@
 import { useMemo } from "react";
 import { useQuery, type QueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
-import { isRecord } from "@helper-kit/readers";
+import { isRecord, parseRecord } from "@helper-kit/readers";
 import { api } from "../lib/api-client";
 import { engineResourceKeys } from "../lib/story-writer/engine-library";
 import type { PromptCharacter, PromptLoreEntry } from "../lib/story-writer/prompt";
@@ -259,20 +259,9 @@ export function useFontFamilies(): string[] {
 
 // Prompt data (read at generation time)
 
-function parseCharacterData(value: unknown): Row {
-  if (isRecord(value)) return value;
-  if (typeof value !== "string") return {};
-  try {
-    const parsed: unknown = JSON.parse(value);
-    return isRecord(parsed) ? parsed : {};
-  } catch {
-    return {};
-  }
-}
-
 function toPromptCharacter(row: unknown): PromptCharacter | null {
   if (!isRecord(row)) return null;
-  const data = parseCharacterData(row.data);
+  const data = parseRecord(row.data);
   const extensions = isRecord(data.extensions) ? data.extensions : {};
   const name = text(data.name).trim() || text(row.name).trim();
   if (!name) return null;

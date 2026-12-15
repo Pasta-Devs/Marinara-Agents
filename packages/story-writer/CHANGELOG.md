@@ -1,5 +1,9 @@
 # Story Writer release notes
 
+## 0.9.3 — 2026-12-15
+
+- Nothing changes in use. Story Writer makes its ids with a web-standard function instead of a Node one, and reads character cards with a helper it shares with other packages.
+
 ## 0.9.2 — 2026-12-15
 
 - Nothing changes in use. Story Writer's code was tidied: it shares one helper with other packages and drops a function nothing called.
