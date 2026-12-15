@@ -1,13 +1,13 @@
 /* global forgeFormationLegacyReplay */
 // One deterministic implementation is shipped to the client and the claim verifier.
-// Engine 2 (1.24.0): the player plans every Front Row fighter, then the plan resolves in order.
+// Engine 2: the player plans every Front Row fighter, then the plan resolves in order.
 export const FORGE_FORMATION_ENGINE = 2;
-// The revision of engine 2's resolution rules (1.24.0 = 1, which sent none). Every Formation start names it, and
+// The revision of engine 2's resolution rules (a tab on revision 1 sent none). Every Formation start names it, and
 // a tab on another revision starts nothing until it reloads. Raise it whenever the same plan log would resolve
 // differently; raising FORGE_FORMATION_ENGINE instead would send unstamped engine-2 fights to the legacy replay.
-// Revision 3 (1.24.5): a support steps into each Front Row seat a fallen fighter leaves. Battle snapshots are
+// Revision 3: a support steps into each Front Row seat a fallen fighter leaves. Battle snapshots are
 // stamped with it (formationRevision), and an unstamped one replays under revision 2.
-// Revision 4 (1.25.2): a two-unit move (a planned swap or a Swap effect) seats both units, and shows them, before
+// Revision 4: a two-unit move (a planned swap or a Swap effect) seats both units, and shows them, before
 // either one's enter trigger fires, so nothing it sets off sees the seat the mover left as free or a fourth unit in a
 // row. A Shuffle also shows every move before its enter triggers, and a revive into another row is shown.
 export const FORGE_FORMATION_RULES = 4;
@@ -444,10 +444,6 @@ export function normalizeForgeFormationKit(raw, { rarity, fallback } = {}) {
     passive,
     traits,
   };
-}
-
-export function forgeFormationReady(unit) {
-  return !!normalizeForgeFormationKit(unit?.formationKit);
 }
 
 /** Encounter rules are kept when they can be played and dropped when they cannot, never failing a guide. */
