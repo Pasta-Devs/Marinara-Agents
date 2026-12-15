@@ -57,15 +57,8 @@ packages/noodle/src/engine/packages/server/src/services/noodle/noodle-vision.ts 
 packages/otome-forge/src/engine/packages/server/src/services/otome-forge/art/cg.ts node:crypto
 packages/otome-forge/src/engine/packages/server/src/services/otome-forge/art/expressions.ts node:async_hooks
 packages/otome-forge/src/engine/packages/server/src/services/otome-forge/art/on-matte.ts node:zlib
-packages/otome-forge/src/engine/packages/server/src/services/otome-forge/care/care-note.ts node:crypto
 packages/otome-forge/src/engine/packages/server/src/services/otome-forge/home/lines.ts node:crypto
-packages/otome-forge/src/engine/packages/server/src/services/otome-forge/ids.ts node:crypto
 packages/otome-forge/src/engine/packages/server/src/services/otome-forge/memory/recall-index.ts node:crypto
-packages/otome-forge/src/engine/packages/server/src/services/otome-forge/minigames/read-him.ts node:crypto
-packages/otome-forge/src/engine/packages/server/src/services/otome-forge/minigames/read-me.ts node:crypto
-packages/otome-forge/src/engine/packages/server/src/services/otome-forge/minigames/tarot.ts node:crypto
-packages/otome-forge/src/engine/packages/server/src/services/otome-forge/minigames/who-said-what.ts node:crypto
-packages/otome-forge/src/engine/packages/server/src/services/otome-forge/phone/chat.ts node:crypto
 packages/otome-forge/src/engine/packages/server/src/services/otome-forge/state/relationship.ts node:crypto
 packages/otome-forge/src/engine/packages/server/src/services/otome-forge/story/growth.ts node:util
 packages/quartermaster/server.mjs node:fs/promises node:os node:path node:url
