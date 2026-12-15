@@ -243,6 +243,8 @@ export function requestRaw(path: string, init: RequestInit = {}): Promise<Respon
   for (const [name, value] of Object.entries(getAdminSecretHeader())) {
     headers.set(name, value);
   }
+  // The Engine accepts its admin cookie only with this header, on GET too.
+  headers.set(CSRF_HEADER, CSRF_HEADER_VALUE);
   return fetch(`${API_ROOT}${path}`, {
     ...init,
     headers,
@@ -285,7 +287,6 @@ export async function request<TResponse, TBody = unknown>(
   signal?: AbortSignal,
 ): Promise<TResponse> {
   const headers = new Headers();
-  if (method !== "GET") headers.set(CSRF_HEADER, CSRF_HEADER_VALUE);
   if (body !== undefined) headers.set("Content-Type", "application/json");
 
   const response = await requestRaw(path, {
@@ -313,7 +314,7 @@ export async function downloadBackup(): Promise<void> {
 
 export async function requestHost<TResponse>(path: string, method = "GET", body?: unknown): Promise<TResponse> {
   const headers = new Headers(getAdminSecretHeader());
-  if (method !== "GET") headers.set(CSRF_HEADER, CSRF_HEADER_VALUE);
+  headers.set(CSRF_HEADER, CSRF_HEADER_VALUE);
   if (body !== undefined) headers.set("Content-Type", "application/json");
   const response = await fetch(path, {
     method,

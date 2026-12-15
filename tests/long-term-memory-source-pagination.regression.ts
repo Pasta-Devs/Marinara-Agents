@@ -27,7 +27,9 @@ import {
   fetchSourceDetails,
   request,
   requestAllNotes,
+  requestHost,
   requestNotesByIds,
+  requestRaw,
 } from "../packages/long-term-memory/src/engine/packages/client/src/features/long-term-memory/api.ts";
 
 async function main() {
@@ -712,11 +714,40 @@ async function noteRequestPaging() {
   }
 }
 
+// A GET carries the CSRF header too: the Engine accepts its admin cookie only with it.
+async function getsCarryCsrfHeader() {
+  const originalFetch = globalThis.fetch;
+  const originalWindow = globalThis.window;
+  const seen: Headers[] = [];
+  try {
+    Object.defineProperty(globalThis, "window", {
+      configurable: true,
+      value: { localStorage: { getItem: () => null } },
+    });
+    globalThis.fetch = (async (_input: string | URL | Request, init?: RequestInit) => {
+      seen.push(new Headers(init?.headers));
+      return new Response(JSON.stringify({}));
+    }) as typeof fetch;
+    await request("/debug-log");
+    await requestRaw("/backup/export");
+    await requestHost("/api/host-check");
+    assert.equal(seen.length, 3);
+    for (const headers of seen) {
+      assert.equal(headers.get("x-marinara-csrf"), "1");
+    }
+  } finally {
+    globalThis.fetch = originalFetch;
+    if (originalWindow === undefined) delete (globalThis as { window?: Window }).window;
+    else globalThis.window = originalWindow;
+  }
+}
+
 void (async () => {
   await main();
   await outdatedNotes();
   await hiddenSources();
   await noteRequestPaging();
+  await getsCarryCsrfHeader();
 })().catch((error) => {
   console.error(error);
   process.exitCode = 1;
