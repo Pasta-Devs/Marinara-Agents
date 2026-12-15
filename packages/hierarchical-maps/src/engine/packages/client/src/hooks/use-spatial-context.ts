@@ -2,23 +2,14 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type {
   GenerateSpatialMapDraftRequest,
   GenerateSpatialMapDraftResponse,
-  Message,
-  MessageAttachment,
-  PendingSpatialTransition,
-  ResolvedSpatialTravel,
   SpatialContextDefinition,
-  SpatialContextResponse,
   SpatialDefinitionIssue,
   SpatialMapDraftOperation,
   SpatialMapDraftSize,
   SpatialOwnerMode,
 } from "@marinara-engine/shared";
+import { isRecord } from "@helper-kit/readers";
 import { PackageApiError, packageApi } from "../features/spatial-context/package-api";
-import {
-  clearPendingSpatialTransition,
-  reconcileCommittedSpatialTravel,
-  setPendingSpatialTransitionStatus,
-} from "../features/spatial-context/pending-spatial-transitions";
 import { spatialResourceKeys } from "../features/spatial-context/use-spatial-resources";
 import type {
   MapsSpatialContextResponse,
@@ -125,29 +116,12 @@ export type MapsGenerateSpatialMapDraftResponse = GenerateSpatialMapDraftRespons
   hierarchyProfile: SpatialHierarchyProfile;
 };
 
-export interface CommitSpatialOwnerTurnInput {
-  chatId: string;
-  content: string;
-  transition: PendingSpatialTransition;
-  attachments?: MessageAttachment[];
-}
-
-interface CommitSpatialOwnerTurnResponse {
-  message: Message;
-  spatial: SpatialContextResponse;
-  travel?: ResolvedSpatialTravel;
-}
-
 export interface SpatialContextProblem {
   status: number | null;
   code: string | null;
   message: string;
   issues: SpatialDefinitionIssue[];
   conflict: boolean;
-}
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return !!value && typeof value === "object" && !Array.isArray(value);
 }
 
 export interface MapsAgentConfigRecord {
@@ -356,31 +330,6 @@ export function useReplaceWithIndependentSpatialWorld() {
           queryKey: spatialContextKeys.detail(variables.chatId),
         });
       }
-    },
-  });
-}
-
-export function useCommitSpatialOwnerTurn() {
-  const queryClient = useQueryClient();
-  return useMutation({
-    mutationFn: ({ chatId, ...request }: CommitSpatialOwnerTurnInput) =>
-      packageApi.post<CommitSpatialOwnerTurnResponse>(`/chats/${chatId}/spatial-context/turn`, request),
-    onSuccess: (response, variables) => {
-      queryClient.setQueryData(spatialContextKeys.detail(variables.chatId), response.spatial);
-      if (response.travel?.mode === "step_by_step" && response.travel.complete === false) {
-        reconcileCommittedSpatialTravel(variables.chatId, response.spatial, response.travel);
-      } else {
-        clearPendingSpatialTransition(variables.chatId, variables.transition.commandId);
-      }
-      void queryClient.invalidateQueries({
-        queryKey: spatialResourceKeys.chat(variables.chatId),
-      });
-    },
-    onError: (_error, variables) => {
-      setPendingSpatialTransitionStatus(variables.chatId, "needs_review");
-      void queryClient.invalidateQueries({
-        queryKey: spatialContextKeys.detail(variables.chatId),
-      });
     },
   });
 }
