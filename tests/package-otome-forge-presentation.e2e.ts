@@ -4244,6 +4244,18 @@ test("#2458, #2459: a friend's rank story and Wingman, a hangout planned from th
   await page.emulateMedia({ reducedMotion: "no-preference" });
   await expect.poll(() => blurOf(plan.locator('.of-date-place[data-place="aquarium"]'))).not.toBe("none");
   expect(await blurOf(plan.locator('.of-date-place[data-place="story"]'))).toBe("none");
+  // #2814: nor a shadow past their card. It overlapped the next card, so once one card above them had a layer of its
+  // own (the checked "they choose" an invitation from Messages opens with), WebKit layered every one of them.
+  const outerShadows = await plan
+    .locator('.of-date-place[data-place="story"] .of-place-icon')
+    .evaluate((icon) => getComputedStyle(icon).boxShadow.split(/,(?![^(]*\))/u));
+  expect(outerShadows.filter((shadow) => shadow !== "none" && !/\binset\b/u.test(shadow))).toEqual([]);
+  // And a card lifts under the pointer by its top, not a transform: while a transform moved, WebKit layered every card
+  // after it.
+  const lifted = plan.locator('.of-date-place[data-place="aquarium"]');
+  await lifted.hover();
+  await expect.poll(() => lifted.evaluate((card) => getComputedStyle(card).top)).toBe("-2px");
+  expect(await lifted.evaluate((card) => getComputedStyle(card).transform)).toBe("none");
   await page.emulateMedia({ reducedMotion: "reduce" });
   await plan.getByRole("button", { name: "Kaveh", exact: true }).click();
   await plan.getByText("Let Kaveh choose", { exact: true }).click();

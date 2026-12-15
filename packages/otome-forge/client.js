@@ -511,7 +511,7 @@ ${we} .of-date-place {
   position: relative; isolation: isolate; overflow: clip; display: flex; flex-direction: column; gap: 4px;
   min-height: 128px; padding: 12px 12px 12px; border-radius: 20px; cursor: pointer; color: var(--of-text);
   border: 1px solid var(--of-border); box-shadow: inset 0 1px 0 var(--of-highlight);
-  transition: transform 420ms var(--of-ease), box-shadow 420ms var(--of-ease), border-color 420ms var(--of-ease);
+  transition: top 420ms var(--of-ease), box-shadow 420ms var(--of-ease), border-color 420ms var(--of-ease);
 }
 ${we} .of-date-place > .of-mood { z-index: -2; opacity: 0.9; }
 /* Each place glows in its own colour over its scene: blue water, lantern light, a sunset, the stars. */
@@ -530,7 +530,10 @@ ${we} .of-date-place[data-place="seaside"] { --of-place-glow: rgb(255 168 140 / 
 ${we} .of-date-place[data-place="cafe"] { --of-place-glow: rgb(196 150 118 / 0.44); }
 ${we} .of-date-place[data-place="fairground"] { --of-place-glow: rgb(255 120 190 / 0.46); }
 ${we} .of-date-place[data-place="partner-choice"] { --of-place-glow: rgb(230 201 138 / 0.55); }
-${we} .of-date-place:hover { transform: translateY(-2px); box-shadow: 0 12px 26px var(--of-glow-soft); }
+/* The lift moves \`top\`, not \`transform\` (#2814): while a card's transform moved, WebKit gave every card after it a
+   layer of its own, hundreds in a story with many places. On a phone, the card under the finger lifts as a tap opens
+   the list. */
+${we} .of-date-place:hover { top: -2px; box-shadow: 0 12px 26px var(--of-glow-soft); }
 ${we} .of-date-place:has(input:focus-visible) { outline: 2px solid var(--of-focus); outline-offset: 3px; }
 ${we} .of-date-place[data-checked="true"] {
   border-color: ${Q.champagne};
@@ -551,9 +554,12 @@ ${we} .of-place-icon {
   color: var(--of-champagne-text);
 }
 /* A story can have hundreds of places. Their icons skip the glass blur and take its solid surface, because each blur
-   costs WebKit a graphics layer: 400 of them reloaded the page on an iPhone. */
+   costs WebKit a graphics layer: 400 of them reloaded the page on an iPhone. They skip glass's drop shadow too (#2814):
+   it reached past the card into the next one, so once a card above them took a layer of its own (a checked card's glow,
+   as "they choose" is when an invitation opens the plan), WebKit gave every one of them a layer as well. */
 ${we} .of-date-place[data-place="story"] .of-place-icon {
   -webkit-backdrop-filter: none; backdrop-filter: none; background: var(--of-surface-solid);
+  box-shadow: inset 0 1px 0 var(--of-highlight);
 }
 ${we} .of-place-name {
   font-family: var(--of-font-display); font-weight: 600; font-size: 1.12rem; line-height: 1.08; overflow-wrap: anywhere;
