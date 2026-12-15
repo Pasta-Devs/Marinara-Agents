@@ -216,7 +216,7 @@ When a feature is built from a neighboring Engine checkout, use the Engine branc
 
 Feature implementations belong under `packages/<id>/src/`. Hierarchical Maps keeps its Engine-shaped source tree at `packages/hierarchical-maps/src/engine/` and builds from that package-owned tree without copying captured generic Engine dependencies into its build root. Do not move Maps implementation files back into `sources/engine/`.
 
-Hierarchical Maps also owns `packages/hierarchical-maps/engine-boundary.json`. It records the capability API and exact Engine source baseline used for the package manifest. Its private-import inventory must remain empty: the feature builder and catalog validator reject any private Engine import. Update the paired Engine baseline only when the package intentionally depends on a newer public host contract.
+Hierarchical Maps also owns `packages/hierarchical-maps/engine-boundary.json`. It records the capability API and exact Engine source baseline used for the package manifest. Its private-import inventory must remain empty: the feature builder and catalog validator reject any private Engine import. An import of the host client overlay's API client or UI controls (`PUBLIC_HOST_CLIENT_PATHS` in `scripts/client-host-gates.mjs`) is not private: those adapters are the host contract. Update the paired Engine baseline only when the package intentionally depends on a newer public host contract.
 
 ## Validation
 
