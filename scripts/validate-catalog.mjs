@@ -24,7 +24,6 @@ import {
   readCatalogFamily,
 } from "./catalog-lanes.mjs";
 import { buildReleaseNotesDocument, listPackagesWithChangelogs } from "./catalog-release-notes.mjs";
-import { assertHierarchicalMapsPrivateImportBoundary } from "./hierarchical-maps-boundary.mjs";
 import { INCOMPLETE_PACKAGE_IDS, STAGING_ONLY_PACKAGE_IDS } from "./catalog-incomplete.mjs";
 import { assertPackagePrivateImportBoundary } from "./package-engine-boundary.mjs";
 import {
@@ -229,7 +228,13 @@ const packagesWithChangelogs = await listPackagesWithChangelogs(repoRoot);
 console.log(
   `Release notes: ${packagesWithChangelogs.length}/${publishedCatalog.packages.length} published packages ship a CHANGELOG.md.`,
 );
-const hierarchicalMapsBoundary = await assertHierarchicalMapsPrivateImportBoundary();
+const hierarchicalMapsBoundary = await assertPackagePrivateImportBoundary({
+  sourceRoot: join(repoRoot, "packages/hierarchical-maps/src/engine"),
+  boundaryPath: join(repoRoot, "packages/hierarchical-maps/engine-boundary.json"),
+  displayName: "Hierarchical Maps",
+  capabilityApi: { major: 1, minor: 380 },
+  requireEmptyInventory: true,
+});
 
 const hierarchicalMapsOwnedSourcePaths = [
   "packages/server/src/routes/spatial-context.routes.ts",

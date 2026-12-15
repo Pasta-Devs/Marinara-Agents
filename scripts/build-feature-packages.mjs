@@ -11,7 +11,6 @@ import { latestEcmaVersion, parse } from "espree";
 import { catalogArtworkUrl } from "./catalog-artwork.mjs";
 import { createDeterministicZip } from "./deterministic-zip.mjs";
 import { readCatalogFamily, writeCatalogFamily } from "./catalog-lanes.mjs";
-import { assertHierarchicalMapsPrivateImportBoundary } from "./hierarchical-maps-boundary.mjs";
 import { assertPackagePrivateImportBoundary } from "./package-engine-boundary.mjs";
 import { withPackageActivationGuidance } from "./catalog-package-guidance.mjs";
 import { writeEnglishPackageLocale } from "./package-locales.mjs";
@@ -92,6 +91,8 @@ const PACKAGE_BUILT_AGAINST = Object.freeze({
 // Capability API 1.390 lets the Engine draw the agent page header (agentDetail.header: "engine"); 1.820 adds the
 // chat-activity slot, so an Engine without it refuses the manifest instead of dropping the Agent activity card.
 const LONG_TERM_MEMORY_CAPABILITY_API = Object.freeze({ major: 1, minor: 820 });
+// The host resolves the chat's World Maps reference lorebook through its normal triggers (#1603).
+const HIERARCHICAL_MAPS_CAPABILITY_API = Object.freeze({ major: 1, minor: 380 });
 // Capability API 1.819 gives packages characters on api.runtime.resources and the `character-write` permission
 // (Pasta-Devs/Marinara-Engine#9043), so Calls, Noodle and Slurp stop bundling the Engine's characters storage
 // (Pasta-Devs/Marinara-Agents#2242). Built against the Engine commit that added it.
@@ -1001,7 +1002,13 @@ for (const feature of selectedFeatures.filter((entry) => entry.id === "slurp2"))
   }
 }
 const hierarchicalMapsBoundary = selectedFeatures.some((feature) => feature.id === "hierarchical-maps")
-  ? await assertHierarchicalMapsPrivateImportBoundary()
+  ? await assertPackagePrivateImportBoundary({
+      sourceRoot: hierarchicalMapsSourceRoot,
+      boundaryPath: join(packagesDir, "hierarchical-maps/engine-boundary.json"),
+      displayName: "Hierarchical Maps",
+      capabilityApi: HIERARCHICAL_MAPS_CAPABILITY_API,
+      requireEmptyInventory: true,
+    })
   : null;
 const longTermMemoryBoundary = selectedFeatures.some((feature) => feature.id === "long-term-memory")
   ? await assertPackagePrivateImportBoundary({
