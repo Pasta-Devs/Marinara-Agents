@@ -1,6 +1,6 @@
 # Long-Term Memory changelog
 
-## Unreleased
+## 1.6.28 — 2026-12-15
 
 - After a failed reload following Tidy sections, a story date, Availability or rename save that began before the tidy no longer lifts the "reload failed" block, and the "reload failed" notice now goes away when the block lifts, even after you change the interface language.
 
