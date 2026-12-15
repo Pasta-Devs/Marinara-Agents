@@ -1,4 +1,4 @@
-// ── Inspector: the round trip, exactly as it happened ───────────────────────
+// Inspector: the round trip, exactly as it happened
 //
 // When an extraction reads a turn wrong, "it got it wrong" is not actionable. What is
 // actionable is the prompt the model was given, the prose it read, and the characters

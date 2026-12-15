@@ -1,4 +1,4 @@
-// ── Overlay views: Prompt, Doctor, Help ──────────────────────────────────────
+// Overlay views: Prompt, Doctor, Help
 // The extension's model-management view does not come across — in Marinara the
 // extraction runs server-side through the operator's own connection, so there is no
 // engine to download or probe here. What replaces it is prompt management, which is
@@ -73,7 +73,7 @@ BH.views = {
     return view;
   },
 
-  // ── Prompt ────────────────────────────────────────────────────────────────
+  // Prompt
   /** Which template this chat has selected, or null for the agent's default. */
   selectedTemplate(props) {
     const map = props?.metadata?.agentPromptTemplateIds;
@@ -445,7 +445,7 @@ BH.views = {
     );
   },
 
-  // ── Doctor ────────────────────────────────────────────────────────────────
+  // Doctor
   /**
    * Health checks, in the reference extension's sense: is this set up correctly?
    *
@@ -781,7 +781,7 @@ BH.views = {
     });
   },
 
-  // ── Characters ────────────────────────────────────────────────────────────
+  // Characters
   /**
    * Who the panel shows, and in what order.
    *
@@ -949,7 +949,7 @@ BH.views = {
     this.open("Characters", `<p class="bh-view-lead">Reading the roster…</p>`, (body) => render(body));
   },
 
-  // ── Inspector ─────────────────────────────────────────────────────────────
+  // Inspector
   /**
    * The most recent round trip, captured on demand.
    *
@@ -1002,7 +1002,7 @@ BH.views = {
     );
   },
 
-  // ── Help ──────────────────────────────────────────────────────────────────
+  // Help
   helpView() {
     this.open(
       "Help",

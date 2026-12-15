@@ -1,4 +1,4 @@
-// ── State helpers used by the renderer ───────────────────────────────────────
+// State helpers used by the renderer
 // Ported from the Beholder extension's state module, reduced to the two helpers
 // the paper doll actually calls. The extension's module also carries the delta
 // merge engine (applyDelta, lock handling, alias resolution); none of it belongs
@@ -9,8 +9,8 @@
 /**
  * Canonical garment identity: fold a plural surface onto its singular ("boots" →
  * "boot") so the seed's "boot" and the model's "boots" are ONE identity instead of
- * two that stack forever (GROUND 3a). Table is generated offline from the coverage
- * map (datagen scripts/dump_garment_canon.py) and vendored in garment_data.js.
+ * two that stack forever. Table is generated offline from the coverage map (datagen
+ * scripts/dump_garment_canon.py) and vendored in 10-garment-data.js.
  */
 function canonicalGarment(item) {
   if (typeof item !== "string") return "";
@@ -18,17 +18,12 @@ function canonicalGarment(item) {
   return GARMENT_CANON[n] ?? n;
 }
 
-/**
- * v2 output wrapper: `{"changed": bool, "delta": <obj>}`. Returns the inner delta
- * (or `{}` for changed=false). Pass-through if not a v2 wrapper.
- */
-
-// ── D30: anatomical dependency cascade ──
+// Anatomical dependency cascade
 // A missing limb implies its dependents are also missing: shoulder → arm → hand,
 // leg → foot, hind_leg → hind_foot. Limbs ONLY — a missing face does NOT imply
 // missing eyes (deliberately excluded). This is a DERIVED overlay applied where
 // state is consumed (display + prompt injection), never persisted — so restoring
-// the limb restores the dependents automatically. Mirrors the datagen D30 axis.
+// the limb restores the dependents automatically. Mirrors the same rule in datagen.
 const MISSING_DEPENDENTS = {
   left_shoulder: ["left_arm"],
   right_shoulder: ["right_arm"],
@@ -39,12 +34,6 @@ const MISSING_DEPENDENTS = {
   hind_left_leg: ["hind_left_foot"],
   hind_right_leg: ["hind_right_foot"],
 };
-
-/**
- * Return a shallow-cloned `body` with dependent slots marked `missing: true` when
- * their parent limb is missing, applied transitively (shoulder → arm → hand). The
- * input is not mutated. Pass a character's `body` object.
- */
 
 /**
  * Return a shallow-cloned `body` with dependent slots marked `missing: true` when
@@ -68,11 +57,3 @@ function withDependentMissing(body) {
   }
   return out;
 }
-
-/**
- * Apply a single character's delta into a single character's state. Recurses
- * through `body.<slot>.<field>` and handles the "clear sentinel" cases for
- * `worn`, `wounds`, `holding`.
- *
- * Mutates `state` in place and also returns it for convenience.
- */

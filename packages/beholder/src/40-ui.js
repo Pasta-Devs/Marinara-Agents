@@ -1,4 +1,4 @@
-// ── Shared interface bits ────────────────────────────────────────────────────
+// Shared interface bits
 // Toast, escaping, and the form controls the slot editor is built from. Markup and
 // class names are the extension's, so style.css dresses them without changes.
 

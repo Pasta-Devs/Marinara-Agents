@@ -1,4 +1,4 @@
-// ── Building state from the chat ────────────────────────────────────────────
+// Building state from the chat
 //
 // The panel can only show what the extractor has been run over. Turn Beholder on
 // halfway through a chat and the doll is empty until the next message, which reads as
@@ -79,7 +79,7 @@ BH.backfill = {
     if (!res.ok) throw new Error(`could not clear the existing state (${res.status})`);
   },
 
-  // ── progress strip ────────────────────────────────────────────────────────
+  // progress strip
   status() {
     return BH.dock.panel?.querySelector(".beholder-backfill-status") ?? null;
   },
@@ -112,7 +112,7 @@ BH.backfill = {
     status.hidden = true;
   },
 
-  // ── modes ─────────────────────────────────────────────────────────────────
+  // modes
   /**
    * @param mode "turn" re-runs the latest message, "build" walks what has not been
    *   processed yet, "rebuild" clears the state and walks everything.
@@ -181,7 +181,7 @@ BH.backfill = {
     }
   },
 
-  // ── the "more build options" menu ─────────────────────────────────────────
+  // the "more build options" menu
   closeMenu() {
     document.querySelector(".beholder-bf-menu")?.remove();
     BH.dock.panel?.querySelector(".beholder-backfill-group")?.classList.remove("bh-menu-open");

@@ -1,4 +1,4 @@
-// ── Telling Beholder something directly ─────────────────────────────────────
+// Telling Beholder something directly
 //
 // Everything else here waits for the story to say it. Sometimes you just want to state
 // a fact — the sword broke, she is barefoot now — without writing a paragraph to carry

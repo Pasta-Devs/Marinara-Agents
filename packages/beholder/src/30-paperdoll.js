@@ -21,14 +21,14 @@
  * state→class logic is family-agnostic.
  */
 
-// 3-state damage scale (SCHEMA.md / shared/schema_axes.py D22, 2026-06-17:
-// cracked dropped). pristine → damaged → broken on a green→amber→red ramp.
+// 3-state damage scale (the schema dropped 'cracked'). pristine → damaged → broken on
+// a green→amber→red ramp.
 const DAMAGE_TIER = {
   pristine: { class: "bh-tier-0", label: "pristine", tier: 0 },
   damaged: { class: "bh-tier-2", label: "damaged", tier: 2 },
   broken: { class: "bh-tier-4", label: "broken", tier: 4 },
-  // Legacy coercion: pre-D22 saved chats may carry 'cracked'; map it onto the
-  // nearest current tier (renders as 'damaged') so old state still displays.
+  // Legacy coercion: chats saved before 'cracked' was dropped may carry it; map it onto
+  // the nearest current tier (renders as 'damaged') so old state still displays.
   cracked: { class: "bh-tier-2", label: "damaged", tier: 2 },
 };
 
@@ -223,7 +223,7 @@ const FAMILY_ALWAYS_SLOTS = {
   // humanoid doesn't auto-add — tail (rare for humans) appears only when populated
 };
 
-// ─── Panel layout ───────────────────────────────────────────────────────────
+// Panel layout
 // One of three densities, driven by a single in-panel switch:
 //   'paired'  → silhouette + L/R aligned rows, ghost-fill coupling (default)
 //   'columns' → silhouette + packed two-column layout (paired off)
@@ -304,7 +304,7 @@ function layoutSwitchHtml() {
     </div>`;
 }
 
-// ─── Species → silhouette family ──────────────────────────────────────────
+// Species → silhouette family
 // Four families. Unmapped species fall back to humanoid (never errors) and
 // get a small "humanoid silhouette" tag so the user knows the model emitted
 // something unmapped. The MODEL still emits the full schema; we just pick
@@ -422,7 +422,7 @@ function damageMeta(d) {
  * Dot-on-anatomy was less legible at small panel sizes.
  */
 function computeSlotStates(state) {
-  // D30: a missing limb's dependents (hand, foot) render missing too — derived,
+  // A missing limb's dependents (hand, foot) render missing too — derived,
   // not stored, so it reverses cleanly if the limb is ever restored.
   const body = withDependentMissing(state.body || {});
   const out = {};
@@ -512,7 +512,7 @@ function partTitle(slotKey, slotState, family) {
   return bits.join(" · ");
 }
 
-// ─── Silhouette geometry ────────────────────────────────────────────────────
+// Silhouette geometry
 // One neutral, anatomically-generic mannequin. All characters render with the
 // same form; the only thing that varies is the lower body, swapped per family.
 //
@@ -553,7 +553,7 @@ const PELVIS_SERPENT =
 const PELVIS_CENTAUR =
   "M 48.5 152 C 47 165, 44 180, 40 196 C 50 191, 60 189, 70 189 C 80 189, 90 191, 100 196 C 96 180, 93 165, 91.5 152 Z";
 
-// ─── Lower bodies per family ────────────────────────────────────────────────
+// Lower bodies per family
 
 // Humanoid leg: thigh → knee pinch (~y300) → calf → ankle (~y380).
 const LEG_HUM_L =
@@ -617,7 +617,7 @@ function hoofPath(cx) {
 // Horse tail: thick hair rope from the top of the rump, slight sway + taper.
 const TAIL_HORSE = "M 64 203 C 58 240, 56 290, 62 330 C 65 346, 76 348, 80 336 C 86 296, 84 240, 78 205 Z";
 
-// ─── Mirror + small helpers ────────────────────────────────────────────────
+// Mirror + small helpers
 
 /** Mirror an SVG path's x coordinates around the centerline (x' = 140 − x). */
 function mirrorPath(d) {
@@ -856,7 +856,7 @@ function lowerBodyParts(perSlot, family, part, title, view) {
   ].join("");
 }
 
-// Hand-marker anchor points for held items (✦), matched to the v2 mitten hands.
+// Hand-marker anchor points for held items (✦), matched to the mitten hands.
 const HAND_POSITIONS = {
   left_hand: { x: 27, y: 205 },
   right_hand: { x: 113, y: 205 },
@@ -1290,7 +1290,7 @@ function renderCharacterDoll(name, state, view, opts = {}) {
   // Wounds are now first-class rows (kind='wound') rendered alongside worn
   // and holding rows — no separate <details> list at the bottom.
 
-  // ── Digest (compact list) ──────────────────────────────────────────
+  // Digest (compact list)
   // Alternative DOM rendered alongside the doll grid. CSS swaps which one
   // shows: in List layout, or auto below 360px width, the digest replaces
   // the doll. The digest reorders information by IMPORTANCE (wounds first →

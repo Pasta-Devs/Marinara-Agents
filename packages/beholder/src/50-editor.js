@@ -1,4 +1,4 @@
-// ── Slot editor + locks ──────────────────────────────────────────────────────
+// Slot editor + locks
 // Clicking a slot card opens the extension's editor over it. Apply writes the
 // change back to the agent run that holds the chat's physical state, so the edit
 // is not merely cosmetic: the next turn's prompt is built from that same record,
@@ -220,7 +220,7 @@ BH.editor = {
   },
 };
 
-// ── Locks ────────────────────────────────────────────────────────────────────
+// Locks
 // Per chat, per character+slot. A lock is a promise that the slot keeps the value
 // the operator set, so it has to be enforced rather than merely drawn: the extractor
 // does not read locks, and would happily overwrite a locked slot on the next turn.

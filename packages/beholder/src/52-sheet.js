@@ -1,4 +1,4 @@
-// ── The slot sheet: pick a slot, then edit it ───────────────────────────────
+// The slot sheet: pick a slot, then edit it
 //
 // Tapping a card works on a mouse. On a phone the cards are small, and — more to the
 // point — a slot with nothing in it may not be drawn at all, so there is no card to
