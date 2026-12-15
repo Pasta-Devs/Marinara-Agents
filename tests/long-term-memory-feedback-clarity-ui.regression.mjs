@@ -412,11 +412,17 @@ assert.match(detail, /pendingDraftCount=\{pendingDrafts\.data\?\.drafts \?\? pen
 assert.match(vault, /placeLabel=\{tidyPlaceLabel\}/u);
 // A save is blocked when the open memory could not be reloaded after Tidy sections.
 assert.match(vault, /staleSectionsSession\.current === editorSession\.current/u);
-// Unsaved edits keep the old sections, so a reload while the editor is dirty must not lift that block.
+// Unsaved edits keep the old sections, so only a clean editor taking a full copy lifts that block: after a reload
+// (Tidy, archive, restore), an Availability save, a story-date save, and a section rename.
 assert.match(
   vault,
-  /if \(!editorWasDirty && staleSectionsSession\.current === session\) staleSectionsSession\.current = null;/u,
+  /function releaseStaleSections\(\) \{\s*if \(staleSectionsSession\.current !== editorSession\.current\) return;\s*staleSectionsSession\.current = null;[^}]*setError\(\(current\) => \(current === reloadFailed \? "" : current\)\);/u,
 );
+assert.equal(vault.match(/releaseStaleSections\(\);/gu)?.length, 4);
+// Each release site keeps its dirty-draft guard, so unsaved edits never lift the block.
+assert.equal(vault.match(/if \(!editorWasDirty\) releaseStaleSections\(\);/gu)?.length, 2);
+assert.match(vault, /if \(!editorWasDirty && session === editorSession\.current\) releaseStaleSections\(\);/u);
+assert.match(vault, /fingerprint\(draftRef\.current\) === submittedFingerprint\)\s*releaseStaleSections\(\);/u);
 assert.doesNotMatch(
   vault,
   /\n\s*if \(staleSectionsSession\.current === session\) staleSectionsSession\.current = null;/u,

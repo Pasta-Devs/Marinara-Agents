@@ -12,6 +12,7 @@ import {
   LTM_CHARACTER_SECTION_KEYS,
   standardLtmCharacterSectionKey,
 } from "../../../../../shared/src/features/agents/long-term-memory/constants.js";
+import { ltmConflictMatchesSection } from "../../../../../shared/src/features/agents/long-term-memory/utils.js";
 import { stableJsonHash } from "../recall/chunking.js";
 import { logger, type PackageLanguageModel } from "../package-runtime.js";
 import { LongTermMemoryDraftStore } from "../drafts/draft-store.js";
@@ -82,6 +83,23 @@ async function tidyableNote(storage: LongTermMemoryStorage, noteId: string) {
 }
 
 const normalized = (text: string) => text.replace(/\s+/g, " ").trim().toLowerCase();
+/** A statement's identity: spacing, case, a list bullet and closing punctuation do not make a different statement. */
+const statementKey = (text: string) =>
+  normalized(text)
+    .replace(/^[-*•]\s*/u, "")
+    .replace(/[.!?;,]+$/u, "");
+/** Each complete statement of some texts: the whole text, every line, and every sentence, also one wrapped across lines. */
+const statementsOf = (texts: string[]) =>
+  new Set(
+    texts
+      .flatMap((text) => [
+        text,
+        ...text.replace(/\s+/g, " ").split(/(?<=[.!?])\s+/u),
+        ...text.split(/\r?\n/).flatMap((line) => [line, ...line.split(/(?<=[.!?])\s+/u)]),
+      ])
+      .map(statementKey)
+      .filter(Boolean),
+  );
 /** Same text apart from line breaks and spacing: stored sections join pieces with blank lines, the model with one. */
 export const sameSectionText = (a: string, b: string) =>
   a.replace(/\s+/g, " ").trim() === b.replace(/\s+/g, " ").trim();
@@ -118,15 +136,13 @@ function parseRewrite(content: string, note: LtmNote) {
   }
   if (!Object.keys(after).length) return null;
   const contradictions: LtmSectionTidyContradiction[] = [];
-  const original = Object.values(note.sections)
-    .map((section) => normalized(section.text))
-    .join("\n");
+  const original = statementsOf(Object.values(note.sections).map((section) => section.text));
   for (const raw of reply.data.contradictions ?? []) {
     const parsed = contradictionSchema.safeParse(raw);
     if (!parsed.success) continue;
-    const rewritten = Object.values(after).map(normalized).join("\n");
-    const held = (statement: string) =>
-      rewritten.includes(normalized(statement)) || original.includes(normalized(statement));
+    // Whole statements, not substrings: "Wren is a pilot" is not kept by "Wren is a pilot's assistant".
+    const rewritten = statementsOf(Object.values(after));
+    const held = (statement: string) => rewritten.has(statementKey(statement)) || original.has(statementKey(statement));
     const kept = [...new Set(parsed.data.statements.map((value) => value.trim()).filter(Boolean))]
       .filter(held)
       .slice(0, 10);
@@ -136,7 +152,7 @@ function parseRewrite(content: string, note: LtmNote) {
       : undefined;
     const sectionKey = named && Object.hasOwn(after, named) ? named : undefined;
     // The whole statement goes back into the text; only the contradiction list shows a shortened copy.
-    for (const statement of kept) if (!rewritten.includes(normalized(statement))) add(sectionKey ?? "facts", statement);
+    for (const statement of kept) if (!rewritten.has(statementKey(statement))) add(sectionKey ?? "facts", statement);
     const statements = kept.map((value) => value.slice(0, 1_000));
     contradictions.push({ ...(sectionKey ? { sectionKey } : {}), statements });
     if (contradictions.length >= 50) break;
@@ -202,13 +218,23 @@ export async function previewLtmSectionTidy(options: {
     responseChars: content.length,
     contradictions: rewrite?.contradictions.length ?? 0,
   };
-  if (!rewrite) {
+  // The whole response is checked before it counts as ok: a rewrite can pass parseRewrite and still break a limit.
+  const response = rewrite
+    ? ltmSectionTidyPreviewResponseSchema.safeParse({
+        noteId: note.id,
+        revision: sectionTidyRevision(note),
+        before,
+        after: rewrite.after,
+        contradictions: rewrite.contradictions,
+      })
+    : null;
+  if (!response?.success) {
     await recordLtmDebugEvent({
       ...debug,
       status: "warning",
       durationMs: Date.now() - started,
       counts,
-      message: "Tidy sections reply was not usable JSON.",
+      message: rewrite ? "Tidy sections reply broke the preview limits." : "Tidy sections reply was not usable JSON.",
     });
     throw new LtmServiceError(
       "The model could not tidy this memory; try again or pick another extraction model",
@@ -217,13 +243,7 @@ export async function previewLtmSectionTidy(options: {
     );
   }
   await recordLtmDebugEvent({ ...debug, status: "ok", durationMs: Date.now() - started, counts });
-  return ltmSectionTidyPreviewResponseSchema.parse({
-    noteId: note.id,
-    revision: sectionTidyRevision(note),
-    before,
-    after: rewrite.after,
-    contradictions: rewrite.contradictions,
-  });
+  return response.data;
 }
 
 /**
@@ -252,6 +272,20 @@ export async function applyLtmSectionTidy(options: {
         "ltm_section_tidy_changed",
       );
     const kept = Object.keys(options.sections);
+    // A pending conflict is settled in a section that names its field. Removing the last such section would leave the
+    // conflict with no control in the Vault while Save still refuses the memory for it.
+    const strandsConflict = (note.conflicts ?? []).some(
+      (conflict) =>
+        conflict.resolution === "pending" &&
+        Object.keys(note.sections).some((key) => ltmConflictMatchesSection(conflict.field, key)) &&
+        !kept.some((key) => ltmConflictMatchesSection(conflict.field, key)),
+    );
+    if (strandsConflict)
+      throw new LtmServiceError(
+        "A conflict on this memory still needs a decision in a section the rewrite removes; settle it, then preview again",
+        409,
+        "ltm_section_tidy_pending_conflict",
+      );
     const removedSectionKeys = Object.keys(note.sections).filter((key) => !Object.hasOwn(options.sections, key));
     const removed = new Set(removedSectionKeys);
     // Own keys only: a section named like `constructor` must not read Object.prototype.
@@ -294,6 +328,8 @@ export async function applyLtmSectionTidy(options: {
         ]);
         let held = false;
         for (const hostKey of contribution.owner === "source" ? kept : []) {
+          // A section that replaces its text (items, progression) shows one piece's value, so a copy would take it over.
+          if (!isAdditiveLtmSection(note, hostKey)) continue;
           const host = hosts.get(hostKey) ?? note.sections[hostKey]!;
           const shown = new Set(sectionLines(host.text).map(lineKey));
           const text = sectionLines(contribution.text)
@@ -307,12 +343,19 @@ export async function applyLtmSectionTidy(options: {
             isAdditiveLtmSection(note, hostKey),
           )!;
           if (!sameSectionText(rendered.text, host.text)) continue;
+          // Deduplicating the contributions can cap their evidence and drop a marker; then the section records it instead.
+          const recorded = absorbedPieces({ sections: { [hostKey]: rendered } });
+          if (!markers.every((marker) => recorded.has(marker))) continue;
           hosts.set(hostKey, { ...rendered, text: host.text });
           held = true;
         }
         if (!held) unheld.push(...markers);
       }
-    const unplaced = uniqueStrings(unheld);
+    // A marker a kept section already records needs no new slot, so it does not count against the remaining room.
+    const recordedKept = new Set(
+      kept.flatMap((key) => (existing(key) ? [...absorbedPieces({ sections: { [key]: existing(key)! } })] : [])),
+    );
+    const unplaced = uniqueStrings(unheld).filter((marker) => !recordedKept.has(marker));
     let placed = changed.length * MAX_EVIDENCE;
     for (const key of changed.length ? [] : kept) {
       if (placed >= unplaced.length) break;
@@ -343,6 +386,13 @@ export async function applyLtmSectionTidy(options: {
                   (mutation.kind === "append_section" || mutation.kind === "update_section") &&
                   mutation.noteId === note.id &&
                   removed.has(mutation.sectionKey),
+              ) ||
+              // A pending create that merges into this memory adds every section it carries.
+              draft.mutations.some(
+                (mutation) =>
+                  mutation.kind === "create_note" &&
+                  mutation.note.id === note.id &&
+                  Object.keys(mutation.note.sections).some((key) => removed.has(key)),
               ),
           )
         : false;

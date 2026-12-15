@@ -274,7 +274,9 @@ changed become hand-edited. Deleting the chat pieces it came from no longer remo
 details, and a piece it absorbed is not added again unless that piece's text changes. Sections left as they were,
 including every kept section after a removal-only tidy, keep their chat pieces and keep updating from them. A
 removal-only tidy also keeps a removed section's piece behind the lines a kept section already shows, so a fact both
-pieces stated stays when the kept section's own piece changes; the removal and that record are one write.
+pieces stated stays when the kept section's own piece changes; the removal and that record are one write. Items and
+progression hold only the current value, so they do not keep those lines: the removed piece is recorded as absorbed
+and the section follows its own piece. A cleanup that has no room left to record a removed piece refuses.
 The workbench distinguishes read-only
 source notes from editable memories and keeps validation, evidence, freshness,
 confidence, subjects, links, keywords, and availability visible as applicable.

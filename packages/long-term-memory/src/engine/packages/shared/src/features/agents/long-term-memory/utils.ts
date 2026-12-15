@@ -77,3 +77,18 @@ export function mergeLtmSection(
     [...(existing?.evidence ?? []), ...(incoming.evidence ?? [])],
   );
 }
+
+/**
+ * Whether a conflict's field names this section; the Vault, the review and Tidy sections share the match. The key must
+ * stand as a whole word of the field ("facts", "sections.facts.text"), so a conflict on "facts" does not also name a
+ * "fact" section.
+ */
+export function ltmConflictMatchesSection(field: string, sectionKey: string) {
+  if (!sectionKey) return false;
+  const isWordCharacter = (character: string | undefined) =>
+    character !== undefined && /[\p{L}\p{N}_]/u.test(character);
+  for (let from = field.indexOf(sectionKey); from !== -1; from = field.indexOf(sectionKey, from + 1)) {
+    if (!isWordCharacter(field[from - 1]) && !isWordCharacter(field[from + sectionKey.length])) return true;
+  }
+  return false;
+}
