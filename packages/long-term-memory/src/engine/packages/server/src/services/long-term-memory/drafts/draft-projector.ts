@@ -29,6 +29,8 @@ import { subjectsEqual } from "../identity/subject-equality.js";
 import { LtmServiceError } from "../service-error.js";
 import { logger } from "../package-runtime.js";
 import {
+  absorbsSource,
+  isAbsorbedEvidence,
   renderSectionContributions,
   sectionContributions,
   sourceContribution,
@@ -237,15 +239,17 @@ function projectMutation(
     if (!current) return incoming;
     assertCompatibleCreate(current, incoming);
     const mergedSections = { ...current.sections };
-    for (const [key, section] of Object.entries(incoming.sections))
-      mergedSections[key] = mergeSection(
-        current.sections[key],
-        section,
-        isAdditiveLtmSection(current, key),
-        mutation.confidence,
-        timestamp,
-        context.source,
-      );
+    // A piece a "Tidy sections" rewrite absorbed adds nothing on an unchanged re-read: its facts are already in the text.
+    if (!absorbsSource(current, context.source))
+      for (const [key, section] of Object.entries(incoming.sections))
+        mergedSections[key] = mergeSection(
+          current.sections[key],
+          section,
+          isAdditiveLtmSection(current, key),
+          mutation.confidence,
+          timestamp,
+          context.source,
+        );
     const currentKeywordIntent = normalizeLtmKeywordIntent(current);
     const incomingKeywordIntent = normalizeLtmKeywordIntent(incoming);
     const manualKeywords = uniqueLtmKeywords([
@@ -292,6 +296,11 @@ function projectMutation(
       `Long-term memory draft cannot mutate ${current.id} because it belongs to another scope.`,
       "scope_mismatch",
     );
+  if (
+    (mutation.kind === "append_section" || mutation.kind === "update_section") &&
+    absorbsSource(current, context.source)
+  )
+    return current;
   if (mutation.kind === "append_section") {
     const section: LtmSection = {
       text: mutation.text,
@@ -442,8 +451,19 @@ function mergeSection(
         ]),
       }
     : incoming;
+  // A section a removal-only tidy left linked to this piece keeps the pieces it absorbed when the piece is read again.
+  const absorbed = existingContributions.flatMap((item) =>
+    item.owner === "source" && item.sourceNoteId === source.sourceNoteId
+      ? (item.evidence ?? []).filter(isAbsorbedEvidence)
+      : [],
+  );
   const contribution = sourceContribution(
-    { ...sourceSection, confidence: Math.max(sourceSection.confidence ?? 0, confidence), updatedAt: timestamp },
+    {
+      ...sourceSection,
+      ...(absorbed.length ? { evidence: uniqueStrings([...absorbed, ...(sourceSection.evidence ?? [])]) } : {}),
+      confidence: Math.max(sourceSection.confidence ?? 0, confidence),
+      updatedAt: timestamp,
+    },
     source,
   );
   const contributions = [
@@ -529,7 +549,9 @@ function changesForMutation(before: LtmNote | null, after: LtmNote, mutation: Lt
 }
 
 function sectionChange(before: LtmNote | null, after: LtmNote, key: string): LtmProjectedChange[] {
-  return textChange("section", before?.sections[key]?.text, after.sections[key]!.text, key);
+  // A section can still be missing after a mutation that skipped an absorbed piece (see absorbsSource).
+  const text = after.sections[key]?.text;
+  return text === undefined ? [] : textChange("section", before?.sections[key]?.text, text, key);
 }
 function textChange(
   kind: LtmProjectedChange["kind"],

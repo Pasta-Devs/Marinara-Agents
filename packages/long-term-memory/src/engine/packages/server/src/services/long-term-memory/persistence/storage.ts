@@ -490,8 +490,6 @@ export class LongTermMemoryStorage {
       const removed = new Set(removedSectionKeys.map((key) => ltmSectionKeySchema.parse(key)));
       if ([...removed].some((key) => !Object.hasOwn(current.sections, key)))
         throw new LtmServiceError("Long-term memory section not found.", 404, "ltm_section_not_found");
-      if (Object.keys(current.sections).length - removed.size < 1)
-        throw new LtmServiceError("A memory must keep at least one detail.", 400, "ltm_last_section");
       if (notePatch.sections && !Object.keys(notePatch.sections).length) assertWritableSections(notePatch.sections);
       const sectionInput =
         notePatch.sections !== undefined
@@ -501,6 +499,9 @@ export class LongTermMemoryStorage {
           : removed.size
             ? Object.fromEntries(Object.entries(current.sections).filter(([key]) => !removed.has(key)))
             : undefined;
+      // Checked on the final map, so a patch that replaces every old section with new ones is allowed.
+      if (sectionInput && !Object.keys(sectionInput).length)
+        throw new LtmServiceError("A memory must keep at least one detail.", 400, "ltm_last_section");
       const sections = sectionInput
         ? current.type === "source"
           ? sectionInput

@@ -4,6 +4,7 @@ import type {
   LtmInteropPreviewResponse,
   LtmLastInjectionResponse,
   LtmLorebookPreviewResponse,
+  LtmScope,
   LtmSourceDerivedMemoriesResponse,
   LtmSourceDetailsRequest,
   LtmSourceDetailsResponse,
@@ -25,6 +26,8 @@ export type LtmChatMemoriesResponse = {
   readFrom?: LtmChatReadFrom;
   /** This chat's own choice, null when it follows the global default; absent on a server older than the global default. */
   readFromOverride?: LtmChatReadFrom | null;
+  /** Where background import saves this chat's new memories; null when they stay in this chat. Absent on an older server. */
+  destinationScope?: LtmScope | null;
   /** A background read of this chat's messages is running. */
   reading?: boolean;
   /** The latest messages an import hid in this chat: 1-based first and last position, and when. */

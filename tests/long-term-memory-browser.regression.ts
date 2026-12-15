@@ -579,7 +579,8 @@ async function main() {
       let linksScopeReply: { status: number; body: unknown } = { status: 200, body: {} };
       let peopleScopeReply: { status: number; body: unknown } = { status: 200, body: {} };
       let holdTidyPreview: Promise<void> | null = null;
-      const tidyApplyBodies: Array<{ noteIds: string[] }> = [];
+      const tidyApplyBodies: Array<{ noteIds: string[]; scope?: unknown }> = [];
+      const tidyScopeQueries: string[] = [];
       // Link older relationships: the same, for its own two routes.
       let linksPreviewReply: { status: number; body: unknown } = { status: 200, body: {} };
       let linksPreviewRequests = 0;
@@ -744,8 +745,10 @@ async function main() {
         }
         if (request.method === "GET" && url.pathname.endsWith("/integrity"))
           return send(200, { health: "healthy", ok: true, noteCount: 3, issues: [] });
-        if (request.method === "GET" && url.pathname.endsWith("/tidy/scope"))
+        if (request.method === "GET" && url.pathname.endsWith("/tidy/scope")) {
+          tidyScopeQueries.push(url.searchParams.get("scope") ?? "");
           return send(tidyScopeReply.status, tidyScopeReply.body);
+        }
         if (request.method === "GET" && url.pathname.endsWith("/links/scope"))
           return send(linksScopeReply.status, linksScopeReply.body);
         if (request.method === "GET" && url.pathname.endsWith("/people/scope"))
@@ -761,7 +764,10 @@ async function main() {
         if (request.method === "POST" && url.pathname.endsWith("/tidy/apply")) {
           const chunks: Buffer[] = [];
           for await (const chunk of request) chunks.push(Buffer.from(chunk));
-          const body = JSON.parse(Buffer.concat(chunks).toString("utf8") || "{}") as { noteIds: string[] };
+          const body = JSON.parse(Buffer.concat(chunks).toString("utf8") || "{}") as {
+            noteIds: string[];
+            scope?: unknown;
+          };
           tidyApplyBodies.push(body);
           return send(200, { archived: body.noteIds, skipped: [], rebuild: null });
         }
@@ -6485,6 +6491,145 @@ async function main() {
         );
         await phonePage.close();
       }
+      // #2733: "Tidy sections" on a character memory. Start sends the memory, the dialog shows each section before
+      // and after with the contradictions, nothing is written before Apply, and Apply sends the preview's revision and
+      // rewrite, then reloads the memory. A world memory has no such button.
+      {
+        const stamp = "2026-12-14T00:00:00.000Z";
+        const tidyNote = (id: string, title: string, type: string, sections: Record<string, string>) => ({
+          id,
+          title,
+          type,
+          status: "active",
+          modes: ["roleplay"],
+          scope: {},
+          tags: [],
+          keywords: [],
+          links: [],
+          sections: Object.fromEntries(
+            Object.entries(sections).map(([key, text]) => [key, { text, importance: "major", updatedAt: stamp }]),
+          ),
+          createdAt: stamp,
+          updatedAt: stamp,
+          version: 1,
+        });
+        let mira = tidyNote("char_tidy_mira", "Mira Tidy", "character", {
+          traits: "Mira is brave.",
+          facts: "Mira is brave. Mira has blue eyes. Mira is timid.",
+        });
+        const world = tidyNote("world_tidy_harbour", "Tidy harbour", "world", { facts: "The harbour is quiet." });
+        const preview = {
+          noteId: mira.id,
+          revision: "a".repeat(64),
+          before: { traits: "Mira is brave.", facts: "Mira is brave. Mira has blue eyes. Mira is timid." },
+          after: { traits: "Mira is brave.\nMira is timid.", appearance: "Mira has blue eyes." },
+          contradictions: [{ sectionKey: "traits", statements: ["Mira is brave.", "Mira is timid."] }],
+        };
+        const applyBodies: unknown[] = [];
+        const tidyPage = await browserContext.newPage();
+        await tidyPage.route(
+          (url) => url.pathname.endsWith("/api/long-term-memory/notes"),
+          (route) =>
+            route.request().method() === "GET" && !new URL(route.request().url()).searchParams.has("ids")
+              ? route.fulfill({ json: [mira, world] })
+              : route.continue(),
+        );
+        await tidyPage.route(`**/api/long-term-memory/notes/${mira.id}`, (route) =>
+          route.request().method() === "GET" ? route.fulfill({ json: mira }) : route.continue(),
+        );
+        await tidyPage.route("**/api/long-term-memory/tidy-sections/preview", (route) =>
+          route.fulfill({ json: preview }),
+        );
+        await tidyPage.route("**/api/long-term-memory/tidy-sections/apply", (route) => {
+          applyBodies.push(route.request().postDataJSON());
+          mira = tidyNote(mira.id, mira.title, "character", {
+            traits: "Mira is brave.\n\nMira is timid.",
+            appearance: "Mira has blue eyes.",
+          });
+          mira.version = 2;
+          return route.fulfill({
+            json: {
+              noteId: mira.id,
+              rebuild: {
+                status: "complete",
+                generatedAt: stamp,
+                noteCount: 2,
+                chunkCount: 2,
+                embeddedChunkCount: 0,
+                embeddingsAvailable: false,
+              },
+            },
+          });
+        });
+        await tidyPage.goto(`http://127.0.0.1:${address.port}/`);
+        await tidyPage.evaluate(() => customElements.whenDefined("marinara-capability-long-term-memory"));
+        await tidyPage.evaluate(`(() => {
+          const element = document.createElement("marinara-capability-long-term-memory");
+          element.setAttribute("view", "detail");
+          element.capabilityProps = { confirmAction: () => true };
+          document.body.append(element);
+        })()`);
+        await tidyPage.setViewportSize({ width: 1440, height: 900 });
+        await tidyPage.locator('[data-ltm-navigation="desktop"] [data-ltm-destination="vault"]').click();
+        await tidyPage.getByText("2 shown").waitFor();
+        const openTidyNote = async (id: string, group: string) => {
+          const summary = tidyPage.locator(`[data-ltm-memory-group="${group}"] > summary`);
+          await summary.waitFor();
+          if (!(await tidyPage.locator(`[data-ltm-memory-group="${group}"][open]`).count())) await summary.click();
+          await tidyPage.locator(`[data-ltm-note-id="${id}"] button`).first().click();
+        };
+        await openTidyNote(world.id, "world");
+        await tidyPage.locator("#ltm-section-facts").waitFor();
+        assert.equal(
+          await tidyPage.locator("[data-ltm-tidy-sections]").count(),
+          0,
+          "a world memory has no Tidy sections",
+        );
+        await openTidyNote(mira.id, "character");
+        await tidyPage.locator("#ltm-section-traits").waitFor();
+        await tidyPage.locator("[data-ltm-tidy-sections]").click();
+        const tidyDialog = tidyPage.locator("[data-ltm-tidy-sections-dialog]");
+        await tidyDialog.locator('[data-ltm-tidy-sections-state="confirm"]').waitFor();
+        await tidyDialog.locator("[data-ltm-tidy-start]").click();
+        await tidyDialog.locator('[data-ltm-tidy-sections-state="results"]').waitFor();
+        assert.deepEqual(
+          await tidyDialog
+            .locator("[data-ltm-tidy-section]")
+            .evaluateAll((items) =>
+              items.map((item) => [
+                item.getAttribute("data-ltm-tidy-section"),
+                item.querySelector("[data-ltm-tidy-before]")?.textContent,
+                item.querySelector("[data-ltm-tidy-after]")?.textContent,
+              ]),
+            ),
+          [
+            ["traits", "Mira is brave.", "Mira is brave.\nMira is timid."],
+            [
+              "facts",
+              preview.before.facts,
+              "Not in the rewrite. Check that its details appear in another section before you apply.",
+            ],
+            ["appearance", "New section", "Mira has blue eyes."],
+          ],
+        );
+        assert.match(
+          await tidyDialog.locator("[data-ltm-tidy-contradiction]").innerText(),
+          /Mira is brave\. \/ Mira is timid\./u,
+        );
+        assert.equal(applyBodies.length, 0, "nothing is written before Apply");
+        await tidyDialog.locator("[data-ltm-tidy-apply]").click();
+        await tidyDialog.waitFor({ state: "detached" });
+        assert.deepEqual(applyBodies, [{ noteId: mira.id, revision: preview.revision, sections: preview.after }]);
+        await tidyPage.waitForFunction(
+          () => document.querySelector<HTMLTextAreaElement>("#ltm-section-appearance")?.value === "Mira has blue eyes.",
+        );
+        assert.equal(
+          await tidyPage.locator("#ltm-section-facts").count(),
+          0,
+          "the reloaded memory drops the removed section",
+        );
+        await tidyPage.close();
+      }
       // soup/vault-graph-widths: the Graph at phone, tablet and desktop width in both themes. The page never
       // scrolls sideways, the canvas fills its pane, the filter row is one swipeable line on a phone and wraps wider,
       // and the zoom buttons sit on the canvas. With MARINARA_VISUAL_OUTPUT_DIR set, each combination is saved as
@@ -6958,6 +7103,136 @@ async function main() {
         assert.equal(await groupCapWithMore.count(), 0);
         assert.equal(await groupCapWith.locator('[data-ltm-scope-option="chat:cap-chat-100"]').count(), 1);
         await groupCapPage.close();
+      }
+      // #2734: with the place picker on one chat, Tidy with AI checks that chat's list. The count line names the chat,
+      // the scope read, the preview and the apply all carry the list's scope, and when the suggestions sit in more
+      // than one availability each names its own as the Vault rows do. A chat with branches is one Chats entry too.
+      {
+        const chatScope = { chatId: "desktop-chat", chatIds: ["desktop-chat"] };
+        const tidyChatPage = await browserContext.newPage();
+        tidyScopeQueries.length = 0;
+        tidyScopeReply = { status: 200, body: { count: 2, connectionId: "conn-missing", model: "fictional-model-1" } };
+        await tidyChatPage.goto(`http://127.0.0.1:${address.port}/`);
+        await tidyChatPage.evaluate(() => customElements.whenDefined("marinara-capability-long-term-memory"));
+        await tidyChatPage.evaluate(`(() => {
+          const element = document.createElement("marinara-capability-long-term-memory");
+          element.setAttribute("view", "detail");
+          element.capabilityProps = {
+            chatId: "desktop-chat",
+            chatName: "desktop chat",
+            chatMode: "conversation",
+            enabledForChat: true,
+            confirmAction: () => true,
+          };
+          document.body.append(element);
+        })()`);
+        await tidyChatPage.locator('[data-ltm-navigation="desktop"] [data-ltm-destination="vault"]').click();
+        const openTidy = async () => {
+          // The More row stays open after a dialog closes, so a second click would fold it away.
+          const more = tidyChatPage.locator("[data-ltm-vault-more]");
+          if ((await more.getAttribute("aria-expanded")) !== "true") await more.click();
+          await tidyChatPage.locator("[data-ltm-vault-tidy]").click();
+          await tidyChatPage.locator('[data-ltm-tidy-state="confirm"]').waitFor();
+        };
+        // The Vault opens on the current chat.
+        await openTidy();
+        const tidyChatScope = tidyChatPage.locator("[data-ltm-tidy-scope]");
+        await tidyChatScope.getByText(/Checks 2 memories in desktop chat\./u).waitFor();
+        assert.deepEqual(
+          tidyScopeQueries.map((query) => JSON.parse(query)),
+          [chatScope],
+          "the scope read carries the list's scope",
+        );
+        const previewsBefore = tidyPreviewBodies.length;
+        const chatSuggestion = (id: string, scope: unknown) => ({
+          reason: "duplicate",
+          keep: { id: `${id}-keep`, title: `${id} kept` },
+          archive: [{ id, title: `${id} copy` }],
+          scope,
+        });
+        tidyPreviewReply = {
+          status: 200,
+          body: {
+            total: 2,
+            checked: 2,
+            truncated: false,
+            failedChunks: 0,
+            suggestions: [
+              chatSuggestion("tidy-chat-1", chatScope),
+              chatSuggestion("tidy-chat-2", { chatId: "desktop-chat", chatIds: ["desktop-chat", "memory-chat"] }),
+            ],
+          },
+        };
+        await tidyChatPage.locator("[data-ltm-tidy-start]").click();
+        await tidyChatPage.locator('[data-ltm-tidy-state="results"]').waitFor();
+        assert.deepEqual(JSON.parse(tidyPreviewBodies.at(-1) ?? ""), { scope: chatScope });
+        assert.equal(tidyPreviewBodies.length, previewsBefore + 1);
+        const places = await tidyChatPage.locator("[data-ltm-tidy-place]").allInnerTexts();
+        assert.equal(places.length, 2, "each suggestion names its availability");
+        assert.ok(places[0] && !places[0].includes(","), `one place: ${places[0]}`);
+        assert.ok(places[1]?.startsWith(`${places[0]}, `), `the same place first: ${places[1]}`);
+        assert.match(places[1]!, /Member Final Branch/u);
+        tidyApplyBodies.length = 0;
+        await tidyChatPage.locator("[data-ltm-tidy-apply]").click();
+        await tidyChatPage.locator('[data-ltm-tidy-state="done"]').waitFor();
+        assert.deepEqual(tidyApplyBodies, [{ noteIds: ["tidy-chat-1", "tidy-chat-2"], scope: chatScope }]);
+        tidyApplyBodies.length = 0;
+        await tidyChatPage.locator('[data-ltm-tidy-state="done"] [data-ltm-tidy-focus]').click();
+        await tidyChatPage.locator("[data-ltm-tidy-dialog]").waitFor({ state: "detached" });
+        // A chat with branches: the scope is the list's (every branch), and one availability needs no names.
+        const tidyChatPicker = tidyChatPage.locator('[data-ltm-scope-picker="vault"]');
+        await tidyChatPicker.locator("[data-ltm-scope-picker-trigger]").click();
+        await tidyChatPicker.locator('[data-ltm-scope-tab="chat"]').click();
+        await tidyChatPicker.locator('[data-ltm-scope-option="group:conversation-a"]').click();
+        tidyScopeQueries.length = 0;
+        await openTidy();
+        await tidyChatScope.getByText(/Checks 2 memories in Conversation A/u).waitFor();
+        const groupScope = JSON.parse(tidyScopeQueries.at(-1) ?? "{}") as { groupId?: string; chatIds?: string[] };
+        assert.equal(groupScope.groupId, "conversation-a");
+        assert.deepEqual(groupScope.chatIds, ["memory-chat", "memory-conversation-branch"]);
+        tidyPreviewReply = {
+          status: 200,
+          body: {
+            total: 2,
+            checked: 2,
+            truncated: false,
+            failedChunks: 0,
+            suggestions: [chatSuggestion("tidy-chat-3", groupScope), chatSuggestion("tidy-chat-4", groupScope)],
+          },
+        };
+        await tidyChatPage.locator("[data-ltm-tidy-start]").click();
+        await tidyChatPage.locator('[data-ltm-tidy-state="results"]').waitFor();
+        assert.deepEqual(JSON.parse(tidyPreviewBodies.at(-1) ?? "").scope, groupScope);
+        assert.equal(await tidyChatPage.locator("[data-ltm-tidy-place]").count(), 0, "one availability needs no names");
+        // "Combine with place" lists only what both places hold, so Tidy's count, preview and apply carry both scopes.
+        await tidyChatPage.keyboard.press("Escape");
+        await tidyChatPage.locator("[data-ltm-tidy-dialog]").waitFor({ state: "detached" });
+        const tidyRefine = tidyChatPage.locator("button[data-ltm-refine]");
+        if ((await tidyRefine.getAttribute("aria-expanded")) !== "true") await tidyRefine.click();
+        const tidySecondPicker = tidyChatPage.locator('[data-ltm-scope-picker="vault-secondary"]');
+        await tidySecondPicker.locator("[data-ltm-scope-picker-trigger]").click();
+        await tidySecondPicker.locator('[data-ltm-scope-tab="character"]').click();
+        await tidySecondPicker.locator('[data-ltm-scope-option="character:character-a"]').click();
+        tidyScopeQueries.length = 0;
+        await openTidy();
+        await tidyChatScope.getByText(/Checks 2 memories in Conversation A AND /u).waitFor();
+        const combinedScope = JSON.parse(tidyScopeQueries.at(-1) ?? "[]") as Array<Record<string, unknown>>;
+        assert.equal(combinedScope.length, 2, "the scope read carries both places");
+        assert.deepEqual(
+          [combinedScope[0]!.groupId, combinedScope[1]!.characterIds],
+          ["conversation-a", ["character-a"]],
+        );
+        await tidyChatPage.locator("[data-ltm-tidy-start]").click();
+        await tidyChatPage.locator('[data-ltm-tidy-state="results"]').waitFor();
+        assert.deepEqual(JSON.parse(tidyPreviewBodies.at(-1) ?? "").scope, combinedScope);
+        tidyApplyBodies.length = 0;
+        await tidyChatPage.locator("[data-ltm-tidy-apply]").click();
+        await tidyChatPage.locator('[data-ltm-tidy-state="done"]').waitFor();
+        assert.deepEqual(tidyApplyBodies.at(-1)?.scope, combinedScope);
+        tidyApplyBodies.length = 0;
+        await tidyChatPage.close();
+        tidyPreviewReply = { status: 200, body: {} };
+        tidyScopeReply = { status: 200, body: {} };
       }
       // #1376: "Reset to defaults" (beside the Memory Settings reassurance) reloads the forms. The Troubleshooting
       // section stays mounted and its Delete button stays locked until the settings refetch resolves.
@@ -8047,13 +8322,44 @@ async function main() {
           stored = { ...stored, ...body };
           return route.fulfill({ json: stored });
         });
+        let destination: unknown = null;
         await memoriesPage.route("**/api/long-term-memory/chat-memories/*", (route) => {
           assert.match(route.request().url(), /chat-memories\/chat-memories$/u, "the choice is read for this chat");
-          return route.fulfill({ json: { chatMemories: override } });
+          return route.fulfill({ json: { chatMemories: override, destinationScope: destination } });
         });
+        await memoriesPage.route("**/api/long-term-memory/scope-targets*", (route) =>
+          route.fulfill({
+            json: {
+              currentScope: { chatId: "chat-memories", chatIds: ["chat-memories"] },
+              chats: [
+                {
+                  id: "chat-memories",
+                  label: "Memories chat",
+                  mode: "roleplay",
+                  groupId: null,
+                  personaId: null,
+                  characterIds: [],
+                },
+                {
+                  id: "chat-other",
+                  label: "Other chat",
+                  mode: "roleplay",
+                  groupId: "group-other",
+                  personaId: null,
+                  characterIds: [],
+                },
+              ],
+              groups: [],
+              characters: [{ id: "character-a", label: "Aria" }],
+              personas: [],
+              localCharacters: [],
+            },
+          }),
+        );
         await memoriesPage.exposeFunction("onMemoriesChatPatch", (patch: Record<string, unknown>) => {
           chatPatches.push(patch);
           if ("longTermMemoryChatMemories" in patch) override = patch.longTermMemoryChatMemories as string | null;
+          if ("longTermMemoryChatDestination" in patch) destination = patch.longTermMemoryChatDestination;
         });
         await memoriesPage.goto(`http://127.0.0.1:${address.port}/`);
         await memoriesPage.evaluate(() => customElements.whenDefined("marinara-capability-long-term-memory"));
@@ -8092,8 +8398,52 @@ async function main() {
         await chatChoiceIs("review");
         await memoriesField.getByText("Default for all chats", { exact: true }).waitFor({ timeout: 5_000 });
         assert.deepEqual(chatPatches.at(-1), { longTermMemoryChatMemories: null });
+        // Save new memories to: this chat until places are picked; a character pick is shared and, here, leaves this chat out.
+        const destinationField = memoriesPage.locator("[data-ltm-chat-destination-field]");
+        const destinationIs = (text: string) =>
+          memoriesPage.waitForFunction(
+            (want) => document.querySelector("[data-ltm-chat-destination-summary]")?.textContent === want,
+            text,
+            { timeout: 5_000 },
+          );
+        await destinationIs("This chat");
+        assert.equal(await destinationField.locator("[data-ltm-chat-destination-reset]").count(), 0);
+        await destinationField.locator("[data-ltm-chat-destination-picker] > summary").click();
+        await destinationField.locator('[data-ltm-availability-tab="character"]').click();
+        await destinationField.locator('[data-ltm-availability-target="character:character-a"]').click();
+        await destinationIs("Aria");
+        assert.deepEqual(chatPatches.at(-1), { longTermMemoryChatDestination: { characterIds: ["character-a"] } });
+        await destinationField.locator("[data-ltm-chat-destination-shared]").waitFor({ timeout: 5_000 });
+        await destinationField.locator("[data-ltm-chat-destination-warning]").waitFor({ timeout: 5_000 });
+        await destinationField.locator('[data-ltm-availability-tab="chat"]').click();
+        assert.equal(
+          await destinationField.locator('[data-ltm-availability-target="chat:all"]').count(),
+          0,
+          "the picker has no All chats row",
+        );
+        assert.equal(
+          await destinationField.locator('[data-ltm-availability-target="chat:chat-other"]').count(),
+          1,
+          "a chat with branches is offered",
+        );
+        await destinationField.locator('[data-ltm-availability-target="chat:chat-memories"]').click();
+        await destinationIs("This chat, Aria");
+        assert.deepEqual(chatPatches.at(-1), {
+          longTermMemoryChatDestination: {
+            chatId: "chat-memories",
+            chatIds: ["chat-memories"],
+            characterIds: ["character-a"],
+          },
+        });
+        await destinationField
+          .locator("[data-ltm-chat-destination-warning]")
+          .waitFor({ state: "detached", timeout: 5_000 });
+        await destinationField.locator("[data-ltm-chat-destination-reset]").click();
+        await destinationIs("This chat");
+        assert.deepEqual(chatPatches.at(-1), { longTermMemoryChatDestination: null });
         await chatChoice.selectOption("manual");
         await memoriesField.getByRole("button", { name: "Use the default for all chats" }).waitFor({ timeout: 5_000 });
+        assert.equal(await destinationField.count(), 0, "I add them myself hides Save new memories to");
         assert.deepEqual(chatPatches.at(-1), { longTermMemoryChatMemories: "manual" });
         assert.equal(writes.length, 0, "a chat's choice never writes the global settings");
         await memoriesPage.evaluate(`(() => {
@@ -14672,6 +15022,128 @@ async function main() {
       );
       await restoredSourceResult.getByRole("button", { name: "Back to preview" }).click();
       assert.equal(await restoredSourceResult.count(), 0);
+
+      // #2718: a result the user left stays closed, and Open Review shows only while a draft is pending.
+      {
+        const importRoute = "**/api/long-term-memory/import/source-notes";
+        const countRoute = "**/api/long-term-memory/drafts/pending-count";
+        let countGate = Promise.resolve();
+        let releaseCount = () => {};
+        await page.route(countRoute, async (route) => {
+          await countGate;
+          await route.continue();
+        });
+        await page.route(importRoute, async (route) => {
+          const [sourceId] = (route.request().postDataJSON() as { sourceIds: string[] }).sourceIds;
+          pendingDraftCount = 1;
+          await route.fulfill({
+            json: {
+              operationId: "00000000-0000-4000-8000-000000000003",
+              batchStatus: "success",
+              source: "characters",
+              imported: [
+                {
+                  sourceId,
+                  title: "Pending draft fixture",
+                  note: { id: "source_pending_fixture", modes: ["conversation"] },
+                  sourceWriteStatus: "created",
+                  extractionStatus: "succeeded",
+                  extractionMode: "conversation",
+                  outcome: { state: "suggestions_created", totalCandidates: 1, keptUnits: 1, droppedUnits: 0 },
+                  draft: { status: "pending", mutations: [{ id: "mutation_pending_fixture" }] },
+                  appliedMutationIds: [],
+                  diagnostics: [],
+                  retryable: false,
+                },
+              ],
+              writeFailures: [],
+              missingSourceIds: [],
+              counts: {
+                requested: 1,
+                sourceNotesWritten: 1,
+                succeeded: 1,
+                failed: 0,
+                cancelled: 0,
+                missing: 0,
+                sourceWriteFailed: 0,
+              },
+            },
+          });
+        });
+        const previousDraftCount: number = pendingDraftCount;
+        // Review is empty before the import, so the cached count is 0.
+        pendingDraftCount = 0;
+        // A chat gives the import its destination.
+        await page.reload();
+        const firstCount = page.waitForResponse((response) => response.url().includes("/drafts/pending-count"));
+        await page.evaluate((version) => {
+          const element = document.createElement("marinara-capability-long-term-memory") as HTMLElement & {
+            capabilityProps?: unknown;
+          };
+          element.setAttribute("view", "detail");
+          element.capabilityProps = {
+            agent: { name: "Long-Term Memory" },
+            package: { version },
+            chatId: "desktop-chat",
+            chatName: "desktop chat",
+            chatMode: "conversation",
+            enabledForChat: true,
+          };
+          document.body.append(element);
+        }, packageManifest.version);
+        await page.locator('[data-ltm-surface="detail"]').waitFor();
+        const openPage = (destination: "review" | "sources") =>
+          page.locator(`[data-ltm-control="navigation"][data-ltm-destination="${destination}"]`).first().click();
+        try {
+          await firstCount;
+          await openPage("sources");
+          await page.locator('[data-ltm-source-tab="characters"]').click();
+          // Held, so the result renders while the cached count is still the one from before the import.
+          countGate = new Promise<void>((resolve) => {
+            releaseCount = resolve;
+          });
+          await page.locator('[data-ltm-source-action="import"][data-ltm-source-id]').first().click();
+          const openReviewButton = liveImportResult.locator('[data-ltm-source-action="review-imported-drafts"]');
+          await openReviewButton.waitFor();
+          assert.equal(
+            await liveImportResult.locator("[data-ltm-import-result-details]").getAttribute("open"),
+            null,
+            "a clean import keeps Details closed while the count is out of date",
+          );
+          releaseCount();
+          await openPage("review");
+          await liveImportResult.waitFor({ state: "detached" });
+          pendingDraftCount = 0;
+          const recounted = page.waitForResponse((response) => response.url().includes("/drafts/pending-count"));
+          // Stands in for Review refreshing the count after the last draft is decided: a new mount asks again, and
+          // the finished task stays in memory.
+          await page.evaluate(() => {
+            const element = document.querySelector("marinara-capability-long-term-memory") as HTMLElement & {
+              capabilityProps?: unknown;
+            };
+            const next = document.createElement("marinara-capability-long-term-memory") as typeof element;
+            next.setAttribute("view", "detail");
+            next.capabilityProps = element.capabilityProps;
+            element.replaceWith(next);
+          });
+          await recounted;
+          await openPage("sources");
+          await liveImportResult.waitFor();
+          await openReviewButton.waitFor({ state: "detached" });
+          await liveImportResult.getByRole("button", { name: "Back to preview" }).click();
+          await liveImportResult.waitFor({ state: "detached" });
+          await openPage("review");
+          await openPage("sources");
+          // The result is portaled into this host, so it would be on screen once the host is.
+          await page.locator("div.contents[data-ltm-source-task-result-workbench]").waitFor({ state: "attached" });
+          assert.equal(await liveImportResult.count(), 0, "a closed result stays closed after leaving Sources");
+        } finally {
+          releaseCount();
+          pendingDraftCount = previousDraftCount;
+          await page.unroute(importRoute);
+          await page.unroute(countRoute);
+        }
+      }
 
       // While availability settings load, an imported row's Re-extract stays focusable, says why it waits, and a
       // press sends nothing.

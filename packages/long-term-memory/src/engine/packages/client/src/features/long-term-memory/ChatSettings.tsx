@@ -4,6 +4,7 @@ import { toast } from "sonner";
 import {
   DEFAULT_LTM_GLOBAL_SETTINGS,
   type LtmGlobalSettings,
+  type LtmScope,
 } from "../../../../shared/src/features/agents/long-term-memory/schema.js";
 import {
   branchMemoriesPath,
@@ -13,6 +14,7 @@ import {
   statusQueryOptions,
   type LtmBranchMemories,
 } from "./api";
+import { ChatDestinationField } from "./ChatDestinationField";
 import { requestLtmOpen } from "./auto-import-status";
 import {
   Button,
@@ -123,6 +125,11 @@ export function ChatSettings({ props }: { props: CapabilityProps }) {
   const updateReadFrom = (value: LtmChatReadFrom | null) =>
     void runUpdate(async () => {
       await props.onChatSettingsChange?.({ longTermMemoryChatReadFrom: value });
+      await chatMemories.refetch();
+    });
+  const updateDestination = (scope: LtmScope | null) =>
+    void runUpdate(async () => {
+      await props.onChatSettingsChange?.({ longTermMemoryChatDestination: scope });
       await chatMemories.refetch();
     });
   const settings = props.chatSettings ?? {};
@@ -314,6 +321,15 @@ export function ChatSettings({ props }: { props: CapabilityProps }) {
             </Button>
           ) : null}
         </div>
+      ) : null}
+      {props.chatId && effectiveChatMemories && effectiveChatMemories !== "manual" ? (
+        <ChatDestinationField
+          chatId={props.chatId}
+          destination={chatMemories.data?.destinationScope ?? null}
+          disabled={readOnly || !chatMemories.data}
+          pending={pending}
+          onChange={updateDestination}
+        />
       ) : null}
       {props.chatId && effectiveChatMemories === "manual" ? (
         <ChatMemoriesStatusLine

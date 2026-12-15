@@ -118,7 +118,8 @@ import { MemoryAvailabilityWorkbench } from "./MemoryAvailabilityWorkbench";
 import { BulkAvailabilityWorkbench } from "./BulkAvailabilityWorkbench";
 import { useVaultBackup } from "./useVaultBackup";
 import { useVaultFix } from "./useVaultFix";
-import { TidyDialog, type LtmAiCheckKind } from "../onboarding/TidyWithAi";
+import { TidyDialog, type LtmAiCheckFilter, type LtmAiCheckKind } from "../onboarding/TidyWithAi";
+import { TidySectionsDialog } from "./TidySections";
 import { FindStoryDatesDialog } from "../onboarding/FindStoryDates";
 import { StoryDateLine } from "./StoryDateLine";
 import { formatAge } from "../settings/debug-activity";
@@ -723,6 +724,8 @@ export default function MemoryVault({
   const validationRef = useRef<HTMLDivElement>(null);
   const navigatorContextRef = useRef<string | null>(null);
   const editorSession = useRef(0);
+  // The editor session whose open memory could not be reloaded after Tidy sections: its draft still holds the old sections.
+  const staleSectionsSession = useRef<number | null>(null);
   const noteLoadSession = useRef(0);
   // A permanent-delete confirmation must not act on targets the user has since
   // deselected or re-scoped while its target lookup was still resolving. The
@@ -1613,6 +1616,32 @@ export default function MemoryVault({
     const viewed = new Set([target?.id, secondaryTarget?.id].filter((id) => id && id !== "all"));
     return entries.filter((entry) => !viewed.has(`${entry.kind}:${entry.id}`)).map((entry) => entry.label);
   };
+  // Tidy with AI follows the place picker when it names a chat (a chat with branches is a group: entry), as the place
+  // or as "Combine with place": it reads the memories that list's scopes all match, and names each suggestion's
+  // availability as the rows do (without hiding the viewed place, since the suggestions differ).
+  const tidyPlaces = [
+    ...(target && target.id !== "all" ? [{ place: target, scope: notesScope ?? target.scope }] : []),
+    ...(secondaryTarget ? [{ place: secondaryTarget, scope: secondaryNotesScope }] : []),
+  ].filter((entry): entry is { place: Target; scope: LtmScope } => Boolean(entry.scope));
+  const tidyFilter: LtmAiCheckFilter | undefined = tidyPlaces.some(({ place }) => /^(chat|group):/u.test(place.id))
+    ? {
+        scope: tidyPlaces.length === 1 ? tidyPlaces[0]!.scope : tidyPlaces.map(({ scope }) => scope),
+        label:
+          tidyPlaces.length === 1
+            ? targetDisplayLabel(tidyPlaces[0]!.place)
+            : localizeUi("ui.longTermMemory.memoryvault.combinedScope", {
+                first: targetDisplayLabel(tidyPlaces[0]!.place),
+                second: targetDisplayLabel(tidyPlaces[1]!.place),
+              }),
+      }
+    : undefined;
+  // Available to an unfiltered run too: All memories can suggest changes in several places.
+  const tidyPlaceLabel = (scope: LtmScope) =>
+    hasExplicitScope(scope)
+      ? availabilityEntries(scope, pickerTargets, unavailablePlaceLabels, availabilityTargets.chats)
+          .map((entry) => entry.label)
+          .join(", ")
+      : localizeUi("ui.longTermMemory.memoryvault.availableEverywhere");
   // The age sits on the title line; its tooltip is "Updated" and the full date and time.
   const rowUpdated = (note: LtmNote) => formatAge(note.updatedAt, locale, Date.now()) || undefined;
   const rowUpdatedTitle = (note: LtmNote) =>
@@ -1880,21 +1909,24 @@ export default function MemoryVault({
   // A bulk change edits notes on the server whatever the editor has opened since. Reload the lists, and the open
   // memory if the change edited it, so the editor neither shows nor saves back the availability from before the
   // change. Unsaved edits keep everything but the availability, as in saveAvailability. The reloaded copy is dropped
-  // when the editor changed memory meanwhile or already holds a newer save.
-  async function refreshAfterBatch(changedNoteIds: string[]) {
+  // when the editor changed memory meanwhile or already holds a newer save. Returns false only when the open memory was
+  // changed and could not be reloaded.
+  async function refreshAfterBatch(changedNoteIds: string[]): Promise<boolean> {
     await invalidate();
     const session = editorSession.current;
     const openNoteId = draftRef.current?.id;
-    if (!openNoteId || !changedNoteIds.includes(openNoteId)) return;
+    if (!openNoteId || !changedNoteIds.includes(openNoteId)) return true;
     const next = await request<LtmNote>(`/notes/${encodeURIComponent(openNoteId)}`).catch(() => null);
+    if (!next) return false;
     if (
-      !next ||
       session !== editorSession.current ||
       draftRef.current?.id !== next.id ||
       draftRef.current.version > next.version
     )
-      return;
+      return true;
     const editorWasDirty = dirtyRef.current;
+    // Unsaved edits keep the old sections, so the stale-sections guard stays until the editor takes the reloaded copy.
+    if (!editorWasDirty && staleSectionsSession.current === session) staleSectionsSession.current = null;
     setDraft((current) =>
       current?.id === next.id
         ? editorWasDirty
@@ -1903,6 +1935,7 @@ export default function MemoryVault({
         : current,
     );
     setSaved(fingerprint(next));
+    return true;
   }
   // The toast outlives the render that made it, so read the lock from refs, not from the closure.
   const undoLocked = () => busyRef.current || batchPendingRef.current;
@@ -2060,6 +2093,11 @@ export default function MemoryVault({
   }
   async function runSave(): Promise<boolean> {
     if (!draft) return false;
+    // A save would send the sections from before Tidy sections back, without a revision, and undo the tidy.
+    if (staleSectionsSession.current === editorSession.current) {
+      setError(localizeUi("ui.longTermMemory.tidySections.reloadFailed"));
+      return false;
+    }
     const errors: Array<{ message: string; focus: "title" | "details" | "subjects" | "links" | "availability" }> = [];
     if (!draft.title?.trim())
       errors.push({ message: localizeUi("ui.longTermMemory.memoryvault.memoryTitleRequired"), focus: "title" });
@@ -2689,6 +2727,21 @@ export default function MemoryVault({
       ),
     );
   };
+  // Tidy sections reads the saved memory, so unsaved edits are saved or discarded first, as for a rename.
+  const beginTidySections = async () => {
+    if (!draft || isNew || busy) return;
+    if (dirty) {
+      const saveFirst = await confirm(
+        props,
+        localizeUi("ui.longTermMemory.tidySections.saveFirstTitle"),
+        localizeUi("ui.longTermMemory.tidySections.saveFirstDescription"),
+        localizeUi("ui.longTermMemory.memoryvault.save"),
+      );
+      if (saveFirst) await save();
+      return;
+    }
+    setTidyingSections(true);
+  };
   const beginRename = async (key: string) => {
     if (!draft || isNew || busy) return;
     if (dirty) {
@@ -2869,6 +2922,7 @@ export default function MemoryVault({
     requestAnimationFrame(reveal);
   };
   const [aiCheck, setAiCheck] = useState<LtmAiCheckKind | null>(null);
+  const [tidyingSections, setTidyingSections] = useState(false);
   const [storyDatesOpen, setStoryDatesOpen] = useState(false);
   const fix = useVaultFix({
     props,
@@ -3055,7 +3109,14 @@ export default function MemoryVault({
             </Button>
           </div>
         ) : null}
-        {aiCheck ? <TidyDialog kind={aiCheck} onClose={() => setAiCheck(null)} /> : null}
+        {aiCheck ? (
+          <TidyDialog
+            kind={aiCheck}
+            onClose={() => setAiCheck(null)}
+            filter={aiCheck === "tidy" ? tidyFilter : undefined}
+            placeLabel={tidyPlaceLabel}
+          />
+        ) : null}
         {storyDatesOpen ? <FindStoryDatesDialog onClose={() => setStoryDatesOpen(false)} /> : null}
         {backup.panel}
         {fix}
@@ -3902,6 +3963,16 @@ export default function MemoryVault({
                             <h4 className="mr-auto text-xs font-medium">
                               {localizeUi("ui.longTermMemory.memoryvault.memorySections")}
                             </h4>
+                            {draft.type === "character" && !isNew && draft.status !== "archived" ? (
+                              <Button
+                                data-ltm-tidy-sections
+                                {...busyActionProps}
+                                onClick={() => void beginTidySections()}
+                              >
+                                <Sparkles aria-hidden="true" size="0.875rem" />
+                                {localizeUi("ui.longTermMemory.tidySections.title")}
+                              </Button>
+                            ) : null}
                             {!addingSection ? (
                               <Button
                                 ref={addSectionButtonRef}
@@ -4336,10 +4407,13 @@ export default function MemoryVault({
                                           ? localizeUi("ui.longTermMemory.memoryvault.editedManually")
                                           : ""}
                                       </dd>
-                                      {section.evidence?.length ? (
+                                      {/* Tidy sections' absorbed-piece markers are bookkeeping, not evidence to read. */}
+                                      {section.evidence?.some((value) => !value.startsWith("absorbed:")) ? (
                                         <dd>
                                           {localizeUi("ui.longTermMemory.memoryvault.evidence")}:{" "}
-                                          {section.evidence.join("; ")}
+                                          {section.evidence
+                                            .filter((value) => !value.startsWith("absorbed:"))
+                                            .join("; ")}
                                         </dd>
                                       ) : null}
                                       {section.importance ? (
@@ -4476,6 +4550,22 @@ export default function MemoryVault({
         <UnsavedChangesDialog
           description={localizeUi("ui.longTermMemory.memoryvault.unsavedNavigationDescription")}
           onDecision={finishUnsavedDecision}
+        />
+      ) : null}
+      {tidyingSections && draft ? (
+        <TidySectionsDialog
+          noteId={draft.id}
+          sectionLabel={noteTypeLabel}
+          onClose={() => setTidyingSections(false)}
+          onApplied={async (response) => {
+            if (response.rebuild.status === "deferred") warnRecallStale(localizeUi, response.rebuild.error);
+            else toast.success(localizeUi("ui.longTermMemory.tidySections.done"));
+            const session = editorSession.current;
+            if (!(await refreshAfterBatch([response.noteId])) && session === editorSession.current) {
+              staleSectionsSession.current = session;
+              setError(localizeUi("ui.longTermMemory.tidySections.reloadFailed"));
+            }
+          }}
         />
       ) : null}
       {renamingSectionKey ? (

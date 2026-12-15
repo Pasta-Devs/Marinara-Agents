@@ -134,7 +134,7 @@ assert.doesNotMatch(workspace, /data-ltm-source-action="cancel-import"|data-ltm-
 assert.match(workspace, /data-ltm-import-result-outcome/u);
 assert.match(
   workspace,
-  /primary=\{!retryableIds\.length\}\s+onClick=\{\(\) => onOpenReview\?\.\(\)\}\s+data-ltm-source-action="review-imported-drafts"/u,
+  /primary=\{!retryableIds\.length\}\s+onClick=\{\(\) => \{\s+closeTaskResult\(\);\s+onOpenReview\?\.\(\);\s+\}\}\s+data-ltm-source-action="review-imported-drafts"/u,
 );
 assert.match(
   workspace,
@@ -405,6 +405,22 @@ assert.match(vault, /useQuery\(scopeTargetsQueryOptions\(props\.chatId\)\)/u);
 assert.doesNotMatch(workspace, /id: `branch:\$\{chat\.id\}`/u);
 assert.match(workspace, /destinationScopeLimitReached/u);
 assert.match(workspace, /hasDestinationScopeCapacity\(target\.destinationScope\)/u);
+// A pending import count from before the import must not arrive as current, and Open Review counts drafts only.
+assert.match(workspace, /cancelQueries\(\{ queryKey: queryKeys\.pendingDrafts \}\)/u);
+assert.match(detail, /pendingDraftCount=\{pendingDrafts\.data\?\.drafts \?\? pendingDrafts\.data\?\.count\}/u);
+// An unfiltered Tidy run still names each suggestion's availability.
+assert.match(vault, /placeLabel=\{tidyPlaceLabel\}/u);
+// A save is blocked when the open memory could not be reloaded after Tidy sections.
+assert.match(vault, /staleSectionsSession\.current === editorSession\.current/u);
+// Unsaved edits keep the old sections, so a reload while the editor is dirty must not lift that block.
+assert.match(
+  vault,
+  /if \(!editorWasDirty && staleSectionsSession\.current === session\) staleSectionsSession\.current = null;/u,
+);
+assert.doesNotMatch(
+  vault,
+  /\n\s*if \(staleSectionsSession\.current === session\) staleSectionsSession\.current = null;/u,
+);
 assert.match(availabilityTabRail, /data-ltm-availability-target/u);
 assert.match(sourceScopeCombobox, /data-ltm-scope-picker-popup/u);
 assert.match(sourceScopeCombobox, /data-ltm-scope-tab=\{kind\}/u);
@@ -1379,10 +1395,10 @@ assert.equal(
 );
 assert.doesNotMatch(locale["ui.longTermMemory.memoryvault.savedButRecallIsStaleNoError"], /\{\{|:\s*$/u);
 assert.doesNotMatch(vault, /error: (?:response|result)\.rebuild\.error \?\? ""/u);
-// One helper picks the key, so both call sites (save and detail edit) share the no-bare-colon rule.
+// One helper picks the key, so every call site (save, detail edit, Tidy sections) shares the no-bare-colon rule.
 assert.equal(vault.match(/"ui\.longTermMemory\.memoryvault\.savedButRecallIsStale", \{ error \}/gu)?.length, 1);
 assert.equal(vault.match(/"ui\.longTermMemory\.memoryvault\.savedButRecallIsStaleNoError"/gu)?.length, 1);
-assert.equal(vault.match(/warnRecallStale\(localizeUi, (?:response|result)\.rebuild\.error\)/gu)?.length, 2);
+assert.equal(vault.match(/warnRecallStale\(localizeUi, (?:response|result)\.rebuild\.error\)/gu)?.length, 3);
 // #1636: the open row uses the documented primary wash plus a start-edge bar and aria-current, not an accent tint.
 assert.match(vaultRow, /selected \? "bg-\[var\(--primary\)\]\/10" : ""/u);
 assert.doesNotMatch(vaultRow, /bg-\[var\(--accent\)\]\/50/u);

@@ -88,6 +88,7 @@ export function registerDraftRoutes(app: FastifyInstance, runtime: LtmRouteRunti
     );
     // `count` is the number of pending drafts, plus the sources that have dropped memories and no pending draft.
     // `mutations` is the number of memories waiting, both those still in drafts and those a read dropped.
+    // `drafts` is only the pending drafts, which is what Sources checks before it offers Open Review.
     const mutations = drafts.reduce((total, draft) => {
       const applied = new Set(draft.appliedMutationIds ?? []);
       return total + draft.mutations.filter((mutation) => !applied.has(mutation.id)).length;
@@ -96,7 +97,7 @@ export function registerDraftRoutes(app: FastifyInstance, runtime: LtmRouteRunti
     const droppedOnlySources = new Set(
       rejected.map((item) => item.source.sourceNoteId).filter((id) => !sources.has(id)),
     );
-    return { count: drafts.length + droppedOnlySources.size, mutations };
+    return { count: drafts.length + droppedOnlySources.size, mutations, drafts: drafts.length };
   });
   app.get<{ Querystring: unknown }>("/drafts/review", async (request) => {
     const query = draftReviewQuery.parse(request.query);

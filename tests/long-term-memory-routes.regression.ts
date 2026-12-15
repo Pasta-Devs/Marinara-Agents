@@ -84,6 +84,8 @@ const EXPECTED_ROUTES = [
   "POST /api/long-term-memory/settings/reset",
   "POST /api/long-term-memory/story-dates/apply",
   "POST /api/long-term-memory/story-dates/preview",
+  "POST /api/long-term-memory/tidy-sections/apply",
+  "POST /api/long-term-memory/tidy-sections/preview",
   "POST /api/long-term-memory/tidy/apply",
   "POST /api/long-term-memory/tidy/preview",
   "PUT /api/long-term-memory/extraction-settings",
@@ -738,6 +740,24 @@ async function main(routeScenario: RouteScenario) {
           payload: { rows: [] },
         });
         assert.equal(badApply.statusCode, 400, badApply.body);
+        // Tidy's count takes the Vault list's scope as JSON in the query; anything else in it is refused.
+        const tidyScopeUrl = (scope: string) => `/api/long-term-memory/tidy/scope?${new URLSearchParams({ scope })}`;
+        const tidyChatScope = await app.inject({
+          method: "GET",
+          url: tidyScopeUrl(JSON.stringify({ chatId: "chat-a", chatIds: ["chat-a"] })),
+          headers,
+        });
+        assert.equal(tidyChatScope.statusCode, 200, tidyChatScope.body);
+        assert.equal(typeof tidyChatScope.json().count, "number");
+        for (const bad of [
+          "not json",
+          JSON.stringify({ chatIds: "chat-a" }),
+          JSON.stringify({ chat: "chat-a" }),
+          "{}",
+        ]) {
+          const refused = await app.inject({ method: "GET", url: tidyScopeUrl(bad), headers });
+          assert.equal(refused.statusCode, 400, refused.body);
+        }
         // Preview needs a model connection; without one it says so and calls nothing.
         const callsBeforePreview = modelCalls;
         noModelConnection = true;
@@ -1050,6 +1070,7 @@ async function main(routeScenario: RouteScenario) {
         readFromOverride: null,
         reading: false,
         hidden: null,
+        destinationScope: null,
       });
       chats[1].metadata = { longTermMemoryChatMemories: "review", longTermMemoryChatReadFrom: "summaries" };
       assert.deepEqual((await chatMemoriesFor("chat-b")).json(), {
@@ -1058,6 +1079,7 @@ async function main(routeScenario: RouteScenario) {
         readFromOverride: "summaries",
         reading: false,
         hidden: null,
+        destinationScope: null,
       });
       // The global "Read from" is what a chat with no choice reads; a stored choice still wins.
       const savedReadFrom = await app.inject({
@@ -1079,12 +1101,20 @@ async function main(routeScenario: RouteScenario) {
         readFromOverride: null,
         reading: false,
         hidden: null,
+        destinationScope: null,
       });
       const chatAMetadata = chats[0].metadata;
       chats[0].metadata = { longTermMemoryChatReadFrom: "bogus" };
       assert.deepEqual(
         (await chatMemoriesFor("chat-a")).json(),
-        { chatMemories: null, readFrom: "summaries", readFromOverride: null, reading: false, hidden: null },
+        {
+          chatMemories: null,
+          readFrom: "summaries",
+          readFromOverride: null,
+          reading: false,
+          hidden: null,
+          destinationScope: null,
+        },
         "an invalid stored Read from follows the global default",
       );
       chats[0].metadata = chatAMetadata;
@@ -1113,9 +1143,24 @@ async function main(routeScenario: RouteScenario) {
       chats[1].metadata = JSON.stringify({ longTermMemoryChatMemories: "everything" });
       assert.deepEqual(
         (await chatMemoriesFor("chat-b")).json(),
-        { chatMemories: null, readFrom: "messages", readFromOverride: null, reading: false, hidden: null },
+        {
+          chatMemories: null,
+          readFrom: "messages",
+          readFromOverride: null,
+          reading: false,
+          hidden: null,
+          destinationScope: null,
+        },
         "an unknown stored choice reads as the global default",
       );
+      // "Save new memories to": a stored write scope is returned as is; a global, empty or invalid one reads as none.
+      const storedDestination = { characterIds: ["character-a"], chatIds: ["chat-b"], chatId: "chat-b" };
+      chats[1].metadata = { longTermMemoryChatDestination: storedDestination };
+      assert.deepEqual((await chatMemoriesFor("chat-b")).json().destinationScope, storedDestination);
+      for (const invalid of [{}, null, "chat-b", { chatIds: "chat-b" }]) {
+        chats[1].metadata = { longTermMemoryChatDestination: invalid };
+        assert.equal((await chatMemoriesFor("chat-b")).json().destinationScope, null, JSON.stringify(invalid));
+      }
       chats[1].metadata = {};
       assert.equal((await chatMemoriesFor("missing-chat")).statusCode, 404);
       // Retry is for a chat that reads its messages on its own; the default here is manual.
@@ -1363,6 +1408,47 @@ async function main(routeScenario: RouteScenario) {
         },
       });
       assert.equal(validCharacter.statusCode, 201, validCharacter.body);
+      // Tidy sections: an unusable model reply, a stale revision and a missing memory are refused without a write.
+      const beforeSectionTidy = await storageService.storage.getNote("char_route_subject");
+      const sectionTidyPreview = await app.inject({
+        method: "POST",
+        url: "/api/long-term-memory/tidy-sections/preview",
+        headers,
+        payload: { noteId: "char_route_subject" },
+      });
+      assert.equal(sectionTidyPreview.statusCode, 400, sectionTidyPreview.body);
+      assert.equal(sectionTidyPreview.json().code, "ltm_model_output_unusable");
+      const staleSectionTidy = await app.inject({
+        method: "POST",
+        url: "/api/long-term-memory/tidy-sections/apply",
+        headers,
+        payload: { noteId: "char_route_subject", revision: "0".repeat(64), sections: { facts: "Mara is careful." } },
+      });
+      assert.equal(staleSectionTidy.statusCode, 409, staleSectionTidy.body);
+      assert.equal(staleSectionTidy.json().code, "ltm_section_tidy_changed");
+      // A rewrite as long as the preview allows reaches apply: 20,000 Hangul characters are 60 KB of UTF-8.
+      const longSectionTidy = await app.inject({
+        method: "POST",
+        url: "/api/long-term-memory/tidy-sections/apply",
+        headers,
+        payload: { noteId: "char_route_subject", revision: "0".repeat(64), sections: { facts: "마".repeat(20_000) } },
+      });
+      assert.equal(longSectionTidy.statusCode, 409, longSectionTidy.body);
+      const badSectionTidy = await app.inject({
+        method: "POST",
+        url: "/api/long-term-memory/tidy-sections/apply",
+        headers,
+        payload: { noteId: "char_route_subject", revision: "stale", sections: {} },
+      });
+      assert.equal(badSectionTidy.statusCode, 400, badSectionTidy.body);
+      const missingSectionTidy = await app.inject({
+        method: "POST",
+        url: "/api/long-term-memory/tidy-sections/preview",
+        headers,
+        payload: { noteId: "char_route_missing" },
+      });
+      assert.equal(missingSectionTidy.statusCode, 404, missingSectionTidy.body);
+      assert.deepEqual(await storageService.storage.getNote("char_route_subject"), beforeSectionTidy);
       const invalidCharacterPatch = await app.inject({
         method: "PATCH",
         url: "/api/long-term-memory/notes/char_route_subject",
@@ -4356,6 +4442,8 @@ async function main(routeScenario: RouteScenario) {
       // The Review tab counts the memories waiting in the suggestions, not the suggestions.
       assert.equal(pendingCount.mutations, extracted.json().draft.mutations.length);
       assert.equal(pendingCount.mutations > 0, true);
+      // Sources checks the pending drafts alone, without sources that only have dropped memories.
+      assert.equal(pendingCount.drafts, 1);
       assert.equal(modelCalls > 1, true);
       const autoApplied = await app.inject({
         method: "POST",
@@ -7351,21 +7439,29 @@ async function main(routeScenario: RouteScenario) {
         assert.equal(applied.draft?.status, "auto_applied", JSON.stringify(applied));
         assert.equal(applied.appliedMutationIds!.length > 0, true, "the kept memory still applies");
         assert.deepEqual(await droppedCodes("applied"), ["invalid_evidence_unit_format"]);
-        assert.deepEqual(await countFor("applied"), { count: 1, mutations: 1 });
+        assert.deepEqual(await countFor("applied"), { count: 1, mutations: 1, drafts: 0 });
 
         const placeholder = await readWithDrop("placeholder", "None.", true);
         assert.equal(placeholder.draft?.status, "auto_applied", JSON.stringify(placeholder));
         assert.deepEqual(await droppedCodes("placeholder"), ["placeholder_text"]);
-        assert.deepEqual(await countFor("placeholder"), { count: 0, mutations: 0 });
+        assert.deepEqual(await countFor("placeholder"), { count: 0, mutations: 0, drafts: 0 });
 
         // A source with a pending draft and a dropped memory is one source, with both memories waiting.
         const pending = await readWithDrop("pending", "Willow booked the van.", false);
         assert.equal(pending.draft?.status, "pending", JSON.stringify(pending));
-        assert.deepEqual(await countFor("pending"), { count: 1, mutations: pending.draft!.mutations.length + 1 });
+        assert.deepEqual(await countFor("pending"), {
+          count: 1,
+          mutations: pending.draft!.mutations.length + 1,
+          drafts: 1,
+        });
 
         // An unreadable rejected-suggestion list must not hide the drafts that are waiting.
         await writeFile(ltmRejectedSuggestionsPath(storageService.root), "{}");
-        assert.deepEqual(await countFor("pending"), { count: 1, mutations: pending.draft!.mutations.length });
+        assert.deepEqual(await countFor("pending"), {
+          count: 1,
+          mutations: pending.draft!.mutations.length,
+          drafts: 1,
+        });
       }
       await cleanup();
       cleanup = undefined;

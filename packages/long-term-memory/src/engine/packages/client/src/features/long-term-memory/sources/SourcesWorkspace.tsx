@@ -75,6 +75,7 @@ import {
   cancelLtmSourceTask,
   getLtmSourceTaskSnapshot,
   markLtmSourceTaskViewed,
+  dismissLtmSourceTaskResult,
   retryableSourceIds,
   startLtmSourceTask,
   subscribeLtmSourceTask,
@@ -291,6 +292,8 @@ export default function SourcesWorkspace({
   props,
   onOpenMemory,
   onOpenReview,
+  pendingDraftCount,
+  pendingDraftCountedAt,
   requestedSource,
   onRequestedSourceHandled,
   selectedSource,
@@ -388,7 +391,6 @@ export default function SourcesWorkspace({
   const [openLorebookEntryId, setOpenLorebookEntryId] = useState<string | null>(null);
   const [importError, setImportError] = useState("");
   const [latestTaskResultOpen, setLatestTaskResultOpen] = useState(false);
-  const [dismissedTaskResultId, setDismissedTaskResultId] = useState<string | null>(null);
   const [resultWorkbenchHost, setResultWorkbenchHost] = useState<HTMLDivElement | null>(null);
   const [sourceOperation, setSourceOperation] = useState<{
     id: string;
@@ -445,7 +447,7 @@ export default function SourcesWorkspace({
         ? sourceTask.latest
         : null;
   const importResult = importTask?.status === "completed" ? (importTask.result as LtmImportSourceNotesResponse) : null;
-  const visibleImportResult = importTask?.id === dismissedTaskResultId ? null : importResult;
+  const visibleImportResult = importTask?.dismissedAt ? null : importResult;
   const importResultContract = importTask?.contract as ImportContract | null;
   const cancelledImport = importTask?.status === "cancelled" ? importResultContract : null;
   const reextractTask =
@@ -919,7 +921,16 @@ export default function SourcesWorkspace({
   const focusedLorebookCandidate = openLorebookEntry?.candidates.find((candidate) => candidate.status === "imported");
   const bulkSelectionActive = selectedFlatSourceIds.length > 0 || selectedLorebookCandidateIds.size > 0;
   const selectionCount = source === "lorebooks" ? selectedLorebookCandidateIds.size : visibilityIds.length;
+  // The saved import response never changes, so Review's live count says whether anything is still pending.
+  // ponytail: the count covers every draft, so a draft from another import keeps Open Review showing; asking
+  // for this import's draft statuses would lift that.
+  // A zero counts only when it was fetched after this import finished: an older one predates the new drafts, and
+  // until then the response speaks for itself.
+  const draftsStillPending = !(
+    pendingDraftCount === 0 && (pendingDraftCountedAt ?? 0) > Date.parse(importTask?.finishedAt ?? "")
+  );
   const pendingDraftsProduced = Boolean(
+    draftsStillPending &&
     importResult?.imported.some(
       (item) =>
         (item.extractionStatus === "succeeded" || item.extractionStatus === "incomplete") &&
@@ -966,7 +977,8 @@ export default function SourcesWorkspace({
     importResultContract?.action !== "refresh" &&
     importResult.batchStatus === "success" &&
     appliedCount === 0 &&
-    pendingProposalCount > 0;
+    pendingProposalCount > 0 &&
+    draftsStillPending;
   const importResultOutcome = importCleanlyWaitingInReview
     ? localizeUi(
         selectLtmPluralForm(locale, pendingProposalCount) === "one"
@@ -1027,13 +1039,11 @@ export default function SourcesWorkspace({
       )
     : "";
   const closeTaskResult = () => {
-    if (latestSourceTask) setDismissedTaskResultId(latestSourceTask.id);
+    if (latestSourceTask) dismissLtmSourceTaskResult(latestSourceTask.id);
     setLatestTaskResultOpen(false);
   };
   const reextractResultPanel =
-    reextractTask?.status === "completed" &&
-    reextractTask.id !== dismissedTaskResultId &&
-    (reextractResult || latestTaskResultOpen) ? (
+    reextractTask?.status === "completed" && !reextractTask.dismissedAt && (reextractResult || latestTaskResultOpen) ? (
       <section
         ref={importResultRef}
         className="space-y-2 border-t border-[var(--border)] p-4"
@@ -1063,7 +1073,7 @@ export default function SourcesWorkspace({
   const clearImportResult = useCallback(() => {
     setImportError("");
     setSourceOperation(null);
-    setDismissedTaskResultId(latestSourceTaskId ?? null);
+    if (latestSourceTaskId) dismissLtmSourceTaskResult(latestSourceTaskId);
     setLatestTaskResultOpen(false);
   }, [latestSourceTaskId]);
 
@@ -1121,7 +1131,7 @@ export default function SourcesWorkspace({
   const openLatestTaskResult = async () => {
     if (!latestSourceTask || !(await changeSource(latestSourceTask.contract.source))) return;
     markLtmSourceTaskViewed(latestSourceTask.id);
-    setDismissedTaskResultId(null);
+    dismissLtmSourceTaskResult(latestSourceTask.id, false);
     setLatestTaskResultOpen(true);
     requestAnimationFrame(() => importResultRef.current?.scrollIntoView({ block: "nearest" }));
   };
@@ -1233,6 +1243,8 @@ export default function SourcesWorkspace({
   }, [importedRows.length, selectableRows.length, source, sourceGroupsOpen, sourceQuery]);
 
   const invalidateAfterMutation = async () => {
+    // A count request still in flight from before this change would otherwise be reused and arrive as current.
+    await client.cancelQueries({ queryKey: queryKeys.pendingDrafts });
     await invalidateLtmQueries(client, [
       queryKeys.notes,
       queryKeys.scopeTargetsRoot,
@@ -2097,7 +2109,7 @@ export default function SourcesWorkspace({
   ) : null;
   const restoredImportResult =
     latestTaskResultOpen &&
-    latestSourceTask?.id !== dismissedTaskResultId &&
+    !latestSourceTask?.dismissedAt &&
     !importResult &&
     latestSourceTask?.status === "completed" &&
     latestSourceTask.kind !== "re-extract" &&
@@ -3242,7 +3254,10 @@ export default function SourcesWorkspace({
                 {pendingDraftsProduced ? (
                   <Button
                     primary={!retryableIds.length}
-                    onClick={() => onOpenReview?.()}
+                    onClick={() => {
+                      closeTaskResult();
+                      onOpenReview?.();
+                    }}
                     data-ltm-source-action="review-imported-drafts"
                   >
                     {localizeUi("ui.longTermMemory.longtermmemorydetail.openReviewQueue")}

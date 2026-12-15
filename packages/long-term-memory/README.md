@@ -22,7 +22,10 @@ them for me also accepts the low-risk suggestions. Chat summaries are not read
 in the background unless Read from is Summaries, in Memory Settings for every
 chat or in one chat's Chat Settings; then a chat reads its finished summaries
 instead of its messages, never both. A chat's own choice wins over the global
-one, and Mari's setup asks about Memories from chats in its How step.
+one, and Mari's setup asks about Memories from chats in its How step. A chat's
+Chat Settings also has Save new memories to: new memories stay in that chat
+unless you pick other chats, characters or personas there, and the pick applies
+only to memories made afterwards.
 
 In Sources, Chat Messages does not list messages you hid from the AI by hand. They
 appear only in the "Hidden messages" window for the chat or branch you are viewing, where you can unhide them; once unhidden
@@ -55,6 +58,16 @@ Each memory shows its story date (where it sits in the story's timeline) and whe
 type your own. Find story dates, in the Vault's ⋯ menu, dates the chat pieces and chat summaries that have no date
 yet: it reads what the Engine saved (World State, the game clock, message times) and asks the AI for dates and time
 jumps in the text, and you choose which rows to save. Timeline memories reach the AI with their dates.
+
+A character memory has a Tidy sections button above its sections. Your extraction model rewrites the sections so each
+detail appears once, in the section it belongs to, and lists the contradictions it finds. It does not pick a side:
+both statements stay in the text until you edit one out. You see each section before and after, and nothing changes
+until you choose Apply. A section whose text the rewrite changed counts as edited by hand, so deleting the chat
+pieces it came from no longer removes its details, and reading those pieces again does not bring the repeats back
+unless their text changed. Sections the rewrite left as they were stay linked to their chat pieces and keep updating
+from them. Leaving a section out of the rewrite removes it, and its chat pieces are not added back unless their text
+changed, so check that its details appear elsewhere before you apply. When
+suggestions waiting in Review add to a section the rewrite removes, Apply refuses until you review them.
 
 ## Source Layout
 

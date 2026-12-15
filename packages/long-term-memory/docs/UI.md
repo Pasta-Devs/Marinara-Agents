@@ -212,7 +212,15 @@ current and incoming counts, then Replace with this backup asks the host "Replac
 replaces the whole vault and the settings, so it drops the open draft and the selection and refetches everything
 (Memory Settings refills its forms when it opens). Their results are toasts; the Restore preview stays in the panel.
 The same menu holds Tidy with AI, Link memories, People and Find story dates (`onboarding/FindStoryDates.tsx`,
-`data-ltm-vault-story-dates`). Find story dates opens a dialog like Tidy with AI's. It shows the connection it will use
+`data-ltm-vault-story-dates`). When the place picker shows one chat (a chat with branches counts as one), Tidy with
+AI, from this menu or from the Fix panel, checks only the memories whose availability matches that list's place. It
+leaves out memories available everywhere and those the list borrows from other branches, and no other filter applies
+except "Combine with place": with a second place, as the place or combined with one, Tidy checks only the memories
+both places hold, as the list does. Its count line names the chat ("Checks 40 memories in Rika's story.", or both
+places joined by AND), and Apply skips a memory outside that list.
+When the suggestions sit in more than one availability, each names its own beside the reason (`data-ltm-tidy-place`),
+worded as the Vault rows word it. Choose All memories to tidy the whole vault.
+Find story dates opens a dialog like Tidy with AI's. It shows the connection it will use
 and how many chat pieces are not checked yet (a chat summary counts and is listed as a piece). Start reads one batch. Each row names its piece, then
 `date · where from · "quote"`, and each time jump reads `"quote" → +3 weeks → Day 23 · Friday`, with "(implied)" for a
 new morning the text implies. Leave out drops a row from the save, and a folded list shows what the checks dropped, with
@@ -255,6 +263,18 @@ Record info has a Story date row (`vault/StoryDateLine.tsx`, `data-ltm-record-st
 came from (World State, Game clock, message date, found in the text with its quote, counted, typed by you, or not worked
 out yet). Edit takes free text and saves it at once as the user's own date, apart from the editor's Save; Clear shows
 only when the user typed the date.
+A character memory's sections heading has Tidy sections (`vault/TidySections.tsx`, `data-ltm-tidy-sections`) beside
+Create new memory detail; with unsaved edits it asks to save or discard first. Its dialog takes Tidy with AI's steps:
+Start sends the memory's text to the extraction model, Cancel drops the request, and the results show each section
+before and after (a new section reads "New section", a dropped one asks you to check the others) under the contradictions
+the model found. A contradiction is listed, not settled: both statements stay in the text. Nothing is written before
+Apply, which sends the preview's revision, so a memory changed since the preview is refused and Try again previews it
+again. Apply also refuses while suggestions in Review add to a section it would remove. Only sections whose text
+changed become hand-edited. Deleting the chat pieces it came from no longer removes its
+details, and a piece it absorbed is not added again unless that piece's text changes. Sections left as they were,
+including every kept section after a removal-only tidy, keep their chat pieces and keep updating from them. A
+removal-only tidy also keeps a removed section's piece behind the lines a kept section already shows, so a fact both
+pieces stated stays when the kept section's own piece changes; the removal and that record are one write.
 The workbench distinguishes read-only
 source notes from editable memories and keeps validation, evidence, freshness,
 confidence, subjects, links, keywords, and availability visible as applicable.
@@ -441,6 +461,11 @@ A finished import puts its outcome first: "Done: {n} memories are waiting in Rev
 "Open Review" button, and "Retry failed" beside it when some sources failed. The scope line, the
 counts and each source's result sit under "Details", which is closed after a clean import and open
 when anything failed, was cancelled or went missing. "Back to preview" stays visible.
+"Open Review" and the "waiting in Review" line show only while this import made drafts and Review
+still has a pending one; after that the outcome is the plain saved-source line, which still counts the
+proposals as ready for review, and "Details" is open.
+Leaving the result with "Back to preview" or "Open Review" closes it for the rest of the session, and
+the Last import button reopens it.
 The Chat Messages tab imports a chat's own messages in pieces of up to 24,000
 characters, or 12,000 when the Sources Import detail is
 Detailed. Each chat keeps the piece size of its first import, and a branch
@@ -561,7 +586,13 @@ settings change. Memories from this chat is the first field. Under it, except fo
 Summaries; stored as `longTermMemoryChatReadFrom` and returned as `readFrom` by the same route) picks what background
 import reads in the chat. A chat with no stored choice follows the global Read from (`autoImportReadFrom`, Memory
 Settings → Extraction, under Memories from chats, hidden for I add them myself) and shows the Default chip; a chat with its own
-choice shows "Use the default for all chats", which clears it (`readFromOverride` in the route's response is that stored choice or `null`). Below these fields the drawer keeps one status line only for I add them myself
+choice shows "Use the default for all chats", which clears it (`readFromOverride` in the route's response is that stored choice or `null`). Save new memories to
+(`ChatDestinationField.tsx`, also hidden for I add them myself) picks where background import saves what it learns from
+the chat: "This chat" until the user picks places with the Sources places picker (`AvailabilityTabRail`, without its
+"All chats" row). The choice is stored as `longTermMemoryChatDestination` and returned as `destinationScope` by the same
+route; "Save in this chat only" clears it. A character or persona pick says the memory is shared with every chat that has
+it, and a pick that covers neither this chat, its group, a character in it nor its persona warns that this chat will not
+recall the new memories. It applies only to memories made afterwards. Below these fields the drawer keeps one status line only for I add them myself
 (`ChatMemoriesStatusLine` in `chat-memories.tsx`, shared with the "After a reply" sample): "Nothing is added on its own"
 with an Import button that opens Sources. For Save them for me and Collect them, I'll review the counts moved onto the
 Long-Term Memory card (part 3, below), so the drawer repeats nothing. Review and Import leave a short-lived open

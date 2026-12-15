@@ -889,6 +889,17 @@ async function main() {
         prompts[2].previousPiece.relationships.map(({ id }: { id: string }) => id),
         [relationship],
       );
+      // Issue #2733: piece 3 names Mira, so it sees what her memory already says; piece 2 names nobody and sees none.
+      assert.equal(
+        prompts[2].previousPiece.characters.find(({ id }: { id: string }) => id === miraVance)?.savedSections?.traits,
+        "- Mira Vance is a lamplighter.",
+        `piece 3 shows Mira Vance's saved traits: ${JSON.stringify(prompts[2].previousPiece.characters)}`,
+      );
+      assert.match(prompts[2].previousPiece.savedSectionsRule, /Add only facts that are new or changed/);
+      assert.ok(
+        prompts[1].previousPiece.characters.every((item: { savedSections?: unknown }) => !item.savedSections),
+        "a piece that names no listed character shows no saved sections",
+      );
       const thirdMutations = named.imported[2].draft?.mutations ?? [];
       assert.deepEqual(
         thirdMutations
@@ -2340,6 +2351,107 @@ async function main() {
       await autoImport(inheritsOff.id);
       assert.equal(prompts.length, promptsBeforeOff, "no chat choice falls back to the global import off");
       await updateLtmExtractionConfig({ autoImportChatSources: true, autoAcceptSafeChanges: false }, autoRoot);
+      respond = () => [];
+      prompts.length = 0;
+
+      // "Save new memories to": chats that store the same destination write one shared memory, a chat with none keeps
+      // its own copy, and a piece imported before the destination changed keeps the destination its note stores.
+      const sharedDestination = { personaId: "persona-shared", personaIds: ["persona-shared"] };
+      const sharedOther = { personaId: "persona-other", personaIds: ["persona-other"] };
+      const destinationChat = (id: string, metadata: Record<string, unknown>) => {
+        const chat = { ...roleplayChat, id, name: id, metadata: { longTermMemoryChatMemories: "save", ...metadata } };
+        chats.push(chat);
+        messages.set(id, [
+          message(id, `${id}-1`, "user", `${"x".repeat(23_950)} Corwin Vale keeps the shared gate.`),
+          message(id, `${id}-2`, "user", "Tail."),
+        ]);
+        return chat;
+      };
+      respond = (prompt) => [
+        unit({
+          bucket: "world_fact",
+          subjectId: "shared_gate",
+          sectionKey: "facts",
+          title: "The shared gate",
+          text: "The shared gate opens at dawn and closes at dusk.",
+          links: [{ target: prompt.sourceNote.id, relation: "extracted_from" }],
+        }),
+        // A person with no character card: only a single chat or branch group can give them an identity.
+        ...(prompt.sourceText.includes("Corwin Vale")
+          ? [
+              unit({
+                bucket: "character_fact",
+                subjectId: "corwin_vale",
+                sectionKey: "role",
+                title: "Corwin Vale",
+                text: "Corwin Vale keeps the shared gate.",
+                subjectNames: ["Corwin Vale"],
+                links: [{ target: prompt.sourceNote.id, relation: "extracted_from" }],
+              }),
+            ]
+          : []),
+      ];
+      const sharedA = destinationChat("chat-destination-a", { longTermMemoryChatDestination: sharedDestination });
+      const sharedB = destinationChat("chat-destination-b", { longTermMemoryChatDestination: sharedDestination });
+      const ownCopy = destinationChat("chat-destination-none", {});
+      const invalid = destinationChat("chat-destination-invalid", { longTermMemoryChatDestination: {} });
+      const gateNotes = async () =>
+        (await new LongTermMemoryStorage(autoRoot).listNotes()).filter(
+          (note) => note.type !== "source" && note.title === "The shared gate",
+        );
+      await autoImport(sharedA.id);
+      await autoImport(sharedB.id);
+      assert.deepEqual(
+        (await gateNotes()).map((note) => note.destinationScope ?? note.scope),
+        [sharedDestination],
+        "two chats with the same destination write one memory scoped to it, and neither holds a private copy",
+      );
+      // The identity rule a Sources import to a character or persona follows: a destination wider than one chat or
+      // group cannot mint a person without a card, so that fact is dropped, not saved under a borrowed identity.
+      const corwinNotes = async () =>
+        (await new LongTermMemoryStorage(autoRoot).listNotes()).filter(
+          (note) => note.type !== "source" && note.subjects?.some((subject) => subject.key.includes("corwin_vale")),
+        );
+      assert.deepEqual(await corwinNotes(), [], "a shared destination mints no local character");
+      await autoImport(ownCopy.id);
+      await autoImport(invalid.id);
+      assert.deepEqual(
+        (await gateNotes()).map((note) => (note.destinationScope ?? note.scope).chatId ?? "shared").sort(),
+        ["shared", ownCopy.id, invalid.id].sort(),
+        "a chat with no stored destination, or an invalid one, still writes to the chat only",
+      );
+      assert.deepEqual(
+        (await corwinNotes())
+          .flatMap((note) => note.subjects.map((subject) => subject.key.replace(/_[0-9a-f]{12}(?=:|$)/gu, "")))
+          .sort(),
+        [
+          "local_character:chat_chat_destination_invalid:corwin_vale",
+          "local_character:chat_chat_destination_none:corwin_vale",
+        ],
+        "a chat-only import still gives that person an identity in its own chat",
+      );
+      const sourceDestinations = async (chatId: string) =>
+        (await new LongTermMemoryStorage(autoRoot).listNotes({ type: "source" }))
+          .filter((note) => note.provenance?.sourceId === chatId)
+          .map((note) => note.destinationScope);
+      assert.deepEqual(await sourceDestinations(sharedA.id), [sharedDestination]);
+      // The destination changes, then an imported piece is edited: it is read again where its note stores it.
+      chats[chats.indexOf(sharedA)] = {
+        ...sharedA,
+        metadata: { ...sharedA.metadata, longTermMemoryChatDestination: sharedOther },
+      };
+      messages.get(sharedA.id)![0]!.content = "z".repeat(23_990);
+      const eventsBefore = (await autoEvents(sharedA.id)).length;
+      await autoImport(sharedA.id);
+      const editedEvents = await autoEvents(sharedA.id);
+      assert.equal(editedEvents.length, eventsBefore + 1);
+      assert.equal(editedEvents.at(-1)?.status, "ok", "an imported piece does not conflict");
+      assert.equal(editedEvents.at(-1)?.counts?.imported, 1, "the edited piece is read again");
+      assert.deepEqual(
+        await sourceDestinations(sharedA.id),
+        [sharedDestination],
+        "it keeps the destination its source note stores",
+      );
       respond = () => [];
       prompts.length = 0;
 

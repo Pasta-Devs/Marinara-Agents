@@ -2194,8 +2194,10 @@ export async function importPackageInterop(
   /**
    * keepPendingDrafts (background import): skip a source whose draft from the same text still waits in Review, and
    * send a read that keeps far fewer memories than the last read of the same text to Review.
+   * keepStoredDestination (background import): a source already imported keeps the destination its note stores
+   * instead of conflicting with the request's.
    */
-  options: { keepPendingDrafts?: boolean } = {},
+  options: { keepPendingDrafts?: boolean; keepStoredDestination?: boolean } = {},
 ): Promise<LtmImportSourceNotesResponse> {
   const chat = request.chatId ? await getPackagePersistence().getChat(request.chatId) : null;
   if (request.chatId && !chat) throw new LtmServiceError("Chat not found", 404, "ltm_chat_not_found");
@@ -2272,6 +2274,7 @@ export async function importPackageInterop(
   const written: ImportedSourceItem[] = [];
   // Sources whose text and context did not change, only their title or message range: not read again.
   const relabelled = new Set<string>();
+  const storedDestinations = new Map<string, LtmScope>();
   const relabelCandidates = new Map<
     string,
     { noteId: string; fingerprint: NonNullable<LtmNote["extractionFingerprint"]> }
@@ -2281,7 +2284,9 @@ export async function importPackageInterop(
     if (!destinationScope || !existing) continue;
     const existingDestinationScope =
       existing.destinationScope ?? existing.extractionFingerprint?.scope ?? existing.scope;
-    if (scopeKey(existingDestinationScope) !== scopeKey(destinationScope)) {
+    if (scopeKey(existingDestinationScope) === scopeKey(destinationScope)) continue;
+    if (options.keepStoredDestination) storedDestinations.set(row.sourceId, existingDestinationScope);
+    else {
       conflictingSourceIds.add(row.sourceId);
       writeFailures.push({
         sourceId: row.sourceId,
@@ -2324,8 +2329,9 @@ export async function importPackageInterop(
   for (const row of rows) {
     if (conflictingSourceIds.has(row.sourceId)) continue;
     try {
-      const sourceNoteScope = isChatSource(row.provenance.kind) ? { chatIds: [row.provenance.sourceId] } : row.scope,
-        scope = withMergedLtmScopeLinks(sourceNoteScope, destinationScope ?? row.scope),
+      const rowDestination = storedDestinations.get(row.sourceId) ?? destinationScope,
+        sourceNoteScope = isChatSource(row.provenance.kind) ? { chatIds: [row.provenance.sourceId] } : row.scope,
+        scope = withMergedLtmScopeLinks(sourceNoteScope, rowDestination ?? row.scope),
         input = {
           id: row.sourceNoteId,
           title: row.title,
@@ -2333,7 +2339,7 @@ export async function importPackageInterop(
           status: "active" as const,
           modes: row.modes,
           scope,
-          ...(destinationScope ? { destinationScope } : {}),
+          ...(rowDestination ? { destinationScope: rowDestination } : {}),
           tags: ["source_summary", row.sourceTag, ...row.importTags],
           keywords: [],
           links: [],
@@ -2368,7 +2374,7 @@ export async function importPackageInterop(
                 status: "active",
                 modes: request.modes ?? (request.mode ? [request.mode] : undefined) ?? existing.modes ?? row.modes,
                 scope,
-                ...(destinationScope ? { destinationScope } : {}),
+                ...(rowDestination ? { destinationScope: rowDestination } : {}),
                 tags: Array.from(new Set([...existing.tags, ...input.tags])),
                 provenance: row.provenance,
                 sections: { ...existing.sections, source: input.sections.source },
