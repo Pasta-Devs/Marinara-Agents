@@ -32,7 +32,7 @@ import {
   ltmTidyApplyResponseSchema,
   ltmTidyPreviewRequestSchema,
   ltmTidyPreviewResponseSchema,
-  ltmTidyScopeSchema,
+  ltmTidyFilterSchema,
   ltmStoryDatesApplyRequestSchema,
   ltmStoryDatesApplyResponseSchema,
   ltmStoryDatesPreviewResponseSchema,
@@ -116,7 +116,7 @@ const tidyScopeQuery = z
           return z.NEVER;
         }
       })
-      .pipe(ltmTidyScopeSchema)
+      .pipe(ltmTidyFilterSchema)
       .optional(),
   })
   .strict();

@@ -9,6 +9,7 @@ import type {
   LtmTidyPreviewResponse,
   LtmAiCheckScopeResponse,
   LtmScope,
+  LtmTidyFilter,
 } from "../../../../../shared/src/features/agents/long-term-memory/schema.js";
 import { errorMessage, invalidateLtmQueries, queryKeys, request } from "../api";
 import { connectionLabel, languageConnectionsQueryOptions } from "../language-connections";
@@ -36,10 +37,10 @@ type CheckPreview = {
 type CheckTranslate = (key: string, values?: Record<string, string | number>) => string;
 
 /**
- * The Vault list a check was opened from, when that list shows one chat. Tidy then reads only the memories the list
- * shows. `label` names the chat.
+ * The Vault list a check was opened from, when that list shows one chat (alone or combined with another place). Tidy
+ * then reads only the memories the list shows. `label` names the list's places.
  */
-export type LtmAiCheckFilter = { scope: LtmScope; label: string };
+export type LtmAiCheckFilter = { scope: LtmTidyFilter; label: string };
 
 type CheckConfig = {
   /** Read-only: how many memories the check will read and which connection it will use. */

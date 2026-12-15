@@ -1616,12 +1616,25 @@ export default function MemoryVault({
     const viewed = new Set([target?.id, secondaryTarget?.id].filter((id) => id && id !== "all"));
     return entries.filter((entry) => !viewed.has(`${entry.kind}:${entry.id}`)).map((entry) => entry.label);
   };
-  // Tidy with AI follows the place picker when it names one chat (a chat with branches is a group: entry): it reads
-  // the memories that list's scope matches, and names each suggestion's availability as the rows do (without hiding
-  // the viewed place, since the suggestions differ).
-  const tidyScope = target && /^(chat|group):/u.test(target.id) ? (notesScope ?? target.scope) : undefined;
-  const tidyFilter: LtmAiCheckFilter | undefined =
-    target && tidyScope ? { scope: tidyScope, label: targetDisplayLabel(target) } : undefined;
+  // Tidy with AI follows the place picker when it names a chat (a chat with branches is a group: entry), as the place
+  // or as "Combine with place": it reads the memories that list's scopes all match, and names each suggestion's
+  // availability as the rows do (without hiding the viewed place, since the suggestions differ).
+  const tidyPlaces = [
+    ...(target && target.id !== "all" ? [{ place: target, scope: notesScope ?? target.scope }] : []),
+    ...(secondaryTarget ? [{ place: secondaryTarget, scope: secondaryNotesScope }] : []),
+  ].filter((entry): entry is { place: Target; scope: LtmScope } => Boolean(entry.scope));
+  const tidyFilter: LtmAiCheckFilter | undefined = tidyPlaces.some(({ place }) => /^(chat|group):/u.test(place.id))
+    ? {
+        scope: tidyPlaces.length === 1 ? tidyPlaces[0]!.scope : tidyPlaces.map(({ scope }) => scope),
+        label:
+          tidyPlaces.length === 1
+            ? targetDisplayLabel(tidyPlaces[0]!.place)
+            : localizeUi("ui.longTermMemory.memoryvault.combinedScope", {
+                first: targetDisplayLabel(tidyPlaces[0]!.place),
+                second: targetDisplayLabel(tidyPlaces[1]!.place),
+              }),
+      }
+    : undefined;
   // Available to an unfiltered run too: All memories can suggest changes in several places.
   const tidyPlaceLabel = (scope: LtmScope) =>
     hasExplicitScope(scope)

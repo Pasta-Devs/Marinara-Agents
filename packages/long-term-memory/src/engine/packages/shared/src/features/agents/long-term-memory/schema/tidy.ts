@@ -27,8 +27,15 @@ export const ltmTidyScopeSchema = ltmScopeSchema.refine(
   { message: "scope must name at least one place." },
 );
 
+/**
+ * Tidy's filter: one place's scope, or the two places the Vault's "Combine with place" shows together. A memory is in
+ * the filter only when it matches every scope, as in that list.
+ */
+export const ltmTidyFilterSchema = z.union([ltmTidyScopeSchema, z.array(ltmTidyScopeSchema).min(1).max(2)]);
+export type LtmTidyFilter = z.infer<typeof ltmTidyFilterSchema>;
+
 export const ltmTidyPreviewRequestSchema = ltmAiCheckPreviewRequestSchema.extend({
-  scope: ltmTidyScopeSchema.optional(),
+  scope: ltmTidyFilterSchema.optional(),
 });
 
 export const ltmTidyReasonSchema = z.enum(["duplicate", "covered", "placeholder"]);
@@ -70,7 +77,7 @@ export const ltmTidyApplyRequestSchema = z
       .max(LTM_TIDY_APPLY_MAX_NOTES)
       .refine((ids) => new Set(ids).size === ids.length, { message: "Memory ids must be unique." }),
     /** The preview's `scope`. A memory outside it is skipped, not archived. */
-    scope: ltmTidyScopeSchema.optional(),
+    scope: ltmTidyFilterSchema.optional(),
   })
   .strict();
 

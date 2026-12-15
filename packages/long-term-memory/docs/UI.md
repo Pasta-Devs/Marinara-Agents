@@ -214,8 +214,10 @@ replaces the whole vault and the settings, so it drops the open draft and the se
 The same menu holds Tidy with AI, Link memories, People and Find story dates (`onboarding/FindStoryDates.tsx`,
 `data-ltm-vault-story-dates`). When the place picker shows one chat (a chat with branches counts as one), Tidy with
 AI, from this menu or from the Fix panel, checks only the memories whose availability matches that list's place. It
-leaves out memories available everywhere and those the list borrows from other branches, and no other filter applies.
-Its count line names the chat ("Checks 40 memories in Rika's story."), and Apply skips a memory outside that place.
+leaves out memories available everywhere and those the list borrows from other branches, and no other filter applies
+except "Combine with place": with a second place, as the place or combined with one, Tidy checks only the memories
+both places hold, as the list does. Its count line names the chat ("Checks 40 memories in Rika's story.", or both
+places joined by AND), and Apply skips a memory outside that list.
 When the suggestions sit in more than one availability, each names its own beside the reason (`data-ltm-tidy-place`),
 worded as the Vault rows word it. Choose All memories to tidy the whole vault.
 Find story dates opens a dialog like Tidy with AI's. It shows the connection it will use

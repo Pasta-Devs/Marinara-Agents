@@ -7204,6 +7204,32 @@ async function main() {
         await tidyChatPage.locator('[data-ltm-tidy-state="results"]').waitFor();
         assert.deepEqual(JSON.parse(tidyPreviewBodies.at(-1) ?? "").scope, groupScope);
         assert.equal(await tidyChatPage.locator("[data-ltm-tidy-place]").count(), 0, "one availability needs no names");
+        // "Combine with place" lists only what both places hold, so Tidy's count, preview and apply carry both scopes.
+        await tidyChatPage.keyboard.press("Escape");
+        await tidyChatPage.locator("[data-ltm-tidy-dialog]").waitFor({ state: "detached" });
+        const tidyRefine = tidyChatPage.locator("button[data-ltm-refine]");
+        if ((await tidyRefine.getAttribute("aria-expanded")) !== "true") await tidyRefine.click();
+        const tidySecondPicker = tidyChatPage.locator('[data-ltm-scope-picker="vault-secondary"]');
+        await tidySecondPicker.locator("[data-ltm-scope-picker-trigger]").click();
+        await tidySecondPicker.locator('[data-ltm-scope-tab="character"]').click();
+        await tidySecondPicker.locator('[data-ltm-scope-option="character:character-a"]').click();
+        tidyScopeQueries.length = 0;
+        await openTidy();
+        await tidyChatScope.getByText(/Checks 2 memories in Conversation A AND /u).waitFor();
+        const combinedScope = JSON.parse(tidyScopeQueries.at(-1) ?? "[]") as Array<Record<string, unknown>>;
+        assert.equal(combinedScope.length, 2, "the scope read carries both places");
+        assert.deepEqual(
+          [combinedScope[0]!.groupId, combinedScope[1]!.characterIds],
+          ["conversation-a", ["character-a"]],
+        );
+        await tidyChatPage.locator("[data-ltm-tidy-start]").click();
+        await tidyChatPage.locator('[data-ltm-tidy-state="results"]').waitFor();
+        assert.deepEqual(JSON.parse(tidyPreviewBodies.at(-1) ?? "").scope, combinedScope);
+        tidyApplyBodies.length = 0;
+        await tidyChatPage.locator("[data-ltm-tidy-apply]").click();
+        await tidyChatPage.locator('[data-ltm-tidy-state="done"]').waitFor();
+        assert.deepEqual(tidyApplyBodies.at(-1)?.scope, combinedScope);
+        tidyApplyBodies.length = 0;
         await tidyChatPage.close();
         tidyPreviewReply = { status: 200, body: {} };
         tidyScopeReply = { status: 200, body: {} };

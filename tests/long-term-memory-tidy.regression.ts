@@ -376,6 +376,40 @@ async function main() {
       });
       assert.deepEqual([globalApply.archived, globalApply.skipped], [[ferry2.id], [global1.id]]);
 
+      // "Combine with place" shows the memories both places hold, so Tidy reads, counts and archives only those.
+      const chatC = { chatId: "chat-c", chatIds: ["chat-c"] };
+      const both = { chatId: "chat-b", chatIds: ["chat-b", "chat-c"] };
+      await withGlobal.createNote(note("world", "Lamp", "The lamp is lit.", both));
+      const lamp2 = await withGlobal.createNote(note("world", "Lamp light", "The lamp is burning.", both));
+      const kettle1 = await withGlobal.createNote(note("world", "Kettle", "The kettle whistles.", chatC));
+      await withGlobal.createNote(note("world", "Kettle sound", "The kettle sings.", chatC));
+      const combinedPrompts: string[] = [];
+      await previewLtmTidy({
+        root,
+        storage: withGlobal,
+        languageModel: model as never,
+        scope: [chatB, chatC],
+        complete: async (messages) => {
+          combinedPrompts.push(messages[1]!.content);
+          return '{"groups":[]}';
+        },
+      });
+      assert.equal(combinedPrompts.length, 1, "only the memories in both places are sent");
+      assert.ok(combinedPrompts[0]!.includes("Lamp") && !combinedPrompts[0]!.includes("Kettle"));
+      assert.ok(!combinedPrompts[0]!.includes("Ferry"), "a memory in one of the places only is not read");
+      assert.deepEqual(await scopeLtmTidy({ storage: withGlobal, scope: [chatB, chatC] }), { count: 2 });
+      const combinedApply = await applyLtmTidy({
+        root,
+        storage: withGlobal,
+        noteIds: [kettle1.id, lamp2.id],
+        scope: [chatB, chatC],
+        rebuild: async () => ({ status: "deferred" as const, error: "test" }) as never,
+      });
+      assert.deepEqual([combinedApply.archived, combinedApply.skipped], [[lamp2.id], [kettle1.id]]);
+      assert.ok(ltmTidyPreviewRequestSchema.safeParse({ scope: [chatB, chatC] }).success);
+      assert.ok(!ltmTidyPreviewRequestSchema.safeParse({ scope: [] }).success, "a combined filter names a place");
+      assert.ok(!ltmTidyApplyRequestSchema.safeParse({ noteIds: [lamp2.id], scope: [chatA, chatB, chatC] }).success);
+
       // The request schema caps one apply at 500 memories and rejects repeats.
       assert.ok(ltmTidyApplyRequestSchema.safeParse({ noteIds: [bell1.id] }).success);
       assert.ok(!ltmTidyApplyRequestSchema.safeParse({ noteIds: [] }).success);
