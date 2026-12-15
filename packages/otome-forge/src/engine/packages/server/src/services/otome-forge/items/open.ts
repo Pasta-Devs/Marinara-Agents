@@ -25,7 +25,7 @@ import {
 } from "../../../../../client/src/features/otome-forge/shared/wish.js";
 import { addOutfit, itemArtView, queueItemArt, type ItemPaintOptions } from "../art/outfits.js";
 import { updateIfChanged } from "../art/paint.js";
-import { OtomeForgeError, type RouteDeps } from "../http.js";
+import { OtomeForgeError, type RouteDeps, notFound } from "../http.js";
 import { itemId, runDocTarget, stateId } from "../ids.js";
 import { keepTimeline, normalizeState, readRun, type RunDocuments } from "../schemas/state.js";
 import { normalizeItem } from "../schemas/wish.js";
@@ -33,8 +33,6 @@ import type { OtomeStore } from "../store.js";
 import { cancellable } from "../story/beats.js";
 import { ensureItemStory } from "./character-story.js";
 import { ensureCostumeLook } from "./costume.js";
-
-const notFound = (what: string) => new OtomeForgeError(404, `No such ${what}.`, "not-found");
 
 /** The stored item, or null when there is none. */
 export async function readItem(store: Pick<OtomeStore, "readDoc">, runId: string, id: string): Promise<Item | null> {

@@ -25,13 +25,14 @@ import { pinballOf } from "../minigames/pinball.js";
 import { tableView } from "../minigames/pinball-table.js";
 import { ensureGameLines } from "../home/lines.js";
 import {
-  OtomeForgeError,
   debugModeOf,
   parseBody,
   reviewModeOf,
   runParam,
   type OtomeRouter,
   type RouteDeps,
+  runNotFound,
+  liNotFound,
 } from "../http.js";
 import { isLiId, runDocTarget, stateId, unitId, worldId } from "../ids.js";
 import { finishClawRound, playView } from "../minigames/claw.js";
@@ -49,9 +50,6 @@ const FinishBody = z.object({
   caught: z.array(z.object({ prize: z.string().min(1).max(100), by: ClawPlayer })).max(CLAW_MAX_CATCHES),
   cheered: z.boolean(),
 });
-
-const runNotFound = () => new OtomeForgeError(404, "No such Otome Hearth story.", "not-found");
-const liNotFound = () => new OtomeForgeError(404, "No such love interest.", "not-found");
 
 export function registerClawRoutes(
   router: OtomeRouter,

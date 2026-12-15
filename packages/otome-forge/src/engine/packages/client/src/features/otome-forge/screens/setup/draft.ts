@@ -5,6 +5,7 @@
 // #2570: the protagonist is an Engine persona or someone made new with the quiz and the sheet (SH/mc-quiz.ts); the
 // draft keeps both, so switching between them loses nothing. Content comes before the protagonist, so Heat is chosen
 // before the kinks field can be offered. #2576: Create your bible's quiz is kept the same way, one entry per story.
+import { isRecord } from "@helper-kit/readers";
 import {
   IMAGE_STYLE_MAX,
   enforceContent,
@@ -266,8 +267,6 @@ export function newLiKey(): string {
 
 // Reading a stored draft
 
-type Row = Record<string, unknown>;
-const isRecord = (value: unknown): value is Row => !!value && typeof value === "object" && !Array.isArray(value);
 const str = (value: unknown, max: number, fallback = "") =>
   typeof value === "string" ? value.slice(0, max) : fallback;
 const bool = (value: unknown, fallback: boolean) => (typeof value === "boolean" ? value : fallback);

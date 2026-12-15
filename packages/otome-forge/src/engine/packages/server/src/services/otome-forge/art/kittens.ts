@@ -19,7 +19,7 @@
 // again (a stopped kitten waits for a tap). Upgrade path: a job document.
 import type { Paint, World } from "../../../../../client/src/features/otome-forge/shared/api-types.js";
 import type { KittenOwner, KittenView } from "../../../../../client/src/features/otome-forge/shared/kitty.js";
-import { OtomeForgeError } from "../http.js";
+import { OtomeForgeError, runNotFound } from "../http.js";
 import { playerId, runDocTarget, unitId } from "../ids.js";
 import { type ImagePrompt, STICKER_SIZE, kittenPrompt } from "../prompts.js";
 import { normalizePlayer } from "../schemas/player.js";
@@ -68,7 +68,6 @@ function owedKittens(run: Pick<Run, "player" | "units" | "state">): OwedKitten[]
 
 const ownerOf = (owner: KittenOwner): PaintOwner => `kitten:${owner}`;
 const notFound = () => new OtomeForgeError(404, "No such kitten.", "not-found");
-const runNotFound = () => new OtomeForgeError(404, "No such Otome Hearth story.", "not-found");
 
 /** A kitten's record changed when `change` returns one; true when it was saved. */
 async function saveArt(

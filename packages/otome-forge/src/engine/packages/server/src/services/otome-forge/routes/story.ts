@@ -59,6 +59,7 @@ import {
   runParam,
   type OtomeRequest,
   type RegisterRoutes,
+  runNotFound,
 } from "../http.js";
 import { chapterId, isChapterKey, isLiId, runDocTarget, stateId, worldId } from "../ids.js";
 import { STATE_LIMITS, keepNewest, normalizeState } from "../schemas/state.js";
@@ -161,8 +162,6 @@ export function beatParams(request: OtomeRequest): { key: string; i: number } {
   if (!Number.isInteger(index) || index < 0 || index > 99) throw new OtomeForgeError(404, "No such beat.", "not-found");
   return { key, i: index };
 }
-
-const runNotFound = () => new OtomeForgeError(404, "No such Otome Hearth story.", "not-found");
 
 /** The beat as the client sees it, its CG's paint left pending by a restart reading as `stopped` (S/art/cg.ts). */
 function beatView(runId: string, beat: Beat): BeatView {

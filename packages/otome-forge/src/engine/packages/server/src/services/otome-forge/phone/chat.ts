@@ -53,6 +53,7 @@ import { randomBytes } from "node:crypto";
 import { forgeChatHistoryPage, forgeChatReplyBusy, withForgeChatSend } from "@forge-kit/chat-continuity-server.mjs";
 import { forgeChatRecallQuery } from "@forge-kit/story-memory-integration.mjs";
 import { z, type ZodType } from "zod";
+import { isRecord } from "@helper-kit/readers";
 import type {
   LiId,
   LiState,
@@ -81,10 +82,10 @@ import { imageConnectionFor } from "../art/image-client.js";
 import { sendableStickers, stickerBook, stickerLookup } from "../art/stickers.js";
 import { generateJson, runForeground, type GenerationDeps } from "../generation.js";
 import type { OtomeHaptics } from "../haptics.js";
-import { OtomeForgeError } from "../http.js";
+import { OtomeForgeError, notFound, conflict } from "../http.js";
 import { chatId, isLiId, runDocTarget, stateId, worldId } from "../ids.js";
 import type { RecallIndex } from "../memory/recall-index.js";
-import { PaintSchema, isRecord, readFields, validItems } from "../schemas/common.js";
+import { PaintSchema, readFields, validItems } from "../schemas/common.js";
 import { HapticCuesSchema } from "../schemas/story.js";
 import { defaultLiState, keepNewest, normalizeState, readRun, type RunDocuments } from "../schemas/state.js";
 import { normalizeWorld } from "../schemas/world.js";
@@ -267,9 +268,6 @@ export interface PhoneDeps extends GenerationDeps {
   /** The toys (S/haptics.ts), whose connected list his reply's prompt names while he holds the remote. */
   haptics?: Pick<OtomeHaptics, "devicesText">;
 }
-
-const notFound = (what: string) => new OtomeForgeError(404, `No such ${what}.`, "not-found");
-export const conflict = (message: string) => new OtomeForgeError(409, message, "conflict");
 
 /** The run and his unit, or a 404; with `forged`, a 409 while the world is still being forged. */
 export async function loadThreadRun(

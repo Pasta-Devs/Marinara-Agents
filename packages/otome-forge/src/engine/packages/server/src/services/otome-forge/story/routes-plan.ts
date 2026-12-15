@@ -37,7 +37,7 @@ import {
 } from "../../../../../client/src/features/otome-forge/shared/arcs.js";
 import { sexHandoff } from "../../../../../client/src/features/otome-forge/shared/content.js";
 import { generateJson, readOrGenerate, resolveConnectionId } from "../generation.js";
-import { OtomeForgeError } from "../http.js";
+import { OtomeForgeError, notFound, locked } from "../http.js";
 import { chapterId, mainChapterNumber, runDocTarget, stateId } from "../ids.js";
 import { defaultLiState, normalizeState, readRun, type RunDocuments } from "../schemas/state.js";
 import { normalizeChapter } from "../schemas/story.js";
@@ -59,14 +59,11 @@ import {
 import { repairPlanMessages, routePlanMessages } from "../prompts.js";
 import { ChapterPlanSchema, type ChapterPlanReply } from "./replies.js";
 
-const notFound = (what: string) => new OtomeForgeError(404, `No such ${what}.`, "not-found");
-
 /** #2458: the name of the friend who talked to `li` for her (his rupture's `helper`), or "". */
 const helperName = (run: RunDocuments, li: LiId) => {
   const helper = run.state.lis[li]?.rupture?.helper;
   return helper ? (run.friends?.find((friend) => friend.id === helper)?.name ?? "") : "";
 };
-const locked = (message: string) => new OtomeForgeError(409, message, "locked");
 
 /** The newest main chapter number the state has finished (route and repair conflicts are dated by it), or 0. */
 function latestMain(state: RunState): number {

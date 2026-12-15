@@ -64,7 +64,7 @@ import { useAudioSnapshot, useOtomeAudio } from "../../hooks/use-otome-audio";
 import { runPath } from "../../hooks/use-reader";
 import { FaceImage } from "../../components/Avatar";
 import { accentOf, initialsOf } from "../../lib/accent";
-import type { LiId, RunLiView, RunView } from "../../shared/api-types";
+import type { RunLiView, RunView } from "../../shared/api-types";
 import { FACES } from "../../shared/faces";
 import { GIFT_IDS } from "../../shared/shop";
 import {

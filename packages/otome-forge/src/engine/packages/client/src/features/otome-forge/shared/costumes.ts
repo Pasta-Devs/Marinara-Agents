@@ -30,10 +30,6 @@ export const UNDERWEAR_LEVEL = 5;
 export const COSTUME_ME = "me";
 export type CostumeOwner = typeof COSTUME_ME | LiId;
 
-export function isCostumeId(value: unknown): value is CostumeId {
-  return typeof value === "string" && (COSTUME_IDS as readonly string[]).includes(value);
-}
-
 export function isShopCostumeId(value: unknown): value is ShopCostumeId {
   return typeof value === "string" && (SHOP_COSTUME_IDS as readonly string[]).includes(value);
 }

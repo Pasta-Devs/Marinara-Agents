@@ -28,7 +28,7 @@ import {
   type SelectorResult,
   type WishPullResponse,
 } from "../../../../../client/src/features/otome-forge/shared/wish.js";
-import { OtomeForgeError } from "../http.js";
+import { OtomeForgeError, runNotFound } from "../http.js";
 import { runDocTarget, stateId, worldId } from "../ids.js";
 import { updateIfChanged } from "../art/paint.js";
 import { withCoupleTimeline } from "../items/open.js";
@@ -140,8 +140,6 @@ export function applyPull(
     replayed: false,
   };
 }
-
-const runNotFound = () => new OtomeForgeError(404, "No such Otome Hearth story.", "not-found");
 
 /** A wardrobe banner's other half of its couple set: His Wardrobe's 5★ and My Wardrobe's of the same rotation. */
 async function couplePartner(store: OtomeStore, runId: string, banner: Banner, items: ReadonlyMap<string, Item>) {

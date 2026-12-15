@@ -54,6 +54,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { forgeSoundtrackContextKey } from "@forge-kit/audio-settings.mjs";
 import { chapterMusicCue, musicAssetsInFolder, normalizeOtomeAudio } from "../shared/audio";
 import { host } from "marinara:host";
+import { isRecord } from "@helper-kit/readers";
 import { api } from "../../../lib/api-client";
 import { ttsService, ttsUnavailableReason } from "../../../lib/tts-service";
 import { useOtomeApi } from "../api";
@@ -113,9 +114,6 @@ interface HostAudio {
     options?: { currentTag?: string | null },
   ): string | null;
 }
-
-const isRecord = (value: unknown): value is Record<string, unknown> =>
-  !!value && typeof value === "object" && !Array.isArray(value);
 
 type PrepareAudio = (text: string, options: object) => Promise<void>;
 /** Capability API 1.835: the Engine makes a voice clip ahead without playing it; older Engines leave it out. */

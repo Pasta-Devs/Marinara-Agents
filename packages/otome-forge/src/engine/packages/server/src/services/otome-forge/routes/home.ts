@@ -59,6 +59,8 @@ import {
   runParam,
   type OtomeRouter,
   type RouteDeps,
+  runNotFound,
+  liNotFound,
 } from "../http.js";
 import { isLiId, runDocTarget, stateId, unitId, worldId } from "../ids.js";
 import { readThread, unreadCount } from "../phone/chat.js";
@@ -83,9 +85,6 @@ export interface HomeRouteDeps extends RouteDeps {
   /** The loopback cut-out client by default; tests pass a fake. */
   cutouts?: CutoutClient;
 }
-
-const runNotFound = () => new OtomeForgeError(404, "No such Otome Hearth story.", "not-found");
-const liNotFound = () => new OtomeForgeError(404, "No such love interest.", "not-found");
 
 /**
  * Him: the look he wears (Wear at home, else his portrait) with its cut-out. Me: the look she wears, else the

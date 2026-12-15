@@ -35,7 +35,7 @@ import {
   HIS_SIDE_MIN_STAGE,
 } from "../../../../../client/src/features/otome-forge/shared/arcs.js";
 import { bondStoryLevel } from "../../../../../client/src/features/otome-forge/shared/bond.js";
-import { OtomeForgeError } from "../http.js";
+import { OtomeForgeError, notFound } from "../http.js";
 import { chapterId, runDocTarget } from "../ids.js";
 import { readRun } from "../schemas/state.js";
 import { normalizeChapter } from "../schemas/story.js";
@@ -177,7 +177,6 @@ export async function hisSideSource(
   return { text, ...(place ? { place } : {}) };
 }
 
-const notFound = (what: string) => new OtomeForgeError(404, `No such ${what}.`, "not-found");
 const NOT_YET = "This side is not ready to read yet.";
 
 /**

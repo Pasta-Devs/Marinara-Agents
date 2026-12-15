@@ -53,7 +53,7 @@ import {
 } from "../../../../../client/src/features/otome-forge/shared/read-me.js";
 import { updateIfChanged } from "../art/paint.js";
 import { generateJson, readOrGenerate, type GenerationDeps } from "../generation.js";
-import { OtomeForgeError } from "../http.js";
+import { OtomeForgeError, runNotFound, liNotFound } from "../http.js";
 import { runDocTarget, stateId, worldId } from "../ids.js";
 import type { OtomeMemory } from "../memory/memory.js";
 import { STATE_LIMITS, clipText, keepNewest, keepTimeline, normalizeState, readRun } from "../schemas/state.js";
@@ -318,8 +318,6 @@ export interface ReadMeDeps extends GenerationDeps {
   memory?: Pick<OtomeMemory, "recall" | "maintain">;
 }
 
-const runNotFound = () => new OtomeForgeError(404, "No such Otome Hearth story.", "not-found");
-const liNotFound = () => new OtomeForgeError(404, "No such love interest.", "not-found");
 const setNotFound = () => new OtomeForgeError(404, "No such Read Me set.", "not-found");
 const entryNotFound = () => new OtomeForgeError(404, "No such notebook entry.", "not-found");
 const medical = () =>

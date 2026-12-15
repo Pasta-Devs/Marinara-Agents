@@ -61,7 +61,7 @@ import type {
 import { GROUP_THREAD } from "../../../../../client/src/features/otome-forge/shared/home.js";
 import { groupSendable, sendableStickers, stickerBook, stickerLookup } from "../art/stickers.js";
 import { generateJson, resolveConnectionId } from "../generation.js";
-import { OtomeForgeError } from "../http.js";
+import { OtomeForgeError, conflict } from "../http.js";
 import { PROLOGUE_KEY, mainChapterKey, runDocTarget, worldId } from "../ids.js";
 import { pinballStandings } from "../minigames/pinball.js";
 import { groupChatMessages, nameList, renderThread, chatMemoryMessages, sharedState } from "../prompts.js";
@@ -73,7 +73,6 @@ import { recallText, tagAt } from "../story/canon.js";
 import {
   answerIn,
   closeView,
-  conflict,
   emptyThread,
   historyPage,
   inThreadLock,

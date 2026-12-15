@@ -26,7 +26,7 @@ import {
   type PrestigeKind,
 } from "../../../../../client/src/features/otome-forge/shared/economy.js";
 import { generateJson, readOrGenerate } from "../generation.js";
-import { OtomeForgeError } from "../http.js";
+import { OtomeForgeError, notFound, locked } from "../http.js";
 import { chapterId, prestigeKey, runDocTarget } from "../ids.js";
 import { readRun } from "../schemas/state.js";
 import { normalizeChapter } from "../schemas/story.js";
@@ -36,9 +36,6 @@ import { clean, type ChapterDeps, type PlannedChapter } from "../story/chapters.
 import { sideStoryNodes, type StoryPlanContext } from "./character-story.js";
 import { prestigePlanMessages } from "../prompts.js";
 import { PrestigePlanSchema, STORY_PLAN_TOKENS, prestigeKindsFor, type PrestigePlanReply } from "./replies.js";
-
-const notFound = (what: string) => new OtomeForgeError(404, `No such ${what}.`, "not-found");
-const locked = (message: string) => new OtomeForgeError(409, message, "locked");
 
 /**
  * The extra story plan's reply as an extra story, or the first rule it breaks: a kind this world may have (a kink only

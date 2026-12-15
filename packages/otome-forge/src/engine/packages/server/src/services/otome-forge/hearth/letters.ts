@@ -56,7 +56,7 @@ import {
 } from "../art/paint.js";
 import { generateJson, readOrGenerate } from "../generation.js";
 import { type NoteDeps, noteDay, recalledLine } from "../home/note.js";
-import { OtomeForgeError } from "../http.js";
+import { OtomeForgeError, runNotFound } from "../http.js";
 import { runDocTarget, stateId, worldId } from "../ids.js";
 import { orderOf } from "../minigames/claw.js";
 import { type ImagePrompt, LOOK_SIZE, hearthDrawingPrompt, letterMessages, ownView } from "../prompts.js";
@@ -73,7 +73,6 @@ export const LETTER_WORDS_KEPT = 200;
 /** Names a drawing's prompt override and its gallery file. */
 const DRAWING_NAME = "Drawing";
 
-const runNotFound = () => new OtomeForgeError(404, "No such Otome Hearth story.", "not-found");
 const letterNotFound = () => new OtomeForgeError(404, "No such letter.", "not-found");
 const stateTarget = (runId: string) => runDocTarget("state", stateId(runId));
 const activeOf = (deps: ItemArtDeps) => () => !deps.art || deps.art.active();

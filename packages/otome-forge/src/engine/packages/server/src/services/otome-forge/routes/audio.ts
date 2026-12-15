@@ -16,7 +16,7 @@ import {
   recordChapterTrack,
   recordTrack,
 } from "../audio/music.js";
-import { OtomeForgeError, debugModeOf, parseBody, runParam, type RegisterRoutes } from "../http.js";
+import { OtomeForgeError, debugModeOf, parseBody, runParam, type RegisterRoutes, runNotFound } from "../http.js";
 import { isChapterKey, runDocTarget, worldId } from "../ids.js";
 import { normalizeWorld } from "../schemas/world.js";
 
@@ -31,8 +31,6 @@ const TrackBody = z.object({
 });
 /** Every field optional: the kit bounds and defaults each one (no credentials are ever kept). */
 const SettingsBody = z.object({ audio: z.record(z.string(), z.unknown()) });
-
-const runNotFound = () => new OtomeForgeError(404, "No such Otome Hearth story.", "not-found");
 
 export const registerAudioRoutes: RegisterRoutes = (router, deps) => {
   const { store, handle } = deps;

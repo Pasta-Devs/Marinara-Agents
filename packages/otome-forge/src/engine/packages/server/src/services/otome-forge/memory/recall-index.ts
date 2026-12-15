@@ -46,10 +46,10 @@
 import { createHash } from "node:crypto";
 import { forgeRecallQuery, type ForgeMemorySource } from "@forge-kit/story-memory.mjs";
 import type { CapabilityEmbeddingHost, CapabilityRuntimeHost } from "@marinara-engine/shared";
+import { isRecord } from "@helper-kit/readers";
 import type { RecallIndexStatus } from "../../../../../client/src/features/otome-forge/shared/api-types.js";
 import type { BackgroundQueue } from "../background-queue.js";
 import { memoryId, recallId, runDocTarget, worldId } from "../ids.js";
-import { isRecord } from "../schemas/common.js";
 import { normalizeWorld } from "../schemas/world.js";
 import type { OtomeStore } from "../store.js";
 import { inTimeline, savedStory } from "./timeline.js";

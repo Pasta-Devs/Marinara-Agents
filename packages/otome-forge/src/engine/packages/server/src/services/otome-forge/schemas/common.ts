@@ -3,6 +3,7 @@
 // there is no .default() or .catch(): readFields gives each field that is missing or fails its schema the default,
 // and a document from an older test build or a hand edit keeps every other field.
 import { z, type ZodType } from "zod";
+import { isRecord } from "@helper-kit/readers";
 import type {
   Cutout,
   OtomeProviderFailure,
@@ -16,10 +17,6 @@ export type Reader<V> = ZodType<V> | ((value: unknown) => V);
 
 export function field(data: unknown, key: string): unknown {
   return data && typeof data === "object" && !Array.isArray(data) ? (data as Record<string, unknown>)[key] : undefined;
-}
-
-export function isRecord(value: unknown): value is Record<string, unknown> {
-  return !!value && typeof value === "object" && !Array.isArray(value);
 }
 
 /** Each field of `data` read through its reader; a schema that fails, or a missing value, keeps `defaults()`'s. */

@@ -7,6 +7,7 @@
 // Browser storage may be missing or throw (private windows, blocked site data, a full quota), so every access is
 // guarded: a read falls back to the defaults and a write reports whether it was kept. Each function takes the storage
 // to use, so tests pass their own.
+import { isRecord } from "@helper-kit/readers";
 import { realMonthDay } from "../shared/birthdays";
 import { cleanStarts, isDayKey, normalizeCycle, type CycleData } from "./cycle";
 
@@ -54,9 +55,6 @@ function remove(key: string, storage: StorageLike | null): boolean {
     return false;
   }
 }
-
-const isRecord = (value: unknown): value is Record<string, unknown> =>
-  !!value && typeof value === "object" && !Array.isArray(value);
 
 // The tracker
 

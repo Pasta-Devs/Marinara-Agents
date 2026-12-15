@@ -44,6 +44,8 @@ const built = await esbuild.build({
         build.onResolve({ filter: /.*/ }, ({ path }) => {
           if (Object.hasOwn(standIns, path)) return { path, namespace: "mock-host" };
           if (path.startsWith("@forge-kit/")) return { path: join(repo, "sources/forge-kit", path.slice(11)) };
+          if (path.startsWith("@helper-kit/"))
+            return { path: join(repo, "sources/helper-kit", `${path.slice(12)}.ts`) };
         });
         build.onLoad({ filter: /.*/, namespace: "mock-host" }, ({ path }) => ({ contents: standIns[path] }));
       },

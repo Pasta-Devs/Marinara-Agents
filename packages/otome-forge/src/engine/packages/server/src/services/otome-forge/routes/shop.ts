@@ -100,6 +100,8 @@ import {
   type OtomeRequest,
   type RegisterRoutes,
   type RouteDeps,
+  runNotFound,
+  liNotFound,
 } from "../http.js";
 import { runDocTarget, stateId } from "../ids.js";
 import { ensureFigurineStory, ensureItemStory } from "../items/character-story.js";
@@ -142,8 +144,6 @@ export interface PurchaseRequest {
   at: string;
 }
 
-const runNotFound = () => new OtomeForgeError(404, "No such Otome Hearth story.", "not-found");
-const liNotFound = () => new OtomeForgeError(404, "No such love interest.", "not-found");
 const insufficient = () => new OtomeForgeError(409, "Not enough Starlight for this purchase.", "insufficient");
 const noSeenBy = () =>
   new OtomeForgeError(400, "A costume of your own needs the love interest who sees it first.", "bad-request");

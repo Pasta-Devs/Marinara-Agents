@@ -3,6 +3,7 @@
 // S/setup/player-bible.ts's checkPlayerBible adds the rules counted on the whole bible (SH/player-bible.ts). A stored
 // bible that fails either reads as none, so the story sends the persona's text again and offers to write a new one.
 import { z, type ZodType } from "zod";
+import { isRecord } from "@helper-kit/readers";
 import type {
   Player,
   PlayerBible,
@@ -33,7 +34,6 @@ import {
   PronounsSchema,
   defaultPronouns,
   field,
-  isRecord,
   normalizeCutouts,
   normalizePaints,
   readFields,

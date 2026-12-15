@@ -23,7 +23,7 @@ import type {
   Presentation,
   SideSpriteView,
 } from "../../../../../client/src/features/otome-forge/shared/api-types.js";
-import { OtomeForgeError } from "../http.js";
+import { OtomeForgeError, notFound } from "../http.js";
 import { runDocTarget, sideCastId, worldId } from "../ids.js";
 import { type ImagePrompt, LOOK_SIZE, lookPrompt } from "../prompts.js";
 import { normalizeSideCast, qualifies, type SideCast, type SideLook, type SidePerson } from "../schemas/side-cast.js";
@@ -63,7 +63,6 @@ export interface SideSpriteMode {
 /** The live-paint owner of a side character's sprite. */
 export const sideOwner = (key: string): PaintOwner => `side:${key}`;
 
-const notFound = (what: string) => new OtomeForgeError(404, `No such ${what}.`, "not-found");
 const sidesTarget = (runId: string) => runDocTarget("sides", sideCastId(runId));
 const activeOf = (deps: SideSpriteDeps) => () => !deps.art || deps.art.active();
 const readSides = (deps: Pick<SideSpriteDeps, "store">, runId: string) =>

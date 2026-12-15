@@ -84,10 +84,9 @@ import {
   runForeground,
   type GenerationDeps,
 } from "../generation.js";
-import { OtomeForgeError } from "../http.js";
+import { OtomeForgeError, notFound } from "../http.js";
 import {
   PROLOGUE_KEY,
-  arcId,
   beatId,
   chapterId,
   isItemStoryKey,
@@ -99,7 +98,7 @@ import {
   stateId,
 } from "../ids.js";
 import { readItems } from "../items/open.js";
-import { normalizeArc, revealAt, toArcView, type StoryArc } from "../schemas/story-arc.js";
+import { revealAt, toArcView, type StoryArc } from "../schemas/story-arc.js";
 import { arcCovering, arcRead, listArcs, planArc, revealedSoFar } from "./arc.js";
 import { defaultLiState, normalizeState, readRun } from "../schemas/state.js";
 import { normalizeBeat, normalizeChapter, toChapterView } from "../schemas/story.js";
@@ -140,8 +139,6 @@ export interface ChapterDeps extends GenerationDeps {
   /** Long-term recall's index (S/memory/recall-index.ts); without it a plan recalls no earlier chapter in detail. */
   recall?: Pick<RecallIndex, "choose">;
 }
-
-const notFound = (what: string) => new OtomeForgeError(404, `No such ${what}.`, "not-found");
 
 // Lead candidates
 
@@ -810,13 +807,11 @@ export async function startArc(
   choice: StoryArc["choice"]["kind"],
   {
     debugMode,
-    signal,
     newcomer,
     arrive,
     survey,
   }: {
     debugMode: boolean;
-    signal?: AbortSignal;
     newcomer?: { id: LiId; name: string };
     /** Writes the newcomer, called only once every gate above has passed (#1983): a refused choice writes no one. */
     arrive?: () => Promise<{ id: LiId; name: string }>;

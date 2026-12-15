@@ -55,7 +55,7 @@ import type { BackgroundQueue } from "../background-queue.js";
 import { ensureQuiz } from "../minigames/quiz.js";
 import { bibleMessages, worldPlanMessages } from "../prompts.js";
 import { generateJson, runForeground } from "../generation.js";
-import { OtomeForgeError } from "../http.js";
+import { OtomeForgeError, runNotFound } from "../http.js";
 import { ID_PREFIX, INDEX_ID, INDEX_TARGET, playerId, runDocTarget, unitId, worldId } from "../ids.js";
 import { normalizeIndex } from "../schemas/index.js";
 import { readRun } from "../schemas/state.js";
@@ -255,8 +255,6 @@ function withStep(world: World, id: string, patch: Partial<ForgeStep>): World {
     },
   };
 }
-
-const runNotFound = () => new OtomeForgeError(404, "No such Otome Hearth story.", "not-found");
 
 /** Changes the run's world and recomputes the phase; a deleted world stays deleted (404). */
 async function updateWorld(deps: ForgeDeps, runId: string, change: (world: World) => World): Promise<World> {

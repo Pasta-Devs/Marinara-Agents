@@ -18,11 +18,12 @@
 // facesView shows Your cast its replacement painting, stopped by a restart, or failed.
 import { AsyncLocalStorage } from "node:async_hooks";
 import { createForgeStoryExpressions, type ForgeStoryExpressions } from "@forge-kit/story-expressions-server.mjs";
+import { isRecord } from "@helper-kit/readers";
 import type { Beat, Paint, Unit, World } from "../../../../../client/src/features/otome-forge/shared/api-types.js";
 import { FACE_LOOKS, FACES, type Face } from "../../../../../client/src/features/otome-forge/shared/faces.js";
 import { OTOME_FORGE_PACKAGE_ID, runDocTarget, stateId, unitId, worldId } from "../ids.js";
 import { OtomeForgeError } from "../http.js";
-import { isRecord, wornLookUrl } from "../schemas/common.js";
+import { wornLookUrl } from "../schemas/common.js";
 import { normalizeUnit } from "../schemas/unit.js";
 import { normalizeState, readCastUnits, readFriendUnits } from "../schemas/state.js";
 import { normalizeWorld } from "../schemas/world.js";

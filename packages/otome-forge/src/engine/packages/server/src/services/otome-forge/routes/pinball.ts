@@ -16,7 +16,15 @@ import {
   PINBALL_SCORE_MAX,
   type PinballFinishResult,
 } from "../../../../../client/src/features/otome-forge/shared/pinball.js";
-import { OtomeForgeError, debugModeOf, parseBody, runParam, type OtomeRouter, type RouteDeps } from "../http.js";
+import {
+  debugModeOf,
+  parseBody,
+  runParam,
+  type OtomeRouter,
+  type RouteDeps,
+  runNotFound,
+  liNotFound,
+} from "../http.js";
 import { isLiId, runDocTarget, stateId, unitId } from "../ids.js";
 import { assertNotEnded } from "../hearth/hearth.js";
 import { assertFreeToDate, assertNotHeld } from "../minigames/date-night.js";
@@ -34,9 +42,6 @@ const FinishBody = z.object({
   partner: Score,
 });
 const NoFields = z.object({});
-
-const runNotFound = () => new OtomeForgeError(404, "No such Otome Hearth story.", "not-found");
-const liNotFound = () => new OtomeForgeError(404, "No such love interest.", "not-found");
 
 export function registerPinballRoutes(
   router: OtomeRouter,

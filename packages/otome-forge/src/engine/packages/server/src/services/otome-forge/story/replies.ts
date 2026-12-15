@@ -27,7 +27,6 @@ export const ANGST_TYPES = [
   "rivalry",
   "danger",
 ] as const;
-export type AngstType = (typeof ANGST_TYPES)[number];
 
 /** Story tags beyond the content LimitIds (P5). */
 export const STORY_TAGS = ["jealousy", "grief", "possessiveness", "betrayal", "violence"] as const;

@@ -4,6 +4,7 @@
 // S/audio write them. `phoneDaily` (#2044) is S/phone/daily.ts's quota, and stays on the server too.
 import { normalizeOtomeAudio } from "../../../../../client/src/features/otome-forge/shared/audio.js";
 import { z, type ZodType } from "zod";
+import { isRecord } from "@helper-kit/readers";
 import type {
   Connections,
   ForgeStatus,
@@ -35,7 +36,7 @@ import {
 } from "../../../../../client/src/features/otome-forge/shared/content.js";
 import { DAILY_MESSAGES_MAX, DATE_INVITES_MAX } from "../../../../../client/src/features/otome-forge/shared/home.js";
 import { isMemoryTokens } from "../../../../../client/src/features/otome-forge/shared/memory.js";
-import { PaintSchema, ProviderFailureSchema, field, isRecord, readFields, text, validItems } from "./common.js";
+import { PaintSchema, ProviderFailureSchema, field, readFields, text, validItems } from "./common.js";
 
 export const DEFAULT_LANGUAGE = "English";
 export const LANGUAGE_MAX = 60;

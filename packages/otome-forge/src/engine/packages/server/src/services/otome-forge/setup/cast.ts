@@ -6,6 +6,7 @@
 import { forgeHydrateStoryCharacters, type ForgeCardCanon } from "@forge-kit/character-card-context.mjs";
 import type { CapabilityRuntimeHost } from "@marinara-engine/shared";
 import { z, type ZodType } from "zod";
+import { isRecord } from "@helper-kit/readers";
 import type {
   LiId,
   Player,
@@ -34,8 +35,6 @@ export interface CardFields {
 }
 
 const str = (value: unknown) => (typeof value === "string" ? value.trim() : "");
-const isRecord = (value: unknown): value is Record<string, unknown> =>
-  !!value && typeof value === "object" && !Array.isArray(value);
 
 function parsed(value: unknown): unknown {
   if (typeof value !== "string") return value;

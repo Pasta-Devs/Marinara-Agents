@@ -41,7 +41,7 @@ import {
   type PaintCheck,
   type PaintOwner,
 } from "../art/paint.js";
-import { OtomeForgeError } from "../http.js";
+import { OtomeForgeError, runNotFound } from "../http.js";
 import { runDocTarget, stateId, worldId } from "../ids.js";
 import { type ImagePrompt, SCENE_SIZE, hearthRoomPrompt } from "../prompts.js";
 import { normalizeState, readRun } from "../schemas/state.js";
@@ -53,7 +53,6 @@ export const ROOM_OWNER: PaintOwner = "hearth:room";
 /** Names the paint's prompt override and its gallery file. */
 const ROOM_NAME = "Hearth";
 
-const runNotFound = () => new OtomeForgeError(404, "No such Otome Hearth story.", "not-found");
 const stateTarget = (runId: string) => runDocTarget("state", stateId(runId));
 const activeOf = (deps: ItemArtDeps) => () => !deps.art || deps.art.active();
 

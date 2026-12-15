@@ -49,7 +49,7 @@ import { NOTICED_WORDS_MAX } from "../../../../../client/src/features/otome-forg
 import type { Item } from "../../../../../client/src/features/otome-forge/shared/wish.js";
 import { updateIfChanged } from "../art/paint.js";
 import { generateJson, readOrGenerate } from "../generation.js";
-import { OtomeForgeError } from "../http.js";
+import { notFound } from "../http.js";
 import { chapterId, itemId, itemStoryKey, runDocTarget } from "../ids.js";
 import { readRun } from "../schemas/state.js";
 import { normalizeChapter } from "../schemas/story.js";
@@ -68,8 +68,6 @@ import {
 
 /** The item kinds whose first open writes a chapter. */
 export const STORY_KINDS: ReadonlySet<Item["kind"]> = new Set(["memory5", "moment4", "his-look5", "her-look5"]);
-
-const notFound = (what: string) => new OtomeForgeError(404, `No such ${what}.`, "not-found");
 
 export interface StoryPlanContext {
   units: ReadonlyArray<Pick<Unit, "id" | "name">>;

@@ -110,7 +110,7 @@ import {
 } from "../prompts.js";
 import { generateJson, readOrGenerate, resolveConnectionId, runForeground } from "../generation.js";
 import { itemView } from "../items/open.js";
-import { OtomeForgeError, type RouteDeps } from "../http.js";
+import { OtomeForgeError, type RouteDeps, runNotFound } from "../http.js";
 import {
   bannerId,
   chapterId,
@@ -151,7 +151,6 @@ export type WishDeps = Pick<
 
 export { bannerArtOwner };
 
-const runNotFound = () => new OtomeForgeError(404, "No such Otome Hearth story.", "not-found");
 const bannerNotFound = () => new OtomeForgeError(404, "No such banner.", "not-found");
 
 // Reading

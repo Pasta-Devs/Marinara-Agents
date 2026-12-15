@@ -41,7 +41,7 @@ import {
   parseBannerKey,
   type Item,
 } from "../../../../../client/src/features/otome-forge/shared/wish.js";
-import { OtomeForgeError } from "../http.js";
+import { OtomeForgeError, notFound, noConnection } from "../http.js";
 import { bannerId, itemId, playerId, runDocTarget, stateId, unitId, worldId } from "../ids.js";
 import { normalizePlayer } from "../schemas/player.js";
 import { STATE_LIMITS, keepNewest, normalizeState, readRun, type RunDocuments } from "../schemas/state.js";
@@ -97,8 +97,6 @@ export interface ItemPaintOptions {
 
 const ERROR_MAX = 300;
 
-const notFound = (what: string) => new OtomeForgeError(404, `No such ${what}.`, "not-found");
-const noConnection = () => new OtomeForgeError(503, "This world has no image connection.", "no-connection");
 const itemTarget = (runId: string, id: string) => runDocTarget("item", itemId(runId, id));
 /** The live-paint owner of an item's art. */
 export const itemArtOwner = (id: string): PaintOwner => `item:${id}`;

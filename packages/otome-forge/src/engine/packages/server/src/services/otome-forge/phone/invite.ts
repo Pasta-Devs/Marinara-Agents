@@ -34,7 +34,7 @@ import type {
 import { heldAgainst, type DateEntry } from "../../../../../client/src/features/otome-forge/shared/dates.js";
 import type { GiftId } from "../../../../../client/src/features/otome-forge/shared/shop.js";
 import { resolveConnectionId, runForeground } from "../generation.js";
-import { OtomeForgeError } from "../http.js";
+import { OtomeForgeError, notFound, conflict, runNotFound } from "../http.js";
 import { runDocTarget, stateId, worldId } from "../ids.js";
 import { assertNotHeld, entryOf, giveGift, partnerOf, planDate, type DateDeps } from "../minigames/date-night.js";
 import { normalizeState, readRun, type RunDocuments } from "../schemas/state.js";
@@ -64,10 +64,6 @@ const TIME_KINDS = new Set<Chapter["kind"]>(["main", "route", "repair", "story"]
 /** Each run's last heartbeat for the invitations (epoch ms), and the runs whose heartbeat is being answered. */
 const heartbeats = new Map<string, number>();
 const answering = new Set<string>();
-
-const notFound = (what: string) => new OtomeForgeError(404, `No such ${what}.`, "not-found");
-const runNotFound = () => notFound("Otome Hearth story");
-const conflict = (message: string) => new OtomeForgeError(409, message, "conflict");
 
 /**
  * `candidates`, the one she has spent the least time with first (see the header): reads the chapters she finished in

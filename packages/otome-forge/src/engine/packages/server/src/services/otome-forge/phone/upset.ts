@@ -25,7 +25,7 @@ import { clearAirOfKey, heldAgainst } from "../../../../../client/src/features/o
 import { friendAirOfKey, friendHeld } from "../../../../../client/src/features/otome-forge/shared/friends.js";
 import type { RunState } from "../../../../../client/src/features/otome-forge/shared/api-types.js";
 import { resolveConnectionId } from "../generation.js";
-import { OtomeForgeError } from "../http.js";
+import { OtomeForgeError, conflict, notFound } from "../http.js";
 import { chapterId, runDocTarget, stateId, unitId } from "../ids.js";
 import { clearAirStoryChapter } from "../items/character-story.js";
 import { normalizeState } from "../schemas/state.js";
@@ -34,15 +34,7 @@ import { friendAirChapter } from "../story/friends.js";
 import { normalizeChapter } from "../schemas/story.js";
 import { normalizeUnit } from "../schemas/unit.js";
 import type { OtomeStore } from "../store.js";
-import {
-  chatTarget,
-  conflict,
-  inThreadLock,
-  loadThreadRun,
-  normalizeThread,
-  readThread,
-  writeFirstMessage,
-} from "./chat.js";
+import { chatTarget, inThreadLock, loadThreadRun, normalizeThread, readThread, writeFirstMessage } from "./chat.js";
 import type { DailyDeps } from "./daily.js";
 
 /** What POST .../routes/:li/upset did: whether she is upset with him now, and whether his answer is being written. */
@@ -50,8 +42,6 @@ export interface UpsetResult {
   upset: boolean;
   writing: boolean;
 }
-
-const notFound = (what: string) => new OtomeForgeError(404, `No such ${what}.`, "not-found");
 
 /**
  * His thread with every invitation to clear the air still waiting set to `status` (`only`: that message's alone, of

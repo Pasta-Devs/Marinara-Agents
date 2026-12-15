@@ -139,7 +139,7 @@ import {
   type SceneLooks,
 } from "../prompts.js";
 import { wornLookUrl } from "../schemas/common.js";
-import { OtomeForgeError } from "../http.js";
+import { OtomeForgeError, runNotFound, notFound, conflict, locked } from "../http.js";
 import { PROLOGUE_KEY, beatId, chapterId, mainChapterKey, runDocTarget, stateId, unitId, worldId } from "../ids.js";
 import { normalizeState, readRun, type RunDocuments } from "../schemas/state.js";
 import { normalizeBeat, normalizeChapter } from "../schemas/story.js";
@@ -231,11 +231,7 @@ const NAME_MAX = 120;
 const CG_CAST_MAX = 3;
 const EFFECT_TEXT_MAX = 300;
 
-const runNotFound = () => new OtomeForgeError(404, "No such Otome Hearth story.", "not-found");
 const chapterNotFound = () => new OtomeForgeError(404, "No such chapter.", "not-found");
-const beatNotFound = () => new OtomeForgeError(404, "No such beat.", "not-found");
-const conflict = (message: string) => new OtomeForgeError(409, message, "conflict");
-const locked = (message: string) => new OtomeForgeError(409, message, "locked");
 const needsAnswer = () => new OtomeForgeError(409, "Answer this chapter's questions first.", "needs-answer");
 /** #2503: the chapter's plan asked something about the protagonist the player has not answered yet. */
 const unanswered = (chapter: Chapter) => !!chapter.questions?.some((entry) => !entry.answer);
@@ -1157,7 +1153,7 @@ async function generateBeat(
   signal?.throwIfAborted();
   const { run, chapter } = await load(deps, runId, key);
   const node = chapter.nodes[i];
-  if (!node) throw beatNotFound();
+  if (!node) throw notFound("beat");
   // The beat this one follows, as it was written from: a rewrite or an Ease off of it while this one is written
   // makes this one stale, and it is not saved. Read before the story so far, so a cut that lands between the two
   // reads shows as a change.
@@ -1757,7 +1753,7 @@ export async function serveBeat(
 ): Promise<Beat> {
   const { run, chapter } = await load(deps, runId, key);
   if (run.world.forge.phase !== "ready") throw conflict("The world is still being forged.");
-  if (!chapter.nodes[i]) throw beatNotFound();
+  if (!chapter.nodes[i]) throw notFound("beat");
   // #2459: an ended story only replays what was written: no rewrite, no lookahead, no new art.
   const ended = !!run.state.ended;
   if (ended && rewrite) throw locked("This story has ended. It still opens to look at.");
@@ -1774,7 +1770,7 @@ export async function serveBeat(
           deps.store.readDoc(stateId(runId), normalizeState),
         ]);
         const progress = state?.chapters[key];
-        if (!current) throw beatNotFound();
+        if (!current) throw notFound("beat");
         // The scene being read, or the one just read to its end, while its picks and read are on record to be
         // taken back (S/story/rewrite-undo.ts).
         const read = progress?.beatsRead ?? 0;
@@ -1965,7 +1961,7 @@ export async function chooseOption(
 ): Promise<{ beat: Beat } & Picked> {
   const { run, chapter } = await load(deps, runId, key);
   let beat = await readBeat(deps.store, runId, key, i);
-  if (!beat) throw beatNotFound();
+  if (!beat) throw notFound("beat");
   const choice = beat.choices.find((entry) => entry.id === choiceId);
   if (choice && own && choice.kind !== "big") {
     throw new OtomeForgeError(400, "Only a chapter's closing decision takes your own words.", "bad-request");
@@ -2013,7 +2009,7 @@ export async function chooseOption(
   const checked = beat;
   beat =
     (await deps.store.updateDoc(runDocTarget("beat", beatId(runId, key, i)), normalizeBeat, (current) => {
-      if (!current) throw beatNotFound();
+      if (!current) throw notFound("beat");
       // A rewrite saved since this beat was read has other choices: the pick was made on a scene that is gone.
       if (current.written.at !== checked.written.at) throw conflict("This scene changed. Open it again.");
       if (current.choiceCanon[choiceId] || pastCut(current)) return current;
@@ -2110,7 +2106,7 @@ export async function chooseStance(
   if (round !== confrontation.picks.length + 1) throw conflict("An earlier round comes first.");
   const saved = await deps.store.updateDoc(runDocTarget("beat", beatId(runId, key, i)), normalizeBeat, (current) => {
     const game = current?.confrontation;
-    if (!current || !game) throw beatNotFound();
+    if (!current || !game) throw notFound("beat");
     // A rewrite saved since this beat was read is another argument: the stance was taken in one that is gone.
     if (current.written.at !== beat.written.at) throw conflict("This scene changed. Open it again.");
     if (current.easedOff) throw conflict("This scene was eased off.");
@@ -2121,7 +2117,7 @@ export async function chooseStance(
     const ending = picks.length === game.rounds.length ? endingOf(game, picks) : undefined;
     return { ...current, confrontation: { ...game, picks, ...(ending ? { ending } : {}) } };
   });
-  if (!saved?.confrontation) throw beatNotFound();
+  if (!saved?.confrontation) throw notFound("beat");
   if (saved.confrontation.picks[round - 1] !== stance) throw locked("That round is played.");
   const outcome = await applyStances(deps, runId, chapter, saved);
   if (saved.confrontation.ending) queueLookahead(deps, runId, chapter, saved, mode);
@@ -2322,7 +2318,7 @@ export async function readTo(
 ): Promise<ReadResult> {
   const { run, chapter } = await load(deps, runId, key);
   const beat = await readBeat(deps.store, runId, key, i);
-  if (!beat) throw beatNotFound();
+  if (!beat) throw notFound("beat");
   if (await ruptureHolds(deps, runId, chapter, run.state, i, beat)) throw locked(ROUTE_LOCKED);
   // A Confrontation's position indexes its mainline (the opening, the shown rounds' lines, the ending).
   const end = beat.easedOff?.at ?? confrontationMainline(beat) - 1;
@@ -2377,7 +2373,7 @@ export async function easeOff(
 ): Promise<{ beat: Beat; veilSuggestions: LimitId[] } & ReadResult> {
   const { run, chapter } = await load(deps, runId, key);
   const node = chapter.nodes[i];
-  if (!node) throw beatNotFound();
+  if (!node) throw notFound("beat");
   const progress = run.state.chapters[key];
   const current = await readBeat(deps.store, runId, key, i);
   if (!current?.easedOff && (progress?.completed || (progress?.beatsRead ?? 0) !== i)) {
@@ -2402,7 +2398,7 @@ export async function easeOff(
     const cut = Math.max(at, ...picked);
     return { ...stored, easedOff: { at: cut }, readThrough: Math.max(stored.readThrough, cut) };
   });
-  if (!beat) throw beatNotFound();
+  if (!beat) throw notFound("beat");
   // By where the reading stands, not by whether the beat was cut before: a retry of an Ease off that stopped after
   // saving its cut still removes the lookahead written from the uncut scene. Until the beat counts as read, no beat
   // after it can hold a pick (chooseOption needs it read), so nothing canon is lost. A Confrontation past its ending
