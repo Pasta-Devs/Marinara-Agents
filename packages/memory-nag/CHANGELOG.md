@@ -1,5 +1,9 @@
 # Memory-nag release notes
 
+## 1.2.3 — 2026-12-15
+
+Memory Nag now sends its requests through Marinara Engine's own request code, so they carry the headers the Engine expects. On an Engine that keeps admin access in a browser cookie, the vault, recalls and message-range scans now load in a remote browser instead of failing with an access error.
+
 ## 1.2.2 — 2026-12-07
 
 Vault scan connection in Chat Settings now opens Marinara Engine's shared searchable model picker instead of a plain browser dropdown, matching the rest of the settings interface. Older Engine builds keep the previous dropdown fallback.
