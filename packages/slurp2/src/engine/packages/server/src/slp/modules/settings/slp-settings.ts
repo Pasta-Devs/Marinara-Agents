@@ -83,7 +83,8 @@ import {
   SLURP_DM_POLICIES,
 } from "../messages/slp-messaging.js";
 import { NOODLER_CONTENT_HARD_MAX_LENGTH } from "../../base/prompting/slp-content-format.js";
-import { parseRecord, type SlurpAccount } from "../records/slp-storage-model.js";
+import { type SlurpAccount } from "../records/slp-storage-model.js";
+import { parseRecord } from "@helper-kit/readers";
 import {
   LEGACY_GRAPHIC_SLP_CREATOR_DEFAULT_IMAGE_GENERATION_PROMPT,
   LEGACY_SLP_CREATOR_DEFAULT_IMAGE_GENERATION_PROMPT,
@@ -670,7 +671,7 @@ export function isSlurpViewerActorAccount(account: Pick<SlurpAccount, "invited" 
 let cachedSettingsRaw: string | null = null;
 let cachedSettings: SlurpSettings | null = null;
 
-/** Keys retired in fix phase 1b; nothing reads them. The PATCH schema strips them and the next save
+/** Retired keys; nothing reads them. The PATCH schema strips them and the next save
  * drops them; listed so a test can prove old data still loads. */
 export const SLURP_RETIRED_SETTINGS_KEYS = [
   "imageGenerationConnectionId",

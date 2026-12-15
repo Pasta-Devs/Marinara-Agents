@@ -176,8 +176,6 @@ const WEAR_KINDS: Record<Exclude<SlpWear, "feminine">, Record<string, Partial<Sp
 const worn = (kind: SpiceKind, wear: SlpWear | undefined): SpiceKind =>
   wear && wear !== "feminine" ? { ...kind, ...WEAR_KINDS[wear][kind.id] } : kind;
 
-export const SLURP_SPICE_KIND_IDS = KINDS.map((kind) => kind.id);
-
 /** The learning label of a stored kind id ("toys" → "toys", "solo" → "solo play"). */
 export function slurpSpiceKindLabel(id: string): string | null {
   return KINDS.find((kind) => kind.id === id)?.label ?? null;

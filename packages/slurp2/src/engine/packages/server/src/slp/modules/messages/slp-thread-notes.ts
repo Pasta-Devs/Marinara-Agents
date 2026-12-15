@@ -255,15 +255,6 @@ export function findPromiseNotes(notes: SlurpThreadNote[]): SlurpThreadNote[] {
 const PROMISE_TEXT = /\b(promise[ds]?|will send|will show|owe[sd]? (?:you|them)|going to send)\b/i;
 
 /**
- * Check if a note has reached its maximum follow-ups.
- */
-export function hasReachedMaxFollowUps(note: SlurpThreadNote): boolean {
-  if (!note.metadata?.maxFollowUps) return false;
-  const count = note.metadata.followUpCount ?? 0;
-  return count >= note.metadata.maxFollowUps;
-}
-
-/**
  * Increment the follow-up count for a promise note.
  */
 export function incrementFollowUpCount(note: SlurpThreadNote): SlurpThreadNote {

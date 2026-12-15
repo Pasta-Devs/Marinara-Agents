@@ -89,7 +89,6 @@ export const SLURP_ARC_CHOICE_OPTION_MAX_LENGTH = 120;
 export const SLURP_ARC_CHOICE_MAX_OPTIONS = 4;
 /** Chapters one option may insert. A branch is a detour, not a second arc. */
 export const SLURP_ARC_BRANCH_MAX_CHAPTERS = 4;
-export const SLURP_DEFAULT_ARC_POLL_HOURS = 24;
 
 export type SlurpArcTypeChapter = { label: string; minDays: number; maxDays: number };
 

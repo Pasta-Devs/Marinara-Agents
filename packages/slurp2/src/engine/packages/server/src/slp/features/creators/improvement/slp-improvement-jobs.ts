@@ -237,5 +237,3 @@ export function createSlpImprovementJobs(app: FastifyInstance, deps: SlpRouteDep
     processImprovementJob,
   };
 }
-
-export type SlpImprovementJobs = ReturnType<typeof createSlpImprovementJobs>;

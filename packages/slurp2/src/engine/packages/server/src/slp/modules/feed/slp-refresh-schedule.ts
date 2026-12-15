@@ -154,67 +154,6 @@ export function nextSlpRefreshTime(schedule: PersistedSlpRefreshSchedule): strin
   return schedule.scheduledTimes.find((time) => !completed.has(time)) ?? null;
 }
 
-function localClockTime(value: string): string {
-  const date = new Date(value);
-  return `${String(date.getHours()).padStart(2, "0")}:${String(date.getMinutes()).padStart(2, "0")}`;
-}
-
-export function rescheduleSlpRefreshTime(
-  schedule: PersistedSlpRefreshSchedule,
-  scheduledTime: string,
-  time: string,
-  at: Date,
-): PersistedSlpRefreshSchedule {
-  if (!schedule.scheduledTimes.includes(scheduledTime)) {
-    throw new Error("That automatic refresh slot no longer exists.");
-  }
-  if (schedule.completedTimes.includes(scheduledTime)) {
-    throw new Error("Completed automatic refresh slots cannot be rescheduled.");
-  }
-  const timeMatch = /^(\d{2}):(\d{2})$/u.exec(time);
-  if (!timeMatch) throw new Error("Choose a valid time.");
-  if (schedule.scheduledTimes.some((candidate) => candidate !== scheduledTime && localClockTime(candidate) === time)) {
-    throw new Error("Another automatic refresh is already planned for that time.");
-  }
-
-  const dateParts = schedule.scheduleDate.split("-").map(Number);
-  const year = dateParts[0];
-  const month = dateParts[1];
-  const day = dateParts[2];
-  const hour = Number(timeMatch[1]);
-  const minute = Number(timeMatch[2]);
-  if (
-    !year ||
-    !month ||
-    !day ||
-    !Number.isInteger(hour) ||
-    !Number.isInteger(minute) ||
-    hour < 0 ||
-    hour > 23 ||
-    minute < 0 ||
-    minute > 59
-  ) {
-    throw new Error("Choose a valid time.");
-  }
-  const replacement = new Date(year, month - 1, day, hour, minute, 0, 0);
-  if (localScheduleDate(replacement) !== schedule.scheduleDate) {
-    throw new Error("That time is not available on today's local schedule.");
-  }
-  if (replacement.getTime() <= at.getTime()) {
-    throw new Error("Choose a future time for the planned refresh.");
-  }
-
-  return {
-    ...schedule,
-    scheduledTimes: schedule.scheduledTimes
-      .map((candidate) => (candidate === scheduledTime ? replacement.toISOString() : candidate))
-      .sort(),
-    failureAttempts: 0,
-    nextAttemptAt: null,
-    lastError: null,
-  };
-}
-
 export function markSlpRefreshAttempt(schedule: PersistedSlpRefreshSchedule, at: Date): PersistedSlpRefreshSchedule {
   return {
     ...schedule,
@@ -263,15 +202,6 @@ export function markSlpRefreshFailure(
     nextAttemptAt: new Date(at.getTime() + Math.max(1_000, retryDelayMs)).toISOString(),
     lastAttemptAt: at.toISOString(),
     lastError: error.slice(0, 500),
-  };
-}
-
-export function clearSlpRefreshFailure(schedule: PersistedSlpRefreshSchedule): PersistedSlpRefreshSchedule {
-  return {
-    ...schedule,
-    failureAttempts: 0,
-    nextAttemptAt: null,
-    lastError: null,
   };
 }
 

@@ -365,10 +365,6 @@ export function finishSlpFanActivityRun(
   };
 }
 
-export function nextAvailableSlpFanActivityRun(plan: PersistedSlpFanActivityDayPlan): SlpFanActivityDayPlanRun | null {
-  return plan.runs.find((run) => run.status === "scheduled") ?? null;
-}
-
 export function claimManualSlpFanActivityRun(
   plan: PersistedSlpFanActivityDayPlan,
   at: Date,

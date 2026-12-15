@@ -90,7 +90,7 @@ export async function slpMaintenanceRoutes(app: FastifyInstance, deps: SlpRouteD
         app.db.select().from(slpAccounts),
         getCreatorFanActivityStatus(app.db),
       ]);
-    // Pulse (task C): Stir plays, what comes next, and how to try a failed task again.
+    // Pulse: Stir plays, what comes next, and how to try a failed task again.
     const slurp = createSlurpStorage(app.db);
     const [plays, threads, reserve, settings, occurrences] = await Promise.all([
       readSlurpStirPlays(app.db).catch(() => []),
@@ -244,7 +244,7 @@ export async function slpMaintenanceRoutes(app: FastifyInstance, deps: SlpRouteD
         .map((row) =>
           task({
             id: `follow-up:${row.id}`,
-            // An opener was never promised; Pulse names it apart (task C).
+            // An opener was never promised; Pulse names it apart.
             kind: row.type === "opener" ? "conversation-opener" : "conversation-follow-up",
             status: row.status,
             createdAt: row.createdAt,

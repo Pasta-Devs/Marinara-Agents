@@ -316,7 +316,7 @@ export function readSlpSceneTurn(
   for (const entry of Array.isArray(value.lines) ? value.lines : []) {
     // A turn that answers the player's own line is the newcomer's alone. Models often label those
     // lines with the newcomer's name or "Newcomer", or send plain strings; dropping them lost every
-    // typed reply ("The reply got lost", feedback B1).
+    // typed reply ("The reply got lost").
     const line: Record<string, unknown> =
       typeof entry === "string"
         ? { text: entry }

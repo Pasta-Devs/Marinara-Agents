@@ -154,7 +154,7 @@ export async function slpSettingsRoutes(app: FastifyInstance, deps: SlpRouteDeps
     return noodle.updateSlurpSettings(body.data);
   });
   // The Creator count sizes every limit the player did not set; Settings shows the sized numbers.
-  // Pulse (task C) shows today's use against the day's limit, so the sized limit and the mode come too.
+  // Pulse shows today's use against the day's limit, so the sized limit and the mode come too.
   app.get("/model-budget/usage", async () => {
     const usage = {
       ...(await getSlurpModelBudgetLedger(app.db)),

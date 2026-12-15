@@ -688,7 +688,7 @@ export function slurpExpiredRequestIds(
 }
 
 /**
- * An automatic Creator answers about one in four AI fans who write to her (task E); the rest go
+ * An automatic Creator answers about one in four AI fans who write to her; the rest go
  * unanswered and expire with the requests above. Picked by the fan's message id, so a retry after
  * a busy lock or a spent budget asks the same question and gets the same answer. Only a plain text
  * message fits: a tip, a shared post or a commission brief has its own path. A fan the Creator

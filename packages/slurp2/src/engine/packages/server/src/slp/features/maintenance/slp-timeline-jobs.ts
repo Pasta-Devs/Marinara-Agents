@@ -290,5 +290,3 @@ export function createSlpTimelineJobs(app: FastifyInstance, deps: SlpRouteDeps, 
 
   return { createCheckpointJob, createSkipJob, createRestoreCheckpointJob };
 }
-
-export type SlpTimelineJobs = ReturnType<typeof createSlpTimelineJobs>;

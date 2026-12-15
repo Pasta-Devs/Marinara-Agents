@@ -73,7 +73,7 @@ export async function mountSlpRoutes(app: FastifyInstance) {
     noodle,
     messages,
     population,
-    ...createSlpViewerContext(app, host, population.countFollowersForCreators),
+    ...createSlpViewerContext(host, population.countFollowersForCreators),
   };
   await slpSettingsRoutes(app, deps);
   await slpAudienceRoutes(app, deps);
@@ -160,7 +160,6 @@ export async function activate({
     // No legacy migration runs here. Every slurp2 install starts empty, and a legacy Slurp may
     // be installed alongside this one — its rows are not ours to read, move, or rewrite.
     const noodle = createSlurpStorage(app.db);
-    const population = createSlurpPopulationStorage(app.db);
     const messagesStorage = createSlurpMessagesStorage(app.db);
     await messagesStorage.recoverPendingPayments();
     // Slurp Support has one thread per Creator; older data (and restored backups) kept its lines in
