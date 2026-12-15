@@ -17,7 +17,14 @@ import { logger, type PackageLanguageModel } from "../package-runtime.js";
 import { LongTermMemoryDraftStore } from "../drafts/draft-store.js";
 import type { LongTermMemoryStorage } from "../persistence/storage.js";
 import { withLtmVaultLock } from "../persistence/vault-lock.js";
-import { absorbedPieceEvidence, absorbedPieces, sectionContributions } from "../persistence/section-contributions.js";
+import {
+  absorbedPieceEvidence,
+  absorbedPieces,
+  isAbsorbedEvidence,
+  renderSectionContributions,
+  sectionContributions,
+} from "../persistence/section-contributions.js";
+import { isAdditiveLtmSection } from "../drafts/draft-projector.js";
 import { rebuildAfterMutation } from "../routes/shared.js";
 import { LtmServiceError } from "../service-error.js";
 import { uniqueStrings } from "../ltm-utils.js";
@@ -223,8 +230,8 @@ export async function previewLtmSectionTidy(options: {
  * Writes the rewritten sections as manual sections through the Vault's section edit path, then rebuilds the recall
  * index. Refuses when the memory changed since the preview. Every source piece the old sections held is recorded as
  * absorbed (see absorbsSource), so re-reading that unchanged piece does not add its facts again. A cleanup that only
- * removes sections rewrites no text, so the kept sections stay linked to their pieces and only record the removed
- * sections' pieces.
+ * removes sections rewrites no text, so the kept sections stay linked to their pieces and keep the removed sections'
+ * pieces too, in the same storage write.
  */
 export async function applyLtmSectionTidy(options: {
   root: string;
@@ -270,15 +277,49 @@ export async function applyLtmSectionTidy(options: {
       ),
     ];
     // A rewrite absorbs every piece the memory held into the changed sections. A cleanup that only removes sections
-    // absorbs the removed sections' pieces into the kept sections' evidence, filling each up to the evidence cap.
+    // keeps each removed piece's support for the lines a kept section already shows: a copy of its contribution holding
+    // those lines joins that section, rendered once, so the fact stays while the piece is unchanged even when the kept
+    // section's own piece changes. A removed piece with no line kept anywhere is recorded in the kept sections'
+    // evidence instead, filling each up to the evidence cap.
     const absorbed = piecesOf(changed.length ? Object.keys(note.sections) : removedSectionKeys);
-    const recorded = new Map<string, string[]>();
+    const hosts = new Map<string, LtmSection>();
+    const unheld: string[] = [];
+    for (const key of changed.length ? [] : removedSectionKeys)
+      for (const contribution of sectionContributions(note.sections[key]!)) {
+        const markers = uniqueStrings([
+          ...(contribution.owner === "source"
+            ? [absorbedPieceEvidence(contribution.sourceNoteId, contribution.sourceHash)]
+            : []),
+          ...(contribution.evidence ?? []).filter(isAbsorbedEvidence),
+        ]);
+        let held = false;
+        for (const hostKey of contribution.owner === "source" ? kept : []) {
+          const host = hosts.get(hostKey) ?? note.sections[hostKey]!;
+          const shown = new Set(sectionLines(host.text).map(lineKey));
+          const text = sectionLines(contribution.text)
+            .filter((line) => shown.has(lineKey(line)))
+            .join("\n");
+          const contributions = sectionContributions(host);
+          if (!text || contributions.length >= MAX_EVIDENCE) continue;
+          const evidence = uniqueStrings([...markers, ...(contribution.evidence ?? [])]).slice(0, MAX_EVIDENCE);
+          const rendered = renderSectionContributions(
+            [...contributions, { ...contribution, text, evidence }],
+            isAdditiveLtmSection(note, hostKey),
+          )!;
+          if (!sameSectionText(rendered.text, host.text)) continue;
+          hosts.set(hostKey, { ...rendered, text: host.text });
+          held = true;
+        }
+        if (!held) unheld.push(...markers);
+      }
+    const unplaced = uniqueStrings(unheld);
     let placed = changed.length * MAX_EVIDENCE;
     for (const key of changed.length ? [] : kept) {
-      if (placed >= absorbed.length) break;
-      const room = MAX_EVIDENCE - Math.max(...sectionContributions(note.sections[key]!).map(evidenceCount));
+      if (placed >= unplaced.length) break;
+      const host = hosts.get(key) ?? note.sections[key]!;
+      const room = MAX_EVIDENCE - Math.max(...sectionContributions(host).map(evidenceCount));
       if (room <= 0) continue;
-      recorded.set(key, absorbed.slice(placed, placed + room));
+      hosts.set(key, recordAbsorbed(host, unplaced.slice(placed, placed + room)));
       placed += room;
     }
     // A pending suggestion from an absorbed piece that writes to this memory would be skipped as already held, and
@@ -311,24 +352,13 @@ export async function applyLtmSectionTidy(options: {
         409,
         "ltm_section_tidy_pending_review",
       );
-    if (absorbed.length > placed)
+    if ((changed.length ? absorbed.length : unplaced.length) > placed)
       throw new LtmServiceError(
         "This memory is built from too many imported pieces to tidy in one pass",
         400,
         "ltm_section_tidy_too_long",
       );
     const timestamp = new Date().toISOString();
-    if (recorded.size)
-      await storage.projectNote(note.id, note.type, (current) => ({
-        ...current!,
-        updatedAt: timestamp,
-        sections: {
-          ...current!.sections,
-          ...Object.fromEntries(
-            [...recorded].map(([key, pieces]) => [key, recordAbsorbed(current!.sections[key]!, pieces)]),
-          ),
-        },
-      }));
     const sections: Record<string, LtmSection> = Object.fromEntries(
       changed.map((key, index) => {
         const { contributions: _contributions, ...previous } = existing(key) ?? {};
@@ -344,13 +374,22 @@ export async function applyLtmSectionTidy(options: {
         ];
       }),
     );
-    if (changed.length || removedSectionKeys.length)
+    // One write for a removal-only cleanup, so the removed sections and the kept sections' records land together.
+    if (hosts.size)
+      await storage.projectNote(note.id, note.type, (current) => ({
+        ...current!,
+        updatedAt: timestamp,
+        sections: Object.fromEntries(
+          Object.entries({ ...current!.sections, ...Object.fromEntries(hosts) }).filter(([key]) => !removed.has(key)),
+        ),
+      }));
+    else if (changed.length || removedSectionKeys.length)
       await storage.updateNote(note.id, {
         ...(changed.length ? { sections } : {}),
         ...(removedSectionKeys.length ? { removedSectionKeys } : {}),
       });
     return {
-      sections: changed.length || recorded.size,
+      sections: changed.length || hosts.size,
       removed: removedSectionKeys.length,
       absorbed: absorbed.length,
     };
@@ -361,6 +400,14 @@ export async function applyLtmSectionTidy(options: {
 }
 
 const evidenceCount = (item: { evidence?: string[] }) => item.evidence?.length ?? 0;
+
+/** A section's statements, split and compared the way additive sections render them. */
+const sectionLines = (text: string) =>
+  text
+    .split(/\n{2,}|\r?\n/)
+    .map((line) => line.trim())
+    .filter(Boolean);
+const lineKey = (line: string) => line.toLocaleLowerCase().replace(/\s+/g, " ");
 
 /**
  * Adds absorbed-piece entries to a section without changing who owns it: every contribution gets them, so removing

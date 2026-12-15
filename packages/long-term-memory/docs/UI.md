@@ -270,7 +270,9 @@ Apply, which sends the preview's revision, so a memory changed since the preview
 again. Apply also refuses while suggestions in Review add to a section it would remove. Only sections whose text
 changed become hand-edited. Deleting the chat pieces it came from no longer removes its
 details, and a piece it absorbed is not added again unless that piece's text changes. Sections left as they were,
-including every kept section after a removal-only tidy, keep their chat pieces and keep updating from them.
+including every kept section after a removal-only tidy, keep their chat pieces and keep updating from them. A
+removal-only tidy also keeps a removed section's piece behind the lines a kept section already shows, so a fact both
+pieces stated stays when the kept section's own piece changes; the removal and that record are one write.
 The workbench distinguishes read-only
 source notes from editable memories and keeps validation, evidence, freshness,
 confidence, subjects, links, keywords, and availability visible as applicable.

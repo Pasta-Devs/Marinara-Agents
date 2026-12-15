@@ -819,8 +819,9 @@ async function main() {
       const ivyAfter = (await people.getNote(ivy.id))!;
       assert.deepEqual(ivyAfter.sections, { identity: ivy.sections.identity }, "the kept section is unchanged");
 
-      // A removal-only cleanup records the removed section's pieces in a kept section, which stays linked to its own
-      // pieces: the removed piece does not come back, and the kept section still updates from its piece.
+      // A removal-only cleanup keeps the removed section's piece supporting the fact a kept section already shows, in
+      // one storage write: the removed piece does not come back, the kept section still updates from its own piece,
+      // and the fact both pieces state stays when that piece changes.
       const wrenText = { text: "Wren is a pilot.", updatedAt: timestamp };
       const pieceP = { sourceNoteId: "source_000000b1", sourceHash: hashOf("e") };
       const pieceQ = { sourceNoteId: "source_000000b2", sourceHash: hashOf("f") };
@@ -845,13 +846,17 @@ async function main() {
         rebuild: tidyRebuild,
       });
       const wrenAfter = (await people.getNote(wren.id))!;
+      assert.equal(wrenAfter.version, wren.version + 1, "the removal and the kept section's record are one write");
       assert.deepEqual(Object.keys(wrenAfter.sections), ["identity"]);
       assert.ok(absorbsSource(wrenAfter, pieceQ), "the removed section's piece is absorbed");
       assert.ok(!absorbsSource(wrenAfter, pieceP), "the kept section's own piece is not absorbed");
       assert.deepEqual(
         wrenAfter.sections.identity!.contributions?.map((item) => [item.owner, item.sourceNoteId]),
-        [["source", pieceP.sourceNoteId]],
-        "the kept section keeps its source ownership",
+        [
+          ["source", pieceP.sourceNoteId],
+          ["source", pieceQ.sourceNoteId],
+        ],
+        "the kept section keeps its source ownership and the removed piece's support",
       );
       assert.equal(wrenAfter.sections.identity!.text, "Wren is a pilot.");
       const wrenExtract = (piece: { sourceNoteId: string; sourceHash: string }, key: string, text: string) =>
@@ -861,9 +866,10 @@ async function main() {
       assert.equal(await wrenExtract({ ...pieceP, sourceHash: hashOf("0") }, "identity", "Wren flies at night."), true);
       const wrenUpdated = (await people.getNote(wren.id))!;
       assert.match(wrenUpdated.sections.identity!.text, /Wren flies at night\./, "the kept section still updates");
+      assert.match(wrenUpdated.sections.identity!.text, /Wren is a pilot\./, "the fact both pieces stated stays");
       assert.deepEqual(
         wrenUpdated.sections.identity!.contributions?.map((item) => item.owner),
-        ["source"],
+        ["source", "source"],
       );
       assert.ok(absorbsSource(wrenUpdated, pieceQ), "the record survives the kept piece being read again");
 
