@@ -44,6 +44,8 @@ interface MarinaraHostNamespace {
     Spinner?: unknown;
     Tabs?: unknown;
     SearchInput?: unknown;
+    Select?: unknown;
+    Popover?: unknown;
   };
   data?: { emojiCatalog?: unknown };
   api?: unknown;

@@ -1,5 +1,12 @@
 # Calls release notes
 
+## 1.2.0 — 2026-12-14
+
+- Added: **Call model** and **Call reasoning** in the chat's Calls settings, so calls can use a faster model and think less. Both start as the same as the chat. A deleted Call model falls back to the chat's. (#2798)
+- Changed: calls follow the chat's reasoning setting, as its replies do. If calls now answer more slowly, set **Call reasoning** to Off or Low. (#2798)
+- Characters start speaking while the reply is still being written, one sentence at a time, with the next sentence prepared while one plays. Interrupting or hanging up stops the reply, and an ended call saves nothing more. (#2798)
+- Call speech is cleaned the way **Speak** cleans a message, with your TTS settings, so calls stop reading Markdown, links and code aloud. Needs capability API 1.858; older Engines keep the call's own cleanup. (#2798)
+
 ## 1.1.12 — 2026-12-14
 
 - A call now answers with the model you picked for the chat in the model selector, as the chat's replies do. Before, a call used the model saved on that Model, so a pick you had not starred was ignored: an audio model picked for Provider Native audio input failed with "cannot receive provider-native audio input". (Pasta-Devs/Marinara-Engine#10793)
