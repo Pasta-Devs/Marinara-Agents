@@ -944,6 +944,84 @@ async function main() {
       );
       assert.ok(absorbsSource(wrenUpdated, pieceQ), "the record survives the kept piece being read again");
 
+      // A section that replaces its text (items) shows one piece's value: a removed piece's copy must not take it over,
+      // yet the removed piece is still recorded as absorbed.
+      const lanternText = { text: "Rhea carries a lantern.", updatedAt: timestamp };
+      const pieceR = { sourceNoteId: "source_000000b3", sourceHash: hashOf("1") };
+      const pieceS = { sourceNoteId: "source_000000b4", sourceHash: hashOf("2") };
+      const rheaNote = await people.createNote(
+        note("character", "Rhea", "Rhea carries a lantern.", chatA, { id: "char_0000a006" }),
+      );
+      await people.projectNote(rheaNote.id, "character", () => ({
+        ...rheaNote,
+        sections: {
+          items: { ...lanternText, contributions: [sourceContribution(lanternText, pieceR)] },
+          facts: { ...lanternText, contributions: [sourceContribution(lanternText, pieceS)] },
+        },
+      }));
+      const rhea = (await people.getNote(rheaNote.id))!;
+      await applyLtmSectionTidy({
+        root,
+        storage: people,
+        noteId: rhea.id,
+        revision: sectionTidyRevision(rhea),
+        sections: { items: "Rhea carries a lantern." },
+        rebuild: tidyRebuild,
+      });
+      const rheaAfter = (await people.getNote(rhea.id))!;
+      assert.deepEqual(
+        rheaAfter.sections.items!.contributions?.map((item) => item.sourceNoteId),
+        [pieceR.sourceNoteId],
+        "a replacing section keeps only its own piece's contribution",
+      );
+      assert.ok(absorbsSource(rheaAfter, pieceS), "the removed piece is still recorded as absorbed");
+      assert.equal(
+        await extract(pieceR.sourceNoteId, hashOf("3"), "items", "Rhea carries a map.", "update_section", rhea.id),
+        true,
+      );
+      assert.equal(
+        (await people.getNote(rhea.id))!.sections.items!.text,
+        "Rhea carries a map.",
+        "the replacing section holds the current value only",
+      );
+      assert.ok(absorbsSource((await people.getNote(rhea.id))!, pieceS), "the record survives the replacement");
+
+      // A kept section whose evidence is full cannot take the removed piece's marker: the cleanup refuses rather than
+      // let an unchanged re-extraction bring the removed section back.
+      const fullText = { text: "Sal is a baker.", updatedAt: timestamp };
+      const pieceT = { sourceNoteId: "source_000000b5", sourceHash: hashOf("4") };
+      const salNote = await people.createNote(
+        note("character", "Sal", "Sal is a baker.", chatA, { id: "char_0000a007" }),
+      );
+      await people.projectNote(salNote.id, "character", () => ({
+        ...salNote,
+        sections: {
+          identity: {
+            ...fullText,
+            contributions: [
+              {
+                ...sourceContribution(fullText, pieceT),
+                evidence: Array.from({ length: 100 }, (_, index) => `source_note:full_${index}`),
+              },
+            ],
+          },
+          facts: { ...fullText, contributions: [sourceContribution(fullText, pieceT)] },
+        },
+      }));
+      const sal = (await people.getNote(salNote.id))!;
+      await assert.rejects(
+        applyLtmSectionTidy({
+          root,
+          storage: people,
+          noteId: sal.id,
+          revision: sectionTidyRevision(sal),
+          sections: { identity: "Sal is a baker." },
+          rebuild: tidyRebuild,
+        }),
+        (error: unknown) => (error as { code?: string }).code === "ltm_section_tidy_too_long",
+      );
+      assert.deepEqual((await people.getNote(sal.id))!.sections, sal.sections, "a refused cleanup writes nothing");
+
       // A rewritten section named like an Object.prototype key is a new section, not a server error.
       const juno = await people.createNote(
         note("character", "Juno", "Juno is a cook.", chatA, { id: "char_0000a005" }),

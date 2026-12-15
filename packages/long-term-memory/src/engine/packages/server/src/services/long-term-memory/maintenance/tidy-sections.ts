@@ -324,6 +324,8 @@ export async function applyLtmSectionTidy(options: {
         ]);
         let held = false;
         for (const hostKey of contribution.owner === "source" ? kept : []) {
+          // A section that replaces its text (items, progression) shows one piece's value, so a copy would take it over.
+          if (!isAdditiveLtmSection(note, hostKey)) continue;
           const host = hosts.get(hostKey) ?? note.sections[hostKey]!;
           const shown = new Set(sectionLines(host.text).map(lineKey));
           const text = sectionLines(contribution.text)
@@ -337,6 +339,9 @@ export async function applyLtmSectionTidy(options: {
             isAdditiveLtmSection(note, hostKey),
           )!;
           if (!sameSectionText(rendered.text, host.text)) continue;
+          // Deduplicating the contributions can cap their evidence and drop a marker; then the section records it instead.
+          const recorded = absorbedPieces({ sections: { [hostKey]: rendered } });
+          if (!markers.every((marker) => recorded.has(marker))) continue;
           hosts.set(hostKey, { ...rendered, text: host.text });
           held = true;
         }
