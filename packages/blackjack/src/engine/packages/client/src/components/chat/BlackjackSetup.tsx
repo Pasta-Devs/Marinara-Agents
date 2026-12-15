@@ -5,6 +5,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { Club } from "lucide-react";
 import { Modal } from "../ui/Modal";
+import { Select } from "../ui/Select";
 import { useCharacters } from "../../hooks/use-characters";
 import { useChats } from "../../hooks/use-chats";
 import { parseCharacterDisplayData } from "../../lib/character-display";
@@ -117,18 +118,16 @@ export function BlackjackSetup({ chatId, open, onClose }: Props) {
         {/* Dealer */}
         <section>
           <h3 className="mb-2 text-sm font-semibold text-[var(--foreground)]">Dealer</h3>
-          <select
+          <Select
+            label="Dealer"
             value={dealerCharacterId ?? ""}
-            onChange={(e) => setDealerCharacterId(e.target.value || null)}
+            options={[
+              { value: "", label: "House dealer (silent)" },
+              ...charIds.map((id) => ({ value: id, label: nameById.get(id) ?? id })),
+            ]}
+            onChange={(value) => setDealerCharacterId(value || null)}
             className="w-full rounded-lg border border-[var(--border)] bg-[var(--background)] px-2 py-1.5 text-sm text-[var(--foreground)]"
-          >
-            <option value="">House dealer (silent)</option>
-            {charIds.map((id) => (
-              <option key={id} value={id}>
-                {nameById.get(id) ?? id}
-              </option>
-            ))}
-          </select>
+          />
           <p className="mt-1 text-xs text-[var(--muted-foreground)]">
             A character dealer runs the table for the house and calls each round in their own voice instead of playing.
             The cards are dealt fairly either way.
@@ -209,13 +208,13 @@ export function BlackjackSetup({ chatId, open, onClose }: Props) {
             </label>
             <label className="text-sm text-[var(--foreground)]">
               Decks in the shoe
-              <select value={decks} onChange={(e) => setDecks(Number(e.target.value))} className={inputClass}>
-                {DECK_CHOICES.map((count) => (
-                  <option key={count} value={count}>
-                    {count}
-                  </option>
-                ))}
-              </select>
+              <Select
+                label="Decks in the shoe"
+                value={String(decks)}
+                options={DECK_CHOICES.map((count) => ({ value: String(count), label: String(count) }))}
+                onChange={(value) => setDecks(Number(value))}
+                className={inputClass}
+              />
             </label>
             <label className="text-sm text-[var(--foreground)]">
               Round limit

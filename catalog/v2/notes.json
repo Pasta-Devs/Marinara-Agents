@@ -82,6 +82,12 @@
     "blackjack": {
       "versions": [
         {
+          "version": "1.0.3",
+          "date": "2026-12-15",
+          "notes": "- Changed: on the setup screen, Dealer and \"Decks in the shoe\" open Marinara's own dropdown in place of the browser's.",
+          "highlight": false
+        },
+        {
           "version": "1.0.2",
           "date": "2026-11-19",
           "notes": "- Changed: \"End game\" asks in Marinara's own dialog in place of the browser's.",
