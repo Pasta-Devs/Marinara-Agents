@@ -1,3 +1,7 @@
+## 1.1.2 — 2026-12-15
+
+- Nothing changes in play. Two small checks in the code now come from a helper other packages share, in place of Wordle's own copies.
+
 ## 1.1.1 — 2026-11-19
 
 - Changed: "End game" asks in Marinara's own dialog in place of the browser's.

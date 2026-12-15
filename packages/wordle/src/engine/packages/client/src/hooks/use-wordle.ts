@@ -2,6 +2,7 @@
 // surface, plus the package's own daily record at /api/wordle.
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
+import { isRecord } from "@helper-kit/readers";
 import { ApiError, api } from "../lib/api-client";
 import { requestTurnGameBotGeneration } from "../lib/capability-turn-game-events";
 import { useWordleGameStore } from "../stores/wordle-game.store";
@@ -39,10 +40,6 @@ export interface WordleDaily {
   day: string;
   results: Record<string, WordleDailyResult>;
   standings: Record<string, { current: number; before: number; best: number; played: number; solved: number }>;
-}
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return !!value && typeof value === "object" && !Array.isArray(value);
 }
 
 function isWordleView(view: unknown): view is WordlePublicView {
