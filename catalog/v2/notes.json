@@ -82,6 +82,12 @@
     "blackjack": {
       "versions": [
         {
+          "version": "1.0.4",
+          "date": "2026-12-15",
+          "notes": "- Nothing changes in play. The game's client code now comes from code the other turn games share, in place of its own copies.",
+          "highlight": false
+        },
+        {
           "version": "1.0.3",
           "date": "2026-12-15",
           "notes": "- Changed: on the setup screen, Dealer and \"Decks in the shoe\" open Marinara's own dropdown in place of the browser's.",
@@ -1425,6 +1431,12 @@
     },
     "wordle": {
       "versions": [
+        {
+          "version": "1.1.3",
+          "date": "2026-12-15",
+          "notes": "- Nothing changes in play. The game's client code now comes from code the other turn games share, in place of its own copies.",
+          "highlight": false
+        },
         {
           "version": "1.1.2",
           "date": "2026-12-15",

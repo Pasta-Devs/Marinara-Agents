@@ -96,11 +96,13 @@ jobs:
           # The helper kit's readers, and ESLint's warning on a package copy of one.
           node --test "tests/helper-kit-*.regression.mjs"
 
-          # Blackjack and Wordle rules against the server bundles the packages ship, and the package copy of the
-          # Engine's character hooks reading every page of the character list (#2318).
+          # Blackjack and Wordle rules against the server bundles the packages ship, the package copy of the
+          # Engine's character hooks reading every page of the character list (#2318), and each turn game's own rules
+          # in the client hooks and store the eight games share.
           node tests/blackjack-engine.regression.mjs
           node tests/wordle-engine.regression.mjs
           node tests/character-list-paging.regression.mjs
+          node tests/turn-game-client.regression.mjs
 
           # Modern Life Sim's Android local secret, and its server.mjs as the replay of its bundle patches.
           node tests/modern-life-sim-engine-local-auth.regression.mjs
