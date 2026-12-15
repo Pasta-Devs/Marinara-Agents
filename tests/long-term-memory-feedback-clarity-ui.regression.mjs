@@ -416,13 +416,47 @@ assert.match(vault, /staleSectionsSession\.current === editorSession\.current/u)
 // (Tidy, archive, restore), an Availability save, a story-date save, and a section rename.
 assert.match(
   vault,
-  /function releaseStaleSections\(\) \{\s*if \(staleSectionsSession\.current !== editorSession\.current\) return;\s*staleSectionsSession\.current = null;[^}]*setError\(\(current\) => \(current === reloadFailed \? "" : current\)\);/u,
+  /function releaseStaleSections\(startedUnderRuns = tidyRuns\.current\) \{\s*if \(staleSectionsSession\.current !== editorSession\.current \|\| startedUnderRuns !== tidyRuns\.current\) return;\s*staleSectionsSession\.current = null;[^}]*const reloadFailed = reloadFailedMessage\.current;\s*setError\(\(current\) => \(current === reloadFailed \? "" : current\)\);/u,
 );
-assert.equal(vault.match(/releaseStaleSections\(\);/gu)?.length, 4);
+// The block's text is kept when it is shown, so a language change cannot hide it from the release.
+assert.match(
+  vault,
+  /function showReloadFailed\(\) \{\s*reloadFailedMessage\.current = localizeUi\("ui\.longTermMemory\.tidySections\.reloadFailed"\);\s*setError\(reloadFailedMessage\.current\);/u,
+);
+assert.equal(vault.match(/showReloadFailed\(\);/gu)?.length, 2);
+assert.doesNotMatch(vault, /setError\(localizeUi\("ui\.longTermMemory\.tidySections\.reloadFailed"\)\)/u);
+// A save that began before the latest Tidy run cannot release the block: Availability, story date and rename remember
+// the run count they began under.
+assert.match(
+  vault,
+  /tidyRuns\.current \+= 1;\s*const session = editorSession\.current;\s*if \(!\(await refreshAfterBatch/u,
+);
+assert.equal(vault.match(/const startedUnderRuns = tidyRuns\.current;/gu)?.length, 3);
+// The count is read before the request is sent, so a response that lands after a Tidy run sees a changed count.
+assert.match(
+  vault,
+  /const startedUnderRuns = tidyRuns\.current;\s*const response = await request<NoteResponse, Pick<LtmNote, "scope" \| "modes">>/u,
+);
+assert.match(
+  vault,
+  /const startedUnderRuns = tidyRuns\.current;\s*const noteId = draft\.id;[^]*?await request<EditorMutationResponse>\(\s*`\/notes\/\$\{encodeURIComponent\(noteId\)\}\/sections\/rename`/u,
+);
+assert.equal(vault.match(/releaseStaleSections\(startedUnderRuns\)/gu)?.length, 3);
+assert.match(vault, /async function applyStoryDate\(changed: LtmNote, startedUnderRuns: number\)/u);
+assert.match(vault, /return \(changed: LtmNote\) => applyStoryDate\(changed, startedUnderRuns\);/u);
+assert.match(vaultScreen, /const onSaved = startSave\(\);\s*try \{/u);
 // Each release site keeps its dirty-draft guard, so unsaved edits never lift the block.
-assert.equal(vault.match(/if \(!editorWasDirty\) releaseStaleSections\(\);/gu)?.length, 2);
-assert.match(vault, /if \(!editorWasDirty && session === editorSession\.current\) releaseStaleSections\(\);/u);
-assert.match(vault, /fingerprint\(draftRef\.current\) === submittedFingerprint\)\s*releaseStaleSections\(\);/u);
+assert.equal(vault.match(/releaseStaleSections\(\);/gu)?.length, 1);
+assert.equal(vault.match(/if \(!editorWasDirty\) releaseStaleSections\(\);/gu)?.length, 1);
+assert.match(vault, /if \(!editorWasDirty\) releaseStaleSections\(startedUnderRuns\);/u);
+assert.match(
+  vault,
+  /if \(!editorWasDirty && session === editorSession\.current\) releaseStaleSections\(startedUnderRuns\);/u,
+);
+assert.match(
+  vault,
+  /fingerprint\(draftRef\.current\) === submittedFingerprint\)\s*releaseStaleSections\(startedUnderRuns\);/u,
+);
 assert.doesNotMatch(
   vault,
   /\n\s*if \(staleSectionsSession\.current === session\) staleSectionsSession\.current = null;/u,

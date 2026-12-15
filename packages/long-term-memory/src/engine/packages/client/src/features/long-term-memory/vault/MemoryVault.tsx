@@ -726,6 +726,10 @@ export default function MemoryVault({
   const editorSession = useRef(0);
   // The editor session whose open memory could not be reloaded after Tidy sections: its draft still holds the old sections.
   const staleSectionsSession = useRef<number | null>(null);
+  // The block's exact text, so a later language change cannot hide it from the release; and how many Tidy sections runs
+  // succeeded, so a save that began before the latest one cannot release the block with its pre-Tidy copy.
+  const reloadFailedMessage = useRef("");
+  const tidyRuns = useRef(0);
   const noteLoadSession = useRef(0);
   // A permanent-delete confirmation must not act on targets the user has since
   // deselected or re-scoped while its target lookup was still resolving. The
@@ -1937,13 +1941,18 @@ export default function MemoryVault({
     setSaved(fingerprint(next));
     return true;
   }
-  // A clean editor that takes a full, current copy no longer holds the sections from before Tidy sections.
-  function releaseStaleSections() {
-    if (staleSectionsSession.current !== editorSession.current) return;
+  // A clean editor that takes a full, current copy no longer holds the sections from before Tidy sections. A save that
+  // began before the latest Tidy run passes the run count it began under: its copy is older than the tidy.
+  function releaseStaleSections(startedUnderRuns = tidyRuns.current) {
+    if (staleSectionsSession.current !== editorSession.current || startedUnderRuns !== tidyRuns.current) return;
     staleSectionsSession.current = null;
     // Only that message goes: a failed batch-delete lookup may have shown its own error meanwhile.
-    const reloadFailed = localizeUi("ui.longTermMemory.tidySections.reloadFailed");
+    const reloadFailed = reloadFailedMessage.current;
     setError((current) => (current === reloadFailed ? "" : current));
+  }
+  function showReloadFailed() {
+    reloadFailedMessage.current = localizeUi("ui.longTermMemory.tidySections.reloadFailed");
+    setError(reloadFailedMessage.current);
   }
   // The toast outlives the render that made it, so read the lock from refs, not from the closure.
   const undoLocked = () => busyRef.current || batchPendingRef.current;
@@ -2049,6 +2058,7 @@ export default function MemoryVault({
       return;
     }
     const session = editorSession.current;
+    const startedUnderRuns = tidyRuns.current;
     const response = await request<NoteResponse, Pick<LtmNote, "scope" | "modes">>(
       `/notes/${encodeURIComponent(draft.id)}`,
       "PATCH",
@@ -2056,7 +2066,7 @@ export default function MemoryVault({
     );
     const next = structuredClone(response.note);
     const editorWasDirty = fingerprint(draft) !== saved;
-    if (!editorWasDirty && session === editorSession.current) releaseStaleSections();
+    if (!editorWasDirty && session === editorSession.current) releaseStaleSections(startedUnderRuns);
     setDraft((current) =>
       current
         ? editorWasDirty
@@ -2072,11 +2082,11 @@ export default function MemoryVault({
   }
   // A story date is saved on its own, outside the editor's Save. Unsaved edits keep everything but the story date, as in
   // saveAvailability; another memory opened meanwhile is left alone.
-  async function applyStoryDate(changed: LtmNote) {
+  async function applyStoryDate(changed: LtmNote, startedUnderRuns: number) {
     const next = structuredClone(changed);
     if (draftRef.current?.id === next.id) {
       const editorWasDirty = fingerprint(draftRef.current) !== saved;
-      if (!editorWasDirty) releaseStaleSections();
+      if (!editorWasDirty) releaseStaleSections(startedUnderRuns);
       setDraft((current) =>
         current && current.id === next.id
           ? editorWasDirty
@@ -2094,6 +2104,11 @@ export default function MemoryVault({
     }
     await invalidate();
   }
+  // The save reports back through the function this returns, which carries the Tidy run count it began under.
+  function startStoryDateSave() {
+    const startedUnderRuns = tidyRuns.current;
+    return (changed: LtmNote) => applyStoryDate(changed, startedUnderRuns);
+  }
   function save(): Promise<boolean> {
     if (savePromiseRef.current) return savePromiseRef.current;
     const running = runSave().finally(() => {
@@ -2106,7 +2121,7 @@ export default function MemoryVault({
     if (!draft) return false;
     // A save would send the sections from before Tidy sections back, without a revision, and undo the tidy.
     if (staleSectionsSession.current === editorSession.current) {
-      setError(localizeUi("ui.longTermMemory.tidySections.reloadFailed"));
+      showReloadFailed();
       return false;
     }
     const errors: Array<{ message: string; focus: "title" | "details" | "subjects" | "links" | "availability" }> = [];
@@ -2367,6 +2382,7 @@ export default function MemoryVault({
       return;
     }
     const session = editorSession.current;
+    const startedUnderRuns = tidyRuns.current;
     const noteId = draft.id;
     const submittedFingerprint = fingerprint(draft);
     setBusy("rename-section");
@@ -2380,7 +2396,7 @@ export default function MemoryVault({
       );
       if (session !== editorSession.current) return;
       if (draftRef.current?.id === noteId && fingerprint(draftRef.current) === submittedFingerprint)
-        releaseStaleSections();
+        releaseStaleSections(startedUnderRuns);
       if (result.rebuild?.status === "deferred") {
         setSaved(fingerprint(result.note));
         setDraft((current) => (fingerprint(current) === submittedFingerprint ? result.note : current));
@@ -3161,7 +3177,7 @@ export default function MemoryVault({
           memoryLabel={memoryLabel}
           busy={Boolean(busy)}
           onFindStoryDates={() => setStoryDatesOpen(true)}
-          onStoryDateSaved={applyStoryDate}
+          onStartStoryDateSave={startStoryDateSave}
           onOpenInEditor={(id) => void openInEditor(id)}
           onOpenLinks={(id) => void openInEditorLinks(id)}
         />
@@ -4459,7 +4475,7 @@ export default function MemoryVault({
                                           key={draft.id}
                                           noteId={draft.id}
                                           vaultBusy={Boolean(busy)}
-                                          onSaved={applyStoryDate}
+                                          startSave={startStoryDateSave}
                                         />
                                       </dd>
                                     </div>
@@ -4573,10 +4589,11 @@ export default function MemoryVault({
           onApplied={async (response) => {
             if (response.rebuild.status === "deferred") warnRecallStale(localizeUi, response.rebuild.error);
             else toast.success(localizeUi("ui.longTermMemory.tidySections.done"));
+            tidyRuns.current += 1;
             const session = editorSession.current;
             if (!(await refreshAfterBatch([response.noteId])) && session === editorSession.current) {
               staleSectionsSession.current = session;
-              setError(localizeUi("ui.longTermMemory.tidySections.reloadFailed"));
+              showReloadFailed();
             }
           }}
         />
