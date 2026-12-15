@@ -1,4 +1,5 @@
 import type { Lorebook, LorebookEntry, LorebookFolder, SpatialContextDefinition } from "@marinara-engine/shared";
+import { isRecord } from "@helper-kit/readers";
 
 export type PortableLoreExportMode = "map-only" | "linked-entries" | "complete-lorebooks";
 export type PortableLoreImportStrategy = "reuse" | "separate";
@@ -349,10 +350,6 @@ export function buildPortableLoreBundle(options: {
   );
 
   return { schemaVersion: 1, mode: options.mode, books, references };
-}
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return Boolean(value) && typeof value === "object" && !Array.isArray(value);
 }
 
 export function parsePortableLoreBundle(value: unknown): PortableLoreBundle | null {

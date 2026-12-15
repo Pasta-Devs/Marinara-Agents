@@ -1,5 +1,6 @@
 import type { FastifyInstance, FastifyReply } from "fastify";
 import { z } from "zod";
+import { isRecord } from "@helper-kit/readers";
 import {
   generateSpatialMapDraftRequestSchema,
   pendingSpatialTransitionSchema,
@@ -114,10 +115,6 @@ interface SpatialTurnRecoveryQuery {
   travelMode?: string;
   expectedDefinitionRevision?: string;
   expectedCurrentLocationId?: string;
-}
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return !!value && typeof value === "object" && !Array.isArray(value);
 }
 
 function withoutKeys(value: Record<string, unknown>, keys: readonly string[]): Record<string, unknown> {

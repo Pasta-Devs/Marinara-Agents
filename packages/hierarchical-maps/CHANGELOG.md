@@ -1,3 +1,7 @@
+## 1.8.2 — 2026-12-15
+- A tidy-up ahead of Marinara Engine's native app: World Maps now uses the value checks every package shares instead of its own copies, and drops code nothing used. Maps, travel and the editor work as before.
+- A few icons are drawn slightly differently, because they now come from the newer icon set Marinara Engine ships.
+
 ## 1.8.1 — 2026-11-17
 - World Maps reads and saves its agent settings again when Marinara was installed with its Android app. Before, the Engine there refused those requests with "401: Android local authentication required", so map building could not find its connection and its settings were not saved. They now carry the app's local secret, as the `mari` command's do.
 

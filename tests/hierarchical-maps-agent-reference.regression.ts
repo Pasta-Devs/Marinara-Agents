@@ -481,7 +481,10 @@ export { spatialContextRoutes } from ${JSON.stringify(join(repoRoot, "packages/h
       format: "esm",
       outfile: adapterPath,
       nodePaths: [join(engineRoot, "packages/server/node_modules"), join(engineRoot, "packages/shared/node_modules")],
-      alias: { "@marinara-engine/shared": join(engineRoot, "packages/shared/dist/index.js") },
+      alias: {
+        "@marinara-engine/shared": join(engineRoot, "packages/shared/dist/index.js"),
+        "@helper-kit": join(repoRoot, "sources/helper-kit"),
+      },
     });
     const adapter = await import(pathToFileURL(adapterPath).href);
     const { resolvePackageAgentLorebookEntries } = await engine(
