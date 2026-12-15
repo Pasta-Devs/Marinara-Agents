@@ -1390,6 +1390,12 @@
     "wordle": {
       "versions": [
         {
+          "version": "1.1.2",
+          "date": "2026-12-15",
+          "notes": "- Nothing changes in play. Two small checks in the code now come from a helper other packages share, in place of Wordle's own copies.",
+          "highlight": false
+        },
+        {
           "version": "1.1.1",
           "date": "2026-11-19",
           "notes": "- Changed: \"End game\" asks in Marinara's own dialog in place of the browser's.",
