@@ -27,7 +27,7 @@ ${R} .of-places {
   min-width: 0;
 }
 ${R} .of-date-place {
-  position: relative; isolation: isolate; overflow: clip; display: flex; flex-direction: column; gap: 4px;
+  position: relative; top: 0; isolation: isolate; overflow: clip; display: flex; flex-direction: column; gap: 4px;
   min-height: 128px; padding: 12px 12px 12px; border-radius: 20px; cursor: pointer; color: var(--of-text);
   border: 1px solid var(--of-border); box-shadow: inset 0 1px 0 var(--of-highlight);
   transition: top 420ms var(--of-ease), box-shadow 420ms var(--of-ease), border-color 420ms var(--of-ease);

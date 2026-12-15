@@ -4254,6 +4254,12 @@ test("#2458, #2459: a friend's rank story and Wingman, a hangout planned from th
   // after it.
   const lifted = plan.locator('.of-date-place[data-place="aquarium"]');
   await lifted.hover();
+  // It rests at a top of 0, not auto, so the lift eases in: from auto, top would jump with no transition.
+  expect(
+    await lifted.evaluate((card) =>
+      card.getAnimations().map((animation) => (animation as CSSTransition).transitionProperty),
+    ),
+  ).toContain("top");
   await expect.poll(() => lifted.evaluate((card) => getComputedStyle(card).top)).toBe("-2px");
   expect(await lifted.evaluate((card) => getComputedStyle(card).transform)).toBe("none");
   await page.emulateMedia({ reducedMotion: "reduce" });
