@@ -412,6 +412,15 @@ assert.match(detail, /pendingDraftCount=\{pendingDrafts\.data\?\.drafts \?\? pen
 assert.match(vault, /placeLabel=\{tidyPlaceLabel\}/u);
 // A save is blocked when the open memory could not be reloaded after Tidy sections.
 assert.match(vault, /staleSectionsSession\.current === editorSession\.current/u);
+// Unsaved edits keep the old sections, so a reload while the editor is dirty must not lift that block.
+assert.match(
+  vault,
+  /if \(!editorWasDirty && staleSectionsSession\.current === session\) staleSectionsSession\.current = null;/u,
+);
+assert.doesNotMatch(
+  vault,
+  /\n\s*if \(staleSectionsSession\.current === session\) staleSectionsSession\.current = null;/u,
+);
 assert.match(availabilityTabRail, /data-ltm-availability-target/u);
 assert.match(sourceScopeCombobox, /data-ltm-scope-picker-popup/u);
 assert.match(sourceScopeCombobox, /data-ltm-scope-tab=\{kind\}/u);

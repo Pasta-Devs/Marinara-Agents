@@ -1911,8 +1911,9 @@ export default function MemoryVault({
       draftRef.current.version > next.version
     )
       return true;
-    if (staleSectionsSession.current === session) staleSectionsSession.current = null;
     const editorWasDirty = dirtyRef.current;
+    // Unsaved edits keep the old sections, so the stale-sections guard stays until the editor takes the reloaded copy.
+    if (!editorWasDirty && staleSectionsSession.current === session) staleSectionsSession.current = null;
     setDraft((current) =>
       current?.id === next.id
         ? editorWasDirty
