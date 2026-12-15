@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.8.1 — 2026-12-15
+
+- Nothing changes in use. Unused code was removed from the tracker's server files.
+
 ## 0.8.0 — 2026-12-01
 
 - Click a line in the relationship web, or focus it and press Enter or Space, to open it below. A line between two characters opens in the Relationship editor, and a spoke to your persona opens in the perception editor, so its full label and description show right away. The open line stays marked in the web.

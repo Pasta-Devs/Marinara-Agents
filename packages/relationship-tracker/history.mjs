@@ -17,14 +17,12 @@ import {
 } from "./state.mjs";
 import {
   PERSONA_TRACKING_INSTRUCTIONS,
-  applyPersonaDelta,
   modelPersonaSnapshot,
   normalizePersonaDelta,
 } from "./persona-tracking.mjs";
 
 export const MIN_HISTORY_MESSAGES = 1;
 export const MAX_HISTORY_MESSAGES = 100;
-export const DEFAULT_HISTORY_MESSAGES = 20;
 export const HISTORY_MODEL_TIMEOUT_MS = 120_000;
 export const HISTORY_REVIEW_TTL_MS = 30 * 60_000;
 export const MAX_HISTORY_REVIEW_RESPONSE_LENGTH = 20_000;
