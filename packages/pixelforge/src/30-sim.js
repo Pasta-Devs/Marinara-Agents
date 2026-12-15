@@ -1,4 +1,4 @@
-// ── Simulation ────────────────────────────────────────────────────────────────
+// Simulation
 // Fixed-timestep world sim: player movement + collision, portals, NPC wander,
 // package-local clock. Modes gate everything: "walk" is the only mode that
 // consumes input; "dialogue" hands the keyboard back to the host narration
@@ -66,7 +66,7 @@ PF.Sim = class {
     // names. NEVER SERIALIZED and never restored — a reload starts the day's
     // receipts empty, which is the recorded cost of the rule.
     this._filled = null;
-    // THE CONVERSATION LATCH (plan §2.5): the id of the person a conversation is
+    // THE CONVERSATION LATCH: the id of the person a conversation is
     // live with, or null. ONE FIELD WITH ONE MEANING, and four readers spend it —
     // the clock gate below (an open talk window stops time), the partner freeze in
     // `stepNpcs`, the window's mounted predicate (70-hud) and the paid press's
@@ -89,8 +89,8 @@ PF.Sim = class {
     // the wizard's throwaway sim too, and an undefined-shaped field is exactly
     // the trap `intro` already is.
     this._envelopeExtra = {};
-    // The S5 player block, default-initialized HERE rather than lazily (plan
-    // §Q5). snapshot() emits `player` unconditionally, so a sim that reached it
+    // The player block, default-initialized HERE rather than lazily.
+    // snapshot() emits `player` unconditionally, so a sim that reached it
     // without one would either crash or teach the envelope to emit a key
     // conditionally — which is the exact registry failure ENVELOPE_KEYS exists
     // to stop. simFromSaved overwrites this with the restored block.
@@ -170,7 +170,7 @@ PF.Sim = class {
     this.dirty = true;
   }
 
-  /** WALK THROUGH A LATTICE EDGE (0.16 §2.3) — materialize what is over there,
+  /** WALK THROUGH A LATTICE EDGE — materialize what is over there,
    *  land on its facing doorway, and report what actually happened.
    *
    *  MATERIALIZE FIRST, ALWAYS. `ensure` is idempotent and hands a resident zone
@@ -242,8 +242,8 @@ PF.Sim = class {
         }
         if (Math.abs(p.x - tx) + Math.abs(p.y - ty) <= 1) this.nearPortal = p;
       }
-      // THE LATTICE EDGE — AFTER the record loop and never instead of it (0.16
-      // §2.3). Records keep priority, so shipped traversal is untouched: where a
+      // THE LATTICE EDGE — AFTER the record loop and never instead of it.
+      // Records keep priority, so shipped traversal is untouched: where a
       // portal and a gate could both answer for one tile the compiler writes no
       // gate at all, and this loop only ever sees edges nothing else owns.
       //
@@ -342,9 +342,9 @@ PF.Sim = class {
     // mid-dialogue would relocate the very NPC you are talking to. Package-local
     // clock only — never the host time endpoints (issue #5076).
     //
-    // THE LATCH IS THE SECOND HALF OF THAT SENTENCE (plan §2.5, ruling B2-3b). The
+    // THE LATCH IS THE SECOND HALF OF THAT SENTENCE. The
     // talk window keeps the player in WALK mode on purpose — they stay mobile — so
-    // the mode test alone stops nothing, and the freeze the 0.12 precedent above
+    // the mode test alone stops nothing, and the freeze the paragraph above
     // describes is extended one latch over. `_clockAcc` is inside the gate and not
     // beside it: an accumulator that kept filling would bank the minutes and dump
     // them the instant the window closed, which is the same afternoon burnt with
@@ -494,7 +494,7 @@ PF.Sim = class {
    *  until dusk" rest action). A JUMP, not an advance: NPCs re-place in one
    *  shot. Walk mode only, so it can never collide with the dialogue freeze —
    *  and it ENDS a conversation rather than colliding with the talk window's
-   *  freeze either (plan §2.5): waiting for dusk while standing in front of
+   *  freeze either: waiting for dusk while standing in front of
    *  somebody is spending time, and spending time is leaving the conversation.
    *  The clear is the FIRST thing a wait that is going to happen does; the HUD
    *  reconciles the window away on the next frame, off the same latch. */
@@ -517,12 +517,12 @@ PF.Sim = class {
     return true;
   }
 
-  /** Stage what the clock has finished (plan §2.5, M2's ruled variant): every day
+  /** Stage what the clock has finished: every day
    *  BEFORE the one being lived is owed to the wrap-up. Called by the sleep verb
    *  after its advance, and by nothing else — waking hours pass without anybody
    *  sitting down to look back over them, which is the whole conceit.
    *
-   *  THE RULED VARIANT IS THE SIMPLE ONE: `max(ledgerOwed, day - 1)`, read AFTER
+   *  THE CHOSEN VARIANT IS THE SIMPLE ONE: `max(ledgerOwed, day - 1)`, read AFTER
    *  the clock moved, with no crossing detection and no captured day-before. So a
    *  sleep of any length at any hour owes every elapsed day, and the post-midnight
    *  fisher who beds at 00:30 flushes last night's catch — the session filed its
@@ -564,7 +564,7 @@ PF.Sim = class {
    *  no-op nobody could tell from a cast that caught nothing.
    *
    *  IT DOES CLEAR THE CONVERSATION LATCH, and that paragraph is why the sentence
-   *  above needs this one beside it (plan §2.5). The argument up there is against
+   *  above needs this one beside it. The argument up there is against
    *  a silent SECOND REFUSAL — a gate that turns a real call into a no-op nobody
    *  can tell from a cast that caught nothing. This is not that: the call still
    *  does everything it was asked to do, and the clear is a documented side effect
@@ -716,7 +716,7 @@ PF.Sim = class {
   stepNpcs(dt, z) {
     for (const npc of z.npcs) {
       // THE PERSON YOU ARE TALKING TO STANDS STILL, and the LATCH is what says
-      // who that is — read FIRST, and by IDENTITY (plan §2.5). `nearNpc` is a
+      // who that is — read FIRST, and by IDENTITY. `nearNpc` is a
       // nearest-within-26px proximity read, which is the wrong question in a
       // crowd: it freezes whoever has wandered closest while the person actually
       // being addressed keeps walking, and between 26 and 32px — where the talk
@@ -817,7 +817,7 @@ PF.Sim = class {
   /** Compact world header prefixed onto turns so the GM narrates the world we show. */
   header() {
     const z = this.zone();
-    // THE RUNG WORD RIDES THE NEAR CLAUSE (0.15, plan §13.4), and only past
+    // THE RUNG WORD RIDES THE NEAR CLAUSE, and only past
     // stranger — the GM should greet a friend as a friend without burning a
     // persona injection to learn it, and a stranger costs the header nothing
     // because the word for "no standing" is no word. Hostility outranks the rung
@@ -856,7 +856,7 @@ PF.Sim = class {
     const parts = [this.header()];
     // Compose is pure; the one-shot flags burn only on commitIntro(), which the
     // senders call once the host ACCEPTS the turn — a refused or failed send
-    // must not lose the prose forever (review finding).
+    // must not lose the prose forever.
     const pending = { world: false, zone: null, npc: null };
     if (!this.intro.world && this.world.situation) {
       parts.push(`[Setting: ${this.world.situation}]`);
@@ -872,25 +872,25 @@ PF.Sim = class {
       pending.npc = npc.id;
     }
     // THE WRAP-UP TELL, LAST IN THE JOIN — which puts it after the persona part
-    // and before the sender's own action text, where the plan asks for it (§2.6).
+    // and before the sender's own action text, where it belongs.
     // It is also the ONLY part of any turn a fishing OR A QUEST word can reach
-    // the GM through (M10 as amended, extended by 0.13 §2.5): neither verb family
+    // the GM through: neither verb family
     // narrates anything, both file ledger lines, and those lines are told here or
     // not at all.
     //
     // THE QUEST FAMILY WIDENS THE GM-INVISIBLE VERB GAP, and that is worth
-    // stating rather than leaving to be noticed (P7's roadmap enumeration is
-    // where it is tracked). The GM can neither MINT a quest nor PAY one out: the
+    // stating rather than leaving to be noticed (docs/ROADMAP.md tracks it).
+    // The GM can neither MINT a quest nor PAY one out: the
     // board is a package fixture reading a sealed pack, the completion pays from
     // a table this package owns, and nothing in a turn asks the narrator's
     // permission for either. What the narrator gets is the same day-grain
     // history the fishing verb gives it — past tense, after the fact, at the
-    // wrap-up boundary Ruling 1 set — and that is deliberately the whole
+    // wrap-up boundary — and that is deliberately the whole
     // channel. The one exception is the exception that proves it: a `deliver`
     // errand finishes on a turn the player was sending anyway, and even then
     // what the GM sees is a greeting, not a handover.
     //
-    // 0.14 MOVES WHERE THAT TURN IS PRESSED AND NOT WHAT THE GM SEES. The talk
+    // THE TALK WINDOW MOVES WHERE THAT TURN IS PRESSED AND NOT WHAT THE GM SEES. The talk
     // window labels the press ("Hand over: <title>") so the PLAYER knows which
     // errand they are settling; what rides to the narrator is still this prefix
     // and a sentence about walking up to somebody. And the window's free reads —
@@ -911,7 +911,7 @@ PF.Sim = class {
    *  every notice still untold. Composed from the two live fields every time and
    *  persisted NOWHERE — there is no stored "what we said last time", so a re-tell
    *  after a lost burn simply reads the same live selection again and says the
-   *  same thing (plan §2.5). Returns null when there is nothing owed and nothing
+   *  same thing. Returns null when there is nothing owed and nothing
    *  untold, else { text, throughDay, notices }.
    *
    *  LINES: `flushedDay < day ≤ intro.ledgerOwed`, stubs included — an elided day
@@ -965,7 +965,7 @@ PF.Sim = class {
     // ONE framing sentence for the whole band, and it frames them as things that
     // happened TO the world rather than in the player's days — which is what they
     // are, and what the writer-site copy each of them carries will say in more
-    // detail as the band grows an actor to name (M3, roadmap).
+    // detail as the band grows an actor to name.
     if (untold.length) {
       const said = untold.map((row) => (typeof row[1] === "string" ? row[1] : "")).join(" ");
       sentences.push(`Also, about the world itself rather than the days in it: ${said}`);

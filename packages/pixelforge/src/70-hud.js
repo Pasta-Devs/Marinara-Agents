@@ -1,4 +1,4 @@
-// ── HUD (main mount) ──────────────────────────────────────────────────────────
+// HUD (main mount)
 // Everything interactive lives here, in the z-30 main mount: location/clock
 // chips, touch D-pad, Talk / Travel / Keyboard controls, toasts. The root is
 // pointer-events:none; each control opts back in — clicks in empty space fall
@@ -16,7 +16,7 @@ PF.Hud = class {
       "border-radius:6px;padding:3px 9px;font:600 11px/1.5 ui-monospace,Consolas,monospace;white-space:nowrap;";
     const S = {
       chip,
-      // THE PANEL OPENERS' clothes (plan §2.8). The topbar has NO width machinery
+      // THE PANEL OPENERS' clothes. The topbar has NO width machinery
       // — centred flex, nowrap chips, unbounded location prose, no overflow
       // handling — so the openers are GLYPH-WIDTH by construction: one emoji plus
       // an aria-label, never a word that grows with a translation. That IS the
@@ -29,7 +29,7 @@ PF.Hud = class {
         "pointer-events:auto;background:rgba(20,24,20,0.88);color:#f3efe2;border:1px solid rgba(243,239,226,0.35);" +
         "border-radius:8px;padding:9px 13px;font:700 12px/1 ui-monospace,Consolas,monospace;cursor:pointer;min-height:40px;",
     };
-    // ── THE RAIL CORRIDOR (plan §2.5, geometry constraint (a)) ───────────────
+    // THE RAIL CORRIDOR (geometry constraint (a))
     // The action column is anchored 12px from the right and its buttons grow
     // LEFTWARD, so the talk window's own right inset is a PROMISE about how wide
     // they are allowed to get — and it was a guess until this block. The window's
@@ -94,25 +94,25 @@ PF.Hud = class {
     this.captionEl.setAttribute("aria-atomic", "true");
     this.captionEl.setAttribute("aria-hidden", "true");
     this.locChip = PF.el("span", { style: S.chip, text: "…" });
-    // THE SIGNPOST AT THE EDGE (0.16 §2.3). A gate is crossed by walking into
+    // THE SIGNPOST AT THE EDGE. A gate is crossed by walking into
     // it, so there is no button to press and nothing to dim — what the player
     // needs is which way it goes and what is over there. A chip beside the one
     // that already says where you are, hidden until they are standing at an
     // edge, and proximity-driven per frame like the offers in the action column.
     this.gateChip = PF.el("span", { style: `${S.chip}display:none;`, text: "" });
     this.clockChip = PF.el("span", { style: S.chip, text: "" });
-    // The purse (S3). Hidden until there is something in it: a legacy world with
+    // The purse. Hidden until there is something in it: a legacy world with
     // no economy in it should not carry a permanent "0 coins" telling the player
     // about a system they are not playing.
     this.purseChip = PF.el("span", { style: `${S.chip}display:none;`, text: "" });
-    // THE TWO PANEL OPENERS (plan §2.8), beside the chips that already say where
+    // THE TWO PANEL OPENERS, beside the chips that already say where
     // you are rather than in the action column — the thumb zone belongs to the
     // verbs. Boot HIDDEN on the berth button's discipline: the gate hides the
     // whole topbar for free, but the topbar STAYS UP in dialogue mode, so
     // `!inWorld` hiding is a toggle these two have to own (see update()).
     this.journalChip = this._chip("📖", "open the journal", () => this.toggleJournal());
     this.sheetChip = this._chip("👤", "open the character sheet", () => this.toggleSheet());
-    // THE RETRY SURFACE'S STANDING WAY BACK IN (0.16 §2.10c). The popup opens
+    // THE RETRY SURFACE'S STANDING WAY BACK IN. The popup opens
     // itself once a visit and is dismissible from then on; this chip is what
     // keeps the offer reachable without nagging, and its words come off the same
     // registry region the rows do. It derives STRICTLY from live rows, so a
@@ -137,7 +137,7 @@ PF.Hud = class {
     );
 
     this.talkBtn = this._btn("Talk (E)", () => core.interact(), S.railBtn);
-    // S3's one live transaction (P1's bed). Shown whenever there is a berth to be
+    // Renting a berth, which is the player's bed. Shown whenever there is a berth to be
     // had where the player is standing — a keeper within reach, or the room they
     // keep with them in it (59-economy berthOffer) — and shown REFUSING rather
     // than hidden when the offer stands but the purse is short, because a button
@@ -150,7 +150,7 @@ PF.Hud = class {
     // quoting a room in a world that has not compiled.
     this.berthBtn = this._btn("Rent a berth", () => this.rentBerth(), S.railBtn);
     this.berthBtn.style.display = "none";
-    // The keeper's SECOND trade (M8's amendment: no rod is ever free). Same
+    // The keeper's SECOND trade (no rod is ever free). Same
     // discipline as the berth beside it — boot hidden, offer-gated per frame,
     // dimmed rather than hidden when the purse is short — with one deliberate
     // divergence: it VANISHES once the ladder is topped out, because rod
@@ -158,7 +158,7 @@ PF.Hud = class {
     this.buyRodBtn = this._btn("Buy a rod", () => this.buyRod(), S.railBtn);
     this.buyRodBtn.style.display = "none";
     this.travelBtn = this._btn("Travel", () => this.toggleTravel(), S.railBtn);
-    // 0.12's headline verb, on the same gating as the berth: shown whenever the
+    // Fishing, on the same gating as the berth: shown whenever the
     // player is standing at a registry spot that holds water — INCLUDING when
     // they have no rod, because the refusal is what points them at the vendor and
     // a button that hides itself teaches nobody the mechanic exists.
@@ -168,7 +168,7 @@ PF.Hud = class {
       style:
         "display:none;flex-direction:column;gap:6px;align-items:flex-end;max-height:40vh;overflow:auto;pointer-events:auto;",
     });
-    // P5's bed, beside the other clock mover because that is what it is — a Wait
+    // Sleep, beside the other clock mover because that is what it is — a Wait
     // you can only do where you have a bed, and the only one that leaves a
     // wrap-up behind. Boot hidden and offer-gated per frame, like the berth that
     // sells the bed in the first place.
@@ -178,14 +178,14 @@ PF.Hud = class {
       style:
         "display:none;flex-direction:column;gap:6px;align-items:flex-end;max-height:40vh;overflow:auto;pointer-events:auto;",
     });
-    // 0.13's reading surface, on the fishing verb's gating shape and its menu
+    // The board's reading surface, on the fishing verb's gating shape and its menu
     // idiom. Proximity-gated on `nearBoard` ALONE — no offer test, no purse test,
     // no pack test: reading a board costs nothing, sends nothing, and a board
     // that hid itself on a world with no work would be the one board a player
     // most needs to be able to walk up to and be told so.
     //
-    // THE EXPOSURE IS TRIGGER-ONLY, and that containment is deliberate (plan
-    // §2.1, M5 provisional pending the 0.12 browser playtest): everything about
+    // THE EXPOSURE IS TRIGGER-ONLY, and that containment is deliberate (it is
+    // provisional until a browser playtest settles it): everything about
     // WHERE this lives is these two lines plus the census entry and the gating in
     // update(). Nothing about the menu below or the pack behind it knows it was
     // reached from a button in this column, so a post-playtest reshape — a
@@ -307,7 +307,7 @@ PF.Hud = class {
         `${S.chip}opacity:0;transition:opacity 0.25s;z-index:3;pointer-events:none;`,
     });
 
-    // THE LOADING GATE's face (plan §Q3b). Full-surface and pointer-events:auto,
+    // THE LOADING GATE's face. Full-surface and pointer-events:auto,
     // so nothing behind it is clickable while it holds — a chat whose world has
     // not been generated yet has no world to talk about, no clock worth reading
     // and nowhere to walk, and every other control is hidden under it. Announced
@@ -320,7 +320,7 @@ PF.Hud = class {
       style: "font:12px/1.65 inherit;opacity:0.85;max-width:34ch;margin-bottom:12px;",
     });
     this.gateRetry = this._btn("Try again", () => void PF.save.retryGeneration(this.core));
-    // THE SECOND EXIT (0.16 §2.10d), and it only ever appears when there is
+    // THE SECOND EXIT, and it only ever appears when there is
     // somewhere to go: a playable, non-interim world standing behind the gate.
     // On a boot-armed pack gate it records the deferral and lets play begin
     // packless; on a post-start one it simply takes the freeze off the world the
@@ -340,7 +340,7 @@ PF.Hud = class {
     this.gateEl.setAttribute("role", "status");
     this.gateEl.setAttribute("aria-live", "polite");
 
-    // ── The two panels (plan §2.5, §2.8) ────────────────────────────────────
+    // The two panels
     // Both are full-surface, on the gate's own shape one block up, and both are
     // children of `this.root` — which is their WHOLE teardown story. The gate is
     // the precedent: it is built here, appended to the root below, and
@@ -363,7 +363,7 @@ PF.Hud = class {
     this.journalBody = PF.el("div", {
       style: "flex:1 1 auto;overflow:auto;display:flex;flex-direction:column;gap:10px;",
     });
-    // THE TAB STRIP (0.13 §2.4), and the panel's interior is now three rows:
+    // THE TAB STRIP, and the panel's interior is now three rows:
     // header, strip, body — with the BODY the only thing that scrolls. The strip
     // and the header both sit on `flex:0 0 auto` so a long list cannot push the
     // tabs off the top of the surface, which is the one layout mistake a scroller
@@ -378,7 +378,7 @@ PF.Hud = class {
       this.journalBody,
     ]);
     // The sheet's two columns: the sprite on the left with the themed generic
-    // label under it, the sections on the right (plan §2.8).
+    // label under it, the sections on the right.
     this.sheetArt = PF.el("div", {
       style: "flex:0 0 auto;display:flex;flex-direction:column;align-items:center;gap:6px;",
     });
@@ -392,7 +392,7 @@ PF.Hud = class {
       ]),
       PF.el("div", { style: "flex:1 1 auto;display:flex;gap:14px;overflow:hidden;" }, [this.sheetArt, this.sheetStats]),
     ]);
-    // ── THE GENERATION RETRY POPUP (0.16 §2.10c, ruling 4) ──────────────────
+    // THE GENERATION RETRY POPUP
     // On the two panels' exact shape, and for the exact same reason: the one
     // window pattern in this package that composes safely with the host. Not an
     // `aria-modal` dialog (that would make `_hostOwnsKeyboard` true and kill the
@@ -424,16 +424,16 @@ PF.Hud = class {
     this.sheetEl.style.display = "none";
     this.retryEl.style.display = "none";
 
-    // ── THE TALK WINDOW (plan §2.5) ─────────────────────────────────────────
-    // The release's flagship surface, and the one panel here that is deliberately
+    // THE TALK WINDOW
+    // The flagship surface, and the one panel here that is deliberately
     // NOT `inset:0`. The other three own the screen; this one is docked over the
     // play field and leaves the topbar, the right-hand action rail and the d-pad
-    // VISIBLE AND INTERACTIVE, because the ruling this is built to says the player
+    // VISIBLE AND INTERACTIVE, because the design says the player
     // stays mobile while it is open. A full-surface window would make a pointer
     // player immobile and put the clock movers — the presses that END the
     // conversation and restart time — behind the very thing they close.
     //
-    // THE THREE GEOMETRY CONSTRAINTS ARE THE PLAN'S; the exact look is the browser
+    // THE THREE GEOMETRY CONSTRAINTS ARE FIXED; the exact look is the browser
     // pass's. (a) nothing of it overlaps topbar, rail or d-pad at any z-index;
     // (b) it clears the bottom TOAST band, which is the only channel a streaming
     // refusal has while the window stays mounted — painted over, that refusal is a
@@ -524,7 +524,7 @@ PF.Hud = class {
     this._journalMemo = null;
     this._sheet = false;
     this._sheetKey = null;
-    // ── THE RETRY POPUP'S OWN STATE (0.16 §2.10c) ───────────────────────────
+    // THE RETRY POPUP'S OWN STATE
     // CHAT IDENTITY LIVES HERE, which is the half that keeps "zero 90-element
     // edits" true rather than lucky: `70-hud` reads no chat id today and
     // `_switchChat` never rebuilds the HUD — it calls `refreshChips` and nothing
@@ -552,10 +552,10 @@ PF.Hud = class {
     // re-derived as first-time after a reload, because a durable attempt log is
     // refused for the same reason a durable failure log is.
     this._retryNotes = {};
-    // ── THE TABS THEMSELVES (0.13 §2.4) ──────────────────────────────────────
+    // THE TABS THEMSELVES
     // A LIST of {label, render, memoSync}, and it is a list rather than two
-    // branches because the third occupant is already committed (P8's extended
-    // view). Nothing below this line counts them: the strip is built by walking
+    // branches because the third occupant is already planned (an extended
+    // character sheet). Nothing below this line counts them: the strip is built by walking
     // the list, the active tab is an INDEX into it, and `_journalSync` asks
     // whichever one is active. Landing a third tab is one more entry here.
     //
@@ -596,7 +596,7 @@ PF.Hud = class {
         memoSync: (held) => {
           const key = this._questValueKey();
           if (held === key) return null;
-          // ANY REPAINT THIS TAB DID NOT ASK FOR DROPS THE ARMED CONFIRM (§2.3).
+          // ANY REPAINT THIS TAB DID NOT ASK FOR DROPS THE ARMED CONFIRM.
           // A confirm is armed on one row; if the list moved under it — a catch
           // landed, a severance took rows away, the purse changed — the row the
           // second press would land on is not the row the first press meant.
@@ -708,7 +708,7 @@ PF.Hud = class {
     this.root.remove();
   }
 
-  // ── The talk window (plan §2.5) ────────────────────────────────────────────
+  // The talk window
 
   /** THE MOUNTED PREDICATE, RECONCILED — the first thing `update()` does, on
    *  every path it has (gated, replay and stepped alike), which is what lets the
@@ -818,7 +818,7 @@ PF.Hud = class {
    *  surface does not stopPropagation, and the d-pad and rail buttons deliberately
    *  do not — they `preventDefault` and let the event through. So without these,
    *  a pointer player's FIRST movement press closed the window at zero tiles,
-   *  against the ruling's own "more than one tile", on exactly the controls the
+   *  against the rule's own "more than one tile", on exactly the controls the
    *  window's partial geometry was shaped to keep live. With them, movement leaves
    *  through the 32px band and a rail press leaves through the mover's own latch
    *  clear — both honest closes through their own doors. Everything else outside
@@ -880,7 +880,7 @@ PF.Hud = class {
     // that did not carry it was pinned by whatever the row said when the window
     // opened. Nothing in the game could move a row with the window already open
     // — the talk press's own bump lands on an accepted turn, which is a frame
-    // later — so this was inert until the GM got a standing verb (0.16), and it
+    // later — so this was inert until the GM got a standing verb, and it
     // is the half that makes the change visible without closing the window.
     const stand = PF.player.rung(this.core, sim.world?.startZone, anchor.name);
     return [
@@ -909,8 +909,8 @@ PF.Hud = class {
     const key = this._talkKeyOf(anchor);
     if (key === this._talkRowKey) return;
     this._talkRowKey = key;
-    // THE STANDING RIDES THE TITLE (0.15, plan §13.4) — one word, and only when
-    // it says something: a stranger's window reads exactly as 0.14's did, and
+    // THE STANDING RIDES THE TITLE — one word, and only when
+    // it says something: a stranger's window reads exactly as it always did, and
     // "stranger" written out would be the ladder announcing its own floor.
     // Hostile outranks the rung, here as everywhere: whatever you built before,
     // THIS is the standing that decides the room.
@@ -953,7 +953,7 @@ PF.Hud = class {
     // 3. THE PACK'S TOPICS, WITH HONEST SUPPRESSION: a branch with no servable
     // line does not render. On a thin generated pack that is one or two buttons
     // rather than four that answer with somebody else's topic — and on the
-    // enriched defaults it is all four, which is the inversion 0.14 ships with:
+    // enriched defaults it is all four, which is the inversion the enrichment ships with:
     // the worlds that paid two GM calls meet the thinnest window.
     for (const [branch, label] of [
       ["rumor", "Ask about the local rumors"],
@@ -1017,7 +1017,7 @@ PF.Hud = class {
     this.core.talkSay(text);
   }
 
-  /** ONE SENTENCE PER EVENT (0.15). `toast` below is ONE node and ONE timer per
+  /** ONE SENTENCE PER EVENT. `toast` below is ONE node and ONE timer per
    *  surface, which makes two toasts in a tick exactly one toast: the second
    *  overwrites the first and the player never sees it. That is not a queue
    *  waiting to be built — it is a rule about the copy. Everything a single
@@ -1084,7 +1084,7 @@ PF.Hud = class {
   /** The bed's menu, mirroring the Wait menu one method up — the same four
    *  dayparts, because a sleep is a rest that happens to be somewhere. It SENDS
    *  NOTHING: the hours pass, the wrap-up is staged, and the next turn the player
-   *  sends for their own reasons carries it (plan §2.6). */
+   *  sends for their own reasons carries it. */
   toggleSleep() {
     const open = this.sleepMenu.style.display !== "flex";
     if (!open) {
@@ -1235,7 +1235,7 @@ PF.Hud = class {
     );
   }
 
-  // ── THE BOARD (plan §2.1) ──────────────────────────────────────────────────
+  // THE BOARD
   // Two sections in one list, and the surface owns NONE of the rules: what is
   // offered, what state each offer is in and whether a job can be handed in are
   // all answered by 61-pack's `boardOffers`, re-read at every press. This is the
@@ -1279,16 +1279,16 @@ PF.Hud = class {
    *  back with five carp wants the hand-in above the fold, not under four fresh
    *  offers; with nothing finished, the day's work is the reason they walked up.
    *
-   *  A row accepted today renders in BOTH sections on purpose (plan §2.1): the
+   *  A row accepted today renders in BOTH sections on purpose: the
    *  dimmed offer is the day's receipt — it is what the board posted — and the
    *  jobs row is the live object with the count on it. */
   _renderBoard(view) {
     const chip = (text, dim) => PF.el("span", { style: dim ? `${this.S.chip}opacity:0.55;` : this.S.chip, text });
     const offers = [];
     if (!view.folded.ids.length) {
-      // THE PACKLESS WORLD'S OWN STATE (Q9), and it is deliberately none of the
+      // THE PACKLESS WORLD'S OWN STATE, and it is deliberately none of the
       // others. Not "not yet", not "check back", not "everything is taken" — a
-      // world sealed before this release, or one whose owner declined the second
+      // world sealed before the content pack existed, or one whose owner declined the second
       // call, has no work in it and will not grow any on its own. The board is
       // still standing there to say so, which is the whole reason the fixture is
       // unconditional.
@@ -1408,10 +1408,9 @@ PF.Hud = class {
    *
    *  THE AT-CAP COPY NAMES BOTH RELIEFS and both are now built: finishing is the
    *  board's own hand-in, and setting aside is the quest tab's per-row confirm
-   *  (§2.3, `setAsideJob`). The wording is §2.1's verbatim, and it was written
-   *  one slice before the affordance it points at because the arc ships as ONE
-   *  submission — no player is ever handed a build where "set aside" points at
-   *  nothing.
+   *  (`setAsideJob`). The wording was written before the affordance it points
+   *  at, and the two shipped together — no player is ever handed a build where
+   *  "set aside" points at nothing.
    *
    *  AND IT IS THE ONE MAP, read from both surfaces. The name is the board's
    *  because the board is where it was written, not because the sentences are:
@@ -1419,7 +1418,7 @@ PF.Hud = class {
    *  pressed answer them identically. A second map for the tab is how one of them
    *  comes to say something the other does not.
    *
-   *  `unknown-id` IS THE BOARD'S OWN, corrected: slice 3 filed it with the
+   *  `unknown-id` IS THE BOARD'S OWN, corrected: it was once filed with the
    *  surfaces the board cannot reach, and the board reaches it every time a row
    *  leaves `quests.active` under an open menu — a mint severance parking it, the
    *  repair pass dropping it, a rebuild landing between the draw and the press.
@@ -1427,8 +1426,8 @@ PF.Hud = class {
    *  nothing to do at the board", which is a sentence about the BOARD written for
    *  a row that went away. `abandon-unknown` is that same fact one surface along
    *  — the quest tab pressing a row the block no longer holds — and it shipped
-   *  with this enumeration a slice before its producer existed, which is why the
-   *  two read alike (plan §2.3's refusal list is complete here). */
+   *  with this enumeration before its producer existed, which is why the
+   *  two read alike. The refusal list is complete here. */
   boardRefusal(reason) {
     if (reason === "wrong-mode") return "Not while you're talking — resume walking first";
     if (reason === "gate-held") return "Not yet — your world is still being written.";
@@ -1469,7 +1468,7 @@ PF.Hud = class {
       const paid = PF.economy.money(world, row.money);
       // The rise rides the settle's own return, so it is said exactly when the
       // rung was earned and never re-fires on a reload — there is nothing stored
-      // to re-announce (plan §13.4). The CLAUSE form, because this half of the
+      // to re-announce. The CLAUSE form, because this half of the
       // sentence has already named the person.
       return this._said(
         row.giver ? `Done for ${row.giver} — ${paid}` : `Job done — ${paid}`,
@@ -1485,7 +1484,7 @@ PF.Hud = class {
     this.refreshChips();
   }
 
-  /** The promotion, said once, in plain words. 0.12's precedent: a level change
+  /** The promotion, said once, in plain words. The skill's precedent: a level change
    *  is toasted the moment it happens and then lives on the sheet — a rung
    *  change is the same kind of moment, and the Standing panel is its sheet. */
   roseLine(name, rung) {
@@ -1505,7 +1504,7 @@ PF.Hud = class {
     return "they know you now.";
   }
 
-  /** The GM's own standing verb, announced (0.16, Capability API 1.16). Shaped
+  /** The GM's own standing verb, announced (Capability API 1.16). Shaped
    *  like `questFilled` above and for the same reason: the copy for an event
    *  lives with the other copy, and the caller hands over FACTS rather than a
    *  finished sentence.
@@ -1608,7 +1607,7 @@ PF.Hud = class {
     else this.toast("There is no room to be had here.");
   }
 
-  // ── The panels (plan §2.5, §2.8) ───────────────────────────────────────────
+  // The panels
   // Two surfaces, one rule each. The JOURNAL is a list that changes when the
   // arrays under it change, so its memo is the arrays themselves. The SHEET is a
   // portrait of live state that no array identity tracks — every player mutator
@@ -1631,7 +1630,7 @@ PF.Hud = class {
    *  to ask. The return is the honest answer for a caller that does — today that
    *  is the harness, which pins it.
    *
-   *  THE BOARD'S LIST CLOSES HERE TOO (0.13 §2.1). It is not a panel — it is a
+   *  THE BOARD'S LIST CLOSES HERE TOO. It is not a panel — it is a
    *  floating list in the action column, like the fishing and sleeping menus —
    *  but Escape is the only key that can reach any of them, and a list of work
    *  left standing over a closed surface is the one of the four that holds a
@@ -1656,7 +1655,7 @@ PF.Hud = class {
     this.closeJournal();
     this.closeSheet();
     // THE RETRY POPUP IS ONE OF THEM, and this is the whole of its Escape story
-    // (0.16 §2.10c). It is also where "dismissal is not acceptance" is enforced:
+    //. It is also where "dismissal is not acceptance" is enforced:
     // `closePanels` is a blunt close-everything with no "why" channel, so a
     // player who opened the journal has spent no choice — the close writes no
     // marker, the once-a-visit memo stops the re-pop, and the chip stays the way
@@ -1946,14 +1945,14 @@ PF.Hud = class {
   closeJournal() {
     this._journal = false;
     this._journalMemo = null;
-    // A CLOSED PANEL HOLDS NO ARMED CONFIRM (§2.3). The tab it was armed on is
+    // A CLOSED PANEL HOLDS NO ARMED CONFIRM. The tab it was armed on is
     // repainted from scratch on the next open, and a press half-made an hour ago
     // is not permission for the press that reopens the panel.
     this._dropQuestPress();
     this.journalEl.style.display = "none";
   }
 
-  /** THE STRIP, built by WALKING THE LIST (§2.4). Nothing here knows there are
+  /** THE STRIP, built by WALKING THE LIST. Nothing here knows there are
    *  two of them: a third descriptor lands a third button with no other change,
    *  which is the whole reason the tabs are a list. Rebuildable rather than
    *  inlined into the constructor for the same reason — a list that can only be
@@ -1995,7 +1994,7 @@ PF.Hud = class {
 
   /** Switch tabs. Three things go with the switch and each is its own rule:
    *  the MEMO (the slot belongs to the tab that is active, and the incoming tab
-   *  has never seen it), the ARMED CONFIRM (§2.3 — a half-made press does not
+   *  has never seen it), the ARMED CONFIRM (a half-made press does not
    *  survive leaving the surface it was made on), and the SCROLL POSITION, which
    *  is reset because the body is one scroller shared by every tab and arriving
    *  at a short list two hundred pixels down is arriving at a blank panel.
@@ -2044,7 +2043,7 @@ PF.Hud = class {
 
   /** ONE LIST, day-grouped from each line's own day, newest day first — and the
    *  NOTICE BAND outside the grouping entirely, because it reads a DIFFERENT
-   *  array (plan §2.5). A notice explains something that happened to the SAVE
+   *  array. A notice explains something that happened to the SAVE
    *  rather than something the player did in a day, so it has no day group to
    *  belong to; the band is history and shows told and untold rows alike.
    *
@@ -2061,7 +2060,7 @@ PF.Hud = class {
       // The band's framing echoes the tell's own framing sentence (30-sim
       // `_composeLedger`) so the player reads here the words they were told
       // there — and it is written to receive an ACTOR when the autonomous-change
-      // mechanism arrives and a notice can say who did it (M3, roadmap).
+      // mechanism arrives and a notice can say who did it.
       const band = PF.el("div", {
         style:
           "display:flex;flex-direction:column;gap:2px;padding-left:8px;border-left:2px solid rgba(243,239,226,0.35);",
@@ -2100,7 +2099,7 @@ PF.Hud = class {
       body.appendChild(PF.el("div", { style: dim, text: "Nothing written down yet." }));
   }
 
-  // ── THE QUEST TAB (0.13 §2.4) ─────────────────────────────────────────────
+  // THE QUEST TAB
   // What the player is carrying, what they have finished, and what a world they
   // no longer stand in is holding for them. It renders through the SHARED row
   // renderer (61-pack `rowText`) and adds no branch of its own to it: the board's
@@ -2153,7 +2152,7 @@ PF.Hud = class {
     return Array.isArray(parked) ? parked.length : 0;
   }
 
-  /** THE EMPTY STATE (§2.4): present-tense fact, a pointer and not a promise, no
+  /** THE EMPTY STATE: present-tense fact, a pointer and not a promise, no
    *  nag — and it must not contradict the board it points at. The two arms are
    *  the board's own test (`folded.ids.length`), so a packless or demoted world
    *  says the same thing here that the board says there ("No work posted here")
@@ -2177,7 +2176,7 @@ PF.Hud = class {
     return text.slice(text.lastIndexOf(":") + 1) || text;
   }
 
-  /** THE LIVE VALUE KEY (§2.4, the sheet's projection invariant adopted verbatim
+  /** THE LIVE VALUE KEY (the sheet's projection invariant adopted verbatim
    *  — see `_sheetValueKey`). Every field of every live row, both completion maps
    *  as sorted `template:count` joins (NEVER sums: trimming a counter and
    *  incrementing another is a sum that does not move), the world's theme, and
@@ -2189,14 +2188,14 @@ PF.Hud = class {
    *  in the key the tab would sit there showing a demoted world the sealed pack's
    *  words until something unrelated moved.
    *
-   *  TWO TERMS BEYOND §2.4'S LIST, and both are the invariant asking for them
+   *  TWO TERMS BEYOND THE SHEET'S LIST, and both are the invariant asking for them
    *  rather than the list being widened for comfort: the tab also draws the
    *  PARKED-ROW notice and the empty state's BOARD AND ZONE NAMES, and a key that
    *  did not carry them would leave those two halves unable to re-render. (A
    *  severance under an open panel moves the rows as well, and a rebuild usually
    *  moves the theme — "usually" is exactly what a projection may not rest on.)
    *
-   *  Rows join their nine fields with `|` (§2.4's own separator), rows join with
+   *  Rows join their nine fields with `|` (the sheet's own separator), rows join with
    *  `,`, and the sections with `~`. THREE SEPARATORS ARE NOT THREE FENCES, and
    *  the earlier claim here that a value carrying one could not forge a boundary
    *  above it was simply wrong: `g` is `"zoneId|Name"` and carries the field
@@ -2260,7 +2259,7 @@ PF.Hud = class {
     const folded = PF.save.packFold(this.core);
     const rows = Array.isArray(player?.quests?.active) ? player.quests.active : [];
 
-    // THE LOSS, SAID WHERE THE HOLE IS (§2.4). The notice band on the tab beside
+    // THE LOSS, SAID WHERE THE HOLE IS. The notice band on the tab beside
     // this one narrates the severance in story order and is the record of it;
     // this line is why the list under it is shorter than the player remembers.
     if (this._parkedQuests())
@@ -2273,7 +2272,7 @@ PF.Hud = class {
       const live = PF.el("div", { style: "display:flex;flex-direction:column;gap:6px;" }, [head("Your job list")]);
       for (const row of rows) {
         const id = String(row?.id ?? "");
-        // THE ABANDON AFFORDANCE, and it is on THIS tab and only this one (§2.3).
+        // THE ABANDON AFFORDANCE, and it is on THIS tab and only this one.
         // One press arms it and the second lets the job go; the armed state is a
         // style property and a word, held hud-side, dropped by anything that
         // moves the list. Free, and never anything but the player's own doing —
@@ -2291,7 +2290,7 @@ PF.Hud = class {
       body.appendChild(live);
     }
 
-    // THE TWO DONE GROUPS, and the split is the counter classes' own (§2.2e). A
+    // THE TWO DONE GROUPS, and the split is the counter classes' own. A
     // `p:` counter was minted by work this world's pack posted and means nothing
     // anywhere else; a `b:` counter came off the generic templates, whose targets
     // are ROLE-grain and whose givers are the stock cast, so it means the same
@@ -2373,7 +2372,7 @@ PF.Hud = class {
     this.sheetEl.style.display = "flex";
   }
 
-  /** CLOSED, not hidden (plan §2.8). A hidden sheet resurfacing after a mode
+  /** CLOSED, not hidden. A hidden sheet resurfacing after a mode
    *  change is the stale path — it comes back drawn against whoever the player
    *  was before the combat or the replay — so the flag and the memo both go and
    *  the next open rebuilds from scratch. */
@@ -2413,7 +2412,7 @@ PF.Hud = class {
     return { tiers, hostile };
   }
 
-  /** THE LIVE VALUE KEY (plan §2.8), on the purse chip's idiom: cheap enough to
+  /** THE LIVE VALUE KEY, on the purse chip's idiom: cheap enough to
    *  compute every frame the sheet is open, and it moves exactly when something
    *  the sheet draws moves. The player block carries no identity signal to watch
    *  — every mutator mutates in place — so a built-at-open sheet would go stale
@@ -2462,7 +2461,7 @@ PF.Hud = class {
     ].join("|");
   }
 
-  /** The sheet as DATA (plan §2.8): `[{section, rows: [{label, value, kind,
+  /** The sheet as DATA: `[{section, rows: [{label, value, kind,
    *  detail?, source?}]}]`. `detail` and `source` ship in the shape and empty —
    *  they are the seam the extended journal fills when perks, boons and
    *  enchanted equipment land, and a shape grown later is a shape every consumer
@@ -2479,7 +2478,7 @@ PF.Hud = class {
         const level = PF.player.resolvedLevel(row);
         // A CAPPED SKILL READS "MAX", never "0 xp to go": award() zeroes `x` at
         // the ceiling, so the ordinary arithmetic would draw a bar that is
-        // permanently empty and permanently full at once (plan §2.8).
+        // permanently empty and permanently full at once.
         const value =
           level >= PF.player.CAPS.skillLevel
             ? `Level ${level} — MAX`
@@ -2523,7 +2522,7 @@ PF.Hud = class {
 
     // THE AGGREGATE, not a roll-call: how many people stand on each rung, across
     // every zone. Per-NPC rows belong to the extended surface the journal becomes
-    // (plan §2.8). The rung words are theme-BLIND on purpose — a stranger is a
+    //. The rung words are theme-BLIND on purpose — a stranger is a
     // stranger in any world, and the ladder is the same four steps everywhere.
     const { tiers, hostile } = this._standing(player);
     const standing = ["Strangers", "Acquainted", "Friendly", "Close"].map((label, rung) => ({
@@ -2567,8 +2566,8 @@ PF.Hud = class {
     const world = this.core.sim?.world;
     // THE THEMED GENERIC LABEL. The package has no player name and the host props
     // expose none, so the sheet says what KIND of person is standing there rather
-    // than inventing one (plan §2.8; engine persona name + avatar is an
-    // enumerated Engine FR).
+    // than inventing one (an Engine persona name + avatar would need an Engine
+    // feature).
     this.sheetArt.replaceChildren(
       this._portrait(),
       PF.el("div", { style: "font:700 12px/1.5 inherit;", text: PF.economy.playerLabel(world) }),
@@ -2663,7 +2662,7 @@ PF.Hud = class {
     // answer. It has to be in the memo key or the sentence never changes.
     const gateWhy = gate === "failed" ? (PF.save.gate.failure ?? null) : null;
     // WHICH ARTIFACT the gate is waiting on — the world itself or the content
-    // written for it (0.13's second generation call). Two different screens: at the
+    // written for it (the second generation call). Two different screens: at the
     // brief stage nothing has been settled on this chat at all, and at the pack
     // stage the SETTING is sealed and kept whatever happens next. What is not
     // settled at the pack stage is the world in front of the player: the stamp
@@ -2674,13 +2673,13 @@ PF.Hud = class {
     // would leave the wrong sentence up.
     const gateDetail = gate ? PF.save.gate.failureDetail : null;
     const gateStage = gate ? (PF.save.gate.stage ?? "brief") : null;
-    // WHETHER THIS GATE IS A POST-START ONE (0.16 §2.10d). In the memo key for
+    // WHETHER THIS GATE IS A POST-START ONE. In the memo key for
     // exactly the reason `gateWhy` and `gateStage` are: it decides both the note
     // under the reason and whether the second exit is on screen, and a flag that
     // changed without the state changing would leave the wrong screen up.
     const gatePost = gate ? PF.save.gate.postStart === true : false;
     // WHETHER THE SETTING SEALED ON THIS CHAT IS AHEAD OF THE WORLD BEHIND THE
-    // SCREEN, in the memo key for the same reason the stage is: ruling 8's
+    // SCREEN, in the memo key for the same reason the stage is: the
     // cascade seals a new brief mid-attempt, and from that moment the shipped
     // post-start sentence ("the world you are standing in is untouched whatever
     // happens here") is false. It is asked of the STATE and not of `gate.mode`,
@@ -2695,7 +2694,7 @@ PF.Hud = class {
     // and so does any post-start gate, which is holding a world the player has
     // already been living in.
     const gateKeep = gate === "failed" && (gateStage === "pack" || (gatePost && !!sim.world && !sim.world.interim));
-    // WHICH WORLD THE SCREEN IS WRITING (0.16.1) — the name the player typed in
+    // WHICH WORLD THE SCREEN IS WRITING — the name the player typed in
     // the wizard, or "" for a chat created before there was anywhere to store one.
     // In the memo key for the same reason every field above it is, and for one
     // more that is particular to it: this method is the HUD of whichever chat is
@@ -2729,7 +2728,7 @@ PF.Hud = class {
       this.gateEl.style.display = gate ? "flex" : "none";
       this.gateRetry.style.display = gate === "failed" ? "" : "none";
       this.gateKeep.style.display = gateKeep ? "" : "none";
-      // THE SCREEN'S WORDS ARE THE REGISTRY'S NOW (0.16 §2.10a). They used to be
+      // THE SCREEN'S WORDS ARE THE REGISTRY'S NOW. They used to be
       // four hardcoded brief-vs-pack ternaries here — the one place in this
       // package a string cannot be pinned without a DOM — so a third stage meant
       // editing branches rather than adding a row, and the strings the player
@@ -2748,7 +2747,7 @@ PF.Hud = class {
       // Replay: the host owns the whole screen. Combat: keep a minimal HUD —
       // the mode is inferred from the narrative gameActiveState, which can flip
       // without any combat UI mounting, so the player must NEVER be left with
-      // zero controls (review finding). Resume is the guaranteed exit.
+      // zero controls. Resume is the guaranteed exit.
       this.root.style.display = mode === "replay" ? "none" : "";
       this.dpad.style.display = inWorld ? "" : "none";
       this.talkBtn.style.display = inWorld ? "" : "none";
@@ -2781,7 +2780,7 @@ PF.Hud = class {
       this.sheetChip.style.display = inWorld ? "" : "none";
       // The retry chip has a second gate of its own — whether there is anything
       // to say — so its visibility is settled below, off the live rows.
-      // …AND THE PANELS THEMSELVES. The sheet CLOSES (plan §2.8): `e`, a cutscene
+      // …AND THE PANELS THEMSELVES. The sheet CLOSES: `e`, a cutscene
       // beat, and the props-driven replay/combat modes can all fire under an open
       // one, and a sheet that merely hid would resurface drawn against whoever
       // the player was before. The journal only hides — it is a list of what is
@@ -2816,7 +2815,7 @@ PF.Hud = class {
       if (mode === "dialogue" && !gate && sim.talkAnchorId == null)
         this.toast("Type in the message box below — Resume to keep walking");
     }
-    // ── THE RETRY POPUP'S PER-FRAME RECONCILE (0.16 §2.10c) ──────────────────
+    // THE RETRY POPUP'S PER-FRAME RECONCILE
     // ABOVE the gate return, deliberately: this is the block that HIDES the
     // panel under a gate, and one written below the return could never fire on
     // the condition it was sited for (the talk window's own argument at the top
@@ -2878,7 +2877,7 @@ PF.Hud = class {
       this.captionEl.style.opacity = caption ? "1" : "0";
     }
     if (this._mode === "walk") {
-      // THE CENSUS CONTROL, DECOUPLED FROM THE CONFIRM (plan §2.5). The skip
+      // THE CENSUS CONTROL, DECOUPLED FROM THE CONFIRM. The skip
       // question now belongs to the control inside the window that is asking it,
       // so this button is a plain toggle again — and while a window is MOUNTED it
       // names the LATCHED ANCHOR, never `nearNpc`. That is not tidiness: the
@@ -2974,7 +2973,7 @@ PF.Hud = class {
       // THE BOARD, and it is the simplest gate in this block: the fixture within
       // reach or nothing. No offer is read here and no state is answered — a
       // board is a thing you walk up to, and everything it might refuse is
-      // answered at menu-open and at each press instead (§2.2d). It never dims
+      // answered at menu-open and at each press instead. It never dims
       // either, because there is no refusal that belongs to standing in front of
       // it: an empty board says so in words, in the menu, where the words fit.
       const board = sim.nearBoard;
@@ -3029,7 +3028,7 @@ PF.Hud = class {
   }
 };
 
-// ── The talk window's one tuned number (plan §2.5) ────────────────────────────
+// The talk window's one tuned number
 // The economy's TUNING idiom: a number the layer spends is written down once,
 // with the reason it is that number.
 PF.Hud.TUNING = {
@@ -3038,8 +3037,8 @@ PF.Hud.TUNING = {
   // a second `leaveTiles` sat in `PF.weather.TUNING` with no reader at all, and
   // the half of it worth keeping was this sentence.
   //
-  // "Stepping more than one tile from the partner closes the window" — ruling
-  // B2-3b's own words, turned into a predicate that says the same thing the prose
+  // "Stepping more than one tile from the partner closes the window" — the
+  // rule's own words, turned into a predicate that says the same thing the prose
   // says. Two full tiles centre to centre is over the line, so the bound is
   // `(leaveTiles + 1) * TILE` and the test is `>=`: at 32px the window closes.
   // Both halves of that agreeing matters — an earlier draft said "≥ 2 tiles is

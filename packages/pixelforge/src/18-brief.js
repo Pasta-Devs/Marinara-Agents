@@ -1,4 +1,4 @@
-// ── The World Brief (schema v1) ───────────────────────────────────────────────
+// The World Brief (schema v1)
 // The contract between the one LLM call and the deterministic compiler — see
 // docs/brief-schema.md (sealed spec). The LLM decides WHAT exists; the compiler
 // decides where every tile goes. validate() runs the repair passes ONCE; the
@@ -8,7 +8,7 @@
 PF.brief = (() => {
   const VERSION = 1;
 
-  // ── Vocabularies (the form does the teaching) ───────────────────────────────
+  // Vocabularies (the form does the teaching)
   // Sized so the STREET GRID has somewhere to put a street. The grid lays a lot
   // every 8 rows and every 9 columns, and a map only 30 tall has room for two
   // rows of them however wide it is — so a village used to lay six lots on 1320
@@ -28,7 +28,7 @@ PF.brief = (() => {
     hamlet: { w: 48, h: 28, buildings: 8 },
     village: { w: 60, h: 40, buildings: 16 },
     town: { w: 76, h: 52, buildings: 34 },
-    // A CITY. Roomy on purpose: it is the rank where districts (roadmap W3) will
+    // A CITY. Roomy on purpose: it is the rank where districts will
     // eventually carve the map into wards with their own gravity, and the ground
     // wants to be there before the machinery that divides it.
     city: { w: 104, h: 72, buildings: 76 },
@@ -115,11 +115,11 @@ PF.brief = (() => {
   const PLACE_ROOM = { outpost: 2, hamlet: 3, village: 4, town: 4, city: 4 };
   const BRIEF_BYTE_BUDGET = 8_192;
 
-  // ── Deterministic entropy: ONE source ───────────────────────────────────────
+  // Deterministic entropy: ONE source
   const det = (seed, fieldPath) => PF.rng(PF.hashStr(`${seed >>> 0}|${fieldPath}`));
   const pick = (seed, fieldPath, list) => list[(det(seed, fieldPath)() * list.length) | 0];
 
-  // ── Text hygiene: sanitize + grapheme-aware caps, Unicode-aware folding ─────
+  // Text hygiene: sanitize + grapheme-aware caps, Unicode-aware folding
   function sanitize(value) {
     if (typeof value !== "string") return "";
     let text = value.replace(/[\x00-\x1f\x7f]/g, " ");
@@ -157,7 +157,7 @@ PF.brief = (() => {
   const fold = (value) =>
     sanitize(value).normalize("NFKD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/\s+/g, " ").trim();
 
-  // ── Enum folding ────────────────────────────────────────────────────────────
+  // Enum folding
   function foldEnum(value, list, fallback) {
     if (typeof value !== "string") return fallback;
     const folded = fold(value);
@@ -182,7 +182,7 @@ PF.brief = (() => {
     return [];
   }
 
-  /** THE ART MODULE'S ID LIST, READ THROUGH ONE DOOR (0.16.2). Four call sites
+  /** THE ART MODULE'S ID LIST, READ THROUGH ONE DOOR. Four call sites
    *  in this module ask 10-art what kits exist, and three of them sit on the
    *  generation path: guidance() and schema() run inside generate()'s try BEFORE
    *  the network request, and validate()'s read runs AFTER the response on the
@@ -195,8 +195,8 @@ PF.brief = (() => {
    *  (`Array.isArray(list) && list.length`), because "there is an authority" is
    *  the thing each of them branches on and it should be readable where it is
    *  branched on. `foldStored`'s own read is deliberately NOT routed through
-   *  this: its pass-through is pre-existing shipped behaviour and this cycle
-   *  changes nothing about it. */
+   *  this: its pass-through is pre-existing shipped behaviour and stays as it
+   *  is. */
   function artThemeIds() {
     try {
       return PF.art?.themeIds?.();
@@ -205,20 +205,20 @@ PF.brief = (() => {
     }
   }
 
-  // ── validate(): the repair passes; runs ONCE, seals the brief ───────────────
+  // validate(): the repair passes; runs ONCE, seals the brief
   function validate(raw, { theme: rawTheme, seed }, opts) {
     const repairs = [];
     const src = raw && typeof raw === "object" && !Array.isArray(raw) ? raw : {};
     if (src !== raw) repairs.push("transport: non-object root replaced");
 
-    // ── THE THEME LADDER (0.16.2) ─────────────────────────────────────────────
+    // THE THEME LADDER
     // The wizard's theme dropdown is gone, so the kit is no longer an answer this
     // module is handed and copies down: it is RESOLVED here, at the top, because
     // GATHERING_NOUNS, STOCK_CAST and WILDS_NAMES are all keyed by it further down
     // and the repair passes must not mint a colony's names out of a village's book.
     //
     //   rung 1  the MODEL's own `artTheme`, from the call that was already being
-    //           paid for — the ruling's "freestyle input, not a selector", read by
+    //           paid for — the design's "freestyle input, not a selector", read by
     //           the one reader that has the player's whole setting text in front of
     //           it. Offered ONLY when the caller says the raw object came from a
     //           model: `validate(raw, ctx, { fromModel: true })`, which generate()
@@ -275,7 +275,7 @@ PF.brief = (() => {
     const scale = foldScale(src.scale, repairs);
     const brief = {
       briefVersion: VERSION,
-      // THE RESOLVED KIT, and the inversion is the release: this field used to be
+      // THE RESOLVED KIT, and the inversion is the point: this field used to be
       // ALWAYS the wizard's theme with the model's echo discarded unconditionally.
       // The model's answer is the FIRST vote now, and it is safe to trust because
       // it is folded against 10-art's own list before it is read — a string that is
@@ -289,7 +289,7 @@ PF.brief = (() => {
       prosperity: foldEnum(src.prosperity, PROSPERITY, "modest"),
       name: capText(src.name, 24) || pick(seed, "name", DEFAULT_NAMES[theme] || DEFAULT_NAMES["cozy-village"]),
       flavor: capText(src.flavor, 140),
-      // A clause-losing cut of the hook is worse than none (§4.2): over-length
+      // A clause-losing cut of the hook is worse than none: over-length
       // degrades to empty rather than shipping half a sentence.
       situation: capText(src.situation, 240, { wholeSentence: true }),
       features: [],
@@ -339,7 +339,7 @@ PF.brief = (() => {
       }
       brief.features.push({ tag, name: capText(item?.name, 24) || FEATURE_LABELS[tag] });
     }
-    // Diversity floor (§4.6): no tag may occupy more than two of the kept
+    // Diversity floor: no tag may occupy more than two of the kept
     // slots; the surplus re-rolls from the remaining settlement vocabulary.
     {
       const byTag = new Map();
@@ -362,7 +362,7 @@ PF.brief = (() => {
     const dedupeName = (name, fieldPath) => {
       // The result must ITSELF be unique: a suffix can collide with a literal
       // later name, and a duplicate display name collapses two ordinal ids into
-      // one at compile — the misbinding §1 forbids. Loop the suffixes, then
+      // one at compile — the misbinding the schema forbids. Loop the suffixes, then
       // fall to ordinals, and always register the final label.
       let candidate = name;
       let attempt = 0;
@@ -420,16 +420,16 @@ PF.brief = (() => {
       brief.places.push(place);
     }
 
-    // §4.3: a host with no gathering place synthesizes AT MOST ONE interior
+    // A host with no gathering place synthesizes AT MOST ONE interior
     // named from the host — the player must be able to walk into the inn.
     //
-    // Run TWICE, against two different casts, because §4.3 is a post-condition on
+    // Run TWICE, against two different casts, because that rule is a post-condition on
     // the SEALED cast and this call can only see the model's draft. The raw cast
     // is not the sealed one: pass 6's quality floor tops up from STOCK, and every
     // stock roster leads with a `host`. So the brief that needs the synthesis most
     // — one whose cast failed validation outright — was the one brief that never
     // got it, and the compiler builds the common room from the gathering PLACE (a
-    // `host` in the cast alone binds to nothing). Measured on a live playtest: a
+    // `host` in the cast alone binds to nothing). Measured in live play: a
     // colony compiled fifteen zones of "X's home" plus a farm, with a keeper who
     // had nowhere to keep and a berth nobody could rent. This call stays where it
     // is anyway, one pass ahead of the cast, so a model that named a host CAN
@@ -457,7 +457,7 @@ PF.brief = (() => {
     const rawCast = asArray(src.cast);
     gatheringForHost(rawCast);
 
-    // Pass 4 — cast. Over the cap, the leader survives (§4.4): hoist the first
+    // Pass 4 — cast. Over the cap, the leader survives: hoist the first
     // leader to the front before truncating by original order.
     const zoneNames = [brief.name, ...brief.places.map((p) => p.name)];
     const zoneFolds = new Map(zoneNames.map((n) => [fold(n), n]));
@@ -571,7 +571,7 @@ PF.brief = (() => {
       });
       repairs.push("places: floor top-up wilds zone");
     }
-    // §4.3 again, against the cast that actually SEALED — see gatheringForHost.
+    // The host rule again, against the cast that actually SEALED — see gatheringForHost.
     // Last of the floors on purpose: the wilds top-up answers "this settlement has
     // no named place at all", which is a different lack, and running ahead of it
     // would silently spend that floor and leave a colony with an inn and no
@@ -582,7 +582,7 @@ PF.brief = (() => {
     // missing outdoors.)
     gatheringForHost(brief.cast);
 
-    // Identity (§2): opaque ordinal ids assigned once, stored in the sealed brief.
+    // Identity: opaque ordinal ids assigned once, stored in the sealed brief.
     const ids = { zones: {}, cast: {}, features: {} };
     ids.zones["z1"] = brief.name;
     brief.places.forEach((place, index) => {
@@ -600,7 +600,7 @@ PF.brief = (() => {
     // Global byte budget: truncate prose in reverse-leverage order. Measured
     // in UTF-8 BYTES — String.length counts UTF-16 code units, which
     // undercounts CJK threefold (emoji fourfold vs two) and would defeat the
-    // ≤8KB contract for exactly the non-Latin briefs §2 promises to support.
+    // ≤8KB contract for exactly the non-Latin briefs the schema promises to support.
     const encoder = new TextEncoder();
     const overBudget = () => encoder.encode(JSON.stringify(brief)).length > BRIEF_BYTE_BUDGET;
     if (overBudget()) for (const member of brief.cast) member.persona = "";
@@ -612,7 +612,7 @@ PF.brief = (() => {
     return brief;
   }
 
-  // ── foldStored(): the READ-side fold (#566) ─────────────────────────────────
+  // foldStored(): the READ-side fold (#566)
   // validate() above is a SEAL-TIME guarantee, and it does not survive the round
   // trip through chat metadata. `PF.save._configBrief` hands the compiler whatever
   // the metadata holds, and ~14 reads inside 20-world's compile() index tables with
@@ -718,7 +718,7 @@ PF.brief = (() => {
     return brief;
   }
 
-  // ── defaults(): the themed brief a world compiles to when nobody wrote one ──
+  // defaults(): the themed brief a world compiles to when nobody wrote one
   // NOT a failure path any more (see generate()'s design revision): no failure
   // seals anything. What it remains is the schema's own worked example per theme —
   // the fixture the compiler's invariants are driven through, and the answer for
@@ -732,7 +732,7 @@ PF.brief = (() => {
     // The theme came back cozy-village and the brief came back EMPTY, which is
     // the fallback on this line reading as if it had fired when it had not.
     //
-    // AND THE WORD IS FOLDED ONCE, BEFORE EITHER READ (0.16.2). This is the one
+    // AND THE WORD IS FOLDED ONCE, BEFORE EITHER READ. This is the one
     // door that returns a {theme, name} PAIR, so it is the only door where a LABEL
     // can disagree with a BODY: the ladder inside validate() folds, this line
     // looked the worked example up with the UNFOLDED word, and `defaults("Sci-Fi-
@@ -763,7 +763,7 @@ PF.brief = (() => {
     return validate(PF.own(DEFAULT_BRIEFS, folded) || DEFAULT_BRIEFS["cozy-village"], { theme: folded, seed });
   }
 
-  /** Truncation salvage (§4.1/§5): strip fences, take the outermost balanced
+  /** Truncation salvage: strip fences, take the outermost balanced
    *  JSON object span, parse. Returns the parsed object or null — the caller's
    *  validate() then repairs and floors whatever survived the cut. */
   function salvageText(raw) {
@@ -830,7 +830,7 @@ PF.brief = (() => {
 
   /** The route caps userContent at 8,000 chars and 400s past it — a hard
    *  contract, so an unbounded wizard Setting must be clamped here or the
-   *  most detailed settings would silently forfeit generation (review). */
+   *  most detailed settings would silently forfeit generation. */
   const capPreferences = (text) =>
     typeof text === "string" && text.length > 7_800 ? `${text.slice(0, 7_800)}…` : text;
 
@@ -884,7 +884,7 @@ PF.brief = (() => {
     sealed._repairs.push(`lorebook: ${included} of ${count} picked ${plural} reached the model${budget}`);
   }
 
-  /** The one #5135 generation call with the §5 failure ladder (amended):
+  /** The one #5135 generation call with its failure ladder:
    *  bounded wait; one wait-out on the server's documented-transient 409
    *  chat_busy; one plain re-roll on truncation (the route's maxTokens is
    *  min()-only — "never a raise" — so a numeric override could only shrink
@@ -894,7 +894,7 @@ PF.brief = (() => {
    *  success and salvage — and NULL for every failure, so the caller leaves the
    *  chat unsealed and the next visit simply tries again.
    *
-   *  DESIGN REVISION (this release, maintainer ruling #7 / plan §Q3b). The 0.4.0
+   *  DESIGN REVISION. The earlier
    *  ladder sealed THEMED DEFAULTS on a deterministic/paid failure — 400 contract,
    *  422 provider/parse — on the reasoning that a paid call per visit is worse
    *  than the default world. That decision predates the loading gate and does not
@@ -928,7 +928,7 @@ PF.brief = (() => {
   ) {
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), budgetMs);
-    // THE PLAYER'S TICKED LORE ENTRIES (0.16.2, R-D6), AND THE KEY IS ABSENT WHEN
+    // THE PLAYER'S TICKED LORE ENTRIES, AND THE KEY IS ABSENT WHEN
     // THEY TICKED NONE. The route's field is `.optional()`, so an omitted key and
     // an empty array mean the same thing to it — but they do not mean the same
     // thing HERE: a chat whose player never opened the picker must send the exact
@@ -1040,8 +1040,8 @@ PF.brief = (() => {
     }
   }
 
-  // ── guidance(): the exact text that ships in the one call ───────────────────
-  // IT TAKES NO THEME ANY MORE (0.16.2). It used to open by DECLARING one —
+  // guidance(): the exact text that ships in the one call
+  // IT TAKES NO THEME ANY MORE. It used to open by DECLARING one —
   // `The visual theme is "${theme}" and it is AUTHORITATIVE: dress the player's
   // setting text to fit it.` — which was the dropdown's answer stated at the model
   // as a fact about a world the model had not read yet. The dropdown is gone and
@@ -1049,18 +1049,18 @@ PF.brief = (() => {
   // belong in, as a field of the brief, and the answer comes back through the same
   // call. So there is no theme to state and no parameter to take.
   //
-  // …EXCEPT ONE, AND IT IS A FACT ABOUT THE CALL RATHER THAN ABOUT THE WORLD
-  // (0.16.2, R-D6). When the player ticked lorebook entries, the server resolves
+  // …EXCEPT ONE, AND IT IS A FACT ABOUT THE CALL RATHER THAN ABOUT THE WORLD.
+  // When the player ticked lorebook entries, the server resolves
   // them and appends them to this very system message, so the closing clause that
   // tells the model to use them is TRUE. When they ticked none, nothing is
   // appended, and the same clause would be pointing the model at lore it will
   // never receive — a hallucination prompt rather than a harmless no-op. So the
   // clause is conditional on the selection being non-empty, which also keeps the
-  // promise this release makes to every chat that does not use the picker: the
+  // promise the lore picker makes to every chat that does not use it: the
   // body of the call is byte-for-byte what it was before the picker existed.
   //
   // An OPTIONS OBJECT rather than a boolean, deliberately: this function took a
-  // theme string for six releases and a stale `guidance(theme)` call passing one
+  // theme string for a long time and a stale `guidance(theme)` call passing one
   // would read as `true` under a bare boolean and turn the clause on for a call
   // carrying no lore at all. A missing property on a string is `undefined`, which
   // is the reading that fails safe.
@@ -1118,7 +1118,7 @@ PF.brief = (() => {
       `- prosperity: one of ${PROSPERITY.join(" | ")}.`,
       `- latitude (optional): one of ${PF.weather.LATITUDES.join(" | ")} — set it only when the setting's identity demands it; omit to let the world roll its own.`,
       `- precipitation (optional): one of ${PF.weather.PRECIPS.join(" | ")} — set it only when the setting's identity demands it; omit to let the world roll its own.`,
-      // THE NAME IS THE PLAYER'S WHEN THE PLAYER GAVE ONE (0.16.1). The wizard's
+      // THE NAME IS THE PLAYER'S WHEN THE PLAYER GAVE ONE. The wizard's
       // first field is the world's name and the payload now leads with it, so the
       // one thing this call must not do is invent a second name for a place that
       // already has one. The 24-char cap is the schema's and outranks the ask,
@@ -1160,7 +1160,7 @@ PF.brief = (() => {
       // THE LORE CLAUSE, AND IT SHIPS ONLY WHEN LORE DOES. The entries the player
       // ticked are appended to this message by the server, below everything above,
       // which is why "follows below" is a statement of fact and not a figure of
-      // speech. What it asks for is the maintainer's own worked example: a brief
+      // speech. What it asks for is simple: a brief
       // written for a world whose history already names places should take its
       // names and its details from that history rather than inventing a second
       // set beside it.
@@ -1177,7 +1177,7 @@ PF.brief = (() => {
 
   function schema() {
     const text = (maxLength) => ({ type: "string", maxLength });
-    // THE KIT IS A FIELD OF THE BRIEF NOW (0.16.2), and it is ABSENT rather than
+    // THE KIT IS A FIELD OF THE BRIEF NOW, and it is ABSENT rather than
     // EMPTY when there is no art module to name the ids: an `enum: []` teaches the
     // model a choice with no options and pairs it with a `required` entry nothing
     // can satisfy, which is the exact shape this guard is here to prevent. Same
@@ -1248,7 +1248,7 @@ PF.brief = (() => {
     };
   }
 
-  // ── Theme lexicon (the repair layer's per-theme content — §weakness 6) ──────
+  // Theme lexicon (the repair layer's per-theme content)
   const FEATURE_LABELS = {
     "water-feature": "The Pool",
     "crop-plots": "The Plots",
@@ -1261,7 +1261,7 @@ PF.brief = (() => {
     ruin: "The Ruin",
     lookout: "The Lookout",
   };
-  // What each theme calls its common room, for the §4.3 host synthesis. Read off
+  // What each theme calls its common room, for the host synthesis. Read off
   // the default briefs, which name theirs in full: "The Amber Hearth Inn" and
   // "The Meridian Cantina". PLACE_LABELS is the generic fallback for a place the
   // model named nothing at all; this is the possessive a person's own house of

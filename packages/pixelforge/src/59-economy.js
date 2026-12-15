@@ -1,19 +1,19 @@
-// ── Things and money (S3), and the first thing to spend money ON (P1) ─────────
-// The player block has held a pouch, a purse and a `home` field since S5 slice 3
-// and nothing has ever put anything in them. This is the layer that does: the
+// Things and money, and the first thing to spend money ON
+// The player block holds a pouch, a purse and a `home` field, and nothing else
+// ever puts anything in them. This is the layer that does: the
 // item VOCABULARY (what a `{t,k}` row is called and how it reads in this theme),
 // the fixed PRICE list, and the transactions the build ships. The FIRST of them
-// is renting a berth at the settlement's inn, which is simultaneously S3's first
-// money sink and the bed P5's day-ledger boundary will need (plan §2, Decisions
-// #2). Buying a rod charges the purse as well, and sleeping and fishing spend
+// is renting a berth at the settlement's inn, which is both the first money sink
+// and the bed the day ledger's boundary needs. Buying a rod charges the purse as
+// well, and sleeping and fishing spend
 // the clock against the same content.
 //
-// WHY A BERTH AND NOT A HOUSE. Maintainer ruling #2: there is NO automatic home.
+// WHY A BERTH AND NOT A HOUSE. There is NO automatic home.
 // A modern setting probably houses its protagonist and a fantasy adventurer
 // probably sleeps where they can, and only the setup/GM knows which — so the
 // block ships the FIELD (booting null) and the player-driven path is renting a
-// room. Home ASSIGNMENT channels (a setup flag, P6 building) are enumerated in
-// the plan and deliberately not here.
+// room. Home ASSIGNMENT channels (a setup flag, building one) are deliberately
+// not here.
 //
 // Everything below is CONTENT plus the game-facing entry points: the OFFERS
 // (berthOffer, sleepOffer, rodOffer, fishOffer) describe and never charge, so
@@ -67,7 +67,7 @@ const DAYPARTS = ["dawn", "day", "dusk", "night"];
 // is (theme × kind) and both halves are asserted complete at boot.
 const SPOT_TAGS = ["water-feature", "water-crossing"];
 
-// ── How the sky moves the water (plan §2.3) ─────────────────────────────────
+// How the sky moves the water
 // The weather column, indexed by (weather WORD × entry RARITY) and stamped onto
 // every entry by `withSky` below. Rarity, because "rain brings the ordinary fish
 // up" is a fact about the MIX and not about carp in particular — and one row per
@@ -79,16 +79,16 @@ const SPOT_TAGS = ["water-feature", "water-crossing"];
 // as the pack's weather axis and the schedule bias do; blizzard fishing is a
 // playtest-driven retune if it is ever wanted, not a sixth column.
 //
-// STORM IS THE ONLY COLUMN, and the reason is a ruling (B3-1, 2026-08-28). The
-// slice that built this table shipped four columns and its own doc block proved
+// STORM IS THE ONLY COLUMN, and the reason is a design decision. The first
+// version of this table shipped four columns and its own doc block proved
 // two of them silent: `_draw` normalizes by the sum it just added up, so a row
 // that multiplies EVERY rarity by the same number cancels exactly, and overcast
 // (×1.1 across the board) and snow (×0.7) left the draw bit-identical to a fair
-// day. That finding went to the maintainer rather than into a quiet retune, and
+// day. That finding went to a design decision rather than into a quiet retune, and
 // the answer was that the grey and wet skies should not be moving the MIX at
 // all: fish under them bite MORE OFTEN, not differently. So the honest fix is
 // REMOVAL and not decoration — overcast, snow AND rain are gone from every row,
-// rain's live ×1.3/×1.4 included, because the ruling unmade its job and not
+// rain's live ×1.3/×1.4 included, because the decision unmade its job and not
 // only the two that were already inert. Where they went is `TUNING.biteRate`:
 // the sky now rewrites how often a cast lands anything, and the two levers never
 // share a job.
@@ -99,7 +99,7 @@ const SPOT_TAGS = ["water-feature", "water-crossing"];
 //
 // STORM CHANGES THE MIX rather than scaling it — rare ×1.5 against ×0.6 on
 // everything else — which is why it is the row that survived: it is the one that
-// ever moved the draw (measured, 4.5% → 10.5% rare share) and the release's only
+// ever moved the draw (measured, 4.5% → 10.5% rare share) and the only
 // authored "fish the storm" hook. It gains the faster bite too, and the two do
 // not double-count: the lean is a relative-share fact the normalization
 // preserves at any bite count, per-catch QUALITY with no frequency term in it.
@@ -122,7 +122,7 @@ const WEATHER_MIX = {
  *  default, not a ceiling. */
 const withSky = (rows) => rows.map((row) => ({ weather: WEATHER_MIX[row.role ?? BAIT_TYPE], ...row }));
 
-// ── What comes out of the water (plan §2.2) ──────────────────────────────────
+// What comes out of the water
 // One table per (theme, spot kind). An ENTRY is `{role, variant, weight,
 // minLevel, daypart, weather}`:
 //   • `role`   — the shared TYPE, one of CATCH_ROLES. ABSENT means bait, which is
@@ -142,7 +142,7 @@ const withSky = (rows) => rows.map((row) => ({ weather: WEATHER_MIX[row.role ?? 
 // NO PER-ENTRY XP: TUNING.catchXp is the single authority, keyed by TYPE, so a
 // rebalance happens in one place and cannot half-happen.
 //
-// SCI-FI IS NOT FISH-FREE (M6 RULED). A colony that stocks a coolant pool eats
+// SCI-FI IS NOT FISH-FREE. A colony that stocks a coolant pool eats
 // carp out of it; what the theme adds is flavored variants beside the real fish
 // and non-fish yields — kelp cultures, filter salvage — that are legitimate
 // entries and not consolation prizes.
@@ -238,8 +238,8 @@ const ITEM_SKINS = {
     hints: { noRod: "You need a rod — the {role} sells one." },
     // WHAT THIS WORLD CALLS THE PERSON PLAYING IT. The package has no player
     // name and the host props expose none, so the character sheet says what KIND
-    // of person is standing there rather than inventing a name for them (plan
-    // §2.8). An engine persona name + avatar is an enumerated Engine FR.
+    // of person is standing there rather than inventing a name for them. An
+    // engine persona name + avatar would need an Engine feature.
     player: "Traveler",
     // A VERB'S OWN WORD BOOK: what the skill is called here, and what its two
     // equipment slots hold. The slot names are the closed `tool`/`mod` pair the
@@ -290,7 +290,7 @@ const ITEM_SKINS = {
   },
 };
 
-// The rungs the rod ladder can quote (plan §2.4). 0.12 sells two: a rodless
+// The rungs the rod ladder can quote. The keeper sells two: a rodless
 // player is offered `crude`, a crude owner is offered `decent`, and a
 // decent-or-better owner is offered nothing at all. The upper QUALITY tiers are
 // content for a later release and are deliberately absent — the boot assertion
@@ -303,13 +303,12 @@ const ROD_TIERS = ["crude", "decent"];
  *  strings in two files, so the assertion and the offer cannot drift apart. */
 const rodPriceKey = (tier) => `rod:${tier}`;
 
-// Fixed price lists, per theme (plan §2: "0.11 can ship fixed price lists first").
-// The weekly deterministic stock tables the plan describes need L2's calendar and
-// arrive with it; nothing here blocks that and nothing here has to be unpicked for
+// Fixed price lists, per theme. Weekly deterministic stock tables would need the
+// week calendar and arrive with it; nothing here blocks that and nothing here has to be unpicked for
 // it — a table lookup replaces the constant and the verbs do not move.
 //
 // THE ROD ROWS ARE PER (THEME, TIER) BECAUSE ACQUISITION IS PER THEME, which is
-// the whole of the maintainer's amended ruling: no rod is ever free, and what
+// the whole of the rule: no rod is ever free, and what
 // differs between worlds is what buying one COSTS you. Fantasy fishing is a
 // common thing to do, so its entry rod is cheap — half a night's berth, which is
 // "easily obtainable" made concrete. A sci-fi colony fishes as a niche hobby, so
@@ -317,7 +316,7 @@ const rodPriceKey = (tier) => `rod:${tier}`;
 // against 6 — the stated multiple), standing in until the hobby-store and
 // online-shopping mechanic lands and takes sci-fi rod acquisition off the keeper
 // entirely. The premium sits on the ENTRY rung because acquisition is what the
-// ruling is about; `decent` is a deliberate upgrade in either world and is
+// rule is about; `decent` is a deliberate upgrade in either world and is
 // priced the same in both.
 //
 // Every number here is retunable DATA and nothing asserts a relationship between
@@ -329,7 +328,7 @@ const PRICES = {
 };
 
 // What a new game starts with. It exists because a sink with no source is not a
-// feature: the real income is the quest layer (P4), which the settlement job
+// feature: the real income is the quest layer, which the settlement job
 // board now ships, and without this the first transaction would have been
 // unreachable in a shipped game before that landed and only ever exercised by a
 // test that minted its own money. It stays because a new game still opens before
@@ -345,11 +344,11 @@ const STARTING_PURSE = 40;
 // why it sits beside the starting purse and not in TUNING.
 const STARTER_BAIT = 8;
 
-// ── Fishing's tuning table (plan §2.2, §2.4) ─────────────────────────────────
+// Fishing's tuning table
 // Exported and retunable, and it is the ONLY place a number the fishing verb
 // uses is written: a tuner changes how fishing plays by editing this object and
 // touching nothing else. Every field carries its own comment because "no
-// unstated numbers" is the rule the plan set for this table specifically.
+// unstated numbers" is the rule for this table specifically.
 //
 // PACING, stated so a retune can be checked against an intent instead of a
 // feeling. The FIXED side is the ladder: leaving level `l` costs 10l xp
@@ -378,8 +377,8 @@ const STARTER_BAIT = 8;
 // casting at the lower multiplier. Recompose the table and the arithmetic above
 // has to be redone.
 //
-// PRICE INTERPLAY — A NOTE FOR TUNERS, NOT AN INVARIANT (maintainer override,
-// 2026-08-24). Nothing in this build asserts that a starting purse can afford a
+// PRICE INTERPLAY — A NOTE FOR TUNERS, NOT AN INVARIANT. Nothing in this build
+// asserts that a starting purse can afford a
 // rod, a berth, or both, and that is deliberate: nobody is required to sleep in
 // a rented berth, and the settlement job board is the income the fork is decided
 // against. The rod-against-berth fork is a PLAYER's choice and the build
@@ -410,12 +409,12 @@ const TUNING = {
   // The modifier list is `[1, baitMult]` and only the second entry is tunable:
   // tier 0 is a BAITLESS cast, which is the baseline by definition rather than a
   // number anybody chose. Presence-based, so this is what bait is worth — not
-  // what a grade of bait is worth (graded mods are L2 content).
+  // what a grade of bait is worth (graded mods are later content).
   baitMult: 1.25,
   castMinutes: 15, // one cast = one window = this many minutes of clock, and 1440 divides by it
-  // THE BITE, keyed by the sky's WORD (ruling B3-1). A bad sky does not change
+  // THE BITE, keyed by the sky's WORD. A bad sky does not change
   // what is in the water, it changes how often something takes the hook: the
-  // maintainer's own sentence is a fish biting every ten in-game minutes on a
+  // design is a fish biting every ten in-game minutes on a
   // fair day and every five under overcast, rain or snow. These are CHANCES,
   // composed onto the success roll as a hazard exponent and not as a straight
   // multiply — see the roll in fish() for why the literal ×2 cannot be used and
@@ -445,7 +444,7 @@ const TUNING = {
   // bite-rate verb on the table, and this file builds NO read slot for one. The
   // row exists to tune the multiplier itself, not to get faster bites at all.
   biteRate: { overcast: 2, rain: 2, snow: 2, storm: 2 },
-  // THE REGION'S WATER (ruling B3-2): the bite's base is DERIVED from the axes
+  // THE REGION'S WATER: the bite's base is DERIVED from the axes
   // the world already mints, never a hardcoded interval. `abundPerWet` is how
   // much one point of 17-weather's `wetness` is worth as bite chances, measured
   // from MODERATE — so the reference world sits at ×1 by construction and a
@@ -509,7 +508,7 @@ PF.economy = {
   },
 
   /** What this world calls the person playing it — the character sheet's themed
-   *  generic label (plan §2.8), standing in until the engine exposes a persona
+   *  generic label, standing in until the engine exposes a persona
    *  name and avatar. */
   playerLabel(world) {
     return this._skin(world).player;
@@ -540,7 +539,7 @@ PF.economy = {
    *  vanishing from the purse. The completeness assertion below is what keeps
    *  every type this build can actually produce out of that fallback.
    *
-   *  `k` IS TWO VOCABULARIES AND THIS IS WHERE THAT SHOWS (plan §2.2). On a
+   *  `k` IS TWO VOCABULARIES AND THIS IS WHERE THAT SHOWS. On a
    *  TOOL it is a tier and reads as an adjective — "crude rod". On a catch or a
    *  bait it is a VARIANT SLUG and it is the name: the type is "catch-common"
    *  and the thing in the bag is a carp, so the lookup keys on `k` and the
@@ -570,7 +569,7 @@ PF.economy = {
     return flourish ? `${flourish} ${base}` : base;
   },
 
-  /** The seeded display override, keyed `(seed, t, k)` uniformly (plan §2.2).
+  /** The seeded display override, keyed `(seed, t, k)` uniformly.
    *
    *  Keyed on the WORLD's seed and not on the moment, because pouch rows MERGE:
    *  there is one carp row holding nine carp, so a per-catch epithet would have
@@ -638,15 +637,15 @@ PF.economy = {
     return typeof value === "number" && Number.isFinite(value) && value >= 0 ? value : null;
   },
 
-  // ── The berth (S3's money sink, P1's bed) ──────────────────────────────────
+  // The berth (the money sink, and the player's bed)
 
   /** The keeper standing in the room the player is in, or null.
    *
-   *  The offer's SECOND path, and the one the second live playtest was missing.
+   *  The offer's SECOND path, and the one an early live playtest was missing.
    *  `sim.nearNpc` is the single NEAREST NPC within 26px — a tile and a half — so
    *  keying the whole offer on it meant the room could be the settlement's only
    *  inn, the keeper could be standing in it, and the button was still hidden
-   *  because the player was closer to the guard by the door. The maintainer stood
+   *  because the player was closer to the guard by the door. A player stood
    *  inside The Amber Hearth with Mira a few tiles off and had Talk, Wait and
    *  Keyboard and nothing else.
    *
@@ -678,7 +677,7 @@ PF.economy = {
    *  the half a player actually discovers (see _keeperInRoom for the playtest
    *  that found it).
    *
-   *  EXTRACTED RATHER THAN COPIED (plan §2.4). The berth and the rod are quoted
+   *  EXTRACTED RATHER THAN COPIED. The berth and the rod are quoted
    *  by the same person and their resolutions must not drift: a second copy of
    *  this line would be a build where the innkeeper lets you a room from across
    *  the counter and refuses to sell you a rod from the same spot. */
@@ -732,10 +731,10 @@ PF.economy = {
    *    3. `setHome(zoneId)` — the anchor. A sealed zone id ("z4") or the legacy
    *       "inn", never a minted `h{n}`, which setHome refuses on its own;
    *    4. `grant("lodging-key")` — the receipt, and the pouch's first real row;
-   *    5. `log()` — the day-ledger line P5 will summarise;
-   *    6. `bump()` — the keeper remembers. SETTLEMENT-scoped (plan §2: rel keys
+   *    5. `log()` — the day-ledger line the sleep wrap-up summarises;
+   *    6. `bump()` — the keeper remembers. SETTLEMENT-scoped (rel keys
    *       are per settlement, not per room), so renting twice does not create two
-   *       people with one name. MEANINGFUL (0.15's ruling): taking a room off
+   *       people with one name. MEANINGFUL: taking a room off
    *       somebody is business between you, and business is what moves the ladder
    *       past acquaintance, where small talk never does.
    *  Returns { ok, reason, price, zoneId, keeper, rose } — `rose` is the rung the
@@ -768,7 +767,7 @@ PF.economy = {
     return { ok: true, reason: null, price: offer.price, zoneId: offer.zoneId, keeper, rose: bumped?.rose ?? 0 };
   },
 
-  // ── Sleep (what the berth is FOR) ──────────────────────────────────────────
+  // Sleep (what the berth is FOR)
 
   /** Is there a bed where the player is standing? Describes only, so the HUD can
    *  call it every frame. Returns { available, reason, bed, zoneId }.
@@ -776,7 +775,7 @@ PF.economy = {
    *  BED-GATED ON THE HOME ANCHOR, which is the same fact rentBerth wrote: the
    *  anchor IS the lodging zone the player holds a berth in (`setHome(zoneId)`),
    *  so "in your home zone" and "in a lodging zone you have paid for" are one
-   *  test and not two. A homeless player has nowhere to sleep — the §5
+   *  test and not two. A homeless player has nowhere to sleep — the
    *  never-flush class, accepted and stated — and a minted `{minted:true}` anchor
    *  names no zone to stand in, so it is not one either.
    *
@@ -809,7 +808,7 @@ PF.economy = {
    *
    *  SENDS NOTHING, which is the whole shape of it: no turn, no narration, no
    *  await. What it leaves behind is `intro.ledgerOwed`, and the next turn the
-   *  player sends for their OWN reasons carries the wrap-up (plan §2.6, ruling 1).
+   *  player sends for their OWN reasons carries the wrap-up.
    *  That is why there is no `!PF.spatial.pending` guard here: sleeping under an
    *  in-flight send is safe, because staging only ever RAISES the marker and the
    *  in-flight burn's guard reads live and still passes for its smaller day.
@@ -840,14 +839,14 @@ PF.economy = {
     return { ok: true, reason: null, day: sim.day, clockMin: sim.clockMin, owed };
   },
 
-  // ── The rod (the keeper's second trade) ────────────────────────────────────
+  // The rod (the keeper's second trade)
 
   /** The rung the player has already climbed: the MAX over pouch rows typed
    *  `rod` of `resolvedToolTier(k)`, or null when there is no rod row at all.
    *
-   *  POUCH-ONLY, and derived — nothing anywhere writes a "rods bought" field
-   *  (plan §2.4). Auto-equip guarantees an equipped rod has a pouch row behind
-   *  it, and the pouch is world-free while rods are unremovable in 0.12, so a
+   *  POUCH-ONLY, and derived — nothing anywhere writes a "rods bought" field.
+   *  Auto-equip guarantees an equipped rod has a pouch row behind
+   *  it, and the pouch is world-free while rods are unremovable, so a
    *  severance can never resurrect a rung already climbed.
    *
    *  Through the resolver and not `indexOf`: a hostile `k` ("legendary") clamps
@@ -906,7 +905,7 @@ PF.economy = {
     return offer;
   },
 
-  /** Bind the best tool of a type to a verb after an acquisition (plan §2.4).
+  /** Bind the best tool of a type to a verb after an acquisition.
    *  Best = the highest QUALITY index the pouch holds. Bait NEVER auto-equips —
    *  the mod slot is the fishing verb's own per-session act, not a standing
    *  preference — and a catch never equips at all.
@@ -945,7 +944,7 @@ PF.economy = {
    *       other, and MEANINGFUL for the berth's reason: buying from somebody is
    *       business, and business is what carries a row past acquaintance.
    *  Nothing is written to `bought`: that map is world-bound shop DEPLETION and
-   *  0.12 ships no shop stock, exactly as rentBerth writes none.
+   *  the build ships no shop stock, exactly as rentBerth writes none.
    *
    *  NEVER FORCED. This is a proximity button and nothing else — no modal, no
    *  quest gate, and nothing in the package depends on rod ownership. Skipping
@@ -993,7 +992,7 @@ PF.economy = {
     return { ok: true, reason: null, price: offer.price, tier: offer.tier, bait, keeper, rose: bumped?.rose ?? 0 };
   },
 
-  // ── Fishing (plan §2.1) ────────────────────────────────────────────────────
+  // Fishing
   // WHY THE VERB LIVES IN THIS FILE. It is the same shape as rentBerth: content
   // (the tables, TUNING, the words) plus an OFFER that describes and a VERB that
   // mutates, holding no state of its own and putting everything durable through
@@ -1008,7 +1007,7 @@ PF.economy = {
   // SYNCHRONOUS AND ATOMIC. Advance, roll, grant, award, accumulate, in one pass:
   // no await, no cutscene, nothing that can be interleaved with a chat switch
   // half-way through a cast. The GM hears about none of it here — outcomes reach
-  // the prompt only through the sleep-recap flush (Ruling 1, M10).
+  // the prompt only through the sleep-recap flush.
   //
   // REFUSAL VALUES, each distinct, all of them read before a single minute is
   // spent:
@@ -1016,7 +1015,7 @@ PF.economy = {
   //   wrong-mode     — walk only, like every other clock mover.
   //   not-near-water — no registry row under the player's hand, or one whose tag
   //                    is not a kind that holds water.
-  //   no-rod         — REACHABLE and deliberately so (M8's amendment): the
+  //   no-rod         — REACHABLE and deliberately so: the
   //                    button stays visible for a rodless player and answers with
   //                    a themed hint pointing at the keeper who sells one, which
   //                    is what makes the mechanic discoverable instead of
@@ -1099,8 +1098,8 @@ PF.economy = {
     return at;
   },
 
-  /** Slot the session's bait, or clear the slot. The verb's own per-session act
-   *  (plan §2.4): there is no standing preference and no extra UI, so this is
+  /** Slot the session's bait, or clear the slot. The verb's own per-session act:
+   *  there is no standing preference and no extra UI, so this is
    *  where the slot and the pouch are reconciled — a slot pointing at a stack
    *  that is gone is cleared, and a live stack with no slot is taken up.
    *
@@ -1124,7 +1123,7 @@ PF.economy = {
     return row;
   },
 
-  /** How much water this region has, as bite CHANCES (ruling B3-2). The bite's
+  /** How much water this region has, as bite CHANCES. The bite's
    *  base is derived and never a hardcoded interval: "some places have more
    *  fish, other places don't have many fish to catch" is a fact about the world
    *  the compiler already minted, so it is read off the axes rather than typed
@@ -1190,7 +1189,7 @@ PF.economy = {
     return null;
   },
 
-  /** One batched ledger line for one DAY of a session (plan §2.1). Written for
+  /** One batched ledger line for one DAY of a session. Written for
    *  the day that just ended once the window that ended it has fully resolved,
    *  and again after the loop for the day the session's last cast began in — so a
    *  post-midnight fisher's pre-midnight catch is filed under the day it happened
@@ -1343,23 +1342,23 @@ PF.economy = {
       const base = Math.min(TUNING.baseCeil, TUNING.baseAt1 + TUNING.basePerLevel * (level - 1));
       // Unclamped on purpose: the roll is `rnd() < p` and rnd() never reaches 1,
       // so a p at or over 1 simply always lands — which is what the top of a
-      // fully-equipped ladder is supposed to feel like, and is unreachable in
-      // 0.12 anyway (fine and masterwork are not sold).
+      // fully-equipped ladder is supposed to feel like, and is unreachable
+      // anyway (fine and masterwork are not sold).
       const p = base * TUNING.toolMult[toolTier] * modMult[modTier];
       // THE SKY AND THE WATER REWRITE THE THRESHOLD, and nothing else about the
-      // roll (ruling B3-1/B3-2). `chances` is how many times this window's water
+      // roll. `chances` is how many times this window's water
       // offers, against the fair-day moderate-water one; read the exponent as a
       // HAZARD, which is exactly the quantity the "a fish bites every N minutes"
       // sentence describes — it scales the window's continuous-time bite rate.
       // At the low rungs, where a bite genuinely is an every-so-often event,
-      // `pw ≈ p × chances` and the ruling's multiplicative structure holds
+      // `pw ≈ p × chances` and the design's multiplicative structure holds
       // literally; near the top it compresses asymptotically toward certainty
       // without ever reaching it.
       //
       // WHY NOT THE LITERAL `p × 2` the ten-minutes-to-five example suggests:
       // this curve crosses 1 from mid-ladder up (baited mid-curve p ≈ 0.69, so
       // 1.38 doubled), and a straight multiply would make every rainy mid-ladder
-      // cast a guaranteed catch — flatly against the ruling's own "ultimately is
+      // cast a guaranteed catch — flatly against the design's own "ultimately is
       // still RNG determined". The hazard form honours that at every rung, never
       // fishes worse than fair under a wet word (`pw ≥ p` wherever
       // `chances ≥ 1`), and tapers exactly where more frequency has no room
@@ -1377,7 +1376,7 @@ PF.economy = {
       // shipped expression — bit-identical rolls, no float dust from a round
       // trip through `1 − (1 − p)` — and doubles as the compat pin: a
       // moderate-water world's fair-day fishing is untouched by the whole
-      // amendment.
+      // bite-rate change.
       //
       // ZERO ADDED DRAWS, ZERO SEED MOVEMENT: this is the same single `rnd()`
       // the roll always spent, compared against a different number.
@@ -1393,7 +1392,7 @@ PF.economy = {
       if (!PF.player.grant(core, { t: type, k: entry.variant }, 1, gen)) continue;
       const paid = PF.player.award(core, { xp: TUNING.catchXp[type] ?? 0, verb: "fishing" }, gen);
       if (paid?.level > before) leveled = paid.level;
-      // THE CATCH VERB'S QUEST PROGRESS (0.13 §2.3), and it is here rather than
+      // THE CATCH VERB'S QUEST PROGRESS, and it is here rather than
       // inside grant() on purpose: the pouch is world-free and knows nothing
       // about quests, and a hook on the item verb would count a fish somebody
       // handed you. This is the moment a catch HAPPENED, and it is inside the
@@ -1432,7 +1431,7 @@ PF.economy = {
 
   /** The starting purse, paid when a SEALED world comes up on a block nothing has
    *  ever been written into. That is the condition, not a moment — and the
-   *  difference is the whole slice-6 correction. It used to be one instant (the
+   *  difference is the whole correction. It used to be one instant (the
    *  tail of the generation that sealed the brief), and every ordinary way of not
    *  being there for that instant cost the purse permanently: leaving the chat
    *  while generation ran, reloading between the seal and the lift, or a throw
@@ -1486,7 +1485,7 @@ PF.economy = {
 // silently — the fallbacks in describe()/money() are there for a SAVE naming a
 // theme this build dropped, not as a licence to leave a live theme unnamed, and
 // a sci-fi colony charging "coins" is exactly the out-of-place-"Maud Thatch"
-// failure the maintainer called out for name books.
+// failure already found in name books.
 {
   // EVERY VARIANT ANY SHIPPED TABLE NAMES, gathered across ALL themes before any
   // one theme is checked. The pouch is world-free: a carp caught in a valley is
@@ -1541,7 +1540,7 @@ PF.economy = {
     // refuse. Every one of these tables is live content: settlements and the
     // legacy world hold a `water-feature`, the wilds hold a `water-crossing`,
     // and a wilds `water-feature` now places when a brief asks for one, because
-    // the bridge ruling gave that tag a second placement pass with the road band
+    // the bridge rule gave that tag a second placement pass with the road band
     // off the busy set, which is what stopped the wilds pool being refused on
     // every anchor that touched the road (20-world, the wilds feature loop). So
     // none of these tables is vocabulary kept against a placement that cannot
@@ -1613,9 +1612,9 @@ PF.economy = {
     // answers null for "not for sale here", and a rod the build means to sell
     // and forgot to price is indistinguishable from one it deliberately does
     // not stock. KEY EXISTENCE ONLY: no assertion couples these numbers to the
-    // purse or to the berth (maintainer override, 2026-08-24: berth-sleeping is
-    // optional and nothing couples the opening purse to a price), and since 0.15
-    // the board is what an empty purse earns, so what the build insists on is
+    // purse or to the berth (berth-sleeping is optional and nothing couples the
+    // opening purse to a price), and the board is what an empty purse earns, so
+    // what the build insists on is
     // that a quotable rung is quotable, never that it is cheap.
     for (const tier of ROD_TIERS) {
       // …and a rung has to be a rung. A tier that is not on the QUALITY ladder

@@ -1,4 +1,4 @@
-// ── Renderer ──────────────────────────────────────────────────────────────────
+// Renderer
 // Canvas2D, 480×270 internal, integer-scaled by the underlay wrapper. Zone base
 // and overhead layers are pre-composited once per zone (chunking is overkill at
 // this zone size; the seam is here when zones grow). Actors y-sort between the
@@ -152,7 +152,7 @@ PF.Render = class {
 
     this._blitOverhead(ctx, comp.overhead, z, sim, camX, camY, viewW, viewH, offX, offY);
 
-    // ── WEATHER TINT ─────────────────────────────────────────────────────────
+    // WEATHER TINT
     // BEFORE the day/night block, with its own composite-op save/restore, and
     // both halves of that placement are deliberate. `darkness()` returns exactly
     // 0 from 07:00 to 18:00, so a tint folded into the block below would be

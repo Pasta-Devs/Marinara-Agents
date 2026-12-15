@@ -1,4 +1,3 @@
-// ── Pixelforge prelude ────────────────────────────────────────────────────────
 // Shared namespace + tiny utilities. Everything lives inside the build's IIFE;
 // nothing leaks to the page except the custom element registration.
 const PF = {
@@ -54,10 +53,10 @@ PF.clamp = (v, lo, hi) => (v < lo ? lo : v > hi ? hi : v);
  *  builtin reads as a real answer and pins state, or the first property access
  *  off it throws somewhere with a catch that degrades quietly.
  *
- *  Shared rather than re-argued per site because the S5 gates caught this same
- *  read three times before it got a helper — the zone lookups (slices 1-2), the
- *  player block's maps (slices 3-4), and the economy's skin and price tables
- *  (slices 5-6). Whack-a-mole is not a strategy; a fallback goes through here. */
+ *  Shared rather than re-argued per site because this same read was caught
+ *  three times before it got a helper — the zone lookups, the player block's
+ *  maps, and the economy's skin and price tables. Whack-a-mole is not a
+ *  strategy; a fallback goes through here. */
 PF.own = (map, key) =>
   map && typeof map === "object" && Object.prototype.hasOwnProperty.call(map, key) ? map[key] : undefined;
 
@@ -100,16 +99,11 @@ PF.httpError = (label, status) => {
   return err;
 };
 
-// ── REST helpers (same-origin /api, cookie auth rides along) ─────────────────
+// REST helpers (same-origin /api, cookie auth rides along)
 PF.api = {
-  async getJson(path) {
-    const res = await fetch(`/api${path}`, { headers: { Accept: "application/json" } });
-    if (!res.ok) throw new Error(`GET ${path} → ${res.status}`);
-    return res.json();
-  },
   /** Merge-patch one key into chat metadata. `keepalive` for teardown flushes.
    *  x-marinara-csrf is required on every unsafe /api request (the same-origin
-   *  escape hatch is off behind proxies/LAN hostnames — review finding). */
+   *  escape hatch is off behind proxies/LAN hostnames). */
   async patchMetadata(chatId, patch, keepalive = false) {
     const res = await fetch(`/api/chats/${encodeURIComponent(chatId)}/metadata`, {
       method: "PATCH",
@@ -137,10 +131,10 @@ PF.api = {
    *  ANCHOR is the point: the row lands at whatever the visible anchor is when
    *  the write is served, which is not necessarily the one the last GET read —
    *  a turn can finish in between. The ladder compares the two and takes the
-   *  rewind path next round when they differ (plan §Q2, the PUT-anchor echo).
+   *  rewind path next round when they differ (the PUT-anchor echo).
    *  A body that will not parse is not an error: the write still landed.
    *
-   *  `schemaVersion` is the row's OUT-OF-BAND wire era (S5 slice 8). The route
+   *  `schemaVersion` is the row's OUT-OF-BAND wire era. The route
    *  has always taken it and defaulted it to 1, and the package sent none, so
    *  every row it has written so far claims era 1 whatever is inside it. Omitted
    *  when the caller names none, so a call that does not care sends exactly the

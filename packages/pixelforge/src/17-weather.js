@@ -1,4 +1,4 @@
-// ── Sky, climate and calendar ─────────────────────────────────────────────────
+// Sky, climate and calendar
 // The substrate every weather consumer derives from: two climate AXES minted per
 // world, a 365-day calendar whose phase is the world's own, and one continuous
 // derivation that turns (latitude, precipitation, season) into the day's odds.
@@ -16,7 +16,7 @@
 // is not derived is the GM's override, and that lives in chat metadata (60-save),
 // never in the save envelope.
 PF.weather = (() => {
-  // ── The two axes ───────────────────────────────────────────────────────────
+  // The two axes
   // Plain arrays, exported, and the single authority every door folds against —
   // the brief's seal pass, the brief's load pass, and the digest that describes
   // the world to a generation call all spend THESE, by name, rather than copying
@@ -24,11 +24,11 @@ PF.weather = (() => {
   //
   // THE `Extreme` SEAM, RECORDED AND NOT DESIGNED: a colony world may eventually
   // want a climate two temperate axes cannot say. The shape of that — a sixth
-  // band, a third axis, something else — is a conversation with the maintainer
+  // band, a third axis, something else — is a design decision still to be made
   // and nothing here anticipates it. What the module owes it is additivity, and
   // it has it by construction: every fold reads the exported array and every
   // table below is paired against it at boot, so a new entry is one row in three
-  // literals and not a migration. See the plan's §2.1 before building on this.
+  // literals and not a migration.
   const LATITUDES = ["equatorial", "tropical", "temperate", "subpolar", "polar"];
   const PRECIPS = ["arid", "moderate", "wet"];
 
@@ -75,7 +75,7 @@ PF.weather = (() => {
     two: ["wet season", "dry season"],
   };
 
-  // ── The tuning surface ─────────────────────────────────────────────────────
+  // The tuning surface
   // One file, one retune — the economy's idiom. These are coefficients, not
   // vocabulary: nothing here is compat-bearing, and moving any of them re-skies
   // unpinned worlds on their next load (the rolling-compat class, stated in
@@ -111,7 +111,7 @@ PF.weather = (() => {
     particles: { light: { n: 45, fall: 1.0 }, heavy: { n: 120, fall: 1.7 } },
   };
 
-  // ── The two phase tables ───────────────────────────────────────────────────
+  // The two phase tables
   // KEYED BY ORDINAL INDEX INTO `SEASON_SETS[structure]`, deliberately: a table
   // keyed by season WORD would have to agree with two different vocabularies at
   // once, and the half that disagreed would compute NaN for every cell of one
@@ -134,14 +134,14 @@ PF.weather = (() => {
   // four-structure (band x precipitation) pair. Four season names buy three
   // distinct skies per band. Nothing breaks — the header and the ledger still
   // print two different words, because the calendar is real and the symmetry is
-  // the sky's — and if the playtest ever wants autumn to read wetter than
-  // spring, that is a one-array retune here and not a design hole.
+  // the sky's — and if autumn ever needs to read wetter than spring, that is a
+  // one-array retune here and not a design hole.
   const WET_PHASE = {
     four: [1, 1, 1, 1],
     two: [TUNING.wetSeasonFactor, TUNING.drySeasonFactor],
   };
 
-  // ── Per-theme axis distributions ───────────────────────────────────────────
+  // Per-theme axis distributions
   // A cozy village is USUALLY mid-latitude and CAN roll tropical or subpolar; the
   // colony leans cold and dry. An omitted band is the distribution speaking — no
   // cozy world is polar — and the boot assert below says so rather than treating
@@ -164,7 +164,7 @@ PF.weather = (() => {
     },
   };
 
-  // ── The weather vocabulary ─────────────────────────────────────────────────
+  // The weather vocabulary
   // FIVE WORDS. Intensity is a SECOND, smaller dimension taken by rain and snow
   // only — not two more words: the pack's weather axis, the catch tables, the
   // indoors bias flag and the snow tile substitution all stay five-valued, and
@@ -199,7 +199,7 @@ PF.weather = (() => {
     snow: { label: { light: "light snow", heavy: "heavy snow" }, tint: null, indoors: true, takesIntensity: true },
   };
 
-  // ── The ground substitution ────────────────────────────────────────────────
+  // The ground substitution
   // Snow is the one word that changes what you STAND on rather than the light
   // over it, and this is the whole mechanism: a paint-time rename, read by the
   // renderer's zone composite and by nothing else. The zone arrays are never
@@ -220,7 +220,7 @@ PF.weather = (() => {
     snow: { grass: "grassSnow", grass2: "grassSnow2", crop: "cropSnow", canopy: "canopySnow" },
   };
 
-  // ── Defensive resolution ───────────────────────────────────────────────────
+  // Defensive resolution
   /** The world's axes, or the legacy defaults. Every table read in this module
    *  goes through here or through PF.own: a world object can arrive from a save
    *  path, a degrade arm or a console, and `LAT_META[undefined]` is the read
@@ -296,7 +296,7 @@ PF.weather = (() => {
     return Math.max(1, c.d - (c.doy - firstDoy));
   }
 
-  // ── The derivation ─────────────────────────────────────────────────────────
+  // The derivation
   /** THE WET MASS, and it has exactly ONE HOME. Both `weightsFor` (which splits
    *  it into snow and rain) and the intensity draw (whose heavy/light threshold
    *  derives from it) call this function, and neither recomputes the product
@@ -440,7 +440,7 @@ PF.weather = (() => {
     return PF.own(meta.label, intensity) ?? meta.label.light;
   }
 
-  // ── The GM override slot ───────────────────────────────────────────────────
+  // The GM override slot
   // WRITTEN BY THE STORYTELLER, in ordinary play: the package declares a
   // `weather` state verb in `gm-verbs.json`, and the engine writes that verb's
   // arguments wholesale into the chat's metadata under `pixelforgeWeather`,
@@ -509,7 +509,7 @@ PF.weather = (() => {
     return `${override.word ?? ""}|${override.intensity ?? ""}|${override.sinceDay ?? ""}|${override.untilDay ?? ""}`;
   }
 
-  // ── The axis mint ──────────────────────────────────────────────────────────
+  // The axis mint
   /** One band off one distribution, on one named side stream. */
   function mintAxis(hint, list, weights, stream) {
     // The brief's hint wins when it names a real band. A hostile or unknown hint
@@ -601,7 +601,7 @@ PF.weather = (() => {
   const keys = (map) => Object.keys(map);
   const finite = (value) => typeof value === "number" && Number.isFinite(value);
 
-  // ── Pairings ───────────────────────────────────────────────────────────────
+  // Pairings
   for (const band of W.LATITUDES) if (!PF.own(W.LAT_META, band)) say(`latitude "${band}" has no LAT_META row`);
   for (const band of keys(W.LAT_META))
     if (!W.LATITUDES.includes(band)) say(`LAT_META names a latitude "${band}" the axis does not`);
@@ -634,7 +634,7 @@ PF.weather = (() => {
   // The name has to be true of the numbers.
   if (!(W.WET_PHASE.two[0] > W.WET_PHASE.two[1])) say("the wet season is not wetter than the dry one");
 
-  // ── The weather words ──────────────────────────────────────────────────────
+  // The weather words
   for (const word of W.WORDS) if (!PF.own(W.WORD_META, word)) say(`weather "${word}" has no WORD_META row`);
   for (const word of keys(W.WORD_META))
     if (!W.WORDS.includes(word)) say(`WORD_META names a weather "${word}" the axis does not`);
@@ -645,7 +645,7 @@ PF.weather = (() => {
     // carry `takesIntensity` are the words that must carry per-intensity wire
     // text — and per-intensity TINT alphas too, wherever such a word tints at
     // all. A missing heavy alpha would ship "heavy rain looks exactly like light
-    // rain", which is a promise this release makes out loud.
+    // rain", which is a promise the wire text makes out loud.
     if (!row.takesIntensity) {
       if (typeof row.label !== "string" || !row.label) say(`weather "${word}" has no label`);
       continue;
@@ -658,7 +658,7 @@ PF.weather = (() => {
     }
   }
 
-  // ── The ground substitution ────────────────────────────────────────────────
+  // The ground substitution
   // Both halves of every row are painter ids, and 10-art answers an id it does
   // not know with the GRASS painter — so a typo here is not a crash, it is a
   // green square in the middle of a snowfield, on the one kind of day the table
@@ -674,7 +674,7 @@ PF.weather = (() => {
     }
   }
 
-  // ── Distributions ──────────────────────────────────────────────────────────
+  // Distributions
   // Every theme this build ships must have a climate. A ZERO OR OMITTED BAND IS
   // DATA, not an error — cozy rolls no polar, and that is the distribution
   // speaking — so the demand is a positive SUM and nothing narrower.
@@ -697,7 +697,7 @@ PF.weather = (() => {
     }
   }
 
-  // ── THE DERIVATION, WALKED WHOLE ───────────────────────────────────────────
+  // THE DERIVATION, WALKED WHOLE
   // Every (latitude x precipitation x that latitude's own seasons) — 48 rows: two
   // two-season bands at 3 x 2, three four-season bands at 3 x 4. The count is
   // asserted because a walk that quietly stopped covering a band would be a green

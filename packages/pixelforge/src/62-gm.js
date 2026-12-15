@@ -1,4 +1,4 @@
-// ── The GM's event verbs, consumed (Capability API 1.16) ─────────────────────
+// The GM's event verbs, consumed (Capability API 1.16)
 // The engine scans the finished narration for the tags THIS package declares in
 // `gm-verbs.json`, validates their arguments against that same table, strips
 // them out of the prose, and delivers each one as a single SSE frame the client

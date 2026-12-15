@@ -1,4 +1,4 @@
-// ── Tier-1 asset loader ───────────────────────────────────────────────────────
+// Tier-1 asset loader
 // Loads the authored atlas + sprite sheets shipped as package assets
 // (contributions.assets, Capability API 1.10). Every draw resolves
 // Tier1 ?? Tier0, so a missing/failed load leaves the game fully playable on
@@ -129,12 +129,12 @@ PF.assets = {
     // The REQUESTED theme is tracked separately from the RESOLVED one: when a
     // theme has no shipped atlas the fallback sheet loads, and without this
     // distinction every props delivery would re-run a 404-fetch + full zone
-    // recomposite storm (review finding).
+    // recomposite storm.
     if (this.status === "ready" && this._requestedTheme === theme) return;
     // The FIRST of the loader's two terminal states: no packageId (pre-#5092
     // engine), which is terminal for the whole session. Network failures are
     // not terminal, they retry, rate-limited, so a transient outage no longer
-    // disables Tier-1 for the whole session (0.3.0 regression fix).
+    // disables Tier-1 for the whole session.
     if (this._noPackage) return;
     // The SECOND terminal, and it is `_noPackage`-shaped for the same reason:
     // a sheet that cannot hold its own id map is a shipped artifact, identical

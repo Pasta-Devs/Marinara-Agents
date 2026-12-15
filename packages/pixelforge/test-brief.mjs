@@ -80,7 +80,7 @@ const loadedPF = new Function(`"use strict";\n${source}\nreturn PF;`)();
 // spatial case would hit undefined fetch and warn. 404 = "route absent" is the
 // quiet-skip mode, exactly right as a default. Export cases override it.
 loadedPF.api.postSpatialLocations = async () => ({ ok: false, status: 404, body: null });
-// Same reasoning for the metadata PATCH: from slice 3 on, restoring a save can
+// Same reasoning for the metadata PATCH: restoring a save can
 // write the quarantine key, and every case that does not care about that would
 // otherwise fire a real fetch at a relative URL and warn. The cases that DO care
 // override it (see withSavePath, and the quarantine cases at the end).
@@ -276,7 +276,7 @@ const ctx = { theme: "cozy-village", seed: 424242 };
 // raise it again only with new arithmetic written beside it, never by eye.
 //
 // AND THE LORE CLAUSE IS IN THE SAME BUDGET, measured rather than eyeballed: the
-// bare text is 3,992 and the clause slice-3 adds costs 222, for 4,214 against the
+// bare text is 3,992 and the clause adds 222, for 4,214 against the
 // 4,500 raised above. Both variants are asserted, because the one that ships is
 // whichever the selection decided — and the clause is CONDITIONAL for a reason
 // that outranks the budget: with no entries picked the server appends no lore, so
@@ -294,7 +294,7 @@ const ctx = { theme: "cozy-village", seed: 424242 };
   // boolean parameter that string would read as `true` and ship the clause on a
   // call carrying no lore at all. The options object is what makes that call inert.
   assert.equal(brief.guidance("sci-fi-colony"), text, "a leftover theme argument is not a lore flag");
-  // THE THEME IS ASKED FOR, NOT DECLARED (0.16.2). This asserted the opposite
+  // THE THEME IS ASKED FOR, NOT DECLARED. This asserted the opposite
   // until this release: `The visual theme is "…" and it is AUTHORITATIVE` was the
   // dropdown's answer stated at a model that had not read the setting yet. The
   // dropdown is gone and the question is inverted — the kit is a FIELD of the
@@ -318,7 +318,7 @@ const ctx = { theme: "cozy-village", seed: 424242 };
 // The tiles an NPC can be asleep on. A bunk is a bed TYPE, not a second kind of
 // furniture with its own rules, so anything asserting "in bed" names both.
 const SLEEPS_ON = new Set(["bed", "bunk"]);
-// A BUILDING is its ground floor plus whatever floors it grew (0.8.0). Floor ids
+// A BUILDING is its ground floor plus whatever floors it grew. Floor ids
 // derive from the parent's — `{id}u` above, `{id}b` below — so "everywhere under
 // this roof" is a question about ids and needs no bookkeeping to answer.
 const floorIds = (w, zoneId) => [zoneId, `${zoneId}u`, `${zoneId}b`].filter((id) => w.zones[id]);
@@ -339,12 +339,12 @@ const groundFloorId = (zoneId) => (/[ub]$/.test(zoneId) ? zoneId.slice(0, -1) : 
 /** The tile an NPC is standing on, wherever in the building they are. */
 const standingOn = (zone, npc) => zone.object[zone.w * Math.round(npc.y) + Math.round(npc.x)];
 /** The wander box a house-less NPC falls back to: the compiler's own `plazaBox`,
- *  which from 0.16 slice 4 is centred on the SQUARE the seeded plan chose rather
+ *  which is centred on the SQUARE the seeded plan chose rather
  *  than on the crossroad the square hangs off — lever 3 offsets one around the
  *  other, so the two are not the same rect. Transcribed because `plazaBox` is a
  *  closure inside `compile()` and the world records the box only on the NPCs that
  *  were handed one; the transcription is TEXT-PINNED against `20-world.js` in the
- *  slice-4 lanes, so a rewrite there cannot leave these cases checking a formula
+ *  settlement-variety lanes, so a rewrite there cannot leave these cases checking a formula
  *  the compiler stopped using. */
 const plazaWanderBox = (w, h, p) => {
   const cx = p.x + ((p.w - 1) >> 1);
@@ -472,7 +472,7 @@ function checkWorld(w, sealed, label) {
   {
     const v = w.zones.z1;
     if (v && v.mapKind === "settlement") {
-      // THE CROSSROAD IS SEEDED (0.16 slice 4), so the arteries are read off the
+      // THE CROSSROAD IS SEEDED, so the arteries are read off the
       // zone's own stamped spine rather than recomputed from the map's middle. The
       // fallback is the legacy village, which carries no spine and never moves.
       const midX = v.spine ? v.spine.x : (v.w / 2) | 0;
@@ -561,8 +561,8 @@ function checkWorld(w, sealed, label) {
       // center used to swallow the NPC anchored there (stepNpcs vets only the
       // tiles it moves TO, so the overlap persists until a lucky step). Bounds
       // first: an out-of-zone index reads undefined from the Uint8Array, and
-      // a negated undefined would wave the invalid spawn through (review
-      // finding); walkable is exactly 0 — put() only ever writes 0 or 1.
+      // a negated undefined would wave the invalid spawn through; walkable is
+      // exactly 0 — put() only ever writes 0 or 1.
       assert.ok(
         Number.isInteger(npc.x) &&
           npc.x >= 0 &&
@@ -583,7 +583,7 @@ function checkWorld(w, sealed, label) {
       assert.ok(!zone.solid[zone.w * portal.y + portal.x], `${label}: portal source in ${zone.id} is reachable`);
     }
   }
-  // Housing honors the arithmetic (§4.5): every resident the settlement is
+  // Housing honors the arithmetic: every resident the settlement is
   // RESPONSIBLE for has a sleeping place of their own — their household's
   // dwelling, or the live-work premises their family runs.
   //
@@ -755,7 +755,7 @@ for (const theme of ["cozy-village", "sci-fi-colony"]) {
   );
   const gad = v.npcs.find((n) => n.name === "Gad");
   assert.ok(gad, "destitute stays in the settlement");
-  // The square is seeded from 0.16 slice 4, and so is the box centred on it.
+  // The square is seeded, and so is the box centred on it.
   assert.deepEqual(gad.wander, plazaWanderOf(v), "destitute anchors to the public center, never a house");
   assert.ok(!v.npcs.some((n) => n.name === "Wyn"), "the fringe NPC leaves the settlement for the wilds");
 
@@ -844,7 +844,7 @@ const wayrestCast = [
   );
   assert.equal(v.object.filter((t) => t === "table").length, 0, "a transient non-merchant lays no stall");
   assert.ok(!Object.values(w.zones).some((z) => z.mapKind === "place"), "no wilds synthesized (places is non-empty)");
-  const plaza = plazaWanderOf(v); // the square is seeded from 0.16 slice 4
+  const plaza = plazaWanderOf(v); // the square is seeded
   const wander = (name) => v.npcs.find((n) => n.name === name).wander;
   assert.deepEqual(wander("Dov"), plaza, "transient with no inn falls back to the plaza");
   assert.deepEqual(
@@ -940,7 +940,7 @@ const wayrestCast = [
   checkWorld(w, sealed, "loiter-spread");
   const v = w.zones.z1;
   const innId = Object.entries(sealed._ids.zones).find(([, n]) => n === "The Rest")?.[0];
-  const plaza = JSON.stringify(plazaWanderOf(v)); // the square is seeded from 0.16 slice 4
+  const plaza = JSON.stringify(plazaWanderOf(v)); // the square is seeded
   const names = ["Vye", "Wil", "Xio"];
   const inInn = names.filter((n) => w.zones[innId].npcs.some((x) => x.name === n));
   assert.equal(inInn.length, 1, "one transient loiters inside the inn");
@@ -1005,7 +1005,7 @@ const wayrestCast = [
   assert.equal(v.object.filter((t) => t === "table").length, 0, "no free lot -> the transient merchant lays no stall");
   const sol = v.npcs.find((n) => n.name === "Sol");
   assert.ok(sol, "the merchant still loiters at a public spot");
-  // The square is seeded from 0.16 slice 4, and so is the box centred on it.
+  // The square is seeded, and so is the box centred on it.
   assert.deepEqual(sol.wander, plazaWanderOf(v), "falls back to the plaza");
 }
 
@@ -1202,7 +1202,7 @@ const wayrestCast = [
   assert.deepEqual(Object.keys(w.zones).sort(), ["forest", "inn", "village"], "legacy zones for pre-brief saves");
 }
 
-// 14. §7 injection discipline: prose rides the world; the prefix meters it once.
+// 14. Injection discipline: prose rides the world; the prefix meters it once.
 {
   const sealed = brief.validate(
     {
@@ -1276,8 +1276,8 @@ const wayrestCast = [
   const first = sim.composePrefix(npcVex);
   assert.ok(first.includes("[Setting: Foreman Vex is hiding"), "situation injected on the first message");
   assert.ok(first.includes("[Vex: Wants quota"), "persona injected on first talk");
-  // Compose is PURE: a refused/failed send must not burn the prose (review
-  // finding) — only commitIntro(), called when the host accepts, does.
+  // Compose is PURE: a refused/failed send must not burn the prose — only
+  // commitIntro(), called when the host accepts, does.
   assert.equal(sim.dirty, false, "compose alone never dirties the save");
   const retry = sim.composePrefix(npcVex);
   assert.ok(retry.includes("[Setting:") && retry.includes("Wants quota"), "uncommitted prose survives for a retry");
@@ -1376,7 +1376,7 @@ const wayrestCast = [
 }
 
 // 19. A situation with no sentence boundary inside the cap degrades to EMPTY —
-// a cut hook is worse than none (§4.2).
+// a cut hook is worse than none.
 {
   const endless = `The foreman is hiding ${"a very long secret about the dome and the survey and the quota ".repeat(6)}forever`;
   const sealed = brief.validate({ scale: "village", name: "Runon", situation: endless, cast: [] }, ctx);
@@ -1422,7 +1422,7 @@ const wayrestCast = [
   }
 }
 
-// 21. Review blocker regression: the spatial seed binding uses the world's OWN
+// 21. Regression: the spatial seed binding uses the world's OWN
 // start zone (compiled worlds key z1..), and a stale binding degrades safely.
 {
   const sealed = brief.defaults("cozy-village", 99);
@@ -1479,7 +1479,7 @@ const wayrestCast = [
   loadedPF.spatial.reset();
 }
 
-// 22-25. The §5 failure ladder (REVISED THIS RELEASE): NO failure seals a world.
+// 22-25. The failure ladder: NO failure seals a world.
 // Truncation still re-rolls plainly and salvages the longest raw across attempts,
 // because that path yields a REAL brief — but every outcome that does not is a
 // retry screen with nothing stored, deterministic 400/422 included.
@@ -1769,7 +1769,7 @@ const wayrestCast = [
   spatial.reset();
 }
 
-// 31-36. World Maps export (spec §8): seed-stable ids, the definition as the
+// 31-36. World Maps export: seed-stable ids, the definition as the
 // idempotency ledger, additive-route retry discipline, and quiet degradation.
 {
   const exportScaffold = (seed, chatId, prebuilt) => {
@@ -2431,7 +2431,7 @@ const wayrestCast = [
         roomIds.some((id) => built.zones[id].name.endsWith("'s shop")),
       `the fixture compiled a dwelling and a shop (${roomIds.map((id) => built.zones[id].name).join(", ")})`,
     );
-    // …and FLOORS (0.8.0). "One building, one location — never a row per floor"
+    // …and FLOORS. "One building, one location — never a row per floor"
     // below is a claim about zones that have to exist for it to mean anything:
     // the church carries a bell tower and the inn a cellar in this fixture.
     assert.ok(
@@ -2626,7 +2626,7 @@ const wayrestCast = [
 
   // NPCs sharing a destination box must not stack: talk-targeting picks the
   // nearest with a strict <, so anyone underneath the top sprite would be
-  // permanently unreachable. Review finding — a plain box-center placement put
+  // permanently unreachable. A plain box-center placement put
   // most of the cast on one plaza tile at midday.
   for (const min of [12 * 60, 23 * 60]) {
     dayOf(min);
@@ -3138,8 +3138,8 @@ const wayrestCast = [
 // 14h. A save whose zone no longer exists lands the player at the start zone's
 // SPAWN, not at the old interior coordinates clamped into a much bigger map.
 // The solid-tile rescue only fires if those coordinates hit a wall, so without
-// this the player silently reappeared in a random corner (design-review find,
-// and a guaranteed failure once interiors come and go between versions).
+// this the player silently reappeared in a random corner (a guaranteed failure
+// once interiors come and go between versions).
 {
   const sealed = brief.defaults("cozy-village", 808);
   const w = world.build(808, "cozy-village", sealed);
@@ -3508,7 +3508,7 @@ function floodFill(z, start, closed) {
   assert.equal(asked.at(-1), true, "a later beat is declared once the screen comes back");
 }
 
-// The sanctuary (0.8.0): a tall facade outside, a room worth entering inside
+// The sanctuary: a tall facade outside, a room worth entering inside
 // A church is the first place kind whose exterior is not a house wearing a
 // different roof: building()'s facade option turns its already-solid body rows
 // into visible stonework, and the compiler spends whatever head-room the lot has
@@ -3822,7 +3822,7 @@ const zoneNamed = (w, name) => Object.values(w.zones).find((zone) => zone.name =
   assert.equal(plain.npc._sched.keeper, false, "an elder with no sanctuary is not a keeper");
   assert.equal(plain.zoneId, "z1", "and stays in the settlement");
   const v = plain.world.zones.z1;
-  const box = plazaWanderOf(v); // the square is seeded from 0.16 slice 4
+  const box = plazaWanderOf(v); // the square is seeded
   const px = Math.round(plain.npc.x);
   const py = Math.round(plain.npc.y);
   assert.ok(
@@ -3836,7 +3836,7 @@ const zoneNamed = (w, name) => Object.values(w.zones).find((zone) => zone.name =
   assert.equal(keeping.world.zones[keeping.zoneId].name, "St Ives", "and is inside it at midday");
 }
 
-// Dwellings, shops and beds (0.8.0): the rooms behind the doors
+// Dwellings, shops and beds: the rooms behind the doors
 // The complaint this answers: NPCs were scheduled somewhere to rest and the
 // player never saw it, because a dwelling was a facade with no room behind it —
 // "turned in for the night" resolved to a box on the door apron OUTSIDE.
@@ -4050,7 +4050,7 @@ const zoneNamed = (w, name) => Object.values(w.zones).find((zone) => zone.name =
   }
 }
 
-// Rooms, bedrooms and bunks (0.8.0)
+// Rooms, bedrooms and bunks
 // The complaint this answers: every bed in a dwelling sat in ONE open room, laid
 // along two rows in the same 14x10 space as the table, so a six-person household
 // read as a dormitory whether or not it was one — and the inn's guest beds were
@@ -4367,7 +4367,7 @@ const bunkhouseSealed = (hands) => {
     const w = world.build(seed, "cozy-village", sealed);
     const inn = findZone(w, "The Kettle");
     assert.ok(inn, `seed ${seed}: the gathering compiled`);
-    // GUEST ROOMS UPSTAIRS (0.8.0 floors) — the classic inn. The wing is the same
+    // GUEST ROOMS UPSTAIRS — the classic inn. The wing is the same
     // wing it always was, laid by the same plan; only the zone it sits in moved,
     // so every assertion below reads the storey instead of the tap room.
     const wing = w.zones[`${inn.id}u`];
@@ -4541,7 +4541,7 @@ const bunkhouseSealed = (hands) => {
     for (const seed of [1, 3, 11, 424242]) {
       const w = world.build(seed, "cozy-village", sealed);
       for (const zone of Object.values(w.zones)) {
-        // A building's `beds` list SPANS its floors (0.8.0), so ask each zone
+        // A building's `beds` list SPANS its floors, so ask each zone
         // about the sleeping tiles that are actually in it: flooding a ground
         // floor for a tile up the stairs would prove nothing either way. Quarters
         // ride along, which is free and strictly more coverage than before.
@@ -4851,7 +4851,7 @@ const innBrief = (overrides, guests) => ({
   }
 }
 
-// Live-work premises: a workplace is a home (0.8.0)
+// Live-work premises: a workplace is a home
 // The complaint this answers: a tradesman consumed TWO of a settlement's lots —
 // the shop they worked AND a separate house — for ONE household. Lot supply is
 // tiny at the small end (an outpost's rows fit two buildings), so the specials
@@ -5216,7 +5216,7 @@ function assertEveryoneHoused(sealed, label, seeds = [1, 3, 11, 424242], minOwed
   }
 }
 
-// Living quarters in a building the brief NAMED (0.8.0)
+// Living quarters in a building the brief NAMED
 // The complaint this answers: `home` naming a place is the sanctioned way for a
 // brief to say "this person lives here" — it is how a sanctuary's keeper has
 // always worked and it is the escape hatch for a lord living in a keep — but the
@@ -5821,7 +5821,7 @@ const bellwetherBrief = (overrides = {}) => ({
   }
 }
 
-// Floors: storeys, cellars and the bell tower (0.8.0)
+// Floors: storeys, cellars and the bell tower
 // A ROOM is a partition inside a zone; a FLOOR is a zone of its own, joined by a
 // stair portal pair. The split is the whole design — a bedroom must never cost a
 // zone, and a floor buys one in exchange for reusing the portal, reachability,
@@ -6250,7 +6250,7 @@ const cellarBrief = (prosperity) => ({
   assert.ok(steppedOn > 60, `and actually asked about steps (${steppedOn})`);
 }
 
-// A NAMED WORKPLACE (0.9.0)
+// A NAMED WORKPLACE
 // Ownership is the compiler's only guess at where somebody spends the day, and
 // it is structurally one building per person and one person per building
 // (`seenSpecial` dedupes the special, and `b.owner` is a single reference). So
@@ -6370,7 +6370,7 @@ const cellarBrief = (prosperity) => ({
   assert.ok(bel && bel._sched.post, "and they still compile with an ordinary derived post");
 }
 
-// A NAMED WORKER HOLDS THEIR POST THROUGH THE DAY (0.9.0)
+// A NAMED WORKER HOLDS THEIR POST THROUGH THE DAY
 // The binding is only worth having if it survives the hours anybody is looking.
 // Six of the twelve cast kinds — healer, scholar, elder, child, wanderer, folk —
 // have no row in the schedule table at all and fall to "*:resident", whose DAY
@@ -6481,7 +6481,7 @@ const cellarBrief = (prosperity) => ({
   }
 }
 
-// NOBODY LOSES THEIR BED TO SOMEBODY WHO IS ALSO LEAVING (0.9.0)
+// NOBODY LOSES THEIR BED TO SOMEBODY WHO IS ALSO LEAVING
 // Placement consults `taken` so no sprite is stacked under another — a buried
 // one can never be talk-targeted. But "taken" used to be read against wherever
 // people were standing from the LAST daypart, in a single pass, while half of
@@ -6557,7 +6557,7 @@ const cellarBrief = (prosperity) => ({
   }
 }
 
-// LIVING IN A NAMED BUILDING IS KEEPING IT (0.9.0)
+// LIVING IN A NAMED BUILDING IS KEEPING IT
 // The keeper tier — the row that holds somebody in their building through the
 // DAY instead of sending them to the plaza — used to be reachable only by
 // OWNING a sanctuary, and ownership is one building per person. So exactly one
@@ -6694,7 +6694,7 @@ const cellarBrief = (prosperity) => ({
   }
 }
 
-// A HOUSEHOLD NUMBER IS AN ID SPACE, NOT AN OCCUPANCY BOUND (0.9.0)
+// A HOUSEHOLD NUMBER IS AN ID SPACE, NOT AN OCCUPANCY BOUND
 // One constant used to answer two unrelated questions: WHICH group you are in,
 // and HOW MANY may share it. That is the same conflation as `household` itself
 // carrying both kinship and address, one level down, and it made a convent, a
@@ -6812,7 +6812,7 @@ const cellarBrief = (prosperity) => ({
   assert.ok(beds.length >= 9, `nine under one roof still get nine sleeping places (${beds.length})`);
 }
 
-// A SETTLEMENT PLACES THE FEATURES IT WAS GIVEN (0.9.0)
+// A SETTLEMENT PLACES THE FEATURES IT WAS GIVEN
 // Features anchor at four fixed corners and are dropped when every corner is
 // claimed — "a plainer settlement, never a sealed one". The trouble was that a
 // row of lots sits directly under two corners, so the drop was not the rare
@@ -7040,7 +7040,7 @@ const cellarBrief = (prosperity) => ({
   assert.equal(at("E"), kettleId, "…and the one named into the inn is in the inn");
 }
 
-// OPEN SPANS ARE RECORDED, NOT MERELY UNPAINTED (0.10)
+// OPEN SPANS ARE RECORDED, NOT MERELY UNPAINTED
 // `zone.areas` is the second half of the geometry: a room is a walled partition
 // with a door, an area is open floor the common room runs through. They cannot
 // be one list — three assertions require a door per `zone.rooms` record, and the
@@ -7094,7 +7094,7 @@ const cellarBrief = (prosperity) => ({
   }
 }
 
-// A SETTLEMENT IS AS POPULOUS AS ITS RANK, NOT AS ITS CAST (0.10.0)
+// A SETTLEMENT IS AS POPULOUS AS ITS RANK, NOT AS ITS CAST
 // A brief may name ten people, and for a long time those ten WERE the town: the
 // compiler built a house per named household and stopped. A city compiled to
 // eighteen buildings on a 96x72 map whatever the brief said, which is a village
@@ -7121,7 +7121,7 @@ const cellarBrief = (prosperity) => ({
   const roofs = (w) => Object.values(w.zones).filter((z) => z.mapKind === "building").length;
 
   // AXIS 1 — size. Each rank holds more people than the one below it. Strictly:
-  // a city that merely ties a town is the bug this whole slice exists to fix.
+  // a city that merely ties a town is the bug this axis exists to catch.
   const ranks = ["outpost", "hamlet", "village", "town", "city"].map((scale) => ({
     scale,
     souls: souls(build({ scale, prosperity: "thriving" })),
@@ -7232,7 +7232,7 @@ const cellarBrief = (prosperity) => ({
   );
 }
 
-// A BOUND SPECIAL SHARES A FACADE, AND THE MINT MUST KNOW IT (0.10.0)
+// A BOUND SPECIAL SHARES A FACADE, AND THE MINT MUST KNOW IT
 // lotsForHouses is a forward prediction made before a single lot is claimed,
 // and it used to charge every special a lot — but a special bound to a named
 // place (the host's inn IS the gathering, the maker's shop IS the workshop)
@@ -7309,7 +7309,7 @@ const cellarBrief = (prosperity) => ({
   );
 }
 
-// A TOWN IS NOT ONE BUILDING STAMPED OUT (0.10.0)
+// A TOWN IS NOT ONE BUILDING STAMPED OUT
 // Every dwelling was 6x4 unless the over-subscription merge widened it, and every
 // workplace was 6x4 full stop, so a town was thirty identical boxes on a grid.
 // Nothing failed: the houses were the right count, in the right places, with the
@@ -7357,7 +7357,7 @@ const cellarBrief = (prosperity) => ({
   assert.ok(doors >= 12, `and there are enough of them for that to mean anything (${doors} doors)`);
 }
 
-// A HOUSE IS AS BIG AS ITS HOUSEHOLD (0.10.0)
+// A HOUSE IS AS BIG AS ITS HOUSEHOLD
 // INTERIOR_DIMS handed every dwelling the same fourteen columns, and fourteen
 // fits two bedrooms. So a household of six fell straight past the partitioner
 // into the open plan — not because six people cannot have bedrooms, but because
@@ -7404,7 +7404,7 @@ const cellarBrief = (prosperity) => ({
   );
 }
 
-// EVERY TILE THE COMPILER PLACES HAS ART (0.10.0)
+// EVERY TILE THE COMPILER PLACES HAS ART
 // Found by walking into it: `hearth` was added to the dwelling furnisher and the
 // painter patch silently missed its anchor, so the compiler placed an object no
 // renderer could draw. The entire harness passed — every assertion here is about
@@ -7412,14 +7412,14 @@ const cellarBrief = (prosperity) => ({
 // be SEEN. In the browser it would have been a solid square of bare floor in the
 // corner of every house in the world.
 //
-// THE GROUND LAYER JOINS THE SWEEP (0.12 slice 3b). It was left out because the
+// THE GROUND LAYER JOINS THE SWEEP. It was left out because the
 // ground vocabulary had not grown since the themes landed, and the omission is
 // exactly the hole `bridge` would have fallen through: an unknown ground id does
 // not render as nothing, it renders as GRASS (10-art's tile() falls back to the
 // grass painter for an unknown id), so a bridge with no painter would have been
 // a lawn laid across a pond and every assertion in this file would have passed.
 //
-// AND THE SUBSTITUTES JOIN IT (0.14 slice 3). A snow day does not place new
+// AND THE SUBSTITUTES JOIN IT. A snow day does not place new
 // tiles — it SWAPS ids at paint time through 17-weather's SUBS table, which is
 // the same hole one layer further in: an id the compiler places, a table
 // renames, and no painter answers to draws as GRASS on the one kind of day the
@@ -7486,8 +7486,8 @@ const cellarBrief = (prosperity) => ({
   );
 }
 
-// THE BRIDGE IS DRAWN IN BOTH TIERS (0.12 slice 3b)
-// The bridge ruling adds the first new GROUND id since the themes landed, and a
+// THE BRIDGE IS DRAWN IN BOTH TIERS
+// The bridge adds the first new GROUND id since the themes landed, and a
 // ground id has two art homes: 10-art's runtime painters (Tier-0) and the
 // build-time generator that bakes the shipped atlas (Tier-1). Missing Tier-1 art
 // is a soft failure by design — every draw resolves Tier1 ?? Tier0 — but missing
@@ -7700,7 +7700,7 @@ const stream = (step) => {
  *  below drive them and a list per case is a list that drifts. */
 const SNOW_IDS = ["grassSnow", "grassSnow2", "cropSnow", "canopySnow"];
 
-// THE SNOW GROUND, IN BOTH TIERS AND BOTH THEMES (0.14 slice 3)
+// THE SNOW GROUND, IN BOTH TIERS AND BOTH THEMES
 // Snow is the one weather that changes the GROUND rather than the light, and it
 // does it by substitution: `SUBS` renames four ids at paint time and the
 // painters answer. Three things can go wrong and none of them throws — a
@@ -7736,7 +7736,7 @@ const SNOW_IDS = ["grassSnow", "grassSnow2", "cropSnow", "canopySnow"];
       drawn[theme] = {};
       for (const id of ["grass", "grass2", "crop", "canopy", "grassSnow", "grassSnow2", "cropSnow", "canopySnow"])
         drawn[theme][id] = loadedPF.art.tile(id);
-      // THE SNOW TILE IS NOT THE SUMMER TILE. Without this the whole slice can
+      // THE SNOW TILE IS NOT THE SUMMER TILE. Without this the snow tiles can
       // ship as a rename: every id registered, every sweep green, and a
       // blizzard standing on grass.
       for (const [from, to] of Object.entries(W.SUBS.snow))
@@ -7998,7 +7998,7 @@ const SNOW_IDS = ["grassSnow", "grassSnow2", "cropSnow", "canopySnow"];
   assert.equal((runtimeArt.match(/snow1: "/g) ?? []).length, 2, "…and both Tier-0 palettes do too");
 }
 
-// THE SKY REACHES THE PICTURE (0.14 slice 3)
+// THE SKY REACHES THE PICTURE
 // 40-render is not in MODULES — a canvas context wants a page — so it is loaded
 // HERE, over the same PF the rest of this file drives, with the software canvas
 // under it. Everything the weather does to the screen lives in that one module
@@ -8264,7 +8264,7 @@ const SNOW_IDS = ["grassSnow", "grassSnow2", "cropSnow", "canopySnow"];
   });
 }
 
-// A SHEET THAT CANNOT HOLD ITS OWN ID MAP (0.14 slice 3)
+// A SHEET THAT CANNOT HOLD ITS OWN ID MAP
 // The degradation guarantee this package leans on everywhere is CONDITIONAL,
 // and the condition is easy to miss: `tileCanvas` returns null — and the Tier-0
 // painter answers — only for an id the atlas does NOT list. An id the atlas DOES
@@ -8421,10 +8421,10 @@ const SNOW_IDS = ["grassSnow", "grassSnow2", "cropSnow", "canopySnow"];
     assert.equal(A.status, "ready", "…and the full-width sheet loads again");
 
     // AND THE STATE THIS RELEASE SHIPS IN, NOW THAT THE BAKE HAS RUN
-    // THIS PIN INVERTED, AND INVERTING IS WHAT IT WAS FOR. Through slices 3-5 it
+    // THIS PIN INVERTED, AND INVERTING IS WHAT IT WAS FOR. Before the bake it
     // asserted the four snow ids were ABSENT from atlas.json — the honest
     // description of a tree whose painters and whose generator both knew about
-    // snow while its build outputs did not — and it carried a note saying §6b's
+    // snow while its build outputs did not — and it carried a note saying the atlas
     // rebuild would have to come back here and flip it. This is that flip: the
     // sheet grew a fifth row (33 ids over 8 columns, 128×64 → 128×80) and the
     // atlas lists all four. A pin that only ever stays green never tells anybody
@@ -8458,14 +8458,14 @@ const SNOW_IDS = ["grassSnow", "grassSnow2", "cropSnow", "canopySnow"];
     // THE PER-TILE DEGRADATION ARM IS STILL REAL and still wants a pin; only its
     // example moved. An id the shipped atlas does not list gets no Tier-1 answer
     // and the Tier-0 painter draws it — which is what the NEXT tile shipped
-    // ahead of its own bake will rely on, exactly as snow did for three slices.
+    // ahead of its own bake will rely on, exactly as snow did before its bake.
     A.atlas = shippedAtlas;
     assert.equal(
       A.tileCanvas("aTileNoBakeHasEverProduced"),
       null,
       "an id the shipped atlas does not list gets no Tier-1 answer",
     );
-    assert.ok(A.tileCanvas("grassSnow"), "…while grassSnow, which took that path for three slices, now resolves");
+    assert.ok(A.tileCanvas("grassSnow"), "…while grassSnow, which took that path before its bake, now resolves");
     // AND THE TIER-0 SNOW PAINTERS STILL HAVE TO BE SNOW, which the bake does not
     // retire: an install whose sheet never loads is exactly the case Tier-0
     // exists for. Driven by pointing the assets at a theme that is not the live
@@ -8503,7 +8503,7 @@ const SNOW_IDS = ["grassSnow", "grassSnow2", "cropSnow", "canopySnow"];
   }
 }
 
-// A DAY HAS A SHAPE (0.10.0)
+// A DAY HAS A SHAPE
 // An ordinary resident's dawn and dusk were both `post`, so a settlement stood
 // at its work anchors from waking until sleeping and the only thing a whole day
 // did was empty the houses at noon. Dawn and dusk belong to the HEARTH: the
@@ -8567,7 +8567,7 @@ const SNOW_IDS = ["grassSnow", "grassSnow2", "cropSnow", "canopySnow"];
   );
 }
 
-// A DWELLING HAS A KITCHEN AND A FIRE (0.10.0)
+// A DWELLING HAS A KITCHEN AND A FIRE
 // The room vocabulary, in the dimension a cottage actually has one: a kitchen is
 // not a room behind a door in a house this size, it is the corner of the main
 // room with the counter in it. Recorded as an AREA, the same way the vacated
@@ -8604,7 +8604,7 @@ const SNOW_IDS = ["grassSnow", "grassSnow2", "cropSnow", "canopySnow"];
   }
 }
 
-// THE SQUARE HAS A WELL IN IT (0.10.0)
+// THE SQUARE HAS A WELL IN IT
 // A plaza was eight by eight tiles of paving and nothing else: the one place in
 // a settlement everybody walks through, and the only one with nothing in it. The
 // well is the oldest reason for a village to have a centre at all.
@@ -8632,7 +8632,7 @@ const SNOW_IDS = ["grassSnow", "grassSnow2", "cropSnow", "canopySnow"];
         // Never on the crossroad or the arrival tile. Those two rows and two
         // columns are the settlement's through-traffic, and the spawn sits on
         // one of them — a well there blocks the way in on the first frame.
-        const midX = v.spine.x; // the crossroad is seeded from 0.16 slice 4
+        const midX = v.spine.x; // the crossroad is seeded
         const midY = v.spine.y;
         for (const [x, y] of [
           [midX, midY],
@@ -8649,7 +8649,7 @@ const SNOW_IDS = ["grassSnow", "grassSnow2", "cropSnow", "canopySnow"];
   assert.equal(checked, 45, `the sweep ran (${checked})`);
 }
 
-// A CITY HAS QUARTERS (0.10.0)
+// A CITY HAS QUARTERS
 // One plaza at the crossroad is a ten-minute walk from three quarters of a
 // 104x72 map — a city served by a single square is a village in a coat. A city
 // carves WARDS: one square per quadrant, each with its own well, and the people
@@ -8673,7 +8673,7 @@ const SNOW_IDS = ["grassSnow", "grassSnow2", "cropSnow", "canopySnow"];
   // TILES rather than a bookkeeping array, so a ward recorded but never painted
   // does not pass.
   const wardWells = (v) => {
-    const midX = v.spine.x; // the crossroad is seeded from 0.16 slice 4
+    const midX = v.spine.x; // the crossroad is seeded
     const midY = v.spine.y;
     let found = 0;
     v.object.forEach((tile, index) => {
@@ -8703,7 +8703,7 @@ const SNOW_IDS = ["grassSnow", "grassSnow2", "cropSnow", "canopySnow"];
   const sim = new loadedPF.Sim({ zones: { z1: city }, startZone: "z1" });
   sim.clockMin = 12 * 60;
   sim.resolveSchedules();
-  const midX = city.spine.x; // the crossroad is seeded from 0.16 slice 4
+  const midX = city.spine.x; // the crossroad is seeded
   const midY = city.spine.y;
   const outdoors = city.npcs.length;
   const plaza = city.npcs.filter((n) => Math.abs(n.x - midX) <= 6 && Math.abs(n.y - midY) <= 5).length;
@@ -8720,7 +8720,7 @@ const SNOW_IDS = ["grassSnow", "grassSnow2", "cropSnow", "canopySnow"];
   );
 }
 
-// A RISEN SANCTUARY DOES NOT ROOF ITS NEIGHBOUR (0.10.0)
+// A RISEN SANCTUARY DOES NOT ROOF ITS NEIGHBOUR
 // A sanctuary lifts its facade by up to two rows, and `headroom()` checks the
 // border ring and the road — but not the LOT ROW eight tiles above it. Rows are
 // laid on a pitch of 8 and a body is 5 tall, so a sanctuary that rises two puts
@@ -8895,7 +8895,7 @@ const SNOW_IDS = ["grassSnow", "grassSnow2", "cropSnow", "canopySnow"];
   assert.ok(wilds >= 90, `the sweep visited the wilds (${wilds} zones)`);
 }
 
-// A GREEN NEVER EATS A NAMED FEATURE (0.10.0)
+// A GREEN NEVER EATS A NAMED FEATURE
 // The greens and the wards take the lots no BUILDING claimed, and `clearFootprint`
 // nulls whatever is on them. "Leftover" means empty for buildings — they are
 // disjoint from those lots by construction — and NOT for features, which are
@@ -8976,7 +8976,7 @@ const SNOW_IDS = ["grassSnow", "grassSnow2", "cropSnow", "canopySnow"];
   assert.ok(ponds >= 24, `and the pond was built in most of them (${ponds} of ${checked})`);
 }
 
-// A FORWARD-VERSION SAVE IS READ, NOT HALF-APPLIED (S5 slice 1)
+// A FORWARD-VERSION SAVE IS READ, NOT HALF-APPLIED
 // `saved.v === 1` was a STRICT equality gate, and seed/theme resolve ABOVE it.
 // A save written by a newer build therefore produced the right world with a
 // reset player — start-zone spawn, 08:00, day 1, no intro flags, no World Maps
@@ -9018,7 +9018,7 @@ const SNOW_IDS = ["grassSnow", "grassSnow2", "cropSnow", "canopySnow"];
     bindings: { "pf.1.kept": w.startZone, "pf.2.dead": "zNoSuchZone" },
     intro: { world: true, zones: { [w.startZone]: true }, npcs: { n1: true } },
     // Three unknown keys, deliberately out of alphabetical order. `mmMiddle`
-    // stood in as `player` until slice 3 made `player` one of OURS — the carry
+    // stood in as `player` until `player` became one of OURS — the carry
     // is about keys this build does not know, and a key it now owns cannot test
     // that. The object shape is kept: a carried key is retained by value, and a
     // scalar would not prove it.
@@ -9027,7 +9027,7 @@ const SNOW_IDS = ["grassSnow", "grassSnow2", "cropSnow", "canopySnow"];
     aaFirst: [1, 2, 3],
     // …and the real `player`, at a version SEVEN builds ahead. It is a known
     // key, so it never reaches the carry; the block-level version gate refuses
-    // it and quarantines it instead (asserted in the S5 slice-3 cases).
+    // it and quarantines it instead (asserted in the player-block cases).
     player: { v: 7, pouch: { money: 99 } },
   });
   const row = JSON.parse(`{"__proto__":{"polluted":true},${body.slice(1)}`);
@@ -9101,7 +9101,7 @@ const SNOW_IDS = ["grassSnow", "grassSnow2", "cropSnow", "canopySnow"];
   loadedPF.save.reset();
 }
 
-// THE WIRE FORMAT IS PINNED TO A LITERAL (S5 slice 1)
+// THE WIRE FORMAT IS PINNED TO A LITERAL
 // Every dedupe in the save path is string equality over JSON.stringify: the
 // flush's _lastSerialized/_metaSerialized, adopt's comparison against the
 // server row, and checkRewind's. So the exact bytes of a snapshot are an
@@ -9113,16 +9113,16 @@ const SNOW_IDS = ["grassSnow", "grassSnow2", "cropSnow", "canopySnow"];
 // or dropped here means every save in the wild re-writes on first load and
 // every open chat gets one spurious "The world rewound with the story."
 //
-// UPDATED ONCE, DELIBERATELY, BY S5 SLICE 3. The literal gained the `player`
+// UPDATED ONCE, DELIBERATELY, FOR THE PLAYER BLOCK. The literal gained the `player`
 // block and nothing else moved. This is the one sanctioned byte change, and the
-// reason it is sanctioned is that the alternative is worse: a pre-S5 save gains
-// the default block on its first write, which costs one re-write per open chat
-// — and a pre-S5 BUILD reading that row would delete the block anyway, which is
-// the documented §5 limitation, not a new one. Emitting it conditionally to
-// avoid the churn is the slice-1 failure (see the registry case below).
+// reason it is sanctioned is that the alternative is worse: a save from before the
+// block gains the default block on its first write, which costs one re-write per
+// open chat — and an OLDER BUILD reading that row would delete the block anyway,
+// which is the documented limitation, not a new one. Emitting it conditionally to
+// avoid the churn is the original envelope failure (see the registry case below).
 //
 // Note the all-zero `world` stamps: a sim built by the CONSTRUCTOR has never
-// been rehydrated, and stamps are evaluated at rehydration only (plan §Q3a).
+// been rehydrated, and stamps are evaluated at rehydration only.
 // simFromSaved fills them on the first restore, which costs one further write
 // on a chat's second boot and never severs anything (an unstamped block has
 // nothing to disagree with).
@@ -9143,7 +9143,7 @@ const SNOW_IDS = ["grassSnow", "grassSnow2", "cropSnow", "canopySnow"];
   );
 }
 
-// THE STAGED WRAP-UP DAY SURVIVES THE ROUND TRIP (0.12 slice 4)
+// THE STAGED WRAP-UP DAY SURVIVES THE ROUND TRIP
 // The durable half of the two-field flush. `intro.ledgerOwed` is written by a
 // completed sleep and read by the compose that tells those days — and between
 // the two there is always at least one reload, or one `_rebuild`, which is the
@@ -9200,14 +9200,14 @@ const SNOW_IDS = ["grassSnow", "grassSnow2", "cropSnow", "canopySnow"];
   loadedPF.save.reset();
 }
 
-// ENVELOPE_KEYS AND snapshot() CANNOT DRIFT APART (S5 slice 1)
+// ENVELOPE_KEYS AND snapshot() CANNOT DRIFT APART
 // The registry is load-bearing in BOTH directions and neither one fails loudly:
 //   • emitted but not listed → simFromSaved reads our own key back as "foreign"
 //     and parks a stale copy of it on the carry;
 //   • listed but not emitted → the read skips it and the write omits it, so a
-//     newer build's field is deleted on the way through. That is the slice-1
-//     bug, rebuilt one branch at a time — which is exactly how it will come
-//     back when slice 3 adds `player` behind an `if`.
+//     newer build's field is deleted on the way through. That is the original
+//     envelope bug, rebuilt one branch at a time — which is exactly how it would
+//     come back if `player` were added behind an `if`.
 // 60-save asserts this at load (20-world's placer idiom); this drives it
 // against a real sim as well, so the synthetic probe there cannot go stale.
 {
@@ -9229,7 +9229,7 @@ const SNOW_IDS = ["grassSnow", "grassSnow2", "cropSnow", "canopySnow"];
   assert.equal(emitted.length, keys.size, "and the two lists are the same size, so neither check is vacuous");
 }
 
-// A HOSTILE ROW BOOTS INSTEAD OF BRICKING (S5 slice 1)
+// A HOSTILE ROW BOOTS INSTEAD OF BRICKING
 // A save row is untrusted JSON and `world.zones` is a plain object, so the old
 // `!!world.zones[saved.zone]` truthiness test read straight through
 // Object.prototype. Two measured outcomes, both from one row:
@@ -9257,13 +9257,13 @@ const SNOW_IDS = ["grassSnow", "grassSnow2", "cropSnow", "canopySnow"];
   assert.equal(typeof sim.zone().w, "number", "and the resolved zone is a real zone, not Object");
 }
 
-// SNAPSHOT() STILL SURVIVES A TWO-KEY CORE (S5 slice 1)
+// SNAPSHOT() STILL SURVIVES A TWO-KEY CORE
 // Minimal callers can snapshot a brand-new sim with PF.save.snapshot({ sim, chatId })
 // — literally two keys, no host, no hud, no render. Accessing any other core field
 // from snapshot would break those callers
 // itself, and it breaks it in the one place the player cannot work around.
 // Pinned as its own case because the envelope carry made snapshot() read a
-// second thing off the sim, and every later slice adds more.
+// second thing off the sim, and every later feature adds more.
 {
   const w = world.build(4242, "cozy-village");
   const wizardSim = new loadedPF.Sim(w);
@@ -9280,7 +9280,7 @@ const SNOW_IDS = ["grassSnow", "grassSnow2", "cropSnow", "canopySnow"];
   assert.equal(snap.mystery, 9, "an unknown key round-trips through the synthetic core too");
 }
 
-// THE CARRY SURVIVES THE WHOLESALE SIM REPLACEMENT (S5 slice 1)
+// THE CARRY SURVIVES THE WHOLESALE SIM REPLACEMENT
 // maybeGenerateBrief throws the whole sim away when the generated brief lands
 // ("Fresh sim, fresh bindings", 60-save) and carries nothing over. That is fine
 // for play state on a throwaway world; it is NOT fine for a newer build's
@@ -9328,7 +9328,7 @@ const SNOW_IDS = ["grassSnow", "grassSnow2", "cropSnow", "canopySnow"];
   }
 }
 
-// THE SAVE PATH UNDER FAILURE (S5 slice 2)
+// THE SAVE PATH UNDER FAILURE
 // Shared fixture for the flush-machinery cases. PF.save is a module singleton
 // with a mode, two dedupe caches, a debounce timer and a retry counter on it,
 // so every case runs inside a scope that stubs the four things it touches —
@@ -9627,7 +9627,7 @@ await withSavePath(async ({ calls, behavior, tick, makeCore }) => {
   await tick();
   assert.deepEqual(
     calls.map((c) => c.kind),
-    // The leading GET is slice 4's check-then-write pre-check: an ordinary
+    // The leading GET is the flush's check-then-write pre-check: an ordinary
     // routes-mode flush looks at the row before overwriting it. Teardown never
     // does — it has no window to spend on one — which is the whole reason its
     // clean-gate DERIVES from the last check instead of taking its own.
@@ -9679,13 +9679,13 @@ await withSavePath(async ({ behavior, tick, makeCore }) => {
 });
 
 // (i) A FOREIGN BLOCK TOO BIG TO SEND MUST NOT COST US OUR OWN SAVE.
-// Slice 1 made the envelope carry a newer build's top-level keys. Slice 2 put a
-// pre-flight in front of every write. Together they hand a newer build a switch
+// The envelope carries a newer build's top-level keys, and a pre-flight sits in
+// front of every write. Together they hand a newer build a switch
 // that turns THIS build's persistence off: park an over-the-wall block on the
 // row once and every later flush trips the pre-flight and degrades the session,
 // with the player's own zone, clock and intro flags never reaching the server
 // again. Our own state outranks a block we cannot read — and dropping the carry
-// is what every build before slice 1 did, so it is a return to the old contract
+// is what every build before the carry did, so it is a return to the old contract
 // rather than new loss. The fixtures are sized past MAX_SNAPSHOT_CHARS, which
 // now mirrors the route's own 262,144-char ceiling.
 await withSavePath(async ({ calls, behavior, makeCore }) => {
@@ -9816,7 +9816,7 @@ await withSavePath(async ({ calls, behavior, tick, makeCore }) => {
   let releasePut;
   behavior.put = () => new Promise((resolve) => (releasePut = resolve));
   const stale = loadedPF.save._flushNow(core, false, capture);
-  // The PUT is one microtask further out than it used to be: slice 4's flush
+  // The PUT is one microtask further out than it used to be: the flush
   // pre-check is awaited ahead of it even when — as here, for a stale
   // chat-switch capture — it declines to issue a GET at all.
   await tick();
@@ -10080,7 +10080,7 @@ await withSavePath(async ({ calls, behavior, tick, makeCore }) => {
   assert.equal(loadedPF.save._forceWrite, false, "and the force is spent by the write that consumed it");
 });
 
-// THE PLAYER STATE BLOCK (S5 slice 3)
+// THE PLAYER STATE BLOCK
 
 // (q) THE BLOCK'S BYTES ARE AN INTERFACE, AND THEY DO NOT DEPEND ON PLAY ORDER.
 // Every dedupe in the save path is string equality over JSON.stringify, and the
@@ -10118,7 +10118,7 @@ await withSavePath(async ({ makeCore }) => {
   // The whole envelope round-trips too, which is the thing the flush compares.
   // The FIRST pass through simFromSaved is allowed to move: a block built by the
   // Sim constructor has never been rehydrated, and stamps are evaluated at
-  // rehydration only (plan §Q3a), so that pass fills them in. Every pass after
+  // rehydration only, so that pass fills them in. Every pass after
   // it is byte-identical, which is what keeps a reopened chat from re-writing
   // its row and toasting a rewind that did not happen.
   const core = makeCore("chat-bytes-c", 4242);
@@ -10142,7 +10142,7 @@ await withSavePath(async ({ makeCore }) => {
 // The registry case above proves the two lists agree; this proves the emission
 // has no branch on it. A sim with no block at all — which is what every
 // synthetic core in this package is one refactor away from being — still emits
-// the default, because the alternative is the slice-1 bug with a fresh coat.
+// the default, because the alternative is the original envelope bug with a fresh coat.
 {
   const sim = new loadedPF.Sim(world.build(11, "cozy-village"));
   assert.ok(sim.player, "the Sim constructor default-inits the block");
@@ -10218,7 +10218,7 @@ await withSavePath(async ({ calls, tick, makeCore }) => {
     assert.equal(wrote.length, 1, "written immediately");
     assert.equal(wrote[0].patch.pixelforge, undefined, "to its OWN key — never the snapshot, never the route row");
     // …and then this build plays on and flushes, which OVERWRITES the row with
-    // its own defaults block. That is the documented §5 limitation and it is
+    // its own defaults block. That is the documented limitation and it is
     // exactly why the quarantine exists: after this write, the bag is the only
     // copy of the v7 block left anywhere.
     const metaAfterA = {
@@ -10374,7 +10374,7 @@ await withSavePath(async ({ calls, tick, makeCore }) => {
     const p = P.defaultPlayer();
     p.world = P.stampsFor(wA, briefA);
     // The gate has run ahead of the buffer — a flush that was accepted and then
-    // lost (§5, accepted). Days 6 and 7 are still sitting there unflushed.
+    // lost. Days 6 and 7 are still sitting there unflushed.
     p.flushedDay = 8;
     p.ledger.lines = [
       [6, "Walked the north field."],
@@ -10483,8 +10483,8 @@ await withSavePath(async ({ makeCore }) => {
 
 // (y) THE MUTATORS RE-RESOLVE, FENCE, AND DIRTY THEMSELVES.
 // Three properties, one case, because all three failures look the same from the
-// outside: state that quietly went to the wrong place. Consumers land in slice
-// 6; the contract they will be written against is pinned here.
+// outside: state that quietly went to the wrong place. The contract consumers
+// are written against is pinned here.
 await withSavePath(async ({ armed, makeCore }) => {
   const P = loadedPF.player;
   const core = makeCore("chat-mutate", 808);
@@ -10577,11 +10577,11 @@ await withSavePath(async ({ armed, makeCore }) => {
   // about rows that were PARKED and can come home; a dangling giver is a dropped
   // quest and nothing brings it back. Now that the band is a surface a player
   // re-reads rather than one sentence in a wrap-up, the outcome clause is the
-  // difference between a notice and an explanation (plan §2.5, M3).
+  // difference between a notice and an explanation.
   // Pinned to the WHOLE sentence, exactly as its sibling in (z2) below is: a
   // substring match holds while the clause around it is rewritten into
   // something that no longer says the task is gone for good, which is the half
-  // of the copy the review was actually about.
+  // of the copy that matters.
   assert.deepEqual(
     out.notices,
     ["A task you had taken on has no one left to hand it back to, so you have let it go."],
@@ -10614,7 +10614,7 @@ await withSavePath(async ({ armed, makeCore }) => {
   assert.equal(sim.dirty, false, "and does not dirty the sim — a repair is not a mutation");
   // …and the notice is on the LIVE ledger's BAND, appended after the severance
   // step. Not a line: a notice explains something that happened to the save, and
-  // the band is where the panel reads it and where the told flag lives (0.12).
+  // the band is where the panel reads it and where the told flag lives.
   assert.ok(
     (sim.player.ledger.notices ?? []).some(([, text]) => /no one left/.test(text)),
     "the notice reached the band",
@@ -10627,7 +10627,7 @@ await withSavePath(async ({ armed, makeCore }) => {
   loadedPF.save.reset();
 }
 
-// (z2) A NOTICE IS NOT A LEDGER LINE (0.12 slice 4).
+// (z2) A NOTICE IS NOT A LEDGER LINE.
 // FIVE writers explain a loss to the player — the two severances, the
 // dangling-quest repair, a park refusal and a restore — and every one of them
 // used to push its sentence onto `ledger.lines`, where the flush's DAY GATE
@@ -10909,7 +10909,7 @@ await withSavePath(async ({ armed, makeCore }) => {
       "…and a band that is nothing but empty rows emits no band at all",
     );
 
-    // …AND THE 0.11 STRIP, WHICH IS A DOCUMENTED LOSS AND NOT A BUG (plan §5). A
+    // …AND THE 0.11 STRIP, WHICH IS A DOCUMENTED LOSS AND NOT A BUG. A
     // 0.11 client rebuilds `ledger` as `{lines}` and knows nothing about a band,
     // so a visit from one takes the pending notices with it, permanently. Pinned
     // as the shape of that loss: rebuild the ledger without the band and the
@@ -10972,12 +10972,12 @@ await withSavePath(async ({ makeCore }) => {
   }
 });
 
-// THE DECISION LADDER (S5 slice 4)
+// THE DECISION LADDER
 
 // (ab) EVERY ROW, MOCKED, WITH THE ACTION EACH SITE TAKES ON IT.
 // One implementation and three consumers means the table below IS the contract:
 // a row whose meaning drifts at one site and not another is exactly the class of
-// bug slice 4 exists to close.
+// bug this table exists to close.
 {
   // `seqAtIssue: undefined` means "no own-commit question was asked" — _writeSeq
   // is module-private and the classifier reads it directly, so the row-5 case
@@ -11000,7 +11000,7 @@ await withSavePath(async ({ makeCore }) => {
     ["older engine, inferred", ladder(ok(null)), 1, { rewind: "ignore", flush: "proceed" }],
     ["not even an object", ladder(ok("a string")), 1, { rewind: "ignore", flush: "proceed" }],
     ["a retired game's row", ladder(ok({ v: 1, player: { game: 2 } })), 2, { rewind: "ignore", flush: "proceed" }],
-    ["a pre-S5 row after New game", ladder(ok({ v: 1, zone: "village" }), { game: 3 }), 2, { flush: "proceed" }],
+    ["a pre-ordinal row after New game", ladder(ok({ v: 1, zone: "village" }), { game: 3 }), 2, { flush: "proceed" }],
     [
       "no row, none expected",
       ladder({ available: true, body: { exists: false } }),
@@ -11047,7 +11047,7 @@ await withSavePath(async ({ makeCore }) => {
   assert.equal(rows[4][1].anchorCache, false, "and neither does a retired game's row");
 
   // The ordinal predicate is TOTAL. Every one of these reads as game 1, which is
-  // what every row written before S5 is.
+  // what every row written before the ordinal is.
   for (const player of [undefined, null, {}, { game: null }, { game: "2" }, { game: NaN }]) {
     const got = ladder(ok({ v: 1, player }));
     assert.notEqual(got.row, 2, `a row whose player is ${JSON.stringify(player)} is not foreign to game 1`);
@@ -11059,7 +11059,7 @@ await withSavePath(async ({ makeCore }) => {
 }
 
 // (ac) A FOREIGN-ORDINAL ROW AT THE TURN EDGE DOES NOT REBUILD.
-// "New game" retires the old world but deletes nothing (plan §8 #5) — the rows
+// "New game" retires the old world but deletes nothing — the rows
 // stay, inert, until the player exports or deletes them. Inert has to mean inert
 // at the turn edge too, or the first swipe after a New game hands the player
 // their old world back with a toast telling them the story rewound.
@@ -11081,13 +11081,13 @@ await withSavePath(async ({ behavior, makeCore }) => {
   assert.deepEqual(core.toasts, [], "and says nothing");
   assert.equal(loadedPF.save._serverSerialized, anchored, "and never becomes the anchor");
 
-  // A PRE-S5 row is the same case with the ordinal missing entirely, which is
-  // the one that actually ships: every row written before this slice looks
+  // A PRE-ORDINAL row is the same case with the ordinal missing entirely, which is
+  // the one that actually ships: every row written before the ordinal looks
   // exactly like this.
   const preS5 = { v: 1, seed: 1, theme: "cozy-village", zone: "inn", day: 12 };
   behavior.get = async () => ({ available: true, status: 200, body: { exists: true, state: preS5 } });
   await loadedPF.save.checkRewind(core);
-  assert.equal(core.sim.world, worldBefore, "a pre-S5 row at a surviving anchor does not rebuild after New game");
+  assert.equal(core.sim.world, worldBefore, "a pre-ordinal row at a surviving anchor does not rebuild after New game");
   assert.deepEqual(core.toasts, [], "silently");
 
   // …and the flush writes straight over it, because ours is the live game.
@@ -11280,7 +11280,7 @@ await withSavePath(async ({ armed, calls, behavior, makeCore }) => {
   loadedPF.save._lastOkCheckAt = Date.now();
   assert.equal(loadedPF.save._teardownAllowed(), true, "and proceeds while it is still fresh");
 
-  // …and the two clocks are NOT one clock (slice-4 fix). A row-4 check ANSWERS,
+  // …and the two clocks are NOT one clock. A row-4 check ANSWERS,
   // so it moves the answered-clock the pre-check's skip window measures — but it
   // found the row GONE, which is the opposite of "we looked and it was fine".
   // Sharing one field let an unresolved lost-row check make the very next
@@ -11375,12 +11375,12 @@ await withSavePath(async ({ calls, behavior, makeCore }) => {
   assert.equal(decided.rewind, "rewind", "which is the rewind path");
 });
 
-// S5 SLICE 3-4 GATE FIXES
+// GATE FIXES
 
 // (ah) THE MAX SHAPE, MEASURED — what a fully-played world actually weighs, and
 // whether it clears the walls that really exist. There is no size budget any
-// more (round 2: the 24 KB figure was inherited caution and
-// what it bought was tiny settlements), so this case asserts against the two
+// more (the 24 KB figure was inherited caution and what it bought was tiny
+// settlements), so this case asserts against the two
 // REAL walls and nothing else:
 //
 //   · MAX_SNAPSHOT_CHARS — 262,144, mirroring the Engine row cap the server
@@ -11537,11 +11537,12 @@ await withSavePath(async ({ calls, behavior, makeCore }) => {
     "and the ledger holds its full days plus its full run of stubs",
   );
 
-  // …AT THE PLAN'S OWN NUMBERS, PINNED. Every assertion above reads CAPS, so it
+  // …AT THE CHOSEN NUMBERS, PINNED. Every assertion above reads CAPS, so it
   // would go on passing against caps shrunk to anything at all — and they were
-  // shrunk once, to fit a size budget that has since been abolished (round 2), which is what made settlements feel
-  // tiny. Pinned so a size-motivated retune has to be an explicit decision rather than a quiet
-  // one. These are gameplay bounds; the walls below are the size question.
+  // shrunk once, to fit a size budget that has since been abolished, which is what
+  // made settlements feel tiny. Pinned so a size-motivated retune has to be an
+  // explicit decision rather than a quiet one. These are gameplay bounds; the walls
+  // below are the size question.
   assert.deepEqual(
     {
       items: CAPS.items,
@@ -11685,15 +11686,14 @@ await withSavePath(async ({ calls, behavior, makeCore }) => {
 }
 
 // (ai) THE PLAYER BLOCK KEEPS A NEWER BUILD'S KEYS TOO.
-// The envelope has had unknown-key retention since slice 1; the block did not,
+// The envelope has had unknown-key retention from the start; the block did not,
 // and serialize() rebuilds `out` from a fixed key list, so a field a newer build
 // added at the SAME player.v was dropped on read and deleted by the next flush.
 // The block's version gate does not cover it: the gate only fires when `v`
 // moves, and bumping `v` for one additive field costs every older build a
-// defaults boot until re-adoption. ROADMAP §S5 promises both mechanisms for the
-// block by name ("unknown keys preserved rather than dropped so a downgrade does
-// not silently destroy data a newer build wrote"), and plan §Q1 says
-// "unknown-key retention both levels".
+// defaults boot until re-adoption. docs/ROADMAP.md promises both mechanisms for
+// the block by name ("unknown keys preserved rather than dropped so a downgrade
+// does not silently destroy data a newer build wrote").
 {
   const P = loadedPF.player;
   const fromNewer = {
@@ -11898,7 +11898,7 @@ await withSavePath(async ({ calls, behavior, makeCore }) => {
   // AND `consume` IS `peek` THAT ALSO TAKES. It was not: for the one slot that
   // is a list it handed back the LIST WRAPPER while peek handed back an entry,
   // so the two readers of the one human-resolved slot disagreed about what they
-  // were returning. Slice 6's resolution UI is the first live caller and would
+  // were returning. The resolution UI is the first live caller and would
   // have found it the hard way.
   Q.reset();
   Q.put("chat-consume", "setAside", { reason: "displaced", fromV: 1, block: { tag: "first" } });
@@ -12167,7 +12167,7 @@ await withSavePath(async ({ calls, armed, behavior, tick }) => {
   // and leaves its record standing — and past THAT the map carries the overflow
   // rather than the loss.
   //
-  // DELIBERATELY THE SAME TRADE PF.save._cacheBrief MAKES (O-2). Two caches
+  // DELIBERATELY THE SAME TRADE PF.save._cacheBrief MAKES. Two caches
   // written in the same commit chose opposite policies at the same fork: the
   // brief cache refuses to evict an entry that is still the only witness, while
   // this one force-evicted and warned. They are the same shape of thing — a
@@ -12216,7 +12216,7 @@ await withSavePath(async ({ calls, armed, behavior, tick }) => {
 // (al) THE INTERIM WORLD LEAVES A MARK.
 // A chat created before the loading gate boots on a throwaway world. If it
 // flushes there, the block's stamps are all zero — which is also exactly what a
-// pre-S5 save looks like, and the pre-S5 branch adopts WHOLESALE. So a player
+// save from before the player block looks like, and that branch adopts WHOLESALE. So a player
 // who closed the tab before the brief sealed came back to a compiled world that
 // had inherited relationships with people who never existed in it.
 await withSavePath(async ({ tick }) => {
@@ -12287,8 +12287,8 @@ await withSavePath(async ({ tick }) => {
   assert.ok(restored.quests.active.length <= P.CAPS.activeQuests, "the active cap holds after the merge");
 
   // `bought` counts what a NAMED shop's stock has lost, and both the shop and
-  // its stock table are compiled from the brief (plan §2 puts it under the
-  // world-bound banner). Carried across a brief change it depletes a stranger's
+  // its stock table are compiled from the brief (it sits under the world-bound
+  // banner). Carried across a brief change it depletes a stranger's
   // shelves; the code treated it as world-free everywhere.
   const player = P.defaultPlayer();
   player.world = { seed: 5, briefHash: 0, mintStamp: 222 };
@@ -12356,7 +12356,7 @@ await withSavePath(async ({ makeCore }) => {
   assert.equal(typeof P.serialize(p).skills.verbs.constructor, "object", "a verb named `constructor` is a real row");
 
   // THE HEADER'S OWN CLAIM, PINNED. It said every cap was "an EVICTION, never a
-  // refusal"; three of them refuse, and a consumer in slice 6 that believed the
+  // refusal"; three of them refuse, and a consumer that believed the
   // header would read a 0 or a false as success.
   const refusing = makeCore("chat-refusals", 3838);
   for (let i = 0; i < P.CAPS.items; i++) P.grant(refusing, { t: `item${i}`, k: "" }, 1);
@@ -12699,7 +12699,7 @@ await withSavePath(async ({ calls, behavior, tick, makeCore }) => {
   assert.deepEqual(flushing.toasts, [], "…once per chat, not once per flush");
 });
 
-// (ap) §Q2a's OTHER HALF: THE ROW WINS AT ADOPT, AND THE PLAYER IS TOLD.
+// (ap) THE OTHER HALF: THE ROW WINS AT ADOPT, AND THE PLAYER IS TOLD.
 // The rule shipped with the rebuild and without the sentence. Row 6's LADDER
 // toast is null because a rewind CHECK latches it in silence — nothing visibly
 // changed mid-session. At boot the world the metadata just built is replaced
@@ -12768,7 +12768,7 @@ await withSavePath(async ({ behavior, makeCore }) => {
   // reads 20-world alone pins the one module where this has already been found
   // and fixed, and watches nothing: a raw byte is a property of the SOURCE TREE —
   // any editor, patch round-trip or copy-through-a-form can leave one in any file
-  // — and the corruption this slice actually hit landed in 59-economy, outside
+  // — and the corruption actually hit landed in 59-economy, outside
   // the guard's one file. Read in name order so the failure is stable, and every
   // module names itself if it is the one carrying the byte.
   const modules = readdirSync(join(here, "src"))
@@ -12786,7 +12786,7 @@ await withSavePath(async ({ behavior, makeCore }) => {
   }
 }
 
-// THE LOADING GATE (S5 slice 5)
+// THE LOADING GATE
 
 // The raw brief a stubbed #5135 call hands back. Deliberately the model's OWN
 // shape (pre-validate): brief.generate runs the shipped ladder over it, so these
@@ -12826,7 +12826,7 @@ const withGeneration = async (run) => {
 };
 
 // (ar) THE GATE HOLDS PLAY, AND HOLDS IT AT EVERY DOOR.
-// Maintainer ruling #7: a player must never invest in a world that is going to be
+// A player must never invest in a world that is going to be
 // discarded, so a generate-configured chat whose brief is not sealed does not
 // enter play at all. "Does not enter play" has to mean every door at once — the
 // probe, the debounce, the chat-switch capture, the last-detach flush, pagehide,
@@ -12898,7 +12898,7 @@ await withSavePath(async ({ calls, armed, behavior, tick, makeCore }) => {
     assert.equal(core.sim.world.brieved, true, "onto the world the brief describes");
     assert.equal(core.sim.world.interim, undefined, "which is not a throwaway, so the mark is gone");
     assert.equal(loadedPF.save.mode, "routes", "adopt ran on the way out of the gate, not before it");
-    // S3's starting purse rides the same moment (slice 6): a sink with no source
+    // The starting purse rides the same moment: a sink with no source
     // is not a feature, and the seal is the one unambiguous "this world begins".
     assert.equal(P.get(core).pouch.money, loadedPF.economy.STARTING_PURSE, "and the world begins with a purse in it");
     assert.equal(P.grant(core, "apple", 2), 2, "and the mutators answer again");
@@ -13410,7 +13410,7 @@ await withSavePath(async ({ tick, makeCore }) => {
   S.reset();
 }
 
-// …AND THE PACK'S TWIN, WITH ITS THIRD SET (0.13). `_cachePack` copies the rule
+// …AND THE PACK'S TWIN, WITH ITS THIRD SET. `_cachePack` copies the rule
 // above verbatim, and the marker witness rides the same eviction: it answers
 // "this chat was told to expect a pack", which is a question an entry the cache
 // is holding has already closed — and once the METADATA carries that pack too,
@@ -13504,7 +13504,7 @@ await withSavePath(async ({ tick, makeCore }) => {
   }
 
   // ROWS 6/7/8: WHICH STORE IS LATER
-  // The case #5406 was filed for (plan §5): a session that degraded to metadata
+  // The case #5406 was filed for: a session that degraded to metadata
   // writes played on, the row store never saw any of it, and the next boot's
   // "the row wins" threw the whole session away.
   const stale = ladder(row(differs, { writeOrdinal: 40, anchorMatched: false }), { mirrorOrdinal: 57 });
@@ -13581,9 +13581,9 @@ await withSavePath(async ({ tick, makeCore }) => {
 }
 
 // (at2) …DRIVEN: THE DEGRADED SESSION'S PLAY SURVIVES ITS NEXT BOOT.
-// The §5 row this closes, end to end through adopt(): a previous session pinned
+// The ladder row this closes, end to end through adopt(): a previous session pinned
 // to metadata mode wrote its play to the metadata key only, so the route row is
-// an older world. Before #5406 "the route row always wins at adopt" (§Q2a) had no
+// an older world. Before #5406 "the route row always wins at adopt" had no
 // alternative and the session was lost with a toast.
 await withSavePath(async ({ behavior, makeCore }) => {
   const core = makeCore("chat-degraded", 6161);
@@ -13611,7 +13611,7 @@ await withSavePath(async ({ behavior, makeCore }) => {
   assert.equal(loadedPF.save._lastSerialized, null, "…and the next write is forced, so our world goes up over it");
 
   // The SAME row at the reader's own anchor is the opposite verdict: that is a
-  // timeline claim, and §Q2a still hands it the world.
+  // timeline claim, and the adopt rule still hands it the world.
   loadedPF.save.reset();
   const swiped = makeCore("chat-degraded", 6161);
   swiped.sim.day = 30;
@@ -13656,7 +13656,7 @@ await withSavePath(async ({ behavior, makeCore }) => {
   assert.equal(loadedPF.save._putOrdinal, null, "it is per-chat, so the switch clears it");
 });
 
-// THINGS, MONEY, AND A BED (S5 slice 6 — S3 live, P1's field used)
+// THINGS, MONEY, AND A BED
 
 // (au) THE ITEM VOCABULARY IS COMPLETE, AND THE MONEY IS THEME-BEARING.
 // 59-economy asserts completeness at load in the placers' idiom. This drives the
@@ -13690,7 +13690,7 @@ await withSavePath(async ({ behavior, makeCore }) => {
   );
   // `k` PREFIXES ON A TOOL AND NOWHERE ELSE, which is the 0.12 narrowing of a
   // rule that used to be general. It was written when `k` meant "quality" for
-  // every row in the game; slice 2 scoped grading to TOOL_TYPES and slice 3
+  // every row in the game; grading was then scoped to TOOL_TYPES and later work
   // made the other vocabulary real, so a lodging key's `k` is a slug nobody has
   // claimed and prefixing it would read the same way "worms bait" does.
   assert.equal(E.describe(cozy, { t: "rod", k: "crude" }), "crude fishing rod", "a tool's tier reads in front of it");
@@ -13878,8 +13878,8 @@ await withSavePath(async ({ behavior, makeCore }) => {
   assert.equal(sim.zoneId, "inn", "and an honest id this world does not have is still refused");
 }
 
-// (av) THE BERTH: S3'S FIRST MONEY SINK AND P1'S BED, IN ONE TRANSACTION.
-// The plan's chosen vertical (§2, Decisions #2): there is no automatic home, so
+// (av) THE BERTH: THE FIRST MONEY SINK AND THE PLAYER'S BED, IN ONE TRANSACTION.
+// There is no automatic home, so
 // the player-driven path to a bed is renting a room — which is also the first
 // thing money has ever been for. Every effect goes through a shipped mutator, and
 // the interesting half of the contract is the REFUSALS: award() floors at zero
@@ -13974,7 +13974,7 @@ await withSavePath(async ({ behavior, makeCore }) => {
   assert.equal(now.ledger.lines.length, 1, "one ledger line, for the day boundary P5 will summarise");
   assert.ok(now.ledger.lines[0][1].includes(E.money(w, offer.price)), "…naming the price in this world's own money");
   const rel = now.rel[w.startZone];
-  assert.ok(rel && rel[keeper.name], "and the keeper remembers — SETTLEMENT-scoped, per plan §2");
+  assert.ok(rel && rel[keeper.name], "and the keeper remembers — SETTLEMENT-scoped");
   assert.equal(rel[keeper.name].t, 1, "one encounter");
   assert.ok(rel[keeper.name].s, "with the line that says what it was");
   assert.equal(Object.keys(now.rel).length, 1, "exactly one zone holds rel rows: the settlement, not the room");
@@ -14102,7 +14102,7 @@ await withSavePath(async ({ behavior, makeCore }) => {
   loadedPF.save.reset();
 }
 
-// (ax) THE ROW SAYS WHICH WIRE ERA IT IS, OUT OF BAND (S5 slice 8).
+// (ax) THE ROW SAYS WHICH WIRE ERA IT IS, OUT OF BAND.
 // #5102's PUT has always accepted a `schemaVersion` (int 1..1,000,000, default 1)
 // and this package sent none, so every row it has ever written claims era 1
 // whatever is inside it. The column exists so a future build — or a tool reading
@@ -14192,7 +14192,7 @@ await withSavePath(async ({ calls, behavior, makeCore }) => {
     assert.equal(P.currentV(), 2, "with one step in the table this build writes v2");
 
     // A LEGACY ROW: the column says era 1 — the route's default, which is what
-    // every row written before this slice claims — while the block inside says v2.
+    // every row written before the column claims — while the block inside says v2.
     await withSavePath(async ({ behavior, makeCore }) => {
       const core = makeCore("chat-sv-legacy", 8282);
       behavior.get = async () => ({
@@ -14495,7 +14495,7 @@ await withSavePath(async ({ calls, behavior, makeCore }) => {
   );
 }
 
-// AN OWNER HOMED AT THE SETTLEMENT ROOT STANDS AT THEIR OWN STATION (0.11)
+// AN OWNER HOMED AT THE SETTLEMENT ROOT STANDS AT THEIR OWN STATION
 // `home` naming the SETTLEMENT is the ordinary shape and not a corner case: the
 // STOCK_CAST top-up roster carries no `home` of its own — so every quality-floor
 // cast homes its innkeeper at the root (the second playtest's own shape; the
@@ -14721,7 +14721,7 @@ await withSavePath(async ({ calls, behavior, makeCore }) => {
   loadedPF.save.reset();
 }
 
-// §4.3 IS A POST-CONDITION ON THE SEALED CAST, NOT ON THE MODEL'S DRAFT
+// THE HOST RULE IS A POST-CONDITION ON THE SEALED CAST, NOT ON THE MODEL'S DRAFT
 // The host-gathering synthesis ran in the PLACES pass, against `asArray(src.cast)`
 // — the raw model cast, two passes before the cast quality floor tops one up from
 // stock. Every stock roster leads with a `host`, so the one brief that needs the
@@ -14782,7 +14782,7 @@ await withSavePath(async ({ calls, behavior, makeCore }) => {
   assert.equal(offer.zoneId, gatheringId, "at the gathering that used to be missing");
 }
 
-// (az) THE FEATURE REGISTRY: WHERE A NAMED FEATURE ACTUALLY STANDS (0.12 slice 1).
+// (az) THE FEATURE REGISTRY: WHERE A NAMED FEATURE ACTUALLY STANDS.
 // A brief names its features and the compiler paints them, and until now nothing
 // wrote down WHERE. The tiles were the only record, and a tile cannot say which
 // feature it belongs to or what the brief called it. `zone.features[]` is that
@@ -14943,8 +14943,8 @@ await withSavePath(async ({ calls, behavior, makeCore }) => {
     let inside = 0;
     for (let y = 1; y < 23; y++) for (let x = 20; x < 22; x++) if (wilds.ground[y * wilds.w + x] === "water") inside++;
     assert.equal(inside, 40, `the rect holds the stream (${inside} water tiles, the ford's four laid over it)`);
-    // AND THE FOUR LAID OVER IT ARE THE BRIDGE (0.12 slice 3b). The ford was
-    // hand-laid `path` and the ruling migrated it: a road carried over water is
+    // AND THE FOUR LAID OVER IT ARE THE BRIDGE. The ford was
+    // hand-laid `path` and the bridge migrated it: a road carried over water is
     // one picture now, whether the road is a compiled pool's carriageway or a
     // crossing the brief asked for by name. Non-solid as it always was — the
     // count above is what proves the ford did not become water, and this is what
@@ -15028,7 +15028,7 @@ await withSavePath(async ({ calls, behavior, makeCore }) => {
     // laid, and no neighbour of it is water. A rect-only test would call this
     // fishing; the two-sided test calls it a road.
     //
-    // RE-BASELINED, 0.12 slice 3b: that tile read "path" until the bridge ruling
+    // RE-BASELINED: that tile read "path" until the bridge
     // migrated the hand-laid ford onto the new tile (one visual system for every
     // road that crosses water). The ASSERTION is unchanged and is still the one
     // worth making — the tile inside the rect is not water — only the word for
@@ -15044,7 +15044,7 @@ await withSavePath(async ({ calls, behavior, makeCore }) => {
     assert.equal(sim.nearFeature?.id, "legacy:stream", "…while the bank two tiles north of it is");
   }
 
-  // THE QUEST BOARD IS A FIXTURE, NOT A FEATURE (0.13 §2.1)
+  // THE QUEST BOARD IS A FIXTURE, NOT A FEATURE
   // Every settlement gets one, in the compiled path and the legacy layout alike,
   // and it gets one WHETHER OR NOT there is any work to post: the board is the
   // surface a packless world says "no work posted here" on, and the surface a
@@ -15097,7 +15097,7 @@ await withSavePath(async ({ calls, behavior, makeCore }) => {
     };
 
     let swept = 0;
-    // THREE SEEDS, not one. Slice 3 swept every theme, rank, prosperity, surround
+    // THREE SEEDS, not one. An earlier sweep covered every theme, rank, prosperity, surround
     // and both anchor shapes on seed 31 alone — which is 120 worlds that all made
     // the SAME roll of every placement the ladder walks past. The seed is the one
     // axis the fixture's guarantees (one board, on ground, dry, reachable) are
@@ -15159,7 +15159,7 @@ await withSavePath(async ({ calls, behavior, makeCore }) => {
                   [1, 1],
                   `${where}: the rect is the single tile nearBoard is allowed to assume`,
                 );
-                // THE NAMED GUARANTEE (plan §0): no water in a board rect.
+                // THE NAMED GUARANTEE: no water in a board rect.
                 for (let y = rect.y; y < rect.y + rect.h; y++)
                   for (let x = rect.x; x < rect.x + rect.w; x++)
                     assert.notEqual(z.ground[y * z.w + x], "water", `${where}: no water tile in a board rect`);
@@ -15247,7 +15247,7 @@ await withSavePath(async ({ calls, behavior, makeCore }) => {
     assert.notEqual(named("sci-fi-colony"), "notice-board", "…a name, not the tag");
   }
 
-  // nearBoard: THE FOURTH PROXIMITY READ (0.13 §2.1)
+  // nearBoard: THE FOURTH PROXIMITY READ
   // The rect alone, with no water term — which is safe here for the reason it is
   // NOT safe for nearFeature: a board rect is a single tile and IS the fixture,
   // while a feature rect is a placer's extent with margin around it.
@@ -15290,12 +15290,12 @@ await withSavePath(async ({ calls, behavior, makeCore }) => {
     assert.equal(sim.nearBoard, null, "…and walking again does");
   }
 
-  // THE ROAD MAY CROSS THE WATER NOW (0.12 slice 3b, the bridge ruling)
-  // Slice-1's verify found that a wilds `water-feature` can never place: the
+  // THE ROAD MAY CROSS THE WATER NOW (the bridge)
+  // A wilds `water-feature` could never place: the
   // anchor scan offers rows 8..11 and nothing else, an 8x5 rect starting on any
   // of them reaches the road band at y12..13, and the scan refuses every rect
   // that touches the road. A brief that asked for a pool in the wood therefore
-  // got silence, on every seed. The ruling is that the road wins
+  // got silence, on every seed. The rule is that the road wins
   // the tiles it is already standing on and the water takes the rest: road ∩
   // pool becomes BRIDGE — walkable, drawn over the water — and the placement is
   // permitted.
@@ -15311,7 +15311,7 @@ await withSavePath(async ({ calls, behavior, makeCore }) => {
     const zone = w.zones[`z${sealed.places.findIndex((place) => place.kind === "wilds") + 2}`];
     const bare = world.build(313, "cozy-village", control).zones[zone.id];
     const row = zone.features.find((feature) => feature.tag === "water-feature");
-    assert.ok(row, "the wilds pool PLACES — before the ruling it never did, on any seed");
+    assert.ok(row, "the wilds pool PLACES — before the bridge it never did, on any seed");
     assert.equal(sealed._ids.features[row.id], "The Pool", "…through the normal path, under its own brief ordinal");
     // NO NEW ROW CLASS. The bridge is placement TREATMENT of a water feature and
     // not a feature of its own, so the register reads exactly as it would have if
@@ -15345,7 +15345,7 @@ await withSavePath(async ({ calls, behavior, makeCore }) => {
     // square ended up as. A pond that lost tiles instead of decking them would
     // show here as a total under 24, which is the millpond instrument's trick.
     assert.equal(water + planked, 24, `the pool is whole (${water} water + ${planked} bridge)`);
-    assert.ok(planked > 0, "and the ruling's whole case is in it: part of the pool IS the road");
+    assert.ok(planked > 0, "and the bridge's whole case is in it: part of the pool IS the road");
     // NOTHING SOLID IS LEFT STANDING IN THE CARRIAGEWAY. Tested over the whole
     // rect rather than over the water alone, because the pool paints an OBJECT
     // too — its companion WELL, which is solid and has no bridge story at all.
@@ -15393,7 +15393,7 @@ await withSavePath(async ({ calls, behavior, makeCore }) => {
     };
     assert.ok(reachable(zone, { x: 2, y: 12 }, { x: 24, y: 12 }), "the road still crosses the wood, pool and all");
 
-    // FISHING FROM THE BRIDGE, which the ruling gets for nothing: the shipped
+    // FISHING FROM THE BRIDGE, which the bridge gets for nothing: the shipped
     // two-sided test asks whether a NEIGHBOUR is water inside a rect and has no
     // opinion about what the player is standing on. A plank over the pool is a
     // jetty by construction.
@@ -15424,7 +15424,7 @@ await withSavePath(async ({ calls, behavior, makeCore }) => {
     }
   }
 
-  // A POOL THAT ALREADY FITTED DOES NOT MOVE (0.12 slice 3b)
+  // A POOL THAT ALREADY FITTED DOES NOT MOVE
   // The relaxation is a SECOND pass, and this is what that buys: the strict scan
   // runs first and unchanged, so a wood whose road hangs off the other edge —
   // the west-hung wilds, where the approach runs x16..34 — still finds the dry
@@ -15449,7 +15449,7 @@ await withSavePath(async ({ calls, behavior, makeCore }) => {
     assert.equal(water, 24, "…whole, on dry ground, the way the strict scan already placed it");
     assert.equal(planked, 0, "…and with no plank in it, because no road was ever in the way");
     // AND AT THE SAME ANCHOR, which is the property this case is NAMED after and
-    // was the one thing it did not check (verify-3c F1). Counting water and
+    // was the one thing it did not check. Counting water and
     // planks says the pool is whole and dry — and a MOVED pool says exactly that
     // too: written as a widened first pass instead of a second one, this pool
     // relocates to (9,11) and still lands 24 water tiles with no plank in them,
@@ -15457,9 +15457,9 @@ await withSavePath(async ({ calls, behavior, makeCore }) => {
     assert.deepEqual(row.rect, { x: 6, y: 10, w: 8, h: 5 }, "…on the anchor the strict scan has always given it");
   }
 
-  // …AND WHAT DOES MOVE IS DECLARED (0.12 slice 3b)
-  // A confined sub-class of the ruling's own movement, recorded rather than left
-  // to be discovered (verify-3c F2). Anchors come off a cursor SHARED by every
+  // …AND WHAT DOES MOVE IS DECLARED
+  // A confined sub-class of the bridge's own movement, recorded rather than left
+  // to be discovered. Anchors come off a cursor SHARED by every
   // feature in a place's list, so a water feature that spends extra attempts
   // before it settles hands the next feature a different cursor — and the
   // features that move are the ones declared AFTER a pool, in a wood that now
@@ -15479,7 +15479,7 @@ await withSavePath(async ({ calls, behavior, makeCore }) => {
     const rect = (w, tag) => w.zones[zoneId].features.find((row) => row.tag === tag)?.rect;
     const withPool = world.build(313, "cozy-village", sealed);
     const without = world.build(313, "cozy-village", control);
-    assert.ok(rect(withPool, "water-feature"), "the pool declared FIRST places, as the ruling intends");
+    assert.ok(rect(withPool, "water-feature"), "the pool declared FIRST places, as the bridge intends");
     assert.deepEqual(
       rect(without, "landmark-stone"),
       { x: 26, y: 8, w: 3, h: 3 },
@@ -15497,7 +15497,7 @@ await withSavePath(async ({ calls, behavior, makeCore }) => {
     );
   }
 
-  // DETERMINISM ACROSS PROCESSES, BRIDGE AND ALL (0.12 slice 3b)
+  // DETERMINISM ACROSS PROCESSES, BRIDGE AND ALL
   // The registry lane above proves two builds inside ONE process agree. That is
   // the weaker half: the bridge substitution reads the ground a previous pass
   // painted, so it is the first placement decision in the compiler that depends
@@ -15576,7 +15576,7 @@ await withSavePath(async ({ calls, behavior, makeCore }) => {
 }
 
 // THE LEGACY NAME BOOK AND THE DEFAULT BRIEF ARE ONE VOCABULARY
-// slice-1 verify F2. 20-world's ZONE_NAMES and 18-brief's DEFAULT_BRIEFS write
+// 20-world's ZONE_NAMES and 18-brief's DEFAULT_BRIEFS write
 // the same five strings per theme, and until now a COMMENT was the only thing
 // holding them together — two tables in two files, edited months apart. Driven
 // from both ends: the shipped tables really do agree where a player can see it,
@@ -15654,7 +15654,7 @@ await withSavePath(async ({ calls, behavior, makeCore }) => {
   // AND THE SAME DUPLICATION ONE TABLE ALONG: THE FOUR RESIDENTS' ROLES
   // buildLegacy hardcoded "innkeeper", "farmer", "village guard" and "forager"
   // theme-blind, right beside a ZONE_NAMES that has been themed since 0.4.0. It
-  // was invisible while a role was only ever a token's label; slice 3's no-rod
+  // was invisible while a role was only ever a token's label; the no-rod
   // refusal made it player-facing, because that sentence interpolates npc.role —
   // so a legacy sci-fi colony was telling the player "You need an angling rig —
   // the innkeeper stocks one", in a world with no inn anywhere in it.
@@ -15803,7 +15803,7 @@ await withSavePath(async ({ calls, behavior, makeCore }) => {
   }
 }
 
-// S4 ACTIVATION: THE LADDER, THE RESOLVERS, THE TUNING TABLE (0.12 s2)
+// SKILLS AND TOOLS: THE LADDER, THE RESOLVERS, THE TUNING TABLE
 // Constants and pure reads, so the cases are constants and pure reads too: no
 // world, no save path, no clock. What they pin is the ground the fishing verb
 // gets built on — that a saved string can never leave the range its resolver
@@ -15997,7 +15997,7 @@ await withSavePath(async ({ calls, behavior, makeCore }) => {
     "…and a rung added to the ladder fails it from the other side",
   );
 
-  // (e) THE CATCH TABLES AND THE WORDS FOR WHAT THEY YIELD (0.12 slice 3). Same
+  // (e) THE CATCH TABLES AND THE WORDS FOR WHAT THEY YIELD. Same
   // idiom, and one of these needs two rewrites at once — a theme's bait lives in
   // two tables, so killing it takes both.
   const bootAll = (edits) => {
@@ -16077,7 +16077,7 @@ await withSavePath(async ({ calls, behavior, makeCore }) => {
   // THE MIX PAIRS AGAINST THE RARITIES BOTH WAYS. A rarity with no row stamps
   // `undefined` onto every entry of that tier — a whole tier that quietly stops
   // reading the sky — and a row keyed on a rarity nothing has never applies.
-  // Still worth every line with only storm left in the rows (0.14 slice 2b): the
+  // Still worth every line with only storm left in the rows: the
   // rows ARE the retune surface, and an empty one is the shape that stops
   // reading the sky without saying so.
   assert.throws(
@@ -16124,7 +16124,7 @@ await withSavePath(async ({ calls, behavior, makeCore }) => {
   );
 }
 
-// SLICE 3: WHAT THE WATER GIVES UP, AND WHAT IT IS CALLED
+// WHAT THE WATER GIVES UP, AND WHAT IT IS CALLED
 // The tables and the vocabulary, driven through the READERS — which is the half
 // a load assertion cannot make. A table that satisfies every completeness check
 // and still renders a carp as "catch-common" passes the boot block and fails
@@ -16163,8 +16163,8 @@ await withSavePath(async ({ calls, behavior, makeCore }) => {
     "a save naming a theme this build dropped still fishes, in the fallback theme's water",
   );
 
-  // SCI-FI FISHES FOR REAL FISH (M6 RULED)
-  // The ruling is content, so it is pinned as content: the colony's tables carry
+  // SCI-FI FISHES FOR REAL FISH
+  // The rule is content, so it is pinned as content: the colony's tables carry
   // fish the valley's tables carry too, flavored variants of its own, AND yields
   // that are not fish at all. All three, or the theme is a re-skin.
   {
@@ -16265,7 +16265,7 @@ await withSavePath(async ({ calls, behavior, makeCore }) => {
 }
 
 // THE KEEPER SELLS TWO THINGS, AND RESOLVES THE SAME WAY FOR BOTH
-// M8's amendment: no rod is ever free, and the person who lets the room is the
+// No rod is ever free, and the person who lets the room is the
 // person who sells the rod. Their resolution — reach first, then the room — is
 // now ONE helper both offers call, because a second copy of that line is a build
 // where the innkeeper lets you a room from across the counter and refuses to
@@ -16550,7 +16550,7 @@ await withSavePath(async ({ calls, behavior, makeCore }) => {
   }
 }
 
-// THE FISHING VERB (0.12 slice 3's headline)
+// THE FISHING VERB
 // A cast is one window of clock, spent atomically: advance, roll, grant, award,
 // accumulate. What the cases below pin is the part a playtest cannot see — that
 // the roll is a function of RESOLVED state and nothing else, that bait is read
@@ -16758,7 +16758,7 @@ await withSavePath(async ({ calls, behavior, makeCore }) => {
     }
 
     // A SESSION THAT CROSSES MIDNIGHT FILES EACH DAY UNDER ITS OWN DAY
-    // The ruled scenario made literal: the 00:30 sleeper flushes
+    // The intended scenario made literal: the 00:30 sleeper flushes
     // LAST NIGHT's catch. That only works if the pre-midnight half of the session
     // was filed under the day it happened — the CAST and the FISH BOTH, which is
     // the half a "one line per day" count cannot see. The crossing window belongs
@@ -17011,7 +17011,7 @@ await withSavePath(async ({ calls, behavior, makeCore }) => {
     }
 
     // NO ROD: THE REFUSAL THAT POINTS AT A VENDOR
-    // M8's amendment made this reachable on purpose. The button stays visible for
+    // This is reachable on purpose. The button stays visible for
     // a rodless player standing at water, and pressing it says who sells one —
     // which is what turns an invisible mechanic into a discoverable one.
     {
@@ -17096,7 +17096,7 @@ await withSavePath(async ({ calls, behavior, makeCore }) => {
   }
 }
 
-// THE WRAP-UP FLUSH (0.12 slice 4)
+// THE WRAP-UP FLUSH
 // Two fields and one burn. `intro.ledgerOwed` is durable and says which days a
 // sleep has finished; `player.flushedDay` is durable and says which of them have
 // been told; the tell itself is composed fresh every time and stored nowhere. The
@@ -17183,7 +17183,7 @@ await withSavePath(async ({ calls, behavior, makeCore }) => {
       assert.equal(loadedPF.player.get(at.core).ledger.notices[0][2], 1, "the flag is on the live block, not a copy");
 
       // A SECOND BURN AT THE SAME DAY IS A NO-OP THAT STILL PASSES. Two senders
-      // can compose the same wrap-up and both be accepted (§5), so the second
+      // can compose the same wrap-up and both be accepted, so the second
       // burn has to be harmless rather than refused — `max` is what makes it so.
       assert.equal(P.flush(at.core, 5, at.player.ledger.notices), true, "an equal throughDay is accepted");
       assert.equal(at.player.flushedDay, 5, "…and changes nothing");
@@ -17202,7 +17202,7 @@ await withSavePath(async ({ calls, behavior, makeCore }) => {
 
       // …AND THE SAME FLOOR WITH A GATE THAT OUTLIVED ITS MARKER. The partial
       // restore is what produces it: the player block rehydrates OUTSIDE the
-      // envelope's `v` gate (60-save §"the player block, rehydrated"), so a row
+      // envelope's `v` gate (60-save, "The player block, rehydrated"), so a row
       // whose envelope this build cannot read — and equally a NEWER build's row
       // that moved `intro.ledgerOwed` out from under a `v` we still accept —
       // comes back carrying the gate the player earned and a marker that owes
@@ -17452,7 +17452,7 @@ await withSavePath(async ({ calls, behavior, makeCore }) => {
       assert.equal(at.sim.composePrefix(null), at.sim.header(), "and the next turn has nothing left to say");
     }
 
-    // M10: NOTHING ELSE IN A TURN KNOWS FISHING HAPPENED
+    // NOTHING ELSE IN A TURN KNOWS FISHING HAPPENED
     // The verb narrates nothing and takes no receipt turn. Its lines reach the GM
     // through the wrap-up or not at all, so a prefix composed before the sleep
     // that makes them owed carries no fishing word anywhere in it.
@@ -17469,7 +17469,7 @@ await withSavePath(async ({ calls, behavior, makeCore }) => {
       );
     }
 
-    // AND M10 EXTENDS TO THE QUEST FAMILY (0.13 §2.5)
+    // AND THAT EXTENDS TO THE QUEST FAMILY
     // Same claim, same shape, one release later: the board narrates nothing and
     // takes no receipt turn either. A quest word reaches the GM through the
     // wrap-up or not at all — which is what makes "the GM can neither mint a
@@ -17622,7 +17622,7 @@ await withSavePath(async ({ calls, behavior, makeCore }) => {
     }
 
     // THE COMPACTION RE-TELL: A TOLD DAY THAT BECAME A STUB
-    // A lost burn (§5) leaves the tell in history and the gate where it was, so
+    // A lost burn leaves the tell in history and the gate where it was, so
     // the next compose says it again — and by then the buffer may have compacted
     // the very days it is re-telling. The re-tell renders the STUB, which is
     // bounded and content-preserving rather than a hole.
@@ -17653,8 +17653,8 @@ await withSavePath(async ({ calls, behavior, makeCore }) => {
 
     // TWO SENDERS, ONE WRAP-UP: BOTH ACCEPTED, THE SECOND BURN A NO-OP
     // Travel composes and awaits; Talk slips into the window and composes the
-    // same tell; the host accepts both, so the GM hears it twice in one history
-    // (§5, accepted). What must NOT happen is the second burn doing anything.
+    // same tell; the host accepts both, so the GM hears it twice in one history,
+    // which is accepted. What must NOT happen is the second burn doing anything.
     {
       const at = staged({ gate: 1, owed: 4, day: 6, lines: [[3, "The day they both told."]] });
       const travel = at.sim.composePrefix(null);
@@ -17683,10 +17683,10 @@ await withSavePath(async ({ calls, behavior, makeCore }) => {
   }
 }
 
-// SLEEP, AND WHAT IT LEAVES BEHIND (0.12 slice 4)
+// SLEEP, AND WHAT IT LEAVES BEHIND
 // The verb sends nothing. It moves the clock and writes one number — the last day
 // that has fully elapsed — and the next turn the player sends for their own
-// reasons carries the wrap-up. The ruled staging variant is the simple one: ANY
+// reasons carries the wrap-up. The chosen staging variant is the simple one: ANY
 // completed sleep owes EVERY elapsed day, read after the advance, with no
 // crossing detection and no captured day-before.
 {
@@ -17731,16 +17731,16 @@ await withSavePath(async ({ calls, behavior, makeCore }) => {
       assert.ok(at.dirty() >= 1, "and flags the save, because a marker nobody wrote down is no marker");
     }
 
-    // THE RULED CASE: A SLEEP THAT CROSSES NOTHING STILL STAGES
+    // THE DEFINING CASE: A SLEEP THAT CROSSES NOTHING STILL STAGES
     // 00:30, four hours after a session ran through midnight. The clock does not
     // move a day and the sleep does not cross one, and yesterday is still over —
-    // which is the whole of why the ruling is `day - 1` and not a crossing test.
+    // which is the whole of why the rule is `day - 1` and not a crossing test.
     {
       const at = sleeper({ day: 6, clockMin: 30 });
       assert.equal(E.sleep(at.core, "dawn").ok, true, "a half-hour lie-down is a completed sleep");
       assert.equal(at.sim.day, 6, "the day did not move");
       assert.equal(at.sim.clockMin, loadedPF.DAYPART_STARTS.dawn, "…the clock did");
-      assert.equal(owedOf(at.sim), 5, "and day 5 is owed — the ruled variant, with no crossing to detect");
+      assert.equal(owedOf(at.sim), 5, "and day 5 is owed — the chosen variant, with no crossing to detect");
     }
 
     // THE MARKER ONLY EVER CLIMBS
@@ -17758,7 +17758,7 @@ await withSavePath(async ({ calls, behavior, makeCore }) => {
 
     // WAIT NEVER STAGES, WHICH IS THE OTHER HALF OF THE RULE
     // A rest in the open is not a wrap-up. The homeless player is an accepted
-    // never-flush class (§5), and this is the line that makes it true.
+    // never-flush class, and this is the line that makes it true.
     {
       const at = sleeper({ day: 4, clockMin: 21 * 60, home: null, zone: "village" });
       assert.equal(at.sim.waitUntil("dawn"), true, "the bedless player can still wait the night out");
@@ -17818,12 +17818,12 @@ await withSavePath(async ({ calls, behavior, makeCore }) => {
     }
 
     // THE ARC'S HEADLINE, END TO END
-    // The ruled scenario, played out: fish through midnight, walk
+    // The intended scenario, played out: fish through midnight, walk
     // back to the room, bed down at 00:30, and the NEXT accepted turn tells the
     // GM about the night before — INCLUDING the fish landed in the window that
     // crossed. Every part of that is a separate mechanism (the per-day session
     // split, the `day - 1` staging, the compose window, the burn), and this is
-    // the only case that asks whether they add up to the sentence the ruling
+    // the only case that asks whether they add up to the sentence the design
     // promised.
     {
       const at = sleeper({ day: 5, clockMin: 23 * 60 + 45, home: "inn", zone: "village" });
@@ -17875,7 +17875,7 @@ await withSavePath(async ({ calls, behavior, makeCore }) => {
   }
 }
 
-// THE TRAVEL SENDER CAPTURES ITS OWN TURN (0.12 slice 4)
+// THE TRAVEL SENDER CAPTURES ITS OWN TURN
 // The burn hangs off an await, and there are two wrong ways to reach it that
 // both look right. Re-reading `sim._pendingIntro` after the send finds the null
 // `commitIntro` just wrote and burns NOTHING — for the rest of the save, so the
@@ -18369,7 +18369,7 @@ class FakeNode {
     this.children = nodes;
   }
   remove() {}
-  // THE NAMED SHIM EXTENSION (plan §6)
+  // THE NAMED SHIM EXTENSION
   // Three additions, all of them for ONE guard: `_hostOwnsKeyboard`
   // (90-element), which is what stands between the `C` hotkey and a player
   // typing into the host's message box. Without them the sheet's guard lanes
@@ -18467,7 +18467,7 @@ const fire = (node, type) => Promise.all((node.listeners[type] ?? []).map((fn) =
     hud.toast("There is no room to be had here.");
     // The whole surface, minus the journal's tab strip BY NODE IDENTITY. The
     // active tab marks itself with the same style property every dimmable control
-    // in this file uses (0.13 §2.4), and it does so from the constructor — inside
+    // in this file uses, and it does so from the constructor — inside
     // a panel that is not open. Subtracting those two named nodes rather than
     // narrowing the walk keeps the rest of the canary: any OTHER node that lights
     // up here still fails this line.
@@ -18592,17 +18592,17 @@ const fire = (node, type) => Promise.all((node.listeners[type] ?? []).map((fn) =
 }
 
 // THE ACTION STACK'S CENSUS, COUNTED RATHER THAN ASSUMED
-// §2.3's honest recount. The old "these are mutually rare" premise is STRUCK:
+// An honest recount. The old "these are mutually rare" premise is STRUCK:
 // Talk is up for the whole of walk mode, keepers wander with no zone
 // restriction, and an inn beside a pond puts Talk, Wait, Keyboard, Travel, Fish,
-// Berth and Buy-Rod on screen at once by construction. Seven for 0.12 slice 3;
-// slice 4 added Sleep for eight, and 0.13's Board makes it NINE — which is
+// Berth and Buy-Rod on screen at once by construction. That was seven; Sleep
+// made eight, and the Board makes it NINE — which is
 // exactly why this is pinned: adding a button means recounting here,
 // deliberately, and the recount is what the last change to this stack actually
 // failed on. It failed on this line again when the Board arrived, which is the
 // case doing its job rather than the case being in the way.
 //
-// THERE IS NO BUTTON BUDGET (plan §2.1, recorded): nine is a COUNT and not a
+// THERE IS NO BUTTON BUDGET: nine is a COUNT and not a
 // ceiling, and how dense nine reads in the thumb zone is a playtest question
 // still open. What this case guarantees is that the number is
 // known and deliberate.
@@ -18811,13 +18811,13 @@ const fire = (node, type) => Promise.all((node.listeners[type] ?? []).map((fn) =
     assert.ok(!census().includes("Sleep"), "a room that is not yours has no bed in it for you");
     assert.equal(hud.sleepMenu.style.display, "none", "…and the menu it left open is closed");
 
-    // (9) SLICE 5's PHASE: the two panels arrive and the STACK DOES NOT MOVE.
+    // (9) THE PANELS: the two panels arrive and the STACK DOES NOT MOVE.
     // Their openers are topbar chips beside the loc/clock/purse, not buttons in
     // the action column — the column is the thumb zone and it stays the verbs'.
     // The stack census above is the assertion that this is true; these are the
     // assertions that say WHERE they went instead.
     //
-    // AND THE RETRY CHIP RIDES THE SAME DISCIPLINE (0.16 §2.10c). It is the third
+    // AND THE RETRY CHIP RIDES THE SAME DISCIPLINE. It is the third
     // `_chip` in the bar and it arrived wearing a twenty-character SENTENCE in
     // button chrome — a whole extra chip's worth of a row that has no width
     // machinery at all — so it is asserted here beside the two openers rather
@@ -18826,7 +18826,7 @@ const fire = (node, type) => Promise.all((node.listeners[type] ?? []).map((fn) =
     for (const [name, chip] of Object.entries(openers)) {
       assert.ok(!hud.actions.children.includes(chip), `the ${name} opener is not in the action stack`);
       assert.ok(hud.topbar.children.includes(chip), `…it is a chip in the topbar`);
-      // GLYPH-WIDTH DISCIPLINE (plan §2.8). The topbar has no width machinery —
+      // GLYPH-WIDTH DISCIPLINE. The topbar has no width machinery —
       // centred flex, nowrap chips, unbounded location prose, no overflow
       // handling — so an opener that grew a word would be the thing that finally
       // wrapped it, and the location toast is pinned 42px under a SINGLE row.
@@ -18861,7 +18861,7 @@ const fire = (node, type) => Promise.all((node.listeners[type] ?? []).map((fn) =
   }
 }
 
-// THE BOARD MENU (0.13 slice 3)
+// THE BOARD MENU
 // The two-section list, over the real Hud on the DOM shim. Everything about WHAT
 // is offered is 61-pack's and pinned above; what this case is about is the
 // surface: which sections render, in what order, what a press does to both of
@@ -18879,8 +18879,8 @@ const fire = (node, type) => Promise.all((node.listeners[type] ?? []).map((fn) =
     const w = world.build(7, "cozy-village", null);
     const sim = new loadedPF.Sim(w);
     // A HOST THAT COUNTS WHAT IT IS ASKED TO SEND. Reading a board, taking work
-    // and handing it in are all offline by design (ROADMAP Ruling 1's whole
-    // point: a way to play without spending calls), and a surface that quietly
+    // and handing it in are all offline by design (the board's whole point: a way
+    // to play without spending calls), and a surface that quietly
     // started sending would be the one regression nobody would see in a diff.
     let sent = 0;
     const core = {
@@ -18963,7 +18963,7 @@ const fire = (node, type) => Promise.all((node.listeners[type] ?? []).map((fn) =
     const row = active()[0];
     assert.equal(row.id, pack.instanceId(sim.day, taken.id), "…under the deterministic instance id");
     assert.equal(row.g, `${w.startZone}|${taken.giver}`, "…keyed to the giver at the settlement root");
-    // THE REWARD IS COPIED IN AT ACCEPT (§2.6): an accepted deal is honored
+    // THE REWARD IS COPIED IN AT ACCEPT: an accepted deal is honored
     // across a retune, so the row carries the number rather than pointing at it.
     assert.deepEqual(row.r, pack.rewardFor(taken.verb, taken.n), "…carrying the reward TUNING derived");
     assert.equal(row.r.xp, 0, "…and NO skill experience, which is structural and not a zero somebody typed");
@@ -19007,11 +19007,11 @@ const fire = (node, type) => Promise.all((node.listeners[type] ?? []).map((fn) =
       "…and an unfinished row is not even a press target: it is a line, not a control",
     );
     // Finished through the SHIPPED mutator rather than by writing the field: the
-    // verb-site hooks are slice 4's, and this case is about the board.
+    // verb-site hooks have their own cases, and this case is about the board.
     P.quest(core, "progress", { id: row.id, by: row.n });
 
     // THE TAKEN COPY IS ORDER-AGNOSTIC, BECAUSE THE ORDER MOVES
-    // Slice 3's verify found this one as a player-reachable copy bug: the same
+    // This was a player-reachable copy bug: the same
     // press that finishes a job lifts the jobs section ABOVE the offers, and the
     // dimmed receipt row was still telling the player to look below it. Both
     // halves of the copy — the row and the refusal it toasts — have to be true
@@ -19057,9 +19057,10 @@ const fire = (node, type) => Promise.all((node.listeners[type] ?? []).map((fn) =
       1,
       "…the completion counter is keyed by TEMPLATE, in the world-free board map",
     );
-    // THREE ENCOUNTERS' WEIGHT, AND THE RUNG THAT WEIGHT EARNS (0.15, plan §13).
+    // THREE ENCOUNTERS' WEIGHT, AND THE RUNG THAT WEIGHT EARNS.
     // Until this release the pin here read "+1, and d stays 0 — the ladder is
-    // P2's to move." P2 moved it: a finished job bumps the giver by THREE, which
+    // the relationship ledger's to move." The ledger moved it: a finished job bumps
+    // the giver by THREE, which
     // crosses the acquainted line from a standing start, so both halves of the
     // old pin flip together and they still tell the honest patch from a cheat —
     // a `{d:1}` in settle() would land d 1 with t at +1, and a lone `{t:1}`
@@ -19097,7 +19098,7 @@ const fire = (node, type) => Promise.all((node.listeners[type] ?? []).map((fn) =
       tookOn,
       "…while the accept's own line stayed at the day the work was taken on",
     );
-    // THE REWARD RULING, PINNED WHERE IT CAN ACTUALLY BREAK
+    // THE REWARD RULE, PINNED WHERE IT CAN ACTUALLY BREAK
     // A quest's TASK may raise a skill — catching fish levels fishing, through
     // fish()'s own award — but the REWARD never does. So a full accept → satisfy
     // → hand-in cycle must move the skills block by exactly nothing, and must not
@@ -19112,8 +19113,8 @@ const fire = (node, type) => Promise.all((node.listeners[type] ?? []).map((fn) =
 
     // WHAT THE HAND-IN HANDS BACK IS THE ROW THAT IS NO LONGER THERE
     // The press flow captures the reward, the giver and the template BEFORE
-    // `quest("complete")` splices the row (§2.1 step 3), and slice 3's verify
-    // found that ordering unasserted: the code stays green if the capture moves
+    // `quest("complete")` splices the row, and that ordering was once
+    // unasserted: the code stays green if the capture moves
     // AFTER the splice, because `row` is an object reference and its fields
     // outlive its place in the list. What cannot survive is going LOOKING for the
     // row again — so the pin is on the consequence rather than on the line order.
@@ -19145,12 +19146,12 @@ const fire = (node, type) => Promise.all((node.listeners[type] ?? []).map((fn) =
     }
 
     // ONE COMPLETION PER TEMPLATE PER DAY
-    // The board posts a DAY'S work, so filling it fills it. Slice 3 left
+    // The board posts a DAY'S work, so filling it fills it. An earlier build left
     // accept → complete → re-accept legal on the same day (the completed
     // instance leaves `active`, so the dup check misses it and the same
     // deterministic id re-mints), which is harmless for a catch — the work
     // genuinely repeats — and a walk-in-circles coin loop for the visit verb the
-    // next slice hooks, which completes on ENTRY. So the rule is uniform and it
+    // hooks, which completes on ENTRY. So the rule is uniform and it
     // is answered at the offer layer, where every refusal on this board is
     // answered: the row the player just filled renders dimmed and says so.
     {
@@ -19611,7 +19612,7 @@ const fire = (node, type) => Promise.all((node.listeners[type] ?? []).map((fn) =
       "You ran a job for me.",
       "…and a row with no template behind it still remembers that something was done",
     );
-    // THE CLASS THE SETTLE BUMPS AT (0.15's ruling), pinned by the one thing that
+    // THE CLASS THE SETTLE BUMPS AT, pinned by the one thing that
     // tells the two classes apart. The weight alone cannot: a `{ t: 3 }` somebody
     // forgot to class lands the same (t + 3, d = 1) pair from a standing start,
     // because CASUAL is allowed to reach acquainted too. What casual can never do
@@ -19647,7 +19648,7 @@ const fire = (node, type) => Promise.all((node.listeners[type] ?? []).map((fn) =
   }
 }
 
-// THE PACKLESS WORLD'S BOARD SAYS SO (Q9)
+// THE PACKLESS WORLD'S BOARD SAYS SO
 // A chat sealed before this release, or one whose owner declined the second
 // call, has a brief and no pack. The default pack's four givers are the stock
 // residents and a GENERATED cast contains none of them, so the fallback folds to
@@ -19725,7 +19726,7 @@ const fire = (node, type) => Promise.all((node.listeners[type] ?? []).map((fn) =
 }
 
 // THE REFUSAL MAP IS COMPLETE, AND ONE OF ITS VALUES IS THE BOARD'S OWN
-// Slice 3 filed `unknown-id` with the surfaces the board cannot reach. The board
+// `unknown-id` was once filed with the surfaces the board cannot reach. The board
 // reaches it whenever a row leaves quests.active while the menu is standing open
 // — a mint severance parking it, the repair pass dropping a dangling row, a
 // rebuild landing between the draw and the press — and the generic fall-through
@@ -19783,7 +19784,7 @@ const fire = (node, type) => Promise.all((node.listeners[type] ?? []).map((fn) =
       !hud.boardMenu.children.some((node) => String(node.textContent).includes("hand it in")),
       "…and the row it was drawing is gone from the list",
     );
-    // THE LAST VALUE IN THE ENUMERATION, whose surface is the NEXT slice's: the
+    // THE LAST VALUE IN THE ENUMERATION, whose surface is the quest tab's: the
     // mutator has refused unknown ids since 0.11, and the sentence ships with the
     // rest of the map rather than trailing the tab that will press it. Read
     // straight off the map, because there is no abandon affordance to drive here
@@ -19891,8 +19892,8 @@ const fire = (node, type) => Promise.all((node.listeners[type] ?? []).map((fn) =
   }
 }
 
-// THE VERB SITES (0.13 slice 4)
-// Progress is EVENT-DRIVEN at the verbs (plan §2.3) and never a sweep, never a
+// THE VERB SITES
+// Progress is EVENT-DRIVEN at the verbs and never a sweep, never a
 // pouch read, never a grant() hook: the pouch is world-free and compose is pure,
 // so the only honest moment to move a quest is the moment the thing the quest
 // asked for actually happened. Three verbs, three sites, three different gen
@@ -19989,7 +19990,7 @@ const fire = (node, type) => Promise.all((node.listeners[type] ?? []).map((fn) =
           `…and the role for ${row.t}:${row.k}`,
         );
       }
-      // ZERO PROGRESS LINES (the line diet, §2.3). A day of fishing files the
+      // ZERO PROGRESS LINES (the line diet). A day of fishing files the
       // fishing verb's OWN line and nothing else — an increment is not an event
       // the wrap-up should read out, and forty of them would evict the day.
       const lines = P.get(at.core).ledger.lines.map(([, text]) => text);
@@ -20299,7 +20300,7 @@ const fire = (node, type) => Promise.all((node.listeners[type] ?? []).map((fn) =
     );
 
     // A NAME THE WORLD CANNOT STAND UP IS DROPPED, NOT PRINTED
-    // The line grammar's covenant (§2.5): slots come from sealed facts, and a
+    // The line grammar's covenant: slots come from sealed facts, and a
     // giver clause is known-cast-guarded at the moment the line is written. A
     // wrap-up reads these out as history, so a name this world cannot resolve
     // would be the GM told a fact about somebody who is not there.
@@ -20440,8 +20441,8 @@ const fire = (node, type) => Promise.all((node.listeners[type] ?? []).map((fn) =
 // be a format change nothing else asks for — so what is delivered is word, and
 // word is delivered in the one place the package can be sure a conversation
 // started: Talk's accepted `.then`. It is the ONE quest verb that costs a GM
-// call, which is the greeting the player was sending anyway (Ruling 1 is lean,
-// not zero), and the count is pinned here because "lean" is a claim.
+// call, which is the greeting the player was sending anyway (the quest layer is
+// lean, not zero), and the count is pinned here because "lean" is a claim.
 {
   const P = loadedPF.player;
   const pack = loadedPF.pack;
@@ -20496,7 +20497,7 @@ const fire = (node, type) => Promise.all((node.listeners[type] ?? []).map((fn) =
     const rook = w.zones.village.npcs.find((npc) => npc.name === "Rook");
     const tam = w.zones.village.npcs.find((npc) => npc.name === "Tam");
     assert.ok(rook && tam, "the legacy village stands two people up in the open");
-    // `interact()` NO LONGER SENDS (0.14 slice 4)
+    // `interact()` NO LONGER SENDS
     // The press OPENS the talk window; the greeting is now a labelled control
     // INSIDE it — "Just talk (asks the GM)", which settles every errand to the
     // name exactly as 0.13's bare greeting did. So the two-step below is what a
@@ -20660,7 +20661,7 @@ const fire = (node, type) => Promise.all((node.listeners[type] ?? []).map((fn) =
 }
 
 // THE GHOST-LADDER FENCE: NOTHING ON THE QUEST PATH MINTS A SKILL
-// THE REWARD RULING (plan §2.6). Quests never grant skill experience. A quest's
+// THE REWARD RULE. Quests never grant skill experience. A quest's
 // TASK may raise a skill — catching fish for a catch quest levels fishing,
 // through fish()'s own award and nothing else — but the REWARD is money and the
 // giver's rapport, full stop.
@@ -20675,10 +20676,10 @@ const fire = (node, type) => Promise.all((node.listeners[type] ?? []).map((fn) =
 // xp reaches the completion; award() applies the money and drops the xp on the
 // floor exactly when there is no verb to key a ladder off.
 //
-// The failure this fences is the one slice 2's verify measured: with the verb
+// The failure this fences is one that was measured: with the verb
 // still riding the payload, a row carrying r.xp = 5 landed
 // {"verbs":{"catch":{"l":1,"x":5}}} in a block that had never fished. That is a
-// ladder MINTED by a quest, which is the thing the ruling forbids.
+// ladder MINTED by a quest, which is the thing the rule forbids.
 {
   const P = loadedPF.player;
   const pack = loadedPF.pack;
@@ -20735,7 +20736,7 @@ const fire = (node, type) => Promise.all((node.listeners[type] ?? []).map((fn) =
     assert.notEqual(
       JSON.stringify(P.get(core).skills.verbs),
       '{"catch":{"l":1,"x":5}}',
-      "…and the ladder slice 2's verify measured is not there",
+      "…and the ladder that was once measured is not there",
     );
     assert.deepEqual(P.get(core).skills.verbs, {}, "…because the quest path minted no ladder at all");
 
@@ -20779,7 +20780,7 @@ const fire = (node, type) => Promise.all((node.listeners[type] ?? []).map((fn) =
   }
 }
 
-// THE TWO PANELS (0.12 slice 5)
+// THE TWO PANELS
 // The journal and the character sheet, over the real Hud on the DOM shim. Two
 // surfaces with two different memos, and the memo is the whole engineering: a
 // panel that rebuilt every frame would write DOM sixty times a second, and one
@@ -21007,7 +21008,7 @@ const fire = (node, type) => Promise.all((node.listeners[type] ?? []).map((fn) =
         `a capped skill reads MAX (${textOf(hud.sheetStats)})`,
       );
 
-      // THE PORTRAIT, and the pre-ready window the plan accepts: Tier-0 art is
+      // THE PORTRAIT, and the pre-ready window the design accepts: Tier-0 art is
       // drawn now and `assets.status` sits in the key, so the frame the authored
       // sheets arrive is the frame the portrait upgrades.
       const tier0 = hud.sheetArt.children[0];
@@ -21096,10 +21097,10 @@ const fire = (node, type) => Promise.all((node.listeners[type] ?? []).map((fn) =
   }
 }
 
-// THE TAB STRIP AND THE QUEST TAB (0.13 slice 5)
+// THE TAB STRIP AND THE QUEST TAB
 // The journal panel's interior is [header, strip, body] with the BODY the only
 // scroller, and the strip is a LIST of {label, render, memoSync} rather than two
-// tabs with a switch between them — P8's extended view is a committed third
+// tabs with a switch between them — the character sheet's extended view is a committed third
 // occupant, so "no two-tab assumptions" is a property worth pinning rather than
 // hoping for. The quest tab draws the live rows through the SHARED renderer
 // (61-pack `rowText`, verbatim — the board's jobs section and this list are the
@@ -21146,7 +21147,7 @@ const fire = (node, type) => Promise.all((node.listeners[type] ?? []).map((fn) =
   let mounts = 0;
   /** A world with a pack of its own, so the titles on the tab are the pack's and
    *  a demotion has something to take away. `packed: false` mounts the same world
-   *  with no pack at all, which is the packless world Q9 is about. */
+   *  with no pack at all, which is the packless world. */
   const mount = ({ packed = true } = {}) => {
     const w = world.build(606, "cozy-village", sealedBrief);
     const sim = new loadedPF.Sim(w);
@@ -21225,7 +21226,7 @@ const fire = (node, type) => Promise.all((node.listeners[type] ?? []).map((fn) =
         assert.equal(tab.getAttribute("aria-modal"), null, "…and is not an aria-modal dialog");
       }
 
-      // A THIRD TAB LANDS WITHOUT SURGERY (P8). Nothing in the strip counts to
+      // A THIRD TAB LANDS WITHOUT SURGERY. Nothing in the strip counts to
       // two: one more descriptor is one more button, selectable, driving its own
       // render off its own memo.
       let painted = 0;
@@ -21420,7 +21421,7 @@ const fire = (node, type) => Promise.all((node.listeners[type] ?? []).map((fn) =
     }
 
     // THE VALUE KEY IS A LIVE PROJECTION, ONE TERM AT A TIME
-    // The sheet's invariant adopted verbatim (§2.4): this key is the projection of
+    // The sheet's invariant adopted verbatim: this key is the projection of
     // PRECISELY what the tab draws. Each case below moves ONE value, because a
     // single "it re-rendered" case passes with most of the key deleted.
     {
@@ -21610,7 +21611,7 @@ const fire = (node, type) => Promise.all((node.listeners[type] ?? []).map((fn) =
     }
 
     // THE DONE GROUPS: WHAT STAYS HERE, AND WHAT TRAVELS
-    // The split is the counter classes' own (§2.2e). A `p:` counter was minted by
+    // The split is the counter classes' own. A `p:` counter was minted by
     // work this world's pack posted; a `b:` counter came off the generic
     // templates, whose targets are role-grain and whose givers are the stock cast,
     // so it means the same thing in the next world.
@@ -21732,7 +21733,7 @@ const fire = (node, type) => Promise.all((node.listeners[type] ?? []).map((fn) =
       assert.deepEqual(at.player.quests.done_pack, {}, "…and is not a completion: nothing was counted");
       assert.deepEqual(at.player.quests_done_board, {}, "…in either map");
       const line = at.player.ledger.lines.at(-1);
-      assert.equal(at.player.ledger.lines.length, linesBefore + 1, "exactly one line per abandon (§2.3's diet)");
+      assert.equal(at.player.ledger.lines.length, linesBefore + 1, "exactly one line per abandon (the line diet)");
       assert.equal(line[0], 6, "…filed at the day it happened on");
       assert.equal(line[1], "Set aside Marla's board order.", `…naming who is no longer owed it (${line[1]})`);
       assert.ok(
@@ -21802,7 +21803,7 @@ const fire = (node, type) => Promise.all((node.listeners[type] ?? []).map((fn) =
     // A ROW THAT WENT AWAY UNDER THE PRESS
     // The mutator refuses an id it cannot find, and that refusal IS the self-heal:
     // the tab says so in the words the board's own refusal map has been carrying
-    // since the slice before this one, and repaints without the row.
+    // since before this tab existed, and repaints without the row.
     {
       const at = mount();
       const hud = at.hud;
@@ -21817,8 +21818,8 @@ const fire = (node, type) => Promise.all((node.listeners[type] ?? []).map((fn) =
       await fire(drop, "click");
       // THE COPY ITSELF, not `boardRefusal("abandon-unknown")` re-read: an
       // expectation computed from the function under test moves whenever it does.
-      // The sentence is pinned to the map further up this file (slice 4 wrote it
-      // there a slice before this surface existed); what is pinned HERE is that
+      // The sentence is pinned to the map further up this file (it was written
+      // there before this surface existed); what is pinned HERE is that
       // the tab is reading it rather than inventing a second one.
       assert.ok(
         textOf(hud.journalBody).includes("That job is no longer on your list."),
@@ -21833,14 +21834,14 @@ const fire = (node, type) => Promise.all((node.listeners[type] ?? []).map((fn) =
     }
 
     // AND THE AFFORDANCE IS THE QUEST TAB'S ALONE
-    // §2.3: per-row on the quest tab AND ONLY THERE. The board takes work on and
+    // Per-row on the quest tab AND ONLY THERE. The board takes work on and
     // takes it back finished; giving up is not something you do by standing in
     // front of a board, which is the one place a mis-press is likeliest.
     //
     // THE ROW IS STAGED FINISHED, because the completable row IS the surface the
     // rationale is about: it is the only board row that carries a button at all,
     // it is the row the returning player walks up to press, and "set aside"
-    // sitting a few pixels from "hand it in" is the mis-press §2.3 refuses to
+    // sitting a few pixels from "hand it in" is the mis-press the design refuses to
     // build. A case that staged only a dimmed in-progress row would pass with the
     // affordance bolted onto the hand-it-in rows, which is the version that
     // matters.
@@ -22101,7 +22102,7 @@ const fire = (node, type) => Promise.all((node.listeners[type] ?? []).map((fn) =
     };
     core.host = host;
     const villagers = w.zones.village.npcs;
-    // `interact()` NO LONGER SENDS (0.14 slice 4)
+    // `interact()` NO LONGER SENDS
     // The press OPENS the talk window; the greeting is now a labelled control
     // INSIDE it — "Just talk (asks the GM)", which settles every errand to the
     // name exactly as 0.13's bare greeting did. So the two-step below is what a
@@ -22123,7 +22124,7 @@ const fire = (node, type) => Promise.all((node.listeners[type] ?? []).map((fn) =
       for (let i = 0; i < 8; i++) await Promise.resolve();
     };
 
-    // THE 0.11 PROTECTION SURVIVES WHOLE, TRANSLATED (0.14 slice 4)
+    // THE 0.11 PROTECTION SURVIVES WHOLE, TRANSLATED
     // `interact()` no longer sends, so the press this case is about is a press on
     // a CONTROL INSIDE the talk window — and the confirm moved with it. It is now
     // keyed {anchorId, controlId, turn} rather than {npcId, turn}, and the three
@@ -22324,7 +22325,7 @@ const fire = (node, type) => Promise.all((node.listeners[type] ?? []).map((fn) =
   }
 }
 
-// THE DEFAULT PACKS LEARNED TO ANSWER (0.14 slice 4)
+// THE DEFAULT PACKS LEARNED TO ANSWER
 // The enrichment's whole point, said as arithmetic. The talk window renders a
 // topic branch only when it has a line to serve, and the packs it reads on a
 // legacy world and on a declined generation are these two — so a floor here is
@@ -22332,9 +22333,9 @@ const fire = (node, type) => Promise.all((node.listeners[type] ?? []).map((fn) =
 //
 // The boot assert at the foot of 61-pack enforces the same floor and throws on
 // the way in; this is where the numbers are visible, and where the STRANGER
-// clause is pinned in its own right: ruling 4 seals the friend register for this
-// release, so a pack whose topics live in friend lines has topic buttons that
-// never render, whatever the totals say.
+// clause is pinned in its own right: a stranger is never served the friend
+// register, so a pack whose topics live in friend lines has topic buttons that
+// never render for a stranger, whatever the totals say.
 {
   const pack = loadedPF.pack;
   const HANDLES = ["settlement", "gathering", "wilds"];
@@ -22368,7 +22369,7 @@ const fire = (node, type) => Promise.all((node.listeners[type] ?? []).map((fn) =
   }
 }
 
-// THE TALK WINDOW, AND THE CLOCK IT STOPS (0.14 slice 4)
+// THE TALK WINDOW, AND THE CLOCK IT STOPS
 // The release's flagship surface. Everything below drives the SHIPPED core and
 // the SHIPPED Hud over the FakeNode shim — `core.interact()` to open, the real
 // window controls to press, `sim.step()` to run frames, `hud.update()` to
@@ -22744,7 +22745,7 @@ const fire = (node, type) => Promise.all((node.listeners[type] ?? []).map((fn) =
     // THE MOVEMENT SURFACES DO NOT END THE CONVERSATION
     // The document-level handler hears every press that does not stopPropagation,
     // and the d-pad and rail buttons deliberately do not. Unexempted, a pointer
-    // player's FIRST step closed the window at zero tiles — against the ruling's
+    // player's FIRST step closed the window at zero tiles — against the design's
     // own "more than one tile", on exactly the controls the window's partial
     // geometry exists to keep live.
     {
@@ -23170,8 +23171,8 @@ const fire = (node, type) => Promise.all((node.listeners[type] ?? []).map((fn) =
         linesBefore,
         "…nor wrote a line the wrap-up would read out",
       );
-      // NO FRIEND-REGISTER LINE IS EVER SERVED **TO A STRANGER** (ruling 4, as
-      // 0.15 inherits it). This npc has never been bumped, so the walk below is
+      // NO FRIEND-REGISTER LINE IS EVER SERVED **TO A STRANGER**. This npc has
+      // never been bumped, so the walk below is
       // 0.14's window preserved byte for byte — the friend half now serves, but
       // only past the friendly rung, and this lane is what pins the floor.
       const folded = loadedPF.save.packFold(core);
@@ -23228,8 +23229,8 @@ const fire = (node, type) => Promise.all((node.listeners[type] ?? []).map((fn) =
       assert.equal(loadedPF.pack.ask(core, npc, "smalltalk"), "Anything at all.", "…and it is what gets served");
     }
 
-    // THE FRIEND REGISTER SERVES AT THE EARNED RUNG, PER SPEAKER (0.15)
-    // Ruling 4 sealed the friend half because a stopgap that guessed at
+    // THE FRIEND REGISTER SERVES AT THE EARNED RUNG, PER SPEAKER
+    // The friend half was once sealed because a stopgap that guessed at
     // friendship would be a promotion nobody earned — its own sunset clause.
     // The promotion is earned now, and this lane walks the whole seam: the
     // register opens at FRIENDLY and not a rung sooner, it opens for the person
@@ -23326,7 +23327,7 @@ const fire = (node, type) => Promise.all((node.listeners[type] ?? []).map((fn) =
       }
       // Hostile outranks the rung: whatever was built before, THIS standing
       // decides the room. Planted with the setter arm — nothing package-side
-      // writes `h` yet, and that is S1's lane, not this one's.
+      // writes `h` yet, and that is the GM write-back's lane, not this one's.
       P.bump(core, zone, ally.name, { h: true });
       t.openOn(ally);
       assert.equal(
@@ -23338,7 +23339,7 @@ const fire = (node, type) => Promise.all((node.listeners[type] ?? []).map((fn) =
       P.bump(core, zone, ally.name, { h: false });
     }
 
-    // THE RISE IS SAID ONCE, AT THE MOMENT IT IS EARNED (0.15)
+    // THE RISE IS SAID ONCE, AT THE MOMENT IT IS EARNED
     // 0.12's precedent: a level change toasts when it happens and then lives on
     // the sheet. A rung change is the same kind of moment — the Standing panel
     // is its sheet — and the phrase comes from one place (hud.roseLine) for
@@ -23585,7 +23586,7 @@ const fire = (node, type) => Promise.all((node.listeners[type] ?? []).map((fn) =
     // A when-relaxed rung RANKS rather than pretends: circular daypart adjacency
     // measured over START MINUTES, where night→dusk is 180 minutes and night→dawn
     // is 480 — the two readings of "adjacent" disagree, and this is the one the
-    // plan picked. And the served set is per (day, BRANCH) rather than per rung,
+    // design picked. And the served set is per (day, BRANCH) rather than per rung,
     // because the ladder walks its rungs in order and a when-pinned rung going
     // empty across a boundary drops service onto a rung whose pool contains the
     // line just served.
@@ -24104,7 +24105,7 @@ const fire = (node, type) => Promise.all((node.listeners[type] ?? []).map((fn) =
     }
 
     // THE WINDOW'S SHAPE, PINNED WHERE IT IS STRUCTURAL
-    // The look is the browser pass's; these four are the plan's, and each of them
+    // The look is the browser pass's; these four are the design's, and each of them
     // is a behaviour rather than a taste.
     {
       const t = stage({ chatId: "chat-shape" });
@@ -24118,7 +24119,7 @@ const fire = (node, type) => Promise.all((node.listeners[type] ?? []).map((fn) =
       assert.equal(t.hud.talkEl.getAttribute("aria-modal"), null, "…nor aria-modal");
       assert.equal(t.hud.talkEl.getAttribute("aria-label"), "conversation", "…it wears the panels' bare aria-label");
       // (2) A PARTIAL PANEL, not the exclusion set's `inset:0` shape. Full-screen
-      // would make a pointer player immobile — the ruling's own word — and put the
+      // would make a pointer player immobile — the design's own word — and put the
       // clock movers, which are the presses that END the conversation, behind the
       // thing they close.
       assert.ok(!/inset:\s*0/.test(css), "…and it does not take the whole surface, the way the journal does");
@@ -24190,7 +24191,7 @@ const fire = (node, type) => Promise.all((node.listeners[type] ?? []).map((fn) =
   }
 }
 
-// THE GM'S STANDING VERB, DRIVEN THROUGH THE REAL LISTENER (0.16)
+// THE GM'S STANDING VERB, DRIVEN THROUGH THE REAL LISTENER
 // Capability API 1.16's event half. The engine validates `[standing:{…}]` against
 // the table this package ships, strips it from the prose and delivers it as one
 // SSE frame the client re-dispatches as one DOM event — so everything below fires
@@ -24521,8 +24522,8 @@ const fire = (node, type) => Promise.all((node.listeners[type] ?? []).map((fn) =
   });
 }
 
-// THE KIT IS A FIELD OF THE BRIEF NOW (0.16.2)
-// The theme dropdown is deleted, and the ruling is that the kit is "determined by
+// THE KIT IS A FIELD OF THE BRIEF NOW
+// The theme dropdown is deleted, and the rule is that the kit is "determined by
 // the player in Game Mode setup via freestyle input, not a selector". Deleting a
 // control that decided something means somebody else has to decide it, and there
 // are exactly two candidates: the MODEL, which is about to read the player's whole
@@ -25351,7 +25352,7 @@ const fire = (node, type) => Promise.all((node.listeners[type] ?? []).map((fn) =
   }
 }
 
-// THE CONTENT PACK: THE SCHEMA IS THE CONTRACT (0.13 slice 1)
+// THE CONTENT PACK: THE SCHEMA IS THE CONTRACT
 // The pack is sealed forever and validated exactly once, on the way in from a
 // generation call whose schema is ADVISORY (#5135 — strictSchema is unavailable
 // to additionalProperties schemas and stays false). So what the model sends is
@@ -25420,7 +25421,7 @@ const fire = (node, type) => Promise.all((node.listeners[type] ?? []).map((fn) =
   }
 
   // A VERB WITH NO SITE TO PROGRESS AT CANNOT SEAL. This is where combat-shaped
-  // quests are refused (plan §Q5): by the enum, not by a policy sentence.
+  // quests are refused: by the enum, not by a policy sentence.
   {
     const sealed = seal([
       { giver: "Marla", verb: "defeat", target: { npc: "Wren Ash" }, n: 1, title: "Deal with the miller" },
@@ -25534,7 +25535,7 @@ const fire = (node, type) => Promise.all((node.listeners[type] ?? []).map((fn) =
   }
 
   // THE INDEX AXES FOLD OR THE LINE DROPS, and the two optional axes stay ABSENT
-  // when they were absent: the weather seam costs nothing until L2 fills it, and
+  // when they were absent: the weather seam costs nothing until weather fills it, and
   // an untagged line is not a line that chose "no topic".
   {
     const sealed = pack.validate(
@@ -25596,9 +25597,9 @@ const fire = (node, type) => Promise.all((node.listeners[type] ?? []).map((fn) =
   }
 }
 
-// THE SHARED MATCHER PREDICATE (plan §2.2d)
-// One function for the seal validator, the default-pack lane and (when the
-// lifecycle slice lands it) fish()'s granted region. It reads the quest ROW's
+// THE SHARED MATCHER PREDICATE
+// One function for the seal validator, the default-pack lane and fish()'s
+// granted region. It reads the quest ROW's
 // bare target string, because that is all the progress site ever has.
 {
   const pack = loadedPF.pack;
@@ -25621,7 +25622,7 @@ const fire = (node, type) => Promise.all((node.listeners[type] ?? []).map((fn) =
   );
 }
 
-// FOLD AT READ: THE SELECTABLE SET, AND ONLY IT (plan §2.2d)
+// FOLD AT READ: THE SELECTABLE SET, AND ONLY IT
 {
   const pack = loadedPF.pack;
   const sealedBrief = loadedPF.brief.validate(
@@ -25675,7 +25676,7 @@ const fire = (node, type) => Promise.all((node.listeners[type] ?? []).map((fn) =
       demoted.pack.templates.every((row) => row.id.startsWith("b:")),
       "whose work is world-FREE",
     );
-    // …AND IT FOLDS TO NOTHING HERE, which is Q9's own sentence and not a
+    // …AND IT FOLDS TO NOTHING HERE, which is the packless world's own sentence and not a
     // surprise: the default pack's givers are the four stock residents, and a
     // GENERATED cast contains none of them. The board goes honestly empty; what
     // it must not do is offer work from people this world never stood up.
@@ -25733,10 +25734,10 @@ const fire = (node, type) => Promise.all((node.listeners[type] ?? []).map((fn) =
     assert.equal(pack.templateOf("b1.dx.p:x:a"), null, "…and so does one that only looks like one");
   }
 
-  // THE SHARED ROW RENDERER (plan §2.4)
+  // THE SHARED ROW RENDERER
   // ONE function turns a quest row into words, and both surfaces call it: the
-  // board's jobs section here in slice 3, the quest tab verbatim in slice 5. What
-  // is pinned is the CONTRACT §2.4 writes out — the title is a lookup, the
+  // board's jobs section and the quest tab, verbatim. What
+  // is pinned is the CONTRACT — the title is a lookup, the
   // fallback is a synthesis from the row's own eight fields, and the have/n
   // fraction belongs to the counting verb alone.
   {
@@ -25813,7 +25814,7 @@ const fire = (node, type) => Promise.all((node.listeners[type] ?? []).map((fn) =
   // THE READ DOOR IS THE SEAL'S EQUAL (#566's seam posture, applied to the pack).
   // validate() runs ONCE, on the way in from a call whose schema is advisory — and
   // then the artifact round-trips through chat metadata, where what comes back is
-  // whatever is at that key. A forward build's row (the schema widens: L2's
+  // whatever is at that key. A forward build's row (the schema widens: the
   // weather word, pack-v2, and this client keeps carrying the key by design),
   // another device's, a hand-edited one. So every claim the offer layer makes
   // about a template is a claim this door has to make AGAIN, or it ended at the
@@ -26115,8 +26116,8 @@ const fire = (node, type) => Promise.all((node.listeners[type] ?? []).map((fn) =
   }
 }
 
-// THE TWO-CALL STATE MACHINE, CELL BY CELL (0.13 slice 1)
-// The (brief x pack) matrix is the audit artifact this slice owes, and it is a
+// THE TWO-CALL STATE MACHINE, CELL BY CELL
+// The (brief x pack) matrix is the audit artifact, and it is a
 // matrix because the two artifacts seal at different moments: for the whole
 // window between them a chat is HALF-SEALED, which is a state 0.12 could not be
 // in and every consumer had to be re-answered for. Thirteen reachable cells, and
@@ -26126,7 +26127,7 @@ const fire = (node, type) => Promise.all((node.listeners[type] ?? []).map((fn) =
 //   1  expected (gen on, no key) absent            gate, two calls, one install
 //   2  expected                  present, foreign  creation OVERWRITES it
 //   3  sealed, marker present    absent            gate at the PACK stage, one call
-//   4  sealed, no marker (pre)   absent            never expected — packless (Q9)
+//   4  sealed, no marker (pre)   absent            never expected — packless
 //   5  {skipped:true}            absent            never expected; default pack reads
 //   6  legacy (no generate flag) absent            never expected
 //   7  sealed                    sealed, matching  play; no gate, no call
@@ -26137,11 +26138,11 @@ const fire = (node, type) => Promise.all((node.listeners[type] ?? []).map((fn) =
 //  12  pre-0.13 wizard, 0.13 seal absent           no seal-side copy — packless
 //  13  0.13 wizard, 0.12 seal     absent           no seal-side copy — packless
 //
-// Cell 13 is the one whose disposition the plan's own cell list and its M1 fix
-// disagree about, and the FORMULA is what settles it: the seal-side copy is
+// Cell 13 is the one whose disposition is easy to get wrong, and the FORMULA is
+// what settles it: the seal-side copy is
 // written by the seal PATCH, an 0.12 client's seal wrote no such key, so the chat
-// reads exactly like cell 12 and is packless. The behaviour the plan describes
-// for it — marker, sealed, no pack, the gate arms and the pack call runs — is
+// reads exactly like cell 12 and is packless. The behaviour it can be mistaken
+// for — marker, sealed, no pack, the gate arms and the pack call runs — is
 // real and is cell 3, which an 0.13 client reaches whenever its own pack call
 // failed and the session ended.
 {
@@ -26178,7 +26179,7 @@ const fire = (node, type) => Promise.all((node.listeners[type] ?? []).map((fn) =
     },
   });
 
-  /** Stub the pack's call seam (slice 2 owns its body) and clear the two caches
+  /** Stub the pack's call seam (its body has its own cases) and clear the two caches
    *  the machine keeps, so no cell inherits another's sealed pack. */
   const withPack = async (run) => {
     const realGenerate = loadedPF.pack.generate;
@@ -26424,7 +26425,7 @@ const fire = (node, type) => Promise.all((node.listeners[type] ?? []).map((fn) =
           assert.equal(
             loadedPF.save.packExpected(afterPatches(meta, calls), "chat-12"),
             false,
-            "…leaving a chat that is packless and stays packless, which is Q9's ruling made structural",
+            "…leaving a chat that is packless and stays packless, which is the packless rule made structural",
           );
         });
       });
@@ -27271,7 +27272,7 @@ const fire = (node, type) => Promise.all((node.listeners[type] ?? []).map((fn) =
   }
 }
 
-// THE DEFAULT PACK IS HELD TO ITS OWN SCHEMA AT BOOT (plan §2.2f)
+// THE DEFAULT PACK IS HELD TO ITS OWN SCHEMA AT BOOT
 // The skins' idiom (59-economy) and the legacy name book's (20-world): the
 // negative half is what makes a boot assertion an assertion rather than a
 // comment. This artifact is only ever read on a day something else already went
@@ -27536,7 +27537,7 @@ const fire = (node, type) => Promise.all((node.listeners[type] ?? []).map((fn) =
   assert.equal(child.stdout, mine, "a fresh process deals the same day the same work");
 }
 
-// THE GENERATION BATCH (0.13 slice 2)
+// THE GENERATION BATCH
 // What the second #5135 call actually sends, and what it does with the four
 // answers it can get back. The walls are FROZEN and they are not this package's
 // to move — userContent 8,000 chars, instructions 16,000, the schema 8,000
@@ -27960,7 +27961,7 @@ const fire = (node, type) => Promise.all((node.listeners[type] ?? []).map((fn) =
       ["at", "when", "r", "text", "topic", "w"],
       "…and `w` sits beside `topic`, because property order is the emission order",
     );
-    // THE REGISTER ASK IS LEVEL AGAIN (0.15). 0.13 asked friend-heavy for a
+    // THE REGISTER ASK IS LEVEL AGAIN. 0.13 asked friend-heavy for a
     // register nothing served; 0.14 inverted to stranger-only because that was
     // all it read; 0.15 serves both — stranger to everyone, friend at the
     // ladder's friendly rung — so the guidance leans stranger and tells the
@@ -27976,7 +27977,7 @@ const fire = (node, type) => Promise.all((node.listeners[type] ?? []).map((fn) =
     );
     assert.ok(!/written for a later one/.test(text), "…without deferring them to a release that already shipped");
     assert.ok(!/more friend lines than you/.test(text), "…and no longer asks for more of the one it leans away from");
-    // ESCALATION IS NAMED AS E7'S CONVERGENCE POINT — the section the Ask tree
+    // ESCALATION IS NAMED AS THE CONVERGENCE POINT — the section the Ask tree
     // will land on, described as a door rather than as what is behind it.
     assert.ok(
       text.includes("when the player asks properly") && text.includes("Keep it withholding"),
@@ -28048,17 +28049,17 @@ const fire = (node, type) => Promise.all((node.listeners[type] ?? []).map((fn) =
     assert.ok(pack.TUNING.floorLines < pack.CAPS.lines / 4, "…and neither is so high that a thin pack cannot seal");
     // THE NUMBERS THEMSELVES, BY VALUE. Everything above is symbolic and would
     // stay green through any floor at all, which is exactly wrong for a value
-    // that decides which generations become permanent artifacts. The ruled floor
+    // that decides which generations become permanent artifacts. The chosen floor
     // is TEN and the basis costs a line at 140 — eight percent more than 0.13's
     // 130, which is what the four topic values and the sky term cost — and both
     // are written here so a change to either is a change somebody made on purpose.
-    assert.equal(pack.TUNING.floorLines, 10, "the line floor is the ruled ten");
+    assert.equal(pack.TUNING.floorLines, 10, "the line floor is the chosen ten");
     assert.equal(pack.TUNING.floorTemplates, 3, "…and the template floor is three");
     assert.equal(b.lineChars, 140, "…costed against a 140-char tagged line, the 0.14 row");
     assert.equal(lines, 16, "…which the wall leaves room for sixteen of, as the table beside the floors says");
   }
 
-  // THE REWARD DERIVATION (plan §2.6, RULED)
+  // THE REWARD DERIVATION
   // Money is a function of (verb, n) and nothing else; the pack never authors a
   // number, and no quest ever grants skill experience. The second half is
   // STRUCTURAL here rather than a zero somebody could retune: there is no xp row
@@ -28080,7 +28081,7 @@ const fire = (node, type) => Promise.all((node.listeners[type] ?? []).map((fn) =
         assert.ok(r.money > 0 && Number.isInteger(r.money), `…and pays a whole number of coins (${r.money})`);
       }
     }
-    // The counting verb is the only one n moves, which is the ruling's own shape:
+    // The counting verb is the only one n moves, which is the rule's own shape:
     // a rare fish and a common one pay the same per fish, because the rarity is
     // already paid for in the skill the catching raises.
     assert.equal(
@@ -28090,10 +28091,10 @@ const fire = (node, type) => Promise.all((node.listeners[type] ?? []).map((fn) =
     );
     assert.equal(pack.rewardFor("visit", 9).money, pack.rewardFor("visit", 1).money, "a walk is a walk");
     assert.equal(pack.rewardFor("deliver", 9).money, pack.rewardFor("deliver", 1).money, "…and an errand is an errand");
-    // NOTHING HERE PINS A REWARD TO A PRICE, and that is the 0.12 ruling rather
+    // NOTHING HERE PINS A REWARD TO A PRICE, and that is a rule rather
     // than an omission: the affordability reading (a walk buys the entry rod, a
     // three-fish order covers a berth) lives in TUNING's comment as PROSE and is
-    // deliberately NOT enforced, because a retune of either table is a maintainer
+    // deliberately NOT enforced, because a retune of either table is a design
     // call and not a regression. The prose is theme-narrow besides — the entry rod
     // is 6 in cozy-village and 24 in sci-fi-colony — so an assert on it would be
     // false in half the themes it claims to describe.
@@ -28113,7 +28114,7 @@ const fire = (node, type) => Promise.all((node.listeners[type] ?? []).map((fn) =
   }
 }
 
-// THE SECOND CALL'S LADDER, DRIVEN THROUGH MOCKS (0.13 slice 2)
+// THE SECOND CALL'S LADDER, DRIVEN THROUGH MOCKS
 // The harness has no live model, so every lane here is a MOCK travelling the
 // shipped code path: the real `PF.pack.generate`, the real transport ladder, the
 // real seal. What the mock stands in for is the ONE thing a lane cannot supply —
@@ -28426,7 +28427,7 @@ const fire = (node, type) => Promise.all((node.listeners[type] ?? []).map((fn) =
   // model writes to the caps on every row. The templates alone eat the cut and
   // the index that survives is a handful of tagged lines, which the floor
   // refuses — on every attempt, so the retry button never gets that player
-  // anywhere. It is an ACCEPTED LIMITATION and not a bug (plan §2.2b: floor
+  // anywhere. It is an ACCEPTED LIMITATION and not a bug (floor
   // connections get a thin pack by design, with the degrade ladder as their
   // normal path, and the sizing target is the typical ~4K ceiling).
   //
@@ -28502,7 +28503,7 @@ const fire = (node, type) => Promise.all((node.listeners[type] ?? []).map((fn) =
     assert.equal(
       pack.TUNING.floorLines - salvaged.lines.length,
       2,
-      "…which is two short of the ruled floor, and that two is the whole margin",
+      "…which is two short of the chosen floor, and that two is the whole margin",
     );
   });
 
@@ -28534,7 +28535,7 @@ const fire = (node, type) => Promise.all((node.listeners[type] ?? []).map((fn) =
     assert.equal(salvagedThin.failure, "thin", "…and says the content was thin rather than the request refused");
   });
 
-  // THE BOUNDARY ITSELF, DRIVEN AT THE RULED VALUE
+  // THE BOUNDARY ITSELF, DRIVEN AT THE CHOSEN VALUE
   // Every floor lane above is written against `TUNING.floorLines` and would stay
   // green at any number at all. This one is written at TEN, because the floor is
   // an acceptance boundary rather than a tuning knob: it decides which emissions
@@ -28568,7 +28569,7 @@ const fire = (node, type) => Promise.all((node.listeners[type] ?? []).map((fn) =
     assert.deepEqual(
       [11, 10, 9].map((count) => count >= pack.TUNING.floorLines),
       [true, true, false],
-      "…and the three counts drove both sides of the ruled floor",
+      "…and the three counts drove both sides of the chosen floor",
     );
   });
 
@@ -28741,7 +28742,7 @@ const fire = (node, type) => Promise.all((node.listeners[type] ?? []).map((fn) =
   });
 }
 
-// THE THIN PACK, THROUGH THE WHOLE MACHINE (0.13 slice 2)
+// THE THIN PACK, THROUGH THE WHOLE MACHINE
 // The mocks above pin the ladder in isolation; this is the same thin answer
 // arriving at the state machine, because "nothing sealed" is only half a
 // contract — the other half is that the gate HOLDS, the screen says something
@@ -28845,7 +28846,7 @@ const fire = (node, type) => Promise.all((node.listeners[type] ?? []).map((fn) =
   });
 
   // THE SEALED-PACK-INSTALL-THROW ARM, AND THE COPY IT FRONTS
-  // The arm slice 1's copy misattributed. The pack call SUCCEEDED here — sealed,
+  // The arm an earlier copy misattributed. The pack call SUCCEEDED here — sealed,
   // stored, cached — and the install under it threw, so the pack stage is stamped
   // on a chat whose work is written and safe. The retired sentences ("what failed
   // is the work posted in it", "it re-attempts that work") were false on exactly
@@ -28954,7 +28955,7 @@ const fire = (node, type) => Promise.all((node.listeners[type] ?? []).map((fn) =
   // AND THE BRIEF-STAGE NOTE KEEPS ITS OWN TWO CLAUSES
   // Pinned because they were not: a rewrite of the pack half can lose the brief
   // half's promise silently, and "no stand-in world was settled" is the sentence
-  // ruling #7 actually guarantees.
+  // the gate actually guarantees.
   {
     const note = loadedPF.save.gateStageNote("brief");
     assert.ok(note.includes("Nothing was lost"), "the brief-stage note says nothing was lost");
@@ -28969,7 +28970,7 @@ const fire = (node, type) => Promise.all((node.listeners[type] ?? []).map((fn) =
 }
 
 // THE STARTING PURSE PAYS ONCE ACROSS A FAILURE, A RETRY AND A DAY'S PLAY
-// Plan §2.2(a). The purse is a property of STATE and not of an instant, and the
+// The purse is a property of STATE and not of an instant, and the
 // two-call gate is what nearly cost it: a world that gates for a pack, fails,
 // retries and lifts arrives at play through a door neither of the original two
 // purse sites stands at. Once the first coin is earned or spent the untouched
@@ -29121,8 +29122,8 @@ const layoutFingerprint = (w) => {
   return h.digest("hex").slice(0, 16);
 };
 
-// 120. THE SIDE-STREAM PIN — existing seeds keep their exact layouts (0.14 §2.1,
-// §0.19). The release mints two climate AXES per world, and the one thing a mint
+// 120. THE SIDE-STREAM PIN — existing seeds keep their exact layouts. The
+// release mints two climate AXES per world, and the one thing a mint
 // must not do is move the tile RNG: compile runs ONE main stream
 // (`const rnd = PF.rng(seed)`, 20-world) and an insertion into it re-lays every
 // world that ever existed. The tree's own answer is the SIDE STREAM, whose
@@ -29134,7 +29135,7 @@ const layoutFingerprint = (w) => {
 // THE FINGERPRINTS BELOW WERE TAKEN BEFORE 17-weather EXISTED, which is the only
 // reason they are evidence and not a tautology: they are the layouts this
 // build's predecessor laid, frozen as constants in their own commit, and every
-// later slice re-proves its worlds against them.
+// later change re-proves its worlds against them.
 //
 // `mintStamp` IS IN THE HASH ON PURPOSE. It rides the `|residents|` stream, so a
 // mint that migrated into the main stream moves it and the failure names which
@@ -29195,8 +29196,8 @@ const layoutFingerprint = (w) => {
   // Taken against the 0.13.0 tree, one commit before 17-weather.js landed.
   //
   // RE-PINNED THREE TIMES AT 0.16, AND ONLY EVER HALF OF IT. The wilderness
-  // lattice punches gate aprons into every compiled world's border ring, slice 4
-  // seeds the crossroad, the plaza and the lot rhythm, and slice 4's polish pass
+  // lattice punches gate aprons into every compiled world's border ring, the
+  // settlement-variety work seeds the crossroad, the plaza and the lot rhythm, and its polish pass
   // opened the junction search's column margin and re-centred the plaza wander
   // box on the square — deliberate, visible geometry each time — so the
   // `defaults` and `maxBrief` rows were taken again against the tree that landed
@@ -29209,8 +29210,8 @@ const layoutFingerprint = (w) => {
   // at both themes' 31 maxBrief. A row that does not move is not evidence of
   // anything here; the twenty that must not move are the evidence.
   // THE TWENTY `legacy` ROWS ARE STILL THE
-  // 0.13.0 ORIGINALS, byte for byte, and that is not housekeeping: the ruling on
-  // the fallback map was "no one should play in the fallback map", so it gets no
+  // 0.13.0 ORIGINALS, byte for byte, and that is not housekeeping: the rule for
+  // the fallback map is that no one should play in it, so it gets no
   // lattice, no gates and no wilderness, and twenty frozen hashes older than the
   // feature are the strongest available way to say the fallback did not move.
   // The shape of what DID move is asserted structurally by the seam-diff lane
@@ -29354,7 +29355,7 @@ const layoutFingerprint = (w) => {
   }
 }
 
-// 121. THE SKY SUBSTRATE'S OWN TABLES (0.14 §2.1). 17-weather ships six paired
+// 121. THE SKY SUBSTRATE'S OWN TABLES. 17-weather ships six paired
 // vocabularies and one continuous derivation over their product, and every
 // pairing is asserted INSIDE the bundle's IIFE at load. The positive half is
 // free — the harness could not have got this far if the module threw — so this
@@ -29515,10 +29516,10 @@ const layoutFingerprint = (w) => {
     /SUBS keys on a weather "sleet" the axis does not name/,
     "…and so does a row keyed on a word the weather axis has never heard of",
   );
-  // THE OTHER DIRECTION, which is the reason the table and the painters were cut
-  // into the same slice: rename the painter and the table is left pointing at
-  // nothing. A cut that landed this table one slice earlier would have been a
-  // hundred-percent red run for a slice, self-inflicted.
+  // THE OTHER DIRECTION, which is the reason the table and the painters change
+  // together: rename the painter and the table is left pointing at nothing. A
+  // table that landed ahead of its painters would be a hundred-percent red run,
+  // self-inflicted.
   assert.throws(
     bootIn("10-art.js", `    canopySnow(g) {`, `    canopyFrost(g) {`),
     /SUBS\.snow names a painter "canopySnow" the art module does not have/,
@@ -29687,7 +29688,7 @@ const layoutFingerprint = (w) => {
   );
 }
 
-// 122. THE CALENDAR (0.14 §2.1). A 365-day year whose PHASE is the world's own,
+// 122. THE CALENDAR. A 365-day year whose PHASE is the world's own,
 // season spans derived by floor rather than from a boundary table, and a
 // season-start that is FLOORED AT DAY 1.
 {
@@ -29766,7 +29767,7 @@ const layoutFingerprint = (w) => {
   }
 }
 
-// 123. THE MINT AND THE TWO BRIEF DOORS (0.14 §2.1). The axes are the world's,
+// 123. THE MINT AND THE TWO BRIEF DOORS. The axes are the world's,
 // not the save's: minted per (seed, theme, distributions), stamped at runtime,
 // and hintable from a brief that knows what its setting is.
 {
@@ -29867,7 +29868,7 @@ const layoutFingerprint = (w) => {
   assert.equal(degraded.precipitation, "arid", "…on both axes");
 }
 
-// 124. THE SKY AT A DAY (0.14 §2.2): a pure function of (seed, day, override),
+// 124. THE SKY AT A DAY: a pure function of (seed, day, override),
 // day-stable in BOTH halves of the pair, and rewind-exact for the same reason
 // the quest board is.
 {
@@ -29999,7 +30000,7 @@ const layoutFingerprint = (w) => {
   assert.equal(W.labelFor("constructor", "heavy"), "fair", "an unknown word cannot reach a table through the label");
 }
 
-// 125. THE HEADER GROUP AND THE LEDGER PARK (0.14 §2.3). The header is the sky's
+// 125. THE HEADER GROUP AND THE LEDGER PARK. The header is the sky's
 // whole channel to the GM; the park is the ledger's, and it holds no state.
 {
   const W = loadedPF.weather;
@@ -30132,7 +30133,7 @@ const layoutFingerprint = (w) => {
   assert.deepEqual(walker._weatherNotes, [{ text: "First snow.", day: 58 }], "…and files it too");
 }
 
-// 126. THE OVERRIDE'S RESIDENCY (0.14 §2.2). Chat metadata, never the save
+// 126. THE OVERRIDE'S RESIDENCY. Chat metadata, never the save
 // envelope — and the envelope's four pins are asserted UNMOVED by this release.
 {
   const W = loadedPF.weather;
@@ -30300,7 +30301,7 @@ const layoutFingerprint = (w) => {
   }
 }
 
-// 127. THE TOWN ANSWERS (0.14 §2.3): the HEARTH-FIRST wet-day bias. Bad weather
+// 127. THE TOWN ANSWERS: the HEARTH-FIRST wet-day bias. Bad weather
 // sends people to their own firesides — the streets empty, the houses lit. The
 // bed stays the NIGHT's box (v3 substituted the night handle and parked the town
 // on its own bunks at noon, which is this case's named dead tableau), the
@@ -30517,7 +30518,7 @@ const layoutFingerprint = (w) => {
   place(12, "fair");
   assert.notEqual(cast.map(spot).join("|"), light, "…and the lane is not comparing two identical fair days");
 
-  // RULING 7: INTERIOR-ZONE MEMBERSHIP, NOT ROOFEDNESS
+  // INTERIOR-ZONE MEMBERSHIP, NOT ROOFEDNESS
   // The wilds is a `place`, so it is outdoors however dense the canopy. A hearth
   // handle pointing at one is refused and the night name answers instead.
   // Driven through a real Sim, so the closure under test is the one 30-sim
@@ -30651,8 +30652,8 @@ const layoutFingerprint = (w) => {
   }
 }
 
-// 128. THE CATCH TABLE'S WEATHER COLUMN COMES ALIVE (0.14 §2.3). The column was
-// built and empty since 0.12 ("weather is L2, M9"); it now multiplies beside the
+// 128. THE CATCH TABLE'S WEATHER COLUMN COMES ALIVE. The column was
+// built and empty since 0.12; it now multiplies beside the
 // daypart factor, keyed on the WORD alone, and it costs the roll stream nothing.
 {
   const E = loadedPF.economy;
@@ -30688,7 +30689,7 @@ const layoutFingerprint = (w) => {
   };
   const fair = mix("fair");
   const storm = mix("storm");
-  // STORM IS THE RARITY HOOK, and since slice 2b it is the ONLY one: rare ×1.5
+  // STORM IS THE RARITY HOOK, and since the bite rate it is the ONLY one: rare ×1.5
   // while everything else takes ×0.6, so the one thing worth fishing a storm for
   // is more than twice as likely.
   assert.ok(
@@ -30697,9 +30698,9 @@ const layoutFingerprint = (w) => {
   );
   assert.ok(storm("catch-common") < fair("catch-common"), "…and the ordinary fish go down with it");
   // OVERCAST, RAIN AND SNOW MOVE NO SHARE — AND THIS LANE'S MEANING CHANGED WITH
-  // THE RULING. It used to say "inert BY ARITHMETIC": overcast and snow were
+  // THE BITE RATE. It used to say "inert BY ARITHMETIC": overcast and snow were
   // uniform scales, `_draw` normalizes, so they cancelled exactly and it was
-  // worth pinning in case somebody made one of them non-uniform. Under B3-1
+  // worth pinning in case somebody made one of them non-uniform. Now
   // those three skies are BITE-RATE-ONLY by DESIGN — their entries are deleted
   // from every rarity row, rain's live ×1.3/×1.4 included — so a draw under them
   // IS a fair draw, and the thing this lane now refuses is a resurrected mix
@@ -30857,7 +30858,7 @@ const layoutFingerprint = (w) => {
     // THE OUTCOME A FAIR SESSION CANNOT PRODUCE. Storm is the one surviving mix
     // column — rare ×1.5 against ×0.6 on everything else — so a stormy day's
     // catch is more than twice as likely to be the rare one. Measured 4.99% ->
-    // 12.32% on these fixtures (11.40% once slice 2b's ×2 bite widened the
+    // 12.32% on these fixtures (11.40% once the ×2 bite widened the
     // storm's sample); pinned at the doubling so a retune of the coefficient
     // does not have to come back through this file.
     assert.ok(
@@ -30873,7 +30874,7 @@ const layoutFingerprint = (w) => {
   }
 }
 
-// 128c. THE BITE RATE (0.14 slice 2b, rulings B3-1 and B3-2). The grey and wet
+// 128c. THE BITE RATE. The grey and wet
 // skies stopped moving the mix and started moving the BITE: how often a cast
 // lands anything at all, composed with the region's own water. Nothing here
 // touches the seed, the draw count or the stream position — only the number the
@@ -30941,7 +30942,7 @@ const layoutFingerprint = (w) => {
     assert.equal("fair" in T.biteRate, false, "…and fair is absent, because a clear day IS the baseline");
     assert.deepEqual(Object.keys(T.spotBite).sort(), [...E.SPOT_TAGS].sort(), "spotBite names the fishable tags");
 
-    // THE REGION'S WATER (B3-2)
+    // THE REGION'S WATER
     // MODERATE is the anchor by construction, not by a number somebody typed:
     // the derivation measures wetness FROM `PRECIP_META.moderate.wetness`, so
     // the reference world is exactly 1 whatever that table says next.
@@ -31033,7 +31034,7 @@ const layoutFingerprint = (w) => {
       "no fixture fishes worse in the rain than it does under a clear sky",
     );
     // AND ALL FOUR BAD SKIES BITE ALIKE, because they share the starter — storm
-    // included, which is the half of B3-1 that is easy to forget: the storm
+    // included, which is the half of the bite rate that is easy to forget: the storm
     // keeps its rarity lean AND gains the faster bite, and the two do not
     // double-count. Landing is a threshold fact and the mix is a share fact.
     for (const word of ["overcast", "snow", "storm"]) {
@@ -31059,7 +31060,7 @@ const layoutFingerprint = (w) => {
     }
 
     // FEWER BITES, NEVER FEWER SPECIES
-    // The felt outcome of B3-2, and the exact line between the two levers:
+    // The felt outcome of the bite rate, and the exact line between the two levers:
     // abundance touches the RATE, and the table stays whole. An arid world
     // fishes sparse and a wet one teems, on the very same fair day — and both
     // pull the same species out of the same water.
@@ -31087,7 +31088,7 @@ const layoutFingerprint = (w) => {
     // and that is what the `chances === 1` branch is for — the literal shipped
     // expression, no round trip through `1 − (1 − p)` and the float dust it
     // carries. Proven the only way that is not an argument: rebuild the stack
-    // with slice 2's roll in place of this one and compare the sessions.
+    // with the earlier roll in place of this one and compare the sessions.
     {
       const roll = `      const chances = regionBite * (TUNING.biteRate[wthr] ?? 1);
       const pw = chances === 1 ? p : 1 - Math.pow(1 - Math.min(p, 1), chances);
@@ -31105,7 +31106,11 @@ const layoutFingerprint = (w) => {
       const before = session(slice2, { word: "fair", seed: 5, precipitation: "moderate", level });
       const after = session(loadedPF, { word: "fair", seed: 5, precipitation: "moderate", level });
       assert.ok(after.caught.length > 20, `the pinned session is a real one (${after.caught.length} fish)`);
-      assert.deepEqual(after.caught, before.caught, "a moderate world's fair day fishes exactly as it did in slice 2");
+      assert.deepEqual(
+        after.caught,
+        before.caught,
+        "a moderate world's fair day fishes exactly as it did before the bite rate",
+      );
       // Non-vacuous the other way: the amendment IS observable the moment the
       // sky is not fair, which is the whole point of it.
       assert.notDeepEqual(
@@ -31174,7 +31179,7 @@ const layoutFingerprint = (w) => {
   }
 }
 
-// 129. THE PACK'S WEATHER AXIS RE-POINTS AT 17-WEATHER (0.14 §2.7). The enum
+// 129. THE PACK'S WEATHER AXIS RE-POINTS AT 17-WEATHER. The enum
 // authority moves; the seal, the schema and the stored bytes do not.
 {
   const pack = loadedPF.pack;
@@ -31314,7 +31319,7 @@ const layoutFingerprint = (w) => {
   assert.deepEqual(pack.WEATHERS, ["fair", "overcast", "rain", "storm", "snow"], "…all five words of it");
 }
 
-// THE LADDER MOVES, AND ONLY UPWARD, AND ONLY WHEN EARNED (0.15)
+// THE LADDER MOVES, AND ONLY UPWARD, AND ONLY WHEN EARNED
 // Four releases stored a 0-3 disposition that nothing ever raised: every bump
 // wrote `t`, every resident stayed a stranger, and 7 of 12 generated dialogue
 // lines sat sealed behind a rung nobody could reach. The promotion is one table
@@ -31365,7 +31370,7 @@ const layoutFingerprint = (w) => {
   // row), and a row set BELOW its earned count is not re-promoted by the next
   // sub-line encounter — a crossing needs a line to cross, and the count is
   // already past all of them. That asymmetry is the design: a future demotion
-  // verb (S1's) must not be fought by the heuristic on every subsequent hello.
+  // verb must not be fought by the heuristic on every subsequent hello.
   const setDown = P.bump(core, "village", "Alder", { d: 1, t: 1 });
   assert.equal(setDown.rose, 0, "an explicit d reports no rise");
   assert.equal(at("Alder").d, 1, "…and sets exactly what it said");
@@ -31387,7 +31392,7 @@ const layoutFingerprint = (w) => {
   assert.equal(back.rel.village.Bett.d, 1, "an earned rung survives the round-trip");
 }
 
-// SMALL TALK DOES NOT MAKE A BEST FRIEND (0.15)
+// SMALL TALK DOES NOT MAKE A BEST FRIEND
 // Saying good morning and asking after the rumors should not, over enough
 // mornings, make you somebody's best friend. Small interactions raise standing
 // only to a point; doing jobs, running quests, being business partners are what
@@ -31443,8 +31448,8 @@ const layoutFingerprint = (w) => {
   );
 }
 
-// A DEMOTION IS NOT UNDONE BY A HELLO (0.15)
-// The S1 safety property, pinned where it is VISIBLE. The two lanes that
+// A DEMOTION IS NOT UNDONE BY A HELLO
+// The write-back safety property, pinned where it is VISIBLE. The two lanes that
 // carried it before both sat at `t` 90 — past every line, so the row had no line
 // left to cross and the property held for the wrong reason. Below the top line
 // it is a live rule, and below the top line is where the max()-in-disguise
@@ -31486,7 +31491,7 @@ const layoutFingerprint = (w) => {
   assert.equal(at("Held Down").d, 0, "…and the ladder stayed exactly where the patch put it");
 }
 
-// THE COUNTER SAYS ITS OWN RISE (0.15)
+// THE COUNTER SAYS ITS OWN RISE
 // A berth let and a rod sold are MEANINGFUL bumps, so either can be the press
 // that crosses a line — and both verbs threw the crossing away. `bump()` has
 // handed back `{ row, rose }` since the ladder started moving, and these two
@@ -31540,7 +31545,7 @@ const layoutFingerprint = (w) => {
   assert.deepEqual(P.rung(buyer, "village", "Mira"), { d: 2, h: false }, "…and the row stands where the rise says");
 }
 
-// THE HEADER GREETS A FRIEND AS A FRIEND (0.15)
+// THE HEADER GREETS A FRIEND AS A FRIEND
 // The near clause gains the rung word for anyone past stranger, so the GM can
 // answer standing without burning a persona injection to learn it — and costs
 // nothing for a stranger, because the word for "no standing" is no word.
@@ -31578,11 +31583,11 @@ const layoutFingerprint = (w) => {
   assert.ok(!headerNear("Nobody Met").includes(","), "no standing is no word, not a written-out floor");
 }
 
-// THE GENERATION RETRY SURFACE (0.16 slice R; maintainer rulings 4 and 8)
-// Ruling 4 refused to put anything on the fallback map — "no one should play in
-// the fallback map" — and asked for a way OUT of it instead: a post-start popup
+// THE GENERATION RETRY SURFACE
+// Nothing goes on the fallback map — no one should play in the fallback map —
+// and the way OUT of it is instead a post-start popup
 // listing every pre-game stage that failed or fell back, each one individually
-// re-attemptable, keeping the stages that succeeded. Ruling 8 then fixed the one
+// re-attemptable, keeping the stages that succeeded. One rule fixes the one
 // move no recovery path may make: the seed is the world's IDENTITY for the life
 // of the chat, so nothing here reseeds — a regenerated stage re-runs what is
 // DOWNSTREAM of it rather than orphaning an artifact built on the old value.
@@ -31706,7 +31711,7 @@ const layoutFingerprint = (w) => {
       .filter(Boolean);
 
   // LANE 1: THE DERIVATION TRUTH-TABLE
-  // Every row of §2.10b, and the point of the whole table is that NOTHING is
+  // Every row of the derivation, and the point of the whole table is that NOTHING is
   // logged: the surface derives what is standing from durable records plus this
   // session's own seal witnesses, every time it is asked. A durable failure log
   // would have to be written from a code path whose own PATCH may be the thing
@@ -32041,7 +32046,7 @@ const layoutFingerprint = (w) => {
         // THE DEMOTED ARM. A pack EXISTS, so no marker-clearing can make
         // `packExpected` true: this one is a scoped force, and the evidence it
         // rests on is the sealed-but-stale pack object itself — durable,
-        // seal-side, paid for. Never the wizard's copy, which is the Q9 door.
+        // seal-side, paid for. Never the wizard's copy, which is the packless door.
         clearRetry();
         calls.length = 0;
         packCalls = 0;
@@ -32088,7 +32093,7 @@ const layoutFingerprint = (w) => {
         );
 
         // THE THREE NEIGHBOURS OF THAT PRESS
-        // The same row, the same button, the same mode — and ruling 8's cascade
+        // The same row, the same button, the same mode — and the cascade
         // gave it a second job: when the setting sealed on this chat is ahead of
         // the world on screen it installs one, closing the attempt the player
         // paid for. Between an ordinary rewrite and a severed save there are
@@ -32265,7 +32270,7 @@ const layoutFingerprint = (w) => {
         await tick();
         assert.equal(S.gate.state, "failed", "a failed post-start gate");
         // THE THREE THINGS `_liftGate`'S TAIL WOULD DO, each pinned by a witness
-        // it would move. §2.10d says the tail must NOT re-run here — this visit
+        // it would move. The tail must NOT re-run here — this visit
         // adopted and was paid long ago — and "bounded damage today" is not a
         // guard: with `mode` null, the lift's adopt runs a BOOT probe mid-session
         // against the pre-regeneration row, which is the row-6 rebuild the whole
@@ -32353,7 +32358,7 @@ const layoutFingerprint = (w) => {
     };
     try {
       // The wizard config SAYS packWanted, and there is no seal-side evidence at
-      // all: this is the Q9 pin, and it is pinned at both read-sites at once.
+      // all: this is the packless pin, and it is pinned at both read-sites at once.
       const meta = { ...wizard({ packWanted: true }), pixelforgeBrief: rBrief, pixelforgeWeather: { word: "storm" } };
       const { core, seen } = spyCore("chat-reroll", meta);
       core.sim = withCompileBroken(() => S.restore(meta, "chat-reroll"));
@@ -32475,7 +32480,7 @@ const layoutFingerprint = (w) => {
   });
 
   // LANE 5b: THE CASCADE, WHEN THERE IS SOMETHING DOWNSTREAM
-  // Ruling 8's law made mechanical: a re-rolled brief strands the pack sealed
+  // The seed law made mechanical: a re-rolled brief strands the pack sealed
   // against the old one, so the re-roll re-runs it — on SEAL-SIDE evidence only,
   // never the wizard's answer. This is also the flagship case's arithmetic when
   // the player skips the free rebuild: the same two calls a fresh game spends.
@@ -32515,7 +32520,7 @@ const layoutFingerprint = (w) => {
   });
 
   // LANE 5c: THE CASCADE THAT FAILS HALFWAY, AND THE PRESS THAT FINISHES IT
-  // Ruling 8's cascade moves the gate's STAGE downstream mid-attempt, and the
+  // The cascade moves the gate's STAGE downstream mid-attempt, and the
   // mode rides along untouched: a paid re-roll seals its brief, fails the pack,
   // and the failed screen is stamped `pack` while the mode on it is still
   // `reroll` — a mode the pack row does not offer. Resolved against the mode
@@ -32585,7 +32590,7 @@ const layoutFingerprint = (w) => {
       );
 
       // THE PRESS ITSELF. It must not be dead, it must not re-buy the call that
-      // SUCCEEDED (ruling 8's token-saving half), and it has to land the player
+      // SUCCEEDED (the cascade's token-saving half), and it has to land the player
       // in the world they already paid for.
       packOk = true;
       assert.equal(await S.retryGeneration(core), true, "the failed screen's button really presses");
@@ -32627,7 +32632,7 @@ const layoutFingerprint = (w) => {
   });
 
   // LANE 5d: THE SEED IS THE STANDING WORLD'S, NOT THE WIZARD'S
-  // Ruling 8 admits no reachability argument — no path may move the seed — and
+  // The seed law admits no reachability argument — no path may move the seed — and
   // the two sources are not one question: `/game/create`'s reuse-an-existing-chat
   // arm rewrites `gameSetupConfig` wholesale while `simFromSaved` prefers the
   // SAVE ENVELOPE's seed, so a chat whose setup was edited after creation carries
@@ -33115,7 +33120,7 @@ const layoutFingerprint = (w) => {
       assert.equal(rebuild.label, "Try building it again (free)");
       assert.ok(
         rebuild.note.includes("same seed") && rebuild.note.includes("update has fixed the builder"),
-        "the free button's sub-line is honest about ruling 8's determinism BEFORE the press",
+        "the free button's sub-line is honest about the seed law's determinism BEFORE the press",
       );
       // …AND THE SENTENCE FOR THE STATE WHERE THAT ONE IS FALSE, pinned whole
       // beside it. Which of the two the panel shows is lane 11b's leg.
@@ -33162,7 +33167,7 @@ const layoutFingerprint = (w) => {
         assert.ok(S.RETRY_COPY.keepsAndLoses.includes(clause), `the confirm names what is kept and lost: ${clause}`);
       assert.ok(S.RETRY_COPY.rebuildUnchanged.includes("nothing has changed yet"), "and the free no-op says so plainly");
 
-      // THE SAME TWO GENERATING SCREENS OVER A NAMED WORLD (0.16.1)
+      // THE SAME TWO GENERATING SCREENS OVER A NAMED WORLD
       // The six pinned above are byte-identical because the fixture is a chat
       // with no stored world name, which is every chat created before 0.16.1 —
       // that is the FALLBACK, not the shape. Given a name, the generating screens
@@ -33214,7 +33219,7 @@ const layoutFingerprint = (w) => {
     }
   }
 
-  // LANE 9: THE FREE SAME-SEED REBUILD (ruling 8)
+  // LANE 9: THE FREE SAME-SEED REBUILD
   // v5's flagship was a free RESEED, and it was vetoed: the seed is the
   // world's identity for the life of the chat, because historygen and everything
   // downstream must derive from the world that stands. What is left is a rebuild
@@ -33607,7 +33612,7 @@ const layoutFingerprint = (w) => {
       );
 
       // THE PRICED PACK BUTTON, ON THE ONE STATE WHERE IT IS A WORLD SWAP.
-      // Ruling 8's cascade gave that button a second job — it can install the
+      // The cascade gave that button a second job — it can install the
       // world the player's re-rolled setting describes — and the panel's rule is
       // that everything which replaces the world asks first. Driven through the
       // DOM, because what was wrong was the routing and not the wording: press
@@ -33729,7 +33734,7 @@ const layoutFingerprint = (w) => {
     };
     try {
       // A REAL degrade with real play on it, and a pack owed by seal-side
-      // evidence so the press carries ruling 8's cascade with it.
+      // evidence so the press carries the cascade with it.
       const meta = { ...wizard(), pixelforgeBrief: rBrief, pixelforgePackWanted: true };
       const core = {
         chatId: "chat-paidpress",
@@ -33797,7 +33802,7 @@ const layoutFingerprint = (w) => {
       assert.ok(textIn(hud.retryBody).includes("Write the world again"), "…and puts the rows back");
 
       // AND THE SECOND PRESS IS THE ONE THAT SPENDS. One generation call for the
-      // setting, and the one the cascade owes downstream of it — ruling 8's
+      // setting, and the one the cascade owes downstream of it — the cascade's
       // arithmetic, which is the same two calls a fresh game spends.
       const again = walkNodes(hud.retryBody).find((node) => node.textContent === "Write the world again");
       await fire(again, "click");
@@ -33842,7 +33847,7 @@ const layoutFingerprint = (w) => {
       hud.destroy();
 
       // THE PRESS THAT SEALED AND THEN FAILED, READ OFF THE PANEL
-      // Ruling 8's cascade, stopped halfway: the setting is written and stored,
+      // The cascade, stopped halfway: the setting is written and stored,
       // the pack call after it fails, and the install below that exit never
       // runs — so the player is left standing on the OLD stand-in with a new
       // setting behind it. Three things this state is the only place to watch,
@@ -34065,7 +34070,7 @@ const layoutFingerprint = (w) => {
         assert.equal(
           freeCore.sim.world.seed,
           RSEED,
-          "AT THE SAME SEED — ruling 8's identity holds on the free path too",
+          "AT THE SAME SEED — the seed law's identity holds on the free path too",
         );
         const nowFree = P.get(freeCore);
         assert.equal(nowFree.pouch.money, 25, "the money came with them, exactly as the confirmation said");
@@ -34316,7 +34321,7 @@ const layoutFingerprint = (w) => {
   }
 }
 
-// THE WILDERNESS LATTICE — SLICE 1, THE SUBSTRATE (0.16)
+// THE WILDERNESS LATTICE — THE SUBSTRATE
 // Cell addressing, the chunk compile, the edge-gate contract, and the seam the
 // compiler now punches into the worlds it already builds. Ten lanes, and the
 // three load-bearing ones are the three that catch the mistakes this design was
@@ -34424,7 +34429,7 @@ const layoutFingerprint = (w) => {
     // defect by definition: it is what dangles when the cell is evicted, what
     // duplicates when it comes back, and what would put the shipped "every
     // portal's target exists" contract in the position of having to be relaxed.
-    // And no cell holds an NPC (C6): nothing new reaches the schedule resolver.
+    // And no cell holds an NPC: nothing new reaches the schedule resolver.
     for (const zone of Object.values(w.zones)) {
       for (const portal of zone.portals) {
         assert.equal(L.parse(portal.toZone), null, `${zone.id} wrote a portal record into the cell ${portal.toZone}`);
@@ -34437,7 +34442,7 @@ const layoutFingerprint = (w) => {
   }
 
   // 3. THE SEAM DIFF — the punch moves the ring and NOTHING ELSE
-  // §0.18's tripwire, made a lane. The `struggling` scuffing loop draws the main
+  // A tripwire, made a lane. The `struggling` scuffing loop draws the main
   // tile stream once per painted path tile, so a seam laid with the road block
   // shifts every later consumer of that stream — measured at 73 changed
   // settlement tiles and a re-rolled wilds. Punched late, the diff is the seam.
@@ -34488,11 +34493,11 @@ const layoutFingerprint = (w) => {
     // state where only phase one can have kept it clear.
     const unpunched = rewritten(SEAM_EDITS.filter(([from]) => from.startsWith("PF.lattice.punchGates")));
 
-    // THE BASELINE IS THE SHIPPED COMPILER MINUS THE SEAM, and from slice 4 that
+    // THE BASELINE IS THE SHIPPED COMPILER MINUS THE SEAM, and that
     // is no longer the 0.13.0 tree: the crossroad, the plaza and the lot rhythm
     // are seeded now, so a seam-free rebuild lays 0.16's streets rather than
     // 0.13's. These three are that rebuild, and the 0.13.0 anchor they used to
-    // carry did not go anywhere — slice 4's own reversibility lane rewrites the
+    // carry did not go anywhere — the settlement lanes' reversibility lane rewrites the
     // levers out ON TOP of this rewrite and gets `8e666935dc3bc3f1`,
     // `3dda8c65a3ccfba0` and `deefc2f185fed000` back, byte for byte.
     for (const [theme, seed, want] of [
@@ -34927,7 +34932,7 @@ const layoutFingerprint = (w) => {
   }
 
   // 9. NO CELL IS EVER A ROW ON THE PLAYER'S MAP
-  // C10, and the plan files it under crash-safety rather than taste. The World
+  // This is crash-safety rather than taste. The World
   // Maps route is ADDITIVE WITH NO DELETE (55-maps-export says so in its own
   // comment), and the export's planner dereferences `world.zones[zoneId]` across
   // its awaits while `_stale()` never asks whether a zone survived — so a cell
@@ -35081,8 +35086,8 @@ const layoutFingerprint = (w) => {
   }
 }
 
-// THE WILDERNESS LATTICE — SLICE 2, WALKING IT (0.16)
-// Slice 1 built the country and proved it was the same country whichever order
+// THE WILDERNESS LATTICE — WALKING IT
+// The substrate lanes build the country and prove it is the same country whichever order
 // it was compiled in. This is the half a player touches: stepping through an
 // edge, reloading in the woods, being told what is out there, and the write path
 // that a walk with no boundaries in it would otherwise turn into a flush storm.
@@ -35092,7 +35097,7 @@ const layoutFingerprint = (w) => {
 // `_rebuild`; the arrival goes through 90-element's own `_zoneChanged` and
 // 50-spatial's own drift arm; the governor goes through 60-save's real debounce
 // with a spy on top. Six lanes, and the two load-bearing ones are the two that
-// catch what this slice could silently get wrong: a session that ends in the
+// catch what walking could silently get wrong: a session that ends in the
 // woods and reloads in the town square (lane 2), and a walk that writes the
 // whole chat shard once a cell (lane 6).
 {
@@ -35270,7 +35275,7 @@ const layoutFingerprint = (w) => {
   // properties plus two derived sentences rewritten at 60Hz, including on the
   // generation loading screen, which is the one screen in the package that should
   // be completely still. Nothing in the suite could see it, because nothing in
-  // this slice mounted a Hud. So the stationary legs below count REAL work — the
+  // these lanes mounted a Hud. So the stationary legs below count REAL work — the
   // label derivation and the mode block's own DOM write — instead of trusting
   // either memo's comment about itself.
   {
@@ -35471,7 +35476,7 @@ const layoutFingerprint = (w) => {
   }
 
   // 2. THE RELOAD — a session that ended in the woods reloads in the woods
-  // The regression this slice exists to prevent. A cell is a cache fill rather
+  // The regression these lanes exist to prevent. A cell is a cache fill rather
   // than a zone the compiler built, so a save row naming one resolves to nothing
   // on a freshly-built world — and the shipped arm for that drops the player at
   // the start zone and discards the saved x/y ON PURPOSE. Both restore doors are
@@ -35527,7 +35532,7 @@ const layoutFingerprint = (w) => {
   }
 
   // 3. A SAVE ROW NAMING SOMETHING ELSE
-  // The hostile-id list from slice 1's id lane, pushed through the RESTORE path
+  // The hostile-id list from the substrate's id lane, pushed through the RESTORE path
   // rather than through `ensure` directly — because this is where a bad id would
   // actually arrive, and because the shipped degrade for one is a behaviour
   // (start zone, saved position discarded) rather than a return value.
@@ -35627,8 +35632,8 @@ const layoutFingerprint = (w) => {
     const sim = new loadedPF.Sim(w);
     const core = makeCore("chat-found", sim, meta);
     const enterCell = (id) => {
-      // ENSURE, THEN STAND IN IT — the gate branch's own order, and after slice
-      // 3 it is the only order that works: this lane walks through more country
+      // ENSURE, THEN STAND IN IT — the gate branch's own order, and with
+      // residency it is the only order that works: this lane walks through more country
       // than residency holds, so a cell the sweep compiled at the top may well
       // have been let go by the time the walk reaches it. Recompiling it is the
       // shipped answer and it is byte-identical.
@@ -35828,7 +35833,7 @@ const layoutFingerprint = (w) => {
     assert.equal(atCap(narrow), 3851, `the ledger full of cell-shaped rows is §10.4's 3,851 bytes (${atCap(narrow)})`);
     assert.equal(atCap(widest), 4171, `…and 4,171 full of the widest (${atCap(widest)})`);
 
-    // WHAT A RE-ENTRY COSTS THE RENDERER, which §12.2 hands to the browser with
+    // WHAT A RE-ENTRY COSTS THE RENDERER, which player-state.md §12.2 hands to the browser with
     // a figure attached. `_composite` draws every tile's ground and then
     // whatever object and overhead that tile happens to carry, so three layers
     // over the whole cell is a CEILING and the real cost is however sparsely
@@ -35991,8 +35996,8 @@ const layoutFingerprint = (w) => {
       //
       // ENSURED AGAIN, because the leg above walked back into town and residency
       // then let the doorstep cell go: forty crossings ago is the oldest thing
-      // in the order, and the country the player is not in is exactly what slice
-      // 3 drops. `ensure` hands back a resident cell untouched, so this line is
+      // in the order, and the country the player is not in is exactly what
+      // residency drops. `ensure` hands back a resident cell untouched, so this line is
       // right whichever it is.
       const stand = L.ensure(w, doorstep.id);
       sim.teleport(stand.id, stand.spawn.x, stand.spawn.y);
@@ -36082,13 +36087,13 @@ const layoutFingerprint = (w) => {
   }
 }
 
-// THE WILDERNESS LATTICE — SLICE 3, RESIDENCY AND EVICTION (0.16)
-// Slice 1 made the country and slice 2 made it walkable; neither of them ever
+// THE WILDERNESS LATTICE — RESIDENCY AND EVICTION
+// The substrate makes the country and walking makes it walkable; neither of them ever
 // gave a cell back. A resident cell is its tile arrays plus the renderer's two
 // composites — and the composites are where the megabytes are — so on a lattice
 // with no edge, walking is a leak at walking pace.
 //
-// Seven lanes, and the two that carry the slice are the two nothing already in
+// Seven lanes, and the two that carry the weight are the two nothing already in
 // this file could see. Lane 5 drives the SOFTWARE CANVAS, because a `delete`
 // that does not also drop the picture is the same leak with the zone's name
 // filed off: the renderer has carried `invalidateZone` with no runtime caller
@@ -36120,7 +36125,7 @@ const layoutFingerprint = (w) => {
 
   const PUSH = { N: { up: true }, E: { right: true }, S: { down: true }, W: { left: true } };
 
-  /** Slice 2's walk, unchanged: stand one tile inside an edge and walk into it
+  /** The walking lanes' walk, unchanged: stand one tile inside an edge and walk into it
    *  through the real step loop, at the real speed, one fixed frame at a time. */
   const walkOut = (sim, dir, ticks = 240) => {
     const zone = sim.zone();
@@ -36160,7 +36165,7 @@ const layoutFingerprint = (w) => {
     };
   };
 
-  /** Slice 1's cell fingerprint, because "it came back the same" has to mean
+  /** The substrate lanes' cell fingerprint, because "it came back the same" has to mean
    *  more than the tiles: a duplicated gate and a duplicated feature row are
    *  exactly what an evict-and-rebuild cycle accumulates, and a tile hash is
    *  blind to both. The portal list rides along for the same reason. */
@@ -36265,7 +36270,7 @@ const layoutFingerprint = (w) => {
       delete w.zones[id];
     }
 
-    // A CELL WITH SOMEBODY IN IT. Vacuous today — C6 puts no residents in the
+    // A CELL WITH SOMEBODY IN IT. Vacuous today — nothing puts residents in the
     // country — and load-bearing the day it stops being: a schedule handle whose
     // zone was dropped is a person who stops existing mid-errand.
     w.zones[column[0]].npcs.push({ id: "wanderer", name: "A wanderer" });
@@ -36286,8 +36291,8 @@ const layoutFingerprint = (w) => {
     assert.equal(taken.includes(column[3]), false, "the start zone is refused whatever it is called");
     assert.equal(taken.includes(column[4]), true, "…while the cell beside it is not");
 
-    // AND THE FALLBACK MAP GETS NOTHING, HERE TOO (ruling 4). No cells, no
-    // policy, no throw — the same nothing slice 1's gate lane asserts.
+    // AND THE FALLBACK MAP GETS NOTHING, HERE TOO. No cells, no
+    // policy, no throw — the same nothing the substrate's gate lane asserts.
     const legacy = loadedPF.world.build(31415, "cozy-village", null);
     assert.notEqual(legacy.brieved, true, "the fixture really is the fallback world");
     assert.deepEqual(L.residency(legacy, legacy.startZone, 0), [], "the fallback map has no residency to police");
@@ -36572,7 +36577,7 @@ const layoutFingerprint = (w) => {
 
   // 7. THE SUM, AND BOTH DOORS IT IS REACHED THROUGH
   // Two things the read-verify cannot do on its own. First the honest figure for
-  // the deferred browser check (plan §5.6): chunks are ADDITIVE, not
+  // the deferred browser check: chunks are ADDITIVE, not
   // substitutive, so the peak is the town's canvases PLUS the resident country's
   // — measured here in the software canvas's own bytes rather than estimated.
   // Second, the other real zone-change caller: 50-spatial's drift arm teleports
@@ -36622,7 +36627,7 @@ const layoutFingerprint = (w) => {
     });
     const mb = (bytes) => (bytes / (1024 * 1024)).toFixed(1);
     assert.ok(cellBytes > 0 && townBytes > 0, "both halves of the peak were measured");
-    // The wording the plan insists on: a walk costs the country ON TOP OF the
+    // The wording that matters: a walk costs the country ON TOP OF the
     // world it hangs off, and the ceiling is the keep — not the walk.
     assert.ok(
       cellBytes <= KEEP * 2 * 2 * TUNE.CHUNK_W * TUNE.CHUNK_H * loadedPF.TILE * loadedPF.TILE * 4,
@@ -36631,10 +36636,10 @@ const layoutFingerprint = (w) => {
     console.log(
       `pixelforge 0.16 residency: ${mb(townBytes)} MB of settlement and insides + ` +
         `${mb(cellBytes)} MB of ${KEEP} resident cells = ${mb(townBytes + cellBytes)} MB of composites ` +
-        `(fair + snow, software canvas; the browser's own figure is plan §5.6)`,
+        `(fair + snow, software canvas)`,
     );
 
-    // THE OTHER DOOR. Driven through the shipped refresh, exactly as slice 2's
+    // THE OTHER DOOR. Driven through the shipped refresh, exactly as the walking
     // arrival lane drives it — the GM narrates a move indoors while the country
     // is at its ceiling, and the arrival that follows is an arrival like any
     // other, right down to what it lets go of.
@@ -36674,7 +36679,7 @@ const layoutFingerprint = (w) => {
 }
 
 
-// THE SETTLEMENT VARIES — SLICE 4 (0.16)
+// THE SETTLEMENT VARIES
 // The felt complaint this release exists for is "always the same main village
 // map", and the four levers that answer it — a seeded junction, seeded band
 // phases, a seeded plaza and the surround's own ground — all move the geometry
@@ -36684,10 +36689,10 @@ const layoutFingerprint = (w) => {
 // LANE 1 IS THE REST OF THIS FILE. Every `checkWorld` site, every sweep and
 // every frozen fingerprint above ran against moved streets before these lanes
 // existed; the forty layout rows that moved and the twenty `legacy` rows that
-// did not are the coarse statement of what this slice changed and what it did
+// did not are the coarse statement of what these levers changed and what they did
 // not touch.
 //
-// The two that carry the slice are lanes 2 and 7. Lane 2 is the merge gate:
+// The two that carry the weight are lanes 2 and 7. Lane 2 is the merge gate:
 // `slots.length` is a supply cap the mint hangs off, so a junction yielding one
 // lot fewer re-mints the roster, moves `mintStamp` and severs every saved `rel`
 // row in the world. Lane 7 is the tripwire: the plaza paints two lines before
@@ -36753,7 +36758,7 @@ const layoutFingerprint = (w) => {
   };
 
   /** THE LEVERS, SWITCHED OFF — two call sites, and that is the claim: every
-   *  tile this slice moves goes through the seeded plan or the ground idiom, so
+   *  tile the levers move goes through the seeded plan or the ground idiom, so
    *  putting the centred plan the compiler used to compute inline back in has to
    *  reconstruct the previous release's world exactly. Lane 7(c) asserts that;
    *  lanes 2, 5 and 8 use these builds as their BEFORE. */
@@ -36801,7 +36806,7 @@ const layoutFingerprint = (w) => {
     "the compiler's own plaza wander box is the one this lane transcribes: centred on the square, then clamped",
   );
   /** Flood fill from the settlement's spawn. `checkWorld`'s pocket sweep exempts
-   *  settlements outright, so the one zone this slice re-lays is the one nothing
+   *  settlements outright, so the one zone the levers re-lay is the one nothing
    *  in this file was walking. */
   const reachableFrom = (v, start) => {
     const seen = new Uint8Array(v.w * v.h);
@@ -36829,7 +36834,7 @@ const layoutFingerprint = (w) => {
     return seen;
   };
 
-  // LANE 2: THE INVARIANCE GATE — the slice's merge condition
+  // LANE 2: THE INVARIANCE GATE — the levers' merge condition
   // Every allocator downstream of the street grid is COUNT-driven: places slice
   // on a count, specials gate on a count, households round-robin on a count. So
   // a junction that keeps `slots.length` keeps `lotsForHouses`, the household
@@ -36868,7 +36873,7 @@ const layoutFingerprint = (w) => {
     }
     assert.equal(checked, THEMES.length * SCALES.length * 2 * 10, `the invariance sweep ran (${checked})`);
     // AND IT IS NOT VACUOUS. A lane that proved the ids stable because nothing
-    // moved would be the quietest possible way for this whole slice to ship as a
+    // moved would be the quietest possible way for the levers to ship as a
     // no-op, and it is the shape the first draft of this lane actually had.
     assert.ok(moved >= checked * 0.8, `…over worlds that genuinely re-laid (${moved} of ${checked})`);
   }
@@ -36951,7 +36956,7 @@ const layoutFingerprint = (w) => {
             //     ASKED OF THE THREE LOOSE RANKS, where it is exactly true. A
             //     town and a city turn their leftover lots into PARKS, and a
             //     park paints a path cross through its own 8x5 — genuinely
-            //     unrecorded road, laid by a placer, and none of slice 4's
+            //     unrecorded road, laid by a placer, and none of the levers'
             //     business. A rule that had to carve those out would be a rule
             //     about parks.
             if (scale === "outpost" || scale === "hamlet" || scale === "village") {
@@ -37244,7 +37249,7 @@ const layoutFingerprint = (w) => {
   }
 
   // LANE 6: THE SEAM, RE-RUN UNDER MOVED TERMINALS
-  // Slice 1's gate contract asked its questions of a road that ran down the
+  // The substrate's gate contract asked its questions of a road that ran down the
   // middle of the map. Every one of them is asked again here, at every rank, of
   // terminals the compiler now chooses: the doorway is clear and laid, the gate
   // is reachable from where the player actually spawns, the neighbour holds the
@@ -37440,9 +37445,9 @@ const layoutFingerprint = (w) => {
     }
 
     // (d) THE LEVERS ARE EXACTLY REVERSIBLE. Rewriting the two call sites out
-    //     reconstructs the tree slices 1-3 pinned, byte for byte; rewriting the
+    //     reconstructs the tree the lattice lanes pinned, byte for byte; rewriting the
     //     lattice seam out on top of that reconstructs the frozen 0.13.0 tree the
-    //     side-stream pin was taken against. So everything this slice changed it
+    //     side-stream pin was taken against. So everything the settlement work changed it
     //     changed THROUGH its levers — and the 0.13.0 anchor the seam lane used
     //     to quote is still standing, one rewrite further back.
     for (const [theme, seed, want] of [
@@ -37453,7 +37458,7 @@ const layoutFingerprint = (w) => {
       assert.equal(
         layoutFingerprint(preLevers.world.build(seed, theme, preLevers.brief.defaults(theme, seed))),
         want,
-        `the levers-off rebuild at ${theme}/${seed} IS the world slices 1-3 pinned`,
+        `the levers-off rebuild at ${theme}/${seed} IS the world the lattice lanes pinned`,
       );
     }
     const bare = rewritten([
@@ -37550,7 +37555,7 @@ const layoutFingerprint = (w) => {
     }
     assert.ok(painted > 0, "the idiom sweep painted something somewhere");
 
-    // THE DRAW COUNT IS GEOMETRY, AND ONLY GEOMETRY — the fault this slice's own
+    // THE DRAW COUNT IS GEOMETRY, AND ONLY GEOMETRY — the fault the levers' own
     // mutation testing turned up, pinned so it cannot come back. The idiom rolls
     // for every tile in its band and refuses AFTER the roll, so the number of
     // values it takes off the side stream is a function of the spine and the
@@ -37610,7 +37615,7 @@ const layoutFingerprint = (w) => {
     // THE SNOW READING, PINNED RATHER THAN DESCRIBED. `SUBS.snow` substitutes
     // grass, grass2, crop and canopy and nothing else, so a water meadow keeps
     // its two-tone mottle in a white town while a stone verge stays bare rock —
-    // the same accepted class as `scree` and `oldwall`, and the reason §5's
+    // the same accepted class as `scree` and `oldwall`, and the reason the
     // browser pass looks at a snowy rocky town on purpose.
     const SUBS = loadedPF.weather.SUBS.snow;
     assert.equal(SUBS.grass2, "grassSnow2", "a meadow still reads as a meadow under snow");
