@@ -777,7 +777,7 @@ const features = [
   {
     id: "conversation-calls",
     name: "Calls",
-    version: "1.2.0",
+    version: "1.2.1",
     minEngineVersion: HOST_CHARACTERS_BUILT_AGAINST.engineVersion,
     capabilityApi: HOST_CHARACTERS_CAPABILITY_API,
     builtAgainst: HOST_CHARACTERS_BUILT_AGAINST,
