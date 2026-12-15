@@ -40,7 +40,6 @@
 // midlayer_*, outerwear_* — so layering stays one item per slot. The ids are
 // never renamed (saved data stores them); only the display labels say
 // Inner/Mid/Outer. extra_wearable_1-3 hold worn items no other slot fits.
-import { randomUUID } from "node:crypto";
 import { homedir } from "node:os";
 import { join, dirname, relative, sep } from "node:path";
 import { mkdir, writeFile, readFile, readdir, unlink, stat } from "node:fs/promises";
@@ -630,7 +629,7 @@ function applyOutfitEquip(state, outfit) {
       // An outfit saved before snapshots kept defaultSlot falls back to the
       // slot it's going into, rather than rebuilding the item with none.
       item = {
-        id: randomUUID(),
+        id: globalThis.crypto.randomUUID(),
         name: snapshot.name,
         description: snapshot.description || "",
         quantity: 1,
@@ -694,7 +693,7 @@ function applyGeneratedWardrobe(state, proposal, hiddenChoices = {}) {
       continue;
     }
     state.items.push({
-      id: randomUUID(),
+      id: globalThis.crypto.randomUUID(),
       name: entry.name,
       description: entry.description || "",
       quantity: entry.quantity,
@@ -736,7 +735,7 @@ function applyGeneratedWardrobe(state, proposal, hiddenChoices = {}) {
       if (!createdItemNames.includes(item.name)) reusedItemNames.add(item.name);
     }
     state.outfits.push({
-      id: randomUUID(),
+      id: globalThis.crypto.randomUUID(),
       name: outfitEntry.name,
       description: outfitEntry.description || "",
       slots,
@@ -1421,7 +1420,7 @@ function queuePendingHiddenChange(state, item, wanted) {
   }
   state.pendingHiddenChanges = state.pendingHiddenChanges.filter((entry) => entry.itemId !== item.id);
   state.pendingHiddenChanges.push({
-    id: randomUUID(),
+    id: globalThis.crypto.randomUUID(),
     itemId: item.id,
     createdAt: new Date().toISOString(),
     seen: false,
@@ -1601,7 +1600,7 @@ async function reconcileTrackerOutput(documents, persistState, chatId, ownerId, 
       continue;
     }
     const item = {
-      id: randomUUID(),
+      id: globalThis.crypto.randomUUID(),
       name,
       description: "",
       quantity: 1,
@@ -1953,7 +1952,7 @@ async function syncRealAvatarForOutfit(persistence, resources, dataDir, chatId, 
       return; // Portrait record exists but the file is missing — leave the avatar as-is rather than guess.
     }
     const ext = outfit.portraitFile.slice(outfit.portraitFile.lastIndexOf(".") + 1);
-    const filename = `qm-${outfit.id}-${randomUUID().slice(0, 8)}.${ext}`;
+    const filename = `qm-${outfit.id}-${globalThis.crypto.randomUUID().slice(0, 8)}.${ext}`;
     const dir = avatarsNpcDir(dataDir, chatId);
     await mkdir(dir, { recursive: true });
     await writeFile(join(dir, filename), buffer);
@@ -2156,7 +2155,7 @@ export async function activate(context) {
         if (location === null) return reply.status(400).send({ error: "Invalid location" });
 
         const item = {
-          id: randomUUID(),
+          id: globalThis.crypto.randomUUID(),
           name,
           description: normalizeText(body.description, MAX_ITEM_DESCRIPTION_LENGTH),
           quantity: normalizeQuantity(body.quantity),
@@ -2331,7 +2330,7 @@ export async function activate(context) {
           // rebuilt one keeps its default slot, hidden state and lock.
           const saved = entry.item && typeof entry.item === "object" ? entry.item : {};
           const item = {
-            id: randomUUID(),
+            id: globalThis.crypto.randomUUID(),
             name: entry.name,
             description: entry.before.description,
             quantity: entry.before.quantity,
@@ -2637,7 +2636,7 @@ export async function activate(context) {
 
         const state = await loadInventoryState(documents, chatId, ownerId);
         const outfit = {
-          id: randomUUID(),
+          id: globalThis.crypto.randomUUID(),
           name,
           description: normalizeText(body.description, MAX_OUTFIT_DESCRIPTION_LENGTH),
           slots: currentEquippedSlots(state.items),
@@ -2813,7 +2812,7 @@ export async function activate(context) {
         if (!outfit) return reply.status(404).send({ error: "Outfit not found" });
 
         const dir = galleryPortraitDir(context.dataDir, chatId);
-        const filename = `${outfitId}-${randomUUID().slice(0, 8)}.${decoded.ext}`;
+        const filename = `${outfitId}-${globalThis.crypto.randomUUID().slice(0, 8)}.${decoded.ext}`;
         await mkdir(dir, { recursive: true });
         await writeFile(join(dir, filename), decoded.buffer);
         const previousFile = outfit.portraitFile;
@@ -3059,7 +3058,7 @@ export async function activate(context) {
           if (!name) continue;
           const location = normalizeLocation(raw.location, state) ?? "bag";
           const item = {
-            id: randomUUID(),
+            id: globalThis.crypto.randomUUID(),
             name,
             description: normalizeText(raw.description, MAX_ITEM_DESCRIPTION_LENGTH),
             quantity: normalizeQuantity(raw.quantity),
@@ -3094,12 +3093,12 @@ export async function activate(context) {
               ...itemImageFields(snapshot),
             };
           }
-          const outfitId = randomUUID();
+          const outfitId = globalThis.crypto.randomUUID();
           let portraitFile = null;
           const decodedPortrait = decodePortraitDataUrl(raw.portraitDataUrl);
           if (decodedPortrait) {
             const dir = galleryPortraitDir(context.dataDir, chatId);
-            const filename = `${outfitId}-${randomUUID().slice(0, 8)}.${decodedPortrait.ext}`;
+            const filename = `${outfitId}-${globalThis.crypto.randomUUID().slice(0, 8)}.${decodedPortrait.ext}`;
             await mkdir(dir, { recursive: true });
             await writeFile(join(dir, filename), decodedPortrait.buffer);
             portraitFile = filename;

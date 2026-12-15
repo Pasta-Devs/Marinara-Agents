@@ -1,5 +1,9 @@
 # Quartermaster changelog
 
+## 0.1.36 — 2026-12-15
+- No changes you'll notice: the server makes ids with the web-standard crypto API instead of
+  Node's, and two code comments were corrected.
+
 ## 0.1.35 — 2026-12-15
 - No changes you'll notice: code comments were tidied and unused code was removed.
 

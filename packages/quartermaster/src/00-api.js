@@ -231,12 +231,12 @@ QM.generateOutfitPortrait = (chatId, ownerId, outfitId, prompt) =>
     { method: "POST", body: JSON.stringify({ prompt }) },
   );
 
-// Same-origin plain fetch straight at the Engine's own top-level route, NOT
-// qmRequest (that's scoped to /api/quartermaster/...) -- mirrors pixelforge's
-// PF.api.getJson (packages/pixelforge/src/00-prelude.js): permissions gate
-// what server.mjs itself can call, not what browser JS can fetch same-origin,
-// so this needs no package permission. Filtered client-side the same way
-// server.mjs's own resolveImageConnection filters server-side.
+// Same-origin plain fetch straight at the Engine's own top-level route
+// (/api/connections, with qmAuthHeaders), NOT qmRequest (that's scoped to
+// /api/quartermaster/...): permissions gate what server.mjs itself can call,
+// not what browser JS can fetch same-origin, so this needs no package
+// permission. Filtered client-side the same way server.mjs's own
+// resolveImageConnection filters server-side.
 QM.listImageConnections = async () => {
   const response = await fetch("/api/connections", {
     headers: { ...qmAuthHeaders("GET"), Accept: "application/json" },

@@ -1,4 +1,4 @@
-// Quartermaster 0.1.35 — Marinara Engine roleplay-tracker capability (single-file client bundle)
+// Quartermaster 0.1.36 — Marinara Engine roleplay-tracker capability (single-file client bundle)
 // Built from packages/quartermaster/src (11 modules) by scripts/build-quartermaster-package.mjs. Do not edit; edit src/ and rebuild.
 (() => {
 "use strict";
@@ -236,12 +236,12 @@ QM.generateOutfitPortrait = (chatId, ownerId, outfitId, prompt) =>
     { method: "POST", body: JSON.stringify({ prompt }) },
   );
 
-// Same-origin plain fetch straight at the Engine's own top-level route, NOT
-// qmRequest (that's scoped to /api/quartermaster/...) -- mirrors pixelforge's
-// PF.api.getJson (packages/pixelforge/src/00-prelude.js): permissions gate
-// what server.mjs itself can call, not what browser JS can fetch same-origin,
-// so this needs no package permission. Filtered client-side the same way
-// server.mjs's own resolveImageConnection filters server-side.
+// Same-origin plain fetch straight at the Engine's own top-level route
+// (/api/connections, with qmAuthHeaders), NOT qmRequest (that's scoped to
+// /api/quartermaster/...): permissions gate what server.mjs itself can call,
+// not what browser JS can fetch same-origin, so this needs no package
+// permission. Filtered client-side the same way server.mjs's own
+// resolveImageConnection filters server-side.
 QM.listImageConnections = async () => {
   const response = await fetch("/api/connections", {
     headers: { ...qmAuthHeaders("GET"), Accept: "application/json" },
@@ -3037,9 +3037,9 @@ QM.dock = {
   // itself uses (a purely local, per-chat preference -- never an Engine-wide
   // default, see server.mjs's own comment), and the two editable prompt
   // templates. The connection list is fetched client-side straight from the
-  // Engine's own /api/connections (QM.listImageConnections, mirrors
-  // pixelforge's PF.api.getJson) since no package permission gates what
-  // browser JS can fetch same-origin.
+  // Engine's own /api/connections (QM.listImageConnections, a plain fetch
+  // with qmAuthHeaders) since no package permission gates what browser JS
+  // can fetch same-origin.
   _buildImageGenerationSettingsRow() {
     const wrapper = document.createElement("div");
     Object.assign(wrapper.style, { fontSize: "12px", display: "flex", flexDirection: "column", gap: "8px" });
