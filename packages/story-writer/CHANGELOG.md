@@ -1,5 +1,9 @@
 # Story Writer release notes
 
+## 0.9.2 — 2026-12-15
+
+- Nothing changes in use. Story Writer's code was tidied: it shares one helper with other packages and drops a function nothing called.
+
 ## 0.9.1 — 2026-12-02
 
 - In the Document theme, a long chapter stays where it is when the phone keyboard opens. Before, Marinara Engine 2.5.3 and later scrolled it back to the chapter's first lines, away from where you were typing. (#2569)

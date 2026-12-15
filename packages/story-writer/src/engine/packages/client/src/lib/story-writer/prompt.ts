@@ -1,6 +1,7 @@
 // Story Writer: prompt assembly and model-output parsing
 // Pure functions with no DOM or host access, so the regression tests run them in Node. The story's setup goes in the
 // system prompt, every chapter is an assistant turn and every request for more is a user turn.
+import { isRecord } from "@helper-kit/readers";
 import {
   chapterTitle,
   countWords,
@@ -642,10 +643,6 @@ export function buildTimelineMessages(input: { settings: StorySettings; chapters
     { role: "system", content: system },
     { role: "user", content: user },
   ];
-}
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return !!value && typeof value === "object" && !Array.isArray(value);
 }
 
 interface ParsedEvent {

@@ -204,7 +204,7 @@ jobs:
           # Every Story Writer regression, by name. story-writer-engine-resources needs an Engine checkout for React
           # Query and skips without one. story-writer-reader-pictures lays pictures out in Chromium and WebKit, which
           # this job does not install; the Story Writer browser workflow runs it.
-          npx tsx --test "tests/story-writer-!(reader-pictures).regression.ts"
+          npx tsx --tsconfig tests/tsconfig.regressions.json --test "tests/story-writer-!(reader-pictures).regression.ts"
 
           # Pull request gate topology and the owner approval evaluator.
           node scripts/validate-pr-triage.mjs

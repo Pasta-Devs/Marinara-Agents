@@ -4,6 +4,7 @@
 import { useMemo } from "react";
 import { useQuery, type QueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
+import { isRecord } from "@helper-kit/readers";
 import { api } from "../lib/api-client";
 import { engineResourceKeys } from "../lib/story-writer/engine-library";
 import type { PromptCharacter, PromptLoreEntry } from "../lib/story-writer/prompt";
@@ -36,10 +37,6 @@ const NON_TEXT_PROVIDERS = new Set([IMAGE_PROVIDER, "video_generation", "audio_g
 const EMPTY_CONNECTIONS: ConnectionOption[] = [];
 const EMPTY_ITEMS: PickerItem[] = [];
 const EMPTY_FONTS: string[] = [];
-
-function isRecord(value: unknown): value is Row {
-  return !!value && typeof value === "object" && !Array.isArray(value);
-}
 
 function text(value: unknown): string {
   return typeof value === "string" ? value : "";

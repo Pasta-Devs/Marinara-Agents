@@ -157,11 +157,6 @@ export function anchorIndex(blockTexts: string[], paragraph: number, anchor: str
   return found >= 0 ? found : fallback;
 }
 
-/** The plain text of each block of chapter Markdown, as anchorIndex reads them. */
-export function markdownBlockTexts(markdown: string): string[] {
-  return markdownBlocks(markdown).map((block) => markdownToPlainText(block.source));
-}
-
 // Editable DOM → Markdown
 
 const BLOCK_ELEMENTS = new Set([
