@@ -1,6 +1,6 @@
 # Long-Term Memory changelog
 
-## Unreleased
+## 1.6.29 — 2026-12-15
 
 - On a remote browser signed in with admin access, Long-Term Memory no longer fails to load its pages with a 403 error.
 

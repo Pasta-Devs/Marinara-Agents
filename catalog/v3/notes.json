@@ -464,6 +464,12 @@
     "long-term-memory": {
       "versions": [
         {
+          "version": "1.6.29",
+          "date": "2026-12-15",
+          "notes": "- On a remote browser signed in with admin access, Long-Term Memory no longer fails to load its pages with a 403 error.",
+          "highlight": false
+        },
+        {
           "version": "1.6.28",
           "date": "2026-12-15",
           "notes": "- After a failed reload following Tidy sections, a story date, Availability or rename save that began before the tidy no longer lifts the \"reload failed\" block, and the \"reload failed\" notice now goes away when the block lifts, even after you change the interface language.",
@@ -575,12 +581,6 @@
           "version": "1.6.10",
           "date": "2026-11-27",
           "notes": "- If you extract a source again after saving memories from it, and its text hasn't changed, a read that would create new memories now waits in Review so you can catch reworded copies. This lasts while the earlier draft is kept. By default, a finished draft is removed after 30 days.",
-          "highlight": false
-        },
-        {
-          "version": "1.6.9",
-          "date": "2026-11-27",
-          "notes": "- Extraction no longer drops a memory because the model wrote its subject ID with capitals, spaces or punctuation. It cleans up the ID and keeps the memory.",
           "highlight": false
         }
       ]
