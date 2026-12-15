@@ -3,6 +3,7 @@
 // so every board shares the /state resource and invalidation stays coherent).
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
+import { isRecord } from "@helper-kit/readers";
 import { ApiError, api } from "../lib/api-client";
 import { requestTurnGameBotGeneration } from "../lib/capability-turn-game-events";
 import { useBlackjackGameStore } from "../stores/blackjack-game.store";
@@ -32,10 +33,6 @@ export interface StartBlackjackBody {
   config?: Partial<BlackjackConfig>;
   botCharacterIds: string[];
   humanFirst?: boolean;
-}
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return !!value && typeof value === "object" && !Array.isArray(value);
 }
 
 function isBlackjackView(view: unknown): view is BlackjackPublicView {

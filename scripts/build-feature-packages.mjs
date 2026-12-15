@@ -861,7 +861,7 @@ const features = [
   {
     id: "blackjack",
     name: "Blackjack",
-    version: "1.0.2",
+    version: "1.0.3",
     maxEngineExclusive: "4.0.0",
     capabilityApi: PACKAGE_CAPABILITY_API,
     builtAgainst: PACKAGE_BUILT_AGAINST,

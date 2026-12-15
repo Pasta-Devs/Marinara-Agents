@@ -288,7 +288,7 @@
         },
         "id": "blackjack",
         "name": "Blackjack",
-        "version": "1.0.2",
+        "version": "1.0.3",
         "description": "Play Blackjack against the house with Conversation characters. Install to use /blackjack manually in any Conversation chat, or type a message like \"let's play blackjack\" to open the table setup. Where Chat Settings → Agents → Commands lists Blackjack, characters can start a game while its switch is on.",
         "engine": {
           "min": "2.3.0",
@@ -325,13 +325,13 @@
           },
           {
             "path": "server.mjs",
-            "sha256": "a1837084f1898fd55fa1b42f1ad273972fbfa3de930cf1ecbc6cd2d5495e9b2d",
-            "bytes": 17479
+            "sha256": "232ab158d582d9db36e5a26061d1af44cad22bc75f04b9c05a7381f8c6df88af",
+            "bytes": 16900
           },
           {
             "path": "client.js",
-            "sha256": "4d39848e652bb2a86dc7dcfd5bfa2a8a5a657034098db2143f64c4d1974f4bbc",
-            "bytes": 36454
+            "sha256": "0d59da8c56896c117e30080985241f62ff22607102932ecf71ba64ff42969a1b",
+            "bytes": 34169
           }
         ],
         "permissions": [
@@ -346,9 +346,9 @@
       "category": "misc",
       "iconUrl": "https://raw.githubusercontent.com/Pasta-Devs/Marinara-Agents/main/artwork/agent-covers/blackjack.png",
       "artifact": {
-        "url": "https://raw.githubusercontent.com/Pasta-Devs/Marinara-Agents/main/artifacts/blackjack-1.0.2.zip",
-        "sha256": "75b093f67c8f441a8ab5e46771ec27c97fa70bf39bc967748209d35da2bda875",
-        "bytes": 56710
+        "url": "https://raw.githubusercontent.com/Pasta-Devs/Marinara-Agents/main/artifacts/blackjack-1.0.3.zip",
+        "sha256": "42b2c4e377249ff3c64e084ecb4e9df2c60452d51b5b550591e7fdc60391c831",
+        "bytes": 53846
       },
       "documentationUrl": "https://github.com/Pasta-Devs/Marinara-Agents#blackjack"
     },

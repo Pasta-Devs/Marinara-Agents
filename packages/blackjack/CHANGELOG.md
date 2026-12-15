@@ -1,3 +1,7 @@
+## 1.0.3 — 2026-12-15
+
+- Changed: on the setup screen, Dealer and "Decks in the shoe" open Marinara's own dropdown in place of the browser's.
+
 ## 1.0.2 — 2026-11-19
 
 - Changed: "End game" asks in Marinara's own dialog in place of the browser's.
