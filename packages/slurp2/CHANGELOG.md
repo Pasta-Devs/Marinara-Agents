@@ -1,5 +1,10 @@
 # Slurp release notes
 
+## 0.4.35 — 2026-12-16
+
+- Changed: Slurp's server features and modules no longer carry unused imports, locals and parameters, helpers and types that nothing called, the leftovers of the retired timeline generation pipeline, or task-letter plan codes in comments. No behaviour changes.
+- Changed: the server's remaining copies of the record and string-list readers are gone. The storage model, image generation, settings, continuity routes and generated activity read with the shared helper kit's readers, which return the same for every input.
+
 ## 0.4.34 — 2026-12-15
 
 - Changed: Slurp's storage code no longer carries unused imports and context members, helpers and types that nothing used, or date arguments that the canon anchor and tracker readers never read. No behaviour changes.

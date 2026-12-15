@@ -28,7 +28,7 @@ export async function slpDiscoveryRoutes(app: FastifyInstance, deps: SlpRouteDep
       kind?: string;
       includeAccountId?: string;
     };
-  }>("/slurp/eligible-accounts", async (req, reply) => {
+  }>("/slurp/eligible-accounts", async (req) => {
     const [publicAccounts, noodlerAccounts] = await Promise.all([
       noodle.listEligibleSources(),
       noodle.listNoodlerAccounts(),

@@ -1,5 +1,5 @@
 /**
- * Pulse (task C): what ran and what comes next, from rows the tasks route already reads. Pure.
+ * Pulse: what ran and what comes next, from rows the tasks route already reads. Pure.
  *
  * - Stir plays are tasks: done, part done (a step failed, the others ran) or undone.
  * - "Coming up" merges the next posts, queued replies, promised follow-ups, the next fan run and

@@ -14,7 +14,7 @@ import {
 import { listSlurpOpportunities } from "../../data/feed/slp-opportunity-storage.js";
 import { listSlurpSignals } from "./slp-signals-service.js";
 import { createChatsStorage } from "../../../services/storage/chats.storage.js";
-import { parseStringArray } from "../../modules/creators/slp-public-support.js";
+import { parseStringArray } from "@helper-kit/readers";
 import { createSlurpStorage } from "../../data/slp-storage.js";
 import { retractSlurpFact, shareSlurpFact } from "../../data/creators/slp-ltm-intake.js";
 import {

@@ -98,7 +98,6 @@ function isStale(schedule: WeekSchedule, localNow: Date): boolean {
 export function buildSlurpCreatorScheduleContext(
   enabled: boolean,
   schedule: WeekSchedule | null,
-  source: CreatorSource,
   localNow: Date,
   zone?: string,
 ): string | null {
@@ -133,7 +132,7 @@ export async function resolveSlurpCreatorScheduleContext(
   const schedule = parseSlurpWeekSchedule(record(record(character?.data).extensions).conversationSchedule);
   if (!schedule || schedule.enabled === false)
     return "No active Conversation Schedule is available for this Creator today.";
-  const context = buildSlurpCreatorScheduleContext(true, schedule, source, zonedDate(now, timeZone), timeZone);
+  const context = buildSlurpCreatorScheduleContext(true, schedule, zonedDate(now, timeZone), timeZone);
   if (context) return context;
   return "No active Conversation Schedule is available for this Creator today.";
 }

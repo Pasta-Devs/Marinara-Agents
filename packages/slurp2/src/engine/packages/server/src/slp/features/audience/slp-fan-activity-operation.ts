@@ -550,7 +550,7 @@ export async function getCreatorFanActivityStatus(db: DB, at = slurpWorldNow()) 
     usedRuns: automaticRuns.filter((run) => run.status !== "scheduled" && run.status !== "skipped").length,
     runLimit: slpCreatorFanActivityRunLimit(settings, at, await noodle.platformInfluenceStory()),
     lastRun,
-    // The next automatic run today, for Pulse's "Coming up" (task C).
+    // The next automatic run today, for Pulse's "Coming up".
     nextRunAt:
       automaticRuns
         .filter((run) => run.status === "scheduled" && Date.parse(run.scheduledAt) > at.getTime())

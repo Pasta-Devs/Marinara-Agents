@@ -19,8 +19,6 @@ export const SLURP_GUIDANCE_PRESETS = {
     "All Slurp creators and viewers are adults (18+). This is an explicit adult creator page. Sexual content is the norm here rather than the exception, and creators describe it directly and in detail when it suits them. Tease the locked posts hard and answer flirty comments in kind. Always use thorough, graphic, horny descriptions for nudity and sex. Name the body in dirty everyday words, not clinical ones: tits, nipples, ass, pussy, clit, cock, balls, cum, wet, dripping, hard, leaking. Describe how it looks, feels, and moves. Keep each creator's personality intact: a shy creator is explicit shyly, a blunt one is explicit bluntly. Ordinary posts about their day, work, and mood still appear and keep the feed believable.",
 } as const;
 
-export type SlurpGuidanceLevel = keyof typeof SLURP_GUIDANCE_PRESETS;
-
 // House style, no spice: level and Language reach the prompt as their own lines. The presets
 // above stay only so `readSlurpSpice` can recognise and migrate them.
 export const SLURP_HOUSE_STYLE_GUIDANCE =

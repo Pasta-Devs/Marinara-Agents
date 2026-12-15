@@ -59,7 +59,7 @@ function writeShared(db: DB, change: (cache: SharedCache) => void): Promise<unkn
 }
 
 /** Start one background refresh under `key`, at most once at a time and not right after a failure. */
-function refresh(key: string, at: Date, run: () => Promise<void>): void {
+function refresh(key: string, run: () => Promise<void>): void {
   if (inFlight.has(key) || (failedUntil.get(key) ?? 0) > Date.now()) return;
   inFlight.add(key);
   void withSlpAutomaticGeneration(async () => {
@@ -126,7 +126,7 @@ export async function slurpSharedIdeasFor(
     const topics = slurpTopicalTags(input.tags, settings.discoveryTags);
     const date = input.at.toISOString().slice(0, 10);
     if (cache.world?.date !== date) {
-      refresh("world", input.at, async () => {
+      refresh("world", async () => {
         const answer = await completeSlurpBeatJson(
           input.context,
           slurpWorldTickPrompt({ date, withEvent: input.worldEvents, avoid: cache.themes ?? [] }),
@@ -150,7 +150,7 @@ export async function slurpSharedIdeasFor(
     for (const topic of topics) {
       const cached = cache.niche[topic];
       if (cached && input.at.getTime() - Date.parse(cached.at) < SLURP_NICHE_REFRESH_MS) continue;
-      refresh(`niche:${topic}`, input.at, async () => {
+      refresh(`niche:${topic}`, async () => {
         const answer = await completeSlurpBeatJson(
           input.context,
           slurpNichePatternsPrompt(topic),

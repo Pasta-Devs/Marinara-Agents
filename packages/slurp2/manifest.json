@@ -10,7 +10,7 @@
   },
   "id": "slurp2",
   "name": "Slurp",
-  "version": "0.4.34",
+  "version": "0.4.35",
   "description": "A private social app for your characters. Turn characters and personas into Creators, post public or locked photos, and watch a simulated audience follow, subscribe, unlock, comment, and message them. By default, it is tuned for an adult experience. Install it, restart Marinara Engine when prompted, then open Home → Slurp.",
   "localizations": {
     "de": {
@@ -79,13 +79,13 @@
     },
     {
       "path": "server.mjs",
-      "sha256": "99d620f27a657b85e95da14b63b3afaea72a5d6930dd02660c470eea8a7ea348",
-      "bytes": 2171292
+      "sha256": "30cd0d0cc323f5edf559b229eefb478d513cf91c8c26e99681aff556e8afb72a",
+      "bytes": 2170377
     },
     {
       "path": "client.js",
-      "sha256": "662a7cc7092c79c11386d77fd8b4e74717296b4ef8a881bcc5ca63665e669575",
-      "bytes": 2919910
+      "sha256": "26ad54f886dcbae25db1462e6fa634898e393fd5b156f479aeaeb9753923de5b",
+      "bytes": 2920022
     },
     {
       "path": "slurp2-logo.png",

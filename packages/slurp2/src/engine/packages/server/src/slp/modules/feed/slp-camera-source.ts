@@ -73,7 +73,7 @@ const RULES: Record<SlurpCameraSource, CameraSourceRule> = {
     instruction:
       "Camera: none today. This is an older picture of theirs, so it does not match today's place, light, or clothes, and they know that.",
   },
-  // Slice I (more camera variety, fewer timer shots): a second way to shoot alone with the
+  // More camera variety, fewer timer shots: a second way to shoot alone with the
   // hands free, from where they already sit, the way a live stream or a video call looks.
   desk: {
     instruction:

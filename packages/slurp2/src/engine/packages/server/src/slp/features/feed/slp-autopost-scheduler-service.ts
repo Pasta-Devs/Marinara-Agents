@@ -20,21 +20,11 @@ const POLL_MS = 60_000;
 let pauseDepth = 0;
 let activePoll: Promise<void> = Promise.resolve();
 
-export async function withNoodleAutoPostPaused<T>(run: () => Promise<T>): Promise<T> {
-  const release = await pauseNoodleAutoPost();
-  try {
-    return await run();
-  } finally {
-    release();
-  }
-}
-
 /**
  * Hold the auto-post scheduler still and wait for any poll already running to finish.
  *
- * A backup or restore spans many seconds, which is far longer than a scoped
- * `withNoodleAutoPostPaused` block wants to be, so the pause is handed out as a release function
- * the job releases in its own `finally`.
+ * A backup or restore spans many seconds, far longer than a scoped callback should hold the pause,
+ * so the pause is handed out as a release function the job releases in its own `finally`.
  */
 export async function pauseNoodleAutoPost(): Promise<() => void> {
   pauseDepth += 1;
