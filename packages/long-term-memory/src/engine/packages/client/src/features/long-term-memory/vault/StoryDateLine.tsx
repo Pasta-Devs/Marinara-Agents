@@ -24,17 +24,17 @@ const normalizeStoryDate = (value: string) => value.replace(/\s+/g, " ").trim();
 
 /**
  * The story date a memory shows in the Vault, with where it came from, and the way to type one of your own. A typed
- * date is saved at once, separately from the rest of the editor; `onSaved` gets the saved memory so the editor can
- * keep its unsaved edits.
+ * date is saved at once, separately from the rest of the editor; `startSave` runs when a save begins and returns the
+ * function that gets the saved memory, so the editor can keep its unsaved edits.
  */
 export function StoryDateLine({
   noteId,
   vaultBusy,
-  onSaved,
+  startSave,
 }: {
   noteId: string;
   vaultBusy: boolean;
-  onSaved: (note: LtmNote) => Promise<void> | void;
+  startSave: () => (note: LtmNote) => Promise<void> | void;
 }) {
   const { t: localizeUi } = useLtmTranslation();
   const [editing, setEditing] = useState(false);
@@ -68,6 +68,7 @@ export function StoryDateLine({
   const change = async (storyTime: LtmStoryTime | null) => {
     if (locked) return;
     setPending(storyTime ? "save" : "clear");
+    const onSaved = startSave();
     try {
       const response = await request<StoryDateChange, { storyTime: typeof storyTime }>(
         `/notes/${encodeURIComponent(noteId)}`,
