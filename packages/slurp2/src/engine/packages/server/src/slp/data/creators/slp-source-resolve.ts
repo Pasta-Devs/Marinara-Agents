@@ -1,4 +1,4 @@
-// Split from noodle-noodler-source.ts so the identity-minimization helpers stay a
+// Split from slp-source.ts so the identity-minimization helpers stay a
 // pure module that regressions can import without an Engine database.
 import type {
   SlpAccount,
@@ -9,7 +9,7 @@ import { createHash } from "node:crypto";
 import { slpCreatorReservePolicyFingerprint } from "../../modules/records/slp-storage-model.js";
 import type { DB } from "../../../db/connection.js";
 import { createCharactersStorage } from "../../../lib/host-characters-storage.js";
-import { parseRecord } from "../../modules/creators/slp-public-support.js";
+import { parseNestedRecord } from "../../modules/creators/slp-public-support.js";
 import { slpCreatorCharacterCanonText } from "../../base/prompting/slp-prompt-safety.js";
 import { slpCardImageAppearance } from "../../modules/creators/slp-appearance-profile.js";
 import {
@@ -85,8 +85,8 @@ export async function resolveCreatorSourceSnapshot(
   if (publicAccount.kind === "character") {
     const source = await characters.getById(publicAccount.entityId);
     if (!source) return null;
-    const data = parseRecord(source.data);
-    const extensions = parseRecord(data.extensions);
+    const data = parseNestedRecord(source.data);
+    const extensions = parseNestedRecord(data.extensions);
     return {
       publicDisplayName: publicAccount.displayName,
       publicHandle: publicAccount.handle,
@@ -123,7 +123,7 @@ export async function resolveCreatorImageAppearance(
   const characters = createCharactersStorage(db);
   if (publicAccount.kind === "character") {
     const source = await characters.getById(publicAccount.entityId);
-    return source ? slpCardImageAppearance(parseRecord(parseRecord(source.data).extensions)) : "";
+    return source ? slpCardImageAppearance(parseNestedRecord(parseNestedRecord(source.data).extensions)) : "";
   }
   if (publicAccount.kind === "persona") {
     const source = await characters.getPersona(publicAccount.entityId);
@@ -147,7 +147,7 @@ export async function resolveCreatorSourceContentHash(
   const character =
     publicAccount.kind === "character" ? await createCharactersStorage(db).getById(publicAccount.entityId) : null;
   const schedule = character
-    ? (parseRecord(parseRecord(character.data).extensions).conversationSchedule ?? null)
+    ? (parseNestedRecord(parseNestedRecord(character.data).extensions).conversationSchedule ?? null)
     : null;
   return createHash("sha256")
     .update(`${canon}\n${JSON.stringify(schedule)}`)

@@ -17,33 +17,7 @@ import { mapAccount, snapshotForAccount, mapManagedPost, mapInteraction } from "
 import type { SlurpStorageContext } from "../host/slp-storage-context.js";
 
 export function createFeedInteractionStorage2(context: SlurpStorageContext) {
-  const {
-    db,
-    settingsStore,
-    characters,
-    readProjectEntries,
-    isProjectEntry,
-    loadProjects,
-    writeProjects,
-    readCreatorPrices,
-    economyFrom,
-    compensate,
-    writeWallet,
-    restoreSetting,
-    restoreWallet,
-    enqueueFinancial,
-    writeEarnings,
-    mutateCreatorStateNow,
-    creditEarningsNow,
-    getWalletNow,
-    pruneFinishedRefreshRuns,
-    reconcilePublicHandles,
-    insertInteraction,
-    normalizeLegacyNoodlerToggleInteraction,
-    upsertPollVote,
-    deleteInteractionChildren,
-    deleteStoredInteraction,
-  } = context;
+  const { db } = context;
   const storage = {
     /**
      * Claim a creator reply to a comment from the generated audience.

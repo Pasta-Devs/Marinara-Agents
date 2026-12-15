@@ -1,4 +1,4 @@
-import { and, desc, eq } from "../../../db/file-query.js";
+import { desc, eq } from "../../../db/file-query.js";
 import { SlpCreatorManagedPost, SlpPostUnlock } from "../../../../../shared/src/slp/slp-social.types.js";
 import {
   earn as earnCreatorIncome,
@@ -15,33 +15,7 @@ import type { SlurpStorageContext } from "../host/slp-storage-context.js";
 
 import { slurpWorldNow } from "../../../../../shared/src/slp/slp-world-clock.js";
 export function createEconomyTailStorage1(context: SlurpStorageContext) {
-  const {
-    db,
-    settingsStore,
-    characters,
-    readProjectEntries,
-    isProjectEntry,
-    loadProjects,
-    writeProjects,
-    readCreatorPrices,
-    economyFrom,
-    compensate,
-    writeWallet,
-    restoreSetting,
-    restoreWallet,
-    enqueueFinancial,
-    writeEarnings,
-    mutateCreatorStateNow,
-    creditEarningsNow,
-    getWalletNow,
-    pruneFinishedRefreshRuns,
-    reconcilePublicHandles,
-    insertInteraction,
-    normalizeLegacyNoodlerToggleInteraction,
-    upsertPollVote,
-    deleteInteractionChildren,
-    deleteStoredInteraction,
-  } = context;
+  const { db, settingsStore, enqueueFinancial, writeEarnings } = context;
   const storage = {
     /** One project's own posts, newest first, for the Studio and for generation continuity. */
     async listPostsByProject(projectId: string, limit = 8): Promise<SlpCreatorManagedPost[]> {

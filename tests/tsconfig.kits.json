@@ -1,0 +1,8 @@
+{
+  "compilerOptions": {
+    "paths": {
+      "@forge-kit/*": ["../sources/forge-kit/*"],
+      "@helper-kit/*": ["../sources/helper-kit/*"]
+    }
+  }
+}

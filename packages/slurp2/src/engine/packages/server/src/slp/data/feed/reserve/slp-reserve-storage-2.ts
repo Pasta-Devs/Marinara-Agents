@@ -1,5 +1,5 @@
 import { existsSync } from "node:fs";
-import { and, desc, eq, inArray } from "../../../../db/file-query.js";
+import { desc, eq, inArray } from "../../../../db/file-query.js";
 import {
   slpCreatorPostMediaUrl,
   resolveCreatorMediaAbsolutePath,
@@ -20,7 +20,8 @@ import {
   elapsedPreparedSlotMs,
   TERMINAL_PREPARED_POST_RETENTION_MS,
 } from "../../host/slp-storage-constants.js";
-import { slpReservePolicyStale, parseRecord } from "../../../modules/records/slp-storage-model.js";
+import { slpReservePolicyStale } from "../../../modules/records/slp-storage-model.js";
+import { parseRecord } from "@helper-kit/readers";
 import type { SlpCreatorPreparedPostPayload, SlurpReserveStatus } from "../../../modules/records/slp-storage-model.js";
 import { mapAccount, snapshotForAccount } from "../../host/slp-storage-mappers.js";
 import { readSlurpTieStamp } from "../../../modules/projects/slp-tie-stamp.js";
@@ -35,33 +36,7 @@ import { slurpWorldNow } from "../../../../../../shared/src/slp/slp-world-clock.
 let publishing: Promise<number> | null = null;
 
 export function createReserveStorage2(context: SlurpStorageContext) {
-  const {
-    db,
-    settingsStore,
-    characters,
-    readProjectEntries,
-    isProjectEntry,
-    loadProjects,
-    writeProjects,
-    readCreatorPrices,
-    economyFrom,
-    compensate,
-    writeWallet,
-    restoreSetting,
-    restoreWallet,
-    enqueueFinancial,
-    writeEarnings,
-    mutateCreatorStateNow,
-    creditEarningsNow,
-    getWalletNow,
-    pruneFinishedRefreshRuns,
-    reconcilePublicHandles,
-    insertInteraction,
-    normalizeLegacyNoodlerToggleInteraction,
-    upsertPollVote,
-    deleteInteractionChildren,
-    deleteStoredInteraction,
-  } = context;
+  const { db } = context;
   const storage = {
     /** `skipCreatorIds`: Creators busy in a roleplay scene (docs/SCENES.md); their posts wait. */
     async publishDueNoodlerPreparedPosts(

@@ -57,33 +57,8 @@ import { slpArcsLive, slpExtensionOn } from "../../../../../shared/src/slp/slp-e
 
 import { slurpWorldNow } from "../../../../../shared/src/slp/slp-world-clock.js";
 export function createProjectsStorage1(context: SlurpStorageContext) {
-  const {
-    db,
-    settingsStore,
-    characters,
-    readProjectEntries,
-    isProjectEntry,
-    loadProjects,
-    writeProjects,
-    readCreatorPrices,
-    economyFrom,
-    compensate,
-    writeWallet,
-    restoreSetting,
-    restoreWallet,
-    enqueueFinancial,
-    writeEarnings,
-    mutateCreatorStateNow,
-    creditEarningsNow,
-    getWalletNow,
-    pruneFinishedRefreshRuns,
-    reconcilePublicHandles,
-    insertInteraction,
-    normalizeLegacyNoodlerToggleInteraction,
-    upsertPollVote,
-    deleteInteractionChildren,
-    deleteStoredInteraction,
-  } = context;
+  const { db, settingsStore, readProjectEntries, isProjectEntry, loadProjects, writeProjects, mutateCreatorStateNow } =
+    context;
   const storage = {
     async getGoal(creatorAccountId: string): Promise<SlurpGoal | null> {
       return readSlurpGoal(await settingsStore.get(slurpGoalKey(creatorAccountId)));

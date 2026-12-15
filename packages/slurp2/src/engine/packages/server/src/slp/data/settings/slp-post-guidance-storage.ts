@@ -23,7 +23,6 @@ import {
 } from "../../../../../shared/src/slp/slp-spice.js";
 
 const KEY = "slurp2.post-guidance";
-export const SLURP_POST_GUIDANCE_KEY = KEY;
 
 const defaults = (): SlurpPostGuidance => ({ defaults: { public: "", locked: "" }, creators: {} });
 
@@ -39,10 +38,6 @@ export async function getSlurpPostGuidance(db: DB): Promise<SlurpPostGuidance> {
 
 export async function saveSlurpPostGuidance(db: DB, value: SlurpPostGuidance): Promise<void> {
   await createAppSettingsStorage(db).set(KEY, JSON.stringify(sanitizeSlurpPostGuidance(value)));
-}
-
-export async function clearSlurpPostGuidance(db: DB): Promise<void> {
-  await createAppSettingsStorage(db).remove(KEY);
 }
 
 // One JSON blob behind two concurrent PATCHes loses the earlier write, exactly as in

@@ -16,7 +16,6 @@ import { gameStateSnapshots } from "../../../db/schema/game-state.js";
 import type { SlpAccount } from "../../../../../shared/src/slp/slp-social.types.js";
 import type { SlurpLatelyLine } from "../../modules/creators/slp-creator-flavour.js";
 
-import { slurpWorldNow } from "../../../../../shared/src/slp/slp-world-clock.js";
 /** A tracker row older than this is not "lately" any more. */
 const FRESH_DAYS = 30;
 const LINE_MAX = 160;
@@ -48,11 +47,7 @@ async function latestChat(db: DB, source: Pick<SlpAccount, "kind" | "entityId">)
 }
 
 /** Character Tracker (mood, outfit, look) and World State (weather) for a character's newest chat. */
-async function trackerLines(
-  db: DB,
-  source: Pick<SlpAccount, "kind" | "entityId">,
-  at: Date,
-): Promise<SlurpLatelyLine[]> {
+async function trackerLines(db: DB, source: Pick<SlpAccount, "kind" | "entityId">): Promise<SlurpLatelyLine[]> {
   const chat = await latestChat(db, source);
   if (!chat) return [];
   // The accepted state of the chat, as the Engine's own game-state storage reads it.
@@ -92,11 +87,10 @@ async function trackerLines(
 export async function readSlurpAgentMemoryLines(
   db: DB,
   source: Pick<SlpAccount, "kind" | "entityId"> | null,
-  at = slurpWorldNow(),
 ): Promise<SlurpLatelyLine[]> {
   if (!source) return [];
   try {
-    return await trackerLines(db, source, at);
+    return await trackerLines(db, source);
   } catch (error) {
     logger.warn(error, "[slurp] Could not read tracker state for the flavour brief");
     return [];

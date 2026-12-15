@@ -36,8 +36,8 @@ const jobPolicy = (priority: number, maxPerDay: number) =>
     .default({ enabled: true, priority, maxPerDay });
 
 /**
- * What each limit is sized for (task F, SIM-REPORT "Budget sizing": a normal day measured with 8 Creators,
- * + 25 % headroom): `base + perCreator × active Creators`, rounded up. A limit the player never set follows
+ * What each limit is sized for (a normal day measured with 8 Creators, + 25 % headroom):
+ * `base + perCreator × active Creators`, rounded up. A limit the player never set follows
  * this as Creators come and go; a limit they set stays theirs (`customLimits`). A job kind missing here
  * (for example Stir's "plan" row) keeps its schema default and is never sized.
  */
@@ -66,7 +66,10 @@ export const SLURP_MODEL_BUDGET_SIZING = {
 /** The limits a player can own: the two shared caps and each job's daily limit (by job kind). */
 export type SlurpModelBudgetLimit = "callsPerHour" | "callsPerDay" | SlurpModelJobKind;
 
-/** The fixed defaults before task F. A saved budget from then keeps only the limits that differ from these. */
+/**
+ * The fixed defaults from before limits grew with the Creator count. A saved budget from then keeps only the
+ * limits that differ from these.
+ */
 const SLURP_MODEL_BUDGET_LEGACY_DEFAULTS: Record<string, number> = {
   callsPerHour: 4,
   callsPerDay: 20,
@@ -87,9 +90,9 @@ const sized = ({ base, perCreator }: { base: number; perCreator: number }, creat
   Math.ceil(base + perCreator * Math.max(0, Math.floor(creators)));
 
 /**
- * A budget saved before task F has no `customLimits`. Only the limits the player changed from the old
- * fixed defaults are theirs; every untouched one moves to the new sizing, and the player gets a one-time
- * note (`raisedNotice`) that the defaults went up.
+ * A budget saved before limits grew with the Creator count has no `customLimits`. Only the limits the player
+ * changed from the old fixed defaults are theirs; every untouched one moves to the new sizing, and the player
+ * gets a one-time note (`raisedNotice`) that the defaults went up.
  */
 function migrateSlurpModelBudget(raw: unknown): unknown {
   if (!raw || typeof raw !== "object" || Array.isArray(raw)) return raw;

@@ -61,7 +61,6 @@ export const SLP_LIVE_MENU = [
   { id: "flash", price: 200, level: "nudity" },
   { id: "toy", price: 350, level: "explicit" },
 ] as const satisfies ReadonlyArray<{ id: string; price: number; level: SlpExplicitLevelName; strip?: boolean }>;
-export type SlpLiveMenuId = (typeof SLP_LIVE_MENU)[number]["id"];
 
 /** Layers a show can take off at each spice level: dressed, down to underwear, nude. */
 const STRIP_MAX: Record<SlpExplicitLevelName, number> = { none: 0, suggestive: 2, nudity: 3, explicit: 3 };

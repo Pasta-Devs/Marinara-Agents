@@ -49,7 +49,7 @@ import {
   characterNameFromRow,
   galleryImageUrl,
   getErrorMessage,
-  parseRecord,
+  parseNestedRecord,
 } from "../../modules/creators/slp-public-support.js";
 import { bootstrapVisibleSlp } from "../../data/creators/slp-creator-accounts.js";
 import { slurpPromptContext } from "../../base/prompting/slp-prompt-blocks.js";
@@ -117,7 +117,7 @@ function readProfessorMariReferenceImages(): string[] {
  * was appended to every image prompt. A Creator's Stage appearance is the place to set a look.
  */
 export function characterAppearanceFromRow(row: { data: unknown }) {
-  const data = parseRecord(row.data);
+  const data = parseNestedRecord(row.data);
   // Picture prompts get the card's appearance as written; `{{char}}` there reached the image model.
   return slpResolveCardMacros(readIllustratorAppearance(data) ?? "", typeof data.name === "string" ? data.name : "");
 }
@@ -127,8 +127,8 @@ export function characterAppearanceFromRow(row: { data: unknown }) {
  * Noodle-named checkbox still decides, so an upgrade changes nothing for anybody.
  */
 export function characterSlpImageContextFromRow(row: { data: unknown }, applyInstructions?: boolean) {
-  const data = parseRecord(row.data);
-  const extensions = parseRecord(data.extensions);
+  const data = parseNestedRecord(row.data);
+  const extensions = parseNestedRecord(data.extensions);
   return {
     personality: typeof data.personality === "string" ? data.personality.trim() : "",
     imageInstructions:

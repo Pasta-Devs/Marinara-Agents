@@ -54,7 +54,7 @@ import {
   slurpSettingsUpdateQueue,
   planUnusedSlurpData,
 } from "../host/slp-storage-constants.js";
-import { parseRecord } from "../../modules/records/slp-storage-model.js";
+import { parseRecord } from "@helper-kit/readers";
 import type { SlurpAccount, SlurpAccountRole } from "../../modules/records/slp-storage-model.js";
 import { isSlurpViewerActorAccount, normalizeSlurpSettings } from "../../modules/settings/slp-settings.js";
 import type { SlurpSettings, SlurpSettingsUpdateInput } from "../../modules/settings/slp-settings.js";
@@ -63,33 +63,7 @@ import type { SlurpStorageContext } from "../host/slp-storage-context.js";
 
 import { slurpWorldNow } from "../../../../../shared/src/slp/slp-world-clock.js";
 export function createCreatorsStorage2(context: SlurpStorageContext) {
-  const {
-    db,
-    settingsStore,
-    characters,
-    readProjectEntries,
-    isProjectEntry,
-    loadProjects,
-    writeProjects,
-    readCreatorPrices,
-    economyFrom,
-    compensate,
-    writeWallet,
-    restoreSetting,
-    restoreWallet,
-    enqueueFinancial,
-    writeEarnings,
-    mutateCreatorStateNow,
-    creditEarningsNow,
-    getWalletNow,
-    pruneFinishedRefreshRuns,
-    reconcilePublicHandles,
-    insertInteraction,
-    normalizeLegacyNoodlerToggleInteraction,
-    upsertPollVote,
-    deleteInteractionChildren,
-    deleteStoredInteraction,
-  } = context;
+  const { db, settingsStore, characters, reconcilePublicHandles } = context;
   const storage = {
     /**
      * `keepCreators` is the recovery reset: Creators, their settings and every Slurp setting stay,

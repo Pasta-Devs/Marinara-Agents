@@ -1,4 +1,4 @@
-import { and, eq, like, or } from "../../../db/file-query.js";
+import { and, eq } from "../../../db/file-query.js";
 import { mergeSlurpCreatorStrategy } from "../../modules/creators/slp-creator-strategy.js";
 import { AvatarCrop } from "@marinara-engine/shared";
 import {
@@ -27,33 +27,7 @@ import { mapAccount } from "../host/slp-storage-mappers.js";
 import type { SlurpStorageContext } from "../host/slp-storage-context.js";
 
 export function createCreatorsStorage4(context: SlurpStorageContext) {
-  const {
-    db,
-    settingsStore,
-    characters,
-    readProjectEntries,
-    isProjectEntry,
-    loadProjects,
-    writeProjects,
-    readCreatorPrices,
-    economyFrom,
-    compensate,
-    writeWallet,
-    restoreSetting,
-    restoreWallet,
-    enqueueFinancial,
-    writeEarnings,
-    mutateCreatorStateNow,
-    creditEarningsNow,
-    getWalletNow,
-    pruneFinishedRefreshRuns,
-    reconcilePublicHandles,
-    insertInteraction,
-    normalizeLegacyNoodlerToggleInteraction,
-    upsertPollVote,
-    deleteInteractionChildren,
-    deleteStoredInteraction,
-  } = context;
+  const { db, reconcilePublicHandles } = context;
   const storage = {
     async updateNoodlerSourceSnapshot(
       id: string,

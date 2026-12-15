@@ -38,7 +38,8 @@ import {
 import { slurpExtractionSourceHash } from "../../modules/continuity/slp-continuity-extraction.js";
 
 import { slurpWorldNow } from "../../../../../shared/src/slp/slp-world-clock.js";
-function parseJson<T>(value: unknown, fallback: T): T {
+// Not the helper kit's parseJson: anything that is not a JSON string reads as `fallback`, not null.
+function parseJsonOr<T>(value: unknown, fallback: T): T {
   try {
     return typeof value === "string" ? (JSON.parse(value) as T) : fallback;
   } catch {
@@ -87,11 +88,11 @@ function mapEvent(row: Record<string, unknown>): SlurpContinuityEvent {
     realityScope: String(row.realityScope) as SlurpRealityScope,
     audienceScope: String(row.audienceScope) as SlurpAudienceScope,
     threadId: row.threadId ? String(row.threadId) : null,
-    payload: parseJson<Record<string, unknown>>(row.payload, {}),
+    payload: parseJsonOr<Record<string, unknown>>(row.payload, {}),
     status: String(row.status) as SlurpContinuityStatus,
     confidence: number(row.confidence, 1),
     evidence: String(row.evidence ?? ""),
-    relatedIds: parseJson<string[]>(row.relatedIds, []).filter((value) => typeof value === "string"),
+    relatedIds: parseJsonOr<string[]>(row.relatedIds, []).filter((value) => typeof value === "string"),
     fingerprint: String(row.fingerprint),
     contribution: String(row.contribution) as SlurpContinuityContribution,
     occurredAt: String(row.occurredAt),
@@ -384,7 +385,7 @@ export async function proposeSlurpContinuityChange(
     );
   const text = "text" in input.candidate ? input.candidate.text : "";
   for (const row of pending) {
-    const previous = parseJson<{ text?: string }>(row.candidate, {});
+    const previous = parseJsonOr<{ text?: string }>(row.candidate, {});
     if (row.status === "pending" && previous.text === text) {
       await db
         .update(slurpContinuityProposals)
@@ -565,11 +566,11 @@ export async function listSlurpContinuityForEditor(
       .map((row) => ({
         id: String(row.id),
         target: String(row.target) === "event" ? ("event" as const) : ("fact" as const),
-        candidate: parseJson<Record<string, unknown>>(row.candidate, {}),
+        candidate: parseJsonOr<Record<string, unknown>>(row.candidate, {}),
         risk: String(row.risk),
         confidence: number(row.confidence, 0),
         sourceHash: String(row.sourceHash),
-        sourceMessageIds: parseJson<string[]>(row.sourceMessageIds, []),
+        sourceMessageIds: parseJsonOr<string[]>(row.sourceMessageIds, []),
         extractionFingerprint: String(row.extractionFingerprint ?? row.sourceHash),
         createdAt: String(row.createdAt),
       }))
@@ -590,7 +591,7 @@ export async function reviewSlurpContinuityProposal(
   const [row] = await db.select().from(slurpContinuityProposals).where(eq(slurpContinuityProposals.id, id));
   if (!row) return "not_found";
   if (String(row.status) !== "pending") return "not_pending";
-  const messageIds = parseJson<string[]>(row.sourceMessageIds, []);
+  const messageIds = parseJsonOr<string[]>(row.sourceMessageIds, []);
   if (messageIds.length > 0) {
     const messageRows = await db.select().from(slurpMessages).where(inArray(slurpMessages.id, messageIds));
     const byId = new Map(messageRows.map((message) => [String(message.id), message]));
@@ -620,7 +621,7 @@ export async function reviewSlurpContinuityProposal(
     .where(eq(slurpContinuityProposals.id, id));
   if (decision === "reject") return "rejected";
   if (String(row.target) === "event") {
-    const event = parseJson<SlurpContinuityEventInput & { occurredAt: string }>(row.candidate, null as never);
+    const event = parseJsonOr<SlurpContinuityEventInput & { occurredAt: string }>(row.candidate, null as never);
     if (!event?.fingerprint || !event.occurredAt) return "not_found";
     return recordSlurpContinuityEvent(
       db,
@@ -628,7 +629,7 @@ export async function reviewSlurpContinuityProposal(
       at,
     );
   }
-  const candidate = parseJson<SlurpContinuityFactInput>(row.candidate, null as never);
+  const candidate = parseJsonOr<SlurpContinuityFactInput>(row.candidate, null as never);
   if (!candidate?.text) return "not_found";
   return (
     (await createSlurpContinuityFact(db, { ...candidate, status: "active", contribution: "manual" }, at)) ?? "not_found"

@@ -3,7 +3,8 @@ import { logger } from "../../../lib/logger.js";
 import { and, eq, inArray } from "../../../db/file-query.js";
 import { slpCreatorPreparedPosts } from "../../../db/schema/slurp.js";
 import { createSlurpStorage } from "../slp-storage.js";
-import { parseRecord, type SlpCreatorPreparedPostPayload } from "../../modules/records/slp-storage-model.js";
+import { type SlpCreatorPreparedPostPayload } from "../../modules/records/slp-storage-model.js";
+import { parseRecord } from "@helper-kit/readers";
 import { slurpIsLegacyImageBrief, slurpWithoutCameraDevice } from "../../base/media/slp-image-prompt.js";
 
 const SLURP_OTHER_SUBJECTS_WINDOW_MS = 24 * 60 * 60 * 1000;

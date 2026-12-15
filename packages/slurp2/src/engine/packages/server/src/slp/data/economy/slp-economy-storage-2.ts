@@ -1,4 +1,4 @@
-import { and, eq, or } from "../../../db/file-query.js";
+import { and, eq } from "../../../db/file-query.js";
 import { SlpPostUnlock } from "../../../../../shared/src/slp/slp-social.types.js";
 import { isSlurpFileUniqueConstraintError } from "../../base/host/slp-file-errors.js";
 import { slpCreatorUnlockPriceFromMetadata } from "../../modules/economy/slp-prices.js";
@@ -21,7 +21,7 @@ import {
 import { reverse as reverseEarnings, slurpEarningsKey } from "../../modules/economy/slp-earnings.js";
 import { logger } from "../../../lib/logger.js";
 import { slurpPostIncomeParts } from "../../modules/projects/slp-creator-ties.js";
-import { parseRecord } from "../../modules/creators/slp-public-support.js";
+import { parseNestedRecord } from "../../modules/creators/slp-public-support.js";
 import { slpAccounts, slpPosts, slpPostUnlocks } from "../../../db/schema/slurp.js";
 import { newId, now } from "../../../utils/id-generator.js";
 import { slurpViewerSettingsKey } from "../host/slp-storage-constants.js";
@@ -35,11 +35,6 @@ export function createEconomyStorage2(context: SlurpStorageContext) {
   const {
     db,
     settingsStore,
-    characters,
-    readProjectEntries,
-    isProjectEntry,
-    loadProjects,
-    writeProjects,
     readCreatorPrices,
     economyFrom,
     compensate,
@@ -48,16 +43,8 @@ export function createEconomyStorage2(context: SlurpStorageContext) {
     restoreWallet,
     enqueueFinancial,
     writeEarnings,
-    mutateCreatorStateNow,
     creditEarningsNow,
     getWalletNow,
-    pruneFinishedRefreshRuns,
-    reconcilePublicHandles,
-    insertInteraction,
-    normalizeLegacyNoodlerToggleInteraction,
-    upsertPollVote,
-    deleteInteractionChildren,
-    deleteStoredInteraction,
   } = context;
   const storage = {
     /**
@@ -153,7 +140,7 @@ export function createEconomyStorage2(context: SlurpStorageContext) {
             // A collab post pays both pages; every other post pays its author.
             const parts = post
               ? slurpPostIncomeParts(
-                  { authorAccountId: post.authorAccountId, metadata: parseRecord(post.metadata) },
+                  { authorAccountId: post.authorAccountId, metadata: parseNestedRecord(post.metadata) },
                   Math.floor((chargedAmount * settings.walletCreatorRevenueSharePercent) / 100),
                 )
               : [];
@@ -496,7 +483,10 @@ export function createEconomyStorage2(context: SlurpStorageContext) {
     ) {
       const post = (await db.select().from(slpPosts).where(eq(slpPosts.id, postId)))[0];
       const parts = post
-        ? slurpPostIncomeParts({ authorAccountId: post.authorAccountId, metadata: parseRecord(post.metadata) }, price)
+        ? slurpPostIncomeParts(
+            { authorAccountId: post.authorAccountId, metadata: parseNestedRecord(post.metadata) },
+            price,
+          )
         : [{ creatorId: creatorAccountId, amount: price }];
       for (const part of parts) await this.creditCreatorIncome(part.creatorId, part.amount, reason, operationId);
     },

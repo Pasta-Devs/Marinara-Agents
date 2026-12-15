@@ -1,31 +1,17 @@
-import { tolerateMissingTables } from "../../base/host/slp-host-tables.js";
-import { and, asc, desc, eq, gt, inArray, isNotNull, isNull, lt, lte, or } from "../../../db/file-query.js";
+import { and, asc, desc, eq, gt, inArray, isNull } from "../../../db/file-query.js";
 import { newId } from "../../../utils/id-generator.js";
 import { logger } from "../../../lib/logger.js";
-import {
-  slurpCommissions,
-  slurpMessageClaims,
-  slurpMessages,
-  slurpReplyBubbles,
-  slurpFollowUps,
-  slurpThreads,
-} from "../../../db/schema/slurp.js";
-import { isSlurpFileUniqueConstraintError } from "../../base/host/slp-file-errors.js";
-import { activeSlurpStrikes } from "../../modules/world/slp-stance.js";
+import { slurpCommissions, slurpMessages } from "../../../db/schema/slurp.js";
 import { SLURP_ONLINE_AFTER_DELIVERY_MINUTES } from "../../modules/messages/slp-conversation-momentum.js";
-import { createAppSettingsStorage } from "../../../services/storage/app-settings.storage.js";
-import { createSlurpEventsStorage } from "../notifications/slp-notification-storage.js";
 import { createSlurpPopulationStorage } from "../audience/slp-audience-storage-funnel.js";
 import {
   slurpFanTypeCommissionBudget,
   slurpFanTypeWeeklyBudget,
   slurpResolveFanType,
 } from "../../../../../shared/src/slp/slp-fan-types.js";
-import { createSlurpReplyQueueStorage } from "./slp-reply-queue-storage.js";
 import { SLURP_COMMISSION_MAX_HAGGLE_ROUNDS, slurpCreatorHaggle } from "../../modules/economy/slp-creator-pricing.js";
-import { DAY, int, json, mapCommission, mapMessage, mapThread, now, realNow } from "./slp-messages-storage-helpers.js";
+import { mapCommission, mapMessage, now, realNow } from "./slp-messages-storage-helpers.js";
 import type { SlurpCommission, SlurpMessage } from "./slp-messages-storage-types.js";
-import { createSlurpReplyMethods } from "./slp-reply-storage-methods.js";
 import { slurpCommissionWasCharged } from "./slp-messages-storage-refunds.js";
 import type { SlurpMessagesContext } from "./slp-messages-storage-context.js";
 
@@ -36,24 +22,13 @@ export function createMessagesStorageCommissions(context: SlurpMessagesContext) 
   const {
     db,
     slurp,
-    settingsStore,
-    readMessagingBlob,
-    messagingDefaults,
-    messageUnlocks,
-    directMessageTips,
-    commissionOperations,
-    paymentIntentClaims,
-    slurpDatabases,
     compensateSlurpPayment,
     persistSlurpPaymentCreditedAmount,
     createSlurpPaymentIntent,
     resetSlurpPaymentIntentAfterInsufficientFunds,
     markSlurpPaymentIntentCharged,
-    recoverChargingSlurpPayment,
     completeSlurpPaymentIntent,
-    applySlurpTipEffects,
     applyPaymentTieOnce,
-    hasCompletedSlurpPaymentOperation,
     queueCommissionOperation,
   } = context;
   const commissionWasCharged = (id: string) => slurpCommissionWasCharged(db, id);

@@ -21,7 +21,7 @@ let claimQueue: Promise<unknown> = Promise.resolve();
 
 /**
  * Creators the world posts for: Slurp accounts with automatic posting on, never a persona's own actor
- * account. The budget's untouched limits grow with this number (task F).
+ * account. The budget's untouched limits grow with this number.
  */
 export async function countSlurpActiveCreators(db: DB): Promise<number> {
   // Every `getSettings()` asks for this, and it parses every account row: the feed paid for it several
