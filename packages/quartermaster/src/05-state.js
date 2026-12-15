@@ -316,10 +316,7 @@ function qmShowToast(text, color) {
 // Narrated, plain-sentence phrasing for a toast -- deliberately separate from
 // _buildRecentChangesList's "+ Added  Blue Hat" row style (10-dock.js), which
 // stays untouched (already shipped and tested). Reuses qmLocationLabel
-// (10-dock.js) for slot/stash names -- safe even though it's defined in a
-// later-concatenated file, since this only runs later, in response to a
-// network event, by which point every concatenated file's top-level
-// declarations already exist.
+// (above) for slot/stash names.
 function qmDescribeTrackerChangeForToast(change) {
   const lines = [];
   for (const entry of change.addedItems) {
@@ -900,8 +897,8 @@ QM.state = {
     return true;
   },
 
-  // ── Derived, sorted views. Every list-producing getter sorts A-Z here so
-  // no render path can accidentally show raw insertion order again. ──
+  // Derived, sorted views. Every list-producing getter sorts A-Z here so
+  // no render path can accidentally show raw insertion order again.
   // Favorited items sort first (then A-Z within each group) -- itemsByLocationCategory below
   // just buckets whatever order this produces, so the favorite-first sort flows through to the
   // tracker panel's per-stash grouping too without that consumer doing anything differently.
@@ -947,10 +944,6 @@ QM.state = {
 
   itemInSlot(slot) {
     return (this.items ?? []).find((item) => item.location === `equipped:${slot}`) ?? null;
-  },
-
-  itemById(itemId) {
-    return (this.items ?? []).find((item) => item.id === itemId) ?? null;
   },
 
   sortedOutfits() {

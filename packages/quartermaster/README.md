@@ -288,6 +288,9 @@ overwrite an already-released version's artifact file if you forget to bump `VER
 
 ## Changelog
 
+### 0.1.35
+- Tidied code comments and removed code nothing used. Nothing changes in use.
+
 ### 0.1.34
 - **Pictures paint in the Android app.** On a Marinara installed with its Android app, the Engine
   answered Quartermaster's connection read and image generation with "401: Android local

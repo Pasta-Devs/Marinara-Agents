@@ -6,8 +6,7 @@
 // inline accordion (QM.panel, 15-panel.js) directly rather than being a
 // launcher.
 //
-// v1 slice: persona-only inventory. No images, locks, party members, or
-// narrator ingestion yet.
+// Persona-only inventory: party members have none yet.
 //
 // Game Mode: confirmed unreachable, not just undocumented — AppShell.tsx
 // gates the Tracker Panel with `activeChat?.mode === "roleplay"`, and

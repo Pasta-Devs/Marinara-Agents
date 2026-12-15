@@ -1,5 +1,8 @@
 # Quartermaster changelog
 
+## 0.1.35 — 2026-12-15
+- No changes you'll notice: code comments were tidied and unused code was removed.
+
 ## 0.1.34 — 2026-11-17
 - Item and outfit pictures paint when Marinara was installed with its Android app. The Engine
   there refused Quartermaster's requests with "401: Android local authentication required"; they

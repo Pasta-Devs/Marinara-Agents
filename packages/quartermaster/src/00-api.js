@@ -108,8 +108,8 @@ QM.deleteOutfit = (chatId, ownerId, outfitId) =>
 // mobileCompact/trackerRetryBusy/lockMode/toolbarButtonClass/localization --
 // no debugMode field at all, unlike whatever slot type noodle/slurp use).
 // The host does persist it to localStorage under its own Zustand store key
-// (sources/engine/packages/client/src/stores/ui.store.ts's `name:
-// "marinara-engine-ui"`), which a same-origin package script can read
+// ("marinara-engine-ui", `UI_PERSISTENCE.name` in the Engine's
+// packages/client/src/lib/ui-persistence.ts), which a same-origin package script can read
 // directly -- confirmed live to reflect the real toggle state. Read fresh at
 // request time (not cached) since the user can flip the toggle while a
 // builder modal is already open. Not a documented package API, just the

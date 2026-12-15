@@ -3,10 +3,9 @@
 // (kind "inventory", one document per chat+owner), served under
 // /api/quartermaster so the client element can read and mutate it.
 //
-// v1 slice: a flat item list for the persona only (name, description,
-// quantity, location), a fixed equip-slot vocabulary, and saved outfits
-// (named snapshots of the equip-slot state). No images, locks, or party
-// members yet.
+// A flat item list for the persona only (name, description, quantity,
+// location), a fixed equip-slot vocabulary, and saved outfits (named
+// snapshots of the equip-slot state). No party members yet.
 //
 // Also wires up agents.json's single "quartermaster" entry as a real
 // post_processing pipeline agent — an LLM call that reads each turn's
@@ -131,12 +130,12 @@ const MAX_TRACKER_OPERATIONS_PER_TURN = 25;
 // since it's meant to be brief, unlike a real item/outfit description.
 const MAX_TRACKER_REASONING_LENGTH = 500;
 
-// ── Generate Image (item/outfit portrait AI generation) ─────────────────────
+// Generate Image (item/outfit portrait AI generation)
 // Ported from the legacy RPG Inventory extension's own default prompt
-// templates/dimensions (_planning/RPG Inventory/extension.js) -- dimensions
-// are fixed constants, not user-editable in v1 (unlike the legacy
-// extension's own config.itemImageW/H), templates ARE user-editable (see
-// itemImagePromptTemplate/outfitPortraitPromptTemplate in loadInventoryState).
+// templates/dimensions -- dimensions are fixed constants, not user-editable
+// (unlike the legacy extension's own config.itemImageW/H), templates ARE
+// user-editable (see itemImagePromptTemplate/outfitPortraitPromptTemplate in
+// loadInventoryState).
 const DEFAULT_ITEM_IMAGE_PROMPT_TEMPLATE =
   "A crisp, studio photograph of a detailed {item}, {item_description}, set on a dark slate surface, dramatic cinematic side-lighting, 8k resolution, dark neutral background, perfectly centered item sheet asset.";
 const DEFAULT_OUTFIT_PORTRAIT_PROMPT_TEMPLATE =
@@ -148,12 +147,12 @@ const OUTFIT_PORTRAIT_GEN_HEIGHT = 1152;
 const MAX_PROMPT_TEMPLATE_LENGTH = 4000; // same scale as MAX_ITEM_DESCRIPTION_LENGTH/MAX_OUTFIT_DESCRIPTION_LENGTH
 const MAX_REVIEW_PROMPT_LENGTH = 4000; // the one-off, possibly-edited review-step text sent to /generate
 
-// ── Outfit portraits ─────────────────────────────────────────────────────────
+// Outfit portraits
 // Stored as real files under the Engine's shared gallery/ dir (confirmed, via
-// live production evidence, to survive long-term without being swept — see
-// _planning/capability-package-platform-notes.md), NOT in this package's own
-// documents store: at pack-image scale this belongs in files, and even for a
-// single portrait a real file avoids base64's ~33% size inflation. Metadata
+// live production evidence, to survive long-term without being swept), NOT
+// in this package's own documents store: at pack-image scale this belongs in
+// files, and even for a single portrait a real file avoids base64's ~33%
+// size inflation. Metadata
 // (which file belongs to which outfit) still lives in the outfit record
 // itself, which IS a document — only the bytes are files.
 //
@@ -204,7 +203,7 @@ async function removePortraitFileIfExists(filePath) {
   }
 }
 
-// ── Item images ───────────────────────────────────────────────────────────
+// Item images
 // Not chat-scoped, and not a stored per-item reference the way outfit
 // portraits are — matched purely by normalized name against whatever's in
 // gallery/quartermaster/items/ (recursively), same convention the original
@@ -262,9 +261,9 @@ async function findItemImageFile(dir, targetKey) {
   return null;
 }
 
-// Since 0.1.32 an uploaded or generated image's filename is also saved on the
-// item (imageFile, with imageSource "uploaded" or "generated"), so a renamed
-// item keeps its picture. Name matching stays the fallback for everything else:
+// An uploaded or generated image's filename is also saved on the item
+// (imageFile, with imageSource "uploaded" or "generated"), so a renamed item
+// keeps its picture. Name matching stays the fallback for everything else:
 // image packs, uploads from before 0.1.32, and items whose saved image was
 // unlinked. Only the server sets imageFile, always to a plain top-level file in
 // items/; the client may only clear it.
@@ -373,7 +372,7 @@ async function resolveItemImage(dataDir, item) {
   return { path: found.path, file, source: "name", pack: file.includes("/"), savedMissing };
 }
 
-// ── Bundled slot icons ──────────────────────────────────────────────────────
+// Bundled slot icons
 // Generic, always-available equip-slot artwork (a hat, gloves, a breastplate,
 // a sword, ...) — distinct from item images above: those are per-item,
 // gallery-stored, and optional; these ship as part of the package itself so
@@ -382,11 +381,11 @@ async function resolveItemImage(dataDir, item) {
 // manifest.json's files list and archived byte-identical, same guarantee
 // client.js has) rather than from context.dataDir — this is package code, not
 // package data. import.meta.url resolves into this install's own extracted
-// snapshot directory (confirmed in _planning/capability-package-platform-
-// notes.md), which carries a copy of every declared file, icons/ included.
+// snapshot directory, which carries a copy of every declared file, icons/
+// included.
 // NOT cached in memory, despite living beside genuinely immutable code —
 // confirmed live as a real bug, not just a theoretical one: this package's
-// own dev-catalog test loop reinstalls the SAME version (0.1.1) repeatedly
+// own dev-catalog test loop reinstalls the SAME version repeatedly
 // with different icon file *contents* each time, so "a version bump gets a
 // fresh process" (this comment's own prior justification for caching) does
 // not hold here — the Marinara Engine process can easily outlive several
@@ -849,7 +848,7 @@ function outfitFeedText(outfit, mode) {
   return qmAsSentence(qmNameAndDescription(outfit.name, outfit.description));
 }
 
-// ── Image generation (loopback to the Engine's own REST API) ───────────────
+// Image generation (loopback to the Engine's own REST API)
 // No api.runtime.images method exists (confirmed against every package's own
 // package-runtime.ts: the full CapabilityRuntimeHost surface is only
 // persistence/resources/languageModels/json/logger/isDebugAgentsEnabled).
@@ -940,7 +939,7 @@ async function resolveImageConnection(preferredConnectionId) {
 }
 
 // Mirrors the legacy RPG Inventory extension's own imgKey/normName exactly
-// (extension.js: normName = lowercase+trim, imgKey = replace non-alphanumeric
+// (normName = lowercase+trim, imgKey = replace non-alphanumeric
 // runs with "-", trim leading/trailing "-", fall back to "item" if empty).
 function qmImageSlug(text) {
   const normalized = String(text || "")
@@ -990,12 +989,11 @@ async function generateImageViaEngine({ connectionId, name, prompt, width, heigh
     throw new Error("Engine returned no usable image");
   }
   if (typeof result.prompt === "string" && result.prompt !== prompt) {
-    // The echoed prompt itself, not just a boolean warning -- if the
-    // includeReferenceImages/includePersonaWhenMentionedInPrompt opt-out
-    // above doesn't fully fix this, seeing exactly what the Engine rewrote
-    // it to is the next real lead, same way seeing the actual capabilityProps
-    // object (not just a guess) is what settled the debugMode investigation
-    // earlier in this package's own history.
+    // The echoed prompt itself, not just a boolean warning -- if the Engine
+    // still rewrites the prompt, seeing exactly what it rewrote it to is the
+    // next real lead, same way seeing the actual capabilityProps object (not
+    // just a guess) is what settled the debugMode investigation earlier in
+    // this package's own history.
     logger?.warn(
       "[quartermaster] image generation prompt override may not have taken for %s -- Engine echoed: %s",
       name,
@@ -1005,10 +1003,10 @@ async function generateImageViaEngine({ connectionId, name, prompt, width, heigh
   return result.image;
 }
 
-// Ports the legacy RPG Inventory extension's buildItemPrompt exactly
-// (extension.js lines 3629-3644): fills {item}/{item_description}, but when
-// the item has no description, drops "{item_description}" AND one adjacent
-// comma rather than leaving a dangling ", ," in the final prompt.
+// Ports the legacy RPG Inventory extension's buildItemPrompt exactly: fills
+// {item}/{item_description}, but when the item has no description, drops
+// "{item_description}" AND one adjacent comma rather than leaving a dangling
+// ", ," in the final prompt.
 function buildItemImagePrompt(template, item) {
   const tmpl = typeof template === "string" && template.trim() ? template : DEFAULT_ITEM_IMAGE_PROMPT_TEMPLATE;
   const description = (item.description || "").trim();
@@ -1043,8 +1041,8 @@ function outfitVisualDescriptionText(outfit) {
   return names.length > 0 ? names.join(", ") : "no special equipment";
 }
 
-// Ports buildPortraitPrompt (extension.js lines 3680-3689), with one
-// deliberate deviation: personaAppearance must be ONLY the persona's own
+// Ports the legacy extension's buildPortraitPrompt, with one deliberate
+// deviation: personaAppearance must be ONLY the persona's own
 // Appearance field text (see resolvePersonaWardrobeContext's own appearance
 // key) -- never a fallback to description/personality/scenario/backstory,
 // unlike the legacy extension's own `persona.appearance || persona.description`.
@@ -1104,7 +1102,7 @@ function outfitPortraitItemsText(outfit, mode) {
   return itemsFeedText(pieces, style) || "no special equipment";
 }
 
-// ── Agent-driven inventory sync ──────────────────────────────────────────────
+// Agent-driven inventory sync
 // The single "quartermaster" agent (agents.json), running post_processing,
 // reads each turn's narration and returns a full-snapshot JSON description of
 // what the owner currently has/wears. reconcileTrackerOutput (wired up in
@@ -1113,7 +1111,7 @@ function outfitPortraitItemsText(outfit, mode) {
 // persistState paths the HTTP routes use — so a change made by the agent and
 // a change made by clicking around the dock are indistinguishable afterward.
 //
-// v1 is persona-only (QM_TRACKER_OWNER_ID is a reserved sentinel, matching
+// Persona-only for now (QM_TRACKER_OWNER_ID is a reserved sentinel, matching
 // the extension's player-subject "id: player" and Character Tracker's own
 // convention of keeping the player out of presentCharacters), but this
 // function takes ownerId as a real parameter rather than assuming it, so
@@ -1204,7 +1202,7 @@ const MAX_WARDROBE_EXISTING_ITEMS_LISTED = 100;
 // between the initial attempt and a retry. `existingItems` lets the model
 // reuse something the persona already owns instead of inventing a
 // near-duplicate; outfits are allowed to reference them by exact name (see
-// buildGeneratedWardrobe's own comment for why that's safe to allow).
+// applyGeneratedWardrobe's own comment for why that's safe to allow).
 function buildWardrobePrompt(direction, personaContext, existingItems, includePersonaContext) {
   const systemMessage = [
     "You are designing a wardrobe of clothing/gear items and outfits for a persona in a roleplay, based on the user's style direction below.",
@@ -1867,7 +1865,7 @@ async function loadInventoryState(documents, chatId, ownerId) {
               : [],
           }
         : null,
-    // Hidden items (0.1.29): per-chat. askBeforeHiddenChanges holds agent
+    // Hidden items: per-chat. askBeforeHiddenChanges holds agent
     // changes to them as pendingHiddenChanges for the user to decide;
     // hiddenItemAccess is what happens without asking (applyAgentItemChange).
     askBeforeHiddenChanges:
@@ -2736,7 +2734,7 @@ export async function activate(context) {
       });
 
       // The confirm step for Build Wardrobe. The client echoes back exactly
-      // what /generate returned (unedited in v1 -- no per-item editing yet);
+      // what /generate returned (unedited -- no per-item editing yet);
       // this re-validates it server-side via the same parseWardrobeProposal
       // used on the raw LLM text, rather than trusting the client's copy.
       routes.post("/inventory/:chatId/:ownerId/wardrobe/confirm", async (request, reply) => {
@@ -2948,7 +2946,7 @@ export async function activate(context) {
         return reply.send(buffer);
       });
 
-      // Portable export/import (plan: carry a character sheet between chats
+      // Portable export/import (to carry a character sheet between chats
       // without needing the tracker agent enabled at the destination — the
       // original extension's own export/import, ported). Item/outfit ids are
       // reissued on import rather than kept as-is: importing the same file
