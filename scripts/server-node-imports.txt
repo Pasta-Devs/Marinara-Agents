@@ -110,8 +110,6 @@ packages/slurp2/src/engine/packages/server/src/slp/modules/creators/slp-public-s
 packages/slurp2/src/engine/packages/server/src/slp/modules/maintenance/slp-backup.ts node:buffer node:stream node:zlib
 packages/slurp2/src/engine/packages/server/src/slp/modules/messages/slp-follow-up.ts node:crypto
 packages/slurp2/src/engine/packages/server/src/slp/modules/world/events/slp-story-packs.ts node:crypto
-packages/story-writer/src/engine/packages/server/src/services/story-writer/routes.ts node:crypto
-packages/story-writer/src/engine/packages/server/src/services/story-writer/story-store.ts node:crypto
 sources/engine/packages/server/src/config/runtime-config.ts node:fs node:path node:url
 sources/engine/packages/server/src/routes/generate/generate-route-utils.ts node:util
 sources/engine/packages/server/src/services/game/asset-manifest.service.ts node:fs node:path

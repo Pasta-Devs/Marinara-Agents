@@ -1,5 +1,4 @@
 // Story Writer: REST routes under /api/story-writer (the table is in the client's lib/story-writer/model.ts)
-import { randomUUID } from "node:crypto";
 import {
   CLIENT_ID_PATTERN,
   GALLERY_REF_PREFIX,
@@ -125,7 +124,7 @@ export function storyWriterRoutes(store: StoryStore, logger: StoryWriterLogger, 
       throw new StoryWriterError(502, `The picture could not be painted.${reason}`);
     }
     const illustration: StoryIllustration = {
-      id: `picture-${randomUUID()}`,
+      id: `picture-${globalThis.crypto.randomUUID()}`,
       image: `${GALLERY_REF_PREFIX}${picture.id}`,
       url: picture.url,
       prompt: input.prompt,

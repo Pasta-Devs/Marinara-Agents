@@ -1,7 +1,6 @@
 // Story Writer: stories, chapters and preferences in the package's document store
 // Chapters are separate documents, so listing stories never loads their text. Writes to one story run one at a time
 // in this process, and every revisioned update re-reads and re-applies its change when another writer got there first.
-import { randomUUID } from "node:crypto";
 import { isRecord } from "@helper-kit/readers";
 import {
   CLIENT_ID_PATTERN,
@@ -384,7 +383,7 @@ export function createStoryStore(persistence: StoryPersistence, options: { now?:
       const start = newStorySettings(await readPreferences());
       const at = now();
       const story: StoryRecord = {
-        id: randomUUID(),
+        id: globalThis.crypto.randomUUID(),
         settings: normalizeStorySettings(settings, start),
         chapterIds: [],
         wordCount: 0,
@@ -423,10 +422,10 @@ export function createStoryStore(persistence: StoryPersistence, options: { now?:
       return serialized(storyDocumentId(id), async () => {
         const source = await loadStory(id);
         const at = now();
-        const copyId = randomUUID();
+        const copyId = globalThis.crypto.randomUUID();
         const chapters = source.chapters.map((chapter) => ({
           ...chapter,
-          id: randomUUID(),
+          id: globalThis.crypto.randomUUID(),
           storyId: copyId,
           createdAt: at,
           updatedAt: at,
@@ -469,7 +468,8 @@ export function createStoryStore(persistence: StoryPersistence, options: { now?:
     async createChapter(storyId: unknown, input: unknown): Promise<StoryWithChapters> {
       const id = requireId(storyId, "Story");
       const body = input === undefined || input === null ? {} : requireObject(input, "Chapter must be an object.");
-      const chapterId = body.id === undefined || body.id === null ? randomUUID() : requireId(body.id, "Chapter");
+      const chapterId =
+        body.id === undefined || body.id === null ? globalThis.crypto.randomUUID() : requireId(body.id, "Chapter");
       const fields = normalizeChapterPatch(body);
       return serialized(storyDocumentId(id), async () => {
         const at = now();
