@@ -139,15 +139,6 @@ export function useRemoveStoryPack() {
   });
 }
 
-/** Start a manual occasion now. Pack occasions are mostly manual, and nothing could start them. */
-export function useStartStoryEvent() {
-  const queryClient = useQueryClient();
-  return useMutation({
-    mutationFn: (eventId: string) =>
-      api.post<{ occurrence: SlpEventOccurrence }>(`/slurp2/story/events/${encodeURIComponent(eventId)}/start`, {}),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: storyKey }),
-  });
-}
 export function useSetStoryOccurrenceStatus() {
   const queryClient = useQueryClient();
   return useMutation({

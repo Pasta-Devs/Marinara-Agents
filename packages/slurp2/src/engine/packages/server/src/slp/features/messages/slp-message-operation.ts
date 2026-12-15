@@ -118,7 +118,7 @@ export async function replyToSlurpMessage(
   // Slurp Support's own thread: the one writing is Slurp's staff, named as the thread names them.
   const support = isSlurpSupportThread(thread);
   const listedViewer = await resolveSlurpReplyViewer(db, thread, creator, input.operatorDraft === true);
-  // An AI fan (no persona, not Support) is answered unattended about one time in four (task E);
+  // An AI fan (no persona, not Support) is answered unattended about one time in four;
   // once answered, the fan keeps the conversation while the thread lives. The rest expire unanswered.
   const aiFanTrigger =
     !listedViewer && !input.operatorDraft && input.background && creator

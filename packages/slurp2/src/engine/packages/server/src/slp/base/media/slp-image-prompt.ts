@@ -430,7 +430,6 @@ export function slurpImageIdentityContext(name: string, cardDescription: string)
  * - `both`: the writer gets it, and Slurp adds the traits the writer missed.
  */
 export type SlurpImageAppearanceMode = "writer" | "insert" | "both";
-export const SLURP_IMAGE_APPEARANCE_MODES = ["writer", "insert", "both"] as const;
 
 /** Whether the prompt writer gets the look as context. */
 export const slurpLookForWriter = (mode: SlurpImageAppearanceMode): boolean => mode !== "insert";

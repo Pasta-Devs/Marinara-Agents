@@ -222,7 +222,7 @@ export function SlpStirBox({
   );
 }
 
-/** A plan that came back after the player left its box (task B), opened from its toast or Pulse. */
+/** A plan that came back after the player left its box, opened from its toast or Pulse. */
 export function SlpStirReadyPlanHost() {
   const ready = useSlpStirReadyPlan((state) => state.ready);
   return (

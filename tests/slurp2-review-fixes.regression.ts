@@ -9,7 +9,7 @@ import {
 } from "../sources/engine/packages/server/src/services/game/jsonish.ts";
 import { slpGeneratedCreatorPostSchema } from "../packages/slurp2/src/engine/packages/shared/src/slp/slp-social-generation.schema.ts";
 import { z } from "zod";
-import { parseRecord } from "../packages/slurp2/src/engine/packages/server/src/slp/modules/creators/slp-public-support.ts";
+import { parseNestedRecord } from "../packages/slurp2/src/engine/packages/server/src/slp/modules/creators/slp-public-support.ts";
 
 const read = (path: string) =>
   readFileSync(join(import.meta.dirname, "..", "packages/slurp2/src/engine/packages/server/src/slp", path), "utf8");
@@ -27,7 +27,7 @@ assert.match(beats, /const SLURP_ACTIVE_BEAT_FACTS = 3;/u);
 assert.match(beats, /moveSlurpContinuityStatus\(db, "fact", fact\.id, "expired", at\)/u);
 // The background card read never replaces the player's edited anchors: proved on a real store in
 // `slurp2-anchor-edits.regression.ts`. Here: the beat service reads through that one store.
-assert.match(beats, /slurpCanonAnchorsFor\(db, accountId, readingText\(context\), at,/u);
+assert.match(beats, /slurpCanonAnchorsFor\(db, accountId, readingText\(context\),/u);
 
 // The memory block is identity-protected like the rest of the prompt.
 const prompt = read("features/feed/slp-post-prompt.ts");
@@ -106,7 +106,7 @@ const loadActions = () =>
         (...filters: Array<(row: Record<string, unknown>) => boolean>) =>
         (row: Record<string, unknown>) =>
           filters.every((filter) => filter(row)),
-      parseRecord,
+      parseNestedRecord,
       slurpWorldNow: () => new Date(),
     },
   );

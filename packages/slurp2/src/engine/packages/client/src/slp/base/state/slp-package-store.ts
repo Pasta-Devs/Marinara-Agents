@@ -1,4 +1,5 @@
 import { create } from "zustand";
+import { isRecord } from "@helper-kit/readers";
 import { type SlurpNavigationState } from "../navigation/slp-navigation.types";
 import {
   destinationForTarget,
@@ -56,10 +57,6 @@ type SlurpPackageState = {
   setViewerPersonaId: (id: string | null) => void;
   setOnboardingState: (state: SlurpOnboardingState) => void;
 };
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return Boolean(value) && typeof value === "object" && !Array.isArray(value);
-}
 
 function isSlurpNavigation(value: unknown): value is SlurpNavigationState {
   if (!isRecord(value)) return false;

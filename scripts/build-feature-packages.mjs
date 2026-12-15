@@ -540,7 +540,7 @@ const features = [
   },
   {
     id: "slurp2",
-    version: "0.4.33",
+    version: "0.4.34",
     minEngineVersion: "2.5.3",
     maxEngineExclusive: MAX_ENGINE_EXCLUSIVE,
     name: "Slurp",

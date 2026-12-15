@@ -74,8 +74,6 @@ export const SLP_BALANCE_CHIP_CLASS =
 export const SLURP_TOGGLE_ACTIVE_CLASS =
   "bg-[color-mix(in_srgb,var(--noodle-accent)_28%,var(--slurp-surface-raised))] text-[var(--foreground)] ring-1 ring-inset ring-[var(--noodle-accent)]/50";
 
-export const SLP_CREATOR_MARK = "R";
-export const SLP_CREATOR_ADD_MARK = "+R";
 export const SLP_LOGO_SRC = SLURP_LOGO_SRC;
 export const NOODLER_LOGO_SRC = SLURP_LOGO_SRC;
 export const SLURP_NAME = "Slurp";
@@ -309,11 +307,10 @@ export const SLP_IMG_FRAME_CLASS = "slp-img-frame";
  * Cropped previews (CSS in slp-client-entry.tsx). A picture preview that fills its frame keeps the
  * top centre of the picture, where faces usually are. `SLP_CROP_CLASS` is a post picture preview: it
  * also gets the quiet "cropped" mark on its frame when the picture is really cut, and shows whole
- * with "Show whole pictures" on. `SLP_CROP_TOP_CLASS` only anchors (banners, covers, blurred teasers).
+ * with "Show whole pictures" on. `slp-crop-top` only anchors (banners, covers, blurred teasers).
  * The frame holding an `SLP_CROP_CLASS` picture must be positioned (`relative`), for the mark.
  */
 export const SLP_CROP_CLASS = "slp-crop";
-export const SLP_CROP_TOP_CLASS = "slp-crop-top";
 /** Whether a picture of this size loses more than a sliver when it fills a box of this size. */
 export function slpPreviewIsCut(naturalWidth: number, naturalHeight: number, boxWidth: number, boxHeight: number) {
   if (!naturalWidth || !naturalHeight || !boxWidth || !boxHeight) return false;

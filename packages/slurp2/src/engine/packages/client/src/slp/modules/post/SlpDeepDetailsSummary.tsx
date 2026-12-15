@@ -39,7 +39,7 @@ const ROW_ICON: Record<SlpDeepRowId, LucideIcon> = {
 };
 
 /**
- * The phone view of Deep details (04 §9): the post's story in a few rows (why it went up, what
+ * The phone view of Deep details: the post's story in a few rows (why it went up, what
  * happens, who the Creator was that day, your steering, spice, who it was made with, the picture,
  * the writing, the cost, how it did). Each row is one line that opens to plain words; the full
  * record stays in "All data".

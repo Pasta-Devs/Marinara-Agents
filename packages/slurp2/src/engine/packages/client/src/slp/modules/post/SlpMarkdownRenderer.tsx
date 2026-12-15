@@ -2,26 +2,7 @@ import { Fragment, useMemo, useRef } from "react";
 import { findSlpTextMentions } from "../../../../../shared/src/slp/slp-mentions.js";
 import { type SlpAccount } from "../../../../../shared/src/slp/slp-social.types.js";
 import { cn } from "../../../lib/utils";
-import { renderInlineWithCustomEmojis } from "../../../lib/custom-emoji-render";
 import { useTranslation as useUiTranslation } from "react-i18next";
-
-export function SlpCustomEmojiText({
-  text,
-  emojiMap,
-  keyPrefix,
-}: {
-  text: string;
-  emojiMap: Map<string, string>;
-  keyPrefix: string;
-}) {
-  return (
-    <>
-      {renderInlineWithCustomEmojis(text, keyPrefix, emojiMap, (segment, key) => [
-        <Fragment key={key}>{segment}</Fragment>,
-      ])}
-    </>
-  );
-}
 
 export function SlpTextContent({
   content,

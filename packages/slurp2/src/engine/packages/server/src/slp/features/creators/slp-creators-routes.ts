@@ -157,7 +157,7 @@ export async function slpCreatorsRoutes(app: FastifyInstance, deps: SlpRouteDeps
     return { page: result.page };
   });
 
-  app.get("/slurp/accounts", async (_req, reply) => {
+  app.get("/slurp/accounts", async (_req) => {
     return noodle.listNoodlerStageProfiles();
   });
 

@@ -25,11 +25,11 @@ import { SlpSparkleGlyph } from "../../base/chrome/SlpGlyphs";
 
 import { slurpWorldNowMs } from "../../../../../shared/src/slp/slp-world-clock.js";
 import { Spinner } from "../../../components/ui/Spinner";
-/** Pulse's rows (task C): today's AI use, one "Coming up" line, one long action from this tab (task B). */
+/** Pulse's rows: today's AI use, one "Coming up" line, one long action from this tab. */
 
 export type Translate = (key: string, options?: Record<string, unknown>) => string;
 
-/** Fans like, comment and reply now, as a Pulse task (task B); `retryOf` reruns a restored failed one in its row. */
+/** Fans like, comment and reply now, as a Pulse task; `retryOf` reruns a restored failed one in its row. */
 export function slpPulseRunAudience(t: Translate, retryOf?: string) {
   noteSlpAiUseOnce(t);
   void startSlpTask(
@@ -204,7 +204,7 @@ export function PulseNextRow({
   );
 }
 
-/** A long action started in this tab (task B): running, done with its result, or failed with why. */
+/** A long action started in this tab: running, done with its result, or failed with why. */
 export function PulseClientTaskRow({
   task,
   name,

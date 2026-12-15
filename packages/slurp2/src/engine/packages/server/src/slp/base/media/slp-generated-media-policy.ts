@@ -1,12 +1,3 @@
-type GeneratedMediaSettings = {
-  enableImagePrompts: boolean;
-  allowGalleryImageAttachments: boolean;
-};
-
-export function generatedMediaSettings<T extends GeneratedMediaSettings>(settings: T, rejectedCount: number): T {
-  return rejectedCount > 0 ? { ...settings, enableImagePrompts: false, allowGalleryImageAttachments: false } : settings;
-}
-
 /**
  * The gallery picture this Creator showed least recently: one never posted first, then the one whose
  * last post is oldest. Taking the first image every time put the same photo under every post whose

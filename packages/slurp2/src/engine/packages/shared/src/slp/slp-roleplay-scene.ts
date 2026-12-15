@@ -56,7 +56,6 @@ export const slpScenePlanRequestSchema = z.object({
   /** An invite the Creator sent: the scene follows her pitch. */
   inviteMessageId: z.string().trim().min(1).optional(),
 });
-export type SlpScenePlanRequest = z.infer<typeof slpScenePlanRequestSchema>;
 
 /** What the start sheet shows and passes to the Engine's `startScene`. */
 export type SlpScenePlanResponse = {

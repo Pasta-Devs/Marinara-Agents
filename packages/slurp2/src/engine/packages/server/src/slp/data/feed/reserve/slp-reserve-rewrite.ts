@@ -7,7 +7,7 @@ import type { DB } from "../../../../db/connection.js";
 import { and, eq } from "../../../../db/file-query.js";
 import { slpCreatorPreparedPosts, slurpContentOpportunities } from "../../../../db/schema/slurp.js";
 import { unlinkCreatorMedia } from "../../../base/media/slp-media.js";
-import { parseRecord } from "../../../modules/records/slp-storage-model.js";
+import { parseRecord } from "@helper-kit/readers";
 import { slurpPlanRewritable, slurpPreparedRewriteCost } from "../../../modules/feed/slp-prepared-rewrite.js";
 import { findSlurpOpportunityBySlot } from "../slp-opportunity-storage.js";
 import { listOpenSlurpCampaignStages } from "../slp-campaign-storage.js";

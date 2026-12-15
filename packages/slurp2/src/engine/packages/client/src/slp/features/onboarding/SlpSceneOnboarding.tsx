@@ -1,4 +1,4 @@
-// The role-play Creator sign-up (staged in onboarding pass 3): the player
+// The role-play Creator sign-up: the player
 // casts themselves in a part, then plays the scene while a phone beside the chat shows the page
 // building up chapter by chapter, until the page goes live. "Go live" is always there; the old
 // wizard stays one tap away as "Quick setup".

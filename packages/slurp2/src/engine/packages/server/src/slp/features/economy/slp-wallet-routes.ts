@@ -199,7 +199,7 @@ export async function slpWalletRoutes(app: FastifyInstance, deps: SlpRouteDeps) 
     return { price: await noodle.getCreatorSubscriptionPrice(id) };
   });
 
-  app.get("/slurp/viewer-wallets", async (_req, reply) => {
+  app.get("/slurp/viewer-wallets", async (_req) => {
     const personas = await characters.listPersonas();
     return noodle.listViewerWallets(personas.map((persona) => persona.id));
   });

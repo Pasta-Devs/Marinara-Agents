@@ -167,7 +167,6 @@ export function SlurpHome({ navigation, onNavigate: navigateRaw, onLeave }: Slur
       root.removeAttribute("data-slp-blur");
     };
   }, [blurPictures]);
-  const personaSourceIds = new Set(personas.map((persona) => persona.id));
   const storyRings = useSlurpStoryRings(model);
   // Task F: an older budget moved to the sized defaults; Pulse says so once, then this clears it.
   const budgetNoteBudget = slurpSettingsQuery.data?.modelBudget.raisedNotice
@@ -249,7 +248,7 @@ export function SlurpHome({ navigation, onNavigate: navigateRaw, onLeave }: Slur
       slpExtensionOn(slurpSettingsQuery.data, "supportDesk")
         ? goToStir
         : undefined,
-    // Pulse's tap-through (task C): the post a task made, your chat it wrote in, or the Creator.
+    // Pulse's tap-through: the post a task made, your chat it wrote in, or the Creator.
     onOpenPulseTarget: (target: SlpPulseTarget) => {
       if ("chatCreatorId" in target) {
         onNavigate({ mode: "creator", view: "messages", creatorAccountId: target.chatCreatorId });
@@ -262,7 +261,7 @@ export function SlurpHome({ navigation, onNavigate: navigateRaw, onLeave }: Slur
     onOpenBudget: () =>
       onNavigate({ mode: "creator-settings", section: "basic", target: "audience", settingKey: "modelBudget" }),
     pulseStarts: {
-      // The Creator picker in Backstage; its Generate is a Pulse task (task B).
+      // The Creator picker in Backstage; its Generate is a Pulse task.
       onGeneratePosts: () =>
         onNavigate({ mode: "creator-settings", section: "overview", target: "overview", openRefresh: true }),
       // A failed task restored after a reload: the screen it started from (no dead end).

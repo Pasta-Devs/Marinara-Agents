@@ -16,16 +16,15 @@ import {
   SlpRefreshRun,
 } from "../../../../../shared/src/slp/slp-social.types.js";
 import {
-  parseRecord,
   emptySlpAccountSettings,
   normalizeSlpAccountSettings,
   parseRefreshAttempts,
-  parseStringArray,
   parseAuthorSnapshot,
   normalizeBool,
   normalizeHandle,
   normalizeAccountKind,
 } from "../../modules/records/slp-storage-model.js";
+import { parseRecord, parseStringArray } from "@helper-kit/readers";
 import type {
   SlurpSourceKind,
   SlurpAccount,

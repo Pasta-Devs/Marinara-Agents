@@ -78,7 +78,6 @@ async function main() {
         db: any,
         id: string,
         text: string,
-        at: Date,
         read: () => Promise<Anchors | null>,
       ) => Promise<Anchors | null>;
       readSlurpCanonAnchorState: (db: any, id: string, text: string) => Promise<State>;
@@ -142,12 +141,11 @@ async function main() {
     // What a post does: ask for the anchors of the card as it is now.
     const post = async (id = "creator") => {
       const { readingText } = await context();
-      return service.slurpCanonAnchorsFor(db, id, readingText, at, async () => {
+      return service.slurpCanonAnchorsFor(db, id, readingText, async () => {
         asked.push(readingText);
         return normalizeSlurpCanonAnchors(await answer());
       });
     };
-    const at = new Date("2026-10-12T10:00:00Z");
     const state = async (id = "creator") => service.readSlurpCanonAnchorState(db, id, (await context()).readingText);
     const settle = async (calls: number) => {
       for (let tries = 0; tries < 200 && asked.length < calls; tries += 1) await new Promise((r) => setTimeout(r, 10));

@@ -1,11 +1,6 @@
 import { z } from "zod";
 import type { GarnishAdEvent, GarnishAdsStorage } from "./garnish-ads.storage.js";
-import {
-  GARNISH_CONTENT_RATINGS,
-  type GarnishAd,
-  type GarnishBrand,
-  type GarnishPlatform,
-} from "./garnish-ads.types.js";
+import { type GarnishAd, type GarnishBrand, type GarnishPlatform } from "./garnish-ads.types.js";
 
 export const GARNISH_EXPORT_VERSION = 1;
 
@@ -118,5 +113,3 @@ export async function importGarnishAds(
   }
   return { imported: incoming.length, events: parsed.events.length };
 }
-
-export const GARNISH_RATING_VALUES = GARNISH_CONTENT_RATINGS;

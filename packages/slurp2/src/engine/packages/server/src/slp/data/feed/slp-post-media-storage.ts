@@ -2,7 +2,7 @@ import type { DB } from "../../../db/connection.js";
 import { eq } from "../../../db/file-query.js";
 import { slpPostMedia, slpPosts } from "../../../db/schema/slurp.js";
 import { newId, now } from "../../../utils/id-generator.js";
-import { parseRecord } from "../../modules/records/slp-storage-model.js";
+import { parseRecord } from "@helper-kit/readers";
 import { slpCreatorPostAttachmentUrl, slpStoredMediaSize } from "../../base/media/slp-media.js";
 
 export type StoredSlpPostMedia = {
@@ -75,10 +75,4 @@ export async function addSlurpPostMedia(
     await tx._fileStore.flush();
   });
   return rows.map((row) => map(row));
-}
-
-export async function deleteSlurpPostMediaRows(db: DB, postId: string): Promise<StoredSlpPostMedia[]> {
-  const rows = await listSlurpPostMedia(db, postId);
-  await db.delete(slpPostMedia).where(eq(slpPostMedia.postId, postId));
-  return rows;
 }

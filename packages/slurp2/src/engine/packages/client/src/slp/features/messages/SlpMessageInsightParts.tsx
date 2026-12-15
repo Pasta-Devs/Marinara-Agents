@@ -1,4 +1,3 @@
-import { useEffect, type RefObject } from "react";
 import { useTranslation as useUiTranslation } from "react-i18next";
 import { getSlurpPromptErrorKind } from "./slp-message-keys";
 import type { SlurpPromptDebug } from "./slp-messages-contract";
@@ -71,31 +70,4 @@ export function SlurpPromptDebugPanel({
       </div>
     </details>
   );
-}
-
-export function useDismissablePopover(
-  open: boolean,
-  setOpen: (open: boolean) => void,
-  panelRef: RefObject<HTMLElement | null>,
-  triggerRef: RefObject<HTMLElement | null>,
-) {
-  useEffect(() => {
-    if (!open) return;
-    const close = (event: PointerEvent) => {
-      const target = event.target as Node;
-      if (panelRef.current?.contains(target) || triggerRef.current?.contains(target)) return;
-      setOpen(false);
-    };
-    const escape = (event: KeyboardEvent) => {
-      if (event.key !== "Escape") return;
-      setOpen(false);
-      triggerRef.current?.focus();
-    };
-    document.addEventListener("pointerdown", close);
-    document.addEventListener("keydown", escape);
-    return () => {
-      document.removeEventListener("pointerdown", close);
-      document.removeEventListener("keydown", escape);
-    };
-  }, [open, setOpen, panelRef, triggerRef]);
 }

@@ -1,5 +1,3 @@
-import { and, or } from "../../../db/file-query.js";
-import { createSlpPoll } from "../../../../../shared/src/slp/slp-polls.js";
 import {
   makeSlurpProject,
   slurpCollabPartners,
@@ -29,40 +27,14 @@ import {
   slurpCrossoverStart,
   slurpCrossoverView,
 } from "../../modules/projects/slp-arc-crossover.js";
-import { newId, now } from "../../../utils/id-generator.js";
+import { newId } from "../../../utils/id-generator.js";
 import { isSlurpViewerActorAccount } from "../../modules/settings/slp-settings.js";
 import type { SlurpStorageContext } from "../host/slp-storage-context.js";
 import { slurpPackGate } from "../../modules/world/events/slp-content-packs.js";
 
 import { slurpWorldNow } from "../../../../../shared/src/slp/slp-world-clock.js";
 export function createProjectsStorage2(context: SlurpStorageContext) {
-  const {
-    db,
-    settingsStore,
-    characters,
-    readProjectEntries,
-    isProjectEntry,
-    loadProjects,
-    writeProjects,
-    readCreatorPrices,
-    economyFrom,
-    compensate,
-    writeWallet,
-    restoreSetting,
-    restoreWallet,
-    enqueueFinancial,
-    writeEarnings,
-    mutateCreatorStateNow,
-    creditEarningsNow,
-    getWalletNow,
-    pruneFinishedRefreshRuns,
-    reconcilePublicHandles,
-    insertInteraction,
-    normalizeLegacyNoodlerToggleInteraction,
-    upsertPollVote,
-    deleteInteractionChildren,
-    deleteStoredInteraction,
-  } = context;
+  const { db, settingsStore, loadProjects, writeProjects } = context;
   const storage = {
     /**
      * Votes per option for the arc's open choice: real votes on its poll post (the player's and

@@ -6,26 +6,11 @@ import {
 //
 // This module composes the Slurp storage for accounts, subscriptions, and the wallet instead of reimplementing
 // them, so a DM tip and a profile tip move coins through exactly one code path.
-import { tolerateMissingTables } from "../../base/host/slp-host-tables.js";
-import { and, asc, desc, eq, gt, inArray, isNotNull, isNull, lt, lte, or } from "../../../db/file-query.js";
+import { eq } from "../../../db/file-query.js";
 import { newId } from "../../../utils/id-generator.js";
-import { logger } from "../../../lib/logger.js";
-import {
-  slurpCommissions,
-  slurpPaymentCompensations,
-  slurpMessageClaims,
-  slurpMessages,
-  slurpReplyBubbles,
-  slurpFollowUps,
-  slurpThreads,
-} from "../../../db/schema/slurp.js";
-import { isSlurpFileUniqueConstraintError } from "../../base/host/slp-file-errors.js";
+import { slurpCommissions, slurpMessages, slurpThreads } from "../../../db/schema/slurp.js";
 import { applySlurpMood, type SlurpMoodShift } from "../../modules/world/slp-mood.js";
-import {
-  applySlurpThreadNotes,
-  readStoredNotes,
-  type SlurpNoteOperation,
-} from "../../modules/messages/slp-thread-notes.js";
+import { applySlurpThreadNotes, type SlurpNoteOperation } from "../../modules/messages/slp-thread-notes.js";
 import {
   SLURP_THREAD_STATE_DEFAULT,
   applySlurpThreadStateSignals,
@@ -34,20 +19,9 @@ import {
 import { activeSlurpStrikes } from "../../modules/world/slp-stance.js";
 import { SLURP_SUPPORT_NAME } from "../../modules/messages/slp-dm-roles.js";
 import { SLURP_SUPPORT_ACCOUNT_ID } from "../../../../../shared/src/slp/slp-support.js";
-import { SLURP_ONLINE_AFTER_DELIVERY_MINUTES } from "../../modules/messages/slp-conversation-momentum.js";
-import { createAppSettingsStorage } from "../../../services/storage/app-settings.storage.js";
-import { createSlurpEventsStorage } from "../notifications/slp-notification-storage.js";
-import { createSlurpPopulationStorage } from "../audience/slp-audience-storage-funnel.js";
-import {
-  slurpFanTypeCommissionBudget,
-  slurpFanTypeWeeklyBudget,
-  slurpResolveFanType,
-} from "../../../../../shared/src/slp/slp-fan-types.js";
 import { createSlurpReplyQueueStorage } from "./slp-reply-queue-storage.js";
-import { SLURP_COMMISSION_MAX_HAGGLE_ROUNDS, slurpCreatorHaggle } from "../../modules/economy/slp-creator-pricing.js";
-import { DAY, int, json, mapCommission, mapMessage, mapThread, now } from "./slp-messages-storage-helpers.js";
+import { json, mapThread, now } from "./slp-messages-storage-helpers.js";
 import type { SlurpMessage, SlurpSendResult, SlurpThread } from "./slp-messages-storage-types.js";
-import { createSlurpReplyMethods } from "./slp-reply-storage-methods.js";
 import type { SlurpMessagesContext } from "./slp-messages-storage-context.js";
 
 import { slurpWorldNowMs } from "../../../../../shared/src/slp/slp-world-clock.js";
@@ -56,24 +30,14 @@ export function createMessagesStorageActions(context: SlurpMessagesContext) {
     db,
     slurp,
     settingsStore,
-    readMessagingBlob,
-    messagingDefaults,
-    messageUnlocks,
     directMessageTips,
-    commissionOperations,
-    paymentIntentClaims,
-    slurpDatabases,
     compensateSlurpPayment,
     persistSlurpPaymentCreditedAmount,
     createSlurpPaymentIntent,
     resetSlurpPaymentIntentAfterInsufficientFunds,
     markSlurpPaymentIntentCharged,
-    recoverChargingSlurpPayment,
     completeSlurpPaymentIntent,
     applySlurpTipEffects,
-    applyPaymentTieOnce,
-    hasCompletedSlurpPaymentOperation,
-    queueCommissionOperation,
   } = context;
   return {
     /**

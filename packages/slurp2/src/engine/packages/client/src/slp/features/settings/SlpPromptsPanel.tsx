@@ -1,6 +1,6 @@
 import { Image, MessageSquareText, MoreVertical, SlidersHorizontal } from "lucide-react";
 import type { ReactNode } from "react";
-import { Field, SettingsGroup, Toggle } from "../../modules/settings/SlpSettingsControls";
+import { Field, Toggle } from "../../modules/settings/SlpSettingsControls";
 import { PromptCard } from "../../modules/settings/SlpBackstageKit";
 import { StatusStrip } from "../../modules/settings/SlpSettingsInputs";
 import { BackstagePageHeader, SettingAnchor } from "../../modules/settings/SlpSettingsKit";

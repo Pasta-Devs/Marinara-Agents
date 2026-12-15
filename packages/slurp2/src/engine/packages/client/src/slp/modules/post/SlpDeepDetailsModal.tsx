@@ -401,7 +401,7 @@ export function SlpDeepDetailsFrame({
       width="max-w-4xl"
       mobileFullscreen
       panelClassName="noodle-icon-scope"
-      // Opaque: the feed must not ghost through a full-screen panel (04 §9 f).
+      // Opaque: the feed must not ghost through a full-screen panel.
       panelStyle={getSlpAccentStyle(SLP_PINK, {
         background: "var(--slurp-surface)",
         color: "var(--slurp-text)",

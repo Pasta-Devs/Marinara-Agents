@@ -58,7 +58,7 @@ const slpImagePromptConfirmationSchema = z.object({
 });
 export async function slpFeedPublishingRoutes(app: FastifyInstance, deps: SlpRouteDeps) {
   const { connections, noodle, slpCreatorImages } = deps;
-  app.get("/slurp/auto-post/status", async (_req, reply) => {
+  app.get("/slurp/auto-post/status", async (_req) => {
     return noodle.getNoodlerReserveStatus();
   });
 

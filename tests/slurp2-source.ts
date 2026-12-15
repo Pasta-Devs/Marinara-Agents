@@ -166,7 +166,6 @@ export const SLURP2_SOURCE_MODULES: Record<string, readonly string[]> = {
     "packages/client/src/slp/modules/post/SlpPostImageEditControls.tsx",
     // Step 7: post edit moved from the card into one full-screen sheet.
     "packages/client/src/slp/modules/post/SlpPostEditSheet.tsx",
-    "packages/client/src/slp/modules/post/SlpPostComposerShell.tsx",
   ],
   "packages/client/src/components/slurp/SlurpCreatorPostCard.tsx": [
     "packages/client/src/slp/modules/post/SlpPostCard.tsx",
@@ -567,9 +566,6 @@ export const SLURP2_SOURCE_MODULES: Record<string, readonly string[]> = {
   "packages/server/src/services/slurp/slurp-generated-activity.service.ts": [
     "packages/server/src/slp/features/feed/slp-generated-activity-service.ts",
   ],
-  "packages/server/src/services/slurp/slurp-generated-refresh.ts": [
-    "packages/server/src/slp/features/feed/slp-generated-refresh.ts",
-  ],
   // The share card moved from a sharp/SVG render on the server to a canvas render in the browser.
   "packages/server/src/services/slurp/slurp-share-card.ts": ["packages/client/src/slp/modules/post/slp-share-card.ts"],
   "packages/server/src/services/slurp/slurp-posting-interval.ts": [
@@ -586,9 +582,6 @@ export const SLURP2_SOURCE_MODULES: Record<string, readonly string[]> = {
   ],
   "packages/server/src/services/slurp/slurp-viewer-unseen.ts": [
     "packages/server/src/slp/modules/feed/slp-viewer-unseen.ts",
-  ],
-  "packages/server/src/services/slurp/slurp-participant-selection.ts": [
-    "packages/server/src/slp/modules/feed/slp-participant-selection.ts",
   ],
   "packages/server/src/services/slurp/slurp-reserve.operation.ts": [
     "packages/server/src/slp/features/feed/reserve/slp-reserve-operation.ts",
@@ -627,9 +620,6 @@ export const SLURP2_SOURCE_MODULES: Record<string, readonly string[]> = {
   ],
   "packages/server/src/services/slurp/slurp-conversation-schedule-generation.ts": [
     "packages/server/src/slp/features/messages/slp-conversation-schedule-generation.ts",
-  ],
-  "packages/server/src/services/slurp/slurp-check-in-intervals.ts": [
-    "packages/server/src/slp/modules/messages/slp-check-in-intervals.ts",
   ],
   "packages/server/src/services/slurp/slurp-cheat-directive.ts": [
     "packages/server/src/slp/modules/messages/slp-cheat-directive.ts",

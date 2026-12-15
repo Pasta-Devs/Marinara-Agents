@@ -120,25 +120,6 @@ export function extendedOnlineDurationMinutes(momentum: ConversationMomentum, ra
 }
 
 /**
- * Typing speed multiplier based on momentum.
- *
- * Hot conversations = faster typing (already in the flow, thoughts ready).
- * Cold threads = slower, more considered replies.
- */
-export function typingSpeedMultiplier(momentum: ConversationMomentum): number {
-  switch (momentum) {
-    case "hot":
-      return 1.25; // 25% faster typing
-    case "warm":
-      return 1.0; // Normal speed
-    case "cold":
-      return 0.85; // 15% slower
-    case "frozen":
-      return 0.75; // 25% slower (rusty, need to reread context)
-  }
-}
-
-/**
  * Should mood recovery be paused during active conversation?
  *
  * If you had an argument and keep chatting immediately, the mood stays tense

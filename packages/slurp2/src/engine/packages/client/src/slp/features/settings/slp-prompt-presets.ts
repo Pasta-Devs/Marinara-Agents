@@ -1,3 +1,5 @@
+import { isRecord } from "@helper-kit/readers";
+
 /**
  * Saved sets of Slurp prompts. Ported from Noodle's prompt presets, but a Slurp preset holds the
  * two prompts Slurp edits in Settings — generation guidance and the image prompt — together, so
@@ -12,10 +14,6 @@ export type SlurpPromptPreset = {
   generationGuidance: string;
   imageGenerationPrompt: string;
 };
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return value !== null && typeof value === "object" && !Array.isArray(value);
-}
 
 /** Valid, unique by name (case-insensitive), within the limits. Invalid entries are dropped. */
 export function sanitizeSlurpPromptPresets(value: unknown): SlurpPromptPreset[] {

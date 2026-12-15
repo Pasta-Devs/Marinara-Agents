@@ -57,7 +57,7 @@ export function SlurpProfileMediaTile({
   post: SlurpProfileImagePost;
   onOpenImage: (url: string, id: string) => void;
   onOpenCreator?: () => void;
-  /** The profile grid has no ⋯ on its tiles (03 §12); the post dialog carries the menu. */
+  /** The profile grid has no ⋯ on its tiles; the post dialog carries the menu. */
   withMenu?: boolean;
 }) {
   const { t: localizeUi } = useUiTranslation();
@@ -185,31 +185,6 @@ export function SlurpMediaWall({
       {onLoadMore && <LoadMoreFeedButton visible={items.length} total={total} onLoadMore={onLoadMore} />}
     </div>
   );
-}
-
-/**
- * A Creator's tip goal, as the fan sees it.
- *
- * The server sends this on the viewer scope alongside the shared view types, which have no goal
- * field — the same arrangement `subscriptionPrice` already uses. It cannot ride on the profile,
- * because the audience profile projection is a strict allowlist and must stay one.
- */
-export function slpCreatorGoalOfProfile(
-  scope: unknown,
-): { label: string; raised: number; target: number; progress: number; met: boolean } | null {
-  const goal = (scope as { goal?: unknown } | null)?.goal;
-  if (!goal || typeof goal !== "object") return null;
-  const value = goal as Record<string, unknown>;
-  if (typeof value.label !== "string" || typeof value.target !== "number" || typeof value.raised !== "number") {
-    return null;
-  }
-  return {
-    label: value.label,
-    raised: value.raised,
-    target: value.target,
-    progress: typeof value.progress === "number" ? value.progress : 0,
-    met: value.met === true,
-  };
 }
 
 // Profile View

@@ -1232,6 +1232,12 @@
     "slurp2": {
       "versions": [
         {
+          "version": "0.4.34",
+          "date": "2026-12-15",
+          "notes": "- Changed: code that nothing ran is gone: unused imports and variables, what was left of the retired timeline refresh, and components and hooks that no screen used. No behaviour changes.\n- Changed: five private copies of the shared helper kit's readers now come from the kit. Two copies that read some values differently keep their own code under new names, `parseNestedRecord` and `parseJsonOr`.",
+          "highlight": false
+        },
+        {
           "version": "0.4.33",
           "date": "2026-12-03",
           "notes": "- Linked Marinara card outfits join Slurp’s photo rotation and Guided picker. In Creator settings, you can follow a chat’s wardrobe for new photos.\n- Requires Marinara Engine 2.5.3 with Capability API 1.842.",
@@ -1343,12 +1349,6 @@
           "version": "0.4.15",
           "date": "2026-11-01",
           "notes": "- Slurp can tell Long-Term Memory what is true about your Creators, so chats know it too. A new \"Tell Long-Term Memory about your Creators\" switch in Backstage (Engine link) is off by default. From then on, facts you write or promote, couples and friendships between Creators, and how storylines end become memories. Nothing from fans or DM threads is sent. Turning it on asks whether to turn on Long-Term Memory's \"Other Agents can add memories\" when that is off.\n- Slurp's own facts no longer come back to Creators as memories, so they are not told twice.",
-          "highlight": false
-        },
-        {
-          "version": "0.4.14",
-          "date": "2026-10-31",
-          "notes": "- Fixed: nude and explicit pictures showed everyday clothes. A post at the nudity or explicit level (after access and intent) now picks only intimate wardrobe looks (lingerie, swimwear, a towel, nude and similar by name, summary, description or tag), never falls back to an everyday look, and the writer may return no look.\n- At those levels the writer is told the outfit is nothing or only what the scene needs, the Creator's usual wardrobe note is not a fallback, and an outfit of \"nothing\" adds no `Wearing` line to the picture prompt. Clothed and suggestive posts are unchanged.",
           "highlight": false
         }
       ]

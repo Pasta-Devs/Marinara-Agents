@@ -39,7 +39,7 @@ import { type ConnectionAdmissionMode } from "../../../services/generation/conne
 import { characterAppearanceFromRow, characterSlpImageContextFromRow } from "./slp-public-images-service.js";
 import type { SlpImagePromptReviewItem } from "./slp-public-images-service.js";
 import { characterNameFromRow } from "../../modules/creators/slp-public-support.js";
-import { parseRecord } from "../../modules/records/slp-storage-model.js";
+import { parseRecord } from "@helper-kit/readers";
 import { slpResolveCardMacros } from "../../base/prompting/slp-prompt-safety.js";
 import {
   selectSlpImageProviderPrompt,

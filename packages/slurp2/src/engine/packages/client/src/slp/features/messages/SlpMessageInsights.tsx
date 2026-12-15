@@ -19,8 +19,8 @@ import { useState } from "react";
 import { useTranslation as useUiTranslation } from "react-i18next";
 import { cn } from "../../../lib/utils";
 import { SlpSegment } from "../../modules/chrome/SlpButton";
-import { SlurpPromptDebugPanel, useDismissablePopover } from "./SlpMessageInsightParts";
-export { SlurpPromptDebugPanel, useDismissablePopover };
+import { SlurpPromptDebugPanel } from "./SlpMessageInsightParts";
+export { SlurpPromptDebugPanel };
 import type { SlurpRapport, SlurpFanRelationship } from "./slp-messages-contract";
 import {
   bandWord,

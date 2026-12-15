@@ -1,5 +1,10 @@
 # Slurp release notes
 
+## 0.4.34 — 2026-12-15
+
+- Changed: code that nothing ran is gone: unused imports and variables, what was left of the retired timeline refresh, and components and hooks that no screen used. No behaviour changes.
+- Changed: five private copies of the shared helper kit's readers now come from the kit. Two copies that read some values differently keep their own code under new names, `parseNestedRecord` and `parseJsonOr`.
+
 ## 0.4.33 — 2026-12-03
 
 - Linked Marinara card outfits join Slurp’s photo rotation and Guided picker. In Creator settings, you can follow a chat’s wardrobe for new photos.

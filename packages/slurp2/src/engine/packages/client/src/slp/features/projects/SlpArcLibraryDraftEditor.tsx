@@ -14,7 +14,6 @@ export function ArcLibraryDraftEditor({
   setReviewingGeneratedDraft,
   replace,
   busy,
-  library,
   tags,
 }: {
   draft: SlurpArcType;

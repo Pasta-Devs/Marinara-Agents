@@ -93,9 +93,6 @@ export type SlurpContinuityContribution = (typeof SLURP_CONTINUITY_CONTRIBUTIONS
 export const SLURP_PROPOSAL_RISKS = ["low", "medium", "high"] as const;
 export type SlurpProposalRisk = (typeof SLURP_PROPOSAL_RISKS)[number];
 
-export const SLURP_PROPOSAL_STATUSES = ["pending", "applied", "rejected", "superseded", "stale"] as const;
-export type SlurpProposalStatus = (typeof SLURP_PROPOSAL_STATUSES)[number];
-
 /** The surfaces that read continuity. Each reads a different audience slice; see the server rules. */
 export const SLURP_CONTINUITY_SURFACES = ["public_post", "locked_post", "fan_thread", "creator_editor"] as const;
 export type SlurpContinuitySurface = (typeof SLURP_CONTINUITY_SURFACES)[number];

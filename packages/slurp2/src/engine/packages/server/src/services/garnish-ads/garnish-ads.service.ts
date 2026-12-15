@@ -134,5 +134,3 @@ export function createGarnishAds(db: DB) {
     },
   };
 }
-
-export type GarnishAds = ReturnType<typeof createGarnishAds>;
