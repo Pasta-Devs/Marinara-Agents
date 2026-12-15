@@ -1,5 +1,4 @@
 import type { Root } from "react-dom/client";
-import type { MemoryNagSettings, MemoryNagVault } from "../../../../shared/src/features/agents/memory-nag/schema.js";
 
 export type {
   MemoryNagMemory,
@@ -70,5 +69,3 @@ export type MemoryNagScanProgress = {
   done: boolean;
   checkpointMessageId: string | null;
 };
-
-export type MemoryNagSettingsResponse = MemoryNagVault & { settings: MemoryNagSettings };

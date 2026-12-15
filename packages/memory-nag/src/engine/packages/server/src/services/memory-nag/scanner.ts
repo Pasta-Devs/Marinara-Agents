@@ -1,4 +1,3 @@
-import { randomUUID } from "node:crypto";
 import type { CapabilityMessageRecord } from "@marinara-engine/shared";
 import {
   MEMORY_NAG_DEFAULT_VAULT_PROMPT,
@@ -60,7 +59,7 @@ export async function startMemoryNagRangeScan(chatId: string, range: unknown): P
     if (!window || window.after !== window.start) {
       throw Object.assign(new Error("Choose a valid message range from this chat."), { statusCode: 400 });
     }
-    const id = randomUUID();
+    const id = globalThis.crypto.randomUUID();
     manualScans.set(chatId, {
       id,
       startMessageId: messages[window.start]!.id,
@@ -153,7 +152,7 @@ function normalizeCreatedMemories(input: {
     for (const id of characterIds) perCharacter.set(id, (perCharacter.get(id) ?? 0) + 1);
     existingText.add(text.toLowerCase());
     created.push({
-      id: randomUUID(),
+      id: globalThis.crypto.randomUUID(),
       text,
       characterIds,
       status: "active",

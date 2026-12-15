@@ -3051,7 +3051,7 @@
         },
         "id": "memory-nag",
         "name": "Memory Nag",
-        "version": "1.2.2",
+        "version": "1.2.3",
         "description": "Remembers loose ends from your roleplay, like promises and open questions, and reminds the AI when they matter. Add the Agent in Chat Settings → Agents → Tracker Agents for Roleplay mode. Once active, configure it in its standalone Memory Nag section.",
         "engine": {
           "min": "2.4.4",
@@ -3080,13 +3080,13 @@
           },
           {
             "path": "server.mjs",
-            "sha256": "6a986a58fa2e2dcb35d73211b838719e979644a8a2e99a53a6d313517a438aa5",
-            "bytes": 23766
+            "sha256": "ee98538b1c15ce5db5c51ad44e2701a39a8eab8d763f1baa4de006c1c0f43093",
+            "bytes": 23646
           },
           {
             "path": "client.js",
-            "sha256": "4d86fd7b8dcc62ab2fe746e90460573f3d30ed5acdf112e0c29b7cdab9b397fc",
-            "bytes": 148564
+            "sha256": "a0d9c006d21a84459019cc61cc2a5d1c3db3ca35be50846fcaf5ab0580477d90",
+            "bytes": 148227
           }
         ],
         "permissions": [
@@ -3102,9 +3102,9 @@
       "category": "tracker",
       "iconUrl": "https://raw.githubusercontent.com/Pasta-Devs/Marinara-Agents/main/artwork/agent-covers/memory-nag.png",
       "artifact": {
-        "url": "https://raw.githubusercontent.com/Pasta-Devs/Marinara-Agents/main/artifacts/memory-nag-1.2.2.zip",
-        "sha256": "e9bf3bc5bcb0be39b7168eb0effa1fe1645416ee54ce39ce82418693dd5fbca4",
-        "bytes": 175876
+        "url": "https://raw.githubusercontent.com/Pasta-Devs/Marinara-Agents/main/artifacts/memory-nag-1.2.3.zip",
+        "sha256": "68b4d73accd6a20e56e97600053f496cbb9f99095217f7044019ada489ea9bac",
+        "bytes": 175419
       },
       "documentationUrl": "https://github.com/Pasta-Devs/Marinara-Agents#memory-nag"
     },

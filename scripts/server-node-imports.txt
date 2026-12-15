@@ -49,8 +49,6 @@ packages/long-term-memory/src/engine/packages/server/src/services/long-term-memo
 packages/long-term-memory/src/engine/packages/server/src/services/long-term-memory/sources/auto-import-job.ts node:path
 packages/long-term-memory/src/engine/packages/server/src/services/long-term-memory/sources/interop.ts node:crypto node:path node:util
 packages/long-term-memory/src/engine/packages/server/src/services/long-term-memory/sources/source-identity.ts node:crypto
-packages/memory-nag/src/engine/packages/server/src/services/memory-nag/routes.ts node:crypto
-packages/memory-nag/src/engine/packages/server/src/services/memory-nag/scanner.ts node:crypto
 packages/memory-nag/src/engine/packages/server/src/services/memory-nag/vault.ts node:crypto
 packages/noodle/src/engine/packages/server/src/services/noodle/noodle-public-images.service.ts node:fs node:path node:url
 packages/noodle/src/engine/packages/server/src/services/noodle/noodle-public-profiles.service.ts node:path

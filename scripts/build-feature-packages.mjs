@@ -647,7 +647,7 @@ const features = [
   },
   {
     id: "memory-nag",
-    version: "1.2.2",
+    version: "1.2.3",
     minEngineVersion: "2.4.4",
     maxEngineExclusive: MAX_ENGINE_EXCLUSIVE,
     name: "Memory Nag",
