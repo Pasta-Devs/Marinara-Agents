@@ -10,7 +10,7 @@
   },
   "id": "gacha-forge",
   "name": "Gacha Forge",
-  "version": "1.27.9",
+  "version": "1.27.10",
   "description": "A complete gacha game mode. Describe a world and Gacha Forge builds the rest: banners to pull on, a cast the model writes and paints for you, story chapters told by a visual-novel narrator, and the battles, gear and events that grow around them. Install it, restart Marinara Engine when prompted, then open Home → Gacha Forge.",
   "engine": {
     "min": "2.5.1",
@@ -299,8 +299,8 @@
     },
     {
       "path": "client.js",
-      "sha256": "d0b308dd8ade1cf2a7a02763f19f07a55784725489fc6d1e55470e367849e178",
-      "bytes": 1926328
+      "sha256": "2bcce63fc6df70275b5216cc81759082ab9c51f4b623a6b335b9f9a0f5352664",
+      "bytes": 1926508
     },
     {
       "path": "farm-asc.webp",
@@ -774,8 +774,8 @@
     },
     {
       "path": "server.mjs",
-      "sha256": "cfe3add72cfa351c4b56166bbac8547688ff4b13c3596d9376b12e6ab86b5b85",
-      "bytes": 1040384
+      "sha256": "7b8c88cdd17cbdf47892d061003230ef862471b5d119060aa3e6c3ad23a7f318",
+      "bytes": 1040346
     },
     {
       "path": "skill-aoe_damage-dark.webp",
@@ -1549,8 +1549,8 @@
     },
     {
       "path": "src/formation-migration-server.mjs",
-      "sha256": "c16b905157714c3528604e01edb3c4d67bf8d76e54ac6e30dc9477ff12fd43db",
-      "bytes": 22427
+      "sha256": "1d5cce5a7844fca1cd67a0f1cbb298657219c734cab5bd840b025520a72e20e8",
+      "bytes": 22423
     },
     {
       "path": "src/formation-settings-client.mjs",
@@ -1579,8 +1579,8 @@
     },
     {
       "path": "src/combat-voices-server.mjs",
-      "sha256": "ff04e4d84f59b500d074f7b7833e99ace52e12cbf0700c60bfc742436565f948",
-      "bytes": 19080
+      "sha256": "0040b2fc95c806ae8f114ce7e538b4eaed4d9bce665c82106decbf47de7beb46",
+      "bytes": 19068
     },
     {
       "path": "src/proactive-messages-en.mjs",
@@ -1594,8 +1594,8 @@
     },
     {
       "path": "src/proactive-messages-server.mjs",
-      "sha256": "2ac0079fc45e446b83c73d787a289b3aa7ec659a3083a3c2a10e4ca056b8f5c1",
-      "bytes": 14954
+      "sha256": "189feb34ca7ef671c1b835238b85b0453fa9e5a17c2955736fc0b55f13b50649",
+      "bytes": 14946
     },
     {
       "path": "src/proactive-messages-adapter.mjs",

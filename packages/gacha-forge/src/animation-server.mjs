@@ -1,4 +1,4 @@
-import { createHash as forgeAnimationHash, randomUUID as forgeAnimationUuid } from "node:crypto";
+import { createHash as forgeAnimationHash } from "node:crypto";
 import { constants as forgeAnimationFlags } from "node:fs";
 import {
   mkdir as forgeAnimationMkdir,
@@ -214,7 +214,7 @@ export function createForgeBannerAnimations({ dataDir, runtime, readBanner }) {
         cached,
       });
       const writeStatus = async (value) => {
-        const temporary = forgeAnimationJoin(folder, `.${key}.${forgeAnimationUuid()}.status.tmp`);
+        const temporary = forgeAnimationJoin(folder, `.${key}.${globalThis.crypto.randomUUID()}.status.tmp`);
         try {
           await forgeAnimationWrite(temporary, JSON.stringify(value), { flag: "wx", mode: 0o600 });
           await forgeAnimationRename(temporary, status);
@@ -292,7 +292,7 @@ export function createForgeBannerAnimations({ dataDir, runtime, readBanner }) {
             // until both the new clip and its ready marker have been committed successfully.
             const mediaKey = forgeAnimationDigest(bytes);
             file = forgeAnimationJoin(folder, `${mediaKey}.mp4`);
-            const temporary = forgeAnimationJoin(folder, `.${key}.${forgeAnimationUuid()}.tmp`);
+            const temporary = forgeAnimationJoin(folder, `.${key}.${globalThis.crypto.randomUUID()}.tmp`);
             try {
               await forgeAnimationWrite(temporary, bytes, { flag: "wx", mode: 0o600 });
               await forgeAnimationRename(temporary, file);

@@ -1,3 +1,7 @@
+## 1.27.10 — 2026-12-15
+
+- Maintenance rebuild: Gacha Forge's server makes its ids with the standard web function instead of a Node.js one. Gacha Forge plays exactly as before.
+
 ## 1.27.9 — 2026-12-15
 
 - Maintenance rebuild: code comments were tidied and a helper nothing called was removed. Gacha Forge plays exactly as before.

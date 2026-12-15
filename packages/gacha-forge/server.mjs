@@ -430,7 +430,7 @@ function forgeEncounterPresentation(guide, enemies) {
 }
 /* forge-enemy-encounters-server-source:end */
 /* forge-banner-animation-server-source:start */
-import { createHash as forgeAnimationHash, randomUUID as forgeAnimationUuid } from "node:crypto";
+import { createHash as forgeAnimationHash } from "node:crypto";
 import { constants as forgeAnimationFlags } from "node:fs";
 import {
   mkdir as forgeAnimationMkdir,
@@ -646,7 +646,7 @@ function createForgeBannerAnimations({ dataDir, runtime, readBanner }) {
         cached,
       });
       const writeStatus = async (value) => {
-        const temporary = forgeAnimationJoin(folder, `.${key}.${forgeAnimationUuid()}.status.tmp`);
+        const temporary = forgeAnimationJoin(folder, `.${key}.${globalThis.crypto.randomUUID()}.status.tmp`);
         try {
           await forgeAnimationWrite(temporary, JSON.stringify(value), { flag: "wx", mode: 0o600 });
           await forgeAnimationRename(temporary, status);
@@ -724,7 +724,7 @@ function createForgeBannerAnimations({ dataDir, runtime, readBanner }) {
             // until both the new clip and its ready marker have been committed successfully.
             const mediaKey = forgeAnimationDigest(bytes);
             file = forgeAnimationJoin(folder, `${mediaKey}.mp4`);
-            const temporary = forgeAnimationJoin(folder, `.${key}.${forgeAnimationUuid()}.tmp`);
+            const temporary = forgeAnimationJoin(folder, `.${key}.${globalThis.crypto.randomUUID()}.tmp`);
             try {
               await forgeAnimationWrite(temporary, bytes, { flag: "wx", mode: 0o600 });
               await forgeAnimationRename(temporary, file);
@@ -4940,7 +4940,7 @@ function forgeFormationRoutes(routes, { migration, readWorld, cancellation }) {
 }
 
 /* global FORGE_FORMATION_KIT_PROMPT */
-import { createHash as forgeFormationHash, randomUUID as forgeFormationUuid } from "node:crypto";
+import { createHash as forgeFormationHash } from "node:crypto";
 
 const forgeFormationModes = new Set(["classic", "formation"]);
 const forgeFormationJobActive = (job) => job && ["preparing", "committing"].includes(job.status);
@@ -4970,7 +4970,7 @@ function createForgeFormationMigration({
   kitPrompt = typeof FORGE_FORMATION_KIT_PROMPT === "number" ? FORGE_FORMATION_KIT_PROMPT : 1,
 }) {
   const documents = persistence.documents;
-  const boot = forgeFormationUuid();
+  const boot = globalThis.crypto.randomUUID();
   const running = new Map();
   let disposed = false;
   const jobId = (runId) => `${runId}:formation-conversion`;
@@ -5169,7 +5169,7 @@ function createForgeFormationMigration({
           item.fingerprint = forgeFormationUnitFingerprint(row.data);
           item.name = String(row.data.name || "").slice(0, 160);
           item.owner = boot;
-          item.attempt = forgeFormationUuid();
+          item.attempt = globalThis.crypto.randomUUID();
           return { item: structuredClone(item), unit: row.data, run };
         });
         if (!claimed) return;
@@ -5299,7 +5299,7 @@ function createForgeFormationMigration({
       if (forgeFormationStoredMode(run) === body.targetMode && roster.every((row) => currentKit(row.data)))
         return result(run, null);
       const state = {
-        id: forgeFormationUuid(),
+        id: globalThis.crypto.randomUUID(),
         runId,
         sourceMode: forgeFormationStoredMode(run),
         sourceRevision: forgeFormationRevision(run),
@@ -5420,7 +5420,7 @@ function createForgeFormationMigration({
   };
 }
 
-import { createHash as forgeCombatVoiceHash, randomUUID as forgeCombatVoiceUuid } from "node:crypto";
+import { createHash as forgeCombatVoiceHash } from "node:crypto";
 import { constants as forgeCombatVoiceFlags } from "node:fs";
 import {
   mkdir as forgeCombatVoiceMkdir,
@@ -5535,7 +5535,7 @@ function createForgeCombatVoices({ dataDir, runtime, readUnit, generateLines }) 
     }
   };
   const write = async (folder, key, value) => {
-    const temporary = forgeCombatVoiceJoin(folder, `.${key}.${forgeCombatVoiceUuid()}.tmp`);
+    const temporary = forgeCombatVoiceJoin(folder, `.${key}.${globalThis.crypto.randomUUID()}.tmp`);
     try {
       await forgeCombatVoiceWrite(temporary, JSON.stringify(value), { flag: "wx", mode: 0o600 });
       await forgeCombatVoiceRename(temporary, forgeCombatVoiceJoin(folder, `${key}.json`));
@@ -5713,7 +5713,7 @@ function createForgeCombatVoices({ dataDir, runtime, readUnit, generateLines }) 
           let count = 0;
           for await (const _entry of await forgeCombatVoiceOpendir(saved.folder))
             if (++count >= 2048) return { ok: false, error: "combat-voices-storage-full" };
-          const token = forgeCombatVoiceUuid();
+          const token = globalThis.crypto.randomUUID();
           await write(saved.folder, saved.key, { state: "pending", token });
           return { ok: true, token, text: saved.text };
         });
@@ -5739,7 +5739,7 @@ function createForgeCombatVoices({ dataDir, runtime, readUnit, generateLines }) 
           if (!saved || saved.record?.state !== "pending" || saved.record.token !== body.token)
             return { ok: false, error: "stale-combat-voice" };
           const mediaKey = forgeCombatVoiceDigest(bytes);
-          const temporary = forgeCombatVoiceJoin(saved.folder, `.${mediaKey}.${forgeCombatVoiceUuid()}.tmp`);
+          const temporary = forgeCombatVoiceJoin(saved.folder, `.${mediaKey}.${globalThis.crypto.randomUUID()}.tmp`);
           try {
             await forgeCombatVoiceWrite(temporary, bytes, { flag: "wx", mode: 0o600 });
             await forgeCombatVoiceRename(temporary, forgeCombatVoiceJoin(saved.folder, `${mediaKey}.${format.ext}`));
@@ -5835,7 +5835,7 @@ function createForgeCombatVoices({ dataDir, runtime, readUnit, generateLines }) 
 }
 /* forge-formation-combat-server-source:end */
 /* forge-proactive-messages-server-source:start */
-import { createHash as forgeProactiveHash, randomUUID as forgeProactiveId } from "node:crypto";
+import { createHash as forgeProactiveHash } from "node:crypto";
 
 function normalizeForgeDailyUnitMessages(value) {
   const number = typeof value === "string" && /^(0|[1-9]\d*)$/u.test(value) ? Number(value) : value;
@@ -5938,7 +5938,7 @@ function createForgeProactiveMessages({
   random = Math.random,
 }) {
   const documents = persistence.documents;
-  const boot = forgeProactiveId();
+  const boot = globalThis.crypto.randomUUID();
   const running = new Map();
   let disposed = false;
   const chatId = (runId, unitId) => `${runId}:chat:${unitId.split(":unit:").pop()}`;
@@ -6042,7 +6042,7 @@ function createForgeProactiveMessages({
         await save(store, snapshot.session, snapshot.session.id, "session", data);
         return { ok: true, status, nextAt: quota.nextAt };
       }
-      const id = forgeProactiveId();
+      const id = globalThis.crypto.randomUUID();
       quota.attempts++;
       quota.nextAt = Math.min(at + interval, at + Math.max(1, resetIn(at)));
       state.pending = { id, unitId, day, at, boot, status: "generating" };

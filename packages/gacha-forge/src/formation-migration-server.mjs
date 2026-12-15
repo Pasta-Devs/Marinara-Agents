@@ -1,5 +1,5 @@
 /* global FORGE_FORMATION_KIT_PROMPT */
-import { createHash as forgeFormationHash, randomUUID as forgeFormationUuid } from "node:crypto";
+import { createHash as forgeFormationHash } from "node:crypto";
 
 const forgeFormationModes = new Set(["classic", "formation"]);
 const forgeFormationJobActive = (job) => job && ["preparing", "committing"].includes(job.status);
@@ -29,7 +29,7 @@ export function createForgeFormationMigration({
   kitPrompt = typeof FORGE_FORMATION_KIT_PROMPT === "number" ? FORGE_FORMATION_KIT_PROMPT : 1,
 }) {
   const documents = persistence.documents;
-  const boot = forgeFormationUuid();
+  const boot = globalThis.crypto.randomUUID();
   const running = new Map();
   let disposed = false;
   const jobId = (runId) => `${runId}:formation-conversion`;
@@ -228,7 +228,7 @@ export function createForgeFormationMigration({
           item.fingerprint = forgeFormationUnitFingerprint(row.data);
           item.name = String(row.data.name || "").slice(0, 160);
           item.owner = boot;
-          item.attempt = forgeFormationUuid();
+          item.attempt = globalThis.crypto.randomUUID();
           return { item: structuredClone(item), unit: row.data, run };
         });
         if (!claimed) return;
@@ -358,7 +358,7 @@ export function createForgeFormationMigration({
       if (forgeFormationStoredMode(run) === body.targetMode && roster.every((row) => currentKit(row.data)))
         return result(run, null);
       const state = {
-        id: forgeFormationUuid(),
+        id: globalThis.crypto.randomUUID(),
         runId,
         sourceMode: forgeFormationStoredMode(run),
         sourceRevision: forgeFormationRevision(run),
