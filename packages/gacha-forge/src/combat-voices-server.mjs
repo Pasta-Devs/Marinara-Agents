@@ -1,4 +1,4 @@
-import { createHash as forgeCombatVoiceHash, randomUUID as forgeCombatVoiceUuid } from "node:crypto";
+import { createHash as forgeCombatVoiceHash } from "node:crypto";
 import { constants as forgeCombatVoiceFlags } from "node:fs";
 import {
   mkdir as forgeCombatVoiceMkdir,
@@ -113,7 +113,7 @@ export function createForgeCombatVoices({ dataDir, runtime, readUnit, generateLi
     }
   };
   const write = async (folder, key, value) => {
-    const temporary = forgeCombatVoiceJoin(folder, `.${key}.${forgeCombatVoiceUuid()}.tmp`);
+    const temporary = forgeCombatVoiceJoin(folder, `.${key}.${globalThis.crypto.randomUUID()}.tmp`);
     try {
       await forgeCombatVoiceWrite(temporary, JSON.stringify(value), { flag: "wx", mode: 0o600 });
       await forgeCombatVoiceRename(temporary, forgeCombatVoiceJoin(folder, `${key}.json`));
@@ -291,7 +291,7 @@ export function createForgeCombatVoices({ dataDir, runtime, readUnit, generateLi
           let count = 0;
           for await (const _entry of await forgeCombatVoiceOpendir(saved.folder))
             if (++count >= 2048) return { ok: false, error: "combat-voices-storage-full" };
-          const token = forgeCombatVoiceUuid();
+          const token = globalThis.crypto.randomUUID();
           await write(saved.folder, saved.key, { state: "pending", token });
           return { ok: true, token, text: saved.text };
         });
@@ -317,7 +317,7 @@ export function createForgeCombatVoices({ dataDir, runtime, readUnit, generateLi
           if (!saved || saved.record?.state !== "pending" || saved.record.token !== body.token)
             return { ok: false, error: "stale-combat-voice" };
           const mediaKey = forgeCombatVoiceDigest(bytes);
-          const temporary = forgeCombatVoiceJoin(saved.folder, `.${mediaKey}.${forgeCombatVoiceUuid()}.tmp`);
+          const temporary = forgeCombatVoiceJoin(saved.folder, `.${mediaKey}.${globalThis.crypto.randomUUID()}.tmp`);
           try {
             await forgeCombatVoiceWrite(temporary, bytes, { flag: "wx", mode: 0o600 });
             await forgeCombatVoiceRename(temporary, forgeCombatVoiceJoin(saved.folder, `${mediaKey}.${format.ext}`));
