@@ -122,19 +122,16 @@ function inTidyScope(note: LtmNote, scope: LtmScope | undefined) {
 
 /**
  * Archiving a memory also archives the memories extracted from it; with a scope, every one must be inside it, so a
- * memory with one outside is never archived (or offered) by that run.
+ * memory with one outside is never archived (or offered) by that run. One pass over the reverse links finds them all.
  */
-function cascadeLeavesScope(notes: LtmNote[], id: string, scope: LtmScope | undefined) {
-  return (
-    scope !== undefined &&
-    notes.some(
-      (other) =>
-        other.id !== id &&
-        other.status !== "archived" &&
-        other.links.some((link) => link.relation === "extracted_from" && link.target === id) &&
-        !inTidyScope(other, scope),
-    )
-  );
+export function tidyCascadeHeldIds(notes: LtmNote[], scope: LtmScope | undefined) {
+  const held = new Set<string>();
+  if (scope === undefined) return held;
+  for (const other of notes)
+    if (other.status !== "archived" && !inTidyScope(other, scope))
+      for (const link of other.links)
+        if (link.relation === "extracted_from" && link.target !== other.id) held.add(link.target);
+  return held;
 }
 
 function parseSuggestions(
@@ -219,7 +216,7 @@ async function planLtmTidy(storage: LongTermMemoryStorage, after?: string, scope
     (note) => note.type !== "source" && note.status !== "archived" && inTidyScope(note, scope),
   );
   // Apply skips these, so the preview never offers to archive them.
-  const held = new Set(eligible.filter((note) => cascadeLeavesScope(notes, note.id, scope)).map((note) => note.id));
+  const held = tidyCascadeHeldIds(notes, scope);
   const groups = new Map<string, { scope: LtmScope; memories: TidyMemory[] }>();
   for (const note of [...eligible].sort((a, b) => byPlan(a.id, b.id))) {
     const key = groupKey(note);
@@ -338,7 +335,7 @@ export async function applyLtmTidy(options: {
   const archived: string[] = [];
   const skipped: string[] = [];
   await withLtmVaultLock(root, async () => {
-    const notes = options.scope ? await storage.listNotes() : [];
+    const held = tidyCascadeHeldIds(options.scope ? await storage.listNotes() : [], options.scope);
     for (const id of [...new Set(options.noteIds)].slice(0, LTM_TIDY_APPLY_MAX_NOTES)) {
       const note = await storage.getNote(id);
       // Archiving a source record would also archive every memory extracted from it, which tidy never proposes.
@@ -347,7 +344,7 @@ export async function applyLtmTidy(options: {
         note.status === "archived" ||
         note.type === "source" ||
         !inTidyScope(note, options.scope) ||
-        cascadeLeavesScope(notes, id, options.scope)
+        held.has(id)
       ) {
         skipped.push(id);
         continue;

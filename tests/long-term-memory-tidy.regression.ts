@@ -9,7 +9,9 @@ const source = "../packages/long-term-memory/src/engine/packages/server/src/serv
 async function main() {
   const { configurePackageRuntime } = await import(`${source}/package-runtime.ts`);
   const { LongTermMemoryStorage } = await import(`${source}/persistence/storage.ts`);
-  const { applyLtmTidy, previewLtmTidy, scopeLtmTidy } = await import(`${source}/maintenance/tidy.ts`);
+  const { applyLtmTidy, previewLtmTidy, scopeLtmTidy, tidyCascadeHeldIds } = await import(
+    `${source}/maintenance/tidy.ts`
+  );
   const { readLtmDebugLog } = await import(`${source}/maintenance/debug-log.ts`);
   const { applyLtmSectionTidy, previewLtmSectionTidy, sectionTidyRevision } = await import(
     `${source}/maintenance/tidy-sections.ts`
@@ -320,6 +322,15 @@ async function main() {
         ).suggestions.map((suggestion) => [suggestion.keep?.id, suggestion.archive.map((item) => item.id)]);
       assert.deepEqual(await heldPreview("Harbor bell", "Rope"), [], "the memory whose cascade leaves is not offered");
       assert.deepEqual(await heldPreview("Rope", "Harbor bell"), [[rope.id, [otherChat1.id]]]);
+      // The held memories come from one pass over the reverse links, not one pass over every memory per memory.
+      let linkReads = 0;
+      const counted = (await storage.listNotes()).map(({ links, ...rest }) =>
+        Object.defineProperty(rest, "links", { enumerable: true, get: () => (linkReads++, links) }),
+      );
+      const heldIds = tidyCascadeHeldIds(counted, chatB);
+      assert.ok(heldIds.has(rope.id) && !heldIds.has(otherChat1.id));
+      assert.ok(linkReads <= counted.length, `links read ${linkReads} times for ${counted.length} memories`);
+      assert.equal(tidyCascadeHeldIds(counted, undefined).size, 0, "an unscoped run holds nothing back");
 
       // Only Tidy's preview takes a scope; the other AI checks' shared request is unchanged.
       assert.ok(ltmTidyPreviewRequestSchema.safeParse({ after: "x", scope: chatB }).success);
