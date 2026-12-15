@@ -40,15 +40,16 @@ export function absorbedPieceEvidence(sourceNoteId: string, sourceHash: string) 
   return `${ABSORBED_PREFIX}${sourceNoteId}:${sourceHash}`;
 }
 
-/** The absorbed pieces recorded in a note's manual sections. */
+export const isAbsorbedEvidence = (value: string) => value.startsWith(ABSORBED_PREFIX);
+
+/**
+ * The absorbed pieces recorded in a note's sections: in the manual sections a rewrite wrote, and in the kept sections
+ * a removal-only cleanup left linked to their own pieces.
+ */
 export function absorbedPieces(note: Pick<LtmNote, "sections">) {
   return new Set(
     Object.values(note.sections).flatMap((section) =>
-      sectionContributions(section).flatMap((contribution) =>
-        contribution.owner === "manual"
-          ? (contribution.evidence ?? []).filter((value) => value.startsWith(ABSORBED_PREFIX))
-          : [],
-      ),
+      sectionContributions(section).flatMap((contribution) => (contribution.evidence ?? []).filter(isAbsorbedEvidence)),
     ),
   );
 }

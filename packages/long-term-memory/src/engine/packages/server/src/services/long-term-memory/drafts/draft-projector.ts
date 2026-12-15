@@ -30,6 +30,7 @@ import { LtmServiceError } from "../service-error.js";
 import { logger } from "../package-runtime.js";
 import {
   absorbsSource,
+  isAbsorbedEvidence,
   renderSectionContributions,
   sectionContributions,
   sourceContribution,
@@ -450,8 +451,19 @@ function mergeSection(
         ]),
       }
     : incoming;
+  // A section a removal-only tidy left linked to this piece keeps the pieces it absorbed when the piece is read again.
+  const absorbed = existingContributions.flatMap((item) =>
+    item.owner === "source" && item.sourceNoteId === source.sourceNoteId
+      ? (item.evidence ?? []).filter(isAbsorbedEvidence)
+      : [],
+  );
   const contribution = sourceContribution(
-    { ...sourceSection, confidence: Math.max(sourceSection.confidence ?? 0, confidence), updatedAt: timestamp },
+    {
+      ...sourceSection,
+      ...(absorbed.length ? { evidence: uniqueStrings([...absorbed, ...(sourceSection.evidence ?? [])]) } : {}),
+      confidence: Math.max(sourceSection.confidence ?? 0, confidence),
+      updatedAt: timestamp,
+    },
     source,
   );
   const contributions = [

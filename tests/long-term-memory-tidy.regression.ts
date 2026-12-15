@@ -460,8 +460,9 @@ async function main() {
         sectionKey: string,
         text: string,
         kind: "append_section" | "update_section" | "create_note" = "append_section",
+        noteId: string = mira.id,
       ) => {
-        const current = await people.getNote(mira.id);
+        const current = await people.getNote(noteId);
         const base = {
           id: crypto.randomUUID(),
           claimKind: "change",
@@ -475,9 +476,9 @@ async function main() {
           existing: current,
           mutations: [
             kind === "append_section"
-              ? { ...base, kind, noteId: mira.id, sectionKey, text }
+              ? { ...base, kind, noteId, sectionKey, text }
               : kind === "update_section"
-                ? { ...base, kind, noteId: mira.id, sectionKey, section }
+                ? { ...base, kind, noteId, sectionKey, section }
                 : {
                     ...base,
                     kind,
@@ -499,7 +500,7 @@ async function main() {
           context: { source: { sourceNoteId: pieceId, sourceHash: hash }, scope: chatA, modes: ["roleplay"] },
           timestamp: new Date().toISOString(),
         });
-        if (projected.changed) await people.projectNote(mira.id, "character", () => projected.after);
+        if (projected.changed) await people.projectNote(noteId, "character", () => projected.after);
         return projected.changed;
       };
       assert.equal(await extract("source_000000a1", hashOf("a"), "traits", "Mira is brave."), true);
@@ -818,8 +819,8 @@ async function main() {
       const ivyAfter = (await people.getNote(ivy.id))!;
       assert.deepEqual(ivyAfter.sections, { identity: ivy.sections.identity }, "the kept section is unchanged");
 
-      // When a removal-only cleanup writes a kept section to hold the removed pieces, that section's own pieces are
-      // absorbed too, so neither comes back from its chat piece.
+      // A removal-only cleanup records the removed section's pieces in a kept section, which stays linked to its own
+      // pieces: the removed piece does not come back, and the kept section still updates from its piece.
       const wrenText = { text: "Wren is a pilot.", updatedAt: timestamp };
       const pieceP = { sourceNoteId: "source_000000b1", sourceHash: hashOf("e") };
       const pieceQ = { sourceNoteId: "source_000000b2", sourceHash: hashOf("f") };
@@ -846,7 +847,41 @@ async function main() {
       const wrenAfter = (await people.getNote(wren.id))!;
       assert.deepEqual(Object.keys(wrenAfter.sections), ["identity"]);
       assert.ok(absorbsSource(wrenAfter, pieceQ), "the removed section's piece is absorbed");
-      assert.ok(absorbsSource(wrenAfter, pieceP), "the kept section's own piece is absorbed with it");
+      assert.ok(!absorbsSource(wrenAfter, pieceP), "the kept section's own piece is not absorbed");
+      assert.deepEqual(
+        wrenAfter.sections.identity!.contributions?.map((item) => [item.owner, item.sourceNoteId]),
+        [["source", pieceP.sourceNoteId]],
+        "the kept section keeps its source ownership",
+      );
+      assert.equal(wrenAfter.sections.identity!.text, "Wren is a pilot.");
+      const wrenExtract = (piece: { sourceNoteId: string; sourceHash: string }, key: string, text: string) =>
+        extract(piece.sourceNoteId, piece.sourceHash, key, text, "append_section", wren.id);
+      await wrenExtract(pieceQ, "facts", "Wren is a pilot.");
+      assert.deepEqual((await people.getNote(wren.id))!.sections, wrenAfter.sections, "the removed piece stays out");
+      assert.equal(await wrenExtract({ ...pieceP, sourceHash: hashOf("0") }, "identity", "Wren flies at night."), true);
+      const wrenUpdated = (await people.getNote(wren.id))!;
+      assert.match(wrenUpdated.sections.identity!.text, /Wren flies at night\./, "the kept section still updates");
+      assert.deepEqual(
+        wrenUpdated.sections.identity!.contributions?.map((item) => item.owner),
+        ["source"],
+      );
+      assert.ok(absorbsSource(wrenUpdated, pieceQ), "the record survives the kept piece being read again");
+
+      // A rewritten section named like an Object.prototype key is a new section, not a server error.
+      const juno = await people.createNote(
+        note("character", "Juno", "Juno is a cook.", chatA, { id: "char_0000a005" }),
+      );
+      await applyLtmSectionTidy({
+        root,
+        storage: people,
+        noteId: juno.id,
+        revision: sectionTidyRevision(juno),
+        sections: { facts: "Juno is a cook.", constructor: "Juno builds boats." },
+        rebuild: tidyRebuild,
+      });
+      const junoAfter = (await people.getNote(juno.id))!;
+      assert.ok(Object.hasOwn(junoAfter.sections, "constructor"));
+      assert.equal(junoAfter.sections.constructor!.text, "Juno builds boats.");
 
       // Only a character memory can be tidied, and an unusable reply is an error that writes nothing.
       const place = await people.createNote(note("world", "Harbor", "A harbor."));

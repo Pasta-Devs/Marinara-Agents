@@ -269,7 +269,8 @@ the model found. A contradiction is listed, not settled: both statements stay in
 Apply, which sends the preview's revision, so a memory changed since the preview is refused and Try again previews it
 again. Apply also refuses while suggestions in Review add to a section it would remove. Only sections whose text
 changed become hand-edited. Deleting the chat pieces it came from no longer removes its
-details, and a piece it absorbed is not added again unless that piece's text changes.
+details, and a piece it absorbed is not added again unless that piece's text changes. Sections left as they were,
+including every kept section after a removal-only tidy, keep their chat pieces and keep updating from them.
 The workbench distinguishes read-only
 source notes from editable memories and keeps validation, evidence, freshness,
 confidence, subjects, links, keywords, and availability visible as applicable.
