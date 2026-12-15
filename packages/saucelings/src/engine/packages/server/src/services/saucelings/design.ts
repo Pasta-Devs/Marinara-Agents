@@ -20,7 +20,7 @@ import {
   temperamentOf,
   withArticle,
 } from "../../../../shared/src/features/agents/saucelings/vocabulary.js";
-import { askJson, cardPersona, cleanText, extractReducedCard, parseRecord } from "./care-profile.js";
+import { askJson, cardPersona, cleanText, extractReducedCard, parseNestedRecord } from "./care-profile.js";
 import { getSaucelingsRuntime } from "./package-runtime.js";
 
 /** Past this the design call is abandoned and nothing is invented. */
@@ -83,7 +83,7 @@ function firstThree(value: unknown): [string, string, string] | null {
 /** Checks a model's design and trims it to size; null when anything required is missing, or it is pasta, sauce,
  *  food or a built-in species. */
 export function normalizeDesign(value: unknown, origin: SaucelingDesign["origin"]): SaucelingDesign | null {
-  const obj = parseRecord(value);
+  const obj = parseNestedRecord(value);
   const kind = cleanText(obj.kind, 40);
   const look = cleanText(obj.look, 240);
   const quirk = cleanText(obj.quirk, 120);
@@ -92,7 +92,7 @@ export function normalizeDesign(value: unknown, origin: SaucelingDesign["origin"
   if (!kind || !look || !quirk || !colours || !traits) return null;
 
   const wanted: readonly SaucelingStage[] = origin === "found" ? SAUCELING_STAGES : ["adult", "elder"];
-  const rawStages = parseRecord(obj.stages);
+  const rawStages = parseNestedRecord(obj.stages);
   const stages: Partial<Record<SaucelingStage, string>> = {};
   for (const stage of wanted) {
     const text = cleanText(rawStages[stage], 240);
@@ -197,7 +197,7 @@ export async function suggestScene(pet: SaucelingPet, connectionId: string | nul
       temperature: 0.9,
       timeoutMs: DESIGN_TIMEOUT_MS,
     });
-    const scene = cleanText(parseRecord(answer).scene, 400).replace(/[.\s]+$/u, "");
+    const scene = cleanText(parseNestedRecord(answer).scene, 400).replace(/[.\s]+$/u, "");
     return scene && !(pet.stage === "egg" && wordPattern(kind.name).test(scene)) ? scene : null;
   } catch {
     // No connection, a failed or slow call, or an unreadable answer: the client starts from its own prompt.
@@ -225,7 +225,7 @@ const oneOf = <T extends string>(list: readonly T[], value: unknown): T | null =
 /** A saved look, checked for shape only (the model's words were checked when it was written); null when malformed.
  *  A move that is missing or unknown becomes its colour's first; a saved "glow" is ignored. */
 export function evolutionLookOf(value: unknown): SaucelingEvolution | null {
-  const obj = parseRecord(value);
+  const obj = parseNestedRecord(value);
   const form = cleanText(obj.form, 48);
   const description = cleanText(obj.description, 240);
   const from = cleanText(obj.from, 160);
@@ -280,12 +280,12 @@ export function fallbackEvolutions(
  *  species' or sauce's name (food words too, unless it is pasta). An extra or move off its colour's path becomes the
  *  path's first; the aura always follows the colour. At most two. */
 export function normalizeEvolutions(value: unknown, pet: SaucelingPet): SaucelingEvolution[] {
-  const list = parseRecord(value).evolutions;
+  const list = parseNestedRecord(value).evolutions;
   const own = [petKind(pet).name, temperamentOf(pet)?.name ?? ""].map((name) => name.toLowerCase());
   const reserved = RESERVED_PATTERNS.filter((pattern) => !own.some((name) => pattern.test(name)));
   const looks: SaucelingEvolution[] = [];
   for (const item of Array.isArray(list) ? list : []) {
-    const raw = parseRecord(item);
+    const raw = parseNestedRecord(item);
     const path = SAUCELING_EVOLVE_PATHS[oneOf(SAUCELING_EVOLVE_COLOURS, raw.colour) ?? "ember"];
     const look = evolutionLookOf({
       ...raw,
@@ -393,14 +393,14 @@ export function normalizeNature(
   value: unknown,
   kindName: string,
 ): { name: string | null; temperament: { name: string; readsAs: string } | null } {
-  const obj = parseRecord(value);
+  const obj = parseNestedRecord(value);
   const reserved = (text: string) => RESERVED_PATTERNS.some((pattern) => pattern.test(text));
   const raw = cleanText(obj.name, 24);
   const name =
     raw && /^\p{L}[\p{L}\p{M}' .-]*$/u.test(raw) && raw.toLowerCase() !== kindName.toLowerCase() && !reserved(raw)
       ? raw
       : null;
-  const temper = parseRecord(obj.temperament);
+  const temper = parseNestedRecord(obj.temperament);
   return { name, temperament: temperamentWords(temper.name, temper.readsAs) };
 }
 

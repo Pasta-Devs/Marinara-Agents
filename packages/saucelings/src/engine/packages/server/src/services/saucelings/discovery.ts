@@ -1,4 +1,3 @@
-import { randomUUID } from "node:crypto";
 import { templateEggFoundScene } from "../../../../shared/src/features/agents/saucelings/templates.js";
 import {
   ORDINARY_SPECIES,
@@ -78,7 +77,7 @@ export function createEggFromCaretaker(options: {
   };
 
   const pet: SaucelingPet = {
-    id: randomUUID(),
+    id: globalThis.crypto.randomUUID(),
     name,
     species,
     stage: "egg",

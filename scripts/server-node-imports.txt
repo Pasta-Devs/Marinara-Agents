@@ -70,8 +70,6 @@ packages/otome-forge/src/engine/packages/server/src/services/otome-forge/state/r
 packages/otome-forge/src/engine/packages/server/src/services/otome-forge/story/growth.ts node:util
 packages/quartermaster/server.mjs node:crypto node:fs/promises node:os node:path node:url
 packages/saucelings/src/engine/packages/server/src/services/saucelings/care-profile.ts node:crypto
-packages/saucelings/src/engine/packages/server/src/services/saucelings/discovery.ts node:crypto
-packages/saucelings/src/engine/packages/server/src/services/saucelings/portrait.ts node:crypto
 packages/saucelings/src/engine/packages/server/src/services/saucelings/store.ts node:crypto
 packages/slurp2/src/engine/packages/server/src/slp/base/host/slp-wardrobe-host.ts node:crypto
 packages/slurp2/src/engine/packages/server/src/slp/base/identity/slp-avatar.ts node:path

@@ -74,7 +74,7 @@ async function generateImage(
   size: number,
   references: string[],
 ) {
-  const generated = await marinaraRequest<{ image: string }>("/api/characters/avatar-generation", "POST", {
+  const generated = await marinaraRequest<{ image: string }>("/characters/avatar-generation", "POST", {
     connectionId,
     // The name gives the override's id, so the request is exactly this prompt and none of the Engine's own.
     name: "sauceling-form",

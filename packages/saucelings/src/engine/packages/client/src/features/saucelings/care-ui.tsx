@@ -120,7 +120,7 @@ export function caretakerCardQuery(characterId: string) {
     queryKey: ["saucelings", "caretaker-card", characterId],
     queryFn: async () => {
       const record = await marinaraRequest<{ avatarPath?: unknown; data?: unknown }>(
-        `/api/characters/${encodeURIComponent(characterId)}`,
+        `/characters/${encodeURIComponent(characterId)}`,
       );
       // Only a path on the Engine itself, never another site: "//host" and "/\host" both leave it.
       const avatar =
@@ -202,7 +202,7 @@ export function useCaretakerSprites(
   const query = useQuery({
     queryKey: ["saucelings", "caretaker-sprites", characterId],
     queryFn: async () => {
-      const list = await marinaraRequest<unknown>(`/api/sprites/${encodeURIComponent(characterId)}`);
+      const list = await marinaraRequest<unknown>(`/sprites/${encodeURIComponent(characterId)}`);
       return (Array.isArray(list) ? list : []).flatMap((item) => {
         const entry = item as { expression?: unknown; url?: unknown };
         return typeof entry.expression === "string" &&

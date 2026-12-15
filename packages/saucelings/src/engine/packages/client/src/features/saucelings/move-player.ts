@@ -76,37 +76,6 @@ const GLOW: Record<SaucelingEvolveColour, string> = {
   tide: "#5fe0d0",
 };
 
-/** The effect pieces the moves draw from sprites/fx-moves.webp (the aura particles are there too). */
-export const MOVE_PIECES = [
-  "flamepuff",
-  "smokering",
-  "frostpatch",
-  "coin",
-  "coinflat",
-  "shockring",
-  "waterring",
-  "burstring",
-  "bolt",
-  "scorch",
-  "bubble",
-  "pop",
-  "droplet",
-  "crown",
-  "sprout",
-  "flower",
-  "icicle",
-  "shard",
-  "bigstar",
-  "glint",
-  "petal",
-  "leaf",
-  "shadow",
-  "speck",
-  "dust",
-  "wisp",
-  "bang",
-] as const;
-
 /** A known mouth for a species sheet whose measured one is wrong (only on its own, unflipped art). */
 export const MOUTH_FIXES: Record<string, Point> = { "webbit:elder": [42, 33] }; // its front leg reaches past its face
 

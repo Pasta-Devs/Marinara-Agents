@@ -1,5 +1,9 @@
 # Saucelings release notes
 
+## 0.23.3 — 2026-12-15
+
+- Saucelings sends its requests through Marinara Engine's own request code, so they carry the headers the Engine expects. In a browser on another device where you saved admin access, the Nook, its pictures and the connection lists in Settings now load. Before, a current Engine could refuse them.
+
 ## 0.23.2 — 2026-10-30
 
 - On a wide screen, an open Background, Caretaker, Looks or New egg panel no longer stretches the stage card beside it.

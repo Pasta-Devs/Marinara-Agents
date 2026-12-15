@@ -134,7 +134,7 @@ export function BackgroundPicker({
     mutationFn: async () => {
       if (!settings.portraitConnectionId) throw new Error(t("saucelings.background.noConnection"));
       const full = sceneRequest(prompt);
-      const generated = await marinaraRequest<{ image: string }>("/api/characters/avatar-generation", "POST", {
+      const generated = await marinaraRequest<{ image: string }>("/characters/avatar-generation", "POST", {
         connectionId: settings.portraitConnectionId,
         name: "sauceling-background",
         appearance: full,
