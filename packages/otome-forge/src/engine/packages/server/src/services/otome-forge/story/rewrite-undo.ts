@@ -7,14 +7,12 @@
 // the scene's own change is taken out); a list loses what the scene added and gets back what it changed; anything else
 // changed since is left alone. A read that moved more than the scene (a stage, a repair, his side, the chapter's end)
 // starts work a revert cannot undo (memory upkeep, his side's scene, the gate's secrets), so it blocks the Rewrite.
+import { isRecord } from "@helper-kit/readers";
 import type { Beat, RunState, StateUndo } from "../../../../../client/src/features/otome-forge/shared/api-types.js";
 
 /** Why a scene cannot be rewritten: its Ease off, a Confrontation's stance, a pick or read from before 0.38.0, or a
  *  read that moved more than the scene. */
 export type RewriteBlock = "eased-off" | "stance" | "unrecorded" | NonNullable<StateUndo["blocked"]>;
-
-const isRecord = (value: unknown): value is Record<string, unknown> =>
-  !!value && typeof value === "object" && !Array.isArray(value);
 
 const same = (left: unknown, right: unknown) => JSON.stringify(left) === JSON.stringify(right);
 

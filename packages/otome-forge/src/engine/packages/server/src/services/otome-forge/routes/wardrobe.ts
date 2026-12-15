@@ -75,7 +75,16 @@ import { viewCutouts } from "../art/cutout.js";
 import { figurinePicture, queueFigurineCutouts, type FigurineDeps } from "../art/figurine.js";
 import { paintView, updateIfChanged } from "../art/paint.js";
 import { generateJson, runForeground } from "../generation.js";
-import { OtomeForgeError, debugModeOf, parseBody, runParam, type RegisterRoutes, type RouteDeps } from "../http.js";
+import {
+  OtomeForgeError,
+  debugModeOf,
+  parseBody,
+  runParam,
+  type RegisterRoutes,
+  type RouteDeps,
+  notFound,
+  badRequest,
+} from "../http.js";
 import { isLiId, itemId, playerId, runDocTarget, stateId, unitId } from "../ids.js";
 import { revealAlternateForm } from "../items/alternate-form.js";
 import { STORY_KINDS } from "../items/character-story.js";
@@ -111,9 +120,6 @@ const PairBody = z.object({
 });
 const PairPromptBody = z.object({ hers: LookId });
 const RevealBody = z.object({ look: LookId });
-
-const notFound = (what: string) => new OtomeForgeError(404, `No such ${what}.`, "not-found");
-const badRequest = (message: string) => new OtomeForgeError(400, message, "bad-request");
 
 /** The `firsts` key that marks the first Show of a look to a love interest (its affection paid). */
 export const showFirst = (look: string) => `show:${look}`;

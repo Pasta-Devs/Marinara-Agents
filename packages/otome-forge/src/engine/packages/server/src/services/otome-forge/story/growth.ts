@@ -24,6 +24,7 @@
 import { isDeepStrictEqual } from "node:util";
 import type { ForgeMemoryContext } from "@forge-kit/story-memory-fit.mjs";
 import { z, type ZodError, type ZodType } from "zod";
+import { isRecord } from "@helper-kit/readers";
 import type { Bible } from "../../../../../client/src/features/otome-forge/shared/api-types.js";
 import { intimacyOpen } from "../../../../../client/src/features/otome-forge/shared/content.js";
 import type { ItemArtDeps } from "../art/outfits.js";
@@ -31,7 +32,6 @@ import { generateJson } from "../generation.js";
 import { OtomeForgeError } from "../http.js";
 import { growthId, runDocTarget, worldId } from "../ids.js";
 import { GROWTH_PROTAGONIST, bibleGrowthMessages, type BibleGrowthInput } from "../prompts.js";
-import { isRecord } from "../schemas/common.js";
 import { normalizeGrowth, type GrowthChange, type GrowthRecord } from "../schemas/growth.js";
 import { PLAYER_BIBLE_KEYS, PlayerBibleSchema } from "../schemas/player.js";
 import { BIBLE_KEYS, BibleSchema } from "../schemas/unit.js";

@@ -22,7 +22,7 @@ import { LAST_STAGE } from "../../../../../client/src/features/otome-forge/share
 import { sexHandoff } from "../../../../../client/src/features/otome-forge/shared/content.js";
 import { bondRankOf } from "../../../../../client/src/features/otome-forge/shared/economy.js";
 import { generateJson, readOrGenerate } from "../generation.js";
-import { OtomeForgeError } from "../http.js";
+import { OtomeForgeError, notFound, locked } from "../http.js";
 import { chapterId, runDocTarget } from "../ids.js";
 import { BondPlanSchema, STORY_PLAN_TOKENS, type BondPlanReply } from "../items/replies.js";
 import { fillBondReveals } from "../bond.js";
@@ -32,9 +32,6 @@ import { normalizeChapter } from "../schemas/story.js";
 import { sideStoryNodes, type StoryPlanContext } from "../items/character-story.js";
 import { clean, planLedger, type ChapterDeps, type PlannedChapter } from "../story/chapters.js";
 import { recallAtPlaces, recallText, type RecallTextOptions } from "../story/canon.js";
-
-const notFound = (what: string) => new OtomeForgeError(404, `No such ${what}.`, "not-found");
-const locked = (message: string) => new OtomeForgeError(409, message, "locked");
 
 /**
  * The bond plan's reply as a bond story, or the first rule it breaks: a side story's nodes and tags (sideStoryNodes),

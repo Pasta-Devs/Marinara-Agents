@@ -28,6 +28,7 @@
 // ponytail: the cool-down and the queue live in this process only (as plush's do); a restart forgets them, and the
 // next read queues again. The upgrade path is a job document.
 import { z } from "zod";
+import { isRecord } from "@helper-kit/readers";
 import type { LiId, Unit } from "../../../../../client/src/features/otome-forge/shared/api-types.js";
 import { intimacyOpen } from "../../../../../client/src/features/otome-forge/shared/content.js";
 import {
@@ -39,11 +40,10 @@ import {
 } from "../../../../../client/src/features/otome-forge/shared/quiz.js";
 import type { BackgroundQueue } from "../background-queue.js";
 import { generateJson, resolveConnectionId, type GenerationDeps } from "../generation.js";
-import { OtomeForgeError } from "../http.js";
+import { OtomeForgeError, runNotFound } from "../http.js";
 import { isLiId, quizId, runDocTarget } from "../ids.js";
 import { fold, nameCore, nameWords } from "../names.js";
 import { quizRefillMessages, quizScoreMessages } from "../prompts.js";
-import { isRecord } from "../schemas/common.js";
 import { readRun, type RunDocuments as Run } from "../schemas/state.js";
 import type { OtomeStore } from "../store.js";
 import { QUIZ_STARTERS } from "./quiz-statements.js";
@@ -525,12 +525,10 @@ export async function ensureQuizScores(
   queueQuizJob(deps, runId, run, scoreKey(runId), writeQuizScores, debugMode);
 }
 
-const noRun = () => new OtomeForgeError(404, "No such Otome Hearth story.", "not-found");
-
 /** GET /runs/:run/quiz: the quiz, after queueing what it is missing. */
 export async function readQuizView(deps: QuizDeps, runId: string, options: { debugMode: boolean }): Promise<QuizView> {
   const run = await readRun(deps.store, runId);
-  if (!run) throw noRun();
+  if (!run) throw runNotFound();
   const writing = await ensureQuiz(deps, runId, options);
   return quizView(run, await readQuiz(deps.store, runId), writing);
 }
@@ -547,7 +545,7 @@ export async function answerQuiz(
   options: { debugMode: boolean },
 ): Promise<QuizView> {
   const run = await readRun(deps.store, runId);
-  if (!run) throw noRun();
+  if (!run) throw runNotFound();
   const doc = await readQuiz(deps.store, runId);
   if (!visibleStatements(run, doc).some((statement) => statement.id === statementId)) {
     throw new OtomeForgeError(404, "No such quiz statement.", "not-found");
@@ -555,7 +553,7 @@ export async function answerQuiz(
   const saved = await saveQuiz(deps, runId, (current) =>
     current.answers[statementId] ? current : { ...current, answers: { ...current.answers, [statementId]: answer } },
   );
-  if (!saved) throw noRun();
+  if (!saved) throw runNotFound();
   const writing = await ensureQuiz(deps, runId, options);
   return quizView(run, await readQuiz(deps.store, runId), writing);
 }

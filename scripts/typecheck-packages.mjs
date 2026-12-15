@@ -212,7 +212,8 @@ async function checkPackage(id, report) {
           ...declarations.filter((file) => run.roots.some((root) => file.startsWith(root))),
           ...ownFiles,
         ];
-        // Compiler paths must follow the same versioned slots as esbuild's runtime shims.
+        // Compiler paths must follow the same versioned slots as esbuild's runtime shims. `@helper-kit` is aliased as
+        // the feature build aliases it.
         const config = join(overlay, "host-strict.tsconfig.json");
         await writeFile(
           config,
@@ -227,7 +228,10 @@ async function checkPackage(id, report) {
               strict: true,
               types: ["node"],
               ...(run.lib.length ? { lib: run.lib } : {}),
-              paths: readHostModuleTypePaths(engineRoot),
+              paths: {
+                ...readHostModuleTypePaths(engineRoot),
+                "@helper-kit/*": [join(repoRoot, "sources/helper-kit/*")],
+              },
             },
             files: runFiles,
           }),

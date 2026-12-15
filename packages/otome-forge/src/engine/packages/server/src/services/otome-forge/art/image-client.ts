@@ -15,6 +15,7 @@ import {
   forgeWrapImageReferenceClient,
 } from "@forge-kit/image-avatar-references.mjs";
 import type { CapabilityRuntimeHost } from "@marinara-engine/shared";
+import { parseJson } from "@helper-kit/readers";
 import type { CharacterCaption } from "../../../../../client/src/features/otome-forge/shared/api-types.js";
 
 /** Whose likeness a look keeps: the fields forgeWrapImageReferenceClient reads to find a reference image. */
@@ -404,14 +405,6 @@ function fileSlug(name: string): string {
       .replace(/(^-|-$)/g, "")
       .slice(0, 60) || "portrait"
   );
-}
-
-function parseJson(value: string): unknown {
-  try {
-    return JSON.parse(value);
-  } catch {
-    return null;
-  }
 }
 
 /** The loopback client, wrapped so portraits and scenes carry their subjects' avatars as references. */

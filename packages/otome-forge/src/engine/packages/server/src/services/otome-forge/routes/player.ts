@@ -30,7 +30,7 @@ import {
 import { claimPaint } from "../art/paint.js";
 import { PLAYER_AVATAR_URL_MAX, readPlayerAvatar, savePlayerAvatar } from "../art/player-avatar.js";
 import { runForeground } from "../generation.js";
-import { OtomeForgeError, debugModeOf, parseBody, runParam, type RegisterRoutes } from "../http.js";
+import { OtomeForgeError, debugModeOf, parseBody, runParam, type RegisterRoutes, runNotFound } from "../http.js";
 import { playerId, worldId } from "../ids.js";
 import {
   KinksSchema,
@@ -60,7 +60,6 @@ const CreateBody = z.union([
 const EditBody = z.object({ bible: PlayerBibleSchema });
 const AvatarBody = z.object({ image: z.string().min(1).max(PLAYER_AVATAR_URL_MAX) });
 
-const runNotFound = () => new OtomeForgeError(404, "No such Otome Hearth story.", "not-found");
 const noBible = () => new OtomeForgeError(404, "The protagonist has no bible yet.", "not-found");
 
 export const registerPlayerRoutes: RegisterRoutes = (router, deps) => {

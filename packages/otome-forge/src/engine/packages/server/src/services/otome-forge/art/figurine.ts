@@ -16,7 +16,7 @@
 // Opening the Shop or Home never paints one.
 import type { LiId, Paint, Unit } from "../../../../../client/src/features/otome-forge/shared/api-types.js";
 import type { FigurinePicture } from "../../../../../client/src/features/otome-forge/shared/shop.js";
-import { OtomeForgeError } from "../http.js";
+import { OtomeForgeError, notFound } from "../http.js";
 import { runDocTarget, stateId, unitId, worldId } from "../ids.js";
 import { type ImagePrompt, LOOK_SIZE, figurinePrompt } from "../prompts.js";
 import { normalizeState } from "../schemas/state.js";
@@ -49,7 +49,6 @@ export interface FigurineDeps extends ItemArtDeps {
 /** The live-paint owner of a love interest's figurine. */
 export const figurineOwner = (li: LiId): PaintOwner => `figurine:${li}`;
 
-const notFound = (what: string) => new OtomeForgeError(404, `No such ${what}.`, "not-found");
 const unitTarget = (runId: string, li: LiId) => runDocTarget("unit", unitId(runId, li));
 const activeOf = (deps: FigurineDeps) => () => !deps.art || deps.art.active();
 const readUnit = (deps: Pick<FigurineDeps, "store">, runId: string, li: LiId) =>

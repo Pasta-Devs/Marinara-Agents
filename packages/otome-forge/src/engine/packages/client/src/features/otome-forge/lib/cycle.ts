@@ -5,6 +5,8 @@
 // count. Day keys are local dates ("YYYY-MM-DD") in the conversation's time zone (C/lib/tap-mood.ts localDay); the
 // arithmetic below treats them as plain calendar dates, so no clock or zone can shift a day.
 
+import { isRecord } from "@helper-kit/readers";
+
 export const CYCLE_LENGTH = { min: 21, max: 45, fallback: 28 } as const;
 export const PERIOD_LENGTH = { min: 2, max: 8, fallback: 5 } as const;
 /** "Due in N days" is said only this close to a predicted start. */
@@ -77,9 +79,6 @@ export function addDays(dayKey: string, days: number): string {
 }
 
 // Reading stored or imported data, field by field
-
-const isRecord = (value: unknown): value is Record<string, unknown> =>
-  !!value && typeof value === "object" && !Array.isArray(value);
 
 function wholeIn(value: unknown, { min, max, fallback }: { min: number; max: number; fallback: number }): number {
   return typeof value === "number" && Number.isInteger(value) && value >= min && value <= max ? value : fallback;

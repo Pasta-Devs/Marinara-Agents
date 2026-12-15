@@ -55,7 +55,15 @@ import { kittenPromptFor, paintKittenNow } from "../art/kittens.js";
 import { STICKER_ID } from "../../../../../client/src/features/otome-forge/shared/stickers.js";
 import { chooseBackground, paintPlaceNow, placePromptFor, readPlace, withPlaceViews } from "../art/places.js";
 import { paintSideNow, sidePromptFor } from "../art/side-sprites.js";
-import { OtomeForgeError, debugModeOf, parseBody, runParam, type OtomeRequest, type RegisterRoutes } from "../http.js";
+import {
+  OtomeForgeError,
+  debugModeOf,
+  parseBody,
+  runParam,
+  type OtomeRequest,
+  type RegisterRoutes,
+  runNotFound,
+} from "../http.js";
 import { isChapterKey, isItemStoryKey } from "../ids.js";
 import { CG_PEOPLE_MAX } from "../prompts.js";
 import { readItem } from "../items/open.js";
@@ -103,8 +111,6 @@ const SideRef = { key: z.string().min(1).max(SIDE_NAME_MAX) };
 const SideBody = z.object({ ...SideRef, repaint: z.boolean().optional(), ...Edited });
 const SideRefBody = z.object(SideRef);
 const NoFields = z.object({});
-
-const runNotFound = () => new OtomeForgeError(404, "No such Otome Hearth story.", "not-found");
 
 /** A beat named by `key` and `i`, or a 404 (a malformed one names no beat). */
 function beatRef(key: unknown, i: unknown): { key: string; i: number } {

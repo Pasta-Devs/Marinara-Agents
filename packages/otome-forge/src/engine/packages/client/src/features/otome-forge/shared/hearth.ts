@@ -193,10 +193,6 @@ export const SPOT_SHAPES: Readonly<Record<HearthSpot, readonly FurnitureShape[]>
 export const isHearthSpot = (value: unknown): value is HearthSpot =>
   typeof value === "string" && (HEARTH_SPOTS as readonly string[]).includes(value);
 
-/** The spots a furniture piece of this shape may stand in. */
-export const spotsFor = (shape: HomeShape): HearthSpot[] =>
-  HEARTH_SPOTS.filter((spot) => (SPOT_SHAPES[spot] as readonly string[]).includes(shape));
-
 /** The room as she decorated it: one wallpaper, and a furniture piece's id for each spot that holds one. */
 export interface HearthDesign {
   wallpaper: string;
@@ -413,9 +409,6 @@ export function cookResult(hits: readonly boolean[]): CookResult {
   return landed >= COOK_HITS.delicious ? "delicious" : landed >= COOK_HITS.fine ? "fine" : "burnt";
 }
 
-export const isCookDish = (value: unknown): value is CookDish =>
-  typeof value === "string" && (COOK_DISHES as readonly string[]).includes(value);
-
 /** POST /runs/:run/hearth/cook: who she cooked with, what, and whether each step went right (COOK_STEPS.length of them). */
 export interface CookFinishInput {
   gameId: string;
@@ -453,9 +446,6 @@ export interface CookFinishResult {
 /** What she asks for when she spends time with him at home: Relax, Talk, Get close. */
 export const HEARTH_MOODS = ["relax", "talk", "close"] as const;
 export type HearthMood = (typeof HEARTH_MOODS)[number];
-
-export const isHearthMood = (value: unknown): value is HearthMood =>
-  typeof value === "string" && (HEARTH_MOODS as readonly string[]).includes(value);
 
 /**
  * The chapter key of the `n`th home scene, with this love interest: a Character Story (`story-`) with no item behind

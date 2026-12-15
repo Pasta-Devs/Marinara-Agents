@@ -3,6 +3,7 @@
 // Rows are read defensively: the Engine stores flags as "true"/"false" strings, and older routes return arrays where
 // newer ones page. Characters are paged until `hasMore` clears.
 import { useQuery, type UseQueryResult } from "@tanstack/react-query";
+import { isRecord } from "@helper-kit/readers";
 import { api } from "../../../lib/api-client";
 import { avatarCropOf, type AvatarCrop } from "../components/Avatar";
 import { musicAssetFolders } from "../shared/audio";
@@ -50,10 +51,6 @@ export const engineResourceKeys = {
   backgrounds: ["otome-forge", "engine", "backgrounds"] as const,
   lorebooks: ["otome-forge", "engine", "lorebooks"] as const,
 };
-
-function isRecord(value: unknown): value is Row {
-  return !!value && typeof value === "object" && !Array.isArray(value);
-}
 
 function text(value: unknown): string {
   return typeof value === "string" ? value : "";

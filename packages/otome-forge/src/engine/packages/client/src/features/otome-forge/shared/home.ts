@@ -46,7 +46,6 @@ export const LINE_COUNTS = {
   cook: { start: 2, hit: 3, miss: 3, burnt: 2, fine: 2, delicious: 2 },
 } as const;
 export type ClawLineKind = keyof (typeof LINE_COUNTS)["claw"];
-export const CLAW_LINE_KINDS = Object.keys(LINE_COUNTS.claw) as ClawLineKind[];
 export type KittyLineKind = keyof (typeof LINE_COUNTS)["kitty"];
 export type PinballLineKind = keyof (typeof LINE_COUNTS)["pinball"];
 export type CookLineKind = keyof (typeof LINE_COUNTS)["cook"];

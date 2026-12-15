@@ -1,5 +1,9 @@
 # Otome Hearth release notes
 
+## 0.76.5 — 2026-12-15
+
+- Nothing changes in play. Otome Hearth's code was tidied: it shares one value check with other packages, keeps one copy of each error it sends, and drops code nothing used. (#2842)
+
 ## 0.76.4 — 2026-12-15 [highlight]
 
 - Accepting a friend's invitation to hang out in Messages no longer reloads the page on an iPhone in a story that has been to many places. The invitation opens Plan a hangout with "they choose" already picked. That card's glow, together with the shadow under each of the story's place icons, made the iPhone give every one of the story's places its own graphics layer, and a card lifting under your finger did the same for a moment. The story's place icons no longer cast that shadow, and a card now lifts without the cost. Picking "they choose" yourself in Plan a hangout from the Album had the same problem and is fixed too.

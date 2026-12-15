@@ -2,6 +2,7 @@
 // The host sets `element.capabilityProps` and redraws often, sometimes with unchanged values, so everything here is a
 // pure read. OtomeForgeView reads them once per render and shares the result through OtomePropsContext.
 import { createContext, useContext } from "react";
+import { isRecord } from "@helper-kit/readers";
 
 /** The Home browser's fullscreen control. */
 export interface FullscreenControl {
@@ -33,10 +34,6 @@ export interface OtomeProps {
 }
 
 type RawProps = Record<string, unknown>;
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return !!value && typeof value === "object" && !Array.isArray(value);
-}
 
 export function readFullscreen(props: RawProps): FullscreenControl | null {
   const control = props.browserFullscreen;

@@ -59,7 +59,7 @@ import { AFFECTION_EARNINGS } from "../../../../../client/src/features/otome-for
 import { GROUP_THREAD } from "../../../../../client/src/features/otome-forge/shared/home.js";
 import type { BackgroundQueue } from "../background-queue.js";
 import { generateJson, resolveConnectionId, type OtomeMessage } from "../generation.js";
-import { OtomeForgeError } from "../http.js";
+import { OtomeForgeError, conflict } from "../http.js";
 import { chatId, runDocTarget, stateId, worldId } from "../ids.js";
 import { normalizeState } from "../schemas/state.js";
 import { normalizeWorld } from "../schemas/world.js";
@@ -67,7 +67,6 @@ import { grant } from "../state/rewards.js";
 import type { OtomeStore } from "../store.js";
 import {
   archivedCount,
-  conflict,
   emptyThread,
   inThreadLock,
   loadThreadRun,

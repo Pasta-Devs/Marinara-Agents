@@ -48,7 +48,7 @@ import {
 } from "../../../../../client/src/features/otome-forge/shared/economy.js";
 import { plushSvgUrl } from "../art/plush-svg.js";
 import { linesView, servableFixed } from "../home/lines.js";
-import { OtomeForgeError } from "../http.js";
+import { OtomeForgeError, badRequest } from "../http.js";
 import { wornLookUrl } from "../schemas/common.js";
 import { STATE_LIMITS, clipText, keepClawRounds, keepTimeline } from "../schemas/state.js";
 import { grant } from "../state/rewards.js";
@@ -56,8 +56,6 @@ import { grant } from "../state/rewards.js";
 /** The Love Timeline's kind (and `firsts` key) for his own plush joining the shelf. */
 export const FIRST_PLUSH = "first-plush";
 const NAME_MAX = 200;
-
-const badRequest = (message: string) => new OtomeForgeError(400, message, "bad-request");
 
 /** A stable pick from `lines` for this round (the same line on a replay). */
 function lineFor(lines: readonly string[] | undefined, round: string): string | undefined {

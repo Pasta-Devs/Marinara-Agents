@@ -62,11 +62,8 @@ import type {
   SelectiveLogic,
 } from "@marinara-engine/shared";
 import type { ZodType } from "zod";
-import type {
-  GenerationJob,
-  OtomeErrorCode,
-  World,
-} from "../../../../client/src/features/otome-forge/shared/api-types.js";
+import { isRecord } from "@helper-kit/readers";
+import type { GenerationJob, World } from "../../../../client/src/features/otome-forge/shared/api-types.js";
 import { OtomeForgeError } from "./http.js";
 import { playerId, worldId } from "./ids.js";
 import { logOtomePrompt, type PromptMessage } from "./prompt-log.js";
@@ -77,14 +74,6 @@ import type { OtomeStore } from "./store.js";
 
 export type OtomeMessage = PromptMessage;
 export type GenerationLane = "foreground" | "background";
-/**
- * The codes generateJson fails with: 503 `no-connection`, 413 `capacity`, 422 `declined`, 502 `bad-format`, 502
- * `provider`.
- */
-export type GenerationFailureCode = Extract<
-  OtomeErrorCode,
-  "no-connection" | "capacity" | "declined" | "bad-format" | "provider"
->;
 
 export interface GenerationDeps {
   runtime: Pick<CapabilityRuntimeHost, "languageModels" | "json" | "logger" | "isDebugAgentsEnabled" | "resources">;
@@ -243,8 +232,6 @@ function check<T extends object>(
   return { ok: true, value: normalized };
 }
 
-const isRecord = (value: unknown): value is Record<string, unknown> =>
-  !!value && typeof value === "object" && !Array.isArray(value);
 /** An Engine flag, which a record may carry as a boolean or as "true"/"false". */
 const flag = (value: unknown) => value === true || value === "true";
 const off = (value: unknown) => value === false || value === "false";

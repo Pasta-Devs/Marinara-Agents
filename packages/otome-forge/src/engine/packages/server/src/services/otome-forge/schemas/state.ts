@@ -28,6 +28,7 @@
 // any open one (keepPromises); a state saved before it reads them as [].
 import { forgeStoryExpressionCast, forgeStoryExpressionsOn } from "@forge-kit/story-expressions-server.mjs";
 import { z, type ZodType } from "zod";
+import { isRecord } from "@helper-kit/readers";
 import type {
   AlbumCg,
   ChapterProgress,
@@ -96,11 +97,9 @@ import {
   TRUST_MAX,
   TRUST_MIN,
   BOND_MAX_LEVEL,
-  MAX_LEVEL,
   MIN_LEVEL,
   affectionProgressOf,
   bondRankOf,
-  levelOf,
   prestigeOf,
 } from "../../../../../client/src/features/otome-forge/shared/economy.js";
 import { isEngineArt } from "../../../../../client/src/features/otome-forge/shared/engine-art.js";
@@ -149,7 +148,7 @@ import {
 import { HIS_NOTE_MAX, HIS_NOTES_KEPT } from "../phone/replies.js";
 import { readChapterDelta } from "../state/relationship.js";
 import type { OtomeStore } from "../store.js";
-import { PaintSchema, field, isRecord, readFields, validItems, wornLookUrl } from "./common.js";
+import { PaintSchema, field, readFields, validItems, wornLookUrl } from "./common.js";
 import { normalizePlayer, toPlayerView } from "./player.js";
 import { ARCS_MAX, normalizeArc } from "./story-arc.js";
 import { HisSideNoteSchema } from "./story.js";

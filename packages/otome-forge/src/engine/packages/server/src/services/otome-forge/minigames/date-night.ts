@@ -125,7 +125,7 @@ import {
   wornOutfitLine,
 } from "../prompts.js";
 import { generateJson, runForeground } from "../generation.js";
-import { OtomeForgeError } from "../http.js";
+import { OtomeForgeError, runNotFound, liNotFound, conflict, badRequest } from "../http.js";
 import { chapterId, runDocTarget, stateId, worldId } from "../ids.js";
 import { makeRoom, normalizeWorld } from "../schemas/world.js";
 import { defaultLiState, keepTimeline, normalizeState, readRun, type RunDocuments } from "../schemas/state.js";
@@ -166,11 +166,7 @@ const DATES_LISTED = 24;
 const DATE_KEY = /^date-([1-9]\d{0,5})$/;
 const TEXT_MAX = 4000;
 
-const runNotFound = () => new OtomeForgeError(404, "No such Otome Hearth story.", "not-found");
 const dateNotFound = () => new OtomeForgeError(404, "No such date.", "not-found");
-const liNotFound = () => new OtomeForgeError(404, "No such love interest.", "not-found");
-const conflict = (message: string) => new OtomeForgeError(409, message, "conflict");
-const badRequest = (message: string) => new OtomeForgeError(400, message, "bad-request");
 
 const clean = (value: unknown, max = TEXT_MAX) => (typeof value === "string" ? value.trim().slice(0, max) : "");
 

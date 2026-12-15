@@ -32,7 +32,7 @@ import type {
 import { generateJson, resolveConnectionId } from "../generation.js";
 import { isEngineArt } from "../../../../../client/src/features/otome-forge/shared/engine-art.js";
 import { sameName } from "../../../../../client/src/features/otome-forge/shared/faces.js";
-import { OtomeForgeError } from "../http.js";
+import { OtomeForgeError, notFound, runNotFound } from "../http.js";
 import { beatId, runDocTarget, stateId } from "../ids.js";
 import { STATE_LIMITS, keepNewest, normalizeState, readRun, type RunDocuments } from "../schemas/state.js";
 import { normalizeBeat } from "../schemas/story.js";
@@ -85,9 +85,7 @@ const ownerOf = (key: string, i: number, writtenAt: string): PaintOwner => `cg:$
 /** The album entry's key. */
 export const albumKey = (key: string, i: number) => `${key}/${i}`;
 
-const beatNotFound = () => new OtomeForgeError(404, "No such beat.", "not-found");
 const noCg = () => new OtomeForgeError(404, "This beat has no key image.", "not-found");
-const runNotFound = () => new OtomeForgeError(404, "No such Otome Hearth story.", "not-found");
 
 /** The beat's CG as the client should see it: a pending paint this process is not painting reads as stopped. */
 export function cgView(runId: string, beat: Pick<Beat, "key" | "i" | "cg" | "written">): BeatCg | null {
@@ -791,7 +789,7 @@ export async function cgPromptFor(
   debugMode = false,
 ): Promise<ImagePrompt> {
   const beat = await readBeat(deps.store, runId, key, i);
-  if (!beat) throw beatNotFound();
+  if (!beat) throw notFound("beat");
   if (!beat.cg) throw noCg();
   // The review of a Repaint (a painted picture) writes the new prompt now, and the reviewed paint keeps it. On NovelAI
   // its people's captions show as "Name: …" lines, so what is reviewed is what is sent.
@@ -974,7 +972,7 @@ export async function paintCgNow(
 ): Promise<Paint | undefined> {
   const read = async () => {
     const beat = await readBeat(deps.store, runId, key, i);
-    if (!beat) throw beatNotFound();
+    if (!beat) throw notFound("beat");
     if (!beat.cg) throw noCg();
     return beat;
   };
@@ -1036,7 +1034,7 @@ export async function markCgSeen(
   i: number,
 ): Promise<{ unlocked: boolean; album: AlbumCg[] }> {
   const [beat, chapter] = await Promise.all([readBeat(deps.store, runId, key, i), readChapter(deps.store, runId, key)]);
-  if (!beat || !chapter) throw beatNotFound();
+  if (!beat || !chapter) throw notFound("beat");
   const cg = beat.cg;
   if (!cg) throw noCg();
   const art = cg.art;

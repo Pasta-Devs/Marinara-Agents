@@ -9,6 +9,7 @@
 // a look (its two 5★s), a Moment and a look (its 4★s), two everyday looks and two Snapshots, every one the newcomer's
 // whatever the reply names, and no piece for her home.
 import { z } from "zod";
+import { isRecord } from "@helper-kit/readers";
 import type { Unit } from "../../../../../client/src/features/otome-forge/shared/api-types.js";
 import { sameName } from "../../../../../client/src/features/otome-forge/shared/faces.js";
 import {
@@ -31,7 +32,6 @@ import {
   type ItemLook,
   type RotationKind,
 } from "../../../../../client/src/features/otome-forge/shared/wish.js";
-import { isRecord } from "../schemas/common.js";
 import { ITEM_LIMITS } from "../schemas/wish.js";
 
 export const BANNER_PLAN_TOKENS = 3000;

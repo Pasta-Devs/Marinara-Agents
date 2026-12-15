@@ -35,13 +35,6 @@ export type RotationKind = (typeof ROTATION_KINDS)[number];
 export const BANNER_KINDS = [...ROTATION_KINDS, "welcome"] as const;
 export type BannerKind = (typeof BANNER_KINDS)[number];
 
-export function isBannerKind(value: unknown): value is BannerKind {
-  return typeof value === "string" && (BANNER_KINDS as readonly string[]).includes(value);
-}
-
-/** True for a kind of the fortnight's rotation: every kind but "welcome". */
-export const isRotationKind = (kind: BannerKind): kind is RotationKind => kind !== "welcome";
-
 /** Banners rotate every 14 days, counted from the world's creation day; a rotation is created on the next Wish open. */
 export const ROTATION_DAYS = 14;
 /** #2584: a welcome banner is live for 14 days, counted from the day it is written; after them it is an Echo. */

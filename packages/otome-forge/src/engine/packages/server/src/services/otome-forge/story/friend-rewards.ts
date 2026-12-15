@@ -16,7 +16,7 @@ import { FRIEND_MAX_LEVEL, friendRankKey } from "../../../../../client/src/featu
 import { friendGiftItemId, type Item } from "../../../../../client/src/features/otome-forge/shared/wish.js";
 import { claimFriendCard, friendCardKey, readDeck } from "../art/tarot-deck.js";
 import type { ItemArtDeps, ItemPaintOptions } from "../art/outfits.js";
-import { OtomeForgeError } from "../http.js";
+import { OtomeForgeError, locked } from "../http.js";
 import { itemId, runDocTarget, stateId } from "../ids.js";
 import { normalizeState, type RunDocuments } from "../schemas/state.js";
 import { normalizeItem } from "../schemas/wish.js";
@@ -102,7 +102,6 @@ export async function askWingman(
   li: LiId,
 ): Promise<{ li: LiId; helper: LiId }> {
   const arc = await currentArc(deps.store, runId);
-  const locked = (message: string) => new OtomeForgeError(409, message, "locked");
   const state = await deps.store.updateDoc(runDocTarget("state", stateId(runId)), normalizeState, (current) => {
     const friend = current.friends[id];
     const his = current.lis[li];

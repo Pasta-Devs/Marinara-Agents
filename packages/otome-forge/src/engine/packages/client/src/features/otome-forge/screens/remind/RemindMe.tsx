@@ -23,6 +23,7 @@ import {
   Sparkles,
   type LucideIcon,
 } from "lucide-react";
+import { isRecord } from "@helper-kit/readers";
 import { useOtomeApi } from "../../api";
 import { runPath } from "../../hooks/use-reader";
 import { accentOf } from "../../lib/accent";
@@ -58,8 +59,6 @@ const RELATIVE_DAYS = 7;
 const FIRST_YEAR = 1900;
 const LAST_YEAR = 2199;
 
-const isRecord = (value: unknown): value is Record<string, unknown> =>
-  !!value && typeof value === "object" && !Array.isArray(value);
 const rows = (list: unknown) => (Array.isArray(list) ? list.filter(isRecord) : []);
 const text = (value: unknown) => (typeof value === "string" ? value.trim() : "");
 

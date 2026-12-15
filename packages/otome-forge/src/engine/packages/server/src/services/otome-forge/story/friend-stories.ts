@@ -35,7 +35,7 @@ import {
 } from "../../../../../client/src/features/otome-forge/shared/friends.js";
 import { LIS_MAX } from "../../../../../client/src/features/otome-forge/shared/cast.js";
 import { generateJson, readOrGenerate } from "../generation.js";
-import { OtomeForgeError } from "../http.js";
+import { OtomeForgeError, notFound, locked } from "../http.js";
 import { chapterId, runDocTarget } from "../ids.js";
 import { friendPlanMessages, type FriendPlanFor } from "../prompts.js";
 import { readRun, type RunDocuments } from "../schemas/state.js";
@@ -62,9 +62,6 @@ export const FriendPlanSchema = z.object({
   memento: z.string().optional(),
 });
 type FriendPlanReply = z.infer<typeof FriendPlanSchema>;
-
-const notFound = (what: string) => new OtomeForgeError(404, `No such ${what}.`, "not-found");
-const locked = (message: string) => new OtomeForgeError(409, message, "locked");
 
 /** The reply as a chapter's plan, or the first rule it breaks. */
 export function normalizeFriendPlan(

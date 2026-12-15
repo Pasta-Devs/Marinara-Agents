@@ -11,7 +11,7 @@ import {
   KITTY_ROUND_ID,
   type KittyFinishResult,
 } from "../../../../../client/src/features/otome-forge/shared/kitty.js";
-import { OtomeForgeError, parseBody, runParam, type OtomeRouter, type RouteDeps } from "../http.js";
+import { parseBody, runParam, type OtomeRouter, type RouteDeps, runNotFound, liNotFound } from "../http.js";
 import { isLiId, runDocTarget, stateId, unitId } from "../ids.js";
 import { assertFreeToDate } from "../minigames/date-night.js";
 import { finishKittyGame } from "../minigames/kitty.js";
@@ -28,9 +28,6 @@ const FinishBody = z.object({
   partner: Points,
   cheat: KittyCheatSchema.nullable(),
 });
-
-const runNotFound = () => new OtomeForgeError(404, "No such Otome Hearth story.", "not-found");
-const liNotFound = () => new OtomeForgeError(404, "No such love interest.", "not-found");
 
 export function registerKittyRoutes(router: OtomeRouter, { store, handle }: Pick<RouteDeps, "store" | "handle">): void {
   router.post(

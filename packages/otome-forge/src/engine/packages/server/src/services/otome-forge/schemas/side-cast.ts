@@ -8,10 +8,11 @@
 // deletes an image whose record is gone), then the newest speakers up to SIDE_PEOPLE_MAX, and each one's newest
 // SIDE_CHAPTERS_MAX chapters are kept. A sprite waiting for consent or failed has neither.
 import { z, type ZodType } from "zod";
+import { isRecord } from "@helper-kit/readers";
 import type { Cutout, Paint, Presentation } from "../../../../../client/src/features/otome-forge/shared/api-types.js";
 import { isChapterKey } from "../ids.js";
 import { nameKey } from "../names.js";
-import { PaintSchema, isRecord, normalizeCutouts } from "./common.js";
+import { PaintSchema, normalizeCutouts } from "./common.js";
 
 /** The most side characters neither holding nor painting an image a story keeps beside those who are (the newest). */
 export const SIDE_PEOPLE_MAX = 200;

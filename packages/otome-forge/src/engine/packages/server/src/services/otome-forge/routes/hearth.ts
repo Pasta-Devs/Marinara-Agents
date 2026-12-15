@@ -77,6 +77,8 @@ import {
   runParam,
   type OtomeRequest,
   type RegisterRoutes,
+  runNotFound,
+  liNotFound,
 } from "../http.js";
 import { chapterId, isLiId, runDocTarget, stateId } from "../ids.js";
 import { finishCookRound } from "../minigames/cook.js";
@@ -107,9 +109,6 @@ const CookBody = z.object({
 const VisitBody = z.object({ li: z.string().min(1).max(80), mood: z.enum(HEARTH_MOODS) });
 /** The room's paint: the reviewed prompt, and the design fingerprint POST .../hearth/art/prompt answered with it. */
 const RoomArtBody = ArtBody.extend({ design: z.string().max(1000).optional() });
-
-const runNotFound = () => new OtomeForgeError(404, "No such Otome Hearth story.", "not-found");
-const liNotFound = () => new OtomeForgeError(404, "No such love interest.", "not-found");
 
 /** The `:id` param as a letter's id, or a 404 (a malformed id names no letter). */
 function letterParam(request: OtomeRequest): string {

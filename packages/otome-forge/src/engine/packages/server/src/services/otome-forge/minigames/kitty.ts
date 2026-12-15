@@ -36,14 +36,12 @@ import {
   type KittyFinishResult,
   type KittyRound,
 } from "../../../../../client/src/features/otome-forge/shared/kitty.js";
-import { OtomeForgeError } from "../http.js";
+import { OtomeForgeError, badRequest } from "../http.js";
 import { clipText, keepClawRounds } from "../schemas/state.js";
 import { grant } from "../state/rewards.js";
 import { cheatOf, orderOf } from "./claw.js";
 
 const NAME_MAX = 200;
-
-const badRequest = (message: string) => new OtomeForgeError(400, message, "bad-request");
 
 /** The finish, checked against its own points and his cheat: a 400 for a game these rules could not have ended in. */
 export function checkKittyFinish(input: KittyFinishInput, unit: Pick<Unit, "bible">): void {

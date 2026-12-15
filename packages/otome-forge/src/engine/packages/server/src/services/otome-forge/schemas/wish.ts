@@ -4,6 +4,7 @@
 // #2542: a banner may hold the piece for her home its plan wrote (`home`, SH/hearth.ts); one that does not read whole
 // is dropped on its own, and the banner stays.
 import { z, type ZodType } from "zod";
+import { isRecord } from "@helper-kit/readers";
 import type { LiId } from "../../../../../client/src/features/otome-forge/shared/api-types.js";
 import { isFace, type Face } from "../../../../../client/src/features/otome-forge/shared/faces.js";
 import {
@@ -23,7 +24,7 @@ import {
   type Item,
   type ItemLook,
 } from "../../../../../client/src/features/otome-forge/shared/wish.js";
-import { PaintSchema, field, isRecord, readFields, text, validItems } from "./common.js";
+import { PaintSchema, field, readFields, text, validItems } from "./common.js";
 
 const TITLE_MAX = 200;
 const PREMISE_MAX = 1200;

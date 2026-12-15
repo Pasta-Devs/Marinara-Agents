@@ -21,7 +21,7 @@ import type {
   World,
 } from "../../../../../client/src/features/otome-forge/shared/api-types.js";
 import { providerReason } from "../generation.js";
-import { OtomeForgeError } from "../http.js";
+import { OtomeForgeError, runNotFound } from "../http.js";
 import { isLiId, playerId, runDocTarget, unitId, worldId } from "../ids.js";
 import { normalizePlayer } from "../schemas/player.js";
 import { normalizeUnit } from "../schemas/unit.js";
@@ -61,8 +61,6 @@ export function parseLookOwner(value: unknown): LookOwner | null {
   if (value === "player") return "player";
   return typeof value === "string" && value.startsWith("li:") && isLiId(value.slice(3)) ? (value as LookOwner) : null;
 }
-
-const notFound = () => new OtomeForgeError(404, "No such Otome Hearth story.", "not-found");
 
 // Live paints in this process
 
@@ -479,7 +477,7 @@ export async function readSubject(
 ): Promise<LookSubject> {
   if (owner === "player") {
     const player = await deps.store.readDoc(playerId(runId), normalizePlayer);
-    if (!player) throw notFound();
+    if (!player) throw runNotFound();
     const look = await ensurePlayerLook(deps, runId, player);
     return {
       name: player.name || "Protagonist",
@@ -520,7 +518,7 @@ export async function lookPromptFor(
   debugMode: boolean,
 ): Promise<ImagePrompt & { world: World; subject: LookSubject }> {
   const world = await deps.store.readDoc(worldId(runId), normalizeWorld);
-  if (!world) throw notFound();
+  if (!world) throw runNotFound();
   const subject = await readSubject(deps, runId, world, owner, debugMode);
   const style = await worldStyle(imagesOf(deps), world.images);
   return { ...lookPrompt({ ...subject, world, style, matte: true }, edited), world, subject };
@@ -553,7 +551,7 @@ async function savePaint(
       ? await deps.store.updateDoc(runDocTarget("player", playerId(runId)), normalizePlayer, apply)
       : await deps.store.updateDoc(runDocTarget("unit", unitId(runId, owner.slice(3))), normalizeUnit, apply);
   // The run was deleted meanwhile: nothing is brought back.
-  if (!saved) throw notFound();
+  if (!saved) throw runNotFound();
   return replaced;
 }
 

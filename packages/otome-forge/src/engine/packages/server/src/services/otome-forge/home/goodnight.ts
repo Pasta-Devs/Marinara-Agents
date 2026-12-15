@@ -46,7 +46,7 @@ import { sameName } from "../../../../../client/src/features/otome-forge/shared/
 import { wordCount } from "../../../../../client/src/features/otome-forge/shared/home.js";
 import { generateJson, readOrGenerate } from "../generation.js";
 import type { OtomeHaptics } from "../haptics.js";
-import { OtomeForgeError } from "../http.js";
+import { OtomeForgeError, runNotFound, liNotFound, locked } from "../http.js";
 import { goodnightId, isDayKey, runDocTarget, stateId, worldId } from "../ids.js";
 import { goodnightMessages, goodnightMode, ownView } from "../prompts.js";
 import { clipText, levelIn, normalizeState, readRun } from "../schemas/state.js";
@@ -253,10 +253,6 @@ export interface GoodnightDeps extends NoteDeps {
   /** The toys (S/haptics.ts), whose connected list the prompt names with haptics on; without it none is named. */
   haptics?: Pick<OtomeHaptics, "devicesText">;
 }
-
-const runNotFound = () => new OtomeForgeError(404, "No such Otome Hearth story.", "not-found");
-const liNotFound = () => new OtomeForgeError(404, "No such love interest.", "not-found");
-const locked = (message: string) => new OtomeForgeError(409, message, "locked");
 
 /**
  * A love interest who gives a goodnight now, or why not: 404 for one the run does not have, 409 `locked` below

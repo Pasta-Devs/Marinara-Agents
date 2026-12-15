@@ -5,6 +5,7 @@
 // and the earlier chapters it recalls, a birthday scene's gift, the moment his side retells, a beat's effects, a date's
 // plan and its scores) are stripped by toChapterView and toBeatView before anything reaches the client.
 import { z, type ZodType } from "zod";
+import { isRecord } from "@helper-kit/readers";
 import { LIS_MAX } from "../../../../../client/src/features/otome-forge/shared/cast.js";
 import { FRIEND_MAX_LEVEL, FRIEND_STORY_KINDS } from "../../../../../client/src/features/otome-forge/shared/friends.js";
 import type {
@@ -64,7 +65,7 @@ import { THOUGHTS_MAX } from "../../../../../client/src/features/otome-forge/sha
 import { SCENE_OFFERED_MAX } from "../../../../../client/src/features/otome-forge/shared/wardrobe.js";
 import { isChapterKey, isLiId } from "../ids.js";
 import { RECALLED_MAX } from "../memory/recall-index.js";
-import { PaintSchema, isRecord, readFields, validItems } from "./common.js";
+import { PaintSchema, readFields, validItems } from "./common.js";
 import { ARCS_MAX, JUDGMENT_ANSWER, JUDGMENT_QUESTION } from "./story-arc.js";
 import { TrackSchema } from "./world.js";
 

@@ -27,7 +27,7 @@ import {
   type PlayerBibleList,
 } from "../../../../../client/src/features/otome-forge/shared/player-bible.js";
 import { generateJson, type GenerationDeps } from "../generation.js";
-import { OtomeForgeError } from "../http.js";
+import { OtomeForgeError, runNotFound } from "../http.js";
 import { playerId, runDocTarget, worldId } from "../ids.js";
 import { playerBibleMessages } from "../prompts.js";
 import { PlayerBibleSchema, normalizePlayer } from "../schemas/player.js";
@@ -96,8 +96,6 @@ export interface PlayerBibleFrom {
   creation?: PlayerCreation;
 }
 
-const notFound = () => new OtomeForgeError(404, "No such Otome Hearth story.", "not-found");
-
 /**
  * Writes the protagonist's bible (1 call on the Planning connection) and saves it with the look it gives them; the
  * player document as saved. `from` is what the request gave; without it, what the story was set up with (`origin`,
@@ -113,7 +111,7 @@ export async function writePlayerBible(
     deps.store.readDoc(worldId(runId), normalizeWorld),
     deps.store.readDoc(playerId(runId), normalizePlayer),
   ]);
-  if (!world || !player) throw notFound();
+  if (!world || !player) throw runNotFound();
   if (player.bible) throw new OtomeForgeError(409, "The protagonist already has a bible.", "conflict");
   const source = from?.source ?? player.origin ?? "persona";
   const given = (from ? from.creation : player.creation) ?? {};
@@ -158,7 +156,7 @@ export async function writePlayerBible(
       look: { ...value.look },
     };
   });
-  if (!saved) throw notFound();
+  if (!saved) throw runNotFound();
   return saved;
 }
 

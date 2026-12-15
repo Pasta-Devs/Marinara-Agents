@@ -27,7 +27,7 @@ import {
 } from "../../../../../client/src/features/otome-forge/shared/friends.js";
 import type { CapabilityRuntimeHost } from "@marinara-engine/shared";
 import { generateJson, type GenerationDeps } from "../generation.js";
-import { OtomeForgeError } from "../http.js";
+import { OtomeForgeError, badRequest, conflict } from "../http.js";
 import { newLiId, runDocTarget, sideCastId, stateId, unitId } from "../ids.js";
 import { friendBibleMessages, type FriendCard } from "../prompts.js";
 import { castOf, readCard } from "../setup/cast.js";
@@ -58,9 +58,6 @@ const NOTES_MAX = 500;
 /** The newest people she has met that Add a friend offers. */
 export const MET_MAX = 40;
 
-const refused = (message: string) => new OtomeForgeError(400, message, "bad-request");
-const notNow = (message: string) => new OtomeForgeError(409, message, "conflict");
-
 /** The chapters her friends come into: the story's own (main), and the love interests' route and repair chapters. */
 const FRIENDS_IN: ReadonlySet<ChapterKind> = new Set(["main", "route", "repair"]);
 
@@ -88,7 +85,7 @@ export async function currentArc(store: Pick<OtomeStore, "listRun">, runId: stri
 
 /** The message for a friendBlock reason. */
 const blocked = (reason: "full" | "arc" | "ending") =>
-  notNow(
+  conflict(
     reason === "full"
       ? "This story already has as many friends as love interests."
       : reason === "arc"
@@ -130,7 +127,7 @@ export async function addFriend(
 ): Promise<{ id: string; name: string }> {
   const run = await readRun(deps.store, runId);
   if (!run) throw new OtomeForgeError(404, "No such Otome Hearth story.", "not-found");
-  if (run.world.forge.phase !== "ready") throw notNow("The world is still being forged.");
+  if (run.world.forge.phase !== "ready") throw conflict("The world is still being forged.");
   const arc = await currentArc(deps.store, runId);
   // #2459: once the finale is planned, no friend joins.
   const ending = (await mainChapters(deps.store, runId)).some((chapter) => chapter.ending === "finale");
@@ -145,7 +142,7 @@ export async function addFriend(
   let met: SidePerson | undefined;
   if (arrival.source === "met") {
     met = (await deps.store.readDoc(sideCastId(runId), normalizeSideCast))?.people[canonicalSideKey(arrival.key)];
-    if (!met) throw refused("No one by that name has spoken in the story yet.");
+    if (!met) throw badRequest("No one by that name has spoken in the story yet.");
     name = met.name;
     // The card the player chose, none (null), or else the one their name matches while it is no one else's.
     cardId =
@@ -159,15 +156,15 @@ export async function addFriend(
     notes = arrival.notes?.trim().slice(0, NOTES_MAX) ?? "";
   }
   if (cardId) {
-    if (linked.has(cardId)) throw refused("That card is already someone in your story's cast.");
+    if (linked.has(cardId)) throw badRequest("That card is already someone in your story's cast.");
     const card = await readCard(deps.runtime, cardId);
-    if (!card?.name.trim()) throw refused("That card could not be read.");
+    if (!card?.name.trim()) throw badRequest("That card could not be read.");
     if (arrival.source === "card") name = card.name.trim();
   }
-  if (!name) throw refused("Say who your friend is.");
-  if (CONTROL.test(name) || name.includes("..")) throw refused("That name cannot be used.");
+  if (!name) throw badRequest("Say who your friend is.");
+  if (CONTROL.test(name) || name.includes("..")) throw badRequest("That name cannot be used.");
   if (namesClash(name, run.player.name) || taken.some((unit) => namesClash(name, unit.name))) {
-    throw refused(`${name} is already in your story's cast.`);
+    throw badRequest(`${name} is already in your story's cast.`);
   }
 
   // A friend's unit out of the friends for the same person (a bible that failed, or was never saved) is taken back.

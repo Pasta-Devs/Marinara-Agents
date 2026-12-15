@@ -54,7 +54,7 @@ import {
   type HomePiece,
 } from "../../../../../client/src/features/otome-forge/shared/hearth.js";
 import { runForeground } from "../generation.js";
-import { OtomeForgeError } from "../http.js";
+import { OtomeForgeError, runNotFound, liNotFound, locked } from "../http.js";
 import { bannerId, chapterId, runDocTarget, stateId, unitId } from "../ids.js";
 import { homeStoryChapter } from "../items/character-story.js";
 import { assertNotHeld } from "../minigames/date-night.js";
@@ -65,9 +65,6 @@ import { normalizeBanner } from "../schemas/wish.js";
 import type { OtomeStore } from "../store.js";
 import { readBanners } from "../wish/banners.js";
 
-const runNotFound = () => new OtomeForgeError(404, "No such Otome Hearth story.", "not-found");
-const liNotFound = () => new OtomeForgeError(404, "No such love interest.", "not-found");
-const locked = (message: string) => new OtomeForgeError(409, message, "locked");
 const stateTarget = (runId: string) => runDocTarget("state", stateId(runId));
 
 /** Her home as the state has it, or the starter room while nothing of it is saved. */

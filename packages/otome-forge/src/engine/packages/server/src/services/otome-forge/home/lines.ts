@@ -28,6 +28,7 @@
 // it, under the content its stamp stands for, so the pack's one stamp stays true of every line in it. It never touches
 // comfort, claw or the other games' lines.
 import { createHash } from "node:crypto";
+import { isRecord } from "@helper-kit/readers";
 import type {
   ArcStageKey,
   FixedLines,
@@ -49,7 +50,6 @@ import {
 import type { BackgroundQueue } from "../background-queue.js";
 import { generateJson, resolveConnectionId, type GenerationDeps } from "../generation.js";
 import { runDocTarget, unitId } from "../ids.js";
-import { isRecord } from "../schemas/common.js";
 import { readRun } from "../schemas/state.js";
 import { normalizeUnit } from "../schemas/unit.js";
 import type { OtomeStore } from "../store.js";

@@ -37,7 +37,7 @@ import {
   wordCount,
 } from "../../../../../client/src/features/otome-forge/shared/home.js";
 import { generateJson, readOrGenerate, type GenerationDeps } from "../generation.js";
-import { OtomeForgeError } from "../http.js";
+import { OtomeForgeError, runNotFound } from "../http.js";
 import { isDayKey, noteId, runDocTarget, stateId, worldId } from "../ids.js";
 import type { OtomeMemory } from "../memory/memory.js";
 import { normalizeState, readRun } from "../schemas/state.js";
@@ -196,8 +196,6 @@ export interface NoteDeps extends GenerationDeps {
   store: OtomeStore;
   memory?: Pick<OtomeMemory, "recall" | "maintain">;
 }
-
-const runNotFound = () => new OtomeForgeError(404, "No such Otome Hearth story.", "not-found");
 
 /**
  * Today's note from `li`: the stored one while it fits his rupture state, or P16 writes it (once, whoever asks first).

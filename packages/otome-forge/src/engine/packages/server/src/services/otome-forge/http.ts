@@ -46,6 +46,15 @@ export class OtomeForgeError extends Error {
   }
 }
 
+// The errors many modules throw. A message used by one module stays with it.
+export const runNotFound = () => new OtomeForgeError(404, "No such Otome Hearth story.", "not-found");
+export const liNotFound = () => new OtomeForgeError(404, "No such love interest.", "not-found");
+export const notFound = (what: string) => new OtomeForgeError(404, `No such ${what}.`, "not-found");
+export const badRequest = (message: string) => new OtomeForgeError(400, message, "bad-request");
+export const conflict = (message: string) => new OtomeForgeError(409, message, "conflict");
+export const locked = (message: string) => new OtomeForgeError(409, message, "locked");
+export const noConnection = () => new OtomeForgeError(503, "This world has no image connection.", "no-connection");
+
 // Structural slices of Fastify: the host hands privileged routes a collector, and Otome uses only GET and POST
 // (the kit's forgeTimeZoneRoutes wraps those two).
 export interface OtomeRequest {
@@ -164,14 +173,14 @@ export function param(request: OtomeRequest, name: string): unknown {
 /** The `:run` param as its run key and run id R, or a 404 (a malformed key names no run). */
 export function runParam(request: OtomeRequest): { runKey: string; runId: string } {
   const runKey = param(request, "run");
-  if (!isRunKey(runKey)) throw new OtomeForgeError(404, "No such Otome Hearth story.", "not-found");
+  if (!isRunKey(runKey)) throw runNotFound();
   return { runKey, runId: runIdOf(runKey) };
 }
 
 /** The `:li` param, or a 404. Whether the run has that LI is the route's check. */
 export function liParam(request: OtomeRequest): string {
   const li = param(request, "li");
-  if (!isLiId(li)) throw new OtomeForgeError(404, "No such love interest.", "not-found");
+  if (!isLiId(li)) throw liNotFound();
   return li;
 }
 

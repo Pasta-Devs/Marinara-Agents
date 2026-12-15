@@ -788,6 +788,12 @@
     "otome-forge": {
       "versions": [
         {
+          "version": "0.76.5",
+          "date": "2026-12-15",
+          "notes": "- Nothing changes in play. Otome Hearth's code was tidied: it shares one value check with other packages, keeps one copy of each error it sends, and drops code nothing used. (#2842)",
+          "highlight": false
+        },
+        {
           "version": "0.76.4",
           "date": "2026-12-15",
           "notes": "- Accepting a friend's invitation to hang out in Messages no longer reloads the page on an iPhone in a story that has been to many places. The invitation opens Plan a hangout with \"they choose\" already picked. That card's glow, together with the shadow under each of the story's place icons, made the iPhone give every one of the story's places its own graphics layer, and a card lifting under your finger did the same for a moment. The story's place icons no longer cast that shadow, and a card now lifts without the cost. Picking \"they choose\" yourself in Plan a hangout from the Album had the same problem and is fixed too.",
@@ -900,12 +906,6 @@
           "date": "2026-12-08",
           "notes": "- A love interest's faces no longer keep a dark, blurry halo, or show through his dark clothes, when the image model returned his look already cut out (GPT Image 2.5 can do this). Each face is now painted from his look laid on a plain backdrop, so its cut-out is as clean as the look's. Faces painted before this version keep the halo: use Repaint expressions in Your cast for that look.",
           "highlight": false
-        },
-        {
-          "version": "0.66.0",
-          "date": "2026-12-07",
-          "notes": "- Pinball has sound. The launch, the flippers, the ball hitting walls, hearts, slingshots, targets and lanes, the multiplier going up, a lost ball and the game's end each play one of Marinara Engine's sound effects, on your love interest's balls too. The game's Sound button turns them off, and Settings → Audio's sound-effect level and Mute everything apply. On a phone that can vibrate, Vibration buzzes your own ball's hits.\n- Your love interest talks during Pinball: as the game starts, after a ball, when your multiplier goes up and on the end screen. Each line shows over the top of the table, so nothing on the screen moves, and with voices on it is read aloud. The lines are each love interest's own, written with their other lines. In a story from before this version, opening Games writes them in the background, 1 call per love interest, and until then they say lines shared by everyone.",
-          "highlight": true
         }
       ]
     },

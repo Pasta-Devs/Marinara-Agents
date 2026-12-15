@@ -59,7 +59,7 @@ import {
   type PaintCheck,
   type PaintOwner,
 } from "../art/paint.js";
-import { OtomeForgeError, type RouteDeps } from "../http.js";
+import { OtomeForgeError, type RouteDeps, runNotFound, liNotFound, badRequest, noConnection } from "../http.js";
 import { isLiId, runDocTarget, worldId } from "../ids.js";
 import {
   STICKER_SIZE,
@@ -173,11 +173,7 @@ export function albumPhotos(photos: readonly Photo[]): AlbumImage[] {
     .sort((a, b) => b.at.localeCompare(a.at));
 }
 
-const runNotFound = () => new OtomeForgeError(404, "No such Otome Hearth story.", "not-found");
-const liNotFound = () => new OtomeForgeError(404, "No such love interest.", "not-found");
 const photoNotFound = () => new OtomeForgeError(404, "No such photo.", "not-found");
-const badRequest = (message: string) => new OtomeForgeError(400, message, "bad-request");
-const noConnection = () => new OtomeForgeError(503, "This world has no image connection.", "no-connection");
 
 /**
  * A pick as the record keeps it: the player's own words (required) for "custom", as typed with only the spaces tidied

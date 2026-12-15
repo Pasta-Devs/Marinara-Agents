@@ -20,7 +20,7 @@ import { randomInt } from "node:crypto";
 import type { LiId, Player, Unit, World } from "../../../../../client/src/features/otome-forge/shared/api-types.js";
 import { sentenceCount, wordCount } from "../../../../../client/src/features/otome-forge/shared/home.js";
 import { generateJson, runForeground, type GenerationDeps } from "../generation.js";
-import { OtomeForgeError } from "../http.js";
+import { OtomeForgeError, liNotFound } from "../http.js";
 import { QUESTION_MARK } from "../home/replies.js";
 import { readRun } from "../schemas/state.js";
 import type { OtomeStore } from "../store.js";
@@ -107,8 +107,6 @@ export async function writeCareNote(deps: GenerationDeps, input: CareNoteInput):
 export interface CareNoteDeps extends GenerationDeps {
   store: Pick<OtomeStore, "readDoc" | "listRun">;
 }
-
-const liNotFound = () => new OtomeForgeError(404, "No such love interest.", "not-found");
 
 /**
  * The Caring message from `li`. A `careLine` that is not exactly one of the protagonist's templates is a 400; an

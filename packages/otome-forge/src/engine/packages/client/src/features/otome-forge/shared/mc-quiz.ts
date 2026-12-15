@@ -6,6 +6,7 @@
 // Each `text` is English and goes to the model as it is; each `key` is the ui.otomeForge.* catalog key the client shows
 // (tests/otome-forge-player-bible.regression.ts pins the English catalog to these texts). The traits are scored here,
 // with no model call. An id is stored with a draft and with a story being made, so one is never reused or renamed.
+import { isRecord } from "@helper-kit/readers";
 import { isQuizScore, type QuizScore } from "./quiz";
 
 /** The longest name a new protagonist takes, as a love interest's (C/screens/setup/draft.ts LI_NAME_MAX). */
@@ -197,9 +198,6 @@ export interface McQuizAnswers {
   picks: Record<string, string>;
   statements: Record<string, QuizScore>;
 }
-
-const isRecord = (value: unknown): value is Record<string, unknown> =>
-  !!value && typeof value === "object" && !Array.isArray(value);
 
 /** The answers that name a question and an answer it has; anything else (an older draft, a hand edit) is dropped. */
 export function normalizeMcQuiz(data: unknown): McQuizAnswers {

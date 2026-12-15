@@ -45,10 +45,6 @@ export const DATE_PLACES: readonly DatePlace[] = [...DATE_PLACE_IDS, PARTNER_CHO
 /** Every kind of place a date can be at. */
 export const DATE_PLACE_KINDS: readonly DatePlace[] = [...DATE_PLACES, STORY_PLACE, PULLED_PLACE];
 
-export function isDatePlace(value: unknown): value is DatePlace {
-  return typeof value === "string" && (DATE_PLACE_KINDS as readonly string[]).includes(value);
-}
-
 /** The scene each place opens in: its card's gradient and the reader's (SH/faces.ts MUSIC_MOODS). */
 export const DATE_PLACE_MOODS: Record<DatePlace, MusicMood> = {
   aquarium: "tender",
@@ -232,20 +228,6 @@ export function clearAirOfKey(key: string): { li: LiId; n: number } | null {
 /** #2303: the love interests of `cast` who have not been on this date yet (`playedBy`): a new playthrough is theirs. */
 export const newcomersOf = (cast: readonly LiId[], playedBy: readonly LiId[]) =>
   cast.filter((li) => !playedBy.includes(li));
-
-/** POST /runs/:run/dates */
-export interface DateStartInput {
-  li: LiId;
-  place: DatePlace;
-  /** With place "story": the painted place's key in `world.places`. */
-  storyPlace?: string;
-  herLook: string;
-  hisLook: string;
-  /** #2128: one gift she owns (and the story's Heat offers) to give on the date; spent once the date is planned. */
-  gift?: GiftId;
-  /** A double date: a second love interest at level 10 (DOUBLE_DATE_LEVEL) to invite; affection is split between them. */
-  second?: LiId;
-}
 
 /** A first-play pick of the date and how it landed, shown once the date is over. */
 export interface DatePick {

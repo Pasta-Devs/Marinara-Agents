@@ -5,6 +5,7 @@
 // the bible editor checks too.
 // A stored bible is read field by field (readFields), so one damaged field keeps its default and not the whole bible.
 import { z, type ZodType } from "zod";
+import { isRecord } from "@helper-kit/readers";
 import type {
   BibleAlternateForm,
   BibleIntimacy,
@@ -42,7 +43,6 @@ import {
   PronounsSchema,
   defaultPronouns,
   field,
-  isRecord,
   normalizePaints,
   normalizeCutouts,
   readFields,

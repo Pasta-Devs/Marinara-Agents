@@ -19,6 +19,7 @@
 //   and role, so a likeness whose pictures fail to load stops before the paid call), or a card of nobody as a place.
 // - Tarot night shows a love interest the shared set and their own cards (deckView), the Album every card (albumCards).
 // Opening Tarot night or the Album, or reading the deck, never paints.
+import { isRecord } from "@helper-kit/readers";
 import type { LiId, Paint, Unit } from "../../../../../client/src/features/otome-forge/shared/api-types.js";
 import {
   ARCANA,
@@ -29,10 +30,10 @@ import {
   type TarotDeckCard,
 } from "../../../../../client/src/features/otome-forge/shared/tarot.js";
 import type { AlbumCard } from "../../../../../client/src/features/otome-forge/shared/wardrobe.js";
-import { OtomeForgeError } from "../http.js";
+import { OtomeForgeError, notFound } from "../http.js";
 import { runDocTarget, worldId } from "../ids.js";
 import { type ImagePrompt, SCENE_SIZE, tarotCardPrompt, withCaptionLines } from "../prompts.js";
-import { PaintSchema, isRecord } from "../schemas/common.js";
+import { PaintSchema } from "../schemas/common.js";
 import { readRun } from "../schemas/state.js";
 import { normalizeWorld } from "../schemas/world.js";
 import { withPersonaImageAppearance } from "../setup/cast.js";
@@ -135,7 +136,6 @@ export function albumCards(runId: string, deck: TarotDeck, cast: readonly LiId[]
     .sort((a, b) => ARCANA.indexOf(a.card) - ARCANA.indexOf(b.card) || rank(a.li) - rank(b.li));
 }
 
-const notFound = (what: string) => new OtomeForgeError(404, `No such ${what}.`, "not-found");
 const locked = () => new OtomeForgeError(409, "This card has not been drawn yet.", "locked");
 const activeOf = (deps: ItemArtDeps) => () => !deps.art || deps.art.active();
 

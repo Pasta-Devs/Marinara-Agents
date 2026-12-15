@@ -11,6 +11,7 @@
 // normalizeArcPlan stamps `from + index - 1`. Off-by-one in a twelve-chapter schedule is the likeliest structural
 // failure, and this removes it. The prompt asks for one short sentence per purpose; a longer one is kept, not refused.
 import { z, type ZodType } from "zod";
+import { isRecord } from "@helper-kit/readers";
 import type {
   ArcJudgment,
   LiId,
@@ -18,7 +19,7 @@ import type {
   StoryArcView,
 } from "../../../../../client/src/features/otome-forge/shared/api-types.js";
 export type { StoryArc, StoryArcView };
-import { isRecord, readFields, validItems } from "./common.js";
+import { readFields, validItems } from "./common.js";
 
 /** The chapters a story arc covers, and a breathing arc's. */
 export const ARC_LENGTH_MIN = 8;
@@ -167,26 +168,6 @@ export function normalizeArc(data: unknown): StoryArc | null {
   else delete arc.judgment;
   if (!arc.label.trim()) arc.label = String(arc.number);
   return arc;
-}
-
-export interface ArcPlanReply {
-  kind: "story" | "breathing";
-  label: string;
-  theme: string;
-  goal: string;
-  /** Optional: general direction for the arc's writers (StoryArc.directions). */
-  directions?: string | null;
-  /** One short sentence each, in play order; the server stamps the chapter numbers. */
-  chapters: string[];
-  /** How the arc ends, as one short sentence, and its 1-based position in `chapters` (0: the last). */
-  endsWith: { what: string; chapter?: number | null };
-  /** A piece or the truth, with the 1-based position of the chapter that reveals it. */
-  reveals: Array<{ chapter: number; kind: "piece" | "truth"; li?: string | null; what: string }>;
-  antagonist: { name: string; want: string; whyNow: string } | null;
-  /** When a newcomer arrives, the one sentence naming the scene they are met in. */
-  newcomer?: { how: string } | null;
-  /** #2047, optional: a question the protagonist may answer wrong, its 2–4 answers, and the 1-based chapters it fits. */
-  judgment?: { question: string; answers: string[]; chapters: number[] } | null;
 }
 
 export const ArcPlanSchema = z.object({

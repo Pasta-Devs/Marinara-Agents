@@ -26,7 +26,7 @@ import {
   type PaintOwner,
 } from "../art/paint.js";
 import { assertNotEnded } from "../hearth/hearth.js";
-import { OtomeForgeError } from "../http.js";
+import { OtomeForgeError, runNotFound } from "../http.js";
 import { runDocTarget, stateId, worldId } from "../ids.js";
 import { type ImagePrompt, SCENE_SIZE, pinballTablePrompt } from "../prompts.js";
 import { normalizeState, readRun } from "../schemas/state.js";
@@ -40,7 +40,6 @@ const TABLE_NAME = "Pinball table";
 /** How many of the story's places theme the table: the first ones it went to, with tags. */
 const TABLE_PLACES = 2;
 
-const runNotFound = () => new OtomeForgeError(404, "No such Otome Hearth story.", "not-found");
 const stateTarget = (runId: string) => runDocTarget("state", stateId(runId));
 const activeOf = (deps: ItemArtDeps) => () => !deps.art || deps.art.active();
 

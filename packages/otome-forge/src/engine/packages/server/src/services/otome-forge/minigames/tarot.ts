@@ -67,7 +67,7 @@ import { updateIfChanged } from "../art/paint.js";
 import { claimDeckCards, readDeck, deckView } from "../art/tarot-deck.js";
 import type { ItemArtDeps } from "../art/outfits.js";
 import { generateJson, readOrGenerate } from "../generation.js";
-import { OtomeForgeError } from "../http.js";
+import { OtomeForgeError, runNotFound, liNotFound } from "../http.js";
 import { mainChapterNumber, runDocTarget, stateId, worldId } from "../ids.js";
 import type { OtomeMemory } from "../memory/memory.js";
 import {
@@ -416,8 +416,6 @@ export interface TarotDeps extends ItemArtDeps {
   memory?: Pick<OtomeMemory, "recall" | "maintain">;
 }
 
-const runNotFound = () => new OtomeForgeError(404, "No such Otome Hearth story.", "not-found");
-const liNotFound = () => new OtomeForgeError(404, "No such love interest.", "not-found");
 const readingNotFound = () => new OtomeForgeError(404, "No such Tarot reading.", "not-found");
 const badRequest = (what: string) => new OtomeForgeError(400, `Invalid request: ${what}`, "bad-request");
 
