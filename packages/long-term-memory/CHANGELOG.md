@@ -5,7 +5,7 @@
 - Tidy sections no longer loses a statement the model kept for you to settle. It now matches whole statements, so "Wren is a pilot" is not counted as kept by "Wren is a pilot's assistant".
 - Tidy sections refuses to remove a section that still holds a pending conflict, or one a pending new-memory draft for the same memory adds to. It also reports an unusable model reply as such, instead of failing after it logs success.
 - After a failed reload following Tidy sections, saving Availability, a story date or a section rename on an untouched memory no longer leaves the "reload failed" block on the next save.
-- After Tidy sections removes a section, an unchanged chat piece no longer brings it back when the kept section's evidence is already full: Tidy refuses instead. Items and progression keep following their own piece, not a removed one.
+- Tidy sections no longer lets a removed section come back when the kept section's records are full; it refuses instead. Items and progression keep their own value.
 - Tidy no longer changes memories that are already archived when it archives a duplicate's linked memories, and a damaged memory file now skips the archives instead of failing the whole request.
 
 ## 1.6.26 — 2026-12-15
