@@ -1,6 +1,6 @@
 # Long-Term Memory changelog
 
-## Unreleased
+## 1.6.27 — 2026-12-15
 
 - Tidy sections no longer loses a statement the model kept for you to settle. It now matches whole statements, so "Wren is a pilot" is not counted as kept by "Wren is a pilot's assistant".
 - Tidy sections refuses to remove a section that still holds a pending conflict, or one a pending new-memory draft for the same memory adds to. It also reports an unusable model reply as such, instead of failing after it logs success.
