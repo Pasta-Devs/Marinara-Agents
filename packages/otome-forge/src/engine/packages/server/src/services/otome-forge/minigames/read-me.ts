@@ -25,7 +25,6 @@
 // know it (S/prompts.ts ownView): nothing another love interest's own chapter or notebook holds. Its one narrow
 // rule: no guess about health, illness or medication, or anyone's period or cycle; nothing from the period tracker
 // ever reaches the server. Prompts are English and never localized; the set is written in the world's language.
-import { randomInt } from "node:crypto";
 import { forgeDayKey } from "@forge-kit/time-zone-server.mjs";
 import { z, type ZodType } from "zod";
 import type { ActivityGrant, LiId, RunState } from "../../../../../client/src/features/otome-forge/shared/api-types.js";
@@ -54,7 +53,7 @@ import {
 import { updateIfChanged } from "../art/paint.js";
 import { generateJson, readOrGenerate, type GenerationDeps } from "../generation.js";
 import { OtomeForgeError, runNotFound, liNotFound } from "../http.js";
-import { runDocTarget, stateId, worldId } from "../ids.js";
+import { runDocTarget, stateId, token, worldId } from "../ids.js";
 import type { OtomeMemory } from "../memory/memory.js";
 import { STATE_LIMITS, clipText, keepNewest, keepTimeline, normalizeState, readRun } from "../schemas/state.js";
 import { normalizeWorld } from "../schemas/world.js";
@@ -121,12 +120,9 @@ export const readMeId = (runId: string, setId: string) => `${runId}:readme:${set
 /** The `{id, kind, name}` a set is saved with ("readme" is one of RUN_DOC_KINDS, so deleting a run sweeps its sets). */
 export const readMeTarget = (runId: string, setId: string) => runDocTarget("readme", readMeId(runId, setId));
 
-const ALPHABET = "abcdefghijklmnopqrstuvwxyz0123456789";
 /** `rm-<Date.now base36>-<6 [a-z0-9]>` (SH/read-me.ts READ_ME_SET_ID). */
 export function newReadMeSetId(now = Date.now()): string {
-  let token = "";
-  for (let index = 0; index < 6; index += 1) token += ALPHABET[randomInt(ALPHABET.length)];
-  return `rm-${Math.max(0, Math.trunc(now)).toString(36)}-${token}`;
+  return `rm-${Math.max(0, Math.trunc(now)).toString(36)}-${token(6)}`;
 }
 
 /** A notebook entry's id: `${setId}/${guess index}`. */

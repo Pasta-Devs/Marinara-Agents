@@ -12,7 +12,7 @@
 // recognize are skipped, long ones cut with an ellipsis, and each is asked once (one two of them both said, never).
 // The choices are the love interests with a line, in cast order; with fewer than two, or too few lines, there is no
 // game. The batch draws a random line from a random love interest each time, so a quiet one still comes up.
-import { randomInt } from "node:crypto";
+import { randomInt } from "@helper-kit/random";
 import type {
   LiId,
   Segment,

@@ -2,7 +2,7 @@
 // `capability_documents.id` is one primary key shared by every package, and Gacha Forge already stores an unprefixed
 // `index`. Every Otome id therefore starts with `otome-forge:`; the store refuses any other id. A run's documents are
 // `${runId}:<kind>:...`, so the kit modules that build ids as `${runId}:unit:` keep the prefix on their own.
-import { randomInt } from "node:crypto";
+import { randomInt } from "@helper-kit/random";
 
 export const OTOME_FORGE_PACKAGE_ID = "otome-forge";
 export const ID_PREFIX = `${OTOME_FORGE_PACKAGE_ID}:`;
@@ -15,7 +15,8 @@ const RUN_KEY = /^r-[0-9a-z]{1,12}-[0-9a-z]{6}$/;
 const LI_ID = /^li-([a-z0-9]+(?:-[a-z0-9]+)*)-[0-9a-z]{4}$/;
 const SLUG_MAX = 16;
 
-function token(length: number): string {
+/** `length` random characters from [a-z0-9]. */
+export function token(length: number): string {
   let value = "";
   for (let index = 0; index < length; index += 1) value += ALPHABET[randomInt(ALPHABET.length)];
   return value;

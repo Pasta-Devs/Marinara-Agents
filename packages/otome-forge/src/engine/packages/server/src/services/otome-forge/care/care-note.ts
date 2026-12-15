@@ -16,7 +16,7 @@
 // Engine's Debug mode switch alone logs neither, since the call asks for no debug logging (debugMode: false). A pool
 // line that sounds medical is never used. Two presses at once each get a note of their own; nothing is written, so
 // there is nothing to race (the client joins a press already in flight).
-import { randomInt } from "node:crypto";
+import { randomInt } from "@helper-kit/random";
 import type { LiId, Player, Unit, World } from "../../../../../client/src/features/otome-forge/shared/api-types.js";
 import { sentenceCount, wordCount } from "../../../../../client/src/features/otome-forge/shared/home.js";
 import { generateJson, runForeground, type GenerationDeps } from "../generation.js";

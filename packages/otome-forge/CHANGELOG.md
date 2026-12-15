@@ -1,5 +1,9 @@
 # Otome Hearth release notes
 
+## 0.76.6 — 2026-12-15
+
+- Nothing changes in play. Otome Hearth's server now makes its random ids and picks with the web's standard random numbers instead of Node's own, a step toward running without Node. (#2854)
+
 ## 0.76.5 — 2026-12-15
 
 - Nothing changes in play. Otome Hearth's code was tidied: it shares one value check with other packages, keeps one copy of each error it sends, and drops code nothing used. (#2842)

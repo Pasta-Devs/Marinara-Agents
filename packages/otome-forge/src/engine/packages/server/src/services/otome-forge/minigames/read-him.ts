@@ -22,7 +22,7 @@
 // reaches it as his own reader may know it (S/prompts.ts ownView): no grievance, disclosure or ledger
 // line another love interest's own chapter left behind. Prompts are English and never localized;
 // the set is written in the world's language.
-import { randomInt } from "node:crypto";
+import { randomInt } from "@helper-kit/random";
 import { sliceTextToTokenBudget } from "@forge-kit/shared-token-estimator.mjs";
 import { forgeDayKey } from "@forge-kit/time-zone-server.mjs";
 import type { ForgeMemorySource } from "@forge-kit/story-memory.mjs";
@@ -51,7 +51,7 @@ import {
 } from "../../../../../client/src/features/otome-forge/shared/read-him.js";
 import { generateJson, readOrGenerate, type GenerationDeps } from "../generation.js";
 import { OtomeForgeError, runNotFound, liNotFound } from "../http.js";
-import { runDocTarget, stateId, unitId, worldId } from "../ids.js";
+import { runDocTarget, stateId, token, unitId, worldId } from "../ids.js";
 import type { OtomeMemory } from "../memory/memory.js";
 import { STATE_LIMITS, clipText, keepNewest, keepTimeline, normalizeState, readRun } from "../schemas/state.js";
 import { normalizeUnit } from "../schemas/unit.js";
@@ -109,12 +109,9 @@ export const readHimId = (runId: string, setId: string) => `${runId}:readhim:${s
 /** The `{id, kind, name}` a set is saved with ("readhim" is one of RUN_DOC_KINDS, so deleting a run sweeps its sets). */
 export const readHimTarget = (runId: string, setId: string) => runDocTarget("readhim", readHimId(runId, setId));
 
-const ALPHABET = "abcdefghijklmnopqrstuvwxyz0123456789";
 /** `rh-<Date.now base36>-<6 [a-z0-9]>` (SH/read-him.ts READ_HIM_SET_ID). */
 export function newReadHimSetId(now = Date.now()): string {
-  let token = "";
-  for (let index = 0; index < 6; index += 1) token += ALPHABET[randomInt(ALPHABET.length)];
-  return `rh-${Math.max(0, Math.trunc(now)).toString(36)}-${token}`;
+  return `rh-${Math.max(0, Math.trunc(now)).toString(36)}-${token(6)}`;
 }
 
 const text = (max = TEXT_MAX) => z.string().max(max);

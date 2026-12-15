@@ -49,10 +49,10 @@
 // other waits for the player's Paint. ponytail: a message he writes first is written by a job with no request to say
 // whether the player reviews image prompts, so its selfie waits for Paint; the upgrade path is the heartbeat passing
 // its review mode to the jobs.
-import { randomBytes } from "node:crypto";
 import { forgeChatHistoryPage, forgeChatReplyBusy, withForgeChatSend } from "@forge-kit/chat-continuity-server.mjs";
 import { forgeChatRecallQuery } from "@forge-kit/story-memory-integration.mjs";
 import { z, type ZodType } from "zod";
+import { randomHex } from "@helper-kit/random";
 import { isRecord } from "@helper-kit/readers";
 import type {
   LiId,
@@ -254,7 +254,7 @@ export const sessionSourceId = (li: LiId, session: Pick<PhoneSession, "start">) 
 export const readThread = (store: Pick<OtomeStore, "readDoc">, runId: string, li: LiId) =>
   store.readDoc(chatId(runId, li), normalizeThread);
 
-export const newMessageId = (now = Date.now()) => `m-${now.toString(36)}-${randomBytes(4).toString("hex")}`;
+export const newMessageId = (now = Date.now()) => `m-${now.toString(36)}-${randomHex(4)}`;
 
 const later = (a: string | null, b: string) => (a && Date.parse(a) >= Date.parse(b) ? a : b);
 

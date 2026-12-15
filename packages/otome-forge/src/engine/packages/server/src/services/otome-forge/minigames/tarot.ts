@@ -25,7 +25,7 @@
 // interest's scene card, their notebook and what stands between them as their own reader may know it (ownView), the
 // story memory as their own reader may know it (recallText, reader: them), and THE ROAD AHEAD for the Future card
 // (roadAhead, the only Tarot code that reads arcs).
-import { randomInt } from "node:crypto";
+import { randomInt } from "@helper-kit/random";
 import type { ForgeMemorySource } from "@forge-kit/story-memory.mjs";
 import { forgeDayKey } from "@forge-kit/time-zone-server.mjs";
 import { z, type ZodType } from "zod";
@@ -68,7 +68,7 @@ import { claimDeckCards, readDeck, deckView } from "../art/tarot-deck.js";
 import type { ItemArtDeps } from "../art/outfits.js";
 import { generateJson, readOrGenerate } from "../generation.js";
 import { OtomeForgeError, runNotFound, liNotFound } from "../http.js";
-import { mainChapterNumber, runDocTarget, stateId, worldId } from "../ids.js";
+import { mainChapterNumber, runDocTarget, stateId, token, worldId } from "../ids.js";
 import type { OtomeMemory } from "../memory/memory.js";
 import {
   STATE_LIMITS,
@@ -148,12 +148,9 @@ export const tarotReadingId = (runId: string, id: string) => `${runId}:tarot:${i
 /** The `{id, kind, name}` a reading is saved with ("tarot" is one of RUN_DOC_KINDS, so deleting a run sweeps it). */
 export const tarotTarget = (runId: string, id: string) => runDocTarget("tarot", tarotReadingId(runId, id));
 
-const ALPHABET = "abcdefghijklmnopqrstuvwxyz0123456789";
 /** `tr-<Date.now base36>-<6 [a-z0-9]>` (SH/tarot.ts TAROT_READING_ID). */
 export function newTarotReadingId(now = Date.now()): string {
-  let token = "";
-  for (let index = 0; index < 6; index += 1) token += ALPHABET[randomInt(ALPHABET.length)];
-  return `tr-${Math.max(0, Math.trunc(now)).toString(36)}-${token}`;
+  return `tr-${Math.max(0, Math.trunc(now)).toString(36)}-${token(6)}`;
 }
 
 const text = (max = TEXT_MAX) => z.string().max(max);
