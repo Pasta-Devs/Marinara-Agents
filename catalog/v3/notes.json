@@ -914,6 +914,12 @@
     "quartermaster": {
       "versions": [
         {
+          "version": "0.1.35",
+          "date": "2026-12-15",
+          "notes": "- No changes you'll notice: code comments were tidied and unused code was removed.",
+          "highlight": false
+        },
+        {
           "version": "0.1.34",
           "date": "2026-11-17",
           "notes": "- Item and outfit pictures paint when Marinara was installed with its Android app. The Engine\n  there refused Quartermaster's requests with \"401: Android local authentication required\"; they\n  now carry the app's local secret, as the `mari` command's do.",
@@ -1025,12 +1031,6 @@
           "version": "0.1.16",
           "date": "2026-09-16",
           "notes": "- Brief toast notifications now appear when the tracker agent adds, updates, equips, or removes\n  an item -- visible even with the dock closed.\n- Items can now be favorited with a star, which sorts them to the top of the Bag.",
-          "highlight": false
-        },
-        {
-          "version": "0.1.15",
-          "date": "2026-09-15",
-          "notes": "- Fixed the Recent Agent Update box leak for real this time — 0.1.13 and 0.1.14 were both\n  attempted fixes that didn't fully resolve it.\n- Widened the info tooltip box so long macro tokens read on one line.",
           "highlight": false
         }
       ]

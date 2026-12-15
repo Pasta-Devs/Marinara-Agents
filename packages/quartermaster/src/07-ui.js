@@ -32,27 +32,6 @@ QM.textNode = function textNode(text) {
   return node;
 };
 
-// Centered — the Outfits/Equipped/Bag column headings sat flush left before
-// (the default for a block element), which read as misaligned against the
-// centered portrait ring between them. In the Equipped column the heading
-// sits in a grid alongside the Unequip All button (10-dock.js), which
-// centers it via a spacer column regardless of this text-align; here it
-// matters for Outfits/Bag, where the heading is the column's sole full-width
-// child.
-QM.sectionHeading = function sectionHeading(text) {
-  const heading = document.createElement("h3");
-  heading.textContent = text;
-  Object.assign(heading.style, {
-    margin: "0 0 6px",
-    fontSize: "12px",
-    textTransform: "uppercase",
-    letterSpacing: "0.04em",
-    color: "var(--muted-foreground, currentcolor)",
-    textAlign: "center",
-  });
-  return heading;
-};
-
 QM.smallInput = function smallInput(tag) {
   const el = document.createElement(tag);
   Object.assign(el.style, {

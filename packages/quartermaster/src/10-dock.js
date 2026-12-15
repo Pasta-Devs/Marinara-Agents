@@ -181,12 +181,11 @@ function qmPortraitFrameClipPath(cut) {
 }
 
 // Hand-drawn scrollwork corner ornament, designed and iterated visually
-// (see _planning/scratch/frame-ornament-lab.html) rather than guessed blind —
-// a flat SVG line drawing at ~32px doesn't survive freehand coordinate math
-// the way the equip-slot icons didn't either. Drawn once in a canonical
-// "top-left-ish" orientation: the dense curl detail sits near local (8,8),
-// diagonally inward from local (0,0), with two tendrils sweeping out toward
-// (34,2)/(2,34). Every corner reuses this exact same path, oriented by CSS
+// rather than guessed blind — a flat SVG line drawing at ~32px doesn't
+// survive freehand coordinate math the way the equip-slot icons didn't
+// either. Drawn once in a canonical "top-left-ish" orientation: the dense
+// curl detail sits near local (8,8), diagonally inward from local (0,0),
+// with two tendrils sweeping out toward (34,2)/(2,34). Every corner reuses this exact same path, oriented by CSS
 // transform — see qmBuildPortraitCornerAccent's own comment for why it's
 // scale flips, not rotations, and why the specific corner→transform mapping
 // below isn't the "obvious" one.
@@ -200,8 +199,7 @@ const QM_PORTRAIT_CORNER_PATH =
 // is what keeps that dense detail pointing in toward the portrait at every
 // corner rather than rotating it around to face out toward the corner tip
 // at 2 of the 4 positions. The exact mapping (which axis for which corner)
-// was arrived at visually, not derived — see the lab file's iteration
-// history if this ever needs revisiting.
+// was arrived at visually, not derived.
 const QM_PORTRAIT_CORNER_TRANSFORMS = {
   "top left": "scale(-1, -1)",
   "top right": "scaleY(-1)",
@@ -240,11 +238,11 @@ function qmBuildPortraitCornerAccent(corner, sizePx) {
   return svg;
 }
 
-// Same clamp the lab settled on (20-30px), driven off the portrait's own max
-// width at the current Thumbnail Size — there's no single fixed "frame
-// width" to size off of the way the lab's test harness had, since the real
-// portrait's rendered width varies with its own aspect ratio; the max-width
-// QM_PORTRAIT_SCALE already computes is the closest stand-in.
+// Clamped to 20-30px, driven off the portrait's own max width at the current
+// Thumbnail Size — there's no single fixed "frame width" to size off of,
+// since the real portrait's rendered width varies with its own aspect
+// ratio; the max-width QM_PORTRAIT_SCALE already computes is the closest
+// stand-in.
 function qmPortraitCornerSize(portraitScale) {
   return qmClampWindowValue(Math.round(160 * portraitScale) * 0.16, 20, 30);
 }
@@ -267,23 +265,11 @@ const QM_ITEM_CARD_FRAME_STYLE = {
   boxSizing: "border-box",
 };
 
-// Same technique as QM_ITEM_CARD_FRAME_STYLE, but outlined in the Add
-// button's own success color instead of the theme accent — a visually
-// distinct "this is the create-new form, not one more item" cue, without
-// needing a different shape or extra ornamentation to say it.
 // A hidden item/outfit's card: a dimmed dashed border with no glow, so it
 // reads as set aside even when shown outside the Hidden tab.
 const QM_HIDDEN_CARD_FRAME_STYLE = {
   border: "1px dashed color-mix(in srgb, var(--muted-foreground, #888) 70%, transparent)",
   boxShadow: "none",
-};
-
-const QM_ADD_ITEM_FRAME_STYLE = {
-  border: `1px solid ${QM_COLOR_SUCCESS}`,
-  borderRadius: "var(--radius, 4px)",
-  padding: "5px 7px",
-  boxShadow: `0 0 6px color-mix(in srgb, ${QM_COLOR_SUCCESS} 25%, transparent)`,
-  boxSizing: "border-box",
 };
 
 // An item/outfit card's description preview scrolls within a fixed cap
@@ -625,7 +611,6 @@ QM.dock = {
   pendingSection: null,
   pendingList: null,
   _pendingLabel: null,
-  recentUpdateContainer: null,
   recentUpdateChevron: null,
   recentUpdateCountBadge: null,
   equippedContainer: null,
@@ -744,7 +729,6 @@ QM.dock = {
     this.outfitSearchInput = null;
     this.sectionHeaders = null;
     this.sectionBodies = null;
-    this.recentUpdateContainer = null;
     this.recentUpdateChevron = null;
     this.recentUpdateCountBadge = null;
   },
@@ -2517,8 +2501,8 @@ QM.dock = {
     // position:absolute falls back to its intrinsic size (an SVG's default
     // is literally 300x150, the same classic default <canvas> has) rather
     // than actually stretching to the containing block the way an ordinary
-    // div would. Confirmed live in _planning/scratch/connector-lines-lab.html
-    // — inset: 0 alone silently clipped every line past the first ~150px.
+    // div would. Confirmed live: inset: 0 alone silently clipped every line
+    // past the first ~150px.
     Object.assign(connectorSvg.style, {
       position: "absolute",
       inset: "0",
@@ -2784,13 +2768,12 @@ QM.dock = {
     svg.setAttribute("width", String(containerRect.width));
     svg.setAttribute("height", String(containerRect.height));
     // Load-bearing, not redundant with the width/height attributes above —
-    // confirmed live in _planning/scratch/connector-lines-zoom-test.html:
-    // without an explicit viewBox, this svg's internal coordinate mapping
-    // becomes unreliable specifically under the dock's own UI Size zoom
-    // (S/L, not M) — the width/height attributes alone aren't enough to pin
-    // "1 user unit = 1 real pixel" once an ancestor's CSS zoom is anything
-    // other than 1. A viewBox matching the same dimensions forces that
-    // mapping explicitly, which fixed it at both zoom factors tested.
+    // confirmed live: without an explicit viewBox, this svg's internal
+    // coordinate mapping becomes unreliable specifically under the dock's own
+    // UI Size zoom (S/L, not M) — the width/height attributes alone aren't
+    // enough to pin "1 user unit = 1 real pixel" once an ancestor's CSS zoom
+    // is anything other than 1. A viewBox matching the same dimensions forces
+    // that mapping explicitly, which fixed it at both zoom factors tested.
     svg.setAttribute("viewBox", `0 0 ${containerRect.width} ${containerRect.height}`);
     svg.replaceChildren();
 
@@ -2968,8 +2951,8 @@ QM.dock = {
       background: "rgba(15, 15, 18, 0.72)",
     });
 
-    // Fills imageArea the same way a real equipped-item photo does (both
-    // qmDrawConnector's img and this share the same box), not a small
+    // Fills imageArea the same way a real equipped-item photo does (the
+    // equipped item's <img> below and this share the same box), not a small
     // centered icon with margin around it — the bundled slot artwork is a
     // real illustrated image now, not a plain glyph, so it should read the
     // same way a real item photo would rather than looking noticeably
@@ -3761,10 +3744,10 @@ QM.dock = {
   // Lives inside the Add Item modal (_openAddItemModal) now, not inline in
   // the Bag column — the modal's own panel already carries the success-
   // colored frame (matching _openSaveOutfitModal's), so this form doesn't
-  // need QM_ADD_ITEM_FRAME_STYLE of its own any more. No image control —
-  // there's no item id yet to attach an uploaded image to until after
-  // creation. `onAdded` fires after a successful add, once fields are
-  // reset — the modal uses it to close itself.
+  // need a frame of its own. No image control — there's no item id yet to
+  // attach an uploaded image to until after creation. `onAdded` fires after
+  // a successful add, once fields are reset — the modal uses it to close
+  // itself.
   _buildAddItemForm(onAdded) {
     const form = document.createElement("form");
     Object.assign(form.style, {
@@ -3968,14 +3951,14 @@ QM.dock = {
     }
   },
 
-  // A bordered, clickable header (replacing the old plain QM.sectionHeading
-  // for these three columns specifically) that both shows a live count and
-  // toggles that column's body collapsed/expanded — the two things the
-  // request asked for landed on the same element rather than two separate
-  // ones, since a header that already has to repaint its count every frame
-  // is the natural place to also reflect collapsed state. `bodyEl` is
-  // whatever sits below the header for that column; hiding/showing it is
-  // the entire collapse mechanism, no separate wrapper needed.
+  // A bordered, clickable header for these three columns that both shows a
+  // live count and toggles that column's body collapsed/expanded — the two
+  // things the request asked for landed on the same element rather than two
+  // separate ones, since a header that already has to repaint its count
+  // every frame is the natural place to also reflect collapsed state.
+  // `bodyEl` is whatever sits below the header for that column;
+  // hiding/showing it is the entire collapse mechanism, no separate wrapper
+  // needed.
   _buildSectionHeader(columnKey, baseLabel, bodyEl, columnEl) {
     this.sectionBodies = this.sectionBodies || {};
     this.sectionBodies[columnKey] = bodyEl;
