@@ -1,9 +1,10 @@
-import { Crown, Search, X } from "lucide-react";
+import { Crown } from "lucide-react";
 import { useTranslation as useUiTranslation } from "react-i18next";
 import { SlpHeartGlyph } from "../../base/chrome/SlpGlyphs";
 import { SubscriptionSections } from "./SlpScreenSubscriptions";
 import { cn } from "../../../lib/utils";
-import { SLP_EYEBROW_CLASS, SLP_RAIL_GROUP_CLASS, SLP_SEARCH_FIELD_CLASS } from "../../base/chrome/SlpChrome";
+import { SearchInput } from "../../../components/ui/SearchInput";
+import { SLP_EYEBROW_CLASS, SLP_RAIL_GROUP_CLASS } from "../../base/chrome/SlpChrome";
 import { SlpSegment } from "../../modules/chrome/SlpButton";
 import { SlpCreatorAvatar } from "../../modules/creator/SlpCreatorProfileCard";
 import { formatSlpNumber } from "../../base/ui/slp-number-format";
@@ -37,30 +38,7 @@ export function SlpHomeFeedRail({ model, showDiscovery }: Pick<SlurpHomeHostView
       data-slurp-contextual-rail="populated"
     >
       <div className="sticky top-4 space-y-5">
-        <label className="relative block">
-          <Search
-            size={16}
-            aria-hidden="true"
-            className="pointer-events-none absolute start-4 top-1/2 -translate-y-1/2 text-[var(--slurp-muted)]"
-          />
-          <span className="sr-only">{searchLabel}</span>
-          <input
-            value={feedSearch}
-            onChange={(event) => setFeedSearch(event.target.value)}
-            placeholder={searchLabel}
-            className={cn(SLP_SEARCH_FIELD_CLASS, feedSearch && "pe-11", "text-sm")}
-          />
-          {feedSearch && (
-            <button
-              type="button"
-              onClick={() => setFeedSearch("")}
-              className="absolute end-0 top-0 flex h-11 w-11 items-center justify-center rounded-full text-[var(--slurp-muted)] hover:text-[var(--slurp-text)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--slurp-focus)]"
-              aria-label={localizeUi("ui.noodle.noodlehome.clearSearch")}
-            >
-              <X size={16} aria-hidden="true" />
-            </button>
-          )}
-        </label>
+        <SearchInput value={feedSearch} onChange={setFeedSearch} label={searchLabel} placeholder={searchLabel} />
         {!showDiscovery && (
           <div className="hidden @min-[1024px]:block">
             <SubscriptionSections

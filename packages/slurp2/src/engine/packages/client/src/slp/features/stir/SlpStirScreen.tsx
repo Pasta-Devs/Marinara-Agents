@@ -3,12 +3,13 @@ import { ChevronRight, Clapperboard, Radio, Users, X } from "lucide-react";
 import { toast } from "sonner";
 import { useTranslation } from "react-i18next";
 import { cn } from "../../../lib/utils";
+import { Tabs } from "../../../components/ui/Tabs";
 import { Avatar, SLP_PAGE_SCROLL_CLASS, SLP_TOP_BAR_CLASS, SLP_TYPE } from "../../base/chrome/SlpChrome";
 import { SlpHeartGlyph, SlpSparkleGlyph, SlpStirGlyph } from "../../base/chrome/SlpGlyphs";
 import { formatUpcomingDay } from "../../base/ui/slp-date-time";
 import { errorMessage } from "../../modules/settings/slp-backstage-format";
 import type { SlpPulseTarget } from "../../base/state/slp-task-store";
-import { SlpButton, SlpChip, SlpSegment } from "../../modules/chrome/SlpButton";
+import { SlpButton, SlpSegment } from "../../modules/chrome/SlpButton";
 import { SlpSheet } from "../../modules/chrome/SlpSheet";
 import { SlpUsesAiMark } from "../../modules/chrome/SlpAiMark";
 import { SlpEmptyState, SlpErrorState, SlpSkeleton } from "../../modules/chrome/SlpStateKit";
@@ -388,12 +389,6 @@ function StartAStory({
     "group flex h-full min-h-32 w-full flex-col items-start gap-2 rounded-2xl bg-[var(--slurp-surface-raised)] p-3.5 text-start shadow-[var(--slurp-shadow-raised),var(--slurp-highlight)] transition-[transform,box-shadow] duration-[var(--slurp-motion-fast)] hover:shadow-[var(--slurp-shadow-floating),var(--slurp-highlight)] active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--slurp-focus)] disabled:opacity-60 disabled:shadow-none disabled:active:scale-100 motion-reduce:transition-none motion-reduce:active:scale-100";
   const iconClass =
     "flex size-10 items-center justify-center rounded-2xl bg-[image:var(--slurp-nav-active)] text-[var(--slurp-ink)] ring-1 ring-inset ring-[var(--noodle-accent)]/30 [&_svg]:!text-current";
-  const move = (by: number) => {
-    const index = SLP_STIR_CATEGORIES.indexOf(category);
-    const next = SLP_STIR_CATEGORIES[(index + by + SLP_STIR_CATEGORIES.length) % SLP_STIR_CATEGORIES.length]!;
-    setCategory(next);
-    document.getElementById(`slp-stir-tab-${next}`)?.focus();
-  };
   return (
     <section aria-labelledby="slp-stir-deck" className="space-y-3">
       <div className="flex items-center justify-between gap-2 px-1">
@@ -407,38 +402,15 @@ function StartAStory({
           </SlpButton>
         )}
       </div>
-      <div
-        className="-mx-3 flex gap-1.5 overflow-x-auto px-3 [scrollbar-width:none] @min-[680px]:mx-0 @min-[680px]:px-0"
-        role="tablist"
-        aria-labelledby="slp-stir-deck"
-        onKeyDown={(event) => {
-          if (event.key === "ArrowRight" || event.key === "ArrowLeft") {
-            event.preventDefault();
-            // Right is forward in a left-to-right page, back in a right-to-left one.
-            const rtl = getComputedStyle(event.currentTarget).direction === "rtl";
-            move((event.key === "ArrowRight") !== rtl ? 1 : -1);
-          }
-        }}
-      >
-        {SLP_STIR_CATEGORIES.map((entry) => (
-          <SlpChip
-            key={entry}
-            id={`slp-stir-tab-${entry}`}
-            role="tab"
-            aria-pressed={undefined}
-            aria-selected={category === entry}
-            aria-controls="slp-stir-deck-panel"
-            tabIndex={category === entry ? 0 : -1}
-            selected={category === entry}
-            onClick={() => setCategory(entry)}
-            className="shrink-0"
-          >
-            {t(`ui.slurp.stir.category.${entry}`)}
-          </SlpChip>
-        ))}
-      </div>
+      <Tabs
+        items={SLP_STIR_CATEGORIES.map((entry) => ({ id: entry, label: t(`ui.slurp.stir.category.${entry}`) }))}
+        value={category}
+        onChange={setCategory}
+        label={t("ui.slurp.stir.start.title")}
+        idPrefix="slp-stir"
+      />
       <ul
-        id="slp-stir-deck-panel"
+        id={`slp-stir-panel-${category}`}
         role="tabpanel"
         aria-labelledby={`slp-stir-tab-${category}`}
         className="grid grid-cols-2 gap-2.5 @min-[680px]:grid-cols-3"

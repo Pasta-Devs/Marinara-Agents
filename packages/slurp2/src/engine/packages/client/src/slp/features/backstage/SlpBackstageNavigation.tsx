@@ -1,10 +1,11 @@
-import { ArrowRight, ChevronLeft, Search } from "lucide-react";
+import { ArrowRight, ChevronLeft } from "lucide-react";
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 
 import type { SlurpSettings } from "../settings/slp-settings-contract";
 
 import { cn } from "../../../lib/utils";
+import { SearchInput } from "../../../components/ui/SearchInput";
 import { SlpSettingScopeBadge } from "../../modules/settings/SlpSettingsKit";
 
 import {
@@ -168,19 +169,11 @@ export function SlurpBackstageSearch({
   const open = query.trim().length > 0;
   return (
     <div className={cn("relative z-20 w-full max-w-xl", className)}>
-      <label className="sr-only" htmlFor={inputId}>
-        {t("ui.slurp.settings.backstage.findSetting", { defaultValue: "Find a setting" })}
-      </label>
-      <Search
-        size={17}
-        className="pointer-events-none absolute start-3 top-1/2 -translate-y-1/2 text-[var(--slurp-muted)]"
-        aria-hidden="true"
-      />
-      <input
-        ref={inputRef}
+      <SearchInput
+        inputRef={inputRef}
         id={inputId}
         value={query}
-        onChange={(event) => setQuery(event.target.value)}
+        onChange={setQuery}
         onKeyDown={(event) => {
           if (event.key === "ArrowDown" || event.key === "ArrowUp") {
             event.preventDefault();
@@ -195,18 +188,20 @@ export function SlurpBackstageSearch({
             setQuery("");
           }
         }}
+        label={t("ui.slurp.settings.backstage.findSetting", { defaultValue: "Find a setting" })}
         placeholder={t("ui.slurp.settings.backstage.findSetting", { defaultValue: "Find a setting" })}
-        className="min-h-14 w-full rounded-xl bg-[var(--slurp-surface-raised)] ps-10 pe-16 text-lg text-[var(--slurp-text)] shadow-sm ring-1 ring-inset ring-[var(--slurp-outline)] placeholder:text-[var(--slurp-muted)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--slurp-focus)] md:min-h-12 md:text-sm"
         role="combobox"
-        autoComplete="off"
         aria-autocomplete="list"
         aria-expanded={open && results.length > 0}
         aria-controls={`${inputId}-results`}
         aria-activedescendant={open && results[active] ? `${inputId}-option-${results[active][0]}` : undefined}
       />
-      <kbd className="pointer-events-none absolute end-3 top-1/2 hidden -translate-y-1/2 rounded-md bg-[var(--slurp-canvas)] px-2 py-1 text-[0.68rem] font-semibold text-[var(--slurp-muted)] ring-1 ring-inset ring-[var(--slurp-outline)] sm:block">
-        Ctrl K
-      </kbd>
+      {/* The field's own clear button takes this place once there is text. */}
+      {!query && (
+        <kbd className="pointer-events-none absolute end-3 top-1/2 hidden -translate-y-1/2 rounded-md bg-[var(--slurp-canvas)] px-2 py-1 text-[0.68rem] font-semibold text-[var(--slurp-muted)] ring-1 ring-inset ring-[var(--slurp-outline)] sm:block">
+          Ctrl K
+        </kbd>
+      )}
       {open && (
         <div className="absolute inset-x-0 top-[calc(100%+0.5rem)] overflow-hidden rounded-xl bg-[var(--slurp-surface-raised)] shadow-[var(--slurp-shadow-floating)] ring-1 ring-inset ring-[var(--slurp-outline)]">
           {results.length ? (

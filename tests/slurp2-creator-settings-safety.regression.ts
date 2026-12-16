@@ -36,7 +36,11 @@ assert.match(
   /<Select\s+label=\{t\("ui\.slurp\.settings\.creators\.sectionsTitle"[\s\S]*?onChange=\{setTab\}/u,
   "mobile section picker is a labelled field that opens the section list",
 );
-assert.match(modal, /className="hidden gap-1 sm:flex sm:flex-col"/u, "desktop keeps the vertical section list");
+assert.match(
+  modal,
+  /<div className="hidden sm:block">\s*<Tabs\s[\s\S]*?onChange=\{setTab\}[\s\S]*?columns=\{1\}/u,
+  "desktop keeps the vertical section list, as the Engine's tab bar in one column",
+);
 assert.match(modal, /panelClassName="noodle-icon-scope sm:h-\[min\(90dvh,52rem\)\]"/u);
 assert.match(modal, /contentClassName="flex min-h-0 flex-col !overflow-hidden"/u);
 assert.match(modal, /sm:min-h-0 sm:w-52 sm:overflow-y-auto/u, "desktop sidebar scrolls independently");

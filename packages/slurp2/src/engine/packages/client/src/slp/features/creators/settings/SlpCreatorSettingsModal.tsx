@@ -1,10 +1,11 @@
 import { ArrowUpRight, Check, RefreshCw } from "lucide-react";
-import { useCallback, useEffect, useRef, useState, type CSSProperties, type KeyboardEvent } from "react";
+import { useCallback, useEffect, useRef, useState, type CSSProperties } from "react";
 import { useTranslation } from "react-i18next";
 import { showConfirmDialog } from "../../../../lib/app-dialogs";
 
 import { Modal } from "../../../../components/ui/Modal";
 import { Select } from "../../../../components/ui/Select";
+import { Tabs } from "../../../../components/ui/Tabs";
 import { Avatar, getSlpAccentStyle } from "../../../base/chrome/SlpChrome";
 import { focusSettingAnchor } from "../../../modules/settings/SlpSettingsKit";
 import { profileAccent } from "../SlpStageProfileForm";
@@ -66,31 +67,6 @@ export function SlpCreatorSettingsModal({
 
   const sections = SLP_CREATOR_SETTINGS_SECTIONS;
   const activeSection = sections.find((section) => section.id === tab) ?? sections[0];
-
-  const moveTab = (event: KeyboardEvent<HTMLButtonElement>, index: number) => {
-    const direction =
-      event.key === "ArrowDown" || event.key === "ArrowRight"
-        ? 1
-        : event.key === "ArrowUp" || event.key === "ArrowLeft"
-          ? -1
-          : event.key === "Home"
-            ? -sections.length
-            : event.key === "End"
-              ? sections.length
-              : 0;
-    if (!direction || sections.length === 0) return;
-    event.preventDefault();
-    const nextIndex =
-      direction === -sections.length
-        ? 0
-        : direction === sections.length
-          ? sections.length - 1
-          : (index + direction + sections.length) % sections.length;
-    const next = sections[nextIndex];
-    if (!next) return;
-    setTab(next.id);
-    requestAnimationFrame(() => document.getElementById(`slp-creator-settings-tab-${next.id}`)?.focus());
-  };
 
   // A search result lands on its tab first; once that tab has rendered, bring the setting into view.
   useEffect(() => {
@@ -236,46 +212,30 @@ export function SlpCreatorSettingsModal({
               })}
               className={`min-h-11 w-full rounded-lg bg-[var(--slurp-surface-raised)] px-3 text-sm font-semibold ring-1 ring-inset ring-[var(--slurp-outline)] sm:hidden ${focusRing}`}
             />
-            <div
-              role="tablist"
-              aria-label={t("ui.slurp.settings.creators.tabsLabel", { defaultValue: "Creator settings" })}
-              className="hidden gap-1 sm:flex sm:flex-col"
-            >
-              {sections.map((section, index) => {
-                const Icon = section.icon;
-                const selected = section.id === activeSection?.id;
-                return (
-                  <div key={section.id}>
-                    <button
-                      id={`slp-creator-settings-tab-${section.id}`}
-                      type="button"
-                      role="tab"
-                      tabIndex={selected ? 0 : -1}
-                      aria-selected={selected}
-                      aria-controls="slp-creator-settings-panel"
-                      onKeyDown={(event) => moveTab(event, index)}
-                      onClick={() => setTab(section.id)}
-                      className={`inline-flex min-h-11 w-full shrink-0 items-center gap-2 rounded-lg px-3 text-start text-sm font-semibold transition-colors motion-reduce:transition-none ${focusRing} ${
-                        selected
-                          ? "bg-[var(--noodle-accent)]/15 text-[var(--slurp-text)]"
-                          : "text-[var(--slurp-muted)] hover:bg-[var(--slurp-canvas)] hover:text-[var(--slurp-text)]"
-                      }`}
-                    >
-                      <Icon
-                        size={15}
-                        aria-hidden="true"
-                        className={selected ? "text-[var(--noodle-accent-foreground)]" : undefined}
-                      />
-                      <span className="truncate">{t(section.labelKey, { defaultValue: section.defaultLabel })}</span>
-                    </button>
-                  </div>
-                );
-              })}
+            <div className="hidden sm:block">
+              <Tabs
+                items={sections.map((section) => {
+                  const Icon = section.icon;
+                  return {
+                    id: section.id,
+                    label: t(section.labelKey, { defaultValue: section.defaultLabel }),
+                    icon: <Icon size={15} aria-hidden="true" />,
+                  };
+                })}
+                value={activeSection?.id ?? tab}
+                onChange={setTab}
+                label={t("ui.slurp.settings.creators.tabsLabel", { defaultValue: "Creator settings" })}
+                idPrefix="slp-creator-settings"
+                // One column: the sections stack down the side of the dialog.
+                columns={1}
+                inlineIcons
+                tabClassName="text-sm"
+              />
             </div>
           </div>
           <div
             ref={panelRef}
-            id="slp-creator-settings-panel"
+            id={`slp-creator-settings-panel-${activeSection?.id}`}
             role="tabpanel"
             aria-labelledby={`slp-creator-settings-tab-${activeSection?.id}`}
             tabIndex={-1}

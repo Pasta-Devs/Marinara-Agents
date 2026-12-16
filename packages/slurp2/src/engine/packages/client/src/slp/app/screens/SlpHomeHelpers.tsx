@@ -95,9 +95,6 @@ export const EMPTY_STAGE_PROFILE: SlurpStageProfileInput = {
   tags: [],
 };
 
-export const fieldClass =
-  "mari-chrome-field h-11 w-full rounded-lg border border-[var(--marinara-chat-chrome-panel-border)] bg-[var(--background)] px-3 text-sm text-[var(--foreground)] outline-none transition-colors focus:border-[var(--noodle-accent)]";
-
 // Utility functions
 
 export function isEmptyCreatorPostDraft(draft: SlpCreatorPostDraft): boolean {

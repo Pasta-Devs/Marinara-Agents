@@ -1,9 +1,10 @@
-import { Check, ChevronRight, Search } from "lucide-react";
+import { Check, ChevronRight } from "lucide-react";
 import { useTranslation as useUiTranslation } from "react-i18next";
 import type { SlpIdentityDisclosure } from "../../../../../shared/src/slp/slp-social.types.js";
 import { disclosureOptions, WizardFooter } from "../../features/creators/SlpStageProfileForm";
 import { Toggle } from "../../modules/settings/SlpSettingsControls";
-import { fieldClass, SourceAccountAvatar } from "./SlpHomeHelpers";
+import { SourceAccountAvatar } from "./SlpHomeHelpers";
+import { SearchInput } from "../../../components/ui/SearchInput";
 import { Spinner } from "../../../components/ui/Spinner";
 
 export function StageProfileSourcePicker({
@@ -56,15 +57,13 @@ export function StageProfileSourcePicker({
         <p className="mt-2 max-w-xl text-sm leading-6 text-[var(--muted-foreground)]">
           {localizeUi("ui.noodle.stageprofilesourcepicker.noodlerWillCreateASeparateStageIdentityFromThis")}
         </p>
-        <label className="relative mt-5 block">
-          <Search size={16} className="absolute left-3 top-3 !text-[var(--noodle-accent-foreground)]" />
-          <input
-            value={search}
-            onChange={(event) => onSearch(event.target.value)}
-            placeholder={localizeUi("ui.noodle.stageprofilesourcepicker.searchCharactersAndPersonas")}
-            className={`${fieldClass} pl-9`}
-          />
-        </label>
+        <SearchInput
+          value={search}
+          onChange={onSearch}
+          label={localizeUi("ui.noodle.stageprofilesourcepicker.searchCharactersAndPersonas")}
+          placeholder={localizeUi("ui.noodle.stageprofilesourcepicker.searchCharactersAndPersonas")}
+          className="mt-5"
+        />
         {selectedId && !accounts.some((account) => account.id === selectedId) && (
           <p className="mt-3 rounded-lg border border-[var(--noodle-accent)]/40 bg-[var(--noodle-accent)]/10 p-3 text-xs leading-5 text-[var(--foreground)]">
             {localizeUi("ui.noodle.stageprofilesourcepicker.aSelectedSourceIsHiddenByTheCurrentSearch")}
