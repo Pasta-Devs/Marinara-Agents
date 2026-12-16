@@ -670,9 +670,33 @@ for (const [label, options] of [
   const modules = { react, "react-dom/client": reactDom };
   const asked = [];
   const window = { confirm: (message) => (asked.push(message), true) };
+  /** A DOM element just big enough for the Modal's body box. */
+  const element = () => ({
+    children: [],
+    parentNode: null,
+    get firstChild() {
+      return this.children[0] ?? null;
+    },
+    replaceChildren(...nodes) {
+      for (const node of this.children) node.parentNode = null;
+      for (const node of nodes) node.remove?.();
+      for (const node of nodes) node.parentNode = this;
+      this.children = nodes;
+    },
+    remove() {
+      if (!this.parentNode) return;
+      this.parentNode.children = this.parentNode.children.filter((node) => node !== this);
+      this.parentNode = null;
+    },
+  });
+  const document = { createElement: element };
   /** The helper as a package bundle runs it, after the Engine set (or did not set) the namespace. */
   const helper = (host) =>
-    vm.runInNewContext(`${source}\n({ mountHostControl, hostConfirm })`, { __MARINARA_HOST__: host, window });
+    vm.runInNewContext(`${source}\n({ mountHostControl, openHostModal, hostConfirm })`, {
+      __MARINARA_HOST__: host,
+      window,
+      document,
+    });
 
   const { mountHostControl } = helper(hostWith({ modules, components: { Select } }));
   const field = { id: "field" };
@@ -705,6 +729,38 @@ for (const [label, options] of [
   }
   assert.equal(helper(hostWith({ modules, components: { Select } })).mountHostControl(field, "Checkbox", {}), null);
   assert.deepEqual(calls, [], "without the component nothing renders");
+
+  // A package's own dialog content inside the Engine's Modal, which portals itself, so its root is a box of its own.
+  calls.length = 0;
+  const Modal = function Modal() {};
+  const modal = helper(hostWith({ modules, components: { Select, Modal } }));
+  const content = element();
+  const onClose = () => {};
+  const close = modal.openHostModal({ title: "Edit Item", onClose, width: "max-w-xs" }, content);
+  assert.equal(typeof close, "function");
+  const [[, rootElement], [, , rendered]] = calls;
+  assert.deepEqual(rootElement.children, [], "the root is a fresh element of its own");
+  assert.equal(rendered.type, Modal);
+  const { children: body, ...modalProps } = rendered.props;
+  assert.deepEqual(modalProps, { title: "Edit Item", onClose, width: "max-w-xs", open: true });
+  assert.equal(body.type, "div");
+  const box = element();
+  body.props.ref(box);
+  assert.deepEqual(box.children, [content], "the content moves into the Modal's body");
+  const placed = box.children;
+  body.props.ref(box);
+  assert.equal(box.children, placed, "and stays there, focus and all, when React calls the ref again");
+  body.props.ref(null);
+  close();
+  assert.deepEqual(box.children, [], "closing takes the content out of the page first");
+  assert.deepEqual(calls.slice(2), [["unmount", rootElement]], "then unmounts the Modal's root");
+  for (const [why, host] of [
+    ["no namespace (an Engine before 2.5.1)", undefined],
+    ["no Modal", hostWith({ modules, components: { Select } })],
+    ["no React", hostWith({ modules: { "react-dom/client": reactDom }, components: { Modal } })],
+  ]) {
+    assert.equal(helper(host).openHostModal({ title: "Edit Item", onClose }, element()), null, why);
+  }
 
   const dialogs = [];
   const answers = [false, true];

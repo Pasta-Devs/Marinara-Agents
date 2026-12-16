@@ -260,6 +260,7 @@ export default tseslint.config(
         qmInEngineLayer: "readonly",
         // sources/helper-kit/host-controls.js, which the builder puts first.
         mountHostControl: "readonly",
+        openHostModal: "readonly",
         hostConfirm: "readonly",
       },
     },

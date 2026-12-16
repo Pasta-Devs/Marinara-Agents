@@ -1,5 +1,11 @@
 # Quartermaster changelog
 
+## 0.1.38 — 2026-12-16
+- On Marinara 2.5.1 and later, Quartermaster's dialogs open in Marinara's own dialog: the item and
+  outfit editors, Save Current Outfit, Add Item, Build Wardrobe, the image dialog and the Pending
+  Item Changes popup. On a phone they open as a sheet, and Escape closes only the dialog on top.
+- Older versions of Marinara keep Quartermaster's own dialogs.
+
 ## 0.1.37 — 2026-12-16
 - On Marinara 2.5.3 and later, Quartermaster's dropdowns and checkboxes are Marinara's own. A
   dropdown opens Marinara's picker, which is a sheet on a phone.

@@ -48,58 +48,17 @@ Object.assign(QM.dock, {
     this._imageGenPrompt = "";
     this._imageGenError = null;
 
-    const backdrop = document.createElement("div");
-    Object.assign(backdrop.style, {
-      position: "absolute",
-      inset: "0",
-      background: "rgba(0, 0, 0, 0.55)",
-      display: "flex",
-      alignItems: "center",
-      justifyContent: "center",
-      padding: "16px",
-      boxSizing: "border-box",
-      zIndex: "30",
-    });
-    backdrop.addEventListener("pointerdown", (event) => {
-      if (event.target === backdrop) this._closeImageGenModal();
-    });
-
-    const panel = document.createElement("div");
-    Object.assign(panel.style, {
-      background: "var(--card, #1c1c1c)",
-      border: `1px solid ${QM_COLOR_SUCCESS}`,
-      borderRadius: "var(--radius, 6px)",
-      padding: "12px",
-      width: "min(360px, 100%)",
-      maxHeight: "100%",
-      overflowY: "auto",
-      boxSizing: "border-box",
-      boxShadow: "0 8px 24px rgba(0, 0, 0, 0.45)",
-      display: "flex",
-      flexDirection: "column",
-      gap: "8px",
-    });
-    panel.addEventListener("pointerdown", (event) => event.stopPropagation());
-
-    const header = document.createElement("div");
-    Object.assign(header.style, { display: "flex", alignItems: "center", justifyContent: "space-between" });
-    const title = document.createElement("strong");
-    title.textContent = kind === "outfit" ? "Add outfit portrait" : "Add item image";
-    title.style.fontSize = "13px";
-    const closeButton = QM.button("×", { bg: "transparent", border: true, fg: "inherit" });
-    closeButton.style.padding = "0 6px";
-    closeButton.addEventListener("click", () => this._closeImageGenModal());
-    header.append(title, closeButton);
-
     const contentContainer = document.createElement("div");
     Object.assign(contentContainer.style, { display: "flex", flexDirection: "column", gap: "8px" });
     this._imageGenContentContainer = contentContainer;
-
-    panel.append(header, contentContainer);
-    backdrop.appendChild(panel);
-    this.imageGenBackdrop = backdrop;
-    (this.root || this.body).appendChild(backdrop);
-    this._imageGenEscapeHandler = this._bindEscapeClose(() => this._closeImageGenModal());
+    this.imageGenBackdrop = this._openDialog({
+      title: kind === "outfit" ? "Add outfit portrait" : "Add item image",
+      width: "max-w-sm",
+      panelWidth: "360px",
+      border: QM_COLOR_SUCCESS,
+      onClose: () => this._closeImageGenModal(),
+      children: [contentContainer],
+    });
 
     this._renderImageGenContent();
     this._checkImageGenConnections();
@@ -110,8 +69,6 @@ Object.assign(QM.dock, {
     this.imageGenBackdrop?.remove();
     this.imageGenBackdrop = null;
     this._imageGenContentContainer = null;
-    this._unbindEscapeClose(this._imageGenEscapeHandler);
-    this._imageGenEscapeHandler = null;
   },
 
   async _checkImageGenConnections() {
