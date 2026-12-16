@@ -3288,8 +3288,8 @@
           },
           {
             "path": "server.mjs",
-            "sha256": "e09c276d52db7b6e41bc29131316f053ea548bbff2b266f519f5c990e376fa89",
-            "bytes": 535467
+            "sha256": "be767e70cb7f72c8d1d7a451d9fb6ae8361b38461ff28b88cb757066c8c54f42",
+            "bytes": 535425
           },
           {
             "path": "client.js",
@@ -3316,8 +3316,8 @@
       "iconUrl": "https://raw.githubusercontent.com/Pasta-Devs/Marinara-Agents/main/artwork/agent-covers/noodle.png",
       "artifact": {
         "url": "https://raw.githubusercontent.com/Pasta-Devs/Marinara-Agents/main/artifacts/noodle-1.5.23.zip",
-        "sha256": "6801ee3ad7e6c73fffc94764b3ffec2c2a5248175f13e58ea8d4be40539a993b",
-        "bytes": 1296058
+        "sha256": "2fc920046bc9fe21ba6c838b8e744090996351b516cfd6bb3b0f7dcc5c638eff",
+        "bytes": 1296016
       },
       "documentationUrl": "https://github.com/Pasta-Devs/Marinara-Agents/blob/main/packages/noodle/README.md"
     },
@@ -4643,8 +4643,8 @@
           },
           {
             "path": "server.mjs",
-            "sha256": "b2f78ca33ee4471a6ff95ac784c4480eb990cab20833ee0b2f18105b73a52dab",
-            "bytes": 2170367
+            "sha256": "f9bd5a79b4f209421926563805cd7200861ee7df80c74332874f34dc08441036",
+            "bytes": 2170320
           },
           {
             "path": "client.js",
@@ -4704,8 +4704,8 @@
       "iconUrl": "https://raw.githubusercontent.com/Pasta-Devs/Marinara-Agents/main/artwork/agent-covers/slurp2.png",
       "artifact": {
         "url": "https://raw.githubusercontent.com/Pasta-Devs/Marinara-Agents/main/artifacts/slurp2-0.4.38.zip",
-        "sha256": "9c7b790ddcd10b54e9d0d45576261fbfcca61d03cc30b6e2925a2b2552ff1f05",
-        "bytes": 6164347
+        "sha256": "33b06cb96a199c5b512d0e33369b9068ec6685bf94a09cdf049730f0002e1b88",
+        "bytes": 6164300
       },
       "documentationUrl": "https://github.com/Pasta-Devs/Marinara-Agents/blob/main/packages/slurp2/README.md"
     },

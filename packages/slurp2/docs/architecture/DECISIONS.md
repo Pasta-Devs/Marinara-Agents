@@ -787,3 +787,28 @@ The chat link belongs to the Creator and includes the linked card's identity. Ge
 the chosen item IDs and form description for later shots and redraws. The media feature resolves
 references only for the Creator's current linked card and applies the existing provider and privacy
 checks.
+
+## Shared server code comes from the social kit (2026-12-16)
+
+- **Problem:** Slurp and Noodle grew from the same code, and their servers kept two word-for-word
+  copies of 66 declarations: the refresh schedule, refresh-run pruning, response-format parts,
+  shared prompt lines, image and vision limits, handles and sampling options. A fix to one copy had
+  to be made twice or the two drifted apart.
+- **Decision:** the copies move to `sources/social-kit/`, which both packages import as
+  `@social-kit/<module>`, the way every package already imports `@helper-kit/<module>`. Any Slurp
+  layer may import either kit, `modules/` included, but only by alias. A kit file may import only
+  `@helper-kit/*`, types from `@marinara-engine/shared`, and its own modules; it uses no Node API,
+  keeps no state at module level, and never imports a package path. The architecture regression
+  walks the kit and enforces this. Maintainer decision 7 on Pasta-Devs/Marinara-Agents#2740.
+- **Affected modules:** `modules/feed/slp-refresh-schedule.ts`,
+  `features/feed/slp-refresh-scheduler-service.ts`, `data/host/slp-storage-context.ts` (refresh-run
+  pruning), the response-format, prompt, image, vision, handle and sampling-option files in `base/`
+  and `modules/`, the builder's esbuild aliases, `scripts/typecheck-packages.mjs`, and the
+  regression tsconfigs.
+- **Rejected alternatives:** making Noodle import Slurp's copies, or the reverse (each package would
+  build from the other's internals); keeping both copies with a regression that compares them (the
+  fix would still be made twice).
+- **Migration consequence:** none for stored data or routes. `base/identity/slp-handle.ts` and
+  `base/host/slp-refresh-run-retention.ts` are gone, and their importers name the kit directly.
+  `base/prompting/slp-sampling-options.ts` stays as a one-line re-export because twenty Slurp
+  services import `slpSamplingOptions` from it.

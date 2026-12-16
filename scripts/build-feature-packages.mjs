@@ -194,11 +194,9 @@ const noodleOwnedSourcePaths = [
   "packages/server/src/services/noodle/noodle-refresh-schedule.ts",
   "packages/server/src/services/noodle/noodle-refresh-scheduler.service.ts",
   "packages/server/src/services/noodle/noodle-response-format.ts",
-  "packages/server/src/services/noodle/noodle-sampling-options.ts",
   "packages/server/src/services/noodle/noodle-vision.ts",
   "packages/server/src/services/noodle/server-entry.ts",
   "packages/server/src/services/prompt-overrides/registry/noodle.ts",
-  "packages/server/src/services/storage/noodle-refresh-run-retention.ts",
   "packages/server/src/services/storage/noodle.storage.ts",
 ];
 const slurp2SourceRoot = join(packagesDir, "slurp2/src/engine");

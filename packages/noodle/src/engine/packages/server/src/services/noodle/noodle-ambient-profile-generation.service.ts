@@ -8,7 +8,7 @@ import { logDebugOverride, logger } from "../../lib/logger.js";
 import { resolveBaseUrl } from "../generation/connection-base-url.js";
 import { resolveStoredChatOptions, resolveStoredMaxTokens } from "../generation/generation-parameters.js";
 import { clampGenerationMaxOutputTokens } from "../generation/output-token-limits.js";
-import { noodleSamplingOptions } from "./noodle-sampling-options.js";
+import { samplingOptions as noodleSamplingOptions } from "@social-kit/sampling-options";
 import { parseGameJsonish } from "../game/jsonish.js";
 import { withConnectionFallbackProvider } from "../llm/connection-fallback-provider.js";
 import type { ChatMessage } from "../llm/base-provider.js";

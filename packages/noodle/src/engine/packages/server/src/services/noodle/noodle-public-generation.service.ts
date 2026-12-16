@@ -11,7 +11,7 @@ import { resolveBaseUrl } from "../generation/connection-base-url.js";
 import { resolveStoredChatOptions, resolveStoredMaxTokens } from "../generation/generation-parameters.js";
 import type { ImageCaptioningRuntime } from "../generation/image-captioning-runtime.js";
 import { clampGenerationMaxOutputTokens } from "../generation/output-token-limits.js";
-import { noodleSamplingOptions } from "./noodle-sampling-options.js";
+import { samplingOptions as noodleSamplingOptions } from "@social-kit/sampling-options";
 import { parseStringArray } from "@helper-kit/readers";
 import {
   NOODLE_TIMELINE_MIN_OUTPUT_TOKENS,

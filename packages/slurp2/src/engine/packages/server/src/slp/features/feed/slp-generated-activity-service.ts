@@ -14,7 +14,7 @@ import { type SlurpSettings } from "../../modules/settings/slp-settings.js";
 import { createPromptOverridesStorage } from "../../../services/storage/prompt-overrides.storage.js";
 import { canCreateGeneratedSlpInteraction } from "../../modules/feed/slp-interaction-policy.js";
 import { type ConnectionAdmissionMode } from "../../../services/generation/connection-admission.js";
-import { normalizeSlpHandle } from "../../base/identity/slp-handle.js";
+import { normalizeHandle as normalizeSlpHandle } from "@social-kit/handle";
 import { normalizeSlpImagePrompt } from "../../base/media/slp-image-prompt.js";
 import { slurpLeastRecentGalleryImage } from "../../base/media/slp-generated-media-policy.js";
 import { canGenerateSlpActivityForAccountKind } from "../../modules/prompting/slp-prompt.js";

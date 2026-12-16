@@ -2,7 +2,7 @@ import { basename } from "path";
 import { type APIProvider, type NoodleAccount } from "@marinara-engine/shared";
 import { logger, logDebugOverride } from "../../lib/logger.js";
 import { clampGenerationMaxOutputTokens } from "../generation/output-token-limits.js";
-import { noodleSamplingOptions } from "./noodle-sampling-options.js";
+import { samplingOptions as noodleSamplingOptions } from "@social-kit/sampling-options";
 import { resolveStoredChatOptions, resolveStoredMaxTokens } from "../generation/generation-parameters.js";
 import { parseGameJsonish } from "../game/jsonish.js";
 import type { BaseLLMProvider, ChatMessage } from "../llm/base-provider.js";

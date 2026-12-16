@@ -435,7 +435,6 @@ export const SLURP2_SOURCE_MODULES: Record<string, readonly string[]> = {
   "packages/server/src/services/slurp/slurp-source-revision.ts": [
     "packages/server/src/slp/base/identity/slp-source-revision.ts",
   ],
-  "packages/server/src/services/slurp/slurp-handle.ts": ["packages/server/src/slp/base/identity/slp-handle.ts"],
   "packages/server/src/services/slurp/slurp-avatar.ts": ["packages/server/src/slp/base/identity/slp-avatar.ts"],
   "packages/server/src/services/slurp/slurp-disclosure.ts": [
     "packages/server/src/slp/modules/creators/slp-disclosure.ts",

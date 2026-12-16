@@ -53,7 +53,7 @@ import {
 import { newId, now } from "../../../utils/id-generator.js";
 import { createAppSettingsStorage } from "../../../services/storage/app-settings.storage.js";
 import { slurpDramaStageFactor } from "../world/slp-drama-storage.js";
-import { pruneSlpRefreshRuns } from "../../base/host/slp-refresh-run-retention.js";
+import { pruneRefreshRuns as pruneSlpRefreshRuns } from "@social-kit/refresh-run-retention";
 import { enqueueSlurpFinancial } from "../../base/host/slp-financial-queue.js";
 import {
   addSlurpModifier,

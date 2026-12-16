@@ -6,7 +6,7 @@ import {
 } from "../../../../../shared/src/slp/slp-social.types.js";
 import { basename } from "path";
 import { parseSlpAvatarCrop } from "../records/slp-storage-model.js";
-import { normalizeSlpHandle } from "../../base/identity/slp-handle.js";
+import { normalizeHandle as normalizeSlpHandle } from "@social-kit/handle";
 
 import { slurpWorldNowMs } from "../../../../../shared/src/slp/slp-world-clock.js";
 import { parseNestedRecord } from "@social-kit/public-support";

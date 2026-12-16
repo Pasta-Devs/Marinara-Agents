@@ -17,7 +17,7 @@ import { createSlurpStorage } from "../../data/slp-storage.js";
 import { parseSlpGeneratedProfiles } from "../../modules/creators/slp-generated-profiles.js";
 import { allocateAmbientProfileHandles } from "../audience/slp-audience-contract.js";
 import { slpAccountsNeedingProfiles } from "../../modules/creators/slp-profile-selection.js";
-import { normalizeSlpHandle } from "../../base/identity/slp-handle.js";
+import { normalizeHandle as normalizeSlpHandle } from "@social-kit/handle";
 import { NOODLE_ADULT_PLATFORM_POLICY } from "../../modules/prompting/slp-prompt.js";
 import { NOODLE_JSON_OUTPUT_HEADING, slpResponseFormat } from "../../base/prompting/slp-response-format.js";
 import {
