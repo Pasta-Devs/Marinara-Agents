@@ -3764,9 +3764,7 @@ async function main() {
       );
       // soup/sources-review: with a chat open the one bar reads "Available in: This chat" and Import is not gated.
       assert.equal(
-        (await page
-          .locator("#ltm-destination-scope-control [data-ltm-destination-scope-summary]")
-          .textContent())!.trim(),
+        (await page.locator("#ltm-destination-scope-control [data-ltm-destination-toggle]").innerText())!.trim(),
         "This chat",
         "soup/sources-review: the destination defaults to the open chat",
       );
@@ -13896,7 +13894,8 @@ async function main() {
       // Unified destination panel replaces the split combobox + "Add more locations".
       const destinationPanel = page.locator("#ltm-destination-scope-control");
       await destinationPanel.waitFor();
-      const destinationScope = destinationPanel.locator("[data-ltm-destination-scope]");
+      // The destination picker is a pop-up drawn on the page body, so it is found from the page, not from the bar.
+      const destinationScope = page.locator("[data-ltm-destination-scope]");
       assert.equal(await destinationScope.isVisible(), false, "destination scope starts collapsed");
       // soup/sources-review: one bar closes the list. This scenario opens no chat, so the chosen source reads by its
       // own label; the "This chat" default is checked in the chat-mounted block after the detail mount.
@@ -13991,39 +13990,130 @@ async function main() {
       assert.equal(await destinationScope.isVisible(), false, "the destination picker starts closed");
       const destinationToggle = destinationPanel.locator("[data-ltm-destination-toggle]");
       const detailToggle = destinationPanel.locator("[data-ltm-import-detail-toggle]");
-      const detailPanel = destinationPanel.locator("[data-ltm-import-detail-panel]");
+      const detailPanel = page.locator("[data-ltm-import-detail-panel]");
       for (const toggle of [destinationToggle, detailToggle]) {
         assert.equal(await toggle.getAttribute("aria-expanded"), "false");
         assert.match(await toggle.evaluate((button) => getComputedStyle(button).textDecorationLine), /underline/u);
-        assert.equal(
-          await toggle.evaluate((button) => document.getElementById(button.getAttribute("aria-controls")!) !== null),
-          true,
-          "the button points at the panel it opens",
-        );
       }
-      await destinationToggle.click();
-      assert.equal(await destinationToggle.getAttribute("aria-expanded"), "true");
-      assert.equal(await destinationScope.isVisible(), true, "the destination opens the picker");
+      // soup/sources-popup: the destination and the detail open pop-ups anchored to their buttons, drawn above the
+      // list on the page body (the card clips anything inside it), not in the bar. The bar never grows or moves, and the
+      // pop-up opens upward from the button, left edges aligned, fully inside the window.
+      const barBox = () =>
+        destinationPanel.evaluate((bar) => {
+          const rect = bar.getBoundingClientRect();
+          return [
+            rect.top,
+            rect.height,
+            getComputedStyle(bar).position,
+            window.scrollY,
+            getComputedStyle(bar).maxHeight,
+          ];
+        });
+      const popupGeometry = (popup: ReturnType<typeof page.locator>, toggle: ReturnType<typeof page.locator>) =>
+        popup.evaluate((panel, toggleSelector) => {
+          const rect = panel.getBoundingClientRect();
+          const anchor = document.querySelector(toggleSelector)!.getBoundingClientRect();
+          const hit = document.elementFromPoint(rect.left + rect.width / 2, rect.top + rect.height / 2);
+          return {
+            rect: { top: rect.top, bottom: rect.bottom, left: rect.left, right: rect.right, width: rect.width },
+            anchor: { top: anchor.top, bottom: anchor.bottom, left: anchor.left },
+            view: { width: window.innerWidth, height: window.innerHeight },
+            onTop: Boolean(hit && panel.contains(hit)),
+            insideCard: !panel.closest("[data-ltm-source-navigator]"),
+            focusInside: panel.contains(document.activeElement),
+            id: panel.id,
+          };
+        }, toggleSelector(toggle));
+      const toggleSelector = (toggle: unknown) =>
+        toggle === destinationToggle ? "[data-ltm-destination-toggle]" : "[data-ltm-import-detail-toggle]";
+      const expectPopup = async (
+        popup: ReturnType<typeof page.locator>,
+        toggle: ReturnType<typeof page.locator>,
+        name: string,
+      ) => {
+        // Bring the button into view first, so the click's own scrolling is not read as the bar moving.
+        await toggle.scrollIntoViewIfNeeded();
+        const before = await barBox();
+        await toggle.click();
+        await popup.waitFor();
+        assert.equal(await toggle.getAttribute("aria-expanded"), "true", `${name}: the button says it is open`);
+        const geometry = await popupGeometry(popup, toggle);
+        assert.equal(
+          await toggle.getAttribute("aria-controls"),
+          geometry.id,
+          `${name}: the button points at its pop-up`,
+        );
+        const { rect, anchor, view } = geometry;
+        assert.ok(
+          rect.left >= 0 && rect.top >= 0 && rect.right <= view.width && rect.bottom <= view.height,
+          `${name}: the pop-up is inside the window ${JSON.stringify(rect)}`,
+        );
+        assert.equal(geometry.onTop, true, `${name}: nothing covers or clips the pop-up`);
+        assert.equal(geometry.insideCard, true, `${name}: the pop-up is not inside the clipping card`);
+        assert.ok(rect.bottom <= anchor.top + 2, `${name}: the pop-up opens upward from its button`);
+        assert.ok(
+          Math.abs(rect.left - anchor.left) <= 2 || rect.left <= 9 || rect.right >= view.width - 9,
+          `${name}: the pop-up lines up with its button's left edge or sits against the window edge`,
+        );
+        assert.equal(geometry.focusInside, true, `${name}: the keyboard moves into the pop-up`);
+        assert.deepEqual(await barBox(), before, `${name}: the bar neither grows nor moves while the pop-up is open`);
+        return geometry;
+      };
+      const expectClosedWithFocus = async (
+        popup: ReturnType<typeof page.locator>,
+        toggle: ReturnType<typeof page.locator>,
+        name: string,
+      ) => {
+        assert.equal(await popup.count(), 0, `${name}: the pop-up is gone`);
+        assert.equal(await toggle.getAttribute("aria-expanded"), "false");
+        assert.equal(await toggle.getAttribute("aria-controls"), null);
+        assert.equal(
+          await toggle.evaluate((button) => button === document.activeElement),
+          true,
+          `${name}: focus returns to its button`,
+        );
+      };
+      const destinationPopup = await expectPopup(destinationScope, destinationToggle, "destination");
+      assert.ok(destinationPopup.rect.width <= 512 + 1, "the destination pop-up is at most 32rem wide");
       await destinationScope.locator("[data-ltm-destination-close]").focus();
       await page.keyboard.press("Escape");
-      assert.equal(await destinationScope.isVisible(), false, "Escape closes the picker");
-      assert.equal(
-        await destinationToggle.evaluate((button) => button === document.activeElement),
-        true,
-        "Escape returns focus to the destination button",
-      );
-      await detailToggle.click();
-      assert.equal(await detailToggle.getAttribute("aria-expanded"), "true");
-      assert.equal(await detailPanel.isVisible(), true, "the detail opens the import detail choice");
-      assert.equal(await destinationScope.isVisible(), false, "only one panel is open");
+      await expectClosedWithFocus(destinationScope, destinationToggle, "Escape on the destination");
+      // The Close button in the picker's head closes it and returns focus too.
+      await destinationToggle.click();
+      await destinationScope.locator("[data-ltm-destination-close]").click();
+      await expectClosedWithFocus(destinationScope, destinationToggle, "Close on the destination");
+      const detailPopup = await expectPopup(detailPanel, detailToggle, "detail");
+      assert.ok(detailPopup.rect.width < destinationPopup.rect.width, "the detail pop-up is sized to its content");
+      assert.equal(await destinationScope.count(), 0, "only one pop-up is open");
       await detailPanel.locator('[data-ltm-import-detail-choice="standard"]').focus();
       await page.keyboard.press("Escape");
-      assert.equal(await detailPanel.isVisible(), false, "Escape closes the import detail choice");
-      assert.equal(
-        await detailToggle.evaluate((button) => button === document.activeElement),
-        true,
-        "Escape returns focus to the detail button",
-      );
+      await expectClosedWithFocus(detailPanel, detailToggle, "Escape on the detail");
+      // A press outside closes the pop-up; the press still reaches what was pressed, so focus is not pulled back.
+      await detailToggle.click();
+      await detailPanel.waitFor();
+      await page.locator("[data-ltm-sources-header] h2").click();
+      assert.equal(await detailPanel.count(), 0, "a press outside closes the detail pop-up");
+      assert.equal(await detailToggle.getAttribute("aria-expanded"), "false");
+      await destinationToggle.click();
+      await destinationScope.waitFor();
+      await page.locator("[data-ltm-sources-header] h2").click();
+      assert.equal(await destinationScope.count(), 0, "a press outside closes the destination pop-up");
+      // Pressing the other button swaps the pop-up: one is open at a time.
+      await destinationToggle.click();
+      await destinationScope.waitFor();
+      await detailToggle.click();
+      await detailPanel.waitFor();
+      assert.equal(await destinationScope.count(), 0, "opening the detail closes the destination pop-up");
+      assert.equal(await destinationToggle.getAttribute("aria-expanded"), "false");
+      assert.equal(await detailToggle.getAttribute("aria-expanded"), "true");
+      // Tab past the last control closes the pop-up and the keyboard carries on from its button.
+      await detailPanel.locator('[data-ltm-import-detail-choice="detailed"]').focus();
+      await page.keyboard.press("Tab");
+      assert.equal(await detailPanel.count(), 0, "Tab out of the pop-up closes it");
+      await detailToggle.click();
+      await detailPanel.waitFor();
+      await detailToggle.click();
+      assert.equal(await detailPanel.count(), 0, "its button closes it again");
       assert.equal(
         await page.locator('[data-ltm-source-preview="chats"] [data-ltm-source-group="ready"]').getAttribute("open"),
         "",
@@ -14032,59 +14122,35 @@ async function main() {
       assert.equal(
         await destinationScope.locator('[data-ltm-availability-tab="all"]').isVisible(),
         false,
-        "destination tab rail stays inside the collapsed disclosure",
+        "destination tab rail only exists while the pop-up is open",
       );
-      // soup/sources-mobile: at phone width the open picker unpins and reads in the page's own scroll. Opening scrolls
-      // to it with its "Available in" line held at the top; closing returns the list to where it was.
+      // soup/sources-popup at phone width: both are still pop-ups, near the screen's full width, opening upward above
+      // the pinned bar, with their own scroll when the content is taller than the room.
       const wideViewport = page.viewportSize();
       await page.setViewportSize({ width: 390, height: 844 });
-      const listTop = await destinationPanel.evaluate((bar) => {
-        const spacer = document.createElement("div");
-        spacer.setAttribute("data-ltm-test-spacer", "");
-        spacer.style.height = "2000px";
-        bar.before(spacer);
-        // The app's editor shell is viewport-bound, so its content is the scroller; the harness shell is not.
-        document.querySelector<HTMLElement>("main.mari-editor-shell")!.style.height = "844px";
-        const content = document.querySelector(".mari-editor-content")!;
-        content.scrollTop = 900;
-        return content.scrollTop;
-      });
-      const phoneLayout = () =>
-        destinationPanel.evaluate((bar) => {
-          const content = document.querySelector(".mari-editor-content")!;
-          return {
-            position: getComputedStyle(bar).position,
-            summaryOffset: Math.round(
-              bar.querySelector("[data-ltm-destination-scope-head]")!.getBoundingClientRect().top -
-                content.getBoundingClientRect().top,
-            ),
-            scrollTop: content.scrollTop,
-          };
-        });
-      assert.equal((await phoneLayout()).position, "sticky", "soup/sources-mobile: the closed bar stays pinned");
-      await destinationToggle.click();
-      await page.waitForFunction((top) => document.querySelector(".mari-editor-content")!.scrollTop > top, listTop);
-      const opened = await phoneLayout();
-      assert.equal(opened.position, "static", "soup/sources-mobile: the open picker leaves the pin");
-      assert.ok(
-        opened.summaryOffset < 40,
-        `soup/sources-mobile: opening scrolls to the picker (${opened.summaryOffset})`,
-      );
-      await page.evaluate(() => (document.querySelector(".mari-editor-content")!.scrollTop += 500));
-      assert.equal(
-        (await phoneLayout()).summaryOffset,
-        opened.summaryOffset,
-        "soup/sources-mobile: the Available in line stays at the top while the picker scrolls",
-      );
-      if (visualOutputDir)
-        await page.screenshot({ path: join(visualOutputDir, "long-term-memory-destination-phone-open.png") });
-      await destinationToggle.click();
-      await page.waitForFunction((top) => document.querySelector(".mari-editor-content")!.scrollTop === top, listTop);
-      assert.equal((await phoneLayout()).position, "sticky", "soup/sources-mobile: closing pins the bar again");
-      await page.evaluate(() => {
-        document.querySelector("[data-ltm-test-spacer]")!.remove();
-        document.querySelector<HTMLElement>("main.mari-editor-shell")!.style.height = "";
-      });
+      assert.equal(await destinationPanel.evaluate((bar) => getComputedStyle(bar).position), "sticky");
+      for (const [popup, toggle, name] of [
+        [destinationScope, destinationToggle, "phone destination"],
+        [detailPanel, detailToggle, "phone detail"],
+      ] as const) {
+        const phone = await expectPopup(popup, toggle, name);
+        assert.ok(phone.rect.width >= 390 - 16 - 1, `${name}: near full width (${phone.rect.width})`);
+        // Its height is capped at the room above its button, so a tall pop-up scrolls inside itself.
+        const toggleTop = (await toggle.boundingBox())?.y ?? 0;
+        const cap = await popup.evaluate((panel) => ({
+          max: Number.parseFloat(panel.style.maxHeight),
+          height: panel.getBoundingClientRect().height,
+          overflowY: getComputedStyle(panel).overflowY,
+        }));
+        assert.ok(
+          cap.max > 0 && cap.max <= toggleTop && cap.height <= cap.max + 1 && cap.overflowY === "auto",
+          `${name}: a tall pop-up scrolls inside itself (${JSON.stringify(cap)}, button top ${toggleTop})`,
+        );
+        if (visualOutputDir)
+          await page.screenshot({ path: join(visualOutputDir, `long-term-memory-${name.replace(" ", "-")}-open.png`) });
+        await page.keyboard.press("Escape");
+        await expectClosedWithFocus(popup, toggle, name);
+      }
       if (wideViewport) await page.setViewportSize(wideViewport);
       // soup/sources-tidy: on desktop the bar is the last thing in the page, so scrolled to the end it sits on the
       // scroller's bottom edge with nothing under it (the page drops the host's bottom padding from 48rem).
@@ -14125,9 +14191,9 @@ async function main() {
       );
       assert.equal(await page.locator('[data-ltm-scope-picker="destination"]').count(), 0);
       assert.equal(await page.locator("[data-ltm-add-destination]").count(), 0);
-      assert.equal(await destinationPanel.getByText("Make memories available in", { exact: true }).count(), 1);
+      assert.equal(await destinationScope.getByText("Make memories available in", { exact: true }).count(), 1);
       assert.deepEqual(
-        await destinationPanel
+        await destinationScope
           .locator("[data-ltm-availability-tab]")
           .evaluateAll((tabs) =>
             tabs.map((tab) => [tab.getAttribute("data-ltm-availability-tab"), tab.getAttribute("aria-selected")]),
@@ -14141,9 +14207,9 @@ async function main() {
         "the destination shares the four place tabs and opens on All",
       );
       // Emptying the default leaves import blocked until a destination is chosen again.
-      assert.equal(await destinationPanel.locator('button[aria-label^="Remove "]').count(), 1);
-      await destinationPanel.locator('button[aria-label^="Remove "]').click();
-      assert.equal(await destinationPanel.locator('button[aria-label^="Remove "]').count(), 0);
+      assert.equal(await destinationScope.locator('button[aria-label^="Remove "]').count(), 1);
+      await destinationScope.locator('button[aria-label^="Remove "]').click();
+      assert.equal(await destinationScope.locator('button[aria-label^="Remove "]').count(), 0);
       assert.equal(
         (await destinationToggle.innerText()).trim(),
         "Choose",
@@ -14191,9 +14257,9 @@ async function main() {
         await destinationToggle.click();
         assert.equal(await destinationScope.isVisible(), true, `${width}px: the destination opens the picker`);
         assert.equal(
-          await destinationToggle.evaluate((button) => button === document.activeElement),
+          await destinationScope.evaluate((panel) => panel.contains(document.activeElement)),
           true,
-          `${width}px: focus stays on the destination button`,
+          `${width}px: the keyboard moves into the destination pop-up`,
         );
         // #1659: with selection mode on and the destination open, the pane tabs (narrow), status filters, Done and
         // the destination rows all keep 2.75rem.
@@ -14202,21 +14268,29 @@ async function main() {
           [],
           `${width}px: Sources tabs and actions fit 2.75rem`,
         );
+        assert.deepEqual(
+          await shortTouchTargets("[data-ltm-destination-scope]"),
+          [],
+          `${width}px: the destination pop-up's tabs fit 2.75rem`,
+        );
       }
       await page.setViewportSize({ width: 1280, height: 900 });
       await firstSourceSelect.uncheck();
+      // Pressing the source tick outside the pop-up closed it; open it again for the rail checks below.
+      await openDestinationPicker(page);
 
       // The All tab lists every place kind and labels each row with its kind. #1588: the rail renders 100 places
       // at a time, and the fixture's 100 bulk chats push the rest behind "Show more"; a new tab starts again at 100.
-      const destinationShowMore = destinationPanel.locator("[data-ltm-availability-show-more]");
-      assert.equal(await destinationPanel.locator("[data-ltm-availability-target]").count(), 100);
+      const destinationShowMore = destinationScope.locator("[data-ltm-availability-show-more]");
+      await destinationScope.locator("[data-ltm-availability-target]").first().waitFor();
+      assert.equal(await destinationScope.locator("[data-ltm-availability-target]").count(), 100);
       assert.equal((await destinationShowMore.innerText()).trim(), "Show 6 more");
       await destinationShowMore.click();
       // Show more focuses the first place it adds, the 101st row.
       await page.waitForFunction(
         () =>
           document.activeElement ===
-          document.querySelectorAll("#ltm-destination-scope-control [data-ltm-availability-target]")[100],
+          document.querySelectorAll("[data-ltm-destination-scope] [data-ltm-availability-target]")[100],
       );
       assert.equal(await destinationShowMore.count(), 0);
       for (const [target, kind] of [
@@ -14226,44 +14300,44 @@ async function main() {
         ["persona:persona-a", "Persona · Space explorer"],
       ]) {
         assert.match(
-          await destinationPanel.locator(`[data-ltm-availability-target="${target}"]`).innerText(),
+          await destinationScope.locator(`[data-ltm-availability-target="${target}"]`).innerText(),
           new RegExp(kind, "u"),
         );
       }
 
       // Each kind tab shows only its own places; a chat with branches is one Chats row.
-      await destinationPanel.locator('[data-ltm-availability-tab="chat"]').click();
+      await destinationScope.locator('[data-ltm-availability-tab="chat"]').click();
       await destinationShowMore.click();
-      assert.equal(await destinationPanel.locator('[data-ltm-availability-target="chat:desktop-chat"]').count(), 1);
-      assert.equal(await destinationPanel.locator('[data-ltm-availability-target="persona:persona-a"]').count(), 0);
-      assert.equal(await destinationPanel.locator('[data-ltm-availability-target="chat:conversation-a"]').count(), 1);
-      assert.equal(await destinationPanel.locator('[data-ltm-availability-target="chat:valid-group"]').count(), 1);
-      assert.equal(await destinationPanel.locator('[data-ltm-availability-target="chat:overflow-group"]').count(), 0);
-      assert.equal(await destinationPanel.locator('[data-ltm-availability-target="chat:memory-chat"]').count(), 0);
-      await destinationPanel.locator('[data-ltm-availability-search="chat"]').fill("Current Final Branch");
+      assert.equal(await destinationScope.locator('[data-ltm-availability-target="chat:desktop-chat"]').count(), 1);
+      assert.equal(await destinationScope.locator('[data-ltm-availability-target="persona:persona-a"]').count(), 0);
+      assert.equal(await destinationScope.locator('[data-ltm-availability-target="chat:conversation-a"]').count(), 1);
+      assert.equal(await destinationScope.locator('[data-ltm-availability-target="chat:valid-group"]').count(), 1);
+      assert.equal(await destinationScope.locator('[data-ltm-availability-target="chat:overflow-group"]').count(), 0);
+      assert.equal(await destinationScope.locator('[data-ltm-availability-target="chat:memory-chat"]').count(), 0);
+      await destinationScope.locator('[data-ltm-availability-search="chat"]').fill("Current Final Branch");
       assert.equal(
-        await destinationPanel.locator('[data-ltm-availability-target="chat:desktop-chat"]').count(),
+        await destinationScope.locator('[data-ltm-availability-target="chat:desktop-chat"]').count(),
         1,
         "current target is searchable by its display name through the destination filter",
       );
-      await destinationPanel.locator('[data-ltm-availability-search="chat"]').fill("");
-      await destinationPanel.locator('[data-ltm-availability-tab="character"]').click();
-      assert.equal(await destinationPanel.locator('[data-ltm-availability-target="character:character-a"]').count(), 1);
-      assert.equal(await destinationPanel.locator('[data-ltm-availability-target="chat:conversation-a"]').count(), 0);
+      await destinationScope.locator('[data-ltm-availability-search="chat"]').fill("");
+      await destinationScope.locator('[data-ltm-availability-tab="character"]').click();
+      assert.equal(await destinationScope.locator('[data-ltm-availability-target="character:character-a"]').count(), 1);
+      assert.equal(await destinationScope.locator('[data-ltm-availability-target="chat:conversation-a"]').count(), 0);
 
       // Personas are visible and searchable within their category.
-      await destinationPanel.locator('[data-ltm-availability-tab="persona"]').click();
-      assert.equal(await destinationPanel.locator('[data-ltm-availability-target="persona:persona-a"]').count(), 1);
-      const personaSearch = destinationPanel.locator('[data-ltm-availability-search="persona"]');
+      await destinationScope.locator('[data-ltm-availability-tab="persona"]').click();
+      assert.equal(await destinationScope.locator('[data-ltm-availability-target="persona:persona-a"]').count(), 1);
+      const personaSearch = destinationScope.locator('[data-ltm-availability-search="persona"]');
       await personaSearch.fill("Private detective");
-      assert.equal(await destinationPanel.locator('[data-ltm-availability-target="persona:persona-a"]').count(), 0);
-      assert.equal(await destinationPanel.locator('[data-ltm-availability-target="persona:persona-b"]').count(), 1);
+      assert.equal(await destinationScope.locator('[data-ltm-availability-target="persona:persona-a"]').count(), 0);
+      assert.equal(await destinationScope.locator('[data-ltm-availability-target="persona:persona-b"]').count(), 1);
       await personaSearch.fill("");
 
       // All chats picks every chat that still fits the 100-ID limit, then clears them again.
-      await destinationPanel.locator('[data-ltm-availability-tab="chat"]').click();
+      await destinationScope.locator('[data-ltm-availability-tab="chat"]').click();
       await destinationShowMore.click();
-      const allChatsDestination = destinationPanel.locator('[data-ltm-availability-target="chat:all"]');
+      const allChatsDestination = destinationScope.locator('[data-ltm-availability-target="chat:all"]');
       assert.equal(await allChatsDestination.getAttribute("aria-pressed"), "false");
       await allChatsDestination.click();
       assert.equal(await allChatsDestination.getAttribute("aria-pressed"), "true");
@@ -14274,39 +14348,39 @@ async function main() {
         ["chat:valid-group", "false"],
       ]) {
         assert.equal(
-          await destinationPanel.locator(`[data-ltm-availability-target="${target}"]`).getAttribute("aria-pressed"),
+          await destinationScope.locator(`[data-ltm-availability-target="${target}"]`).getAttribute("aria-pressed"),
           pressed,
           target,
         );
       }
-      assert.equal(await destinationPanel.getByText(/some locations can't be added/u).count(), 1);
+      assert.equal(await destinationScope.getByText(/some locations can't be added/u).count(), 1);
       // ponytail: 100 chips squeeze the rail as they did the old list; click through the DOM until the panel scrolls.
       await allChatsDestination.evaluate((element) => (element as HTMLButtonElement).click());
       assert.equal(await allChatsDestination.getAttribute("aria-pressed"), "false");
-      assert.equal(await destinationPanel.locator('button[aria-label^="Remove "]').count(), 0);
+      assert.equal(await destinationScope.locator('button[aria-label^="Remove "]').count(), 0);
 
       // Home/End and Left/Right move focus across the category tabs.
-      await destinationPanel.locator('[data-ltm-availability-tab="chat"]').focus();
-      await destinationPanel.locator('[data-ltm-availability-tab="chat"]').press("Home");
+      await destinationScope.locator('[data-ltm-availability-tab="chat"]').focus();
+      await destinationScope.locator('[data-ltm-availability-tab="chat"]').press("Home");
       await page.waitForFunction(() => document.activeElement?.getAttribute("data-ltm-availability-tab") === "all");
-      await destinationPanel.locator('[data-ltm-availability-tab="chat"]').press("End");
+      await destinationScope.locator('[data-ltm-availability-tab="chat"]').press("End");
       await page.waitForFunction(() => document.activeElement?.getAttribute("data-ltm-availability-tab") === "persona");
       assert.equal(
-        await destinationPanel.locator('[data-ltm-availability-tab="persona"]').getAttribute("aria-selected"),
+        await destinationScope.locator('[data-ltm-availability-tab="persona"]').getAttribute("aria-selected"),
         "true",
       );
-      await destinationPanel.locator('[data-ltm-availability-tab="persona"]').press("ArrowLeft");
+      await destinationScope.locator('[data-ltm-availability-tab="persona"]').press("ArrowLeft");
       await page.waitForFunction(
         () => document.activeElement?.getAttribute("data-ltm-availability-tab") === "character",
       );
       assert.equal(
-        await destinationPanel.locator('[data-ltm-availability-tab="character"]').getAttribute("aria-selected"),
+        await destinationScope.locator('[data-ltm-availability-tab="character"]').getAttribute("aria-selected"),
         "true",
       );
 
       // Build a two-category selection: the current chat, then a persona.
-      await destinationPanel.locator('[data-ltm-availability-tab="chat"]').click();
-      const currentDestination = destinationPanel.locator('[data-ltm-availability-target="chat:desktop-chat"]');
+      await destinationScope.locator('[data-ltm-availability-tab="chat"]').click();
+      const currentDestination = destinationScope.locator('[data-ltm-availability-target="chat:desktop-chat"]');
       assert.match(await currentDestination.innerText(), /^Current\nCurrent Final Branch$/u);
       // #1588: the destination hint is one status line that stays mounted, so emptying the selection is read
       // as a change.
@@ -14319,23 +14393,23 @@ async function main() {
       assert.equal(await destinationHint.textContent(), "Choose a destination before importing scoped memories.");
       await currentDestination.click();
       assert.equal(await destinationHint.textContent(), "");
-      await destinationPanel.locator('button[aria-label^="Remove Current"]').click();
+      await destinationScope.locator('button[aria-label^="Remove Current"]').click();
       assert.equal(await destinationHint.textContent(), "Choose a destination before importing scoped memories.");
       assert.equal(await destinationHintMounted(), true);
       await currentDestination.click();
       assert.equal(await currentDestination.getAttribute("aria-pressed"), "true");
       assert.equal(await destinationHintMounted(), true);
-      assert.equal(await destinationPanel.locator('button[aria-label^="Remove Current"]').count(), 1);
-      await destinationPanel.locator('[data-ltm-availability-tab="persona"]').click();
-      await destinationPanel.locator('[data-ltm-availability-target="persona:persona-a"]').click();
+      assert.equal(await destinationScope.locator('button[aria-label^="Remove Current"]').count(), 1);
+      await destinationScope.locator('[data-ltm-availability-tab="persona"]').click();
+      await destinationScope.locator('[data-ltm-availability-target="persona:persona-a"]').click();
       assert.equal(
-        await destinationPanel
+        await destinationScope
           .locator('[data-ltm-availability-target="persona:persona-a"]')
           .getAttribute("aria-pressed"),
         "true",
       );
       assert.equal(
-        await destinationPanel.locator('button[aria-label^="Remove Persona A (current and future chats)"]').count(),
+        await destinationScope.locator('button[aria-label^="Remove Persona A (current and future chats)"]').count(),
         1,
       );
       // The collapsed summary tracks the current destination selection.
@@ -14356,25 +14430,27 @@ async function main() {
         await tick.uncheck();
       }
 
+      // Pressing a source tick outside the pop-up closed it; open it again.
+      await openDestinationPicker(page);
       // Capacity: the per-kind 100-ID limit blocks the 100th additional chat.
-      await destinationPanel.locator('[data-ltm-availability-tab="chat"]').click();
+      await destinationScope.locator('[data-ltm-availability-tab="chat"]').click();
       await destinationShowMore.click();
       const toggleBulkDestinationChats = async () => {
         for (let index = 0; index < 99; index += 1)
-          await destinationPanel
+          await destinationScope
             .locator(`[data-ltm-availability-target="chat:bulk-chat-${index}"]`)
             .evaluate((element) => (element as HTMLButtonElement).click());
       };
       await toggleBulkDestinationChats();
-      const blockedBulkChat = destinationPanel.locator('[data-ltm-availability-target="chat:bulk-chat-99"]');
+      const blockedBulkChat = destinationScope.locator('[data-ltm-availability-target="chat:bulk-chat-99"]');
       await blockedBulkChat.evaluate((element) => (element as HTMLButtonElement).click());
       assert.equal(await blockedBulkChat.getAttribute("aria-pressed"), "false", "a place past the limit is not added");
-      assert.equal(await destinationPanel.getByText(/some locations can't be added/u).count(), 1);
+      assert.equal(await destinationScope.getByText(/some locations can't be added/u).count(), 1);
       // Reset the chat selection back to the current chat only.
       await toggleBulkDestinationChats();
 
       // The rail list is the bounded scroll container.
-      const destinationListSelector = "#ltm-destination-scope-control [data-ltm-availability-list]";
+      const destinationListSelector = "[data-ltm-destination-scope] [data-ltm-availability-list]";
       const destinationList = page.locator(destinationListSelector);
       const destinationListHeightAllowance = 400;
       const listMetrics = await destinationList.evaluate((element) => ({
@@ -14422,8 +14498,8 @@ async function main() {
       await page.locator('[data-ltm-source-select="character-outside-current-chat"]').check();
       // soup/sources-destination: changing the destination keeps the entries you ticked.
       await openDestinationPicker(page);
-      await destinationPanel.locator('[data-ltm-availability-tab="persona"]').click();
-      const personaDestination = destinationPanel.locator('[data-ltm-availability-target="persona:persona-a"]');
+      await destinationScope.locator('[data-ltm-availability-tab="persona"]').click();
+      const personaDestination = destinationScope.locator('[data-ltm-availability-target="persona:persona-a"]');
       await personaDestination.click();
       assert.equal(await personaDestination.getAttribute("aria-pressed"), "false");
       assert.equal(
@@ -14482,26 +14558,26 @@ async function main() {
       // The failed result takes over the column, so return to the list to reach the destination bar.
       await page.getByRole("button", { name: "Back to preview" }).click();
       await openDestinationPicker(page);
-      await destinationPanel.locator('button[aria-label^="Remove Current"]').click();
+      await destinationScope.locator('button[aria-label^="Remove Current"]').click();
       // A whole chat and a character found by keyboard search import into the chosen places.
-      await destinationPanel.locator('[data-ltm-availability-tab="chat"]').click();
+      await destinationScope.locator('[data-ltm-availability-tab="chat"]').click();
       // The list is collapsed again after the import, so open it before reaching the last chats.
       if (await destinationShowMore.count()) await destinationShowMore.click();
-      await destinationPanel.locator('[data-ltm-availability-target="chat:valid-group"]').click();
+      await destinationScope.locator('[data-ltm-availability-target="chat:valid-group"]').click();
       assert.equal(
-        await destinationPanel
+        await destinationScope
           .locator('[data-ltm-availability-target="chat:valid-group"]')
           .getAttribute("aria-pressed"),
         "true",
       );
-      await destinationPanel.locator('[data-ltm-availability-tab="all"]').click();
-      const destinationAllSearch = destinationPanel.locator('[data-ltm-availability-search="all"]');
+      await destinationScope.locator('[data-ltm-availability-tab="all"]').click();
+      const destinationAllSearch = destinationScope.locator('[data-ltm-availability-search="all"]');
       await destinationAllSearch.fill("Character A");
       await destinationAllSearch.press("Tab");
-      await destinationPanel.locator('[data-ltm-availability-target="character:character-a"]:focus').waitFor();
+      await destinationScope.locator('[data-ltm-availability-target="character:character-a"]:focus').waitFor();
       await page.keyboard.press("Enter");
       assert.equal(
-        await destinationPanel
+        await destinationScope
           .locator('[data-ltm-availability-target="character:character-a"]')
           .getAttribute("aria-pressed"),
         "true",
@@ -14679,13 +14755,21 @@ async function main() {
       await characterRegion.waitFor({ state: "detached" });
       await characterRowOpen.click();
       await characterRegion.waitFor();
-      // The bar only caps its height while the picker is open, and then stays inside the window.
+      // The bar never caps or grows with the picker: the pop-up scrolls inside itself and stays inside the window.
       const importBar = page.locator("#ltm-destination-scope-control");
+      const closedBarHeight = (await importBar.boundingBox())?.height;
       await openDestinationPicker(page);
-      await importBar.locator("[data-ltm-destination-toggle]").click();
       assert.equal(await importBar.evaluate((panel) => getComputedStyle(panel).maxHeight), "none");
+      assert.ok(
+        await destinationScope.evaluate((panel) => {
+          const rect = panel.getBoundingClientRect();
+          return rect.top >= 0 && rect.bottom <= window.innerHeight;
+        }),
+        "an open picker stays inside the window",
+      );
+      assert.equal((await importBar.boundingBox())?.height, closedBarHeight, "the open picker leaves the bar's height");
       await importBar.locator("[data-ltm-destination-toggle]").click();
-      assert.ok(((await importBar.boundingBox())?.height ?? Infinity) <= 900, "an open picker stays inside the window");
+      assert.equal(await destinationScope.count(), 0);
       await dockDetailPanel(page, null);
       if (visualOutputDir)
         await page.screenshot({
@@ -14734,7 +14818,7 @@ async function main() {
         assert.equal(await sourceMode.evaluate((control) => control.matches(":disabled")), false);
         await openDestinationPicker(page);
         // The last selected chat mode is natively disabled for its own reason, so only the others are checked.
-        const lockedModeBoxes = page.locator("#ltm-destination-scope-control [data-ltm-availability-mode-checkbox]");
+        const lockedModeBoxes = page.locator("[data-ltm-destination-scope] [data-ltm-availability-mode-checkbox]");
         assert.equal(
           await lockedModeBoxes.evaluateAll((boxes) =>
             boxes.every((box) => box.getAttribute("aria-disabled") === "true"),
@@ -14791,6 +14875,13 @@ async function main() {
           const icon = document.querySelector('[data-ltm-surface="sources"] [data-ltm-source-task-count] svg');
           return Boolean(icon?.getAnimations().some((animation) => animation.playState === "running"));
         });
+        // The open picker's chevron turns over 150ms; let that settle so only the task indicator is counted.
+        await page.waitForFunction(
+          () =>
+            !Array.from(
+              document.querySelectorAll('[data-ltm-surface="sources"] [data-ltm-destination-toggle] svg'),
+            ).some((icon) => icon.getAnimations().length > 0),
+        );
         const animatedIndicators = await page
           .locator('[data-ltm-surface="sources"] svg')
           .evaluateAll(
@@ -14806,6 +14897,8 @@ async function main() {
       await page.unroute(importRoute);
       assert.equal(await importingButton.isEnabled(), true);
       assert.equal((await importingButton.textContent())?.trim(), idleLabel);
+      // The finished import's result replaced the column, so the pop-up that was open over it left with its button.
+      await page.locator("[data-ltm-destination-scope]").waitFor({ state: "detached" });
       // A finished import's result takes over the column, so return to the list before ticking the next row.
       await page.getByRole("button", { name: "Back to preview" }).click();
       await selectedCharacter.check();
@@ -15663,13 +15756,16 @@ async function main() {
       await page.locator('[data-ltm-surface="sources"] [data-ltm-source-column]').waitFor();
       assert.equal(await page.locator('[data-ltm-surface="sources"] [data-ltm-workspace]').count(), 0);
       await openDestinationPicker(page);
-      const destinationChipRemovers = destinationPanel.locator('button[aria-label^="Remove "]');
+      const destinationChipRemovers = destinationScope.locator('button[aria-label^="Remove "]');
       while (await destinationChipRemovers.count()) await destinationChipRemovers.first().click();
-      await destinationPanel.locator('[data-ltm-availability-tab="chat"]').click();
+      await destinationScope.locator('[data-ltm-availability-tab="chat"]').click();
       await destinationShowMore.click();
-      const wholeChatDestination = destinationPanel.locator('[data-ltm-availability-target="chat:conversation-a"]');
+      const wholeChatDestination = destinationScope.locator('[data-ltm-availability-target="chat:conversation-a"]');
       await wholeChatDestination.click();
       assert.equal(await wholeChatDestination.getAttribute("aria-pressed"), "true");
+      // The pop-up floats over the list; close it before using the rows it covers.
+      await page.locator("[data-ltm-destination-toggle]").first().click();
+      await destinationScope.waitFor({ state: "detached" });
       // soup/sources-tidy: from 48rem the lorebooks follow the workstation: the books on the left, the chosen
       // book's entries on the right, and a prompt in the right pane until one is chosen.
       assert.equal(

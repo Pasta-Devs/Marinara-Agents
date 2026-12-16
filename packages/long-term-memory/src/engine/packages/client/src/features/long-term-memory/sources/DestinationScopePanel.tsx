@@ -1,4 +1,15 @@
-import { useEffect, useId, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
+import {
+  useEffect,
+  useId,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+  type KeyboardEvent,
+  type ReactNode,
+  type RefObject,
+} from "react";
+import { createPortal } from "react-dom";
 import { ChevronDown } from "lucide-react";
 import type { LtmMode } from "../../../../../shared/src/features/agents/long-term-memory/schema.js";
 import { AvailabilityTabRail, type AvailabilityPlaceKind } from "../AvailabilityTabRail";
@@ -15,6 +26,143 @@ import {
 import type { ScopeTarget, Source } from "./source-shared";
 
 const placeId = (target: ScopeTarget) => target.id.split(":").slice(1).join(":");
+
+const POPUP_MARGIN = 8;
+const POPUP_GAP = 6;
+const TABBABLE =
+  'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), [tabindex]:not([tabindex="-1"])';
+
+/**
+ * A pop-up anchored to one of the bar's buttons. The card clips what sticks out of it, so the pop-up is drawn on the
+ * page body (as the info popover is) and placed from its button's rectangle: above the button because the bar sits at
+ * the bottom, below only when the content does not fit above and there is more room below, left edges aligned and
+ * clamped inside the window. It follows resize and scroll, and a press outside it closes it.
+ */
+function ImportPopup({
+  id,
+  label,
+  anchorRef,
+  onDismiss,
+  onLeave,
+  data,
+  wide,
+  children,
+}: {
+  id: string;
+  label: string;
+  anchorRef: RefObject<HTMLElement | null>;
+  /** A press outside the pop-up and its button. */
+  onDismiss: () => void;
+  /** Tab past either end of the pop-up: it closes and the keyboard goes back to its button. */
+  onLeave: () => void;
+  data: Record<string, true>;
+  wide?: boolean;
+  children: ReactNode;
+}) {
+  const panelRef = useRef<HTMLDivElement>(null);
+  const [place, setPlace] = useState<{
+    left: number;
+    maxHeight: number;
+    top?: number;
+    bottom?: number;
+  } | null>(null);
+  const dismissRef = useRef(onDismiss);
+  dismissRef.current = onDismiss;
+  useLayoutEffect(() => {
+    const measure = () => {
+      const panel = panelRef.current;
+      const anchor = anchorRef.current?.getBoundingClientRect();
+      if (!panel || !anchor) return;
+      const above = anchor.top - POPUP_GAP - POPUP_MARGIN;
+      const below = window.innerHeight - anchor.bottom - POPUP_GAP - POPUP_MARGIN;
+      const natural = panel.scrollHeight + panel.offsetHeight - panel.clientHeight;
+      const left = Math.max(POPUP_MARGIN, Math.min(anchor.left, window.innerWidth - panel.offsetWidth - POPUP_MARGIN));
+      setPlace(
+        natural > above && below > above
+          ? { left, top: anchor.bottom + POPUP_GAP, maxHeight: below }
+          : { left, bottom: window.innerHeight - anchor.top + POPUP_GAP, maxHeight: above },
+      );
+    };
+    measure();
+    const onScroll = (event: Event) => {
+      if (!panelRef.current?.contains(event.target as Node)) measure();
+    };
+    window.addEventListener("resize", measure);
+    window.addEventListener("scroll", onScroll, true);
+    // A button that leaves the page (its column swapped for a result) takes its pop-up with it. The pop-up is placed
+    // again when it changes size (the Detailed hint widens it) or the bar does (a lock line moves the button).
+    const anchorEl = anchorRef.current;
+    const watchAnchor = new ResizeObserver(() => {
+      if (anchorEl && anchorEl.getClientRects().length === 0) dismissRef.current();
+      else measure();
+    });
+    for (const element of [anchorEl, anchorEl?.closest("[data-ltm-import-bar]"), panelRef.current])
+      if (element) watchAnchor.observe(element);
+    return () => {
+      watchAnchor.disconnect();
+      window.removeEventListener("resize", measure);
+      window.removeEventListener("scroll", onScroll, true);
+    };
+  }, [anchorRef]);
+  // The pop-up is placed before the keyboard moves into it; the info buttons are skipped so opening does not pop up
+  // their text as well.
+  const placed = place !== null;
+  useEffect(() => {
+    const panel = panelRef.current;
+    if (!placed || !panel) return;
+    const first = [...panel.querySelectorAll<HTMLElement>(TABBABLE)].find(
+      (item) => !item.hasAttribute("data-ltm-info"),
+    );
+    (first ?? panel).focus({ preventScroll: true });
+  }, [placed]);
+  useEffect(() => {
+    const onPointerDown = (event: PointerEvent) => {
+      const target = event.target as Element;
+      if (
+        panelRef.current?.contains(target) ||
+        anchorRef.current?.contains(target) ||
+        target.closest("[data-ltm-info-panel]")
+      )
+        return;
+      dismissRef.current();
+    };
+    document.addEventListener("pointerdown", onPointerDown);
+    return () => document.removeEventListener("pointerdown", onPointerDown);
+  }, [anchorRef]);
+  const onTab = (event: KeyboardEvent<HTMLDivElement>) => {
+    if (event.key !== "Tab" || event.defaultPrevented) return;
+    const items = [...event.currentTarget.querySelectorAll<HTMLElement>(TABBABLE)];
+    const active = document.activeElement;
+    if (event.shiftKey ? active !== items[0] && active !== event.currentTarget : active !== items[items.length - 1])
+      return;
+    if (event.shiftKey) event.preventDefault();
+    onLeave();
+  };
+  return createPortal(
+    <div
+      ref={panelRef}
+      id={id}
+      role="dialog"
+      aria-modal="false"
+      aria-label={label}
+      tabIndex={-1}
+      data-ltm-import-popup
+      data-ltm-popup-wide={wide ? "" : undefined}
+      {...data}
+      onKeyDown={onTab}
+      style={{
+        top: place?.top,
+        bottom: place?.bottom,
+        left: place?.left ?? 0,
+        maxHeight: place?.maxHeight,
+        visibility: place ? undefined : "hidden",
+      }}
+    >
+      {children}
+    </div>,
+    document.body,
+  );
+}
 
 export function DestinationScopePanel({
   targets,
@@ -64,9 +212,8 @@ export function DestinationScopePanel({
   const labelId = useId();
   const destinationPanelId = useId();
   const detailPanelId = useId();
-  // One panel at a time, each opened by the button for what it changes and anchored under the summary line.
+  // One pop-up at a time, each opened by the button for what it changes and anchored to that button.
   const [openPanel, setOpenPanel] = useState<"destination" | "detail" | null>(null);
-  const barRef = useRef<HTMLDivElement>(null);
   const destinationToggleRef = useRef<HTMLButtonElement>(null);
   const detailToggleRef = useRef<HTMLButtonElement>(null);
   const destinationOpen = openPanel === "destination";
@@ -75,7 +222,6 @@ export function DestinationScopePanel({
   useEffect(() => {
     if (openPanel === "detail" && !(detailLabel && detailPanel)) setOpenPanel(null);
   }, [openPanel, detailLabel, detailPanel]);
-  const listScroll = useRef<{ scroller: Element; top: number } | null>(null);
   const sortedTargets = useMemo(
     () =>
       [...targets].sort(
@@ -148,31 +294,6 @@ export function DestinationScopePanel({
           ? localizeUi("ui.longTermMemory.sourcesworkspace.automatic")
           : localizeUi("ui.longTermMemory.sourcesworkspace.importsDefaultToRoleplay")
         : sourceModeLabel(mode, localizeUi);
-  // At phone width the open picker leaves the pin and sits after the list: opening scrolls to it, closing returns the
-  // list to where it was.
-  useEffect(() => {
-    const bar = barRef.current;
-    if (!destinationOpen) {
-      const saved = listScroll.current;
-      listScroll.current = null;
-      if (saved) saved.scroller.scrollTop = saved.top;
-      return;
-    }
-    if (!bar || getComputedStyle(bar).position !== "static") return;
-    // The first ancestor that really scrolls: the editor content in the app, the page where it is not height-bound.
-    let scroller: Element | null = bar.parentElement;
-    while (
-      scroller &&
-      !(
-        /(auto|scroll|hidden)/u.test(getComputedStyle(scroller).overflowY) &&
-        scroller.scrollHeight > scroller.clientHeight
-      )
-    )
-      scroller = scroller.parentElement;
-    scroller ??= document.scrollingElement;
-    if (scroller) listScroll.current = { scroller, top: scroller.scrollTop };
-    bar.querySelector("[data-ltm-destination-scope]")?.scrollIntoView({ block: "start" });
-  }, [destinationOpen]);
   const closePanel = () => {
     const toggle = openPanel === "detail" ? detailToggleRef.current : destinationToggleRef.current;
     setOpenPanel(null);
@@ -191,14 +312,13 @@ export function DestinationScopePanel({
     closePanel();
   };
   // One bar under the list: Import, where the memories will be saved and at what detail, one hint. It pins to the
-  // bottom of the card while the list scrolls and grows (scrolling inside itself) while the picker is open; at phone
-  // width the open picker unpins instead (see the effect above).
+  // bottom of the card while the list scrolls; the destination and the detail open in pop-ups above their buttons,
+  // so the bar never grows or moves.
   return (
     <div
       id="ltm-destination-scope-control"
-      ref={barRef}
       role="group"
-      aria-labelledby={labelId}
+      aria-label={localizeUi("ui.longTermMemory.sourcesworkspace.makeMemoriesAvailableIn")}
       data-ltm-import-bar
       onKeyDown={closeOnEscape}
       className="z-10 flex min-h-0 flex-col gap-2 border-t border-[var(--border)] p-3"
@@ -222,18 +342,30 @@ export function DestinationScopePanel({
         [data-ltm-source-column] :is(button, a, input, summary, select, [tabindex]):focus {
           scroll-margin-bottom: 10rem;
         }
-        [data-ltm-import-bar]:has([data-ltm-destination-scope]:not([hidden])) {
-          max-height: min(36rem, 60dvh);
-          overflow-y: auto;
-        }
-        /* The layout sits on :not([hidden]) so no display rule overrides the hidden attribute. */
-        [data-ltm-destination-scope]:not([hidden]) {
+        /* The pop-ups are drawn on the page body, above the bar's buttons. */
+        [data-ltm-import-popup] {
+          position: fixed;
+          z-index: 100;
+          box-sizing: border-box;
           display: flex;
-          flex: 1 1 auto;
           flex-direction: column;
           gap: 0.75rem;
-          min-height: 0;
-          min-width: 0;
+          width: min(32rem, calc(100vw - 1rem));
+          overflow-y: auto;
+          padding: 0.75rem;
+          border: 1px solid var(--border);
+          border-radius: 0.5rem;
+          color: var(--marinara-editor-text);
+          box-shadow: 0 0.5rem 1.5rem color-mix(in srgb, var(--foreground) 24%, transparent);
+          /* Theme card colours are see-through; the opaque page colour under them keeps the list from showing through. */
+          background: linear-gradient(var(--card), var(--card)), var(--background);
+        }
+        [data-ltm-import-popup]:focus {
+          outline: none;
+        }
+        [data-ltm-import-popup]:not([data-ltm-popup-wide]) {
+          width: max-content;
+          max-width: calc(100vw - 1rem);
         }
         /* The summary line reads as words with two buttons in it, so each button is underlined and ends in a chevron. */
         [data-ltm-summary-toggle] {
@@ -253,24 +385,13 @@ export function DestinationScopePanel({
         [data-ltm-summary-toggle][aria-expanded="true"] > svg {
           transform: rotate(180deg);
         }
-        /* A phone screen has no room for a scroll box inside the page: the open picker leaves the pin and reads in
-           the page's own scroll, its heading and Close held at the top so one tap closes it. A narrow docked
-           column on a desktop window keeps the box. */
+        /* On a phone the pop-ups take the width of the screen. */
         @media (max-width: 47.99rem) {
           [data-ltm-summary-toggle] {
             min-height: 2.75rem;
           }
-          [data-ltm-import-bar]:has([data-ltm-destination-scope]:not([hidden])) {
-            position: static;
-            max-height: none;
-            overflow: visible;
-          }
-          [data-ltm-destination-scope-head] {
-            position: sticky;
-            top: 0;
-            z-index: 1;
-            /* Theme card colours are see-through; the opaque page colour under them keeps the list from showing through. */
-            background: linear-gradient(var(--card), var(--card)), var(--background);
+          [data-ltm-import-popup]:not([data-ltm-popup-wide]) {
+            width: calc(100vw - 1rem);
           }
         }
       `}</style>
@@ -289,11 +410,12 @@ export function DestinationScopePanel({
             <button
               type="button"
               ref={destinationToggleRef}
+              aria-haspopup="dialog"
               aria-expanded={destinationOpen}
-              aria-controls={destinationPanelId}
+              aria-controls={destinationOpen ? destinationPanelId : undefined}
               data-ltm-summary-toggle
               data-ltm-destination-toggle
-              onClick={() => setOpenPanel(destinationOpen ? null : "destination")}
+              onClick={() => (destinationOpen ? closePanel() : setOpenPanel("destination"))}
             >
               <span className="min-w-0 truncate">{destinationSummary}</span>
               <ChevronDown aria-hidden="true" size="0.875rem" className="shrink-0" />
@@ -304,11 +426,12 @@ export function DestinationScopePanel({
                 <button
                   type="button"
                   ref={detailToggleRef}
+                  aria-haspopup="dialog"
                   aria-expanded={detailOpen}
-                  aria-controls={detailPanelId}
+                  aria-controls={detailOpen ? detailPanelId : undefined}
                   data-ltm-summary-toggle
                   data-ltm-import-detail-toggle
-                  onClick={() => setOpenPanel(openPanel === "detail" ? null : "detail")}
+                  onClick={() => (detailOpen ? closePanel() : setOpenPanel("detail"))}
                 >
                   <span className="min-w-0 truncate">
                     {localizeUi("ui.longTermMemory.sourcesworkspace.importDetailValue", { detail: detailLabel })}
@@ -322,88 +445,105 @@ export function DestinationScopePanel({
         {action}
       </div>
       {hint}
-      {/* The panels are always mounted, so the group label below stays in the page for the bar's name and each button's
-          aria-controls resolves; each is hidden until its button opens it. */}
-      <div id={detailPanelId} hidden={!detailOpen} data-ltm-import-detail-panel>
-        {detailPanel}
-      </div>
-      <div id={destinationPanelId} hidden={!destinationOpen} data-ltm-destination-scope>
-        <div className="flex shrink-0 items-center gap-2" data-ltm-destination-scope-head>
-          <p className="min-w-0 flex-1 truncate text-xs">
-            <span className="font-medium text-[var(--marinara-editor-muted)]">
-              {localizeUi("ui.longTermMemory.memoryvault.availableIn")}:
-            </span>{" "}
-            <span className="font-semibold text-[var(--marinara-editor-text)]" data-ltm-destination-scope-summary>
-              {destinationSummary}
-            </span>
-          </p>
-          <Button className="shrink-0" onClick={closePanel} data-ltm-destination-close>
-            {localizeUi("ui.longTermMemory.memoryvault.close")}
-          </Button>
-        </div>
-        <p className="shrink-0 text-xs text-[var(--muted-foreground)]" data-ltm-import-mode-summary>
-          {modeSummary}
-        </p>
-        <div className="flex shrink-0 items-center gap-2 text-xs font-semibold">
-          <span id={labelId}>{localizeUi("ui.longTermMemory.sourcesworkspace.makeMemoriesAvailableIn")}</span>
-          <InfoPopover
-            label={localizeUi("ui.longTermMemory.sourcesworkspace.makeMemoriesAvailableIn")}
-            content={localizeUi("ui.longTermMemory.sourcesworkspace.bulkDestinationHelp")}
-          />
-        </div>
-        <ModeCheckboxes
-          modes={ALL_LTM_MODES}
-          selected={availabilityModes}
-          onChange={onAvailabilityModesChange}
-          labelFor={(chatMode) => localizedLabel(chatMode, localizeUi, labelKeys.mode)}
-          legend={localizeUi("ui.longTermMemory.memoryvault.chatModes")}
-          error={modesError}
-          disabled={availabilityDisabled || disabled}
-          describedBy={disabled ? `${labelId}-lock` : undefined}
-          dataPrefix="ltm-availability"
-          className="shrink-0 space-y-1.5 border-b border-[var(--border)] pb-2.5"
-          legendClassName="text-xs font-semibold text-[var(--muted-foreground)]"
-          textClassName="text-xs"
-        />
-        {selectedTargets.length ? (
-          <div className="shrink-0 space-y-2">
-            <p className="text-xs font-semibold">
-              {localizeUi("ui.longTermMemory.sourcesworkspace.selectedLocations")}
+      {detailOpen ? (
+        <ImportPopup
+          id={detailPanelId}
+          label={localizeUi("ui.longTermMemory.sourcesworkspace.importDetail")}
+          anchorRef={detailToggleRef}
+          onDismiss={() => setOpenPanel(null)}
+          onLeave={closePanel}
+          data={{ "data-ltm-import-detail-panel": true }}
+        >
+          {detailPanel}
+        </ImportPopup>
+      ) : null}
+      {destinationOpen ? (
+        <ImportPopup
+          id={destinationPanelId}
+          label={localizeUi("ui.longTermMemory.sourcesworkspace.makeMemoriesAvailableIn")}
+          anchorRef={destinationToggleRef}
+          onDismiss={() => setOpenPanel(null)}
+          onLeave={closePanel}
+          data={{ "data-ltm-destination-scope": true }}
+          wide
+        >
+          <div className="flex shrink-0 items-center gap-2">
+            <p className="min-w-0 flex-1 truncate text-xs">
+              <span className="font-medium text-[var(--marinara-editor-muted)]">
+                {localizeUi("ui.longTermMemory.memoryvault.availableIn")}:
+              </span>{" "}
+              <span className="font-semibold text-[var(--marinara-editor-text)]" data-ltm-destination-scope-summary>
+                {destinationSummary}
+              </span>
             </p>
-            <div className="flex flex-wrap gap-1.5">
-              {selectedTargets.map((target) => (
-                <RemovableChip
-                  key={target.id}
-                  disabled={disabled}
-                  removeLabel={localizeUi("ui.longTermMemory.sourcesworkspace.removeLocationValue1", {
-                    value1: targetDisplayLabel(target, true),
-                  })}
-                  onRemove={() => onChange(selectedIds.filter((id) => id !== target.id))}
-                >
-                  <span className="block truncate">{targetDisplayLabel(target, true)}</span>
-                  {target.comment ? (
-                    <span className="block truncate text-xs text-[var(--muted-foreground)]">{target.comment}</span>
-                  ) : null}
-                </RemovableChip>
-              ))}
-            </div>
+            <Button className="shrink-0" onClick={closePanel} data-ltm-destination-close>
+              {localizeUi("ui.longTermMemory.memoryvault.close")}
+            </Button>
           </div>
-        ) : null}
-        {sortedTargets.some(targetExceedsLimit) ? (
-          <p role="note" className="shrink-0 text-xs text-[var(--muted-foreground)]">
-            {localizeUi("ui.longTermMemory.sourcesworkspace.destinationScopeLimitReached")}
+          <p className="shrink-0 text-xs text-[var(--muted-foreground)]" data-ltm-import-mode-summary>
+            {modeSummary}
           </p>
-        ) : null}
-        <AvailabilityTabRail
-          chats={placeRows("chat")}
-          characters={placeRows("character")}
-          personas={placeRows("persona")}
-          selectedIds={railSelectedIds}
-          tablistLabel={localizeUi("ui.longTermMemory.sourcesworkspace.makeMemoriesAvailableIn")}
-          disabled={disabled}
-          onToggle={toggleRail}
-        />
-      </div>
+          <div className="flex shrink-0 items-center gap-2 text-xs font-semibold">
+            <span>{localizeUi("ui.longTermMemory.sourcesworkspace.makeMemoriesAvailableIn")}</span>
+            <InfoPopover
+              label={localizeUi("ui.longTermMemory.sourcesworkspace.makeMemoriesAvailableIn")}
+              content={localizeUi("ui.longTermMemory.sourcesworkspace.bulkDestinationHelp")}
+            />
+          </div>
+          <ModeCheckboxes
+            modes={ALL_LTM_MODES}
+            selected={availabilityModes}
+            onChange={onAvailabilityModesChange}
+            labelFor={(chatMode) => localizedLabel(chatMode, localizeUi, labelKeys.mode)}
+            legend={localizeUi("ui.longTermMemory.memoryvault.chatModes")}
+            error={modesError}
+            disabled={availabilityDisabled || disabled}
+            describedBy={disabled ? `${labelId}-lock` : undefined}
+            dataPrefix="ltm-availability"
+            className="shrink-0 space-y-1.5 border-b border-[var(--border)] pb-2.5"
+            legendClassName="text-xs font-semibold text-[var(--muted-foreground)]"
+            textClassName="text-xs"
+          />
+          {selectedTargets.length ? (
+            <div className="shrink-0 space-y-2">
+              <p className="text-xs font-semibold">
+                {localizeUi("ui.longTermMemory.sourcesworkspace.selectedLocations")}
+              </p>
+              <div className="flex flex-wrap gap-1.5">
+                {selectedTargets.map((target) => (
+                  <RemovableChip
+                    key={target.id}
+                    disabled={disabled}
+                    removeLabel={localizeUi("ui.longTermMemory.sourcesworkspace.removeLocationValue1", {
+                      value1: targetDisplayLabel(target, true),
+                    })}
+                    onRemove={() => onChange(selectedIds.filter((id) => id !== target.id))}
+                  >
+                    <span className="block truncate">{targetDisplayLabel(target, true)}</span>
+                    {target.comment ? (
+                      <span className="block truncate text-xs text-[var(--muted-foreground)]">{target.comment}</span>
+                    ) : null}
+                  </RemovableChip>
+                ))}
+              </div>
+            </div>
+          ) : null}
+          {sortedTargets.some(targetExceedsLimit) ? (
+            <p role="note" className="shrink-0 text-xs text-[var(--muted-foreground)]">
+              {localizeUi("ui.longTermMemory.sourcesworkspace.destinationScopeLimitReached")}
+            </p>
+          ) : null}
+          <AvailabilityTabRail
+            chats={placeRows("chat")}
+            characters={placeRows("character")}
+            personas={placeRows("persona")}
+            selectedIds={railSelectedIds}
+            tablistLabel={localizeUi("ui.longTermMemory.sourcesworkspace.makeMemoriesAvailableIn")}
+            disabled={disabled}
+            onToggle={toggleRail}
+          />
+        </ImportPopup>
+      ) : null}
       {/* Always mounted, so emptying the selection is read as a change. Screen-reader only, and the id the waiting
           Import buttons point at: no warning sentence and no second link beside the chip. */}
       <span id={reasonId} role="status" className="sr-only" data-ltm-destination-hint>

@@ -2499,7 +2499,7 @@ export default function SourcesWorkspace({
   };
 
   // One bar closes the list card: what is ticked and the buttons for it, and a "Saving source to" line whose
-  // destination and import detail each open their own panel. The bar pins to the card's bottom edge while the list
+  // destination and import detail each open their own pop-up. The bar pins to the card's bottom edge while the list
   // scrolls; it sits after the last row, so it never covers one.
   const destinationBar = (line?: ReactNode, action?: ReactNode, hint?: ReactNode) => (
     <DestinationScopePanel

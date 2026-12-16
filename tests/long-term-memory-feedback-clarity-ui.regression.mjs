@@ -97,16 +97,18 @@ assert.match(workspace, /restoredImportResult\.writeFailures\?\.map\(\(failure\)
 // #1588: the destination panel follows the page, with no window-height cap; its place list caps itself.
 assert.match(
   workspaceScreen,
-  /<div\s+id="ltm-destination-scope-control"\s+ref=\{barRef\}\s+role="group"\s+aria-labelledby=\{labelId\}\s+data-ltm-import-bar\s+onKeyDown=\{closeOnEscape\}\s+className="z-10 flex min-h-0 flex-col gap-2 border-t border-\[var\(--border\)\] p-3"\s*>/u,
+  /<div\s+id="ltm-destination-scope-control"\s+role="group"\s+aria-label=\{localizeUi\("ui\.longTermMemory\.sourcesworkspace\.makeMemoriesAvailableIn"\)\}\s+data-ltm-import-bar\s+onKeyDown=\{closeOnEscape\}\s+className="z-10 flex min-h-0 flex-col gap-2 border-t border-\[var\(--border\)\] p-3"\s*>/u,
 );
 // #1420: the destination place list is the shared availability rail.
 assert.match(workspaceScreen, /<AvailabilityTabRail[\s\S]*disabled=\{disabled\}[\s\S]*onToggle=\{toggleRail\}/u);
 assert.doesNotMatch(workspaceScreen, /ltm-bulk-destination-list|data-ltm-availability-action/u);
-// soup/sources-tidy: the picker is a panel the destination button opens, not a details element behind Options.
+// soup/sources-popup: the picker is a pop-up the destination button opens, drawn on the page body so the card cannot
+// clip it; it is not a details element behind Options and not an in-place panel.
 assert.match(
   workspaceScreen,
-  /<div id=\{destinationPanelId\} hidden=\{!destinationOpen\} data-ltm-destination-scope>/u,
+  /<ImportPopup\s+id=\{destinationPanelId\}[\s\S]*?data=\{\{ "data-ltm-destination-scope": true \}\}/u,
 );
+assert.match(workspaceScreen, /createPortal\([\s\S]*document\.body/u);
 assert.match(workspaceScreen, /data-ltm-destination-toggle/u);
 assert.match(workspaceScreen, /data-ltm-import-detail-toggle/u);
 assert.doesNotMatch(workspaceScreen, /data-ltm-import-options|importOptions/u);
