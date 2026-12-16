@@ -1,5 +1,9 @@
 # Calls release notes
 
+## 1.3.0 — 2026-12-17
+
+- Added: what you say shows as a caption on the call screen, so you can tell when speech-to-text heard a word wrong (bed as bet) and when a character misunderstood you. The caption is the text the character is sent, and it appears as soon as your speech is transcribed, before the reply. With **Browser speech recognition**, your words also show while you speak. Captions work with **Mic recording + Local Whisper** (or the speech-to-text server in Connections) and **Browser speech recognition**. Provider-native audio and system dictation send no transcript, so they show none. The captions button beside the microphone turns them off, and this browser remembers your choice. (#2941)
+
 ## 1.2.2 — 2026-12-16
 
 - Call summary connection and Audio input mode in the chat's Calls settings use Marinara's own dropdown, as Call reasoning already did: a list on desktop and a sheet on a phone. On an Engine before capability API 1.831 they stay the browser's dropdown. (#2896)

@@ -1,10 +1,12 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import {
+  createCallCaptions,
   createCallReplyFeed,
   createCallReplyPlayer,
   readCallReplyEvents,
   takeSpeakableSegments,
+  type CallCaption,
   type CallReplyEvent,
   type CallReplyTurn,
   type CallSpeechStep,
@@ -355,4 +357,37 @@ test("server-sent events are read across chunk boundaries, keepalives skipped", 
   const events = [];
   for await (const event of readCallReplyEvents(new Response(stream))) events.push(event.type);
   assert.deepEqual(events, ["turn", "text", "done"]);
+});
+
+// Pasta-Devs/Marinara-Agents#2941: your own words show on the call screen, each caption with its own turn.
+test("your caption shows the newest turn's words: partial, then the line sent, never an older turn's", () => {
+  const shown: (CallCaption | null)[] = [];
+  const captions = createCallCaptions((caption) => shown.push(caption));
+
+  // Browser speech recognition: the words so far, then the line the model is sent.
+  const first = captions.begin();
+  captions.show(first, "I'm going to ", true);
+  assert.deepEqual(shown.at(-1), { turn: first, text: "I'm going to", partial: true });
+  captions.show(first, "I'm going to bed");
+  assert.deepEqual(shown.at(-1), { turn: first, text: "I'm going to bed", partial: false });
+
+  // The next turn has begun when the first one's saved line comes back from the server: it does not cover the next.
+  const second = captions.begin();
+  captions.show(second, "Good ", true);
+  captions.show(first, "I'm going to bed");
+  assert.deepEqual(shown.at(-1), { turn: second, text: "Good", partial: true });
+  // A turn that sends nothing takes its words away.
+  captions.show(second, null);
+  assert.equal(shown.at(-1), null);
+
+  // A line typed before a recorded clip clears the caption when its reply starts; the clip's transcript (Whisper)
+  // shows when the server sends it, before the reply. The typed line cannot clear it afterwards.
+  const typed = captions.begin();
+  const clip = captions.begin();
+  captions.show(typed, "I'm going to bed");
+  captions.show(typed, null);
+  assert.equal(shown.at(-1), null);
+  captions.show(clip, "I'm going to bet");
+  captions.show(typed, null);
+  assert.deepEqual(shown.at(-1), { turn: clip, text: "I'm going to bet", partial: false });
 });
