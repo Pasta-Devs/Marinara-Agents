@@ -304,7 +304,7 @@ async function main() {
         id: reviewMutationIds.second,
         kind: "update_section",
         claimKind: "change",
-        risk: "low",
+        risk: "medium",
         confidence: 0.9,
         summary: "Update the existing mobile world memory",
         evidence: ["source_note:source_mobile_review", "Rika: I have kept the lighthouse key."],
@@ -320,7 +320,7 @@ async function main() {
         id: reviewMutationIds.partial,
         kind: "create_note",
         claimKind: "static",
-        risk: "low",
+        risk: "high",
         confidence: 0.9,
         summary: "Pending partial review memory",
         evidence: ["source_note:source_mobile_review"],
@@ -11580,6 +11580,9 @@ async function main() {
       assert.equal(await firstMutation.locator("[data-ltm-review-operation]").count(), 1);
       // soup/review-manual-fix: a plain low-risk card has no known reason, so it shows none.
       assert.equal(await firstMutation.locator("[data-ltm-review-risk-reason]").count(), 0);
+      // A low-risk card shows no risk chip and no confidence.
+      assert.equal(await firstMutation.locator("[data-ltm-review-risk]").count(), 0);
+      assert.doesNotMatch(await firstMutation.innerText(), /confidence/iu);
       assert.equal(await firstMutation.getByRole("button", { name: /^Discard suggestion /u }).innerText(), "Discard");
       assert.equal(await firstMutation.locator("[data-ltm-review-disclosure]").getAttribute("aria-expanded"), "false");
       // An accept keeps the queue on screen while its memory context reloads, and every action waits for the
@@ -12089,6 +12092,13 @@ async function main() {
           .evaluateAll((chips) =>
             chips.map((chip) => `${chip.getAttribute("data-ltm-review-risk-reason")}:${chip.textContent}`),
           );
+      // A medium- or high-risk card names its risk in words; the confidence is the chip's tooltip.
+      const riskChipOf = (mutationId: string) =>
+        page
+          .locator(`[data-ltm-review-mutation="${mutationId}"] [data-ltm-review-risk]`)
+          .evaluateAll((chips) => chips.map((chip) => `${chip.textContent}|${chip.getAttribute("title")}`));
+      assert.deepEqual(await riskChipOf(reviewMutationIds.partial), ["High risk|90% confidence"]);
+      assert.deepEqual(await riskChipOf(reviewMutationIds.second), ["Medium risk|90% confidence"]);
       assert.deepEqual(await riskReasonOf(reviewMutationIds.partial), ["conflict:Conflicts with a saved memory"]);
       assert.deepEqual(await riskReasonOf(reviewMutationIds.second), [
         "duplicate:Looks like an open thread you already have",

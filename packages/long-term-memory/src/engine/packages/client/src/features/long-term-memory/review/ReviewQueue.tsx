@@ -1986,12 +1986,18 @@ export default function ReviewQueue({
                     {localizedLabel(importance, localizeUi, labelKeys.importance)}
                   </Chip>
                 ) : null}
-                <Chip>
-                  {localizeUi("ui.longTermMemory.reviewqueue.confidenceChip", {
-                    risk: localizedLabel(row.mutation.risk, localizeUi, labelKeys.risk),
-                    percent: Math.round(row.mutation.confidence * 100),
-                  })}
-                </Chip>
+                {row.mutation.risk !== "low" ? (
+                  <Chip
+                    data-ltm-review-risk={row.mutation.risk}
+                    title={localizeUi("ui.longTermMemory.reviewqueue.confidenceTitle", {
+                      percent: Math.round(row.mutation.confidence * 100),
+                    })}
+                  >
+                    {localizeUi("ui.longTermMemory.reviewqueue.riskChip", {
+                      risk: localizedLabel(row.mutation.risk, localizeUi, labelKeys.risk),
+                    })}
+                  </Chip>
+                ) : null}
                 {riskReasons.map((reason) => (
                   <Chip key={reason} data-ltm-review-risk-reason={reason}>
                     {localizeUi(
