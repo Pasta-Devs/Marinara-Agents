@@ -170,10 +170,6 @@ export const SLP_GROUP_CLASS =
 export const SLP_RAIL_GROUP_CLASS =
   "rounded-2xl bg-[var(--slurp-surface-raised)] p-1 shadow-[var(--slurp-shadow-raised),var(--slurp-highlight)]";
 
-/** A search field on a fan page: a raised pill with room for a leading 16 px icon at `start-4`. */
-export const SLP_SEARCH_FIELD_CLASS =
-  "h-11 w-full rounded-full bg-[var(--slurp-surface-raised)] ps-11 pe-4 text-base shadow-[var(--slurp-shadow-raised),var(--slurp-highlight)] outline-none placeholder:text-[var(--slurp-muted)] focus-visible:ring-2 focus-visible:ring-[var(--slurp-focus)] sm:text-sm";
-
 export const labelClass = `${SLP_TYPE.meta} text-[var(--marinara-chat-chrome-panel-muted)]`;
 
 export function SlpLogo({ className, src = SLP_LOGO_SRC }: { className?: string; src?: string }) {

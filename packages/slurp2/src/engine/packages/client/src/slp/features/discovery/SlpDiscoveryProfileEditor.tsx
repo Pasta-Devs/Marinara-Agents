@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { Check, Plus, Search, X } from "lucide-react";
+import { Check, Plus, X } from "lucide-react";
 import { useTranslation as useUiTranslation } from "react-i18next";
 import type { SlurpDiscoveryGender } from "../../base/state/slp-state-types";
 import { useSlurpSettings } from "../settings/slp-settings-contract";
@@ -12,6 +12,7 @@ import {
   SLURP_DISCOVERY_TAG_MAX_LENGTH,
 } from "./slp-discovery";
 import { cn } from "../../../lib/utils";
+import { SearchInput } from "../../../components/ui/SearchInput";
 import { Select } from "../../../components/ui/Select";
 
 export function SlurpDiscoveryProfileEditor({
@@ -113,17 +114,13 @@ export function SlurpDiscoveryProfileEditor({
             ))}
           </div>
         )}
-        <label className="flex h-10 items-center gap-2 rounded-lg border border-[var(--noodle-divider)] bg-[var(--background)] px-3 focus-within:border-[var(--noodle-accent)]">
-          <Search size={15} className="text-[var(--muted-foreground)]" aria-hidden="true" />
-          <span className="sr-only">{localizeUi("ui.slurp.discover.searchTags", { defaultValue: "Search tags" })}</span>
-          <input
-            value={search}
-            onChange={(event) => setSearch(event.target.value)}
-            disabled={disabled}
-            placeholder={localizeUi("ui.slurp.discover.searchTags", { defaultValue: "Search tags" })}
-            className="min-w-0 flex-1 bg-transparent text-sm outline-none"
-          />
-        </label>
+        <SearchInput
+          value={search}
+          onChange={setSearch}
+          disabled={disabled}
+          label={localizeUi("ui.slurp.discover.searchTags", { defaultValue: "Search tags" })}
+          placeholder={localizeUi("ui.slurp.discover.searchTags", { defaultValue: "Search tags" })}
+        />
         <div className="max-h-52 space-y-3 overflow-y-auto pr-1">
           {groups.map((group) => (
             <fieldset key={group.id}>

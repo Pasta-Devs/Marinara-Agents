@@ -156,7 +156,8 @@ assert.doesNotMatch(toolbar, /<details|<select|type="checkbox"/u, "no raw popove
 // Search: Creators first, then posts, one empty state only when both are empty; one clear button.
 assert.ok(discover.indexOf("slurp-search-creators") < discover.indexOf("slurp-search-posts"));
 assert.match(discover, /creators\.length === 0 && searchResults\.length === 0 \?/u);
-assert.match(discover, /\[&::-webkit-search-cancel-button\]:hidden/u);
+// The Engine's search field hides the browser's cancel glyph and draws the one clear button.
+assert.match(discover, /<SearchInput\s+inputRef=\{discoveryInputRef\}/u);
 // Honest states.
 assert.match(discover, /<SlpSkeleton\s+shape="creators"/u);
 assert.match(discover, /<SlpErrorState/u);

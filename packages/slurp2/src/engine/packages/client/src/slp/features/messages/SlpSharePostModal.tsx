@@ -1,8 +1,9 @@
 import { useMemo, useState } from "react";
-import { MessageSquarePlus, Search } from "lucide-react";
+import { MessageSquarePlus } from "lucide-react";
 import { useTranslation as useUiTranslation } from "react-i18next";
 import { toast } from "sonner";
 import { Modal } from "../../../components/ui/Modal";
+import { SearchInput } from "../../../components/ui/SearchInput";
 import { SlurpMediaImg } from "../../base/chrome/SlpChrome";
 import { errorMessage } from "../../modules/settings/slp-backstage-format";
 import { useSlurpComposeTargets, useSlurpThreads } from "./slp-messages-hooks";
@@ -83,16 +84,12 @@ export function SlpSharePostModal({
       title={localizeUi("ui.slurp.post.sendInChat", { defaultValue: "Send in a chat" })}
     >
       <div className="space-y-3 p-4">
-        <label className="flex min-h-10 items-center gap-2 rounded-lg bg-[var(--slurp-surface)] px-3 ring-1 ring-inset ring-[var(--noodle-divider)]">
-          <Search size={14} aria-hidden="true" />
-          <input
-            value={search}
-            onChange={(event) => setSearch(event.target.value)}
-            placeholder={localizeUi("ui.slurp.post.shareSearch", { defaultValue: "Search chats" })}
-            aria-label={localizeUi("ui.slurp.post.shareSearch", { defaultValue: "Search chats" })}
-            className="h-9 w-full bg-transparent text-sm outline-none"
-          />
-        </label>
+        <SearchInput
+          value={search}
+          onChange={setSearch}
+          label={localizeUi("ui.slurp.post.shareSearch", { defaultValue: "Search chats" })}
+          placeholder={localizeUi("ui.slurp.post.shareSearch", { defaultValue: "Search chats" })}
+        />
         <button
           type="button"
           aria-pressed={newChat}

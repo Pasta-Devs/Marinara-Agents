@@ -1,7 +1,7 @@
-import { useId, useState } from "react";
-import { Search } from "lucide-react";
+import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { cn } from "../../../lib/utils";
+import { SearchInput } from "../../../components/ui/SearchInput";
 import { Avatar, SLP_TYPE } from "../../base/chrome/SlpChrome";
 
 import { SLP_CREATOR_CHIPS_SEARCH_FROM, slpCreatorChipList, type SlpChipCreator } from "./slp-creator-chips";
@@ -23,28 +23,17 @@ export function SlpCreatorChips({
 }) {
   const { t } = useTranslation();
   const [query, setQuery] = useState("");
-  const searchId = useId();
   const searchable = creators.length > SLP_CREATOR_CHIPS_SEARCH_FROM;
   const shown = searchable ? slpCreatorChipList(creators, picked, query) : creators;
   return (
     <div className="space-y-2">
       {searchable && (
-        <label htmlFor={searchId} className="relative block">
-          <span className="sr-only">{t("ui.slurp.stir.findCreator")}</span>
-          <Search
-            size={16}
-            aria-hidden="true"
-            className="pointer-events-none absolute start-3 top-1/2 -translate-y-1/2 text-[var(--slurp-muted)]"
-          />
-          <input
-            id={searchId}
-            type="search"
-            value={query}
-            onChange={(event) => setQuery(event.target.value)}
-            placeholder={t("ui.slurp.stir.findCreator")}
-            className="min-h-11 w-full rounded-xl bg-[var(--slurp-canvas)] pe-3 ps-9 text-base ring-1 ring-inset ring-[var(--slurp-outline)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--slurp-focus)] sm:text-sm"
-          />
-        </label>
+        <SearchInput
+          value={query}
+          onChange={setQuery}
+          label={t("ui.slurp.stir.findCreator")}
+          placeholder={t("ui.slurp.stir.findCreator")}
+        />
       )}
       <div className="flex flex-wrap gap-1.5" role="group" aria-label={label}>
         {shown.map((creator) => {

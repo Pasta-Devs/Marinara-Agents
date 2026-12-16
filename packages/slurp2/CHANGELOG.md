@@ -1,5 +1,9 @@
 # Slurp release notes
 
+## 0.4.45 — 2026-12-16
+
+- Changed: the Love, Work, Drama, Life and World tabs above Stir's deck, the section list beside Creator settings and Slurp's search fields are now the ones Marinara Engine hands to packages, so they look and work like the Engine's own. The arrow keys, Home and End move between those tabs and sections. A search field shows a clear button once you type, and in a dialog Escape empties the field before it closes the dialog. Searching a conversation still closes on Escape, and Find a setting still opens with Ctrl K and walks its results with the arrow keys. The tabs on a Creator's profile stay as they were.
+
 ## 0.4.44 — 2026-12-16
 
 - Changed: the rest of the interface text that was written in English inside the code now has locale keys, so it can be translated. That covers a conversation's overview panel (its sections, figure names, values, hints and status lines, while the edit fields keep saving under the same names), the field names in the Creator workshop's proposals, and the errors shown when a backup or restore fails, a wardrobe file does not load, a post image cannot be edited, a sign-up stops, a Ties action fails or an audience configuration has the wrong version. A few errors and the "Not enough coins" message used the Engine's translations instead of Slurp's and now use Slurp's. English text stays the same, except that the overview shows the coins spent as the amount and the coin glyph, like the rest of Slurp, and "1 strike" now reads right for one. The start screen is unchanged.

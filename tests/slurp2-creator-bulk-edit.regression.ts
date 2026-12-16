@@ -55,7 +55,8 @@ assert.equal(
 // Tags page: no browser prompts, and the filter label is positioned so Firefox does not scroll on focus.
 assert.match(discoveryPanel, /<SlurpTagsSettings/u);
 assert.doesNotMatch(tagsPage, /window\.(prompt|confirm)\(/u);
-assert.match(tagsPage, /<label className="relative flex/u);
+// The filter is the Engine's search field; positioned, it keeps its hidden label inside it.
+assert.match(tagsPage, /<SearchInput\s[^>]*className="relative"/u);
 
 // Creators tab: select mode plus the bulk panel for many Creators at once. Each control is checked
 // in the panel that renders it, so a control on another tab cannot satisfy the check.
