@@ -277,7 +277,15 @@ async function main() {
                   risk: "low",
                   confidence: 0.9,
                   summary: title,
-                  evidence: ["source_note:source_mobile_review"],
+                  // A chat import's evidence: the source note plus the importer's internal tags, whose chat name
+                  // has a space ("chat_name:New Branch"). Review shows none of the tags.
+                  evidence: [
+                    "source_note:source_mobile_review",
+                    "chat:chat-a",
+                    "chat_name:New Branch",
+                    "message_entry:message-1",
+                    "message_range:1-4",
+                  ],
                   note: {
                     id: `world_${mutationId.slice(-3)}`,
                     title,
@@ -11584,6 +11592,21 @@ async function main() {
       assert.equal(await firstMutation.locator("[data-ltm-review-risk]").count(), 0);
       assert.doesNotMatch(await firstMutation.innerText(), /confidence/iu);
       assert.equal(await firstMutation.getByRole("button", { name: /^Discard suggestion /u }).innerText(), "Discard");
+      assert.equal(await firstMutation.locator("[data-ltm-review-disclosure]").getAttribute("aria-expanded"), "false");
+      // The card's chat-import tags are not evidence a reader can use: the quote above shows none (the chat name
+      // has a space), the disclosure counts only the source line, and the expanded Evidence list names the source
+      // once.
+      assert.doesNotMatch(await firstMutation.innerText(), /chat_name|message_entry|message_range|chat:/u);
+      assert.match(await firstMutation.locator("[data-ltm-review-disclosure]").innerText(), /\(1 evidence/u);
+      await firstMutation.locator("[data-ltm-review-disclosure]").click();
+      const firstEvidenceList = firstMutation.locator("[data-ltm-review-evidence] blockquote");
+      assert.equal(await firstEvidenceList.count(), 1);
+      assert.match(await firstEvidenceList.innerText(), /^Source: /u);
+      assert.doesNotMatch(
+        await firstMutation.locator("[data-ltm-review-evidence]").innerText(),
+        /chat_name|message_entry|message_range|chat:|New Branch/u,
+      );
+      await firstMutation.locator("[data-ltm-review-disclosure]").click();
       assert.equal(await firstMutation.locator("[data-ltm-review-disclosure]").getAttribute("aria-expanded"), "false");
       // An accept keeps the queue on screen while its memory context reloads, and every action waits for the
       // reloaded context (#1584).

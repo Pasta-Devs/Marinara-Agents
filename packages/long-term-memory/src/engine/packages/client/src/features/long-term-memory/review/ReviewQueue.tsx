@@ -71,6 +71,7 @@ import {
   writePersistedReviewState,
 } from "./review-state";
 import type { ReviewRow } from "./review-state";
+import { visibleEvidence } from "./evidence-tags";
 import { MutationEditor, importanceOptions } from "./MutationEditor";
 import { AmbiguousLinkChoice, ConflictValue, ReviewProgress, SelectionCheckbox } from "./ReviewControls";
 import { ExtractionDetails, hasExtractionDetails } from "./ExtractionDetails";
@@ -1859,9 +1860,11 @@ export default function ReviewQueue({
       whereText,
       localizeUi("ui.longTermMemory.reviewqueue.metaFromSource", { source: sourceTitle }),
     ].filter(Boolean);
-    // ponytail: evidence is `source_note:<id>` plus whatever the extractor kept; the first entry that reads as
-    // prose (has a space, is not a source reference) is shown as the quote, else the card says where it is from.
-    const evidenceQuote = row.mutation.evidence
+    // ponytail: evidence is `source_note:<id>` plus whatever the extractor kept, and imports add internal tags
+    // (`chat_name:...`); those are never shown. The first remaining entry that reads as prose (has a space, is not
+    // a source reference) is the quote, else the card says where it is from.
+    const shownEvidence = visibleEvidence(row.mutation.evidence);
+    const evidenceQuote = shownEvidence
       .map((value) => value.trim())
       .find((value) => !value.startsWith("source_note:") && /\s/u.test(value));
     const previewChange = previewChanges[0];
@@ -2078,10 +2081,10 @@ export default function ReviewQueue({
                       selectLtmPluralForm(locale, previewChanges.length) === "one"
                         ? "ui.longTermMemory.reviewqueue.evidenceAndPreviewChangesOne"
                         : "ui.longTermMemory.reviewqueue.evidenceAndPreviewChangesOther",
-                      { evidence: row.mutation.evidence.length, count: previewChanges.length },
+                      { evidence: shownEvidence.length, count: previewChanges.length },
                     )
                   : localizeUi("ui.longTermMemory.reviewqueue.evidenceAndPreviewSummary", {
-                      evidence: row.mutation.evidence.length,
+                      evidence: shownEvidence.length,
                     })}
               </Button>
             </div>
@@ -2173,7 +2176,7 @@ export default function ReviewQueue({
               <div className="mt-2 space-y-2">
                 <div data-ltm-review-evidence className="space-y-1">
                   <span className="font-medium">{localizeUi("ui.longTermMemory.reviewqueue.evidence_3ef3540")}</span>
-                  {row.mutation.evidence.map((evidence, index) => (
+                  {shownEvidence.map((evidence, index) => (
                     <blockquote
                       key={`${evidence}-${index}`}
                       className="break-words border-l border-[var(--border)] py-0.5 pl-3 leading-5 text-[var(--foreground)]"
