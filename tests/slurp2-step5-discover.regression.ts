@@ -131,7 +131,7 @@ assert.doesNotMatch(hub, /discoverLayout|slurp2\.discover\.layout/u);
 assert.doesNotMatch(toolbar, /SlpSegment|LayoutGrid/u);
 assert.doesNotMatch(discover, /Find your next|ui\.slurp\.discover\.title/u, "the marketing hero is gone");
 // Featured carousel (snap + dots) and the 2-column grid.
-assert.match(discover, /aria-roledescription="carousel"/u);
+assert.match(discover, /aria-roledescription=\{localizeUi\("ui\.slurp\.discover\.carousel"/u);
 assert.match(discover, /snap-x snap-mandatory/u);
 assert.match(discover, /grid grid-cols-2/u);
 assert.match(card, /layout === "featured"/u);

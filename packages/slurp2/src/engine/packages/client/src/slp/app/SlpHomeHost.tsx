@@ -357,7 +357,10 @@ export function SlurpHome({ navigation, onNavigate: navigateRaw, onLeave }: Slur
         {postCardController.imageLightbox && (
           <ChatImageLightbox
             image={postCardController.imageLightbox}
-            alt={postCardController.imageLightbox.prompt || "Slurp image"}
+            alt={
+              postCardController.imageLightbox.prompt ||
+              localizeUi("ui.slurp.home.imageAlt", { defaultValue: "Slurp image" })
+            }
             pinEnabled={false}
             onClose={() => postCardController.setImageLightbox(null)}
           />

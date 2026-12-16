@@ -1,5 +1,9 @@
 # Slurp release notes
 
+## 0.4.42 — 2026-12-16
+
+- Changed: interface text that was written in English inside the code now has locale keys, so it can be translated. That covers Story Packs, the All data view of a post's Deep details, a message's Deep details, the thread's connection switcher and follow-up times, the Creator workshop, the prompt recipe names and descriptions, picture and photo tools in messages, and a few errors, labels and screen-reader names elsewhere. English text stays the same, except that a few counts now read right for one, such as "1 arc" and "1 field change selected". The Summary, Flowchart and Canvas views of Deep details, the conversation overview and some error messages are still English only.
+
 ## 0.4.41 — 2026-12-16
 
 - Changed: most dropdowns in Backstage, Creator settings and the Creator profile form are now the ones Marinara Engine hands to packages, so they look and work like the Engine's own: a list on desktop and, outside Creator settings, a sheet on a phone. That includes the profile form's relationship and connection pickers and the section picker in Creator settings on a phone. Dropdowns inside Slurp's own sheets, the ones that pick several items and a few others stay as they were. Your settings stay as they are.

@@ -1,4 +1,5 @@
 import { useState, useRef, type ChangeEvent } from "react";
+import { useTranslation } from "react-i18next";
 import { readSlpPollFromMetadata } from "../../../../../shared/src/slp/slp-polls.js";
 import { readSlpPostImageCrop } from "../../../../../shared/src/slp/slp-post-images.js";
 import { type SlpPollInput } from "../../../../../shared/src/slp/slp-social-generation.schema.js";
@@ -16,6 +17,7 @@ import type {
 } from "./SlpPostTypes";
 
 export function useSlpPostImageEditor(loadPostImage?: (post: SlpPostCardModel) => Promise<File | string>) {
+  const { t } = useTranslation();
   const [update, setUpdate] = useState<SlpPostImageUpdate | null>(null);
   const [cropSource, setCropSource] = useState<SlpPostImageCropSource | null>(null);
   const [loading, setLoading] = useState(false);
@@ -69,7 +71,11 @@ export function useSlpPostImageEditor(loadPostImage?: (post: SlpPostCardModel) =
       })
       .catch((caught) => {
         if (revisionRef.current === revision) {
-          setError(caught instanceof Error ? caught.message : "Could not load this image.");
+          setError(
+            caught instanceof Error
+              ? caught.message
+              : t("ui.slurp.post.imageLoadError", { defaultValue: "Could not load this image." }),
+          );
         }
       })
       .finally(() => {
@@ -81,7 +87,7 @@ export function useSlpPostImageEditor(loadPostImage?: (post: SlpPostCardModel) =
     event.target.value = "";
     if (!file) return;
     if (!file.type.startsWith("image/")) {
-      setError("Choose an image file.");
+      setError(t("ui.noodle.noodlehome.chooseAnImageFile", { defaultValue: "Choose an image file." }));
       return;
     }
     setCropSource({ source: file, crop: null, mode: "replace" });

@@ -262,7 +262,7 @@ export function useSlurpOnboardingWizardModel(props: WizardProps) {
       });
       return true;
     } catch {
-      toast.error("Slurp setup settings could not be saved.");
+      toast.error(t("ui.slurp.wizard.settingsSaveError", { defaultValue: "Slurp setup settings could not be saved." }));
       return false;
     }
   };

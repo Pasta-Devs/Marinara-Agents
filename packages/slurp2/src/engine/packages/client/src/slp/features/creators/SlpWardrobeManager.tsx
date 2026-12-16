@@ -123,7 +123,7 @@ function LookFields({
                 .slice(0, 12),
             })
           }
-          placeholder="casual, bedroom, black"
+          placeholder={t("ui.slurp.wardrobe.tagsPlaceholder", { defaultValue: "casual, bedroom, black" })}
         />
       </label>
       <label className="flex min-h-11 items-center gap-2 self-end text-sm font-semibold">

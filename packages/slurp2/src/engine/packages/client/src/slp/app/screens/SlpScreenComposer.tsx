@@ -225,7 +225,7 @@ export function NoodlerPostComposer({
     event.target.value = "";
     if (!file || composerBusyRef.current) return;
     if (!file.type.startsWith("image/")) {
-      setAttachmentError("Choose an image file.");
+      setAttachmentError(localizeUi("ui.noodle.noodlehome.chooseAnImageFile"));
       return;
     }
     setAttachmentError(null);
@@ -239,12 +239,13 @@ export function NoodlerPostComposer({
     setAttachmentError(null);
     try {
       const parsed = new URL(imageUrl);
-      if (!["http:", "https:"].includes(parsed.protocol)) throw new Error("Use an HTTP or HTTPS image URL.");
+      if (!["http:", "https:"].includes(parsed.protocol))
+        throw new Error(localizeUi("ui.slurp.composer.imageUrlProtocol"));
       setImageUrlDraft("");
       onDraftChange({ image: { source: parsed.toString(), crop: null }, generateImage: false });
       setActiveTool(null);
     } catch (error) {
-      setAttachmentError(errorMessage(error, "Enter a valid image URL."));
+      setAttachmentError(errorMessage(error, localizeUi("ui.slurp.composer.imageUrlInvalid")));
     }
   };
   // What Write / Improve should know besides the text: the title, and the Purpose & Delivery picked
@@ -328,7 +329,7 @@ export function NoodlerPostComposer({
     if (composerBusyRef.current || drafting) return;
     setPostError(null);
     if (pendingImage) {
-      setPostError("Apply or cancel the image crop before posting.");
+      setPostError(localizeUi("ui.slurp.composer.cropPending"));
       return;
     }
     if (story && !image) {
@@ -336,11 +337,11 @@ export function NoodlerPostComposer({
       return;
     }
     if (!body.trim() && !image && !poll) {
-      setPostError("Add a body, image, or poll.");
+      setPostError(localizeUi("ui.slurp.composer.emptyPost"));
       return;
     }
     if (poll && !pollIsValid) {
-      setPostError("Polls need a question and two unique answers.");
+      setPostError(localizeUi("ui.slurp.composer.pollInvalid"));
       return;
     }
     try {

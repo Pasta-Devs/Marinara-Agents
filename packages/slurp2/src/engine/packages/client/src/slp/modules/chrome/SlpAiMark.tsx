@@ -25,7 +25,7 @@ export function SlpUsesAiMark({ className }: { className?: string }) {
       )}
     >
       <SlpSparkleGlyph size={10} aria-hidden="true" />
-      AI
+      {localizeUi("ui.slurp.ai.mark", { defaultValue: "AI" })}
     </span>
   );
 }
