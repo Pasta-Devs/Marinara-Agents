@@ -1,5 +1,9 @@
 # Otome Hearth release notes
 
+## 0.78.1 — 2026-12-16
+
+- Each main chapter's planner is now told to word its questions in Before this chapter so they give away nothing that happens in the chapter, and to ask something no earlier chapter asked. It reads your 12 newest answers from earlier chapters, with their questions, to know what was asked. (#2932)
+
 ## 0.77.0 — 2026-12-16
 
 - Settings → Images has a new Explicit pictures connection, shown under NSFW: Explicit Heat with the Explicit image rating. Pick one and it paints the story CGs and selfies that show nudity or sex, while every other picture stays on the connection it uses now. Until you pick one, Scene art paints them as before. If that connection can't paint one, the picture says so and offers Retry. (#2923)
