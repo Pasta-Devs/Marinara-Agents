@@ -834,12 +834,10 @@ console.log("beholder client contract: stated scope OK");
       )
       ?.body.match(/animation\s*:\s*([\w-]+)/u)?.[1];
 
-  const spinners = [
-    ...clientModules
-      .map((name) => readFileSync(join(srcDir, name), "utf8"))
-      .join("\n")
-      .matchAll(/class="([^"]*\bfa-spinner\b[^"]*)"/gu),
-  ].map((match) => match[1].split(/\s+/u));
+  const sources = clientModules.map((name) => readFileSync(join(srcDir, name), "utf8"));
+  const spinners = [...sources.join("\n").matchAll(/class="([^"]*\bfa-spinner\b[^"]*)"/gu)].map((match) =>
+    match[1].split(/\s+/u),
+  );
   assert.ok(spinners.length >= 3, "the update, Inspector and backfill spinners must all be found");
   assert.ok(glyphs.has(iconGlyph.get("fa-spinner") ?? -1), "fa-spinner must map to a glyph the embedded font has");
   for (const classes of spinners) {
@@ -850,6 +848,45 @@ console.log("beholder client contract: stated scope OK");
       `@keyframes ${turn} must rotate`,
     );
     assert.equal(animation(classes, true), "none", `"${classes.join(" ")}" must hold still with reduced motion on`);
+  }
+
+  // Every icon the markup asks for (#2908), wherever it sits. Icons with no glyph in the
+  // subset drew nothing, among them the Doctor's check marks and the Capture button's.
+  // The build menu and the first-open note sit on the page body, outside the panel, so
+  // the font rules missed their icons. Each container the font rule names needs a glyph
+  // rule for every icon, and every element Beholder puts on the body with an icon in it
+  // must be one of those containers.
+  const icons = new Set(
+    sources
+      .join("\n")
+      .match(/(?<![\w-])fa-[a-z0-9]+(?:-[a-z0-9]+)*/gu)
+      ?.filter((name) => name !== "fa-solid" && name !== "fa-spin"),
+  );
+  assert.ok(icons.has("fa-xmark") && icons.has("fa-play"), "the icon scan must find the markup's icons");
+  const scopes = rules
+    .filter((rule) => /font-family:bh-fa!important/u.test(rule.body))
+    .flatMap((rule) => rule.selectors.map((selector) => selector.match(/^(\.[\w-]+) \[class\*='fa-'\]$/u)?.[1] ?? []));
+  const outside = new Set<string>();
+  for (const text of sources) {
+    for (const [, element] of text.matchAll(/document\.body\.appendChild\((\w+)\)/gu)) {
+      const root = text.match(new RegExp(`\\b${element}\\.className = "([\\w-]+)"`, "u"))?.[1];
+      assert.ok(root, `${element} goes on the page body, so it needs a class to scope its icons to`);
+      const markup = text.match(new RegExp(`\\b${element}\\.innerHTML = \`([^\`]*)\``, "u"))?.[1] ?? "";
+      if (/(?<![\w-])fa-/u.test(markup)) outside.add(`.${root}`);
+    }
+  }
+  assert.ok(outside.has(".beholder-bf-menu"), "the build menu sits on the page body and has icons");
+  for (const scope of [".beholder-panel", ...outside]) {
+    assert.ok(scopes.includes(scope), `the icon font must apply inside ${scope}`);
+  }
+  for (const icon of icons) {
+    for (const scope of scopes) {
+      const code = rules
+        .find((rule) => rule.media === "" && rule.selectors.includes(`${scope} .${icon}::before`))
+        ?.body.match(/content:"\\([0-9a-f]+)"/u)?.[1];
+      assert.ok(code, `${icon} has no glyph rule inside ${scope}`);
+      assert.ok(glyphs.has(Number.parseInt(code, 16)), `${icon} maps to U+${code}, which the embedded font lacks`);
+    }
   }
 }
 

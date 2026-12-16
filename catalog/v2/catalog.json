@@ -226,7 +226,7 @@
         "schemaVersion": 1,
         "id": "beholder",
         "name": "Beholder",
-        "version": "1.3.16",
+        "version": "1.3.17",
         "description": "Keeps track of what each character is wearing and holding, plus any injuries, so the story stays consistent. You can check it on a paper doll from the roleplay toolbar. Works with big online models, or with the free Beholder model that runs privately on your computer. Add the Agent in Chat Settings → Agents → Tracker Agents for Roleplay mode.",
         "engine": {
           "min": "2.4.4",
@@ -253,8 +253,8 @@
           },
           {
             "path": "client.js",
-            "sha256": "4e1f4c57c47b04b4632dcd3f604dd9dfd3b5ed70d5394f87af155dc2e4a97f9e",
-            "bytes": 439518
+            "sha256": "e6a82f494b20e1b028c27b92c2dd4252addd522391d5ee67468c46e6f41fe1ed",
+            "bytes": 445575
           }
         ],
         "permissions": [
@@ -269,9 +269,9 @@
       "category": "tracker",
       "iconUrl": "https://raw.githubusercontent.com/Pasta-Devs/Marinara-Agents/main/artwork/agent-covers/beholder.png",
       "artifact": {
-        "url": "https://raw.githubusercontent.com/Pasta-Devs/Marinara-Agents/main/artifacts/beholder-1.3.16.zip",
-        "sha256": "b04774fb97ef240af60a355d7140bf250873762c836859e66062541fe6d07f5f",
-        "bytes": 451095
+        "url": "https://raw.githubusercontent.com/Pasta-Devs/Marinara-Agents/main/artifacts/beholder-1.3.17.zip",
+        "sha256": "23dea2aff51b4fc8978ed09915aded5e1200c536bf92af87822f3d7e6f75177d",
+        "bytes": 457152
       },
       "documentationUrl": "https://github.com/Pasta-Devs/Marinara-Engine/blob/staging/docs/agents/built-in-agents.md#beholder"
     },
