@@ -35,7 +35,10 @@ const STATUS_DOT: Record<SlpStepStatus, string> = {
 export function StepStatus({ status }: { status: SlpStepStatus }) {
   const { t } = useTranslation();
   if (status === "done") return null;
-  const [key, defaultValue] = STATUS_LABEL[status];
+  // A status looked up from a stored value outside the known set (an unknown rewrite status) shows nothing.
+  const entry = STATUS_LABEL[status];
+  if (!entry) return null;
+  const [key, defaultValue] = entry;
   return (
     <span className="inline-flex shrink-0 items-center gap-1.5 text-xs font-semibold">
       <span className={`size-2 rounded-full ${STATUS_DOT[status]}`} aria-hidden="true" />

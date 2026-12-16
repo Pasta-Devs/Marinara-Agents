@@ -8,6 +8,10 @@ import {
   trackSlurpImageAttempt,
 } from "../packages/slurp2/src/engine/packages/server/src/slp/features/media/slp-image-run";
 import { buildSlpDeepDetailsFlow } from "../packages/slurp2/src/engine/packages/client/src/slp/modules/post/slp-deep-details-flow";
+import {
+  slpImageRunAppearance,
+  slpImageRunTrigger,
+} from "../packages/slurp2/src/engine/packages/client/src/slp/modules/post/slp-image-run-labels";
 import { slurp2Source } from "./slurp2-source";
 
 const variation = slurpPostVariation("deep-creator", 3);
@@ -211,6 +215,24 @@ async function imageRunRegression() {
   assert.ok(graph.edges.some((edge) => edge.from === "source-creator" && edge.to === "strategy"));
   assert.ok(graph.edges.some((edge) => edge.from === "source-prompts" && edge.to === "template"));
   assert.equal(buildSlpDeepDetailsFlow({ ...response, details: null }, null), null);
+
+  // Runs are stored JSON read back unchecked: a trigger or appearance source outside the known set shows as
+  // recorded in the run list and the flowchart instead of throwing.
+  const t = (key: string, options?: Record<string, unknown>) => String(options?.defaultValue ?? key);
+  assert.equal(slpImageRunTrigger(t, run), "Automatic redraw");
+  assert.equal(slpImageRunAppearance(t, run), "No appearance");
+  const odd = {
+    ...run,
+    trigger: "sketch",
+    appearance: { ...run.appearance, source: "wardrobe" },
+  } as unknown as typeof run;
+  assert.equal(slpImageRunTrigger(t, odd), "sketch");
+  assert.equal(slpImageRunAppearance(t, odd), "wardrobe");
+  const oddGraph = buildSlpDeepDetailsFlow({ ...response, details: { ...record, imageRuns: [odd] } }, odd)!;
+  assert.equal(
+    oddGraph.nodes.find((entry) => entry.id === "appearance")?.outputs.find((row) => row.label === "Source")?.value,
+    "wardrobe",
+  );
 
   // Without a recorded run the picture half still explains itself.
   const reused = buildSlpDeepDetailsFlow(

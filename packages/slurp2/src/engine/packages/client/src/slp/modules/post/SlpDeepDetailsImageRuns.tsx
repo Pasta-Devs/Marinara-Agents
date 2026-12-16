@@ -1,24 +1,9 @@
 import { useTranslation } from "react-i18next";
 import type { SlpDeepDetailsImageRun } from "../../../../../shared/src/slp/slp-deep-details.js";
 import { Block, CopyButton, formatTime, Rows, Section, type SlpStepStatus } from "./SlpDeepDetailsParts";
+import { slpImageRunAppearance, slpImageRunTrigger } from "./slp-image-run-labels";
 
 type Localize = (key: string, options?: Record<string, unknown>) => string;
-type Label = readonly [key: string, english: string];
-
-const TRIGGER_LABEL: Record<SlpDeepDetailsImageRun["trigger"], Label> = {
-  generation: ["ui.slurp.deepDetails.imageRun.triggerLabel.generation", "Drawn with the post"],
-  review: ["ui.slurp.deepDetails.imageRun.triggerLabel.review", "Prepared for prompt review"],
-  reviewed: ["ui.slurp.deepDetails.imageRun.triggerLabel.reviewed", "Drawn from the reviewed prompt"],
-  retry: ["ui.slurp.deepDetails.imageRun.triggerLabel.retry", "Automatic redraw"],
-  reserve: ["ui.slurp.deepDetails.imageRun.triggerLabel.reserve", "Drawn for the post reserve"],
-};
-
-const APPEARANCE_LABEL: Record<SlpDeepDetailsImageRun["appearance"]["source"], Label> = {
-  stage: ["ui.slurp.deepDetails.imageRun.appearance.stage", "Creator stage appearance"],
-  "source-card": ["ui.slurp.deepDetails.imageRun.appearance.sourceCard", "Linked card appearance"],
-  reference: ["ui.slurp.deepDetails.imageRun.appearance.reference", "Reference appearance block"],
-  none: ["ui.slurp.deepDetails.imageRun.appearance.none", "No appearance"],
-};
 
 const REWRITE_STATUS: Record<SlpDeepDetailsImageRun["rewrite"]["status"], SlpStepStatus> = {
   skipped: "skipped",
@@ -103,7 +88,7 @@ export function SlpDeepDetailsImageRuns({
                 total: runs.length,
               })}
             </span>
-            <span>{label(...TRIGGER_LABEL[run.trigger])}</span>
+            <span>{slpImageRunTrigger(t, run)}</span>
             <span className="tabular-nums text-[var(--muted-foreground)]">{formatTime(run.startedAt)}</span>
             <span
               className={`font-bold ${run.result.status === "failed" ? "text-[var(--destructive)]" : "text-[var(--slurp-success)]"}`}
@@ -193,11 +178,7 @@ function ImageRunSteps({
         step={firstStep + 1}
         status={run.appearance.source === "none" ? "skipped" : "done"}
       >
-        <Rows
-          rows={[
-            [label("ui.slurp.deepDetails.row.source", "Source"), label(...APPEARANCE_LABEL[run.appearance.source])],
-          ]}
-        />
+        <Rows rows={[[label("ui.slurp.deepDetails.row.source", "Source"), slpImageRunAppearance(t, run)]]} />
         {run.appearance.text && (
           <Block
             label={label("ui.slurp.deepDetails.block.appearanceText", "Appearance text")}

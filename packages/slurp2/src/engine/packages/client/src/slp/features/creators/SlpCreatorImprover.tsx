@@ -484,7 +484,7 @@ export function SlurpCreatorImprover({
                           · {proposalLabel(proposal)}
                         </span>
                         <span className="rounded-full bg-[var(--slurp-surface-raised)] px-2 py-1 text-[0.68rem] font-bold text-[var(--slurp-muted)]">
-                          {label(PROPOSAL_STATUS[proposal.status])}
+                          {PROPOSAL_STATUS[proposal.status] ? label(PROPOSAL_STATUS[proposal.status]) : proposal.status}
                         </span>
                       </span>
                       {proposal.error ? (
