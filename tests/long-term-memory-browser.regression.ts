@@ -12613,17 +12613,21 @@ async function main() {
       await linkEditor.waitFor();
       assert.match(await linkCard.innerText(), /Edit before adding/u);
       const relationSelect = linkEditor.getByRole("combobox", { name: "Relationship" });
-      assert.equal(await relationSelect.getAttribute("data-value"), "caused_by");
-      await relationSelect.click();
-      await page.locator("[data-chat-floating-panel]").getByText("Triggered by", { exact: true }).click();
+      // The test host has no Engine Select, so the package's fallback native select stands in for it.
+      assert.equal(await relationSelect.inputValue(), "caused_by");
+      await relationSelect.selectOption("triggered_by");
       await page.waitForFunction(
         (id) =>
-          document
-            .querySelector(`[data-ltm-review-mutation="${id}"] [data-ltm-review-link-editor] [role="combobox"]`)
-            ?.getAttribute("data-value") === "triggered_by",
+          document.querySelector<HTMLSelectElement>(
+            `[data-ltm-review-mutation="${id}"] [data-ltm-review-link-editor] select`,
+          )?.value === "triggered_by",
         linkCardMutation.id,
       );
       // soup/review-clarity: a proposed memory's keywords and links are editable; the source link stays fixed.
+      // The workbench shows one draft at a time, so pick the second draft from the list first.
+      await showWorkspacePane("navigator");
+      await page.locator(`[data-ltm-review-draft-select="${listEditDraftId}"]`).click();
+      await showWorkspacePane("workbench");
       const listEditCard = page.locator(`[data-ltm-review-mutation="${listEditMutationId}"]`);
       await listEditCard.locator("[data-ltm-review-mutation-toggle]").click();
       await listEditCard.locator("[data-ltm-review-edit]").click();
