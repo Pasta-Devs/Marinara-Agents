@@ -1,4 +1,4 @@
-import { createHash, randomUUID } from "node:crypto";
+import { createHash } from "node:crypto";
 
 const sourceKinds = new Set(["chapter", "character-story", "story-event", "chat"]);
 const overviewHeading = "# Canon to date\n";
@@ -429,7 +429,7 @@ export function createForgeStoryMemory({
             (_reader, index) => !(Number.isFinite(contexts[index]?.maxContext) && contexts[index].maxContext > 0),
           );
     const budget = maxContext == null ? null : Math.floor(maxContext * 0.1);
-    const operationId = randomUUID();
+    const operationId = globalThis.crypto.randomUUID();
     Object.assign(frame, { budget, maxContext, operationId });
     const setStatus = async (value) => {
       if (!target)

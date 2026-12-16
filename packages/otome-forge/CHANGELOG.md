@@ -1,5 +1,9 @@
 # Otome Hearth release notes
 
+## 0.76.7 — 2026-12-16
+
+- Nothing changes in play. Story memory now makes its ids with the web's standard function instead of Node's own, a step toward running without Node. (#2861)
+
 ## 0.76.6 — 2026-12-15
 
 - Nothing changes in play. Otome Hearth's server now makes its random ids and picks with the web's standard random numbers instead of Node's own, a step toward running without Node. (#2854)
