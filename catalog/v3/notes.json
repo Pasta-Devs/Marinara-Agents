@@ -968,6 +968,12 @@
     "quartermaster": {
       "versions": [
         {
+          "version": "0.1.37",
+          "date": "2026-12-16",
+          "notes": "- On Marinara 2.5.3 and later, Quartermaster's dropdowns and checkboxes are Marinara's own. A\n  dropdown opens Marinara's picker, which is a sheet on a phone.\n- On Marinara 2.5.1 and later, Delete, removing an outfit portrait, Import… and Restore Inventory\n  ask in Marinara's confirm dialog.\n- Older versions of Marinara keep the browser's controls.",
+          "highlight": false
+        },
+        {
           "version": "0.1.36",
           "date": "2026-12-15",
           "notes": "- No changes you'll notice: the server makes ids with the web-standard crypto API instead of\n  Node's, and two code comments were corrected.",
@@ -1079,12 +1085,6 @@
           "version": "0.1.18",
           "date": "2026-09-19",
           "notes": "- Fixed the Settings avatar-swap toggle showing a stale value from the previous chat after a\n  failed reload.\n- Fixed a failed image delete permanently hiding an item's picture instead of just the delete.\n- Fixed the Build Wardrobe and Generate Image modals letting a stale, still-running generation\n  overwrite what a later session in the same modal was showing.\n- Fixed the tracker panel briefly reappearing over the toolbar button in a rare mount-reuse case.\n- Corrected the README's stated minimum Engine version to 2.4.6, matching the manifest.",
-          "highlight": false
-        },
-        {
-          "version": "0.1.17",
-          "date": "2026-09-18",
-          "notes": "- Raised the minimum required Engine version to 2.4.6, matching what this has actually been\n  tested against recently.",
           "highlight": false
         }
       ]

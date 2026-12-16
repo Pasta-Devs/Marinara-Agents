@@ -106,7 +106,7 @@ function qmBuildPendingEntry(entry) {
   showBox.addEventListener("change", () => qmPendingShowChoices.set(entry.id, showBox.checked));
   const showText = document.createElement("span");
   showText.textContent = "Show (unhide) this item";
-  showLabel.append(showBox, showText);
+  showLabel.append(QM.hostControl(showBox), showText);
 
   const settle = async (decision, extra = {}) => {
     for (const button of buttons) button.disabled = true;

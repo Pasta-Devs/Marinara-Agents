@@ -288,6 +288,13 @@ overwrite an already-released version's artifact file if you forget to bump `VER
 
 ## Changelog
 
+### 0.1.37
+- On Marinara 2.5.3 and later, Quartermaster's dropdowns and checkboxes are Marinara's own. A
+  dropdown opens Marinara's picker, which is a sheet on a phone.
+- On Marinara 2.5.1 and later, Delete, removing an outfit portrait, Import… and Restore Inventory
+  ask in Marinara's confirm dialog.
+- Older versions of Marinara keep the browser's controls.
+
 ### 0.1.36
 - The server makes ids with the web-standard crypto API instead of Node's, and two code
   comments were corrected. Nothing changes in use.

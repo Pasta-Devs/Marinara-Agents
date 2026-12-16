@@ -7,7 +7,7 @@ const maintainedSourceFiles = [
   "packages/**/src/**/*.{js,mjs,ts,tsx}",
   "sources/*-overlay/**/*.{mjs,ts,tsx}",
   "sources/forge-kit/**/*.mjs",
-  "sources/helper-kit/**/*.ts",
+  "sources/helper-kit/**/*.{js,ts}",
   "sources/social-kit/**/*.ts",
   "scripts/**/*.{js,mjs}",
   "tests/**/*.{js,mjs,ts,tsx}",
@@ -22,6 +22,8 @@ const clientFiles = [
   "sources/host-client-overlay/**",
   // scripts/build-{beholder,pixelforge,quartermaster}-package.mjs concatenate these into client.js.
   "packages/{beholder,pixelforge,quartermaster}/src/**",
+  // scripts/build-quartermaster-package.mjs puts this first in client.js.
+  "sources/helper-kit/host-controls.js",
   // scripts/build-procedural-music-package.mjs concatenates these into client.js.
   "packages/procedural-music/src/**",
   // Gacha Forge's bundle-patches.json pastes these into its client.js; Otome Hearth's client imports the kit one too.
@@ -212,6 +214,11 @@ export default tseslint.config(
     },
   },
   {
+    // A concatenating builder puts this file before its package's modules, which call the functions it declares.
+    files: ["sources/helper-kit/host-controls.js"],
+    languageOptions: { sourceType: "script" },
+  },
+  {
     // Quartermaster's client modules are concatenated into one IIFE by
     // scripts/build-quartermaster-package.mjs, so they share a scope that
     // per-file linting cannot see. QM is defined in 00-api.js; the
@@ -249,6 +256,11 @@ export default tseslint.config(
         // 13-pending.js's review card, also used by 10-dock.js's Pending
         // Item Changes section.
         qmBuildPendingEntry: "readonly",
+        // 05-state.js, also used by 10-dock.js's closers.
+        qmInEngineLayer: "readonly",
+        // sources/helper-kit/host-controls.js, which the builder puts first.
+        mountHostControl: "readonly",
+        hostConfirm: "readonly",
       },
     },
   },

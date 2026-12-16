@@ -83,6 +83,18 @@ const QM_DOCK_STYLE = `
 .qm-overflow-wrap{ position:relative; display:inline-flex; }
 .qm-overflow-menu{ display:none; }
 .qm-overflow-wrap.qm-overflow-open .qm-overflow-menu{ display:flex; }
+.qm-host-select{
+  width:100%; min-width:0; box-sizing:border-box; padding:2px 4px; font:inherit; font-size:12px; cursor:pointer;
+  background:var(--input, transparent); color:inherit;
+  border:1px solid var(--border, rgba(0,0,0,0.2)); border-radius:var(--radius, 4px);
+}
+.qm-host-select:disabled{ cursor:default; opacity:.6; }
+.qm-host-select:focus-visible{ outline:2px solid var(--ring, var(--border, currentcolor)); outline-offset:1px; }
+.qm-host-select--slot{
+  font-size:9px; border-radius:3px; background:rgba(255,255,255,0.1); color:#f2f2f2;
+  border-color:rgba(255,255,255,0.3);
+}
+.qm-host-select--slot svg{ width:9px; height:9px; }
 @media (max-width:767px){
   #qm-dock-root{
     top:var(--qm-mobile-top,0px) !important; left:0 !important; right:0 !important; bottom:0 !important;
@@ -1109,13 +1121,15 @@ QM.dock = {
       // inside, but this also covers a resize handle drag that ends outside
       // the dock's own bounds), and the toolbar launch button itself — its
       // own click handler already toggles, so also closing here would
-      // close-then-immediately-reopen instead of just toggling once.
+      // close-then-immediately-reopen instead of just toggling once. A press
+      // in an Engine picker or confirm opened from the dock doesn't close it
+      // either (qmInEngineLayer).
       document.addEventListener(
         "pointerdown",
         (event) => {
           if (!this.isOpenFlag || this._interaction || !this.root) return;
           const target = event.target instanceof Element ? event.target : null;
-          if (!target || this.root.contains(target) || target.closest(".qm-launch")) return;
+          if (!target || this.root.contains(target) || target.closest(".qm-launch") || qmInEngineLayer(target)) return;
           this.close();
         },
         true,
@@ -1362,7 +1376,7 @@ QM.dock = {
         "Hidden items only count while worn.",
     );
 
-    row.append(label, select, tooltip);
+    row.append(label, QM.hostControl(select, "Feed appearance"), tooltip);
 
     wrapper.append(row);
     return wrapper;
@@ -1393,7 +1407,7 @@ QM.dock = {
     connectionSelect.appendChild(defaultOption);
     connectionSelect.addEventListener("change", () => QM.state.updateImageConnectionId(connectionSelect.value));
     this.imageConnectionSelect = connectionSelect;
-    connectionRow.append(connectionLabel, connectionSelect);
+    connectionRow.append(connectionLabel, QM.hostControl(connectionSelect, "Image connection"));
 
     const connectionNote = document.createElement("p");
     Object.assign(connectionNote.style, {
@@ -1693,7 +1707,7 @@ QM.dock = {
   // reveal, unlike the info tooltip) since this holds real actions,
   // including a destructive one -- hovering shouldn't be enough to expose
   // them. Each action's own onClick is responsible for any confirmation it
-  // needs (Delete already confirms via window.confirm).
+  // needs (Delete already confirms through _confirmDelete).
   _buildCardOverflowMenu(actions) {
     const wrapper = document.createElement("span");
     wrapper.className = "qm-overflow-wrap";
@@ -1853,9 +1867,8 @@ QM.dock = {
       fileInput.value = "";
       if (!file) return;
       const hasExistingData = (QM.state.items ?? []).length > 0 || (QM.state.outfits ?? []).length > 0;
-      if (hasExistingData && !window.confirm("Importing replaces this chat's current items and outfits. Continue?")) {
-        return;
-      }
+      const message = "Importing replaces this chat's current items and outfits. Continue?";
+      if (hasExistingData && !(await hostConfirm({ message }))) return;
       let payload;
       try {
         payload = JSON.parse(await file.text());
@@ -1930,9 +1943,8 @@ QM.dock = {
     });
     restoreButton.disabled = !QM.state.previousSnapshot;
     restoreButton.addEventListener("click", async () => {
-      if (!window.confirm("Replace the current items and outfits with the state from before the last agent update?")) {
-        return;
-      }
+      const message = "Replace the current items and outfits with the state from before the last agent update?";
+      if (!(await hostConfirm({ message }))) return;
       restoreButton.disabled = true;
       await QM.state.restoreInventory();
     });
@@ -2211,7 +2223,7 @@ QM.dock = {
       checkbox.addEventListener("change", () => onChange(checkbox.checked));
       const text = document.createElement("span");
       text.textContent = labelText;
-      checkboxLabel.append(checkbox, text);
+      checkboxLabel.append(QM.hostControl(checkbox), text);
       return { label: checkboxLabel, checkbox };
     };
 
@@ -2267,7 +2279,7 @@ QM.dock = {
     checkbox.addEventListener("change", () => onChange(checkbox.checked));
     const text = document.createElement("span");
     text.textContent = labelText;
-    checkboxLabel.append(checkbox, text);
+    checkboxLabel.append(QM.hostControl(checkbox), text);
 
     row.append(checkboxLabel, this._buildInfoTooltip(help));
     return { row, checkbox };
@@ -2303,7 +2315,7 @@ QM.dock = {
     controls.hiddenItemAccess = accessSelect;
     accessRow.append(
       accessLabel,
-      accessSelect,
+      QM.hostControl(accessSelect, "Hidden item access"),
       this._buildInfoTooltip(
         "What the agent may do to a hidden item while Ask before is off (while it's on, every change " +
           "waits for you and this only presets its Show box):\n\n" +
@@ -3100,7 +3112,6 @@ QM.dock = {
       const bagItems = QM.state.bagItems();
       const select = document.createElement("select");
       select.disabled = bagItems.length === 0;
-      select.addEventListener("click", (event) => event.stopPropagation()); // don't toggle selection off under the open dropdown
       Object.assign(select.style, {
         width: "100%",
         marginTop: "2px",
@@ -3129,7 +3140,14 @@ QM.dock = {
           this.selectedSlot = null;
         }
       });
-      box.appendChild(select);
+      const field = QM.hostControl(
+        select,
+        `Equip ${QM_OVERLAY_SLOT_LABELS[slot]}`,
+        "qm-host-select qm-host-select--slot",
+      );
+      // Don't toggle selection off under the open dropdown.
+      field.addEventListener("click", (event) => event.stopPropagation());
+      box.appendChild(field);
     }
 
     return box;
@@ -3303,10 +3321,9 @@ QM.dock = {
         color: QM_COLOR_DANGER_FG,
         border: "none",
       });
-      removeButton.addEventListener("click", () => {
-        if (window.confirm("Remove this outfit's portrait? This can't be undone.")) {
-          QM.state.deleteOutfitPortrait(outfit.id);
-        }
+      removeButton.addEventListener("click", async () => {
+        const message = "Remove this outfit's portrait? This can't be undone.";
+        if (await hostConfirm({ message, tone: "destructive" })) QM.state.deleteOutfitPortrait(outfit.id);
       });
       wrapper.appendChild(removeButton);
     }
@@ -3806,7 +3823,7 @@ QM.dock = {
     storedInput.placeholder = "bag";
     storedInput.style.flex = "1";
 
-    slotLine.append(slotSelect, storedLabel, storedInput);
+    slotLine.append(QM.hostControl(slotSelect, "Default slot"), storedLabel, storedInput);
 
     const descriptionInput = QM.smallInput("input");
     descriptionInput.type = "text";
@@ -4340,8 +4357,8 @@ QM.dock = {
     return row;
   },
 
-  _confirmDelete(name, run) {
-    if (window.confirm(`Delete "${name}"? This can't be undone.`)) run();
+  async _confirmDelete(name, run) {
+    if (await hostConfirm({ message: `Delete "${name}"? This can't be undone.`, tone: "destructive" })) run();
   },
 
   // The card's own Delete shortcut when Settings → Display → Quick delete is
@@ -4372,9 +4389,10 @@ QM.dock = {
   // returned handler under its own property and the matching close function
   // removes that exact listener, so closing one modal never accidentally
   // strips Escape handling from a different one that might still be open.
+  // Escape in an Engine picker or confirm on top closes only that.
   _bindEscapeClose(closeFn) {
     const handler = (event) => {
-      if (event.key === "Escape") closeFn();
+      if (event.key === "Escape" && !qmInEngineLayer(event.target)) closeFn();
     };
     document.addEventListener("keydown", handler);
     return handler;
@@ -4574,7 +4592,7 @@ QM.dock = {
       removeChoice,
       nameInput,
       imageFileLine,
-      slotSelect,
+      QM.hostControl(slotSelect, "Default slot"),
       storedLine,
       lockLine,
       description,
