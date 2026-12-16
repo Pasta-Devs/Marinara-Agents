@@ -1431,6 +1431,15 @@ async function main() {
         message(autoChat.id, "u2", "assistant", "y".repeat(23_990)),
         message(autoChat.id, "u3", "user", "The tail is still being written."),
       ]);
+      // The package hands out no promise for a background run, so this polls the job. A run syncs each file it writes
+      // to disk, and with ten regressions in parallel one took 8.7 seconds, so the limit is clock time with room to
+      // spare, not a count of polls; a run that never ends still fails here.
+      const waitForAutoImport = async (chatId: string) => {
+        const deadline = Date.now() + 30_000;
+        while (isLtmAutoImportArmed(autoRoot, chatId) && Date.now() < deadline)
+          await new Promise((resolveWait) => setTimeout(resolveWait, 10));
+        assert.equal(isLtmAutoImportArmed(autoRoot, chatId), false, "the background run finishes within 30 seconds");
+      };
       const autoImport = async (chatId: string) => {
         mock.timers.enable({ apis: ["setTimeout"] });
         try {
@@ -1439,9 +1448,7 @@ async function main() {
         } finally {
           mock.timers.reset();
         }
-        for (let tries = 0; isLtmAutoImportArmed(autoRoot, chatId) && tries < 500; tries += 1)
-          await new Promise((resolveWait) => setTimeout(resolveWait, 10));
-        assert.equal(isLtmAutoImportArmed(autoRoot, chatId), false, "the background run finishes");
+        await waitForAutoImport(chatId);
       };
       // Which summaries count as finished: a fixed range, a Game session, and a Conversation day or week once it has ended.
       const day = (offset: number) => {
@@ -2012,8 +2019,7 @@ async function main() {
         } finally {
           mock.timers.reset();
         }
-        for (let tries = 0; isLtmAutoImportArmed(autoRoot, failingChat.id) && tries < 500; tries += 1)
-          await new Promise((resolveWait) => setTimeout(resolveWait, 10));
+        await waitForAutoImport(failingChat.id);
       };
       await retryOnce();
       assert.equal(prompts.length, 2 * attempts, "Retry runs the failed selection again");
@@ -2499,8 +2505,7 @@ async function main() {
       } finally {
         mock.timers.reset();
       }
-      for (let tries = 0; isLtmAutoImportArmed(autoRoot, cutChat.id) && tries < 500; tries += 1)
-        await new Promise((resolveWait) => setTimeout(resolveWait, 10));
+      await waitForAutoImport(cutChat.id);
       assert.equal(prompts.length, 1, "a later pass does not read the same text while its draft waits");
       assert.deepEqual(
         (await cutPending()).map((draft) => draft.id),
@@ -2672,8 +2677,7 @@ async function main() {
       } finally {
         mock.timers.reset();
       }
-      for (let tries = 0; isLtmAutoImportArmed(autoRoot, failingChat.id) && tries < 500; tries += 1)
-        await new Promise((resolveWait) => setTimeout(resolveWait, 10));
+      await waitForAutoImport(failingChat.id);
       assert.equal(prompts.length, 0, "a run armed before the setting was turned off makes no model call");
       assert.equal((await autoEvents(failingChat.id)).length, failingEvents, "and logs nothing");
 
