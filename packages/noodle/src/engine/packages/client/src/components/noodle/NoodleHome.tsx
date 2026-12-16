@@ -107,6 +107,7 @@ import { ChatImageLightbox } from "../chat/ChatImageLightbox";
 import { ExpandedTextarea } from "../ui/ExpandedTextarea";
 import { Modal } from "../ui/Modal";
 import { Checkbox } from "../ui/Checkbox";
+import { Select } from "../ui/Select";
 import { Switch } from "../ui/Switch";
 import { NoodleIntroDialog, useNoodleIntro } from "./NoodleIntroDialog";
 import {
@@ -3272,23 +3273,17 @@ export function NoodleHome({ navigation, onNavigate, focusPostId, onFocusPostHan
               <span className="text-[0.68rem] text-[var(--muted-foreground)]">{promptPresets.length}/20</span>
             </div>
             <div className="flex flex-wrap gap-2">
-              <select
-                aria-label={localizeUi("ui.noodle.noodlehome.savedPrompts")}
+              <Select
+                label={localizeUi("ui.noodle.noodlehome.savedPrompts")}
+                placeholder={localizeUi("ui.noodle.noodlehome.selectSavedPrompt")}
                 className={`${fieldClass} max-w-full flex-1 sm:max-w-xs`}
-                defaultValue=""
-                onChange={(event) => {
-                  const preset = promptPresets.find((item) => item.name === event.target.value);
+                value={null}
+                onChange={(name) => {
+                  const preset = promptPresets.find((item) => item.name === name);
                   if (preset) void applyPromptPreset(preset);
-                  event.target.value = "";
                 }}
-              >
-                <option value="">{localizeUi("ui.noodle.noodlehome.selectSavedPrompt")}</option>
-                {promptPresets.map((preset) => (
-                  <option key={preset.name} value={preset.name}>
-                    {preset.name}
-                  </option>
-                ))}
-              </select>
+                options={promptPresets.map((preset) => ({ value: preset.name, label: preset.name }))}
+              />
               <button
                 type="button"
                 onClick={() => {
@@ -3694,22 +3689,23 @@ export function NoodleHome({ navigation, onNavigate, focusPostId, onFocusPostHan
                 <FieldLabel help={localizeUi("ui.noodle.noodlehome.theTextGenerationConnectionUsedToWriteNewNoodle")}>
                   {localizeUi("ui.noodle.noodlehome.generationConnection")}
                 </FieldLabel>
-                <select
+                <Select
+                  label={localizeUi("ui.noodle.noodlehome.generationConnection")}
                   value={settings.generationConnectionId ?? ""}
-                  onChange={(event) =>
+                  onChange={(connectionId) =>
                     saveSettings({
-                      generationConnectionId: event.target.value || null,
+                      generationConnectionId: connectionId || null,
                     })
                   }
                   className={fieldClass}
-                >
-                  <option value="">{localizeUi("ui.noodle.noodlehome.chooseConnection")}</option>
-                  {connections.map((connection) => (
-                    <option key={String(connection.id)} value={String(connection.id)}>
-                      {String(connection.name ?? connection.model ?? "Connection")}
-                    </option>
-                  ))}
-                </select>
+                  options={[
+                    { value: "", label: localizeUi("ui.noodle.noodlehome.chooseConnection") },
+                    ...connections.map((connection) => ({
+                      value: String(connection.id),
+                      label: String(connection.name ?? connection.model ?? "Connection"),
+                    })),
+                  ]}
+                />
               </label>
               <NumberSetting
                 label={localizeUi("ui.noodle.noodlehome.refreshesDay")}
@@ -3882,20 +3878,17 @@ export function NoodleHome({ navigation, onNavigate, focusPostId, onFocusPostHan
                 <FieldLabel help={localizeUi("ui.noodle.noodlehome.selectsHowManyInvitedCharactersOrRandomUsersAre")}>
                   {localizeUi("ui.noodle.noodlehome.activeSelection")}
                 </FieldLabel>
-                <select
+                <Select
+                  label={localizeUi("ui.noodle.noodlehome.activeSelection")}
                   value={settings.participantSelectionMode}
-                  onChange={(event) =>
-                    saveSettings({
-                      participantSelectionMode: event.target
-                        .value as NoodleSettingsUpdateInput["participantSelectionMode"],
-                    })
-                  }
+                  onChange={(participantSelectionMode) => saveSettings({ participantSelectionMode })}
                   className={fieldClass}
-                >
-                  <option value="random_range">{localizeUi("ui.noodle.noodlehome.randomRange")}</option>
-                  <option value="exact">{localizeUi("ui.noodle.noodlehome.exactCount")}</option>
-                  <option value="all">{localizeUi("ui.noodle.noodlehome.allInvited")}</option>
-                </select>
+                  options={[
+                    { value: "random_range", label: localizeUi("ui.noodle.noodlehome.randomRange") },
+                    { value: "exact", label: localizeUi("ui.noodle.noodlehome.exactCount") },
+                    { value: "all", label: localizeUi("ui.noodle.noodlehome.allInvited") },
+                  ]}
+                />
               </label>
               {settings.participantSelectionMode === "random_range" && (
                 <div className="grid grid-cols-2 gap-2">
@@ -4023,22 +4016,23 @@ export function NoodleHome({ navigation, onNavigate, focusPostId, onFocusPostHan
                     >
                       {localizeUi("ui.noodle.noodlehome.imageGenerationConnection")}
                     </FieldLabel>
-                    <select
+                    <Select
+                      label={localizeUi("ui.noodle.noodlehome.imageGenerationConnection")}
                       value={settings.imageGenerationConnectionId ?? ""}
-                      onChange={(event) =>
+                      onChange={(connectionId) =>
                         saveSettings({
-                          imageGenerationConnectionId: event.target.value || null,
+                          imageGenerationConnectionId: connectionId || null,
                         })
                       }
                       className={fieldClass}
-                    >
-                      <option value="">{localizeUi("ui.noodle.noodlehome.defaultImageGenerationConnection")}</option>
-                      {imageConnections.map((connection) => (
-                        <option key={String(connection.id)} value={String(connection.id)}>
-                          {String(connection.name ?? connection.model ?? "Image connection")}
-                        </option>
-                      ))}
-                    </select>
+                      options={[
+                        { value: "", label: localizeUi("ui.noodle.noodlehome.defaultImageGenerationConnection") },
+                        ...imageConnections.map((connection) => ({
+                          value: String(connection.id),
+                          label: String(connection.name ?? connection.model ?? "Image connection"),
+                        })),
+                      ]}
+                    />
                   </label>
                   <div data-component="NoodleView.ImageInstructionsSetting" className="space-y-3">
                     <div className="flex items-start gap-3">
@@ -4170,24 +4164,25 @@ export function NoodleHome({ navigation, onNavigate, focusPostId, onFocusPostHan
                   >
                     {localizeUi("ui.noodle.noodlehome.captioningConnection")}
                   </FieldLabel>
-                  <select
+                  <Select
+                    label={localizeUi("ui.noodle.noodlehome.captioningConnection")}
                     value={effectiveImageCaptioningConnectionId ?? ""}
-                    onChange={(event) =>
+                    onChange={(connectionId) =>
                       saveSettings({
                         imageCaptioningEnabled: true,
-                        imageCaptioningConnectionId: event.target.value || null,
+                        imageCaptioningConnectionId: connectionId || null,
                         imageCaptioningUseConnectionDefault: false,
                       })
                     }
                     className={fieldClass}
-                  >
-                    <option value="">{localizeUi("ui.noodle.noodlehome.useNoodleGenerationConnection")}</option>
-                    {connections.map((connection) => (
-                      <option key={String(connection.id)} value={String(connection.id)}>
-                        {String(connection.name ?? connection.model ?? "Connection")}
-                      </option>
-                    ))}
-                  </select>
+                    options={[
+                      { value: "", label: localizeUi("ui.noodle.noodlehome.useNoodleGenerationConnection") },
+                      ...connections.map((connection) => ({
+                        value: String(connection.id),
+                        label: String(connection.name ?? connection.model ?? "Connection"),
+                      })),
+                    ]}
+                  />
                 </label>
               )}
               {!settings.imageCaptioningUseConnectionDefault && (
@@ -5423,21 +5418,22 @@ export function NoodleHome({ navigation, onNavigate, focusPostId, onFocusPostHan
                                 text={localizeUi("ui.noodle.noodlehome.characterImageConnectionHelp")}
                               />
                             </span>
-                            <select
+                            <Select
+                              label={localizeUi("ui.noodle.noodlehome.characterImageConnection")}
                               value={characterImageConnectionId}
                               disabled={updateCharacter.isPending}
-                              onChange={(event) =>
-                                saveViewedCharacterExtensions({ noodleImageConnectionId: event.target.value || null })
+                              onChange={(connectionId) =>
+                                saveViewedCharacterExtensions({ noodleImageConnectionId: connectionId || null })
                               }
                               className={fieldClass}
-                            >
-                              <option value="">{localizeUi("ui.noodle.noodlehome.useNoodleImageConnection")}</option>
-                              {imageConnections.map((connection) => (
-                                <option key={String(connection.id)} value={String(connection.id)}>
-                                  {String(connection.name ?? connection.model ?? "Image connection")}
-                                </option>
-                              ))}
-                            </select>
+                              options={[
+                                { value: "", label: localizeUi("ui.noodle.noodlehome.useNoodleImageConnection") },
+                                ...imageConnections.map((connection) => ({
+                                  value: String(connection.id),
+                                  label: String(connection.name ?? connection.model ?? "Image connection"),
+                                })),
+                              ]}
+                            />
                           </label>
                         </div>
                       ) : undefined,

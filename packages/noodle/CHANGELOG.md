@@ -1,5 +1,9 @@
 # Noodle release notes
 
+## 1.5.25 — 2026-12-16
+
+- Changed: the dropdowns in Noodle's settings and in a character's profile editor are now the ones Marinara Engine hands to packages, so they look and work like the Engine's own: a list on desktop and a sheet on a phone. On an older Marinara Engine they stay the browser's own. Your settings stay as they are. (#2890)
+
 ## 1.5.24 — 2026-12-16
 
 - Nothing changes in Noodle. Client helpers it carried word for word like Slurp now come from the same shared copy, the social kit. (#2888)
