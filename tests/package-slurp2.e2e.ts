@@ -801,7 +801,14 @@ test.describe("standalone Slurp package", () => {
       await creatorSettings.getByRole("tab", { name: "Posting", exact: true }).click();
       const imageConnectionSelect = creatorSettings.getByRole("combobox", { name: /^Image connection/u });
       await expect(imageConnectionSelect).toBeEnabled({ timeout: 30_000 });
-      await imageConnectionSelect.selectOption(imageConnectionIds[1]);
+      // The Engine's Select: the field opens a picker window named after it, with one row per option.
+      await imageConnectionSelect.click();
+      const imageConnectionPicker = page.getByRole("dialog", { name: "Image connection", exact: true });
+      await imageConnectionPicker
+        .locator("[data-pick-row]")
+        .filter({ has: page.getByText(`Slurp image alternate ${suffix}`, { exact: true }) })
+        .click();
+      await expect(imageConnectionPicker).toHaveCount(0);
       await expect
         .poll(async () => {
           const response = await page.request.get("/api/slurp2/slurp/image-connections");
@@ -1170,7 +1177,8 @@ test("uses a live Engine wardrobe alongside Slurp looks", async ({ page }, testI
   const dialog = page.getByRole("dialog", { name: "Wardrobe test Creator's settings" });
   await dialog.getByRole("tab", { name: "Profile", exact: true }).click();
   const chatPicker = dialog.getByRole("combobox", { name: "Follow a chat’s wardrobe" });
-  await expect(chatPicker).toHaveValue(chatId);
+  // The Engine's Select keeps the picked value on its field.
+  await expect(chatPicker).toHaveAttribute("data-value", chatId);
   await expect(dialog.getByText("Raincoat", { exact: true })).toBeVisible();
   await chatPicker.scrollIntoViewIfNeeded();
   await page.screenshot({ path: testInfo.outputPath("slurp2-engine-wardrobe.png") });

@@ -1,6 +1,7 @@
 import { Image, MessageSquareText, MoreVertical, SlidersHorizontal } from "lucide-react";
 import type { ReactNode } from "react";
 import { Field, Toggle } from "../../modules/settings/SlpSettingsControls";
+import { Select } from "../../../components/ui/Select";
 import { PromptCard } from "../../modules/settings/SlpBackstageKit";
 import { StatusStrip } from "../../modules/settings/SlpSettingsInputs";
 import { BackstagePageHeader, SettingAnchor } from "../../modules/settings/SlpSettingsKit";
@@ -256,24 +257,23 @@ function PromptPresetToolbar({
     <div className="flex w-full items-end gap-2 sm:w-auto">
       <label className="block min-w-0 flex-1 text-[0.68rem] sm:min-w-40 sm:flex-none font-bold uppercase tracking-[0.08em] text-[var(--slurp-muted)]">
         {t("ui.slurp.settings.prompts.preset", { defaultValue: "Preset" })}
-        <select
+        <Select
           value={selectedPreset ? selectedPresetName : ""}
           disabled={settings.promptPresets.length === 0}
-          onChange={(event) => setSelectedPresetName(event.target.value)}
-          aria-label={t("ui.slurp.settings.presets.choose")}
+          onChange={setSelectedPresetName}
+          label={t("ui.slurp.settings.presets.choose")}
           className="mt-1 min-h-11 w-full rounded-lg border border-[var(--slurp-outline)] bg-[var(--slurp-surface-raised)] px-3 text-base font-normal normal-case tracking-normal text-[var(--slurp-text)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--slurp-focus)] disabled:opacity-50 sm:text-sm"
-        >
-          <option value="">
-            {settings.promptPresets.length > 0
-              ? t("ui.slurp.settings.presets.choose")
-              : t("ui.slurp.settings.presets.empty")}
-          </option>
-          {settings.promptPresets.map((preset) => (
-            <option key={preset.name} value={preset.name}>
-              {preset.name}
-            </option>
-          ))}
-        </select>
+          options={[
+            {
+              value: "",
+              label:
+                settings.promptPresets.length > 0
+                  ? t("ui.slurp.settings.presets.choose")
+                  : t("ui.slurp.settings.presets.empty"),
+            },
+            ...settings.promptPresets.map((preset) => ({ value: preset.name, label: preset.name })),
+          ]}
+        />
       </label>
       <details className="group relative">
         <summary

@@ -8,6 +8,7 @@ import {
   SLURP_FAN_OPENERS,
 } from "../../../../../shared/src/slp/slp-world.js";
 import { BackstagePageHeader, BackstageWizard } from "../../modules/settings/SlpSettingsKit";
+import { Select } from "../../../components/ui/Select";
 
 import {
   AdvancedGroup,
@@ -161,21 +162,18 @@ export function SlpMessagingPanel(page: SlpBackstagePageProps) {
               }),
               content: (
                 <Field label={t("ui.slurp.settings.messaging.dmPolicy")}>
-                  <select
+                  <Select
+                    label={t("ui.slurp.settings.messaging.dmPolicy")}
                     value={messagingDraft.messagesDefaultDmPolicy}
-                    onChange={(event) =>
-                      setMessagingDraft({
-                        ...messagingDraft,
-                        messagesDefaultDmPolicy: event.target.value as SlurpSettings["messagesDefaultDmPolicy"],
-                      })
-                    }
+                    onChange={(value) => setMessagingDraft({ ...messagingDraft, messagesDefaultDmPolicy: value })}
                     className="min-h-11 w-full rounded-lg bg-[var(--slurp-canvas)] px-3 text-base ring-1 ring-inset ring-[var(--slurp-outline)] sm:text-sm"
-                  >
-                    <option value="open">{t("ui.slurp.settings.messaging.dmPolicyOpen")}</option>
-                    <option value="subscribers">{t("ui.slurp.settings.messaging.dmPolicySubscribers")}</option>
-                    <option value="paid">{t("ui.slurp.settings.messaging.dmPolicyPaid")}</option>
-                    <option value="closed">{t("ui.slurp.settings.messaging.dmPolicyClosed")}</option>
-                  </select>
+                    options={[
+                      { value: "open", label: t("ui.slurp.settings.messaging.dmPolicyOpen") },
+                      { value: "subscribers", label: t("ui.slurp.settings.messaging.dmPolicySubscribers") },
+                      { value: "paid", label: t("ui.slurp.settings.messaging.dmPolicyPaid") },
+                      { value: "closed", label: t("ui.slurp.settings.messaging.dmPolicyClosed") },
+                    ]}
+                  />
                 </Field>
               ),
             },

@@ -335,13 +335,13 @@ assert.match(settingsControls, /<Switch\b/u, "settings toggles use the Engine sw
 // one hub, phone settings list" (01a648ade): the list itself is a plain flow, and `xl:sticky
 // xl:top-4` below is what keeps it browsable beside its detail on wide screens now.
 // The inline side-by-side detail panel is gone: a Creator's detail is now one modal
-// (SlpCreatorSettingsModal, role="dialog") opened from the list, so there is no longer a sticky
-// list column to keep visible beside it.
+// (SlpCreatorSettingsModal, the Engine's Modal: a role="dialog" named by its title) opened from the
+// list, so there is no longer a sticky list column to keep visible beside it.
 assert.match(
   slurp2Source(
     "packages/slurp2/src/engine/packages/client/src/slp/features/creators/settings/SlpCreatorSettingsModal.tsx",
   ),
-  /role="dialog"/u,
+  /<Modal\s+open=\{creatorId !== null\}[\s\S]*?title=\{title\}/u,
   "Creator detail must open as an accessible dialog now that it is a modal",
 );
 assert.match(settings, /ui\.slurp\.settings\.creators\.personaAutomationDetail/u);

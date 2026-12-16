@@ -2,6 +2,7 @@ import { useMemo, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 import { SearchInput } from "../../../components/ui/SearchInput";
+import { Select } from "../../../components/ui/Select";
 import { AdvancedGroup, SettingsGroup } from "../../modules/settings/SlpSettingsControls";
 import { errorMessage } from "../../modules/settings/slp-backstage-format";
 import { formatDateTime } from "../../base/ui/slp-date-time";
@@ -149,25 +150,24 @@ export function SlurpContinuityPanel({
             >
               {t("ui.slurp.continuity.retract", { defaultValue: "Retract" })}
             </button>
-            <select
+            {/* An action, not a setting: nothing stays picked, so the field keeps showing "Publish to…". */}
+            <Select
+              label={t("ui.slurp.continuity.promote", { defaultValue: "Publish to…" })}
+              placeholder={t("ui.slurp.continuity.promote", { defaultValue: "Publish to…" })}
               className="min-h-9 rounded-lg bg-[var(--slurp-canvas)] px-2 text-xs font-bold ring-1 ring-inset ring-[var(--slurp-outline)]"
-              value=""
+              value={null}
               disabled={busy || fact.status === "retracted"}
-              onChange={(event) =>
-                event.target.value &&
+              onChange={(audienceScope) =>
                 act.mutate(
-                  { path: `facts/${encodeURIComponent(fact.id)}/promote`, body: { audienceScope: event.target.value } },
+                  { path: `facts/${encodeURIComponent(fact.id)}/promote`, body: { audienceScope } },
                   { onError },
                 )
               }
-            >
-              <option value="">{t("ui.slurp.continuity.promote", { defaultValue: "Publish to…" })}</option>
-              {PROMOTION_TARGETS.filter((target) => target !== fact.audienceScope).map((target) => (
-                <option key={target} value={target}>
-                  {scope(target)}
-                </option>
-              ))}
-            </select>
+              options={PROMOTION_TARGETS.filter((target) => target !== fact.audienceScope).map((target) => ({
+                value: target,
+                label: scope(target),
+              }))}
+            />
           </>
         )}
       </div>
@@ -236,15 +236,16 @@ export function SlurpContinuityPanel({
             ].map(([key, label, values]) => (
               <label key={String(key)} className="space-y-1 text-xs font-semibold">
                 <span>{t(`ui.slurp.continuity.filter.${key}`, { defaultValue: String(label) })}</span>
-                <select
+                <Select
+                  label={t(`ui.slurp.continuity.filter.${key}`, { defaultValue: String(label) })}
                   className={selectClass}
                   value={filters[key as keyof SlurpContinuityFilters] ?? ""}
-                  onChange={(event) => setFilters((current) => ({ ...current, [String(key)]: event.target.value }))}
-                >
-                  <option value="">{t("ui.slurp.continuity.filter.any", { defaultValue: "Any" })}</option>
-                  {(values as readonly string[]).map((value) => (
-                    <option key={value} value={value}>
-                      {continuityLabel(
+                  onChange={(value) => setFilters((current) => ({ ...current, [String(key)]: value }))}
+                  options={[
+                    { value: "", label: t("ui.slurp.continuity.filter.any", { defaultValue: "Any" }) },
+                    ...(values as readonly string[]).map((value) => ({
+                      value,
+                      label: continuityLabel(
                         t,
                         key === "type"
                           ? (SLURP_CONTINUITY_FACT_TYPES as readonly string[]).includes(value)
@@ -256,10 +257,10 @@ export function SlurpContinuityPanel({
                               ? "status"
                               : "source",
                         value,
-                      )}
-                    </option>
-                  ))}
-                </select>
+                      ),
+                    })),
+                  ]}
+                />
               </label>
             ))}
             <label className="space-y-1 text-xs font-semibold">
