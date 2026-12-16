@@ -311,21 +311,32 @@ const voiced = (page: Page) => page.evaluate(() => ((window as any).__spoken ?? 
 
 const START_LINES = ["Three balls each. Try to keep up.", "The table’s ready. Show me those flippers."];
 
-/** One of his `starts` shows over the table; Launch and the table do not move while it shows, nor once it is gone. */
-async function lineMovesNothing(root: Locator, starts: readonly string[]) {
-  const line = root.locator(".of-pinball-line");
-  await expect(line).toBeVisible();
-  expect(starts).toContain(await line.locator(".of-pinball-line-text").textContent());
-  const boxes = async () => ({
-    launch: await root.getByRole("button", { name: "Launch" }).boundingBox(),
-    table: await root.getByRole("img", { name: "The pinball table" }).boundingBox(),
+/**
+ * `play` starts the game, and one of his `starts` shows over the table; Launch and the table do not move while it shows,
+ * nor once it is gone. The page watches it frame by frame from before Play: the line goes 3 s after it came, by the
+ * clock, and her turn begins after 1.1 s of game time, which slow frames stretch, so on a slow runner the line can be gone
+ * before her turn begins or before the next test step reaches the page.
+ */
+async function lineMovesNothing(root: Locator, starts: readonly string[], play: () => Promise<void>) {
+  const watched = root.evaluate(async (game) => {
+    const boxes = () => ({
+      launch: game.querySelector(".of-pinball-launch")!.getBoundingClientRect().toJSON(),
+      table: game.querySelector(".of-pinball-canvas")!.getBoundingClientRect().toJSON(),
+    });
+    let text: string | null | undefined;
+    let shown: unknown;
+    const frame = () => new Promise((next) => requestAnimationFrame(next));
+    for (const until = performance.now() + 30_000; performance.now() < until; await frame()) {
+      const line = game.querySelector(".of-pinball-line-text");
+      if (line) [text, shown] = [line.textContent, boxes()];
+      else if (shown) return { text, shown, gone: boxes() };
+    }
+    return { text, shown, gone: null };
   });
-  // Once her turn begins (the status line says how to launch), so only the line changes from here on.
-  await expect(root.getByText("Hold Launch, then let go.")).toBeVisible();
-  await expect(line).toBeVisible();
-  const shown = await boxes();
-  await expect(line).toBeHidden({ timeout: 6_000 });
-  expect(await boxes()).toEqual(shown);
+  const [{ text, shown, gone }] = await Promise.all([watched, play()]);
+  expect(starts).toContain(text);
+  // The last frame it shows is long after Launch's hover lift (420 ms, where Play left the pointer on it) has settled.
+  expect(gone).toEqual(shown);
 }
 
 async function startPinball(page: Page, root: Locator) {
@@ -351,8 +362,7 @@ test("Otome Hearth Pinball from Games: six balls, his sped up, the game saved on
   page.on("pageerror", (error) => pageErrors.push(error.message));
   const root = await openOtome(page, stub);
   await recordSpeech(page);
-  await startPinball(page, root);
-  await lineMovesNothing(root, HIS_LINES.start);
+  await lineMovesNothing(root, HIS_LINES.start, () => startPinball(page, root));
   // His own start line in his card's voice, cached under Pinball's own ref for its words.
   await expect.poll(async () => (await voiced(page)).length).toBe(1);
   const [start] = await voiced(page);
@@ -435,9 +445,8 @@ test("Otome Hearth Pinball on a short phone: the table and Launch fit together, 
   const stub = createPinballStub();
   const root = await openOtome(page, stub);
   await recordSpeech(page);
-  await startPinball(page, root);
   // His pack predates his Pinball lines: the catalog's start line shows, and is voiced, until it has them.
-  await lineMovesNothing(root, START_LINES);
+  await lineMovesNothing(root, START_LINES, () => startPinball(page, root));
   await expect.poll(async () => (await voiced(page)).length).toBe(1);
   expect(START_LINES).toContain((await voiced(page))[0]!.text);
   const launch = root.getByRole("button", { name: "Launch" });
