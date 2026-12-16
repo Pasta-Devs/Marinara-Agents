@@ -406,8 +406,9 @@ export async function datesView(deps: Pick<DateDeps, "store">, runId: string): P
   const finished = done.filter(
     (chapter) => won.includes(chapter) || mine.includes(chapter) || evenings.includes(chapter),
   );
-  // ponytail: reads each listed date's beats for its outcome; the ceiling is 2 × DATES_LISTED dates of up to 6 scenes
-  // per visit, and the upgrade path is the outcome kept on the chapter when the date is finished.
+  // ponytail: reads each listed date's beats for its outcome; the ceiling is 3 × DATES_LISTED dates (won, planned and
+  // evenings, each capped) of up to 6 scenes per visit, and the upgrade path is the outcome kept on the chapter when
+  // the date is finished.
   const dates = await Promise.all(
     finished.map(async (chapter) =>
       entryOf(runId, chapter, run.state, outcomeOf(chapter, datePicks(await readBeats(deps.store, runId, chapter)))),

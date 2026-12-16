@@ -9,7 +9,8 @@
 // more; one taken on a date she planned this week, or who needs space, shows why and can't come), where (one of Date
 // Night's places or a painted one, never "they choose"), her look, a gift, and what they do in her own words. It plans
 // the date (POST /runs/:run/dates/planned) and opens it in the date screen (`{key}`). With everyone taken this week the
-// button waits for Monday. The dates she planned have their own list, as the earlier evenings are listed.
+// button waits for Monday. The dates she planned have their own list, as the earlier evenings are listed. "No dates
+// yet" shows only when the tab has no dates at all.
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useQueryClient } from "@tanstack/react-query";
@@ -195,8 +196,6 @@ export function Dates({ runKey, view, actions, onOpenDate }: DatesProps) {
             ))}
           </ul>
         </section>
-      ) : earlier.length || planned.length ? (
-        <p className="of-hint">{t("ui.otomeForge.album.datesEmpty")}</p>
       ) : null}
       {earlier.length ? (
         <section aria-labelledby="of-album-dates-earlier">

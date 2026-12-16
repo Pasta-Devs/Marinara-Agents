@@ -60,7 +60,15 @@ function createStub({
   arc = null,
   dateInvite = false,
   free = [KAI, MIR],
-}: { images?: boolean; ask?: boolean; arc?: Json | null; dateInvite?: boolean; free?: string[] } = {}) {
+  plannedOnly = false,
+}: {
+  images?: boolean;
+  ask?: boolean;
+  arc?: Json | null;
+  dateInvite?: boolean;
+  free?: string[];
+  plannedOnly?: boolean;
+} = {}) {
   const calls: Call[] = [];
   // With an image connection, a won 4★ date's first open paints its place in the background.
   let placeArt: Json | null = null;
@@ -306,6 +314,14 @@ function createStub({
       completedAt: now(),
       keepsake: null,
     });
+    // #2933: only a date she planned, read to its end and counted; nothing won on Wish, no earlier evenings.
+    if (plannedOnly && path === `${base}/dates` && call.method === "GET") {
+      const mine = { ...evening(), key: "date-2", title: "Jellyfish After Hours", planned: true, cast: [MIR] };
+      return {
+        status: 200,
+        json: { dates: [{ ...mine, state: "finished", outcome: "good" }], open: [], pulled: [], free },
+      };
+    }
     if (path === `${base}/dates` && call.method === "GET") {
       return {
         status: 200,
@@ -811,7 +827,7 @@ test("Otome Hearth #2933: with everyone invited this week, Invite on a date wait
   test.setTimeout(120_000);
   const mobile = testInfo.project.name.includes("mobile");
   await page.emulateMedia({ colorScheme: "dark", reducedMotion: "reduce" });
-  const stub = createStub({ free: [] });
+  const stub = createStub({ free: [], plannedOnly: true });
   await stubRoutes(page, stub);
   const root = await openOtome(page);
   const press = (target: Locator) => (mobile ? target.tap() : target.click());
@@ -825,6 +841,11 @@ test("Otome Hearth #2933: with everyone invited this week, Invite on a date wait
   // Forced, since Playwright never presses a button marked disabled; the player still can.
   await (mobile ? invite.tap({ force: true }) : invite.click({ force: true }));
   await expect(root.getByRole("dialog", { name: "Invite on a date" })).toHaveCount(0);
+  // Only a planned date: it is listed, and "No dates yet" (for a tab with no dates at all) is not shown under it.
+  await expect(root.getByRole("heading", { level: 2, name: "Dates you planned" })).toBeVisible();
+  await expect(root.locator(".of-date-history").getByText("Jellyfish After Hours")).toBeVisible();
+  await expect(root.getByRole("heading", { level: 2, name: "Your dates" })).toHaveCount(0);
+  await expect(root.getByText(/^No dates yet/u)).toHaveCount(0);
   await noWider(page);
 });
 
