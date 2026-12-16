@@ -24,6 +24,7 @@ import {
   type SlurpEstimateWorld,
 } from "../../modules/audience/slp-simulation-estimate";
 import { Field, NumberSetting, SectionTitle, SettingsGroup, Toggle } from "../../modules/settings/SlpSettingsControls";
+import { Select } from "../../../components/ui/Select";
 
 type Path = readonly string[];
 
@@ -422,20 +423,18 @@ export function SlurpSimulationSettings({
                   defaultValue: "How often somebody may decide to subscribe.",
                 })}
               >
-                <select
+                <Select
+                  label={t("ui.slurp.settings.simulation.fields.funnel.rollCadence", { defaultValue: "Roll cadence" })}
                   value={draft.funnel.rollCadence}
-                  onChange={(event) =>
-                    apply({
-                      ...draft,
-                      funnel: { ...draft.funnel, rollCadence: event.target.value as "daily" | "hourly" },
-                      preset: "custom",
-                    })
+                  onChange={(rollCadence) =>
+                    apply({ ...draft, funnel: { ...draft.funnel, rollCadence }, preset: "custom" })
                   }
                   className="h-11 w-full rounded-lg border border-[var(--border)] bg-[var(--slurp-canvas,var(--background))] px-3 text-base outline-none sm:text-sm"
-                >
-                  <option value="daily">{t("ui.slurp.settings.simulation.cadence.daily")}</option>
-                  <option value="hourly">{t("ui.slurp.settings.simulation.cadence.hourly")}</option>
-                </select>
+                  options={[
+                    { value: "daily", label: t("ui.slurp.settings.simulation.cadence.daily") },
+                    { value: "hourly", label: t("ui.slurp.settings.simulation.cadence.hourly") },
+                  ]}
+                />
               </Field>
             )}
             <div className="grid gap-4 sm:grid-cols-2">

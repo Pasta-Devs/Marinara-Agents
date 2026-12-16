@@ -1,5 +1,9 @@
 # Slurp release notes
 
+## 0.4.41 — 2026-12-16
+
+- Changed: most dropdowns in Backstage, Creator settings and the Creator profile form are now the ones Marinara Engine hands to packages, so they look and work like the Engine's own: a list on desktop and, outside Creator settings, a sheet on a phone. That includes the profile form's relationship and connection pickers and the section picker in Creator settings on a phone. Dropdowns inside Slurp's own sheets, the ones that pick several items and a few others stay as they were. Your settings stay as they are.
+
 ## 0.4.40 — 2026-12-16
 
 - Changed: the server makes its ids with the Web Crypto API instead of Node's crypto module, and the gamble unlock's coin flip uses the shared helper kit's `randomInt`, which gives the same 0 or 1. Ids keep their format. Nothing changes for users.

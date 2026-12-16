@@ -15,6 +15,7 @@ import { MaintenanceTask, focusRing, quietButton } from "./SlpMaintenanceTask";
 import type { SlpBackstagePageProps } from "../backstage/slp-backstage-contract";
 import { formatBytes, localDateTimeValue } from "../../modules/settings/slp-backstage-format";
 import { Spinner } from "../../../components/ui/Spinner";
+import { Select } from "../../../components/ui/Select";
 
 const RETENTION_PRESETS = [
   { value: 1, unit: "weeks" },
@@ -106,23 +107,17 @@ export function SlpAutopurgePanel(page: SlpBackstagePageProps) {
                 onSave={(value) => saveRetention({ autopurgeRetentionValue: value })}
               />
               <span>
-                <select
-                  aria-label={t("ui.slurp.settings.autopurge.unit")}
+                <Select
+                  label={t("ui.slurp.settings.autopurge.unit")}
                   value={settings.autopurgeRetentionUnit}
                   disabled={updateSettings.isPending}
-                  onChange={(event) =>
-                    void saveRetention({
-                      autopurgeRetentionUnit: event.target.value as SlurpSettings["autopurgeRetentionUnit"],
-                    })
-                  }
+                  onChange={(unit) => void saveRetention({ autopurgeRetentionUnit: unit })}
                   className={`h-11 min-w-32 rounded-lg bg-[var(--slurp-canvas)] px-3 text-base ring-1 ring-inset ring-[var(--slurp-outline)] disabled:opacity-50 sm:text-sm ${focusRing}`}
-                >
-                  {(["days", "weeks", "months"] as const).map((unit) => (
-                    <option key={unit} value={unit}>
-                      {t(`ui.slurp.settings.autopurge.units.${unit}`)}
-                    </option>
-                  ))}
-                </select>
+                  options={(["days", "weeks", "months"] as const).map((unit) => ({
+                    value: unit,
+                    label: t(`ui.slurp.settings.autopurge.units.${unit}`),
+                  }))}
+                />
               </span>
             </div>
           )}

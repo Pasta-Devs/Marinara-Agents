@@ -12,6 +12,7 @@ import {
   SLURP_DISCOVERY_TAG_MAX_LENGTH,
 } from "./slp-discovery";
 import { cn } from "../../../lib/utils";
+import { Select } from "../../../components/ui/Select";
 
 export function SlurpDiscoveryProfileEditor({
   gender,
@@ -70,21 +71,20 @@ export function SlurpDiscoveryProfileEditor({
       </div>
       <label className="block space-y-1.5 text-xs font-bold">
         <span>{localizeUi("ui.slurp.discover.genderLabel", { defaultValue: "Gender" })}</span>
-        <select
+        <Select
+          label={localizeUi("ui.slurp.discover.genderLabel", { defaultValue: "Gender" })}
           value={gender ?? ""}
           disabled={disabled}
-          onChange={(event) => onChange({ gender: (event.target.value || null) as SlurpDiscoveryGender | null })}
+          onChange={(value) => onChange({ gender: (value || null) as SlurpDiscoveryGender | null })}
           className="mari-chrome-field h-11 w-full rounded-lg border border-[var(--marinara-chat-chrome-panel-border)] bg-[var(--background)] px-3 text-sm outline-none focus:border-[var(--noodle-accent)]"
-        >
-          <option value="">
-            {localizeUi("ui.slurp.discover.gender.unspecified", { defaultValue: "Not specified" })}
-          </option>
-          {(["male", "female", "other"] as const).map((value) => (
-            <option key={value} value={value}>
-              {localizeUi(`ui.slurp.discover.gender.${value}`, { defaultValue: value })}
-            </option>
-          ))}
-        </select>
+          options={[
+            { value: "", label: localizeUi("ui.slurp.discover.gender.unspecified", { defaultValue: "Not specified" }) },
+            ...(["male", "female", "other"] as const).map((value) => ({
+              value,
+              label: localizeUi(`ui.slurp.discover.gender.${value}`, { defaultValue: value }),
+            })),
+          ]}
+        />
       </label>
       <div className="space-y-3">
         <div className="flex items-center justify-between gap-3">

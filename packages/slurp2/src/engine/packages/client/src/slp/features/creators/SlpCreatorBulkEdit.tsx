@@ -9,6 +9,7 @@ import { showConfirmDialog } from "../../../lib/app-dialogs";
 import { SLURP_DISCOVERY_TAG_LIMIT } from "../discovery/slp-discovery-contract";
 import { cn } from "../../../lib/utils";
 import { Field, SettingsGroup } from "../../modules/settings/SlpSettingsControls";
+import { Select } from "../../../components/ui/Select";
 
 type Choice = "keep" | "on" | "off";
 
@@ -85,13 +86,11 @@ export function SlurpCreatorBulkEdit({
     ...(autoPosting !== "keep" && { autoPosting: autoPosting === "on" }),
     ...(images !== "keep" && { imagesEnabled: images === "on" }),
   };
-  const choiceOptions = (
-    <>
-      <option value="keep">{t("ui.slurp.settings.creators.bulk.keep")}</option>
-      <option value="on">{t("ui.slurp.settings.creators.bulk.on")}</option>
-      <option value="off">{t("ui.slurp.settings.creators.bulk.off")}</option>
-    </>
-  );
+  const choiceOptions: { value: Choice; label: string }[] = [
+    { value: "keep", label: t("ui.slurp.settings.creators.bulk.keep") },
+    { value: "on", label: t("ui.slurp.settings.creators.bulk.on") },
+    { value: "off", label: t("ui.slurp.settings.creators.bulk.off") },
+  ];
   const changeSummary = [
     ...(gender !== "keep"
       ? [
@@ -150,19 +149,20 @@ export function SlurpCreatorBulkEdit({
         </legend>
         <div className="grid gap-4 sm:grid-cols-2">
           <Field label={t("ui.slurp.discover.genderLabel")}>
-            <select
+            <Select
+              label={t("ui.slurp.discover.genderLabel")}
               value={gender}
-              onChange={(event) => setGender(event.target.value as typeof gender)}
+              onChange={setGender}
               className={selectClass}
-            >
-              <option value="keep">{t("ui.slurp.settings.creators.bulk.keep")}</option>
-              <option value="">{t("ui.slurp.discover.gender.unspecified")}</option>
-              {(["male", "female", "other"] as const).map((value) => (
-                <option key={value} value={value}>
-                  {t(`ui.slurp.discover.gender.${value}`)}
-                </option>
-              ))}
-            </select>
+              options={[
+                { value: "keep", label: t("ui.slurp.settings.creators.bulk.keep") },
+                { value: "", label: t("ui.slurp.discover.gender.unspecified") },
+                ...(["male", "female", "other"] as const).map((value) => ({
+                  value,
+                  label: t(`ui.slurp.discover.gender.${value}`),
+                })),
+              ]}
+            />
           </Field>
         </div>
       </fieldset>
@@ -175,22 +175,22 @@ export function SlurpCreatorBulkEdit({
             label={t("ui.slurp.settings.creators.autoPost")}
             detail={t("ui.slurp.settings.creators.bulk.personaNote")}
           >
-            <select
+            <Select
+              label={t("ui.slurp.settings.creators.autoPost")}
               value={autoPosting}
-              onChange={(event) => setAutoPosting(event.target.value as Choice)}
+              onChange={setAutoPosting}
               className={selectClass}
-            >
-              {choiceOptions}
-            </select>
+              options={choiceOptions}
+            />
           </Field>
           <Field label={t("ui.slurp.settings.creators.images")}>
-            <select
+            <Select
+              label={t("ui.slurp.settings.creators.images")}
               value={images}
-              onChange={(event) => setImages(event.target.value as Choice)}
+              onChange={setImages}
               className={selectClass}
-            >
-              {choiceOptions}
-            </select>
+              options={choiceOptions}
+            />
           </Field>
         </div>
       </fieldset>
