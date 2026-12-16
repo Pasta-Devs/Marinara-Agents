@@ -70,7 +70,8 @@ body { margin: 0 } marinara-capability-story-writer { display: block }</style></
 const engines = [chromium, webkit].map((engine) => ({ engine, installed: existsSync(engine.executablePath()) }));
 
 async function withPage(engine: (typeof engines)[number]["engine"], run: (page: Page) => Promise<void>) {
-  const browser = await engine.launch();
+  // Chromium stays silent as in playwright.package.config.ts; WebKit has no switch for that.
+  const browser = await engine.launch(engine === chromium ? { args: ["--disable-audio-output", "--mute-audio"] } : {});
   try {
     await run(await browser.newPage({ viewport: { width: 1600, height: 900 } }));
   } finally {

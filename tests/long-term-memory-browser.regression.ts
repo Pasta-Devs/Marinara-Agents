@@ -1973,7 +1973,8 @@ async function main() {
       await new Promise<void>((resolveListen) => browserServer!.listen(0, "127.0.0.1", resolveListen));
       const address = browserServer.address();
       assert.ok(address && typeof address !== "string");
-      browser = await chromium.launch({ args: ["--disable-gpu"] });
+      // --disable-audio-output and --mute-audio keep a local run silent, as in playwright.package.config.ts.
+      browser = await chromium.launch({ args: ["--disable-gpu", "--disable-audio-output", "--mute-audio"] });
       const browserContext = await browser.newContext({ hasTouch: true });
       const page = await browserContext.newPage();
       // #1588: "fits" when a touch target is at least 2.75rem (44px) both ways, else its size.
