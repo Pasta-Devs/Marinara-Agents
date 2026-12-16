@@ -15,6 +15,7 @@ import type {
   Grant,
   HapticCue,
   LiId,
+  LineEdit,
   OtomeErrorCode,
   Paint,
   PlaceArt,
@@ -127,6 +128,88 @@ export function lineRef(timeline: Timeline, index: number, base: string): string
   const first = timeline.lines.findIndex((item) => item.main === line.main && item.kind !== "segment");
   const own = line.kind === "segment" ? "" : line.optionId ? `:${line.optionId}+${index - first}` : `+${line.kind}`;
   return `${base}/${line.main}${own}`;
+}
+
+/** #2924: where a line is saved in its beat: its place in the mainline, or with `choice` and `option` in a branch. */
+export type LineAddress = Pick<LineEdit, "choice" | "option" | "at">;
+
+/**
+ * #2924: where line `index` of the timeline is saved, for Edit lines: its mainline segment, or its place in the picked
+ * option's branch. Null for the protagonist's pick (its selection) and the aftermath, which are no saved lines.
+ */
+export function lineAddress(timeline: Timeline, index: number): LineAddress | null {
+  const line = timeline.lines[index];
+  if (line?.kind === "segment") return { at: line.main };
+  if (line?.kind !== "branch" || !line.choiceId || !line.optionId) return null;
+  const selection = timeline.lines.findIndex((item) => item.main === line.main && item.kind === "selection");
+  return { choice: line.choiceId, option: line.optionId, at: index - selection - 1 };
+}
+
+/** #2924: the saved line an address names in the beat, or null. */
+export function lineAt(beat: Pick<BeatView, "segments" | "choices">, address: LineAddress): Segment | null {
+  const list =
+    address.choice === undefined
+      ? beat.segments
+      : beat.choices
+          .find((choice) => choice.id === address.choice)
+          ?.options.find((option) => option.id === address.option)?.segments;
+  return list?.[address.at] ?? null;
+}
+
+/**
+ * #2924: who may say a line in Edit lines, each once: the protagonist first, then each of `cast` (the love interests
+ * and her friends), then anyone else who speaks in `lines` (a side character), as the server allows.
+ */
+export function lineSpeakers(protagonist: string, cast: ReadonlyArray<{ name: string }>, lines: readonly Segment[]) {
+  const names: string[] = [];
+  for (const name of [protagonist, ...cast.map((member) => member.name)]) {
+    if (name.trim() && !names.includes(name.trim())) names.push(name.trim());
+  }
+  for (const line of lines) {
+    const speaker = line.speaker.trim();
+    if (speaker && !names.some((name) => name === speaker || sameName(speaker, name))) names.push(speaker);
+  }
+  return names;
+}
+
+/**
+ * #2924: a line's speaker as Edit lines offers it: "narration", or `say:<n>` and `think:<n>` for `speakers[n]`
+ * (lineSpeakers'). A thought with no speaker is the protagonist's (`think:0`), as voiceOf reads it.
+ */
+export function speakerPick(segment: Segment, speakers: readonly string[]): string {
+  const speaker = segment.speaker.trim();
+  const kind = segment.thought === true ? "think" : "say";
+  if (!speaker) return kind === "think" ? "think:0" : "narration";
+  const exact = speakers.indexOf(speaker);
+  return `${kind}:${
+    exact >= 0
+      ? exact
+      : Math.max(
+          0,
+          speakers.findIndex((name) => sameName(speaker, name)),
+        )
+  }`;
+}
+
+/**
+ * #2924: what Edit lines sends for a line given a speaker pick (speakerPick's form) and its words, or null when
+ * neither changed. A line that stays its speaker's keeps the name as written ("Kai" for Kai Arlen).
+ */
+export function lineEditOf(
+  segment: Segment,
+  address: LineAddress,
+  pick: string,
+  words: string,
+  speakers: readonly string[],
+): LineEdit | null {
+  const text = words.trim();
+  const before = speakerPick(segment, speakers);
+  if (pick === before && text === segment.text) return null;
+  const [kind, index] = pick.split(":");
+  const samePerson = kind !== "narration" && before.endsWith(`:${index}`) && !!segment.speaker.trim();
+  const speaker =
+    pick === before || samePerson ? segment.speaker : kind === "narration" ? "" : (speakers[Number(index)] ?? "");
+  return { ...address, speaker, text, thought: kind === "think" };
 }
 
 /**

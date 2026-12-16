@@ -1536,6 +1536,26 @@ export interface Segment {
    * a thought; absent when the line had none.
    */
   sound?: string;
+  /**
+   * #2924: how many times the player saved a change to this line (Edit lines); absent on a line as the model wrote it.
+   * Its voice is made again for each (lib/audio.ts lineVoiceRequest).
+   */
+  edited?: number;
+}
+
+/**
+ * #2924: POST /runs/:run/chapters/:key/beats/:i/lines {rewrites, lines}: lines of a scene the player has seen, with new
+ * words and speaker. `at` is the line's place in the mainline (`segments`), or with `choice` and `option` in that
+ * option's branch. `speaker` is "" for narration (and, with `thought`, the protagonist's thoughts) or someone in the
+ * story: the protagonist, a love interest, a friend or anyone who already speaks in this scene.
+ */
+export interface LineEdit {
+  choice?: string;
+  option?: string;
+  at: number;
+  speaker: string;
+  text: string;
+  thought: boolean;
 }
 
 export interface ChoiceOption {

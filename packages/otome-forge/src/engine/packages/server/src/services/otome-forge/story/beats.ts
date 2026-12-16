@@ -30,6 +30,13 @@
 //   beat counts as read, and the lookahead written from the uncut scene is removed (again on a retry, and by the
 //   lookahead itself when it was saved just after the cut). A Confrontation eased off after its ending keeps its canon
 //   whole, so its lookahead stays.
+// - #2924, Edit lines: no model call. Lines of a scene on screen (never a Confrontation's or a Closer's) get the
+//   player's words and speaker (editLines), in the stored beat, so the next scenes and memory read them; summaries
+//   already written keep the old lines (the kit's first canon). A speaker is "" or someone in the story. The lookahead
+//   written from the old lines is removed, as Ease off removes it (and by the lookahead itself, as for a cut, when the
+//   scene it follows was edited while it was written).
+//   ponytail: a lookahead being written while an earlier scene than the one it follows is edited is kept; the upgrade
+//   path is generateBeat's basis counting the edits of every scene before it.
 // - A chapter's small memories (cached, and never switching between scenes): its first
 //   scene recalls the pool for everyone in its nodes and saves the ones it sent on the chapter (`memories`, a
 //   revision-checked write that keeps what an earlier call saved); every later scene, Confrontation and Closer of the
@@ -88,6 +95,7 @@ import type {
   Effect,
   ForgeChoice,
   LiId,
+  LineEdit,
   ReadResult,
   RunState,
   Segment,
@@ -1040,6 +1048,15 @@ const cutShort = (beat: Beat) => !!beat.easedOff && !beat.confrontation?.ending;
 
 const sameJson = (left: unknown, right: unknown) => JSON.stringify(left) === JSON.stringify(right);
 
+/** Every line the beat holds: its mainline, then each option's branch. */
+const linesOf = (beat: Beat) => [
+  ...beat.segments,
+  ...beat.choices.flatMap((choice) => choice.options.flatMap((option) => option.segments)),
+];
+
+/** #2924: how many changes the player saved to the beat's lines (Edit lines); a lookahead follows only one count. */
+const editsOf = (beat: Beat) => linesOf(beat).reduce((sum, segment) => sum + (segment.edited ?? 0), 0);
+
 /** True while the stored beat is still the one a rewrite was checked against: no pick, read or Ease off since. */
 const untouched = (stored: Beat, checked: Beat) =>
   stored.written.at === checked.written.at &&
@@ -1153,12 +1170,16 @@ async function generateBeat(
   const { run, chapter } = await load(deps, runId, key);
   const node = chapter.nodes[i];
   if (!node) throw notFound("beat");
-  // The beat this one follows, as it was written from: a rewrite or an Ease off of it while this one is written
-  // makes this one stale, and it is not saved. Read before the story so far, so a cut that lands between the two
-  // reads shows as a change.
+  // The beat this one follows, as it was written from: a rewrite, an Ease off or (#2924) an edit of its lines while
+  // this one is written makes this one stale, and it is not saved. Read before the story so far, so a cut that lands
+  // between the two reads shows as a change.
   const basis = i > 0 ? await readBeat(deps.store, runId, key, i - 1) : null;
   const sameBasis = (current: Beat | null) =>
-    !basis || (!!current && current.written.at === basis.written.at && cutShort(current) === cutShort(basis));
+    !basis ||
+    (!!current &&
+      current.written.at === basis.written.at &&
+      cutShort(current) === cutShort(basis) &&
+      editsOf(current) === editsOf(basis));
   const storySoFar = await chapterScenes(deps.store, runId, key, i, run.player.name);
   if (storySoFar === null) throw conflict("An earlier beat of this chapter is not settled yet.");
   const units = castUnits(run);
@@ -2408,4 +2429,121 @@ export async function easeOff(
   );
   const read = await finishBeat(deps, runId, chapter, beat, mode);
   return { beat, veilSuggestions, ...read };
+}
+
+// Edit lines (#2924)
+
+/**
+ * `line` with the player's words and speaker; unchanged, the same line. Changed, it counts one more edit (its voice is
+ * made again) and keeps what still fits it: its place, exits and haptics; its face while someone says or thinks it;
+ * its words with Emotion cues (`voiced`) while it is said with the same words; its sound while it is narration; and its
+ * voice (`gender`) while the speaker stays, else the new speaker's from another line of the scene.
+ */
+function editedLine(
+  line: Segment,
+  { speaker, text, thought }: Pick<LineEdit, "speaker" | "text" | "thought">,
+  voiceOf: (speaker: string) => string | undefined,
+): Segment {
+  if (line.speaker === speaker && line.text === text && !!line.thought === thought) return line;
+  const {
+    speaker: _speaker,
+    text: _text,
+    thought: _thought,
+    expression,
+    gender,
+    voiced,
+    sound,
+    edited,
+    ...kept
+  } = line;
+  const voice = speaker === line.speaker ? gender : voiceOf(speaker);
+  return {
+    speaker,
+    text,
+    ...(thought ? { thought: true } : {}),
+    ...kept,
+    ...(expression && speaker ? { expression } : {}),
+    ...(voice && speaker ? { gender: voice } : {}),
+    ...(voiced && speaker && !thought && text === line.text ? { voiced } : {}),
+    ...(sound && !speaker && !thought ? { sound } : {}),
+    edited: (edited ?? 0) + 1,
+  };
+}
+
+/**
+ * #2924: the beat with the player's edits made, in order. A line is named by its place in the mainline, or with
+ * `choice` and `option` in that option's branch. A speaker is "" (narration, or with `thought` the protagonist's
+ * thoughts), one of `cast` or anyone who already speaks in the scene. A line the beat does not hold, an empty line or
+ * a speaker it does not know is a 400, and nothing is saved.
+ */
+export function withEditedLines(beat: Beat, edits: readonly LineEdit[], cast: Iterable<string>): Beat {
+  const lines = linesOf(beat);
+  const known = new Set([...cast, ...lines.map((line) => line.speaker)].map((name) => name.trim()).filter(Boolean));
+  const voiceOf = (speaker: string) => lines.find((line) => line.speaker === speaker && line.gender)?.gender;
+  const segments = [...beat.segments];
+  const choices = beat.choices.map((choice) => ({
+    ...choice,
+    options: choice.options.map((option) => ({ ...option, segments: [...option.segments] })),
+  }));
+  for (const edit of edits) {
+    const branch = edit.choice !== undefined || edit.option !== undefined;
+    const list = branch
+      ? choices.find((choice) => choice.id === edit.choice)?.options.find((option) => option.id === edit.option)
+          ?.segments
+      : segments;
+    const line = list?.[edit.at];
+    if (!list || !line) throw badRequest("That line isn't in this scene.");
+    const speaker = edit.speaker.trim();
+    const text = edit.text.trim();
+    if (!text) throw badRequest("A line needs words.");
+    if (speaker && !known.has(speaker)) throw badRequest("Only someone in the story can say a line.");
+    list[edit.at] = editedLine(line, { speaker, text, thought: edit.thought }, voiceOf);
+  }
+  return { ...beat, segments, choices };
+}
+
+/**
+ * POST .../beats/:i/lines {rewrites, lines} (#2924): the player's words and speakers for lines of a scene on screen,
+ * with no model call. `rewrites` is the version of the scene they edited, so one rewritten since is a 409, as are a
+ * scene never shown and a Confrontation or a Closer (its rounds are not the beat's lines). Their names, the
+ * protagonist's, every love interest's and every friend's may speak. In a chapter still being read, a scene written
+ * ahead from the old lines is removed, so it is written from the new ones when the reader asks for it (as after Ease
+ * off): however many edits come first, that is one call.
+ */
+export async function editLines(
+  deps: BeatDeps,
+  runId: string,
+  key: string,
+  i: number,
+  rewrites: number,
+  edits: readonly LineEdit[],
+): Promise<Beat> {
+  const [run, chapter] = await Promise.all([readRun(deps.store, runId), readChapter(deps.store, runId, key)]);
+  if (!run) throw runNotFound();
+  if (!chapter?.nodes[i]) throw notFound("beat");
+  const cast = [
+    run.player.name,
+    ...run.units.map((unit) => unit.name),
+    ...(run.friends ?? []).map((unit) => unit.name),
+  ];
+  const beat = await deps.store.updateDoc(runDocTarget("beat", beatId(runId, key, i)), normalizeBeat, (stored) => {
+    if (!stored) return stored;
+    if (!stored.shown) throw conflict("Only a scene you have read can be edited.");
+    if (stored.rewrites !== rewrites) throw conflict("This scene was rewritten since.");
+    if (stored.confrontation) throw conflict("A Confrontation's or a Closer's lines can't be edited.");
+    return withEditedLines(stored, edits, cast);
+  });
+  if (!beat) throw notFound("beat");
+  if (!run.state.chapters[key]?.completed) {
+    // At most one scene is written ahead, and none after a scene not written yet.
+    for (let next = i + 1; next < chapter.nodes.length; next += 1) {
+      const ahead = await readBeat(deps.store, runId, key, next);
+      if (!ahead) break;
+      if (ahead.shown || hasCanon(ahead) || ahead.readThrough > 0 || ahead.easedOff) continue;
+      const dropped = await deps.store.takeDoc(beatId(runId, key, next), normalizeBeat);
+      if (dropped) releaseArt(deps, runId, dropped);
+      break;
+    }
+  }
+  return beat;
 }

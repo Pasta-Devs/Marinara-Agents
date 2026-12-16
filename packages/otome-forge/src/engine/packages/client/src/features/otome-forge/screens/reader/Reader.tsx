@@ -17,7 +17,8 @@
 // sprite waits for a tap (Ask before painting, a failure) offers Paint beside the place, with its cost. A main chapter
 // whose plan asked about the protagonist (#2503) asks it in Before this chapter (QuestionsDialog.tsx) before its first
 // scene is written. #2585: a narration line written with Sound cues on plays its sound as it appears; Auto never waits
-// for it.
+// for it. #2924: Edit (beside Rewrite and Ease off) opens the scene's lines read so far in Edit lines
+// (EditLinesDialog.tsx), and the Backlog's pencil opens a line's own scene there, returning to the Backlog after.
 import {
   useCallback,
   useEffect,
@@ -82,6 +83,7 @@ import { ConfrontationEnd, StancePills } from "./Confrontation";
 import { ContentTagsCard } from "./ContentTagsCard";
 import { DialogueBox } from "./DialogueBox";
 import { EaseOffDialog } from "./EaseOffDialog";
+import { EditLinesDialog } from "./EditLinesDialog";
 import { OwnAnswerDialog, type OwnAnswer } from "./OwnAnswerDialog";
 import { QuestionsDialog } from "./QuestionsDialog";
 import { FACE_LABEL_KEYS, FacePlate, QuietCg } from "./FacePlate";
@@ -158,7 +160,9 @@ function ReaderScene({ runKey, chapterKey, view, startNode, onExit, exitLabel, o
   );
   // The last beat's music, kept while the next beat opens; none until the first beat is ready.
   const lastMood = useRef<MusicMood | undefined>(undefined);
-  const [dialog, setDialog] = useState<"log" | "ease" | "own" | "background" | null>(null);
+  const [dialog, setDialog] = useState<"log" | "ease" | "own" | "background" | "edit" | null>(null);
+  /** #2924: the scene Edit lines is open on, the line it starts at, and whether it goes back to the Backlog. */
+  const [editing, setEditing] = useState<{ node: number; rewrites: number; focus?: string; back?: true } | null>(null);
   // #2146: the player's own words for a closing decision, kept until sent (`at`: the choice they answer).
   const [ownDraft, setOwnDraft] = useState<OwnAnswer & { at: string }>({ at: "", kind: "dialogue", text: "" });
   // Each love interest's level (and extra stories unlocked, #2025) when the chapter opened, so the end card can say
@@ -239,7 +243,7 @@ function ReaderScene({ runKey, chapterKey, view, startNode, onExit, exitLabel, o
     advance();
   };
 
-  const openDialog = (next: "log" | "ease" | "own" | "background") => {
+  const openDialog = (next: "log" | "ease" | "own" | "background" | "edit") => {
     reader.setAuto(false);
     setDialog(next);
   };
@@ -566,6 +570,12 @@ function ReaderScene({ runKey, chapterKey, view, startNode, onExit, exitLabel, o
           rewriteBlocked={reader.rewriteBlocked}
           rewritePaints={paintsByItself}
           onRewrite={() => void reader.rewrite()}
+          canEdit={reader.canEdit}
+          onEdit={() => {
+            if (reader.node === null || !beat) return;
+            setEditing({ node: reader.node, rewrites: beat.rewrites });
+            openDialog("edit");
+          }}
           canEaseOff={reader.canEaseOff}
           onEaseOff={() => openDialog("ease")}
           onExit={onExit}
@@ -712,7 +722,29 @@ function ReaderScene({ runKey, chapterKey, view, startNode, onExit, exitLabel, o
                 }
               : undefined
           }
+          onEdit={
+            view.ended
+              ? undefined
+              : ({ key, edit }) => {
+                  if (!edit) return;
+                  setEditing({ node: edit.node, rewrites: edit.rewrites, focus: key, back: true });
+                  setDialog("edit");
+                }
+          }
           onClose={() => setDialog(null)}
+        />
+      ) : null}
+      {dialog === "edit" && editing ? (
+        <EditLinesDialog
+          entries={reader.log}
+          scene={editing}
+          protagonist={protagonist}
+          cast={[...view.lis, ...(view.friends ?? [])]}
+          onSave={(lines) => reader.editLines(editing, lines)}
+          onClose={() => {
+            setDialog(editing.back ? "log" : null);
+            setEditing(null);
+          }}
         />
       ) : null}
       {dialog === "background" && place ? (

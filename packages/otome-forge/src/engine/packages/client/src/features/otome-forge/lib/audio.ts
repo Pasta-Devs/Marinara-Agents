@@ -287,7 +287,8 @@ export function voicedText(voiced: string): string {
 /**
  * What a line is voiced with. With Emotion cues on, the line as written, cues and all (but voicedText's), kept
  * apart from the plain clip. A line voicedText changed has a key of its own, so a clip made with the cue it drops
- * before #2448 is never replayed. `cache` false voices it with no cache key.
+ * before #2448 is never replayed. #2924: so does each version of a line the player edited, so a clip of its old words
+ * or speaker is never replayed. `cache` false voices it with no cache key.
  */
 export function lineVoiceRequest(
   runKey: string,
@@ -300,7 +301,8 @@ export function lineVoiceRequest(
 ): LineVoiceRequest {
   const voiced = settings.emotionCues ? segment.voiced : undefined;
   const text = voiced ? voicedText(voiced) || segment.text : segment.text;
-  const key = !voiced ? ref : text === voiced ? `${ref}~cues` : `${ref}~cues2`;
+  const line = segment.edited ? `${ref}~edit${segment.edited}` : ref;
+  const key = !voiced ? line : text === voiced ? `${line}~cues` : `${line}~cues2`;
   return {
     text,
     speaker: segment.speaker,
