@@ -639,9 +639,9 @@ export const registerRunRoutes: RegisterRoutes = (router, deps) => {
         runs: [...index.runs, { runKey, title: world.title, createdAt: at, lastPlayedAt: at }],
         activeRun: runKey,
       }));
-      startForge(deps, runId, { debugMode: debugModeOf(request) });
       // #2925: a filed bible's alternate form joins the Wardrobe hidden, as a forged one does, and paints at once when
-      // his portrait came with him (a painted portrait queues it once it is ready, S/setup/forge.ts).
+      // his portrait came with him. It exists before the forge starts, so a portrait painted there finds it and queues
+      // its paint once ready (S/setup/forge.ts).
       for (const [index, filed] of filedBibles.entries()) {
         const form = filed?.bible.alternateForm;
         if (!form) continue;
@@ -658,6 +658,7 @@ export const registerRunRoutes: RegisterRoutes = (router, deps) => {
           ),
         );
       }
+      startForge(deps, runId, { debugMode: debugModeOf(request) });
       const run = await readRun(store, runId);
       if (!run) throw runNotFound();
       return { run: runKey, view: runView(runKey, runId, run, await runLocks(store, runId, run.state)) };
@@ -945,7 +946,8 @@ export const registerRunRoutes: RegisterRoutes = (router, deps) => {
       if (!intimacyOpen(world.content)) await dropKinks(runId);
       // #2459: an ended story's settings are kept, but start no painting nor indexing.
       const ended = await runEnded(store, runId);
-      // #2646: when enabling images settles an Engine-art love interest's portrait step as done, queue their alternate form.
+      // #2646: when enabling images settles an Engine-art love interest's portrait step as done (#2925: or one whose
+      // portrait came from a Bibles file), queue their alternate form.
       if (!ended && settledEngineLis.length) {
         const mode = { debugMode: debugModeOf(request), review: reviewModeOf(request) };
         for (const li of settledEngineLis) {

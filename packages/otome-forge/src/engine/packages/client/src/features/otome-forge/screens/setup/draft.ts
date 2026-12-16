@@ -7,7 +7,8 @@
 // before the kinks field can be offered. #2576: Create your bible's quiz is kept the same way, one entry per story.
 // #2925: an imported Bibles file (SH/bible-file.ts) is held in the draft while the wizard is open, never kept: its
 // portraits would not fit the browser's storage. A kept draft reads back without it but keeps the love interests and
-// the protagonist taken from it, so Cast and You ask for the file again (needBiblesFile).
+// the protagonist taken from it, so Cast and You ask for the file again (needBiblesFile); that file, imported again,
+// leaves the choices made since as they were.
 import { isRecord } from "@helper-kit/readers";
 import {
   IMAGE_STYLE_MAX,
@@ -595,10 +596,28 @@ export function pronounChoiceOf(pronouns: Pronouns): PronounChoice {
 }
 
 /**
+ * Whether `file` is the one a kept draft took people from, imported again after setup reloaded: the draft holds no
+ * file but someone from one, each love interest taken from it is at his place in this file under his name (once), and
+ * a protagonist taken from it is in this file.
+ */
+function takenFrom(draft: SetupDraft, file: BibleFile): boolean {
+  if (draft.imported) return false;
+  const filed = draft.lis.filter((li) => li.source === "bible");
+  if (!filed.length && draft.protagonist.mode !== "bible") return false;
+  return (
+    new Set(filed.map((li) => li.index)).size === filed.length &&
+    filed.every((li) => file.lis[li.index ?? -1]?.name.slice(0, LI_NAME_MAX) === li.name) &&
+    (draft.protagonist.mode !== "bible" || !!file.player)
+  );
+}
+
+/**
  * The draft starting from an imported Bibles file: its love interests are the cast, in its order and with its pronouns,
- * and its protagonist, when it has one, is who the player plays. Each can still be changed in its step.
+ * and its protagonist, when it has one, is who the player plays. Each can still be changed in its step. The file a kept
+ * draft took people from, imported again, keeps the cast and the protagonist as the player left them.
  */
 export function withImportedBibles(draft: SetupDraft, file: BibleFile): SetupDraft {
+  if (takenFrom(draft, file)) return { ...draft, imported: file };
   return {
     ...draft,
     imported: file,

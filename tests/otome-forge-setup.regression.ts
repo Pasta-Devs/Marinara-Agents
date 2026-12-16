@@ -7,7 +7,9 @@
 // bible first; a failed one holds the world plan and everything after it until its Retry, and a world from before it
 // forges as it always did. #2925: a Bibles file is read strictly, and a story started from it writes no bible for its
 // people, keeps their portraits as their looks and gives the world plan their bibles; its ties name people by their
-// place in the file, a kept draft asks for the file again, and an iPhone saves it from the tap.
+// place in the file (a place nobody was taken from is never read as a name), a kept draft asks for the file again and
+// keeps its choices when it comes back, a portrait from it is never painted over once images are on, and an
+// alternate form from it is painted once his painted portrait is ready; an iPhone saves the file from the tap.
 import assert from "node:assert/strict";
 import { registerHooks } from "node:module";
 import test from "node:test";
@@ -32,6 +34,7 @@ import {
   portableBible,
   type BibleFile,
 } from "../packages/otome-forge/src/engine/packages/client/src/features/otome-forge/shared/bible-file.ts";
+import { altFormItemId } from "../packages/otome-forge/src/engine/packages/client/src/features/otome-forge/shared/alternate-form.ts";
 import { defaultContent } from "../packages/otome-forge/src/engine/packages/client/src/features/otome-forge/shared/content.ts";
 import {
   forgeIsWorking,
@@ -91,6 +94,7 @@ import {
 import {
   INDEX_ID,
   INDEX_TARGET,
+  itemId,
   playerId,
   quizId,
   runDocTarget,
@@ -109,6 +113,7 @@ import {
   normalizeBible,
   normalizeUnit,
 } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/schemas/unit.ts";
+import { normalizeItem } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/schemas/wish.ts";
 import { normalizeWorld } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/schemas/world.ts";
 import { checkBible } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/setup/bible.ts";
 import { WorldPlanSchema } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/setup/cast.ts";
@@ -2260,6 +2265,48 @@ test("#2925: a kept draft keeps whoever came from the Bibles file, and You and C
       assert.equal(stepProblem(again, "protagonist", 1), null, `${who}: importing again settles You`);
       assert.equal(stepProblem(again, "cast", 1), null, `${who}: importing again settles Cast`);
     }
+
+    // The same file imported again keeps what the player chose since: Kai taken out, an archetype added, their own
+    // pronouns for the file's protagonist.
+    const chosen = withImportedBibles(persona, file);
+    const sol: DraftLi = {
+      key: "sol",
+      source: "archetype",
+      cardId: "",
+      archetype: "laughing-stranger",
+      name: "Sol",
+      avatarUrl: null,
+      notes: "",
+      pronouns: { preset: "they", custom: { subject: "", object: "", possessive: "" } },
+    };
+    const they = { preset: "they" as const, custom: { subject: "", object: "", possessive: "" } };
+    saveDraft({ ...chosen, lis: [chosen.lis[1]!, sol], protagonist: { ...chosen.protagonist, pronouns: they } });
+    const back = withImportedBibles(loadDraft()!, file);
+    assert.equal(back.imported, file);
+    assert.deepEqual(
+      back.lis.map((li) => [li.source, li.index, li.name]),
+      [
+        ["bible", 1, "Rook"],
+        ["archetype", undefined, "Sol"],
+      ],
+      "the cast as the player left it",
+    );
+    assert.equal(back.protagonist.mode, "bible");
+    assert.deepEqual(back.protagonist.pronouns, they);
+    assert.equal(stepProblem(back, "cast", 1), null);
+    // A persona picked in You instead of the file's protagonist stays picked.
+    saveDraft({ ...chosen, protagonist: { ...chosen.protagonist, mode: "persona" } });
+    assert.equal(withImportedBibles(loadDraft()!, file).protagonist.mode, "persona");
+    // Another file, whose places hold other people, is imported afresh.
+    saveDraft({ ...chosen, lis: [chosen.lis[1]!, sol] });
+    const other = { ...file, lis: [file.lis[1]!, file.lis[0]!] };
+    assert.deepEqual(
+      withImportedBibles(loadDraft()!, other).lis.map((li) => [li.index, li.name]),
+      [
+        [0, "Rook"],
+        [1, "Kai"],
+      ],
+    );
   } finally {
     browser.window = before;
   }
@@ -2326,6 +2373,122 @@ test("#2925: two love interests of one name keep their own ties through a Bibles
     "each tie reaches the Kai it was about",
   );
   await forgeSettled(runId);
+
+  // A tie to a place nobody was taken from is dropped, never read as a name: here someone taken from #3 is called "#2".
+  const named = checkBible(bible({ web: { "#2": toSecond, "#3": toFirst } }), {
+    others: [{ id: "li-x-dd44", name: "#2", key: bibleFileKey(2) }],
+  });
+  assert.ok(typeof named !== "string");
+  assert.deepEqual(named.web, { "li-x-dd44": toFirst });
+});
+
+test("#2925: a portrait from a Bibles file is never painted over when Settings adds an image connection later", async () => {
+  const fake = createFakeDocuments();
+  fake.seedGachaForgeIndex();
+  const store = createOtomeStore(fake.documents);
+  const { runtime } = createFakeRuntime({ documents: fake.documents, replies: [JSON.stringify(plan)] });
+  const { images, paid } = fakeImages();
+  const call = routeHarness({
+    runtime,
+    store,
+    handle: createHandle(runtime.logger),
+    images: {
+      ...images,
+      uploadToGallery: async ({ name }) => ({ id: name, url: `/api/global-gallery/file/${name}.png` }),
+    },
+  });
+  const created = await call("POST", "/runs", {
+    setup: {
+      premise: "Someone is putting out the harbour's lanterns.",
+      language: "English",
+      protagonist: { source: "bible", pronouns: SHE, traits: [], goal: "" },
+      lis: [
+        { source: "bible", index: 0, pronouns: HE },
+        { source: "bible", index: 1, pronouns: HE },
+      ],
+      content: defaultContent(),
+      images: { connectionId: null, rating: "sfw", ask: true, expressions: false },
+      connections: { narration: "conn-text" },
+      bibles: biblesFile(),
+    } satisfies SetupInput,
+  });
+  assert.equal(created.status, 200, JSON.stringify(created.body));
+  const runKey = String(created.body.run);
+  const runId = runIdOf(runKey);
+  await forgeSettled(runId);
+  const [kai, rook] = (created.body.view as RunView).lis;
+
+  const saved = await call("POST", "/runs/:run/settings", { images: { connectionId: "conn-img" } }, runKey);
+  assert.equal(saved.status, 200, JSON.stringify(saved.body));
+  const steps = Object.fromEntries(
+    (await store.readDoc(worldId(runId), normalizeWorld))!.forge.steps.map((step) => [step.id, step.state]),
+  );
+  assert.equal(steps[`paint:${kai!.id}`], "done", "his portrait came with him");
+  assert.equal(steps[`paint:${rook!.id}`], "waiting-consent", "no portrait in the file: painted as anyone's");
+  assert.equal(steps["paint:player"], "done");
+  assert.equal(paid.length, 0);
+});
+
+test("#2925: an imported love interest's alternate form exists before the forge starts, so his painted portrait queues its paint", async () => {
+  const fake = createFakeDocuments();
+  fake.seedGachaForgeIndex();
+  // The form's item is written slowly: had the forge started first, his portrait would be painted before it existed.
+  const documents: typeof fake.documents = {
+    ...fake.documents,
+    create: async (input) => {
+      const run = /^(.+):item:alt-form-/u.exec(input.id)?.[1];
+      if (run) {
+        await forgeSettled(run);
+        await new Promise((resolve) => setTimeout(resolve, 20));
+      }
+      return fake.documents.create(input);
+    },
+  };
+  const store = createOtomeStore(documents);
+  const { runtime } = createFakeRuntime({ documents, replies: [JSON.stringify(plan)] });
+  const outfits: string[] = [];
+  const call = routeHarness({
+    runtime,
+    store,
+    handle: createHandle(runtime.logger),
+    images: {
+      ...fakeImages().images,
+      generateOutfit: async (request) => {
+        outfits.push(request.name);
+        return { id: "alt-1", url: "/api/global-gallery/file/alt-1.png" };
+      },
+    },
+  });
+  const file = biblesFile();
+  const form = { name: "Storm Warden", visualDescription: "a cloak of sea spray, lantern eyes", keepLikeness: true };
+  file.lis[0] = { ...file.lis[0]!, bible: { ...file.lis[0]!.bible, alternateForm: form } };
+  delete file.lis[0]!.portrait;
+  const created = await call("POST", "/runs", {
+    setup: {
+      premise: "Someone is putting out the harbour's lanterns.",
+      language: "English",
+      protagonist: { source: "bible", pronouns: SHE, traits: [], goal: "" },
+      lis: [
+        { source: "bible", index: 0, pronouns: HE },
+        { source: "bible", index: 1, pronouns: HE },
+      ],
+      content: defaultContent(),
+      images: { connectionId: "conn-img", rating: "sfw", ask: false, expressions: false },
+      connections: { narration: "conn-text" },
+      bibles: file,
+    } satisfies SetupInput,
+  });
+  assert.equal(created.status, 200, JSON.stringify(created.body));
+  const runId = runIdOf(String(created.body.run));
+  const kai = (created.body.view as RunView).lis[0]!;
+  await forgeSettled(runId);
+  const item = () => store.readDoc(itemId(runId, altFormItemId(kai.id)), normalizeItem);
+  for (let waited = 0; (await item())?.art?.state !== "ready" && waited < 3000; waited += 5) {
+    await new Promise((resolve) => setTimeout(resolve, 5));
+  }
+  assert.equal((await item())?.art?.state, "ready", "his alternate form is painted after his portrait");
+  assert.equal((await item())?.spoilered, true, "and stays hidden in the Wardrobe");
+  assert.equal(outfits.length, 1);
 });
 
 test("#2925: a made file is saved from the tap: the iPhone's share sheet, else the Engine's download, else the browser's", async () => {

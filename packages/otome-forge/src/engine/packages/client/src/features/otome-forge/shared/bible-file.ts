@@ -3,8 +3,8 @@
 // JPEG or WebP of at most PLAYER_AVATAR_MAX_BYTES, as an uploaded picture). Only who they are travels: affection,
 // memories, chapters and everything else the story holds stay in it. A bible's `web` names the other love interests
 // by their place in the file (bibleFileKey), since ids belong to the story that made them and two of them may share a
-// name; a new story gives each row to the love interest taken from that place, or, for a row keyed by name, to the
-// love interest of that name (S/setup/bible.ts checkBible). The server reads a file strictly (S/setup/bible-file.ts);
+// name; a new story gives each row to the love interest taken from that place (a row for a place nobody was taken
+// from is dropped), or, for a row keyed by name, to the love interest of that name (S/setup/bible.ts checkBible). The server reads a file strictly (S/setup/bible-file.ts);
 // bibleFileProblem only lets setup say what is wrong with a file before it is sent.
 import { isRecord } from "@helper-kit/readers";
 import type { Bible, PlayerBible, Pronouns } from "./api-types";
@@ -42,6 +42,8 @@ export interface BibleFile {
 
 /** The key a file's `web` names its love interest at `index` of `lis` by: "#1" is the first. */
 export const bibleFileKey = (index: number) => `#${index + 1}`;
+/** Whether a `web` key is a place in a Bibles file ("#1"), which is never read as a name. */
+export const isBibleFileKey = (key: string) => /^#\d+$/u.test(key);
 
 /**
  * A love interest's bible as the file keeps it: `web` keyed by the other love interests' places in the file (`cast`,

@@ -6,7 +6,8 @@
 // kept through a tap outside, Escape and a reload until a bible is written (#2576). What is typed while a bible edit
 // saves stays to be saved, and a picture saved meanwhile neither takes another nor drops the bible. #2594: on the real
 // server, a provider that refuses Surprise me (no credit left) is shown with its reason and the connection's name, and
-// the forge's failed step shows a provider's refusal the same way.
+// the forge's failed step shows a provider's refusal the same way. #2925: Remove the file drops a Bibles file still
+// being read, so it never comes back once it arrives.
 // Run: node scripts/run-package-browser-tests.mjs otome-forge tests/package-otome-forge.e2e.ts
 import { expectCustomLimitFits } from "./fixtures/otome-forge-limits.ts";
 import { expect, test, type Locator, type Page } from "./fixtures/package-browser.ts";
@@ -741,6 +742,51 @@ test("Otome Hearth: a story from before the protagonist's bible offers Create yo
   await expect(root.getByText("A night-ferry pilot who knows every canal by its sound.")).toBeVisible();
   await expect(root.getByRole("button", { name: "Create your bible" })).toHaveCount(0);
   releaseRun();
+  expect(pageErrors).toEqual([]);
+});
+
+test("Otome Hearth: Remove the file drops a Bibles file still being read (#2925)", async ({ page }) => {
+  test.setTimeout(120_000);
+  const stub = createOtomeStub();
+  const pageErrors: string[] = [];
+  page.on("pageerror", (error) => pageErrors.push(error.message));
+  await stubEngine(page, stub);
+  // POST /bibles/read answers with the file it was sent (the server checks it whole); the second waits to be let go.
+  let reads = 0;
+  let release = () => {};
+  const held = new Promise<void>((resolve) => (release = resolve));
+  await page.route("**/api/otome-forge/bibles/read", async (route) => {
+    reads += 1;
+    if (reads === 2) await held;
+    await route.fulfill({ json: { bibles: route.request().postDataJSON().file } });
+  });
+  const he = { subject: "he", object: "him", possessive: "his" };
+  const biblesFile = (names: string[]) => ({
+    name: `${names[0]}.json`,
+    mimeType: "application/json",
+    buffer: Buffer.from(
+      JSON.stringify({
+        format: "otome-hearth-bibles",
+        version: 1,
+        lis: names.map((name) => ({ name, pronouns: he, bible: {} })),
+      }),
+    ),
+  });
+  const root = await openOtomeForge(page);
+  await root.getByRole("button", { name: "Begin a new story" }).click();
+  const input = root.locator('input[type="file"][accept="application/json,.json"]');
+  await input.setInputFiles(biblesFile(["Ilse", "Rook"]));
+  await expect(root.getByText("Imported 2 love interests.")).toBeVisible();
+
+  await input.setInputFiles(biblesFile(["Cass", "Dorian", "Emil"]));
+  await expect(root.getByText("Reading the file…")).toBeVisible();
+  await root.getByRole("button", { name: "Remove the file" }).click();
+  await expect(root.getByText("Imported 2 love interests.")).toBeHidden();
+  release();
+  await expect(root.getByText("Reading the file…")).toBeHidden();
+  await expect(root.getByText(/^Imported \d love interests\.$/u)).toHaveCount(0);
+  await expect(root.getByRole("button", { name: "Remove the file" })).toHaveCount(0);
+  expect(reads).toBe(2);
   expect(pageErrors).toEqual([]);
 });
 

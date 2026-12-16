@@ -36,6 +36,15 @@ function BiblesImport({ draft, update }: Pick<PremiseStepProps, "draft" | "updat
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
   const imported = draft.imported;
+  // Counts imports: Remove the file and leaving this step move it on, so an import still being read then is dropped
+  // when it arrives instead of bringing back a file the player set aside.
+  const importing = useRef(0);
+  useEffect(
+    () => () => {
+      importing.current += 1;
+    },
+    [],
+  );
 
   const onImport = async (event: ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
@@ -46,23 +55,27 @@ function BiblesImport({ draft, update }: Pick<PremiseStepProps, "draft" | "updat
       setProblem(t("ui.otomeForge.setup.biblesInvalid"));
       return;
     }
+    const turn = ++importing.current;
+    const dropped = () => turn !== importing.current;
     setBusy(true);
     try {
       let parsed: unknown;
       try {
         parsed = JSON.parse(await file.text());
       } catch {
-        setProblem(t("ui.otomeForge.setup.biblesUnreadable"));
+        if (!dropped()) setProblem(t("ui.otomeForge.setup.biblesUnreadable"));
         return;
       }
+      if (dropped()) return;
       const wrong = bibleFileProblem(parsed);
       if (wrong) {
         setProblem(wrong === "newer" ? t("ui.otomeForge.setup.biblesNewer") : t("ui.otomeForge.setup.biblesNotBibles"));
         return;
       }
       const { bibles } = await otome.post<{ bibles: BibleFile }>("/bibles/read", { file: parsed });
-      update((current) => withImportedBibles(current, bibles));
+      if (!dropped()) update((current) => withImportedBibles(current, bibles));
     } catch (failure) {
+      if (dropped()) return;
       setProblem(
         otomeErrorCode(failure) === "bad-request"
           ? t("ui.otomeForge.setup.biblesInvalid")
@@ -71,6 +84,11 @@ function BiblesImport({ draft, update }: Pick<PremiseStepProps, "draft" | "updat
     } finally {
       setBusy(false);
     }
+  };
+
+  const onRemove = () => {
+    importing.current += 1;
+    update(withoutImportedBibles);
   };
 
   return (
@@ -88,11 +106,7 @@ function BiblesImport({ draft, update }: Pick<PremiseStepProps, "draft" | "updat
           {busy ? t("ui.otomeForge.setup.biblesImporting") : t("ui.otomeForge.setup.biblesImport")}
         </label>
         {imported ? (
-          <button
-            type="button"
-            className="of-button of-button--text of-button--small"
-            onClick={() => update(withoutImportedBibles)}
-          >
+          <button type="button" className="of-button of-button--text of-button--small" onClick={onRemove}>
             <X size={15} strokeWidth={2} aria-hidden="true" />
             {t("ui.otomeForge.setup.biblesRemove")}
           </button>

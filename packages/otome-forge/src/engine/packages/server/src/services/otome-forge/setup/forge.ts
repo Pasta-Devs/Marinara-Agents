@@ -157,7 +157,8 @@ export function withPaintSteps(forge: ForgeStatus): ForgeStatus {
  * #2147: the forge with each paint step done that waits for consent or failed while its owner already wears Engine art
  * (S/art/engine-art.ts), so nothing offers to pay for it. A failed Repaint keeps its Engine portrait but leaves no url
  * on the record, so it stays failed, with Retry. #2570: so is the protagonist's step that waits for consent while they
- * have a ready picture: one the player uploaded (S/art/player-avatar.ts) before the world had an image connection.
+ * have a ready picture: one the player uploaded (S/art/player-avatar.ts) before the world had an image connection;
+ * #2925: and a love interest's, whose portrait came with him from a Bibles file (S/setup/bible-file.ts).
  */
 export function withEngineSteps(
   forge: ForgeStatus,
@@ -168,11 +169,15 @@ export function withEngineSteps(
     ...units.filter((unit) => isEngineArt(unit.art?.url)).map((unit) => paintStepId(`li:${unit.id}`)),
   ]);
   // ponytail: an uploaded picture is told only by its ready record beside a step still waiting for consent (a painted
-  // look always leaves its step done); should a painted look ever wait there too, mark uploads on the player document.
-  const pictured = player.art?.state === "ready" && !!player.art.url;
+  // look always leaves its step done); should a painted look ever wait there too, mark uploads on their documents.
+  const ready = (art?: Paint) => art?.state === "ready" && !!art.url;
+  const pictured = new Set([
+    ...(ready(player.art) ? [PLAYER_PAINT_STEP] : []),
+    ...units.filter((unit) => ready(unit.art)).map((unit) => paintStepId(`li:${unit.id}`)),
+  ]);
   const settles = (step: ForgeStep) =>
     (engine.has(step.id) && (step.state === "waiting-consent" || step.state === "failed")) ||
-    (pictured && step.id === PLAYER_PAINT_STEP && step.state === "waiting-consent");
+    (pictured.has(step.id) && step.state === "waiting-consent");
   if (!forge.steps.some(settles)) return forge;
   return {
     ...forge,
