@@ -5,6 +5,9 @@
 // #2570: the protagonist is an Engine persona or someone made new with the quiz and the sheet (SH/mc-quiz.ts); the
 // draft keeps both, so switching between them loses nothing. Content comes before the protagonist, so Heat is chosen
 // before the kinks field can be offered. #2576: Create your bible's quiz is kept the same way, one entry per story.
+// #2925: an imported Bibles file (SH/bible-file.ts) is held in the draft while the wizard is open, never kept: its
+// portraits would not fit the browser's storage. A kept draft reads back without it, so the love interests and the
+// protagonist taken from it are dropped and those steps ask again.
 import { isRecord } from "@helper-kit/readers";
 import {
   IMAGE_STYLE_MAX,
@@ -16,6 +19,7 @@ import {
   type ImageRating,
 } from "../../shared/content";
 import type { Connections, Pronouns, SetupAudio, SetupInput } from "../../shared/api-types";
+import type { BibleFile } from "../../shared/bible-file";
 import { normalizeOtomeAudio } from "../../shared/audio";
 import { ARCHETYPE_IDS, type ArchetypeId } from "../../shared/archetypes";
 import { OWN_BANNED_PHRASES_MAX } from "../../shared/banned-phrases";
@@ -96,7 +100,8 @@ export interface PronounChoice {
  * kept. Pronouns, traits, the goal and the kinks field serve either.
  */
 export interface DraftProtagonist {
-  mode: "persona" | "quiz";
+  /** #2925: "bible" plays the imported Bibles file's protagonist. */
+  mode: "persona" | "quiz" | "bible";
   personaId: string;
   /** The chosen persona's name (shown only). */
   name: string;
@@ -121,7 +126,9 @@ export interface DraftProtagonist {
 export interface DraftLi {
   /** Local key for React lists; never sent. */
   key: string;
-  source: "card" | "archetype";
+  /** #2925: "bible" is the imported Bibles file's love interest at `index`, under his own name. */
+  source: "card" | "archetype" | "bible";
+  index?: number;
   cardId: string;
   archetype: ArchetypeId | "";
   /** The card's name (shown only), or the name the player gives an archetype. */
@@ -203,6 +210,8 @@ export interface SetupDraft {
   messages: DraftMessages;
   /** #2448: Settings → Audio's voices and music, chosen before the prologue is written. */
   audio: SetupAudio;
+  /** #2925: the Bibles file the player imported, as the server read it; never kept on this device. */
+  imported: BibleFile | null;
 }
 
 /** The setup's voices and music from any stored or default audio settings (the kit bounds each field). */
@@ -258,6 +267,7 @@ export function emptyDraft(): SetupDraft {
     connections: { narration: "", structured: "", chat: "", compress: "", imagePrompts: "" },
     messages: { daily: "0", squabbles: "0", invites: "0" },
     audio: setupAudioOf(undefined),
+    imported: null,
   };
 }
 
@@ -411,6 +421,7 @@ export function readDraft(value: unknown): SetupDraft {
     },
     // A draft saved before #2448 has none: everything starts off, as a story then did.
     audio: setupAudioOf(value.audio),
+    imported: null,
   };
 }
 
@@ -431,13 +442,15 @@ export function loadDraft(): SetupDraft | null {
 }
 
 export function saveDraft(draft: SetupDraft) {
+  // #2925: an imported Bibles file is never kept (its portraits alone may be larger than the storage).
+  const kept = { ...draft, imported: null };
   try {
-    window.localStorage.setItem(SETUP_DRAFT_KEY, JSON.stringify(draft));
+    window.localStorage.setItem(SETUP_DRAFT_KEY, JSON.stringify(kept));
   } catch {
     // Storage may have no room for the picture: the rest of the draft is kept without it, and the wizard still holds
     // the picture until the tab closes.
     try {
-      const withoutPicture = { ...draft, protagonist: { ...draft.protagonist, avatar: "" } };
+      const withoutPicture = { ...kept, protagonist: { ...kept.protagonist, avatar: "" } };
       window.localStorage.setItem(SETUP_DRAFT_KEY, JSON.stringify(withoutPicture));
     } catch {
       // Not kept; the wizard still works until the tab closes.
@@ -465,6 +478,8 @@ export function isBlankDraft(draft: SetupDraft): boolean {
       step: blank.step,
       reached: blank.reached,
       connections: { ...value.connections, narration: "" },
+      // Never kept, so never compared (and its portraits never copied into text).
+      imported: null,
     });
   return comparable(draft) === comparable(blank);
 }
@@ -560,6 +575,60 @@ export function clearBibleQuiz(runKey: string) {
   }
 }
 
+// #2925: a Bibles file
+
+/** The choice that picks these pronouns: their preset when they are one, else the custom set. */
+export function pronounChoiceOf(pronouns: Pronouns): PronounChoice {
+  const preset = (Object.keys(PRONOUN_PRESETS) as PronounPreset[]).find((key) => {
+    const set = PRONOUN_PRESETS[key];
+    return set.subject === pronouns.subject && set.object === pronouns.object && set.possessive === pronouns.possessive;
+  });
+  return preset
+    ? { preset, custom: { subject: "", object: "", possessive: "" } }
+    : { preset: "custom", custom: { ...pronouns } };
+}
+
+/**
+ * The draft starting from an imported Bibles file: its love interests are the cast, in its order and with its pronouns,
+ * and its protagonist, when it has one, is who the player plays. Each can still be changed in its step.
+ */
+export function withImportedBibles(draft: SetupDraft, file: BibleFile): SetupDraft {
+  return {
+    ...draft,
+    imported: file,
+    lis: file.lis.slice(0, LIS_MAX).map((li, index) => ({
+      key: newLiKey(),
+      source: "bible",
+      index,
+      cardId: "",
+      archetype: "",
+      name: li.name,
+      avatarUrl: null,
+      notes: "",
+      pronouns: pronounChoiceOf(li.pronouns),
+    })),
+    protagonist: file.player
+      ? { ...draft.protagonist, mode: "bible", pronouns: pronounChoiceOf(file.player.pronouns) }
+      : draft.protagonist.mode === "bible"
+        ? { ...draft.protagonist, mode: "persona" }
+        : draft.protagonist,
+  };
+}
+
+/** The draft without an imported Bibles file, nor anyone taken from it. */
+export function withoutImportedBibles(draft: SetupDraft): SetupDraft {
+  return {
+    ...draft,
+    imported: null,
+    lis: draft.lis.filter((li) => li.source !== "bible"),
+    protagonist: draft.protagonist.mode === "bible" ? { ...draft.protagonist, mode: "persona" } : draft.protagonist,
+  };
+}
+
+/** The imported file's love interest a draft one is, or null for a card, an archetype or a file no longer held. */
+export const importedLi = (draft: Pick<SetupDraft, "imported">, li: DraftLi) =>
+  li.source === "bible" ? (draft.imported?.lis[li.index ?? -1] ?? null) : null;
+
 // Checks and the request
 
 /** The chosen pronouns, or null while none are chosen or a custom set is incomplete. */
@@ -584,9 +653,13 @@ export function ageOf(text: string): number | undefined | null {
   return Number.isInteger(age) && age >= MIN_AGE && age <= PLAYER_AGE_MAX ? age : null;
 }
 
-/** The name the protagonist goes by: the one typed for someone new, else the chosen persona's. */
-export const protagonistName = (protagonist: DraftProtagonist) =>
-  protagonist.mode === "quiz" ? protagonist.newName.trim() : protagonist.name;
+/** The name the protagonist goes by: the one typed for someone new, the imported file's, else the chosen persona's. */
+export const protagonistName = (draft: Pick<SetupDraft, "protagonist" | "imported">) =>
+  draft.protagonist.mode === "quiz"
+    ? draft.protagonist.newName.trim()
+    : draft.protagonist.mode === "bible"
+      ? (draft.imported?.player?.name ?? "")
+      : draft.protagonist.name;
 
 /** What still blocks a step, as one catalog key, or null when the step is complete. */
 export function stepProblem(draft: SetupDraft, step: SetupStep, textConnections: number): string | null {
@@ -596,6 +669,11 @@ export function stepProblem(draft: SetupDraft, step: SetupStep, textConnections:
       if (!draft.language.trim()) return "ui.otomeForge.setup.needLanguage";
       return null;
     case "protagonist":
+      if (draft.protagonist.mode === "bible") {
+        if (!draft.imported?.player) return "ui.otomeForge.setup.needBiblesFile";
+        if (!resolvePronouns(draft.protagonist.pronouns)) return "ui.otomeForge.setup.needPronouns";
+        return null;
+      }
       if (draft.protagonist.mode === "quiz") {
         if (!draft.protagonist.newName.trim()) return "ui.otomeForge.setup.needName";
         if (!resolvePronouns(draft.protagonist.pronouns)) return "ui.otomeForge.setup.needPronouns";
@@ -607,6 +685,9 @@ export function stepProblem(draft: SetupDraft, step: SetupStep, textConnections:
       return null;
     case "cast":
       if (draft.lis.length < LIS_MIN) return "ui.otomeForge.setup.needCast";
+      if (draft.lis.some((li) => li.source === "bible" && !importedLi(draft, li))) {
+        return "ui.otomeForge.setup.needBiblesFile";
+      }
       if (draft.lis.some((li) => li.source === "archetype" && !li.name.trim())) return "ui.otomeForge.setup.needLiName";
       if (draft.lis.some((li) => !resolvePronouns(li.pronouns))) return "ui.otomeForge.setup.needLiPronouns";
       return null;
@@ -660,6 +741,8 @@ export function toSetupInput(draft: SetupDraft): SetupInput {
     goal: protagonist.goal.trim(),
     ...(intimacyOpen(content) && protagonist.kinks.trim() ? { kinks: protagonist.kinks.trim() } : {}),
   };
+  // #2925: the imported file goes along whole when anyone is taken from it; the server reads it again.
+  const filed = protagonist.mode === "bible" || draft.lis.some((li) => li.source === "bible");
   return {
     ...(draft.title.trim() ? { title: draft.title.trim() } : {}),
     ...(draft.writingStyle.trim() ? { writingStyle: draft.writingStyle.trim() } : {}),
@@ -669,32 +752,37 @@ export function toSetupInput(draft: SetupDraft): SetupInput {
     ...(draft.centralMystery ? {} : { centralMystery: false }),
     language: draft.language.trim(),
     protagonist:
-      protagonist.mode === "quiz"
-        ? {
-            source: "quiz",
-            name: protagonist.newName.trim(),
-            ...(age ? { age } : {}),
-            quiz: normalizeMcQuiz(protagonist.quiz),
-            sheet: normalizeMcSheet(protagonist.sheet),
-            ...(protagonist.avatar ? { avatar: protagonist.avatar } : {}),
-            ...shared,
-          }
-        : { source: "persona", personaId: protagonist.personaId, ...shared },
+      protagonist.mode === "bible"
+        ? { source: "bible", pronouns: shared.pronouns, traits: [], goal: "" }
+        : protagonist.mode === "quiz"
+          ? {
+              source: "quiz",
+              name: protagonist.newName.trim(),
+              ...(age ? { age } : {}),
+              quiz: normalizeMcQuiz(protagonist.quiz),
+              sheet: normalizeMcSheet(protagonist.sheet),
+              ...(protagonist.avatar ? { avatar: protagonist.avatar } : {}),
+              ...shared,
+            }
+          : { source: "persona", personaId: protagonist.personaId, ...shared },
     lis: draft.lis.map((li) =>
-      li.source === "card"
-        ? { source: "card", cardId: li.cardId, pronouns: pronouns(li.pronouns) }
-        : {
-            source: "archetype",
-            archetype: li.archetype,
-            name: li.name.trim(),
-            pronouns: pronouns(li.pronouns),
-            ...(li.notes.trim() ? { notes: li.notes.trim() } : {}),
-          },
+      li.source === "bible"
+        ? { source: "bible", index: li.index ?? 0, pronouns: pronouns(li.pronouns) }
+        : li.source === "card"
+          ? { source: "card", cardId: li.cardId, pronouns: pronouns(li.pronouns) }
+          : {
+              source: "archetype",
+              archetype: li.archetype,
+              name: li.name.trim(),
+              pronouns: pronouns(li.pronouns),
+              ...(li.notes.trim() ? { notes: li.notes.trim() } : {}),
+            },
     ),
     content,
     images: { ...draft.images },
     connections: savedConnections(draft.connections),
     ...messageNumbersOf(draft.messages),
     audio: { ...draft.audio },
+    ...(filed && draft.imported ? { bibles: draft.imported } : {}),
   };
 }

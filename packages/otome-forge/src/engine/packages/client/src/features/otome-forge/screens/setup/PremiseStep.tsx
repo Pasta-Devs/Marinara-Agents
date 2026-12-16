@@ -1,13 +1,23 @@
 // Otome Hearth setup, step 1: the premise, the Engine lorebooks for its world (#2637), the story's language, how it's
 // written, banned phrases and an optional title. "Surprise me" asks the model for a premise (POST /premise/suggest) and
-// can be undone.
-import { useEffect, useId, useRef, useState } from "react";
+// can be undone. #2925: a Bibles file saved from another story's Your cast can be imported here; its love interests
+// and protagonist then fill the cast and You steps (POST /bibles/read checks it first).
+import { useEffect, useId, useRef, useState, type ChangeEvent } from "react";
 import { useTranslation } from "react-i18next";
-import { Dices, Undo2 } from "lucide-react";
-import { useOtomeApi } from "../../api";
+import { Dices, Undo2, Upload, X } from "lucide-react";
+import { otomeErrorCode, useOtomeApi } from "../../api";
 import { OWN_BANNED_PHRASES_MAX } from "../../shared/banned-phrases";
-import { LANGUAGE_MAX, LANGUAGE_SUGGESTIONS, PREMISE_MAX, TITLE_MAX, type SetupDraft } from "./draft";
-import { LorebookPicker, Switch, TextField } from "./parts";
+import { BIBLE_FILE_BYTES_MAX, bibleFileProblem, type BibleFile } from "../../shared/bible-file";
+import {
+  LANGUAGE_MAX,
+  LANGUAGE_SUGGESTIONS,
+  PREMISE_MAX,
+  TITLE_MAX,
+  withImportedBibles,
+  withoutImportedBibles,
+  type SetupDraft,
+} from "./draft";
+import { LorebookPicker, Section, Switch, TextField } from "./parts";
 
 /** What `error` holds when there is no connection to ask (any other failure is kept as it was thrown). */
 const NO_CONNECTION = Symbol("no connection");
@@ -17,6 +27,94 @@ interface PremiseStepProps {
   update: (change: (draft: SetupDraft) => SetupDraft) => void;
   /** The connection "Surprise me" asks: the draft's planning connection, else its story one. */
   connectionId: string;
+}
+
+/** #2925: Import Bibles, and what the file brought, with a button to set it aside again. */
+function BiblesImport({ draft, update }: Pick<PremiseStepProps, "draft" | "update">) {
+  const { t } = useTranslation();
+  const otome = useOtomeApi();
+  const [busy, setBusy] = useState(false);
+  const [problem, setProblem] = useState<string | null>(null);
+  const imported = draft.imported;
+
+  const onImport = async (event: ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    event.target.value = "";
+    if (!file || busy) return;
+    setProblem(null);
+    if (file.size > BIBLE_FILE_BYTES_MAX) {
+      setProblem(t("ui.otomeForge.setup.biblesInvalid"));
+      return;
+    }
+    setBusy(true);
+    try {
+      let parsed: unknown;
+      try {
+        parsed = JSON.parse(await file.text());
+      } catch {
+        setProblem(t("ui.otomeForge.setup.biblesUnreadable"));
+        return;
+      }
+      const wrong = bibleFileProblem(parsed);
+      if (wrong) {
+        setProblem(wrong === "newer" ? t("ui.otomeForge.setup.biblesNewer") : t("ui.otomeForge.setup.biblesNotBibles"));
+        return;
+      }
+      const { bibles } = await otome.post<{ bibles: BibleFile }>("/bibles/read", { file: parsed });
+      update((current) => withImportedBibles(current, bibles));
+    } catch (failure) {
+      setProblem(
+        otomeErrorCode(failure) === "bad-request"
+          ? t("ui.otomeForge.setup.biblesInvalid")
+          : otome.errorMessage(failure),
+      );
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <Section title={t("ui.otomeForge.setup.biblesImportTitle")} hint={t("ui.otomeForge.setup.biblesImportHint")}>
+      <div className="of-inline-actions">
+        <label className="of-button of-button--quiet of-button--small of-glass of-file-button">
+          <input
+            className="of-visually-hidden"
+            type="file"
+            accept="application/json,.json"
+            aria-disabled={busy}
+            onChange={(event) => void onImport(event)}
+          />
+          <Upload className={busy ? "of-pulse" : undefined} size={15} strokeWidth={2} aria-hidden="true" />
+          {busy ? t("ui.otomeForge.setup.biblesImporting") : t("ui.otomeForge.setup.biblesImport")}
+        </label>
+        {imported ? (
+          <button
+            type="button"
+            className="of-button of-button--text of-button--small"
+            onClick={() => update(withoutImportedBibles)}
+          >
+            <X size={15} strokeWidth={2} aria-hidden="true" />
+            {t("ui.otomeForge.setup.biblesRemove")}
+          </button>
+        ) : null}
+      </div>
+      <div className="of-live" role="status" aria-live="polite">
+        {problem ? (
+          <p className="of-notice of-notice--error">{problem}</p>
+        ) : imported ? (
+          <p className="of-hint">
+            {imported.player
+              ? t("ui.otomeForge.setup.biblesImportedWithYou", {
+                  count: imported.lis.length,
+                  name: imported.player.name,
+                })
+              : t("ui.otomeForge.setup.biblesImported", { count: imported.lis.length })}
+          </p>
+        ) : null}
+      </div>
+      <p className="of-hint">{t("ui.otomeForge.setup.biblesProgressHint")}</p>
+    </Section>
+  );
 }
 
 export function PremiseStep({ draft, update, connectionId }: PremiseStepProps) {
@@ -166,6 +264,7 @@ export function PremiseStep({ draft, update, connectionId }: PremiseStepProps) {
         value={draft.title}
         onChange={(title) => update((current) => ({ ...current, title }))}
       />
+      <BiblesImport draft={draft} update={update} />
     </div>
   );
 }

@@ -112,3 +112,24 @@ export function useImageDownload(url: string | null, filename: string) {
     state: !service || !url ? ("unavailable" as const) : state,
   };
 }
+
+/** #2925: a file the package made, saved through the Engine's own path when it has one, else as a browser download. */
+export async function saveFileToDevice(blob: Blob, filename: string): Promise<void> {
+  const url = URL.createObjectURL(blob);
+  try {
+    const service = imageDownloads();
+    if (service) {
+      await service.downloadUrlToDevice(url, filename);
+      return;
+    }
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = filename;
+    link.rel = "noopener";
+    document.body.append(link);
+    link.click();
+    link.remove();
+  } finally {
+    setTimeout(() => URL.revokeObjectURL(url), 1_000);
+  }
+}

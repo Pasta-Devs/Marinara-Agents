@@ -52,3 +52,27 @@ export async function downsizePicture(file: Blob): Promise<{ dataUrl: string } |
     URL.revokeObjectURL(url);
   }
 }
+
+/**
+ * #2925: the picture at `url` as a data URL an upload could be: as it is when it already is a PNG, JPEG or WebP small
+ * enough, else made small. Null when it cannot be read.
+ */
+export async function pictureDataUrl(url: string): Promise<string | null> {
+  try {
+    const response = await fetch(url);
+    if (!response.ok) return null;
+    const blob = await response.blob();
+    if ((PICTURE_TYPES as readonly string[]).includes(blob.type) && blob.size <= PLAYER_AVATAR_MAX_BYTES) {
+      return await new Promise<string>((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(String(reader.result));
+        reader.onerror = () => reject(reader.error);
+        reader.readAsDataURL(blob);
+      });
+    }
+    const small = await downsizePicture(blob);
+    return "dataUrl" in small ? small.dataUrl : null;
+  } catch {
+    return null;
+  }
+}

@@ -1,5 +1,10 @@
 # Otome Hearth release notes
 
+## 0.77.0 — 2026-12-16
+
+- New in Your cast: Export Bibles saves every love interest’s bible and your own, with their portraits, in one file. A card doesn’t always become the same bible twice, so the file lets you, or anyone you share it with, start a story with the same cast. Only bibles and portraits go into it; affection, memories and chapters stay in the story.
+- New in setup: Import Bibles, at the end of the Story step, starts a new story from such a file. Its love interests fill the Cast step and its protagonist is a third choice in You. You still pick their pronouns and can add or remove anyone. Nobody from the file gets a new bible or a new portrait, and the world is planned around their bibles. (#2925)
+
 ## 0.76.8 — 2026-12-16
 
 - Nothing changes in play. Otome Hearth's server now makes the errors it sends with one shared set of helpers instead of copies in each part, and the last copy of a value check in its screens uses the shared one. (#2869)

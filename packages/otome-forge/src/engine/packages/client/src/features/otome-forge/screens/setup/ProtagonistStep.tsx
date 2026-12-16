@@ -2,9 +2,11 @@
 // persona) or, #2570, someone made new with a quiz and a sheet (McQuiz.tsx), a few questions at a time. Either way:
 // pronouns the player chooses (nothing is assumed), up to five traits, a goal of their own, and "Kinks and turn-ons"
 // while Heat is NSFW (the step before this one chose it). The forge writes their bible from whichever was given.
+// #2925: with a Bibles file imported that has a protagonist, they can be played as its bible says, with its portrait;
+// only their pronouns are asked.
 import { useId, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Plus, UserRound, UserRoundPen, X } from "lucide-react";
+import { BookUser, Plus, UserRound, UserRoundPen, X } from "lucide-react";
 import { pickerMatches, usePersonaOptions, type PickerItem } from "../../hooks/use-engine-resources";
 import { Avatar } from "../../components/Avatar";
 import { PictureButton } from "../../components/PictureButton";
@@ -188,6 +190,7 @@ export function ProtagonistStep({ draft, update }: ProtagonistStepProps) {
   const { t } = useTranslation();
   const personas = usePersonaOptions();
   const protagonist = draft.protagonist;
+  const filed = draft.imported?.player ?? null;
   const nsfw = intimacyOpen(draft.content);
   const setProtagonist = (patch: Partial<DraftProtagonist>) =>
     update((current) => ({ ...current, protagonist: { ...current.protagonist, ...patch } }));
@@ -233,10 +236,29 @@ export function ProtagonistStep({ draft, update }: ProtagonistStepProps) {
             description: t("ui.otomeForge.setup.protagonistModeQuizText"),
             Icon: UserRoundPen,
           },
+          ...(filed
+            ? [
+                {
+                  value: "bible" as const,
+                  title: t("ui.otomeForge.setup.protagonistModeBibles"),
+                  description: t("ui.otomeForge.setup.protagonistModeBiblesText", { name: filed.name }),
+                  Icon: BookUser,
+                },
+              ]
+            : []),
         ]}
         onChange={(mode) => setProtagonist({ mode })}
       />
-      {protagonist.mode === "quiz" ? (
+      {protagonist.mode === "bible" && filed ? (
+        <Section title={t("ui.otomeForge.setup.aboutYou")}>
+          <div className="of-inline-actions">
+            <Avatar name={filed.name} url={filed.portrait ?? null} size={56} />
+            <span className="of-member-name">{filed.name}</span>
+          </div>
+          {pronouns}
+          <p className="of-hint">{t("ui.otomeForge.setup.biblesProgressHint")}</p>
+        </Section>
+      ) : protagonist.mode === "quiz" ? (
         <McQuiz
           value={protagonist}
           onChange={setProtagonist}

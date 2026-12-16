@@ -2,6 +2,7 @@
 // Imported by both bundles, so a code or field added on one side has to be handled on the other.
 import type { ClimaxEnding, ClimaxMove, HisSideEntry, HisSideMoment, RouteEntry } from "./arcs";
 import type { BirthdayOffer } from "./birthdays";
+import type { BibleFile } from "./bible-file";
 import type { ContentSettings, ImageRating, LimitId } from "./content";
 import type { DatePlan, DateScore } from "./dates";
 import type { Prestige, PrestigeKind } from "./economy";
@@ -2239,7 +2240,9 @@ export type RunFriendView = RunCastMember &
 
 export type SetupLi =
   | { source: "card"; cardId: string; pronouns: Pronouns }
-  | { source: "archetype"; archetype: string; name: string; pronouns: Pronouns; notes?: string };
+  | { source: "archetype"; archetype: string; name: string; pronouns: Pronouns; notes?: string }
+  /** #2925: the love interest at `index` of SetupInput's `bibles`, with his bible and portrait, under his own name. */
+  | { source: "bible"; index: number; pronouns: Pronouns };
 
 /**
  * #2570: the protagonist a new story starts with, from an Engine persona (an absent `source` is a persona, as an older
@@ -2251,6 +2254,8 @@ export type SetupLi =
 export type SetupProtagonist = { pronouns: Pronouns; traits: string[]; goal: string; kinks?: string } & (
   | { source?: "persona"; personaId: string }
   | { source: "quiz"; name: string; age?: number; quiz: McQuizAnswers; sheet: McSheet; avatar?: string }
+  /** #2925: the protagonist of SetupInput's `bibles`, with their bible, name and portrait; no bible is written. */
+  | { source: "bible" }
 );
 
 /**
@@ -2284,6 +2289,8 @@ export interface SetupInput {
   dateInvites?: number;
   /** #2448: Settings → Audio's voices and music, asked at setup so the prologue starts with them; absent: all off. */
   audio?: SetupAudio;
+  /** #2925: the Bibles file the `bible` love interests and protagonist come from (SH/bible-file.ts), read again whole. */
+  bibles?: BibleFile;
 }
 
 /** The voices and music the setup asks for (Settings → Audio keeps the rest at its defaults until changed there). */

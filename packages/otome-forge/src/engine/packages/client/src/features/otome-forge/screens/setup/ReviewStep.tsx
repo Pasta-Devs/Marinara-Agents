@@ -1,6 +1,8 @@
 // Otome Hearth setup, step 6: review. Everything chosen, each with a way back to change it, and what forging will cost:
 // one planning call, one bible for the protagonist and one per love interest, and images only when the player asks.
 // #2570: the protagonist's card says how they were made and, for someone new, shows the six traits their answers gave.
+// #2925: whoever came from a Bibles file shows their portrait from it, and costs no bible call nor a paint when it
+// brought a portrait.
 import { useId, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { PencilLine } from "lucide-react";
@@ -12,6 +14,7 @@ import type { Darkness, Heat, ImageRating } from "../../shared/content";
 import { ARCHETYPE_LABELS } from "./CastStep";
 import {
   FACES_PER_LOOK,
+  importedLi,
   protagonistName,
   resolvePronouns,
   type PronounChoice,
@@ -86,7 +89,12 @@ export function ReviewStep({ draft, onEdit }: ReviewStepProps) {
   const count = draft.lis.length;
   const { protagonist } = draft;
   const made = protagonist.mode === "quiz";
-  const playerName = protagonistName(protagonist);
+  const filed = protagonist.mode === "bible" ? (draft.imported?.player ?? null) : null;
+  const playerName = protagonistName(draft);
+  const playerPicture = made ? protagonist.avatar || null : (filed?.portrait ?? null);
+  // What forging writes and paints: no bible for anyone from the file, no look for anyone whose portrait came with it.
+  const bibleCalls = draft.lis.filter((li) => !importedLi(draft, li)).length + (filed ? 0 : 1);
+  const looks = draft.lis.filter((li) => !importedLi(draft, li)?.portrait).length + (playerPicture ? 0 : 1);
   // With an image connection the looks paint by themselves, unless Ask before painting or prompt review holds them.
   const byItself = usePaintsByItself(draft.images);
   const lines = Object.values(draft.content.limits).filter((level) => level === "line").length;
@@ -94,6 +102,14 @@ export function ReviewStep({ draft, onEdit }: ReviewStepProps) {
   const customs = draft.content.custom.filter((limit) => limit.text.trim()).length;
   const liName = (li: SetupDraft["lis"][number]) =>
     li.name.trim() || (li.archetype ? t(ARCHETYPE_LABELS[li.archetype].nameKey) : "");
+  const liSource = (li: SetupDraft["lis"][number]) =>
+    li.source === "bible"
+      ? t("ui.otomeForge.setup.fromBibles")
+      : li.source === "card"
+        ? t("ui.otomeForge.setup.fromCard")
+        : t("ui.otomeForge.setup.fromArchetype", {
+            archetype: li.archetype ? t(ARCHETYPE_LABELS[li.archetype].nameKey) : "",
+          });
 
   return (
     <div className="of-step-body">
@@ -120,17 +136,23 @@ export function ReviewStep({ draft, onEdit }: ReviewStepProps) {
       </ReviewCard>
       <ReviewCard title={t("ui.otomeForge.setup.stepProtagonist")} step="protagonist" onEdit={onEdit}>
         <div className="of-review-person">
-          <Avatar name={playerName} url={made ? protagonist.avatar || null : null} size={38} />
+          <Avatar name={playerName} url={playerPicture} size={38} />
           <div>
             <p className="of-member-name">{playerName}</p>
             <p className="of-hint">
               {pronounText(protagonist.pronouns)} ·{" "}
-              {t(made ? "ui.otomeForge.setup.reviewFromQuiz" : "ui.otomeForge.setup.reviewFromPersona")}
+              {t(
+                filed
+                  ? "ui.otomeForge.setup.fromBibles"
+                  : made
+                    ? "ui.otomeForge.setup.reviewFromQuiz"
+                    : "ui.otomeForge.setup.reviewFromPersona",
+              )}
             </p>
           </div>
         </div>
-        {protagonist.traits.length ? <p className="of-body">{protagonist.traits.join(" · ")}</p> : null}
-        {protagonist.goal.trim() ? <p className="of-hint">{protagonist.goal.trim()}</p> : null}
+        {!filed && protagonist.traits.length ? <p className="of-body">{protagonist.traits.join(" · ")}</p> : null}
+        {!filed && protagonist.goal.trim() ? <p className="of-hint">{protagonist.goal.trim()}</p> : null}
         {made ? (
           <>
             <p className="of-legend of-legend--small">{t("ui.otomeForge.setup.reviewTraits")}</p>
@@ -144,19 +166,14 @@ export function ReviewStep({ draft, onEdit }: ReviewStepProps) {
             <li key={li.key} className="of-review-person">
               <Avatar
                 name={liName(li)}
-                url={li.source === "card" ? li.avatarUrl : null}
+                url={li.source === "card" ? li.avatarUrl : (importedLi(draft, li)?.portrait ?? null)}
                 accent={nameAccent(liName(li))}
                 size={38}
               />
               <div>
                 <p className="of-member-name">{liName(li)}</p>
                 <p className="of-hint">
-                  {pronounText(li.pronouns)} ·{" "}
-                  {li.source === "card"
-                    ? t("ui.otomeForge.setup.fromCard")
-                    : t("ui.otomeForge.setup.fromArchetype", {
-                        archetype: li.archetype ? t(ARCHETYPE_LABELS[li.archetype].nameKey) : "",
-                      })}
+                  {pronounText(li.pronouns)} · {liSource(li)}
                 </p>
               </div>
             </li>
@@ -176,13 +193,18 @@ export function ReviewStep({ draft, onEdit }: ReviewStepProps) {
           {t("ui.otomeForge.setup.costTitle")}
         </h3>
         {/* The protagonist's bible (#2570), the world, each love interest's bible, and the personality quiz's answers
-            in the background (#2174). */}
-        <p className="of-body">{t("ui.otomeForge.setup.costText", { count: count + 3 })}</p>
+            in the background (#2174); #2925: no bible for anyone from a Bibles file. */}
+        <p className="of-body">
+          {bibleCalls === count + 1
+            ? t("ui.otomeForge.setup.costText", { count: count + 3 })
+            : t("ui.otomeForge.setup.costTextBibles", { count: bibleCalls + 2 })}
+        </p>
         {imageConnection ? (
           <>
-            {/* Everyone's look; a new protagonist's uploaded picture is theirs, so nothing is painted over it. */}
+            {/* Everyone's look; a new protagonist's uploaded picture is theirs, so nothing is painted over it, nor over
+                a portrait from a Bibles file. */}
             <CostHint
-              images={count + (made && protagonist.avatar ? 0 : 1)}
+              images={looks}
               note={t(byItself ? "ui.otomeForge.setup.costLooksAutoNote" : "ui.otomeForge.setup.costLooksNote")}
             />
             {draft.images.expressions ? (

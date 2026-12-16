@@ -111,24 +111,32 @@ function paintSteps(liIds: readonly LiId[], auto = false): ForgeStep[] {
  * Ask before painting nor prompt review holds them), so the text job queues them once it is through. #2570:
  * `playerBible` puts the protagonist's bible first (POST /runs asks for it; without it the steps are an older world's),
  * and `playerPictured` settles the protagonist's paint for a picture the player uploaded, so nothing pays to paint
- * over it.
+ * over it. #2925: love interests from a Bibles file come with their bible (`written`: his bible step is done, and costs
+ * no call) and, when the file had one, their portrait (`pictured`: his paint step is done).
  */
 export function initialForge(
   liIds: readonly LiId[],
   withImages: boolean,
   auto = false,
-  { playerBible = false, playerPictured = false } = {},
+  {
+    playerBible = false,
+    playerPictured = false,
+    written = [],
+    pictured = [],
+  }: { playerBible?: boolean; playerPictured?: boolean; written?: readonly LiId[]; pictured?: readonly LiId[] } = {},
 ): ForgeStatus {
+  const painted = new Set([
+    ...(playerPictured ? [PLAYER_PAINT_STEP] : []),
+    ...pictured.map((li) => paintStepId(`li:${li}`)),
+  ]);
   return {
     phase: "forging",
     steps: [
       ...(playerBible ? [{ id: PLAYER_BIBLE_STEP, state: "pending" } satisfies ForgeStep] : []),
       { id: WORLD_PLAN_STEP, state: "pending" },
-      ...liIds.map((li): ForgeStep => ({ id: bibleStepId(li), state: "pending" })),
+      ...liIds.map((li): ForgeStep => ({ id: bibleStepId(li), state: written.includes(li) ? "done" : "pending" })),
       ...(withImages
-        ? paintSteps(liIds, auto).map((step): ForgeStep =>
-            playerPictured && step.id === PLAYER_PAINT_STEP ? { ...step, state: "done" } : step,
-          )
+        ? paintSteps(liIds, auto).map((step): ForgeStep => (painted.has(step.id) ? { ...step, state: "done" } : step))
         : []),
     ],
   };
@@ -394,7 +402,8 @@ async function writeWorldPlan(deps: ForgeDeps, runId: string, debugMode: boolean
   }
 }
 
-const VOICE_GENDER = { man: "male", woman: "female", person: "" } as const;
+/** The voice a love interest's look gives him until one is chosen. */
+export const VOICE_GENDER = { man: "male", woman: "female", person: "" } as const;
 
 async function writeBible(deps: ForgeDeps, runId: string, li: LiId, debugMode: boolean): Promise<void> {
   const { world, player, units } = await readCast(deps, runId);

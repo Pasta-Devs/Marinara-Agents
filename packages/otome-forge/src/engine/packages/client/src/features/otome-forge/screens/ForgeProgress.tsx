@@ -16,6 +16,8 @@
 // Create your bible there instead.
 // #2677: the Wardrobe repaints the same looks through the same art route, so a look's
 // Repaint here reads the Wardrobe (and the other screens that show the look) again, as the Wardrobe's reads the cast.
+// #2925: Export Bibles saves the love interests' bibles and the protagonist's, with their portraits, in one file a new
+// story's setup can import (SH/bible-file.ts). Nothing else of the story goes into it.
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { useQueryClient } from "@tanstack/react-query";
@@ -24,6 +26,7 @@ import {
   BookUser,
   Check,
   CircleAlert,
+  Download,
   Gem,
   Heart,
   Hourglass,
@@ -41,8 +44,11 @@ import { PromptReviewDialog, type ImagePrompt } from "../components/PromptReview
 import { invalidateCollection } from "../hooks/use-items";
 import { bibleQueryKey, patchCastMember, patchRun, runQueryKey, useRun } from "../hooks/use-run";
 import { accentOf } from "../lib/accent";
+import { saveFileToDevice } from "../lib/image-download";
+import { pictureDataUrl } from "../lib/picture-upload";
 import { useOtomeProps } from "../props";
 import type {
+  Bible,
   ForgeStatus,
   ForgeStep,
   ForgeStepState,
@@ -52,6 +58,14 @@ import type {
   RunLiView,
   RunView,
 } from "../shared/api-types";
+import {
+  BIBLE_FILE_FORMAT,
+  BIBLE_FILE_TITLE_MAX,
+  BIBLE_FILE_VERSION,
+  bibleFileName,
+  portableBible,
+  type BibleFile,
+} from "../shared/bible-file";
 import { intimacyOpen } from "../shared/content";
 import { isEngineArt } from "../shared/engine-art";
 import { PLAYER_BIBLE_STEP, forgePrerequisite } from "../shared/forge";
@@ -701,6 +715,7 @@ function CastList({
         />
         {view.lis.map((li) => card(li, li))}
       </ul>
+      <ExportBibles view={view} />
       {friends.length ? (
         <>
           <h3 id={`${view.runKey}-friends`} className="of-section-title">
@@ -712,6 +727,101 @@ function CastList({
         </>
       ) : null}
     </section>
+  );
+}
+
+/** The base look's picture (never a cut-out), else the portrait as shown. */
+const basePortrait = (person: { portrait?: string; art?: Paint }) =>
+  (person.art?.state === "ready" ? person.art.url : undefined) || person.portrait;
+
+/** #2925: Export Bibles, under the cast: one file with every bible in it and each portrait that could be read. */
+function ExportBibles({ view }: { view: RunView }) {
+  const { t } = useTranslation();
+  const otome = useOtomeApi();
+  const [busy, setBusy] = useState(false);
+  const [status, setStatus] = useState<{ error: boolean; text: string } | null>(null);
+  const { player, runKey } = view;
+
+  const save = async () => {
+    if (busy) return;
+    setBusy(true);
+    setStatus(null);
+    try {
+      const intimacy = intimacyOpen(view.world.content);
+      const names = new Map(view.lis.map((li) => [li.id, li.name]));
+      let missing = 0;
+      const portraitOf = async (person: { portrait?: string; art?: Paint }) => {
+        const url = basePortrait(person);
+        const dataUrl = url ? await pictureDataUrl(url) : null;
+        if (url && !dataUrl) missing += 1;
+        return dataUrl ? { portrait: dataUrl } : {};
+      };
+      const lis = await Promise.all(
+        view.lis.map(async (li) => {
+          const { bible } = await otome.get<{ bible: Bible | null }>(
+            `/runs/${encodeURIComponent(runKey)}/lis/${encodeURIComponent(li.id)}/bible`,
+            { spoilers: 1 },
+          );
+          if (!bible) throw new Error(`${li.name} has no bible yet`);
+          return {
+            name: li.name,
+            pronouns: li.pronouns,
+            bible: portableBible(bible, names, intimacy),
+            ...(await portraitOf(li)),
+          };
+        }),
+      );
+      const title = view.world.title.trim().slice(0, BIBLE_FILE_TITLE_MAX);
+      const file: BibleFile = {
+        format: BIBLE_FILE_FORMAT,
+        version: BIBLE_FILE_VERSION,
+        ...(title ? { title } : {}),
+        ...(player.bible
+          ? {
+              player: {
+                name: player.name,
+                pronouns: player.pronouns,
+                bible: player.bible,
+                ...(await portraitOf(player)),
+              },
+            }
+          : {}),
+        lis,
+      };
+      await saveFileToDevice(new Blob([JSON.stringify(file)], { type: "application/json" }), bibleFileName(title));
+      const count = lis.length + (file.player ? 1 : 0);
+      setStatus({
+        error: false,
+        text: missing
+          ? t("ui.otomeForge.setup.exportBiblesNoPortraits", { count, missing })
+          : t("ui.otomeForge.setup.exportBiblesDone", { count }),
+      });
+    } catch (error) {
+      console.warn("Otome Hearth could not export the bibles", error);
+      setStatus({ error: true, text: t("ui.otomeForge.setup.exportBiblesFailed") });
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <>
+      <div className="of-inline-actions">
+        <button
+          type="button"
+          className="of-button of-button--quiet of-button--small of-glass"
+          aria-disabled={busy}
+          onClick={() => void save()}
+        >
+          <Download className={busy ? "of-pulse" : undefined} size={15} strokeWidth={2} aria-hidden="true" />
+          {busy ? t("ui.otomeForge.setup.exportBiblesBusy") : t("ui.otomeForge.setup.exportBibles")}
+        </button>
+      </div>
+      <p className="of-hint">{t("ui.otomeForge.setup.exportBiblesHint")}</p>
+      <div className="of-live" role="status" aria-live="polite">
+        {status ? <p className={status.error ? "of-notice of-notice--error" : "of-hint"}>{status.text}</p> : null}
+      </div>
+    </>
   );
 }
 

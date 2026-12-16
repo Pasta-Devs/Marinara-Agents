@@ -5,7 +5,8 @@
 // mid-story gets his paint step on the next read; a step left running by a restart is stored as failed; and every
 // document the setup writes keeps the `otome-forge:` prefix. #2570: a new story's forge writes the protagonist's own
 // bible first; a failed one holds the world plan and everything after it until its Retry, and a world from before it
-// forges as it always did.
+// forges as it always did. #2925: a Bibles file is read strictly, and a story started from it writes no bible for its
+// people, keeps their portraits as their looks and gives the world plan their bibles.
 import assert from "node:assert/strict";
 import test from "node:test";
 import type { CapabilityLanguageModelMessage } from "@marinara-engine/shared";
@@ -21,6 +22,13 @@ import type {
 import { ARCHETYPE_IDS } from "../packages/otome-forge/src/engine/packages/client/src/features/otome-forge/shared/archetypes.ts";
 import { OWN_BANNED_PHRASES_MAX } from "../packages/otome-forge/src/engine/packages/client/src/features/otome-forge/shared/banned-phrases.ts";
 import { bibleProblem } from "../packages/otome-forge/src/engine/packages/client/src/features/otome-forge/shared/bible.ts";
+import {
+  BIBLE_FILE_FORMAT,
+  BIBLE_FILE_VERSION,
+  bibleFileProblem,
+  portableBible,
+  type BibleFile,
+} from "../packages/otome-forge/src/engine/packages/client/src/features/otome-forge/shared/bible-file.ts";
 import { defaultContent } from "../packages/otome-forge/src/engine/packages/client/src/features/otome-forge/shared/content.ts";
 import {
   forgeIsWorking,
@@ -38,6 +46,8 @@ import {
   stepProblem,
   toSetupInput,
   withContent,
+  withImportedBibles,
+  withoutImportedBibles,
   type DraftLi,
 } from "../packages/otome-forge/src/engine/packages/client/src/features/otome-forge/screens/setup/draft.ts";
 import type {
@@ -1984,4 +1994,234 @@ test("card example dialogue (mes_example) is included only during bible generati
   });
   assert.match(messages[1]!.content, /Example dialogue from the card .*voice only; not story events/u);
   assert.match(messages[1]!.content, /Keep your boots dry/);
+});
+
+/** A data URL whose bytes start as `kind`'s do (the server sniffs them), `size` bytes long. */
+function pictureUrl(kind: "png" | "jpeg" | "gif", size = 64): string {
+  const head = {
+    png: [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a],
+    jpeg: [0xff, 0xd8, 0xff, 0xe0],
+    gif: [0x47, 0x49, 0x46, 0x38],
+  }[kind];
+  const bytes = Buffer.alloc(size);
+  Buffer.from(head).copy(bytes);
+  return `data:image/${kind};base64,${bytes.toString("base64")}`;
+}
+
+/** A Bibles file as Export Bibles writes one: Kai and Rook (who names Kai in his web), and Ines, the protagonist. */
+function biblesFile(): BibleFile {
+  const kai = bible({
+    role: "Lighthouse keeper of the north quay",
+    web: { Rook: { history: "Rook pulled him from the water.", stance: "owes him", debt: "his life" } },
+    intimacy: { preferences: ["slow"], attractions: ["hands"] },
+  } as Partial<Bible>);
+  return {
+    format: BIBLE_FILE_FORMAT,
+    version: BIBLE_FILE_VERSION,
+    title: "The Lantern Court",
+    player: { name: "Ines", pronouns: SHE, bible: fakePlayerBible(), portrait: pictureUrl("jpeg") },
+    lis: [
+      { name: "Kai", pronouns: HE, bible: kai, portrait: pictureUrl("png") },
+      { name: "Rook", pronouns: HE, bible: bible({ role: "Harbour pilot" }) },
+    ],
+  };
+}
+
+test("#2925: a Bibles file is refused whole for a wrong format or version, an invalid bible or an upload no avatar could be", async () => {
+  const fake = createFakeDocuments();
+  fake.seedGachaForgeIndex();
+  const store = createOtomeStore(fake.documents);
+  const { runtime, calls } = createFakeRuntime({ documents: fake.documents });
+  const call = routeHarness({ runtime, store, handle: createHandle(runtime.logger), images: fakeImages().images });
+  const file = biblesFile();
+  const read = await call("POST", "/bibles/read", { file });
+  assert.equal(read.status, 200, JSON.stringify(read.body));
+  const kept = read.body.bibles as BibleFile;
+  assert.deepEqual(
+    kept.lis.map((li) => [li.name, li.bible.role, !!li.portrait]),
+    [
+      ["Kai", "Lighthouse keeper of the north quay", true],
+      ["Rook", "Harbour pilot", false],
+    ],
+  );
+  assert.equal(kept.player?.bible.goal, fakePlayerBible().goal);
+
+  const oneLi = (change: Partial<BibleFile["lis"][number]>) => ({ ...file, lis: [{ ...file.lis[0]!, ...change }] });
+  const refused: Array<[string, unknown]> = [
+    ["not a Bibles file", { ...file, format: "otome-hearth-backup" }],
+    ["a newer version", { ...file, version: BIBLE_FILE_VERSION + 1 }],
+    ["no love interest", { ...file, lis: [] }],
+    ["six love interests", { ...file, lis: Array.from({ length: 6 }, () => file.lis[1]!) }],
+    ["a minor", oneLi({ bible: bible({ age: 17 }) })],
+    ["a school role", oneLi({ bible: bible({ role: "High school student" }) })],
+    ["a bible missing its mask", oneLi({ bible: { ...bible(), mask: undefined } as unknown as Bible })],
+    ["a name over its cap", oneLi({ name: "K".repeat(201) })],
+    ["a GIF portrait", oneLi({ portrait: pictureUrl("gif") })],
+    ["a portrait over 2 MB", oneLi({ portrait: pictureUrl("png", 2 * 1024 * 1024 + 1) })],
+    [
+      "a text pretending to be a picture",
+      oneLi({ portrait: `data:image/png;base64,${Buffer.from("hello there").toString("base64")}` }),
+    ],
+    ["a protagonist under 18", { ...file, player: { ...file.player!, bible: fakePlayerBible({ age: 16 }) } }],
+  ];
+  for (const [why, value] of refused) {
+    const answer = await call("POST", "/bibles/read", { file: value });
+    assert.equal(answer.status, 400, why);
+    assert.equal(answer.body.code, "bad-request", why);
+  }
+  assert.equal(calls.length, 0, "reading a file never reaches the model");
+
+  // Setup says what is wrong before it sends a file: not one, or one from a newer Otome Hearth.
+  assert.equal(bibleFileProblem(file), null);
+  assert.equal(bibleFileProblem({ format: "something-else", version: 1 }), "notBibles");
+  assert.equal(bibleFileProblem([]), "notBibles");
+  assert.equal(bibleFileProblem({ ...file, version: BIBLE_FILE_VERSION + 1 }), "newer");
+});
+
+test("#2925: a story started from a Bibles file writes no bible for them, keeps their portraits and plans the world with their bibles", async () => {
+  const fake = createFakeDocuments();
+  fake.seedGachaForgeIndex();
+  const store = createOtomeStore(fake.documents);
+  const { runtime, calls } = createFakeRuntime({
+    documents: fake.documents,
+    replies: [
+      JSON.stringify({
+        ...plan,
+        pieces: [
+          { ...plan.pieces[0], li: "Kai" },
+          { ...plan.pieces[1], li: "Rook" },
+          { ...plan.pieces[2], li: "Sol" },
+        ],
+        web: [],
+      }),
+      JSON.stringify(bible({ pronouns: THEY })),
+    ],
+  });
+  const uploaded: string[] = [];
+  const images: ImageClient = {
+    ...fakeImages().images,
+    uploadToGallery: async ({ image, name }) => {
+      uploaded.push(`${name}:${image.mime}`);
+      return { id: `up${uploaded.length}`, url: `/api/global-gallery/file/up${uploaded.length}${image.ext}` };
+    },
+  };
+  const call = routeHarness({ runtime, store, handle: createHandle(runtime.logger), images });
+  const file = biblesFile();
+  const setup: SetupInput = {
+    premise: "Someone is putting out the harbour's lanterns.",
+    language: "English",
+    protagonist: { source: "bible", pronouns: THEY, traits: [], goal: "" },
+    lis: [
+      { source: "bible", index: 1, pronouns: THEY },
+      { source: "bible", index: 0, pronouns: HE },
+      { source: "archetype", archetype: "laughing-stranger", name: "Sol", pronouns: THEY },
+    ],
+    content: defaultContent(),
+    images: { connectionId: "conn-img", rating: "sfw", ask: true, expressions: true },
+    connections: { narration: "conn-text" },
+    bibles: file,
+  };
+
+  const withoutFile = await call("POST", "/runs", { setup: { ...setup, bibles: undefined } });
+  assert.equal(withoutFile.status, 400, "bible picks need the file");
+  const twice = await call("POST", "/runs", { setup: { ...setup, lis: [setup.lis[0]!, setup.lis[0]!] } });
+  assert.equal(twice.status, 400, "one of the file's love interests is one love interest at most");
+  const missing = await call("POST", "/runs", {
+    setup: { ...setup, lis: [{ source: "bible", index: 3, pronouns: HE }] },
+  });
+  assert.equal(missing.status, 400, "no such love interest in the file");
+  assert.equal(calls.length, 0);
+
+  const created = await call("POST", "/runs", { setup });
+  assert.equal(created.status, 200, JSON.stringify(created.body));
+  const runKey = String(created.body.run);
+  const runId = runIdOf(runKey);
+  await forgeSettled(runId);
+  const view = (await call("GET", "/runs/:run", {}, runKey)).body.view as RunView;
+  assert.equal(view.forge.phase, "ready");
+
+  // Only the world plan and the archetype's bible are written: the file's people bring theirs.
+  assert.equal(calls.length, 2);
+  assert.match(calls[0]!.messages[0]!.content, /^You are the story architect/u);
+  const planned = text(calls[0]!.messages);
+  assert.match(planned, /BIBLE: \{[^\n]*"role":"Lighthouse keeper of the north quay"/u, "the plan reads Kai's bible");
+  assert.doesNotMatch(planned, /"identityLine"/u, "never his look");
+  assert.match(text(calls[1]!.messages), /Sol/u);
+
+  const [rook, kai, sol] = view.lis;
+  assert.deepEqual([rook!.name, kai!.name, sol!.name], ["Rook", "Kai", "Sol"]);
+  const unit = async (li: string) => (await store.readDoc(unitId(runId, li), normalizeUnit))!;
+  const kaiUnit = await unit(kai!.id);
+  const rookUnit = await unit(rook!.id);
+  assert.equal(kaiUnit.bible?.role, "Lighthouse keeper of the north quay");
+  assert.deepEqual(Object.keys(kaiUnit.bible?.web ?? {}), [rook!.id], "his web follows Rook to this story's id");
+  assert.equal(kaiUnit.bible?.intimacy, undefined, "no intimacy block outside NSFW Heat");
+  assert.deepEqual(rookUnit.pronouns, THEY);
+  assert.deepEqual(rookUnit.bible?.pronouns, THEY, "the pronouns picked at setup, not the file's");
+  assert.equal(kaiUnit.identityLine, bible().look.identityLine);
+  assert.equal(kaiUnit.portrait, "/api/global-gallery/file/up1.png", "his portrait is his look");
+  assert.equal(kaiUnit.art?.state, "ready");
+  assert.equal(rookUnit.portrait, undefined, "no portrait in the file: painted as anyone's");
+
+  const step = (id: string) => view.forge.steps.find((candidate) => candidate.id === id)?.state;
+  assert.equal(step(`bible:${kai!.id}`), "done");
+  assert.equal(step(`paint:${kai!.id}`), "done", "nothing pays to paint over his portrait");
+  assert.equal(step(`paint:${rook!.id}`), "waiting-consent");
+  assert.equal(step("paint:player"), "done");
+
+  const player = (await store.readDoc(playerId(runId), normalizePlayer))!;
+  assert.equal(player.name, "Ines");
+  assert.equal(player.personaId, "");
+  assert.equal(player.bible?.goal, fakePlayerBible().goal, "their bible came with them, so no call wrote it");
+  assert.deepEqual(player.pronouns, THEY);
+  assert.equal(player.portrait, "/api/global-gallery/file/up2.jpg");
+  assert.deepEqual(uploaded, ["" + kai!.id + ":image/png", "protagonist:image/jpeg"]);
+});
+
+test("#2925: Export Bibles keys each tie by name, and setup takes the file's cast and protagonist but never keeps the file", () => {
+  const ids = new Map([
+    [KAI, "Kai"],
+    [MIR, "Mireille"],
+  ]);
+  const row = { history: "Old rivals.", stance: "rivals", debt: "" };
+  const stored = bible({
+    web: { [MIR]: row, "li-gone-0000": row },
+    intimacy: { preferences: ["slow"], attractions: ["hands"] },
+  } as Partial<Bible>);
+  assert.deepEqual(
+    portableBible(stored, ids, false).web,
+    { Mireille: row },
+    "by name; someone not in the story is left out",
+  );
+  assert.equal(portableBible(stored, ids, false).intimacy, undefined, "no intimacy block outside NSFW Heat");
+  assert.deepEqual(portableBible(stored, ids, true).intimacy, stored.intimacy);
+
+  const file = biblesFile();
+  const draft = withImportedBibles({ ...emptyDraft(), premise: "Lanterns.", language: "English" }, file);
+  assert.deepEqual(
+    draft.lis.map((li) => [li.source, li.index, li.name, li.pronouns.preset]),
+    [
+      ["bible", 0, "Kai", "he"],
+      ["bible", 1, "Rook", "he"],
+    ],
+  );
+  assert.equal(draft.protagonist.mode, "bible");
+  assert.equal(stepProblem(draft, "protagonist", 1), null);
+  assert.equal(stepProblem(draft, "cast", 1), null);
+  const input = toSetupInput(draft);
+  assert.deepEqual(input.lis, [
+    { source: "bible", index: 0, pronouns: HE },
+    { source: "bible", index: 1, pronouns: HE },
+  ]);
+  assert.equal(input.protagonist.source, "bible");
+  assert.equal(input.bibles, file, "the file goes along, and the server reads it again");
+  assert.equal(toSetupInput(withoutImportedBibles(draft)).bibles, undefined);
+  assert.deepEqual(withoutImportedBibles(draft).lis, []);
+
+  // A kept draft never holds the file, so whoever came from it is asked for again.
+  const reread = readDraft(JSON.parse(JSON.stringify(draft)));
+  assert.equal(reread.imported, null);
+  assert.deepEqual(reread.lis, []);
+  assert.equal(reread.protagonist.mode, "persona");
+  assert.equal(stepProblem({ ...draft, imported: null }, "cast", 1), "ui.otomeForge.setup.needBiblesFile");
 });

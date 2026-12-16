@@ -1291,6 +1291,17 @@ export function premiseMessages(language: string, centralMystery = true): OtomeM
 
 // P2: world plan (structured, 0.8, planner contract)
 
+/**
+ * #2925: a love interest from a Bibles file has his bible before the world is planned, so the plan is written knowing
+ * it, sent as the planners' scene cards send one (never its look, play or intimacy, nor his bond reveals).
+ */
+function plannedEntry(member: CastMember): string {
+  const entry = castEntry(member);
+  if (!member.unit.bible) return entry;
+  const { look: _look, play: _play, intimacy: _intimacy, bond: _bond, ...bible } = member.unit.bible;
+  return `${entry}\nBIBLE: ${JSON.stringify(bible)}`;
+}
+
 export function worldPlanMessages({
   world,
   player,
@@ -1353,7 +1364,7 @@ export function worldPlanMessages({
     protagonistEntry(player),
     "",
     "LOVE INTERESTS",
-    cast.map(castEntry).join("\n\n"),
+    cast.map(plannedEntry).join("\n\n"),
     "",
     "Plan the world now.",
     otomeContractReminder("planner"),
