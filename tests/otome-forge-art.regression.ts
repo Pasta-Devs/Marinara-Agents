@@ -1077,6 +1077,9 @@ test("Settings → Images lists the Engine's image style profiles, and the one p
     profiles: [
       { id: "anime", name: "Anime", promptMode: "tagged" },
       { id: "auto", name: "Auto", promptMode: "natural" },
+      // #2938: Otome's own Pony styles, last when the Engine has no Danbooru profile.
+      { id: "pony", name: "Pony", promptMode: "danbooru" },
+      { id: "pony-autismmix", name: "Pony (AutismMix)", promptMode: "danbooru" },
     ],
   });
   // Unpicked, the Engine's default writes tags; picking Auto makes the story's prompts sentences.
@@ -1104,6 +1107,96 @@ test("Settings → Images lists the Engine's image style profiles, and the one p
     fetch: (async () => new Response("{}", { status: 500 })) as typeof globalThis.fetch,
   });
   assert.deepEqual(await broken.styleProfiles!(), { defaultProfileId: "", profiles: [] });
+});
+
+test("#2938: Pony and Pony (AutismMix) follow the Engine's Danbooru profile, and their score tags open every picture's prompt", async () => {
+  const engine = (profiles: unknown[]) =>
+    createImageClient({
+      baseUrl: "http://127.0.0.1:7860",
+      fetch: (async (url: string | URL) => {
+        const path = String(url).replace("http://127.0.0.1:7860", "");
+        if (path === "/api/app-settings/ui")
+          return Response.json({ value: JSON.stringify({ imageStyleProfiles: { defaultProfileId: "", profiles } }) });
+        if (path === "/api/connections")
+          return Response.json([{ id: "nai", model: "nai-diffusion-5-full", imageService: "novelai" }]);
+        return new Response("{}", { status: 404 });
+      }) as typeof globalThis.fetch,
+    });
+  const danbooru = {
+    id: "danbooru",
+    name: "Danbooru / Illustrious",
+    promptMode: "danbooru",
+    positiveTags: "masterpiece",
+  };
+  const images = engine([{ id: "natural", name: "Natural", promptMode: "natural" }, danbooru, { id: "anime" }]);
+  const listed = await images.styleProfiles!();
+  assert.deepEqual(
+    listed.profiles.map((profile) => profile.id),
+    ["natural", "danbooru", "pony", "pony-autismmix", "anime"],
+  );
+  assert.equal(listed.defaultProfileId, "natural", "never a Pony style");
+  // A profile the player already has under the same id wins, and with no Engine profiles nothing is added.
+  const mine = { id: "pony", name: "My Pony", promptMode: "danbooru", positiveTags: "score_9, anime" };
+  assert.deepEqual(
+    (await engine([danbooru, mine]).styleProfiles!()).profiles.map((profile) => profile.name),
+    ["Danbooru / Illustrious", "Pony (AutismMix)", "My Pony"],
+  );
+  assert.deepEqual((await engine([]).styleProfiles!()).profiles, []);
+  assert.deepEqual(await engine([]).styleProfile("pony"), { styleText: "", positiveTags: "", negativeTags: "" });
+
+  const pony = await images.styleProfile("pony");
+  assert.deepEqual(pony, {
+    styleText: "",
+    positiveTags: "",
+    negativeTags:
+      "score_5, score_4, score_3, score_2, score_1, worst quality, low quality, lowres, bad composition, bad anatomy, bad hands, extra digits, fewer digits, text, watermark, logo, signature",
+    tagged: true,
+    lead: "score_9, score_8_up, score_7_up, masterpiece, best quality, absurdres",
+  });
+  const autismMix = await images.styleProfile("pony-autismmix");
+  assert.equal(autismMix.lead, "score_9, score_8_up, score_7_up");
+  assert.equal(autismMix.negativeTags, "text, watermark, logo, signature");
+  assert.equal((await images.styleProfile("danbooru")).lead, undefined, "another tag profile's tags still end it");
+
+  // The score tags lead every kind of picture, ahead of the player's own Image style, once each.
+  const world = normalizeWorld({ images: { connectionId: "c1", rating: "sfw" } });
+  const kai = {
+    name: "Kai",
+    identityLine: "tall man, green eyes",
+    outfitLine: "navy coat",
+    presentation: "man" as const,
+  };
+  const unit = {
+    ...normalizeUnit({}),
+    ...kai,
+    bible: bible({ look: { identityLine: "tall man", outfitLine: "navy coat", presentation: "man" } }),
+  };
+  for (const [id, profile] of [
+    ["pony", pony],
+    ["pony-autismmix", autismMix],
+  ] as const) {
+    const style = await worldStyle(images, { styleProfileId: id, style: "watercolor", connectionId: "c1" });
+    const cg = cgPrompt({ brief: "They share an umbrella.", people: [kai], world, style, use: "cg" });
+    const pictures = {
+      look: lookPrompt({ ...kai, world, style, matte: true }).prompt,
+      cg: cg.prompt,
+      place: placePrompt({ name: "Pier", tags: "harbour pier, night", world, style }).prompt,
+      sticker: stickerPrompt({ ...kai, world, style, look: "smiling" }).prompt,
+      kitten: kittenPrompt({ ...kai, world, style }).prompt,
+      figurine: figurinePrompt({ ...kai, world, style }).prompt,
+      face: expressionPrompt({ unit, base: "/kai.png", face: "tender", world, style }).prompt,
+    };
+    for (const [what, prompt] of Object.entries(pictures)) {
+      assert.ok(prompt.startsWith(`${profile.lead}, watercolor, `), `${id} ${what}: ${prompt}`);
+      assert.equal(prompt.split("score_9").length, 2, `${id} ${what}: ${prompt}`);
+    }
+    if (id === "pony") assert.ok(cg.negativePrompt.includes("score_5, score_4, score_3, score_2, score_1"));
+    else assert.doesNotMatch(cg.negativePrompt, /quality|lowres|score_/u, cg.negativePrompt);
+  }
+  // On NovelAI its people counts lead, and the score tags go with the profile's other tags.
+  const nai = await worldStyle(images, { styleProfileId: "pony", connectionId: "nai" }, "scene");
+  assert.equal(nai.lead, "");
+  assert.equal(nai.positiveTags, `${pony.lead}, ${NOVELAI_QUALITY}`);
 });
 
 test("on an Android app install every loopback request to the Engine carries its local secret (#2357)", async () => {

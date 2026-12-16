@@ -10,7 +10,7 @@
   },
   "id": "otome-forge",
   "name": "Otome Hearth",
-  "version": "0.79.1",
+  "version": "0.80.0",
   "description": "An otome game in its own Home tab, made from your own characters: love interests who remember what you chose, their messages to you, dates and mini-games, and wishes for outfits and memories paid for only with Starlight you earn. Install it, restart Marinara Engine when prompted, then open Home → Otome Hearth.",
   "engine": {
     "min": "2.5.1",
@@ -68,8 +68,8 @@
     },
     {
       "path": "server.mjs",
-      "sha256": "d47a2a77d9a4d49e91c5a6b5dfd4f973f816200810484a1767dd1c32214b47cc",
-      "bytes": 1002649
+      "sha256": "757bb880c3cbec8a3e87096578d201fee55b906ae586048e63a49ccae4d8b91c",
+      "bytes": 1003545
     },
     {
       "path": "client.js",

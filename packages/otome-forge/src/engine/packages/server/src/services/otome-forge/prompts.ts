@@ -8047,6 +8047,7 @@ export function lookPrompt(input: LookInput, edited: Partial<ImagePrompt> = {}):
     ? withTags(edited.prompt, required)
     : [
         [
+          style.lead,
           style.novelai ? novelAiCounts([{ presentation: input.presentation }]) : "",
           canon,
           style.styleText,
@@ -8167,7 +8168,7 @@ export function placePrompt(input: PlaceInput, edited: Partial<ImagePrompt> = {}
     world,
     () => ({
       // #2467: never NovelAI's "background dataset" tag, which switches to its own scenery style over the Image style.
-      prompt: [style.styleText, mergeTags(input.tags, PLACE_FRAMING, required, style.positiveTags)]
+      prompt: [style.lead, style.styleText, mergeTags(input.tags, PLACE_FRAMING, required, style.positiveTags)]
         .filter(Boolean)
         .join(", "),
       negativePrompt: mergeTags(PLACE_NEGATIVE, negative, style.negativeTags),
@@ -8332,6 +8333,7 @@ export function cgPrompt(input: CgInput, edited: Partial<ImagePrompt> = {}): Cap
       // The Image style ends with a comma, as in every other picture's prompt (lookPrompt); the sentences after it
       // run on with spaces.
       prompt: [
+        style.lead,
         style.novelai ? novelAiCounts(people) : "",
         style.styleText.trim().replace(/[,\s]+$/, ""),
         [
@@ -8541,7 +8543,7 @@ export function expressionPrompt(input: ExpressionInput): ImagePrompt {
     : `A nonsexual facial-expression edit of an adult ${presentation}; preserve the reference image's body, clothing coverage, pose, framing, background, lighting and art style`;
   // The shared tagged helper reads positiveTags only. Otome's configured style is prose too, so keep it whole.
   const profile = tagged
-    ? { ...style, positiveTags: [style.styleText, style.positiveTags].filter(Boolean).join(", ") }
+    ? { ...style, positiveTags: [style.lead, style.styleText, style.positiveTags].filter(Boolean).join(", ") }
     : style;
   // #2646: when editing expressions on a non-likeness alternate form, omit the base human identityLine so it does not
   // override the alternate form's face in the reference image.
@@ -8610,6 +8612,7 @@ export function stickerPrompt(input: StickerInput, edited: Partial<ImagePrompt> 
     world,
     () => ({
       prompt: [
+        style.lead,
         style.styleText,
         input.identityLine.trim(),
         mergeTags(input.look, input.outfitLine, STICKER_FRAMING, cutoutBackground(input), required, style.positiveTags),
@@ -8658,6 +8661,7 @@ export function kittenPrompt(input: Omit<LookInput, "matte">, edited: Partial<Im
     () => ({
       prompt: [
         [
+          style.lead,
           style.styleText,
           `${name} as a kitten, a cat breed whose fur and eyes echo ${name}'s colouring, wearing small accessories from ${name}'s look`,
           look ? `${name}'s look: ${look}` : "",
@@ -8702,6 +8706,7 @@ export function figurinePrompt(input: Omit<LookInput, "matte">, edited: Partial<
     world,
     () => ({
       prompt: [
+        style.lead,
         style.styleText,
         input.identityLine.trim(),
         mergeTags(input.outfitLine, FIGURINE_FRAMING, cutoutBackground(input), required, style.positiveTags),
@@ -8777,7 +8782,7 @@ export function hearthDrawingPrompt(
   return finish(
     world,
     () => ({
-      prompt: mergeTags(DRAWING_FRAMING, input.tags, required, style.positiveTags),
+      prompt: mergeTags(style.lead ?? "", DRAWING_FRAMING, input.tags, required, style.positiveTags),
       negativePrompt: mergeTags(DRAWING_NEGATIVE, negative, style.negativeTags),
     }),
     required,
@@ -8868,7 +8873,11 @@ export function tarotCardPrompt(input: TarotCardInput, edited: Partial<ImageProm
     return finish(
       world,
       () => ({
-        prompt: [style.styleText, mergeTags(brief, "scenery, no humans", TAROT_FRAMING, required, style.positiveTags)]
+        prompt: [
+          style.lead,
+          style.styleText,
+          mergeTags(brief, "scenery, no humans", TAROT_FRAMING, required, style.positiveTags),
+        ]
           .filter(Boolean)
           .join(", "),
         negativePrompt: mergeTags(PLACE_NEGATIVE, TAROT_NEGATIVE, negative, style.negativeTags),
