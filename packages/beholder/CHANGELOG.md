@@ -1,3 +1,7 @@
+## 1.3.17 — 2026-12-16
+
+- The Doctor's check marks, the warning signs, the Capture button's icon, the build menu's icons and the close button on the first-open note now show. They used to be blank.
+
 ## 1.3.16 — 2026-12-16
 
 - Beholder shows a turning spinner while it downloads a model update, captures a turn in the Inspector or builds state from history. That spot used to stay empty.
