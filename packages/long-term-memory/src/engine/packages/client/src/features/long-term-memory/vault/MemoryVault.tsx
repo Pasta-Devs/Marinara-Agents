@@ -1615,7 +1615,13 @@ export default function MemoryVault({
     const entries = availabilityEntries(note.scope, pickerTargets, unavailablePlaceLabels, availabilityTargets.chats);
     // The memory is exactly where the writer is looking, so a chip for that place says nothing.
     const viewed = new Set([target?.id, secondaryTarget?.id].filter((id) => id && id !== "all"));
-    return entries.filter((entry) => !viewed.has(`${entry.kind}:${entry.id}`)).map((entry) => entry.label);
+    // The "From branch" button names that branch, so its chip would say the same thing twice. While one branch is
+    // filtered the button is absent and the chip stays.
+    const fromBranchChatId = activeBranchFilter ? undefined : inheritedFrom?.get(note.id)?.chatId;
+    return entries
+      .filter((entry) => !viewed.has(`${entry.kind}:${entry.id}`))
+      .filter((entry) => !(fromBranchChatId && entry.kind === "chat" && entry.id === fromBranchChatId))
+      .map((entry) => entry.label);
   };
   // Tidy with AI follows the place picker when it names a chat (a chat with branches is a group: entry), as the place
   // or as "Combine with place": it reads the memories that list's scopes all match, and names each suggestion's

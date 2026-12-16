@@ -8551,6 +8551,20 @@ async function main() {
             });
           },
         );
+        // Each inherited memory is saved to its own branch, so its scope names that branch's chat.
+        await branchPage.route(
+          (url) => url.pathname.endsWith("/api/long-term-memory/notes") && url.searchParams.has("ids"),
+          async (route) => {
+            const response = await route.fetch();
+            const branchOf = new Map(Object.entries(inheritedIds).map(([chatId, noteId]) => [noteId, chatId]));
+            await route.fulfill({
+              response,
+              json: ((await response.json()) as { id: string; scope: object }[]).map((note) =>
+                branchOf.has(note.id) ? { ...note, scope: { chatIds: [branchOf.get(note.id)] } } : note,
+              ),
+            });
+          },
+        );
         await branchPage.route("**/api/long-term-memory/chat-memories/*", (route) =>
           route.fulfill({ json: { chatMemories: null } }),
         );
@@ -8611,6 +8625,12 @@ async function main() {
           true,
         );
         assert.ok((await chipA.boundingBox())!.height >= 44, "a 44px touch target");
+        // The button names the branch, so the row's place line does not repeat it as a chip.
+        assert.equal(
+          await branchPage.locator(`[data-ltm-note-id="${inheritedIds["branch-a"]}"] [data-ltm-row-place]`).count(),
+          0,
+          "a from-branch row names its branch once",
+        );
         assert.equal(await chipA.getAttribute("aria-label"), "From branch Branch A: show only its memories");
         const allRows = await branchPage.locator("[data-ltm-note-id]").count();
         await chipA.click();
@@ -8618,6 +8638,12 @@ async function main() {
         await bar.waitFor({ timeout: 5_000 });
         assert.match(await bar.innerText(), /Showing memories from branch Branch A/u);
         await branchPage.waitForFunction(() => document.activeElement?.closest("[data-ltm-branch-filter]"));
+        // With the filter on, the bar names the branch and the row has no button, so its place chip returns.
+        assert.equal(
+          await branchPage.locator(`[data-ltm-note-id="${inheritedIds["branch-a"]}"] [data-ltm-row-place]`).count(),
+          1,
+          "the branch chip shows while the branch is filtered",
+        );
         assert.deepEqual(
           await branchPage
             .locator("[data-ltm-note-id]")
