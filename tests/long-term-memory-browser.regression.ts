@@ -76,8 +76,13 @@ async function openSourceFilters(page: { locator: (selector: string) => any }) {
   if ((await toggle.getAttribute("aria-expanded")) !== "true") await toggle.click();
 }
 
-async function openImportOptions(page: { locator: (selector: string) => any }) {
-  const toggle = page.locator("[data-ltm-import-options-toggle]").first();
+// The import bar's summary opens the destination picker and the import detail from their own words.
+async function openDestinationPicker(page: { locator: (selector: string) => any }) {
+  const toggle = page.locator("[data-ltm-destination-toggle]").first();
+  if ((await toggle.getAttribute("aria-expanded")) !== "true") await toggle.click();
+}
+async function openImportDetail(page: { locator: (selector: string) => any }) {
+  const toggle = page.locator("[data-ltm-import-detail-toggle]").first();
   if ((await toggle.getAttribute("aria-expanded")) !== "true") await toggle.click();
 }
 
@@ -3403,6 +3408,13 @@ async function main() {
           capped: getComputedStyle(list).maxHeight !== "none",
         }));
       assert.deepEqual(await vaultLayout(), { inline: "flex", menu: "none", capped: true });
+      // soup/sources-tidy: Sources takes its list pane's height and width from these.
+      const vaultListMetrics = await page.locator("[data-ltm-memory-list]").evaluate((list) => ({
+        // The cap follows the window height, so keep what it leaves free of the window rather than the pixels.
+        heightOffset: window.innerHeight - parseFloat(getComputedStyle(list).maxHeight),
+        width: list.getBoundingClientRect().width,
+      }));
+      assert.ok(vaultListMetrics.heightOffset > 0, "the Vault list is bounded");
       await dockDetailPanel(page, "24rem");
       await page.locator('[data-ltm-workspace-pane-tab="navigator"]').click();
       assert.deepEqual(await vaultLayout(), { inline: "none", menu: "block", capped: false });
@@ -7521,7 +7533,7 @@ async function main() {
         // Sources: Import detail at the bottom of the card saves on its own through the extraction-settings PUT.
         const writesBefore = extractionWrites.length;
         await tsPage.locator('[data-ltm-navigation="desktop"] [data-ltm-destination="sources"]').click();
-        await openImportOptions(tsPage);
+        await openImportDetail(tsPage);
         const importDetail = tsPage.locator("[data-ltm-import-detail]");
         await importDetail.waitFor();
         // Import detail sits at the bottom of the card, after the source list.
@@ -13731,6 +13743,14 @@ async function main() {
           ["lorebooks", true],
         ],
       );
+      // soup/sources-tidy: the source types sit in the header beside the title, like the Vault's header.
+      assert.equal(
+        await page.locator('[data-ltm-sources-header] [role="tablist"] [data-ltm-source-tab]').count(),
+        4,
+        "all four source types are in the header",
+      );
+      assert.equal(await page.locator("[data-ltm-source-tab]").count(), 4, "no source type is outside the header");
+      assert.equal(await page.locator("[data-ltm-sources-header] h2").innerText(), "Sources");
       await page.locator('[data-ltm-source-tab="chats"]').click();
       await page.locator('[data-ltm-source-preview-status="success"]').waitFor();
       await openSourceFilters(page);
@@ -13877,11 +13897,11 @@ async function main() {
       const destinationPanel = page.locator("#ltm-destination-scope-control");
       await destinationPanel.waitFor();
       const destinationScope = destinationPanel.locator("[data-ltm-destination-scope]");
-      assert.equal(await destinationScope.getAttribute("open"), null, "destination scope starts collapsed");
+      assert.equal(await destinationScope.isVisible(), false, "destination scope starts collapsed");
       // soup/sources-review: one bar closes the list. This scenario opens no chat, so the chosen source reads by its
       // own label; the "This chat" default is checked in the chat-mounted block after the detail mount.
       assert.equal(
-        (await destinationScope.locator("[data-ltm-destination-scope-summary]").innerText()).trim(),
+        (await destinationPanel.locator("[data-ltm-destination-toggle]").innerText()).trim(),
         "Current",
         "soup/sources-review: a chosen destination shows in the bar, not the Choose chip",
       );
@@ -13897,9 +13917,27 @@ async function main() {
         (await destinationPanel.locator("[data-ltm-import-line]").innerText()).trim(),
         "Tick the sources you want to import",
       );
+      // soup/sources-tidy: the summary names where sources are saved; the destination and the detail are buttons.
       assert.equal(
-        (await destinationPanel.locator("[data-ltm-import-summary]").innerText()).trim(),
-        "Saved to Current · Standard detail",
+        (await destinationPanel.locator("[data-ltm-import-summary] > span").first().innerText()).trim(),
+        "Saving source to:",
+      );
+      assert.equal(
+        (await destinationPanel.locator("[data-ltm-import-detail-toggle]").innerText()).trim(),
+        "Standard detail",
+      );
+      // soup/sources-tidy: each count shows once, in the group summaries; no type heading or muted line repeats it.
+      assert.equal(await page.locator("[data-ltm-source-list-pane] h2").count(), 0, "no type name over the list");
+      const countStatus = page.locator("[data-ltm-source-preview-status]");
+      assert.equal((await countStatus.textContent())!.trim(), "", "the status line holds no counts once loaded");
+      assert.equal(await countStatus.evaluate((line) => getComputedStyle(line).position), "absolute");
+      assert.match(
+        await page.locator('[data-ltm-source-group="ready"] > summary').innerText(),
+        /^Ready to import · \d+$/u,
+      );
+      assert.match(
+        await page.locator('[data-ltm-source-group="imported"] > summary').innerText(),
+        /^Already imported · \d+/u,
       );
       // The destination panel is the import bar itself.
       const importBarBackground = await pinnedBarBackground(destinationPanel);
@@ -13930,13 +13968,61 @@ async function main() {
         "ltm-destination-scope-control",
         "soup/sources-review: the bar is the card's last element, so it never covers a row",
       );
-      // The destination picker and Import detail sit behind the bar's Options button.
-      assert.equal(await destinationScope.isVisible(), false, "Options starts closed");
-      await openImportOptions(page);
+      // soup/sources-tidy: the list pane is as tall and as wide as the Vault's list pane, so a long list scrolls in it.
+      {
+        const sourcesList = await page.locator("[data-ltm-source-results]").evaluate((list) => ({
+          heightOffset: window.innerHeight - parseFloat(getComputedStyle(list).maxHeight),
+          overflowY: getComputedStyle(list).overflowY,
+          width: list.getBoundingClientRect().width,
+        }));
+        assert.equal(
+          sourcesList.heightOffset,
+          vaultListMetrics.heightOffset,
+          "the Sources list is capped like the Vault's",
+        );
+        assert.equal(sourcesList.overflowY, "auto");
+        // The Vault's list column is minmax(17rem, 20rem); both lists sit in it.
+        for (const width of [sourcesList.width, vaultListMetrics.width])
+          assert.ok(width >= 271.5 && width <= 320.5, `${width}`);
+      }
+      // soup/sources-tidy: the destination and the import detail open from their own words, one panel at a time.
+      assert.equal(await page.locator("[data-ltm-import-options-toggle]").count(), 0, "no Options button");
+      assert.equal(await destinationPanel.getByRole("button", { name: "Options", exact: true }).count(), 0);
+      assert.equal(await destinationScope.isVisible(), false, "the destination picker starts closed");
+      const destinationToggle = destinationPanel.locator("[data-ltm-destination-toggle]");
+      const detailToggle = destinationPanel.locator("[data-ltm-import-detail-toggle]");
+      const detailPanel = destinationPanel.locator("[data-ltm-import-detail-panel]");
+      for (const toggle of [destinationToggle, detailToggle]) {
+        assert.equal(await toggle.getAttribute("aria-expanded"), "false");
+        assert.match(await toggle.evaluate((button) => getComputedStyle(button).textDecorationLine), /underline/u);
+        assert.equal(
+          await toggle.evaluate((button) => document.getElementById(button.getAttribute("aria-controls")!) !== null),
+          true,
+          "the button points at the panel it opens",
+        );
+      }
+      await destinationToggle.click();
+      assert.equal(await destinationToggle.getAttribute("aria-expanded"), "true");
+      assert.equal(await destinationScope.isVisible(), true, "the destination opens the picker");
+      await destinationScope.locator("[data-ltm-destination-close]").focus();
+      await page.keyboard.press("Escape");
+      assert.equal(await destinationScope.isVisible(), false, "Escape closes the picker");
       assert.equal(
-        (await destinationScope.locator("[data-ltm-destination-change]").innerText()).trim(),
-        "Change",
-        "soup/sources-destination: the chip offers Change",
+        await destinationToggle.evaluate((button) => button === document.activeElement),
+        true,
+        "Escape returns focus to the destination button",
+      );
+      await detailToggle.click();
+      assert.equal(await detailToggle.getAttribute("aria-expanded"), "true");
+      assert.equal(await detailPanel.isVisible(), true, "the detail opens the import detail choice");
+      assert.equal(await destinationScope.isVisible(), false, "only one panel is open");
+      await detailPanel.locator('[data-ltm-import-detail-choice="standard"]').focus();
+      await page.keyboard.press("Escape");
+      assert.equal(await detailPanel.isVisible(), false, "Escape closes the import detail choice");
+      assert.equal(
+        await detailToggle.evaluate((button) => button === document.activeElement),
+        true,
+        "Escape returns focus to the detail button",
       );
       assert.equal(
         await page.locator('[data-ltm-source-preview="chats"] [data-ltm-source-group="ready"]').getAttribute("open"),
@@ -13969,14 +14055,14 @@ async function main() {
           return {
             position: getComputedStyle(bar).position,
             summaryOffset: Math.round(
-              bar.querySelector("[data-ltm-destination-scope] > summary")!.getBoundingClientRect().top -
+              bar.querySelector("[data-ltm-destination-scope-head]")!.getBoundingClientRect().top -
                 content.getBoundingClientRect().top,
             ),
             scrollTop: content.scrollTop,
           };
         });
       assert.equal((await phoneLayout()).position, "sticky", "soup/sources-mobile: the closed bar stays pinned");
-      await destinationScope.locator("summary").click();
+      await destinationToggle.click();
       await page.waitForFunction((top) => document.querySelector(".mari-editor-content")!.scrollTop > top, listTop);
       const opened = await phoneLayout();
       assert.equal(opened.position, "static", "soup/sources-mobile: the open picker leaves the pin");
@@ -13992,7 +14078,7 @@ async function main() {
       );
       if (visualOutputDir)
         await page.screenshot({ path: join(visualOutputDir, "long-term-memory-destination-phone-open.png") });
-      await destinationScope.locator("summary").click();
+      await destinationToggle.click();
       await page.waitForFunction((top) => document.querySelector(".mari-editor-content")!.scrollTop === top, listTop);
       assert.equal((await phoneLayout()).position, "sticky", "soup/sources-mobile: closing pins the bar again");
       await page.evaluate(() => {
@@ -14000,11 +14086,37 @@ async function main() {
         document.querySelector<HTMLElement>("main.mari-editor-shell")!.style.height = "";
       });
       if (wideViewport) await page.setViewportSize(wideViewport);
-      await destinationScope.locator("summary").click();
-      assert.notEqual(
-        await destinationScope.getAttribute("open"),
-        null,
-        "destination scope expands when the summary is clicked",
+      // soup/sources-tidy: on desktop the bar is the last thing in the page, so scrolled to the end it sits on the
+      // scroller's bottom edge with nothing under it (the page drops the host's bottom padding from 48rem).
+      {
+        const gapUnderBar = await destinationPanel.evaluate((bar) => {
+          const spacer = document.createElement("div");
+          spacer.setAttribute("data-ltm-test-spacer", "");
+          spacer.style.height = "2000px";
+          bar.before(spacer);
+          const shell = document.querySelector<HTMLElement>("main.mari-editor-shell")!;
+          shell.style.height = `${window.innerHeight}px`;
+          const content = document.querySelector(".mari-editor-content")!;
+          // Pinned while the list scrolls, then resting at the end of the page.
+          content.scrollTop = content.scrollHeight / 2;
+          const pinned = content.getBoundingClientRect().bottom - bar.getBoundingClientRect().bottom;
+          content.scrollTop = content.scrollHeight;
+          const atEnd = content.getBoundingClientRect().bottom - bar.getBoundingClientRect().bottom;
+          const gap = Math.max(Math.abs(pinned), Math.abs(atEnd));
+          spacer.remove();
+          shell.style.height = "";
+          return gap;
+        });
+        assert.ok(
+          Math.abs(gapUnderBar) <= 2,
+          `soup/sources-tidy: the import bar sits at the bottom of the screen on desktop (${gapUnderBar}px under it)`,
+        );
+      }
+      await destinationToggle.click();
+      assert.equal(
+        await destinationScope.isVisible(),
+        true,
+        "destination scope expands when the destination is clicked",
       );
       assert.equal(
         await destinationPanel.evaluate((bar) => getComputedStyle(bar).position),
@@ -14033,16 +14145,15 @@ async function main() {
       await destinationPanel.locator('button[aria-label^="Remove "]').click();
       assert.equal(await destinationPanel.locator('button[aria-label^="Remove "]').count(), 0);
       assert.equal(
-        (await destinationScope.locator("[data-ltm-destination-scope-summary]").innerText()).trim(),
+        (await destinationToggle.innerText()).trim(),
         "Choose",
         "soup/sources-review: with no destination the chip reads Choose",
       );
-      assert.equal(await destinationScope.locator("[data-ltm-destination-change]").count(), 0);
       // The reason is a screen-reader-only description: no warning sentence and no second link on screen.
       assert.equal(await page.locator("[data-ltm-import-reason], [data-ltm-choose-destination]").count(), 0);
       assert.equal(
-        (await destinationPanel.locator("[data-ltm-import-summary]").innerText()).trim(),
-        "Choose where to save",
+        (await destinationPanel.locator("[data-ltm-import-summary] > span").first().innerText()).trim(),
+        "Saving source to:",
       );
       // #1588: the selection bar says why Import is off, and the button points at that reason.
       const firstSourceSelect = page.locator('[data-ltm-source-select="character-outside-current-chat"]');
@@ -14074,18 +14185,15 @@ async function main() {
       assert.ok(destinationHintBox && destinationHintBox.width <= 1 && destinationHintBox.height <= 1);
       for (const width of [1280, 900, 390]) {
         await page.setViewportSize({ width, height: 844 });
-        await destinationScope.evaluate((details) => {
-          (details as HTMLDetailsElement).open = false;
-        });
+        if ((await destinationToggle.getAttribute("aria-expanded")) === "true") await destinationToggle.click();
         assert.equal(await page.locator("[data-ltm-choose-destination]").count(), 0, `${width}px: no second link`);
-        await destinationScope.locator("summary").scrollIntoViewIfNeeded();
-        await destinationScope.locator("summary").click();
-        assert.equal(await destinationScope.evaluate((details) => (details as HTMLDetailsElement).open), true, width);
-        await destinationScope.locator("summary").waitFor({ state: "visible" });
+        await destinationToggle.scrollIntoViewIfNeeded();
+        await destinationToggle.click();
+        assert.equal(await destinationScope.isVisible(), true, `${width}px: the destination opens the picker`);
         assert.equal(
-          await destinationScope.locator("summary").evaluate((summary) => summary === document.activeElement),
+          await destinationToggle.evaluate((button) => button === document.activeElement),
           true,
-          `${width}px: focus lands on the destination summary`,
+          `${width}px: focus stays on the destination button`,
         );
         // #1659: with selection mode on and the destination open, the pane tabs (narrow), status filters, Done and
         // the destination rows all keep 2.75rem.
@@ -14231,13 +14339,10 @@ async function main() {
         1,
       );
       // The collapsed summary tracks the current destination selection.
-      assert.doesNotMatch(
-        await destinationScope.locator("[data-ltm-destination-scope-summary]").innerText(),
-        /^Choose$/u,
-      );
+      assert.doesNotMatch((await destinationToggle.innerText()).trim(), /^Choose$/u);
       assert.doesNotMatch(
         await destinationPanel.locator("[data-ltm-import-summary]").innerText(),
-        /Choose where to save/u,
+        /Choose/u,
         "a chosen destination shows in the bar summary",
       );
       {
@@ -14316,7 +14421,7 @@ async function main() {
       await page.setViewportSize({ width: 1280, height: 900 });
       await page.locator('[data-ltm-source-select="character-outside-current-chat"]').check();
       // soup/sources-destination: changing the destination keeps the entries you ticked.
-      await openImportOptions(page);
+      await openDestinationPicker(page);
       await destinationPanel.locator('[data-ltm-availability-tab="persona"]').click();
       const personaDestination = destinationPanel.locator('[data-ltm-availability-target="persona:persona-a"]');
       await personaDestination.click();
@@ -14376,7 +14481,7 @@ async function main() {
       );
       // The failed result takes over the column, so return to the list to reach the destination bar.
       await page.getByRole("button", { name: "Back to preview" }).click();
-      await openImportOptions(page);
+      await openDestinationPicker(page);
       await destinationPanel.locator('button[aria-label^="Remove Current"]').click();
       // A whole chat and a character found by keyboard search import into the chosen places.
       await destinationPanel.locator('[data-ltm-availability-tab="chat"]').click();
@@ -14576,14 +14681,10 @@ async function main() {
       await characterRegion.waitFor();
       // The bar only caps its height while the picker is open, and then stays inside the window.
       const importBar = page.locator("#ltm-destination-scope-control");
-      await openImportOptions(page);
-      await destinationScope.evaluate((details) => {
-        (details as HTMLDetailsElement).open = false;
-      });
+      await openDestinationPicker(page);
+      await importBar.locator("[data-ltm-destination-toggle]").click();
       assert.equal(await importBar.evaluate((panel) => getComputedStyle(panel).maxHeight), "none");
-      await destinationScope.evaluate((details) => {
-        (details as HTMLDetailsElement).open = true;
-      });
+      await importBar.locator("[data-ltm-destination-toggle]").click();
       assert.ok(((await importBar.boundingBox())?.height ?? Infinity) <= 900, "an open picker stays inside the window");
       await dockDetailPanel(page, null);
       if (visualOutputDir)
@@ -14631,7 +14732,7 @@ async function main() {
         const sourceMode = page.getByRole("combobox", { name: "Filter sources by chat type", exact: true });
         assert.match((await sourceMode.getAttribute("class")) ?? "", /\bopacity-50\b/u);
         assert.equal(await sourceMode.evaluate((control) => control.matches(":disabled")), false);
-        await openImportOptions(page);
+        await openDestinationPicker(page);
         // The last selected chat mode is natively disabled for its own reason, so only the others are checked.
         const lockedModeBoxes = page.locator("#ltm-destination-scope-control [data-ltm-availability-mode-checkbox]");
         assert.equal(
@@ -15561,10 +15662,7 @@ async function main() {
       // soup/sources-review: the lorebook list is one column too, with no pane switcher.
       await page.locator('[data-ltm-surface="sources"] [data-ltm-source-column]').waitFor();
       assert.equal(await page.locator('[data-ltm-surface="sources"] [data-ltm-workspace]').count(), 0);
-      await openImportOptions(page);
-      if ((await destinationScope.getAttribute("open")) === null) {
-        await destinationScope.locator("summary").click();
-      }
+      await openDestinationPicker(page);
       const destinationChipRemovers = destinationPanel.locator('button[aria-label^="Remove "]');
       while (await destinationChipRemovers.count()) await destinationChipRemovers.first().click();
       await destinationPanel.locator('[data-ltm-availability-tab="chat"]').click();
@@ -15572,8 +15670,40 @@ async function main() {
       const wholeChatDestination = destinationPanel.locator('[data-ltm-availability-target="chat:conversation-a"]');
       await wholeChatDestination.click();
       assert.equal(await wholeChatDestination.getAttribute("aria-pressed"), "true");
+      // soup/sources-tidy: from 48rem the lorebooks follow the workstation: the books on the left, the chosen
+      // book's entries on the right, and a prompt in the right pane until one is chosen.
+      assert.equal(
+        await page
+          .locator("[data-ltm-lorebook-list] [data-ltm-source-split]")
+          .evaluate((el) => getComputedStyle(el).display),
+        "grid",
+      );
+      assert.match(
+        await page.locator("[data-ltm-source-preview-pane] [data-ltm-source-pane-empty]").innerText(),
+        /Choose a lorebook/u,
+      );
       await page.locator('[data-ltm-lorebook-id="lorebook_mobile_fixture"]').click();
       assert.equal(await page.locator('[data-ltm-lorebook-workbench="lorebook_mobile_fixture"]').isVisible(), true);
+      assert.equal(
+        await page.locator('[data-ltm-source-list-pane] [data-ltm-lorebook-id="lorebook_mobile_fixture"]').count(),
+        1,
+        "the book is listed in the left pane",
+      );
+      assert.equal(
+        await page
+          .locator('[data-ltm-source-preview-pane] [data-ltm-lorebook-workbench="lorebook_mobile_fixture"]')
+          .count(),
+        1,
+        "its entries are in the right pane",
+      );
+      assert.equal(
+        await page.locator('[data-ltm-lorebook-id="lorebook_mobile_fixture"]').getAttribute("aria-current"),
+        "true",
+      );
+      assert.equal(
+        await page.locator('[data-ltm-lorebook-id="lorebook_mobile_fixture"]').getAttribute("aria-expanded"),
+        null,
+      );
       await page.locator('[data-ltm-lorebook-entry="entry_mobile_harbor"]').waitFor();
       assert.match(
         await page.locator('[data-ltm-lorebook-entry="entry_mobile_harbor"]').innerText(),

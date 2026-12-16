@@ -6,6 +6,23 @@ export type LtmWorkspacePane = "navigator" | "workbench" | "inspector";
 const compactBreakpointRem = 48;
 const wideBreakpointRem = 72;
 
+/** The list column the Vault and Sources both put beside their preview from 48rem. */
+export const ltmListColumn = "minmax(17rem, 20rem)";
+
+/**
+ * From 48rem a list scrolls inside its own box instead of growing the page, so a long list never pushes the page far
+ * down. The Vault's memory list and Sources' result list both take this rule, so their heights cannot drift apart:
+ * the vh line covers browsers without dvh, and the 10rem floor stops a very short window collapsing the list.
+ */
+export const ltmBoundedListCss = (container: string, selector: string) => `
+        @container ${container} (min-width: ${compactBreakpointRem}rem) {
+          ${selector} {
+            max-height: calc(100vh - 12rem);
+            max-height: max(10rem, calc(100dvh - 12rem));
+            overflow-y: auto;
+          }
+        }`;
+
 type WorkspaceSlot = {
   label: string;
   content: ReactNode;
@@ -119,7 +136,7 @@ export function LtmWorkspace({
             display: none;
           }
           [data-ltm-workspace][data-ltm-workspace-inspector="false"][data-ltm-workspace-navigator="true"] {
-            grid-template-columns: minmax(17rem, 20rem) minmax(0, 1fr);
+            grid-template-columns: ${ltmListColumn} minmax(0, 1fr);
           }
           [data-ltm-workspace][data-ltm-workspace-inspector="false"] [data-ltm-workspace-pane] {
             display: block !important;
@@ -130,7 +147,7 @@ export function LtmWorkspace({
         }
         @container ltm-workspace (min-width: ${compactBreakpointRem}rem) and (max-width: ${wideBreakpointRem - 0.01}rem) {
           [data-ltm-workspace][data-ltm-workspace-inspector="true"] {
-            grid-template-columns: minmax(17rem, 20rem) minmax(0, 1fr);
+            grid-template-columns: ${ltmListColumn} minmax(0, 1fr);
             grid-template-rows: auto minmax(0, 1fr);
           }
           [data-ltm-workspace][data-ltm-workspace-inspector="true"] [data-ltm-workspace-switcher] {
@@ -150,7 +167,7 @@ export function LtmWorkspace({
         }
         @container ltm-workspace (min-width: ${wideBreakpointRem}rem) {
           [data-ltm-workspace][data-ltm-workspace-inspector="true"] {
-            grid-template-columns: minmax(17rem, 20rem) minmax(0, 1fr) minmax(16rem, 22rem);
+            grid-template-columns: ${ltmListColumn} minmax(0, 1fr) minmax(16rem, 22rem);
           }
           [data-ltm-workspace][data-ltm-workspace-inspector="true"] [data-ltm-workspace-pane] {
             display: block !important;

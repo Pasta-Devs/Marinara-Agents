@@ -143,7 +143,7 @@ those source rows carry a "Blocked" chip), in the navigator below `48rem` and in
 workbench while rows are listed (above the pane tabs once the queue is empty), as a warning while a
 change is ready to apply. The Sources scope row stacks until
 its destination container reaches `40rem`. Vault note title and status share a
-row from a `28rem` workbench, and the Vault list scrolls on its own from `48rem`.
+row from a `28rem` workbench, and the Vault list scrolls on its own from `48rem`. The Sources list pane takes the Vault list's width and height cap from the same constants (`ltmListColumn`, `ltmBoundedListCss` in `LtmWorkspace.tsx`), so a long list scrolls inside the pane in both.
 Memory Settings puts its four section tabs, its recall field pairs, its three
 active-template pickers and its activity detail pairs in one row from a `40rem`
 settings container. The header's add action keeps its `2.75rem` target and drops
@@ -415,7 +415,7 @@ in typing and keeps the current rows, marked busy, until its results arrive.
 Long-running source tasks expose running, completed, cancelled, partial-failure,
 and failed states through the Sources navigation and workspace feedback. A
 running task can be cancelled and its latest result can be revisited.
-The source tabs sit at the top of the Sources card (no bar of their own) in the order Chat Messages,
+The source tabs sit in the Sources header, between the title and the Last import link (the Vault's header layout, wrapping when narrow), in the order Chat Messages,
 Chat Summaries, Characters, Lorebooks, each with its kind icon. Sources opens on Chat Messages;
 a caller that opens it for one kind (a memory's source) keeps that kind.
 Sources is one column inside its card below `48rem` of workspace: the filters, then the list. Choosing a row opens its
@@ -429,25 +429,25 @@ then drops its Import and More buttons: the pane's header carries them ("Import 
 actions menu), above the same preview region an open row shows inline. The chosen row also holds a "Go to preview" button, visible only while focused, that moves focus to the pane's title
 so the keyboard need not pass the later rows. Ticking stays separate from choosing, and the
 one import bar sits under both panes at full width. Sources does this with its own container-query grid, not
-`LtmWorkspace`, and shows no tab switcher at either width. An
+`LtmWorkspace`, and shows no tab switcher at either width. The list pane scrolls on its own (capped like the Vault list) and holds no type name or count above the list. An
 imported row's region also holds what the old Details pane held (Open source memory, Review related
 drafts, Re-extract, Manage source). A chat piece's region also lists the time jumps Find story dates stored for it
-(`sources/StoryJumps.tsx`), each with Remove. A lorebook opens the same way, with its entries under it. One filter line sits above the list: search, one filter button that reads its current value ("This chat · This branch";
+(`sources/StoryJumps.tsx`), each with Remove. A lorebook opens the same way below `48rem`, with its entries under it. From `48rem` the lorebooks follow the same split: the books are listed on the left, choosing one marks it (`aria-current`, no expand chevron; choosing it again keeps it chosen) and its entries, ticks and import flow fill the right pane, which says "Choose a lorebook to see its entries" until one is chosen. A lorebook still shows one muted line of counts above its list, because it has no group counts. One filter line sits above the list: search, one filter button that reads its current value ("This chat · This branch";
 it also names a mode other than the default) and an icon-only Reload list. The button opens a panel (always mounted, hidden while closed; Esc closes it and returns focus to the button) with Mode, Branch and
 Find sources in; they behave as before. There are no status tabs. The list is three groups with counts: "Ready to import · n"
 (open), "Already imported · n" (closed, with an "n has an update" chip when some do) and, only when some are hidden,
 "Hidden · n" (closed; its rows load when it opens). The page has no subtitle and no scope hint; the Last import button is a
-quiet link in the header row beside the title, and a running task's progress and Cancel sit under it.
+quiet link at the end of the header row, and a running task's progress and Cancel sit under it.
 One import bar closes every source list card and pins to the card's bottom edge while the
 list scrolls. It sits after the last row, so it never covers one. Importing follows the ticks, and there is no
-"Import all new". With nothing ticked the bar shows "Tick the sources you want to import", then "Saved to This chat ·
-Standard detail" and an Options button. With n ticked it shows a primary "Import n selected" (at most 100 parts per import;
+"Import all new". With nothing ticked the bar shows "Tick the sources you want to import", then "Saving source to: This chat ·
+Standard detail", where the destination ("This chat") and the detail ("Standard detail") are underlined buttons with a chevron. With n ticked it shows a primary "Import n selected" (at most 100 parts per import;
 the hint "You can choose up to 100 parts per import." shows only when the ticks reach 100), plus Clear, Refresh selected and
-Hide / Show selected. Options opens, in place, the destination picker ("Available in: This chat · Change") and the
-Import detail panel (Standard or Detailed, with a one-line hint for Detailed); it starts closed, and the bar scrolls inside
-itself while the picker is open. A lorebook card's bar never shows that idle line: it keeps the destination summary and Options, and its own import buttons sit with the entries. With a chat open the destination starts as that chat.
+Hide / Show selected. The destination button opens, in place under the summary, the destination picker ("Available in: This chat" and a Close button) and the detail button opens the
+Import detail panel (Standard or Detailed, with a one-line hint for Detailed). Both start closed, only one is open at a time, Esc closes the open one and returns focus to its button, and the bar scrolls inside
+itself while the picker is open. On desktop the bar sits flush on the bottom of the screen when the page is scrolled to the end. A lorebook card's bar never shows that idle line: it keeps the same summary, and its own import buttons sit with the entries. With a chat open the destination starts as that chat.
 With no chat open it starts as the source being browsed (character or persona), and when none can be derived (a source scope
-of All) the bar reads "Choose where to save". Import then stays focusable (`aria-disabled`) and its reason is
+of All) the bar reads "Saving source to: Choose". Import then stays focusable (`aria-disabled`) and its reason is
 a screen-reader-only status in the bar that `aria-describedby` reads, with no warning sentence
 and no second link. The picker also shows the default agent connection (the modes the memories
 are available in) as its first line. Changing the destination never clears the entries you
@@ -467,7 +467,7 @@ fork the branch shares) already holds every message it summarises. A covered row
 checkbox, Select all skips it, and its region shows "Already saved from
 {memory}", which opens that memory. Its Import button still imports it on request.
 Every source list (the lorebook browser and the flat lists) uses one navigator bar
-(`SourceNavigatorBar`): title and count, search, the filter button with its panel and Reload, with each list's own parts
+(`SourceNavigatorBar`): search, the filter button with its panel and Reload, with each list's own parts
 (the messages summary note, Branch, outdated sources, the selection bar) passed in as slots. Only the lorebook browser keeps
 a Select toggle. "Load more" sits under the list,
 where the next rows appear, and the four Cancel buttons are one `SourceCancelButton`. The Last
@@ -659,7 +659,7 @@ inherited value shows "Loading default…" (or "Default unavailable" after a
 failed load) instead of an invented number, and the controls stay usable. Memory Settings
 opens with its heading, the subtitle and one reassurance line ("Most users can keep the recommended defaults · Reset to defaults"; the link resets the settings after a host confirmation and keeps memories, and focus returns to it once the forms reload), then has Recall and Extraction tabs and, below them, a closed Troubleshooting section; Recall starts with "Global Recall" and its line ("Defaults used by every chat unless that chat overrides them.", no (i)); its group headings (Budget, Ranking, Sharing and the headings inside Advanced and Troubleshooting) are one sentence-case heading level under the card title, and every control's guidance is a muted hint under it (the weights, threshold, maximum memories, recent messages, context instructions, stop words, Reasoning effort, Verbosity, the extraction numbers and switches, the prompt-template pickers and the chat drawer's two fields), with no (i) in Recall, Extraction or the drawer card; one spacing step separates a hint from the next label; Advanced, Extraction's Advanced and Troubleshooting are full-width disclosure rows with a chevron that turns when open (`DisclosureSummary` in `settings/settings-shared.tsx`), Advanced inside a bordered box; Recall shows Budget (a "tokens" suffix beside the field and, under it, a live "About N memories fit" hint, N = budget ÷ 500 tokens capped at the maximum memories, then the range, 128 to 16384; no (i)), Ranking (the style with its description in place and a Linked memories switch with its hint under the label, no (i), which is the Linked memories match weight at 0 or its preset value) and Sharing (one table with a row per Agent: its name with what it used this week under it, counted from the activity log; a "Can read" switch; a "Can add" switch, or "Not offered" for an Agent that cannot add, which today is every Agent but Slurp; and a remove button. "Add Agent" lists the installed Agents this version knows that are not in the table, and a new row can read but not add. Rows are part of the form and need Save; the group is headed "Other Agents", "Can add" has a hint saying what it does, and turning on Slurp's read or add asks right then whether to turn on the matching switch in Slurp, applying a yes only after Save succeeds; Discard drops it), then a closed Advanced section (Matching and limits, then Memory wording) holding the threshold, maximum memories, recent messages, include resolved, context instructions and stop words. The four weights show only while the style is Custom, in Ranking under the style (Meaning match, Exact words match, Linked memories match, Stored keywords match, the same names the Activity view uses); choosing Custom reveals them with the last preset's values, and the Linked memories switch flips the style to Custom the same way. Ranking shows "Custom (edited weights)" with a Reset to preset button beside the style once the style is Custom (the button returns to the last named style; a form saved as Custom names the preset its weights are closest to, Balanced for untouched weights, so Save and a reload agree); Recall's Advanced section no longer holds Record recall explanations (it lives on the Activity page). Troubleshooting holds Setup and tour (Run setup again, Take the tour), then Delete (Delete all data
 in destructive tone; Delete all first offers "Export a backup first", then the host
-confirmation). Sources holds Import detail (Standard or Detailed) in the import bar's Options; it saves on its own. Unsaved edits show a dot on the tab that holds them
+confirmation). Sources holds Import detail (Standard or Detailed), opened from the detail button in the import bar's summary; it saves on its own. Unsaved edits show a dot on the tab that holds them
 (spoken as "unsaved changes"); the header row with Save, its status word and Discard sticks to the top of the
 scrolling form while anything is unsaved. Identity repair lives in Review (see "Review: same person and Rejected").
 Inline success messages (`StatusSurface` with the success tone) use the `--ltm-success` token (the accent mixed toward

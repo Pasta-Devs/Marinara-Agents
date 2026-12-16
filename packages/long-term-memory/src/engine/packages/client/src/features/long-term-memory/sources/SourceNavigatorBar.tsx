@@ -10,15 +10,13 @@ export type SourceStatusFilter = "all" | "ready" | "imported" | "hidden";
 /** The status tabs' id prefix; the results list under them is `${prefix}-panel-${filter}`. */
 
 /**
- * The one navigator header every source list uses: title and count, then one filter line: search, one filter button that
+ * The one navigator header every source list uses: one filter line with search, one filter button that
  * opens Mode plus whatever else the caller puts in `filterContent` (Branch, Find sources in), and an icon-only Reload.
  * The caller says what the button reads (`filterSummary`); lorebooks pass `onToggleSelection` for their Select/Done
  * button, flat sources tick rows in place and pass none. "Load more" is `SourceLoadMore`, under the list.
  */
 export function SourceNavigatorBar({
   localizeUi,
-  title,
-  count,
   onToggleSelection,
   selectionMode = false,
   top,
@@ -36,8 +34,6 @@ export function SourceNavigatorBar({
   children,
 }: {
   localizeUi: LtmTranslationFunction;
-  title: string;
-  count: number;
   selectionMode?: boolean;
   onToggleSelection?: () => void;
   top?: ReactNode;
@@ -59,21 +55,6 @@ export function SourceNavigatorBar({
   const filterToggleRef = useRef<HTMLButtonElement>(null);
   return (
     <header className="space-y-3 border-b border-[var(--border)] bg-[var(--secondary)]/25 p-3">
-      <div className="flex items-center justify-between gap-3">
-        <h2 className="text-sm font-semibold">{title}</h2>
-        <div className="flex items-center gap-2">
-          <span className="text-xs text-[var(--muted-foreground)]">{count}</span>
-          {onToggleSelection ? (
-            <Button className="mari-editor-action--compact" onClick={onToggleSelection}>
-              {localizeUi(
-                selectionMode
-                  ? "ui.longTermMemory.sourcesworkspace.doneSelecting"
-                  : "ui.longTermMemory.sourcesworkspace.selectSources",
-              )}
-            </Button>
-          ) : null}
-        </div>
-      </div>
       {top}
       {/* One wrapping row: search, one filter button, Reload. The button opens the panel under the row. */}
       <div className="flex flex-wrap items-center gap-2" data-ltm-source-filters>
@@ -116,6 +97,15 @@ export function SourceNavigatorBar({
           onClick={onReload}
           data-ltm-source-action="refresh-preview"
         />
+        {onToggleSelection ? (
+          <Button className="mari-editor-action--compact" onClick={onToggleSelection}>
+            {localizeUi(
+              selectionMode
+                ? "ui.longTermMemory.sourcesworkspace.doneSelecting"
+                : "ui.longTermMemory.sourcesworkspace.selectSources",
+            )}
+          </Button>
+        ) : null}
         {/* Always mounted so the toggle's aria-controls resolves; the layout sits on the inner div so no display class overrides `hidden`. */}
         <div
           id={panelId}

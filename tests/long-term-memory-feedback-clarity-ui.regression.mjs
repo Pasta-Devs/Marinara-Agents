@@ -97,12 +97,19 @@ assert.match(workspace, /restoredImportResult\.writeFailures\?\.map\(\(failure\)
 // #1588: the destination panel follows the page, with no window-height cap; its place list caps itself.
 assert.match(
   workspaceScreen,
-  /<div\s+id="ltm-destination-scope-control"\s+role="group"\s+aria-labelledby=\{labelId\}\s+data-ltm-import-bar\s+className="z-10 flex min-h-0 flex-col gap-2 border-t border-\[var\(--border\)\] p-3"\s*>/u,
+  /<div\s+id="ltm-destination-scope-control"\s+ref=\{barRef\}\s+role="group"\s+aria-labelledby=\{labelId\}\s+data-ltm-import-bar\s+onKeyDown=\{closeOnEscape\}\s+className="z-10 flex min-h-0 flex-col gap-2 border-t border-\[var\(--border\)\] p-3"\s*>/u,
 );
 // #1420: the destination place list is the shared availability rail.
 assert.match(workspaceScreen, /<AvailabilityTabRail[\s\S]*disabled=\{disabled\}[\s\S]*onToggle=\{toggleRail\}/u);
 assert.doesNotMatch(workspaceScreen, /ltm-bulk-destination-list|data-ltm-availability-action/u);
-assert.match(workspaceScreen, /<details\s+data-ltm-destination-scope[^>]*className="group min-h-0 gap-3"[^>]*>/u);
+// soup/sources-tidy: the picker is a panel the destination button opens, not a details element behind Options.
+assert.match(
+  workspaceScreen,
+  /<div id=\{destinationPanelId\} hidden=\{!destinationOpen\} data-ltm-destination-scope>/u,
+);
+assert.match(workspaceScreen, /data-ltm-destination-toggle/u);
+assert.match(workspaceScreen, /data-ltm-import-detail-toggle/u);
+assert.doesNotMatch(workspaceScreen, /data-ltm-import-options|importOptions/u);
 assert.match(workspaceScreen, /data-ltm-destination-scope-summary/u);
 assert.doesNotMatch(
   workspace,
@@ -635,7 +642,10 @@ assert.doesNotMatch(onboarding, /@media \(min-width: 768px\)/u);
 // The scrollers fit a short or zoomed viewport: no 20rem floor, and dvh so mobile chrome cannot inflate the cap.
 // A vh line above it covers browsers without dvh; a 10rem floor stops a very short window collapsing the list.
 const dvhCap = /max-height: calc\(100vh - 12rem\);\s*max-height: max\(10rem, calc\(100dvh - 12rem\)\);/u;
-assert.match(vault, dvhCap);
+// soup/sources-tidy: the Vault list and the Sources list share one bounded-list builder, so they cannot drift apart.
+assert.match(workspaceLayout, dvhCap);
+assert.match(vault, /ltmBoundedListCss\("ltm-workspace", /u);
+assert.match(workspace, /ltmBoundedListCss\("ltm-sources", /u);
 assert.doesNotMatch(vault, /max\(20rem, calc\(100vh/u);
 assert.match(activity, new RegExp(`\\[data-ltm-debug-list\\] \\{\\s*${dvhCap.source}`, "u"));
 assert.doesNotMatch(activity, /maxHeight: "calc\(/u);

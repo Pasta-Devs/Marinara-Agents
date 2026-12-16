@@ -7,6 +7,7 @@ import {
   useRef,
   useState,
   useSyncExternalStore,
+  type FocusEvent,
   type KeyboardEvent,
   type ReactNode,
 } from "react";
@@ -69,6 +70,7 @@ import {
 } from "../shared-controls";
 import { humanizeLabel, labelKeys, localizedLabel } from "../display-labels";
 import { kindIcons } from "../picker";
+import { ltmBoundedListCss, ltmListColumn } from "../LtmWorkspace";
 import type { LongTermMemoryDestinationProps } from "../types";
 import { selectLtmPluralForm, useLtmTranslation, type LtmTranslationFunction } from "../localization";
 import {
@@ -402,7 +404,9 @@ export default function SourcesWorkspace({
         // The pane is going away: focus that was in it (the page then falls to body) goes to the chosen row's button.
         const active = document.activeElement;
         if (paneHadFocus.current && (!active || active === document.body || pane.contains(active)))
-          container.querySelector<HTMLElement>("[data-ltm-source-focused] [data-ltm-source-open]")?.focus();
+          container
+            .querySelector<HTMLElement>("[data-ltm-source-focused] [data-ltm-source-open], [data-ltm-lorebook-chosen]")
+            ?.focus();
         paneHadFocus.current = false;
       }
     };
@@ -2255,9 +2259,248 @@ export default function SourcesWorkspace({
     );
   };
 
-  // One bar closes the list card: what is ticked and the buttons for it, where the memories will be saved, and an
-  // Options disclosure. The bar pins to the card's bottom edge while the list scrolls; it sits after the last row, so it
-  // never covers one.
+  // The chosen lorebook's header, import bar and entries: inline under its row below 48rem, in the right pane above it.
+  const renderLorebookWorkbench = () => {
+    if (!selectedLorebook) return null;
+    const regionId = `ltm-source-region-${selectedLorebook.id}`;
+    return (
+      <section
+        id={regionId}
+        role="region"
+        aria-label={selectedLorebook.name}
+        data-ltm-lorebook-workbench={selectedLorebook.id}
+        className="border-t border-[var(--border)]"
+        onFocus={(event) => revealFocusUnderStickyBar(event, lorebookBarRef.current)}
+      >
+        <header className="space-y-2 bg-[var(--secondary)]/25 p-3">
+          <div className="min-w-0">
+            <h3 className="text-base font-semibold">{selectedLorebook.name}</h3>
+            <p className="text-xs text-[var(--muted-foreground)]">
+              {selectedLorebook.category} · {entryCountLabel(selectedLorebook.totals.entries)}{" "}
+              {selectedLorebook.totals.candidates} {localizeUi("ui.longTermMemory.sourcesworkspace.sourceParts")}
+            </p>
+          </div>
+          {selectedLorebook.description ? (
+            <p className="text-xs text-[var(--muted-foreground)]" style={{ maxWidth: "75ch" }}>
+              {selectedLorebook.description}
+            </p>
+          ) : null}
+          {selectedLorebook.tags.length ? (
+            <p className="text-xs text-[var(--muted-foreground)]">{selectedLorebook.tags.join(", ")}</p>
+          ) : null}
+        </header>
+        <div
+          ref={lorebookBarRef}
+          className={lorebookRegionActionsClass}
+          style={pinnedBarStyle}
+          data-ltm-source-primary-actions
+        >
+          <Button
+            primary
+            disabled={selectedBookImportIds.length === 0}
+            {...importActionProps}
+            {...destinationWait()}
+            onClick={() => {
+              if (currentDestinationScope)
+                void runImport(selectedBookImportIds, "import", undefined, lorebookImportSelectionKey);
+            }}
+            data-ltm-lorebook-action="import-selected"
+          >
+            <Check aria-hidden="true" size="0.75rem" />{" "}
+            {localizeUi("ui.longTermMemory.sourcesworkspace.importSelectedCount", {
+              count: selectedBookImportIds.length,
+            })}
+          </Button>
+          <Button
+            disabled={selectedBookRefreshIds.length === 0}
+            {...importActionProps}
+            {...destinationWait()}
+            onClick={() => {
+              if (currentDestinationScope)
+                void runImport(selectedBookRefreshIds, "refresh", undefined, lorebookRefreshSelectionKey);
+            }}
+            data-ltm-lorebook-action="refresh-selected"
+          >
+            <RefreshCw aria-hidden="true" size="0.75rem" />{" "}
+            {localizeUi("ui.longTermMemory.sourcesworkspace.refreshSelectedSourcesCount", {
+              count: selectedBookRefreshIds.length,
+            })}
+          </Button>
+          {importing ? (
+            <SourceCancelButton
+              localizeUi={localizeUi}
+              onCancel={cancelLtmSourceTask}
+              attribute="data-ltm-lorebook-action"
+            />
+          ) : null}
+        </div>
+
+        <div role="list" className="divide-y divide-[var(--border)]">
+          {selectedLorebook.entries.map((entry) => {
+            const candidateIds = entry.candidates.map((candidate) => candidate.sourceId),
+              selectedCount = candidateIds.filter((id) => selectedLorebookCandidateIds.has(id)).length;
+            return (
+              <article key={entry.id} role="listitem" data-ltm-lorebook-entry={entry.id} className="space-y-3 p-3">
+                <div className="flex items-start gap-3">
+                  {selectionMode ? (
+                    <EntrySelect
+                      entry={entry}
+                      checked={candidateIds.length > 0 && selectedCount === candidateIds.length}
+                      indeterminate={selectedCount > 0 && selectedCount < candidateIds.length}
+                      onChange={(checked) => toggleLorebookCandidates(entry.candidates, checked)}
+                    />
+                  ) : null}
+                  <div className="min-w-0 flex-1">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <button
+                        type="button"
+                        aria-expanded={openLorebookEntryId === entry.id}
+                        data-ltm-lorebook-entry-toggle={entry.id}
+                        className="inline-flex min-h-11 items-center gap-1 text-left text-sm font-semibold"
+                        onClick={() => setOpenLorebookEntryId((current) => (current === entry.id ? null : entry.id))}
+                      >
+                        {openLorebookEntryId === entry.id ? (
+                          <ChevronDown aria-hidden="true" size="0.875rem" />
+                        ) : (
+                          <ChevronRight aria-hidden="true" size="0.875rem" />
+                        )}
+                        {entry.name}
+                      </button>
+                      <Chip tone={entryStatusTone(entry)} className="text-[0.625rem] font-semibold uppercase">
+                        {entryStatusLabel(entry, localizeUi)}
+                      </Chip>
+                      {entry.candidateCount > 1 ? (
+                        <span className="text-xs text-[var(--muted-foreground)]">
+                          {entry.candidateCount} {localizeUi("ui.longTermMemory.sourcesworkspace.parts")}
+                        </span>
+                      ) : null}
+                      <span className="text-xs text-[var(--muted-foreground)]">
+                        {sourceModeLabel(entry.candidates[0]?.importMode ?? "roleplay", localizeUi)}
+                      </span>
+                    </div>
+                    <p className="mt-1 whitespace-pre-wrap break-words text-xs text-[var(--muted-foreground)]">
+                      {entry.candidates[0]?.snippet}
+                    </p>
+                  </div>
+                </div>
+                {openLorebookEntryId === entry.id ? (
+                  <div role="list" className="space-y-2">
+                    {lorebookDetails.isLoading ? (
+                      <div
+                        className="h-20 animate-pulse rounded bg-[var(--secondary)] motion-reduce:animate-none"
+                        aria-label={localizeUi("ui.longTermMemory.sourcesworkspace.loadingSourceContent")}
+                      />
+                    ) : lorebookDetails.isError ? (
+                      <StatusSurface tone="danger">
+                        {errorMessage(
+                          lorebookDetails.error,
+                          localizeUi("ui.longTermMemory.sourcesworkspace.sourcePreviewCouldNotLoad"),
+                        )}
+                        <Button onClick={() => void lorebookDetails.refetch()}>
+                          {localizeUi("ui.longTermMemory.sourcesworkspace.refreshPreview")}
+                        </Button>
+                      </StatusSurface>
+                    ) : null}
+                    {entry.candidates.map((candidate) => (
+                      <ClickSurface
+                        key={candidate.sourceId}
+                        role="listitem"
+                        className="group space-y-2"
+                        style={{ marginLeft: "1.75rem" }}
+                        data-ltm-source-existing-note={
+                          candidate.status === "imported" ? candidate.existingNoteId : undefined
+                        }
+                        data-ltm-source-actions-open={
+                          (candidate.status === "imported" && openSourceActionId === candidate.existingNoteId) ||
+                          undefined
+                        }
+                      >
+                        <p className="whitespace-pre-wrap break-words text-xs text-[var(--muted-foreground)]">
+                          {lorebookDetails.data?.details.find((detail) => detail.sourceId === candidate.sourceId)
+                            ?.content ?? candidate.snippet}
+                        </p>
+                        <div className="flex items-start gap-2">
+                          {candidate.status === "pending" ? (
+                            <IconButton
+                              icon={FileInput}
+                              label={localizeUi("ui.longTermMemory.sourcesworkspace.importValue1", {
+                                value1: candidate.title,
+                              })}
+                              {...importActionProps}
+                              onClick={(event) => {
+                                stopRowAction(event);
+                                void runImport([candidate.sourceId]);
+                              }}
+                              data-ltm-source-action="import"
+                              data-ltm-source-id={candidate.sourceId}
+                            />
+                          ) : null}
+                          {candidate.status !== "imported" ? null : (
+                            <>
+                              <button
+                                type="button"
+                                data-ltm-source-memory-id={candidate.existingNoteId}
+                                aria-label={localizeUi("ui.longTermMemory.sourcesworkspace.openSourceMemoryValue1", {
+                                  value1: candidate.existingNoteTitle,
+                                })}
+                                className="inline-flex min-h-11 flex-1 items-center text-left text-xs font-semibold text-[var(--primary)] underline underline-offset-2"
+                                onClick={() => onOpenMemory?.(candidate.existingNoteId)}
+                              >
+                                {localizeUi("ui.longTermMemory.sourcesworkspace.sourceMemory")}{" "}
+                                {candidate.existingNoteTitle}
+                              </button>
+                              {sourceInlineActions(candidate.existingNoteId, candidate.existingNoteTitle)}
+                            </>
+                          )}
+                        </div>
+                      </ClickSurface>
+                    ))}
+                  </div>
+                ) : null}
+              </article>
+            );
+          })}
+          {selectedLorebook.entries.length === 0 ? (
+            <p className="p-4 text-xs text-[var(--muted-foreground)]">
+              {localizeUi("ui.longTermMemory.sourcesworkspace.thisLorebookHasNoImportableEntries")}
+            </p>
+          ) : null}
+        </div>
+        {focusedLorebookCandidate?.status === "imported" ? (
+          <div className="border-t border-[var(--border)] p-3">
+            <ImportedSourceInspector
+              source={{
+                id: focusedLorebookCandidate.existingNoteId,
+                title: focusedLorebookCandidate.existingNoteTitle,
+              }}
+              disabled={reextractLocked}
+              lockReasonId={reextractReasonId}
+              bulkActive={bulkSelectionActive}
+              onOpenMemory={onOpenMemory}
+              onOpenReview={onOpenReview}
+              onReextract={(id) => void reextract(id)}
+              onManage={(id, title, operation, trigger) => openSourceOperation({ id, title, operation }, trigger)}
+            />
+          </div>
+        ) : null}
+      </section>
+    );
+  };
+
+  // The right pane of either two-pane layout tracks focus so narrowing the panel can hand it back to the chosen row.
+  const previewPaneHandlers = {
+    onFocus: () => {
+      paneHadFocus.current = true;
+    },
+    onBlur: (event: FocusEvent<HTMLDivElement>) => {
+      if (event.relatedTarget && !event.currentTarget.contains(event.relatedTarget as Node))
+        paneHadFocus.current = false;
+    },
+  };
+
+  // One bar closes the list card: what is ticked and the buttons for it, and a "Saving source to" line whose
+  // destination and import detail each open their own panel. The bar pins to the card's bottom edge while the list
+  // scrolls; it sits after the last row, so it never covers one.
   const destinationBar = (line?: ReactNode, action?: ReactNode, hint?: ReactNode) => (
     <DestinationScopePanel
       targets={destinationTargets}
@@ -2284,7 +2527,7 @@ export default function SourcesWorkspace({
             )
           : undefined
       }
-      optionsExtra={importDetailPanel}
+      detailPanel={importDetailPanel}
     />
   );
 
@@ -2513,7 +2756,7 @@ export default function SourcesWorkspace({
         })}
       </section>
     ) : null;
-  // Import detail sits in the import bar's Options: it applies to the next import, not to one row.
+  // Import detail opens from the import bar's summary: it applies to the next import, not to one row.
   const importDetailPanel =
     source === "chats" || source === "messages" ? (
       <div data-ltm-import-detail className="flex flex-wrap items-center gap-x-3 gap-y-2">
@@ -2550,11 +2793,30 @@ export default function SourcesWorkspace({
       </div>
     ) : null;
 
-  const sourcesHeader = (
-    <header data-ltm-sources-header className="flex flex-wrap items-center justify-between gap-x-3">
+  const sourcesHeader = (tabs?: ReactNode) => (
+    <header data-ltm-sources-header className="flex flex-wrap items-center gap-x-3 gap-y-2">
       <h2 className="text-base font-semibold">{localizeUi("ui.longTermMemory.longtermmemorynavigation.sources")}</h2>
+      {tabs}
+      <span className="flex-auto" aria-hidden="true" />
       {latestTaskButton}
     </header>
+  );
+
+  const sourceTabList = (
+    <Tabs<Source>
+      className="min-w-0"
+      label={localizeUi("ui.longTermMemory.sourcesworkspace.sourceTypes")}
+      idPrefix="ltm-source"
+      value={source}
+      onChange={(next) => void changeSource(next)}
+      tabClassName="!min-h-11"
+      items={sourceTabs.map((tab) => ({
+        id: tab.id,
+        label: localizeUi(tab.labelKey),
+        icon: <tab.Icon size="0.875rem" />,
+        buttonProps: { "data-ltm-source-tab": tab.id },
+      }))}
+    />
   );
 
   // The filter button reads the current scope, so closing the panel loses nothing.
@@ -2675,7 +2937,7 @@ export default function SourcesWorkspace({
   if (scopeTargets.isError) {
     return (
       <section data-ltm-surface="sources" className="space-y-4">
-        {sourcesHeader}
+        {sourcesHeader()}
         <StatusSurface tone="danger">
           {errorMessage(scopeTargets.error, localizeUi("ui.longTermMemory.sourcesworkspace.scopeTargetsCouldNotLoad"))}
           <Button onClick={() => void scopeTargets.refetch()}>
@@ -2725,11 +2987,23 @@ export default function SourcesWorkspace({
         @container ltm-sources (min-width: 48rem) {
           [data-ltm-source-split] {
             display: grid;
-            grid-template-columns: minmax(17rem, 20rem) minmax(0, 1fr);
+            grid-template-columns: ${ltmListColumn} minmax(0, 1fr);
           }
           [data-ltm-source-preview-pane] {
             display: block;
             border-left: 1px solid var(--border);
+          }
+        }
+        /* The list keeps the Vault's height from 48rem, so a long list scrolls inside its pane. */
+        ${ltmBoundedListCss("ltm-sources", '[data-ltm-surface="sources"] [data-ltm-source-results]')}
+        /* From 48rem the import bar closes the page: without the scroller's bottom padding, or the space-y margin the card
+           takes from the screen-reader status after it, its sticky bottom: 0 is the screen edge. */
+        @media (min-width: 48rem) {
+          .mari-editor-content:has([data-ltm-surface="sources"]) {
+            padding-bottom: 0;
+          }
+          [data-ltm-surface="sources"] > [data-ltm-source-preview] {
+            margin-bottom: 0;
           }
         }
         /* "Go to preview" shows only while focused, and keeps its box for the screen reader. */
@@ -2766,23 +3040,7 @@ export default function SourcesWorkspace({
           }
         }
       `}</style>
-      {sourcesHeader}
-      <div className="mari-editor-panel mari-editor-panel--soft flex flex-wrap items-center gap-3 p-3">
-        <Tabs<Source>
-          className="w-full"
-          label={localizeUi("ui.longTermMemory.sourcesworkspace.sourceTypes")}
-          idPrefix="ltm-source"
-          value={source}
-          onChange={(next) => void changeSource(next)}
-          tabClassName="!min-h-11"
-          items={sourceTabs.map((tab) => ({
-            id: tab.id,
-            label: localizeUi(tab.labelKey),
-            icon: <tab.Icon size="0.875rem" />,
-            buttonProps: { "data-ltm-source-tab": tab.id },
-          }))}
-        />
-      </div>
+      {sourcesHeader(sourceTabList)}
       {/* Always mounted, so the lock is announced when a run starts. Dimmed controls stay focusable and say why. */}
       <p
         id={importLockId}
@@ -2820,7 +3078,7 @@ export default function SourcesWorkspace({
       ) : null}
 
       <p
-        className="text-xs text-[var(--muted-foreground)]"
+        className={source === "lorebooks" ? "text-xs text-[var(--muted-foreground)]" : "sr-only"}
         data-ltm-source-preview-status={source === "lorebooks" ? lorebookPreview.status : preview.status}
         role="status"
         aria-live="polite"
@@ -2834,11 +3092,7 @@ export default function SourcesWorkspace({
               })
             : localizeUi("ui.longTermMemory.sourcesworkspace.loadingLorebooks")
           : previewData
-            ? localizeUi("ui.longTermMemory.sourcesworkspace.value1ScannedValue2PendingValue3Imported", {
-                value1: previewData.scanned,
-                value2: previewData.draftable,
-                value3: previewData.importedCount,
-              })
+            ? null
             : localizeUi("ui.longTermMemory.sourcesworkspace.loadingSourcePreview")}
       </p>
 
@@ -2902,342 +3156,114 @@ export default function SourcesWorkspace({
           >
             {columnTop}
             {taskProgressPanel}
-            <SourceNavigatorBar
-              localizeUi={localizeUi}
-              title={localizeUi("ui.longTermMemory.sourcesworkspace.lorebooks")}
-              count={allLorebooks.length}
-              selectionMode={selectionMode}
-              onToggleSelection={() => void toggleSelectionMode()}
-              query={sourceQuery}
-              onQueryChange={setSourceQuery}
-              filterSummary={filterSummary}
-              filterContent={sourceScopeRow}
-              modeFilter={modeFilter}
-              modeLocked={Boolean(activeSourceTask)}
-              onModeChange={(mode) => void changeModeFilter(mode)}
-              reloading={lorebookPreview.isFetching}
-              onReload={() => void lorebookPreview.refetch()}
-              afterFilters={outdatedSourcesGroup}
-            />
-            <div
-              id={`ltm-source-results-${source}`}
-              role="list"
-              aria-busy={lorebookPreview.isPlaceholderData}
-              className="divide-y divide-[var(--border)]"
-            >
-              {allLorebooks.map((book) => {
-                const open = selectedLorebook?.id === book.id;
-                const regionId = `ltm-source-region-${book.id}`;
-                return (
-                  <div
-                    key={book.id}
-                    role="listitem"
-                    onKeyDown={(event) => closePreviewOnEscape(event, open, () => setSelectedLorebookId(null))}
-                  >
-                    <button
-                      type="button"
-                      aria-expanded={open}
-                      aria-controls={open ? regionId : undefined}
-                      data-ltm-lorebook-id={book.id}
-                      onClick={() => {
-                        setSelectedLorebookId(open ? null : book.id);
-                        setOpenLorebookEntryId(null);
-                      }}
-                      className={`flex min-h-16 w-full items-center gap-3 px-3 py-2 text-left hover:bg-[var(--secondary)]/30 ${open ? "bg-[var(--primary)]/10" : ""}`}
-                    >
-                      <kindIcons.lorebook
-                        aria-hidden="true"
-                        size="1rem"
-                        className="shrink-0 text-[var(--muted-foreground)]"
-                      />
-                      <span className="min-w-0 flex-1">
-                        <span className="block truncate text-sm font-semibold">{book.name}</span>
-                        <span className="block text-xs text-[var(--muted-foreground)]">
-                          {book.category} · {entryCountLabel(book.totals.entries)} {book.totals.imported}{" "}
-                          {localizeUi("ui.longTermMemory.sourcesworkspace.imported")}
-                        </span>
-                      </span>
-                      {open ? (
-                        <ChevronDown
-                          aria-hidden="true"
-                          size="0.875rem"
-                          className="shrink-0 text-[var(--muted-foreground)]"
-                        />
-                      ) : (
-                        <ChevronRight
-                          aria-hidden="true"
-                          size="0.875rem"
-                          className="shrink-0 text-[var(--muted-foreground)]"
-                        />
-                      )}
-                    </button>
-                    {open && selectedLorebook ? (
-                      <section
-                        id={regionId}
-                        role="region"
-                        aria-label={selectedLorebook.name}
-                        data-ltm-lorebook-workbench={selectedLorebook.id}
-                        className="border-t border-[var(--border)]"
-                        onFocus={(event) => revealFocusUnderStickyBar(event, lorebookBarRef.current)}
+            <div data-ltm-source-split>
+              <div data-ltm-source-list-pane className="min-w-0">
+                <SourceNavigatorBar
+                  localizeUi={localizeUi}
+                  selectionMode={selectionMode}
+                  onToggleSelection={() => void toggleSelectionMode()}
+                  query={sourceQuery}
+                  onQueryChange={setSourceQuery}
+                  filterSummary={filterSummary}
+                  filterContent={sourceScopeRow}
+                  modeFilter={modeFilter}
+                  modeLocked={Boolean(activeSourceTask)}
+                  onModeChange={(mode) => void changeModeFilter(mode)}
+                  reloading={lorebookPreview.isFetching}
+                  onReload={() => void lorebookPreview.refetch()}
+                  afterFilters={outdatedSourcesGroup}
+                />
+                <div
+                  id={`ltm-source-results-${source}`}
+                  data-ltm-source-results
+                  role="list"
+                  aria-busy={lorebookPreview.isPlaceholderData}
+                  className="divide-y divide-[var(--border)]"
+                >
+                  {allLorebooks.map((book) => {
+                    const open = selectedLorebook?.id === book.id;
+                    const regionId = `ltm-source-region-${book.id}`;
+                    return (
+                      <div
+                        key={book.id}
+                        role="listitem"
+                        onKeyDown={
+                          splitPane
+                            ? undefined
+                            : (event) => closePreviewOnEscape(event, open, () => setSelectedLorebookId(null))
+                        }
                       >
-                        <header className="space-y-2 bg-[var(--secondary)]/25 p-3">
-                          <div className="min-w-0">
-                            <h3 className="text-base font-semibold">{selectedLorebook.name}</h3>
-                            <p className="text-xs text-[var(--muted-foreground)]">
-                              {selectedLorebook.category} · {entryCountLabel(selectedLorebook.totals.entries)}{" "}
-                              {selectedLorebook.totals.candidates}{" "}
-                              {localizeUi("ui.longTermMemory.sourcesworkspace.sourceParts")}
-                            </p>
-                          </div>
-                          {selectedLorebook.description ? (
-                            <p className="text-xs text-[var(--muted-foreground)]" style={{ maxWidth: "75ch" }}>
-                              {selectedLorebook.description}
-                            </p>
-                          ) : null}
-                          {selectedLorebook.tags.length ? (
-                            <p className="text-xs text-[var(--muted-foreground)]">{selectedLorebook.tags.join(", ")}</p>
-                          ) : null}
-                        </header>
-                        <div
-                          ref={lorebookBarRef}
-                          className={lorebookRegionActionsClass}
-                          style={pinnedBarStyle}
-                          data-ltm-source-primary-actions
+                        <button
+                          type="button"
+                          aria-expanded={splitPane ? undefined : open}
+                          aria-current={splitPane && open ? "true" : undefined}
+                          data-ltm-lorebook-chosen={open || undefined}
+                          aria-controls={open && !splitPane ? regionId : undefined}
+                          data-ltm-lorebook-id={book.id}
+                          onClick={() => {
+                            setSelectedLorebookId(splitPane || !open ? book.id : null);
+                            setOpenLorebookEntryId(null);
+                          }}
+                          className={`flex min-h-16 w-full items-center gap-3 px-3 py-2 text-left hover:bg-[var(--secondary)]/30 ${open ? "bg-[var(--primary)]/10" : ""}`}
+                          // The chosen book of the two-pane layout also carries a bar, so it reads without the tint.
+                          style={splitPane && open ? { boxShadow: "inset 3px 0 0 var(--primary)" } : undefined}
                         >
-                          <Button
-                            primary
-                            disabled={selectedBookImportIds.length === 0}
-                            {...importActionProps}
-                            {...destinationWait()}
-                            onClick={() => {
-                              if (currentDestinationScope)
-                                void runImport(selectedBookImportIds, "import", undefined, lorebookImportSelectionKey);
-                            }}
-                            data-ltm-lorebook-action="import-selected"
-                          >
-                            <Check aria-hidden="true" size="0.75rem" />{" "}
-                            {localizeUi("ui.longTermMemory.sourcesworkspace.importSelectedCount", {
-                              count: selectedBookImportIds.length,
-                            })}
-                          </Button>
-                          <Button
-                            disabled={selectedBookRefreshIds.length === 0}
-                            {...importActionProps}
-                            {...destinationWait()}
-                            onClick={() => {
-                              if (currentDestinationScope)
-                                void runImport(
-                                  selectedBookRefreshIds,
-                                  "refresh",
-                                  undefined,
-                                  lorebookRefreshSelectionKey,
-                                );
-                            }}
-                            data-ltm-lorebook-action="refresh-selected"
-                          >
-                            <RefreshCw aria-hidden="true" size="0.75rem" />{" "}
-                            {localizeUi("ui.longTermMemory.sourcesworkspace.refreshSelectedSourcesCount", {
-                              count: selectedBookRefreshIds.length,
-                            })}
-                          </Button>
-                          {importing ? (
-                            <SourceCancelButton
-                              localizeUi={localizeUi}
-                              onCancel={cancelLtmSourceTask}
-                              attribute="data-ltm-lorebook-action"
+                          <kindIcons.lorebook
+                            aria-hidden="true"
+                            size="1rem"
+                            className="shrink-0 text-[var(--muted-foreground)]"
+                          />
+                          <span className="min-w-0 flex-1">
+                            <span className="block truncate text-sm font-semibold">{book.name}</span>
+                            <span className="block text-xs text-[var(--muted-foreground)]">
+                              {book.category} · {entryCountLabel(book.totals.entries)} {book.totals.imported}{" "}
+                              {localizeUi("ui.longTermMemory.sourcesworkspace.imported")}
+                            </span>
+                          </span>
+                          {open && !splitPane ? (
+                            <ChevronDown
+                              aria-hidden="true"
+                              size="0.875rem"
+                              className="shrink-0 text-[var(--muted-foreground)]"
                             />
-                          ) : null}
-                        </div>
-
-                        <div role="list" className="divide-y divide-[var(--border)]">
-                          {selectedLorebook.entries.map((entry) => {
-                            const candidateIds = entry.candidates.map((candidate) => candidate.sourceId),
-                              selectedCount = candidateIds.filter((id) => selectedLorebookCandidateIds.has(id)).length;
-                            return (
-                              <article
-                                key={entry.id}
-                                role="listitem"
-                                data-ltm-lorebook-entry={entry.id}
-                                className="space-y-3 p-3"
-                              >
-                                <div className="flex items-start gap-3">
-                                  {selectionMode ? (
-                                    <EntrySelect
-                                      entry={entry}
-                                      checked={candidateIds.length > 0 && selectedCount === candidateIds.length}
-                                      indeterminate={selectedCount > 0 && selectedCount < candidateIds.length}
-                                      onChange={(checked) => toggleLorebookCandidates(entry.candidates, checked)}
-                                    />
-                                  ) : null}
-                                  <div className="min-w-0 flex-1">
-                                    <div className="flex flex-wrap items-center gap-2">
-                                      <button
-                                        type="button"
-                                        aria-expanded={openLorebookEntryId === entry.id}
-                                        data-ltm-lorebook-entry-toggle={entry.id}
-                                        className="inline-flex min-h-11 items-center gap-1 text-left text-sm font-semibold"
-                                        onClick={() =>
-                                          setOpenLorebookEntryId((current) => (current === entry.id ? null : entry.id))
-                                        }
-                                      >
-                                        {openLorebookEntryId === entry.id ? (
-                                          <ChevronDown aria-hidden="true" size="0.875rem" />
-                                        ) : (
-                                          <ChevronRight aria-hidden="true" size="0.875rem" />
-                                        )}
-                                        {entry.name}
-                                      </button>
-                                      <Chip
-                                        tone={entryStatusTone(entry)}
-                                        className="text-[0.625rem] font-semibold uppercase"
-                                      >
-                                        {entryStatusLabel(entry, localizeUi)}
-                                      </Chip>
-                                      {entry.candidateCount > 1 ? (
-                                        <span className="text-xs text-[var(--muted-foreground)]">
-                                          {entry.candidateCount}{" "}
-                                          {localizeUi("ui.longTermMemory.sourcesworkspace.parts")}
-                                        </span>
-                                      ) : null}
-                                      <span className="text-xs text-[var(--muted-foreground)]">
-                                        {sourceModeLabel(entry.candidates[0]?.importMode ?? "roleplay", localizeUi)}
-                                      </span>
-                                    </div>
-                                    <p className="mt-1 whitespace-pre-wrap break-words text-xs text-[var(--muted-foreground)]">
-                                      {entry.candidates[0]?.snippet}
-                                    </p>
-                                  </div>
-                                </div>
-                                {openLorebookEntryId === entry.id ? (
-                                  <div role="list" className="space-y-2">
-                                    {lorebookDetails.isLoading ? (
-                                      <div
-                                        className="h-20 animate-pulse rounded bg-[var(--secondary)] motion-reduce:animate-none"
-                                        aria-label={localizeUi(
-                                          "ui.longTermMemory.sourcesworkspace.loadingSourceContent",
-                                        )}
-                                      />
-                                    ) : lorebookDetails.isError ? (
-                                      <StatusSurface tone="danger">
-                                        {errorMessage(
-                                          lorebookDetails.error,
-                                          localizeUi("ui.longTermMemory.sourcesworkspace.sourcePreviewCouldNotLoad"),
-                                        )}
-                                        <Button onClick={() => void lorebookDetails.refetch()}>
-                                          {localizeUi("ui.longTermMemory.sourcesworkspace.refreshPreview")}
-                                        </Button>
-                                      </StatusSurface>
-                                    ) : null}
-                                    {entry.candidates.map((candidate) => (
-                                      <ClickSurface
-                                        key={candidate.sourceId}
-                                        role="listitem"
-                                        className="group space-y-2"
-                                        style={{ marginLeft: "1.75rem" }}
-                                        data-ltm-source-existing-note={
-                                          candidate.status === "imported" ? candidate.existingNoteId : undefined
-                                        }
-                                        data-ltm-source-actions-open={
-                                          (candidate.status === "imported" &&
-                                            openSourceActionId === candidate.existingNoteId) ||
-                                          undefined
-                                        }
-                                      >
-                                        <p className="whitespace-pre-wrap break-words text-xs text-[var(--muted-foreground)]">
-                                          {lorebookDetails.data?.details.find(
-                                            (detail) => detail.sourceId === candidate.sourceId,
-                                          )?.content ?? candidate.snippet}
-                                        </p>
-                                        <div className="flex items-start gap-2">
-                                          {candidate.status === "pending" ? (
-                                            <IconButton
-                                              icon={FileInput}
-                                              label={localizeUi("ui.longTermMemory.sourcesworkspace.importValue1", {
-                                                value1: candidate.title,
-                                              })}
-                                              {...importActionProps}
-                                              onClick={(event) => {
-                                                stopRowAction(event);
-                                                void runImport([candidate.sourceId]);
-                                              }}
-                                              data-ltm-source-action="import"
-                                              data-ltm-source-id={candidate.sourceId}
-                                            />
-                                          ) : null}
-                                          {candidate.status !== "imported" ? null : (
-                                            <>
-                                              <button
-                                                type="button"
-                                                data-ltm-source-memory-id={candidate.existingNoteId}
-                                                aria-label={localizeUi(
-                                                  "ui.longTermMemory.sourcesworkspace.openSourceMemoryValue1",
-                                                  {
-                                                    value1: candidate.existingNoteTitle,
-                                                  },
-                                                )}
-                                                className="inline-flex min-h-11 flex-1 items-center text-left text-xs font-semibold text-[var(--primary)] underline underline-offset-2"
-                                                onClick={() => onOpenMemory?.(candidate.existingNoteId)}
-                                              >
-                                                {localizeUi("ui.longTermMemory.sourcesworkspace.sourceMemory")}{" "}
-                                                {candidate.existingNoteTitle}
-                                              </button>
-                                              {sourceInlineActions(
-                                                candidate.existingNoteId,
-                                                candidate.existingNoteTitle,
-                                              )}
-                                            </>
-                                          )}
-                                        </div>
-                                      </ClickSurface>
-                                    ))}
-                                  </div>
-                                ) : null}
-                              </article>
-                            );
-                          })}
-                          {selectedLorebook.entries.length === 0 ? (
-                            <p className="p-4 text-xs text-[var(--muted-foreground)]">
-                              {localizeUi("ui.longTermMemory.sourcesworkspace.thisLorebookHasNoImportableEntries")}
-                            </p>
-                          ) : null}
-                        </div>
-                        {focusedLorebookCandidate?.status === "imported" ? (
-                          <div className="border-t border-[var(--border)] p-3">
-                            <ImportedSourceInspector
-                              source={{
-                                id: focusedLorebookCandidate.existingNoteId,
-                                title: focusedLorebookCandidate.existingNoteTitle,
-                              }}
-                              disabled={reextractLocked}
-                              lockReasonId={reextractReasonId}
-                              bulkActive={bulkSelectionActive}
-                              onOpenMemory={onOpenMemory}
-                              onOpenReview={onOpenReview}
-                              onReextract={(id) => void reextract(id)}
-                              onManage={(id, title, operation, trigger) =>
-                                openSourceOperation({ id, title, operation }, trigger)
-                              }
+                          ) : (
+                            <ChevronRight
+                              aria-hidden="true"
+                              size="0.875rem"
+                              className="shrink-0 text-[var(--muted-foreground)]"
                             />
-                          </div>
-                        ) : null}
-                      </section>
-                    ) : null}
-                  </div>
-                );
-              })}
-              {!lorebookPreview.isLoading && allLorebooks.length === 0 ? (
-                <EmptyState>
-                  {localizeUi("ui.longTermMemory.sourcesworkspace.noLorebooksAreAvailableInThisScope")}
-                </EmptyState>
-              ) : null}
+                          )}
+                        </button>
+                        {open && !splitPane ? renderLorebookWorkbench() : null}
+                      </div>
+                    );
+                  })}
+                  {!lorebookPreview.isLoading && allLorebooks.length === 0 ? (
+                    <EmptyState>
+                      {localizeUi("ui.longTermMemory.sourcesworkspace.noLorebooksAreAvailableInThisScope")}
+                    </EmptyState>
+                  ) : null}
+                </div>
+                <SourceLoadMore
+                  localizeUi={localizeUi}
+                  hasNextPage={lorebookPreview.hasNextPage}
+                  fetching={lorebookPreview.isFetching}
+                  fetchingNextPage={lorebookPreview.isFetchingNextPage}
+                  onLoadMore={() => void lorebookPreview.fetchNextPage()}
+                />
+              </div>
+              <div ref={previewPaneRef} data-ltm-source-preview-pane className="min-w-0" {...previewPaneHandlers}>
+                {splitPane ? (
+                  selectedLorebook ? (
+                    renderLorebookWorkbench()
+                  ) : (
+                    <div data-ltm-source-pane-empty>
+                      <EmptyState>{localizeUi("ui.longTermMemory.sourcesworkspace.chooseLorebookPreview")}</EmptyState>
+                    </div>
+                  )
+                ) : null}
+              </div>
             </div>
-            <SourceLoadMore
-              localizeUi={localizeUi}
-              hasNextPage={lorebookPreview.hasNextPage}
-              fetching={lorebookPreview.isFetching}
-              fetchingNextPage={lorebookPreview.isFetchingNextPage}
-              onLoadMore={() => void lorebookPreview.fetchNextPage()}
-            />
             {selectionBar}
           </section>
         </div>
@@ -3264,8 +3290,6 @@ export default function SourcesWorkspace({
               <div data-ltm-source-list-pane className="min-w-0">
                 <SourceNavigatorBar
                   localizeUi={localizeUi}
-                  title={localizeUi(sourceTabs.find((tab) => tab.id === source)?.labelKey ?? "")}
-                  count={previewData?.totals.matches ?? rows.length}
                   top={
                     source === "messages" && summaryCheck.data?.totals.matches ? (
                       <p className="text-xs text-[var(--muted-foreground)]" data-ltm-messages-summary-hint>
@@ -3322,6 +3346,7 @@ export default function SourcesWorkspace({
                 />
                 {bulkQueue}
                 <div
+                  data-ltm-source-results
                   id={`ltm-source-results-${source}`}
                   role="list"
                   aria-busy={preview.isPlaceholderData}
@@ -3440,18 +3465,7 @@ export default function SourcesWorkspace({
                   onLoadMore={() => void preview.fetchNextPage()}
                 />
               </div>
-              <div
-                ref={previewPaneRef}
-                data-ltm-source-preview-pane
-                className="min-w-0"
-                onFocus={() => {
-                  paneHadFocus.current = true;
-                }}
-                onBlur={(event) => {
-                  if (event.relatedTarget && !event.currentTarget.contains(event.relatedTarget as Node))
-                    paneHadFocus.current = false;
-                }}
-              >
+              <div ref={previewPaneRef} data-ltm-source-preview-pane className="min-w-0" {...previewPaneHandlers}>
                 {splitPane ? renderSourcePane() : null}
               </div>
             </div>
