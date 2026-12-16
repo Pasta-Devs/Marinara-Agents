@@ -2512,7 +2512,16 @@ test("#2504: under Explicit Heat and the Explicit rating his [explicit selfie: â
     })[0]!,
     ...phoneModel({ messages: [{ text: "[selfie: on the pier]" }] }),
   ];
-  const t = await phoneWorld("r-selfie5-aaaaaa", { replies, art: { ask: true } });
+  let refuse = false;
+  const t = await phoneWorld("r-selfie5-aaaaaa", {
+    replies,
+    art: {
+      ask: true,
+      before: () => {
+        if (refuse) throw new Error("the image service refused it");
+      },
+    },
+  });
   const toggles = (heat: "explicit" | "fade", rating: "explicit" | "suggestive") =>
     t.store.updateDoc(runDocTarget("world", worldId(t.runId)), normalizeWorld, (world) => ({
       ...world,
@@ -2545,6 +2554,28 @@ test("#2504: under Explicit Heat and the Explicit rating his [explicit selfie: â
   assert.match(await negative(bold!.id), /nudity, explicit sexual activity/);
   await toggles("fade", "explicit");
   assert.match(await negative(bold!.id), /nudity, explicit sexual activity/);
+  // #2923: painted explicit, it paints on the Explicit pictures connection while one is chosen; the plain one does not.
+  // A failure there is saved with the connection it went to, so it names it whatever the settings say later.
+  await t.store.updateDoc(runDocTarget("world", worldId(t.runId)), normalizeWorld, (world) => ({
+    ...world,
+    content: { ...world.content, heat: "explicit" },
+    images: { ...world.images, rating: "explicit", explicitConnectionId: "conn-explicit" },
+  }));
+  refuse = true;
+  const failed = await t.phone("POST", selfie, { li: KAI, id: bold!.id });
+  refuse = false;
+  assert.deepEqual([failed.body.art?.state, failed.body.art?.connection], ["failed", "explicit"]);
+  const kept = (await t.thread(KAI))!.messages.find((message) => message.id === bold!.id)!.selfie!.art!;
+  assert.deepEqual([kept.state, kept.connection], ["failed", "explicit"]);
+  // Retry paints it.
+  for (const message of [bold!, calm!]) {
+    const painted = await t.phone("POST", selfie, { li: KAI, id: message.id });
+    assert.deepEqual([painted.status, painted.body.art?.state], [200, "ready"], JSON.stringify(painted.body));
+  }
+  assert.deepEqual(
+    t.paid.map((paid) => paid.request.connectionId),
+    ["conn-explicit", "conn-explicit", "conn-image"],
+  );
   // P17 offered the explicit form, and his next reply reads it as he sent it.
   const [first, second] = t.calls.filter((call) => isReplyPrompt(call.messages));
   assert.match(first!.messages[0]!.content, /write \[explicit selfie: â€¦\] instead/);

@@ -109,7 +109,12 @@ import {
 import { heldAgainst, type DateScore } from "../../../../../client/src/features/otome-forge/shared/dates.js";
 import { placeKey } from "../../../../../client/src/features/otome-forge/shared/places.js";
 import { SIDE_WITH_AFFECTION } from "../../../../../client/src/features/otome-forge/shared/economy.js";
-import { LIMIT_IDS, sexHandoff, type LimitId } from "../../../../../client/src/features/otome-forge/shared/content.js";
+import {
+  LIMIT_IDS,
+  explicitCgAllowed,
+  sexHandoff,
+  type LimitId,
+} from "../../../../../client/src/features/otome-forge/shared/content.js";
 import {
   altFormItemId,
   parseAltFormItemId,
@@ -133,7 +138,6 @@ import {
   chapterNotebooks,
   closerMessages,
   confrontationMessages,
-  explicitCgAllowed,
   prologueEnding,
   type FriendCard,
   type SceneLooks,
@@ -244,7 +248,7 @@ const nameKey = (value: unknown) => str(value, NAME_MAX).normalize("NFKC").toLow
 /** What normalizing a reply needs to know about the node and its cast. */
 export interface BeatContext {
   node: ChapterNode;
-  /** The world allowed an explicit key image as the beat was written (S/prompts.ts explicitCgAllowed). */
+  /** The world allowed an explicit key image as the beat was written (SH/content.ts explicitCgAllowed). */
   cgExplicit?: boolean;
   /** Every love interest, so a speaker's name can be matched to his stage. */
   units: ReadonlyArray<Pick<Unit, "id" | "name">>;

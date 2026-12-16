@@ -1008,6 +1008,10 @@ function Selfie({
           {otome.errorMessage(error)}
         </p>
       ) : null}
+      {/* #2923: the Explicit pictures connection is named only when the failed paint went to it. */}
+      {art?.state === "failed" && art.connection === "explicit" ? (
+        <p className="of-hint">{t("ui.otomeForge.phone.selfieFailedExplicit")}</p>
+      ) : null}
       {art?.state === "failed" && art.error ? <p className="of-hint">{art.error}</p> : null}
       {dialogs}
     </div>
