@@ -25,7 +25,7 @@ import {
 } from "../../../../../client/src/features/otome-forge/shared/wish.js";
 import { addOutfit, itemArtView, queueItemArt, type ItemPaintOptions } from "../art/outfits.js";
 import { updateIfChanged } from "../art/paint.js";
-import { OtomeForgeError, type RouteDeps, notFound } from "../http.js";
+import { type RouteDeps, notFound, conflict, locked } from "../http.js";
 import { itemId, runDocTarget, stateId } from "../ids.js";
 import { keepTimeline, normalizeState, readRun, type RunDocuments } from "../schemas/state.js";
 import { normalizeItem } from "../schemas/wish.js";
@@ -51,7 +51,7 @@ export async function readOwnedItem(deps: Pick<RouteDeps, "store">, runId: strin
   if (!run) throw notFound("Otome Hearth story");
   if (!item) throw notFound("item");
   if (!run.state.owned.items.includes(item.id)) {
-    throw new OtomeForgeError(409, "This item has not been won yet.", "locked");
+    throw locked("This item has not been won yet.");
   }
   return { run, item };
 }
@@ -143,7 +143,7 @@ export async function openItem(
 ): Promise<ItemOpenResult> {
   const { run, item: owned } = await readOwnedItem(deps, runId, id);
   if (run.world.forge.phase !== "ready") {
-    throw new OtomeForgeError(409, "The world is still being forged.", "conflict");
+    throw conflict("The world is still being forged.");
   }
   // #2583: a costume's look is written now when it has none; the open goes on with the item as saved.
   const item =

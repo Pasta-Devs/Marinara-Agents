@@ -52,7 +52,6 @@ import { noteFits, readNote, serveNote, toNoteView, todayKey } from "../home/not
 import { readItems } from "../items/open.js";
 import { albumPhotos, listPhotos } from "../minigames/photo-shoot.js";
 import {
-  OtomeForgeError,
   debugModeOf,
   liParam,
   parseBody,
@@ -61,6 +60,7 @@ import {
   type RouteDeps,
   runNotFound,
   liNotFound,
+  notFound,
 } from "../http.js";
 import { isLiId, runDocTarget, stateId, unitId, worldId } from "../ids.js";
 import { readThread, unreadCount } from "../phone/chat.js";
@@ -297,7 +297,7 @@ export function registerHomeRoutes(router: OtomeRouter, deps: HomeRouteDeps): vo
       const { li, gift } = parseBody(BirthdayBody, request.body);
       const { runId } = runParam(request);
       if (!isLiId(li)) throw liNotFound();
-      if (gift !== undefined && !isGiftId(gift)) throw new OtomeForgeError(404, "No such gift.", "not-found");
+      if (gift !== undefined && !isGiftId(gift)) throw notFound("gift");
       return celebrateBirthday(deps, runId, li, gift);
     }),
   );

@@ -15,7 +15,7 @@ import { BOND_MAX_LEVEL, bondRankOf } from "../../../../../client/src/features/o
 import { LAST_STAGE } from "../../../../../client/src/features/otome-forge/shared/arcs.js";
 import { bondStoriesPlayed } from "../../../../../client/src/features/otome-forge/shared/bond.js";
 import { EPILOGUE_KEY } from "../../../../../client/src/features/otome-forge/shared/friends.js";
-import { OtomeForgeError } from "../http.js";
+import { runNotFound, conflict, locked } from "../http.js";
 import { chapterId } from "../ids.js";
 import { readRun, type RunDocuments } from "../schemas/state.js";
 import { normalizeChapter } from "../schemas/story.js";
@@ -59,17 +59,17 @@ export async function nextEndingStep(
   { debugMode, signal }: { debugMode: boolean; signal?: AbortSignal },
 ): Promise<Chapter> {
   const run = await readRun(deps.store, runId);
-  if (!run) throw new OtomeForgeError(404, "No such Otome Hearth story.", "not-found");
-  if (run.state.ended) throw new OtomeForgeError(409, "This story has ended.", "locked");
+  if (!run) throw runNotFound();
+  if (run.state.ended) throw locked("This story has ended.");
   const mains = await mainChapters(deps.store, runId);
   const finale = mains.find((chapter) => chapter.ending === "finale");
   if (!finale) {
     const cast = run.units.filter((unit) => unit.bible).map((unit) => unit.id);
     if (!everyoneAtTwenty(run.state, cast)) {
-      throw new OtomeForgeError(409, "The story can end once every love interest reaches level 20.", "locked");
+      throw locked("The story can end once every love interest reaches level 20.");
     }
     const open = mains.find((chapter) => !run.state.chapters[chapter.key]?.completed);
-    if (open) throw new OtomeForgeError(409, "Finish the chapter you are reading first.", "conflict");
+    if (open) throw conflict("Finish the chapter you are reading first.");
     const lead = leadCandidates(run.state, leaders(run.state, cast))[0]?.li ?? cast[0]!;
     return planNextChapter(deps, runId, lead, { debugMode, ...(signal ? { signal } : {}), finale: true });
   }

@@ -67,7 +67,7 @@ import { updateIfChanged } from "../art/paint.js";
 import { claimDeckCards, readDeck, deckView } from "../art/tarot-deck.js";
 import type { ItemArtDeps } from "../art/outfits.js";
 import { generateJson, readOrGenerate } from "../generation.js";
-import { OtomeForgeError, runNotFound, liNotFound } from "../http.js";
+import { runNotFound, liNotFound, notFound, badRequest, conflict } from "../http.js";
 import { mainChapterNumber, runDocTarget, stateId, token, worldId } from "../ids.js";
 import type { OtomeMemory } from "../memory/memory.js";
 import {
@@ -413,8 +413,7 @@ export interface TarotDeps extends ItemArtDeps {
   memory?: Pick<OtomeMemory, "recall" | "maintain">;
 }
 
-const readingNotFound = () => new OtomeForgeError(404, "No such Tarot reading.", "not-found");
-const badRequest = (what: string) => new OtomeForgeError(400, `Invalid request: ${what}`, "bad-request");
+const invalidRequest = (what: string) => badRequest(`Invalid request: ${what}`);
 
 /**
  * The love interest a reading is with: the one check on them for the view and the start (404 for one the run does not
@@ -423,7 +422,7 @@ const badRequest = (what: string) => new OtomeForgeError(400, `Invalid request: 
 export function tarotPartner(run: RunDocuments, li: LiId): Unit {
   const unit = run.units.find((entry) => entry.id === li);
   if (!unit || !run.state.lis[li]) throw liNotFound();
-  if (!unit.bible) throw new OtomeForgeError(409, `${unit.name}'s bible is not written yet.`, "conflict");
+  if (!unit.bible) throw conflict(`${unit.name}'s bible is not written yet.`);
   return unit;
 }
 
@@ -444,7 +443,7 @@ export function checkPicks(picks: readonly number[]): number[] {
     picks.length === TAROT_CARDS &&
     picks.every((pick) => Number.isInteger(pick) && pick >= 0 && pick < ARCANA.length) &&
     new Set(picks).size === picks.length;
-  if (!valid) throw badRequest(`pick ${TAROT_CARDS} different cards`);
+  if (!valid) throw invalidRequest(`pick ${TAROT_CARDS} different cards`);
   return [...picks];
 }
 
@@ -604,16 +603,16 @@ export async function answerTarot(
   if (open) await assertFreeToDate(deps.store, runId, open.li);
   // An answer given before writes nothing.
   const saved = await updateIfChanged(deps.store, target, normalizeReading, (current) => {
-    if (!current) throw readingNotFound();
-    if (current.mode !== "you-read") throw badRequest("only a reading of their cards is answered");
-    if (!current.cards[card]?.readings?.[pick]) throw badRequest("no such card or reading");
+    if (!current) throw notFound("Tarot reading");
+    if (current.mode !== "you-read") throw invalidRequest("only a reading of their cards is answered");
+    if (!current.cards[card]?.readings?.[pick]) throw invalidRequest("no such card or reading");
     if (current.answers[card]) return undefined;
     const answers = [...current.answers];
     answers[card] = { pick, at };
     return { ...current, answers };
   });
   const answer = saved?.value && answerOf(saved.value, card);
-  if (!answer) throw readingNotFound();
+  if (!answer) throw notFound("Tarot reading");
   return answer;
 }
 
@@ -676,14 +675,14 @@ export async function finishTarot(
 ): Promise<TarotFinishResult> {
   const target = tarotTarget(runId, id);
   const reading = await deps.store.readDoc(target.id, normalizeReading);
-  if (!reading) throw readingNotFound();
+  if (!reading) throw notFound("Tarot reading");
   if (reading.finished) {
     const state = await deps.store.readDoc(stateId(runId), normalizeState);
     return { grants: reading.finished.grants, starlight: state?.wallet.starlight ?? 0 };
   }
   // An answer, once given, never changes: every card answered now stays answered for the write below.
   if (reading.mode === "you-read" && reading.answers.some((answer) => answer === null)) {
-    throw new OtomeForgeError(409, "Read every card before finishing.", "conflict");
+    throw conflict("Read every card before finishing.");
   }
   const at = new Date().toISOString();
   // Set by the write that was saved (updateDoc applies the change again after a stale revision). What was done
@@ -706,7 +705,7 @@ export async function finishTarot(
   // Then the reading: finished, with what it paid. A failure here is retried by the next finish, which the state's
   // mark keeps from paying again.
   await updateIfChanged(deps.store, target, normalizeReading, (current) => {
-    if (!current) throw readingNotFound();
+    if (!current) throw notFound("Tarot reading");
     finishedNow = !current.finished;
     return current.finished ? undefined : { ...current, finished: { at, grants } };
   });

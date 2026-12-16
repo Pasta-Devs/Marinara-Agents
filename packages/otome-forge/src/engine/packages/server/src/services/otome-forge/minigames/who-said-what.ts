@@ -20,7 +20,7 @@ import type {
   WhoSaidWhatView,
 } from "../../../../../client/src/features/otome-forge/shared/api-types.js";
 import { sameName } from "../../../../../client/src/features/otome-forge/shared/faces.js";
-import { OtomeForgeError } from "../http.js";
+import { runNotFound } from "../http.js";
 import { readRun } from "../schemas/state.js";
 import type { OtomeStore } from "../store.js";
 import { canonicalSegments, completedChapters, readBeat } from "../story/canon.js";
@@ -103,7 +103,7 @@ export async function whoSaidWhat(
 ): Promise<WhoSaidWhatView> {
   const { store } = deps;
   const run = await readRun(store, runId);
-  if (!run) throw new OtomeForgeError(404, "No such Otome Hearth story.", "not-found");
+  if (!run) throw runNotFound();
   const protagonist = run.player.name;
   const chapters = (await completedChapters(store, runId, run.state)).filter(({ chapter }) => !chapter.hisSide);
   const canon = await Promise.all(

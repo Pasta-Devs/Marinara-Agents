@@ -12,12 +12,11 @@ import type { LiId, Paint, PhoneMessage } from "../../../../../client/src/featur
 import { cgReferences, cgSubjects, outfitCutouts } from "../art/cg.js";
 import { worldStyle } from "../art/image-client.js";
 import { imagesOf, type ArtDeps } from "../art/paint.js";
-import { OtomeForgeError } from "../http.js";
+import { notFound } from "../http.js";
 import { LOOK_SIZE, selfiePrompt, type ImagePrompt } from "../prompts.js";
 import { paintOnce, paintView, type PaintJob } from "../story/hangout-memento.js";
 import { chatTarget, loadThreadRun, normalizeThread, readThread } from "./chat.js";
 
-const notFound = () => new OtomeForgeError(404, "No such selfie.", "not-found");
 const claimOf = (runId: string, li: LiId, id: string) => `${runId}|selfie:${li}:${id}`;
 
 /** His messages as the client should see them: a selfie pending with no live paint here (a restart) reads stopped. */
@@ -39,7 +38,7 @@ async function selfieJob(
   const { run, unit, friend } = await loadThreadRun(deps, runId, li);
   const message = (await readThread(deps.store, runId, li))?.messages.find((entry) => entry.id === id);
   const selfie = message?.who === "li" ? message.selfie : undefined;
-  if (friend || !selfie) throw notFound();
+  if (friend || !selfie) throw notFound("selfie");
   const subjects = await outfitCutouts(deps, runId, cgSubjects([li], [unit], run.player));
   const { units, labels } = cgReferences(subjects);
   const people = subjects.map((subject) => subject.person);
@@ -63,7 +62,7 @@ async function selfieJob(
     size: LOOK_SIZE,
     save: (art) =>
       deps.store.updateDoc(chatTarget(runId, li), normalizeThread, (current) => {
-        if (!current.messages.some((entry) => entry.id === id && entry.selfie)) throw notFound();
+        if (!current.messages.some((entry) => entry.id === id && entry.selfie)) throw notFound("selfie");
         return {
           ...current,
           messages: current.messages.map((entry) =>
@@ -71,7 +70,7 @@ async function selfieJob(
           ),
         };
       }),
-    gone: notFound,
+    gone: () => notFound("selfie"),
     label: `the selfie on ${id}`,
   };
 }

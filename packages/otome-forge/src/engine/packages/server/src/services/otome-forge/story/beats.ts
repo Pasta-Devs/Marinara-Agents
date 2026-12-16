@@ -139,7 +139,7 @@ import {
   type SceneLooks,
 } from "../prompts.js";
 import { wornLookUrl } from "../schemas/common.js";
-import { OtomeForgeError, runNotFound, notFound, conflict, locked } from "../http.js";
+import { OtomeForgeError, runNotFound, notFound, conflict, locked, badRequest } from "../http.js";
 import { PROLOGUE_KEY, beatId, chapterId, mainChapterKey, runDocTarget, stateId, unitId, worldId } from "../ids.js";
 import { normalizeState, readRun, type RunDocuments } from "../schemas/state.js";
 import { normalizeBeat, normalizeChapter } from "../schemas/story.js";
@@ -231,7 +231,6 @@ const NAME_MAX = 120;
 const CG_CAST_MAX = 3;
 const EFFECT_TEXT_MAX = 300;
 
-const chapterNotFound = () => new OtomeForgeError(404, "No such chapter.", "not-found");
 const needsAnswer = () => new OtomeForgeError(409, "Answer this chapter's questions first.", "needs-answer");
 /** #2503: the chapter's plan asked something about the protagonist the player has not answered yet. */
 const unanswered = (chapter: Chapter) => !!chapter.questions?.some((entry) => !entry.answer);
@@ -1007,7 +1006,7 @@ interface Loaded {
 async function load(deps: BeatDeps, runId: string, key: string): Promise<Loaded> {
   const [run, chapter] = await Promise.all([readRun(deps.store, runId), readChapter(deps.store, runId, key)]);
   if (!run) throw runNotFound();
-  if (!chapter) throw chapterNotFound();
+  if (!chapter) throw notFound("chapter");
   return { run: { ...run, player: await withPersonaStoryAbout(deps.runtime, run.player) }, chapter };
 }
 
@@ -1964,11 +1963,11 @@ export async function chooseOption(
   if (!beat) throw notFound("beat");
   const choice = beat.choices.find((entry) => entry.id === choiceId);
   if (choice && own && choice.kind !== "big") {
-    throw new OtomeForgeError(400, "Only a chapter's closing decision takes your own words.", "bad-request");
+    throw badRequest("Only a chapter's closing decision takes your own words.");
   }
   const riddle = choiceId === RIDDLE_CHOICE ? beat.riddle : undefined;
   if (riddle && own && (!oneWord(own.text) || own.text.trim().length > RIDDLE_ANSWER_MAX)) {
-    throw new OtomeForgeError(400, "Answer in one word.", "bad-request");
+    throw badRequest("Answer in one word.");
   }
   const right = !!riddle && !!own && riddleKey(own.text) === riddleKey(riddle.answer);
   const who = run.player.name || "the protagonist";
@@ -1984,14 +1983,14 @@ export async function chooseOption(
         segments: [],
       }
     : null;
-  if (words && !words.selection.text) throw new OtomeForgeError(400, "Write what you say or do.", "bad-request");
+  if (words && !words.selection.text) throw badRequest("Write what you say or do.");
   if (!choice || (!words && !choice.options.some((option) => option.id === optionId))) {
-    throw new OtomeForgeError(404, "No such choice.", "not-found");
+    throw notFound("choice");
   }
   const progress = run.state.chapters[key];
   const canon = beat.choiceCanon[choiceId];
   if (canon) {
-    if (choice.kind === "big" && canon !== optionId) throw new OtomeForgeError(409, "That choice is made.", "locked");
+    if (choice.kind === "big" && canon !== optionId) throw locked("That choice is made.");
     // A pick saved by a request that stopped before its effects: apply them now (exactly once by `applied`).
     const pending = !progress?.applied.includes(`${i}/${choiceId}`);
     const outcome = pending ? await applyPick(deps, runId, chapter, beat, choiceId, canon) : NOTHING_PICKED;
@@ -2001,7 +2000,7 @@ export async function chooseOption(
   const pastCut = (stored: Beat) => !!stored.easedOff && choice.at > stored.easedOff.at;
   const closed = !!progress?.completed || (progress?.beatsRead ?? 0) > i || pastCut(beat);
   if (closed) {
-    if (choice.kind === "big") throw new OtomeForgeError(409, "That choice is made.", "locked");
+    if (choice.kind === "big") throw locked("That choice is made.");
     return { beat, ...NOTHING_PICKED };
   }
   if ((progress?.beatsRead ?? 0) !== i) throw conflict("Choices are made on the beat being read.");
@@ -2023,7 +2022,7 @@ export async function chooseOption(
   const picked = beat.choiceCanon[choiceId];
   // No pick saved: an Ease off cut the scene before this choice meanwhile, and the choice is closed as above.
   if (!picked || (picked !== optionId && choice.kind === "big")) {
-    if (choice.kind === "big") throw new OtomeForgeError(409, "That choice is made.", "locked");
+    if (choice.kind === "big") throw locked("That choice is made.");
     return { beat, ...NOTHING_PICKED };
   }
   const outcome = await applyPick(deps, runId, chapter, beat, choiceId, picked);
@@ -2081,14 +2080,10 @@ export async function chooseStance(
   const { run, chapter } = await load(deps, runId, key);
   const beat = await readBeat(deps.store, runId, key, i);
   const confrontation = beat?.confrontation;
-  if (!beat || !confrontation) throw new OtomeForgeError(404, "No such confrontation.", "not-found");
+  if (!beat || !confrontation) throw notFound("confrontation");
   // Before anything is saved: a move of the other game would make the stored game unreadable.
   if (!climaxSpec(confrontation).moves.includes(stance)) {
-    throw new OtomeForgeError(
-      400,
-      `"${stance}" is not a move of this ${climaxSpec(confrontation).noun}.`,
-      "bad-request",
-    );
+    throw badRequest(`"${stance}" is not a move of this ${climaxSpec(confrontation).noun}.`);
   }
   const taken = confrontation.picks[round - 1];
   if (taken) {

@@ -105,6 +105,7 @@ import {
   runNotFound,
   liNotFound,
   badRequest,
+  conflict,
 } from "../http.js";
 import {
   PROLOGUE_KEY,
@@ -303,13 +304,13 @@ const castFaces = (
 /**
  * The run as the client sees it: a look's or a place's paint left pending by a restart reads as `stopped`. Each
  * love interest and friend whose Repaint expressions paints, stopped or failed says so (`facesPaint`, facesView), as
- * `faces` says it at the read the run's faces came from. `locked` is what the menu keeps locked (runLocks).
+ * `faces` says it at the read the run's faces came from. `locks` is what the menu keeps locked (runLocks).
  */
 function runView(
   runKey: string,
   runId: string,
   run: RunDocuments,
-  locked: RunView["locked"],
+  locks: RunView["locked"],
   faces = castFaces(runId, run),
 ) {
   const { world, player, units, state, friends = [] } = run;
@@ -324,7 +325,7 @@ function runView(
     ...view,
     lis: view.lis.map(withFaces),
     ...(view.friends ? { friends: view.friends.map(withFaces) } : {}),
-    ...(locked ? { locked } : {}),
+    ...(locks ? { locked: locks } : {}),
   };
 }
 
@@ -703,7 +704,7 @@ export const registerRunRoutes: RegisterRoutes = (router, deps) => {
       if (!entry && !world) throw runNotFound();
       // The picker lists the index's title, so that is the one the player types.
       if (confirmTitle.trim() !== (entry?.title ?? world?.title ?? "").trim()) {
-        throw new OtomeForgeError(400, "The title typed to confirm the delete does not match.", "bad-request");
+        throw badRequest("The title typed to confirm the delete does not match.");
       }
       // Its story writes and memory upkeep stop; anything they still save is refused or removed with the rest.
       deps.cancellation?.cancel(runId);
@@ -893,7 +894,7 @@ export const registerRunRoutes: RegisterRoutes = (router, deps) => {
             throw badRequest("That character card is not available.");
           }
           if ([...run.units, ...(run.friends ?? [])].some((unit) => unit.id !== li && unit.cardId === cardId)) {
-            throw new OtomeForgeError(409, "That card is linked to another love interest or friend.", "conflict");
+            throw conflict("That card is linked to another love interest or friend.");
           }
         }
         const unit = await store.updateDoc(runDocTarget("unit", unitId(runId, li)), normalizeUnit, (current) => {
@@ -938,7 +939,7 @@ export const registerRunRoutes: RegisterRoutes = (router, deps) => {
       // The bible is the hidden story: the client asks for it only behind its "Show spoilers" gate.
       const spoilers = field(request.query, "spoilers");
       if (spoilers !== "1" && spoilers !== "true") {
-        throw new OtomeForgeError(400, "A bible is a spoiler: ask for it with spoilers=1.", "bad-request");
+        throw badRequest("A bible is a spoiler: ask for it with spoilers=1.");
       }
       const unit = await store.readDoc(unitId(runId, li), normalizeUnit);
       if (!unit) throw liNotFound();
@@ -971,7 +972,7 @@ export const registerRunRoutes: RegisterRoutes = (router, deps) => {
       const world = await store.readDoc(worldId(runId), normalizeWorld);
       const open = !!world && intimacyOpen(world.content);
       const bible = checkBible(body.bible, { others, intimacy: open });
-      if (typeof bible === "string") throw new OtomeForgeError(400, `Invalid bible: ${bible}`, "bad-request");
+      if (typeof bible === "string") throw badRequest(`Invalid bible: ${bible}`);
       // In an NSFW story, an edit that sends the block with nothing left in it clears it (checkBible drops an empty
       // one, which alone would read as an edit that never carried it).
       const cleared = open && body.bible.intimacy !== undefined && !bible.intimacy;

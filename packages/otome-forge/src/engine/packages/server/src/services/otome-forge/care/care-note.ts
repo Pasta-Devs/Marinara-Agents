@@ -20,7 +20,7 @@ import { randomInt } from "@helper-kit/random";
 import type { LiId, Player, Unit, World } from "../../../../../client/src/features/otome-forge/shared/api-types.js";
 import { sentenceCount, wordCount } from "../../../../../client/src/features/otome-forge/shared/home.js";
 import { generateJson, runForeground, type GenerationDeps } from "../generation.js";
-import { OtomeForgeError, liNotFound } from "../http.js";
+import { liNotFound, runNotFound, badRequest } from "../http.js";
 import { QUESTION_MARK } from "../home/replies.js";
 import { readRun } from "../schemas/state.js";
 import type { OtomeStore } from "../store.js";
@@ -119,11 +119,11 @@ export async function serveCareNote(
   careLine?: string,
 ): Promise<CareNoteResult> {
   const run = await readRun(deps.store, runId);
-  if (!run) throw new OtomeForgeError(404, "No such Otome Hearth story.", "not-found");
+  if (!run) throw runNotFound();
   const unit = run.units.find((entry) => entry.id === li);
   if (!unit || !run.state.lis[li]) throw liNotFound();
   if (careLine !== undefined && !allowedCareLines(run.player).has(careLine)) {
-    throw new OtomeForgeError(400, "Invalid request: careLine is not one of the care line templates.", "bad-request");
+    throw badRequest("Invalid request: careLine is not one of the care line templates.");
   }
   const pool = (): CareNoteResult => ({ note: poolNote(unit), source: "pool" });
   if (careLine === undefined || !unit.bible) return pool();

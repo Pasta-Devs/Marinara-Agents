@@ -27,7 +27,7 @@ import {
 } from "../../../../../client/src/features/otome-forge/shared/friends.js";
 import type { CapabilityRuntimeHost } from "@marinara-engine/shared";
 import { generateJson, type GenerationDeps } from "../generation.js";
-import { OtomeForgeError, badRequest, conflict } from "../http.js";
+import { badRequest, conflict, runNotFound } from "../http.js";
 import { newLiId, runDocTarget, sideCastId, stateId, unitId } from "../ids.js";
 import { friendBibleMessages, type FriendCard } from "../prompts.js";
 import { castOf, readCard } from "../setup/cast.js";
@@ -126,7 +126,7 @@ export async function addFriend(
   { debugMode, signal }: { debugMode?: boolean; signal?: AbortSignal } = {},
 ): Promise<{ id: string; name: string }> {
   const run = await readRun(deps.store, runId);
-  if (!run) throw new OtomeForgeError(404, "No such Otome Hearth story.", "not-found");
+  if (!run) throw runNotFound();
   if (run.world.forge.phase !== "ready") throw conflict("The world is still being forged.");
   const arc = await currentArc(deps.store, runId);
   // #2459: once the finale is planned, no friend joins.

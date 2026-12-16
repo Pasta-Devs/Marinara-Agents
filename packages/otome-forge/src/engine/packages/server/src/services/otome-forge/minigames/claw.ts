@@ -48,7 +48,7 @@ import {
 } from "../../../../../client/src/features/otome-forge/shared/economy.js";
 import { plushSvgUrl } from "../art/plush-svg.js";
 import { linesView, servableFixed } from "../home/lines.js";
-import { OtomeForgeError, badRequest } from "../http.js";
+import { badRequest, conflict } from "../http.js";
 import { wornLookUrl } from "../schemas/common.js";
 import { STATE_LIMITS, clipText, keepClawRounds, keepTimeline } from "../schemas/state.js";
 import { grant } from "../state/rewards.js";
@@ -114,8 +114,7 @@ export function finishClawRound(
 ): { state: RunState; result: ClawFinishResult } {
   const kept = state.claw.rounds.find((round) => round.id === input.round);
   if (kept) {
-    if (kept.li !== input.li)
-      throw new OtomeForgeError(409, "That claw round was played with someone else.", "conflict");
+    if (kept.li !== input.li) throw conflict("That claw round was played with someone else.");
     return { state, result: resultOf(kept, state, true) };
   }
   checkCatches(input);

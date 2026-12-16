@@ -37,7 +37,7 @@ import {
 } from "../../../../../client/src/features/otome-forge/shared/arcs.js";
 import { sexHandoff } from "../../../../../client/src/features/otome-forge/shared/content.js";
 import { generateJson, readOrGenerate, resolveConnectionId } from "../generation.js";
-import { OtomeForgeError, notFound, locked } from "../http.js";
+import { notFound, locked, conflict } from "../http.js";
 import { chapterId, mainChapterNumber, runDocTarget, stateId } from "../ids.js";
 import { defaultLiState, normalizeState, readRun, type RunDocuments } from "../schemas/state.js";
 import { normalizeChapter } from "../schemas/story.js";
@@ -182,7 +182,7 @@ function castOf(run: RunDocuments): Unit[] {
 async function readyRun(deps: ChapterDeps, runId: string, li: LiId) {
   const run = await readRun(deps.store, runId);
   if (!run) throw notFound("Otome Hearth story");
-  if (run.world.forge.phase !== "ready") throw new OtomeForgeError(409, "The world is still being forged.", "conflict");
+  if (run.world.forge.phase !== "ready") throw conflict("The world is still being forged.");
   const units = castOf(run);
   const unit = units.find((item) => item.id === li);
   if (!unit) throw notFound("love interest");
@@ -339,21 +339,21 @@ export async function planRepairChapter(
 ): Promise<Chapter> {
   const { run, units, unit } = await readyRun(deps, runId, li);
   const rupture = run.state.lis[li]?.rupture;
-  if (!rupture) throw new OtomeForgeError(409, `Nothing stands between you and ${unit.name} to repair.`, "conflict");
+  if (!rupture) throw conflict(`Nothing stands between you and ${unit.name} to repair.`);
   const offer = repairOffers(await repairChapters(deps, runId), run.state, [li])[0]!;
   const read = () => deps.store.readDoc(chapterId(runId, offer.key), normalizeChapter);
   const stored = await read();
   if (stored) return stored;
-  if (needsSpace(run.state.lis[li])) throw new OtomeForgeError(409, `${unit.name} needs space first.`, "locked");
+  if (needsSpace(run.state.lis[li])) throw locked(`${unit.name} needs space first.`);
   return readOrGenerate(runId, read, async () => {
     signal?.throwIfAborted();
     const state = (await deps.store.readDoc(stateId(runId), normalizeState)) ?? run.state;
     const now = state.lis[li]?.rupture;
     if (!now || now.grievanceId !== rupture.grievanceId) {
-      throw new OtomeForgeError(409, `The rupture with ${unit.name} changed. Open the story again.`, "conflict");
+      throw conflict(`The rupture with ${unit.name} changed. Open the story again.`);
     }
     const grievance = state.lis[li]?.grievances.find((item) => item.id === rupture.grievanceId);
-    if (!grievance) throw new OtomeForgeError(409, "That rupture has no grievance to repair.", "conflict");
+    if (!grievance) throw conflict("That rupture has no grievance to repair.");
     const recallOptions: RecallTextOptions = {
       job: "structured",
       cast: [li],

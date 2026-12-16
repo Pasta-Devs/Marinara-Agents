@@ -76,7 +76,6 @@ import { figurinePicture, queueFigurineCutouts, type FigurineDeps } from "../art
 import { paintView, updateIfChanged } from "../art/paint.js";
 import { generateJson, runForeground } from "../generation.js";
 import {
-  OtomeForgeError,
   debugModeOf,
   parseBody,
   runParam,
@@ -84,6 +83,8 @@ import {
   type RouteDeps,
   notFound,
   badRequest,
+  conflict,
+  locked,
 } from "../http.js";
 import { isLiId, itemId, playerId, runDocTarget, stateId, unitId } from "../ids.js";
 import { revealAlternateForm } from "../items/alternate-form.js";
@@ -351,9 +352,9 @@ export async function wearableLook(
   if (!isItemId(look)) throw notFound("look");
   const { item } = await readOwnedItem(deps, runId, look);
   if (!isLookKind(item.kind) || lookWearer(item) !== wearer) throw badRequest("That look is not theirs to wear.");
-  if (item.spoilered) throw new OtomeForgeError(409, "This alternate form has not been revealed yet.", "locked");
+  if (item.spoilered) throw locked("This alternate form has not been revealed yet.");
   const outfit = outfitOf(item);
-  if (!outfit) throw new OtomeForgeError(409, "That look is not painted yet.", "conflict");
+  if (!outfit) throw conflict("That look is not painted yet.");
   return { item, outfit };
 }
 

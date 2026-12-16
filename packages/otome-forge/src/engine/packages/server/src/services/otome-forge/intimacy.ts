@@ -12,7 +12,7 @@ import { z, type ZodType } from "zod";
 import type { BibleIntimacy } from "../../../../client/src/features/otome-forge/shared/api-types.js";
 import { intimacyOpen } from "../../../../client/src/features/otome-forge/shared/content.js";
 import { generateJson, readOrGenerate, type GenerationDeps } from "./generation.js";
-import { OtomeForgeError } from "./http.js";
+import { runNotFound, liNotFound, conflict } from "./http.js";
 import { runDocTarget, unitId } from "./ids.js";
 import { readRun } from "./schemas/state.js";
 import { normalizeIntimacy, normalizeUnit } from "./schemas/unit.js";
@@ -43,13 +43,13 @@ export async function fillIntimacy(
   return readOrGenerate(runId, read, async () => {
     signal?.throwIfAborted();
     const run = await readRun(deps.store, runId);
-    if (!run) throw new OtomeForgeError(404, "No such Otome Hearth story.", "not-found");
+    if (!run) throw runNotFound();
     if (!intimacyOpen(run.world.content)) {
-      throw new OtomeForgeError(409, "Intimacy preferences are for adult NSFW stories only.", "conflict");
+      throw conflict("Intimacy preferences are for adult NSFW stories only.");
     }
     const unit = run.units.find((candidate) => candidate.id === li);
-    if (!unit) throw new OtomeForgeError(404, "No such love interest.", "not-found");
-    if (!unit.bible) throw new OtomeForgeError(409, `${unit.name}'s bible is not written yet.`, "conflict");
+    if (!unit) throw liNotFound();
+    if (!unit.bible) throw conflict(`${unit.name}'s bible is not written yet.`);
     const [cast] = await castOf(deps.runtime, [unit]);
     const { value } = await generateJson(deps, {
       runId,
@@ -72,7 +72,7 @@ export async function fillIntimacy(
     const saved = await deps.store.updateDoc(runDocTarget("unit", unitId(runId, li)), normalizeUnit, (current) =>
       current.bible && !current.bible.intimacy ? { ...current, bible: { ...current.bible, intimacy } } : current,
     );
-    if (!saved) throw new OtomeForgeError(404, "No such love interest.", "not-found");
+    if (!saved) throw liNotFound();
     return saved.bible?.intimacy ?? intimacy;
   });
 }

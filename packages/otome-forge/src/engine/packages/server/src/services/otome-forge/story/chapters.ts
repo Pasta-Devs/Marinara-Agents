@@ -84,7 +84,7 @@ import {
   runForeground,
   type GenerationDeps,
 } from "../generation.js";
-import { OtomeForgeError, notFound } from "../http.js";
+import { notFound, badRequest, conflict, locked } from "../http.js";
 import {
   PROLOGUE_KEY,
   beatId,
@@ -574,21 +574,21 @@ export async function planNextChapter(
 ): Promise<Chapter> {
   const run = await readRun(deps.store, runId);
   if (!run) throw notFound("Otome Hearth story");
-  if (run.world.forge.phase !== "ready") throw new OtomeForgeError(409, "The world is still being forged.", "conflict");
+  if (run.world.forge.phase !== "ready") throw conflict("The world is still being forged.");
   const cast = Object.keys(run.state.lis).filter((li) => run.units.some((unit) => unit.id === li && unit.bible));
   if (!cast.includes(lead)) throw notFound("love interest");
   if (!leaders(run.state, cast).includes(lead)) {
-    throw new OtomeForgeError(409, "They need space, and can't lead a chapter until you make it right.", "locked");
+    throw locked("They need space, and can't lead a chapter until you make it right.");
   }
   const mains = await mainChapters(deps.store, runId);
   // #2459: after the finale, the story goes on only to its epilogue.
   if (!finale && (run.state.ended || mains.some((chapter) => chapter.ending === "finale"))) {
-    throw new OtomeForgeError(409, "The story is ending: no more chapters come.", "locked");
+    throw locked("The story is ending: no more chapters come.");
   }
   const { number, open } = nextMain(mains, run.state);
   const key = mainChapterKey(number);
   if (!open) {
-    throw new OtomeForgeError(409, "Finish the current chapter before starting the next one.", "conflict");
+    throw conflict("Finish the current chapter before starting the next one.");
   }
   const read = () => deps.store.readDoc(chapterId(runId, key), normalizeChapter);
   return readOrGenerate(runId, read, async () => {
@@ -605,7 +605,7 @@ export async function planNextChapter(
     // of a run, and an arc still being played, plan here as they do; a finished one does not.
     const latest = arcs.at(-1);
     if (!finale && !covering && latest && nextMain(mains, run.state).number > latest.endsAt) {
-      throw new OtomeForgeError(409, "Choose how the story goes on.", "conflict");
+      throw conflict("Choose how the story goes on.");
     }
     // #2459: the finale ends the arc in progress, or follows the last one; it never plans an arc of its own.
     const finaleArc = finale ? (covering ?? latest ?? null) : null;
@@ -822,24 +822,23 @@ export async function startArc(
   return runForeground(runId, async () => {
     const run = await readRun(deps.store, runId);
     if (!run) throw notFound("Otome Hearth story");
-    if (run.world.forge.phase !== "ready")
-      throw new OtomeForgeError(409, "The world is still being forged.", "conflict");
+    if (run.world.forge.phase !== "ready") throw conflict("The world is still being forged.");
     const arcs = await listArcs(deps.store, runId);
     const latest = arcs.at(-1);
-    if (!latest) throw new OtomeForgeError(409, "This story has no arc yet: plan a chapter first.", "conflict");
+    if (!latest) throw conflict("This story has no arc yet: plan a chapter first.");
     const mains = await mainChapters(deps.store, runId);
     // #2459: after the finale, no arc comes.
     if (run.state.ended || mains.some((chapter) => chapter.ending === "finale")) {
-      throw new OtomeForgeError(409, "The story is ending: no more arcs come.", "locked");
+      throw locked("The story is ending: no more arcs come.");
     }
     if (arcRead(latest, mains, run.state) < latest.plan.length) {
-      throw new OtomeForgeError(409, "Finish the current arc before choosing the next one.", "conflict");
+      throw conflict("Finish the current arc before choosing the next one.");
     }
     if (arcs.some((arc) => arc.number === latest.number + 1)) {
-      throw new OtomeForgeError(409, "The next arc is already planned.", "conflict");
+      throw conflict("The next arc is already planned.");
     }
     if (choice === "newcomer" && !newcomer && !arrive) {
-      throw new OtomeForgeError(400, "Say who arrives, or choose another way on.", "bad-request");
+      throw badRequest("Say who arrives, or choose another way on.");
     }
     const arriving = newcomer ?? (arrive ? await arrive() : undefined);
     // The newcomer is written before the arc, so a plan that fails, is declined or is cancelled takes them back: nobody

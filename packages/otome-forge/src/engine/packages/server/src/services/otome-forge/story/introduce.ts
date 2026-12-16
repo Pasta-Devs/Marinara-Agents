@@ -22,7 +22,7 @@ import { intimacyOpen } from "../../../../../client/src/features/otome-forge/sha
 import { LIS_MAX } from "../../../../../client/src/features/otome-forge/shared/cast.js";
 import type { CapabilityRuntimeHost } from "@marinara-engine/shared";
 import { generateJson, type GenerationDeps } from "../generation.js";
-import { OtomeForgeError } from "../http.js";
+import { runNotFound, badRequest, conflict } from "../http.js";
 import { newLiId, runDocTarget, stateId, unitId, worldId } from "../ids.js";
 import { checkBible } from "../setup/bible.js";
 import { bibleMessages } from "../prompts.js";
@@ -61,33 +61,32 @@ export async function introduceLoveInterest(
   { debugMode, signal }: { debugMode?: boolean; signal?: AbortSignal } = {},
 ): Promise<{ id: string; name: string }> {
   const run = await readRun(deps.store, runId);
-  if (!run) throw new OtomeForgeError(404, "No such Otome Hearth story.", "not-found");
-  if (run.world.forge.phase !== "ready") throw new OtomeForgeError(409, "The world is still being forged.", "conflict");
+  if (!run) throw runNotFound();
+  if (run.world.forge.phase !== "ready") throw conflict("The world is still being forged.");
   const taken = Object.keys(run.state.lis);
   if (taken.length >= LIS_MAX) {
-    throw new OtomeForgeError(400, "The cast is full: five love interests is the most a story holds.", "bad-request");
+    throw badRequest("The cast is full: five love interests is the most a story holds.");
   }
 
   let name = "";
   if (arrival.source === "card") {
     // #2475: a card is one person's likeness, and a friend's or a relinked love interest's card can carry another name.
     if ([...run.units, ...(run.friends ?? [])].some((unit) => unit.cardId === arrival.cardId))
-      throw new OtomeForgeError(400, "That card is already someone in your story's cast.", "bad-request");
+      throw badRequest("That card is already someone in your story's cast.");
     const card = await readCard(deps.runtime, arrival.cardId);
     name = card?.name.trim() ?? "";
-    if (!name) throw new OtomeForgeError(400, "That card could not be read.", "bad-request");
+    if (!name) throw badRequest("That card could not be read.");
   } else {
     name = arrival.name.trim();
-    if (!name) throw new OtomeForgeError(400, "Say who arrives.", "bad-request");
+    if (!name) throw badRequest("Say who arrives.");
     if (!ARCHETYPE_IDS.includes(arrival.archetype as ArchetypeId)) {
-      throw new OtomeForgeError(400, "Unknown archetype.", "bad-request");
+      throw badRequest("Unknown archetype.");
     }
   }
-  if (CONTROL.test(name) || name.includes(".."))
-    throw new OtomeForgeError(400, "That name cannot be used.", "bad-request");
+  if (CONTROL.test(name) || name.includes("..")) throw badRequest("That name cannot be used.");
   // #2458: a friend stays a friend; the same person never also arrives as a love interest.
   if ((run.friends ?? []).some((friend) => namesClash(name, friend.name)))
-    throw new OtomeForgeError(400, `${name} is already your friend.`, "bad-request");
+    throw badRequest(`${name} is already your friend.`);
 
   // A unit out of the cast for the same arrival (the same card, or archetype, name and notes, with the same pronouns) is
   // taken back with its bible, when it has one, instead of writing another.

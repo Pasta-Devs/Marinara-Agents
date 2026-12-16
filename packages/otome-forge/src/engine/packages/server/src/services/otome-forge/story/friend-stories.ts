@@ -35,7 +35,7 @@ import {
 } from "../../../../../client/src/features/otome-forge/shared/friends.js";
 import { LIS_MAX } from "../../../../../client/src/features/otome-forge/shared/cast.js";
 import { generateJson, readOrGenerate } from "../generation.js";
-import { OtomeForgeError, notFound, locked } from "../http.js";
+import { notFound, locked, badRequest, conflict } from "../http.js";
 import { chapterId, runDocTarget } from "../ids.js";
 import { friendPlanMessages, type FriendPlanFor } from "../prompts.js";
 import { readRun, type RunDocuments } from "../schemas/state.js";
@@ -237,7 +237,7 @@ export async function planFriendChapter(
 async function friendRun(deps: ChapterDeps, runId: string, id: LiId) {
   const run = await readRun(deps.store, runId);
   if (!run) throw notFound("Otome Hearth story");
-  if (run.world.forge.phase !== "ready") throw new OtomeForgeError(409, "The world is still being forged.", "conflict");
+  if (run.world.forge.phase !== "ready") throw conflict("The world is still being forged.");
   const unit = run.friends?.find((friend) => friend.id === id);
   const state = run.state.friends[id];
   if (!unit?.friend || !state) throw notFound("friend");
@@ -316,9 +316,9 @@ export async function openMendStory(
  * many), every one of them hers (404) and holding no grievance with her (409 `locked`). 409 while the world is forged.
  */
 export function hangoutCompany(run: RunDocuments, friends: readonly LiId[]) {
-  if (run.world.forge.phase !== "ready") throw new OtomeForgeError(409, "The world is still being forged.", "conflict");
+  if (run.world.forge.phase !== "ready") throw conflict("The world is still being forged.");
   const company = [...new Set(friends)];
-  if (!company.length || company.length > LIS_MAX) throw new OtomeForgeError(400, "Choose who comes.", "bad-request");
+  if (!company.length || company.length > LIS_MAX) throw badRequest("Choose who comes.");
   const cards = friendCards(run, "story", true) ?? [];
   const coming = company.map((id) => cards.find((card) => card.unit.id === id));
   if (coming.some((card) => !card)) throw notFound("friend");

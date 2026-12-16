@@ -35,7 +35,15 @@
 // with several (#2303), that is so while any of them holds one.
 import { z } from "zod";
 import { GIFT_IDS } from "../../../../../client/src/features/otome-forge/shared/shop.js";
-import { OtomeForgeError, debugModeOf, parseBody, runParam, type OtomeRequest, type RegisterRoutes } from "../http.js";
+import {
+  debugModeOf,
+  parseBody,
+  runParam,
+  type OtomeRequest,
+  type RegisterRoutes,
+  liNotFound,
+  notFound,
+} from "../http.js";
 import { isLiId } from "../ids.js";
 import { herLookFor } from "./wardrobe.js";
 import {
@@ -94,13 +102,13 @@ const PhotoBody = PhotoSetupSchema.extend({
 /** The `:id` param as a photo id, or a 404. */
 function photoParam(request: OtomeRequest): string {
   const id = request.params && typeof request.params === "object" ? (request.params as { id?: unknown }).id : undefined;
-  if (!isPhotoId(id)) throw new OtomeForgeError(404, "No such photo.", "not-found");
+  if (!isPhotoId(id)) throw notFound("photo");
   return id;
 }
 
 /** A date key, or a 404 (a malformed key names no date). */
 function dateKey(value: unknown): string {
-  if (!isDateKey(value)) throw new OtomeForgeError(404, "No such date.", "not-found");
+  if (!isDateKey(value)) throw notFound("date");
   return value;
 }
 
@@ -120,7 +128,7 @@ export const registerDateRoutes: RegisterRoutes = (router, deps) => {
     handle(async (request) => {
       const input = parseBody(PulledBody, request.body);
       const { runId } = runParam(request);
-      if (!input.cast.every(isLiId)) throw new OtomeForgeError(404, "No such love interest.", "not-found");
+      if (!input.cast.every(isLiId)) throw liNotFound();
       const debugMode = debugModeOf(request);
       // Refused before anything is worn, given or planned: a date she has not won, a company it cannot have (a
       // grievance of theirs with her included), one where everyone has been on it, or a gift she cannot give.
@@ -140,7 +148,7 @@ export const registerDateRoutes: RegisterRoutes = (router, deps) => {
     handle(async (request) => {
       const input = parseBody(InvitedBody, request.body);
       const { runId } = runParam(request);
-      if (!isLiId(input.li)) throw new OtomeForgeError(404, "No such love interest.", "not-found");
+      if (!isLiId(input.li)) throw liNotFound();
       const debugMode = debugModeOf(request);
       // Refused before anything is worn, given or planned, as a pulled date is (his grievance with her included).
       await checkInvitedDate(deps.store, runId, input);

@@ -17,7 +17,7 @@ import {
   type StyleProfile,
 } from "../art/image-client.js";
 import { imagesOf, type ArtDeps } from "../art/paint.js";
-import { OtomeForgeError } from "../http.js";
+import { OtomeForgeError, runNotFound, notFound, conflict, busy, noConnection } from "../http.js";
 import { chapterId, runDocTarget } from "../ids.js";
 import {
   SCENE_SIZE,
@@ -36,7 +36,6 @@ import { ME, chapterEndLooks, dressed, lookOf } from "./scene-looks.js";
 
 type MementoDeps = ArtDeps & { store: OtomeStore };
 
-const notFound = () => new OtomeForgeError(404, "No such hangout.", "not-found");
 /** The pictures paintOnce is painting in this process, by their claim (`${runId}|memento:${key}` and the like). */
 const painting = new Set<string>();
 const paintKey = (runId: string, key: string) => `${runId}|memento:${key}`;
@@ -75,17 +74,17 @@ export interface PaintJob {
 export async function paintOnce(
   deps: ArtDeps,
   claim: string,
-  busy: string,
+  busyMessage: string,
   load: () => Promise<PaintJob>,
   debugMode: boolean,
 ): Promise<Paint> {
-  if (painting.has(claim)) throw new OtomeForgeError(409, busy, "busy");
+  if (painting.has(claim)) throw busy(busyMessage);
   painting.add(claim);
   try {
     const job = await load();
     if (job.art?.state === "ready") return job.art;
     const connectionId = imageConnectionFor(job.world.images, "scene");
-    if (!connectionId) throw new OtomeForgeError(503, "This world has no image connection.", "no-connection");
+    if (!connectionId) throw noConnection();
     const images = imagesOf(deps);
     const built = await job.prompt(await worldStyle(images, job.world.images, "scene"));
     if (!(await job.save({ state: "pending", at: new Date().toISOString() }))) throw job.gone();
@@ -127,11 +126,11 @@ export async function paintOnce(
 /** Who the memento shows and how: the hangout, its first two friends and the protagonist (three people at most). */
 async function mementoSubject(deps: MementoDeps, runId: string, key: string) {
   const [run, chapter] = await Promise.all([readRun(deps.store, runId), readChapter(deps.store, runId, key)]);
-  if (!run) throw new OtomeForgeError(404, "No such Otome Hearth story.", "not-found");
+  if (!run) throw runNotFound();
   const story = chapter?.friendStory;
-  if (!chapter || story?.kind !== "hangout" || !story.memento) throw notFound();
+  if (!chapter || story?.kind !== "hangout" || !story.memento) throw notFound("hangout");
   if (!run.state.chapters[key]?.completed) {
-    throw new OtomeForgeError(409, "A memento is painted once the hangout is over.", "conflict");
+    throw conflict("A memento is painted once the hangout is over.");
   }
   // #2509: she wears the look the hangout ended in (S/story/scene-looks.ts), its picture her reference.
   const ended = await chapterEndLooks(deps.store, runId, chapter);
@@ -142,7 +141,7 @@ async function mementoSubject(deps: MementoDeps, runId: string, key: string) {
   const company = story.friends
     .slice(0, 2)
     .flatMap((id) => (run.friends ?? []).filter((unit) => unit.id === id && unit.friend));
-  if (!company.length) throw notFound();
+  if (!company.length) throw notFound("hangout");
   const people = [
     ...company.map((member) => ({
       name: member.name,
@@ -207,7 +206,7 @@ export async function mementoPromptFor(
 function saveMemento(deps: MementoDeps, runId: string, key: string, art: Paint): Promise<Chapter | null> {
   return deps.store.updateDoc(runDocTarget("chapter", chapterId(runId, key)), normalizeChapter, (current) => {
     const story = current?.friendStory;
-    if (!current || !story?.memento) throw notFound();
+    if (!current || !story?.memento) throw notFound("hangout");
     return { ...current, friendStory: { ...story, memento: { ...story.memento, art } } };
   });
 }
@@ -234,7 +233,7 @@ export function paintMemento(
         prompt: (style) => buildMemento(deps, runId, subject, style, { prompt, negativePrompt }, debugMode),
         size: SCENE_SIZE,
         save: (paint) => saveMemento(deps, runId, key, paint),
-        gone: notFound,
+        gone: () => notFound("hangout"),
         label: `the memento of ${key}`,
       };
     },

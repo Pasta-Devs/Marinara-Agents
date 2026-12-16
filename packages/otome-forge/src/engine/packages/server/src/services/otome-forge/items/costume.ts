@@ -37,7 +37,7 @@ import { levelOf } from "../../../../../client/src/features/otome-forge/shared/e
 import type { Item, ItemLook } from "../../../../../client/src/features/otome-forge/shared/wish.js";
 import { updateIfChanged } from "../art/paint.js";
 import { generateJson, readOrGenerate, type GenerationDeps } from "../generation.js";
-import { OtomeForgeError, notFound } from "../http.js";
+import { notFound, locked } from "../http.js";
 import { itemId, runDocTarget, stateId } from "../ids.js";
 import { costumeMessages } from "../prompts.js";
 import { normalizeState, readRun, type RunDocuments } from "../schemas/state.js";
@@ -138,7 +138,7 @@ export async function ensureCostumeLook(
     if (item?.id !== id) throw notFound("costume");
     const tastes = costume === "kink" ? tastesOf(run, owner) : null;
     if (costume === "kink" && (!intimacyOpen(run.world.content) || !tastes)) {
-      throw new OtomeForgeError(409, "A kink suit is made from tastes written under NSFW Heat.", "locked");
+      throw locked("A kink suit is made from tastes written under NSFW Heat.");
     }
     const { value } = await generateJson(deps, {
       runId,

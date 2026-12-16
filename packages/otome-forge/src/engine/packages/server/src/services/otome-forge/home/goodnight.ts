@@ -46,7 +46,7 @@ import { sameName } from "../../../../../client/src/features/otome-forge/shared/
 import { wordCount } from "../../../../../client/src/features/otome-forge/shared/home.js";
 import { generateJson, readOrGenerate } from "../generation.js";
 import type { OtomeHaptics } from "../haptics.js";
-import { OtomeForgeError, runNotFound, liNotFound, locked } from "../http.js";
+import { runNotFound, liNotFound, locked, conflict } from "../http.js";
 import { goodnightId, isDayKey, runDocTarget, stateId, worldId } from "../ids.js";
 import { goodnightMessages, goodnightMode, ownView } from "../prompts.js";
 import { clipText, levelIn, normalizeState, readRun } from "../schemas/state.js";
@@ -296,7 +296,7 @@ export async function serveGoodnight(
     const unit = run.units.find((entry) => entry.id === li);
     if (!unit) throw liNotFound();
     assertGoodnightOpen(run.state, li);
-    if (!unit.bible) throw new OtomeForgeError(409, `${unit.name}'s bible is not written yet.`, "conflict");
+    if (!unit.bible) throw conflict(`${unit.name}'s bible is not written yet.`);
     const { liState, offscreen, bondPlayed } = ownView(run.state, li);
     const [recalled, recent] = await Promise.all([
       recalledLine(deps.memory, runId, unit, debugMode),

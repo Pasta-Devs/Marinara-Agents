@@ -59,7 +59,7 @@ import {
   type PaintCheck,
   type PaintOwner,
 } from "../art/paint.js";
-import { OtomeForgeError, type RouteDeps, runNotFound, liNotFound, badRequest, noConnection } from "../http.js";
+import { type RouteDeps, runNotFound, liNotFound, badRequest, noConnection, notFound, busy } from "../http.js";
 import { isLiId, runDocTarget, worldId } from "../ids.js";
 import {
   STICKER_SIZE,
@@ -172,8 +172,6 @@ export function albumPhotos(photos: readonly Photo[]): AlbumImage[] {
     )
     .sort((a, b) => b.at.localeCompare(a.at));
 }
-
-const photoNotFound = () => new OtomeForgeError(404, "No such photo.", "not-found");
 
 /**
  * A pick as the record keeps it: the player's own words (required) for "custom", as typed with only the spaces tidied
@@ -477,7 +475,7 @@ export async function takePhoto(
       return read();
     },
   );
-  if (!photo) throw photoNotFound();
+  if (!photo) throw notFound("photo");
   return toPhotoView(runId, photo);
 }
 
@@ -487,10 +485,10 @@ export async function takePhoto(
  */
 export async function deletePhoto(deps: PhotoDeps, runId: string, id: string): Promise<{ deleted: true }> {
   if (paintIsLive(runId, photoOwner(id))) {
-    throw new OtomeForgeError(409, "This photo is still being taken.", "busy");
+    throw busy("This photo is still being taken.");
   }
   const removed = await deps.store.takeDoc(photoId(runId, id), (data) => data);
-  if (!removed) throw photoNotFound();
+  if (!removed) throw notFound("photo");
   const images = imagesOf(deps);
   let kept = 0;
   for (const ref of galleryRefIds(removed)) {

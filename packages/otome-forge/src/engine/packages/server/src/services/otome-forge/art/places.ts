@@ -17,7 +17,7 @@
 import type { Paint, PlaceArt, World } from "../../../../../client/src/features/otome-forge/shared/api-types.js";
 import { placeKey } from "../../../../../client/src/features/otome-forge/shared/places.js";
 import { runForeground } from "../generation.js";
-import { OtomeForgeError } from "../http.js";
+import { runNotFound, notFound, badRequest, conflict, busy, noConnection } from "../http.js";
 import { runDocTarget, worldId } from "../ids.js";
 import { makeRoom, normalizeWorld } from "../schemas/world.js";
 import { GALLERY_REF_PREFIX, imageConnectionFor, worldStyle } from "./image-client.js";
@@ -45,9 +45,8 @@ export { placeKey };
 
 const ownerOf = (key: string): PaintOwner => `place:${key}`;
 const worldTarget = (runId: string) => runDocTarget("world", worldId(runId));
-const notFound = () => new OtomeForgeError(404, "No such place in this story.", "not-found");
 /** A tap holds to the rule automatic paints keep: a place with no tags is never painted. */
-const untagged = () => new OtomeForgeError(409, "This place has no description to paint yet.", "conflict");
+const untagged = () => conflict("This place has no description to paint yet.");
 
 /** The place as the client should see it: a pending paint this process is not painting reads as stopped. */
 export function placeView(runId: string, key: string, place: PlaceArt): PlaceArt {
@@ -237,9 +236,9 @@ export async function placePromptFor(
   edited: Partial<ImagePrompt> = {},
 ): Promise<ImagePrompt> {
   const world = await deps.store.readDoc(worldId(runId), normalizeWorld);
-  if (!world) throw new OtomeForgeError(404, "No such Otome Hearth story.", "not-found");
+  if (!world) throw runNotFound();
   const place = world.places[placeKey(name)];
-  if (!place) throw notFound();
+  if (!place) throw notFound("place in this story");
   const style = await worldStyle(imagesOf(deps), world.images, "background");
   return placePrompt({ name: place.name, tags: place.tags, world, style }, edited);
 }
@@ -325,7 +324,7 @@ export async function paintPlaceNow(
   const read = async () => {
     const world = await deps.store.readDoc(worldId(runId), normalizeWorld);
     const place = world?.places[key];
-    if (!place) throw notFound();
+    if (!place) throw notFound("place in this story");
     return placeView(runId, key, place);
   };
   return tapPaint(
@@ -337,21 +336,21 @@ export async function paintPlaceNow(
     },
     async () => {
       const world = await deps.store.readDoc(worldId(runId), normalizeWorld);
-      if (!world) throw new OtomeForgeError(404, "No such Otome Hearth story.", "not-found");
-      if (!world.places[key]) throw notFound();
+      if (!world) throw runNotFound();
+      if (!world.places[key]) throw notFound("place in this story");
       if (!world.places[key].tags.trim()) throw untagged();
       const connectionId = imageConnectionFor(world.images, "background");
-      if (!connectionId) throw new OtomeForgeError(503, "This world has no image connection.", "no-connection");
+      if (!connectionId) throw noConnection();
       const at = new Date().toISOString();
       const claim = await updateIfChanged(deps.store, worldTarget(runId), normalizeWorld, (current) => {
         const place = current.places[key];
-        if (!place) throw notFound();
+        if (!place) throw notFound("place in this story");
         if (!place.tags.trim()) throw untagged();
         return imageConnectionFor(current.images, "background") === connectionId
           ? { ...current, places: { ...current.places, [key]: { ...place, art: repainting(place.art, at) } } }
           : undefined;
       });
-      if (!claim) throw new OtomeForgeError(404, "No such Otome Hearth story.", "not-found");
+      if (!claim) throw runNotFound();
       if (claim.changed)
         await paintPlace(deps, runId, key, at, connectionId, { debugMode, consent: true, edited, active });
       return read();
@@ -368,21 +367,21 @@ export async function paintPlaceNow(
 export async function chooseBackground(deps: ArtDeps, runId: string, name: string, url: string): Promise<PlaceArt> {
   const images = imagesOf(deps);
   if (!((await images.backgrounds?.()) ?? []).some((background) => background.url === url)) {
-    throw new OtomeForgeError(400, "That background is not in your Engine library.", "bad-request");
+    throw badRequest("That background is not in your Engine library.");
   }
   const key = placeKey(name);
   const release = startPaint(runId, ownerOf(key));
-  if (!release) throw new OtomeForgeError(409, "This place is being painted.", "busy");
+  if (!release) throw busy("This place is being painted.");
   try {
     const art: Paint = { state: "ready", at: new Date().toISOString(), url };
     const world = await deps.store.updateDoc(worldTarget(runId), normalizeWorld, (current) => {
       const place = current.places[key];
-      if (!place) throw notFound();
+      if (!place) throw notFound("place in this story");
       // A ready place is never painted again, so it has at most this one painting to keep.
       const painted = place.art?.ref?.startsWith(GALLERY_REF_PREFIX) ? place.art : place.painted;
       return { ...current, places: { ...current.places, [key]: { ...place, art, ...(painted ? { painted } : {}) } } };
     });
-    if (!world) throw new OtomeForgeError(404, "No such Otome Hearth story.", "not-found");
+    if (!world) throw runNotFound();
     return placeView(runId, key, world.places[key]!);
   } finally {
     release();

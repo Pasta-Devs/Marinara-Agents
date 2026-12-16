@@ -40,7 +40,7 @@ import {
 } from "../../../../../client/src/features/otome-forge/shared/quiz.js";
 import type { BackgroundQueue } from "../background-queue.js";
 import { generateJson, resolveConnectionId, type GenerationDeps } from "../generation.js";
-import { OtomeForgeError, runNotFound } from "../http.js";
+import { runNotFound, notFound } from "../http.js";
 import { isLiId, quizId, runDocTarget } from "../ids.js";
 import { fold, nameCore, nameWords } from "../names.js";
 import { quizRefillMessages, quizScoreMessages } from "../prompts.js";
@@ -548,7 +548,7 @@ export async function answerQuiz(
   if (!run) throw runNotFound();
   const doc = await readQuiz(deps.store, runId);
   if (!visibleStatements(run, doc).some((statement) => statement.id === statementId)) {
-    throw new OtomeForgeError(404, "No such quiz statement.", "not-found");
+    throw notFound("quiz statement");
   }
   const saved = await saveQuiz(deps, runId, (current) =>
     current.answers[statementId] ? current : { ...current, answers: { ...current.answers, [statementId]: answer } },

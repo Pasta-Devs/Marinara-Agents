@@ -110,7 +110,7 @@ import {
 } from "../prompts.js";
 import { generateJson, readOrGenerate, resolveConnectionId, runForeground } from "../generation.js";
 import { itemView } from "../items/open.js";
-import { OtomeForgeError, type RouteDeps, runNotFound } from "../http.js";
+import { OtomeForgeError, type RouteDeps, runNotFound, notFound, conflict, noConnection } from "../http.js";
 import {
   bannerId,
   chapterId,
@@ -150,8 +150,6 @@ export type WishDeps = Pick<
 >;
 
 export { bannerArtOwner };
-
-const bannerNotFound = () => new OtomeForgeError(404, "No such banner.", "not-found");
 
 // Reading
 
@@ -569,9 +567,9 @@ async function saveBanner(deps: WishDeps, runId: string, banner: Banner, items: 
 async function planRun(store: OtomeStore, runId: string) {
   const run = await readRun(store, runId);
   if (!run) throw runNotFound();
-  if (run.world.forge.phase !== "ready") throw new OtomeForgeError(409, "The world is still being forged.", "conflict");
+  if (run.world.forge.phase !== "ready") throw conflict("The world is still being forged.");
   const cast = castOf(run);
-  if (!cast.length) throw new OtomeForgeError(409, "This story has no love interests yet.", "conflict");
+  if (!cast.length) throw conflict("This story has no love interests yet.");
   return { run, cast };
 }
 
@@ -667,7 +665,7 @@ async function createBanner(
     partner = his ? await readItem(store, runId, his.items.five[0]!) : null;
     const wearer = partner && cast.find((unit) => unit.id === partner!.li);
     if (!partner?.look || !wearer) {
-      throw new OtomeForgeError(409, "His Wardrobe's banner for this rotation is not ready yet.", "conflict");
+      throw conflict("His Wardrobe's banner for this rotation is not ready yet.");
     }
     featured = wearer;
   }
@@ -782,7 +780,7 @@ async function createWelcomeBanner(
   const key = welcomeBannerKey(arc);
   const { run, cast } = await planRun(deps.store, runId);
   const featured = cast.find((unit) => unit.id === li);
-  if (!featured) throw new OtomeForgeError(409, "They are not in this story's cast yet.", "conflict");
+  if (!featured) throw conflict("They are not in this story's cast yet.");
   const memory = await planRecall(deps, runId, cast, featured, options);
   const context = { featured, playerName: run.player.name };
   const { value, connectionId, model } = await generateJson(deps, {
@@ -977,12 +975,12 @@ async function buildBannerArt(deps: WishDeps, runId: string, banner: Banner, edi
   if (!run) throw runNotFound();
   run.player = await withPersonaImageAppearance(deps.runtime, run.player);
   const five = await readItem(deps.store, runId, banner.items.five[0] ?? "");
-  if (!five) throw bannerNotFound();
+  if (!five) throw notFound("banner");
   const images = imagesOf(deps);
   const style = await worldStyle(images, run.world.images);
   // #2303: a Dates banner shows its 5★ date's place with nobody in it, painted as a scene's place is (S/art/places.ts).
   if (banner.kind === "dates") {
-    if (!five.place) throw bannerNotFound();
+    if (!five.place) throw notFound("banner");
     const place = five.place;
     const prompt = placePrompt({ name: place.name, tags: place.tags, world: run.world, style }, edited);
     return {
@@ -1039,7 +1037,7 @@ async function buildBannerArt(deps: WishDeps, runId: string, banner: Banner, edi
   }
   // A look on its wearer: his (His Wardrobe) or the protagonist's (My Wardrobe), with the look's outfit line.
   const unit = banner.kind === "his-wardrobe" ? run.units.find((candidate) => candidate.id === five.li) : undefined;
-  if (banner.kind === "his-wardrobe" && !unit) throw bannerNotFound();
+  if (banner.kind === "his-wardrobe" && !unit) throw notFound("banner");
   const person = unit
     ? {
         name: unit.name,
@@ -1084,7 +1082,7 @@ async function buildBannerArt(deps: WishDeps, runId: string, banner: Banner, edi
 /** POST .../wish/art/prompt: what the art's paid call would send (the review dialog shows and edits it). */
 export async function bannerArtPromptFor(deps: WishDeps, runId: string, key: string): Promise<ImagePrompt> {
   const banner = await readBanner(deps.store, runId, key);
-  if (!banner) throw bannerNotFound();
+  if (!banner) throw notFound("banner");
   return withCaptionLines(await buildBannerArt(deps, runId, banner));
 }
 
@@ -1171,7 +1169,7 @@ function paintBanner(
     async paint() {
       // Built now, so the rating, the 18+ gate and everyone's looks are the ones in force at the paid call.
       const banner = await readBanner(deps.store, runId, key);
-      if (!banner) throw bannerNotFound();
+      if (!banner) throw notFound("banner");
       const built = await buildBannerArt(deps, runId, banner, options.edited);
       return built.paint(connectionId, options.debugMode);
     },
@@ -1191,7 +1189,7 @@ export async function paintBannerArtNow(
 ): Promise<Paint | null> {
   const read = async () => {
     const banner = await readBanner(deps.store, runId, key);
-    if (!banner) throw bannerNotFound();
+    if (!banner) throw notFound("banner");
     return banner;
   };
   const owner = bannerArtOwner(key);
@@ -1215,7 +1213,7 @@ export async function paintBannerArtNow(
       const world = await deps.store.readDoc(worldId(runId), normalizeWorld);
       if (!world) throw runNotFound();
       const connectionId = world.images.connectionId;
-      if (!connectionId) throw new OtomeForgeError(503, "This world has no image connection.", "no-connection");
+      if (!connectionId) throw noConnection();
       const at = new Date().toISOString();
       const saved = await updateIfChanged(
         deps.store,
@@ -1223,7 +1221,7 @@ export async function paintBannerArtNow(
         normalizeBanner,
         (current) => (current.key === key ? { ...current, art: repainting(current.art, at) } : undefined),
       );
-      if (!saved?.value.key) throw bannerNotFound();
+      if (!saved?.value.key) throw notFound("banner");
       if (saved.changed) await paintBanner(deps, runId, key, at, connectionId, { ...options, consent: true });
       return bannerArtView(runId, await read());
     },

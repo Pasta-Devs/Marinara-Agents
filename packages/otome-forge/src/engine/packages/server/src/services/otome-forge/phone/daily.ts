@@ -40,7 +40,7 @@ import type {
 } from "../../../../../client/src/features/otome-forge/shared/api-types.js";
 import type { BackgroundQueue } from "../background-queue.js";
 import { resolveConnectionId } from "../generation.js";
-import { OtomeForgeError } from "../http.js";
+import { OtomeForgeError, runNotFound } from "../http.js";
 import { PROLOGUE_KEY, runDocTarget, worldId } from "../ids.js";
 import { readRun, type RunDocuments } from "../schemas/state.js";
 import { normalizeWorld } from "../schemas/world.js";
@@ -196,7 +196,7 @@ export async function phoneDue(
 ): Promise<PhoneDueResult> {
   if (open !== undefined) noteOpenThread(runId, open);
   const run = await readRun(deps.store, runId);
-  if (!run) throw new OtomeForgeError(404, "No such Otome Hearth story.", "not-found");
+  if (!run) throw runNotFound();
   const latest = run.world.phoneDaily?.last ?? null;
   const result = (status: PhoneDueResult["status"]): PhoneDueResult => ({ status, latest });
   const limit = run.world.dailyMessages ?? 0;
@@ -222,7 +222,7 @@ export async function phoneDue(
       decided = dailyDecision(current.phoneDaily, { now, seen, limit: spread(current.dailyMessages ?? 0) });
       return "next" in decided ? { ...current, phoneDaily: decided.next } : current;
     });
-    if (!saved) throw new OtomeForgeError(404, "No such Otome Hearth story.", "not-found");
+    if (!saved) throw runNotFound();
     if (decided.status !== "queued") return result(decided.status);
     const order = shuffled(candidates, random);
     background.ensure({

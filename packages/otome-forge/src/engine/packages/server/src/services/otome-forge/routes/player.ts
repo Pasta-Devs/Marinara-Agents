@@ -30,7 +30,16 @@ import {
 import { claimPaint } from "../art/paint.js";
 import { PLAYER_AVATAR_URL_MAX, readPlayerAvatar, savePlayerAvatar } from "../art/player-avatar.js";
 import { runForeground } from "../generation.js";
-import { OtomeForgeError, debugModeOf, parseBody, runParam, type RegisterRoutes, runNotFound } from "../http.js";
+import {
+  OtomeForgeError,
+  debugModeOf,
+  parseBody,
+  runParam,
+  type RegisterRoutes,
+  runNotFound,
+  badRequest,
+  conflict,
+} from "../http.js";
 import { playerId, worldId } from "../ids.js";
 import {
   KinksSchema,
@@ -112,7 +121,7 @@ export const registerPlayerRoutes: RegisterRoutes = (router, deps) => {
           const world = await readWorld(runId);
           const step = world.forge.steps.find((candidate) => candidate.id === PLAYER_BIBLE_STEP);
           if (step && step.state !== "done") {
-            throw new OtomeForgeError(409, "This story's forge writes the bible: retry its step.", "conflict");
+            throw conflict("This story's forge writes the bible: retry its step.");
           }
           return writePlayerBible(deps, runId, { debugMode, signal, from });
         }),
@@ -130,7 +139,7 @@ export const registerPlayerRoutes: RegisterRoutes = (router, deps) => {
       // An SFW story takes no intimacy block from an edit; one written before Heat was lowered is kept below.
       const open = intimacyOpen((await readWorld(runId)).content);
       const bible = checkPlayerBible(body.bible, { intimacy: open });
-      if (typeof bible === "string") throw new OtomeForgeError(400, `Invalid bible: ${bible}`, "bad-request");
+      if (typeof bible === "string") throw badRequest(`Invalid bible: ${bible}`);
       // In an NSFW story, an edit that sends the block with nothing left in it clears it (checkPlayerBible drops an
       // empty one, which alone would read as an edit that never carried it).
       const cleared = open && body.bible.intimacy !== undefined && !bible.intimacy;

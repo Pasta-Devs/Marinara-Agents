@@ -32,7 +32,7 @@ import type {
 import { generateJson, resolveConnectionId } from "../generation.js";
 import { isEngineArt } from "../../../../../client/src/features/otome-forge/shared/engine-art.js";
 import { sameName } from "../../../../../client/src/features/otome-forge/shared/faces.js";
-import { OtomeForgeError, notFound, runNotFound } from "../http.js";
+import { OtomeForgeError, notFound, runNotFound, conflict, noConnection, noJobConnection } from "../http.js";
 import { beatId, runDocTarget, stateId } from "../ids.js";
 import { STATE_LIMITS, keepNewest, normalizeState, readRun, type RunDocuments } from "../schemas/state.js";
 import { normalizeBeat } from "../schemas/story.js";
@@ -600,7 +600,7 @@ async function writeCgPrompt(
 ): Promise<CgWrittenPrompt> {
   const captions = guide.captions > 0 && style.novelai === true && people.length >= 2;
   const connectionId = resolveConnectionId(world, "imagePrompts");
-  if (!connectionId) throw new OtomeForgeError(503, "No connection is set for the imagePrompts job.", "no-connection");
+  if (!connectionId) throw noJobConnection("imagePrompts");
   const rating = effectiveImageRating({ world, use: "cg", explicitScene: scene.explicit });
   const { value } = await generateJson(deps, {
     runId,
@@ -988,7 +988,7 @@ export async function paintCgNow(
       const run = await readRun(deps.store, runId);
       if (!run) throw runNotFound();
       const connectionId = imageConnectionFor(run.world.images, "scene");
-      if (!connectionId) throw new OtomeForgeError(503, "This world has no image connection.", "no-connection");
+      if (!connectionId) throw noConnection();
       const at = new Date().toISOString();
       // Repaint (a ready picture) writes its prompt again; Retry and consent keep it,
       // and so does a reviewed Repaint, whose review wrote the new one (cgPromptFor).
@@ -998,7 +998,7 @@ export async function paintCgNow(
         ...(prompt && (cg.art?.state !== "ready" || reviewed) ? { prompt } : {}),
         art: repainting(cg.art, at),
       }));
-      if (!saved) throw new OtomeForgeError(409, "This scene changed. Open it again.", "conflict");
+      if (!saved) throw conflict("This scene changed. Open it again.");
       if (saved.changed) {
         await paintCg(deps, runId, saved.beat, at, connectionId, { debugMode, consent: true, edited, active });
       }
@@ -1039,14 +1039,14 @@ export async function markCgSeen(
   if (!cg) throw noCg();
   const art = cg.art;
   if (!art?.url || !art.ref) {
-    throw new OtomeForgeError(409, "This key image is not painted yet.", "conflict");
+    throw conflict("This key image is not painted yet.");
   }
   // An Ease off before the CG's segment keeps readThrough below it, and a beat written ahead (its CG painted with it,
   // its readThrough still 0) is not shown until it is the one being read: a CG never shown is never unlocked.
   const run = await readRun(deps.store, runId);
   const progress = run?.state.chapters[key];
   if (beat.readThrough < cg.at || (!progress?.completed && i > (progress?.beatsRead ?? 0))) {
-    throw new OtomeForgeError(409, "This key image has not been shown yet.", "conflict");
+    throw conflict("This key image has not been shown yet.");
   }
   const units = run?.units ?? [];
   const li =

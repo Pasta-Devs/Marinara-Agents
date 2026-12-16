@@ -20,7 +20,15 @@ import { expressionPromptsFor } from "../art/expressions.js";
 import { FACES } from "../../../../../client/src/features/otome-forge/shared/faces.js";
 import { imagesOf, lookPromptFor, parseLookOwner, type LookOwner } from "../art/paint.js";
 import { generateJson } from "../generation.js";
-import { OtomeForgeError, debugModeOf, parseBody, reviewModeOf, runParam, type RegisterRoutes } from "../http.js";
+import {
+  OtomeForgeError,
+  debugModeOf,
+  parseBody,
+  reviewModeOf,
+  runParam,
+  type RegisterRoutes,
+  badRequest,
+} from "../http.js";
 import { isLiId } from "../ids.js";
 import { answerOnceStarted } from "../art/paint.js";
 import { consentForge, retryForgeStep, startPaintWithStep } from "../setup/forge.js";
@@ -64,7 +72,7 @@ const ExpressionBody = z
 
 function ownerOf(target: { owner: string }): LookOwner {
   const owner = parseLookOwner(target.owner);
-  if (!owner) throw new OtomeForgeError(400, "A look belongs to the player or to li:<id>.", "bad-request");
+  if (!owner) throw badRequest("A look belongs to the player or to li:<id>.");
   return owner;
 }
 

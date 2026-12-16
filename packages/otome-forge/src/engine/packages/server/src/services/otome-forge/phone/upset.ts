@@ -25,7 +25,7 @@ import { clearAirOfKey, heldAgainst } from "../../../../../client/src/features/o
 import { friendAirOfKey, friendHeld } from "../../../../../client/src/features/otome-forge/shared/friends.js";
 import type { RunState } from "../../../../../client/src/features/otome-forge/shared/api-types.js";
 import { resolveConnectionId } from "../generation.js";
-import { OtomeForgeError, conflict, notFound } from "../http.js";
+import { OtomeForgeError, conflict, notFound, locked } from "../http.js";
 import { chapterId, runDocTarget, stateId, unitId } from "../ids.js";
 import { clearAirStoryChapter } from "../items/character-story.js";
 import { normalizeState } from "../schemas/state.js";
@@ -256,8 +256,7 @@ export async function answerInvite(
         const friend = current.friends[li];
         if (friendly) {
           if (!friend) throw notFound("friend");
-          if (friendHeld(friend))
-            throw new OtomeForgeError(409, "They need space first: make it right on Story.", "locked");
+          if (friendHeld(friend)) throw locked("They need space first: make it right on Story.");
           lapsed = !friend.upset && !(friend.asked && Date.parse(friend.asked) >= Date.parse(invited.at));
           if (friend.upset && Date.parse(friend.upset.since) > Date.parse(invited.at)) lapsed = true;
           if (lapsed || !friend.upset) return current;
@@ -269,7 +268,7 @@ export async function answerInvite(
         const his = current.lis[li];
         if (!his) throw notFound("love interest");
         if (heldAgainst(his)) {
-          throw new OtomeForgeError(409, "They need space first: make it right in Routes.", "locked");
+          throw locked("They need space first: make it right in Routes.");
         }
         // An Accept sent again after its thread write failed: the scene already waits.
         lapsed = !his.upset && !(his.asked && Date.parse(his.asked) >= Date.parse(invited.at));

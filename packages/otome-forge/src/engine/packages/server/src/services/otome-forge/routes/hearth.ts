@@ -70,7 +70,6 @@ import { drawingPrompt, openLetter, paintDrawingNow, toLetterView } from "../hea
 import { ensureGameLines, linesView, servableFixed } from "../home/lines.js";
 import { paintRoomNow, roomArtPrompt, roomArtView } from "../hearth/room-art.js";
 import {
-  OtomeForgeError,
   debugModeOf,
   param,
   parseBody,
@@ -79,6 +78,7 @@ import {
   type RegisterRoutes,
   runNotFound,
   liNotFound,
+  notFound,
 } from "../http.js";
 import { chapterId, isLiId, runDocTarget, stateId } from "../ids.js";
 import { finishCookRound } from "../minigames/cook.js";
@@ -113,7 +113,7 @@ const RoomArtBody = ArtBody.extend({ design: z.string().max(1000).optional() });
 /** The `:id` param as a letter's id, or a 404 (a malformed id names no letter). */
 function letterParam(request: OtomeRequest): string {
   const id = param(request, "id");
-  if (typeof id !== "string" || !LETTER_ID.test(id)) throw new OtomeForgeError(404, "No such letter.", "not-found");
+  if (typeof id !== "string" || !LETTER_ID.test(id)) throw notFound("letter");
   return id;
 }
 

@@ -22,7 +22,7 @@ import { isRecord } from "@helper-kit/readers";
 import type { Beat, Paint, Unit, World } from "../../../../../client/src/features/otome-forge/shared/api-types.js";
 import { FACE_LOOKS, FACES, type Face } from "../../../../../client/src/features/otome-forge/shared/faces.js";
 import { OTOME_FORGE_PACKAGE_ID, runDocTarget, stateId, unitId, worldId } from "../ids.js";
-import { OtomeForgeError } from "../http.js";
+import { OtomeForgeError, liNotFound, conflict } from "../http.js";
 import { wornLookUrl } from "../schemas/common.js";
 import { normalizeUnit } from "../schemas/unit.js";
 import { normalizeState, readCastUnits, readFriendUnits } from "../schemas/state.js";
@@ -52,11 +52,11 @@ export async function expressionPromptsFor(deps: ArtDeps, runId: string, li: str
     deps.store.readDoc(worldId(runId), normalizeWorld),
     deps.store.readDoc(unitId(runId, li), normalizeUnit),
   ]);
-  if (!world || !unit) throw new OtomeForgeError(404, "No such love interest.", "not-found");
+  if (!world || !unit) throw liNotFound();
   if (!world.images.connectionId) throw new OtomeForgeError(503, "Choose an image connection first.", "no-connection");
-  if (!world.images.expressions) throw new OtomeForgeError(409, "Turn expressions on first.", "conflict");
+  if (!world.images.expressions) throw conflict("Turn expressions on first.");
   const base = baseOf(unit);
-  if (!base || !engineArtPath(base)) throw new OtomeForgeError(409, "Paint this look first.", "conflict");
+  if (!base || !engineArtPath(base)) throw conflict("Paint this look first.");
   const style = await worldStyle(imagesOf(deps), world.images);
   return {
     base,
@@ -302,14 +302,13 @@ export function createOtomeArt(deps: ArtDeps): OtomeArt {
 
   return {
     async repaintExpressions(runId, li, options) {
-      if (disposed) throw new OtomeForgeError(409, "The art service has stopped.", "conflict");
+      if (disposed) throw conflict("The art service has stopped.");
       const preview = await expressionPromptsFor(deps, runId, li);
       if (options.base !== undefined && options.base !== preview.base)
-        throw new OtomeForgeError(409, "The current look changed. Review its expressions again.", "conflict");
+        throw conflict("The current look changed. Review its expressions again.");
       debugMode.set(runId, options.debugMode);
       const pending = expressionsOf(runId).repaint(runId, unitId(runId, li), preview.base, options.prompts);
-      if (!pending)
-        throw new OtomeForgeError(409, "This character's expressions are already being painted.", "conflict");
+      if (!pending) throw conflict("This character's expressions are already being painted.");
       const key = `${runId}|${li}`;
       unstarted.delete(key);
       // A set the kit ended before writing its replacement is kept for facesView before the set stops being live, so

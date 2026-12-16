@@ -7,7 +7,7 @@
 // POST /runs/:run/player/avatar (S/routes/player.ts), which also settles the forge's `paint:player` step.
 import type { Player } from "../../../../../client/src/features/otome-forge/shared/api-types.js";
 import { PLAYER_AVATAR_MAX_BYTES } from "../../../../../client/src/features/otome-forge/shared/player-bible.js";
-import { OtomeForgeError } from "../http.js";
+import { runNotFound, badRequest } from "../http.js";
 import { playerId, runDocTarget } from "../ids.js";
 import { normalizePlayer } from "../schemas/player.js";
 import { galleryRef, uploadedImage } from "./image-client.js";
@@ -22,10 +22,8 @@ export type UploadedPicture = NonNullable<ReturnType<typeof uploadedImage>>;
 export function readPlayerAvatar(dataUrl: string): UploadedPicture {
   const picture = uploadedImage(dataUrl, PLAYER_AVATAR_MAX_BYTES);
   if (!picture) {
-    throw new OtomeForgeError(
-      400,
+    throw badRequest(
       `A picture must be a PNG, JPEG or WebP image of at most ${PLAYER_AVATAR_MAX_BYTES / (1024 * 1024)} MB.`,
-      "bad-request",
     );
   }
   return picture;
@@ -50,7 +48,7 @@ export async function savePlayerAvatar(deps: ArtDeps, runId: string, picture: Up
   } finally {
     if (!player) await images.deleteGalleryImage(saved.id).catch(() => false);
   }
-  if (!player) throw new OtomeForgeError(404, "No such Otome Hearth story.", "not-found");
+  if (!player) throw runNotFound();
   await releaseReplacedImage(deps, { ref: replaced }, { ref });
   return player;
 }

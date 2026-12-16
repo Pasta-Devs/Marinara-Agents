@@ -56,13 +56,13 @@ import { STICKER_ID } from "../../../../../client/src/features/otome-forge/share
 import { chooseBackground, paintPlaceNow, placePromptFor, readPlace, withPlaceViews } from "../art/places.js";
 import { paintSideNow, sidePromptFor } from "../art/side-sprites.js";
 import {
-  OtomeForgeError,
   debugModeOf,
   parseBody,
   runParam,
   type OtomeRequest,
   type RegisterRoutes,
   runNotFound,
+  notFound,
 } from "../http.js";
 import { isChapterKey, isItemStoryKey } from "../ids.js";
 import { CG_PEOPLE_MAX } from "../prompts.js";
@@ -115,9 +115,9 @@ const NoFields = z.object({});
 /** A beat named by `key` and `i`, or a 404 (a malformed one names no beat). */
 function beatRef(key: unknown, i: unknown): { key: string; i: number } {
   const index = typeof i === "string" && /^\d{1,2}$/.test(i) ? Number(i) : i;
-  if (!isChapterKey(key)) throw new OtomeForgeError(404, "No such chapter.", "not-found");
+  if (!isChapterKey(key)) throw notFound("chapter");
   if (typeof index !== "number" || !Number.isInteger(index) || index < 0 || index > BEAT_MAX) {
-    throw new OtomeForgeError(404, "No such beat.", "not-found");
+    throw notFound("beat");
   }
   return { key, i: index };
 }
@@ -148,7 +148,7 @@ export const registerArtRoutes: RegisterRoutes = (router, deps) => {
         readChapter(store, runId, key),
       ]);
       if (!run) throw runNotFound();
-      if (!beat) throw new OtomeForgeError(404, "No such beat.", "not-found");
+      if (!beat) throw notFound("beat");
       // The look this scene is about once painted (a look's outfit id is its item's), on him while he does not wear it.
       const painted = item && outfitOf(item);
       const firstWear = (unit: Unit) =>

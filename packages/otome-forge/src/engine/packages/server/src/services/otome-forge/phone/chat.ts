@@ -82,7 +82,7 @@ import { imageConnectionFor } from "../art/image-client.js";
 import { sendableStickers, stickerBook, stickerLookup } from "../art/stickers.js";
 import { generateJson, runForeground, type GenerationDeps } from "../generation.js";
 import type { OtomeHaptics } from "../haptics.js";
-import { OtomeForgeError, notFound, conflict } from "../http.js";
+import { notFound, conflict, badRequest, locked, busy } from "../http.js";
 import { chatId, isLiId, runDocTarget, stateId, worldId } from "../ids.js";
 import type { RecallIndex } from "../memory/recall-index.js";
 import { PaintSchema, readFields, validItems } from "../schemas/common.js";
@@ -350,7 +350,7 @@ export async function saveThread(
 export async function inThreadLock<T>(runId: string, li: LiId, operation: () => Promise<T>): Promise<T> {
   const result = await withForgeChatSend(runId, li, async () => ({ done: true as const, value: await operation() }));
   if ("done" in result) return result.value;
-  throw new OtomeForgeError(409, "A reply in this thread is still being written.", "busy");
+  throw busy("A reply in this thread is still being written.");
 }
 
 // Reading
@@ -532,7 +532,7 @@ async function writeReply(
     (dating && inviteWaiting(thread))
   ) {
     // `locked`, not `conflict`: nothing was written, so the invitation job may try the next one (S/phone/invite.ts).
-    throw new OtomeForgeError(409, "He holds a grievance with her, or an invitation of his still waits.", "locked");
+    throw locked("He holds a grievance with her, or an invitation of his still waits.");
   }
   // A date invitation is his whole message: it never also asks her out to clear the air.
   const invite = !dating && inviteOffered(friendState ? friendInviteState(friendState) : run.state.lis[li]!, thread);
@@ -863,9 +863,9 @@ export async function sendIn(
   if (remembering(thread)) throw stillRemembering();
   if (input.retry) return answered([], await answer());
   const text = (input.text ?? "").trim();
-  if (!text && !input.sticker) throw new OtomeForgeError(400, "Write a message or pick a sticker.", "bad-request");
+  if (!text && !input.sticker) throw badRequest("Write a message or pick a sticker.");
   if (input.sticker && !stickers().includes(input.sticker))
-    throw new OtomeForgeError(400, "That sticker is not one you can send here.", "bad-request");
+    throw badRequest("That sticker is not one you can send here.");
   const quote = input.quote?.trim();
   const message: PhoneMessage = {
     id: input.id ?? newMessageId(),
@@ -885,8 +885,7 @@ export async function sendIn(
   return answered([message], await answer());
 }
 
-const stillRemembering = () =>
-  new OtomeForgeError(409, "The last conversation in this thread is still being remembered.", "busy");
+const stillRemembering = () => busy("The last conversation in this thread is still being remembered.");
 
 /** The send's result: what it saved, then the reply, and (#2424) whose grievance with her the reply opened. */
 const answered = (before: PhoneMessage[], { messages, hurt, held }: Answered): PhoneSendResult => ({

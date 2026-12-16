@@ -1,5 +1,9 @@
 # Otome Hearth release notes
 
+## 0.76.8 — 2026-12-16
+
+- Nothing changes in play. Otome Hearth's server now makes the errors it sends with one shared set of helpers instead of copies in each part, and the last copy of a value check in its screens uses the shared one. (#2869)
+
 ## 0.76.7 — 2026-12-16
 
 - Nothing changes in play. Story memory now makes its ids with the web's standard function instead of Node's own, a step toward running without Node. (#2861)

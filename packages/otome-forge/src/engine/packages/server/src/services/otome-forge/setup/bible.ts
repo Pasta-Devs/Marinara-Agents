@@ -13,7 +13,7 @@ import {
 } from "../../../../../client/src/features/otome-forge/shared/bible.js";
 import type { ItemArtDeps } from "../art/outfits.js";
 import { updateIfChanged } from "../art/paint.js";
-import { OtomeForgeError } from "../http.js";
+import { conflict } from "../http.js";
 import { runDocTarget, stateId, unitId } from "../ids.js";
 import { syncAlternateFormItem } from "../items/alternate-form.js";
 import { normalizeState, remapLearnedTells } from "../schemas/state.js";
@@ -108,7 +108,7 @@ export async function saveBible(
   let tellsBefore: readonly string[] = [];
   let altBefore: Bible["alternateForm"];
   const unit = await deps.store.updateDoc(runDocTarget("unit", unitId(runId, li)), normalizeUnit, (current) => {
-    if (!current.bible) throw new OtomeForgeError(409, "This bible is still being written.", "conflict");
+    if (!current.bible) throw conflict("This bible is still being written.");
     const bible = write(current.bible);
     tellsBefore = current.bible.mask.tells;
     altBefore = current.bible.alternateForm;

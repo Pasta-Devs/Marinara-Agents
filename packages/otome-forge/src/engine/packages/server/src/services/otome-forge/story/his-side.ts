@@ -35,7 +35,7 @@ import {
   HIS_SIDE_MIN_STAGE,
 } from "../../../../../client/src/features/otome-forge/shared/arcs.js";
 import { bondStoryLevel } from "../../../../../client/src/features/otome-forge/shared/bond.js";
-import { OtomeForgeError, notFound } from "../http.js";
+import { notFound, conflict, locked } from "../http.js";
 import { chapterId, runDocTarget } from "../ids.js";
 import { readRun } from "../schemas/state.js";
 import { normalizeChapter } from "../schemas/story.js";
@@ -198,15 +198,15 @@ export async function ensureHisSide(
   const unit = run.units.find((candidate) => candidate.id === li && candidate.bible);
   const his = run.state.lis[li];
   if (!unit || !his) throw notFound("love interest");
-  if (run.world.forge.phase !== "ready") throw new OtomeForgeError(409, "The world is still being forged.", "conflict");
+  if (run.world.forge.phase !== "ready") throw conflict("The world is still being forged.");
   const note = his.hisSide.find((entry) => entry.arc === arc);
-  if (note && note.stage < HIS_SIDE_MIN_STAGE) throw new OtomeForgeError(409, NOT_YET, "locked");
+  if (note && note.stage < HIS_SIDE_MIN_STAGE) throw locked(NOT_YET);
   const source = note ? await readChapter(deps.store, runId, momentChapterKey(note.ref)) : null;
   const scene =
     note && source && run.state.chapters[source.key]?.completed
       ? await hisSideSource(deps.store, runId, note, run.player.name)
       : null;
-  if (!note || !source || !scene) throw new OtomeForgeError(409, NOT_YET, "locked");
+  if (!note || !source || !scene) throw locked(NOT_YET);
   const name = unit.name;
   const others = (source.nodes[momentBeat(note.ref)]?.cast ?? []).filter((id) => id !== li && !!run.state.lis[id]);
   const chapter: Chapter = {

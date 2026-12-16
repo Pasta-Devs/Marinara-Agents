@@ -64,7 +64,7 @@ import type {
 import type { ZodType } from "zod";
 import { isRecord } from "@helper-kit/readers";
 import type { GenerationJob, World } from "../../../../client/src/features/otome-forge/shared/api-types.js";
-import { OtomeForgeError } from "./http.js";
+import { OtomeForgeError, noJobConnection } from "./http.js";
 import { playerId, worldId } from "./ids.js";
 import { logOtomePrompt, type PromptMessage } from "./prompt-log.js";
 import { loreAt, withLore, type LoreEntry } from "./prompts.js";
@@ -410,7 +410,7 @@ export async function generateJson<T extends object>(
   const world = request.runId ? await deps.store.readDoc(worldId(request.runId), normalizeWorld) : null;
   const connectionId = request.connectionId || resolveConnectionId(world, request.job);
   if (!connectionId) {
-    throw new OtomeForgeError(503, `No connection is set for the ${request.job} job.`, "no-connection");
+    throw noJobConnection(request.job);
   }
   const model = await resolveModel(deps, connectionId);
   const { runtime } = deps;

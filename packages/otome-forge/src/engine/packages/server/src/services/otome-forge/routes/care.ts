@@ -27,6 +27,8 @@ import {
   type OtomeReply,
   type RegisterRoutes,
   type RouteHandler,
+  runNotFound,
+  liNotFound,
 } from "../http.js";
 import { isDayKey, isLiId } from "../ids.js";
 import { field } from "../schemas/common.js";
@@ -130,7 +132,7 @@ export const registerCareRoutes: RegisterRoutes = (router, deps) => {
         try {
           const body = parseBody(CareNoteBody, request.body);
           const { runId } = runParam(request);
-          if (!isLiId(body.li)) throw new OtomeForgeError(404, "No such love interest.", "not-found");
+          if (!isLiId(body.li)) throw liNotFound();
           return await serveCareNote(deps, runId, body.li, body.careLine ?? undefined);
         } catch (error) {
           if (error instanceof OtomeForgeError) throw error;
@@ -147,7 +149,7 @@ export const registerCareRoutes: RegisterRoutes = (router, deps) => {
     handle(async (request) => {
       const { runId } = runParam(request);
       const [run, banners] = await Promise.all([readRun(store, runId), store.listRun("banner", runId)]);
-      if (!run) throw new OtomeForgeError(404, "No such Otome Hearth story.", "not-found");
+      if (!run) throw runNotFound();
       return calendarView(
         run,
         banners.map((record) => record.data),

@@ -21,7 +21,7 @@ import type {
 } from "../../../../../client/src/features/otome-forge/shared/api-types.js";
 import { friendHeld } from "../../../../../client/src/features/otome-forge/shared/friends.js";
 import { resolveConnectionId } from "../generation.js";
-import { OtomeForgeError } from "../http.js";
+import { OtomeForgeError, runNotFound } from "../http.js";
 import { runDocTarget, worldId } from "../ids.js";
 import { readRun, type RunDocuments } from "../schemas/state.js";
 import { normalizeWorld } from "../schemas/world.js";
@@ -91,7 +91,7 @@ export async function friendDue(
 ): Promise<NonNullable<PhoneDueResult["friend"]>> {
   if (open !== undefined) noteOpenThread(runId, open);
   const run = await readRun(deps.store, runId);
-  if (!run) throw new OtomeForgeError(404, "No such Otome Hearth story.", "not-found");
+  if (!run) throw runNotFound();
   const latest = run.world[QUOTA[kind]]?.last ?? null;
   const result = (status: PhoneDueResult["status"]) => ({ status, latest });
   const limit = run.world[LIMIT[kind]] ?? 0;
@@ -122,7 +122,7 @@ export async function friendDue(
       });
       return "next" in decided ? { ...current, [QUOTA[kind]]: decided.next } : current;
     });
-    if (!saved) throw new OtomeForgeError(404, "No such Otome Hearth story.", "not-found");
+    if (!saved) throw runNotFound();
     if (decided.status !== "queued") return result(decided.status);
     const order = [...free].sort(() => random() - 0.5);
     background.ensure({
