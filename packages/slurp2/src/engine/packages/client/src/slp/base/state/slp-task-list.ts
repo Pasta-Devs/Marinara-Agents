@@ -1,4 +1,4 @@
-/** The Pulse task list's one rule (task B), pure: newest first, one row per id, a day of history, 50 rows. */
+/** The Pulse task list's one rule, pure: newest first, one row per id, a day of history, 50 rows. */
 export const SLP_TASKS_MAX = 50;
 export const SLP_TASKS_KEEP_MS = 24 * 60 * 60_000;
 

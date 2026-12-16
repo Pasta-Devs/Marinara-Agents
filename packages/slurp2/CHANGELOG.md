@@ -1,5 +1,10 @@
 # Slurp release notes
 
+## 0.4.36 — 2026-12-16
+
+- Changed: Slurp's client code no longer carries unused imports, locals and parameters, screens, components and hooks that nothing mounted or called (among them the old Stir drama view, the post composer shell and two popover hooks), helpers and types that nothing used, or plan codes in comments. No behaviour changes.
+- Changed: the client's two copies of the record check are gone. The package store and the prompt presets use the shared helper kit's `isRecord`, which returns the same for every input.
+
 ## 0.4.35 — 2026-12-16
 
 - Changed: Slurp's server features and modules no longer carry unused imports, locals and parameters, helpers and types that nothing called, the leftovers of the retired timeline generation pipeline, or task-letter plan codes in comments. No behaviour changes.

@@ -65,9 +65,9 @@ export interface SlpShellProps {
   onOpenWallet?: () => void;
   /** The Stir tab: the centre of the phone nav, a row in the desktop sidebar. */
   onOpenStir?: () => void;
-  /** One-time Pulse note after the AI budget defaults went up (task F); absent once seen. */
+  /** One-time Pulse note after the AI budget defaults went up; absent once seen. */
   budgetNote?: SlpPulseBudgetNote;
-  /** Pulse's tap-through (task C): a task's post, chat or Creator. */
+  /** Pulse's tap-through: a task's post, chat or Creator. */
   onOpenPulseTarget?: (target: SlpPulseTarget) => void;
   /** Pulse's "AI budget" link. */
   onOpenBudget?: () => void;

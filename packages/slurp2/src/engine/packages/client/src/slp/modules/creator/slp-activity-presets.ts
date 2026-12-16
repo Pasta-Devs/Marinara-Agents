@@ -35,9 +35,6 @@ export const SLURP_ACTIVITY_PRESET_POSTS_PER_DAY: Record<SlurpFixedPreset, numbe
 /** The shipped pace. Confirmed product decision: at most four posts a day across all Creators. */
 export const SLURP_DEFAULT_ACTIVITY_PRESET: SlurpActivityPreset = "lively";
 
-/** One step quieter than the default, used by the one-click calm-down action. */
-export const SLURP_QUIETER_ACTIVITY_PRESET: SlurpFixedPreset = "occasional";
-
 export function slurpPostsPerDayForPreset(preset: SlurpFixedPreset): number {
   return SLURP_ACTIVITY_PRESET_POSTS_PER_DAY[preset];
 }

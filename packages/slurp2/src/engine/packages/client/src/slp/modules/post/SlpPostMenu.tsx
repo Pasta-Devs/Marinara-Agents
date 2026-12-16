@@ -125,7 +125,7 @@ export function SlpPostMenu({
         title={localizeUi("ui.noodle.noodlepostcard.postActions")}
       >
         <SlpSheetGroup>
-          {/* Two rows with one outcome each: sending needs a persona, saving never does (04 §8). */}
+          {/* Two rows with one outcome each: sending needs a persona, saving never does. */}
           <SlpSheetItem
             disabled={!onShare}
             hint={

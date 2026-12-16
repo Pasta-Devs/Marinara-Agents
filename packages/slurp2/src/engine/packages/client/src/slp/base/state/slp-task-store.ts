@@ -3,7 +3,7 @@ import { toast } from "sonner";
 import { slpPutTask, slpStoredTasks } from "./slp-task-list";
 
 /**
- * Long actions never lock the player (task B). A long action starts here instead of behind a busy
+ * Long actions never lock the player. A long action starts here instead of behind a busy
  * sheet: the caller closes its sheet at once, the task runs on, Pulse lists it (running, done or
  * failed with why and Try again) and a toast says how it went with "See in Pulse" or "Open".
  *

@@ -1,4 +1,4 @@
-// Deep details canvas geometry (04 §9): cards on a grid, arrows routed through the gaps between
+// Deep details canvas geometry: cards on a grid, arrows routed through the gaps between
 // them. Pure, so the "no arrow crosses a card" rule has a regression of its own.
 import type { SlpFlowGraph, SlpFlowNode } from "./slp-deep-details-flow";
 

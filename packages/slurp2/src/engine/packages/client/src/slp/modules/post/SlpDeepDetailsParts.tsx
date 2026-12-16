@@ -55,16 +55,6 @@ export function formatRate(percent: number): string {
   return formatSlpPercent(percent / 100, i18next.language);
 }
 
-export function Chip({ label, value }: { label: string; value: string | null }) {
-  if (!value) return null;
-  return (
-    <span className="inline-flex min-h-7 items-center gap-1.5 rounded-full bg-[var(--slurp-surface-raised)] px-2.5 text-xs">
-      <span className="text-[var(--muted-foreground)]">{label}</span>
-      <span className="font-semibold">{value}</span>
-    </span>
-  );
-}
-
 /** One step of the timeline. `step` numbers it; `status` says what happened, in words. */
 export function Section({
   title,

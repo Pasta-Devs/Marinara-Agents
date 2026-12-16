@@ -22,7 +22,7 @@ export const openSlpStir = (target: SlpStirTarget) => useSlpStirSheet.getState()
 export const useSlpStirDeck = create<{ open: boolean }>(() => ({ open: false }));
 
 /**
- * A plan that came back after the player left the box (task B: planning never holds them there).
+ * A plan that came back after the player left the box (planning never holds them there).
  * Pulse's "Open" and the toast show it in one sheet the app keeps mounted.
  */
 export type SlpStirReadyPlan = {

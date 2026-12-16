@@ -122,7 +122,7 @@ function postNodes(data: SlpDeepDetailsResponse, details: SlpDeepDetailsRecord, 
           value: topWeights || null,
           note: "The plan draws the post's intent from these odds.",
         }),
-        // Both rates are stored as whole percents; one percent format for both (04 §9 c).
+        // Both rates are stored as whole percents; one percent format for both.
         fact(
           "Skipped posts",
           formatSlpPercent(details.strategy.skipRate / 100, locale),
@@ -773,6 +773,6 @@ export function buildSlpDeepDetailsFlow(
       edges.push({ from, to, label });
     }
   }
-  const mapped = mapOrigins(nodes, originTable(details, run));
+  const mapped = mapOrigins(nodes, originTable(run));
   return { nodes: [...mapped.sources, ...nodes], edges: [...edges, ...mapped.edges] };
 }

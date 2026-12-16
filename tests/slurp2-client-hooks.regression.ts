@@ -385,7 +385,6 @@ const addedCalls = [
   "get /slurp2/slurp/viewer/feed?personaId=${encodeURIComponent(personaId)}&tab=all&limit=20${cursorQuery(current.nextCursor)}",
   "get /slurp2/slurp/viewer/feed?personaId=${encodedPersonaId}&tab=all&limit=20",
   "post /slurp2/slurp/accounts/${encodeURIComponent(input.accountId)}/appearance",
-  "post /slurp2/story/events/${encodeURIComponent(eventId)}/start",
   "patch /slurp2/accounts/${encodeURIComponent(accountId)}/settings",
   "patch /slurp2/continuity/facts/${encodeURIComponent(input.id)}",
   "post /slurp2/continuity/${input.path}",
@@ -506,8 +505,6 @@ const addedCalls = [
   "post /slurp2/slurp/desk/offer/answer",
   "post /slurp2/slurp/desk/ticket/resolve",
   "post /slurp2/slurp/drama/choice",
-  "post /slurp2/slurp/drama/runs/${encodeURIComponent(runId)}/end",
-  "post /slurp2/slurp/drama/start",
   "post /slurp2/slurp/fan-activity/refresh-now",
   "post /slurp2/slurp/notifications/${encodeURIComponent(event.id)}/fan-note",
   "post /slurp2/slurp/onboarding/scene/keep",
@@ -588,17 +585,18 @@ assert.deepEqual(
     // +1 (useStartSlurpSexting buys a sexting session).
     // Live v3 hooks: +4 useMutation, +7 useQuery, +3 setQueryData (a tip, a beat or a private block
     // returns the fresh show).
-    useMutation: 238,
+    // -4: the drama start/end and story-event start hooks went with the screens that used them.
+    useMutation: 234,
     // +2 (the import and the one query of SlpMessageDeepDetails). +1 (carryover reach).
     // +2 (the import and the trends row query).
     // +1 (its useQueryClient). Long-Term Memory recall: +1 (useSlurpMemoryStatus).
-    // +1 (Engine time zone for generation hours).
-    useQuery: 320,
+    // +1 (Engine time zone for generation hours). -3: those hooks' useQueryClient calls and import.
+    useQuery: 317,
     useInfiniteQuery: 9,
     // +2 (adding a Creator refreshes the settings, which now hold the image name choice).
     // Configurator: +1 (an extension switch drops the cached feed, trend and Stir reads).
-    // Life panel: +3 useMutation, +4 useQuery, +1 invalidateQueries, +3 onError.
-    invalidateQueries: 166,
+    // Life panel: +3 useMutation, +4 useQuery, +1 invalidateQueries, +3 onError. -2: those hooks.
+    invalidateQueries: 164,
     setQueryData: 32,
     cancelQueries: 7,
     removeQueries: 1,
@@ -606,9 +604,10 @@ assert.deepEqual(
     onMutate: 2,
     // SlpConnectionsPanel.tsx moved into the SlurpBackstagePrompts component mapping, so its one
     // onError no longer counts as state-layer code. +1: SlpDeskQuickReplies (R2) toasts a failed save.
-    onError: 102,
-    // +1 (the sexting buy refreshes the thread when settled).
-    onSettled: 44,
+    // -3: SlpStirDrama, which nothing mounted, is gone.
+    onError: 99,
+    // +1 (the sexting buy refreshes the thread when settled). -2: the drama start/end hooks.
+    onSettled: 42,
   },
   "query and mutation wiring counts match the monolith plus the later Slurp2 hooks",
 );

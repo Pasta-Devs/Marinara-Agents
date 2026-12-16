@@ -96,10 +96,10 @@ const SLURP_HIDDEN_CHAT_SETTINGS =
  */
 const SLURP_SHELL_STYLES = `
   /* The nav slides away: only the bottom bars that follow it (\`slp-nav-live\`) restyle. Setting
-     --slp-nav-live on the scroll root restyled every post in the feed on each flick (0.3.6). */
+     --slp-nav-live on the scroll root restyled every post in the feed on each flick. */
   [data-slp-nav-hidden] .slp-nav-live { --slp-nav-live: 0px; }
-  /* Desktop only: off-screen feed cards skip restyles and layout (4 s → 1.5 s of restyling per scroll,
-     measured 0.3.6). Not on phones, where a fast flick outran it and showed half-black pages. An open
+  /* Desktop only: off-screen feed cards skip restyles and layout (measured 4 s → 1.5 s of restyling
+     per scroll). Not on phones, where a fast flick outran it and showed half-black pages. An open
      menu must not be clipped by the containment. */
   @media (min-width: 1024px) {
     [data-slurp-access-transition]:not([data-slp-menu-open]) {
@@ -149,7 +149,7 @@ const SLURP_SHELL_STYLES = `
     box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.16); opacity: 0.85;
   }
   [data-slp-whole] :has(> img.slp-crop[data-slp-cut])::after { content: none; }
-  /* Story tiles are small: the mark sat beside the Creator's avatar and read as clutter (G7). */
+  /* Story tiles are small: the mark sat beside the Creator's avatar and read as clutter. */
   [data-slp-no-crop-mark] :has(> img.slp-crop[data-slp-cut])::after { content: none; }
   /* A conversation on a phone is a full-screen task: its layer slides in from the side (push navigation). */
   @media (prefers-reduced-motion: no-preference) {

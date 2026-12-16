@@ -327,7 +327,7 @@ Where to find it (paths as above):
 | Clock and channels | `features/world/slp-drama-service.ts`, run by the world scheduler and the catch-up on open, next to the Support desk |
 | Tie outcomes | `modules/projects/slp-drama-ties.ts` (through the ties' own rules) |
 | Routes | `features/world/slp-drama-routes.ts` (`/slurp/drama`, `/choice`, `/start`, `/runs/:id/end`); bonds in `features/projects/slp-creator-ties-routes.ts` (`/slurp/ties/bonds`) |
-| Client | People map (`features/projects/SlpPeoplePanel.tsx`, `modules/creator/SlpPeopleGraph.tsx`, `slp-force-layout.ts`), Drama settings and Stir view (`features/stir/SlpDramaSettings.tsx`, `SlpStirDrama.tsx`), choice chips (`features/messages/SlpDramaChoiceCard.tsx`) |
+| Client | People map (`features/projects/SlpPeoplePanel.tsx`, `modules/creator/SlpPeopleGraph.tsx`, `slp-force-layout.ts`), Drama settings and Stir view (`features/stir/SlpDramaSettings.tsx`, `SlpStirScreen.tsx`), choice chips (`features/messages/SlpDramaChoiceCard.tsx`) |
 
 Differences from the design above:
 

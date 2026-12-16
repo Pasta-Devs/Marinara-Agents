@@ -57,7 +57,7 @@ type SlurpModelBudgetUsage = SlurpModelBudgetLedger & {
   rewritingAll?: boolean;
 };
 
-/** Today's usage and the active Creator count that sizes every limit the player did not set (task F). */
+/** Today's usage and the active Creator count that sizes every limit the player did not set. */
 export function useSlurpModelBudgetUsage() {
   return useQuery({
     queryKey: ["slurp", "model-budget", "usage"],

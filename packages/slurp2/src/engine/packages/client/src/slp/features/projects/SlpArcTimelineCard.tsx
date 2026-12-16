@@ -15,7 +15,7 @@ function shownArc(arcs: SlurpArcTimeline[]) {
 }
 
 /**
- * The storyline as fans see it (04 §17): the beats, where the Creator is now, and the open vote
+ * The storyline as fans see it: the beats, where the Creator is now, and the open vote
  * with a way to take part. The simulation effects are operator data, so they live in Creator tools
  * (`SlurpArcEffectsList`), not here.
  */

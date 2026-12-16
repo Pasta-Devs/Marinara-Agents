@@ -73,7 +73,7 @@ import { toast } from "sonner";
 import { slurp2SplashPending } from "../features/onboarding/SlpSplash";
 import type { SlurpHomeProps } from "./slp-home.types";
 import { slpExtensionOn, slpTrendsOn } from "../../../../shared/src/slp/slp-extensions.js";
-export function useSlurpHomeBaseState({ navigation, onNavigate: navigateRaw, onLeave }: SlurpHomeProps) {
+export function useSlurpHomeBaseState({ navigation, onNavigate: navigateRaw }: SlurpHomeProps) {
   const onNavigate = useSlpBackstageLeaveGuard(navigation, navigateRaw);
   const { t: localizeUi } = useUiTranslation();
   const creatorView = navigation.mode === "creator" ? navigation.view : null;

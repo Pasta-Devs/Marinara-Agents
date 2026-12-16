@@ -464,14 +464,6 @@ export function useSlurpThreadViewState(props: SlurpThreadViewProps) {
     [localizeUi, ownsCreator, asSupport],
   );
 
-  const messageSearchMatches = useMemo(() => {
-    const needle = messageSearch.trim().toLocaleLowerCase();
-    if (!needle) return [];
-    return messages
-      .filter((message) => message.content.toLocaleLowerCase().includes(needle))
-      .map((message) => message.id);
-  }, [messageSearch, messages]);
-
   useEffect(() => {
     if (typeof window === "undefined") return;
     // Clear on a key with nothing saved, or the previous conversation's draft follows you here.

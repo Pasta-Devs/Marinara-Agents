@@ -1232,6 +1232,12 @@
     "slurp2": {
       "versions": [
         {
+          "version": "0.4.36",
+          "date": "2026-12-16",
+          "notes": "- Changed: Slurp's client code no longer carries unused imports, locals and parameters, screens, components and hooks that nothing mounted or called (among them the old Stir drama view, the post composer shell and two popover hooks), helpers and types that nothing used, or plan codes in comments. No behaviour changes.\n- Changed: the client's two copies of the record check are gone. The package store and the prompt presets use the shared helper kit's `isRecord`, which returns the same for every input.",
+          "highlight": false
+        },
+        {
           "version": "0.4.35",
           "date": "2026-12-16",
           "notes": "- Changed: Slurp's server features and modules no longer carry unused imports, locals and parameters, helpers and types that nothing called, the leftovers of the retired timeline generation pipeline, or task-letter plan codes in comments. No behaviour changes.\n- Changed: the server's remaining copies of the record and string-list readers are gone. The storage model, image generation, settings, continuity routes and generated activity read with the shared helper kit's readers, which return the same for every input.",
@@ -1343,12 +1349,6 @@
           "version": "0.4.17",
           "date": "2026-11-02",
           "notes": "- Fixed: refreshing a Creator's conversation schedule read only the card description and personality. An Engine card split (Engine #8543) moves scenario and backstory into their own fields, so the schedule lost them. It now reads description, scenario and backstory (top-level or `extensions.backstory`). The canon reading, picture look and flavour brief already read the split fields.",
-          "highlight": false
-        },
-        {
-          "version": "0.4.16",
-          "date": "2026-11-02",
-          "notes": "- Fixed: Pulse kept a made first post as \"Creating first post… running\" for a day. The server reports a made first post as `generated`, and Pulse now counts that as done.\n- Fixed: a second Creator in a picture lost their reference picture when the posting Creator had none of their own (no linked card, or no picture). Their picture now goes along when avatar references are on and the provider takes them.\n- Fixed: Professor Mari's page asked for attention whenever the Engine updated her built-in card, and the player could not act on it. Her page now follows her card without a \"card changed\" or appearance review flag.",
           "highlight": false
         }
       ]

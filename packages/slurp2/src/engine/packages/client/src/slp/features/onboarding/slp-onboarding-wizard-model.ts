@@ -236,7 +236,7 @@ export function useSlurpOnboardingWizardModel(props: WizardProps) {
         executionId,
       });
       finalizeOutcomes([...kept, ...result.outcomes], createFailures);
-    } catch (error) {
+    } catch {
       // The profiles still exist; only generation fell over, so they stay retryable.
       finalizeOutcomes([...kept, ...ids.map((accountId) => ({ accountId, status: "error" as const }))], createFailures);
     }

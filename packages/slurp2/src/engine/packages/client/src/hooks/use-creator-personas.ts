@@ -18,10 +18,3 @@ export function useActivePersona() {
     staleTime: 5 * 60_000,
   });
 }
-
-export function useCharacterGroups() {
-  return useQuery({
-    queryKey: ["slurp", "creator", "character-groups"],
-    queryFn: () => api.get<unknown[]>("/characters/groups/list"),
-  });
-}

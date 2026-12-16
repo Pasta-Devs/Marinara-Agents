@@ -3,8 +3,6 @@ import type {
   SlpBackstageTarget as SlurpBackstageTarget,
 } from "./slp-backstage-target";
 
-export const SLURP_API_PREFIX = "/api/slurp2";
-
 export type SlurpProfileConnection = "followers" | "following";
 
 export type SlurpNavigationState =
@@ -70,17 +68,3 @@ export type SlurpNavigationState =
  */
 export { SLP_BACKSTAGE_SECTIONS as SLURP_SETTINGS_SECTIONS } from "./slp-backstage-target";
 export type { SlpBackstageSection as SlurpSettingsSection } from "./slp-backstage-target";
-
-export type SlurpSourceKind = "character" | "persona";
-
-export type SlurpSourceReference = {
-  sourceKind: SlurpSourceKind;
-  sourceEntityId: string;
-};
-
-/** The viewer identity is always an Engine persona ID. */
-export type SlurpViewerReference = {
-  personaId: string;
-};
-
-export type SlurpHomeNavigation = SlurpNavigationState;

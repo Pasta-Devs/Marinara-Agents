@@ -254,7 +254,7 @@ export function SlpShell({
   };
   // Pulse is a SlpSheet: opening it closes the More sheet (one overlay at a time), and the
   // sheet's focus scope hands focus back to whatever opened it.
-  // In the task store, so Stir's "See all" and a toast's "See in Pulse" (task B) open it too.
+  // In the task store, so Stir's "See all" and a toast's "See in Pulse" open it too.
   const pulseOpen = useSlpTasks((state) => state.pulseOpen);
   const walletChip = (className: string) =>
     walletBalanceLabel && (
