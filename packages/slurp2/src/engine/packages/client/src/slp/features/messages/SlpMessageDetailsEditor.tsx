@@ -1,27 +1,12 @@
-import type { z } from "zod";
 import { createContext, useContext, useRef, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
-import {
-  slpCreatorDetailsSchema,
-  slpConversationDetailsSchema,
-  slpMessageDetailsSchema,
-  type SlpMessageDetailsPatch,
-} from "../../../../../shared/src/slp/slp-message-details.js";
+import type { SlpMessageDetailsPatch } from "../../../../../shared/src/slp/slp-message-details.js";
 import { useSetSlurpMessageDetails } from "./slp-messages-hooks";
 import type { SlurpFanRelationship } from "./slp-messages-contract";
+import { slpMessageDetailFields, type SlpDetailFieldSpec } from "./slp-message-details-text";
 
-type Detail = {
-  value: string | number;
-  min?: number;
-  max?: number;
-  options?: readonly string[];
-  text?: boolean;
-  multiple?: boolean;
-  step?: number;
-  patch: (value: string | number) => SlpMessageDetailsPatch;
-};
 type Editor = {
-  fields: Record<string, Detail>;
+  fields: Record<string, SlpDetailFieldSpec>;
   save: (patch: SlpMessageDetailsPatch) => Promise<unknown>;
   pending: boolean;
 };
@@ -42,143 +27,7 @@ export function SlpMessageDetailsEditor({
 }) {
   const mutation = useSetSlurpMessageDetails(threadId, personaId);
   const { t } = useTranslation();
-  const fields: Record<string, Detail> = {};
-  for (const [group, schema, labels] of [
-    [
-      "creatorState",
-      slpCreatorDetailsSchema,
-      {
-        emotion: "Emotion",
-        intent: "Intent",
-        energy: "Energy",
-        arousal: "Arousal",
-        exposure: "Exposure",
-        emotionIntensity: "Emotion intensity",
-      },
-    ],
-    [
-      "threadState",
-      slpConversationDetailsSchema,
-      {
-        posture: "Posture",
-        adultLevel: "Adult level",
-        familiarity: "Familiarity",
-        sexualComfort: "Sexual comfort",
-        emotionalTrust: "Emotional trust",
-        respect: "Respect",
-        resentment: "Resentment",
-        threadDesire: "Conversation desire",
-      },
-    ],
-  ] as const) {
-    for (const [key, label] of Object.entries(labels)) {
-      const shape = (schema.shape as Record<string, z.ZodOptional<z.ZodTypeAny>>)[key];
-      const inner = shape.unwrap();
-      fields[label] = {
-        value: (relationship[group] as Record<string, string | number>)[key],
-        min: 0,
-        max: 100,
-        options: "options" in inner ? (inner.options as readonly string[]) : undefined,
-        patch: (value) => ({ [group]: { [key]: value } }),
-      };
-    }
-  }
-  fields["Creator updated at"] = {
-    value: relationship.creatorState.updatedAt,
-    text: true,
-    patch: (value) => ({ creatorState: { updatedAt: String(value) } }),
-  };
-  fields["Conversation updated at"] = {
-    value: relationship.threadState.updatedAt,
-    text: true,
-    patch: (value) => ({ threadState: { updatedAt: String(value) } }),
-  };
-  fields["Cool-off until"] = {
-    value: relationship.coolUntil ?? "",
-    text: true,
-    patch: (value) => ({ coolUntil: String(value) || null }),
-  };
-  fields.Mood = { value: relationship.mood, min: -100, max: 100, patch: (value) => ({ mood: Number(value) }) };
-  fields.Rapport = {
-    value: relationship.score,
-    min: 0,
-    max: 100,
-    step: 0.1,
-    patch: (value) => ({ score: Number(value) }),
-  };
-  fields.Tier = {
-    value: relationship.tier,
-    options: slpMessageDetailsSchema.shape.tier.unwrap().options,
-    patch: (value) => ({ tier: value as SlpMessageDetailsPatch["tier"] }),
-  };
-  fields.Strikes = { value: relationship.strikes, min: 0, max: 100, patch: (value) => ({ strikes: Number(value) }) };
-  fields.Spent = {
-    value: relationship.spentCoins,
-    min: 0,
-    max: Math.min(1000000000, Math.max(10000, relationship.spentCoins * 2)),
-    patch: (value) => ({ spentCoins: Number(value) }),
-  };
-  fields.Availability = {
-    value: relationship.availability.online ? "available" : "away",
-    options: ["available", "away"],
-    patch: (value) => ({
-      availability: { online: value === "available", ...(value === "available" ? { minutesUntilOnline: 0 } : {}) },
-    }),
-  };
-  fields["Back in"] = {
-    value: relationship.availability.minutesUntilOnline ?? 0,
-    min: 0,
-    max: 10080,
-    patch: (value) => ({ availability: { minutesUntilOnline: Number(value), online: Number(value) === 0 } }),
-  };
-  fields.Activity = {
-    value: relationship.availability.activity ?? "",
-    text: true,
-    patch: (value) => ({ availability: { activity: String(value) || null } }),
-  };
-  fields["Day vibe"] = {
-    value: relationship.dayVibe ?? "",
-    text: true,
-    patch: (value) => ({ dayVibe: String(value) || null }),
-  };
-  fields["Audience tone"] = {
-    value: relationship.audienceTone,
-    options: slpMessageDetailsSchema.shape.audienceTone.unwrap().options,
-    patch: (value) => ({ audienceTone: value as SlpMessageDetailsPatch["audienceTone"] }),
-  };
-  fields.Pictures = {
-    value: relationship.imageMode,
-    options: slpMessageDetailsSchema.shape.imageMode.unwrap().options,
-    patch: (value) => ({ imageMode: value as SlpMessageDetailsPatch["imageMode"] }),
-  };
-  fields["True right now"] = {
-    value: relationship.creatorState.modifiers.map((modifier) => modifier.kind).join(","),
-    multiple: true,
-    options: slpCreatorDetailsSchema.shape.modifiers.unwrap().element.shape.kind.options,
-    patch: (value) => ({
-      creatorState: {
-        modifiers: String(value)
-          .split(",")
-          .filter(Boolean)
-          .slice(0, 4)
-          .map((kind) => ({
-            kind: kind as NonNullable<NonNullable<SlpMessageDetailsPatch["creatorState"]>["modifiers"]>[number]["kind"],
-            until:
-              relationship.creatorState.modifiers.find((entry) => entry.kind === kind)?.until ??
-              new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString(),
-            source: relationship.creatorState.modifiers.find((entry) => entry.kind === kind)?.source ?? "Details",
-          })),
-      },
-    }),
-  };
-  for (const entry of relationship.contributions)
-    fields[`contribution:${entry.key}`] = {
-      value: entry.points,
-      min: -100,
-      max: 100,
-      step: 0.1,
-      patch: (value) => ({ contributionPoints: { [entry.key]: Number(value) } }),
-    };
+  const fields = slpMessageDetailFields(relationship);
   return (
     <DetailsContext.Provider
       value={enabled ? { fields, save: (patch) => mutation.mutateAsync(patch), pending: mutation.isPending } : null}
@@ -195,26 +44,31 @@ export function SlpMessageDetailsEditor({
   );
 }
 
-export function useSlpDetailEditing(fieldKey: string) {
-  return Boolean(useContext(DetailsContext)?.fields[fieldKey]);
-}
-
-export function SlpEditableDetail({
-  label,
-  fieldKey = label,
-  children,
-}: {
-  label: string;
-  fieldKey?: string;
-  children: ReactNode;
-}) {
+/** Whether the field with this id is being edited. The id, never the shown label, finds it. */
+export function useSlpDetailEditing(field: string | undefined) {
   const editor = useContext(DetailsContext);
-  const field = editor?.fields[fieldKey];
-  if (!editor || !field) return <>{children}</>;
-  return <DetailControl key={`${label}:${field.value}`} label={label} field={field} editor={editor} />;
+  return Boolean(field && editor?.fields[field]);
 }
 
-function DetailControl({ label, field, editor }: { label: string; field: Detail; editor: Editor }) {
+/** The field's control while editing, `children` otherwise. `field` is its id; `label` is what is shown and read out. */
+export function SlpEditableDetail({ field, label, children }: { field?: string; label: string; children: ReactNode }) {
+  const editor = useContext(DetailsContext);
+  const spec = field ? editor?.fields[field] : undefined;
+  if (!editor || !field || !spec) return <>{children}</>;
+  return <DetailControl key={`${field}:${spec.value}`} id={field} label={label} field={spec} editor={editor} />;
+}
+
+function DetailControl({
+  id,
+  label,
+  field,
+  editor,
+}: {
+  id: string;
+  label: string;
+  field: SlpDetailFieldSpec;
+  editor: Editor;
+}) {
   const [value, setValue] = useState(field.value);
   const submitted = useRef(field.value);
   const save = () => {
@@ -235,12 +89,12 @@ function DetailControl({ label, field, editor }: { label: string; field: Detail;
     return (
       <input
         type="text"
-        name={label}
+        name={id}
         autoComplete="off"
         style={{ fontSize: 16 }}
         aria-label={label}
         value={value}
-        maxLength={label === "Day vibe" ? 2000 : 500}
+        maxLength={field.maxLength ?? 500}
         disabled={editor.pending}
         onChange={(event) => setValue(event.target.value)}
         onBlur={save}
@@ -254,7 +108,7 @@ function DetailControl({ label, field, editor }: { label: string; field: Detail;
     return (
       <select
         aria-label={label}
-        name={label}
+        name={id}
         disabled={editor.pending}
         multiple={field.multiple}
         value={field.multiple ? String(value).split(",") : value}

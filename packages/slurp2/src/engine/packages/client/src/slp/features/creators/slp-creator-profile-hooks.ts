@@ -85,7 +85,10 @@ export function useBulkCreateCreatorStageProfiles() {
         progress = await api.get<Progress>(`/slurp2/slurp/accounts/bulk/${encodeURIComponent(input.executionId!)}`);
       }
       onProgress?.(progress.total, progress.total);
-      if (!progress.result) throw new Error(progress.error ?? "The sign-up stopped.");
+      if (!progress.result)
+        throw new Error(
+          progress.error ?? localizeUi("ui.slurp.pulse.task.signUpStopped", { defaultValue: "The sign-up stopped." }),
+        );
       return progress.result;
     },
     onSuccess: (result) => {

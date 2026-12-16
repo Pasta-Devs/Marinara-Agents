@@ -1,5 +1,5 @@
-import i18next from "i18next";
 import { slpErrorText } from "../../base/ui/slp-error-text";
+import { slpLocalization } from "../../base/ui/slp-localization";
 import type { SlpCreatorContentFormat } from "../../features/feed/slp-feed-contract";
 import type { SlurpContentDelivery, SlurpContentIntent } from "../../../../../shared/src/slp/slp-content-axes.js";
 import { AnimatePresence } from "framer-motion";
@@ -198,7 +198,7 @@ export function errorMessage(error: unknown, fallback: string): string {
   return slpErrorText(
     error,
     fallback,
-    i18next.t("ui.slurp.wallet.notEnoughCoins", { defaultValue: "Not enough coins." }),
+    slpLocalization.t("ui.slurp.wallet.notEnoughCoins", { defaultValue: "Not enough coins." }),
   );
 }
 

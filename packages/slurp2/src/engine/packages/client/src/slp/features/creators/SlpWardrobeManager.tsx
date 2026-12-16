@@ -186,7 +186,7 @@ export function SlpWardrobeManager({ creatorId, legacyWardrobe }: { creatorId: s
       fail(error);
       return;
     }
-    const { looks: drafts, errors } = parseSlpWardrobeJson(raw);
+    const { looks: drafts, errors } = parseSlpWardrobeJson(t, raw);
     if (errors.length > 0) toast.error(errors.slice(0, 3).join(" "));
     else if (drafts.length === 0)
       toast.info(t("ui.slurp.wardrobe.noneFound", { defaultValue: "No complete clothing looks were found." }));

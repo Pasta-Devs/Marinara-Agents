@@ -1,5 +1,9 @@
 # Slurp release notes
 
+## 0.4.44 — 2026-12-16
+
+- Changed: the rest of the interface text that was written in English inside the code now has locale keys, so it can be translated. That covers a conversation's overview panel (its sections, figure names, values, hints and status lines, while the edit fields keep saving under the same names), the field names in the Creator workshop's proposals, and the errors shown when a backup or restore fails, a wardrobe file does not load, a post image cannot be edited, a sign-up stops, a Ties action fails or an audience configuration has the wrong version. A few errors and the "Not enough coins" message used the Engine's translations instead of Slurp's and now use Slurp's. English text stays the same, except that "1 coin", "1 coin spent" and "1 strike" now read right for one. The start screen is unchanged.
+
 ## 0.4.43 — 2026-12-16
 
 - Changed: the Summary, Flowchart and Canvas views of a post's Deep details now take their text from locale keys, so they can be translated. That covers the story of how the post was made, the step and data source names, row labels, notes, the "where it came from" lines and the Canvas controls. English text stays the same, except that "1 message" and "1 character" now read right for one. The conversation overview and some error messages are still English only.

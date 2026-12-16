@@ -28,6 +28,8 @@ import {
   trySlurpDataDeletion,
   trySlurpWrite,
 } from "../packages/slurp2/src/engine/packages/server/src/slp/base/locking/slp-operation-lock.ts";
+import { slpProposalFieldName } from "../packages/slurp2/src/engine/packages/client/src/slp/features/creators/slp-improvement-text.ts";
+import { slurp2EnglishT as en } from "./slurp2-english-t";
 import { slurp2Source } from "./slurp2-source";
 
 // ── Purge estimate equals execution selection ────────────────────────────────
@@ -125,6 +127,17 @@ const plain = slurpImprovementDraftProposals(profile, draft, ["profile", "tags",
 assert.deepEqual(plain.map((row) => row.field).sort(), ["autoPosting", "bio", "stagePersonality", "tags"]);
 const rebranded = slurpImprovementDraftProposals(profile, draft, ["profile"], true);
 assert.deepEqual(rebranded.map((row) => row.field).sort(), ["bio", "displayName", "handle", "stagePersonality"]);
+
+// The workshop names every field the server proposes from a locale key, and in English as the humanized id it showed
+// before. An id it does not know (a newer server's) still shows humanized.
+const keyOnly = (key: string) => `⟦${key}⟧`;
+const humanized = (field: string) =>
+  field.replace(/([a-z])([A-Z])/g, "$1 $2").replace(/^./, (letter) => letter.toUpperCase());
+for (const { field } of slurpImprovementDraftProposals(profile, draft, ["profile", "tags", "publishing"], true)) {
+  assert.equal(slpProposalFieldName(keyOnly, field), `⟦ui.slurp.creatorWorkshop.field.${field}⟧`, field);
+  assert.equal(slpProposalFieldName(en, field), humanized(field), `${field} reads in English as before`);
+}
+assert.equal(slpProposalFieldName(keyOnly, "posingStyle"), "Posing Style");
 
 const fingerprint = slurpImprovementSnapshot(profile);
 const row = (id: string, field: string, after: unknown) => ({

@@ -11,6 +11,7 @@ import {
   useSlurpImprovementJobs,
 } from "../maintenance/slp-maintenance-contract";
 import type { SlurpImprovementProposal } from "../maintenance/slp-maintenance-contract";
+import { slpProposalFieldName } from "./slp-improvement-text";
 import type { SlurpSettings } from "../settings/slp-settings-contract";
 import { toast } from "sonner";
 import { Avatar } from "../../base/chrome/SlpChrome";
@@ -65,10 +66,6 @@ function proposalValue(value: unknown, notSet: string): string {
   if (Array.isArray(value)) return value.join(" · ");
   if (value === null || value === undefined || value === "") return notSet;
   return String(value);
-}
-
-function proposalLabel(proposal: SlurpImprovementProposal): string {
-  return proposal.field.replace(/([a-z])([A-Z])/g, "$1 $2").replace(/^./, (letter) => letter.toUpperCase());
 }
 
 export function SlurpCreatorImprover({
@@ -481,7 +478,7 @@ export function SlurpCreatorImprover({
                         <span className="min-w-0 flex-1 text-sm font-bold">
                           {creator?.displayName ??
                             t("ui.slurp.creatorWorkshop.removedCreator", { defaultValue: "Removed Creator" })}{" "}
-                          · {proposalLabel(proposal)}
+                          · {slpProposalFieldName(t, proposal.field)}
                         </span>
                         <span className="rounded-full bg-[var(--slurp-surface-raised)] px-2 py-1 text-[0.68rem] font-bold text-[var(--slurp-muted)]">
                           {PROPOSAL_STATUS[proposal.status] ? label(PROPOSAL_STATUS[proposal.status]) : proposal.status}
