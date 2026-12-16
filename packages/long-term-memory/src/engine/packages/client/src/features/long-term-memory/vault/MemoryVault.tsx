@@ -99,6 +99,7 @@ import {
 } from "../scope-targets";
 import type { AvailabilityChatTarget } from "../AvailabilityTabRail";
 import { SearchPicker, type PickerItem } from "../picker";
+import { Select } from "../../../components/ui/Select";
 import { SourceScopeCombobox } from "../SourceScopeCombobox";
 import type { ScopeTarget } from "../sources/source-shared";
 import type { ScopeTargetLocalCharacter } from "../scope-targets";
@@ -606,6 +607,7 @@ export default function MemoryVault({
     });
   const client = useQueryClient();
   const statusInputId = useId();
+  const linkRelationId = useId();
   const vaultRef = useRef<HTMLElement>(null);
   const focusAfterRender = (selector: string) =>
     requestAnimationFrame(() => vaultRef.current?.querySelector<HTMLElement>(selector)?.focus({ preventScroll: true }));
@@ -1421,10 +1423,6 @@ export default function MemoryVault({
         withoutLabel: localizeUi("ui.longTermMemory.memoryvault.noMemories"),
       }
     : undefined;
-  const statusScopeTargets: Target[] = statuses.map((status) => ({
-    id: status,
-    label: statusLabel(status),
-  }));
   const sortScopeTargets: Target[] = [
     {
       id: "title",
@@ -3307,37 +3305,33 @@ export default function MemoryVault({
                         <span className="block text-[var(--marinara-editor-muted)]">
                           {localizeUi("ui.longTermMemory.memoryvault.showMemories")}
                         </span>
-                        <select
+                        <Select
+                          label={localizeUi("ui.longTermMemory.memoryvault.showMemories")}
                           className={`${inputClass} min-w-0 max-w-full`}
                           value={statusFilter}
-                          onChange={(event) => setStatusFilter(event.target.value as LtmStatus | "all")}
-                        >
-                          <option value="all">{localizeUi("ui.longTermMemory.memoryvault.all")}</option>
-                          {statusScopeTargets.map((option) => (
-                            <option key={option.id} value={option.id}>
-                              {option.label}
-                            </option>
-                          ))}
-                        </select>
+                          onChange={setStatusFilter}
+                          options={[
+                            { value: "all", label: localizeUi("ui.longTermMemory.memoryvault.all") },
+                            ...statuses.map((status) => ({ value: status, label: statusLabel(status) })),
+                          ]}
+                        />
                       </label>
                       <label className="min-w-0 space-y-1 text-xs font-medium">
                         <span className="block text-[var(--marinara-editor-muted)]">
                           {localizeUi("ui.longTermMemory.memoryvault.sortBy")}
                         </span>
-                        <select
+                        <Select
+                          label={localizeUi("ui.longTermMemory.memoryvault.sortBy")}
                           className={`${inputClass} min-w-0 max-w-full`}
                           value={sort}
-                          onChange={(event) => setSort(event.target.value as "updated" | "title" | "created")}
-                        >
-                          <option value="updated">{localizeUi("ui.longTermMemory.memoryvault.recentlyUpdated")}</option>
-                          {sortScopeTargets
-                            .filter((option) => option.id !== "updated")
-                            .map((option) => (
-                              <option key={option.id} value={option.id}>
-                                {option.label}
-                              </option>
-                            ))}
-                        </select>
+                          onChange={(next) => setSort(next as "updated" | "title" | "created")}
+                          options={[
+                            { value: "updated", label: localizeUi("ui.longTermMemory.memoryvault.recentlyUpdated") },
+                            ...sortScopeTargets
+                              .filter((option) => option.id !== "updated")
+                              .map((option) => ({ value: option.id, label: option.label })),
+                          ]}
+                        />
                       </label>
                     </div>
                     <div data-ltm-memory-scope-secondary className="grid min-w-0 max-w-full gap-1">
@@ -3747,17 +3741,13 @@ export default function MemoryVault({
                         {isNew ? (
                           <label className="mt-1 block text-xs font-medium text-[var(--muted-foreground)]">
                             <span>{localizeUi("ui.longTermMemory.memoryvault.memoryType")}</span>
-                            <select
+                            <Select
+                              label={localizeUi("ui.longTermMemory.memoryvault.memoryType")}
                               className={`${inputClass} mt-1`}
                               value={draft.type}
-                              onChange={(event) => changeNewMemoryType(event.target.value as LtmNoteType)}
-                            >
-                              {noteTypes.map((type) => (
-                                <option key={type} value={type}>
-                                  {noteTypeLabel(type)}
-                                </option>
-                              ))}
-                            </select>
+                              onChange={changeNewMemoryType}
+                              options={noteTypes.map((type) => ({ value: type, label: noteTypeLabel(type) }))}
+                            />
                           </label>
                         ) : (
                           <p className="mt-1 text-xs text-[var(--muted-foreground)]">
@@ -3921,18 +3911,14 @@ export default function MemoryVault({
                                 compact
                               />
                             </div>
-                            <select
+                            <Select
                               id={statusInputId}
+                              label={localizeUi("ui.longTermMemory.memoryvault.status")}
                               className={`${inputClass} relative`}
                               value={draft.status}
-                              onChange={(event) => update("status", event.target.value as LtmStatus)}
-                            >
-                              {statuses.map((status) => (
-                                <option key={status} value={status}>
-                                  {statusLabel(status)}
-                                </option>
-                              ))}
-                            </select>
+                              onChange={(status) => update("status", status)}
+                              options={statuses.map((status) => ({ value: status, label: statusLabel(status) }))}
+                            />
                           </div>
                         </div>
                         {draft.type === "character" || draft.type === "relationship" ? (
@@ -4357,25 +4343,21 @@ export default function MemoryVault({
                                         clearLabel={localizeUi("ui.longTermMemory.memoryvault.clearTargetSearch")}
                                         onSelect={(item) => {
                                           flushSync(() => setLinkTarget(item.id));
-                                          document
-                                            .querySelector<HTMLSelectElement>("[data-ltm-link-relation]")
-                                            ?.focus();
+                                          document.getElementById(linkRelationId)?.focus();
                                         }}
                                       />
                                     )}
-                                    <select
+                                    <Select
+                                      id={linkRelationId}
+                                      label={localizeUi("ui.longTermMemory.memorysettings.relationship")}
                                       className={inputClass}
                                       value={linkRelation}
-                                      aria-label={localizeUi("ui.longTermMemory.memorysettings.relationship")}
-                                      data-ltm-link-relation
-                                      onChange={(event) => setLinkRelation(event.target.value as LtmLink["relation"])}
-                                    >
-                                      {recommendedRelations[draft.type].map((relation) => (
-                                        <option key={relation} value={relation}>
-                                          {relationLabel(relation)}
-                                        </option>
-                                      ))}
-                                    </select>
+                                      onChange={setLinkRelation}
+                                      options={recommendedRelations[draft.type].map((relation) => ({
+                                        value: relation,
+                                        label: relationLabel(relation),
+                                      }))}
+                                    />
                                     <details className="group">
                                       <summary
                                         data-ltm-tab-focus
@@ -4388,24 +4370,19 @@ export default function MemoryVault({
                                         />
                                         {localizeUi("ui.longTermMemory.memoryvault.moreLinkTypes")}
                                       </summary>
-                                      <select
+                                      <Select
+                                        label={localizeUi("ui.longTermMemory.memoryvault.moreLinkTypes")}
                                         className={`${inputClass} mt-2`}
                                         value={linkRelation}
-                                        onChange={(event) => setLinkRelation(event.target.value as LtmLink["relation"])}
-                                        aria-label={localizeUi("ui.longTermMemory.memoryvault.moreLinkTypes")}
-                                      >
-                                        {relations
+                                        onChange={setLinkRelation}
+                                        options={relations
                                           .filter(
                                             (relation) =>
                                               relation !== "extracted_from" &&
                                               !recommendedRelations[draft.type].includes(relation),
                                           )
-                                          .map((relation) => (
-                                            <option key={relation} value={relation}>
-                                              {relationLabel(relation)}
-                                            </option>
-                                          ))}
-                                      </select>
+                                          .map((relation) => ({ value: relation, label: relationLabel(relation) }))}
+                                      />
                                     </details>
                                     <Button onClick={addLink} disabled={!linkTarget}>
                                       <Link2 aria-hidden="true" size="1rem" className="shrink-0" />

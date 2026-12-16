@@ -185,6 +185,7 @@ Use borders to define interactive or nested regions without boxing every text bl
 - **Focus:** A visible `2px` focus ring using `var(--ring)` or the editor focus-ring variable.
 - **Numeric fields:** Commit on blur or Enter, clamp to the declared range, and restore invalid or empty text rather than leaving an ambiguous value.
 - **Textareas:** Preserve the same field treatment; use enough height for evidence and prompts, with a maximum readable line length where copy is explanatory.
+- **Dropdowns:** The host's `Select` (`components/ui/Select`), with the field class as its `className` and the visible label's text as its `label`. An Engine before Capability API 1.831 gets a native `select` from it. A dropdown stays a native `select` when it must stay focusable while locked (`aria-disabled`), saves when it loses focus, or turns off an option without a reason to show, because the host's `Select` does none of these.
 
 ### Cards / Containers
 - **Panel:** `mari-editor-panel`; use for list shells, workbenches, dialogs, review drafts, and grouped settings.

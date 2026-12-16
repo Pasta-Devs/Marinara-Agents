@@ -1,5 +1,9 @@
 # Long-Term Memory changelog
 
+## 1.6.32 — 2026-12-16
+
+- Most dropdowns in Long-Term Memory are now Marinara Engine's own: in Memory Settings, in the Vault's Filters, memory editor and Edit selected, in Review's link target choice, and in Manage source in Sources. They open the Engine's list, or a sheet on a phone, with a search box for long lists. What each one sets is unchanged.
+
 ## 1.6.31 — 2026-12-16
 
 - Nothing changes for users. Long-Term Memory drops code nothing used and two dates from its comments, and reads stored settings with the shared helper kit instead of its own copy.
