@@ -1,5 +1,15 @@
 # Long-Term Memory changelog
 
+## Unreleased
+
+- A memory from another branch now names that branch once on its Vault row.
+- Linked memories in the Vault editor show their titles when the linked memory is saved somewhere else.
+- The arrows in the Vault editor's side panel now show whether each section is open.
+- Review cards show a risk label only for medium- and high-risk suggestions.
+- Review cards no longer show internal source tags as the quoted evidence.
+- Review cards say what a suggestion does once instead of twice.
+- You can now edit a suggestion's keywords and links on the Review page before adding it.
+
 ## 1.8.0 — 2026-12-17
 
 - Your memories move to Long-Term Memory's own folder in Marinara's data folder, data/package-data/long-term-memory/long-term-memory. The first start after the update copies everything there from data/long-term-memory, checks every copy, and leaves the old folder as it was. Long-Term Memory no longer reads or writes the old folder, so you can delete it yourself once your memories are all there.
