@@ -11584,8 +11584,9 @@ async function main() {
       assert.equal(await firstMutation.locator("[data-ltm-review-quote]").count(), 0);
       assert.match(await firstMutation.locator("[data-ltm-review-evidence-summary]").innerText(), /^From /u);
       assert.match(await firstMutation.locator("[data-ltm-review-meta]").innerText(), / from /u);
-      // Every card names what adding it does with one action chip, and Discard is a labelled button.
-      assert.equal(await firstMutation.locator("[data-ltm-review-operation]").count(), 1);
+      // A create-memory card says what adding it does once, with the effect chip; Discard is a labelled button.
+      assert.equal(await firstMutation.locator("[data-ltm-review-disposition]").count(), 1);
+      assert.equal(await firstMutation.locator("[data-ltm-review-operation]").count(), 0);
       // soup/review-manual-fix: a plain low-risk card has no known reason, so it shows none.
       assert.equal(await firstMutation.locator("[data-ltm-review-risk-reason]").count(), 0);
       // A low-risk card shows no risk chip and no confidence.
@@ -11741,14 +11742,11 @@ async function main() {
       assert.match(reviewText, /Second mobile review memory/u);
       assert.match(reviewText, /Second mobile review memory text\./u);
       assert.match(reviewText, /World/u);
-      assert.match(reviewText, /Update section/u);
       assert.match(reviewText, /Major/u);
-      // Each card carries one action chip; the update card quotes the line it came from.
+      // An update card shows its effect chip and no operation chip; it quotes the line it came from.
       const secondReviewMutation = page.locator(`[data-ltm-review-mutation="${reviewMutationIds.second}"]`);
-      assert.equal(
-        await secondReviewMutation.locator("[data-ltm-review-operation]").getAttribute("data-ltm-review-operation"),
-        "update_section",
-      );
+      assert.equal(await secondReviewMutation.locator("[data-ltm-review-disposition]").count(), 1);
+      assert.equal(await secondReviewMutation.locator("[data-ltm-review-operation]").count(), 0);
       assert.equal(
         await secondReviewMutation.locator("[data-ltm-review-evidence-summary][data-ltm-review-quote]").innerText(),
         "\u201cRika: I have kept the lighthouse key.\u201d",
@@ -12568,6 +12566,11 @@ async function main() {
       const linkCardText = await linkCard.innerText();
       assert.match(linkCardText, /Caused by "Second mobile review memory"/u, linkCardText);
       assert.doesNotMatch(linkCardText, /caused_by|world_second_mobile/u, linkCardText);
+      // An add-link card keeps its operation chip: the effect chip says only that it merges.
+      assert.equal(
+        await linkCard.locator("[data-ltm-review-operation]").getAttribute("data-ltm-review-operation"),
+        "add_link",
+      );
       reviewSources.splice(reviewSources.length - 1, 1);
       linkCardSourceNote = false;
       await showWorkspacePane("navigator");

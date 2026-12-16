@@ -2049,14 +2049,19 @@ export default function ReviewQueue({
                 className={`absolute right-2 top-3 shrink-0 transition-transform ${expanded ? "rotate-90" : ""}`}
               />
             </button>
-            <ul
-              aria-label={localizeUi("ui.longTermMemory.reviewqueue.changeActionsLabel")}
-              className="m-0 mt-2 flex list-none flex-wrap gap-1 px-2 text-xs"
-            >
-              <li>
-                <Chip data-ltm-review-operation={mutation.kind}>{mutationLabel}</Chip>
-              </li>
-            </ul>
+            {/* The effect chip above already says what create, append and update do; the operation chip stays for the rest. */}
+            {mutation.kind === "create_note" ||
+            mutation.kind === "append_section" ||
+            mutation.kind === "update_section" ? null : (
+              <ul
+                aria-label={localizeUi("ui.longTermMemory.reviewqueue.changeActionsLabel")}
+                className="m-0 mt-2 flex list-none flex-wrap gap-1 px-2 text-xs"
+              >
+                <li>
+                  <Chip data-ltm-review-operation={mutation.kind}>{mutationLabel}</Chip>
+                </li>
+              </ul>
+            )}
             <div className="mt-1 px-2">
               <Button
                 data-ltm-review-disclosure={row.mutation.id}
