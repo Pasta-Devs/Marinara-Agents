@@ -1,4 +1,4 @@
-import { createHash, randomUUID } from "node:crypto";
+import { createHash } from "node:crypto";
 import {
   DEFAULT_LTM_GLOBAL_SETTINGS,
   type LtmMode,
@@ -164,7 +164,7 @@ export async function prepareGenerationLongTermMemory(input: {
   signal?: AbortSignal;
   debugMode?: boolean;
 }) {
-  const attemptId = randomUUID();
+  const attemptId = globalThis.crypto.randomUUID();
   // Capture the invocation order at entry so overlapping recalls are ordered by when
   // they started, not when a slower one happened to finish.
   const startedAt = nextRecallAttemptTimestamp(input.chatId);

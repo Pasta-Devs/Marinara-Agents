@@ -1,4 +1,4 @@
-import { createHash, randomUUID } from "node:crypto";
+import { createHash } from "node:crypto";
 import { resolve } from "node:path";
 import { isDeepStrictEqual } from "node:util";
 import {
@@ -2214,7 +2214,7 @@ export async function importPackageInterop(
     destinationScope =
       request.destinationScope ??
       (legacyScopeRequest ? legacyDestinationScope : chat ? resolveChatLtmWriteScope(chat) : undefined),
-    operationId = randomUUID(),
+    operationId = globalThis.crypto.randomUUID(),
     selected = new Set(request.sourceIds),
     storage = new LongTermMemoryStorage(root),
     matchExisting = await existingMatcher(storage),

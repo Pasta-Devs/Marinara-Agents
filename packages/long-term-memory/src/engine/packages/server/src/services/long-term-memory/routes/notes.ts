@@ -1,4 +1,3 @@
-import { randomUUID } from "node:crypto";
 import { z } from "zod";
 import {
   ltmBulkNoteRequestSchema,
@@ -689,7 +688,7 @@ export function registerNotesRoutes(app: FastifyInstance, runtime: LtmRouteRunti
           : undefined);
       const chat = chatId ? await getPackagePersistence().getChat(chatId) : null;
       if (explicitChatId && !chat) return reply.status(404).send({ error: "Chat not found" });
-      const operationId = randomUUID();
+      const operationId = globalThis.crypto.randomUUID();
       const controller = new AbortController();
       const abort = () => controller.abort();
       const close = () => {

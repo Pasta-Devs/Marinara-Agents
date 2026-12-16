@@ -1,4 +1,4 @@
-import { createHash, randomUUID } from "node:crypto";
+import { createHash } from "node:crypto";
 import { z } from "zod";
 
 import {
@@ -203,7 +203,7 @@ export function createLtmIntakeService(storage: LongTermMemoryStorage, root = st
         .sort((left, right) => left.createdAt.localeCompare(right.createdAt));
       const target = targetFor(characterNotes, characterId);
       const base = {
-        id: randomUUID(),
+        id: globalThis.crypto.randomUUID(),
         // A standing fact, not an event: only "change" claims need a timeline event from the same source.
         claimKind: "static" as const,
         risk: "low" as const,

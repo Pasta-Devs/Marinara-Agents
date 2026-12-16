@@ -1,4 +1,3 @@
-import { randomUUID } from "node:crypto";
 import { readFile, rm, stat, unlink } from "node:fs/promises";
 import { basename, dirname, join, resolve } from "node:path";
 import { z } from "zod";
@@ -29,7 +28,13 @@ export const ltmBackupRestoreWorkspacePath = (root: string, label: string, id: s
 export const ltmBackupRestoreJournalPath = (root: string) => join(dirname(root), `.${basename(root)}-restore.json`);
 export type LtmBackupRestoreJournal = z.infer<typeof schema>;
 export function createLtmBackupRestoreJournal(hadPreviousRoot: boolean): LtmBackupRestoreJournal {
-  return schema.parse({ version: 1, id: randomUUID(), createdAt: nowIso(), phase: "staged", hadPreviousRoot });
+  return schema.parse({
+    version: 1,
+    id: globalThis.crypto.randomUUID(),
+    createdAt: nowIso(),
+    phase: "staged",
+    hadPreviousRoot,
+  });
 }
 export async function writeLtmBackupRestoreJournal(root: string, journal: LtmBackupRestoreJournal) {
   const parsed = schema.parse(journal);

@@ -1,4 +1,3 @@
-import { randomUUID } from "node:crypto";
 import { logger } from "../package-runtime.js";
 import { createReadStream } from "node:fs";
 import { open, readdir, readFile, rm, stat, unlink } from "node:fs/promises";
@@ -28,7 +27,7 @@ const ACCEPTED_RECEIPT_RETENTION_MS = 24 * 60 * 60 * 1000;
 const EXPIRING_DRAFT_STATUSES = new Set(["accepted", "auto_applied", "superseded", "invalidated"]);
 
 async function pruneEventLog(path: string, cutoff: number) {
-  const tmp = `${path}.tmp-${process.pid}-${Date.now()}-${randomUUID()}`;
+  const tmp = `${path}.tmp-${process.pid}-${Date.now()}-${globalThis.crypto.randomUUID()}`;
   let output;
   let removed = 0;
   try {

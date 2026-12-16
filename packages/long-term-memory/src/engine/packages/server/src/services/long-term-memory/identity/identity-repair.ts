@@ -1,4 +1,3 @@
-import { randomUUID } from "node:crypto";
 import { cp, mkdir, rename, rm } from "node:fs/promises";
 import { basename, dirname, join } from "node:path";
 import {
@@ -237,7 +236,7 @@ export function getLtmIdentityRepairBackupsRoot(root = getLongTermMemoryRoot()) 
 }
 export async function createLtmIdentityRepairBackup(root = getLongTermMemoryRoot()): Promise<LtmIdentityRepairBackup> {
   return withLtmVaultLock(root, async () => {
-    const id = randomUUID(),
+    const id = globalThis.crypto.randomUUID(),
       createdAt = nowIso(),
       directory = join(getLtmIdentityRepairBackupsRoot(root), id),
       snapshotRoot = join(directory, basename(root));
@@ -261,7 +260,7 @@ export async function createLtmIdentityRepairBackup(root = getLongTermMemoryRoot
 export async function restoreLtmIdentityRepairBackup(root: string, backup: LtmIdentityRepairBackup) {
   return withLtmVaultLock(root, async () => {
     const parent = dirname(root),
-      id = randomUUID(),
+      id = globalThis.crypto.randomUUID(),
       staging = join(parent, `.${basename(root)}-identity-restore-${id}`),
       failed = join(parent, `.${basename(root)}-identity-failed-${id}`);
     await rm(staging, { recursive: true, force: true });
