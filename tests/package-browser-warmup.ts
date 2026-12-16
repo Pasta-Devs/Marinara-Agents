@@ -12,7 +12,8 @@ export default async function globalSetup(config: FullConfig) {
   if (!engineRoot) throw new Error("MARINARA_ENGINE_ROOT is required");
   const appVersion = (JSON.parse(readFileSync(resolve(engineRoot, "package.json"), "utf8")) as { version: string })
     .version;
-  const browser = await chromium.launch();
+  // Silent like the test projects in playwright.package.config.ts.
+  const browser = await chromium.launch({ args: ["--disable-audio-output", "--mute-audio"] });
   try {
     for (const project of config.projects) {
       const context = await browser.newContext({
