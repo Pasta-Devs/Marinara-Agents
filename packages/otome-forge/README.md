@@ -202,10 +202,10 @@ Your **Image style** goes first in every picture's prompt, and your Engine image
 
 **Image prompt style** (in **Settings → Images** and in setup's **Connections** step) lists your Engine image style profiles, plus two of Otome Hearth's own for Pony-family SDXL models, right after the Engine's **Danbooru / Illustrious**:
 
-- **Pony** starts the prompt with `score_9, score_8_up, score_7_up, masterpiece, best quality, absurdres`. Its negative prompt holds `score_5` to `score_1` and the usual quality tags, such as `worst quality`, `lowres` and `bad composition`.
-- **Pony (AutismMix)** starts with the same score tags. Its negative prompt holds only `text, watermark, logo, signature`, because AutismMix's author says generic quality negatives make its pictures worse.
+- **Pony** starts the prompt with `score_9, score_8_up, score_7_up, masterpiece, best quality, absurdres`. It adds `score_5` to `score_1` and the usual quality tags, such as `worst quality`, `lowres` and `bad composition`, to the negative prompt.
+- **Pony (AutismMix)** starts with the same score tags. Its own negatives are only `text, watermark, logo, signature`, because AutismMix's author says generic quality negatives make its pictures worse.
 
-With either one, the score tags open every picture's prompt, ahead of your **Image style**, because Pony models read them best at the very front.
+Otome Hearth still adds the negatives it uses for framing and ratings with either style. The score tags open every picture's prompt, ahead of your **Image style**, because Pony models read them best at the very front. A NovelAI connection keeps NovelAI's own tag order instead, described below.
 
 With a NovelAI connection, Otome Hearth writes every picture it paints in NovelAI's style, whatever your style profile says:
 
