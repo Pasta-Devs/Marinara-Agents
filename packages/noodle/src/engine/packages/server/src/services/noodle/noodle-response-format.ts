@@ -1,27 +1,15 @@
 import { isOpenAIGpt56Model } from "@marinara-engine/shared";
+import {
+  POST_HARD_MAX_LENGTH as NOODLE_POST_HARD_MAX_LENGTH,
+  REPLY_HARD_MAX_LENGTH as NOODLE_REPLY_HARD_MAX_LENGTH,
+  nullableInteger,
+  nullableString,
+  pollSchema,
+  profilesSchema,
+} from "@social-kit/response-format";
 
-export const NOODLE_POST_HARD_MAX_LENGTH = 4000;
-export const NOODLE_REPLY_HARD_MAX_LENGTH = 2000;
-
-export const NOODLE_JSON_OUTPUT_HEADING = "# JSON Output Format";
-
-const nullableString = { type: ["string", "null"] } as const;
-const nullableInteger = { type: ["integer", "null"] } as const;
-
-const pollSchema = {
-  anyOf: [
-    { type: "null" },
-    {
-      type: "object",
-      properties: {
-        question: { type: "string" },
-        options: { type: "array", items: { type: "string" } },
-      },
-      required: ["question", "options"],
-      additionalProperties: false,
-    },
-  ],
-} as const;
+export { JSON_OUTPUT_HEADING as NOODLE_JSON_OUTPUT_HEADING } from "@social-kit/response-format";
+export { NOODLE_POST_HARD_MAX_LENGTH, NOODLE_REPLY_HARD_MAX_LENGTH };
 
 const timelineSchema = {
   type: "object",
@@ -81,29 +69,6 @@ const timelineSchema = {
     },
   },
   required: ["posts", "interactions", "follows"],
-  additionalProperties: false,
-} as const;
-
-const profilesSchema = {
-  type: "object",
-  properties: {
-    profiles: {
-      type: "array",
-      items: {
-        type: "object",
-        properties: {
-          entityId: { type: "string" },
-          name: { type: "string" },
-          handle: { type: "string" },
-          bio: { type: "string" },
-          location: { type: "string" },
-        },
-        required: ["entityId", "name", "handle", "bio", "location"],
-        additionalProperties: false,
-      },
-    },
-  },
-  required: ["profiles"],
   additionalProperties: false,
 } as const;
 

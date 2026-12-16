@@ -14,6 +14,7 @@ import {
   compileNoodleImagePrompts,
   removeCopiedPromptGuidance,
 } from "../packages/noodle/src/engine/packages/server/src/services/noodle/noodle-image-prompt.js";
+import { MAX_INSTRUCTIONS_LENGTH, MAX_REWRITTEN_PROMPT_LENGTH } from "@social-kit/image-prompt";
 
 // Pasta-Devs/Marinara-Agents#1278 (reported in Pasta-Devs/Marinara-Engine#7318): text written for the
 // model that writes image prompts must not reach the image model word for word. That covers the
@@ -292,7 +293,7 @@ const rewritePath = new URL(
   import.meta.url,
 );
 const rewriteSource = readFileSync(rewritePath, "utf8");
-const rewriteStart = rewriteSource.indexOf("const MAX_REWRITTEN_PROMPT_LENGTH");
+const rewriteStart = rewriteSource.indexOf("function parseReplyRecord");
 assert.ok(rewriteStart > 0, "rewriteNoodleImagePrompt moved; update this regression");
 const rewriteFunctions = stripTypeScriptTypes(rewriteSource.slice(rewriteStart).replace(/^export /gmu, ""));
 
@@ -335,6 +336,8 @@ async function runRewrite(options: { agentsDefault: boolean; answer: string; noo
       };
     },
     removeCopiedPromptGuidance,
+    MAX_INSTRUCTIONS_LENGTH,
+    MAX_REWRITTEN_PROMPT_LENGTH,
     logger: { warn: () => undefined },
     result: undefined as unknown,
   };

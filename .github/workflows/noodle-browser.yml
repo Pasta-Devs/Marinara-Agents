@@ -30,6 +30,7 @@ on:
       - "scripts/run-package-browser-tests.mjs"
       - "scripts/start-package-browser-servers.mjs"
       - "sources/engine/**"
+      - "sources/social-kit/**"
       - "tests/package-browser-warmup.ts"
       - "tests/package-noodle.e2e.ts"
       - "tests/package-noodle-picker-scope.e2e.ts"

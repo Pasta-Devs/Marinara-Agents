@@ -8,18 +8,16 @@ import {
   markNoodleRefreshAttempt,
   markNoodleRefreshFailure,
   markNoodleRefreshSuccess,
-  nextNoodleRefreshTime,
   type PersistedNoodleRefreshSchedule,
 } from "./noodle-refresh-schedule.js";
-
-const NOODLE_SCHEDULER_INITIAL_DELAY_MS = 20_000;
-const NOODLE_SCHEDULER_MAX_POLL_MS = 60_000;
-// Nothing is scheduled while automatic refresh is off, so the poll only needs to notice that the
-// setting changed. A minute-by-minute wake for that costs battery on phone installs for nothing.
-const NOODLE_SCHEDULER_DISABLED_POLL_MS = 15 * 60_000;
-const NOODLE_SCHEDULER_CONFIGURATION_RETRY_MS = 15 * 60_000;
-const NOODLE_SCHEDULER_BUSY_RETRY_MS = 60_000;
-const NOODLE_SCHEDULER_CONFIGURATION_STATUS_CODES = new Set([400, 401, 403, 404, 405, 410, 422]);
+import {
+  SCHEDULER_BUSY_RETRY_MS as NOODLE_SCHEDULER_BUSY_RETRY_MS,
+  SCHEDULER_CONFIGURATION_RETRY_MS as NOODLE_SCHEDULER_CONFIGURATION_RETRY_MS,
+  SCHEDULER_CONFIGURATION_STATUS_CODES as NOODLE_SCHEDULER_CONFIGURATION_STATUS_CODES,
+  SCHEDULER_INITIAL_DELAY_MS as NOODLE_SCHEDULER_INITIAL_DELAY_MS,
+  SCHEDULER_MAX_POLL_MS as NOODLE_SCHEDULER_MAX_POLL_MS,
+  nextSchedulerPollDelayMs as nextNoodleSchedulerPollDelayMs,
+} from "@social-kit/refresh-schedule";
 
 function responseError(payload: string): string {
   try {
@@ -37,18 +35,6 @@ export function noodleRefreshRetryDelayMs(statusCode: number, failureAttempts: n
     return NOODLE_SCHEDULER_CONFIGURATION_RETRY_MS;
   }
   return exponentialNoodleRefreshRetryDelayMs(failureAttempts);
-}
-
-export function nextNoodleSchedulerPollDelayMs(schedule: PersistedNoodleRefreshSchedule, at: Date): number {
-  if (schedule.refreshesPerDay === 0) return NOODLE_SCHEDULER_DISABLED_POLL_MS;
-  const now = at.getTime();
-  const retryAt = schedule.nextAttemptAt ? Date.parse(schedule.nextAttemptAt) : Number.NaN;
-  if (Number.isFinite(retryAt) && retryAt > now) {
-    return Math.max(1_000, Math.min(NOODLE_SCHEDULER_MAX_POLL_MS, retryAt - now));
-  }
-  const nextRefreshAt = nextNoodleRefreshTime(schedule);
-  if (!nextRefreshAt) return NOODLE_SCHEDULER_MAX_POLL_MS;
-  return Math.max(1_000, Math.min(NOODLE_SCHEDULER_MAX_POLL_MS, Date.parse(nextRefreshAt) - now));
 }
 
 export function startNoodleRefreshScheduler(

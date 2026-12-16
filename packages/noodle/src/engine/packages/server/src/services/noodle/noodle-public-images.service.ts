@@ -41,6 +41,7 @@ import {
   getErrorMessage,
   parseNestedRecord,
 } from "./noodle-public-support.js";
+import { REVIEWED_IMAGE_CLAIM_RENEW_MS, imageClaimLeaseUntil } from "@social-kit/image-generation";
 
 type ImageConnection = NonNullable<Awaited<ReturnType<ReturnType<typeof createConnectionsStorage>["getWithKey"]>>>;
 
@@ -75,12 +76,6 @@ const PROFESSOR_MARI_REFERENCE_ASSETS = [
   "sprites/mari/Mari_profile.png",
   "sprites/mari/chibi-professor-mari.png",
 ] as const;
-const REVIEWED_IMAGE_CLAIM_LEASE_MS = 2 * 60 * 1000;
-const REVIEWED_IMAGE_CLAIM_RENEW_MS = 30 * 1000;
-
-function imageClaimLeaseUntil() {
-  return new Date(Date.now() + REVIEWED_IMAGE_CLAIM_LEASE_MS).toISOString();
-}
 
 function readProfessorMariReferenceImages(): string[] {
   return PROFESSOR_MARI_REFERENCE_ASSETS.flatMap((relativePath) => {

@@ -16,9 +16,7 @@ import { slurpVisualBriefPolicyText, slurpVisualBriefText } from "./slp-visual-b
 import { resolveSlurpTextConnection } from "../identity/slp-connection.js";
 import { requireModelAnswer } from "../model/slp-model-answer.js";
 import { claimSlurpModelBudget, type SlurpModelBudget } from "../model/slp-model-worker.js";
-
-const MAX_REWRITTEN_PROMPT_LENGTH = 12_000;
-const MAX_INSTRUCTIONS_LENGTH = 5_000;
+import { MAX_INSTRUCTIONS_LENGTH, MAX_REWRITTEN_PROMPT_LENGTH } from "@social-kit/image-prompt";
 
 /** The model's answer as a prompt, or why it is not one (for the fallback warning). */
 function readRewrittenPrompt(value: unknown): { prompt: string } | { failure: string } {

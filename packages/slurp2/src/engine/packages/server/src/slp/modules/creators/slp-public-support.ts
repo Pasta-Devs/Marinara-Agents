@@ -9,19 +9,9 @@ import { parseSlpAvatarCrop } from "../records/slp-storage-model.js";
 import { normalizeSlpHandle } from "../../base/identity/slp-handle.js";
 
 import { slurpWorldNowMs } from "../../../../../shared/src/slp/slp-world-clock.js";
-// Not the helper kit's parseRecord: it unwraps a JSON string that holds JSON text again, which the kit reads as {}.
-export function parseNestedRecord(value: unknown): Record<string, unknown> {
-  if (!value) return {};
-  if (typeof value === "string") {
-    try {
-      return parseNestedRecord(JSON.parse(value));
-    } catch {
-      return {};
-    }
-  }
-  return typeof value === "object" && !Array.isArray(value) ? (value as Record<string, unknown>) : {};
-}
+import { parseNestedRecord } from "@social-kit/public-support";
 
+export { characterNameFromRow, getErrorMessage, parseNestedRecord } from "@social-kit/public-support";
 export {
   characterContextFromRow,
   escapePromptAttribute,
@@ -45,15 +35,6 @@ export function sinceHoursIso(hours: number) {
 
 export function characterAvatarCrop(row: { data: unknown }) {
   return parseSlpAvatarCrop(parseNestedRecord(parseNestedRecord(row.data).extensions).avatarCrop);
-}
-
-export function characterNameFromRow(row: { data: unknown } | null | undefined) {
-  const data = parseNestedRecord(row?.data);
-  return typeof data.name === "string" && data.name.trim() ? data.name.trim() : "Character";
-}
-
-export function getErrorMessage(error: unknown): string {
-  return error instanceof Error ? error.message : String(error);
 }
 
 export function mentionedCharacterAccounts(accounts: SlpAccount[], content: string): SlpAccount[] {

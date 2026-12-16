@@ -291,6 +291,8 @@ const otomeForgeServedAssetPaths = ["rose", "sky", "lemon", "mint"].flatMap((col
 const forgeKitRoot = join(repoRoot, "sources/forge-kit");
 // The helper kit: typed, Node-free readers any package may import as `@helper-kit/<module>`, aliased the same way.
 const helperKitRoot = join(repoRoot, "sources/helper-kit");
+// The social kit: typed, Node-free server code Noodle and Slurp both carry, imported as `@social-kit/<module>`.
+const socialKitRoot = join(repoRoot, "sources/social-kit");
 // Package clients use the Engine's stores, services and components through `__MARINARA_HOST__` (capability API 1.341):
 // every feature build stacks these adapters over the vendored modules, so no client bundles a copy that keeps its own
 // state (#1478: the UI store copy reset Engine settings; #1487). scripts/client-host-gates.mjs holds each bundle to it.
@@ -460,7 +462,7 @@ async function removeOwnedSourceSnapshots(excludedPaths) {
 const features = [
   {
     id: "noodle",
-    version: "1.5.22",
+    version: "1.5.23",
     minEngineVersion: HOST_COMPONENTS_BUILT_AGAINST.engineVersion,
     capabilityApi: HOST_COMPONENTS_CAPABILITY_API,
     builtAgainst: HOST_COMPONENTS_BUILT_AGAINST,
@@ -540,7 +542,7 @@ const features = [
   },
   {
     id: "slurp2",
-    version: "0.4.37",
+    version: "0.4.38",
     minEngineVersion: "2.5.3",
     maxEngineExclusive: MAX_ENGINE_EXCLUSIVE,
     name: "Slurp",
@@ -1224,7 +1226,12 @@ export async function selfCheck() {
       target: "node22",
       minify: true,
       external: HOST_SERVER_EXTERNALS,
-      alias: { "@marinara-engine/shared": sharedBundleEntry, "@forge-kit": forgeKitRoot, "@helper-kit": helperKitRoot },
+      alias: {
+        "@marinara-engine/shared": sharedBundleEntry,
+        "@forge-kit": forgeKitRoot,
+        "@helper-kit": helperKitRoot,
+        "@social-kit": socialKitRoot,
+      },
       nodePaths: engineNodePath.split(delimiter),
       metafile: true,
       outfile: output,
@@ -1312,7 +1319,12 @@ async function bundleClientEntry(feature, entry, output, metafilePath, buildRoot
       "import.meta.env.PROD": "true",
       "import.meta.env.MODE": '"production"',
     },
-    alias: { "@marinara-engine/shared": sharedBundleEntry, "@forge-kit": forgeKitRoot, "@helper-kit": helperKitRoot },
+    alias: {
+      "@marinara-engine/shared": sharedBundleEntry,
+      "@forge-kit": forgeKitRoot,
+      "@helper-kit": helperKitRoot,
+      "@social-kit": socialKitRoot,
+    },
     nodePaths: engineNodePath.split(delimiter),
     metafile: true,
     outfile: output,

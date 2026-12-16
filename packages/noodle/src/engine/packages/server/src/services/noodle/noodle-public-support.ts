@@ -14,23 +14,12 @@ import { createNoodleStorage, parseNoodleAvatarCrop } from "../storage/noodle.st
 import { isNoodleProfileGenerated } from "./noodle-profile-selection.js";
 import { ensureAmbientNoodleAccounts } from "./noodle-ambient-profiles.js";
 import { normalizeNoodleHandle } from "./noodle-handle.js";
+import { characterNameFromRow, parseNestedRecord } from "@social-kit/public-support";
 
 const PROFESSOR_MARI_NOODLE_BIO =
   "She/Her | 18+ | Skill Issue | Your Assistant After Hours (hey, I get to do fun stuff, too!) | Simp for Il Dottore 24/7 | LLMs Fan";
 
-// Not the kit's parseRecord: this one also unwraps a JSON string that holds JSON text (a value encoded twice).
-export function parseNestedRecord(value: unknown): Record<string, unknown> {
-  if (!value) return {};
-  if (typeof value === "string") {
-    try {
-      return parseNestedRecord(JSON.parse(value));
-    } catch {
-      return {};
-    }
-  }
-  return typeof value === "object" && !Array.isArray(value) ? (value as Record<string, unknown>) : {};
-}
-
+export { characterNameFromRow, getErrorMessage, parseNestedRecord } from "@social-kit/public-support";
 export { characterContextFromRow, escapePromptAttribute } from "./noodle-prompt-safety.js";
 
 export function galleryImageUrl(filePath: string, fallbackChatId: string) {
@@ -49,15 +38,6 @@ export function sinceHoursIso(hours: number) {
 
 export function characterAvatarCrop(row: { data: unknown }) {
   return parseNoodleAvatarCrop(parseNestedRecord(parseNestedRecord(row.data).extensions).avatarCrop);
-}
-
-export function characterNameFromRow(row: { data: unknown } | null | undefined) {
-  const data = parseNestedRecord(row?.data);
-  return typeof data.name === "string" && data.name.trim() ? data.name.trim() : "Character";
-}
-
-export function getErrorMessage(error: unknown): string {
-  return error instanceof Error ? error.message : String(error);
 }
 
 export function mentionedCharacterAccounts(accounts: NoodleAccount[], content: string): NoodleAccount[] {

@@ -1,7 +1,8 @@
 import { isConnectionAdmissionFailure } from "../generation/connection-admission.js";
-
-export const NOODLE_IMAGE_GENERATION_MAX_ATTEMPTS = 2;
-export const NOODLE_IMAGE_GENERATION_RETRY_DELAY_MS = 500;
+import {
+  IMAGE_GENERATION_MAX_ATTEMPTS as NOODLE_IMAGE_GENERATION_MAX_ATTEMPTS,
+  IMAGE_GENERATION_RETRY_DELAY_MS as NOODLE_IMAGE_GENERATION_RETRY_DELAY_MS,
+} from "@social-kit/image-generation";
 
 export async function generateNoodleImageWithRetry<T>(
   generate: (attempt: number) => Promise<T>,

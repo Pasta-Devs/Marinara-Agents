@@ -8,6 +8,7 @@ const maintainedSourceFiles = [
   "sources/*-overlay/**/*.{mjs,ts,tsx}",
   "sources/forge-kit/**/*.mjs",
   "sources/helper-kit/**/*.ts",
+  "sources/social-kit/**/*.ts",
   "scripts/**/*.{js,mjs}",
   "tests/**/*.{js,mjs,ts,tsx}",
   "eslint.config.mjs",
@@ -74,7 +75,12 @@ export default tseslint.config(
   },
   {
     // Shared code may use neither runtime's own globals; the next two let client and server code use their own.
-    files: ["packages/*/src/**/*.{ts,tsx}", "sources/*-overlay/**/*.{ts,tsx}", "sources/helper-kit/**/*.ts"],
+    files: [
+      "packages/*/src/**/*.{ts,tsx}",
+      "sources/*-overlay/**/*.{ts,tsx}",
+      "sources/helper-kit/**/*.ts",
+      "sources/social-kit/**/*.ts",
+    ],
     rules: { "no-restricted-globals": ["error", ...nodeOnlyGlobals, ...browserOnlyGlobals] },
   },
   {

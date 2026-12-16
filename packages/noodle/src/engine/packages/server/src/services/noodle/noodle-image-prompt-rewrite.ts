@@ -6,9 +6,7 @@ import { createConnectionsStorage } from "../storage/connections.storage.js";
 import { createPromptOverridesStorage } from "../storage/prompt-overrides.storage.js";
 import { loadPrompt, NOODLE_IMAGE_INTERPRET } from "../prompt-overrides/index.js";
 import { removeCopiedPromptGuidance } from "./noodle-image-prompt.js";
-
-const MAX_REWRITTEN_PROMPT_LENGTH = 12_000;
-const MAX_INSTRUCTIONS_LENGTH = 5_000;
+import { MAX_INSTRUCTIONS_LENGTH, MAX_REWRITTEN_PROMPT_LENGTH } from "@social-kit/image-prompt";
 
 // Not the kit's parseRecord: it also reads the JSON object a model reply wraps in a code fence or in prose.
 function parseReplyRecord(value: unknown): Record<string, unknown> {

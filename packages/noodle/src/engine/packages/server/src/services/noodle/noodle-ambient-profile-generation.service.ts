@@ -17,34 +17,13 @@ import { createConnectionsStorage } from "../storage/connections.storage.js";
 import { createNoodleStorage } from "../storage/noodle.storage.js";
 import type { DB } from "../../db/connection.js";
 import { parseNoodleGeneratedProfiles } from "./noodle-generated-profiles.js";
-import { normalizeNoodleHandle } from "./noodle-handle.js";
+import { nextAvailableAmbientHandle, normalizedPublicHandle } from "@social-kit/handle";
 import { generatedProfileSettings } from "./noodle-public-support.js";
 import { noodleResponseFormat, NOODLE_JSON_OUTPUT_HEADING } from "./noodle-response-format.js";
 
 type GenerationConnection = NonNullable<Awaited<ReturnType<ReturnType<typeof createConnectionsStorage>["getWithKey"]>>>;
 
 export type AmbientProfileRerollOutcome = NoodleAmbientProfileRerollOutcome;
-
-function normalizedPublicHandle(handle: string): string {
-  return (
-    normalizeNoodleHandle(handle)
-      .replace(/[^a-z0-9_]+/gu, "_")
-      .replace(/^_+|_+$/gu, "")
-      .slice(0, 36) || "ambient_user"
-  );
-}
-
-export function nextAvailableAmbientHandle(handle: string, reserved: Set<string>): string {
-  const base = normalizedPublicHandle(handle);
-  let candidate = base;
-  let suffix = 2;
-  while (reserved.has(candidate)) {
-    const suffixText = `_${suffix++}`;
-    candidate = `${base.slice(0, Math.max(1, 36 - suffixText.length))}${suffixText}`;
-  }
-  reserved.add(candidate);
-  return candidate;
-}
 
 export function ambientGeneratedProfileChanged(account: NoodleAccount, profile: NoodleGeneratedProfile): boolean {
   return (

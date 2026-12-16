@@ -6,10 +6,13 @@ import { getSharp } from "../../utils/sharp.js";
 import { logger } from "../../lib/logger.js";
 import { decodeSafePathSegment, resolveOwnedGalleryPath } from "../image/gallery-file-lifecycle.js";
 import type { NoodlePromptImageCandidate } from "./noodle-prompt.js";
+import {
+  VISION_MAX_DIMENSION as NOODLE_VISION_MAX_DIMENSION,
+  VISION_MAX_IMAGES as NOODLE_VISION_MAX_IMAGES,
+  VISION_MAX_SOURCE_BYTES as NOODLE_VISION_MAX_SOURCE_BYTES,
+} from "@social-kit/vision";
 
-export const NOODLE_VISION_MAX_IMAGES = 8;
-const NOODLE_VISION_MAX_SOURCE_BYTES = 20 * 1024 * 1024;
-const NOODLE_VISION_MAX_DIMENSION = 1568;
+export { isUnsupportedVisionInputError as isUnsupportedNoodleVisionInputError } from "@social-kit/vision";
 
 export interface NoodleVisionAttachment extends NoodlePromptImageCandidate {
   dataUrl: string;
@@ -134,20 +137,4 @@ export function formatNoodleVisionManifest(attachments: NoodleVisionAttachment[]
         : `- image ${index + 1}: ${attachment.key}, post ${attachment.postId}`,
     ),
   ].join("\n");
-}
-
-export function isUnsupportedNoodleVisionInputError(error: unknown): boolean {
-  const message = error instanceof Error ? error.message : String(error ?? "");
-  return (
-    /(?:image|vision|multimodal|image_url).{0,100}(?:not supported|unsupported|does not support|invalid content type)/i.test(
-      message,
-    ) ||
-    /(?:not supported|unsupported|does not support|invalid content type).{0,100}(?:image|vision|multimodal|image_url)/i.test(
-      message,
-    ) ||
-    /no (?:available )?endpoints? found.{0,80}(?:image|vision|multimodal|image_url)/i.test(message) ||
-    /(?:expected|must be).{0,60}(?:content|message).{0,60}(?:string|text)|(?:expected|must be).{0,60}(?:string|text).{0,60}(?:content|message)|(?:content|message).{0,60}(?:expected|must be).{0,60}(?:string|text)/i.test(
-      message,
-    )
-  );
 }

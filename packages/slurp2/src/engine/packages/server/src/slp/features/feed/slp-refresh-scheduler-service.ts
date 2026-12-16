@@ -10,23 +10,22 @@ import {
   markSlpRefreshAttempt,
   markSlpRefreshFailure,
   markSlpRefreshSuccess,
-  nextSlpRefreshTime,
   type PersistedSlpRefreshSchedule,
 } from "../../modules/feed/slp-refresh-schedule.js";
+import {
+  SCHEDULER_BUSY_RETRY_MS as SLP_SCHEDULER_BUSY_RETRY_MS,
+  SCHEDULER_CONFIGURATION_RETRY_MS as SLP_SCHEDULER_CONFIGURATION_RETRY_MS,
+  SCHEDULER_CONFIGURATION_STATUS_CODES as SLP_SCHEDULER_CONFIGURATION_STATUS_CODES,
+  SCHEDULER_INITIAL_DELAY_MS as SLP_SCHEDULER_INITIAL_DELAY_MS,
+  SCHEDULER_MAX_POLL_MS as SLP_SCHEDULER_MAX_POLL_MS,
+  nextSchedulerPollDelayMs as nextSlpSchedulerPollDelayMs,
+} from "@social-kit/refresh-schedule";
 import { slpExtensionOn, slpInlineAdsOn } from "../../../../../shared/src/slp/slp-extensions.js";
 
 import { slurpWorldNow } from "../../../../../shared/src/slp/slp-world-clock.js";
-const SLP_SCHEDULER_INITIAL_DELAY_MS = 20_000;
-const SLP_SCHEDULER_MAX_POLL_MS = 60_000;
-// Nothing is scheduled while automatic refresh is off, so the poll only needs to notice that the
-// setting changed. A minute-by-minute wake for that costs battery on phone installs for nothing.
-const SLP_SCHEDULER_DISABLED_POLL_MS = 15 * 60_000;
-const SLP_SCHEDULER_CONFIGURATION_RETRY_MS = 15 * 60_000;
-const SLP_SCHEDULER_BUSY_RETRY_MS = 60_000;
 const SLP_SCHEDULER_RATE_LIMIT_RETRY_MS = 5 * 60_000;
 const SLP_SCHEDULER_FAILURE_BASE_RETRY_MS = 5 * 60_000;
 const SLP_SCHEDULER_FAILURE_MAX_RETRY_MS = 60 * 60_000;
-const SLP_SCHEDULER_CONFIGURATION_STATUS_CODES = new Set([400, 401, 403, 404, 405, 410, 422]);
 let refreshPauseDepth = 0;
 let activeRefreshPoll: Promise<void> | null = null;
 
@@ -62,18 +61,6 @@ export function slpRefreshRetryDelayMs(statusCode: number, failureAttempts: numb
     SLP_SCHEDULER_FAILURE_MAX_RETRY_MS,
     SLP_SCHEDULER_FAILURE_BASE_RETRY_MS * 2 ** Math.max(0, failureAttempts),
   );
-}
-
-export function nextSlpSchedulerPollDelayMs(schedule: PersistedSlpRefreshSchedule, at: Date): number {
-  if (schedule.refreshesPerDay === 0) return SLP_SCHEDULER_DISABLED_POLL_MS;
-  const now = at.getTime();
-  const retryAt = schedule.nextAttemptAt ? Date.parse(schedule.nextAttemptAt) : Number.NaN;
-  if (Number.isFinite(retryAt) && retryAt > now) {
-    return Math.max(1_000, Math.min(SLP_SCHEDULER_MAX_POLL_MS, retryAt - now));
-  }
-  const nextRefreshAt = nextSlpRefreshTime(schedule);
-  if (!nextRefreshAt) return SLP_SCHEDULER_MAX_POLL_MS;
-  return Math.max(1_000, Math.min(SLP_SCHEDULER_MAX_POLL_MS, Date.parse(nextRefreshAt) - now));
 }
 
 export function startSlpRefreshScheduler(

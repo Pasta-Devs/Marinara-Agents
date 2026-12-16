@@ -1,3 +1,1 @@
-export function normalizeSlpHandle(value: string): string {
-  return value.trim().replace(/^@/u, "").toLowerCase();
-}
+export { normalizeHandle as normalizeSlpHandle } from "@social-kit/handle";
