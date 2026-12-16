@@ -15,6 +15,7 @@ import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { readFileSync, readdirSync } from "node:fs";
 import { basename, dirname, join, resolve } from "node:path";
+import { inflateSync } from "node:zlib";
 
 const repoRoot = resolve(dirname(process.argv[1] ?? process.cwd()), "..");
 const packageRoot = join(repoRoot, "packages/beholder");
@@ -758,3 +759,98 @@ console.log("beholder client contract: prose check OK");
 }
 
 console.log("beholder client contract: stated scope OK");
+
+{
+  // The loading spinners (#2902). Beholder carries its own Font Awesome subset, so an
+  // icon draws only when a rule maps its class to a glyph the embedded font really has,
+  // and fa-spin turns only because Beholder's stylesheet says so. The spinner had a
+  // class and no glyph, and fa-spin had no rule, so the spot stayed empty.
+  const faCss = readFileSync(join(srcDir, "fa-embed.css"), "utf8");
+  const woff = Buffer.from(faCss.match(/base64,([A-Za-z0-9+/=]+)\)/u)?.[1] ?? "", "base64");
+  assert.equal(woff.toString("latin1", 0, 4), "wOFF", "fa-embed.css must embed a WOFF font");
+  let cmap: Buffer | undefined;
+  for (let table = 0; table < woff.readUInt16BE(12); table++) {
+    const at = 44 + table * 20;
+    if (woff.toString("latin1", at, at + 4) !== "cmap") continue;
+    const [offset, length, original] = [4, 8, 12].map((field) => woff.readUInt32BE(at + field));
+    const data = woff.subarray(offset, offset + length);
+    cmap = length < original ? inflateSync(data) : data;
+  }
+  assert.ok(cmap, "the embedded font must have a character map");
+  // Format 4 subtables, which is what the subset carries for these codepoints.
+  const glyphs = new Set<number>();
+  for (let record = 0; record < cmap.readUInt16BE(2); record++) {
+    const base = cmap.readUInt32BE(8 + record * 8);
+    if (cmap.readUInt16BE(base) !== 4) continue;
+    const width = cmap.readUInt16BE(base + 6);
+    const ends = base + 14;
+    const starts = ends + width + 2;
+    const deltas = starts + width;
+    const ranges = deltas + width;
+    for (let segment = 0; segment < width; segment += 2) {
+      const start = cmap.readUInt16BE(starts + segment);
+      const rangeOffset = cmap.readUInt16BE(ranges + segment);
+      for (let code = start; code <= cmap.readUInt16BE(ends + segment) && code !== 0xffff; code++) {
+        const raw = rangeOffset ? cmap.readUInt16BE(ranges + segment + rangeOffset + (code - start) * 2) : code;
+        if (raw && (raw + cmap.readInt16BE(deltas + segment)) & 0xffff) glyphs.add(code);
+      }
+    }
+  }
+  const iconGlyph = new Map(
+    [...faCss.matchAll(/\.(fa-[a-z0-9-]+)::before\{content:"\\([0-9a-f]+)"\}/gu)].map((match) => [
+      match[1],
+      Number.parseInt(match[2], 16),
+    ]),
+  );
+  for (const [icon, code] of iconGlyph) {
+    assert.ok(glyphs.has(code), `${icon} maps to U+${code.toString(16)}, which the embedded font does not have`);
+  }
+
+  // Both stylesheets go into one <style>, so the rules are read from both, with each
+  // rule's @media kept beside it.
+  const rules: Array<{ media: string; selectors: string[]; body: string }> = [];
+  const walk = (css: string, media: string) => {
+    let at = 0;
+    for (let open = css.indexOf("{", at); open >= 0; open = css.indexOf("{", at)) {
+      let close = open + 1;
+      for (let depth = 1; depth > 0 && close < css.length; close++) {
+        depth += css[close] === "{" ? 1 : css[close] === "}" ? -1 : 0;
+      }
+      const prelude = css.slice(at, open).trim();
+      const body = css.slice(open + 1, close - 1);
+      if (prelude.startsWith("@media")) walk(body, prelude);
+      else rules.push({ media, selectors: prelude.split(",").map((selector) => selector.trim()), body });
+      at = close;
+    }
+  };
+  walk(`${faCss}\n${readFileSync(join(srcDir, "style.css"), "utf8")}`.replace(/\/\*[\s\S]*?\*\//gu, ""), "");
+  const animation = (classes: string[], reduced: boolean) =>
+    rules
+      .find(
+        (rule) =>
+          (reduced ? /prefers-reduced-motion:\s*reduce/u.test(rule.media) : rule.media === "") &&
+          rule.selectors.some((selector) => classes.some((name) => selector.split(/\s+/u).at(-1) === `.${name}`)) &&
+          /animation\s*:/u.test(rule.body),
+      )
+      ?.body.match(/animation\s*:\s*([\w-]+)/u)?.[1];
+
+  const spinners = [
+    ...clientModules
+      .map((name) => readFileSync(join(srcDir, name), "utf8"))
+      .join("\n")
+      .matchAll(/class="([^"]*\bfa-spinner\b[^"]*)"/gu),
+  ].map((match) => match[1].split(/\s+/u));
+  assert.ok(spinners.length >= 3, "the update, Inspector and backfill spinners must all be found");
+  assert.ok(glyphs.has(iconGlyph.get("fa-spinner") ?? -1), "fa-spinner must map to a glyph the embedded font has");
+  for (const classes of spinners) {
+    const turn = animation(classes, false);
+    assert.ok(turn, `"${classes.join(" ")}" must turn`);
+    assert.ok(
+      rules.some((rule) => rule.selectors[0] === `@keyframes ${turn}` && /rotate\(/u.test(rule.body)),
+      `@keyframes ${turn} must rotate`,
+    );
+    assert.equal(animation(classes, true), "none", `"${classes.join(" ")}" must hold still with reduced motion on`);
+  }
+}
+
+console.log("beholder client contract: icon glyphs and loading spinners OK");

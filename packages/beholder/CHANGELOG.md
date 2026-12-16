@@ -1,3 +1,7 @@
+## 1.3.16 — 2026-12-16
+
+- Beholder shows a turning spinner while it downloads a model update, captures a turn in the Inspector or builds state from history. That spot used to stay empty.
+
 ## 1.3.15 — 2026-12-15
 
 - Nothing changes in use. The panel's code drops comment dividers, old planning notes and a list nothing read, so the download is a little smaller.
