@@ -9,13 +9,14 @@ import {
   type LtmDraftPreflightResponse,
   type LtmDraftReviewDraft,
   type LtmDraftReviewResponse,
+  type LtmLink,
   type LtmNote,
   type LtmRejectedSuggestionsClearResponse,
   type LtmRejectedSuggestion,
   type LtmRejectedSuggestionsResponse,
   type LtmSavedSubjectIdentityChoice,
 } from "../../../../../shared/src/features/agents/long-term-memory/schema.js";
-import { errorMessage, invalidateLtmQueries, queryKeys, request, requestNotesByIds } from "../api";
+import { errorMessage, invalidateLtmQueries, queryKeys, request, requestAllNotes, requestNotesByIds } from "../api";
 import { humanizeLabel, labelKeys, localizedLabel, noteTypeLabel, reviewCodeText } from "../display-labels";
 import {
   addKeepsSavedText,
@@ -37,6 +38,7 @@ import {
   revealFocusUnderStickyBar,
 } from "../shared-controls";
 import type { LongTermMemoryDestinationProps } from "../types";
+import type { PickerItem } from "../picker";
 import { selectLtmPluralForm, useLtmTranslation } from "../localization";
 import { LtmWorkspace, type LtmWorkspacePane } from "../LtmWorkspace";
 import IdentityRepairItem from "./IdentityRepairItem";
@@ -72,7 +74,7 @@ import {
 } from "./review-state";
 import type { ReviewRow } from "./review-state";
 import { visibleEvidence } from "./evidence-tags";
-import { MutationEditor, importanceOptions } from "./MutationEditor";
+import { MutationEditor, importanceOptions, isEditableMutation } from "./MutationEditor";
 import { AmbiguousLinkChoice, ConflictValue, ReviewProgress, SelectionCheckbox } from "./ReviewControls";
 import { ExtractionDetails, hasExtractionDetails } from "./ExtractionDetails";
 
@@ -337,6 +339,37 @@ export default function ReviewQueue({
     placeholderData: keepPreviousData,
   });
   const noteById = useMemo(() => new Map((notes.data ?? []).map((note) => [note.id, note])), [notes.data]);
+  // The link picker lists saved memories, read once a row with a link editor (a new memory or a link) is open.
+  const linkEditorOpen = useMemo(
+    () =>
+      (review.data?.sources ?? []).some((source) =>
+        source.drafts.some(({ draft }) =>
+          draft.mutations.some(
+            (mutation) =>
+              expandedMutationIds.has(mutation.id) && (mutation.kind === "create_note" || mutation.kind === "add_link"),
+          ),
+        ),
+      ),
+    [review.data?.sources, expandedMutationIds],
+  );
+  const linkTargetNotes = useQuery({
+    queryKey: [...queryKeys.notes, "review-link-targets"],
+    queryFn: () => requestAllNotes<LtmNote>("/notes?"),
+    enabled: linkEditorOpen,
+  });
+  const linkTargetItems = useMemo<PickerItem[]>(
+    () =>
+      (linkTargetNotes.data ?? [])
+        .filter((note) => note.type !== "source")
+        .map((note) => ({
+          id: note.id,
+          kind: "memory" as const,
+          label: note.title?.trim() || localizeUi("ui.longTermMemory.memoryvault.untitledMemory"),
+          comment: noteTypeLabel(note.type, localizeUi),
+        })),
+    [linkTargetNotes.data, localizeUi],
+  );
+  const linkTitleById = useMemo(() => new Map(linkTargetItems.map((item) => [item.id, item.label])), [linkTargetItems]);
   const reviewContextBusy =
     review.isSuccess && rejectedSuggestions.isSuccess && !notes.isError && (!notes.isSuccess || notes.isFetching);
   const reviewContextLoading = reviewContextBusy && !notes.isSuccess;
@@ -841,8 +874,25 @@ export default function ReviewQueue({
   // target is a saved memory or one created in this draft, both named by `replacements`.
   const linkText = (relation: string, target: string, aspect?: string) =>
     `${localizedLabel(relation, localizeUi, labelKeys.relation)} "${
-      replacementEntries.replacements.get(target) ?? localizeUi("ui.longTermMemory.reviewqueue.linkedMemoryFallback")
+      replacementEntries.replacements.get(target) ??
+      linkTitleById.get(target) ??
+      localizeUi("ui.longTermMemory.reviewqueue.linkedMemoryFallback")
     }"${aspect ? ` (${humanizeLabel(aspect)})` : ""}`;
+  // A change's name: a section reads as its own name, the other kinds through the locale.
+  const changeLabel = (change: { kind: string; key: string }) =>
+    change.kind === "section"
+      ? humanizeLabel(change.key)
+      : change.kind === "keywords"
+        ? localizeUi("ui.longTermMemory.memoryvault.keywords")
+        : change.kind === "link"
+          ? localizeUi("ui.longTermMemory.reviewqueue.changeKindLink")
+          : change.kind === "status"
+            ? localizeUi("ui.longTermMemory.reviewqueue.changeKindStatus")
+            : change.kind === "subjects"
+              ? localizeUi("ui.longTermMemory.reviewqueue.changeKindSubjects")
+              : change.kind === "title"
+                ? localizeUi("ui.longTermMemory.reviewqueue.changeKindTitle")
+                : humanizeLabel(change.kind);
   const changeAfterText = (change: { kind: string; key: string; after: string }) => {
     const split = change.key.indexOf(":");
     if (change.kind !== "link" || split < 0) return change.after;
@@ -1922,7 +1972,7 @@ export default function ReviewQueue({
       window.requestAnimationFrame(() =>
         reviewRef.current
           ?.querySelector<HTMLElement>(
-            `[data-ltm-review-mutation="${row.mutation.id}"] [data-ltm-review-mutation-details] :is(textarea, input)`,
+            `[data-ltm-review-mutation="${row.mutation.id}"] [data-ltm-review-mutation-details] :is(textarea, input, [role="combobox"])`,
           )
           ?.focus(),
       );
@@ -2115,21 +2165,23 @@ export default function ReviewQueue({
                 <Check data-ltm-review-action-icon aria-hidden="true" size="1rem" />
                 <span data-ltm-review-action-text>{rowActionText}</span>
               </button>
-              <button
-                type="button"
-                data-ltm-control="button"
-                data-ltm-review-edit={row.mutation.id}
-                aria-label={localizeUi("ui.longTermMemory.reviewqueue.editChangeForTitle", { title: targetTitle })}
-                className={`mari-editor-action ${runBusy ? "opacity-50" : ""}`}
-                style={{ minHeight: 44, minWidth: 44 }}
-                aria-disabled={runBusy || undefined}
-                onClick={() => {
-                  if (!runBusy) openEditor();
-                }}
-              >
-                <Pencil aria-hidden="true" size="1rem" />
-                {localizeUi("ui.longTermMemory.reviewqueue.rowEdit")}
-              </button>
+              {isEditableMutation(mutation) ? (
+                <button
+                  type="button"
+                  data-ltm-control="button"
+                  data-ltm-review-edit={row.mutation.id}
+                  aria-label={localizeUi("ui.longTermMemory.reviewqueue.editChangeForTitle", { title: targetTitle })}
+                  className={`mari-editor-action ${runBusy ? "opacity-50" : ""}`}
+                  style={{ minHeight: 44, minWidth: 44 }}
+                  aria-disabled={runBusy || undefined}
+                  onClick={() => {
+                    if (!runBusy) openEditor();
+                  }}
+                >
+                  <Pencil aria-hidden="true" size="1rem" />
+                  {localizeUi("ui.longTermMemory.reviewqueue.rowEdit")}
+                </button>
+              ) : null}
               <Button
                 data-ltm-review-discard={row.mutation.id}
                 aria-label={localizeUi("ui.longTermMemory.reviewqueue.discardProposalNamed", {
@@ -2180,7 +2232,7 @@ export default function ReviewQueue({
             <div data-ltm-review-preview className="text-xs">
               <div className="mt-2 space-y-2">
                 <div data-ltm-review-evidence className="space-y-1">
-                  <span className="font-medium">{localizeUi("ui.longTermMemory.reviewqueue.evidence_3ef3540")}</span>
+                  <h4 className="font-medium">{localizeUi("ui.longTermMemory.reviewqueue.evidence_3ef3540")}</h4>
                   {shownEvidence.map((evidence, index) => (
                     <blockquote
                       key={`${evidence}-${index}`}
@@ -2192,12 +2244,10 @@ export default function ReviewQueue({
                 </div>
                 {previewChanges.length ? (
                   <div data-ltm-review-changes className="space-y-1">
+                    <h4 className="font-medium">{localizeUi("ui.longTermMemory.reviewqueue.headingChanges")}</h4>
                     {previewChanges.map((change) => (
                       <p key={`${change.kind}-${change.key}`}>
-                        <span className="font-medium">
-                          {humanizeLabel(change.kind)}
-                          {change.kind === "link" ? "" : ` ${humanizeLabel(change.key)}`}:
-                        </span>{" "}
+                        <span className="font-medium">{changeLabel(change)}:</span>{" "}
                         {change.before
                           ? localizeUi("ui.longTermMemory.reviewqueue.value1", {
                               value1: change.before,
@@ -2348,9 +2398,15 @@ export default function ReviewQueue({
                 {localizeUi("ui.longTermMemory.reviewqueue.appearanceProposalHelp")}
               </p>
             ) : null}
+            {isEditableMutation(mutation) ? (
+              <h4 className="font-medium">{localizeUi("ui.longTermMemory.reviewqueue.headingEdit")}</h4>
+            ) : null}
             <MutationEditor
               mutation={mutation}
               canEditTitle={canEditTitle}
+              linkTargets={linkTargetItems}
+              linkLabel={(link) => linkText(link.relation, link.target, link.aspect)}
+              relationLabel={(relation) => localizedLabel(relation, localizeUi, labelKeys.relation)}
               onChange={(next) => updateMutation(row.mutation, next)}
               onBlur={() => queueMicrotask(() => flushReviewStateRef.current())}
             />

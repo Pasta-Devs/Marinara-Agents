@@ -12484,6 +12484,20 @@ async function main() {
         link: { target: "world_second_mobile", relation: "caused_by" },
       };
       linkCardDraft.mutations = [linkCardMutation] as typeof linkCardDraft.mutations;
+      // soup/review-clarity: a proposed memory carries keywords and links the reviewer can edit before adding.
+      const listEditDraftId = "10000000-0000-4000-8000-000000000062";
+      const listEditMutationId = "10000000-0000-4000-8000-000000000063";
+      const listEditMutation: any = makeReviewDraft(listEditDraftId, listEditMutationId, "List edit memory")
+        .mutations[0];
+      listEditMutation.note.keywords = ["lighthouse", "harbor"];
+      listEditMutation.note.links = [
+        { target: "world_second_mobile", relation: "involves" },
+        { target: "source_link_cards", relation: "extracted_from" },
+      ];
+      const listEditDraft = makeReviewDraft(listEditDraftId, listEditMutationId, "List edit memory", [
+        listEditMutation,
+      ]);
+      listEditDraft.source.sourceNoteId = "source_link_cards";
       reviewSources.push({
         sourceNoteId: "source_link_cards",
         modes: ["roleplay"],
@@ -12496,8 +12510,30 @@ async function main() {
             candidateRejections: [],
             deduplications: [],
           },
+          {
+            draft: listEditDraft,
+            freshness: "fresh",
+            blockReasons: [],
+            diagnostics: [],
+            candidateRejections: [],
+            deduplications: [],
+          },
         ],
         targets: [
+          {
+            noteId: listEditMutation.note.id,
+            title: "List edit memory",
+            noteType: "world",
+            rows: [
+              {
+                draftId: listEditDraftId,
+                mutation: listEditMutation,
+                disposition: "new",
+                diagnostics: [],
+                changes: [],
+              },
+            ],
+          },
           {
             noteId: "world_second_mobile",
             title: "Second mobile memory",
@@ -12571,6 +12607,44 @@ async function main() {
         await linkCard.locator("[data-ltm-review-operation]").getAttribute("data-ltm-review-operation"),
         "add_link",
       );
+      // soup/review-clarity: an add-link card edits its relation before it is added.
+      await linkCard.locator("[data-ltm-review-edit]").click();
+      const linkEditor = linkCard.locator("[data-ltm-review-link-editor]");
+      await linkEditor.waitFor();
+      assert.match(await linkCard.innerText(), /Edit before adding/u);
+      const relationSelect = linkEditor.getByRole("combobox", { name: "Relationship" });
+      assert.equal(await relationSelect.getAttribute("data-value"), "caused_by");
+      await relationSelect.click();
+      await page.locator("[data-chat-floating-panel]").getByText("Triggered by", { exact: true }).click();
+      await page.waitForFunction(
+        (id) =>
+          document
+            .querySelector(`[data-ltm-review-mutation="${id}"] [data-ltm-review-link-editor] [role="combobox"]`)
+            ?.getAttribute("data-value") === "triggered_by",
+        linkCardMutation.id,
+      );
+      // soup/review-clarity: a proposed memory's keywords and links are editable; the source link stays fixed.
+      const listEditCard = page.locator(`[data-ltm-review-mutation="${listEditMutationId}"]`);
+      await listEditCard.locator("[data-ltm-review-mutation-toggle]").click();
+      await listEditCard.locator("[data-ltm-review-edit]").click();
+      const keywordsOf = () =>
+        listEditCard
+          .locator("[data-ltm-review-keyword]")
+          .evaluateAll((chips) => chips.map((chip) => chip.getAttribute("data-ltm-review-keyword")));
+      await listEditCard.locator("[data-ltm-review-keywords]").waitFor();
+      assert.deepEqual(await keywordsOf(), ["lighthouse", "harbor"]);
+      assert.equal(await listEditCard.locator("[data-ltm-review-link-fixed]").count(), 1, "the source link is fixed");
+      assert.equal(await listEditCard.locator("[data-ltm-review-link]").count(), 1);
+      await listEditCard.locator('[data-ltm-review-keyword="harbor"] button').click();
+      await listEditCard.locator("[data-ltm-keyword-input]").fill("dock, Lighthouse");
+      await listEditCard.locator("[data-ltm-keyword-add]").click();
+      assert.deepEqual(await keywordsOf(), ["lighthouse", "dock"], "a repeat is not added twice");
+      await listEditCard.locator("[data-ltm-keyword-input]").fill("x".repeat(81));
+      await listEditCard.locator("[data-ltm-keyword-add]").click();
+      assert.equal(await listEditCard.locator("[data-ltm-keyword-error]").count(), 1);
+      await listEditCard.locator('[data-ltm-review-link="involves:world_second_mobile"] button').click();
+      assert.equal(await listEditCard.locator("[data-ltm-review-link]").count(), 0);
+      assert.equal(await listEditCard.locator("[data-ltm-review-link-fixed]").count(), 1, "the source link stays");
       reviewSources.splice(reviewSources.length - 1, 1);
       linkCardSourceNote = false;
       await showWorkspacePane("navigator");

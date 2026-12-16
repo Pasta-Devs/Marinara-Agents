@@ -1042,7 +1042,9 @@ assert.match(api, /if \(!requestedIds\.length\) return \[\] as T\[\]/u);
 assert.match(api, /new URLSearchParams/u);
 assert.match(api, /undefined, signal/u);
 assert.match(api, /const missingIds = requestedIds\.filter/u);
-assert.doesNotMatch(reviewQueue, /requestAllNotes/u);
+// Review reads only its cards' context. The whole library loads only for the link picker, once a link editor opens.
+assert.equal(reviewQueue.match(/requestAllNotes</gu)?.length ?? 0, 1);
+assert.match(reviewQueue, /queryFn: \(\) => requestAllNotes<LtmNote>\("\/notes\?"\),\s*enabled: linkEditorOpen,/u);
 assert.match(reviewQueue, /requestNotesByIds<LtmNote>\(contextNoteIds, signal, true\)/u);
 assert.match(reviewQueue, /"review-context", contextNoteIds/u);
 assert.match(reviewQueue, /row\.disposition !== "new"/u);
