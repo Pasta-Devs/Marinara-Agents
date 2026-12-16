@@ -1,5 +1,9 @@
 # Noodle release notes
 
+## 1.5.24 — 2026-12-16
+
+- Nothing changes in Noodle. Client helpers it carried word for word like Slurp now come from the same shared copy, the social kit. (#2888)
+
 ## 1.5.23 — 2026-12-16
 
 - Nothing changes in Noodle. Server code it carried word for word like Slurp now comes from one shared copy, the social kit. (#2877)

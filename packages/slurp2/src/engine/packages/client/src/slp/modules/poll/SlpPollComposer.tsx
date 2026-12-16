@@ -2,26 +2,12 @@ import { Plus, Send, Smile, Trash2, X } from "lucide-react";
 import { type ReactNode, useRef, useState } from "react";
 import { type SlpPollInput } from "../../../../../shared/src/slp/slp-social-generation.schema.js";
 import { slpPollInputSchema } from "../../../../../shared/src/slp/slp-social.schema.js";
+import { splitLeadingEmoji } from "@social-kit/leading-emoji";
 import { ConversationMediaPickerPanel } from "../../../components/chat/ConversationMediaPickerPanel";
 import { SlpAnchoredPopover } from "../../base/chrome/SlpAnchoredPopover";
 import { useTranslation as useUiTranslation } from "react-i18next";
 
 const EMPTY_POLL: SlpPollInput = { question: "", options: ["", ""] };
-const EMOJI_GRAPHEME_PATTERN = /[\p{Extended_Pictographic}\p{Regional_Indicator}\u20e3]/u;
-const graphemeSegmenter = new Intl.Segmenter(undefined, {
-  granularity: "grapheme",
-});
-
-function splitLeadingEmoji(value: string): {
-  emoji: string | null;
-  answer: string;
-} {
-  const firstSegment = graphemeSegmenter.segment(value)[Symbol.iterator]().next().value?.segment ?? "";
-  if (!firstSegment || value[firstSegment.length] !== " " || !EMOJI_GRAPHEME_PATTERN.test(firstSegment)) {
-    return { emoji: null, answer: value };
-  }
-  return { emoji: firstSegment, answer: value.slice(firstSegment.length + 1) };
-}
 
 export function SlpPollComposer({
   value,

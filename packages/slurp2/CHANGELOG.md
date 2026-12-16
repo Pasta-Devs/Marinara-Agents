@@ -1,5 +1,9 @@
 # Slurp release notes
 
+## 0.4.39 — 2026-12-16
+
+- Changed: client helpers Slurp carried word for word like Noodle (the poll emoji split, the markdown syntax readers, the crop geometry and the Long-Term Memory status check) now come from the same shared copy, the social kit. No behaviour changes.
+
 ## 0.4.38 — 2026-12-16
 
 - Changed: server code Slurp carried word for word like Noodle (the refresh schedule, response-format parts, shared prompt lines, image and vision limits, handles and sampling options) now comes from one shared copy, the social kit. No behaviour changes.

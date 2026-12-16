@@ -48,16 +48,19 @@ Slurp may import two kits that live outside its roots, always by alias and never
 
 - `@helper-kit/<module>` (`sources/helper-kit/`): typed readers such as `isRecord`, shared by every
   package.
-- `@social-kit/<module>` (`sources/social-kit/`): server code Slurp and Noodle both carry word for
-  word, such as the refresh schedule, refresh-run pruning, response-format parts, the shared
-  timeline prompt lines, image and vision limits, handles and sampling options.
+- `@social-kit/<module>` (`sources/social-kit/`): code Slurp and Noodle both carry word for word.
+  On the server: the refresh schedule, refresh-run pruning, response-format parts, the shared
+  timeline prompt lines, image and vision limits, handles and sampling options. On the client: the
+  poll emoji split, the markdown syntax readers, the crop geometry and the Long-Term Memory status
+  check.
 
 Any layer may import them, `modules/` included, because neither kit does I/O. A social-kit file may
 import only `@helper-kit/*`, types from `@marinara-engine/shared`, and the kit's own modules by
 relative path. It uses no Node API, keeps no state at module level, and never imports Slurp, Noodle
 or any other package path. Code that needs Slurp's host, store, settings or logger, or that differs
-from Noodle's copy by a word, stays in Slurp. The regression walks `sources/social-kit/` and fails
-on any other import.
+from Noodle's copy by a word, stays in Slurp, and so do React components, stores, Tailwind class
+strings and code that reads a browser-only global. The regression walks `sources/social-kit/` and
+fails on any other import.
 
 ## Client layers
 

@@ -45,6 +45,11 @@ import {
   type NoodlePostImageCrop,
   type NoodleTextMention,
 } from "@marinara-engine/shared";
+import {
+  isMarkdownBlockStart as isNoodleMarkdownBlockStart,
+  isMarkdownWordChar,
+  readMarkdownLabel as readNoodleMarkdownLabel,
+} from "@social-kit/markdown-syntax";
 import { cn } from "../../lib/utils";
 import { renderInlineWithCustomEmojis } from "../../lib/custom-emoji-render";
 import {
@@ -344,10 +349,6 @@ function renderNoodleMarkdown(content: string, context: NoodleMarkdownContext): 
   return parts;
 }
 
-function isNoodleMarkdownBlockStart(line: string) {
-  return /^(?: {0,3}(?:#{1,6}\s+|>|`{3,}|~{3,}|(?:(?:\d+)[.)]|[-+*])\s+))/.test(line);
-}
-
 function renderNoodleInlineMarkdown(
   text: string,
   context: NoodleMarkdownContext,
@@ -457,29 +458,6 @@ function renderNoodleInlineMarkdown(
 
   flushPlain();
   return parts;
-}
-
-function isMarkdownWordChar(ch: string): boolean {
-  return /[\p{L}\p{N}]/u.test(ch);
-}
-
-function readNoodleMarkdownLabel(text: string, start: number, image: boolean): { label: string; end: number } | null {
-  const labelStart = start + (image ? 2 : 1);
-  if (image ? !text.startsWith("![", start) : text[start] !== "[") return null;
-  let labelEnd = labelStart;
-  while (labelEnd < text.length && text[labelEnd] !== "]") labelEnd += 1;
-  if (labelEnd >= text.length || text[labelEnd + 1] !== "(") return null;
-
-  let destinationEnd = labelEnd + 2;
-  let depth = 1;
-  while (destinationEnd < text.length && depth > 0) {
-    if (text[destinationEnd] === "\\") destinationEnd += 1;
-    else if (text[destinationEnd] === "(") depth += 1;
-    else if (text[destinationEnd] === ")") depth -= 1;
-    destinationEnd += 1;
-  }
-  if (depth !== 0) return null;
-  return { label: text.slice(labelStart, labelEnd), end: destinationEnd };
 }
 
 function renderNoodleMentionText(text: string, context: NoodleMarkdownContext, keyPrefix: string): React.ReactNode[] {

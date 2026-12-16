@@ -4,7 +4,8 @@
  * nothing while its "Other Agents can add memories" is off. This asks the player once, and only then
  * writes that one setting. Reads, asks and writes are injected so the decision runs without a DOM.
  */
-export type LtmSharingOfferResult = "skipped" | "declined" | "enabled";
+import type { LtmSharingOfferResult } from "@social-kit/ltm-sharing";
+
 /** Long-Term Memory's switches: read memories (`longTermMemoryShareWithPackages`) and add them (`longTermMemoryAcceptFromPackages`). */
 export type LtmSharingSetting = "longTermMemoryShareWithPackages" | "longTermMemoryAcceptFromPackages";
 
@@ -27,24 +28,4 @@ export async function offerLtmSharing(deps: {
   if (!(await deps.confirm())) return "declined";
   await deps.save();
   return "enabled";
-}
-
-export type SlurpMemoryStatus = "ok" | "missing" | "off" | "error" | null;
-
-/**
- * The server keeps the outcome of the last recall, so an "off" can outlive the switch that caused it.
- * Only "off" is checked against Long-Term Memory's current setting; every other status is returned as is.
- */
-export async function currentMemoryStatus(deps: {
-  read: () => Promise<{ status: SlurpMemoryStatus }>;
-  readLtm: () => Promise<{ longTermMemoryShareWithPackages?: boolean }>;
-}): Promise<{ status: SlurpMemoryStatus }> {
-  const result = await deps.read();
-  if (result.status !== "off") return result;
-  try {
-    if ((await deps.readLtm()).longTermMemoryShareWithPackages !== false) return { status: null };
-  } catch {
-    // Unreadable: keep the recorded "off".
-  }
-  return result;
 }

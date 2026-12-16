@@ -1,6 +1,13 @@
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { Crop, Move, RotateCcw } from "lucide-react";
 import type { SlpPostImageCrop } from "../../../../../shared/src/slp/slp-social.types.js";
+import {
+  clamp,
+  CROP_BOUND_TOLERANCE,
+  type CropAspect,
+  type ImageSize,
+  type NormalizedCrop,
+} from "@social-kit/image-crop";
 import { cn } from "../../../lib/utils";
 import { useTranslation as useUiTranslation } from "react-i18next";
 import { useSlurpMediaSrc } from "./slp-media-src";
@@ -14,20 +21,6 @@ const CHIP_SELECTED =
   "bg-[image:var(--slurp-nav-active)] text-[var(--slurp-text)] ring-1 ring-inset ring-[var(--noodle-accent)]/45";
 const CHIP_IDLE =
   "text-[var(--slurp-muted)] ring-1 ring-inset ring-[var(--noodle-divider)] hover:bg-[var(--accent)] hover:text-[var(--slurp-text)]";
-
-type CropAspect = "original" | "square" | "portrait" | "landscape";
-
-interface NormalizedCrop {
-  x: number;
-  y: number;
-  width: number;
-  height: number;
-}
-
-interface ImageSize {
-  width: number;
-  height: number;
-}
 
 function safeImageSource(source: string): string {
   try {
@@ -495,8 +488,6 @@ function isValidCrop(crop: SlpPostImageCrop): boolean {
   );
 }
 
-const CROP_BOUND_TOLERANCE = 1e-6;
-
 function resolveCrop(
   size: ImageSize,
   aspect: CropAspect,
@@ -538,8 +529,4 @@ function closestAspect(size: ImageSize, crop: SlpPostImageCrop): CropAspect {
   return candidates.reduce((closest, candidate) =>
     Math.abs(candidate.ratio - ratio) < Math.abs(closest.ratio - ratio) ? candidate : closest,
   ).aspect;
-}
-
-function clamp(value: number, min: number, max: number): number {
-  return Math.max(min, Math.min(max, value));
 }
