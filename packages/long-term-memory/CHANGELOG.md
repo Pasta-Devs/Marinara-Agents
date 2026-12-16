@@ -1,5 +1,11 @@
 # Long-Term Memory changelog
 
+## 1.6.33 — 2026-12-16
+
+- Removing the last person from a memory's people now moves keyboard focus to the "Choose a character or persona" search box that takes its place, instead of skipping past it to "Add new memory section".
+- Clicking from an open place list into another field, such as Search memories, now keeps focus in that field, so what you type next is no longer lost.
+- After you merge the last duplicate person in Review, focus now always moves to the review queue. On a slow device it could drop to the page and stay there.
+
 ## 1.6.32 — 2026-12-16
 
 - Most dropdowns in Long-Term Memory are now Marinara Engine's own: in Memory Settings, in the Vault's Filters, memory editor and Edit selected, in Review's link target choice, and in Manage source in Sources. They open the Engine's list, or a sheet on a phone, with a search box for long lists. What each one sets is unchanged.

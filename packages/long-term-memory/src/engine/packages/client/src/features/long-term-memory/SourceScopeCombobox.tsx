@@ -123,7 +123,13 @@ export function SourceScopeCombobox({
     setActiveKind("all");
     resetNoMemories();
     setShown({ key: "", counts: initialShownCounts });
-    requestAnimationFrame(() => triggerRef.current?.focus({ preventScroll: true }));
+    // Focus goes back to the place button only if the closing list took it or it is still in this picker. A click
+    // into another field, or a move to another control within the frame, keeps focus there.
+    requestAnimationFrame(() => {
+      const active = document.activeElement;
+      if (!active || active === document.body || rootRef.current?.contains(active))
+        triggerRef.current?.focus({ preventScroll: true });
+    });
   };
   // A lock that starts while the list is open closes it, so the open list cannot still change the scope.
   useEffect(() => {
