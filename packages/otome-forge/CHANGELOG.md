@@ -1,5 +1,9 @@
 # Otome Hearth release notes
 
+## 0.80.0 — 2026-12-17
+
+- Two new image styles for Pony-family SDXL models, Pony and Pony (AutismMix), in Image prompt style under Settings → Images and in setup's Connections step. Pony starts every picture's prompt with score_9, score_8_up, score_7_up, masterpiece, best quality, absurdres, and its negative prompt holds score_5 to score_1 with the usual quality negatives. Pony (AutismMix) starts with the same score tags, and its negative prompt holds only text, watermark, logo and signature, since its author says generic quality negatives make pictures worse. With either one, the score tags come before your own Image style. Thanks to Teashrock for the request. (#2938)
+
 ## 0.79.1 — 2026-12-16
 
 - Pressing Cancel just as a won date or a date invitation finished planning could still use the gift, keep the date and accept the invitation. A Cancel before the date is saved now keeps nothing: the gift isn't used and the invitation stays open. Close on a hangout at that moment no longer leaves the hangout behind either. A Cancel or Close that comes while the date or hangout is being saved is too late: it is kept, with its gift spent, and waits in the Album. (#2939)

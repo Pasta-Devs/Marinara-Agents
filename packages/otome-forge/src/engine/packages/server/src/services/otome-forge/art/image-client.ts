@@ -192,6 +192,11 @@ export interface StyleProfile {
    * gives each one's look a caption of their own (S/prompts.ts cgPrompt).
    */
   captions?: boolean;
+  /**
+   * #2938: a tag profile whose tags open with Pony's score tags: those tags, which open every prompt (Pony models read
+   * them at the very front), in place of positiveTags, which is then empty.
+   */
+  lead?: string;
 }
 
 /** An Engine image style profile as Settings → Images lists it (GET /image-style-profiles). */
@@ -281,7 +286,9 @@ export async function worldStyle(
     novelai: true,
     ...(transparent ? { transparent } : {}),
     ...(captions ? { captions } : {}),
-    positiveTags: tags(styled.positiveTags, NOVELAI_QUALITY),
+    // NovelAI's people counts lead, so a Pony style's score tags (#2938) go with the profile's other tags.
+    lead: "",
+    positiveTags: tags(styled.lead ?? "", styled.positiveTags, NOVELAI_QUALITY),
     negativeTags: tags(styled.negativeTags, NOVELAI_NEGATIVE, kind === "background" ? "" : NOVELAI_PEOPLE_NEGATIVE),
   };
 }
@@ -297,6 +304,51 @@ export const NOVELAI_SEE_THROUGH = "transparent background, alpha transparency, 
 export const NOVELAI_NEGATIVE =
   "lowres, artistic error, film grain, scan artifacts, worst quality, bad quality, jpeg artifacts, very displeasing, chromatic aberration, dithering, halftone, screentone, multiple views, logo, too many watermarks, negative space, blank page";
 export const NOVELAI_PEOPLE_NEGATIVE = "@_@, mismatched pupils, glowing eyes, bad anatomy";
+
+type RawStyleProfile = Record<string, unknown> | null;
+
+const PONY_SCORE_TAGS = "score_9, score_8_up, score_7_up";
+
+/**
+ * #2938: Otome's own image styles for Pony-family SDXL models, in the Engine's style profile shape (the fields Otome
+ * reads). AutismMix's author says generic quality negatives make its pictures worse, so its negative prompt names only
+ * what to leave out. No style text: a tag profile's never reaches the prompt (styleProfile).
+ * ponytail: a copy of Slurp's twin (#2927), slp-image-style-profiles.ts in Slurp's server slp/base/media; move both
+ * into the Engine's built-in profiles if more image features need them.
+ */
+const OTOME_STYLE_PROFILES: readonly Record<string, unknown>[] = [
+  {
+    id: "pony",
+    name: "Pony",
+    baseStyle: "danbooru",
+    promptMode: "danbooru",
+    styleText: "",
+    positiveTags: `${PONY_SCORE_TAGS}, masterpiece, best quality, absurdres`,
+    negativeTags:
+      "score_5, score_4, score_3, score_2, score_1, worst quality, low quality, lowres, bad composition, bad anatomy, bad hands, extra digits, fewer digits, text, watermark, logo, signature",
+  },
+  {
+    id: "pony-autismmix",
+    name: "Pony (AutismMix)",
+    baseStyle: "danbooru",
+    promptMode: "danbooru",
+    styleText: "",
+    positiveTags: PONY_SCORE_TAGS,
+    negativeTags: "text, watermark, logo, signature",
+  },
+];
+
+/**
+ * The Engine's profiles with Otome's own after its Danbooru profile, else last. A profile the Engine or the player
+ * already has under the same id wins. With no Engine profiles nothing is added: the first profile stands in for the
+ * default, and a Pony style must never become it.
+ */
+function withOtomeStyleProfiles(list: readonly RawStyleProfile[]): RawStyleProfile[] {
+  const missing = OTOME_STYLE_PROFILES.filter((own) => !list.some((profile) => str(profile?.id) === own.id));
+  if (!list.length || !missing.length) return [...list];
+  const at = list.findIndex((profile) => str(profile?.id) === "danbooru") + 1 || list.length;
+  return [...list.slice(0, at), ...missing, ...list.slice(at)];
+}
 
 /** The Engine sends at most this many references to the provider (characters.routes.ts avatar-generation). */
 export const REFERENCES_MAX = 4;
@@ -446,8 +498,8 @@ export function createImageClient({
       styleProfiles?: Profiles;
     } | null;
     const profiles = settings?.imageStyleProfiles ?? settings?.styleProfiles;
-    const list = (Array.isArray(profiles?.profiles) ? profiles.profiles : []) as Array<Record<string, unknown> | null>;
-    return { list, defaultProfileId: str(profiles?.defaultProfileId) };
+    const list = (Array.isArray(profiles?.profiles) ? profiles.profiles : []) as RawStyleProfile[];
+    return { list: withOtomeStyleProfiles(list), defaultProfileId: str(profiles?.defaultProfileId) };
   };
 
   /** The Engine's row for an image connection; undefined when it is gone or cannot be read. */
@@ -585,13 +637,17 @@ export function createImageClient({
         if (!profile) return empty;
         const mode = str(profile.promptMode);
         const tagged = mode === "tagged" || mode === "danbooru";
+        const positiveTags = str(profile.positiveTags);
+        // #2938: Pony models read their score tags at the very front, so a tag profile that opens with them leads.
+        const lead = tagged && /^score_\d/u.test(positiveTags);
         return {
           // #2467: a tag profile's style text describes the profile ("Danbooru-tagged anime generation for SDXL…"), and
           // its tags carry the style: the Engine leaves it out of tag prompts, and so does Otome. Auto's is an instruction.
           styleText: str(profile.baseStyle) === "auto" || tagged ? "" : str(profile.styleText),
-          positiveTags: str(profile.positiveTags),
+          positiveTags: lead ? "" : positiveTags,
           negativeTags: str(profile.negativeTags),
           tagged,
+          ...(lead ? { lead: positiveTags } : {}),
         };
       } catch (error) {
         logger?.warn("[otome-forge] could not read the image style profiles: %s", String(error));

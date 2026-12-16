@@ -818,6 +818,12 @@
     "otome-forge": {
       "versions": [
         {
+          "version": "0.80.0",
+          "date": "2026-12-17",
+          "notes": "- Two new image styles for Pony-family SDXL models, Pony and Pony (AutismMix), in Image prompt style under Settings → Images and in setup's Connections step. Pony starts every picture's prompt with score_9, score_8_up, score_7_up, masterpiece, best quality, absurdres, and its negative prompt holds score_5 to score_1 with the usual quality negatives. Pony (AutismMix) starts with the same score tags, and its negative prompt holds only text, watermark, logo and signature, since its author says generic quality negatives make pictures worse. With either one, the score tags come before your own Image style. Thanks to Teashrock for the request. (#2938)",
+          "highlight": true
+        },
+        {
           "version": "0.79.1",
           "date": "2026-12-16",
           "notes": "- Pressing Cancel just as a won date or a date invitation finished planning could still use the gift, keep the date and accept the invitation. A Cancel before the date is saved now keeps nothing: the gift isn't used and the invitation stays open. Close on a hangout at that moment no longer leaves the hangout behind either. A Cancel or Close that comes while the date or hangout is being saved is too late: it is kept, with its gift spent, and waits in the Album. (#2939)",
@@ -929,12 +935,6 @@
           "version": "0.73.2",
           "date": "2026-12-11",
           "notes": "- The writing rules every story prompt follows now ask for people with depth: motives aren't simplified to make the plot or a relationship easier to write, everyone acts on their own motives, needs and desires, and people can be hypocritical, illogical and unreasonable to a degree.",
-          "highlight": false
-        },
-        {
-          "version": "0.73.1",
-          "date": "2026-12-10",
-          "notes": "- Scenes, Confrontations and Closers say a few things once instead of twice. When dubious consent or non-consent isn't one of your Lines, the rule that a refusal is the protagonist's own and binds only them is now stated once; the romance and dark-romance lines no longer repeat it. The expression rule no longer repeats the writing rule that a face may contradict the words. A banned phrase you typed that is already on the built-in list is sent once.",
           "highlight": false
         }
       ]
