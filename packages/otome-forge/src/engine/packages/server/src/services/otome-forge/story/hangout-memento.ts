@@ -13,7 +13,6 @@ import {
   galleryRef,
   imageConnectionFor,
   worldStyle,
-  type ImageKind,
   type ImageSubject,
   type StyleProfile,
 } from "../art/image-client.js";
@@ -64,8 +63,11 @@ export interface PaintJob {
   gone: () => OtomeForgeError;
   /** What is painted, for the log. */
   label: string;
-  /** Whose connection paints it: Scene art's, or #2923 an explicit picture's (S/art/image-client.ts sceneKind). */
-  kind: ImageKind;
+  /**
+   * Whose connection paints it: Scene art's, or #2923 an explicit picture's (S/art/image-client.ts sceneKind), saved
+   * beside a failure.
+   */
+  kind: NonNullable<Paint["connection"]>;
 }
 
 /**
@@ -106,7 +108,7 @@ export async function paintOnce(
     } catch (error) {
       const message = (error instanceof Error ? error.message : String(error)).slice(0, 300);
       deps.runtime.logger.warn("[otome-forge] painting %s failed: %s", job.label, message);
-      const failed: Paint = { state: "failed", at: new Date().toISOString(), error: message };
+      const failed: Paint = { state: "failed", at: new Date().toISOString(), error: message, connection: job.kind };
       await job.save(failed);
       return failed;
     }

@@ -13,6 +13,7 @@ import {
 import test from "node:test";
 import { inflateSync } from "node:zlib";
 import {
+  paintCgNow,
   queueScenePaints,
   writeTapPrompt,
 } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/art/cg.ts";
@@ -1342,6 +1343,85 @@ test("#2923: a key image painted explicit paints on the Explicit pictures connec
     const images = (await t.world()).images;
     assert.deepEqual([images.explicitConnectionId, images.sceneConnectionId], [kept, "conn-scene"]);
   }
+});
+
+/** An explicit-Heat world with Explicit pictures on conn-explicit and Scene art on conn-scene (#2923). */
+async function explicitWorld(runKey: string, options: Partial<Parameters<typeof artWorld>[0]> = {}) {
+  const t = await sceneWorld(runKey, {
+    ...options,
+    runKey,
+    images: {
+      sceneConnectionId: "conn-scene",
+      explicitConnectionId: "conn-explicit",
+      rating: "explicit",
+      ...options.images,
+    },
+  });
+  await t.store.updateDoc(runDocTarget("world", worldId(t.runId)), normalizeWorld, (world) => ({
+    ...world,
+    content: { ...world.content, heat: "explicit" },
+  }));
+  return t;
+}
+
+test("#2923: a failed key image names the connection its paid call went to, whatever the settings say later", async () => {
+  let refuse = true;
+  const t = await explicitWorld("r-explicitfail-aaaaaa", {
+    before: (call) => {
+      if (refuse && call.method === "generateBannerArt") throw new Error("the image service refused it");
+    },
+  });
+  await t.write(1, { cg: { ...CG, explicit: true } });
+  const stored = async () => (await readStoredBeat(t.store, t.runId, 1))!.cg!.art!;
+  await until(async () => (await stored()).state === "failed", "the CG failed");
+  assert.equal((await stored()).connection, "explicit");
+  // The player goes back to Scene art: the failure still names the connection that was tried.
+  await setImages(t.store, t.runId, { explicitConnectionId: undefined });
+  assert.equal((await stored()).connection, "explicit");
+  const retry = () => t.call("POST", "/runs/:run/art/cg", { key: KEY, i: 1 });
+  const failed = await retry();
+  assert.deepEqual([failed.body.art.state, failed.body.art.connection], ["failed", "scene"]);
+  // Retry still paints it, and the painted record names no connection.
+  refuse = false;
+  const painted = await retry();
+  assert.deepEqual([painted.body.art.state, painted.body.art.connection], ["ready", undefined]);
+  assert.deepEqual(
+    t.paid.filter((paid) => paid.method === "generateBannerArt").map((paid) => paid.request.connectionId),
+    ["conn-explicit", "conn-scene", "conn-scene"],
+  );
+});
+
+test("#2923: a key image whose connection changes after its last check pays for nothing and reads stopped", async () => {
+  const t = await explicitWorld("r-explicitrace-aaaaaa", { images: { ask: true } });
+  await t.write(1, { cg: { ...CG, explicit: true } });
+  assert.equal(t.paid.length, 0, "Ask before painting holds it");
+  // The tap's paint is checked twice (before and after its prompt is written). Right after the second check reads the
+  // run, the player picks another Explicit pictures connection, before the paid call builds its prompt.
+  let checks = 0;
+  let worldReads = 0;
+  const store = {
+    ...t.store,
+    readDoc: async (...args: Parameters<typeof t.store.readDoc>) => {
+      if (checks === 2 && args[0] === worldId(t.runId) && ++worldReads === 2) {
+        await setImages(t.store, t.runId, { explicitConnectionId: "conn-other" });
+      }
+      return t.store.readDoc(...args);
+    },
+  } as typeof t.store;
+  const art = await paintCgNow({ ...t.deps, store }, t.runId, KEY, 1, {
+    debugMode: false,
+    active: () => (checks++, true),
+  });
+  assert.ok(worldReads >= 2, "the setting changed after the last check");
+  assert.equal(art?.state, "stopped");
+  assert.equal(t.paid.length, 0, "a prompt built for one connection is never sent to another");
+  // Retry paints it on the connection chosen now.
+  const retried = await t.call("POST", "/runs/:run/art/cg", { key: KEY, i: 1 });
+  assert.equal(retried.body.art.state, "ready");
+  assert.deepEqual(
+    t.paid.map((paid) => paid.request.connectionId),
+    ["conn-other"],
+  );
 });
 
 test("a NovelAI connection paints in NovelAI's style, with one reference that the prompt dresses (#2465)", async () => {

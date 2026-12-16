@@ -49,7 +49,6 @@ import type {
   RunLiView,
   RunView,
 } from "../../shared/api-types";
-import { paintsOnExplicitConnection } from "../../shared/content";
 import { isFace } from "../../shared/faces";
 import { hapticsOn } from "../../shared/haptics";
 import { GROUP_THREAD } from "../../shared/home";
@@ -604,7 +603,6 @@ export function Thread({
                       li={li}
                       row={row}
                       images={view.world.images}
-                      explicit={paintsOnExplicitConnection(view.world, row.selfie.explicit)}
                       ended={!!view.ended}
                       // #2504: its picture grows the message once it loads, so the log keeps to its newest line.
                       onShown={keepNewest}
@@ -951,7 +949,6 @@ function Selfie({
   li,
   row,
   images,
-  explicit,
   ended,
   onShown,
   onPainted,
@@ -960,8 +957,6 @@ function Selfie({
   li: RunLiView | RunFriendView;
   row: Row;
   images: Pick<ImageSettings, "connectionId" | "ask">;
-  /** #2923: it paints on the Explicit pictures connection, so a failure names that connection. */
-  explicit: boolean;
   ended: boolean;
   /** Its picture has loaded. */
   onShown: () => void;
@@ -1013,7 +1008,8 @@ function Selfie({
           {otome.errorMessage(error)}
         </p>
       ) : null}
-      {art?.state === "failed" && explicit ? (
+      {/* #2923: the Explicit pictures connection is named only when the failed paint went to it. */}
+      {art?.state === "failed" && art.connection === "explicit" ? (
         <p className="of-hint">{t("ui.otomeForge.phone.selfieFailedExplicit")}</p>
       ) : null}
       {art?.state === "failed" && art.error ? <p className="of-hint">{art.error}</p> : null}

@@ -74,7 +74,6 @@ import {
 import { useOtomeProps } from "../../props";
 import type { Grant, LiId, RunLiView, RunView } from "../../shared/api-types";
 import { OWN_OPTION, RIDDLE_CHOICE } from "../../shared/arcs";
-import { paintsOnExplicitConnection } from "../../shared/content";
 import { FRIEND_MAX_LEVEL } from "../../shared/friends";
 import { FACES, MUSIC_MOODS, type MusicMood } from "../../shared/faces";
 import { Backlog } from "./Backlog";
@@ -262,6 +261,8 @@ function ReaderScene({ runKey, chapterKey, view, startNode, onExit, exitLabel, o
   // From its line until the scene moves to another place (it used to stay to the end of the scene).
   const cg = reader.cg && current && cgOnLine(reader.timeline, reader.cg, reader.lineIndex) ? reader.cg : null;
   const cgUrl = readyUrl(cg?.art);
+  // #2923: a failed paint names the Explicit pictures connection only when it went to it, kept picture or not.
+  const cgExplicitFailed = cg?.art?.state === "failed" && cg.art.connection === "explicit";
   // A painted place offers a repaint while it is the picture on screen (not under a key image); the picture
   // it shows stays until a new one is saved.
   const placeRepaint = placeState === "ready" && !!placeUrl && !cgUrl;
@@ -545,6 +546,7 @@ function ReaderScene({ runKey, chapterKey, view, startNode, onExit, exitLabel, o
             reading && cg && cgUrl && canPaint
               ? {
                   retry: cg.art?.state === "failed" || cg.art?.state === "stopped",
+                  explicitFailed: cgExplicitFailed,
                   busy: reader.painting || cg.art?.state === "pending",
                   onPaint: () => void reader.paintCg(),
                 }
@@ -579,7 +581,7 @@ function ReaderScene({ runKey, chapterKey, view, startNode, onExit, exitLabel, o
           <QuietCg
             names={cg.cast}
             state={cg.art?.state}
-            explicit={paintsOnExplicitConnection(view.world, cg.explicit)}
+            explicitFailed={cgExplicitFailed}
             busy={reader.painting}
             onPaint={canPaint ? () => void reader.paintCg() : undefined}
           />

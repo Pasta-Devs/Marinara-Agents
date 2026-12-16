@@ -257,7 +257,7 @@ type Picture = Pick<Paint, "url" | "ref">;
  * outfits.ts queueItemArt, tarot-deck.ts claimDeckCards).
  */
 export function repainting(art: Paint | null | undefined, at: string): Paint {
-  return { ...art, state: "pending", at, error: undefined };
+  return { ...art, state: "pending", at, error: undefined, connection: undefined };
 }
 
 /** The record a paint settles on: its new picture, or the one it replaced kept beside a failure. */
@@ -333,8 +333,11 @@ export interface PaintRecordJob {
    * saved as a failed paint.
    */
   prepare?: () => Promise<void>;
-  /** The paid call; it uploads to the gallery too. */
-  paint: () => Promise<PaintedImage>;
+  /**
+   * The paid call; it uploads to the gallery too. "stopped" instead pays for nothing: what it read right before paying
+   * no longer matches what `check` passed (S/art/cg.ts: the connection a key image's prompt was built for).
+   */
+  paint: () => Promise<PaintedImage | "stopped">;
   /** Writes `art` onto the record only while it is still the one this paint marked pending; true when it did. */
   save: (art: Paint) => Promise<boolean>;
   /** False once the art service is torn down: nothing more is paid for. */
@@ -413,14 +416,15 @@ export function paintRecord(deps: ArtDeps, job: PaintRecordJob): Promise<Paint |
       check = await checked();
       if (check !== "paint") return leave(check);
     }
-    let image: PaintedImage;
+    let image: PaintedImage | "stopped";
     try {
       image = await withDeadline(job.paint, PAINT_DEADLINE_MS, "The image service", (late) =>
-        late.id ? images.deleteGalleryImage(late.id) : undefined,
+        late !== "stopped" && late.id ? images.deleteGalleryImage(late.id) : undefined,
       );
     } catch (error) {
       return fail(error);
     }
+    if (image === "stopped") return leave(image);
     const ref = image.id ? galleryRef(image.id) : undefined;
     const ready: Paint = { state: "ready", at: new Date().toISOString(), url: image.url, ...(ref ? { ref } : {}) };
     let kept = false;

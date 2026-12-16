@@ -708,7 +708,15 @@ async function buildCg(
   beat: Beat,
   edited: Partial<ImagePrompt> = {},
   { debugMode = false, rewrite = false }: { debugMode?: boolean; rewrite?: boolean } = {},
-): Promise<CaptionedPrompt & { world: World; subjects: CgSubject[] }> {
+): Promise<
+  CaptionedPrompt & {
+    world: World;
+    subjects: CgSubject[];
+    /** #2923: the connection it was built for, by its style and guide, and whose it is (sceneKind). */
+    connectionId: string | null;
+    kind: "scene" | "explicit";
+  }
+> {
   const run = await readRun(deps.store, runId);
   if (!run) throw runNotFound();
   run.player = await withPersonaImageAppearance(deps.runtime, run.player);
@@ -780,7 +788,7 @@ async function buildCg(
     },
     edited,
   );
-  return { ...prompt, world: run.world, subjects };
+  return { ...prompt, world: run.world, subjects, connectionId, kind };
 }
 
 /** The prompt a CG's paint sends (the review dialog shows it), with `edited` text kept and made safe. */
@@ -815,6 +823,8 @@ async function paintCg(
 ): Promise<Paint | null> {
   const writtenAt = beat.written.at;
   const images = imagesOf(deps);
+  // #2923: whose connection the paid call went to, saved beside its failure.
+  let tried: Paint["connection"];
   return paintRecord(deps, {
     connectionId,
     label: `cg ${albumKey(beat.key, beat.i)}`,
@@ -844,6 +854,9 @@ async function paintCg(
       // The beat as stored now: the prompt review may have written its prompt since this paint was queued.
       const stored = (await readBeat(deps.store, runId, beat.key, beat.i)) ?? beat;
       const built = await buildCg(deps, runId, stored, options.edited, { debugMode: options.debugMode });
+      // #2923: Settings → Images changed after the check, so the prompt is in another connection's style: nothing paid.
+      if (built.connectionId !== connectionId) return "stopped";
+      tried = built.kind;
       warnUnmatched(deps.runtime.logger, `cg ${albumKey(beat.key, beat.i)}`, built.subjects);
       return images.generateBannerArt({
         connectionId,
@@ -862,7 +875,8 @@ async function paintCg(
       const saved = await updateCg(deps, runId, beat, writtenAt, (cg) => {
         if (cg.art?.state !== "pending" || cg.art.at !== at) return null;
         replaced = cg.art;
-        return { ...cg, art: withKeptPicture(art, replaced) };
+        const left = art.state === "failed" && tried ? { ...art, connection: tried } : art;
+        return { ...cg, art: withKeptPicture(left, replaced) };
       });
       if (!saved?.changed) return false;
       const now = saved.beat.cg?.art;

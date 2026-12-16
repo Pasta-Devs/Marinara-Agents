@@ -165,8 +165,8 @@ interface QuietCgProps {
   names: string[];
   /** The image's paint state; none, a story played without images. */
   state?: PaintState;
-  /** #2923: it paints on the Explicit pictures connection, so a failure names that connection. */
-  explicit?: boolean;
+  /** #2923: its failed paint went to the Explicit pictures connection, so the failure names that connection. */
+  explicitFailed?: boolean;
   /** Paints it now (it waited for consent) or tries it again (a failed or stopped one); only on the player's tap. */
   onPaint?: () => void;
   busy?: boolean;
@@ -176,14 +176,13 @@ interface QuietCgProps {
  * A key image in the story: until it is painted (or in a story without images), a quiet card in its place. One that
  * waited for "Ask before painting", failed or stopped offers its paint, with its cost.
  */
-export function QuietCg({ names, state, explicit = false, onPaint, busy = false }: QuietCgProps) {
+export function QuietCg({ names, state, explicitFailed = false, onPaint, busy = false }: QuietCgProps) {
   const { t } = useTranslation();
-  const statusKey =
-    state === "failed" && explicit
-      ? "ui.otomeForge.reader.cgFailedExplicit"
-      : state
-        ? QUIET_STATUS_KEYS[state]
-        : undefined;
+  const statusKey = explicitFailed
+    ? "ui.otomeForge.reader.cgFailedExplicit"
+    : state
+      ? QUIET_STATUS_KEYS[state]
+      : undefined;
   const offer = onPaint && (!state || state === "waiting-consent" || state === "failed" || state === "stopped");
   const retry = state === "failed" || state === "stopped";
   return (
