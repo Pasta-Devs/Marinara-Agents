@@ -168,6 +168,11 @@ export interface ImageSettings {
    */
   backgroundConnectionId?: string;
   sceneConnectionId?: string;
+  /**
+   * #2923: the connection that paints the pictures painted explicit (a story CG or a selfie marked explicit, under
+   * Explicit Heat and the Explicit rating; SH/content.ts paintsOnExplicitConnection); absent, scene art's paints them.
+   */
+  explicitConnectionId?: string;
   rating: ImageRating;
   /** Ask before painting places, story CGs, banner art and first-open item art. Base looks always ask. */
   ask: boolean;

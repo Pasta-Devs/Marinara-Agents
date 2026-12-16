@@ -74,6 +74,7 @@ import {
 import { useOtomeProps } from "../../props";
 import type { Grant, LiId, RunLiView, RunView } from "../../shared/api-types";
 import { OWN_OPTION, RIDDLE_CHOICE } from "../../shared/arcs";
+import { paintsOnExplicitConnection } from "../../shared/content";
 import { FRIEND_MAX_LEVEL } from "../../shared/friends";
 import { FACES, MUSIC_MOODS, type MusicMood } from "../../shared/faces";
 import { Backlog } from "./Backlog";
@@ -578,6 +579,7 @@ function ReaderScene({ runKey, chapterKey, view, startNode, onExit, exitLabel, o
           <QuietCg
             names={cg.cast}
             state={cg.art?.state}
+            explicit={paintsOnExplicitConnection(view.world, cg.explicit)}
             busy={reader.painting}
             onPaint={canPaint ? () => void reader.paintCg() : undefined}
           />

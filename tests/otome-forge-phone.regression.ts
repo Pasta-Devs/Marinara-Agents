@@ -2545,6 +2545,20 @@ test("#2504: under Explicit Heat and the Explicit rating his [explicit selfie: â
   assert.match(await negative(bold!.id), /nudity, explicit sexual activity/);
   await toggles("fade", "explicit");
   assert.match(await negative(bold!.id), /nudity, explicit sexual activity/);
+  // #2923: painted explicit, it paints on the Explicit pictures connection while one is chosen; the plain one does not.
+  await t.store.updateDoc(runDocTarget("world", worldId(t.runId)), normalizeWorld, (world) => ({
+    ...world,
+    content: { ...world.content, heat: "explicit" },
+    images: { ...world.images, rating: "explicit", explicitConnectionId: "conn-explicit" },
+  }));
+  for (const message of [bold!, calm!]) {
+    const painted = await t.phone("POST", selfie, { li: KAI, id: message.id });
+    assert.deepEqual([painted.status, painted.body.art?.state], [200, "ready"], JSON.stringify(painted.body));
+  }
+  assert.deepEqual(
+    t.paid.map((paid) => paid.request.connectionId),
+    ["conn-explicit", "conn-image"],
+  );
   // P17 offered the explicit form, and his next reply reads it as he sent it.
   const [first, second] = t.calls.filter((call) => isReplyPrompt(call.messages));
   assert.match(first!.messages[0]!.content, /write \[explicit selfie: â€¦\] instead/);

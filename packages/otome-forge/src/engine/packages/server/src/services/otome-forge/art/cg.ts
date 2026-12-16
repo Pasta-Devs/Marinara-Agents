@@ -7,7 +7,8 @@
 // prompt is the brief plus each person's identity and outfit lines, the rating and an adult tag for every
 // person, sent as the prompt override, with each person's worn outfit as their reference (at most 4; cgSubjects). A brief
 // that set `explicit` is painted explicit only while Heat and the rating are both Explicit at the paid call, and then
-// without the outfit lines (S/prompts.ts cgPrompt).
+// without the outfit lines (S/prompts.ts cgPrompt). #2923: such a CG paints on the Explicit pictures connection while one
+// is chosen (S/art/image-client.ts sceneKind); every other CG on the Scene art connection.
 // The paint belongs to the beat as it was written (`written.at`): a rewrite while it paints gets nothing, and the
 // image is deleted again. The album gains a CG only through POST .../art/cg/seen, once the CG is ready and the beat has
 // been read to the segment it opens on; a second report changes nothing. A beat eased off before the CG's segment never
@@ -43,6 +44,7 @@ import { beatLooks, dressRun } from "../story/scene-looks.js";
 import {
   GALLERY_REF_PREFIX,
   imageConnectionFor,
+  sceneKind,
   worldStyle,
   type ImageSubject,
   type PromptWriterGuide,
@@ -729,11 +731,13 @@ async function buildCg(
     }),
   );
   const images = imagesOf(deps);
-  const style = await worldStyle(images, run.world.images, "scene");
+  // #2923: an explicit one on the Explicit pictures connection, in its style and with its guide.
+  const kind = sceneKind(run.world, cg.explicit);
+  const style = await worldStyle(images, run.world.images, kind);
   // A prompt written under another rating (Heat or the image rating changed since) is written again, so a moment
   // written explicit is never painted from its words at a lower rating.
   const rating = effectiveImageRating({ world: run.world, use: "cg", explicitScene: cg.explicit === true });
-  const connectionId = imageConnectionFor(run.world.images, "scene");
+  const connectionId = imageConnectionFor(run.world.images, kind);
   const basis = promptBasis(
     connectionId,
     style,
@@ -823,7 +827,9 @@ async function paintCg(
       if (!run || !paintsFor(current, writtenAt, at)) return "gone";
       // Eased off before its line: it can never be shown or unlocked, so nothing is paid for it.
       if (current!.easedOff && current!.easedOff.at < current!.cg!.at) return "stopped";
-      if (imageConnectionFor(run.world.images, "scene") !== connectionId) return "stopped";
+      if (imageConnectionFor(run.world.images, sceneKind(run.world, current!.cg!.explicit)) !== connectionId) {
+        return "stopped";
+      }
       if (!options.consent && run.world.images.ask) return "waiting-consent";
       return "paint";
     },
@@ -930,7 +936,7 @@ export async function startBeatCg(
   let painting: Promise<void> | null = null;
   try {
     const run = await readRun(deps.store, runId);
-    const connectionId = run ? imageConnectionFor(run.world.images, "scene") : null;
+    const connectionId = run ? imageConnectionFor(run.world.images, sceneKind(run.world, written.cg.explicit)) : null;
     if (!run || !connectionId) return idle;
     const wait = run.world.images.ask || options.review === true;
     const at = new Date().toISOString();
@@ -987,7 +993,7 @@ export async function paintCgNow(
     async () => {
       const run = await readRun(deps.store, runId);
       if (!run) throw runNotFound();
-      const connectionId = imageConnectionFor(run.world.images, "scene");
+      const connectionId = imageConnectionFor(run.world.images, sceneKind(run.world, beat.cg?.explicit));
       if (!connectionId) throw noConnection();
       const at = new Date().toISOString();
       // Repaint (a ready picture) writes its prompt again; Retry and consent keep it,

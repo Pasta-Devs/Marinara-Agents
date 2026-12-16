@@ -13,6 +13,7 @@ import {
   galleryRef,
   imageConnectionFor,
   worldStyle,
+  type ImageKind,
   type ImageSubject,
   type StyleProfile,
 } from "../art/image-client.js";
@@ -63,13 +64,15 @@ export interface PaintJob {
   gone: () => OtomeForgeError;
   /** What is painted, for the log. */
   label: string;
+  /** Whose connection paints it: Scene art's, or #2923 an explicit picture's (S/art/image-client.ts sceneKind). */
+  kind: ImageKind;
 }
 
 /**
  * One picture painted once, as `claim` in this process (another while it is held is a 409 `busy`): what `load` reads,
- * on the Scene art connection (#2465). A ready one is returned as it is, and a failed or stopped one is painted again:
- * pending, then ready, or failed with the provider's words. An image nothing refers to once it is painted (the run is
- * gone) is deleted from the gallery again.
+ * on the connection its `kind` names: Scene art's (#2465), or the Explicit pictures one (#2923). A ready one is
+ * returned as it is, and a failed or stopped one is painted again: pending, then ready, or failed with the provider's
+ * words. An image nothing refers to once it is painted (the run is gone) is deleted from the gallery again.
  */
 export async function paintOnce(
   deps: ArtDeps,
@@ -83,10 +86,10 @@ export async function paintOnce(
   try {
     const job = await load();
     if (job.art?.state === "ready") return job.art;
-    const connectionId = imageConnectionFor(job.world.images, "scene");
+    const connectionId = imageConnectionFor(job.world.images, job.kind);
     if (!connectionId) throw noConnection();
     const images = imagesOf(deps);
-    const built = await job.prompt(await worldStyle(images, job.world.images, "scene"));
+    const built = await job.prompt(await worldStyle(images, job.world.images, job.kind));
     if (!(await job.save({ state: "pending", at: new Date().toISOString() }))) throw job.gone();
     let painted: { url: string; id?: string };
     try {
@@ -235,6 +238,7 @@ export function paintMemento(
         save: (paint) => saveMemento(deps, runId, key, paint),
         gone: () => notFound("hangout"),
         label: `the memento of ${key}`,
+        kind: "scene",
       };
     },
     debugMode,

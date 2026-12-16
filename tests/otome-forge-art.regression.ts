@@ -1289,6 +1289,61 @@ test("backgrounds and scene art paint on their own connections when chosen; Sett
   assert.equal(none.status, 503, JSON.stringify(none.body));
 });
 
+test("#2923: a key image painted explicit paints on the Explicit pictures connection; every other one on Scene art", async () => {
+  const runKey = "r-explicitart-aaaaaa";
+  const t = await sceneWorld(runKey, {
+    runKey,
+    images: { sceneConnectionId: "conn-scene", explicitConnectionId: "conn-explicit", rating: "explicit" },
+  });
+  const heat = (value: "explicit" | "fade") =>
+    t.store.updateDoc(runDocTarget("world", worldId(t.runId)), normalizeWorld, (world) => ({
+      ...world,
+      content: { ...world.content, heat: value },
+    }));
+  await heat("explicit");
+  await t.write(1, { cg: { ...CG, explicit: true } });
+  await until(() => t.paid.length === 2, "the place and the CG painted");
+  const cgs = () =>
+    t.paid.filter((paid) => paid.method === "generateBannerArt").map((paid) => paid.request.connectionId);
+  assert.deepEqual(cgs(), ["conn-explicit"]);
+  assert.match(t.paid.at(-1)!.request.prompt, /nsfw, explicit, uncensored|explicit adult scene/u);
+
+  const repaint = async () => {
+    const result = await t.call("POST", "/runs/:run/art/cg", { key: KEY, i: 1 });
+    assert.equal(result.status, 200, JSON.stringify(result.body));
+    assert.equal(result.body.art.state, "ready");
+  };
+  // Below Explicit Heat or the Explicit rating it is not painted explicit, so Scene art paints it.
+  await heat("fade");
+  await repaint();
+  await heat("explicit");
+  await setImages(t.store, t.runId, { rating: "suggestive" });
+  await repaint();
+  // Painted explicit again, but with no Explicit pictures connection chosen: Scene art too.
+  await setImages(t.store, t.runId, { rating: "explicit", explicitConnectionId: undefined });
+  await repaint();
+  await setImages(t.store, t.runId, { explicitConnectionId: "conn-explicit" });
+  await repaint();
+  // A key image its writer did not mark explicit stays on Scene art.
+  const stored = (await readStoredBeat(t.store, t.runId, 1))!;
+  const { explicit: _explicit, ...plain } = stored.cg!;
+  await saveBeat(t.store, t.runId, { ...stored, cg: plain });
+  await repaint();
+  assert.deepEqual(cgs(), ["conn-explicit", "conn-scene", "conn-scene", "conn-scene", "conn-explicit", "conn-scene"]);
+
+  // Settings → Images sets it, and "" goes back to Scene art's, keeping the others.
+  const settings = routesOf(registerRunRoutes, t.deps, runKey);
+  for (const [sent, kept] of [
+    ["conn-other", "conn-other"],
+    ["", undefined],
+  ] as const) {
+    const saved = await settings("POST", "/runs/:run/settings", { images: { explicitConnectionId: sent } });
+    assert.equal(saved.status, 200, JSON.stringify(saved.body));
+    const images = (await t.world()).images;
+    assert.deepEqual([images.explicitConnectionId, images.sceneConnectionId], [kept, "conn-scene"]);
+  }
+});
+
 test("a NovelAI connection paints in NovelAI's style, with one reference that the prompt dresses (#2465)", async () => {
   // The Engine's rule: a named service decides, else a NovelAI model or address.
   assert.equal(paintsWithNovelAi({ imageService: "novelai", model: "nai-diffusion-5-full" }), true);
