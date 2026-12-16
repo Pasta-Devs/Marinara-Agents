@@ -5,7 +5,9 @@
 // POST /runs/:run/friends/:id/mend   → their make-up story while their grievance stands and has had its space.
 // POST /runs/:run/hangouts {friends, place, herLook, topic?} → a hangout with any of her friends whose grievance does
 //                                      not stand: her look worn first, then three scenes planned (#2502: around
-//                                      what she wants to talk about, when the player says).
+//                                      what she wants to talk about, when the player says). #2939: a Cancel
+//                                      before the write that saves it keeps nothing; one while it lands answers
+//                                      with the hangout saved.
 // Each is a `story-` chapter (SH/friends.ts keys) with `friendStory`, planned by friendPlanMessages through the run's
 // foreground queue (readOrGenerate): two taps plan once, and a chapter already planned is returned as it is. Its
 // nodes hold no love interest (cast []): the friends come through the story context (S/prompts.ts friendsBlock) and
@@ -226,9 +228,14 @@ export async function planFriendChapter(
       ...(placed.recalled ? { recalled: placed.recalled } : {}),
     };
     return (
-      (await deps.store.mutateDoc(runDocTarget("chapter", chapterId(runId, key)), normalizeChapter, (current) =>
-        current?.key ? current : chapter,
-      )) ?? chapter
+      (await deps.store.mutateDoc(runDocTarget("chapter", chapterId(runId, key)), normalizeChapter, (current) => {
+        if (current?.key) return current;
+        // #2939: a hangout cancelled before this write keeps nothing; once it lands, it is saved, and the route
+        // answers with it (S/story/beats.ts cancellableSave). Each hangout takes a new key, so one kept behind a
+        // Cancel would stay beside the next; the others' keys are fixed, and a plan kept is opened by the next tap.
+        if (story.friendStory?.kind === "hangout") signal?.throwIfAborted();
+        return chapter;
+      })) ?? chapter
     );
   });
 }

@@ -818,6 +818,12 @@
     "otome-forge": {
       "versions": [
         {
+          "version": "0.79.1",
+          "date": "2026-12-16",
+          "notes": "- Pressing Cancel just as a won date or a date invitation finished planning could still use the gift, keep the date and accept the invitation. Now it keeps nothing, and the invitation stays open. Close on a hangout at that moment no longer leaves the hangout behind either. (#2939)",
+          "highlight": false
+        },
+        {
           "version": "0.79.0",
           "date": "2026-12-16",
           "notes": "- Album → Dates has Invite on a date, above your won dates. Choose who comes, where you go (one of Date Night's places or a place your story has painted), what you wear, a gift and, if you like, what you do there. Each love interest can come on one date you plan a week, counted from Monday, and once you've invited everyone the button waits until Monday. It pays as a new date from Wish does, with its affection shared by everyone on it, and the dates you planned are listed under Dates you planned. (#2933)",
@@ -930,12 +936,6 @@
           "date": "2026-12-10",
           "notes": "- Scenes, Confrontations and Closers say a few things once instead of twice. When dubious consent or non-consent isn't one of your Lines, the rule that a refusal is the protagonist's own and binds only them is now stated once; the romance and dark-romance lines no longer repeat it. The expression rule no longer repeats the writing rule that a face may contradict the words. A banned phrase you typed that is already on the built-in list is sent once.",
           "highlight": false
-        },
-        {
-          "version": "0.73.0",
-          "date": "2026-12-10",
-          "notes": "- New in Settings → Images: Use my backgrounds (off by default). A new place gets the closest-matching background from your Engine’s backgrounds instead of a painting, matched by meaning with the story’s embedding model at no model cost, or by shared words when that model is missing or slow. It needs no image connection, places that already have a picture keep it, and Background in a scene still changes any place.",
-          "highlight": true
         }
       ]
     },

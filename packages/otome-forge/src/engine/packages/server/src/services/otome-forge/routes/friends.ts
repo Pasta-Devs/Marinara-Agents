@@ -16,7 +16,7 @@ import {
   friendBlock,
   friendHeld,
 } from "../../../../../client/src/features/otome-forge/shared/friends.js";
-import { cancellable } from "../story/beats.js";
+import { cancellable, cancellableSave } from "../story/beats.js";
 import { runForeground } from "../generation.js";
 import {
   debugModeOf,
@@ -215,7 +215,9 @@ export const registerFriendRoutes: RegisterRoutes = (router, deps) => {
       // Her look first, as a date does: a look she cannot wear refuses the hangout before anything is planned. #2509: it
       // dresses her for the hangout only, never at home.
       await herLookFor(deps, runId, body.herLook);
-      const chapter = await cancellable(deps, runId, (signal) =>
+      // #2939: a Cancel before the write that saves it keeps nothing and leaves the invitation waiting; one while it
+      // lands answers with the hangout it saved, and accepts the invitation with it.
+      const chapter = await cancellableSave(deps, runId, (signal) =>
         startHangout(
           deps,
           runId,
