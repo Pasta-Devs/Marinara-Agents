@@ -970,7 +970,7 @@
         {
           "version": "0.1.38",
           "date": "2026-12-16",
-          "notes": "- On Marinara 2.5.1 and later, Quartermaster's dialogs open in Marinara's own dialog: the item and\n  outfit editors, Save Current Outfit, Add Item, Build Wardrobe, the image dialog and the Pending\n  Item Changes popup. On a phone they open as a sheet, and Escape closes only the dialog on top.\n- Older versions of Marinara keep Quartermaster's own dialogs.",
+          "notes": "- On Marinara 2.5.1 and later, Quartermaster's dialogs open in Marinara's own dialog: the item and\n  outfit editors, Save Current Outfit, Add Item, Build Wardrobe, the image dialog and the Pending\n  Item Changes popup. Escape closes only the dialog on top. On a phone they open as a sheet on\n  Marinara 2.5.3 and later, and as a panel in the middle of the screen on 2.5.1 and 2.5.2.\n- Older versions of Marinara keep Quartermaster's own dialogs.",
           "highlight": false
         },
         {
