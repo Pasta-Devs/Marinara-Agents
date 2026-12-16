@@ -14,7 +14,11 @@ import {
   confrontationBeat,
   formatBacklogText,
   initialPicks,
+  lineAddress,
+  lineAt,
+  lineEditOf,
   lineRef,
+  lineSpeakers,
   placeEntry,
   readerBeat,
   readyUrl,
@@ -24,6 +28,7 @@ import {
   openingNode,
   skipTarget,
   stageLooks,
+  speakerPick,
   sumGrants,
   voiceOf,
 } from "../packages/otome-forge/src/engine/packages/client/src/features/otome-forge/lib/reader-state.ts";
@@ -414,6 +419,73 @@ test("each line's ref names its version of the beat, so a rewrite never replays 
     "main-1/0r0/3",
   ]);
   assert.equal(voiceCacheKey("r-key", lineRef(timeline, 1, "main-1/0r1")), "otome-forge:r-key:main-1/0r1/1");
+});
+
+test("#2924: Edit lines finds each line where it is saved, offers the cast and the scene's speakers, and sends only changes", () => {
+  const picked = beat({ choiceCanon: { "choice-1": "option-1" } });
+  const timeline = buildTimeline(picked, initialPicks(picked, false), "Mira");
+  const addresses = timeline.lines.map((_, index) => lineAddress(timeline, index));
+  assert.deepEqual(addresses, [
+    { at: 0 },
+    { at: 1 },
+    null,
+    { choice: "choice-1", option: "option-1", at: 0 },
+    { at: 2 },
+    { at: 3 },
+  ]);
+  assert.equal(lineAddress(buildTimeline(beat({ easedOff: { at: 1 } }), {}, "Mira"), 2), null, "the aftermath");
+  timeline.lines.forEach((line, index) => {
+    if (addresses[index]) assert.equal(lineAt(picked, addresses[index]!), line.segment, `line ${index}`);
+  });
+
+  const lines = [...picked.segments, { speaker: "Ilvar", text: "A first name." }, { speaker: "Porter", text: "Bags?" }];
+  const speakers = lineSpeakers("Mira", [...LIS, { name: "Sage" }, { name: " Mira " }], lines);
+  assert.deepEqual(speakers, ["Mira", "Ilvar Thorne", "Cassian", "Sage", "Porter"], "each once; a first name is his");
+  assert.deepEqual(
+    [...picked.segments, lines[4]!, lines[5]!, { speaker: "", text: "Hm.", thought: true }].map((line) =>
+      speakerPick(line, speakers),
+    ),
+    ["narration", "say:1", "think:0", "say:1", "say:1", "say:4", "think:0"],
+  );
+
+  const [rain, ilvar, mira] = picked.segments;
+  assert.equal(lineEditOf(ilvar!, { at: 1 }, "say:1", " You came back. ", speakers), null, "nothing changed");
+  assert.deepEqual(
+    lineEditOf(ilvar!, { at: 1 }, "say:1", "You came home.", speakers),
+    { at: 1, speaker: "Ilvar Thorne", text: "You came home.", thought: false },
+    "new words keep the speaker as written",
+  );
+  assert.deepEqual(lineEditOf(picked.segments[3]!, { at: 3 }, "think:1", "Stay.", speakers), {
+    at: 3,
+    speaker: "Ilvar",
+    text: "Stay.",
+    thought: true,
+  });
+  assert.deepEqual(lineEditOf(ilvar!, { at: 1 }, "say:2", "You came back.", speakers), {
+    at: 1,
+    speaker: "Cassian",
+    text: "You came back.",
+    thought: false,
+  });
+  assert.deepEqual(lineEditOf(mira!, { at: 2 }, "narration", "She shouldn't have.", speakers), {
+    at: 2,
+    speaker: "",
+    text: "She shouldn't have.",
+    thought: false,
+  });
+  assert.deepEqual(
+    lineEditOf({ speaker: "", text: "Hm.", thought: true }, { at: 4 }, "say:0", "Hm.", speakers),
+    { at: 4, speaker: "Mira", text: "Hm.", thought: false },
+    "her unnamed thought said aloud is hers by name",
+  );
+  assert.deepEqual(lineEditOf(rain!, { choice: "choice-1", option: "option-2", at: 0 }, "say:4", "Rain.", speakers), {
+    choice: "choice-1",
+    option: "option-2",
+    at: 0,
+    speaker: "Porter",
+    text: "Rain.",
+    thought: false,
+  });
 });
 
 test("a place's picture is found by its name, and only a ready paint has one", () => {

@@ -109,6 +109,8 @@ export const SegmentSchema: ZodType<Segment> = z.object({
   // #2585: a narration line's sound cue: at most 200 characters between its brackets (S/story/beats.ts
   // SOUND_CUE_MAX), each up to two UTF-16 units.
   sound: short(400).optional(),
+  // #2924: how many times the player saved a change to the line (S/story/beats.ts editLines).
+  edited: z.number().int().min(1).optional(),
 });
 
 const ChoiceSchema: ZodType<ForgeChoice> = z.object({

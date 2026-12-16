@@ -224,6 +224,9 @@ export const OWN_ANSWER_MAX = 280;
  */
 export const RIDDLE_CHOICE = "riddle";
 export const RIDDLE_ANSWER_MAX = 40;
+
+/** #2924: how long a line of a scene may be, as the scene writer's are (S/story/beats.ts) and Edit lines saves one. */
+export const LINE_TEXT_MAX = 4000;
 export const RIDDLE_QUESTION_MAX = 200;
 
 /**
