@@ -1039,6 +1039,24 @@ export async function cancellable<T>(
   return result as T;
 }
 
+/**
+ * #2939: `cancellable` for a plan whose last write saves what it made and checks Cancel first (a date, a hangout): a
+ * Cancel answers once the plan stops, with what that write saved, or the 409 when it stopped before it.
+ */
+export async function cancellableSave<T>(
+  deps: BeatDeps,
+  runId: string,
+  operation: (signal?: AbortSignal) => Promise<T>,
+): Promise<T> {
+  let running: Promise<T> | undefined;
+  return cancellable(deps, runId, (signal) => (running = operation(signal))).catch((error: unknown) => {
+    if (!running) throw error;
+    return running.catch(() => {
+      throw error;
+    });
+  });
+}
+
 const REWRITE_STALE = "This scene changed while it was being rewritten.";
 
 /** True once the beat holds a first-play pick: a choice, or a stance of its Confrontation. */

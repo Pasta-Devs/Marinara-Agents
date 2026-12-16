@@ -20,6 +20,8 @@
 // saves it (a refused or failed plan takes nobody), pays as a won date does with its affection split among everyone
 // on it, goes where she picked (never "they choose"), and reaches P26 with her words in the three approved lines only
 // when she wrote some.
+// #2939: a won date or his invitation's, cancelled before the write that saves it, spends no gift, keeps no date and
+// leaves his invitation waiting; one cancelled while that write lands is returned (and his invitation accepted).
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import test from "node:test";
@@ -1964,4 +1966,70 @@ test("#2933: a planned date closed before its save takes nobody's week nor its g
   } finally {
     Object.assign(t.fake.documents, { create, update });
   }
+});
+
+// ── #2939: a won date or his invitation closed while it is planned ──
+
+/**
+ * Runs `plan` with Cancel pressed while date-1's chapter is written (`chapter`: before the write that saves the date)
+ * or while that write lands (`save`), then lets the plan stop.
+ */
+async function cancelledWhile<T>(t: DateWorld, when: "chapter" | "save", plan: () => Promise<T>): Promise<T> {
+  const { create, update } = t.fake.documents;
+  const cancel = () => t.deps.cancellation!.cancel(t.runId);
+  if (when === "chapter") {
+    t.fake.documents.create = async (input) => {
+      if (input.id === chapterId(t.runId, "date-1")) cancel();
+      return create(input);
+    };
+  } else {
+    t.fake.documents.update = async (input) => {
+      if (input.id === stateId(t.runId) && (input.data as RunState).chapters["date-1"]) cancel();
+      return update(input);
+    };
+  }
+  try {
+    const answer = await plan();
+    await t.settle();
+    return answer;
+  } finally {
+    Object.assign(t.fake.documents, { create, update });
+  }
+}
+
+test("#2939: a won date cancelled before its save spends no gift and keeps nothing; one cancelled as it saves is returned", async () => {
+  const t = await dateWorld("r-wondate-aa0001");
+  await giveGifts(t, { flowers: 1 });
+  const cancelled = await cancelledWhile(t, "chapter", () => t.call("POST", "/runs/:run/dates/pulled", GIFTED));
+  assert.deepEqual([cancelled.status, cancelled.body.code], [409, "conflict"], JSON.stringify(cancelled.body));
+  assert.equal(t.fake.rows.has(chapterId(t.runId, "date-1")), false);
+  let state = await t.state();
+  assert.deepEqual([state.owned.gifts, state.chapters["date-1"]], [{ flowers: 1 }, undefined]);
+
+  // The write that saves it was landing: the date is kept, so she gets it, not a refusal.
+  const kept = await cancelledWhile(t, "save", () => t.call("POST", "/runs/:run/dates/pulled", GIFTED));
+  assert.equal(kept.status, 200, JSON.stringify(kept.body));
+  assert.deepEqual([kept.body.date.key, kept.body.resumed], ["date-1", false]);
+  state = await t.state();
+  assert.deepEqual([state.owned.gifts, !!state.chapters["date-1"]], [{}, true]);
+});
+
+test("#2939: his invitation cancelled before its date is saved still waits and spends no gift; one cancelled as it saves is accepted", async () => {
+  const t = await dateWorld("r-invdate-aa0003");
+  await inviteFromKai(t);
+  await giveGifts(t, { flowers: 1 });
+  const body = { li: KAI, message: INVITED, herLook: "base", gift: "flowers" };
+  const cancelled = await cancelledWhile(t, "chapter", () => t.call("POST", "/runs/:run/dates/invited", body));
+  assert.deepEqual([cancelled.status, cancelled.body.code], [409, "conflict"], JSON.stringify(cancelled.body));
+  assert.equal(t.fake.rows.has(chapterId(t.runId, "date-1")), false);
+  let state = await t.state();
+  assert.deepEqual([state.owned.gifts, state.chapters["date-1"]], [{ flowers: 1 }, undefined]);
+  assert.deepEqual((await thread(t))!.messages.at(-1)!.invite, { status: "pending", kind: "date" });
+
+  const kept = await cancelledWhile(t, "save", () => t.call("POST", "/runs/:run/dates/invited", body));
+  assert.equal(kept.status, 200, JSON.stringify(kept.body));
+  assert.deepEqual([kept.body.date.key, kept.body.resumed], ["date-1", false]);
+  state = await t.state();
+  assert.deepEqual([state.owned.gifts, !!state.chapters["date-1"]], [{}, true]);
+  assert.deepEqual((await thread(t))!.messages.at(-1)!.invite, { status: "accepted", kind: "date", scene: "date-1" });
 });

@@ -17,9 +17,11 @@
 //   them for the week it is saved in (a plan begun on Sunday and saved on Monday takes Monday's), so a date planned and
 //   not finished still uses its week. Someone taken this week is a 409 `conflict`, checked before anything is worn or
 //   planned and again inside the run's foreground queue and in that write, so a refused or failed plan records nothing
-//   and two requests never plan two dates. A Cancel before that write keeps nothing (its chapter goes); one that comes
-//   while it lands answers with the date it saved (S/routes/dates.ts). His invitations and friends' hangouts never
-//   count toward it. It pays as a won date does, its affection split among everyone on it.
+//   and two requests never plan two dates. His invitations and friends' hangouts never count toward it. It pays as a
+//   won date does, its affection split among everyone on it.
+// - #2939: a won date, his invitation's and one she plans are each saved by one write (planDate), which checks Cancel
+//   first: a Cancel before it keeps nothing (the chapter goes, and no gift, week or accepted invitation is taken), and
+//   one that comes while it lands answers with the date it saved (S/story/beats.ts cancellableSave).
 // - Date Night is no longer started. Its evenings already saved (`date-<n>` with no item) are listed, read, finished
 //   and kept as before: one planned as Make it right stays one only while its rupture stands (SH/dates.ts
 //   stillToMend), and its scenes and finish follow that, as do a double date's (#2283 `second`) and an evening to
@@ -669,8 +671,8 @@ export interface DateToPlan {
 /**
  * Plans a date (P26) and saves it as the next `date-<n>`, in the caller's run queue, from the run as read there: the
  * chapter first (one already saved under its key wins), then the state that registers it, spends the gift and (#2933)
- * takes a planned date's love interests for the week in the same write. A refused write, or a run deleted meanwhile,
- * takes the chapter back out.
+ * takes a planned date's love interests for the week in the same write. A refused or failed write, a Cancel before it
+ * (#2939), or a run deleted meanwhile takes the chapter back out.
  */
 export async function planDate(
   deps: DateDeps,
@@ -830,8 +832,9 @@ export async function planDate(
   try {
     state = await deps.store.updateDoc(runDocTarget("state", stateId(runId)), normalizeState, (current) => {
       if (current.chapters[key]) return current;
-      // #2933: a planned date cancelled before this write takes nobody's week nor its gift; once it lands, it is saved.
-      if (planned) signal?.throwIfAborted();
+      // #2939: a date cancelled before this write keeps nothing and spends nothing (no gift, nobody's week); once it
+      // lands, it is saved, and the route answers with it (S/story/beats.ts cancellableSave).
+      signal?.throwIfAborted();
       const given = gift ? giveGift(current, run.world.content, gift) : current;
       return {
         // #2933: the local week it is saved in, whenever its plan began.
@@ -840,9 +843,9 @@ export async function planDate(
       };
     });
   } catch (error) {
-    // The gift was given elsewhere while the date was planned (or someone on it was taken this week, or it was
-    // cancelled): the plan goes, as it would with the run.
-    if (gift || planned) await deps.store.removeDoc(chapterId(runId, key));
+    // It was cancelled, the gift was given elsewhere while the date was planned, or someone on it was taken this week:
+    // the plan goes, as it would with the run.
+    await deps.store.removeDoc(chapterId(runId, key));
     throw error;
   }
   if (!state) {
