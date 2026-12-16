@@ -1,9 +1,9 @@
 // The Engine's controls for plain-DOM package clients. A builder that joins a package's source files into one client.js
 // with no bundler puts this file first, so the package renders the Engine's own components with the Engine's own React
 // from `globalThis.__MARINARA_HOST__`, which the Engine sets before it loads any package client (Engine 2.5.1 and
-// later; the Select, Checkbox, Switch, Spinner and Popover components since 2.5.3). Each function says when the Engine
-// lacks a member, so the package keeps its own control there and needs no newer Engine.
-/* exported mountHostControl, hostConfirm */
+// later, with the Modal component; the Select, Checkbox, Switch, Spinner and Popover components since 2.5.3). Each
+// function says when the Engine lacks a member, so the package keeps its own control there and needs no newer Engine.
+/* exported mountHostControl, openHostModal, hostConfirm */
 
 const hostControlRoots = new WeakMap();
 
@@ -33,6 +33,31 @@ function mountHostControl(element, name, props) {
     if (hostControlRoots.get(element) !== root) return;
     hostControlRoots.delete(element);
     root.unmount();
+  };
+}
+
+/**
+ * Opens the Engine's Modal with `props` (its `title`, `onClose`, `width` and so on) around `content`, a DOM node that
+ * stays the caller's: React renders an empty box in the Modal's body and `content` moves into it. The Modal's close
+ * button, Escape and a press outside it call `props.onClose`. Returns a function that closes it, or null when the Engine
+ * has no Modal (or no React), so the caller draws its own dialog.
+ */
+function openHostModal(props, content) {
+  const react = marinaraHostNamespace()?.modules?.react;
+  if (!react?.createElement) return null;
+  const body = react.createElement("div", {
+    ref(box) {
+      // Moving a node out and back in would drop its focus.
+      if (box && box.firstChild !== content) box.replaceChildren(content);
+    },
+  });
+  // The Modal portals itself to the page body, so its root needs no place in the page.
+  const unmount = mountHostControl(document.createElement("div"), "Modal", { ...props, open: true, children: body });
+  if (!unmount) return null;
+  return () => {
+    // Out of the page first: host controls inside `content` unmount as it leaves, not while React removes the Modal.
+    content.remove();
+    unmount();
   };
 }
 

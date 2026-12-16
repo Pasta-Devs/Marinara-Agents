@@ -662,13 +662,7 @@ QM.dock = {
   wardrobeBuilderBackdrop: null,
   imageGenBackdrop: null,
   addItemBackdrop: null,
-  _itemEditorEscapeHandler: null,
   _itemEditorUnsubscribe: null,
-  _outfitEditorEscapeHandler: null,
-  _saveOutfitEscapeHandler: null,
-  _wardrobeEscapeHandler: null,
-  _imageGenEscapeHandler: null,
-  _addItemEscapeHandler: null,
   bagSearchQuery: "",
   bagSearchMode: "name",
   bagSearchInput: null,
@@ -4380,42 +4374,31 @@ QM.dock = {
     return button;
   },
 
-  // Shared by all three modals below (item editor, outfit editor,
-  // save-outfit) so Escape closes whichever one is open, matching the
-  // backdrop-click-to-close affordance they already had. Listens on
-  // `document` rather than the backdrop itself since the backdrop is never
-  // focused (only its children are interactive) — a `keydown` on the
-  // backdrop element would never fire. Each open function stores the
-  // returned handler under its own property and the matching close function
-  // removes that exact listener, so closing one modal never accidentally
-  // strips Escape handling from a different one that might still be open.
-  // Escape in an Engine picker or confirm on top closes only that.
-  _bindEscapeClose(closeFn) {
-    const handler = (event) => {
-      if (event.key === "Escape" && !qmInEngineLayer(event.target)) closeFn();
-    };
-    document.addEventListener("keydown", handler);
-    return handler;
-  },
+  // The shell of every dialog over the dock: the two editors, Save Current
+  // Outfit and Add Item below, Build Wardrobe (11-wardrobe.js) and the image
+  // dialog (12-image-gen.js). On an Engine with a Modal (2.5.1 and later) it
+  // is that Modal, `width` being its width class (openHostModal). Otherwise
+  // it is the dock's own: a dimmed backdrop over the dock, mounted in
+  // `this.root` so it goes when the dock does, around a panel `panelWidth`
+  // wide with a `border` frame. Either way its close button, Escape and a
+  // press outside it call `onClose`, and that press never closes the dock
+  // (the dock's own backdrop is inside the dock; qmInEngineLayer covers the
+  // Modal). The dock's own listens for Escape on `document`, since its
+  // backdrop is never focused, and Escape in an Engine picker or confirm on
+  // top closes only that. Returns what to remove() it with.
+  _openDialog({ title, children, onClose, width, panelWidth, border = "var(--border, rgba(128,128,128,0.3))" }) {
+    const content = document.createElement("div");
+    Object.assign(content.style, {
+      display: "flex",
+      flexDirection: "column",
+      gap: "8px",
+      fontFamily: "system-ui, sans-serif",
+      fontSize: "13px",
+    });
+    content.append(...children);
+    const closeModal = openHostModal({ title, onClose, width }, content);
+    if (closeModal) return { remove: closeModal };
 
-  _unbindEscapeClose(handler) {
-    if (handler) document.removeEventListener("keydown", handler);
-  },
-
-  // Every field that used to be inline-editable directly on the card
-  // (name, description, stored-at, default slot) except quantity now lives
-  // here instead — opened via the card's own [Edit] button. Each field
-  // still auto-applies on change/blur exactly like it did on the card
-  // (QM.defaultSlotSelect and QM.descriptionTextarea already wire their own
-  // onChange straight to QM.state.updateItem), so this is a relocation of
-  // existing controls into a focused view, not a new save/cancel flow — no
-  // "Save" button, just a close affordance once you're done. First modal
-  // this package has needed; mounted as a child of `this.root` (not
-  // document.body) so it's naturally removed if the dock itself closes, and
-  // a backdrop click only closes the editor, never the whole dock, since it
-  // never reaches the dock's own document-level outside-click listener.
-  _openItemEditor(item) {
-    this._closeItemEditor();
     const backdrop = document.createElement("div");
     Object.assign(backdrop.style, {
       position: "absolute",
@@ -4429,16 +4412,16 @@ QM.dock = {
       zIndex: "30",
     });
     backdrop.addEventListener("pointerdown", (event) => {
-      if (event.target === backdrop) this._closeItemEditor();
+      if (event.target === backdrop) onClose();
     });
 
     const panel = document.createElement("div");
     Object.assign(panel.style, {
       background: "var(--card, #1c1c1c)",
-      border: "1px solid var(--border, rgba(128,128,128,0.3))",
+      border: `1px solid ${border}`,
       borderRadius: "var(--radius, 6px)",
       padding: "12px",
-      width: "min(280px, 100%)",
+      width: `min(${panelWidth}, 100%)`,
       maxHeight: "100%",
       overflowY: "auto",
       boxSizing: "border-box",
@@ -4451,14 +4434,39 @@ QM.dock = {
 
     const header = document.createElement("div");
     Object.assign(header.style, { display: "flex", alignItems: "center", justifyContent: "space-between" });
-    const title = document.createElement("strong");
-    title.textContent = "Edit Item";
-    title.style.fontSize = "13px";
+    const heading = document.createElement("strong");
+    heading.textContent = title;
+    heading.style.fontSize = "13px";
     const closeButton = QM.button("×", { bg: "transparent", border: true, fg: "inherit" });
     closeButton.style.padding = "0 6px";
-    closeButton.addEventListener("click", () => this._closeItemEditor());
-    header.append(title, closeButton);
+    closeButton.addEventListener("click", onClose);
+    header.append(heading, closeButton);
 
+    panel.append(header, ...children);
+    backdrop.appendChild(panel);
+    (this.root || this.body).appendChild(backdrop);
+    const onKeyDown = (event) => {
+      if (event.key === "Escape" && !qmInEngineLayer(event.target)) onClose();
+    };
+    document.addEventListener("keydown", onKeyDown);
+    return {
+      remove() {
+        backdrop.remove();
+        document.removeEventListener("keydown", onKeyDown);
+      },
+    };
+  },
+
+  // Every field that used to be inline-editable directly on the card
+  // (name, description, stored-at, default slot) except quantity now lives
+  // here instead — opened via the card's own [Edit] button. Each field
+  // still auto-applies on change/blur exactly like it did on the card
+  // (QM.defaultSlotSelect and QM.descriptionTextarea already wire their own
+  // onChange straight to QM.state.updateItem), so this is a relocation of
+  // existing controls into a focused view, not a new save/cancel flow — no
+  // "Save" button, just a close affordance once you're done (_openDialog).
+  _openItemEditor(item) {
+    this._closeItemEditor();
     // `item` is the snapshot this editor opened with; the image parts follow
     // the live item, so an upload, Unlink, delete or rename shows straight away.
     const liveItem = () => QM.state.items?.find((candidate) => candidate.id === item.id) ?? item;
@@ -4586,21 +4594,22 @@ QM.dock = {
     paintLock();
     lockLine.append(lockButton, lockHint);
 
-    panel.append(
-      header,
-      imageRow,
-      removeChoice,
-      nameInput,
-      imageFileLine,
-      QM.hostControl(slotSelect, "Default slot"),
-      storedLine,
-      lockLine,
-      description,
-    );
-    backdrop.appendChild(panel);
-    this.itemEditorBackdrop = backdrop;
-    (this.root || this.body).appendChild(backdrop);
-    this._itemEditorEscapeHandler = this._bindEscapeClose(() => this._closeItemEditor());
+    this.itemEditorBackdrop = this._openDialog({
+      title: "Edit Item",
+      width: "max-w-xs",
+      panelWidth: "280px",
+      onClose: () => this._closeItemEditor(),
+      children: [
+        imageRow,
+        removeChoice,
+        nameInput,
+        imageFileLine,
+        QM.hostControl(slotSelect, "Default slot"),
+        storedLine,
+        lockLine,
+        description,
+      ],
+    });
   },
 
   _closeItemEditor() {
@@ -4608,64 +4617,19 @@ QM.dock = {
     this._itemEditorUnsubscribe = null;
     this.itemEditorBackdrop?.remove();
     this.itemEditorBackdrop = null;
-    this._unbindEscapeClose(this._itemEditorEscapeHandler);
-    this._itemEditorEscapeHandler = null;
   },
 
-  // Backdrop/panel structure identical to _openItemEditor (see that method's
-  // own comment) — this one holds what used to be the outfit card's own
-  // inline fields (name, description, portrait); the "Update" resnapshot
-  // action lives directly on the card instead (between Edit and Equip),
-  // since it acts on the currently-equipped state rather than editing a
-  // field, so it doesn't belong behind this modal like the others. Every
+  // The same shell as _openItemEditor (_openDialog) — this one holds what
+  // used to be the outfit card's own inline fields (name, description,
+  // portrait); the "Update" resnapshot action lives directly on the card
+  // instead (between Edit and Equip), since it acts on the currently-equipped
+  // state rather than editing a field, so it doesn't belong behind this
+  // modal like the others. Every
   // field still auto-applies on change/blur; no Save button here either,
   // since nothing in this modal is a pending edit the way a brand-new
   // outfit's fields are in _openSaveOutfitModal.
   _openOutfitEditor(outfit) {
     this._closeOutfitEditor();
-    const backdrop = document.createElement("div");
-    Object.assign(backdrop.style, {
-      position: "absolute",
-      inset: "0",
-      background: "rgba(0, 0, 0, 0.55)",
-      display: "flex",
-      alignItems: "center",
-      justifyContent: "center",
-      padding: "16px",
-      boxSizing: "border-box",
-      zIndex: "30",
-    });
-    backdrop.addEventListener("pointerdown", (event) => {
-      if (event.target === backdrop) this._closeOutfitEditor();
-    });
-
-    const panel = document.createElement("div");
-    Object.assign(panel.style, {
-      background: "var(--card, #1c1c1c)",
-      border: "1px solid var(--border, rgba(128,128,128,0.3))",
-      borderRadius: "var(--radius, 6px)",
-      padding: "12px",
-      width: "min(280px, 100%)",
-      maxHeight: "100%",
-      overflowY: "auto",
-      boxSizing: "border-box",
-      boxShadow: "0 8px 24px rgba(0, 0, 0, 0.45)",
-      display: "flex",
-      flexDirection: "column",
-      gap: "8px",
-    });
-    panel.addEventListener("pointerdown", (event) => event.stopPropagation());
-
-    const header = document.createElement("div");
-    Object.assign(header.style, { display: "flex", alignItems: "center", justifyContent: "space-between" });
-    const title = document.createElement("strong");
-    title.textContent = "Edit Outfit";
-    title.style.fontSize = "13px";
-    const closeButton = QM.button("×", { bg: "transparent", border: true, fg: "inherit" });
-    closeButton.style.padding = "0 6px";
-    closeButton.addEventListener("click", () => this._closeOutfitEditor());
-    header.append(title, closeButton);
-
     const imageRow = document.createElement("div");
     Object.assign(imageRow.style, { display: "flex", justifyContent: "center" });
     imageRow.appendChild(this._buildOutfitPortraitControl(outfit, 96));
@@ -4687,18 +4651,18 @@ QM.dock = {
     );
     description.rows = 4;
 
-    panel.append(header, imageRow, nameInput, description);
-    backdrop.appendChild(panel);
-    this.outfitEditorBackdrop = backdrop;
-    (this.root || this.body).appendChild(backdrop);
-    this._outfitEditorEscapeHandler = this._bindEscapeClose(() => this._closeOutfitEditor());
+    this.outfitEditorBackdrop = this._openDialog({
+      title: "Edit Outfit",
+      width: "max-w-xs",
+      panelWidth: "280px",
+      onClose: () => this._closeOutfitEditor(),
+      children: [imageRow, nameInput, description],
+    });
   },
 
   _closeOutfitEditor() {
     this.outfitEditorBackdrop?.remove();
     this.outfitEditorBackdrop = null;
-    this._unbindEscapeClose(this._outfitEditorEscapeHandler);
-    this._outfitEditorEscapeHandler = null;
   },
 
   // Unlike the editors above, this one really is a pending-edit form with a
@@ -4713,49 +4677,6 @@ QM.dock = {
   // existing outfit's portrait.
   _openSaveOutfitModal() {
     this._closeSaveOutfitModal();
-    const backdrop = document.createElement("div");
-    Object.assign(backdrop.style, {
-      position: "absolute",
-      inset: "0",
-      background: "rgba(0, 0, 0, 0.55)",
-      display: "flex",
-      alignItems: "center",
-      justifyContent: "center",
-      padding: "16px",
-      boxSizing: "border-box",
-      zIndex: "30",
-    });
-    backdrop.addEventListener("pointerdown", (event) => {
-      if (event.target === backdrop) this._closeSaveOutfitModal();
-    });
-
-    const panel = document.createElement("div");
-    Object.assign(panel.style, {
-      background: "var(--card, #1c1c1c)",
-      border: `1px solid ${QM_COLOR_SUCCESS}`,
-      borderRadius: "var(--radius, 6px)",
-      padding: "12px",
-      width: "min(280px, 100%)",
-      maxHeight: "100%",
-      overflowY: "auto",
-      boxSizing: "border-box",
-      boxShadow: "0 8px 24px rgba(0, 0, 0, 0.45)",
-      display: "flex",
-      flexDirection: "column",
-      gap: "8px",
-    });
-    panel.addEventListener("pointerdown", (event) => event.stopPropagation());
-
-    const header = document.createElement("div");
-    Object.assign(header.style, { display: "flex", alignItems: "center", justifyContent: "space-between" });
-    const title = document.createElement("strong");
-    title.textContent = "Save Current Outfit";
-    title.style.fontSize = "13px";
-    const closeButton = QM.button("×", { bg: "transparent", border: true, fg: "inherit" });
-    closeButton.style.padding = "0 6px";
-    closeButton.addEventListener("click", () => this._closeSaveOutfitModal());
-    header.append(title, closeButton);
-
     let stagedImageDataUrl = null;
     const imageRow = document.createElement("div");
     Object.assign(imageRow.style, { display: "flex", justifyContent: "center" });
@@ -4830,7 +4751,7 @@ QM.dock = {
       const chatId = QM.state.chatId;
       const existingIds = new Set((QM.state.outfits ?? []).map((outfit) => outfit.id));
       const outcome = await QM.state.createOutfit({ name, description: descriptionInput.value });
-      if (!outcome?.ok || chatId !== QM.state.chatId || this.saveOutfitBackdrop !== backdrop) {
+      if (!outcome?.ok || chatId !== QM.state.chatId || this.saveOutfitBackdrop !== dialog) {
         saveButton.disabled = false;
         return;
       }
@@ -4839,88 +4760,46 @@ QM.dock = {
         await QM.state.uploadOutfitPortrait(created.id, stagedImageDataUrl);
       }
       saveButton.disabled = false;
-      if (chatId !== QM.state.chatId || this.saveOutfitBackdrop !== backdrop) return;
+      if (chatId !== QM.state.chatId || this.saveOutfitBackdrop !== dialog) return;
       this._closeSaveOutfitModal();
     });
 
-    panel.append(header, imageRow, nameInput, descriptionInput, saveButton);
-    backdrop.appendChild(panel);
-    this.saveOutfitBackdrop = backdrop;
-    (this.root || this.body).appendChild(backdrop);
-    this._saveOutfitEscapeHandler = this._bindEscapeClose(() => this._closeSaveOutfitModal());
+    const dialog = this._openDialog({
+      title: "Save Current Outfit",
+      width: "max-w-xs",
+      panelWidth: "280px",
+      border: QM_COLOR_SUCCESS,
+      onClose: () => this._closeSaveOutfitModal(),
+      children: [imageRow, nameInput, descriptionInput, saveButton],
+    });
+    this.saveOutfitBackdrop = dialog;
   },
 
   _closeSaveOutfitModal() {
     this.saveOutfitBackdrop?.remove();
     this.saveOutfitBackdrop = null;
-    this._unbindEscapeClose(this._saveOutfitEscapeHandler);
-    this._saveOutfitEscapeHandler = null;
   },
 
   // A modal rather than the old inline collapse/expand toggle: a toggle
   // button has the awkward property that a second click could mean either
   // "collapse this" or "submit," which is exactly the ambiguity a modal
-  // avoids. Same shell as _openSaveOutfitModal (backdrop/panel/Escape
-  // pattern); the form itself is _buildAddItemForm's, unchanged internally,
-  // just rebuilt fresh each open so it always starts blank.
+  // avoids. Same shell as _openSaveOutfitModal (_openDialog); the form
+  // itself is _buildAddItemForm's, unchanged internally, just rebuilt fresh
+  // each open so it always starts blank.
   _openAddItemModal() {
     this._closeAddItemModal();
-    const backdrop = document.createElement("div");
-    Object.assign(backdrop.style, {
-      position: "absolute",
-      inset: "0",
-      background: "rgba(0, 0, 0, 0.55)",
-      display: "flex",
-      alignItems: "center",
-      justifyContent: "center",
-      padding: "16px",
-      boxSizing: "border-box",
-      zIndex: "30",
+    this.addItemBackdrop = this._openDialog({
+      title: "Add Item",
+      width: "max-w-sm",
+      panelWidth: "320px",
+      border: QM_COLOR_SUCCESS,
+      onClose: () => this._closeAddItemModal(),
+      children: [this._buildAddItemForm(() => this._closeAddItemModal())],
     });
-    backdrop.addEventListener("pointerdown", (event) => {
-      if (event.target === backdrop) this._closeAddItemModal();
-    });
-
-    const panel = document.createElement("div");
-    Object.assign(panel.style, {
-      background: "var(--card, #1c1c1c)",
-      border: `1px solid ${QM_COLOR_SUCCESS}`,
-      borderRadius: "var(--radius, 6px)",
-      padding: "12px",
-      width: "min(320px, 100%)",
-      maxHeight: "100%",
-      overflowY: "auto",
-      boxSizing: "border-box",
-      boxShadow: "0 8px 24px rgba(0, 0, 0, 0.45)",
-      display: "flex",
-      flexDirection: "column",
-      gap: "8px",
-    });
-    panel.addEventListener("pointerdown", (event) => event.stopPropagation());
-
-    const header = document.createElement("div");
-    Object.assign(header.style, { display: "flex", alignItems: "center", justifyContent: "space-between" });
-    const title = document.createElement("strong");
-    title.textContent = "Add Item";
-    title.style.fontSize = "13px";
-    const closeButton = QM.button("×", { bg: "transparent", border: true, fg: "inherit" });
-    closeButton.style.padding = "0 6px";
-    closeButton.addEventListener("click", () => this._closeAddItemModal());
-    header.append(title, closeButton);
-
-    const form = this._buildAddItemForm(() => this._closeAddItemModal());
-
-    panel.append(header, form);
-    backdrop.appendChild(panel);
-    this.addItemBackdrop = backdrop;
-    (this.root || this.body).appendChild(backdrop);
-    this._addItemEscapeHandler = this._bindEscapeClose(() => this._closeAddItemModal());
   },
 
   _closeAddItemModal() {
     this.addItemBackdrop?.remove();
     this.addItemBackdrop = null;
-    this._unbindEscapeClose(this._addItemEscapeHandler);
-    this._addItemEscapeHandler = null;
   },
 };

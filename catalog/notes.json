@@ -968,6 +968,12 @@
     "quartermaster": {
       "versions": [
         {
+          "version": "0.1.38",
+          "date": "2026-12-16",
+          "notes": "- On Marinara 2.5.1 and later, Quartermaster's dialogs open in Marinara's own dialog: the item and\n  outfit editors, Save Current Outfit, Add Item, Build Wardrobe, the image dialog and the Pending\n  Item Changes popup. Escape closes only the dialog on top. On a phone they open as a sheet on\n  Marinara 2.5.3 and later, and as a panel in the middle of the screen on 2.5.1 and 2.5.2.\n- Older versions of Marinara keep Quartermaster's own dialogs.",
+          "highlight": false
+        },
+        {
           "version": "0.1.37",
           "date": "2026-12-16",
           "notes": "- On Marinara 2.5.3 and later, Quartermaster's dropdowns and checkboxes are Marinara's own. A\n  dropdown opens Marinara's picker, which is a sheet on a phone.\n- On Marinara 2.5.1 and later, Delete, removing an outfit portrait, Import… and Restore Inventory\n  ask in Marinara's confirm dialog.\n- Older versions of Marinara keep the browser's controls.",
@@ -1079,12 +1085,6 @@
           "version": "0.1.19",
           "date": "2026-09-26",
           "notes": "- Available from the official staging Download Agents catalog with Professor Mari's armored\n  Quartermaster cover and installation guidance.\n- Closing the dock also closes its dialogs; an old image-prompt preview cannot replace a later\n  dialog or another chat's preview. Failed inventory exports now report their error.\n- A failed outfit save cannot overwrite an existing outfit's portrait.",
-          "highlight": false
-        },
-        {
-          "version": "0.1.18",
-          "date": "2026-09-19",
-          "notes": "- Fixed the Settings avatar-swap toggle showing a stale value from the previous chat after a\n  failed reload.\n- Fixed a failed image delete permanently hiding an item's picture instead of just the delete.\n- Fixed the Build Wardrobe and Generate Image modals letting a stale, still-running generation\n  overwrite what a later session in the same modal was showing.\n- Fixed the tracker panel briefly reappearing over the toolbar button in a rare mount-reuse case.\n- Corrected the README's stated minimum Engine version to 2.4.6, matching the manifest.",
           "highlight": false
         }
       ]

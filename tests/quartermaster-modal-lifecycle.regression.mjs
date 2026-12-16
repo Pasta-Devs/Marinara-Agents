@@ -5,6 +5,9 @@ import { join } from "node:path";
 import test from "node:test";
 import vm from "node:vm";
 
+// The first part of the client bundle (scripts/build-quartermaster-package.mjs). Without the Engine's namespace,
+// openHostModal hands back null and every dialog draws Quartermaster's own shell.
+const hostControlsSource = await readFile(new URL("../sources/helper-kit/host-controls.js", import.meta.url), "utf8");
 const elements = [];
 const timers = [];
 const revoked = [];
@@ -58,6 +61,7 @@ const context = vm.createContext({
   URL: { createObjectURL: () => "blob:inventory", revokeObjectURL: (url) => revoked.push(url) },
   setTimeout: (callback) => timers.push(callback),
 });
+vm.runInContext(hostControlsSource, context);
 for (const source of ["10-dock.js", "11-wardrobe.js", "12-image-gen.js"]) {
   vm.runInContext(await readFile(new URL(`../packages/quartermaster/src/${source}`, import.meta.url), "utf8"), context);
 }
@@ -1824,6 +1828,7 @@ await test("image details label the file, offer Unlink only for a saved one, and
     },
     setTimeout,
   });
+  vm.runInContext(hostControlsSource, uiContext);
   vm.runInContext(
     await readFile(new URL("../packages/quartermaster/src/10-dock.js", import.meta.url), "utf8"),
     uiContext,
@@ -1947,7 +1952,8 @@ await test("image details label the file, offer Unlink only for a saved one, and
   const noImage = () => Promise.resolve({ file: null, source: null, savedFile: null });
   answers.push(noImage());
   ui._openItemEditor(apple);
-  const [, imageRow, removeChoice] = ui.itemEditorBackdrop.children[0].children;
+  // The dock's own shell: backdrop, then panel, then header and fields.
+  const [, imageRow, removeChoice] = ui.root.children.at(-1).children[0].children;
   const corner = () => imageRow.children[0].children.at(-1);
   answers.push(Promise.resolve({ file: "apple.png", source: "uploaded", savedFile: "apple.png", deletable: true }));
   await corner().listeners.click();
@@ -2046,6 +2052,7 @@ await test("the pending popup opens for new changes, stays shut once deferred, a
     qmAccessModeShows: (mode) => mode === "userShown" || mode === "agentShown",
     document: { createElement: () => node(), body, addEventListener() {}, removeEventListener() {} },
   });
+  vm.runInContext(hostControlsSource, popupContext);
   vm.runInContext(
     await readFile(new URL("../packages/quartermaster/src/13-pending.js", import.meta.url), "utf8"),
     popupContext,
@@ -2112,4 +2119,199 @@ await test("the pending popup opens for new changes, stays shut once deferred, a
   api.state.pendingHiddenChanges = [];
   api.state._notify();
   assert.equal(popup.backdrop, null);
+});
+
+await test("each dialog opens in the Engine's Modal, or in its own shell on an Engine without one", async () => {
+  /** A DOM node that keeps its children and parent, so removing a dialog shows. */
+  const node = (text = "") => ({
+    textContent: text,
+    style: {},
+    listeners: {},
+    children: [],
+    parentNode: null,
+    get firstChild() {
+      return this.children[0] ?? null;
+    },
+    append(...nodes) {
+      for (const child of nodes) this.appendChild(child);
+    },
+    appendChild(child) {
+      child.remove();
+      child.parentNode = this;
+      this.children.push(child);
+      return child;
+    },
+    replaceChildren(...nodes) {
+      for (const child of this.children) child.parentNode = null;
+      this.children = [];
+      this.append(...nodes);
+    },
+    remove() {
+      if (!this.parentNode) return;
+      this.parentNode.children = this.parentNode.children.filter((child) => child !== this);
+      this.parentNode = null;
+    },
+    setAttribute() {},
+    addEventListener(name, handler) {
+      this.listeners[name] = handler;
+    },
+  });
+  const keyListeners = new Set();
+  const body = node();
+  const document = {
+    body,
+    createElement: () => node(),
+    createTextNode: (text) => node(text),
+    createElementNS: () => node(),
+    addEventListener: (name, handler) => name === "keydown" && keyListeners.add(handler),
+    removeEventListener: (name, handler) => name === "keydown" && keyListeners.delete(handler),
+  };
+  const pressEscape = () => [...keyListeners].forEach((handler) => handler({ key: "Escape", target: body }));
+
+  // The Engine's React, recording what each root renders.
+  const roots = [];
+  const react = { createElement: (type, props) => ({ type, props }) };
+  const reactDom = {
+    createRoot(container) {
+      const root = { container, rendered: null, unmounted: false };
+      root.render = (element) => (root.rendered = element);
+      root.unmount = () => (root.unmounted = true);
+      roots.push(root);
+      return root;
+    },
+  };
+  const Modal = function Modal() {};
+  const host = { version: 1, modules: { react, "react-dom/client": reactDom }, components: { Modal } };
+
+  const markedSeen = [];
+  const api = {
+    button: (label) => node(label),
+    smallInput: () => node(),
+    textNode: (text) => node(text),
+    hostControl: (native) => native,
+    defaultSlotSelect: () => node(),
+    descriptionTextarea: () => node(),
+    state: {
+      chatId: "chat-a",
+      items: [],
+      pendingHiddenChanges: [],
+      subscribe: () => () => {},
+      markPendingSeen: (ids) => markedSeen.push(...ids),
+    },
+  };
+  const dialogContext = vm.createContext({
+    QM: api,
+    QM_OWNER_ID: "persona",
+    QM_COLOR_DANGER: "red",
+    QM_COLOR_DANGER_FG: "white",
+    QM_COLOR_SUCCESS: "green",
+    QM_COLOR_SUCCESS_FG: "white",
+    QM_COLOR_WARNING: "orange",
+    qmInEngineLayer: () => false,
+    qmLocationLabel: (location) => location,
+    qmAccessModeShows: () => false,
+    window: { localStorage: { getItem: () => null } },
+    document,
+  });
+  vm.runInContext(hostControlsSource, dialogContext);
+  for (const source of ["10-dock.js", "11-wardrobe.js", "12-image-gen.js", "13-pending.js"]) {
+    const url = new URL(`../packages/quartermaster/src/${source}`, import.meta.url);
+    vm.runInContext(await readFile(url, "utf8"), dialogContext);
+  }
+  const dock = api.dock;
+  dock.root = node();
+  // What each dialog holds is tested above; here only its shell matters.
+  Object.assign(dock, {
+    _buildItemImageControl: () => node(),
+    _fillItemImageDetails: async () => {},
+    _buildOutfitPortraitControl: () => node(),
+    _buildAddItemForm: () => node("Add Item form"),
+    _renderWardrobeBuilderContent() {},
+    _renderImageGenContent() {},
+    _checkImageGenConnections() {},
+  });
+  let pendingIds = 0;
+  const fields = { name: "Amulet", description: "old", quantity: 1, location: "bag" };
+  const dialogs = [
+    [
+      "Edit Item",
+      "max-w-xs",
+      "itemEditorBackdrop",
+      () => dock._openItemEditor({ id: "item-a", name: "Apple", location: "bag" }),
+    ],
+    [
+      "Edit Outfit",
+      "max-w-xs",
+      "outfitEditorBackdrop",
+      () => dock._openOutfitEditor({ id: "outfit-a", name: "Armor" }),
+    ],
+    ["Save Current Outfit", "max-w-xs", "saveOutfitBackdrop", () => dock._openSaveOutfitModal()],
+    ["Add Item", "max-w-sm", "addItemBackdrop", () => dock._openAddItemModal()],
+    ["Build Wardrobe", "max-w-sm", "wardrobeBuilderBackdrop", () => dock._openWardrobeBuilder()],
+    [
+      "Add item image",
+      "max-w-sm",
+      "imageGenBackdrop",
+      () => dock._openImageGenModal({ kind: "item", subjectId: "item-a" }),
+    ],
+    [
+      "Add outfit portrait",
+      "max-w-sm",
+      "imageGenBackdrop",
+      () => dock._openImageGenModal({ kind: "outfit", subjectId: "outfit-a" }),
+    ],
+    [
+      "Pending Item Changes",
+      "max-w-md",
+      "backdrop",
+      () => {
+        const id = `pending-${++pendingIds}`;
+        api.state.pendingHiddenChanges = [
+          { id, itemId: "item-a", before: fields, after: { ...fields, description: "new" } },
+        ];
+        api.pendingPopup.sync();
+      },
+    ],
+  ];
+
+  for (const [title, width, key, open] of dialogs) {
+    const owner = key === "backdrop" ? api.pendingPopup : dock;
+    const parent = key === "backdrop" ? body : dock.root;
+
+    // The Engine's Modal: its close button, Escape and a press outside it all call onClose.
+    dialogContext.__MARINARA_HOST__ = host;
+    const rootsBefore = roots.length;
+    open();
+    assert.equal(roots.length, rootsBefore + 1, `${title}: one Modal`);
+    const root = roots.at(-1);
+    assert.equal(root.rendered.type, Modal, `${title}: renders the Engine's Modal`);
+    const { children, onClose, ...props } = root.rendered.props;
+    assert.deepEqual(props, { title, width, open: true }, `${title}: the Modal's title and width`);
+    const modalBody = node();
+    children.props.ref(modalBody);
+    assert.ok(modalBody.firstChild.children.length > 0, `${title}: the Modal holds the dialog's own content`);
+    assert.deepEqual(parent.children, [], `${title}: no shell of its own`);
+    assert.equal(keyListeners.size, 0, `${title}: the Modal handles Escape`);
+    onClose();
+    assert.equal(owner[key], null, `${title}: onClose closes it`);
+    assert.ok(root.unmounted, `${title}: and unmounts the Modal`);
+    assert.deepEqual(modalBody.children, [], `${title}: taking the content out first`);
+
+    // No Modal (an Engine before 2.5.1): the dialog's own shell, closed by Escape or by its × button.
+    dialogContext.__MARINARA_HOST__ = undefined;
+    for (const way of ["Escape", "×"]) {
+      open();
+      assert.equal(roots.length, rootsBefore + 1, `${title}: no Modal without the namespace`);
+      const [shell] = parent.children;
+      const [header] = shell.children[0].children;
+      assert.equal(header.children[0].textContent, title, `${title}: its own heading`);
+      assert.equal(keyListeners.size, 1, `${title}: listens for Escape`);
+      if (way === "Escape") pressEscape();
+      else header.children.at(-1).listeners.click();
+      assert.equal(owner[key], null, `${title}: ${way} closes it`);
+      assert.deepEqual(parent.children, [], `${title}: ${way} removes the shell`);
+      assert.equal(keyListeners.size, 0, `${title}: ${way} stops listening for Escape`);
+    }
+  }
+  assert.equal(markedSeen.length, 3, "each way of closing the popup leaves its change in the dock");
 });
