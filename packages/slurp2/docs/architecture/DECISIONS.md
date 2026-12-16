@@ -812,3 +812,18 @@ checks.
   `base/host/slp-refresh-run-retention.ts` are gone, and their importers name the kit directly.
   `base/prompting/slp-sampling-options.ts` stays as a one-line re-export because twenty Slurp
   services import `slpSamplingOptions` from it.
+
+## Shared client code comes from the social kit too (2026-12-16)
+
+- **Problem:** Slurp's and Noodle's clients still kept two word-for-word copies of a few helpers: the
+  poll emoji split, the markdown syntax readers, the crop geometry and the Long-Term Memory status
+  check.
+- **Decision:** those copies move to the same `sources/social-kit/`, under the same import rules.
+  React components, stores, Tailwind class strings and code that reads a browser-only global stay in
+  each package: the kit imports no React, neither package's stylesheet build scans the kit, and kit
+  files may use only the globals Node and browsers share. Maintainer decision 7 on
+  Pasta-Devs/Marinara-Agents#2740.
+- **Affected modules:** `modules/poll/SlpPollComposer.tsx`, `modules/post/SlpMarkdownRenderer.tsx`,
+  `base/media/SlpPostImageCropEditor.tsx`, `features/settings/slp-ltm-sharing-offer.ts` and
+  `features/settings/slp-settings-hooks.ts`.
+- **Migration consequence:** none. No Slurp file is removed, and the regression rules are unchanged.

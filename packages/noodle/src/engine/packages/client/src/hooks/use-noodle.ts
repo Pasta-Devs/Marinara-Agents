@@ -25,7 +25,7 @@ import type {
 import { countNoodlePostsSince, mergeNoodlePollVoteInteractions } from "@marinara-engine/shared";
 import type { ImagePromptOverride, ImagePromptReviewItem } from "../components/ui/ImagePromptReviewModal";
 import type { PackageNoodleSettingsUpdateInput } from "../components/noodle/noodle-settings-defaults";
-import { currentMemoryStatus, type NoodleMemoryStatus } from "../components/noodle/noodle-ltm-sharing";
+import { currentMemoryStatus, type MemoryStatus as NoodleMemoryStatus } from "@social-kit/ltm-sharing";
 
 export type NoodleRefreshResult = {
   bootstrap: NoodleBootstrap;

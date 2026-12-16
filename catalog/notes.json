@@ -670,6 +670,12 @@
     "noodle": {
       "versions": [
         {
+          "version": "1.5.24",
+          "date": "2026-12-16",
+          "notes": "- Nothing changes in Noodle. Client helpers it carried word for word like Slurp now come from the same shared copy, the social kit. (#2888)",
+          "highlight": false
+        },
+        {
           "version": "1.5.23",
           "date": "2026-12-16",
           "notes": "- Nothing changes in Noodle. Server code it carried word for word like Slurp now comes from one shared copy, the social kit. (#2877)",
@@ -781,12 +787,6 @@
           "version": "1.5.5",
           "date": "2026-10-11",
           "notes": "- Each character can now use their own image generation connection for Noodle images. Open the character's Noodle profile, choose Edit profile and pick it under Image connection. The choice saves right away. Use Noodle image connection keeps the connection from Noodle's settings. Noodle still needs an image connection in its settings or a default image connection before it makes images.",
-          "highlight": false
-        },
-        {
-          "version": "1.5.4",
-          "date": "2026-10-11",
-          "notes": "- The switch that adds a character's image instructions to their Noodle images is now in Noodle. Open the character's Noodle profile, choose Edit profile and find it under the profile fields. Edit image instructions opens the character's Convo tab, where you write the instructions. Your current choice carries over. The link needs Marinara Engine with capability API 1.67; on an older Engine, the switch works without the link.",
           "highlight": false
         }
       ]
@@ -1232,6 +1232,12 @@
     "slurp2": {
       "versions": [
         {
+          "version": "0.4.39",
+          "date": "2026-12-16",
+          "notes": "- Changed: client helpers Slurp carried word for word like Noodle (the poll emoji split, the markdown syntax readers, the crop geometry and the Long-Term Memory status check) now come from the same shared copy, the social kit. No behaviour changes.",
+          "highlight": false
+        },
+        {
           "version": "0.4.38",
           "date": "2026-12-16",
           "notes": "- Changed: server code Slurp carried word for word like Noodle (the refresh schedule, response-format parts, shared prompt lines, image and vision limits, handles and sampling options) now comes from one shared copy, the social kit. No behaviour changes.",
@@ -1344,12 +1350,6 @@
           "date": "2026-11-11",
           "notes": "- Changed: Slurp reads characters and character groups through Marinara Engine instead of a bundled copy of its storage, so a later change to how the Engine stores characters can't leave them blank. Refreshing a Creator's conversation schedule saves only the schedule keys, so a card edit made at the same time is kept. Needs a Marinara Engine with capability API 1.819 or newer. (#2242)",
           "highlight": false
-        },
-        {
-          "version": "0.4.19",
-          "date": "2026-11-10",
-          "notes": "- Important: please install this update before your next Marinara Engine update. That Engine update stores personas in a new format, and older Slurp versions read every persona there as blank: no name, description, appearance or About Me in feeds, profiles, messages and pictures. Slurp now reads personas through Marinara Engine, which reads both formats. Your personas and chats stay as they are. (#2230)",
-          "highlight": true
         }
       ]
     },
