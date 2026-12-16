@@ -1,5 +1,9 @@
 # Slurp release notes
 
+## 0.4.37 — 2026-12-16
+
+- Changed: Slurp's stylesheet drops 34 classes that only unused copies of Engine files named. No behaviour changes.
+
 ## 0.4.36 — 2026-12-16
 
 - Changed: Slurp's client code no longer carries unused imports, locals and parameters, screens, components and hooks that nothing mounted or called (among them the old Stir drama view, the post composer shell and two popover hooks), helpers and types that nothing used, or plan codes in comments. No behaviour changes.

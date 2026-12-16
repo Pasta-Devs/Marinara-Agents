@@ -1,7 +1,7 @@
 import { SLURP2_LEGACY_RELEASES } from "./slp-release-archive";
 
 // The splash screen needs the shipped version and its public notes inside the client bundle.
-export const SLURP2_VERSION = "0.4.36";
+export const SLURP2_VERSION = "0.4.37";
 
 export interface Slurp2ReleaseEntry {
   version: string;
@@ -14,6 +14,11 @@ export interface Slurp2ReleaseEntry {
  * in-universe bullets per release (technical detail lives in CHANGELOG.md).
  */
 export const SLURP2_RELEASES: Slurp2ReleaseEntry[] = [
+  {
+    version: "0.4.37",
+    date: "2026-12-16",
+    notes: ["A tidy-up behind the scenes. Nothing changes in how Slurp plays."],
+  },
   {
     version: "0.4.36",
     date: "2026-12-16",

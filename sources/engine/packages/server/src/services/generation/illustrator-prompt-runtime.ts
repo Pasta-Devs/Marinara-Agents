@@ -1,9 +1,12 @@
 import { LOCAL_SIDECAR_CONNECTION_ID } from "@marinara-engine/shared";
 import type { BaseLLMProvider } from "../llm/base-provider.js";
-import { withConnectionFallbackProvider, type FallbackConnection } from "../llm/connection-fallback-provider.js";
+import {
+  withConnectionFallbackProvider,
+  type ConnectionFallbackProviderArgs,
+  type FallbackConnection,
+} from "../llm/connection-fallback-provider.js";
 import { getLocalSidecarProvider, LOCAL_SIDECAR_MODEL } from "../llm/local-sidecar.js";
 import { createLLMProvider } from "../llm/provider-registry.js";
-import type { GenerationFallbackNotifier } from "./fallback-notification.js";
 import { resolveModelAccessPolicy } from "./model-access-policy.js";
 
 export type IllustratorPromptConnection = FallbackConnection & {
@@ -49,7 +52,7 @@ export async function resolveIllustratorPromptRuntime(args: {
   defaultConnectionId: string | null;
   connections: IllustratorPromptConnectionsStore;
   resolveBaseUrl(connection: Pick<IllustratorPromptConnection, "baseUrl" | "provider">): string;
-  onFallback?: GenerationFallbackNotifier;
+  onFallback?: ConnectionFallbackProviderArgs["onFallback"];
 }): Promise<IllustratorPromptRuntime> {
   const overrideConnectionId = readConnectionId(args.chatMetadata.illustratorPromptConnectionId);
   const defaultConnectionId = readConnectionId(args.defaultConnectionId);
