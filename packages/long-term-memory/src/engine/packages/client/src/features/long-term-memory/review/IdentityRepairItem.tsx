@@ -97,13 +97,16 @@ export default function IdentityRepairItem({ props }: { props: LongTermMemoryDes
   // queue itself, the stable container outside the item.
   const queueRoot = () => document.querySelector<HTMLElement>('[data-ltm-surface="review-queue"]');
   // A merge can leave no pair to offer, which unmounts this item with its Preview button; focus then falls back to
-  // the review queue, unless the user already put it somewhere.
-  const settleFocus = () =>
-    requestAnimationFrame(() => {
-      const active = document.activeElement;
-      if (active && active !== document.body && active.isConnected) return;
-      (previewButton.current ?? queueRoot())?.focus();
-    });
+  // the review queue, unless the user already put it somewhere. This runs after React renders the refetched preview:
+  // a frame can come first, while the old Preview button still has focus and is about to unmount.
+  const settleAfterMerge = useRef(false);
+  useEffect(() => {
+    if (!settleAfterMerge.current || check.isFetching) return;
+    settleAfterMerge.current = false;
+    const active = document.activeElement;
+    if (active && active !== document.body && active.isConnected) return;
+    (previewButton.current ?? queueRoot())?.focus();
+  });
 
   const keepBoth = (candidate: Candidate) => {
     if (busy) return;
@@ -284,7 +287,8 @@ export default function IdentityRepairItem({ props }: { props: LongTermMemoryDes
         queryKeys.scopeTargetsRoot,
         ...(props.chatId ? [queryKeys.lastInjection(props.chatId)] : []),
       ]);
-      settleFocus();
+      // The render that "finally" starts carries the refetched preview; the effect above settles focus after it.
+      settleAfterMerge.current = true;
     } catch (error) {
       toast.error(errorMessage(error, localizeUi("ui.longTermMemory.memorysettings.couldNotApplyIdentityRepairs")));
     } finally {

@@ -183,22 +183,24 @@ const REMOVABLE_FOCUSABLE =
   'button:not(:disabled), input:not(:disabled), select:not(:disabled), textarea:not(:disabled), summary, a[href], [tabindex]:not([tabindex="-1"])';
 
 // Removing a chip unmounts its focused button, so focus moves to the chip now in its place, else
-// the previous chip, else the first control after the chip list.
+// the previous chip, else the first control after the chip list. That control is looked up after the re-render, so
+// a picker that takes the last chip's place gets focus, not the control that followed the list before.
 function removeAndKeepFocus(event: MouseEvent<HTMLButtonElement>, onRemove: () => void) {
   const button = event.currentTarget;
   const list = button.closest("[data-ltm-pill]")?.parentElement;
   if (!list) return onRemove();
   const index = [...list.querySelectorAll("[data-ltm-pill-remove]")].indexOf(button);
-  const after = [...document.querySelectorAll<HTMLElement>(REMOVABLE_FOCUSABLE)].find(
-    (element) =>
-      !list.contains(element) &&
-      Boolean(list.compareDocumentPosition(element) & Node.DOCUMENT_POSITION_FOLLOWING) &&
-      element.getClientRects().length > 0,
-  );
+  // A live range keeps the place just after the list, even when the list unmounts with its last chip.
+  const afterList = document.createRange();
+  afterList.setStartAfter(list);
   onRemove();
   requestAnimationFrame(() => {
     const remaining = list.isConnected ? [...list.querySelectorAll<HTMLElement>("[data-ltm-pill-remove]")] : [];
-    const target = remaining[Math.min(index, remaining.length - 1)] ?? (after?.isConnected ? after : null);
+    const target =
+      remaining[Math.min(index, remaining.length - 1)] ??
+      [...document.querySelectorAll<HTMLElement>(REMOVABLE_FOCUSABLE)].find(
+        (element) => afterList.comparePoint(element, 0) === 1 && element.getClientRects().length > 0,
+      );
     target?.focus({ preventScroll: true });
   });
 }

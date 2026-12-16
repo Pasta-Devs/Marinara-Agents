@@ -2193,6 +2193,25 @@ async function main() {
       assert.ok(scopePopupLayout.controlFits, JSON.stringify(scopePopupLayout));
       await page.keyboard.press("Escape");
       await memoryScopePopup.waitFor({ state: "detached" });
+      // A click from the open place list into another field closes the list and leaves focus in that field. The
+      // close's next frame used to move focus back to the place button, so the text typed next was lost (#2886).
+      await memoryScopeTrigger.click();
+      await memoryScopePopup.locator("input:focus").waitFor();
+      const clickedOutSearch = page.getByLabel("Search memories", { exact: true });
+      await clickedOutSearch.click();
+      await memoryScopePopup.waitFor({ state: "detached" });
+      await page.evaluate(() => new Promise((settled) => requestAnimationFrame(() => requestAnimationFrame(settled))));
+      await page.keyboard.type("zq");
+      assert.equal(
+        await clickedOutSearch.inputValue(),
+        "zq",
+        "typing after a click out of the place list reaches the field",
+      );
+      assert.ok(
+        await clickedOutSearch.evaluate((input) => input === document.activeElement),
+        "closing the place list by a click into another field leaves focus there",
+      );
+      await clickedOutSearch.fill("");
       // Every place kind is chosen by keyboard, and the list follows the choice (#1420).
       const allPlaceQueryStart = noteQueries.length;
       await choosePlaceByKeyboard("vault", "all", "all");
@@ -2508,9 +2527,14 @@ async function main() {
       // A Character memory holds one person, so the picker only shows once the chat's character chip is removed.
       assert.equal(await page.locator('[data-ltm-picker-search="subject"]').count(), 0, "a full subject slot hides it");
       await page.locator('[data-ltm-field="subjects"] [data-ltm-pill] button').click();
-      // Removing a chip moves focus to the next control on the next animation frame. Wait for that frame, or the move
-      // can land between Playwright focusing the search box and pressing Escape, and the key goes to another button.
+      // Removing a chip moves focus on the next animation frame. With no chip left, it goes to the subject picker
+      // that now stands in the chip's place, not to "Add new memory section" after it (#2885).
       await page.evaluate(() => new Promise((settled) => requestAnimationFrame(settled)));
+      assert.equal(
+        await page.evaluate(() => document.activeElement?.getAttribute("data-ltm-picker-search") ?? null),
+        "subject",
+        "removing the last subject chip moves focus to the subject picker's search box",
+      );
       const subjectSearch = page.locator('[data-ltm-picker-search="subject"]');
       assert.equal(await subjectSearch.getAttribute("role"), "combobox");
       await subjectSearch.fill("zz-no-such-person");
@@ -9417,8 +9441,10 @@ async function main() {
         });
         let previewCandidates = [candidate("a", ["Mira"], ["exact_name"], ["a-copy"])];
         const applyBodies: Array<{ repairs: Array<{ candidateId: string; canonicalNoteId: string }> }> = [];
-        await identityPage.route("**/api/long-term-memory/identity-repair/preview", (route) =>
-          route.fulfill({
+        await identityPage.route("**/api/long-term-memory/identity-repair/preview", async (route) => {
+          // After a merge leaves no pair, the preview comes back last, after the other refetches (#2887).
+          if (!previewCandidates.length) await new Promise((delayed) => setTimeout(delayed, 300));
+          return route.fulfill({
             json: {
               generatedAt: "2026-01-01T00:00:00.000Z",
               scope: { kind: "global" },
@@ -9432,8 +9458,8 @@ async function main() {
               candidates: previewCandidates,
               unresolved: [],
             },
-          }),
-        );
+          });
+        });
         await identityPage.route("**/api/long-term-memory/identity-repair/apply", (route) => {
           const body = route.request().postDataJSON();
           applyBodies.push(body);
@@ -9505,6 +9531,27 @@ async function main() {
           (window as unknown as { __ltmConfirmAnswer?: boolean }).__ltmConfirmAnswer = true;
         });
         previewCandidates = [];
+        // A slow device reads that merged preview in one long task, so a frame comes due before React renders it; the
+        // empty frame request keeps one waiting while the task runs. Focus must still reach the review queue (#2887).
+        await identityPage.evaluate(() => {
+          const originalFetch = window.fetch;
+          window.fetch = async (...args: Parameters<typeof fetch>) => {
+            const response = await originalFetch(...args);
+            const url = args[0] instanceof Request ? args[0].url : String(args[0]);
+            if (!url.includes("/identity-repair/preview")) return response;
+            const json = response.json.bind(response);
+            response.json = () =>
+              json().then((data: unknown) => {
+                requestAnimationFrame(() => undefined);
+                const until = performance.now() + 50;
+                while (performance.now() < until) {
+                  // The long task.
+                }
+                return data;
+              });
+            return response;
+          };
+        });
         await identityPage.getByRole("button", { name: /Apply selected repairs/u }).click();
         const identityResult = toastWith(identityPage, /Merged 1 duplicate person\. A backup was saved first\./u);
         await identityResult.waitFor({ timeout: 5000 });
