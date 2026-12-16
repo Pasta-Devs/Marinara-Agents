@@ -66,7 +66,7 @@ export function SlpDeepDetailsModal({ postId, open, onClose }: { postId: string;
   const [view, setView] = useState<DeepView | null>(null);
   const [runChoice, setRunChoice] = useState<number | null>(null);
   const runIndex = runChoice ?? imageRuns.length - 1;
-  const graph = data ? buildSlpDeepDetailsFlow(data, imageRuns[runIndex] ?? null, i18n.language) : null;
+  const graph = data ? buildSlpDeepDetailsFlow(t, data, imageRuns[runIndex] ?? null, i18n.language) : null;
   // Phones read the summary; the Flowchart and Canvas need the width of a tablet or a desktop.
   const views: DeepView[] = wide && graph ? ["summary", "flow", "canvas", "data"] : ["summary", "data"];
   const shownView: DeepView = view && views.includes(view) ? view : wide && graph ? "flow" : "summary";

@@ -1,5 +1,9 @@
 # Slurp release notes
 
+## 0.4.43 — 2026-12-16
+
+- Changed: the Summary, Flowchart and Canvas views of a post's Deep details now take their text from locale keys, so they can be translated. That covers the story of how the post was made, the step and data source names, row labels, notes, the "where it came from" lines and the Canvas controls. English text stays the same, except that "1 message" and "1 character" now read right for one. The conversation overview and some error messages are still English only.
+
 ## 0.4.42 — 2026-12-16
 
 - Changed: interface text that was written in English inside the code now has locale keys, so it can be translated. That covers Story Packs, the All data view of a post's Deep details, a message's Deep details, the thread's connection switcher and follow-up times, the Creator workshop, the prompt recipe names and descriptions, picture and photo tools in messages, and a few errors, labels and screen-reader names elsewhere. English text stays the same, except that a few counts now read right for one, such as "1 arc" and "1 field change selected". The Summary, Flowchart and Canvas views of Deep details, the conversation overview and some error messages are still English only.

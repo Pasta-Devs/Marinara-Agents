@@ -1,5 +1,6 @@
 import { Maximize2, Minus, Plus, X } from "lucide-react";
 import { useLayoutEffect, useRef, useState, type PointerEvent, type ReactNode } from "react";
+import { useTranslation } from "react-i18next";
 import type { SlpFlowGraph, SlpFlowNode } from "./slp-deep-details-flow";
 import { ModelChip, SlpFlowNodeBody } from "./SlpDeepDetailsFlow";
 import { StepStatus } from "./SlpDeepDetailsParts";
@@ -39,6 +40,7 @@ function EdgeLabel({ x, y, text }: { x: number; y: number; text: string }) {
 
 /** The canvas card: enough to read the diagram at a glance; the full record opens below. */
 function CanvasCard({ node, step }: { node: SlpFlowNode; step: number | null }) {
+  const { t } = useTranslation();
   const facts = node.outputs.filter((row) => row.value).slice(0, 3);
   return (
     <div className="flex h-full flex-col gap-2 p-3">
@@ -46,8 +48,16 @@ function CanvasCard({ node, step }: { node: SlpFlowNode; step: number | null }) 
         <div className="min-w-0">
           <p className="text-xs text-[var(--muted-foreground)]">
             {node.kind === "source"
-              ? "Data source"
-              : `${step !== null ? `Step ${step}` : "Value"} · ${node.lane === "text" ? "Post" : "Picture"}`}
+              ? t("ui.slurp.deepDetails.canvas.dataSource", { defaultValue: "Data source" })
+              : `${
+                  step !== null
+                    ? t("ui.slurp.deepDetails.canvas.step", { defaultValue: "Step {{number}}", number: step })
+                    : t("ui.slurp.deepDetails.canvas.value", { defaultValue: "Value" })
+                } · ${
+                  node.lane === "text"
+                    ? t("ui.slurp.deepDetails.canvas.lane.text", { defaultValue: "Post" })
+                    : t("ui.slurp.deepDetails.canvas.lane.image", { defaultValue: "Picture" })
+                }`}
           </p>
           <p className="line-clamp-2 text-sm font-bold leading-5">{node.title}</p>
         </div>
@@ -71,6 +81,7 @@ function CanvasCard({ node, step }: { node: SlpFlowNode; step: number | null }) 
  * Choosing a card opens its full record, prompts included, under the diagram.
  */
 export function SlpDeepDetailsCanvas({ graph }: { graph: SlpFlowGraph }) {
+  const { t } = useTranslation();
   const [selected, setSelected] = useState<string | null>(null);
   const viewport = useRef<HTMLDivElement>(null);
   const drag = useRef<{ x: number; y: number; left: number; top: number; moved: boolean } | null>(null);
@@ -128,18 +139,36 @@ export function SlpDeepDetailsCanvas({ graph }: { graph: SlpFlowGraph }) {
     <div className="space-y-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <p className="text-xs text-[var(--muted-foreground)]">
-          Top: where data is kept. Below: the steps, left to right and on down the rows, each with the values taken for
-          it stacked above it. Drag or scroll to move; choose a card to see its arrows, prompts, and results.
+          {t("ui.slurp.deepDetails.canvas.help", {
+            defaultValue:
+              "Top: where data is kept. Below: the steps, left to right and on down the rows, each with the values taken for it stacked above it. Drag or scroll to move; choose a card to see its arrows, prompts, and results.",
+          })}
         </p>
-        <div className="flex items-center gap-1" role="group" aria-label="Zoom">
-          <ZoomButton label="Zoom out" disabled={scale <= MIN_ZOOM} onClick={() => zoomBy(1 / ZOOM_STEP)}>
+        <div
+          className="flex items-center gap-1"
+          role="group"
+          aria-label={t("ui.slurp.deepDetails.canvas.zoom", { defaultValue: "Zoom" })}
+        >
+          <ZoomButton
+            label={t("ui.slurp.deepDetails.canvas.zoomOut", { defaultValue: "Zoom out" })}
+            disabled={scale <= MIN_ZOOM}
+            onClick={() => zoomBy(1 / ZOOM_STEP)}
+          >
             <Minus size={15} aria-hidden="true" />
           </ZoomButton>
           <span className="w-12 text-center text-xs tabular-nums">{Math.round(scale * 100)}%</span>
-          <ZoomButton label="Zoom in" disabled={scale >= MAX_ZOOM} onClick={() => zoomBy(ZOOM_STEP)}>
+          <ZoomButton
+            label={t("ui.slurp.deepDetails.canvas.zoomIn", { defaultValue: "Zoom in" })}
+            disabled={scale >= MAX_ZOOM}
+            onClick={() => zoomBy(ZOOM_STEP)}
+          >
             <Plus size={15} aria-hidden="true" />
           </ZoomButton>
-          <ZoomButton label="Fit to width" disabled={zoom === null} onClick={() => setZoom(null)}>
+          <ZoomButton
+            label={t("ui.slurp.deepDetails.canvas.fitToWidth", { defaultValue: "Fit to width" })}
+            disabled={zoom === null}
+            onClick={() => setZoom(null)}
+          >
             <Maximize2 size={15} aria-hidden="true" />
           </ZoomButton>
         </div>
@@ -147,7 +176,7 @@ export function SlpDeepDetailsCanvas({ graph }: { graph: SlpFlowGraph }) {
       <div
         ref={viewport}
         tabIndex={0}
-        aria-label="Generation diagram"
+        aria-label={t("ui.slurp.deepDetails.canvas.diagram", { defaultValue: "Generation diagram" })}
         onPointerDown={onPointerDown}
         onPointerMove={onPointerMove}
         onPointerUp={endDrag}
@@ -242,7 +271,7 @@ export function SlpDeepDetailsCanvas({ graph }: { graph: SlpFlowGraph }) {
             {selectedNode.model && <ModelChip model={selectedNode.model} />}
             <button
               type="button"
-              aria-label="Close"
+              aria-label={t("capabilities.actions.close", { defaultValue: "Close" })}
               onClick={() => setSelected(null)}
               className="ms-auto inline-flex size-9 items-center justify-center rounded-lg hover:bg-[var(--slurp-canvas)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--slurp-focus)]"
             >
@@ -254,7 +283,9 @@ export function SlpDeepDetailsCanvas({ graph }: { graph: SlpFlowGraph }) {
           </div>
         </article>
       ) : (
-        <p className="text-center text-xs text-[var(--muted-foreground)]">No card chosen.</p>
+        <p className="text-center text-xs text-[var(--muted-foreground)]">
+          {t("ui.slurp.deepDetails.canvas.noneChosen", { defaultValue: "No card chosen." })}
+        </p>
       )}
     </div>
   );
