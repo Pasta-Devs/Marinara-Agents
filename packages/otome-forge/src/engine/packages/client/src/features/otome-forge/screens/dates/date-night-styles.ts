@@ -178,6 +178,9 @@ ${R} .of-date-memory-text { display: flex; flex-direction: column; gap: 1px; fle
 ${R} .of-date-memory-title {
   font-family: var(--of-font-display); font-weight: 600; font-size: 1.06rem; line-height: 1.1; overflow-wrap: anywhere;
 }
+/* #2933: Album → Dates stacks Invite on a date (its hint under it) above its lists. */
+${R} .of-album-dates { display: flex; flex-direction: column; gap: 12px; }
+${R} .of-album-date-invite { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; }
 /* Album → Dates (#2303): a card's picture and text side by side, then its badge and button in a row below, so the
    text keeps the card's width on a phone instead of being squeezed beside the buttons. */
 ${R} .of-album-date {

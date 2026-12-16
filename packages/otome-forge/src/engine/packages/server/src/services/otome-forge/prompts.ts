@@ -6302,6 +6302,8 @@ export interface DatePlanInput {
   clearAir?: boolean;
   /** #2424: with place PARTNER_CHOICE, what he wrote to ask her out (S/phone/invite.ts); absent leaves it as before. */
   invitation?: string;
+  /** #2933: a date she planned herself: what they do, in the player's own words; absent or "" leaves it as before. */
+  planned?: string;
 }
 
 /** "Kai", "Kai and Sol", "Kai, Sol and Mira". */
@@ -6323,6 +6325,7 @@ export function datePlanMessages({
   gift = null,
   clearAir = false,
   invitation = "",
+  planned = "",
 }: DatePlanInput): OtomeMessage[] {
   const name = unit.name;
   const group = others.length > 0;
@@ -6449,6 +6452,15 @@ export function datePlanMessages({
       .join("\n"),
     "",
     memory.trim() ? `STORY MEMORY\n${memory.trim()}` : "",
+    ...(planned.trim()
+      ? [
+          "",
+          "WHAT THE PROTAGONIST PLANNED (the player's own words)",
+          // JSON-quoted, as the hangout's topic is.
+          JSON.stringify(planned.trim()),
+          `${player.name || "The protagonist"} planned this date for ${together} and chose what they do; the date keeps to it.`,
+        ]
+      : []),
     "",
     group
       ? `Plan the date with ${[unit, ...others].map((member) => `${member.name} (id ${member.id})`).join(", ")} now.`
