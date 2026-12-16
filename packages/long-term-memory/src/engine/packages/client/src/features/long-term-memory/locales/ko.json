@@ -1430,6 +1430,7 @@
   "ui.longTermMemory.memoryvault.relationPlantedIn": "복선을 깐 곳",
   "ui.longTermMemory.memoryvault.relationPaidOffIn": "복선을 회수한 곳",
   "ui.longTermMemory.memoryvault.relationExtractedFrom": "추출 원본",
+  "ui.longTermMemory.memoryvault.deletedMemory": "삭제된 기억",
   "ui.longTermMemory.activityview.phaseImport": "가져오기",
   "ui.longTermMemory.activityview.phaseSourceNote": "소스 노트",
   "ui.longTermMemory.activityview.phaseExtraction": "추출",

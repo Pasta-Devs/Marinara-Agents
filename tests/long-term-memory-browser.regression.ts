@@ -8657,6 +8657,19 @@ async function main() {
           document.activeElement?.matches('[data-ltm-row-from-branch="branch-a"]'),
         );
         assert.equal(await branchPage.locator("[data-ltm-note-id]").count(), allRows, "Show all restores the list");
+        // The inherited memory links to one that this chat's place leaves out; the editor still names it.
+        await branchPage.locator(`[data-ltm-note-id="${inheritedIds["branch-a"]}"] button`).first().click();
+        await branchPage.locator("[data-ltm-details-toggle]").click();
+        await branchPage.locator("[data-ltm-linked-memories] > summary").click();
+        const linkedSection = branchPage.locator("[data-ltm-linked-memories]");
+        await linkedSection.getByRole("button", { name: outsideChatNote.title, exact: true }).waitFor({
+          timeout: 5_000,
+        });
+        assert.doesNotMatch(
+          await linkedSection.innerText(),
+          /Untitled memory/u,
+          "a link outside the place has its title",
+        );
         await branchPage.close();
       }
       // Activity is its own page in the memory workspace, with its "Record recall explanations" switch on it.

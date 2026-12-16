@@ -957,6 +957,31 @@ export default function MemoryVault({
     () => new Map((notes.data?.linkContext ?? []).map((note) => [note.id, note])),
     [notes.data],
   );
+  // A link can point at a memory saved to another place, which the place's own list leaves out (a memory from another
+  // branch lists none of its source notes). Those targets are fetched by id for their titles only: they join neither the
+  // navigator list nor bulk selection.
+  const outsideLinkIds = useMemo(
+    () => [...new Set((draft?.links ?? []).map((link) => link.target).filter((id) => !notesById.has(id)))].sort(),
+    [draft?.links, notesById],
+  );
+  const outsideLinkNotes = useQuery({
+    queryKey: [...queryKeys.notes, "link-titles", outsideLinkIds],
+    enabled: notes.isSuccess && outsideLinkIds.length > 0,
+    queryFn: () => requestNotesByIds<LtmNote>(outsideLinkIds, undefined, true),
+  });
+  const linkTitlesById = useMemo(() => {
+    const titles = new Map(notesById);
+    for (const note of outsideLinkNotes.data ?? []) titles.set(note.id, note);
+    return titles;
+  }, [notesById, outsideLinkNotes.data]);
+  /** Link targets the host answered without: the memory was deleted. */
+  const deletedLinkIds = useMemo(
+    () =>
+      outsideLinkNotes.data
+        ? new Set(outsideLinkIds.filter((id) => !outsideLinkNotes.data.some((note) => note.id === id)))
+        : undefined,
+    [outsideLinkIds, outsideLinkNotes.data],
+  );
   // The link picker lists every memory the host knows except this one and the ones already linked.
   const linkPickerItems = useMemo<PickerItem[]>(
     () =>
@@ -4315,7 +4340,8 @@ export default function MemoryVault({
                                     outgoing={outgoingLinks}
                                     extractedFrom={draft.links.filter((link) => link.relation === "extracted_from")}
                                     incoming={incomingLinks}
-                                    notesById={notesById}
+                                    notesById={linkTitlesById}
+                                    deletedIds={deletedLinkIds}
                                     memoryLabel={memoryLabel}
                                     relationLabel={relationLabel}
                                     onOpen={(noteId) => void openLinkedNote(noteId)}
@@ -4338,7 +4364,7 @@ export default function MemoryVault({
                                         }}
                                         data-ltm-link-target={linkTarget}
                                       >
-                                        {memoryLabel(notesById.get(linkTarget))}
+                                        {memoryLabel(linkTitlesById.get(linkTarget))}
                                       </RemovableChip>
                                     ) : (
                                       <SearchPicker

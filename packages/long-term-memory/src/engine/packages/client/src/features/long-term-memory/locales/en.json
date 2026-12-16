@@ -1430,6 +1430,7 @@
   "ui.longTermMemory.memoryvault.relationPlantedIn": "Planted in",
   "ui.longTermMemory.memoryvault.relationPaidOffIn": "Paid off in",
   "ui.longTermMemory.memoryvault.relationExtractedFrom": "Extracted from",
+  "ui.longTermMemory.memoryvault.deletedMemory": "Deleted memory",
   "ui.longTermMemory.activityview.phaseImport": "Import",
   "ui.longTermMemory.activityview.phaseSourceNote": "Source note",
   "ui.longTermMemory.activityview.phaseExtraction": "Extraction",

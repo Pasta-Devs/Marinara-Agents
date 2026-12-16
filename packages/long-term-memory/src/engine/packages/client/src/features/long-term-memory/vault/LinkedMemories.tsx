@@ -17,6 +17,8 @@ export type LinkedMemoriesProps = {
   /** Memories that link to this one. */
   incoming: readonly LtmNote[];
   notesById: ReadonlyMap<string, LtmNote>;
+  /** Link targets the host no longer has; they read "Deleted memory" instead of "Untitled memory". */
+  deletedIds?: ReadonlySet<string>;
   memoryLabel: (note: LtmNote | undefined) => string;
   relationLabel: (relation: string) => string;
   onOpen: (noteId: string) => void;
@@ -32,6 +34,7 @@ export function LinkedMemories({
   extractedFrom,
   incoming,
   notesById,
+  deletedIds,
   memoryLabel,
   relationLabel,
   onOpen,
@@ -39,6 +42,10 @@ export function LinkedMemories({
   rows,
 }: LinkedMemoriesProps) {
   const { t: localizeUi } = useLtmTranslation();
+  const labelOf = (id: string) =>
+    deletedIds?.has(id) && !notesById.has(id)
+      ? localizeUi("ui.longTermMemory.memoryvault.deletedMemory")
+      : memoryLabel(notesById.get(id));
   if (rows) {
     const entries = [
       ...[...outgoing, ...extractedFrom].map((link) => ({ id: link.target, relation: link.relation, back: false })),
@@ -74,7 +81,7 @@ export function LinkedMemories({
                     {relationLabel(entry.relation)}
                   </span>
                   {note ? rows.icon(note) : null}
-                  <span data-ltm-graph-link-title>{memoryLabel(note)}</span>
+                  <span data-ltm-graph-link-title>{labelOf(entry.id)}</span>
                 </button>
               );
             })}
@@ -92,7 +99,7 @@ export function LinkedMemories({
     <>
       <div className="flex flex-wrap gap-1.5">
         {outgoing.map((link, index) => {
-          const target = memoryLabel(notesById.get(link.target));
+          const target = labelOf(link.target);
           const sentence = (
             <>
               {localizeUi("ui.longTermMemory.memoryvault.thisMemory")}{" "}
@@ -122,7 +129,7 @@ export function LinkedMemories({
       </div>
       {extractedFrom.map((link) => (
         <p key={`${link.target}-${link.relation}`} className="text-xs text-[var(--muted-foreground)]">
-          {localizeUi("ui.longTermMemory.memoryvault.relationExtractedFrom")}: {memoryLabel(notesById.get(link.target))}
+          {localizeUi("ui.longTermMemory.memoryvault.relationExtractedFrom")}: {labelOf(link.target)}
         </p>
       ))}
       <p className="text-xs text-[var(--muted-foreground)]">
