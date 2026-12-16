@@ -670,6 +670,12 @@
     "noodle": {
       "versions": [
         {
+          "version": "1.5.25",
+          "date": "2026-12-16",
+          "notes": "- Changed: the dropdowns in Noodle's settings and in a character's profile editor are now the ones Marinara Engine hands to packages, so they look and work like the Engine's own: a list on desktop and a sheet on a phone. On an older Marinara Engine they stay the browser's own. Your settings stay as they are. (#2890)",
+          "highlight": false
+        },
+        {
           "version": "1.5.24",
           "date": "2026-12-16",
           "notes": "- Nothing changes in Noodle. Client helpers it carried word for word like Slurp now come from the same shared copy, the social kit. (#2888)",
@@ -781,12 +787,6 @@
           "version": "1.5.6",
           "date": "2026-10-13",
           "notes": "- With a Claude (Subscription) connection, Noodle no longer makes a hidden second request to name each session, and a request now stops with an error if Claude Code turns on claude.ai connectors. With a Marinara Engine release after 2.5.0, Claude Code also no longer adds your account email, the date or this computer's details to the prompt. Engine 2.5.0's Claude Code still adds them, and the server log warns about it until you update Marinara. (#1313)",
-          "highlight": false
-        },
-        {
-          "version": "1.5.5",
-          "date": "2026-10-11",
-          "notes": "- Each character can now use their own image generation connection for Noodle images. Open the character's Noodle profile, choose Edit profile and pick it under Image connection. The choice saves right away. Use Noodle image connection keeps the connection from Noodle's settings. Noodle still needs an image connection in its settings or a default image connection before it makes images.",
           "highlight": false
         }
       ]

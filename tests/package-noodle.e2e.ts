@@ -155,6 +155,22 @@ async function setStoredTheme(page: Page, theme: "dark" | "light") {
   );
 }
 
+/** Picks an option from the host's dropdown: a popover on desktop, a sheet that slides up on a phone. */
+async function chooseOption(page: Page, trigger: Locator, label: string) {
+  const title = await trigger.getAttribute("aria-label");
+  await trigger.click();
+  const picker = page.getByRole("dialog", { name: title ?? undefined, exact: true });
+  await expect(picker).toBeVisible();
+  const sheet = picker.locator(".mari-modal-panel");
+  if (await sheet.count()) await expect(sheet).toHaveCSS("transform", "none");
+  await picker
+    .locator("[data-pick-row]")
+    .filter({ has: page.getByText(label, { exact: true }) })
+    .first()
+    .click();
+  await expect(picker).toHaveCount(0);
+}
+
 async function expectSurfaceAccent(locator: Locator, accent: string) {
   await expect
     .poll(() =>
@@ -972,7 +988,11 @@ test.describe("package-owned Noodle interface", () => {
       await noodle.getByRole("button", { name: "Advanced", exact: true }).click();
       const promptSetting = noodle.locator('[data-component="NoodleView.PromptSetting"]');
       await expect(promptSetting).toContainText(activePrompt);
-      await promptSetting.getByRole("combobox", { name: "Saved prompts", exact: true }).selectOption(preset.name);
+      await chooseOption(
+        page,
+        promptSetting.getByRole("combobox", { name: "Saved prompts", exact: true }),
+        preset.name,
+      );
       const dialog = page.getByRole("dialog", { name: "Replace current prompt?", exact: true });
       await expect(dialog).toContainText("including any unsaved edits");
       await expect(dialog.locator(".mari-modal-panel")).toHaveCSS("opacity", "1");
@@ -983,7 +1003,11 @@ test.describe("package-owned Noodle interface", () => {
       expect(
         ((await (await page.request.get(promptPath)).json()) as { override: { template: string } }).override.template,
       ).toBe(activePrompt);
-      await promptSetting.getByRole("combobox", { name: "Saved prompts", exact: true }).selectOption(preset.name);
+      await chooseOption(
+        page,
+        promptSetting.getByRole("combobox", { name: "Saved prompts", exact: true }),
+        preset.name,
+      );
       await dialog.getByRole("button", { name: "Apply preset", exact: true }).click();
       await expect(dialog).not.toBeVisible();
       await expect(promptSetting).toContainText(preset.template);
