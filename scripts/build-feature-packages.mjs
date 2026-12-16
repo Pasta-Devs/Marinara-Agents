@@ -777,7 +777,7 @@ const features = [
   {
     id: "conversation-calls",
     name: "Calls",
-    version: "1.2.1",
+    version: "1.2.2",
     minEngineVersion: HOST_CHARACTERS_BUILT_AGAINST.engineVersion,
     capabilityApi: HOST_CHARACTERS_CAPABILITY_API,
     builtAgainst: HOST_CHARACTERS_BUILT_AGAINST,
@@ -2001,13 +2001,15 @@ if (!customElements.get(${JSON.stringify(tag)})) customElements.define(${JSON.st
       const surface = resolve(prepared.buildRoot, "packages/client/src/components/chat/ConversationCallSurface.tsx");
       const hooks = resolve(prepared.buildRoot, "packages/client/src/hooks/use-conversation-calls.ts");
       const ttsHooks = resolve(prepared.buildRoot, "packages/client/src/hooks/use-tts.ts");
+      const select = resolve(prepared.buildRoot, "packages/client/src/components/ui/Select.tsx");
       source = `
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useId, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { QueryClientProvider } from "@tanstack/react-query";
-import { host, queryClient as client } from "marinara:host";
+import { queryClient as client } from "marinara:host";
 import { ChevronRight, Loader2, Phone, PhoneIncoming, PhoneOff } from "lucide-react";
 import { toast } from "sonner";
+import { Select } from ${JSON.stringify(select)};
 import { ConversationCallSurface } from ${JSON.stringify(surface)};
 import { useAcceptConversationCall, useConversationCallStatus, useDeclineConversationCall, useStartConversationCall } from ${JSON.stringify(hooks)};
 import { useTTSConfig, useUpdateTTSConfig } from ${JSON.stringify(ttsHooks)};
@@ -2028,6 +2030,7 @@ function Toggle({ label, description, enabled, disabled, pending, compact, onCli
 }
 // Call reasoning levels; each provider sends its own value for the level (the Engine maps them), and "" keeps the chat's.
 const CALL_REASONING_OPTIONS = [{ value: "", label: "Same as this chat" }, { value: "none", label: "Off" }, { value: "low", label: "Low" }, { value: "medium", label: "Medium" }, { value: "high", label: "High" }, { value: "xhigh", label: "Extra high" }, { value: "maximum", label: "Maximum" }];
+const CALL_AUDIO_INPUT_MODE_OPTIONS = [{ value: "local_whisper", label: "Mic recording + Local Whisper" }, { value: "transcribe", label: "Browser speech recognition" }, { value: "system", label: "Manual system dictation" }, { value: "auto", label: "Provider-native audio/video" }];
 const callFieldClass = "w-full rounded-lg border border-[var(--border)] bg-[var(--background)] px-2.5 py-2 text-xs text-[var(--foreground)] outline-none transition-colors focus:border-[var(--primary)]/50";
 function connectionLabel(connection) { return (connection.name || "Connection") + (connection.model ? " · " + connection.model : ""); }
 function Settings({ props }) {
@@ -2035,6 +2038,8 @@ function Settings({ props }) {
   const updateMetadata = typeof props.updateMetadata === "function" ? props.updateMetadata : () => {};
   const config = useTTSConfig();
   const updateConfig = useUpdateTTSConfig();
+  // The hint under a dropdown describes it, as the <label> around it once did.
+  const hintId = useId();
   const value = config.data;
   const disabled = !value || updateConfig.isPending;
   const patch = (next) => {
@@ -2045,13 +2050,13 @@ function Settings({ props }) {
   const connectionsKnown = Array.isArray(props.connections);
   const connections = connectionsKnown ? props.connections.filter((connection) => connection && typeof connection.id === "string") : [];
   const summaryConnectionId = typeof metadata.conversationCallSummaryConnectionId === "string" ? metadata.conversationCallSummaryConnectionId : "";
-  const summaryConnectionPending = !connectionsKnown && summaryConnectionId;
-  const summaryConnectionMissing = connectionsKnown && summaryConnectionId && !connections.some((connection) => connection.id === summaryConnectionId);
+  // A saved connection the list does not have yet, or no longer has, stays picked under a stand-in label.
+  const summaryConnectionOptions = [{ value: "", label: "Agent default (falls back to chat connection)" }, ...(summaryConnectionId && !connections.some((connection) => connection.id === summaryConnectionId) ? [{ value: summaryConnectionId, label: connectionsKnown ? "Missing connection" : "Loading connection…" }] : []), ...connections.map((connection) => ({ value: connection.id, label: connectionLabel(connection) }))];
   // The Call model answers during calls (Pasta-Devs/Marinara-Agents#2798); unset, the chat's own connection does.
   const callConnectionId = typeof metadata.conversationCallConnectionId === "string" ? metadata.conversationCallConnectionId : "";
   const callConnection = connections.find((connection) => connection.id === callConnectionId);
   const callConnectionText = !callConnectionId ? "Same as this chat" : callConnection ? connectionLabel(callConnection) : connectionsKnown ? "Missing connection" : "Loading connection…";
-  const pickConnection = typeof props.ui?.pickConnection === "function";
+  // The Engine's connection picker; every Engine from capability API 1.813 passes it, and Calls needs 1.819.
   const chooseCallConnection = async () => {
     try {
       const result = await props.ui.pickConnection({ kind: "chat", value: callConnectionId || null, title: "Call model", defaultLabel: "Same as this chat", includeDefault: true });
@@ -2062,8 +2067,6 @@ function Settings({ props }) {
   };
   const callReasoning = typeof metadata.conversationCallReasoningEffort === "string" ? metadata.conversationCallReasoningEffort : "";
   const setCallReasoning = (next) => updateMetadata({ conversationCallReasoningEffort: next || null });
-  // The Engine's dropdown (capability API 1.831), else a native one.
-  const HostSelect = host.components?.Select;
   const audio = value?.callAudioEnabled === true;
   const videoInput = value?.callVideoInputEnabled === true;
   const videoPresence = value?.callCharacterVideoEnabled === true;
@@ -2089,36 +2092,25 @@ function Settings({ props }) {
         <Toggle label="Generate voice cues in [tags]" description="Ask call models for cues like [whispering], [laughing], and [sighs] for TTS/video timing." enabled={metadata.conversationCallVoiceCues !== false} onClick={() => updateMetadata({ conversationCallVoiceCues: metadata.conversationCallVoiceCues === false })} />
         <div className="flex flex-col gap-1.5 rounded-lg bg-[var(--background)]/35 px-2.5 py-2">
           <span className="text-[0.6875rem] font-medium text-[var(--foreground)]">Call model</span>
-          {pickConnection ? <button type="button" aria-label={"Call model: " + callConnectionText} onClick={() => void chooseCallConnection()} className={callFieldClass + " text-left"}>{callConnectionText}</button> : <select aria-label="Call model" value={callConnectionId} onChange={(event) => updateMetadata({ conversationCallConnectionId: event.target.value || null })} className={callFieldClass}>
-            <option value="">Same as this chat</option>
-            {callConnectionId && !callConnection ? <option value={callConnectionId}>{callConnectionText}</option> : null}
-            {connections.map((connection) => <option key={connection.id} value={connection.id}>{connectionLabel(connection)}</option>)}
-          </select>}
+          <button type="button" aria-label={"Call model: " + callConnectionText} onClick={() => void chooseCallConnection()} className={callFieldClass + " text-left"}>{callConnectionText}</button>
           <span className="text-[0.55rem] leading-snug text-[var(--muted-foreground)]">Answers during calls. A faster model makes the characters reply sooner.</span>
           <span className="pt-1 text-[0.6875rem] font-medium text-[var(--foreground)]">Call reasoning</span>
-          {HostSelect ? <HostSelect label="Call reasoning" value={callReasoning} options={CALL_REASONING_OPTIONS} onChange={setCallReasoning} className={callFieldClass} /> : <select aria-label="Call reasoning" value={callReasoning} onChange={(event) => setCallReasoning(event.target.value)} className={callFieldClass}>
-            {CALL_REASONING_OPTIONS.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
-          </select>}
+          <Select label="Call reasoning" value={callReasoning} options={CALL_REASONING_OPTIONS} onChange={setCallReasoning} className={callFieldClass} />
           <span className="text-[0.55rem] leading-snug text-[var(--muted-foreground)]">How long the call model thinks before it answers. Off or Low answers fastest where the model allows it.</span>
         </div>
-        <label className="flex flex-col gap-1.5 rounded-lg bg-[var(--background)]/35 px-2.5 py-2">
+        <div className="flex flex-col gap-1.5 rounded-lg bg-[var(--background)]/35 px-2.5 py-2">
           <span className="text-[0.6875rem] font-medium text-[var(--foreground)]">Call summary connection</span>
-          <select value={summaryConnectionId} onChange={(event) => updateMetadata({ conversationCallSummaryConnectionId: event.target.value || null })} className="w-full rounded-lg border border-[var(--border)] bg-[var(--background)] px-2.5 py-2 text-xs text-[var(--foreground)] outline-none transition-colors focus:border-[var(--primary)]/50">
-            <option value="">Agent default (falls back to chat connection)</option>
-            {summaryConnectionPending ? <option value={summaryConnectionId}>Loading connection…</option> : null}
-            {summaryConnectionMissing ? <option value={summaryConnectionId}>Missing connection</option> : null}
-            {connections.map((connection) => <option key={connection.id} value={connection.id}>{connection.name || "Connection"}{connection.model ? " · " + connection.model : ""}</option>)}
-          </select>
-          <span className="text-[0.55rem] leading-snug text-[var(--muted-foreground)]">Used after a call ends. Connection custom parameters and reasoning settings are preserved.</span>
-        </label>
+          <Select label="Call summary connection" aria-describedby={hintId + "summary"} value={summaryConnectionId} options={summaryConnectionOptions} onChange={(next) => updateMetadata({ conversationCallSummaryConnectionId: next || null })} className={callFieldClass} />
+          <span id={hintId + "summary"} className="text-[0.55rem] leading-snug text-[var(--muted-foreground)]">Used after a call ends. Connection custom parameters and reasoning settings are preserved.</span>
+        </div>
         <Toggle label="Call Audio Pipeline" description="Request microphone access, listen while unmuted, and transcribe speech into the call." enabled={audio} disabled={disabled} pending={updateConfig.isPending} onClick={() => patch({ callAudioEnabled: !audio, ...(!audio ? { callAudioInputMode: "local_whisper" } : {}) })} />
       </div>
       {audio ? <div className="space-y-2 border-t border-[var(--border)]/60 pt-3">
-        <label className="flex flex-col gap-1">
+        <div className="flex flex-col gap-1">
           <span className="text-[0.625rem] font-medium text-[var(--foreground)]">Audio input mode</span>
-          <select value={value?.callAudioInputMode || "local_whisper"} disabled={disabled} onChange={(event) => patch({ callAudioInputMode: event.target.value })} className="w-full rounded-lg border border-[var(--border)] bg-[var(--background)] px-2.5 py-2 text-xs text-[var(--foreground)] outline-none transition-colors focus:border-[var(--primary)]/50 disabled:cursor-not-allowed disabled:opacity-60"><option value="local_whisper">Mic recording + Local Whisper</option><option value="transcribe">Browser speech recognition</option><option value="system">Manual system dictation</option><option value="auto">Provider-native audio/video</option></select>
-          <span className="text-[0.55rem] leading-snug text-[var(--muted-foreground)]">Local Whisper records mic audio while you are unmuted and transcribes speech locally. Browser speech uses Web Speech where supported. Manual system dictation focuses the call input. Provider-native mode sends media to the selected conversation model.</span>
-        </label>
+          <Select label="Audio input mode" aria-describedby={hintId + "audio"} value={value?.callAudioInputMode || "local_whisper"} options={CALL_AUDIO_INPUT_MODE_OPTIONS} disabled={disabled} onChange={(next) => patch({ callAudioInputMode: next })} className={callFieldClass + " disabled:cursor-not-allowed disabled:opacity-60"} />
+          <span id={hintId + "audio"} className="text-[0.55rem] leading-snug text-[var(--muted-foreground)]">Local Whisper records mic audio while you are unmuted and transcribes speech locally. Browser speech uses Web Speech where supported. Manual system dictation focuses the call input. Provider-native mode sends media to the selected conversation model.</span>
+        </div>
         <div className="grid gap-1.5 sm:grid-cols-2 xl:grid-cols-4">
           <Toggle compact label="Camera and screen input" enabled={videoInput} disabled={disabled} onClick={() => patch({ callVideoInputEnabled: !videoInput })} />
           <Toggle compact label="Character video presence" enabled={videoPresence} disabled={disabled} onClick={() => patch({ callCharacterVideoEnabled: !videoPresence, ...(!videoPresence ? {} : { callAutomaticVideoClipsEnabled: false, callCustomVideoClipsEnabled: false }) })} />
