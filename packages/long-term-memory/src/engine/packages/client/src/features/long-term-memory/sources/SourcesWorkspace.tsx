@@ -377,6 +377,40 @@ export default function SourcesWorkspace({
   });
   const [selections, setSelections] = useState<Record<string, string[]>>({});
   const [focusedFlatSourceId, setFocusedFlatSourceId] = useState<string | null>(null);
+  // True while the preview pane is on screen, which the stylesheet decides at 48rem; a chosen row then previews there.
+  const [splitPane, setSplitPane] = useState(false);
+  const splitPaneNow = useRef(false);
+  const paneHadFocus = useRef(false);
+  const paneObserver = useRef<ResizeObserver | null>(null);
+  const previewPaneRef = useCallback((pane: HTMLDivElement | null) => {
+    paneObserver.current?.disconnect();
+    paneObserver.current = null;
+    if (!pane) {
+      splitPaneNow.current = false;
+      return setSplitPane(false);
+    }
+    // The stylesheet's container query sets the pane's own `display`, so asking for it cannot disagree with the CSS,
+    // and the style is computed even while an operation or result hides the split. The observer watches the
+    // `ltm-sources` container, which keeps its box then, so a panel resize is seen while the pane has none.
+    const container = pane.closest<HTMLElement>("[data-ltm-source-preview]") ?? pane;
+    const measure = () => {
+      const wide = getComputedStyle(pane).display !== "none";
+      const wasWide = splitPaneNow.current;
+      splitPaneNow.current = wide;
+      setSplitPane(wide);
+      if (wasWide && !wide) {
+        // The pane is going away: focus that was in it (the page then falls to body) goes to the chosen row's button.
+        const active = document.activeElement;
+        if (paneHadFocus.current && (!active || active === document.body || pane.contains(active)))
+          container.querySelector<HTMLElement>("[data-ltm-source-focused] [data-ltm-source-open]")?.focus();
+        paneHadFocus.current = false;
+      }
+    };
+    measure();
+    if (typeof ResizeObserver === "undefined") return;
+    paneObserver.current = new ResizeObserver(measure);
+    paneObserver.current.observe(container);
+  }, []);
   const [openLorebookEntryId, setOpenLorebookEntryId] = useState<string | null>(null);
   const [importError, setImportError] = useState("");
   const [latestTaskResultOpen, setLatestTaskResultOpen] = useState(false);
@@ -1669,22 +1703,31 @@ export default function SourcesWorkspace({
     </>
   );
 
+  // A menu action that keeps the row hands focus back to its More button, so the keyboard stays on the row or its pane.
+  const rowMoreOf = (element: HTMLElement) =>
+    element
+      .closest<HTMLElement>('[role="listitem"], [data-ltm-source-pane]')
+      ?.querySelector<HTMLElement>("[data-ltm-source-row-more]") ?? null;
+  const focusRowMore = (element: HTMLElement) => {
+    const more = rowMoreOf(element);
+    requestAnimationFrame(() => more?.focus());
+    return more;
+  };
+  // Escape closes an open More menu and keeps focus on its button.
+  const closeRowMenuOnEscape = (event: KeyboardEvent<HTMLElement>, menuOpen: boolean) => {
+    if (event.key !== "Escape" || !menuOpen || event.defaultPrevented) return false;
+    event.preventDefault();
+    event.stopPropagation();
+    setOpenRowMenuId(null);
+    event.currentTarget.querySelector<HTMLElement>("[data-ltm-source-row-more]")?.focus();
+    return true;
+  };
+
   // `group` is the list group the row sits in (Ready, Already imported or Hidden); it decides the row's ticks and actions.
-  const renderFlatSourceRow = (row: PreviewRow, group: SourceRowGroup) => {
+  // What a row and its preview both say about it.
+  const sourceRowFacts = (row: PreviewRow, group: SourceRowGroup) => {
     const ready = group === "ready";
-    const hiddenRow = group === "hidden";
     const retry = ready && (retryableIdSet.has(row.sourceId) || row.freshness === "extraction_incomplete");
-    const selected = groupSelections[group].ids.has(row.sourceId);
-    const menuOpen = openRowMenuId === row.sourceId;
-    const menuId = `ltm-source-row-menu-${row.sourceId}`;
-    // A menu action that keeps the row hands focus back to the row's More button, so the keyboard stays on the row.
-    const focusRowMore = (element: HTMLElement) => {
-      const more = element
-        .closest<HTMLElement>('[role="listitem"]')
-        ?.querySelector<HTMLElement>("[data-ltm-source-row-more]");
-      requestAnimationFrame(() => more?.focus());
-      return more;
-    };
     // Only a status that tells the reader something shows; a new or current row is already named by its group.
     const statusChip =
       row.freshness === "source_updated" ||
@@ -1694,10 +1737,6 @@ export default function SourcesWorkspace({
         : "";
     const messageRange = row.messageRange;
     const range = messageRange ?? row.summaryRange;
-    const open = focusedFlatSourceId === row.sourceId;
-    const regionId = `ltm-source-region-${row.sourceId}`;
-    const closeRow = () => setFocusedFlatSourceId(null);
-    const focusedDetail = open ? focusedFlatDetail : null;
     // soup/sources-review: the meta line says who the chat is with, how many messages and how it imports, from what the
     // preview already carries; a part the client does not have is left out, and a row with none keeps its summary.
     // ponytail: the server names an unnamed chat "Chat" in previews but "Untitled chat" in scope targets, so that
@@ -1726,18 +1765,319 @@ export default function SourcesWorkspace({
       .slice(0, 2)
       .map((word) => [...word][0]!.toUpperCase())
       .join("");
+    const rangeLabel = !range
+      ? ""
+      : "label" in range
+        ? range.label
+        : range.first === range.last
+          ? localizeUi("ui.longTermMemory.sourcesworkspace.messageValue1", { value1: range.first })
+          : localizeUi("ui.longTermMemory.sourcesworkspace.messagesValue1ToValue2", {
+              value1: range.first,
+              value2: range.last,
+            });
+    return { ready, hiddenRow: group === "hidden", retry, statusChip, range, rangeLabel, metaParts, initials };
+  };
+  type SourceRowFacts = ReturnType<typeof sourceRowFacts>;
+
+  const renderRowAvatar = (initials: string, className: string) => (
+    <span
+      aria-hidden="true"
+      data-ltm-source-avatar
+      className={`flex shrink-0 items-center justify-center rounded-full bg-[var(--secondary)] font-semibold text-[var(--muted-foreground)] ${className}`}
+    >
+      {initials}
+    </span>
+  );
+
+  // The row's Import (or Retry) button; the preview pane's header carries the same one, labelled "this".
+  const renderRowImport = (row: PreviewRow, retry: boolean, inPane: boolean) => (
+    <Button
+      primary={inPane || undefined}
+      {...importActionProps}
+      // The pane's button names itself "Import this" under the pane's title, so it keeps no longer label.
+      aria-label={
+        inPane ? undefined : localizeUi("ui.longTermMemory.sourcesworkspace.importValue1", { value1: row.title })
+      }
+      {...(inPane ? destinationWait() : {})}
+      onClick={(event) => {
+        stopRowAction(event);
+        if (inPane && !currentDestinationScope) return;
+        void runImport([row.sourceId]);
+      }}
+      data-ltm-source-action="import"
+      data-ltm-source-id={row.sourceId}
+    >
+      {localizeUi(
+        retry
+          ? inPane
+            ? "ui.longTermMemory.sourcesworkspace.retryThis"
+            : "ui.longTermMemory.sourcesworkspace.retryRow"
+          : inPane
+            ? "ui.longTermMemory.sourcesworkspace.importThis"
+            : "ui.longTermMemory.sourcesworkspace.importRow",
+      )}
+    </Button>
+  );
+
+  const renderRowMore = (row: PreviewRow) => {
+    const menuOpen = openRowMenuId === row.sourceId;
+    return (
+      <IconButton
+        icon={Ellipsis}
+        label={localizeUi("ui.longTermMemory.sourcesworkspace.moreActionsForValue1", { value1: row.title })}
+        aria-expanded={menuOpen}
+        aria-controls={menuOpen ? `ltm-source-row-menu-${row.sourceId}` : undefined}
+        onClick={(event) => {
+          stopRowAction(event);
+          setOpenRowMenuId(menuOpen ? null : row.sourceId);
+        }}
+        data-ltm-source-row-more={row.sourceId}
+      />
+    );
+  };
+
+  // The More actions menu, opened under the row or, in the two-pane layout, under the preview pane's header.
+  const renderRowMenu = (row: PreviewRow, hiddenRow: boolean) =>
+    openRowMenuId === row.sourceId ? (
+      <div
+        id={`ltm-source-row-menu-${row.sourceId}`}
+        role="group"
+        aria-label={localizeUi("ui.longTermMemory.sourcesworkspace.moreActionsForValue1", { value1: row.title })}
+        data-ltm-source-row-menu
+        className="flex flex-wrap items-center gap-2 border-t border-[var(--border)] bg-[var(--secondary)]/20 px-3 py-2"
+      >
+        <Button
+          {...lockedActionProps(visibilityBusy)}
+          onClick={(event) => {
+            stopRowAction(event);
+            setOpenRowMenuId(null);
+            void changeSourcesHidden([row.sourceId], !hiddenRow);
+          }}
+          data-ltm-source-action={hiddenRow ? "show-in-list" : "hide-from-list"}
+          data-ltm-source-id={row.sourceId}
+        >
+          {hiddenRow ? <Eye aria-hidden="true" size="0.75rem" /> : <EyeOff aria-hidden="true" size="0.75rem" />}
+          {localizeUi(
+            hiddenRow
+              ? "ui.longTermMemory.sourcesworkspace.showInList"
+              : "ui.longTermMemory.sourcesworkspace.hideFromList",
+          )}
+        </Button>
+        {hiddenRow && row.status === "pending" ? (
+          <Button
+            {...importActionProps}
+            aria-label={localizeUi("ui.longTermMemory.sourcesworkspace.importValue1", { value1: row.title })}
+            onClick={(event) => {
+              stopRowAction(event);
+              focusRowMore(event.currentTarget);
+              setOpenRowMenuId(null);
+              void runImport([row.sourceId]);
+            }}
+            data-ltm-source-action="import"
+            data-ltm-source-id={row.sourceId}
+          >
+            <FileInput aria-hidden="true" size="0.75rem" />
+            {localizeUi("ui.longTermMemory.sourcesworkspace.importRow")}
+          </Button>
+        ) : null}
+        {row.status === "imported" ? (
+          <>
+            <Button
+              {...reextractActionProps}
+              onClick={(event) => {
+                stopRowAction(event);
+                if (reextractLocked) return;
+                focusRowMore(event.currentTarget);
+                setOpenRowMenuId(null);
+                void reextract(row.existingNoteId);
+              }}
+              data-ltm-row-menu-action="re-extract"
+            >
+              <Sparkles aria-hidden="true" size="0.75rem" />
+              {localizeUi("ui.longTermMemory.sourcesworkspace.reExtract")}
+            </Button>
+            <Button
+              onClick={(event) => {
+                stopRowAction(event);
+                setOpenRowMenuId(null);
+                onOpenReview?.(row.existingNoteId);
+              }}
+              data-ltm-row-menu-action="review"
+            >
+              <ListChecks aria-hidden="true" size="0.75rem" />
+              {localizeUi("ui.longTermMemory.sourcesworkspace.reviewDrafts")}
+            </Button>
+            <Button
+              onClick={(event) => {
+                stopRowAction(event);
+                // The menu item is gone once the menu closes, so the row's More button is the trigger.
+                const trigger = event.currentTarget;
+                const more = rowMoreOf(trigger);
+                setOpenRowMenuId(null);
+                openSourceOperation(
+                  { id: row.existingNoteId, title: row.existingNoteTitle, operation: "copy" },
+                  more ?? trigger,
+                );
+              }}
+              data-ltm-row-menu-action="manage"
+            >
+              <FolderCog aria-hidden="true" size="0.75rem" />
+              {localizeUi("ui.longTermMemory.sourceoperation.manageSource")}
+            </Button>
+          </>
+        ) : null}
+      </div>
+    ) : null;
+
+  // What the preview shows under its header, inline under a row or in the preview pane: the source's text and its actions.
+  // Inline, the row's own title line (`titleRow`) opens the header the text sits in; the pane has its header above.
+  const renderSourcePreviewBody = (
+    row: PreviewRow,
+    { ready }: SourceRowFacts,
+    inPane: boolean,
+    titleRow?: ReactNode,
+  ) => {
+    const text = (
+      <>
+        <p className="text-xs text-[var(--muted-foreground)]">{row.summary}</p>
+        {sourceDetails.isLoading ? (
+          <div
+            className="h-32 animate-pulse rounded bg-[var(--secondary)] motion-reduce:animate-none"
+            aria-label={localizeUi("ui.longTermMemory.sourcesworkspace.loadingSourceContent")}
+          />
+        ) : sourceDetails.isError ? (
+          <StatusSurface tone="danger">
+            {errorMessage(
+              sourceDetails.error,
+              localizeUi("ui.longTermMemory.sourcesworkspace.sourcePreviewCouldNotLoad"),
+            )}
+            <Button onClick={() => void sourceDetails.refetch()}>
+              {localizeUi("ui.longTermMemory.sourcesworkspace.refreshPreview")}
+            </Button>
+          </StatusSurface>
+        ) : focusedFlatDetail ? (
+          <pre
+            style={{ maxHeight: "min(60vh, 48rem)" }}
+            className="overflow-auto whitespace-pre-wrap break-words rounded-md border border-[var(--border)] bg-[var(--secondary)]/25 p-3 text-sm"
+          >
+            {focusedFlatDetail.content}
+          </pre>
+        ) : (
+          <p className="text-sm text-[var(--muted-foreground)]">{row.snippet}</p>
+        )}
+      </>
+    );
+    return (
+      <>
+        {titleRow ? (
+          <header className="space-y-2">
+            {titleRow}
+            {text}
+          </header>
+        ) : (
+          <div className="space-y-2">{text}</div>
+        )}
+        {inPane && (ready || (row.status !== "covered" && row.status !== "imported")) ? null : (
+          <div className="flex flex-wrap items-center gap-2" data-ltm-source-primary-actions>
+            {ready ? (
+              <Button
+                primary
+                {...importActionProps}
+                {...destinationWait()}
+                onClick={() => {
+                  if (currentDestinationScope) void runImport([row.sourceId]);
+                }}
+                data-ltm-source-action="import"
+              >
+                <FileInput aria-hidden="true" size="0.75rem" />
+                {localizeUi("ui.longTermMemory.sourcesworkspace.importValue1", { value1: row.title })}
+              </Button>
+            ) : row.status === "covered" ? (
+              <Button
+                {...importActionProps}
+                {...destinationWait()}
+                onClick={() => {
+                  if (currentDestinationScope) void runImport([row.sourceId]);
+                }}
+                data-ltm-source-action="import"
+              >
+                <FileInput aria-hidden="true" size="0.75rem" />
+                {localizeUi("ui.longTermMemory.sourcesworkspace.importValue1", { value1: row.title })}
+              </Button>
+            ) : row.status === "imported" ? (
+              <>
+                <Button
+                  {...lockedActionProps(importRunning)}
+                  {...destinationWait()}
+                  aria-describedby={`${
+                    currentDestinationScope ? reimportDescriptionId : `${reimportDescriptionId} ${destinationReasonId}`
+                  }${importRunning ? ` ${importLockId}` : ""}`}
+                  onClick={() => {
+                    if (currentDestinationScope) void runImport([row.sourceId], "refresh");
+                  }}
+                  data-ltm-source-action="refresh"
+                >
+                  <RefreshCw aria-hidden="true" size="0.75rem" />
+                  {localizeUi("ui.longTermMemory.sourcesworkspace.reimportFromSource")}
+                </Button>
+                {bulkSelectionActive ? null : sourceInlineActions(row.existingNoteId, row.existingNoteTitle)}
+                <p id={reimportDescriptionId} className="basis-full text-xs text-[var(--muted-foreground)]">
+                  {localizeUi("ui.longTermMemory.sourcesworkspace.reimportFromSourceDescription")}
+                </p>
+              </>
+            ) : null}
+          </div>
+        )}
+        {row.status === "imported" ? (
+          <>
+            <button
+              type="button"
+              data-ltm-source-memory-id={row.existingNoteId}
+              className="inline-flex min-h-11 items-center text-left text-xs font-semibold text-[var(--primary)] underline underline-offset-2"
+              onClick={() => onOpenMemory?.(row.existingNoteId)}
+            >
+              {localizeUi("ui.longTermMemory.sourcesworkspace.sourceMemory")} {row.existingNoteTitle}
+            </button>
+            <ImportedSourceInspector
+              source={{ id: row.existingNoteId, title: row.existingNoteTitle }}
+              disabled={reextractLocked}
+              lockReasonId={reextractReasonId}
+              bulkActive={bulkSelectionActive}
+              onOpenMemory={onOpenMemory}
+              onOpenReview={onOpenReview}
+              onReextract={(id) => void reextract(id)}
+              onManage={(id, title, operation, trigger) => openSourceOperation({ id, title, operation }, trigger)}
+            />
+          </>
+        ) : row.status === "covered" ? (
+          <button
+            type="button"
+            data-ltm-source-covered-by={row.coveredBy.noteId}
+            className="inline-flex min-h-11 items-center text-left text-xs font-semibold text-[var(--primary)] underline underline-offset-2"
+            onClick={() => onOpenMemory?.(row.coveredBy.noteId)}
+          >
+            {localizeUi("ui.longTermMemory.sourcesworkspace.coveredByValue1", { value1: row.coveredBy.title })}
+          </button>
+        ) : null}
+      </>
+    );
+  };
+
+  const renderFlatSourceRow = (row: PreviewRow, group: SourceRowGroup) => {
+    const facts = sourceRowFacts(row, group);
+    const { ready, hiddenRow, retry, statusChip, range, rangeLabel, metaParts, initials } = facts;
+    const selected = groupSelections[group].ids.has(row.sourceId);
+    const menuOpen = openRowMenuId === row.sourceId;
+    const open = focusedFlatSourceId === row.sourceId;
+    const regionId = `ltm-source-region-${row.sourceId}`;
+    const closeRow = () => setFocusedFlatSourceId(null);
     return (
       <div
         key={row.sourceId}
         role="listitem"
         onKeyDown={(event) => {
-          if (event.key === "Escape" && menuOpen && !event.defaultPrevented) {
-            event.preventDefault();
-            event.stopPropagation();
-            setOpenRowMenuId(null);
-            event.currentTarget.querySelector<HTMLElement>("[data-ltm-source-row-more]")?.focus();
-            return;
-          }
+          if (splitPane) return;
+          if (closeRowMenuOnEscape(event, menuOpen)) return;
           closePreviewOnEscape(event, open, closeRow);
         }}
       >
@@ -1746,7 +2086,9 @@ export default function SourcesWorkspace({
           data-ltm-source-id={row.sourceId}
           data-ltm-source-focused={open || undefined}
           className={`group flex items-start gap-2 p-3 ${open ? "bg-[var(--primary)]/10" : ""}`}
-          onClick={() => setFocusedFlatSourceId(open ? null : row.sourceId)}
+          // The chosen row of the two-pane layout also carries a bar, so it reads without the tint.
+          style={splitPane && open ? { boxShadow: "inset 3px 0 0 var(--primary)" } : undefined}
+          onClick={() => setFocusedFlatSourceId(splitPane ? row.sourceId : open ? null : row.sourceId)}
         >
           {ready || hiddenRow || row.status !== "covered" ? (
             <label className={sourceCheckboxHitClass} onClick={(event) => event.stopPropagation()}>
@@ -1761,17 +2103,12 @@ export default function SourcesWorkspace({
               />
             </label>
           ) : null}
-          <span
-            aria-hidden="true"
-            data-ltm-source-avatar
-            className="mt-1 flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[var(--secondary)] text-xs font-semibold text-[var(--muted-foreground)]"
-          >
-            {initials}
-          </span>
+          {renderRowAvatar(initials, "mt-1 h-8 w-8 text-xs")}
           {/* The row's onClick opens and closes the preview, so Enter and Space on this button do too. */}
           <button
             type="button"
-            aria-expanded={open}
+            aria-expanded={splitPane ? undefined : open}
+            aria-current={splitPane && open ? "true" : undefined}
             aria-controls={open ? regionId : undefined}
             data-ltm-source-open={row.sourceId}
             className="min-w-0 flex-1 text-left focus-visible:outline-none"
@@ -1787,14 +2124,7 @@ export default function SourcesWorkspace({
                     className="shrink-0 whitespace-nowrap text-xs text-[var(--muted-foreground)]"
                     data-ltm-source-message-range
                   >
-                    {"label" in range
-                      ? range.label
-                      : range.first === range.last
-                        ? localizeUi("ui.longTermMemory.sourcesworkspace.messageValue1", { value1: range.first })
-                        : localizeUi("ui.longTermMemory.sourcesworkspace.messagesValue1ToValue2", {
-                            value1: range.first,
-                            value2: range.last,
-                          })}
+                    {rangeLabel}
                   </span>
                 </>
               ) : (
@@ -1813,127 +2143,29 @@ export default function SourcesWorkspace({
               {metaParts.length ? metaParts.join(" · ") : row.summary}
             </span>
           </button>
-          {ready ? (
-            <Button
-              {...importActionProps}
-              aria-label={localizeUi("ui.longTermMemory.sourcesworkspace.importValue1", { value1: row.title })}
+          {splitPane && open ? (
+            // Screen-reader and keyboard users reach the pane's actions without tabbing past every later row.
+            <button
+              type="button"
+              data-ltm-source-skip
+              className="inline-flex min-h-11 shrink-0 items-center whitespace-nowrap text-xs font-semibold text-[var(--primary)] underline underline-offset-2"
               onClick={(event) => {
                 stopRowAction(event);
-                void runImport([row.sourceId]);
+                document.getElementById(`${regionId}-title`)?.focus();
               }}
-              data-ltm-source-action="import"
-              data-ltm-source-id={row.sourceId}
             >
-              {localizeUi(
-                retry ? "ui.longTermMemory.sourcesworkspace.retryRow" : "ui.longTermMemory.sourcesworkspace.importRow",
-              )}
-            </Button>
+              {localizeUi("ui.longTermMemory.sourcesworkspace.goToPreview")}
+            </button>
           ) : null}
-          <IconButton
-            icon={Ellipsis}
-            label={localizeUi("ui.longTermMemory.sourcesworkspace.moreActionsForValue1", { value1: row.title })}
-            aria-expanded={menuOpen}
-            aria-controls={menuOpen ? menuId : undefined}
-            onClick={(event) => {
-              stopRowAction(event);
-              setOpenRowMenuId(menuOpen ? null : row.sourceId);
-            }}
-            data-ltm-source-row-more={row.sourceId}
-          />
+          {splitPane ? null : (
+            <>
+              {ready ? renderRowImport(row, retry, false) : null}
+              {renderRowMore(row)}
+            </>
+          )}
         </ClickSurface>
-        {menuOpen ? (
-          <div
-            id={menuId}
-            role="group"
-            aria-label={localizeUi("ui.longTermMemory.sourcesworkspace.moreActionsForValue1", { value1: row.title })}
-            data-ltm-source-row-menu
-            className="flex flex-wrap items-center gap-2 border-t border-[var(--border)] bg-[var(--secondary)]/20 px-3 py-2"
-          >
-            <Button
-              {...lockedActionProps(visibilityBusy)}
-              onClick={(event) => {
-                stopRowAction(event);
-                setOpenRowMenuId(null);
-                void changeSourcesHidden([row.sourceId], !hiddenRow);
-              }}
-              data-ltm-source-action={hiddenRow ? "show-in-list" : "hide-from-list"}
-              data-ltm-source-id={row.sourceId}
-            >
-              {hiddenRow ? <Eye aria-hidden="true" size="0.75rem" /> : <EyeOff aria-hidden="true" size="0.75rem" />}
-              {localizeUi(
-                hiddenRow
-                  ? "ui.longTermMemory.sourcesworkspace.showInList"
-                  : "ui.longTermMemory.sourcesworkspace.hideFromList",
-              )}
-            </Button>
-            {hiddenRow && row.status === "pending" ? (
-              <Button
-                {...importActionProps}
-                aria-label={localizeUi("ui.longTermMemory.sourcesworkspace.importValue1", { value1: row.title })}
-                onClick={(event) => {
-                  stopRowAction(event);
-                  focusRowMore(event.currentTarget);
-                  setOpenRowMenuId(null);
-                  void runImport([row.sourceId]);
-                }}
-                data-ltm-source-action="import"
-                data-ltm-source-id={row.sourceId}
-              >
-                <FileInput aria-hidden="true" size="0.75rem" />
-                {localizeUi("ui.longTermMemory.sourcesworkspace.importRow")}
-              </Button>
-            ) : null}
-            {row.status === "imported" ? (
-              <>
-                <Button
-                  {...reextractActionProps}
-                  onClick={(event) => {
-                    stopRowAction(event);
-                    if (reextractLocked) return;
-                    focusRowMore(event.currentTarget);
-                    setOpenRowMenuId(null);
-                    void reextract(row.existingNoteId);
-                  }}
-                  data-ltm-row-menu-action="re-extract"
-                >
-                  <Sparkles aria-hidden="true" size="0.75rem" />
-                  {localizeUi("ui.longTermMemory.sourcesworkspace.reExtract")}
-                </Button>
-                <Button
-                  onClick={(event) => {
-                    stopRowAction(event);
-                    setOpenRowMenuId(null);
-                    onOpenReview?.(row.existingNoteId);
-                  }}
-                  data-ltm-row-menu-action="review"
-                >
-                  <ListChecks aria-hidden="true" size="0.75rem" />
-                  {localizeUi("ui.longTermMemory.sourcesworkspace.reviewDrafts")}
-                </Button>
-                <Button
-                  onClick={(event) => {
-                    stopRowAction(event);
-                    // The menu item is gone once the menu closes, so the row's More button is the trigger.
-                    const trigger = event.currentTarget;
-                    const more = trigger
-                      .closest<HTMLElement>('[role="listitem"]')
-                      ?.querySelector<HTMLElement>("[data-ltm-source-row-more]");
-                    setOpenRowMenuId(null);
-                    openSourceOperation(
-                      { id: row.existingNoteId, title: row.existingNoteTitle, operation: "copy" },
-                      more ?? trigger,
-                    );
-                  }}
-                  data-ltm-row-menu-action="manage"
-                >
-                  <FolderCog aria-hidden="true" size="0.75rem" />
-                  {localizeUi("ui.longTermMemory.sourceoperation.manageSource")}
-                </Button>
-              </>
-            ) : null}
-          </div>
-        ) : null}
-        {open ? (
+        {splitPane ? null : renderRowMenu(row, hiddenRow)}
+        {open && !splitPane ? (
           <section
             id={regionId}
             role="region"
@@ -1941,7 +2173,10 @@ export default function SourcesWorkspace({
             data-ltm-source-workbench
             className="space-y-3 border-t border-[var(--border)] bg-[var(--secondary)]/20 p-3"
           >
-            <header className="space-y-2">
+            {renderSourcePreviewBody(
+              row,
+              facts,
+              false,
               <div className="flex flex-wrap items-center gap-2">
                 <h3 id={`${regionId}-title`} className="min-w-0 break-words text-sm font-semibold">
                   {localizeUi("ui.longTermMemory.sourcesworkspace.sourcePreview")} · {row.title}
@@ -1957,119 +2192,66 @@ export default function SourcesWorkspace({
                 >
                   {localizeUi("ui.longTermMemory.memoryvault.close")}
                 </Button>
-              </div>
-              <p className="text-xs text-[var(--muted-foreground)]">{row.summary}</p>
-              {sourceDetails.isLoading ? (
-                <div
-                  className="h-32 animate-pulse rounded bg-[var(--secondary)] motion-reduce:animate-none"
-                  aria-label={localizeUi("ui.longTermMemory.sourcesworkspace.loadingSourceContent")}
-                />
-              ) : sourceDetails.isError ? (
-                <StatusSurface tone="danger">
-                  {errorMessage(
-                    sourceDetails.error,
-                    localizeUi("ui.longTermMemory.sourcesworkspace.sourcePreviewCouldNotLoad"),
-                  )}
-                  <Button onClick={() => void sourceDetails.refetch()}>
-                    {localizeUi("ui.longTermMemory.sourcesworkspace.refreshPreview")}
-                  </Button>
-                </StatusSurface>
-              ) : focusedDetail ? (
-                <pre
-                  style={{ maxHeight: "min(60vh, 48rem)" }}
-                  className="overflow-auto whitespace-pre-wrap break-words rounded-md border border-[var(--border)] bg-[var(--secondary)]/25 p-3 text-sm"
-                >
-                  {focusedDetail.content}
-                </pre>
-              ) : (
-                <p className="text-sm text-[var(--muted-foreground)]">{row.snippet}</p>
-              )}
-            </header>
-            <div className="flex flex-wrap items-center gap-2" data-ltm-source-primary-actions>
-              {ready ? (
-                <Button
-                  primary
-                  {...importActionProps}
-                  {...destinationWait()}
-                  onClick={() => {
-                    if (currentDestinationScope) void runImport([row.sourceId]);
-                  }}
-                  data-ltm-source-action="import"
-                >
-                  <FileInput aria-hidden="true" size="0.75rem" />
-                  {localizeUi("ui.longTermMemory.sourcesworkspace.importValue1", { value1: row.title })}
-                </Button>
-              ) : row.status === "covered" ? (
-                <Button
-                  {...importActionProps}
-                  {...destinationWait()}
-                  onClick={() => {
-                    if (currentDestinationScope) void runImport([row.sourceId]);
-                  }}
-                  data-ltm-source-action="import"
-                >
-                  <FileInput aria-hidden="true" size="0.75rem" />
-                  {localizeUi("ui.longTermMemory.sourcesworkspace.importValue1", { value1: row.title })}
-                </Button>
-              ) : row.status === "imported" ? (
-                <>
-                  <Button
-                    {...lockedActionProps(importRunning)}
-                    {...destinationWait()}
-                    aria-describedby={`${
-                      currentDestinationScope
-                        ? reimportDescriptionId
-                        : `${reimportDescriptionId} ${destinationReasonId}`
-                    }${importRunning ? ` ${importLockId}` : ""}`}
-                    onClick={() => {
-                      if (currentDestinationScope) void runImport([row.sourceId], "refresh");
-                    }}
-                    data-ltm-source-action="refresh"
-                  >
-                    <RefreshCw aria-hidden="true" size="0.75rem" />
-                    {localizeUi("ui.longTermMemory.sourcesworkspace.reimportFromSource")}
-                  </Button>
-                  {bulkSelectionActive ? null : sourceInlineActions(row.existingNoteId, row.existingNoteTitle)}
-                  <p id={reimportDescriptionId} className="basis-full text-xs text-[var(--muted-foreground)]">
-                    {localizeUi("ui.longTermMemory.sourcesworkspace.reimportFromSourceDescription")}
-                  </p>
-                </>
-              ) : null}
-            </div>
-            {row.status === "imported" ? (
-              <>
-                <button
-                  type="button"
-                  data-ltm-source-memory-id={row.existingNoteId}
-                  className="inline-flex min-h-11 items-center text-left text-xs font-semibold text-[var(--primary)] underline underline-offset-2"
-                  onClick={() => onOpenMemory?.(row.existingNoteId)}
-                >
-                  {localizeUi("ui.longTermMemory.sourcesworkspace.sourceMemory")} {row.existingNoteTitle}
-                </button>
-                <ImportedSourceInspector
-                  source={{ id: row.existingNoteId, title: row.existingNoteTitle }}
-                  disabled={reextractLocked}
-                  lockReasonId={reextractReasonId}
-                  bulkActive={bulkSelectionActive}
-                  onOpenMemory={onOpenMemory}
-                  onOpenReview={onOpenReview}
-                  onReextract={(id) => void reextract(id)}
-                  onManage={(id, title, operation, trigger) => openSourceOperation({ id, title, operation }, trigger)}
-                />
-              </>
-            ) : row.status === "covered" ? (
-              <button
-                type="button"
-                data-ltm-source-covered-by={row.coveredBy.noteId}
-                className="inline-flex min-h-11 items-center text-left text-xs font-semibold text-[var(--primary)] underline underline-offset-2"
-                onClick={() => onOpenMemory?.(row.coveredBy.noteId)}
-              >
-                {localizeUi("ui.longTermMemory.sourcesworkspace.coveredByValue1", { value1: row.coveredBy.title })}
-              </button>
-            ) : null}
+              </div>,
+            )}
           </section>
         ) : null}
       </div>
+    );
+  };
+
+  // The right pane of the two-pane layout: the chosen source's header and the same preview an open row shows inline.
+  const renderSourcePane = () => {
+    const chosen = focusedFlatSourceId
+      ? (
+          [
+            ["ready", selectableRows],
+            ["imported", importedRows],
+            ["hidden", hiddenRows],
+          ] as const
+        ).flatMap(([group, groupRows]) =>
+          groupRows.filter((row) => row.sourceId === focusedFlatSourceId).map((row) => ({ row, group })),
+        )[0]
+      : undefined;
+    if (!chosen)
+      return (
+        <div data-ltm-source-pane-empty>
+          <EmptyState>{localizeUi("ui.longTermMemory.sourcesworkspace.choosePreview")}</EmptyState>
+        </div>
+      );
+    const { row, group } = chosen;
+    const facts = sourceRowFacts(row, group);
+    const { ready, hiddenRow, retry, statusChip, rangeLabel, metaParts, initials } = facts;
+    const regionId = `ltm-source-region-${row.sourceId}`;
+    const meta = [rangeLabel, ...metaParts].filter(Boolean).join(" · ");
+    return (
+      <section
+        id={regionId}
+        role="region"
+        aria-labelledby={`${regionId}-title`}
+        data-ltm-source-workbench
+        data-ltm-source-pane
+        onKeyDown={(event) => void closeRowMenuOnEscape(event, openRowMenuId === row.sourceId)}
+      >
+        <div className="flex items-start gap-2 p-3">
+          {renderRowAvatar(initials, "h-10 w-10 text-sm")}
+          <div className="min-w-0 flex-1">
+            <h3 id={`${regionId}-title`} tabIndex={-1} className="min-w-0 break-words text-sm font-semibold">
+              {row.title}
+            </h3>
+            <p className="mt-1 text-xs text-[var(--muted-foreground)]" data-ltm-source-pane-meta>
+              {meta}
+              {meta ? " · " : ""}
+              {sourceModeLabel(row.importMode, localizeUi)}
+            </p>
+            {statusChip ? <Chip className="mt-1 text-[0.625rem] font-semibold uppercase">{statusChip}</Chip> : null}
+          </div>
+          {ready ? renderRowImport(row, retry, true) : null}
+          {renderRowMore(row)}
+        </div>
+        {renderRowMenu(row, hiddenRow)}
+        <div className="space-y-3 border-t border-[var(--border)] p-3">{renderSourcePreviewBody(row, facts, true)}</div>
+      </section>
     );
   };
 
@@ -2535,6 +2717,33 @@ export default function SourcesWorkspace({
           [data-ltm-surface="sources"] [data-ltm-row-actions="menu"] {
             display: none;
           }
+        }
+        /* From 48rem the list and the chosen source's preview sit side by side, with the shell's column sizes. */
+        [data-ltm-source-preview-pane] {
+          display: none;
+        }
+        @container ltm-sources (min-width: 48rem) {
+          [data-ltm-source-split] {
+            display: grid;
+            grid-template-columns: minmax(17rem, 20rem) minmax(0, 1fr);
+          }
+          [data-ltm-source-preview-pane] {
+            display: block;
+            border-left: 1px solid var(--border);
+          }
+        }
+        /* "Go to preview" shows only while focused, and keeps its box for the screen reader. */
+        [data-ltm-surface="sources"] [data-ltm-source-skip]:not(:focus) {
+          position: absolute !important;
+          width: 1px !important;
+          height: 1px !important;
+          min-height: 0 !important;
+          margin: -1px !important;
+          padding: 0 !important;
+          overflow: hidden !important;
+          clip: rect(0, 0, 0, 0) !important;
+          white-space: nowrap !important;
+          border: 0 !important;
         }
         [data-ltm-hand-hidden-slot]:empty {
           display: none;
@@ -3051,181 +3260,201 @@ export default function SourcesWorkspace({
           >
             {columnTop}
             {taskProgressPanel}
-            <SourceNavigatorBar
-              localizeUi={localizeUi}
-              title={localizeUi(sourceTabs.find((tab) => tab.id === source)?.labelKey ?? "")}
-              count={previewData?.totals.matches ?? rows.length}
-              top={
-                source === "messages" && summaryCheck.data?.totals.matches ? (
-                  <p className="text-xs text-[var(--muted-foreground)]" data-ltm-messages-summary-hint>
-                    {localizeUi("ui.longTermMemory.sourcesworkspace.chatAlsoHasSummaries")}
-                  </p>
-                ) : undefined
-              }
-              query={sourceQuery}
-              onQueryChange={setSourceQuery}
-              searchRef={sourceSearchRef}
-              filterSummary={filterSummary}
-              filterContent={
-                <>
-                  {source === "messages" && branchChats.length > 1 ? (
-                    <label className="flex min-h-11 items-center gap-2 text-xs font-medium">
-                      {localizeUi("ui.longTermMemory.sourcesworkspace.branch")}
-                      {/* While a task runs the field stays focusable and dimmed and ignores a pick, as Mode does. */}
-                      <Select
-                        label={localizeUi("ui.longTermMemory.sourcesworkspace.filterSourcesByBranch")}
-                        className={`${inputClass} w-44${activeSourceTask ? " opacity-50" : ""}`}
-                        value={branchChatId ?? ""}
-                        onChange={(chatId) => {
-                          if (!activeSourceTask) void changeBranch(chatId);
-                        }}
-                        options={[
-                          ...(currentBranchId
-                            ? [
-                                {
-                                  value: currentBranchId,
-                                  label: localizeUi("ui.longTermMemory.sourcesworkspace.thisBranch"),
-                                },
-                              ]
-                            : []),
-                          ...branchChats
-                            .filter((chat) => chat.id !== currentBranchId)
-                            .map((chat) => ({ value: chat.id, label: chat.label })),
-                          { value: "", label: localizeUi("ui.longTermMemory.sourcesworkspace.allBranches") },
-                        ]}
-                      />
-                    </label>
-                  ) : null}
-                  {sourceScopeRow}
-                </>
-              }
-              modeFilter={modeFilter}
-              modeLocked={Boolean(activeSourceTask)}
-              onModeChange={(mode) => void changeModeFilter(mode)}
-              reloading={preview.isFetching}
-              onReload={() => {
-                void preview.refetch();
-                if (sourceGroupsOpen[source].hidden && hiddenSourceCount) void hiddenPreview.refetch();
-              }}
-              afterFilters={outdatedSourcesGroup}
-            />
-            {bulkQueue}
-            <div
-              id={`ltm-source-results-${source}`}
-              role="list"
-              aria-busy={preview.isPlaceholderData}
-              className="divide-y divide-[var(--border)]"
-            >
-              <details
-                open={sourceGroupsOpen[source].ready}
-                data-ltm-source-group="ready"
-                onToggle={(event) => {
-                  const open = event.currentTarget.open;
-                  setSourceGroupsOpen((current) => ({
-                    ...current,
-                    [source]: { ...current[source], ready: open },
-                  }));
-                }}
-              >
-                <summary className={sourceGroupSummaryClass}>
-                  {localizeUi("ui.longTermMemory.sourcesworkspace.readyToImportCount", {
-                    count: previewData?.totals.ready ?? selectableRows.length,
-                  })}
-                </summary>
-                {selectableRows.length ? (
-                  <div className="flex items-center justify-end border-b border-[var(--border)] px-3 py-1">
-                    <Button onClick={() => void toggleAllReady()} data-ltm-source-select-all>
-                      {localizeUi(
-                        allReadySelected
-                          ? "ui.longTermMemory.sourcesworkspace.clearTicks"
-                          : "ui.longTermMemory.sourcesworkspace.selectAll",
-                      )}
-                    </Button>
-                  </div>
-                ) : null}
-                <div className="divide-y divide-[var(--border)]">
-                  {selectableRows.map((row) => renderFlatSourceRow(row, "ready"))}
-                </div>
-              </details>
-              <details
-                open={sourceGroupsOpen[source].imported}
-                data-ltm-source-group="imported"
-                onToggle={(event) => {
-                  const open = event.currentTarget.open;
-                  setSourceGroupsOpen((current) => ({
-                    ...current,
-                    [source]: { ...current[source], imported: open },
-                  }));
-                }}
-              >
-                <summary className={sourceGroupSummaryClass}>
-                  {localizeUi("ui.longTermMemory.sourcesworkspace.alreadyImportedCount", {
-                    count: previewData?.totals.imported ?? importedRows.length,
-                  })}
-                  {updatedImportedCount ? (
-                    <Chip tone="warning" data-ltm-source-update-chip className="ml-2">
-                      {localizeUi(
-                        selectLtmPluralForm(locale, updatedImportedCount) === "one"
-                          ? "ui.longTermMemory.sourcesworkspace.groupUpdateOne"
-                          : "ui.longTermMemory.sourcesworkspace.groupUpdateOther",
-                        { count: updatedImportedCount },
-                      )}
-                    </Chip>
-                  ) : null}
-                </summary>
-                <div className="divide-y divide-[var(--border)]">
-                  {importedRows.map((row) => renderFlatSourceRow(row, "imported"))}
-                </div>
-              </details>
-              {!preview.isLoading && rows.length === 0 ? (
-                <EmptyState>
-                  {localizeUi("ui.longTermMemory.sourcesworkspace.noNewOrRetryableSourcesAreReadyToImport")}
-                </EmptyState>
-              ) : null}
-              {source === "messages" && handHiddenChatId ? (
-                <div data-ltm-hand-hidden-slot className="flex flex-col gap-2 px-3 py-2">
-                  <HandHiddenMessages
-                    chatId={handHiddenChatId}
-                    locked={Boolean(activeSourceTask)}
-                    fallbackFocusRef={sourceSearchRef}
-                  />
-                </div>
-              ) : null}
-              {hiddenSourceCount ? (
-                <details
-                  open={sourceGroupsOpen[source].hidden}
-                  data-ltm-source-group="hidden"
-                  onToggle={(event) => {
-                    const open = event.currentTarget.open;
-                    setSourceGroupsOpen((current) => ({
-                      ...current,
-                      [source]: { ...current[source], hidden: open },
-                    }));
+            <div data-ltm-source-split>
+              <div data-ltm-source-list-pane className="min-w-0">
+                <SourceNavigatorBar
+                  localizeUi={localizeUi}
+                  title={localizeUi(sourceTabs.find((tab) => tab.id === source)?.labelKey ?? "")}
+                  count={previewData?.totals.matches ?? rows.length}
+                  top={
+                    source === "messages" && summaryCheck.data?.totals.matches ? (
+                      <p className="text-xs text-[var(--muted-foreground)]" data-ltm-messages-summary-hint>
+                        {localizeUi("ui.longTermMemory.sourcesworkspace.chatAlsoHasSummaries")}
+                      </p>
+                    ) : undefined
+                  }
+                  query={sourceQuery}
+                  onQueryChange={setSourceQuery}
+                  searchRef={sourceSearchRef}
+                  filterSummary={filterSummary}
+                  filterContent={
+                    <>
+                      {source === "messages" && branchChats.length > 1 ? (
+                        <label className="flex min-h-11 items-center gap-2 text-xs font-medium">
+                          {localizeUi("ui.longTermMemory.sourcesworkspace.branch")}
+                          {/* While a task runs the field stays focusable and dimmed and ignores a pick, as Mode does. */}
+                          <Select
+                            label={localizeUi("ui.longTermMemory.sourcesworkspace.filterSourcesByBranch")}
+                            className={`${inputClass} w-44${activeSourceTask ? " opacity-50" : ""}`}
+                            value={branchChatId ?? ""}
+                            onChange={(chatId) => {
+                              if (!activeSourceTask) void changeBranch(chatId);
+                            }}
+                            options={[
+                              ...(currentBranchId
+                                ? [
+                                    {
+                                      value: currentBranchId,
+                                      label: localizeUi("ui.longTermMemory.sourcesworkspace.thisBranch"),
+                                    },
+                                  ]
+                                : []),
+                              ...branchChats
+                                .filter((chat) => chat.id !== currentBranchId)
+                                .map((chat) => ({ value: chat.id, label: chat.label })),
+                              { value: "", label: localizeUi("ui.longTermMemory.sourcesworkspace.allBranches") },
+                            ]}
+                          />
+                        </label>
+                      ) : null}
+                      {sourceScopeRow}
+                    </>
+                  }
+                  modeFilter={modeFilter}
+                  modeLocked={Boolean(activeSourceTask)}
+                  onModeChange={(mode) => void changeModeFilter(mode)}
+                  reloading={preview.isFetching}
+                  onReload={() => {
+                    void preview.refetch();
+                    if (sourceGroupsOpen[source].hidden && hiddenSourceCount) void hiddenPreview.refetch();
                   }}
+                  afterFilters={outdatedSourcesGroup}
+                />
+                {bulkQueue}
+                <div
+                  id={`ltm-source-results-${source}`}
+                  role="list"
+                  aria-busy={preview.isPlaceholderData}
+                  className="divide-y divide-[var(--border)]"
                 >
-                  <summary className={sourceGroupSummaryClass}>
-                    {localizeUi("ui.longTermMemory.sourcesworkspace.hiddenGroupCount", { count: hiddenSourceCount })}
-                  </summary>
-                  <div className="divide-y divide-[var(--border)]">
-                    {hiddenRows.map((row) => renderFlatSourceRow(row, "hidden"))}
-                  </div>
-                  <SourceLoadMore
-                    localizeUi={localizeUi}
-                    hasNextPage={hiddenPreview.hasNextPage}
-                    fetching={hiddenPreview.isFetching}
-                    fetchingNextPage={hiddenPreview.isFetchingNextPage}
-                    onLoadMore={() => void hiddenPreview.fetchNextPage()}
-                  />
-                </details>
-              ) : null}
+                  <details
+                    open={sourceGroupsOpen[source].ready}
+                    data-ltm-source-group="ready"
+                    onToggle={(event) => {
+                      const open = event.currentTarget.open;
+                      setSourceGroupsOpen((current) => ({
+                        ...current,
+                        [source]: { ...current[source], ready: open },
+                      }));
+                    }}
+                  >
+                    <summary className={sourceGroupSummaryClass}>
+                      {localizeUi("ui.longTermMemory.sourcesworkspace.readyToImportCount", {
+                        count: previewData?.totals.ready ?? selectableRows.length,
+                      })}
+                    </summary>
+                    {selectableRows.length ? (
+                      <div className="flex items-center justify-end border-b border-[var(--border)] px-3 py-1">
+                        <Button onClick={() => void toggleAllReady()} data-ltm-source-select-all>
+                          {localizeUi(
+                            allReadySelected
+                              ? "ui.longTermMemory.sourcesworkspace.clearTicks"
+                              : "ui.longTermMemory.sourcesworkspace.selectAll",
+                          )}
+                        </Button>
+                      </div>
+                    ) : null}
+                    <div className="divide-y divide-[var(--border)]">
+                      {selectableRows.map((row) => renderFlatSourceRow(row, "ready"))}
+                    </div>
+                  </details>
+                  <details
+                    open={sourceGroupsOpen[source].imported}
+                    data-ltm-source-group="imported"
+                    onToggle={(event) => {
+                      const open = event.currentTarget.open;
+                      setSourceGroupsOpen((current) => ({
+                        ...current,
+                        [source]: { ...current[source], imported: open },
+                      }));
+                    }}
+                  >
+                    <summary className={sourceGroupSummaryClass}>
+                      {localizeUi("ui.longTermMemory.sourcesworkspace.alreadyImportedCount", {
+                        count: previewData?.totals.imported ?? importedRows.length,
+                      })}
+                      {updatedImportedCount ? (
+                        <Chip tone="warning" data-ltm-source-update-chip className="ml-2">
+                          {localizeUi(
+                            selectLtmPluralForm(locale, updatedImportedCount) === "one"
+                              ? "ui.longTermMemory.sourcesworkspace.groupUpdateOne"
+                              : "ui.longTermMemory.sourcesworkspace.groupUpdateOther",
+                            { count: updatedImportedCount },
+                          )}
+                        </Chip>
+                      ) : null}
+                    </summary>
+                    <div className="divide-y divide-[var(--border)]">
+                      {importedRows.map((row) => renderFlatSourceRow(row, "imported"))}
+                    </div>
+                  </details>
+                  {!preview.isLoading && rows.length === 0 ? (
+                    <EmptyState>
+                      {localizeUi("ui.longTermMemory.sourcesworkspace.noNewOrRetryableSourcesAreReadyToImport")}
+                    </EmptyState>
+                  ) : null}
+                  {source === "messages" && handHiddenChatId ? (
+                    <div data-ltm-hand-hidden-slot className="flex flex-col gap-2 px-3 py-2">
+                      <HandHiddenMessages
+                        chatId={handHiddenChatId}
+                        locked={Boolean(activeSourceTask)}
+                        fallbackFocusRef={sourceSearchRef}
+                      />
+                    </div>
+                  ) : null}
+                  {hiddenSourceCount ? (
+                    <details
+                      open={sourceGroupsOpen[source].hidden}
+                      data-ltm-source-group="hidden"
+                      onToggle={(event) => {
+                        const open = event.currentTarget.open;
+                        setSourceGroupsOpen((current) => ({
+                          ...current,
+                          [source]: { ...current[source], hidden: open },
+                        }));
+                      }}
+                    >
+                      <summary className={sourceGroupSummaryClass}>
+                        {localizeUi("ui.longTermMemory.sourcesworkspace.hiddenGroupCount", {
+                          count: hiddenSourceCount,
+                        })}
+                      </summary>
+                      <div className="divide-y divide-[var(--border)]">
+                        {hiddenRows.map((row) => renderFlatSourceRow(row, "hidden"))}
+                      </div>
+                      <SourceLoadMore
+                        localizeUi={localizeUi}
+                        hasNextPage={hiddenPreview.hasNextPage}
+                        fetching={hiddenPreview.isFetching}
+                        fetchingNextPage={hiddenPreview.isFetchingNextPage}
+                        onLoadMore={() => void hiddenPreview.fetchNextPage()}
+                      />
+                    </details>
+                  ) : null}
+                </div>
+                <SourceLoadMore
+                  localizeUi={localizeUi}
+                  hasNextPage={preview.hasNextPage}
+                  fetching={preview.isFetching}
+                  fetchingNextPage={preview.isFetchingNextPage}
+                  onLoadMore={() => void preview.fetchNextPage()}
+                />
+              </div>
+              <div
+                ref={previewPaneRef}
+                data-ltm-source-preview-pane
+                className="min-w-0"
+                onFocus={() => {
+                  paneHadFocus.current = true;
+                }}
+                onBlur={(event) => {
+                  if (event.relatedTarget && !event.currentTarget.contains(event.relatedTarget as Node))
+                    paneHadFocus.current = false;
+                }}
+              >
+                {splitPane ? renderSourcePane() : null}
+              </div>
             </div>
-            <SourceLoadMore
-              localizeUi={localizeUi}
-              hasNextPage={preview.hasNextPage}
-              fetching={preview.isFetching}
-              fetchingNextPage={preview.isFetchingNextPage}
-              onLoadMore={() => void preview.fetchNextPage()}
-            />
             {selectionBar}
           </section>
         </section>

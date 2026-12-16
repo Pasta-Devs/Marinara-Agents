@@ -21,7 +21,7 @@ Three durable mechanisms together: evidence-led human review of proposed memory 
 ## Operating Context
 
 - Users enable the package per chat in the Engine's Agents panel; Roleplay and Game modes can also add it from Misc Agents. `enabledByDefault: false`, `runtimeDisabled: true` at the package level, modes conversation/roleplay/game (retired `visual_novel` folds into Roleplay).
-- The client is a responsive three-pane workstation inside the Engine chat surface: Memories, Review, Sources, and Memory Settings share the navigator/workbench/inspector pattern; Chat Settings exposes per-chat recall style, token budget, max chunks, and the last-injection summary pane.
+- The client is a responsive three-pane workstation inside the Engine chat surface: Memories, Review, and Memory Settings share the navigator/workbench/inspector pattern, Sources has its own list and preview split (one column below `48rem`); Chat Settings exposes per-chat recall style, token budget, max chunks, and the last-injection summary pane.
 - Four destinations: Memories (saved memories by scope), Review (suggestions awaiting add or discard), Sources (characters, lorebooks, chats), Memory Settings (extraction prompts, retention, vault maintenance).
 
 ## Capabilities and Constraints

@@ -1904,5 +1904,9 @@
   "ui.longTermMemory.sourcesworkspace.groupUpdateOther": "{{count}}개에 업데이트 있음",
   "ui.longTermMemory.sourcesworkspace.importRow": "가져오기",
   "ui.longTermMemory.sourcesworkspace.retryRow": "다시 시도",
+  "ui.longTermMemory.sourcesworkspace.importThis": "이 소스 가져오기",
+  "ui.longTermMemory.sourcesworkspace.retryThis": "이 소스 다시 시도",
+  "ui.longTermMemory.sourcesworkspace.choosePreview": "미리 볼 소스를 고르세요",
+  "ui.longTermMemory.sourcesworkspace.goToPreview": "미리보기로 이동",
   "ui.longTermMemory.sourcesworkspace.reviewDrafts": "초안 검토"
 }

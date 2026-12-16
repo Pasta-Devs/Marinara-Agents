@@ -2042,6 +2042,16 @@ async function main() {
           (surface as HTMLElement).style.maxWidth = width ?? "";
           if (width !== null) surface.scrollIntoView({ block: "start" });
         }, maxWidth);
+      // From 48rem a row only chooses what the preview pane shows, and its Import and More actions sit in that pane;
+      // below it they sit on the row. Choose the row (the first ready one without an id) where the pane shows.
+      const chooseSourceRow = async (target: typeof page, sourceId?: string) => {
+        if (!(await target.locator("[data-ltm-source-preview-pane]").first().isVisible())) return;
+        const open = target.locator(
+          sourceId ? `[data-ltm-source-open="${sourceId}"]` : '[data-ltm-source-group="ready"] [data-ltm-source-open]',
+        );
+        await open.first().click();
+        await target.locator("[data-ltm-source-pane] [data-ltm-source-row-more]").waitFor();
+      };
       page.on("request", (request) => {
         if (request.method() !== "POST") return;
         const body = request.postDataJSON() as Record<string, unknown>;
@@ -14454,6 +14464,66 @@ async function main() {
         sourcePreviewRequests.filter((request) => request.source === "characters").at(-1)?.cursor,
         "characters-page-2",
       );
+      // soup/sources-tidy: from 48rem the list and the chosen source's preview sit side by side. A row chooses what
+      // the right pane shows and does not expand; ticking stays separate from choosing.
+      {
+        const pane = page.locator("[data-ltm-source-preview-pane]");
+        const firstId = "character-outside-current-chat";
+        const secondId = "character-next-page";
+        const openButton = (id: string) => page.locator(`[data-ltm-source-open="${id}"]`);
+        assert.equal(await pane.isVisible(), true, "the preview pane shows at a wide panel");
+        assert.equal(await page.locator("[data-ltm-source-workbench]").count(), 0, "nothing chosen: no preview yet");
+        assert.equal(
+          (await pane.innerText()).trim(),
+          "Choose a source to preview it",
+          "nothing chosen: the pane says what to do",
+        );
+        assert.equal(await page.locator('[data-ltm-surface="sources"] [data-ltm-workspace-pane-tab]').count(), 0);
+        assert.equal(
+          await page.locator("[data-ltm-source-column] [data-ltm-source-row-more]").count(),
+          0,
+          "a wide row has no More button of its own",
+        );
+        await openButton(firstId).click();
+        const paneRegion = pane.locator("[data-ltm-source-pane]");
+        await paneRegion.waitFor();
+        assert.equal(await openButton(firstId).getAttribute("aria-current"), "true", "the chosen row is marked");
+        assert.equal(await openButton(firstId).getAttribute("aria-expanded"), null, "a wide row does not expand");
+        assert.equal(await openButton(firstId).getAttribute("aria-controls"), await paneRegion.getAttribute("id"));
+        assert.equal(
+          await page
+            .locator(`[data-ltm-source-id="${firstId}"][data-ltm-source-row-status]`)
+            .getAttribute("data-ltm-source-focused"),
+          "true",
+        );
+        assert.equal(
+          await page.locator('[role="listitem"] [data-ltm-source-workbench]').count(),
+          0,
+          "the preview is not inline under the row",
+        );
+        await paneRegion.locator(`[data-ltm-source-action="import"][data-ltm-source-id="${firstId}"]`).waitFor();
+        await paneRegion.locator(`[data-ltm-source-row-more="${firstId}"]`).waitFor();
+        const chosenTitle = await paneRegion.locator("h3").innerText();
+        // Ticking two rows gives the bar's count and leaves the chosen row alone.
+        await page.locator(`[data-ltm-source-select="${firstId}"]`).check();
+        await page.locator(`[data-ltm-source-select="${secondId}"]`).check();
+        await page.locator('[data-ltm-source-action="import-selected"]').getByText("Import 2 selected").waitFor();
+        assert.equal(await openButton(firstId).getAttribute("aria-current"), "true");
+        assert.equal(await openButton(secondId).getAttribute("aria-current"), null);
+        assert.equal(await paneRegion.locator("h3").innerText(), chosenTitle, "ticking does not change the preview");
+        await page.locator(`[data-ltm-source-select="${firstId}"]`).uncheck();
+        await page.locator(`[data-ltm-source-select="${secondId}"]`).uncheck();
+        // Enter on a row's button chooses it and keeps focus there.
+        await openButton(secondId).focus();
+        await page.keyboard.press("Enter");
+        await page.waitForFunction(
+          (id) => document.querySelector(`[data-ltm-source-open="${id}"]`)?.getAttribute("aria-current") === "true",
+          secondId,
+        );
+        assert.equal(await openButton(firstId).getAttribute("aria-current"), null);
+        assert.equal(await openButton(secondId).evaluate((button) => button === document.activeElement), true);
+        await paneRegion.locator(`[data-ltm-source-row-more="${secondId}"]`).waitFor();
+      }
       // #1588: docked narrow on a wide window, the row checkbox label is a 44px target and the destination panel
       // has no viewport-height cap. soup/sources-review: Sources is one column, so a row's preview opens under it.
       await dockDetailPanel(page, "24rem");
@@ -14471,6 +14541,10 @@ async function main() {
       assert.equal(await characterRowOpen.getAttribute("aria-expanded"), "true");
       assert.equal(await characterRowOpen.getAttribute("aria-controls"), await characterRegion.getAttribute("id"));
       await characterRegion.locator("[data-ltm-source-primary-actions]").waitFor();
+      // Below 48rem the preview pane is gone: the row expands inline and keeps its own Import and More buttons.
+      assert.equal(await page.locator("[data-ltm-source-preview-pane]").isVisible(), false);
+      assert.equal(await page.locator("[data-ltm-source-pane]").count(), 0);
+      assert.equal(await characterRowOpen.getAttribute("aria-current"), null);
       // One column: no pane switcher and no side-by-side panes, at this docked width and at any other.
       assert.equal(await page.locator('[data-ltm-surface="sources"] [data-ltm-workspace-pane-tab]').count(), 0);
       assert.equal(await page.locator('[data-ltm-surface="sources"] [data-ltm-workspace-pane]').count(), 0);
@@ -14527,6 +14601,8 @@ async function main() {
         await importPending;
         await route.continue();
       });
+      // Both rows' Import buttons are on screen only in the single column, so dock the panel narrow again.
+      await dockDetailPanel(page, "24rem");
       await openSourceFilters(page);
       const importingButton = page.locator(
         '[data-ltm-source-action="import"][data-ltm-source-id="character-outside-current-chat"]',
@@ -14688,6 +14764,7 @@ async function main() {
         await page.locator('[data-ltm-surface="sources"]').innerText(),
         /character card|Summary Prompt|lorebook entries as source notes/iu,
       );
+      await dockDetailPanel(page, null);
       // #1783: on a Chat Messages row with a long chat name, the name is cut and the range stays whole.
       await page.locator('[data-ltm-source-tab="messages"]').click();
       assert.equal(
@@ -14912,7 +14989,9 @@ async function main() {
           // m121 plays an already imported row, so the Hidden tab mixes new and imported rows.
           const samples = body.hidden
             ? hiddenRows.map((row: { sourceId: string }) =>
-                row.sourceId.endsWith(":m121") ? { ...row, status: "covered" } : row,
+                row.sourceId.endsWith(":m121")
+                  ? { ...row, status: "covered", coveredBy: { noteId: "covering-note", title: "Covering memory" } }
+                  : row,
               )
             : found.filter((row: { sourceId: string }) => !hiddenCopies(row).length);
           return route.fulfill({
@@ -14954,6 +15033,7 @@ async function main() {
           };
           // A row's Hide and Show sit behind its More actions button.
           const rowMenuAction = async (id: string, action: "hide-from-list" | "show-in-list") => {
+            await chooseSourceRow(page, `chat-long:messages:${id}`);
             await messagesPreview.locator(`[data-ltm-source-row-more="chat-long:messages:${id}"]`).click();
             await messagesPreview
               .locator(`[data-ltm-source-action="${action}"][data-ltm-source-id="chat-long:messages:${id}"]`)
@@ -14999,29 +15079,41 @@ async function main() {
             "nothing ticked in the Hidden group: no import button",
           );
           // A hidden row that can still be imported offers Import in its More actions; an imported one does not.
-          for (const [id, importable] of [
-            ["m1", true],
-            ["m121", false],
-          ] as const) {
-            const more = messagesPreview.locator(`[data-ltm-source-row-more="chat-long:messages:${id}"]`);
-            assert.equal(
-              await messagesPreview
-                .locator(`[data-ltm-source-action="import"][data-ltm-source-id="chat-long:messages:${id}"]`)
-                .count(),
-              0,
-              `${id}: a hidden row has no primary Import button`,
-            );
-            await more.click();
-            await messagesPreview.locator("[data-ltm-source-row-menu]").waitFor();
-            assert.equal(
-              await messagesPreview
-                .locator(`[data-ltm-source-action="import"][data-ltm-source-id="chat-long:messages:${id}"]`)
-                .count(),
-              importable ? 1 : 0,
-              `${id}: Import in the hidden row's More actions`,
-            );
-            await more.click();
-            await messagesPreview.locator("[data-ltm-source-row-menu]").waitFor({ state: "detached" });
+          // The same checks run on a wide panel (the pane's header and More) and docked narrow (the row's own buttons).
+          const checkHiddenRowMenus = async () => {
+            for (const [id, importable] of [
+              ["m1", true],
+              ["m121", false],
+            ] as const) {
+              const more = messagesPreview.locator(`[data-ltm-source-row-more="chat-long:messages:${id}"]`);
+              await chooseSourceRow(page, `chat-long:messages:${id}`);
+              assert.equal(
+                await messagesPreview
+                  .locator(`[data-ltm-source-action="import"][data-ltm-source-id="chat-long:messages:${id}"]`)
+                  .count(),
+                0,
+                `${id}: a hidden row has no primary Import button`,
+              );
+              await more.click();
+              await messagesPreview.locator("[data-ltm-source-row-menu]").waitFor();
+              assert.equal(
+                await messagesPreview
+                  .locator(`[data-ltm-source-action="import"][data-ltm-source-id="chat-long:messages:${id}"]`)
+                  .count(),
+                importable ? 1 : 0,
+                `${id}: Import in the hidden row's More actions`,
+              );
+              await more.click();
+              await messagesPreview.locator("[data-ltm-source-row-menu]").waitFor({ state: "detached" });
+            }
+          };
+          await checkHiddenRowMenus();
+          if (await page.locator("[data-ltm-source-preview-pane]").first().isVisible()) {
+            await dockDetailPanel(page, "24rem");
+            await page.locator("[data-ltm-source-preview-pane]").first().waitFor({ state: "hidden" });
+            await checkHiddenRowMenus();
+            await dockDetailPanel(page, null);
+            await page.locator("[data-ltm-source-preview-pane]").first().waitFor();
           }
           // A new and an imported row can be ticked together here, and Show selected takes both.
           const hiddenTick = (id: string) =>
@@ -15148,8 +15240,16 @@ async function main() {
       assert.match(await importedGroupSummary.innerText(), /Already imported · [1-9]\d*/u);
       const desktopReextractRow = page.locator('[data-ltm-source-id="chat-a:summary-desktop-reextract"]');
       // The row's More actions button names its menu, and Manage returns focus to that button when its panel closes.
-      {
-        const rowMore = page.locator('[data-ltm-source-row-more="chat-a:summary-desktop-reextract"]');
+      // It runs on a wide panel (the pane's More button) and docked narrow (the row's own), and must read the same.
+      const desktopReextractId = "chat-a:summary-desktop-reextract";
+      const rowMoreChecks = async () => {
+        await chooseSourceRow(page, desktopReextractId);
+        const rowMore = page.locator(`[data-ltm-source-row-more="${desktopReextractId}"]`);
+        const moreFocused = () =>
+          page.waitForFunction(
+            (id) => document.activeElement?.matches(`[data-ltm-source-row-more="${id}"]`) ?? false,
+            desktopReextractId,
+          );
         assert.equal(await rowMore.getAttribute("aria-controls"), null, "a closed menu is not referenced");
         await rowMore.click();
         const menuId = await rowMore.getAttribute("aria-controls");
@@ -15160,22 +15260,61 @@ async function main() {
         await rowManage.waitFor();
         await rowManage.locator("[data-ltm-source-operation-close]").click();
         await rowManage.waitFor({ state: "detached" });
-        await page.waitForFunction(
-          () =>
-            document.activeElement?.matches('[data-ltm-source-row-more="chat-a:summary-desktop-reextract"]') ?? false,
-        );
+        await moreFocused();
         // Escape closes the menu and keeps focus on the button.
         await rowMore.click();
         await page.locator("[data-ltm-source-row-menu]").waitFor();
         await page.keyboard.press("Escape");
         await page.locator("[data-ltm-source-row-menu]").waitFor({ state: "detached" });
+        await moreFocused();
+      };
+      const sourcePanes = page.locator("[data-ltm-source-preview-pane]").first();
+      const wideSourcePane = await sourcePanes.isVisible();
+      await rowMoreChecks();
+      if (wideSourcePane) {
+        const desktopOpen = page.locator(`[data-ltm-source-open="${desktopReextractId}"]`);
+        const paneMore = page.locator(`[data-ltm-source-pane] [data-ltm-source-row-more="${desktopReextractId}"]`);
+        // Narrowing the panel while focus is in the pane moves focus to the chosen row's button, not to the page.
+        await paneMore.focus();
+        await dockDetailPanel(page, "24rem");
+        await sourcePanes.waitFor({ state: "hidden" });
         await page.waitForFunction(
-          () =>
-            document.activeElement?.matches('[data-ltm-source-row-more="chat-a:summary-desktop-reextract"]') ?? false,
+          (id) => document.activeElement?.matches(`[data-ltm-source-open="${id}"]`) ?? false,
+          desktopReextractId,
         );
+        await dockDetailPanel(page, null);
+        await sourcePanes.waitFor();
+        // The panel can narrow while an operation hides the list: the layout must follow it all the same.
+        await paneMore.click();
+        await page.locator('[data-ltm-row-menu-action="manage"]').click();
+        const crossManage = page.locator("[data-ltm-source-operation-workbench]");
+        await crossManage.waitFor();
+        await dockDetailPanel(page, "24rem");
+        await crossManage.locator("[data-ltm-source-operation-close]").click();
+        await crossManage.waitFor({ state: "detached" });
+        await page
+          .locator(`[data-ltm-source-row-more="${desktopReextractId}"]`)
+          .waitFor({ state: "visible", timeout: 5000 });
+        assert.equal(await page.locator("[data-ltm-source-pane]").count(), 0, "narrowed under an operation: no pane");
+        assert.equal(
+          await desktopOpen.getAttribute("aria-expanded"),
+          "true",
+          "narrowed under an operation: inline row",
+        );
+        // And the other way: widening under an operation brings the pane back.
+        await dockDetailPanel(page, null);
+        await sourcePanes.waitFor();
+        await page.locator(`[data-ltm-source-pane] [data-ltm-source-row-more="${desktopReextractId}"]`).waitFor();
+        assert.equal(await desktopOpen.getAttribute("aria-expanded"), null, "widened again: the row does not expand");
+        await dockDetailPanel(page, "24rem");
+        await sourcePanes.waitFor({ state: "hidden" });
+        await rowMoreChecks();
+        await dockDetailPanel(page, null);
+        await sourcePanes.waitFor();
       }
       // Tab reaches the name of an imported row, which has no Import button, and Enter opens the row's preview
-      // under it (#1584).
+      // under it (#1584). On a wide panel a different row is chosen first, so the Enter below is what chooses this one.
+      await chooseSourceRow(page);
       await importedGroupSummary.focus();
       const reextractRowNameFocused = () =>
         page.evaluate(
@@ -15185,12 +15324,36 @@ async function main() {
       assert.equal(await reextractRowNameFocused(), true, "Tab reaches the name of the imported source row");
       const sourceDetailsRequestPromise = page.waitForRequest(
         (request) =>
-          request.method() === "POST" && request.url().includes("/api/long-term-memory/import/source-details"),
+          request.method() === "POST" &&
+          request.url().includes("/api/long-term-memory/import/source-details") &&
+          (request.postData() ?? "").includes(desktopReextractId),
       );
       await page.keyboard.press("Enter");
       await page.locator("[data-ltm-source-workbench] h3", { hasText: "Desktop re-extract source" }).waitFor();
       const sourceDetailsRequest = (await sourceDetailsRequestPromise).postDataJSON() as Record<string, unknown>;
       assert.equal(Object.hasOwn(sourceDetailsRequest, "chatId"), false);
+      if (wideSourcePane) {
+        // On a wide panel the chosen row's "Go to preview" is the next stop after its name, hidden until focused, and
+        // it moves focus to the pane's title so the keyboard need not pass the later rows.
+        assert.equal(
+          await page.locator("[data-ltm-source-skip]").count(),
+          1,
+          "only the chosen row carries Go to preview",
+        );
+        await page.keyboard.press("Tab");
+        const skipFocused = await page.evaluate(() => {
+          const active = document.activeElement as HTMLElement | null;
+          const box = active?.getBoundingClientRect();
+          return {
+            skip: active?.matches("[data-ltm-source-skip]") ?? false,
+            text: active?.innerText,
+            wide: (box?.width ?? 0) > 20,
+          };
+        });
+        assert.deepEqual(skipFocused, { skip: true, text: "Go to preview", wide: true });
+        await page.keyboard.press("Enter");
+        await page.waitForFunction(() => document.activeElement?.matches("[data-ltm-source-pane] h3") ?? false);
+      }
       await page.locator("[data-ltm-source-management] > summary").click();
       await page.locator('[data-ltm-source-management-action="copy"]').click();
       const sourceOperationWorkbench = page.locator("[data-ltm-source-operation-workbench]");
@@ -15319,6 +15482,7 @@ async function main() {
       // visible lock text, and a press or click sends nothing.
       await page.locator('[data-ltm-source-tab="characters"]').click();
       await page.locator('[data-ltm-source-preview="characters"]').waitFor();
+      await chooseSourceRow(page);
       const lockedImport = page.locator('[data-ltm-source-action="import"]:visible').first();
       assert.equal(await lockedImport.getAttribute("aria-disabled"), "true");
       assert.equal(await lockedImport.evaluate((button) => button.hasAttribute("disabled")), false);
@@ -15598,6 +15762,7 @@ async function main() {
           countGate = new Promise<void>((resolve) => {
             releaseCount = resolve;
           });
+          await chooseSourceRow(page);
           await page.locator('[data-ltm-source-action="import"][data-ltm-source-id]').first().click();
           const openReviewButton = liveImportResult.locator('[data-ltm-source-action="review-imported-drafts"]');
           await openReviewButton.waitFor();

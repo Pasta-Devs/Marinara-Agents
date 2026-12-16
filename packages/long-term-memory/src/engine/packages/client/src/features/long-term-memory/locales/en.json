@@ -1904,5 +1904,9 @@
   "ui.longTermMemory.sourcesworkspace.groupUpdateOther": "{{count}} have an update",
   "ui.longTermMemory.sourcesworkspace.importRow": "Import",
   "ui.longTermMemory.sourcesworkspace.retryRow": "Retry",
+  "ui.longTermMemory.sourcesworkspace.importThis": "Import this",
+  "ui.longTermMemory.sourcesworkspace.retryThis": "Retry this",
+  "ui.longTermMemory.sourcesworkspace.choosePreview": "Choose a source to preview it",
+  "ui.longTermMemory.sourcesworkspace.goToPreview": "Go to preview",
   "ui.longTermMemory.sourcesworkspace.reviewDrafts": "Review drafts"
 }

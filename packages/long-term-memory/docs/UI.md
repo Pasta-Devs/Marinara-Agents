@@ -418,9 +418,18 @@ running task can be cancelled and its latest result can be revisited.
 The source tabs sit at the top of the Sources card (no bar of their own) in the order Chat Messages,
 Chat Summaries, Characters, Lorebooks, each with its kind icon. Sources opens on Chat Messages;
 a caller that opens it for one kind (a memory's source) keeps that kind.
-Sources is one column inside its card: the filters, then the list. Choosing a row opens its
+Sources is one column inside its card below `48rem` of workspace: the filters, then the list. Choosing a row opens its
 preview inline, right under it, as a region the row's button owns (`aria-expanded`,
-`aria-controls`); choosing the row again or pressing Esc closes it and focus returns to the row. An
+`aria-controls`); choosing the row again or pressing Esc closes it and focus returns to the row. Each row there has its
+own Import (or Retry) button and More actions menu. From `48rem` (Sources measures its own column, as the row actions
+do) the card splits in two: the filters and the list on the left (the shell's `minmax(17rem, 20rem)` column), and the
+chosen source's preview on the right. Choosing a row there marks it (`aria-current`, a tint and an accent bar) and fills
+the right pane without expanding the row; with nothing chosen the pane says "Choose a source to preview it". The row
+then drops its Import and More buttons: the pane's header carries them ("Import this" or "Retry this", and the same More
+actions menu), above the same preview region an open row shows inline. The chosen row also holds a "Go to preview" button, visible only while focused, that moves focus to the pane's title
+so the keyboard need not pass the later rows. Ticking stays separate from choosing, and the
+one import bar sits under both panes at full width. Sources does this with its own container-query grid, not
+`LtmWorkspace`, and shows no tab switcher at either width. An
 imported row's region also holds what the old Details pane held (Open source memory, Review related
 drafts, Re-extract, Manage source). A chat piece's region also lists the time jumps Find story dates stored for it
 (`sources/StoryJumps.tsx`), each with Remove. A lorebook opens the same way, with its entries under it. One filter line sits above the list: search, one filter button that reads its current value ("This chat · This branch";

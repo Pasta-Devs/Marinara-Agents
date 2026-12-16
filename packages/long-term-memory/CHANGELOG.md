@@ -11,7 +11,8 @@
 - Review cards no longer show internal source tags as the quoted evidence.
 - Review cards say what a suggestion does once instead of twice.
 - You can now edit a suggestion's keywords and links on the Review page before adding it.
-- The Sources page is now one tidy column. Tick the sources you want and press "Import n selected" instead of "Import all new", pick a filter from one button, and find hidden and already imported sources in their own groups under the list. Each row has one Import button, with Hide from list and the rest in its More actions menu, and the destination and import detail sit behind an Options button on the import bar.
+- The Sources page is now one tidy column. Tick the sources you want and press "Import n selected" instead of "Import all new", pick a filter from one button, and find hidden and already imported sources in their own groups under the list. On a narrow panel each row has one Import button, with Hide from list and the rest in its More actions menu, and the destination and import detail sit behind an Options button on the import bar.
+- On a wide panel the Sources list and the chosen source's preview now sit side by side: click a row to read it on the right, where its Import and More actions are, while ticking sources for the import bar works as before. A narrow panel keeps the single column, with those buttons on each row.
 
 ## 1.8.0 — 2026-12-17
 
