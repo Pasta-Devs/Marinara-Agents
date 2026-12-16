@@ -1,4 +1,3 @@
-import { randomUUID } from "node:crypto";
 import { resolve } from "node:path";
 import { mkdir, readdir, readFile, rm } from "node:fs/promises";
 import {
@@ -409,7 +408,7 @@ export class LongTermMemoryStorage {
       if (await this.getNote(note.id))
         throw new LtmServiceError(`Long-term memory note already exists: ${note.id}`, 409, "ltm_note_already_exists");
       const event = ltmEventSchema.parse({
-        id: randomUUID(),
+        id: globalThis.crypto.randomUUID(),
         ts: nowIso(),
         type: `${note.type}.created`,
         target: note.id,
@@ -456,7 +455,7 @@ export class LongTermMemoryStorage {
       const localSubjectError = localCharacterScopeError(next.subjects, next.destinationScope ?? next.scope);
       if (localSubjectError) throw new LtmServiceError(localSubjectError, 400, "ltm_local_character_scope_invalid");
       const event = ltmEventSchema.parse({
-        id: randomUUID(),
+        id: globalThis.crypto.randomUUID(),
         ts: timestamp,
         type: `${noteType}.${current ? "updated" : "created"}`,
         target: noteId,
@@ -547,7 +546,7 @@ export class LongTermMemoryStorage {
       const localSubjectError = localCharacterScopeError(next.subjects, next.destinationScope ?? next.scope);
       if (localSubjectError) throw new LtmServiceError(localSubjectError, 400, "ltm_local_character_scope_invalid");
       const event = ltmEventSchema.parse({
-        id: randomUUID(),
+        id: globalThis.crypto.randomUUID(),
         ts: nowIso(),
         type: `${next.type}.updated`,
         target: next.id,
@@ -723,7 +722,7 @@ export class LongTermMemoryStorage {
           })),
           events: changes.map(({ before, after }) =>
             ltmEventSchema.parse({
-              id: randomUUID(),
+              id: globalThis.crypto.randomUUID(),
               ts: timestamp,
               type: `${after.type}.bulk_updated`,
               target: after.id,
@@ -960,7 +959,7 @@ export class LongTermMemoryStorage {
         ],
         events: [
           ltmEventSchema.parse({
-            id: randomUUID(),
+            id: globalThis.crypto.randomUUID(),
             ts: timestamp,
             type: `${renamed.type}.renamed`,
             target: renamed.id,
@@ -1008,7 +1007,7 @@ export class LongTermMemoryStorage {
         ],
         events: [
           ltmEventSchema.parse({
-            id: randomUUID(),
+            id: globalThis.crypto.randomUUID(),
             ts: timestamp,
             type: `${current.type}.section_renamed`,
             target: noteId,
@@ -1275,7 +1274,7 @@ export class LongTermMemoryStorage {
         events: [
           ...deletedNotes.map((note) =>
             ltmEventSchema.parse({
-              id: randomUUID(),
+              id: globalThis.crypto.randomUUID(),
               ts: timestamp,
               type: `${note.type}.deleted`,
               target: note.id,
@@ -1289,7 +1288,7 @@ export class LongTermMemoryStorage {
           ),
           ...repairs.map((note) =>
             ltmEventSchema.parse({
-              id: randomUUID(),
+              id: globalThis.crypto.randomUUID(),
               ts: timestamp,
               type: `${note.type}.${detachedSourceIds.has(note.id) ? "detached" : "updated"}`,
               target: note.id,

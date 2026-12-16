@@ -1,6 +1,5 @@
 import { cp, mkdir, rename, rm } from "node:fs/promises";
 import { basename, dirname, join } from "node:path";
-import { randomUUID } from "node:crypto";
 import {
   ltmNoteForkApplyRequestSchema,
   ltmNoteForkApplyResponseSchema,
@@ -220,7 +219,7 @@ export async function applyLtmNoteForkRepair(
       );
     const reasons = blockingReasons(notes);
     if (reasons.length) throw new LtmServiceError(reasons.join(" "), 409, "ltm_fork_conflict");
-    const backupId = randomUUID();
+    const backupId = globalThis.crypto.randomUUID();
     const backupsRoot = getLtmRepairBackupsRoot("forks", root);
     const backupDirectory = join(backupsRoot, backupId);
     await mkdir(backupDirectory, { recursive: true });
@@ -257,8 +256,8 @@ export async function applyLtmNoteForkRepair(
       await pruneLtmRepairBackups(backupsRoot, { keepPath: backupDirectory });
       return response;
     } catch (error) {
-      const restoreRoot = join(dirname(root), `.${basename(root)}-fork-restore-${randomUUID()}`);
-      const failedRoot = join(dirname(root), `.${basename(root)}-fork-failed-${randomUUID()}`);
+      const restoreRoot = join(dirname(root), `.${basename(root)}-fork-restore-${globalThis.crypto.randomUUID()}`);
+      const failedRoot = join(dirname(root), `.${basename(root)}-fork-failed-${globalThis.crypto.randomUUID()}`);
       const recoveryErrors: Error[] = [];
       let rootRecovered = false;
       try {

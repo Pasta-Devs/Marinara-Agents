@@ -1,4 +1,3 @@
-import { randomUUID } from "node:crypto";
 import { readdir, readFile, unlink } from "node:fs/promises";
 import { logger } from "../package-runtime.js";
 import { isEnoent, nowIso } from "../ltm-utils.js";
@@ -134,11 +133,11 @@ export class LongTermMemoryDraftStore {
         const timestamp = nowIso();
         const candidateCount = options.response.mutations.length;
         const draftInput = {
-          id: randomUUID(),
+          id: globalThis.crypto.randomUUID(),
           status: "pending",
           createdAt: timestamp,
           updatedAt: timestamp,
-          operationId: options.operationId ?? randomUUID(),
+          operationId: options.operationId ?? globalThis.crypto.randomUUID(),
           reviewRequired: options.reviewRequired ?? false,
           source,
           scope: options.scope ?? {},
@@ -192,7 +191,7 @@ export class LongTermMemoryDraftStore {
           }
           if (subjectIdIssues.size) {
             const event = {
-              id: randomUUID(),
+              id: globalThis.crypto.randomUUID(),
               ts: new Date().toISOString(),
               operationId: draftInput.operationId,
               phase: "draft" as const,

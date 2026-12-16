@@ -1,4 +1,3 @@
-import { randomUUID } from "node:crypto";
 import { appendFile, mkdir, readFile, rename, rm, stat, writeFile } from "node:fs/promises";
 import { dirname } from "node:path";
 import {
@@ -157,7 +156,7 @@ async function appendBounded(path: string, line: string) {
     throw error;
   });
   const replacement = `${newestCompleteLines(content, LTM_DEBUG_TRIM_TARGET_BYTES - lineBytes)}${line}`;
-  const temporary = `${path}.${randomUUID()}.tmp`;
+  const temporary = `${path}.${globalThis.crypto.randomUUID()}.tmp`;
   try {
     await writeFile(temporary, replacement, "utf8");
     await rename(temporary, path);
@@ -183,9 +182,9 @@ function queueAppend(path: string, line: string) {
 
 export async function recordLtmDebugEvent(input: LtmDebugEventInput): Promise<LtmDebugEvent | null> {
   try {
-    const { root = getLongTermMemoryRoot(), operationId = randomUUID(), error, ...fields } = input;
+    const { root = getLongTermMemoryRoot(), operationId = globalThis.crypto.randomUUID(), error, ...fields } = input;
     const event = ltmDebugEventSchema.parse({
-      id: randomUUID(),
+      id: globalThis.crypto.randomUUID(),
       ts: new Date().toISOString(),
       operationId,
       ...boundedFields(fields),
@@ -205,7 +204,7 @@ export async function withLtmDebugOperation<T>(
   base: Omit<LtmDebugEventInput, "status" | "durationMs">,
   operation: (operationId: string) => Promise<T>,
 ) {
-  const operationId = base.operationId ?? randomUUID();
+  const operationId = base.operationId ?? globalThis.crypto.randomUUID();
   const started = Date.now();
   await recordLtmDebugEvent({ ...base, operationId, status: "started" });
   try {

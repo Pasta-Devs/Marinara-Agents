@@ -1,4 +1,3 @@
-import { randomUUID } from "node:crypto";
 import { rename, rm, stat } from "node:fs/promises";
 import type { z } from "zod";
 import {
@@ -138,7 +137,7 @@ export async function replaceLongTermMemoryData(
   const backup = parseLongTermMemoryBackup(value);
   return withLtmVaultLock(root, () =>
     withActiveLtmBackupRestore(root, async () => {
-      const id = randomUUID();
+      const id = globalThis.crypto.randomUUID();
       const staging = ltmBackupRestoreWorkspacePath(root, "restore-staging", id);
       const previous = ltmBackupRestoreWorkspacePath(root, "restore-previous", id);
       let journal: ReturnType<typeof createLtmBackupRestoreJournal> | undefined;

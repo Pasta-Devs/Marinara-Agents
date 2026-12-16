@@ -1,4 +1,3 @@
-import { randomUUID } from "node:crypto";
 import { constants } from "node:fs";
 import { link, mkdir, open, readFile, rename, unlink } from "node:fs/promises";
 import { dirname } from "node:path";
@@ -28,7 +27,7 @@ export async function renameWithRetry(from: string, to: string, fn = rename) {
 }
 async function atomic(path: string, content: string) {
   await mkdir(dirname(path), { recursive: true });
-  const tmp = `${path}.tmp-${process.pid}-${Date.now()}-${randomUUID()}`;
+  const tmp = `${path}.tmp-${process.pid}-${Date.now()}-${globalThis.crypto.randomUUID()}`;
   let h;
   try {
     h = await open(tmp, constants.O_CREAT | constants.O_EXCL | constants.O_WRONLY, 0o600);
@@ -52,7 +51,7 @@ export function writeTextAtomic(path: string, value: string) {
 }
 export async function createJsonFileExclusive(path: string, value: unknown) {
   await mkdir(dirname(path), { recursive: true });
-  const tmp = `${path}.tmp-${randomUUID()}`;
+  const tmp = `${path}.tmp-${globalThis.crypto.randomUUID()}`;
   await writeTextAtomic(tmp, `${JSON.stringify(value, null, 2)}\n`);
   try {
     await link(tmp, path);

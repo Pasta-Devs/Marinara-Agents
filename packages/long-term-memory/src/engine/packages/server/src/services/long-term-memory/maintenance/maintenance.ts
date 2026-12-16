@@ -1,4 +1,3 @@
-import { randomUUID } from "node:crypto";
 import { createReadStream } from "node:fs";
 import { mkdir, readdir, readFile, rename } from "node:fs/promises";
 import { createInterface } from "node:readline";
@@ -367,7 +366,7 @@ function noteForkIssues(notes: LtmNote[]): LtmIntegrityIssue[] {
 }
 
 async function quarantineMalformedNotes(root: string) {
-  const quarantineRoot = safeJoin(root, `quarantine/malformed-${Date.now()}-${randomUUID()}`);
+  const quarantineRoot = safeJoin(root, `quarantine/malformed-${Date.now()}-${globalThis.crypto.randomUUID()}`);
   let moved = 0;
   for (const file of await listVaultFiles(root)) {
     try {

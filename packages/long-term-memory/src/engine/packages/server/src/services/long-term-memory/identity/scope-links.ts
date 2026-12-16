@@ -1,4 +1,3 @@
-import { randomUUID } from "node:crypto";
 import {
   ltmEventSchema,
   ltmNoteSchema,
@@ -40,7 +39,7 @@ export async function applyLtmScopeLinksToDerivedNotes(
       files.push({ path: notePathForId(next.id, next.type, options.root), before: note, after: next });
       events.push(
         ltmEventSchema.parse({
-          id: randomUUID(),
+          id: globalThis.crypto.randomUUID(),
           ts: timestamp,
           type: `${next.type}.updated`,
           target: next.id,

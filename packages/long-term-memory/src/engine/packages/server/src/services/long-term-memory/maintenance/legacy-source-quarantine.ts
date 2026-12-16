@@ -1,4 +1,3 @@
-import { randomUUID } from "node:crypto";
 import { mkdir, readFile, readdir, rename } from "node:fs/promises";
 import { basename, dirname } from "node:path";
 import { getLongTermMemoryDirectories, safeJoin } from "../persistence/paths.js";
@@ -14,7 +13,7 @@ function isCapturedTurnSource(value: unknown) {
 
 export async function quarantineLegacyCapturedTurnSources(root: string) {
   const sources = safeJoin(getLongTermMemoryDirectories(root).vault, "sources");
-  const quarantine = safeJoin(root, `quarantine/legacy-captured-turns-${Date.now()}-${randomUUID()}`);
+  const quarantine = safeJoin(root, `quarantine/legacy-captured-turns-${Date.now()}-${globalThis.crypto.randomUUID()}`);
   let moved = 0;
   for (const entry of await readdir(sources, { withFileTypes: true })) {
     if (!entry.isFile() || !entry.name.endsWith(".json")) continue;

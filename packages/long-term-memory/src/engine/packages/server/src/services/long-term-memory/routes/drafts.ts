@@ -1,4 +1,3 @@
-import { randomUUID } from "node:crypto";
 import { z } from "zod";
 import {
   ltmDraftMutationSchema,
@@ -179,7 +178,7 @@ export function registerDraftRoutes(app: FastifyInstance, runtime: LtmRouteRunti
           editedMutations: body.editedMutations,
           linkChoices: body.linkChoices,
           autoApplyLowRiskOnly: body.lowRiskOnly,
-          operationId: randomUUID(),
+          operationId: globalThis.crypto.randomUUID(),
         });
         await afterReview(await sourceNoteIdOf(id));
         return result;

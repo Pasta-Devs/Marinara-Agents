@@ -1,4 +1,3 @@
-import { randomUUID } from "node:crypto";
 import { createReadStream } from "node:fs";
 import { mkdir, readdir, readFile, rename, unlink } from "node:fs/promises";
 import { createInterface } from "node:readline";
@@ -37,7 +36,7 @@ const journalPath = (root: string, id: string) =>
 function create(root: string, files: LtmMutationFileChange[], events: LtmEvent[]) {
   return ltmMutationTransactionSchema.parse({
     version: 1,
-    id: randomUUID(),
+    id: globalThis.crypto.randomUUID(),
     createdAt: nowIso(),
     status: "prepared",
     files: files.map((file) => ({
@@ -132,7 +131,10 @@ export async function recoverLtmMutations(root: string) {
       transactions.push(ltmMutationTransactionSchema.parse(JSON.parse(raw)));
     } catch (error) {
       if (!(error instanceof SyntaxError || error instanceof z.ZodError)) throw error;
-      const target = safeJoin(root, `quarantine/transactions/${Date.now()}-${randomUUID()}/${entry.name}`);
+      const target = safeJoin(
+        root,
+        `quarantine/transactions/${Date.now()}-${globalThis.crypto.randomUUID()}/${entry.name}`,
+      );
       await mkdir(dirname(target), { recursive: true });
       await rename(path, target);
       logger.warn(error, `[ltm] Quarantined invalid mutation journal ${entry.name}`);
