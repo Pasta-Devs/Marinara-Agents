@@ -360,6 +360,11 @@ export function DestinationScopePanel({
           /* Theme card colours are see-through; the opaque page colour under them keeps the list from showing through. */
           background: linear-gradient(var(--card), var(--card)), var(--background);
         }
+        /* The pop-up is the one scroller: no part of it shrinks, so chosen-destination chips on a short phone screen
+           cannot squeeze the place list (and its search results) to nothing. */
+        [data-ltm-import-popup] > * {
+          flex-shrink: 0;
+        }
         [data-ltm-import-popup]:focus {
           outline: none;
         }

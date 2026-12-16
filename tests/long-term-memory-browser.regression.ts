@@ -14151,6 +14151,37 @@ async function main() {
         await page.keyboard.press("Escape");
         await expectClosedWithFocus(popup, toggle, name);
       }
+      // soup/sources-popup: on a short phone screen (the keyboard up) with a destination already chosen, its chips must
+      // not squeeze the place list away: searching still shows the matching places, and the pop-up scrolls instead.
+      await page.setViewportSize({ width: 390, height: 520 });
+      await openDestinationPicker(page);
+      await destinationScope.waitFor();
+      assert.ok(await destinationScope.locator("[data-ltm-pill]").count(), "a destination is already chosen");
+      await destinationScope.locator('[data-ltm-availability-search="all"]').fill("Bulk chat 1");
+      const phoneMatch = destinationScope.locator("[data-ltm-availability-target]").first();
+      // What can be seen of the list is its part of the pop-up (that part clips what does not fit), and the match must be
+      // on top where it sits once scrolled to.
+      const seenList = () =>
+        destinationScope.locator("[data-ltm-availability-list]").evaluate((list) => {
+          const part = list.closest("[data-ltm-import-popup] > *") ?? list;
+          return part.getBoundingClientRect().height;
+        });
+      const matchOnTop = async () => {
+        await phoneMatch.scrollIntoViewIfNeeded();
+        return phoneMatch.evaluate((row) => {
+          const rect = row.getBoundingClientRect();
+          const hit = document.elementFromPoint(rect.left + rect.width / 2, rect.top + rect.height / 2);
+          return Boolean(hit && row.contains(hit));
+        });
+      };
+      const phoneList = await seenList();
+      assert.ok(
+        phoneList >= 120,
+        `short phone: the place list keeps its rows beside a chosen destination (${phoneList}px)`,
+      );
+      assert.equal(await matchOnTop(), true, "short phone: a search match can be seen");
+      await page.keyboard.press("Escape");
+      await expectClosedWithFocus(destinationScope, destinationToggle, "short phone destination");
       if (wideViewport) await page.setViewportSize(wideViewport);
       // soup/sources-tidy: on desktop the bar is the last thing in the page, so scrolled to the end it sits on the
       // scroller's bottom edge with nothing under it (the page drops the host's bottom padding from 48rem).
