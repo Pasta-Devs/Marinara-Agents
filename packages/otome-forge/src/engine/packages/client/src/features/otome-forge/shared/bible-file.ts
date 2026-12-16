@@ -2,9 +2,10 @@
 // One JSON file with every love interest's bible and the protagonist's, each with their portrait as a data URL (a PNG,
 // JPEG or WebP of at most PLAYER_AVATAR_MAX_BYTES, as an uploaded picture). Only who they are travels: affection,
 // memories, chapters and everything else the story holds stay in it. A bible's `web` names the other love interests
-// by name, since ids belong to the story that made them; a new story gives each row to the love interest of that name
-// (S/setup/bible.ts checkBible). The server reads a file strictly (S/setup/bible-file.ts); bibleFileProblem only lets
-// setup say what is wrong with a file before it is sent.
+// by their place in the file (bibleFileKey), since ids belong to the story that made them and two of them may share a
+// name; a new story gives each row to the love interest taken from that place, or, for a row keyed by name, to the
+// love interest of that name (S/setup/bible.ts checkBible). The server reads a file strictly (S/setup/bible-file.ts);
+// bibleFileProblem only lets setup say what is wrong with a file before it is sent.
 import { isRecord } from "@helper-kit/readers";
 import type { Bible, PlayerBible, Pronouns } from "./api-types";
 
@@ -39,16 +40,19 @@ export interface BibleFile {
   lis: BibleFilePerson<Bible>[];
 }
 
+/** The key a file's `web` names its love interest at `index` of `lis` by: "#1" is the first. */
+export const bibleFileKey = (index: number) => `#${index + 1}`;
+
 /**
- * A love interest's bible as the file keeps it: `web` keyed by the other love interests' names (`names`, by id; a row
- * for someone not in the story is left out), and the intimacy block only when the story shows it (`intimacy`), as the
- * protagonist's own view does.
+ * A love interest's bible as the file keeps it: `web` keyed by the other love interests' places in the file (`cast`,
+ * the story's love interest ids in the file's order; a row for someone not in the story is left out), and the intimacy
+ * block only when the story shows it (`intimacy`), as the protagonist's own view does.
  */
-export function portableBible(bible: Bible, names: ReadonlyMap<string, string>, intimacy: boolean): Bible {
+export function portableBible(bible: Bible, cast: readonly string[], intimacy: boolean): Bible {
   const web: Bible["web"] = {};
   for (const [id, row] of Object.entries(bible.web)) {
-    const name = names.get(id);
-    if (name) web[name] = row;
+    const index = cast.indexOf(id);
+    if (index >= 0) web[bibleFileKey(index)] = row;
   }
   const { intimacy: tastes, ...rest } = bible;
   return { ...rest, web, ...(intimacy && tastes ? { intimacy: tastes } : {}) };

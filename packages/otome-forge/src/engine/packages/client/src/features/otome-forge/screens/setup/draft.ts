@@ -6,8 +6,8 @@
 // draft keeps both, so switching between them loses nothing. Content comes before the protagonist, so Heat is chosen
 // before the kinks field can be offered. #2576: Create your bible's quiz is kept the same way, one entry per story.
 // #2925: an imported Bibles file (SH/bible-file.ts) is held in the draft while the wizard is open, never kept: its
-// portraits would not fit the browser's storage. A kept draft reads back without it, so the love interests and the
-// protagonist taken from it are dropped and those steps ask again.
+// portraits would not fit the browser's storage. A kept draft reads back without it but keeps the love interests and
+// the protagonist taken from it, so Cast and You ask for the file again (needBiblesFile).
 import { isRecord } from "@helper-kit/readers";
 import {
   IMAGE_STYLE_MAX,
@@ -299,11 +299,17 @@ function readPronouns(value: unknown): PronounChoice {
 
 function readLi(value: unknown): DraftLi[] {
   if (!isRecord(value)) return [];
-  const source = value.source === "card" ? "card" : value.source === "archetype" ? "archetype" : null;
+  const source =
+    value.source === "card" || value.source === "archetype" || value.source === "bible" ? value.source : null;
   if (!source) return [];
+  // #2925: a Bibles file's love interest keeps his place in the file, which is imported again before he can be sent.
+  const { index } = value;
+  const filed = typeof index === "number" && Number.isInteger(index) && index >= 0 && index < LIS_MAX ? index : null;
+  if (source === "bible" && filed === null) return [];
   const li: DraftLi = {
     key: str(value.key, 80) || newLiKey(),
     source,
+    ...(source === "bible" && filed !== null ? { index: filed } : {}),
     cardId: str(value.cardId, 200),
     archetype: oneOf<ArchetypeId | "">(ARCHETYPE_IDS, value.archetype, ""),
     name: str(value.name, LI_NAME_MAX),
@@ -311,7 +317,7 @@ function readLi(value: unknown): DraftLi[] {
     notes: str(value.notes, NOTES_MAX),
     pronouns: readPronouns(value.pronouns),
   };
-  if (source === "card" ? !li.cardId : !li.archetype) return [];
+  if (source === "card" ? !li.cardId : source === "archetype" && !li.archetype) return [];
   return [li];
 }
 
@@ -377,8 +383,8 @@ export function readDraft(value: unknown): SetupDraft {
     centralMystery: value.centralMystery !== false,
     language: str(value.language, LANGUAGE_MAX, draft.language),
     protagonist: {
-      // A draft from before #2570 has no mode: it chose a persona.
-      mode: protagonist.mode === "quiz" ? "quiz" : "persona",
+      // A draft from before #2570 has no mode: it chose a persona. #2925: "bible" stays, and You asks for the file.
+      mode: protagonist.mode === "quiz" || protagonist.mode === "bible" ? protagonist.mode : "persona",
       personaId: str(protagonist.personaId, 200),
       name: str(protagonist.name, 200),
       newName: str(protagonist.newName, MC_NAME_MAX),

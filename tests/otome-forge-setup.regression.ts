@@ -6,8 +6,10 @@
 // document the setup writes keeps the `otome-forge:` prefix. #2570: a new story's forge writes the protagonist's own
 // bible first; a failed one holds the world plan and everything after it until its Retry, and a world from before it
 // forges as it always did. #2925: a Bibles file is read strictly, and a story started from it writes no bible for its
-// people, keeps their portraits as their looks and gives the world plan their bibles.
+// people, keeps their portraits as their looks and gives the world plan their bibles; its ties name people by their
+// place in the file, a kept draft asks for the file again, and an iPhone saves it from the tap.
 import assert from "node:assert/strict";
+import { registerHooks } from "node:module";
 import test from "node:test";
 import type { CapabilityLanguageModelMessage } from "@marinara-engine/shared";
 import { forgeKnowledgeBoundary } from "@forge-kit/story-memory-integration.mjs";
@@ -25,6 +27,7 @@ import { bibleProblem } from "../packages/otome-forge/src/engine/packages/client
 import {
   BIBLE_FILE_FORMAT,
   BIBLE_FILE_VERSION,
+  bibleFileKey,
   bibleFileProblem,
   portableBible,
   type BibleFile,
@@ -39,8 +42,10 @@ import {
   dropMissingPicks,
   emptyDraft,
   isBlankDraft,
+  loadDraft,
   readBibleQuiz,
   readDraft,
+  saveDraft,
   savedConnections,
   setupAudioOf,
   stepProblem,
@@ -2154,7 +2159,7 @@ test("#2925: a story started from a Bibles file writes no bible for them, keeps 
   const kaiUnit = await unit(kai!.id);
   const rookUnit = await unit(rook!.id);
   assert.equal(kaiUnit.bible?.role, "Lighthouse keeper of the north quay");
-  assert.deepEqual(Object.keys(kaiUnit.bible?.web ?? {}), [rook!.id], "his web follows Rook to this story's id");
+  assert.deepEqual(Object.keys(kaiUnit.bible?.web ?? {}), [rook!.id], "a tie keyed by name still finds Rook's new id");
   assert.equal(kaiUnit.bible?.intimacy, undefined, "no intimacy block outside NSFW Heat");
   assert.deepEqual(rookUnit.pronouns, THEY);
   assert.deepEqual(rookUnit.bible?.pronouns, THEY, "the pronouns picked at setup, not the file's");
@@ -2178,23 +2183,19 @@ test("#2925: a story started from a Bibles file writes no bible for them, keeps 
   assert.deepEqual(uploaded, ["" + kai!.id + ":image/png", "protagonist:image/jpeg"]);
 });
 
-test("#2925: Export Bibles keys each tie by name, and setup takes the file's cast and protagonist but never keeps the file", () => {
-  const ids = new Map([
-    [KAI, "Kai"],
-    [MIR, "Mireille"],
-  ]);
+test("#2925: Export Bibles keys each tie by place in the file, and setup takes the file's cast and protagonist but never keeps the file", () => {
   const row = { history: "Old rivals.", stance: "rivals", debt: "" };
   const stored = bible({
     web: { [MIR]: row, "li-gone-0000": row },
     intimacy: { preferences: ["slow"], attractions: ["hands"] },
   } as Partial<Bible>);
   assert.deepEqual(
-    portableBible(stored, ids, false).web,
-    { Mireille: row },
-    "by name; someone not in the story is left out",
+    portableBible(stored, [KAI, MIR], false).web,
+    { "#2": row },
+    "by Mireille's place in the file; someone not in the story is left out",
   );
-  assert.equal(portableBible(stored, ids, false).intimacy, undefined, "no intimacy block outside NSFW Heat");
-  assert.deepEqual(portableBible(stored, ids, true).intimacy, stored.intimacy);
+  assert.equal(portableBible(stored, [KAI, MIR], false).intimacy, undefined, "no intimacy block outside NSFW Heat");
+  assert.deepEqual(portableBible(stored, [KAI, MIR], true).intimacy, stored.intimacy);
 
   const file = biblesFile();
   const draft = withImportedBibles({ ...emptyDraft(), premise: "Lanterns.", language: "English" }, file);
@@ -2217,11 +2218,176 @@ test("#2925: Export Bibles keys each tie by name, and setup takes the file's cas
   assert.equal(input.bibles, file, "the file goes along, and the server reads it again");
   assert.equal(toSetupInput(withoutImportedBibles(draft)).bibles, undefined);
   assert.deepEqual(withoutImportedBibles(draft).lis, []);
+});
 
-  // A kept draft never holds the file, so whoever came from it is asked for again.
-  const reread = readDraft(JSON.parse(JSON.stringify(draft)));
-  assert.equal(reread.imported, null);
-  assert.deepEqual(reread.lis, []);
-  assert.equal(reread.protagonist.mode, "persona");
-  assert.equal(stepProblem({ ...draft, imported: null }, "cast", 1), "ui.otomeForge.setup.needBiblesFile");
+test("#2925: a kept draft keeps whoever came from the Bibles file, and You and Cast ask for the file again", () => {
+  const items = new Map<string, string>();
+  const storage = {
+    getItem: (key: string) => items.get(key) ?? null,
+    setItem: (key: string, value: string) => void items.set(key, value),
+    removeItem: (key: string) => void items.delete(key),
+  };
+  const browser = globalThis as { window?: unknown };
+  const before = browser.window;
+  browser.window = { localStorage: storage };
+  try {
+    const base = { ...emptyDraft(), premise: "Lanterns.", language: "English" };
+    const persona = { ...base, protagonist: { ...base.protagonist, personaId: "persona-ines", name: "Ines" } };
+    const quiz = { ...base, protagonist: { ...base.protagonist, mode: "quiz" as const, newName: "Wren" } };
+    const file = biblesFile();
+    for (const [who, start] of [
+      ["a persona", persona],
+      ["someone new", quiz],
+    ] as const) {
+      saveDraft(withImportedBibles(start, file));
+      assert.doesNotMatch([...items.values()].join("\n"), /otome-hearth-bibles/u, `${who}: the file is not kept`);
+      const kept = loadDraft()!;
+      assert.equal(kept.imported, null, who);
+      assert.equal(kept.protagonist.mode, "bible", `${who}: still the file's protagonist`);
+      assert.equal(stepProblem(kept, "protagonist", 1), "ui.otomeForge.setup.needBiblesFile", who);
+      assert.equal(kept.protagonist.personaId, start.protagonist.personaId, `${who}: the persona pick is kept`);
+      assert.equal(kept.protagonist.newName, start.protagonist.newName, `${who}: the new name is kept`);
+      assert.deepEqual(
+        kept.lis.map((li) => [li.source, li.index, li.name]),
+        [
+          ["bible", 0, "Kai"],
+          ["bible", 1, "Rook"],
+        ],
+        `${who}: the file's love interests stay in the cast`,
+      );
+      assert.equal(stepProblem(kept, "cast", 1), "ui.otomeForge.setup.needBiblesFile", who);
+      const again = withImportedBibles(kept, file);
+      assert.equal(stepProblem(again, "protagonist", 1), null, `${who}: importing again settles You`);
+      assert.equal(stepProblem(again, "cast", 1), null, `${who}: importing again settles Cast`);
+    }
+  } finally {
+    browser.window = before;
+  }
+  // A damaged pick from the file is dropped: no place, a place past the cast's size, or one that isn't whole.
+  const kept = (index: unknown) => readDraft({ version: 1, lis: [{ source: "bible", index, name: "Kai" }] }).lis;
+  assert.deepEqual(kept(undefined), []);
+  assert.deepEqual(kept(5), []);
+  assert.deepEqual(kept(1.5), []);
+  assert.deepEqual(
+    kept(4).map((li) => li.index),
+    [4],
+  );
+});
+
+test("#2925: two love interests of one name keep their own ties through a Bibles file", async () => {
+  const [firstKai, secondKai, rookId] = ["li-kai-aa11", "li-kai-bb22", "li-rook-cc33"];
+  const toFirst = { history: "Pulled him from the water.", stance: "owes him", debt: "his life" };
+  const toSecond = { history: "Sank his boat.", stance: "wary", debt: "" };
+  const cast = [firstKai, secondKai, rookId];
+  const rookBible = bible({ role: "Harbour pilot", web: { [firstKai]: toFirst, [secondKai]: toSecond } });
+  const file: BibleFile = {
+    format: BIBLE_FILE_FORMAT,
+    version: BIBLE_FILE_VERSION,
+    player: { name: "Ines", pronouns: SHE, bible: fakePlayerBible() },
+    lis: [
+      { name: "Kai", pronouns: HE, bible: portableBible(bible(), cast, false) },
+      { name: "Kai", pronouns: HE, bible: portableBible(bible(), cast, false) },
+      { name: "Rook", pronouns: HE, bible: portableBible(rookBible, cast, false) },
+    ],
+  };
+  assert.deepEqual(file.lis[2]!.bible.web, { [bibleFileKey(0)]: toFirst, [bibleFileKey(1)]: toSecond });
+
+  const fake = createFakeDocuments();
+  fake.seedGachaForgeIndex();
+  const store = createOtomeStore(fake.documents);
+  const { runtime } = createFakeRuntime({ documents: fake.documents, replies: [JSON.stringify(plan)] });
+  const call = routeHarness({ runtime, store, handle: createHandle(runtime.logger), images: fakeImages().images });
+  const created = await call("POST", "/runs", {
+    setup: {
+      premise: "Someone is putting out the harbour's lanterns.",
+      language: "English",
+      protagonist: { source: "bible", pronouns: SHE, traits: [], goal: "" },
+      // Picked in another order than the file's, so a place in the file is never a place in the new cast.
+      lis: [
+        { source: "bible", index: 2, pronouns: HE },
+        { source: "bible", index: 1, pronouns: HE },
+        { source: "bible", index: 0, pronouns: HE },
+      ],
+      content: defaultContent(),
+      images: { connectionId: "conn-img", rating: "sfw", ask: true, expressions: true },
+      connections: { narration: "conn-text" },
+      bibles: file,
+    } satisfies SetupInput,
+  });
+  assert.equal(created.status, 200, JSON.stringify(created.body));
+  const runId = runIdOf(String(created.body.run));
+  const [rook, second, first] = (created.body.view as RunView).lis;
+  assert.deepEqual([rook!.name, second!.name, first!.name], ["Rook", "Kai", "Kai"]);
+  assert.notEqual(first!.id, second!.id);
+  const rookUnit = (await store.readDoc(unitId(runId, rook!.id), normalizeUnit))!;
+  assert.deepEqual(
+    rookUnit.bible?.web,
+    { [first!.id]: toFirst, [second!.id]: toSecond },
+    "each tie reaches the Kai it was about",
+  );
+  await forgeSettled(runId);
+});
+
+test("#2925: a made file is saved from the tap: the iPhone's share sheet, else the Engine's download, else the browser's", async () => {
+  type Saved = { blob: Blob; file: File; filename: string; url: string };
+  const calls: Array<[string, ...unknown[]]> = [];
+  const host: { services?: unknown } = {};
+  const scope = globalThis as { otomeSaveHost?: unknown; document?: unknown };
+  scope.otomeSaveHost = host;
+  registerHooks({
+    resolve: (specifier, context, next) =>
+      specifier === "marinara:host" || specifier === "react"
+        ? { url: `stub:${specifier}`, shortCircuit: true }
+        : next(specifier, context),
+    load: (url, context, next) =>
+      url === "stub:marinara:host"
+        ? { format: "module", source: "export const host = globalThis.otomeSaveHost;", shortCircuit: true }
+        : url === "stub:react"
+          ? { format: "module", source: "export const useEffect = () => {}, useState = () => [];", shortCircuit: true }
+          : next(url, context),
+  });
+  const { saveFileToDevice } =
+    await import("../packages/otome-forge/src/engine/packages/client/src/features/otome-forge/lib/image-download.ts");
+  const service = (ios: boolean) => ({
+    downloadUrlToDevice: async (url: string, filename: string) => void calls.push(["download", url, filename]),
+    prepareImageSave: async () => {
+      throw new Error("a made file is never fetched");
+    },
+    savePreparedImageToDevice: async (prepared: Saved) => void calls.push(["share", prepared]),
+    shouldUseIosImageShare: () => ios,
+  });
+  const file = new File(["{}"], "otome-hearth-bibles-lanterns.json", { type: "application/json" });
+
+  host.services = { imageDownloads: service(true) };
+  const sharing = saveFileToDevice(file);
+  // Nothing was awaited yet: the share sheet is asked for inside the tap that called it.
+  assert.equal(calls.length, 1, "the iPhone's share starts before the first await");
+  const [kind, prepared] = calls[0] as [string, Saved];
+  assert.equal(kind, "share");
+  assert.equal(prepared.file, file);
+  assert.equal(prepared.blob, file);
+  assert.equal(prepared.filename, "otome-hearth-bibles-lanterns.json");
+  assert.match(prepared.url, /^blob:/u);
+  await sharing;
+
+  calls.length = 0;
+  host.services = { imageDownloads: service(false) };
+  const downloaded = saveFileToDevice(file);
+  assert.deepEqual(
+    calls.map(([name, , filename]) => [name, filename]),
+    [["download", "otome-hearth-bibles-lanterns.json"]],
+    "elsewhere the Engine's download, by the file's own URL",
+  );
+  await downloaded;
+
+  calls.length = 0;
+  host.services = {};
+  const link = { href: "", download: "", rel: "", click: () => calls.push(["click", link.download]), remove() {} };
+  scope.document = { createElement: () => link, body: { append() {} } };
+  try {
+    await saveFileToDevice(file);
+  } finally {
+    delete scope.document;
+  }
+  assert.deepEqual(calls, [["click", "otome-hearth-bibles-lanterns.json"]], "an Engine without the service downloads");
 });

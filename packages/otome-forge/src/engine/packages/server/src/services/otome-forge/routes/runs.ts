@@ -68,6 +68,7 @@ import type {
   RunView,
   Unit,
 } from "../../../../../client/src/features/otome-forge/shared/api-types.js";
+import { bibleFileKey } from "../../../../../client/src/features/otome-forge/shared/bible-file.js";
 import { LIS_MAX, LIS_MIN } from "../../../../../client/src/features/otome-forge/shared/cast.js";
 import {
   MC_NAME_MAX,
@@ -486,11 +487,15 @@ export const registerRunRoutes: RegisterRoutes = (router, deps) => {
       const liIds: string[] = [];
       for (const name of names) liIds.push(newLiId(name, liIds));
       // #2925: each filed love interest's bible as this story keeps it, with the pronouns picked for him, his ties to
-      // the others moved to their ids (by name), and his intimacy block only under NSFW Heat; and the picture he
-      // brings. All read before anything is written.
+      // the others moved to their ids (by their place in the file, or by name), and his intimacy block only under NSFW
+      // Heat; and the picture he brings. All read before anything is written.
       const filedBibles = setup.lis.map((li, index) => {
         if (li.source !== "bible") return null;
-        const others = liIds.flatMap((id, other) => (other === index ? [] : [{ id, name: names[other]! }]));
+        const others = liIds.flatMap((id, other) => {
+          if (other === index) return [];
+          const pick = setup.lis[other]!;
+          return [{ id, name: names[other]!, ...(pick.source === "bible" ? { key: bibleFileKey(pick.index) } : {}) }];
+        });
         const bible = checkBible(bibles!.lis[li.index]!.bible, {
           pronouns: li.pronouns,
           others,

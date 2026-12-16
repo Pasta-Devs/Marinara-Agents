@@ -22,8 +22,11 @@ import { normalizeAlternateForm, normalizeIntimacy, normalizeUnit, type BibleRep
 export interface BibleContext {
   /** The pronouns the player picked for him; the bible always carries these. */
   pronouns?: Pronouns;
-  /** The run's other love interests: web rows are kept only for these, keyed by id (a row keyed by name is moved). */
-  others?: ReadonlyArray<{ id: LiId; name: string }>;
+  /**
+   * The run's other love interests: web rows are kept only for these, keyed by id. A row keyed by name moves to that
+   * id, as does (#2925) one keyed by `key`, the place in a Bibles file of a love interest taken from it, before a name.
+   */
+  others?: ReadonlyArray<{ id: LiId; name: string; key?: string }>;
   /** False for a new bible in a story that may not have intimacy preferences (#1936): any the model wrote are dropped. */
   intimacy?: boolean;
 }
@@ -55,10 +58,11 @@ export function checkBible(
   let web = bible.web;
   if (others) {
     const byName = new Map(others.map((other) => [other.name.trim().toLowerCase(), other.id]));
+    const byKey = new Map(others.flatMap((other) => (other.key ? [[other.key, other.id] as const] : [])));
     const known = new Set(others.map((other) => other.id));
     web = {};
     for (const [key, row] of Object.entries(bible.web)) {
-      const id = known.has(key) ? key : byName.get(key.trim().toLowerCase());
+      const id = known.has(key) ? key : (byKey.get(key) ?? byName.get(key.trim().toLowerCase()));
       if (id && !web[id]) web[id] = row;
     }
   }
