@@ -31,7 +31,8 @@
 // #2503: the plan asks the player 1 to QUESTIONS_MAX questions about the protagonist (required), each for
 // the node that first needs the answer; one that names no node of the plan or asks nothing is dropped, never repaired,
 // and a plan that asks none still goes ahead. They are saved on
-// the chapter, and its scenes wait for the answers (S/story/beats.ts, S/routes/story.ts).
+// the chapter, and its scenes wait for the answers (S/story/beats.ts, S/routes/story.ts). #2932: the plan reads the
+// questions the earlier main chapters asked, with their answers, so it asks something new (S/prompts.ts).
 import type { CapabilityRuntimeHost } from "@marinara-engine/shared";
 import type {
   ArcJudgment,
@@ -714,6 +715,8 @@ export async function planNextChapter(
         judgment: !!judgment,
         riddle,
         thoughts: thoughts?.text ?? "",
+        // #2932: every main chapter before this one, which is not written yet.
+        earlier: mains,
         // It picks up from the last Character Story when that is the newest thing that happened (S/story/canon.ts).
         handOff: memory.handOff ?? "",
         // The scenes read the story context it caches only on the same connection (#2091).

@@ -15,11 +15,14 @@
 // #2503: the plan asks one or two questions about the protagonist, each on one of its nodes (a bad one is dropped and
 // never fails the plan); they are saved and shown, and POST .../answers takes one answer per question, once, while the
 // chapter is not finished. #2627: a cast of one plans its main chapters without a Foil, and its planner is asked for
-// none; a cast of two or more still needs one, in the words it always had.
+// none; a cast of two or more still needs one, in the words it always had. #2932: the plan asks nothing an earlier
+// question asked and words its questions so they give nothing of the chapter away; it reads the newest 12 answered
+// questions of the earlier main chapters, with their answers, in story order, and without any its prompt is unchanged.
 import assert from "node:assert/strict";
 import test from "node:test";
 import { forgeKnowledgeBoundary } from "@forge-kit/story-memory-integration.mjs";
 import type {
+  Chapter,
   ChapterNode,
   RunState,
 } from "../packages/otome-forge/src/engine/packages/client/src/features/otome-forge/shared/api-types.ts";
@@ -724,11 +727,12 @@ test("#2503: the plan may ask up to two questions about the protagonist, on its 
     .map((message) => message.content)
     .join("\n\n");
   assert.ok(instructions.includes(', "ask": [{"node": <node index>, "question": "..."}]}'), "the shape offers it");
-  assert.match(
-    instructions,
-    /- ask: 1 to 2 questions for the player about the protagonist, each with the index of the first node that needs the answer: something a node needs about the protagonist/,
+  assert.ok(
+    instructions.includes(
+      "\n- ask: 1 to 2 questions for the player about the protagonist, each with the index of the first node that needs the answer: something a node needs about the protagonist that nothing given shows (their past, what they like, how they would act) and that no earlier question asked, or the player's input a memory reveal or twist rests on. Word each so it gives away nothing that happens in the chapter. Write that node's guide so any answer works.\nRULES\n",
+    ),
+    "#2932: the maintainer's line, word for word",
   );
-  assert.match(instructions, /Write that node's guide so any answer works\./);
   assert.ok(!messages.at(-1)!.content.includes("- ask ("), "in the instructions every plan shares, never the task");
 
   const asked = (ask: unknown) => {
@@ -776,7 +780,7 @@ test("#2503: the plan's questions are saved and shown; POST .../answers takes on
     { node: 2, question: "What did Ines promise her brother?" },
     { node: 5, question: "How does Ines fight when cornered?" },
   ];
-  const t = await storyWorld({ runKey: "r-ask-aaaaaa", replies: [json(planReply({ ask }))] });
+  const t = await storyWorld({ runKey: "r-ask-aaaaaa", replies: [json(planReply({ ask })), json(planReply())] });
   const planned = await t.call("POST", "/runs/:run/chapters/next", { lead: KAI });
   assert.equal(planned.status, 200, JSON.stringify(planned.body));
   assert.deepEqual(planned.body.chapter.questions, ask, "the reader gets them, to ask them");
@@ -818,6 +822,63 @@ test("#2503: the plan's questions are saved and shown; POST .../answers takes on
   assert.equal(t.calls.length, calls, "with no model call");
   assert.equal((await answer({ answers: ["Again.", "Again."] })).status, 409, "answered once");
   assert.deepEqual((await stored()).questions, saved, "and kept as they were");
+
+  // #2932: chapter 2's plan reads them with their answers, so it asks something new; chapter 1's read none.
+  await completed("2026-11-27T10:00:00.000Z");
+  const second = await t.call("POST", "/runs/:run/chapters/next", { lead: KAI });
+  assert.equal(second.status, 200, JSON.stringify(second.body));
+  const tasks = t.calls
+    .filter((entry) => entry.messages.some((message) => message.content.includes("chapter planner")))
+    .map((entry) => entry.messages.at(-1)!.content);
+  assert.equal(tasks.length, 2);
+  assert.doesNotMatch(tasks[0]!, /EARLIER QUESTIONS/u);
+  assert.ok(
+    tasks[1]!.includes(
+      "\n\nEARLIER QUESTIONS\nQuestion: What did Ines promise her brother?\nAnswer: To keep the north lamp lit.\nQuestion: How does Ines fight when cornered?\nAnswer: Dirty.\n\n",
+    ),
+    tasks[1],
+  );
+});
+
+test("#2932: the plan reads the newest 12 answered questions of the earlier main chapters, and nothing without one", () => {
+  const units = CAST.map((li) => ({ ...normalizeUnit({}), id: li.id, name: li.name, pronouns: HE, bible: bible() }));
+  const world = normalizeWorld({ connections: { narration: "conn-text" } });
+  const prompt = (earlier?: Pick<Chapter, "questions">[]) =>
+    chapterPlanMessages({
+      world,
+      player: normalizePlayer({}),
+      units,
+      state: stateWith({}),
+      number: 9,
+      lead: KAI,
+      memory: "",
+      ...(earlier ? { earlier } : {}),
+    });
+  const before = prompt();
+  assert.doesNotMatch(before.at(-1)!.content, /EARLIER QUESTIONS/u);
+  const unanswered = { questions: [{ node: 2, question: "Where was Ines born?" }] };
+  assert.deepEqual(prompt([]), before, "no earlier chapter");
+  assert.deepEqual(prompt([{}, unanswered]), before, "or none answered: the prompt it got before, byte for byte");
+
+  // Seven chapters of two answered questions, after one from before questions and before one never answered.
+  const pair = (c: number, q: number) => ({ node: q, question: `Q${c}.${q}?`, answer: `A${c}.${q}.` });
+  const chapters = [1, 2, 3, 4, 5, 6, 7].map((c) => ({ questions: [pair(c, 0), pair(c, 1)] }));
+  const after = prompt([{}, ...chapters, unanswered]);
+  assert.deepEqual(after.slice(0, -1), before.slice(0, -1), "the instructions and the cached part are the same");
+  const block = [
+    "EARLIER QUESTIONS",
+    ...chapters
+      .slice(1)
+      .flatMap(({ questions }) => questions.map((e) => `Question: ${e.question}\nAnswer: ${e.answer}`)),
+  ].join("\n");
+  assert.ok(block.startsWith("EARLIER QUESTIONS\nQuestion: Q2.0?\nAnswer: A2.0.\nQuestion: Q2.1?"));
+  assert.ok(block.endsWith("Question: Q7.1?\nAnswer: A7.1."));
+  assert.ok(after.at(-1)!.content.includes(`\n\n${block}\n\n`), "the newest 12, in story order, with their answers");
+  assert.equal(after.at(-1)!.content.replace(`\n\n${block}`, ""), before.at(-1)!.content, "and nothing else is added");
+  assert.ok(
+    after.at(-1)!.content.indexOf("EARLIER QUESTIONS") < after.at(-1)!.content.indexOf("Plan main chapter 9 now"),
+    "before the task",
+  );
 });
 
 test("Your thoughts… (#2127): a plan without thoughts gets the prompt it got before", () => {

@@ -58,7 +58,8 @@
 //   arcPlanMessages: the arc planner, #1980 (S/story/arc.ts); with the player's survey of the arc before it
 //     when one came (SH/survey.ts: a rule and a block before the task; none adds nothing), and its `directions` for
 //     the arc's writers, which storyContext sends with every chapter call of that arc
-//   chapterPlanMessages: P5 chapter plan (S/story/chapters.ts)
+//   chapterPlanMessages: P5 chapter plan (S/story/chapters.ts); #2932: with the questions earlier main chapters asked
+//     and their answers (earlierQuestionsLines), so it asks something new
 //   thoughtsLines: Your thoughts… from Home (#2127), in P5 and in its main chapter's P6, P12 and P12c, with the task
 //   answersLines: #2503, the player's answers to P5's questions about the protagonist, in the P6, P12 or P12c of the
 //     node each was asked for, with the task
@@ -2923,6 +2924,10 @@ function thoughtsLines(player: Pick<Player, "name">, text: string | undefined, u
   ];
 }
 
+/** One answered question about the protagonist, as its scene (answersLines) and later plans (P5, #2932) read it. */
+const questionAnswer = (entry: { question: string; answer?: string }) =>
+  `Question: ${entry.question}\nAnswer: ${entry.answer}`;
+
 /**
  * #2503: what the player answered to the chapter plan's questions about the protagonist, in the scene (node `i`) each
  * was asked for (P6, P12, P12c), with the task, after the cached part; without an answer for it there are no lines,
@@ -2935,9 +2940,23 @@ function answersLines(player: Pick<Player, "name">, chapter: Pick<Chapter, "ques
     "",
     [
       `Details about ${player.name || "the protagonist"} you'll need for this scene:`,
-      ...answered.map((entry) => `Question: ${entry.question}\nAnswer: ${entry.answer}`),
+      ...answered.map(questionAnswer),
     ].join("\n"),
   ];
+}
+
+// ponytail: the newest 12 (six chapters of two questions); an older one may be asked again in a long story. Upgrade
+// path: raise the cap, or condense the older answers into a line on the protagonist, if repeats come back.
+const EARLIER_QUESTIONS_MAX = 12;
+
+/**
+ * #2932: the questions earlier main chapters asked about the protagonist, with the player's answers, newest last, so
+ * P5 asks something new; one never answered is left out. Without any there are no lines, and the prompt is as it was.
+ */
+function earlierQuestionsLines(chapters: readonly Pick<Chapter, "questions">[]): string[] {
+  const answered = chapters.flatMap((chapter) => chapter.questions ?? []).filter((entry) => entry.answer);
+  if (!answered.length) return [];
+  return ["", ["EARLIER QUESTIONS", ...answered.slice(-EARLIER_QUESTIONS_MAX).map(questionAnswer)].join("\n")];
 }
 
 // P5: chapter plan (structured, 0.8, planner contract)
@@ -2975,6 +2994,8 @@ export interface ChapterPlanInput {
   riddle?: boolean;
   /** Your thoughts… waiting on Home (#2127), or "": sent with the task, after the cached part. */
   thoughts?: string;
+  /** #2932: the earlier main chapters in story order, for their answered questions (earlierQuestionsLines). */
+  earlier?: readonly Pick<Chapter, "questions">[];
   /**
    * Whether the chapter's scenes are written on this plan's connection (S/generation.ts resolveConnectionId), so they
    * can read the story context it caches. Otherwise nothing is marked: nothing would read it (#2091).
@@ -3003,6 +3024,7 @@ export function chapterPlanMessages({
   judgment = false,
   riddle = false,
   thoughts = "",
+  earlier = [],
   sharesCache = true,
   handOff = "",
   friends,
@@ -3039,7 +3061,7 @@ export function chapterPlanMessages({
     "- ledger.relationship: one line per love interest present on what moved between them and the protagonist. ledger.conflict: conflict seeds: plant a new one (type from: " +
       ANGST_TYPES.join(", ") +
       "), or escalate, complicate or resolve an open one by its id. ledger.offscreen: one line for every love interest NOT in this chapter: what they were doing meanwhile.",
-    `- ask: 1 to ${QUESTIONS_MAX} questions for the player about the protagonist, each with the index of the first node that needs the answer: something a node needs about the protagonist that nothing given shows (their past, what they like, how they would act), or the player's input a memory reveal or twist rests on. Write that node's guide so any answer works.`,
+    `- ask: 1 to ${QUESTIONS_MAX} questions for the player about the protagonist, each with the index of the first node that needs the answer: something a node needs about the protagonist that nothing given shows (their past, what they like, how they would act) and that no earlier question asked, or the player's input a memory reveal or twist rests on. Word each so it gives away nothing that happens in the chapter. Write that node's guide so any answer works.`,
     "RULES",
     `- ${NODES_MIN} to ${NODES_MAX} nodes; 1 or 2 moment nodes; at most one climax node, a confrontation or a closer, as the second-to-last or last node; at most 2 nodes with cg.`,
     "- A climax only when the chapter builds to one; a chapter may go without, and end on an ordinary scene or a moment.",
@@ -3154,6 +3176,7 @@ export function chapterPlanMessages({
     ledgerBlock(state, units, [lead]) || "(none yet)",
     "",
     recalls.trim(),
+    ...earlierQuestionsLines(earlier),
     ...thoughtsLines(player, thoughts, "plan"),
     "",
     ...(number > 1 && handOff ? [storyHandOff(handOff, "plan")] : []),

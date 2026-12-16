@@ -267,6 +267,8 @@ test("chapter and scene prompts keep emotional payoffs occasional and permit cha
 // 2026-12-12 (#2726): the affection line says it never caps a scene, so every digest in both sets moved.
 // 2026-12-12 (#2735): story prompts open with the writer's role and the content contract's school-role sentence allows
 // a university student, so every digest in both sets moved.
+// 2026-12-16 (#2932): the chapter plan's `ask` asks nothing an earlier question asked and words its questions so they
+// give nothing of the chapter away, so both chapterPlan digests moved.
 const EXPECTED_ANGST: Record<string, string> = {
   bannerDates: "0e9d8e17b7e58c0a",
   bannerHis: "d739298b168a27c3",
@@ -274,7 +276,7 @@ const EXPECTED_ANGST: Record<string, string> = {
   bannerMine: "3dfe02868447f4d8",
   beat: "dca418e89e3a056e",
   beatWithCg: "1e22144d8cbd13b4",
-  chapterPlan: "9ecfb4bebc122725",
+  chapterPlan: "b2e0457103970745",
   closer: "132be2e6ad8c9c54",
   // #2425: P12's composure line gives each stance its situation, and its disclosure field loses its example.
   confrontation: "72a4210e6ce3b3fd",
@@ -329,6 +331,8 @@ const EXPECTED_ANGST: Record<string, string> = {
 // 2026-12-12 (#2726): the affection line says it never caps a scene, so every digest in both sets moved.
 // 2026-12-12 (#2735): story prompts open with the writer's role and the content contract's school-role sentence allows
 // a university student, so every digest in both sets moved.
+// 2026-12-16 (#2932): the chapter plan's `ask` asks nothing an earlier question asked and words its questions so they
+// give nothing of the chapter away, so both chapterPlan digests moved.
 const EXPECTED_GENTLE: Record<string, string> = {
   bannerDates: "8493ddb769c67844",
   bannerHis: "54f79044696f2f04",
@@ -336,7 +340,7 @@ const EXPECTED_GENTLE: Record<string, string> = {
   bannerMine: "a66aea564474e714",
   beat: "2063aca97d6eb8af",
   beatWithCg: "24b7ce65b25fd5f3",
-  chapterPlan: "479cec0fdbe65270",
+  chapterPlan: "6b5a8849a223124e",
   closer: "b49dffcf7ab109c5",
   // #2425: P12's composure line gives each stance its situation, and its disclosure field loses its example.
   confrontation: "fb31d804f45897ae",
