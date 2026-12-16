@@ -133,6 +133,7 @@ import {
   OWN_ANSWER_LABEL,
   POOL_HEADING,
   canonicalSegments,
+  readBeat,
   readChapter,
   readStorySources,
   recallText,
@@ -608,6 +609,76 @@ test("Ease off cuts the canon with its marker, makes no model call, and drops th
   const veiled = await t.call("POST", "/runs/:run/veil", { limits: ["violence-others", "non-consent"] });
   assert.equal(veiled.body.world.content.limits["violence-others"], "veil");
   assert.equal(veiled.body.world.content.limits["non-consent"], "line", "a Line is never raised to a Veil");
+});
+
+test("#2924: Edit lines saves a scene's words and speakers with no call; the next scene is written from them", async () => {
+  const t = await plannedWorld("r-edit-aaaaaa", (i) => (i === 0 ? twoChoices() : beatReply()));
+  const edit = (body: object, at = node(0)) => t.call("POST", `${beatPath}/lines`, body, at);
+  const say = (at: number, speaker: string, text: string, thought = false) => ({ at, speaker, text, thought });
+  assert.equal((await t.call("POST", beatPath, {}, node(0))).status, 200);
+  await t.settle();
+  assert.ok(await readBeat(t.store, t.runId, "main-1", 1), "the lookahead wrote beat 1");
+  assert.equal((await edit({ rewrites: 0, lines: [say(0, "", "Boo.")] }, node(1))).status, 409, "never one unseen");
+  const chosen = await t.call("POST", `${beatPath}/choose`, { choice: "choice-2", option: "option-2" }, node(0));
+  assert.equal(chosen.status, 200);
+  const before = (await readBeat(t.store, t.runId, "main-1", 0))!;
+  const branch = { choice: "choice-2", option: "option-2" };
+  for (const [body, status] of [
+    [{ rewrites: 0, lines: [say(1, "Ghost", "Boo.")] }, 400],
+    [{ rewrites: 0, lines: [say(1, "Kai", "   ")] }, 400],
+    [{ rewrites: 0, lines: [say(9, "", "Boo.")] }, 400],
+    [{ rewrites: 0, lines: [{ ...say(0, "", "Boo."), choice: "choice-2", option: "option-9" }] }, 400],
+    [{ rewrites: 0, lines: [{ ...say(0, "", "Boo."), choice: "choice-2" }] }, 400],
+    [{ rewrites: 1, lines: [say(1, "Kai", "Boo.")] }, 409],
+  ] as const) {
+    assert.equal((await edit(body)).status, status, JSON.stringify(body));
+  }
+  assert.deepEqual(await readBeat(t.store, t.runId, "main-1", 0), before, "a refused edit saves nothing");
+
+  const calls = t.calls.length;
+  const saved = await edit({
+    rewrites: 0,
+    lines: [
+      say(0, "", "The lamp hisses."),
+      say(1, " Sol ", "You came back. Good."),
+      say(2, "Ines", "Someone had to.", true),
+      { ...branch, ...say(0, "", "He turns away.") },
+    ],
+  });
+  assert.equal(saved.status, 200, JSON.stringify(saved.body));
+  assert.equal(t.calls.length, calls, "no model call");
+  const stored = (await readBeat(t.store, t.runId, "main-1", 0))!;
+  const { gender: _kaiVoice, ...kai } = before.segments[1]!;
+  const { expression: _face, gender: _voice, ...getOut } = before.choices[0]!.options[1]!.segments[0]!;
+  assert.deepEqual(stored.segments, [
+    before.segments[0],
+    { ...kai, speaker: "Sol", text: "You came back. Good.", edited: 1 },
+    { ...before.segments[2], thought: true, edited: 1 },
+  ]);
+  assert.equal(before.choices[0]!.id, "choice-2");
+  assert.deepEqual(stored.choices[0]!.options[1]!.segments, [
+    { ...getOut, speaker: "", text: "He turns away.", edited: 1 },
+  ]);
+  assert.deepEqual(stored.choices.slice(1), before.choices.slice(1), "every other line stays as written");
+  assert.deepEqual(saved.body.beat.segments, stored.segments, "the reader gets the lines as saved");
+  assert.equal(
+    await readBeat(t.store, t.runId, "main-1", 1),
+    null,
+    "the scene written ahead from the old lines is gone",
+  );
+
+  assert.equal((await t.call("POST", beatPath, {}, node(1))).status, 200);
+  assert.equal(labels(t, "beat/main-1/1"), 2, "written again, once");
+  const next = t.calls
+    .findLast((call) => call.messages.at(-1)!.content.includes("Narrate node 2 of"))!
+    .messages.at(-1)!.content;
+  for (const line of ["Sol: You came back. Good.", "Ines (thought): Someone had to.", "He turns away."]) {
+    assert.ok(next.includes(line), `the next scene reads "${line}"`);
+  }
+  assert.ok(!next.includes("How inefficient") && !next.includes("Get out."), "and never the old lines");
+  const again = await edit({ rewrites: 0, lines: [say(1, "Sol", "You came back. Good. Again.")] });
+  assert.equal(again.body.beat.segments[1].edited, 2, "each save counts, so the line's voice is made again");
+  await t.settle();
 });
 
 test("a refusal is a 422 that writes nothing; a LI's thought before stage 2 is dropped, with no repair turn", async () => {
