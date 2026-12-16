@@ -28,6 +28,8 @@ import {
   Smile,
   Keyboard,
   MessageCircle,
+  Captions,
+  CaptionsOff,
   X,
 } from "lucide-react";
 import { toast } from "sonner";
@@ -55,9 +57,11 @@ import {
 } from "../../lib/call-mic-segmenter";
 import { createCallSpeechQueue } from "../../lib/call-speech-queue";
 import {
+  createCallCaptions,
   createCallReplyFeed,
   createCallReplyPlayer,
   readCallReplyEvents,
+  type CallCaption,
   type CallReplyFeed,
   type CallSpeechStep,
 } from "../../lib/call-reply-stream";
@@ -274,6 +278,27 @@ function wait(ms: number) {
 function readCallMusicPlayerState() {
   const state = useUIStore.getState();
   return { musicPlayerEnabled: state.musicPlayerEnabled, musicPlayerSource: state.musicPlayerSource };
+}
+
+// Your captions (#2941) are on until turned off on the call screen. This browser keeps the choice, as it keeps the
+// character volume.
+const MY_CAPTIONS_KEY = "marinara:conversation-calls:my-captions";
+
+function readMyCaptionsOn() {
+  try {
+    return globalThis.localStorage?.getItem(MY_CAPTIONS_KEY) !== "off";
+  } catch {
+    // Blocked storage: captions stay on.
+    return true;
+  }
+}
+
+function saveMyCaptionsOn(on: boolean) {
+  try {
+    globalThis.localStorage?.setItem(MY_CAPTIONS_KEY, on ? "on" : "off");
+  } catch {
+    // Blocked storage: the choice lasts while the call screen is open.
+  }
 }
 
 function detectCallVideoCueKind(value: string | null | undefined): CallVideoReactionKind | null {
@@ -1213,6 +1238,9 @@ export function ConversationCallSurface({
   const userSpeakingRef = useRef(false);
   const callInteractionQueueRef = useRef<Promise<void>>(Promise.resolve());
   const [callSpeechQueue] = useState(() => createCallSpeechQueue());
+  const [myCaption, setMyCaption] = useState<CallCaption | null>(null);
+  const [myCaptions] = useState(() => createCallCaptions(setMyCaption));
+  const [myCaptionsOn, setMyCaptionsOn] = useState(readMyCaptionsOn);
   const callSpeechDropNoticeAtRef = useRef(0);
   const speechRecognitionRef = useRef<BrowserSpeechRecognition | null>(null);
   const textareaRef = useRef<HTMLTextAreaElement | null>(null);
@@ -1277,6 +1305,8 @@ export function ConversationCallSurface({
   const nativeInputMode = audioInputMode === "auto";
   const localWhisperInputMode = audioInputMode === "local_whisper";
   const browserSpeechInputMode = audioInputMode === "transcribe";
+  // Only these modes write down what you say; provider-native audio and system dictation leave nothing to caption.
+  const myCaptionsAvailable = localWhisperInputMode || browserSpeechInputMode;
   const videoControlsEnabled = ttsConfig?.callVideoInputEnabled === true && nativeInputMode;
   const characterVideoEnabled = ttsConfig?.callCharacterVideoEnabled === true;
   const automaticVideoClipGenerationEnabled = ttsConfig?.callAutomaticVideoClipsEnabled === true;
@@ -1556,6 +1586,7 @@ export function ConversationCallSurface({
     setDepartedParticipantIds(new Set());
     setOptimisticCallMessages([]);
     setCharacterVideoPlayback({});
+    setMyCaption(null);
   }, [session.id]);
 
   useEffect(() => {
@@ -2118,10 +2149,16 @@ export function ConversationCallSurface({
   /**
    * Sends to a reply route (messages, idle or media) and plays the reply while the model writes it. The route streams
    * when asked; a JSON answer (a provider-native media reply) plays the same way once it arrives. `answered` runs
-   * when the server starts answering, after any transcription.
+   * when the server starts answering, after any transcription. Your line, sent before the reply is written, becomes
+   * `captionTurn`'s caption when it is speech, and clears it when it was typed.
    */
   const streamCallReply = useCallback(
-    (route: "messages" | "idle" | "media", body: Record<string, unknown> | FormData, answered?: () => void) =>
+    (
+      route: "messages" | "idle" | "media",
+      body: Record<string, unknown> | FormData,
+      answered?: () => void,
+      captionTurn?: number,
+    ) =>
       playCallReply(async (feed, signal) => {
         const response = await api.raw(`/conversation-calls/${session.id}/${route}`, {
           method: "POST",
@@ -2141,8 +2178,13 @@ export function ConversationCallSurface({
           for await (const event of readCallReplyEvents<ConversationCallMessageResponse>(response)) {
             if (event.type === "error") throw new Error(event.message);
             if (event.type === "done") result = event.response;
-            else if (event.type === "user") saveCallReplyMessages([event.message as ConversationCallMessage]);
-            else feed.event(event);
+            else if (event.type === "user") {
+              const message = event.message as ConversationCallMessage;
+              saveCallReplyMessages([message]);
+              if (captionTurn !== undefined) {
+                myCaptions.show(captionTurn, message.kind === "speech" ? message.content : null);
+              }
+            } else feed.event(event);
           }
         }
         if (!result) throw new Error("The call reply broke off. Try again.");
@@ -2154,7 +2196,7 @@ export function ConversationCallSurface({
         queryClient.invalidateQueries({ queryKey: conversationCallKeys.status(result.session.chatId) });
         feed.finish(result.turns);
       }),
-    [playCallReply, queryClient, saveCallReplyMessages, session.id],
+    [myCaptions, playCallReply, queryClient, saveCallReplyMessages, session.id],
   );
 
   useEffect(() => {
@@ -2214,7 +2256,7 @@ export function ConversationCallSurface({
   }, []);
 
   const submitText = useCallback(
-    async (content: string, inputMode: "typed" | "speech" = "typed") => {
+    async (content: string, inputMode: "typed" | "speech" = "typed", captionTurn = myCaptions.begin()) => {
       const text = content.trim();
       if (!text) return;
       markUserActivity();
@@ -2254,6 +2296,7 @@ export function ConversationCallSurface({
               () => {
                 saved = true;
               },
+              captionTurn,
             );
             if (optimisticMessageId) {
               setOptimisticCallMessages((current) => current.filter((message) => message.id !== optimisticMessageId));
@@ -2272,7 +2315,7 @@ export function ConversationCallSurface({
         inputMode === "speech" ? "Call speech transcription failed." : "Call message failed.",
       );
     },
-    [chatId, enqueueCallInteraction, markUserActivity, resizeDraftTextarea, session.id, streamCallReply],
+    [chatId, enqueueCallInteraction, markUserActivity, myCaptions, resizeDraftTextarea, session.id, streamCallReply],
   );
 
   const handleDraftChange = useCallback(
@@ -2442,18 +2485,24 @@ export function ConversationCallSurface({
     }
     markUserActivity();
     const recognition = new Recognition();
+    const captionTurn = myCaptions.begin();
     let finalTranscript = "";
     recognition.continuous = false;
     recognition.interimResults = true;
     recognition.lang = navigator.language || "en-US";
     recognition.onresult = (event) => {
+      let interim = "";
       for (let index = event.resultIndex; index < event.results.length; index += 1) {
         const result = event.results[index] ?? event.results.item(index);
         const transcript = readBrowserSpeechRecognitionTranscript(result);
-        if (result?.isFinal && transcript.trim()) {
-          finalTranscript = `${finalTranscript} ${transcript}`.trim();
+        if (result?.isFinal) {
+          if (transcript.trim()) finalTranscript = `${finalTranscript} ${transcript}`.trim();
+        } else {
+          interim += transcript;
         }
       }
+      // The words so far, while you are still speaking.
+      myCaptions.show(captionTurn, `${finalTranscript} ${interim}`, true);
     };
     recognition.onerror = (event) => {
       const error = event.error ?? "unknown";
@@ -2466,8 +2515,11 @@ export function ConversationCallSurface({
     recognition.onend = () => {
       speechRecognitionRef.current = null;
       setRecording(false);
-      if (finalTranscript.trim()) {
-        void submitText(finalTranscript.trim(), "speech");
+      const text = finalTranscript.trim();
+      // The caption becomes the line the model is sent, at once, or goes when nothing is sent.
+      myCaptions.show(captionTurn, text || null);
+      if (text) {
+        void submitText(text, "speech", captionTurn);
       } else {
         toast.warning("No speech transcript was returned. You can type in the call chat instead.");
       }
@@ -2481,10 +2533,10 @@ export function ConversationCallSurface({
       setRecording(false);
       toast.error(error instanceof Error ? error.message : "Could not start browser speech recognition.");
     }
-  }, [callAudioEnabled, markUserActivity, recording, submitText]);
+  }, [callAudioEnabled, markUserActivity, myCaptions, recording, submitText]);
 
   const submitRecordedCallMedia = useCallback(
-    async (blob: Blob, includeVideo: boolean, transcribed: () => void) => {
+    async (blob: Blob, includeVideo: boolean, transcribed: () => void, captionTurn: number) => {
       const shouldUseLocalWhisper = !includeVideo && (localWhisperInputMode || recordingWillUseLocalWhisperFallback);
       const file =
         shouldUseLocalWhisper || (!includeVideo && nativeInputMode)
@@ -2501,8 +2553,9 @@ export function ConversationCallSurface({
       formData.set("musicPlayerEnabled", musicState.musicPlayerEnabled ? "true" : "false");
       formData.set("musicPlayerSource", musicState.musicPlayerSource);
       if (shouldUseLocalWhisper) formData.set("transcriptionMode", "local_whisper");
-      // The place this clip held is freed once the server has transcribed it and starts answering.
-      await streamCallReply("media", formData, transcribed);
+      // The place this clip held is freed once the server has transcribed it and starts answering. The transcript
+      // comes first, before the reply is written, and becomes the clip's caption.
+      await streamCallReply("media", formData, transcribed, captionTurn);
     },
     [localWhisperInputMode, nativeInputMode, recordingWillUseLocalWhisperFallback, streamCallReply],
   );
@@ -2520,12 +2573,13 @@ export function ConversationCallSurface({
         return;
       }
 
+      const captionTurn = myCaptions.begin();
       void enqueueCallInteraction(
-        () => submitRecordedCallMedia(blob, includeVideo, release),
+        () => submitRecordedCallMedia(blob, includeVideo, release, captionTurn),
         "Call speech transcription failed.",
       ).finally(release);
     },
-    [callSpeechQueue, enqueueCallInteraction, submitRecordedCallMedia],
+    [callSpeechQueue, enqueueCallInteraction, myCaptions, submitRecordedCallMedia],
   );
 
   const startRecording = useCallback(async () => {
@@ -3028,6 +3082,39 @@ export function ConversationCallSurface({
             </div>
           )}
 
+          {/* Your caption sits above the call controls (and the joining notice), never over them, and shows its last
+              three lines. The live region stays mounted so the first line is read out too; it waits while the words
+              are partial. Calls draws with the Engine's stylesheet, so sizes it may lack are inline styles. */}
+          {myCaptionsAvailable && myCaptionsOn ? (
+            <div
+              role="status"
+              aria-busy={myCaption?.partial === true}
+              className="pointer-events-none absolute inset-x-0 z-10 flex justify-center px-3"
+              style={{ bottom: pendingParticipants.length > 0 ? "8rem" : "6rem" }}
+            >
+              {myCaption ? (
+                <div className="max-w-2xl rounded-xl border border-[var(--marinara-chat-chrome-panel-border)] bg-[var(--marinara-chat-chrome-panel-bg)] px-3 py-1.5 text-sm shadow-xl shadow-black/20">
+                  <div
+                    className="flex flex-col justify-end overflow-hidden"
+                    style={{ maxHeight: "4.5rem", lineHeight: "1.5rem" }}
+                  >
+                    <p
+                      className={cn(
+                        "whitespace-pre-wrap break-words",
+                        myCaption.partial
+                          ? "text-[var(--marinara-chat-chrome-panel-muted)]"
+                          : "text-[var(--marinara-chat-chrome-panel-title)]",
+                      )}
+                    >
+                      <span className="font-semibold">{participants[0]?.name}: </span>
+                      {myCaption.text}
+                    </p>
+                  </div>
+                </div>
+              ) : null}
+            </div>
+          ) : null}
+
           {mutedReminderVisible && !recording ? (
             <div
               className="absolute inset-x-3 bottom-24 z-30 mx-auto rounded-xl border border-[var(--marinara-chat-chrome-panel-border)] bg-[var(--marinara-chat-chrome-panel-bg)] px-3 py-2.5 pr-8 text-left text-xs leading-relaxed text-[var(--marinara-chat-chrome-panel-title)] shadow-xl shadow-black/25 sm:hidden"
@@ -3139,7 +3226,7 @@ export function ConversationCallSurface({
                 style={
                   mobileCallLayout
                     ? {
-                        gridTemplateColumns: "repeat(7, minmax(0, 1fr))",
+                        gridTemplateColumns: `repeat(${myCaptionsAvailable ? 8 : 7}, minmax(0, 1fr))`,
                         width: "calc(100vw - 1.5rem)",
                       }
                     : undefined
@@ -3197,6 +3284,24 @@ export function ConversationCallSurface({
                     )}
                   </button>
                 </div>
+                {myCaptionsAvailable ? (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      saveMyCaptionsOn(!myCaptionsOn);
+                      setMyCaptionsOn(!myCaptionsOn);
+                    }}
+                    aria-pressed={myCaptionsOn}
+                    className={callControlButtonClass}
+                    title="Show your captions"
+                  >
+                    {myCaptionsOn ? (
+                      <Captions className={callControlIconClass} />
+                    ) : (
+                      <CaptionsOff className={callControlIconClass} />
+                    )}
+                  </button>
+                ) : null}
                 <button
                   type="button"
                   onClick={toggleCamera}
