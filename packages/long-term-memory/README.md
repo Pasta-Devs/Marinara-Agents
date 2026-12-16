@@ -32,9 +32,9 @@ appear only in the "Hidden messages" window for the chat or branch you are viewi
 they are listed and imported like any other message.
 
 To take a chat piece, chat summary or character off a Sources list without importing it, press its "Hide from list"
-button, or tick several rows and press Hide selected. Hidden rows leave All, "Ready to import" and "Already imported",
-their counts, Import all new and background import. They wait on the Hidden tab, where you can still import them or press
-"Show in list" to put them back. Lorebook entries cannot be hidden.
+button in its More actions menu, or tick several rows and press Hide selected. Hidden rows leave "Ready to import" and
+"Already imported", their counts and background import. They wait in the "Hidden" group at the foot of the list, where
+you can press "Show in list" to put them back, or import one from its More actions menu. Lorebook entries cannot be hidden.
 
 ## Setup and Tour
 

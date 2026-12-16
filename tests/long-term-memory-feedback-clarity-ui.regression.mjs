@@ -126,9 +126,23 @@ assert.match(
   "a picked one-chat group offers its hand-hidden messages",
 );
 assert.match(workspace, /allBranchesPicked = branchChats\.length > 1 && branchPick === ""/u);
-assert.equal((workspaceScreen.match(/<Tabs<SourceStatusFilter>/gu) ?? []).length, 1, "one status tab set");
+assert.doesNotMatch(
+  workspaceScreen,
+  /data-ltm-source-status-filter|import-all-new|data-ltm-source-view-hidden/u,
+  "no status tabs or import-all-new",
+);
+assert.equal(
+  (workspaceScreen.match(/data-ltm-source-group="/gu) ?? []).length,
+  3,
+  "Ready, Already imported and Hidden groups",
+);
+assert.equal((workspaceScreen.match(/data-ltm-source-filter-toggle/gu) ?? []).length, 1, "one filter button");
 assert.equal((workspaceScreen.match(/data-ltm-source-action="load-more"/gu) ?? []).length, 1, "one Load more");
-assert.equal((workspace.match(/<SourceLoadMore\b/gu) ?? []).length, 2, "Load more sits under each list");
+assert.equal(
+  (workspace.match(/<SourceLoadMore\b/gu) ?? []).length,
+  3,
+  "Load more sits under each list and the Hidden group",
+);
 assert.doesNotMatch(workspace, /data-ltm-source-action="cancel-import"|data-ltm-lorebook-action="cancel-import"/u);
 // soup/sources-result: the outcome leads, Open Review is the primary action and the diagnostics collapse.
 assert.match(workspace, /data-ltm-import-result-outcome/u);
@@ -213,7 +227,7 @@ assert.equal(
   "Memory settings reset to defaults, but the reindex failed: {{error}}",
 );
 assert.equal(locale["ui.longTermMemory.sourcesworkspace.syncSelected_8c57bdb"], undefined);
-assert.equal(locale["ui.longTermMemory.sourcesworkspace.refreshSelectedSources"], "Refresh selected sources");
+assert.equal(locale["ui.longTermMemory.sourcesworkspace.importAllNew"], undefined);
 assert.equal(locale["ui.longTermMemory.activityview.totalTokens"], "Total: {{count}} tokens");
 // #1210: the switch gates recall explanations only (extraction/apply logging is separate), lives on the Activity
 // page, saves on its own, and says it applies from the next reply.
@@ -275,7 +289,6 @@ for (const key of [
   "memoryvault.availabilityScopeHelp",
   "memoryvault.bulkAvailabilityHelp",
   "memoryvault.bulkImplicitAllPlaces",
-  "sourcesworkspace.searchEveryAvailableCharacterLorebookAndChat",
 ])
   assert.doesNotMatch(locale[`ui.longTermMemory.${key}`], /branch/iu, key);
 assert.doesNotMatch(locale["ui.longTermMemory.memoryvault.bulkAvailabilityHelp"], /All chats or All branches/u);
@@ -989,7 +1002,7 @@ assert.match(
   /const reextractReasonId = importRunning \? importLockId : !availabilityReady \? availabilityWaitId : undefined;/u,
 );
 assert.match(workspace, /id=\{availabilityWaitId\}/u);
-assert.equal(workspace.match(/\{\.\.\.reextractActionProps\}/gu)?.length, 3);
+assert.equal(workspace.match(/\{\.\.\.reextractActionProps\}/gu)?.length, 4);
 assert.doesNotMatch(workspace, /(?<!aria-)disabled=\{reextractDisabled\}/u);
 assert.equal(workspace.match(/disabled=\{reextractLocked\}/gu)?.length, 2);
 assert.equal(workspace.match(/lockReasonId=\{reextractReasonId\}/gu)?.length, 2);
@@ -1484,7 +1497,7 @@ assert.equal(workspace.match(/(?<!aria-)disabled=\{activeSourceTask !== null\}/g
 assert.match(workspace, /\{\.\.\.lockedActionProps\(importRunning, importLockId\)\}[\s\S]{0,60}retry-re-extract/u);
 assert.match(workspace, /lockReasonId=\{importLockId\}/u);
 // Each locked Re-extract and Retry handler guards itself: Enter still fires onClick on an aria-disabled button.
-assert.equal(workspace.match(/if \(reextractLocked\) return;/gu)?.length, 2);
+assert.equal(workspace.match(/if \(reextractLocked\) return;/gu)?.length, 3);
 assert.match(workspace, /if \(!reextractLocked\) void reextract\(item\.note\.id\)/u);
 assert.match(workspace, /if \(!importRunning\)\s+void reextract\(\s*retryableReextract/u);
 assert.match(workspace, /describedBy=\{importLockId\}/u);

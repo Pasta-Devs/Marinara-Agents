@@ -103,17 +103,13 @@ import { SourceScopeCombobox } from "../SourceScopeCombobox";
 import { EntrySelect } from "./EntrySelect";
 import { DestinationScopePanel } from "./DestinationScopePanel";
 import { ImportedSourceInspector } from "./ImportedSourceInspector";
-import {
-  SourceCancelButton,
-  SourceLoadMore,
-  SourceNavigatorBar,
-  sourceStatusIdPrefix,
-  type SourceStatusFilter,
-} from "./SourceNavigatorBar";
+import { SourceCancelButton, SourceLoadMore, SourceNavigatorBar } from "./SourceNavigatorBar";
 import { Select } from "../../../components/ui/Select";
 import { Tabs } from "../../../components/ui/Tabs";
 
 type PreviewRow = LtmInteropPreviewResponse["samples"][number];
+type SourceGroupsOpen = { ready: boolean; imported: boolean; hidden: boolean };
+type SourceRowGroup = "ready" | "imported" | "hidden";
 type LorebookCandidate = LtmInteropPreviewSample;
 
 type ImportContract = {
@@ -319,7 +315,6 @@ export default function SourcesWorkspace({
   const confirmAction = props.confirmAction;
   const localization = props.localization;
   const sourceScopeLabelId = useId();
-  const sourceScopeHintId = useId();
   const importResultLabelId = useId();
   const importDetailLabelId = useId();
   const importReasonId = useId();
@@ -327,7 +322,6 @@ export default function SourcesWorkspace({
   const availabilityWaitId = useId();
   const reimportDescriptionId = `${importReasonId}-reimport`;
   const client = useQueryClient();
-  const selectAllRef = useRef<HTMLInputElement>(null);
   const sourceSearchRef = useRef<HTMLInputElement>(null);
   const lorebookBarRef = useRef<HTMLDivElement>(null);
   const importResultRef = useRef<HTMLElement>(null);
@@ -352,24 +346,17 @@ export default function SourcesWorkspace({
   const [sourceQuery, setSourceQuery] = useState("");
   // The previews search by the settled text, so typing sends one request per pause instead of one per keystroke.
   const [committedSourceQuery, setCommittedSourceQuery] = useState("");
-  const [sourceStatusFilter, setSourceStatusFilter] = useState<SourceStatusFilter>("all");
   const [selectionMode, setSelectionMode] = useState(false);
   const [visibilityBusy, setVisibilityBusy] = useState(false);
-  const [sourceGroupsOpen, setSourceGroupsOpen] = useState<Record<Source, { ready: boolean; imported: boolean }>>({
-    chats: { ready: true, imported: false },
-    messages: { ready: true, imported: false },
-    characters: { ready: true, imported: false },
-    lorebooks: { ready: true, imported: false },
+  const [sourceGroupsOpen, setSourceGroupsOpen] = useState<Record<Source, SourceGroupsOpen>>({
+    chats: { ready: true, imported: false, hidden: false },
+    messages: { ready: true, imported: false, hidden: false },
+    characters: { ready: true, imported: false, hidden: false },
+    lorebooks: { ready: true, imported: false, hidden: false },
   });
-  const sourceGroupsBeforeSearch = useRef<Record<Source, { ready: boolean; imported: boolean }> | null>(null);
+  const sourceGroupsBeforeSearch = useRef<Record<Source, SourceGroupsOpen> | null>(null);
   const sourceSearchContext = useRef<Source | null>(null);
   const sourceQueryByType = useRef<Record<Source, string>>({ chats: "", messages: "", characters: "", lorebooks: "" });
-  const sourceStatusByType = useRef<Record<Source, SourceStatusFilter>>({
-    chats: "all",
-    messages: "all",
-    characters: "all",
-    lorebooks: "all",
-  });
   const focusedSourceByType = useRef<Record<Source, string | null>>({
     chats: null,
     messages: null,
@@ -400,6 +387,7 @@ export default function SourcesWorkspace({
     operation?: SourceOperation;
   } | null>(null);
   const [openSourceActionId, setOpenSourceActionId] = useState<string | null>(null);
+  const [openRowMenuId, setOpenRowMenuId] = useState<string | null>(null);
   const sourceOperationTriggerRef = useRef<HTMLElement | null>(null);
   // The trigger is the pressed button, not the focused element: a click that does not focus its button
   // (Safari) leaves focus wherever it was, such as the search field.
@@ -412,11 +400,12 @@ export default function SourcesWorkspace({
   };
   // The operation panel hides the workbench, including an inline Manage button, so Close returns
   // to the pane that held the trigger and focuses it once it shows again. A trigger from the
-  // closed phone menu is gone; that row's Manage or More actions button stands in, and after a
+  // closed phone menu or a row's More actions menu is gone; that row's Manage or More actions button stands in, and after a
   // move, archive or delete removed the row, the selected source tab.
   const closeSourceOperation = () => {
     const trigger = sourceOperationTriggerRef.current;
     const noteId = sourceOperation?.id;
+    const rowMoreId = trigger?.getAttribute("data-ltm-source-row-more");
     sourceOperationTriggerRef.current = null;
     setSourceOperation(null);
     requestAnimationFrame(() => {
@@ -424,6 +413,11 @@ export default function SourcesWorkspace({
         Boolean(element?.isConnected && element.getClientRects().length);
       [
         trigger,
+        ...(rowMoreId
+          ? document.querySelectorAll<HTMLElement>(
+              `[data-ltm-surface="sources"] [data-ltm-source-row-more="${CSS.escape(rowMoreId)}"]`,
+            )
+          : []),
         ...(noteId
           ? document.querySelectorAll<HTMLElement>(
               `[data-ltm-surface="sources"] [data-ltm-source-action="manage"][data-ltm-source-note-id="${CSS.escape(noteId)}"], [data-ltm-surface="sources"] [data-ltm-source-more="${CSS.escape(noteId)}"]`,
@@ -694,8 +688,6 @@ export default function SourcesWorkspace({
         (branchChats.length === 1 ? branchChats[0]!.id : undefined) ??
         (sourceTarget?.id.startsWith("chat:") ? sourceTarget.id.slice("chat:".length) : undefined))
       : undefined;
-  // The Hidden tab lists the rows "Hide from list" took off the other tabs; lorebooks cannot be hidden.
-  const hiddenTab = sourceStatusFilter === "hidden" && source !== "lorebooks";
   const previewFilters = {
     ...(previewScope ? { sourceScope: previewScope } : {}),
     ...(modeFilter !== "all" ? { mode: modeFilter } : {}),
@@ -710,7 +702,6 @@ export default function SourcesWorkspace({
     previewScope,
     modeFilter,
     branchChatId,
-    hiddenTab,
     committedSourceQuery,
   ];
   const lorebookPreviewQueryKey = [
@@ -722,6 +713,31 @@ export default function SourcesWorkspace({
   ];
   const previewEnabled = sourceContextMatchesProps && sourceTargetResolved && source !== "lorebooks";
   const lorebookPreviewEnabled = sourceContextMatchesProps && sourceTargetResolved && source === "lorebooks";
+  const fetchPreviewPage = (hidden: boolean, pageParam: string | undefined, signal: AbortSignal) =>
+    request<
+      LtmInteropPreviewResponse,
+      {
+        source: Source;
+        limit: number;
+        sourceScope?: LtmScope;
+        mode?: LtmMode;
+        branchChatId?: string;
+        query?: string;
+        cursor?: string;
+        hidden?: boolean;
+      }
+    >(
+      "/import/preview",
+      "POST",
+      {
+        source,
+        limit: 100,
+        ...(pageParam ? { cursor: pageParam } : {}),
+        ...previewFilters,
+        ...(hidden ? { hidden: true } : {}),
+      },
+      signal,
+    );
   const preview = useInfiniteQuery({
     queryKey: previewQueryKey,
     // A new search keeps the rows on screen until its results arrive, instead of emptying the list.
@@ -729,50 +745,27 @@ export default function SourcesWorkspace({
       previewEnabled && onlySearchDiffers(previousQuery?.queryKey, previewQueryKey) ? previous : undefined,
     initialPageParam: undefined as string | undefined,
     getNextPageParam: (lastPage: LtmInteropPreviewResponse) => lastPage.nextCursor ?? undefined,
-    queryFn: ({ pageParam, signal }) =>
-      request<
-        LtmInteropPreviewResponse,
-        {
-          source: Source;
-          limit: number;
-          sourceScope?: LtmScope;
-          mode?: LtmMode;
-          branchChatId?: string;
-          query?: string;
-          cursor?: string;
-          hidden?: boolean;
-        }
-      >(
-        "/import/preview",
-        "POST",
-        {
-          source,
-          limit: 100,
-          ...(pageParam ? { cursor: pageParam } : {}),
-          ...previewFilters,
-          ...(hiddenTab ? { hidden: true } : {}),
-        },
-        signal,
-      ),
+    queryFn: ({ pageParam, signal }) => fetchPreviewPage(false, pageParam, signal),
     enabled: previewEnabled,
   });
-  // The Hidden tab's preview counts only hidden rows, so the other tabs' counts come from one row of the visible list.
-  const visibleTotals = useQuery({
-    queryKey: [
-      ...queryKeys.preview,
-      "visible-totals",
-      source,
-      previewScope,
-      modeFilter,
-      branchChatId,
-      committedSourceQuery,
-    ],
-    queryFn: ({ signal }) =>
-      request<
-        LtmInteropPreviewResponse,
-        { source: Source; limit: number; sourceScope?: LtmScope; mode?: LtmMode; branchChatId?: string; query?: string }
-      >("/import/preview", "POST", { source, limit: 1, ...previewFilters }, signal),
-    enabled: previewEnabled && hiddenTab,
+  // The rows "Hide from list" took off the list: fetched only once the Hidden group is opened (lorebooks cannot be hidden).
+  const hiddenPreviewKey = [
+    ...queryKeys.preview,
+    "pages-hidden",
+    source,
+    previewScope,
+    modeFilter,
+    branchChatId,
+    committedSourceQuery,
+  ];
+  const hiddenPreview = useInfiniteQuery({
+    queryKey: hiddenPreviewKey,
+    placeholderData: (previous, previousQuery) =>
+      previewEnabled && onlySearchDiffers(previousQuery?.queryKey, hiddenPreviewKey) ? previous : undefined,
+    initialPageParam: undefined as string | undefined,
+    getNextPageParam: (lastPage: LtmInteropPreviewResponse) => lastPage.nextCursor ?? undefined,
+    queryFn: ({ pageParam, signal }) => fetchPreviewPage(true, pageParam, signal),
+    enabled: previewEnabled && (preview.data?.pages[0]?.totals.hidden ?? 0) > 0 && sourceGroupsOpen[source].hidden,
   });
   const lorebookPreview = useInfiniteQuery({
     queryKey: lorebookPreviewQueryKey,
@@ -833,6 +826,10 @@ export default function SourcesWorkspace({
       focusedFlatSourceId !== null,
   });
   const mergedPreview = useMemo(() => mergeSourcePreviewPages(preview.data?.pages), [preview.data?.pages]);
+  const mergedHiddenPreview = useMemo(
+    () => mergeSourcePreviewPages(hiddenPreview.data?.pages),
+    [hiddenPreview.data?.pages],
+  );
   const mergedLorebookPreview = useMemo(
     () => mergeLorebookPreviewPages(lorebookPreview.data?.pages),
     [lorebookPreview.data?.pages],
@@ -846,13 +843,14 @@ export default function SourcesWorkspace({
       Number(!left.sourceId.startsWith(`${props.chatId}:`)) - Number(!right.sourceId.startsWith(`${props.chatId}:`))
     );
   });
-  // A covered row (#2498) lists with the imported ones: another chat of its conversation already saved its messages.
-  const importedRows = rows.filter((row) => row.status !== "pending");
+  const hiddenRows = sourceContextMatchesProps && sourceTargetResolved ? (mergedHiddenPreview?.samples ?? []) : [];
   // The ticks belong to the source being browsed, not to where the memories will go: choosing a destination
   // must not drop them.
   const selectionKey = `${source}:${sourceTargetId}:${modeFilter}`;
   const retryableIds = importResult ? retryableSourceIds(importResult) : [];
   const retryableIdSet = new Set(retryableIds);
+  // A covered row (#2498) lists with the imported ones: another chat of its conversation already saved its messages.
+  const importedRows = rows.filter((row) => row.status !== "pending" && !retryableIdSet.has(row.sourceId));
   // A tick kept from before a reload must not import a row that has since become covered (#2498).
   const coveredIdSet = new Set(
     rows.filter((row) => row.status === "covered" && !retryableIdSet.has(row.sourceId)).map((row) => row.sourceId),
@@ -860,10 +858,9 @@ export default function SourcesWorkspace({
   const selectedIds = new Set((selections[selectionKey] ?? []).filter((id) => !coveredIdSet.has(id)));
   const importedSelectionKey = `${selectionKey}:imported`;
   const selectedImportedIds = new Set((selections[importedSelectionKey] ?? []).filter((id) => !coveredIdSet.has(id)));
-  // The Hidden tab ticks every row, covered ones too, for Show selected; Import and Refresh still take only their own.
-  const tickedFlatIds = [
-    ...new Set([...(selections[selectionKey] ?? []), ...(selections[importedSelectionKey] ?? [])]),
-  ];
+  // Hidden rows are ticked for Show selected only; one group holds ticks at a time.
+  const hiddenSelectionKey = `${selectionKey}:hidden`;
+  const selectedHiddenIds = new Set(selections[hiddenSelectionKey] ?? []);
   const selectableRows = rows.filter((row) => row.status === "pending" || retryableIdSet.has(row.sourceId));
   const lorebookImportSelectionKey = `${selectionKey}:lorebook-import`;
   const lorebookRefreshSelectionKey = `${selectionKey}:lorebook-refresh`;
@@ -881,19 +878,9 @@ export default function SourcesWorkspace({
       .filter((candidate) => candidate.status === "imported" && selectedLorebookRefreshIds.has(candidate.sourceId))
       .map((candidate) => candidate.sourceId) ?? [];
   const selectedLorebookCandidateIds = new Set([...selectedLorebookImportIds, ...selectedLorebookRefreshIds]);
-  const activeFlatRows =
-    sourceStatusFilter === "ready" ? selectableRows : sourceStatusFilter === "imported" ? importedRows : rows;
-  const activeFlatSelection = new Set(hiddenTab ? tickedFlatIds : [...selectedIds, ...selectedImportedIds]);
   const selectedFlatSourceIds = [...new Set([...selectedIds, ...selectedImportedIds])];
-  // The rows Hide selected, or Show selected on the Hidden tab, acts on.
-  const visibilityIds = hiddenTab ? tickedFlatIds : selectedFlatSourceIds;
-  const activeFlatSelectedIds = activeFlatRows
-    .filter((row) => activeFlatSelection.has(row.sourceId))
-    .map((row) => row.sourceId);
-  const activeFlatTickable = hiddenTab
-    ? activeFlatRows.length
-    : activeFlatRows.filter((row) => row.status !== "covered" || retryableIdSet.has(row.sourceId)).length;
-  const activeFlatAllSelected = activeFlatTickable > 0 && activeFlatSelectedIds.length === activeFlatTickable;
+  // The rows Hide selected, or Show selected for ticked hidden rows, acts on.
+  const visibilityIds = selectedHiddenIds.size ? [...selectedHiddenIds] : selectedFlatSourceIds;
   const focusedFlatDetail =
     sourceDetailsData?.details.find((detail) => detail.sourceId === focusedFlatSourceId) ?? null;
   const openLorebookEntry = selectedLorebook?.entries.find((entry) => entry.id === openLorebookEntryId);
@@ -913,16 +900,10 @@ export default function SourcesWorkspace({
     enabled: source === "lorebooks" && openLorebookSourceIds.length > 0,
   });
   const allLorebooks = useMemo(() => lorebookPreviewData?.books ?? [], [lorebookPreviewData]);
-  const activeLorebooks = allLorebooks.filter((book) =>
-    sourceStatusFilter === "all"
-      ? true
-      : sourceStatusFilter === "ready"
-        ? book.totals.pending > 0
-        : book.totals.pending === 0 && book.totals.imported > 0,
-  );
   const focusedLorebookCandidate = openLorebookEntry?.candidates.find((candidate) => candidate.status === "imported");
   const bulkSelectionActive = selectedFlatSourceIds.length > 0 || selectedLorebookCandidateIds.size > 0;
   const selectionCount = source === "lorebooks" ? selectedLorebookCandidateIds.size : visibilityIds.length;
+  const hiddenSourceCount = previewData?.totals.hidden ?? 0;
   // The saved import response never changes, so Review's live count says whether anything is still pending.
   // ponytail: the count covers every draft, so a draft from another import keeps Open Review showing; asking
   // for this import's draft statuses would lift that.
@@ -1104,13 +1085,11 @@ export default function SourcesWorkspace({
       setSource(next);
       onSourceChange?.(next);
       sourceQueryByType.current[source] = sourceQuery;
-      sourceStatusByType.current[source] = sourceStatusFilter;
       focusedSourceByType.current[source] = focusedFlatSourceId;
       focusedLorebookByType.current[source] = selectedLorebookId;
       openLorebookEntryByType.current[source] = openLorebookEntryId;
       setSourceQuery(sourceQueryByType.current[next]);
       setCommittedSourceQuery(sourceQueryByType.current[next]);
-      setSourceStatusFilter(sourceStatusByType.current[next]);
       setFocusedFlatSourceId(focusedSourceByType.current[next]);
       setSelectedLorebookId(focusedLorebookByType.current[next]);
       setOpenLorebookEntryId(openLorebookEntryByType.current[next]);
@@ -1126,7 +1105,6 @@ export default function SourcesWorkspace({
       selectedLorebookId,
       source,
       sourceQuery,
-      sourceStatusFilter,
     ],
   );
 
@@ -1171,7 +1149,6 @@ export default function SourcesWorkspace({
     }));
     void changeSource(requestedSource.source).then((changed) => {
       if (!changed) return;
-      setSourceStatusFilter("imported");
       onRequestedSourceHandled?.();
     });
   }, [changeSource, onRequestedSourceHandled, requestedSource]);
@@ -1207,17 +1184,11 @@ export default function SourcesWorkspace({
   }, [allLorebooks, requestedSourceNoteId, rows, source]);
 
   useEffect(() => {
-    if (selectAllRef.current)
-      selectAllRef.current.indeterminate = activeFlatSelectedIds.length > 0 && !activeFlatAllSelected;
-  }, [activeFlatAllSelected, activeFlatSelectedIds.length]);
-
-  useEffect(() => {
     sourceQueryByType.current[source] = sourceQuery;
-    sourceStatusByType.current[source] = sourceStatusFilter;
     focusedSourceByType.current[source] = focusedFlatSourceId;
     focusedLorebookByType.current[source] = selectedLorebookId;
     openLorebookEntryByType.current[source] = openLorebookEntryId;
-  }, [focusedFlatSourceId, openLorebookEntryId, selectedLorebookId, source, sourceQuery, sourceStatusFilter]);
+  }, [focusedFlatSourceId, openLorebookEntryId, selectedLorebookId, source, sourceQuery]);
 
   useEffect(() => {
     const timer = window.setTimeout(() => setCommittedSourceQuery(sourceQuery), 250);
@@ -1240,7 +1211,7 @@ export default function SourcesWorkspace({
     sourceSearchContext.current = source;
     setSourceGroupsOpen((current) => ({
       ...current,
-      [source]: { ready: selectableRows.length > 0, imported: importedRows.length > 0 },
+      [source]: { ...current[source], ready: selectableRows.length > 0, imported: importedRows.length > 0 },
     }));
   }, [importedRows.length, selectableRows.length, source, sourceGroupsOpen, sourceQuery]);
 
@@ -1265,9 +1236,9 @@ export default function SourcesWorkspace({
   // A ticked Hidden row keeps its hidden copies' ids after search or paging takes it out of the current results.
   const hiddenCopiesById = useRef(new Map<string, string[]>());
   useEffect(() => {
-    for (const row of previewData?.samples ?? [])
+    for (const row of [...(previewData?.samples ?? []), ...(mergedHiddenPreview?.samples ?? [])])
       if (row.hiddenSourceIds) hiddenCopiesById.current.set(row.sourceId, row.hiddenSourceIds);
-  }, [previewData]);
+  }, [previewData, mergedHiddenPreview]);
 
   // "Hide from list" only takes rows off this list: their memories and imports stay as they are.
   const changeSourcesHidden = async (ids: string[], hidden: boolean) => {
@@ -1287,6 +1258,7 @@ export default function SourcesWorkspace({
         ...current,
         [selectionKey]: (current[selectionKey] ?? []).filter((id) => !gone.has(id)),
         [importedSelectionKey]: (current[importedSelectionKey] ?? []).filter((id) => !gone.has(id)),
+        [hiddenSelectionKey]: (current[hiddenSelectionKey] ?? []).filter((id) => !gone.has(id)),
       }));
     setVisibilityBusy(true);
     try {
@@ -1355,13 +1327,6 @@ export default function SourcesWorkspace({
     clearImportResult();
   };
 
-  const changeSourceStatusFilter = async (next: SourceStatusFilter) => {
-    if (next === sourceStatusFilter) return true;
-    if (!(await confirmSelectionChange())) return false;
-    setSourceStatusFilter(next);
-    return true;
-  };
-
   const toggleSelectionMode = async () => {
     if (selectionMode) {
       if (!(await confirmSelectionChange())) return;
@@ -1369,34 +1334,48 @@ export default function SourcesWorkspace({
     setSelectionMode((current) => !current);
   };
 
-  // On the Hidden tab, Show selected takes new and imported rows together, so ticking one kind keeps the other.
-  const toggleSelected = async (sourceId: string, checked: boolean) => {
-    if (checked && !hiddenTab && selectedImportedIds.size && !(await confirmSelectionChange())) return;
+  // A row group holds ticks on its own: ticking in one group asks before dropping another group's ticks.
+  const groupSelections: Record<SourceRowGroup, { key: string; ids: Set<string> }> = {
+    ready: { key: selectionKey, ids: selectedIds },
+    imported: { key: importedSelectionKey, ids: selectedImportedIds },
+    hidden: { key: hiddenSelectionKey, ids: selectedHiddenIds },
+  };
+  const toggleSelected = async (group: SourceRowGroup, sourceId: string, checked: boolean) => {
+    const others = (Object.keys(groupSelections) as SourceRowGroup[]).filter((other) => other !== group);
+    if (checked && others.some((other) => groupSelections[other].ids.size) && !(await confirmSelectionChange())) return;
     setSelections((current) => {
-      const next = new Set(current[selectionKey] ?? []);
+      const next = new Set(current[groupSelections[group].key] ?? []);
       if (checked) next.add(sourceId);
       else next.delete(sourceId);
       return {
         ...current,
-        [selectionKey]: [...next],
-        [importedSelectionKey]: checked && !hiddenTab ? [] : current[importedSelectionKey],
+        ...(checked ? Object.fromEntries(others.map((other) => [groupSelections[other].key, []])) : {}),
+        [groupSelections[group].key]: [...next],
       };
     });
   };
 
-  const toggleImportedSelected = async (sourceId: string, checked: boolean) => {
-    if (checked && !hiddenTab && selectedIds.size && !(await confirmSelectionChange())) return;
-    setSelections((current) => {
-      const next = new Set(current[importedSelectionKey] ?? []);
-      if (checked) next.add(sourceId);
-      else next.delete(sourceId);
-      return {
-        ...current,
-        [importedSelectionKey]: [...next],
-        [selectionKey]: checked && !hiddenTab ? [] : current[selectionKey],
-      };
-    });
+  // "Select all" ticks the first `tickCap` loaded Ready rows, so "Import n selected" never exceeds the import limit.
+  const tickCap = 100;
+  const readyIds = selectableRows.map((row) => row.sourceId);
+  const allReadySelected = readyIds.length > 0 && readyIds.slice(0, tickCap).every((id) => selectedIds.has(id));
+  const toggleAllReady = async () => {
+    if (allReadySelected) {
+      setSelections((current) => ({ ...current, [selectionKey]: [] }));
+      return;
+    }
+    if ((selectedImportedIds.size || selectedHiddenIds.size) && !(await confirmSelectionChange())) return;
+    setSelections((current) => ({
+      ...current,
+      [selectionKey]: readyIds.slice(0, tickCap),
+      [importedSelectionKey]: [],
+      [hiddenSelectionKey]: [],
+    }));
   };
+  const clearTicks = () =>
+    setSelections((current) =>
+      Object.fromEntries(Object.entries(current).filter(([key]) => !key.startsWith(`${source}:`))),
+    );
 
   const toggleLorebookCandidates = (candidates: LorebookCandidate[], checked: boolean) => {
     setSelections((current) => {
@@ -1429,7 +1408,7 @@ export default function SourcesWorkspace({
       sourceTask.active?.status === "running"
     )
       return;
-    if (ids.length > 100) {
+    if (ids.length > tickCap) {
       setImportError(localizeUi("ui.longTermMemory.sourcesworkspace.selectUpTo100SourceParts"));
       return;
     }
@@ -1690,17 +1669,32 @@ export default function SourcesWorkspace({
     </>
   );
 
-  // `group` is set when the all-sources view lists a row under both groups: only its own group opens the region, so ids stay unique.
-  const renderFlatSourceRow = (row: PreviewRow, group?: "ready" | "imported") => {
-    const ready = row.status === "pending" || retryableIdSet.has(row.sourceId);
-    const selected = hiddenTab
-      ? tickedFlatIds.includes(row.sourceId)
-      : ready
-        ? selectedIds.has(row.sourceId)
-        : selectedImportedIds.has(row.sourceId);
+  // `group` is the list group the row sits in (Ready, Already imported or Hidden); it decides the row's ticks and actions.
+  const renderFlatSourceRow = (row: PreviewRow, group: SourceRowGroup) => {
+    const ready = group === "ready";
+    const hiddenRow = group === "hidden";
+    const retry = ready && (retryableIdSet.has(row.sourceId) || row.freshness === "extraction_incomplete");
+    const selected = groupSelections[group].ids.has(row.sourceId);
+    const menuOpen = openRowMenuId === row.sourceId;
+    const menuId = `ltm-source-row-menu-${row.sourceId}`;
+    // A menu action that keeps the row hands focus back to the row's More button, so the keyboard stays on the row.
+    const focusRowMore = (element: HTMLElement) => {
+      const more = element
+        .closest<HTMLElement>('[role="listitem"]')
+        ?.querySelector<HTMLElement>("[data-ltm-source-row-more]");
+      requestAnimationFrame(() => more?.focus());
+      return more;
+    };
+    // Only a status that tells the reader something shows; a new or current row is already named by its group.
+    const statusChip =
+      row.freshness === "source_updated" ||
+      row.freshness === "context_updated" ||
+      row.freshness === "extraction_incomplete"
+        ? sourceStatusLabel(row, localizeUi)
+        : "";
     const messageRange = row.messageRange;
     const range = messageRange ?? row.summaryRange;
-    const open = focusedFlatSourceId === row.sourceId && (!group || (group === "ready") === ready);
+    const open = focusedFlatSourceId === row.sourceId;
     const regionId = `ltm-source-region-${row.sourceId}`;
     const closeRow = () => setFocusedFlatSourceId(null);
     const focusedDetail = open ? focusedFlatDetail : null;
@@ -1724,7 +1718,6 @@ export default function SourcesWorkspace({
             { count: messageCount },
           )
         : "",
-      source === "chats" || source === "messages" ? sourceModeLabel(row.importMode, localizeUi) : "",
     ].filter(Boolean);
     const avatarName = whoNames[0] ?? range?.chatName ?? row.title;
     const initials = avatarName
@@ -1734,7 +1727,20 @@ export default function SourcesWorkspace({
       .map((word) => [...word][0]!.toUpperCase())
       .join("");
     return (
-      <div key={row.sourceId} role="listitem" onKeyDown={(event) => closePreviewOnEscape(event, open, closeRow)}>
+      <div
+        key={row.sourceId}
+        role="listitem"
+        onKeyDown={(event) => {
+          if (event.key === "Escape" && menuOpen && !event.defaultPrevented) {
+            event.preventDefault();
+            event.stopPropagation();
+            setOpenRowMenuId(null);
+            event.currentTarget.querySelector<HTMLElement>("[data-ltm-source-row-more]")?.focus();
+            return;
+          }
+          closePreviewOnEscape(event, open, closeRow);
+        }}
+      >
         <ClickSurface
           data-ltm-source-row-status={row.status}
           data-ltm-source-id={row.sourceId}
@@ -1742,7 +1748,7 @@ export default function SourcesWorkspace({
           className={`group flex items-start gap-2 p-3 ${open ? "bg-[var(--primary)]/10" : ""}`}
           onClick={() => setFocusedFlatSourceId(open ? null : row.sourceId)}
         >
-          {ready || (selectionMode && (hiddenTab || row.status !== "covered")) ? (
+          {ready || hiddenRow || row.status !== "covered" ? (
             <label className={sourceCheckboxHitClass} onClick={(event) => event.stopPropagation()}>
               <input
                 type="checkbox"
@@ -1750,12 +1756,7 @@ export default function SourcesWorkspace({
                 aria-label={localizeUi("ui.longTermMemory.memoryvault.selectValue1", { value1: row.title })}
                 checked={selected}
                 onClick={(event) => event.stopPropagation()}
-                onChange={(event) => {
-                  if (!ready) return void toggleImportedSelected(row.sourceId, event.target.checked);
-                  // Ticking a ready row is how selection starts; Select and Done keep working.
-                  if (event.target.checked) setSelectionMode(true);
-                  void toggleSelected(row.sourceId, event.target.checked);
-                }}
+                onChange={(event) => void toggleSelected(group, row.sourceId, event.target.checked)}
                 data-ltm-source-select={row.sourceId}
               />
             </label>
@@ -1799,46 +1800,139 @@ export default function SourcesWorkspace({
               ) : (
                 <strong className="truncate text-sm">{row.title}</strong>
               )}
-              <Chip
-                data-ltm-source-status={row.status}
-                className={`text-[0.625rem] font-semibold uppercase ${range ? "shrink-0 whitespace-nowrap" : ""}`}
-              >
-                {sourceStatusLabel(row, localizeUi)}
-              </Chip>
+              {statusChip ? (
+                <Chip
+                  data-ltm-source-status={row.status}
+                  className={`text-[0.625rem] font-semibold uppercase ${range ? "shrink-0 whitespace-nowrap" : ""}`}
+                >
+                  {statusChip}
+                </Chip>
+              ) : null}
             </span>
             <span className="mt-1 block truncate text-xs text-[var(--muted-foreground)]" data-ltm-source-meta>
               {metaParts.length ? metaParts.join(" · ") : row.summary}
             </span>
           </button>
           {ready ? (
-            <IconButton
-              icon={FileInput}
-              label={localizeUi("ui.longTermMemory.sourcesworkspace.importValue1", { value1: row.title })}
+            <Button
               {...importActionProps}
+              aria-label={localizeUi("ui.longTermMemory.sourcesworkspace.importValue1", { value1: row.title })}
               onClick={(event) => {
                 stopRowAction(event);
                 void runImport([row.sourceId]);
               }}
               data-ltm-source-action="import"
               data-ltm-source-id={row.sourceId}
-            />
+            >
+              {localizeUi(
+                retry ? "ui.longTermMemory.sourcesworkspace.retryRow" : "ui.longTermMemory.sourcesworkspace.importRow",
+              )}
+            </Button>
           ) : null}
           <IconButton
-            icon={hiddenTab ? Eye : EyeOff}
-            label={localizeUi(
-              hiddenTab
-                ? "ui.longTermMemory.sourcesworkspace.showValue1InList"
-                : "ui.longTermMemory.sourcesworkspace.hideValue1FromList",
-              { value1: row.title },
-            )}
-            {...lockedActionProps(visibilityBusy)}
+            icon={Ellipsis}
+            label={localizeUi("ui.longTermMemory.sourcesworkspace.moreActionsForValue1", { value1: row.title })}
+            aria-expanded={menuOpen}
+            aria-controls={menuOpen ? menuId : undefined}
             onClick={(event) => {
               stopRowAction(event);
-              void changeSourcesHidden([row.sourceId], !hiddenTab);
+              setOpenRowMenuId(menuOpen ? null : row.sourceId);
             }}
-            data-ltm-source-action={hiddenTab ? "show-in-list" : "hide-from-list"}
+            data-ltm-source-row-more={row.sourceId}
           />
         </ClickSurface>
+        {menuOpen ? (
+          <div
+            id={menuId}
+            role="group"
+            aria-label={localizeUi("ui.longTermMemory.sourcesworkspace.moreActionsForValue1", { value1: row.title })}
+            data-ltm-source-row-menu
+            className="flex flex-wrap items-center gap-2 border-t border-[var(--border)] bg-[var(--secondary)]/20 px-3 py-2"
+          >
+            <Button
+              {...lockedActionProps(visibilityBusy)}
+              onClick={(event) => {
+                stopRowAction(event);
+                setOpenRowMenuId(null);
+                void changeSourcesHidden([row.sourceId], !hiddenRow);
+              }}
+              data-ltm-source-action={hiddenRow ? "show-in-list" : "hide-from-list"}
+              data-ltm-source-id={row.sourceId}
+            >
+              {hiddenRow ? <Eye aria-hidden="true" size="0.75rem" /> : <EyeOff aria-hidden="true" size="0.75rem" />}
+              {localizeUi(
+                hiddenRow
+                  ? "ui.longTermMemory.sourcesworkspace.showInList"
+                  : "ui.longTermMemory.sourcesworkspace.hideFromList",
+              )}
+            </Button>
+            {hiddenRow && row.status === "pending" ? (
+              <Button
+                {...importActionProps}
+                aria-label={localizeUi("ui.longTermMemory.sourcesworkspace.importValue1", { value1: row.title })}
+                onClick={(event) => {
+                  stopRowAction(event);
+                  focusRowMore(event.currentTarget);
+                  setOpenRowMenuId(null);
+                  void runImport([row.sourceId]);
+                }}
+                data-ltm-source-action="import"
+                data-ltm-source-id={row.sourceId}
+              >
+                <FileInput aria-hidden="true" size="0.75rem" />
+                {localizeUi("ui.longTermMemory.sourcesworkspace.importRow")}
+              </Button>
+            ) : null}
+            {row.status === "imported" ? (
+              <>
+                <Button
+                  {...reextractActionProps}
+                  onClick={(event) => {
+                    stopRowAction(event);
+                    if (reextractLocked) return;
+                    focusRowMore(event.currentTarget);
+                    setOpenRowMenuId(null);
+                    void reextract(row.existingNoteId);
+                  }}
+                  data-ltm-row-menu-action="re-extract"
+                >
+                  <Sparkles aria-hidden="true" size="0.75rem" />
+                  {localizeUi("ui.longTermMemory.sourcesworkspace.reExtract")}
+                </Button>
+                <Button
+                  onClick={(event) => {
+                    stopRowAction(event);
+                    setOpenRowMenuId(null);
+                    onOpenReview?.(row.existingNoteId);
+                  }}
+                  data-ltm-row-menu-action="review"
+                >
+                  <ListChecks aria-hidden="true" size="0.75rem" />
+                  {localizeUi("ui.longTermMemory.sourcesworkspace.reviewDrafts")}
+                </Button>
+                <Button
+                  onClick={(event) => {
+                    stopRowAction(event);
+                    // The menu item is gone once the menu closes, so the row's More button is the trigger.
+                    const trigger = event.currentTarget;
+                    const more = trigger
+                      .closest<HTMLElement>('[role="listitem"]')
+                      ?.querySelector<HTMLElement>("[data-ltm-source-row-more]");
+                    setOpenRowMenuId(null);
+                    openSourceOperation(
+                      { id: row.existingNoteId, title: row.existingNoteTitle, operation: "copy" },
+                      more ?? trigger,
+                    );
+                  }}
+                  data-ltm-row-menu-action="manage"
+                >
+                  <FolderCog aria-hidden="true" size="0.75rem" />
+                  {localizeUi("ui.longTermMemory.sourceoperation.manageSource")}
+                </Button>
+              </>
+            ) : null}
+          </div>
+        ) : null}
         {open ? (
           <section
             id={regionId}
@@ -1852,7 +1946,7 @@ export default function SourcesWorkspace({
                 <h3 id={`${regionId}-title`} className="min-w-0 break-words text-sm font-semibold">
                   {localizeUi("ui.longTermMemory.sourcesworkspace.sourcePreview")} · {row.title}
                 </h3>
-                <Chip className="text-[0.625rem] font-semibold uppercase">{sourceStatusLabel(row, localizeUi)}</Chip>
+                {statusChip ? <Chip className="text-[0.625rem] font-semibold uppercase">{statusChip}</Chip> : null}
                 <span className="text-xs text-[var(--muted-foreground)]">
                   {sourceModeLabel(row.importMode, localizeUi)}
                 </span>
@@ -1892,36 +1986,7 @@ export default function SourcesWorkspace({
               )}
             </header>
             <div className="flex flex-wrap items-center gap-2" data-ltm-source-primary-actions>
-              {selectedIds.size ? (
-                <Button
-                  primary
-                  {...importActionProps}
-                  {...destinationWait()}
-                  onClick={() => {
-                    if (currentDestinationScope) void runImport([...selectedIds]);
-                  }}
-                  data-ltm-source-action="import-selected"
-                >
-                  <FileInput aria-hidden="true" size="0.75rem" />
-                  {localizeUi("ui.longTermMemory.sourcesworkspace.importSelectedCount", {
-                    count: selectedIds.size,
-                  })}
-                </Button>
-              ) : selectedImportedIds.size ? (
-                <Button
-                  {...importActionProps}
-                  {...destinationWait()}
-                  onClick={() => {
-                    if (currentDestinationScope) void runImport([...selectedImportedIds], "refresh");
-                  }}
-                  data-ltm-source-action="refresh-selected"
-                >
-                  <RefreshCw aria-hidden="true" size="0.75rem" />
-                  {localizeUi("ui.longTermMemory.sourcesworkspace.refreshSelectedSourcesCount", {
-                    count: selectedImportedIds.size,
-                  })}
-                </Button>
-              ) : ready ? (
+              {ready ? (
                 <Button
                   primary
                   {...importActionProps}
@@ -1970,18 +2035,6 @@ export default function SourcesWorkspace({
                   </p>
                 </>
               ) : null}
-              <Button
-                {...lockedActionProps(visibilityBusy)}
-                onClick={() => void changeSourcesHidden([row.sourceId], !hiddenTab)}
-                data-ltm-source-action={hiddenTab ? "show-in-list" : "hide-from-list"}
-              >
-                {hiddenTab ? <Eye aria-hidden="true" size="0.75rem" /> : <EyeOff aria-hidden="true" size="0.75rem" />}
-                {localizeUi(
-                  hiddenTab
-                    ? "ui.longTermMemory.sourcesworkspace.showInList"
-                    : "ui.longTermMemory.sourcesworkspace.hideFromList",
-                )}
-              </Button>
             </div>
             {row.status === "imported" ? (
               <>
@@ -2020,9 +2073,10 @@ export default function SourcesWorkspace({
     );
   };
 
-  // One bar closes the list card: Import all new, where the memories will be available, one hint. The bar pins to
-  // the card's bottom edge while the list scrolls; it sits after the last row, so it never covers one.
-  const destinationBar = (action?: ReactNode, hint?: ReactNode) => (
+  // One bar closes the list card: what is ticked and the buttons for it, where the memories will be saved, and an
+  // Options disclosure. The bar pins to the card's bottom edge while the list scrolls; it sits after the last row, so it
+  // never covers one.
+  const destinationBar = (line?: ReactNode, action?: ReactNode, hint?: ReactNode) => (
     <DestinationScopePanel
       targets={destinationTargets}
       selectedIds={selectedDestinationTargetIds}
@@ -2036,14 +2090,21 @@ export default function SourcesWorkspace({
       disabled={sourceTask.active?.status === "running"}
       currentChatId={props.chatId ?? undefined}
       reasonId={destinationReasonId}
+      line={line}
       action={action}
       hint={hint}
+      detailLabel={
+        source === "chats" || source === "messages"
+          ? localizeUi(
+              importDetail === "detailed"
+                ? "ui.longTermMemory.sourcesworkspace.importDetailDetailed"
+                : "ui.longTermMemory.sourcesworkspace.importDetailStandard",
+            )
+          : undefined
+      }
+      optionsExtra={importDetailPanel}
     />
   );
-  // Hidden rows never join Import all new, even on the Hidden tab.
-  const importAllNewIds = hiddenTab ? [] : selectableRows.slice(0, 100).map((row) => row.sourceId);
-  const listTotals = hiddenTab ? visibleTotals.data?.totals : previewData?.totals;
-  const hiddenSourceCount = previewData?.totals.hidden ?? 0;
 
   // Notes whose source is gone. Keeping one needs no action; Remove goes through the delete workbench.
   const outdatedNotes = (source === "lorebooks" ? lorebookPreviewData?.outdated : previewData?.outdated) ?? [];
@@ -2228,11 +2289,13 @@ export default function SourcesWorkspace({
   const latestTaskButton = latestSourceTask ? (
     <button
       type="button"
-      className="flex min-h-11 w-full items-center justify-between gap-2 border-b border-[var(--border)] p-3 text-left text-xs"
+      className="inline-flex min-h-11 items-center gap-2 text-left text-xs"
       data-ltm-latest-source-task
       onClick={() => void openLatestTaskResult()}
     >
-      <span className="font-semibold">{latestSourceTaskLabel}</span>
+      <span className="font-semibold text-[var(--primary)] underline-offset-2 hover:underline">
+        {latestSourceTaskLabel}
+      </span>
       <span className="text-[var(--muted-foreground)]" data-ltm-latest-source-task-status>
         {sourceCountLabel(latestSourceTask.sourceCount)} · {latestSourceTaskStatus}
       </span>
@@ -2268,13 +2331,10 @@ export default function SourcesWorkspace({
         })}
       </section>
     ) : null;
-  // Import detail closes the card: it applies to the next import, not to one row.
+  // Import detail sits in the import bar's Options: it applies to the next import, not to one row.
   const importDetailPanel =
     source === "chats" || source === "messages" ? (
-      <div
-        data-ltm-import-detail
-        className="flex flex-wrap items-center gap-x-3 gap-y-2 border-t border-[var(--border)] p-3"
-      >
+      <div data-ltm-import-detail className="flex flex-wrap items-center gap-x-3 gap-y-2">
         <p id={importDetailLabelId} className="flex items-center gap-1 text-xs font-medium">
           {localizeUi("ui.longTermMemory.sourcesworkspace.importDetail")}
           <InfoPopover
@@ -2309,12 +2369,125 @@ export default function SourcesWorkspace({
     ) : null;
 
   const sourcesHeader = (
-    <header data-ltm-sources-header>
+    <header data-ltm-sources-header className="flex flex-wrap items-center justify-between gap-x-3">
       <h2 className="text-base font-semibold">{localizeUi("ui.longTermMemory.longtermmemorynavigation.sources")}</h2>
-      <p data-ltm-tab-subtitle className="text-xs text-[var(--muted-foreground)]">
-        {localizeUi("ui.longTermMemory.longtermmemorynavigation.sourcesHint")}
-      </p>
+      {latestTaskButton}
     </header>
+  );
+
+  // The filter button reads the current scope, so closing the panel loses nothing.
+  const filterSummary = [
+    (sourceTarget?.id ?? "all") === "all"
+      ? localizeUi("ui.longTermMemory.sourcesworkspace.all")
+      : sourceTarget?.pinned === "current"
+        ? localizeUi("ui.longTermMemory.sourcesworkspace.thisChat")
+        : (sourceTarget?.label ?? ""),
+    source === "messages" && branchChats.length > 1
+      ? branchChatId === undefined
+        ? localizeUi("ui.longTermMemory.sourcesworkspace.allBranches")
+        : branchChatId === currentBranchId
+          ? localizeUi("ui.longTermMemory.sourcesworkspace.thisBranch")
+          : (branchChats.find((chat) => chat.id === branchChatId)?.label ?? "")
+      : "",
+    modeFilter === "all" ? "" : localizedLabel(modeFilter, localizeUi, labelKeys.mode),
+  ]
+    .filter(Boolean)
+    .join(" · ");
+  const sourceScopeRow = (
+    <div
+      role="group"
+      aria-labelledby={sourceScopeLabelId}
+      data-ltm-source-scope-row
+      className="flex min-h-11 w-full flex-col gap-2 text-xs font-medium"
+    >
+      <span id={sourceScopeLabelId} className="shrink-0">
+        {localizeUi("ui.longTermMemory.sourcesworkspace.findSourcesIn")}
+      </span>
+      <div className="min-w-0 flex-1">
+        <SourceScopeCombobox
+          targets={scopeTargetOptions}
+          value={sourceTarget?.id ?? "all"}
+          onChange={changeSourceScope}
+          ariaLabel={localizeUi("ui.longTermMemory.sourcesworkspace.findSourcesIn")}
+          testId="source"
+          disabled={activeSourceTask !== null}
+          describedBy={importLockId}
+        />
+      </div>
+    </div>
+  );
+  const sourceGroupSummaryClass =
+    "min-h-11 cursor-pointer list-none border-b border-[var(--border)] bg-[var(--secondary)]/25 px-3 py-3 text-xs font-semibold";
+  const updatedImportedCount = importedRows.filter((row) => row.freshness === "source_updated").length;
+  const tickedCount = selectedIds.size;
+  // One bar for every selection: nothing ticked, it only says what to do; ticked, it holds the buttons for them.
+  const selectionBar = (
+    <>
+      {destinationBar(
+        // A lorebook card keeps its own import bar for its ticks, so this bar never asks to tick sources there.
+        source === "lorebooks" || visibilityIds.length
+          ? undefined
+          : localizeUi("ui.longTermMemory.sourcesworkspace.tickSourcesToImport"),
+        source !== "lorebooks" && visibilityIds.length ? (
+          <>
+            {tickedCount ? (
+              <Button
+                primary
+                {...importActionProps}
+                {...destinationWait()}
+                onClick={() => {
+                  if (currentDestinationScope) void runImport([...selectedIds]);
+                }}
+                data-ltm-source-action="import-selected"
+              >
+                <FileInput aria-hidden="true" size="0.75rem" />
+                {localizeUi("ui.longTermMemory.sourcesworkspace.importNSelected", { count: tickedCount })}
+              </Button>
+            ) : null}
+            {selectedImportedIds.size ? (
+              <Button
+                {...importActionProps}
+                {...destinationWait()}
+                onClick={() => {
+                  if (currentDestinationScope) void runImport([...selectedImportedIds], "refresh");
+                }}
+                data-ltm-source-action="refresh-selected"
+              >
+                <RefreshCw aria-hidden="true" size="0.75rem" />
+                {localizeUi("ui.longTermMemory.sourcesworkspace.refreshSelectedSourcesCount", {
+                  count: selectedImportedIds.size,
+                })}
+              </Button>
+            ) : null}
+            <Button
+              {...lockedActionProps(visibilityBusy)}
+              onClick={() => void changeSourcesHidden(visibilityIds, selectedHiddenIds.size === 0)}
+              data-ltm-source-action={selectedHiddenIds.size ? "show-selected" : "hide-selected"}
+            >
+              {selectedHiddenIds.size ? (
+                <Eye aria-hidden="true" size="0.75rem" />
+              ) : (
+                <EyeOff aria-hidden="true" size="0.75rem" />
+              )}
+              {localizeUi(
+                selectedHiddenIds.size
+                  ? "ui.longTermMemory.sourcesworkspace.showSelected"
+                  : "ui.longTermMemory.sourcesworkspace.hideSelected",
+              )}
+            </Button>
+            <Button onClick={clearTicks} data-ltm-source-action="clear-selection">
+              {localizeUi("ui.longTermMemory.sourcesworkspace.clearTicks")}
+            </Button>
+            {importing ? <SourceCancelButton localizeUi={localizeUi} onCancel={cancelLtmSourceTask} /> : null}
+          </>
+        ) : null,
+        tickedCount >= tickCap ? (
+          <p className="text-xs text-[var(--muted-foreground)]" data-ltm-import-limit-hint>
+            {localizeUi("ui.longTermMemory.sourcesworkspace.selectUpTo100SourceParts")}
+          </p>
+        ) : null,
+      )}
+    </>
   );
 
   if (scopeTargets.isError) {
@@ -2363,6 +2536,13 @@ export default function SourcesWorkspace({
             display: none;
           }
         }
+        [data-ltm-hand-hidden-slot]:empty {
+          display: none;
+        }
+        /* The "Find sources in" list drops down past a short card; the card's clip would cut it off. */
+        [data-ltm-source-column]:has([data-ltm-source-filter-panel]:not([hidden])) {
+          overflow: visible !important;
+        }
         [data-ltm-workbench-mode="operation"] > :not([data-ltm-source-operation-workbench]),
         [data-ltm-workbench-mode="task-result"] > :not([data-ltm-source-task-result-workbench]) {
           display: none;
@@ -2393,37 +2573,6 @@ export default function SourcesWorkspace({
             buttonProps: { "data-ltm-source-tab": tab.id },
           }))}
         />
-        <div
-          role="group"
-          aria-labelledby={sourceScopeLabelId}
-          data-ltm-source-scope-row
-          className="flex min-h-11 w-full flex-col gap-2 text-xs font-medium"
-        >
-          <span id={sourceScopeLabelId} className="shrink-0">
-            {localizeUi("ui.longTermMemory.sourcesworkspace.findSourcesIn")}
-          </span>
-          <div className="min-w-0 flex-1 space-y-1">
-            <SourceScopeCombobox
-              targets={scopeTargetOptions}
-              value={sourceTarget?.id ?? "all"}
-              onChange={changeSourceScope}
-              ariaLabel={localizeUi("ui.longTermMemory.sourcesworkspace.findSourcesIn")}
-              testId="source"
-              disabled={activeSourceTask !== null}
-              describedBy={importLockId}
-              hintId={sourceScopeHintId}
-            />
-            <p
-              id={sourceScopeHintId}
-              data-ltm-source-scope-hint
-              className="text-[0.6875rem] font-normal text-[var(--muted-foreground)]"
-            >
-              {(sourceTarget?.id ?? "all") === "all"
-                ? localizeUi("ui.longTermMemory.sourcesworkspace.searchEveryAvailableCharacterLorebookAndChat")
-                : localizeUi("ui.longTermMemory.sourcesworkspace.limitImportsToThisChatAndItsRelatedScope")}
-            </p>
-          </div>
-        </div>
       </div>
       {/* Always mounted, so the lock is announced when a run starts. Dimmed controls stay focusable and say why. */}
       <p
@@ -2547,34 +2696,27 @@ export default function SourcesWorkspace({
             <SourceNavigatorBar
               localizeUi={localizeUi}
               title={localizeUi("ui.longTermMemory.sourcesworkspace.lorebooks")}
-              count={activeLorebooks.length}
+              count={allLorebooks.length}
               selectionMode={selectionMode}
               onToggleSelection={() => void toggleSelectionMode()}
               query={sourceQuery}
               onQueryChange={setSourceQuery}
+              filterSummary={filterSummary}
+              filterContent={sourceScopeRow}
               modeFilter={modeFilter}
               modeLocked={Boolean(activeSourceTask)}
               onModeChange={(mode) => void changeModeFilter(mode)}
               reloading={lorebookPreview.isFetching}
               onReload={() => void lorebookPreview.refetch()}
               afterFilters={outdatedSourcesGroup}
-              source={source}
-              statusFilter={sourceStatusFilter}
-              statusCounts={{
-                all: lorebookPreviewData?.books.length ?? 0,
-                ready: allLorebooks.filter((book) => book.totals.pending > 0).length,
-                imported: allLorebooks.filter((book) => book.totals.pending === 0 && book.totals.imported > 0).length,
-              }}
-              onStatusChange={changeSourceStatusFilter}
             />
-            {latestTaskButton}
             <div
-              id={`${sourceStatusIdPrefix(source)}-panel-${sourceStatusFilter}`}
+              id={`ltm-source-results-${source}`}
               role="list"
               aria-busy={lorebookPreview.isPlaceholderData}
               className="divide-y divide-[var(--border)]"
             >
-              {activeLorebooks.map((book) => {
+              {allLorebooks.map((book) => {
                 const open = selectedLorebook?.id === book.id;
                 const regionId = `ltm-source-region-${book.id}`;
                 return (
@@ -2874,7 +3016,7 @@ export default function SourcesWorkspace({
                   </div>
                 );
               })}
-              {!lorebookPreview.isLoading && activeLorebooks.length === 0 ? (
+              {!lorebookPreview.isLoading && allLorebooks.length === 0 ? (
                 <EmptyState>
                   {localizeUi("ui.longTermMemory.sourcesworkspace.noLorebooksAreAvailableInThisScope")}
                 </EmptyState>
@@ -2887,7 +3029,7 @@ export default function SourcesWorkspace({
               fetchingNextPage={lorebookPreview.isFetchingNextPage}
               onLoadMore={() => void lorebookPreview.fetchNextPage()}
             />
-            {destinationBar()}
+            {selectionBar}
           </section>
         </div>
       ) : (
@@ -2912,59 +3054,50 @@ export default function SourcesWorkspace({
             <SourceNavigatorBar
               localizeUi={localizeUi}
               title={localizeUi(sourceTabs.find((tab) => tab.id === source)?.labelKey ?? "")}
-              count={previewData?.totals.matches ?? activeFlatRows.length}
-              selectionMode={selectionMode}
-              onToggleSelection={() => void toggleSelectionMode()}
+              count={previewData?.totals.matches ?? rows.length}
               top={
-                source === "messages" ? (
-                  <>
-                    {summaryCheck.data?.totals.matches ? (
-                      <p className="text-xs text-[var(--muted-foreground)]" data-ltm-messages-summary-hint>
-                        {localizeUi("ui.longTermMemory.sourcesworkspace.chatAlsoHasSummaries")}
-                      </p>
-                    ) : null}
-                    {handHiddenChatId ? (
-                      <HandHiddenMessages
-                        chatId={handHiddenChatId}
-                        locked={Boolean(activeSourceTask)}
-                        fallbackFocusRef={sourceSearchRef}
-                      />
-                    ) : null}
-                  </>
+                source === "messages" && summaryCheck.data?.totals.matches ? (
+                  <p className="text-xs text-[var(--muted-foreground)]" data-ltm-messages-summary-hint>
+                    {localizeUi("ui.longTermMemory.sourcesworkspace.chatAlsoHasSummaries")}
+                  </p>
                 ) : undefined
               }
               query={sourceQuery}
               onQueryChange={setSourceQuery}
               searchRef={sourceSearchRef}
-              filterStart={
-                source === "messages" && branchChats.length > 1 ? (
-                  <label className="flex min-h-11 items-center gap-2 text-xs font-medium">
-                    {localizeUi("ui.longTermMemory.sourcesworkspace.branch")}
-                    {/* While a task runs the field stays focusable and dimmed and ignores a pick, as Mode does. */}
-                    <Select
-                      label={localizeUi("ui.longTermMemory.sourcesworkspace.filterSourcesByBranch")}
-                      className={`${inputClass} w-44${activeSourceTask ? " opacity-50" : ""}`}
-                      value={branchChatId ?? ""}
-                      onChange={(chatId) => {
-                        if (!activeSourceTask) void changeBranch(chatId);
-                      }}
-                      options={[
-                        ...(currentBranchId
-                          ? [
-                              {
-                                value: currentBranchId,
-                                label: localizeUi("ui.longTermMemory.sourcesworkspace.thisBranch"),
-                              },
-                            ]
-                          : []),
-                        ...branchChats
-                          .filter((chat) => chat.id !== currentBranchId)
-                          .map((chat) => ({ value: chat.id, label: chat.label })),
-                        { value: "", label: localizeUi("ui.longTermMemory.sourcesworkspace.allBranches") },
-                      ]}
-                    />
-                  </label>
-                ) : null
+              filterSummary={filterSummary}
+              filterContent={
+                <>
+                  {source === "messages" && branchChats.length > 1 ? (
+                    <label className="flex min-h-11 items-center gap-2 text-xs font-medium">
+                      {localizeUi("ui.longTermMemory.sourcesworkspace.branch")}
+                      {/* While a task runs the field stays focusable and dimmed and ignores a pick, as Mode does. */}
+                      <Select
+                        label={localizeUi("ui.longTermMemory.sourcesworkspace.filterSourcesByBranch")}
+                        className={`${inputClass} w-44${activeSourceTask ? " opacity-50" : ""}`}
+                        value={branchChatId ?? ""}
+                        onChange={(chatId) => {
+                          if (!activeSourceTask) void changeBranch(chatId);
+                        }}
+                        options={[
+                          ...(currentBranchId
+                            ? [
+                                {
+                                  value: currentBranchId,
+                                  label: localizeUi("ui.longTermMemory.sourcesworkspace.thisBranch"),
+                                },
+                              ]
+                            : []),
+                          ...branchChats
+                            .filter((chat) => chat.id !== currentBranchId)
+                            .map((chat) => ({ value: chat.id, label: chat.label })),
+                          { value: "", label: localizeUi("ui.longTermMemory.sourcesworkspace.allBranches") },
+                        ]}
+                      />
+                    </label>
+                  ) : null}
+                  {sourceScopeRow}
+                </>
               }
               modeFilter={modeFilter}
               modeLocked={Boolean(activeSourceTask)}
@@ -2972,181 +3105,118 @@ export default function SourcesWorkspace({
               reloading={preview.isFetching}
               onReload={() => {
                 void preview.refetch();
-                // The Hidden tab's other counts come from their own query.
-                if (hiddenTab) void visibleTotals.refetch();
+                if (sourceGroupsOpen[source].hidden && hiddenSourceCount) void hiddenPreview.refetch();
               }}
               afterFilters={outdatedSourcesGroup}
-              source={source}
-              statusFilter={sourceStatusFilter}
-              statusCounts={{
-                all: listTotals?.matches ?? (hiddenTab ? 0 : rows.length),
-                ready: listTotals?.ready ?? (hiddenTab ? 0 : selectableRows.length),
-                imported: listTotals?.imported ?? (hiddenTab ? 0 : importedRows.length),
-                hidden: hiddenSourceCount,
-              }}
-              onStatusChange={changeSourceStatusFilter}
-            >
-              {selectionMode ? (
-                <div className="flex flex-wrap items-center gap-2 text-xs font-semibold">
-                  <label className={sourceCheckboxHitClass}>
-                    <input
-                      ref={selectAllRef}
-                      type="checkbox"
-                      className={sourceCheckboxClass}
-                      aria-label={localizeUi("ui.longTermMemory.sourcesworkspace.selectAllValue1", {
-                        value1: localizeUi("ui.longTermMemory.sourcesworkspace.sourceParts"),
-                      })}
-                      checked={activeFlatAllSelected}
-                      disabled={sourceStatusFilter === "all" || activeFlatTickable === 0}
-                      onChange={(event) =>
-                        setSelections((current) => ({
-                          ...current,
-                          [selectionKey]: event.target.checked
-                            ? activeFlatRows
-                                .filter((row) => row.status === "pending" || retryableIdSet.has(row.sourceId))
-                                .map((row) => row.sourceId)
-                            : [],
-                          [importedSelectionKey]: event.target.checked
-                            ? activeFlatRows
-                                .filter((row) =>
-                                  hiddenTab
-                                    ? row.status !== "pending" && !retryableIdSet.has(row.sourceId)
-                                    : row.status === "imported",
-                                )
-                                .map((row) => row.sourceId)
-                            : [],
-                        }))
-                      }
-                      data-ltm-source-select-all={sourceStatusFilter}
-                    />
-                  </label>
-                  <span>
-                    {visibilityIds.length} {localizeUi("ui.longTermMemory.memoryvault.selected")}
-                  </span>
-                  {selectedIds.size ? (
-                    <Button
-                      primary
-                      {...importActionProps}
-                      {...destinationWait()}
-                      onClick={() => {
-                        if (currentDestinationScope) void runImport([...selectedIds]);
-                      }}
-                      data-ltm-source-action="import-selected"
-                    >
-                      <Check aria-hidden="true" size="0.75rem" />
-                      {localizeUi("ui.longTermMemory.sourcesworkspace.importSelected")}
-                    </Button>
-                  ) : null}
-                  {selectedImportedIds.size ? (
-                    <Button
-                      {...importActionProps}
-                      {...destinationWait()}
-                      onClick={() => {
-                        if (currentDestinationScope) void runImport([...selectedImportedIds], "refresh");
-                      }}
-                      data-ltm-source-action="refresh-selected"
-                    >
-                      <RefreshCw aria-hidden="true" size="0.75rem" />
-                      {localizeUi("ui.longTermMemory.sourcesworkspace.refreshSelectedSources")}
-                    </Button>
-                  ) : null}
-                  {visibilityIds.length ? (
-                    <Button
-                      {...lockedActionProps(visibilityBusy)}
-                      onClick={() => void changeSourcesHidden(visibilityIds, !hiddenTab)}
-                      data-ltm-source-action={hiddenTab ? "show-selected" : "hide-selected"}
-                    >
-                      {hiddenTab ? (
-                        <Eye aria-hidden="true" size="0.75rem" />
-                      ) : (
-                        <EyeOff aria-hidden="true" size="0.75rem" />
-                      )}
-                      {localizeUi(
-                        hiddenTab
-                          ? "ui.longTermMemory.sourcesworkspace.showSelected"
-                          : "ui.longTermMemory.sourcesworkspace.hideSelected",
-                      )}
-                    </Button>
-                  ) : null}
-                  {importing ? <SourceCancelButton localizeUi={localizeUi} onCancel={cancelLtmSourceTask} /> : null}
-                </div>
-              ) : null}
-            </SourceNavigatorBar>
+            />
             {bulkQueue}
-            {latestTaskButton}
             <div
-              id={`${sourceStatusIdPrefix(source)}-panel-${sourceStatusFilter}`}
+              id={`ltm-source-results-${source}`}
               role="list"
               aria-busy={preview.isPlaceholderData}
               className="divide-y divide-[var(--border)]"
             >
-              {sourceStatusFilter === "all" ? (
-                <>
-                  <details
-                    open={sourceGroupsOpen[source].ready}
-                    data-ltm-source-group="ready"
-                    onToggle={(event) => {
-                      const open = event.currentTarget.open;
-                      setSourceGroupsOpen((current) => ({
-                        ...current,
-                        [source]: { ...current[source], ready: open },
-                      }));
-                    }}
-                  >
-                    <summary className="min-h-11 cursor-pointer list-none border-b border-[var(--border)] bg-[var(--secondary)]/25 px-3 py-3 text-xs font-semibold">
-                      {localizeUi("ui.longTermMemory.sourcesworkspace.readyToImport")} (
-                      {previewData?.totals.ready ?? selectableRows.length})
-                    </summary>
-                    <div className="divide-y divide-[var(--border)]">
-                      {selectableRows.map((row) => renderFlatSourceRow(row, "ready"))}
-                    </div>
-                  </details>
-                  <details
-                    open={sourceGroupsOpen[source].imported}
-                    data-ltm-source-group="imported"
-                    onToggle={(event) => {
-                      const open = event.currentTarget.open;
-                      setSourceGroupsOpen((current) => ({
-                        ...current,
-                        [source]: { ...current[source], imported: open },
-                      }));
-                    }}
-                  >
-                    <summary className="min-h-11 cursor-pointer list-none bg-[var(--secondary)]/25 px-3 py-3 text-xs font-semibold">
-                      {localizeUi("ui.longTermMemory.sourcesworkspace.alreadyImported")} (
-                      {previewData?.totals.imported ?? importedRows.length})
-                    </summary>
-                    <div className="divide-y divide-[var(--border)]">
-                      {importedRows.map((row) => renderFlatSourceRow(row, "imported"))}
-                    </div>
-                  </details>
-                </>
-              ) : (
-                activeFlatRows.map((row) => renderFlatSourceRow(row))
-              )}
-              {!preview.isLoading && activeFlatRows.length === 0 ? (
-                <EmptyState>
-                  {hiddenTab
-                    ? localizeUi("ui.longTermMemory.sourcesworkspace.noHiddenSources")
-                    : sourceStatusFilter === "imported"
-                      ? localizeUi("ui.longTermMemory.sourcesworkspace.noSourcesHaveBeenImportedInThisScope")
-                      : localizeUi("ui.longTermMemory.sourcesworkspace.noNewOrRetryableSourcesAreReadyToImport")}
-                  {!hiddenTab && hiddenSourceCount ? (
-                    <>
-                      {" "}
-                      <button
-                        type="button"
-                        className="inline-flex min-h-11 items-center font-semibold text-[var(--primary)] underline underline-offset-2"
-                        onClick={() => void changeSourceStatusFilter("hidden")}
-                        data-ltm-source-view-hidden
-                      >
-                        {localizeUi("ui.longTermMemory.sourcesworkspace.viewHiddenSources", {
-                          count: hiddenSourceCount,
-                        })}
-                      </button>
-                    </>
+              <details
+                open={sourceGroupsOpen[source].ready}
+                data-ltm-source-group="ready"
+                onToggle={(event) => {
+                  const open = event.currentTarget.open;
+                  setSourceGroupsOpen((current) => ({
+                    ...current,
+                    [source]: { ...current[source], ready: open },
+                  }));
+                }}
+              >
+                <summary className={sourceGroupSummaryClass}>
+                  {localizeUi("ui.longTermMemory.sourcesworkspace.readyToImportCount", {
+                    count: previewData?.totals.ready ?? selectableRows.length,
+                  })}
+                </summary>
+                {selectableRows.length ? (
+                  <div className="flex items-center justify-end border-b border-[var(--border)] px-3 py-1">
+                    <Button onClick={() => void toggleAllReady()} data-ltm-source-select-all>
+                      {localizeUi(
+                        allReadySelected
+                          ? "ui.longTermMemory.sourcesworkspace.clearTicks"
+                          : "ui.longTermMemory.sourcesworkspace.selectAll",
+                      )}
+                    </Button>
+                  </div>
+                ) : null}
+                <div className="divide-y divide-[var(--border)]">
+                  {selectableRows.map((row) => renderFlatSourceRow(row, "ready"))}
+                </div>
+              </details>
+              <details
+                open={sourceGroupsOpen[source].imported}
+                data-ltm-source-group="imported"
+                onToggle={(event) => {
+                  const open = event.currentTarget.open;
+                  setSourceGroupsOpen((current) => ({
+                    ...current,
+                    [source]: { ...current[source], imported: open },
+                  }));
+                }}
+              >
+                <summary className={sourceGroupSummaryClass}>
+                  {localizeUi("ui.longTermMemory.sourcesworkspace.alreadyImportedCount", {
+                    count: previewData?.totals.imported ?? importedRows.length,
+                  })}
+                  {updatedImportedCount ? (
+                    <Chip tone="warning" data-ltm-source-update-chip className="ml-2">
+                      {localizeUi(
+                        selectLtmPluralForm(locale, updatedImportedCount) === "one"
+                          ? "ui.longTermMemory.sourcesworkspace.groupUpdateOne"
+                          : "ui.longTermMemory.sourcesworkspace.groupUpdateOther",
+                        { count: updatedImportedCount },
+                      )}
+                    </Chip>
                   ) : null}
+                </summary>
+                <div className="divide-y divide-[var(--border)]">
+                  {importedRows.map((row) => renderFlatSourceRow(row, "imported"))}
+                </div>
+              </details>
+              {!preview.isLoading && rows.length === 0 ? (
+                <EmptyState>
+                  {localizeUi("ui.longTermMemory.sourcesworkspace.noNewOrRetryableSourcesAreReadyToImport")}
                 </EmptyState>
+              ) : null}
+              {source === "messages" && handHiddenChatId ? (
+                <div data-ltm-hand-hidden-slot className="flex flex-col gap-2 px-3 py-2">
+                  <HandHiddenMessages
+                    chatId={handHiddenChatId}
+                    locked={Boolean(activeSourceTask)}
+                    fallbackFocusRef={sourceSearchRef}
+                  />
+                </div>
+              ) : null}
+              {hiddenSourceCount ? (
+                <details
+                  open={sourceGroupsOpen[source].hidden}
+                  data-ltm-source-group="hidden"
+                  onToggle={(event) => {
+                    const open = event.currentTarget.open;
+                    setSourceGroupsOpen((current) => ({
+                      ...current,
+                      [source]: { ...current[source], hidden: open },
+                    }));
+                  }}
+                >
+                  <summary className={sourceGroupSummaryClass}>
+                    {localizeUi("ui.longTermMemory.sourcesworkspace.hiddenGroupCount", { count: hiddenSourceCount })}
+                  </summary>
+                  <div className="divide-y divide-[var(--border)]">
+                    {hiddenRows.map((row) => renderFlatSourceRow(row, "hidden"))}
+                  </div>
+                  <SourceLoadMore
+                    localizeUi={localizeUi}
+                    hasNextPage={hiddenPreview.hasNextPage}
+                    fetching={hiddenPreview.isFetching}
+                    fetchingNextPage={hiddenPreview.isFetchingNextPage}
+                    onLoadMore={() => void hiddenPreview.fetchNextPage()}
+                  />
+                </details>
               ) : null}
             </div>
             <SourceLoadMore
@@ -3156,30 +3226,7 @@ export default function SourcesWorkspace({
               fetchingNextPage={preview.isFetchingNextPage}
               onLoadMore={() => void preview.fetchNextPage()}
             />
-            {importDetailPanel}
-            {destinationBar(
-              importAllNewIds.length ? (
-                <Button
-                  primary
-                  {...importActionProps}
-                  {...destinationWait()}
-                  onClick={() => {
-                    if (currentDestinationScope) void runImport(importAllNewIds);
-                  }}
-                  data-ltm-source-action="import-all-new"
-                >
-                  <FileInput aria-hidden="true" size="0.75rem" />
-                  {localizeUi("ui.longTermMemory.sourcesworkspace.importAllNew", {
-                    count: importAllNewIds.length,
-                  })}
-                </Button>
-              ) : null,
-              importAllNewIds.length ? (
-                <p className="text-xs text-[var(--muted-foreground)]" data-ltm-import-limit-hint>
-                  {localizeUi("ui.longTermMemory.sourcesworkspace.selectUpTo100SourceParts")}
-                </p>
-              ) : null,
-            )}
+            {selectionBar}
           </section>
         </section>
       )}
