@@ -1282,6 +1282,12 @@ export interface RunState {
    * newest Cook together rounds and the home scenes started. Absent until something of it is saved.
    */
   hearth?: HearthState;
+  /**
+   * #2933: the dates she planned herself, as `world.inviteWeekly` keeps his invitations: this local week's Monday as its
+   * key, `wrote` the love interests she took on one that week (each once a week), `attempts` how many she planned.
+   * Absent until she plans one; never sent to the client (GET /runs/:run/dates gives who is `free`).
+   */
+  plannedWeekly?: PhoneDaily;
 }
 
 /** One Shop purchase as the state keeps it (S/routes/shop.ts): what it bought, a gift id or `figurine:<li>`. */

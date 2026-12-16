@@ -843,6 +843,7 @@ function createLoopStub({ seeded = false } = {}) {
           dates: dateDone ? [dateEntry("finished", "great")] : [],
           open: open ? [open] : [],
           pulled: [{ item: DATE_ITEM, plays: played, playedBy: played.length ? [ILVAR] : [] }],
+          free: [ILVAR, ROS],
         },
       };
     }

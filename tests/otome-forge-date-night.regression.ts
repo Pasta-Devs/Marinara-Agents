@@ -16,12 +16,16 @@
 // SFW Heat), given in the date's first scene as P26 plans it and each scene's own task says, never written on the
 // relationship ledger (where Home, Read Him and Read Me would read it), and pays its own affection once, uncapped; a
 // date without one keeps every prompt as it was.
+// #2933: a date she plans herself takes each love interest once a local week (from Monday), counted by the write that
+// saves it (a refused or failed plan takes nobody), pays as a won date does with its affection split among everyone
+// on it, goes where she picked (never "they choose"), and reaches P26 with her words in the three approved lines only
+// when she wrote some.
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import test from "node:test";
 import type { CapabilityLanguageModelMessage } from "@marinara-engine/shared";
 import { forgeKnowledgeBoundary } from "@forge-kit/story-memory-integration.mjs";
-import { forgeDayKey } from "@forge-kit/time-zone-server.mjs";
+import { forgeDayKey, forgeWeekKey } from "@forge-kit/time-zone-server.mjs";
 import type {
   ChapterNode,
   Grievance,
@@ -1446,8 +1450,8 @@ const BEFORE_GIFTS: Record<string, string> = {
   scene3: "0ad1214444401709",
 };
 
-/** P26 and the three scenes of one date, from fixed documents, with or without a gift. */
-function datePrompts(gift?: GiftId) {
+/** P26 and the three scenes of one date, from fixed documents, with or without a gift (#2933: or what she planned). */
+function datePrompts(gift?: GiftId, planned?: string) {
   const world = normalizeWorld({
     title: "The Lantern Court",
     setting: "A harbour city lit by lanterns that must never go out.",
@@ -1479,7 +1483,17 @@ function datePrompts(gift?: GiftId) {
   const scene = (node: ChapterNode) =>
     beatMessages({ world, player, units, state, chapter, node, storySoFar: [], memory: "" });
   return {
-    plan: datePlanMessages({ world, player, unit: kai, state, place: "aquarium", makeItRight: null, memory: "", gift }),
+    plan: datePlanMessages({
+      world,
+      player,
+      unit: kai,
+      state,
+      place: "aquarium",
+      makeItRight: null,
+      memory: "",
+      gift,
+      ...(planned === undefined ? {} : { planned }),
+    }),
     scene1: scene(nodes[0]!),
     scene2: scene(nodes[1]!),
     scene3: scene(nodes[2]!),
@@ -1636,4 +1650,318 @@ test("his date invitation: refused for no such invitation, an answered one, or w
   }));
   const answered = await t.call("POST", "/runs/:run/dates/invited", { li: KAI, message: INVITED, herLook: "base" });
   assert.deepEqual([answered.status, answered.body.code], [409, "conflict"]);
+});
+
+// ── #2933: a date she plans herself, each love interest once a week ──
+
+const PLANNED = { cast: [KAI], place: "aquarium", herLook: "base" };
+const thisWeek = () => forgeWeekKey(Date.now());
+
+async function planOwnDate(t: DateWorld, body: Record<string, unknown> = PLANNED) {
+  const planned = await t.call("POST", "/runs/:run/dates/planned", body);
+  assert.equal(planned.status, 200, JSON.stringify(planned.body));
+  return planned.body;
+}
+
+const freeThisWeek = async (t: DateWorld) => (await t.call("GET", "/runs/:run/dates")).body.free as string[];
+
+/** Her record of this week's planned dates, moved back a week: what a new Monday finds. */
+async function nextMonday(t: DateWorld) {
+  const lastWeek = forgeWeekKey(Date.now() - 7 * 86_400_000);
+  await t.store.mutateDoc(runDocTarget("state", stateId(t.runId)), normalizeState, (state) => ({
+    ...state,
+    plannedWeekly: { days: { [lastWeek]: state.plannedWeekly!.days[thisWeek()]! } },
+  }));
+}
+
+test("#2933: each love interest comes on one date she plans a week; the others stay free, and Monday frees them all", async () => {
+  const t = await dateWorld("r-plandate-aa0001");
+  assert.deepEqual(await freeThisWeek(t), [KAI, MIR, SOL]);
+  // Two taps at once plan one date: the second is refused inside the run's queue, before its model call.
+  const [one, two] = await Promise.all([
+    t.call("POST", "/runs/:run/dates/planned", PLANNED),
+    t.call("POST", "/runs/:run/dates/planned", PLANNED),
+  ]);
+  assert.deepEqual([one.status, two.status].sort(), [200, 409]);
+  assert.equal(t.calls.length, 1);
+  const first = (one.status === 200 ? one : two).body;
+  assert.deepEqual(
+    [first.date.key, first.date.planned, first.date.cast, first.date.state, first.resumed],
+    ["date-1", true, [KAI], "reading", false],
+  );
+  const chapter = (await t.store.readDoc(chapterId(t.runId, "date-1"), normalizeChapter))!;
+  assert.deepEqual(
+    [chapter.date!.planned, chapter.date!.place, chapter.date!.cast, chapter.date!.item, chapter.date!.newcomers],
+    [true, "aquarium", [KAI], undefined, undefined],
+  );
+  assert.equal(chapter.nodes.length, 3);
+  assert.deepEqual((await t.state()).plannedWeekly, { days: { [thisWeek()]: { attempts: 1, wrote: [KAI] } } });
+  // Only Kai is taken: Mireille and Sol are still free this week.
+  assert.deepEqual(await freeThisWeek(t), [MIR, SOL]);
+
+  // Kai again, alone or with someone free: refused before any model call, and nothing more is recorded.
+  for (const cast of [[KAI], [MIR, KAI]]) {
+    const again = await t.call("POST", "/runs/:run/dates/planned", { ...PLANNED, cast });
+    assert.deepEqual([again.status, again.body.code], [409, "conflict"], JSON.stringify(cast));
+  }
+  assert.equal(t.calls.length, 1);
+  assert.deepEqual((await t.state()).plannedWeekly, { days: { [thisWeek()]: { attempts: 1, wrote: [KAI] } } });
+
+  // Mireille and Sol together: then nobody is free until Monday.
+  const second = await planOwnDate(t, { ...PLANNED, cast: [MIR, SOL] });
+  assert.deepEqual([second.date.key, second.date.cast], ["date-2", [MIR, SOL]]);
+  assert.deepEqual(await freeThisWeek(t), []);
+  for (const li of [KAI, MIR, SOL]) {
+    const locked = await t.call("POST", "/runs/:run/dates/planned", { ...PLANNED, cast: [li] });
+    assert.deepEqual([locked.status, locked.body.code], [409, "conflict"]);
+  }
+  // A date won from Wish neither counts toward it nor takes the week.
+  await startDate(t, { ...START, cast: [KAI] });
+  assert.deepEqual((await t.state()).plannedWeekly!.days[thisWeek()], { attempts: 2, wrote: [KAI, MIR, SOL] });
+
+  // On a new Monday everyone is free again, though both dates are still open, and last week's record goes.
+  await nextMonday(t);
+  assert.deepEqual(await freeThisWeek(t), [KAI, MIR, SOL]);
+  await planOwnDate(t, { ...PLANNED, cast: [SOL] });
+  assert.deepEqual((await t.state()).plannedWeekly, { days: { [thisWeek()]: { attempts: 1, wrote: [SOL] } } });
+  assert.deepEqual(await freeThisWeek(t), [KAI, MIR]);
+});
+
+test("#2933: a planned date is refused before anything is planned, and a refused or failed plan takes nobody's week", async () => {
+  // A plan that never has the three scenes the date needs fails after its repair turn.
+  const t = await dateWorld("r-plandate-aa0002", { plan: () => datePlan({ beats: [{ guide: "Only one scene." }] }) });
+  for (const [body, status] of [
+    [{ ...PLANNED, cast: [] }, 400],
+    [{ ...PLANNED, cast: [KAI, KAI] }, 400],
+    [{ ...PLANNED, cast: ["li-nobody-zz99"] }, 404],
+    // She always picks the place: never "they choose", nor a won date's.
+    [{ ...PLANNED, place: "partner-choice" }, 400],
+    [{ ...PLANNED, place: "pulled" }, 400],
+    [{ ...PLANNED, place: "story" }, 400],
+    [{ ...PLANNED, place: "story", storyPlace: "nowhere" }, 400],
+    [{ ...PLANNED, plan: "x".repeat(301) }, 400],
+    [{ ...PLANNED, herLook: "gown" }, 404],
+    // A gift she has none of.
+    [{ ...PLANNED, gift: "flowers" }, 409],
+  ] as const) {
+    const refused = await t.call("POST", "/runs/:run/dates/planned", body);
+    assert.equal(refused.status, status, JSON.stringify([body, refused.body]));
+  }
+  assert.equal(t.calls.length, 0, "no model call for a refused plan");
+
+  const failed = await t.call("POST", "/runs/:run/dates/planned", PLANNED);
+  assert.equal(failed.status, 502, JSON.stringify(failed.body));
+  assert.ok(t.calls.length > 0);
+  assert.equal(t.fake.rows.has(`${t.runId}:chapter:date-1`), false);
+  assert.equal((await t.state()).plannedWeekly, undefined, "a failed plan takes nobody's week");
+  assert.deepEqual(await freeThisWeek(t), [KAI, MIR, SOL]);
+
+  // He holds a grievance with her (#2156): his dates wait, refused as locked before anything is planned.
+  const calls = t.calls.length;
+  await t.store.mutateDoc(runDocTarget("state", stateId(t.runId)), normalizeState, (state) => ({
+    ...state,
+    lis: {
+      ...state.lis,
+      [KAI]: {
+        ...state.lis[KAI]!,
+        grievances: [
+          { id: "g-y", li: KAI, by: "li", text: "She lied.", severity: "rupture", opened: "main-1/1", status: "open" },
+        ],
+        rupture: { grievanceId: "g-y", since: "2026-11-20T08:00:00.000Z", space: 0 },
+      },
+    },
+  }));
+  const held = await t.call("POST", "/runs/:run/dates/planned", { ...PLANNED, cast: [MIR, KAI] });
+  assert.deepEqual([held.status, held.body.code], [409, "locked"]);
+  assert.equal(t.calls.length, calls);
+  assert.equal((await t.state()).plannedWeekly, undefined);
+});
+
+test("#2933: a planned date pays as a won date: Starlight within the day's cap, uncapped affection for everyone on it, once", async () => {
+  const t = await dateWorld("r-plandate-aa0003");
+  await giveGifts(t, { flowers: 1 });
+  // The games have used today's affection with Kai and Mireille, and today's Starlight but 50.
+  const games = Object.fromEntries([KAI, MIR].map((li) => [li, OUTSIDE_AFFECTION_DAILY_CAP]));
+  await t.store.mutateDoc(runDocTarget("state", stateId(t.runId)), normalizeState, (state) => ({
+    ...state,
+    daily: { dayKey: forgeDayKey(Date.now()), starlight: ACTIVITY_STARLIGHT_DAILY_CAP - 50, affection: games },
+  }));
+  const planned = await planOwnDate(t, { ...PLANNED, cast: [KAI, MIR], gift: "flowers" });
+  // The gift is spent by the same write that saves the date and takes the week.
+  assert.deepEqual((await t.state()).owned.gifts, {});
+  assert.equal((await finish(t, planned.date.key)).status, 409, "not before its last scene is read");
+  await playDate(t, planned.date.key, [1, 1, 1]);
+  const done = await finish(t, planned.date.key);
+  assert.equal(done.status, 200, JSON.stringify(done.body));
+  assert.deepEqual(done.body.grants, [
+    { source: "date", starlight: 50 },
+    { source: "date", li: KAI, affection: 50 },
+    { source: "date", li: MIR, affection: 50 },
+    { source: "gift", li: KAI, affection: 20 },
+    { source: "gift", li: MIR, affection: 20 },
+  ]);
+  let state = await t.state();
+  assert.deepEqual([state.lis[KAI]!.points, state.lis[MIR]!.points], [70, 70]);
+  assert.deepEqual(state.daily.affection, games, "the date leaves the games' cap as it was");
+  assert.deepEqual(
+    state.timeline.filter((entry) => entry.kind === "first-date").map((entry) => entry.li),
+    [KAI, MIR],
+  );
+  // A replay answers the same outcome and pays nothing more.
+  const replay = await finish(t, planned.date.key);
+  assert.deepEqual([replay.body.counted, replay.body.grants, replay.body.outcome], [false, [], done.body.outcome]);
+  assert.deepEqual([(await t.state()).lis[KAI]!.points, (await t.state()).wallet], [70, state.wallet]);
+  const view = (await t.call("GET", "/runs/:run/dates")).body;
+  assert.deepEqual(
+    [view.dates[0].key, view.dates[0].planned, view.dates[0].cast, view.open],
+    [planned.date.key, true, [KAI, MIR], []],
+  );
+
+  // Next week, with Kai again: he is paid his share though he has been on a date before; only Sol's is a first date.
+  await nextMonday(t);
+  const next = await planOwnDate(t, { ...PLANNED, cast: [KAI, SOL] });
+  await playDate(t, next.date.key, [2, 2, 2]);
+  const second = await finish(t, next.date.key);
+  assert.deepEqual(second.body.grants, [
+    { source: "date", li: KAI, affection: 50 },
+    { source: "date", li: SOL, affection: 50 },
+  ]);
+  state = await t.state();
+  assert.deepEqual([state.lis[KAI]!.points, state.lis[SOL]!.points], [120, 50]);
+  assert.deepEqual(
+    state.timeline.filter((entry) => entry.kind === "first-date").map((entry) => entry.li),
+    [KAI, MIR, SOL],
+  );
+});
+
+test("#2933: what she plans reaches P26 in the three approved lines; with none the prompt is as before, and she picks the place", async () => {
+  const without = datePrompts();
+  // Nothing written (or only spaces): byte for byte the prompt of a date at that place with that cast and gift.
+  assert.deepEqual(datePrompts(undefined, "").plan, without.plan);
+  assert.deepEqual(datePrompts(undefined, "  ").plan, without.plan);
+  assert.deepEqual(datePrompts("flowers", "").plan, datePrompts("flowers").plan);
+  const words = "Take him to the lantern festival and teach him to fold a paper boat.";
+  const planned = datePrompts(undefined, `  ${words}  `).plan;
+  const lines = [
+    "WHAT THE PROTAGONIST PLANNED (the player's own words)",
+    JSON.stringify(words),
+    "Ines planned this date for Kai and chose what they do; the date keeps to it.",
+  ].join("\n");
+  assert.equal(planned[0]!.content, without.plan[0]!.content, "the instructions are unchanged");
+  assert.ok(planned[1]!.content.includes(`\n\n${lines}\n\nPlan the date with Kai`));
+  assert.equal(planned[1]!.content.replace(`\n\n${lines}`, ""), without.plan[1]!.content, "nothing else changes");
+
+  // Through the route: with several, the line names them all; the place is hers, never his choice.
+  const t = await dateWorld("r-plandate-aa0004");
+  const lighthouse = { name: "The Old Lighthouse", tags: "lighthouse, night sea, lamp room" };
+  await t.store.mutateDoc(runDocTarget("world", worldId(t.runId)), normalizeWorld, (world) => ({
+    ...world,
+    places: { ...world.places, [placeKey(lighthouse.name)]: lighthouse },
+  }));
+  const group = await planOwnDate(t, {
+    ...PLANNED,
+    cast: [KAI, MIR],
+    place: "story",
+    storyPlace: placeKey(lighthouse.name),
+    plan: `  ${words}  `,
+  });
+  const plan = t.calls.find((call) => isDatePlanner(call.messages))!.messages;
+  const task = plan.at(-1)!.content;
+  assert.ok(
+    task.includes(
+      `\n\nWHAT THE PROTAGONIST PLANNED (the player's own words)\n${JSON.stringify(words)}\nInes planned this date for Kai and Mireille and chose what they do; the date keeps to it.\n\n`,
+    ),
+  );
+  assert.ok(
+    task.includes(
+      '"The Old Lighthouse", a place in this world (lighthouse, night sea, lamp room). The date goes there: keep that name for it.',
+    ),
+  );
+  assert.equal(
+    /chooses where to take them|won from Wish/.test(plan.map((message) => message.content).join("\n")),
+    false,
+  );
+  // The date keeps the painted place's own name, whatever the plan called it.
+  assert.equal(group.date.placeName, "The Old Lighthouse");
+
+  // With the box left empty, P26 has no such lines, and a Date Night place goes in as its spirit.
+  const calls = t.calls.length;
+  await planOwnDate(t, { ...PLANNED, cast: [SOL] });
+  const alone = t.calls
+    .slice(calls)
+    .find((call) => isDatePlanner(call.messages))!
+    .messages.at(-1)!.content;
+  assert.equal(alone.includes("WHAT THE PROTAGONIST PLANNED"), false);
+  assert.ok(alone.includes("a night aquarium after closing: blue light through the tanks"));
+  assert.equal(alone.includes("chooses where to take them"), false);
+});
+
+test("#2933: a plan begun last week and saved this week takes them for this week, and is refused for someone taken in it", async () => {
+  // P26 answers in the week after the plan began, as a plan begun late on a Sunday is saved after midnight.
+  const now = Date.now;
+  const aWeekAgo = () => now() - 7 * 86_400_000;
+  const t = await dateWorld("r-plandate-aa0005", {
+    plan: () => {
+      Date.now = now;
+      return datePlan();
+    },
+  });
+  try {
+    Date.now = aWeekAgo;
+    await planOwnDate(t);
+    assert.deepEqual((await t.state()).plannedWeekly, { days: { [thisWeek()]: { attempts: 1, wrote: [KAI] } } });
+    assert.deepEqual(await freeThisWeek(t), [MIR, SOL]);
+    // Begun last week again, when Kai was free: the week it is saved in already has him, so its save refuses him.
+    Date.now = aWeekAgo;
+    const again = await t.call("POST", "/runs/:run/dates/planned", PLANNED);
+    assert.deepEqual([again.status, again.body.code], [409, "conflict"], JSON.stringify(again.body));
+    assert.equal(t.fake.rows.has(chapterId(t.runId, "date-2")), false);
+    assert.deepEqual((await t.state()).plannedWeekly, { days: { [thisWeek()]: { attempts: 1, wrote: [KAI] } } });
+  } finally {
+    Date.now = now;
+  }
+});
+
+test("#2933: a planned date closed before its save takes nobody's week nor its gift; one closed as it saves is kept", async () => {
+  const t = await dateWorld("r-plandate-aa0006");
+  await giveGifts(t, { flowers: 1 });
+  const { create, update } = t.fake.documents;
+  try {
+    // She closes the plan while its chapter is written, before the write that takes the week and the gift.
+    t.fake.documents.create = async (input) => {
+      if (input.id === chapterId(t.runId, "date-1")) t.deps.cancellation!.cancel(t.runId);
+      return create(input);
+    };
+    const closed = await t.call("POST", "/runs/:run/dates/planned", { ...PLANNED, gift: "flowers" });
+    await t.settle();
+    assert.deepEqual([closed.status, closed.body.code], [409, "conflict"], JSON.stringify(closed.body));
+    assert.equal(t.fake.rows.has(chapterId(t.runId, "date-1")), false);
+    let state = await t.state();
+    assert.deepEqual(
+      [state.plannedWeekly, state.owned.gifts, state.chapters["date-1"]],
+      [undefined, { flowers: 1 }, undefined],
+    );
+    assert.deepEqual(await freeThisWeek(t), [KAI, MIR, SOL]);
+    t.fake.documents.create = create;
+
+    // She closes it while the write that saves it is landing: the date is kept, so she gets it, not a refusal.
+    t.fake.documents.update = async (input) => {
+      if (input.id === stateId(t.runId) && (input.data as RunState).plannedWeekly) {
+        t.deps.cancellation!.cancel(t.runId);
+      }
+      return update(input);
+    };
+    const kept = await t.call("POST", "/runs/:run/dates/planned", { ...PLANNED, gift: "flowers" });
+    await t.settle();
+    assert.equal(kept.status, 200, JSON.stringify(kept.body));
+    assert.deepEqual([kept.body.date.key, kept.body.date.planned], ["date-1", true]);
+    state = await t.state();
+    assert.deepEqual(
+      [state.plannedWeekly, state.owned.gifts, !!state.chapters["date-1"]],
+      [{ days: { [thisWeek()]: { attempts: 1, wrote: [KAI] } } }, {}, true],
+    );
+    assert.deepEqual(await freeThisWeek(t), [MIR, SOL]);
+  } finally {
+    Object.assign(t.fake.documents, { create, update });
+  }
 });

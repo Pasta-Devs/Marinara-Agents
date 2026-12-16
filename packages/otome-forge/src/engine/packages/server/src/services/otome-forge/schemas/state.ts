@@ -26,6 +26,8 @@
 // #2673: `ledgers.promises`, the promises and plans chapter summaries record
 // (S/memory/memory.ts), each open, kept or broken. Bounded like the other ledgers, but the oldest closed ones go before
 // any open one (keepPromises); a state saved before it reads them as [].
+// #2933: the dates she planned herself, per local week (`plannedWeekly`, S/minigames/date-night.ts), absent until she
+// plans one; a damaged one starts over.
 import { forgeStoryExpressionCast, forgeStoryExpressionsOn } from "@forge-kit/story-expressions-server.mjs";
 import { z, type ZodType } from "zod";
 import { isRecord } from "@helper-kit/readers";
@@ -153,7 +155,7 @@ import { normalizePlayer, toPlayerView } from "./player.js";
 import { ARCS_MAX, normalizeArc } from "./story-arc.js";
 import { HisSideNoteSchema } from "./story.js";
 import { normalizeUnit } from "./unit.js";
-import { normalizeWorld, toWorldView } from "./world.js";
+import { PhoneDailySchema, normalizeWorld, toWorldView } from "./world.js";
 
 export { FIRST_STAGE, LAST_STAGE };
 
@@ -639,6 +641,7 @@ export function normalizeState(data: unknown): RunState {
   const rawLedgers = field(data, "ledgers");
   const hearth = normalizeHearth(field(data, "hearth"), lis);
   const pinball = normalizePinball(field(data, "pinball"), lis);
+  const plannedWeekly = PhoneDailySchema.safeParse(field(data, "plannedWeekly"));
   const selector: RunState["selector"] = {};
   const rawSelector = field(data, "selector");
   if (isRecord(rawSelector)) {
@@ -694,6 +697,7 @@ export function normalizeState(data: unknown): RunState {
     ...(field(data, "gated") === true ? { gated: true as const } : {}),
     ...(hearth ? { hearth } : {}),
     ...(pinball ? { pinball } : {}),
+    ...(plannedWeekly.success ? { plannedWeekly: plannedWeekly.data } : {}),
   };
 }
 
