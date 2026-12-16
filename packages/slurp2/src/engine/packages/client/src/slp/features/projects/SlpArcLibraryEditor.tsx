@@ -74,7 +74,11 @@ export function ArcLibraryEditor({
         !Array.isArray((parsed as { chapters?: unknown }).chapters) ||
         !Array.isArray((parsed as { tags?: unknown }).tags)
       )
-        throw new Error("This file is not a valid Slurp storyline type.");
+        throw new Error(
+          t("ui.slurp.settings.arcLibrary.importInvalid", {
+            defaultValue: "This file is not a valid Slurp storyline type.",
+          }),
+        );
       const value = parsed as SlurpArcType;
       const imported: SlurpArcType = {
         ...value,
@@ -92,10 +96,17 @@ export function ArcLibraryEditor({
         builtin: false,
         hidden: false,
       };
-      if (!imported.name) throw new Error("The imported Arc needs a name.");
+      if (!imported.name)
+        throw new Error(
+          t("ui.slurp.settings.arcLibrary.importNeedsName", { defaultValue: "The imported Arc needs a name." }),
+        );
       replace(imported);
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : "Could not import that Arc.");
+      toast.error(
+        error instanceof Error
+          ? error.message
+          : t("ui.slurp.settings.arcLibrary.importFailed", { defaultValue: "Could not import that Arc." }),
+      );
     }
   };
 

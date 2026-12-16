@@ -4574,7 +4574,7 @@
         },
         "id": "slurp2",
         "name": "Slurp",
-        "version": "0.4.41",
+        "version": "0.4.42",
         "description": "A private social app for your characters. Turn characters and personas into Creators, post public or locked photos, and watch a simulated audience follow, subscribe, unlock, comment, and message them. By default, it is tuned for an adult experience. Install it, restart Marinara Engine when prompted, then open Home → Slurp.",
         "localizations": {
           "de": {
@@ -4648,8 +4648,8 @@
           },
           {
             "path": "client.js",
-            "sha256": "3d4f94f401c514e8247c26c9b0132d9c6086cede9fe1da02157e1a01569f276c",
-            "bytes": 2909647
+            "sha256": "40440e2d74fea17cbec115af8a064b79e08061e93d1b4bb9fb1e78d1fa0df8af",
+            "bytes": 2962307
           },
           {
             "path": "slurp2-logo.png",
@@ -4703,9 +4703,9 @@
       "category": "misc",
       "iconUrl": "https://raw.githubusercontent.com/Pasta-Devs/Marinara-Agents/main/artwork/agent-covers/slurp2.png",
       "artifact": {
-        "url": "https://raw.githubusercontent.com/Pasta-Devs/Marinara-Agents/main/artifacts/slurp2-0.4.41.zip",
-        "sha256": "7edc964e3b754d19d2a39d508227bd0a14305155763d6e34deb990f8f07b2130",
-        "bytes": 6158663
+        "url": "https://raw.githubusercontent.com/Pasta-Devs/Marinara-Agents/main/artifacts/slurp2-0.4.42.zip",
+        "sha256": "902cae49db360ee61af8f516f3f16b85092f6042277d8c95410d399e1459a530",
+        "bytes": 6211323
       },
       "documentationUrl": "https://github.com/Pasta-Devs/Marinara-Agents/blob/main/packages/slurp2/README.md"
     },

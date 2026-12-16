@@ -77,7 +77,11 @@ function FeaturedCarousel({
   };
   const title = localizeUi("ui.slurp.discover.featured", { defaultValue: "Featured" });
   return (
-    <section aria-roledescription="carousel" aria-labelledby="slurp-discover-featured" className="pb-2 pt-3">
+    <section
+      aria-roledescription={localizeUi("ui.slurp.discover.carousel", { defaultValue: "carousel" })}
+      aria-labelledby="slurp-discover-featured"
+      className="pb-2 pt-3"
+    >
       <SectionHeading id="slurp-discover-featured" title={title} />
       <div
         ref={trackRef}
@@ -88,7 +92,7 @@ function FeaturedCarousel({
           <div
             key={creator.profile.id}
             role="group"
-            aria-roledescription="slide"
+            aria-roledescription={localizeUi("ui.slurp.discover.slide", { defaultValue: "slide" })}
             aria-label={localizeUi("ui.slurp.discover.slideOf", {
               index: index + 1,
               total: creators.length,

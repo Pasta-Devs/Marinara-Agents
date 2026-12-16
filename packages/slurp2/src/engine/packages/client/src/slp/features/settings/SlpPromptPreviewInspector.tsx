@@ -127,7 +127,7 @@ export function SlpPromptPreviewInspector({
           {t("ui.slurp.settings.prompts.previewInspector", { defaultValue: "Try your changes" })}
         </p>
         <h3 id="slurp-prompt-preview-title" className="mt-1 text-lg font-black text-balance">
-          {promptName(prompt.id)}
+          {promptName(t, prompt.id)}
         </h3>
         <p className="mt-1 text-xs leading-5 text-[var(--slurp-muted)] text-pretty">
           {t("ui.slurp.settings.prompts.previewDraftOnly", {
@@ -362,15 +362,21 @@ function PreviewResultCard({ label, data }: { label: string; data: SlurpPromptRe
             {t("ui.slurp.settings.prompts.previewScene", { defaultValue: "LLM scene plan" })}
           </summary>
           <dl className="grid gap-2 border-t border-[var(--slurp-outline)] p-3 text-xs leading-5 sm:grid-cols-[7rem_1fr]">
-            <dt className="font-bold">Wardrobe ID</dt>
+            <dt className="font-bold">
+              {t("ui.slurp.settings.prompts.previewWardrobeId", { defaultValue: "Wardrobe ID" })}
+            </dt>
             <dd className="break-words">{data.scene.wardrobeId || "—"}</dd>
-            <dt className="font-bold">Setting</dt>
+            <dt className="font-bold">{t("ui.slurp.settings.prompts.previewSetting", { defaultValue: "Setting" })}</dt>
             <dd>{data.scene.setting}</dd>
-            <dt className="font-bold">Action</dt>
+            <dt className="font-bold">{t("ui.slurp.settings.prompts.previewAction", { defaultValue: "Action" })}</dt>
             <dd>{data.scene.action}</dd>
-            <dt className="font-bold">Expression</dt>
+            <dt className="font-bold">
+              {t("ui.slurp.settings.prompts.previewExpression", { defaultValue: "Expression" })}
+            </dt>
             <dd>{data.scene.expression}</dd>
-            <dt className="font-bold">Direction</dt>
+            <dt className="font-bold">
+              {t("ui.slurp.settings.prompts.previewSceneDirection", { defaultValue: "Direction" })}
+            </dt>
             <dd>{data.scene.visualDirection}</dd>
           </dl>
         </details>
@@ -382,9 +388,16 @@ function PreviewResultCard({ label, data }: { label: string; data: SlurpPromptRe
           </summary>
           <div className="space-y-3 border-t border-[var(--slurp-outline)] p-3 text-xs leading-5">
             <p>
-              <strong>Selected look:</strong> {data.wardrobeSelection.selectedId || "legacy fallback"}
+              <strong>{t("ui.slurp.settings.prompts.previewSelectedLook", { defaultValue: "Selected look:" })}</strong>{" "}
+              {data.wardrobeSelection.selectedId ||
+                t("ui.slurp.settings.prompts.previewLegacyLook", { defaultValue: "legacy fallback" })}
               {data.wardrobeSelection.fallback
-                ? ` (fallback from ${data.wardrobeSelection.requestedId || "no choice"})`
+                ? ` ${t("ui.slurp.settings.prompts.previewLookFallback", {
+                    defaultValue: "(fallback from {{requested}})",
+                    requested:
+                      data.wardrobeSelection.requestedId ||
+                      t("ui.slurp.settings.prompts.previewNoChoice", { defaultValue: "no choice" }),
+                  })}`
                 : ""}
             </p>
             {data.visualBrief && (

@@ -58,7 +58,12 @@ export function SlurpBackstageSubnav({
   if (targets.length < 2) return null;
   return (
     <nav
-      aria-label={`${SLP_BACKSTAGE_SECTION_LABELS[section]} areas`}
+      aria-label={t("ui.slurp.settings.backstage.sectionAreas", {
+        defaultValue: "{{section}} areas",
+        section: t(`ui.slurp.settings.backstage.sections.${section}`, {
+          defaultValue: SLP_BACKSTAGE_SECTION_LABELS[section],
+        }),
+      })}
       // A phone keeps the pages in one row that scrolls sideways, not two rows of big pills.
       className={cn(
         "-mx-1 flex gap-2 overflow-x-auto px-1 pb-1 [scrollbar-width:none] md:flex-wrap md:overflow-visible md:pb-0",

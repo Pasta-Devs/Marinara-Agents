@@ -346,7 +346,8 @@ function imageNodes(run: SlpDeepDetailsImageRun, brief: string | null, start: nu
   const servedBy = run.attempts.find((attempt) => attempt.servedBy)?.servedBy;
   const effective = run.attempts.find((attempt) => attempt.effectivePrompt)?.effectivePrompt;
   const lastError = [...run.attempts].reverse().find((attempt) => attempt.error)?.error ?? null;
-  const [appearanceLabel, appearanceNote] = APPEARANCE_SOURCE[run.appearance.source];
+  // A stored source outside the known set shows as recorded instead of throwing.
+  const [appearanceLabel, appearanceNote] = APPEARANCE_SOURCE[run.appearance.source] ?? [run.appearance.source];
   const styleText = [style.styleText, style.positiveTags].filter(Boolean).join("\n");
   const chosen = run.rewrite.status === "accepted" ? run.rewrite.output : run.styledPrompt;
   const changes = slpEnhanceChanges(run, 12);

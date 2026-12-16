@@ -58,12 +58,12 @@ export function SlurpPromptBlockBuilder({
     () =>
       normalizedQuery
         ? prompts.filter((prompt) =>
-            `${promptName(prompt.id)} ${promptPurpose(prompt.id)} ${promptGroupName(prompt.group)}`
+            `${promptName(t, prompt.id)} ${promptPurpose(t, prompt.id)} ${promptGroupName(t, prompt.group)}`
               .toLocaleLowerCase()
               .includes(normalizedQuery),
           )
         : prompts,
-    [normalizedQuery, prompts],
+    [normalizedQuery, prompts, t],
   );
 
   // Typing must not fire a request per keystroke; the live text catches up once the draft settles.
@@ -140,13 +140,13 @@ export function SlurpPromptBlockBuilder({
           <div className="min-w-0 flex-1">
             <p className="text-xs font-bold text-[var(--noodle-accent-foreground)]">
               {t("ui.slurp.settings.prompts.studioTitle", { defaultValue: "Prompt Studio" })} /{" "}
-              {promptGroupName(selectedPrompt.group)}
+              {promptGroupName(t, selectedPrompt.group)}
             </p>
             <h2 id="slurp-recipe-workspace-title" className="mt-1 text-xl font-black text-balance sm:text-2xl">
-              {promptName(selectedPrompt.id)}
+              {promptName(t, selectedPrompt.id)}
             </h2>
             <p className="mt-1 max-w-2xl text-sm leading-6 text-[var(--slurp-muted)] text-pretty">
-              {promptPurpose(selectedPrompt.id)}
+              {promptPurpose(t, selectedPrompt.id)}
             </p>
             <div className="mt-2 flex flex-wrap gap-2 text-xs font-semibold">
               <span className="rounded-full bg-[var(--slurp-surface-raised)] px-2.5 py-1 ring-1 ring-inset ring-[var(--slurp-outline)] tabular-nums">
@@ -286,9 +286,9 @@ export function SlurpPromptBlockBuilder({
             return (
               <section key={group} aria-labelledby={`slurp-recipe-group-${group}`}>
                 <h3 id={`slurp-recipe-group-${group}`} className="text-sm font-bold">
-                  {promptGroupName(group)}
+                  {promptGroupName(t, group)}
                 </h3>
-                <p className="mt-1 text-xs leading-5 text-[var(--slurp-muted)]">{promptGroupPurpose(group)}</p>
+                <p className="mt-1 text-xs leading-5 text-[var(--slurp-muted)]">{promptGroupPurpose(t, group)}</p>
                 <div className="mt-3 overflow-hidden rounded-xl bg-[var(--slurp-surface-raised)] ring-1 ring-inset ring-[var(--slurp-outline)]">
                   {groupPrompts.map((prompt) => (
                     <RecipeCard
@@ -366,9 +366,9 @@ function RecipeCard({
       </span>
       <span className="min-w-0 flex-1 sm:grid sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center sm:gap-4">
         <span>
-          <span className="block text-sm font-bold text-balance">{promptName(prompt.id)}</span>
+          <span className="block text-sm font-bold text-balance">{promptName(t, prompt.id)}</span>
           <span className="mt-1 block text-xs leading-5 text-[var(--slurp-muted)] text-pretty">
-            {promptPurpose(prompt.id)}
+            {promptPurpose(t, prompt.id)}
           </span>
           {/* The recipe at a glance: every block in order, custom ones marked, disabled ones struck. */}
           {/* Eleven block chips wrap to four lines on a phone and bury the row's own name. */}

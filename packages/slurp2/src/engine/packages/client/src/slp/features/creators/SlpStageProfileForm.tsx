@@ -112,7 +112,7 @@ export function WizardFooter({
   nextDisabled = false,
   finalAction,
   disabled = false,
-  backLabel = "Back",
+  backLabel,
   showProgress = true,
 }: {
   step: 0 | 1 | 2;
@@ -125,7 +125,11 @@ export function WizardFooter({
   showProgress?: boolean;
 }) {
   const { t: localizeUi } = useUiTranslation();
-  const labels = ["Source", "Disclosure", "Profile"];
+  const labels = [
+    localizeUi("ui.slurp.creatorForm.step.source", { defaultValue: "Source" }),
+    localizeUi("ui.slurp.creatorForm.step.disclosure", { defaultValue: "Disclosure" }),
+    localizeUi("ui.slurp.creatorForm.step.profile", { defaultValue: "Profile" }),
+  ];
   return (
     <div
       className="slp-nav-live sticky bottom-[var(--slp-nav-live,0px)] z-[60] shrink-0 border-t border-[var(--noodle-divider)] bg-[var(--background)] px-4 pb-3 pt-3 sm:px-6"
@@ -171,7 +175,7 @@ export function WizardFooter({
           disabled={disabled}
           className="inline-flex min-h-11 items-center gap-2 rounded-lg border border-[var(--noodle-divider)] px-4 text-sm font-semibold hover:bg-[var(--accent)] disabled:cursor-wait disabled:opacity-50"
         >
-          <ArrowLeft size={15} /> {backLabel}
+          <ArrowLeft size={15} /> {backLabel ?? localizeUi("ui.slurp.creatorForm.back", { defaultValue: "Back" })}
         </button>
         {finalAction ?? (
           <button

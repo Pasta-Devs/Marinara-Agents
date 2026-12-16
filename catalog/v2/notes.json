@@ -1250,6 +1250,12 @@
     "slurp2": {
       "versions": [
         {
+          "version": "0.4.42",
+          "date": "2026-12-16",
+          "notes": "- Changed: interface text that was written in English inside the code now has locale keys, so it can be translated. That covers Story Packs, the All data view of a post's Deep details, a message's Deep details, the thread's connection switcher and follow-up times, the Creator workshop, the prompt recipe names and descriptions, picture and photo tools in messages, and a few errors, labels and screen-reader names elsewhere. English text stays the same, except that a few counts now read right for one, such as \"1 arc\" and \"1 field change selected\". The Summary, Flowchart and Canvas views of Deep details, the conversation overview and some error messages are still English only.",
+          "highlight": false
+        },
+        {
           "version": "0.4.41",
           "date": "2026-12-16",
           "notes": "- Changed: most dropdowns in Backstage, Creator settings and the Creator profile form are now the ones Marinara Engine hands to packages, so they look and work like the Engine's own: a list on desktop and, outside Creator settings, a sheet on a phone. That includes the profile form's relationship and connection pickers and the section picker in Creator settings on a phone. Dropdowns inside Slurp's own sheets, the ones that pick several items and a few others stay as they were. Your settings stay as they are.",
@@ -1361,12 +1367,6 @@
           "version": "0.4.23",
           "date": "2026-11-16",
           "notes": "- Fixed: a post no longer stops in the middle of a sentence when the model runs out of output tokens. Slurp now sees that the answer was cut off and asks the model once more for a shorter post, in place of publishing the cut text.\n- Fixed: a card line that denies a relation, such as \"not established friends\" or \"they aren't friends yet\", no longer makes the two Creators friends.\n- Changed: the Creator settings tab that holds Delete is now called \"Tools & delete\", so you can find it.\n- Fixed: a double tap on \"Resolve\" for a Support ticket writes one line and gets one Creator reply.\n- Fixed: two subscription prices saved at the same time both stay saved.\n- Fixed: one damaged stored row no longer stops a Creator's request list or a scheduled follow-up, and a damaged character card gives a clear error when you refresh a conversation schedule.\n- Fixed: \"Save to Slurp\" from a chat checks that the chat has that character.",
-          "highlight": false
-        },
-        {
-          "version": "0.4.22",
-          "date": "2026-11-13",
-          "notes": "- Fixed: A collab or couple post now shows every partner in its picture. A nude picture no longer gets clothes from the Creator's card, the Stage appearance or a saved look. \"Completely naked\" counts as no clothes. (#2274)\n- Changed: A joint post draws its partners in only at a clothed level; a nude or explicit picture still needs the spice consent check. A viewpoint the written scene names now wins over the weighted camera pick. A rewritten prompt that kept a viewpoint phrase is not given a second one. The image connection's own instructions now win on style and format; Slurp keeps who is in the picture, nude or clothed, and the outfit.",
           "highlight": false
         }
       ]

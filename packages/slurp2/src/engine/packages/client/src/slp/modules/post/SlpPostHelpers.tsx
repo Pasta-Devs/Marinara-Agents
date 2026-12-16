@@ -8,7 +8,6 @@ import {
 import { cn } from "../../../lib/utils";
 import { slpPostFrameStyle, slpPostMediaRatio } from "./slp-post-ratio";
 import { SlpTextContent } from "./SlpMarkdownRenderer";
-import type { ConversationMediaPickerTab } from "../../../components/chat/ConversationMediaPickerPanel";
 import type { ChatImage } from "../../../hooks/use-gallery";
 import { Avatar } from "../../base/chrome/SlpChrome";
 import { SlpButton } from "../chrome/SlpButton";
@@ -72,16 +71,6 @@ export function SlurpClampedText(props: Parameters<typeof SlpTextContent>[0] & {
     </>
   );
 }
-
-export const SLP_MEDIA_PICKER_TABS: ConversationMediaPickerTab[] = [
-  { id: "emoji", label: "Emoji" },
-  { id: "gifs", label: "GIFs" },
-  { id: "stickers", label: "Stickers" },
-];
-export const SLP_TEXT_MEDIA_PICKER_TABS: ConversationMediaPickerTab[] = [
-  { id: "emoji", label: "Emoji" },
-  { id: "stickers", label: "Stickers" },
-];
 
 export function SlpMentionSuggestions({
   activeMention,

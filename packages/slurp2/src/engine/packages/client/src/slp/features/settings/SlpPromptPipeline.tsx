@@ -122,7 +122,7 @@ function SlpPromptPipelineBlock({
             )}
           </h4>
           <p className="mt-1 max-w-2xl text-xs leading-5 text-[var(--slurp-muted)] text-pretty">
-            {blockPurpose(block)}
+            {blockPurpose(t, block)}
           </p>
         </div>
         <label className="flex min-h-10 shrink-0 items-center gap-2 text-xs font-semibold">

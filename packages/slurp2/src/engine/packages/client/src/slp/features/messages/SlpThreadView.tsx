@@ -164,7 +164,12 @@ export function SlurpThreadView(props: SlurpThreadViewProps) {
     } catch (cause) {
       if (!stillHere()) return;
       setTyping(false);
-      setError(getApiErrorMessage(cause, "The reply could not be written."));
+      setError(
+        getApiErrorMessage(
+          cause,
+          localizeUi("ui.slurp.messages.replyWriteError", { defaultValue: "The reply could not be written." }),
+        ),
+      );
     }
   };
   const lastAnswer = useMemo(
