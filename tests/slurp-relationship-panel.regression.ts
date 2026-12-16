@@ -390,8 +390,7 @@ assert.equal(slpEscalationBlock(en, "nonsense"), null, "an unknown verdict is no
 assert.equal(slpPictureBlock(en, "images_off"), "This Creator's Images switch is off.");
 assert.equal(slpPictureBlock(en, "nonsense"), undefined);
 assert.equal(slpOverviewText(en, "advancedLine", { score: 42.5, mood: "+12" }), "Rapport 42.5/100 · mood +12");
-assert.equal(slpOverviewText(en, "coins", { count: 5 }), "5 coins");
-assert.equal(slpOverviewText(en, "coins", { count: 1 }), "1 coin");
+assert.equal(slpOverviewText(en, "coinsSpent", { amount: 5 }), "5 <coin/> spent", "the amount and the coin glyph");
 assert.equal(slpOverviewText(en, "strikes", { count: 1 }), "1 strike on this conversation");
 assert.equal(slpOverviewText(en, "backInMinutes", { minutes: 45 }), "~45min");
 

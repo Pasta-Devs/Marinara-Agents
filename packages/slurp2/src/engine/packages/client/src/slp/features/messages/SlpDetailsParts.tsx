@@ -200,7 +200,17 @@ export function StatusRow({
   );
 }
 
-export function Field({ field, label, value, hint }: { field?: string; label: string; value: string; hint?: string }) {
+export function Field({
+  field,
+  label,
+  value,
+  hint,
+}: {
+  field?: string;
+  label: string;
+  value: ReactNode;
+  hint?: string;
+}) {
   return (
     <div className="min-w-0 rounded-xl bg-[var(--slurp-surface-raised)] px-2.5 py-2">
       <div className="text-xs text-[var(--slurp-muted)]">{label}</div>
@@ -223,7 +233,7 @@ export function PanelSection({
 }: {
   icon: typeof Activity;
   title: string;
-  summary: string;
+  summary: ReactNode;
   children: ReactNode;
   defaultOpen?: boolean;
 }) {

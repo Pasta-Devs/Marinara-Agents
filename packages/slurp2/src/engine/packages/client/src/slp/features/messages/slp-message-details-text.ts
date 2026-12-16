@@ -264,7 +264,6 @@ const OVERVIEW_TEXT = {
   noAnswerUntil: ["ui.slurp.messages.overview.noAnswerUntil", "No answer until the cool-off ends."],
   notCooling: ["ui.slurp.messages.overview.notCooling", "Not cooling off"],
   rapportBreakdown: ["ui.slurp.messages.overview.rapportBreakdown", "Rapport breakdown"],
-  coins: ["ui.slurp.messages.overview.coins", "{{count}} coins"],
   nothingMoved: ["ui.slurp.messages.overview.nothingMoved", "Nothing has moved the score yet."],
   context: ["ui.slurp.messages.overview.context", "Context"],
   available: ["ui.slurp.messages.overview.available", "Available"],
@@ -318,7 +317,8 @@ const OVERVIEW_TEXT = {
   changesAsWarms: ["ui.slurp.messages.overview.changesAsWarms", "This changes as the conversation warms up."],
   sendsIfCalled: ["ui.slurp.messages.overview.sendsIfCalled", "Sends one if the conversation calls for it."],
   betweenYou: ["ui.slurp.messages.overview.betweenYou", "Between you"],
-  coinsSpent: ["ui.slurp.messages.overview.coinsSpent", "{{count}} coins spent"],
+  // One coin rule: the amount and the glyph (SlpCoinText), never the word.
+  coinsSpent: ["ui.slurp.messages.overview.coinsSpent", "{{amount}} <coin/> spent"],
   whereYouStand: ["ui.slurp.messages.relationshipTier", "Where you stand"],
   standHint: ["ui.slurp.messages.overview.standHint", "It moves with time, conversation and what you have spent."],
   spentWithThem: ["ui.slurp.messages.relationshipSpent", "Spent with them"],

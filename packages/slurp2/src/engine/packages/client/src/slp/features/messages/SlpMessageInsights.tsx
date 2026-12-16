@@ -18,6 +18,7 @@ import { SlpHeartGlyph, SlpLockGlyph, SlpSparkleGlyph } from "../../base/chrome/
 import { useState, type ReactNode } from "react";
 import { useTranslation as useUiTranslation } from "react-i18next";
 import { cn } from "../../../lib/utils";
+import { SlpCoinText, SlurpCoinAmount } from "../../modules/coin/SlpCoin";
 import { SlpSegment } from "../../modules/chrome/SlpButton";
 import { SlurpPromptDebugPanel } from "./SlpMessageInsightParts";
 export { SlurpPromptDebugPanel };
@@ -192,7 +193,7 @@ export function SlurpRelationshipPanel({
   const tierName = slpDetailValue(localizeUi, "tier", relationship.tier);
   const adultLevelName = slpDetailValue(localizeUi, "adultLevel", threadState.adultLevel);
   const adultLevelStep = (step: string) => slpDetailValue(localizeUi, "adultLevel", step);
-  const coins = text("coins", { count: relationship.spentCoins });
+  const coins = <SlurpCoinAmount amount={relationship.spentCoins} />;
   // The server's verdicts. "top" is not a block: there is simply no step left.
   const riseBlock = relationship.escalation?.blockedBy ?? null;
   const blockedBy = slpEscalationBlock(localizeUi, riseBlock === "top" ? null : riseBlock);
@@ -360,7 +361,11 @@ export function SlurpRelationshipPanel({
             <PanelSection
               icon={BriefcaseBusiness}
               title={text("rapportBreakdown")}
-              summary={`${relationship.score}/100 · ${coins}`}
+              summary={
+                <>
+                  {relationship.score}/100 · {coins}
+                </>
+              }
             >
               <div className="grid grid-cols-2 gap-2">
                 <Field {...figure("Tier")} value={tierName} />
@@ -577,7 +582,7 @@ export function SlurpRelationshipPanel({
                 <PanelSection
                   icon={BriefcaseBusiness}
                   title={text("betweenYou")}
-                  summary={text("coinsSpent", { count: relationship.spentCoins })}
+                  summary={<SlpCoinText>{text("coinsSpent", { amount: relationship.spentCoins })}</SlpCoinText>}
                 >
                   <div className="grid grid-cols-2 gap-2">
                     <Field label={text("whereYouStand")} value={tierName} hint={text("standHint")} />
