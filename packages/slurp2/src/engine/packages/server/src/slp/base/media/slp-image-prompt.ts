@@ -200,17 +200,23 @@ const PHOTO_ONLY_WORDS: readonly [RegExp, string][] = [
   [/\bphoto(?:graph)?s?\b/giu, "picture"],
 ];
 
-/** The prompt in the Creator's medium: their style leads, Slurp's photo words go (see `slurpArtStyle`). */
-export function slurpStyledImagePrompt(prompt: string, look: string, medium = ""): string {
+/**
+ * The prompt in the Creator's medium: their style leads, Slurp's photo words go (see `slurpArtStyle`). A `lead` the
+ * prompt starts with stays in front: a tag model reads the style profile's tags first (Pony's score tags, #2922).
+ */
+export function slurpStyledImagePrompt(prompt: string, look: string, medium = "", lead = ""): string {
   const style = slurpArtStyle(look, medium);
   if (!style) return prompt;
-  let styled = prompt;
+  const head = lead && prompt.startsWith(lead) ? lead : "";
+  let styled = prompt.slice(head.length);
   for (const [pattern, replacement] of PHOTO_ONLY_WORDS) styled = styled.replace(pattern, replacement);
   styled = styled
     .replace(/\bunedited\b,?\s*/giu, "")
     .replace(/,\s*(?=[,;.]|$)/gmu, "")
     .replace(/[ \t]{2,}/gu, " ");
-  return styled.toLocaleLowerCase().startsWith(style.tag.toLocaleLowerCase()) ? styled : `${style.tag}\n${styled}`;
+  return (
+    head + (styled.toLocaleLowerCase().startsWith(style.tag.toLocaleLowerCase()) ? styled : `${style.tag}\n${styled}`)
+  );
 }
 
 /**
