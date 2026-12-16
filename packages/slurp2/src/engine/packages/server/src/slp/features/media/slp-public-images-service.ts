@@ -8,7 +8,7 @@ import type { SlurpSettings } from "../../modules/settings/slp-settings.js";
 import { logger, logDebugOverride } from "../../../lib/logger.js";
 import { slpResolveCardMacros } from "../../base/prompting/slp-prompt-safety.js";
 import { resolveImageConnectionFallback } from "../../../services/generation/media-connection-fallback.js";
-import { loadImageGenerationUserSettings } from "../../../services/image/image-generation-settings.js";
+import { loadSlurpImageSettings } from "../../base/media/slp-image-settings.js";
 import { generateImage, stageImageToDisk, type StagedGalleryImage } from "../../../services/image/image-generation.js";
 import { resolveConnectionImageDefaults } from "../../../services/image/image-generation-defaults.js";
 import { compileImagePrompt, resolveImageStyleGuidanceText } from "../../../services/image/image-prompt-compiler.js";
@@ -144,7 +144,7 @@ export async function generateSlpPostImage(input: {
   promptOverride?: { prompt: string; negativePrompt?: string };
   admissionMode?: ConnectionAdmissionMode;
 }) {
-  const imageSettings = await loadImageGenerationUserSettings(input.db);
+  const imageSettings = await loadSlurpImageSettings(input.db);
   const creatorStyleProfileId = await resolveCreatorImageStyleProfileId(input.db, input.account.id);
   const imageDefaults = resolveConnectionImageDefaults(input.imageConnection);
   const selectedStyleProfileId = creatorStyleProfileId ?? input.settings.imageStyleProfileId;

@@ -1431,6 +1431,7 @@
   "ui.otomeForge.phone.selfiePaint": "Paint the selfie",
   "ui.otomeForge.phone.selfiePainting": "Painting the selfie…",
   "ui.otomeForge.phone.selfieRetry": "Try painting it again",
+  "ui.otomeForge.phone.selfieFailedExplicit": "Your Explicit pictures connection couldn’t paint this selfie. Try again, or choose another in Settings → Images.",
   "ui.otomeForge.phone.selfieSubject": "{{name}}’s selfie",
   "ui.otomeForge.phone.send": "Send",
   "ui.otomeForge.phone.startHint": "Say something to {{name}}.",
@@ -1694,6 +1695,7 @@
   "ui.otomeForge.reader.begin": "Begin",
   "ui.otomeForge.reader.cancel": "Cancel",
   "ui.otomeForge.reader.cgFailed": "This moment couldn’t be painted.",
+  "ui.otomeForge.reader.cgFailedExplicit": "Your Explicit pictures connection couldn’t paint this moment. Try again, or choose another in Settings → Images.",
   "ui.otomeForge.reader.cgLabel": "An illustration: {{names}}",
   "ui.otomeForge.reader.cgLabelPlain": "An illustration of this moment",
   "ui.otomeForge.reader.cgNew": "New CG",
@@ -2998,5 +3000,8 @@
   "ui.otomeForge.settings.backgroundConnectionHint": "The connection that paints places. The image connection paints them unless you choose another.",
   "ui.otomeForge.settings.sceneConnection": "Scene art",
   "ui.otomeForge.settings.sceneConnectionHint": "The connection that paints story CGs, date keepsakes, hangout mementos and photos. The image connection paints them unless you choose another.",
-  "ui.otomeForge.settings.sameImageConnection": "Same as the image connection"
+  "ui.otomeForge.settings.sameImageConnection": "Same as the image connection",
+  "ui.otomeForge.settings.explicitConnection": "Explicit pictures",
+  "ui.otomeForge.settings.explicitConnectionHint": "The connection that paints the story CGs and selfies that show nudity or sex. Scene art paints them unless you choose another.",
+  "ui.otomeForge.settings.sameSceneConnection": "Same as Scene art"
 }

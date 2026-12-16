@@ -187,6 +187,24 @@ export const sexHandoff = (world: {
   sexScenes?: boolean;
 }): boolean => world.sexScenes === true && !!world.connections.sex && intimacyOpen(world.content);
 
+/** Explicit Heat and the Explicit rating: only then may a key image's brief be explicit. */
+export function explicitCgAllowed(world: {
+  content: Pick<ContentSettings, "heat">;
+  images: { rating: ImageRating };
+}): boolean {
+  return world.content.heat === "explicit" && world.images.rating === "explicit";
+}
+
+/**
+ * #2923: a picture its writer marked explicit (a key image's brief, his [explicit selfie: …]) is painted explicit only
+ * where explicitCgAllowed, and then the Explicit pictures connection (Settings → Images) paints it, when one is chosen.
+ * Every other picture, and every one while none is chosen, paints where it did.
+ */
+export const paintsOnExplicitConnection = (
+  world: { content: Pick<ContentSettings, "heat">; images: { rating: ImageRating; explicitConnectionId?: string } },
+  explicit: boolean | undefined,
+): boolean => explicit === true && !!world.images.explicitConnectionId && explicitCgAllowed(world);
+
 /** True when this image rating needs the 18+ gate (anything above SFW). */
 export function imageRatingNeedsAgeGate(rating: ImageRating): boolean {
   return rating !== "sfw";

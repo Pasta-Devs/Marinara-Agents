@@ -5,11 +5,6 @@
 // the empty copy answered too.
 import { hostRuntime } from "../../lib/host-runtime.js";
 
-export interface CapabilityConversationCommandRegistration {
-  commandType: string;
-  tags: string[];
-}
-
 export function parseCapabilityConversationCommands(
   content: string,
 ): Array<{ type: "capability"; commandType: string; payload?: string | null }> {

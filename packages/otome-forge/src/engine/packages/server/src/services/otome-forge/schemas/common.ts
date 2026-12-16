@@ -79,6 +79,7 @@ export const PaintSchema: ZodType<Paint> = z.object({
   ref: z.string().optional(),
   error: z.string().optional(),
   provider: ProviderFailureSchema.optional(),
+  connection: z.enum(["scene", "explicit"]).optional(),
 });
 
 const CutoutSchema = PaintSchema.and(

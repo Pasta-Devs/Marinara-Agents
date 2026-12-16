@@ -107,6 +107,11 @@ export interface Paint {
   error?: string;
   /** #2594: beside a `failed` look the image connection refused, that connection and the provider's reason. */
   provider?: OtomeProviderFailure;
+  /**
+   * #2923: beside a story CG or a selfie `failed` at its paid call, the connection the call went to: Scene art's or the
+   * Explicit pictures one. Absent on a failure saved before 0.77.0, or one that failed before it paid.
+   */
+  connection?: "scene" | "explicit";
 }
 
 /** A free derivative of a retained look, tagged with the Engine cleanup that produced it. */
@@ -169,6 +174,11 @@ export interface ImageSettings {
    */
   backgroundConnectionId?: string;
   sceneConnectionId?: string;
+  /**
+   * #2923: the connection that paints the pictures painted explicit (a story CG or a selfie marked explicit, under
+   * Explicit Heat and the Explicit rating; SH/content.ts paintsOnExplicitConnection); absent, scene art's paints them.
+   */
+  explicitConnectionId?: string;
   rating: ImageRating;
   /** Ask before painting places, story CGs, banner art and first-open item art. Base looks always ask. */
   ask: boolean;

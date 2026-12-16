@@ -15,10 +15,9 @@ import {
 } from "../../../services/image/image-generation-defaults.js";
 import { compileImagePrompt, resolveImageStyleGuidanceText } from "../../../services/image/image-prompt-compiler.js";
 import { resolveImagePromptReviewSize } from "../../../services/image/image-prompt-review.js";
-import type { SlurpVisualBrief } from "../../base/media/slp-visual-brief.js";
 import type { SlpDeepDetailsImageRun } from "../../../../../shared/src/slp/slp-deep-details.js";
-import { slurpVisualBriefPromptViolatesPolicy } from "../../base/media/slp-visual-brief.js";
-import { loadImageGenerationUserSettings } from "../../../services/image/image-generation-settings.js";
+import { slurpVisualBriefPromptViolatesPolicy, type SlurpVisualBrief } from "../../base/media/slp-visual-brief.js";
+import { loadSlurpImageSettings } from "../../base/media/slp-image-settings.js";
 import { resolveIllustratorCharacterReferences } from "../../../services/image/illustrator-references.js";
 import { createCharactersStorage } from "../../../lib/host-characters-storage.js";
 import { createConnectionsStorage } from "../../../services/storage/connections.storage.js";
@@ -214,7 +213,7 @@ async function generateCreatorPostImageRun(
   input: CreatorPostImageInput,
   run: SlpDeepDetailsImageRun,
 ): Promise<CreatorPostImageResult> {
-  const imageSettings = await loadImageGenerationUserSettings(input.db);
+  const imageSettings = await loadSlurpImageSettings(input.db);
   const companionIds = input.settings.imageOnePerson ? undefined : input.companionIds;
   const companions = await resolveSlurpImageCompanions(input.db, companionIds, input.account.id);
   // A companion whose identity is not open keeps its source hidden too.
@@ -635,8 +634,9 @@ async function generateCreatorPostImageRun(
     slurpImageCompanionBlocks(finalPromptBody, companionCards, promptFamily, lookMode, usedRewrite, ownBlock);
   const people = skipInterpretation ? "" : redactIdentity(blocks());
   const finalPromptSubject = styleLead + ownBlock + people + finalPromptBody;
+  const tagModelLead = promptFamily === "natural" ? "" : styleLead;
   const finalPrompt = [
-    artStyle ? slurpStyledImagePrompt(finalPromptSubject, styleSource, medium) : finalPromptSubject,
+    artStyle ? slurpStyledImagePrompt(finalPromptSubject, styleSource, medium, tagModelLead) : finalPromptSubject,
     input.compositionGuard,
   ]
     .filter(Boolean)
