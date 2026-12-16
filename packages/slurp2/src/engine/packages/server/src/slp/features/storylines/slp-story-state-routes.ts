@@ -1,4 +1,3 @@
-import { randomUUID } from "node:crypto";
 import type { FastifyInstance } from "fastify";
 import { slpStoryConditionInputSchema, slpStoryFactSchema } from "../../../../../shared/src/slp/slp-story-engine.js";
 import { slpExtensionOn } from "../../../../../shared/src/slp/slp-extensions.js";
@@ -37,7 +36,7 @@ export async function slpStoryStateRoutes(app: FastifyInstance, { noodle }: SlpR
       // Checked as stored: the store drops a fact it cannot read, and the put has already freed the track.
       const fact = slpStoryFactSchema.safeParse({
         ...condition,
-        id: `player:${randomUUID()}`,
+        id: `player:${globalThis.crypto.randomUUID()}`,
         scope: "creator",
         creatorId: accountId,
         tag:

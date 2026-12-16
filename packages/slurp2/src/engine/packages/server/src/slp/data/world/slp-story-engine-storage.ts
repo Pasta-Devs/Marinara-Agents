@@ -1,5 +1,3 @@
-import { randomUUID } from "node:crypto";
-
 import type { SlurpStorageContext } from "../host/slp-storage-context.js";
 import { createWardrobeStorage } from "../creators/slp-wardrobe-storage.js";
 import { slurpDramaStageFactor } from "./slp-drama-storage.js";
@@ -172,7 +170,7 @@ export function createStoryEngineStorage(context: SlurpStorageContext) {
       const duration = "durationDays" in event.activation ? event.activation.durationDays : 1;
       const activationKey = `${event.id}:manual:${at.toISOString()}`;
       const occurrence: SlpEventOccurrence = {
-        id: `occurrence-${randomUUID()}`,
+        id: `occurrence-${globalThis.crypto.randomUUID()}`,
         blueprintId: event.id,
         activationKey,
         blueprint: structuredClone(event),

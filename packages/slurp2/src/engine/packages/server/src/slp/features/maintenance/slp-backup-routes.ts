@@ -1,6 +1,5 @@
 import { createReadStream } from "fs";
 import { unlink, writeFile, readFile } from "node:fs/promises";
-import { randomUUID } from "node:crypto";
 import { join } from "path";
 import { DATA_DIR } from "../../../utils/data-dir.js";
 import { getErrorMessage } from "../../modules/creators/slp-public-support.js";
@@ -62,7 +61,7 @@ export async function slpBackupRoutes(app: FastifyInstance, deps: SlpRouteDeps) 
     }
     try {
       const parsed = inspectRestoreArchive(body);
-      const id = randomUUID();
+      const id = globalThis.crypto.randomUUID();
       const filePath = join(DATA_DIR, `${RESTORE_INSPECTION_PREFIX}${id}.zip`);
       await writeFile(filePath, body, { mode: 0o600 });
       const inspection: RestoreInspection = {

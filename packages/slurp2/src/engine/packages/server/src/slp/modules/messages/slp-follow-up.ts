@@ -1,5 +1,3 @@
-import { randomUUID } from "node:crypto";
-
 import { slurpWorldNow } from "../../../../../shared/src/slp/slp-world-clock.js";
 /**
  * Creator-initiated follow-up messages with promise tracking.
@@ -179,7 +177,7 @@ export function createScheduledFollowUps(
     for (let i = 0; i < intent.count; i++) {
       const delayMinutes = intervalMinutes * (i + 1);
       followUps.push({
-        id: `followup-${randomUUID()}`,
+        id: `followup-${globalThis.crypto.randomUUID()}`,
         scheduledAt: new Date(currentTime.getTime() + delayMinutes * 60_000).toISOString(),
         type: intent.type,
         reason: intent.reason,
@@ -194,7 +192,7 @@ export function createScheduledFollowUps(
     // Single follow-up
     const delayMinutes = parseTimingToMinutes(intent.timing) ?? 60;
     followUps.push({
-      id: `followup-${randomUUID()}`,
+      id: `followup-${globalThis.crypto.randomUUID()}`,
       scheduledAt: new Date(currentTime.getTime() + delayMinutes * 60_000).toISOString(),
       type: intent.type,
       reason: intent.reason,

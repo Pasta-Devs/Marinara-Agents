@@ -1,4 +1,3 @@
-import { randomUUID } from "node:crypto";
 import { slurpCreatorCheckIn } from "../../../../../shared/src/slp/slp-world.js";
 import type { SlurpThread } from "../../data/messages/slp-messages-storage-types.js";
 import type { createSlurpMessagesStorage } from "../../data/slp-storage.js";
@@ -49,7 +48,7 @@ export async function planSlurpCreatorCheckIn(input: {
   const planned = await input.messages
     .addScheduledFollowUps(thread.id, [
       {
-        id: `followup-${randomUUID()}`,
+        id: `followup-${globalThis.crypto.randomUUID()}`,
         scheduledAt: new Date(until.getTime() + inMinutes * 60_000).toISOString(),
         type: "opener",
         reason,

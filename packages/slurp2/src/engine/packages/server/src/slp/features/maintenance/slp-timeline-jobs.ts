@@ -1,4 +1,3 @@
-import { randomUUID } from "node:crypto";
 import { mkdir, readdir, readFile, rename, stat, unlink, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { DATA_DIR } from "../../../utils/data-dir.js";
@@ -107,7 +106,7 @@ export function createSlpTimelineJobs(app: FastifyInstance, deps: SlpRouteDeps, 
   /** Write one checkpoint. The caller holds the exclusive run. Writes to a temp name first, so a crash leaves no half pair. */
   const writeCheckpoint = async (job: Job, kind: CheckpointKind, label: string): Promise<CheckpointMeta> => {
     await mkdir(CHECKPOINT_DIR, { recursive: true });
-    const id = randomUUID();
+    const id = globalThis.crypto.randomUUID();
     const zipPath = join(CHECKPOINT_DIR, `${id}.zip`);
     const worldNowMs = slurpWorldNowMs();
     try {

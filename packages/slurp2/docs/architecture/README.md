@@ -46,8 +46,8 @@ reference pictures. Local wardrobe storage continues to own Slurp looks.
 
 Slurp may import two kits that live outside its roots, always by alias and never by relative path:
 
-- `@helper-kit/<module>` (`sources/helper-kit/`): typed readers such as `isRecord`, shared by every
-  package.
+- `@helper-kit/<module>` (`sources/helper-kit/`): typed readers such as `isRecord` and random
+  numbers from the Web Crypto API, shared by every package.
 - `@social-kit/<module>` (`sources/social-kit/`): code Slurp and Noodle both carry word for word.
   On the server: the refresh schedule, refresh-run pruning, response-format parts, the shared
   timeline prompt lines, image and vision limits, handles and sampling options. On the client: the
