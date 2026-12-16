@@ -2291,7 +2291,20 @@ ${R} .of-log-said { font-size: 0.92rem; line-height: 1.5; white-space: pre-wrap;
 ${R} .of-log-line[data-thought="true"] .of-log-said { font-style: italic; color: var(--of-text-soft); }
 ${R} .of-log-line[data-voice="narration"] .of-log-said { color: var(--of-text-soft); }
 ${R} .of-log-star { width: 34px; height: 34px; border: 0; background: transparent; color: var(--of-text-soft); }
-${R} .of-log-star[aria-pressed="true"] { color: var(--of-champagne-text); }`;
+${R} .of-log-star[aria-pressed="true"] { color: var(--of-champagne-text); }
+${R} .of-log-edit { width: 34px; height: 34px; border: 0; background: transparent; color: var(--of-text-soft); }
+/* Edit lines (#2924): each line a fieldset of who says it and its words. The list scrolls on its own, as the backlog
+   does, so Save stays on screen; its padding keeps a field's focus ring inside it. */
+${R} .of-line-edit-intro { display: flex; flex-direction: column; gap: 6px; }
+${R} .of-line-edits {
+  display: flex; flex-direction: column; gap: 12px; max-height: 52vh; margin: 0; padding: 4px; overflow-y: auto;
+  overscroll-behavior: contain; list-style: none; scrollbar-width: thin;
+}
+${R} .of-line-edit {
+  display: flex; flex-direction: column; gap: 6px; min-width: 0; margin: 0; padding: 0 0 12px; border: 0;
+  border-bottom: 1px solid var(--of-border);
+}
+${R} .of-line-edits > li:last-child .of-line-edit { padding-bottom: 0; border-bottom: 0; }`;
 
 // Home. The layers fill the whole stage, behind the top bar and the dock: .of-home is not positioned, so they
 // anchor to the stage body. Its grid keeps everything that takes a tap apart: the note across the top, the rail at the

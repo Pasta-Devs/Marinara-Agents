@@ -1,5 +1,6 @@
 // Otome Hearth: the reader's title, scene count, place and content tags. Desktop shows its tools inline; mobile keeps
 // mute, fullscreen and the disclosure visible, with the secondary tools stacked below. Rewrite names its call cost.
+// #2924: Edit (a pencil) sits beside Rewrite and Ease off and opens the scene's lines read so far.
 // A place waiting for "Ask before painting" (or failed) offers its paint beside its name, with its cost, and every place
 // offers a background from the Engine's library (#2147), which paints nothing.
 import { useEffect, useId, useRef, useState } from "react";
@@ -13,6 +14,7 @@ import {
   MapPin,
   MoreHorizontal,
   Paintbrush,
+  Pencil,
   Pause,
   Play,
   RefreshCw,
@@ -187,6 +189,9 @@ interface ReaderControlsProps {
   /** A rewrite paints the scene's key moment again by itself (its old image is let go). */
   rewritePaints?: boolean;
   onRewrite: () => void;
+  /** #2924: the scene's lines read so far can be edited (Edit lines). */
+  canEdit: boolean;
+  onEdit: () => void;
   canEaseOff: boolean;
   onEaseOff: () => void;
   onExit: () => void;
@@ -290,6 +295,18 @@ export function ReaderControls(props: ReaderControlsProps) {
       <span>{t("ui.otomeForge.reader.rewrite")}</span>
     </button>
   ) : null;
+  const edit = props.canEdit ? (
+    <button
+      type="button"
+      className="of-reader-pill of-glass"
+      aria-label={t("ui.otomeForge.reader.editLabel")}
+      title={t("ui.otomeForge.reader.editLabel")}
+      onClick={props.onEdit}
+    >
+      <Pencil size={14} strokeWidth={2.1} aria-hidden="true" />
+      <span>{t("ui.otomeForge.reader.edit")}</span>
+    </button>
+  ) : null;
   const ease = props.canEaseOff ? (
     <button
       type="button"
@@ -364,6 +381,7 @@ export function ReaderControls(props: ReaderControlsProps) {
             {hide}
             {log}
             {rewrite}
+            {edit}
             {ease}
           </div>
         </div>
@@ -498,6 +516,7 @@ export function ReaderControls(props: ReaderControlsProps) {
         <div className="of-reader-tools of-reader-desktop">
           {hide}
           {rewrite}
+          {edit}
           {ease}
         </div>
       </div>

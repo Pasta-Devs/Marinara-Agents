@@ -19,6 +19,8 @@ import {
   canonOption,
   confrontationBeat,
   initialPicks,
+  lineAddress,
+  lineAt,
   lineRef,
   onStageAt,
   openingLine,
@@ -32,6 +34,7 @@ import {
   stageLooks,
   worldPlaces,
   type BeatResponse,
+  type LineAddress,
   type Picks,
   type ReaderLine,
 } from "../lib/reader-state";
@@ -48,6 +51,7 @@ import type {
   ForgeChoice,
   Grant,
   LiId,
+  LineEdit,
   Paint,
   PlaceArt,
   ReadResult,
@@ -181,6 +185,11 @@ export interface LogEntry {
    */
   ref: string;
   line: ReaderLine;
+  /**
+   * #2924: where the line is saved, for Edit lines: its scene (node and version) and its place there. Absent for the
+   * protagonist's pick, the aftermath and a Confrontation's or a Closer's lines.
+   */
+  edit?: LineAddress & { node: number; rewrites: number };
 }
 
 const TOAST_MS = 3_200;
@@ -1145,15 +1154,17 @@ export function useReader({ runKey, chapterKey, view, startNode, reducedMotion, 
     if (lineIndex < from) return;
     const added: LogEntry[] = [];
     for (let index = from; index <= lineIndex; index += 1) {
+      const where = beat && !confrontation ? lineAddress(timeline, index) : null;
       added.push({
         key: `${position.id}:${index}`,
         ref: lineRef(timeline, index, refBase),
         line: timeline.lines[index]!,
+        ...(where && beat ? { edit: { ...where, node, rewrites: beat.rewrites } } : {}),
       });
     }
     logged.current.next = lineIndex + 1;
     setLog((list) => [...list, ...added]);
-  }, [current, lineIndex, node, position, refBase, timeline]);
+  }, [beat, confrontation, current, lineIndex, node, position, refBase, timeline]);
 
   const star = useCallback(
     async (entry: LogEntry, text: string, li: LiId | null) => {
@@ -1167,6 +1178,41 @@ export function useReader({ runKey, chapterKey, view, startNode, reducedMotion, 
       setStarred(new Set((Array.isArray(favorites) ? favorites : []).map((favorite) => favorite.ref)));
     },
     [otome, runKey, starred],
+  );
+
+  /**
+   * #2924: saves the player's lines for a scene of this chapter (its node and version), with no model call, then shows
+   * them: on screen while it is the scene being read, and in the backlog. The server drops a scene written ahead from
+   * the old lines, so the chapter's beat states are read again. Rejects on failure.
+   */
+  const editLines = useCallback(
+    async (scene: { node: number; rewrites: number }, lines: LineEdit[]) => {
+      const response = await otome.post<BeatResponse>(`${base}/beats/${scene.node}/lines`, {
+        rewrites: scene.rewrites,
+        lines,
+      });
+      const saved = response?.beat;
+      if (!saved) throw new Error("The lines route answered without a beat");
+      // Only the lines change: a replay's own cut (Ease off) and where the reader stands stay as they are.
+      setLoad((shown) =>
+        shown?.status === "ready" &&
+        shown.node === scene.node &&
+        shown.beat.rewrites === scene.rewrites &&
+        !shown.confrontation
+          ? { ...shown, beat: { ...shown.beat, segments: saved.segments, choices: saved.choices } }
+          : shown,
+      );
+      setLog((list) =>
+        list.map((entry) => {
+          const where = entry.edit;
+          if (!where || where.node !== scene.node || where.rewrites !== scene.rewrites) return entry;
+          const segment = lineAt(saved, where);
+          return segment ? { ...entry, line: { ...entry.line, segment } } : entry;
+        }),
+      );
+      void queryClient.invalidateQueries({ queryKey: chapterQueryKey(runKey, chapterKey) });
+    },
+    [base, chapterKey, otome, queryClient, runKey],
   );
 
   // A rupture holds this route chapter: its gate's end report, a Rewrite, an Ease off or its next scene was refused as
@@ -1212,6 +1258,16 @@ export function useReader({ runKey, chapterKey, view, startNode, reducedMotion, 
         !(position?.ended && !position.replay && !pendingChoice)
       : !nodeRead);
 
+  // #2924: Edit lines, for the scene on screen once a line of it is in the backlog; never a climax game's (its rounds are
+  // not its beat's lines), nor in a story that has ended (it only opens to look at).
+  const canEdit =
+    !preparingBackground &&
+    !!ready &&
+    !ready.confrontation &&
+    !finished &&
+    !view.ended &&
+    log.some((entry) => entry.edit?.node === ready.node && entry.edit.rewrites === ready.beat.rewrites);
+
   return {
     detail,
     chapterQuery,
@@ -1255,6 +1311,8 @@ export function useReader({ runKey, chapterKey, view, startNode, reducedMotion, 
     canRewrite,
     rewriteBlocked,
     rewrite,
+    canEdit,
+    editLines,
     cancel,
     retry,
     notice: notice ? otome.errorMessage(notice.failure, notice.fallbackKey) : null,

@@ -672,6 +672,17 @@ test("a line made ahead is sent as it is played: same text, voice, speaker and c
     undefined,
     "a comfort line has no cache key",
   );
+  // #2924: each saved edit of a line gives its voice a key of its own, so a replay never says the old words.
+  assert.equal(
+    lineVoiceRequest("run-1", "ch1/0r0/2", { ...segment, edited: 2 }, kai, "kai-voice", { emotionCues: true }).cacheKey,
+    "otome-forge:run-1:ch1/0r0/2~edit2~cues",
+  );
+  assert.equal(
+    lineVoiceRequest("run-1", "ch1/0r0/2", { speaker: "Kai", text: "Go.", edited: 1 }, kai, "kai-voice", {
+      emotionCues: false,
+    }).cacheKey,
+    "otome-forge:run-1:ch1/0r0/2~edit1",
+  );
 });
 
 test("#2448: hesitation and rhythm cues never reach the voice, which would say the words twice", () => {

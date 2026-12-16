@@ -31,6 +31,10 @@
 //                                                                 decision in the player's own words (#2146)
 // POST /runs/:run/chapters/:key/beats/:i/read {segment}        → ReadResult {grants, starlight, chapterDone}
 // POST /runs/:run/chapters/:key/beats/:i/ease-off {segment}    → {beat: BeatView, veilSuggestions} & ReadResult
+// POST /runs/:run/chapters/:key/beats/:i/lines {rewrites, lines} → {beat: BeatView}: #2924, the player's words and
+//                                                                 speakers for lines of a scene they have read (SH/
+//                                                                 api-types.ts LineEdit), with no model call (S/story/
+//                                                                 beats.ts editLines)
 // POST /runs/:run/veil {limits}                                → {world: WorldView}; only ever lowers allow → veil
 // POST /runs/:run/cancel                                       → {ok}
 // POST /runs/:run/favorites {text, ref, li?, voiced?, keep?}   → {favorites}; keeps the line (keep: false lets it go),
@@ -44,6 +48,7 @@
 import { z } from "zod";
 import type { Beat, BeatView, Favorite } from "../../../../../client/src/features/otome-forge/shared/api-types.js";
 import {
+  LINE_TEXT_MAX,
   OWN_ANSWER_MAX,
   OWN_OPTION,
   QUESTION_ANSWER_MAX,
@@ -71,7 +76,7 @@ import { withPlaceViews } from "../art/places.js";
 import { normalizeChapter, toBeatView, toChapterView } from "../schemas/story.js";
 import { toConfrontationView } from "../story/confrontation.js";
 import { normalizeWorld, toWorldView } from "../schemas/world.js";
-import { cancellable, chooseOption, easeOff, readTo, serveBeat } from "../story/beats.js";
+import { cancellable, chooseOption, easeOff, editLines, readTo, serveBeat } from "../story/beats.js";
 import { chapterDetail, planNextChapter, startArc, storyView } from "../story/chapters.js";
 import { ARC_CHOICES, toArcView } from "../schemas/story-arc.js";
 import { ensurePrologue } from "../story/prologue.js";
@@ -140,6 +145,23 @@ const ChooseBody = z.object({
   own: z.object({ kind: z.enum(["dialogue", "action"]), text: z.string().max(OWN_ANSWER_MAX) }).optional(),
 });
 const SegmentBody = z.object({ segment: z.number().int().min(0).max(10_000) });
+const LinesBody = z.object({
+  /** The version of the scene the lines were read in (Beat.rewrites). */
+  rewrites: z.number().int().min(0).max(10_000),
+  lines: z
+    .array(
+      z.object({
+        choice: z.string().min(1).max(40).optional(),
+        option: z.string().min(1).max(40).optional(),
+        at: z.number().int().min(0).max(1_000),
+        speaker: z.string().trim().max(200),
+        text: z.string().trim().min(1).max(LINE_TEXT_MAX),
+        thought: z.boolean(),
+      }),
+    )
+    .min(1)
+    .max(200),
+});
 const VeilBody = z.object({ limits: z.array(z.enum(LIMIT_IDS)).max(LIMIT_IDS.length) });
 const FavoriteBody = z.object({
   text: z.string().min(1).max(2000),
@@ -355,6 +377,16 @@ export const registerStoryRoutes: RegisterRoutes = (router, deps) => {
         review: reviewModeOf(request),
       });
       return { beat: beatView(runId, beat), ...rest };
+    }),
+  );
+
+  router.post(
+    "/runs/:run/chapters/:key/beats/:i/lines",
+    handle(async (request) => {
+      const { rewrites, lines } = parseBody(LinesBody, request.body);
+      const { runId } = runParam(request);
+      const { key, i } = beatParams(request);
+      return { beat: beatView(runId, await editLines(deps, runId, key, i, rewrites, lines)) };
     }),
   );
 
