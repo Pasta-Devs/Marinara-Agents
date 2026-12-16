@@ -1895,3 +1895,73 @@ test("#2933: what she plans reaches P26 in the three approved lines; with none t
   assert.ok(alone.includes("a night aquarium after closing: blue light through the tanks"));
   assert.equal(alone.includes("chooses where to take them"), false);
 });
+
+test("#2933: a plan begun last week and saved this week takes them for this week, and is refused for someone taken in it", async () => {
+  // P26 answers in the week after the plan began, as a plan begun late on a Sunday is saved after midnight.
+  const now = Date.now;
+  const aWeekAgo = () => now() - 7 * 86_400_000;
+  const t = await dateWorld("r-plandate-aa0005", {
+    plan: () => {
+      Date.now = now;
+      return datePlan();
+    },
+  });
+  try {
+    Date.now = aWeekAgo;
+    await planOwnDate(t);
+    assert.deepEqual((await t.state()).plannedWeekly, { days: { [thisWeek()]: { attempts: 1, wrote: [KAI] } } });
+    assert.deepEqual(await freeThisWeek(t), [MIR, SOL]);
+    // Begun last week again, when Kai was free: the week it is saved in already has him, so its save refuses him.
+    Date.now = aWeekAgo;
+    const again = await t.call("POST", "/runs/:run/dates/planned", PLANNED);
+    assert.deepEqual([again.status, again.body.code], [409, "conflict"], JSON.stringify(again.body));
+    assert.equal(t.fake.rows.has(chapterId(t.runId, "date-2")), false);
+    assert.deepEqual((await t.state()).plannedWeekly, { days: { [thisWeek()]: { attempts: 1, wrote: [KAI] } } });
+  } finally {
+    Date.now = now;
+  }
+});
+
+test("#2933: a planned date closed before its save takes nobody's week nor its gift; one closed as it saves is kept", async () => {
+  const t = await dateWorld("r-plandate-aa0006");
+  await giveGifts(t, { flowers: 1 });
+  const { create, update } = t.fake.documents;
+  try {
+    // She closes the plan while its chapter is written, before the write that takes the week and the gift.
+    t.fake.documents.create = async (input) => {
+      if (input.id === chapterId(t.runId, "date-1")) t.deps.cancellation!.cancel(t.runId);
+      return create(input);
+    };
+    const closed = await t.call("POST", "/runs/:run/dates/planned", { ...PLANNED, gift: "flowers" });
+    await t.settle();
+    assert.deepEqual([closed.status, closed.body.code], [409, "conflict"], JSON.stringify(closed.body));
+    assert.equal(t.fake.rows.has(chapterId(t.runId, "date-1")), false);
+    let state = await t.state();
+    assert.deepEqual(
+      [state.plannedWeekly, state.owned.gifts, state.chapters["date-1"]],
+      [undefined, { flowers: 1 }, undefined],
+    );
+    assert.deepEqual(await freeThisWeek(t), [KAI, MIR, SOL]);
+    t.fake.documents.create = create;
+
+    // She closes it while the write that saves it is landing: the date is kept, so she gets it, not a refusal.
+    t.fake.documents.update = async (input) => {
+      if (input.id === stateId(t.runId) && (input.data as RunState).plannedWeekly) {
+        t.deps.cancellation!.cancel(t.runId);
+      }
+      return update(input);
+    };
+    const kept = await t.call("POST", "/runs/:run/dates/planned", { ...PLANNED, gift: "flowers" });
+    await t.settle();
+    assert.equal(kept.status, 200, JSON.stringify(kept.body));
+    assert.deepEqual([kept.body.date.key, kept.body.date.planned], ["date-1", true]);
+    state = await t.state();
+    assert.deepEqual(
+      [state.plannedWeekly, state.owned.gifts, !!state.chapters["date-1"]],
+      [{ days: { [thisWeek()]: { attempts: 1, wrote: [KAI] } } }, {}, true],
+    );
+    assert.deepEqual(await freeThisWeek(t), [MIR, SOL]);
+  } finally {
+    Object.assign(t.fake.documents, { create, update });
+  }
+});

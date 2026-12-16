@@ -70,6 +70,8 @@ function createStub({
   plannedOnly?: boolean;
 } = {}) {
   const calls: Call[] = [];
+  // #2933: whom she may still invite this week, until a new week begins (monday).
+  let invitable = free;
   // With an image connection, a won 4★ date's first open paints its place in the background.
   let placeArt: Json | null = null;
   let releaseOpen: () => void = () => undefined;
@@ -319,7 +321,7 @@ function createStub({
       const mine = { ...evening(), key: "date-2", title: "Jellyfish After Hours", planned: true, cast: [MIR] };
       return {
         status: 200,
-        json: { dates: [{ ...mine, state: "finished", outcome: "good" }], open: [], pulled: [], free },
+        json: { dates: [{ ...mine, state: "finished", outcome: "good" }], open: [], pulled: [], free: invitable },
       };
     }
     if (path === `${base}/dates` && call.method === "GET") {
@@ -333,7 +335,7 @@ function createStub({
             { item: LONG_DATE, plays: [], playedBy: [] },
           ],
           // #2933: whom she may still invite on a date she plans this week.
-          free,
+          free: invitable,
         },
       };
     }
@@ -423,7 +425,10 @@ function createStub({
   const paintLands = () => {
     placeArt = { state: "done", image: "/api/gallery/place-aquarium.webp" };
   };
-  return { calls, answer, upset, releaseOpen, paintLands };
+  const monday = () => {
+    invitable = [KAI, MIR];
+  };
+  return { calls, answer, upset, releaseOpen, paintLands, monday };
 }
 
 type Stub = ReturnType<typeof createStub>;
@@ -838,8 +843,12 @@ test("Otome Hearth #2933: with everyone invited this week, Invite on a date wait
   await expect(invite).toHaveAccessibleDescription(
     "You’ve invited everyone this week. You can invite them again on Monday.",
   );
-  // Forced, since Playwright never presses a button marked disabled; the player still can.
+  // Forced, since Playwright never presses a button marked disabled; the player still can. A press reads the list
+  // again.
+  const reads = () => stub.calls.filter((call) => call.method === "GET" && call.path.endsWith("/dates")).length;
+  const before = reads();
   await (mobile ? invite.tap({ force: true }) : invite.click({ force: true }));
+  await expect.poll(reads).toBeGreaterThan(before);
   await expect(root.getByRole("dialog", { name: "Invite on a date" })).toHaveCount(0);
   // Only a planned date: it is listed, and "No dates yet" (for a tab with no dates at all) is not shown under it.
   await expect(root.getByRole("heading", { level: 2, name: "Dates you planned" })).toBeVisible();
@@ -847,6 +856,10 @@ test("Otome Hearth #2933: with everyone invited this week, Invite on a date wait
   await expect(root.getByRole("heading", { level: 2, name: "Your dates" })).toHaveCount(0);
   await expect(root.getByText(/^No dates yet/u)).toHaveCount(0);
   await noWider(page);
+  // The tab stays open into a new week: the next press finds them free and opens the dialog.
+  stub.monday();
+  await (mobile ? invite.tap({ force: true }) : invite.click({ force: true }));
+  await expect(root.getByRole("dialog", { name: "Invite on a date" })).toBeVisible();
 });
 
 test("Otome Hearth 0.33.3: Album → Dates cards give their text the full width, with their buttons in a row below", async ({

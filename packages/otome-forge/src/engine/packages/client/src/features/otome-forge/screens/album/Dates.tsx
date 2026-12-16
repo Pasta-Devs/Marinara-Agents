@@ -9,8 +9,9 @@
 // more; one taken on a date she planned this week, or who needs space, shows why and can't come), where (one of Date
 // Night's places or a painted one, never "they choose"), her look, a gift, and what they do in her own words. It plans
 // the date (POST /runs/:run/dates/planned) and opens it in the date screen (`{key}`). With everyone taken this week the
-// button waits for Monday. The dates she planned have their own list, as the earlier evenings are listed. "No dates
-// yet" shows only when the tab has no dates at all.
+// button waits for Monday: a press reads the list again first, so a tab left open into a new week still opens it. The
+// dates she planned have their own list, as the earlier evenings are listed. "No dates yet" shows only when the tab
+// has no dates at all.
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useQueryClient } from "@tanstack/react-query";
@@ -99,7 +100,14 @@ export function Dates({ runKey, view, actions, onOpenDate }: DatesProps) {
             aria-disabled={!free.length}
             aria-describedby="of-album-dates-invite-hint"
             onClick={() => {
-              if (free.length) setInviting(true);
+              if (free.length) {
+                setInviting(true);
+                return;
+              }
+              // Everyone was taken when the list was read; a new week may have begun since.
+              void dates.refetch().then(({ data }) => {
+                if (data?.free.length) setInviting(true);
+              });
             }}
           >
             <CalendarHeart size={16} strokeWidth={2} aria-hidden="true" />

@@ -37,7 +37,8 @@
 // resend with the same id waits for, or answers, the same photo. It wears nothing; a photo is deleted on request,
 // except while it paints (409 `busy`). The list is the Album's `photos` and Home's `photo`.
 // #2933: a planned date with someone she took on one this week is a 409 `conflict`, and a painted place the story does
-// not have a 400, both before anything is worn or planned; the week is taken by the write that saves the date.
+// not have a 400, both before anything is worn or planned; the week is taken by the write that saves the date. A Cancel
+// before that write is a 409 that took nothing; one while it lands answers with the date it saved.
 // #2156: while his grievance with her stands, starting or finishing a date with him and the Photo Shoot are a 409
 // `locked`, before anything is worn, given, planned or painted (S/minigames/date-night.ts assertFreeToDate); on a date
 // with several (#2303), that is so while any of them holds one.
@@ -192,9 +193,18 @@ export const registerDateRoutes: RegisterRoutes = (router, deps) => {
       // Refused before anything is worn, given or planned, as a pulled date is (someone taken this week included).
       await checkPlannedDate(deps, runId, input);
       await herLookFor(deps, runId, input.herLook);
-      const { chapter, date, resumed } = await cancellable(deps, runId, (signal) =>
-        startPlannedDate(deps, runId, input, { debugMode, signal }),
-      );
+      let planning: ReturnType<typeof startPlannedDate> | undefined;
+      const { chapter, date, resumed } = await cancellable(deps, runId, (signal) => {
+        planning = startPlannedDate(deps, runId, input, { debugMode, signal });
+        return planning;
+      }).catch((error: unknown) => {
+        // A Cancel answers once the plan stops: a date its last write already saved (the week and gift taken) is
+        // returned; one stopped before that write took nothing and is the 409.
+        if (!planning) throw error;
+        return planning.catch(() => {
+          throw error;
+        });
+      });
       return { chapter: toChapterView(chapter), date, resumed };
     }),
   );

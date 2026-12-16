@@ -14,9 +14,11 @@
 //   plans to). Three scenes (DATE_BEATS), never Make it right, as a `date-<n>` with `chapter.date.planned` and its
 //   `cast`. Each love interest comes on one such date per local week from Monday (forgeWeekKey, as his invitations
 //   count weeks): `state.plannedWeekly` keeps whom she took this week, and the write that registers the date takes
-//   them, so a date planned and not finished still uses its week. Someone taken this week is a 409 `conflict`, checked
-//   before anything is worn or planned and again inside the run's foreground queue and in that write, so a refused or
-//   failed plan records nothing and two requests never plan two dates. His invitations and friends' hangouts never
+//   them for the week it is saved in (a plan begun on Sunday and saved on Monday takes Monday's), so a date planned and
+//   not finished still uses its week. Someone taken this week is a 409 `conflict`, checked before anything is worn or
+//   planned and again inside the run's foreground queue and in that write, so a refused or failed plan records nothing
+//   and two requests never plan two dates. A Cancel before that write keeps nothing (its chapter goes); one that comes
+//   while it lands answers with the date it saved (S/routes/dates.ts). His invitations and friends' hangouts never
 //   count toward it. It pays as a won date does, its affection split among everyone on it.
 // - Date Night is no longer started. Its evenings already saved (`date-<n>` with no item) are listed, read, finished
 //   and kept as before: one planned as Make it right stays one only while its rupture stands (SH/dates.ts
@@ -583,13 +585,13 @@ function storyPlaceOf(world: Pick<World, "places">, input: Pick<PlannedDateInput
  * as every date route), none taken on a date she planned this week (409 `conflict`), a place the story has (400), and
  * a gift that is hers to give (giveGift).
  */
-function checkPlanned(run: RunDocuments, input: PlannedDateInput, week: string) {
+function checkPlanned(run: RunDocuments, input: PlannedDateInput) {
   if (!input.cast.length || new Set(input.cast).size !== input.cast.length) {
     throw badRequest("Invite one love interest or more, each once.");
   }
   const units = input.cast.map((li) => partnerOf(run, li));
   for (const li of input.cast) assertNotHeld(run.state, li);
-  takeWeek(run.state, input.cast, week);
+  takeWeek(run.state, input.cast, forgeWeekKey(Date.now()));
   const storyPlace = storyPlaceOf(run.world, input);
   if (input.gift) giveGift(run.state, run.world.content, input.gift);
   return { units, storyPlace };
@@ -603,7 +605,7 @@ export async function checkPlannedDate(
 ): Promise<void> {
   const run = await readRun(deps.store, runId);
   if (!run) throw runNotFound();
-  checkPlanned(run, input, forgeWeekKey(Date.now()));
+  checkPlanned(run, input);
 }
 
 /**
@@ -617,18 +619,16 @@ export async function startPlannedDate(
   input: PlannedDateInput,
   { debugMode, signal }: { debugMode: boolean; signal?: AbortSignal },
 ): Promise<{ chapter: Chapter; date: DateEntry; resumed: boolean }> {
-  // The request's week, read once here: the run's queue may run this later, outside the request.
-  const week = forgeWeekKey(Date.now());
   const first = await readRun(deps.store, runId);
   if (!first) throw runNotFound();
   if (first.world.forge.phase !== "ready") throw conflict("The world is still being forged.");
-  checkPlanned(first, input, week);
+  checkPlanned(first, input);
   return runForeground(runId, async () => {
     signal?.throwIfAborted();
     // Read again inside the queue: a request queued behind one that took them this week is refused.
     const run = await readRun(deps.store, runId);
     if (!run) throw runNotFound();
-    const { units, storyPlace } = checkPlanned(run, input, week);
+    const { units, storyPlace } = checkPlanned(run, input);
     const planned = await planDate(
       deps,
       runId,
@@ -638,7 +638,7 @@ export async function startPlannedDate(
         cast: input.cast,
         herLook: input.herLook,
         gift: input.gift,
-        planned: { place: input.place, storyPlace, text: input.plan ?? "", week },
+        planned: { place: input.place, storyPlace, text: input.plan ?? "" },
       },
       { debugMode, signal },
     );
@@ -660,10 +660,10 @@ export interface DateToPlan {
   /** #2424: his invitation: its message's id, and what he wrote to ask. */
   invited?: { message: string; text: string };
   /**
-   * #2933: a date she planned: her place (with STORY_PLACE, the painted place), what they do in her words ("" for
-   * none), and the local week it takes them for.
+   * #2933: a date she planned: her place (with STORY_PLACE, the painted place) and what they do in her words ("" for
+   * none).
    */
-  planned?: { place: PlannedDateInput["place"]; storyPlace: PlaceArt | null; text: string; week: string };
+  planned?: { place: PlannedDateInput["place"]; storyPlace: PlaceArt | null; text: string };
 }
 
 /**
@@ -830,15 +830,18 @@ export async function planDate(
   try {
     state = await deps.store.updateDoc(runDocTarget("state", stateId(runId)), normalizeState, (current) => {
       if (current.chapters[key]) return current;
+      // #2933: a planned date cancelled before this write takes nobody's week nor its gift; once it lands, it is saved.
+      if (planned) signal?.throwIfAborted();
       const given = gift ? giveGift(current, run.world.content, gift) : current;
       return {
-        ...(planned ? takeWeek(given, input.cast, planned.week) : given),
+        // #2933: the local week it is saved in, whenever its plan began.
+        ...(planned ? takeWeek(given, input.cast, forgeWeekKey(Date.now())) : given),
         chapters: { ...current.chapters, [key]: { beatsRead: 0, completed: null, applied: [] } },
       };
     });
   } catch (error) {
-    // The gift was given elsewhere while the date was planned (or someone on it was taken this week): the plan goes,
-    // as it would with the run.
+    // The gift was given elsewhere while the date was planned (or someone on it was taken this week, or it was
+    // cancelled): the plan goes, as it would with the run.
     if (gift || planned) await deps.store.removeDoc(chapterId(runId, key));
     throw error;
   }
