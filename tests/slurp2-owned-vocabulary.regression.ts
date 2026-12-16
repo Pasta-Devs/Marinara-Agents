@@ -29,6 +29,8 @@ const ALLOWED_ENGINE_IMPORTS = new Set([
   "CapabilityIntegrationProvider",
   "ChatMessage",
   "ImageGenResult",
+  "ImageStyleProfile",
+  "ImageStyleProfileSettings",
   "StagedGalleryImage",
   "inferImageSource",
   // Stored Engine lorebook attachment format.
