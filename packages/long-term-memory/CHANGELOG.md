@@ -1,5 +1,9 @@
 # Long-Term Memory changelog
 
+## 1.6.34 — 2026-12-16
+
+- After you press "Clear linked memory" in a memory's Linked memories, keyboard focus now stays in the "Search for a memory to link" box, so you can pick another memory. It used to move on to "Record info".
+
 ## 1.6.33 — 2026-12-16
 
 - Removing the last person from a memory's people now moves keyboard focus to the "Choose a character or persona" search box that takes its place, instead of skipping past it to "Add new memory section".

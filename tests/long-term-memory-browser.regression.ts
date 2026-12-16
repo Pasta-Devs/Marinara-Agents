@@ -2565,6 +2565,20 @@ async function main() {
         "Kept text",
         "adding a detail keeps the text already written",
       );
+      // "Clear linked memory" focuses the link search box that takes the chip's place. The removal's next frame leaves
+      // focus there instead of moving it on to "Record info" (#2904).
+      await page.locator("[data-ltm-details-toggle]").click();
+      await page.locator("[data-ltm-linked-memories] > summary").click();
+      await page.locator('[data-ltm-picker="link"] [data-ltm-picker-option]').first().click();
+      await page.getByRole("button", { name: "Clear linked memory", exact: true }).focus();
+      await page.keyboard.press("Enter");
+      await page.evaluate(() => new Promise((settled) => requestAnimationFrame(() => requestAnimationFrame(settled))));
+      assert.equal(
+        await page.evaluate(() => document.activeElement?.getAttribute("data-ltm-picker-search") ?? null),
+        "link",
+        "clearing the linked memory leaves focus in the link search box",
+      );
+      await page.locator("[data-ltm-details-toggle]").click();
       await discardNewMemory();
       await openWorldGroup();
       await page.getByText("Memory outside current chat").waitFor();

@@ -512,6 +512,12 @@
     "long-term-memory": {
       "versions": [
         {
+          "version": "1.6.34",
+          "date": "2026-12-16",
+          "notes": "- After you press \"Clear linked memory\" in a memory's Linked memories, keyboard focus now stays in the \"Search for a memory to link\" box, so you can pick another memory. It used to move on to \"Record info\".",
+          "highlight": false
+        },
+        {
           "version": "1.6.33",
           "date": "2026-12-16",
           "notes": "- Removing the last person from a memory's people now moves keyboard focus to the \"Choose a character or persona\" search box that takes its place, instead of skipping past it to \"Add new memory section\".\n- Clicking from an open place list into another field, such as Search memories, now keeps focus in that field, so what you type next is no longer lost.\n- After you merge the last duplicate person in Review, focus now always moves to the review queue. On a slow device it could drop to the page and stay there.",
@@ -623,12 +629,6 @@
           "version": "1.6.15",
           "date": "2026-12-02",
           "notes": "- The Memory Vault has a Timeline view: memories laid out in the order they were added, or by story date.",
-          "highlight": false
-        },
-        {
-          "version": "1.6.14",
-          "date": "2026-12-01",
-          "notes": "- Sources, Chat Messages now lists messages hidden from the AI, such as the ones a chat hides after summarising them. Messages you hid yourself are listed apart, one row for each unbroken run of them, marked \"Hidden from AI\" and not ticked, and Import all new and auto-import leave them out. A Hidden messages button lists those runs and shows them to the AI again, one run or the ticked ones at a time. A branch's message piece shows as already saved when another chat of its conversation holds memories of all its messages, none of them is hidden by hand there now, and none is long enough to be split into parts. A part of a split message doesn't show as saved this way either. Pieces imported earlier around such hidden messages may show as changed and be read once more.\n- In the Hidden messages window, each row now opens to show who sent each message and what it says. Show full text reads a cut message whole. Rows start closed.",
           "highlight": false
         }
       ]

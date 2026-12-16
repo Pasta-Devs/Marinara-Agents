@@ -184,7 +184,8 @@ const REMOVABLE_FOCUSABLE =
 
 // Removing a chip unmounts its focused button, so focus moves to the chip now in its place, else
 // the previous chip, else the first control after the chip list. That control is looked up after the re-render, so
-// a picker that takes the last chip's place gets focus, not the control that followed the list before.
+// a picker that takes the last chip's place gets focus, not the control that followed the list before. When onRemove
+// focuses a control itself (Clear linked memory focuses the link search), focus stays there.
 function removeAndKeepFocus(event: MouseEvent<HTMLButtonElement>, onRemove: () => void) {
   const button = event.currentTarget;
   const list = button.closest("[data-ltm-pill]")?.parentElement;
@@ -193,8 +194,17 @@ function removeAndKeepFocus(event: MouseEvent<HTMLButtonElement>, onRemove: () =
   // A live range keeps the place just after the list, even when the list unmounts with its last chip.
   const afterList = document.createRange();
   afterList.setStartAfter(list);
+  const focusedBefore = document.activeElement;
   onRemove();
   requestAnimationFrame(() => {
+    const focused = document.activeElement;
+    if (
+      focused !== focusedBefore &&
+      focused !== document.body &&
+      focused instanceof HTMLElement &&
+      focused.getClientRects().length > 0
+    )
+      return;
     const remaining = list.isConnected ? [...list.querySelectorAll<HTMLElement>("[data-ltm-pill-remove]")] : [];
     const target =
       remaining[Math.min(index, remaining.length - 1)] ??
