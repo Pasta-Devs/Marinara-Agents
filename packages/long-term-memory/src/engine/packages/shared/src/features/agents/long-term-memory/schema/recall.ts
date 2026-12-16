@@ -43,12 +43,6 @@ export const ltmLastInjectionMemorySchema = z.object({
   sourceTitle: z.string().optional(),
 });
 
-export const ltmInjectionUiSummarySchema = z.object({
-  memoryCount: z.number().default(0),
-  tokenCount: z.number().default(0),
-  memories: z.array(ltmLastInjectionMemorySchema).default([]),
-});
-
 export const ltmRecallAttemptOutcomeSchema = z.enum(["completed", "skipped", "cancelled", "failed"]);
 
 // Package-owned trace of one recall call. Only outcomes the package directly

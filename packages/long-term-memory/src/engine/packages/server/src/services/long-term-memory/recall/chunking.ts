@@ -2,13 +2,6 @@ import { createHash } from "node:crypto";
 import {
   isLtmSourceLikeNote,
   type LtmNote,
-  type LtmNoteType,
-  type LtmScope,
-  type LtmStatus,
-  type LtmImportance,
-  type LtmMode,
-  type LtmRelationshipDimensionChanges,
-  type LtmRelationshipDimensions,
   type LtmMemoryChunk,
 } from "../../../../../shared/src/features/agents/long-term-memory/schema.js";
 import { formatStoryTimeForPrompt, resolveStoryTime, type LtmStoryDayCounts } from "../persistence/story-time.js";

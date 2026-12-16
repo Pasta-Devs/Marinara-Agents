@@ -224,7 +224,7 @@ export function compileLtmEvidenceUnits(options: CompileLtmEvidenceUnitsOptions)
     }
 
     const nextStatus = statusForUnits(units);
-    if (nextStatus !== existing.status && shouldSetStatus(units, existing.status, nextStatus)) {
+    if (nextStatus !== existing.status && shouldSetStatus(existing.status)) {
       mutations.push({
         id: globalThis.crypto.randomUUID(),
         claimKind,
@@ -585,7 +585,7 @@ function humanizeSubjectId(value: string) {
     .slice(0, 240);
 }
 
-function shouldSetStatus(units: LtmEvidenceUnit[], existingStatus: LtmStatus, _nextStatus: LtmStatus) {
+function shouldSetStatus(existingStatus: LtmStatus) {
   if (existingStatus === "archived") return false;
   return true;
 }

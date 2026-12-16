@@ -1,5 +1,5 @@
 import { constants } from "node:fs";
-import { link, mkdir, open, readFile, rename, unlink } from "node:fs/promises";
+import { mkdir, open, readFile, rename, unlink } from "node:fs/promises";
 import { dirname } from "node:path";
 import { isEnoent } from "../ltm-utils.js";
 
@@ -45,19 +45,6 @@ async function atomic(path: string, content: string) {
 }
 export function writeJsonAtomic(path: string, value: unknown) {
   return atomic(path, `${JSON.stringify(value, null, 2)}\n`);
-}
-export function writeTextAtomic(path: string, value: string) {
-  return atomic(path, value);
-}
-export async function createJsonFileExclusive(path: string, value: unknown) {
-  await mkdir(dirname(path), { recursive: true });
-  const tmp = `${path}.tmp-${globalThis.crypto.randomUUID()}`;
-  await writeTextAtomic(tmp, `${JSON.stringify(value, null, 2)}\n`);
-  try {
-    await link(tmp, path);
-  } finally {
-    await unlink(tmp).catch(() => {});
-  }
 }
 export async function readJsonFile<T>(path: string, fallback: T): Promise<T> {
   try {

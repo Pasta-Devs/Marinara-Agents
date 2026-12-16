@@ -2433,20 +2433,21 @@ export async function importPackageInterop(
   // extracting it again would supersede that draft with a second attempt. Changed text or context makes the draft
   // stale, so the source is extracted.
   const waiting =
-      request.extract && options.keepPendingDrafts && written.length
-        ? (await new LongTermMemoryDraftStore(root).listDrafts({ status: "pending" })).filter(
-            (draft) => draft.mutations.length && draft.source.extractionFingerprint,
-          )
-        : [],
-    // A pending draft is bound to the old fingerprint; refreshing it would leave that draft stale, so those sources are read.
-    refreshed = await Promise.all(
-      [...relabelCandidates].map(async ([sourceId, { noteId, fingerprint }]) => {
-        if (waiting.some((draft) => draft.source.sourceNoteId === noteId)) return;
-        await storage.updateNote(noteId, { extractionFingerprint: fingerprint });
-        relabelled.add(sourceId);
-      }),
-    ),
-    toExtract = request.extract
+    request.extract && options.keepPendingDrafts && written.length
+      ? (await new LongTermMemoryDraftStore(root).listDrafts({ status: "pending" })).filter(
+          (draft) => draft.mutations.length && draft.source.extractionFingerprint,
+        )
+      : [];
+  // A pending draft is bound to the old fingerprint; refreshing it would leave that draft stale, so those sources
+  // are read.
+  await Promise.all(
+    [...relabelCandidates].map(async ([sourceId, { noteId, fingerprint }]) => {
+      if (waiting.some((draft) => draft.source.sourceNoteId === noteId)) return;
+      await storage.updateNote(noteId, { extractionFingerprint: fingerprint });
+      relabelled.add(sourceId);
+    }),
+  );
+  const toExtract = request.extract
       ? written.filter(
           (item) =>
             !relabelled.has(item.sourceId) &&

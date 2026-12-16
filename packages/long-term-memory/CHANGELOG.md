@@ -1,5 +1,9 @@
 # Long-Term Memory changelog
 
+## 1.6.31 — 2026-12-16
+
+- Nothing changes for users. Long-Term Memory drops code nothing used and two dates from its comments, and reads stored settings with the shared helper kit instead of its own copy.
+
 ## 1.6.30 — 2026-12-16
 
 - Nothing changes for users. Long-Term Memory's server now makes its ids with the web's standard crypto function instead of Node's own, a step toward running without Node.

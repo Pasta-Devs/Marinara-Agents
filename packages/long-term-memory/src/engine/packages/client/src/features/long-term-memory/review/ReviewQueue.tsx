@@ -1818,14 +1818,6 @@ export default function ReviewQueue({
         ) : null}
       </div>
     );
-    // The request key walks every row and serialises the edits, so it is built only for a row whose preflight
-    // came back ready, not for every row on every keystroke.
-    // ponytail: rows with a ready preflight still cost rows x rows per render; past a few hundred ready rows,
-    // build one key map per draft per render and look each row up in it.
-    const preflightReady =
-      rowPreflight?.status === "ready" &&
-      preflightKey !== null &&
-      preflightKey === acceptRequestKey(buildAcceptRequests([row], rows));
     const dependencyCount = dependencyCounts.get(row.mutation.id) ?? 0;
     const mutationLabel = localizeUi(mutationLabels[mutation.kind]);
     const dispositionLabel = localizeUi(dispositionLabels[row.disposition]);

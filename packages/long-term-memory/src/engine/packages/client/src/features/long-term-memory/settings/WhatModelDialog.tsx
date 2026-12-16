@@ -9,7 +9,7 @@ import { nextTabIndex } from "../tab-keys";
  * the model holds its place (display name over the id to pick in the connection); the first row is tinted, and the
  * other tested models follow as a labelled group. Hosted scores are 1-10 (10 = best; for price, 10 = cheapest), shown
  * as five stars with half steps; the number is the accessible text. Self-hosted models are scored on quality only: their speed and cost depend on the person's setup.
- * They come from the 2026-11-06/07 extraction benchmark (hosted APIs plus open-weight models on ArliAI and NanoGPT,
+ * They come from an extraction benchmark (hosted APIs plus open-weight models on ArliAI and NanoGPT,
  * 15 chat summaries each, graded by Opus against a reference run).
  * ponytail: the ranking is a fixed table; re-run the benchmark and edit RANKED/SELF_HOST/OTHERS when models or
  * defaults change.

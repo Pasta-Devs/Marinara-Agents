@@ -156,7 +156,7 @@ async function readOrRecover(root: string) {
 export async function readLtmIndexState(root: string) {
   try {
     return await readDisk(root);
-  } catch (error) {
+  } catch {
     return withKeyedLock(locks, root, () => readOrRecover(root));
   }
 }
