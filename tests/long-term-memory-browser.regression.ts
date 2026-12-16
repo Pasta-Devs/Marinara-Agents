@@ -2508,6 +2508,9 @@ async function main() {
       // A Character memory holds one person, so the picker only shows once the chat's character chip is removed.
       assert.equal(await page.locator('[data-ltm-picker-search="subject"]').count(), 0, "a full subject slot hides it");
       await page.locator('[data-ltm-field="subjects"] [data-ltm-pill] button').click();
+      // Removing a chip moves focus to the next control on the next animation frame. Wait for that frame, or the move
+      // can land between Playwright focusing the search box and pressing Escape, and the key goes to another button.
+      await page.evaluate(() => new Promise((settled) => requestAnimationFrame(settled)));
       const subjectSearch = page.locator('[data-ltm-picker-search="subject"]');
       assert.equal(await subjectSearch.getAttribute("role"), "combobox");
       await subjectSearch.fill("zz-no-such-person");
