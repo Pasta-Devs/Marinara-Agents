@@ -25,6 +25,7 @@ import {
   type CSSProperties,
   type ReactNode,
   type Ref,
+  type RefObject,
 } from "react";
 import { I18nContext, I18nextProvider, getI18n } from "react-i18next";
 import { requireHostMember } from "../../lib/marinara-host-bridge";
@@ -37,6 +38,8 @@ export interface ModalProps {
   /** Width class, e.g. "max-w-md", "max-w-lg" */
   width?: string;
   contentRef?: Ref<HTMLDivElement>;
+  /** Gets focus when the dialog closes, instead of whatever had it when the dialog opened. */
+  restoreFocusRef?: RefObject<HTMLElement | null>;
   chatFloatingPanel?: boolean;
   /** Below the sm breakpoint, fill the viewport edge-to-edge like a window instead of floating as a padded bubble. */
   mobileFullscreen?: boolean;
