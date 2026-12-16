@@ -70,5 +70,4 @@ export const ltmDuplicatePeopleApplyResponseSchema = z
 
 export type LtmDuplicatePeopleSuggestion = z.infer<typeof ltmDuplicatePeopleSuggestionSchema>;
 export type LtmDuplicatePeoplePreviewResponse = z.infer<typeof ltmDuplicatePeoplePreviewResponseSchema>;
-export type LtmDuplicatePeopleApplyRequest = z.infer<typeof ltmDuplicatePeopleApplyRequestSchema>;
 export type LtmDuplicatePeopleApplyResponse = z.infer<typeof ltmDuplicatePeopleApplyResponseSchema>;

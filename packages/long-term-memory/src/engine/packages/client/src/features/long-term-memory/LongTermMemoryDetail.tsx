@@ -763,7 +763,7 @@ export function LongTermMemoryDetail({ props }: { props: CapabilityProps }) {
           outline: 2px solid var(--marinara-editor-focus-ring);
         }
         [data-ltm-surface="detail"] {
-          /* Measured on the status panel in the default Engine themes: at least 10.0:1 light, 9.1:1 dark (WCAG 2.x, 2026-10-25). */
+          /* Measured on the status panel in the default Engine themes: at least 10.0:1 light, 9.1:1 dark (WCAG 2.x). */
           --ltm-success: color-mix(in oklab, var(--marinara-editor-accent) 40%, var(--marinara-editor-text));
         }
         [data-ltm-accent-border],

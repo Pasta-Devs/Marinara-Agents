@@ -193,17 +193,10 @@ export const ltmSavedSubjectIdentityChoiceSchema = z.discriminatedUnion("action"
   z.object({ name: ltmIdentityNameSchema, action: z.literal("different"), subject: ltmSubjectSchema }).strict(),
   z.object({ name: ltmIdentityNameSchema, action: z.literal("skip") }).strict(),
 ]);
-export type LtmIdentityRepairNoteMatch = z.infer<typeof ltmIdentityRepairNoteMatchSchema>;
-export type LtmIdentityRepairAdditiveContent = z.infer<typeof ltmIdentityRepairAdditiveContentSchema>;
-export type LtmIdentityRepairSupersedingOption = z.infer<typeof ltmIdentityRepairSupersedingOptionSchema>;
-export type LtmIdentityRepairSupersedingConflict = z.infer<typeof ltmIdentityRepairSupersedingConflictSchema>;
 export type LtmIdentityRepairCandidate = z.infer<typeof ltmIdentityRepairCandidateSchema>;
-export type LtmIdentityRepairUnresolved = z.infer<typeof ltmIdentityRepairUnresolvedSchema>;
-export type LtmIdentityRepairPreviewRequest = z.infer<typeof ltmIdentityRepairPreviewRequestSchema>;
 export type LtmIdentityRepairPreviewResponse = z.infer<typeof ltmIdentityRepairPreviewResponseSchema>;
 export type LtmIdentityRepairSelection = z.infer<typeof ltmIdentityRepairSelectionSchema>;
 export type LtmIdentityRepairApplyRequest = z.infer<typeof ltmIdentityRepairApplyRequestSchema>;
-export type LtmIdentityRepairApplyResult = z.infer<typeof ltmIdentityRepairApplyResultSchema>;
 export type LtmIdentityRepairApplyResponse = z.infer<typeof ltmIdentityRepairApplyResponseSchema>;
 export type LtmSubjectIdentityReview = z.infer<typeof ltmSubjectIdentityReviewSchema>;
 export type LtmSubjectIdentityDecision = z.infer<typeof ltmSubjectIdentityDecisionSchema>;

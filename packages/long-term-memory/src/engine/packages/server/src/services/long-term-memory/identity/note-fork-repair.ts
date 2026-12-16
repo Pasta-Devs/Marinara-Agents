@@ -18,12 +18,7 @@ import { LongTermMemoryStorage } from "../persistence/storage.js";
 import { withLtmVaultLock } from "../persistence/vault-lock.js";
 import { invalidateLtmVaultSnapshot } from "../persistence/vault-snapshot.js";
 import { createHash } from "node:crypto";
-import {
-  getLtmScopeChatIds,
-  getLtmScopeGroupIds,
-  getLtmScopePersonaIds,
-  normalizeLtmScope,
-} from "../../../../../shared/src/features/agents/long-term-memory/index.js";
+import { normalizeLtmScope } from "../../../../../shared/src/features/agents/long-term-memory/index.js";
 import { isAdditiveLtmSection } from "../drafts/draft-projector.js";
 import { renderSectionContributions, sectionContributions } from "../persistence/section-contributions.js";
 import { equivalentLtmForkAvailability } from "../extraction/scoped-targets.js";
@@ -138,16 +133,6 @@ async function selectedNotes(request: LtmNoteForkPreviewRequest, root?: string) 
   const ordered = [...selected].sort(
     (left, right) => left.createdAt.localeCompare(right.createdAt) || left.id.localeCompare(right.id),
   );
-  const scopeKey = (scope: LtmNote["scope"]) => {
-    const normalized = normalizeLtmScope(scope);
-    return JSON.stringify({
-      chats: getLtmScopeChatIds(normalized).sort(),
-      groups: getLtmScopeGroupIds(normalized).sort(),
-      characters: [...(normalized.characterIds ?? [])].sort(),
-      personas: getLtmScopePersonaIds(normalized).sort(),
-    });
-  };
-  const modeKey = (modes: LtmNote["modes"]) => JSON.stringify([...new Set(modes)].sort());
   if (ordered.some((note) => !equivalentLtmForkAvailability(ordered[0]!, note)))
     throw new LtmServiceError(
       "Fork notes must have equivalent availability scopes and compatible chat modes.",

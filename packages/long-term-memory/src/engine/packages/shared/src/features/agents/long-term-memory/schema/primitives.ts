@@ -384,7 +384,6 @@ export const ltmStoryTimeScanSchema = z
 
 export type LtmNoteType = z.infer<typeof ltmNoteTypeSchema>;
 export type LtmStatus = z.infer<typeof ltmStatusSchema>;
-export type LtmEvidenceUnitStatus = z.infer<typeof ltmEvidenceUnitStatusSchema>;
 export type LtmEvidenceUnitBucket = z.infer<typeof ltmEvidenceUnitBucketSchema>;
 export type LtmImportance = z.infer<typeof ltmImportanceSchema>;
 export type LtmRelationshipDimensions = z.infer<typeof ltmRelationshipDimensionsSchema>;
@@ -399,8 +398,6 @@ export type LtmSubject = z.infer<typeof ltmSubjectSchema>;
 export type LtmLink = z.infer<typeof ltmLinkSchema>;
 export type LtmSourceProvenance = z.infer<typeof ltmSourceProvenanceSchema>;
 export type LtmIdentityMatchBasis = z.infer<typeof ltmIdentityMatchBasisSchema>;
-export type LtmClaimKind = z.infer<typeof ltmClaimKindSchema>;
-export type LtmInteropSource = z.infer<typeof ltmInteropSourceSchema>;
 export type LtmStoryTimeOrigin = z.infer<typeof ltmStoryTimeOriginSchema>;
 export type LtmStoryTimeUnit = z.infer<typeof ltmStoryTimeUnitSchema>;
 export type LtmStoryTimePoint = z.infer<typeof ltmStoryTimePointSchema>;

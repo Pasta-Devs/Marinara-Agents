@@ -572,7 +572,6 @@ export default function MemoryVault({
   props,
   onDirtyChange,
   onSaveRequest,
-  onOpenReview,
   openedNoteId,
   createMemoryRequest,
   onCreateMemoryRequestHandled,

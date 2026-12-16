@@ -49,7 +49,7 @@ import only package source and Agents dependencies run from this checkout after
 ```bash
 set -e
 for test in candidate-reconciliation conversation-summary-import debug-log debug-activity delta-review extraction-graph extraction-reliability index-keys local-characters rebuild-job runtime review-queue-ambiguous-link review-conflict-settle scope-targets scope-fallback-labels source-pagination source-task story-dates tab-keys; do
-  npx tsx "tests/long-term-memory-${test}.regression.ts"
+  npx tsx --tsconfig tests/tsconfig.regressions.json "tests/long-term-memory-${test}.regression.ts"
 done
 node tests/long-term-memory-feedback-clarity-ui.regression.mjs
 ```
@@ -62,6 +62,7 @@ cd ../Marinara-Engine
 set -e
 for test in browser storage branch-recall engine-fields routes routes-imports routes-scope-identity routes-backup installation host-styles; do
   MARINARA_ENGINE_ROOT="$PWD" pnpm --filter @marinara-engine/server exec tsx \
+    --tsconfig "$PWD/../Marinara-Agents/tests/tsconfig.kits.json" \
     "$PWD/../Marinara-Agents/tests/long-term-memory-${test}.regression.ts"
 done
 ```

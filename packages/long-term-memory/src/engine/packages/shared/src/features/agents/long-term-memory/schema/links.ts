@@ -61,5 +61,4 @@ export const ltmRelationshipLinksApplyResponseSchema = z
 
 export type LtmRelationshipLinkSuggestion = z.infer<typeof ltmRelationshipLinkSuggestionSchema>;
 export type LtmRelationshipLinksPreviewResponse = z.infer<typeof ltmRelationshipLinksPreviewResponseSchema>;
-export type LtmRelationshipLinksApplyRequest = z.infer<typeof ltmRelationshipLinksApplyRequestSchema>;
 export type LtmRelationshipLinksApplyResponse = z.infer<typeof ltmRelationshipLinksApplyResponseSchema>;
