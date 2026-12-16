@@ -1,5 +1,9 @@
 # Slurp release notes
 
+## 0.4.40 — 2026-12-16
+
+- Changed: the server makes its ids with the Web Crypto API instead of Node's crypto module, and the gamble unlock's coin flip uses the shared helper kit's `randomInt`, which gives the same 0 or 1. Ids keep their format. Nothing changes for users.
+
 ## 0.4.39 — 2026-12-16
 
 - Changed: client helpers Slurp carried word for word like Noodle (the poll emoji split, the markdown syntax readers, the crop geometry and the Long-Term Memory status check) now come from the same shared copy, the social kit. No behaviour changes.

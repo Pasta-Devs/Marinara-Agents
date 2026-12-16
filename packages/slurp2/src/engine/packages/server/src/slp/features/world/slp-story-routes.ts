@@ -1,5 +1,3 @@
-import { randomUUID } from "node:crypto";
-
 import type { FastifyInstance } from "fastify";
 import { z } from "zod";
 
@@ -96,7 +94,7 @@ export async function slpStoryRoutes(app: FastifyInstance, { noodle }: SlpRouteD
       events: settings.platformEvents,
       drama: await readSlurpDramaLibrary(app.db),
     });
-    const previewId = randomUUID();
+    const previewId = globalThis.crypto.randomUUID();
     const expiresAt = Date.now() + PREVIEW_TTL_MS;
     previews.set(previewId, { preview, expiresAt, pack: parsed.pack });
     return { previewId, expiresAt: new Date(expiresAt).toISOString(), ...preview };
@@ -112,7 +110,7 @@ export async function slpStoryRoutes(app: FastifyInstance, { noodle }: SlpRouteD
       events: settings.platformEvents,
       drama: await readSlurpDramaLibrary(app.db),
     });
-    const previewId = randomUUID();
+    const previewId = globalThis.crypto.randomUUID();
     const expiresAt = Date.now() + PREVIEW_TTL_MS;
     previews.set(previewId, { preview, expiresAt });
     return { previewId, expiresAt: new Date(expiresAt).toISOString(), ...preview };

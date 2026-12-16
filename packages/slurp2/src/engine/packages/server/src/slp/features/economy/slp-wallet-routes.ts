@@ -5,7 +5,7 @@ import {
 import { slurpShownSubscribers } from "../../../../../shared/src/slp/slp-reach.js";
 import { recordSlurpTasteSignal } from "../../data/creators/slp-spice-storage.js";
 import { type SlpCreatorSubscriber } from "../../../../../shared/src/slp/slp-social.types.js";
-import { randomInt } from "node:crypto";
+import { randomInt } from "@helper-kit/random";
 import {
   slpCanAffordGamble,
   slpGambleUnlockPrice,

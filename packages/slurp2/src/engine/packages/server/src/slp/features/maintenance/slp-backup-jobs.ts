@@ -2,7 +2,6 @@ import { unlink, readdir, readFile, stat } from "node:fs/promises";
 import { slurpAccountRowIsCreator } from "../../../../../shared/src/slp/slp-audience-characters.js";
 import { DATA_DIR } from "../../../utils/data-dir.js";
 import { join } from "path";
-import { randomUUID } from "node:crypto";
 import { claimSlurpBackup } from "../../base/locking/slp-operation-lock.js";
 import { pauseNoodleAutoPost } from "../feed/slp-feed-contract.js";
 import { pauseSlpRefreshScheduler } from "../feed/slp-feed-contract.js";
@@ -107,7 +106,7 @@ export function createSlpBackupJobs(app: FastifyInstance, deps: SlpRouteDeps) {
   sweepSlot.__slurp2BackupSweepTimer = backupSweepTimer;
 
   const newBackupJob = (kind: "export" | "restore", detail: string): BackupJob => ({
-    id: randomUUID(),
+    id: globalThis.crypto.randomUUID(),
     kind,
     state: "queued",
     stage: "queued",
