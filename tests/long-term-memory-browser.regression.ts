@@ -3758,7 +3758,8 @@ async function main() {
       await page.locator("#settings-tab-extraction").click();
       // Extraction settings load after the tab opens, so wait for the choice rather than sampling once.
       await page
-        .locator('#settings-panel-extraction [data-ltm-chat-memories="global"]')
+        .locator("#settings-panel-extraction")
+        .getByRole("combobox", { name: "Memories from chats", exact: true })
         .waitFor({ state: "visible", timeout: 5_000 });
       const connectionPicker = page.getByLabel("Model for extraction", { exact: true });
       await page.waitForFunction(
@@ -5341,7 +5342,7 @@ async function main() {
         await capPage.locator("[data-ltm-bulk-edit]").click();
         const capBulkEdit = capPage.locator("[data-ltm-bulk-availability-workbench]");
         await capBulkEdit.waitFor();
-        await capBulkEdit.locator("[data-ltm-bulk-edit-status]").selectOption("resolved");
+        await capBulkEdit.getByRole("combobox", { name: "Status", exact: true }).selectOption("resolved");
         await capBulkEdit.locator('[data-ltm-bulk-apply="bottom"]').click();
         await capPage
           .locator('[data-sonner-toast][data-type="success"]')
@@ -5360,7 +5361,7 @@ async function main() {
         const capEditAll = async () => {
           if (!(await capBulkEdit.isVisible())) await capPage.locator("[data-ltm-bulk-edit]").click();
           await capBulkEdit.waitFor();
-          await capBulkEdit.locator("[data-ltm-bulk-edit-status]").selectOption("resolved");
+          await capBulkEdit.getByRole("combobox", { name: "Status", exact: true }).selectOption("resolved");
           await capBulkEdit.locator('[data-ltm-bulk-apply="bottom"]').click();
         };
         await capPage.getByLabel("Select visible", { exact: true }).check();
@@ -8266,9 +8267,7 @@ async function main() {
           assert.match(await warning.innerText(), /Not saving new memories/u);
           await warning.getByRole("button", { name: "Set up", exact: true }).click();
           await importPage.waitForFunction(
-            () =>
-              document.activeElement?.getAttribute("aria-labelledby")?.length &&
-              document.activeElement.tagName === "SELECT",
+            () => document.activeElement?.getAttribute("aria-label") === "Model for extraction",
           );
           assert.equal(
             await importPage.locator("#settings-tab-extraction").getAttribute("aria-selected"),
@@ -8455,7 +8454,9 @@ async function main() {
         })()`);
         await memoriesPage.locator('[data-ltm-navigation="desktop"] [data-ltm-destination="settings"]').click();
         await memoriesPage.locator("#settings-tab-extraction").click();
-        const globalChoice = memoriesPage.locator('[data-ltm-chat-memories="global"]');
+        const globalChoice = memoriesPage
+          .locator("#settings-panel-extraction")
+          .getByRole("combobox", { name: "Memories from chats", exact: true });
         await globalChoice.waitFor({ timeout: 5_000 });
         assert.equal(await globalChoice.inputValue(), "review");
         await globalChoice.selectOption("save");
@@ -9228,7 +9229,9 @@ async function main() {
         await typedNumber.blur();
         assert.equal(await typedNumber.inputValue(), startValue, "an emptied field returns to its starting value");
         await savePage.locator('[data-ltm-save-state="clean"]').waitFor({ timeout: 5_000 });
-        const memoriesFromChats = await extraction.locator('[data-ltm-chat-memories="global"]').boundingBox();
+        const memoriesFromChats = await extraction
+          .getByRole("combobox", { name: "Memories from chats", exact: true })
+          .boundingBox();
         assert.ok(
           memoriesFromChats && memoriesFromChats.width <= 384.5,
           `a Memory Settings dropdown stops at 24rem (${memoriesFromChats?.width})`,
@@ -12912,8 +12915,9 @@ async function main() {
       await bulkAvailability.waitFor();
       // #1636: one Edit selected sheet holds status, modes and availability.
       await bulkAvailability.getByRole("heading", { name: "Edit selected memories", exact: true }).waitFor();
-      assert.equal(await bulkAvailability.locator("[data-ltm-bulk-edit-status] option").count(), 4);
-      assert.equal(await bulkAvailability.locator("[data-ltm-bulk-edit-status]").inputValue(), "");
+      const bulkStatus = bulkAvailability.getByRole("combobox", { name: "Status", exact: true });
+      assert.equal(await bulkStatus.locator("option").count(), 4);
+      assert.equal(await bulkStatus.inputValue(), "");
       assert.equal(await bulkAvailability.locator("h3").filter({ hasText: "Available in" }).count(), 1);
       // #1636: with nothing chosen both Apply buttons stay focusable, say why they are off, and do nothing.
       assert.equal(await bulkAvailability.getByText("2 memories selected", { exact: true }).count(), 1);
@@ -14745,7 +14749,7 @@ async function main() {
       );
       await page.locator('[data-ltm-source-management-action="copy"]').click();
       await sourceOperationWorkbench.waitFor();
-      const transferDestination = sourceOperationWorkbench.locator("[data-ltm-source-operation-destination]");
+      const transferDestination = sourceOperationWorkbench.getByRole("combobox", { name: "Destination", exact: true });
       assert.ok((await transferDestination.locator("option").count()) > 1, "the fixture offers a destination chat");
       await transferDestination.selectOption({ index: 1 });
       let releaseTransferPreview = () => {};

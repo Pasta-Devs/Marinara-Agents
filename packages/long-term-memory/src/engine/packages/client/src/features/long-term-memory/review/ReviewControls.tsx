@@ -3,6 +3,7 @@ import {
   type LtmDraftMutation,
   type LtmNote,
 } from "../../../../../shared/src/features/agents/long-term-memory/schema.js";
+import { Select } from "../../../components/ui/Select";
 import { Button, inputClass } from "../shared-controls";
 import { selectLtmPluralForm, useLtmTranslation } from "../localization";
 import {
@@ -156,26 +157,25 @@ export function AmbiguousLinkChoice({
       </p>
       <label className="block space-y-1 font-medium">
         <span>{localizeUi("ui.longTermMemory.reviewqueue.ambiguousLinkChoiceLabel")}</span>
-        <select
-          data-ltm-review-link-choice-select
-          aria-label={localizeUi("ui.longTermMemory.reviewqueue.ambiguousLinkChoiceLabel")}
+        <Select
+          label={localizeUi("ui.longTermMemory.reviewqueue.ambiguousLinkChoiceLabel")}
           className={inputClass}
           value={selectedTarget}
-          onChange={(event) => {
-            const selected =
-              event.target.value === ambiguousLinkUnresolvedChoiceValue(details) ? null : event.target.value;
-            onChange(replaceAmbiguousLinkTarget(mutation, details, event.target.value), selected);
+          onChange={(target) => {
+            const selected = target === ambiguousLinkUnresolvedChoiceValue(details) ? null : target;
+            onChange(replaceAmbiguousLinkTarget(mutation, details, target), selected);
           }}
-        >
-          <option value={ambiguousLinkUnresolvedChoiceValue(details)}>
-            {localizeUi("ui.longTermMemory.reviewqueue.ambiguousLinkChoiceUnresolved")}
-          </option>
-          {details.candidateTargetNoteIds.map((candidateId) => (
-            <option key={candidateId} value={candidateId}>
-              {noteById.get(candidateId)?.title?.trim() || candidateId}
-            </option>
-          ))}
-        </select>
+          options={[
+            {
+              value: ambiguousLinkUnresolvedChoiceValue(details),
+              label: localizeUi("ui.longTermMemory.reviewqueue.ambiguousLinkChoiceUnresolved"),
+            },
+            ...details.candidateTargetNoteIds.map((candidateId) => ({
+              value: candidateId,
+              label: noteById.get(candidateId)?.title?.trim() || candidateId,
+            })),
+          ]}
+        />
       </label>
     </div>
   );

@@ -7,6 +7,7 @@ import {
   getLtmScopePersonaIds,
 } from "../../../../../shared/src/features/agents/long-term-memory/scope.js";
 import { uniqueStrings } from "../../../../../shared/src/features/agents/long-term-memory/utils.js";
+import { Select } from "../../../components/ui/Select";
 import { Button, inputClass, ModeCheckboxes, RemovableChip, StatusSurface } from "../shared-controls";
 import { selectLtmPluralForm, type LtmTranslationFunction } from "../localization";
 import { AvailabilityTabRail, type AvailabilityPlaceKind } from "../AvailabilityTabRail";
@@ -244,19 +245,16 @@ export function BulkAvailabilityWorkbench({
       </header>
       <label className="block space-y-1 border-b border-[var(--border)] pb-4 text-sm font-semibold">
         <span className="block">{localizeUi("ui.longTermMemory.memoryvault.status")}</span>
-        <select
+        <Select<LtmStatus | "">
+          label={localizeUi("ui.longTermMemory.memoryvault.status")}
           className={`${inputClass} font-normal`}
           value={status}
-          onChange={(event) => onStatusChange(event.target.value as LtmStatus | "")}
-          data-ltm-bulk-edit-status
-        >
-          <option value="">{localizeUi("ui.longTermMemory.memoryvault.statusNoChange")}</option>
-          {statuses.map((value) => (
-            <option key={value} value={value}>
-              {statusLabel(value)}
-            </option>
-          ))}
-        </select>
+          onChange={onStatusChange}
+          options={[
+            { value: "", label: localizeUi("ui.longTermMemory.memoryvault.statusNoChange") },
+            ...statuses.map((value) => ({ value, label: statusLabel(value) })),
+          ]}
+        />
       </label>
       <fieldset className="space-y-2 border-b border-[var(--border)] pb-4">
         <legend className="text-sm font-semibold">

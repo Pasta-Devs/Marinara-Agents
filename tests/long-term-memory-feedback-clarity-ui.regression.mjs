@@ -894,7 +894,7 @@ assert.deepEqual([...usedKeys].filter((key) => !(key in locale)).sort(), []);
 const whatModel = readFileSync(join(ltmClientRoot, "settings/WhatModelDialog.tsx"), "utf8");
 assert.match(
   settings,
-  /<Field[^>]*data-ltm-connection-field[\s\S]*?label=\{localizeUi\("ui\.longTermMemory\.memorysettings\.extractionConnection"\)\}[\s\S]*?<\/select>\s*<div className="flex flex-wrap items-center gap-2">\s*<WhatModelButton \/>/u,
+  /<Field[^>]*data-ltm-connection-field[\s\S]*?label=\{localizeUi\("ui\.longTermMemory\.memorysettings\.extractionConnection"\)\}[\s\S]*?<Select[\s\S]*?\/>\s*<div className="flex flex-wrap items-center gap-2">\s*<WhatModelButton \/>/u,
 );
 assert.match(whatModel, /<ModalDialog[\s\S]*initialFocus="\[data-ltm-what-model-close\]"/u);
 assert.match(whatModel, /<span aria-hidden="true"[^>]*>\s*\{scoreStars\(score\)\}/u);
