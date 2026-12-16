@@ -41,7 +41,7 @@ import {
   parseBannerKey,
   type Item,
 } from "../../../../../client/src/features/otome-forge/shared/wish.js";
-import { OtomeForgeError, notFound, noConnection } from "../http.js";
+import { OtomeForgeError, notFound, noConnection, conflict, locked } from "../http.js";
 import { bannerId, itemId, playerId, runDocTarget, stateId, unitId, worldId } from "../ids.js";
 import { normalizePlayer } from "../schemas/player.js";
 import { STATE_LIMITS, keepNewest, normalizeState, readRun, type RunDocuments } from "../schemas/state.js";
@@ -724,11 +724,11 @@ async function readPair(deps: ArtDeps, runId: string, hers: string) {
   if (!his) throw notFound("couple set");
   const owned = new Set(run.state.owned.items);
   if (!owned.has(her.id) || !owned.has(his.id)) {
-    throw new OtomeForgeError(409, "Both looks of the couple set are needed first.", "locked");
+    throw locked("Both looks of the couple set are needed first.");
   }
   const herOutfit = outfitOf(her);
   const hisOutfit = outfitOf(his);
-  if (!herOutfit || !hisOutfit) throw new OtomeForgeError(409, "Both looks need painting first.", "conflict");
+  if (!herOutfit || !hisOutfit) throw conflict("Both looks need painting first.");
   const unit = run.units.find((candidate) => candidate.id === his.li);
   if (!unit) throw notFound("love interest");
   return { run, her, his, unit, herOutfit, hisOutfit };
@@ -852,7 +852,7 @@ export async function paintPairNow(
           // scene paint waits for its people's; a connection changed during that wait paints on the one it started on.
           const built = await buildPair(deps, runId, hers, edited);
           if (built.run.world.images.connectionId !== connectionId) {
-            throw new OtomeForgeError(409, "The image connection changed before painting; try again.", "conflict");
+            throw conflict("The image connection changed before painting; try again.");
           }
           const image = await images.generateBannerArt({
             connectionId,

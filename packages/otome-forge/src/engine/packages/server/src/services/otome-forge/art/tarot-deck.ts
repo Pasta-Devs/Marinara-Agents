@@ -30,7 +30,7 @@ import {
   type TarotDeckCard,
 } from "../../../../../client/src/features/otome-forge/shared/tarot.js";
 import type { AlbumCard } from "../../../../../client/src/features/otome-forge/shared/wardrobe.js";
-import { OtomeForgeError, notFound } from "../http.js";
+import { notFound, locked, noConnection } from "../http.js";
 import { runDocTarget, worldId } from "../ids.js";
 import { type ImagePrompt, SCENE_SIZE, tarotCardPrompt, withCaptionLines } from "../prompts.js";
 import { PaintSchema } from "../schemas/common.js";
@@ -136,7 +136,7 @@ export function albumCards(runId: string, deck: TarotDeck, cast: readonly LiId[]
     .sort((a, b) => ARCANA.indexOf(a.card) - ARCANA.indexOf(b.card) || rank(a.li) - rank(b.li));
 }
 
-const locked = () => new OtomeForgeError(409, "This card has not been drawn yet.", "locked");
+const notDrawn = () => locked("This card has not been drawn yet.");
 const activeOf = (deps: ItemArtDeps) => () => !deps.art || deps.art.active();
 
 /** The prompt and the paid call for a deck card, from the documents as they are now. */
@@ -144,7 +144,7 @@ async function buildCard(deps: ItemArtDeps, runId: string, key: string, edited: 
   const [run, deck] = await Promise.all([readRun(deps.store, runId), readDeck(deps.store, runId)]);
   if (!run) throw notFound("Otome Hearth story");
   const entry = deck.cards[key];
-  if (!entry) throw locked();
+  if (!entry) throw notDrawn();
   // #2458: a friend's own card shows them.
   const unit: Unit | undefined = entry.li
     ? (entry.friend ? (run.friends ?? []) : run.units).find((item) => item.id === entry.li)
@@ -358,7 +358,7 @@ async function readEntry(deps: Pick<ItemArtDeps, "store">, runId: string, li: Li
   if (!friend && (!run.state.lis[li] || !run.units.some((unit) => unit.id === li))) throw notFound("love interest");
   const key = friend ? friendCardKey(card, li) : deckKey(card, li);
   const entry = (await readDeck(deps.store, runId)).cards[key];
-  if (!entry) throw locked();
+  if (!entry) throw notDrawn();
   return { run, key, entry };
 }
 
@@ -401,7 +401,7 @@ export async function paintTarotCardNow(
     async () => {
       const { run, key } = await readEntry(deps, runId, li, card);
       const connectionId = run.world.images.connectionId;
-      if (!connectionId) throw new OtomeForgeError(503, "This world has no image connection.", "no-connection");
+      if (!connectionId) throw noConnection();
       const at = new Date().toISOString();
       const claimed = await updateIfChanged(deps.store, deckTarget(runId), normalizeDeck, (current) => {
         const latest = current.cards[key];

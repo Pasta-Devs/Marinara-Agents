@@ -23,7 +23,7 @@ import type {
   Presentation,
   SideSpriteView,
 } from "../../../../../client/src/features/otome-forge/shared/api-types.js";
-import { OtomeForgeError, notFound } from "../http.js";
+import { notFound, conflict, locked, noConnection } from "../http.js";
 import { runDocTarget, sideCastId, worldId } from "../ids.js";
 import { type ImagePrompt, LOOK_SIZE, lookPrompt } from "../prompts.js";
 import { normalizeSideCast, qualifies, type SideCast, type SideLook, type SidePerson } from "../schemas/side-cast.js";
@@ -143,7 +143,7 @@ async function spriteSubject(
       image: likeness,
     };
   }
-  if (!person.look) throw new OtomeForgeError(409, `${person.name}'s look is not written yet.`, "conflict");
+  if (!person.look) throw conflict(`${person.name}'s look is not written yet.`);
   return { ...lookSubject(person.name, person.look), image: { kind: "character" } };
 }
 
@@ -325,17 +325,17 @@ export async function paintSideNow(
       const person = sides?.people[key];
       if (!person || !qualifies(person)) throw notFound("side character");
       if (!world.images.sideSprites) {
-        throw new OtomeForgeError(409, "Side character sprites are off in Settings → Images.", "locked");
+        throw locked("Side character sprites are off in Settings → Images.");
       }
       if (person.art?.state === "ready" && !repaint) {
         await queueSideCutouts(deps, runId, [person]);
         return person.art;
       }
       if (!person.cardId && !person.look) {
-        throw new OtomeForgeError(409, `${person.name}'s look is not written yet.`, "conflict");
+        throw conflict(`${person.name}'s look is not written yet.`);
       }
       const connectionId = world.images.connectionId;
-      if (!connectionId) throw new OtomeForgeError(503, "This world has no image connection.", "no-connection");
+      if (!connectionId) throw noConnection();
       const at = new Date().toISOString();
       const claimed = await updateIfChanged(
         deps.store,

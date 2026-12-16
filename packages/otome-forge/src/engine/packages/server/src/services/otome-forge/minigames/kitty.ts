@@ -36,7 +36,7 @@ import {
   type KittyFinishResult,
   type KittyRound,
 } from "../../../../../client/src/features/otome-forge/shared/kitty.js";
-import { OtomeForgeError, badRequest } from "../http.js";
+import { badRequest, conflict } from "../http.js";
 import { clipText, keepClawRounds } from "../schemas/state.js";
 import { grant } from "../state/rewards.js";
 import { cheatOf, orderOf } from "./claw.js";
@@ -82,7 +82,7 @@ export function finishKittyGame(
 ): { state: RunState; result: KittyFinishResult } {
   const kept = state.kitty.rounds.find((round) => round.id === input.round);
   if (kept) {
-    if (kept.li !== input.li) throw new OtomeForgeError(409, "That game was played with someone else.", "conflict");
+    if (kept.li !== input.li) throw conflict("That game was played with someone else.");
     return { state, result: resultFor(kept, state, true) };
   }
   checkKittyFinish(input, unit);

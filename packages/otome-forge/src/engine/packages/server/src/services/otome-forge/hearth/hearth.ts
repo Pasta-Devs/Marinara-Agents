@@ -54,7 +54,7 @@ import {
   type HomePiece,
 } from "../../../../../client/src/features/otome-forge/shared/hearth.js";
 import { runForeground } from "../generation.js";
-import { OtomeForgeError, runNotFound, liNotFound, locked } from "../http.js";
+import { runNotFound, liNotFound, locked, badRequest, conflict } from "../http.js";
 import { bannerId, chapterId, runDocTarget, stateId, unitId } from "../ids.js";
 import { homeStoryChapter } from "../items/character-story.js";
 import { assertNotHeld } from "../minigames/date-night.js";
@@ -199,7 +199,7 @@ export async function saveDesign(
     const { guest: was, ...hearth } = hearthOf(current);
     const mine = named.filter((piece) => isStarterPiece(piece.id) || hearth.owned.includes(piece.id));
     const problem = design ? designProblem(design, mine) : null;
-    if (problem) throw new OtomeForgeError(400, problem, "bad-request");
+    if (problem) throw badRequest(problem);
     if (input.guest) assertGuest(current, input.guest);
     const guest = input.guest === undefined ? was : (input.guest ?? undefined);
     return { ...current, hearth: { ...hearth, ...design, ...(guest ? { guest } : {}) } };
@@ -316,6 +316,6 @@ async function visit(
   // Another process opened a scene with him first: that one is the scene, and this one goes.
   await store.removeDoc(chapterId(runId, key));
   const other = openWith(state);
-  if (!other) throw new OtomeForgeError(409, "Your Hearth changed while this was saved. Try again.", "conflict");
+  if (!other) throw conflict("Your Hearth changed while this was saved. Try again.");
   return { key: other.key, resumed: true };
 }

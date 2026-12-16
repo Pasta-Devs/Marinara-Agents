@@ -34,6 +34,10 @@ import {
   type Handle,
   type OtomeRequest,
   type OtomeRouter,
+  runNotFound,
+  notFound,
+  badRequest,
+  busy,
 } from "../http.js";
 import { memoryId, worldId } from "../ids.js";
 import type { OtomeMemory } from "../memory/memory.js";
@@ -118,7 +122,7 @@ export function registerMemoryRoutes(router: OtomeRouter, { store, handle, memor
   const runOf = async (request: OtomeRequest) => {
     const { runId } = runParam(request);
     if (!(await store.readDoc(worldId(runId), normalizeWorld))) {
-      throw new OtomeForgeError(404, "No such Otome Hearth story.", "not-found");
+      throw runNotFound();
     }
     return runId;
   };
@@ -180,12 +184,12 @@ export function registerMemoryRoutes(router: OtomeRouter, { store, handle, memor
       const { key, text } = parseBody(SummaryEdit, request.body);
       const runId = await runOf(request);
       const edited = await memory.edit(runId, key, text);
-      if (edited === "missing") throw new OtomeForgeError(404, "No such saved summary.", "not-found");
+      if (edited === "missing") throw notFound("saved summary");
       if (edited === "busy") {
-        throw new OtomeForgeError(409, "The story memory is being updated. Try again in a moment.", "busy");
+        throw busy("The story memory is being updated. Try again in a moment.");
       }
       if (edited === "too-long") {
-        throw new OtomeForgeError(400, "That summary makes the story's memory too long to keep.", "bad-request");
+        throw badRequest("That summary makes the story's memory too long to keep.");
       }
       return { summaries: await summariesOf(runId) };
     }),

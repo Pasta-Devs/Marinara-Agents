@@ -125,7 +125,7 @@ import {
   wornOutfitLine,
 } from "../prompts.js";
 import { generateJson, runForeground } from "../generation.js";
-import { OtomeForgeError, runNotFound, liNotFound, conflict, badRequest } from "../http.js";
+import { runNotFound, liNotFound, conflict, badRequest, notFound, locked, busy, noConnection } from "../http.js";
 import { chapterId, runDocTarget, stateId, worldId } from "../ids.js";
 import { makeRoom, normalizeWorld } from "../schemas/world.js";
 import { defaultLiState, keepTimeline, normalizeState, readRun, type RunDocuments } from "../schemas/state.js";
@@ -166,14 +166,12 @@ const DATES_LISTED = 24;
 const DATE_KEY = /^date-([1-9]\d{0,5})$/;
 const TEXT_MAX = 4000;
 
-const dateNotFound = () => new OtomeForgeError(404, "No such date.", "not-found");
-
 const clean = (value: unknown, max = TEXT_MAX) => (typeof value === "string" ? value.trim().slice(0, max) : "");
 
 /** #2156: 409 `locked` while his grievance with her stands: every date with him waits until his repair clears it. */
 export function assertNotHeld(state: Pick<RunState, "lis">, li: LiId): void {
   if (heldAgainst(state.lis[li])) {
-    throw new OtomeForgeError(409, "They need space: your dates wait until you make it right in Routes.", "locked");
+    throw locked("They need space: your dates wait until you make it right in Routes.");
   }
 }
 
@@ -422,7 +420,7 @@ export async function datesView(deps: Pick<DateDeps, "store">, runId: string): P
  */
 export function giveGift(state: RunState, content: Pick<ContentSettings, "heat">, gift: GiftId): RunState {
   if (!giftsFor(content).includes(gift)) {
-    throw new OtomeForgeError(409, "That gift is given only under NSFW Heat.", "locked");
+    throw locked("That gift is given only under NSFW Heat.");
   }
   const owned = state.owned.gifts[gift] ?? 0;
   if (owned < 1) throw conflict("The protagonist has none of that gift left.");
@@ -457,7 +455,7 @@ async function checkPulled(deps: Pick<DateDeps, "store">, run: RunDocuments, run
   const units = input.cast.map((li) => partnerOf(run, li));
   for (const li of input.cast) assertNotHeld(run.state, li);
   const item = await readItem(deps.store, runId, input.item);
-  if (!item || !isDateKind(item.kind) || !run.state.owned.items.includes(item.id)) throw dateNotFound();
+  if (!item || !isDateKind(item.kind) || !run.state.owned.items.includes(item.id)) throw notFound("date");
   const plays = (await dateChapters(deps.store, runId)).filter((chapter) => chapter.date!.item === item.id);
   const same = (chapter: Chapter) => {
     const cast = dateCast(chapter.date!);
@@ -794,7 +792,7 @@ function withGiftAffection(state: RunState, plan: DatePlan, grants: ActivityGran
 export async function finishDate(deps: DateDeps, runId: string, key: string): Promise<DateFinishResult> {
   const [run, chapter] = await Promise.all([readRun(deps.store, runId), readChapter(deps.store, runId, key)]);
   if (!run) throw runNotFound();
-  if (!chapter || chapter.kind !== "date" || !chapter.date) throw dateNotFound();
+  if (!chapter || chapter.kind !== "date" || !chapter.date) throw notFound("date");
   const plan = chapter.date;
   const unit = partnerOf(run, plan.li);
   if (!run.state.chapters[key]?.completed) throw conflict("The date's last scene is not read yet.");
@@ -877,7 +875,7 @@ async function keepsakeSubject(deps: DateDeps, runId: string, key: string) {
   const [run, chapter] = await Promise.all([readRun(deps.store, runId), readChapter(deps.store, runId, key)]);
   if (!run) throw runNotFound();
   run.player = await withPersonaImageAppearance(deps.runtime, run.player);
-  if (!chapter || chapter.kind !== "date" || !chapter.date) throw dateNotFound();
+  if (!chapter || chapter.kind !== "date" || !chapter.date) throw notFound("date");
   if (!isFinished(run.state, chapter)) throw conflict("A keepsake is painted once the date is over.");
   // #2509: everyone in the look the date ended in (S/story/scene-looks.ts), its picture their reference.
   const ended = await chapterEndLooks(deps.store, runId, chapter);
@@ -961,7 +959,7 @@ export async function keepsakePromptFor(
 /** Saves the keepsake's record on the date's chapter; null when the chapter is gone (the run was deleted). */
 async function saveKeepsake(deps: DateDeps, runId: string, key: string, art: Paint): Promise<Chapter | null> {
   return deps.store.updateDoc(runDocTarget("chapter", chapterId(runId, key)), normalizeChapter, (current) => {
-    if (!current?.date) throw dateNotFound();
+    if (!current?.date) throw notFound("date");
     return { ...current, date: { ...current.date, keepsake: { ...current.date.keepsake, art } } };
   });
 }
@@ -980,9 +978,9 @@ export async function paintKeepsake(
   const { run, plan, unit, units } = subject;
   if (plan.keepsake.art?.state === "ready") return plan.keepsake.art;
   const connectionId = imageConnectionFor(run.world.images, "scene");
-  if (!connectionId) throw new OtomeForgeError(503, "This world has no image connection.", "no-connection");
+  if (!connectionId) throw noConnection();
   const claim = paintKey(runId, key);
-  if (painting.has(claim)) throw new OtomeForgeError(409, "This keepsake is already being painted.", "busy");
+  if (painting.has(claim)) throw busy("This keepsake is already being painted.");
   painting.add(claim);
   try {
     // Another tap may have finished it between the read above and the claim.

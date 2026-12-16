@@ -55,7 +55,7 @@ import type { BackgroundQueue } from "../background-queue.js";
 import { ensureQuiz } from "../minigames/quiz.js";
 import { bibleMessages, worldPlanMessages } from "../prompts.js";
 import { generateJson, runForeground } from "../generation.js";
-import { OtomeForgeError, runNotFound } from "../http.js";
+import { OtomeForgeError, runNotFound, liNotFound, badRequest, conflict, noConnection } from "../http.js";
 import { ID_PREFIX, INDEX_ID, INDEX_TARGET, playerId, runDocTarget, unitId, worldId } from "../ids.js";
 import { normalizeIndex } from "../schemas/index.js";
 import { readRun } from "../schemas/state.js";
@@ -399,7 +399,7 @@ const VOICE_GENDER = { man: "male", woman: "female", person: "" } as const;
 async function writeBible(deps: ForgeDeps, runId: string, li: LiId, debugMode: boolean): Promise<void> {
   const { world, player, units } = await readCast(deps, runId);
   const unit = units.find((candidate) => candidate.id === li);
-  if (!unit) throw new OtomeForgeError(404, "No such love interest.", "not-found");
+  if (!unit) throw liNotFound();
   const others = units.filter((candidate) => candidate.id !== li);
   const [member] = await castOf(deps.runtime, [unit], { includeExamples: true });
   const context = {
@@ -428,7 +428,7 @@ async function writeBible(deps: ForgeDeps, runId: string, li: LiId, debugMode: b
     outfitLine: bible.look.outfitLine,
     voiceGender: current.voiceGender || VOICE_GENDER[bible.look.presentation],
   }));
-  if (!saved) throw new OtomeForgeError(404, "No such love interest.", "not-found");
+  if (!saved) throw liNotFound();
   // #2646: AI-generated alternate forms start spoilered in the Wardrobe and paint once his portrait is ready.
   if (bible.alternateForm) {
     await syncAlternateFormItem(itemArtDeps(deps), runId, li, bible.alternateForm, {
@@ -643,7 +643,7 @@ export async function retryForgeStep(
   if (!world) throw runNotFound();
   const step = stepOf(world, stepId);
   if (!step) throw new OtomeForgeError(404, `No forge step ${stepId.slice(0, 80)}.`, "not-found");
-  if (step.state !== "failed") throw new OtomeForgeError(409, "Only a failed step can be retried.", "conflict");
+  if (step.state !== "failed") throw conflict("Only a failed step can be retried.");
   const release = holdJob(isTextStep(stepId) ? textJobs : paintJobs, runId);
   try {
     const next = await updateWorld(deps, runId, (current) =>
@@ -668,12 +668,12 @@ export async function consentForge(
   { debugMode }: { debugMode: boolean },
 ): Promise<ForgeStatus> {
   if (stepIds.some((id) => !paintOwner(id))) {
-    throw new OtomeForgeError(400, "Only paint steps wait for consent.", "bad-request");
+    throw badRequest("Only paint steps wait for consent.");
   }
   const world = await settleForge(deps, runId);
   if (!world) throw runNotFound();
   if (!world.images.connectionId) {
-    throw new OtomeForgeError(503, "This world has no image connection.", "no-connection");
+    throw noConnection();
   }
   const wanted = new Set(stepIds);
   const release = holdJob(paintJobs, runId);

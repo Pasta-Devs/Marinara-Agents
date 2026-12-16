@@ -53,7 +53,10 @@ export const notFound = (what: string) => new OtomeForgeError(404, `No such ${wh
 export const badRequest = (message: string) => new OtomeForgeError(400, message, "bad-request");
 export const conflict = (message: string) => new OtomeForgeError(409, message, "conflict");
 export const locked = (message: string) => new OtomeForgeError(409, message, "locked");
+export const busy = (message: string) => new OtomeForgeError(409, message, "busy");
 export const noConnection = () => new OtomeForgeError(503, "This world has no image connection.", "no-connection");
+export const noJobConnection = (job: GenerationJob) =>
+  new OtomeForgeError(503, `No connection is set for the ${job} job.`, "no-connection");
 
 // Structural slices of Fastify: the host hands privileged routes a collector, and Otome uses only GET and POST
 // (the kit's forgeTimeZoneRoutes wraps those two).
@@ -134,7 +137,7 @@ export function parseBody<T>(schema: ZodType<T>, body: unknown): T {
     .slice(0, 3)
     .map((issue) => `${issue.path.join(".") || "body"}: ${issue.message}`)
     .join("; ");
-  throw new OtomeForgeError(400, `Invalid request: ${issues}`, "bad-request");
+  throw badRequest(`Invalid request: ${issues}`);
 }
 
 /** What every route module's register function receives: `registerXRoutes(router, deps)`. */

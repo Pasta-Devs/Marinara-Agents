@@ -41,7 +41,7 @@ import {
   type PaintCheck,
   type PaintOwner,
 } from "../art/paint.js";
-import { OtomeForgeError, runNotFound } from "../http.js";
+import { runNotFound, conflict, noConnection } from "../http.js";
 import { runDocTarget, stateId, worldId } from "../ids.js";
 import { type ImagePrompt, SCENE_SIZE, hearthRoomPrompt } from "../prompts.js";
 import { normalizeState, readRun } from "../schemas/state.js";
@@ -97,7 +97,7 @@ export async function roomArtPrompt(deps: ItemArtDeps, runId: string): Promise<I
 /** 409 `conflict` when the prompt was reviewed for a design (`reviewed`, its fingerprint) the room no longer has. */
 function assertReviewed(reviewed: string | undefined, design: HearthDesign): void {
   if (reviewed !== undefined && reviewed !== designFingerprint(design))
-    throw new OtomeForgeError(409, "Your room changed since this prompt was reviewed. Review it again.", "conflict");
+    throw conflict("Your room changed since this prompt was reviewed. Review it again.");
 }
 
 /** What a tap carries: the prompt as the player edited it, and the fingerprint of the design it was reviewed for. */
@@ -211,7 +211,7 @@ export async function paintRoomNow(
         assertReviewed(options.reviewed, shownDesign(hearth, await ownedPieces(deps.store, runId, hearth)));
       }
       const connectionId = imageConnectionFor(world.images, "background");
-      if (!connectionId) throw new OtomeForgeError(503, "This world has no image connection.", "no-connection");
+      if (!connectionId) throw noConnection();
       const at = new Date().toISOString();
       const claim = await updateIfChanged(deps.store, stateTarget(runId), normalizeState, (current) => {
         const hearth = hearthOf(current);

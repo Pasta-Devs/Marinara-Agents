@@ -26,7 +26,7 @@ import {
   type PaintOwner,
 } from "../art/paint.js";
 import { assertNotEnded } from "../hearth/hearth.js";
-import { OtomeForgeError, runNotFound } from "../http.js";
+import { runNotFound, noConnection } from "../http.js";
 import { runDocTarget, stateId, worldId } from "../ids.js";
 import { type ImagePrompt, SCENE_SIZE, pinballTablePrompt } from "../prompts.js";
 import { normalizeState, readRun } from "../schemas/state.js";
@@ -158,7 +158,7 @@ export async function paintTableNow(
       if (!state || !world) throw runNotFound();
       assertNotEnded(state);
       const connectionId = imageConnectionFor(world.images, "background");
-      if (!connectionId) throw new OtomeForgeError(503, "This world has no image connection.", "no-connection");
+      if (!connectionId) throw noConnection();
       const at = new Date().toISOString();
       const claim = await updateIfChanged(deps.store, stateTarget(runId), normalizeState, (current) => {
         const pinball = pinballOf(current);

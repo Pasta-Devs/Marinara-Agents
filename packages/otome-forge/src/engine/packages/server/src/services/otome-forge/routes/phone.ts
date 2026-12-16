@@ -35,7 +35,6 @@ import type { PhoneCloseView } from "../../../../../client/src/features/otome-fo
 import { GROUP_THREAD } from "../../../../../client/src/features/otome-forge/shared/home.js";
 import { STICKER_ID } from "../../../../../client/src/features/otome-forge/shared/stickers.js";
 import {
-  OtomeForgeError,
   debugModeOf,
   liParam,
   param,
@@ -44,6 +43,8 @@ import {
   runParam,
   type OtomeRequest,
   type RegisterRoutes,
+  notFound,
+  badRequest,
 } from "../http.js";
 import { field } from "../schemas/common.js";
 import { MESSAGE_ID, markSeen, phoneList, sendMessage, threadPage } from "../phone/chat.js";
@@ -87,7 +88,7 @@ const SelfieBody = z.object({
 /** The `:id` param, a message id, or a 404. */
 function messageParam(request: OtomeRequest): string {
   const id = param(request, "id");
-  if (typeof id !== "string" || !MESSAGE_ID.test(id)) throw new OtomeForgeError(404, "No such selfie.", "not-found");
+  if (typeof id !== "string" || !MESSAGE_ID.test(id)) throw notFound("selfie");
   return id;
 }
 
@@ -136,7 +137,7 @@ export const registerPhoneRoutes: RegisterRoutes = (router, deps) => {
     handle(async (request) => {
       const body = parseBody(GroupSendBody, request.body);
       if (body.id !== undefined && !MESSAGE_ID.test(body.id)) {
-        throw new OtomeForgeError(400, "Invalid request: id: not a message id", "bad-request");
+        throw badRequest("Invalid request: id: not a message id");
       }
       return sendToGroup(deps, runParam(request).runId, body, { debugMode: debugModeOf(request) });
     }),
@@ -199,7 +200,7 @@ export const registerPhoneRoutes: RegisterRoutes = (router, deps) => {
     handle(async (request) => {
       const body = parseBody(SendBody, request.body);
       if (body.id !== undefined && !MESSAGE_ID.test(body.id)) {
-        throw new OtomeForgeError(400, "Invalid request: id: not a message id", "bad-request");
+        throw badRequest("Invalid request: id: not a message id");
       }
       const { runId } = runParam(request);
       const li = liParam(request);

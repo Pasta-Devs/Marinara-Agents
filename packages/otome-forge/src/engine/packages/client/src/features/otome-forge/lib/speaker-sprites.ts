@@ -1,5 +1,4 @@
-const record = (value: unknown): value is Record<string, unknown> =>
-  !!value && typeof value === "object" && !Array.isArray(value);
+import { isRecord } from "@helper-kit/readers";
 
 // Stable exact names have no Unicode-normalization or internal-whitespace aliases.
 export const speakerNameKey = (name: string) => name.trim().toLowerCase();
@@ -39,7 +38,7 @@ export function speakerHasCutoutAlpha(pixels: Uint8ClampedArray, width: number, 
 /** Exact full names only; a duplicate is never a reason to choose one card over another. */
 export function matchingSpeakerCards(value: unknown, name: string): Array<{ id: string; name: string }> {
   return (Array.isArray(value) ? value : []).flatMap((row) =>
-    record(row) && typeof row.name === "string" && speakerNameKey(row.name) === speakerNameKey(name)
+    isRecord(row) && typeof row.name === "string" && speakerNameKey(row.name) === speakerNameKey(name)
       ? [{ id: typeof row.id === "string" ? row.id : "", name: row.name }]
       : [],
   );
@@ -51,7 +50,7 @@ export function fullBodySpeakerSprite(cardId: string, value: unknown): string | 
   const sprites = value
     .filter(
       (sprite): sprite is Record<string, string> =>
-        record(sprite) &&
+        isRecord(sprite) &&
         typeof sprite.expression === "string" &&
         /^full_[a-z0-9_-]+$/iu.test(sprite.expression) &&
         typeof sprite.filename === "string" &&
@@ -81,16 +80,16 @@ export async function findSpeakerSprite(
   for (let offset = 0; offset < 2000;) {
     const params = new URLSearchParams({ sort: "name-asc", limit: "200", offset: String(offset) });
     const page = await read(`/characters/catalog?${params}`);
-    if (!Array.isArray(page) && (!record(page) || !Array.isArray(page.items))) return null;
-    if (record(page) && page.hasMore !== undefined && typeof page.hasMore !== "boolean") return null;
-    const nextGeneration = record(page) ? page.catalogGeneration : undefined;
+    if (!Array.isArray(page) && (!isRecord(page) || !Array.isArray(page.items))) return null;
+    if (isRecord(page) && page.hasMore !== undefined && typeof page.hasMore !== "boolean") return null;
+    const nextGeneration = isRecord(page) ? page.catalogGeneration : undefined;
     if (offset === 0) generation = nextGeneration;
     else if (nextGeneration !== generation) return null;
-    const rows = Array.isArray(page) ? page : record(page) && Array.isArray(page.items) ? page.items : [];
+    const rows = Array.isArray(page) ? page : isRecord(page) && Array.isArray(page.items) ? page.items : [];
     if (offset + rows.length > 2000) return null;
     for (const card of matchingSpeakerCards(rows, name)) matches.set(card.id, card);
     if (matches.size > 1) return null;
-    if (!record(page) || page.hasMore !== true) break;
+    if (!isRecord(page) || page.hasMore !== true) break;
     if (!rows.length || offset + rows.length >= 2000) return null;
     offset += rows.length;
   }
@@ -102,15 +101,15 @@ export async function findSpeakerSprite(
   if (!url) return null;
   // A card can disappear or be renamed between its catalog row and sprite read; orphaned files do not identify it.
   const live = await read(`/characters/${encodeURIComponent(card.id)}`);
-  if (!record(live) || live.id !== card.id) return null;
+  if (!isRecord(live) || live.id !== card.id) return null;
   let data: unknown;
   try {
     data = typeof live.data === "string" ? JSON.parse(live.data) : live.data;
   } catch {
     return null;
   }
-  if (record(data) && (data.spec === "chara_card_v2" || data.spec === "chara_card_v3")) data = data.data;
-  return record(data) && typeof data.name === "string" && speakerNameKey(data.name) === speakerNameKey(name)
+  if (isRecord(data) && (data.spec === "chara_card_v2" || data.spec === "chara_card_v3")) data = data.data;
+  return isRecord(data) && typeof data.name === "string" && speakerNameKey(data.name) === speakerNameKey(name)
     ? url
     : null;
 }

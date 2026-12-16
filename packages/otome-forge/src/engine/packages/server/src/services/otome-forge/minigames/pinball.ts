@@ -35,7 +35,7 @@ import {
   type PinballRound,
   type PinballState,
 } from "../../../../../client/src/features/otome-forge/shared/pinball.js";
-import { OtomeForgeError } from "../http.js";
+import { conflict } from "../http.js";
 import { clipText, keepClawRounds } from "../schemas/state.js";
 import { grant } from "../state/rewards.js";
 import { orderOf } from "./claw.js";
@@ -71,7 +71,7 @@ export function finishPinballGame(
   const pinball = pinballOf(state);
   const kept = pinball.rounds.find((round) => round.id === input.round);
   if (kept) {
-    if (kept.li !== input.li) throw new OtomeForgeError(409, "That game was played with someone else.", "conflict");
+    if (kept.li !== input.li) throw conflict("That game was played with someone else.");
     return { state, result: resultFor(kept, state, true) };
   }
   const starlight = pinballStarlight(input.me);

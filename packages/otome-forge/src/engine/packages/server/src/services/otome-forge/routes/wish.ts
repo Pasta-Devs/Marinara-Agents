@@ -21,7 +21,6 @@
 import { z } from "zod";
 import { PULL_COUNTS, isItemId } from "../../../../../client/src/features/otome-forge/shared/wish.js";
 import {
-  OtomeForgeError,
   debugModeOf,
   liParam,
   parseBody,
@@ -29,6 +28,7 @@ import {
   runParam,
   type OtomeRouter,
   type RouteDeps,
+  notFound,
 } from "../http.js";
 import { bannerArtPromptFor, openWish, paintBannerArtNow, wishView } from "../wish/banners.js";
 import { claimSelector, pullWish } from "../wish/pull.js";
@@ -121,7 +121,7 @@ export function registerWishRoutes(
       const { item } = parseBody(SelectorBody, request.body);
       const { runId } = runParam(request);
       const li = liParam(request);
-      if (!isItemId(item)) throw new OtomeForgeError(404, "No such Memory of theirs.", "not-found");
+      if (!isItemId(item)) throw notFound("Memory of theirs");
       return claimSelector(deps, runId, li, item);
     }),
   );

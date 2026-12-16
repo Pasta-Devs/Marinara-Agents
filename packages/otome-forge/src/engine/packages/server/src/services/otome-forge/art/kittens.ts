@@ -19,7 +19,7 @@
 // again (a stopped kitten waits for a tap). Upgrade path: a job document.
 import type { Paint, World } from "../../../../../client/src/features/otome-forge/shared/api-types.js";
 import type { KittenOwner, KittenView } from "../../../../../client/src/features/otome-forge/shared/kitty.js";
-import { OtomeForgeError, runNotFound } from "../http.js";
+import { runNotFound, notFound, noConnection } from "../http.js";
 import { playerId, runDocTarget, unitId } from "../ids.js";
 import { type ImagePrompt, STICKER_SIZE, kittenPrompt } from "../prompts.js";
 import { normalizePlayer } from "../schemas/player.js";
@@ -67,7 +67,6 @@ function owedKittens(run: Pick<Run, "player" | "units" | "state">): OwedKitten[]
 }
 
 const ownerOf = (owner: KittenOwner): PaintOwner => `kitten:${owner}`;
-const notFound = () => new OtomeForgeError(404, "No such kitten.", "not-found");
 
 /** A kitten's record changed when `change` returns one; true when it was saved. */
 async function saveArt(
@@ -99,7 +98,7 @@ export async function kittenPromptFor(
 ): Promise<ImagePrompt & { world: World; subject: Awaited<ReturnType<typeof readSubject>> }> {
   const run = await readRun(deps.store, runId);
   if (!run) throw runNotFound();
-  if (!owedKittens(run).some((kitten) => kitten.owner === owner)) throw notFound();
+  if (!owedKittens(run).some((kitten) => kitten.owner === owner)) throw notFound("kitten");
   const subject = await readSubject(deps, runId, run.world, owner === "player" ? "player" : `li:${owner}`, debugMode);
   const style = await worldStyle(imagesOf(deps), run.world.images);
   return { ...kittenPrompt({ ...subject, world: run.world, style }, edited), world: run.world, subject };
@@ -314,7 +313,7 @@ export async function paintKittenNow(
     const run = await readRun(deps.store, runId);
     if (!run) throw runNotFound();
     const kitten = owedKittens(run).find((entry) => entry.owner === owner);
-    if (!kitten) throw notFound();
+    if (!kitten) throw notFound("kitten");
     return { run, art: kitten.art ? paintView(runId, ownerOf(owner), kitten.art) : undefined };
   };
   const first = repaint ? (await read()).art : undefined;
@@ -331,7 +330,7 @@ export async function paintKittenNow(
     async () => {
       const { run } = await read();
       const connectionId = run.world.images.connectionId;
-      if (!connectionId) throw new OtomeForgeError(503, "This world has no image connection.", "no-connection");
+      if (!connectionId) throw noConnection();
       const at = new Date().toISOString();
       const claimed = await saveArt(deps, runId, owner, (current) => {
         if (current?.state === "ready")

@@ -26,7 +26,7 @@ import {
   type PrestigeKind,
 } from "../../../../../client/src/features/otome-forge/shared/economy.js";
 import { generateJson, readOrGenerate } from "../generation.js";
-import { OtomeForgeError, notFound, locked } from "../http.js";
+import { notFound, locked, conflict } from "../http.js";
 import { chapterId, prestigeKey, runDocTarget } from "../ids.js";
 import { readRun } from "../schemas/state.js";
 import { normalizeChapter } from "../schemas/story.js";
@@ -85,7 +85,7 @@ export async function ensurePrestigeStory(
 ): Promise<Chapter> {
   const run = await readRun(deps.store, runId);
   if (!run) throw notFound("Otome Hearth story");
-  if (run.world.forge.phase !== "ready") throw new OtomeForgeError(409, "The world is still being forged.", "conflict");
+  if (run.world.forge.phase !== "ready") throw conflict("The world is still being forged.");
   const unit = run.units.find((candidate) => candidate.id === li && candidate.bible);
   const liState = run.state.lis[li];
   if (!unit || !liState) throw notFound("love interest");

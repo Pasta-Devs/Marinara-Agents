@@ -16,7 +16,7 @@ import {
   recordChapterTrack,
   recordTrack,
 } from "../audio/music.js";
-import { OtomeForgeError, debugModeOf, parseBody, runParam, type RegisterRoutes, runNotFound } from "../http.js";
+import { debugModeOf, parseBody, runParam, type RegisterRoutes, runNotFound, badRequest } from "../http.js";
 import { isChapterKey, runDocTarget, worldId } from "../ids.js";
 import { normalizeWorld } from "../schemas/world.js";
 
@@ -56,10 +56,9 @@ export const registerAudioRoutes: RegisterRoutes = (router, deps) => {
       const { chapterKey, ...track } = parseBody(TrackBody, request.body);
       const { runId } = runParam(request);
       if (chapterKey) return { track: await recordChapterTrack(deps, runId, chapterKey, track) };
-      const refused = () => new OtomeForgeError(400, "That track was not generated for this story.", "bad-request");
       const world = await store.updateDoc(runDocTarget("world", worldId(runId)), normalizeWorld, (current) => {
         const audio = recordTrack(current.audio, runId, track);
-        if (!audio) throw refused();
+        if (!audio) throw badRequest("That track was not generated for this story.");
         return { ...current, audio };
       });
       if (!world) throw runNotFound();

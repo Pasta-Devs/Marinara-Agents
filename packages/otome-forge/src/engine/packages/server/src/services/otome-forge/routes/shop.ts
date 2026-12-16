@@ -102,6 +102,10 @@ import {
   type RouteDeps,
   runNotFound,
   liNotFound,
+  notFound,
+  badRequest,
+  conflict,
+  locked,
 } from "../http.js";
 import { runDocTarget, stateId } from "../ids.js";
 import { ensureFigurineStory, ensureItemStory } from "../items/character-story.js";
@@ -145,8 +149,7 @@ export interface PurchaseRequest {
 }
 
 const insufficient = () => new OtomeForgeError(409, "Not enough Starlight for this purchase.", "insufficient");
-const noSeenBy = () =>
-  new OtomeForgeError(400, "A costume of your own needs the love interest who sees it first.", "bad-request");
+const noSeenBy = () => badRequest("A costume of your own needs the love interest who sees it first.");
 
 /**
  * How the state's purchase records name what was bought. The protagonist's own costume names who sees it first too: a
@@ -174,7 +177,7 @@ export function applyPurchase(
   const earlier = requestId ? state.purchases.find((entry) => entry.id === requestId) : undefined;
   if (earlier) {
     if (earlier.what !== what) {
-      throw new OtomeForgeError(400, "That request id belongs to another purchase.", "bad-request");
+      throw badRequest("That request id belongs to another purchase.");
     }
     return { state, replayed: true };
   }
@@ -186,28 +189,28 @@ export function applyPurchase(
     assertUnlocked(state);
     const mine = hearthOf(state);
     if (isStarterPiece(id) || mine.owned.includes(id)) {
-      throw new OtomeForgeError(409, "That piece is already yours.", "conflict");
+      throw conflict("That piece is already yours.");
     }
     cost = HEARTH_PRICES[kind];
     hearth = { ...mine, owned: [...mine.owned, id] };
   } else if ("gift" in purchase) {
     const { gift } = purchase;
     if (!giftsFor(content).includes(gift)) {
-      throw new OtomeForgeError(409, "That gift is sold only under NSFW Heat.", "locked");
+      throw locked("That gift is sold only under NSFW Heat.");
     }
     cost = GIFT_PRICES[gift];
     owned = { ...state.owned, gifts: { ...state.owned.gifts, [gift]: (state.owned.gifts[gift] ?? 0) + 1 } };
   } else if ("costume" in purchase) {
     const { costume, owner, seenBy } = purchase;
     if (!costumesFor(content).includes(costume)) {
-      throw new OtomeForgeError(409, "That costume is sold only under NSFW Heat.", "locked");
+      throw locked("That costume is sold only under NSFW Heat.");
     }
     // Who must be one of the story's love interests: its wearer, or (the protagonist's own) who sees it first.
     if (owner === COSTUME_ME && !seenBy) throw noSeenBy();
     const li = owner === COSTUME_ME ? seenBy : owner;
     if (!li || !Object.hasOwn(state.lis, li)) throw liNotFound();
     const id = costumeItemId(costume, owner);
-    if (state.owned.items.includes(id)) throw new OtomeForgeError(409, "They already have that costume.", "conflict");
+    if (state.owned.items.includes(id)) throw conflict("They already have that costume.");
     cost = COSTUME_COST;
     owned = {
       ...state.owned,
@@ -218,7 +221,7 @@ export function applyPurchase(
   } else {
     const li = purchase.figurine;
     if (!state.lis[li]) throw liNotFound();
-    if (state.owned.figurines[li]) throw new OtomeForgeError(409, "Their figurine is already yours.", "conflict");
+    if (state.owned.figurines[li]) throw conflict("Their figurine is already yours.");
     cost = FIGURINE_COST;
     owned = { ...state.owned, figurines: { ...state.owned.figurines, [li]: at } };
   }
@@ -404,7 +407,7 @@ export const registerShopRoutes: RegisterRoutes = (router, deps) => {
         (run, pieces) => {
           assertUnlocked(run.state);
           const home = pieces.find((entry) => entry.id === piece);
-          if (!home) throw new OtomeForgeError(404, "No such piece for your Hearth.", "not-found");
+          if (!home) throw notFound("piece for your Hearth");
           return { home };
         },
         requestId,
@@ -416,7 +419,7 @@ export const registerShopRoutes: RegisterRoutes = (router, deps) => {
     "/runs/:run/shop/gifts",
     handle(async (request) => {
       const { gift, requestId } = parseBody(GiftBody, request.body);
-      if (!isGiftId(gift)) throw new OtomeForgeError(404, "No such gift.", "not-found");
+      if (!isGiftId(gift)) throw notFound("gift");
       return buy(deps, request, () => ({ gift }), requestId);
     }),
   );
@@ -442,7 +445,7 @@ export const registerShopRoutes: RegisterRoutes = (router, deps) => {
     "/runs/:run/shop/costumes",
     handle(async (request) => {
       const { costume, owner, seenBy, requestId } = parseBody(CostumeBody, request.body);
-      if (!isShopCostumeId(costume)) throw new OtomeForgeError(404, "No such costume.", "not-found");
+      if (!isShopCostumeId(costume)) throw notFound("costume");
       return buy(
         deps,
         request,
@@ -454,10 +457,10 @@ export const registerShopRoutes: RegisterRoutes = (router, deps) => {
           if (!run.units.some((unit) => unit.id === li && unit.bible)) throw liNotFound();
           // Refused before anything is charged: a kink suit is written from its wearer's own tastes.
           if (costume === "kink" && !tastesOf(run, owner)) {
-            throw new OtomeForgeError(409, "Their tastes are not written yet.", "locked");
+            throw locked("Their tastes are not written yet.");
           }
           if (run.world.forge.phase !== "ready") {
-            throw new OtomeForgeError(409, "The world is still being forged.", "conflict");
+            throw conflict("The world is still being forged.");
           }
           return { costume, owner, ...(mine ? { seenBy: li } : {}) };
         },

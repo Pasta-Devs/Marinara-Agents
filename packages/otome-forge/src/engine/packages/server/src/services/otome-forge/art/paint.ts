@@ -21,7 +21,7 @@ import type {
   World,
 } from "../../../../../client/src/features/otome-forge/shared/api-types.js";
 import { providerReason } from "../generation.js";
-import { OtomeForgeError, runNotFound } from "../http.js";
+import { runNotFound, liNotFound, conflict, busy, noConnection } from "../http.js";
 import { isLiId, playerId, runDocTarget, unitId, worldId } from "../ids.js";
 import { normalizePlayer } from "../schemas/player.js";
 import { normalizeUnit } from "../schemas/unit.js";
@@ -187,7 +187,7 @@ export function answerOnceStarted(
 /** Claims the owner's look for one paint (a 409 `busy` while another runs) and returns the release. */
 export function claimPaint(runId: string, owner: PaintOwner): () => void {
   const release = startPaint(runId, owner);
-  if (!release) throw new OtomeForgeError(409, "This look is already being painted.", "busy");
+  if (!release) throw busy("This look is already being painted.");
   return release;
 }
 
@@ -491,10 +491,10 @@ export async function readSubject(
   }
   const li = owner.slice(3);
   const unit = await deps.store.readDoc(unitId(runId, li), normalizeUnit);
-  if (!unit) throw new OtomeForgeError(404, "No such love interest.", "not-found");
+  if (!unit) throw liNotFound();
   // #2458: a friend's look is in their friend bible.
   const look = unit.bible?.look ?? unit.friend?.look;
-  if (!look) throw new OtomeForgeError(409, `${unit.name}'s bible is not written yet.`, "conflict");
+  if (!look) throw conflict(`${unit.name}'s bible is not written yet.`);
   return {
     name: unit.name,
     identityLine: unit.identityLine || look.identityLine,
@@ -575,7 +575,7 @@ export async function paintClaimed(
 ): Promise<Paint> {
   const built = await lookPromptFor(deps, runId, owner, { prompt, negativePrompt }, debugMode);
   const connectionId = built.world.images.connectionId;
-  if (!connectionId) throw new OtomeForgeError(503, "This world has no image connection.", "no-connection");
+  if (!connectionId) throw noConnection();
   const pending: Paint = { state: "pending", at: new Date().toISOString() };
   await savePaint(deps, runId, owner, pending);
   started?.(pending);

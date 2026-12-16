@@ -50,7 +50,7 @@ import {
   type ReadHimSetView,
 } from "../../../../../client/src/features/otome-forge/shared/read-him.js";
 import { generateJson, readOrGenerate, type GenerationDeps } from "../generation.js";
-import { OtomeForgeError, runNotFound, liNotFound } from "../http.js";
+import { runNotFound, liNotFound, notFound, badRequest, conflict } from "../http.js";
 import { runDocTarget, stateId, token, unitId, worldId } from "../ids.js";
 import type { OtomeMemory } from "../memory/memory.js";
 import { STATE_LIMITS, clipText, keepNewest, keepTimeline, normalizeState, readRun } from "../schemas/state.js";
@@ -326,8 +326,6 @@ export interface ReadHimDeps extends GenerationDeps {
   memory?: Pick<OtomeMemory, "recall" | "maintain">;
 }
 
-const setNotFound = () => new OtomeForgeError(404, "No such Read Him set.", "not-found");
-
 /** Every readable set of the run, newest first. */
 async function listSets(store: Pick<OtomeStore, "listRun">, runId: string): Promise<ReadHimSet[]> {
   return (await store.listRun("readhim", runId))
@@ -393,7 +391,7 @@ export async function startReadHim(
     if (!run) throw runNotFound();
     const unit = run.units.find((entry) => entry.id === li);
     if (!unit || !run.state.lis[li]) throw liNotFound();
-    if (!unit.bible) throw new OtomeForgeError(409, `${unit.name}'s bible is not written yet.`, "conflict");
+    if (!unit.bible) throw conflict(`${unit.name}'s bible is not written yet.`);
     const { liState, relationship, offscreen, bondPlayed } = ownView(run.state, li);
     const lately = [relationship, offscreen].filter((line) => !!line.trim());
     const [recalled, sets] = await Promise.all([
@@ -467,10 +465,10 @@ export async function answerReadHim(
   const open = await deps.store.readDoc(target.id, normalizeSet);
   if (open) await assertFreeToDate(deps.store, runId, open.li);
   const saved = await deps.store.updateDoc(target, normalizeSet, (current) => {
-    if (!current) throw setNotFound();
+    if (!current) throw notFound("Read Him set");
     const shown = current.rounds[round];
     if (!shown || pick >= shown.readings.length) {
-      throw new OtomeForgeError(400, "Invalid request: no such round or reading", "bad-request");
+      throw badRequest("Invalid request: no such round or reading");
     }
     if (current.picks[round] !== null) return current;
     const picks = [...current.picks];
@@ -478,7 +476,7 @@ export async function answerReadHim(
     return { ...current, picks };
   });
   const answer = saved && answerOf(saved, round);
-  if (!answer) throw setNotFound();
+  if (!answer) throw notFound("Read Him set");
   return answer;
 }
 
@@ -559,14 +557,14 @@ export async function finishReadHim(
 ): Promise<ReadHimFinishResult> {
   const target = readHimTarget(runId, setId);
   const set = await deps.store.readDoc(target.id, normalizeSet);
-  if (!set) throw setNotFound();
+  if (!set) throw notFound("Read Him set");
   if (set.finished) {
     const state = await deps.store.readDoc(stateId(runId), normalizeState);
     return { grants: set.finished.grants, starlight: state?.wallet.starlight ?? 0 };
   }
   // A pick, once made, never changes: every round answered now stays answered for the write below.
   if (set.picks.some((pick) => pick === null)) {
-    throw new OtomeForgeError(409, "Answer every round before finishing.", "conflict");
+    throw conflict("Answer every round before finishing.");
   }
   const unit = await deps.store.readDoc(unitId(runId, set.li), normalizeUnit);
   const currentTells = unit?.bible?.mask.tells ?? [];
@@ -593,7 +591,7 @@ export async function finishReadHim(
   // Then the set: finished, with what it paid (his memory, and a finish sent again). A failure here is retried by the
   // next finish, which the state's mark keeps from paying again.
   await deps.store.updateDoc(target, normalizeSet, (current) => {
-    if (!current) throw setNotFound();
+    if (!current) throw notFound("Read Him set");
     finishedNow = !current.finished;
     return current.finished ? current : { ...current, finished: { at, grants } };
   });

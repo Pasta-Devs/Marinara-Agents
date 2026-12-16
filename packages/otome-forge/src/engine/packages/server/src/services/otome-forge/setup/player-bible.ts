@@ -27,7 +27,7 @@ import {
   type PlayerBibleList,
 } from "../../../../../client/src/features/otome-forge/shared/player-bible.js";
 import { generateJson, type GenerationDeps } from "../generation.js";
-import { OtomeForgeError, runNotFound } from "../http.js";
+import { OtomeForgeError, runNotFound, badRequest, conflict } from "../http.js";
 import { playerId, runDocTarget, worldId } from "../ids.js";
 import { playerBibleMessages } from "../prompts.js";
 import { PlayerBibleSchema, normalizePlayer } from "../schemas/player.js";
@@ -112,7 +112,7 @@ export async function writePlayerBible(
     deps.store.readDoc(playerId(runId), normalizePlayer),
   ]);
   if (!world || !player) throw runNotFound();
-  if (player.bible) throw new OtomeForgeError(409, "The protagonist already has a bible.", "conflict");
+  if (player.bible) throw conflict("The protagonist already has a bible.");
   const source = from?.source ?? player.origin ?? "persona";
   const given = (from ? from.creation : player.creation) ?? {};
   const open = intimacyOpen(world.content);
@@ -122,7 +122,7 @@ export async function writePlayerBible(
   const persona = source === "persona" ? ((await withPersonaStoryAbout(deps.runtime, player)).about?.trim() ?? "") : "";
   const name = source === "quiz" ? from?.name?.trim() : undefined;
   if (source === "persona" && !persona && !player.personaId) {
-    throw new OtomeForgeError(400, "This protagonist has no persona to write a bible from.", "bad-request");
+    throw badRequest("This protagonist has no persona to write a bible from.");
   }
   const { value } = await generateJson(deps, {
     runId,

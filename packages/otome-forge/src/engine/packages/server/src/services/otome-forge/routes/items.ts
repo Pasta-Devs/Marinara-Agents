@@ -17,13 +17,15 @@ import { runDocTarget, stateId } from "../ids.js";
 import { normalizeState } from "../schemas/state.js";
 import { itemArtPrompt, paintItemNow } from "../art/outfits.js";
 import {
-  OtomeForgeError,
   debugModeOf,
   parseBody,
   reviewModeOf,
   runParam,
   type OtomeRequest,
   type RegisterRoutes,
+  runNotFound,
+  notFound,
+  locked,
 } from "../http.js";
 import { openItem, readOwnedItem } from "../items/open.js";
 import { CG_PEOPLE_MAX } from "../prompts.js";
@@ -48,7 +50,7 @@ const SnapshotArtBody = z.object({ prompt: z.string().optional(), negativePrompt
 function itemParam(request: OtomeRequest): string {
   const params = request.params;
   const value = params && typeof params === "object" ? (params as Record<string, unknown>).item : undefined;
-  if (!isItemId(value)) throw new OtomeForgeError(404, "No such item.", "not-found");
+  if (!isItemId(value)) throw notFound("item");
   return value;
 }
 
@@ -62,7 +64,7 @@ export const registerItemRoutes: RegisterRoutes = (router, deps) => {
       const { runId } = runParam(request);
       const id = itemParam(request);
       const { item } = await readOwnedItem(deps, runId, id);
-      if (item.spoilered) throw new OtomeForgeError(409, "This alternate form has not been revealed yet.", "locked");
+      if (item.spoilered) throw locked("This alternate form has not been revealed yet.");
       return openItem(deps, runId, id, {
         debugMode: debugModeOf(request),
         review: reviewModeOf(request),
@@ -80,7 +82,7 @@ export const registerItemRoutes: RegisterRoutes = (router, deps) => {
       // #2646: allow spoiler-safe paint consent for a spoilered alternate form without edited prompt text, and mask the
       // returned Paint record so url/ref are not leaked before reveal.
       if (item.spoilered && (prompt !== undefined || negativePrompt !== undefined)) {
-        throw new OtomeForgeError(409, "This alternate form has not been revealed yet.", "locked");
+        throw locked("This alternate form has not been revealed yet.");
       }
       const art = await paintItemNow(deps, runId, id, {
         debugMode: debugModeOf(request),
@@ -96,7 +98,7 @@ export const registerItemRoutes: RegisterRoutes = (router, deps) => {
       parseBody(NoFields, request.body);
       const { runId } = runParam(request);
       const { item } = await readOwnedItem(deps, runId, itemParam(request));
-      if (item.spoilered) throw new OtomeForgeError(409, "This alternate form has not been revealed yet.", "locked");
+      if (item.spoilered) throw locked("This alternate form has not been revealed yet.");
       return itemArtPrompt(deps, runId, item, {}, debugModeOf(request));
     }),
   );
@@ -112,7 +114,7 @@ export const registerItemRoutes: RegisterRoutes = (router, deps) => {
           ? { ...state, owned: { ...state.owned, unseen: state.owned.unseen.filter((entry) => entry !== id) } }
           : undefined,
       );
-      if (!saved) throw new OtomeForgeError(404, "No such Otome Hearth story.", "not-found");
+      if (!saved) throw runNotFound();
       return { unseen: unseenCounts(saved.value.owned.unseen) };
     }),
   );

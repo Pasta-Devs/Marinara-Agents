@@ -1315,12 +1315,14 @@ export function createOtomeMemory({
         readSources(runId).catch(() => null),
         documents.getById(OTOME_FORGE_PACKAGE_ID, memoryId(runId)),
       ]);
-      const noConnection = !resolveConnectionId(world, "compress");
       const { summaries } = savedStory(document?.data);
       const unsummarized = sources?.filter(
         (source) => source.kind !== "chat" && !summaries.has(JSON.stringify([source.kind, source.id])),
       ).length;
-      const counts = { noConnection, ...(unsummarized === undefined ? {} : { unsummarized }) };
+      const counts = {
+        noConnection: !resolveConnectionId(world, "compress"),
+        ...(unsummarized === undefined ? {} : { unsummarized }),
+      };
       // The queue's own key: pending while a job waits, runs or backs off after an admission refusal, with no earlier
       // failure's message. A job that failed before starting for any other reason, or a call in the queue's release
       // gap, shows the kit's real phase; so does a failure whose upkeep is background work not admitted yet, so its

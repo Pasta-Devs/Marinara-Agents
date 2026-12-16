@@ -52,7 +52,7 @@ import {
 } from "../../../../../client/src/features/otome-forge/shared/read-me.js";
 import { updateIfChanged } from "../art/paint.js";
 import { generateJson, readOrGenerate, type GenerationDeps } from "../generation.js";
-import { OtomeForgeError, runNotFound, liNotFound } from "../http.js";
+import { runNotFound, liNotFound, notFound, badRequest, conflict } from "../http.js";
 import { runDocTarget, stateId, token, worldId } from "../ids.js";
 import type { OtomeMemory } from "../memory/memory.js";
 import { STATE_LIMITS, clipText, keepNewest, keepTimeline, normalizeState, readRun } from "../schemas/state.js";
@@ -314,11 +314,6 @@ export interface ReadMeDeps extends GenerationDeps {
   memory?: Pick<OtomeMemory, "recall" | "maintain">;
 }
 
-const setNotFound = () => new OtomeForgeError(404, "No such Read Me set.", "not-found");
-const entryNotFound = () => new OtomeForgeError(404, "No such notebook entry.", "not-found");
-const medical = () =>
-  new OtomeForgeError(400, "Invalid request: the notebook keeps nothing about health or medicine.", "bad-request");
-
 /** Every readable set of the run, newest first. */
 async function listSets(store: Pick<OtomeStore, "listRun">, runId: string): Promise<ReadMeSet[]> {
   return (await store.listRun("readme", runId))
@@ -333,7 +328,8 @@ async function listSets(store: Pick<OtomeStore, "listRun">, runId: string): Prom
  */
 export function playerWords(value: string | undefined): string {
   const words = clean(value ?? "");
-  if (words && soundsMedical(words)) throw medical();
+  if (words && soundsMedical(words))
+    throw badRequest("Invalid request: the notebook keeps nothing about health or medicine.");
   return clipText(words, READ_ME_WORDS_MAX).trim();
 }
 
@@ -360,7 +356,7 @@ export async function startReadMe(
     if (!run) throw runNotFound();
     const unit = run.units.find((entry) => entry.id === li);
     if (!unit || !run.state.lis[li]) throw liNotFound();
-    if (!unit.bible) throw new OtomeForgeError(409, `${unit.name}'s bible is not written yet.`, "conflict");
+    if (!unit.bible) throw conflict(`${unit.name}'s bible is not written yet.`);
     const { liState, relationship, offscreen, bondPlayed } = ownView(run.state, li);
     const lately = [relationship, offscreen].filter((line) => !!line.trim());
     const recalled = await recalledLine(deps.memory, runId, unit, debugMode);
@@ -419,15 +415,15 @@ export async function answerReadMe(
   const open = await deps.store.readDoc(target.id, normalizeSet);
   if (open) await assertFreeToDate(deps.store, runId, open.li);
   const saved = await deps.store.updateDoc(target, normalizeSet, (current) => {
-    if (!current) throw setNotFound();
-    if (!current.guesses[guess]) throw new OtomeForgeError(400, "Invalid request: no such guess", "bad-request");
+    if (!current) throw notFound("Read Me set");
+    if (!current.guesses[guess]) throw badRequest("Invalid request: no such guess");
     if (current.answers[guess]) return current;
     const answers = [...current.answers];
     answers[guess] = { verdict, ...(own ? { words: own } : {}), at };
     return { ...current, answers };
   });
   const answer = saved && answerOf(saved, guess);
-  if (!answer) throw setNotFound();
+  if (!answer) throw notFound("Read Me set");
   return answer;
 }
 
@@ -528,7 +524,7 @@ export async function finishReadMe(
 ): Promise<ReadMeFinishResult> {
   const target = readMeTarget(runId, setId);
   const set = await deps.store.readDoc(target.id, normalizeSet);
-  if (!set) throw setNotFound();
+  if (!set) throw notFound("Read Me set");
   if (set.finished) {
     const state = await deps.store.readDoc(stateId(runId), normalizeState);
     return {
@@ -539,7 +535,7 @@ export async function finishReadMe(
   }
   // An answer, once given, never changes: every guess answered now stays answered for the write below.
   if (set.answers.some((answer) => answer === null)) {
-    throw new OtomeForgeError(409, "Answer every guess before finishing.", "conflict");
+    throw conflict("Answer every guess before finishing.");
   }
   const at = new Date().toISOString();
   // Set by the write that was saved (updateDoc applies the change again after a stale revision).
@@ -563,7 +559,7 @@ export async function finishReadMe(
   // Then the set: finished, with what it paid. A failure here is retried by the next finish, which the state's mark
   // keeps from paying or writing the notebook again.
   await deps.store.updateDoc(target, normalizeSet, (current) => {
-    if (!current) throw setNotFound();
+    if (!current) throw notFound("Read Me set");
     return current.finished ? current : { ...current, finished: { at, grants } };
   });
   return { grants, starlight: state.wallet.starlight, known: state.lis[set.li]?.known ?? [] };
@@ -599,7 +595,7 @@ export async function changeNotebook(
     const liState = current.lis[li];
     if (!liState) throw liNotFound();
     const entry = liState.known.find((item) => item.id === change.id);
-    if (!entry) throw entryNotFound();
+    if (!entry) throw notFound("notebook entry");
     if (change.action === "edit" && (entry.words ?? "") === words) return undefined;
     const known =
       change.action === "delete"

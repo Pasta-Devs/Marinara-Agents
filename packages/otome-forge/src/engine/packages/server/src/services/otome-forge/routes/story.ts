@@ -52,7 +52,6 @@ import {
 import { LIMIT_IDS } from "../../../../../client/src/features/otome-forge/shared/content.js";
 import { SURVEY_ANSWER_MAX } from "../../../../../client/src/features/otome-forge/shared/survey.js";
 import {
-  OtomeForgeError,
   debugModeOf,
   parseBody,
   reviewModeOf,
@@ -60,6 +59,10 @@ import {
   type OtomeRequest,
   type RegisterRoutes,
   runNotFound,
+  liNotFound,
+  notFound,
+  badRequest,
+  conflict,
 } from "../http.js";
 import { chapterId, isChapterKey, isLiId, runDocTarget, stateId, worldId } from "../ids.js";
 import { STATE_LIMITS, keepNewest, normalizeState } from "../schemas/state.js";
@@ -158,8 +161,8 @@ const param = (request: OtomeRequest, name: string) => {
 export function beatParams(request: OtomeRequest): { key: string; i: number } {
   const key = param(request, "key");
   const index = Number(param(request, "i"));
-  if (!isChapterKey(key)) throw new OtomeForgeError(404, "No such chapter.", "not-found");
-  if (!Number.isInteger(index) || index < 0 || index > 99) throw new OtomeForgeError(404, "No such beat.", "not-found");
+  if (!isChapterKey(key)) throw notFound("chapter");
+  if (!Number.isInteger(index) || index < 0 || index > 99) throw notFound("beat");
   return { key, i: index };
 }
 
@@ -190,12 +193,12 @@ export const registerStoryRoutes: RegisterRoutes = (router, deps) => {
       const debugMode = debugModeOf(request);
       // A malformed choice is refused before anything is read or written.
       if (body.choice === "newcomer" && !body.newcomer) {
-        throw new OtomeForgeError(400, "Say who arrives, or choose another way on.", "bad-request");
+        throw badRequest("Say who arrives, or choose another way on.");
       }
       // Someone arriving belongs to the newcomer choice alone: a body that names one for breathing room or the story
       // going on would write a love interest the arc never introduces.
       if (body.choice !== "newcomer" && body.newcomer) {
-        throw new OtomeForgeError(400, "Only the newcomer choice brings someone in.", "bad-request");
+        throw badRequest("Only the newcomer choice brings someone in.");
       }
       let arrival: { id: string; name: string } | null = null;
       const arc = await startArc(deps, runId, body.choice, {
@@ -229,7 +232,7 @@ export const registerStoryRoutes: RegisterRoutes = (router, deps) => {
     handle(async (request) => {
       const { lead } = parseBody(NextBody, request.body);
       const { runId } = runParam(request);
-      if (!isLiId(lead)) throw new OtomeForgeError(404, "No such love interest.", "not-found");
+      if (!isLiId(lead)) throw liNotFound();
       const debugMode = debugModeOf(request);
       const chapter = await cancellable(deps, runId, (signal) =>
         planNextChapter(deps, runId, lead, { debugMode, signal }),
@@ -252,7 +255,7 @@ export const registerStoryRoutes: RegisterRoutes = (router, deps) => {
     handle(async (request) => {
       const { runId } = runParam(request);
       const key = param(request, "key");
-      if (!isChapterKey(key)) throw new OtomeForgeError(404, "No such chapter.", "not-found");
+      if (!isChapterKey(key)) throw notFound("chapter");
       return chapterDetail(deps, runId, key);
     }),
   );
@@ -263,9 +266,9 @@ export const registerStoryRoutes: RegisterRoutes = (router, deps) => {
       const { answers } = parseBody(AnswersBody, request.body);
       const { runId } = runParam(request);
       const key = param(request, "key");
-      if (!isChapterKey(key)) throw new OtomeForgeError(404, "No such chapter.", "not-found");
+      if (!isChapterKey(key)) throw notFound("chapter");
       const state = await store.readDoc(stateId(runId), normalizeState);
-      if (state?.chapters[key]?.completed) throw new OtomeForgeError(409, "This chapter is finished.", "conflict");
+      if (state?.chapters[key]?.completed) throw conflict("This chapter is finished.");
       const answeredAt = new Date().toISOString();
       const chapter = await store.updateDoc(
         runDocTarget("chapter", chapterId(runId, key)),
@@ -274,10 +277,10 @@ export const registerStoryRoutes: RegisterRoutes = (router, deps) => {
           if (!current) return current;
           const questions = current.questions ?? [];
           if (!questions.some((entry) => !entry.answer)) {
-            throw new OtomeForgeError(409, "This chapter has no questions waiting.", "conflict");
+            throw conflict("This chapter has no questions waiting.");
           }
           if (answers.length !== questions.length) {
-            throw new OtomeForgeError(400, "Answer each of the chapter's questions.", "bad-request");
+            throw badRequest("Answer each of the chapter's questions.");
           }
           return {
             ...current,
@@ -285,7 +288,7 @@ export const registerStoryRoutes: RegisterRoutes = (router, deps) => {
           };
         },
       );
-      if (!chapter) throw new OtomeForgeError(404, "No such chapter.", "not-found");
+      if (!chapter) throw notFound("chapter");
       return { chapter: toChapterView(chapter) };
     }),
   );
@@ -311,11 +314,7 @@ export const registerStoryRoutes: RegisterRoutes = (router, deps) => {
     handle(async (request) => {
       const { choice, option, own } = parseBody(ChooseBody, request.body);
       if ((option === OWN_OPTION) !== !!own) {
-        throw new OtomeForgeError(
-          400,
-          `Only the option "${OWN_OPTION}" takes your own words, and it needs them.`,
-          "bad-request",
-        );
+        throw badRequest(`Only the option "${OWN_OPTION}" takes your own words, and it needs them.`);
       }
       const { runId } = runParam(request);
       const { key, i } = beatParams(request);
@@ -392,7 +391,7 @@ export const registerStoryRoutes: RegisterRoutes = (router, deps) => {
       const { runId } = runParam(request);
       const at = new Date().toISOString();
       const state = await store.updateDoc(runDocTarget("state", stateId(runId)), normalizeState, (current) => {
-        if (li && !current.lis[li]) throw new OtomeForgeError(404, "No such love interest.", "not-found");
+        if (li && !current.lis[li]) throw liNotFound();
         const starred = current.favorites.some((favorite) => favorite.ref === ref);
         if (starred === keep) return current;
         const favorite: Favorite = { at, text, ref, ...(li ? { li } : {}), ...(voiced ? { voiced } : {}) };

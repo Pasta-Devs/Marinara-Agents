@@ -14,7 +14,7 @@ import type {
   Unit,
 } from "../../../../../client/src/features/otome-forge/shared/api-types.js";
 import { readOrGenerate } from "../generation.js";
-import { OtomeForgeError } from "../http.js";
+import { runNotFound, conflict } from "../http.js";
 import { PROLOGUE_KEY, chapterId, runDocTarget, stateId } from "../ids.js";
 import { normalizeState, readRun } from "../schemas/state.js";
 import { normalizeChapter } from "../schemas/story.js";
@@ -26,9 +26,9 @@ export async function ensurePrologue(deps: { store: OtomeStore }, runId: string)
   const read = () => deps.store.readDoc(chapterId(runId, PROLOGUE_KEY), normalizeChapter);
   return readOrGenerate(runId, read, async () => {
     const run = await readRun(deps.store, runId);
-    if (!run) throw new OtomeForgeError(404, "No such Otome Hearth story.", "not-found");
+    if (!run) throw runNotFound();
     if (run.world.forge.phase !== "ready") {
-      throw new OtomeForgeError(409, "The world is still being forged.", "conflict");
+      throw conflict("The world is still being forged.");
     }
     const chapter: Chapter = {
       key: PROLOGUE_KEY,

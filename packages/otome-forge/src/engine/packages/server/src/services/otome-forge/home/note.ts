@@ -37,7 +37,7 @@ import {
   wordCount,
 } from "../../../../../client/src/features/otome-forge/shared/home.js";
 import { generateJson, readOrGenerate, type GenerationDeps } from "../generation.js";
-import { OtomeForgeError, runNotFound } from "../http.js";
+import { runNotFound, liNotFound, conflict } from "../http.js";
 import { isDayKey, noteId, runDocTarget, stateId, worldId } from "../ids.js";
 import type { OtomeMemory } from "../memory/memory.js";
 import { normalizeState, readRun } from "../schemas/state.js";
@@ -221,8 +221,8 @@ export async function serveNote(
     const run = await readRun(deps.store, runId);
     if (!run) throw runNotFound();
     const unit = run.units.find((entry) => entry.id === li);
-    if (!unit || !run.state.lis[li]) throw new OtomeForgeError(404, "No such love interest.", "not-found");
-    if (!unit.bible) throw new OtomeForgeError(409, `${unit.name}'s bible is not written yet.`, "conflict");
+    if (!unit || !run.state.lis[li]) throw liNotFound();
+    if (!unit.bible) throw conflict(`${unit.name}'s bible is not written yet.`);
     const { liState, offscreen, bondPlayed } = ownView(run.state, li);
     const [recalled, recent] = await Promise.all([
       recalledLine(deps.memory, runId, unit, debugMode),

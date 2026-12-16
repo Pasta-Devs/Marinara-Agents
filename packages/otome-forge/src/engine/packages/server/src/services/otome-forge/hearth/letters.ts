@@ -56,7 +56,7 @@ import {
 } from "../art/paint.js";
 import { generateJson, readOrGenerate } from "../generation.js";
 import { type NoteDeps, noteDay, recalledLine } from "../home/note.js";
-import { OtomeForgeError, runNotFound } from "../http.js";
+import { OtomeForgeError, runNotFound, liNotFound, notFound, conflict, noConnection } from "../http.js";
 import { runDocTarget, stateId, worldId } from "../ids.js";
 import { orderOf } from "../minigames/claw.js";
 import { type ImagePrompt, LOOK_SIZE, hearthDrawingPrompt, letterMessages, ownView } from "../prompts.js";
@@ -73,7 +73,6 @@ export const LETTER_WORDS_KEPT = 200;
 /** Names a drawing's prompt override and its gallery file. */
 const DRAWING_NAME = "Drawing";
 
-const letterNotFound = () => new OtomeForgeError(404, "No such letter.", "not-found");
 const stateTarget = (runId: string) => runDocTarget("state", stateId(runId));
 const activeOf = (deps: ItemArtDeps) => () => !deps.art || deps.art.active();
 /** A kept letter's memory source id (letterMemorySources), and whether a memory source is one. */
@@ -150,8 +149,8 @@ export async function openLetter(
     const waiting = waitingLetter(run.state, dayKey);
     if (!waiting) throw new OtomeForgeError(404, "No letter is waiting today.", "not-found");
     const unit = run.units.find((entry) => entry.id === waiting.li);
-    if (!unit) throw new OtomeForgeError(404, "No such love interest.", "not-found");
-    if (!unit.bible) throw new OtomeForgeError(409, `${unit.name}'s bible is not written yet.`, "conflict");
+    if (!unit) throw liNotFound();
+    if (!unit.bible) throw conflict(`${unit.name}'s bible is not written yet.`);
     const { liState, offscreen, bondPlayed } = ownView(run.state, unit.id);
     const recent = hearthOf(run.state)
       .letters.filter((letter) => letter.li === unit.id && !!letter.text)
@@ -228,7 +227,7 @@ async function readDrawn(deps: Pick<ItemArtDeps, "store">, runId: string, id: st
   const state = await deps.store.readDoc(stateId(runId), normalizeState);
   if (!state) throw runNotFound();
   const letter = letterIn(state, id);
-  if (!letter?.drawing) throw letterNotFound();
+  if (!letter?.drawing) throw notFound("letter");
   return { state, letter, drawing: letter.drawing };
 }
 
@@ -349,7 +348,7 @@ export async function paintDrawingNow(
       const world = await deps.store.readDoc(worldId(runId), normalizeWorld);
       if (!world) throw runNotFound();
       const connectionId = world.images.connectionId;
-      if (!connectionId) throw new OtomeForgeError(503, "This world has no image connection.", "no-connection");
+      if (!connectionId) throw noConnection();
       const at = new Date().toISOString();
       const claim = await updateIfChanged(deps.store, stateTarget(runId), normalizeState, (current) =>
         withDrawingArt(current, id, (now) => (now?.state === "ready" ? undefined : { state: "pending", at })),

@@ -22,7 +22,7 @@ import { LAST_STAGE } from "../../../../../client/src/features/otome-forge/share
 import { sexHandoff } from "../../../../../client/src/features/otome-forge/shared/content.js";
 import { bondRankOf } from "../../../../../client/src/features/otome-forge/shared/economy.js";
 import { generateJson, readOrGenerate } from "../generation.js";
-import { OtomeForgeError, notFound, locked } from "../http.js";
+import { notFound, locked, conflict } from "../http.js";
 import { chapterId, runDocTarget } from "../ids.js";
 import { BondPlanSchema, STORY_PLAN_TOKENS, type BondPlanReply } from "../items/replies.js";
 import { fillBondReveals } from "../bond.js";
@@ -89,7 +89,7 @@ export async function ensureBondStory(
 ): Promise<Chapter> {
   const run = await readRun(deps.store, runId);
   if (!run) throw notFound("Otome Hearth story");
-  if (run.world.forge.phase !== "ready") throw new OtomeForgeError(409, "The world is still being forged.", "conflict");
+  if (run.world.forge.phase !== "ready") throw conflict("The world is still being forged.");
   const unit = run.units.find((candidate) => candidate.id === li && candidate.bible);
   const liState = run.state.lis[li];
   if (!unit || !liState) throw notFound("love interest");

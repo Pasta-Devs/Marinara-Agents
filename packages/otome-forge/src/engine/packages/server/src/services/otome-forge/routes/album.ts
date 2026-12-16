@@ -44,7 +44,7 @@ import type {
 import type { Item } from "../../../../../client/src/features/otome-forge/shared/wish.js";
 import { pairKey } from "../art/outfits.js";
 import { playableTracks } from "../audio/music.js";
-import { OtomeForgeError, runParam, type RegisterRoutes, type RouteDeps } from "../http.js";
+import { runParam, type RegisterRoutes, type RouteDeps, runNotFound } from "../http.js";
 import { couplesOf, itemView, ownedItems, readItems } from "../items/open.js";
 import { readRun, type RunDocuments } from "../schemas/state.js";
 import { normalizeChapter } from "../schemas/story.js";
@@ -145,7 +145,7 @@ async function chapterThemes(
 
 export async function albumView(deps: Pick<RouteDeps, "store">, runId: string): Promise<AlbumView> {
   const run = await readRun(deps.store, runId);
-  if (!run) throw new OtomeForgeError(404, "No such Otome Hearth story.", "not-found");
+  if (!run) throw runNotFound();
   const items = await readItems(deps.store, runId);
   const owned = ownedItems(run, items);
   const cgs = albumCgs(run, items);

@@ -41,7 +41,7 @@ import {
   type CookRound,
 } from "../../../../../client/src/features/otome-forge/shared/hearth.js";
 import { assertGuest, assertNotEnded, guestNames, hearthOf } from "../hearth/hearth.js";
-import { OtomeForgeError } from "../http.js";
+import { conflict } from "../http.js";
 import { keepClawRounds } from "../schemas/state.js";
 import { grant } from "../state/rewards.js";
 import type { OtomeStore } from "../store.js";
@@ -74,7 +74,7 @@ export function finishCookRound(
   const hearth = hearthOf(state);
   const kept = hearth.cook.rounds.find((round) => round.id === input.gameId);
   if (kept) {
-    if (kept.li !== input.li) throw new OtomeForgeError(409, "That round was cooked with someone else.", "conflict");
+    if (kept.li !== input.li) throw conflict("That round was cooked with someone else.");
     return { state, result: resultFor(kept, state, true) };
   }
   assertNotEnded(state);

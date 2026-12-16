@@ -46,7 +46,7 @@ import {
 import type { AlbumSticker } from "../../../../../client/src/features/otome-forge/shared/wardrobe.js";
 import type { BackgroundQueue } from "../background-queue.js";
 import { generateJson, resolveConnectionId, type GenerationDeps } from "../generation.js";
-import { OtomeForgeError } from "../http.js";
+import { runNotFound, notFound, noConnection } from "../http.js";
 import { nameSlug, playerId, runDocTarget, unitId } from "../ids.js";
 import { normalizePlayer } from "../schemas/player.js";
 import { readRun, readyCutout, type RunDocuments } from "../schemas/state.js";
@@ -494,7 +494,6 @@ export async function writeStickerSet(
 
 // Paints: one sticker at a time per run
 
-const notFound = () => new OtomeForgeError(404, "No such sticker.", "not-found");
 const ownerOf = (id: string): PaintOwner => `sticker:${id}`;
 
 /** Changes the sticker's paint record when `change` returns one; true when it was saved. */
@@ -538,9 +537,9 @@ export async function stickerPromptFor(
   debugMode = false,
 ): Promise<ImagePrompt & { world: World; subject: Awaited<ReturnType<typeof readSubject>> }> {
   const run = await readRun(deps.store, runId);
-  if (!run) throw new OtomeForgeError(404, "No such Otome Hearth story.", "not-found");
+  if (!run) throw runNotFound();
   const sticker = owedStickers(run).find((entry) => entry.id === id);
-  if (!sticker) throw notFound();
+  if (!sticker) throw notFound("sticker");
   const subject = await readSubject(
     deps,
     runId,
@@ -698,7 +697,7 @@ export function stickersComing(runId: string, run: Run): boolean {
  */
 export async function startPlayerStickers(deps: Pick<ArtDeps, "store">, runId: string): Promise<boolean> {
   const run = await readRun(deps.store, runId);
-  if (!run) throw new OtomeForgeError(404, "No such Otome Hearth story.", "not-found");
+  if (!run) throw runNotFound();
   if (run.player.stickers) return true;
   if (!run.world.images.connectionId) return false;
   await updateIfChanged(deps.store, runDocTarget("player", playerId(runId)), normalizePlayer, (current) =>
@@ -719,9 +718,9 @@ export async function paintStickerNow(
 ): Promise<Paint | null> {
   const read = async () => {
     const run = await readRun(deps.store, runId);
-    if (!run) throw new OtomeForgeError(404, "No such Otome Hearth story.", "not-found");
+    if (!run) throw runNotFound();
     const sticker = owedStickers(run).find((entry) => entry.id === id);
-    if (!sticker) throw notFound();
+    if (!sticker) throw notFound("sticker");
     return { run, sticker, art: sticker.art ? paintView(runId, ownerOf(id), sticker.art) : undefined };
   };
   // Only the picture painted when the tap began is one it repaints: one that lands while it waits is its answer.
@@ -740,7 +739,7 @@ export async function paintStickerNow(
       const { run, sticker } = await read();
       if (sticker.art?.state === "ready" && !(painted && samePicture(sticker.art, first))) return sticker.art;
       const connectionId = run.world.images.connectionId;
-      if (!connectionId) throw new OtomeForgeError(503, "This world has no image connection.", "no-connection");
+      if (!connectionId) throw noConnection();
       const at = new Date().toISOString();
       const claimed = await saveArt(deps, runId, sticker, (current) =>
         current?.state === "ready" && !(painted && samePicture(current, first)) ? undefined : repainting(current, at),
