@@ -1,11 +1,12 @@
 import { ChevronDown, ChevronUp, CornerDownRight, Cpu, Database, Lightbulb, Link2 } from "lucide-react";
 import { useState } from "react";
+import { useTranslation } from "react-i18next";
 import type { SlpFlowGraph, SlpFlowNode, SlpFlowRow } from "./slp-deep-details-flow";
 import { Block, CopyButton, StepStatus } from "./SlpDeepDetailsParts";
 
-const LANE_TITLE: Record<SlpFlowNode["lane"], string> = {
-  text: "Writing the post",
-  image: "Drawing the picture",
+const LANE_TITLE: Record<SlpFlowNode["lane"], readonly [key: string, english: string]> = {
+  text: ["ui.slurp.deepDetails.flow.lane.text", "Writing the post"],
+  image: ["ui.slurp.deepDetails.flow.lane.image", "Drawing the picture"],
 };
 
 const PREVIEW_CHARS = 360;
@@ -26,6 +27,7 @@ export function SlpTextPreview({
   note?: string | null;
   from?: string | null;
 }) {
+  const { t } = useTranslation();
   const [open, setOpen] = useState(false);
   const long = text.length > PREVIEW_CHARS || text.split("\n").length > PREVIEW_LINES;
   return (
@@ -34,10 +36,13 @@ export function SlpTextPreview({
         <span className="text-xs font-semibold">
           {label}
           <span className="ms-2 font-normal tabular-nums text-[var(--muted-foreground)]">
-            {text.length.toLocaleString()} characters
+            {t("ui.slurp.deepDetails.flow.characters", {
+              count: text.length,
+              length: text.length.toLocaleString(),
+            })}
           </span>
         </span>
-        <CopyButton value={text} label="Copy" />
+        <CopyButton value={text} label={t("ui.slurp.deepDetails.flow.copy", { defaultValue: "Copy" })} />
       </figcaption>
       <pre
         className={`whitespace-pre-wrap break-words px-3 py-2.5 font-mono text-xs leading-5 ${
@@ -62,7 +67,9 @@ export function SlpTextPreview({
           className="flex min-h-10 w-full items-center justify-center gap-1.5 border-t border-[var(--noodle-divider)] text-xs font-semibold hover:bg-[var(--slurp-surface-raised)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--slurp-focus)]"
         >
           {open ? <ChevronUp size={14} aria-hidden="true" /> : <ChevronDown size={14} aria-hidden="true" />}
-          {open ? "Show less" : "Show all"}
+          {open
+            ? t("ui.slurp.deepDetails.flow.showLess", { defaultValue: "Show less" })
+            : t("ui.slurp.deepDetails.flow.showAll", { defaultValue: "Show all" })}
         </button>
       )}
       {(note || from) && (
@@ -76,11 +83,12 @@ export function SlpTextPreview({
 }
 
 function From({ text }: { text: string }) {
+  const { t } = useTranslation();
   return (
     <p className="flex gap-1.5 text-xs leading-5 text-[var(--muted-foreground)]">
       <Link2 size={13} aria-hidden="true" className="mt-1 shrink-0" />
       <span>
-        <span className="font-semibold">From </span>
+        <span className="font-semibold">{t("ui.slurp.deepDetails.flow.from", { defaultValue: "From" })} </span>
         {text}
       </span>
     </p>
@@ -127,11 +135,14 @@ function RowGroup({ title, rows }: { title: string; rows: SlpFlowRow[] }) {
 }
 
 function Why({ text }: { text: string }) {
+  const { t } = useTranslation();
   return (
     <p className="flex gap-2 text-xs leading-5 text-[var(--muted-foreground)]">
       <Lightbulb size={14} aria-hidden="true" className="mt-0.5 shrink-0" />
       <span>
-        <span className="font-semibold text-[var(--foreground)]">Why: </span>
+        <span className="font-semibold text-[var(--foreground)]">
+          {t("ui.slurp.deepDetails.flow.why", { defaultValue: "Why:" })}{" "}
+        </span>
         {text}
       </span>
     </p>
@@ -149,14 +160,17 @@ export function ModelChip({ model }: { model: string }) {
 
 /** Everything about one node: what happens, what went in, what came out, and why. */
 export function SlpFlowNodeBody({ node }: { node: SlpFlowNode }) {
+  const { t } = useTranslation();
   return (
     <div className="space-y-4">
       <p className="text-sm leading-6">{node.what}</p>
-      <RowGroup title="Input" rows={node.inputs} />
-      <RowGroup title="Output" rows={node.outputs} />
+      <RowGroup title={t("ui.slurp.deepDetails.flow.input", { defaultValue: "Input" })} rows={node.inputs} />
+      <RowGroup title={t("ui.slurp.deepDetails.flow.output", { defaultValue: "Output" })} rows={node.outputs} />
       {node.details.length > 0 && (
         <section className="space-y-1">
-          <h5 className="text-xs font-semibold text-[var(--muted-foreground)]">Log</h5>
+          <h5 className="text-xs font-semibold text-[var(--muted-foreground)]">
+            {t("ui.slurp.deepDetails.flow.log", { defaultValue: "Log" })}
+          </h5>
           {node.details.map((detail) => (
             <Block key={detail.label} label={detail.label} text={detail.text} />
           ))}
@@ -169,6 +183,7 @@ export function SlpFlowNodeBody({ node }: { node: SlpFlowNode }) {
 
 /** A source that feeds a step, shown inside that step so the reader sees it where it was used. */
 function SourceCard({ node, label }: { node: SlpFlowNode; label: string | null }) {
+  const { t } = useTranslation();
   return (
     <details className="group">
       <summary className="flex min-h-11 cursor-pointer list-none flex-wrap items-center gap-x-3 gap-y-1 rounded-lg py-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--slurp-focus)]">
@@ -178,7 +193,11 @@ function SourceCard({ node, label }: { node: SlpFlowNode; label: string | null }
           className="-rotate-90 transition-transform group-open:rotate-0 motion-reduce:transition-none"
         />
         <span className="text-sm font-semibold">{node.title}</span>
-        {label && <span className="text-xs text-[var(--muted-foreground)]">used as {label}</span>}
+        {label && (
+          <span className="text-xs text-[var(--muted-foreground)]">
+            {t("ui.slurp.deepDetails.flow.usedAs", { defaultValue: "used as {{label}}", label })}
+          </span>
+        )}
         <span className="ms-auto">
           <StepStatus status={node.status} />
         </span>
@@ -195,13 +214,14 @@ function SourceCard({ node, label }: { node: SlpFlowNode; label: string | null }
  * record on the right, and every source shown inside the step that used it.
  */
 export function SlpDeepDetailsFlow({ graph }: { graph: SlpFlowGraph }) {
+  const { t } = useTranslation();
   const byId = new Map(graph.nodes.map((node) => [node.id, node]));
   const main = graph.nodes.filter((node) => node.kind === "step" || node.kind === "model");
   const sources = graph.nodes.filter((node) => node.kind === "source");
   return (
     <div className="space-y-6">
       {sources.length > 0 && <DataSources sources={sources} />}
-      <ol aria-label="Generation steps" className="relative">
+      <ol aria-label={t("ui.slurp.deepDetails.flow.steps", { defaultValue: "Generation steps" })} className="relative">
         {main.map((node, index) => {
           const sources = graph.edges
             .filter((edge) => edge.to === node.id && byId.get(edge.from)?.kind === "input")
@@ -212,7 +232,7 @@ export function SlpDeepDetailsFlow({ graph }: { graph: SlpFlowGraph }) {
             <li key={node.id} className="relative">
               {laneStarts && (
                 <h4 className={`mb-3 text-sm font-bold text-[var(--muted-foreground)] ${index > 0 ? "mt-2" : ""}`}>
-                  {LANE_TITLE[node.lane]}
+                  {t(LANE_TITLE[node.lane][0], { defaultValue: LANE_TITLE[node.lane][1] })}
                 </h4>
               )}
               <div className="grid grid-cols-[2rem_minmax(0,1fr)] gap-x-3">
@@ -235,7 +255,9 @@ export function SlpDeepDetailsFlow({ graph }: { graph: SlpFlowGraph }) {
                   <div className="space-y-4 p-4">
                     {sources.length > 0 && (
                       <section className="divide-y divide-[var(--noodle-divider)]">
-                        <h5 className="pb-1 text-xs font-semibold text-[var(--muted-foreground)]">Sources used here</h5>
+                        <h5 className="pb-1 text-xs font-semibold text-[var(--muted-foreground)]">
+                          {t("ui.slurp.deepDetails.flow.sourcesUsedHere", { defaultValue: "Sources used here" })}
+                        </h5>
                         {sources.map((source) => (
                           <SourceCard key={source.node.id} node={source.node} label={source.label} />
                         ))}
@@ -258,11 +280,12 @@ export function SlpDeepDetailsFlow({ graph }: { graph: SlpFlowGraph }) {
  * that read it; each row in the steps names its source, so the map reads in both directions.
  */
 function DataSources({ sources }: { sources: SlpFlowNode[] }) {
+  const { t } = useTranslation();
   return (
     <section className="space-y-2">
       <h4 className="flex items-center gap-2 text-sm font-bold text-[var(--muted-foreground)]">
         <Database size={14} aria-hidden="true" />
-        Where the data comes from
+        {t("ui.slurp.deepDetails.flow.dataSources", { defaultValue: "Where the data comes from" })}
       </h4>
       <div className="grid gap-2 md:grid-cols-2">
         {sources.map((source) => (
@@ -276,7 +299,7 @@ function DataSources({ sources }: { sources: SlpFlowNode[] }) {
               <span className="min-w-0">
                 <span className="block text-sm font-semibold">{source.title}</span>
                 <span className="block text-xs text-[var(--muted-foreground)]">
-                  {source.outputs.length} {source.outputs.length === 1 ? "value" : "values"} used in this post
+                  {t("ui.slurp.deepDetails.flow.valuesUsed", { count: source.outputs.length })}
                 </span>
               </span>
             </summary>
@@ -286,7 +309,9 @@ function DataSources({ sources }: { sources: SlpFlowNode[] }) {
                 {source.outputs.map((row) => (
                   <div key={row.label} className="text-xs leading-5">
                     <dt className="font-semibold">{row.label}</dt>
-                    <dd className="text-[var(--muted-foreground)]">Used in: {row.value}</dd>
+                    <dd className="text-[var(--muted-foreground)]">
+                      {t("ui.slurp.deepDetails.flow.usedIn", { defaultValue: "Used in: {{steps}}", steps: row.value })}
+                    </dd>
                   </div>
                 ))}
               </dl>
