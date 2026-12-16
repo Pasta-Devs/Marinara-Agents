@@ -1,5 +1,9 @@
 # Noodle release notes
 
+## 1.5.22 — 2026-12-16
+
+- Nothing changes in Noodle. Its stylesheet drops 46 classes that only unused copies of Engine files named. (#2870)
+
 ## 1.5.21 — 2026-12-15
 
 - Nothing changes in Noodle. Its code was tidied: code nothing used is gone, a few small checks now come from a helper other packages share, and two comments were cleaned up. (#2847)

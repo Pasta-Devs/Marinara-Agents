@@ -460,7 +460,7 @@ async function removeOwnedSourceSnapshots(excludedPaths) {
 const features = [
   {
     id: "noodle",
-    version: "1.5.21",
+    version: "1.5.22",
     minEngineVersion: HOST_COMPONENTS_BUILT_AGAINST.engineVersion,
     capabilityApi: HOST_COMPONENTS_CAPABILITY_API,
     builtAgainst: HOST_COMPONENTS_BUILT_AGAINST,
@@ -540,7 +540,7 @@ const features = [
   },
   {
     id: "slurp2",
-    version: "0.4.36",
+    version: "0.4.37",
     minEngineVersion: "2.5.3",
     maxEngineExclusive: MAX_ENGINE_EXCLUSIVE,
     name: "Slurp",

@@ -103,7 +103,6 @@ sources/engine/packages/server/src/routes/generate/generate-route-utils.ts node:
 sources/engine/packages/server/src/services/game/asset-manifest.service.ts node:fs node:path
 sources/engine/packages/server/src/services/game/game-asset-generation.ts node:crypto node:fs node:path
 sources/engine/packages/server/src/services/game/sprite.service.ts node:fs node:path
-sources/engine/packages/server/src/services/generation/fallback-notification.ts node:async_hooks
 sources/engine/packages/server/src/services/import/import-timestamps.ts node:fs
 sources/engine/packages/server/src/services/lorebook/lorebook-images.ts node:crypto node:fs node:fs/promises node:path
 sources/engine/packages/server/src/services/lorebook/regex-timeout.ts node:vm
