@@ -5,8 +5,6 @@
 import type { BaseLLMProvider } from "../llm/base-provider.js";
 import { hostIntegrations, hostRuntime, requireHostMember, type HostProvider } from "../../lib/host-runtime.js";
 
-export const BACKGROUND_CONNECTION_IDLE_MS = 30_000;
-
 export type ConnectionAttemptOutcome = "completed" | "failed";
 export type ConnectionAttemptFinalizer = (outcome: ConnectionAttemptOutcome) => void | Promise<void>;
 export type ConnectionAdmissionMode =
