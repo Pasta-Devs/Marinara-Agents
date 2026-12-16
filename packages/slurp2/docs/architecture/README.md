@@ -42,6 +42,23 @@ Engine wardrobe reads enter through the capability host. Slurp stores a Creator'
 link and the wardrobe choice attached to a shoot or post. The card supplies the live outfits and
 reference pictures. Local wardrobe storage continues to own Slurp looks.
 
+## Kits
+
+Slurp may import two kits that live outside its roots, always by alias and never by relative path:
+
+- `@helper-kit/<module>` (`sources/helper-kit/`): typed readers such as `isRecord`, shared by every
+  package.
+- `@social-kit/<module>` (`sources/social-kit/`): server code Slurp and Noodle both carry word for
+  word, such as the refresh schedule, refresh-run pruning, response-format parts, the shared
+  timeline prompt lines, image and vision limits, handles and sampling options.
+
+Any layer may import them, `modules/` included, because neither kit does I/O. A social-kit file may
+import only `@helper-kit/*`, types from `@marinara-engine/shared`, and the kit's own modules by
+relative path. It uses no Node API, keeps no state at module level, and never imports Slurp, Noodle
+or any other package path. Code that needs Slurp's host, store, settings or logger, or that differs
+from Noodle's copy by a word, stays in Slurp. The regression walks `sources/social-kit/` and fails
+on any other import.
+
 ## Client layers
 
 ```text
@@ -229,3 +246,5 @@ split into cohesive files as part of its move, never moved whole.
 - a workflow → a feature's non-contract file.
 - client `slp` ↔ server `slp`.
 - `shared/src/slp/` → anything under `packages/client/` or `packages/server/`.
+- a `sources/social-kit/` file → anything but `@helper-kit/*`, `@marinara-engine/shared` types, or
+  its own modules.

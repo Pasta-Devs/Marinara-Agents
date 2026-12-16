@@ -1,5 +1,9 @@
 # Slurp release notes
 
+## 0.4.38 — 2026-12-16
+
+- Changed: server code Slurp carried word for word like Noodle (the refresh schedule, response-format parts, shared prompt lines, image and vision limits, handles and sampling options) now comes from one shared copy, the social kit. No behaviour changes.
+
 ## 0.4.37 — 2026-12-16
 
 - Changed: Slurp's stylesheet drops 34 classes that only unused copies of Engine files named. No behaviour changes.

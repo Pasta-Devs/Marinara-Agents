@@ -1,5 +1,9 @@
 # Noodle release notes
 
+## 1.5.23 — 2026-12-16
+
+- Nothing changes in Noodle. Server code it carried word for word like Slurp now comes from one shared copy, the social kit. (#2877)
+
 ## 1.5.22 — 2026-12-16
 
 - Nothing changes in Noodle. Its stylesheet drops 46 classes that only unused copies of Engine files named. (#2870)

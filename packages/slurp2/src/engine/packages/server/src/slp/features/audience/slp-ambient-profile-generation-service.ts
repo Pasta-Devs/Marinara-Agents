@@ -23,7 +23,7 @@ import { type SlurpPromptBlockOverrides } from "../../modules/settings/slp-setti
 import { composeSlurpPromptBlocks } from "../../base/prompting/slp-prompt-blocks.js";
 import type { DB } from "../../../db/connection.js";
 import { parseSlpGeneratedProfiles } from "../../modules/creators/slp-generated-profiles.js";
-import { normalizeSlpHandle } from "../../base/identity/slp-handle.js";
+import { nextAvailableAmbientHandle, normalizedPublicHandle } from "@social-kit/handle";
 import { generatedProfileSettings } from "../../modules/creators/slp-public-support.js";
 import { slpResponseFormat, NOODLE_JSON_OUTPUT_HEADING } from "../../base/prompting/slp-response-format.js";
 import { slpWithProviderRetry } from "../../base/model/slp-provider-retry.js";
@@ -31,27 +31,6 @@ import { slpWithProviderRetry } from "../../base/model/slp-provider-retry.js";
 type GenerationConnection = NonNullable<Awaited<ReturnType<ReturnType<typeof createConnectionsStorage>["getWithKey"]>>>;
 
 export type AmbientProfileRerollOutcome = SlpAmbientProfileRerollOutcome;
-
-function normalizedPublicHandle(handle: string): string {
-  return (
-    normalizeSlpHandle(handle)
-      .replace(/[^a-z0-9_]+/gu, "_")
-      .replace(/^_+|_+$/gu, "")
-      .slice(0, 36) || "ambient_user"
-  );
-}
-
-export function nextAvailableAmbientHandle(handle: string, reserved: Set<string>): string {
-  const base = normalizedPublicHandle(handle);
-  let candidate = base;
-  let suffix = 2;
-  while (reserved.has(candidate)) {
-    const suffixText = `_${suffix++}`;
-    candidate = `${base.slice(0, Math.max(1, 36 - suffixText.length))}${suffixText}`;
-  }
-  reserved.add(candidate);
-  return candidate;
-}
 
 export function ambientGeneratedProfileChanged(account: SlpAccount, profile: SlpGeneratedProfile): boolean {
   return (

@@ -3205,7 +3205,7 @@
         },
         "id": "noodle",
         "name": "Noodle",
-        "version": "1.5.22",
+        "version": "1.5.23",
         "description": "A pretend social network where your characters post, share photos, and talk about your chats. Install it, restart Marinara Engine when prompted, then open Home → Noodle.",
         "localizations": {
           "de": {
@@ -3288,8 +3288,8 @@
           },
           {
             "path": "server.mjs",
-            "sha256": "9c20250f3af50ea58e17bf5af5fec2ebfdfce9f18e58e84ecdc28956060ef74c",
-            "bytes": 535462
+            "sha256": "be767e70cb7f72c8d1d7a451d9fb6ae8361b38461ff28b88cb757066c8c54f42",
+            "bytes": 535425
           },
           {
             "path": "client.js",
@@ -3315,9 +3315,9 @@
       "category": "misc",
       "iconUrl": "https://raw.githubusercontent.com/Pasta-Devs/Marinara-Agents/main/artwork/agent-covers/noodle.png",
       "artifact": {
-        "url": "https://raw.githubusercontent.com/Pasta-Devs/Marinara-Agents/main/artifacts/noodle-1.5.22.zip",
-        "sha256": "440afff9787786739e0d31c33fd0565771851e20da883bfee94821275d86516b",
-        "bytes": 1296053
+        "url": "https://raw.githubusercontent.com/Pasta-Devs/Marinara-Agents/main/artifacts/noodle-1.5.23.zip",
+        "sha256": "2fc920046bc9fe21ba6c838b8e744090996351b516cfd6bb3b0f7dcc5c638eff",
+        "bytes": 1296016
       },
       "documentationUrl": "https://github.com/Pasta-Devs/Marinara-Agents/blob/main/packages/noodle/README.md"
     },
@@ -4574,7 +4574,7 @@
         },
         "id": "slurp2",
         "name": "Slurp",
-        "version": "0.4.37",
+        "version": "0.4.38",
         "description": "A private social app for your characters. Turn characters and personas into Creators, post public or locked photos, and watch a simulated audience follow, subscribe, unlock, comment, and message them. By default, it is tuned for an adult experience. Install it, restart Marinara Engine when prompted, then open Home → Slurp.",
         "localizations": {
           "de": {
@@ -4643,13 +4643,13 @@
           },
           {
             "path": "server.mjs",
-            "sha256": "32a30dfb8727a1e7354d4c14f08acea6cd8b35a3501d8b97d4c17b8163b257be",
-            "bytes": 2170377
+            "sha256": "f9bd5a79b4f209421926563805cd7200861ee7df80c74332874f34dc08441036",
+            "bytes": 2170320
           },
           {
             "path": "client.js",
-            "sha256": "2756ae3d475bf0bd27b387b6491a673f7a3bf0c7a6b629b93710dfa673203af8",
-            "bytes": 2915328
+            "sha256": "e6effb6f4f916bcaeabcef02af40abad0f01a2d619acc7c90050c3a925c818c0",
+            "bytes": 2915440
           },
           {
             "path": "slurp2-logo.png",
@@ -4703,9 +4703,9 @@
       "category": "misc",
       "iconUrl": "https://raw.githubusercontent.com/Pasta-Devs/Marinara-Agents/main/artwork/agent-covers/slurp2.png",
       "artifact": {
-        "url": "https://raw.githubusercontent.com/Pasta-Devs/Marinara-Agents/main/artifacts/slurp2-0.4.37.zip",
-        "sha256": "9aade5f518b79837a4b68400ed02b8a012a7925baa37ac7f6962001bee86f7d4",
-        "bytes": 6164245
+        "url": "https://raw.githubusercontent.com/Pasta-Devs/Marinara-Agents/main/artifacts/slurp2-0.4.38.zip",
+        "sha256": "33b06cb96a199c5b512d0e33369b9068ec6685bf94a09cdf049730f0002e1b88",
+        "bytes": 6164300
       },
       "documentationUrl": "https://github.com/Pasta-Devs/Marinara-Agents/blob/main/packages/slurp2/README.md"
     },

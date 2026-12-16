@@ -1,3 +1,5 @@
+import { readRecord } from "@social-kit/vision";
+
 type NoodleVisionConnection = {
   provider: string;
   baseUrl: string;
@@ -13,12 +15,6 @@ type NoodleVisionPrompt<T> = {
   promptForLog: string;
   textOnlyPromptForLog: string;
 };
-
-function readRecord(value: unknown): Record<string, unknown> | null {
-  return value !== null && typeof value === "object" && !Array.isArray(value)
-    ? (value as Record<string, unknown>)
-    : null;
-}
 
 export function readNoodleVisionSupport(catalog: unknown, modelId: string): boolean | null {
   const data = readRecord(catalog)?.data;

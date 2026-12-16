@@ -2,7 +2,7 @@ import { basename } from "path";
 import { type APIProvider, type NoodleAccount } from "@marinara-engine/shared";
 import { logger, logDebugOverride } from "../../lib/logger.js";
 import { clampGenerationMaxOutputTokens } from "../generation/output-token-limits.js";
-import { noodleSamplingOptions } from "./noodle-sampling-options.js";
+import { samplingOptions as noodleSamplingOptions } from "@social-kit/sampling-options";
 import { resolveStoredChatOptions, resolveStoredMaxTokens } from "../generation/generation-parameters.js";
 import { parseGameJsonish } from "../game/jsonish.js";
 import type { BaseLLMProvider, ChatMessage } from "../llm/base-provider.js";
@@ -16,15 +16,7 @@ import { normalizeNoodleHandle } from "./noodle-handle.js";
 import { NOODLE_ADULT_PLATFORM_POLICY } from "./noodle-prompt.js";
 import { NOODLE_JSON_OUTPUT_HEADING, noodleResponseFormat } from "./noodle-response-format.js";
 import { characterContextFromRow, escapePromptAttribute, generatedProfileSettings } from "./noodle-public-support.js";
-
-function shuffle<T>(items: T[]): T[] {
-  const next = [...items];
-  for (let i = next.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1));
-    [next[i], next[j]] = [next[j]!, next[i]!];
-  }
-  return next;
-}
+import { shuffle } from "@social-kit/public-support";
 
 export async function pickRandomCharacterBannerUrl(
   characterGallery: ReturnType<typeof createCharacterGalleryStorage>,

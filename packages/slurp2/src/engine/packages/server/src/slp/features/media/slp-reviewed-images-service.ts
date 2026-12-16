@@ -19,18 +19,12 @@ import { createPromptOverridesStorage } from "../../../services/storage/prompt-o
 import { type ConnectionAdmissionMode } from "../../../services/generation/connection-admission.js";
 import { generateCreatorPostImage } from "./slp-images-service.js";
 import type { ReviewedSlpImagePrompt } from "./slp-public-images-service.js";
+import { REVIEWED_IMAGE_CLAIM_RENEW_MS, imageClaimLeaseUntil } from "@social-kit/image-generation";
 
 /**
  * Reviewed and retried Creator post images: claim a post that is waiting for its picture, draw it
  * through generateCreatorPostImage, and finalize or release the claim.
  */
-const REVIEWED_IMAGE_CLAIM_LEASE_MS = 2 * 60 * 1000;
-const REVIEWED_IMAGE_CLAIM_RENEW_MS = 30 * 1000;
-
-function imageClaimLeaseUntil() {
-  return new Date(Date.now() + REVIEWED_IMAGE_CLAIM_LEASE_MS).toISOString();
-}
-
 export function createCreatorSlpImagesService(db: DB) {
   const noodle = createSlurpStorage(db);
   const characters = createCharactersStorage(db);

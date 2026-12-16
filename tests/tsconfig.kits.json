@@ -2,7 +2,8 @@
   "compilerOptions": {
     "paths": {
       "@forge-kit/*": ["../sources/forge-kit/*"],
-      "@helper-kit/*": ["../sources/helper-kit/*"]
+      "@helper-kit/*": ["../sources/helper-kit/*"],
+      "@social-kit/*": ["../sources/social-kit/*"]
     }
   }
 }

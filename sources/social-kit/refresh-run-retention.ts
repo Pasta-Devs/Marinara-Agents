@@ -1,4 +1,6 @@
-export const SLP_FINISHED_REFRESH_RUN_RETENTION_LIMIT = 100;
+// How many finished feed refresh runs Noodle and Slurp keep, and the pruning that holds their stores to it.
+
+export const FINISHED_REFRESH_RUN_RETENTION_LIMIT = 100;
 
 type RefreshRunRetentionRecord = {
   id: string;
@@ -13,9 +15,9 @@ type RefreshRunRetentionStore<TRow extends RefreshRunRetentionRecord> = {
   flush: () => Promise<void>;
 };
 
-export function selectSlpRefreshRunIdsToPrune(
+export function selectRefreshRunIdsToPrune(
   rows: readonly RefreshRunRetentionRecord[],
-  limit = SLP_FINISHED_REFRESH_RUN_RETENTION_LIMIT,
+  limit = FINISHED_REFRESH_RUN_RETENTION_LIMIT,
 ): string[] {
   return rows
     .filter((row) => row.status === "completed" || row.status === "failed")
@@ -24,11 +26,11 @@ export function selectSlpRefreshRunIdsToPrune(
     .map((row) => row.id);
 }
 
-export async function pruneSlpRefreshRuns<TRow extends RefreshRunRetentionRecord>(
+export async function pruneRefreshRuns<TRow extends RefreshRunRetentionRecord>(
   store: RefreshRunRetentionStore<TRow>,
 ): Promise<void> {
   const rows = await store.list();
-  const staleIds = new Set(selectSlpRefreshRunIdsToPrune(rows));
+  const staleIds = new Set(selectRefreshRunIdsToPrune(rows));
   if (staleIds.size === 0) return;
 
   const retained = rows
