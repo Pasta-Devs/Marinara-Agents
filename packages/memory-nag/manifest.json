@@ -10,7 +10,7 @@
   },
   "id": "memory-nag",
   "name": "Memory Nag",
-  "version": "1.2.3",
+  "version": "1.2.4",
   "description": "Remembers loose ends from your roleplay, like promises and open questions, and reminds the AI when they matter. Add the Agent in Chat Settings → Agents → Tracker Agents for Roleplay mode. Once active, configure it in its standalone Memory Nag section.",
   "engine": {
     "min": "2.4.4",
@@ -44,8 +44,8 @@
     },
     {
       "path": "client.js",
-      "sha256": "a0d9c006d21a84459019cc61cc2a5d1c3db3ca35be50846fcaf5ab0580477d90",
-      "bytes": 148227
+      "sha256": "68fbffe1752e2deb96ffae0050f3b3ae660f2b818c16dd20a29d1880ebb14442",
+      "bytes": 145108
     }
   ],
   "permissions": [

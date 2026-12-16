@@ -1,19 +1,9 @@
-import {
-  BookOpen,
-  Check,
-  ChevronLeft,
-  Maximize2,
-  MessageSquareQuote,
-  Pencil,
-  Plus,
-  RotateCcw,
-  Trash2,
-  X,
-} from "lucide-react";
-import { useEffect, useMemo, useRef, useState } from "react";
-import { createPortal } from "react-dom";
+import { BookOpen, Check, Maximize2, Pencil, Plus, RotateCcw, Trash2, X } from "lucide-react";
+import { useMemo, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import type { MemoryNagVault } from "../../../../shared/src/features/agents/memory-nag/schema.js";
+import { Modal } from "../../components/ui/Modal";
+import { Select } from "../../components/ui/Select";
 import { memoryNagRequest } from "./api";
 import { useMemoryNagTranslation } from "./localization";
 import type { CapabilityProps, MemoryNagMemory, MemoryNagParticipant } from "./types";
@@ -24,80 +14,17 @@ type MemoryDraft = {
   characterIds: string[];
 };
 
-const FOCUSABLE =
-  'button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
-
-export function useModalDialog(active: boolean, onClose: () => void, restoreSelector?: string, restoreFocus = true) {
-  const dialogRef = useRef<HTMLElement | null>(null);
-  const onCloseRef = useRef(onClose);
-  onCloseRef.current = onClose;
-
-  useEffect(() => {
-    if (!active) return;
-    const previousFocus = document.activeElement instanceof HTMLElement ? document.activeElement : null;
-    const dialog = dialogRef.current;
-    if (!dialog) return;
-    const focusFrame = requestAnimationFrame(() => (dialog.querySelector<HTMLElement>(FOCUSABLE) ?? dialog).focus());
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape") {
-        event.preventDefault();
-        onCloseRef.current();
-        return;
-      }
-      if (event.key !== "Tab") return;
-      const focusable = [...dialog.querySelectorAll<HTMLElement>(FOCUSABLE)];
-      if (!dialog.contains(document.activeElement)) {
-        event.preventDefault();
-        (focusable[0] ?? dialog).focus();
-        return;
-      }
-      if (focusable.length === 0) {
-        event.preventDefault();
-        dialog.focus();
-        return;
-      }
-      const first = focusable[0]!;
-      const last = focusable.at(-1)!;
-      if (event.shiftKey && document.activeElement === first) {
-        event.preventDefault();
-        last.focus();
-      } else if (!event.shiftKey && document.activeElement === last) {
-        event.preventDefault();
-        first.focus();
-      }
-    };
-    document.addEventListener("keydown", onKeyDown);
-    return () => {
-      cancelAnimationFrame(focusFrame);
-      document.removeEventListener("keydown", onKeyDown);
-      if (!restoreFocus) return;
-      requestAnimationFrame(() => {
-        const requestedTarget = restoreSelector ? document.querySelector<HTMLElement>(restoreSelector) : previousFocus;
-        const restoreTarget =
-          requestedTarget?.isConnected === true
-            ? requestedTarget
-            : document.querySelector<HTMLElement>('.mn-modal[role="dialog"]');
-        restoreTarget?.focus();
-      });
-    };
-  }, [active, restoreFocus, restoreSelector]);
-
-  return dialogRef;
-}
-
 function MemoryEditor({
   chatId,
   participants,
   memory,
   onClose,
-  onExpandedChange,
   onSaved,
 }: {
   chatId: string;
   participants: MemoryNagParticipant[];
   memory: MemoryNagMemory | null;
   onClose: () => void;
-  onExpandedChange: (expanded: boolean) => void;
   onSaved: () => Promise<void>;
 }) {
   const { t } = useMemoryNagTranslation();
@@ -111,9 +38,7 @@ function MemoryEditor({
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState("");
   const textareaRef = useRef<HTMLTextAreaElement | null>(null);
-  const expandedDialogRef = useModalDialog(expanded, () => setExpanded(false), "#mn-memory-nag-expand-button");
-
-  useEffect(() => onExpandedChange(expanded), [expanded, onExpandedChange]);
+  const expandButtonRef = useRef<HTMLButtonElement | null>(null);
 
   const insertMacro = (macro: string) => {
     const textarea = textareaRef.current;
@@ -156,14 +81,16 @@ function MemoryEditor({
     <div className="mn-stack">
       <div className="mn-row mn-between">
         <strong>{t(memory ? "memoryNag.vault.editorEdit" : "memoryNag.vault.editorNew")}</strong>
-        <button
-          type="button"
-          className="mari-chrome-control mari-chrome-control--small mn-modal-close"
-          onClick={onClose}
-          aria-label={t("memoryNag.vault.cancel")}
-        >
-          <X className="mn-icon" aria-hidden="true" />
-        </button>
+        {!expanded ? (
+          <button
+            type="button"
+            className="mari-chrome-control mari-chrome-control--small mn-modal-close"
+            onClick={onClose}
+            aria-label={t("memoryNag.vault.cancel")}
+          >
+            <X className="mn-icon" aria-hidden="true" />
+          </button>
+        ) : null}
       </div>
       <div className="mn-label">
         <span>{t("memoryNag.vault.memory")}</span>
@@ -179,7 +106,7 @@ function MemoryEditor({
           <div className="mn-prompt-tools">
             {!expanded ? (
               <button
-                id="mn-memory-nag-expand-button"
+                ref={expandButtonRef}
                 type="button"
                 className="mn-prompt-tool"
                 onClick={() => {
@@ -273,37 +200,19 @@ function MemoryEditor({
   );
 
   if (!expanded) return <section className="mn-panel">{editor}</section>;
-  return createPortal(
-    <div
-      className="mn-overlay mari-modal"
-      role="presentation"
-      data-chat-floating-panel
-      onClick={() => setExpanded(false)}
+  return (
+    <Modal
+      open
+      onClose={() => setExpanded(false)}
+      title={t("memoryNag.vault.expandedTitle")}
+      width="max-w-3xl"
+      restoreFocusRef={expandButtonRef}
+      panelClassName="mn-shell"
+      chatFloatingPanel
+      mobileFullscreen
     >
-      <section
-        ref={expandedDialogRef}
-        className="mn-modal mn-shell mari-modal-panel marinara-chat-popover"
-        role="dialog"
-        aria-modal="true"
-        aria-label={t("memoryNag.vault.expandedTitle")}
-        tabIndex={-1}
-        onClick={(event) => event.stopPropagation()}
-      >
-        <div className="mn-modal-head marinara-chat-popover__header">
-          <strong>{t("memoryNag.vault.expandedTitle")}</strong>
-          <button
-            type="button"
-            className="mari-chrome-control mari-chrome-control--small"
-            onClick={() => setExpanded(false)}
-          >
-            <ChevronLeft className="mn-icon" aria-hidden="true" />
-            {t("memoryNag.vault.collapse")}
-          </button>
-        </div>
-        <div className="mn-modal-body marinara-chat-popover__scroll">{editor}</div>
-      </section>
-    </div>,
-    document.body,
+      {editor}
+    </Modal>
   );
 }
 
@@ -314,18 +223,7 @@ export function MemoryNagVaultModal({ props, onClose }: { props: CapabilityProps
   const [characterId, setCharacterId] = useState("");
   const [search, setSearch] = useState("");
   const [editing, setEditing] = useState<MemoryNagMemory | "new" | null>(null);
-  const [editorExpanded, setEditorExpanded] = useState(false);
   const [message, setMessage] = useState("");
-  const vaultDialogRef = useModalDialog(!editorExpanded, onClose, undefined, false);
-
-  useEffect(() => {
-    const restoreTarget = document.activeElement instanceof HTMLElement ? document.activeElement : null;
-    return () => {
-      requestAnimationFrame(() => {
-        if (restoreTarget?.isConnected) restoreTarget.focus();
-      });
-    };
-  }, []);
   const vault = useQuery({
     enabled: Boolean(chatId),
     queryKey: ["memory-nag", "vault", chatId],
@@ -387,150 +285,124 @@ export function MemoryNagVaultModal({ props, onClose }: { props: CapabilityProps
     }
   };
 
-  return createPortal(
-    <div className="mn-overlay mari-modal" role="presentation" data-chat-floating-panel>
-      <section
-        ref={vaultDialogRef}
-        className="mn-modal mn-shell mari-modal-panel marinara-chat-popover"
-        role={editorExpanded ? undefined : "dialog"}
-        aria-modal={editorExpanded ? undefined : true}
-        aria-hidden={editorExpanded || undefined}
-        aria-label={editorExpanded ? undefined : t("memoryNag.vault.title")}
-        tabIndex={editorExpanded ? undefined : -1}
-      >
-        <div className="mn-modal-head marinara-chat-popover__header">
-          <div className="mn-row mn-modal-title marinara-chat-popover__title">
-            <MessageSquareQuote className="mn-icon" aria-hidden="true" />
-            <strong>{t("memoryNag.vault.title")}</strong>
-          </div>
-          <button
-            type="button"
-            className="mari-chrome-control mari-chrome-control--small mn-modal-close"
-            onClick={onClose}
-            aria-label={t("memoryNag.vault.close")}
-          >
-            <X className="mn-icon" aria-hidden="true" />
-          </button>
-        </div>
-        <div className="mn-modal-body mn-stack marinara-chat-popover__scroll">
-          <div className="mn-row mn-between">
-            <div className="mn-tabs" role="tablist">
-              {(["active", "resolved"] as const).map((tab) => (
-                <button
-                  type="button"
-                  role="tab"
-                  aria-selected={status === tab}
-                  className="mari-chrome-control mari-chrome-control--small mn-tab"
-                  key={tab}
-                  onClick={() => setStatus(tab)}
-                >
-                  {t(`memoryNag.vault.${tab}`)}
-                </button>
-              ))}
-            </div>
+  return (
+    <Modal
+      open
+      onClose={onClose}
+      title={t("memoryNag.vault.title")}
+      width="max-w-3xl"
+      panelClassName="mn-shell"
+      contentClassName="mn-stack"
+      chatFloatingPanel
+      mobileFullscreen
+    >
+      <div className="mn-row mn-between">
+        <div className="mn-tabs" role="tablist">
+          {(["active", "resolved"] as const).map((tab) => (
             <button
               type="button"
-              className="mari-chrome-control mari-chrome-control--primary mari-chrome-control--small"
-              onClick={() => setEditing("new")}
+              role="tab"
+              aria-selected={status === tab}
+              className="mari-chrome-control mari-chrome-control--small mn-tab"
+              key={tab}
+              onClick={() => setStatus(tab)}
             >
-              <Plus className="mn-icon" aria-hidden="true" />
-              {t("memoryNag.vault.add")}
+              {t(`memoryNag.vault.${tab}`)}
             </button>
-          </div>
-          <div className="mn-grid">
-            <select
-              className="mari-chrome-field mn-field"
-              value={characterId}
-              onChange={(event) => setCharacterId(event.target.value)}
-            >
-              <option value="">{t("memoryNag.vault.allCharacters")}</option>
-              {participants.map((participant) => (
-                <option key={participant.id} value={participant.id}>
-                  {participant.name}
-                  {participant.current ? "" : ` (${t("memoryNag.vault.pastParticipant")})`}
-                </option>
-              ))}
-            </select>
-            <input
-              type="search"
-              className="mari-chrome-field mn-field"
-              value={search}
-              placeholder={t("memoryNag.vault.search")}
-              onChange={(event) => setSearch(event.target.value)}
-            />
-          </div>
-          {editing ? (
-            <MemoryEditor
-              key={editing === "new" ? "new" : editing.id}
-              chatId={chatId}
-              participants={participants}
-              memory={editing === "new" ? null : editing}
-              onClose={() => {
-                setEditing(null);
-                setEditorExpanded(false);
-              }}
-              onExpandedChange={setEditorExpanded}
-              onSaved={async () => {
-                await vault.refetch();
-              }}
-            />
-          ) : null}
-          {message ? (
-            <div className="mn-status" role="alert">
-              {message}
-            </div>
-          ) : null}
-          {vault.isLoading ? <div className="mn-status">{t("memoryNag.vault.loading")}</div> : null}
-          {!vault.isLoading && memories.length === 0 ? (
-            <div className="mn-status">{t("memoryNag.vault.empty")}</div>
-          ) : null}
-          {memories.map((memory) => (
-            <article className="mn-memory" key={memory.id}>
-              <div className="mn-memory-text">{memory.text}</div>
-              <div className="mn-tags">
-                {memory.characterIds.map((id) => (
-                  <span className="mn-tag" key={id}>
-                    {participantsById.get(id)?.name ?? id}
-                  </span>
-                ))}
-              </div>
-              <div className="mn-actions">
-                <button
-                  type="button"
-                  className="mari-chrome-control mari-chrome-control--small"
-                  onClick={() => setEditing(memory)}
-                >
-                  <Pencil className="mn-icon" aria-hidden="true" />
-                  {t("memoryNag.vault.edit")}
-                </button>
-                <button
-                  type="button"
-                  className="mari-chrome-control mari-chrome-control--small"
-                  onClick={() =>
-                    void updateMemory(memory, { status: memory.status === "active" ? "resolved" : "active" })
-                  }
-                >
-                  {memory.status === "active" ? (
-                    <Check className="mn-icon" aria-hidden="true" />
-                  ) : (
-                    <RotateCcw className="mn-icon" aria-hidden="true" />
-                  )}
-                  {t(memory.status === "active" ? "memoryNag.vault.resolve" : "memoryNag.vault.restore")}
-                </button>
-                <button
-                  type="button"
-                  className="mari-chrome-control mari-chrome-control--danger mari-chrome-control--small"
-                  onClick={() => void removeMemory(memory)}
-                >
-                  <Trash2 className="mn-icon" aria-hidden="true" />
-                  {t("memoryNag.vault.delete")}
-                </button>
-              </div>
-            </article>
           ))}
         </div>
-      </section>
-    </div>,
-    document.body,
+        <button
+          type="button"
+          className="mari-chrome-control mari-chrome-control--primary mari-chrome-control--small"
+          onClick={() => setEditing("new")}
+        >
+          <Plus className="mn-icon" aria-hidden="true" />
+          {t("memoryNag.vault.add")}
+        </button>
+      </div>
+      <div className="mn-grid">
+        <Select
+          label={t("memoryNag.vault.characters")}
+          className="mari-chrome-field mn-field"
+          value={characterId}
+          onChange={setCharacterId}
+          options={[
+            { value: "", label: t("memoryNag.vault.allCharacters") },
+            ...participants.map((participant) => ({
+              value: participant.id,
+              label: `${participant.name}${participant.current ? "" : ` (${t("memoryNag.vault.pastParticipant")})`}`,
+            })),
+          ]}
+        />
+        <input
+          type="search"
+          className="mari-chrome-field mn-field"
+          value={search}
+          placeholder={t("memoryNag.vault.search")}
+          onChange={(event) => setSearch(event.target.value)}
+        />
+      </div>
+      {editing ? (
+        <MemoryEditor
+          key={editing === "new" ? "new" : editing.id}
+          chatId={chatId}
+          participants={participants}
+          memory={editing === "new" ? null : editing}
+          onClose={() => setEditing(null)}
+          onSaved={async () => {
+            await vault.refetch();
+          }}
+        />
+      ) : null}
+      {message ? (
+        <div className="mn-status" role="alert">
+          {message}
+        </div>
+      ) : null}
+      {vault.isLoading ? <div className="mn-status">{t("memoryNag.vault.loading")}</div> : null}
+      {!vault.isLoading && memories.length === 0 ? <div className="mn-status">{t("memoryNag.vault.empty")}</div> : null}
+      {memories.map((memory) => (
+        <article className="mn-memory" key={memory.id}>
+          <div className="mn-memory-text">{memory.text}</div>
+          <div className="mn-tags">
+            {memory.characterIds.map((id) => (
+              <span className="mn-tag" key={id}>
+                {participantsById.get(id)?.name ?? id}
+              </span>
+            ))}
+          </div>
+          <div className="mn-actions">
+            <button
+              type="button"
+              className="mari-chrome-control mari-chrome-control--small"
+              onClick={() => setEditing(memory)}
+            >
+              <Pencil className="mn-icon" aria-hidden="true" />
+              {t("memoryNag.vault.edit")}
+            </button>
+            <button
+              type="button"
+              className="mari-chrome-control mari-chrome-control--small"
+              onClick={() => void updateMemory(memory, { status: memory.status === "active" ? "resolved" : "active" })}
+            >
+              {memory.status === "active" ? (
+                <Check className="mn-icon" aria-hidden="true" />
+              ) : (
+                <RotateCcw className="mn-icon" aria-hidden="true" />
+              )}
+              {t(memory.status === "active" ? "memoryNag.vault.resolve" : "memoryNag.vault.restore")}
+            </button>
+            <button
+              type="button"
+              className="mari-chrome-control mari-chrome-control--danger mari-chrome-control--small"
+              onClick={() => void removeMemory(memory)}
+            >
+              <Trash2 className="mn-icon" aria-hidden="true" />
+              {t("memoryNag.vault.delete")}
+            </button>
+          </div>
+        </article>
+      ))}
+    </Modal>
   );
 }

@@ -618,6 +618,12 @@
     "memory-nag": {
       "versions": [
         {
+          "version": "1.2.4",
+          "date": "2026-12-16",
+          "notes": "The Vault, the expanded memory and prompt editors, the macro reference and the Creating Memories window now open as Marinara Engine's own dialogs. Escape, the back button and a press outside close only the window on top, so pressing Escape in a delete confirmation no longer closes the Vault behind it too. The Messages to process and Vault character dropdowns use the Engine's dropdown on Engines that have one.",
+          "highlight": false
+        },
+        {
           "version": "1.2.3",
           "date": "2026-12-15",
           "notes": "Memory Nag now sends its requests through Marinara Engine's own request code, so they carry the headers the Engine expects. On an Engine that keeps admin access in a browser cookie, the vault, recalls and message-range scans now load in a remote browser instead of failing with an access error.",
