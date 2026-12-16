@@ -6,14 +6,17 @@
 // never a bundled copy.
 //
 // Each adapter is bundled by esbuild exactly as the feature build resolves it, with small stand-ins for react, zustand
-// and sonner, then evaluated against a host namespace (or none).
+// and sonner, then evaluated against a host namespace (or none). Plain-DOM packages, whose builders join their files
+// with no bundler, render the Engine's controls through sources/helper-kit/host-controls.js instead; it is evaluated as
+// the first part of such a bundle.
 // Run: node tests/host-client-adapters.regression.mjs
 import assert from "node:assert/strict";
 import { createRequire } from "node:module";
-import { mkdtemp, rm } from "node:fs/promises";
+import { mkdtemp, readFile, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
+import vm from "node:vm";
 
 const repoRoot = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const overlay = join(repoRoot, "sources/host-client-overlay/packages/client/src");
@@ -647,6 +650,72 @@ for (const [label, options] of [
   missing.module.clearPendingSpatialTransition("chat-2");
   assert.deepEqual(missing.module.getPendingSpatialTransition("chat-2"), draft);
   assert.deepEqual(writes(missing.touched), [], "and nothing is written");
+}
+
+// ── Plain-DOM packages: a host component as a React island of its own, or null so the package keeps its control ───
+{
+  const source = await readFile(join(repoRoot, "sources/helper-kit/host-controls.js"), "utf8");
+  const calls = [];
+  const react = { createElement: (type, props) => ({ type, props }) };
+  const reactDom = {
+    createRoot(element) {
+      calls.push(["createRoot", element]);
+      return {
+        render: (node) => calls.push(["render", element, node]),
+        unmount: () => calls.push(["unmount", element]),
+      };
+    },
+  };
+  const Select = function Select() {};
+  const modules = { react, "react-dom/client": reactDom };
+  const asked = [];
+  const window = { confirm: (message) => (asked.push(message), true) };
+  /** The helper as a package bundle runs it, after the Engine set (or did not set) the namespace. */
+  const helper = (host) =>
+    vm.runInNewContext(`${source}\n({ mountHostControl, hostConfirm })`, { __MARINARA_HOST__: host, window });
+
+  const { mountHostControl } = helper(hostWith({ modules, components: { Select } }));
+  const field = { id: "field" };
+  const props = { label: "Feed appearance", value: "off", options: [], onChange() {} };
+  const unmount = mountHostControl(field, "Select", props);
+  assert.equal(typeof unmount, "function");
+  assert.deepEqual(calls, [
+    ["createRoot", field],
+    ["render", field, { type: Select, props }],
+  ]);
+  assert.equal(calls[1][2].props, props, "the component gets the caller's props as they are");
+  const next = { ...props, value: "item" };
+  mountHostControl(field, "Select", next);
+  assert.deepEqual(calls.slice(2), [["render", field, { type: Select, props: next }]], "a second call renders again");
+  unmount();
+  unmount();
+  assert.deepEqual(calls.slice(3), [["unmount", field]], "unmounts its root once");
+  mountHostControl(field, "Select", props);
+  assert.deepEqual(calls[4], ["createRoot", field], "after an unmount the element gets a new root");
+
+  calls.length = 0;
+  for (const [why, host] of [
+    ["no namespace (an Engine before 2.5.1)", undefined],
+    ["another namespace version", { version: 2, modules, components: { Select } }],
+    ["no Select (an Engine before 2.5.3)", hostWith({ modules, components: {} })],
+    ["no React", hostWith({ modules: { "react-dom/client": reactDom }, components: { Select } })],
+    ["no React DOM", hostWith({ modules: { react }, components: { Select } })],
+  ]) {
+    assert.equal(helper(host).mountHostControl(field, "Select", props), null, why);
+  }
+  assert.equal(helper(hostWith({ modules, components: { Select } })).mountHostControl(field, "Checkbox", {}), null);
+  assert.deepEqual(calls, [], "without the component nothing renders");
+
+  const dialogs = [];
+  const answers = [false, true];
+  const showConfirmDialog = async (options) => (dialogs.push(options), answers.shift());
+  const confirming = helper(hostWith({ services: { dialogs: { showConfirmDialog } } }));
+  const options = { message: "Delete it?", tone: "destructive" };
+  assert.equal(await confirming.hostConfirm(options), false);
+  assert.equal(await confirming.hostConfirm(options), true);
+  assert.deepEqual(dialogs, [options, options], "the Engine's confirm dialog gets the options");
+  assert.equal(await helper(undefined).hostConfirm(options), true);
+  assert.deepEqual(asked, ["Delete it?"], "an Engine before 2.5.1 asks with the browser's confirm");
 }
 
 delete globalThis.localStorage;

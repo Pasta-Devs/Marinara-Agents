@@ -40,7 +40,7 @@ const PACKAGE_ID = "quartermaster";
 // release (0.1.0-dev.2 < 0.1.0), so once a plain 0.1.0 is installed, no
 // prerelease build can ever look newer to Download Agents. Never reset the
 // version back down afterward, even across a long dev-iteration stretch.
-const VERSION = "0.1.36";
+const VERSION = "0.1.37";
 // Declared against the exact staging Engine this scaffold was built and tested
 // against. Do not lower this to reach stable users — see CONTRIBUTING.md.
 const ENGINE_MIN = "2.4.6";
@@ -82,7 +82,9 @@ if (parts.length === 0) throw new Error("Quartermaster has no client source modu
 const banner =
   `// Quartermaster ${VERSION} — Marinara Engine roleplay-tracker capability (single-file client bundle)\n` +
   `// Built from packages/quartermaster/src (${parts.length} modules) by scripts/build-quartermaster-package.mjs. Do not edit; edit src/ and rebuild.\n`;
-const body = [];
+// sources/helper-kit/host-controls.js goes first: the modules after it render the Engine's controls with it.
+const hostControlsSource = await readTextNormalized(join(repoRoot, "sources/helper-kit/host-controls.js"));
+const body = [`// ===== sources/helper-kit/host-controls.js =====\n${hostControlsSource}`];
 for (const part of parts) {
   body.push(`// ===== ${part} =====\n${await readTextNormalized(join(srcDir, part))}`);
 }

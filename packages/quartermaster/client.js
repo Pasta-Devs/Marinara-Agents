@@ -1,7 +1,57 @@
-// Quartermaster 0.1.36 — Marinara Engine roleplay-tracker capability (single-file client bundle)
+// Quartermaster 0.1.37 — Marinara Engine roleplay-tracker capability (single-file client bundle)
 // Built from packages/quartermaster/src (11 modules) by scripts/build-quartermaster-package.mjs. Do not edit; edit src/ and rebuild.
 (() => {
 "use strict";
+// ===== sources/helper-kit/host-controls.js =====
+// The Engine's controls for plain-DOM package clients. A builder that joins a package's source files into one client.js
+// with no bundler puts this file first, so the package renders the Engine's own components with the Engine's own React
+// from `globalThis.__MARINARA_HOST__`, which the Engine sets before it loads any package client (Engine 2.5.1 and
+// later; the Select, Checkbox, Switch, Spinner and Popover components since 2.5.3). Each function says when the Engine
+// lacks a member, so the package keeps its own control there and needs no newer Engine.
+/* exported mountHostControl, hostConfirm */
+
+const hostControlRoots = new WeakMap();
+
+function marinaraHostNamespace() {
+  const host = globalThis.__MARINARA_HOST__;
+  return host?.version === 1 ? host : null;
+}
+
+/**
+ * Renders the Engine's component `name` (`__MARINARA_HOST__.components[name]`, such as "Select") with `props` into
+ * `element`, as a React root of its own. Calling it again for the same element renders the new props there. Returns a
+ * function that unmounts it, or null when the Engine has no such component (or no React), so the caller keeps its own.
+ */
+function mountHostControl(element, name, props) {
+  const host = marinaraHostNamespace();
+  const react = host?.modules?.react;
+  const reactDom = host?.modules?.["react-dom/client"];
+  const component = host?.components?.[name];
+  if (!react?.createElement || !reactDom?.createRoot || !component) return null;
+  let root = hostControlRoots.get(element);
+  if (!root) {
+    root = reactDom.createRoot(element);
+    hostControlRoots.set(element, root);
+  }
+  root.render(react.createElement(component, props));
+  return () => {
+    if (hostControlRoots.get(element) !== root) return;
+    hostControlRoots.delete(element);
+    root.unmount();
+  };
+}
+
+/**
+ * Asks `options.message` in the Engine's confirm dialog (`services.dialogs.showConfirmDialog`, with its `title`,
+ * `confirmLabel`, `cancelLabel` and `tone` options), or in the browser's on an Engine without it. Resolves true when
+ * the user confirms.
+ */
+async function hostConfirm(options) {
+  const showConfirmDialog = marinaraHostNamespace()?.services?.dialogs?.showConfirmDialog;
+  if (typeof showConfirmDialog !== "function") return window.confirm(options.message);
+  return (await showConfirmDialog(options)) === true;
+}
+
 // ===== 00-api.js =====
 // Quartermaster — client-side fetch helpers for the package's own privileged
 // routes (server.mjs). QM is the shared namespace concatenated files use to
@@ -917,9 +967,19 @@ function qmIsLiveEditableElement(el) {
   return tag === "INPUT" || tag === "SELECT" || tag === "TEXTAREA";
 }
 
+// The Engine's pickers and dialogs (a host Select's window or phone sheet, a
+// confirm) open on the page body, outside both views. A press, key or focus
+// inside one belongs to it, not to whatever is behind it.
+function qmInEngineLayer(node) {
+  return Boolean(node?.closest?.('[data-chat-floating-panel], [data-component="Modal"]'));
+}
+
 function qmFocusIsInsideLiveView() {
   if (typeof document === "undefined") return false;
   const active = document.activeElement;
+  // A host Select's window opened from the dock holds the focus outside it,
+  // like a native <select>'s open popup.
+  if (QM.dock?.isOpenFlag && qmInEngineLayer(active)) return true;
   if (!qmIsLiveEditableElement(active)) return false;
   const dockRoot = QM.dock && QM.dock.root;
   const panelRoot = QM.panel && QM.panel.container;
@@ -1583,7 +1643,8 @@ QM.smallInput = function smallInput(tag) {
   // the popup at least looks native-dark or native-light instead of always
   // light. Still an approximation (real per-variable popup theming isn't
   // reliably achievable across browsers), but a matching native scheme reads
-  // far less jarring than a fixed white box in a dark app.
+  // far less jarring than a fixed white box in a dark app. A select shows
+  // natively only on an Engine without host controls (QM.hostControl).
   if (tag === "select") {
     const isDark = document.documentElement.dataset.theme !== "light";
     el.style.colorScheme = isDark ? "dark" : "light";
@@ -1660,6 +1721,85 @@ QM.defaultSlotSelect = function defaultSlotSelect(item) {
   select.value = item.defaultSlot || "";
   select.addEventListener("change", () => QM.state.updateItem(item.id, { defaultSlot: select.value || null }));
   return select;
+};
+
+// A host control renders in this element. It unmounts the control when a
+// repaint drops the element from the page (the equipped section and the
+// dialogs are rebuilt or removed wholesale), and renders it again if the
+// element comes back.
+class QmHostControlElement extends HTMLElement {
+  connectedCallback() {
+    this.qmUnmount ??= this.qmRender?.() ?? null;
+  }
+
+  disconnectedCallback() {
+    this.qmUnmount?.();
+    this.qmUnmount = null;
+  }
+}
+const QM_HOST_CONTROL_TAG = "qm-host-control";
+
+// Shows the Engine's Select or Checkbox (mountHostControl) in place of a
+// native <select> or checkbox. The native control stays in the page, hidden,
+// and keeps the value: code goes on reading and setting its value, checked
+// state, options and disabled state and hearing its change event, and the
+// host control follows it. Returns the element to insert, which is the native
+// control itself on an Engine without host controls (before 2.5.3). `label`
+// names a select and titles its picker; `className` is a select's field look
+// (QM_DOCK_STYLE in 10-dock.js).
+QM.hostControl = function hostControl(native, label, className = "qm-host-select") {
+  if (!customElements.get(QM_HOST_CONTROL_TAG)) customElements.define(QM_HOST_CONTROL_TAG, QmHostControlElement);
+  const checkbox = native.type === "checkbox";
+  const key = checkbox ? "checked" : "value";
+  const holder = document.createElement(QM_HOST_CONTROL_TAG);
+  // React owns everything inside its root, so the native control sits beside it.
+  const island = document.createElement("span");
+  island.style.display = "contents";
+  const pick = (next) => {
+    native[key] = next;
+    native.dispatchEvent(new Event("change", { bubbles: true }));
+  };
+  holder.qmRender = () =>
+    mountHostControl(
+      island,
+      checkbox ? "Checkbox" : "Select",
+      checkbox
+        ? { checked: native.checked, disabled: native.disabled, onChange: (event) => pick(event.target.checked) }
+        : {
+            label,
+            className,
+            value: native.value,
+            disabled: native.disabled,
+            options: Array.from(native.options, (option) => ({ value: option.value, label: option.textContent })),
+            onChange: pick,
+          },
+    );
+  holder.qmUnmount = holder.qmRender();
+  if (!holder.qmUnmount) return native;
+
+  // A repaint setting the value, connections loading in, or a field turning
+  // disabled render the host control again.
+  const refresh = () => holder.qmUnmount && holder.qmRender();
+  const property = Object.getOwnPropertyDescriptor(Object.getPrototypeOf(native), key);
+  Object.defineProperty(native, key, {
+    configurable: true,
+    get: () => property.get.call(native),
+    set: (next) => {
+      property.set.call(native, next);
+      refresh();
+    },
+  });
+  native.hidden = true;
+  new MutationObserver(refresh).observe(native, { attributes: true, childList: true, subtree: true });
+  if (checkbox) {
+    holder.style.display = "contents";
+  } else {
+    // The field takes the room the native select had.
+    holder.style.display = "block";
+    for (const name of ["flex", "minWidth", "marginTop"]) holder.style[name] = native.style[name];
+  }
+  holder.append(island, native);
+  return holder;
 };
 
 // ===== 10-dock.js =====
@@ -1748,6 +1888,18 @@ const QM_DOCK_STYLE = `
 .qm-overflow-wrap{ position:relative; display:inline-flex; }
 .qm-overflow-menu{ display:none; }
 .qm-overflow-wrap.qm-overflow-open .qm-overflow-menu{ display:flex; }
+.qm-host-select{
+  width:100%; min-width:0; box-sizing:border-box; padding:2px 4px; font:inherit; font-size:12px; cursor:pointer;
+  background:var(--input, transparent); color:inherit;
+  border:1px solid var(--border, rgba(0,0,0,0.2)); border-radius:var(--radius, 4px);
+}
+.qm-host-select:disabled{ cursor:default; opacity:.6; }
+.qm-host-select:focus-visible{ outline:2px solid var(--ring, var(--border, currentcolor)); outline-offset:1px; }
+.qm-host-select--slot{
+  font-size:9px; border-radius:3px; background:rgba(255,255,255,0.1); color:#f2f2f2;
+  border-color:rgba(255,255,255,0.3);
+}
+.qm-host-select--slot svg{ width:9px; height:9px; }
 @media (max-width:767px){
   #qm-dock-root{
     top:var(--qm-mobile-top,0px) !important; left:0 !important; right:0 !important; bottom:0 !important;
@@ -2774,13 +2926,15 @@ QM.dock = {
       // inside, but this also covers a resize handle drag that ends outside
       // the dock's own bounds), and the toolbar launch button itself — its
       // own click handler already toggles, so also closing here would
-      // close-then-immediately-reopen instead of just toggling once.
+      // close-then-immediately-reopen instead of just toggling once. A press
+      // in an Engine picker or confirm opened from the dock doesn't close it
+      // either (qmInEngineLayer).
       document.addEventListener(
         "pointerdown",
         (event) => {
           if (!this.isOpenFlag || this._interaction || !this.root) return;
           const target = event.target instanceof Element ? event.target : null;
-          if (!target || this.root.contains(target) || target.closest(".qm-launch")) return;
+          if (!target || this.root.contains(target) || target.closest(".qm-launch") || qmInEngineLayer(target)) return;
           this.close();
         },
         true,
@@ -3027,7 +3181,7 @@ QM.dock = {
         "Hidden items only count while worn.",
     );
 
-    row.append(label, select, tooltip);
+    row.append(label, QM.hostControl(select, "Feed appearance"), tooltip);
 
     wrapper.append(row);
     return wrapper;
@@ -3058,7 +3212,7 @@ QM.dock = {
     connectionSelect.appendChild(defaultOption);
     connectionSelect.addEventListener("change", () => QM.state.updateImageConnectionId(connectionSelect.value));
     this.imageConnectionSelect = connectionSelect;
-    connectionRow.append(connectionLabel, connectionSelect);
+    connectionRow.append(connectionLabel, QM.hostControl(connectionSelect, "Image connection"));
 
     const connectionNote = document.createElement("p");
     Object.assign(connectionNote.style, {
@@ -3358,7 +3512,7 @@ QM.dock = {
   // reveal, unlike the info tooltip) since this holds real actions,
   // including a destructive one -- hovering shouldn't be enough to expose
   // them. Each action's own onClick is responsible for any confirmation it
-  // needs (Delete already confirms via window.confirm).
+  // needs (Delete already confirms through _confirmDelete).
   _buildCardOverflowMenu(actions) {
     const wrapper = document.createElement("span");
     wrapper.className = "qm-overflow-wrap";
@@ -3518,9 +3672,8 @@ QM.dock = {
       fileInput.value = "";
       if (!file) return;
       const hasExistingData = (QM.state.items ?? []).length > 0 || (QM.state.outfits ?? []).length > 0;
-      if (hasExistingData && !window.confirm("Importing replaces this chat's current items and outfits. Continue?")) {
-        return;
-      }
+      const message = "Importing replaces this chat's current items and outfits. Continue?";
+      if (hasExistingData && !(await hostConfirm({ message }))) return;
       let payload;
       try {
         payload = JSON.parse(await file.text());
@@ -3595,9 +3748,8 @@ QM.dock = {
     });
     restoreButton.disabled = !QM.state.previousSnapshot;
     restoreButton.addEventListener("click", async () => {
-      if (!window.confirm("Replace the current items and outfits with the state from before the last agent update?")) {
-        return;
-      }
+      const message = "Replace the current items and outfits with the state from before the last agent update?";
+      if (!(await hostConfirm({ message }))) return;
       restoreButton.disabled = true;
       await QM.state.restoreInventory();
     });
@@ -3876,7 +4028,7 @@ QM.dock = {
       checkbox.addEventListener("change", () => onChange(checkbox.checked));
       const text = document.createElement("span");
       text.textContent = labelText;
-      checkboxLabel.append(checkbox, text);
+      checkboxLabel.append(QM.hostControl(checkbox), text);
       return { label: checkboxLabel, checkbox };
     };
 
@@ -3932,7 +4084,7 @@ QM.dock = {
     checkbox.addEventListener("change", () => onChange(checkbox.checked));
     const text = document.createElement("span");
     text.textContent = labelText;
-    checkboxLabel.append(checkbox, text);
+    checkboxLabel.append(QM.hostControl(checkbox), text);
 
     row.append(checkboxLabel, this._buildInfoTooltip(help));
     return { row, checkbox };
@@ -3968,7 +4120,7 @@ QM.dock = {
     controls.hiddenItemAccess = accessSelect;
     accessRow.append(
       accessLabel,
-      accessSelect,
+      QM.hostControl(accessSelect, "Hidden item access"),
       this._buildInfoTooltip(
         "What the agent may do to a hidden item while Ask before is off (while it's on, every change " +
           "waits for you and this only presets its Show box):\n\n" +
@@ -4765,7 +4917,6 @@ QM.dock = {
       const bagItems = QM.state.bagItems();
       const select = document.createElement("select");
       select.disabled = bagItems.length === 0;
-      select.addEventListener("click", (event) => event.stopPropagation()); // don't toggle selection off under the open dropdown
       Object.assign(select.style, {
         width: "100%",
         marginTop: "2px",
@@ -4794,7 +4945,14 @@ QM.dock = {
           this.selectedSlot = null;
         }
       });
-      box.appendChild(select);
+      const field = QM.hostControl(
+        select,
+        `Equip ${QM_OVERLAY_SLOT_LABELS[slot]}`,
+        "qm-host-select qm-host-select--slot",
+      );
+      // Don't toggle selection off under the open dropdown.
+      field.addEventListener("click", (event) => event.stopPropagation());
+      box.appendChild(field);
     }
 
     return box;
@@ -4968,10 +5126,9 @@ QM.dock = {
         color: QM_COLOR_DANGER_FG,
         border: "none",
       });
-      removeButton.addEventListener("click", () => {
-        if (window.confirm("Remove this outfit's portrait? This can't be undone.")) {
-          QM.state.deleteOutfitPortrait(outfit.id);
-        }
+      removeButton.addEventListener("click", async () => {
+        const message = "Remove this outfit's portrait? This can't be undone.";
+        if (await hostConfirm({ message, tone: "destructive" })) QM.state.deleteOutfitPortrait(outfit.id);
       });
       wrapper.appendChild(removeButton);
     }
@@ -5471,7 +5628,7 @@ QM.dock = {
     storedInput.placeholder = "bag";
     storedInput.style.flex = "1";
 
-    slotLine.append(slotSelect, storedLabel, storedInput);
+    slotLine.append(QM.hostControl(slotSelect, "Default slot"), storedLabel, storedInput);
 
     const descriptionInput = QM.smallInput("input");
     descriptionInput.type = "text";
@@ -6005,8 +6162,8 @@ QM.dock = {
     return row;
   },
 
-  _confirmDelete(name, run) {
-    if (window.confirm(`Delete "${name}"? This can't be undone.`)) run();
+  async _confirmDelete(name, run) {
+    if (await hostConfirm({ message: `Delete "${name}"? This can't be undone.`, tone: "destructive" })) run();
   },
 
   // The card's own Delete shortcut when Settings → Display → Quick delete is
@@ -6037,9 +6194,10 @@ QM.dock = {
   // returned handler under its own property and the matching close function
   // removes that exact listener, so closing one modal never accidentally
   // strips Escape handling from a different one that might still be open.
+  // Escape in an Engine picker or confirm on top closes only that.
   _bindEscapeClose(closeFn) {
     const handler = (event) => {
-      if (event.key === "Escape") closeFn();
+      if (event.key === "Escape" && !qmInEngineLayer(event.target)) closeFn();
     };
     document.addEventListener("keydown", handler);
     return handler;
@@ -6239,7 +6397,7 @@ QM.dock = {
       removeChoice,
       nameInput,
       imageFileLine,
-      slotSelect,
+      QM.hostControl(slotSelect, "Default slot"),
       storedLine,
       lockLine,
       description,
@@ -6730,7 +6888,7 @@ Object.assign(QM.dock, {
     });
     const contextLabel = document.createElement("span");
     contextLabel.textContent = "Include persona details (description, personality, appearance)";
-    contextRow.append(contextCheckbox, contextLabel);
+    contextRow.append(QM.hostControl(contextCheckbox), contextLabel);
 
     const generateButton = QM.button("Generate", { bg: QM_COLOR_SUCCESS, fg: QM_COLOR_SUCCESS_FG });
     generateButton.style.width = "100%";
@@ -7031,7 +7189,7 @@ Object.assign(QM.dock, {
     });
     const showText = document.createElement("span");
     showText.textContent = "Show (unhide) this item";
-    showLabel.append(showBox, showText);
+    showLabel.append(QM.hostControl(showBox), showText);
     row.appendChild(showLabel);
     return row;
   },
@@ -7525,7 +7683,7 @@ function qmBuildPendingEntry(entry) {
   showBox.addEventListener("change", () => qmPendingShowChoices.set(entry.id, showBox.checked));
   const showText = document.createElement("span");
   showText.textContent = "Show (unhide) this item";
-  showLabel.append(showBox, showText);
+  showLabel.append(QM.hostControl(showBox), showText);
 
   const settle = async (decision, extra = {}) => {
     for (const button of buttons) button.disabled = true;

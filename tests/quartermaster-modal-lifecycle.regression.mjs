@@ -1930,7 +1930,13 @@ await test("image details label the file, offer Unlink only for a saved one, and
   // doesn't name, and a choice still loading never opens afterwards.
   const subscribers = [];
   const apple = { id: "item-a", name: "Apple", imageFile: "apple.png", imageSource: "uploaded", location: "bag" };
-  Object.assign(api, { smallInput: () => node(), defaultSlotSelect: () => node(), descriptionTextarea: () => node() });
+  Object.assign(api, {
+    smallInput: () => node(),
+    defaultSlotSelect: () => node(),
+    descriptionTextarea: () => node(),
+    // Without the Engine's namespace QM.hostControl hands back the native control.
+    hostControl: (native) => native,
+  });
   api.state.items = [apple];
   api.state.subscribe = (listener) => {
     subscribers.push(listener);
@@ -2016,6 +2022,7 @@ await test("the pending popup opens for new changes, stays shut once deferred, a
       buttons.push(button);
       return button;
     },
+    hostControl: (native) => native,
     state: {
       chatId: "chat-a",
       hiddenItemAccess: "userHidden",

@@ -155,7 +155,7 @@ Object.assign(QM.dock, {
     });
     const contextLabel = document.createElement("span");
     contextLabel.textContent = "Include persona details (description, personality, appearance)";
-    contextRow.append(contextCheckbox, contextLabel);
+    contextRow.append(QM.hostControl(contextCheckbox), contextLabel);
 
     const generateButton = QM.button("Generate", { bg: QM_COLOR_SUCCESS, fg: QM_COLOR_SUCCESS_FG });
     generateButton.style.width = "100%";
@@ -456,7 +456,7 @@ Object.assign(QM.dock, {
     });
     const showText = document.createElement("span");
     showText.textContent = "Show (unhide) this item";
-    showLabel.append(showBox, showText);
+    showLabel.append(QM.hostControl(showBox), showText);
     row.appendChild(showLabel);
     return row;
   },

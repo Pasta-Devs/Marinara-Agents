@@ -382,9 +382,19 @@ function qmIsLiveEditableElement(el) {
   return tag === "INPUT" || tag === "SELECT" || tag === "TEXTAREA";
 }
 
+// The Engine's pickers and dialogs (a host Select's window or phone sheet, a
+// confirm) open on the page body, outside both views. A press, key or focus
+// inside one belongs to it, not to whatever is behind it.
+function qmInEngineLayer(node) {
+  return Boolean(node?.closest?.('[data-chat-floating-panel], [data-component="Modal"]'));
+}
+
 function qmFocusIsInsideLiveView() {
   if (typeof document === "undefined") return false;
   const active = document.activeElement;
+  // A host Select's window opened from the dock holds the focus outside it,
+  // like a native <select>'s open popup.
+  if (QM.dock?.isOpenFlag && qmInEngineLayer(active)) return true;
   if (!qmIsLiveEditableElement(active)) return false;
   const dockRoot = QM.dock && QM.dock.root;
   const panelRoot = QM.panel && QM.panel.container;
