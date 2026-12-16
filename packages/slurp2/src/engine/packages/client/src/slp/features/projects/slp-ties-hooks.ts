@@ -1,4 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useTranslation } from "react-i18next";
 import { api } from "../../../lib/api-client";
 import { slpKeys } from "../../base/state/slp-query-keys";
 
@@ -139,6 +140,7 @@ export function useSlurpTies(personaId: string | null) {
  * route, so it lands in Recent plays with Undo, whichever screen started it.
  */
 export function useSlurpTiesMutations(personaId: string) {
+  const { t } = useTranslation();
   const qc = useQueryClient();
   const store = (view: SlurpTiesView) => qc.setQueryData(key(personaId), view);
   const post = (path: string, body: Record<string, unknown> = {}) =>
@@ -150,7 +152,7 @@ export function useSlurpTiesMutations(personaId: string) {
       personaId,
     });
     const failed = answer.results.find((result) => !result.ok);
-    if (failed) throw new Error(failed.error ?? "That did not work.");
+    if (failed) throw new Error(failed.error ?? t("ui.slurp.ties.playFailed", { defaultValue: "That did not work." }));
     return answer;
   };
   // A play can touch any read (ties, Stir, profiles, the feed), so they all refresh.

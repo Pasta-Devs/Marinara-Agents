@@ -9,6 +9,7 @@ import type {
   SlpCreatorViewerScope,
 } from "../../../../../shared/src/slp/slp-social.types.js";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useTranslation } from "react-i18next";
 import type { ImagePromptOverride } from "../../../components/ui/ImagePromptReviewModal.js";
 import { api } from "../../../lib/api-client.js";
 import { useSlurpUIStore } from "../../base/state/slp-package-store.js";
@@ -244,14 +245,20 @@ function imageFileExtension(contentType: string): string {
   return "jpg";
 }
 export function useLoadCreatorPostImage() {
+  const { t } = useTranslation();
   return useMutation({
     mutationFn: async ({ imageUrl }: { imageUrl: string }) => {
       const url = new URL(imageUrl, window.location.origin);
       if (url.origin !== window.location.origin || !url.pathname.startsWith("/api/")) {
-        throw new Error("This post image is not stored by Marinara.");
+        throw new Error(
+          t("ui.slurp.post.imageNotStored", { defaultValue: "This post image is not stored by Marinara." }),
+        );
       }
       const response = await api.raw(`${url.pathname.slice(4)}${url.search}`);
-      if (!response.ok) throw new Error("Could not load this post image for editing.");
+      if (!response.ok)
+        throw new Error(
+          t("ui.slurp.post.imageEditLoadError", { defaultValue: "Could not load this post image for editing." }),
+        );
       const blob = await response.blob();
       const extension = imageFileExtension(blob.type);
       return new File([blob], `noodler-post.${extension}`, {

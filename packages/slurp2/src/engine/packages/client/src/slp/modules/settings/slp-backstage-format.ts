@@ -1,5 +1,5 @@
-import i18next from "i18next";
 import { slpErrorText } from "../../base/ui/slp-error-text";
+import { slpLocalization } from "../../base/ui/slp-localization";
 // Pure Backstage formatting, presets and vocabulary. No feature import, so every feature may read
 // it without a contract.
 
@@ -40,8 +40,8 @@ export const DEFAULT_SLURP_IMAGE_GENERATION_PROMPT =
 export function errorMessage(error: unknown, fallback?: string) {
   return slpErrorText(
     error,
-    fallback ?? i18next.t("ui.slurp.settings.saveState.error", { defaultValue: "Could not update settings." }),
-    i18next.t("ui.slurp.wallet.notEnoughCoins", { defaultValue: "Not enough coins." }),
+    fallback ?? slpLocalization.t("ui.slurp.settings.updateFailed", { defaultValue: "Could not update settings." }),
+    slpLocalization.t("ui.slurp.wallet.notEnoughCoins", { defaultValue: "Not enough coins." }),
   );
 }
 

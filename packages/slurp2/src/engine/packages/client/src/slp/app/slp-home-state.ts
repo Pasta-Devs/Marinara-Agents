@@ -521,7 +521,10 @@ export function useSlurpHomeBaseState({ navigation, onNavigate: navigateRaw }: S
     deduplicatePollBody: false,
     imageEditing: {
       loadPostImage: async (post) => {
-        if (!post.imageUrl) throw new Error("This post does not have an image.");
+        if (!post.imageUrl)
+          throw new Error(
+            localizeUi("ui.slurp.post.imageMissing", { defaultValue: "This post does not have an image." }),
+          );
         return loadPostImage.mutateAsync({ imageUrl: post.imageUrl });
       },
     },

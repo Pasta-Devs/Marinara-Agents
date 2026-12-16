@@ -1,10 +1,10 @@
 import { Component, useEffect, useState, type CSSProperties, type ErrorInfo, type ReactNode } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { QueryClientProvider } from "@tanstack/react-query";
-import i18next from "i18next";
 import { I18nextProvider } from "react-i18next";
 import { queryClient } from "marinara:host";
-import english from "./locales/en.json";
+// Slurp's own i18next instance, never the Engine's global one.
+import { slpLocalization as localization } from "./base/ui/slp-localization";
 import { SlpApp } from "./app/SlpApp";
 import { api, ApiError } from "../lib/api-client";
 import { useSlurpUIStore } from "./base/state/slp-package-store";
@@ -31,16 +31,6 @@ const slurpQueryDefaults = {
 };
 for (const root of [slpKeys.all, slpKeys.settings().slice(0, 1)])
   queryClient.setQueryDefaults(root, slurpQueryDefaults);
-// Slurp's own instance, inside <I18nextProvider>. Never `.use(initReactI18next)`: that would make it the Engine's
-// global instance.
-const localization = i18next.createInstance();
-
-void localization.init({
-  fallbackLng: "en",
-  interpolation: { escapeValue: false },
-  lng: "en",
-  resources: { en: { translation: english } },
-});
 
 /**
  * Only English ships inside client.js: the other catalogs were about 650 KB the app parsed on
