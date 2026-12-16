@@ -1,5 +1,9 @@
 # Calls release notes
 
+## 1.2.2 — 2026-12-16
+
+- Call summary connection and Audio input mode in the chat's Calls settings use Marinara's own dropdown, as Call reasoning already did: a list on desktop and a sheet on a phone. On an Engine before capability API 1.831 they stay the browser's dropdown. (#2896)
+
 ## 1.2.1 — 2026-12-15
 
 - Nothing changes in calls. Calls' code was tidied: a helper that reads stored settings has a new name, and one comment lost its divider lines. (#2836)
