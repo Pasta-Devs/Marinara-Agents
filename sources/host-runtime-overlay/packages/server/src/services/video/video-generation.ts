@@ -95,7 +95,3 @@ export function resolveVideoRequestDuration(
 export function saveVideoToDisk(chatId: string, base64: string): Promise<string> {
   return hostIntegrations().videos.save(chatId, base64);
 }
-
-export function removeSavedVideoFromDisk(filePath: string): Promise<void> {
-  return hostIntegrations().videos.remove(filePath);
-}

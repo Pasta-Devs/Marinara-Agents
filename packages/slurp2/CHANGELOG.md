@@ -1,5 +1,10 @@
 # Slurp release notes
 
+## 0.4.46 — 2026-12-16
+
+- Added: two image styles for Pony-family SDXL models, Pony and Pony (AutismMix), in the Image style lists under Backstage → Basic → Pictures and in Creator settings → Images. Pony starts the prompt with score_9, score_8_up, score_7_up, masterpiece, best quality, absurdres, and its negative prompt holds score_5 to score_1 with the usual quality negatives. Pony (AutismMix) starts with the same score tags, and its negative prompt holds only text, watermark, logo and signature, since its author says generic quality negatives make pictures worse. Thanks to Teashrock for the request.
+- Changed: with a tag model, a drawn Creator's art style (such as "anime illustration, cel-shaded, 2D") now follows the image style's tags instead of leading the prompt, so score and quality tags come first. Natural-language prompts are unchanged.
+
 ## 0.4.45 — 2026-12-16
 
 - Changed: the Love, Work, Drama, Life and World tabs above Stir's deck, the section list beside Creator settings and Slurp's search fields are now the ones Marinara Engine hands to packages, so they look and work like the Engine's own. The arrow keys, Home and End move between those tabs and sections. A search field shows a clear button once you type, and in a dialog Escape empties the field before it closes the dialog. Searching a conversation still closes on Escape, and Find a setting still opens with Ctrl K and walks its results with the arrow keys. The tabs on a Creator's profile stay as they were.

@@ -7,10 +7,11 @@
 //      is returned as it is, one being painted is a 409 `busy`, and a failed or stopped one is painted again.
 // The picture is him alone, by his likeness (S/art/cg.ts cgSubjects), from what the command said it shows
 // (S/prompts.ts selfiePrompt), at LOOK_SIZE, rated as a story CG is: an [explicit selfie: …] paints explicit only
-// where explicitCgAllowed. A message with no selfie is a 404.
+// where explicitCgAllowed, and then on the Explicit pictures connection while one is chosen (#2923). A message with no
+// selfie is a 404.
 import type { LiId, Paint, PhoneMessage } from "../../../../../client/src/features/otome-forge/shared/api-types.js";
 import { cgReferences, cgSubjects, outfitCutouts } from "../art/cg.js";
-import { worldStyle } from "../art/image-client.js";
+import { sceneKind, worldStyle } from "../art/image-client.js";
 import { imagesOf, type ArtDeps } from "../art/paint.js";
 import { notFound } from "../http.js";
 import { LOOK_SIZE, selfiePrompt, type ImagePrompt } from "../prompts.js";
@@ -72,6 +73,8 @@ async function selfieJob(
       }),
     gone: () => notFound("selfie"),
     label: `the selfie on ${id}`,
+    // #2923: an explicit one paints on the Explicit pictures connection while one is chosen.
+    kind: sceneKind(run.world, selfie.explicit),
   };
 }
 
@@ -84,7 +87,7 @@ export async function selfiePromptFor(
   edited: Partial<ImagePrompt> = {},
 ): Promise<ImagePrompt> {
   const job = await selfieJob(deps, runId, li, id, edited);
-  return job.prompt(await worldStyle(imagesOf(deps), job.world.images, "scene"));
+  return job.prompt(await worldStyle(imagesOf(deps), job.world.images, job.kind));
 }
 
 /** POST /runs/:run/phone/:li/messages/:id/selfie (see the header). */

@@ -118,6 +118,7 @@ export function normalizeImages(data: unknown): ImageSettings {
       connectionId: z.string().nullable(),
       backgroundConnectionId: z.string().min(1).optional(),
       sceneConnectionId: z.string().min(1).optional(),
+      explicitConnectionId: z.string().min(1).optional(),
       rating: normalizeImageRating,
       ask: z.boolean(),
       expressions: z.boolean(),

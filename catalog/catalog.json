@@ -3334,7 +3334,7 @@
         },
         "id": "otome-forge",
         "name": "Otome Hearth",
-        "version": "0.77.0",
+        "version": "0.78.0",
         "description": "An otome game in its own Home tab, made from your own characters: love interests who remember what you chose, their messages to you, dates and mini-games, and wishes for outfits and memories paid for only with Starlight you earn. Install it, restart Marinara Engine when prompted, then open Home → Otome Hearth.",
         "engine": {
           "min": "2.5.1",
@@ -3392,13 +3392,13 @@
           },
           {
             "path": "server.mjs",
-            "sha256": "63312463b2fc773d1d313ce6a0cf4e33fdde467754f2a41df76b55828d400c83",
-            "bytes": 998708
+            "sha256": "5d54f58bfc49121ca92279104994af8077c4657d92b40a72b2d35a0e8e6cba6d",
+            "bytes": 999395
           },
           {
             "path": "client.js",
-            "sha256": "b8460b3ab4dc07d00604150a7ad48c077bc2b5b365a31e39924dbc6e7df31b21",
-            "bytes": 1811716
+            "sha256": "94a759b0ab81bd154ee5d23c46fb34418e1261dbec7d06f7097a5a18f7b4bfa6",
+            "bytes": 1813225
           },
           {
             "path": "otome-hearth-icon.png",
@@ -3527,9 +3527,9 @@
       "category": "misc",
       "iconUrl": "https://raw.githubusercontent.com/Pasta-Devs/Marinara-Agents/main/artwork/agent-covers/otome-forge.png",
       "artifact": {
-        "url": "https://raw.githubusercontent.com/Pasta-Devs/Marinara-Agents/main/artifacts/otome-forge-0.77.0.zip",
-        "sha256": "4f0ba46dc45abeb6c9750d886f686d840078d92fcfc520205a50ff62dd009488",
-        "bytes": 3882672
+        "url": "https://raw.githubusercontent.com/Pasta-Devs/Marinara-Agents/main/artifacts/otome-forge-0.78.0.zip",
+        "sha256": "9833e643a7d0181ad2b5092bc375f5a79a587d0929ecee7a0e6b843dcae51a85",
+        "bytes": 3884868
       },
       "documentationUrl": "https://github.com/Pasta-Devs/Marinara-Agents/blob/main/packages/otome-forge/README.md"
     },
@@ -4574,7 +4574,7 @@
         },
         "id": "slurp2",
         "name": "Slurp",
-        "version": "0.4.45",
+        "version": "0.4.46",
         "description": "A private social app for your characters. Turn characters and personas into Creators, post public or locked photos, and watch a simulated audience follow, subscribe, unlock, comment, and message them. By default, it is tuned for an adult experience. Install it, restart Marinara Engine when prompted, then open Home → Slurp.",
         "localizations": {
           "de": {
@@ -4643,13 +4643,13 @@
           },
           {
             "path": "server.mjs",
-            "sha256": "233644a990bde34f99b4c59c446209a0ae804acd00a391eeeae8cd71cfd9bed5",
-            "bytes": 2170476
+            "sha256": "a0e968e168304d7227d385ab0424d41ccf1485faff5273c93b4d2cc6303d38ba",
+            "bytes": 2171921
           },
           {
             "path": "client.js",
-            "sha256": "1571974d379f5a03edbb365b4bb77d6b895278c0aa0f16d952b8c5b83d54a756",
-            "bytes": 3069117
+            "sha256": "580ee804b4e6992f9b78168a09e7776d836bc9752b08ce736865c9bc3deedb3e",
+            "bytes": 3069275
           },
           {
             "path": "slurp2-logo.png",
@@ -4703,9 +4703,9 @@
       "category": "misc",
       "iconUrl": "https://raw.githubusercontent.com/Pasta-Devs/Marinara-Agents/main/artwork/agent-covers/slurp2.png",
       "artifact": {
-        "url": "https://raw.githubusercontent.com/Pasta-Devs/Marinara-Agents/main/artifacts/slurp2-0.4.45.zip",
-        "sha256": "dff3b2212c6dee9ede6b5d7d9bacf7d7c921d7a6c9f16faffb7e965afb9134de",
-        "bytes": 6318133
+        "url": "https://raw.githubusercontent.com/Pasta-Devs/Marinara-Agents/main/artifacts/slurp2-0.4.46.zip",
+        "sha256": "f973f7c13d05aed12b86775a079d15c7d8ecdbbc0c1e6abf9f89ee11fd94baf9",
+        "bytes": 6319736
       },
       "documentationUrl": "https://github.com/Pasta-Devs/Marinara-Agents/blob/main/packages/slurp2/README.md"
     },

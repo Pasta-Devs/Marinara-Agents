@@ -32,7 +32,10 @@ One picture, from post to image model. Code: `server/src/slp/features/media/slp-
    habits, and the content policy. Personality is context only and never reaches the image model.
 6. **Final assembly in code**, on every path: the device words come out, the viewpoint goes back in,
    the look is added (see "How Slurp adds the look") with the name in front of it, both behind the
-   Engine style profile's tags, the Creator's art style is applied, then the negative prompt.
+   Engine style profile's tags, the Creator's art style is applied, then the negative prompt. The art
+   style leads a natural-language prompt; a tag model keeps the style profile's tags in front of it,
+   because Pony models need their score tags first. Slurp adds two styles of its own to the Engine's
+   profiles, **Pony** and **Pony (AutismMix)** (`base/media/slp-image-style-profiles.ts`).
 
 ## Two people in one picture
 

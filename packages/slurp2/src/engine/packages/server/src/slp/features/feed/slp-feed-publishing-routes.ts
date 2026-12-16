@@ -1,6 +1,6 @@
 import { slpCreatorGenerationRequestObjectSchema } from "../../../../../shared/src/slp/slp-social-generation.schema.js";
 import { slpIsAdmissionFailure } from "../../base/host/slp-admission.js";
-import { loadImageGenerationUserSettings } from "../../../services/image/image-generation-settings.js";
+import { loadSlurpImageSettings } from "../../base/media/slp-image-settings.js";
 import { slpCreatorTargetedRefreshSchema } from "../../../../../shared/src/slp/slp-social.schema.js";
 import { z } from "zod";
 import { getSlurpPostGuidance, updateSlurpPostGuidance } from "../../data/settings/slp-post-guidance-storage.js";
@@ -177,7 +177,7 @@ export async function slpFeedPublishingRoutes(app: FastifyInstance, deps: SlpRou
 
   // The Engine's image style profiles, so Slurp can pick one instead of always using the default.
   app.get("/slurp/image-style-profiles", async () =>
-    (await loadImageGenerationUserSettings(app.db)).styleProfiles.profiles.map((profile) => ({
+    (await loadSlurpImageSettings(app.db)).styleProfiles.profiles.map((profile) => ({
       id: profile.id,
       name: profile.name,
     })),
@@ -207,7 +207,7 @@ export async function slpFeedPublishingRoutes(app: FastifyInstance, deps: SlpRou
       return reply.code(404).send({ error: "Slurp stage profile not found" });
     }
     if (styleProfileId) {
-      const profiles = (await loadImageGenerationUserSettings(app.db)).styleProfiles.profiles;
+      const profiles = (await loadSlurpImageSettings(app.db)).styleProfiles.profiles;
       if (!profiles.some((profile) => profile.id === styleProfileId)) {
         return reply.code(404).send({ error: "Slurp image style profile not found" });
       }

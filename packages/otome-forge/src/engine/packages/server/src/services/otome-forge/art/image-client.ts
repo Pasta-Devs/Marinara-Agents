@@ -17,6 +17,7 @@ import {
 import type { CapabilityRuntimeHost } from "@marinara-engine/shared";
 import { parseJson } from "@helper-kit/readers";
 import type { CharacterCaption } from "../../../../../client/src/features/otome-forge/shared/api-types.js";
+import { paintsOnExplicitConnection } from "../../../../../client/src/features/otome-forge/shared/content.js";
 
 /** Whose likeness a look keeps: the fields forgeWrapImageReferenceClient reads to find a reference image. */
 export interface ImageSubject {
@@ -853,23 +854,38 @@ export function drawsAlphaFromTags(row: Record<string, unknown>): boolean {
   }
 }
 
-/** What a picture is, for the connection that paints it (Settings → Images). */
-export type ImageKind = "background" | "scene" | "art";
+/**
+ * What a picture is, for the connection that paints it (Settings → Images). #2923: `explicit` is scene art painted
+ * explicit on the Explicit pictures connection (SH/content.ts paintsOnExplicitConnection, sceneKind).
+ */
+export type ImageKind = "background" | "scene" | "explicit" | "art";
 
 /**
  * The connection that paints a `kind` of picture: a background (a place) or scene art (a story CG, a date's keepsake, a
- * hangout's memento, a photo) by its own choice when one is made, anything else and an unchosen kind by the image
- * connection. Null for a world played without images: the image connection turns pictures on, never the other two.
+ * hangout's memento, a photo) by its own choice when one is made, an explicit picture by its own and then scene art's,
+ * anything else and an unchosen kind by the image connection. Null for a world played without images: the image
+ * connection turns pictures on, never the others.
  */
 export interface ImageConnections {
   connectionId: string | null;
   backgroundConnectionId?: string;
   sceneConnectionId?: string;
+  explicitConnectionId?: string;
 }
 
 export function imageConnectionFor(images: ImageConnections, kind: ImageKind): string | null {
   if (!images.connectionId) return null;
   const own =
-    kind === "background" ? images.backgroundConnectionId : kind === "scene" ? images.sceneConnectionId : undefined;
+    kind === "background"
+      ? images.backgroundConnectionId
+      : kind === "scene"
+        ? images.sceneConnectionId
+        : kind === "explicit"
+          ? images.explicitConnectionId || images.sceneConnectionId
+          : undefined;
   return own || images.connectionId;
 }
+
+/** #2923: scene art's kind for a picture its writer marked `explicit` or not (SH/content.ts paintsOnExplicitConnection). */
+export const sceneKind = (world: Parameters<typeof paintsOnExplicitConnection>[0], explicit: boolean | undefined) =>
+  paintsOnExplicitConnection(world, explicit) ? ("explicit" as const) : ("scene" as const);

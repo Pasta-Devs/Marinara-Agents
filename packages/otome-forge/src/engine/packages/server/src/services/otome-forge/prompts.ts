@@ -240,6 +240,7 @@ import {
   contentNeedsAgeGate,
   consentAllowedIds,
   consentOpen,
+  explicitCgAllowed,
   intimacyOpen,
   limitIsFixed,
   sexHandoff,
@@ -7706,11 +7707,6 @@ export const ADULT_SENTENCE = "Everyone shown is an adult over 18 with an adult 
  */
 export function memoryArtBrief(cg: { brief: string; explicit?: true; clothed?: string } | undefined, title: string) {
   return (cg?.explicit === true ? cg.clothed : cg?.brief) || title;
-}
-
-/** Explicit Heat and the Explicit rating: only then may a key image's brief be explicit. */
-export function explicitCgAllowed(world: Pick<World, "content" | "images">): boolean {
-  return world.content.heat === "explicit" && world.images.rating === "explicit";
 }
 
 /** The rating an image is painted at: the world's, capped by what the image is for. */

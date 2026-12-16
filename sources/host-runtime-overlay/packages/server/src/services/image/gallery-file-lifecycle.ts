@@ -34,11 +34,6 @@ export function decodeSafePathSegment(value: string | undefined): string | null 
   }
 }
 
-/** Return the filename portion of a platform-neutral stored gallery path. */
-export function storedGalleryFilename(filePath: string): string {
-  return basename(normalizedGalleryPath(filePath));
-}
-
 /** Resolve a stored gallery-relative path without permitting root escape. */
 export function resolveStoredGalleryFile(
   filePath: string,

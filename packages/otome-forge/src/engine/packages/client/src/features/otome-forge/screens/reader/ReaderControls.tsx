@@ -167,8 +167,11 @@ interface ReaderControlsProps {
   /** The speaking side character's sprite waits for a tap (Ask before painting) or a Retry, or a painted one
    * can be repainted. */
   sidePaint?: { name: string; retry: boolean; repaint: boolean; busy: boolean; onPaint: () => void };
-  /** The key image on screen is painted, so it can be painted again (or, if that failed, tried again). */
-  cgPaint?: { retry: boolean; busy: boolean; onPaint: () => void };
+  /**
+   * The key image on screen is painted, so it can be painted again (or, if that failed, tried again). #2923:
+   * `explicitFailed`, its repaint failed on the Explicit pictures connection, which the kept picture names.
+   */
+  cgPaint?: { retry: boolean; explicitFailed?: boolean; busy: boolean; onPaint: () => void };
   /** #2147: opens the Engine's backgrounds for the place, with or without an image connection. */
   onPlaceBackground?: () => void;
   tags: string[];
@@ -517,6 +520,11 @@ export function ReaderControls(props: ReaderControlsProps) {
           {ease}
         </div>
       </div>
+      {props.cgPaint?.explicitFailed ? (
+        <p className="of-hint" role="status">
+          {t("ui.otomeForge.reader.cgFailedExplicit")}
+        </p>
+      ) : null}
       <ImageDescription text={props.imageDescription} />
     </header>
   );

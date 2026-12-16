@@ -818,9 +818,15 @@
     "otome-forge": {
       "versions": [
         {
-          "version": "0.77.0",
+          "version": "0.78.0",
           "date": "2026-12-16",
           "notes": "- New in the reader: **Edit lines**, a pencil beside Rewrite and Ease off (and beside a line in the Backlog). Change the words of a line you have read and who says it: any love interest or friend, anyone already speaking in the scene, narration, or someone's thoughts. Saving makes no model call. The next scenes and the story's memory follow your lines, and chapter summaries already written stay as they are. If the next scene was already written ahead, it is written again from your lines (1 call) and its key moment, if it has one, is painted again. (#2924)",
+          "highlight": true
+        },
+        {
+          "version": "0.77.0",
+          "date": "2026-12-16",
+          "notes": "- Settings → Images has a new Explicit pictures connection, shown under NSFW: Explicit Heat with the Explicit image rating. Pick one and it paints the story CGs and selfies that show nudity or sex, while every other picture stays on the connection it uses now. Until you pick one, Scene art paints them as before. If that connection can't paint one, the picture says so and offers Retry. (#2923)",
           "highlight": true
         },
         {
@@ -930,12 +936,6 @@
           "date": "2026-12-10",
           "notes": "- Each main chapter's planner is now told to ask you one or two questions about your protagonist in Before this chapter, before its first scene is written, so the chapter can build on your answers. Before, it usually asked none. A chapter whose plan still asks none, or no question it can use, starts without them. Route, repair, bond and friend chapters still ask nothing.",
           "highlight": false
-        },
-        {
-          "version": "0.71.0",
-          "date": "2026-12-09",
-          "notes": "- People now change with the story. When an arc ends and you choose how the story goes on, the story first asks, in 1 call on the Planning connection, whether that arc left a lasting change in each love interest and in you, for better or for worse. Whoever changed has those parts of their bible rewritten, their look included, and the story follows the new bible from the next arc on. Nothing announces it: read who they are now in Your cast. Pictures already painted stay as they are, and the story keeps the old text of every part that changed.",
-          "highlight": true
         }
       ]
     },
@@ -1256,6 +1256,12 @@
     "slurp2": {
       "versions": [
         {
+          "version": "0.4.46",
+          "date": "2026-12-16",
+          "notes": "- Added: two image styles for Pony-family SDXL models, Pony and Pony (AutismMix), in the Image style lists under Backstage → Basic → Pictures and in Creator settings → Images. Pony starts the prompt with score_9, score_8_up, score_7_up, masterpiece, best quality, absurdres, and its negative prompt holds score_5 to score_1 with the usual quality negatives. Pony (AutismMix) starts with the same score tags, and its negative prompt holds only text, watermark, logo and signature, since its author says generic quality negatives make pictures worse. Thanks to Teashrock for the request.\n- Changed: with a tag model, a drawn Creator's art style (such as \"anime illustration, cel-shaded, 2D\") now follows the image style's tags instead of leading the prompt, so score and quality tags come first. Natural-language prompts are unchanged.",
+          "highlight": false
+        },
+        {
           "version": "0.4.45",
           "date": "2026-12-16",
           "notes": "- Changed: the Love, Work, Drama, Life and World tabs above Stir's deck, the section list beside Creator settings and Slurp's search fields are now the ones Marinara Engine hands to packages, so they look and work like the Engine's own. The arrow keys, Home and End move between those tabs and sections. A search field shows a clear button once you type, and in a dialog Escape empties the field before it closes the dialog. Searching a conversation still closes on Escape, and Find a setting still opens with Ctrl K and walks its results with the arrow keys. The tabs on a Creator's profile stay as they were.",
@@ -1367,12 +1373,6 @@
           "version": "0.4.27",
           "date": "2026-11-17",
           "notes": "- Changed: 23 copied helpers now come from two shared modules, `slp-hash.ts` and `slp-coerce.ts`, with the same output. A new regression freezes the hash values, so stored picks and rotations stay put.\n- Changed: the drama service uses the drama cast's `pairKey`, and earnings call `slurpDayKey` directly. No behaviour changes.",
-          "highlight": false
-        },
-        {
-          "version": "0.4.26",
-          "date": "2026-11-17",
-          "notes": "- Changed: Slurp's switches, checkboxes and loading rings are now the ones Marinara Engine hands to packages (capability API 1.830), so they look and work like the Engine's own. The setting rows keep their name and note.\n- Changed: deleting an audience profile, a fan type, a storyline type or a content pack asks in Marinara's own dialog in place of the browser's.\n- Needs a Marinara Engine with capability API 1.830 or newer; an older Engine does not load this version.",
           "highlight": false
         }
       ]

@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { compileImagePrompt } from "../sources/engine/packages/shared/dist/utils/image-prompt-compiler.js";
 import { normalizeImageGenerationProfile } from "../sources/engine/packages/shared/dist/constants/image-generation-defaults.js";
@@ -7,8 +8,15 @@ import {
   capFallbackImagePrompt,
   MAX_FALLBACK_IMAGE_PROMPT_LENGTH,
   selectSlpImageProviderPrompt,
+  slurpSplitStyleLead,
+  slurpStyledImagePrompt,
 } from "../packages/slurp2/src/engine/packages/server/src/slp/base/media/slp-image-prompt";
+import { withSlurpImageStyleProfiles } from "../packages/slurp2/src/engine/packages/server/src/slp/base/media/slp-image-style-profiles";
 import { slurpVisualBriefText } from "../packages/slurp2/src/engine/packages/server/src/slp/base/media/slp-visual-brief";
+import {
+  slurpImageNegativePrompt,
+  slurpImageNegativeTerms,
+} from "../packages/slurp2/src/engine/packages/server/src/slp/modules/feed/slp-image-brief";
 import { slurp2Source } from "./slurp2-source";
 
 const root = join(import.meta.dirname, "..");
@@ -226,6 +234,93 @@ for (const unavailablePrompt of [null, undefined, ""]) {
   assert.equal(providerPrompt, rawPrompt);
   assert.equal(providerPrompt.includes(internalContext), false);
   assert.equal(providerPrompt.includes(renderedTemplatePrompt), false);
+}
+
+// Pony and Pony (AutismMix) (#2922): Slurp lists them after the Engine's Danbooru profile, and a picture drawn with
+// either one sends its score tags first and its own negatives, through the same compile the image service runs.
+{
+  const engineStyles = normalizeImageStyleProfileSettings(null);
+  const { styleProfiles } = withSlurpImageStyleProfiles({ styleProfiles: engineStyles });
+  const ids = styleProfiles.profiles.map((profile) => profile.id);
+  const danbooru = ids.indexOf("danbooru");
+  assert.deepEqual(ids.slice(danbooru, danbooru + 3), ["danbooru", "pony", "pony-autismmix"]);
+  assert.equal(ids.length, engineStyles.profiles.length + 2);
+  assert.equal(
+    engineStyles.profiles.some((profile) => profile.id === "pony"),
+    false,
+    "the Engine's list is not changed",
+  );
+  // A profile the player (or a later Engine) already has under the same id wins.
+  const own = normalizeImageStyleProfileSettings({
+    profiles: [{ id: "pony", name: "My Pony", positiveTags: "score_9" }],
+  });
+  const withOwn = withSlurpImageStyleProfiles({ styleProfiles: own }).styleProfiles.profiles;
+  assert.deepEqual(
+    withOwn.filter((profile) => profile.id.startsWith("pony")).map((profile) => profile.name),
+    ["Pony (AutismMix)", "My Pony"],
+  );
+
+  // As the image service draws: the chosen style rides on the connection's defaults, whose own prefixes are dropped.
+  const draw = (styleProfileId: string, prompt: string) =>
+    compileImagePrompt({
+      kind: "illustration",
+      prompt,
+      styleProfiles,
+      imageDefaults: normalizeImageGenerationProfile(
+        { styleProfileId, automatic1111: { promptPrefix: "", negativePromptPrefix: "" } },
+        "automatic1111",
+      ).profile,
+    });
+  const scene = "1girl, red hair, sitting in a cafe, smiling";
+
+  const pony = draw("pony", scene);
+  assert.equal(pony.profile.name, "Pony");
+  assert.ok(
+    pony.prompt.startsWith("score_9, score_8_up, score_7_up, masterpiece, best quality, absurdres, "),
+    pony.prompt,
+  );
+  assert.match(pony.prompt, /1girl, red hair, sitting in a cafe, smiling$/u);
+  assert.ok(
+    pony.negativePrompt.startsWith("score_5, score_4, score_3, score_2, score_1, worst quality, low quality, lowres, "),
+    pony.negativePrompt,
+  );
+  assert.match(pony.negativePrompt, /bad composition/u);
+
+  const autismMix = draw("pony-autismmix", scene);
+  assert.equal(autismMix.profile.name, "Pony (AutismMix)");
+  assert.ok(autismMix.prompt.startsWith("score_9, score_8_up, score_7_up, "), autismMix.prompt);
+  assert.doesNotMatch(autismMix.prompt, /masterpiece|best quality|absurdres/u);
+  // The negative the provider gets, with Slurp's own terms merged in: specific things only, no quality tags.
+  const autismMixNegative = slurpImageNegativeTerms(autismMix.negativePrompt, slurpImageNegativePrompt("suggestive"));
+  assert.match(autismMixNegative ?? "", /^text, watermark, logo, signature, /u);
+  assert.doesNotMatch(autismMixNegative ?? "", /quality|lowres|bad (?:anatomy|hands|composition)|score_/u);
+
+  // An anime Creator's art style goes behind the score tags for a tag model; a natural prompt still opens with it.
+  const [styleLead, body] = slurpSplitStyleLead(pony.prompt, draw("pony", "").prompt);
+  assert.ok(styleLead.startsWith("score_9"), styleLead);
+  const look = "Anime girl with long red hair and green eyes.";
+  const tagged = slurpStyledImagePrompt(styleLead + body, look, "", styleLead);
+  assert.ok(tagged.startsWith(styleLead), tagged);
+  assert.match(tagged.slice(styleLead.length), /^anime illustration, cel-shaded, 2D\n1girl, red hair/u);
+  assert.ok(slurpStyledImagePrompt(styleLead + body, look).startsWith("anime illustration, cel-shaded, 2D\nscore_9"));
+
+  // Every Slurp read of the Engine's image settings goes through Slurp's loader, or a picked style falls back.
+  const serverRoot = join(root, "packages/slurp2/src/engine/packages/server/src/slp");
+  const sources = readdirSync(serverRoot, { recursive: true, encoding: "utf8" })
+    .filter((path) => path.endsWith(".ts"))
+    .map((path) => [path.replaceAll("\\", "/"), readFileSync(join(serverRoot, path), "utf8")] as const);
+  assert.deepEqual(
+    sources.filter(([, source]) => /\bloadImageGenerationUserSettings\(/u.test(source)).map(([path]) => path),
+    ["base/media/slp-image-settings.ts"],
+  );
+  assert.ok(
+    sources.reduce((count, [, source]) => count + (source.match(/\bloadSlurpImageSettings\(/gu)?.length ?? 0), 0) >= 5,
+    "the loader, the style list, the Creator style check and both picture services",
+  );
+  assert.match(
+    sources.find(([path]) => path === "features/media/slp-images-service.ts")?.[1] ?? "",
+    /const tagModelLead = promptFamily === "natural" \? "" : styleLead;/u,
+  );
 }
 
 const images = slurp2Source(
