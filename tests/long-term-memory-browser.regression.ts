@@ -2569,7 +2569,27 @@ async function main() {
       // "Clear linked memory" focuses the link search box that takes the chip's place. The removal's next frame leaves
       // focus there instead of moving it on to "Record info" (#2904).
       await page.locator("[data-ltm-details-toggle]").click();
+      // Each side-panel chevron follows its own section: with "Keywords and links" open and "Linked memories"
+      // closed, the Linked memories arrow stays unturned until that section opens.
+      assert.equal(
+        await page.locator("[data-ltm-memory-options]").evaluate((panel) => (panel as HTMLDetailsElement).open),
+        true,
+      );
+      const linkedChevron = page.locator("[data-ltm-linked-memories] > summary [data-ltm-chevron]");
+      assert.equal(
+        // Tailwind 4's `group-open:rotate-90` sets the separate `rotate` property, so read both.
+        await linkedChevron.evaluate((chevron) => {
+          const style = getComputedStyle(chevron);
+          return `${style.transform} ${style.rotate}`;
+        }),
+        "none none",
+        "a closed Linked memories section keeps its arrow unturned inside an open Keywords and links section",
+      );
       await page.locator("[data-ltm-linked-memories] > summary").click();
+      await page.waitForFunction(() => {
+        const chevron = document.querySelector("[data-ltm-linked-memories] > summary [data-ltm-chevron]");
+        return chevron !== null && getComputedStyle(chevron).transform !== "none";
+      });
       await page.locator('[data-ltm-picker="link"] [data-ltm-picker-option]').first().click();
       await page.getByRole("button", { name: "Clear linked memory", exact: true }).focus();
       await page.keyboard.press("Enter");

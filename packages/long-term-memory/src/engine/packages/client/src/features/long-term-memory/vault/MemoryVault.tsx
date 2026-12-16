@@ -3014,7 +3014,8 @@ export default function MemoryVault({
         [data-ltm-surface="vault"][data-ltm-vault-view="timeline"] [data-ltm-workspace-container] {
           display: none;
         }
-        [data-ltm-surface="vault"] details[open] > summary [data-ltm-availability-chevron] {
+        [data-ltm-surface="vault"] details[open] > summary [data-ltm-availability-chevron],
+        [data-ltm-surface="vault"] details[open] > summary [data-ltm-chevron] {
           transform: rotate(90deg);
         }
         @container ltm-note-workbench (min-width: 28rem) {
@@ -4280,7 +4281,7 @@ export default function MemoryVault({
                                     ) : null}
                                   </section>
                                 ) : null}
-                                <details className="group space-y-2 border-t border-[var(--border)] px-3 py-3">
+                                <details className="space-y-2 border-t border-[var(--border)] px-3 py-3">
                                   <summary
                                     data-ltm-tab-focus
                                     className="flex min-h-11 cursor-pointer list-none items-center gap-2 text-xs font-medium [&::-webkit-details-marker]:hidden"
@@ -4288,7 +4289,8 @@ export default function MemoryVault({
                                     <ChevronRight
                                       aria-hidden="true"
                                       size="0.875rem"
-                                      className="shrink-0 transition-transform group-open:rotate-90"
+                                      data-ltm-chevron
+                                      className="shrink-0 transition-transform"
                                     />
                                     {localizeUi("ui.longTermMemory.memoryvault.renameDetails")}
                                   </summary>
@@ -4307,7 +4309,7 @@ export default function MemoryVault({
                                   </div>
                                 </details>
                                 <details
-                                  className="group space-y-2 border-t border-[var(--border)] px-3 py-3"
+                                  className="space-y-2 border-t border-[var(--border)] px-3 py-3"
                                   data-ltm-linked-memories
                                 >
                                   <summary
@@ -4317,7 +4319,8 @@ export default function MemoryVault({
                                     <ChevronRight
                                       aria-hidden="true"
                                       size="0.875rem"
-                                      className="shrink-0 transition-transform group-open:rotate-90"
+                                      data-ltm-chevron
+                                      className="shrink-0 transition-transform"
                                     />
                                     {localizeUi("ui.longTermMemory.memoryvault.linkedMemories")}
                                     <span className="text-[var(--muted-foreground)]">
@@ -4390,7 +4393,7 @@ export default function MemoryVault({
                                         label: relationLabel(relation),
                                       }))}
                                     />
-                                    <details className="group">
+                                    <details>
                                       <summary
                                         data-ltm-tab-focus
                                         className="flex min-h-11 w-full cursor-pointer list-none items-center gap-1 text-xs underline underline-offset-2 [&::-webkit-details-marker]:hidden"
@@ -4398,7 +4401,8 @@ export default function MemoryVault({
                                         <ChevronRight
                                           aria-hidden="true"
                                           size="0.875rem"
-                                          className="shrink-0 transition-transform group-open:rotate-90"
+                                          data-ltm-chevron
+                                          className="shrink-0 transition-transform"
                                         />
                                         {localizeUi("ui.longTermMemory.memoryvault.moreLinkTypes")}
                                       </summary>
