@@ -2,7 +2,7 @@
 
 ## 0.79.1 — 2026-12-16
 
-- Pressing Cancel just as a won date or a date invitation finished planning could still use the gift, keep the date and accept the invitation. Now it keeps nothing, and the invitation stays open. Close on a hangout at that moment no longer leaves the hangout behind either. (#2939)
+- Pressing Cancel just as a won date or a date invitation finished planning could still use the gift, keep the date and accept the invitation. A Cancel before the date is saved now keeps nothing: the gift isn't used and the invitation stays open. Close on a hangout at that moment no longer leaves the hangout behind either. A Cancel or Close that comes while the date or hangout is being saved is too late: it is kept, with its gift spent, and waits in the Album. (#2939)
 
 ## 0.79.0 — 2026-12-16
 
