@@ -105,15 +105,6 @@ const HOST_CHARACTERS_BUILT_AGAINST = Object.freeze({
   engineVersion: "2.5.2",
   engineCommit: "c18c1af639cd2c253c13f8ca392ac450065025d3",
 });
-// Capability API 1.830 hands packages the Engine's Switch, Checkbox and Spinner (Pasta-Devs/Marinara-Engine#9383), and
-// 1.832 its Tabs and SearchInput (Pasta-Devs/Marinara-Engine#9455), so Noodle draws the same controls as the Engine. An
-// older Engine refuses the manifest. 2.5.3 is the first release that carries them (it supports 1.837; 2.5.2 stops at
-// 1.816), so Noodle is built against its release commit and needs it as its minimum.
-const HOST_COMPONENTS_CAPABILITY_API = Object.freeze({ major: 1, minor: 832 });
-const HOST_COMPONENTS_BUILT_AGAINST = Object.freeze({
-  engineVersion: "2.5.3",
-  engineCommit: "6e367fca698cc50a97bc42305a46d42a70f66228",
-});
 // Capability API 1.866 gives packages their own folder (api.files, with adoptLegacyFolder for the folders a manifest
 // lists in `legacyDataFolders`) and routes on standard Request and Response (api.registerRoutes)
 // (Pasta-Devs/Marinara-Engine#11001). An older Engine refuses the manifest. Built against the commit that added it.
@@ -475,10 +466,13 @@ async function removeOwnedSourceSnapshots(excludedPaths) {
 const features = [
   {
     id: "noodle",
-    version: "1.6.0",
-    minEngineVersion: HOST_COMPONENTS_BUILT_AGAINST.engineVersion,
-    capabilityApi: HOST_COMPONENTS_CAPABILITY_API,
-    builtAgainst: HOST_COMPONENTS_BUILT_AGAINST,
+    version: "1.7.0",
+    // Routes on api.registerRoutes (1.866). 1.866 also covers the Engine's Switch, Checkbox and Spinner (1.830,
+    // Pasta-Devs/Marinara-Engine#9383) and its Tabs and SearchInput (1.832, Pasta-Devs/Marinara-Engine#9455) that
+    // Noodle draws.
+    minEngineVersion: PACKAGE_FILES_BUILT_AGAINST.engineVersion,
+    capabilityApi: PACKAGE_FILES_CAPABILITY_API,
+    builtAgainst: PACKAGE_FILES_BUILT_AGAINST,
     maxEngineExclusive: MAX_ENGINE_EXCLUSIVE,
     name: "Noodle",
     description: "A pretend social network where your characters post, share photos, and talk about your chats.",

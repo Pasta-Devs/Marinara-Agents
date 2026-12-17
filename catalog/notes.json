@@ -724,6 +724,12 @@
     "noodle": {
       "versions": [
         {
+          "version": "1.7.0",
+          "date": "2026-12-17",
+          "notes": "- Changed: Noodle's server now answers through the routes Marinara Engine hands packages on standard web requests and responses, a step toward a Marinara app that runs without Node.js. Noodle looks and works as before, and your timeline, profiles and pictures stay where they are. Needs a Marinara Engine with capability API 1.866 or newer; an older Engine keeps the Noodle it has. (#2974)",
+          "highlight": true
+        },
+        {
           "version": "1.6.0",
           "date": "2026-12-17",
           "notes": "- Changed: Noodle's tab bars and search fields are now the ones Marinara Engine hands to packages, so they look and work like the Engine's own. Tabs switch with the arrow keys, Home and End, and a search field with text has a clear button and empties when you press Escape. Needs a Marinara Engine with capability API 1.832 or newer; an older Engine keeps the Noodle it has. (#2960)",
@@ -835,12 +841,6 @@
           "version": "1.5.9",
           "date": "2026-10-21",
           "notes": "- Image failures marked nonretryable by the Engine no longer start automatic replacement requests.",
-          "highlight": false
-        },
-        {
-          "version": "1.5.8",
-          "date": "2026-10-20",
-          "notes": "- The sticker, emoji, picture and poll menus now open inside Noodle. That hides the chat emoji-selection settings, which 1.5.7 meant to hide but still showed, and the menus are no longer see-through.",
           "highlight": false
         }
       ]
