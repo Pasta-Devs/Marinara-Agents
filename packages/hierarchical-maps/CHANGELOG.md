@@ -1,3 +1,6 @@
+## 1.9.0 — 2026-12-17
+- The dropdowns in the map editor and the map library are now the one Marinara Engine uses: a list next to the field on a computer and a sheet from the bottom on a phone, with a search box once a list has eight choices or more. The agent page's Connection Override changes with them, because it is the same field as the editor's AI connection. This needs a Marinara Engine with capability API 1.865 or newer, which opens these dropdowns above the full-screen editor; an older Engine keeps the World Maps it has. (#2966)
+
 ## 1.8.2 — 2026-12-15
 - A tidy-up ahead of Marinara Engine's native app: World Maps now uses the value checks every package shares instead of its own copies, and drops code nothing used. Maps, travel and the editor work as before.
 - A few icons are drawn slightly differently, because they now come from the newer icon set Marinara Engine ships.

@@ -1,5 +1,9 @@
 # Noodle release notes
 
+## 1.6.0 — 2026-12-17
+
+- Changed: Noodle's tab bars and search fields are now the ones Marinara Engine hands to packages, so they look and work like the Engine's own. Tabs switch with the arrow keys, Home and End, and a search field with text has a clear button and empties when you press Escape. Needs a Marinara Engine with capability API 1.832 or newer; an older Engine keeps the Noodle it has. (#2960)
+
 ## 1.5.26 — 2026-12-17
 
 - Nothing changes in Noodle. Character hooks and gallery path helpers it never used are gone from the shared host code it builds from, and the record check there now comes from the helper kit other packages share. (#2956)

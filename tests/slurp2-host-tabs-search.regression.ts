@@ -196,7 +196,14 @@ for (const [file, keys] of [
   );
 }
 
-const tabBars: Array<{ file: string; key: string; value: string; onChange: string; idPrefix: string }> = [
+const tabBars: Array<{
+  file: string;
+  key: string;
+  value: string;
+  onChange: string;
+  idPrefix: string;
+  also?: Record<string, string>;
+}> = [
   {
     file: "slp/features/stir/SlpStirScreen.tsx",
     key: "ui.slurp.stir.start.title",
@@ -211,7 +218,24 @@ const tabBars: Array<{ file: string; key: string; value: string; onChange: strin
     onChange: "setTab",
     idPrefix: "slp-creator-settings",
   },
+  // The profile's bar sits below the fold on a phone. Only the underline Tabs of Capability API 1.865 scroll just
+  // their own row (Pasta-Devs/Marinara-Engine#10997), so the manifest must ask for at least that.
+  {
+    file: "slp/features/creators/SlpProfileSurface.tsx",
+    key: "ui.noodle.noodleprofilesurface.profileSections",
+    value: "activeTab",
+    onChange: "onTabChange",
+    idPrefix: "slp-profile",
+    also: { variant: '"underline"' },
+  },
 ];
+const manifest = JSON.parse(readFileSync("packages/slurp2/manifest.json", "utf8")) as {
+  capabilityApi: { major: number; minor: number };
+};
+assert.ok(
+  manifest.capabilityApi.major > 1 || manifest.capabilityApi.minor >= 865,
+  "Slurp asks for the Engine whose Tabs scroll only their own row",
+);
 
 for (const bar of tabBars) {
   const file = `${clientRoot}/${bar.file}`;
@@ -225,6 +249,9 @@ for (const bar of tabBars) {
   assert.equal(text(props.get("value")), bar.value, `${bar.file}: value`);
   assert.equal(text(props.get("onChange")), bar.onChange, `${bar.file}: onChange`);
   assert.equal(text(props.get("idPrefix")), `"${bar.idPrefix}"`, `${bar.file}: idPrefix`);
+  for (const [name, expected] of Object.entries(bar.also ?? {})) {
+    assert.equal(text(props.get(name)), expected, `${bar.file}: ${name}`);
+  }
   // The Engine's tabs point at `<idPrefix>-panel-<id>` and are `<idPrefix>-tab-<id>`, so the panel follows that.
   const panels = [...elements(source, "div"), ...elements(source, "ul")].filter(
     (element) => text(element.get("role")) === '"tabpanel"',
@@ -234,8 +261,7 @@ for (const bar of tabBars) {
   assert.match(text(panels[0]!.get("aria-labelledby")), new RegExp(`^\`${bar.idPrefix}-tab-\\$\\{`, "u"));
 }
 
-// No own search field or tab list is left, except the profile's tabs: they sit under the banner and hero, and the
-// Engine's underline Tabs scrolls its selected tab into view when it mounts, which would pull the page down to them.
+// No own search field or tab list is left.
 const files: string[] = [];
 const walk = (dir: string) => {
   for (const entry of readdirSync(dir, { withFileTypes: true })) {
@@ -258,6 +284,6 @@ for (const file of files) {
     }
   }
 }
-assert.deepEqual(tabLists, ["slp/features/creators/SlpProfileSurface.tsx"]);
+assert.deepEqual(tabLists, []);
 
 console.log("slurp2 host tabs and search fields: ok");

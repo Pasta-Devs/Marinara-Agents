@@ -232,7 +232,7 @@ const hierarchicalMapsBoundary = await assertPackagePrivateImportBoundary({
   sourceRoot: join(repoRoot, "packages/hierarchical-maps/src/engine"),
   boundaryPath: join(repoRoot, "packages/hierarchical-maps/engine-boundary.json"),
   displayName: "Hierarchical Maps",
-  capabilityApi: { major: 1, minor: 380 },
+  capabilityApi: { major: 1, minor: 865 },
   requireEmptyInventory: true,
 });
 

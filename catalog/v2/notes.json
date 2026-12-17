@@ -432,6 +432,12 @@
     "hierarchical-maps": {
       "versions": [
         {
+          "version": "1.9.0",
+          "date": "2026-12-17",
+          "notes": "- The dropdowns in the map editor and the map library are now the one Marinara Engine uses: a list next to the field on a computer and a sheet from the bottom on a phone, with a search box once a list has eight choices or more. The agent page's Connection Override changes with them, because it is the same field as the editor's AI connection. This needs a Marinara Engine with capability API 1.865 or newer, which opens these dropdowns above the full-screen editor; an older Engine keeps the World Maps it has. (#2966)",
+          "highlight": true
+        },
+        {
           "version": "1.8.2",
           "date": "2026-12-15",
           "notes": "- A tidy-up ahead of Marinara Engine's native app: World Maps now uses the value checks every package shares instead of its own copies, and drops code nothing used. Maps, travel and the editor work as before.\n- A few icons are drawn slightly differently, because they now come from the newer icon set Marinara Engine ships.",
@@ -718,6 +724,12 @@
     "noodle": {
       "versions": [
         {
+          "version": "1.6.0",
+          "date": "2026-12-17",
+          "notes": "- Changed: Noodle's tab bars and search fields are now the ones Marinara Engine hands to packages, so they look and work like the Engine's own. Tabs switch with the arrow keys, Home and End, and a search field with text has a clear button and empties when you press Escape. Needs a Marinara Engine with capability API 1.832 or newer; an older Engine keeps the Noodle it has. (#2960)",
+          "highlight": true
+        },
+        {
           "version": "1.5.26",
           "date": "2026-12-17",
           "notes": "- Nothing changes in Noodle. Character hooks and gallery path helpers it never used are gone from the shared host code it builds from, and the record check there now comes from the helper kit other packages share. (#2956)",
@@ -829,12 +841,6 @@
           "version": "1.5.8",
           "date": "2026-10-20",
           "notes": "- The sticker, emoji, picture and poll menus now open inside Noodle. That hides the chat emoji-selection settings, which 1.5.7 meant to hide but still showed, and the menus are no longer see-through.",
-          "highlight": false
-        },
-        {
-          "version": "1.5.7",
-          "date": "2026-10-20",
-          "notes": "- Noodle now uses Marinara Engine's own settings, dialogs, notifications, Local Model and connection queue instead of carrying copies of them. It no longer resets your Engine settings or starts a second Local Model, its background refreshes wait while a chat on the same connection is replying, and its notifications appear where you put yours. The download is smaller. It needs a Marinara Engine release after 2.5.0. On 2.5.0 and older, the version you already have keeps working. (#1478, #1487)\n- The sticker and emoji pickers no longer show the chat emoji-selection settings. Those belong to a chat, and Noodle has none.",
           "highlight": false
         }
       ]
@@ -1116,6 +1122,12 @@
     "relationship-tracker": {
       "versions": [
         {
+          "version": "0.9.0",
+          "date": "2026-12-17",
+          "notes": "- On Marinara 2.5.3 and later, the panel's dropdowns, its two lock checkboxes and its loading spinners are Marinara's own. A dropdown opens Marinara's picker, which is a sheet on phones.\n- On phones, the Relationship Tracker button opens the web in Marinara's own dialog on Marinara 2.5.1 and later. Close it with its close button, Escape or a tap outside. Marinara's pickers now work inside it.\n- Saved relationships, perceptions, locks and settings don't change. Older versions of Marinara keep the previous controls and sheet.",
+          "highlight": true
+        },
+        {
           "version": "0.8.1",
           "date": "2026-12-15",
           "notes": "- Nothing changes in use. Unused code was removed from the tracker's server files.",
@@ -1280,6 +1292,12 @@
     "slurp2": {
       "versions": [
         {
+          "version": "0.5.0",
+          "date": "2026-12-17",
+          "notes": "- Changed: the Posts, Media, Stories, Subscribers and Followers tabs on a Creator's profile are now the ones Marinara Engine hands to packages, like Stir's tabs since 0.4.45. They keep their counts, the line before Subscribers and the Creator's colour under the selected tab, and they still stick under the top as you scroll. Opening a profile or moving between its tabs with the arrow keys, Home and End no longer scrolls the page; only the tab row scrolls sideways when it is wider than the screen.\n- Needs a Marinara Engine with capability API 1.865 or newer; an older Engine does not load this version.",
+          "highlight": true
+        },
+        {
           "version": "0.4.47",
           "date": "2026-12-17",
           "notes": "- Changed: character hooks and gallery path helpers that Slurp never used are gone from the shared host code it builds from. No behaviour changes. (#2956)",
@@ -1391,12 +1409,6 @@
           "version": "0.4.29",
           "date": "2026-11-23",
           "notes": "- Changed: when a Marinara chat with a Creator carries Slurp activity, that Creator stops writing to you first on Slurp while you roleplay. The quiet ends 20 minutes after the last reply in that chat.\n- Fixed: the Slurp activity carried into a Marinara chat no longer lists texts a Creator sent first that you have not answered yet, so the Creator no longer remarks that you ignore their DMs.\n- Added: Backstage > Messaging > \"Pause Creator DMs\". While it is on, no Creator writes to you first.\n- During both pauses, openers, check-ins, recurring updates, partner texts and drama questions are dropped, not saved for later, so nothing arrives in a burst afterwards. Promises, reminders and task updates a Creator owes you wait and arrive after the pause. Replies to your own messages and finished commissions still arrive.",
-          "highlight": false
-        },
-        {
-          "version": "0.4.28",
-          "date": "2026-11-19",
-          "notes": "- Changed: the search fields on the Backstage Creators, Prompts and Continuity pages are now Marinara's own search field. Escape clears the text first, and a button clears it.\n- Needs a Marinara Engine with capability API 1.832 or newer; an older Engine does not load this version.",
           "highlight": false
         }
       ]

@@ -1,3 +1,4 @@
+import { Select } from "../../../components/ui/Select";
 import type { MapsConnectionRecord } from "../../../hooks/use-spatial-context";
 import { useSpatialMapTranslation } from "../localization";
 
@@ -46,27 +47,25 @@ export function SpatialConnectionOverrideSelect({
     : null;
 
   return (
-    <select
+    <Select
       id={id}
-      aria-label={ariaLabel}
+      label={ariaLabel}
       value={value}
-      onChange={(event) => onChange(event.target.value)}
+      onChange={onChange}
       disabled={disabled}
       className={className}
-    >
-      <option value="">
-        {fallbackConnection
-          ? `${fallbackLabel ?? t("ui.worldMaps.connection.useChat")} · ${connectionLabel(fallbackConnection)}`
-          : (fallbackLabel ?? t("ui.worldMaps.connection.useChat"))}
-      </option>
-      {value && !availableConnections.some((connection) => connection.id === value) && (
-        <option value={value}>{t("ui.worldMaps.connection.savedUnavailable")}</option>
-      )}
-      {availableConnections.map((connection) => (
-        <option key={connection.id} value={connection.id}>
-          {connectionLabel(connection)}
-        </option>
-      ))}
-    </select>
+      options={[
+        {
+          value: "",
+          label: fallbackConnection
+            ? `${fallbackLabel ?? t("ui.worldMaps.connection.useChat")} · ${connectionLabel(fallbackConnection)}`
+            : (fallbackLabel ?? t("ui.worldMaps.connection.useChat")),
+        },
+        ...(value && !availableConnections.some((connection) => connection.id === value)
+          ? [{ value, label: t("ui.worldMaps.connection.savedUnavailable") }]
+          : []),
+        ...availableConnections.map((connection) => ({ value: connection.id, label: connectionLabel(connection) })),
+      ]}
+    />
   );
 }
