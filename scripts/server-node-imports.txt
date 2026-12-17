@@ -1,7 +1,7 @@
-packages/conversation-calls/src/engine/packages/server/src/routes/conversation-calls.routes.ts node:fs node:path node:stream/promises
+packages/conversation-calls/src/engine/packages/server/src/routes/conversation-calls.routes.ts node:path
 packages/conversation-calls/src/engine/packages/server/src/services/conversation/call-character-videos.service.ts node:crypto node:fs node:fs/promises node:path
-packages/gacha-forge/src/animation-server.mjs node:crypto node:fs node:fs/promises node:path
-packages/gacha-forge/src/combat-voices-server.mjs node:crypto node:fs node:fs/promises node:path
+packages/gacha-forge/src/animation-server.mjs node:crypto
+packages/gacha-forge/src/combat-voices-server.mjs node:crypto
 packages/gacha-forge/src/formation-migration-server.mjs node:crypto
 packages/gacha-forge/src/preforge-art-server.mjs node:async_hooks
 packages/gacha-forge/src/proactive-messages-server.mjs node:crypto

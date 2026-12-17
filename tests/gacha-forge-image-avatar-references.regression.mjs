@@ -7,6 +7,7 @@ import { join } from "node:path";
 import { after, test } from "node:test";
 import { pathToFileURL } from "node:url";
 import { forgeLocalAvatarPath, forgeMatchImageActor } from "../sources/forge-kit/image-avatar-references.mjs";
+import { emptyPackageFileApi } from "./fixtures/package-files.mjs";
 
 const directory = await mkdtemp(join(tmpdir(), "marinara-forge-avatar-references-"));
 const source = await readFile(
@@ -408,6 +409,7 @@ async function routes({
           },
         },
       },
+      ...emptyPackageFileApi,
       async registerPrivilegedRoutes(register) {
         await register({
           get(path, handler) {

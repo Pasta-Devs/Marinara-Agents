@@ -1,82 +1,60 @@
+// The combat voice file route hands a saved clip to the Engine's api.files.serve, which owns ranges, HEAD and file
+// handles. The package decides which names reach it: a world digest, a clip digest with an audio extension, and a
+// file inside the clip size limits.
 import assert from "node:assert/strict";
-import filesystem, { mkdtemp, mkdir, realpath, rm, writeFile } from "node:fs/promises";
-import { syncBuiltinESMExports } from "node:module";
+import { mkdtemp, mkdir, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { createForgeCombatVoices } from "../packages/gacha-forge/src/combat-voices-server.mjs";
+import { createPackageFiles, packageFilesRoot } from "./fixtures/package-files.mjs";
 
-const root = await realpath(await mkdtemp(join(tmpdir(), "forge-voice-file-")));
+const root = await mkdtemp(join(tmpdir(), "forge-voice-file-"));
 const world = "a".repeat(64);
 const filename = `${"b".repeat(64)}.wav`;
-const folder = join(root, "capability-package-data", "gacha-forge", "combat-voices", world);
-const path = join(folder, filename);
+const folder = join(packageFilesRoot(root), "combat-voices", world);
 const bytes = Buffer.from("RIFF0000WAVEfixture");
-const originalOpen = filesystem.open;
-const opened = [];
-let failStat = true;
-let closes = 0;
-const reply = () => ({
-  status: 200,
-  headers: {},
-  code(value) {
-    this.status = value;
-    return this;
-  },
-  header(key, value) {
-    this.headers[key] = value;
-    return this;
-  },
-  send(value) {
-    this.payload = value;
-    return this;
-  },
+const files = createPackageFiles(root);
+const served = [];
+const manager = createForgeCombatVoices({
+  files: { ...files, serve: (...args) => (served.push(args), files.serve(...args)) },
 });
+const request = (method = "GET") =>
+  new Request(`http://localhost/api/gacha-forge/combat-voices/file/${world}/${filename}`, { method });
 
 try {
   await mkdir(folder, { recursive: true });
-  await writeFile(path, bytes);
-  filesystem.open = async (...args) => {
-    const file = await originalOpen(...args);
-    if (args[0] !== path) return file;
-    opened.push(file);
-    return {
-      stat: () => (failStat ? Promise.reject(new Error("Injected filesystem stat failure")) : file.stat()),
-      close: () => {
-        closes++;
-        return file.close();
-      },
-      createReadStream: (options) => file.createReadStream(options),
-    };
-  };
-  syncBuiltinESMExports();
-  const manager = createForgeCombatVoices({ dataDir: root });
-  const request = { params: { world, filename }, method: "GET" };
-  const failed = await manager.serve(request, reply());
-  assert.equal(failed.status, 404);
-  assert.equal(closes, 1);
-  await assert.rejects(opened.at(-1).stat(), { code: "EBADF" });
-  process.stdout.write("ok 1 - a failed file stat closes the actual opened handle and returns 404\n");
+  await writeFile(join(folder, filename), bytes);
+  const get = await manager.serve(request(), { world, filename });
+  assert.equal(get.status, 200);
+  assert.deepEqual(Buffer.from(await get.arrayBuffer()), bytes);
+  assert.equal(served.length, 1);
+  assert.equal(served[0][0], `combat-voices/${world}/${filename}`);
+  assert.deepEqual(served[0][2], { contentType: "audio/wav", cacheControl: "private, max-age=31536000, immutable" });
+  process.stdout.write("ok 1 - a saved clip is served from its world's folder with its audio type and cache header\n");
 
-  failStat = false;
-  const head = await manager.serve({ ...request, method: "HEAD" }, reply());
+  const head = await manager.serve(request("HEAD"), { world, filename });
   assert.equal(head.status, 200);
-  assert.equal(head.headers["Content-Length"], bytes.length);
-  assert.equal(head.payload, undefined);
-  assert.equal(closes, 2);
-  await assert.rejects(opened.at(-1).stat(), { code: "EBADF" });
-  process.stdout.write("ok 2 - a valid HEAD closes the handle without streaming\n");
+  assert.equal(head.body, null);
+  assert.equal(served[1][1].method, "HEAD");
+  process.stdout.write("ok 2 - HEAD reaches the Engine's serve, which answers without a body\n");
 
-  const get = await manager.serve(request, reply());
-  const chunks = [];
-  for await (const chunk of get.payload) chunks.push(chunk);
-  assert.deepEqual(Buffer.concat(chunks), bytes);
-  assert.equal(get.headers["Content-Type"], "audio/wav");
-  await assert.rejects(opened.at(-1).stat(), { code: "EBADF" });
-  process.stdout.write("ok 3 - a valid GET streams the cached clip and closes automatically\n");
+  const small = `${"c".repeat(64)}.ogg`;
+  const large = `${"d".repeat(64)}.mp3`;
+  await writeFile(join(folder, small), "OggS");
+  await writeFile(join(folder, large), Buffer.alloc(512 * 1024 + 1));
+  for (const params of [
+    { world: "..", filename },
+    { world, filename: `${"b".repeat(64)}.exe` },
+    { world, filename: `${"e".repeat(64)}.wav` },
+    { world, filename: small },
+    { world, filename: large },
+    {},
+  ])
+    assert.equal((await manager.serve(request(), params)).status, 404, JSON.stringify(params));
   manager.dispose();
+  assert.equal((await manager.serve(request(), { world, filename })).status, 404);
+  assert.equal(served.length, 2, "a refused name, a missing clip or a clip out of bounds never reaches serve");
+  process.stdout.write("ok 3 - other names, missing clips, clips out of bounds and a disposed manager answer 404\n");
 } finally {
-  filesystem.open = originalOpen;
-  syncBuiltinESMExports();
-  await Promise.all(opened.map((file) => file.close().catch(() => {})));
   await rm(root, { recursive: true, force: true });
 }

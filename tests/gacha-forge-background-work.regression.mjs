@@ -10,6 +10,7 @@ import {
   waitForgeFormationLoad,
   waitForgeFormationSave,
 } from "../packages/gacha-forge/src/formation-combat-client.mjs";
+import { emptyPackageFileApi } from "./fixtures/package-files.mjs";
 
 const deferred = () => {
   let resolve;
@@ -282,6 +283,7 @@ test("the shipped server retries a Formation save and skips the history count on
           },
           languageModels: { resolveForRequest: async () => assert.fail("no model call is expected") },
         },
+        ...emptyPackageFileApi,
         registerPrivilegedRoutes: async (register) =>
           register({
             get: (path, handler) => routes.set(path, handler),
