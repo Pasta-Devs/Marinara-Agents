@@ -774,6 +774,191 @@ for (const [label, options] of [
   assert.deepEqual(asked, ["Delete it?"], "an Engine before 2.5.1 asks with the browser's confirm");
 }
 
+// ── hostControlFor: the Engine's Select or Checkbox in place of a native one, which stays, hidden, as the value ─────
+{
+  const source = await readFile(join(repoRoot, "sources/helper-kit/host-controls.js"), "utf8");
+  // The helper's objects come from its own realm, so compare them as plain data.
+  const plain = (value) => JSON.parse(JSON.stringify(value));
+  const renders = [];
+  const roots = [];
+  const react = { createElement: (type, props) => ({ type, props }) };
+  const reactDom = {
+    createRoot(element) {
+      const root = {
+        element,
+        unmounted: false,
+        render: (node) => renders.push(node),
+        unmount: () => (root.unmounted = true),
+      };
+      roots.push(root);
+      return root;
+    },
+  };
+  const modules = { react, "react-dom/client": reactDom };
+  const Select = function Select() {};
+  const Checkbox = function Checkbox() {};
+  const last = () => renders.at(-1);
+
+  /** Just enough of a page: elements that move, a custom element registry, observers to trigger by hand. */
+  class Node {
+    parentNode = null;
+    children = [];
+    style = {};
+    hidden = false;
+    append(...nodes) {
+      for (const node of nodes) {
+        node.remove();
+        node.parentNode = this;
+        this.children.push(node);
+      }
+    }
+    remove() {
+      if (!this.parentNode) return;
+      this.parentNode.children.splice(this.parentNode.children.indexOf(this), 1);
+      this.parentNode = null;
+    }
+    replaceWith(node) {
+      if (!this.parentNode) return;
+      node.remove();
+      this.parentNode.children.splice(this.parentNode.children.indexOf(this), 1, node);
+      node.parentNode = this.parentNode;
+      this.parentNode = null;
+    }
+  }
+  class NativeControl extends Node {
+    disabled = false;
+    changes = [];
+    dispatchEvent(event) {
+      this.changes.push({ type: event.type, bubbles: event.bubbles });
+    }
+  }
+  class NativeSelect extends NativeControl {
+    type = "select-one";
+    #value;
+    constructor(value, values) {
+      super();
+      this.#value = value;
+      this.options = values.map((option) => ({ value: option, textContent: option || "— color —" }));
+    }
+    get value() {
+      return this.#value;
+    }
+    set value(next) {
+      this.#value = next;
+    }
+  }
+  class NativeCheckbox extends NativeControl {
+    type = "checkbox";
+    #checked = false;
+    get checked() {
+      return this.#checked;
+    }
+    set checked(next) {
+      this.#checked = next;
+    }
+  }
+  const registry = new Map();
+  const observers = [];
+  const page = {
+    customElements: { get: (name) => registry.get(name), define: (name, element) => registry.set(name, element) },
+    HTMLElement: Node,
+    document: {
+      createElement(name) {
+        const Element = registry.get(name) ?? Node;
+        return Object.assign(new Element(), { localName: name });
+      },
+    },
+    MutationObserver: class {
+      constructor(callback) {
+        this.callback = callback;
+        observers.push(this);
+      }
+      observe(target, options) {
+        Object.assign(this, { target, options });
+      }
+    },
+    Event: class {
+      constructor(type, init) {
+        Object.assign(this, { type, bubbles: init?.bubbles });
+      }
+    },
+  };
+  const helperOn = (host) =>
+    vm.runInNewContext(`${source}\n({ hostControlFor })`, { __MARINARA_HOST__: host, ...page }).hostControlFor;
+
+  // A select in a form row: the Engine's Select takes its place, and the select stays inside it.
+  const hostControlFor = helperOn(hostWith({ modules, components: { Select, Checkbox } }));
+  const row = new Node();
+  const select = new NativeSelect("pristine", ["pristine", "damaged", "broken"]);
+  row.append(select);
+  const holder = hostControlFor(select, "Damage", "bh-select");
+  assert.equal(holder.localName, "marinara-host-control");
+  assert.deepEqual(row.children, [holder], "the holder takes the select's place");
+  const [island] = holder.children;
+  assert.deepEqual(holder.children, [island, select], "the Engine's control comes first, so a label names it");
+  assert.equal(roots[0].element, island, "it renders into a root of its own");
+  assert.equal(select.hidden, true);
+  assert.equal(holder.style.display, "block");
+  assert.equal(last().type, Select);
+  const { onChange: pick, ...selectProps } = last().props;
+  assert.deepEqual(plain(selectProps), {
+    label: "Damage",
+    className: "bh-select",
+    value: "pristine",
+    disabled: false,
+    options: ["pristine", "damaged", "broken"].map((value) => ({ value, label: value })),
+  });
+
+  pick("broken");
+  assert.equal(select.value, "broken", "a pick sets the native value");
+  assert.deepEqual(select.changes, [{ type: "change", bubbles: true }], "and tells its listeners once");
+  assert.equal(last().props.value, "broken", "and the field shows it");
+  select.value = "damaged";
+  assert.equal(last().props.value, "damaged", "code setting the value renders the field again");
+  select.disabled = true;
+  const observer = observers.at(-1);
+  assert.equal(observer.target, select);
+  assert.deepEqual(plain(observer.options), { attributes: true, childList: true, subtree: true });
+  observer.callback();
+  assert.equal(last().props.disabled, true, "so do new options and the disabled state");
+
+  holder.disconnectedCallback();
+  assert.equal(roots[0].unmounted, true, "leaving the page unmounts the field");
+  const rendered = renders.length;
+  select.value = "pristine";
+  assert.equal(renders.length, rendered, "and a field off the page does not render");
+  holder.connectedCallback();
+  assert.equal(roots.length, 2, "coming back renders it in a new root");
+  assert.equal(last().props.value, "pristine");
+
+  // A checkbox inside its label: the Engine's Checkbox, with no box of its own around it.
+  const box = new NativeCheckbox();
+  const boxHolder = hostControlFor(box, "", "bh-select");
+  assert.equal(boxHolder.style.display, "contents");
+  assert.equal(last().type, Checkbox);
+  const { onChange: toggle, ...boxProps } = last().props;
+  assert.deepEqual(plain(boxProps), { checked: false, disabled: false });
+  toggle({ target: { checked: true } });
+  assert.equal(box.checked, true);
+  assert.deepEqual(box.changes, [{ type: "change", bubbles: true }]);
+  assert.equal(last().props.checked, true);
+
+  // Without the Engine's control the native one stays where it was, as it was.
+  const before = renders.length;
+  for (const [why, host] of [
+    ["no namespace (an Engine before 2.5.1)", undefined],
+    ["no Select (an Engine before 2.5.3)", hostWith({ modules, components: { Checkbox } })],
+  ]) {
+    const form = new Node();
+    const kept = new NativeSelect("", [""]);
+    form.append(kept);
+    assert.equal(helperOn(host)(kept, "Color", "bh-select"), kept, why);
+    assert.deepEqual(form.children, [kept], why);
+    assert.equal(kept.hidden, false, why);
+  }
+  assert.equal(renders.length, before, "and nothing renders");
+}
+
 delete globalThis.localStorage;
 delete globalThis.__MARINARA_HOST__;
 delete globalThis.__standInReact;

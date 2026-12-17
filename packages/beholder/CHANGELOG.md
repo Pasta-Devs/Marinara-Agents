@@ -1,3 +1,8 @@
+## 1.4.0 — 2026-12-17
+
+- The dropdowns in the slot editor and under Hardware open Marinara's own picker, which is a sheet on a phone. The checkboxes are Marinara's too: bleeding, bare, missing, lock, and the Doctor's choice to add your last few turns to a report. Marinara before 2.5.3 keeps the old ones.
+- Build from history and Rebuild from scratch ask in Marinara's dialog instead of the browser's. Marinara before 2.5.1 keeps the browser's.
+
 ## 1.3.17 — 2026-12-16
 
 - The Doctor's check marks, the warning signs, the Capture button's icon, the build menu's icons and the close button on the first-open note now show. They used to be blank.

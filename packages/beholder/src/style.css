@@ -3664,7 +3664,7 @@
 .bh-hw { margin-top: 12px; }
 .bh-hw > summary { cursor: pointer; font-weight: 600; }
 .bh-hw-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 8px; }
-.bh-hw-row input, .bh-hw-row select { width: 130px; }
+.bh-hw-row input, .bh-hw-row select, .bh-hw-row .bh-select { width: 130px; }
 .bh-hw-hidden { display: none; }
 
 /* The boundary, stated on the empty panel — quieter than the placeholder note above

@@ -153,7 +153,12 @@ BH.backfill = {
       // One model call per message, so the operator is told the size of the bill
       // before it is run rather than after.
       const what = mode === "rebuild" ? "Rebuild from scratch" : "Build from history";
-      if (!window.confirm(`${what}: extract from ${todo.length} message${todo.length === 1 ? "" : "s"}?`)) return;
+      const confirmed = await hostConfirm({
+        message: `${what}: extract from ${todo.length} message${todo.length === 1 ? "" : "s"}?`,
+        // A rebuild clears the tracked state first.
+        ...(mode === "rebuild" ? { tone: "destructive" } : {}),
+      });
+      if (!confirmed) return;
 
       if (mode === "rebuild") await this.clearState(chatId);
 
