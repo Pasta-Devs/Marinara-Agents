@@ -14,6 +14,7 @@ import {
 type Router = {
   routes: HostWebRoute[];
   get(path: string, handler: (request: { query: unknown; params: unknown }) => Promise<unknown>): void;
+  post(path: string, handler: (request: { body: unknown }) => Promise<unknown>): void;
 };
 
 async function main() {
@@ -137,6 +138,24 @@ async function main() {
   const unavailable = await oldEngine!.handler(new Request("http://localhost/api/noodle/old-engine"), { params: {} });
   assert.equal(unavailable.status, 501);
   assert.deepEqual(await unavailable.json(), hostFeatureErrorBody(new HostFeatureUnavailableError("Image generation")));
+  // A JSON body that does not parse is a 400 before the handler runs; text with another type still reaches it as text.
+  const bodies: unknown[] = [];
+  router.post("/body", async (request: { body: unknown }) => {
+    bodies.push(request.body);
+    return { ok: true };
+  });
+  const bodyRoute = router.routes.at(-1)!;
+  const send = (body: string, type: string) =>
+    bodyRoute.handler(
+      new Request("http://localhost/api/noodle/body", { method: "POST", body, headers: { "content-type": type } }),
+      { params: {} },
+    );
+  const malformed = await send("{nope", "application/json; charset=utf-8");
+  assert.equal(malformed.status, 400);
+  assert.deepEqual(await malformed.json(), { error: "Invalid JSON body" });
+  assert.equal((await send("{nope", "application/vnd.api+json")).status, 400);
+  assert.equal((await send("plain words", "text/plain")).status, 200);
+  assert.deepEqual(bodies, ["plain words"], "a malformed JSON body must never reach the handler");
   // Any other error goes on to the Engine's error answer.
   await assert.rejects(
     async () => broken!.handler(new Request("http://localhost/api/noodle/broken"), { params: {} }),

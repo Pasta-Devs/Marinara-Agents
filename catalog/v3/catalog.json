@@ -3288,8 +3288,8 @@
           },
           {
             "path": "server.mjs",
-            "sha256": "8bbd6d5996bacbd4b5a2a5abdec4eeb214d28651d416423554fe008cfcd6427b",
-            "bytes": 535322
+            "sha256": "757c35fe150f8590fdf1e8bbddeed99ec4feb7d3bfbba8a3d301a745ff1f0d49",
+            "bytes": 535593
           },
           {
             "path": "client.js",
@@ -3316,8 +3316,8 @@
       "iconUrl": "https://raw.githubusercontent.com/Pasta-Devs/Marinara-Agents/main/artwork/agent-covers/noodle.png",
       "artifact": {
         "url": "https://raw.githubusercontent.com/Pasta-Devs/Marinara-Agents/main/artifacts/noodle-1.7.0.zip",
-        "sha256": "a702388cb83abd0ac9a66b2dc46601a747ed367fdc23dca4004ca85d4a9b7f22",
-        "bytes": 1292966
+        "sha256": "60f1f65c75fb445e8fdf234332be48a42d02a760f0ca24d6faa6846092a5c679",
+        "bytes": 1293237
       },
       "documentationUrl": "https://github.com/Pasta-Devs/Marinara-Agents/blob/main/packages/noodle/README.md"
     },

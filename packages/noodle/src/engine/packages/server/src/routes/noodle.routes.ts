@@ -74,16 +74,24 @@ type NoodleRequest = {
 /** An error answer. A handler returns it; any other value a handler returns is sent as JSON. */
 const fail = (status: number, body: unknown) => Response.json(body, { status });
 
-/** The body as Fastify gave it to the handlers: JSON parsed, other text as it is, nothing as undefined. */
+/**
+ * The body as Fastify gave it to the handlers: JSON parsed, other text as it is, nothing as undefined. A JSON body that
+ * does not parse is a 400, as Fastify answered before the handler ran.
+ */
 async function readBody(request: Request): Promise<unknown> {
   const text = await request.text();
   if (!text) return undefined;
   try {
     return JSON.parse(text);
   } catch {
-    return text;
+    const isJson = /^application\/(?:[\w.-]+\+)?json\b/iu.test(request.headers.get("content-type") ?? "");
+    return isJson ? fail(400, { error: "Invalid JSON body" }) : text;
   }
 }
+
+/** Whether a body is a JSON object, as the settings routes need. */
+const isObjectBody = (body: unknown): body is Record<string, unknown> =>
+  typeof body === "object" && body !== null && !Array.isArray(body);
 
 /**
  * Collects routes for api.registerRoutes (Capability API 1.866). A missing host member answers HTTP 501, as
@@ -98,8 +106,10 @@ function createRouter() {
         path,
         async handler(request, { params }) {
           try {
+            const body = await readBody(request);
+            if (body instanceof Response) return body;
             const answer = await handler({
-              body: await readBody(request),
+              body,
               query: Object.fromEntries(new URL(request.url).searchParams),
               params,
               headers: Object.fromEntries(request.headers),
@@ -132,7 +142,9 @@ export function noodleRoutes(db: DB): HostWebRoute[] {
     return { marker: latest ? `${latest.id}:${latest.updatedAt}` : null };
   });
   router.get("/memory-status", async () => ({ status: getNoodleMemoryStatus() }));
-  router.put("/settings", async (request) => noodle.updateSettings(request.body as Record<string, unknown>));
+  router.put("/settings", async (request) =>
+    isObjectBody(request.body) ? noodle.updateSettings(request.body) : fail(400, { error: "Expected a JSON object" }),
+  );
   router.post("/data/cleanup-unused", async () => {
     const [charactersList, personas] = await Promise.all([characters.list(), characters.listPersonas()]);
     return noodle.cleanupUnusedData({
@@ -433,10 +445,8 @@ export function noodleRoutes(db: DB): HostWebRoute[] {
   router.put("/accounts/:id/profile", async (request) => {
     const account = await noodle.getAccountById(request.params.id);
     if (!account) return fail(404, { error: "Noodle account not found" });
-    if (!request.body || typeof request.body !== "object" || Array.isArray(request.body)) {
-      return fail(400, { error: "Noodle profile body must be an object" });
-    }
-    const body = request.body as Record<string, unknown>;
+    if (!isObjectBody(request.body)) return fail(400, { error: "Noodle profile body must be an object" });
+    const body = request.body;
     // A person editing identity here outranks the card: mark the profile so the bootstrap
     // identity sync stops writing the character card's name and avatar back over it.
     const editsIdentity = ["avatarUrl", "displayName", "bio", "handle"].some((field) => field in body);
@@ -450,7 +460,8 @@ export function noodleRoutes(db: DB): HostWebRoute[] {
   router.patch("/accounts/:id/settings", async (request) => {
     const account = await noodle.getAccountById(request.params.id);
     if (!account) return fail(404, { error: "Noodle account not found" });
-    return noodle.patchAccountSettings(request.params.id, request.body as Record<string, unknown>);
+    if (!isObjectBody(request.body)) return fail(400, { error: "Expected a JSON object" });
+    return noodle.patchAccountSettings(request.params.id, request.body);
   });
   router.post("/invites", async (request) => {
     const characterId = String((request.body as { characterId?: unknown }).characterId ?? "");
