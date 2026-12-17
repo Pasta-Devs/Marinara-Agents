@@ -321,7 +321,8 @@ export function resolveCreatorMediaStorePath(relativePath: string): string | nul
 
 /** Whether a stored media path names a file in Slurp's folder. */
 export async function creatorMediaExists(path: string | null): Promise<boolean> {
-  return Boolean(path) && (await slpFiles().stat(path!))?.kind === "file";
+  if (!path) return false;
+  return (await slpFiles().stat(path))?.kind === "file";
 }
 
 /** The cached teaser and width variants of `path`: derived from its bytes, never backed up. */

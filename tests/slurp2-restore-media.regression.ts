@@ -472,6 +472,78 @@ async function main() {
         (globalThis as { __slurp2BackupSweepTimer?: ReturnType<typeof setInterval> }).__slurp2BackupSweepTimer,
       );
     }
+
+    // ── A commission picture written before the charge goes when the accept or the delivery throws ──
+    // The picture is written first so a paid commission never lacks it; when the write that names it throws, nothing
+    // names it any more. The drawing stands in for the image connection and stages through Slurp's own media code.
+    packageFiles.setSlpPackageFiles(files);
+    await writeFile(
+      join(overlayRoot, "packages/server/src/slp/features/messages/commissions/slp-commission-image-operation.ts"),
+      [
+        'import { stageSlurpMedia } from "../../../base/media/slp-media.js";',
+        "export async function generateSlurpCommissionImage() {",
+        `  const staged = stageSlurpMedia("slurp2-media/maker", "${png.toString("base64")}", "png");`,
+        "  return { mediaPath: staged.filePath, promote: () => staged.promote(), compensate: () => staged.compensate() };",
+        "}",
+        "export const generateSlurpViewerPhoto = generateSlurpCommissionImage;",
+        "",
+      ].join("\n"),
+    );
+    // The thanks and the scheduled delivery come after a successful accept, and they need the whole feed module.
+    await writeFile(
+      join(overlayRoot, "packages/server/src/slp/features/economy/slp-economy-contract.ts"),
+      "export const reactToSlurpPayment = async () => undefined;\n",
+    );
+    await writeFile(
+      join(overlayRoot, "packages/server/src/slp/features/messages/commissions/slp-commission-delivery-service.ts"),
+      "export const deliverAutomaticSlurpCommission = async () => undefined;\n",
+    );
+    const { slpCommissionsRoutes } = await load<{
+      slpCommissionsRoutes: (app: unknown, messaging: unknown) => Promise<void>;
+    }>("features/messages/commissions/slp-commissions-routes.ts");
+    const makerFolder = join(ownRoot, "slurp2-media/maker");
+    const picturesWhileWriting: number[] = [];
+    const failingWrite = (step: string) => async () => {
+      picturesWhileWriting.push((await filesUnder(makerFolder)).length);
+      throw new Error(`${step} failed`);
+    };
+    const commission = { id: "c1", viewerAccountId: "fan", creatorAccountId: "maker", price: 10, brief: "A harbour." };
+    let commissionState = "quoted";
+    const commissionsApp = fastify();
+    try {
+      commissionsApp.decorate("db", {});
+      await slpCommissionsRoutes(commissionsApp, {
+        messages: {
+          getCommission: async () => ({ ...commission, state: commissionState }),
+          acceptCommission: failingWrite("accept"),
+          deliverCommission: failingWrite("delivery"),
+        },
+        slurp: {
+          getNoodlerAccountById: async () => ({ id: "maker", sourceKind: "character" }),
+          getSettings: async () => ({ walletEnabled: false }),
+        },
+        ownsCreator: async () => true,
+        requireViewer: async () => ({ id: "fan" }),
+      });
+      const accept = await commissionsApp.inject({
+        method: "POST",
+        url: "/messages/commissions/c1/accept",
+        payload: { personaId: "fan" },
+      });
+      assert.equal(accept.statusCode, 500, accept.body);
+      assert.deepEqual(await filesUnder(makerFolder), [], "the picture goes when the accept throws");
+      commissionState = "accepted";
+      const deliver = await commissionsApp.inject({
+        method: "POST",
+        url: "/messages/commissions/c1/deliver",
+        payload: { personaId: "maker", content: "Here it is.", generateImage: true },
+      });
+      assert.equal(deliver.statusCode, 500, deliver.body);
+      assert.deepEqual(await filesUnder(makerFolder), [], "the picture goes when the delivery throws");
+      assert.deepEqual(picturesWhileWriting, [1, 1], "each picture was written before its accept or delivery ran");
+    } finally {
+      await commissionsApp.close();
+    }
   } finally {
     await app?.close();
     await rm(overlayRoot, { recursive: true, force: true });

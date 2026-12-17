@@ -30,7 +30,6 @@ assert.match(
   /wallet\.coins < commission\.price\) return reply\.code\(402\)[\s\S]{0,400}?drawn = await generateSlurpCommissionImage/u,
   "commission accept must check the balance before drawing",
 );
-assert.match(routes, /messages\.deliverCommission\(/u);
 // The accept route holds the same per-commission in-flight guard as /deliver, so a double-click or
 // retry cannot draw the same commission twice before the storage write queue can serialize it.
 assert.match(routes, /commissionAcceptRequests\.has\(commission\.id\)/u);

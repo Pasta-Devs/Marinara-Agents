@@ -122,7 +122,11 @@ export async function slpCommissionsRoutes(app: FastifyInstance, messaging: SlpM
         }
       }
 
-      const accepted = await messages.acceptCommission(commission.id);
+      const accepted = await messages.acceptCommission(commission.id).catch(async (error: unknown) => {
+        // Nothing names the picture when the accept throws, so it goes with it.
+        if (drawn && drawn !== "unavailable") await drawn.compensate();
+        throw error;
+      });
       if (!accepted || accepted.state !== "accepted") {
         if (drawn && drawn !== "unavailable") await drawn.compensate();
         // Only a failed charge is a coins problem. A commission that was already accepted or
@@ -242,11 +246,12 @@ export async function slpCommissionsRoutes(app: FastifyInstance, messaging: SlpM
           return reply.code(404).send({ error: "No image generation connection is configured." });
         }
       }
-      const delivered = await messages.deliverCommission(
-        commission.id,
-        parsed.data.content,
-        parsed.data.imageUrl ?? null,
-      );
+      const delivered = await messages
+        .deliverCommission(commission.id, parsed.data.content, parsed.data.imageUrl ?? null)
+        .catch(async (error: unknown) => {
+          if (drawn && drawn !== "unavailable") await drawn.compensate();
+          throw error;
+        });
       if (!delivered || delivered.state !== "delivered" || !delivered.deliveryMessageId) {
         if (drawn && drawn !== "unavailable") await drawn.compensate();
         // This used to answer 200 with a null commission after silently refunding the fan.
