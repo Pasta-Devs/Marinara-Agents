@@ -53,22 +53,24 @@ export function lockedActionProps(locked: boolean, reasonId?: string) {
 }
 
 /**
- * How many tabs fit on one line of a place-kind tab row: all four once the row is `wideRem` wide, else two. The Engine's
- * Tabs take a fixed column count, so this reads the row's width as the container query it replaced did.
+ * How many tabs fit on one line of a place-kind tab row: all four once the row is `wideRem` wide, one at `narrowRem` or
+ * narrower, else two. The Engine's Tabs take a fixed column count, so this reads the row's width as the container
+ * query it replaced did.
  */
-export function useTabColumns(row: HTMLElement | null, wideRem: number) {
+export function useTabColumns(row: HTMLElement | null, wideRem: number, narrowRem = 0) {
   const [columns, setColumns] = useState(2);
   useLayoutEffect(() => {
     if (!row) return;
     const measure = () => {
       const rem = Number.parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
-      setColumns(row.getBoundingClientRect().width >= wideRem * rem ? 4 : 2);
+      const width = row.getBoundingClientRect().width / rem;
+      setColumns(width >= wideRem ? 4 : width > narrowRem ? 2 : 1);
     };
     measure();
     const observer = new ResizeObserver(measure);
     observer.observe(row);
     return () => observer.disconnect();
-  }, [row, wideRem]);
+  }, [row, wideRem, narrowRem]);
   return columns;
 }
 

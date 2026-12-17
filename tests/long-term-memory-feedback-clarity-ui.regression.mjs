@@ -352,7 +352,7 @@ assert.doesNotMatch(vault, /mari-editor-panel min-w-0 max-w-full space-y-3 p-3/u
 // #2740: the place kinds are the Engine's tab row, four to a line from 16rem and two below.
 assert.match(
   sourceScopeCombobox,
-  /useTabColumns\(tabRow, 16\)[\s\S]*<Tabs<ScopeTargetKind>[\s\S]*columns=\{tabColumns\}/u,
+  /useTabColumns\(tabRow, 16, 15\)[\s\S]*<Tabs<ScopeTargetKind>[\s\S]*columns=\{tabColumns\}/u,
 );
 assert.match(
   sourceScopeCombobox,

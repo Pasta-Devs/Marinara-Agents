@@ -51,7 +51,7 @@ export function SourceScopeCombobox({
   const [query, setQuery] = useState("");
   const [activeKind, setActiveKind] = useState<ScopeTargetKind>("all");
   const [tabRow, setTabRow] = useState<HTMLDivElement | null>(null);
-  const tabColumns = useTabColumns(tabRow, 16);
+  const tabColumns = useTabColumns(tabRow, 16, 15);
   const rootRef = useRef<HTMLDivElement>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
   const searchRef = useRef<HTMLInputElement>(null);

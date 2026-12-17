@@ -82,8 +82,8 @@
     },
     {
       "path": "client.js",
-      "sha256": "fd36a568a92e58fc5433a0fd9ffbd12fcf52fdd8b46add4fb240d85e77993d2c",
-      "bytes": 1202022
+      "sha256": "61d41cc9b95e411d39844201b5a3a82160a4ae486a428692c6ce4c251e99be4e",
+      "bytes": 1202041
     },
     {
       "path": "assets/onboarding/activity-log-small.webp",
