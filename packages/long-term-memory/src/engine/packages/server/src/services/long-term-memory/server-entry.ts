@@ -1,4 +1,3 @@
-import { join } from "node:path";
 import { configurePackageRuntime, logger, type CapabilityRuntimeHost } from "./package-runtime.js";
 import { activateLongTermMemoryStorage, withLongTermMemoryVaultMutation } from "./runtime.js";
 import { refreshLongTermMemoryIndexes } from "./recall/rebuild.js";
@@ -12,27 +11,38 @@ import { hideBranchCopiesWhenBranched } from "./sources/interop.js";
 import { createLongTermMemoryRoutes } from "./routes.js";
 import { createLtmIntakeService } from "./services/intake.js";
 import { createLtmRecallService } from "./services/recall.js";
-import { adoptLegacyLongTermMemoryAgentConfig } from "./maintenance/legacy-adoption.js";
+import {
+  adoptLegacyLongTermMemoryAgentConfig,
+  adoptLegacyLongTermMemoryFolder,
+  type LtmLegacyFolderFiles,
+} from "./maintenance/legacy-adoption.js";
 import { migrateLtmPackageAccess } from "./settings.js";
-import type { FastifyPluginAsync } from "fastify";
+import { LTM_DIR_NAME } from "./persistence/paths.js";
+import type { LtmWebRoute } from "./routes/router.js";
 
 let active: Awaited<ReturnType<typeof activateLongTermMemoryStorage>> | null = null;
 
 type Api = {
   runtime: CapabilityRuntimeHost;
   registerService(name: string, service: unknown, options?: { hostOnly?: boolean }): () => void;
-  registerPrivilegedRoutes(routes: FastifyPluginAsync, options: { prefix: string }): Promise<() => void>;
+  /** Capability API 1.866, which the manifest declares. */
+  files?: LtmLegacyFolderFiles;
+  registerRoutes?(routes: readonly LtmWebRoute[], options: { prefix: string }): Promise<() => void>;
 };
 
-type ActivationContext = {
-  api: Api;
-  dataDir: string;
-};
-
-export async function activate({ api, dataDir }: ActivationContext) {
-  const releaseHost = configurePackageRuntime({ ...api.runtime, dataDir });
+export async function activate({ api }: { api: Api }) {
+  const { files, registerRoutes } = api;
+  if (!files || !registerRoutes)
+    throw new Error(
+      "Long-Term Memory needs a Marinara Engine with package files and web routes (Capability API 1.866).",
+    );
+  // The memory lives in the long-term-memory folder of the package's own folder (api.files).
+  const releaseHost = configurePackageRuntime({ ...api.runtime, files, root: LTM_DIR_NAME });
   try {
-    active = await activateLongTermMemoryStorage(join(dataDir, "long-term-memory"));
+    // Before anything reads the memory: copy it from the data folder's long-term-memory folder, once. A copy that
+    // fails its check throws here, so the package does not start without the memory the old folder still holds.
+    await adoptLegacyLongTermMemoryFolder(files);
+    active = await activateLongTermMemoryStorage(LTM_DIR_NAME);
     const activationRoot = active.root;
     resumeLtmIndexRebuild(activationRoot);
     resumeLtmAutoImport(activationRoot);
@@ -40,7 +50,7 @@ export async function activate({ api, dataDir }: ActivationContext) {
     await migrateLtmPackageAccess(active.root).catch((error: unknown) =>
       logger.warn("[ltm] Could not move sharing to per-Agent settings: %s", String(error)),
     );
-    const releaseRoutes = await api.registerPrivilegedRoutes(createLongTermMemoryRoutes(active), {
+    const releaseRoutes = await registerRoutes(createLongTermMemoryRoutes(active), {
       prefix: "/api/long-term-memory",
     });
     const releaseRecallService = api.registerService("long-term-memory:recall", createLtmRecallService(active.storage));

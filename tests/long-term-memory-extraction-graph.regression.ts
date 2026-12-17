@@ -4,6 +4,7 @@ import { mkdtemp, rm, stat } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { runRegressionToCompletion } from "./regression-helpers.ts";
+import { ltmTestRuntime } from "./long-term-memory-package-files.ts";
 
 async function main() {
   const source = "../packages/long-term-memory/src/engine/packages/server/src/services/long-term-memory";
@@ -1575,7 +1576,7 @@ async function main() {
       const releaseHost = configurePackageRuntime({
         isDebugAgentsEnabled: () => false,
         logger: { debug() {}, info() {}, warn() {}, error() {} },
-        dataDir,
+        ...ltmTestRuntime(dataDir),
         resources: {
           listCharacters: async () => roster.map(({ id, name }) => ({ id, data: { name }, comment: "" })),
           listPersonas: async () => [],
@@ -1872,7 +1873,7 @@ async function main() {
     const releaseHost = configurePackageRuntime({
       isDebugAgentsEnabled: () => false,
       logger: { debug() {}, info() {}, warn() {}, error() {} },
-      dataDir,
+      ...ltmTestRuntime(dataDir),
       resources: {
         listCharacters: async () => [{ id: "mara", data: { name: "Mara" }, comment: "" }],
         listPersonas: async () => [],
@@ -1995,7 +1996,7 @@ async function main() {
     const releaseHost = configurePackageRuntime({
       isDebugAgentsEnabled: () => false,
       logger: { debug() {}, info() {}, warn() {}, error() {} },
-      dataDir,
+      ...ltmTestRuntime(dataDir),
       resources: { listCharacters: async () => [], listPersonas: async () => [], listLorebooks: async () => [] },
       persistence: { getChat: async () => null, listChats: async () => [], updateChatMetadata: async () => {} },
     });
@@ -2430,7 +2431,7 @@ async function main() {
       const releaseHost = configurePackageRuntime({
         isDebugAgentsEnabled: () => false,
         logger: { debug() {}, info() {}, warn() {}, error() {} },
-        dataDir,
+        ...ltmTestRuntime(dataDir),
         resources: {
           listCharacters: async () => [
             { id: "mara", data: { name: "Mara" }, comment: "" },
@@ -3098,6 +3099,7 @@ async function main() {
     ).startsWith(DEFAULT_LTM_EXTRACTION_PROMPT_CONVERSATION),
   );
   const blankTemplateRoot = await mkdtemp(join(tmpdir(), "marinara-ltm-blank-template-"));
+  const releaseBlankTemplateHost = configurePackageRuntime(ltmTestRuntime(blankTemplateRoot));
   try {
     await updateLtmExtractionConfig(
       {
@@ -3110,6 +3112,7 @@ async function main() {
     assert.equal(blankConfig.systemPrompt, DEFAULT_LTM_EXTRACTION_PROMPT_CONVERSATION);
     assert.equal(blankConfig.activePromptTemplateId, null);
   } finally {
+    releaseBlankTemplateHost();
     await rm(blankTemplateRoot, { recursive: true, force: true });
   }
 
@@ -5112,7 +5115,7 @@ async function main() {
     const releaseHost = configurePackageRuntime({
       isDebugAgentsEnabled: () => false,
       logger: { debug() {}, info() {}, warn() {}, error() {} },
-      dataDir,
+      ...ltmTestRuntime(dataDir),
       resources: { listCharacters: async () => [], listPersonas: async () => [], listLorebooks: async () => [] },
       persistence: { getChat: async () => null, listChats: async () => [], updateChatMetadata: async () => {} },
     });
@@ -5317,7 +5320,7 @@ async function main() {
     const releaseLogHost = configurePackageRuntime({
       isDebugAgentsEnabled: () => false,
       logger: { debug() {}, info() {}, warn: (...args: unknown[]) => warnings.push(args), error() {} },
-      dataDir: tmpdir(),
+      ...ltmTestRuntime(tmpdir()),
       resources: { listCharacters: async () => [], listPersonas: async () => [], listLorebooks: async () => [] },
       persistence: { getChat: async () => null, listChats: async () => [], updateChatMetadata: async () => {} },
     });

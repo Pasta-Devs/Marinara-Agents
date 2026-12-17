@@ -4,6 +4,7 @@ import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { runRegressionToCompletion, runWithSafeCleanup } from "./regression-helpers.ts";
+import { ltmTestRuntime } from "./long-term-memory-package-files.ts";
 
 type FixtureMessage = {
   id: string;
@@ -254,7 +255,7 @@ async function main() {
     "Long-Term Memory chat transcript import",
     async () => {
       releaseRuntime = configurePackageRuntime({
-        dataDir,
+        ...ltmTestRuntime(dataDir),
         logger: { debug() {}, info() {}, warn() {}, error() {} },
         languageModels: {
           async resolveForRequest() {

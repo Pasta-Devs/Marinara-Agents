@@ -3,6 +3,7 @@ import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { runRegressionToCompletion, runWithSafeCleanup } from "./regression-helpers.ts";
+import { ltmTestRuntime } from "./long-term-memory-package-files.ts";
 
 const source = "../packages/long-term-memory/src/engine/packages/server/src/services/long-term-memory";
 
@@ -19,7 +20,7 @@ async function main() {
   const dataDir = await mkdtemp(join(tmpdir(), "marinara-ltm-links-"));
   const root = join(dataDir, "long-term-memory");
   const logger = { debug() {}, info() {}, warn() {}, error() {} };
-  const releaseHost = configurePackageRuntime({ dataDir, logger });
+  const releaseHost = configurePackageRuntime({ ...ltmTestRuntime(dataDir), logger });
   const timestamp = "2026-10-20T00:00:00.000Z";
   const chatA = { chatId: "chat-a", chatIds: ["chat-a"] };
   const chatB = { chatId: "chat-b", chatIds: ["chat-b"] };

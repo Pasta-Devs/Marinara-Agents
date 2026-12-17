@@ -3,6 +3,7 @@ import { mkdtemp, readFile, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { runRegressionToCompletion, runWithSafeCleanup } from "./regression-helpers.ts";
+import { ltmTestRuntime } from "./long-term-memory-package-files.ts";
 
 const conversationChat = {
   id: "chat-conversation",
@@ -126,7 +127,7 @@ async function main() {
       // Only the #2498 covered-summary chats have messages; any other chat keeps failing as before.
       const messagesByChat = new Map<string, Array<{ id: string; chatId: string; createdAt: string }>>();
       releaseRuntime = configurePackageRuntime({
-        dataDir,
+        ...ltmTestRuntime(dataDir),
         logger: { debug() {}, info() {}, warn() {}, error() {} },
         languageModels: {
           async resolveForRequest() {

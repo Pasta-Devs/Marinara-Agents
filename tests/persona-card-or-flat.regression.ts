@@ -11,6 +11,7 @@ import { loadTrustedLtmSubjectCatalog } from "../packages/long-term-memory/src/e
 import { configurePackageRuntime } from "../packages/long-term-memory/src/engine/packages/server/src/services/long-term-memory/package-runtime.ts";
 import { configureMemoryNagRuntime } from "../packages/memory-nag/src/engine/packages/server/src/services/memory-nag/package-runtime.ts";
 import { contributeMemoryNags } from "../packages/memory-nag/src/engine/packages/server/src/services/memory-nag/prompt-context.ts";
+import { ltmTestRuntime } from "./long-term-memory-package-files.ts";
 
 const flat = { id: "persona-flat", data: { id: "persona-flat", name: "Ines Flat", comment: "flat row", tags: "[]" } };
 const card = {
@@ -65,7 +66,7 @@ async function main() {
   const releaseLtm = configurePackageRuntime({
     isDebugAgentsEnabled: () => false,
     logger: silent,
-    dataDir,
+    ...ltmTestRuntime(dataDir),
     resources: { listCharacters: async () => [], listPersonas, listLorebooks: async () => [] },
     persistence: { getChat: async () => null, listChats: async () => [], updateChatMetadata: async () => {} },
   } as never);

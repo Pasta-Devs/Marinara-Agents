@@ -1,4 +1,4 @@
-import { join, resolve, sep } from "node:path";
+import { join, normalize, resolve, sep } from "node:path";
 import {
   LTM_NOTE_TYPE_TO_VAULT_FOLDER,
   ltmNoteIdSchema,
@@ -6,9 +6,11 @@ import {
   ltmSafeRelativePathSchema,
   type LtmNoteType,
 } from "../../../../../shared/src/features/agents/long-term-memory/schema.js";
-import { getPackageDataDir } from "../package-runtime.js";
+import { getPackageRoot } from "../package-runtime.js";
 
 export const LTM_DIR_NAME = "long-term-memory";
+/** The data folder's folder Long-Term Memory kept its memory in before Capability API 1.866. */
+export const LTM_LEGACY_DATA_FOLDER = "long-term-memory";
 export const LTM_VAULT_DIR = "vault";
 export const LTM_VAULT_FOLDERS = [
   "sources",
@@ -21,8 +23,8 @@ export const LTM_VAULT_FOLDERS = [
   "tone",
 ] as const;
 
-export function getLongTermMemoryRoot(dataDir = getPackageDataDir()) {
-  return join(dataDir, LTM_DIR_NAME);
+export function getLongTermMemoryRoot() {
+  return getPackageRoot();
 }
 export function getLongTermMemoryDirectories(root = getLongTermMemoryRoot()) {
   return {
@@ -59,7 +61,8 @@ export function assertInsideDirectory(root: string, candidate: string) {
   const path = resolve(candidate);
   if (path !== base && !path.startsWith(`${base}${sep}`))
     throw new Error(`Path escapes long-term memory root: ${candidate}`);
-  return path;
+  // Not `path`: the store's paths stay relative to the package's folder, which resolve() would make absolute.
+  return normalize(candidate);
 }
 export function safeJoin(root: string, relativePath: string) {
   const safe = ltmSafeRelativePathSchema.parse(relativePath);

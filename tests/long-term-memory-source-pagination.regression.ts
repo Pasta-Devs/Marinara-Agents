@@ -32,6 +32,7 @@ import {
   requestNotesByIds,
   requestRaw,
 } from "../packages/long-term-memory/src/engine/packages/client/src/features/long-term-memory/api.ts";
+import { ltmTestRuntime } from "./long-term-memory-package-files.ts";
 
 async function main() {
   const dataDir = await mkdtemp(join(tmpdir(), "marinara-ltm-source-pages-"));
@@ -74,7 +75,7 @@ async function main() {
     })),
   ];
   const release = configurePackageRuntime({
-    dataDir,
+    ...ltmTestRuntime(dataDir),
     logger: { debug() {}, info() {}, warn() {}, error() {} },
     resources: {
       async listCharacters() {
@@ -382,7 +383,7 @@ async function outdatedNotes() {
     },
   ];
   const release = configurePackageRuntime({
-    dataDir,
+    ...ltmTestRuntime(dataDir),
     logger: { debug() {}, info() {}, warn() {}, error() {} },
     resources: {
       async listCharacters() {
@@ -563,7 +564,7 @@ async function hiddenSources() {
     updatedAt: "2026-09-13T00:00:00.000Z",
   };
   const release = configurePackageRuntime({
-    dataDir,
+    ...ltmTestRuntime(dataDir),
     logger: { debug() {}, info() {}, warn() {}, error() {} },
     resources: {
       async listCharacters() {

@@ -65,7 +65,7 @@ import { LtmServiceError } from "../service-error.js";
 import type { UpdateLtmNotePatch } from "../persistence/storage.js";
 import { withLtmVaultLock } from "../persistence/vault-lock.js";
 import { describeStoryTime, storyTimelineEntry, type LtmStoryDayCounts } from "../persistence/story-time.js";
-import type { FastifyInstance } from "fastify";
+import type { LtmRouter } from "./router.js";
 import {
   NOTE_BODY_LIMIT_BYTES,
   DRAFT_BODY_LIMIT_BYTES,
@@ -347,9 +347,9 @@ const searchBody = z
   })
   .strict();
 
-export function registerNotesRoutes(app: FastifyInstance, runtime: LtmRouteRuntime) {
+export function registerNotesRoutes(app: LtmRouter, runtime: LtmRouteRuntime) {
   const { root, storage } = runtime;
-  app.get<{ Querystring: unknown }>("/notes", async (request, reply) => {
+  app.get("/notes", async (request, reply) => {
     try {
       const query = listNotesQuery.parse(request.query);
       if (query.ids) {
@@ -371,7 +371,7 @@ export function registerNotesRoutes(app: FastifyInstance, runtime: LtmRouteRunti
       return reply.status(result.statusCode).send(result.body);
     }
   });
-  app.get<{ Querystring: unknown }>("/scope-targets", async (request) => {
+  app.get("/scope-targets", async (request) => {
     const { chatId, includeAllChats } = scopeTargetsQuery.parse(request.query);
     const [notes, chats, resources, personas] = await Promise.all([
       storage.listNotes(),
@@ -492,7 +492,7 @@ export function registerNotesRoutes(app: FastifyInstance, runtime: LtmRouteRunti
       ),
     };
   });
-  app.get<{ Querystring: unknown }>("/local-characters", async (request) => {
+  app.get("/local-characters", async (request) => {
     const { chatId, includeAllChats } = scopeTargetsQuery.parse(request.query);
     const [notes, chats] = await Promise.all([storage.listNotes(), getPackagePersistence().listChats()]);
     const eligibleChats = chats.filter(
@@ -528,7 +528,7 @@ export function registerNotesRoutes(app: FastifyInstance, runtime: LtmRouteRunti
     );
   });
   // Every memory's place in the story, in one request. Registered before the `/notes/:id` routes.
-  app.get<{ Querystring: unknown }>("/notes/story-timeline", async (request, reply) => {
+  app.get("/notes/story-timeline", async (request, reply) => {
     try {
       const filter = listNotesFilter(storyTimelineQuery.parse(request.query));
       // Zod 3 hosts turn a missing id list into [], which filters nothing.
@@ -548,14 +548,14 @@ export function registerNotesRoutes(app: FastifyInstance, runtime: LtmRouteRunti
       return reply.status(result.statusCode).send(result.body);
     }
   });
-  app.get<{ Params: { id: string } }>("/notes/:id/story-date", async (request, reply) => {
+  app.get("/notes/:id/story-date", async (request, reply) => {
     const noteId = ltmNoteIdSchema.parse(request.params.id);
     const notesById = new Map((await storage.listNotes()).map((note) => [note.id, note]));
     const note = notesById.get(noteId);
     if (!note) return reply.status(404).send({ error: "Long-term memory note not found" });
     return describeStoryTime(note, notesById);
   });
-  app.get<{ Params: { id: string } }>("/notes/:id/derived", async (request, reply) => {
+  app.get("/notes/:id/derived", async (request, reply) => {
     const sourceNoteId = ltmNoteIdSchema.parse(request.params.id);
     const notes = await storage.listNotes();
     const source = notes.find((note) => note.id === sourceNoteId);
@@ -603,7 +603,7 @@ export function registerNotesRoutes(app: FastifyInstance, runtime: LtmRouteRunti
   // The memories this chat recalls from the other branches of its conversation (the same set a reply uses), past
   // recall's status and mode filters, without the ones its own place already reaches. Each is grouped by the branch
   // it is saved to, so Chat Settings and the Vault can say "From branch <name>".
-  app.get<{ Params: { chatId: string } }>("/branch-memories/:chatId", async (request, reply) => {
+  app.get("/branch-memories/:chatId", async (request, reply) => {
     const persistence = getPackagePersistence();
     const chat = await persistence.getChat(request.params.chatId);
     if (!chat) return reply.status(404).send({ error: "Chat not found" });
@@ -647,162 +647,137 @@ export function registerNotesRoutes(app: FastifyInstance, runtime: LtmRouteRunti
     };
   });
   // The latest messages this branch copied hidden by hand, which Chat Settings offers to show (`branchHandHiddenTail`).
-  app.get<{ Params: { chatId: string } }>("/branch-hidden-tail/:chatId", async (request, reply) => {
+  app.get("/branch-hidden-tail/:chatId", async (request, reply) => {
     const chat = await getPackagePersistence().getChat(request.params.chatId);
     if (!chat) return reply.status(404).send({ error: "Chat not found" });
     return { messageIds: await branchHandHiddenTail(root, chat) };
   });
   // The runs of messages the user hid by hand in this chat, which Sources, Chat Messages offers to show again. With
   // `full` (a run's first message id) only that run, each message whole, for the dialog's "Show full text".
-  app.get<{ Params: { chatId: string }; Querystring: unknown }>(
-    "/hand-hidden-messages/:chatId",
-    async (request, reply) => {
-      const query = handHiddenMessagesQuery.safeParse(request.query);
-      if (!query.success) return reply.status(400).send({ error: "Invalid hidden messages query" });
-      const chat = await getPackagePersistence().getChat(request.params.chatId);
-      if (!chat) return reply.status(404).send({ error: "Chat not found" });
-      return { runs: await handHiddenRuns(root, chat, query.data.full) };
-    },
-  );
-  app.get<{ Params: { id: string } }>("/notes/:id", async (request, reply) => {
+  app.get("/hand-hidden-messages/:chatId", async (request, reply) => {
+    const query = handHiddenMessagesQuery.safeParse(request.query);
+    if (!query.success) return reply.status(400).send({ error: "Invalid hidden messages query" });
+    const chat = await getPackagePersistence().getChat(request.params.chatId);
+    if (!chat) return reply.status(404).send({ error: "Chat not found" });
+    return { runs: await handHiddenRuns(root, chat, query.data.full) };
+  });
+  app.get("/notes/:id", async (request, reply) => {
     const note = await storage.getNote(ltmNoteIdSchema.parse(request.params.id));
     return note ?? reply.status(404).send({ error: "Long-term memory note not found" });
   });
-  app.post<{ Params: { id: string }; Body: unknown }>(
-    "/notes/:id/extract",
-    { bodyLimit: DRAFT_BODY_LIMIT_BYTES },
-    async (request, reply) => {
-      const id = ltmNoteIdSchema.parse(request.params.id);
-      const body = ltmExtractSourceNoteRequestSchema.parse(request.body ?? {});
-      let sourceNote = await storage.getNote(id);
-      if (!sourceNote) return reply.status(404).send({ error: "Long-term memory note not found" });
-      if (!isLtmSourceNote(sourceNote))
-        return reply.status(400).send({ error: "Long-term memory note is not a source note" });
-      const explicitChatId = body.chatId;
-      const chatId =
-        body.chatId ??
-        (sourceNote.provenance?.kind === "chat_summary" ||
-        sourceNote.provenance?.kind === "chat_transcript" ||
-        sourceNote.provenance?.kind === "advanced_memory"
-          ? sourceNote.provenance.sourceId
-          : undefined);
-      const chat = chatId ? await getPackagePersistence().getChat(chatId) : null;
-      if (explicitChatId && !chat) return reply.status(404).send({ error: "Chat not found" });
-      const operationId = globalThis.crypto.randomUUID();
-      const controller = new AbortController();
-      const abort = () => controller.abort();
-      const close = () => {
-        if (request.raw.aborted) abort();
-      };
-      request.raw.once("aborted", abort);
-      request.raw.once("close", close);
-      try {
-        const extractionConfig = await getLtmExtractionConfig(root, body.mode);
-        const languageModel = await resolvePackageLanguageModel({
-          connectionId: body.connectionId ?? extractionConfig.connectionId,
-          chatConnectionId: chat?.connectionId ?? null,
-          model: body.model,
-        });
-        // Re-extract applies the current availability selection, like a fresh import. An explicit mode
-        // must still be enabled; otherwise the previous extraction mode is kept, as import keeps the chat's.
-        if (body.modes && body.mode && !body.modes.includes(body.mode))
-          throw new LtmServiceError(
-            `Long-term memory extraction mode is not enabled for source note: ${body.mode}`,
-            400,
-            "ltm_mode_not_enabled",
-          );
-        const extractionMode =
-          body.modes && !body.mode ? (sourceNote.extractionFingerprint?.extractionMode ?? body.modes[0]) : undefined;
-        const savedModes = sourceNote.modes ?? [];
-        if (
-          body.modes &&
-          (body.modes.length !== savedModes.length || body.modes.some((entry) => !savedModes.includes(entry)))
-        )
-          sourceNote = (await storage.updateNote(id, { modes: body.modes })) ?? sourceNote;
-        return ltmExtractSourceNoteResponseSchema.parse(
-          await processLongTermMemorySource({
-            sourceNote,
-            languageModel,
-            scope: sourceNote.destinationScope ?? (chat ? resolveChatLtmWriteScope(chat) : sourceNote.scope),
-            modes: sourceNote.modes?.length
-              ? sourceNote.modes
-              : chat
-                ? [ltmModeForChatMode(chat.mode)]
-                : body.mode
-                  ? [body.mode]
-                  : undefined,
-            mode: body.mode,
-            extractionMode,
-            instruction: body.instruction,
-            operationId,
-            applyLowRisk:
-              body.applyLowRisk ??
-              (chat
-                ? resolveLtmChatMemories(parseLtmChatMetadata(chat.metadata), extractionConfig).autoAccept
-                : extractionConfig.autoAcceptSafeChanges),
-            signal: controller.signal,
-            root,
-            chatId: chat?.id,
-          }),
+  app.post("/notes/:id/extract", { bodyLimit: DRAFT_BODY_LIMIT_BYTES }, async (request, reply) => {
+    const id = ltmNoteIdSchema.parse(request.params.id);
+    const body = ltmExtractSourceNoteRequestSchema.parse(request.body ?? {});
+    let sourceNote = await storage.getNote(id);
+    if (!sourceNote) return reply.status(404).send({ error: "Long-term memory note not found" });
+    if (!isLtmSourceNote(sourceNote))
+      return reply.status(400).send({ error: "Long-term memory note is not a source note" });
+    const explicitChatId = body.chatId;
+    const chatId =
+      body.chatId ??
+      (sourceNote.provenance?.kind === "chat_summary" ||
+      sourceNote.provenance?.kind === "chat_transcript" ||
+      sourceNote.provenance?.kind === "advanced_memory"
+        ? sourceNote.provenance.sourceId
+        : undefined);
+    const chat = chatId ? await getPackagePersistence().getChat(chatId) : null;
+    if (explicitChatId && !chat) return reply.status(404).send({ error: "Chat not found" });
+    const operationId = globalThis.crypto.randomUUID();
+    try {
+      const extractionConfig = await getLtmExtractionConfig(root, body.mode);
+      const languageModel = await resolvePackageLanguageModel({
+        connectionId: body.connectionId ?? extractionConfig.connectionId,
+        chatConnectionId: chat?.connectionId ?? null,
+        model: body.model,
+      });
+      // Re-extract applies the current availability selection, like a fresh import. An explicit mode
+      // must still be enabled; otherwise the previous extraction mode is kept, as import keeps the chat's.
+      if (body.modes && body.mode && !body.modes.includes(body.mode))
+        throw new LtmServiceError(
+          `Long-term memory extraction mode is not enabled for source note: ${body.mode}`,
+          400,
+          "ltm_mode_not_enabled",
         );
-      } catch (error) {
-        logger.error(error, "[ltm] Source note extraction route failed");
-        const result = routeError(error, "Failed to extract long-term memory from source note");
-        return reply.status(result.statusCode).send(result.body);
-      } finally {
-        request.raw.off("aborted", abort);
-        request.raw.off("close", close);
-      }
-    },
-  );
-  app.post<{ Body: unknown }>(
-    "/notes/transfer-preview",
-    { bodyLimit: MAINTENANCE_BODY_LIMIT_BYTES },
-    async (request, reply) => {
-      const body = ltmNoteTransferPreviewRequestSchema.parse(request.body ?? {});
-      const chat = await getPackagePersistence().getChat(body.destinationChatId);
-      if (!chat) return reply.status(404).send({ error: "Destination chat not found" });
-      try {
-        return ltmNoteTransferPreviewResponseSchema.parse(await previewLtmNoteTransfer(body, chat, { root, storage }));
-      } catch (error) {
-        const result = routeError(error, "Failed to preview long-term memory transfer");
-        return reply.status(result.statusCode).send(result.body);
-      }
-    },
-  );
-  app.post<{ Body: unknown }>(
-    "/notes/transfer",
-    { bodyLimit: MAINTENANCE_BODY_LIMIT_BYTES },
-    async (request, reply) => {
-      const body = ltmNoteTransferApplyRequestSchema.parse(request.body ?? {});
-      const chat = await getPackagePersistence().getChat(body.destinationChatId);
-      if (!chat) return reply.status(404).send({ error: "Destination chat not found" });
-      try {
-        return ltmNoteTransferApplyResponseSchema.parse(
-          await applyLtmNoteTransfer(body, chat, {
-            root,
-            storage,
-            rebuild: async () => {
-              const result = await rebuildAfterMutation(root);
-              return result.status === "complete"
-                ? {
-                    generatedAt: result.generatedAt,
-                    noteCount: result.noteCount,
-                    chunkCount: result.chunkCount,
-                    embeddedChunkCount: result.embeddedChunkCount,
-                    embeddingsAvailable: result.embeddingsAvailable,
-                  }
-                : null;
-            },
-          }),
-        );
-      } catch (error) {
-        const result = routeError(error, "Failed to transfer long-term memory notes");
-        return reply.status(result.statusCode).send(result.body);
-      }
-    },
-  );
-  app.post<{ Body: unknown }>("/notes/batch", { bodyLimit: MAINTENANCE_BODY_LIMIT_BYTES }, async (request, reply) => {
+      const extractionMode =
+        body.modes && !body.mode ? (sourceNote.extractionFingerprint?.extractionMode ?? body.modes[0]) : undefined;
+      const savedModes = sourceNote.modes ?? [];
+      if (
+        body.modes &&
+        (body.modes.length !== savedModes.length || body.modes.some((entry) => !savedModes.includes(entry)))
+      )
+        sourceNote = (await storage.updateNote(id, { modes: body.modes })) ?? sourceNote;
+      return ltmExtractSourceNoteResponseSchema.parse(
+        await processLongTermMemorySource({
+          sourceNote,
+          languageModel,
+          scope: sourceNote.destinationScope ?? (chat ? resolveChatLtmWriteScope(chat) : sourceNote.scope),
+          modes: sourceNote.modes?.length
+            ? sourceNote.modes
+            : chat
+              ? [ltmModeForChatMode(chat.mode)]
+              : body.mode
+                ? [body.mode]
+                : undefined,
+          mode: body.mode,
+          extractionMode,
+          instruction: body.instruction,
+          operationId,
+          applyLowRisk:
+            body.applyLowRisk ??
+            (chat
+              ? resolveLtmChatMemories(parseLtmChatMetadata(chat.metadata), extractionConfig).autoAccept
+              : extractionConfig.autoAcceptSafeChanges),
+          signal: request.signal,
+          root,
+          chatId: chat?.id,
+        }),
+      );
+    } catch (error) {
+      logger.error(error, "[ltm] Source note extraction route failed");
+      const result = routeError(error, "Failed to extract long-term memory from source note");
+      return reply.status(result.statusCode).send(result.body);
+    }
+  });
+  app.post("/notes/transfer-preview", { bodyLimit: MAINTENANCE_BODY_LIMIT_BYTES }, async (request, reply) => {
+    const body = ltmNoteTransferPreviewRequestSchema.parse(request.body ?? {});
+    const chat = await getPackagePersistence().getChat(body.destinationChatId);
+    if (!chat) return reply.status(404).send({ error: "Destination chat not found" });
+    try {
+      return ltmNoteTransferPreviewResponseSchema.parse(await previewLtmNoteTransfer(body, chat, { root, storage }));
+    } catch (error) {
+      const result = routeError(error, "Failed to preview long-term memory transfer");
+      return reply.status(result.statusCode).send(result.body);
+    }
+  });
+  app.post("/notes/transfer", { bodyLimit: MAINTENANCE_BODY_LIMIT_BYTES }, async (request, reply) => {
+    const body = ltmNoteTransferApplyRequestSchema.parse(request.body ?? {});
+    const chat = await getPackagePersistence().getChat(body.destinationChatId);
+    if (!chat) return reply.status(404).send({ error: "Destination chat not found" });
+    try {
+      return ltmNoteTransferApplyResponseSchema.parse(
+        await applyLtmNoteTransfer(body, chat, {
+          root,
+          storage,
+          rebuild: async () => {
+            const result = await rebuildAfterMutation(root);
+            return result.status === "complete"
+              ? {
+                  generatedAt: result.generatedAt,
+                  noteCount: result.noteCount,
+                  chunkCount: result.chunkCount,
+                  embeddedChunkCount: result.embeddedChunkCount,
+                  embeddingsAvailable: result.embeddingsAvailable,
+                }
+              : null;
+          },
+        }),
+      );
+    } catch (error) {
+      const result = routeError(error, "Failed to transfer long-term memory notes");
+      return reply.status(result.statusCode).send(result.body);
+    }
+  });
+  app.post("/notes/batch", { bodyLimit: MAINTENANCE_BODY_LIMIT_BYTES }, async (request, reply) => {
     const parsed = ltmBulkNoteRequestSchema.safeParse(request.body ?? {});
     if (!parsed.success) return reply.status(400).send({ error: parsed.error.message });
     try {
@@ -816,7 +791,7 @@ export function registerNotesRoutes(app: FastifyInstance, runtime: LtmRouteRunti
       return reply.status(result.statusCode).send(result.body);
     }
   });
-  app.post<{ Body: unknown }>("/notes", { bodyLimit: NOTE_BODY_LIMIT_BYTES }, async (request, reply) => {
+  app.post("/notes", { bodyLimit: NOTE_BODY_LIMIT_BYTES }, async (request, reply) => {
     const parsed = createNoteBody.safeParse(request.body);
     if (!parsed.success) return reply.status(400).send({ error: parsed.error.message });
     const validationError = vaultNoteValidationError(parsed.data);
@@ -830,57 +805,53 @@ export function registerNotesRoutes(app: FastifyInstance, runtime: LtmRouteRunti
       return reply.status(result.statusCode).send(result.body);
     }
   });
-  app.patch<{ Params: { id: string }; Body: unknown }>(
-    "/notes/:id",
-    { bodyLimit: NOTE_BODY_LIMIT_BYTES },
-    async (request, reply) => {
-      const parsedId = ltmNoteIdSchema.safeParse(request.params.id);
-      const parsedBody = updateNoteBody.safeParse(request.body);
-      if (!parsedId.success || !parsedBody.success) {
-        const result = routeError(!parsedId.success ? parsedId.error : parsedBody.error, "Invalid note update.");
-        return reply.status(result.statusCode).send(result.body);
-      }
-      const id = parsedId.data;
-      const existing = await storage.getNote(id);
-      if (!existing) return reply.status(404).send({ error: "Long-term memory note not found" });
-      const { storyTime, removeStoryTimeJump, ...fields } = parsedBody.data;
-      const patch: UpdateLtmNotePatch =
-        storyTime === undefined ? fields : { ...fields, storyTime: storyTime ?? undefined };
-      const validationError = vaultNoteValidationError({ ...existing, ...patch });
-      if (validationError) return reply.status(400).send({ error: validationError });
-      if (existing.type === "source" && patch.sections !== undefined)
-        return reply.status(400).send({
-          error: "Imported source content can only be updated by refreshing its source.",
-        });
-      if (patch.scope !== undefined && !isGlobalLtmScope(existing.scope) && isGlobalLtmScope(patch.scope))
-        return reply.status(400).send({
-          error:
-            "Clearing every scope would make this memory global. Remove scope links with the scope-removal action instead; it safely deletes the memory when no explicit scope remains.",
-        });
-      let note;
-      try {
-        note = removeStoryTimeJump
-          ? await withLtmVaultLock(root, async () => {
-              const scan = (await storage.getNote(id))?.storyTimeScan;
-              if (scan?.jumps[removeStoryTimeJump.index]?.quote !== removeStoryTimeJump.quote)
-                throw new LtmServiceError(
-                  "That time jump has changed since it was shown; reload and try again",
-                  409,
-                  "ltm_story_time_jump_changed",
-                );
-              const jumps = scan.jumps.filter((_, index) => index !== removeStoryTimeJump.index);
-              return storage.updateNote(id, { ...patch, storyTimeScan: { ...scan, jumps } });
-            })
-          : await storage.updateNote(id, patch);
-      } catch (error) {
-        const result = routeError(error, "Could not update note.");
-        return reply.status(result.statusCode).send(result.body);
-      }
-      const rebuild = await rebuildAfterMutation(root, true);
-      return { note, rebuild };
-    },
-  );
-  app.post<{ Params: { id: string }; Body: unknown }>(
+  app.patch("/notes/:id", { bodyLimit: NOTE_BODY_LIMIT_BYTES }, async (request, reply) => {
+    const parsedId = ltmNoteIdSchema.safeParse(request.params.id);
+    const parsedBody = updateNoteBody.safeParse(request.body);
+    if (!parsedId.success || !parsedBody.success) {
+      const result = routeError(!parsedId.success ? parsedId.error : parsedBody.error, "Invalid note update.");
+      return reply.status(result.statusCode).send(result.body);
+    }
+    const id = parsedId.data;
+    const existing = await storage.getNote(id);
+    if (!existing) return reply.status(404).send({ error: "Long-term memory note not found" });
+    const { storyTime, removeStoryTimeJump, ...fields } = parsedBody.data;
+    const patch: UpdateLtmNotePatch =
+      storyTime === undefined ? fields : { ...fields, storyTime: storyTime ?? undefined };
+    const validationError = vaultNoteValidationError({ ...existing, ...patch });
+    if (validationError) return reply.status(400).send({ error: validationError });
+    if (existing.type === "source" && patch.sections !== undefined)
+      return reply.status(400).send({
+        error: "Imported source content can only be updated by refreshing its source.",
+      });
+    if (patch.scope !== undefined && !isGlobalLtmScope(existing.scope) && isGlobalLtmScope(patch.scope))
+      return reply.status(400).send({
+        error:
+          "Clearing every scope would make this memory global. Remove scope links with the scope-removal action instead; it safely deletes the memory when no explicit scope remains.",
+      });
+    let note;
+    try {
+      note = removeStoryTimeJump
+        ? await withLtmVaultLock(root, async () => {
+            const scan = (await storage.getNote(id))?.storyTimeScan;
+            if (scan?.jumps[removeStoryTimeJump.index]?.quote !== removeStoryTimeJump.quote)
+              throw new LtmServiceError(
+                "That time jump has changed since it was shown; reload and try again",
+                409,
+                "ltm_story_time_jump_changed",
+              );
+            const jumps = scan.jumps.filter((_, index) => index !== removeStoryTimeJump.index);
+            return storage.updateNote(id, { ...patch, storyTimeScan: { ...scan, jumps } });
+          })
+        : await storage.updateNote(id, patch);
+    } catch (error) {
+      const result = routeError(error, "Could not update note.");
+      return reply.status(result.statusCode).send(result.body);
+    }
+    const rebuild = await rebuildAfterMutation(root, true);
+    return { note, rebuild };
+  });
+  app.post(
     "/notes/:id/sections/rename-preview",
     { bodyLimit: MAINTENANCE_BODY_LIMIT_BYTES },
     async (request, reply) => {
@@ -904,44 +875,40 @@ export function registerNotesRoutes(app: FastifyInstance, runtime: LtmRouteRunti
       }
     },
   );
-  app.post<{ Params: { id: string }; Body: unknown }>(
-    "/notes/:id/sections/rename",
-    { bodyLimit: MAINTENANCE_BODY_LIMIT_BYTES },
-    async (request, reply) => {
-      const parsedId = ltmNoteIdSchema.safeParse(request.params.id);
-      const parsedBody = ltmRenameNoteSectionRequestSchema.safeParse(request.body);
-      if (!parsedId.success || !parsedBody.success) {
-        const result = routeError(!parsedId.success ? parsedId.error : parsedBody.error, "Invalid section rename.");
-        return reply.status(result.statusCode).send(result.body);
-      }
-      try {
-        const renamed = await storage.renameNoteSection(
-          parsedId.data,
-          parsedBody.data.fromSectionKey,
-          parsedBody.data.toSectionKey,
-        );
-        const rebuildResult = await rebuildAfterMutation(root, true);
-        return ltmRenameNoteSectionResponseSchema.parse({
-          ...renamed,
-          rebuild:
-            rebuildResult.status === "complete"
-              ? {
-                  status: rebuildResult.status,
-                  generatedAt: rebuildResult.generatedAt,
-                  noteCount: rebuildResult.noteCount,
-                  chunkCount: rebuildResult.chunkCount,
-                  embeddedChunkCount: rebuildResult.embeddedChunkCount,
-                  embeddingsAvailable: rebuildResult.embeddingsAvailable,
-                }
-              : rebuildResult,
-        });
-      } catch (error) {
-        const result = routeError(error, "Could not rename note section.");
-        return reply.status(result.statusCode).send(result.body);
-      }
-    },
-  );
-  app.post<{ Params: { id: string }; Body: unknown }>("/notes/:id/scope/apply-to-derived", async (request, reply) => {
+  app.post("/notes/:id/sections/rename", { bodyLimit: MAINTENANCE_BODY_LIMIT_BYTES }, async (request, reply) => {
+    const parsedId = ltmNoteIdSchema.safeParse(request.params.id);
+    const parsedBody = ltmRenameNoteSectionRequestSchema.safeParse(request.body);
+    if (!parsedId.success || !parsedBody.success) {
+      const result = routeError(!parsedId.success ? parsedId.error : parsedBody.error, "Invalid section rename.");
+      return reply.status(result.statusCode).send(result.body);
+    }
+    try {
+      const renamed = await storage.renameNoteSection(
+        parsedId.data,
+        parsedBody.data.fromSectionKey,
+        parsedBody.data.toSectionKey,
+      );
+      const rebuildResult = await rebuildAfterMutation(root, true);
+      return ltmRenameNoteSectionResponseSchema.parse({
+        ...renamed,
+        rebuild:
+          rebuildResult.status === "complete"
+            ? {
+                status: rebuildResult.status,
+                generatedAt: rebuildResult.generatedAt,
+                noteCount: rebuildResult.noteCount,
+                chunkCount: rebuildResult.chunkCount,
+                embeddedChunkCount: rebuildResult.embeddedChunkCount,
+                embeddingsAvailable: rebuildResult.embeddingsAvailable,
+              }
+            : rebuildResult,
+      });
+    } catch (error) {
+      const result = routeError(error, "Could not rename note section.");
+      return reply.status(result.statusCode).send(result.body);
+    }
+  });
+  app.post("/notes/:id/scope/apply-to-derived", async (request, reply) => {
     const result = await applyLtmScopeLinksToDerivedNotes(
       ltmNoteIdSchema.parse(request.params.id),
       applyDerivedBody.parse(request.body ?? {}),
@@ -949,14 +916,14 @@ export function registerNotesRoutes(app: FastifyInstance, runtime: LtmRouteRunti
     );
     return result ?? reply.status(404).send({ error: "Long-term memory note not found" });
   });
-  app.delete<{ Params: { id: string } }>("/notes/:id", async (request, reply) => {
+  app.delete("/notes/:id", async (request, reply) => {
     const id = ltmNoteIdSchema.parse(request.params.id);
     if (!(await storage.getNote(id))) return reply.status(404).send({ error: "Long-term memory note not found" });
     const notes = await storage.archiveSourceNoteWithDerived(id);
     const rebuild = await rebuildAfterMutation(root);
     return { archived: true, note: notes[0], notes, rebuild };
   });
-  app.post<{ Body: unknown }>("/notes/permanent-delete", async (request, reply) => {
+  app.post("/notes/permanent-delete", async (request, reply) => {
     const body = z
       .object({
         ids: z.array(ltmNoteIdSchema).min(1).max(500),
@@ -986,7 +953,7 @@ export function registerNotesRoutes(app: FastifyInstance, runtime: LtmRouteRunti
       return reply.status(result.statusCode).send(result.body);
     }
   });
-  app.delete<{ Params: { id: string }; Body: unknown }>("/notes/:id/scope/current-chat", async (request, reply) => {
+  app.delete("/notes/:id/scope/current-chat", async (request, reply) => {
     const id = ltmNoteIdSchema.parse(request.params.id);
     const { chatId } = removeCurrentChatBody.parse(request.body ?? {});
     if (!(await getPackagePersistence().getChat(chatId))) return reply.status(404).send({ error: "Chat not found" });
@@ -1010,7 +977,7 @@ export function registerNotesRoutes(app: FastifyInstance, runtime: LtmRouteRunti
           rebuild,
         };
   });
-  app.delete<{ Params: { id: string }; Body: unknown }>("/notes/:id/scope", async (request, reply) => {
+  app.delete("/notes/:id/scope", async (request, reply) => {
     const id = ltmNoteIdSchema.parse(request.params.id);
     let result;
     try {
@@ -1030,7 +997,7 @@ export function registerNotesRoutes(app: FastifyInstance, runtime: LtmRouteRunti
           rebuild,
         };
   });
-  app.post<{ Body: unknown }>("/search", { bodyLimit: SEARCH_BODY_LIMIT_BYTES }, async (request) => {
+  app.post("/search", { bodyLimit: SEARCH_BODY_LIMIT_BYTES }, async (request) => {
     const body = searchBody.parse(request.body);
     const scopedChatIds = new Set([...(body.scope?.chatId ? [body.scope.chatId] : []), ...(body.scope?.chatIds ?? [])]);
     const chat =

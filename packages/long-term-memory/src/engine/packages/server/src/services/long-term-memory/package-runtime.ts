@@ -1,4 +1,5 @@
 import { LtmServiceError } from "./service-error.js";
+import type { LtmPackageFiles } from "./persistence/package-files.js";
 
 export type RuntimeLogArgument = string | number | boolean | null | undefined | object;
 
@@ -14,7 +15,10 @@ export type PackageLanguageModelError = Error & {
 export type PackageGameState = { messageId: string; swipeIndex: number; date: string | null; time: string | null };
 
 export type CapabilityRuntimeHost = {
-  dataDir?: string;
+  /** The folder the package keeps its memory in, as the paths it passes to `files` start. */
+  root?: string;
+  /** The Engine's api.files (Capability API 1.866). */
+  files?: LtmPackageFiles;
   embeddings?: PackageEmbeddingAdapter;
   resolveEmbeddings?(): Promise<PackageEmbeddingAdapter>;
   getAgentConfig?(): Promise<{ connectionId: string | null; settings: Record<string, unknown> } | null>;
@@ -76,7 +80,6 @@ export type CapabilityRuntimeHost = {
     listLorebooks(lorebookIds?: string[]): Promise<Array<{ id: string; data: unknown; entries: unknown[] }>>;
   };
   persistence?: {
-    dataDir?: string;
     getChat(chatId: string): Promise<{
       id: string;
       name: string;
@@ -165,11 +168,16 @@ export async function resolvePackageEmbeddingAdapter(explicitAdapter?: PackageEm
   return (await runtime.resolveEmbeddings?.()) ?? runtime.embeddings ?? null;
 }
 
-export function getPackageDataDir() {
-  const runtime = currentHost();
-  const dataDir = runtime.dataDir ?? runtime.persistence?.dataDir;
-  if (!dataDir) throw new Error("Long-Term Memory runtime host did not provide dataDir");
-  return dataDir;
+export function getPackageRoot() {
+  const root = currentHost().root;
+  if (!root) throw new Error("Long-Term Memory runtime host did not provide its memory folder");
+  return root;
+}
+
+export function getPackageFiles() {
+  const files = currentHost().files;
+  if (!files) throw new Error("Long-Term Memory runtime host did not provide files");
+  return files;
 }
 
 export function getPackagePersistence() {

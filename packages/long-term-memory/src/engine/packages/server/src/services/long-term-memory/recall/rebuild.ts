@@ -1,5 +1,4 @@
 import { createHash } from "node:crypto";
-import { readFile, stat } from "node:fs/promises";
 import {
   ltmBm25IndexSchema,
   ltmEmbeddingIndexSchema,
@@ -11,6 +10,7 @@ import {
   type LtmNote,
 } from "../../../../../shared/src/features/agents/long-term-memory/schema.js";
 import { writeJsonAtomic } from "../persistence/atomic-json.js";
+import { readText, statPath } from "../persistence/package-files.js";
 import { buildLtmBm25Index } from "./bm25.js";
 import { chunkNotes, stableJsonHash } from "./chunking.js";
 import { embedLongTermMemoryTexts, type MemoryRecallEmbeddingOptions } from "./embedding-adapter.js";
@@ -59,7 +59,7 @@ async function readReusableVectors(root: string, spaceId: string | undefined, un
   if (!spaceId) return { vectors, dimension };
   const indexes = unpublished ? [unpublished] : [];
   try {
-    indexes.unshift(parseLtmRecallIndex(JSON.parse(await readFile(longTermMemoryRecallIndexPath(root), "utf8"))));
+    indexes.unshift(parseLtmRecallIndex(JSON.parse(await readText(longTermMemoryRecallIndexPath(root)))));
   } catch {
     // ponytail: no previous index to reuse; this rebuild embeds everything, as before this cache existed.
   }
@@ -320,11 +320,14 @@ export async function waitForScheduledLtmIndexRebuild(root: string, signal?: Abo
   if (!holdsLtmVaultLock(root)) await flushLtmIndexRebuild(root, signal);
 }
 
-/** Device, inode, size and times of `recall.json`; empty when it cannot be read. */
+/** Size and modified time of `recall.json`; empty when it cannot be read. */
 async function recallIndexFileKey(path: string) {
+  // ponytail: api.files gives a size and a time in milliseconds, not the device, inode and nanosecond times this key
+  // held on disk, so a replacement of the same size in the same millisecond keeps the key. The revision check beside it
+  // catches every write the package makes; an api.files content hash would close the rest.
   try {
-    const file = await stat(path, { bigint: true });
-    return `${file.dev}:${file.ino}:${file.size}:${file.mtimeNs}:${file.ctimeNs}`;
+    const file = await statPath(path);
+    return file ? `${file.size}:${file.lastModified}` : "";
   } catch {
     return "";
   }
@@ -377,7 +380,7 @@ export async function loadOrRebuildLongTermMemoryIndexes(
         // directories here.
         index = verified.index;
       } else {
-        index = parseLtmRecallIndex(JSON.parse(await readFile(path, "utf8")));
+        index = parseLtmRecallIndex(JSON.parse(await readText(path)));
         const notes = await new LongTermMemoryStorage(root).listNotes({ skipInvalid: true });
         if (
           index.sourceHash !==
@@ -421,7 +424,7 @@ export async function loadOrRebuildLongTermMemoryIndexes(
       // ponytail: an index built here is not cached; the next call verifies it once before caching it,
       // which narrows, but does not close, the window for a write from another process.
       if (observation) observation.outcome = "rebuilt";
-      return parseLtmRecallIndex(JSON.parse(await readFile(path, "utf8")));
+      return parseLtmRecallIndex(JSON.parse(await readText(path)));
     }
   });
 }
@@ -441,7 +444,7 @@ export async function refreshLongTermMemoryIndexes(root: string, signal?: AbortS
     if (!embeddingAdapter || getUsableEmbeddingState(loaded, embeddingAdapter)) return loaded;
     try {
       if ((await rebuildLongTermMemoryIndexes({ root, embeddingAdapter, signal })).embeddingsAvailable)
-        return parseLtmRecallIndex(JSON.parse(await readFile(longTermMemoryRecallIndexPath(root), "utf8")));
+        return parseLtmRecallIndex(JSON.parse(await readText(longTermMemoryRecallIndexPath(root))));
     } catch (error) {
       if (isCancellation(error, signal)) throw error;
       logger.warn(error, "[ltm] Index rebuild for the new embedding source failed");

@@ -1,6 +1,5 @@
-import { readdir, readFile, unlink } from "node:fs/promises";
 import { logger } from "../package-runtime.js";
-import { isEnoent, nowIso } from "../ltm-utils.js";
+import { nowIso } from "../ltm-utils.js";
 import {
   isLtmSourceLikeNote,
   ltmExtractionDraftSchema,
@@ -14,6 +13,7 @@ import {
   type LtmScope,
 } from "../../../../../shared/src/features/agents/long-term-memory/schema.js";
 import { readJsonFile, writeJsonAtomic } from "../persistence/atomic-json.js";
+import { readFolder, readText, removePath } from "../persistence/package-files.js";
 import { getLongTermMemoryDirectories, getLongTermMemoryRoot, safeJoin } from "../persistence/paths.js";
 import { LongTermMemoryStorage } from "../persistence/storage.js";
 import { extractionFingerprintForLtmSourceNote, sourceHashForLtmSourceNote } from "../extraction/source-hash.js";
@@ -228,7 +228,7 @@ export class LongTermMemoryDraftStore {
         } catch (error) {
           const superseded = error instanceof LtmSupersessionError ? error.superseded : [];
           const rollback = await Promise.allSettled([
-            unlink(draftPathForId(draft.id, this.root)),
+            removePath(draftPathForId(draft.id, this.root)),
             ...superseded.map((previous) => writeJsonAtomic(draftPathForId(previous.id, this.root), previous)),
           ]);
           const failures = rollback.flatMap((result) => (result.status === "rejected" ? [result.reason] : []));
@@ -275,13 +275,13 @@ export class LongTermMemoryDraftStore {
 
   async listDrafts(filter: LtmDraftListFilter = {}) {
     await this.initialize();
-    const entries = await readdir(this.dirs.drafts, { withFileTypes: true });
+    const entries = await readFolder(this.dirs.drafts);
     const drafts: LtmExtractionDraft[] = [];
     for (const entry of entries) {
       if (!entry.isFile() || !entry.name.endsWith(".json")) continue;
       let raw: unknown;
       try {
-        raw = JSON.parse(await readFile(safeJoin(this.dirs.drafts, entry.name), "utf8"));
+        raw = JSON.parse(await readText(safeJoin(this.dirs.drafts, entry.name)));
       } catch {
         continue;
       }
@@ -342,10 +342,8 @@ export class LongTermMemoryDraftStore {
     await this.initialize();
     return withLtmVaultLock(this.root, async () => {
       try {
-        await unlink(draftPathForId(id, this.root));
-        return true;
+        return await removePath(draftPathForId(id, this.root));
       } catch (err) {
-        if (isEnoent(err)) return false;
         logger.warn(err, "[ltm] Failed to delete draft %s", id);
         throw err;
       }

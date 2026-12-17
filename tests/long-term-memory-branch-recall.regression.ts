@@ -4,6 +4,7 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { runRegressionToCompletion } from "./regression-helpers.ts";
+import { ltmTestRuntime } from "./long-term-memory-package-files.ts";
 
 // Issue #1433 proof: Engine copies the summary entries a branch shares with its parent, ids included.
 // A branch therefore also recalls a memory saved to another branch of its conversation when every
@@ -118,7 +119,7 @@ async function main() {
   const releaseHost = configurePackageRuntime({
     isDebugAgentsEnabled: () => false,
     logger: { debug() {}, info() {}, warn: (...args: unknown[]) => warnings.push(args), error() {} },
-    dataDir,
+    ...ltmTestRuntime(dataDir),
     resources: {
       listCharacters: async () => [],
       listPersonas: async () => [],

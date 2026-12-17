@@ -92,8 +92,9 @@ const PACKAGE_BUILT_AGAINST = Object.freeze({
 // chat-activity slot, so an Engine without it refuses the manifest instead of dropping the Agent activity card.
 // 1.864 is past Engine 2.5.3 (1.837), whose API client sends the CSRF header on writes only; the package's requests go
 // through the Engine's client and use its Switch (1.830) and Tabs (1.832), so an older Engine keeps the version it has
-// (Pasta-Devs/Marinara-Agents#2740, decision 11).
-const LONG_TERM_MEMORY_CAPABILITY_API = Object.freeze({ major: 1, minor: 864 });
+// (Pasta-Devs/Marinara-Agents#2740, decision 11). 1.866 gives it its own folder (api.files, with adoptLegacyFolder for
+// the data folder's long-term-memory) and routes on standard Request and Response (Pasta-Devs/Marinara-Engine#11001).
+const LONG_TERM_MEMORY_CAPABILITY_API = Object.freeze({ major: 1, minor: 866 });
 // The host resolves the chat's World Maps reference lorebook through its normal triggers (#1603), and from 1.865 its
 // dropdowns open above the full-screen editor (Pasta-Devs/Marinara-Engine#10997), which uses the host's Select.
 const HIERARCHICAL_MAPS_CAPABILITY_API = Object.freeze({ major: 1, minor: 865 });
@@ -633,10 +634,10 @@ const features = [
   },
   {
     id: "long-term-memory",
-    version: "1.7.0",
-    // ponytail: Engine 2.5.3 is the newest release and predates Capability API 1.864, so a version cannot tell an Engine
+    version: "1.8.0",
+    // ponytail: Engine 2.5.3 is the newest release and predates Capability API 1.866, so a version cannot tell an Engine
     // with it from one without; the capabilityApi declaration is what makes an older Engine refuse this package. Raise
-    // minEngineVersion to the first Engine release that carries 1.864 once it exists.
+    // minEngineVersion to the first Engine release that carries 1.866 once it exists.
     minEngineVersion: "2.5.3",
     maxEngineExclusive: MAX_ENGINE_EXCLUSIVE,
     name: "Long-Term Memory",
@@ -645,7 +646,10 @@ const features = [
     category: "misc",
     kind: ["agent"],
     modes: ["conversation", "roleplay", "game"],
+    // `storage`: api.files.
     permissions: ["agent-runtime", "chat-read", "chat-write", "routes", "storage", "ui"],
+    // Copied into api.files at activation (maintenance/legacy-adoption.ts); the Engine lets Long-Term Memory adopt it.
+    legacyDataFolders: ["long-term-memory"],
     serverImport: "packages/server/src/services/long-term-memory/server-entry.ts",
     serverEntry: true,
     clientImport: "packages/client/src/features/long-term-memory/client-entry.tsx",

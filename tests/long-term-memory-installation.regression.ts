@@ -107,6 +107,29 @@ async function main() {
     if (url === artifactUrl) return new Response(artifactBytes, { status: 200 });
     throw new Error(`Unexpected installation URL: ${url}`);
   }) as typeof fetch;
+  // An install that already has memories: 1.7.0 and older kept them in the data folder's long-term-memory folder.
+  const legacyRoot = join(dataDir, "long-term-memory");
+  const legacyNotePath = join(legacyRoot, "vault/world/world_before_update.json");
+  mkdirSync(dirname(legacyNotePath), { recursive: true });
+  writeFileSync(
+    legacyNotePath,
+    `${JSON.stringify({
+      id: "world_before_update",
+      title: "Before the update",
+      type: "world",
+      status: "active",
+      modes: ["roleplay"],
+      scope: { characterIds: ["character-a"] },
+      tags: [],
+      keywords: ["update"],
+      links: [],
+      sections: { facts: { text: "This memory was saved before the update.", updatedAt: "2026-07-17T00:00:00.000Z" } },
+      createdAt: "2026-07-17T00:00:00.000Z",
+      updatedAt: "2026-07-17T00:00:00.000Z",
+      version: 1,
+    })}\n`,
+  );
+  const legacyBefore = snapshot(legacyRoot);
   let app: App | null = null;
   await runWithSafeCleanup(
     "LTM installation",
@@ -129,6 +152,18 @@ async function main() {
       catalogOnline = false;
       app = await buildApp();
       assert.equal((await app.inject({ method: "GET", url: "/api/long-term-memory/status" })).statusCode, 200);
+      // The first start copied the old folder into the package's own folder and left the old folder as it was.
+      const durableRoot = join(dataDir, "package-data/long-term-memory/long-term-memory");
+      assert.deepEqual(
+        readFileSync(join(durableRoot, "vault/world/world_before_update.json")),
+        legacyBefore.get(join("vault", "world", "world_before_update.json")),
+      );
+      assert.equal(
+        (await app.inject({ method: "GET", url: "/api/long-term-memory/notes/world_before_update" })).statusCode,
+        200,
+        "a memory saved before the update must still be there",
+      );
+      assertSnapshot(legacyRoot, legacyBefore);
       // The client names exactly the pictures the package ships, and the Engine serves each one byte for byte.
       const spriteDir = join(repoRoot, "packages/long-term-memory/assets/onboarding");
       assert.deepEqual(readdirSync(spriteDir).sort(), LTM_ONBOARDING_SPRITES.map((sprite) => `${sprite}.webp`).sort());
@@ -174,7 +209,7 @@ async function main() {
         payload: note,
       });
       assert.equal(created.statusCode, 201, created.body);
-      const durableRoot = join(dataDir, "long-term-memory");
+      assertSnapshot(legacyRoot, legacyBefore);
       const beforeRestart = snapshot(durableRoot);
       await app.close();
       app = null;
@@ -201,7 +236,7 @@ async function main() {
       writeFileSync(backupPath, backup.rawPayload);
       assert.match(
         unzip(["-Z1", backupPath], `inspect ${backupPath}`),
-        /long-term-memory\/vault\/world\/world_artifact_lifecycle\.json/u,
+        /package-data\/long-term-memory\/long-term-memory\/vault\/world\/world_artifact_lifecycle\.json/u,
       );
       await app.close();
       app = null;
@@ -220,6 +255,7 @@ async function main() {
       app = await buildApp();
       assert.equal((await app.inject({ method: "GET", url: "/api/long-term-memory/status" })).statusCode, 200);
       assertSnapshot(durableRoot, afterMigration);
+      assertSnapshot(legacyRoot, legacyBefore);
     },
     [
       () => app?.close(),
@@ -230,7 +266,7 @@ async function main() {
     ],
   );
   console.log(
-    `Long-Term Memory ${packageManifest.version} installation: install, served pictures, offline restart, backup inclusion, uninstall, reinstall, and durable-byte preservation ok`,
+    `Long-Term Memory ${packageManifest.version} installation: install, copy of the old memory folder, served pictures, offline restart, backup inclusion, uninstall, reinstall, and durable-byte preservation ok`,
   );
 }
 

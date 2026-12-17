@@ -1,24 +1,26 @@
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
-import { appendFile, mkdtemp, readdir, readFile, rm, writeFile } from "node:fs/promises";
+import { appendFile, mkdir, mkdtemp, readdir, readFile, realpath, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
-import { dirname, join, resolve } from "node:path";
+import { dirname, join, relative, resolve } from "node:path";
 import { mock } from "node:test";
+import { ltmPackageFiles, ltmStoreRoot } from "./long-term-memory-package-files.ts";
 import { runRegressionToCompletion, runWithSafeCleanup } from "./regression-helpers.ts";
 
 async function main() {
   const repoRoot = resolve(dirname(process.argv[1] ?? process.cwd()), "..");
   const packageManifest = JSON.parse(await readFile(join(repoRoot, "packages/long-term-memory/manifest.json"), "utf8"));
-  // engine.min cannot tell Engine staging from the 2.5.3 release; capability API 1.864 (the Engine's API client with
-  // the CSRF header on every request, #2740 decision 11) can.
+  // engine.min cannot tell Engine staging from the 2.5.3 release; capability API 1.866 (api.files and api.registerRoutes,
+  // after 1.864's API client with the CSRF header on every request, #2740 decisions 10 and 11) can.
   assert.equal(packageManifest.engine.min, "2.5.3");
   assert.deepEqual(
     packageManifest.capabilityApi,
-    { major: 1, minor: 864 },
+    { major: 1, minor: 866 },
     "Long-Term Memory is gated by its capability API",
   );
+  assert.deepEqual(packageManifest.legacyDataFolders, ["long-term-memory"]);
   const source = "../packages/long-term-memory/src/engine/packages/server/src/services/long-term-memory";
-  const { activate } = await import(`${source}/server-entry.ts`);
+  const { activate, selfCheck } = await import(`${source}/server-entry.ts`);
   const {
     longTermMemoryRecallIndexPath,
     parseLtmRecallIndex,
@@ -82,6 +84,7 @@ async function main() {
   const {
     configurePackageRuntime,
     getPackageEmbeddingAdapter,
+    getPackageRuntime,
     logger: packageLogger,
     resolvePackageEmbeddingAdapter,
   } = await import(`${source}/package-runtime.ts`);
@@ -118,7 +121,15 @@ async function main() {
   });
   const services = new Map<string, any>();
   const serviceOptions = new Map<string, { hostOnly?: boolean } | undefined>();
-  const dataDir = await mkdtemp(join(tmpdir(), "marinara-ltm-runtime-"));
+  // The package keeps its memory in the long-term-memory folder of its own folder (api.files) and keys its locks and
+  // caches by that relative path resolved against the working folder. The test reaches the same folder by its full
+  // path, so it works from the package's folder (the real path: macOS's temporary folder is behind a link).
+  const dataDir = await realpath(await mkdtemp(join(tmpdir(), "marinara-ltm-runtime-")));
+  const files = ltmPackageFiles(dataDir);
+  const ltmRoot = join(ltmStoreRoot(dataDir), "long-term-memory");
+  const packageHost = { root: ltmRoot, files };
+  const testCwd = process.cwd();
+  await mkdir(ltmStoreRoot(dataDir), { recursive: true });
   const logger = { debug() {}, info() {}, warn() {}, error() {} };
   let resolvedAdapter = {
     spaceId: "resolved-space-a",
@@ -254,7 +265,8 @@ async function main() {
       serviceOptions.set(name, options);
       return () => services.delete(name);
     },
-    async registerPrivilegedRoutes() {
+    files,
+    async registerRoutes() {
       return () => {};
     },
   };
@@ -282,7 +294,8 @@ async function main() {
   await runWithSafeCleanup(
     "LTM runtime",
     async () => {
-      cleanup = await activate({ dataDir, api });
+      process.chdir(ltmStoreRoot(dataDir));
+      cleanup = await activate({ api });
       assert.equal((await resolvePackageEmbeddingAdapter()).label, "resolved A");
       resolvedAdapter = {
         spaceId: "resolved-space-b",
@@ -309,7 +322,7 @@ async function main() {
         "explicit test adapters must bypass the runtime resolver",
       );
       // The test writes to the vault directly.
-      storage = new LongTermMemoryStorage(join(dataDir, "long-term-memory"));
+      storage = new LongTermMemoryStorage(ltmRoot);
       runtime = services.get("long-term-memory:runtime");
       assert.equal(
         services.has("long-term-memory:storage"),
@@ -1400,7 +1413,7 @@ async function main() {
       );
       assert.equal(metadataUpdates, 0, "activation must not write chat metadata");
       assert.deepEqual(
-        JSON.parse(await readFile(join(dataDir, "long-term-memory", "config", "agent-settings.json"), "utf8")),
+        JSON.parse(await readFile(join(ltmRoot, "config", "agent-settings.json"), "utf8")),
         {
           connectionId: "legacy-connection",
           model: "legacy-model",
@@ -1458,7 +1471,7 @@ async function main() {
       };
       releaseRestoredRuntime = configurePackageRuntime({
         ...api.runtime,
-        dataDir,
+        ...packageHost,
         resolveEmbeddings: undefined,
         embeddings: testEmbeddingAdapter,
       });
@@ -2827,7 +2840,7 @@ async function main() {
         enableLongTermMemory: false,
       };
       await writeFile(
-        join(dataDir, "long-term-memory", "config", "settings.json"),
+        join(ltmRoot, "config", "settings.json"),
         JSON.stringify({ version: 1, enableLongTermMemory: false }),
       );
       assert.match(
@@ -3012,7 +3025,7 @@ async function main() {
       assert.equal(JSON.parse(await readFile(longTermMemoryRecallIndexPath(storage.root), "utf8")).version, 1);
 
       const olderHost = {
-        dataDir,
+        ...packageHost,
         logger,
         embeddings: {
           spaceId: "older-space",
@@ -3023,7 +3036,7 @@ async function main() {
         },
       };
       const newerHost = {
-        dataDir,
+        ...packageHost,
         logger,
         embeddings: {
           spaceId: "newer-space",
@@ -3042,7 +3055,7 @@ async function main() {
       // Like pino, the Engine's logger, this host keeps only the message: pino drops an argument it has no placeholder for.
       const warnings: unknown[][] = [];
       const releaseWarnings = configurePackageRuntime({
-        dataDir,
+        ...packageHost,
         logger: { ...logger, warn: (...args: unknown[]) => void warnings.push(args) },
       });
       packageLogger.warn(new Error("cause text"), "message %s", "chat-1");
@@ -3056,7 +3069,7 @@ async function main() {
       releaseRestoredRuntime?.();
       releaseRestoredRuntime = configurePackageRuntime({
         ...api.runtime,
-        dataDir,
+        ...packageHost,
         resolveEmbeddings: undefined,
         embeddings: testEmbeddingAdapter,
       });
@@ -3083,7 +3096,7 @@ async function main() {
       releaseRestoredRuntime?.();
       releaseRestoredRuntime = configurePackageRuntime({
         ...api.runtime,
-        dataDir,
+        ...packageHost,
         embeddings: undefined,
         resolveEmbeddings: undefined,
       });
@@ -3108,22 +3121,18 @@ async function main() {
       releaseRestoredRuntime?.();
       releaseRestoredRuntime = configurePackageRuntime({
         ...api.runtime,
-        dataDir,
+        ...packageHost,
         embeddings: testEmbeddingAdapter,
         resolveEmbeddings: undefined,
       });
 
-      const vaultBeforeUninstall = await readFile(
-        join(dataDir, "long-term-memory", "vault", "world", "world_visible.json"),
-      );
-      const preferencesBeforeUninstall = await readFile(
-        join(dataDir, "long-term-memory", "config", "agent-settings.json"),
-      );
+      const vaultBeforeUninstall = await readFile(join(ltmRoot, "vault", "world", "world_visible.json"));
+      const preferencesBeforeUninstall = await readFile(join(ltmRoot, "config", "agent-settings.json"));
       await cleanup();
       cleanup = null;
       chats[0].metadata.activeAgentIds = [];
       legacyAgentConfig = null;
-      cleanup = await activate({ dataDir, api });
+      cleanup = await activate({ api });
       assert.deepEqual(chats[0].metadata.activeAgentIds, [], "reinstall must not reverse explicit uninstall cleanup");
       assert.equal(metadataUpdates, 0, "reactivation must not write chat metadata");
       assert.equal(
@@ -3132,12 +3141,12 @@ async function main() {
         "persisted preferences must not depend on the deleted Engine config after reinstall",
       );
       assert.deepEqual(
-        await readFile(join(dataDir, "long-term-memory", "vault", "world", "world_visible.json")),
+        await readFile(join(ltmRoot, "vault", "world", "world_visible.json")),
         vaultBeforeUninstall,
         "uninstall and reinstall must preserve exact vault bytes",
       );
       assert.deepEqual(
-        await readFile(join(dataDir, "long-term-memory", "config", "agent-settings.json")),
+        await readFile(join(ltmRoot, "config", "agent-settings.json")),
         preferencesBeforeUninstall,
         "uninstall and reinstall must preserve exact agent preference bytes",
       );
@@ -3895,12 +3904,112 @@ async function main() {
       () => assert.equal(services.has("long-term-memory:runtime"), false, "cleanup must unregister runtime service"),
       () => assert.equal(services.has("long-term-memory:storage"), false, "cleanup must unregister storage service"),
       () => assert.equal(services.has("long-term-memory:recall"), false, "cleanup must unregister recall service"),
+      () => process.chdir(testCwd),
       () => rm(dataDir, { recursive: true, force: true }),
     ],
   );
 
+  // #2978: activation copies the data folder's long-term-memory folder into the package's own folder once, leaves the
+  // old folder as it was, and does not start when the copy fails its check.
+  {
+    const adoptDir = await mkdtemp(join(tmpdir(), "marinara-ltm-adopt-"));
+    const legacyRoot = join(adoptDir, "long-term-memory");
+    const adoptedRoot = join(ltmStoreRoot(adoptDir), "long-term-memory");
+    const filesIn = async (folder: string) => {
+      const found = new Map<string, string>();
+      for (const entry of await readdir(folder, { recursive: true, withFileTypes: true }).catch(() => [])) {
+        if (!entry.isFile()) continue;
+        const path = join(entry.parentPath, entry.name);
+        found.set(relative(folder, path), (await readFile(path)).toString("base64"));
+      }
+      return found;
+    };
+    const adoptServices = new Map<string, unknown>();
+    const adoptApi = (failCheck: boolean) => ({
+      runtime: { logger, persistence: api.runtime.persistence },
+      files: ltmPackageFiles(adoptDir, { failCheck }),
+      registerService(name: string, service: unknown) {
+        adoptServices.set(name, service);
+        return () => adoptServices.delete(name);
+      },
+      async registerRoutes() {
+        return () => {};
+      },
+    });
+    let adoptCleanup: (() => Promise<void>) | null = null;
+    await runWithSafeCleanup(
+      "LTM legacy folder adoption",
+      async () => {
+        // The old folder holds what 1.7.0 wrote there: a memory, its event log and the agent settings.
+        const releaseSeedHost = configurePackageRuntime({ logger, root: legacyRoot, files: ltmPackageFiles(adoptDir) });
+        const legacyStorage = new LongTermMemoryStorage(legacyRoot);
+        await legacyStorage.createNote(note("world_kept", "chat-a", "The old folder's lantern burns green."));
+        await legacyStorage.cleanup();
+        releaseSeedHost();
+        await writeFile(join(legacyRoot, "config", "agent-settings.json"), JSON.stringify({ model: "kept-model" }));
+        const legacyFiles = await filesIn(legacyRoot);
+        assert.ok(legacyFiles.has(join("vault", "world", "world_kept.json")), "the old folder must hold the memory");
+
+        await assert.rejects(
+          activate({ api: adoptApi(true) }),
+          /Long-Term Memory could not copy your memories from the data folder's long-term-memory folder into its own folder, so it did not start\..*does not match the original/,
+          "a copy that fails its check must stop activation with the reason",
+        );
+        assert.equal(adoptServices.size, 0, "a failed copy must register nothing");
+        assert.throws(() => getPackageRuntime(), /not configured/, "a failed copy must leave no runtime behind");
+        await assert.rejects(selfCheck(), /did not initialize/, "a failed copy must leave the package not started");
+        assert.deepEqual(
+          await filesIn(adoptedRoot),
+          new Map(),
+          "a failed copy must not leave a partial or empty memory",
+        );
+        assert.deepEqual(await filesIn(legacyRoot), legacyFiles, "a failed copy must leave the old folder as it was");
+
+        adoptCleanup = await activate({ api: adoptApi(false) });
+        const adoptedFiles = await filesIn(adoptedRoot);
+        // Activation then moves sharing into config/settings.json, as it did in the old folder.
+        for (const [path, bytes] of legacyFiles)
+          if (path !== join("config", "settings.json"))
+            assert.equal(adoptedFiles.get(path), bytes, `the package's folder must hold the old folder's ${path}`);
+        assert.ok(adoptedFiles.has(join("config", "settings.json")));
+        assert.deepEqual(await filesIn(legacyRoot), legacyFiles, "the copy must leave the old folder as it was");
+        assert.equal(
+          (await new LongTermMemoryStorage("long-term-memory").getNote("world_kept"))?.title,
+          "world_kept",
+          "the package must read the copied memory",
+        );
+        assert.equal(adoptServices.has("long-term-memory:recall"), true, "a good copy must start the package");
+        await new LongTermMemoryStorage("long-term-memory").createNote(
+          note("world_after_update", "chat-a", "The lantern was relit after the update."),
+        );
+        await adoptCleanup();
+        adoptCleanup = null;
+
+        // Copied once: a later start keeps what the package wrote and does not copy the old folder again.
+        await writeFile(join(legacyRoot, "vault", "world", "world_late.json"), "{}");
+        adoptCleanup = await activate({ api: adoptApi(false) });
+        const restartedFiles = await filesIn(adoptedRoot);
+        assert.equal(
+          restartedFiles.has(join("vault", "world", "world_late.json")),
+          false,
+          "a later start must not copy the old folder again",
+        );
+        assert.ok(
+          await new LongTermMemoryStorage("long-term-memory").getNote("world_after_update"),
+          "a later start must keep the memories written after the update",
+        );
+        assert.equal(
+          await readFile(join(legacyRoot, "vault", "world", "world_late.json"), "utf8"),
+          "{}",
+          "the old folder stays the user's",
+        );
+      },
+      [() => adoptCleanup?.(), () => rm(adoptDir, { recursive: true, force: true })],
+    );
+  }
+
   process.stdout.write(
-    "Long-Term Memory runtime regression: recall, receipts, source exclusion, activation cleanup ok\n",
+    "Long-Term Memory runtime regression: recall, receipts, source exclusion, activation cleanup, legacy folder adoption ok\n",
   );
 }
 
