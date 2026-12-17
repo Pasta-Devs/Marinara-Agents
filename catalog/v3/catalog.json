@@ -5092,15 +5092,15 @@
         "schemaVersion": 2,
         "capabilityApi": {
           "major": 1,
-          "minor": 380
+          "minor": 865
         },
         "builtAgainst": {
-          "engineVersion": "2.5.1",
-          "engineCommit": "3f9868540ed9264ddd228cf1b559cf1b7f2ce4de"
+          "engineVersion": "2.5.3",
+          "engineCommit": "0e25eaa23f7cef2aa33ff2cb2f53607701d64a6d"
         },
         "id": "hierarchical-maps",
         "name": "World Maps",
-        "version": "1.8.2",
+        "version": "1.9.0",
         "description": "Adds world maps to Roleplay and Game, from whole regions down to single rooms, with art and travel between places. Add the Agent in Chat Settings → Agents → Tracker Agents for Roleplay and Game modes.",
         "engine": {
           "min": "2.5.1",
@@ -5141,8 +5141,8 @@
           },
           {
             "path": "client.js",
-            "sha256": "b832465c44ad2f80451dc5b271b8be604f9469cc1011737ba8f348abf7d0e276",
-            "bytes": 441740
+            "sha256": "a328e355bc116428d87e68dc9a6ade908671fe440ddbe33fb64e8bc544002d85",
+            "bytes": 441733
           }
         ],
         "permissions": [
@@ -5160,9 +5160,9 @@
       "category": "tracker",
       "iconUrl": "https://raw.githubusercontent.com/Pasta-Devs/Marinara-Agents/main/artwork/agent-covers/hierarchical-maps.png",
       "artifact": {
-        "url": "https://raw.githubusercontent.com/Pasta-Devs/Marinara-Agents/main/artifacts/hierarchical-maps-1.8.2.zip",
-        "sha256": "1f0a04a3011fd8612d1f1eff005e3a8ce62cfba08a0c1b0f50a805726f9f5a10",
-        "bytes": 581943
+        "url": "https://raw.githubusercontent.com/Pasta-Devs/Marinara-Agents/main/artifacts/hierarchical-maps-1.9.0.zip",
+        "sha256": "e44bb06539d4155cfa7a3bcf2f3a45c3a57fcb5f063f1267b45e69d64394d668",
+        "bytes": 581936
       },
       "documentationUrl": "https://github.com/Pasta-Devs/Marinara-Engine/blob/main/docs/agents/hierarchical-maps.md"
     },

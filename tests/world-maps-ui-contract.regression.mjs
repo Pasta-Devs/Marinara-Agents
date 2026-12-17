@@ -254,7 +254,7 @@ assert.match(
 );
 assert.match(
   inspectorSource,
-  /aria-label=\{`Direction for \$\{relatedName\}`\}[\s\S]*?<option value="outgoing">Outgoing<\/option>[\s\S]*?<option value="both">Both ways<\/option>[\s\S]*?<option value="incoming">Incoming<\/option>/u,
+  /label=\{`Direction for \$\{relatedName\}`\}[\s\S]*?\{ value: "outgoing", label: "Outgoing" \}[\s\S]*?\{ value: "both", label: "Both ways" \}[\s\S]*?\{ value: "incoming", label: "Incoming" \}/u,
   "Editable Direct Links must expose all three endpoint-relative directions.",
 );
 assert.match(

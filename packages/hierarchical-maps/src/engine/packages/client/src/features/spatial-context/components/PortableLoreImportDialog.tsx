@@ -1,5 +1,6 @@
 import { AlertTriangle, BookOpen, Copy, Link2, Loader2, X } from "lucide-react";
 import { useMemo, useRef, useState } from "react";
+import { Select } from "../../../components/ui/Select";
 import type { PortableLoreBundle, PortableLoreImportPlan, PortableLoreImportStrategy } from "../portable-lore";
 import { portableLoreImportOutcome } from "../portable-lore";
 import { useModalKeyboardNavigation } from "./use-modal-keyboard-navigation";
@@ -116,24 +117,25 @@ export function PortableLoreImportDialog({ bundle, plan, busy, onCancel, onImpor
                   <span className="text-xs font-medium text-[var(--marinara-chat-chrome-panel-title)]">
                     {entry.originalLorebookName} → {entry.entryName}
                   </span>
-                  <select
-                    value={selections[entry.entryKey] ?? ""}
-                    onChange={(event) =>
+                  <Select
+                    label={`${entry.originalLorebookName} → ${entry.entryName}`}
+                    placeholder="Choose a destination…"
+                    value={selections[entry.entryKey] || null}
+                    onChange={(destination) =>
                       setSelections((current) => ({
                         ...current,
-                        [entry.entryKey]: event.target.value,
+                        [entry.entryKey]: destination,
                       }))
                     }
+                    options={[
+                      ...entry.candidates.map((candidate) => ({
+                        value: candidate.entryId,
+                        label: `${candidate.lorebookName} → ${candidate.entryName} (${candidate.entryId})`,
+                      })),
+                      { value: "__new__", label: "Import a new copy" },
+                    ]}
                     className="min-h-11 w-full rounded-lg border border-[var(--marinara-chat-chrome-panel-border)] bg-[var(--background)] px-3 text-sm"
-                  >
-                    <option value="">Choose a destination…</option>
-                    {entry.candidates.map((candidate) => (
-                      <option key={candidate.entryId} value={candidate.entryId}>
-                        {candidate.lorebookName} → {candidate.entryName} ({candidate.entryId})
-                      </option>
-                    ))}
-                    <option value="__new__">Import a new copy</option>
-                  </select>
+                  />
                 </label>
               ))}
             </section>

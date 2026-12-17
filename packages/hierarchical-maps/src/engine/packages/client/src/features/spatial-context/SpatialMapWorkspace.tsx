@@ -54,6 +54,7 @@ import {
   useUpdateSpatialMapTemplate,
   useUpdateSpatialSharedWorld,
 } from "../../hooks/use-spatial-context";
+import { Select } from "../../components/ui/Select";
 import { cn, WORLD_MAPS_GUIDE_URL } from "./package-utils";
 import { locationArtworkGaps, replacementArtworkPatchForCurrentLocation } from "./location-artwork";
 import { nextAvailableSharedWorldName } from "./shared-world-naming";
@@ -3932,23 +3933,20 @@ export function SpatialMapWorkspace({
             </ol>
             <label className="flex min-w-52 items-center gap-2 text-xs font-medium text-[var(--marinara-editor-title)] max-sm:w-full">
               <span className="shrink-0">Start here</span>
-              <select
-                aria-label="Starting location"
+              <Select
+                label="Starting location"
                 value={draft.startingLocationId ?? ""}
-                onChange={(event) => {
-                  const startingLocationId = event.target.value || null;
+                onChange={(nextStartingLocationId) => {
+                  const startingLocationId = nextStartingLocationId || null;
                   applyDraft({ ...draft, startingLocationId });
                   if (startingLocationId) setSelectedId(startingLocationId);
                 }}
+                options={[
+                  { value: "", label: "Choose a starting location" },
+                  ...activeLocations.map((location) => ({ value: location.id, label: location.name })),
+                ]}
                 className="min-h-11 min-w-0 flex-1 rounded-lg border border-[var(--marinara-chat-chrome-input-border)] bg-[var(--marinara-chat-chrome-input-bg)] px-3 text-xs text-[var(--marinara-chat-chrome-panel-title)] outline-none focus:border-[var(--marinara-chat-chrome-button-border-active)] focus:ring-2 focus:ring-[var(--marinara-chat-chrome-focus-ring)]"
-              >
-                <option value="">Choose a starting location</option>
-                {activeLocations.map((location) => (
-                  <option key={location.id} value={location.id}>
-                    {location.name}
-                  </option>
-                ))}
-              </select>
+              />
             </label>
             {firstMapGenerationSession && (
               <div className="flex flex-wrap items-center gap-2 max-sm:w-full">
@@ -4050,18 +4048,15 @@ export function SpatialMapWorkspace({
             <span className="min-w-52 flex-1">
               Choose an active replacement before archiving {archiveRequest.name || "this location"}.
             </span>
-            <select
-              value={archiveReplacementId}
-              onChange={(event) => setArchiveReplacementId(event.target.value)}
+            <Select
+              label="Replacement location"
+              placeholder="Choose replacement"
+              value={archiveReplacementId || null}
+              onChange={setArchiveReplacementId}
+              options={archiveReplacementChoices.map((location) => ({ value: location.id, label: location.name }))}
+              fitLongestOption
               className="min-h-11 min-w-48 rounded-lg border border-[var(--marinara-chat-chrome-panel-border)] bg-[var(--background)] px-3"
-            >
-              <option value="">Choose replacement</option>
-              {archiveReplacementChoices.map((location) => (
-                <option key={location.id} value={location.id}>
-                  {location.name}
-                </option>
-              ))}
-            </select>
+            />
             <button
               type="button"
               disabled={!archiveReplacementId}
