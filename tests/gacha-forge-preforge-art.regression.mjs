@@ -2,6 +2,7 @@
 // the text. This drives the shipped server's real routes, chain, dedupe and cancellation; only the host
 // boundary is faked: deterministic model replies, isolated documents and a stub Engine image endpoint.
 import assert from "node:assert/strict";
+import { emptyPackageFileApi } from "./fixtures/package-files.mjs";
 
 const serverUrl = new URL("../packages/gacha-forge/server.mjs", import.meta.url);
 const packageId = "gacha-forge";
@@ -199,6 +200,7 @@ async function harness({ story = { preforge: "art" }, images, chapters = [plan()
           },
         },
       },
+      ...emptyPackageFileApi,
       async registerPrivilegedRoutes(register) {
         await register({
           get: (path, handler) => routes.set(`GET ${path}`, handler),

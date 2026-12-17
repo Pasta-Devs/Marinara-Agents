@@ -2406,6 +2406,20 @@
               "replace": "var oy=[{version:null,fixed:[\"Maintenance rebuild: story memory makes its ids with the standard web function instead of a Node.js one. Gacha Forge plays exactly as before.\"]},{version:\"1.27.10\",fixed:["
             }
           ]
+        },
+        {
+          "version": "1.28.0",
+          "commits": [],
+          "edits": [
+            {
+              "find": "ds=\"1.27.11\"",
+              "replace": "ds=\"1.28.0\""
+            },
+            {
+              "find": "var oy=[{version:null,fixed:[",
+              "replace": "var oy=[{version:null,changed:[\"Banner animations and combat voice lines now live in Gacha Forge's own folder in Marinara's data folder. The first start after the update copies them there and leaves the old folder as it was.\"]},{version:\"1.27.11\",fixed:["
+            }
+          ]
         }
       ]
     },
@@ -4230,6 +4244,41 @@
               "find": "let response=await fetch(Po(qo())+\"/api/connections\",{headers:{accept:\"application/json\"},",
               "replace": "let response=await fetch(Po(qo())+\"/api/connections\",{headers:forgeEngineLocalHeaders(Po(qo()),{accept:\"application/json\"}),",
               "reason": "The story memory's connection read carries the Android local secret"
+            }
+          ]
+        },
+        {
+          "version": "1.28.0",
+          "commits": [],
+          "edits": [
+            {
+              "find": "var rb=[",
+              "replaceFrom": "src/package-files-server.mjs",
+              "sourceId": "package-files-server"
+            },
+            {
+              "find": "async function lT(e){let{api:t,package:n}=e,",
+              "replace": "async function lT(e){await forgeAdoptPackageFiles(e.api);let{api:t,package:n}=e,"
+            },
+            {
+              "find": "const forgeBannerAnimations=createForgeBannerAnimations({dataDir:e.dataDir,",
+              "replace": "const forgeBannerAnimations=createForgeBannerAnimations({files:t.files,"
+            },
+            {
+              "find": "const forgeCombatVoices=createForgeCombatVoices({dataDir:e.dataDir,",
+              "replace": "const forgeCombatVoices=createForgeCombatVoices({files:t.files,"
+            },
+            {
+              "find": "s.post(\"/banner-animation\",async p=>forgeBannerAnimations.generate(p?.body||{}));s.get(\"/banner-animation/file/:world/:filename\",(p,reply)=>forgeBannerAnimations.serve(p,reply));",
+              "replace": "s.post(\"/banner-animation\",async p=>forgeBannerAnimations.generate(p?.body||{}));"
+            },
+            {
+              "find": "s.post(\"/combat-voices/fail\",p=>forgeCombatVoices.fail(p?.body||{}));s.get(\"/combat-voices/file/:world/:filename\",(p,reply)=>forgeCombatVoices.serve(p,reply));",
+              "replace": "s.post(\"/combat-voices/fail\",p=>forgeCombatVoices.fail(p?.body||{}));"
+            },
+            {
+              "find": "await t.registerPrivilegedRoutes(",
+              "replace": "await t.registerRoutes([{method:\"GET\",path:\"/banner-animation/file/:world/:filename\",handler:(request,{params})=>forgeBannerAnimations.serve(request,params)},{method:\"GET\",path:\"/combat-voices/file/:world/:filename\",handler:(request,{params})=>forgeCombatVoices.serve(request,params)}],{prefix:P0});await t.registerPrivilegedRoutes("
             }
           ]
         }
