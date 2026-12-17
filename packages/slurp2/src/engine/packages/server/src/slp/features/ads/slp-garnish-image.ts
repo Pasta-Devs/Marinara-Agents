@@ -1,9 +1,5 @@
 import { basename } from "node:path";
-import {
-  NOODLER_MEDIA_PREFIX,
-  resolveCreatorMediaAbsolutePath,
-  unlinkCreatorMedia,
-} from "../../base/media/slp-media.js";
+import { NOODLER_MEDIA_PREFIX, resolveCreatorMediaStorePath, unlinkCreatorMedia } from "../../base/media/slp-media.js";
 
 /**
  * Ad artwork. Ads have no Slurp account, so their media lives in its own per-ad folder rather
@@ -36,13 +32,13 @@ export function readGarnishAdMediaPath(adId: string, url: string | null | undefi
   return `${garnishAdMediaNamespace(adId)}/${fileName}`;
 }
 
-export function resolveGarnishAdImageAbsolutePath(adId: string, url: string | null | undefined): string | null {
+export function resolveGarnishAdImageStorePath(adId: string, url: string | null | undefined): string | null {
   const mediaPath = readGarnishAdMediaPath(adId, url);
-  return mediaPath ? resolveCreatorMediaAbsolutePath(mediaPath) : null;
+  return mediaPath ? resolveCreatorMediaStorePath(mediaPath) : null;
 }
 
 /** Drop an ad's previous artwork once its replacement is stored. */
-export function unlinkGarnishAdImage(adId: string, url: string | null | undefined): void {
+export async function unlinkGarnishAdImage(adId: string, url: string | null | undefined): Promise<void> {
   const mediaPath = readGarnishAdMediaPath(adId, url);
-  if (mediaPath) unlinkCreatorMedia(mediaPath);
+  if (mediaPath) await unlinkCreatorMedia(mediaPath);
 }

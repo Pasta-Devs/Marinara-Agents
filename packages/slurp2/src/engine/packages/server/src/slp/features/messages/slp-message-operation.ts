@@ -409,7 +409,7 @@ export async function replyToSlurpMessage(
           (reply.sharedPost.access !== "public" && slurpRapportDoorTier(thread.rapport) !== "whale" && !subscribed);
         const sharedMetadata = (await slurp.getNoodlerPostById(reply.sharedPost.id))?.metadata as
           Record<string, unknown> | undefined;
-        const sharedSize = slpStoredMediaSize(sharedMetadata?.noodlerMediaPath);
+        const sharedSize = await slpStoredMediaSize(sharedMetadata?.noodlerMediaPath);
         stored =
           (await messagesStore.appendMessage(thread.id, {
             senderAccountId: thread.creatorAccountId,
@@ -524,9 +524,9 @@ export async function replyToSlurpMessage(
           });
           if (!imageMessage) {
             await releaseSextingPicture();
-            drawn.compensate();
+            await drawn.compensate();
           } else {
-            drawn.promote();
+            await drawn.promote();
             await messagesStore.setMessageMedia(
               imageMessage.id,
               slurpMessageMediaUrl(imageMessage.id),

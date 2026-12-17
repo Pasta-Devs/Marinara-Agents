@@ -46,17 +46,17 @@ export async function shootSlurpLivePicture(db: DB, showId: string, at: number, 
     // A newer shot (after this one went stale) keeps its own mark.
     if (show.state.shooting === at) show.state.shooting = null;
     if (!path || show.endedAt) {
-      path?.compensate();
+      await path?.compensate();
       await storage.save(show.id, { state: show.state });
       return;
     }
     show.state.pictures = [...(show.state.pictures ?? []), { at: at + (Date.now() - t0), path: path.mediaPath }];
     // Saved first: a failed save must not leave a promoted file that nothing points to.
-    await storage.save(show.id, { state: show.state }).catch((error: unknown) => {
-      path.compensate();
+    await storage.save(show.id, { state: show.state }).catch(async (error: unknown) => {
+      await path.compensate();
       throw error;
     });
-    path.promote();
+    await path.promote();
   });
 }
 
@@ -90,7 +90,7 @@ async function drawLivePicture(db: DB, creatorId: string, scene: string) {
   });
   const mediaPath = image.metadata.noodlerMediaPath;
   if (typeof mediaPath !== "string" || !image.stagedMedia) {
-    image.stagedMedia?.compensate();
+    await image.stagedMedia?.compensate();
     return null;
   }
   return { mediaPath, promote: () => image.stagedMedia?.promote(), compensate: () => image.stagedMedia?.compensate() };

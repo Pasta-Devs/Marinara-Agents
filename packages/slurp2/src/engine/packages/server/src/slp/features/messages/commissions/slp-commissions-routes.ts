@@ -121,7 +121,7 @@ export async function slpCommissionsRoutes(app: FastifyInstance, messaging: SlpM
 
       const accepted = await messages.acceptCommission(commission.id);
       if (!accepted || accepted.state !== "accepted") {
-        if (drawn && drawn !== "unavailable") drawn.compensate();
+        if (drawn && drawn !== "unavailable") await drawn.compensate();
         // Only a failed charge is a coins problem. A commission that was already accepted or
         // declined meanwhile is a conflict, and "Not enough coins" there sent fans to top up.
         if (accepted && accepted.state !== "quoted")
@@ -144,7 +144,7 @@ export async function slpCommissionsRoutes(app: FastifyInstance, messaging: SlpM
 
       // Keep the drawing. It is finished, it is paid for, and it now has to survive until the
       // delivery is due — which may be after a restart, so the file cannot stay staged.
-      drawn.promote();
+      await drawn.promote();
       const deliverAt = new Date(
         slurpWorldNowMs() +
           slurpCommissionDeliveryDelayMs({ price: accepted.price, briefLength: commission.brief.length }),
@@ -246,7 +246,7 @@ export async function slpCommissionsRoutes(app: FastifyInstance, messaging: SlpM
         parsed.data.imageUrl ?? null,
       );
       if (!delivered || delivered.state !== "delivered" || !delivered.deliveryMessageId) {
-        if (drawn && drawn !== "unavailable") drawn.compensate();
+        if (drawn && drawn !== "unavailable") await drawn.compensate();
         // This used to answer 200 with a null commission after silently refunding the fan.
         return reply.code(delivered ? 409 : 500).send({
           error: delivered
@@ -255,7 +255,7 @@ export async function slpCommissionsRoutes(app: FastifyInstance, messaging: SlpM
         });
       }
       if (drawn && drawn !== "unavailable") {
-        drawn.promote();
+        await drawn.promote();
         await messages.setMessageMedia(
           delivered.deliveryMessageId,
           slurpMessageMediaUrl(delivered.deliveryMessageId),

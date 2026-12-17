@@ -5,10 +5,11 @@ import { logger, logDebugOverride } from "../../../lib/logger.js";
 import { createSlurpStorage } from "../../data/slp-storage.js";
 import { type SlurpSettings } from "../../modules/settings/slp-settings.js";
 import { SLURP_ENERGY_COST } from "../../modules/creators/slp-creator-state.js";
-import { NOODLER_MEDIA_PREFIX, slpCompactGeneratedImage } from "../../base/media/slp-media.js";
+import { NOODLER_MEDIA_PREFIX, slpCompactGeneratedImage, stageSlurpMedia } from "../../base/media/slp-media.js";
+import type { SlpStagedMedia } from "../../base/media/slp-media.js";
 import { resolveImageConnectionFallback } from "../../../services/generation/media-connection-fallback.js";
-import { generateImage, stageImageToDisk, type StagedGalleryImage } from "../../../services/image/image-generation.js";
-import { generateSlurpImageWithHost, stageSlurpImageWithHost } from "../../base/host/slp-generation-integrations.js";
+import { generateImage } from "../../../services/image/image-generation.js";
+import { generateSlurpImageWithHost } from "../../base/host/slp-generation-integrations.js";
 import {
   resolveConnectionImageDefaults,
   resolveImageGenerationService,
@@ -191,7 +192,7 @@ type CreatorPostImageInput = {
 type CreatorPostImageResult = {
   metadata: Record<string, unknown>;
   preview: Omit<SlpImagePromptReviewItem, "id"> | null;
-  stagedMedia: StagedGalleryImage | null;
+  stagedMedia: SlpStagedMedia | null;
   /** Reusable positive prompt, also stored as `metadata.imageProviderPrompt`. Lorebook guidance is added per request. */
   providerPrompt: string;
 };
@@ -200,7 +201,7 @@ type CreatorPostImageResult = {
  * NoodleR analog of generateSlpPostImage. The deliberate difference from public
  * Noodle: bytes stage into a NoodleR-owned media namespace and never touch the
  * public gallery or character gallery, so subscriber/PPV output can be served only
- * through the access-checked media endpoint. The staged file's on-disk path is persisted in
+ * through the access-checked media endpoint. The staged file's path in Slurp's folder is persisted in
  * `metadata.noodlerMediaPath`; callers finalize via `stagedMedia` and derive the access-checked
  * URL from the persisted post id.
  */
@@ -780,9 +781,7 @@ async function generateCreatorPostImageRun(
     }
   }
   const stored = await slpCompactGeneratedImage(image, input.settings.imageKeepOriginalFiles);
-  const file =
-    stageSlurpImageWithHost(`${NOODLER_MEDIA_PREFIX}${input.account.id}`, stored.base64, stored.ext) ??
-    stageImageToDisk(`${NOODLER_MEDIA_PREFIX}${input.account.id}`, stored.base64, stored.ext);
+  const file = stageSlurpMedia(`${NOODLER_MEDIA_PREFIX}${input.account.id}`, stored.base64, stored.ext);
   return {
     metadata: {
       imageGenerated: true,

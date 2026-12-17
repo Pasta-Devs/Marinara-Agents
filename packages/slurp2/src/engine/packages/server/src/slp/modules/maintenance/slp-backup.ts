@@ -1,6 +1,5 @@
 import { inflateRawSync } from "node:zlib";
 import { Buffer } from "node:buffer";
-import type { Writable } from "node:stream";
 
 type ZipEntry = { name: string; data: Buffer };
 export type StoredZipEntry = { name: string; read: () => Promise<Buffer> };
@@ -93,29 +92,9 @@ export function jsonEntry(name: string, value: unknown): ZipEntry {
   return { name, data: Buffer.from(JSON.stringify(value, null, 2) + "\n", "utf8") };
 }
 
-async function writeChunk(stream: Writable, chunk: Buffer): Promise<void> {
-  if (stream.write(chunk)) return;
-  await new Promise<void>((resolve, reject) => {
-    const onDrain = () => {
-      cleanup();
-      resolve();
-    };
-    const onError = (error: Error) => {
-      cleanup();
-      reject(error);
-    };
-    const cleanup = () => {
-      stream.off("drain", onDrain);
-      stream.off("error", onError);
-    };
-    stream.once("drain", onDrain);
-    stream.once("error", onError);
-  });
-}
-
-/** Writes a stored ZIP incrementally so media does not need to fit in one archive buffer. */
+/** Writes a stored ZIP in pieces through `write`, so media does not need to fit in one archive buffer. */
 export async function writeStoredZip(
-  stream: Writable,
+  write: (chunk: Buffer) => Promise<void>,
   entries: readonly StoredZipEntry[],
   onEntry?: (entry: { index: number; total: number; name: string; bytes: number }) => void,
 ): Promise<void> {
@@ -143,8 +122,8 @@ export async function writeStoredZip(
       u16(0),
       name,
     ]);
-    await writeChunk(stream, header);
-    await writeChunk(stream, data);
+    await write(header);
+    await write(data);
     onEntry?.({ index: index + 1, total: entries.length, name: entry.name, bytes: data.length });
     centralParts.push(
       Buffer.concat([
@@ -171,9 +150,8 @@ export async function writeStoredZip(
     offset += header.length + data.length;
   }
   const central = Buffer.concat(centralParts);
-  await writeChunk(stream, central);
-  await writeChunk(
-    stream,
+  await write(central);
+  await write(
     Buffer.concat([
       u32(0x06054b50),
       u16(0),
@@ -185,7 +163,6 @@ export async function writeStoredZip(
       u16(0),
     ]),
   );
-  stream.end();
 }
 
 /**

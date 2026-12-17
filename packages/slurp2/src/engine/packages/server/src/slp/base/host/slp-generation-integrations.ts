@@ -4,7 +4,6 @@ import type {
   CapabilityIntegrationProvider,
   ChatMessage,
   ImageGenResult,
-  StagedGalleryImage,
 } from "@marinara-engine/shared";
 import { createLLMProvider } from "../../../services/llm/provider-registry.js";
 import { withConnectionFallbackProvider } from "../../../services/llm/connection-fallback-provider.js";
@@ -157,8 +156,4 @@ export function generateSlurpImageWithHost(input: {
 }): Promise<ImageGenResult> | null {
   assertSlpGenerationHours();
   return host?.images.generate(input.source, input.baseUrl, input.apiKey, input.serviceHint, input.request) ?? null;
-}
-
-export function stageSlurpImageWithHost(chatId: string, base64: string, ext: string): StagedGalleryImage | null {
-  return host?.images.stage(chatId, base64, ext) ?? null;
 }

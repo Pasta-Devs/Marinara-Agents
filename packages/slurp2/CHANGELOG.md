@@ -1,5 +1,11 @@
 # Slurp release notes
 
+## 0.6.0 — 2026-12-17
+
+- Changed: Slurp keeps its pictures, timeline checkpoints and backup archives in its own folder, `package-data/slurp2` in the data folder. On its first start it copies `gallery/slurp2-media` and `slurp2-checkpoints` there, checks every copy and leaves both old folders as they were, so everything saved before the update keeps working. If a copy fails its check, Slurp does not start and names the folder; nothing is removed, and the next start tries again. Once 0.6.0 works for you, you can delete the two old folders to free the space.
+- Changed: the Engine's file store sends the pictures, so a request for part of one gets only those bytes. An Engine avatar at a width Slurp does not keep now opens from the Engine's own avatar address.
+- Needs a Marinara Engine with capability API 1.866 or newer; an older Engine keeps 0.5.0.
+
 ## 0.5.0 — 2026-12-17
 
 - Changed: the Posts, Media, Stories, Subscribers and Followers tabs on a Creator's profile are now the ones Marinara Engine hands to packages, like Stir's tabs since 0.4.45. They keep their counts, the line before Subscribers and the Creator's colour under the selected tab, and they still stick under the top as you scroll. Opening a profile or moving between its tabs with the arrow keys, Home and End no longer scrolls the page; only the tab row scrolls sideways when it is wider than the screen.

@@ -10,7 +10,7 @@ import type { FormattedCreatorGenerationRequest } from "./slp-post-prompt.js";
 import type { SlpCreatorManagedPost } from "../../../../../shared/src/slp/slp-social.types.js";
 import type { SlpWardrobeScene } from "../../../../../shared/src/slp/slp-wardrobe.js";
 import type { SlurpVisualBrief } from "../../base/media/slp-visual-brief.js";
-import type { StagedGalleryImage } from "../../../services/image/image-generation.js";
+import type { SlpStagedMedia } from "../../base/media/slp-media.js";
 import type { SlpImagePromptReviewItem } from "../media/slp-media-contract.js";
 
 export type GeneratedCreatorPostResult = {
@@ -32,7 +32,7 @@ export type PreparedCreatorPostResult = {
   visualBrief: SlurpVisualBrief | null;
   imageBrief: string | null;
   providerPrompt: string | null;
-  stagedMedia?: StagedGalleryImage | null;
+  stagedMedia?: SlpStagedMedia | null;
 };
 
 type GenerationConnection = NonNullable<Awaited<ReturnType<ReturnType<typeof createConnectionsStorage>["getWithKey"]>>>;

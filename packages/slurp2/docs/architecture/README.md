@@ -42,6 +42,12 @@ Engine wardrobe reads enter through the capability host. Slurp stores a Creator'
 link and the wardrobe choice attached to a shoot or post. The card supplies the live outfits and
 reference pictures. Local wardrobe storage continues to own Slurp looks.
 
+Slurp's own files (pictures, checkpoints and backup archives) live in the Engine's package file
+store, `api.files`, which `base/host/slp-package-files.ts` binds at activation. It first copies the
+old `slurp2-checkpoints` and `gallery/slurp2-media` folders in once and leaves them as they were.
+Pictures in folders the Engine owns, such as avatars, chat galleries and Noodle's gallery, are still
+read from the data folder.
+
 ## Kits
 
 Slurp may import two kits that live outside its roots, always by alias and never by relative path:

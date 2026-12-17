@@ -163,7 +163,7 @@ export function createCreatorSlpImagesService(db: DB) {
       clearInterval(renewalTimer);
       await renewClaim();
       if (!claimOwned) {
-        image.stagedMedia?.compensate();
+        await image.stagedMedia?.compensate();
         continue;
       }
 
@@ -178,7 +178,7 @@ export function createCreatorSlpImagesService(db: DB) {
         fresh.sourceKind !== account.sourceKind ||
         fresh.sourceEntityId !== account.sourceEntityId
       ) {
-        image.stagedMedia?.compensate();
+        await image.stagedMedia?.compensate();
         await noodle.finalizePostImageClaim(claimed.id, claimToken, {
           imageUrl: null,
           imagePrompt: null,
@@ -190,18 +190,18 @@ export function createCreatorSlpImagesService(db: DB) {
         continue;
       }
       try {
-        image.stagedMedia?.promote();
+        await image.stagedMedia?.promote();
         const ok = await noodle.finalizePostImageClaim(claimed.id, claimToken, {
           imageUrl: slpCreatorPostMediaUrl(claimed.id),
           metadata: { ...image.metadata, ...(story ? { noodlerPostType: "story" } : {}) },
         });
         if (!ok) {
-          image.stagedMedia?.compensate();
+          await image.stagedMedia?.compensate();
           continue;
         }
         finalized += 1;
       } catch (error) {
-        image.stagedMedia?.compensate();
+        await image.stagedMedia?.compensate();
         try {
           await noodle.releasePostImageClaim(claimed.id, claimToken);
         } catch (releaseError) {

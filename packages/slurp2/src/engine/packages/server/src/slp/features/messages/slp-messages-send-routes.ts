@@ -109,7 +109,7 @@ export async function slpMessagesSendRoutes(app: FastifyInstance, messaging: Slp
     if (opened.status === "insufficient_funds")
       return reply.code(402).send({ error: "Not enough coins.", required: opened.required });
     if (opened.status !== "ok") return reply.code(404).send({ error: "Could not open conversation" });
-    const size = slpStoredMediaSize((post.metadata as Record<string, unknown> | undefined)?.noodlerMediaPath);
+    const size = await slpStoredMediaSize((post.metadata as Record<string, unknown> | undefined)?.noodlerMediaPath);
     const message = await messages.appendMessage(opened.thread.id, {
       senderAccountId: asSupport ? SLURP_SUPPORT_ACCOUNT_ID : viewer.id,
       role: "viewer",

@@ -367,7 +367,7 @@ export function createFeedPostStorage2(context: SlurpStorageContext) {
           const postMedia = slpWithSetPictureChange(nextMetadata.postMedia, setPosition, {
             replaced: Boolean(media),
             crop: input.imageCrop,
-            size: media ? slpStoredMediaSize(media.noodlerMediaPath) : null,
+            size: media ? await slpStoredMediaSize(media.noodlerMediaPath) : null,
           });
           if (!postMedia) return false;
           nextMetadata.postMedia = postMedia;

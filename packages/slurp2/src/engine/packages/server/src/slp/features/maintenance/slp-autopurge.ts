@@ -116,10 +116,9 @@ async function planSlurpAutopurge(db: DB, settings: SlurpSettings) {
       postsToDelete: selection.postsToDelete.length,
       postMediaFiles: new Set([...postMedia, ...attachmentPaths]).size,
       messageMediaFiles: new Set(messageMedia).size,
-      estimatedReclaimableBytes: [...mediaPaths, ...attachmentPaths].reduce(
-        (total, mediaPath) => total + estimateCreatorMediaRemovalBytes(mediaPath),
-        0,
-      ),
+      estimatedReclaimableBytes: (
+        await Promise.all([...mediaPaths, ...attachmentPaths].map(estimateCreatorMediaRemovalBytes))
+      ).reduce((total, bytes) => total + bytes, 0),
     } satisfies SlurpAutopurgePreview,
     attachments,
     mediaPaths: [...mediaPaths, ...attachmentPaths],
@@ -135,7 +134,7 @@ async function purgeUnlocked(db: DB, settings: SlurpSettings): Promise<Omit<Slur
   const { cutoff, oldPosts, oldMessages, postMedia, messageMedia, attachments } = plan;
   const removedMediaPaths = new Set<string>();
   for (const path of plan.mediaPaths) {
-    if (unlinkCreatorMedia(path)) removedMediaPaths.add(path);
+    if (await unlinkCreatorMedia(path)) removedMediaPaths.add(path);
   }
   const mediaRemovalSucceeded = (metadata: unknown): boolean => {
     const path = ownedMediaPath(metadata);

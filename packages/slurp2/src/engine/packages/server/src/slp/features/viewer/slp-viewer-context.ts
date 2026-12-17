@@ -199,6 +199,14 @@ export function createSlpViewerContext(
         ] as const;
       }),
     );
+    // The primary picture's size from its file, so the frame is reserved in its ratio.
+    const primarySizes = new Map(
+      await Promise.all(
+        posts
+          .filter((post) => post.images.some((image) => image.position === 0 && image.width === undefined))
+          .map(async (post) => [post.id, await slpStoredMediaSize(post.metadata.noodlerMediaPath)] as const),
+      ),
+    );
     return new Map(
       posts.map((post): [string, SlpCreatorPricedPostView] => {
         const locked = !viewablePostIds.has(post.id);
@@ -210,11 +218,7 @@ export function createSlpViewerContext(
         );
         const images = post.images.flatMap((image) => {
           if (locked && !image.imageUrl.startsWith(NOODLER_MEDIA_URL_PREFIX)) return [];
-          // The primary picture's size from its file, so the frame is reserved in its ratio.
-          const size =
-            image.position === 0 && image.width === undefined
-              ? slpStoredMediaSize(post.metadata.noodlerMediaPath)
-              : null;
+          const size = image.position === 0 && image.width === undefined ? primarySizes.get(post.id) : null;
           return [
             {
               ...image,

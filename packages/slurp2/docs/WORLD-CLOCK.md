@@ -22,7 +22,7 @@ Purges (autopurge, deleted-post expiry, continuity and fan-plan retention, trend
 
 ## Checkpoints
 
-A checkpoint is a normal Slurp backup archive (all tables, all `slurp2.*` settings, creator media) plus a JSON sidecar, in `slurp2-checkpoints/` next to the data. The index is the directory, not the database, so a restore never rolls the list back. Kinds: `manual`, `auto` (before a skip) and `safety` (before a restore, newest three kept). `garnish.ads.*` is not part of a backup by design.
+A checkpoint is a normal Slurp backup archive (all tables, all `slurp2.*` settings, creator media) plus a JSON sidecar, in `slurp2-checkpoints/` inside Slurp's own folder (`package-data/slurp2/` in the data folder, since 0.6.0). The index is the directory, not the database, so a restore never rolls the list back. Kinds: `manual`, `auto` (before a skip) and `safety` (before a restore, newest three kept). `garnish.ads.*` is not part of a backup by design.
 
 ## What a restore does
 

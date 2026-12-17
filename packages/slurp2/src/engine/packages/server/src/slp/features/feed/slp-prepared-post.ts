@@ -1,6 +1,5 @@
 import type { SlpWardrobeScene } from "../../../../../shared/src/slp/slp-wardrobe.js";
-import { stageImageToDisk } from "../../../services/image/image-generation.js";
-import { NOODLER_MEDIA_PREFIX } from "../../base/media/slp-media.js";
+import { NOODLER_MEDIA_PREFIX, stageSlurpMedia } from "../../base/media/slp-media.js";
 import type { SlurpVisualBrief } from "../../base/media/slp-visual-brief.js";
 import type { PreparedCreatorPostResult } from "./slp-generation-contract.js";
 
@@ -23,7 +22,7 @@ export function prepareSlurpCreatorPost(input: {
   story: boolean;
 }): PreparedCreatorPostResult {
   const stagedMedia = input.reusedMedia
-    ? stageImageToDisk(
+    ? stageSlurpMedia(
         `${NOODLER_MEDIA_PREFIX}${input.creatorAccountId}`,
         input.reusedMedia.buffer.toString("base64"),
         input.reusedMedia.extension,

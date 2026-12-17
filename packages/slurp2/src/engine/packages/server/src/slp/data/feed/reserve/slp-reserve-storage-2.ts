@@ -1,8 +1,8 @@
-import { existsSync } from "node:fs";
 import { desc, eq, inArray } from "../../../../db/file-query.js";
 import {
   slpCreatorPostMediaUrl,
-  resolveCreatorMediaAbsolutePath,
+  creatorMediaExists,
+  resolveCreatorMediaStorePath,
   unlinkCreatorMedia,
 } from "../../../base/media/slp-media.js";
 import {
@@ -246,7 +246,7 @@ export function createReserveStorage2(context: SlurpStorageContext) {
             metadata: parseRecord(item.payload.metadata),
           }).catch(() => undefined);
         }
-        for (const path of discardedMediaPaths) unlinkCreatorMedia(path);
+        for (const path of discardedMediaPaths) await unlinkCreatorMedia(path);
         return published;
       })();
       publishing = run;
@@ -378,7 +378,7 @@ export function createReserveStorage2(context: SlurpStorageContext) {
         for (const item of active.filter(
           (candidate) => candidate.state === "prepared" && discardedSet.has(candidate.id),
         )) {
-          unlinkCreatorMedia(String(parseRecord(item.payload.metadata).noodlerMediaPath ?? "") || null);
+          await unlinkCreatorMedia(String(parseRecord(item.payload.metadata).noodlerMediaPath ?? "") || null);
         }
       }
       // A crash between the durable row write and the media promotion leaves a row pointing at a
@@ -388,8 +388,7 @@ export function createReserveStorage2(context: SlurpStorageContext) {
         if (item.state !== "prepared" || discardedSet.has(item.id)) continue;
         const mediaPath = item.payload.metadata.noodlerMediaPath;
         if (typeof mediaPath !== "string" || !mediaPath) continue;
-        const absolute = resolveCreatorMediaAbsolutePath(mediaPath);
-        if (absolute && existsSync(absolute)) continue;
+        if (await creatorMediaExists(resolveCreatorMediaStorePath(mediaPath))) continue;
         const { noodlerMediaPath: _missing, ...metadata } = item.payload.metadata;
         await db.transaction(async (tx) =>
           tx

@@ -5,10 +5,14 @@ import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
 import { dirname, extname, join, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
+import { listFolderFiles, slurpPackageFiles, slurpPackageFilesRoot } from "./fixtures/slurp2-files";
 
 // A Slurp backup is untrusted input (#1476). Its pictures come back only as PNG, JPEG, WebP, GIF or
 // AVIF files whose extension names the type their bytes show, and every route that sends a stored
 // picture sends it as the type its bytes show, with nosniff, never as a type taken from the file name.
+// Since 0.6.0 the pictures live in Slurp's own folder (api.files, tests/fixtures/slurp2-files.ts stands in for it):
+// activation copies the old data-folder folders in once, keeps them as they were, and refuses to start when a copy
+// fails its check.
 // Needs MARINARA_ENGINE_ROOT (an Engine checkout with node_modules); run it without
 // tests/tsconfig.regressions.json, like slurp2-engine-avatar-variant.
 const repoRoot = resolve(dirname(process.argv[1] ?? process.cwd()), "..");
@@ -17,8 +21,16 @@ const serverSource = join(repoRoot, "packages/slurp2/src/engine/packages/server/
 
 type Reply = { header: (name: string, value: string) => Reply };
 type Media = {
-  restoreCreatorMediaFile: (archivePath: string, data: Buffer) => boolean;
-  sendSlurpImageFile: (reply: Reply, absolutePath: string) => unknown;
+  restoreCreatorMediaFile: (archivePath: string, data: Buffer) => Promise<boolean>;
+  sendSlurpImageFile: (reply: Reply, path: string) => unknown;
+  unlinkCreatorMedia: (path: string) => Promise<boolean>;
+  creatorMediaExists: (path: string) => Promise<boolean>;
+  listCreatorMediaFiles: () => Promise<Array<{ relativePath: string; path: string }>>;
+};
+type Files = ReturnType<typeof slurpPackageFiles>;
+type PackageFiles = {
+  setSlpPackageFiles: (files: Files | undefined) => void;
+  adoptSlurpLegacyFolders: (files: Files) => Promise<void>;
 };
 
 const bytes = (head: number[] | string, size = 96) => {
@@ -33,7 +45,7 @@ const avif = bytes("\x00\x00\x00\x1cftypavif\x00\x00\x00\x00avifmif1miaf");
 const bmp = bytes("BM");
 const text = Buffer.from("plain notes, not a picture");
 
-// Every Slurp route that sends a stored file goes through the verified sender; none calls sendFile itself.
+// Every Slurp route that sends a stored file goes through the verified sender, which answers with api.files' serve.
 function sourceFiles(directory: string): string[] {
   return readdirSync(directory).flatMap((name) => {
     const path = join(directory, name);
@@ -43,8 +55,8 @@ function sourceFiles(directory: string): string[] {
 const callers = sourceFiles(serverSource).filter((path) => readFileSync(path, "utf8").includes(".sendFile("));
 assert.deepEqual(
   callers.map((path) => path.slice(serverSource.length + 1)),
-  ["slp/base/media/slp-media.ts"],
-  "only sendSlurpImageFile may call sendFile",
+  [],
+  "no Slurp file sends a file from the data folder",
 );
 for (const route of [
   "slp/features/feed/slp-feed-post-routes.ts",
@@ -94,10 +106,116 @@ async function main() {
       join(overlayRoot, "packages/server/node_modules"),
       "dir",
     );
-    const media = (await import(
-      pathToFileURL(join(overlayRoot, "packages/server/src/slp/base/media/slp-media.ts")).href
-    )) as Media;
-    const mediaDir = join(dataDir, "gallery/slurp2-media");
+    const load = <T>(path: string) =>
+      import(pathToFileURL(join(overlayRoot, "packages/server/src/slp", path)).href) as Promise<T>;
+    const media = await load<Media>("base/media/slp-media.ts");
+    const packageFiles = await load<PackageFiles>("base/host/slp-package-files.ts");
+
+    // ── Migration: the old folders are copied into Slurp's own folder once and kept as they were ──
+    const oldMedia = join(dataDir, "gallery/slurp2-media");
+    const oldCheckpoints = join(dataDir, "slurp2-checkpoints");
+    await mkdir(join(oldMedia, "a1"), { recursive: true });
+    await mkdir(oldCheckpoints, { recursive: true });
+    await writeFile(join(oldMedia, "a1/old-post.png"), png);
+    await writeFile(join(oldMedia, "a1/old-post.png.w320.webp"), webp);
+    await writeFile(join(oldCheckpoints, "cp-1.zip"), "zip bytes");
+    await writeFile(join(oldCheckpoints, "cp-1.json"), '{"id":"cp-1"}');
+    const snapshot = async () =>
+      Promise.all(
+        [oldMedia, oldCheckpoints].map(async (folder) =>
+          Promise.all(
+            (await listFolderFiles(folder)).map(async (path) => [
+              path,
+              (await readFile(join(folder, path))).toString("hex"),
+            ]),
+          ),
+        ),
+      );
+    const before = await snapshot();
+    const files = slurpPackageFiles(dataDir);
+    await packageFiles.adoptSlurpLegacyFolders(files);
+    const ownRoot = slurpPackageFilesRoot(dataDir);
+    assert.deepEqual(
+      await listFolderFiles(ownRoot),
+      [
+        ".marinara/legacy-folders.json",
+        "slurp2-checkpoints/cp-1.json",
+        "slurp2-checkpoints/cp-1.zip",
+        "slurp2-media/a1/old-post.png",
+        "slurp2-media/a1/old-post.png.w320.webp",
+      ],
+      "both old folders are copied under the names stored rows use",
+    );
+    assert.ok(readFileSync(join(ownRoot, "slurp2-media/a1/old-post.png")).equals(png), "a copy keeps its bytes");
+    assert.deepEqual(await snapshot(), before, "the old folders stay as they were");
+    // A later start copies nothing again, even when the old folder changed meanwhile.
+    await writeFile(join(oldMedia, "a1/later.png"), png);
+    await packageFiles.adoptSlurpLegacyFolders(files);
+    assert.equal(existsSync(join(ownRoot, "slurp2-media/a1/later.png")), false, "a folder is copied once");
+    assert.deepEqual(
+      files.adoptions.map(({ folder, into }) => `${folder} -> ${into}`),
+      [
+        "slurp2-checkpoints -> slurp2-checkpoints",
+        "gallery/slurp2-media -> slurp2-media",
+        "slurp2-checkpoints -> slurp2-checkpoints",
+        "gallery/slurp2-media -> slurp2-media",
+      ],
+    );
+
+    // ── A copy that fails its check: Slurp refuses to start instead of starting without its files ──
+    const failedDir = await mkdtemp(join(tmpdir(), "slurp2-restore-media-failed-"));
+    try {
+      await cp(oldMedia, join(failedDir, "gallery/slurp2-media"), { recursive: true });
+      await cp(oldCheckpoints, join(failedDir, "slurp2-checkpoints"), { recursive: true });
+      const failing = slurpPackageFiles(failedDir, { failCheck: "gallery/slurp2-media" });
+      await assert.rejects(
+        packageFiles.adoptSlurpLegacyFolders(failing),
+        (error: Error) =>
+          error.message.startsWith(
+            "[slurp2] Slurp could not copy its files from data/gallery/slurp2-media into its own folder, so it did " +
+              "not start. Nothing was removed: the files are still in data/gallery/slurp2-media.",
+          ) && /does not match the original/u.test(error.message),
+        "a failed copy throws a clear error",
+      );
+      await assert.rejects(
+        media.creatorMediaExists("slurp2-media/a1/old-post.png"),
+        /files are not ready/u,
+        "nothing reads an empty folder in its place",
+      );
+      assert.deepEqual(
+        await listFolderFiles(join(failedDir, "gallery/slurp2-media")),
+        ["a1/later.png", "a1/old-post.png", "a1/old-post.png.w320.webp"],
+        "the old folder keeps every file",
+      );
+      assert.equal(existsSync(join(slurpPackageFilesRoot(failedDir), "slurp2-media")), false, "no half copy is left");
+      // The next start tries the pictures again; the checkpoints, already copied, are not copied twice.
+      await packageFiles.adoptSlurpLegacyFolders(slurpPackageFiles(failedDir));
+      assert.deepEqual(
+        await listFolderFiles(join(slurpPackageFilesRoot(failedDir), "slurp2-media")),
+        ["a1/later.png", "a1/old-post.png", "a1/old-post.png.w320.webp"],
+        "a later start copies the pictures",
+      );
+    } finally {
+      await rm(failedDir, { recursive: true, force: true });
+    }
+    // Activation copies before anything reads the files and before a route exists; a throw there ends it, and the
+    // activation lifecycle undoes what was set up before.
+    const entry = readFileSync(join(serverSource, "slp/slp-server-entry.ts"), "utf8");
+    const adoptAt = entry.indexOf("await adoptSlurpLegacyFolders(files);");
+    assert.ok(adoptAt > entry.indexOf("await registerTables("), "the copy runs at activation");
+    for (const later of [
+      "setSlpPackageFiles(files);",
+      "recoverPendingPayments()",
+      "migrateSlurpSupportThreads(app.db)",
+      "api.registerPrivilegedRoutes(",
+      "startSlpAutoPostScheduler(",
+    ]) {
+      assert.ok(entry.indexOf(later) > adoptAt, `${later} waits for the copy`);
+    }
+
+    packageFiles.setSlpPackageFiles(files);
+    assert.equal(await media.creatorMediaExists("slurp2-media/a1/old-post.png"), true, "a copied picture is found");
+    const mediaDir = join(ownRoot, "slurp2-media");
     const stored = (path: string) => join(mediaDir, path);
 
     // ── Restore: a picture whose extension names the type its bytes show ──
@@ -112,7 +230,7 @@ async function main() {
       ["media/messages/m1.png", png],
     ];
     for (const [name, data] of accepted) {
-      assert.equal(media.restoreCreatorMediaFile(name, data), true, `${name} is restored`);
+      assert.equal(await media.restoreCreatorMediaFile(name, data), true, `${name} is restored`);
       assert.ok(readFileSync(stored(name.slice("media/".length))).equals(data), `${name} keeps its bytes`);
     }
     const refused: Array<[string, Buffer, string]> = [
@@ -134,11 +252,21 @@ async function main() {
       ["data/a1/post.png", png, "a name outside media/"],
     ];
     for (const [name, data, why] of refused) {
-      assert.equal(media.restoreCreatorMediaFile(name, data), false, `${name} is refused: ${why}`);
+      assert.equal(await media.restoreCreatorMediaFile(name, data), false, `${name} is refused: ${why}`);
     }
     assert.deepEqual(
       readdirSync(join(mediaDir, "a1")).sort(),
-      ["LOUD.PNG", "loop.gif", "modern.avif", "photo-long.jpeg", "photo.jpg", "post.png", "small.webp"],
+      [
+        "LOUD.PNG",
+        "loop.gif",
+        "modern.avif",
+        "old-post.png",
+        "old-post.png.w320.webp",
+        "photo-long.jpeg",
+        "photo.jpg",
+        "post.png",
+        "small.webp",
+      ],
       "nothing refused reaches the media folder",
     );
     assert.equal(existsSync(join(dataDir, "gallery/outside.png")), false);
@@ -153,25 +281,22 @@ async function main() {
 
     const engineRequire = createRequire(join(engineRoot, "packages/server/package.json"));
     const fastify = (await import(pathToFileURL(engineRequire.resolve("fastify")).href)).default;
-    const fastifyStatic = (await import(pathToFileURL(engineRequire.resolve("@fastify/static")).href)).default;
     const server = fastify();
     app = server;
-    // The Engine registers the plugin the same way: sendFile only, no static route.
-    await server.register(fastifyStatic, { serve: false });
     // Routes set their picture headers on the reply before handing it over, as the feed route does.
     server.get("/media/*", (req: { params: Record<string, string> }, reply: Reply) =>
       media.sendSlurpImageFile(
         reply
           .header("Cache-Control", "private, max-age=300")
           .header("Content-Disposition", 'inline; filename="slurp-x"'),
-        stored(req.params["*"]),
+        `slurp2-media/${req.params["*"]}`,
       ),
     );
     // The feed route names a saved post picture after the stored file's extension.
     server.get("/named/*", (req: { params: Record<string, string> }, reply: Reply) =>
       media.sendSlurpImageFile(
         reply.header("Content-Disposition", `inline; filename="slurp-x${extname(req.params["*"]).toLowerCase()}"`),
-        stored(req.params["*"]),
+        `slurp2-media/${req.params["*"]}`,
       ),
     );
     const get = (path: string) => server.inject({ method: "GET", url: `/media/${path}` });
@@ -208,6 +333,12 @@ async function main() {
       assert.match(String(response.headers["content-type"]), /^application\/json/u, `${path} answers in JSON`);
     }
 
+    // A byte range is answered from the stored file, with the type its bytes show.
+    const ranged = await server.inject({ method: "GET", url: "/media/a1/post.png", headers: { range: "bytes=0-7" } });
+    assert.equal(ranged.statusCode, 206, "a range is answered");
+    assert.equal(ranged.headers["content-type"], "image/png");
+    assert.ok(ranged.rawPayload.equals(png.subarray(0, 8)), "only the asked bytes are sent");
+
     // ── Saved name: its extension comes from the bytes, like the type ──
     const named: Array<[string, string, string]> = [
       ["a1/post.png", "image/png", "slurp-x.png"],
@@ -232,6 +363,23 @@ async function main() {
       assert.equal(response.statusCode, 404, `${path} is not sent by name`);
       assert.equal(response.headers["content-disposition"], undefined, `${path}: a 404 is not named`);
     }
+
+    // ── Removal takes the cached teaser and width variants; backups carry only originals ──
+    assert.deepEqual(
+      (await media.listCreatorMediaFiles())
+        .map((file) => file.relativePath)
+        .filter((path) => path.includes("old-post")),
+      ["media/a1/old-post.png"],
+      "a width variant stays out of backups",
+    );
+    await writeFile(stored("a1/old-post.png.teaser-v4.jpg"), jpeg);
+    assert.equal(await media.unlinkCreatorMedia("slurp2-media/a1/old-post.png"), true);
+    assert.deepEqual(
+      readdirSync(join(mediaDir, "a1")).filter((name) => name.startsWith("old-post")),
+      [],
+      "the original, its teaser and its width variant are gone",
+    );
+    assert.ok(existsSync(join(oldMedia, "a1/old-post.png")), "removing Slurp's copy leaves the old folder alone");
   } finally {
     await app?.close();
     await rm(overlayRoot, { recursive: true, force: true });

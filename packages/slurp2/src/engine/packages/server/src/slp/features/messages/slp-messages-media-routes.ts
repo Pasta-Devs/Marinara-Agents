@@ -2,13 +2,13 @@ import { slurpRapportDoorTier } from "../../modules/messages/slp-rapport.js";
 import type { FastifyRequest, FastifyInstance } from "fastify";
 import {
   isAllowedImageBuffer,
-  resolveCreatorMediaAbsolutePath,
+  creatorMediaExists,
+  resolveCreatorMediaStorePath,
   sendSlurpImageFile,
   slurpMessageMediaUrl,
   stageSlurpMessageMedia,
 } from "../../base/media/slp-media.js";
 import { z } from "zod";
-import { existsSync } from "node:fs";
 import { resolveSlurpMediaOffer } from "../../modules/economy/slp-media-offer.js";
 import {
   generateSlurpCommissionImage,
@@ -155,9 +155,9 @@ export async function slpMessagesMediaRoutes(app: FastifyInstance, messaging: Sl
       return reply.code(402).send({ error: "This message is locked." });
     }
     const mediaPath = message.metadata?.noodlerMediaPath;
-    const absolute = typeof mediaPath === "string" ? resolveCreatorMediaAbsolutePath(mediaPath) : null;
-    if (!absolute || !existsSync(absolute)) return reply.code(404).send({ error: "Not Found" });
-    return sendSlurpImageFile(reply.header("Cache-Control", "private, max-age=300"), absolute);
+    const path = typeof mediaPath === "string" ? resolveCreatorMediaStorePath(mediaPath) : null;
+    if (!path || !(await creatorMediaExists(path))) return reply.code(404).send({ error: "Not Found" });
+    return sendSlurpImageFile(reply.header("Cache-Control", "private, max-age=300"), path);
   });
 
   app.post("/messages/threads/:threadId/image", async (req, reply) => {
@@ -212,14 +212,14 @@ export async function slpMessagesMediaRoutes(app: FastifyInstance, messaging: Sl
         },
       });
       if (!message) {
-        drawn.compensate();
+        await drawn.compensate();
         return reply.code(404).send({ error: "Thread not found" });
       }
-      drawn.promote();
+      await drawn.promote();
       await messages.setMessageMedia(message.id, slurpMessageMediaUrl(message.id), drawn.mediaPath);
       return { message: { ...message, imageUrl: slurpMessageMediaUrl(message.id) } };
     } catch (error) {
-      drawn.compensate();
+      await drawn.compensate();
       throw error;
     }
   });
@@ -261,10 +261,10 @@ export async function slpMessagesMediaRoutes(app: FastifyInstance, messaging: Sl
         metadata: { ...sender.metadata, noodlerMediaPath: staged.filePath, uploaded: true },
       });
       if (!sent) {
-        staged.compensate();
+        await staged.compensate();
         return reply.code(404).send({ error: "Thread not found" });
       }
-      staged.promote();
+      await staged.promote();
       await messages.setMessageMedia(sent.id, slurpMessageMediaUrl(sent.id), staged.filePath);
       // Never throws, so a failed reply cannot reach the catch and delete the stored photo.
       return {
@@ -272,7 +272,7 @@ export async function slpMessagesMediaRoutes(app: FastifyInstance, messaging: Sl
         ...(await replyToPhoto(threadId, sent.id)),
       };
     } catch (error) {
-      staged.compensate();
+      await staged.compensate();
       throw error;
     }
   });
@@ -332,10 +332,10 @@ export async function slpMessagesMediaRoutes(app: FastifyInstance, messaging: Sl
         },
       });
       if (!message) {
-        drawn.compensate();
+        await drawn.compensate();
         return reply.code(404).send({ error: "Thread not found" });
       }
-      drawn.promote();
+      await drawn.promote();
       await messages.setMessageMedia(message.id, slurpMessageMediaUrl(message.id), drawn.mediaPath);
       // Never throws, so a failed reply cannot reach the catch and delete the stored picture.
       return {
@@ -343,7 +343,7 @@ export async function slpMessagesMediaRoutes(app: FastifyInstance, messaging: Sl
         ...(await replyToPhoto(threadId, message.id)),
       };
     } catch (error) {
-      drawn.compensate();
+      await drawn.compensate();
       throw error;
     }
   });

@@ -229,7 +229,7 @@ export function createCreatorsStorage3(context: SlurpStorageContext) {
         await tx.delete(slpAccounts).where(and(eq(slpAccounts.id, id), eq(slpAccounts.platform, "slurp")));
         await tx._fileStore.flush();
       });
-      for (const mediaPath of uploadedMessageMedia) unlinkCreatorMedia(mediaPath);
+      for (const mediaPath of uploadedMessageMedia) await unlinkCreatorMedia(mediaPath);
       await this.clearWardrobe(id);
       return existing;
     },

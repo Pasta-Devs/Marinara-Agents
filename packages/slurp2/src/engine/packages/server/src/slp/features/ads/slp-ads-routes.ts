@@ -2,11 +2,10 @@ import { z } from "zod";
 import { slpPartialInput } from "../../../../../shared/src/slp/slp-schema-defaults.js";
 import { SLURP_GARNISH_PLATFORM, garnishContextForViewer } from "./slp-garnish-context.js";
 import { newId } from "../../../utils/id-generator.js";
-import { unlinkGarnishAdImage, resolveGarnishAdImageAbsolutePath } from "./slp-garnish-image.js";
+import { unlinkGarnishAdImage, resolveGarnishAdImageStorePath } from "./slp-garnish-image.js";
 import { generateGarnishAdImage } from "./slp-garnish-image-service.js";
 import { basename } from "path";
-import { existsSync } from "fs";
-import { resolveCreatorMediaVariant, sendSlurpImageFile } from "../../base/media/slp-media.js";
+import { creatorMediaExists, resolveCreatorMediaVariant, sendSlurpImageFile } from "../../base/media/slp-media.js";
 import { syncGarnishAdsWithLorebook } from "./slp-garnish-sync-service.js";
 import { createLorebooksStorage } from "../../../services/storage/lorebooks.storage.js";
 import { readGarnishLorebookContext } from "./slp-garnish-lorebook.js";
@@ -180,10 +179,10 @@ export async function slpAdsRoutes(app: FastifyInstance, deps: SlpRouteDeps) {
     // hidden, but artwork generated for an edited builtin is still ours to clean up.
     const generatedImageUrl = await ads.pool.releaseGeneratedImage(id);
     await ads.pool.remove(id);
-    if (existing.origin !== "builtin") unlinkGarnishAdImage(id, existing.imageUrl);
-    else if (generatedImageUrl) unlinkGarnishAdImage(id, generatedImageUrl);
+    if (existing.origin !== "builtin") await unlinkGarnishAdImage(id, existing.imageUrl);
+    else if (generatedImageUrl) await unlinkGarnishAdImage(id, generatedImageUrl);
     // A builtin ships no banner, so a wide picture is always one Slurp drew.
-    unlinkGarnishAdImage(id, existing.wideImageUrl);
+    await unlinkGarnishAdImage(id, existing.wideImageUrl);
     return { ok: true };
   });
 
@@ -204,7 +203,7 @@ export async function slpAdsRoutes(app: FastifyInstance, deps: SlpRouteDeps) {
       parsed.data.imageUrl !== existing.imageUrl &&
       parsed.data.wideImageUrl === undefined;
     const updated = await ads.pool.update(id, replacesPicture ? { ...parsed.data, wideImageUrl: null } : parsed.data);
-    if (updated && replacesPicture) unlinkGarnishAdImage(id, existing.wideImageUrl);
+    if (updated && replacesPicture) await unlinkGarnishAdImage(id, existing.wideImageUrl);
     if (!updated) return reply.code(404).send({ error: "Not Found" });
     return updated;
   });
@@ -230,10 +229,10 @@ export async function slpAdsRoutes(app: FastifyInstance, deps: SlpRouteDeps) {
     // A brand's logo lives under the same route, keyed by the brand id.
     const brand = ad ? null : (await ads.pool.listBrands()).find((row) => row.id === id);
     // The feed picture or the wide banner, whichever this file name is.
-    const absolute = [ad?.imageUrl, ad?.wideImageUrl, brand?.logoUrl]
-      .map((url) => resolveGarnishAdImageAbsolutePath(id, url))
-      .find((path) => path && basename(path) === fileName);
-    if (!absolute || !existsSync(absolute)) {
+    const path = [ad?.imageUrl, ad?.wideImageUrl, brand?.logoUrl]
+      .map((url) => resolveGarnishAdImageStorePath(id, url))
+      .find((candidate) => candidate && basename(candidate) === fileName);
+    if (!path || !(await creatorMediaExists(path))) {
       return reply.code(404).send({ error: "Not Found" });
     }
     const width = z.coerce
@@ -241,7 +240,7 @@ export async function slpAdsRoutes(app: FastifyInstance, deps: SlpRouteDeps) {
       .int()
       .optional()
       .safeParse((req.query as { width?: string }).width);
-    const served = await resolveCreatorMediaVariant(absolute, width.success ? width.data : undefined);
+    const served = await resolveCreatorMediaVariant(path, width.success ? width.data : undefined);
     return sendSlurpImageFile(reply.header("Cache-Control", "private, max-age=31536000, immutable"), served);
   });
 

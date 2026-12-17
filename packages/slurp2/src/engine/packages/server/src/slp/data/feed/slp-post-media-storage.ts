@@ -53,6 +53,7 @@ export async function addSlurpPostMedia(
     shootId: item.shootId ?? null,
     createdAt,
   }));
+  const sizes = await Promise.all(rows.map((row) => slpStoredMediaSize(row.mediaPath)));
   await db.transaction(async (tx) => {
     for (const row of rows) await tx.insert(slpPostMedia).values(row);
     const metadata = parseRecord(post.metadata);
@@ -61,12 +62,12 @@ export async function addSlurpPostMedia(
       .set({
         metadata: JSON.stringify({
           ...metadata,
-          postMedia: rows.map(({ id, position, imageUrl, imagePrompt, mediaPath }) => ({
+          postMedia: rows.map(({ id, position, imageUrl, imagePrompt }, index) => ({
             id,
             position,
             imageUrl,
             imagePrompt,
-            ...slpStoredMediaSize(mediaPath),
+            ...sizes[index],
           })),
         }),
         updatedAt: createdAt,
