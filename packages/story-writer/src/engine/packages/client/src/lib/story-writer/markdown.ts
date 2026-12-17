@@ -131,6 +131,23 @@ export function markdownToPlainText(markdown: string): string {
 
 // Where a picture sits
 
+const HTML_UNESCAPES: Record<string, string> = Object.fromEntries(
+  Object.entries(HTML_ESCAPES).map(([character, entity]) => [entity, character]),
+);
+
+/**
+ * A block's text as the book shows it (the text of its rendered HTML, which an anchor is taken from), with a line
+ * break where the book breaks a line. Unlike markdownToPlainText, it drops every level of a nested quote's markers.
+ */
+export function blockText(block: MarkdownBlock): string {
+  return block.html
+    .replace(/<br>|<\/(?:p|h[1-3]|blockquote)>/g, "\n")
+    .replace(/<[^>]*>/g, "")
+    .replace(/&(?:amp|lt|gt|quot|#39);/g, (entity) => HTML_UNESCAPES[entity] ?? entity)
+    .replace(/\n{2,}/g, "\n")
+    .trim();
+}
+
 /** A block's text as a key: whitespace (and so a line break inside a paragraph) never matters. */
 const textKey = (text: string) => text.replace(/\s+/g, "");
 
