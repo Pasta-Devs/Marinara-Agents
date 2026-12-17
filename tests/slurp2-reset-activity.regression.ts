@@ -4,7 +4,7 @@ import { cp, mkdir, mkdtemp, readFile, rm, symlink, writeFile } from "node:fs/pr
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
-import { slurpPackageFiles, slurpPackageFilesRoot } from "./fixtures/slurp2-files";
+import { createPackageFiles, packageFilesRoot } from "./fixtures/package-files.mjs";
 
 // "Start over, keep Creators" (DELETE /data/activity) runs the real storage against a file database:
 // activity and its media go, Creators, follows, settings and Creator artwork stay. The full reset
@@ -73,12 +73,12 @@ async function main() {
       load<{ createFileNativeDB: () => Promise<FileDb> }>("packages/server/src/db/file-backed-store.ts"),
       load<Record<string, unknown>>("packages/server/src/db/schema/slurp.ts"),
       load<{ createSlurpStorage: (db: FileDb) => Storage }>("packages/server/src/slp/data/slp-storage.ts"),
-      load<{ setSlpPackageFiles: (files: ReturnType<typeof slurpPackageFiles>) => void }>(
+      load<{ setSlpPackageFiles: (files: ReturnType<typeof createPackageFiles>) => void }>(
         "packages/server/src/slp/base/host/slp-package-files.ts",
       ),
     ]);
     // Slurp's pictures live in its own folder (api.files) since 0.6.0.
-    const files = slurpPackageFiles(dataDir);
+    const files = createPackageFiles(dataDir, { packageId: "slurp2" });
     setSlpPackageFiles(files);
     db = await createFileNativeDB();
     await db._fileStore.registerTables(Object.values(schema));
@@ -86,7 +86,7 @@ async function main() {
     const t = "2026-09-29T12:00:00.000Z";
     const mediaFile = async (name: string) => {
       await files.write(`slurp2-media/${name}`, "x");
-      return join(slurpPackageFilesRoot(dataDir), "slurp2-media", name);
+      return join(packageFilesRoot(dataDir, "slurp2"), "slurp2-media", name);
     };
     const postPicture = await mediaFile("post.png");
     const avatar = await mediaFile("avatar.png");

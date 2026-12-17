@@ -3,7 +3,7 @@ import { cp, mkdir, mkdtemp, readdir, readFile, rm, symlink, writeFile } from "n
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
-import { slurpPackageFiles, slurpPackageFilesRoot } from "./fixtures/slurp2-files";
+import { createPackageFiles, packageFilesRoot } from "./fixtures/package-files.mjs";
 
 // Engine avatars are 1-2.5 MB card PNGs that the feed shows at 44 px; Slurp serves a small copy of
 // them. The copy must come only from a plain file in the Engine's avatar folder, be cached in
@@ -17,7 +17,7 @@ type Media = { listCreatorMediaFiles: () => Promise<Array<{ path: string }>> };
 type EngineAvatar = {
   resolveEngineAvatarVariant: (fileName: string, width: number | undefined) => Promise<string | null>;
 };
-type PackageFiles = { setSlpPackageFiles: (files: ReturnType<typeof slurpPackageFiles>) => void };
+type PackageFiles = { setSlpPackageFiles: (files: ReturnType<typeof createPackageFiles>) => void };
 
 async function main() {
   const overlayRoot = await mkdtemp(join(tmpdir(), "slurp2-engine-avatar-source-"));
@@ -59,8 +59,10 @@ async function main() {
       ...(await load<Media>("base/media/slp-media.ts")),
       ...(await load<EngineAvatar>("base/media/slp-engine-avatar.ts")),
     };
-    (await load<PackageFiles>("base/host/slp-package-files.ts")).setSlpPackageFiles(slurpPackageFiles(dataDir));
-    const stored = (path: string) => join(slurpPackageFilesRoot(dataDir), path);
+    (await load<PackageFiles>("base/host/slp-package-files.ts")).setSlpPackageFiles(
+      createPackageFiles(dataDir, { packageId: "slurp2" }),
+    );
+    const stored = (path: string) => join(packageFilesRoot(dataDir, "slurp2"), path);
     // The same loader the media code uses; sharp lives in the Engine's dependency tree, not this repo's.
     const { getSharp } = (await import(
       pathToFileURL(join(overlayRoot, "packages/server/src/utils/sharp.ts")).href
