@@ -13916,6 +13916,20 @@ async function main() {
         (await destinationPanel.locator("[data-ltm-import-line]").innerText()).trim(),
         "Tick the sources you want to import",
       );
+      // soup/sources-tidy: the tick prompt stands at the bar's right end, where the buttons for the ticks appear.
+      {
+        const place = await destinationPanel.evaluate((bar) => {
+          const line = bar.querySelector("[data-ltm-import-line]")!.getBoundingClientRect();
+          const summary = bar.querySelector("[data-ltm-import-summary]")!.getBoundingClientRect();
+          const end = bar.getBoundingClientRect().right - Number.parseFloat(getComputedStyle(bar).paddingRight);
+          return { afterSummary: line.left >= summary.left + 1, fromEnd: end - line.right };
+        });
+        assert.equal(place.afterSummary, true, "soup/sources-tidy: the tick prompt is not on the bar's left");
+        assert.ok(
+          Math.abs(place.fromEnd) <= 2,
+          `soup/sources-tidy: the tick prompt ends at the bar's right (${place.fromEnd}px from it)`,
+        );
+      }
       // soup/sources-tidy: the summary names where sources are saved; the destination and the detail are buttons.
       assert.equal(
         (await destinationPanel.locator("[data-ltm-import-summary] > span").first().innerText()).trim(),
@@ -14183,8 +14197,39 @@ async function main() {
       await page.keyboard.press("Escape");
       await expectClosedWithFocus(destinationScope, destinationToggle, "short phone destination");
       if (wideViewport) await page.setViewportSize(wideViewport);
+      // soup/sources-tidy: the card reaches the screen's bottom, so the bar rests on it however short the list is.
+      {
+        await page.evaluate(() => {
+          document.querySelector<HTMLElement>("main.mari-editor-shell")!.style.height = `${window.innerHeight}px`;
+          document.querySelector(".mari-editor-content")!.scrollTop = 0;
+        });
+        const barOnScreenBottom = () =>
+          destinationPanel.evaluate((bar) => {
+            const content = document.querySelector(".mari-editor-content")!;
+            return content.getBoundingClientRect().bottom - bar.getBoundingClientRect().bottom;
+          });
+        await page
+          .waitForFunction(() => {
+            const bar = document.querySelector("#ltm-destination-scope-control");
+            const content = document.querySelector(".mari-editor-content");
+            return (
+              bar &&
+              content &&
+              Math.abs(content.getBoundingClientRect().bottom - bar.getBoundingClientRect().bottom) <= 2
+            );
+          })
+          .catch(() => undefined);
+        const shortGap = await barOnScreenBottom();
+        await page.evaluate(() => {
+          document.querySelector<HTMLElement>("main.mari-editor-shell")!.style.height = "";
+        });
+        assert.ok(
+          Math.abs(shortGap) <= 2,
+          `soup/sources-tidy: the import bar rests on the screen's bottom, not the card's (${shortGap}px under it)`,
+        );
+      }
       // soup/sources-tidy: on desktop the bar is the last thing in the page, so scrolled to the end it sits on the
-      // scroller's bottom edge with nothing under it (the page drops the host's bottom padding from 48rem).
+      // scroller's bottom edge with nothing under it (the page drops the host's bottom padding).
       {
         const gapUnderBar = await destinationPanel.evaluate((bar) => {
           const spacer = document.createElement("div");
@@ -15809,6 +15854,24 @@ async function main() {
         await page.locator("[data-ltm-source-preview-pane] [data-ltm-source-pane-empty]").innerText(),
         /Choose a lorebook/u,
       );
+      // soup/sources-tidy: the prompt sits in the middle of the pane, not in its top corner.
+      {
+        const offCentre = await page
+          .locator("[data-ltm-source-preview-pane] [data-ltm-source-pane-empty]")
+          .evaluate((empty) => {
+            const pane = empty.closest("[data-ltm-source-preview-pane]")!.getBoundingClientRect();
+            const text = empty.firstElementChild!.getBoundingClientRect();
+            return {
+              x: Math.abs(text.left + text.width / 2 - (pane.left + pane.width / 2)),
+              y: Math.abs(text.top + text.height / 2 - (pane.top + pane.height / 2)),
+              tall: pane.height > text.height * 2,
+            };
+          });
+        assert.ok(
+          offCentre.x <= 2 && offCentre.y <= 2 && offCentre.tall,
+          `soup/sources-tidy: the pane prompt is centred (${JSON.stringify(offCentre)})`,
+        );
+      }
       await page.locator('[data-ltm-lorebook-id="lorebook_mobile_fixture"]').click();
       assert.equal(await page.locator('[data-ltm-lorebook-workbench="lorebook_mobile_fixture"]').isVisible(), true);
       assert.equal(

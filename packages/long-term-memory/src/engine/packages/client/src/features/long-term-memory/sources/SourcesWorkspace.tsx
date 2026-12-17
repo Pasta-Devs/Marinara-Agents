@@ -3,6 +3,7 @@ import {
   useCallback,
   useEffect,
   useId,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
@@ -415,6 +416,34 @@ export default function SourcesWorkspace({
     paneObserver.current = new ResizeObserver(measure);
     paneObserver.current.observe(container);
   }, []);
+  // The list card reaches the bottom of the editor's scroller, so its import bar rests on the screen's bottom edge
+  // however short the list; a longer card grows past it and the bar pins there while the page scrolls. The height is
+  // measured with the card's own floor removed, so a host that grows with its content never keeps a stale one.
+  const sourceCard = useRef<HTMLElement | null>(null);
+  const cardObserver = useRef<ResizeObserver | null>(null);
+  const fillToScreenBottom = useCallback(() => {
+    const card = sourceCard.current;
+    const scroller = card?.closest<HTMLElement>(".mari-editor-content");
+    if (!card || !scroller) return;
+    card.style.minHeight = "";
+    const top =
+      card.getBoundingClientRect().top - scroller.getBoundingClientRect().top - scroller.clientTop + scroller.scrollTop;
+    const room = scroller.clientHeight - top - (Number.parseFloat(getComputedStyle(scroller).paddingBottom) || 0);
+    if (room > card.offsetHeight) card.style.minHeight = `${room}px`;
+  }, []);
+  const sourceCardRef = useCallback(
+    (card: HTMLElement | null) => {
+      cardObserver.current?.disconnect();
+      cardObserver.current = null;
+      sourceCard.current = card;
+      const scroller = card?.closest(".mari-editor-content");
+      if (!scroller || typeof ResizeObserver === "undefined") return;
+      cardObserver.current = new ResizeObserver(fillToScreenBottom);
+      cardObserver.current.observe(scroller);
+    },
+    [fillToScreenBottom],
+  );
+  useLayoutEffect(fillToScreenBottom);
   const [openLorebookEntryId, setOpenLorebookEntryId] = useState<string | null>(null);
   const [importError, setImportError] = useState("");
   const [latestTaskResultOpen, setLatestTaskResultOpen] = useState(false);
@@ -2499,8 +2528,8 @@ export default function SourcesWorkspace({
   };
 
   // One bar closes the list card: what is ticked and the buttons for it, and a "Saving source to" line whose
-  // destination and import detail each open their own pop-up. The bar pins to the card's bottom edge while the list
-  // scrolls; it sits after the last row, so it never covers one.
+  // destination and import detail each open their own pop-up. The card reaches the screen's bottom, and the bar pins
+  // there while the page scrolls; it sits after the last row, so it never covers one.
   const destinationBar = (line?: ReactNode, action?: ReactNode, hint?: ReactNode) => (
     <DestinationScopePanel
       targets={destinationTargets}
@@ -2996,15 +3025,29 @@ export default function SourcesWorkspace({
         }
         /* The list keeps the Vault's height from 48rem, so a long list scrolls inside its pane. */
         ${ltmBoundedListCss("ltm-sources", '[data-ltm-surface="sources"] [data-ltm-source-results]')}
-        /* From 48rem the import bar closes the page: without the scroller's bottom padding, or the space-y margin the card
-           takes from the screen-reader status after it, its sticky bottom: 0 is the screen edge. */
-        @media (min-width: 48rem) {
-          .mari-editor-content:has([data-ltm-surface="sources"]) {
-            padding-bottom: 0;
-          }
-          [data-ltm-surface="sources"] > [data-ltm-source-preview] {
-            margin-bottom: 0;
-          }
+        /* The import bar closes the page: without the scroller's bottom padding, or the space-y margin the card takes
+           from the screen-reader status after it, its sticky bottom: 0 is the screen edge. */
+        .mari-editor-content:has([data-ltm-surface="sources"]) {
+          padding-bottom: 0;
+        }
+        [data-ltm-surface="sources"] > [data-ltm-source-preview] {
+          margin-bottom: 0;
+        }
+        /* The card reaches the screen's bottom (see fillToScreenBottom): the list and preview take the room, the bar
+           stays last. */
+        [data-ltm-source-column] {
+          display: flex;
+          flex-direction: column;
+        }
+        [data-ltm-source-column] > [data-ltm-source-split] {
+          flex: 1 0 auto;
+        }
+        [data-ltm-source-pane-empty] {
+          display: flex;
+          height: 100%;
+          align-items: center;
+          justify-content: center;
+          text-align: center;
         }
         /* "Go to preview" shows only while focused, and keeps its box for the screen reader. */
         [data-ltm-surface="sources"] [data-ltm-source-skip]:not(:focus) {
@@ -3147,6 +3190,7 @@ export default function SourcesWorkspace({
           style={sourceColumnStyle}
         >
           <section
+            ref={sourceCardRef}
             data-ltm-lorebook-list
             data-ltm-source-column
             data-ltm-workbench-mode={workbenchMode}
@@ -3277,6 +3321,7 @@ export default function SourcesWorkspace({
           style={sourceColumnStyle}
         >
           <section
+            ref={sourceCardRef}
             className="mari-editor-panel overflow-hidden"
             // clip, not hidden: a hidden overflow becomes the pinned bar's scroll container and stops it pinning.
             style={{ overflow: "clip" }}

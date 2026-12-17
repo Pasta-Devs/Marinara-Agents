@@ -200,7 +200,7 @@ export function DestinationScopePanel({
   reasonId: string;
   /** What the bar says about the selection: the tick prompt, or how many are ticked. */
   line?: ReactNode;
-  /** The selection's buttons, rendered after the line. */
+  /** The selection's buttons, at the bar's right end with the line. */
   action?: ReactNode;
   /** The one hint line under the bar's controls. */
   hint?: ReactNode;
@@ -312,9 +312,9 @@ export function DestinationScopePanel({
     event.stopPropagation();
     closePanel();
   };
-  // One bar under the list: Import, where the memories will be saved and at what detail, one hint. It pins to the
-  // bottom of the card while the list scrolls; the destination and the detail open in pop-ups above their buttons,
-  // so the bar never grows or moves.
+  // One bar under the list: where the memories will be saved and at what detail on the left, the tick prompt or the
+  // Import buttons on the right, one hint. It pins to the screen's bottom edge; the destination and the detail open in
+  // pop-ups above their buttons, so the bar never grows or moves.
   return (
     <div
       id="ltm-destination-scope-control"
@@ -402,11 +402,6 @@ export function DestinationScopePanel({
       `}</style>
       <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
         <div className="min-w-0 flex-1 basis-48">
-          {line ? (
-            <p className="text-xs font-semibold" data-ltm-import-line>
-              {line}
-            </p>
-          ) : null}
           <p
             className="flex min-w-0 flex-wrap items-center gap-x-1.5 text-xs text-[var(--muted-foreground)]"
             data-ltm-import-summary
@@ -447,6 +442,12 @@ export function DestinationScopePanel({
             ) : null}
           </p>
         </div>
+        {/* The tick prompt stands where the buttons for the ticks appear. */}
+        {line ? (
+          <p className="ml-auto text-xs font-semibold" data-ltm-import-line>
+            {line}
+          </p>
+        ) : null}
         {action}
       </div>
       {hint}
