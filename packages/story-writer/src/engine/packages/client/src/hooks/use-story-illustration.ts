@@ -10,7 +10,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 import { api, getApiErrorMessage } from "../lib/api-client";
-import { anchorIndex, anchorText, blockText, markdownBlocks } from "../lib/story-writer/markdown";
+import { anchorIndex, anchorText, markdownBlocks } from "../lib/story-writer/markdown";
 import {
   LIMITS,
   withPrefix,
@@ -322,7 +322,7 @@ export function useStoryIllustration(args: {
       const illustration = chapter?.illustrations.find((item) => item.id === illustrationId);
       if (!chapter || !illustration) return;
       // Its passage is the block it sits beside, which names the cast its references come from if its prompt does not.
-      const texts = markdownBlocks(chapter.text).map(blockText);
+      const texts = markdownBlocks(chapter.text).map((block) => block.text);
       const passage = texts[anchorIndex(texts, illustration.paragraph, illustration.anchor)] ?? "";
       await paint({ chapterId, paragraph: illustration.paragraph, anchor: illustration.anchor, passage }, illustration);
     },

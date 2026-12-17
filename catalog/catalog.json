@@ -4769,8 +4769,8 @@
           },
           {
             "path": "client.js",
-            "sha256": "82b89256f40fb560921b72468664966d74910c8541ec3305a0416b2a886e08aa",
-            "bytes": 276159
+            "sha256": "7d325c1d7e2ad2d5bac49fa28e4e9f8187cfd4e4bb88a752ce8e02f408f9b63d",
+            "bytes": 276036
           },
           {
             "path": "story-writer-icon.png",
@@ -4809,8 +4809,8 @@
       "iconUrl": "https://raw.githubusercontent.com/Pasta-Devs/Marinara-Agents/main/artwork/agent-covers/story-writer.png",
       "artifact": {
         "url": "https://raw.githubusercontent.com/Pasta-Devs/Marinara-Agents/main/artifacts/story-writer-0.10.0.zip",
-        "sha256": "a0cb0b2df7de18d02c2fe6fdad56429d07ffaa84030e8eac39bf39772f1c3c23",
-        "bytes": 693336
+        "sha256": "fb8b3d42fc602ad85c8d944509a045fc23cb7c7d88d8f581792879837e80dfd9",
+        "bytes": 693213
       },
       "documentationUrl": "https://github.com/Pasta-Devs/Marinara-Agents/blob/main/packages/story-writer/README.md"
     },
