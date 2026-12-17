@@ -103,6 +103,12 @@ function packageFiles(legacy, { failCheck } = {}) {
     async write(path, data) {
       files.set(path, typeof data === "string" ? new TextEncoder().encode(data) : new Uint8Array(data));
     },
+    async move(from, to) {
+      const bytes = files.get(from);
+      if (!bytes) throw new Error(`Package file path ${JSON.stringify(from)} names nothing to move`);
+      files.delete(from);
+      files.set(to, bytes);
+    },
     async remove(path) {
       const inside = [...files.keys()].filter((key) => key === path || key.startsWith(`${path}/`));
       for (const key of inside) files.delete(key);
@@ -254,6 +260,26 @@ try {
     (await calls.getConversationCallCharacterVideoManifest(legacyInput)).clips.find((clip) => clip.kind === "idle")
       ?.status,
     "missing",
+  );
+
+  // A damaged clip list is kept aside under a new name, not saved over: the next update starts a new list.
+  const damagedInput = { characterId: "damaged-character", characterName: "Damaged", avatarPath: null };
+  const damagedPath = "character-videos/damaged-character/manifest.json";
+  const damagedTexts = ['{"clips": {"idle": ', "[]"];
+  for (const damaged of damagedTexts) {
+    await store.write(damagedPath, damaged);
+    await calls.getConversationCallCharacterVideoManifest(damagedInput);
+    assert.equal(await store.readText(damagedPath), damaged, "a read leaves the file as it is");
+    await calls.deleteConversationCallCharacterVideoClip({ ...damagedInput, kind: "idle" });
+    const saved = JSON.parse(await store.readText(damagedPath));
+    assert.equal(saved.characterId, "damaged-character");
+    assert.equal(saved.clips.idle.status, "missing");
+  }
+  const kept = await store.list("character-videos/damaged-character/manifest.corrupt-");
+  assert.deepEqual(
+    (await Promise.all(kept.map(({ path }) => store.readText(path)))).sort(),
+    [...damagedTexts].sort(),
+    "every damaged list is kept",
   );
 
   // A SwarmUI connection generates a character's clips.

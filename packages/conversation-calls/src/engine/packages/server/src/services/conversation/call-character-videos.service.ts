@@ -243,30 +243,42 @@ async function readDiskManifest(
   characterId: string,
   characterName: string,
   sourceAvatarPath: string | null,
+  keepDamagedAside = false,
 ): Promise<DiskManifest> {
   const fallback = blankManifest(characterId, characterName, sourceAvatarPath);
   // A store that cannot be read throws: a blank manifest saved over it would lose every clip.
-  const raw = await callFiles().readText(manifestPath(characterId));
+  const path = manifestPath(characterId);
+  const raw = await callFiles().readText(path);
   if (raw === null) return fallback;
   try {
     const parsed = JSON.parse(raw) as Partial<DiskManifest>;
-    return {
-      ...fallback,
-      ...parsed,
-      version: CALL_CHARACTER_VIDEO_VERSION,
-      characterId,
-      characterName,
-      sourceAvatarPath: parsed.sourceAvatarPath ?? sourceAvatarPath,
-      sourceAvatarDigest: parsed.sourceAvatarDigest ?? null,
-      clips: parsed.clips && typeof parsed.clips === "object" ? parsed.clips : {},
-      customClips:
-        parsed.customClips && typeof parsed.customClips === "object" && !Array.isArray(parsed.customClips)
-          ? parsed.customClips
-          : {},
-    };
+    if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) {
+      return {
+        ...fallback,
+        ...parsed,
+        version: CALL_CHARACTER_VIDEO_VERSION,
+        characterId,
+        characterName,
+        sourceAvatarPath: parsed.sourceAvatarPath ?? sourceAvatarPath,
+        sourceAvatarDigest: parsed.sourceAvatarDigest ?? null,
+        clips: parsed.clips && typeof parsed.clips === "object" ? parsed.clips : {},
+        customClips:
+          parsed.customClips && typeof parsed.customClips === "object" && !Array.isArray(parsed.customClips)
+            ? parsed.customClips
+            : {},
+      };
+    }
   } catch {
-    return fallback;
+    // Not JSON: handled below like any other damaged clip list.
   }
+  // A damaged clip list does not throw, or the character's calls would have no clips until someone fixed the file. An
+  // update, under the manifest lock, keeps it aside under a new name before the blank list is saved over it.
+  if (keepDamagedAside) {
+    const aside = `${characterDir(characterId)}manifest.corrupt-${newId()}.json`;
+    await callFiles().move(path, aside);
+    logger.warn("[conversation-call/videos] Clip list for %s was damaged; kept it as %s", characterId, aside);
+  }
+  return fallback;
 }
 
 async function writeDiskManifest(manifest: DiskManifest) {
@@ -301,7 +313,7 @@ async function updateDiskManifest(input: {
 }) {
   return withManifestLock(input.characterId, async () => {
     const current = stampClipSourceAvatarPaths(
-      await readDiskManifest(input.characterId, input.characterName, input.avatarPath),
+      await readDiskManifest(input.characterId, input.characterName, input.avatarPath, true),
     );
     const next = await input.update(current);
     await writeDiskManifest(next);
