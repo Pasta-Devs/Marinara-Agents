@@ -76,7 +76,11 @@ import { normalizeChapter } from "../packages/otome-forge/src/engine/packages/se
 import { normalizeUnit } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/schemas/unit.ts";
 import { normalizeWorld } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/schemas/world.ts";
 import { normalizeBeatReply } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/story/beats.ts";
-import { KEY, artWorld, beat, routesOf, saveBeat } from "./fixtures/otome-forge-art.ts";
+import {
+  imageConnectionFor,
+  sceneKind,
+} from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/art/image-client.ts";
+import { KEY, artWorld, beat, readStoredBeat, routesOf, saveBeat, setImages } from "./fixtures/otome-forge-art.ts";
 import {
   CAST,
   HE,
@@ -587,6 +591,46 @@ test("a brief's explicit mark is kept only when the world allowed it as the beat
   // The mark and the cast stay; a brief the reply still sends is not kept (the prompt is written from the scene).
   assert.deepEqual(dropped.cg?.cast, ["Kai"]);
   assert.equal(dropped.cg?.brief, undefined);
+});
+
+test("#2982: a scene that reaches sex may carry a key image, explicit where allowed, so the Explicit pictures connection paints it", async () => {
+  for (const [n, rating] of (["explicit", "suggestive"] as const).entries()) {
+    // Node 1 reaches sex and its plan gave it no key image; its writer marks one and leaves "explicit" false.
+    const plan = planReply();
+    plan.nodes[1] = { ...plan.nodes[1], sex: true };
+    const replies = Array.from({ length: 20 }, () => (messages: CapabilityLanguageModelMessage[]) => {
+      if (systemOf(messages).includes("chapter planner")) return json(plan);
+      return /Narrate node 2 of/.test(messages.at(-1)!.content)
+        ? json(beatReply({ cg: { at: 1, cast: ["Kai"], explicit: false } }))
+        : json(beatReply());
+    });
+    const t = await storyWorld({ runKey: `r-sexcg${n}-aaaaaa`, content: stored("explicit", "angst"), replies });
+    await t.store.updateDoc(runDocTarget("world", worldId(t.runId)), normalizeWorld, (world) => ({
+      ...world,
+      sexScenes: true,
+      connections: { ...world.connections, sex: "conn-sex" },
+    }));
+    await setImages(t.store, t.runId, { connectionId: "conn-image", explicitConnectionId: "conn-explicit", rating });
+    assert.equal((await t.call("POST", "/runs/:run/chapters/next", { lead: KAI })).status, 200);
+    for (const i of ["0", "1"]) {
+      const scene = await t.call("POST", "/runs/:run/chapters/:key/beats/:i", {}, { key: "main-1", i });
+      assert.equal(scene.status, 200, JSON.stringify(scene.body));
+    }
+    await t.settle();
+    const writer = t.calls.find((call) => /Narrate node 2 of/.test(call.messages.at(-1)!.content))!;
+    assert.ok(writer.messages.some((message) => message.content.includes("- cg: this node MAY carry one key image")));
+    const world = (await t.store.readDoc(worldId(t.runId), normalizeWorld))!;
+    const cg = (await readStoredBeat(t.store, t.runId, 1))!.cg;
+    assert.deepEqual(cg?.cast, ["Kai"], rating);
+    const painted = imageConnectionFor(world.images, sceneKind(world, cg?.explicit));
+    if (rating === "explicit") {
+      assert.equal(cg?.explicit, true, "explicit whatever its writer set");
+      assert.equal(painted, "conn-explicit");
+    } else {
+      assert.equal(cg?.explicit, undefined, "below the Explicit rating it is not explicit");
+      assert.equal(painted, "conn-image");
+    }
+  }
 });
 
 // ── Images ──

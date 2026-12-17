@@ -9,6 +9,7 @@ import type { CapabilityRuntimeHost } from "@marinara-engine/shared";
 import type { ZodType } from "zod";
 import type {
   GenerationJob,
+  OtomeErrorBody,
   OtomeErrorCode,
   OtomeProviderFailure,
 } from "../../../../client/src/features/otome-forge/shared/api-types.js";
@@ -95,36 +96,44 @@ export interface OtomeLogger {
 
 export type Handle = (run: (request: OtomeRequest) => Promise<unknown>) => RouteHandler;
 
+/** What a route answers for `error`: an OtomeForgeError's status and { error, code }, else a 500 that hides it. */
+export function errorReply(error: unknown): { status: number; body: OtomeErrorBody } {
+  if (!(error instanceof OtomeForgeError)) {
+    return { status: 500, body: { error: "Otome Hearth could not complete the request." } };
+  }
+  return {
+    status: error.statusCode,
+    body: error.code
+      ? {
+          error: error.message,
+          code: error.code,
+          ...(error.provider ? { provider: error.provider } : {}),
+          ...(error.job ? { job: error.job } : {}),
+        }
+      : { error: error.message },
+  };
+}
+
 /** Wraps route bodies so known failures reach the client as { error, code } and the rest are logged once. */
 export function createHandle(logger: OtomeLogger): Handle {
   return (run) => async (request, reply) => {
     try {
       return await run(request);
     } catch (error) {
-      if (error instanceof OtomeForgeError) {
-        if (error.provider) {
-          logger.error(
-            error.cause ?? error,
-            "Otome Hearth request failed: %s %s (the %s job's connection %s)",
-            request.method ?? "",
-            request.url ?? "",
-            error.provider.job,
-            error.provider.connectionId,
-          );
-        }
-        return reply.status(error.statusCode).send(
-          error.code
-            ? {
-                error: error.message,
-                code: error.code,
-                ...(error.provider ? { provider: error.provider } : {}),
-                ...(error.job ? { job: error.job } : {}),
-              }
-            : { error: error.message },
+      if (!(error instanceof OtomeForgeError)) {
+        logger.error(error, "Otome Hearth request failed: %s %s", request.method ?? "", request.url ?? "");
+      } else if (error.provider) {
+        logger.error(
+          error.cause ?? error,
+          "Otome Hearth request failed: %s %s (the %s job's connection %s)",
+          request.method ?? "",
+          request.url ?? "",
+          error.provider.job,
+          error.provider.connectionId,
         );
       }
-      logger.error(error, "Otome Hearth request failed: %s %s", request.method ?? "", request.url ?? "");
-      return reply.status(500).send({ error: "Otome Hearth could not complete the request." });
+      const { status, body } = errorReply(error);
+      return reply.status(status).send(body);
     }
   };
 }

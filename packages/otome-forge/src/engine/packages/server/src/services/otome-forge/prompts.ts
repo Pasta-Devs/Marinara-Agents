@@ -1995,6 +1995,14 @@ const briefRule = (world: Pick<World, "content" | "images">) => {
 const cgShape = (world: Pick<World, "content" | "images">) =>
   `, "cg": {"at": 0, "cast": ["..."]${explicitCgAllowed(world) ? ', "explicit": false' : ""}}`;
 
+/**
+ * #2982: a node may carry a key image (P6's and P12's cg field and line) when its plan gave it one, or when its plan
+ * marked it as reaching sex (#2728) and the world has an image connection. Such a key image is explicit wherever
+ * explicitCgAllowed (S/story/beats.ts, S/story/confrontation.ts), so the Explicit pictures connection paints it.
+ */
+export const nodeCgOpen = (world: Pick<World, "images">, node: Pick<ChapterNode, "cg" | "sex">) =>
+  !!node.cg || (!!node.sex && !!world.images.connectionId);
+
 const liStateOf = (state: RunState, li: LiId): LiState => state.lis[li] ?? defaultLiState();
 const stageOf = (state: RunState, li: LiId) => liStateOf(state, li).stage;
 
@@ -3678,7 +3686,7 @@ export function beatMessages({
             ...(node.judgment ? [judgmentLine(node.judgment)] : []),
           ]
         : []),
-    ...(node.cg
+    ...(nodeCgOpen(world, node)
       ? [
           `- cg: this node MAY carry one key image, only when it holds a story-defining moment: add ${cgShape(world).slice(2)} to the JSON object. at: the index of the segment it opens on. cast: the exact names of at most ${CG_PEOPLE_MAX} people in the frame. Omit "cg" when the node has no such moment.`,
           ...briefRule(world),
@@ -4397,7 +4405,7 @@ export function confrontationMessages(input: ConfrontationMessagesInput): OtomeM
   const system = [
     `You are the narrator of an otome visual novel's confrontation: the stance game at a chapter's climax, an argument between the protagonist and ${name} that comes to a head. Write the whole confrontation in ONE reply: an opening, ${CONFRONTATION_ROUNDS} rounds, and three endings.`,
     "Respond with ONLY a JSON object, no markdown, in this exact shape:",
-    `{"musicMood": "tense|angst", "places": [{"name": "...", "tags": "..."}], "opening": [${SEGMENT_SHAPE}], "rounds": [{"lines": [${SEGMENT_SHAPE}], "options": {"press": ${option}, "hold": ${option}, "yield": ${option}, "reveal": ${option}}}], "endings": {"truth": [${SEGMENT_SHAPE}], "walkout": [${SEGMENT_SHAPE}], "standoff": [${SEGMENT_SHAPE}]}, "grievance": {"text": "...", "severity": "major"}, "disclosure": "..."${node.cg ? cgShape(world) : ""}}`,
+    `{"musicMood": "tense|angst", "places": [{"name": "...", "tags": "..."}], "opening": [${SEGMENT_SHAPE}], "rounds": [{"lines": [${SEGMENT_SHAPE}], "options": {"press": ${option}, "hold": ${option}, "yield": ${option}, "reveal": ${option}}}], "endings": {"truth": [${SEGMENT_SHAPE}], "walkout": [${SEGMENT_SHAPE}], "standoff": [${SEGMENT_SHAPE}]}, "grievance": {"text": "...", "severity": "major"}, "disclosure": "..."${nodeCgOpen(world, node) ? cgShape(world) : ""}}`,
     `- opening: up to ${CONFRONTATION_OPENING_MAX} segments that bring the argument to a head.`,
     `- rounds: exactly ${CONFRONTATION_ROUNDS}. lines: 1 to ${CONFRONTATION_HIS_MAX} segments of ${name} pressing the argument on. Round k's lines must follow naturally from ANY of the four stances the protagonist could have taken in round k-1.`,
     `- options: the four stances the protagonist may take, every round: press (push ${name}, accuse, demand), hold (stand firm without attacking), yield (give ground, soften), reveal (tell ${name} something true about the protagonist themselves). ${optionVoice(protagonist)} segments: 1 to ${CONFRONTATION_ANSWER_MAX} segments of ${name}'s answer to that stance.`,
@@ -4413,7 +4421,7 @@ export function confrontationMessages(input: ConfrontationMessagesInput): OtomeM
     EXITS_RULE,
     ...hapticRules(world),
     `- places: where it happens (at most ${BEAT_PLACES_MAX}); tags: 4-8 short comma-separated English tags for an image model, with "no humans".`,
-    ...(node.cg
+    ...(nodeCgOpen(world, node)
       ? [
           `- cg: one key image of the opening, only when it holds a story-defining moment. at: the index of the opening segment it opens on. cast: the exact names of at most ${CG_PEOPLE_MAX} people in the frame. Omit "cg" otherwise.`,
           ...briefRule(world),
@@ -4494,7 +4502,7 @@ export function closerMessages(input: ConfrontationMessagesInput): OtomeMessage[
   const system = [
     `You are the narrator of an otome visual novel's closer: the warm climax of a chapter, a quiet moment in which ${name} lets the protagonist come close, or almost does. Write the whole closer in ONE reply: an opening, ${CONFRONTATION_ROUNDS} rounds, and three endings.`,
     "Respond with ONLY a JSON object, no markdown, in this exact shape:",
-    `{"musicMood": "tender|confession", "places": [{"name": "...", "tags": "..."}], "opening": [${SEGMENT_SHAPE}], "rounds": [{"lines": [${SEGMENT_SHAPE}], "options": {"reassure": ${option}, "tease": ${option}, "mirror": ${option}, "ask": ${option}}}], "endings": {"opened": [${SEGMENT_SHAPE}], "almost": [${SEGMENT_SHAPE}], "shut": [${SEGMENT_SHAPE}]}, "grievance": {"text": "...", "severity": "minor"}, "disclosure": "..."${node.cg ? cgShape(world) : ""}}`,
+    `{"musicMood": "tender|confession", "places": [{"name": "...", "tags": "..."}], "opening": [${SEGMENT_SHAPE}], "rounds": [{"lines": [${SEGMENT_SHAPE}], "options": {"reassure": ${option}, "tease": ${option}, "mirror": ${option}, "ask": ${option}}}], "endings": {"opened": [${SEGMENT_SHAPE}], "almost": [${SEGMENT_SHAPE}], "shut": [${SEGMENT_SHAPE}]}, "grievance": {"text": "...", "severity": "minor"}, "disclosure": "..."${nodeCgOpen(world, node) ? cgShape(world) : ""}}`,
     `- opening: up to ${CONFRONTATION_OPENING_MAX} segments that bring the two of them somewhere they could let their guard down.`,
     `- rounds: exactly ${CONFRONTATION_ROUNDS}. lines: 1 to ${CONFRONTATION_HIS_MAX} segments in which ${name} offers something of themselves: a memory, a fear, a wish, a touch. Round k's lines must follow naturally from ANY of the four answers the protagonist could have given in round k-1.`,
     `- options: the four answers the protagonist may give, every round: reassure (steady warmth), tease (playful; it may lighten the moment or slip past it), mirror (the protagonist opens up in return and tells ${name} something true about themselves), ask (a gentle question that may push). ${optionVoice(protagonist)} segments: 1 to ${CONFRONTATION_ANSWER_MAX} segments of ${name}'s answer to it.`,
@@ -4513,7 +4521,7 @@ export function closerMessages(input: ConfrontationMessagesInput): OtomeMessage[
     EXITS_RULE,
     ...hapticRules(world),
     `- places: where it happens (at most ${BEAT_PLACES_MAX}); tags: 4-8 short comma-separated English tags for an image model, with "no humans".`,
-    ...(node.cg
+    ...(nodeCgOpen(world, node)
       ? [
           `- cg: one key image of the opening, only when it holds a story-defining moment. at: the index of the opening segment it opens on. cast: the exact names of at most ${CG_PEOPLE_MAX} people in the frame. Omit "cg" otherwise.`,
           ...briefRule(world),
@@ -7853,9 +7861,9 @@ function cutoutBackground(input: Pick<LookInput, "identityLine" | "outfitLine" |
 
 /** A generated look on its cut-out backdrop; callers can retain legacy mid-grey framing by omitting matte. */
 export function lookFraming(
-  input: Pick<LookInput, "identityLine" | "outfitLine" | "matte" | "alternateForm" | "style">,
+  input: Pick<LookInput, "identityLine" | "outfitLine" | "matte" | "alternateForm" | "singleFigure" | "style">,
 ): string {
-  const pose = input.alternateForm ? `solo, single character, ${LOOK_POSE}` : LOOK_POSE;
+  const pose = input.alternateForm || input.singleFigure ? `solo, single character, ${LOOK_POSE}` : LOOK_POSE;
   if (!input.matte) return `${pose}, plain flat mid-grey background`;
   return `${pose}, ${cutoutBackground(input)}`;
 }
@@ -7991,6 +7999,11 @@ export interface LookInput {
   noLikenessReference?: boolean;
   /** #2646: true for an alternate-form wardrobe sprite so the prompt enforces a single figure and never paints a side-by-side comparison. */
   alternateForm?: boolean;
+  /**
+   * #2982: true for a side character's sprite: one figure, framed and kept out as an alternate form's is (the solo pose,
+   * ALT_FORM_NEGATIVE), without its reference note. A card whose pictures show two forms got both, side by side.
+   */
+  singleFigure?: boolean;
 }
 
 export interface ImagePrompt {
@@ -8077,7 +8090,7 @@ export function lookPrompt(input: LookInput, edited: Partial<ImagePrompt> = {}):
     ? withTags(edited.negativePrompt, negative)
     : mergeTags(
         LOOK_NEGATIVE,
-        input.alternateForm ? ALT_FORM_NEGATIVE : "",
+        input.alternateForm || input.singleFigure ? ALT_FORM_NEGATIVE : "",
         input.matte ? MATTE_NEGATIVE : "",
         bareHead,
         negative,

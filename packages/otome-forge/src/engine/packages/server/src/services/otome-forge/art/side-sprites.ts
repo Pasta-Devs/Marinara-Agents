@@ -4,10 +4,11 @@
 // lookPrompt, as a love interest's look is (S/art/paint.ts), then cut out of it by the free cut-out queue
 // (S/art/cutout.ts, the record kept on that person). One neutral picture: no face is ever painted for it.
 // - Whose look: theirs as the look call wrote it, or for an Engine card the card's own Appearance (read at the paid
-//   call) in place of the look call, drawn as the card's likeness: the image client sends the card's Full Body →
-//   Neutral sprite and its avatar as references (S/art/image-client.ts likeness), and a card whose pictures exist but
-//   none loads stops before the paid call (MissingLikenessError), saved as failed with Retry. A card without an
-//   Appearance gets the look call too, and is drawn from that look with the card's likeness.
+//   call) in place of the look call, drawn as the card's likeness: the image client sends one reference, the card's
+//   Full Body → Neutral sprite, else its avatar (S/art/image-client.ts likeness, `oneLikeness`: #2982, two pictures of
+//   two forms were painted as two figures), and a card whose pictures exist but none loads stops before the paid call
+//   (MissingLikenessError), saved as failed with Retry. A card without an Appearance gets the look call too, and is
+//   drawn from that look with the card's likeness. Every sprite is framed as one figure (lookPrompt `singleFigure`).
 // - Its record is `person.art`, with the item art's rules for paid work (S/art/outfits.ts, S/art/figurine.ts): claimed
 //   once, `pending` (or `waiting-consent` under Ask before painting or the Engine's prompt review) in one
 //   revision-checked write of `${R}:sides`; checked again right before the paid call (still the record this paint
@@ -131,7 +132,7 @@ async function spriteSubject(
 }> {
   if (person.cardId) {
     const card = await readCard(deps.runtime, person.cardId);
-    const likeness: ImageSubject = { kind: "character", cardId: person.cardId, who: person.name };
+    const likeness: ImageSubject = { kind: "character", cardId: person.cardId, who: person.name, oneLikeness: true };
     // A card without an Appearance is drawn from the look written for them (S/story/side-cast.ts), with the
     // card's picture as their likeness. Before, its prompt described nobody, so its sprite showed someone else.
     if (!card?.appearance.trim() && person.look) return { ...lookSubject(person.name, person.look), image: likeness };
@@ -169,7 +170,7 @@ async function buildSprite(deps: SideSpriteDeps, runId: string, key: string, edi
   const subject = await spriteSubject(deps, person);
   const images = imagesOf(deps);
   const style = await worldStyle(images, world.images);
-  const prompt = lookPrompt({ ...subject, world, style, matte: true }, edited);
+  const prompt = lookPrompt({ ...subject, world, style, matte: true, singleFigure: true }, edited);
   return {
     ...prompt,
     paint: (connectionId: string, debugMode: boolean) =>

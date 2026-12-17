@@ -403,13 +403,17 @@ test("a unique Engine card match qualifies at once and sends the card; a namesak
   assert.equal(t.lookCalls().length, 0, "a card's own Appearance stands in for the look call");
   assert.equal(t.paid.length, 1, "her sprite only");
   const request = t.paid[0]!.request;
+  // #2982: one likeness (her full body, else her avatar), as one figure: a card whose two pictures show two forms
+  // was painted as both, side by side.
   assert.deepEqual(
     request.unit,
-    { kind: "character", cardId: "card-arle", who: "Lady Arlecchino" },
-    "the card's likeness",
+    { kind: "character", cardId: "card-arle", who: "Lady Arlecchino", oneLikeness: true },
+    "the card's likeness, one picture of it",
   );
   assert.match(request.prompt, /CARD-APPEARANCE: white hair, red eyes/u);
   assert.match(request.prompt, /adult woman/u, "drawn as her voice says");
+  assert.match(request.prompt, /solo, single character, /u, "framed as one figure");
+  assert.match(request.negativePrompt, /two people, multiple characters, side by side/u);
 });
 
 test("a card without an Appearance gets a written look, named and drawn with the card's likeness", async () => {
@@ -429,7 +433,11 @@ test("a card without an Appearance gets a written look, named and drawn with the
   assert.equal(t.lookCalls().length, 1, "her card has no Appearance, so her look is written");
   assert.equal(collei.look!.canon, "Collei (Genshin Impact)");
   const request = t.paid[0]!.request;
-  assert.deepEqual(request.unit, { kind: "character", cardId: "card-collei", who: "Collei" }, "the card's likeness");
+  assert.deepEqual(
+    request.unit,
+    { kind: "character", cardId: "card-collei", who: "Collei", oneLikeness: true },
+    "the card's likeness",
+  );
   assert.match(request.prompt, /^Collei \(Genshin Impact\), short green hair, amber eyes/u, "named, from her look");
 
   // A story painted before 0.59.1 has her card and no look: Repaint writes her look first, then paints from it.

@@ -47,6 +47,7 @@ import type {
   OpenStoryEntry,
   RunState,
   StoryChapterEntry,
+  StoryPlanView,
   StoryView,
   Unit,
   World,
@@ -80,12 +81,13 @@ import {
 } from "../../../../../client/src/features/otome-forge/shared/economy.js";
 import {
   generateJson,
+  planLane,
   readOrGenerate,
   resolveConnectionId,
   runForeground,
   type GenerationDeps,
 } from "../generation.js";
-import { notFound, badRequest, conflict, locked } from "../http.js";
+import { notFound, badRequest, conflict, errorReply, locked } from "../http.js";
 import {
   PROLOGUE_KEY,
   beatId,
@@ -498,6 +500,34 @@ export function normalizeChapterPlan(reply: ChapterPlanReply, context: PlanConte
 
 // Planning
 
+/** #2982: each run's next arc or main chapter plan: the one running, else the last that failed, until the next starts. */
+const plans = new Map<string, StoryPlanView>();
+
+/**
+ * #2982: `work`, an arc's or main chapter's plan past its gates, kept in the run's plan status for GET /story, which a
+ * Story screen whose request was lost (a locked phone, a closed app) reads: `planning` while it runs, the route's
+ * answer once it fails (a Cancel's stop is forgotten), and nothing once it is saved. In memory only: a restart, which
+ * stops the plan, forgets it too.
+ */
+async function tracked<T>(
+  runId: string,
+  plan: Pick<StoryPlanView, "kind" | "target" | "number">,
+  cancelled: () => boolean,
+  work: () => Promise<T>,
+): Promise<T> {
+  const running: StoryPlanView = { ...plan, state: "planning" };
+  plans.set(runId, running);
+  try {
+    return await work();
+  } catch (error) {
+    if (plans.get(runId) === running && !cancelled())
+      plans.set(runId, { ...plan, state: "failed", ...errorReply(error) });
+    throw error;
+  } finally {
+    if (plans.get(runId) === running) plans.delete(runId);
+  }
+}
+
 /** The main chapters planned so far, by number. */
 export async function mainChapters(store: OtomeStore, runId: string): Promise<Chapter[]> {
   return (await store.listRun("chapter", runId))
@@ -556,7 +586,9 @@ function nextMain(chapters: readonly Chapter[], state: RunState): { number: numb
 /**
  * Plans the next main chapter with `lead` (POST /chapters/next). Idempotent: the chapter that number already has is
  * returned as it is. 409 `conflict` while the latest chapter is unfinished, 404 for a love interest not in the run,
- * and 409 `locked` for one leaders() refuses (#2156).
+ * and 409 `locked` for one leaders() refuses (#2156). #2982: written in the run's plan lane, so nothing but another
+ * plan waits for it, and kept in the plan status (tracked) but for the finale, which the Story screen plans as an
+ * arc's chapters are.
  */
 export async function planNextChapter(
   deps: ChapterDeps,
@@ -592,14 +624,14 @@ export async function planNextChapter(
     throw conflict("Finish the current chapter before starting the next one.");
   }
   const read = () => deps.store.readDoc(chapterId(runId, key), normalizeChapter);
-  return readOrGenerate(runId, read, async () => {
+  const write = async (): Promise<Chapter> => {
     signal?.throwIfAborted();
     const units = cast.map((li) => run.units.find((unit) => unit.id === li)!);
     const climax = requiredClimax(await climaxChapters(deps.store, runId));
     const sideWith = sideWithOpen(mains, number);
     // #1980: the arc this chapter belongs to, planned right here when the run has none covering it (the first arc, or
     // the one after a finished one). Planned inline, never through a nested readOrGenerate: that would queue behind
-    // this task on the run's serial lane and hang.
+    // this task on the run's plan lane and hang.
     const arcs = await listArcs(deps.store, runId);
     const covering = arcCovering(arcs, number);
     // #1983: an arc that has ended waits for the player's choice before the next chapter is planned. The first arc
@@ -790,15 +822,19 @@ export async function planNextChapter(
       return chapters === state.chapters && !used ? state : { ...state, chapters, ...(used ? { thoughts: null } : {}) };
     });
     return saved ?? chapter;
-  });
+  };
+  const plan = { kind: "chapter" as const, target: lead, number };
+  return readOrGenerate(planLane(runId), read, () =>
+    finale ? write() : tracked(runId, plan, () => !!signal?.aborted, write),
+  );
 }
 
 /**
  * POST /runs/:run/arcs {choice} (#1983): plan the arc that follows a finished one, as the player asked. One document
  * is written and nothing else, so a lost request cannot half-apply. The gates, the newcomer's arrival and the plan are
- * one task in the run's queue: a repeat call made while the first plans (another tab, a tap after coming back to Story)
- * waits, then gets the 409 without a model call or a second newcomer. 409 while the current arc is unfinished or a next
- * arc already exists. `survey`, the player's survey of the arc just finished, goes to the arc's plan and nowhere
+ * one task in the run's plan lane (#2982: nothing but another plan waits for it, and a lost request does not stop it):
+ * a repeat call made while the first plans (another tab, a tap after coming back to Story) waits, then gets the 409
+ * without a model call or a second newcomer. 409 while the current arc is unfinished or a next arc already exists. `survey`, the player's survey of the arc just finished, goes to the arc's plan and nowhere
  * else.
  * #2689: before the plan, one more call writes what the arc just finished changed in the cast into their bibles
  * (S/story/growth.ts), so the arc is planned from who they are now. It is made once for that arc: after a plan that
@@ -822,7 +858,7 @@ export async function startArc(
     survey?: ArcSurvey;
   },
 ): Promise<StoryArc> {
-  return runForeground(runId, async () => {
+  return runForeground(planLane(runId), async () => {
     const run = await readRun(deps.store, runId);
     if (!run) throw notFound("Otome Hearth story");
     if (run.world.forge.phase !== "ready") throw conflict("The world is still being forged.");
@@ -843,61 +879,72 @@ export async function startArc(
     if (choice === "newcomer" && !newcomer && !arrive) {
       throw badRequest("Say who arrives, or choose another way on.");
     }
-    const arriving = newcomer ?? (arrive ? await arrive() : undefined);
-    // The newcomer is written before the arc, so a plan that fails, is declined or is cancelled takes them back: nobody
-    // stays in the cast that no arc introduces (#1985). Their paid bible is kept for the same arrival's next
-    // attempt. A rollback never hides the original failure.
-    const rollback = async () => {
-      if (!arriving || newcomer) return;
-      await removeLoveInterest(deps, runId, arriving.id).catch(() => undefined);
-    };
-    const cast = Object.keys(run.state.lis).filter((li) => run.units.some((unit) => unit.id === li && unit.bible));
-    const units = cast.map((li) => run.units.find((unit) => unit.id === li)!);
-    const from = mains.at(-1) ? (mains.at(-1)!.number ?? mains.length) + 1 : 1;
-    try {
-      return await cancellable(deps, runId, async (stop) => {
-        const memory = await recallText(deps, runId, {
-          job: "structured",
-          cast: [],
-          continues: "main",
-          query: { plan: run.player.goal ?? "", speakers: units.map((unit) => unit.name) },
-          signal: stop,
-          debugMode,
-        });
-        // #2689: someone who arrived on this tap is the next arc's newcomer; the arc that ended is not theirs.
-        await growBibles(
-          deps,
-          runId,
-          { world: run.world, arc: latest, units, state: run.state, player: run.player, memory: memory.text },
-          { debugMode, signal: stop, memory },
-        );
-        // The story as it stands now, for the same cast: the bibles that call changed, and the world's settings (its
-        // Heat) as they are after the wait, which a change in Settings meanwhile may have moved.
-        const now = (await readRun(deps.store, runId)) ?? run;
-        return planArc(
-          deps,
-          runId,
-          {
-            world: now.world,
-            player: await withPersonaStoryAbout(deps.runtime, now.player),
-            units: cast.flatMap((li) => now.units.filter((unit) => unit.id === li && unit.bible)),
-            state: now.state,
-            memory: memory.text,
-            previous: arcs,
-            chapters: mains,
-            number: latest.number + 1,
-            from,
-            choice,
-            ...(arriving && choice === "newcomer" ? { newcomer: arriving } : {}),
-            ...(survey ? { survey } : {}),
-          },
-          { debugMode, signal: stop, memory },
-        );
-      });
-    } catch (error) {
-      await rollback();
-      throw error;
-    }
+    // #2982: past the gates the plan is kept in the plan status (tracked), the newcomer's arrival included.
+    let signal: AbortSignal | undefined;
+    const plan = { kind: "arc" as const, target: choice, number: latest.number + 1 };
+    return tracked(
+      runId,
+      plan,
+      () => !!signal?.aborted,
+      async () => {
+        const arriving = newcomer ?? (arrive ? await arrive() : undefined);
+        // The newcomer is written before the arc, so a plan that fails, is declined or is cancelled takes them back:
+        // nobody stays in the cast that no arc introduces (#1985). Their paid bible is kept for the same arrival's next
+        // attempt. A rollback never hides the original failure.
+        const rollback = async () => {
+          if (!arriving || newcomer) return;
+          await removeLoveInterest(deps, runId, arriving.id).catch(() => undefined);
+        };
+        const cast = Object.keys(run.state.lis).filter((li) => run.units.some((unit) => unit.id === li && unit.bible));
+        const units = cast.map((li) => run.units.find((unit) => unit.id === li)!);
+        const from = mains.at(-1) ? (mains.at(-1)!.number ?? mains.length) + 1 : 1;
+        try {
+          return await cancellable(deps, planLane(runId), async (stop) => {
+            signal = stop;
+            const memory = await recallText(deps, runId, {
+              job: "structured",
+              cast: [],
+              continues: "main",
+              query: { plan: run.player.goal ?? "", speakers: units.map((unit) => unit.name) },
+              signal: stop,
+              debugMode,
+            });
+            // #2689: someone who arrived on this tap is the next arc's newcomer; the arc that ended is not theirs.
+            await growBibles(
+              deps,
+              runId,
+              { world: run.world, arc: latest, units, state: run.state, player: run.player, memory: memory.text },
+              { debugMode, signal: stop, memory },
+            );
+            // The story as it stands now, for the same cast: the bibles that call changed, and the world's settings
+            // (its Heat) as they are after the wait, which a change in Settings meanwhile may have moved.
+            const now = (await readRun(deps.store, runId)) ?? run;
+            return planArc(
+              deps,
+              runId,
+              {
+                world: now.world,
+                player: await withPersonaStoryAbout(deps.runtime, now.player),
+                units: cast.flatMap((li) => now.units.filter((unit) => unit.id === li && unit.bible)),
+                state: now.state,
+                memory: memory.text,
+                previous: arcs,
+                chapters: mains,
+                number: latest.number + 1,
+                from,
+                choice,
+                ...(arriving && choice === "newcomer" ? { newcomer: arriving } : {}),
+                ...(survey ? { survey } : {}),
+              },
+              { debugMode, signal: stop, memory },
+            );
+          });
+        } catch (error) {
+          await rollback();
+          throw error;
+        }
+      },
+    );
   });
 }
 
@@ -906,7 +953,8 @@ export async function startArc(
 /**
  * GET /runs/:run/story: every chapter planned so far but dates, the next main chapter's candidates when it may start,
  * each love interest's stage and next route chapter, a repair for each rupture, and each side waiting (#2155).
- * And `open`, every story open to play, the dates and hangouts `chapters` leaves out too.
+ * And `open`, every story open to play, the dates and hangouts `chapters` leaves out too, and `plan`, the next arc's or
+ * main chapter's plan running or failed (#2982, tracked).
  */
 /** The prologue first, then main chapters by number, then every other chapter. */
 const storyOrder = (key: string) => (key === PROLOGUE_KEY ? 0 : (mainChapterNumber(key) ?? Infinity));
@@ -1049,6 +1097,7 @@ export async function storyView(deps: { store: OtomeStore }, runId: string): Pro
         : friendBlock(cast.length, Object.values(run.state.friends), current?.number ?? 0),
     ending,
     friendStories: playable ? friendStoryEntries(run.state, chapters, current?.number ?? 0) : [],
+    plan: plans.get(runId) ?? null,
   };
 }
 

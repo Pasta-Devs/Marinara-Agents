@@ -32,6 +32,11 @@ export interface ImageSubject {
    * no picture yet (art/cg.ts cgSubjects), so no picture shows clothes the prompt does not name.
    */
   avatarOnly?: true;
+  /**
+   * #2982: one likeness even for a portrait: the card's neutral full body, else its avatar (a side character's sprite,
+   * S/art/side-sprites.ts). A card whose two pictures show different forms was painted as two figures side by side.
+   */
+  oneLikeness?: true;
   outfits?: unknown[];
   /** The look worn now: the kit sends its image after the faces for scene and banner art. */
   wornOutfit?: string;
@@ -796,12 +801,13 @@ export function createImageClient({
   /**
    * Who he is. A card's neutral full body is the best likeness there is, but the avatar is only replaced by it when one
    * of the two is all we have: a portrait gets BOTH (the full body first, then the avatar), so the paint has his build
-   * and his face. Scenes keep one per subject, because the four-reference budget is shared across the whole cast.
+   * and his face. Scenes keep one per subject, because the four-reference budget is shared across the whole cast, and
+   * so does a subject marked `oneLikeness` (#2982).
    * Never a URL from sprite metadata: the file route is derived from the selected id and a verified filename.
    */
   async function likeness(client: ImageClient, subject: Omit<ImageSubject, "kind">, method?: string) {
     const cardId = str(subject.cardId);
-    const both = method === "generatePortrait" || method === "generateOutfit";
+    const both = (method === "generatePortrait" || method === "generateOutfit") && !subject.oneLikeness;
     if (cardId && !subject.avatarOnly && !cardId.includes("..") && !/[\\/]/u.test(cardId)) {
       try {
         const sprites: unknown = await request(`/api/sprites/${encodeURIComponent(cardId)}`);
