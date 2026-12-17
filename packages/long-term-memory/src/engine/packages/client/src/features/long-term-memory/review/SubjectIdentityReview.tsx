@@ -9,6 +9,7 @@ import type {
 import { errorMessage, invalidateLtmQueries, queryKeys, request } from "../api";
 import { Button, inputClass, lockedActionProps } from "../shared-controls";
 import { useLtmTranslation } from "../localization";
+import { Select } from "../../../components/ui/Select";
 
 type Candidate = LtmSubjectIdentityReview["candidates"][number];
 type IdentityChoice = { name: string; action: "" } | LtmSubjectIdentityDecision;
@@ -162,9 +163,12 @@ export default function SubjectIdentityReview({
       {review.map((participant, index) => {
         const fieldId = `${id}-${index}`;
         const choice = choices[index]!;
-        const usedSubjectKeys = new Set(
+        // A candidate another participant already took, with that participant's name.
+        const takenBy = new Map(
           choices.flatMap((other, otherIndex) =>
-            otherIndex !== index && other.action === "bind" && other.subjectKey ? [other.subjectKey] : [],
+            otherIndex !== index && other.action === "bind" && other.subjectKey
+              ? [[other.subjectKey, review[otherIndex]!.name] as const]
+              : [],
           ),
         );
         return (
@@ -183,11 +187,12 @@ export default function SubjectIdentityReview({
                 ))}
               </ul>
             ) : null}
-            <select
+            {/* setChoice ignores a pick while a save runs, so the dropdown keeps focus instead of turning off. */}
+            <Select
               id={fieldId}
+              label={participant.name}
               className={`${inputClass}${busy ? " opacity-50" : ""}`}
               value={choice.action === "bind" ? (choice.subjectKey ?? "") : choice.action}
-              aria-disabled={busy || undefined}
               aria-describedby={
                 [
                   participant.candidates.length ? `${fieldId}-candidates` : null,
@@ -196,24 +201,27 @@ export default function SubjectIdentityReview({
                   .filter(Boolean)
                   .join(" ") || undefined
               }
-              onChange={(event) => setChoice(index, event.currentTarget.value)}
-            >
-              <option value="">{localizeUi("ui.longTermMemory.reviewqueue.chooseIdentity")}</option>
-              {participant.candidates.map((candidate) => (
-                <option
-                  key={candidate.subject.key}
-                  value={candidate.subject.key}
-                  title={candidate.subject.key}
-                  disabled={usedSubjectKeys.has(candidate.subject.key)}
-                >
-                  {candidateLabel(candidate, participant.candidates)}
-                </option>
-              ))}
-              {participant.allowDifferent ? (
-                <option value="different">{localizeUi("ui.longTermMemory.reviewqueue.differentIdentity")}</option>
-              ) : null}
-              <option value="skip">{localizeUi("ui.longTermMemory.reviewqueue.skipIdentityParticipant")}</option>
-            </select>
+              onChange={(value) => setChoice(index, value)}
+              options={[
+                { value: "", label: localizeUi("ui.longTermMemory.reviewqueue.chooseIdentity") },
+                ...participant.candidates.map((candidate) => {
+                  const taker = takenBy.get(candidate.subject.key);
+                  return {
+                    value: candidate.subject.key,
+                    label: candidateLabel(candidate, participant.candidates),
+                    ...(taker === undefined
+                      ? {}
+                      : {
+                          disabledReason: localizeUi("ui.longTermMemory.reviewqueue.identityTakenBy", { name: taker }),
+                        }),
+                  };
+                }),
+                ...(participant.allowDifferent
+                  ? [{ value: "different", label: localizeUi("ui.longTermMemory.reviewqueue.differentIdentity") }]
+                  : []),
+                { value: "skip", label: localizeUi("ui.longTermMemory.reviewqueue.skipIdentityParticipant") },
+              ]}
+            />
             {choice.action === "different" ? (
               <p
                 id={`${fieldId}-hint`}

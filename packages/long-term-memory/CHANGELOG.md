@@ -1,5 +1,12 @@
 # Long-Term Memory changelog
 
+## 1.7.0 — 2026-12-17
+
+- Long-Term Memory now needs the first Marinara Engine release after 2.5.3. Engine 2.5.3 and older keep the Long-Term Memory they have.
+- The last dropdowns that were still the browser's own are now the Engine's: Memories from this chat, Read from and Recall style in a chat's Long-Term Memory panel, the identity choice and Importance in Review, Mode and Branch in Sources, and Order on the Vault's Timeline. When Story date cannot be picked yet, or an identity is already chosen for another name, its line in the list says why.
+- The switches in Memory Settings and Activity, and every tab row (Memory Settings, the model guide, the workspace panes on a narrow window, Sources and its status filters, and the place lists), now use the Engine's own switch and tabs.
+- Requests now go through the Engine's own connection, so they carry the Engine's admin access the same way its own pages do.
+
 ## 1.6.34 — 2026-12-16
 
 - After you press "Clear linked memory" in a memory's Linked memories, keyboard focus now stays in the "Search for a memory to link" box, so you can pick another memory. It used to move on to "Record info".

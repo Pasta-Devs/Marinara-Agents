@@ -1,31 +1,15 @@
-import type { KeyboardEvent, ReactNode, Ref } from "react";
+import type { ReactNode, Ref } from "react";
 import { RefreshCw, Search } from "lucide-react";
 import type { LtmMode } from "../../../../../shared/src/features/agents/long-term-memory/schema.js";
+import { Select } from "../../../components/ui/Select";
+import { Tabs } from "../../../components/ui/Tabs";
 import { Button, ShowMore, Spinner, inputClass } from "../shared-controls";
 import type { LtmTranslationFunction } from "../localization";
-import { nextTabIndex } from "../tab-keys";
 
 export type SourceStatusFilter = "all" | "ready" | "imported" | "hidden";
 
-export function handleTabKey<T extends string>(
-  event: KeyboardEvent<HTMLButtonElement>,
-  ids: readonly T[],
-  current: T,
-  onChange: (id: T) => boolean | void | Promise<boolean | void>,
-  selector: string,
-) {
-  const index = ids.indexOf(current);
-  const nextIndex = index < 0 ? null : nextTabIndex(event.key, index, ids.length);
-  if (nextIndex === null) return;
-  event.preventDefault();
-  const next = ids[nextIndex];
-  void Promise.resolve(onChange(next)).then((changed) => {
-    if (changed !== false)
-      requestAnimationFrame(() =>
-        requestAnimationFrame(() => document.querySelector<HTMLElement>(`[${selector}="${next}"]`)?.focus()),
-      );
-  });
-}
+/** The status tabs' id prefix; the results list under them is `${prefix}-panel-${filter}`. */
+export const sourceStatusIdPrefix = (source: string) => `ltm-source-status-${source}`;
 
 const statusLabelKeys: Record<SourceStatusFilter, string> = {
   all: "ui.longTermMemory.sourcesworkspace.all",
@@ -124,52 +108,40 @@ export function SourceNavigatorBar({
         {filterStart}
         <label className="flex min-h-11 items-center gap-2 text-xs font-medium">
           {localizeUi("ui.longTermMemory.transferworkbench.mode")}
-          <select
+          {/* While a task runs the field stays focusable and dimmed and ignores a pick, as a locked button does. */}
+          <Select<LtmMode | "all">
+            label={localizeUi("ui.longTermMemory.sourcesworkspace.filterSourcesByMode")}
             className={`${inputClass} w-36${modeLocked ? " opacity-50" : ""}`}
             value={modeFilter}
-            aria-disabled={modeLocked ? true : undefined}
-            onChange={(event) => {
-              if (!modeLocked) onModeChange(event.target.value as LtmMode | "all");
+            onChange={(mode) => {
+              if (!modeLocked) onModeChange(mode);
             }}
-            aria-label={localizeUi("ui.longTermMemory.sourcesworkspace.filterSourcesByMode")}
-            data-ltm-source-mode
-          >
-            <option value="all">{localizeUi("ui.longTermMemory.sourcesworkspace.all")}</option>
-            <option value="game">{localizeUi("ui.longTermMemory.sourcesworkspace.game")}</option>
-            <option value="conversation">{localizeUi("ui.longTermMemory.sourcesworkspace.conversation")}</option>
-            <option value="roleplay">{localizeUi("ui.longTermMemory.sourcesworkspace.roleplay")}</option>
-          </select>
+            options={[
+              { value: "all", label: localizeUi("ui.longTermMemory.sourcesworkspace.all") },
+              { value: "game", label: localizeUi("ui.longTermMemory.sourcesworkspace.game") },
+              { value: "conversation", label: localizeUi("ui.longTermMemory.sourcesworkspace.conversation") },
+              { value: "roleplay", label: localizeUi("ui.longTermMemory.sourcesworkspace.roleplay") },
+            ]}
+          />
         </label>
         <Button disabled={reloading} onClick={onReload} data-ltm-source-action="refresh-preview">
           {reloading ? <Spinner size="0.75rem" /> : <RefreshCw aria-hidden="true" size="0.75rem" />}
           {localizeUi("ui.longTermMemory.sourcesworkspace.reloadList")}
         </Button>
-        <div
-          role="tablist"
-          aria-label={localizeUi("ui.longTermMemory.sourcesworkspace.sourceStatus")}
-          className="flex gap-1"
-          style={{ flex: "1 1 20rem" }}
-        >
-          {statusFilters.map((filter) => (
-            <button
-              key={filter}
-              type="button"
-              role="tab"
-              id={`ltm-source-status-${source}-${filter}`}
-              tabIndex={statusFilter === filter ? 0 : -1}
-              aria-selected={statusFilter === filter}
-              aria-controls={`ltm-source-results-${source}`}
-              data-ltm-source-status-filter={filter}
-              data-active={statusFilter === filter}
-              className="mari-editor-tab min-h-11 min-w-0 flex-1 rounded-md border px-2 text-xs font-semibold"
-              onClick={() => void onStatusChange(filter)}
-              onKeyDown={(event) =>
-                handleTabKey(event, statusFilters, statusFilter, onStatusChange, "data-ltm-source-status-filter")
-              }
-            >
-              {localizeUi(statusLabelKeys[filter])} ({statusCounts[filter]})
-            </button>
-          ))}
+        <div style={{ flex: "1 1 20rem" }}>
+          <Tabs<SourceStatusFilter>
+            label={localizeUi("ui.longTermMemory.sourcesworkspace.sourceStatus")}
+            idPrefix={sourceStatusIdPrefix(source)}
+            value={statusFilter}
+            onChange={(filter) => void onStatusChange(filter)}
+            tabClassName="!min-h-11"
+            items={statusFilters.map((filter) => ({
+              id: filter,
+              label: localizeUi(statusLabelKeys[filter]),
+              count: statusCounts[filter],
+              buttonProps: { "data-ltm-source-status-filter": filter },
+            }))}
+          />
         </div>
       </div>
       {afterFilters}

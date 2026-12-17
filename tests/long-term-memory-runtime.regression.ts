@@ -9,11 +9,12 @@ import { runRegressionToCompletion, runWithSafeCleanup } from "./regression-help
 async function main() {
   const repoRoot = resolve(dirname(process.argv[1] ?? process.cwd()), "..");
   const packageManifest = JSON.parse(await readFile(join(repoRoot, "packages/long-term-memory/manifest.json"), "utf8"));
-  // engine.min cannot tell Engine staging from the 2.5.2 release; capability API 1.820 (the chat-activity slot) can.
-  assert.equal(packageManifest.engine.min, "2.5.2");
+  // engine.min cannot tell Engine staging from the 2.5.3 release; capability API 1.864 (the Engine's API client with
+  // the CSRF header on every request, #2740 decision 11) can.
+  assert.equal(packageManifest.engine.min, "2.5.3");
   assert.deepEqual(
     packageManifest.capabilityApi,
-    { major: 1, minor: 820 },
+    { major: 1, minor: 864 },
     "Long-Term Memory is gated by its capability API",
   );
   const source = "../packages/long-term-memory/src/engine/packages/server/src/services/long-term-memory";
