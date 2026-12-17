@@ -176,21 +176,25 @@ const scopeTargetsQuery = z
     includeAllChats: queryBoolean,
   })
   .strict();
-function numberDuplicateLabels<T extends { id: string; label: string; comment?: string }>(items: T[]) {
+function numberDuplicateLabels<T extends { id: string; label: string; comment?: string }>(
+  items: T[],
+  keyOf: (item: T) => string = (item) => item.comment ?? "",
+  numbered: (label: string, number: number) => string = (label, number) => `${label} (${number})`,
+) {
   const totals = new Map<string, number>();
   const seen = new Map<string, number>();
   for (const item of items) {
-    const key = `${item.label}\u0000${item.comment ?? ""}`;
+    const key = `${item.label}\u0000${keyOf(item)}`;
     totals.set(key, (totals.get(key) ?? 0) + 1);
   }
   return items.map((item) => {
-    const key = `${item.label}\u0000${item.comment ?? ""}`;
+    const key = `${item.label}\u0000${keyOf(item)}`;
     if ((totals.get(key) ?? 0) < 2) return item;
     const number = seen.get(key) ?? 0;
     seen.set(key, number + 1);
     return {
       ...item,
-      label: number ? `${item.label} (${number})` : item.label,
+      label: number ? numbered(item.label, number) : item.label,
     };
   });
 }
@@ -419,6 +423,17 @@ export function registerNotesRoutes(app: LtmRouter, runtime: LtmRouteRuntime) {
         if (subject.ref?.kind === "persona") personaIds.add(subject.ref.id);
       }
     }
+    // The Engine hands packages a branch's title as its name, so a conversation's own name is the name of its chat
+    // without a branch title: the one its branches were made from. A conversation with no such chat keeps a branch's.
+    const conversationNames = new Map<string, string>();
+    for (const chat of eligibleChats) {
+      if (!chat.groupId || conversationNames.has(chat.groupId)) continue;
+      const branchName = parseLtmChatMetadata(chat.metadata).branchName;
+      if (typeof branchName === "string" && branchName.trim()) continue;
+      if (chat.name?.trim()) conversationNames.set(chat.groupId, chat.name.trim());
+    }
+    // Branches nobody renamed share the Engine's "New Branch", so they are numbered within their conversation ("New
+    // Branch 2"), not across every chat.
     const namedChats = numberDuplicateLabels(
       [...chatIds]
         .map((id) => chatById.get(id))
@@ -426,13 +441,15 @@ export function registerNotesRoutes(app: LtmRouter, runtime: LtmRouteRuntime) {
         .map((chat) => ({
           id: chat.id,
           label: getLtmChatDisplayName(chat) || "Untitled chat",
-          chatName: chat.name?.trim() || "Untitled chat",
+          chatName: (chat.groupId && conversationNames.get(chat.groupId)) || chat.name?.trim() || "Untitled chat",
           mode: ltmModeForChatMode(chat.mode),
           groupId: chat.groupId,
           personaId: chat.personaId,
           characterIds: normalizeLtmChatCharacterIds(chat.characterIds),
         }))
         .sort((left, right) => left.label.localeCompare(right.label) || left.id.localeCompare(right.id)),
+      (chat) => chat.chatName,
+      (label, number) => `${label} ${number + 1}`,
     );
     const memoryPresence: LtmScope[] = [];
     for (const note of notes) {
@@ -470,7 +487,10 @@ export function registerNotesRoutes(app: LtmRouter, runtime: LtmRouteRuntime) {
             return {
               id,
               chatIds: members.map((chat) => chat.id),
-              label: namedChats.find((chat) => chat.id === members[0]?.id)?.label?.trim() || "Untitled group",
+              label:
+                conversationNames.get(id) ||
+                namedChats.find((chat) => chat.id === members[0]?.id)?.label?.trim() ||
+                "Untitled group",
             };
           })
           .sort((left, right) => left.label.localeCompare(right.label) || left.id.localeCompare(right.id)),

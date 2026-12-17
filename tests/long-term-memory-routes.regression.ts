@@ -290,6 +290,22 @@ async function main(routeScenario: RouteScenario) {
         groupId: "renamed-branch-family",
         metadata: { branchName: "Final Branch" },
       },
+      // The Engine hands packages a branch's title as its name, so unnamed branches all arrive as "New Branch".
+      { ...chats[0], id: "chat-dragon", name: "Dragon Story", groupId: "dragon-family", metadata: {} },
+      ...["chat-dragon-branch-1", "chat-dragon-branch-2"].map((id) => ({
+        ...chats[0],
+        id,
+        name: "New Branch",
+        groupId: "dragon-family",
+        metadata: { branchName: "New Branch" },
+      })),
+      {
+        ...chats[0],
+        id: "chat-lone-branch",
+        name: "New Branch",
+        groupId: "lone-branch-family",
+        metadata: { branchName: "New Branch" },
+      },
       {
         ...chats[0],
         id: "chat-professor-mari",
@@ -3203,6 +3219,27 @@ async function main(routeScenario: RouteScenario) {
           label: "Final Branch",
           chatIds: ["chat-renamed-branch"],
         },
+      );
+      const branchLabels = Object.fromEntries(
+        allScopeTargets
+          .json()
+          .chats.filter((chat: any) =>
+            ["chat-dragon-branch-1", "chat-dragon-branch-2", "chat-lone-branch"].includes(chat.id),
+          )
+          .map((chat: any) => [chat.id, `${chat.chatName} - ${chat.label}`]),
+      );
+      assert.deepEqual(
+        branchLabels,
+        {
+          "chat-dragon-branch-1": "Dragon Story - New Branch",
+          "chat-dragon-branch-2": "Dragon Story - New Branch 2",
+          "chat-lone-branch": "New Branch - New Branch",
+        },
+        "unnamed branches carry their conversation's name and are numbered within it",
+      );
+      assert.equal(
+        allScopeTargets.json().groups.find((group: any) => group.id === "dragon-family")?.label,
+        "Dragon Story",
       );
       assert.equal(
         allScopeTargets.json().groups.some((group: any) => group.id === "professor-mari-only"),

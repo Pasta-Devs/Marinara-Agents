@@ -213,9 +213,15 @@ const prefixes: Record<LtmNoteType, string> = {
   tone: "tone",
 };
 
+/** "Chat - Branch", or the branch alone when the chat name would only repeat it. */
+function withChatName(label: string, chatName?: string | null) {
+  const name = chatName?.trim();
+  return name && name !== label ? `${name} - ${label}` : label;
+}
+
 /** A branch reads "Chat - Branch" wherever an existing branch assignment is named. */
 function branchChatLabel(chat: { label: string; chatName?: string | null; groupId?: string | null }) {
-  return chat.groupId && chat.chatName?.trim() ? `${chat.chatName.trim()} - ${chat.label}` : chat.label;
+  return chat.groupId ? withChatName(chat.label, chat.chatName) : chat.label;
 }
 
 /** A branch's chat name and its own label, kept apart for a row pill. The chat name is left out when it only repeats the label. */
@@ -228,7 +234,7 @@ function targetDisplayLabel(target: Target | null | undefined) {
   if (!target) return "";
   const comment = target.comment?.trim();
   if (comment) return `${target.label} - ${comment}`;
-  return target.chatName?.trim() ? `${target.chatName.trim()} - ${target.label}` : target.label;
+  return withChatName(target.label, target.chatName);
 }
 
 /** The notes an archive changed, with the status each had, so Undo can put them back. */
