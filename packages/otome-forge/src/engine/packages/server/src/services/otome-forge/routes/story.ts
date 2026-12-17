@@ -36,13 +36,16 @@
 //                                                                 api-types.ts LineEdit), with no model call (S/story/
 //                                                                 beats.ts editLines)
 // POST /runs/:run/veil {limits}                                → {world: WorldView}; only ever lowers allow → veil
-// POST /runs/:run/cancel                                       → {ok}
+// POST /runs/:run/cancel {plan?}                               → {ok}; stops the run's story writing, or with plan
+//                                                                 true the next arc's or main chapter's plan alone
 // POST /runs/:run/favorites {text, ref, li?, voiced?, keep?}   → {favorites}; keeps the line (keep: false lets it go),
 //                                                                 so sending it twice changes nothing
 // GET  /runs/:run/who-said-what                                → WhoSaidWhatView (#2041, S/minigames/who-said-what.ts):
 //                                                                 no model call, no write
 // Writing a plan or a beat may fail with 503 `no-connection`, 422 `declined` (nothing is written) or 502
-// `bad-format`; a Cancel while it runs is a 409 `conflict`; a beat of a route chapter while a rupture stands is a 409
+// `bad-format`; a Cancel while it runs is a 409 `conflict`. #2982: the next arc's and main chapter's plans run in the
+// run's plan lane with a Cancel of their own, and go on when their request is lost (the Engine never stops a route's
+// work when its client goes): GET /story says one is running, or why it failed; a beat of a route chapter while a rupture stands is a 409
 // `locked`. Hidden parts (node guides, the ledger, effects, trust and tension, a confrontation's composure and the
 // endings not reached) never leave the server.
 import { z } from "zod";
@@ -69,6 +72,7 @@ import {
   badRequest,
   conflict,
 } from "../http.js";
+import { planLane } from "../generation.js";
 import { chapterId, isChapterKey, isLiId, runDocTarget, stateId, worldId } from "../ids.js";
 import { STATE_LIMITS, keepNewest, normalizeState } from "../schemas/state.js";
 import { cgView } from "../art/cg.js";
@@ -173,6 +177,7 @@ const FavoriteBody = z.object({
   keep: z.boolean().optional(),
 });
 const NoFields = z.object({});
+const CancelBody = z.object({ plan: z.boolean().optional() });
 
 const param = (request: OtomeRequest, name: string) => {
   const params = request.params;
@@ -256,7 +261,7 @@ export const registerStoryRoutes: RegisterRoutes = (router, deps) => {
       const { runId } = runParam(request);
       if (!isLiId(lead)) throw liNotFound();
       const debugMode = debugModeOf(request);
-      const chapter = await cancellable(deps, runId, (signal) =>
+      const chapter = await cancellable(deps, planLane(runId), (signal) =>
         planNextChapter(deps, runId, lead, { debugMode, signal }),
       );
       // #2584: a newcomer's welcome banner, queued here on the background lane: its call is never waited for, and the
@@ -409,9 +414,9 @@ export const registerStoryRoutes: RegisterRoutes = (router, deps) => {
   router.post(
     "/runs/:run/cancel",
     handle(async (request) => {
-      parseBody(NoFields, request.body);
+      const { plan } = parseBody(CancelBody, request.body);
       const { runId } = runParam(request);
-      deps.cancellation?.cancel(runId);
+      deps.cancellation?.cancel(plan ? planLane(runId) : runId);
       return { ok: true };
     }),
   );

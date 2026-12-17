@@ -2630,6 +2630,7 @@
   "ui.otomeForge.story.planStopped": "Stopped before the model planned anything.",
   "ui.otomeForge.story.planning": "Planning chapter {{number}} with {{name}}…",
   "ui.otomeForge.story.planningHint": "It can take a minute. The first scene comes next.",
+  "ui.otomeForge.story.planningLeave": "You can leave meanwhile: reply to messages, play a game or lock your phone. Planning goes on.",
   "ui.otomeForge.story.prestige": "Prestige",
   "ui.otomeForge.story.prestigeHint": "Past the last bond rank, every 300 affection earns a prestige point. Three unlock an extra story you imagine together, just for fun: a what-if, another world, or more. It never changes the main story.",
   "ui.otomeForge.story.prestigeLocked": "No new story with {{name}} is unlocked yet. Three prestige points unlock the next one.",

@@ -1,5 +1,11 @@
 # Otome Hearth release notes
 
+## 0.82.0 — 2026-12-17
+
+- Planning the next arc or chapter no longer holds up the game: go Home, reply to messages, play games or lock your phone, and the plan still finishes and is saved. Its dialog can be closed meanwhile, and the Story screen shows what is being planned, with Cancel. Coming back after closing the app shows the plan still going, or its error with Retry. (#2982)
+- A scene the chapter plan marks as reaching sex (with Sex scenes on) now gets a key image whenever the story has an image connection. Under Explicit Heat and the Explicit rating it is explicit, so the Explicit pictures connection paints it. (#2982)
+- A side character from a character card no longer appears twice in one sprite when the card's Full Body sprite and avatar show different forms: their sprite sends one of them and asks for a single figure, Repaint too. (#2982)
+
 ## 0.81.0 — 2026-12-17
 
 - New in Your cast: Export Bibles saves every love interest’s bible and your own in one file, with each portrait it can read. A card doesn’t always become the same bible twice, so the file lets you, or anyone you share it with, start a story with the same cast. Only bibles and portraits go into it; affection, memories and chapters stay in the story. A story made before 0.54.0 has no bible for you, so its file leaves you out until you choose Create your bible on your card.

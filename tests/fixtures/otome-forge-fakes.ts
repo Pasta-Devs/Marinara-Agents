@@ -156,7 +156,7 @@ export interface FakeRuntimeOptions {
   documents?: CapabilityDocumentStore;
   replies?: FakeReply[];
   /** The arc plan the fake writes for the arc planner's calls (#1980); the default is fakeArcReply. */
-  arcReply?: (prompt: string) => string;
+  arcReply?: (prompt: string) => string | Promise<string>;
   /**
    * #2689: the reply to the bible growth call an arc's end makes before the next arc is planned; by default nobody
    * changed.
@@ -315,7 +315,7 @@ export function createFakeRuntime(options: FakeRuntimeOptions = {}) {
       const arcCall = messages.some((message) => message.content.includes("You are the arc planner"));
       if (arcCall) {
         const prompt = messages.map((message) => message.content).join("\n");
-        return { content: (options.arcReply ?? fakeArcReply)(prompt), finishReason: "stop" };
+        return { content: await (options.arcReply ?? fakeArcReply)(prompt), finishReason: "stop" };
       }
       // #2689: the next arc's tap first asks what the ended arc changed in the cast. The fake answers that call itself
       // too (nobody changed, unless the test says who).

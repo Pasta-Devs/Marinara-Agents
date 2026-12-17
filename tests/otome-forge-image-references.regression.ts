@@ -124,6 +124,17 @@ test("a portrait sends the card's full body AND its avatar; a scene sends one pe
   );
 });
 
+test("#2982: a side character's sprite sends one likeness, the card's full body, else its avatar", async () => {
+  const unit: ImageSubject = { kind: "character", cardId: "card-dottore", oneLikeness: true };
+  const t = engine();
+  await t.client.generatePortrait({ ...request, unit });
+  assert.deepEqual(t.generations[0]!.referenceImages, [data("/api/sprites/card-dottore/file/full_neutral.png")]);
+  assert.ok(!t.reads.includes("/api/avatars/file/card.png"), "the avatar, another form of him, is not sent beside it");
+  const bare = engine({ sprites: [] });
+  await bare.client.generatePortrait({ ...request, unit });
+  assert.deepEqual(bare.generations[0]!.referenceImages, [data("/api/avatars/file/card.png")]);
+});
+
 test("missing or unreadable neutral art uses the current card avatar before retained art; unreadable avatars retain the look", async () => {
   for (const options of [
     { sprites: [] },

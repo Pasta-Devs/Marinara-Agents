@@ -16,7 +16,10 @@
 // ratings and open answers about the arc just finished, which the next arc is planned from.
 // #2591: End the Story, the epilogue and the ways on wait only while a main chapter is unfinished; a side story left
 // open never holds them back.
-import { Fragment, useEffect, useId, useRef, useState, type CSSProperties, type RefObject } from "react";
+// #2982: the next arc and main chapter are planned in the background (useStoryPlan): the Lead dialog closes while it
+// plans, the Story screen says what is being planned, and a request lost to a locked phone or a closed app waits for
+// what the server says instead of failing.
+import { Fragment, useEffect, useId, useMemo, useRef, useState, type CSSProperties, type RefObject } from "react";
 import { useTranslation } from "react-i18next";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
@@ -40,14 +43,14 @@ import {
   X,
   type LucideIcon,
 } from "lucide-react";
-import { otomeErrorCode, useOtomeApi, type RequestBody } from "../../api";
+import { otomeErrorCode, routeError, useOtomeApi, type RequestBody } from "../../api";
 import { Avatar } from "../../components/Avatar";
 import { ChapterPaintCost, CostHint, usePaintsByItself } from "../../components/CostHint";
 import { DeclinedPanel } from "../../components/DeclinedPanel";
 import { Dialog } from "../../components/Dialog";
 import { useCharacterOptions } from "../../hooks/use-engine-resources";
 import { wardrobeQueryKey } from "../../hooks/use-items";
-import { cancelStoryWork, runPath, storyQueryKey, useChapter, useStory } from "../../hooks/use-reader";
+import { PLAN_POLL_MS, cancelStoryWork, runPath, storyQueryKey, useChapter, useStory } from "../../hooks/use-reader";
 import { biblesQueryKey, runQueryKey, useRun } from "../../hooks/use-run";
 import { accentOf, nameAccent } from "../../lib/accent";
 import { emptyPronouns, resolvePronouns, type PronounChoice } from "../setup/draft";
@@ -65,6 +68,7 @@ import type {
   BondEntry,
   OpenStoryEntry,
   StoryChapterEntry,
+  StoryPlanView,
   StoryView,
 } from "../../shared/api-types";
 import { hisSideLiOf, stageRow, type HisSideEntry, type StageName } from "../../shared/arcs";
@@ -127,8 +131,10 @@ interface StoryHomeProps {
 export function StoryHome({ runKey, view, onOpenChapter, onOpenDate }: StoryHomeProps) {
   const { t } = useTranslation();
   const otome = useOtomeApi();
+  const queryClient = useQueryClient();
   const story = useStory(runKey);
-  const [choosing, setChoosing] = useState(false);
+  // The next chapter the Lead dialog is open for, kept as it was opened while its plan lands.
+  const [choosing, setChoosing] = useState<NonNullable<StoryView["next"]> | null>(null);
   const [arcPlan, setArcPlan] = useState<ArcTarget | null>(null);
   const arcPlanning = usePlanChapter(runKey);
   // #2155: his side is written with no model call, so its Read shows the wait and the dialog opens only to say why it
@@ -137,6 +143,29 @@ export function StoryHome({ runKey, view, onOpenChapter, onOpenDate }: StoryHome
   if (arcPlan?.kind === "side" && sideDialog !== arcPlan && (arcPlanning.failed || arcPlanning.stopped)) {
     setSideDialog(arcPlan);
   }
+  // #2982: the next main chapter's plan, and the next arc's (ArcChoiceCard).
+  const chapterPlan = useStoryPlan(runKey, "chapter", story.data?.next?.number ?? null, story, (number) => {
+    // A plan whose request was lost landed while its dialog was open: it opens, as its answer would have opened it.
+    if (!choosing) return;
+    setChoosing(null);
+    onOpenChapter(`main-${number}`);
+  });
+  // #2689: the arc that ended may have changed the cast's bibles, even when the plan after it failed, so Your cast, each
+  // bible open to read and an alternate form's Wardrobe look are read again. Someone new gets their paint step on the
+  // run's next read (S/setup/forge.ts forgeCast), painting by itself or waiting in Your cast.
+  const castChanged = () => {
+    void queryClient.invalidateQueries({ queryKey: runQueryKey(runKey) });
+    void queryClient.invalidateQueries({ queryKey: biblesQueryKey(runKey) });
+    void queryClient.invalidateQueries({ queryKey: wardrobeQueryKey(runKey) });
+  };
+  const arcChoice = story.data?.arcChoice;
+  const arcPlanned = useStoryPlan(
+    runKey,
+    "arc",
+    arcChoice ? (story.data?.arc?.number ?? 0) + 1 : null,
+    story,
+    castChanged,
+  );
 
   const head = (
     <div className="of-page-head">
@@ -263,7 +292,13 @@ export function StoryHome({ runKey, view, onOpenChapter, onOpenDate }: StoryHome
         />
       ) : null}
       {story.data.arcChoice && !mainReading ? (
-        <ArcChoiceCard runKey={runKey} options={story.data.arcChoice} world={view.world} />
+        <ArcChoiceCard
+          runKey={runKey}
+          options={story.data.arcChoice}
+          world={view.world}
+          planned={arcPlanned}
+          onPlanned={castChanged}
+        />
       ) : null}
       {next ? (
         <section className="of-section of-glass of-story-next" aria-labelledby="of-story-next">
@@ -271,11 +306,40 @@ export function StoryHome({ runKey, view, onOpenChapter, onOpenDate }: StoryHome
           <h2 id="of-story-next" className="of-section-title">
             {chapters.length ? t("ui.otomeForge.story.nextTitle") : t("ui.otomeForge.story.firstTitle")}
           </h2>
-          <p className="of-body">{t("ui.otomeForge.story.nextText")}</p>
-          <button type="button" className="of-button of-button--primary" onClick={() => setChoosing(true)}>
-            <Sparkles size={16} strokeWidth={2} aria-hidden="true" />
-            {t("ui.otomeForge.story.chooseLead")}
-          </button>
+          {chapterPlan.planning ? (
+            // #2982: planned in the background, the dialog closed or not.
+            <>
+              <div className="of-planning" role="status">
+                <Heart className="of-pulse" size={22} strokeWidth={1.6} fill="currentColor" aria-hidden="true" />
+                <p className="of-body">
+                  {t("ui.otomeForge.story.planning", {
+                    number: next.number,
+                    name: view.lis.find((li) => li.id === chapterPlan.planning)?.name ?? "",
+                  })}
+                </p>
+                <p className="of-hint">{t("ui.otomeForge.story.planningLeave")}</p>
+              </div>
+              <button
+                type="button"
+                className="of-button of-button--quiet of-glass"
+                onClick={() => void chapterPlan.cancel()}
+              >
+                <X size={16} strokeWidth={2} aria-hidden="true" />
+                {t("ui.otomeForge.reader.cancel")}
+              </button>
+            </>
+          ) : (
+            <>
+              <p className="of-body">{t("ui.otomeForge.story.nextText")}</p>
+              {chapterPlan.failed && !choosing ? (
+                <p className="of-notice of-notice--error">{otome.errorMessage(chapterPlan.failed.error)}</p>
+              ) : null}
+              <button type="button" className="of-button of-button--primary" onClick={() => setChoosing(next)}>
+                <Sparkles size={16} strokeWidth={2} aria-hidden="true" />
+                {t("ui.otomeForge.story.chooseLead")}
+              </button>
+            </>
+          )}
         </section>
       ) : null}
       {!reading && !next && !routes.length && !repairs.length ? (
@@ -328,16 +392,21 @@ export function StoryHome({ runKey, view, onOpenChapter, onOpenDate }: StoryHome
           onClose={() => setArcPlan(null)}
         />
       ) : null}
-      {choosing && next ? (
+      {choosing ? (
         <LeadDialog
           runKey={runKey}
           view={view}
           held={held}
-          next={next}
+          next={choosing}
           opensArc={!story.data.arc}
-          onClose={() => setChoosing(false)}
+          planned={chapterPlan}
+          onClose={() => {
+            // A failure seen and closed is not shown again; the plan itself goes on.
+            chapterPlan.dismiss();
+            setChoosing(null);
+          }}
           onPlanned={(key) => {
-            setChoosing(false);
+            setChoosing(null);
             onOpenChapter(key);
           }}
         />
@@ -838,44 +907,63 @@ interface LeadDialogProps {
   next: NonNullable<StoryView["next"]>;
   /** No arc covers the next chapter yet (the story's first): the server plans the arc before the chapter. */
   opensArc: boolean;
+  /** The chapter's plan (useStoryPlan), kept on the Story screen so it goes on when the dialog closes. */
+  planned: StoryPlan;
   onClose: () => void;
   onPlanned: (key: string) => void;
 }
 
 /**
  * "Who walks with you this chapter?": picking a Lead plans the chapter (one model call, two when its arc is planned
- * first), with Cancel while it runs.
+ * first), with Cancel while it runs. #2982: it closes while the chapter plans, which goes on (the Story screen says
+ * so); a plan that lands once it is closed waits there instead of opening by itself.
  */
-function LeadDialog({ runKey, view, held, next, opensArc, onClose, onPlanned }: LeadDialogProps) {
+function LeadDialog({ runKey, view, held, next, opensArc, planned, onClose, onPlanned }: LeadDialogProps) {
   const { t } = useTranslation();
   const actionRef = useRef<HTMLButtonElement>(null);
-  const { planning, failed, stopped, plan: planChapter, cancel } = usePlanChapter(runKey);
+  const { planning, failed, stopped, cancel } = planned;
   useDialogFocus(actionRef, planning, failed);
+  const open = useRef(true);
+  useEffect(() => {
+    open.current = true;
+    return () => {
+      open.current = false;
+    };
+  }, []);
   const candidates = next.candidates.flatMap((candidate) => {
     const li = view.lis.find((item) => item.id === candidate.li);
     return li ? [{ li, reason: candidate.reason }] : [];
   });
 
-  const plan = (li: string) => planChapter(li, "/chapters/next", { lead: li }, onPlanned);
+  const plan = async (li: string) => {
+    const answer = await planned.plan<{ chapter: ChapterView }>(li, "/chapters/next", { lead: li });
+    if (answer && open.current) onPlanned(answer.chapter.key);
+  };
 
-  const planningLi = candidates.find((candidate) => candidate.li.id === planning)?.li ?? null;
+  const planningLi = view.lis.find((li) => li.id === planning) ?? null;
   const costNote = opensArc ? "ui.otomeForge.story.planArcCostNote" : "ui.otomeForge.story.planCostNote";
   return (
     <Dialog
       wide
       title={t("ui.otomeForge.story.leadTitle")}
-      onClose={planning ? undefined : onClose}
+      onClose={onClose}
       actions={
         planning ? (
-          <button
-            ref={actionRef}
-            type="button"
-            className="of-button of-button--quiet of-glass"
-            onClick={() => void cancel()}
-          >
-            <X size={16} strokeWidth={2} aria-hidden="true" />
-            {t("ui.otomeForge.reader.cancel")}
-          </button>
+          // Cancel first: Shift+Tab from it still reaches the story so far.
+          <>
+            <button
+              ref={actionRef}
+              type="button"
+              className="of-button of-button--quiet of-glass"
+              onClick={() => void cancel()}
+            >
+              <X size={16} strokeWidth={2} aria-hidden="true" />
+              {t("ui.otomeForge.reader.cancel")}
+            </button>
+            <button type="button" className="of-button of-button--quiet of-glass" onClick={onClose}>
+              {t("ui.otomeForge.home.close")}
+            </button>
+          </>
         ) : (
           <button ref={actionRef} type="button" className="of-button of-button--quiet of-glass" onClick={onClose}>
             {t("ui.otomeForge.reader.notNow")}
@@ -891,12 +979,13 @@ function LeadDialog({ runKey, view, held, next, opensArc, onClose, onPlanned }: 
               {t("ui.otomeForge.story.planning", { number: next.number, name: planningLi?.name ?? "" })}
             </p>
             <p className="of-hint">{t("ui.otomeForge.story.planningHint")}</p>
+            <p className="of-hint">{t("ui.otomeForge.story.planningLeave")}</p>
           </div>
           {/* #2174: the story so far while an arc is planned too; otherwise the personality quiz. */}
           {opensArc ? <StorySoFar runKey={runKey} /> : <PersonalityQuiz runKey={runKey} lis={view.lis} />}
         </>
       ) : failed ? (
-        <DeclinedPanel error={failed.error} run={view} job="structured" onRetry={() => void plan(failed.id)} />
+        <DeclinedPanel error={failed.error} run={view} job="structured" onRetry={() => void plan(failed.target)} />
       ) : (
         <>
           <p className="of-body">{t("ui.otomeForge.story.leadIntro", { number: next.number })}</p>
@@ -950,7 +1039,7 @@ function LeadDialog({ runKey, view, held, next, opensArc, onClose, onPlanned }: 
   );
 }
 
-// Planning a chapter (shared by the Lead dialog, routes and repairs)
+// Planning a chapter (routes, repairs and the other stories; #2982: the Lead dialog's is useStoryPlan)
 
 /**
  * "What happened so far…" (#2040): the story's running summary (the memory's saved overview, as written) to read while
@@ -1086,46 +1175,37 @@ function ArcChoiceCard({
   runKey,
   options,
   world,
+  planned,
+  onPlanned,
 }: {
   runKey: string;
   options: { options: ArcChoice[]; castFull: boolean };
   world: Pick<RunView["world"], "images" | "content">;
+  /** #2982: the next arc's plan (useStoryPlan), which goes on when its request is lost. */
+  planned: StoryPlan;
+  /** The plan's request ended, planned or not: the cast may have changed (StoryHome castChanged). */
+  onPlanned: () => void;
 }) {
   const { t } = useTranslation();
   const otome = useOtomeApi();
-  const queryClient = useQueryClient();
-  const [busy, setBusy] = useState<ArcChoice | null>(null);
-  const [failed, setFailed] = useState<unknown>(null);
+  // The way on being planned, this screen's or (#2982) the one the server says it plans.
+  const busy = planned.planning as ArcChoice | null;
+  const failed = planned.failed?.error ?? null;
   const [arriving, setArriving] = useState(false);
   // The way on whose survey is open, and the survey itself. It is kept here, so a plan that fails still has
   // the answers for the next try, and Skip the survey empties it.
   const [asking, setAsking] = useState<ArcChoice | null>(null);
   const [survey, setSurvey] = useState<ArcSurvey>({});
   const plan = async (choice: ArcChoice, answers: ArcSurvey, newcomer?: Record<string, unknown>) => {
-    if (busy) return;
-    setBusy(choice);
-    setFailed(null);
     // Only what is filled in is sent; nothing filled in sends no survey.
     const sent = surveyOf(answers, world.content);
-    try {
-      await otome.post(`${runPath(runKey)}/arcs`, {
-        choice,
-        ...(newcomer ? { newcomer } : {}),
-        ...(sent ? { survey: sent } : {}),
-      });
-      setArriving(false);
-    } catch (error) {
-      setFailed(error);
-    } finally {
-      setBusy(null);
-      void queryClient.invalidateQueries({ queryKey: storyQueryKey(runKey) });
-      // Someone new gets their paint step on the run's next read (S/setup/forge.ts forgeCast), painting by itself or
-      // waiting in Your cast. #2689: and the arc that ended may have changed the cast's bibles, even when the plan
-      // after it failed, so Your cast, each bible open to read and an alternate form's Wardrobe look are read again.
-      void queryClient.invalidateQueries({ queryKey: runQueryKey(runKey) });
-      void queryClient.invalidateQueries({ queryKey: biblesQueryKey(runKey) });
-      void queryClient.invalidateQueries({ queryKey: wardrobeQueryKey(runKey) });
-    }
+    const answer = await planned.plan(choice, "/arcs", {
+      choice,
+      ...(newcomer ? { newcomer } : {}),
+      ...(sent ? { survey: sent } : {}),
+    });
+    if (answer) setArriving(false);
+    onPlanned();
   };
   /** The survey is answered or skipped: the way on goes ahead as it always did, with those answers. */
   const goOn = (choice: ArcChoice, answers: ArcSurvey) => {
@@ -1157,26 +1237,32 @@ function ArcChoiceCard({
       <h2 id="of-arc-choice" className="of-section-title">
         {t("ui.otomeForge.story.arcChoiceText")}
       </h2>
-      <p className="of-hint">{t(cost)}</p>
-      {failed ? <p className="of-notice of-notice--error">{otome.errorMessage(failed)}</p> : null}
-      <div className="of-choices">
-        {ways.map((way) => (
-          <button
-            key={way.choice}
-            type="button"
-            className="of-button of-button--quiet of-glass of-arc-way"
-            disabled={busy !== null}
-            onClick={() => setAsking(way.choice)}
-          >
-            <strong>{way.title}</strong>
-            <span className="of-hint">{way.hint}</span>
-          </button>
-        ))}
-      </div>
-      {/* Someone new's wait shows these in their dialog, never a second copy behind its scrim. */}
-      {busy && busy !== "newcomer" ? (
+      {busy ? null : (
         <>
-          <p className="of-hint of-planning">{t("ui.otomeForge.story.arcPlanning")}</p>
+          <p className="of-hint">{t(cost)}</p>
+          {failed ? <p className="of-notice of-notice--error">{otome.errorMessage(failed)}</p> : null}
+          <div className="of-choices">
+            {ways.map((way) => (
+              <button
+                key={way.choice}
+                type="button"
+                className="of-button of-button--quiet of-glass of-arc-way"
+                onClick={() => setAsking(way.choice)}
+              >
+                <strong>{way.title}</strong>
+                <span className="of-hint">{way.hint}</span>
+              </button>
+            ))}
+          </div>
+        </>
+      )}
+      {/* Someone new's wait shows these in their dialog while it is open, never a second copy behind its scrim. */}
+      {busy && !(busy === "newcomer" && arriving) ? (
+        <>
+          <p className="of-hint of-planning" role="status">
+            {t("ui.otomeForge.story.arcPlanning")}
+          </p>
+          <p className="of-hint">{t("ui.otomeForge.story.planningLeave")}</p>
           <StorySoFar runKey={runKey} />
         </>
       ) : null}
@@ -1329,10 +1415,11 @@ function NewcomerDialog({
   return (
     <Dialog
       title={t("ui.otomeForge.story.newcomerTitle")}
-      onClose={busy ? undefined : onClose}
+      onClose={onClose}
       actions={
         <>
-          <button type="button" className="of-button of-button--quiet of-glass" onClick={onClose} disabled={busy}>
+          {/* #2982: closed while their arc plans, the plan goes on and the Story screen says so. */}
+          <button type="button" className="of-button of-button--quiet of-glass" onClick={onClose}>
             {t("ui.otomeForge.home.close")}
           </button>
           <button
@@ -1362,6 +1449,7 @@ function NewcomerDialog({
           <p className="of-hint of-planning" role="status">
             {t("ui.otomeForge.story.arcPlanning")}
           </p>
+          <p className="of-hint">{t("ui.otomeForge.story.planningLeave")}</p>
           <StorySoFar runKey={runKey} />
         </>
       ) : (
@@ -1493,15 +1581,137 @@ function usePlanChapter(runKey: string) {
   return { planning, failed, stopped, plan, cancel };
 }
 
+/** #2982: the plan this screen asked for: what and which number, and once its request was lost, its error and when. */
+interface AskedPlan {
+  target: string;
+  number: number;
+  lost?: { error: unknown; at: number };
+}
+
+/**
+ * #2982: the next arc's or main chapter's plan (POST /arcs, POST /chapters/next), which the server goes on writing when
+ * its request is lost. A request that ends with no answer from the route (a locked phone, a closed app, a proxy's
+ * timeout) is no failure: the story is read again, and what the server says settles it. `planning` is the way on or
+ * the Lead being planned, this screen's request or the plan the server says it runs (StoryView.plan, read again every
+ * few seconds while it runs); `failed`, the route's answer, the failure the server kept, or a lost request's own error
+ * when the story read after it finds the plan neither running, failed nor planned. `number` is the arc's or chapter's
+ * to plan now, null while none is; `onLanded` hears of a lost request's plan that landed.
+ */
+function useStoryPlan(
+  runKey: string,
+  kind: StoryPlanView["kind"],
+  number: number | null,
+  story: { data?: StoryView; dataUpdatedAt: number },
+  onLanded: (number: number) => void,
+) {
+  const otome = useOtomeApi();
+  const queryClient = useQueryClient();
+  const abortRef = useRef<AbortController | null>(null);
+  const [asked, setAsked] = useState<AskedPlan | null>(null);
+  const [failed, setFailed] = useState<{ target: string; number: number; error: unknown } | null>(null);
+  const [stopped, setStopped] = useState(false);
+  // The failure the server kept that the player has seen and closed: not shown again until the next plan.
+  const [dismissed, setDismissed] = useState<string | null>(null);
+
+  // Leaving drops the request, never the plan: the server goes on and saves it.
+  useEffect(() => () => abortRef.current?.abort(), []);
+
+  const status = story.data?.plan;
+  const server = status && status.kind === kind && status.number === number ? status : null;
+  const kept = server?.state === "failed" ? server : null;
+  const keptKey = kept ? `${kept.target}:${kept.status}:${kept.body.code ?? ""}:${kept.body.error}` : null;
+  // One object per failure kept (the query keeps an unchanged plan as it was), so the dialog's focus moves only once.
+  const keptFailure = useMemo(
+    () =>
+      kept ? { target: kept.target, number: kept.number, error: routeError(kept.status, kept.body) as unknown } : null,
+    [kept],
+  );
+  const refresh = () => void queryClient.invalidateQueries({ queryKey: storyQueryKey(runKey) });
+
+  // A lost request waits for a read of the story made after it, and while the server still plans, for the next ones.
+  // Then a failure the server kept shows as it is, a number no longer to plan means the plan landed, and anything else
+  // is the request's own error.
+  useEffect(() => {
+    if (!asked?.lost || story.dataUpdatedAt <= asked.lost.at || server?.state === "planning") return;
+    setAsked(null);
+    if (server) return;
+    if (number === asked.number) setFailed({ target: asked.target, number: asked.number, error: asked.lost.error });
+    else onLanded(asked.number);
+  }, [asked, story.dataUpdatedAt, server, number, onLanded]);
+  // While the phone is still offline that read fails too: it is tried again every few seconds.
+  const lost = !!asked?.lost;
+  useEffect(() => {
+    if (!lost) return;
+    const timer = window.setInterval(
+      () => void queryClient.invalidateQueries({ queryKey: storyQueryKey(runKey) }),
+      PLAN_POLL_MS,
+    );
+    return () => window.clearInterval(timer);
+  }, [lost, queryClient, runKey]);
+
+  const planning = asked?.target ?? (server?.state === "planning" ? server.target : null);
+  const shown = planning
+    ? null
+    : failed && failed.number === number
+      ? failed
+      : keptFailure && keptKey !== dismissed
+        ? keptFailure
+        : null;
+
+  /** Sends the plan; its answer, or null when it failed, was lost, was left or another plan runs. */
+  const plan = async <T,>(target: string, path: string, body: RequestBody): Promise<T | null> => {
+    if (number === null || planning) return null;
+    const controller = new AbortController();
+    abortRef.current = controller;
+    const sent: AskedPlan = { target, number };
+    setAsked(sent);
+    setFailed(null);
+    setStopped(false);
+    setDismissed(null);
+    const settle = (next: AskedPlan | null) => setAsked((current) => (current === sent ? next : current));
+    try {
+      const answer = await otome.post<T>(`${runPath(runKey)}${path}`, body, { signal: controller.signal });
+      settle(null);
+      return answer;
+    } catch (error) {
+      if (controller.signal.aborted) return null;
+      if (otomeErrorCode(error) === null) {
+        settle({ ...sent, lost: { error, at: Date.now() } });
+      } else {
+        settle(null);
+        setFailed({ target, number: sent.number, error });
+      }
+      return null;
+    } finally {
+      if (abortRef.current === controller) abortRef.current = null;
+      refresh();
+    }
+  };
+
+  const cancel = async () => {
+    abortRef.current?.abort();
+    setAsked(null);
+    setStopped(true);
+    await cancelStoryWork(otome.post, runKey, true);
+    refresh();
+  };
+
+  /** The failure shown is closed: the server's is not shown again until the next plan. */
+  const dismiss = () => {
+    setFailed(null);
+    if (keptKey) setDismissed(keptKey);
+  };
+
+  return { planning, failed: shown, stopped, plan, cancel, dismiss };
+}
+
+type StoryPlan = ReturnType<typeof useStoryPlan>;
+
 /**
  * The dialog's body is replaced under the focused control (a choice by the planning status, the status by the
  * failure): focus moves to what took its place, Cancel while it plans and Retry when it failed, so it never leaves.
  */
-function useDialogFocus(
-  actionRef: RefObject<HTMLButtonElement | null>,
-  planning: string | null,
-  failed: { id: string } | null,
-) {
+function useDialogFocus(actionRef: RefObject<HTMLButtonElement | null>, planning: string | null, failed: unknown) {
   useEffect(() => {
     const panel = actionRef.current?.closest<HTMLElement>('[role="dialog"]');
     if (!panel) return;

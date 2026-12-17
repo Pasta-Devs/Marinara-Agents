@@ -11,7 +11,7 @@ import { useTranslation } from "react-i18next";
 import { api, ApiError } from "../../lib/api-client";
 import { useConnectionNames } from "./hooks/use-engine-resources";
 import { useOtomeProps } from "./props";
-import type { GenerationJob, OtomeErrorCode, OtomeProviderFailure } from "./shared/api-types";
+import type { GenerationJob, OtomeErrorBody, OtomeErrorCode, OtomeProviderFailure } from "./shared/api-types";
 
 const ROUTE_PREFIX = "/otome-forge";
 
@@ -133,6 +133,9 @@ export function forgeStepErrorKey(error: string | undefined): string {
   if (isErrorCode(error)) return ERROR_MESSAGE_KEYS[error];
   return error === "stopped" ? "ui.otomeForge.setup.forgeStepStopped" : "ui.otomeForge.errors.unknown";
 }
+
+/** #2982: a failure the server kept (StoryView.plan), as the error its route would have thrown here. */
+export const routeError = (status: number, body: OtomeErrorBody) => new ApiError(status, body.error, body);
 
 /** The route's error code, or null for a failure without one (network, host gate, a route that threw). */
 export function otomeErrorCode(error: unknown): OtomeErrorCode | null {

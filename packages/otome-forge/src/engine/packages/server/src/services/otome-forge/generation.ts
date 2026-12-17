@@ -48,7 +48,8 @@
 // The foreground lane is serial per run: runForeground queues a task behind the run's earlier ones, and readOrGenerate
 // re-reads the stored result inside the queue, so a request that lands behind the lookahead returns what it wrote
 // instead of writing it twice. generateJson itself never queues: queue the task that calls it, or it would wait on
-// itself.
+// itself. #2982: the next arc's and main chapter's plans queue in the run's plan lane (planLane), serial on its own,
+// so Messages, the games and the scenes go on while one is written.
 import { estimateTextTokens } from "@forge-kit/shared-token-estimator.mjs";
 import {
   fitForgeMemoryPrompt,
@@ -510,6 +511,12 @@ export function runForeground<T>(runId: string, task: () => Promise<T>): Promise
   });
   return result;
 }
+
+/**
+ * #2982: the run's plan lane, a queue of its own beside the foreground lane for the next arc's and main chapter's
+ * plans (S/story/chapters.ts), each minutes long: a second plan waits behind the first, nothing else does.
+ */
+export const planLane = (runId: string) => `${runId}#plan`;
 
 /**
  * GF's readOrGenerate: the stored result when there is one, otherwise `generate` in the run's queue, which first reads

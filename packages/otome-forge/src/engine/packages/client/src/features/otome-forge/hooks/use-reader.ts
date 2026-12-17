@@ -74,10 +74,14 @@ export const chapterQueryKey = (runKey: string, key: string) => ["otome-forge", 
 
 export const runPath = (runKey: string) => `/runs/${encodeURIComponent(runKey)}`;
 
+/** #2982: how often the story is read again while the server plans the next arc or main chapter. */
+export const PLAN_POLL_MS = 4000;
+
 /**
  * GET /runs/:run/story: the chapters so far, and the next main chapter's two Lead candidates. Read again each
  * time the Story screen opens, as the Album's lists are: it now lists the stories other screens open (an item's from
- * Wish, a date, a hangout), which never told this query.
+ * Wish, a date, a hangout), which never told this query. #2982: and every few seconds while the server says it plans
+ * the next arc or main chapter, so a screen whose request was lost sees the plan land or fail.
  */
 export function useStory(runKey: string) {
   const otome = useOtomeApi();
@@ -85,6 +89,7 @@ export function useStory(runKey: string) {
     queryKey: storyQueryKey(runKey),
     queryFn: () => otome.get<StoryView>(`${runPath(runKey)}/story`),
     refetchOnMount: "always",
+    refetchInterval: (query) => (query.state.data?.plan?.state === "planning" ? PLAN_POLL_MS : false),
   });
 }
 
@@ -98,10 +103,13 @@ export function useChapter(runKey: string, key: string | null) {
   });
 }
 
-/** Stops the run's story writing (a chapter plan or a beat). The write that was waiting rejects. */
-export async function cancelStoryWork(post: ReturnType<typeof useOtomeApi>["post"], runKey: string) {
+/**
+ * Stops the run's story writing (a chapter plan or a beat), or with `plan` the next arc's or main chapter's plan alone
+ * (#2982). The write that was waiting rejects.
+ */
+export async function cancelStoryWork(post: ReturnType<typeof useOtomeApi>["post"], runKey: string, plan = false) {
   try {
-    await post<{ ok: boolean }>(`${runPath(runKey)}/cancel`);
+    await post<{ ok: boolean }>(`${runPath(runKey)}/cancel`, plan ? { plan: true } : {});
   } catch (error) {
     console.warn("Otome Hearth could not cancel the story's writing", error);
   }

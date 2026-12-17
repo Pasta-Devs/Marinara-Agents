@@ -76,6 +76,7 @@ import { normalizeItem } from "../packages/otome-forge/src/engine/packages/serve
 import { readRun } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/schemas/state.ts";
 import { introduceLoveInterest } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/story/introduce.ts";
 import { createBackgroundQueue } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/background-queue.ts";
+import { runForeground } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/generation.ts";
 import {
   listArcs,
   planArc,
@@ -686,6 +687,42 @@ test("a failed newcomer arc takes them out of the cast but keeps their bible, an
   const run = (await readRun(t.store, t.runId))!;
   assert.deepEqual(Object.keys(run.state.lis), [...cast, kept[0]!.id], "back in the cast, last");
   assert.equal(run.world.web.filter((row) => row.a === kept[0]!.id).length, CAST.length, "with a tie to each of them");
+});
+
+test("#2982: while the next arc plans, a Messages reply goes through, and Story shows the plan, then its failure", async () => {
+  // Arc plans: chapter 1's is good; the next arc's first plan waits, then it and its repair turn do not match.
+  let arcCalls = 0;
+  let release = () => {};
+  const held = new Promise<void>((resolve) => (release = resolve));
+  const t = await storyWorld({
+    runKey: "r-arcs-dddddd",
+    replies: [json(planReply())],
+    arcReply: async () => {
+      const n = (arcCalls += 1);
+      if (n === 2) await held;
+      return n === 2 || n === 3 ? json({}) : json(arcReply({ reveals: [] }));
+    },
+  });
+  await finishFirstArc(t);
+  const plan = async () => (await t.call("GET", "/runs/:run/story")).body.plan;
+  const planning = t.call("POST", "/runs/:run/arcs", { choice: "continue" });
+  await until(() => arcCalls === 2, "the next arc's plan");
+  // Messages replies, invites and games queue on the run's foreground queue; the arc plan is not in it.
+  const replied = await Promise.race([
+    runForeground(t.runId, async () => "replied"),
+    new Promise((resolve) => setTimeout(() => resolve("still waiting"), 500)),
+  ]);
+  assert.equal(replied, "replied");
+  assert.deepEqual(await plan(), { kind: "arc", target: "continue", number: 2, state: "planning" });
+  release();
+  const failed = await planning;
+  assert.equal(failed.status, 502, JSON.stringify(failed.body));
+  // A player who left meanwhile sees the failure on coming back, until the next tap plans again.
+  const lost = await plan();
+  assert.deepEqual([lost.state, lost.status, lost.body.code], ["failed", 502, "bad-format"]);
+  assert.equal(lost.body.error, failed.body.error);
+  assert.equal((await t.call("POST", "/runs/:run/arcs", { choice: "continue" })).status, 200);
+  assert.equal(await plan(), null);
 });
 
 // ── #2689: what an arc changed in the cast is written into their bibles before the next arc is planned ──

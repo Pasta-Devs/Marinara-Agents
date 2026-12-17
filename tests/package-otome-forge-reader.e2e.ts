@@ -1239,6 +1239,55 @@ test("Otome Hearth waits: the personality quiz while a chapter inside an arc is 
   expect(pageErrors.filter((message) => !message.includes("'localStorage' property"))).toEqual([]);
 });
 
+test("Otome Hearth #2982: the Lead dialog closes while the chapter plans, and coming back shows it planning until it lands", async ({
+  page,
+}) => {
+  test.setTimeout(120_000);
+  const stub = createStoryStub();
+  const pageErrors: string[] = [];
+  page.on("pageerror", (error) => pageErrors.push(error.message));
+  await stubRoutes(page, stub);
+  // What the server says it plans (S/story/chapters.ts storyView), as a phone locked mid-plan finds it on unlock.
+  let plan: Json | null = null;
+  await page.route(
+    (url) => url.pathname.endsWith(`/runs/${RUN}/story`),
+    (route) => {
+      const reply = stub.answer({ method: "GET", path: `/api/otome-forge/runs/${RUN}/story` });
+      return route.fulfill({ status: reply.status, json: { ...(reply.json as Json), plan } });
+    },
+  );
+  const root = await openStory(page);
+  await hold(page, "**/chapters/next");
+  await root.getByRole("button", { name: "Choose who leads" }).click();
+  const lead = page.getByRole("dialog", { name: "Who walks with you this chapter?" });
+  await lead.getByRole("button", { name: /Ilvar Thorne/ }).click();
+  await expect(lead.getByRole("status")).toContainText("Planning chapter 1 with Ilvar Thorne…");
+  // Close: the plan goes on, and the Story screen says so, with Cancel.
+  await lead.getByRole("button", { name: "Close" }).click();
+  await expect(lead).toHaveCount(0);
+  const next = root.locator(".of-story-next");
+  await expect(next.getByRole("status")).toContainText("Planning chapter 1 with Ilvar Thorne…");
+  await expect(next).toContainText("You can leave meanwhile");
+  await expect(next.getByRole("button", { name: "Cancel" })).toBeVisible();
+  await expect(root.getByRole("button", { name: "Choose who leads" })).toHaveCount(0);
+
+  // The app is closed mid-plan (the request is lost) and opened again while the server still plans.
+  plan = { kind: "chapter", target: ILVAR, number: 1, state: "planning" };
+  await page.goto("about:blank");
+  const again = await openStory(page);
+  const status = again.locator(".of-story-next").getByRole("status");
+  await expect(status).toContainText("Planning chapter 1 with Ilvar Thorne…");
+  await expect(again.getByRole("button", { name: "Choose who leads" })).toHaveCount(0);
+  expect(posts(stub, "/chapters/next"), "coming back asks for no second plan").toHaveLength(0);
+  // The plan lands: the story read every few seconds finds the chapter.
+  stub.answer({ method: "POST", path: `/api/otome-forge/runs/${RUN}/chapters/next`, body: { lead: ILVAR } });
+  plan = null;
+  await expect(again.getByText(CHAPTER.title).first()).toBeVisible({ timeout: 15_000 });
+  await expect(status).toHaveCount(0);
+  // openStory's init scripts also run on about:blank, where localStorage is denied; the app itself throws nothing.
+  expect(pageErrors.filter((message) => !message.includes("'localStorage' property"))).toEqual([]);
+});
+
 // Meaningful alpha silhouettes replace the old 2x2 any-transparent-pixel fixture.
 const SPEAKER_PNG =
   "iVBORw0KGgoAAAANSUhEUgAAACAAAAAwCAYAAABwrHhvAAAAdElEQVR4nO3UwQ3AIAxDUYZlWLaiE5DGoVGg+gefkOwnhGij91aZ0vGvALMCMI2kA6xxGZExLiEAZI27EVfdAAAF4e6LAN4QUlcUsELIPQCOBkR+PvlxAgAAAAAAABZgF+TqBQBgF+A5AwAAAID/AFJSDngAseuGfqFuDUUAAAAASUVORK5CYII=";

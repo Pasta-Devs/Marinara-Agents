@@ -66,6 +66,14 @@ export interface OtomeProviderFailure {
   reason: string;
 }
 
+/** What a failed route answers: English `error` for logs, its `code`, and a `provider` failure's or model call's job. */
+export interface OtomeErrorBody {
+  error: string;
+  code?: OtomeErrorCode;
+  provider?: OtomeProviderFailure;
+  job?: GenerationJob;
+}
+
 export interface OtomeRunEntry {
   runKey: string;
   title: string;
@@ -2017,7 +2025,20 @@ export interface StoryView {
     epilogue?: string;
     ended?: string;
   };
+  /**
+   * #2982: the next arc's or main chapter's plan, which goes on when its request is lost: the one running, else the
+   * last that failed until the next starts. Kept in the server's memory; absent from an older server.
+   */
+  plan?: StoryPlanView | null;
 }
+
+/**
+ * #2982: an arc's or main chapter's plan (POST /arcs, POST /chapters/next): the way on (`target` of an arc) or the Lead
+ * (of a chapter), the arc's or chapter's number, and once it failed, the route's answer.
+ */
+export type StoryPlanView = { kind: "arc" | "chapter"; target: string; number: number } & (
+  { state: "planning" } | { state: "failed"; status: number; body: OtomeErrorBody }
+);
 
 /** #2458: what the Story screen offers with one friend (StoryView.friendStories). */
 export interface FriendStoryEntry {

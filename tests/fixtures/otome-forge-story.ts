@@ -167,7 +167,7 @@ export async function storyWorld({
   /** The player's Engine character cards (0.20.0: side characters are matched to them). */
   characters?: FakeRuntimeOptions["characters"];
   /** #1983 M4: the arc plan the fake writes, when a test needs one that differs from the default. */
-  arcReply?: (prompt: string) => string;
+  arcReply?: FakeRuntimeOptions["arcReply"];
   /** #2689: the bible growth reply the fake writes at an arc's end; by default nobody changed. */
   growthReply?: FakeRuntimeOptions["growthReply"];
   /** #2174: the personality quiz lines the fake writes, when a test needs other ones than fakeQuizReply's. */

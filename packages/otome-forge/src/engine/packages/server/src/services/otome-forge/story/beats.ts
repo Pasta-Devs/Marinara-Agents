@@ -81,6 +81,9 @@
 // - #2728: while sex scenes go to their own connection (SH/content.ts sexHandoff), a node its plan marked `sex` (a
 //   Confrontation or Closer too) is written by that connection (job `sex`), as the lookahead, a retry and a Rewrite
 //   write it, and a provider failure names it; every other node goes to the Story connection as before.
+// - #2982: a node marked `sex` may carry a key image even when its plan gave it none, while the world has an image
+//   connection (S/prompts.ts nodeCgOpen), and that key image is explicit wherever explicitCgAllowed, whatever the
+//   writer set, so the Explicit pictures connection paints it when one is chosen.
 import { forgeChoiceLabel } from "@forge-kit/player-choice-text.mjs";
 import { forgeNormalizeChoiceBeat, forgePendingChoice } from "@forge-kit/player-choices-server.mjs";
 import type { ForgeStoryCancellation } from "@forge-kit/story-cancel-server.mjs";
@@ -146,6 +149,7 @@ import {
   chapterNotebooks,
   closerMessages,
   confrontationMessages,
+  nodeCgOpen,
   prologueEnding,
   type FriendCard,
   type SceneLooks,
@@ -256,6 +260,11 @@ const nameKey = (value: unknown) => str(value, NAME_MAX).normalize("NFKC").toLow
 /** What normalizing a reply needs to know about the node and its cast. */
 export interface BeatContext {
   node: ChapterNode;
+  /**
+   * #2982: the node may carry a key image (S/prompts.ts nodeCgOpen): its plan gave it one, or it reaches sex in a world
+   * with an image connection. Absent, only while its plan gave it one.
+   */
+  cgOpen?: boolean;
   /** The world allowed an explicit key image as the beat was written (SH/content.ts explicitCgAllowed). */
   cgExplicit?: boolean;
   /** Every love interest, so a speaker's name can be matched to his stage. */
@@ -618,7 +627,10 @@ export function normalizeBeatBody(raw: unknown, options: NormalizeOptions): Beat
         .map((name) => str(name, NAME_MAX))
         .filter(Boolean)
         .slice(0, CG_CAST_MAX),
-      ...(options.context.cgExplicit && cg.explicit === true ? { explicit: true as const } : {}),
+      // #2982: a node that reaches sex paints its key image explicit wherever the world allows one.
+      ...(options.context.cgExplicit && (cg.explicit === true || options.context.node.sex === true)
+        ? { explicit: true as const }
+        : {}),
     };
   }
   return body;
@@ -761,7 +773,7 @@ export function normalizeBeatReply(written: BeatReply, context: BeatContext): No
   let refused = "";
   const beat = forgeNormalizeChoiceBeat(
     reply,
-    { start: context.node.place, cgOpen: !!context.node.cg, context } as NormalizeOptions,
+    { start: context.node.place, cgOpen: context.cgOpen ?? !!context.node.cg, context } as NormalizeOptions,
     normalizeBeatBody,
     {
       enabled: !context.pov,
@@ -1430,6 +1442,7 @@ async function generateBeat(
   const last = i === chapter.nodes.length - 1;
   const mustChoose =
     chapter.kind === "route" && !!node.gate && !!chapter.stage && stageRow(chapter.stage).gate === "confrontation";
+  const cgOpen = nodeCgOpen(run.world, node);
   const cgExplicit = explicitCgAllowed(run.world);
   const side = sideWithCast(chapter, node, units);
   const context: BeatContext = {
@@ -1439,6 +1452,7 @@ async function generateBeat(
     last,
     mustChoose,
     ...(last && node.riddle ? { riddle: true } : {}),
+    cgOpen,
     cgExplicit,
     ...(hapticsOn(run.world) ? { haptics: true } : {}),
     ...(run.world.audio.emotionCues && run.world.audio.tts ? { cues: true } : {}),
@@ -1492,7 +1506,7 @@ async function generateBeat(
     const climax = node.kind === "closer" ? "closer" : "confrontation";
     const lists = segmentLists(context);
     const intimateRoom = run.world.content.heat === "explicit";
-    const shape = { li: opponent, node, cgOpen: !!node.cg, cgExplicit, climax, intimateRoom } as const;
+    const shape = { li: opponent, node, cgOpen, cgExplicit, climax, intimateRoom } as const;
     const { value, connectionId, model } = await generateJson(deps, {
       runId,
       job,

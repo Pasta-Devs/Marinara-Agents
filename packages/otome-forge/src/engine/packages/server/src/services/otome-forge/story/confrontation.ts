@@ -181,7 +181,8 @@ export function normalizeConfrontationReply(
     intimateRoom = false,
   }: {
     li: LiId;
-    node: Pick<ChapterNode, "place">;
+    node: Pick<ChapterNode, "place" | "sex">;
+    /** The node may carry a key image (S/prompts.ts nodeCgOpen). */
     cgOpen: boolean;
     cgExplicit?: boolean;
     climax?: ClimaxKind;
@@ -334,7 +335,8 @@ export function normalizeConfrontationReply(
         .map((name) => str(name, NAME_MAX))
         .filter(Boolean)
         .slice(0, 3),
-      ...(cgExplicit && cg.explicit === true ? { explicit: true as const } : {}),
+      // #2982: a node that reaches sex paints its key image explicit wherever the world allows one.
+      ...(cgExplicit && (cg.explicit === true || node.sex === true) ? { explicit: true as const } : {}),
     };
   }
   return body;
