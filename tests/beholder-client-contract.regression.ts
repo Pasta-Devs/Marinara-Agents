@@ -360,6 +360,7 @@ const freshClient =
   // price of checking staleness independently of the builder. Anything added there has
   // to be added here too, or this fails with a 400 KB diff that says nothing.
   `const BH_PACKAGE_VERSION = ${JSON.stringify(manifest.version)};\n\n` +
+  `// ===== sources/helper-kit/host-controls.js =====\n${readFileSync(join(repoRoot, "sources/helper-kit/host-controls.js"), "utf8")}\n` +
   `${clientModules.map((name) => `// ===== ${name} =====\n${readFileSync(join(srcDir, name), "utf8")}`).join("\n")}\n` +
   `})();\n`;
 assert.equal(client, freshClient, "client.js is stale relative to Beholder source — rebuild the package");
@@ -507,6 +508,7 @@ const INSTALLED = { repo: "GetBeholder/Beholder-GGUF", file: "Beholder-Q8_0.gguf
     );
   }
   assert.match(hw, /CPU only/, "the CPU/GPU choice is the point of this section");
+  assert.match(hw, /<select data-hw="offload" aria-label="Offload">/u, "the offload select names the Engine's picker");
   assert.match(hw, /sidecar is not affected/i, "restarting this slot must be distinguished from the main sidecar");
 
   // The current values must round-trip into the form, or saving silently resets them.
@@ -569,7 +571,7 @@ const beholderChromeSource = ["50-editor.js", "52-sheet.js", "56-banner.js", "70
   }
   // Every mode is one model call per message. The count is stated first, and cancel
   // has to actually stop the walk rather than just hide the bar.
-  assert.match(beholderChromeSource, /window\.confirm\(/u, "a multi-message build must be confirmed before it runs");
+  assert.match(beholderChromeSource, /hostConfirm\(/u, "a multi-message build must be confirmed before it runs");
   assert.match(beholderChromeSource, /this\.cancelled/u, "and must be cancellable mid-walk");
   assert.match(
     beholderChromeSource,

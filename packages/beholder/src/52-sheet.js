@@ -117,7 +117,7 @@ BH.sheet = {
     backdrop.addEventListener("click", () => this.close());
     sheet.querySelector(".bh-sheet-close").addEventListener("click", () => this.close());
     this.onKeydown = (event) => {
-      if (event.key !== "Escape") return;
+      if (event.key !== "Escape" || BH.inHostLayer(event.target)) return;
       event.stopPropagation();
       this.close();
     };
@@ -204,6 +204,7 @@ BH.sheet = {
         <button type="button" class="bh-btn bh-btn-primary bhe-apply"><i class="fa-solid fa-check"></i> Apply</button>
       </div>`;
 
+    BH.hostControls(sheetBody);
     BH.wireEditorForm(sheetBody);
     if (slotState.missing) sheetBody.querySelector(".bh-editor-body")?.classList.add("bhe-missing-mode");
 

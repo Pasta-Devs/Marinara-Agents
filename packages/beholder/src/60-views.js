@@ -62,7 +62,7 @@ BH.views = {
       // the root down to the target — so a field cannot win this by listening harder.
       // It has to be decided here. Without it, pressing Escape to abandon a half-typed
       // name closed the whole view and lost the row being worked on.
-      if (event.target?.closest?.("[data-bh-escape='self']")) return;
+      if (event.target?.closest?.("[data-bh-escape='self']") || BH.inHostLayer(event.target)) return;
       event.stopPropagation();
       this.close();
     };
@@ -225,7 +225,7 @@ BH.views = {
       <p class="bh-view-note">How much of this machine the local model may use. Sampling is fixed to what the
         model was trained with and is not adjustable.</p>
       <label class="bh-hw-row"><span>Offload</span>
-        <select data-hw="offload">
+        <select data-hw="offload" aria-label="Offload">
           <option value="cpu" ${offload === "cpu" ? "selected" : ""}>CPU only</option>
           <option value="gpu" ${offload === "gpu" ? "selected" : ""}>Maximum GPU</option>
           <option value="custom" ${offload === "custom" ? "selected" : ""}>Set GPU layers…</option>
@@ -245,6 +245,7 @@ BH.views = {
   },
 
   wireModelSection(body, { installed }) {
+    BH.hostControls(body);
     const note = body.querySelector(".bh-model-update");
     const say = (text, warn) => {
       if (!note) return;
@@ -716,6 +717,7 @@ BH.views = {
         lines.push(`<p class="bh-view-warn">Could not read the state: ${BH.escapeHtml(error.message)}</p>`);
       }
       body.innerHTML = lines.join("");
+      BH.hostControls(body);
 
       const block = body.querySelector(".bh-report-block");
       if (block) {
