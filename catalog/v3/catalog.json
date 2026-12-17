@@ -3985,7 +3985,7 @@
         },
         "id": "relationship-tracker",
         "name": "Relationship Tracker",
-        "version": "0.8.1",
+        "version": "0.9.0",
         "description": "Tracks how the characters and your persona feel about each other. Add the Agent in Chat Settings → Agents → Tracker Agents for Roleplay mode.",
         "engine": {
           "min": "2.4.4",
@@ -4053,8 +4053,8 @@
           },
           {
             "path": "client.js",
-            "sha256": "acd0f5ba3a6eac79be247dd6104873ced6b88add9c0a711e660105fb36eae09c",
-            "bytes": 94305
+            "sha256": "c2231d1b88e59164f5f650e9e826d3662eb287172868b3abc6d8eeabf034528d",
+            "bytes": 104942
           },
           {
             "path": "contracts/relationship-state-v1.schema.json",
@@ -4085,9 +4085,9 @@
       "category": "tracker",
       "iconUrl": "https://raw.githubusercontent.com/Pasta-Devs/Marinara-Agents/main/artwork/agent-covers/relationship-tracker.png",
       "artifact": {
-        "url": "https://raw.githubusercontent.com/Pasta-Devs/Marinara-Agents/main/artifacts/relationship-tracker-0.8.1.zip",
-        "sha256": "eaa8fb73994bc285360e0d546aca4cfe46838d102bf44a405bb80a9475b5082d",
-        "bytes": 253226
+        "url": "https://raw.githubusercontent.com/Pasta-Devs/Marinara-Agents/main/artifacts/relationship-tracker-0.9.0.zip",
+        "sha256": "a935b2251ccb550a1a2af363bb993f553097cadab686cd89098a45f23dae99ee",
+        "bytes": 263864
       },
       "documentationUrl": "https://github.com/Pasta-Devs/Marinara-Agents/blob/main/packages/relationship-tracker/README.md"
     },
