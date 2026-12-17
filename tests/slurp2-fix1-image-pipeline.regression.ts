@@ -31,7 +31,7 @@ assert.match(routes, /if \(result\.busy > 0\) return reply\.code\(409\)/u);
 // --- R1-049: a successful redraw unlinks the old picture (the unlink also takes teaser and widths) ---
 assert.match(
   routes,
-  /if \(previousMediaPath && previousMediaPath !== readCreatorMediaPath\(updated\)\)\s*unlinkCreatorMedia\(previousMediaPath\);/u,
+  /if \(previousMediaPath && previousMediaPath !== readCreatorMediaPath\(updated\)\)\s*await unlinkCreatorMedia\(previousMediaPath\);/u,
 );
 
 // --- R1-050: every path strips the phone and gets the shared negatives, in the one shared run -------
@@ -178,7 +178,7 @@ assert.deepEqual(
 );
 assert.match(
   read("server/src/slp/data/creators/slp-creators-storage-3.ts"),
-  /for \(const mediaPath of uploadedMessageMedia\) unlinkCreatorMedia\(mediaPath\);/u,
+  /for \(const mediaPath of uploadedMessageMedia\) await unlinkCreatorMedia\(mediaPath\);/u,
 );
 
 // --- R1-062: the default post size is exact 4:5 --------------------------------------------------------

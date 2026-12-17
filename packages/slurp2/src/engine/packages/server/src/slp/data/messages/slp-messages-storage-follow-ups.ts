@@ -432,7 +432,7 @@ export function createMessagesStorageFollowUps(context: SlurpMessagesContext) {
           })
           .where(eq(slurpThreads.id, threadId));
       });
-      for (const path of orphanedMedia) unlinkCreatorMedia(path);
+      for (const path of orphanedMedia) await unlinkCreatorMedia(path);
     },
     /**
      * Replace what the creator remembers about this fan.

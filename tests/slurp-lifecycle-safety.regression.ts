@@ -558,7 +558,11 @@ assert.match(
 // Slice 12 renamed NOODLER_MEDIA_WIDTHS to SLP_CREATOR_MEDIA_WIDTHS and added a 160px tier.
 assert.match(slurpMedia, /SLP_CREATOR_MEDIA_WIDTHS = \[96, 160, 320, 480, 640, 960, 1280, 1600\]/u);
 assert.match(slurpMedia, /\.resize\(\{ width, withoutEnlargement: true \}\)[\s\S]*?\.webp/u);
-assert.match(slurpMedia, /entry\.startsWith\(`\$\{fileName\}\.w`\)/u, "media deletion must remove every derivative");
+assert.match(
+  slurpMedia,
+  /for \(const derived of await listDerivedMedia\(path\)\) await files\.remove\(derived\.path\)/u,
+  "media deletion must remove every derivative",
+);
 assert.doesNotMatch(home, /refreshAllNow/u, "bulk refresh belongs in Creator settings");
 assert.match(
   shell,

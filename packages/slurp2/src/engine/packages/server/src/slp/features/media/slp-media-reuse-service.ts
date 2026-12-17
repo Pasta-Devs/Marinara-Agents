@@ -1,4 +1,3 @@
-import { readFile } from "node:fs/promises";
 import { extname } from "node:path";
 import type { DB } from "../../../db/connection.js";
 import { logger } from "../../../lib/logger.js";
@@ -7,9 +6,10 @@ import { getSharp } from "../../../utils/sharp.js";
 import { createSlurpStorage } from "../../data/slp-storage.js";
 import {
   readCreatorMediaPath,
-  resolveCreatorMediaAbsolutePath,
+  resolveCreatorMediaStorePath,
   type SlpCreatorPostMediaUpload,
 } from "../../base/media/slp-media.js";
+import { slpFiles } from "../../base/host/slp-package-files.js";
 import {
   slurpPickReuse,
   slurpPreviewCrop,
@@ -71,10 +71,12 @@ export async function loadSlurpReuse(
   kind: SlurpReuseKind,
 ): Promise<SlpCreatorPostMediaUpload | null> {
   const relative = readCreatorMediaPath({ metadata: post.metadata ?? {} } as never);
-  const absolute = relative ? resolveCreatorMediaAbsolutePath(relative) : null;
-  if (!relative || !absolute) return null;
+  const path = relative ? resolveCreatorMediaStorePath(relative) : null;
+  if (!relative || !path) return null;
   try {
-    const original = await readFile(absolute);
+    const bytes = await slpFiles().read(path);
+    if (!bytes) return null;
+    const original = Buffer.from(bytes.buffer, bytes.byteOffset, bytes.byteLength);
     if (!isAllowedImageBuffer(original)) return null;
     const extension = extname(relative).replace(/^\./u, "") || "png";
     if (kind !== "preview") return { buffer: original, extension };

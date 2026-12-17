@@ -507,17 +507,18 @@ assert.doesNotMatch(
 assert.match(read("features/feed/slp-shared-preseed-service.ts"), /failedUntil\.set\(key, Date\.now\(\)/u);
 assert.match(read("data/creators/slp-canon-anchor-storage.ts"), /failedUntil\.set\(accountId, Date\.now\(\)/u);
 
-// Sixth round: caches on the real clock, restore errors are not failures, archives are private, retry times convert.
+// Sixth round: caches on the real clock, restore errors are not failures, retry times convert.
 assert.match(read("data/creators/slp-creators-storage-3.ts"), /Date\.now\(\) - cached\.at < 15_000/u);
 assert.match(
   read("data/continuity/slp-continuity-storage.ts"),
   /at = new Date\(Math\.min\(Date\.now\(\), slurpWorldNow\(\)\.getTime\(\)\)\)/u,
   "continuity retention never runs ahead of the world date",
 );
+// Since 0.6.0 archives are written into Slurp's own folder (api.files), which takes no file mode.
 assert.match(
   read("features/maintenance/slp-backup-jobs.ts"),
-  /createWriteStream\(filePath, \{ mode: 0o600 \}\)/u,
-  "archives are written owner-only",
+  /\(chunk\) => files\.append\(filePath, chunk\)/u,
+  "archives are written into Slurp's own folder",
 );
 assert.match(
   read("features/messages/slp-continuity-extraction-service.ts"),

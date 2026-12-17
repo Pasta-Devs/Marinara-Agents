@@ -409,7 +409,7 @@ export async function prepareNextCreatorReservePost(db: DB, at = slurpWorldNow()
           ),
         });
         if (!filled) {
-          stagedMedia?.compensate();
+          await stagedMedia?.compensate();
           return "missed" as const;
         }
         // The plan is executed once the slot holds it. Publishing it later is mechanical.
@@ -423,12 +423,12 @@ export async function prepareNextCreatorReservePost(db: DB, at = slurpWorldNow()
         }
       } catch (persistError) {
         // The row never landed, so the staged image belongs to nothing: drop it before rethrowing.
-        stagedMedia?.compensate();
+        await stagedMedia?.compensate();
         throw persistError;
       }
       // The row is durable now, so the file it references can take its final name. A crash
       // between the two leaves a row whose media is missing, which reconciliation clears.
-      stagedMedia?.promote();
+      await stagedMedia?.promote();
       return "prepared" as const;
     } catch (error) {
       if (slpIsBackgroundBusy(error)) return "busy" as const;

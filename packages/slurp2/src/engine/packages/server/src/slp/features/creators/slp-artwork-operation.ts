@@ -145,20 +145,20 @@ export async function generateCreatorArtwork(
     });
     const mediaPath = image.metadata.noodlerMediaPath;
     if (typeof mediaPath !== "string") {
-      image.stagedMedia?.compensate();
+      await image.stagedMedia?.compensate();
       return "unavailable" as const;
     }
-    image.stagedMedia?.promote();
+    await image.stagedMedia?.promote();
     try {
       if (input.kind === "avatar") {
         await noodle.updateNoodlerAvatar(account.id, slpCreatorAvatarUrl(account.id, mediaPath));
-        unlinkCreatorAvatar(account.id, account.avatarUrl);
+        await unlinkCreatorAvatar(account.id, account.avatarUrl);
       } else {
         await noodle.updateNoodlerBanner(account.id, slpCreatorBannerUrl(account.id, mediaPath));
-        unlinkCreatorBanner(account.id, account.settings.profile.bannerUrl ?? null);
+        await unlinkCreatorBanner(account.id, account.settings.profile.bannerUrl ?? null);
       }
     } catch (error) {
-      image.stagedMedia?.compensate();
+      await image.stagedMedia?.compensate();
       throw error;
     }
     return input.kind;
@@ -260,12 +260,12 @@ async function backfillCreatorArtwork(
     });
     const mediaPath = image.metadata.noodlerMediaPath;
     if (typeof mediaPath !== "string") {
-      image.stagedMedia?.compensate();
+      await image.stagedMedia?.compensate();
       return "unavailable" as const;
     }
     // Promote first, then record: a row pointing at a swept file shows a broken image forever,
     // while a promoted file with no row is reclaimed by the staged-image sweep.
-    image.stagedMedia?.promote();
+    await image.stagedMedia?.promote();
     try {
       if (kind === "avatar") {
         await noodle.updateNoodlerAvatar(target.id, slpCreatorAvatarUrl(target.id, mediaPath));
@@ -273,7 +273,7 @@ async function backfillCreatorArtwork(
         await noodle.updateNoodlerBanner(target.id, slpCreatorBannerUrl(target.id, mediaPath));
       }
     } catch (error) {
-      image.stagedMedia?.compensate();
+      await image.stagedMedia?.compensate();
       throw error;
     }
     return kind;

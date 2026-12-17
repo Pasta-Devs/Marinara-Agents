@@ -361,7 +361,7 @@ export async function updateCreatorPostWithMedia(
     );
     if (!post) return { status: "noodler_post_not_found" } as const;
     const nextPath = position > 0 ? await setFile() : readCreatorMediaPath(post);
-    if (oldPath !== nextPath) unlinkCreatorMedia(oldPath);
+    if (oldPath !== nextPath) await unlinkCreatorMedia(oldPath);
     return { status: "updated", post } as const;
   });
   return locked.acquired ? locked.value : { status: "busy" };

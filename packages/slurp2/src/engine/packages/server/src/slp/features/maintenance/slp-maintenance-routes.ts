@@ -74,7 +74,7 @@ export async function slpMaintenanceRoutes(app: FastifyInstance, deps: SlpRouteD
         interactions: interactions.length,
         messages: messages.length,
       },
-      media: summarizeCreatorMedia(),
+      media: await summarizeCreatorMedia(),
       unused,
     };
   });
@@ -387,7 +387,7 @@ export async function slpMaintenanceRoutes(app: FastifyInstance, deps: SlpRouteD
             ? slurpCharacterIdFromFanEntityId(target.entityId)
             : null;
         if (fanOf) await noodle.setAudienceCharacter(fanOf, false);
-        if (deleted) removeCreatorAccountMedia(id);
+        if (deleted) await removeCreatorAccountMedia(id);
         return deleted;
       } catch (error) {
         if (removedConnectionId) {
@@ -422,7 +422,7 @@ export async function slpMaintenanceRoutes(app: FastifyInstance, deps: SlpRouteD
     const locked = await trySlurpDataDeletion(async () => {
       const result = await noodle.deleteAllSlurpData();
       await clearCreatorImageConnections(app.db);
-      removeAllCreatorMedia();
+      await removeAllCreatorMedia();
       return result;
     });
     if (!locked.acquired) return reply.code(409).send({ error: "Another Slurp operation is already running." });

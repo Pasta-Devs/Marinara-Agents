@@ -549,8 +549,8 @@ const features = [
   },
   {
     id: "slurp2",
-    version: "0.5.0",
-    minEngineVersion: "2.5.3",
+    version: "0.6.0",
+    minEngineVersion: PACKAGE_FILES_BUILT_AGAINST.engineVersion,
     maxEngineExclusive: MAX_ENGINE_EXCLUSIVE,
     name: "Slurp",
     description:
@@ -587,8 +587,10 @@ const features = [
     category: "misc",
     kind: ["agent"],
     modes: ["conversation", "roleplay", "game"],
-    // `character-write`: the creator schedule refresh saves the schedule on the character card.
+    // `character-write`: the creator schedule refresh saves the schedule on the character card. `storage`: api.files.
     permissions: ["character-write", "chat-read", "network", "prompt-context", "routes", "storage", "ui"],
+    // Copied into api.files at activation (slp-package-files.ts); the Engine lets Slurp adopt the second, an Engine folder.
+    legacyDataFolders: ["slurp2-checkpoints", "gallery/slurp2-media"],
     // Professor Mari may list and run Slurp's actions (`mari-actions:slurp2`, Engine PR #6800). The
     // Engine accepts that permission only with capabilityApi 1.50, and an older Engine refuses a
     // manifest that names it, so it is emitted once `capabilityApi` below reaches 1.50. Until then
@@ -604,10 +606,11 @@ const features = [
     clientImport: "packages/client/src/slp/slp-client-entry.tsx",
     packageSourceRoot: slurp2SourceRoot,
     ownedSourcePaths: slurp2OwnedSourcePaths,
-    // 1.865: the Engine's Tabs scrolls only its own row (Pasta-Devs/Marinara-Engine#10997), so the profile's tab bar
-    // below the fold does not pull the page down to it. An older Engine refuses the manifest.
-    capabilityApi: { major: 1, minor: 865 },
-    builtAgainst: { engineVersion: "2.5.3", engineCommit: "0e25eaa23f7cef2aa33ff2cb2f53607701d64a6d" },
+    // 1.866: Slurp keeps its pictures, checkpoints and backups in its own folder through api.files (see
+    // PACKAGE_FILES_CAPABILITY_API). It also needs 1.865, the Engine's Tabs scrolling only its own row
+    // (Pasta-Devs/Marinara-Engine#10997). An older Engine refuses the manifest and keeps Slurp 0.5.0.
+    capabilityApi: PACKAGE_FILES_CAPABILITY_API,
+    builtAgainst: PACKAGE_FILES_BUILT_AGAINST,
     libraryHidden: true,
     // `slurpcoin.svg` is deliberately not shipped: the Engine keeps SVG out of its servable
     // package-asset content types, so the route 404s it whatever the manifest declares. The coin

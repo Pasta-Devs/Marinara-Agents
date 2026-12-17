@@ -1292,6 +1292,12 @@
     "slurp2": {
       "versions": [
         {
+          "version": "0.6.0",
+          "date": "2026-12-17",
+          "notes": "- Changed: Slurp keeps its pictures, timeline checkpoints and backup archives in its own folder, `package-data/slurp2` in the data folder. On its first start it copies `gallery/slurp2-media` and `slurp2-checkpoints` there, checks every copy and leaves both old folders as they were, so everything saved before the update keeps working. If a copy fails its check, Slurp does not start and names the folder; nothing is removed, and the next start tries again. Links in the old folders are not copied; Slurp's log names each one. Once 0.6.0 works for you, copy the files those links point to into the same place under `package-data/slurp2`, then delete the two old folders to free the space.\n- Changed: the Engine's file store sends the pictures, so a request for part of one gets only those bytes. An Engine avatar at a width Slurp does not keep now opens from the Engine's own avatar address.\n- Needs a Marinara Engine with capability API 1.866 or newer; an older Engine keeps 0.5.0.",
+          "highlight": true
+        },
+        {
           "version": "0.5.0",
           "date": "2026-12-17",
           "notes": "- Changed: the Posts, Media, Stories, Subscribers and Followers tabs on a Creator's profile are now the ones Marinara Engine hands to packages, like Stir's tabs since 0.4.45. They keep their counts, the line before Subscribers and the Creator's colour under the selected tab, and they still stick under the top as you scroll. Opening a profile or moving between its tabs with the arrow keys, Home and End no longer scrolls the page; only the tab row scrolls sideways when it is wider than the screen.\n- Needs a Marinara Engine with capability API 1.865 or newer; an older Engine does not load this version.",
@@ -1403,12 +1409,6 @@
           "version": "0.4.30",
           "date": "2026-11-28",
           "notes": "- With **Lorebook context** on, Slurp sends images from matching lorebook entries to compatible image connections.",
-          "highlight": false
-        },
-        {
-          "version": "0.4.29",
-          "date": "2026-11-23",
-          "notes": "- Changed: when a Marinara chat with a Creator carries Slurp activity, that Creator stops writing to you first on Slurp while you roleplay. The quiet ends 20 minutes after the last reply in that chat.\n- Fixed: the Slurp activity carried into a Marinara chat no longer lists texts a Creator sent first that you have not answered yet, so the Creator no longer remarks that you ignore their DMs.\n- Added: Backstage > Messaging > \"Pause Creator DMs\". While it is on, no Creator writes to you first.\n- During both pauses, openers, check-ins, recurring updates, partner texts and drama questions are dropped, not saved for later, so nothing arrives in a burst afterwards. Promises, reminders and task updates a Creator owes you wait and arrive after the pause. Replies to your own messages and finished commissions still arrive.",
           "highlight": false
         }
       ]

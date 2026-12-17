@@ -71,7 +71,7 @@ export async function rewriteSlurpPreparedPosts(
     });
     if (!reset) continue;
     rewritten += 1;
-    unlinkCreatorMedia(String(parseRecord(row.payload.metadata).noodlerMediaPath ?? "") || null);
+    await unlinkCreatorMedia(String(parseRecord(row.payload.metadata).noodlerMediaPath ?? "") || null);
     // The slot is planned again under the new steering, unless its plan carries a reason of its own.
     const plan = await findSlurpOpportunityBySlot(db, row.id);
     if (plan && slurpPlanRewritable(plan, claimed.has(plan.id)))

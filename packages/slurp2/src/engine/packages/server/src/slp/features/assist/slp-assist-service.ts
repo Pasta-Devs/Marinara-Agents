@@ -9,7 +9,6 @@ import { createLLMProvider } from "../../../services/llm/provider-registry.js";
 import { createCharactersStorage } from "../../../lib/host-characters-storage.js";
 import { createConnectionsStorage } from "../../../services/storage/connections.storage.js";
 import { createPromptOverridesStorage } from "../../../services/storage/prompt-overrides.storage.js";
-import { readFileSync } from "node:fs";
 import { resolveSlurpTextConnection } from "../../base/identity/slp-connection.js";
 import {
   stageCreatorAvatar,
@@ -18,7 +17,8 @@ import {
   unlinkCreatorBanner,
 } from "../../base/identity/slp-avatar.js";
 import { resolveCreatorImageConnectionId } from "../../base/media/slp-image-connections.js";
-import { resolveCreatorMediaAbsolutePath, unlinkCreatorMedia } from "../../base/media/slp-media.js";
+import { resolveCreatorMediaStorePath, unlinkCreatorMedia } from "../../base/media/slp-media.js";
+import { slpFiles } from "../../base/host/slp-package-files.js";
 import { tryCreatorAccountOperation } from "../../base/locking/slp-account-operation-lock.js";
 import { resolveSlurpCreatorFlavour } from "../../data/creators/slp-flavour-source.js";
 import { resolveSlurpCreatorSpice, type SlurpCreatorSpice } from "../../data/creators/slp-spice-storage.js";
@@ -262,16 +262,17 @@ export async function drawSlpAssistPicture(
   const image = locked.value;
   const mediaPath = image.metadata.noodlerMediaPath;
   if (typeof mediaPath !== "string") {
-    image.stagedMedia?.compensate();
+    await image.stagedMedia?.compensate();
     return fail(502, "The picture could not be drawn. Try again.");
   }
   // Promote only to read it back once; the file is removed right after.
-  image.stagedMedia?.promote();
-  const absolute = resolveCreatorMediaAbsolutePath(mediaPath);
+  await image.stagedMedia?.promote();
+  const path = resolveCreatorMediaStorePath(mediaPath);
   try {
-    if (!absolute) return fail(502, "The picture could not be drawn. Try again.");
+    const bytes = path ? await slpFiles().read(path) : null;
+    if (!bytes) return fail(502, "The picture could not be drawn. Try again.");
     const extension = mediaPath.split(".").pop()?.toLowerCase() ?? "png";
-    const base64 = readFileSync(absolute).toString("base64");
+    const base64 = Buffer.from(bytes.buffer, bytes.byteOffset, bytes.byteLength).toString("base64");
     return {
       ok: true,
       value: {
@@ -280,7 +281,7 @@ export async function drawSlpAssistPicture(
       },
     };
   } finally {
-    unlinkCreatorMedia(mediaPath);
+    await unlinkCreatorMedia(mediaPath);
   }
 }
 
@@ -288,9 +289,9 @@ export async function drawSlpAssistPicture(
 const pictureUndo = createSlpPictureUndo();
 const undoKey = (accountId: string, target: "avatar" | "cover") => `${accountId}:${target}`;
 
-function unlinkPicture(accountId: string, target: "avatar" | "cover", url: string | null) {
-  if (target === "avatar") unlinkCreatorAvatar(accountId, url);
-  else unlinkCreatorBanner(accountId, url);
+async function unlinkPicture(accountId: string, target: "avatar" | "cover", url: string | null): Promise<void> {
+  if (target === "avatar") await unlinkCreatorAvatar(accountId, url);
+  else await unlinkCreatorBanner(accountId, url);
 }
 
 /** "Use" on a drawn profile picture or cover: it replaces the current one, which is kept for Undo. */
@@ -312,21 +313,21 @@ export async function useSlpAssistPicture(
         : (({ bannerUrl, ...rest }) => ({ ...rest, url: bannerUrl }))(stageCreatorBanner(account.id, upload));
     const url = staged.url;
     try {
-      staged.promote();
+      await staged.promote();
       const updated =
         input.target === "avatar"
           ? await storage.updateNoodlerAvatar(account.id, url)
           : await storage.updateNoodlerBanner(account.id, url);
       if (!updated) {
-        staged.compensate();
+        await staged.compensate();
         return null;
       }
     } catch (error) {
-      staged.compensate();
+      await staged.compensate();
       throw error;
     }
     const dropped = pictureUndo.used(undoKey(account.id, input.target), before);
-    if (dropped) unlinkPicture(account.id, input.target, dropped.drop);
+    if (dropped) await unlinkPicture(account.id, input.target, dropped.drop);
     return { url };
   });
   if (!locked.acquired) return fail(409, "Another operation for this Creator is already running.");
@@ -353,7 +354,7 @@ export async function undoSlpAssistPicture(
         : await storage.updateNoodlerBanner(account.id, previous);
     if (!updated) return null;
     pictureUndo.forget(key);
-    if (current !== previous) unlinkPicture(account.id, input.target, current);
+    if (current !== previous) await unlinkPicture(account.id, input.target, current);
     return { url: previous };
   });
   if (!locked.acquired) return fail(409, "Another operation for this Creator is already running.");
@@ -376,7 +377,7 @@ export async function keepSlpAssistPicture(
       : null;
     const previous = pictureUndo.previous(key)?.url ?? null;
     pictureUndo.forget(key);
-    if (account && previous !== current) unlinkPicture(input.accountId, input.target, previous);
+    if (account && previous !== current) await unlinkPicture(input.accountId, input.target, previous);
     return { kept: true };
   });
   if (!locked.acquired) return fail(409, "Another operation for this Creator is already running.");
@@ -468,7 +469,7 @@ export async function draftSlpPost(
     return fail(502, "The post could not be drafted. Try again.");
   }
   // A draft that would repost an old picture staged a copy of it; the draft only takes the words.
-  post.stagedMedia?.compensate();
+  await post.stagedMedia?.compensate();
   const drafted = { title: input.story ? "" : (post.title ?? ""), text: post.content };
   if (!input.picture || delivery === "text_only") {
     return { ok: true, value: { ...drafted, image: null, imageError: null } };

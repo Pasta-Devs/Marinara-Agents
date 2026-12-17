@@ -1,7 +1,11 @@
 import { basename } from "node:path";
 import type { SlpCreatorPostMediaUpload } from "../media/slp-media.js";
-import { NOODLER_MEDIA_PREFIX, resolveCreatorMediaAbsolutePath, unlinkCreatorMedia } from "../media/slp-media.js";
-import { stageImageToDisk } from "../../../services/image/image-generation.js";
+import {
+  NOODLER_MEDIA_PREFIX,
+  resolveCreatorMediaStorePath,
+  stageSlurpMedia,
+  unlinkCreatorMedia,
+} from "../media/slp-media.js";
 
 const NOODLER_AVATAR_URL_PREFIX = "/api/slurp2/noodler/accounts/";
 
@@ -41,18 +45,18 @@ export function readCreatorAvatarMediaPath(accountId: string, avatarUrl: string 
   return readCreatorAccountMediaPath(accountId, avatarUrl);
 }
 
-export function resolveCreatorBannerAbsolutePath(accountId: string, bannerUrl: string | null): string | null {
+export function resolveCreatorBannerStorePath(accountId: string, bannerUrl: string | null): string | null {
   const mediaPath = readCreatorAccountMediaPath(accountId, bannerUrl);
-  return mediaPath ? resolveCreatorMediaAbsolutePath(mediaPath) : null;
+  return mediaPath ? resolveCreatorMediaStorePath(mediaPath) : null;
 }
 
-export function resolveCreatorAvatarAbsolutePath(accountId: string, avatarUrl: string | null): string | null {
+export function resolveCreatorAvatarStorePath(accountId: string, avatarUrl: string | null): string | null {
   const mediaPath = readCreatorAvatarMediaPath(accountId, avatarUrl);
-  return mediaPath ? resolveCreatorMediaAbsolutePath(mediaPath) : null;
+  return mediaPath ? resolveCreatorMediaStorePath(mediaPath) : null;
 }
 
 export function stageCreatorAvatar(accountId: string, upload: SlpCreatorPostMediaUpload) {
-  const staged = stageImageToDisk(
+  const staged = stageSlurpMedia(
     `${NOODLER_MEDIA_PREFIX}${accountId}`,
     upload.buffer.toString("base64"),
     upload.extension,
@@ -65,7 +69,7 @@ export function stageCreatorAvatar(accountId: string, upload: SlpCreatorPostMedi
 }
 
 export function stageCreatorBanner(accountId: string, upload: SlpCreatorPostMediaUpload) {
-  const staged = stageImageToDisk(
+  const staged = stageSlurpMedia(
     `${NOODLER_MEDIA_PREFIX}${accountId}`,
     upload.buffer.toString("base64"),
     upload.extension,
@@ -77,10 +81,10 @@ export function stageCreatorBanner(accountId: string, upload: SlpCreatorPostMedi
   };
 }
 
-export function unlinkCreatorAvatar(accountId: string, avatarUrl: string | null): void {
-  unlinkCreatorMedia(readCreatorAvatarMediaPath(accountId, avatarUrl));
+export async function unlinkCreatorAvatar(accountId: string, avatarUrl: string | null): Promise<void> {
+  await unlinkCreatorMedia(readCreatorAvatarMediaPath(accountId, avatarUrl));
 }
 
-export function unlinkCreatorBanner(accountId: string, bannerUrl: string | null): void {
-  unlinkCreatorMedia(readCreatorAccountMediaPath(accountId, bannerUrl));
+export async function unlinkCreatorBanner(accountId: string, bannerUrl: string | null): Promise<void> {
+  await unlinkCreatorMedia(readCreatorAccountMediaPath(accountId, bannerUrl));
 }

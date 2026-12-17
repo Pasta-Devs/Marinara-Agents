@@ -149,7 +149,7 @@ export function createCreatorsStorage2(context: SlurpStorageContext) {
         }
         await tx._fileStore.flush();
       });
-      for (const path of new Set(mediaPaths)) if (typeof path === "string" && path) unlinkCreatorMedia(path);
+      for (const path of new Set(mediaPaths)) if (typeof path === "string" && path) await unlinkCreatorMedia(path);
       return { deletedCreators: keepCreators ? 0 : accounts.length, deletedPosts };
     },
     async previewUnusedSlurpData(): Promise<{
@@ -243,7 +243,9 @@ export function createCreatorsStorage2(context: SlurpStorageContext) {
                 ),
             );
             for (const row of expired) {
-              unlinkCreatorMedia(String(parseRecord(parseRecord(row.payload).metadata).noodlerMediaPath ?? "") || null);
+              await unlinkCreatorMedia(
+                String(parseRecord(parseRecord(row.payload).metadata).noodlerMediaPath ?? "") || null,
+              );
             }
           }
         }

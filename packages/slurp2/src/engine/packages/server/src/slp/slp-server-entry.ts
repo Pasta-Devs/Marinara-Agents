@@ -58,6 +58,8 @@ import { startSlurpAutopurgeScheduler } from "./features/maintenance/slp-autopur
 import { buildSlurpChatContext, type SlurpChatContextRequest } from "./features/creators/slp-chat-context.js";
 import type { CapabilityIntegrationHost } from "@marinara-engine/shared";
 import { setSlurpGenerationIntegrations } from "./base/host/slp-generation-integrations.js";
+import { adoptSlurpLegacyFolders, setSlpPackageFiles } from "./base/host/slp-package-files.js";
+import type { HostPackageFiles } from "../lib/host-runtime.js";
 
 const lifecycle = createSlurpActivationLifecycle();
 
@@ -128,6 +130,8 @@ export async function activate({
     /** Capability API 1.66 with the `scenes` permission: DM threads become scene origins. */
     registerSceneOrigin?(provider: SceneOriginProvider): () => void | Promise<void>;
     runtime?: SlpWardrobeRuntime & { integrations?: CapabilityIntegrationHost };
+    /** Capability API 1.866: Slurp's own folder, where its pictures and checkpoints live. */
+    files?: HostPackageFiles;
   };
 }) {
   return lifecycle.activate(async (addTeardown) => {
@@ -135,6 +139,12 @@ export async function activate({
     if (!integrations) {
       throw new Error(
         "[slurp2] This Marinara Engine does not provide Capability API 1.31 generation integrations. Update the Engine to 2.4.6 or newer.",
+      );
+    }
+    const files = api.files;
+    if (!files) {
+      throw new Error(
+        "[slurp2] This Marinara Engine does not give packages their own folder (Capability API 1.866). Update the Engine.",
       );
     }
     setSlpWardrobeRuntime(api.runtime);
@@ -156,6 +166,11 @@ export async function activate({
       );
     }
     await registerTables(Object.values(slurpSchema));
+    // Before anything reads a picture or a checkpoint: copy the old folders into Slurp's own folder. A copy that
+    // fails its check throws here, so Slurp does not start without its files, and the old folders stay as they were.
+    await adoptSlurpLegacyFolders(files);
+    setSlpPackageFiles(files);
+    addTeardown(() => setSlpPackageFiles(undefined));
 
     // No legacy migration runs here. Every slurp2 install starts empty, and a legacy Slurp may
     // be installed alongside this one — its rows are not ours to read, move, or rewrite.
@@ -168,6 +183,10 @@ export async function activate({
     // Capability routes are registered through the host's revocable privileged route slots.
     // Noodle's existing plugin creates storage adapters while it registers, so expose only the
     // host database on the otherwise constrained collector.
+    // ponytail: the routes stay on registerPrivilegedRoutes, not api.registerRoutes: about 320 handlers in 45 files read
+    // Fastify's parsed body, query and params and answer through its reply, and the backup upload adds its own zip
+    // body parser, which registerRoutes does not take. Moving them is a rewrite of the route layer; their file reads
+    // already go through api.files.
     const routes: FastifyPluginAsync = async (router) => {
       await mountSlpRoutes(Object.assign(router, { db: app.db, noodle }) as FastifyInstance);
     };

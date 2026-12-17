@@ -74,7 +74,7 @@ export async function generateSlurpCommissionImage(
   });
   const mediaPath = image.metadata.noodlerMediaPath;
   if (typeof mediaPath !== "string" || !image.stagedMedia) {
-    image.stagedMedia?.compensate();
+    await image.stagedMedia?.compensate();
     return "unavailable";
   }
   return {
@@ -128,7 +128,7 @@ export async function generateSlurpViewerPhoto(
   });
   const mediaPath = image.metadata.noodlerMediaPath;
   if (typeof mediaPath !== "string" || !image.stagedMedia) {
-    image.stagedMedia?.compensate();
+    await image.stagedMedia?.compensate();
     return "unavailable";
   }
   return {

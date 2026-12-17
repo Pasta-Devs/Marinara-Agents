@@ -253,7 +253,7 @@ assert.match(
 );
 assert.match(service, /generateCreatorPostImage\(\{/u, "the Creator's own image pipeline");
 assert.match(service, /from "\.\.\/media\/slp-media-contract\.js"/u);
-assert.match(service, /finally \{\s*unlinkCreatorMedia\(mediaPath\);/u, "a drawn picture is never kept on disk");
+assert.match(service, /finally \{\s*await unlinkCreatorMedia\(mediaPath\);/u, "a drawn picture is never kept on disk");
 // Write and Improve are the player's tap: never on the AI budget, never blocked by its mode.
 assert.doesNotMatch(service, /claimSlurpModelBudget|slurpModelWorkerAllows/u, "the player's own tap is off the budget");
 assert.match(service, /playerAsked: true/u, "a drawn picture's prompt rewrite is off the budget too");
@@ -287,7 +287,7 @@ assert.equal(undo.used("b:avatar", null), null);
 assert.deepEqual(undo.previous("b:avatar"), { url: null }, "no picture before: Undo clears it again");
 assert.match(
   service,
-  /pictureUndo\.forget\(key\);\s*if \(current !== previous\) unlinkPicture/u,
+  /pictureUndo\.forget\(key\);\s*if \(current !== previous\) await unlinkPicture/u,
   "Undo drops the drawn one",
 );
 

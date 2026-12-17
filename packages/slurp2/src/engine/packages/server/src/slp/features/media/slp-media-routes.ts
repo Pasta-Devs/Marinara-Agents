@@ -1,19 +1,15 @@
 import {
-  resolveCreatorAvatarAbsolutePath,
-  resolveCreatorBannerAbsolutePath,
+  resolveCreatorAvatarStorePath,
+  resolveCreatorBannerStorePath,
   stageCreatorAvatar,
   unlinkCreatorAvatar,
   stageCreatorBanner,
   unlinkCreatorBanner,
 } from "../../base/identity/slp-avatar.js";
 import { basename } from "path";
-import { existsSync } from "fs";
 import { z } from "zod";
-import {
-  resolveCreatorMediaVariant,
-  resolveEngineAvatarVariant,
-  sendSlurpImageFile,
-} from "../../base/media/slp-media.js";
+import { creatorMediaExists, resolveCreatorMediaVariant, sendSlurpImageFile } from "../../base/media/slp-media.js";
+import { resolveEngineAvatarVariant } from "../../base/media/slp-engine-avatar.js";
 import { tryCreatorAccountOperation } from "../../base/locking/slp-account-operation-lock.js";
 import { generateCreatorArtwork } from "../creators/slp-creators-contract.js";
 import type { FastifyInstance } from "fastify";
@@ -27,15 +23,19 @@ export async function slpMediaRoutes(app: FastifyInstance, deps: SlpRouteDeps) {
     const account = await noodle.getNoodlerAccountById(id);
     const candidates = account
       ? [
-          resolveCreatorAvatarAbsolutePath(id, account.avatarUrl),
+          resolveCreatorAvatarStorePath(id, account.avatarUrl),
           // Banners generated before the banner route existed were stored under this prefix.
-          resolveCreatorBannerAbsolutePath(id, account.settings.profile.bannerUrl ?? null),
+          resolveCreatorBannerStorePath(id, account.settings.profile.bannerUrl ?? null),
         ]
       : [];
-    const absolute = candidates.find(
-      (candidate) => candidate && basename(candidate) === fileName && existsSync(candidate),
-    );
-    if (!absolute) {
+    let path: string | null = null;
+    for (const candidate of candidates) {
+      if (candidate && basename(candidate) === fileName && (await creatorMediaExists(candidate))) {
+        path = candidate;
+        break;
+      }
+    }
+    if (!path) {
       return reply.code(404).send({ error: "Not Found" });
     }
     const width = z.coerce
@@ -43,7 +43,7 @@ export async function slpMediaRoutes(app: FastifyInstance, deps: SlpRouteDeps) {
       .int()
       .optional()
       .safeParse((req.query as { width?: string }).width);
-    const served = await resolveCreatorMediaVariant(absolute, width.success ? width.data : undefined);
+    const served = await resolveCreatorMediaVariant(path, width.success ? width.data : undefined);
     return sendSlurpImageFile(reply.header("Cache-Control", "private, max-age=31536000, immutable"), served);
   });
 
@@ -57,14 +57,16 @@ export async function slpMediaRoutes(app: FastifyInstance, deps: SlpRouteDeps) {
       .safeParse((req.query as { width?: string }).width);
     const served = await resolveEngineAvatarVariant(fileName, width.success ? width.data : undefined);
     if (!served) return reply.code(404).send({ error: "Not Found" });
+    // No small copy: the Engine's own route sends its file, as it would without Slurp.
+    if (served === "original") return reply.redirect(`/api/avatars/file/${encodeURIComponent(fileName)}`);
     return sendSlurpImageFile(reply.header("Cache-Control", "private, max-age=31536000, immutable"), served);
   });
 
   app.get("/noodler/accounts/:id/banner/:fileName", async (req, reply) => {
     const { id, fileName } = req.params as { id: string; fileName: string };
     const account = await noodle.getNoodlerAccountById(id);
-    const absolute = account ? resolveCreatorBannerAbsolutePath(id, account.settings.profile.bannerUrl ?? null) : null;
-    if (!absolute || basename(absolute) !== fileName || !existsSync(absolute)) {
+    const path = account ? resolveCreatorBannerStorePath(id, account.settings.profile.bannerUrl ?? null) : null;
+    if (!path || basename(path) !== fileName || !(await creatorMediaExists(path))) {
       return reply.code(404).send({ error: "Not Found" });
     }
     const width = z.coerce
@@ -72,7 +74,7 @@ export async function slpMediaRoutes(app: FastifyInstance, deps: SlpRouteDeps) {
       .int()
       .optional()
       .safeParse((req.query as { width?: string }).width);
-    const served = await resolveCreatorMediaVariant(absolute, width.success ? width.data : undefined);
+    const served = await resolveCreatorMediaVariant(path, width.success ? width.data : undefined);
     return sendSlurpImageFile(reply.header("Cache-Control", "private, max-age=31536000, immutable"), served);
   });
 
@@ -85,16 +87,16 @@ export async function slpMediaRoutes(app: FastifyInstance, deps: SlpRouteDeps) {
         if (!account) return null;
         const staged = stageCreatorAvatar(id, media);
         try {
-          staged.promote();
+          await staged.promote();
           const updated = await noodle.updateNoodlerAvatar(id, staged.avatarUrl);
           if (!updated) {
-            staged.compensate();
+            await staged.compensate();
             return null;
           }
-          unlinkCreatorAvatar(id, account.avatarUrl);
+          await unlinkCreatorAvatar(id, account.avatarUrl);
           return (await noodle.listNoodlerStageProfiles()).find((profile) => profile.id === id) ?? null;
         } catch (error) {
-          staged.compensate();
+          await staged.compensate();
           throw error;
         }
       });
@@ -116,7 +118,7 @@ export async function slpMediaRoutes(app: FastifyInstance, deps: SlpRouteDeps) {
       if (!source?.avatarUrl) return false;
       const oldAvatarUrl = account.avatarUrl;
       const updated = await noodle.updateNoodlerAvatar(id, source.avatarUrl);
-      if (updated) unlinkCreatorAvatar(id, oldAvatarUrl);
+      if (updated) await unlinkCreatorAvatar(id, oldAvatarUrl);
       return (await noodle.listNoodlerStageProfiles()).find((profile) => profile.id === id) ?? null;
     });
     if (!locked.acquired)
@@ -132,7 +134,7 @@ export async function slpMediaRoutes(app: FastifyInstance, deps: SlpRouteDeps) {
       const account = await noodle.getNoodlerAccountById(id);
       if (!account) return null;
       const updated = await noodle.updateNoodlerAvatar(id, null);
-      if (updated) unlinkCreatorAvatar(id, account.avatarUrl);
+      if (updated) await unlinkCreatorAvatar(id, account.avatarUrl);
       return (await noodle.listNoodlerStageProfiles()).find((profile) => profile.id === id) ?? null;
     });
     if (!locked.acquired)
@@ -150,16 +152,16 @@ export async function slpMediaRoutes(app: FastifyInstance, deps: SlpRouteDeps) {
         if (!account) return null;
         const staged = stageCreatorBanner(id, media);
         try {
-          staged.promote();
+          await staged.promote();
           const updated = await noodle.updateNoodlerBanner(id, staged.bannerUrl);
           if (!updated) {
-            staged.compensate();
+            await staged.compensate();
             return null;
           }
-          unlinkCreatorBanner(id, account.settings.profile.bannerUrl ?? null);
+          await unlinkCreatorBanner(id, account.settings.profile.bannerUrl ?? null);
           return (await noodle.listNoodlerStageProfiles()).find((profile) => profile.id === id) ?? null;
         } catch (error) {
-          staged.compensate();
+          await staged.compensate();
           throw error;
         }
       });

@@ -6,7 +6,8 @@ import { getSharp } from "../../../utils/sharp.js";
 import { logger } from "../../../lib/logger.js";
 import { llmFetch } from "../../../services/llm/base-provider.js";
 import { decodeSafePathSegment, resolveOwnedGalleryPath } from "../../../services/image/gallery-file-lifecycle.js";
-import { resolveCreatorMediaAbsolutePath } from "./slp-media.js";
+import { resolveCreatorMediaStorePath } from "./slp-media.js";
+import { slpFiles } from "../host/slp-package-files.js";
 import {
   VISION_MAX_DIMENSION as SLP_VISION_MAX_DIMENSION,
   VISION_MAX_IMAGES as SLP_VISION_MAX_IMAGES,
@@ -28,6 +29,10 @@ export interface SlpVisionAttachment extends SlpPromptImageCandidate {
   dataUrl: string;
 }
 
+/**
+ * An Engine gallery picture a post links to, in the Engine's own gallery folder. That folder is the Engine's, not
+ * Slurp's, so it is read with node:fs; Slurp's own pictures come from its folder (`readSlpVisionImage`).
+ */
 export function resolveSlpImagePath(imageUrl: string): string | null {
   if (!imageUrl.startsWith("/")) return null;
   let pathname: string;
@@ -108,7 +113,18 @@ async function readSlpVisionImage(imageUrl: string, mediaPath?: string): Promise
   const dataUrlImage = decodeImageDataUrl(imageUrl);
   if (dataUrlImage) return optimizeSlpVisionImage(dataUrlImage.buffer, dataUrlImage.expectedExt);
 
-  const filePath = mediaPath ? resolveCreatorMediaAbsolutePath(mediaPath) : resolveSlpImagePath(imageUrl);
+  if (mediaPath) {
+    const path = resolveCreatorMediaStorePath(mediaPath);
+    if (!path) return null;
+    const files = slpFiles();
+    const info = await files.stat(path);
+    if (info?.kind !== "file" || info.size > SLP_VISION_MAX_SOURCE_BYTES) return null;
+    const bytes = await files.read(path);
+    return bytes
+      ? optimizeSlpVisionImage(Buffer.from(bytes.buffer, bytes.byteOffset, bytes.byteLength), extname(path))
+      : null;
+  }
+  const filePath = resolveSlpImagePath(imageUrl);
   if (!filePath) return null;
   const fileStat = await stat(filePath);
   if (!fileStat.isFile() || fileStat.size > SLP_VISION_MAX_SOURCE_BYTES) return null;

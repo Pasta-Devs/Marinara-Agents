@@ -409,7 +409,7 @@ export async function replyToSlurpMessage(
           (reply.sharedPost.access !== "public" && slurpRapportDoorTier(thread.rapport) !== "whale" && !subscribed);
         const sharedMetadata = (await slurp.getNoodlerPostById(reply.sharedPost.id))?.metadata as
           Record<string, unknown> | undefined;
-        const sharedSize = slpStoredMediaSize(sharedMetadata?.noodlerMediaPath);
+        const sharedSize = await slpStoredMediaSize(sharedMetadata?.noodlerMediaPath);
         stored =
           (await messagesStore.appendMessage(thread.id, {
             senderAccountId: thread.creatorAccountId,
@@ -508,6 +508,12 @@ export async function replyToSlurpMessage(
           : "unavailable";
         if (drawn === "unavailable") await releaseSextingPicture();
         if (drawn !== "unavailable") {
+          // Written before the row that names it, so a stored picture message always has its file. A failed write
+          // counts as a failed drawing.
+          await drawn.promote().catch(async (error: unknown) => {
+            await releaseSextingPicture();
+            throw error;
+          });
           const price = demanded ? 0 : offer.price;
           const imageMessage = await messagesStore.appendMessage(thread.id, {
             senderAccountId: thread.creatorAccountId,
@@ -524,9 +530,8 @@ export async function replyToSlurpMessage(
           });
           if (!imageMessage) {
             await releaseSextingPicture();
-            drawn.compensate();
+            await drawn.compensate();
           } else {
-            drawn.promote();
             await messagesStore.setMessageMedia(
               imageMessage.id,
               slurpMessageMediaUrl(imageMessage.id),

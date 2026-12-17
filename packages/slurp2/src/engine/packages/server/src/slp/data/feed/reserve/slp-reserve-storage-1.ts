@@ -320,7 +320,7 @@ export function createReserveStorage1(context: SlurpStorageContext) {
           .where(eq(slpCreatorPreparedPosts.id, id));
         return "updated" as const;
       });
-      if (result === "updated") unlinkCreatorMedia(mediaPath);
+      if (result === "updated") await unlinkCreatorMedia(mediaPath);
       return result;
     },
     async listNoodlerPreparedPosts(): Promise<
@@ -374,7 +374,9 @@ export function createReserveStorage1(context: SlurpStorageContext) {
           .where(eq(slpCreatorPreparedPosts.id, id)),
       );
       if (current)
-        unlinkCreatorMedia(String(parseRecord(parseRecord(current.payload).metadata).noodlerMediaPath ?? "") || null);
+        await unlinkCreatorMedia(
+          String(parseRecord(parseRecord(current.payload).metadata).noodlerMediaPath ?? "") || null,
+        );
     },
     async discardPreparedPostsAfterManualPost(creatorAccountId: string, manualCreatedAt: string): Promise<number> {
       const start = Date.parse(manualCreatedAt);
@@ -398,7 +400,9 @@ export function createReserveStorage1(context: SlurpStorageContext) {
             .where(inArray(slpCreatorPreparedPosts.id, ids)),
         );
         for (const row of rows.filter((candidate) => ids.includes(candidate.id))) {
-          unlinkCreatorMedia(String(parseRecord(parseRecord(row.payload).metadata).noodlerMediaPath ?? "") || null);
+          await unlinkCreatorMedia(
+            String(parseRecord(parseRecord(row.payload).metadata).noodlerMediaPath ?? "") || null,
+          );
         }
       }
       return ids.length;

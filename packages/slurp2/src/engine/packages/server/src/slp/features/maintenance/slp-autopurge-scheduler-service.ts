@@ -30,8 +30,8 @@ export function startSlurpAutopurgeScheduler(app: FastifyInstance, registerStop?
         const post = await storage.getNoodlerPostById(postId, true);
         const attachments = await listSlurpPostMedia(app.db, postId);
         await storage.deleteNoodlerPost(postId);
-        unlinkCreatorMedia(post ? readCreatorMediaPath(post) : null);
-        for (const attachment of attachments) unlinkCreatorMedia(attachment.mediaPath);
+        await unlinkCreatorMedia(post ? readCreatorMediaPath(post) : null);
+        for (const attachment of attachments) await unlinkCreatorMedia(attachment.mediaPath);
       }
       const settings = await storage.getSettings();
       if (!settings.autopurgeEnabled) return;
