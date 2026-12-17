@@ -4566,15 +4566,15 @@
         "schemaVersion": 2,
         "capabilityApi": {
           "major": 1,
-          "minor": 842
+          "minor": 865
         },
         "builtAgainst": {
           "engineVersion": "2.5.3",
-          "engineCommit": "df849ad2cfce0a9651b54613af57d9043edf767b"
+          "engineCommit": "0e25eaa23f7cef2aa33ff2cb2f53607701d64a6d"
         },
         "id": "slurp2",
         "name": "Slurp",
-        "version": "0.4.47",
+        "version": "0.5.0",
         "description": "A private social app for your characters. Turn characters and personas into Creators, post public or locked photos, and watch a simulated audience follow, subscribe, unlock, comment, and message them. By default, it is tuned for an adult experience. Install it, restart Marinara Engine when prompted, then open Home → Slurp.",
         "localizations": {
           "de": {
@@ -4648,8 +4648,8 @@
           },
           {
             "path": "client.js",
-            "sha256": "e2f7037614cede5f87d70a8b269e62aff4b66d3c15b10513986f392472591231",
-            "bytes": 3068951
+            "sha256": "1241c4e0708fb131eb768dcc021d757c618251a644f0da8fb569f43cb8b1ff77",
+            "bytes": 3066442
           },
           {
             "path": "slurp2-logo.png",
@@ -4703,9 +4703,9 @@
       "category": "misc",
       "iconUrl": "https://raw.githubusercontent.com/Pasta-Devs/Marinara-Agents/main/artwork/agent-covers/slurp2.png",
       "artifact": {
-        "url": "https://raw.githubusercontent.com/Pasta-Devs/Marinara-Agents/main/artifacts/slurp2-0.4.47.zip",
-        "sha256": "d939bd4b6a3804b6f2e773357f736f6c2960774a1660bf74ec0735f4183b8d82",
-        "bytes": 6319376
+        "url": "https://raw.githubusercontent.com/Pasta-Devs/Marinara-Agents/main/artifacts/slurp2-0.5.0.zip",
+        "sha256": "9516f8d67b470817352fb0a5d5bbbca84a92f949094b82e7939679464f043674",
+        "bytes": 6316866
       },
       "documentationUrl": "https://github.com/Pasta-Devs/Marinara-Agents/blob/main/packages/slurp2/README.md"
     },

@@ -1,5 +1,10 @@
 # Slurp release notes
 
+## 0.5.0 — 2026-12-17
+
+- Changed: the Posts, Media, Stories, Subscribers and Followers tabs on a Creator's profile are now the ones Marinara Engine hands to packages, like Stir's tabs since 0.4.45. They keep their counts, the line before Subscribers and the Creator's colour under the selected tab, and they still stick under the top as you scroll. Opening a profile or moving between its tabs with the arrow keys, Home and End no longer scrolls the page; only the tab row scrolls sideways when it is wider than the screen.
+- Needs a Marinara Engine with capability API 1.865 or newer; an older Engine does not load this version.
+
 ## 0.4.47 — 2026-12-17
 
 - Changed: character hooks and gallery path helpers that Slurp never used are gone from the shared host code it builds from. No behaviour changes. (#2956)
