@@ -508,6 +508,12 @@ export async function replyToSlurpMessage(
           : "unavailable";
         if (drawn === "unavailable") await releaseSextingPicture();
         if (drawn !== "unavailable") {
+          // Written before the row that names it, so a stored picture message always has its file. A failed write
+          // counts as a failed drawing.
+          await drawn.promote().catch(async (error: unknown) => {
+            await releaseSextingPicture();
+            throw error;
+          });
           const price = demanded ? 0 : offer.price;
           const imageMessage = await messagesStore.appendMessage(thread.id, {
             senderAccountId: thread.creatorAccountId,
@@ -526,7 +532,6 @@ export async function replyToSlurpMessage(
             await releaseSextingPicture();
             await drawn.compensate();
           } else {
-            await drawn.promote();
             await messagesStore.setMessageMedia(
               imageMessage.id,
               slurpMessageMediaUrl(imageMessage.id),

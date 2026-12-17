@@ -110,6 +110,9 @@ export async function slpCommissionsRoutes(app: FastifyInstance, messaging: SlpM
             creatorAccountId: commission.creatorAccountId,
             brief: commission.brief,
           });
+          // Written before the charge: a failed write leaves the quote unpaid, never a paid commission without its
+          // picture. The file has to survive until the delivery is due, which may be after a restart.
+          if (drawn !== "unavailable") await drawn.promote();
         } catch (error) {
           logger.warn(error, "[slurp-commission] Could not draw an automatic commission");
           return reply.code(502).send({ error: "Could not create that commission yet. Try again later." });
@@ -142,9 +145,6 @@ export async function slpCommissionsRoutes(app: FastifyInstance, messaging: SlpM
         return { commission: accepted };
       }
 
-      // Keep the drawing. It is finished, it is paid for, and it now has to survive until the
-      // delivery is due — which may be after a restart, so the file cannot stay staged.
-      await drawn.promote();
       const deliverAt = new Date(
         slurpWorldNowMs() +
           slurpCommissionDeliveryDelayMs({ price: accepted.price, briefLength: commission.brief.length }),
@@ -230,6 +230,8 @@ export async function slpCommissionsRoutes(app: FastifyInstance, messaging: SlpM
             creatorAccountId: commission.creatorAccountId,
             brief: commission.brief,
           });
+          // Written before the delivery is saved, so a delivered commission never names a picture that is not there.
+          if (drawn !== "unavailable") await drawn.promote();
         } catch (error) {
           logger.warn(error, "[slurp-commission] Could not draw the commissioned piece");
           return reply
@@ -255,7 +257,6 @@ export async function slpCommissionsRoutes(app: FastifyInstance, messaging: SlpM
         });
       }
       if (drawn && drawn !== "unavailable") {
-        await drawn.promote();
         await messages.setMessageMedia(
           delivered.deliveryMessageId,
           slurpMessageMediaUrl(delivered.deliveryMessageId),

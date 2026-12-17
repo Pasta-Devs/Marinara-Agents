@@ -45,8 +45,9 @@ export async function persistSlurpGeneratedImageSet<T>(input: {
       metadata: input.primary.metadata,
     });
     const promoted = secondary.filter((item) => item.stagedMedia);
-    for (const item of promoted) await item.stagedMedia!.promote();
     try {
+      // Inside: the primary post is saved, so a failed alternate write drops only the alternates.
+      for (const item of promoted) await item.stagedMedia!.promote();
       const stored = await addSlurpPostMedia(
         input.db,
         input.postId,

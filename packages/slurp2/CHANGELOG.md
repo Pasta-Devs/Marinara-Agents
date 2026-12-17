@@ -2,7 +2,7 @@
 
 ## 0.6.0 — 2026-12-17
 
-- Changed: Slurp keeps its pictures, timeline checkpoints and backup archives in its own folder, `package-data/slurp2` in the data folder. On its first start it copies `gallery/slurp2-media` and `slurp2-checkpoints` there, checks every copy and leaves both old folders as they were, so everything saved before the update keeps working. If a copy fails its check, Slurp does not start and names the folder; nothing is removed, and the next start tries again. Once 0.6.0 works for you, you can delete the two old folders to free the space.
+- Changed: Slurp keeps its pictures, timeline checkpoints and backup archives in its own folder, `package-data/slurp2` in the data folder. On its first start it copies `gallery/slurp2-media` and `slurp2-checkpoints` there, checks every copy and leaves both old folders as they were, so everything saved before the update keeps working. If a copy fails its check, Slurp does not start and names the folder; nothing is removed, and the next start tries again. Links in the old folders are not copied; Slurp's log names each one. Once 0.6.0 works for you, copy the files those links point to into the same place under `package-data/slurp2`, then delete the two old folders to free the space.
 - Changed: the Engine's file store sends the pictures, so a request for part of one gets only those bytes. An Engine avatar at a width Slurp does not keep now opens from the Engine's own avatar address.
 - Needs a Marinara Engine with capability API 1.866 or newer; an older Engine keeps 0.5.0.
 

@@ -65,31 +65,34 @@ export function createSlpBackupJobs(app: FastifyInstance, deps: SlpRouteDeps) {
     slpFiles()
       .remove(path)
       .catch(() => false);
+  // Archives still being written. An export names its file on the job only once it is whole, and each piece it
+  // appends would recreate a file the sweep removed, so the job would hand out the end of an archive.
+  const writingArchives = new Set<string>();
 
   async function sweepBackupArchives() {
-    const liveFilePaths = new Set<string>();
     const now = Date.now();
     for (const [id, job] of backupJobs) {
-      if (job.filePath) liveFilePaths.add(job.filePath);
       if (job.terminalAt === null || now - job.terminalAt < BACKUP_RETENTION_MS) continue;
       if (job.filePath) await removeArchive(job.filePath);
       backupJobs.delete(id);
     }
     for (const [id, inspection] of restoreInspections) {
-      if (now < inspection.expiresAt) {
-        liveFilePaths.add(inspection.filePath);
-        continue;
-      }
+      if (now < inspection.expiresAt) continue;
       await removeArchive(inspection.filePath);
       restoreInspections.delete(id);
     }
+    // Asked for each file after the listing, so an export that started or finished since then is kept.
+    const isLive = (path: string) =>
+      writingArchives.has(path) ||
+      [...backupJobs.values()].some((job) => job.filePath === path) ||
+      [...restoreInspections.values()].some((inspection) => inspection.filePath === path);
     for (const { path } of await slpFiles().list(BACKUP_FOLDER)) {
       if (
         (!path.startsWith(BACKUP_FILE_PREFIX) && !path.startsWith(RESTORE_INSPECTION_PREFIX)) ||
         !path.endsWith(".zip")
       )
         continue;
-      if (liveFilePaths.has(path)) continue;
+      if (isLive(path)) continue;
       await removeArchive(path);
     }
   }
@@ -207,17 +210,22 @@ export function createSlpBackupJobs(app: FastifyInstance, deps: SlpRouteDeps) {
     // The archive is written in pieces, so start from no file.
     // ponytail: api.files takes no file mode, so an archive (or checkpoint) no longer gets the owner-only 0600 it had
     // in the data folder; the Engine's store sets its permissions. Pass a private flag once api.files offers one.
-    await files.remove(filePath);
-    await writeStoredZip(
-      (chunk) => files.append(filePath, chunk),
-      entries,
-      ({ index, total, bytes, name }) => {
-        job.mediaCompleted = Math.max(0, index - (entries.length - mediaFiles.length));
-        if (name.startsWith("media/")) job.mediaBytes += bytes;
-        job.detail = `Writing ${index} of ${total} archive entries. Last: ${name}`;
-      },
-    );
-    job.filePath = filePath;
+    writingArchives.add(filePath);
+    try {
+      await files.remove(filePath);
+      await writeStoredZip(
+        (chunk) => files.append(filePath, chunk),
+        entries,
+        ({ index, total, bytes, name }) => {
+          job.mediaCompleted = Math.max(0, index - (entries.length - mediaFiles.length));
+          if (name.startsWith("media/")) job.mediaBytes += bytes;
+          job.detail = `Writing ${index} of ${total} archive entries. Last: ${name}`;
+        },
+      );
+      job.filePath = filePath;
+    } finally {
+      writingArchives.delete(filePath);
+    }
     job.archiveBytes = (await files.stat(filePath))?.size ?? 0;
   };
 

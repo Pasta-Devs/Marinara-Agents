@@ -388,6 +388,90 @@ async function main() {
       "the original, its teaser and its width variant are gone",
     );
     assert.ok(existsSync(join(oldMedia, "a1/old-post.png")), "removing Slurp's copy leaves the old folder alone");
+
+    // ── The hourly archive sweep leaves an export it finds half written alone ──
+    // An export appends its archive in pieces and names it on the job only once it is whole. A sweep that removed the
+    // half-written file let the next piece start a new one, and the job handed out the end of an archive.
+    type BackupJob = { state: string; detail: string; filePath: string | null; terminalAt: number | null };
+    // The whole feed module needs the build's host overlay; the backup jobs only pause its two schedulers. Characters
+    // storage comes from that overlay too, and the Engine's own stands in, as in slurp2-reset-activity.
+    await writeFile(
+      join(overlayRoot, "packages/server/src/slp/features/feed/slp-feed-contract.ts"),
+      "export const pauseNoodleAutoPost = async () => () => {};\nexport const pauseSlpRefreshScheduler = pauseNoodleAutoPost;\n",
+    );
+    await writeFile(
+      join(overlayRoot, "packages/server/src/lib/host-characters-storage.ts"),
+      'export { createCharactersStorage } from "../services/storage/characters.storage.js";\n',
+    );
+    const backupJobs = await load<{
+      createSlpBackupJobs: (app: unknown, deps: unknown) => { createBackupJob: () => Promise<BackupJob> };
+    }>("features/maintenance/slp-backup-jobs.ts");
+    const { readStoredZip } = await load<{ readStoredZip: (archive: Buffer) => Array<{ name: string }> }>(
+      "modules/maintenance/slp-backup.ts",
+    );
+    const realSetInterval = globalThis.setInterval;
+    let sweep = () => undefined as unknown;
+    globalThis.setInterval = ((callback: () => unknown) => {
+      sweep = callback;
+      return realSetInterval(() => undefined, 2 ** 30);
+    }) as typeof setInterval;
+    let listed: (() => void) | null = null;
+    let halfWritten: (() => void) | null = null;
+    let resume = () => undefined as unknown;
+    const removals: Array<Promise<unknown>> = [];
+    packageFiles.setSlpPackageFiles({
+      ...files,
+      async list(prefix?: string) {
+        const listing = await files.list(prefix);
+        // After the sweep's own turns, so a removal it starts from this listing has started.
+        if (prefix === "backups/" && listed) setImmediate(listed);
+        return listing;
+      },
+      remove(path: string) {
+        const removal = files.remove(path);
+        removals.push(removal);
+        return removal;
+      },
+      async append(path: string, data: Uint8Array) {
+        await files.append(path, data);
+        if (!halfWritten) return;
+        halfWritten();
+        halfWritten = null;
+        await new Promise((resolve) => (resume = resolve));
+      },
+    } as Files);
+    const sweepNow = async (start: () => unknown) => {
+      await new Promise<void>((resolve) => {
+        listed = resolve;
+        start();
+      });
+      await Promise.all(removals);
+    };
+    try {
+      const noodle = {
+        exportSlurpBackup: async () => ({ settings: {}, tables: { accounts: [], posts: [], interactions: [] } }),
+      };
+      let jobs!: ReturnType<typeof backupJobs.createSlpBackupJobs>;
+      // Creating the jobs runs one sweep straight away.
+      await sweepNow(() => (jobs = backupJobs.createSlpBackupJobs({}, { noodle })));
+      const firstPiece = new Promise<void>((resolve) => (halfWritten = resolve));
+      const job = await jobs.createBackupJob();
+      await firstPiece;
+      await sweepNow(sweep);
+      resume();
+      while (job.terminalAt === null) await new Promise((resolve) => setTimeout(resolve, 5));
+      assert.equal(job.state, "completed", job.detail);
+      assert.equal(
+        readStoredZip(readFileSync(join(ownRoot, job.filePath!)))[0]?.name,
+        "manifest.json",
+        "the export the sweep found half written is whole",
+      );
+    } finally {
+      globalThis.setInterval = realSetInterval;
+      clearInterval(
+        (globalThis as { __slurp2BackupSweepTimer?: ReturnType<typeof setInterval> }).__slurp2BackupSweepTimer,
+      );
+    }
   } finally {
     await app?.close();
     await rm(overlayRoot, { recursive: true, force: true });
