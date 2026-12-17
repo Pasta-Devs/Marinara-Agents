@@ -538,7 +538,7 @@
         {
           "version": "1.8.0",
           "date": "2026-12-17",
-          "notes": "- Your memories move to Long-Term Memory's own folder in Marinara's data folder, `data/package-data/long-term-memory/long-term-memory`. The first start after the update copies everything there from `data/long-term-memory`, checks every copy, and leaves the old folder as it was. Long-Term Memory no longer reads or writes the old folder, so you can delete it yourself once your memories are all there.\n- If that copy fails, 1.8.0 doesn't start, says why, and the old folder stays as it was. Marinara then goes back to the Long-Term Memory you had, or shows the reason in **Agent Organizer**. Updating again tries the copy again.\n- Needs a Marinara release after 2.5.3 (Capability API 1.866). Older versions of Marinara keep Long-Term Memory 1.7.0. (#2978)",
+          "notes": "- Your memories move to Long-Term Memory's own folder in Marinara's data folder, data/package-data/long-term-memory/long-term-memory. The first start after the update copies everything there from data/long-term-memory, checks every copy, and leaves the old folder as it was. Long-Term Memory no longer reads or writes the old folder, so you can delete it yourself once your memories are all there.\n- If that copy fails, 1.8.0 doesn't start, says why, and the old folder stays as it was. Marinara then goes back to the Long-Term Memory you had, or shows the reason in Agent Organizer. Updating again tries the copy again.\n- Needs a Marinara release after 2.5.3 (Capability API 1.866). Older versions of Marinara keep Long-Term Memory 1.7.0. (#2978)",
           "highlight": true
         },
         {
