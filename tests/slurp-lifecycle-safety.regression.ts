@@ -462,13 +462,6 @@ assert.match(
   /size === "xl"[\s\S]*?h-24 w-24[\s\S]*?@min-\[1040px\]:h-36/u,
   "Creator avatars must scale from a compact mobile portrait to the wide-desktop hero",
 );
-// "step 3" dropped the fixed min-w-[6.25rem] tab width in favor of whitespace-nowrap + flex-none,
-// which never shrinks a label below its content, and still distributes with flex-1 past 620px.
-assert.match(
-  profileSurface,
-  /flex-none snap-start[\s\S]*?whitespace-nowrap[\s\S]*?@min-\[620px\]:flex-1/u,
-  "profile tabs must scroll without crushing labels on narrow canvases and distribute on desktop",
-);
 assert.doesNotMatch(
   profileSurface,
   /max-w-\[calc\(100%-13rem\)\]/u,
@@ -483,7 +476,6 @@ assert.match(
   "Creator banners must fade into the profile canvas",
 );
 assert.match(profileSurface, /--slurp-violet/u, "Creator Rooms must inherit Slurp's atmospheric gradient palette");
-assert.match(profileSurface, /after:scale-x-100/u, "Creator profile tabs must use the flat accent-underline treatment");
 // The pre-tabs rail (preTabsContent/editorActionInPreTabs) is gone: Edit profile is now one of the
 // owner's leading-action buttons (New post / Edit profile / Dashboard), not a separate pill rail.
 assert.match(

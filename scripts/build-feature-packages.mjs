@@ -540,7 +540,7 @@ const features = [
   },
   {
     id: "slurp2",
-    version: "0.4.47",
+    version: "0.5.0",
     minEngineVersion: "2.5.3",
     maxEngineExclusive: MAX_ENGINE_EXCLUSIVE,
     name: "Slurp",
@@ -595,8 +595,10 @@ const features = [
     clientImport: "packages/client/src/slp/slp-client-entry.tsx",
     packageSourceRoot: slurp2SourceRoot,
     ownedSourcePaths: slurp2OwnedSourcePaths,
-    capabilityApi: { major: 1, minor: 842 },
-    builtAgainst: { engineVersion: "2.5.3", engineCommit: "df849ad2cfce0a9651b54613af57d9043edf767b" },
+    // 1.865: the Engine's Tabs scrolls only its own row (Pasta-Devs/Marinara-Engine#10997), so the profile's tab bar
+    // below the fold does not pull the page down to it. An older Engine refuses the manifest.
+    capabilityApi: { major: 1, minor: 865 },
+    builtAgainst: { engineVersion: "2.5.3", engineCommit: "0e25eaa23f7cef2aa33ff2cb2f53607701d64a6d" },
     libraryHidden: true,
     // `slurpcoin.svg` is deliberately not shipped: the Engine keeps SVG out of its servable
     // package-asset content types, so the route 404s it whatever the manifest declares. The coin

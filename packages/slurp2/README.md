@@ -16,7 +16,7 @@ All profiles, posts, subscriptions, unlocks, and audience actions are local role
 
 Linked Marinara card outfits appear alongside Slurp looks in Guided and in the automatic photo rotation. Edit those outfits on the card. Slurp still supports its own looks, imports, and exports. Under **Creator settings → Profile → Wardrobe**, choose a chat to use its current outfit for new shoots by default.
 
-Slurp 0.4.47 requires Marinara Engine 2.5.3 with Capability API 1.842. For Engine 2.5.2, use the [Slurp 0.4.32 package](https://github.com/Pasta-Devs/Marinara-Agents/raw/main/artifacts/slurp2-0.4.32.zip).
+Slurp 0.5.0 requires Marinara Engine 2.5.3 with Capability API 1.865. For Engine 2.5.2, use the [Slurp 0.4.32 package](https://github.com/Pasta-Devs/Marinara-Agents/raw/main/artifacts/slurp2-0.4.32.zip).
 
 ## Image styles
 
