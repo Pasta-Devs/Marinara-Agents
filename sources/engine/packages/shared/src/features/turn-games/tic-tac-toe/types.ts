@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
 // Tic-Tac-Toe — State, Moves, Config
-// ──────────────────────────────────────────────
 
 import { z } from "zod";
 import type { GameEvent } from "../engine.types.js";
@@ -41,7 +39,7 @@ export interface TicTacToeState {
   log: GameEvent[];
 }
 
-// ── Public (per-viewer) view rendered by the client board ───────────────────
+// Public (per-viewer) view rendered by the client board
 
 export interface TicTacToePublicSeat {
   seatId: string;
@@ -70,7 +68,7 @@ export interface TicTacToePublicView {
   recentLog: GameEvent[];
 }
 
-// ── Zod schemas (validate untrusted config + move payloads at the boundary) ──
+// Zod schemas (validate untrusted config + move payloads at the boundary)
 
 export const ticTacToeConfigSchema = z.object({
   humanMark: z.enum(["X", "O", "random"]),

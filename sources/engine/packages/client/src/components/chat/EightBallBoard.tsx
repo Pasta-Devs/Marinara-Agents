@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
 // EightBallBoard — live, interactive 8-ball pool table (conversation mode)
-// ──────────────────────────────────────────────
 // A real React component driven by the eightball-game store (fed by
 // turn_game_state_patch SSE + an initial fetch). Renders the table as pure
 // inline SVG (no image assets, matching ChessBoard/PokerBoard).
@@ -40,8 +38,8 @@ interface Props {
   chatId: string;
 }
 
-// ── table + ball rendering constants (viewBox units, NOT the physical inches
-// the engine reasons in — the physical geometry lives in `balls[].x/y`) ─────
+// table + ball rendering constants (viewBox units, NOT the physical inches
+// the engine reasons in — the physical geometry lives in `balls[].x/y`)
 const RAIL = 4;
 const VIEW_W = TABLE_WIDTH + RAIL * 2;
 const VIEW_H = TABLE_HEIGHT + RAIL * 2;
@@ -78,16 +76,16 @@ const BALL_COLOR: Record<number, string> = {
   15: "#7a2323",
 };
 
-// ── aiming defaults ─────────────────────────────────────────────────────────
+// aiming defaults
 const DEFAULT_POWER_PCT = 55;
 /** Length (table units) of the object-ball deflection tick on the aim preview. */
 const DEFLECTION_TICK_LEN = 7;
 /** Seconds a potted ball takes to shrink+fade after its capture frame. */
 const POT_FADE_S = 0.3;
 
-// ── pure display-geometry helpers (NOT simulation — a cheap ray test that
+// pure display-geometry helpers (NOT simulation — a cheap ray test that
 // clips the aim line at the first obstruction, mirroring how physics.ts's
-// real CCD would first make contact, purely for preview rendering) ──────────
+// real CCD would first make contact, purely for preview rendering)
 
 type SimFrame = EightBallLastShot["frames"][number];
 
@@ -175,7 +173,7 @@ function isValidCuePlacement(
 
 const round2 = (n: number) => Math.round(n * 100) / 100;
 
-// ── shot-animation keyframe tracks (built once per shot from lastShot.frames) ─
+// shot-animation keyframe tracks (built once per shot from lastShot.frames)
 
 interface BallTrack {
   t: number[];
@@ -251,7 +249,7 @@ function sampleTracks(tracks: ReadonlyMap<number, BallTrack>, t: number): Animat
   return out;
 }
 
-// ── ball glyph (reused at full size on the table and shrunk in the trays) ──
+// ball glyph (reused at full size on the table and shrunk in the trays)
 
 function PoolBall({ id, cx, cy, r = BALL_VISUAL_R }: { id: number; cx: number; cy: number; r?: number }) {
   if (id === CUE_ID) {
@@ -303,8 +301,8 @@ function TrayBall({ id }: { id: number }) {
   );
 }
 
-// ── vertical power slider (custom pointer-driven — a rotated <input type=range>
-// is unreliable across mobile browsers, and this stays fully theme-styled) ──
+// vertical power slider (custom pointer-driven — a rotated <input type=range>
+// is unreliable across mobile browsers, and this stays fully theme-styled)
 
 function PowerSlider({ value, onChange, disabled }: { value: number; onChange: (v: number) => void; disabled: boolean }) {
   const trackRef = useRef<HTMLDivElement | null>(null);
@@ -365,7 +363,7 @@ function PowerSlider({ value, onChange, disabled }: { value: number; onChange: (
   );
 }
 
-// ── component ─────────────────────────────────────────────────────────────────
+// component
 
 export function EightBallBoard({ chatId }: Props) {
   const current = useEightBallGameStore((s) => s.current);
@@ -383,7 +381,7 @@ export function EightBallBoard({ chatId }: Props) {
   const disabled = isStreaming || move.isPending || resign.isPending;
   const isMyTurn = !!view && view.status === "active" && view.currentSeatId === view.yourSeatId;
 
-  // ── aiming / placement local state ────────────────────────────────────────
+  // aiming / placement local state
   const [aimAngleDeg, setAimAngleDeg] = useState<number | null>(null);
   const [power, setPower] = useState(DEFAULT_POWER_PCT);
   const [placePos, setPlacePos] = useState<Point | null>(null);
@@ -396,7 +394,7 @@ export function EightBallBoard({ chatId }: Props) {
     aimDragRef.current = false;
   }, [chatId, view?.rackNumber, view?.currentSeatId]);
 
-  // ── shot animation (rAF over lastShot.frames, keyed on shotCounter) ──────
+  // shot animation (rAF over lastShot.frames, keyed on shotCounter)
   // `lastAnimatedShotCounter` lives in the store (survives board remounts);
   // it's read via getState() inside the effect — subscribing would make the
   // completion-time markShotAnimated() re-trigger this very effect.
@@ -469,7 +467,7 @@ export function EightBallBoard({ chatId }: Props) {
   const aimPreview =
     canAim && aimAngleDeg !== null && cueBall ? computeAimPreview(cueBall, aimAngleDeg, objectBallsOnTable) : null;
 
-  // ── pointer plumbing (pointer events → touch + mouse both work) ──────────
+  // pointer plumbing (pointer events → touch + mouse both work)
 
   const toTablePoint = (e: React.PointerEvent<SVGSVGElement>): Point | null => {
     const svg = svgRef.current;

@@ -1,6 +1,3 @@
-// ──────────────────────────────────────────────
-// Noodle Zod Schemas
-// ──────────────────────────────────────────────
 import { z } from "zod";
 import { avatarCropSchema } from "./avatar-crop.schema.js";
 export const noodleAccountKindSchema = z.enum(["persona", "character", "random_user"]);

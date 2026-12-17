@@ -1,6 +1,3 @@
-// ──────────────────────────────────────────────
-// Storage: Chats
-// ──────────────────────────────────────────────
 import { eq, desc, and, gt, inArray, isNull, isNotNull } from "../../db/file-query.js";
 import type { DB } from "../../db/connection.js";
 import {
@@ -784,7 +781,7 @@ export function createChatsStorage(db: DB) {
       await db.delete(chats).where(eq(chats.groupId, groupId));
     },
 
-    // ── Messages ──
+    // Messages
 
     async lastContactByCharacter(chatId: string): Promise<Record<string, string>> {
       // Aggregate in JS because the file-native query builder intentionally
@@ -1443,7 +1440,7 @@ export function createChatsStorage(db: DB) {
       });
     },
 
-    // ── Chat Connections ──
+    // Chat Connections
 
     /** Bidirectionally link two chats. */
     async connectChats(chatIdA: string, chatIdB: string) {
@@ -1464,7 +1461,7 @@ export function createChatsStorage(db: DB) {
       }
     },
 
-    // ── OOC Influences ──
+    // OOC Influences
 
     /** Create a queued influence from a conversation → its connected roleplay. */
     async createInfluence(sourceChatId: string, targetChatId: string, content: string, anchorMessageId?: string) {
@@ -1501,7 +1498,7 @@ export function createChatsStorage(db: DB) {
       await db.delete(oocInfluences).where(eq(oocInfluences.targetChatId, chatId));
     },
 
-    // ── Conversation Notes ──
+    // Conversation Notes
 
     /** Create a durable note from a conversation → its connected roleplay, then prune oldest past the char budget. */
     async createNote(sourceChatId: string, targetChatId: string, content: string, anchorMessageId?: string) {

@@ -1,6 +1,3 @@
-// ──────────────────────────────────────────────
-// Chat & Message Types
-// ──────────────────────────────────────────────
 export const CONVERSATION_COMMAND_KEYS = [
     "schedule_update",
     "cross_post",

@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
 // Chat Mode Agent Policy
-// ──────────────────────────────────────────────
 // Shared rules for which built-in agents can run in each chat mode.
 import { BUILT_IN_AGENTS, isRetiredBuiltInAgentId } from "../types/agent.js";
 const CHAT_MODE_AGENT_POLICIES = {

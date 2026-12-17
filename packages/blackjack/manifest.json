@@ -10,7 +10,7 @@
   },
   "id": "blackjack",
   "name": "Blackjack",
-  "version": "1.0.4",
+  "version": "1.0.5",
   "description": "Play Blackjack against the house with Conversation characters. Install to use /blackjack manually in any Conversation chat, or type a message like \"let's play blackjack\" to open the table setup. Where Chat Settings → Agents → Commands lists Blackjack, characters can start a game while its switch is on.",
   "engine": {
     "min": "2.3.0",
@@ -52,8 +52,8 @@
     },
     {
       "path": "client.js",
-      "sha256": "62099b29d10e4bc4b25fc3c6902281ed85a1f8ddae91677393079759786e1924",
-      "bytes": 35102
+      "sha256": "193e1b1fd3a036b73749829121e88924f9bb42136ae31873e71f30c3d68b9ba8",
+      "bytes": 34670
     }
   ],
   "permissions": [

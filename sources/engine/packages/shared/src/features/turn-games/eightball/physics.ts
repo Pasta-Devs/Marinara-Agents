@@ -1,13 +1,10 @@
-// ──────────────────────────────────────────────
 // 8-Ball Pool — Pure 2D Physics Simulation (v2)
-// ──────────────────────────────────────────────
 // Replaces the hybrid seeded-RNG resolution model: a shot's outcome is now
 // whatever the balls actually do under a deterministic swept-circle-CCD
 // simulation. No Math.random, no Date.now, no I/O, no imports from
-// engine.ts — same input always produces the identical SimResult (verified
-// by an explicit determinism test in eightball-physics.test.ts).
+// engine.ts — same input always produces the identical SimResult.
 //
-// Model summary (see 8ball-physics-v2-spec.md for the full design doc):
+// Model summary:
 //  - Equal-mass circles (BALL_R), constant rolling-friction deceleration.
 //  - Ball-ball collisions: elastic impulse along the center line with
 //    restitution; tangential components untouched (no spin/english).
@@ -34,7 +31,7 @@ import {
 } from "./geometry.js";
 import { BALL_R, CUE_ID, POCKETS, POCKET_IDS, TABLE_HEIGHT, TABLE_WIDTH, type PocketId } from "./types.js";
 
-// ── physics constants (spec-fixed values — see 8ball-physics-v2-spec.md § Model) ──
+// physics constants (spec-fixed values)
 
 /**
  * Constant deceleration, u/s^2 (u = inches, matching TABLE_WIDTH/HEIGHT).
@@ -73,9 +70,7 @@ export const MOUTH_HALF = 3.2;
  * correctly-nudged simulation should never need more than a handful of
  * events per 1/240s slice; this exists purely so a pathological/adversarial
  * input (or a future physics bug) can't hang the sim. On overflow every
- * still-active ball's velocity is zeroed (see `runOuterStep`) — the 200-shot
- * seeded fuzz in eightball-physics.test.ts exercises a wide variety of
- * inputs and never observes this path in practice. Sized generously above
+ * still-active ball's velocity is zeroed (see `runOuterStep`). Sized generously above
  * the worst observed case: the first step of a break resolves a burst of
  * immediate contact events as the impulse chains through the touching rack.
  */
@@ -114,7 +109,7 @@ const POCKETS_ON_RAIL: Readonly<Record<Rail, readonly PocketId[]>> = {
   right: POCKET_IDS.filter((id) => POCKETS[id].pos.x === TABLE_WIDTH),
 };
 
-// ── public API ───────────────────────────────────────────────────────────────
+// public API
 
 /** Ball state, units/sec velocities. `id === 0` is always the cue. */
 export interface SimBall {
@@ -281,7 +276,7 @@ export function simulateShot(input: ShotInput): SimResult {
   };
 }
 
-// ── internal simulation state ────────────────────────────────────────────────
+// internal simulation state
 
 interface SimCtx {
   simTime: number;
@@ -305,7 +300,7 @@ type Event =
   | { kind: "rail"; t: number; id: number; rail: Rail }
   | { kind: "pocket"; t: number; id: number; pocketId: PocketId };
 
-// ── outer-step / CCD substep loop ────────────────────────────────────────────
+// outer-step / CCD substep loop
 
 function runOuterStep(active: Map<number, SimBall>, dt: number, ctx: SimCtx): void {
   let remaining = dt;
@@ -366,7 +361,7 @@ function applyFriction(active: Map<number, SimBall>): void {
   }
 }
 
-// ── event search ──────────────────────────────────────────────────────────────
+// event search
 
 function findEarliestEvent(active: Map<number, SimBall>): Event | null {
   const ids = [...active.keys()].sort((x, y) => x - y);
@@ -504,7 +499,7 @@ function pocketCaptureTime(ball: SimBall, pocketId: PocketId): Event | null {
   return { kind: "pocket", t, id: ball.id, pocketId };
 }
 
-// ── event resolution ──────────────────────────────────────────────────────────
+// event resolution
 
 function resolveEvent(ev: Event, active: Map<number, SimBall>, ctx: SimCtx): void {
   if (ev.kind === "ball") resolveBallCollision(ev.a, ev.b, active, ctx);
@@ -580,7 +575,7 @@ function capturePot(ballId: number, pocketId: PocketId, t: number, active: Map<n
 }
 
 /**
- * Mouth-escape safety net (spec § Pockets): a ball that crosses a cushion
+ * Mouth-escape safety net: a ball that crosses a cushion
  * line inside a pocket's mouth region without being captured by the normal
  * pocket-capture event will, if it keeps going, eventually cross the TRUE
  * table edge (center x/y outside [0,W]/[0,H]) — which is exactly "more than
@@ -638,7 +633,7 @@ function captureStoppedJawBalls(active: Map<number, SimBall>, ctx: SimCtx): void
   }
 }
 
-// ── frame sampling ────────────────────────────────────────────────────────────
+// frame sampling
 
 function round2(n: number): number {
   const r = Math.round(n * 100) / 100;

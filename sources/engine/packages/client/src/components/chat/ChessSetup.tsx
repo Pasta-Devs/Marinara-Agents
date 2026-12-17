@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
 // ChessSetup — game configuration modal (conversation mode)
-// ──────────────────────────────────────────────
 // Opened from the /chess command or the natural-language launcher. Chess is
 // strictly one-on-one: pick a single opponent character and your color.
 import { useState } from "react";

@@ -1,6 +1,3 @@
-// ──────────────────────────────────────────────
-// React Query: Lorebook hooks
-// ──────────────────────────────────────────────
 import { useInfiniteQuery, useQuery, useQueries, useMutation, useQueryClient } from "@tanstack/react-query";
 import { api, ApiError } from "../lib/api-client";
 import type { Lorebook, LorebookEntry, LorebookFolder } from "@marinara-engine/shared";
@@ -34,7 +31,7 @@ export type LorebookListItem = Lorebook & {
   personaNames?: string[];
 };
 
-// ── Lorebooks ──
+// Lorebooks
 
 export function useLorebooks(category?: string) {
   return useQuery({
@@ -233,7 +230,7 @@ export function useDeleteLorebook() {
   });
 }
 
-// ── Entries ──
+// Entries
 
 export function useLorebookEntries(lorebookId: string | null) {
   return useQuery({
@@ -440,7 +437,7 @@ export function useReorderLorebookEntries() {
   });
 }
 
-// ── Folders ──
+// Folders
 
 export function useLorebookFolders(lorebookId: string | null) {
   return useQuery({

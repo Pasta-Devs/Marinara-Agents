@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
 // 8-Ball Pool — State, Moves, Config, Table Constants
-// ──────────────────────────────────────────────
 // PHYSICS model (v2): real 2D ball positions on a real table. Every shot that
 // actually fires (human `aimed`, bot `menu`) is executed through physics.ts's
 // deterministic simulation — a shot's outcome is whatever the balls actually
@@ -19,7 +17,7 @@ import { z } from "zod";
 import type { GameEvent } from "../engine.types.js";
 import type { SimFrame } from "./physics.js";
 
-// ── Table geometry constants ────────────────────────────────────────────────
+// Table geometry constants
 // A real 9-ft table expressed in inches: 100×50 playfield, origin top-left,
 // ball radius 1.125 (a 2.25" ball). Every geometry/engine function measures
 // distances in these units.
@@ -74,7 +72,7 @@ export const FOOT_SPOT: Point = { x: 75, y: 25 };
 /** Cue's resting spot at the start of every rack (behind the head string). */
 export const KITCHEN_SPOT: Point = { x: 25, y: 25 };
 
-// ── Ball identity ────────────────────────────────────────────────────────────
+// Ball identity
 
 export const CUE_ID = 0;
 export const EIGHT_ID = 8;
@@ -89,7 +87,7 @@ export interface BallPos {
   pos: Point;
 }
 
-// ── Candidate shot menu (produced by geometry.ts, consumed by engine + client) ─
+// Candidate shot menu (produced by geometry.ts, consumed by engine + client)
 
 export type ShotTier = "easy" | "medium" | "hard" | "very_hard";
 export type ShotKind = "pot" | "bank" | "safety" | "break";
@@ -153,7 +151,7 @@ export const MAX_SAFETY_CANDIDATES = 3;
 // (STYLE_JITTER_MULT / the aggressive/controlled power deltas), never a
 // resolution roll. See engine.ts § menu -> aim conversion.
 
-// ── Config ───────────────────────────────────────────────────────────────────
+// Config
 
 export interface EightBallConfig {
   /** First to this many rack wins takes the match. */
@@ -191,7 +189,7 @@ export const EIGHTBALL_MIN_PLAYERS = 2;
 export const EIGHTBALL_MAX_PLAYERS = 2;
 export const EIGHTBALL_LOG_CAP = 30;
 
-// ── Moves ────────────────────────────────────────────────────────────────────
+// Moves
 
 export type ShotStyle = "controlled" | "aggressive";
 
@@ -224,7 +222,7 @@ export const eightBallMoveSchema: z.ZodType<EightBallMove> = z.discriminatedUnio
   z.object({ kind: z.literal("next_rack") }),
 ]);
 
-// ── State ────────────────────────────────────────────────────────────────────
+// State
 
 export type EightBallStatus = "active" | "rack_over" | "finished";
 export type EightBallPhase = "break" | "play";
@@ -314,7 +312,7 @@ export interface EightBallState {
   log: GameEvent[];
 }
 
-// ── Public (per-viewer) view rendered by the client board ───────────────────
+// Public (per-viewer) view rendered by the client board
 
 export interface EightBallPublicSeat {
   seatId: string;

@@ -1,11 +1,9 @@
-// ──────────────────────────────────────────────
 // Game: On-the-fly Asset Generation
 //
 // Generates NPC portraits and location backgrounds
 // mid-game using the user's image generation connection.
 // Called from the scene-wrap pipeline when
 // `enableSpriteGeneration` is active.
-// ──────────────────────────────────────────────
 
 import { existsSync, mkdirSync, readFileSync, renameSync, statSync, unlinkSync, writeFileSync } from "fs";
 import { createHash } from "crypto";
@@ -484,7 +482,7 @@ function resolvedSize(size: ImageGenerationSize | undefined, fallback: ImageGene
   };
 }
 
-// ── NPC Portrait Generation ──
+// NPC Portrait Generation
 
 export interface NpcPortraitRequest {
   chatId: string;
@@ -766,7 +764,7 @@ export async function generateNpcPortrait(req: NpcPortraitRequest): Promise<stri
   }
 }
 
-// ── Background Generation ──
+// Background Generation
 
 /** Map a game genre string to one of the canonical background folders. */
 function genreToFolder(genre?: string): string {

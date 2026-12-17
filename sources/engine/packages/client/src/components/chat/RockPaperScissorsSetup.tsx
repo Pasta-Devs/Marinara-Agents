@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
 // RockPaperScissorsSetup — game configuration modal (conversation mode)
-// ──────────────────────────────────────────────
 // Opened from the /rps command or the natural-language launcher.
 // Rock-paper-scissors is strictly one-on-one: pick a single opponent
 // character and the match length.

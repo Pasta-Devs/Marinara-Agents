@@ -86,7 +86,7 @@ assert.deepEqual(buildCallSummaryCompletionOptions(selected.model), {
 
 const packageRoot = join(repoRoot, "packages/conversation-calls");
 const manifest = JSON.parse(await readFile(join(packageRoot, "manifest.json"), "utf8"));
-assert.equal(manifest.version, "1.3.0");
+assert.equal(manifest.version, "1.3.1");
 assert.equal(manifest.engine.min, "2.5.2");
 for (const payload of manifest.files) {
   const bytes = await readFile(join(packageRoot, payload.path));

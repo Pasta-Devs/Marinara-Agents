@@ -1,6 +1,3 @@
-// ──────────────────────────────────────────────
-// Hook: TTS Config & Voices
-// ──────────────────────────────────────────────
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { api } from "../lib/api-client";
 import type { TTSConfig, TTSVoicesResponse, TTSSource } from "@marinara-engine/shared";
@@ -11,7 +8,7 @@ const KEYS = {
   voices: (source: TTSSource, baseUrl: string) => ["tts", "voices", source, baseUrl] as const,
 };
 
-// ── Config ───────────────────────────────────────
+// Config
 
 export function useTTSConfig() {
   return useQuery({
@@ -32,7 +29,7 @@ export function useUpdateTTSConfig() {
   });
 }
 
-// ── Voices ───────────────────────────────────────
+// Voices
 
 export function useTTSVoices(source: TTSSource, baseUrl: string, enabled: boolean) {
   return useQuery({
@@ -44,6 +41,6 @@ export function useTTSVoices(source: TTSSource, baseUrl: string, enabled: boolea
   });
 }
 
-// ── Speak (fire-and-forget mutation used by tts-service) ─────────────────
+// Speak (fire-and-forget mutation used by tts-service)
 
 export { TTS_API_KEY_MASK };

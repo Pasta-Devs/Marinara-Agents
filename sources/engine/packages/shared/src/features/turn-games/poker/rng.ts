@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
 // Deterministic seeded RNG
-// ──────────────────────────────────────────────
 // All poker randomness is the per-hand deck shuffle, and it all flows through
 // here so deals are reproducible from (seed, cursor). The cursor is the hand
 // number, so rewinding to hand N and replaying from the same seed deals the

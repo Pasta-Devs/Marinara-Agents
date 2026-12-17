@@ -1,9 +1,7 @@
-// ──────────────────────────────────────────────
 // UNO — State, Cards, Moves, Config
-// ──────────────────────────────────────────────
 import { z } from "zod";
 export const UNO_COLORS = ["red", "yellow", "green", "blue"];
-// ── Zod schemas (validate untrusted config + move payloads at the boundary) ──
+// Zod schemas (validate untrusted config + move payloads at the boundary)
 export const unoColorSchema = z.enum(["red", "yellow", "green", "blue"]);
 const unoCardColorSchema = z.enum(["red", "yellow", "green", "blue", "wild"]);
 const unoValueSchema = z.enum([

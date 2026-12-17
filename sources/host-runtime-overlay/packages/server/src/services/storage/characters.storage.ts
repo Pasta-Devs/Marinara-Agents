@@ -125,9 +125,9 @@ export function createCharactersStorage(_db?: unknown) {
   };
 }
 
-// --- Persona records: flat row or character card (Pasta-Devs/Marinara-Agents#2554) ------------------------------
+// Persona records: flat row or character card (Pasta-Devs/Marinara-Agents#2554)
 //
-// Engines before Pasta-Devs/Marinara-Engine#10015's D2 hand a persona's `data` as the flat persona row. From D2 on it is
+// Engines before Pasta-Devs/Marinara-Engine#10015 hand a persona's `data` as the flat persona row. Since then it is
 // a character card like `getCharacters` hands out: authored fields at the top, persona values under `data.extensions`,
 // and `comment`, `avatarPath`, `isActive`, `createdAt`, `updatedAt` on the record. The bundled code reads the flat
 // row, so a card becomes one here, column for column as the Engine's `personaRowFromStored` builds it. Two columns

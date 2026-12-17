@@ -1,6 +1,3 @@
-// ──────────────────────────────────────────────
-// React Query: Connection hooks
-// ──────────────────────────────────────────────
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { api } from "../lib/api-client";
 import { useUIStore } from "../stores/ui.store";

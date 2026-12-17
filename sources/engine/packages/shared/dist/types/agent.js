@@ -1,6 +1,3 @@
-// ──────────────────────────────────────────────
-// Agent System Types
-// ──────────────────────────────────────────────
 import { BUILT_IN_AGENT_MANIFESTS, replaceBuiltInAgentManifestRegistry, } from "../features/agents/agent-registry.js";
 const AGENT_PHASE_VALUES = new Set(["pre_generation", "parallel", "post_processing"]);
 export function normalizeAgentPhaseValue(value, fallback = "post_processing") {

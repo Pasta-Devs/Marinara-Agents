@@ -1,6 +1,3 @@
-// ──────────────────────────────────────────────
-// Macro Engine — {{user}}, {{char}}, {{date}}, etc.
-// ──────────────────────────────────────────────
 export const CHARACTER_REFERENCE_ID_PATTERN = /\{\{([A-Za-z0-9_-]{21})\}\}/g;
 const CHARACTER_MACRO_PATTERN = /\{\{(?:char|charName|charNamePhonetic|charPhonetic|description|personality|backstory|appearance|scenario|example|charSysInfo|charPostHistory|convo_display|char_about|convo_behavior)\}\}|\{\{\s*#if\s+[^}]*\b(?:char|charName|charNamePhonetic|charPhonetic|character|speaker|description|personality|backstory|appearance|scenario|example|charSysInfo|charPostHistory|convo_display|char_about|convo_behavior)\b/i;
 const MAX_CHARACTER_FIELD_RESOLUTION_DEPTH = 4;
@@ -1395,7 +1392,7 @@ export function resolveMacros(template, ctx, options = {}) {
         return resolveNestedFieldMacros(ctx.characterFields?.[field] ?? "");
     };
     const conversationCharacterReplacement = (field, value) => (deferCharacterMacros === "all" ? DEFERRED_CHARACTER_MACRO_TOKENS[field] : (value ?? ""));
-    // ── Comments — strip first so they don't interfere ──
+    // Comments — strip first so they don't interfere
     result = stripMacroComments(result);
     // #3104: resolve the persona fields lazily — only when {{persona}} can appear
     // in the output — instead of unconditionally on every call (the root cause of
@@ -1415,14 +1412,14 @@ export function resolveMacros(template, ctx, options = {}) {
         .join("\n");
     if (/\{\{persona\}\}/i.test(result))
         personaText = buildPersonaText();
-    // ── Multi-character bracket blocks — expand before global substitutions ──
+    // Multi-character bracket blocks — expand before global substitutions
     result = expandBracketedCharacterBlocks(result, ctx);
-    // ── Conditional blocks — choose a branch before resolving branch-local macros. ──
+    // Conditional blocks — choose a branch before resolving branch-local macros.
     result = resolveConditionalBlocks(result, ctx, options);
-    // ── No-op & banned ──
+    // No-op & banned
     result = result.replace(/\{\{noop\}\}/gi, "");
     result = replaceBalancedMacros(result, (body) => (/^banned(?:\s+[\s\S]*)?$/i.test(body.trim()) ? "" : undefined));
-    // ── Static substitutions ──
+    // Static substitutions
     result = result.replace(/\{\{user(?:Name)?\}\}/gi, ctx.user);
     result = result.replace(/\{\{user(?:Name)?Phonetic\}\}/gi, ctx.userPhonetic || ctx.personaFields?.phoneticName || ctx.user);
     // The gated build above can be skipped when {{persona}} only materializes
@@ -1468,7 +1465,7 @@ export function resolveMacros(template, ctx, options = {}) {
         unresolvedCharacterReferences.add(characterId);
         return match;
     });
-    // ── Date/time ──
+    // Date/time
     // #3164: formatting the date/time parts constructs Intl.DateTimeFormat — a
     // large share of the pipeline's fixed cost — so build them only when a
     // date/time macro is actually present. `now` is still captured once per
@@ -1483,7 +1480,7 @@ export function resolveMacros(template, ctx, options = {}) {
     result = result.replace(/\{\{isotime\}\}/gi, () => getMacroDateTime().isoTime);
     result = result.replace(/\{\{weekday\}\}/gi, () => getMacroDateTime().weekday);
     result = result.replace(/\{\{timezone\}\}/gi, () => getMacroDateTime().timeZone);
-    // ── Random values ──
+    // Random values
     result = result.replace(/\{\{random\}\}/gi, (original) => {
         if (!consumeMacroExpansion(options))
             return original;
@@ -1512,7 +1509,7 @@ export function resolveMacros(template, ctx, options = {}) {
         const hi = Math.max(first, second);
         return String(randomInteger(options, original, lo, hi));
     });
-    // ── Dice rolls: {{roll:2d6}} ──
+    // Dice rolls: {{roll:2d6}}
     result = result.replace(/\{\{roll:(\d+)d(\d+)\}\}/gi, (original, count, sides) => {
         if (!consumeMacroExpansion(options))
             return original;
@@ -1525,15 +1522,15 @@ export function resolveMacros(template, ctx, options = {}) {
             total += randomInteger(options, `${original}:${i}`, 1, s);
         return String(total);
     });
-    // ── Variable operations — resolve left-to-right so lorebook entries can set values for later entries. ──
+    // Variable operations — resolve left-to-right so lorebook entries can set values for later entries.
     result = resolveVariableOperationMacros(result, ctx, options);
-    // ── Case transforms ──
+    // Case transforms
     result = result.replace(/\{\{uppercase\}\}([\s\S]*?)\{\{\/uppercase\}\}/gi, (_, inner) => inner.toUpperCase());
     result = result.replace(/\{\{lowercase\}\}([\s\S]*?)\{\{\/lowercase\}\}/gi, (_, inner) => inner.toLowerCase());
-    // ── Newlines ──
+    // Newlines
     result = result.replace(/\{\{newline\}\}/gi, "\n");
     result = result.replace(/\{\{\\n\}\}/g, "\n");
-    // ── Trim markers (processed last) ──
+    // Trim markers (processed last)
     result = result.replace(/\{\{trimStart\}\}/gi, "\x00TRIM_START\x00");
     result = result.replace(/\{\{trimEnd\}\}/gi, "\x00TRIM_END\x00");
     result = result.replace(/\{\{trim\}\}/gi, "");
@@ -1544,7 +1541,7 @@ export function resolveMacros(template, ctx, options = {}) {
     if (result.includes("\x00TRIM_END\x00")) {
         result = result.replace(/\s*\x00TRIM_END\x00/g, "");
     }
-    // ── Catch-all: resolve any remaining {{name}} from variables ──
+    // Catch-all: resolve any remaining {{name}} from variables
     // This allows preset variables like {{POV}} to resolve directly
     result = result.replace(/\{\{(\w+)\}\}/g, (match, name) => {
         if (unresolvedCharacterReferences.has(name))
@@ -1552,7 +1549,7 @@ export function resolveMacros(template, ctx, options = {}) {
         const val = ctx.variables[name];
         return val !== undefined ? val : match; // leave unknown macros as-is
     });
-    // ── Agent data ──
+    // Agent data
     // Agent/tracker output is model-generated text. Insert it only after every
     // executable macro pass has finished so `{{agent::TYPE}}` cannot smuggle
     // dice rolls, variable writes, or other macros back into this resolution.

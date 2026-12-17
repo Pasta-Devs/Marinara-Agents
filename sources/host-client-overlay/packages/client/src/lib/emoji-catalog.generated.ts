@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
 // The Engine's emoji catalog, as package clients see it (Pasta-Devs/Marinara-Agents#1487)
-// ──────────────────────────────────────────────
 // The generated catalog is about 94 KB, and every package with an emoji picker carried its own copy of it. The feature
 // build stacks this file over the vendored module, so pickers read the Engine's (`__MARINARA_HOST__.data.emojiCatalog`).
 // On an Engine without it the package does not load.

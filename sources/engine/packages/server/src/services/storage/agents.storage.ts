@@ -1,6 +1,3 @@
-// ──────────────────────────────────────────────
-// Storage: Agent Configs, Runs & Memory
-// ──────────────────────────────────────────────
 import { eq, and, desc, notInArray } from "../../db/file-query.js";
 import type { DB } from "../../db/connection.js";
 import { agentConfigs, agentRuns, agentMemory } from "../../db/schema/index.js";
@@ -187,7 +184,7 @@ export function createAgentsStorage(db: DB) {
   }
 
   return {
-    // ── Config CRUD ──
+    // Config CRUD
 
     async list() {
       return listLatest();
@@ -290,7 +287,7 @@ export function createAgentsStorage(db: DB) {
       });
     },
 
-    // ── Agent Runs ──
+    // Agent Runs
 
     async saveRun(input: { agentConfigId: string; chatId: string; messageId: string; result: AgentResult }) {
       const agentConfigId = await resolveAgentConfigId(input.agentConfigId);
@@ -403,7 +400,7 @@ export function createAgentsStorage(db: DB) {
       return this.getRunWithConfig(id);
     },
 
-    // ── Agent Memory (persistent KV per agent per chat) ──
+    // Agent Memory (persistent KV per agent per chat)
 
     async getMemory(agentConfigId: string, chatId: string): Promise<Record<string, unknown>> {
       const resolvedAgentConfigId = await resolveAgentConfigId(agentConfigId);

@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
 // UNO — State, Cards, Moves, Config
-// ──────────────────────────────────────────────
 
 import { z } from "zod";
 import type { GameEvent } from "../engine.types.js";
@@ -114,7 +112,7 @@ export interface UnoState {
   log: GameEvent[];
 }
 
-// ── Public (per-viewer) view rendered by the client board ───────────────────
+// Public (per-viewer) view rendered by the client board
 
 export interface UnoPublicSeat {
   seatId: string;
@@ -151,7 +149,7 @@ export interface UnoPublicView {
   recentLog: GameEvent[];
 }
 
-// ── Zod schemas (validate untrusted config + move payloads at the boundary) ──
+// Zod schemas (validate untrusted config + move payloads at the boundary)
 
 export const unoColorSchema = z.enum(["red", "yellow", "green", "blue"]);
 

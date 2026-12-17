@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
 // ChessBoard — live, interactive chess board (conversation mode)
-// ──────────────────────────────────────────────
 // A real React component driven by the chess-game store (fed by
 // turn_game_state_patch SSE + an initial fetch). Renders the 8×8 board with
 // hand-authored inline SVG pieces (no image assets), click-to-move with
@@ -33,7 +31,7 @@ const PIECE_NAMES: Record<ChessPieceLetter, string> = {
 
 const PIECE_VALUES: Record<string, number> = { p: 1, n: 3, b: 3, r: 5, q: 9 };
 
-// ── hand-authored piece silhouettes (viewBox 0 0 45 45) ─────────────────────
+// hand-authored piece silhouettes (viewBox 0 0 45 45)
 
 function pieceShapes(kind: ChessPieceLetter): React.ReactNode {
   switch (kind) {
@@ -116,7 +114,7 @@ export function ChessPiece({
   );
 }
 
-// ── helpers ──────────────────────────────────────────────────────────────────
+// helpers
 
 /** Algebraic square name for a chess.js board index (row 0 = rank 8, col 0 = file a). */
 function squareName(row: number, col: number): string {
@@ -153,7 +151,7 @@ const DRAW_TEXT: Record<string, string> = {
 
 const PROMOTION_CHOICES: PromotionPiece[] = ["q", "r", "b", "n"];
 
-// ── component ─────────────────────────────────────────────────────────────────
+// component
 
 export function ChessBoard({ chatId }: Props) {
   const current = useChessGameStore((s) => s.current);

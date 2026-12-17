@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
 // UNO deck construction
-// ──────────────────────────────────────────────
 
 import { UNO_COLORS, type UnoCard, type UnoColor, type UnoValue } from "./types.js";
 

@@ -1,6 +1,3 @@
-// ──────────────────────────────────────────────
-// Merger — Adjacent same-role message merging
-// ──────────────────────────────────────────────
 import type { ChatMLMessage } from "@marinara-engine/shared";
 
 /**

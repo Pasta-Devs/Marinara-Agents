@@ -1,6 +1,3 @@
-// ──────────────────────────────────────────────
-// Custom Tool Zod Schemas
-// ──────────────────────────────────────────────
 import { z } from "zod";
 export const toolExecutionTypeSchema = z.enum(["webhook", "static", "script"]);
 export const createCustomToolSchema = z.object({

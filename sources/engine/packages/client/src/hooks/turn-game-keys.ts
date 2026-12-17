@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
 // Query Keys: Turn-Games (shared by UNO + Chess)
-// ──────────────────────────────────────────────
 // Lives in its own module so use-generate.ts can invalidate turn-game state
 // without importing use-uno.ts (which imports use-generate back — a cycle).
 // One chat has at most one active turn-game, so every board shares the same

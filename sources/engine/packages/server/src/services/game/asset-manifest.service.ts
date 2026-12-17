@@ -1,10 +1,8 @@
-// ──────────────────────────────────────────────
 // Game: Asset Manifest Scanner
 //
 // Scans the game-assets directory tree and builds
 // a tag → path manifest. Re-scans on demand or
 // after uploads.
-// ──────────────────────────────────────────────
 import { readdirSync, statSync, existsSync, mkdirSync, writeFileSync, readFileSync, renameSync } from "fs";
 import { join, extname, relative, basename } from "path";
 import { type MusicGenre, type MusicIntensity } from "@marinara-engine/shared";

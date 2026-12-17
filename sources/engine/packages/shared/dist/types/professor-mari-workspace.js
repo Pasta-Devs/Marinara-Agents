@@ -1,6 +1,3 @@
-// ──────────────────────────────────────────────
-// Professor Mari Workspace Agent Contracts
-// ──────────────────────────────────────────────
 export const MARI_STARTER_CHIPS = [
     {
         id: "starter-character",

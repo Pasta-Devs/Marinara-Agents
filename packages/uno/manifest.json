@@ -10,7 +10,7 @@
   },
   "id": "uno",
   "name": "UNO",
-  "version": "1.0.8",
+  "version": "1.0.9",
   "description": "Play UNO with Conversation characters. Install to use /uno manually in any Conversation chat. Add under Chat Settings → Agents → Commands only to let characters initiate it.",
   "engine": {
     "min": "2.3.0",
@@ -50,8 +50,8 @@
     },
     {
       "path": "client.js",
-      "sha256": "59b11516feedffeedbef53dae20f08a7f2065129168f32c9aff1d984201e0a19",
-      "bytes": 36992
+      "sha256": "bd8ebd3e2811806ce52dd1b2b30a5580377772f4565f564664bfbedb55abd2fa",
+      "bytes": 36560
     }
   ],
   "permissions": [

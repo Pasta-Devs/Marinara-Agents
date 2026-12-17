@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
 // TicTacToeSetup — game configuration modal (conversation mode)
-// ──────────────────────────────────────────────
 // Opened from the /tictactoe command or the natural-language launcher.
 // Tic-tac-toe is strictly one-on-one: pick a single opponent character and
 // your mark.

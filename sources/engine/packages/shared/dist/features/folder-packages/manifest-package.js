@@ -1,6 +1,3 @@
-// ──────────────────────────────────────────────
-// Folder-shaped import/export packages
-// ──────────────────────────────────────────────
 export function isJsonRecord(value) {
     return !!value && typeof value === "object" && !Array.isArray(value);
 }

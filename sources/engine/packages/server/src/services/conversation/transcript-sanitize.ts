@@ -1,6 +1,3 @@
-// ──────────────────────────────────────────────
-// Conversation: Transcript Sanitizers
-// ──────────────────────────────────────────────
 import { CLOCK_TOKEN_SOURCE, DATE_TIME_TOKEN_SOURCE, FULL_DATE_TOKEN_SOURCE } from "@marinara-engine/shared";
 
 const DATE_TAG_RE = /<\/?date(?:="[^"]*")?>/gi;

@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
 // Rock-Paper-Scissors — deterministic engine (server-authoritative)
-// ──────────────────────────────────────────────
 // Pure functions over RockPaperScissorsState. Hidden information: each round
 // is two sequential moves (seatIds[0] throws, then seatIds[1] throws), and
 // the engine never reveals a pending throw to the OTHER seat's prompt/view
@@ -33,7 +31,7 @@ import {
   type RpsChoice,
 } from "./types.js";
 
-// ── small helpers ───────────────────────────────────────────────────────────
+// small helpers
 
 const clone = cloneState<RockPaperScissorsState>;
 const nameOf = nameOfSeat;
@@ -58,7 +56,7 @@ function roundWinner(a: RpsChoice, b: RpsChoice): "a" | "b" | "tie" {
   return RPS_BEATS[a] === b ? "a" : "b";
 }
 
-// ── prompt builders ─────────────────────────────────────────────────────────
+// prompt builders
 
 function scoreLine(state: RockPaperScissorsState, seatId: string): string {
   const opp = opponentOf(state, seatId);
@@ -122,14 +120,14 @@ function buildParticipantSummary(state: RockPaperScissorsState, seatId: string):
   return lines.join("\n");
 }
 
-// ── deterministic fallback ──────────────────────────────────────────────────
+// deterministic fallback
 
 /** A deterministic pick so a misbehaving bot can never stall the match. */
 function pickFallback(state: RockPaperScissorsState): RockPaperScissorsMove {
   return { type: "throw", choice: RPS_CHOICES[state.roundNumber % RPS_CHOICES.length]! };
 }
 
-// ── the engine object ───────────────────────────────────────────────────────
+// the engine object
 
 export const rockPaperScissorsEngine: TurnGameEngine<
   RockPaperScissorsState,
