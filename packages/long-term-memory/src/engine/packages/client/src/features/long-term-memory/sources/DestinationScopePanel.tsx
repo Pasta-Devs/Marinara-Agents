@@ -146,6 +146,7 @@ function ImportPopup({
       aria-modal="false"
       aria-label={label}
       tabIndex={-1}
+      className="shadow-lg"
       data-ltm-import-popup
       data-ltm-popup-wide={wide ? "" : undefined}
       {...data}
@@ -356,7 +357,6 @@ export function DestinationScopePanel({
           border: 1px solid var(--border);
           border-radius: 0.5rem;
           color: var(--marinara-editor-text);
-          box-shadow: 0 0.5rem 1.5rem color-mix(in srgb, var(--foreground) 24%, transparent);
           /* Theme card colours are see-through; the opaque page colour under them keeps the list from showing through. */
           background: linear-gradient(var(--card), var(--card)), var(--background);
         }
