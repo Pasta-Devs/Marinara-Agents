@@ -93,6 +93,7 @@ test("the bundle registers its routes under /api/otome-forge, keeps the id prefi
     "GET /api/otome-forge/runs/:run/wish",
     "POST /api/otome-forge/age-gate",
     "POST /api/otome-forge/age-gate/revoke",
+    "POST /api/otome-forge/bibles/read",
     "POST /api/otome-forge/index/opened",
     "POST /api/otome-forge/premise/suggest",
     "POST /api/otome-forge/runs",

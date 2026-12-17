@@ -10,6 +10,9 @@
 // POST /runs/:run/art/expressions {li, base?, prompts?}               → {paint} (one explicit replacement set, pending)
 // GET  /image-style-profiles                                          → {defaultProfileId, profiles: [{id, name, promptMode}]}
 //                                                                        (the Engine's, for Settings → Images)
+// POST /bibles/read {file}                                            → {bibles} (#2925: a Bibles file setup imports,
+//                                                                        checked whole, S/setup/bible-file.ts; a 400
+//                                                                        for any problem)
 // `owner` is "player" or "li:<li id>". The paint route is the explicit tap: it paints once and keeps an edited prompt's
 // safety tags. It and the expressions route answer once their record is pending, and the paint goes on in the
 // background: the run view shows it painting, then `ready`, or `failed` with Retry (its
@@ -34,6 +37,7 @@ import { answerOnceStarted } from "../art/paint.js";
 import { consentForge, retryForgeStep, startPaintWithStep } from "../setup/forge.js";
 import { premiseMessages } from "../prompts.js";
 import { normalizePremise, PremiseSchema } from "../setup/cast.js";
+import { readBibleFile } from "../setup/bible-file.js";
 
 const STEP_ID = z.string().min(1).max(80);
 const PremiseBody = z.object({
@@ -43,6 +47,7 @@ const PremiseBody = z.object({
   centralMystery: z.boolean().optional(),
 });
 const RetryBody = z.object({ step: STEP_ID });
+const BibleFileBody = z.object({ file: z.unknown() });
 const ConsentBody = z.object({ steps: z.array(STEP_ID).min(1).max(12) });
 const LookTarget = z.object({ kind: z.literal("look"), owner: z.string().min(1).max(80) });
 const PromptBody = z.object({ target: LookTarget });
@@ -108,6 +113,11 @@ export const registerSetupRoutes: RegisterRoutes = (router, deps) => {
         ),
       };
     }),
+  );
+
+  router.post(
+    "/bibles/read",
+    handle(async (request) => ({ bibles: readBibleFile(parseBody(BibleFileBody, request.body).file) })),
   );
 
   router.post(

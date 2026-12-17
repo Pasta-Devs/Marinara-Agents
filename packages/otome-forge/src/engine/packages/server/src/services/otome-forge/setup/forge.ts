@@ -111,24 +111,32 @@ function paintSteps(liIds: readonly LiId[], auto = false): ForgeStep[] {
  * Ask before painting nor prompt review holds them), so the text job queues them once it is through. #2570:
  * `playerBible` puts the protagonist's bible first (POST /runs asks for it; without it the steps are an older world's),
  * and `playerPictured` settles the protagonist's paint for a picture the player uploaded, so nothing pays to paint
- * over it.
+ * over it. #2925: love interests from a Bibles file come with their bible (`written`: his bible step is done, and costs
+ * no call) and, when the file had one, their portrait (`pictured`: his paint step is done).
  */
 export function initialForge(
   liIds: readonly LiId[],
   withImages: boolean,
   auto = false,
-  { playerBible = false, playerPictured = false } = {},
+  {
+    playerBible = false,
+    playerPictured = false,
+    written = [],
+    pictured = [],
+  }: { playerBible?: boolean; playerPictured?: boolean; written?: readonly LiId[]; pictured?: readonly LiId[] } = {},
 ): ForgeStatus {
+  const painted = new Set([
+    ...(playerPictured ? [PLAYER_PAINT_STEP] : []),
+    ...pictured.map((li) => paintStepId(`li:${li}`)),
+  ]);
   return {
     phase: "forging",
     steps: [
       ...(playerBible ? [{ id: PLAYER_BIBLE_STEP, state: "pending" } satisfies ForgeStep] : []),
       { id: WORLD_PLAN_STEP, state: "pending" },
-      ...liIds.map((li): ForgeStep => ({ id: bibleStepId(li), state: "pending" })),
+      ...liIds.map((li): ForgeStep => ({ id: bibleStepId(li), state: written.includes(li) ? "done" : "pending" })),
       ...(withImages
-        ? paintSteps(liIds, auto).map((step): ForgeStep =>
-            playerPictured && step.id === PLAYER_PAINT_STEP ? { ...step, state: "done" } : step,
-          )
+        ? paintSteps(liIds, auto).map((step): ForgeStep => (painted.has(step.id) ? { ...step, state: "done" } : step))
         : []),
     ],
   };
@@ -149,7 +157,8 @@ export function withPaintSteps(forge: ForgeStatus): ForgeStatus {
  * #2147: the forge with each paint step done that waits for consent or failed while its owner already wears Engine art
  * (S/art/engine-art.ts), so nothing offers to pay for it. A failed Repaint keeps its Engine portrait but leaves no url
  * on the record, so it stays failed, with Retry. #2570: so is the protagonist's step that waits for consent while they
- * have a ready picture: one the player uploaded (S/art/player-avatar.ts) before the world had an image connection.
+ * have a ready picture: one the player uploaded (S/art/player-avatar.ts) before the world had an image connection;
+ * #2925: and a love interest's, whose portrait came with him from a Bibles file (S/setup/bible-file.ts).
  */
 export function withEngineSteps(
   forge: ForgeStatus,
@@ -160,11 +169,15 @@ export function withEngineSteps(
     ...units.filter((unit) => isEngineArt(unit.art?.url)).map((unit) => paintStepId(`li:${unit.id}`)),
   ]);
   // ponytail: an uploaded picture is told only by its ready record beside a step still waiting for consent (a painted
-  // look always leaves its step done); should a painted look ever wait there too, mark uploads on the player document.
-  const pictured = player.art?.state === "ready" && !!player.art.url;
+  // look always leaves its step done); should a painted look ever wait there too, mark uploads on their documents.
+  const ready = (art?: Paint) => art?.state === "ready" && !!art.url;
+  const pictured = new Set([
+    ...(ready(player.art) ? [PLAYER_PAINT_STEP] : []),
+    ...units.filter((unit) => ready(unit.art)).map((unit) => paintStepId(`li:${unit.id}`)),
+  ]);
   const settles = (step: ForgeStep) =>
     (engine.has(step.id) && (step.state === "waiting-consent" || step.state === "failed")) ||
-    (pictured && step.id === PLAYER_PAINT_STEP && step.state === "waiting-consent");
+    (pictured.has(step.id) && step.state === "waiting-consent");
   if (!forge.steps.some(settles)) return forge;
   return {
     ...forge,
@@ -394,7 +407,8 @@ async function writeWorldPlan(deps: ForgeDeps, runId: string, debugMode: boolean
   }
 }
 
-const VOICE_GENDER = { man: "male", woman: "female", person: "" } as const;
+/** The voice a love interest's look gives him until one is chosen. */
+export const VOICE_GENDER = { man: "male", woman: "female", person: "" } as const;
 
 async function writeBible(deps: ForgeDeps, runId: string, li: LiId, debugMode: boolean): Promise<void> {
   const { world, player, units } = await readCast(deps, runId);

@@ -5,6 +5,7 @@
 // saveBible is the one write of a bible that is already there, with what follows it on the unit, in the state and in
 // the Wardrobe: the editor route's, and the story's own change once an arc has ended (#2689, S/story/growth.ts).
 import type { Bible, LiId, Pronouns, Unit } from "../../../../../client/src/features/otome-forge/shared/api-types.js";
+import { isBibleFileKey } from "../../../../../client/src/features/otome-forge/shared/bible-file.js";
 import {
   MASK_TELLS_MIN,
   MIN_AGE,
@@ -22,8 +23,12 @@ import { normalizeAlternateForm, normalizeIntimacy, normalizeUnit, type BibleRep
 export interface BibleContext {
   /** The pronouns the player picked for him; the bible always carries these. */
   pronouns?: Pronouns;
-  /** The run's other love interests: web rows are kept only for these, keyed by id (a row keyed by name is moved). */
-  others?: ReadonlyArray<{ id: LiId; name: string }>;
+  /**
+   * The run's other love interests: web rows are kept only for these, keyed by id. A row keyed by name moves to that
+   * id. #2925: a row keyed by a place in a Bibles file ("#2") moves only to the love interest taken from that place
+   * (`key`), and is dropped when nobody was; it is never read as a name.
+   */
+  others?: ReadonlyArray<{ id: LiId; name: string; key?: string }>;
   /** False for a new bible in a story that may not have intimacy preferences (#1936): any the model wrote are dropped. */
   intimacy?: boolean;
 }
@@ -55,10 +60,11 @@ export function checkBible(
   let web = bible.web;
   if (others) {
     const byName = new Map(others.map((other) => [other.name.trim().toLowerCase(), other.id]));
+    const byKey = new Map(others.flatMap((other) => (other.key ? [[other.key, other.id] as const] : [])));
     const known = new Set(others.map((other) => other.id));
     web = {};
     for (const [key, row] of Object.entries(bible.web)) {
-      const id = known.has(key) ? key : byName.get(key.trim().toLowerCase());
+      const id = known.has(key) ? key : isBibleFileKey(key) ? byKey.get(key) : byName.get(key.trim().toLowerCase());
       if (id && !web[id]) web[id] = row;
     }
   }

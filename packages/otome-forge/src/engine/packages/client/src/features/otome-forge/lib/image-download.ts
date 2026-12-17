@@ -112,3 +112,30 @@ export function useImageDownload(url: string | null, filename: string) {
     state: !service || !url ? ("unavailable" as const) : state,
   };
 }
+
+/**
+ * #2925: a file the package made, saved through the Engine's own path when it has one (on an iPhone its share sheet,
+ * as a prepared image is), else as a browser download. Make the file before the tap and call this from the tap before
+ * any await: the share sheet opens only inside the tap's gesture.
+ */
+export async function saveFileToDevice(file: File): Promise<void> {
+  const url = URL.createObjectURL(file);
+  try {
+    const service = imageDownloads();
+    if (service) {
+      await (service.shouldUseIosImageShare()
+        ? service.savePreparedImageToDevice({ blob: file, file, filename: file.name, url })
+        : service.downloadUrlToDevice(url, file.name));
+      return;
+    }
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = file.name;
+    link.rel = "noopener";
+    document.body.append(link);
+    link.click();
+    link.remove();
+  } finally {
+    setTimeout(() => URL.revokeObjectURL(url), 1_000);
+  }
+}
