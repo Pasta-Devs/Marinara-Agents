@@ -87,6 +87,9 @@ jobs:
           # Quartermaster dialogs, inventory export and the Android local secret.
           node --test "tests/quartermaster-*.regression.mjs"
 
+          # Relationship Tracker's views in the page, on the Engine's Modal, selects, checkboxes and spinners.
+          node --test "tests/relationship-tracker-*.regression.mjs"
+
           # Every Gacha Forge and forge-kit regression, by name, so a new file runs without a line here.
           # gacha-forge-story-portrait-dom opens Chromium and WebKit, which this job does not install; the Gacha Forge
           # browser workflow runs it.
