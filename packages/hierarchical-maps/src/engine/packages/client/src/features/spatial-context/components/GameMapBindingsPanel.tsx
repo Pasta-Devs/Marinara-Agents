@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { AlertTriangle, CheckCircle2, Link2, Loader2, Map, RefreshCw, Unlink } from "lucide-react";
 import { toast } from "sonner";
 import type { GameMap, SpatialContextDefinition, SpatialLocation } from "@marinara-engine/shared";
+import { Select } from "../../../components/ui/Select";
 import { useUpdateSpatialGameMapBinding, type UpdateGameMapBindingInput } from "../use-spatial-resources";
 import {
   useApplyGameMapBindingReconciliation,
@@ -327,36 +328,38 @@ export function GameMapBindingsPanel({
 
       <label className="block space-y-1.5">
         <span className="text-xs font-medium">Game map</span>
-        <select
+        <Select
+          label="Game map"
           className={CONTROL_CLASS}
           value={effectiveMapId}
-          onChange={(event) => setSelectedMapId(event.target.value)}
-        >
-          {maps.map((map, index) => (
-            <option key={mapId(map, index)} value={mapId(map, index)}>
-              {map.name || `Map ${index + 1}`}
-            </option>
-          ))}
-        </select>
+          onChange={setSelectedMapId}
+          options={maps.map((map, index) => ({ value: mapId(map, index), label: map.name || `Map ${index + 1}` }))}
+        />
       </label>
 
       <label className="block space-y-1.5">
         <span className="text-xs font-medium">Map position</span>
-        <select className={CONTROL_CLASS} value={targetValue} onChange={(event) => setTargetValue(event.target.value)}>
-          <option value="map">Whole map</option>
-          {selectedMap?.type === "grid" &&
-            (selectedMap.cells ?? []).map((cell) => (
-              <option key={`${cell.x}:${cell.y}`} value={`cell:${cell.x}:${cell.y}`}>
-                {cell.emoji || "⌖"} Cell {cell.x},{cell.y} — {cell.label || "Untitled"}
-              </option>
-            ))}
-          {selectedMap?.type === "node" &&
-            (selectedMap.nodes ?? []).map((node) => (
-              <option key={node.id} value={`node:${node.id}`}>
-                {node.emoji || "⌖"} Node — {node.label || node.id}
-              </option>
-            ))}
-        </select>
+        <Select
+          label="Map position"
+          className={CONTROL_CLASS}
+          value={targetValue}
+          onChange={setTargetValue}
+          options={[
+            { value: "map", label: "Whole map" },
+            ...(selectedMap?.type === "grid"
+              ? (selectedMap.cells ?? []).map((cell) => ({
+                  value: `cell:${cell.x}:${cell.y}`,
+                  label: `${cell.emoji || "⌖"} Cell ${cell.x},${cell.y} — ${cell.label || "Untitled"}`,
+                }))
+              : []),
+            ...(selectedMap?.type === "node"
+              ? (selectedMap.nodes ?? []).map((node) => ({
+                  value: `node:${node.id}`,
+                  label: `${node.emoji || "⌖"} Node — ${node.label || node.id}`,
+                }))
+              : []),
+          ]}
+        />
       </label>
 
       <div className="rounded-lg border border-[var(--marinara-chat-chrome-panel-divider)] px-3 py-2 text-[0.6875rem]">

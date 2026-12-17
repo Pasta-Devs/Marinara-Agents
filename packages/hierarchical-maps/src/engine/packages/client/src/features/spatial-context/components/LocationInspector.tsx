@@ -29,6 +29,7 @@ import type {
   SpatialLocation,
   SpatialLinkState,
 } from "@marinara-engine/shared";
+import { Select } from "../../../components/ui/Select";
 import { cn } from "../package-utils";
 import { useSpatialMapTranslation } from "../localization";
 import { getSpatialDescendantIds, resolveSpatialBreadcrumb } from "@marinara-engine/shared";
@@ -577,21 +578,18 @@ export function LocationInspector({
 
         <div className="grid grid-cols-2 gap-3">
           <Field label="Location type" hint={`Uses ${location.kind} rules`}>
-            <select
+            <Select
+              label="Location type"
               className={INPUT_CLASS}
               value={
                 hierarchyProfile.locationTypeIds[location.id] ??
                 hierarchyProfile.types.find((type) => type.baseKind === location.kind)?.id ??
-                hierarchyProfile.types[0]?.id
+                hierarchyProfile.types[0]?.id ??
+                null
               }
-              onChange={(event) => onHierarchyTypeChange(event.target.value)}
-            >
-              {hierarchyProfile.types.map((type) => (
-                <option key={type.id} value={type.id}>
-                  {type.label}
-                </option>
-              ))}
-            </select>
+              onChange={onHierarchyTypeChange}
+              options={hierarchyProfile.types.map((type) => ({ value: type.id, label: type.label }))}
+            />
           </Field>
           <Field
             label="Icon"
@@ -1108,31 +1106,32 @@ export function LocationInspector({
           </h3>
           <div className="space-y-3">
             <Field label="Parent" error={issueFor("parentId")}>
-              <select
+              <Select
+                label="Parent"
                 className={INPUT_CLASS}
                 value={location.parentId ?? ""}
-                onChange={(event) => onReparent(event.target.value || null)}
-              >
-                <option value="">Top level</option>
-                {eligibleParents.map((candidate) => (
-                  <option key={candidate.id} value={candidate.id}>
-                    {candidate.name || "Untitled location"}
-                  </option>
-                ))}
-              </select>
+                onChange={(parentId) => onReparent(parentId || null)}
+                options={[
+                  { value: "", label: "Top level" },
+                  ...eligibleParents.map((candidate) => ({
+                    value: candidate.id,
+                    label: candidate.name || "Untitled location",
+                  })),
+                ]}
+              />
             </Field>
             <Field label="Child presentation">
-              <select
+              <Select<SpatialLocation["childPresentation"]>
+                label="Child presentation"
                 className={INPUT_CLASS}
                 value={location.childPresentation}
-                onChange={(event) =>
-                  onUpdate({ childPresentation: event.target.value as SpatialLocation["childPresentation"] })
-                }
-              >
-                <option value="list">List</option>
-                <option value="map">Map</option>
-                <option value="layers">Layers</option>
-              </select>
+                onChange={(childPresentation) => onUpdate({ childPresentation })}
+                options={[
+                  { value: "list", label: "List" },
+                  { value: "map", label: "Map" },
+                  { value: "layers", label: "Layers" },
+                ]}
+              />
             </Field>
             {location.childPresentation === "map" && (
               <div className="rounded-lg border border-[var(--marinara-chat-chrome-panel-border)] bg-[var(--marinara-chat-chrome-panel-bg)] p-3">
@@ -1367,51 +1366,45 @@ export function LocationInspector({
                         }
                       />
                       <div className="mt-2 grid grid-cols-2 gap-2">
-                        <select
+                        <Select<SpatialLinkState>
                           className={INPUT_CLASS}
                           value={link.state}
-                          aria-label={`Link state for ${relatedName}`}
-                          onChange={(event) =>
-                            onUpdateDirectLink(source.id, link.targetId, {
-                              state: event.target.value as SpatialLinkState,
-                            })
-                          }
-                        >
-                          <option value="available">Available</option>
-                          <option value="hidden">Hidden</option>
-                          <option value="blocked">Blocked</option>
-                        </select>
-                        <select
+                          label={`Link state for ${relatedName}`}
+                          onChange={(state) => onUpdateDirectLink(source.id, link.targetId, { state })}
+                          options={[
+                            { value: "available", label: "Available" },
+                            { value: "hidden", label: "Hidden" },
+                            { value: "blocked", label: "Blocked" },
+                          ]}
+                        />
+                        <Select<SpatialDirectLinkDirection>
                           className={INPUT_CLASS}
                           value={direction}
-                          aria-label={`Direction for ${relatedName}`}
-                          onChange={(event) =>
-                            related &&
-                            onSetDirectLinkDirection(related.id, event.target.value as SpatialDirectLinkDirection)
-                          }
-                        >
-                          <option value="outgoing">Outgoing</option>
-                          <option value="both">Both ways</option>
-                          <option value="incoming">Incoming</option>
-                        </select>
+                          label={`Direction for ${relatedName}`}
+                          onChange={(nextDirection) => related && onSetDirectLinkDirection(related.id, nextDirection)}
+                          options={[
+                            { value: "outgoing", label: "Outgoing" },
+                            { value: "both", label: "Both ways" },
+                            { value: "incoming", label: "Incoming" },
+                          ]}
+                        />
                       </div>
                       <div className="mt-2 grid grid-cols-2 gap-2">
-                        <select
+                        <Select<SpatialLinkLineStyle>
                           className={INPUT_CLASS}
                           value={presentation.lineStyle}
-                          aria-label={`Line style for ${relatedName}`}
-                          onChange={(event) =>
+                          label={`Line style for ${relatedName}`}
+                          onChange={(lineStyle) =>
                             onHierarchyProfileChange(
-                              withSpatialLinkPresentation(hierarchyProfile, source.id, link.targetId, {
-                                lineStyle: event.target.value as SpatialLinkLineStyle,
-                              }),
+                              withSpatialLinkPresentation(hierarchyProfile, source.id, link.targetId, { lineStyle }),
                             )
                           }
-                        >
-                          <option value="solid">Solid line</option>
-                          <option value="dashed">Dashed line</option>
-                          <option value="dotted">Dotted line</option>
-                        </select>
+                          options={[
+                            { value: "solid", label: "Solid line" },
+                            { value: "dashed", label: "Dashed line" },
+                            { value: "dotted", label: "Dotted line" },
+                          ]}
+                        />
                         <div className="flex min-h-11 items-center gap-2 rounded-lg border border-[var(--marinara-chat-chrome-panel-border)] px-2">
                           <input
                             type="color"
@@ -1469,18 +1462,17 @@ export function LocationInspector({
               );
             })}
             <div className="flex gap-2">
-              <select
+              <Select
+                label="Location to link"
+                placeholder="Choose location"
                 className={`${INPUT_CLASS} min-w-0 flex-1`}
-                value={newLinkTarget}
-                onChange={(event) => setNewLinkTarget(event.target.value)}
-              >
-                <option value="">Choose location</option>
-                {eligibleLinks.map((candidate) => (
-                  <option key={candidate.id} value={candidate.id}>
-                    {candidate.name || "Untitled location"}
-                  </option>
-                ))}
-              </select>
+                value={newLinkTarget || null}
+                onChange={setNewLinkTarget}
+                options={eligibleLinks.map((candidate) => ({
+                  value: candidate.id,
+                  label: candidate.name || "Untitled location",
+                }))}
+              />
               <button
                 type="button"
                 disabled={!newLinkTarget}

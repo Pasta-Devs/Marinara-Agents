@@ -22,7 +22,6 @@ import type {
   Lorebook,
   SpatialContextDefinition,
   SpatialLocation,
-  SpatialLocationKind,
   SpatialMapGroundingMode,
   SpatialMapDraftOperation,
   SpatialMapDraftSize,
@@ -39,6 +38,7 @@ import {
   useUpdateSpatialAgentConfiguration,
   type MapsGenerateSpatialMapDraftResponse,
 } from "../../../hooks/use-spatial-context";
+import { Select } from "../../../components/ui/Select";
 import { cn } from "../package-utils";
 import { useSpatialMapTranslation } from "../localization";
 import { SpatialConnectionOverrideSelect } from "./SpatialConnectionOverrideSelect";
@@ -768,22 +768,21 @@ export function SpatialMapAiBuilder({
               <label className="text-xs font-semibold text-[var(--marinara-editor-title)]" htmlFor="spatial-ai-target">
                 Expand beneath
               </label>
-              <select
+              <Select
                 id="spatial-ai-target"
+                label="Expand beneath"
                 value={targetLocationId}
                 disabled={generationPending}
-                onChange={(event) => {
-                  setTargetLocationId(event.target.value);
+                onChange={(nextTargetLocationId) => {
+                  setTargetLocationId(nextTargetLocationId);
                   resetResult();
                 }}
+                options={activeLocationOptions.map(({ location, depth }) => ({
+                  value: location.id,
+                  label: hierarchyOptionLabel(location, depth),
+                }))}
                 className="mt-2 min-h-11 w-full rounded-lg border border-[var(--marinara-chat-chrome-panel-border)] bg-[var(--background)] px-3 text-sm outline-none focus:border-[var(--marinara-chat-chrome-button-border-active)] focus:ring-2 focus:ring-[var(--marinara-chat-chrome-highlight-bg)] disabled:opacity-60"
-              >
-                {activeLocationOptions.map(({ location, depth }) => (
-                  <option key={location.id} value={location.id}>
-                    {hierarchyOptionLabel(location, depth)}
-                  </option>
-                ))}
-              </select>
+              />
             </div>
           )}
 
@@ -838,21 +837,17 @@ export function SpatialMapAiBuilder({
               {hierarchyMode === "template" && (
                 <label className="mt-3 block text-xs font-medium text-[var(--marinara-editor-title)]">
                   Template
-                  <select
+                  <Select
+                    label="Template"
                     value={hierarchyTemplateId}
-                    onChange={(event) => {
-                      setHierarchyTemplateId(event.target.value);
-                      setWorkingHierarchyProfile(profileFromTemplate(event.target.value, definition));
+                    onChange={(templateId) => {
+                      setHierarchyTemplateId(templateId);
+                      setWorkingHierarchyProfile(profileFromTemplate(templateId, definition));
                       resetResult();
                     }}
+                    options={HIERARCHY_TEMPLATES.map((template) => ({ value: template.id, label: template.path }))}
                     className="mt-1 min-h-11 w-full rounded-lg border border-[var(--marinara-chat-chrome-panel-border)] bg-[var(--background)] px-3 text-xs outline-none focus:ring-2 focus:ring-[var(--marinara-chat-chrome-focus-ring)]"
-                  >
-                    {HIERARCHY_TEMPLATES.map((template) => (
-                      <option key={template.id} value={template.id}>
-                        {template.path}
-                      </option>
-                    ))}
-                  </select>
+                  />
                 </label>
               )}
 
@@ -893,28 +888,23 @@ export function SpatialMapAiBuilder({
                         }}
                         className="min-h-11 min-w-0 rounded-lg border border-[var(--marinara-chat-chrome-panel-border)] bg-[var(--background)] px-3 text-xs"
                       />
-                      <select
-                        aria-label={`${type.label || `Location type ${index + 1}`} semantic base kind`}
+                      <Select
+                        label={`${type.label || `Location type ${index + 1}`} semantic base kind`}
                         value={type.baseKind}
-                        onChange={(event) => {
+                        onChange={(baseKind) => {
                           setWorkingHierarchyProfile((current) => ({
                             ...current,
                             types: current.types.map((candidate) =>
-                              candidate.id === type.id
-                                ? { ...candidate, baseKind: event.target.value as SpatialLocationKind }
-                                : candidate,
+                              candidate.id === type.id ? { ...candidate, baseKind } : candidate,
                             ),
                           }));
                           resetResult();
                         }}
+                        options={(["region", "settlement", "place", "building", "floor", "room"] as const).map(
+                          (kind) => ({ value: kind, label: kind }),
+                        )}
                         className="min-h-11 rounded-lg border border-[var(--marinara-chat-chrome-panel-border)] bg-[var(--background)] px-2 text-[0.625rem]"
-                      >
-                        {(["region", "settlement", "place", "building", "floor", "room"] as const).map((kind) => (
-                          <option key={kind} value={kind}>
-                            {kind}
-                          </option>
-                        ))}
-                      </select>
+                      />
                       <div
                         className="col-span-2 flex items-center justify-end gap-1"
                         aria-label={`Order ${type.label || "location type"}`}
