@@ -1,8 +1,4 @@
-import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
-import { createReadStream, existsSync, mkdirSync, unlinkSync } from "node:fs";
-import { createWriteStream } from "node:fs";
-import { basename, extname, join } from "node:path";
-import { pipeline } from "node:stream/promises";
+import { basename, extname } from "node:path";
 import {
   CONVERSATION_CALL_CHARACTER_VIDEO_CLIP_KINDS,
   LOCAL_SIDECAR_CONNECTION_ID,
@@ -23,6 +19,7 @@ import {
   type MessageReaction,
 } from "@marinara-engine/shared";
 import { createChatsStorage } from "../services/storage/chats.storage.js";
+import type { DB } from "../db/connection.js";
 import { createCharactersStorage } from "../lib/host-characters-storage.js";
 import { createConnectionsStorage } from "../services/storage/connections.storage.js";
 import { createConversationCallsStorage } from "../services/storage/conversation-calls.storage.js";
@@ -41,6 +38,7 @@ import {
   type CallTranscription,
 } from "../services/conversation/call-transcription.js";
 import { readCallUpload } from "../services/conversation/call-upload.js";
+import { callFiles, soundStorePath } from "../services/conversation/call-files.js";
 import {
   applyChatModelPick,
   callReplyMaxTokens,
@@ -102,8 +100,6 @@ import {
   startConversationCallCustomVideoClipGeneration,
 } from "../services/conversation/call-character-videos.service.js";
 import { resolveBaseUrl } from "./generate/generate-route-utils.js";
-import { DATA_DIR } from "../utils/data-dir.js";
-import { assertInsideDir } from "../utils/security.js";
 import { newId } from "../utils/id-generator.js";
 import { logger, logDebugOverride } from "../lib/logger.js";
 import {
@@ -114,13 +110,16 @@ import {
   isHostFeatureUnavailableError,
   requireHostMember,
   type HostPersistence,
+  type HostWebRoute,
 } from "../lib/host-runtime.js";
 import type { ChatMediaAttachment, ChatMessage, ChatOptions } from "../services/llm/base-provider.js";
 
-const SOUNDBOARD_ROOT = join(DATA_DIR, "conversation-call-sounds");
 const ALLOWED_SOUND_EXTS = new Set([".mp3", ".wav", ".ogg", ".webm", ".m4a"]);
 const MAX_SOUND_BYTES = 8 * 1024 * 1024;
 const MAX_AUDIO_UPLOAD_BYTES = 25 * 1024 * 1024;
+/** Room for an upload's text fields and part headers beside its file. */
+const UPLOAD_FORM_OVERHEAD_BYTES = 256 * 1024;
+const CALL_VIDEO_FILE = { contentType: "video/mp4", cacheControl: "public, max-age=31536000, immutable" };
 const GEMINI_INLINE_MEDIA_LIMIT_BYTES = 20 * 1024 * 1024;
 const GEMINI_AUDIO_MIME_TYPES = new Set([
   "audio/wav",
@@ -138,6 +137,8 @@ const GEMINI_AUDIO_MIME_TYPES = new Set([
   "audio/flac",
 ]);
 
+/** What the call helpers read from the Engine: its tables. */
+type CallsApp = { db: DB };
 type ChatRow = Awaited<ReturnType<ReturnType<typeof createChatsStorage>["getById"]>>;
 type CharacterRow = Awaited<ReturnType<ReturnType<typeof createCharactersStorage>["getById"]>>;
 type CallsStorage = ReturnType<typeof createConversationCallsStorage>;
@@ -624,7 +625,7 @@ function buildGlobalCustomEmojiUrl(filePath: string): string {
   return `/api/custom-emojis/file/${encodeURIComponent(filePath)}`;
 }
 
-async function resolveCallReactionImageUrl(app: FastifyInstance, emoji: string): Promise<string | null> {
+async function resolveCallReactionImageUrl(app: CallsApp, emoji: string): Promise<string | null> {
   const customName = emoji.match(/^:([a-zA-Z0-9_]+):$/)?.[1];
   if (!customName) return null;
   const row = await createCustomEmojisStorage(app.db).getByName(customName);
@@ -976,7 +977,7 @@ async function resolveCallCharacters(
 }
 
 async function buildCallPrompt(input: {
-  app: FastifyInstance;
+  app: CallsApp;
   chat: NonNullable<ChatRow>;
   session: ConversationCallSession;
   userText: string;
@@ -1338,7 +1339,7 @@ async function buildCallPrompt(input: {
 }
 
 async function createCallTurns(input: {
-  app: FastifyInstance;
+  app: CallsApp;
   chat: NonNullable<ChatRow>;
   session: ConversationCallSession;
   connections: ConnectionsStorage;
@@ -1537,7 +1538,7 @@ async function applyCallMemoryCommand(input: {
 }
 
 async function applyCallReactCommand(input: {
-  app: FastifyInstance;
+  app: CallsApp;
   calls: CallsStorage;
   session: ConversationCallSession;
   characterId: string | null;
@@ -1664,7 +1665,7 @@ async function applyCallHapticCommand(input: { metadata: Record<string, unknown>
 }
 
 async function buildCallSelfiePrompt(input: {
-  app: FastifyInstance;
+  app: CallsApp;
   chat: NonNullable<ChatRow>;
   metadata: Record<string, unknown>;
   characterName: string;
@@ -1717,7 +1718,7 @@ async function buildCallSelfiePrompt(input: {
 }
 
 async function applyCallSelfieCommand(input: {
-  app: FastifyInstance;
+  app: CallsApp;
   chat: NonNullable<ChatRow>;
   session: ConversationCallSession;
   calls: CallsStorage;
@@ -1915,7 +1916,7 @@ function readCustomClipLabel(commandText: string, prompt: string) {
 }
 
 async function applyCallCustomClipCommand(input: {
-  app: FastifyInstance;
+  app: CallsApp;
   session: ConversationCallSession;
   calls: CallsStorage;
   chars: ReturnType<typeof createCharactersStorage>;
@@ -1973,7 +1974,7 @@ async function applyCallCustomClipCommand(input: {
 }
 
 async function executeCallConversationCommand(input: {
-  app: FastifyInstance;
+  app: CallsApp;
   chat: NonNullable<ChatRow>;
   session: ConversationCallSession;
   calls: CallsStorage;
@@ -2095,7 +2096,7 @@ async function executeCallConversationCommand(input: {
 }
 
 async function persistCallAssistantTurns(input: {
-  app: FastifyInstance;
+  app: CallsApp;
   chat: NonNullable<ChatRow>;
   session: ConversationCallSession;
   calls: CallsStorage;
@@ -2190,11 +2191,7 @@ async function persistCallAssistantTurns(input: {
   };
 }
 
-async function summarizeCall(input: {
-  app: FastifyInstance;
-  chat: NonNullable<ChatRow>;
-  session: ConversationCallSession;
-}) {
+async function summarizeCall(input: { app: CallsApp; chat: NonNullable<ChatRow>; session: ConversationCallSession }) {
   const calls = createConversationCallsStorage(input.app.db);
   const connections = createConnectionsStorage(input.app.db);
   const messages = await calls.listMessages(input.session.id);
@@ -2235,7 +2232,7 @@ async function summarizeCall(input: {
 }
 
 async function endConversationCallWithSummary(input: {
-  app: FastifyInstance;
+  app: CallsApp;
   chat: NonNullable<ChatRow>;
   session: ConversationCallSession;
 }) {
@@ -2273,7 +2270,7 @@ async function endConversationCallWithSummary(input: {
 }
 
 async function finalizeConversationCallSummary(input: {
-  app: FastifyInstance;
+  app: CallsApp;
   chat: NonNullable<ChatRow>;
   session: ConversationCallSession;
 }) {
@@ -2301,7 +2298,7 @@ async function finalizeConversationCallSummary(input: {
   return calls.getSession(input.session.id);
 }
 
-async function readTTSSettings(app: FastifyInstance): Promise<Record<string, unknown>> {
+async function readTTSSettings(app: CallsApp): Promise<Record<string, unknown>> {
   const storage = createAppSettingsStorage(app.db);
   const raw = await storage.get("tts");
   if (!raw) return {};
@@ -2361,15 +2358,66 @@ async function createInitialCallGreeting(input: {
   });
 }
 
-function ensureSoundboardDir() {
-  mkdirSync(SOUNDBOARD_ROOT, { recursive: true });
-  return SOUNDBOARD_ROOT;
+function json(body: unknown, status = 200) {
+  return Response.json(body, { status });
 }
 
-export async function conversationCallsRoutes(
-  app: FastifyInstance,
+function noContent() {
+  return new Response(null, { status: 204 });
+}
+
+/** The request body as the routes read it before: JSON parsed, other text as it is, nothing as undefined. */
+async function readBody(request: Request): Promise<unknown> {
+  const text = await request.text();
+  if (!text) return undefined;
+  try {
+    return JSON.parse(text);
+  } catch {
+    return text;
+  }
+}
+
+/** A multipart upload's form, or the answer to send when it is too large or cannot be read. */
+async function readUploadForm(request: Request, maxFileBytes: number): Promise<FormData | Response> {
+  if (Number(request.headers.get("content-length") ?? 0) > maxFileBytes + UPLOAD_FORM_OVERHEAD_BYTES) {
+    return json({ error: "The upload is too large." }, 413);
+  }
+  try {
+    return await request.formData();
+  } catch (error) {
+    logger.warn(error, "[conversation-call] Could not read an upload");
+    return json({ error: "Could not read the upload." }, 400);
+  }
+}
+
+/** A route on the Engine's web contract (api.registerRoutes). A missing host member answers HTTP 501. */
+function route(
+  method: HostWebRoute["method"],
+  path: string,
+  handler: (request: Request, params: Record<string, string>) => Promise<Response>,
+  bodyLimit?: number,
+): HostWebRoute {
+  return {
+    method,
+    path,
+    ...(bodyLimit ? { bodyLimit } : {}),
+    async handler(request, { params }) {
+      try {
+        return await handler(request, params);
+      } catch (error) {
+        if (isHostFeatureUnavailableError(error)) return json(hostFeatureErrorBody(error), 501);
+        throw error;
+      }
+    },
+  };
+}
+
+/** Calls' routes, registered under /api/conversation-calls with api.registerRoutes (Capability API 1.866). */
+export function conversationCallsRoutes(
+  db: DB,
   opts: { runtime?: { integrations?: { speech?: CallSpeechHost } } } = {},
-) {
+): HostWebRoute[] {
+  const app: CallsApp = { db };
   const chats = createChatsStorage(app.db);
   const calls = createConversationCallsStorage(app.db);
   const connections = createConnectionsStorage(app.db);
@@ -2378,22 +2426,22 @@ export async function conversationCallsRoutes(
   const activeReplies = new Map<string, Set<AbortController>>();
 
   /**
-   * A reply's signal: leaving the request or ending the call aborts it. A browser that left before this (while its line
-   * was saved or transcribed) has had its close event already, so the signal starts aborted. `release` when done.
+   * A reply's signal: the browser leaving (the request's signal) or the call ending aborts it. A browser that left
+   * before this (while its line was saved or transcribed) has aborted the request already, so the signal starts
+   * aborted. `release` when done.
    */
-  function trackReply(sessionId: string, reply: FastifyReply) {
+  function trackReply(sessionId: string, request: Request) {
     const controller = new AbortController();
     const replies = activeReplies.get(sessionId) ?? new Set<AbortController>();
     activeReplies.set(sessionId, replies.add(controller));
-    const onClose = () => {
-      if (!reply.raw.writableFinished) controller.abort();
-    };
-    reply.raw.once("close", onClose);
-    if (reply.raw.destroyed) controller.abort();
+    const onAbort = () => controller.abort();
+    request.signal.addEventListener("abort", onAbort, { once: true });
+    if (request.signal.aborted) controller.abort();
     return {
       signal: controller.signal,
+      abort: onAbort,
       release() {
-        reply.raw.off("close", onClose);
+        request.signal.removeEventListener("abort", onAbort);
         replies.delete(controller);
         if (replies.size === 0) activeReplies.delete(sessionId);
       },
@@ -2407,42 +2455,22 @@ export async function conversationCallsRoutes(
    * call saves nothing. A browser that already left gets no reply written.
    */
   async function answerCall(
-    req: FastifyRequest,
-    reply: FastifyReply,
+    request: Request,
     input: Omit<Parameters<typeof createCallTurns>[0], "app" | "connections" | "onToken" | "signal">,
     userMessage: ConversationCallMessage | null,
-  ) {
-    const tracked = trackReply(input.session.id, reply);
+  ): Promise<Response> {
+    const tracked = trackReply(input.session.id, request);
     if (tracked.signal.aborted) {
       tracked.release();
-      return;
+      return noContent();
     }
-    const stream = String(req.headers.accept ?? "").includes("text/event-stream");
-    const write = (text: string) => {
-      if (!reply.raw.destroyed && !reply.raw.writableEnded) reply.raw.write(text);
-    };
-    const send = (event: Record<string, unknown>) => write(`data: ${JSON.stringify(event)}\n\n`);
-    let keepalive: ReturnType<typeof setInterval> | undefined;
-    if (stream) {
-      reply.raw.writeHead(200, {
-        "Content-Type": "text/event-stream",
-        "Cache-Control": "no-store",
-        Connection: "keep-alive",
-        "X-Accel-Buffering": "no",
-      });
-      keepalive = setInterval(() => write(": keepalive\n\n"), 15_000);
-      keepalive.unref?.();
-      // The user's line shows while the characters answer.
-      if (userMessage) send({ type: "user", message: userMessage });
-    }
-    try {
-      const parser = stream ? createCallTurnStreamParser(send) : null;
+    const writeReply = async (onToken?: (chunk: string) => void) => {
       const { turns } = await createCallTurns({
         ...input,
         app,
         connections,
         signal: tracked.signal,
-        ...(parser ? { onToken: (chunk: string) => parser.push(chunk) } : {}),
+        ...(onToken ? { onToken } : {}),
       });
       // A call ended or left while the model wrote saves and runs nothing.
       const current = tracked.signal.aborted ? null : await calls.getSession(input.session.id);
@@ -2450,720 +2478,761 @@ export async function conversationCallsRoutes(
         current?.status === "active"
           ? await persistCallAssistantTurns({ app, chat: input.chat, session: input.session, calls, turns })
           : { assistantMessages: [], turns: [], session: current ?? input.session };
-      const response = {
+      return {
         ...(userMessage ? { userMessage } : {}),
         assistantMessages: persisted.assistantMessages,
         turns: persisted.turns,
         session: persisted.session,
       };
-      if (!stream) return response;
-      send({ type: "done", response });
-    } catch (error) {
-      if (!stream) throw error;
-      if (!tracked.signal.aborted) {
-        logger.warn(error, "[conversation-call] Streamed call reply failed");
-        send({ type: "error", message: error instanceof Error ? error.message : "The call could not answer." });
-      }
-    } finally {
-      clearInterval(keepalive);
-      tracked.release();
-      if (stream) reply.raw.end();
-    }
-  }
-
-  app.get<{ Params: { chatId: string } }>("/chat/:chatId/status", async (req) => {
-    const [activeCall, ringingCall] = await Promise.all([
-      calls.getActiveForChat(req.params.chatId),
-      calls.getRingingForChat(req.params.chatId),
-    ]);
-    return { activeCall, ringingCall };
-  });
-
-  app.get<{ Params: { characterId: string } }>("/character-videos/:characterId", async (req, reply) => {
-    const character = await characters.getById(req.params.characterId);
-    if (!character) return reply.status(404).send({ error: "Character not found" });
-    const data = parseCharacterData(character);
-    return getConversationCallCharacterVideoManifest({
-      characterId: character.id,
-      characterName: readName(data, "Character"),
-      avatarPath: character.avatarPath ?? null,
-    });
-  });
-
-  app.post<{ Params: { characterId: string } }>("/character-videos/:characterId/generate", async (req, reply) => {
-    const character = await characters.getById(req.params.characterId);
-    if (!character) return reply.status(404).send({ error: "Character not found" });
-    const ttsSettings = await readTTSSettings(app);
-    if (ttsSettings.callCharacterVideoEnabled !== true) {
-      return reply.status(403).send({ error: "Character video presence is not enabled for Conversation Calls." });
-    }
-    const data = parseCharacterData(character);
-    const body = parseJsonRecord(req.body);
-    let videoConnection: Awaited<ReturnType<typeof resolveRequestedVideoGenerationConnection>>;
-    let clipKinds: ConversationCallCharacterVideoClipKind[] | null = null;
-    try {
-      videoConnection = await resolveRequestedVideoGenerationConnection(connections, body);
-      clipKinds = parseCallVideoClipKinds(body);
-    } catch (error) {
-      return reply.status(400).send({ error: error instanceof Error ? error.message : "Invalid call clip request." });
-    }
-    const videoSettings = normalizeVideoGenerationUserSettings(
-      await createAppSettingsStorage(app.db).get(VIDEO_GENERATION_SETTINGS_KEY),
-    );
-    const fallback = await resolveVideoConnectionFallback(connections, videoConnection.id);
-    return startConversationCallCharacterVideoGeneration({
-      characterId: character.id,
-      characterName: readName(data, "Character"),
-      avatarPath: character.avatarPath ?? null,
-      clipKinds,
-      connection: videoConnection,
-      promptOverridesStorage: createPromptOverridesStorage(app.db),
-      videoSettings,
-      debugMode: body.debugMode === true,
-      includeAvatarReference: body.includeAvatarReference !== false,
-      fallback,
-    });
-  });
-
-  app.post<{ Params: { characterId: string } }>(
-    "/character-videos/:characterId/custom/generate",
-    async (req, reply) => {
-      const character = await characters.getById(req.params.characterId);
-      if (!character) return reply.status(404).send({ error: "Character not found" });
-      const ttsSettings = await readTTSSettings(app);
-      if (ttsSettings.callCharacterVideoEnabled !== true) {
-        return reply.status(403).send({ error: "Character video presence is not enabled for Conversation Calls." });
-      }
-      const data = parseCharacterData(character);
-      const body = parseJsonRecord(req.body);
-      const label = typeof body.label === "string" ? body.label.trim() : "";
-      const prompt = typeof body.prompt === "string" ? body.prompt.trim() : "";
-      if (!label || !prompt) {
-        return reply.status(400).send({ error: "Custom clips need a name and action." });
-      }
-      let videoConnection: Awaited<ReturnType<typeof resolveRequestedVideoGenerationConnection>>;
-      try {
-        videoConnection = await resolveRequestedVideoGenerationConnection(connections, body);
-      } catch (error) {
-        return reply.status(400).send({ error: error instanceof Error ? error.message : "Invalid call clip request." });
-      }
-      const videoSettings = normalizeVideoGenerationUserSettings(
-        await createAppSettingsStorage(app.db).get(VIDEO_GENERATION_SETTINGS_KEY),
-      );
-      const fallback = await resolveVideoConnectionFallback(connections, videoConnection.id);
-      return startConversationCallCustomVideoClipGeneration({
-        characterId: character.id,
-        characterName: readName(data, "Character"),
-        avatarPath: character.avatarPath ?? null,
-        connection: videoConnection,
-        promptOverridesStorage: createPromptOverridesStorage(app.db),
-        videoSettings,
-        label,
-        prompt,
-        debugMode: body.debugMode === true,
-        includeAvatarReference: body.includeAvatarReference !== false,
-        fallback,
-      });
-    },
-  );
-
-  app.get<{ Params: { personaId: string } }>("/persona-videos/:personaId", async (req, reply) => {
-    const persona = await characters.getPersona(req.params.personaId);
-    if (!persona) return reply.status(404).send({ error: "Persona not found" });
-    const personaName = typeof persona.name === "string" && persona.name.trim() ? persona.name.trim() : "Persona";
-    return getConversationCallCharacterVideoManifest({
-      characterId: req.params.personaId,
-      characterName: personaName,
-      avatarPath: persona.avatarPath ?? null,
-    });
-  });
-
-  app.post<{ Params: { personaId: string } }>("/persona-videos/:personaId/generate", async (req, reply) => {
-    const persona = await characters.getPersona(req.params.personaId);
-    if (!persona) return reply.status(404).send({ error: "Persona not found" });
-    const ttsSettings = await readTTSSettings(app);
-    if (ttsSettings.callCharacterVideoEnabled !== true) {
-      return reply.status(403).send({ error: "Character video presence is not enabled for Conversation Calls." });
-    }
-    const body = parseJsonRecord(req.body);
-    let videoConnection: Awaited<ReturnType<typeof resolveRequestedVideoGenerationConnection>>;
-    let clipKinds: ConversationCallCharacterVideoClipKind[] | null = null;
-    try {
-      videoConnection = await resolveRequestedVideoGenerationConnection(connections, body);
-      clipKinds = parseCallVideoClipKinds(body);
-    } catch (error) {
-      return reply.status(400).send({ error: error instanceof Error ? error.message : "Invalid call clip request." });
-    }
-    const videoSettings = normalizeVideoGenerationUserSettings(
-      await createAppSettingsStorage(app.db).get(VIDEO_GENERATION_SETTINGS_KEY),
-    );
-    const fallback = await resolveVideoConnectionFallback(connections, videoConnection.id);
-    const personaName = typeof persona.name === "string" && persona.name.trim() ? persona.name.trim() : "Persona";
-    return startConversationCallCharacterVideoGeneration({
-      characterId: req.params.personaId,
-      characterName: personaName,
-      avatarPath: persona.avatarPath ?? null,
-      clipKinds,
-      connection: videoConnection,
-      promptOverridesStorage: createPromptOverridesStorage(app.db),
-      videoSettings,
-      debugMode: body.debugMode === true,
-      includeAvatarReference: body.includeAvatarReference !== false,
-      fallback,
-    });
-  });
-
-  app.post<{ Params: { personaId: string } }>("/persona-videos/:personaId/custom/generate", async (req, reply) => {
-    const persona = await characters.getPersona(req.params.personaId);
-    if (!persona) return reply.status(404).send({ error: "Persona not found" });
-    const ttsSettings = await readTTSSettings(app);
-    if (ttsSettings.callCharacterVideoEnabled !== true) {
-      return reply.status(403).send({ error: "Character video presence is not enabled for Conversation Calls." });
-    }
-    const body = parseJsonRecord(req.body);
-    const label = typeof body.label === "string" ? body.label.trim() : "";
-    const prompt = typeof body.prompt === "string" ? body.prompt.trim() : "";
-    if (!label || !prompt) {
-      return reply.status(400).send({ error: "Custom clips need a name and action." });
-    }
-    let videoConnection: Awaited<ReturnType<typeof resolveRequestedVideoGenerationConnection>>;
-    try {
-      videoConnection = await resolveRequestedVideoGenerationConnection(connections, body);
-    } catch (error) {
-      return reply.status(400).send({ error: error instanceof Error ? error.message : "Invalid call clip request." });
-    }
-    const videoSettings = normalizeVideoGenerationUserSettings(
-      await createAppSettingsStorage(app.db).get(VIDEO_GENERATION_SETTINGS_KEY),
-    );
-    const personaName = typeof persona.name === "string" && persona.name.trim() ? persona.name.trim() : "Persona";
-    const fallback = await resolveVideoConnectionFallback(connections, videoConnection.id);
-    return startConversationCallCustomVideoClipGeneration({
-      characterId: req.params.personaId,
-      characterName: personaName,
-      avatarPath: persona.avatarPath ?? null,
-      connection: videoConnection,
-      promptOverridesStorage: createPromptOverridesStorage(app.db),
-      videoSettings,
-      label,
-      prompt,
-      debugMode: body.debugMode === true,
-      includeAvatarReference: body.includeAvatarReference !== false,
-      fallback,
-    });
-  });
-
-  app.get<{ Params: { characterId: string; kind: string } }>(
-    "/character-videos/:characterId/file/:kind",
-    async (req, reply) => {
-      const kind = req.params.kind as ConversationCallCharacterVideoClipKind;
-      if (!CONVERSATION_CALL_CHARACTER_VIDEO_CLIP_KINDS.includes(kind)) {
-        return reply.status(400).send({ error: "Invalid call video clip kind" });
-      }
-      const file = getConversationCallCharacterVideoFile(req.params.characterId, kind);
-      if (!file) return reply.status(404).send({ error: "Call video clip not found" });
-      return reply
-        .header("Content-Type", "video/mp4")
-        .header("Cache-Control", "public, max-age=31536000, immutable")
-        .send(createReadStream(file));
-    },
-  );
-
-  app.get<{ Params: { characterId: string; clipId: string } }>(
-    "/character-videos/:characterId/custom/:clipId/file",
-    async (req, reply) => {
-      const file = getConversationCallCustomVideoClipFile(req.params.characterId, req.params.clipId);
-      if (!file) return reply.status(404).send({ error: "Custom call video clip not found" });
-      return reply
-        .header("Content-Type", "video/mp4")
-        .header("Cache-Control", "public, max-age=31536000, immutable")
-        .send(createReadStream(file));
-    },
-  );
-
-  app.post("/start", async (req, reply) => {
-    const input = startConversationCallSchema.parse(req.body);
-    const chat = await chats.getById(input.chatId);
-    if (!chat) return reply.status(404).send({ error: "Chat not found" });
-    if (chat.mode !== "conversation")
-      return reply.status(400).send({ error: "Calls are only available in Conversation mode" });
-    const meta = parseJsonRecord(chat.metadata);
-    if (input.initiator !== "character" && meta.conversationCallsEnabled !== true)
-      return reply.status(400).send({ error: "Calls are not enabled for this conversation" });
-    const ttsSettings = await readTTSSettings(app);
-    if (ttsSettings.callAudioEnabled !== true) {
-      return reply.status(400).send({ error: "Conversation call audio is not enabled in Chat Settings" });
-    }
-    const commandToggles = parseJsonRecord(meta.conversationCommandToggles);
-    if (input.initiator === "character" && (meta.characterCommands === false || commandToggles.call === false)) {
-      return reply.status(400).send({ error: "Characters cannot call in this conversation" });
-    }
-    const existingActive = await calls.getActiveForChat(chat.id);
-    if (existingActive) return existingActive;
-    const existingRinging = await calls.getRingingForChat(chat.id);
-    if (existingRinging) return existingRinging;
-    const session = await calls.createSession(input);
-    if (!session) return reply.status(500).send({ error: "Failed to create call" });
-    const eventContent = session.status === "ringing" ? "Incoming call" : "Started an audio call";
-    await hostChatWrite("appendMessages")(chat.id, [
-      {
-        role: "system",
-        characterId: input.initiatorCharacterId ?? null,
-        content: eventContent,
-        extra: {
-          displayText: null,
-          isGenerated: true,
-          tokenCount: null,
-          generationInfo: null,
-          conversationCallEvent: {
-            callId: session.id,
-            status: session.status,
-            mode: session.mode,
-            initiator: session.initiator,
-            reason: input.metadata?.reason ?? null,
-          },
-        },
-      },
-    ]);
-    return session;
-  });
-
-  app.post<{ Params: { id: string } }>("/:id/accept", async (req, reply) => {
-    const session = await calls.getSession(req.params.id);
-    if (!session) return reply.status(404).send({ error: "Call not found" });
-    if (session.status !== "ringing") return session;
-    const activeSession = await calls.updateStatus(session.id, "active");
-    if (activeSession) {
-      await createInitialCallGreeting({
-        calls,
-        characters,
-        session: activeSession,
-        ttsSettings: await readTTSSettings(app),
-      });
-    }
-    await hostChatWrite("appendMessages")(session.chatId, [
-      {
-        role: "system",
-        characterId: session.initiatorCharacterId,
-        content: "Started an audio call",
-        extra: {
-          displayText: null,
-          isGenerated: true,
-          tokenCount: null,
-          generationInfo: null,
-          conversationCallEvent: {
-            callId: session.id,
-            status: "active",
-            mode: session.mode,
-            initiator: session.initiator,
-          },
-        },
-      },
-    ]);
-    return activeSession;
-  });
-
-  app.post<{ Params: { id: string } }>("/:id/decline", async (req, reply) => {
-    const session = await calls.getSession(req.params.id);
-    if (!session) return reply.status(404).send({ error: "Call not found" });
-    const updated = await calls.updateStatus(session.id, "declined");
-    await hostChatWrite("appendMessages")(session.chatId, [
-      {
-        role: "system",
-        characterId: session.initiatorCharacterId,
-        content: "Call declined",
-        extra: {
-          displayText: null,
-          isGenerated: true,
-          tokenCount: null,
-          generationInfo: null,
-          conversationCallEvent: {
-            callId: session.id,
-            status: "declined",
-            mode: session.mode,
-            initiator: session.initiator,
-          },
-        },
-      },
-    ]);
-    return updated;
-  });
-
-  app.post<{ Params: { id: string } }>("/:id/end", async (req, reply) => {
-    const session = await calls.getSession(req.params.id);
-    if (!session) return reply.status(404).send({ error: "Call not found" });
-    const chat = await chats.getById(session.chatId);
-    if (!chat) return reply.status(404).send({ error: "Chat not found" });
-    for (const controller of activeReplies.get(session.id) ?? []) controller.abort();
-    const ended = await endConversationCallWithSummary({ app, chat, session });
-    return ended;
-  });
-
-  app.get<{ Params: { id: string } }>("/:id/messages", async (req, reply) => {
-    const session = await calls.getSession(req.params.id);
-    if (!session) return reply.status(404).send({ error: "Call not found" });
-    return calls.listMessages(session.id);
-  });
-
-  app.patch<{ Params: { id: string; messageId: string } }>("/:id/messages/:messageId/extra", async (req, reply) => {
-    const session = await calls.getSession(req.params.id);
-    if (!session) return reply.status(404).send({ error: "Call not found" });
-    const message = await calls.getMessage(req.params.messageId);
-    if (!message || message.callId !== session.id) {
-      return reply.status(404).send({ error: "Call message not found" });
-    }
-    const updated = await calls.updateMessageExtra(message.id, sanitizeCallMessageExtraPatch(req.body));
-    if (!updated) return reply.status(404).send({ error: "Call message not found" });
-    return updated;
-  });
-
-  app.post<{ Params: { id: string } }>("/:id/interruption", async (req, reply) => {
-    const session = await calls.getSession(req.params.id);
-    if (!session) return reply.status(404).send({ error: "Call not found" });
-    if (session.status !== "active") return reply.status(400).send({ error: "Call is not active" });
-    const input = conversationCallInterruptionSchema.parse(req.body ?? {});
-    const spokenText = input.spokenText.trim();
-    const speakerName = input.speakerName?.trim() || "the character";
-    const content = [
-      "[User interrupted when you were speaking this.]",
-      spokenText ? `${speakerName} was saying: ${spokenText}` : "",
-    ]
-      .filter(Boolean)
-      .join("\n");
-    const message = await calls.createMessage({
-      callId: session.id,
-      chatId: session.chatId,
-      role: "system",
-      characterId: input.characterId ?? null,
-      participantKind: "character",
-      kind: "system",
-      content,
-      extra: {
-        hiddenFromUser: true,
-        conversationCallInterruption: true,
-        speakerName,
-        spokenText,
-      },
-    });
-    if (!message) return reply.status(500).send({ error: "Failed to save interruption marker" });
-    return message;
-  });
-
-  app.post<{ Params: { id: string } }>("/:id/messages", async (req, reply) => {
-    const session = await calls.getSession(req.params.id);
-    if (!session) return reply.status(404).send({ error: "Call not found" });
-    if (session.status !== "active") return reply.status(400).send({ error: "Call is not active" });
-    const input = sendConversationCallMessageSchema.parse(req.body) as {
-      content: string;
-      inputMode: "typed" | "speech";
-      debugMode: boolean;
-      musicPlayerEnabled?: boolean;
-      musicPlayerSource?: "spotify" | "youtube" | "custom";
     };
-    const chat = await chats.getById(session.chatId);
-    if (!chat) return reply.status(404).send({ error: "Chat not found" });
-    const userMessage = await calls.createMessage({
-      callId: session.id,
-      chatId: session.chatId,
-      role: "user",
-      participantKind: "user",
-      kind: input.inputMode === "speech" ? "speech" : "text",
-      content: input.content,
-    });
-    if (!userMessage) return reply.status(500).send({ error: "Failed to save call message" });
-
-    return answerCall(
-      req,
-      reply,
-      {
-        chat,
-        session,
-        userText: input.content,
-        userInputKind: input.inputMode === "speech" ? "speech" : "text",
-        latestCallMessageId: userMessage.id,
-        debugMode: input.debugMode,
-        musicPlayerEnabled: input.musicPlayerEnabled,
-        musicPlayerSource: input.musicPlayerSource,
-      },
-      userMessage,
-    );
-  });
-
-  app.post<{ Params: { id: string } }>("/:id/idle", async (req, reply) => {
-    const session = await calls.getSession(req.params.id);
-    if (!session) return reply.status(404).send({ error: "Call not found" });
-    if (session.status !== "active") return reply.status(400).send({ error: "Call is not active" });
-    const input = conversationCallIdleSchema.parse(req.body ?? {}) as {
-      quietMs: number;
-      debugMode: boolean;
-      musicPlayerEnabled?: boolean;
-      musicPlayerSource?: "spotify" | "youtube" | "custom";
-    };
-    const chat = await chats.getById(session.chatId);
-    if (!chat) return reply.status(404).send({ error: "Chat not found" });
-    const userText = [
-      `[Call silence check: The user has not spoken or typed for ${formatQuietDuration(input.quietMs)}.`,
-      "This is not a user message. If the user recently said they were going brb, away, busy, sleeping, or intentionally quiet, return an empty turns array and wait patiently.",
-      "Otherwise, generate at most one brief, gentle check-in asking if they are still there or all right.]",
-    ].join(" ");
-    return answerCall(
-      req,
-      reply,
-      {
-        chat,
-        session,
-        userText,
-        userInputKind: "system",
-        debugMode: input.debugMode,
-        musicPlayerEnabled: input.musicPlayerEnabled,
-        musicPlayerSource: input.musicPlayerSource,
-      },
-      null,
-    );
-  });
-
-  app.post<{ Params: { id: string } }>("/:id/media", async (req, reply) => {
-    const session = await calls.getSession(req.params.id);
-    if (!session) return reply.status(404).send({ error: "Call not found" });
-    if (session.status !== "active") return reply.status(400).send({ error: "Call is not active" });
-    const chat = await chats.getById(session.chatId);
-    if (!chat) return reply.status(404).send({ error: "Chat not found" });
-    const ttsSettings = await readTTSSettings(app);
-    if (ttsSettings.callAudioEnabled !== true) {
-      return reply.status(400).send({ error: "Conversation call audio is not enabled in Chat Settings" });
-    }
-    // Every part is read before any field is used: the client sends transcriptionMode after the file.
-    // One file and at most 16 fields (the client sends six); anything more is refused.
-    const data = await readCallUpload(
-      req.parts({ limits: { fileSize: MAX_AUDIO_UPLOAD_BYTES, files: 1, fields: 16 } }),
-    );
-    if (!data) return reply.status(400).send({ error: "No media uploaded" });
-    const { buffer, fields } = data;
-    const requestDebug = fields?.debugMode?.value === "true";
-    const requestMusicPlayerEnabled =
-      fields?.musicPlayerEnabled?.value === "true"
-        ? true
-        : fields?.musicPlayerEnabled?.value === "false"
-          ? false
-          : undefined;
-    const requestMusicPlayerSource =
-      fields?.musicPlayerSource?.value === "spotify" ||
-      fields?.musicPlayerSource?.value === "youtube" ||
-      fields?.musicPlayerSource?.value === "custom"
-        ? fields.musicPlayerSource.value
-        : undefined;
-    const requestedKind = fields?.kind?.value === "video" || fields?.kind?.value === "audio" ? fields.kind.value : null;
-    const mimeType = data.mimetype || (requestedKind === "video" ? "video/webm" : "audio/webm");
-    const kind = requestedKind ?? mediaKindFromMime(mimeType, data.filename || "");
-    if (!kind) return reply.status(400).send({ error: "Unsupported call media type" });
-    if (kind === "video" && ttsSettings.callVideoInputEnabled !== true) {
-      return reply.status(400).send({ error: "Video input is disabled in Chat Settings" });
-    }
-
-    const nativePreferred =
-      fields?.nativePreferred?.value === "true" &&
-      (typeof ttsSettings.callAudioInputMode !== "string" ||
-        ttsSettings.callAudioInputMode === "auto" ||
-        ttsSettings.callAudioInputMode === "transcribe");
-    const localWhisperRequested =
-      fields?.transcriptionMode?.value === "local_whisper" &&
-      (ttsSettings.callAudioInputMode === "local_whisper" || ttsSettings.callAudioInputMode === "transcribe");
-
-    if (localWhisperRequested) {
-      if (kind !== "audio") {
-        return reply.status(400).send({ error: "Local Whisper transcription only accepts audio input" });
-      }
-      // Stop a speech-to-text server request when the browser goes away.
-      const disconnected = new AbortController();
-      const onClose = () => {
-        if (!reply.raw.writableFinished) disconnected.abort();
-      };
-      reply.raw.once("close", onClose);
-      let transcription: CallTranscription;
+    if (!(request.headers.get("accept") ?? "").includes("text/event-stream")) {
       try {
-        const speech = opts.runtime?.integrations?.speech;
-        transcription = await transcribeCallAudio(buffer, {
-          speech,
-          signal: disconnected.signal,
-          // The Engine's Local Whisper (capability API 1.341); never a second copy in the package.
-          localWhisper: (wav) => requireHostMember("Local Whisper in calls", speech?.transcribeLocal).call(speech, wav),
-          onSpeechServerError: (error) =>
-            logger.warn(error, "[conversation-call] Speech-to-text server failed; trying Local Whisper"),
-        });
-      } catch (error) {
-        if (isHostFeatureUnavailableError(error)) return reply.status(501).send(hostFeatureErrorBody(error));
-        logger.warn(error, "[conversation-call] Call transcription failed");
-        return reply.status(400).send({
-          error: error instanceof Error ? error.message : "Local Whisper transcription failed",
-        });
-      } finally {
-        reply.raw.off("close", onClose);
-      }
-      const { transcript, speechServer } = transcription;
-      const transcriber = speechServer ? "The speech-to-text server" : "Local Whisper";
-      if (!transcript) {
-        return reply.status(400).send({ error: `${transcriber} did not return a transcript` });
-      }
-      if (isBlankAudioTranscript(transcript)) {
-        return reply.status(400).send({ error: `${transcriber} did not detect speech.` });
-      }
-      // A slow server can answer after hang-up: an ended call gets no message and no reply.
-      if ((await calls.getSession(session.id))?.status !== "active") {
-        return reply.status(400).send({ error: "Call is not active" });
-      }
-      const userMessage = await calls.createMessage({
-        callId: session.id,
-        chatId: session.chatId,
-        role: "user",
-        participantKind: "user",
-        kind: "speech",
-        content: transcript,
-        // localWhisper keeps meaning "Local Whisper wrote this"; speechServer marks the Engine's server.
-        extra: {
-          ...(speechServer ? { speechServer: true } : { localWhisper: true }),
-          mimeType,
-        },
-      });
-      if (!userMessage) return reply.status(500).send({ error: "Failed to save call message" });
-
-      return answerCall(
-        req,
-        reply,
-        {
-          chat,
-          session,
-          userText: transcript,
-          userInputKind: "speech",
-          latestCallMessageId: userMessage.id,
-          debugMode: requestDebug,
-          musicPlayerEnabled: requestMusicPlayerEnabled,
-          musicPlayerSource: requestMusicPlayerSource,
-        },
-        userMessage,
-      );
-    }
-
-    // The Model that answers the call decides whether it can hear the media.
-    const conn = (await resolveCallConnection(connections, chat))?.connection ?? null;
-    const canSendNative =
-      nativePreferred &&
-      conn &&
-      canSendNativeCallMedia({
-        provider: conn.provider,
-        model: conn.model,
-        kind,
-        mimeType,
-        filename: data.filename || "",
-        byteLength: buffer.byteLength,
-      });
-
-    if (canSendNative && conn) {
-      const content = nativeMediaContentLabel(kind, mimeType);
-      const nativeMedia: ChatMediaAttachment[] = [
-        {
-          kind,
-          data: dataUrlFromBuffer(buffer, mimeType),
-          mimeType,
-          filename: data.filename || (kind === "video" ? "call-video.webm" : "call-audio.webm"),
-        },
-      ];
-      // Hanging up or leaving stops this reply as it stops a streamed one.
-      const tracked = trackReply(session.id, reply);
-      try {
-        if (tracked.signal.aborted) return;
-        const { turns } = await createCallTurns({
-          app,
-          chat,
-          session,
-          connections,
-          userText: content,
-          userInputKind: "speech",
-          nativeMedia,
-          debugMode: requestDebug,
-          musicPlayerEnabled: requestMusicPlayerEnabled,
-          musicPlayerSource: requestMusicPlayerSource,
-          signal: tracked.signal,
-        });
-        // A call ended or left while the model wrote saves nothing.
-        if (tracked.signal.aborted) return reply.status(400).send({ error: "Call is not active" });
-        const userMessage = await calls.createMessage({
-          callId: session.id,
-          chatId: session.chatId,
-          role: "user",
-          participantKind: "user",
-          kind: "speech",
-          content,
-          extra: {
-            providerNativeMedia: true,
-            mediaKind: kind,
-            mimeType,
-            provider: conn.provider,
-            model: conn.model,
-          },
-        });
-        if (!userMessage) return reply.status(500).send({ error: "Failed to save call message" });
-        const persisted = await persistCallAssistantTurns({ app, chat, session, calls, turns });
-        return {
-          userMessage,
-          assistantMessages: persisted.assistantMessages,
-          turns: persisted.turns,
-          session: persisted.session,
-        };
-      } catch (error) {
-        logger.warn(error, "[conversation-call] Native media dispatch failed; falling back when possible");
-        if (kind === "video") {
-          return reply.status(502).send({ error: "Selected model could not process native video input" });
-        }
+        return json(await writeReply());
       } finally {
         tracked.release();
       }
     }
 
-    if (kind !== "audio") {
-      return reply.status(400).send({ error: "Selected provider/model cannot receive native video input" });
-    }
-
-    return reply.status(400).send({
-      error:
-        ttsSettings.callAudioInputMode === "transcribe"
-          ? "This browser could not transcribe speech directly. Download Local Whisper from Connections, choose provider-native audio/video, or use manual system dictation."
-          : "Selected provider/model cannot receive provider-native audio input. Choose another audio input mode.",
+    const encoder = new TextEncoder();
+    const body = new ReadableStream<Uint8Array>({
+      start(controller) {
+        let open = true;
+        const write = (text: string) => {
+          if (!open) return;
+          try {
+            controller.enqueue(encoder.encode(text));
+          } catch {
+            open = false;
+          }
+        };
+        const send = (event: Record<string, unknown>) => write(`data: ${JSON.stringify(event)}\n\n`);
+        const keepalive = setInterval(() => write(": keepalive\n\n"), 15_000);
+        keepalive.unref?.();
+        // The user's line shows while the characters answer.
+        if (userMessage) send({ type: "user", message: userMessage });
+        const parser = createCallTurnStreamParser(send);
+        void writeReply((chunk) => parser.push(chunk))
+          .then((response) => send({ type: "done", response }))
+          .catch((error: unknown) => {
+            if (tracked.signal.aborted) return;
+            logger.warn(error, "[conversation-call] Streamed call reply failed");
+            send({ type: "error", message: error instanceof Error ? error.message : "The call could not answer." });
+          })
+          .finally(() => {
+            clearInterval(keepalive);
+            tracked.release();
+            if (!open) return;
+            open = false;
+            try {
+              controller.close();
+            } catch {
+              // The browser has gone and the stream was cancelled.
+            }
+          });
+      },
+      // The browser went away: stop the model.
+      cancel() {
+        tracked.abort();
+      },
     });
-  });
+    return new Response(body, {
+      headers: { "Content-Type": "text/event-stream", "Cache-Control": "no-store", "X-Accel-Buffering": "no" },
+    });
+  }
 
-  app.get("/soundboard", async () => calls.listSounds());
+  return [
+    route("GET", "/chat/:chatId/status", async (_request, params) => {
+      const [activeCall, ringingCall] = await Promise.all([
+        calls.getActiveForChat(params.chatId!),
+        calls.getRingingForChat(params.chatId!),
+      ]);
+      return json({ activeCall, ringingCall });
+    }),
 
-  app.post("/soundboard/upload", async (req, reply) => {
-    const data = await req.file({ limits: { fileSize: MAX_SOUND_BYTES } });
-    if (!data) return reply.status(400).send({ error: "No file uploaded" });
-    const ext = extname(data.filename).toLowerCase();
-    if (!ALLOWED_SOUND_EXTS.has(ext)) return reply.status(400).send({ error: `Unsupported sound file type: ${ext}` });
-    const dir = ensureSoundboardDir();
-    const filename = `${newId()}${ext}`;
-    const filePath = assertInsideDir(SOUNDBOARD_ROOT, join(dir, filename));
-    try {
-      await pipeline(data.file, createWriteStream(filePath));
-    } catch (error) {
-      if (existsSync(filePath)) unlinkSync(filePath);
-      logger.warn(error, "[conversation-call] Failed to receive soundboard upload");
-      return reply.status(400).send({ error: "Failed to read uploaded sound." });
-    }
-    const fields = data.fields as Record<string, { value?: string } | undefined>;
-    const name = (fields?.name?.value ?? basename(data.filename, ext)).trim().slice(0, 80) || "Sound";
-    return calls.createSound({ name, filePath, mimeType: data.mimetype || "audio/mpeg" });
-  });
+    route("GET", "/character-videos/:characterId", async (_request, params) => {
+      const character = await characters.getById(params.characterId!);
+      if (!character) return json({ error: "Character not found" }, 404);
+      const data = parseCharacterData(character);
+      return json(
+        await getConversationCallCharacterVideoManifest({
+          characterId: character.id,
+          characterName: readName(data, "Character"),
+          avatarPath: character.avatarPath ?? null,
+        }),
+      );
+    }),
 
-  app.get<{ Params: { id: string } }>("/soundboard/:id/file", async (req, reply) => {
-    const sound = await calls.getSound(req.params.id);
-    if (!sound || !sound.filePath) return reply.status(404).send({ error: "Sound not found" });
-    if (!existsSync(sound.filePath)) return reply.status(404).send({ error: "Sound file missing" });
-    reply.type(sound.mimeType);
-    return reply.send(createReadStream(sound.filePath));
-  });
+    route("POST", "/character-videos/:characterId/generate", async (request, params) => {
+      const character = await characters.getById(params.characterId!);
+      if (!character) return json({ error: "Character not found" }, 404);
+      const ttsSettings = await readTTSSettings(app);
+      if (ttsSettings.callCharacterVideoEnabled !== true) {
+        return json({ error: "Character video presence is not enabled for Conversation Calls." }, 403);
+      }
+      const data = parseCharacterData(character);
+      const body = parseJsonRecord(await readBody(request));
+      let videoConnection: Awaited<ReturnType<typeof resolveRequestedVideoGenerationConnection>>;
+      let clipKinds: ConversationCallCharacterVideoClipKind[] | null = null;
+      try {
+        videoConnection = await resolveRequestedVideoGenerationConnection(connections, body);
+        clipKinds = parseCallVideoClipKinds(body);
+      } catch (error) {
+        return json({ error: error instanceof Error ? error.message : "Invalid call clip request." }, 400);
+      }
+      const videoSettings = normalizeVideoGenerationUserSettings(
+        await createAppSettingsStorage(app.db).get(VIDEO_GENERATION_SETTINGS_KEY),
+      );
+      const fallback = await resolveVideoConnectionFallback(connections, videoConnection.id);
+      return json(
+        await startConversationCallCharacterVideoGeneration({
+          characterId: character.id,
+          characterName: readName(data, "Character"),
+          avatarPath: character.avatarPath ?? null,
+          clipKinds,
+          connection: videoConnection,
+          promptOverridesStorage: createPromptOverridesStorage(app.db),
+          videoSettings,
+          debugMode: body.debugMode === true,
+          includeAvatarReference: body.includeAvatarReference !== false,
+          fallback,
+        }),
+      );
+    }),
 
-  app.delete<{ Params: { id: string } }>("/soundboard/:id", async (req, reply) => {
-    const sound = await calls.deleteSound(req.params.id);
-    if (!sound) return reply.status(404).send({ error: "Sound not found" });
-    if (!sound.builtIn && sound.filePath && existsSync(sound.filePath)) unlinkSync(sound.filePath);
-    return reply.status(204).send();
-  });
+    route("POST", "/character-videos/:characterId/custom/generate", async (request, params) => {
+      const character = await characters.getById(params.characterId!);
+      if (!character) return json({ error: "Character not found" }, 404);
+      const ttsSettings = await readTTSSettings(app);
+      if (ttsSettings.callCharacterVideoEnabled !== true) {
+        return json({ error: "Character video presence is not enabled for Conversation Calls." }, 403);
+      }
+      const data = parseCharacterData(character);
+      const body = parseJsonRecord(await readBody(request));
+      const label = typeof body.label === "string" ? body.label.trim() : "";
+      const prompt = typeof body.prompt === "string" ? body.prompt.trim() : "";
+      if (!label || !prompt) {
+        return json({ error: "Custom clips need a name and action." }, 400);
+      }
+      let videoConnection: Awaited<ReturnType<typeof resolveRequestedVideoGenerationConnection>>;
+      try {
+        videoConnection = await resolveRequestedVideoGenerationConnection(connections, body);
+      } catch (error) {
+        return json({ error: error instanceof Error ? error.message : "Invalid call clip request." }, 400);
+      }
+      const videoSettings = normalizeVideoGenerationUserSettings(
+        await createAppSettingsStorage(app.db).get(VIDEO_GENERATION_SETTINGS_KEY),
+      );
+      const fallback = await resolveVideoConnectionFallback(connections, videoConnection.id);
+      return json(
+        await startConversationCallCustomVideoClipGeneration({
+          characterId: character.id,
+          characterName: readName(data, "Character"),
+          avatarPath: character.avatarPath ?? null,
+          connection: videoConnection,
+          promptOverridesStorage: createPromptOverridesStorage(app.db),
+          videoSettings,
+          label,
+          prompt,
+          debugMode: body.debugMode === true,
+          includeAvatarReference: body.includeAvatarReference !== false,
+          fallback,
+        }),
+      );
+    }),
+
+    route("GET", "/persona-videos/:personaId", async (_request, params) => {
+      const persona = await characters.getPersona(params.personaId!);
+      if (!persona) return json({ error: "Persona not found" }, 404);
+      const personaName = typeof persona.name === "string" && persona.name.trim() ? persona.name.trim() : "Persona";
+      return json(
+        await getConversationCallCharacterVideoManifest({
+          characterId: params.personaId!,
+          characterName: personaName,
+          avatarPath: persona.avatarPath ?? null,
+        }),
+      );
+    }),
+
+    route("POST", "/persona-videos/:personaId/generate", async (request, params) => {
+      const persona = await characters.getPersona(params.personaId!);
+      if (!persona) return json({ error: "Persona not found" }, 404);
+      const ttsSettings = await readTTSSettings(app);
+      if (ttsSettings.callCharacterVideoEnabled !== true) {
+        return json({ error: "Character video presence is not enabled for Conversation Calls." }, 403);
+      }
+      const body = parseJsonRecord(await readBody(request));
+      let videoConnection: Awaited<ReturnType<typeof resolveRequestedVideoGenerationConnection>>;
+      let clipKinds: ConversationCallCharacterVideoClipKind[] | null = null;
+      try {
+        videoConnection = await resolveRequestedVideoGenerationConnection(connections, body);
+        clipKinds = parseCallVideoClipKinds(body);
+      } catch (error) {
+        return json({ error: error instanceof Error ? error.message : "Invalid call clip request." }, 400);
+      }
+      const videoSettings = normalizeVideoGenerationUserSettings(
+        await createAppSettingsStorage(app.db).get(VIDEO_GENERATION_SETTINGS_KEY),
+      );
+      const fallback = await resolveVideoConnectionFallback(connections, videoConnection.id);
+      const personaName = typeof persona.name === "string" && persona.name.trim() ? persona.name.trim() : "Persona";
+      return json(
+        await startConversationCallCharacterVideoGeneration({
+          characterId: params.personaId!,
+          characterName: personaName,
+          avatarPath: persona.avatarPath ?? null,
+          clipKinds,
+          connection: videoConnection,
+          promptOverridesStorage: createPromptOverridesStorage(app.db),
+          videoSettings,
+          debugMode: body.debugMode === true,
+          includeAvatarReference: body.includeAvatarReference !== false,
+          fallback,
+        }),
+      );
+    }),
+
+    route("POST", "/persona-videos/:personaId/custom/generate", async (request, params) => {
+      const persona = await characters.getPersona(params.personaId!);
+      if (!persona) return json({ error: "Persona not found" }, 404);
+      const ttsSettings = await readTTSSettings(app);
+      if (ttsSettings.callCharacterVideoEnabled !== true) {
+        return json({ error: "Character video presence is not enabled for Conversation Calls." }, 403);
+      }
+      const body = parseJsonRecord(await readBody(request));
+      const label = typeof body.label === "string" ? body.label.trim() : "";
+      const prompt = typeof body.prompt === "string" ? body.prompt.trim() : "";
+      if (!label || !prompt) {
+        return json({ error: "Custom clips need a name and action." }, 400);
+      }
+      let videoConnection: Awaited<ReturnType<typeof resolveRequestedVideoGenerationConnection>>;
+      try {
+        videoConnection = await resolveRequestedVideoGenerationConnection(connections, body);
+      } catch (error) {
+        return json({ error: error instanceof Error ? error.message : "Invalid call clip request." }, 400);
+      }
+      const videoSettings = normalizeVideoGenerationUserSettings(
+        await createAppSettingsStorage(app.db).get(VIDEO_GENERATION_SETTINGS_KEY),
+      );
+      const personaName = typeof persona.name === "string" && persona.name.trim() ? persona.name.trim() : "Persona";
+      const fallback = await resolveVideoConnectionFallback(connections, videoConnection.id);
+      return json(
+        await startConversationCallCustomVideoClipGeneration({
+          characterId: params.personaId!,
+          characterName: personaName,
+          avatarPath: persona.avatarPath ?? null,
+          connection: videoConnection,
+          promptOverridesStorage: createPromptOverridesStorage(app.db),
+          videoSettings,
+          label,
+          prompt,
+          debugMode: body.debugMode === true,
+          includeAvatarReference: body.includeAvatarReference !== false,
+          fallback,
+        }),
+      );
+    }),
+
+    // The clips stream from Calls' package folder with byte ranges, which Safari needs to play and seek video.
+    route("GET", "/character-videos/:characterId/file/:kind", async (request, params) => {
+      const kind = params.kind as ConversationCallCharacterVideoClipKind;
+      if (!CONVERSATION_CALL_CHARACTER_VIDEO_CLIP_KINDS.includes(kind)) {
+        return json({ error: "Invalid call video clip kind" }, 400);
+      }
+      const file = await getConversationCallCharacterVideoFile(params.characterId!, kind);
+      if (!file) return json({ error: "Call video clip not found" }, 404);
+      return callFiles().serve(file, request, CALL_VIDEO_FILE);
+    }),
+
+    route("GET", "/character-videos/:characterId/custom/:clipId/file", async (request, params) => {
+      const file = await getConversationCallCustomVideoClipFile(params.characterId!, params.clipId!);
+      if (!file) return json({ error: "Custom call video clip not found" }, 404);
+      return callFiles().serve(file, request, CALL_VIDEO_FILE);
+    }),
+
+    route("POST", "/start", async (request) => {
+      const input = startConversationCallSchema.parse(await readBody(request));
+      const chat = await chats.getById(input.chatId);
+      if (!chat) return json({ error: "Chat not found" }, 404);
+      if (chat.mode !== "conversation") return json({ error: "Calls are only available in Conversation mode" }, 400);
+      const meta = parseJsonRecord(chat.metadata);
+      if (input.initiator !== "character" && meta.conversationCallsEnabled !== true)
+        return json({ error: "Calls are not enabled for this conversation" }, 400);
+      const ttsSettings = await readTTSSettings(app);
+      if (ttsSettings.callAudioEnabled !== true) {
+        return json({ error: "Conversation call audio is not enabled in Chat Settings" }, 400);
+      }
+      const commandToggles = parseJsonRecord(meta.conversationCommandToggles);
+      if (input.initiator === "character" && (meta.characterCommands === false || commandToggles.call === false)) {
+        return json({ error: "Characters cannot call in this conversation" }, 400);
+      }
+      const existingActive = await calls.getActiveForChat(chat.id);
+      if (existingActive) return json(existingActive);
+      const existingRinging = await calls.getRingingForChat(chat.id);
+      if (existingRinging) return json(existingRinging);
+      const session = await calls.createSession(input);
+      if (!session) return json({ error: "Failed to create call" }, 500);
+      const eventContent = session.status === "ringing" ? "Incoming call" : "Started an audio call";
+      await hostChatWrite("appendMessages")(chat.id, [
+        {
+          role: "system",
+          characterId: input.initiatorCharacterId ?? null,
+          content: eventContent,
+          extra: {
+            displayText: null,
+            isGenerated: true,
+            tokenCount: null,
+            generationInfo: null,
+            conversationCallEvent: {
+              callId: session.id,
+              status: session.status,
+              mode: session.mode,
+              initiator: session.initiator,
+              reason: input.metadata?.reason ?? null,
+            },
+          },
+        },
+      ]);
+      return json(session);
+    }),
+
+    route("POST", "/:id/accept", async (_request, params) => {
+      const session = await calls.getSession(params.id!);
+      if (!session) return json({ error: "Call not found" }, 404);
+      if (session.status !== "ringing") return json(session);
+      const activeSession = await calls.updateStatus(session.id, "active");
+      if (activeSession) {
+        await createInitialCallGreeting({
+          calls,
+          characters,
+          session: activeSession,
+          ttsSettings: await readTTSSettings(app),
+        });
+      }
+      await hostChatWrite("appendMessages")(session.chatId, [
+        {
+          role: "system",
+          characterId: session.initiatorCharacterId,
+          content: "Started an audio call",
+          extra: {
+            displayText: null,
+            isGenerated: true,
+            tokenCount: null,
+            generationInfo: null,
+            conversationCallEvent: {
+              callId: session.id,
+              status: "active",
+              mode: session.mode,
+              initiator: session.initiator,
+            },
+          },
+        },
+      ]);
+      return json(activeSession);
+    }),
+
+    route("POST", "/:id/decline", async (_request, params) => {
+      const session = await calls.getSession(params.id!);
+      if (!session) return json({ error: "Call not found" }, 404);
+      const updated = await calls.updateStatus(session.id, "declined");
+      await hostChatWrite("appendMessages")(session.chatId, [
+        {
+          role: "system",
+          characterId: session.initiatorCharacterId,
+          content: "Call declined",
+          extra: {
+            displayText: null,
+            isGenerated: true,
+            tokenCount: null,
+            generationInfo: null,
+            conversationCallEvent: {
+              callId: session.id,
+              status: "declined",
+              mode: session.mode,
+              initiator: session.initiator,
+            },
+          },
+        },
+      ]);
+      return json(updated);
+    }),
+
+    route("POST", "/:id/end", async (_request, params) => {
+      const session = await calls.getSession(params.id!);
+      if (!session) return json({ error: "Call not found" }, 404);
+      const chat = await chats.getById(session.chatId);
+      if (!chat) return json({ error: "Chat not found" }, 404);
+      for (const controller of activeReplies.get(session.id) ?? []) controller.abort();
+      return json(await endConversationCallWithSummary({ app, chat, session }));
+    }),
+
+    route("GET", "/:id/messages", async (_request, params) => {
+      const session = await calls.getSession(params.id!);
+      if (!session) return json({ error: "Call not found" }, 404);
+      return json(await calls.listMessages(session.id));
+    }),
+
+    route("PATCH", "/:id/messages/:messageId/extra", async (request, params) => {
+      const session = await calls.getSession(params.id!);
+      if (!session) return json({ error: "Call not found" }, 404);
+      const message = await calls.getMessage(params.messageId!);
+      if (!message || message.callId !== session.id) {
+        return json({ error: "Call message not found" }, 404);
+      }
+      const updated = await calls.updateMessageExtra(
+        message.id,
+        sanitizeCallMessageExtraPatch(await readBody(request)),
+      );
+      if (!updated) return json({ error: "Call message not found" }, 404);
+      return json(updated);
+    }),
+
+    route("POST", "/:id/interruption", async (request, params) => {
+      const session = await calls.getSession(params.id!);
+      if (!session) return json({ error: "Call not found" }, 404);
+      if (session.status !== "active") return json({ error: "Call is not active" }, 400);
+      const input = conversationCallInterruptionSchema.parse((await readBody(request)) ?? {});
+      const spokenText = input.spokenText.trim();
+      const speakerName = input.speakerName?.trim() || "the character";
+      const content = [
+        "[User interrupted when you were speaking this.]",
+        spokenText ? `${speakerName} was saying: ${spokenText}` : "",
+      ]
+        .filter(Boolean)
+        .join("\n");
+      const message = await calls.createMessage({
+        callId: session.id,
+        chatId: session.chatId,
+        role: "system",
+        characterId: input.characterId ?? null,
+        participantKind: "character",
+        kind: "system",
+        content,
+        extra: {
+          hiddenFromUser: true,
+          conversationCallInterruption: true,
+          speakerName,
+          spokenText,
+        },
+      });
+      if (!message) return json({ error: "Failed to save interruption marker" }, 500);
+      return json(message);
+    }),
+
+    route("POST", "/:id/messages", async (request, params) => {
+      const session = await calls.getSession(params.id!);
+      if (!session) return json({ error: "Call not found" }, 404);
+      if (session.status !== "active") return json({ error: "Call is not active" }, 400);
+      const input = sendConversationCallMessageSchema.parse(await readBody(request)) as {
+        content: string;
+        inputMode: "typed" | "speech";
+        debugMode: boolean;
+        musicPlayerEnabled?: boolean;
+        musicPlayerSource?: "spotify" | "youtube" | "custom";
+      };
+      const chat = await chats.getById(session.chatId);
+      if (!chat) return json({ error: "Chat not found" }, 404);
+      const userMessage = await calls.createMessage({
+        callId: session.id,
+        chatId: session.chatId,
+        role: "user",
+        participantKind: "user",
+        kind: input.inputMode === "speech" ? "speech" : "text",
+        content: input.content,
+      });
+      if (!userMessage) return json({ error: "Failed to save call message" }, 500);
+
+      return answerCall(
+        request,
+        {
+          chat,
+          session,
+          userText: input.content,
+          userInputKind: input.inputMode === "speech" ? "speech" : "text",
+          latestCallMessageId: userMessage.id,
+          debugMode: input.debugMode,
+          musicPlayerEnabled: input.musicPlayerEnabled,
+          musicPlayerSource: input.musicPlayerSource,
+        },
+        userMessage,
+      );
+    }),
+
+    route("POST", "/:id/idle", async (request, params) => {
+      const session = await calls.getSession(params.id!);
+      if (!session) return json({ error: "Call not found" }, 404);
+      if (session.status !== "active") return json({ error: "Call is not active" }, 400);
+      const input = conversationCallIdleSchema.parse((await readBody(request)) ?? {}) as {
+        quietMs: number;
+        debugMode: boolean;
+        musicPlayerEnabled?: boolean;
+        musicPlayerSource?: "spotify" | "youtube" | "custom";
+      };
+      const chat = await chats.getById(session.chatId);
+      if (!chat) return json({ error: "Chat not found" }, 404);
+      const userText = [
+        `[Call silence check: The user has not spoken or typed for ${formatQuietDuration(input.quietMs)}.`,
+        "This is not a user message. If the user recently said they were going brb, away, busy, sleeping, or intentionally quiet, return an empty turns array and wait patiently.",
+        "Otherwise, generate at most one brief, gentle check-in asking if they are still there or all right.]",
+      ].join(" ");
+      return answerCall(
+        request,
+        {
+          chat,
+          session,
+          userText,
+          userInputKind: "system",
+          debugMode: input.debugMode,
+          musicPlayerEnabled: input.musicPlayerEnabled,
+          musicPlayerSource: input.musicPlayerSource,
+        },
+        null,
+      );
+    }),
+
+    route(
+      "POST",
+      "/:id/media",
+      async (request, params) => {
+        const session = await calls.getSession(params.id!);
+        if (!session) return json({ error: "Call not found" }, 404);
+        if (session.status !== "active") return json({ error: "Call is not active" }, 400);
+        const chat = await chats.getById(session.chatId);
+        if (!chat) return json({ error: "Chat not found" }, 404);
+        const ttsSettings = await readTTSSettings(app);
+        if (ttsSettings.callAudioEnabled !== true) {
+          return json({ error: "Conversation call audio is not enabled in Chat Settings" }, 400);
+        }
+        // The whole form is read before any field is used: the client sends transcriptionMode after the file.
+        const form = await readUploadForm(request, MAX_AUDIO_UPLOAD_BYTES);
+        if (form instanceof Response) return form;
+        const data = await readCallUpload(form);
+        if (!data) return json({ error: "No media uploaded" }, 400);
+        if (data.buffer.byteLength > MAX_AUDIO_UPLOAD_BYTES) return json({ error: "The upload is too large." }, 413);
+        const { buffer, fields } = data;
+        const requestDebug = fields?.debugMode?.value === "true";
+        const requestMusicPlayerEnabled =
+          fields?.musicPlayerEnabled?.value === "true"
+            ? true
+            : fields?.musicPlayerEnabled?.value === "false"
+              ? false
+              : undefined;
+        const requestMusicPlayerSource =
+          fields?.musicPlayerSource?.value === "spotify" ||
+          fields?.musicPlayerSource?.value === "youtube" ||
+          fields?.musicPlayerSource?.value === "custom"
+            ? fields.musicPlayerSource.value
+            : undefined;
+        const requestedKind =
+          fields?.kind?.value === "video" || fields?.kind?.value === "audio" ? fields.kind.value : null;
+        const mimeType = data.mimetype || (requestedKind === "video" ? "video/webm" : "audio/webm");
+        const kind = requestedKind ?? mediaKindFromMime(mimeType, data.filename || "");
+        if (!kind) return json({ error: "Unsupported call media type" }, 400);
+        if (kind === "video" && ttsSettings.callVideoInputEnabled !== true) {
+          return json({ error: "Video input is disabled in Chat Settings" }, 400);
+        }
+
+        const nativePreferred =
+          fields?.nativePreferred?.value === "true" &&
+          (typeof ttsSettings.callAudioInputMode !== "string" ||
+            ttsSettings.callAudioInputMode === "auto" ||
+            ttsSettings.callAudioInputMode === "transcribe");
+        const localWhisperRequested =
+          fields?.transcriptionMode?.value === "local_whisper" &&
+          (ttsSettings.callAudioInputMode === "local_whisper" || ttsSettings.callAudioInputMode === "transcribe");
+
+        if (localWhisperRequested) {
+          if (kind !== "audio") {
+            return json({ error: "Local Whisper transcription only accepts audio input" }, 400);
+          }
+          let transcription: CallTranscription;
+          try {
+            const speech = opts.runtime?.integrations?.speech;
+            transcription = await transcribeCallAudio(buffer, {
+              speech,
+              // Stop a speech-to-text server request when the browser goes away.
+              signal: request.signal,
+              // The Engine's Local Whisper (capability API 1.341); never a second copy in the package.
+              localWhisper: (wav) =>
+                requireHostMember("Local Whisper in calls", speech?.transcribeLocal).call(speech, wav),
+              onSpeechServerError: (error) =>
+                logger.warn(error, "[conversation-call] Speech-to-text server failed; trying Local Whisper"),
+            });
+          } catch (error) {
+            if (isHostFeatureUnavailableError(error)) return json(hostFeatureErrorBody(error), 501);
+            logger.warn(error, "[conversation-call] Call transcription failed");
+            return json({ error: error instanceof Error ? error.message : "Local Whisper transcription failed" }, 400);
+          }
+          const { transcript, speechServer } = transcription;
+          const transcriber = speechServer ? "The speech-to-text server" : "Local Whisper";
+          if (!transcript) {
+            return json({ error: `${transcriber} did not return a transcript` }, 400);
+          }
+          if (isBlankAudioTranscript(transcript)) {
+            return json({ error: `${transcriber} did not detect speech.` }, 400);
+          }
+          // A slow server can answer after hang-up: an ended call gets no message and no reply.
+          if ((await calls.getSession(session.id))?.status !== "active") {
+            return json({ error: "Call is not active" }, 400);
+          }
+          const userMessage = await calls.createMessage({
+            callId: session.id,
+            chatId: session.chatId,
+            role: "user",
+            participantKind: "user",
+            kind: "speech",
+            content: transcript,
+            // localWhisper keeps meaning "Local Whisper wrote this"; speechServer marks the Engine's server.
+            extra: {
+              ...(speechServer ? { speechServer: true } : { localWhisper: true }),
+              mimeType,
+            },
+          });
+          if (!userMessage) return json({ error: "Failed to save call message" }, 500);
+
+          return answerCall(
+            request,
+            {
+              chat,
+              session,
+              userText: transcript,
+              userInputKind: "speech",
+              latestCallMessageId: userMessage.id,
+              debugMode: requestDebug,
+              musicPlayerEnabled: requestMusicPlayerEnabled,
+              musicPlayerSource: requestMusicPlayerSource,
+            },
+            userMessage,
+          );
+        }
+
+        // The Model that answers the call decides whether it can hear the media.
+        const conn = (await resolveCallConnection(connections, chat))?.connection ?? null;
+        const canSendNative =
+          nativePreferred &&
+          conn &&
+          canSendNativeCallMedia({
+            provider: conn.provider,
+            model: conn.model,
+            kind,
+            mimeType,
+            filename: data.filename || "",
+            byteLength: buffer.byteLength,
+          });
+
+        if (canSendNative && conn) {
+          const content = nativeMediaContentLabel(kind, mimeType);
+          const nativeMedia: ChatMediaAttachment[] = [
+            {
+              kind,
+              data: dataUrlFromBuffer(buffer, mimeType),
+              mimeType,
+              filename: data.filename || (kind === "video" ? "call-video.webm" : "call-audio.webm"),
+            },
+          ];
+          // Hanging up or leaving stops this reply as it stops a streamed one.
+          const tracked = trackReply(session.id, request);
+          try {
+            if (tracked.signal.aborted) return noContent();
+            const { turns } = await createCallTurns({
+              app,
+              chat,
+              session,
+              connections,
+              userText: content,
+              userInputKind: "speech",
+              nativeMedia,
+              debugMode: requestDebug,
+              musicPlayerEnabled: requestMusicPlayerEnabled,
+              musicPlayerSource: requestMusicPlayerSource,
+              signal: tracked.signal,
+            });
+            // A call ended or left while the model wrote saves nothing.
+            if (tracked.signal.aborted) return json({ error: "Call is not active" }, 400);
+            const userMessage = await calls.createMessage({
+              callId: session.id,
+              chatId: session.chatId,
+              role: "user",
+              participantKind: "user",
+              kind: "speech",
+              content,
+              extra: {
+                providerNativeMedia: true,
+                mediaKind: kind,
+                mimeType,
+                provider: conn.provider,
+                model: conn.model,
+              },
+            });
+            if (!userMessage) return json({ error: "Failed to save call message" }, 500);
+            const persisted = await persistCallAssistantTurns({ app, chat, session, calls, turns });
+            return json({
+              userMessage,
+              assistantMessages: persisted.assistantMessages,
+              turns: persisted.turns,
+              session: persisted.session,
+            });
+          } catch (error) {
+            logger.warn(error, "[conversation-call] Native media dispatch failed; falling back when possible");
+            if (kind === "video") {
+              return json({ error: "Selected model could not process native video input" }, 502);
+            }
+          } finally {
+            tracked.release();
+          }
+        }
+
+        if (kind !== "audio") {
+          return json({ error: "Selected provider/model cannot receive native video input" }, 400);
+        }
+
+        return json(
+          {
+            error:
+              ttsSettings.callAudioInputMode === "transcribe"
+                ? "This browser could not transcribe speech directly. Download Local Whisper from Connections, choose provider-native audio/video, or use manual system dictation."
+                : "Selected provider/model cannot receive provider-native audio input. Choose another audio input mode.",
+          },
+          400,
+        );
+      },
+      MAX_AUDIO_UPLOAD_BYTES + UPLOAD_FORM_OVERHEAD_BYTES,
+    ),
+
+    route("GET", "/soundboard", async () => json(await calls.listSounds())),
+
+    route(
+      "POST",
+      "/soundboard/upload",
+      async (request) => {
+        const form = await readUploadForm(request, MAX_SOUND_BYTES);
+        if (form instanceof Response) return form;
+        const data = await readCallUpload(form);
+        if (!data) return json({ error: "No file uploaded" }, 400);
+        if (data.buffer.byteLength > MAX_SOUND_BYTES) return json({ error: "The sound file is too large." }, 413);
+        const ext = extname(data.filename).toLowerCase();
+        if (!ALLOWED_SOUND_EXTS.has(ext)) return json({ error: `Unsupported sound file type: ${ext}` }, 400);
+        const filePath = `sounds/${newId()}${ext}`;
+        await callFiles().write(filePath, data.buffer);
+        const name = (data.fields.name?.value ?? basename(data.filename, ext)).trim().slice(0, 80) || "Sound";
+        return json(await calls.createSound({ name, filePath, mimeType: data.mimetype || "audio/mpeg" }));
+      },
+      MAX_SOUND_BYTES + UPLOAD_FORM_OVERHEAD_BYTES,
+    ),
+
+    route("GET", "/soundboard/:id/file", async (request, params) => {
+      const sound = await calls.getSound(params.id!);
+      if (!sound || !sound.filePath) return json({ error: "Sound not found" }, 404);
+      const file = soundStorePath(sound.filePath);
+      if (!file || (await callFiles().stat(file))?.kind !== "file") return json({ error: "Sound file missing" }, 404);
+      return callFiles().serve(file, request, { contentType: sound.mimeType });
+    }),
+
+    route("DELETE", "/soundboard/:id", async (_request, params) => {
+      const sound = await calls.deleteSound(params.id!);
+      if (!sound) return json({ error: "Sound not found" }, 404);
+      // Only the package folder's copy goes: a sound saved before 1.4.0 keeps its file in conversation-call-sounds.
+      const file = !sound.builtIn && sound.filePath ? soundStorePath(sound.filePath) : null;
+      if (file) await callFiles().remove(file);
+      return noContent();
+    }),
+  ];
 }

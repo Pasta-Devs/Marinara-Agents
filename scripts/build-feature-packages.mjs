@@ -111,6 +111,14 @@ const HOST_COMPONENTS_BUILT_AGAINST = Object.freeze({
   engineVersion: "2.5.3",
   engineCommit: "6e367fca698cc50a97bc42305a46d42a70f66228",
 });
+// Capability API 1.866 gives packages their own folder (api.files, with adoptLegacyFolder for the folders a manifest
+// lists in `legacyDataFolders`) and routes on standard Request and Response (api.registerRoutes)
+// (Pasta-Devs/Marinara-Engine#11001). An older Engine refuses the manifest. Built against the commit that added it.
+const PACKAGE_FILES_CAPABILITY_API = Object.freeze({ major: 1, minor: 866 });
+const PACKAGE_FILES_BUILT_AGAINST = Object.freeze({
+  engineVersion: "2.5.3",
+  engineCommit: "c3f389846a760472995c3c6891ca047a0b646d8c",
+});
 const hierarchicalMapsOwnedSourcePaths = [
   "packages/server/src/routes/spatial-context.routes.ts",
   "packages/server/src/services/spatial-context",
@@ -230,6 +238,7 @@ const conversationCallsOwnedSourcePaths = [
   "packages/server/src/routes/conversation-calls.routes.ts",
   "packages/server/src/services/conversation/call-character-videos.service.ts",
   "packages/server/src/services/conversation/call-command.ts",
+  "packages/server/src/services/conversation/call-files.ts",
   "packages/server/src/services/conversation/call-model-pick.ts",
   "packages/server/src/services/conversation/call-transcription.ts",
   "packages/server/src/services/conversation/call-turn-stream.ts",
@@ -782,15 +791,17 @@ const features = [
   {
     id: "conversation-calls",
     name: "Calls",
-    version: "1.3.1",
-    minEngineVersion: HOST_CHARACTERS_BUILT_AGAINST.engineVersion,
-    capabilityApi: HOST_CHARACTERS_CAPABILITY_API,
-    builtAgainst: HOST_CHARACTERS_BUILT_AGAINST,
+    version: "1.4.0",
+    minEngineVersion: PACKAGE_FILES_BUILT_AGAINST.engineVersion,
+    capabilityApi: PACKAGE_FILES_CAPABILITY_API,
+    builtAgainst: PACKAGE_FILES_BUILT_AGAINST,
     description: "Adds live audio and video calls with Conversation characters.",
     kind: ["agent", "conversation-calls"],
     modes: ["conversation"],
-    // `character-write`: the [memory] command saves a memory on the character it names.
+    // `character-write`: the [memory] command saves a memory on the character it names. `storage`: api.files.
     permissions: ["agent-runtime", "character-write", "chat-read", "chat-write", "network", "routes", "storage", "ui"],
+    // Copied into api.files at activation (call-files.ts); the Engine lets Calls adopt the first, an Engine folder.
+    legacyDataFolders: ["conversation-call-character-videos", "conversation-call-sounds"],
     serverImport: "packages/server/src/routes/conversation-calls.routes.ts",
     serverExport: "conversationCallsRoutes",
     prefix: "/api/conversation-calls",
@@ -1190,22 +1201,24 @@ export async function selfCheck({ api }) {
 import * as commandRuntime from ${JSON.stringify(resolve(prepared.buildRoot, "packages/server/src/services/generation/conversation-call-command-runtime.ts"))};
 import * as characterVideos from ${JSON.stringify(resolve(prepared.buildRoot, "packages/server/src/services/conversation/call-character-videos.service.ts"))};
 import { createConversationCallsStorage } from ${JSON.stringify(resolve(prepared.buildRoot, "packages/server/src/services/storage/conversation-calls.storage.ts"))};
-import { bindHostRuntime, hostFeatureErrorHandler } from ${hostRuntimeModule};
+import { startCallFiles } from ${JSON.stringify(resolve(prepared.buildRoot, "packages/server/src/services/conversation/call-files.ts"))};
+import { bindHostRuntime } from ${hostRuntimeModule};
 let readinessStorage = null;
 export async function activate({ app, api }) {
   const unbind = bindHostRuntime(api.runtime);
+  const cleanups = [];
+  const stop = () => { readinessStorage = null; try { for (const cleanup of cleanups.splice(0).reverse()) cleanup(); } finally { unbind(); } };
   try {
-    // The routes get their own scope, whose error handler answers a missing host member with HTTP 501.
-    const routes = async (scope, options) => { scope.setErrorHandler(hostFeatureErrorHandler); await register(scope, options); };
-    await app.register(routes, { prefix: ${JSON.stringify(feature.prefix)}, runtime: api.runtime });
+    // Before anything reads a clip or a sound: copy the old folders into api.files. A copy that fails its check
+    // throws here, so Calls does not start without its files, and the old folders stay as they were.
+    cleanups.push(await startCallFiles(api.files));
+    cleanups.push(await api.registerRoutes(register(app.db, { runtime: api.runtime }), { prefix: ${JSON.stringify(feature.prefix)} }));
     readinessStorage = createConversationCallsStorage(app.db);
-    const cleanups = [
-      api.registerService("conversation-calls:command", commandRuntime),
-      api.registerService("conversation-calls:character-videos", characterVideos),
-    ];
-    return () => { readinessStorage = null; try { for (const cleanup of cleanups.reverse()) cleanup(); } finally { unbind(); } };
+    cleanups.push(api.registerService("conversation-calls:command", commandRuntime));
+    cleanups.push(api.registerService("conversation-calls:character-videos", characterVideos));
+    return stop;
   } catch (error) {
-    unbind();
+    stop();
     throw error;
   }
 }
@@ -2352,6 +2365,7 @@ for (const feature of selectedFeatures) {
       })),
     ],
     permissions: featurePermissions(feature),
+    ...(feature.legacyDataFolders ? { legacyDataFolders: feature.legacyDataFolders } : {}),
     restartRequired: true,
   };
   await writeFile(join(sourceDir, "manifest.json"), `${JSON.stringify(manifest, null, 2)}\n`);

@@ -255,6 +255,66 @@ export interface HostRuntime {
   };
 }
 
+/** Capability API 1.866: one entry of a package's own folder. Paths are relative to it and use "/". */
+export interface HostPackageFileInfo {
+  path: string;
+  kind: "file" | "folder";
+  /** Bytes; 0 for a folder. */
+  size: number;
+  /** Milliseconds since 1970, as File.lastModified. */
+  lastModified: number;
+}
+
+/** Capability API 1.866: what api.files.adoptLegacyFolder did. */
+export interface HostLegacyFolderAdoption {
+  /** "copied" now, "nothing-to-copy" when the old folder does not exist, "already-done" by an earlier call. */
+  status: "copied" | "nothing-to-copy" | "already-done";
+  files: number;
+  bytes: number;
+  /** Links and other entries that are not plain files or folders, which are never copied. */
+  skipped: string[];
+}
+
+/**
+ * Capability API 1.866: `api.files`, the package's own folder in data-folder/package-data/<package id>. Needs the
+ * `storage` permission. Paths are relative to the folder, use "/" and may not start with ".marinara/".
+ */
+export interface HostPackageFiles {
+  /** The file's bytes, or null when there is none. */
+  read(path: string): Promise<Uint8Array | null>;
+  readText(path: string): Promise<string | null>;
+  /** Replaces the whole file at once and creates its folders. */
+  write(path: string, data: Uint8Array | string): Promise<void>;
+  /** Adds to the end of the file. Not atomic: for logs. */
+  append(path: string, data: Uint8Array | string): Promise<void>;
+  move(from: string, to: string): Promise<void>;
+  /** Deletes a file or a whole folder; false when there was nothing to delete. */
+  remove(path: string): Promise<boolean>;
+  /** Every file whose path starts with `prefix`, sorted by path. */
+  list(prefix?: string): Promise<HostPackageFileInfo[]>;
+  stat(path: string): Promise<HostPackageFileInfo | null>;
+  /** The file as a response with byte ranges, HEAD and 304 answers; 404 when there is none. */
+  serve(path: string, request: Request, options?: { contentType?: string; cacheControl?: string }): Promise<Response>;
+  /**
+   * Copies `folder` (relative to the data folder, listed in the manifest's `legacyDataFolders`) into `into` once and
+   * checks every copy. The old folder stays as it was. Throws, with no copy left behind, when a copy fails its check.
+   */
+  adoptLegacyFolder(folder: string, options?: { into?: string }): Promise<HostLegacyFolderAdoption>;
+}
+
+/** Capability API 1.866: a route for `api.registerRoutes`, on standard Request and Response. Needs `routes`. */
+export interface HostWebRoute {
+  method: "GET" | "POST" | "PUT" | "PATCH" | "DELETE";
+  /** Below the prefix, with `:name` parameters. */
+  path: string;
+  /** The largest request body in bytes; the Engine's own limit when left out. */
+  bodyLimit?: number;
+  handler(request: Request, context: { params: Record<string, string> }): Response | Promise<Response>;
+}
+
+/** Capability API 1.866: `api.registerRoutes`. The prefix is /api/<package id> or below; resolves to the cleanup. */
+export type HostRegisterRoutes = (routes: readonly HostWebRoute[], options: { prefix: string }) => Promise<() => void>;
+
 export class HostRuntimeNotBoundError extends Error {
   constructor() {
     super("The Marinara Engine runtime is not connected yet; this package has not been activated.");

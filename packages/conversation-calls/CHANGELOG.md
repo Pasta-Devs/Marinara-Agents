@@ -1,5 +1,10 @@
 # Calls release notes
 
+## 1.4.0 — 2026-12-17
+
+- Calls keeps its character clips and soundboard sounds in its own folder in Marinara's data folder, `package-data/conversation-calls`, which backups copy. Backups did not include soundboard sounds before. The first start after the update copies both old folders, `conversation-call-character-videos` and `conversation-call-sounds`, into it and checks every file. The old folders stay as they were. If the copy fails, Calls 1.4.0 does not start, Marinara goes back to the Calls you had, and the server log says why. Updating again tries the copy again. Deleting a clip or a sound after the update deletes it from the new folder only. Needs capability API 1.866; older Engines keep Calls 1.3.1. (#2971)
+- Changed: on another device, Calls needs you signed in with Marinara's login, as Noodle and Slurp do. With only the admin secret entered there, calls connect but character clips and soundboard sounds do not play, because a video or audio player cannot send the secret. (#2971)
+
 ## 1.3.1 — 2026-12-17
 
 - Nothing changes in calls. Character hooks Calls never used are gone from the shared host code it builds from. (#2956)

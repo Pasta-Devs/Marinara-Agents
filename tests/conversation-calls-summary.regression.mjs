@@ -86,8 +86,12 @@ assert.deepEqual(buildCallSummaryCompletionOptions(selected.model), {
 
 const packageRoot = join(repoRoot, "packages/conversation-calls");
 const manifest = JSON.parse(await readFile(join(packageRoot, "manifest.json"), "utf8"));
-assert.equal(manifest.version, "1.3.1");
-assert.equal(manifest.engine.min, "2.5.2");
+assert.equal(manifest.version, "1.4.0");
+assert.equal(manifest.engine.min, "2.5.3");
+// 1.4.0 keeps its files in the Engine's package folder (Capability API 1.866) and copies the two old folders in once.
+assert.deepEqual(manifest.capabilityApi, { major: 1, minor: 866 });
+assert.deepEqual(manifest.legacyDataFolders, ["conversation-call-character-videos", "conversation-call-sounds"]);
+assert.ok(manifest.permissions.includes("storage"));
 for (const payload of manifest.files) {
   const bytes = await readFile(join(packageRoot, payload.path));
   assert.equal(payload.bytes, bytes.byteLength, `${payload.path} byte count`);

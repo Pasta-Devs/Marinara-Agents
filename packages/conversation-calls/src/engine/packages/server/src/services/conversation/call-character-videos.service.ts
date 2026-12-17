@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto";
 import { existsSync } from "node:fs";
-import { mkdir, readFile, rename, unlink, writeFile } from "node:fs/promises";
+import { readFile } from "node:fs/promises";
 import { extname, join } from "node:path";
 import {
   CONVERSATION_CALL_CHARACTER_VIDEO_CLIP_KINDS,
@@ -35,6 +35,7 @@ import {
   type VideoGenerationRequest,
   type VideoReferenceImage,
 } from "../video/video-generation.js";
+import { callFiles } from "./call-files.js";
 
 type DiskClip = {
   status?: ConversationCallCharacterVideoClip["status"];
@@ -94,7 +95,9 @@ type AvatarReference = {
   identity: AvatarIdentity;
 };
 
-const CALL_CHARACTER_VIDEO_ROOT = join(DATA_DIR, "conversation-call-character-videos");
+// The clips are Calls' own files (call-files.ts). Avatars are the Engine's, read from its avatars folder: the host
+// has no member that hands a package an avatar's bytes.
+const CALL_CHARACTER_VIDEO_ROOT = "character-videos";
 const AVATARS_ROOT = join(DATA_DIR, "avatars");
 const DEFAULT_GEMINI_OMNI_MODEL = "gemini-omni-flash-preview";
 const DEFAULT_GEMINI_OMNI_BASE_URL = "https://generativelanguage.googleapis.com/v1beta";
@@ -192,19 +195,22 @@ function assertSafeCustomClipId(clipId: string) {
   return clipId;
 }
 
+/** A character's clip folder in the store, with "/" at the end. */
 function characterDir(characterId: string) {
-  return assertInsideDir(
-    CALL_CHARACTER_VIDEO_ROOT,
-    join(CALL_CHARACTER_VIDEO_ROOT, assertSafeCharacterId(characterId)),
-  );
+  return `${CALL_CHARACTER_VIDEO_ROOT}/${assertSafeCharacterId(characterId)}/`;
 }
 
 function manifestPath(characterId: string) {
-  return assertInsideDir(CALL_CHARACTER_VIDEO_ROOT, join(characterDir(characterId), "manifest.json"));
+  return `${characterDir(characterId)}manifest.json`;
 }
 
 function clipPath(characterId: string, kind: ConversationCallCharacterVideoClipKind) {
-  return assertInsideDir(CALL_CHARACTER_VIDEO_ROOT, join(characterDir(characterId), `${kind}.mp4`));
+  return `${characterDir(characterId)}${kind}.mp4`;
+}
+
+/** The files in a character's clip folder, to tell a clip with a file from one without. */
+async function storedClipFiles(characterId: string): Promise<Set<string>> {
+  return new Set((await callFiles().list(characterDir(characterId))).map((file) => file.path));
 }
 
 function clipUrl(characterId: string, kind: ConversationCallCharacterVideoClipKind, version?: string | null) {
@@ -213,10 +219,7 @@ function clipUrl(characterId: string, kind: ConversationCallCharacterVideoClipKi
 }
 
 function customClipPath(characterId: string, clipId: string) {
-  return assertInsideDir(
-    CALL_CHARACTER_VIDEO_ROOT,
-    join(characterDir(characterId), `${assertSafeCustomClipId(clipId)}.mp4`),
-  );
+  return `${characterDir(characterId)}${assertSafeCustomClipId(clipId)}.mp4`;
 }
 
 function customClipUrl(characterId: string, clipId: string) {
@@ -242,8 +245,10 @@ async function readDiskManifest(
   sourceAvatarPath: string | null,
 ): Promise<DiskManifest> {
   const fallback = blankManifest(characterId, characterName, sourceAvatarPath);
+  // A store that cannot be read throws: a blank manifest saved over it would lose every clip.
+  const raw = await callFiles().readText(manifestPath(characterId));
+  if (raw === null) return fallback;
   try {
-    const raw = await readFile(manifestPath(characterId), "utf8");
     const parsed = JSON.parse(raw) as Partial<DiskManifest>;
     return {
       ...fallback,
@@ -265,12 +270,7 @@ async function readDiskManifest(
 }
 
 async function writeDiskManifest(manifest: DiskManifest) {
-  const dir = characterDir(manifest.characterId);
-  await mkdir(dir, { recursive: true });
-  const file = manifestPath(manifest.characterId);
-  const tmp = assertInsideDir(CALL_CHARACTER_VIDEO_ROOT, `${file}.${process.pid}.${Date.now()}.tmp`);
-  await writeFile(tmp, JSON.stringify(manifest, null, 2), "utf8");
-  await rename(tmp, file);
+  await callFiles().write(manifestPath(manifest.characterId), JSON.stringify(manifest, null, 2));
 }
 
 async function withManifestLock<T>(characterId: string, task: () => Promise<T>): Promise<T> {
@@ -388,6 +388,7 @@ function isClipReadyForAvatar(
   manifest: DiskManifest,
   kind: ConversationCallCharacterVideoClipKind,
   avatar: AvatarIdentity,
+  stored: ReadonlySet<string>,
 ) {
   const disk = manifest.clips[kind] ?? {};
   const clipAvatar = getClipAvatarIdentity(manifest, disk);
@@ -395,13 +396,14 @@ function isClipReadyForAvatar(
   return (
     diskReady &&
     (disk.origin === "uploaded" || avatarIdentityMatches(clipAvatar, avatar)) &&
-    existsSync(clipPath(manifest.characterId, kind))
+    stored.has(clipPath(manifest.characterId, kind))
   );
 }
 
 function toPublicManifest(
   manifest: DiskManifest,
   activeAvatar: AvatarIdentity,
+  stored: ReadonlySet<string>,
 ): ConversationCallCharacterVideoManifest {
   manifest = stampClipSourceAvatarPaths(manifest);
   const customLockPrefix = `${manifest.characterId}:`;
@@ -413,7 +415,7 @@ function toPublicManifest(
     const clipAvatar = getClipAvatarIdentity(manifest, disk);
     const avatarMatches = avatarIdentityMatches(clipAvatar, activeAvatar);
     const activeClipGenerating = activeGeneration?.clipKinds.has(kind) === true;
-    const fileExists = existsSync(clipPath(manifest.characterId, kind));
+    const fileExists = stored.has(clipPath(manifest.characterId, kind));
     const diskReady = disk.status === "ready" || !disk.status;
     const uploadedStandardClip = disk.origin === "uploaded";
     const status =
@@ -446,7 +448,7 @@ function toPublicManifest(
     .sort((a, b) => Date.parse(b.updatedAt ?? b.createdAt) - Date.parse(a.updatedAt ?? a.createdAt))
     .slice(0, CUSTOM_CLIP_LIMIT)
     .map((disk): ConversationCallCharacterVideoCustomClip => {
-      const fileExists = existsSync(customClipPath(manifest.characterId, disk.id));
+      const fileExists = stored.has(customClipPath(manifest.characterId, disk.id));
       const clipGenerating = CUSTOM_GENERATION_LOCKS.has(`${manifest.characterId}:${disk.id}`);
       const status = fileExists
         ? "ready"
@@ -726,8 +728,9 @@ async function pruneCustomClips(manifest: DiskManifest): Promise<DiskManifest> {
       customClips[entry.id] = entry;
       continue;
     }
-    const file = customClipPath(manifest.characterId, entry.id);
-    if (existsSync(file)) await unlink(file).catch(() => {});
+    await callFiles()
+      .remove(customClipPath(manifest.characterId, entry.id))
+      .catch(() => {});
   }
   return { ...manifest, customClips };
 }
@@ -762,7 +765,7 @@ async function runGenerationJob(input: {
     const manifest = stampClipSourceAvatarPaths(
       await readDiskManifest(input.characterId, input.characterName, input.avatarPath),
     );
-    if (isClipReadyForAvatar(manifest, kind, clipAvatar)) {
+    if (isClipReadyForAvatar(manifest, kind, clipAvatar, await storedClipFiles(input.characterId))) {
       continue;
     }
     const queuedAt = nowIso();
@@ -834,10 +837,7 @@ async function runGenerationJob(input: {
           fallback: input.fallback,
         },
       );
-      const file = clipPath(input.characterId, kind);
-      const tmp = assertInsideDir(CALL_CHARACTER_VIDEO_ROOT, `${file}.${process.pid}.${Date.now()}.tmp`);
-      await writeFile(tmp, Buffer.from(generated.base64, "base64"));
-      await rename(tmp, file);
+      await callFiles().write(clipPath(input.characterId, kind), Buffer.from(generated.base64, "base64"));
       const updatedAt = nowIso();
       await updateDiskManifest({
         characterId: input.characterId,
@@ -967,10 +967,7 @@ async function runCustomClipGenerationJob(input: {
         fallback: input.fallback,
       },
     );
-    const file = customClipPath(input.characterId, input.clipId);
-    const tmp = assertInsideDir(CALL_CHARACTER_VIDEO_ROOT, `${file}.${process.pid}.${Date.now()}.tmp`);
-    await writeFile(tmp, Buffer.from(generated.base64, "base64"));
-    await rename(tmp, file);
+    await callFiles().write(customClipPath(input.characterId, input.clipId), Buffer.from(generated.base64, "base64"));
     const updatedAt = nowIso();
     await updateDiskManifest({
       characterId: input.characterId,
@@ -1058,7 +1055,11 @@ export async function getConversationCallCharacterVideoManifest(input: {
   // read and the generation state cannot disagree (Marinara-Agents#2132). The lock is not re-entrant: never call this
   // from an updateDiskManifest callback.
   return withManifestLock(input.characterId, async () =>
-    toPublicManifest(await readDiskManifest(input.characterId, input.characterName, input.avatarPath), avatar),
+    toPublicManifest(
+      await readDiskManifest(input.characterId, input.characterName, input.avatarPath),
+      avatar,
+      await storedClipFiles(input.characterId),
+    ),
   );
 }
 
@@ -1085,9 +1086,10 @@ export async function startConversationCallCharacterVideoGeneration(input: {
       characterId: input.characterId,
       characterName: input.characterName,
       avatarPath: input.avatarPath,
-      update: (current) => {
+      update: async (current) => {
         const clips = { ...current.clips };
-        const firstPendingKind = clipKinds.find((kind) => !isClipReadyForAvatar(current, kind, avatar));
+        const stored = await storedClipFiles(input.characterId);
+        const firstPendingKind = clipKinds.find((kind) => !isClipReadyForAvatar(current, kind, avatar, stored));
         if (firstPendingKind) {
           clips[firstPendingKind] = {
             status: "generating",
@@ -1195,7 +1197,6 @@ export async function uploadConversationCallCharacterVideoClip(input: {
 
   const avatar = await readAvatarIdentity(input.avatarPath);
   const updatedAt = nowIso();
-  await mkdir(characterDir(input.characterId), { recursive: true });
 
   if (input.kind) {
     if (!CONVERSATION_CALL_CHARACTER_VIDEO_CLIP_KINDS.includes(input.kind)) {
@@ -1207,10 +1208,7 @@ export async function uploadConversationCallCharacterVideoClip(input: {
       );
     }
 
-    const file = clipPath(input.characterId, input.kind);
-    const tmp = assertInsideDir(CALL_CHARACTER_VIDEO_ROOT, `${file}.${process.pid}.${Date.now()}.tmp`);
-    await writeFile(tmp, input.buffer);
-    await rename(tmp, file);
+    await callFiles().write(clipPath(input.characterId, input.kind), input.buffer);
     await updateDiskManifest({
       characterId: input.characterId,
       characterName: input.characterName,
@@ -1247,10 +1245,7 @@ export async function uploadConversationCallCharacterVideoClip(input: {
   const clipId = `upload-${newId()}`;
   const label = sanitizeCustomClipText(input.label ?? "", "Uploaded clip", 80);
   const prompt = "Uploaded by user.";
-  const file = customClipPath(input.characterId, clipId);
-  const tmp = assertInsideDir(CALL_CHARACTER_VIDEO_ROOT, `${file}.${process.pid}.${Date.now()}.tmp`);
-  await writeFile(tmp, input.buffer);
-  await rename(tmp, file);
+  await callFiles().write(customClipPath(input.characterId, clipId), input.buffer);
   await updateDiskManifest({
     characterId: input.characterId,
     characterName: input.characterName,
@@ -1297,7 +1292,7 @@ export async function updateConversationCallCharacterVideoClipTrim(input: {
   if (!CONVERSATION_CALL_CHARACTER_VIDEO_CLIP_KINDS.includes(input.kind)) {
     throw new Error("Invalid call video clip kind");
   }
-  if (!existsSync(clipPath(input.characterId, input.kind))) {
+  if (!(await callFiles().stat(clipPath(input.characterId, input.kind)))) {
     throw new ConversationCallVideoClipNotFoundError("Call video clip not found");
   }
   const trim = normalizeClipTrim(input);
@@ -1355,7 +1350,7 @@ export async function updateConversationCallCustomVideoClipTrim(input: {
 }): Promise<ConversationCallCharacterVideoManifest> {
   assertSafeCharacterId(input.characterId);
   const clipId = assertSafeCustomClipId(input.clipId);
-  if (!existsSync(customClipPath(input.characterId, clipId))) {
+  if (!(await callFiles().stat(customClipPath(input.characterId, clipId)))) {
     throw new ConversationCallVideoClipNotFoundError("Custom call video clip not found");
   }
   const trim = normalizeClipTrim(input);
@@ -1417,12 +1412,8 @@ export async function deleteConversationCallCharacterVideoClip(input: {
     );
   }
 
-  const file = clipPath(input.characterId, input.kind);
-  const fileExisted = existsSync(file);
   const avatar = await readAvatarIdentity(input.avatarPath);
-  await unlink(file).catch((error: NodeJS.ErrnoException) => {
-    if (error.code !== "ENOENT") throw error;
-  });
+  const fileExisted = await callFiles().remove(clipPath(input.characterId, input.kind));
 
   let hadManifestEntry = false;
   const updatedAt = nowIso();
@@ -1477,11 +1468,7 @@ export async function deleteConversationCallCustomVideoClip(input: {
     throw new ConversationCallVideoGenerationInProgressError("This custom call video clip is still generating");
   }
   const avatar = await readAvatarIdentity(input.avatarPath);
-  const file = customClipPath(input.characterId, clipId);
-  const fileExisted = existsSync(file);
-  await unlink(file).catch((error: NodeJS.ErrnoException) => {
-    if (error.code !== "ENOENT") throw error;
-  });
+  const fileExisted = await callFiles().remove(customClipPath(input.characterId, clipId));
 
   let hadManifestEntry = false;
   const updatedAt = nowIso();
@@ -1511,19 +1498,20 @@ export async function deleteConversationCallCustomVideoClip(input: {
   return deleted;
 }
 
-export function getConversationCallCharacterVideoFile(
+/** The clip's path in Calls' package folder (call-files.ts), or null when it has no file. */
+export async function getConversationCallCharacterVideoFile(
   characterId: string,
   kind: ConversationCallCharacterVideoClipKind,
-) {
+): Promise<string | null> {
   assertSafeCharacterId(characterId);
   if (!CONVERSATION_CALL_CHARACTER_VIDEO_CLIP_KINDS.includes(kind)) return null;
   const file = clipPath(characterId, kind);
-  return existsSync(file) ? file : null;
+  return (await callFiles().stat(file))?.kind === "file" ? file : null;
 }
 
-export function getConversationCallCustomVideoClipFile(characterId: string, clipId: string) {
+/** The custom clip's path in Calls' package folder, or null when it has no file. */
+export async function getConversationCallCustomVideoClipFile(characterId: string, clipId: string) {
   assertSafeCharacterId(characterId);
-  assertSafeCustomClipId(clipId);
-  const file = customClipPath(characterId, clipId);
-  return existsSync(file) ? file : null;
+  const file = customClipPath(characterId, assertSafeCustomClipId(clipId));
+  return (await callFiles().stat(file))?.kind === "file" ? file : null;
 }

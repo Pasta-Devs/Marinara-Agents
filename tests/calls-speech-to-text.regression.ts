@@ -182,7 +182,7 @@ async function main() {
 
   // The built package hands the Engine runtime to the call routes and ships both paths.
   const server = await readFile(new URL("../packages/conversation-calls/server.mjs", import.meta.url), "utf8");
-  assert.match(server, /prefix:"\/api\/conversation-calls",runtime:\w+\.runtime/u);
+  assert.match(server, /\([\w$]+\.db,\{runtime:[\w$]+\.runtime\}\),\{prefix:"\/api\/conversation-calls"\}/u);
   assert.match(server, /call-audio\.wav/u);
 
   // Hanging up while a slow server transcribes: the route checks the call again before saving or answering.
@@ -198,7 +198,10 @@ async function main() {
     /await transcribeCallAudio\([\s\S]*?\(await calls\.getSession\(session\.id\)\)\?\.status !== "active"[\s\S]*?calls\.createMessage\(/u,
     "an ended call gets no message and no reply after a slow transcription",
   );
-  assert.match(server, /\(await \w+\.getSession\(\w+\.id\)\)\?\.status!=="active"\)return \w+\.status\(400\)/u);
+  assert.match(
+    server,
+    /\(await [\w$]+\.getSession\([\w$]+\.id\)\)\?\.status!=="active"\)return [\w$]+\(\{error:"Call is not active"\},400\)/u,
+  );
 
   process.stdout.write("Calls speech-to-text regression passed.\n");
 }

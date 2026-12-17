@@ -357,18 +357,18 @@
         "schemaVersion": 2,
         "capabilityApi": {
           "major": 1,
-          "minor": 819
+          "minor": 866
         },
         "builtAgainst": {
-          "engineVersion": "2.5.2",
-          "engineCommit": "c18c1af639cd2c253c13f8ca392ac450065025d3"
+          "engineVersion": "2.5.3",
+          "engineCommit": "c3f389846a760472995c3c6891ca047a0b646d8c"
         },
         "id": "conversation-calls",
         "name": "Calls",
-        "version": "1.3.1",
+        "version": "1.4.0",
         "description": "Adds live audio and video calls with Conversation characters. Add as both a Command and an Agent in Chat Settings → Agents → Commands/Calls for Conversation mode.",
         "engine": {
-          "min": "2.5.2",
+          "min": "2.5.3",
           "maxExclusive": "4.0.0"
         },
         "kind": [
@@ -395,8 +395,8 @@
           },
           {
             "path": "server.mjs",
-            "sha256": "281d5b8c9420afab693a9cbdbbded4cae1c7f84aadb8763302dc37114293f56c",
-            "bytes": 399586
+            "sha256": "5ddb3fd9e3154d145d65d8283f872b53343cbf206898c913a272825bab477563",
+            "bytes": 399891
           },
           {
             "path": "client.js",
@@ -414,14 +414,18 @@
           "storage",
           "ui"
         ],
+        "legacyDataFolders": [
+          "conversation-call-character-videos",
+          "conversation-call-sounds"
+        ],
         "restartRequired": true
       },
       "category": "misc",
       "iconUrl": "https://raw.githubusercontent.com/Pasta-Devs/Marinara-Agents/main/artwork/agent-covers/conversation-calls.png",
       "artifact": {
-        "url": "https://raw.githubusercontent.com/Pasta-Devs/Marinara-Agents/main/artifacts/conversation-calls-1.3.1.zip",
-        "sha256": "e476f580f6a8988e36151807e9c7d85c1fd427c5269e057cd0db942d6fda3838",
-        "bytes": 577904
+        "url": "https://raw.githubusercontent.com/Pasta-Devs/Marinara-Agents/main/artifacts/conversation-calls-1.4.0.zip",
+        "sha256": "851bd46241b01cc2abdb4393755b92a2d43b87288596ab1dc9158b3f06eb67eb",
+        "bytes": 578312
       },
       "documentationUrl": "https://github.com/Pasta-Devs/Marinara-Agents#conversation-calls"
     },
