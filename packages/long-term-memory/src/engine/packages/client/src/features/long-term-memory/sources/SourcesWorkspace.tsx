@@ -107,9 +107,11 @@ import {
   SourceCancelButton,
   SourceLoadMore,
   SourceNavigatorBar,
-  handleTabKey,
+  sourceStatusIdPrefix,
   type SourceStatusFilter,
 } from "./SourceNavigatorBar";
+import { Select } from "../../../components/ui/Select";
+import { Tabs } from "../../../components/ui/Tabs";
 
 type PreviewRow = LtmInteropPreviewResponse["samples"][number];
 type LorebookCandidate = LtmInteropPreviewSample;
@@ -2339,13 +2341,9 @@ export default function SourcesWorkspace({
       className="space-y-4"
     >
       <style>{`
-        /* The Engine's unlayered .mari-editor-tab (2.25rem) and --compact (auto) beat the min-h-11 utilities. */
-        [data-ltm-surface="sources"] :is(.mari-editor-tab, .mari-editor-action--compact) {
+        /* The Engine's unlayered --compact (auto) beats the min-h-11 utilities. */
+        [data-ltm-surface="sources"] .mari-editor-action--compact {
           min-height: 2.75rem;
-        }
-        /* The Engine sheds .mari-editor-tab > svg in 56-96rem containers; the kind icons stay. */
-        [data-ltm-surface="sources"] [data-ltm-source-tab] > svg {
-          display: inline-block;
         }
         [data-ltm-surface="sources"] [data-ltm-control="icon-button"].mari-editor-action--primary {
           height: 2.75rem;
@@ -2381,45 +2379,20 @@ export default function SourcesWorkspace({
       `}</style>
       {sourcesHeader}
       <div className="mari-editor-panel mari-editor-panel--soft flex flex-wrap items-center gap-3 p-3">
-        <div
-          className="flex w-full flex-wrap gap-1"
-          role="tablist"
-          aria-label={localizeUi("ui.longTermMemory.sourcesworkspace.sourceTypes")}
-          style={{ display: "flex" }}
-        >
-          {sourceTabs.map((tab) => (
-            <button
-              key={tab.id}
-              type="button"
-              role="tab"
-              id={`ltm-source-tab-${tab.id}`}
-              tabIndex={source === tab.id ? 0 : -1}
-              aria-selected={source === tab.id}
-              aria-controls={source === tab.id ? `ltm-source-preview-${tab.id}` : undefined}
-              data-ltm-source-tab={tab.id}
-              onClick={() => void changeSource(tab.id)}
-              onKeyDown={(event) =>
-                handleTabKey(
-                  event,
-                  sourceTabs.map((item) => item.id),
-                  source,
-                  changeSource,
-                  "data-ltm-source-tab",
-                )
-              }
-              data-active={source === tab.id}
-              className="mari-editor-tab min-h-11 rounded-lg border px-3 text-xs font-semibold"
-            >
-              <tab.Icon
-                aria-hidden="true"
-                size="0.875rem"
-                className="mr-1.5 inline-block"
-                style={{ verticalAlign: "-0.125em" }}
-              />
-              {localizeUi(tab.labelKey)}
-            </button>
-          ))}
-        </div>
+        <Tabs<Source>
+          className="w-full"
+          label={localizeUi("ui.longTermMemory.sourcesworkspace.sourceTypes")}
+          idPrefix="ltm-source"
+          value={source}
+          onChange={(next) => void changeSource(next)}
+          tabClassName="!min-h-11"
+          items={sourceTabs.map((tab) => ({
+            id: tab.id,
+            label: localizeUi(tab.labelKey),
+            icon: <tab.Icon size="0.875rem" />,
+            buttonProps: { "data-ltm-source-tab": tab.id },
+          }))}
+        />
         <div
           role="group"
           aria-labelledby={sourceScopeLabelId}
@@ -2553,7 +2526,7 @@ export default function SourcesWorkspace({
       ) : null}
       {source === "lorebooks" ? (
         <div
-          id="ltm-source-preview-lorebooks"
+          id="ltm-source-panel-lorebooks"
           role="tabpanel"
           aria-labelledby="ltm-source-tab-lorebooks"
           data-ltm-source-preview="lorebooks"
@@ -2596,7 +2569,7 @@ export default function SourcesWorkspace({
             />
             {latestTaskButton}
             <div
-              id={`ltm-source-results-${source}`}
+              id={`${sourceStatusIdPrefix(source)}-panel-${sourceStatusFilter}`}
               role="list"
               aria-busy={lorebookPreview.isPlaceholderData}
               className="divide-y divide-[var(--border)]"
@@ -2919,7 +2892,7 @@ export default function SourcesWorkspace({
         </div>
       ) : (
         <section
-          id={`ltm-source-preview-${source}`}
+          id={`ltm-source-panel-${source}`}
           role="tabpanel"
           aria-labelledby={`ltm-source-tab-${source}`}
           data-ltm-source-preview={source}
@@ -2967,30 +2940,29 @@ export default function SourcesWorkspace({
                 source === "messages" && branchChats.length > 1 ? (
                   <label className="flex min-h-11 items-center gap-2 text-xs font-medium">
                     {localizeUi("ui.longTermMemory.sourcesworkspace.branch")}
-                    <select
+                    {/* While a task runs the field stays focusable and dimmed and ignores a pick, as Mode does. */}
+                    <Select
+                      label={localizeUi("ui.longTermMemory.sourcesworkspace.filterSourcesByBranch")}
                       className={`${inputClass} w-44${activeSourceTask ? " opacity-50" : ""}`}
                       value={branchChatId ?? ""}
-                      aria-disabled={activeSourceTask ? true : undefined}
-                      onChange={(event) => {
-                        if (!activeSourceTask) void changeBranch(event.target.value);
+                      onChange={(chatId) => {
+                        if (!activeSourceTask) void changeBranch(chatId);
                       }}
-                      aria-label={localizeUi("ui.longTermMemory.sourcesworkspace.filterSourcesByBranch")}
-                      data-ltm-source-branch
-                    >
-                      {currentBranchId ? (
-                        <option value={currentBranchId}>
-                          {localizeUi("ui.longTermMemory.sourcesworkspace.thisBranch")}
-                        </option>
-                      ) : null}
-                      {branchChats
-                        .filter((chat) => chat.id !== currentBranchId)
-                        .map((chat) => (
-                          <option key={chat.id} value={chat.id}>
-                            {chat.label}
-                          </option>
-                        ))}
-                      <option value="">{localizeUi("ui.longTermMemory.sourcesworkspace.allBranches")}</option>
-                    </select>
+                      options={[
+                        ...(currentBranchId
+                          ? [
+                              {
+                                value: currentBranchId,
+                                label: localizeUi("ui.longTermMemory.sourcesworkspace.thisBranch"),
+                              },
+                            ]
+                          : []),
+                        ...branchChats
+                          .filter((chat) => chat.id !== currentBranchId)
+                          .map((chat) => ({ value: chat.id, label: chat.label })),
+                        { value: "", label: localizeUi("ui.longTermMemory.sourcesworkspace.allBranches") },
+                      ]}
+                    />
                   </label>
                 ) : null
               }
@@ -3103,7 +3075,7 @@ export default function SourcesWorkspace({
             {bulkQueue}
             {latestTaskButton}
             <div
-              id={`ltm-source-results-${source}`}
+              id={`${sourceStatusIdPrefix(source)}-panel-${sourceStatusFilter}`}
               role="list"
               aria-busy={preview.isPlaceholderData}
               className="divide-y divide-[var(--border)]"

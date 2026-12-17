@@ -4,6 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
 import vm from "node:vm";
+import { fakePackageFiles, packageFilesRoot } from "./fixtures/quartermaster-files.mjs";
 
 // The first part of the client bundle (scripts/build-quartermaster-package.mjs). Without the Engine's namespace,
 // openHostModal hands back null and every dialog draws Quartermaster's own shell.
@@ -1004,8 +1005,8 @@ await test("every slot has bundled icon art that exists", async () => {
 
 // ── server.mjs through its real entry point ─────────────────────────────────
 // activate() against a stand-in Engine: in-memory documents, chats and one
-// persona, with the routes, agent service and narrator feed it registers
-// captured so tests drive exactly what the Engine would.
+// persona, api.files in a temporary folder, with the routes, agent service and
+// narrator feed it registers captured so tests drive exactly what the Engine would.
 async function startServer({ proposal = { items: [], outfits: [] } } = {}) {
   const { activate } = await import(new URL("../packages/quartermaster/server.mjs", import.meta.url));
   const docs = new Map();
@@ -1071,43 +1072,30 @@ async function startServer({ proposal = { items: [], outfits: [] } } = {}) {
       narrator = fn;
       return () => {};
     },
-    async registerPrivilegedRoutes(register) {
-      const routes = {};
-      for (const method of ["get", "post", "patch", "put", "delete"]) {
-        routes[method] = (path, handler) => handlers.set(`${method.toUpperCase()} ${path}`, handler);
-      }
-      await register(routes);
+    async registerRoutes(routes) {
+      for (const route of routes) handlers.set(`${route.method} ${route.path}`, route.handler);
       return () => {};
     },
   };
   const dataDir = await mkdtemp(join(tmpdir(), "qm-server-"));
+  api.files = fakePackageFiles(dataDir);
   await activate({ api, dataDir });
 
+  // A JSON answer's body is parsed; any other is its bytes.
   const call = async (method, path, { params = {}, body } = {}) => {
-    const reply = {
-      statusCode: 200,
-      status(code) {
-        this.statusCode = code;
-        return this;
-      },
-      send(payload) {
-        return { statusCode: this.statusCode, body: payload };
-      },
-      header() {
-        return this;
-      },
-      type() {
-        return this;
-      },
+    const init = body === undefined ? { method } : { method, body: JSON.stringify(body) };
+    const response = await handlers.get(`${method} ${path}`)(new Request("http://127.0.0.1/", init), { params });
+    const json = /^application\/json\b/u.test(response.headers.get("Content-Type") ?? "");
+    return {
+      statusCode: response.status,
+      body: json ? await response.json() : Buffer.from(await response.arrayBuffer()),
     };
-    const result = await handlers.get(`${method} ${path}`)({ params, body }, reply);
-    return result && "statusCode" in result && "body" in result ? result : { statusCode: 200, body: result };
   };
   const inv = (chatId) => ({ chatId, ownerId: "persona" });
   const image = (chatId, itemId) => ({ ...inv(chatId), itemId });
   const server = {
     llmCalls,
-    itemsDir: join(dataDir, "gallery", "quartermaster", "items"),
+    itemsDir: join(packageFilesRoot(dataDir), "items"),
     dataDir,
     uploadImage: (chatId, itemId, bytes, source) =>
       call("POST", "/inventory/:chatId/:ownerId/items/:itemId/image", {
@@ -1674,8 +1662,8 @@ await test("uploads get safe, numbered filenames, and × deletes the file it sho
     "???": "item.png",
     Apple: "apple (1).png",
   });
-  assert.deepEqual((await readdir(join(server.dataDir, "gallery", "quartermaster"))).sort(), ["items"]);
-  assert.deepEqual((await readdir(server.dataDir)).sort(), ["gallery"]);
+  assert.deepEqual((await readdir(packageFilesRoot(server.dataDir))).sort(), [".marinara", "items"]);
+  assert.deepEqual((await readdir(server.dataDir)).sort(), ["package-data"]);
   for (const name of names) assert.equal(await server.image("chat-1", items[name].id), name);
 
   // × deletes the saved file; the item then shows its name match.

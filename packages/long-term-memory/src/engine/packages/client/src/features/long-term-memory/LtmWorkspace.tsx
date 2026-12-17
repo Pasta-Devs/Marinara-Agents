@@ -1,5 +1,5 @@
-import { useEffect, useId, useLayoutEffect, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
-import { nextTabIndex } from "./tab-keys";
+import { useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import { Tabs } from "../../components/ui/Tabs";
 
 export type LtmWorkspacePane = "navigator" | "workbench" | "inspector";
 
@@ -34,7 +34,6 @@ export function LtmWorkspace({
 }: LtmWorkspaceProps) {
   const id = useId();
   const containerRef = useRef<HTMLDivElement>(null);
-  const workspaceRef = useRef<HTMLDivElement>(null);
   const [width, setWidth] = useState(0);
   const [rootFontSize, setRootFontSize] = useState(
     () => Number.parseFloat(getComputedStyle(document.documentElement).fontSize) || 16,
@@ -79,20 +78,6 @@ export function LtmWorkspace({
     if (tabPanes.length && nextAvailablePane) onMobilePaneChange(nextAvailablePane);
   }, [nextAvailablePane, onMobilePaneChange, tabPanes.length]);
 
-  const handleTabKey = (event: KeyboardEvent<HTMLButtonElement>, pane: LtmWorkspacePane) => {
-    const nextIndex = nextTabIndex(event.key, availablePanes.indexOf(pane), availablePanes.length);
-    if (nextIndex === null) return;
-    event.preventDefault();
-    const next = availablePanes[nextIndex];
-    if (!next) return;
-    onMobilePaneChange(next);
-    requestAnimationFrame(() =>
-      workspaceRef.current
-        ?.querySelector<HTMLElement>(`[data-ltm-workspace-pane-tab="${next}"]`)
-        ?.focus({ preventScroll: true }),
-    );
-  };
-
   return (
     <div
       ref={containerRef}
@@ -118,18 +103,6 @@ export function LtmWorkspace({
           min-height: 2.75rem;
           width: 2.75rem;
           min-width: 2.75rem;
-        }
-        [data-ltm-workspace] [data-ltm-workspace-switcher] {
-          display: flex;
-          background: var(--marinara-editor-control-bg);
-        }
-        /* The Engine's unlayered .mari-editor-tab sets min-height: 2.25rem, which beats min-h-11. */
-        [data-ltm-workspace] [data-ltm-workspace-pane-tab] {
-          min-height: 2.75rem;
-        }
-        [data-ltm-workspace] [data-ltm-workspace-pane-tab][data-active="true"] {
-          background: var(--background);
-          color: var(--foreground);
         }
         [data-ltm-workspace] [data-ltm-row-actions="inline"] {
           display: none;
@@ -198,56 +171,36 @@ export function LtmWorkspace({
         }
       `}</style>
       <div
-        ref={workspaceRef}
         data-ltm-workspace
         data-ltm-workspace-inspector={inspector ? "true" : "false"}
         data-ltm-workspace-navigator={navigator ? "true" : "false"}
       >
         {availablePanes.length ? (
-          <div
-            data-ltm-workspace-switcher
-            className="ltm-workspace-switcher flex gap-1 rounded-lg border p-1"
-            role="tablist"
-            aria-label={switcherLabel}
-          >
-            {availablePanes.map((pane) => {
-              const slot = slots[pane];
-              if (!slot) return null;
-              const paneId = `${id}-${pane}`;
-              const tabId = `${paneId}-tab`;
-              return (
-                <button
-                  key={pane}
-                  id={tabId}
-                  type="button"
-                  role="tab"
-                  tabIndex={effectiveActivePane === pane ? 0 : -1}
-                  disabled={slot.disabled}
-                  aria-selected={effectiveActivePane === pane}
-                  aria-controls={paneId}
-                  data-ltm-workspace-pane-tab={pane}
-                  data-active={effectiveActivePane === pane}
-                  className="mari-editor-tab min-h-11 min-w-0 flex-1 rounded-md px-2 text-xs font-semibold"
-                  onClick={() => onMobilePaneChange(pane)}
-                  onKeyDown={(event) => handleTabKey(event, pane)}
-                >
-                  {slot.label}
-                </button>
-              );
-            })}
+          <div data-ltm-workspace-switcher>
+            <Tabs<LtmWorkspacePane>
+              label={switcherLabel}
+              idPrefix={id}
+              value={effectiveActivePane}
+              onChange={onMobilePaneChange}
+              tabClassName="!min-h-11"
+              items={availablePanes.map((pane) => ({
+                id: pane,
+                label: slots[pane]!.label,
+                buttonProps: { "data-ltm-workspace-pane-tab": pane },
+              }))}
+            />
           </div>
         ) : null}
         {panes.map((pane) => {
           const slot = slots[pane];
           if (!slot) return null;
-          const paneId = `${id}-${pane}`;
           const tabbed = availablePanes.includes(pane);
           return (
             <section
               key={pane}
-              id={paneId}
+              id={`${id}-panel-${pane}`}
               role={tabbed ? "tabpanel" : undefined}
-              aria-labelledby={tabbed ? `${paneId}-tab` : undefined}
+              aria-labelledby={tabbed ? `${id}-tab-${pane}` : undefined}
               tabIndex={pane === "workbench" ? -1 : undefined}
               data-ltm-workspace-pane={pane}
               data-active={effectiveActivePane === pane}
