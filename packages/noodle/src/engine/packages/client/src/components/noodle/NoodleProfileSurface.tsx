@@ -1,6 +1,7 @@
 import { MapPin } from "lucide-react";
 import type { ChangeEvent, ReactNode, RefObject } from "react";
 import { cn } from "../../lib/utils";
+import { Tabs } from "../ui/Tabs";
 import { Avatar, NoodleLogo } from "./NoodleShell";
 import { useTranslation as useUiTranslation } from "react-i18next";
 
@@ -300,32 +301,22 @@ export function NoodleProfileSurface<TTab extends string = NoodleProfileTab>({
       </div>
       <div className="border-t border-[var(--noodle-divider)]">
         {preTabsContent}
-        <div
-          className="flex border-b border-[var(--noodle-divider)]"
-          role="tablist"
-          aria-label={localizeUi("ui.noodle.noodleprofilesurface.profileSections")}
-        >
-          {resolvedTabs.map((tab) => (
-            <button
-              key={tab.id}
-              type="button"
-              role="tab"
-              onClick={() => onTabChange(tab.id)}
-              aria-label={tab.ariaLabel}
-              aria-selected={activeTab === tab.id}
-              className={cn(
-                "relative flex h-12 min-w-0 flex-1 items-center justify-center px-2 text-sm font-semibold text-[var(--muted-foreground)] transition-colors hover:bg-[var(--accent)] hover:text-[var(--foreground)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--noodle-accent)]",
-                activeTab === tab.id && "text-[var(--foreground)]",
-              )}
-            >
-              <span className="truncate">{tab.label}</span>
-              {activeTab === tab.id && (
-                <span className="absolute bottom-0 left-1/2 h-1 w-12 -translate-x-1/2 rounded-full bg-[var(--noodle-accent)]" />
-              )}
-            </button>
-          ))}
+        <div className="border-b border-[var(--noodle-divider)] px-4 py-2">
+          <Tabs
+            items={resolvedTabs.map(({ ariaLabel, ...tab }) => ({ ...tab, buttonProps: { "aria-label": ariaLabel } }))}
+            value={activeTab}
+            onChange={onTabChange}
+            label={localizeUi("ui.noodle.noodleprofilesurface.profileSections")}
+            idPrefix="noodle-profile"
+          />
         </div>
-        <div>{postList}</div>
+        <div
+          id={`noodle-profile-panel-${activeTab}`}
+          role="tabpanel"
+          aria-labelledby={`noodle-profile-tab-${activeTab}`}
+        >
+          {postList}
+        </div>
       </div>
     </div>
   );

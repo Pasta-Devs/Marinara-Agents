@@ -58,7 +58,7 @@ async function openSettings(page: Page, mobile: boolean) {
   } else {
     await noodle.getByRole("button", { name: "Settings", exact: true }).click();
   }
-  await noodle.getByRole("button", { name: "Advanced", exact: true }).click();
+  await noodle.getByRole("tab", { name: "Advanced", exact: true }).click();
   await noodle
     .locator('[data-component="NoodleView.PromptSetting"]')
     .getByRole("button", { name: "Edit prompt" })

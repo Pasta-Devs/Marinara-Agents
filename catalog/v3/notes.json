@@ -712,6 +712,12 @@
     "noodle": {
       "versions": [
         {
+          "version": "1.6.0",
+          "date": "2026-12-17",
+          "notes": "- Changed: Noodle's tab bars and search fields are now the ones Marinara Engine hands to packages, so they look and work like the Engine's own. Tabs switch with the arrow keys, Home and End, and a search field with text has a clear button and empties when you press Escape. Needs a Marinara Engine with capability API 1.832 or newer; an older Engine keeps the Noodle it has. (#2960)",
+          "highlight": true
+        },
+        {
           "version": "1.5.26",
           "date": "2026-12-17",
           "notes": "- Nothing changes in Noodle. Character hooks and gallery path helpers it never used are gone from the shared host code it builds from, and the record check there now comes from the helper kit other packages share. (#2956)",
@@ -823,12 +829,6 @@
           "version": "1.5.8",
           "date": "2026-10-20",
           "notes": "- The sticker, emoji, picture and poll menus now open inside Noodle. That hides the chat emoji-selection settings, which 1.5.7 meant to hide but still showed, and the menus are no longer see-through.",
-          "highlight": false
-        },
-        {
-          "version": "1.5.7",
-          "date": "2026-10-20",
-          "notes": "- Noodle now uses Marinara Engine's own settings, dialogs, notifications, Local Model and connection queue instead of carrying copies of them. It no longer resets your Engine settings or starts a second Local Model, its background refreshes wait while a chat on the same connection is replying, and its notifications appear where you put yours. The download is smaller. It needs a Marinara Engine release after 2.5.0. On 2.5.0 and older, the version you already have keeps working. (#1478, #1487)\n- The sticker and emoji pickers no longer show the chat emoji-selection settings. Those belong to a chat, and Noodle has none.",
           "highlight": false
         }
       ]

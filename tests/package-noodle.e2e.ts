@@ -693,7 +693,7 @@ test.describe("package-owned Noodle interface", () => {
       await openNoodle(page);
       await openNoodleSettings(page);
       const noodle = page.locator('[data-component="NoodleView"]');
-      await noodle.getByRole("button", { name: "General", exact: true }).click();
+      await noodle.getByRole("tab", { name: "General", exact: true }).click();
       const autoTranslateSetting = noodle
         .locator("label")
         .filter({ hasText: "Translate posts automatically" })
@@ -821,7 +821,7 @@ test.describe("package-owned Noodle interface", () => {
 
       await openNoodleSettings(page);
       const noodle = page.locator('[data-component="NoodleView"]');
-      await noodle.getByRole("button", { name: "General", exact: true }).click();
+      await noodle.getByRole("tab", { name: "General", exact: true }).click();
       const autoTranslateSetting = noodle
         .locator("label")
         .filter({ hasText: "Translate posts automatically" })
@@ -947,7 +947,7 @@ test.describe("package-owned Noodle interface", () => {
     await openNoodle(page);
     const noodle = page.locator('[data-component="NoodleView"]');
     await openNoodleSettings(page);
-    await noodle.getByRole("button", { name: "Advanced", exact: true }).click();
+    await noodle.getByRole("tab", { name: "Advanced", exact: true }).click();
     await noodle.getByRole("button", { name: "Delete All Noodle Data", exact: true }).click();
     const dialog = page.getByRole("dialog", { name: "Delete All Noodle Data", exact: true });
     await expect(dialog.getByRole("button", { name: "Cancel", exact: true })).toBeEnabled();
@@ -985,7 +985,7 @@ test.describe("package-owned Noodle interface", () => {
       await openNoodle(page);
       const noodle = page.locator('[data-component="NoodleView"]');
       await openNoodleSettings(page);
-      await noodle.getByRole("button", { name: "Advanced", exact: true }).click();
+      await noodle.getByRole("tab", { name: "Advanced", exact: true }).click();
       const promptSetting = noodle.locator('[data-component="NoodleView.PromptSetting"]');
       await expect(promptSetting).toContainText(activePrompt);
       await chooseOption(
@@ -1079,9 +1079,9 @@ test.describe("package-owned Noodle interface", () => {
       await expect(scheduleCard.getByLabel(/^New time for refresh /)).toHaveCount(0);
     }
 
-    await noodle.getByRole("button", { name: "Participants", exact: true }).click();
+    await noodle.getByRole("tab", { name: "Participants", exact: true }).click();
     await expect(noodle.getByRole("button", { name: "Uninvite everybody" })).toHaveCSS("color", "rgb(126, 167, 255)");
-    await noodle.getByRole("button", { name: "Advanced", exact: true }).click();
+    await noodle.getByRole("tab", { name: "Advanced", exact: true }).click();
     await expect(noodle.getByRole("button", { name: "Reset Noodle Timeline" })).toBeVisible();
     await noodle.getByRole("button", { name: "Reset Noodle Timeline" }).click();
     const resetDialog = page.getByRole("dialog", {
@@ -1110,7 +1110,7 @@ test.describe("package-owned Noodle interface", () => {
       await openNoodle(page);
       const noodle = page.locator('[data-component="NoodleView"]');
       await noodle.getByRole("button", { name: "Settings", exact: true }).click();
-      await noodle.getByRole("button", { name: "Advanced", exact: true }).click();
+      await noodle.getByRole("tab", { name: "Advanced", exact: true }).click();
 
       const promptSetting = noodle.locator('[data-component="NoodleView.PromptSetting"]');
       await expect(promptSetting).toBeVisible();
@@ -1172,7 +1172,7 @@ test.describe("package-owned Noodle interface", () => {
     await openNoodle(page);
     const noodle = page.locator('[data-component="NoodleView"]');
     await noodle.getByRole("button", { name: "Settings", exact: true }).click();
-    await noodle.getByRole("button", { name: "Advanced", exact: true }).click();
+    await noodle.getByRole("tab", { name: "Advanced", exact: true }).click();
     const carryoverSection = noodle.getByRole("heading", { name: "Carryover" }).locator("..");
 
     for (const name of ["Conversations", "Roleplays", "Games"]) {
@@ -1229,7 +1229,7 @@ test.describe("package-owned Noodle interface", () => {
       await openNoodle(page);
       const noodle = page.locator('[data-component="NoodleView"]');
       await noodle.getByRole("button", { name: "Settings", exact: true }).click();
-      const timelineSection = noodle.getByRole("button", {
+      const timelineSection = noodle.getByRole("tab", {
         name: "Timeline",
         exact: true,
       });
@@ -1249,7 +1249,7 @@ test.describe("package-owned Noodle interface", () => {
       expect((await imageSaveResponse).ok()).toBe(true);
       await expect(imageLimitInput).toHaveValue(String(nextImageLimit));
 
-      await noodle.getByRole("button", { name: "Participants", exact: true }).click();
+      await noodle.getByRole("tab", { name: "Participants", exact: true }).click();
       const randomUsersButton = noodle.getByRole("button", {
         name: /Random users/,
       });
@@ -1278,7 +1278,7 @@ test.describe("package-owned Noodle interface", () => {
       await openNoodle(page);
       const reloadedNoodle = page.locator('[data-component="NoodleView"]');
       await reloadedNoodle.getByRole("button", { name: "Settings", exact: true }).click();
-      const reloadedTimelineSection = reloadedNoodle.getByRole("button", {
+      const reloadedTimelineSection = reloadedNoodle.getByRole("tab", {
         name: "Timeline",
         exact: true,
       });
@@ -1286,12 +1286,12 @@ test.describe("package-owned Noodle interface", () => {
       await expect(
         reloadedNoodle.locator("label").filter({ hasText: "Images/refresh" }).locator('input[type="number"]'),
       ).toHaveValue(String(nextImageLimit));
-      await reloadedNoodle.getByRole("button", { name: "Participants", exact: true }).click();
+      await reloadedNoodle.getByRole("tab", { name: "Participants", exact: true }).click();
       await expect(reloadedNoodle.getByRole("button", { name: /Random users/ })).toContainText(
         nextRandomUsers ? "Enabled" : "Ambient fake profiles",
       );
 
-      await reloadedNoodle.getByRole("button", { name: "Advanced", exact: true }).click();
+      await reloadedNoodle.getByRole("tab", { name: "Advanced", exact: true }).click();
       const carryItemsInput = reloadedNoodle
         .locator("label")
         .filter({ hasText: "Carry items" })
@@ -1299,7 +1299,7 @@ test.describe("package-owned Noodle interface", () => {
       await carryItemsInput.fill(String(nextCarryItems));
       await reloadedNoodle.getByRole("button", { name: "Home", exact: true }).click();
       await reloadedNoodle.getByRole("button", { name: "Settings", exact: true }).click();
-      await reloadedNoodle.getByRole("button", { name: "Advanced", exact: true }).click();
+      await reloadedNoodle.getByRole("tab", { name: "Advanced", exact: true }).click();
       await expect(
         reloadedNoodle.locator("label").filter({ hasText: "Carry items" }).locator('input[type="number"]'),
       ).toHaveValue(String(nextCarryItems));
@@ -1311,7 +1311,7 @@ test.describe("package-owned Noodle interface", () => {
         })
         .toBe(nextCarryItems);
 
-      await reloadedNoodle.getByRole("button", { name: "General", exact: true }).click();
+      await reloadedNoodle.getByRole("tab", { name: "General", exact: true }).click();
       const refreshesPerDayInput = reloadedNoodle
         .locator("label")
         .filter({ hasText: "Refreshes/day" })
@@ -1319,7 +1319,7 @@ test.describe("package-owned Noodle interface", () => {
       await refreshesPerDayInput.fill(String(nextRefreshesPerDay));
       await reloadedNoodle.getByRole("button", { name: /Notifications/ }).click();
       await reloadedNoodle.getByRole("button", { name: "Settings", exact: true }).click();
-      await reloadedNoodle.getByRole("button", { name: "General", exact: true }).click();
+      await reloadedNoodle.getByRole("tab", { name: "General", exact: true }).click();
       await expect(
         reloadedNoodle.locator("label").filter({ hasText: "Refreshes/day" }).locator('input[type="number"]'),
       ).toHaveValue(String(nextRefreshesPerDay));
@@ -2214,7 +2214,7 @@ test.describe("package-owned Noodle interface", () => {
       await expect(notificationsButton.locator('[data-component="NoodleView.NotificationBadge"]')).toBeVisible();
       await notificationsButton.click();
       await expect(noodle.locator('[data-component="NoodleView.NotificationBadge"]')).toHaveCount(0);
-      await noodle.getByRole("button", { name: "Replies", exact: true }).click();
+      await noodle.getByRole("tab", { name: "Replies", exact: true }).click();
 
       const notification = noodle.locator(`[data-noodle-notification-target="${reply.id}"]`);
       await expect(notification).toBeVisible();
@@ -2509,7 +2509,7 @@ test.describe("package-owned Noodle interface", () => {
     await accountMenu.getByRole("button", { name: "Settings", exact: true }).click();
     await expect(drawer).toHaveCount(0);
     await expect(noodle.getByRole("heading", { name: "Noodle settings" })).toBeVisible();
-    await noodle.getByRole("button", { name: "Advanced", exact: true }).click();
+    await noodle.getByRole("tab", { name: "Advanced", exact: true }).click();
     const promptSetting = noodle.locator('[data-component="NoodleView.PromptSetting"]');
     await expect(promptSetting).toBeVisible();
     const editPromptButton = promptSetting.getByRole("button", {
