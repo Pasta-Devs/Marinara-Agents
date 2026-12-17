@@ -22,7 +22,7 @@ const clientFiles = [
   "sources/host-client-overlay/**",
   // scripts/build-{beholder,pixelforge,quartermaster}-package.mjs concatenate these into client.js.
   "packages/{beholder,pixelforge,quartermaster}/src/**",
-  // scripts/build-quartermaster-package.mjs puts this first in client.js.
+  // scripts/build-{beholder,quartermaster}-package.mjs put this first in client.js.
   "sources/helper-kit/host-controls.js",
   // scripts/build-procedural-music-package.mjs concatenates these into client.js.
   "packages/procedural-music/src/**",
@@ -210,6 +210,9 @@ export default tseslint.config(
         renderDollPanel: "readonly",
         setDollLayout: "readonly",
         withDependentMissing: "readonly",
+        // sources/helper-kit/host-controls.js, which the builder puts first.
+        hostControlFor: "readonly",
+        hostConfirm: "readonly",
       },
     },
   },
