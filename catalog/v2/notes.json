@@ -998,6 +998,12 @@
     "quartermaster": {
       "versions": [
         {
+          "version": "0.2.0",
+          "date": "2026-12-17",
+          "notes": "- Item images and outfit portraits move to Quartermaster's own folder in Marinara's data folder,\n  `data/package-data/quartermaster`. The first start after the update copies them there from\n  `data/gallery/quartermaster`, checks every copy, and leaves the old folder as it was.\n- If that copy fails, 0.2.0 doesn't start and the old folder stays as it was. Marinara then goes\n  back to the Quartermaster you had, or shows the reason in **Agent Organizer**. If the reason\n  names a file, rename or move that file before you try again.\n- Image packs now go in `data/package-data/quartermaster/items`. Quartermaster no longer reads\n  `data/gallery/quartermaster`, which stays as it was.\n- Needs a Marinara release after 2.5.3. Older versions of Marinara keep Quartermaster 0.1.38.",
+          "highlight": true
+        },
+        {
           "version": "0.1.38",
           "date": "2026-12-16",
           "notes": "- On Marinara 2.5.1 and later, Quartermaster's dialogs open in Marinara's own dialog: the item and\n  outfit editors, Save Current Outfit, Add Item, Build Wardrobe, the image dialog and the Pending\n  Item Changes popup. Escape closes only the dialog on top. On a phone they open as a sheet on\n  Marinara 2.5.3 and later, and as a panel in the middle of the screen on 2.5.1 and 2.5.2.\n- Older versions of Marinara keep Quartermaster's own dialogs.",
@@ -1109,12 +1115,6 @@
           "version": "0.1.20",
           "date": "2026-09-26",
           "notes": "- Rebuilding the dock now closes its dialogs and clears their pending sessions.\n- A late wardrobe confirmation cannot replace a newly opened dialog or another chat's view.",
-          "highlight": false
-        },
-        {
-          "version": "0.1.19",
-          "date": "2026-09-26",
-          "notes": "- Available from the official staging Download Agents catalog with Professor Mari's armored\n  Quartermaster cover and installation guidance.\n- Closing the dock also closes its dialogs; an old image-prompt preview cannot replace a later\n  dialog or another chat's preview. Failed inventory exports now report their error.\n- A failed outfit save cannot overwrite an existing outfit's portrait.",
           "highlight": false
         }
       ]

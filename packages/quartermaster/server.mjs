@@ -1,7 +1,10 @@
 // Quartermaster — capability package server entrypoint.
 // Owns the per-chat, per-owner inventory: stored in persistence.documents
 // (kind "inventory", one document per chat+owner), served under
-// /api/quartermaster so the client element can read and mutate it.
+// /api/quartermaster so the client element can read and mutate it. Item
+// images and outfit portraits are files in the package's own folder
+// (api.files), and the routes take and return web-standard Request/Response
+// (api.registerRoutes), both Capability API 1.866.
 //
 // A flat item list for the persona only (name, description, quantity,
 // location), a fixed equip-slot vocabulary, and saved outfits (named
@@ -41,8 +44,8 @@
 // never renamed (saved data stores them); only the display labels say
 // Inner/Mid/Outer. extra_wearable_1-3 hold worn items no other slot fits.
 import { homedir } from "node:os";
-import { join, dirname, relative, sep } from "node:path";
-import { mkdir, writeFile, readFile, readdir, unlink, stat } from "node:fs/promises";
+import { join, dirname } from "node:path";
+import { mkdir, writeFile, readFile, unlink } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 
 // The order equippedItemNamesText (appearance macro, image prompts) lists
@@ -146,12 +149,31 @@ const OUTFIT_PORTRAIT_GEN_HEIGHT = 1152;
 const MAX_PROMPT_TEMPLATE_LENGTH = 4000; // same scale as MAX_ITEM_DESCRIPTION_LENGTH/MAX_OUTFIT_DESCRIPTION_LENGTH
 const MAX_REVIEW_PROMPT_LENGTH = 4000; // the one-off, possibly-edited review-step text sent to /generate
 
+// The package's own folder (api.files): items/ holds item images, and
+// portraits/<chatId>/ each chat's outfit portraits. Before 0.2.0 both sat in
+// the data folder's gallery/quartermaster, which activate() copies here once
+// (adoptLegacyFolder) and leaves in place. Backups carry this folder.
+const LEGACY_DATA_FOLDER = "gallery/quartermaster";
+const ITEMS_FOLDER = "items";
+
+function portraitPath(chatId, file) {
+  return `portraits/${chatId}/${file}`;
+}
+
+function itemImagePath(file) {
+  return `${ITEMS_FOLDER}/${file}`;
+}
+
+// Best effort: a file that's already gone must never fail the request that's
+// replacing or clearing it.
+function removeStoredFile(files, path) {
+  return files.remove(path).catch(() => false);
+}
+
 // Outfit portraits
-// Stored as real files under the Engine's shared gallery/ dir (confirmed, via
-// live production evidence, to survive long-term without being swept), NOT
-// in this package's own documents store: at pack-image scale this belongs in
-// files, and even for a single portrait a real file avoids base64's ~33%
-// size inflation. Metadata
+// Stored as files in the package's folder, NOT in this package's own
+// documents store: at pack-image scale this belongs in files, and even for a
+// single portrait a real file avoids base64's ~33% size inflation. Metadata
 // (which file belongs to which outfit) still lives in the outfit record
 // itself, which IS a document — only the bytes are files.
 //
@@ -164,10 +186,11 @@ const PORTRAIT_MIME_TO_EXT = { "image/png": "png", "image/jpeg": "jpg", "image/w
 const PORTRAIT_EXT_TO_CONTENT_TYPE = { png: "image/png", jpg: "image/jpeg", webp: "image/webp" };
 const MAX_PORTRAIT_BYTES = 3 * 1024 * 1024; // post-decode; client resizes/compresses before upload
 
-function galleryPortraitDir(dataDir, chatId) {
-  return join(dataDir, "gallery", "quartermaster", "portraits", chatId);
-}
-
+// The Engine's own avatars folder, which serves /api/avatars/npc/<chatId>/:
+// the persona's real avatar points there while "replace persona's real
+// avatar on equip" is on (syncRealAvatarForOutfit). It isn't Quartermaster's
+// folder, and the Engine has no call to save a persona avatar file, so this
+// one copy still goes through node:fs and context.dataDir.
 function avatarsNpcDir(dataDir, chatId) {
   return join(dataDir, "avatars", "npc", chatId);
 }
@@ -191,9 +214,9 @@ function decodePortraitDataUrl(dataUrl) {
   return { buffer, ext, contentType: PORTRAIT_EXT_TO_CONTENT_TYPE[ext] };
 }
 
-// Best-effort delete — a portrait file that's already gone (never written,
-// or removed some other way) must never fail the request that's replacing
-// or clearing it.
+// Best-effort delete of a copy in avatars/npc — one that's already gone
+// (never written, or removed some other way) must never fail the request
+// that's replacing or clearing it.
 async function removePortraitFileIfExists(filePath) {
   try {
     await unlink(filePath);
@@ -205,7 +228,7 @@ async function removePortraitFileIfExists(filePath) {
 // Item images
 // Not chat-scoped, and not a stored per-item reference the way outfit
 // portraits are — matched purely by normalized name against whatever's in
-// gallery/quartermaster/items/ (recursively), same convention the original
+// items/ in the package's folder (recursively), same convention the original
 // extension used for its own image-pack matching. This is deliberate: it's
 // what lets a user drop a whole pre-made pack's folder structure straight
 // into items/ and have it "just work" without needing per-item state for
@@ -226,38 +249,38 @@ const ITEM_IMAGE_EXT_TO_CONTENT_TYPE = {
   gif: "image/gif",
 };
 
-function galleryItemsDir(dataDir) {
-  return join(dataDir, "gallery", "quartermaster", "items");
+// The order a depth-first walk of items/ meets two files in: at each level
+// files before subfolders, each alphabetical (localeCompare).
+function itemImageWalkOrder(left, right) {
+  const a = left.split("/");
+  const b = right.split("/");
+  for (let index = 0; ; index++) {
+    const aIsFile = index === a.length - 1;
+    const bIsFile = index === b.length - 1;
+    if (aIsFile !== bIsFile) return aIsFile ? -1 : 1;
+    if (a[index] !== b[index]) return a[index].localeCompare(b[index]) || (a[index] < b[index] ? -1 : 1);
+  }
 }
 
-// Depth-first: files at each level before descending into subfolders, both
-// alphabetical, first match wins — same tie-break the outfit/item
+// The first match in that walk wins — same tie-break the outfit/item
 // name-matching (qmNormalizeMatchKey) already uses elsewhere in this file.
-// A folder that doesn't exist just has no match; any other read error throws,
-// so the image route answers 500 (worth retrying) rather than a 404 the client
-// would remember as "no image" for the rest of the session.
-async function findItemImageFile(dir, targetKey) {
-  let entries;
-  try {
-    entries = await readdir(dir, { withFileTypes: true });
-  } catch (error) {
-    if (error?.code === "ENOENT" || error?.code === "ENOTDIR") return null;
-    throw error;
+// `file` is relative to items/. A missing folder just has no match; any other
+// read error throws, so the image route answers 500 (worth retrying) rather
+// than a 404 the client would remember as "no image" for the rest of the
+// session. Names with ":" or a backslash are skipped: api.files can't open
+// them.
+async function findItemImageFile(files, targetKey) {
+  let best = null;
+  for (const entry of await files.list(`${ITEMS_FOLDER}/`)) {
+    const file = entry.path.slice(ITEMS_FOLDER.length + 1);
+    const name = file.slice(file.lastIndexOf("/") + 1);
+    const dot = name.lastIndexOf(".");
+    if (dot <= 0 || /[:\\]/.test(file)) continue;
+    if (!ITEM_IMAGE_EXT_TO_CONTENT_TYPE[name.slice(dot + 1).toLowerCase()]) continue;
+    if (qmNormalizeMatchKey(name.slice(0, dot)) !== targetKey) continue;
+    if (!best || itemImageWalkOrder(file, best) < 0) best = file;
   }
-  const files = entries.filter((entry) => entry.isFile()).sort((a, b) => a.name.localeCompare(b.name));
-  for (const entry of files) {
-    const dot = entry.name.lastIndexOf(".");
-    if (dot <= 0) continue;
-    const ext = entry.name.slice(dot + 1).toLowerCase();
-    if (!ITEM_IMAGE_EXT_TO_CONTENT_TYPE[ext]) continue;
-    if (qmNormalizeMatchKey(entry.name.slice(0, dot)) === targetKey) return { path: join(dir, entry.name), ext };
-  }
-  const dirs = entries.filter((entry) => entry.isDirectory()).sort((a, b) => a.name.localeCompare(b.name));
-  for (const entry of dirs) {
-    const found = await findItemImageFile(join(dir, entry.name), targetKey);
-    if (found) return found;
-  }
-  return null;
+  return best;
 }
 
 // An uploaded or generated image's filename is also saved on the item
@@ -265,12 +288,12 @@ async function findItemImageFile(dir, targetKey) {
 // keeps its picture. Name matching stays the fallback for everything else:
 // image packs, uploads from before 0.1.32, and items whose saved image was
 // unlinked. Only the server sets imageFile, always to a plain top-level file in
-// items/; the client may only clear it.
+// items/ whose name api.files can open (no ":"); the client may only clear it.
 const MAX_ITEM_IMAGE_FILE_LENGTH = 200;
 
 function normalizeItemImageFile(value) {
   if (typeof value !== "string" || value.length === 0 || value.length > MAX_ITEM_IMAGE_FILE_LENGTH) return null;
-  if (/[/\\\x00-\x1f]/.test(value) || value.startsWith(".")) return null;
+  if (/[/\\:\x00-\x1f]/.test(value) || value.startsWith(".")) return null;
   const dot = value.lastIndexOf(".");
   if (dot <= 0 || !ITEM_IMAGE_EXT_TO_CONTENT_TYPE[value.slice(dot + 1).toLowerCase()]) return null;
   return value;
@@ -320,65 +343,63 @@ function itemImageStem(name) {
 // Never overwrites: another chat's item may have that file saved. The first
 // image for a name gets the plain stem, so same-named items match it; later
 // ones get "stem (1)", "stem (2)" and so on, like a browser's repeat
-// downloads. Taken names are compared by match key, so "Apple.jpg" blocks
-// "apple.png" too (both would compete for the same name match).
-async function writeNewItemImage(dir, stem, ext, buffer) {
-  await mkdir(dir, { recursive: true });
-  const taken = new Set(
-    (await readdir(dir)).map((name) => {
-      const dot = name.lastIndexOf(".");
-      return qmNormalizeMatchKey(dot > 0 ? name.slice(0, dot) : name);
-    }),
-  );
-  for (let n = 0; n < 10000; n++) {
-    const candidate = n === 0 ? stem : `${stem} (${n})`;
-    if (taken.has(qmNormalizeMatchKey(candidate))) continue;
-    const filename = `${candidate}.${ext}`;
-    try {
-      await writeFile(join(dir, filename), buffer, { flag: "wx" });
-      return filename;
-    } catch (error) {
-      if (error?.code !== "EEXIST") throw error;
-    }
-  }
-  throw new Error("No free image filename");
-}
+// downloads. Taken names (top-level files and folders in items/) are compared
+// by match key, so "Apple.jpg" blocks "apple.png" too (both would compete for
+// the same name match). api.files.write replaces a file, so saves take turns:
+// two at once could otherwise both pick the same free name.
+let itemImageSaves = Promise.resolve();
 
-async function fileExists(path) {
-  try {
-    return (await stat(path)).isFile();
-  } catch (error) {
-    if (error?.code === "ENOENT" || error?.code === "ENOTDIR") return false;
-    throw error;
-  }
+function writeNewItemImage(files, stem, ext, bytes) {
+  const save = itemImageSaves.then(async () => {
+    const taken = new Set();
+    for (const entry of await files.list(`${ITEMS_FOLDER}/`)) {
+      const name = entry.path.slice(ITEMS_FOLDER.length + 1).split("/")[0];
+      const dot = name.lastIndexOf(".");
+      taken.add(qmNormalizeMatchKey(dot > 0 ? name.slice(0, dot) : name));
+    }
+    for (let n = 0; n < 10000; n++) {
+      const candidate = n === 0 ? stem : `${stem} (${n})`;
+      if (taken.has(qmNormalizeMatchKey(candidate))) continue;
+      const filename = `${candidate}.${ext}`;
+      await files.write(itemImagePath(filename), bytes);
+      return filename;
+    }
+    throw new Error("No free image filename");
+  });
+  itemImageSaves = save.catch(() => undefined);
+  return save;
 }
 
 // Which file an item shows: its saved image while that file exists, otherwise
-// its name match (image packs included). `file` is relative to items/ with
-// forward slashes; `pack` marks a match inside a subfolder (an image pack,
-// never deleted from Quartermaster); `savedMissing` flags a saved file that's
-// gone. Disk errors other than "not found" throw (see findItemImageFile).
-async function resolveItemImage(dataDir, item) {
-  const dir = galleryItemsDir(dataDir);
+// its name match (image packs included). `path` is its api.files path; `file`
+// is relative to items/; `pack` marks a match inside a subfolder (an image
+// pack, never deleted from Quartermaster); `savedMissing` flags a saved file
+// that's gone. Disk errors other than "not found" throw (see findItemImageFile).
+async function resolveItemImage(files, item) {
   const saved = itemImageFields(item);
-  if (saved.imageFile && (await fileExists(join(dir, saved.imageFile)))) {
-    return { path: join(dir, saved.imageFile), file: saved.imageFile, source: saved.imageSource, pack: false, savedMissing: false };
+  if (saved.imageFile && (await files.stat(itemImagePath(saved.imageFile)))?.kind === "file") {
+    return {
+      path: itemImagePath(saved.imageFile),
+      file: saved.imageFile,
+      source: saved.imageSource,
+      pack: false,
+      savedMissing: false,
+    };
   }
   const savedMissing = Boolean(saved.imageFile);
-  const found = await findItemImageFile(dir, qmNormalizeMatchKey(item.name));
-  if (!found) return { path: null, file: null, source: null, pack: false, savedMissing };
-  const file = relative(dir, found.path).split(sep).join("/");
-  return { path: found.path, file, source: "name", pack: file.includes("/"), savedMissing };
+  const file = await findItemImageFile(files, qmNormalizeMatchKey(item.name));
+  if (!file) return { path: null, file: null, source: null, pack: false, savedMissing };
+  return { path: itemImagePath(file), file, source: "name", pack: file.includes("/"), savedMissing };
 }
 
 // Bundled slot icons
 // Generic, always-available equip-slot artwork (a hat, gloves, a breastplate,
 // a sword, ...) — distinct from item images above: those are per-item,
-// gallery-stored, and optional; these ship as part of the package itself so
+// stored in the package's folder, and optional; these ship as part of the package itself so
 // every slot looks right immediately after install, with no setup step. Read
 // from disk beside this very file (`icons/<slot>.webp`, declared in
 // manifest.json's files list and archived byte-identical, same guarantee
-// client.js has) rather than from context.dataDir — this is package code, not
+// client.js has) rather than from api.files — this is package code, not
 // package data. import.meta.url resolves into this install's own extracted
 // snapshot directory, which carries a copy of every declared file, icons/
 // included.
@@ -1924,8 +1945,9 @@ async function resolvePersonaAvatarUrl(persistence, resources, chatId) {
 //
 // Mutates `state` (originalAvatarCaptured/originalPersonaAvatarPath/
 // lastAvatarNpcFile) — caller is responsible for persisting it afterward,
-// same as every other state-mutating helper in this file.
-async function syncRealAvatarForOutfit(persistence, resources, dataDir, chatId, state, outfit) {
+// same as every other state-mutating helper in this file. `storage` is
+// { files: api.files, dataDir } (dataDir only for avatarsNpcDir).
+async function syncRealAvatarForOutfit(persistence, resources, storage, chatId, state, outfit) {
   if (!state.replaceRealAvatarOnEquip) return;
   const chat = await persistence.getChat(chatId);
   const personaId = chat?.personaId;
@@ -1940,20 +1962,17 @@ async function syncRealAvatarForOutfit(persistence, resources, dataDir, chatId, 
   }
 
   if (state.lastAvatarNpcFile) {
-    await removePortraitFileIfExists(join(avatarsNpcDir(dataDir, chatId), state.lastAvatarNpcFile));
+    await removePortraitFileIfExists(join(avatarsNpcDir(storage.dataDir, chatId), state.lastAvatarNpcFile));
     state.lastAvatarNpcFile = null;
   }
 
   if (outfit && outfit.portraitFile) {
-    let buffer;
-    try {
-      buffer = await readFile(join(galleryPortraitDir(dataDir, chatId), outfit.portraitFile));
-    } catch {
-      return; // Portrait record exists but the file is missing — leave the avatar as-is rather than guess.
-    }
+    // Portrait record exists but the file is missing — leave the avatar as-is rather than guess.
+    const buffer = await storage.files.read(portraitPath(chatId, outfit.portraitFile)).catch(() => null);
+    if (!buffer) return;
     const ext = outfit.portraitFile.slice(outfit.portraitFile.lastIndexOf(".") + 1);
     const filename = `qm-${outfit.id}-${globalThis.crypto.randomUUID().slice(0, 8)}.${ext}`;
-    const dir = avatarsNpcDir(dataDir, chatId);
+    const dir = avatarsNpcDir(storage.dataDir, chatId);
     await mkdir(dir, { recursive: true });
     await writeFile(join(dir, filename), buffer);
     await resources.updatePersona(personaId, { avatarPath: `/api/avatars/npc/${encodeURIComponent(chatId)}/${filename}` });
@@ -2028,10 +2047,62 @@ async function saveInventoryState(documents, chatId, ownerId, state) {
   });
 }
 
+// Copies gallery/quartermaster (item images and outfit portraits from before
+// 0.2.0) into the package's folder once, before anything reads it; the Engine
+// checks every copy and records that it's done. The old folder stays as it
+// was. A failed copy stops activation, so Quartermaster never starts without
+// the pictures it already has.
+async function adoptLegacyPictures(api, logger) {
+  const files = api.files;
+  if (typeof files?.adoptLegacyFolder !== "function" || typeof api.registerRoutes !== "function") {
+    throw new Error("Quartermaster needs Marinara Engine with Capability API 1.866 (package files and web routes).");
+  }
+  let adoption;
+  try {
+    adoption = await files.adoptLegacyFolder(LEGACY_DATA_FOLDER);
+  } catch (error) {
+    throw new Error(
+      `Quartermaster did not start: copying its pictures from ${LEGACY_DATA_FOLDER} failed, and that folder ` +
+        "was left as it was. Restart Marinara Engine to try again; if the reason names a file, rename or move " +
+        `that file first. Reason: ${error instanceof Error ? error.message : String(error)}`,
+      { cause: error },
+    );
+  }
+  if (adoption.status === "copied") {
+    logger?.info("[quartermaster] copied %d files (%d bytes) from %s", adoption.files, adoption.bytes, LEGACY_DATA_FOLDER);
+  }
+  if (adoption.skipped?.length) {
+    logger?.warn(
+      "[quartermaster] did not copy %d links or special files from %s: %s",
+      adoption.skipped.length,
+      LEGACY_DATA_FOLDER,
+      adoption.skipped.join(", "),
+    );
+  }
+  return files;
+}
+
+const json = (body, status = 200) => Response.json(body, { status });
+
+// A JSON body arrives as JSON text; a request without one reads as {}.
+async function readBody(request) {
+  const text = await request.text();
+  return (text ? JSON.parse(text) : null) ?? {};
+}
+
+// The routes `define` adds with route(method, path, handler), for api.registerRoutes.
+function collectRoutes(define) {
+  const routes = [];
+  define((method, path, handler) => routes.push({ method, path, handler }));
+  return routes;
+}
+
 export async function activate(context) {
   const { api } = context;
   const { persistence, resources, logger } = api.runtime;
   const { documents } = persistence;
+  const files = await adoptLegacyPictures(api, logger);
+  const storage = { files, dataDir: context.dataDir };
 
   // Every route below calls this instead of saveInventoryState directly, so
   // the appearance macro can never fall out of sync with an equip/outfit/
@@ -2109,8 +2180,8 @@ export async function activate(context) {
     }
   });
 
-  const releaseRoutes = await api.registerPrivilegedRoutes(
-    async (routes) => {
+  const releaseRoutes = await api.registerRoutes(
+    collectRoutes((route) => {
       // Bundled, not per-chat — no chatId/ownerId in the path. NOT cached
       // aggressively, despite that: this route's URL is just the slot name
       // ("/inventory/slot-icon/head"), which never changes across package
@@ -2125,34 +2196,32 @@ export async function activate(context) {
       // own comment) — a real icon-content swap needed both layers cleared,
       // browser cache and a server restart, to actually show up. Same short
       // cache window the item-image route uses.
-      routes.get("/inventory/slot-icon/:slot", async (request, reply) => {
-        const { slot } = request.params;
+      route("GET", "/inventory/slot-icon/:slot", async (request, { params }) => {
+        const { slot } = params;
         const buffer = await loadSlotIconBuffer(slot);
-        if (!buffer) return reply.status(404).send({ error: "No icon for slot" });
-        reply.header("Cache-Control", "public, max-age=300");
-        reply.type("image/webp");
-        return reply.send(buffer);
+        if (!buffer) return json({ error: "No icon for slot" }, 404);
+        return new Response(buffer, { headers: { "Cache-Control": "public, max-age=300", "Content-Type": "image/webp" } });
       });
 
-      routes.get("/inventory/:chatId/:ownerId", async (request, reply) => {
-        const { chatId, ownerId } = request.params;
+      route("GET", "/inventory/:chatId/:ownerId", async (request, { params }) => {
+        const { chatId, ownerId } = params;
         const state = await loadInventoryState(documents, chatId, ownerId);
         const personaAvatarUrl = await resolvePersonaAvatarUrl(persistence, resources, chatId);
-        return { ...state, equipSlots: EQUIP_SLOTS, personaAvatarUrl };
+        return json({ ...state, equipSlots: EQUIP_SLOTS, personaAvatarUrl });
       });
 
-      routes.post("/inventory/:chatId/:ownerId/items", async (request, reply) => {
-        const { chatId, ownerId } = request.params;
-        const body = request.body ?? {};
+      route("POST", "/inventory/:chatId/:ownerId/items", async (request, { params }) => {
+        const { chatId, ownerId } = params;
+        const body = await readBody(request);
         const name = normalizeText(body.name, MAX_ITEM_NAME_LENGTH);
-        if (!name) return reply.status(400).send({ error: "Item name is required" });
+        if (!name) return json({ error: "Item name is required" }, 400);
 
         const defaultSlot = body.defaultSlot === undefined ? null : normalizeDefaultSlot(body.defaultSlot);
-        if (defaultSlot === undefined) return reply.status(400).send({ error: "Invalid defaultSlot" });
+        if (defaultSlot === undefined) return json({ error: "Invalid defaultSlot" }, 400);
 
         const state = await loadInventoryState(documents, chatId, ownerId);
         const location = body.location === undefined ? "bag" : normalizeLocation(body.location, state);
-        if (location === null) return reply.status(400).send({ error: "Invalid location" });
+        if (location === null) return json({ error: "Invalid location" }, 400);
 
         const item = {
           id: globalThis.crypto.randomUUID(),
@@ -2166,30 +2235,30 @@ export async function activate(context) {
         applyLocation(state.items, item, location);
         state.items.push(item);
         await persistState(chatId, ownerId, state);
-        return { items: state.items, outfits: state.outfits };
+        return json({ items: state.items, outfits: state.outfits });
       });
 
-      routes.patch("/inventory/:chatId/:ownerId/items/:itemId", async (request, reply) => {
-        const { chatId, ownerId, itemId } = request.params;
-        const body = request.body ?? {};
+      route("PATCH", "/inventory/:chatId/:ownerId/items/:itemId", async (request, { params }) => {
+        const { chatId, ownerId, itemId } = params;
+        const body = await readBody(request);
         const state = await loadInventoryState(documents, chatId, ownerId);
         const item = state.items.find((candidate) => candidate.id === itemId);
-        if (!item) return reply.status(404).send({ error: "Item not found" });
+        if (!item) return json({ error: "Item not found" }, 404);
         // Only the server sets a saved image (upload, rename); the client can
         // only clear it ("Unlink"), which goes back to name matching.
         if (body.imageFile !== undefined && body.imageFile !== null) {
-          return reply.status(400).send({ error: "imageFile can only be cleared" });
+          return json({ error: "imageFile can only be cleared" }, 400);
         }
 
         if (body.name !== undefined) {
           const name = normalizeText(body.name, MAX_ITEM_NAME_LENGTH);
-          if (!name) return reply.status(400).send({ error: "Item name is required" });
+          if (!name) return json({ error: "Item name is required" }, 400);
           // An image from before 0.1.32 has no saved filename: save the one
           // this item shows now, so the rename doesn't lose it. Image-pack
           // matches (in a subfolder) aren't saved, so renaming onto another
           // pack image's name still switches to it.
           if (!itemImageFields(item).imageFile && qmNormalizeMatchKey(name) !== qmNormalizeMatchKey(item.name)) {
-            const shown = await resolveItemImage(context.dataDir, item).catch(() => null);
+            const shown = await resolveItemImage(files, item).catch(() => null);
             if (shown?.path && !shown.pack) setItemImageFields(item, { imageFile: shown.file, imageSource: "uploaded" });
           }
           item.name = name;
@@ -2211,23 +2280,23 @@ export async function activate(context) {
         if (body.quantity !== undefined) item.quantity = normalizeQuantity(body.quantity);
         if (body.location !== undefined) {
           const location = normalizeLocation(body.location, state);
-          if (location === null) return reply.status(400).send({ error: "Invalid location" });
+          if (location === null) return json({ error: "Invalid location" }, 400);
           applyLocation(state.items, item, location);
         }
         if (body.defaultSlot !== undefined) {
           const defaultSlot = normalizeDefaultSlot(body.defaultSlot);
-          if (defaultSlot === undefined) return reply.status(400).send({ error: "Invalid defaultSlot" });
+          if (defaultSlot === undefined) return json({ error: "Invalid defaultSlot" }, 400);
           item.defaultSlot = defaultSlot;
         }
         if (body.favorite !== undefined) item.favorite = Boolean(body.favorite);
         if (body.descriptionLocked !== undefined) {
           if (typeof body.descriptionLocked !== "boolean") {
-            return reply.status(400).send({ error: "Invalid descriptionLocked" });
+            return json({ error: "Invalid descriptionLocked" }, 400);
           }
           item.descriptionLocked = body.descriptionLocked;
         }
         if (body.hidden !== undefined) {
-          if (typeof body.hidden !== "boolean") return reply.status(400).send({ error: "Invalid hidden" });
+          if (typeof body.hidden !== "boolean") return json({ error: "Invalid hidden" }, 400);
           // Hiding a worn item takes it off. Equipping a hidden one (a location
           // change above, without hiding it in the same request) is allowed:
           // it's shown while worn -- see visibleToModel.
@@ -2236,18 +2305,18 @@ export async function activate(context) {
         }
 
         await persistState(chatId, ownerId, state);
-        return { items: state.items, outfits: state.outfits };
+        return json({ items: state.items, outfits: state.outfits });
       });
 
-      routes.post("/inventory/:chatId/:ownerId/unequip-all", async (request, reply) => {
-        const { chatId, ownerId } = request.params;
+      route("POST", "/inventory/:chatId/:ownerId/unequip-all", async (request, { params }) => {
+        const { chatId, ownerId } = params;
         const state = await loadInventoryState(documents, chatId, ownerId);
         for (const item of state.items) {
           if (item.location.startsWith("equipped:")) item.location = "bag";
         }
-        await syncRealAvatarForOutfit(persistence, resources, context.dataDir, chatId, state, null);
+        await syncRealAvatarForOutfit(persistence, resources, storage, chatId, state, null);
         await persistState(chatId, ownerId, state);
-        return { items: state.items, outfits: state.outfits };
+        return json({ items: state.items, outfits: state.outfits });
       });
 
       // Reverts items+outfits to the snapshot captured just before the LAST
@@ -2257,20 +2326,20 @@ export async function activate(context) {
       // nothing to re-import. Single-level: restoring consumes the snapshot
       // (set to null) rather than leaving it in place, so clicking it twice
       // can't ping-pong between the same two states.
-      routes.post("/inventory/:chatId/:ownerId/restore", async (request, reply) => {
-        const { chatId, ownerId } = request.params;
+      route("POST", "/inventory/:chatId/:ownerId/restore", async (request, { params }) => {
+        const { chatId, ownerId } = params;
         const state = await loadInventoryState(documents, chatId, ownerId);
-        if (!state.previousSnapshot) return reply.status(409).send({ error: "Nothing to restore" });
+        if (!state.previousSnapshot) return json({ error: "Nothing to restore" }, 409);
 
         state.items = state.previousSnapshot.items;
         state.outfits = state.previousSnapshot.outfits;
         state.previousSnapshot = null;
 
         const active = state.outfits.find((candidate) => outfitMatchesCurrent(candidate, state.items));
-        await syncRealAvatarForOutfit(persistence, resources, context.dataDir, chatId, state, active ?? null);
+        await syncRealAvatarForOutfit(persistence, resources, storage, chatId, state, active ?? null);
 
         await persistState(chatId, ownerId, state);
-        return { items: state.items, outfits: state.outfits, previousSnapshot: state.previousSnapshot };
+        return json({ items: state.items, outfits: state.outfits, previousSnapshot: state.previousSnapshot });
       });
 
       // Per-item undo, additive to the whole-inventory /restore above — for
@@ -2283,14 +2352,15 @@ export async function activate(context) {
       // changed it again after this record was made. See
       // reconcileTrackerOutput's own comment on why lastTrackerChange is a
       // fresh diff every turn, not a rolling history.
-      routes.post("/inventory/:chatId/:ownerId/revert-item", async (request, reply) => {
-        const { chatId, ownerId } = request.params;
-        const itemId = typeof request.body?.itemId === "string" ? request.body.itemId : "";
-        if (!itemId) return reply.status(400).send({ error: "itemId is required" });
+      route("POST", "/inventory/:chatId/:ownerId/revert-item", async (request, { params }) => {
+        const { chatId, ownerId } = params;
+        const body = await readBody(request);
+        const itemId = typeof body.itemId === "string" ? body.itemId : "";
+        if (!itemId) return json({ error: "itemId is required" }, 400);
 
         const state = await loadInventoryState(documents, chatId, ownerId);
         const change = state.lastTrackerChange;
-        if (!change) return reply.status(409).send({ error: "Nothing to revert" });
+        if (!change) return json({ error: "Nothing to revert" }, 409);
 
         const fieldsMatch = (item, fields) =>
           item.description === fields.description && item.quantity === fields.quantity && item.location === fields.location;
@@ -2303,15 +2373,15 @@ export async function activate(context) {
           // "Before" an add is "didn't exist" — reverting just removes it,
           // but only while it's still exactly what the turn created.
           const item = state.items.find((candidate) => candidate.id === itemId);
-          if (!item) return reply.status(409).send({ error: "Item no longer exists" });
+          if (!item) return json({ error: "Item no longer exists" }, 409);
           state.items = state.items.filter((candidate) => candidate.id !== itemId);
           change.addedItems.splice(addedIndex, 1);
         } else if (updatedIndex !== -1) {
           const entry = change.updatedItems[updatedIndex];
           const item = state.items.find((candidate) => candidate.id === itemId);
-          if (!item) return reply.status(409).send({ error: "Item no longer exists" });
+          if (!item) return json({ error: "Item no longer exists" }, 409);
           if (!fieldsMatch(item, entry.after)) {
-            return reply.status(409).send({ error: "This item has changed since -- can't safely revert" });
+            return json({ error: "This item has changed since -- can't safely revert" }, 409);
           }
           item.description = entry.before.description;
           item.quantity = entry.before.quantity;
@@ -2321,7 +2391,7 @@ export async function activate(context) {
         } else if (removedIndex !== -1) {
           const entry = change.removedItems[removedIndex];
           if (state.items.some((candidate) => candidate.id === itemId)) {
-            return reply.status(409).send({ error: "Item already exists again -- can't safely revert" });
+            return json({ error: "Item already exists again -- can't safely revert" }, 409);
           }
           // Fresh id, not the dead one — nothing else references an item's
           // id across a deletion (outfits keep their own name/description
@@ -2346,22 +2416,22 @@ export async function activate(context) {
           state.items.push(item);
           change.removedItems.splice(removedIndex, 1);
         } else {
-          return reply.status(404).send({ error: "Nothing to revert for this item" });
+          return json({ error: "Nothing to revert for this item" }, 404);
         }
 
         state.lastTrackerChange = change;
         const active = state.outfits.find((candidate) => outfitMatchesCurrent(candidate, state.items));
-        await syncRealAvatarForOutfit(persistence, resources, context.dataDir, chatId, state, active ?? null);
+        await syncRealAvatarForOutfit(persistence, resources, storage, chatId, state, active ?? null);
 
         await persistState(chatId, ownerId, state);
-        return { items: state.items, outfits: state.outfits, lastTrackerChange: state.lastTrackerChange };
+        return json({ items: state.items, outfits: state.outfits, lastTrackerChange: state.lastTrackerChange });
       });
 
-      routes.delete("/inventory/:chatId/:ownerId/items/:itemId", async (request, reply) => {
-        const { chatId, ownerId, itemId } = request.params;
+      route("DELETE", "/inventory/:chatId/:ownerId/items/:itemId", async (request, { params }) => {
+        const { chatId, ownerId, itemId } = params;
         const state = await loadInventoryState(documents, chatId, ownerId);
         const nextItems = state.items.filter((candidate) => candidate.id !== itemId);
-        if (nextItems.length === state.items.length) return reply.status(404).send({ error: "Item not found" });
+        if (nextItems.length === state.items.length) return json({ error: "Item not found" }, 404);
         state.items = nextItems;
 
         // Saved outfits keep their own name/description snapshot per slot
@@ -2371,7 +2441,7 @@ export async function activate(context) {
         state.pendingHiddenChanges = state.pendingHiddenChanges.filter((entry) => entry.itemId !== itemId);
 
         await persistState(chatId, ownerId, state);
-        return { items: state.items, outfits: state.outfits, pendingHiddenChanges: state.pendingHiddenChanges };
+        return json({ items: state.items, outfits: state.outfits, pendingHiddenChanges: state.pendingHiddenChanges });
       });
 
       // Settles one pending agent change to a hidden item (see
@@ -2384,28 +2454,31 @@ export async function activate(context) {
       // `override` -- then just the fields the agent changed, on top of the
       // item as it is now. A deleted item can only be kept (dropped). An
       // accepted change joins lastTrackerChange so it can be reverted.
-      routes.post("/inventory/:chatId/:ownerId/pending/:pendingId/resolve", async (request, reply) => {
-        const { chatId, ownerId, pendingId } = request.params;
-        const body = request.body ?? {};
+      route("POST", "/inventory/:chatId/:ownerId/pending/:pendingId/resolve", async (request, { params }) => {
+        const { chatId, ownerId, pendingId } = params;
+        const body = await readBody(request);
         if (body.decision !== "accept" && body.decision !== "keep") {
-          return reply.status(400).send({ error: "Invalid decision" });
+          return json({ error: "Invalid decision" }, 400);
         }
         const state = await loadInventoryState(documents, chatId, ownerId);
         const entry = state.pendingHiddenChanges.find((candidate) => candidate.id === pendingId);
-        if (!entry) return reply.status(404).send({ error: "Nothing pending" });
+        if (!entry) return json({ error: "Nothing pending" }, 404);
         const item = state.items.find((candidate) => candidate.id === entry.itemId);
 
         if (body.decision === "accept") {
-          if (!item) return reply.status(409).send({ error: "This item no longer exists", gone: true });
+          if (!item) return json({ error: "This item no longer exists", gone: true }, 409);
           const now = pendingFieldsOf(item);
           if (body.override !== true && Object.keys(now).some((key) => now[key] !== entry.before[key])) {
-            return reply.status(409).send({
-              error: "This item has changed since the agent's change",
-              stale: true,
-              before: entry.before,
-              current: now,
-              after: entry.after,
-            });
+            return json(
+              {
+                error: "This item has changed since the agent's change",
+                stale: true,
+                before: entry.before,
+                current: now,
+                after: entry.after,
+              },
+              409,
+            );
           }
           const change = (state.lastTrackerChange ??= {
             appliedAt: new Date().toISOString(),
@@ -2439,108 +2512,102 @@ export async function activate(context) {
         state.pendingHiddenChanges = state.pendingHiddenChanges.filter((candidate) => candidate.id !== pendingId);
 
         const active = state.outfits.find((candidate) => outfitMatchesCurrent(candidate, state.items));
-        await syncRealAvatarForOutfit(persistence, resources, context.dataDir, chatId, state, active ?? null);
+        await syncRealAvatarForOutfit(persistence, resources, storage, chatId, state, active ?? null);
         await persistState(chatId, ownerId, state);
-        return {
+        return json({
           items: state.items,
           outfits: state.outfits,
           pendingHiddenChanges: state.pendingHiddenChanges,
           lastTrackerChange: state.lastTrackerChange,
-        };
+        });
       });
 
       // Marks pending changes as already shown to the user, so the popup only
       // opens for new ones; the rest wait in the dock. Body: { ids }.
-      routes.post("/inventory/:chatId/:ownerId/pending/seen", async (request, reply) => {
-        const { chatId, ownerId } = request.params;
-        const ids = Array.isArray(request.body?.ids) ? new Set(request.body.ids) : new Set();
+      route("POST", "/inventory/:chatId/:ownerId/pending/seen", async (request, { params }) => {
+        const { chatId, ownerId } = params;
+        const body = await readBody(request);
+        const ids = Array.isArray(body.ids) ? new Set(body.ids) : new Set();
         const state = await loadInventoryState(documents, chatId, ownerId);
         for (const entry of state.pendingHiddenChanges) {
           if (ids.has(entry.id)) entry.seen = true;
         }
         await persistState(chatId, ownerId, state);
-        return { pendingHiddenChanges: state.pendingHiddenChanges };
+        return json({ pendingHiddenChanges: state.pendingHiddenChanges });
       });
 
       // Serves an item's image: its saved file, else its name match (see
       // resolveItemImage). 404 only when there really is no image; the client
       // remembers that for the session. A disk error is a 500, which the
       // client retries.
-      routes.get("/inventory/:chatId/:ownerId/items/:itemId/image", async (request, reply) => {
-        const { chatId, ownerId, itemId } = request.params;
+      route("GET", "/inventory/:chatId/:ownerId/items/:itemId/image", async (request, { params }) => {
+        const { chatId, ownerId, itemId } = params;
         const state = await loadInventoryState(documents, chatId, ownerId);
         const item = state.items.find((candidate) => candidate.id === itemId);
-        if (!item) return reply.status(404).send({ error: "Item not found" });
+        if (!item) return json({ error: "Item not found" }, 404);
 
-        let buffer;
-        let shown;
         try {
-          shown = await resolveItemImage(context.dataDir, item);
-          if (!shown.path) return reply.status(404).send({ error: "No matching image" });
-          buffer = await readFile(shown.path);
+          const shown = await resolveItemImage(files, item);
+          if (!shown.path) return json({ error: "No matching image" }, 404);
+          const ext = shown.file.slice(shown.file.lastIndexOf(".") + 1).toLowerCase();
+          // The client keeps its own cache (QM.setImageSrc); a rename can change
+          // which file this same URL serves, so the browser mustn't keep one.
+          // A file gone since resolveItemImage answers 404.
+          return await files.serve(shown.path, request, {
+            contentType: ITEM_IMAGE_EXT_TO_CONTENT_TYPE[ext] ?? "application/octet-stream",
+            cacheControl: "no-store",
+          });
         } catch (error) {
-          if (error?.code === "ENOENT") return reply.status(404).send({ error: "Image file missing" });
           logger?.warn("[quartermaster] could not read an item image: %s", error instanceof Error ? error.message : String(error));
-          return reply.status(500).send({ error: "Couldn't read the image" });
+          return json({ error: "Couldn't read the image" }, 500);
         }
-        // The client keeps its own cache (QM.setImageSrc); a rename can change
-        // which file this same URL serves, so the browser mustn't keep one.
-        reply.header("Cache-Control", "no-store");
-        const ext = shown.file.slice(shown.file.lastIndexOf(".") + 1).toLowerCase();
-        reply.type(ITEM_IMAGE_EXT_TO_CONTENT_TYPE[ext] ?? "application/octet-stream");
-        return reply.send(buffer);
       });
 
       // What the item editor's "Image file" line and a bag card's [i] show:
       // { file, source: "uploaded" | "generated" | "name" | null, savedFile,
       // savedMissing, deletable }. Image-pack files aren't deletable here.
-      routes.get("/inventory/:chatId/:ownerId/items/:itemId/image/info", async (request, reply) => {
-        const { chatId, ownerId, itemId } = request.params;
+      route("GET", "/inventory/:chatId/:ownerId/items/:itemId/image/info", async (request, { params }) => {
+        const { chatId, ownerId, itemId } = params;
         const state = await loadInventoryState(documents, chatId, ownerId);
         const item = state.items.find((candidate) => candidate.id === itemId);
-        if (!item) return reply.status(404).send({ error: "Item not found" });
+        if (!item) return json({ error: "Item not found" }, 404);
         let shown;
         try {
-          shown = await resolveItemImage(context.dataDir, item);
+          shown = await resolveItemImage(files, item);
         } catch {
-          return reply.status(500).send({ error: "Couldn't read the image folder" });
+          return json({ error: "Couldn't read the image folder" }, 500);
         }
-        return {
+        return json({
           file: shown.file,
           source: shown.source,
           savedFile: itemImageFields(item).imageFile ?? null,
           savedMissing: shown.savedMissing,
           deletable: Boolean(shown.path) && !shown.pack,
-        };
+        });
       });
 
       // Saves an uploaded or generated image (body.source) for this item,
-      // straight into gallery/quartermaster/items/ (never a subfolder: those are
+      // straight into items/ (never a subfolder: those are
       // hand-placed image packs, never touched by upload or delete), under a new
       // name that never overwrites another file (writeNewItemImage), and saves
       // that filename on the item so it keeps the image if renamed.
       // ponytail: a replaced image's old file stays on disk, since another
       // chat's item may still have it saved; × in the editor deletes on purpose.
-      routes.post("/inventory/:chatId/:ownerId/items/:itemId/image", async (request, reply) => {
-        const { chatId, ownerId, itemId } = request.params;
-        const body = request.body ?? {};
+      route("POST", "/inventory/:chatId/:ownerId/items/:itemId/image", async (request, { params }) => {
+        const { chatId, ownerId, itemId } = params;
+        const body = await readBody(request);
         const decoded = decodePortraitDataUrl(body.imageDataUrl);
-        if (!decoded) return reply.status(400).send({ error: "Invalid or oversized image" });
+        if (!decoded) return json({ error: "Invalid or oversized image" }, 400);
 
         const state = await loadInventoryState(documents, chatId, ownerId);
         const item = state.items.find((candidate) => candidate.id === itemId);
-        if (!item) return reply.status(404).send({ error: "Item not found" });
+        if (!item) return json({ error: "Item not found" }, 404);
 
-        const filename = await writeNewItemImage(
-          galleryItemsDir(context.dataDir),
-          itemImageStem(item.name),
-          decoded.ext,
-          decoded.buffer,
-        );
+        const filename = await writeNewItemImage(files, itemImageStem(item.name), decoded.ext, decoded.buffer);
         setItemImageFields(item, { imageFile: filename, imageSource: body.source === "generated" ? "generated" : "uploaded" });
         syncOutfitSnapshotImages(state, item);
         await persistState(chatId, ownerId, state);
-        return { items: state.items, outfits: state.outfits };
+        return json({ items: state.items, outfits: state.outfits });
       });
 
       // Cheap: fills the saved (or default) item-image prompt template with
@@ -2548,12 +2615,12 @@ export async function activate(context) {
       // to call every time "Generate" is opened. Shares buildItemImagePrompt
       // with /generate below so the review textarea always starts from
       // exactly what would be sent.
-      routes.post("/inventory/:chatId/:ownerId/items/:itemId/image/prompt-preview", async (request, reply) => {
-        const { chatId, ownerId, itemId } = request.params;
+      route("POST", "/inventory/:chatId/:ownerId/items/:itemId/image/prompt-preview", async (request, { params }) => {
+        const { chatId, ownerId, itemId } = params;
         const state = await loadInventoryState(documents, chatId, ownerId);
         const item = state.items.find((candidate) => candidate.id === itemId);
-        if (!item) return reply.status(404).send({ error: "Item not found" });
-        return { prompt: buildItemImagePrompt(state.itemImagePromptTemplate, item) };
+        if (!item) return json({ error: "Item not found" }, 404);
+        return json({ prompt: buildItemImagePrompt(state.itemImagePromptTemplate, item) });
       });
 
       // The paid call. Body: { prompt } -- the review-step text (possibly
@@ -2562,15 +2629,15 @@ export async function activate(context) {
       // to the ALREADY-EXISTING POST .../items/:itemId/image route above to
       // actually persist it, exactly like an upload would. This route never
       // writes to storage.
-      routes.post("/inventory/:chatId/:ownerId/items/:itemId/image/generate", async (request, reply) => {
-        const { chatId, ownerId, itemId } = request.params;
-        const body = request.body ?? {};
+      route("POST", "/inventory/:chatId/:ownerId/items/:itemId/image/generate", async (request, { params }) => {
+        const { chatId, ownerId, itemId } = params;
+        const body = await readBody(request);
         const prompt = normalizeText(body.prompt, MAX_REVIEW_PROMPT_LENGTH);
-        if (!prompt) return reply.status(400).send({ error: "A prompt is required" });
+        if (!prompt) return json({ error: "A prompt is required" }, 400);
 
         const state = await loadInventoryState(documents, chatId, ownerId);
         const item = state.items.find((candidate) => candidate.id === itemId);
-        if (!item) return reply.status(404).send({ error: "Item not found" });
+        if (!item) return json({ error: "Item not found" }, 404);
 
         let connection;
         try {
@@ -2580,9 +2647,9 @@ export async function activate(context) {
             "[quartermaster] could not reach the Engine's own connections list: %s",
             error instanceof Error ? error.message : String(error),
           );
-          return reply.status(502).send({ error: "engine-unreachable" });
+          return json({ error: "engine-unreachable" }, 502);
         }
-        if (!connection) return reply.status(400).send({ error: "no-image-connection" });
+        if (!connection) return json({ error: "no-image-connection" }, 400);
 
         try {
           const imageDataUrl = await generateImageViaEngine({
@@ -2593,13 +2660,13 @@ export async function activate(context) {
             height: ITEM_IMAGE_GEN_HEIGHT,
             logger,
           });
-          return { imageDataUrl };
+          return json({ imageDataUrl });
         } catch (error) {
           logger?.warn(
             "[quartermaster] item image generation failed: %s",
             error instanceof Error ? error.message : String(error),
           );
-          return reply.status(502).send({ error: "generation-failed" });
+          return json({ error: "generation-failed" }, 502);
         }
       });
 
@@ -2608,31 +2675,31 @@ export async function activate(context) {
       // every item using it, in any chat, loses the image, which the editor's
       // × window says before calling this. Image-pack files (in a subfolder)
       // are never deleted. Another name match may show afterward.
-      routes.delete("/inventory/:chatId/:ownerId/items/:itemId/image", async (request, reply) => {
-        const { chatId, ownerId, itemId } = request.params;
+      route("DELETE", "/inventory/:chatId/:ownerId/items/:itemId/image", async (request, { params }) => {
+        const { chatId, ownerId, itemId } = params;
         const state = await loadInventoryState(documents, chatId, ownerId);
         const item = state.items.find((candidate) => candidate.id === itemId);
-        if (!item) return reply.status(404).send({ error: "Item not found" });
+        if (!item) return json({ error: "Item not found" }, 404);
 
         let shown;
         try {
-          shown = await resolveItemImage(context.dataDir, item);
+          shown = await resolveItemImage(files, item);
         } catch {
-          return reply.status(500).send({ error: "Couldn't read the image folder" });
+          return json({ error: "Couldn't read the image folder" }, 500);
         }
-        if (shown.pack) return reply.status(400).send({ error: "Image pack files can't be deleted here" });
-        if (shown.path) await removePortraitFileIfExists(shown.path);
+        if (shown.pack) return json({ error: "Image pack files can't be deleted here" }, 400);
+        if (shown.path) await removeStoredFile(files, shown.path);
         setItemImageFields(item, {});
         syncOutfitSnapshotImages(state, item);
         await persistState(chatId, ownerId, state);
-        return { items: state.items, outfits: state.outfits };
+        return json({ items: state.items, outfits: state.outfits });
       });
 
-      routes.post("/inventory/:chatId/:ownerId/outfits", async (request, reply) => {
-        const { chatId, ownerId } = request.params;
-        const body = request.body ?? {};
+      route("POST", "/inventory/:chatId/:ownerId/outfits", async (request, { params }) => {
+        const { chatId, ownerId } = params;
+        const body = await readBody(request);
         const name = normalizeText(body.name, MAX_OUTFIT_NAME_LENGTH);
-        if (!name) return reply.status(400).send({ error: "Outfit name is required" });
+        if (!name) return json({ error: "Outfit name is required" }, 400);
 
         const state = await loadInventoryState(documents, chatId, ownerId);
         const outfit = {
@@ -2644,19 +2711,19 @@ export async function activate(context) {
         };
         state.outfits.push(outfit);
         await persistState(chatId, ownerId, state);
-        return { items: state.items, outfits: state.outfits };
+        return json({ items: state.items, outfits: state.outfits });
       });
 
-      routes.patch("/inventory/:chatId/:ownerId/outfits/:outfitId", async (request, reply) => {
-        const { chatId, ownerId, outfitId } = request.params;
-        const body = request.body ?? {};
+      route("PATCH", "/inventory/:chatId/:ownerId/outfits/:outfitId", async (request, { params }) => {
+        const { chatId, ownerId, outfitId } = params;
+        const body = await readBody(request);
         const state = await loadInventoryState(documents, chatId, ownerId);
         const outfit = state.outfits.find((candidate) => candidate.id === outfitId);
-        if (!outfit) return reply.status(404).send({ error: "Outfit not found" });
+        if (!outfit) return json({ error: "Outfit not found" }, 404);
 
         if (body.name !== undefined) {
           const name = normalizeText(body.name, MAX_OUTFIT_NAME_LENGTH);
-          if (!name) return reply.status(400).send({ error: "Outfit name is required" });
+          if (!name) return json({ error: "Outfit name is required" }, 400);
           outfit.name = name;
         }
         if (body.description !== undefined) {
@@ -2668,12 +2735,12 @@ export async function activate(context) {
         // A hidden outfit is never offered to the agent (agentVisibleOutfits)
         // or used by the outfit appearance feeds; the user can still equip it.
         if (body.hidden !== undefined) {
-          if (typeof body.hidden !== "boolean") return reply.status(400).send({ error: "Invalid hidden" });
+          if (typeof body.hidden !== "boolean") return json({ error: "Invalid hidden" }, 400);
           outfit.hidden = body.hidden;
         }
 
         await persistState(chatId, ownerId, state);
-        return { items: state.items, outfits: state.outfits };
+        return json({ items: state.items, outfits: state.outfits });
       });
 
       // Build Wardrobe: a one-shot, user-triggered LLM call (not the
@@ -2683,11 +2750,11 @@ export async function activate(context) {
       // preview; /wardrobe/confirm below is the separate step that actually
       // persists, mirroring hierarchical-maps' own generate-then-save split
       // for its "World Maps" AI builder.
-      routes.post("/inventory/:chatId/:ownerId/wardrobe/generate", async (request, reply) => {
-        const { chatId, ownerId } = request.params;
-        const body = request.body ?? {};
+      route("POST", "/inventory/:chatId/:ownerId/wardrobe/generate", async (request, { params }) => {
+        const { chatId, ownerId } = params;
+        const body = await readBody(request);
         const direction = normalizeText(body.direction, 4000);
-        if (!direction) return reply.status(400).send({ error: "A style direction is required" });
+        if (!direction) return json({ error: "A style direction is required" }, 400);
         const includePersonaContext = body.includePersonaContext !== false;
         // The host's Debug Mode toggle only rides along on the normal
         // per-turn chat-generation request -- a plain custom route like this
@@ -2727,20 +2794,20 @@ export async function activate(context) {
             .filter((item) => item.defaultSlot && (state.wardrobeUsesHidden || visibleToModel(item)))
             .map((item) => ({ name: item.name, description: item.description, defaultSlot: item.defaultSlot })),
         });
-        if (!result.ok) return reply.status(502).send({ error: result.error });
+        if (!result.ok) return json({ error: result.error }, 502);
         // Hidden items the proposal would use, for the client's confirm window.
-        return { proposal: result.proposal, hiddenMatches: wardrobeHiddenMatches(state, result.proposal) };
+        return json({ proposal: result.proposal, hiddenMatches: wardrobeHiddenMatches(state, result.proposal) });
       });
 
       // The confirm step for Build Wardrobe. The client echoes back exactly
       // what /generate returned (unedited -- no per-item editing yet);
       // this re-validates it server-side via the same parseWardrobeProposal
       // used on the raw LLM text, rather than trusting the client's copy.
-      routes.post("/inventory/:chatId/:ownerId/wardrobe/confirm", async (request, reply) => {
-        const { chatId, ownerId } = request.params;
-        const body = request.body ?? {};
+      route("POST", "/inventory/:chatId/:ownerId/wardrobe/confirm", async (request, { params }) => {
+        const { chatId, ownerId } = params;
+        const body = await readBody(request);
         const proposal = parseWardrobeProposal(JSON.stringify(body.proposal ?? {}), (value) => JSON.parse(value), logger);
-        if (!proposal) return reply.status(400).send({ error: "Invalid wardrobe proposal" });
+        if (!proposal) return json({ error: "Invalid wardrobe proposal" }, 400);
 
         const state = await loadInventoryState(documents, chatId, ownerId);
         // Choices only count for hidden items this proposal actually uses, as
@@ -2756,41 +2823,41 @@ export async function activate(context) {
         }
         const summary = applyGeneratedWardrobe(state, proposal, hiddenChoices);
         await persistState(chatId, ownerId, state);
-        return { items: state.items, outfits: state.outfits, summary };
+        return json({ items: state.items, outfits: state.outfits, summary });
       });
 
-      routes.post("/inventory/:chatId/:ownerId/outfits/:outfitId/equip", async (request, reply) => {
-        const { chatId, ownerId, outfitId } = request.params;
+      route("POST", "/inventory/:chatId/:ownerId/outfits/:outfitId/equip", async (request, { params }) => {
+        const { chatId, ownerId, outfitId } = params;
         const state = await loadInventoryState(documents, chatId, ownerId);
         const outfit = state.outfits.find((candidate) => candidate.id === outfitId);
-        if (!outfit) return reply.status(404).send({ error: "Outfit not found" });
+        if (!outfit) return json({ error: "Outfit not found" }, 404);
 
         // Equipping an outfit replaces the whole equipped set in one step —
         // everything currently worn comes off first, then the outfit's items
         // go on, recreating anything that's gone missing since it was saved.
         // See applyOutfitEquip's own comment.
         applyOutfitEquip(state, outfit);
-        await syncRealAvatarForOutfit(persistence, resources, context.dataDir, chatId, state, outfit);
+        await syncRealAvatarForOutfit(persistence, resources, storage, chatId, state, outfit);
 
         await persistState(chatId, ownerId, state);
-        return { items: state.items, outfits: state.outfits };
+        return json({ items: state.items, outfits: state.outfits });
       });
 
-      routes.delete("/inventory/:chatId/:ownerId/outfits/:outfitId", async (request, reply) => {
-        const { chatId, ownerId, outfitId } = request.params;
+      route("DELETE", "/inventory/:chatId/:ownerId/outfits/:outfitId", async (request, { params }) => {
+        const { chatId, ownerId, outfitId } = params;
         const state = await loadInventoryState(documents, chatId, ownerId);
         const outfit = state.outfits.find((candidate) => candidate.id === outfitId);
-        if (!outfit) return reply.status(404).send({ error: "Outfit not found" });
+        if (!outfit) return json({ error: "Outfit not found" }, 404);
         const wasActive = outfitMatchesCurrent(outfit, state.items);
         state.outfits = state.outfits.filter((candidate) => candidate.id !== outfitId);
 
         if (outfit.portraitFile) {
-          await removePortraitFileIfExists(join(galleryPortraitDir(context.dataDir, chatId), outfit.portraitFile));
+          await removeStoredFile(files, portraitPath(chatId, outfit.portraitFile));
         }
-        if (wasActive) await syncRealAvatarForOutfit(persistence, resources, context.dataDir, chatId, state, null);
+        if (wasActive) await syncRealAvatarForOutfit(persistence, resources, storage, chatId, state, null);
 
         await persistState(chatId, ownerId, state);
-        return { items: state.items, outfits: state.outfits };
+        return json({ items: state.items, outfits: state.outfits });
       });
 
       // Upload/replace an outfit's portrait. Body: { imageDataUrl }, a
@@ -2801,30 +2868,28 @@ export async function activate(context) {
       // the outfit pointing at a file that no longer exists. If this outfit
       // is the currently-equipped one and the real-avatar toggle is on, the
       // new portrait also becomes the persona's real avatar immediately.
-      routes.post("/inventory/:chatId/:ownerId/outfits/:outfitId/portrait", async (request, reply) => {
-        const { chatId, ownerId, outfitId } = request.params;
-        const body = request.body ?? {};
+      route("POST", "/inventory/:chatId/:ownerId/outfits/:outfitId/portrait", async (request, { params }) => {
+        const { chatId, ownerId, outfitId } = params;
+        const body = await readBody(request);
         const decoded = decodePortraitDataUrl(body.imageDataUrl);
-        if (!decoded) return reply.status(400).send({ error: "Invalid or oversized portrait image" });
+        if (!decoded) return json({ error: "Invalid or oversized portrait image" }, 400);
 
         const state = await loadInventoryState(documents, chatId, ownerId);
         const outfit = state.outfits.find((candidate) => candidate.id === outfitId);
-        if (!outfit) return reply.status(404).send({ error: "Outfit not found" });
+        if (!outfit) return json({ error: "Outfit not found" }, 404);
 
-        const dir = galleryPortraitDir(context.dataDir, chatId);
         const filename = `${outfitId}-${globalThis.crypto.randomUUID().slice(0, 8)}.${decoded.ext}`;
-        await mkdir(dir, { recursive: true });
-        await writeFile(join(dir, filename), decoded.buffer);
+        await files.write(portraitPath(chatId, filename), decoded.buffer);
         const previousFile = outfit.portraitFile;
         outfit.portraitFile = filename;
-        if (previousFile) await removePortraitFileIfExists(join(dir, previousFile));
+        if (previousFile) await removeStoredFile(files, portraitPath(chatId, previousFile));
 
         if (outfitMatchesCurrent(outfit, state.items)) {
-          await syncRealAvatarForOutfit(persistence, resources, context.dataDir, chatId, state, outfit);
+          await syncRealAvatarForOutfit(persistence, resources, storage, chatId, state, outfit);
         }
 
         await persistState(chatId, ownerId, state);
-        return { items: state.items, outfits: state.outfits };
+        return json({ items: state.items, outfits: state.outfits });
       });
 
       // Cheap: fills the saved (or default) outfit-portrait prompt template
@@ -2833,11 +2898,11 @@ export async function activate(context) {
       // buildOutfitPortraitPrompt's own comment) plus this SPECIFIC outfit's
       // own saved description (falling back to its own saved item names,
       // never live equip state -- see outfitVisualDescriptionText).
-      routes.post("/inventory/:chatId/:ownerId/outfits/:outfitId/portrait/prompt-preview", async (request, reply) => {
-        const { chatId, ownerId, outfitId } = request.params;
+      route("POST", "/inventory/:chatId/:ownerId/outfits/:outfitId/portrait/prompt-preview", async (request, { params }) => {
+        const { chatId, ownerId, outfitId } = params;
         const state = await loadInventoryState(documents, chatId, ownerId);
         const outfit = state.outfits.find((candidate) => candidate.id === outfitId);
-        if (!outfit) return reply.status(404).send({ error: "Outfit not found" });
+        if (!outfit) return json({ error: "Outfit not found" }, 404);
 
         const personaData = await resolveChatPersonaData(persistence, resources, chatId);
         const personaName = (personaData && typeof personaData.name === "string" && personaData.name.trim()) || "the character";
@@ -2849,28 +2914,28 @@ export async function activate(context) {
               : "";
         const personaAppearance = stripAppearanceMacroToken(rawPersonaAppearance, ownerId);
 
-        return {
+        return json({
           prompt: buildOutfitPortraitPrompt(state.outfitPortraitPromptTemplate, {
             personaName,
             personaAppearance,
             equippedItemsText: outfitPortraitItemsText(outfit, state.appearanceFeedMode),
           }),
-        };
+        });
       });
 
       // The paid call, same shape as the item one above -- body: { prompt },
       // returns { imageDataUrl } UNSAVED. The client hands this to the
       // ALREADY-EXISTING POST .../outfits/:outfitId/portrait route above to
       // actually persist it.
-      routes.post("/inventory/:chatId/:ownerId/outfits/:outfitId/portrait/generate", async (request, reply) => {
-        const { chatId, ownerId, outfitId } = request.params;
-        const body = request.body ?? {};
+      route("POST", "/inventory/:chatId/:ownerId/outfits/:outfitId/portrait/generate", async (request, { params }) => {
+        const { chatId, ownerId, outfitId } = params;
+        const body = await readBody(request);
         const prompt = normalizeText(body.prompt, MAX_REVIEW_PROMPT_LENGTH);
-        if (!prompt) return reply.status(400).send({ error: "A prompt is required" });
+        if (!prompt) return json({ error: "A prompt is required" }, 400);
 
         const state = await loadInventoryState(documents, chatId, ownerId);
         const outfit = state.outfits.find((candidate) => candidate.id === outfitId);
-        if (!outfit) return reply.status(404).send({ error: "Outfit not found" });
+        if (!outfit) return json({ error: "Outfit not found" }, 404);
 
         let connection;
         try {
@@ -2880,9 +2945,9 @@ export async function activate(context) {
             "[quartermaster] could not reach the Engine's own connections list: %s",
             error instanceof Error ? error.message : String(error),
           );
-          return reply.status(502).send({ error: "engine-unreachable" });
+          return json({ error: "engine-unreachable" }, 502);
         }
-        if (!connection) return reply.status(400).send({ error: "no-image-connection" });
+        if (!connection) return json({ error: "no-image-connection" }, 400);
 
         try {
           const imageDataUrl = await generateImageViaEngine({
@@ -2893,56 +2958,55 @@ export async function activate(context) {
             height: OUTFIT_PORTRAIT_GEN_HEIGHT,
             logger,
           });
-          return { imageDataUrl };
+          return json({ imageDataUrl });
         } catch (error) {
           logger?.warn(
             "[quartermaster] outfit portrait generation failed: %s",
             error instanceof Error ? error.message : String(error),
           );
-          return reply.status(502).send({ error: "generation-failed" });
+          return json({ error: "generation-failed" }, 502);
         }
       });
 
-      routes.delete("/inventory/:chatId/:ownerId/outfits/:outfitId/portrait", async (request, reply) => {
-        const { chatId, ownerId, outfitId } = request.params;
+      route("DELETE", "/inventory/:chatId/:ownerId/outfits/:outfitId/portrait", async (request, { params }) => {
+        const { chatId, ownerId, outfitId } = params;
         const state = await loadInventoryState(documents, chatId, ownerId);
         const outfit = state.outfits.find((candidate) => candidate.id === outfitId);
-        if (!outfit) return reply.status(404).send({ error: "Outfit not found" });
+        if (!outfit) return json({ error: "Outfit not found" }, 404);
 
         if (outfit.portraitFile) {
-          await removePortraitFileIfExists(join(galleryPortraitDir(context.dataDir, chatId), outfit.portraitFile));
+          await removeStoredFile(files, portraitPath(chatId, outfit.portraitFile));
           outfit.portraitFile = null;
         }
 
         if (outfitMatchesCurrent(outfit, state.items)) {
-          await syncRealAvatarForOutfit(persistence, resources, context.dataDir, chatId, state, outfit);
+          await syncRealAvatarForOutfit(persistence, resources, storage, chatId, state, outfit);
         }
 
         await persistState(chatId, ownerId, state);
-        return { items: state.items, outfits: state.outfits };
+        return json({ items: state.items, outfits: state.outfits });
       });
 
       // Serves the raw image bytes for an outfit's portrait — the dock's
-      // <img src> points directly here, never at a gallery/ path. The
+      // <img src> points directly here, never at a file path. The
       // filename always changes on replace (see decodePortraitDataUrl's own
       // comment above), so this can be cached aggressively: the URL itself
       // only ever refers to one immutable set of bytes.
-      routes.get("/inventory/:chatId/:ownerId/outfits/:outfitId/portrait", async (request, reply) => {
-        const { chatId, ownerId, outfitId } = request.params;
+      route("GET", "/inventory/:chatId/:ownerId/outfits/:outfitId/portrait", async (request, { params }) => {
+        const { chatId, ownerId, outfitId } = params;
         const state = await loadInventoryState(documents, chatId, ownerId);
         const outfit = state.outfits.find((candidate) => candidate.id === outfitId);
-        if (!outfit || !outfit.portraitFile) return reply.status(404).send({ error: "No portrait set" });
+        if (!outfit || !outfit.portraitFile) return json({ error: "No portrait set" }, 404);
 
-        let buffer;
-        try {
-          buffer = await readFile(join(galleryPortraitDir(context.dataDir, chatId), outfit.portraitFile));
-        } catch {
-          return reply.status(404).send({ error: "Portrait file missing" });
-        }
         const ext = outfit.portraitFile.slice(outfit.portraitFile.lastIndexOf(".") + 1);
-        reply.header("Cache-Control", "public, max-age=31536000, immutable");
-        reply.type(PORTRAIT_EXT_TO_CONTENT_TYPE[ext] ?? "application/octet-stream");
-        return reply.send(buffer);
+        try {
+          return await files.serve(portraitPath(chatId, outfit.portraitFile), request, {
+            contentType: PORTRAIT_EXT_TO_CONTENT_TYPE[ext] ?? "application/octet-stream",
+            cacheControl: "public, max-age=31536000, immutable",
+          });
+        } catch {
+          return json({ error: "Portrait file missing" }, 404);
+        }
       });
 
       // Portable export/import (to carry a character sheet between chats
@@ -2956,15 +3020,15 @@ export async function activate(context) {
       // items instead of falling back to applyOutfitEquip's by-name
       // recreation (which would work, but would leave the freshly-imported
       // item sitting unused in the bag as a duplicate).
-      routes.get("/inventory/:chatId/:ownerId/export", async (request, reply) => {
-        const { chatId, ownerId } = request.params;
+      route("GET", "/inventory/:chatId/:ownerId/export", async (request, { params }) => {
+        const { chatId, ownerId } = params;
         const state = await loadInventoryState(documents, chatId, ownerId);
         // Informational only — the import route never reads this back. It's
         // here so the client can put a real name on the downloaded file
         // instead of just a date, for a user juggling exports from several
         // personas.
         const personaName = await resolvePersonaName(persistence, resources, chatId);
-        // portraitFile is a filename in THIS chat's own gallery folder — meaningless
+        // portraitFile is a filename in THIS chat's own portraits folder — meaningless
         // (and a dead reference) once exported, so it's replaced with the actual image
         // bytes (base64) instead, which travel with the file and get re-saved as a real
         // file again on import, under whatever chat it lands in.
@@ -2972,16 +3036,17 @@ export async function activate(context) {
           state.outfits.map(async ({ portraitFile, ...outfit }) => {
             if (!portraitFile) return outfit;
             try {
-              const buffer = await readFile(join(galleryPortraitDir(context.dataDir, chatId), portraitFile));
+              const bytes = await files.read(portraitPath(chatId, portraitFile));
+              if (!bytes) return outfit;
               const ext = portraitFile.slice(portraitFile.lastIndexOf(".") + 1);
               const contentType = PORTRAIT_EXT_TO_CONTENT_TYPE[ext] ?? "image/png";
-              return { ...outfit, portraitDataUrl: `data:${contentType};base64,${buffer.toString("base64")}` };
+              return { ...outfit, portraitDataUrl: `data:${contentType};base64,${Buffer.from(bytes).toString("base64")}` };
             } catch {
               return outfit; // Portrait record exists but the file's missing — export without it.
             }
           }),
         );
-        return {
+        return json({
           formatVersion: QM_EXPORT_FORMAT_VERSION,
           exportedAt: new Date().toISOString(),
           personaName,
@@ -3007,14 +3072,14 @@ export async function activate(context) {
           hiddenItemAccess: state.hiddenItemAccess,
           wardrobeUsesHidden: state.wardrobeUsesHidden,
           hiddenOnlyInHiddenTab: state.hiddenOnlyInHiddenTab,
-        };
+        });
       });
 
-      routes.post("/inventory/:chatId/:ownerId/import", async (request, reply) => {
-        const { chatId, ownerId } = request.params;
-        const body = request.body ?? {};
+      route("POST", "/inventory/:chatId/:ownerId/import", async (request, { params }) => {
+        const { chatId, ownerId } = params;
+        const body = await readBody(request);
         if (!Array.isArray(body.items) || !Array.isArray(body.outfits)) {
-          return reply.status(400).send({ error: "Import file is missing items or outfits" });
+          return json({ error: "Import file is missing items or outfits" }, 400);
         }
 
         const state = await loadInventoryState(documents, chatId, ownerId);
@@ -3097,10 +3162,8 @@ export async function activate(context) {
           let portraitFile = null;
           const decodedPortrait = decodePortraitDataUrl(raw.portraitDataUrl);
           if (decodedPortrait) {
-            const dir = galleryPortraitDir(context.dataDir, chatId);
             const filename = `${outfitId}-${globalThis.crypto.randomUUID().slice(0, 8)}.${decodedPortrait.ext}`;
-            await mkdir(dir, { recursive: true });
-            await writeFile(join(dir, filename), decodedPortrait.buffer);
+            await files.write(portraitPath(chatId, filename), decodedPortrait.buffer);
             portraitFile = filename;
           }
           nextOutfits.push({
@@ -3116,7 +3179,7 @@ export async function activate(context) {
         state.items = nextItems;
         state.outfits = nextOutfits;
         await persistState(chatId, ownerId, state);
-        return {
+        return json({
           items: state.items,
           outfits: state.outfits,
           appearanceFeedMode: state.appearanceFeedMode,
@@ -3129,17 +3192,17 @@ export async function activate(context) {
           wardrobeUsesHidden: state.wardrobeUsesHidden,
           hiddenOnlyInHiddenTab: state.hiddenOnlyInHiddenTab,
           pendingHiddenChanges: state.pendingHiddenChanges,
-        };
+        });
       });
 
-      routes.patch("/inventory/:chatId/:ownerId/settings", async (request, reply) => {
-        const { chatId, ownerId } = request.params;
-        const body = request.body ?? {};
+      route("PATCH", "/inventory/:chatId/:ownerId/settings", async (request, { params }) => {
+        const { chatId, ownerId } = params;
+        const body = await readBody(request);
         const state = await loadInventoryState(documents, chatId, ownerId);
 
         if (body.appearanceFeedMode !== undefined) {
           if (!APPEARANCE_FEED_MODES.has(body.appearanceFeedMode)) {
-            return reply.status(400).send({ error: "Invalid appearanceFeedMode" });
+            return json({ error: "Invalid appearanceFeedMode" }, 400);
           }
           state.appearanceFeedMode = body.appearanceFeedMode;
         }
@@ -3152,19 +3215,19 @@ export async function activate(context) {
           "hiddenOnlyInHiddenTab",
         ]) {
           if (body[key] === undefined) continue;
-          if (typeof body[key] !== "boolean") return reply.status(400).send({ error: `Invalid ${key}` });
+          if (typeof body[key] !== "boolean") return json({ error: `Invalid ${key}` }, 400);
           state[key] = body[key];
         }
         if (body.hiddenItemAccess !== undefined) {
           if (!HIDDEN_ITEM_ACCESS_MODES.has(body.hiddenItemAccess)) {
-            return reply.status(400).send({ error: "Invalid hiddenItemAccess" });
+            return json({ error: "Invalid hiddenItemAccess" }, 400);
           }
           state.hiddenItemAccess = body.hiddenItemAccess;
         }
 
         if (body.replaceRealAvatarOnEquip !== undefined) {
           if (typeof body.replaceRealAvatarOnEquip !== "boolean") {
-            return reply.status(400).send({ error: "Invalid replaceRealAvatarOnEquip" });
+            return json({ error: "Invalid replaceRealAvatarOnEquip" }, 400);
           }
           const wasOn = state.replaceRealAvatarOnEquip;
           const nowOn = body.replaceRealAvatarOnEquip;
@@ -3175,7 +3238,7 @@ export async function activate(context) {
             // no-ops when it's false — then reset capture state so a future
             // re-enable starts fresh from whatever's actually there then,
             // not this stale snapshot.
-            await syncRealAvatarForOutfit(persistence, resources, context.dataDir, chatId, state, null);
+            await syncRealAvatarForOutfit(persistence, resources, storage, chatId, state, null);
             state.originalAvatarCaptured = false;
             state.originalPersonaAvatarPath = null;
           }
@@ -3184,24 +3247,24 @@ export async function activate(context) {
             // Reflect the currently-equipped outfit's portrait immediately,
             // rather than waiting for the next explicit equip action.
             const active = state.outfits.find((candidate) => outfitMatchesCurrent(candidate, state.items));
-            await syncRealAvatarForOutfit(persistence, resources, context.dataDir, chatId, state, active ?? null);
+            await syncRealAvatarForOutfit(persistence, resources, storage, chatId, state, active ?? null);
           }
         }
 
         if (body.imageConnectionId !== undefined) {
           if (body.imageConnectionId !== null && typeof body.imageConnectionId !== "string") {
-            return reply.status(400).send({ error: "Invalid imageConnectionId" });
+            return json({ error: "Invalid imageConnectionId" }, 400);
           }
           state.imageConnectionId = body.imageConnectionId || null;
         }
         for (const key of ["itemImagePromptTemplate", "outfitPortraitPromptTemplate"]) {
           if (body[key] === undefined) continue;
-          if (typeof body[key] !== "string") return reply.status(400).send({ error: `Invalid ${key}` });
+          if (typeof body[key] !== "string") return json({ error: `Invalid ${key}` }, 400);
           state[key] = normalizeText(body[key], MAX_PROMPT_TEMPLATE_LENGTH);
         }
 
         await persistState(chatId, ownerId, state);
-        return {
+        return json({
           appearanceFeedMode: state.appearanceFeedMode,
           showUnderwear: state.showUnderwear,
           showArmor: state.showArmor,
@@ -3214,9 +3277,9 @@ export async function activate(context) {
           hiddenItemAccess: state.hiddenItemAccess,
           wardrobeUsesHidden: state.wardrobeUsesHidden,
           hiddenOnlyInHiddenTab: state.hiddenOnlyInHiddenTab,
-        };
+        });
       });
-    },
+    }),
     { prefix: `/api/${PACKAGE_ID}` },
   );
 
