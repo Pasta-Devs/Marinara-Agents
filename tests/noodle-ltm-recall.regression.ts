@@ -218,7 +218,7 @@ async function main() {
       new URL("../packages/noodle/src/engine/packages/server/src/routes/noodle.routes.ts", import.meta.url),
       "utf8",
     ),
-    /app\.get\("\/memory-status"/,
+    /router\.get\("\/memory-status"/,
   );
 
   // The recorded "off" outlives the switch that caused it, so the status the screen shows is checked

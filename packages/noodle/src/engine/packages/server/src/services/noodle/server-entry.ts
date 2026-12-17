@@ -1,4 +1,5 @@
-import type { FastifyInstance, FastifyPluginAsync, InjectOptions } from "fastify";
+import type { FastifyInstance, InjectOptions } from "fastify";
+import type { HostRegisterRoutes } from "../../lib/host-runtime.js";
 import { noodleRoutes } from "../../routes/noodle.routes.js";
 import { buildRecentSocialMediaActivityBlock } from "./noodle-context.js";
 import { startNoodleRefreshScheduler } from "./noodle-refresh-scheduler.service.js";
@@ -12,21 +13,13 @@ export async function activate({
   app: FastifyInstance;
   api: {
     registerService<T>(key: string, service: T): () => void | Promise<void>;
-    registerPrivilegedRoutes(
-      routes: FastifyPluginAsync,
-      options: { prefix: string },
-    ): Promise<() => void | Promise<void>>;
+    registerRoutes: HostRegisterRoutes;
     runInternalRoute?: (options: InjectOptions | string) => ReturnType<FastifyInstance["inject"]>;
   };
 }) {
-  // Capability routes are registered through the host's revocable privileged route slots.
-  // Noodle exposes only the public timeline capability. Creator routes live in their separate package.
-  const routes: FastifyPluginAsync = async (router) => {
-    // Noodle exposes only the public timeline capability. Creator routes run in Slurp.
-    await noodleRoutes(Object.assign(router, { db: app.db }) as FastifyInstance);
-  };
+  // Noodle exposes only the public timeline capability. Creator routes run in Slurp.
   const cleanups = [
-    await api.registerPrivilegedRoutes(routes, { prefix: "/api/noodle" }),
+    await api.registerRoutes(noodleRoutes(app.db), { prefix: "/api/noodle" }),
     api.registerService("noodle:backup", { pause: async <T>(run: () => Promise<T>) => run() }),
     api.registerService("noodle:prompt-context", { build: buildRecentSocialMediaActivityBlock }),
   ];
