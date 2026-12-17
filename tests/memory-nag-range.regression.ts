@@ -117,6 +117,7 @@ async function main() {
     assert.equal(prompts.length, 1, "the manual session also guards the gap between requests");
     assert.deepEqual([first.processed, first.total, first.done, first.checkpointMessageId], [5, 10, false, "m904"]);
     assert.match(prompts.at(-1)!, /MARKER_900_END/);
+    assert.doesNotMatch(prompts.at(-1)!, /2026-09-09/, "the real send time is not the story date (#2949)");
     assert.match(prompts.at(-1)!, /MARKER_904_END/);
     assert.doesNotMatch(prompts.at(-1)!, /MARKER_(899|905)_END/);
     assert.equal(document.data.checkpointMessageId, "m904", "automatic scanning skips the omitted stale history");

@@ -103,7 +103,8 @@ function transcriptLine(message: AgentReadableMessage, participants: MemoryNagPa
     message.role === "user"
       ? "User"
       : (participants.find((participant) => participant.id === message.characterId)?.name ?? "Assistant");
-  return `[${message.createdAt}] ${name} (${message.characterId ?? message.role}): ${message.agentContent ?? message.content}`;
+  // No createdAt: it is when the player sent the message, and the model read it as the story date (#2949).
+  return `${name} (${message.characterId ?? message.role}): ${message.agentContent ?? message.content}`;
 }
 
 function parseScanOutput(value: unknown): { memories: unknown[]; resolvedMemoryIds: string[] } {
