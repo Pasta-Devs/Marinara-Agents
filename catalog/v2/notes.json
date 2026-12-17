@@ -150,6 +150,12 @@
     "conversation-calls": {
       "versions": [
         {
+          "version": "1.3.0",
+          "date": "2026-12-17",
+          "notes": "- Added: what you say shows as a caption on the call screen, so you can tell when speech-to-text heard a word wrong (bed as bet) and when a character misunderstood you. The caption is the text the character is sent, and it appears as soon as your speech is transcribed, before the reply. With **Browser speech recognition**, your words also show while you speak. Captions work with **Mic recording + Local Whisper** (or the speech-to-text server in Connections) and **Browser speech recognition**. Provider-native audio and system dictation send no transcript, so they show none. The captions button beside the microphone turns them off, and this browser remembers your choice. (#2941)",
+          "highlight": true
+        },
+        {
           "version": "1.2.2",
           "date": "2026-12-16",
           "notes": "- Call summary connection and Audio input mode in the chat's Calls settings use Marinara's own dropdown, as Call reasoning already did: a list on desktop and a sheet on a phone. On an Engine before capability API 1.831 they stay the browser's dropdown. (#2896)",
@@ -636,6 +642,12 @@
     "memory-nag": {
       "versions": [
         {
+          "version": "1.3.0",
+          "date": "2026-12-17",
+          "notes": "Memory Nag now saves open threads by default: promises not yet kept, errands, debts and deadlines, planned visits, secrets, unanswered questions. It no longer fills the vault with things that already happened. Each memory says what is pending and what would settle it, and threads are resolved once the story settles them. Chats that kept the old default prompt switch to the new one; a prompt you wrote yourself stays. Scans no longer show the model when each message was sent, so memories stop taking the real date as the story's date. Older memories stay in the vault until a scan resolves them. (#2949)",
+          "highlight": true
+        },
+        {
           "version": "1.2.4",
           "date": "2026-12-16",
           "notes": "The Vault, the expanded memory and prompt editors, the macro reference and the Creating Memories window now open as Marinara Engine's own dialogs. Escape, the back button and a press outside close only the window on top, so pressing Escape in a delete confirmation no longer closes the Vault behind it too. The Messages to process and Vault character dropdowns use the Engine's dropdown on Engines that have one.",
@@ -818,9 +830,33 @@
     "otome-forge": {
       "versions": [
         {
+          "version": "0.80.0",
+          "date": "2026-12-17",
+          "notes": "- Two new image styles for Pony-family SDXL models, Pony and Pony (AutismMix), in Image prompt style under Settings → Images and in setup's Connections step. Pony starts every picture's prompt with score_9, score_8_up, score_7_up, masterpiece, best quality, absurdres, and adds score_5 to score_1 with the usual quality negatives to the negative prompt. Pony (AutismMix) starts with the same score tags, and its own negatives are only text, watermark, logo and signature, since its author says generic quality negatives make pictures worse. Otome Hearth still adds the negatives it uses for framing and ratings with either style. The score tags come before your own Image style, except on a NovelAI connection, which keeps NovelAI's own tag order. Thanks to Teashrock for the request. (#2938)",
+          "highlight": true
+        },
+        {
+          "version": "0.79.1",
+          "date": "2026-12-16",
+          "notes": "- Pressing Cancel just as a won date or a date invitation finished planning could still use the gift, keep the date and accept the invitation. A Cancel before the date is saved now keeps nothing: the gift isn't used and the invitation stays open. Close on a hangout at that moment no longer leaves the hangout behind either. A Cancel or Close that comes while the date or hangout is being saved is too late: it is kept, with its gift spent, and waits in the Album. (#2939)",
+          "highlight": false
+        },
+        {
           "version": "0.79.0",
           "date": "2026-12-16",
-          "notes": "- New in Your cast: Export Bibles saves every love interest’s bible and your own in one file, with each portrait it can read. A card doesn’t always become the same bible twice, so the file lets you, or anyone you share it with, start a story with the same cast. Only bibles and portraits go into it; affection, memories and chapters stay in the story. A story made before 0.54.0 has no bible for you, so its file leaves you out until you choose Create your bible on your card.\n- New in setup: Import Bibles, at the end of the Story step, starts a new story from such a file. Its love interests fill the Cast step and its protagonist, if the file has one, is a third choice in You. You still pick their pronouns and can add or remove anyone. Nobody from the file gets a new bible, anyone whose portrait came with them keeps it instead of being painted, and the world is planned around their bibles. (#2925)",
+          "notes": "- Album → Dates has Invite on a date, above your won dates. Choose who comes, where you go (one of Date Night's places or a place your story has painted), what you wear, a gift and, if you like, what you do there. Each love interest can come on one date you plan a week, counted from Monday, and once you've invited everyone the button waits until Monday. It pays as a new date from Wish does, with its affection shared by everyone on it, and the dates you planned are listed under Dates you planned. (#2933)",
+          "highlight": true
+        },
+        {
+          "version": "0.78.1",
+          "date": "2026-12-16",
+          "notes": "- Each main chapter's planner is now told to word its questions in Before this chapter so they give away nothing that happens in the chapter, and to ask something no earlier chapter asked. It reads your 12 newest answers from earlier chapters, with their questions, to know what was asked. (#2932)",
+          "highlight": false
+        },
+        {
+          "version": "0.78.0",
+          "date": "2026-12-16",
+          "notes": "- New in the reader: **Edit lines**, a pencil beside Rewrite and Ease off (and beside a line in the Backlog). Change the words of a line you have read and who says it: any love interest or friend, anyone already speaking in the scene, narration, or someone's thoughts. Saving makes no model call. The next scenes and the story's memory follow your lines, and chapter summaries already written stay as they are. If the next scene was already written ahead, it is written again from your lines (1 call) and its key moment, if it has one, is painted again. (#2924)",
           "highlight": true
         },
         {
@@ -911,30 +947,6 @@
           "version": "0.73.2",
           "date": "2026-12-11",
           "notes": "- The writing rules every story prompt follows now ask for people with depth: motives aren't simplified to make the plot or a relationship easier to write, everyone acts on their own motives, needs and desires, and people can be hypocritical, illogical and unreasonable to a degree.",
-          "highlight": false
-        },
-        {
-          "version": "0.73.1",
-          "date": "2026-12-10",
-          "notes": "- Scenes, Confrontations and Closers say a few things once instead of twice. When dubious consent or non-consent isn't one of your Lines, the rule that a refusal is the protagonist's own and binds only them is now stated once; the romance and dark-romance lines no longer repeat it. The expression rule no longer repeats the writing rule that a face may contradict the words. A banned phrase you typed that is already on the built-in list is sent once.",
-          "highlight": false
-        },
-        {
-          "version": "0.73.0",
-          "date": "2026-12-10",
-          "notes": "- New in Settings → Images: Use my backgrounds (off by default). A new place gets the closest-matching background from your Engine’s backgrounds instead of a painting, matched by meaning with the story’s embedding model at no model cost, or by shared words when that model is missing or slow. It needs no image connection, places that already have a picture keep it, and Background in a scene still changes any place.",
-          "highlight": true
-        },
-        {
-          "version": "0.72.0",
-          "date": "2026-12-10",
-          "notes": "- Scenes send far less. A scene no longer lists every place saved in your story: a place the story names again still gets its saved picture, matched by its name, and a place named some other way is painted as a new one. Each love interest's card, what everyone wears and the earlier chapters the story recalls are now picked once per chapter, for everyone in it, and sent in the part of the prompt your connection can cache, so a chapter's later scenes, its Confrontation and its Closer cost less. A look changed during a chapter is still told to the scenes after it. In a story with 194 saved places, a scene went from about 21,600 tokens to about 10,000 before its memory and the chapter's earlier scenes.",
-          "highlight": true
-        },
-        {
-          "version": "0.71.1",
-          "date": "2026-12-10",
-          "notes": "- Each main chapter's planner is now told to ask you one or two questions about your protagonist in Before this chapter, before its first scene is written, so the chapter can build on your answers. Before, it usually asked none. A chapter whose plan still asks none, or no question it can use, starts without them. Route, repair, bond and friend chapters still ask nothing.",
           "highlight": false
         }
       ]

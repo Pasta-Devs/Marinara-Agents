@@ -275,3 +275,25 @@ export function createCallReplyFeed<T extends CallReplyTurn>(
 }
 
 export type CallReplyFeed<T extends CallReplyTurn> = ReturnType<typeof createCallReplyFeed<T>>;
+
+/** Your own words on the call screen (Pasta-Devs/Marinara-Agents#2941). `partial` while you are still speaking. */
+export type CallCaption = { turn: number; text: string; partial: boolean };
+
+/**
+ * Keeps the caption of your newest turn. Each turn is numbered when it begins (speech recognition starts, a recorded
+ * clip is queued, a line is typed), and every update carries its turn: the words so far, the line the model is sent,
+ * or null when it sends none (a typed line, nothing heard). An update from an older turn never covers a newer one.
+ */
+export function createCallCaptions(set: (caption: CallCaption | null) => void) {
+  let begun = 0;
+  let shown = 0;
+  return {
+    begin: () => ++begun,
+    show(turn: number, text: string | null, partial = false) {
+      if (turn < shown) return;
+      shown = turn;
+      const words = text?.trim();
+      set(words ? { turn, text: words, partial } : null);
+    },
+  };
+}

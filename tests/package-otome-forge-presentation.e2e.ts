@@ -2441,13 +2441,14 @@ test.describe("Otome Forge reader mobile", () => {
       };
       await openTools();
       const tools = secondary.getByRole("button");
-      await expect(tools).toHaveCount(6);
+      await expect(tools).toHaveCount(7);
       expect(await tools.evaluateAll((buttons) => buttons.map((button) => button.getAttribute("aria-label")))).toEqual([
         "Auto",
         "Skip what you’ve read",
         "Hide the text",
         "Backlog",
         expect.stringMatching(/^Rewrite this scene/u),
+        "Edit the lines of this scene you’ve read",
         "Ease off",
       ]);
       const boxes = await tools.evaluateAll((buttons) =>
@@ -2491,6 +2492,9 @@ test.describe("Otome Forge reader mobile", () => {
         });
       }
       expect(await secondary.getByRole("button", { name: /^Rewrite this scene/u }).innerText()).toBe("");
+      expect(
+        await secondary.getByRole("button", { name: "Edit the lines of this scene you’ve read" }).innerText(),
+      ).toBe("");
       expect(await secondary.getByRole("button", { name: "Ease off" }).innerText()).toBe("");
       await page.screenshot({ path: testInfo.outputPath(`mobile-${viewport.width}-controls.png`) });
       await page.emulateMedia({ reducedMotion: "reduce", colorScheme: "dark" });

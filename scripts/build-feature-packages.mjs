@@ -647,7 +647,7 @@ const features = [
   },
   {
     id: "memory-nag",
-    version: "1.2.4",
+    version: "1.3.0",
     minEngineVersion: "2.4.4",
     maxEngineExclusive: MAX_ENGINE_EXCLUSIVE,
     name: "Memory Nag",
@@ -777,7 +777,7 @@ const features = [
   {
     id: "conversation-calls",
     name: "Calls",
-    version: "1.2.2",
+    version: "1.3.0",
     minEngineVersion: HOST_CHARACTERS_BUILT_AGAINST.engineVersion,
     capabilityApi: HOST_CHARACTERS_CAPABILITY_API,
     builtAgainst: HOST_CHARACTERS_BUILT_AGAINST,
@@ -947,7 +947,7 @@ const features = [
   },
   {
     id: "otome-forge",
-    version: "0.79.0",
+    version: "0.81.0",
     minEngineVersion: "2.5.1",
     // The browser tab's openConnection prop and the debugMode field of /generate/raw arrived in capability API 1.386.
     capabilityApi: Object.freeze({ major: 1, minor: 386 }),

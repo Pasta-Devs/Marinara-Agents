@@ -365,7 +365,7 @@
         },
         "id": "conversation-calls",
         "name": "Calls",
-        "version": "1.2.2",
+        "version": "1.3.0",
         "description": "Adds live audio and video calls with Conversation characters. Add as both a Command and an Agent in Chat Settings → Agents → Commands/Calls for Conversation mode.",
         "engine": {
           "min": "2.5.2",
@@ -400,8 +400,8 @@
           },
           {
             "path": "client.js",
-            "sha256": "8852b403b912d60f44d3e33bdefb1477f00bb13585c7c20ebead62cf5bfe3444",
-            "bytes": 174268
+            "sha256": "e929865a8b51767dc5f67c66acfdb469a285e48172ff33ff3971356b328204ab",
+            "bytes": 176432
           }
         ],
         "permissions": [
@@ -419,9 +419,9 @@
       "category": "misc",
       "iconUrl": "https://raw.githubusercontent.com/Pasta-Devs/Marinara-Agents/main/artwork/agent-covers/conversation-calls.png",
       "artifact": {
-        "url": "https://raw.githubusercontent.com/Pasta-Devs/Marinara-Agents/main/artifacts/conversation-calls-1.2.2.zip",
-        "sha256": "9bff58aed4f89bb079fa62215080f1ab3f9c173fc4b36fe308214b87cf0dfb4a",
-        "bytes": 576176
+        "url": "https://raw.githubusercontent.com/Pasta-Devs/Marinara-Agents/main/artifacts/conversation-calls-1.3.0.zip",
+        "sha256": "28a1050615afdf69c6bf2edbe7addcaf60472f46e231b0896eb367e3d2755d5d",
+        "bytes": 578340
       },
       "documentationUrl": "https://github.com/Pasta-Devs/Marinara-Agents#conversation-calls"
     },
@@ -3051,7 +3051,7 @@
         },
         "id": "memory-nag",
         "name": "Memory Nag",
-        "version": "1.2.4",
+        "version": "1.3.0",
         "description": "Remembers loose ends from your roleplay, like promises and open questions, and reminds the AI when they matter. Add the Agent in Chat Settings → Agents → Tracker Agents for Roleplay mode. Once active, configure it in its standalone Memory Nag section.",
         "engine": {
           "min": "2.4.4",
@@ -3080,13 +3080,13 @@
           },
           {
             "path": "server.mjs",
-            "sha256": "ee98538b1c15ce5db5c51ad44e2701a39a8eab8d763f1baa4de006c1c0f43093",
-            "bytes": 23646
+            "sha256": "ab0dfbb62a2469744a715e40942493744c5bfa204fe7a774623e492ae4fdc1e3",
+            "bytes": 25915
           },
           {
             "path": "client.js",
-            "sha256": "68fbffe1752e2deb96ffae0050f3b3ae660f2b818c16dd20a29d1880ebb14442",
-            "bytes": 145108
+            "sha256": "52979b82c95428f993bd282b124d9df4a7983c90dea3b1cd4f9c8482879fd1d9",
+            "bytes": 147980
           }
         ],
         "permissions": [
@@ -3102,9 +3102,9 @@
       "category": "tracker",
       "iconUrl": "https://raw.githubusercontent.com/Pasta-Devs/Marinara-Agents/main/artwork/agent-covers/memory-nag.png",
       "artifact": {
-        "url": "https://raw.githubusercontent.com/Pasta-Devs/Marinara-Agents/main/artifacts/memory-nag-1.2.4.zip",
-        "sha256": "4dc848d1e814294212026a4ae1a9b5caa97b284966886790b92b23566c664aa5",
-        "bytes": 172300
+        "url": "https://raw.githubusercontent.com/Pasta-Devs/Marinara-Agents/main/artifacts/memory-nag-1.3.0.zip",
+        "sha256": "c154759072789759ee5f9efbbfe701e512690402aa8a0fd18d0f314dcecef5a3",
+        "bytes": 177441
       },
       "documentationUrl": "https://github.com/Pasta-Devs/Marinara-Agents#memory-nag"
     },
@@ -3334,7 +3334,7 @@
         },
         "id": "otome-forge",
         "name": "Otome Hearth",
-        "version": "0.79.0",
+        "version": "0.80.0",
         "description": "An otome game in its own Home tab, made from your own characters: love interests who remember what you chose, their messages to you, dates and mini-games, and wishes for outfits and memories paid for only with Starlight you earn. Install it, restart Marinara Engine when prompted, then open Home → Otome Hearth.",
         "engine": {
           "min": "2.5.1",
@@ -3392,13 +3392,13 @@
           },
           {
             "path": "server.mjs",
-            "sha256": "0a03208cb2e35c7a12194433e9ba6d9216d6a29afda55c4a9b71fa8426b30fbf",
-            "bytes": 1000770
+            "sha256": "757bb880c3cbec8a3e87096578d201fee55b906ae586048e63a49ccae4d8b91c",
+            "bytes": 1003545
           },
           {
             "path": "client.js",
-            "sha256": "d2ccd1951b2c171da563509cd44cd3541519de6460ce5bd423d313870165a026",
-            "bytes": 1817770
+            "sha256": "18e90dc8eebe373c5353eb6dfe9443aa475f6b1405c93ee77959509f91df6c06",
+            "bytes": 1818038
           },
           {
             "path": "otome-hearth-icon.png",
@@ -3527,9 +3527,9 @@
       "category": "misc",
       "iconUrl": "https://raw.githubusercontent.com/Pasta-Devs/Marinara-Agents/main/artwork/agent-covers/otome-forge.png",
       "artifact": {
-        "url": "https://raw.githubusercontent.com/Pasta-Devs/Marinara-Agents/main/artifacts/otome-forge-0.79.0.zip",
-        "sha256": "7ab2775981ec0dbaf72e0b8b21f6f891d87db212434732dbf22a05ac5b31947e",
-        "bytes": 3890789
+        "url": "https://raw.githubusercontent.com/Pasta-Devs/Marinara-Agents/main/artifacts/otome-forge-0.80.0.zip",
+        "sha256": "1afef5e2db87ee51e45f0a9d13108d59d0b1c711cfb680d56b90872e7c22c7f9",
+        "bytes": 3893832
       },
       "documentationUrl": "https://github.com/Pasta-Devs/Marinara-Agents/blob/main/packages/otome-forge/README.md"
     },

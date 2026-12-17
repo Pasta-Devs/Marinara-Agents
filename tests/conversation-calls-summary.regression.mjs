@@ -86,7 +86,7 @@ assert.deepEqual(buildCallSummaryCompletionOptions(selected.model), {
 
 const packageRoot = join(repoRoot, "packages/conversation-calls");
 const manifest = JSON.parse(await readFile(join(packageRoot, "manifest.json"), "utf8"));
-assert.equal(manifest.version, "1.2.2");
+assert.equal(manifest.version, "1.3.0");
 assert.equal(manifest.engine.min, "2.5.2");
 for (const payload of manifest.files) {
   const bytes = await readFile(join(packageRoot, payload.path));
@@ -118,7 +118,7 @@ const callSurfaceSource = await readFile(
 assert.match(callSurfaceSource, /CALL_AUDIO_CONVERSION_YIELD_SAMPLES = 32_768/u);
 assert.match(callSurfaceSource, /await yieldDuringAudioConversion\(\)/u);
 // A recorded clip frees its place once the server has transcribed it and starts answering, not after the reply plays.
-assert.match(callSurfaceSource, /await streamCallReply\("media", formData, transcribed\)/u);
+assert.match(callSurfaceSource, /await streamCallReply\("media", formData, transcribed, captionTurn\)/u);
 // The dialog moves focus to its close button, keeps Tab inside, and hands focus back when it closes.
 assert.match(callSurfaceSource, /useDialogFocusScope\(\s*mobileChatSheetOpen,\s*mobileChatSheetRef,/u);
 assert.match(callSurfaceSource, /\{mobileChatSheetOpen && \(\s*<div\s+ref=\{mobileChatSheetRef\}\s+role="dialog"/u);

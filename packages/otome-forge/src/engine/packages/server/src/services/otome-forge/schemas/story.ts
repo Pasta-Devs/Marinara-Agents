@@ -109,6 +109,8 @@ export const SegmentSchema: ZodType<Segment> = z.object({
   // #2585: a narration line's sound cue: at most 200 characters between its brackets (S/story/beats.ts
   // SOUND_CUE_MAX), each up to two UTF-16 units.
   sound: short(400).optional(),
+  // #2924: how many times the player saved a change to the line (S/story/beats.ts editLines).
+  edited: z.number().int().min(1).optional(),
 });
 
 const ChoiceSchema: ZodType<ForgeChoice> = z.object({
@@ -245,8 +247,8 @@ export const ConfrontationSchema: ZodType<Confrontation> = z.union([
 
 /**
  * A date's plan (SH/dates.ts); a damaged one reads as none, so the chapter is not a playable date. #2128's `gift`,
- * #2156's `clearAir`, #2283's `second`, #2303's pulled date (`item`, `cast`, `newcomers`, `grand`) and #2424's `invited`
- * are optional, as every date planned before them has none.
+ * #2156's `clearAir`, #2283's `second`, #2303's pulled date (`item`, `cast`, `newcomers`, `grand`), #2424's `invited`
+ * and #2933's `planned` are optional, as every date planned before them has none.
  */
 const DatePlanSchema: ZodType<DatePlan> = z.object({
   li: z.string(),
@@ -270,6 +272,8 @@ const DatePlanSchema: ZodType<DatePlan> = z.object({
   grand: z.literal(true).optional(),
   // #2424: the date he asked her on in Messages, by his message's id.
   invited: short(60).optional(),
+  // #2933: a date she planned herself (its `cast` is everyone she invited).
+  planned: z.literal(true).optional(),
 });
 
 const SCORE_VALUES: ReadonlySet<unknown> = new Set([-1, 0, 1]);

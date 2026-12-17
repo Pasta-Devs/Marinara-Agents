@@ -1283,6 +1283,12 @@ export interface RunState {
    * newest Cook together rounds and the home scenes started. Absent until something of it is saved.
    */
   hearth?: HearthState;
+  /**
+   * #2933: the dates she planned herself, as `world.inviteWeekly` keeps his invitations: this local week's Monday as its
+   * key, `wrote` the love interests she took on one that week (each once a week), `attempts` how many she planned.
+   * Absent until she plans one; never sent to the client (GET /runs/:run/dates gives who is `free`).
+   */
+  plannedWeekly?: PhoneDaily;
 }
 
 /** One Shop purchase as the state keeps it (S/routes/shop.ts): what it bought, a gift id or `figurine:<li>`. */
@@ -1547,6 +1553,26 @@ export interface Segment {
    * a thought; absent when the line had none.
    */
   sound?: string;
+  /**
+   * #2924: how many times the player saved a change to this line (Edit lines); absent on a line as the model wrote it.
+   * Its voice is made again for each (lib/audio.ts lineVoiceRequest).
+   */
+  edited?: number;
+}
+
+/**
+ * #2924: POST /runs/:run/chapters/:key/beats/:i/lines {rewrites, lines}: lines of a scene the player has seen, with new
+ * words and speaker. `at` is the line's place in the mainline (`segments`), or with `choice` and `option` in that
+ * option's branch. `speaker` is "" for narration (and, with `thought`, the protagonist's thoughts) or someone in the
+ * story: the protagonist, a love interest, a friend or anyone who already speaks in this scene.
+ */
+export interface LineEdit {
+  choice?: string;
+  option?: string;
+  at: number;
+  speaker: string;
+  text: string;
+  thought: boolean;
 }
 
 export interface ChoiceOption {

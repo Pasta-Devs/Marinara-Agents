@@ -37,6 +37,22 @@ Resolve an existing memory only when this batch clearly settles it. Never invent
   MEMORY_NAG_DEFAULT_VAULT_PROMPT,
 );
 assert.equal(normalizeMemoryNagSettings({ vaultPrompt: "  Keep only promises.  " }).vaultPrompt, "Keep only promises.");
+// A vault that stored the 1.2.x default moves to the open-threads default (#2949).
+assert.equal(
+  normalizeMemoryNagSettings({
+    vaultPrompt: `You are a memory handler. Read the roleplay batch below and save only details worth nagging a character about later or resolve those that have already been addressed:
+- Keep each memory to up to three short sentences.
+- Capture promises, meaningful actions, relationship changes, mistakes, debts, injuries, and memorable admissions.
+- A memory can belong to more than one character.
+- Skip the user unless they asked a character to remember, promise, or do something, but that memory is bounded to the character (or characters) they directed it to.
+- You may quote a short dialogue line verbatim when its exact wording matters, then name the speaker and rough context. Example: "I promise to keep you safe," Dottore promised to Mari after her panic attack at the lab.
+- Resolve an existing memory only when this batch clearly settles it.
+- Do not duplicate existing memories.
+- Never invent character IDs.`,
+  }).vaultPrompt,
+  MEMORY_NAG_DEFAULT_VAULT_PROMPT,
+);
+assert.match(MEMORY_NAG_DEFAULT_VAULT_PROMPT, /open threads/);
 const customScanMessages = buildMemoryNagScanMessages({
   participants: [{ id: "dottore", name: "Dottore", current: true }],
   transcript: "Dottore promised to behave.",

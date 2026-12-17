@@ -9,6 +9,19 @@
 //   from the Album), one with the same company still open is returned (a double tap, a retry, a reopened screen), and
 //   the check runs again inside the run's foreground queue, so two requests never plan two dates. A pulled date is
 //   never Make it right.
+// - #2933, a date she plans (POST /dates/planned): she invites one love interest or several, picks where (one of Date
+//   Night's places, or a place the story has painted) and may say what they do (the player's own words, which P26
+//   plans to). Three scenes (DATE_BEATS), never Make it right, as a `date-<n>` with `chapter.date.planned` and its
+//   `cast`. Each love interest comes on one such date per local week from Monday (forgeWeekKey, as his invitations
+//   count weeks): `state.plannedWeekly` keeps whom she took this week, and the write that registers the date takes
+//   them for the week it is saved in (a plan begun on Sunday and saved on Monday takes Monday's), so a date planned and
+//   not finished still uses its week. Someone taken this week is a 409 `conflict`, checked before anything is worn or
+//   planned and again inside the run's foreground queue and in that write, so a refused or failed plan records nothing
+//   and two requests never plan two dates. His invitations and friends' hangouts never count toward it. It pays as a
+//   won date does, its affection split among everyone on it.
+// - #2939: a won date, his invitation's and one she plans are each saved by one write (planDate), which checks Cancel
+//   first: a Cancel before it keeps nothing (the chapter goes, and no gift, week or accepted invitation is taken), and
+//   one that comes while it lands answers with the date it saved (S/story/beats.ts cancellableSave).
 // - Date Night is no longer started. Its evenings already saved (`date-<n>` with no item) are listed, read, finished
 //   and kept as before: one planned as Make it right stays one only while its rupture stands (SH/dates.ts
 //   stillToMend), and its scenes and finish follow that, as do a double date's (#2283 `second`) and an evening to
@@ -37,7 +50,8 @@
 //   outcome (SH/dates.ts dateOutcome). One revision-checked write of `${R}:state` counts it exactly once: 120 Starlight
 //   within the day's activity cap and 100 affection, never capped and never counted toward the day's (#2608), whatever
 //   the outcome (failure pays; caps limit rewards, never play), the affection split evenly among those it pays
-//   (SH/dates.ts datePayees: a pulled date's first-timers, Date Night's love interest or two), a gift's own affection
+//   (SH/dates.ts datePayees: a pulled date's first-timers, a planned date's cast, Date Night's love interest or two),
+//   a gift's own affection
 //   (SH/shop.ts GIFT_AFFECTION) beside it, split among everyone on the date and never capped as it was paid for in
 //   Starlight (its own `gift` grant), the "first date" timeline entry for each it pays, and on a Make it right date
 //   whose rupture still stands, whose every scene had its choice made and whose outcome is good or great, the
@@ -63,6 +77,7 @@
 //   never repainted without another tap, a pending record with no live paint here read as stopped, and a ready one
 //   never painted again.
 import type { ForgeMemoryJob } from "@forge-kit/story-memory.mjs";
+import { forgeWeekKey } from "@forge-kit/time-zone-server.mjs";
 import { z, type ZodType } from "zod";
 import type {
   ActivityGrant,
@@ -72,6 +87,7 @@ import type {
   LiId,
   LiState,
   Paint,
+  PlaceArt,
   RunState,
   Unit,
   World,
@@ -87,6 +103,7 @@ import {
   DATE_BEATS,
   PARTNER_CHOICE,
   PULLED_PLACE,
+  STORY_PLACE,
   dateCast,
   dateOutcome,
   datePayees,
@@ -100,6 +117,7 @@ import {
   type DatePick,
   type DatePlan,
   type DatesView,
+  type PlannedDateInput,
   type PulledDate,
   type PulledDateInput,
 } from "../../../../../client/src/features/otome-forge/shared/dates.js";
@@ -355,7 +373,9 @@ export function entryOf(runId: string, chapter: Chapter, state: RunState, outcom
     key: chapter.key,
     li: date.li,
     ...(date.second ? { second: date.second } : {}),
-    ...(date.item ? { item: date.item, cast: dateCast(date) } : {}),
+    ...(date.item ? { item: date.item } : {}),
+    ...(date.cast ? { cast: dateCast(date) } : {}),
+    ...(date.planned ? { planned: true as const } : {}),
     title: chapter.title,
     place: date.place,
     placeName: date.placeName,
@@ -371,7 +391,7 @@ export function entryOf(runId: string, chapter: Chapter, state: RunState, outcom
 
 /**
  * GET /runs/:run/dates: each love interest (a rupture, an open date), the finished dates and (#2303) the open ones,
- * newest first, and each date won from Wish with its playthroughs.
+ * newest first, each date won from Wish with its playthroughs, and (#2933) whom she may still invite this week.
  */
 export async function datesView(deps: Pick<DateDeps, "store">, runId: string): Promise<DatesView> {
   const run = await readRun(deps.store, runId);
@@ -384,10 +404,15 @@ export async function datesView(deps: Pick<DateDeps, "store">, runId: string): P
   ).filter((item): item is Item => !!item && isDateKind(item.kind));
   const done = chapters.filter((chapter) => isFinished(run.state, chapter));
   const won = done.filter((chapter) => chapter.date!.item).slice(0, DATES_LISTED);
-  const evenings = done.filter((chapter) => !chapter.date!.item).slice(0, DATES_LISTED);
-  const finished = done.filter((chapter) => won.includes(chapter) || evenings.includes(chapter));
-  // ponytail: reads each listed date's beats for its outcome; the ceiling is 2 × DATES_LISTED dates of up to 6 scenes
-  // per visit, and the upgrade path is the outcome kept on the chapter when the date is finished.
+  // #2933: the dates she planned, apart too.
+  const mine = done.filter((chapter) => chapter.date!.planned).slice(0, DATES_LISTED);
+  const evenings = done.filter((chapter) => !chapter.date!.item && !chapter.date!.planned).slice(0, DATES_LISTED);
+  const finished = done.filter(
+    (chapter) => won.includes(chapter) || mine.includes(chapter) || evenings.includes(chapter),
+  );
+  // ponytail: reads each listed date's beats for its outcome; the ceiling is 3 × DATES_LISTED dates (won, planned and
+  // evenings, each capped) of up to 6 scenes per visit, and the upgrade path is the outcome kept on the chapter when
+  // the date is finished.
   const dates = await Promise.all(
     finished.map(async (chapter) =>
       entryOf(runId, chapter, run.state, outcomeOf(chapter, datePicks(await readBeats(deps.store, runId, chapter)))),
@@ -402,12 +427,16 @@ export async function datesView(deps: Pick<DateDeps, "store">, runId: string): P
       ...(run.state.owned.unseen.includes(item.id) ? { new: true as const } : {}),
     };
   });
+  const taken = takenIn(run.state, forgeWeekKey(Date.now()));
   return {
     dates,
     open: chapters
       .filter((chapter) => !isFinished(run.state, chapter))
       .map((chapter) => entryOf(runId, chapter, run.state, null)),
     pulled,
+    free: run.units
+      .filter((unit) => unit.bible && run.state.lis[unit.id] && !taken.includes(unit.id))
+      .map((unit) => unit.id),
   };
 }
 
@@ -524,6 +553,101 @@ export async function startPulledDate(
   });
 }
 
+// #2933: a date she plans
+
+/** The love interests she took on a date she planned in the local week from `week` (its Monday). */
+const takenIn = (state: Pick<RunState, "plannedWeekly">, week: string): LiId[] =>
+  state.plannedWeekly?.days[week]?.wrote ?? [];
+
+/**
+ * `state` with `cast` taken for the local week `week`, or a 409 `conflict` when one of them was taken already. Pure, so
+ * a revision-checked write may run it again; only this week is kept (an earlier one no longer limits anything).
+ */
+export function takeWeek(state: RunState, cast: readonly LiId[], week: string): RunState {
+  const taken = takenIn(state, week);
+  if (cast.some((li) => taken.includes(li))) {
+    throw conflict("You took one of them on a date you planned this week. Invite them again from Monday.");
+  }
+  const attempts = (state.plannedWeekly?.days[week]?.attempts ?? 0) + 1;
+  return { ...state, plannedWeekly: { days: { [week]: { attempts, wrote: [...taken, ...cast] } } } };
+}
+
+/** The painted place a date at STORY_PLACE goes to, or null for any other place; 400 for one the story does not have. */
+function storyPlaceOf(world: Pick<World, "places">, input: Pick<PlannedDateInput, "place" | "storyPlace">) {
+  if (input.place !== STORY_PLACE) return null;
+  const key = input.storyPlace;
+  const place = key && Object.hasOwn(world.places, key) ? world.places[key] : undefined;
+  if (!place?.name.trim()) throw badRequest("No such place in this story.");
+  return place;
+}
+
+/**
+ * #2933: checks a date she plans before anything is worn, given or planned, and again inside the run's queue: love
+ * interests the story has (404), each once (400), none holding a grievance of their own with her (409 `locked`, first,
+ * as every date route), none taken on a date she planned this week (409 `conflict`), a place the story has (400), and
+ * a gift that is hers to give (giveGift).
+ */
+function checkPlanned(run: RunDocuments, input: PlannedDateInput) {
+  if (!input.cast.length || new Set(input.cast).size !== input.cast.length) {
+    throw badRequest("Invite one love interest or more, each once.");
+  }
+  const units = input.cast.map((li) => partnerOf(run, li));
+  for (const li of input.cast) assertNotHeld(run.state, li);
+  takeWeek(run.state, input.cast, forgeWeekKey(Date.now()));
+  const storyPlace = storyPlaceOf(run.world, input);
+  if (input.gift) giveGift(run.state, run.world.content, input.gift);
+  return { units, storyPlace };
+}
+
+/** POST /dates/planned's first check (#2933): a refusal before the route wears her look or anything is planned. */
+export async function checkPlannedDate(
+  deps: Pick<DateDeps, "store">,
+  runId: string,
+  input: PlannedDateInput,
+): Promise<void> {
+  const run = await readRun(deps.store, runId);
+  if (!run) throw runNotFound();
+  checkPlanned(run, input);
+}
+
+/**
+ * POST /runs/:run/dates/planned (#2933): plans the date she invites them on (P26, from her place and her words) and
+ * saves it as chapter `date-<n>`, taking everyone on it for this week in the write that registers it. The route wears
+ * her picked look first; the love interests come as they are dressed now.
+ */
+export async function startPlannedDate(
+  deps: DateDeps,
+  runId: string,
+  input: PlannedDateInput,
+  { debugMode, signal }: { debugMode: boolean; signal?: AbortSignal },
+): Promise<{ chapter: Chapter; date: DateEntry; resumed: boolean }> {
+  const first = await readRun(deps.store, runId);
+  if (!first) throw runNotFound();
+  if (first.world.forge.phase !== "ready") throw conflict("The world is still being forged.");
+  checkPlanned(first, input);
+  return runForeground(runId, async () => {
+    signal?.throwIfAborted();
+    // Read again inside the queue: a request queued behind one that took them this week is refused.
+    const run = await readRun(deps.store, runId);
+    if (!run) throw runNotFound();
+    const { units, storyPlace } = checkPlanned(run, input);
+    const planned = await planDate(
+      deps,
+      runId,
+      run,
+      {
+        units,
+        cast: input.cast,
+        herLook: input.herLook,
+        gift: input.gift,
+        planned: { place: input.place, storyPlace, text: input.plan ?? "" },
+      },
+      { debugMode, signal },
+    );
+    return { chapter: planned.chapter, date: entryOf(runId, planned.chapter, planned.state, null), resumed: false };
+  });
+}
+
 /**
  * What a date is planned from (planDate): everyone on it (the lead first, in `cast` order), her look (worn by the
  * route first), a gift she owns, and either a pulled date's item and its newcomers (#2303) or the message he asked her
@@ -537,12 +661,18 @@ export interface DateToPlan {
   pulled?: { item: Item; newcomers: LiId[] };
   /** #2424: his invitation: its message's id, and what he wrote to ask. */
   invited?: { message: string; text: string };
+  /**
+   * #2933: a date she planned: her place (with STORY_PLACE, the painted place) and what they do in her words ("" for
+   * none).
+   */
+  planned?: { place: PlannedDateInput["place"]; storyPlace: PlaceArt | null; text: string };
 }
 
 /**
  * Plans a date (P26) and saves it as the next `date-<n>`, in the caller's run queue, from the run as read there: the
- * chapter first (one already saved under its key wins), then the state that registers it and spends the gift in the
- * same write. A refused write, or a run deleted meanwhile, takes the chapter back out.
+ * chapter first (one already saved under its key wins), then the state that registers it, spends the gift and (#2933)
+ * takes a planned date's love interests for the week in the same write. A refused or failed write, a Cancel before it
+ * (#2939), or a run deleted meanwhile takes the chapter back out.
  */
 export async function planDate(
   deps: DateDeps,
@@ -551,13 +681,14 @@ export async function planDate(
   input: DateToPlan,
   { debugMode, signal }: { debugMode: boolean; signal?: AbortSignal },
 ): Promise<{ chapter: Chapter; state: RunState }> {
-  const { units, gift, pulled, invited } = input;
+  const { units, gift, pulled, invited, planned } = input;
   const [lead] = units as [Unit, ...Unit[]];
   const item = pulled?.item;
   const liState = run.state.lis[lead.id] ?? defaultLiState();
   const scenes = item?.scenes ?? (item ? 1 : DATE_BEATS);
   const grand = item?.kind === "date5";
-  const placeName = clean(item?.place?.name ?? "", 120);
+  // A won date's place, or (#2933) the painted place she picked; the date keeps its name.
+  const placeName = clean(item?.place?.name ?? planned?.storyPlace?.name ?? "", 120);
   const key = nextDateKey(await dateChapters(deps.store, runId));
   const job: ForgeMemoryJob = "narration";
   const names = units.map((unit) => unit.name);
@@ -566,14 +697,24 @@ export async function planDate(
     cast: input.cast,
     query: {
       cues: [item?.premise ?? "", ...units.map((unit) => unit.bible?.want ?? "")].filter(Boolean),
-      plan: item ? [item.title, item.premise ?? ""].filter(Boolean).join(" ") : `A date ${lead.name} asked for.`,
+      plan: item
+        ? [item.title, item.premise ?? ""].filter(Boolean).join(" ")
+        : planned
+          ? planned.text || `A date ${run.player.name || "the protagonist"} planned.`
+          : `A date ${lead.name} asked for.`,
       speakers: [run.player.name, ...names].filter(Boolean),
     },
     // #2615, long-term recall (S/story/canon.ts): the earlier chapters this date is about, among those every scene of
     // it may know (shared, or his own), saved below for its scenes.
     recallFor: { li: lead.id },
-    chooseBy: [item?.title ?? "", item?.premise ?? "", placeName, invited?.text ?? "", names.join(", ")],
-    // #2676: a pulled date's place is known before its plan.
+    chooseBy: [
+      item?.title ?? "",
+      item?.premise ?? "",
+      placeName,
+      invited?.text ?? planned?.text ?? "",
+      names.join(", "),
+    ],
+    // #2676: a pulled date's place (#2933: or a painted one she picked) is known before its plan.
     ...(placeName ? { places: [placeName] } : {}),
     signal,
     debugMode,
@@ -586,7 +727,7 @@ export async function planDate(
     sex: sexHandoff(run.world),
     ...(placeName ? { placeName } : {}),
   };
-  const place = item ? PULLED_PLACE : PARTNER_CHOICE;
+  const place = item ? PULLED_PLACE : (planned?.place ?? PARTNER_CHOICE);
   const { value, connectionId } = await generateJson(deps, {
     runId,
     job,
@@ -599,6 +740,7 @@ export async function planDate(
       others: units.slice(1),
       state: run.state,
       place,
+      ...(planned?.storyPlace ? { storyPlace: planned.storyPlace } : {}),
       ...(item
         ? {
             pulled: {
@@ -615,6 +757,8 @@ export async function planDate(
       memory: memory.text,
       gift: gift ?? null,
       ...(invited?.text ? { invitation: invited.text } : {}),
+      // #2933: what they do, in her words (P26's lines only with text).
+      ...(planned?.text ? { planned: planned.text } : {}),
     }),
     memory,
     schema: DatePlanReplySchema,
@@ -644,6 +788,7 @@ export async function planDate(
     ...(item ? { item: item.id, cast: input.cast, newcomers: pulled!.newcomers } : {}),
     ...(grand ? { grand: true as const } : {}),
     ...(invited ? { invited: invited.message } : {}),
+    ...(planned ? { cast: input.cast, planned: true as const } : {}),
   };
   const chapter: Chapter = {
     key,
@@ -681,20 +826,26 @@ export async function planDate(
     normalizeChapter,
     (current) => current ?? chapter,
   );
-  // The gift is spent by the write that registers the date, so a date is never saved without it, nor it given twice.
+  // The gift is spent by the write that registers the date, so a date is never saved without it, nor it given twice;
+  // #2933: so are a planned date's love interests taken for the week.
   let state: RunState | null;
   try {
-    state = await deps.store.updateDoc(runDocTarget("state", stateId(runId)), normalizeState, (current) =>
-      current.chapters[key]
-        ? current
-        : {
-            ...(gift ? giveGift(current, run.world.content, gift) : current),
-            chapters: { ...current.chapters, [key]: { beatsRead: 0, completed: null, applied: [] } },
-          },
-    );
+    state = await deps.store.updateDoc(runDocTarget("state", stateId(runId)), normalizeState, (current) => {
+      if (current.chapters[key]) return current;
+      // #2939: a date cancelled before this write keeps nothing and spends nothing (no gift, nobody's week); once it
+      // lands, it is saved, and the route answers with it (S/story/beats.ts cancellableSave).
+      signal?.throwIfAborted();
+      const given = gift ? giveGift(current, run.world.content, gift) : current;
+      return {
+        // #2933: the local week it is saved in, whenever its plan began.
+        ...(planned ? takeWeek(given, input.cast, forgeWeekKey(Date.now())) : given),
+        chapters: { ...current.chapters, [key]: { beatsRead: 0, completed: null, applied: [] } },
+      };
+    });
   } catch (error) {
-    // The gift was given elsewhere while the date was planned: the plan goes, as it would with the run.
-    if (gift) await deps.store.removeDoc(chapterId(runId, key));
+    // It was cancelled, the gift was given elsewhere while the date was planned, or someone on it was taken this week:
+    // the plan goes, as it would with the run.
+    await deps.store.removeDoc(chapterId(runId, key));
     throw error;
   }
   if (!state) {

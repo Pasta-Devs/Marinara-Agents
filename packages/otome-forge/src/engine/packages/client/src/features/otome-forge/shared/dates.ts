@@ -10,6 +10,9 @@
 // its affection is split among those on that date for the first time. Date Night (a date planned from a place picked
 // on the day, Make it right during a rupture, an evening to clear the air, a double date) is no longer started; the
 // ones a story already has stay readable and can be finished.
+// #2933: the player may also invite love interests on a date she plans herself (Album → Dates): where they go (one of
+// Date Night's places or a place the story has painted) and, if she likes, what they do. Each love interest comes on
+// one such date per local week (from Monday); it pays as a won date does, its affection split among everyone on it.
 // Pure TypeScript: types, constants and pure functions.
 import type { ActivityGrant, Grievance, LiId, LiState, Paint } from "./api-types";
 import type { MusicMood } from "./faces";
@@ -140,13 +143,15 @@ export interface DatePlan {
   grand?: true;
   /** #2424: the date he asked her on in Messages: his message's id; he chose the place (PARTNER_CHOICE). */
   invited?: string;
+  /** #2933: a date she planned herself, with everyone she invited (`cast`): she chose the place. */
+  planned?: true;
 }
 
 /** Everyone on a date: a pulled date's cast, else Date Night's love interest and, on a double date, the second. */
 export const dateCast = (plan: Pick<DatePlan, "li" | "second" | "cast">): LiId[] =>
   plan.cast?.length ? plan.cast : plan.second ? [plan.li, plan.second] : [plan.li];
 
-/** Who a counted date pays: a pulled date's first-timers, else everyone on it. */
+/** Who a counted date pays: a pulled date's first-timers, else everyone on it (#2933: a planned date's whole cast). */
 export const datePayees = (plan: Pick<DatePlan, "li" | "second" | "cast" | "newcomers">): LiId[] =>
   plan.newcomers ?? dateCast(plan);
 
@@ -159,9 +164,11 @@ export interface DateEntry {
   li: LiId;
   /** The second love interest a double date invited, or undefined for a date for two. */
   second?: LiId;
-  /** #2303: a pulled date's item id, and everyone on it. */
+  /** #2303: a pulled date's item id, and everyone on it (#2933: a planned date's too). */
   item?: string;
   cast?: LiId[];
+  /** #2933: a date she planned herself. */
+  planned?: true;
   title: string;
   place: DatePlace;
   placeName: string;
@@ -191,6 +198,8 @@ export interface DatesView {
   open: DateEntry[];
   /** #2303: each date won from Wish, newest first, with its playthroughs. */
   pulled: PulledDate[];
+  /** #2933: the love interests she may still invite on a date she plans this local week (from Monday). */
+  free: LiId[];
 }
 
 /** #2303: a date won from Wish: the item, its playthroughs (newest first), and everyone who has been on it. */
@@ -209,6 +218,19 @@ export interface PulledDateInput {
   cast: LiId[];
   herLook: string;
   gift?: GiftId;
+}
+
+/**
+ * POST /runs/:run/dates/planned (#2933): whom she invites, where (one of Date Night's places, or with STORY_PLACE a
+ * painted place's key in `world.places`), her look, a gift if she brings one, and what they do in her own words.
+ */
+export interface PlannedDateInput {
+  cast: LiId[];
+  place: DatePlaceId | typeof STORY_PLACE;
+  storyPlace?: string;
+  herLook: string;
+  gift?: GiftId;
+  plan?: string;
 }
 
 /**

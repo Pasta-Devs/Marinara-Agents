@@ -179,9 +179,9 @@ export function normalizeWorldAudio(data: unknown): WorldAudio {
 
 /**
  * The daily messages' quota (S/phone/daily.ts keeps four local days), and the date invitations' (S/phone/invite.ts, four
- * local weeks, each keyed by its Monday); one that fails its schema starts over.
+ * local weeks, each keyed by its Monday; #2933: the dates she plans, on the state); one that fails its schema starts over.
  */
-const PhoneDailySchema: ZodType<PhoneDaily> = z.object({
+export const PhoneDailySchema: ZodType<PhoneDaily> = z.object({
   days: z.record(
     z.string().regex(/^\d{4}-\d{2}-\d{2}$/u),
     z.object({

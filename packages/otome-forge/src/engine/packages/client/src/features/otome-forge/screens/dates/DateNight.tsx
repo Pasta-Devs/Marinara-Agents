@@ -13,6 +13,7 @@
 // also offers Bring a gift; the gift is spent when the date is planned, and the ending names it.
 // #2424: a date he asked her on in Messages opens as `{invite}` at its looks step (it is only him, and he chooses the
 // place and what they do): Begin plans it (POST /dates/invited), which accepts his invitation, and Back leaves.
+// #2933: a date she planned (Album → Dates) opens here as `{key}`, as an earlier date does.
 import { useCallback, useEffect, useId, useRef, useState, type CSSProperties } from "react";
 import { useTranslation } from "react-i18next";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -197,10 +198,7 @@ export function DateNight({
   }, [herWorn]);
   // #2128: the gifts she can bring (owned, and offered under the story's Heat), and the one picked while she has it.
   const [gift, setGift] = useState<GiftId | null>(null);
-  const gifts = giftsFor(view.world.content).flatMap((id) => {
-    const count = wardrobe.data?.gifts?.[id] ?? 0;
-    return count > 0 ? [{ id, count }] : [];
-  });
+  const gifts = giftsToBring(view.world.content, wardrobe.data?.gifts);
   const given = gifts.some((entry) => entry.id === gift) ? gift : null;
 
   const pulled = "item" in open ? (dates.data?.pulled.find((entry) => entry.item.id === open.item) ?? null) : null;
@@ -755,6 +753,17 @@ export function PlaysList({
   );
 }
 
+/** #2128: the gifts she can bring (owned, and offered under the story's Heat), each with how many she has. */
+export function giftsToBring(
+  content: RunView["world"]["content"],
+  owned: Partial<Record<GiftId, number>> | undefined,
+): Array<{ id: GiftId; count: number }> {
+  return giftsFor(content).flatMap((id) => {
+    const count = owned?.[id] ?? 0;
+    return count > 0 ? [{ id, count }] : [];
+  });
+}
+
 interface GiftPickerProps {
   partnerName: string;
   /** The gifts she can bring, each with how many she owns (shown only when there is one). */
@@ -1000,7 +1009,7 @@ function DateEnding({
         <p className="of-eyebrow">
           {mend
             ? t("ui.otomeForge.dateNight.makeItRight")
-            : date.item
+            : date.item || date.planned
               ? t("ui.otomeForge.dateNight.pulledTitle")
               : t("ui.otomeForge.dateNight.title")}{" "}
           · {date.placeName || t(PLACE_NAME_KEYS[date.place], { name: partner.name })}
