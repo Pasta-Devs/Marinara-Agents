@@ -3197,15 +3197,15 @@
         "schemaVersion": 2,
         "capabilityApi": {
           "major": 1,
-          "minor": 830
+          "minor": 832
         },
         "builtAgainst": {
-          "engineVersion": "2.5.2",
-          "engineCommit": "611557bc28a57e63dc634742f59f1769cc1c261c"
+          "engineVersion": "2.5.3",
+          "engineCommit": "6e367fca698cc50a97bc42305a46d42a70f66228"
         },
         "id": "noodle",
         "name": "Noodle",
-        "version": "1.5.26",
+        "version": "1.6.0",
         "description": "A pretend social network where your characters post, share photos, and talk about your chats. Install it, restart Marinara Engine when prompted, then open Home → Noodle.",
         "localizations": {
           "de": {
@@ -3234,7 +3234,7 @@
           }
         },
         "engine": {
-          "min": "2.5.2",
+          "min": "2.5.3",
           "maxExclusive": "4.0.0"
         },
         "kind": [
@@ -3293,8 +3293,8 @@
           },
           {
             "path": "client.js",
-            "sha256": "6d8cce21e7aa8034ee41e1388d5a668ad23b286b47bce4359633cf2238729b36",
-            "bytes": 727746
+            "sha256": "71874344925c55807086997349ba2cdcad33c6cf55c8162f38ccfc67438cf038",
+            "bytes": 724899
           },
           {
             "path": "noodle-klusek.png",
@@ -3315,9 +3315,9 @@
       "category": "misc",
       "iconUrl": "https://raw.githubusercontent.com/Pasta-Devs/Marinara-Agents/main/artwork/agent-covers/noodle.png",
       "artifact": {
-        "url": "https://raw.githubusercontent.com/Pasta-Devs/Marinara-Agents/main/artifacts/noodle-1.5.26.zip",
-        "sha256": "3b39fd9a23955c38c83568eaa440141f91d4c17f762bf443cb7147d5c66211d4",
-        "bytes": 1295883
+        "url": "https://raw.githubusercontent.com/Pasta-Devs/Marinara-Agents/main/artifacts/noodle-1.6.0.zip",
+        "sha256": "5f8c86556339961a671bf6e3fe3228ff4ad99572c6629fc5a4ba5fe39178c220",
+        "bytes": 1293035
       },
       "documentationUrl": "https://github.com/Pasta-Devs/Marinara-Agents/blob/main/packages/noodle/README.md"
     },

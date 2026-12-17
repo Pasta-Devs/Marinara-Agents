@@ -101,12 +101,14 @@ const HOST_CHARACTERS_BUILT_AGAINST = Object.freeze({
   engineVersion: "2.5.2",
   engineCommit: "c18c1af639cd2c253c13f8ca392ac450065025d3",
 });
-// Capability API 1.830 hands packages the Engine's Switch, Checkbox and Spinner (Pasta-Devs/Marinara-Engine#9383), so
-// Noodle and Slurp draw the same controls as the Engine. An older Engine refuses the manifest.
-const HOST_COMPONENTS_CAPABILITY_API = Object.freeze({ major: 1, minor: 830 });
+// Capability API 1.830 hands packages the Engine's Switch, Checkbox and Spinner (Pasta-Devs/Marinara-Engine#9383), and
+// 1.832 its Tabs and SearchInput (Pasta-Devs/Marinara-Engine#9455), so Noodle draws the same controls as the Engine. An
+// older Engine refuses the manifest. 2.5.3 is the first release that carries them (it supports 1.837; 2.5.2 stops at
+// 1.816), so Noodle is built against its release commit and needs it as its minimum.
+const HOST_COMPONENTS_CAPABILITY_API = Object.freeze({ major: 1, minor: 832 });
 const HOST_COMPONENTS_BUILT_AGAINST = Object.freeze({
-  engineVersion: "2.5.2",
-  engineCommit: "611557bc28a57e63dc634742f59f1769cc1c261c",
+  engineVersion: "2.5.3",
+  engineCommit: "6e367fca698cc50a97bc42305a46d42a70f66228",
 });
 const hierarchicalMapsOwnedSourcePaths = [
   "packages/server/src/routes/spatial-context.routes.ts",
@@ -460,7 +462,7 @@ async function removeOwnedSourceSnapshots(excludedPaths) {
 const features = [
   {
     id: "noodle",
-    version: "1.5.26",
+    version: "1.6.0",
     minEngineVersion: HOST_COMPONENTS_BUILT_AGAINST.engineVersion,
     capabilityApi: HOST_COMPONENTS_CAPABILITY_API,
     builtAgainst: HOST_COMPONENTS_BUILT_AGAINST,
