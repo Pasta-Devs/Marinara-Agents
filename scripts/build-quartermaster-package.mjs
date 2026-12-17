@@ -40,16 +40,22 @@ const PACKAGE_ID = "quartermaster";
 // release (0.1.0-dev.2 < 0.1.0), so once a plain 0.1.0 is installed, no
 // prerelease build can ever look newer to Download Agents. Never reset the
 // version back down afterward, even across a long dev-iteration stretch.
-const VERSION = "0.1.38";
+const VERSION = "0.2.0";
 // Declared against the exact staging Engine this scaffold was built and tested
 // against. Do not lower this to reach stable users — see CONTRIBUTING.md.
-const ENGINE_MIN = "2.4.6";
+const ENGINE_MIN = "2.5.3";
 const MAX_ENGINE_EXCLUSIVE = "4.0.0";
-const CAPABILITY_API = Object.freeze({ major: 1, minor: 14 });
+// 1.866: api.files and api.registerRoutes (Pasta-Devs/Marinara-Engine#11001). An
+// older Engine never installs this version and keeps the one it has.
+const CAPABILITY_API = Object.freeze({ major: 1, minor: 866 });
 const BUILT_AGAINST = Object.freeze({
-  engineVersion: "2.4.6",
-  engineCommit: "f66abf7eddb7db6312ff5ba8a080145644191775",
+  engineVersion: "2.5.3",
+  engineCommit: "c3f389846a760472995c3c6891ca047a0b646d8c",
 });
+// Where item images and outfit portraits sat before 0.2.0. server.mjs copies
+// it into the package's own folder once (api.files.adoptLegacyFolder), which
+// only works for a folder the manifest lists here.
+const LEGACY_DATA_FOLDERS = ["gallery/quartermaster"];
 const BASE_DESCRIPTION =
   "An RPG character sheet and inventory for Roleplay: equip gear around your persona's portrait, save outfits, get AI art for items, and let it keep everything in step with the story.";
 // Local/fork dev testing (installing an unpublished build via a self-hosted
@@ -190,8 +196,9 @@ const manifest = {
     { path: "server.mjs", sha256: sha256(serverBuffer), bytes: serverBuffer.byteLength },
     ...iconFiles.map((file) => ({ path: file.path, sha256: sha256(file.data), bytes: file.data.byteLength })),
   ],
-  // storage: package-owned inventory/outfit/image records via persistence.documents.
-  // routes: serves those records (and later, item/portrait images) under /api/quartermaster.
+  // storage: package-owned inventory/outfit records via persistence.documents,
+  //   and the item images and outfit portraits in its own folder (api.files).
+  // routes: serves those records and pictures under /api/quartermaster.
   // chat-read: the sheet needs to know which chat it's showing.
   // chat-write: syncAppearanceMacro (server.mjs) writes chatMeta.macroVariables
   //   via updateChatMetadata, so a user-placed {{getvar::...}} token in the
@@ -220,9 +227,10 @@ const manifest = {
   //   deliberately separate from agent-runtime's prepareContext, which feeds
   //   the TRACKER AGENT its own prior state instead.
   permissions: ["agent-runtime", "chat-read", "chat-write", "network", "prompt-context", "routes", "storage", "ui"],
+  legacyDataFolders: LEGACY_DATA_FOLDERS,
   // The routes permission forces this: getCapabilityPackageInstallIssue in the
   // Engine's package-manager.service.ts rejects install for any package that
-  // declares "routes" but restartRequired: false — privileged routes only
+  // declares "routes" but restartRequired: false — package routes only
   // activate on (re)start, confirmed live when install failed without this.
   restartRequired: true,
 };

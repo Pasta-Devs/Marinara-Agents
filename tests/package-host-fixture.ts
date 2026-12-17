@@ -4,6 +4,8 @@
 //
 // It carries the Engine's own libraries and its QueryClient (packages/client/src/lib/query-client.ts) from
 // MARINARA_ENGINE_ROOT, and no stores or services: a package that needs those reads the adapters' fallbacks here.
+// It also carries the Engine's API client and its Switch and Tabs, which a package cannot load without. It leaves
+// Select out, so a package's dropdowns stay native <select>s that a test can pick from with selectOption.
 // Serve the returned script as a module before the package's client.js.
 import { createRequire } from "node:module";
 import { join } from "node:path";
@@ -30,6 +32,9 @@ export async function buildPackageHostFixture(
   const contents = `${imports.join("\n")}
 import { queryClient } from ${JSON.stringify(join(clientRoot, "src/lib/query-client.ts"))};
 import { supportedCapabilityApi } from ${JSON.stringify(join(engineRoot, "packages/shared/src/schemas/capability-package.schema.ts"))};
+import * as api from ${JSON.stringify(join(clientRoot, "src/lib/api-client.ts"))};
+import { Switch } from ${JSON.stringify(join(clientRoot, "src/components/ui/Switch.tsx"))};
+import { Tabs } from ${JSON.stringify(join(clientRoot, "src/components/ui/Tabs.tsx"))};
 Object.defineProperty(globalThis, "__MARINARA_HOST__", {
   value: Object.freeze({
     version: 1,
@@ -38,8 +43,9 @@ Object.defineProperty(globalThis, "__MARINARA_HOST__", {
     services: Object.freeze({}),
     modules: Object.freeze({ ${modules.join(", ")} }),
     queryClient,
-    components: Object.freeze({}),
+    components: Object.freeze({ Switch, Tabs }),
     data: Object.freeze({}),
+    api,
   }),
 });
 ${
@@ -66,6 +72,8 @@ else document.addEventListener("DOMContentLoaded", mountToaster, { once: true })
     platform: "browser",
     target: "es2020",
     define: { "process.env.NODE_ENV": '"production"' },
+    // The API client imports the Engine's shared package, whose dist/ exists only after a build; read its source.
+    alias: { "@marinara-engine/shared": join(engineRoot, "packages/shared/src/index.ts") },
     logLevel: "silent",
     write: false,
   });

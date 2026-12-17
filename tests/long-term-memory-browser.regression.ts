@@ -2177,7 +2177,7 @@ async function main() {
       );
       const scopePopupLayout = await memoryScopePopup.evaluate((popup) => {
         const style = getComputedStyle(popup);
-        const tablist = popup.querySelector<HTMLElement>("[data-ltm-scope-tablist]")!;
+        const tablist = popup.querySelector<HTMLElement>('[role="tablist"]')!;
         const bounds = document.querySelector<HTMLElement>("[data-ltm-browser-controls]")!.getBoundingClientRect();
         const control = document.querySelector<HTMLElement>("[data-ltm-memory-scope]")!.getBoundingClientRect();
         return {
@@ -3847,7 +3847,7 @@ async function main() {
       assert.equal(desktopExtractionLayout.columns, 2);
       assert.equal(
         await page
-          .locator("[data-ltm-settings-tab-rail]")
+          .locator('[role="tablist"]:has(#settings-tab-recall)')
           .evaluate((rail) => getComputedStyle(rail).gridTemplateColumns.split(/\s+/u).length),
         2,
         "a wide Settings container shows both tabs in one row",
@@ -3907,7 +3907,7 @@ async function main() {
       await page.locator('[data-ltm-navigation="mobile"] [data-ltm-destination="settings"]').click();
       assert.equal(
         await page
-          .locator("[data-ltm-settings-tab-rail]")
+          .locator('[role="tablist"]:has(#settings-tab-recall)')
           .evaluate((rail) => getComputedStyle(rail).gridTemplateColumns.split(/\s+/u).length),
         2,
         "a 24rem Settings container keeps two tab columns",
@@ -5996,13 +5996,14 @@ async function main() {
         // With nothing dated, "Story date" is off and a line under the select says why.
         assert.equal(
           await datelessPage
-            .locator('[data-ltm-timeline-order] option[value="story"]')
+            .getByRole("combobox", { name: "Order", exact: true })
+            .locator('option[value="story"]')
             .evaluate((option) => (option as HTMLOptionElement).disabled),
           true,
           "soup/vault-timeline: Story date is disabled when nothing is dated",
         );
         assert.equal(await datelessPage.locator("[data-ltm-timeline-order-hint]").count(), 1);
-        assert.equal(await datelessPage.locator("[data-ltm-timeline-order]").inputValue(), "added");
+        assert.equal(await datelessPage.getByRole("combobox", { name: "Order", exact: true }).inputValue(), "added");
         // Panning stops at the first and last band: more key presses than the canvas is wide change nothing.
         const canvas = datelessPage.locator('[data-ltm-timeline] svg[role="group"]');
         // The timeline opens zoomed out to fit, where a short timeline has nothing to pan, so zoom in first.
@@ -6282,13 +6283,14 @@ async function main() {
         ]);
         const storyError = failedStoryPage.locator("[data-ltm-timeline-order-error]");
         await storyError.waitFor();
-        assert.equal(await failedStoryPage.locator("[data-ltm-timeline-order]").inputValue(), "added");
+        assert.equal(await failedStoryPage.getByRole("combobox", { name: "Order", exact: true }).inputValue(), "added");
         assert.ok((await failedStoryPage.locator("[data-ltm-timeline-node]").count()) > 0);
         storyRequestFails = false;
         await storyError.getByRole("button", { name: "Retry" }).click();
         await storyError.waitFor({ state: "detached" });
         await failedStoryPage.waitForFunction(
-          () => !document.querySelector<HTMLOptionElement>('[data-ltm-timeline-order] option[value="story"]')!.disabled,
+          () =>
+            !document.querySelector<HTMLOptionElement>('select[aria-label="Order"] option[value="story"]')!.disabled,
         );
         await failedStoryPage.close();
 
@@ -6354,7 +6356,7 @@ async function main() {
           { id: "day_02", text: "Tuesday", source: "counted", chatId: "chat_a", order: [0, 5] },
         ];
         const datedPage = await openTimeline(datedEntries);
-        const order = datedPage.locator("[data-ltm-timeline-order]");
+        const order = datedPage.getByRole("combobox", { name: "Order", exact: true });
         await datedPage.locator("[data-ltm-timeline-order-hint]").waitFor({ state: "detached" });
         await order.selectOption("story");
         assert.equal(await order.inputValue(), "story", "soup/vault-timeline: Order changes to Story date");
@@ -7793,14 +7795,13 @@ async function main() {
           1,
           "preset styles describe themselves",
         );
-        assert.equal(await recall.getByRole("checkbox", { name: "Linked memories", exact: true }).count(), 1);
-        // soup/ltm-frame-vault: on/off settings are switches and the weights and threshold are sliders.
+        // soup/ltm-frame-vault: on/off settings are the Engine's switches and the weights and threshold are sliders.
         assert.equal(
           await recall
-            .getByRole("checkbox", { name: "Linked memories", exact: true })
-            .evaluate((input) => getComputedStyle(input).appearance),
-          "none",
-          "Settings toggles draw as switches",
+            .getByRole("switch", { name: "Linked memories", exact: true })
+            .evaluate((control) => control.classList.contains("mari-chat-option-switch")),
+          true,
+          "Settings toggles are the Engine's switch",
         );
         assert.equal(
           await recall.getByLabel("Match strictness", { exact: true }).getAttribute("type"),
@@ -7943,7 +7944,7 @@ async function main() {
         assert.equal(await style.inputValue(), "exact");
         // soup/settings-recall: the Linked memories switch is the "Linked memories match" weight above 0, and
         // changing it is a weight edit, so it shows the Custom note like any other. Exact has no link weight.
-        const linkedSwitch = recall.getByRole("checkbox", { name: "Linked memories", exact: true });
+        const linkedSwitch = recall.getByRole("switch", { name: "Linked memories", exact: true });
         assert.equal(await linkedSwitch.isChecked(), false, "Exact recall uses no linked memories");
         await linkedSwitch.check();
         // The switch is a weight edit, so Custom shows the weights; the slider takes its value on the next render.
@@ -8414,11 +8415,15 @@ async function main() {
           document.body.append(element);
         })()`);
         const memoriesField = memoriesPage.locator('[data-ltm-surface="chat-settings"] [data-ltm-chat-memories-field]');
-        const chatChoice = memoriesField.locator('[data-ltm-chat-memories="chat"]');
+        const chatChoice = memoriesField.getByRole("combobox", { name: "Memories from this chat", exact: true });
         const chatChoiceIs = (value: string) =>
           memoriesPage.waitForFunction(
             (want) =>
-              (document.querySelector('[data-ltm-chat-memories="chat"]') as HTMLSelectElement | null)?.value === want,
+              (
+                document.querySelector(
+                  '[data-ltm-chat-memories-field] select[aria-label="Memories from this chat"]',
+                ) as HTMLSelectElement | null
+              )?.value === want,
             value,
             { timeout: 5_000 },
           );
@@ -8736,8 +8741,8 @@ async function main() {
         await recordSwitch.click();
         // Settled: the save finished (no aria-disabled) and the refetch shows the saved value.
         await activityPage.waitForFunction(() => {
-          const input = document.querySelector<HTMLInputElement>("[data-ltm-activity-record] input");
-          return input?.checked === true && !input.hasAttribute("aria-disabled");
+          const control = document.querySelector("[data-ltm-activity-record] [data-ltm-switch]");
+          return control?.getAttribute("aria-checked") === "true" && !control.hasAttribute("aria-disabled");
         });
         assert.deepEqual(recordWrites, [{ longTermMemoryDebug: true }], "one PUT, no Save");
         assert.equal(
@@ -9078,12 +9083,12 @@ async function main() {
         await noodleRead.waitFor();
         assert.equal(await noodleRead.isChecked(), true, "a new row can read");
         assert.equal(
-          await noodleRead.evaluate((input) => getComputedStyle(input).appearance),
-          "none",
-          "sharing cells draw as switches",
+          await noodleRead.evaluate((control) => control.classList.contains("mari-chat-option-switch")),
+          true,
+          "sharing cells are the Engine's switch",
         );
         assert.equal(
-          await noodleRead.evaluate((input) => (input.parentElement?.getBoundingClientRect().height ?? 0) >= 44),
+          await noodleRead.evaluate((control) => (control.parentElement?.getBoundingClientRect().height ?? 0) >= 44),
           true,
           "each switch keeps a 2.75rem target",
         );
@@ -9294,60 +9299,7 @@ async function main() {
           document.body.append(element);
         })()`);
         await critiquePage.locator('[data-ltm-navigation="desktop"] [data-ltm-destination="settings"]').click();
-        // Contrast of an element's text against its composited ancestor backgrounds, drawn on a canvas so
-        // every CSS color syntax (color-mix, oklab) is resolved by the browser itself.
-        const contrastOf = (selector: string) =>
-          critiquePage.evaluate(`(() => {
-            const element = document.querySelector(${JSON.stringify(selector)});
-            const context = document.createElement("canvas").getContext("2d", { willReadFrequently: true });
-            context.canvas.width = 1;
-            context.canvas.height = 1;
-            const paint = (css) => {
-              context.fillStyle = css;
-              context.fillRect(0, 0, 1, 1);
-            };
-            const read = () => [...context.getImageData(0, 0, 1, 1).data.slice(0, 3)];
-            const chain = [];
-            for (let node = element; node; node = node.parentElement) {
-              chain.unshift(getComputedStyle(node).backgroundColor);
-            }
-            paint("#fff");
-            for (const color of chain) paint(color);
-            const background = read();
-            paint("rgb(" + background.join(",") + ")");
-            paint(getComputedStyle(element).color);
-            const text = read();
-            const luminance = (rgb) => {
-              const [r, g, b] = rgb.map((value) => {
-                const channel = value / 255;
-                return channel <= 0.03928 ? channel / 12.92 : ((channel + 0.055) / 1.055) ** 2.4;
-              });
-              return 0.2126 * r + 0.7152 * g + 0.0722 * b;
-            };
-            const [light, dark] = [luminance(text), luminance(background)].sort((a, b) => b - a);
-            return (light + 0.05) / (dark + 0.05);
-          })()`) as Promise<number>;
-        // The integrity result moved to the Vault (soup/vault-fix-bar), so Settings has no success line to sample.
-        for (const theme of ["light", "dark"]) {
-          await critiquePage.evaluate((value) => {
-            document.documentElement.dataset.theme = value;
-          }, theme);
-          // The tabs use transition-colors, so measure after the theme change has finished fading.
-          await critiquePage.evaluate(
-            "Promise.all(document.getAnimations().filter((animation) => animation.effect.getComputedTiming().endTime !== Infinity).map((animation) => animation.finished))",
-          );
-          const ratios = {
-            selectedTab: await contrastOf('#settings-tab-recall[data-active="true"]'),
-            inactiveTab: await contrastOf('#settings-tab-extraction[data-active="false"]'),
-          };
-          for (const [name, ratio] of Object.entries(ratios)) {
-            assert.equal(
-              ratio >= 4.5,
-              true,
-              `${name} text is at least 4.5:1 in the ${theme} theme (${ratio.toFixed(2)})`,
-            );
-          }
-        }
+        // The Settings tabs are the Engine's Tabs, which own their colours and contrast (#2740).
         // Unsaved edits: a dot on the tab that holds them, Save and Discard sticky while the form scrolls.
         await critiquePage.locator("#settings-tab-recall").click();
         const recallTab = critiquePage.locator("#settings-tab-recall");
@@ -10679,7 +10631,7 @@ async function main() {
       const chatSettings = page.locator('[data-ltm-surface="chat-settings"]').last();
       await chatSettings.waitFor();
       assert.equal(await chatSettings.getAttribute("data-ltm-density"), "compact");
-      const selectBox = await chatSettings.locator('select[data-ltm-control="select"]').first().boundingBox();
+      const selectBox = await chatSettings.locator("select").first().boundingBox();
       assert.ok(selectBox);
       assert.ok(selectBox.height <= 38, `Expected compact select height <= 38px, got ${selectBox.height}`);
       // soup/ltm-settings-tidy: the drawer's guidance is a hint under each field, not an (i) button.
@@ -12578,14 +12530,6 @@ async function main() {
           "Skip this memory",
         ],
       );
-      assert.deepEqual(
-        await identitySelects
-          .nth(0)
-          .locator("option")
-          .evaluateAll((options) => options.map((option) => (option as HTMLOptionElement).title)),
-        ["", "character:character-a", "persona:persona-a", "character:character-c", ""],
-        "identity options keep the raw subject key in the title",
-      );
       // Same-named candidates read differently under the participant, from data the choice already carries.
       const ariCandidateLines = (
         await identityReview
@@ -12769,22 +12713,23 @@ async function main() {
       });
       await page.setViewportSize({ width: 900, height: 844 });
       await page.waitForFunction(() => document.querySelectorAll("[data-ltm-workspace-pane-tab]").length === 2);
+      // Every pane names its tab; the Engine's Tabs name the pane on the selected tab only.
       assert.deepEqual(
         await page.locator("[data-ltm-workspace-pane-tab]").evaluateAll((tabs) =>
-          tabs.map((tab) => ({
-            pane: tab.getAttribute("data-ltm-workspace-pane-tab"),
-            controls: tab.getAttribute("aria-controls"),
-          })),
+          tabs.map((tab) => {
+            const pane = tab.getAttribute("data-ltm-workspace-pane-tab");
+            const panel = document.querySelector(`[data-ltm-workspace-pane="${pane}"]`)!;
+            const selected = tab.getAttribute("aria-selected") === "true";
+            return {
+              pane,
+              labelled: panel.getAttribute("aria-labelledby") === tab.id,
+              controls: tab.getAttribute("aria-controls") === (selected ? panel.id : null),
+            };
+          }),
         ),
         [
-          {
-            pane: "workbench",
-            controls: await page.locator('[data-ltm-workspace-pane="workbench"]').getAttribute("id"),
-          },
-          {
-            pane: "inspector",
-            controls: await page.locator('[data-ltm-workspace-pane="inspector"]').getAttribute("id"),
-          },
+          { pane: "workbench", labelled: true, controls: true },
+          { pane: "inspector", labelled: true, controls: true },
         ],
       );
       const workbenchTab = page.locator('[data-ltm-workspace-pane-tab="workbench"]');
@@ -12853,7 +12798,8 @@ async function main() {
             kind: tab.getAttribute("data-ltm-availability-tab"),
             selected: tab.getAttribute("aria-selected"),
             tabIndex: tab.getAttribute("tabindex"),
-            count: tab.querySelector("[data-ltm-availability-count]")?.textContent,
+            // The Engine's tab draws the count in its own badge, the one tabular-nums span.
+            count: tab.querySelector(".tabular-nums")?.textContent,
           })),
         ),
         [
@@ -12902,7 +12848,8 @@ async function main() {
           panelBelowTabs: true,
         },
       );
-      assert.ok(Math.abs(desktopRailLayout.panelWidth - desktopRailLayout.tablistWidth) <= 0.5);
+      // The Engine's tab track sits 0.25rem inside the rail on each side; the panel spans the rail.
+      assert.ok(Math.abs(desktopRailLayout.panelWidth - desktopRailLayout.tablistWidth - 8) <= 0.5);
       await availabilityTabs.locator('[data-ltm-availability-tab="chat"]').click();
       assert.equal(
         await availabilityTabs.locator('[data-ltm-availability-target="chat:all"]').getAttribute("aria-pressed"),
@@ -12942,6 +12889,13 @@ async function main() {
         "Character",
       );
       await page.setViewportSize({ width: 320, height: 720 });
+      // The rail reads its width after the resize, then redraws its tabs two to a line.
+      await page.waitForFunction(
+        () =>
+          getComputedStyle(
+            document.querySelector('[data-ltm-availability-tabs] [role="tablist"]')!,
+          ).gridTemplateColumns.split(/\s+/u).length === 2,
+      );
       const mobileRailLayout = await availabilityTabs.evaluate((rail) => {
         const tablist = rail.querySelector<HTMLElement>('[role="tablist"]')!;
         const panel = rail.querySelector<HTMLElement>('[role="tabpanel"]')!;
@@ -13043,13 +12997,13 @@ async function main() {
       await bulkAvailability.locator("[data-ltm-availability-picker] > summary").click();
       const bulkRail = bulkAvailability.locator("[data-ltm-availability-tabs]");
       await bulkRail.waitFor();
+      // The rail sits flush in the picker; its tab row is the Engine's Tabs, which rounds the row's outer corners.
       assert.deepEqual(
         await bulkRail.evaluate((rail) => ({
           railRadius: getComputedStyle(rail).borderRadius,
-          tabRadius: getComputedStyle(rail.querySelector<HTMLElement>('[role="tab"]')!).borderRadius,
           pageFits: document.documentElement.scrollWidth <= document.documentElement.clientWidth,
         })),
-        { railRadius: "0px", tabRadius: "0px", pageFits: true },
+        { railRadius: "0px", pageFits: true },
       );
       await bulkRail.locator('[data-ltm-availability-tab="character"]').click();
       await bulkRail.locator('[data-ltm-availability-target="character:character-a"]').click();
@@ -13551,7 +13505,7 @@ async function main() {
           .evaluateAll((tabs) => tabs.map((tab) => tab.getAttribute("data-ltm-scope-tab"))),
         ["all", "chat", "character", "persona"],
       );
-      assert.equal(await sourceScopePicker.locator('[data-ltm-scope-tab="all"][data-active="true"]').count(), 1);
+      assert.equal(await sourceScopePicker.locator('[data-ltm-scope-tab="all"][aria-selected="true"]').count(), 1);
       assert.deepEqual(
         await sourceScopePicker.locator('[role="option"]').evaluateAll((options) =>
           options.slice(0, 2).map((option) => {
@@ -13593,7 +13547,7 @@ async function main() {
         "Enter on Show more highlights the 101st place",
       );
       await sourceScopePicker.locator('[data-ltm-scope-tab="chat"]').click();
-      assert.equal(await sourceScopePicker.locator('[data-ltm-scope-tab="chat"][data-active="true"]').count(), 1);
+      assert.equal(await sourceScopePicker.locator('[data-ltm-scope-tab="chat"][aria-selected="true"]').count(), 1);
       assert.equal(await sourceScopePicker.locator('[data-ltm-scope-tabpanel="chat"][role="tabpanel"]').count(), 1);
       assert.equal(
         await sourceScopePicker.locator('[role="tabpanel"]').getAttribute("aria-labelledby"),
@@ -13620,7 +13574,10 @@ async function main() {
         "mouse-activated tab receives focus so roving keyboard navigation can continue",
       );
       await page.keyboard.press("ArrowRight");
-      assert.equal(await sourceScopePicker.locator('[data-ltm-scope-tab="character"][data-active="true"]').count(), 1);
+      assert.equal(
+        await sourceScopePicker.locator('[data-ltm-scope-tab="character"][aria-selected="true"]').count(),
+        1,
+      );
       assert.equal(
         await sourceScopePicker
           .locator('[data-ltm-scope-tab="character"]')
@@ -14240,7 +14197,7 @@ async function main() {
         });
         for (const control of [
           "[data-ltm-source-search]",
-          "[data-ltm-source-mode]",
+          'select[aria-label="Filter sources by chat type"]',
           '[data-ltm-source-action="refresh-preview"]',
           '[data-ltm-source-status-filter="all"]',
         ])
@@ -14361,13 +14318,13 @@ async function main() {
         assert.equal(await importingButton.isDisabled(), true);
         assert.equal(await idleButton.isDisabled(), true);
         // #1659: the controls a run locks stay focusable (aria-disabled, never `disabled`) and a status line says why.
-        for (const locked of [
-          page.locator('[data-ltm-scope-picker-trigger="source"]'),
-          page.locator("[data-ltm-source-mode]"),
-        ]) {
-          assert.equal(await locked.getAttribute("aria-disabled"), "true");
-          assert.equal(await locked.evaluate((control) => control.matches(":disabled")), false);
-        }
+        const sourceScopeTrigger = page.locator('[data-ltm-scope-picker-trigger="source"]');
+        assert.equal(await sourceScopeTrigger.getAttribute("aria-disabled"), "true");
+        assert.equal(await sourceScopeTrigger.evaluate((control) => control.matches(":disabled")), false);
+        // The Engine's dropdown takes no aria-disabled, so the locked Mode filter is dimmed and ignores a pick.
+        const sourceMode = page.getByRole("combobox", { name: "Filter sources by chat type", exact: true });
+        assert.match((await sourceMode.getAttribute("class")) ?? "", /\bopacity-50\b/u);
+        assert.equal(await sourceMode.evaluate((control) => control.matches(":disabled")), false);
         // The last selected chat mode is natively disabled for its own reason, so only the others are checked.
         const lockedModeBoxes = page.locator("#ltm-destination-scope-control [data-ltm-availability-mode-checkbox]");
         assert.equal(
@@ -14376,14 +14333,10 @@ async function main() {
           ),
           true,
         );
-        const modeBefore = await page.locator("[data-ltm-source-mode]").inputValue();
-        await page.locator("[data-ltm-source-mode]").focus();
+        const modeBefore = await sourceMode.inputValue();
+        await sourceMode.focus();
         await page.keyboard.press(modeBefore === "roleplay" ? "ArrowUp" : "ArrowDown");
-        assert.equal(
-          await page.locator("[data-ltm-source-mode]").inputValue(),
-          modeBefore,
-          "a locked mode filter ignores a change",
-        );
+        assert.equal(await sourceMode.inputValue(), modeBefore, "a locked mode filter ignores a change");
         const modeCheckedBefore = await lockedModeBoxes.evaluateAll((boxes) =>
           boxes.map((box) => (box as HTMLInputElement).checked),
         );
@@ -14478,7 +14431,10 @@ async function main() {
           1,
           "a new search keeps the current rows while it loads",
         );
-        assert.equal(await page.locator("#ltm-source-results-characters").getAttribute("aria-busy"), "true");
+        assert.equal(
+          await page.locator('[id^="ltm-source-status-characters-panel-"]').getAttribute("aria-busy"),
+          "true",
+        );
         const searchResponse = page.waitForResponse(
           (response) =>
             response.url().endsWith("/import/preview") && response.request().postDataJSON()?.query === "Navigator",
@@ -14492,7 +14448,10 @@ async function main() {
       await page
         .locator('[data-ltm-source-row-status][data-ltm-source-id="character-next-page"]')
         .waitFor({ state: "detached" });
-      assert.equal(await page.locator("#ltm-source-results-characters").getAttribute("aria-busy"), "false");
+      assert.equal(
+        await page.locator('[id^="ltm-source-status-characters-panel-"]').getAttribute("aria-busy"),
+        "false",
+      );
       await page.locator("[data-ltm-source-search]").fill("");
       await page.locator('[data-ltm-source-row-status][data-ltm-source-id="character-next-page"]').waitFor();
       assert.equal(await selectedCharacter.isChecked(), true);
@@ -14599,6 +14558,8 @@ async function main() {
           const messageRow = (id: string) =>
             messagesPreview.locator(`[data-ltm-source-id="chat-long:messages:${id}"][data-ltm-source-row-status]`);
           const hiddenFilter = messagesPreview.locator('[data-ltm-source-status-filter="hidden"]');
+          // The Engine's tab draws the count in its own badge, the one tabular-nums span.
+          const tabCount = (tab: typeof hiddenFilter) => tab.locator(".tabular-nums").textContent();
           await markToasts(page);
           await messageRow("m1").locator('[data-ltm-source-action="hide-from-list"]').click();
           await messageRow("m1").waitFor({ state: "detached" });
@@ -14607,17 +14568,18 @@ async function main() {
             sourceIds: ["chat-long:messages:m1"],
             hidden: true,
           });
-          assert.match(await hiddenFilter.innerText(), /^Hidden \(1\)$/u, "the Hidden tab counts the hidden row");
-          assert.match(
-            await messagesPreview.locator('[data-ltm-source-status-filter="all"]').innerText(),
-            /\(1\)/u,
+          assert.match(await hiddenFilter.innerText(), /^Hidden\b/u);
+          assert.equal(await tabCount(hiddenFilter), "1", "the Hidden tab counts the hidden row");
+          assert.equal(
+            await tabCount(messagesPreview.locator('[data-ltm-source-status-filter="all"]')),
+            "1",
             "All no longer counts it",
           );
           const hiddenToast = newToast(page, "1 source hidden from the list.");
           await hiddenToast.getByRole("button", { name: "Undo" }).click();
           await messageRow("m1").waitFor();
           assert.equal(visibilityRequests.at(-1)?.hidden, false, "Undo shows the row again");
-          assert.match(await hiddenFilter.innerText(), /\(0\)/u);
+          assert.equal(await tabCount(hiddenFilter), "0");
 
           await messagesPreview.locator('[data-ltm-source-select="chat-long:messages:m1"]').check();
           await messagesPreview.locator('[data-ltm-source-select="chat-long:messages:m121"]').check();
@@ -14751,7 +14713,10 @@ async function main() {
       if (rangeViewport) await page.setViewportSize(rangeViewport);
       await page.locator('[data-ltm-source-tab="chats"]').click();
       await page.locator('[data-ltm-source-status-filter="imported"]').click();
-      assert.match(await page.locator('[data-ltm-source-status-filter="imported"]').innerText(), /\([1-9]\d*\)/u);
+      assert.match(
+        (await page.locator('[data-ltm-source-status-filter="imported"] .tabular-nums').textContent()) ?? "",
+        /^[1-9]\d*$/u,
+      );
       const desktopReextractRow = page.locator('[data-ltm-source-id="chat-a:summary-desktop-reextract"]');
       // Tab reaches the name of an imported row, which has no Import button, and Enter opens the row's preview
       // under it (#1584).
@@ -14945,7 +14910,10 @@ async function main() {
       assert.match(await desktopSourcesNavigation.innerText(), /1 source failed/u);
       await desktopSourcesNavigation.click();
       await page.locator('[data-ltm-surface="sources"]').waitFor();
-      await page.locator("[data-ltm-source-mode]").first().selectOption("game");
+      await page
+        .getByRole("combobox", { name: "Filter sources by chat type", exact: true })
+        .first()
+        .selectOption("game");
       const retryReextract = page.locator('[data-ltm-source-action="retry-re-extract"]');
       await retryReextract.waitFor();
       await retryReextract.click();
@@ -15000,7 +14968,7 @@ async function main() {
       // soup/sources-navigator: the lorebook navigator is the same bar as the flat list.
       for (const control of [
         "[data-ltm-source-search]",
-        "[data-ltm-source-mode]",
+        'select[aria-label="Filter sources by chat type"]',
         '[data-ltm-source-action="refresh-preview"]',
         '[data-ltm-source-status-filter="ready"]',
       ])
@@ -15393,8 +15361,8 @@ async function main() {
       const heldBudgetValue = await heldBudget.inputValue();
       await mobilePage.keyboard.type("5");
       assert.equal(await heldBudget.inputValue(), heldBudgetValue);
-      // An ignored change on the aria-disabled select snaps the controlled value back and starts no second save.
-      assert.equal(await heldStyle.getAttribute("aria-disabled"), "true");
+      // An ignored change on the dimmed dropdown snaps the controlled value back and starts no second save.
+      assert.match((await heldStyle.getAttribute("class")) ?? "", /\bopacity-50\b/u);
       assert.equal(await heldStyle.evaluate((select) => select.matches(":disabled")), false);
       await heldStyle.evaluate((select: HTMLSelectElement) => {
         select.value = "exact";

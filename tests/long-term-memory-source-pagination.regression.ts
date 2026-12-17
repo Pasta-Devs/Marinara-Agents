@@ -1,3 +1,4 @@
+import { hostApiPaths } from "./host-api-client-stand-in.ts";
 import assert from "node:assert/strict";
 import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
@@ -649,34 +650,24 @@ async function hiddenSources() {
     await rm(dataDir, { recursive: true, force: true });
   }
 }
-// Client note requests page through the whole vault, send the stored admin secret, and stop at the note limit.
+// Client note requests page through the whole vault and stop at the note limit.
 async function noteRequestPaging() {
   const originalFetch = globalThis.fetch;
-  const originalWindow = globalThis.window;
   const requestedOffsets: string[] = [];
-  const requestedHeaders: Headers[] = [];
   try {
-    Object.defineProperty(globalThis, "window", {
-      configurable: true,
-      value: { localStorage: { getItem: () => "  ltm-secret  " } },
-    });
-    globalThis.fetch = (async (input: string | URL | Request, init?: RequestInit) => {
+    globalThis.fetch = (async (input: string | URL | Request) => {
       const url = new URL(
         typeof input === "string" ? input : input instanceof URL ? input : input.url,
         "http://localhost",
       );
-      requestedHeaders.push(new Headers(init?.headers));
       requestedOffsets.push(url.searchParams.get("offset") ?? "");
       const offset = Number(url.searchParams.get("offset"));
       return new Response(JSON.stringify(offset === 0 ? Array.from({ length: 500 }, (_, id) => id) : [500]));
     }) as typeof fetch;
     assert.equal((await requestAllNotes<number>("/notes?includeGlobal=true")).length, 501);
     assert.deepEqual(requestedOffsets, ["0", "500"]);
-    assert.equal(requestedHeaders[0].get("X-Admin-Secret"), "ltm-secret");
   } finally {
     globalThis.fetch = originalFetch;
-    if (originalWindow === undefined) delete (globalThis as { window?: Window }).window;
-    else globalThis.window = originalWindow;
   }
   try {
     globalThis.fetch = (async () => new Response(JSON.stringify([]))) as typeof fetch;
@@ -686,18 +677,12 @@ async function noteRequestPaging() {
     globalThis.fetch = originalFetch;
   }
   requestedOffsets.length = 0;
-  requestedHeaders.length = 0;
   try {
-    Object.defineProperty(globalThis, "window", {
-      configurable: true,
-      value: { localStorage: { getItem: () => null } },
-    });
-    globalThis.fetch = (async (input: string | URL | Request, init?: RequestInit) => {
+    globalThis.fetch = (async (input: string | URL | Request) => {
       const url = new URL(
         typeof input === "string" ? input : input instanceof URL ? input : input.url,
         "http://localhost",
       );
-      requestedHeaders.push(new Headers(init?.headers));
       requestedOffsets.push(url.searchParams.get("offset") ?? "");
       return new Response(JSON.stringify(Array.from({ length: 500 }, (_, id) => id)));
     }) as typeof fetch;
@@ -706,39 +691,36 @@ async function noteRequestPaging() {
     });
     assert.equal(requestedOffsets.length, 201);
     assert.equal(requestedOffsets.at(-1), "100000");
-    assert.equal(requestedHeaders[0].has("X-Admin-Secret"), false);
   } finally {
     globalThis.fetch = originalFetch;
-    if (originalWindow === undefined) delete (globalThis as { window?: Window }).window;
-    else globalThis.window = originalWindow;
   }
 }
 
 // A GET carries the CSRF header too: the Engine accepts its admin cookie only with it.
-async function getsCarryCsrfHeader() {
+// #2813: the Engine accepts its admin access only with its CSRF header, GET included. Every package request goes through
+// the Engine's API client, which sends it, so the package sets no headers of its own.
+async function requestsUseHostClient() {
   const originalFetch = globalThis.fetch;
-  const originalWindow = globalThis.window;
   const seen: Headers[] = [];
+  hostApiPaths.length = 0;
   try {
-    Object.defineProperty(globalThis, "window", {
-      configurable: true,
-      value: { localStorage: { getItem: () => null } },
-    });
     globalThis.fetch = (async (_input: string | URL | Request, init?: RequestInit) => {
       seen.push(new Headers(init?.headers));
       return new Response(JSON.stringify({}));
     }) as typeof fetch;
     await request("/debug-log");
     await requestRaw("/backup/export");
-    await requestHost("/api/host-check");
-    assert.equal(seen.length, 3);
-    for (const headers of seen) {
-      assert.equal(headers.get("x-marinara-csrf"), "1");
-    }
+    await requestHost("/connections");
+    await request("/notes/a", "PATCH", { title: "A" });
+    assert.deepEqual(hostApiPaths, [
+      "/long-term-memory/debug-log",
+      "/long-term-memory/backup/export",
+      "/connections",
+      "/long-term-memory/notes/a",
+    ]);
+    for (const headers of seen) assert.deepEqual([...headers.keys()], []);
   } finally {
     globalThis.fetch = originalFetch;
-    if (originalWindow === undefined) delete (globalThis as { window?: Window }).window;
-    else globalThis.window = originalWindow;
   }
 }
 
@@ -747,7 +729,7 @@ void (async () => {
   await outdatedNotes();
   await hiddenSources();
   await noteRequestPaging();
-  await getsCarryCsrfHeader();
+  await requestsUseHostClient();
 })().catch((error) => {
   console.error(error);
   process.exitCode = 1;

@@ -255,8 +255,9 @@ export interface HostRuntime {
   };
 }
 
-/** Capability API 1.866: one entry of a package's own folder. Paths are relative to it and use "/". */
+/** Capability API 1.866: a file or folder in the package's own folder, as api.files lists it. */
 export interface HostPackageFileInfo {
+  /** Relative to the package's folder, with "/" between folders. */
   path: string;
   kind: "file" | "folder";
   /** Bytes; 0 for a folder. */
@@ -267,53 +268,59 @@ export interface HostPackageFileInfo {
 
 /** Capability API 1.866: what api.files.adoptLegacyFolder did. */
 export interface HostLegacyFolderAdoption {
-  /** "copied" now, "nothing-to-copy" when the old folder does not exist, "already-done" by an earlier call. */
+  /** "already-done" when an earlier call copied the folder or found nothing to copy. */
   status: "copied" | "nothing-to-copy" | "already-done";
   files: number;
   bytes: number;
-  /** Links and other entries that are not plain files or folders, which are never copied. */
+  /** Links and other entries that are not plain files or folders; never copied. */
   skipped: string[];
 }
 
 /**
- * Capability API 1.866: `api.files`, the package's own folder in data-folder/package-data/<package id>. Needs the
- * `storage` permission. Paths are relative to the folder, use "/" and may not start with ".marinara/".
+ * Capability API 1.866: api.files, the package's own folder (DATA_DIR/package-data/<package id>). Needs the `storage`
+ * permission. Paths are relative and use "/"; a method throws for an absolute path, an empty, "." or ".." part, "\"
+ * or ":", the Engine's `.marinara/` folder, or a path through a link.
  */
 export interface HostPackageFiles {
-  /** The file's bytes, or null when there is none. */
   read(path: string): Promise<Uint8Array | null>;
   readText(path: string): Promise<string | null>;
-  /** Replaces the whole file at once and creates its folders. */
+  /** Replaces the whole file in one step and creates its folders. */
   write(path: string, data: Uint8Array | string): Promise<void>;
-  /** Adds to the end of the file. Not atomic: for logs. */
   append(path: string, data: Uint8Array | string): Promise<void>;
   move(from: string, to: string): Promise<void>;
-  /** Deletes a file or a whole folder; false when there was nothing to delete. */
+  /** False when there was nothing to delete. */
   remove(path: string): Promise<boolean>;
   /** Every file whose path starts with `prefix`, sorted by path. */
   list(prefix?: string): Promise<HostPackageFileInfo[]>;
   stat(path: string): Promise<HostPackageFileInfo | null>;
-  /** The file as a response with byte ranges, HEAD and 304 answers; 404 when there is none. */
+  /** The file with ranges, HEAD and 304 answers, or 404 when there is none. */
   serve(path: string, request: Request, options?: { contentType?: string; cacheControl?: string }): Promise<Response>;
   /**
-   * Copies `folder` (relative to the data folder, listed in the manifest's `legacyDataFolders`) into `into` once and
-   * checks every copy. The old folder stays as it was. Throws, with no copy left behind, when a copy fails its check.
+   * Copies a folder the manifest lists in `legacyDataFolders` into the package's folder once, checking each copy. The
+   * old folder stays. Throws, after removing what it copied, when a copy fails its check.
    */
   adoptLegacyFolder(folder: string, options?: { into?: string }): Promise<HostLegacyFolderAdoption>;
 }
 
-/** Capability API 1.866: a route for `api.registerRoutes`, on standard Request and Response. Needs `routes`. */
+/** Capability API 1.866: a route for api.registerRoutes, on standard Request and Response. */
 export interface HostWebRoute {
   method: "GET" | "POST" | "PUT" | "PATCH" | "DELETE";
-  /** Below the prefix, with `:name` parameters. */
+  /** Below the prefix, with `:name` parameters. A GET route also answers HEAD. */
   path: string;
   /** The largest request body in bytes; the Engine's own limit when left out. */
   bodyLimit?: number;
   handler(request: Request, context: { params: Record<string, string> }): Response | Promise<Response>;
 }
 
-/** Capability API 1.866: `api.registerRoutes`. The prefix is /api/<package id> or below; resolves to the cleanup. */
-export type HostRegisterRoutes = (routes: readonly HostWebRoute[], options: { prefix: string }) => Promise<() => void>;
+/**
+ * Capability API 1.866: the `api` members for package files and routes, beside the older `context.dataDir` and
+ * `api.registerPrivilegedRoutes`. Feature-detect them unless the manifest declares 1.866.
+ */
+export interface HostPackageFileApi {
+  files?: HostPackageFiles;
+  /** Registers under `prefix` (`/api/<package id>` or below) with the `routes` permission; resolves to the cleanup. */
+  registerRoutes?(routes: readonly HostWebRoute[], options: { prefix: string }): Promise<() => void>;
+}
 
 export class HostRuntimeNotBoundError extends Error {
   constructor() {

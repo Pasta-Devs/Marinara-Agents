@@ -1,5 +1,16 @@
 # Quartermaster changelog
 
+## 0.2.0 — 2026-12-17
+- Item images and outfit portraits move to Quartermaster's own folder in Marinara's data folder,
+  `data/package-data/quartermaster`. The first start after the update copies them there from
+  `data/gallery/quartermaster`, checks every copy, and leaves the old folder as it was.
+- If that copy fails, 0.2.0 doesn't start and the old folder stays as it was. Marinara then goes
+  back to the Quartermaster you had, or shows the reason in **Agent Organizer**. If the reason
+  names a file, rename or move that file before you try again.
+- Image packs now go in `data/package-data/quartermaster/items`. Quartermaster no longer reads
+  `data/gallery/quartermaster`, which stays as it was.
+- Needs a Marinara release after 2.5.3. Older versions of Marinara keep Quartermaster 0.1.38.
+
 ## 0.1.38 — 2026-12-16
 - On Marinara 2.5.1 and later, Quartermaster's dialogs open in Marinara's own dialog: the item and
   outfit editors, Save Current Outfit, Add Item, Build Wardrobe, the image dialog and the Pending

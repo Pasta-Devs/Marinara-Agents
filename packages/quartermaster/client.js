@@ -1,4 +1,4 @@
-// Quartermaster 0.1.38 — Marinara Engine roleplay-tracker capability (single-file client bundle)
+// Quartermaster 0.2.0 — Marinara Engine roleplay-tracker capability (single-file client bundle)
 // Built from packages/quartermaster/src (11 modules) by scripts/build-quartermaster-package.mjs. Do not edit; edit src/ and rebuild.
 (() => {
 "use strict";
@@ -8,7 +8,7 @@
 // from `globalThis.__MARINARA_HOST__`, which the Engine sets before it loads any package client (Engine 2.5.1 and
 // later, with the Modal component; the Select, Checkbox, Switch, Spinner and Popover components since 2.5.3). Each
 // function says when the Engine lacks a member, so the package keeps its own control there and needs no newer Engine.
-/* exported mountHostControl, openHostModal, hostConfirm */
+/* exported mountHostControl, hostControlFor, openHostModal, hostConfirm */
 
 const hostControlRoots = new WeakMap();
 
@@ -39,6 +39,88 @@ function mountHostControl(element, name, props) {
     hostControlRoots.delete(element);
     root.unmount();
   };
+}
+
+// Every package that ships this file defines the tag with the class of whichever loads first, so the hostRender and
+// hostUnmount properties it calls must not change.
+const HOST_CONTROL_TAG = "marinara-host-control";
+
+/**
+ * Shows the Engine's Select or Checkbox (mountHostControl) in place of `native`, a <select> or a checkbox. The native
+ * control stays in the page, hidden, and keeps the value: code goes on reading and setting its value, checked state,
+ * options and disabled state and hearing its change event, and the Engine's control follows it. A pick sets the native
+ * value and dispatches change on it. `label` names a select and titles its picker; `className` is a select's field
+ * look. Returns the element that holds both, which takes the native control's place if that is in the page, or
+ * `native` itself when the Engine has no such control (before 2.5.3).
+ */
+function hostControlFor(native, label, className) {
+  if (!customElements.get(HOST_CONTROL_TAG)) {
+    // Unmounts the control when its form is rebuilt or removed, and renders it again if the element comes back.
+    customElements.define(
+      HOST_CONTROL_TAG,
+      class extends HTMLElement {
+        connectedCallback() {
+          this.hostUnmount ??= this.hostRender?.() ?? null;
+        }
+
+        disconnectedCallback() {
+          this.hostUnmount?.();
+          this.hostUnmount = null;
+        }
+      },
+    );
+  }
+  const checkbox = native.type === "checkbox";
+  const key = checkbox ? "checked" : "value";
+  const holder = document.createElement(HOST_CONTROL_TAG);
+  // React owns everything inside its root, so the native control sits beside it.
+  const island = document.createElement("span");
+  island.style.display = "contents";
+  const pick = (next) => {
+    native[key] = next;
+    native.dispatchEvent(new Event("change", { bubbles: true }));
+  };
+  holder.hostRender = () =>
+    mountHostControl(
+      island,
+      checkbox ? "Checkbox" : "Select",
+      checkbox
+        ? { checked: native.checked, disabled: native.disabled, onChange: (event) => pick(event.target.checked) }
+        : {
+            label,
+            className,
+            value: native.value,
+            disabled: native.disabled,
+            options: Array.from(native.options, (option) => ({ value: option.value, label: option.textContent })),
+            onChange: pick,
+          },
+    );
+  holder.hostUnmount = holder.hostRender();
+  if (!holder.hostUnmount) return native;
+
+  // Code setting the value, options arriving or the field turning disabled render the Engine's control again.
+  const refresh = () => holder.hostUnmount && holder.hostRender();
+  const property = Object.getOwnPropertyDescriptor(Object.getPrototypeOf(native), key);
+  Object.defineProperty(native, key, {
+    configurable: true,
+    get: () => property.get.call(native),
+    set: (next) => {
+      property.set.call(native, next);
+      refresh();
+    },
+  });
+  native.hidden = true;
+  new MutationObserver(refresh).observe(native, { attributes: true, childList: true, subtree: true });
+  if (checkbox) {
+    holder.style.display = "contents";
+  } else {
+    // The field takes the room the native select had.
+    holder.style.display = "block";
+    for (const name of ["flex", "minWidth", "marginTop"]) holder.style[name] = native.style[name];
+  }
+  native.replaceWith(holder);
+  holder.append(island, native);
+  return holder;
 }
 
 /**
