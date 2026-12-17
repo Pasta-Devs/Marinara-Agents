@@ -9,7 +9,8 @@
 // people, keeps their portraits as their looks and gives the world plan their bibles; its ties name people by their
 // place in the file (a place nobody was taken from is never read as a name), a kept draft asks for the file again and
 // keeps its choices when it comes back, a portrait from it is never painted over once images are on, and an
-// alternate form from it is painted once his painted portrait is ready; an iPhone saves the file from the tap.
+// alternate form from it is painted once his painted portrait is ready; an iPhone saves the file from the tap. 0.83.0:
+// Export Bibles saves each friend who has a bible too, which setup drops unread, and the largest cast fits in a file.
 import assert from "node:assert/strict";
 import { registerHooks } from "node:module";
 import test from "node:test";
@@ -27,13 +28,17 @@ import { ARCHETYPE_IDS } from "../packages/otome-forge/src/engine/packages/clien
 import { OWN_BANNED_PHRASES_MAX } from "../packages/otome-forge/src/engine/packages/client/src/features/otome-forge/shared/banned-phrases.ts";
 import { bibleProblem } from "../packages/otome-forge/src/engine/packages/client/src/features/otome-forge/shared/bible.ts";
 import {
+  BIBLE_FILE_BYTES_MAX,
   BIBLE_FILE_FORMAT,
   BIBLE_FILE_VERSION,
   bibleFileKey,
   bibleFileProblem,
+  makeBibleFile,
   portableBible,
   type BibleFile,
 } from "../packages/otome-forge/src/engine/packages/client/src/features/otome-forge/shared/bible-file.ts";
+import { LIS_MAX } from "../packages/otome-forge/src/engine/packages/client/src/features/otome-forge/shared/cast.ts";
+import { PLAYER_AVATAR_MAX_BYTES } from "../packages/otome-forge/src/engine/packages/client/src/features/otome-forge/shared/player-bible.ts";
 import { altFormItemId } from "../packages/otome-forge/src/engine/packages/client/src/features/otome-forge/shared/alternate-form.ts";
 import { defaultContent } from "../packages/otome-forge/src/engine/packages/client/src/features/otome-forge/shared/content.ts";
 import {
@@ -134,6 +139,7 @@ import {
   fakePlayerBible,
   type FakeReply,
 } from "./fixtures/otome-forge-fakes.ts";
+import { friendBible } from "./fixtures/otome-forge-story.ts";
 
 const at = "2026-10-28T10:00:00.000Z";
 const HE = { subject: "he", object: "him", possessive: "his" };
@@ -2223,6 +2229,116 @@ test("#2925: Export Bibles keys each tie by place in the file, and setup takes t
   assert.equal(input.bibles, file, "the file goes along, and the server reads it again");
   assert.equal(toSetupInput(withoutImportedBibles(draft)).bibles, undefined);
   assert.deepEqual(withoutImportedBibles(draft).lis, []);
+});
+
+test("0.83.0: Export Bibles saves each friend who has a bible after the love interests, and setup reads such a file without them", async () => {
+  const ODILE = "li-odile-1234";
+  const BRAM = "li-bram-5678";
+  const odile = friendBible({
+    role: "Harbour archivist",
+    onLis: { [MIR]: { stance: "ships", why: "MIR-WHY" }, "li-gone-0000": { stance: "against", why: "gone" } },
+  });
+  const view = {
+    world: { title: " The Lantern Court ", content: defaultContent() },
+    player: { name: "Ines", pronouns: SHE, bible: fakePlayerBible(), portrait: "/p/ines.jpg" },
+    lis: [
+      { id: KAI, name: "Kai", pronouns: HE, portrait: "/p/kai.png" },
+      { id: MIR, name: "Mireille", pronouns: SHE, portrait: "/p/mireille.png" },
+    ],
+    friends: [
+      {
+        id: ODILE,
+        name: "Odile",
+        pronouns: SHE,
+        portrait: "/p/odile-cut.png",
+        art: { state: "ready", url: "/p/odile.png" },
+      },
+      { id: BRAM, name: "Bram", pronouns: HE, portrait: "/p/bram.png" },
+    ],
+  } as unknown as RunView;
+  const read: string[] = [];
+  const picture = pictureUrl("png");
+  const { file, missing } = await makeBibleFile(view, {
+    liBible: async () => bible(),
+    // Bram's bible is not written yet.
+    friendBible: async (id) => (id === ODILE ? odile : null),
+    dataUrl: async (url) => {
+      read.push(url);
+      return url === "/p/mireille.png" ? null : picture;
+    },
+  });
+  assert.equal(file.title, "The Lantern Court");
+  assert.deepEqual(
+    file.lis.map((li) => [li.name, !!li.portrait]),
+    [
+      ["Kai", true],
+      ["Mireille", false],
+    ],
+  );
+  assert.equal(file.player?.name, "Ines");
+  assert.deepEqual(
+    file.friends,
+    [{ name: "Odile", pronouns: SHE, bible: { ...odile, onLis: { "#2": odile.onLis[MIR]! } }, portrait: picture }],
+    "her stance on Mireille keyed by Mireille's place in the file, nobody outside it, and Bram left out",
+  );
+  assert.equal(missing, 1, "Mireille's portrait could not be read");
+  assert.ok(read.includes("/p/odile.png"), "a friend's base look, as a love interest's");
+  assert.ok(!read.includes("/p/bram.png"), "nothing is read for a friend left out");
+  const none = await makeBibleFile(
+    { ...view, friends: [] },
+    {
+      liBible: async () => bible(),
+      friendBible: async () => odile,
+      dataUrl: async () => picture,
+    },
+  );
+  assert.equal("friends" in none.file, false, "a story with no friends makes the file it always did");
+
+  // Setup reads the file and drops its friends unread: the file's love interests and protagonist come in as before.
+  const fake = createFakeDocuments();
+  fake.seedGachaForgeIndex();
+  const store = createOtomeStore(fake.documents);
+  const { runtime } = createFakeRuntime({ documents: fake.documents });
+  const call = routeHarness({ runtime, store, handle: createHandle(runtime.logger), images: fakeImages().images });
+  const unchecked = { ...file, friends: [...file.friends!, { name: "", bible: { age: 12 } }] };
+  const answer = await call("POST", "/bibles/read", { file: unchecked });
+  assert.equal(answer.status, 200, JSON.stringify(answer.body));
+  const kept = answer.body.bibles as BibleFile;
+  assert.equal("friends" in kept, false);
+  assert.deepEqual(
+    kept.lis.map((li) => li.name),
+    ["Kai", "Mireille"],
+  );
+  assert.equal(kept.player?.name, "Ines");
+  assert.equal(bibleFileProblem(file), null);
+
+  // The largest cast, every portrait at the upload cap, still fits in a file setup reads.
+  const full = await makeBibleFile(
+    {
+      ...view,
+      lis: Array.from({ length: LIS_MAX }, (_, index) => ({
+        id: `li-${index}`,
+        name: "Li",
+        pronouns: HE,
+        portrait: "/p",
+      })),
+      friends: Array.from({ length: LIS_MAX }, (_, index) => ({
+        id: `fr-${index}`,
+        name: "Fr",
+        pronouns: HE,
+        portrait: "/p",
+      })),
+    } as unknown as RunView,
+    {
+      liBible: async () => bible(),
+      friendBible: async () => odile,
+      dataUrl: async () => pictureUrl("png", PLAYER_AVATAR_MAX_BYTES),
+    },
+  );
+  assert.equal(full.missing, 0);
+  assert.equal(full.file.friends?.length, LIS_MAX);
+  assert.ok(full.file.player?.portrait && full.file.lis.every((li) => li.portrait));
+  assert.ok(Buffer.byteLength(JSON.stringify(full.file)) <= BIBLE_FILE_BYTES_MAX, "eleven portraits at the cap");
 });
 
 test("#2925: a kept draft keeps whoever came from the Bibles file, and You and Cast ask for the file again", () => {
