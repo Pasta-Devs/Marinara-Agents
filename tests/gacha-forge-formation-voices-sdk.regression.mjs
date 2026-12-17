@@ -181,38 +181,16 @@ try {
     assert.equal(typeof handler, "function");
     const url = new URL(prepared.clips[0].url, fixture.origin);
     const [world, filename] = url.pathname.split("/").slice(-2);
-    async function serve(params, method = "GET") {
-      const result = { status: 200, headers: {}, body: undefined };
-      const reply = {
-        code(value) {
-          result.status = value;
-          return reply;
-        },
-        header(key, value) {
-          result.headers[key] = value;
-          return reply;
-        },
-        send(value) {
-          result.body = value;
-          return value;
-        },
-      };
-      await handler({ params, method, headers: {} }, reply);
-      if (result.body && typeof result.body[Symbol.asyncIterator] === "function") {
-        const chunks = [];
-        for await (const chunk of result.body) chunks.push(chunk);
-        result.body = Buffer.concat(chunks);
-      }
-      return result;
-    }
+    // A web route: a standard Request in, a Response out, answered by the package file store.
+    const serve = (params, method = "GET") => handler(new Request(url, { method }), { params });
     const file = await serve({ world, filename });
     assert.equal(file.status, 200);
-    assert.equal(file.headers["Content-Type"], "audio/wav");
-    assert.equal(file.headers["X-Content-Type-Options"], "nosniff");
-    assert.deepEqual(file.body, wav);
+    assert.equal(file.headers.get("Content-Type"), "audio/wav");
+    assert.equal(file.headers.get("X-Content-Type-Options"), "nosniff");
+    assert.deepEqual(Buffer.from(await file.arrayBuffer()), wav);
     const head = await serve({ world, filename }, "HEAD");
-    assert.equal(head.headers["Content-Length"], wav.length);
-    assert.equal(head.body, undefined);
+    assert.equal(head.headers.get("Content-Length"), String(wav.length));
+    assert.equal(head.body, null);
     assert.equal((await serve({ world: "..", filename })).status, 404);
     assert.equal((await serve({ world, filename: "../../private.wav" })).status, 404);
   });
@@ -290,12 +268,12 @@ try {
     assert.equal(removed.status, 200, JSON.stringify(removed.body));
     assert.equal(removed.body.error, undefined, JSON.stringify(removed.body));
     assert.equal(late.body.ok, false, JSON.stringify({ late: late.body, removed: removed.body }));
-    const folders = await readdir(
-      join(fixture.directory, "capability-package-data", "gacha-forge", "combat-voices"),
-    ).catch((error) => {
-      if (error.code === "ENOENT") return [];
-      throw error;
-    });
+    const folders = await readdir(join(fixture.directory, "package-data", "gacha-forge", "combat-voices")).catch(
+      (error) => {
+        if (error.code === "ENOENT") return [];
+        throw error;
+      },
+    );
     assert.deepEqual(folders, []);
     assert.equal(fixture.calls.length, 1);
     assert.equal(fixture.errors.length, 0, JSON.stringify(fixture.errors));

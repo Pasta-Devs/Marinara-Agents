@@ -1,3 +1,9 @@
+## 1.28.0 — 2026-12-17
+
+- Banner animations and combat voice lines move to Gacha Forge's own folder in Marinara's data folder, `data/package-data/gacha-forge`. The first start after the update copies them there from `data/capability-package-data/gacha-forge`, checks every copy, and leaves the old folder as it was. Saved clips keep their links, so nothing is generated or paid for again.
+- If that copy fails, 1.28.0 doesn't start and the old folder stays as it was. Marinara then goes back to the Gacha Forge you had, or shows the reason in **Agent Organizer**.
+- Needs a Marinara release after 2.5.3 (Capability API 1.866). Older versions of Marinara keep Gacha Forge 1.27.11.
+
 ## 1.27.11 — 2026-12-16
 
 - Maintenance rebuild: story memory makes its ids with the standard web function instead of a Node.js one. Gacha Forge plays exactly as before.

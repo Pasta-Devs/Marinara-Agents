@@ -8,6 +8,7 @@ import {
 import { forgeAddCalendarDays, forgeTimeZoneRoutes, forgeWallDate } from "../sources/forge-kit/time-zone-server.mjs";
 import { forgeCreateChoiceRuntime } from "../sources/forge-kit/player-choices-server.mjs";
 import { createForgeBannerAnimations } from "../packages/gacha-forge/src/animation-server.mjs";
+import { createPackageFiles } from "./fixtures/package-files.mjs";
 import { mkdtemp, readFile, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -442,7 +443,7 @@ for (const inactive of ["expiry", "opt-out"]) {
   const bytes = Buffer.alloc(20);
   bytes.write("ftyp", 4, "ascii");
   const animations = createForgeBannerAnimations({
-    dataDir,
+    files: createPackageFiles(dataDir),
     runtime: {
       logger: { warn() {} },
       integrations: {

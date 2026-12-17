@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { emptyPackageFileApi } from "./fixtures/package-files.mjs";
 
 // The shipped server bundle, driven through its real routes: who may know a unit's private conversations and
 // another unit's Character Story.
@@ -157,6 +158,7 @@ async function harness({ bondBeats = 3, events = false } = {}) {
           },
         },
       },
+      ...emptyPackageFileApi,
       async registerPrivilegedRoutes(register) {
         await register({
           get(path, handler) {
