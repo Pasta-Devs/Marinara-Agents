@@ -72,6 +72,8 @@ else document.addEventListener("DOMContentLoaded", mountToaster, { once: true })
     platform: "browser",
     target: "es2020",
     define: { "process.env.NODE_ENV": '"production"' },
+    // The API client imports the Engine's shared package, whose dist/ exists only after a build; read its source.
+    alias: { "@marinara-engine/shared": join(engineRoot, "packages/shared/src/index.ts") },
     logLevel: "silent",
     write: false,
   });
