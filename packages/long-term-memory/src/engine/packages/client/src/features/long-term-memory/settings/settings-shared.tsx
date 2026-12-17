@@ -1,6 +1,7 @@
 import { ChevronRight } from "lucide-react";
 import { useId, type HTMLAttributes, type ReactNode } from "react";
 import { InfoPopover } from "../shared-controls";
+import { Switch } from "../../../components/ui/Switch";
 
 export type SettingsRebuildOutcome = { status: "complete" | "deferred"; error?: string };
 
@@ -23,38 +24,36 @@ export function Toggle({
   /** A save is running: the switch keeps focus (`aria-disabled`) but ignores changes. */
   locked?: boolean;
 }) {
-  const inputId = useId();
+  const switchId = useId();
   return (
     <div className="flex min-h-11 items-end gap-2">
       <label
-        htmlFor={inputId}
+        htmlFor={switchId}
         className={`flex min-h-11 flex-1 items-center gap-3 text-xs font-semibold text-[var(--foreground)]${hint ? " py-1" : ""} ${disabled || locked ? "opacity-60" : "cursor-pointer"}`}
       >
-        <input
-          id={inputId}
-          type="checkbox"
+        {/* The Engine's switch passes aria-disabled and the data attribute on to its button. */}
+        <Switch
+          id={switchId}
           data-ltm-switch
           checked={checked}
           disabled={disabled}
           aria-disabled={locked || undefined}
-          aria-labelledby={hint ? `${inputId}-label` : undefined}
-          aria-describedby={hint ? `${inputId}-hint` : undefined}
-          onChange={(event) => (locked ? undefined : onChange(event.target.checked))}
+          aria-labelledby={`${switchId}-label`}
+          aria-describedby={hint ? `${switchId}-hint` : undefined}
+          onCheckedChange={(next) => (locked ? undefined : onChange(next))}
         />
-        {hint ? (
-          <span className="min-w-0">
-            <span id={`${inputId}-label`}>{label}</span>
+        <span className="min-w-0">
+          <span id={`${switchId}-label`}>{label}</span>
+          {hint ? (
             <span
-              id={`${inputId}-hint`}
+              id={`${switchId}-hint`}
               data-ltm-toggle-hint
               className="block text-[0.6875rem] font-normal text-[var(--muted-foreground)]"
             >
               {hint}
             </span>
-          </span>
-        ) : (
-          <span>{label}</span>
-        )}
+          ) : null}
+        </span>
       </label>
       {help ? <InfoPopover label={label} content={help} /> : null}
     </div>
@@ -181,40 +180,6 @@ export function SettingsSharedStyles() {
     }
     details[data-ltm-disclosure] > [data-ltm-disclosure-summary] {
       padding-inline: 0.75rem;
-    }
-    /* On/off settings are switches, drawn on the real checkbox in the Engine Settings switch colours. The thumb is a
-       background so it renders in every browser (inputs take no ::after in some). */
-    input[data-ltm-switch] {
-      appearance: none;
-      -webkit-appearance: none;
-      flex: none;
-      width: 2.25rem;
-      height: 1.25rem;
-      margin: 0;
-      border-radius: 9999px;
-      background-color: var(--border);
-      background-image: radial-gradient(circle closest-side, var(--background) calc(100% - 1.5px), var(--border) calc(100% - 1px), var(--border) calc(100% - 0.5px), transparent 100%);
-      background-repeat: no-repeat;
-      background-size: 1rem 1rem;
-      background-position: 0.125rem 50%;
-      cursor: pointer;
-      transition: background-color 0.15s, background-position 0.15s;
-    }
-    input[data-ltm-switch]:checked {
-      background-color: color-mix(in srgb, var(--primary) 70%, transparent);
-      background-position: calc(100% - 0.125rem) 50%;
-    }
-    input[data-ltm-switch]:focus-visible {
-      outline: 2px solid var(--ring);
-      outline-offset: 2px;
-    }
-    input[data-ltm-switch]:disabled {
-      cursor: default;
-    }
-    @media (prefers-reduced-motion: reduce) {
-      input[data-ltm-switch] {
-        transition: none;
-      }
     }
     `}</style>
   );

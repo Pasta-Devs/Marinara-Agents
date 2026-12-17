@@ -2,11 +2,11 @@
   "schemaVersion": 1,
   "capabilityApi": {
     "major": 1,
-    "minor": 820
+    "minor": 864
   },
   "builtAgainst": {
-    "engineVersion": "2.5.2",
-    "engineCommit": "6086825a1e91c5301bb4da80d4f919597186efab"
+    "engineVersion": "2.5.3",
+    "engineCommit": "1c3ee433f8b95951cd776b1aaf341a2607072c37"
   },
   "privateEngineImports": []
 }

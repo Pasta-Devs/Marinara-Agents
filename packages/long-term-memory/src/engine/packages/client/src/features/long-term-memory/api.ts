@@ -1,4 +1,5 @@
 import type { QueryClient, QueryKey } from "@tanstack/react-query";
+import { api } from "../../lib/api-client";
 import type {
   LtmGlobalSettings,
   LtmInteropPreviewResponse,
@@ -98,12 +99,10 @@ export function mergeLorebookPreviewPages(pages: LtmLorebookPreviewResponse[] | 
   return { ...last, books, counts, outdated: pages![0]!.outdated };
 }
 
-const CSRF_HEADER = "x-marinara-csrf";
-const CSRF_HEADER_VALUE = "1";
-const ADMIN_SECRET_STORAGE_KEY = "marinara_admin_secret";
 export const MAX_NOTE_IDS_PER_REQUEST = 100;
 
-export const API_ROOT = "/api/long-term-memory";
+// The package's routes, under the Engine's /api.
+const API_ROOT = "/long-term-memory";
 
 export const queryKeys = {
   root: ["long-term-memory"] as const,
@@ -228,28 +227,13 @@ export const derivedNotesQueryOptions = (sourceNoteId: string) => ({
   queryFn: () => request<LtmSourceDerivedMemoriesResponse>(`/notes/${encodeURIComponent(sourceNoteId)}/derived`),
 });
 
-function getAdminSecretHeader(): Record<string, string> {
-  if (typeof window === "undefined") return {};
-  try {
-    const secret = window.localStorage.getItem(ADMIN_SECRET_STORAGE_KEY)?.trim();
-    return secret ? { "X-Admin-Secret": secret } : {};
-  } catch {
-    return {};
-  }
-}
-
+/**
+ * Every request goes through the Engine's API client, which carries the Engine's admin access, sends its CSRF header
+ * on GET too, and keeps its cache policy. `raw` returns the Response, so the package keeps its own error shape
+ * (`failedResponseError`) and reads the backup and debug log files itself.
+ */
 export function requestRaw(path: string, init: RequestInit = {}): Promise<Response> {
-  const headers = new Headers(init.headers);
-  for (const [name, value] of Object.entries(getAdminSecretHeader())) {
-    headers.set(name, value);
-  }
-  // The Engine accepts its admin cookie only with this header, on GET too.
-  headers.set(CSRF_HEADER, CSRF_HEADER_VALUE);
-  return fetch(`${API_ROOT}${path}`, {
-    ...init,
-    headers,
-    cache: "no-store",
-  });
+  return api.raw(`${API_ROOT}${path}`, init);
 }
 
 // Errors that carry no text meant for the user: an HTTP status line, or a detail raised by the client itself.
@@ -280,23 +264,29 @@ export async function failedResponseError(response: Response): Promise<Error> {
   return error;
 }
 
-export async function request<TResponse, TBody = unknown>(
+/** A request to one of the Engine's own routes (the path after /api), with the package's error shape. */
+export async function requestHost<TResponse, TBody = unknown>(
   path: string,
   method = "GET",
   body?: TBody,
   signal?: AbortSignal,
 ): Promise<TResponse> {
-  const headers = new Headers();
-  if (body !== undefined) headers.set("Content-Type", "application/json");
-
-  const response = await requestRaw(path, {
+  const response = await api.raw(path, {
     method,
-    headers,
     signal,
     ...(body === undefined ? {} : { body: JSON.stringify(body) }),
   });
   if (!response.ok) throw await failedResponseError(response);
   return response.json() as Promise<TResponse>;
+}
+
+export function request<TResponse, TBody = unknown>(
+  path: string,
+  method = "GET",
+  body?: TBody,
+  signal?: AbortSignal,
+): Promise<TResponse> {
+  return requestHost<TResponse, TBody>(`${API_ROOT}${path}`, method, body, signal);
 }
 
 /** Saves the whole memory vault and settings as long-term-memory-backup.json. Throws when the export fails. */
@@ -310,28 +300,6 @@ export async function downloadBackup(): Promise<void> {
   link.download = "long-term-memory-backup.json";
   link.click();
   window.setTimeout(() => URL.revokeObjectURL(url), 0);
-}
-
-export async function requestHost<TResponse>(path: string, method = "GET", body?: unknown): Promise<TResponse> {
-  const headers = new Headers(getAdminSecretHeader());
-  headers.set(CSRF_HEADER, CSRF_HEADER_VALUE);
-  if (body !== undefined) headers.set("Content-Type", "application/json");
-  const response = await fetch(path, {
-    method,
-    headers,
-    cache: "no-store",
-    credentials: "same-origin",
-    ...(body === undefined ? {} : { body: JSON.stringify(body) }),
-  });
-  if (!response.ok) {
-    const payload = (await response.json().catch(() => null)) as {
-      error?: unknown;
-    } | null;
-    const serverMessage = typeof payload?.error === "string" ? payload.error : "";
-    const error = new Error(serverMessage || response.statusText || "Marinara request failed");
-    throw serverMessage ? error : withoutUserMessage(error);
-  }
-  return response.json() as Promise<TResponse>;
 }
 
 export async function requestAllNotes<T>(path: string): Promise<T[]> {
@@ -441,7 +409,7 @@ export async function unhideHandHiddenMessages(chatId: string, messageIds: reado
   for (let start = 0; start < messageIds.length; start += UNHIDE_IDS_PER_REQUEST) {
     try {
       const result = await requestHost<{ updated?: number }>(
-        `/api/chats/${encodeURIComponent(chatId)}/messages/bulk-hidden`,
+        `/chats/${encodeURIComponent(chatId)}/messages/bulk-hidden`,
         "PATCH",
         { messageIds: messageIds.slice(start, start + UNHIDE_IDS_PER_REQUEST), hidden: false },
       );

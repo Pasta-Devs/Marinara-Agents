@@ -47,9 +47,10 @@ import {
   inputClass,
   lockedActionProps,
 } from "../shared-controls";
-import { nextTabIndex } from "../tab-keys";
 import type { LongTermMemoryDestinationProps } from "../types";
 import { Select, type SelectOption } from "../../../components/ui/Select";
+import { Switch } from "../../../components/ui/Switch";
+import { Tabs } from "../../../components/ui/Tabs";
 import { ExtractionPromptTemplates } from "./ExtractionPromptTemplates";
 import { TroubleshootingPanel } from "./TroubleshootingPanel";
 import { WhatModelButton } from "./WhatModelDialog";
@@ -296,7 +297,7 @@ export default function MemorySettings({
   });
   const installedPackages = useQuery({
     queryKey: queryKeys.installedPackages,
-    queryFn: () => requestHost<InstalledPackage[]>("/api/capability-packages/installed"),
+    queryFn: () => requestHost<InstalledPackage[]>("/capability-packages/installed"),
   });
   const agentName = (id: string) => {
     const manifest = installedPackages.data?.find((item) => item.id === id)?.manifest;
@@ -339,7 +340,9 @@ export default function MemorySettings({
   const [focusAgent, setFocusAgent] = useState<string | null>(null);
   useEffect(() => {
     if (!focusAgent) return;
-    document.querySelector<HTMLInputElement>(`[data-ltm-sharing-agent="${CSS.escape(focusAgent)}"] input`)?.focus();
+    document
+      .querySelector<HTMLElement>(`[data-ltm-sharing-agent="${CSS.escape(focusAgent)}"] [data-ltm-switch]`)
+      ?.focus();
     setFocusAgent(null);
   }, [focusAgent]);
   // Starting a troubleshooting action clears the "Saved" state, as every action did before.
@@ -456,7 +459,7 @@ export default function MemorySettings({
     try {
       const outcome = await askSlurpMemories({
         setting,
-        read: () => requestHost<Partial<Record<SlurpMemorySetting, boolean>>>("/api/slurp2/settings"),
+        read: () => requestHost<Partial<Record<SlurpMemorySetting, boolean>>>("/slurp2/settings"),
         confirm: () =>
           confirm(
             props,
@@ -551,7 +554,7 @@ export default function MemorySettings({
         if (!(setting === "flavourFromAgents" ? slurpAfter?.read : slurpAfter?.add)) continue;
         slurpAccepted.current.delete(setting);
         try {
-          await requestHost("/api/slurp2/settings", "PATCH", { [setting]: true });
+          await requestHost("/slurp2/settings", "PATCH", { [setting]: true });
         } catch {
           // The fixed text keeps saying that Long-Term Memory itself saved.
           toast.error(slurpCopy(setting).failed);
@@ -738,14 +741,6 @@ export default function MemorySettings({
       }}
     >
       <style>{`
-        /* The Engine's unlayered .mari-editor-tab sets min-height: 2.25rem, which beats min-h-11. */
-        [data-ltm-surface="memory-settings"] [role="tablist"] > .mari-editor-tab {
-          min-height: 2.75rem;
-        }
-        /* The Engine's muted tab text is 4.46:1 in the light theme; inactive tabs read from the editor text. */
-        [data-ltm-surface="memory-settings"] [role="tablist"] > .mari-editor-tab[data-active="false"]:not(:hover) {
-          color: color-mix(in srgb, var(--marinara-editor-text) 78%, transparent);
-        }
         /* Keep a control focused by keyboard clear of the sticky Save bar. */
         .mari-editor-content:has([data-ltm-surface="memory-settings"]) {
           scroll-padding-top: 4rem;
@@ -773,9 +768,6 @@ export default function MemorySettings({
           }
           [data-ltm-active-template-grid] {
             grid-template-columns: repeat(3, minmax(0, 1fr));
-          }
-          [data-ltm-settings-tab-rail] {
-            grid-template-columns: repeat(2, minmax(0, 1fr));
           }
         }
       `}</style>
@@ -826,48 +818,27 @@ export default function MemorySettings({
           ) : null}
         </div>
       </div>
-      <div
-        role="tablist"
-        aria-label={localizeUi("ui.longTermMemory.memorysettings.memorySettingsSections")}
-        data-ltm-settings-tab-rail
-        className="mari-editor-tab-rail grid grid-cols-2 gap-1 rounded-lg border p-1"
-        style={{ display: "grid" }}
-      >
-        {settingsTabs.map((tab, index) => (
-          <button
-            key={tab.id}
-            id={`settings-tab-${tab.id}`}
-            type="button"
-            role="tab"
-            aria-selected={activeTab === tab.id}
-            aria-controls={`settings-panel-${tab.id}`}
-            tabIndex={activeTab === tab.id ? 0 : -1}
-            onClick={() => setActiveTab(tab.id)}
-            onKeyDown={(event) => {
-              const next = nextTabIndex(event.key, index, settingsTabs.length);
-              if (next === null) return;
-              event.preventDefault();
-              setActiveTab(settingsTabs[next].id);
-              document.getElementById(`settings-tab-${settingsTabs[next].id}`)?.focus();
-            }}
-            data-active={activeTab === tab.id}
-            data-ltm-tab-focus
-            className="mari-editor-tab min-h-11 rounded-md px-2 text-xs font-semibold transition-colors"
-          >
-            {localizeUi(tab.labelKey)}
-            {dirtyTabs[tab.id] ? (
-              <>
-                <span
-                  aria-hidden="true"
-                  data-ltm-tab-dirty
-                  className="ml-1.5 inline-block h-1.5 w-1.5 rounded-full bg-[var(--marinara-editor-accent)] align-middle"
-                />
-                <span className="sr-only"> {localizeUi("ui.longTermMemory.memorysettings.tabUnsavedChanges")}</span>
-              </>
-            ) : null}
-          </button>
-        ))}
-      </div>
+      <Tabs<SettingsTab>
+        label={localizeUi("ui.longTermMemory.memorysettings.memorySettingsSections")}
+        idPrefix="settings"
+        value={activeTab}
+        onChange={setActiveTab}
+        tabClassName="!min-h-11"
+        items={settingsTabs.map((tab) => ({
+          id: tab.id,
+          label: localizeUi(tab.labelKey),
+          badge: dirtyTabs[tab.id] ? (
+            <>
+              <span
+                aria-hidden="true"
+                data-ltm-tab-dirty
+                className="inline-block h-1.5 w-1.5 shrink-0 rounded-full bg-[var(--marinara-editor-accent)]"
+              />
+              <span className="sr-only"> {localizeUi("ui.longTermMemory.memorysettings.tabUnsavedChanges")}</span>
+            </>
+          ) : undefined,
+        }))}
+      />
       <p data-ltm-settings-reassurance className="text-xs text-[var(--muted-foreground)]">
         {localizeUi("ui.longTermMemory.memorysettings.settingsReassurance")}{" "}
         <button
@@ -1109,17 +1080,15 @@ export default function MemorySettings({
                       </th>
                       <td className="py-1 pr-3 text-center">
                         <label className="inline-flex min-h-11 min-w-11 cursor-pointer items-center justify-center">
-                          <input
-                            type="checkbox"
-                            role="switch"
+                          <Switch
                             data-ltm-switch
                             aria-label={localizeUi("ui.longTermMemory.memorysettings.sharingCanReadAgent", { name })}
                             checked={access.read}
-                            onChange={(event) => {
-                              setAccess({ read: event.target.checked });
+                            onCheckedChange={(read) => {
+                              setAccess({ read });
                               if (id !== "slurp2") return;
                               forgetSlurp("flavourFromAgents");
-                              if (event.target.checked) void askSlurp("flavourFromAgents");
+                              if (read) void askSlurp("flavourFromAgents");
                             }}
                           />
                         </label>
@@ -1127,18 +1096,16 @@ export default function MemorySettings({
                       <td className="py-1 pr-3 text-center">
                         {ltmPackageCanAdd(id) ? (
                           <label className="inline-flex min-h-11 min-w-11 cursor-pointer items-center justify-center">
-                            <input
-                              type="checkbox"
-                              role="switch"
+                            <Switch
                               data-ltm-switch
                               aria-label={localizeUi("ui.longTermMemory.memorysettings.sharingCanAddAgent", { name })}
                               checked={access.add}
                               aria-describedby={`${recallGroupId}-sharing-hint`}
-                              onChange={(event) => {
-                                setAccess({ add: event.target.checked });
+                              onCheckedChange={(add) => {
+                                setAccess({ add });
                                 if (id !== "slurp2") return;
                                 forgetSlurp("shareWithMemory");
-                                if (event.target.checked) void askSlurp("shareWithMemory");
+                                if (add) void askSlurp("shareWithMemory");
                               }}
                             />
                           </label>

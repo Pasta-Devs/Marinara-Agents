@@ -126,9 +126,9 @@ tour, Run setup again) that Esc or a click outside closes.
 | `>=72rem` with an inspector           | Navigator, workbench, and inspector are visible as three columns.             |
 | `>=48rem` without an inspector        | Navigator and workbench are visible; pane tabs are hidden.                    |
 
-Pane state belongs to each destination. Pane tabs use `ArrowLeft`, `ArrowRight`,
-`Home`, and `End`; changing panes moves focus to the selected pane control.
-Disabled panes are excluded from the tab sequence. The destination rail becomes
+Pane state belongs to each destination. Pane tabs are the Engine's `Tabs`, which
+use `ArrowLeft`, `ArrowRight`, `Home`, and `End` and move focus to the selected
+pane control. Disabled panes are excluded from the tab sequence. The destination rail becomes
 the mobile bottom navigation; reduced-motion behavior is defined in `DESIGN.md`.
 
 Layout inside a destination also follows container width, so a narrow panel on
@@ -167,10 +167,10 @@ Reindex now button and no (i). At phone width the tabs become a five-column bott
 above it. Setup's pictures are 128x192 frames of the archivist strips, drawn at
 1x so the pixel art stays sharp. The detail header's
 icon shrinks and the content padding drops to `1rem` below `48rem` of the detail
-container, not of the window. The destination tabs, the availability tabs and
-their rows keep `2.75rem` against the Engine's `2.25rem` tab height. Chat
-Settings keeps the host drawer's own control sizes as named exceptions: the
-recall-style select (`min-h-8`) and the number fields (`compactInputClass`,
+container, not of the window. The destination tabs, the Engine tab rows and the
+availability rows keep `2.75rem` against the Engine's `2.25rem` and `2.5rem` tab
+heights. Chat Settings keeps the host drawer's own control sizes as named
+exceptions: its three dropdowns and the number fields (`compactInputClass`,
 `min-h-9`) match the drawer's neighbouring fields, and the compact Retry
 (`min-h-7`) matches its action floor. The Vault and activity log lists cap at the window height minus `12rem`
 (`dvh`, with a `vh` fallback and a `10rem` floor), so a zoomed or short window

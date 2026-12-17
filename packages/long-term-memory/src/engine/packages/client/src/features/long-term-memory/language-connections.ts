@@ -19,5 +19,5 @@ export function connectionLabel(connection: LanguageConnection) {
 /** The host's connection list, read the same way wherever a connection is named. */
 export const languageConnectionsQueryOptions = {
   queryKey: ["long-term-memory", "language-connections"] as const,
-  queryFn: () => requestHost<LanguageConnection[]>("/api/connections"),
+  queryFn: () => requestHost<LanguageConnection[]>("/connections"),
 };

@@ -1,5 +1,5 @@
 import type { FastifyInstance, InjectOptions } from "fastify";
-import type { HostRegisterRoutes } from "../../lib/host-runtime.js";
+import type { HostPackageFileApi } from "../../lib/host-runtime.js";
 import { noodleRoutes } from "../../routes/noodle.routes.js";
 import { buildRecentSocialMediaActivityBlock } from "./noodle-context.js";
 import { startNoodleRefreshScheduler } from "./noodle-refresh-scheduler.service.js";
@@ -11,9 +11,9 @@ export async function activate({
   api,
 }: {
   app: FastifyInstance;
-  api: {
+  // The manifest declares Capability API 1.866, so registerRoutes is there.
+  api: Required<Pick<HostPackageFileApi, "registerRoutes">> & {
     registerService<T>(key: string, service: T): () => void | Promise<void>;
-    registerRoutes: HostRegisterRoutes;
     runInternalRoute?: (options: InjectOptions | string) => ReturnType<FastifyInstance["inject"]>;
   };
 }) {
