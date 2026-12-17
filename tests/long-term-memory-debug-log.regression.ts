@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { mkdtemp, readFile, rm, stat } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { ltmTestRuntime } from "./long-term-memory-package-files.ts";
 import { runRegressionToCompletion } from "./regression-helpers.ts";
 
 async function main() {
@@ -15,7 +16,10 @@ async function main() {
     await import("../packages/long-term-memory/src/engine/packages/server/src/services/long-term-memory/maintenance/debug-log.ts");
   const { getLongTermMemoryDirectories } =
     await import("../packages/long-term-memory/src/engine/packages/server/src/services/long-term-memory/persistence/paths.ts");
+  const { configurePackageRuntime } =
+    await import("../packages/long-term-memory/src/engine/packages/server/src/services/long-term-memory/package-runtime.ts");
   const root = await mkdtemp(join(tmpdir(), "marinara-ltm-debug-log-"));
+  const releaseHost = configurePackageRuntime(ltmTestRuntime(root));
   try {
     const boundedCounts = await recordLtmDebugEvent({
       root,
@@ -123,6 +127,7 @@ async function main() {
       "the line after a trim must be appended, not trigger another rewrite",
     );
   } finally {
+    releaseHost();
     await rm(root, { recursive: true, force: true });
   }
   process.stdout.write("Long-Term Memory debug log regression: bounds, rotation, and filters ok\n");

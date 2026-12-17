@@ -20,7 +20,7 @@ import {
   readLtmChatReadFrom,
   resolveLtmChatMemories,
 } from "../../../../../shared/src/features/agents/long-term-memory/runtime-settings.js";
-import type { FastifyInstance } from "fastify";
+import type { LtmRouter } from "./router.js";
 import {
   MAINTENANCE_BODY_LIMIT_BYTES,
   EXTRACTION_SETTINGS_BODY_LIMIT_BYTES,
@@ -28,7 +28,7 @@ import {
   type LtmRouteRuntime,
 } from "./shared.js";
 
-export function registerSettingsRoutes(app: FastifyInstance, runtime: LtmRouteRuntime) {
+export function registerSettingsRoutes(app: LtmRouter, runtime: LtmRouteRuntime) {
   const { root } = runtime;
   // The recall index fingerprints the effective generated stop-word set, so only a
   // change to that normalized set (or the filter flag that gates it) needs a rebuild.
@@ -78,7 +78,7 @@ export function registerSettingsRoutes(app: FastifyInstance, runtime: LtmRouteRu
       return { ...result, rebuild: before === after ? null : await rebuildAfterMutation(root) };
     }),
   );
-  app.put<{ Body: unknown }>("/settings", { bodyLimit: MAINTENANCE_BODY_LIMIT_BYTES }, async (request) =>
+  app.put("/settings", { bodyLimit: MAINTENANCE_BODY_LIMIT_BYTES }, async (request) =>
     withLtmVaultLock(root, async () => {
       const parsed = ltmGlobalSettingsSchema.parse(request.body ?? {});
       const current = await getLtmGlobalSettings(root);
@@ -93,7 +93,7 @@ export function registerSettingsRoutes(app: FastifyInstance, runtime: LtmRouteRu
   // ponytail: the Engine passes only the recall-style, budget and chunk keys to Chat Settings,
   // so the panel reads this chat's "Memories from this chat" choice here. Drop this route once
   // the Engine passes longTermMemoryChatMemories in chatSettings.
-  app.get<{ Params: { chatId: string } }>("/chat-memories/:chatId", async (request, reply) => {
+  app.get("/chat-memories/:chatId", async (request, reply) => {
     const chat = await getPackagePersistence().getChat(request.params.chatId);
     if (!chat) return reply.status(404).send({ error: "Chat not found" });
     const metadata = parseLtmChatMetadata(chat.metadata);
@@ -111,7 +111,7 @@ export function registerSettingsRoutes(app: FastifyInstance, runtime: LtmRouteRu
     };
   });
   // Retry on a failed background read: the chat's next import runs now instead of after a source changes.
-  app.post<{ Params: { chatId: string } }>("/chat-memories/:chatId/retry", async (request, reply) => {
+  app.post("/chat-memories/:chatId/retry", async (request, reply) => {
     const chat = await getPackagePersistence().getChat(request.params.chatId);
     if (!chat) return reply.status(404).send({ error: "Chat not found" });
     const config = await getLtmExtractionConfig(root);
@@ -120,16 +120,12 @@ export function registerSettingsRoutes(app: FastifyInstance, runtime: LtmRouteRu
     retryLtmAutoImport(root, chat.id, ltmModeForChatMode(chat.mode));
     return reply.status(202).send({ scheduled: true });
   });
-  app.put<{ Body: unknown }>(
-    "/extraction-settings",
-    { bodyLimit: EXTRACTION_SETTINGS_BODY_LIMIT_BYTES },
-    async (request, reply) => {
-      try {
-        return await updateLtmExtractionConfig(request.body ?? {}, root);
-      } catch (error) {
-        if (error instanceof z.ZodError) return reply.status(400).send({ error: error.message });
-        throw error;
-      }
-    },
-  );
+  app.put("/extraction-settings", { bodyLimit: EXTRACTION_SETTINGS_BODY_LIMIT_BYTES }, async (request, reply) => {
+    try {
+      return await updateLtmExtractionConfig(request.body ?? {}, root);
+    } catch (error) {
+      if (error instanceof z.ZodError) return reply.status(400).send({ error: error.message });
+      throw error;
+    }
+  });
 }

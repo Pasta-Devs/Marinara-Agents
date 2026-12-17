@@ -6,39 +6,31 @@ packages/gacha-forge/src/formation-migration-server.mjs node:crypto
 packages/gacha-forge/src/preforge-art-server.mjs node:async_hooks
 packages/gacha-forge/src/proactive-messages-server.mjs node:crypto
 packages/hierarchical-maps/src/engine/packages/server/src/services/spatial-context/owner-turn.ts node:crypto
-packages/long-term-memory/src/engine/packages/server/src/services/long-term-memory/drafts/draft-store.ts node:fs/promises
 packages/long-term-memory/src/engine/packages/server/src/services/long-term-memory/drafts/rejected-suggestions.ts node:crypto
 packages/long-term-memory/src/engine/packages/server/src/services/long-term-memory/extraction/scoped-targets.ts node:crypto
 packages/long-term-memory/src/engine/packages/server/src/services/long-term-memory/extraction/source-processing.ts node:crypto node:path
 packages/long-term-memory/src/engine/packages/server/src/services/long-term-memory/extraction/structured-summary-normalizer.ts node:crypto
 packages/long-term-memory/src/engine/packages/server/src/services/long-term-memory/identity/chat-scope.ts node:crypto
-packages/long-term-memory/src/engine/packages/server/src/services/long-term-memory/identity/identity-repair.ts node:fs/promises node:path
-packages/long-term-memory/src/engine/packages/server/src/services/long-term-memory/identity/note-fork-repair.ts node:crypto node:fs/promises node:path
+packages/long-term-memory/src/engine/packages/server/src/services/long-term-memory/identity/identity-repair.ts node:path
+packages/long-term-memory/src/engine/packages/server/src/services/long-term-memory/identity/note-fork-repair.ts node:crypto node:path
 packages/long-term-memory/src/engine/packages/server/src/services/long-term-memory/identity/subject-catalog.ts node:crypto
 packages/long-term-memory/src/engine/packages/server/src/services/long-term-memory/identity/subject-identity.ts node:crypto
 packages/long-term-memory/src/engine/packages/server/src/services/long-term-memory/identity/subject-matching.ts node:crypto
-packages/long-term-memory/src/engine/packages/server/src/services/long-term-memory/maintenance/debug-log.ts node:fs/promises node:path
-packages/long-term-memory/src/engine/packages/server/src/services/long-term-memory/maintenance/legacy-source-quarantine.ts node:fs/promises node:path
-packages/long-term-memory/src/engine/packages/server/src/services/long-term-memory/maintenance/maintenance.ts node:fs node:fs/promises node:path node:readline
-packages/long-term-memory/src/engine/packages/server/src/services/long-term-memory/persistence/activity-index.ts node:fs node:fs/promises node:readline
-packages/long-term-memory/src/engine/packages/server/src/services/long-term-memory/persistence/atomic-json.ts node:fs node:fs/promises node:path
-packages/long-term-memory/src/engine/packages/server/src/services/long-term-memory/persistence/backup-restore.ts node:fs/promises
-packages/long-term-memory/src/engine/packages/server/src/services/long-term-memory/persistence/index-quarantine.ts node:fs/promises node:path
-packages/long-term-memory/src/engine/packages/server/src/services/long-term-memory/persistence/index-state.ts node:fs/promises
-packages/long-term-memory/src/engine/packages/server/src/services/long-term-memory/persistence/mutation-transaction.ts node:fs node:fs/promises node:path node:readline
+packages/long-term-memory/src/engine/packages/server/src/services/long-term-memory/maintenance/legacy-source-quarantine.ts node:path
+packages/long-term-memory/src/engine/packages/server/src/services/long-term-memory/maintenance/maintenance.ts node:path
+packages/long-term-memory/src/engine/packages/server/src/services/long-term-memory/persistence/index-quarantine.ts node:path
+packages/long-term-memory/src/engine/packages/server/src/services/long-term-memory/persistence/mutation-transaction.ts node:path
 packages/long-term-memory/src/engine/packages/server/src/services/long-term-memory/persistence/paths.ts node:path
-packages/long-term-memory/src/engine/packages/server/src/services/long-term-memory/persistence/restore-recovery.ts node:fs/promises node:path
-packages/long-term-memory/src/engine/packages/server/src/services/long-term-memory/persistence/retention.ts node:fs node:fs/promises node:path node:readline
-packages/long-term-memory/src/engine/packages/server/src/services/long-term-memory/persistence/storage.ts node:fs/promises node:path
+packages/long-term-memory/src/engine/packages/server/src/services/long-term-memory/persistence/restore-recovery.ts node:path
+packages/long-term-memory/src/engine/packages/server/src/services/long-term-memory/persistence/retention.ts node:path
+packages/long-term-memory/src/engine/packages/server/src/services/long-term-memory/persistence/storage.ts node:path
 packages/long-term-memory/src/engine/packages/server/src/services/long-term-memory/persistence/vault-lock.ts node:async_hooks node:path
 packages/long-term-memory/src/engine/packages/server/src/services/long-term-memory/persistence/vault-snapshot.ts node:path
 packages/long-term-memory/src/engine/packages/server/src/services/long-term-memory/recall/chunking.ts node:crypto
 packages/long-term-memory/src/engine/packages/server/src/services/long-term-memory/recall/generation-injection.ts node:crypto
 packages/long-term-memory/src/engine/packages/server/src/services/long-term-memory/recall/rebuild-job.ts node:path
-packages/long-term-memory/src/engine/packages/server/src/services/long-term-memory/recall/rebuild.ts node:crypto node:fs/promises
+packages/long-term-memory/src/engine/packages/server/src/services/long-term-memory/recall/rebuild.ts node:crypto
 packages/long-term-memory/src/engine/packages/server/src/services/long-term-memory/recall/usage.ts node:crypto
-packages/long-term-memory/src/engine/packages/server/src/services/long-term-memory/routes/maintenance.ts node:fs/promises
-packages/long-term-memory/src/engine/packages/server/src/services/long-term-memory/server-entry.ts node:path
 packages/long-term-memory/src/engine/packages/server/src/services/long-term-memory/services/intake.ts node:crypto
 packages/long-term-memory/src/engine/packages/server/src/services/long-term-memory/settings.ts node:path node:util
 packages/long-term-memory/src/engine/packages/server/src/services/long-term-memory/sources/auto-import-job.ts node:path

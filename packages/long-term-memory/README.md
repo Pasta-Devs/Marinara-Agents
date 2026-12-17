@@ -89,6 +89,9 @@ result; do not edit generated files directly.
 
 The package contributes an Agent in the `pre_generation` phase through the
 `chat-settings` slot, and shows what the last reply used and saved in the chat's Agent activity panel (`chat-activity` slot). It supports Conversation, Roleplay, and Game modes,
-requires Engine `>=2.5.3 <4.0.0` with Capability API 1.864 (the first Engine
+requires Engine `>=2.5.3 <4.0.0` with Capability API 1.866 (the first Engine
 release after v2.5.3), and requires restart after installation or runtime
-changes.
+changes. It keeps the memory in `package-data/long-term-memory/long-term-memory`
+in the Engine's data folder, through the Engine's `api.files`. Its first start
+copies the data folder's `long-term-memory` folder, where 1.7.0 and older kept
+the memory, into it once and leaves that folder as it was.

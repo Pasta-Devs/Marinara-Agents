@@ -1,5 +1,5 @@
-import { cp, mkdir, rename, rm } from "node:fs/promises";
 import { basename, dirname, join } from "node:path";
+import { copyFolder, movePath, removePath } from "../persistence/package-files.js";
 import {
   ltmNoteForkApplyRequestSchema,
   ltmNoteForkApplyResponseSchema,
@@ -207,8 +207,7 @@ export async function applyLtmNoteForkRepair(
     const backupId = globalThis.crypto.randomUUID();
     const backupsRoot = getLtmRepairBackupsRoot("forks", root);
     const backupDirectory = join(backupsRoot, backupId);
-    await mkdir(backupDirectory, { recursive: true });
-    await cp(root, join(backupDirectory, basename(root)), { recursive: true, errorOnExist: true, force: false });
+    await copyFolder(root, join(backupDirectory, basename(root)));
     try {
       const storage = new LongTermMemoryStorage(root);
       const archivedNoteIds = notes.filter((note) => note.id !== parsed.canonicalNoteId).map((note) => note.id);
@@ -246,11 +245,7 @@ export async function applyLtmNoteForkRepair(
       const recoveryErrors: Error[] = [];
       let rootRecovered = false;
       try {
-        await cp(join(backupDirectory, basename(root)), restoreRoot, {
-          recursive: true,
-          errorOnExist: true,
-          force: false,
-        });
+        await copyFolder(join(backupDirectory, basename(root)), restoreRoot);
       } catch (recoveryError) {
         recoveryErrors.push(
           new Error(
@@ -260,7 +255,7 @@ export async function applyLtmNoteForkRepair(
       }
       if (!recoveryErrors.length) {
         try {
-          await rename(root, failedRoot);
+          await movePath(root, failedRoot);
         } catch (recoveryError) {
           recoveryErrors.push(
             new Error(
@@ -271,7 +266,7 @@ export async function applyLtmNoteForkRepair(
       }
       if (!recoveryErrors.length) {
         try {
-          await rename(restoreRoot, root);
+          await movePath(restoreRoot, root);
           rootRecovered = true;
         } catch (recoveryError) {
           recoveryErrors.push(
@@ -283,7 +278,7 @@ export async function applyLtmNoteForkRepair(
       }
       if (!rootRecovered) {
         try {
-          await rename(failedRoot, root);
+          await movePath(failedRoot, root);
           rootRecovered = true;
         } catch (recoveryError) {
           recoveryErrors.push(
@@ -294,7 +289,7 @@ export async function applyLtmNoteForkRepair(
         }
       } else {
         try {
-          await rm(failedRoot, { recursive: true, force: true });
+          await removePath(failedRoot);
         } catch (recoveryError) {
           recoveryErrors.push(
             new Error(

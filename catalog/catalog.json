@@ -2760,15 +2760,15 @@
         "schemaVersion": 2,
         "capabilityApi": {
           "major": 1,
-          "minor": 864
+          "minor": 866
         },
         "builtAgainst": {
           "engineVersion": "2.5.3",
-          "engineCommit": "1c3ee433f8b95951cd776b1aaf341a2607072c37"
+          "engineCommit": "c3f389846a760472995c3c6891ca047a0b646d8c"
         },
         "id": "long-term-memory",
         "name": "Long-Term Memory",
-        "version": "1.7.0",
+        "version": "1.8.0",
         "description": "Remembers important things from your chats, characters, and lorebooks, and brings them back when they matter. Enable it per chat from Chat Settings → Agents → Long-Term Memory. In Roleplay and Game, you can also add it from Chat Settings → Agents → Misc Agents.",
         "engine": {
           "min": "2.5.3",
@@ -2835,8 +2835,8 @@
           },
           {
             "path": "server.mjs",
-            "sha256": "f18ea5abbf33587449e342568214907b64dc43ddf9e07f55237e35537eaa5e2e",
-            "bytes": 622539
+            "sha256": "b2237ef696ca777a7cdbc05fecddefcfdf3b09960f91a50cd72cbe6650382f76",
+            "bytes": 618862
           },
           {
             "path": "client.js",
@@ -2992,14 +2992,17 @@
           "storage",
           "ui"
         ],
+        "legacyDataFolders": [
+          "long-term-memory"
+        ],
         "restartRequired": true
       },
       "category": "misc",
       "iconUrl": "https://raw.githubusercontent.com/Pasta-Devs/Marinara-Agents/main/artwork/agent-covers/long-term-memory.png",
       "artifact": {
-        "url": "https://raw.githubusercontent.com/Pasta-Devs/Marinara-Agents/main/artifacts/long-term-memory-1.7.0.zip",
-        "sha256": "99d3336d50c98bd22c4b4955b2bf9e4a1c2361108914620bb531ff363fe3b6fc",
-        "bytes": 3711819
+        "url": "https://raw.githubusercontent.com/Pasta-Devs/Marinara-Agents/main/artifacts/long-term-memory-1.8.0.zip",
+        "sha256": "7cb27188ec82dca72b3606bdbcb3e1a7ff19ea4b9fdc8be23c745336087bf577",
+        "bytes": 3708195
       },
       "documentationUrl": "https://github.com/Pasta-Devs/Marinara-Agents#long-term-memory"
     },

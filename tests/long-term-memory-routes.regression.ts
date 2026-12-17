@@ -1,10 +1,11 @@
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
-import { chmod, mkdir, mkdtemp, readdir, readFile, rm, utimes, writeFile } from "node:fs/promises";
+import { chmod, mkdir, mkdtemp, readdir, readFile, realpath, rm, utimes, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { dirname } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
+import { ltmPackageFiles, ltmStoreRoot } from "./long-term-memory-package-files.ts";
 import { runRegressionToCompletion } from "./regression-helpers.ts";
 
 export type RouteScenario = "all" | "imports" | "scope-identity" | "backup";
@@ -93,12 +94,41 @@ const EXPECTED_ROUTES = [
 ];
 
 async function main(routeScenario: RouteScenario) {
+  if (routeScenario === "all") {
+    // The router hands handlers what Fastify did: a repeated query key as all its values, and a JSON body that does
+    // not parse answered with 400 before the handler runs.
+    const { createLtmRouter } =
+      await import("../packages/long-term-memory/src/engine/packages/server/src/services/long-term-memory/routes/router.ts");
+    const router = createLtmRouter();
+    const bodies: unknown[] = [];
+    router.get("/echo", async (request) => request.query);
+    router.post("/echo", async (request) => {
+      bodies.push(request.body);
+      return { ok: true };
+    });
+    const [echoQuery, echoBody] = router.routes;
+    const query = await echoQuery!.handler(
+      new Request("http://localhost/echo?scopeChatIds=chat-a&scopeChatIds=chat-b&one=1"),
+      { params: {} },
+    );
+    assert.deepEqual(await query.json(), { scopeChatIds: ["chat-a", "chat-b"], one: "1" });
+    const post = (body: string, type: string) =>
+      echoBody!.handler(
+        new Request("http://localhost/echo", { method: "POST", body, headers: { "content-type": type } }),
+        { params: {} },
+      );
+    const malformed = await post("{nope", "application/json");
+    assert.equal(malformed.status, 400);
+    assert.deepEqual(await malformed.json(), { error: "Invalid JSON body" });
+    assert.equal((await post("plain words", "text/plain")).status, 200);
+    assert.deepEqual(bodies, ["plain words"], "a malformed JSON body must never reach the handler");
+  }
   const engineRoot =
     process.env.MARINARA_ENGINE_ROOT ?? join(dirname(fileURLToPath(import.meta.url)), "../../Marinara-Engine");
   const Fastify = (
     await import(pathToFileURL(join(engineRoot, "packages/server/node_modules/fastify/fastify.js")).href)
   ).default;
-  const { registerCapabilityPrivilegedRoutes } = await import(
+  const { registerCapabilityWebRoutes } = await import(
     pathToFileURL(
       join(engineRoot, "packages/server/src/services/capability-packages/capability-route-registration.service.ts"),
     ).href
@@ -154,7 +184,13 @@ async function main(routeScenario: RouteScenario) {
     }
     return errorHandler(error, request, reply);
   });
-  const dataDir = await mkdtemp(join(tmpdir(), "marinara-ltm-routes-"));
+  // The package keeps its memory in the long-term-memory folder of its own folder (api.files) and keys its locks and
+  // caches by that relative path resolved against the working folder. The test reaches the same folder by its full
+  // path, so it works from the package's folder (the real path: macOS's temporary folder is behind a link).
+  const dataDir = await realpath(await mkdtemp(join(tmpdir(), "marinara-ltm-routes-")));
+  const ltmStore = ltmStoreRoot(dataDir);
+  await mkdir(ltmStore, { recursive: true });
+  const testCwd = process.cwd();
   const packageManifest = JSON.parse(
     await readFile(join(dirname(fileURLToPath(import.meta.url)), "../packages/long-term-memory/manifest.json"), "utf8"),
   );
@@ -207,7 +243,7 @@ async function main(routeScenario: RouteScenario) {
     ]);
     assert.equal(installed.manifest.permissions.includes("network"), false);
     await assert.rejects(
-      registerCapabilityPrivilegedRoutes(
+      registerCapabilityWebRoutes(
         app,
         {
           ...installed,
@@ -216,7 +252,7 @@ async function main(routeScenario: RouteScenario) {
             permissions: installed.manifest.permissions.filter((permission) => permission !== "routes"),
           },
         } as any,
-        async () => {},
+        [],
         { prefix: "/api/permission-fixture" },
       ),
       /must declare the routes permission/,
@@ -354,8 +390,8 @@ async function main(routeScenario: RouteScenario) {
       lastMessageAt: null,
       updatedAt: "2026-07-17T01:00:00.000Z",
     });
+    process.chdir(ltmStore);
     cleanup = await activate({
-      dataDir,
       api: {
         runtime: {
           isDebugAgentsEnabled() {
@@ -560,13 +596,14 @@ async function main(routeScenario: RouteScenario) {
           },
         },
         registerService: () => () => undefined,
-        registerPrivilegedRoutes: (routes: any, options: { prefix: string }) =>
-          registerCapabilityPrivilegedRoutes(app, installed as any, routes, options),
+        files: ltmPackageFiles(dataDir),
+        registerRoutes: (routes: any, options: { prefix: string }) =>
+          registerCapabilityWebRoutes(app, installed as any, routes, options),
       },
     });
     await app.ready();
     // Direct handles on the vault the package activated; other packages get only a filtered note list.
-    const ltmRoot = join(dataDir, "long-term-memory");
+    const ltmRoot = join(ltmStore, "long-term-memory");
     storageService = {
       root: ltmRoot,
       storage: new LongTermMemoryStorage(ltmRoot),
@@ -1506,7 +1543,7 @@ async function main(routeScenario: RouteScenario) {
       assert.deepEqual(Object.keys(renamed.json().note.sections), ["details", "history"]);
       assert.equal(renamed.json().note.sections.details.text, "The cobalt key is beneath the observatory.");
       assert.equal(renamed.json().rebuild.status, "complete");
-      const rebuildPath = join(dataDir, "long-term-memory", "indexes", "recall.json");
+      const rebuildPath = join(ltmStore, "long-term-memory", "indexes", "recall.json");
       await rm(rebuildPath, { force: true });
       await mkdir(rebuildPath);
       const savedWithStaleRecall = await app.inject({
@@ -1664,7 +1701,7 @@ async function main(routeScenario: RouteScenario) {
         // suggestion does, marks the index dirty without rebuilding it. The check clears that, and only that.
         const { markLtmIndexesBuilding, markLtmIndexesClean, markLtmIndexesDirty } =
           await import("../packages/long-term-memory/src/engine/packages/server/src/services/long-term-memory/persistence/index-state.ts");
-        const ltmRoot = join(dataDir, "long-term-memory");
+        const ltmRoot = join(ltmStore, "long-term-memory");
         const get = async (path: string) =>
           (await app.inject({ method: "GET", url: `/api/long-term-memory/${path}`, headers })).json();
         await markLtmIndexesDirty(ltmRoot);
@@ -1694,7 +1731,7 @@ async function main(routeScenario: RouteScenario) {
           await import("../packages/long-term-memory/src/engine/packages/server/src/services/long-term-memory/package-runtime.ts");
         const { readLtmHiddenMessages, writeLtmHiddenMessages } =
           await import("../packages/long-term-memory/src/engine/packages/server/src/services/long-term-memory/persistence/hidden-messages.ts");
-        const ltmRoot = join(dataDir, "long-term-memory");
+        const ltmRoot = join(ltmStore, "long-term-memory");
         const originalHost = getPackageRuntime();
         const owned = { "chat-a": { "note-a": ["message-a1"] } };
         let savedWithJammedHost: Awaited<ReturnType<typeof app.inject>> | undefined;
@@ -4654,7 +4691,9 @@ async function main(routeScenario: RouteScenario) {
       // keeps the newest three and always keeps its own.
       const staleBackupNames = ["stale-1", "stale-2", "stale-3", "stale-4"];
       for (const [position, name] of staleBackupNames.entries()) {
+        // The package's folder keeps no empty folders, so each backup holds its manifest.
         await mkdir(join(identityBackupsRoot, name), { recursive: true });
+        await writeFile(join(identityBackupsRoot, name, "manifest.json"), "{}");
         const stamp = new Date(Date.UTC(2001, 0, position + 1));
         await utimes(join(identityBackupsRoot, name), stamp, stamp);
       }
@@ -5386,7 +5425,8 @@ async function main(routeScenario: RouteScenario) {
       const { configurePackageRuntime } =
         await import("../packages/long-term-memory/src/engine/packages/server/src/services/long-term-memory/package-runtime.ts");
       releaseRuntimeOverride = configurePackageRuntime({
-        dataDir,
+        root: join(ltmStore, "long-term-memory"),
+        files: ltmPackageFiles(dataDir),
         logger: {
           debug() {},
           info() {},
@@ -6889,9 +6929,10 @@ async function main(routeScenario: RouteScenario) {
         sections: { facts: { text: "The gate is sealed.", updatedAt: "2026-07-17T00:00:00.000Z" } },
       });
       const attributionAttemptId = "00000000-0000-4000-8000-000000000121";
-      await mkdir(join(dataDir, "long-term-memory", "events", "runtime-receipts"), { recursive: true });
+      await mkdir(join(ltmStore, "long-term-memory", "events", "runtime-receipts"), { recursive: true });
+      await mkdir(join(ltmStore, "long-term-memory", "events", "receipts"), { recursive: true });
       await writeFile(
-        longTermMemoryAttemptPath("chat-attribution", join(dataDir, "long-term-memory")),
+        longTermMemoryAttemptPath("chat-attribution", join(ltmStore, "long-term-memory")),
         JSON.stringify({
           version: 1,
           chatId: "chat-attribution",
@@ -6904,7 +6945,7 @@ async function main(routeScenario: RouteScenario) {
         }),
       );
       await writeFile(
-        longTermMemoryInjectionReceiptPath("chat-attribution", join(dataDir, "long-term-memory")),
+        longTermMemoryInjectionReceiptPath("chat-attribution", join(ltmStore, "long-term-memory")),
         JSON.stringify({
           version: 1,
           chatId: "chat-attribution",
@@ -7495,6 +7536,7 @@ async function main(routeScenario: RouteScenario) {
     } catch (error) {
       cleanupError ??= error;
     }
+    process.chdir(testCwd);
     try {
       await rm(dataDir, { recursive: true, force: true });
     } catch (error) {

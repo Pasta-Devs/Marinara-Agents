@@ -1,7 +1,4 @@
-import { createReadStream } from "node:fs";
-import { mkdir, readdir, readFile, rename } from "node:fs/promises";
-import { createInterface } from "node:readline";
-import { basename, dirname, relative } from "node:path";
+import { basename, relative } from "node:path";
 import { z } from "zod";
 import {
   ltmEventSchema,
@@ -25,6 +22,7 @@ import {
   safeJoin,
   vaultFolderForNoteType,
 } from "../persistence/paths.js";
+import { movePath, readFolder, readLines, readText } from "../persistence/package-files.js";
 import {
   longTermMemoryRecallIndexPath,
   parseLtmRecallIndex,
@@ -48,10 +46,7 @@ async function listVaultFiles(root: string): Promise<VaultFile[]> {
   const files: VaultFile[] = [];
   for (const folder of LTM_VAULT_FOLDERS) {
     const folderPath = safeJoin(vault, folder);
-    const entries = await readdir(folderPath, { withFileTypes: true }).catch((error) => {
-      if (isEnoent(error)) return [];
-      throw error;
-    });
+    const entries = await readFolder(folderPath);
     for (const entry of entries) {
       if (entry.isFile() && entry.name.endsWith(".json")) {
         files.push({ folder, path: safeJoin(folderPath, entry.name) });
@@ -73,7 +68,9 @@ async function checkEventLog(root: string, issues: LtmIntegrityIssue[]) {
   let eventCount = 0;
   let index = 0;
   try {
-    for await (const line of createInterface({ input: createReadStream(path, "utf8"), crlfDelay: Infinity })) {
+    const lines = await readLines(path);
+    if (!lines) return 0;
+    for (const line of lines) {
       index += 1;
       if (!line.trim()) continue;
       try {
@@ -109,7 +106,7 @@ async function checkRecallIndex(root: string, notes: LtmNote[], issues: LtmInteg
   const displayRecallPath = publicPath(root, recallPath);
   let index: ReturnType<typeof parseLtmRecallIndex>;
   try {
-    index = parseLtmRecallIndex(JSON.parse(await readFile(recallPath, "utf8")));
+    index = parseLtmRecallIndex(JSON.parse(await readText(recallPath)));
   } catch (error) {
     if (isEnoent(error)) {
       if (notes.length > 0) {
@@ -147,7 +144,7 @@ async function checkRecallIndex(root: string, notes: LtmNote[], issues: LtmInteg
 
   let state;
   try {
-    state = ltmIndexStateSchema.parse(JSON.parse(await readFile(statePath, "utf8")));
+    state = ltmIndexStateSchema.parse(JSON.parse(await readText(statePath)));
   } catch (error) {
     if (isEnoent(error)) {
       issues.push({
@@ -214,7 +211,7 @@ async function checkLongTermMemoryIntegrityUnlocked(root: string): Promise<LtmIn
   for (const file of await listVaultFiles(root)) {
     const displayPath = publicPath(root, file.path);
     try {
-      const note = parseStoredLtmNote(JSON.parse(await readFile(file.path, "utf8")));
+      const note = parseStoredLtmNote(JSON.parse(await readText(file.path)));
       if (notesById.has(note.id)) {
         issues.push({
           severity: "error",
@@ -370,11 +367,9 @@ async function quarantineMalformedNotes(root: string) {
   let moved = 0;
   for (const file of await listVaultFiles(root)) {
     try {
-      parseStoredLtmNote(JSON.parse(await readFile(file.path, "utf8")));
+      parseStoredLtmNote(JSON.parse(await readText(file.path)));
     } catch {
-      const target = safeJoin(quarantineRoot, `${file.folder}/${basename(file.path)}`);
-      await mkdir(dirname(target), { recursive: true });
-      await rename(file.path, target);
+      await movePath(file.path, safeJoin(quarantineRoot, `${file.folder}/${basename(file.path)}`));
       // Drop the parsed snapshot as each note leaves the vault so the next read and the
       // rebuild below see the quarantine even when a healthy snapshot was already warm.
       invalidateLtmVaultSnapshot(root);

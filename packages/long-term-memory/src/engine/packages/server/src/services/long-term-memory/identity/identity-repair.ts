@@ -1,5 +1,5 @@
-import { cp, mkdir, rename, rm } from "node:fs/promises";
 import { basename, dirname, join } from "node:path";
+import { copyFolder, movePath, removePath } from "../persistence/package-files.js";
 import {
   ltmIdentityRepairApplyRequestSchema,
   ltmIdentityRepairApplyResponseSchema,
@@ -240,9 +240,8 @@ export async function createLtmIdentityRepairBackup(root = getLongTermMemoryRoot
       createdAt = nowIso(),
       directory = join(getLtmIdentityRepairBackupsRoot(root), id),
       snapshotRoot = join(directory, basename(root));
-    await mkdir(directory, { recursive: true });
     try {
-      await cp(root, snapshotRoot, { recursive: true, errorOnExist: true, force: false });
+      await copyFolder(root, snapshotRoot);
       await writeJsonAtomic(join(directory, "manifest.json"), {
         version: 1,
         id,
@@ -251,7 +250,7 @@ export async function createLtmIdentityRepairBackup(root = getLongTermMemoryRoot
         purpose: "long-term-memory-identity-repair",
       });
     } catch (error) {
-      await rm(directory, { recursive: true, force: true }).catch(() => {});
+      await removePath(directory).catch(() => {});
       throw error;
     }
     return { id, createdAt, directory, snapshotRoot };
@@ -263,18 +262,18 @@ export async function restoreLtmIdentityRepairBackup(root: string, backup: LtmId
       id = globalThis.crypto.randomUUID(),
       staging = join(parent, `.${basename(root)}-identity-restore-${id}`),
       failed = join(parent, `.${basename(root)}-identity-failed-${id}`);
-    await rm(staging, { recursive: true, force: true });
-    await rm(failed, { recursive: true, force: true });
-    await cp(backup.snapshotRoot, staging, { recursive: true, errorOnExist: true, force: false });
+    await removePath(staging);
+    await removePath(failed);
+    await copyFolder(backup.snapshotRoot, staging);
     invalidateLtmVaultSnapshot(root);
-    await rename(root, failed);
+    await movePath(root, failed);
     try {
-      await rename(staging, root);
+      await movePath(staging, root);
     } catch (error) {
-      await rename(failed, root).catch(() => {});
+      await movePath(failed, root).catch(() => {});
       throw error;
     }
-    await rm(failed, { recursive: true, force: true });
+    await removePath(failed);
     invalidateLtmVaultSnapshot(root);
   });
 }

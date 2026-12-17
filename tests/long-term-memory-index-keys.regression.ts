@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { ltmTestRuntime } from "./long-term-memory-package-files.ts";
 import { runRegressionToCompletion } from "./regression-helpers.ts";
 import type { LtmBudgetedChunk } from "../packages/long-term-memory/src/engine/packages/server/src/services/long-term-memory/recall/budget.ts";
 import type { LtmMemoryChunk } from "../packages/long-term-memory/src/engine/packages/shared/src/features/agents/long-term-memory/schema.ts";
@@ -45,6 +46,9 @@ function assertOwnKeys(record: object, message: string) {
 }
 
 async function main() {
+  // Every folder below is a temporary one the test names, so the runtime only lends the package its files.
+  const { configurePackageRuntime } = await import(`${source}/package-runtime.ts`);
+  const releaseHost = configurePackageRuntime(ltmTestRuntime(tmpdir()));
   const { buildLtmBm25Index, ltmHangulNameSyllables, searchLtmBm25 } = await import(`${source}/recall/bm25.ts`);
   const { buildLtmKeywordIndex, LTM_KEYWORD_MAX_SCORE, searchLtmKeywordIndex } = await import(
     `${source}/recall/keyword-index.ts`
@@ -1304,6 +1308,7 @@ async function main() {
     ltmMetadataIndexSchema.parse(JSON.parse(JSON.stringify(buildLtmMetadataIndex(longChunks))));
   }
 
+  releaseHost();
   console.info("Long-Term Memory reserved-key regressions passed.");
 }
 

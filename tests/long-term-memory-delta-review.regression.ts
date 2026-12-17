@@ -4,6 +4,7 @@ import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { runRegressionToCompletion } from "./regression-helpers.ts";
+import { ltmTestRuntime } from "./long-term-memory-package-files.ts";
 import type {
   LtmMode,
   LtmScope,
@@ -97,7 +98,10 @@ async function main() {
 
   const createRoot = async (label: string) => {
     const dataDir = await mkdtemp(join(tmpdir(), `marinara-ltm-delta-${label}-`));
-    const release = configurePackageRuntime({ dataDir, logger: { debug() {}, info() {}, warn() {}, error() {} } });
+    const release = configurePackageRuntime({
+      ...ltmTestRuntime(dataDir),
+      logger: { debug() {}, info() {}, warn() {}, error() {} },
+    });
     const root = join(dataDir, "long-term-memory");
     const storage = new LongTermMemoryStorage(root);
     await storage.initializeLtmStore();

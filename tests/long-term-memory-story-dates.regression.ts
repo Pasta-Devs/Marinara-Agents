@@ -3,6 +3,7 @@ import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { runRegressionToCompletion, runWithSafeCleanup } from "./regression-helpers.ts";
+import { ltmTestRuntime } from "./long-term-memory-package-files.ts";
 
 const source = "../packages/long-term-memory/src/engine/packages/server/src/services/long-term-memory";
 
@@ -546,7 +547,7 @@ async function findStoryDates({ hash, resolveStoryTime, formatStoryPosition }: a
   ]);
   const gameStates = new Map<string, object[]>();
   const releaseHost = configurePackageRuntime({
-    dataDir,
+    ...ltmTestRuntime(dataDir),
     logger: { debug() {}, info() {}, warn() {}, error() {} },
     persistence: {
       dataDir,

@@ -1,5 +1,4 @@
 import { resolve } from "node:path";
-import { mkdir, readdir, readFile, rm } from "node:fs/promises";
 import {
   ltmBulkNoteRequestSchema,
   ltmBulkNoteResultSchema,
@@ -33,6 +32,7 @@ import {
 import { normalizeLtmKeywordIntent } from "../../../../../shared/src/features/agents/long-term-memory/keywords.js";
 import { DEFAULT_LTM_RETENTION_CONFIG } from "../default-config.js";
 import { readJsonFile, writeJsonAtomic } from "./atomic-json.js";
+import { readFolder, readText, removePath } from "./package-files.js";
 import { commitLtmMutation, recoverLtmMutations } from "./mutation-transaction.js";
 import { isEnoent, nowIso } from "../ltm-utils.js";
 import { localCharacterScopeError } from "../identity/chat-scope.js";
@@ -153,7 +153,7 @@ async function rewriteRejectedSuggestions(
   const path = ltmRejectedSuggestionsPath(root);
   let before: unknown;
   try {
-    before = JSON.parse(await readFile(path, "utf8"));
+    before = JSON.parse(await readText(path));
   } catch (error) {
     if (isEnoent(error)) return null;
     throw error;
@@ -225,16 +225,7 @@ export class LongTermMemoryStorage {
         return;
       }
       if (!isLtmBackupRestoreActive(this.root)) await recoverInterruptedLtmBackupRestore(this.root);
-      const dirs = getLongTermMemoryDirectories(this.root);
-      await Promise.all([
-        mkdir(dirs.events, { recursive: true }),
-        mkdir(dirs.indexes, { recursive: true }),
-        mkdir(dirs.config, { recursive: true }),
-        mkdir(dirs.drafts, { recursive: true }),
-        mkdir(dirs.transactions, { recursive: true }),
-        mkdir(dirs.receipts, { recursive: true }),
-        ...LTM_VAULT_FOLDERS.map((f) => mkdir(safeJoin(dirs.vault, f), { recursive: true })),
-      ]);
+      // The store has no empty folders: each one appears with its first file.
       await recoverLtmMutations(this.root);
       await ensureLtmActivityIndex(this.root);
       await quarantineLegacyCapturedTurnSources(this.root);
@@ -300,7 +291,7 @@ export class LongTermMemoryStorage {
       await Promise.all(
         LTM_VAULT_FOLDERS.map(async (folder) => {
           try {
-            return (await readdir(safeJoin(dirs.vault, folder), { withFileTypes: true }))
+            return (await readFolder(safeJoin(dirs.vault, folder)))
               .filter((entry) => entry.isFile() && entry.name.endsWith(".json"))
               .map((entry) => ({ folder, name: entry.name }));
           } catch (error) {
@@ -315,7 +306,7 @@ export class LongTermMemoryStorage {
     for (const file of files) {
       let raw: string;
       try {
-        raw = await readFile(safeJoin(dirs.vault, `${file.folder}/${file.name}`), "utf8");
+        raw = await readText(safeJoin(dirs.vault, `${file.folder}/${file.name}`));
       } catch (error) {
         errors.push({ folder: file.folder, error });
         continue;
@@ -356,7 +347,7 @@ export class LongTermMemoryStorage {
     for (const folder of LTM_VAULT_FOLDERS) {
       const path = safeJoin(dirs.vault, `${folder}/${id}.json`);
       try {
-        const note = parseStoredLtmNote(JSON.parse(await readFile(path, "utf8")));
+        const note = parseStoredLtmNote(JSON.parse(await readText(path)));
         if (vaultFolderForNoteType(note.type) !== folder)
           throw new Error(`Long-term memory note ${note.id} has type ${note.type} but is stored in ${folder}.`);
         return note;
@@ -435,7 +426,7 @@ export class LongTermMemoryStorage {
     return withLtmVaultLock(this.root, async () => {
       let current: LtmNote | null = null;
       try {
-        current = parseStoredLtmNote(JSON.parse(await readFile(path, "utf8")));
+        current = parseStoredLtmNote(JSON.parse(await readText(path)));
       } catch (error) {
         if (!isEnoent(error)) throw error;
       }
@@ -555,12 +546,12 @@ export class LongTermMemoryStorage {
       const draftFiles: Array<{ path: string; before: unknown; after: unknown }> = [];
       if (removed.size) {
         const timestamp = nowIso();
-        for (const entry of await readdir(getLongTermMemoryDirectories(this.root).drafts, { withFileTypes: true })) {
+        for (const entry of await readFolder(getLongTermMemoryDirectories(this.root).drafts)) {
           if (!entry.isFile() || !entry.name.endsWith(".json")) continue;
           const path = safeJoin(getLongTermMemoryDirectories(this.root).drafts, entry.name);
           let before: unknown;
           try {
-            before = JSON.parse(await readFile(path, "utf8"));
+            before = JSON.parse(await readText(path));
           } catch {
             continue;
           }
@@ -809,10 +800,10 @@ export class LongTermMemoryStorage {
           before: unknown;
           after: unknown;
         }>;
-      for (const entry of await readdir(drafts, { withFileTypes: true })) {
+      for (const entry of await readFolder(drafts)) {
         if (!entry.isFile() || !entry.name.endsWith(".json")) continue;
         const path = safeJoin(drafts, entry.name),
-          before = JSON.parse(await readFile(path, "utf8")) as Record<string, unknown>,
+          before = JSON.parse(await readText(path)) as Record<string, unknown>,
           next = { ...before };
         let changed = false;
         if (next.source && typeof next.source === "object" && !Array.isArray(next.source)) {
@@ -898,10 +889,10 @@ export class LongTermMemoryStorage {
           before: unknown;
           after: unknown;
         }>;
-      for (const entry of await readdir(getLongTermMemoryDirectories(this.root).drafts, { withFileTypes: true })) {
+      for (const entry of await readFolder(getLongTermMemoryDirectories(this.root).drafts)) {
         if (!entry.isFile() || !entry.name.endsWith(".json")) continue;
         const path = safeJoin(getLongTermMemoryDirectories(this.root).drafts, entry.name),
-          before = JSON.parse(await readFile(path, "utf8")) as Record<string, unknown>,
+          before = JSON.parse(await readText(path)) as Record<string, unknown>,
           source =
             before.source && typeof before.source === "object" && !Array.isArray(before.source)
               ? { ...(before.source as Record<string, unknown>) }
@@ -1043,12 +1034,12 @@ export class LongTermMemoryStorage {
   private async sectionRenamePlan(noteId: string, from: string, to: string, timestamp: string) {
     const draftFiles: Array<{ path: string; before: unknown; after: unknown }> = [];
     const drafts = getLongTermMemoryDirectories(this.root).drafts;
-    for (const entry of await readdir(drafts, { withFileTypes: true })) {
+    for (const entry of await readFolder(drafts)) {
       if (!entry.isFile() || !entry.name.endsWith(".json")) continue;
       const path = safeJoin(drafts, entry.name);
       let before: Record<string, unknown>;
       try {
-        before = JSON.parse(await readFile(path, "utf8")) as Record<string, unknown>;
+        before = JSON.parse(await readText(path)) as Record<string, unknown>;
       } catch {
         continue;
       }
@@ -1213,12 +1204,12 @@ export class LongTermMemoryStorage {
       const deletedIds = deletedNotes.map((note) => note.id);
       const timestamp = nowIso();
       const draftFiles: Array<{ path: string; before: unknown; after: unknown }> = [];
-      for (const entry of await readdir(getLongTermMemoryDirectories(this.root).drafts, { withFileTypes: true })) {
+      for (const entry of await readFolder(getLongTermMemoryDirectories(this.root).drafts)) {
         if (!entry.isFile() || !entry.name.endsWith(".json")) continue;
         const path = safeJoin(getLongTermMemoryDirectories(this.root).drafts, entry.name);
         let before: unknown;
         try {
-          before = JSON.parse(await readFile(path, "utf8"));
+          before = JSON.parse(await readText(path));
         } catch {
           continue;
         }
@@ -1309,12 +1300,7 @@ export class LongTermMemoryStorage {
           logger.warn(error, "[ltm] Could not show the chat messages hidden for deleted source notes"),
         );
       const receiptsDir = getLongTermMemoryDirectories(this.root).receipts;
-      for (const entry of await readdir(receiptsDir, {
-        withFileTypes: true,
-      }).catch((e) => {
-        if (isEnoent(e)) return [];
-        throw e;
-      })) {
+      for (const entry of await readFolder(receiptsDir)) {
         if (!entry.isFile() || !entry.name.endsWith(".json")) continue;
         const receiptPath = safeJoin(receiptsDir, entry.name);
         try {
@@ -1322,7 +1308,7 @@ export class LongTermMemoryStorage {
           if (!receipt || !Array.isArray(receipt.chunks)) continue;
           const filtered = receipt.chunks.filter((chunk: any) => !deleted.has(chunk.noteId));
           if (filtered.length !== receipt.chunks.length) {
-            if (filtered.length === 0) await rm(receiptPath, { force: true });
+            if (filtered.length === 0) await removePath(receiptPath);
             else
               await writeJsonAtomic(receiptPath, {
                 ...receipt,
