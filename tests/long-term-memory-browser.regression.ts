@@ -14558,6 +14558,8 @@ async function main() {
           const messageRow = (id: string) =>
             messagesPreview.locator(`[data-ltm-source-id="chat-long:messages:${id}"][data-ltm-source-row-status]`);
           const hiddenFilter = messagesPreview.locator('[data-ltm-source-status-filter="hidden"]');
+          // The Engine's tab draws the count in its own badge, the one tabular-nums span.
+          const tabCount = (tab: typeof hiddenFilter) => tab.locator(".tabular-nums").textContent();
           await markToasts(page);
           await messageRow("m1").locator('[data-ltm-source-action="hide-from-list"]').click();
           await messageRow("m1").waitFor({ state: "detached" });
@@ -14566,17 +14568,18 @@ async function main() {
             sourceIds: ["chat-long:messages:m1"],
             hidden: true,
           });
-          assert.match(await hiddenFilter.innerText(), /^Hidden \(1\)$/u, "the Hidden tab counts the hidden row");
-          assert.match(
-            await messagesPreview.locator('[data-ltm-source-status-filter="all"]').innerText(),
-            /\(1\)/u,
+          assert.match(await hiddenFilter.innerText(), /^Hidden\b/u);
+          assert.equal(await tabCount(hiddenFilter), "1", "the Hidden tab counts the hidden row");
+          assert.equal(
+            await tabCount(messagesPreview.locator('[data-ltm-source-status-filter="all"]')),
+            "1",
             "All no longer counts it",
           );
           const hiddenToast = newToast(page, "1 source hidden from the list.");
           await hiddenToast.getByRole("button", { name: "Undo" }).click();
           await messageRow("m1").waitFor();
           assert.equal(visibilityRequests.at(-1)?.hidden, false, "Undo shows the row again");
-          assert.match(await hiddenFilter.innerText(), /\(0\)/u);
+          assert.equal(await tabCount(hiddenFilter), "0");
 
           await messagesPreview.locator('[data-ltm-source-select="chat-long:messages:m1"]').check();
           await messagesPreview.locator('[data-ltm-source-select="chat-long:messages:m121"]').check();
@@ -14710,7 +14713,10 @@ async function main() {
       if (rangeViewport) await page.setViewportSize(rangeViewport);
       await page.locator('[data-ltm-source-tab="chats"]').click();
       await page.locator('[data-ltm-source-status-filter="imported"]').click();
-      assert.match(await page.locator('[data-ltm-source-status-filter="imported"]').innerText(), /\([1-9]\d*\)/u);
+      assert.match(
+        (await page.locator('[data-ltm-source-status-filter="imported"] .tabular-nums').textContent()) ?? "",
+        /^[1-9]\d*$/u,
+      );
       const desktopReextractRow = page.locator('[data-ltm-source-id="chat-a:summary-desktop-reextract"]');
       // Tab reaches the name of an imported row, which has no Import button, and Enter opens the row's preview
       // under it (#1584).
