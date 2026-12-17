@@ -5,8 +5,8 @@
     "minor": 832
   },
   "builtAgainst": {
-    "engineVersion": "2.5.2",
-    "engineCommit": "5c5cfedf6d31a09c5712422765cad3424fcaa31b"
+    "engineVersion": "2.5.3",
+    "engineCommit": "6e367fca698cc50a97bc42305a46d42a70f66228"
   },
   "id": "noodle",
   "name": "Noodle",
