@@ -4,6 +4,7 @@ import test from "node:test";
 import {
   appliedProfile,
   CLIENT_ID_PATTERN,
+  DEFAULT_ILLUSTRATION_PROMPT,
   DEFAULT_SYSTEM_PROMPT,
   PREFERENCES_DOCUMENT_ID,
   chapterDocumentId,
@@ -209,6 +210,8 @@ test("profiles keep only the Writing settings, normalized, and a new story start
   const testing = {
     connectionId: "conn-claude",
     imageConnectionId: "conn-novelai",
+    // #2954: the illustration instructions too.
+    illustrationPrompt: "Answer with Danbooru tags.",
     picturePromptPrefix: "artist tags, best quality",
     pictureNegativePrefix: "lowres",
     pictureReferences: false,
@@ -244,6 +247,8 @@ test("profiles keep only the Writing settings, normalized, and a new story start
   });
   assert.equal(saved.profiles[1]!.name, "Defaults");
   assert.equal(saved.profiles[1]!.settings.systemPrompt, DEFAULT_SYSTEM_PROMPT);
+  // A profile saved before 0.10.0 has no illustration instructions, and gets the default ones.
+  assert.equal(saved.profiles[1]!.settings.illustrationPrompt, DEFAULT_ILLUSTRATION_PROMPT);
   assert.equal(saved.defaultProfileId, "profile-testing-01");
   assert.equal((await store.patchPreferences({ defaultProfileId: "profile-unknown-1" })).defaultProfileId, null);
   await store.patchPreferences({ defaultProfileId: "profile-testing-01" });
@@ -768,6 +773,16 @@ test("references: the avatars of the cast the prompt names, by whole name and in
   assert.equal(avatarsBefore(), read);
   assert.deepEqual(await images.references(cast, "Anna laughs."), [dataUrl(files["anna.png"]!)]);
   assert.deepEqual(await images.references({ characterIds: [], personaIds: [] }, "Sybil waves."), []);
+
+  // #2954: a prompt that names no one (tags, say) takes the cast its passage names, in the passage's order; one that
+  // names someone keeps to its own.
+  const tags = "1girl, 1boy, rain, waxed cloak, battered helmet";
+  assert.deepEqual(await images.references(cast, tags, "Sam Vimes takes the cloak Sybil holds out."), [
+    dataUrl(files["vimes.png"]!),
+    dataUrl(files["sybil.webp"]!, "image/webp"),
+  ]);
+  assert.deepEqual(await images.references(cast, "Anna laughs.", "Sybil watches Anna."), [dataUrl(files["anna.png"]!)]);
+  assert.deepEqual(await images.references(cast, tags), []);
 });
 
 test("the cast a prompt names, and whether it says what they wear", () => {
@@ -802,15 +817,15 @@ test("the cast a prompt names, and whether it says what they wear", () => {
 function fakeImages(references: string[] = []) {
   const painted: PaintRequest[] = [];
   const removed: string[] = [];
-  const asked: Array<{ characterIds: string[]; personaIds: string[]; prompt: string }> = [];
+  const asked: Array<{ characterIds: string[]; personaIds: string[]; prompt: string; passage?: string }> = [];
   const images: IllustrationImages = {
     async paint(request) {
       painted.push(request);
       const id = `img-${painted.length}`;
       return { id, url: `/api/global-gallery/file/${id}.png`, width: 896, height: 1152 };
     },
-    async references({ characterIds, personaIds }, prompt) {
-      asked.push({ characterIds, personaIds, prompt });
+    async references({ characterIds, personaIds }, prompt, passage) {
+      asked.push({ characterIds, personaIds, prompt, passage });
       return references;
     },
     async remove(id) {
@@ -947,16 +962,26 @@ test("Illustrate paints with the story's negative prefix and the pictures of the
   // The prompt says what he wears, so the reference gives only his likeness.
   assert.equal(dressed.preferReferenceOutfit, false);
   assert.deepEqual(asked, [
-    { characterIds: ["c-vimes"], personaIds: ["p-sybil"], prompt: "Sam Vimes in a battered helmet under the rain." },
+    {
+      characterIds: ["c-vimes"],
+      personaIds: ["p-sybil"],
+      prompt: "Sam Vimes in a battered helmet under the rain.",
+      passage: "",
+    },
   ]);
   const plain = await paint("Sam Vimes looks up at the rain.");
   assert.deepEqual(plain.referenceImages, [reference]);
   assert.ok(!("preferReferenceOutfit" in plain));
+  // The passage goes with the prompt (#2954), up to what the prompt call reads of it.
+  const passage = `Vimes looks up. ${"Rain. ".repeat(2_000)}`;
+  const body = { connectionId: "img", prompt: "1boy, rain", paragraph: 0, passage };
+  assert.equal((await call(path, { params, body })).code, 200);
+  assert.equal(asked.at(-1)!.passage, passage.slice(0, 6_000));
 
   // Turned off: no references are read or sent.
   await store.patchStorySettings(story.id, { pictureReferences: false });
   const off = await paint("Sam Vimes in a battered helmet.");
-  assert.equal(asked.length, 2);
+  assert.equal(asked.length, 3);
   assert.ok(!("referenceImages" in off) && !("preferReferenceOutfit" in off));
 });
 

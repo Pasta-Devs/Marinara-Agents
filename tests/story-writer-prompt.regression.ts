@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import {
+  DEFAULT_ILLUSTRATION_PROMPT,
   DEFAULT_SYSTEM_PROMPT,
   DEFAULT_WRITER_SYSTEM_PROMPT,
   defaultStorySettings,
@@ -982,6 +983,22 @@ test("Illustrate's one text call: the passage, the text before it, and the cast'
   for (const absent of ["Cynical", "Cockbill", "Evening.", "Terry Pratchett", "Make it rain."]) {
     assert.ok(!content.includes(absent), `the picture prompt call leaves out ${absent}`);
   }
+
+  // #2954: the story's own instructions take the default's place, macros read, and nothing else changes; an emptied
+  // field asks with the default ones.
+  assert.equal(system!.content, DEFAULT_ILLUSTRATION_PROMPT);
+  const own = (illustrationPrompt: string) =>
+    buildIllustrationMessages({
+      settings: settings({ illustrationPrompt }),
+      characters: [character("Vimes")],
+      personas: [],
+      lore: [],
+      passage: "Vimes stopped.",
+    });
+  const tagged = own("Answer with Danbooru tags for {{char}}.");
+  assert.deepEqual(tagged[0], { role: "system", content: "Answer with Danbooru tags for Vimes." });
+  assert.deepEqual(tagged[1], own(DEFAULT_ILLUSTRATION_PROMPT)[1]);
+  assert.equal(own("  \n ")[0]!.content, DEFAULT_ILLUSTRATION_PROMPT);
 });
 
 test("a picture prompt prefix goes first, joined as the Engine joins one; a story from before it has none and sends references", () => {
@@ -998,8 +1015,10 @@ test("a picture prompt prefix goes first, joined as the Engine joins one; a stor
   delete saved.picturePromptPrefix;
   delete saved.pictureNegativePrefix;
   delete saved.pictureReferences;
+  delete saved.illustrationPrompt;
   const old = normalizeStorySettings(saved);
   assert.deepEqual([old.picturePromptPrefix, old.pictureNegativePrefix, old.pictureReferences], ["", "", true]);
+  assert.equal(old.illustrationPrompt, DEFAULT_ILLUSTRATION_PROMPT);
   const set = normalizeStorySettings({ picturePromptPrefix: "p".repeat(1_200), pictureReferences: false }, old);
   assert.equal(set.picturePromptPrefix.length, 1_000);
   assert.equal(set.pictureReferences, false);

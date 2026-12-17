@@ -10,6 +10,15 @@ export const DEFAULT_SYSTEM_PROMPT =
 /** What an unchanged default prompt says with Chapter length "Off (I decide)", which never asks for a chapter. */
 export const DEFAULT_WRITER_SYSTEM_PROMPT =
   "You are an excellent writer for the user. Your goal is to write the next part of this fictional story.";
+/** The instructions Illustrate's text call writes a picture prompt from, unless the story has its own. */
+export const DEFAULT_ILLUSTRATION_PROMPT = [
+  "You write the prompt an image generator paints one illustration of a story from.",
+  "Read the story's setup and the passage, then describe in English the single picture that shows the passage best.",
+  "Say who is in it and what each of them looks like as the story describes them (build, face, hair, clothes), what they are doing, where they are, the time of day and the light, and the mood.",
+  "Name every person by their full name as the setup gives it, and describe them by their looks too: the image generator does not know them.",
+  "Describe only what can be seen. The picture has no text in it: no letters, captions, signs with writing or speech bubbles.",
+  "Answer with the prompt alone, as one paragraph of 50 to 150 words: no title, label, quotes or comments.",
+].join(" ");
 export const DEFAULT_BANNED_PHRASES = "ozone, jaws working, Elara";
 export const DEFAULT_CONTINUE_MESSAGE = "Continue.";
 export const DEFAULT_CHAPTER_WORDS = 2000;
@@ -37,6 +46,8 @@ export const LIMITS = {
   illustrationsPerChapter: 100,
   picturePrompt: 4_000,
   picturePrefix: 1_000,
+  /** How much of the passage Illustrate's text call reads, and the server reads for names (IllustrationCreate). */
+  illustrationPassage: 6_000,
   illustrationAnchor: 120,
 } as const;
 
@@ -60,6 +71,7 @@ export interface QuickReply {
 export const PROFILE_SETTING_KEYS = [
   "connectionId",
   "imageConnectionId",
+  "illustrationPrompt",
   "picturePromptPrefix",
   "pictureNegativePrefix",
   "pictureReferences",
@@ -119,6 +131,11 @@ export interface StorySettings {
   connectionId: string | null;
   /** The Engine image connection Illustrate paints with; null = none, and Illustrate never makes a paid call. */
   imageConnectionId: string | null;
+  /**
+   * The instructions Illustrate's text call gets in place of DEFAULT_ILLUSTRATION_PROMPT (tags rather than sentences,
+   * say); empty = the default. Absent (a story or profile from before 0.10.0) = the default.
+   */
+  illustrationPrompt: string;
   /** Put before every picture prompt Illustrate writes (artist or quality tags, say); "" = none. */
   picturePromptPrefix: string;
   /** Put before the negative prompt every picture is painted with; "" = none. */
@@ -268,6 +285,11 @@ export interface IllustrationCreate {
   anchor: string;
   /** Illustrate again: the illustration this one takes the place of. */
   replace?: string;
+  /**
+   * The passage it shows (Illustrate again: the block it sits beside). When the prompt names no one from the cast, the
+   * cast the passage names goes as references instead. At most LIMITS.illustrationPassage characters.
+   */
+  passage?: string;
   debugMode?: boolean;
 }
 
@@ -324,6 +346,7 @@ export function defaultStorySettings(): StorySettings {
     title: "",
     connectionId: null,
     imageConnectionId: null,
+    illustrationPrompt: DEFAULT_ILLUSTRATION_PROMPT,
     picturePromptPrefix: "",
     pictureNegativePrefix: "",
     pictureReferences: true,
@@ -489,6 +512,7 @@ export function normalizeStorySettings(patch: unknown, base: StorySettings = def
     connectionId: typeof connectionId === "string" && connectionId.trim() ? connectionId.trim().slice(0, 200) : null,
     imageConnectionId:
       typeof imageConnectionId === "string" && imageConnectionId.trim() ? imageConnectionId.trim().slice(0, 200) : null,
+    illustrationPrompt: text(input.illustrationPrompt, LIMITS.systemPrompt, base.illustrationPrompt),
     picturePromptPrefix: text(input.picturePromptPrefix, LIMITS.picturePrefix, base.picturePromptPrefix),
     pictureNegativePrefix: text(input.pictureNegativePrefix, LIMITS.picturePrefix, base.pictureNegativePrefix),
     pictureReferences: typeof input.pictureReferences === "boolean" ? input.pictureReferences : base.pictureReferences,
