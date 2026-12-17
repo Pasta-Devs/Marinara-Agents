@@ -82,12 +82,14 @@ Pick **Short**, **Medium**, **Long** or type a length to go back to writing chap
 
 1. Pick the connection that paints under **Writing → Image connection**. It starts at **None**, and with None, Illustrate sends nothing and costs nothing; it tells you where to choose one. On a phone held upright, the button shows only once you have chosen one.
 2. Click in the paragraph you want a picture of, or select a passage.
-3. Press **Illustrate**. The story's own connection writes a picture prompt in English from that passage and the looks of your characters and personas: who is there, by name, what they look like, where they are, the light, what they are doing, and no text in the picture. Your **Picture prompt prefix** goes at the start of it.
+3. Press **Illustrate**. The story's own connection writes a picture prompt from that passage and the looks of your characters and personas. By default it writes in English: who is there, by name, what they look like, where they are, the light, what they are doing, and no text in the picture. Your **Picture prompt prefix** goes at the start of it.
 4. If **Settings → Generations → Expose media prompts before sending** is on in Marinara Engine, Story Writer shows you that prompt first, prefix included: change it as you like and press **Paint**, or **Cancel**. When it is off, the picture is painted straight away.
 
 The image connection paints exactly the prompt it gets; your image style profiles are not added to it. To add your own tags, such as the artist and quality tags your Illustrator agent uses, put them in **Writing → Picture prompt prefix**, and the ones to avoid in **Negative prompt prefix**. Story Writer always asks for no text in the picture after your negative prefix. A picture takes a little while to paint; you can keep writing meanwhile.
 
-With **Writing → Use character pictures as references** on (the default), the picture goes with the avatars of your characters and personas that its prompt names by their full name, capitalized as on the card or persona (so Amber is not found in "amber light"), up to four, in the order the prompt names them. A connection that takes reference pictures, such as NovelAI with Precise Reference, uses them to keep their looks. When the prompt says what they wear, NovelAI V5 dresses them as the prompt says rather than as the avatar shows. Someone without an avatar is left out, and a picture that names no one from your cast is painted without references. Each connection uses reference pictures in its own way: AUTOMATIC1111, for one, starts from the first picture instead of a blank canvas; turn the setting off for such a connection to have it paint from the prompt alone.
+The instructions the story's connection follows to write that prompt are in **Writing → Illustration system prompt**. Change them when your image model wants another kind of prompt, such as Danbooru tags for NovelAI instead of sentences. **Reset to default** brings back the original instructions, and an empty field uses them too. They are sent on their own: the story's **Prompt** does not go with them.
+
+With **Writing → Use character pictures as references** on (the default), the picture goes with the avatars of your characters and personas that its prompt names by their full name, capitalized as on the card or persona (so Amber is not found in "amber light"), up to four, in the order the prompt names them. A connection that takes reference pictures, such as NovelAI with Precise Reference, uses them to keep their looks. When the prompt says what they wear, NovelAI V5 dresses them as the prompt says rather than as the avatar shows. When the prompt names no one from your cast, as a prompt of tags may not, the avatars of those the passage names by their full name go instead, in the order the passage names them; for **Illustrate again**, the passage is the paragraph the picture sits beside. Someone without an avatar is left out, and a picture whose prompt and passage name no one from your cast is painted without references. Each connection uses reference pictures in its own way: AUTOMATIC1111, for one, starts from the first picture instead of a blank canvas; turn the setting off for such a connection to have it paint from the prompt alone.
 
 Where the picture goes:
 
@@ -178,9 +180,10 @@ For each character and persona the model gets its description, personality, back
 | --- | --- | --- |
 | Connection | The model that writes. **Edit connection** opens the Engine's connection editor. | your default connection |
 | Image connection | The connection **Illustrate** paints with. Only image connections are listed. With **None**, Illustrate sends nothing. | None |
-| Picture prompt prefix | Goes at the start of every picture prompt Illustrate writes, such as artist or quality tags. Shown once you pick an image connection, like the next two. | empty |
+| Illustration system prompt | The instructions the model follows when Illustrate writes a picture prompt. **Reset to default** brings back the original; an empty field uses it too. Shown once you pick an image connection, like the next three. See [Pictures](#pictures-illustrate-a-passage). | Story Writer's own instructions: one English paragraph of 50 to 150 words that names everyone in the picture and describes only what can be seen |
+| Picture prompt prefix | Goes at the start of every picture prompt Illustrate writes, such as artist or quality tags. | empty |
 | Negative prompt prefix | Goes before the negative prompt every picture is painted with. | empty |
-| Use character pictures as references | Sends the avatars of the characters and personas a picture prompt names, up to four, with the picture. See [Pictures](#pictures-illustrate-a-passage). | on |
+| Use character pictures as references | Sends the avatars of the characters and personas a picture prompt names (or its passage names, when the prompt names none of them), up to four, with the picture. See [Pictures](#pictures-illustrate-a-passage). | on |
 | Chapter length | About how many words each chapter should have. Short is 1,000, Medium 2,000 and Long 4,000; anything from 100 to 20,000 works. **Off (I decide)** gives the chapters no length: see [Write a passage at a time](#write-a-passage-at-a-time). | 2,000 words |
 | Story length target | About how long the whole story should be. Leave it empty for an open-ended story. | empty |
 | Chapter titles | Ask the model to open each chapter with its own title. | on |
@@ -210,7 +213,7 @@ After each chapter, Story Writer tells you if any of your banned words or phrase
 
 ### Profiles
 
-A profile is a named copy of a story's **Writing** settings: the connection, the image connection, the picture prompt prefix, the negative prompt prefix, **Use character pictures as references**, the chapter length, chapter titles, the continue message, the prompt, and the banned words and phrases. It also keeps the lorebooks ticked under **Cast & world**. The story length target stays with each story. Profiles work like the settings profiles in Roleplay chats, and every story shares them.
+A profile is a named copy of a story's **Writing** settings: the connection, the image connection, the illustration system prompt, the picture prompt prefix, the negative prompt prefix, **Use character pictures as references**, the chapter length, chapter titles, the continue message, the prompt, and the banned words and phrases. It also keeps the lorebooks ticked under **Cast & world**. The story length target stays with each story. Profiles work like the settings profiles in Roleplay chats, and every story shares them.
 
 - **Save as profile**: type a name under **New profile from this story** and save the open story's Writing settings and lorebooks as a new profile.
 - **Apply to this story**: gives the open story the chosen profile's settings and adds the profile's lorebooks to the ones the story already has.
@@ -289,7 +292,7 @@ Story Writer works in portrait and landscape. In portrait, the book shows a sing
 
 Everything the model reads goes to the connection you pick: your prompt, the selected characters, personas and lorebook entries, your overview and notes, the chapters and your author's note. If that connection is an online provider, they receive your story. For a fully private story, use a model that runs on your own computer. Story Writer itself sends your story nowhere else.
 
-**Illustrate** sends the passage, the text just before it, your overview and notes, the lorebook entries that match it and the looks of your characters and personas to the same connection, and the picture prompt it writes to your image connection, with the avatars of the characters and personas that prompt names unless **Use character pictures as references** is off.
+**Illustrate** sends the passage, the text just before it, your overview and notes, the lorebook entries that match it and the looks of your characters and personas to the same connection, and the picture prompt it writes to your image connection, with the avatars of the characters and personas that prompt names (or, when it names none of them, that the passage names) unless **Use character pictures as references** is off.
 
 ## Troubleshooting
 

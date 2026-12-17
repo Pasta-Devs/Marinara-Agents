@@ -6,6 +6,7 @@ import {
   chapterTitle,
   countWords,
   DEFAULT_CONTINUE_MESSAGE,
+  DEFAULT_ILLUSTRATION_PROMPT,
   DEFAULT_SYSTEM_PROMPT,
   DEFAULT_WRITER_SYSTEM_PROMPT,
   LIMITS,
@@ -500,8 +501,7 @@ export function buildSummaryMessages(input: {
 
 /** The output room the picture prompt asks for (a connection's own saved maximum wins when larger). */
 export const PICTURE_PROMPT_MAX_TOKENS = 800;
-/** How much of the passage, and of the text just before it, the picture prompt reads. */
-const PASSAGE_CHARS = 6_000;
+/** How much of the text just before the passage the picture prompt reads (LIMITS.illustrationPassage of the passage). */
 const PASSAGE_CONTEXT_CHARS = 2_000;
 
 /** The looks of one character or persona: its description and appearance, which say what it looks like. */
@@ -516,9 +516,9 @@ function looksCard(character: PromptCharacter, names: MacroNames): string {
 
 /**
  * The one text call behind Illustrate: the story's cast, setting and the passage go to the story's own connection,
- * which answers with an English prompt for the image connection. `before` is the text just before the passage, so
- * the model knows who is there and where. The prompt names the cast members it shows, so the server can send their
- * pictures as references (illustrations.ts castInPrompt).
+ * which answers with a prompt for the image connection. `before` is the text just before the passage, so the model
+ * knows who is there and where. The default instructions name the cast members it shows, so the server can send their
+ * pictures as references (illustrations.ts castInPrompt); a prompt that names no one sends those the passage names.
  */
 export function buildIllustrationMessages(input: {
   settings: StorySettings;
@@ -530,14 +530,8 @@ export function buildIllustrationMessages(input: {
 }): ChatMessage[] {
   const { settings, characters, personas, lore } = input;
   const names = storyNames(characters, personas);
-  const system = [
-    "You write the prompt an image generator paints one illustration of a story from.",
-    "Read the story's setup and the passage, then describe in English the single picture that shows the passage best.",
-    "Say who is in it and what each of them looks like as the story describes them (build, face, hair, clothes), what they are doing, where they are, the time of day and the light, and the mood.",
-    "Name every person by their full name as the setup gives it, and describe them by their looks too: the image generator does not know them.",
-    "Describe only what can be seen. The picture has no text in it: no letters, captions, signs with writing or speech bubbles.",
-    "Answer with the prompt alone, as one paragraph of 50 to 150 words: no title, label, quotes or comments.",
-  ].join(" ");
+  // The story's own instructions (Writing → Illustration system prompt); an emptied field asks with the default ones.
+  const system = replaceMacros(settings.illustrationPrompt.trim() || DEFAULT_ILLUSTRATION_PROMPT, names);
   const lines: Array<[string, string]> = [
     ["Title", settings.title],
     ["Fandom", settings.fandom],
@@ -555,7 +549,7 @@ export function buildIllustrationMessages(input: {
     section("personas", personas.map((persona) => looksCard(persona, names)).join("\n")),
     section("story_notes", replaceMacros(settings.notes, names)),
     section("before_the_passage", keepTail(input.before ?? "", PASSAGE_CONTEXT_CHARS)),
-    section("passage", input.passage.slice(0, PASSAGE_CHARS)),
+    section("passage", input.passage.slice(0, LIMITS.illustrationPassage)),
     "Write the picture prompt for the passage.",
   ]);
   return [

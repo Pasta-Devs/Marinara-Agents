@@ -376,7 +376,8 @@ ${R} .sw-visually-hidden {
 
 const CONTROL_RULES = `
 ${R} .sw-field { display: grid; gap: 6px; min-width: 0; }
-${R} .sw-label-row { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; min-width: 0; }
+/* A long label and its button (Reset to default) share a row while they fit, and the button goes under it on a phone. */
+${R} .sw-label-row { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 8px; min-width: 0; }
 ${R} .sw-label { font-size: 13px; font-weight: 600; letter-spacing: 0.01em; color: var(--sw-heading-fg); }
 ${R} .sw-label-extra { font-size: 12px; font-weight: 500; color: var(--sw-panel-muted); white-space: nowrap; }
 ${R} .sw-hint { margin: 0; font-size: 12px; line-height: 1.45; color: var(--sw-panel-muted); }

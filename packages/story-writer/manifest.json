@@ -10,7 +10,7 @@
   },
   "id": "story-writer",
   "name": "Story Writer",
-  "version": "0.9.3",
+  "version": "0.10.0",
   "description": "A co-writing book. Pick a connection, your characters, personas and lorebooks, describe the story, and the model writes it chapter by chapter while you guide it with an author's note and edit anything on the page. Install it, restart Marinara Engine when prompted, then open Home → Story Writer.",
   "engine": {
     "min": "2.5.1",
@@ -52,13 +52,13 @@
     },
     {
       "path": "server.mjs",
-      "sha256": "9bd16265a721972aa76a87a0991d45f79a27b21562b40a36a81a09f49a2bbe6a",
-      "bytes": 25814
+      "sha256": "c1c55a0242b90f82568f80d7bacad1689a148f1c80d8c00d1cf22d78d451c9d8",
+      "bytes": 26852
     },
     {
       "path": "client.js",
-      "sha256": "3d07fbf7d943e8fafe4cfb41ff2e5ba3a055b1a33cac0ce701f34d96290a79d0",
-      "bytes": 274558
+      "sha256": "15141bc63436be75398b55b7a1dba7dc1bfec4b7f2a1c3e283f18ceb67798267",
+      "bytes": 275928
     },
     {
       "path": "story-writer-icon.png",
