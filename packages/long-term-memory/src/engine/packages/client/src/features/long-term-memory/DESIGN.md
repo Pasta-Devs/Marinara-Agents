@@ -122,7 +122,7 @@ The palette is inherited from Marinara editor variables and neutral Engine surfa
 - **Secondary Surface** (`var(--secondary)`): Low-contrast grouping fills, badges, filter rails, and list headers.
 - **Accent Surface** (`var(--accent)`): Hover, pressed-tab, and inherited-setting backgrounds; the persistent selected-row wash uses the primary tint instead.
 - **Muted Foreground** (`var(--muted-foreground)`): The default de-emphasis color — supporting form copy, metadata, timestamps, inactive tab text, and secondary descriptions. It is the most-used color in the workspace.
-- **Control Background** (`var(--marinara-editor-control-bg)`): Editor inputs and switches.
+- **Control Background** (`var(--marinara-editor-control-bg)`): Editor inputs.
 - **Focus Ring** (`var(--ring)`): Keyboard focus treatment for fields and controls.
 
 **The Semantic State Rule.** Never encode a state with color alone. Pair accent or destructive color with a text label, status surface, badge, or icon. A warning has no color of its own: a status surface carries the warning icon, and a warning chip the strong editor border with its text label.
@@ -185,7 +185,7 @@ Use borders to define interactive or nested regions without boxing every text bl
 - **Focus:** A visible `2px` focus ring using `var(--ring)` or the editor focus-ring variable.
 - **Numeric fields:** Commit on blur or Enter, clamp to the declared range, and restore invalid or empty text rather than leaving an ambiguous value.
 - **Textareas:** Preserve the same field treatment; use enough height for evidence and prompts, with a maximum readable line length where copy is explanatory.
-- **Dropdowns:** The host's `Select` (`components/ui/Select`), with the field class as its `className` and the visible label's text as its `label`. An Engine before Capability API 1.831 gets a native `select` from it. A dropdown stays a native `select` when it must stay focusable while locked (`aria-disabled`), saves when it loses focus, or turns off an option without a reason to show, because the host's `Select` does none of these.
+- **Dropdowns:** The host's `Select` (`components/ui/Select`), with the field class as its `className` and the visible label's text as its `label`. The host's `Select` takes no `aria-disabled` and no blur handler, so a dropdown that a running save or task locks stays enabled, dims (`opacity-50`) and ignores a pick in its own handler, and a field that saves on its own relies on that save's debounce rather than on blur. An option that cannot be picked gets a `disabledReason`, which the host shows as its second line.
 
 ### Cards / Containers
 - **Panel:** `mari-editor-panel`; use for list shells, workbenches, dialogs, review drafts, and grouped settings.
@@ -203,8 +203,9 @@ Use borders to define interactive or nested regions without boxing every text bl
 - **Destination rail:** Four destinations in order: Memories, Review, Sources, Memory Settings. Use Lucide icons and optional numeric badges for memory and pending-review counts.
 - **Desktop:** Horizontal `mari-editor-tab-rail` with scrollable tab items and `min-h-11` controls (a package rule beats the Engine's `2.25rem` tab height).
 - **Mobile:** Full-width four-column rail, sticky to the bottom with safe-area padding. Keep labels short and icons prominent.
-- **Workspace tabs:** Reuse the same tab rail for navigator/workbench/inspector changes. Implement roving tab focus with Arrow keys, Home, and End.
-- **Active state:** Use `data-active` plus the inherited tab treatment; preserve `aria-selected`, `aria-current`, and `aria-controls` semantics.
+- **Tab rows:** The host's `Tabs` (`components/ui/Tabs`) for the workspace panes, Sources' kinds and statuses, the place kinds, the Settings sections and What model to use?. It moves between tabs with the arrow keys, Home and End. Give it an `idPrefix`, so each panel takes the id `<idPrefix>-panel-<id>` and `aria-labelledby` `<idPrefix>-tab-<id>`, and `tabClassName="!min-h-11"`, because the Engine's unlayered `2.5rem` tab height beats `min-h-11`. A row of four place kinds shows four to a line once it is wide enough and two below (`useTabColumns`).
+- **Active state:** The destination rail uses `data-active` plus the inherited tab treatment and `aria-current`. The host's `Tabs` mark the selected tab with `aria-selected` and point only that tab at its panel with `aria-controls`.
+- **Switches:** The host's `Switch` (`components/ui/Switch`) inside a label that keeps the `2.75rem` target. A switch that a running save locks passes `aria-disabled` and ignores changes.
 
 ### Status Surfaces
 - **Neutral:** Loading, empty, informational, and inherited-default messages in a soft panel.

@@ -126,7 +126,7 @@ assert.match(
   "a picked one-chat group offers its hand-hidden messages",
 );
 assert.match(workspace, /allBranchesPicked = branchChats\.length > 1 && branchPick === ""/u);
-assert.equal((workspaceScreen.match(/data-ltm-source-status-filter=/gu) ?? []).length, 1, "one status tab set");
+assert.equal((workspaceScreen.match(/<Tabs<SourceStatusFilter>/gu) ?? []).length, 1, "one status tab set");
 assert.equal((workspaceScreen.match(/data-ltm-source-action="load-more"/gu) ?? []).length, 1, "one Load more");
 assert.equal((workspace.match(/<SourceLoadMore\b/gu) ?? []).length, 2, "Load more sits under each list");
 assert.doesNotMatch(workspace, /data-ltm-source-action="cancel-import"|data-ltm-lorebook-action="cancel-import"/u);
@@ -179,8 +179,8 @@ assert.ok(
 );
 assert.match(globalSave, /setting === "flavourFromAgents" \? slurpAfter\?\.read : slurpAfter\?\.add/u);
 assert.equal(settings.match(/askSlurpMemories\(/gu)?.length, 1);
-assert.match(settings, /if \(event\.target\.checked\) void askSlurp\("flavourFromAgents"\)/u);
-assert.match(settings, /if \(event\.target\.checked\) void askSlurp\("shareWithMemory"\)/u);
+assert.match(settings, /if \(read\) void askSlurp\("flavourFromAgents"\)/u);
+assert.match(settings, /if \(add\) void askSlurp\("shareWithMemory"\)/u);
 const discardBody = settings.slice(settings.indexOf("const discard"), settings.indexOf("const resetSettings"));
 assert.match(discardBody, /forgetSlurp\(\)/u, "Discard drops a remembered Slurp yes");
 assert.match(
@@ -349,8 +349,11 @@ assert.match(sourceScopeCombobox, /role="option"/u);
 assert.doesNotMatch(vaultScreen, /role="checkbox"/u);
 assert.doesNotMatch(vault, /data-ltm-vault-selected-scope/u);
 assert.doesNotMatch(vault, /mari-editor-panel min-w-0 max-w-full space-y-3 p-3/u);
-assert.match(sourceScopeCombobox, /data-ltm-scope-tablist/u);
-assert.match(sourceScopeCombobox, /@container \(min-width: 16rem\)[\s\S]*repeat\(4, minmax\(0, 1fr\)\)/u);
+// #2740: the place kinds are the Engine's tab row, four to a line from 16rem and two below.
+assert.match(
+  sourceScopeCombobox,
+  /useTabColumns\(tabRow, 16\)[\s\S]*<Tabs<ScopeTargetKind>[\s\S]*columns=\{tabColumns\}/u,
+);
 assert.match(
   sourceScopeCombobox,
   /data-ltm-scope-presence="with-memories"[\s\S]*data-ltm-scope-presence="no-memories"/u,
@@ -378,26 +381,21 @@ assert.doesNotMatch(picker, /AvailabilityTabRail/u);
 assert.match(availabilityTabRail, /\["all", \[\.\.\.chatRows, \.\.\.characterRows, \.\.\.personaRows\]\]/u);
 assert.match(availabilityTabRail, /useState<SectionKind>\("all"\)/u);
 assert.doesNotMatch(availabilityTabRail, /branch/iu);
-assert.match(availabilityTabRail, /role="tablist"/u);
-assert.match(availabilityTabRail, /role="tab"/u);
-assert.match(availabilityTabRail, /aria-selected=\{active\}/u);
-assert.match(availabilityTabRail, /data-ltm-availability-count/u);
+// #2740: the place kinds are the Engine's tab row, four to a line from 22rem and two below, each with its count of
+// picked places.
+assert.match(
+  availabilityTabRail,
+  /useTabColumns\(tabRow, 22\)[\s\S]*<Tabs<SectionKind>[\s\S]*columns=\{tabColumns\}[\s\S]*count,/u,
+);
 assert.match(availabilityTabRail, /data-ltm-availability-search=\{activeKind\}/u);
-assert.match(availabilityTabRail, /border-bottom: 1px solid var\(--marinara-editor-divider\)/u);
-assert.match(availabilityTabRail, /data-ltm-availability-count\][\s\S]*flex: 0 0 auto/u);
 assert.match(availabilityTabRail, /className="overflow-hidden border-y border-\[var\(--marinara-editor-divider\)\]/u);
 assert.match(availabilityTabRail, /containerType: "inline-size"/u);
-assert.match(availabilityTabRail, /grid-template-columns: repeat\(2, minmax\(0, 1fr\)\)/u);
-assert.match(availabilityTabRail, /@container \(min-width: 22rem\)[\s\S]*repeat\(4, minmax\(0, 1fr\)\)/u);
-assert.doesNotMatch(availabilityTabRail, /grid-template-columns: minmax\(0, 1fr\)/u);
-assert.match(availabilityTabRail, /border-radius: 0/u);
 assert.match(availabilityTabRail, /data-ltm-availability-panel=\{activeKind\}[\s\S]*className="space-y-3 p-3"/u);
 assert.match(
   availabilityTabRail,
   /<div ref=\{listRef\} data-ltm-availability-list className="max-h-52 overflow-y-auto">/u,
 );
 assert.doesNotMatch(availabilityTabRail, /border-t border-\[var\(--marinara-editor-divider\)\]/u);
-assert.match(availabilityTabRail, /nextTabIndex\(event\.key/u);
 assert.doesNotMatch(availabilityTabRail, /aria-expanded/u);
 assert.doesNotMatch(availabilityTabRail, /group-open:rotate-90/u);
 assert.doesNotMatch([vault, workspaceScreen].join("\n"), /currentIds=/u);
@@ -463,18 +461,18 @@ assert.doesNotMatch(
 );
 assert.match(availabilityTabRail, /data-ltm-availability-target/u);
 assert.match(sourceScopeCombobox, /data-ltm-scope-picker-popup/u);
-assert.match(sourceScopeCombobox, /data-ltm-scope-tab=\{kind\}/u);
+assert.match(sourceScopeCombobox, /"data-ltm-scope-tab": kind/u);
 assert.match(sourceScopeCombobox, /data-ltm-scope-tabpanel=\{activeKind\}/u);
 assert.match(workspace, /role="tabpanel"/u);
-assert.match(sourceScopeCombobox, /aria-controls=\{panelId\}/u);
-assert.match(sourceScopeCombobox, /selectKind\(kind, true\)/u);
+assert.match(sourceScopeCombobox, /idPrefix=\{tablistId\}[\s\S]*id=\{`\$\{tablistId\}-panel-\$\{activeKind\}`\}/u);
+assert.match(sourceScopeCombobox, /onChange=\{selectKind\}/u);
 // #1420: a chat with branches is one Chats entry that keeps the whole-chat scope.
 assert.match(
   workspace,
   /label: group\.label,\s*comment: localizeUi\("ui\.longTermMemory\.sourcesworkspace\.allBranches"\),\s*kind: "chat" as const,\s*sourceScope: \{ groupId: group\.id, groupIds: \[group\.id\], chatIds: group\.chatIds \}/u,
 );
 assert.doesNotMatch(workspace, /kind: "branch"/u);
-assert.match(workspaceScreen, /nextTabIndex\(event\.key/u);
+assert.match(workspace, /<Tabs<Source>/u);
 assert.doesNotMatch(vault, /matchesFilters/u);
 assert.match(vault, /characterScopeTargets/u);
 assert.match(vault, /conversationScopeTargets/u);
@@ -597,16 +595,14 @@ assert.match(
   detail,
   /\[data-ltm-tab-focus\]:focus-visible \{\s*outline: 2px solid var\(--marinara-editor-focus-ring\);/u,
 );
-for (const rail of [navigation, settings, availabilityTabRail]) assert.match(rail, /data-ltm-tab-focus/u);
-// The Vault and Sources place-picker rails were cut into their own files; read each one alone so
-// the shared picker or another sibling cannot satisfy the match.
-assert.match(sourceScopeCombobox, /function SourceScopeCombobox[\s\S]*data-ltm-tab-focus/u);
+assert.match(navigation, /data-ltm-tab-focus/u);
+// #2740: the settings, place-kind and source tab rows are the Engine's Tabs, which draw their own focus ring.
+for (const rail of [settings, availabilityTabRail, sourceScopeCombobox]) assert.match(rail, /<Tabs</u);
 assert.match(detail, /paddingBottom: "var\(--mari-safe-area-inset-bottom, env\(safe-area-inset-bottom\)\)"/u);
 // The prompt-template editor lost its separate select, so it no longer needs a 12rem label column.
 assert.doesNotMatch(settings, /\[data-ltm-prompt-template-grid\] \{\s*grid-template-columns: 12rem/u);
 // #1673: the panel's width decides these, so a narrow panel on a wide window keeps the compact layout.
 assert.doesNotMatch(settings, /sm:grid-cols-4/u);
-assert.match(settings, /\[data-ltm-settings-tab-rail\] \{\s*grid-template-columns: repeat\(2, minmax\(0, 1fr\)\);/u);
 assert.equal((settings.match(/<div data-ltm-recall-grid>/gu) ?? []).length, 4);
 assert.match(settings, /\[data-ltm-recall-grid\] \{\s*grid-template-columns: repeat\(2, minmax\(0, 1fr\)\);/u);
 assert.doesNotMatch(detail, /sm:min-h-9|sm:min-w-0|hidden sm:inline|md:flex/u);
@@ -835,7 +831,11 @@ assert.doesNotMatch(detail, /data-ltm-control="activation"/u, "the Engine header
 assert.doesNotMatch(detail, /(?<!aria-)disabled=\{activationPending/u);
 assert.doesNotMatch(detail, /(?<!aria-)disabled=\{repairPending/u);
 assert.match(chatSettings, /pendingRef\.current\) return;/u);
-assert.match(chatSettings, /disabled=\{readOnly\}\s+aria-disabled=\{pending \|\| undefined\}/u);
+// The Engine's dropdowns take no aria-disabled, so a pending save dims them and the ref guard drops the pick.
+assert.equal(
+  chatSettings.match(/className=\{`\$\{compactSelectClass\}\$\{pending \? " opacity-50" : ""\}`\}/gu)?.length,
+  3,
+);
 assert.equal(chatSettings.match(/busy=\{pending\}/gu)?.length, 1);
 assert.doesNotMatch(chatSettings, /(?<!aria-)disabled=\{pending/u);
 assert.match(sharedControls, /aria-disabled=\{busy \|\| undefined\}\s+readOnly=\{busy\}/u);
@@ -900,8 +900,8 @@ assert.match(whatModel, /<ModalDialog[\s\S]*initialFocus="\[data-ltm-what-model-
 assert.match(whatModel, /<span aria-hidden="true"[^>]*>\s*\{scoreStars\(score\)\}/u);
 // Hosted and self-hosted models sit on two tabs (arrow keys move between them); self-hosted cards score quality only,
 // because their speed and cost depend on the person's setup.
-for (const role of ["tablist", "tab", "tabpanel"]) assert.match(whatModel, new RegExp(`role="${role}"`, "u"));
-assert.match(whatModel, /nextTabIndex\(event\.key, index, TABS\.length\)/u);
+assert.match(whatModel, /<Tabs<Tab>[\s\S]*idPrefix=\{tablistId\}/u);
+assert.match(whatModel, /role="tabpanel"/u);
 assert.doesNotMatch(
   whatModel.slice(whatModel.indexOf("const SELF_HOST:"), whatModel.indexOf("const SELF_HOST_OTHERS")),
   /speed:|price:/u,
@@ -964,7 +964,7 @@ assert.match(
 );
 assert.match(workspaceScreen, /\{result \? \(\s*<div data-ltm-source-operation-result=\{operation\}/u);
 assert.doesNotMatch(workspaceScreen, /<LiveResult/u);
-assert.match(workspaceScreen, /data-ltm-source-mode/u);
+assert.match(workspaceScreen, /<Select<LtmMode \| "all">/u);
 assert.match(workspaceScreen, /const sourceCheckboxClass = "h-4 w-4 shrink-0 accent-/u);
 assert.match(workspaceScreen, /linked\.isError[\s\S]*linkedMemoriesCouldNotLoad/u);
 assert.match(workspaceScreen, /!linked\.data \|\| linked\.isError \|\| !previewed/u);
@@ -1388,7 +1388,7 @@ assert.match(reviewQueue, /const acceptReason = !valid[\s\S]*?acceptRowNotEligib
 assert.doesNotMatch(availabilityWorkbench, /(?<!aria-)disabled=\{busy\}/u);
 assert.match(availabilityWorkbench, /\{\.\.\.lockedActionProps\(busy\)\}/u);
 assert.doesNotMatch(subjectIdentityReview, /(?<!aria-)disabled=\{busy/u);
-assert.match(subjectIdentityReview, /aria-disabled=\{busy \|\| undefined\}/u);
+assert.match(subjectIdentityReview, /<Select\s+id=\{fieldId\}[\s\S]*?\$\{busy \? " opacity-50" : ""\}/u);
 assert.doesNotMatch(vault, /(?<!aria-)disabled=\{Boolean\(busy\)/u);
 assert.ok(locale["ui.longTermMemory.reviewqueue.identityLockReason"]);
 assert.ok(locale["ui.longTermMemory.reviewqueue.acceptRowNotEligible"]);

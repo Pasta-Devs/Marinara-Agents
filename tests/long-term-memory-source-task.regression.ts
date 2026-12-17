@@ -1,3 +1,4 @@
+import "./host-api-client-stand-in.ts";
 import assert from "node:assert/strict";
 import { runRegressionToCompletion } from "./regression-helpers.ts";
 

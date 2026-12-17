@@ -36,7 +36,7 @@ export function useBranchHiddenTail(chatId: string | null | undefined) {
     if (showing || !chatId || !ids.length) return false;
     setShowing(true);
     try {
-      await requestHost(`/api/chats/${encodeURIComponent(chatId)}/messages/bulk-hidden`, "PATCH", {
+      await requestHost(`/chats/${encodeURIComponent(chatId)}/messages/bulk-hidden`, "PATCH", {
         messageIds: ids,
         hidden: false,
       });

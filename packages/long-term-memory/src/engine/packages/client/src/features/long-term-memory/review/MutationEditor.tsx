@@ -5,6 +5,7 @@ import {
 } from "../../../../../shared/src/features/agents/long-term-memory/schema.js";
 import { humanizeLabel, labelKeys, localizedLabel } from "../display-labels";
 import { InfoPopover, inputClass } from "../shared-controls";
+import { Select } from "../../../components/ui/Select";
 import { selectLtmPluralForm, useLtmTranslation } from "../localization";
 import { MAX_APPEND_TEXT_LENGTH, MAX_SECTION_TEXT_LENGTH } from "./review-state";
 
@@ -20,14 +21,13 @@ function boundedTrim(value: string, max: number) {
   return value.trim().slice(0, max);
 }
 
+// The review draft saves 250 ms after each change, so a pick needs no save on blur as the text fields have.
 function ImportanceField({
   value,
   onChange,
-  onBlur,
 }: {
   value: LtmImportance | undefined;
   onChange: (value: LtmImportance | undefined) => void;
-  onBlur?: () => void;
 }) {
   const { t: localizeUi } = useLtmTranslation();
   return (
@@ -41,20 +41,19 @@ function ImportanceField({
           )}
         />
       </span>
-      <select
-        aria-label={localizeUi("ui.longTermMemory.memoryvault.importance")}
+      <Select<LtmImportance | "">
+        label={localizeUi("ui.longTermMemory.memoryvault.importance")}
         className={inputClass}
         value={value ?? ""}
-        onChange={(event) => onChange((event.target.value || undefined) as LtmImportance | undefined)}
-        onBlur={onBlur}
-      >
-        <option value="">{localizeUi("ui.longTermMemory.importancefield.notSpecified")}</option>
-        {importanceOptions.map((importance) => (
-          <option key={importance} value={importance}>
-            {localizedLabel(importance, localizeUi, labelKeys.importance)}
-          </option>
-        ))}
-      </select>
+        onChange={(importance) => onChange(importance || undefined)}
+        options={[
+          { value: "", label: localizeUi("ui.longTermMemory.importancefield.notSpecified") },
+          ...importanceOptions.map((importance) => ({
+            value: importance,
+            label: localizedLabel(importance, localizeUi, labelKeys.importance),
+          })),
+        ]}
+      />
     </div>
   );
 }
@@ -196,7 +195,6 @@ export function MutationEditor({
                   },
                 })
               }
-              onBlur={onBlur}
             />
           </div>
         ))}
@@ -216,11 +214,7 @@ export function MutationEditor({
           MAX_APPEND_TEXT_LENGTH,
           (text) => onChange({ ...mutation, text }),
         )}
-        <ImportanceField
-          value={mutation.importance}
-          onChange={(importance) => onChange({ ...mutation, importance })}
-          onBlur={onBlur}
-        />
+        <ImportanceField value={mutation.importance} onChange={(importance) => onChange({ ...mutation, importance })} />
       </div>
     );
   }
@@ -245,7 +239,6 @@ export function MutationEditor({
               section: { ...mutation.section, importance },
             })
           }
-          onBlur={onBlur}
         />
       </div>
     );

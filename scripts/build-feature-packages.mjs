@@ -90,7 +90,10 @@ const PACKAGE_BUILT_AGAINST = Object.freeze({
 // that leaves recall to this package installs the version that learns from chat messages (Pasta-Devs/Marinara-Agents#1744).
 // Capability API 1.390 lets the Engine draw the agent page header (agentDetail.header: "engine"); 1.820 adds the
 // chat-activity slot, so an Engine without it refuses the manifest instead of dropping the Agent activity card.
-const LONG_TERM_MEMORY_CAPABILITY_API = Object.freeze({ major: 1, minor: 820 });
+// 1.864 is past Engine 2.5.3 (1.837), whose API client sends the CSRF header on writes only; the package's requests go
+// through the Engine's client and use its Switch (1.830) and Tabs (1.832), so an older Engine keeps the version it has
+// (Pasta-Devs/Marinara-Agents#2740, decision 11).
+const LONG_TERM_MEMORY_CAPABILITY_API = Object.freeze({ major: 1, minor: 864 });
 // The host resolves the chat's World Maps reference lorebook through its normal triggers (#1603).
 const HIERARCHICAL_MAPS_CAPABILITY_API = Object.freeze({ major: 1, minor: 380 });
 // Capability API 1.819 gives packages characters on api.runtime.resources and the `character-write` permission
@@ -616,11 +619,11 @@ const features = [
   },
   {
     id: "long-term-memory",
-    version: "1.6.34",
-    // ponytail: Engine 2.5.2 is the newest release and predates Capability API 1.820, so a version cannot tell an Engine
+    version: "1.7.0",
+    // ponytail: Engine 2.5.3 is the newest release and predates Capability API 1.864, so a version cannot tell an Engine
     // with it from one without; the capabilityApi declaration is what makes an older Engine refuse this package. Raise
-    // minEngineVersion to the first Engine release that carries 1.820 once it exists.
-    minEngineVersion: "2.5.2",
+    // minEngineVersion to the first Engine release that carries 1.864 once it exists.
+    minEngineVersion: "2.5.3",
     maxEngineExclusive: MAX_ENGINE_EXCLUSIVE,
     name: "Long-Term Memory",
     description:

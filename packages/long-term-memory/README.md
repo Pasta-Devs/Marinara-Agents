@@ -89,5 +89,6 @@ result; do not edit generated files directly.
 
 The package contributes an Agent in the `pre_generation` phase through the
 `chat-settings` slot, and shows what the last reply used and saved in the chat's Agent activity panel (`chat-activity` slot). It supports Conversation, Roleplay, and Game modes,
-requires Engine `>=2.5.2 <4.0.0`, and requires restart after installation or
-runtime changes.
+requires Engine `>=2.5.3 <4.0.0` with Capability API 1.864 (the first Engine
+release after v2.5.3), and requires restart after installation or runtime
+changes.

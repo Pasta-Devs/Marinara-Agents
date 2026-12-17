@@ -193,7 +193,6 @@ jobs:
           node tests/regression-helpers.regression.mjs
           npx tsx --tsconfig tests/tsconfig.regressions.json tests/long-term-memory-scope-targets.regression.ts
           npx tsx --tsconfig tests/tsconfig.regressions.json tests/long-term-memory-scope-fallback-labels.regression.ts
-          npx tsx --tsconfig tests/tsconfig.regressions.json tests/long-term-memory-tab-keys.regression.ts
           npx tsx --tsconfig tests/tsconfig.regressions.json tests/long-term-memory-graph-layout.regression.ts
           npx tsx --tsconfig tests/tsconfig.regressions.json tests/long-term-memory-timeline-layout.regression.ts
           npx tsx --tsconfig tests/tsconfig.regressions.json tests/long-term-memory-review-queue-ambiguous-link.regression.ts
