@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
 // Agent Loadout Cost Estimator
-// ──────────────────────────────────────────────
 // Pure function that estimates the per-turn cost of an enabled agent set,
 // so the UI can show "~N tokens · ~M extra calls" alongside the agent picker.
 //
@@ -20,7 +18,6 @@
 //     agents use a dedicated lane and never share tracker calls. v1 ignores
 //     the tool-extraction nuance (tool-using agents technically run alone,
 //     adding 1 call each beyond the batch) — fine for a soft signal.
-// ──────────────────────────────────────────────
 // v1 thresholds, tunable via user feedback:
 //   - 4 extra calls roughly doubles a typical 2-call baseline.
 //   - 4000 instruction tokens fills ~50% of an 8k local-model context.

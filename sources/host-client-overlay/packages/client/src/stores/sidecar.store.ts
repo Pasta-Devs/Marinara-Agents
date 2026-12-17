@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
 // The Engine's Local Model store, as package clients see it (Pasta-Devs/Marinara-Agents#1487)
-// ──────────────────────────────────────────────
 // The connection switcher offers the Engine's Local Model when it is downloaded. The copy packages used to bundle
 // polled and kept its own status; this file is stacked over that module, so `useSidecarStore` is
 // `__MARINARA_HOST__.stores.sidecar`. On an Engine without it, Local Model is not offered.

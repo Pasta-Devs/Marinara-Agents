@@ -1,4 +1,3 @@
-// ──────────────────────────────────────────────
 // Game Audio Score — Rule-Based Selectors
 //
 // Music uses the structured format:
@@ -6,7 +5,6 @@
 //
 // Scene analysis provides compact direction fields (genre, intensity,
 // location kind); the server/client pick actual asset tags deterministically.
-// ──────────────────────────────────────────────
 export const MUSIC_GENRES = [
     "fantasy",
     "horror",

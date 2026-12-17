@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
 // The Engine's rolling summary backfill store, as package clients see it (Pasta-Devs/Marinara-Agents#1487)
-// ──────────────────────────────────────────────
 // Package code reaches it only through the Engine's chat hooks. This file is stacked over the vendored module, so
 // they reach `__MARINARA_HOST__.stores.backfill` instead of a copy nobody reads.
 import { create } from "zustand";

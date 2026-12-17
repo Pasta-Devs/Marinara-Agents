@@ -1,8 +1,6 @@
-// ──────────────────────────────────────────────
 // Tic-Tac-Toe — State, Moves, Config
-// ──────────────────────────────────────────────
 import { z } from "zod";
-// ── Zod schemas (validate untrusted config + move payloads at the boundary) ──
+// Zod schemas (validate untrusted config + move payloads at the boundary)
 export const ticTacToeConfigSchema = z.object({
     humanMark: z.enum(["X", "O", "random"]),
 });

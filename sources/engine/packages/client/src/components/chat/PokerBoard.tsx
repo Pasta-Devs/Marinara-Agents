@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
 // PokerBoard — live, interactive Texas Hold'em table (conversation mode)
-// ──────────────────────────────────────────────
 // A real React component driven by the poker-game store (fed by
 // turn_game_state_patch SSE + an initial fetch). Renders the community cards,
 // every seat around the table, the viewer's own hole cards, a betting action
@@ -81,7 +79,7 @@ function cardLabelFromCode(code: string): string {
   return `${capitalized} of ${SUIT_NAME[suit] ?? suit}`;
 }
 
-// ── card face ────────────────────────────────────────────────────────────────
+// card face
 
 function CardFace({
   code,
@@ -129,7 +127,7 @@ function CardFace({
   );
 }
 
-// ── action button ────────────────────────────────────────────────────────────
+// action button
 
 function ActionButton({
   children,
@@ -161,7 +159,7 @@ function ActionButton({
   );
 }
 
-// ── component ─────────────────────────────────────────────────────────────────
+// component
 
 export function PokerBoard({ chatId }: Props) {
   const current = usePokerGameStore((s) => s.current);

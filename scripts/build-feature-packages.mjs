@@ -460,7 +460,7 @@ async function removeOwnedSourceSnapshots(excludedPaths) {
 const features = [
   {
     id: "noodle",
-    version: "1.5.25",
+    version: "1.5.26",
     minEngineVersion: HOST_COMPONENTS_BUILT_AGAINST.engineVersion,
     capabilityApi: HOST_COMPONENTS_CAPABILITY_API,
     builtAgainst: HOST_COMPONENTS_BUILT_AGAINST,
@@ -540,7 +540,7 @@ const features = [
   },
   {
     id: "slurp2",
-    version: "0.4.46",
+    version: "0.4.47",
     minEngineVersion: "2.5.3",
     maxEngineExclusive: MAX_ENGINE_EXCLUSIVE,
     name: "Slurp",
@@ -777,7 +777,7 @@ const features = [
   {
     id: "conversation-calls",
     name: "Calls",
-    version: "1.3.0",
+    version: "1.3.1",
     minEngineVersion: HOST_CHARACTERS_BUILT_AGAINST.engineVersion,
     capabilityApi: HOST_CHARACTERS_CAPABILITY_API,
     builtAgainst: HOST_CHARACTERS_BUILT_AGAINST,
@@ -834,7 +834,7 @@ const features = [
   ].map(([id, name, description, clientName, command, aliases, playerLabel]) => ({
     id,
     name,
-    version: "1.0.8",
+    version: "1.0.9",
     maxEngineExclusive: "4.0.0",
     capabilityApi: PACKAGE_CAPABILITY_API,
     builtAgainst: PACKAGE_BUILT_AGAINST,
@@ -861,7 +861,7 @@ const features = [
   {
     id: "blackjack",
     name: "Blackjack",
-    version: "1.0.4",
+    version: "1.0.5",
     maxEngineExclusive: "4.0.0",
     capabilityApi: PACKAGE_CAPABILITY_API,
     builtAgainst: PACKAGE_BUILT_AGAINST,
@@ -888,7 +888,7 @@ const features = [
   {
     id: "wordle",
     name: "Wordle",
-    version: "1.1.3",
+    version: "1.1.4",
     // Package storage and routes (api.runtime.persistence, registerPrivilegedRoutes) arrived in capability API 1.386.
     minEngineVersion: "2.5.1",
     capabilityApi: Object.freeze({ major: 1, minor: 386 }),

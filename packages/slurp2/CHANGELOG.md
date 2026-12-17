@@ -1,5 +1,9 @@
 # Slurp release notes
 
+## 0.4.47 — 2026-12-17
+
+- Changed: character hooks and gallery path helpers that Slurp never used are gone from the shared host code it builds from. No behaviour changes. (#2956)
+
 ## 0.4.46 — 2026-12-16
 
 - Added: two image styles for Pony-family SDXL models, Pony and Pony (AutismMix), in the Image style lists under Backstage → Basic → Pictures and in Creator settings → Images. Pony starts the prompt with score_9, score_8_up, score_7_up, masterpiece, best quality, absurdres, and its negative prompt holds score_5 to score_1 with the usual quality negatives. Pony (AutismMix) starts with the same score tags, and its negative prompt holds only text, watermark, logo and signature, since its author says generic quality negatives make pictures worse. Thanks to Teashrock for the request.

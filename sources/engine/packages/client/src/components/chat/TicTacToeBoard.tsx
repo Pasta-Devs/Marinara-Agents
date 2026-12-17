@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
 // TicTacToeBoard — live, interactive tic-tac-toe board (conversation mode)
-// ──────────────────────────────────────────────
 // A real React component driven by the tic-tac-toe-game store (fed by
 // turn_game_state_patch SSE + an initial fetch). Renders the 3×3 grid with
 // click-to-move, a winning-line highlight, and a resign button.

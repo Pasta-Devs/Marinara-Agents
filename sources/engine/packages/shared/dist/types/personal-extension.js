@@ -1,6 +1,3 @@
-// ──────────────────────────────────────────────
-// Personal Extension Types
-// ──────────────────────────────────────────────
 export const PERSONAL_EXTENSION_FULL_PAGE_CAPABILITY = "full_page_access";
 export const PERSONAL_EXTENSION_CAPABILITIES = [
     "read_active_characters",

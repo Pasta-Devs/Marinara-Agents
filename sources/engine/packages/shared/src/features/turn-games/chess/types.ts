@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
 // Chess — State, Moves, Config
-// ──────────────────────────────────────────────
 
 import { z } from "zod";
 import type { GameEvent } from "../engine.types.js";
@@ -69,7 +67,7 @@ export interface ChessState {
   log: GameEvent[];
 }
 
-// ── Public (per-viewer) view rendered by the client board ───────────────────
+// Public (per-viewer) view rendered by the client board
 
 export interface ChessPublicSeat {
   seatId: string;
@@ -112,7 +110,7 @@ export interface ChessPublicView {
   recentLog: GameEvent[];
 }
 
-// ── Zod schemas (validate untrusted config + move payloads at the boundary) ──
+// Zod schemas (validate untrusted config + move payloads at the boundary)
 
 export const chessConfigSchema = z.object({
   humanColor: z.enum(["white", "black", "random"]),

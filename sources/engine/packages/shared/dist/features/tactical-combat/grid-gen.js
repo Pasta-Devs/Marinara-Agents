@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
 // Tactical Combat — seeded procedural grid + spawn placement
-// ──────────────────────────────────────────────
 // Deterministic given the rng stream: terrain clusters (forest/mountain/ruin/
 // water/wall blobs) over a plains base, spawn columns kept clear, and a
 // guaranteed-connected corridor carved between the party (left) and enemy
@@ -165,7 +163,7 @@ export function generateGrid(unitCount, rng, environment) {
     }
     return grid;
 }
-// ── Spawn placement (formation-aware) ──
+// Spawn placement (formation-aware)
 /**
  * Claim the free tile nearest `target` (BFS outward, fixed neighbor order so it's
  * deterministic). Impassable tiles are cleared to plains when claimed, so every

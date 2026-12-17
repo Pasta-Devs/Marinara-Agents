@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
 // 8-Ball Pool — model-facing move tool
-// ──────────────────────────────────────────────
 // NOT registered in the global tool registry. The runner injects this only on
 // a bot seat's turn (scoped per active game). The human never uses it — the
 // v2 board UI aims/shoots directly (`aimed`/`place` moves), since an LLM can't

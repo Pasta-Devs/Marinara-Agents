@@ -1,6 +1,3 @@
-// ──────────────────────────────────────────────
-// Utility: API Key Encryption
-// ──────────────────────────────────────────────
 import { logger } from "../lib/logger.js";
 import { createCipheriv, createDecipheriv, randomBytes } from "node:crypto";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";

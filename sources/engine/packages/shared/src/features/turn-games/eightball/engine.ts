@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
 // 8-Ball Pool — deterministic engine (server-authoritative)
-// ──────────────────────────────────────────────
 // PHYSICS model (v2). Every turn the engine still computes a finite,
 // difficulty-scored candidate shot menu from live ball positions
 // (geometry.ts) — bots pick from it in character, never aiming directly.
@@ -12,8 +10,7 @@
 // roll against the candidate's difficulty. `deterministicRng(seed,
 // shotCounter)` is now used ONLY to jitter a bot's aim angle.
 //
-// DOCUMENTED SIMPLIFICATIONS (bar-rules, not tournament rules — see the v2
-// design spec for the full list):
+// DOCUMENTED SIMPLIFICATIONS (bar-rules, not tournament rules):
 //  - Foul = cue scratch OR wrong/no first-contact ball. No rail-after-contact
 //    foul (a shot that legally contacts an object ball but never sends
 //    anything to a cushion afterward is NOT a foul here).
@@ -90,7 +87,7 @@ import {
   type ShotTier,
 } from "./types.js";
 
-// ── small helpers ───────────────────────────────────────────────────────────
+// small helpers
 
 function clone(state: EightBallState): EightBallState {
   return JSON.parse(JSON.stringify(state)) as EightBallState;
@@ -127,7 +124,7 @@ function setLast(state: EightBallState, seatId: string, summary: string): void {
   state.lastAction = { seatId, summary };
 }
 
-// ── group / ball-count helpers ───────────────────────────────────────────────
+// group / ball-count helpers
 
 function remainingIdsForGroup(state: EightBallState, group: BallGroup): number[] {
   const ids = group === "solids" ? SOLID_IDS : STRIPE_IDS;
@@ -278,7 +275,7 @@ function legalMovesFor(state: EightBallState, seatId: string): EightBallMove[] {
   return moves;
 }
 
-// ── sim plumbing ─────────────────────────────────────────────────────────────
+// sim plumbing
 
 /** Build physics.ts's `SimBall[]` input from the engine's on-table balls +
  * cue (which must be on the table — callers only reach this once `cuePos` is
@@ -342,10 +339,9 @@ function isLegalFirstContact(state: EightBallState, seatId: string, isBreakShot:
   return legalTargetIdsFor(state, seatId).includes(firstContactBallId);
 }
 
-// ── menu -> aim conversion (bot shots) ───────────────────────────────────────
+// menu -> aim conversion (bot shots)
 // Sigma values and power heuristics below are the v2 design spec's exact
-// numbers — see the spec's "Engine rework" § move schema. `rng` (aim jitter)
-// is the ONLY randomness consumer left in the engine.
+// numbers. `rng` (aim jitter) is the ONLY randomness consumer left in the engine.
 
 const JITTER_SIGMA_DEG: Readonly<Record<ShotTier, number>> = { easy: 0.6, medium: 1.4, hard: 2.6, very_hard: 4.2 };
 const STYLE_JITTER_MULT: Readonly<Record<ShotStyle, number>> = { controlled: 0.7, aggressive: 1.35 };
@@ -438,7 +434,7 @@ function convertMenuToAim(
   return { angleDeg: angleTo(target) + jitter(JITTER_SIGMA_DEG[candidate.tier]), power, effectiveCuePos };
 }
 
-// ── group assignment / narration triggers ───────────────────────────────────
+// group assignment / narration triggers
 
 /** First LEGAL (non-foul) shot that pots on an OPEN table assigns groups by
  * majority of what dropped this shot; a tie goes to the lowest-numbered
@@ -496,7 +492,7 @@ function describePottedList(potted: Array<{ ballId: number; pocketId: PocketId }
   return potted.map((p) => ballLabel(p.ballId)).join(" and ");
 }
 
-// ── rack lifecycle ──────────────────────────────────────────────────────────
+// rack lifecycle
 
 /** Awards the rack, checks the raceTo, and either ends the match or hands
  * pacing to the human for `next_rack` (poker `hand_over` pattern). */
@@ -553,7 +549,7 @@ function startNewRack(s: EightBallState, events: GameEvent[]): void {
   });
 }
 
-// ── resolution: the ONE path every sim-backed move (aimed or menu) runs through ──
+// resolution: the ONE path every sim-backed move (aimed or menu) runs through
 
 /**
  * Turns a completed `SimResult` into rule consequences: foul detection, the
@@ -700,7 +696,7 @@ function resolveShot(
   }
 }
 
-// ── prompt + summary builders ────────────────────────────────────────────────
+// prompt + summary builders
 
 function recentActionLines(state: EightBallState, max: number): string[] {
   return state.log
@@ -798,7 +794,7 @@ function buildParticipantSummary(state: EightBallState, seatId: string): string 
   return lines.join("\n");
 }
 
-// ── deterministic fallback ──────────────────────────────────────────────────
+// deterministic fallback
 
 const TIER_ORDER: Readonly<Record<ShotTier, number>> = { easy: 0, medium: 1, hard: 2, very_hard: 3 };
 
@@ -823,7 +819,7 @@ function pickFallback(state: EightBallState, seatId: string): EightBallMove {
   return { kind: "menu", shotId: bestId, style: "controlled" };
 }
 
-// ── the engine object ────────────────────────────────────────────────────────
+// the engine object
 
 export const eightBallEngine: TurnGameEngine<EightBallState, EightBallMove, EightBallConfig, EightBallPublicView> = {
   gameType: "eightball",

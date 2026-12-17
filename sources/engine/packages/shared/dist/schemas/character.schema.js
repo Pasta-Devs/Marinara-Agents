@@ -1,6 +1,3 @@
-// ──────────────────────────────────────────────
-// Character Zod Schemas
-// ──────────────────────────────────────────────
 import { z } from "zod";
 export const depthPromptSchema = z.object({
     prompt: z.string().default(""),

@@ -1,6 +1,3 @@
-// ──────────────────────────────────────────────
-// Spotify source contract
-// ──────────────────────────────────────────────
 /** Accepted source constraints used by Music DJ. */
 const SPOTIFY_SOURCE_TYPES = ["liked", "playlist", "artist", "any"];
 /** Maximum recently played Spotify tracks retained to suppress near-term repeats. */

@@ -1,6 +1,3 @@
-// ──────────────────────────────────────────────
-// Schema: Characters, Personas & Character Groups
-// ──────────────────────────────────────────────
 import { fileTable, text } from "../file-schema.js";
 
 export const characters = fileTable("characters", {

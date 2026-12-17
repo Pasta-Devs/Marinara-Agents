@@ -1,11 +1,9 @@
-// ──────────────────────────────────────────────
 // Conversation Presence — schedule/override status derivation
-// ──────────────────────────────────────────────
 // Pure helpers shared by the server (schedule service, generation, autonomous
 // scheduler, status route) and the client (chat list + in-chat presence dots)
 // so every surface derives a character's current conversation status the same
 // way: active manual override > current schedule block > "online" default.
-// ── Constants ──
+// Constants
 /** Schedule day order, Monday-first to match getDay() remapping below. */
 export const CONVERSATION_SCHEDULE_DAYS = [
     "Monday",
@@ -43,7 +41,7 @@ export function toConversationScheduleWallClockDate(date, timeZone) {
         return date;
     }
 }
-// ── Status Derivation ──
+// Status Derivation
 function parseScheduleBlockMinutes(block) {
     if (!block || typeof block.time !== "string")
         return null;

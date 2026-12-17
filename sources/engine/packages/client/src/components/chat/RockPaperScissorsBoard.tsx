@@ -1,7 +1,5 @@
-// ──────────────────────────────────────────────
 // RockPaperScissorsBoard — live, interactive rock-paper-scissors match
 // (conversation mode)
-// ──────────────────────────────────────────────
 // A real React component driven by the rock-paper-scissors-game store (fed
 // by turn_game_state_patch SSE + an initial fetch). Renders a throw picker
 // when it's your turn, a "waiting" state once you've thrown, and a strip of

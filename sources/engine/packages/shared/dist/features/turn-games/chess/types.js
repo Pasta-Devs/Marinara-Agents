@@ -1,8 +1,6 @@
-// ──────────────────────────────────────────────
 // Chess — State, Moves, Config
-// ──────────────────────────────────────────────
 import { z } from "zod";
-// ── Zod schemas (validate untrusted config + move payloads at the boundary) ──
+// Zod schemas (validate untrusted config + move payloads at the boundary)
 export const chessConfigSchema = z.object({
     humanColor: z.enum(["white", "black", "random"]),
 });

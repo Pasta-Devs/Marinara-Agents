@@ -1,5 +1,9 @@
 # Calls release notes
 
+## 1.3.1 — 2026-12-17
+
+- Nothing changes in calls. Character hooks Calls never used are gone from the shared host code it builds from. (#2956)
+
 ## 1.3.0 — 2026-12-17
 
 - Added: what you say shows as a caption on the call screen, so you can tell when speech-to-text heard a word wrong (bed as bet) and when a character misunderstood you. The caption is the text the character is sent, and it appears as soon as your speech is transcribed, before the reply. With **Browser speech recognition**, your words also show while you speak. Captions work with **Mic recording + Local Whisper** (or the speech-to-text server in Connections) and **Browser speech recognition**. Provider-native audio and system dictation send no transcript, so they show none. The captions button beside the microphone turns them off, and this browser remembers your choice. (#2941)

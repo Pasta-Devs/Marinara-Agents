@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
 // Chess — deterministic engine (server-authoritative)
-// ──────────────────────────────────────────────
 // Pure functions over ChessState, with move legality delegated to chess.js.
 // The single source of truth for legality, turn order, and game end. The LLM
 // only proposes SAN moves (validated here) and narrates the engine-confirmed
@@ -41,7 +39,7 @@ import {
   type PromotionPiece,
 } from "./types.js";
 
-// ── small helpers ───────────────────────────────────────────────────────────
+// small helpers
 
 function clone(state: ChessState): ChessState {
   return JSON.parse(JSON.stringify(state)) as ChessState;
@@ -193,7 +191,7 @@ function enumerateLegalMoves(state: ChessState, seatId: string): ChessMove[] {
   return replay(state).moves({ verbose: true }).map(toChessMove);
 }
 
-// ── move resolution ─────────────────────────────────────────────────────────
+// move resolution
 
 /** Try the proposed move on the board. Returns the applied verbose move or null.
  * chess.js `.move()` THROWS on illegal input, so every call is wrapped. */
@@ -240,7 +238,7 @@ function moveFlavor(state: ChessState, seatId: string, made: Move): string {
   return `${text}.`;
 }
 
-// ── prompt builders ─────────────────────────────────────────────────────────
+// prompt builders
 
 function buildBoardSummary(state: ChessState, seatId: string, c: Chess): string {
   const yourColor = colorOfSeat(state, seatId) ?? "white";
@@ -320,7 +318,7 @@ function buildParticipantSummary(state: ChessState, seatId: string): string {
   return lines.join("\n");
 }
 
-// ── deterministic fallback ──────────────────────────────────────────────────
+// deterministic fallback
 
 /** A deterministic, never-embarrassing legal move: mate-in-1 > best capture > check > first
  * in SAN order. Pure in the state (probes run on the local replay instance). */
@@ -350,7 +348,7 @@ function pickFallback(state: ChessState): ChessMove {
   return toChessMove(moves[0]!);
 }
 
-// ── the engine object ───────────────────────────────────────────────────────
+// the engine object
 
 export const chessEngine: TurnGameEngine<ChessState, ChessMove, ChessConfig, ChessPublicView> = {
   gameType: "chess",

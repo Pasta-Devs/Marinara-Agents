@@ -113,7 +113,7 @@
         },
         "id": "eightball",
         "name": "8-Ball Pool",
-        "version": "1.0.8",
+        "version": "1.0.9",
         "description": "Play 8-Ball Pool with a Conversation character. Install to use /8ball manually in any Conversation chat. Add under Chat Settings → Agents → Commands only to let characters initiate it.",
         "engine": {
           "min": "2.3.0",
@@ -157,8 +157,8 @@
           },
           {
             "path": "client.js",
-            "sha256": "b1a53751762d452ef79f87d5f2adf5f2fc45a53f0ee14f27033d2e697cdb3d45",
-            "bytes": 41194
+            "sha256": "b94c4a58e2b875d33f6a37b143cb87ac3063d34f5bda90ffb263b1d560b06b26",
+            "bytes": 40762
           }
         ],
         "permissions": [
@@ -173,9 +173,9 @@
       "category": "misc",
       "iconUrl": "https://raw.githubusercontent.com/Pasta-Devs/Marinara-Agents/main/artwork/agent-covers/eightball.png",
       "artifact": {
-        "url": "https://raw.githubusercontent.com/Pasta-Devs/Marinara-Agents/main/artifacts/eightball-1.0.8.zip",
-        "sha256": "fedba5b26078b8fec9d25c951baf362510c545e2c181af5c0a2ad872adfd0d60",
-        "bytes": 73981
+        "url": "https://raw.githubusercontent.com/Pasta-Devs/Marinara-Agents/main/artifacts/eightball-1.0.9.zip",
+        "sha256": "95cf6b5429708e86b2e1f8d2dc99d63f2d3d8e5143b166f4e940554fdd6827f5",
+        "bytes": 73549
       },
       "documentationUrl": "https://github.com/Pasta-Devs/Marinara-Agents#eightball"
     },
@@ -288,7 +288,7 @@
         },
         "id": "blackjack",
         "name": "Blackjack",
-        "version": "1.0.4",
+        "version": "1.0.5",
         "description": "Play Blackjack against the house with Conversation characters. Install to use /blackjack manually in any Conversation chat, or type a message like \"let's play blackjack\" to open the table setup. Where Chat Settings → Agents → Commands lists Blackjack, characters can start a game while its switch is on.",
         "engine": {
           "min": "2.3.0",
@@ -330,8 +330,8 @@
           },
           {
             "path": "client.js",
-            "sha256": "62099b29d10e4bc4b25fc3c6902281ed85a1f8ddae91677393079759786e1924",
-            "bytes": 35102
+            "sha256": "193e1b1fd3a036b73749829121e88924f9bb42136ae31873e71f30c3d68b9ba8",
+            "bytes": 34670
           }
         ],
         "permissions": [
@@ -346,9 +346,9 @@
       "category": "misc",
       "iconUrl": "https://raw.githubusercontent.com/Pasta-Devs/Marinara-Agents/main/artwork/agent-covers/blackjack.png",
       "artifact": {
-        "url": "https://raw.githubusercontent.com/Pasta-Devs/Marinara-Agents/main/artifacts/blackjack-1.0.4.zip",
-        "sha256": "a4ea4fa5b8e66c7e69d7b98b8a3caa2e71a29f6fd332f27efedd6973f46cffba",
-        "bytes": 54779
+        "url": "https://raw.githubusercontent.com/Pasta-Devs/Marinara-Agents/main/artifacts/blackjack-1.0.5.zip",
+        "sha256": "ee3f63ecfe215d0bb7586063272bfd6cbc142d0ab001e12fad6e8cd0c6d5fb3d",
+        "bytes": 54347
       },
       "documentationUrl": "https://github.com/Pasta-Devs/Marinara-Agents#blackjack"
     },
@@ -365,7 +365,7 @@
         },
         "id": "conversation-calls",
         "name": "Calls",
-        "version": "1.3.0",
+        "version": "1.3.1",
         "description": "Adds live audio and video calls with Conversation characters. Add as both a Command and an Agent in Chat Settings → Agents → Commands/Calls for Conversation mode.",
         "engine": {
           "min": "2.5.2",
@@ -400,8 +400,8 @@
           },
           {
             "path": "client.js",
-            "sha256": "e929865a8b51767dc5f67c66acfdb469a285e48172ff33ff3971356b328204ab",
-            "bytes": 176432
+            "sha256": "8d48d06ca77705f9a4e3e9471f47827c0ca436d02d450941688c90312f418c2c",
+            "bytes": 175996
           }
         ],
         "permissions": [
@@ -419,9 +419,9 @@
       "category": "misc",
       "iconUrl": "https://raw.githubusercontent.com/Pasta-Devs/Marinara-Agents/main/artwork/agent-covers/conversation-calls.png",
       "artifact": {
-        "url": "https://raw.githubusercontent.com/Pasta-Devs/Marinara-Agents/main/artifacts/conversation-calls-1.3.0.zip",
-        "sha256": "28a1050615afdf69c6bf2edbe7addcaf60472f46e231b0896eb367e3d2755d5d",
-        "bytes": 578340
+        "url": "https://raw.githubusercontent.com/Pasta-Devs/Marinara-Agents/main/artifacts/conversation-calls-1.3.1.zip",
+        "sha256": "e476f580f6a8988e36151807e9c7d85c1fd427c5269e057cd0db942d6fda3838",
+        "bytes": 577904
       },
       "documentationUrl": "https://github.com/Pasta-Devs/Marinara-Agents#conversation-calls"
     },
@@ -530,7 +530,7 @@
         },
         "id": "chess",
         "name": "Chess",
-        "version": "1.0.8",
+        "version": "1.0.9",
         "description": "Play Chess with a Conversation character. Install to use /chess manually in any Conversation chat. Add under Chat Settings → Agents → Commands only to let characters initiate it.",
         "engine": {
           "min": "2.3.0",
@@ -570,8 +570,8 @@
           },
           {
             "path": "client.js",
-            "sha256": "fd180d745f79065d58f7bef47d98c23baea3b1477a09a1bec1d0f32535b698ef",
-            "bytes": 32660
+            "sha256": "a2f59eaa0377805e03eb711e8152fb3d0caa71800d0c9819943443bad3db8cff",
+            "bytes": 32228
           }
         ],
         "permissions": [
@@ -586,9 +586,9 @@
       "category": "misc",
       "iconUrl": "https://raw.githubusercontent.com/Pasta-Devs/Marinara-Agents/main/artwork/agent-covers/chess.png",
       "artifact": {
-        "url": "https://raw.githubusercontent.com/Pasta-Devs/Marinara-Agents/main/artifacts/chess-1.0.8.zip",
-        "sha256": "30ad1b4bd7e6bf0aa0d4053a43da20dee8606088e742d9175c2eb41f2a9ca58f",
-        "bytes": 83307
+        "url": "https://raw.githubusercontent.com/Pasta-Devs/Marinara-Agents/main/artifacts/chess-1.0.9.zip",
+        "sha256": "6ce6f7d32442029a2af6c8b5d19bc8cc11073ec7b4877b3dfd11ec75cb982d3e",
+        "bytes": 82875
       },
       "documentationUrl": "https://github.com/Pasta-Devs/Marinara-Agents#chess"
     },
@@ -3205,7 +3205,7 @@
         },
         "id": "noodle",
         "name": "Noodle",
-        "version": "1.5.25",
+        "version": "1.5.26",
         "description": "A pretend social network where your characters post, share photos, and talk about your chats. Install it, restart Marinara Engine when prompted, then open Home → Noodle.",
         "localizations": {
           "de": {
@@ -3288,13 +3288,13 @@
           },
           {
             "path": "server.mjs",
-            "sha256": "be767e70cb7f72c8d1d7a451d9fb6ae8361b38461ff28b88cb757066c8c54f42",
-            "bytes": 535425
+            "sha256": "098bfe279dd7f808aecf8dae1b22dfab986519e473d71b25bbc59d6d9536a4ed",
+            "bytes": 535391
           },
           {
             "path": "client.js",
-            "sha256": "12b39f8c508fdd21844a62e701e3bdeb360eb91f60a9e0e849f6443a32930037",
-            "bytes": 728246
+            "sha256": "6d8cce21e7aa8034ee41e1388d5a668ad23b286b47bce4359633cf2238729b36",
+            "bytes": 727746
           },
           {
             "path": "noodle-klusek.png",
@@ -3315,9 +3315,9 @@
       "category": "misc",
       "iconUrl": "https://raw.githubusercontent.com/Pasta-Devs/Marinara-Agents/main/artwork/agent-covers/noodle.png",
       "artifact": {
-        "url": "https://raw.githubusercontent.com/Pasta-Devs/Marinara-Agents/main/artifacts/noodle-1.5.25.zip",
-        "sha256": "3712afbc663434c61d3bc27e4c335639dce6bf554586332a9767c7f270780085",
-        "bytes": 1296417
+        "url": "https://raw.githubusercontent.com/Pasta-Devs/Marinara-Agents/main/artifacts/noodle-1.5.26.zip",
+        "sha256": "3b39fd9a23955c38c83568eaa440141f91d4c17f762bf443cb7147d5c66211d4",
+        "bytes": 1295883
       },
       "documentationUrl": "https://github.com/Pasta-Devs/Marinara-Agents/blob/main/packages/noodle/README.md"
     },
@@ -3596,7 +3596,7 @@
         },
         "id": "poker",
         "name": "Poker",
-        "version": "1.0.8",
+        "version": "1.0.9",
         "description": "Play Texas Hold’em Poker with Conversation characters. Install to use /poker manually in any Conversation chat. Add under Chat Settings → Agents → Commands only to let characters initiate it.",
         "engine": {
           "min": "2.3.0",
@@ -3638,8 +3638,8 @@
           },
           {
             "path": "client.js",
-            "sha256": "9d04a3ea384f63cf92e3dfa3c29481e3635068e55e7e1184fbedd470723cd9cf",
-            "bytes": 37698
+            "sha256": "2f925168ae7f70c058b9afafc704217304736b1f6189890d5368e268f20677d5",
+            "bytes": 37266
           }
         ],
         "permissions": [
@@ -3654,9 +3654,9 @@
       "category": "misc",
       "iconUrl": "https://raw.githubusercontent.com/Pasta-Devs/Marinara-Agents/main/artwork/agent-covers/poker.png",
       "artifact": {
-        "url": "https://raw.githubusercontent.com/Pasta-Devs/Marinara-Agents/main/artifacts/poker-1.0.8.zip",
-        "sha256": "771016556d11f88fcac2c862a3d0f63ff242ce6bd514566a7b6c4cff39fc047c",
-        "bytes": 64024
+        "url": "https://raw.githubusercontent.com/Pasta-Devs/Marinara-Agents/main/artifacts/poker-1.0.9.zip",
+        "sha256": "6325a5aa98b802f8043f77e776f70e805a5e1da2971d024ef505712b8d720722",
+        "bytes": 63592
       },
       "documentationUrl": "https://github.com/Pasta-Devs/Marinara-Agents#poker"
     },
@@ -4104,7 +4104,7 @@
         },
         "id": "rock-paper-scissors",
         "name": "Rock-Paper-Scissors",
-        "version": "1.0.8",
+        "version": "1.0.9",
         "description": "Play Rock-Paper-Scissors with a Conversation character. Install to use /rps manually in any Conversation chat. Add under Chat Settings → Agents → Commands only to let characters initiate it.",
         "engine": {
           "min": "2.3.0",
@@ -4146,8 +4146,8 @@
           },
           {
             "path": "client.js",
-            "sha256": "7fc2fbe33c2aa6169bb52edb42f5f144c221de547e6832f2ee7d4f01e6f65c9c",
-            "bytes": 31640
+            "sha256": "b37344cf8b536e3b1c822ee855a8991bfe8abe8f1779c5a3acc81cbf9024333e",
+            "bytes": 31208
           }
         ],
         "permissions": [
@@ -4162,9 +4162,9 @@
       "category": "misc",
       "iconUrl": "https://raw.githubusercontent.com/Pasta-Devs/Marinara-Agents/main/artwork/agent-covers/rock-paper-scissors.png",
       "artifact": {
-        "url": "https://raw.githubusercontent.com/Pasta-Devs/Marinara-Agents/main/artifacts/rock-paper-scissors-1.0.8.zip",
-        "sha256": "bb287a6ed6d0f6e5b3d1091c1cd9b7b69808738f58b989f243844cddef8ce25a",
-        "bytes": 41226
+        "url": "https://raw.githubusercontent.com/Pasta-Devs/Marinara-Agents/main/artifacts/rock-paper-scissors-1.0.9.zip",
+        "sha256": "50c8293acc1162648524891c8b8e0eae397aba6f54c9882ba038fd02ca51ef93",
+        "bytes": 40794
       },
       "documentationUrl": "https://github.com/Pasta-Devs/Marinara-Agents#rock-paper-scissors"
     },
@@ -4574,7 +4574,7 @@
         },
         "id": "slurp2",
         "name": "Slurp",
-        "version": "0.4.46",
+        "version": "0.4.47",
         "description": "A private social app for your characters. Turn characters and personas into Creators, post public or locked photos, and watch a simulated audience follow, subscribe, unlock, comment, and message them. By default, it is tuned for an adult experience. Install it, restart Marinara Engine when prompted, then open Home → Slurp.",
         "localizations": {
           "de": {
@@ -4643,13 +4643,13 @@
           },
           {
             "path": "server.mjs",
-            "sha256": "a0e968e168304d7227d385ab0424d41ccf1485faff5273c93b4d2cc6303d38ba",
-            "bytes": 2171921
+            "sha256": "c472c4a4a7d03bc343ebe9870e6d29f7b7696d6557110a6e57fb8b41cba620f9",
+            "bytes": 2171885
           },
           {
             "path": "client.js",
-            "sha256": "580ee804b4e6992f9b78168a09e7776d836bc9752b08ce736865c9bc3deedb3e",
-            "bytes": 3069275
+            "sha256": "e2f7037614cede5f87d70a8b269e62aff4b66d3c15b10513986f392472591231",
+            "bytes": 3068951
           },
           {
             "path": "slurp2-logo.png",
@@ -4703,9 +4703,9 @@
       "category": "misc",
       "iconUrl": "https://raw.githubusercontent.com/Pasta-Devs/Marinara-Agents/main/artwork/agent-covers/slurp2.png",
       "artifact": {
-        "url": "https://raw.githubusercontent.com/Pasta-Devs/Marinara-Agents/main/artifacts/slurp2-0.4.46.zip",
-        "sha256": "f973f7c13d05aed12b86775a079d15c7d8ecdbbc0c1e6abf9f89ee11fd94baf9",
-        "bytes": 6319736
+        "url": "https://raw.githubusercontent.com/Pasta-Devs/Marinara-Agents/main/artifacts/slurp2-0.4.47.zip",
+        "sha256": "d939bd4b6a3804b6f2e773357f736f6c2960774a1660bf74ec0735f4183b8d82",
+        "bytes": 6319376
       },
       "documentationUrl": "https://github.com/Pasta-Devs/Marinara-Agents/blob/main/packages/slurp2/README.md"
     },
@@ -4869,7 +4869,7 @@
         },
         "id": "tic-tac-toe",
         "name": "Tic-Tac-Toe",
-        "version": "1.0.8",
+        "version": "1.0.9",
         "description": "Play Tic-Tac-Toe with a Conversation character. Install to use /tictactoe manually in any Conversation chat. Add under Chat Settings → Agents → Commands only to let characters initiate it.",
         "engine": {
           "min": "2.3.0",
@@ -4912,8 +4912,8 @@
           },
           {
             "path": "client.js",
-            "sha256": "de5d9cb66c64a16b8f12fff858f50f74d4b35d5d0da4ae9546c79ef2c674547e",
-            "bytes": 27622
+            "sha256": "f6c88031d62e112954d6ba84bd7e3ed24779aa07ef5a304305bf83d3dc06fb3a",
+            "bytes": 27190
           }
         ],
         "permissions": [
@@ -4928,9 +4928,9 @@
       "category": "misc",
       "iconUrl": "https://raw.githubusercontent.com/Pasta-Devs/Marinara-Agents/main/artwork/agent-covers/tic-tac-toe.png",
       "artifact": {
-        "url": "https://raw.githubusercontent.com/Pasta-Devs/Marinara-Agents/main/artifacts/tic-tac-toe-1.0.8.zip",
-        "sha256": "920e0d8e846e130cd2268ce2fd0bb27cfd2c34db32f439147c3867846ba8b3b3",
-        "bytes": 37098
+        "url": "https://raw.githubusercontent.com/Pasta-Devs/Marinara-Agents/main/artifacts/tic-tac-toe-1.0.9.zip",
+        "sha256": "aad004095f5a2e4f74568558499b4a5787dfddbeb4256e2f2df2ea000d728d9e",
+        "bytes": 36666
       },
       "documentationUrl": "https://github.com/Pasta-Devs/Marinara-Agents#tic-tac-toe"
     },
@@ -4947,7 +4947,7 @@
         },
         "id": "uno",
         "name": "UNO",
-        "version": "1.0.8",
+        "version": "1.0.9",
         "description": "Play UNO with Conversation characters. Install to use /uno manually in any Conversation chat. Add under Chat Settings → Agents → Commands only to let characters initiate it.",
         "engine": {
           "min": "2.3.0",
@@ -4987,8 +4987,8 @@
           },
           {
             "path": "client.js",
-            "sha256": "59b11516feedffeedbef53dae20f08a7f2065129168f32c9aff1d984201e0a19",
-            "bytes": 36992
+            "sha256": "bd8ebd3e2811806ce52dd1b2b30a5580377772f4565f564664bfbedb55abd2fa",
+            "bytes": 36560
           }
         ],
         "permissions": [
@@ -5003,9 +5003,9 @@
       "category": "misc",
       "iconUrl": "https://raw.githubusercontent.com/Pasta-Devs/Marinara-Agents/main/artwork/agent-covers/uno.png",
       "artifact": {
-        "url": "https://raw.githubusercontent.com/Pasta-Devs/Marinara-Agents/main/artifacts/uno-1.0.8.zip",
-        "sha256": "5f914f4e2642f803f36adc251be0a4604366f6c6348f35124551e4b1943542df",
-        "bytes": 63382
+        "url": "https://raw.githubusercontent.com/Pasta-Devs/Marinara-Agents/main/artifacts/uno-1.0.9.zip",
+        "sha256": "d802e440801514e650cdddfc9fb05704a8c1cdb55f37d6e48c852b2299aeeef8",
+        "bytes": 62950
       },
       "documentationUrl": "https://github.com/Pasta-Devs/Marinara-Agents#uno"
     },
@@ -5022,7 +5022,7 @@
         },
         "id": "wordle",
         "name": "Wordle",
-        "version": "1.1.3",
+        "version": "1.1.4",
         "description": "A daily Wordle race with Conversation characters. Install to use /wordle manually in any Conversation chat, or type a message like \"let's play wordle\" to open today's game. Where Chat Settings → Agents → Commands lists Wordle, characters can start today's game while its switch is on.",
         "engine": {
           "min": "2.5.1",
@@ -5064,8 +5064,8 @@
           },
           {
             "path": "client.js",
-            "sha256": "6a529939f7ae7626fc0fa5e043b87864748f0f8b481fd8fd3492c1367a874fd7",
-            "bytes": 34537
+            "sha256": "335b937333167aa9adf2b44277f8eaa158262b1c5fe7ef69528d13f36e2449f0",
+            "bytes": 34105
           }
         ],
         "permissions": [
@@ -5081,9 +5081,9 @@
       "category": "misc",
       "iconUrl": "https://raw.githubusercontent.com/Pasta-Devs/Marinara-Agents/main/artwork/agent-covers/wordle.png",
       "artifact": {
-        "url": "https://raw.githubusercontent.com/Pasta-Devs/Marinara-Agents/main/artifacts/wordle-1.1.3.zip",
-        "sha256": "9524a4152e1f5b0a7115fad1f7b63832ef939981923152301160691ce6142052",
-        "bytes": 102822
+        "url": "https://raw.githubusercontent.com/Pasta-Devs/Marinara-Agents/main/artifacts/wordle-1.1.4.zip",
+        "sha256": "10d2dc941615897d641de2d70bbfd5b6896b8b7a46ed9efcb6373ad4dd55a333",
+        "bytes": 102390
       },
       "documentationUrl": "https://github.com/Pasta-Devs/Marinara-Agents#wordle"
     },

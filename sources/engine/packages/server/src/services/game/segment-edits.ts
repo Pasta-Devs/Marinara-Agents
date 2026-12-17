@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
 // Game: Apply segment history overlays to message content
-// ──────────────────────────────────────────────
 //
 // The VN narration UI lets users edit or delete individual narration/dialogue
 // segments. These changes are stored as chat-metadata overlays instead of
@@ -9,7 +7,6 @@
 // Before sending messages to the model we need to apply those overlays so the
 // model sees the corrected text. This module mirrors the client-side
 // parseNarrationSegments segment-indexing logic just enough to do that.
-// ──────────────────────────────────────────────
 
 import { formatSkillCheckResultSummary, type SkillCheckResult } from "@marinara-engine/shared";
 
@@ -159,7 +156,7 @@ function stripMapUpdateTag(text: string): string {
   return stripBalancedTag(text, "[map_update:").replace(/\[map_update:[^\r\n]*(?:\r?\n|$)/gi, "");
 }
 
-// ── Segment parsing (mirrors client parseNarrationSegments indexing) ──
+// Segment parsing (mirrors client parseNarrationSegments indexing)
 
 interface ParsedSegment {
   /** Full original text of the segment as it appears in stripped content. */

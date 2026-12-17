@@ -1,6 +1,3 @@
-// ──────────────────────────────────────────────
-// Schema: Installed Extensions
-// ──────────────────────────────────────────────
 import { fileTable, text } from "../file-schema.js";
 
 export const installedExtensions = fileTable("installed_extensions", {

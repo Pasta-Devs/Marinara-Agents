@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
 // 8-Ball Pool — State, Moves, Config, Table Constants
-// ──────────────────────────────────────────────
 // PHYSICS model (v2): real 2D ball positions on a real table. Every shot that
 // actually fires (human `aimed`, bot `menu`) is executed through physics.ts's
 // deterministic simulation — a shot's outcome is whatever the balls actually
@@ -15,7 +13,7 @@
 // counter — now used ONLY for aim jitter — pendingAnnouncements queue, flat
 // tool).
 import { z } from "zod";
-// ── Table geometry constants ────────────────────────────────────────────────
+// Table geometry constants
 // A real 9-ft table expressed in inches: 100×50 playfield, origin top-left,
 // ball radius 1.125 (a 2.25" ball). Every geometry/engine function measures
 // distances in these units.
@@ -47,7 +45,7 @@ export const POCKETS = {
 export const FOOT_SPOT = { x: 75, y: 25 };
 /** Cue's resting spot at the start of every rack (behind the head string). */
 export const KITCHEN_SPOT = { x: 25, y: 25 };
-// ── Ball identity ────────────────────────────────────────────────────────────
+// Ball identity
 export const CUE_ID = 0;
 export const EIGHT_ID = 8;
 export const SOLID_IDS = [1, 2, 3, 4, 5, 6, 7];

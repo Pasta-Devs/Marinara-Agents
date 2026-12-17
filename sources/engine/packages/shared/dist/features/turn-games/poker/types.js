@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
 // Poker (No-Limit Texas Hold'em) — State, Moves, Config
-// ──────────────────────────────────────────────
 import { z } from "zod";
 export const pokerConfigSchema = z.object({
     startingStack: z.number(),

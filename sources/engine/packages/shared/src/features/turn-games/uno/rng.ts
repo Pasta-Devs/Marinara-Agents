@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
 // Deterministic seeded RNG
-// ──────────────────────────────────────────────
 // All UNO randomness flows through here so deals/reshuffles are reproducible
 // from (seed, cursor). This is what lets message edits / regenerations rewind
 // the game correctly — replaying from a snapshot yields the identical deck.

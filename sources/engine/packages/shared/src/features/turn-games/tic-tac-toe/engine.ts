@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
 // Tic-Tac-Toe — deterministic engine (server-authoritative)
-// ──────────────────────────────────────────────
 // Pure functions over TicTacToeState. Open information (both players and
 // spectators see the full board), no randomness beyond the deterministic
 // mark assignment derived from the setup seed. X always moves first.
@@ -30,7 +28,7 @@ import {
   type TicTacToeState,
 } from "./types.js";
 
-// ── small helpers ───────────────────────────────────────────────────────────
+// small helpers
 
 const clone = cloneState<TicTacToeState>;
 const nameOf = nameOfSeat;
@@ -71,7 +69,7 @@ function enumerateLegalMoves(state: TicTacToeState, seatId: string): TicTacToeMo
   }, []);
 }
 
-// ── prompt builders ─────────────────────────────────────────────────────────
+// prompt builders
 
 function renderBoard(cells: Array<TicTacToeMark | null>): string {
   const cell = (i: number) => cells[i] ?? String(i);
@@ -141,7 +139,7 @@ function buildParticipantSummary(state: TicTacToeState, seatId: string): string 
   return lines.join("\n");
 }
 
-// ── deterministic fallback ──────────────────────────────────────────────────
+// deterministic fallback
 
 /** A deterministic, never-embarrassing legal move: win-in-1 > block opponent's win-in-1 >
  * center > corner > edge. Pure in the state. */
@@ -171,7 +169,7 @@ function pickFallback(state: TicTacToeState): TicTacToeMove {
   return { type: "move", cell: empties[0]! };
 }
 
-// ── the engine object ───────────────────────────────────────────────────────
+// the engine object
 
 export const ticTacToeEngine: TurnGameEngine<TicTacToeState, TicTacToeMove, TicTacToeConfig, TicTacToePublicView> = {
   gameType: "tic-tac-toe",

@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
 // UnoSetup — game configuration modal (conversation mode)
-// ──────────────────────────────────────────────
 // Opened from the "Play UNO" launcher. Lets the player pick which characters
 // play as bots, who goes first, and which house rules are on, then deals.
 import { useState } from "react";

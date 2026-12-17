@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
 // The Engine's agent store, as package clients see it (Pasta-Devs/Marinara-Agents#1487)
-// ──────────────────────────────────────────────
 // Calls' [youtube] command hands its search to the Engine's music player through this store, and deleting a chat
 // resets it. The copy packages used to bundle kept its own state, so a call's song never reached the Engine's player.
 // The feature build stacks this file over that module: `useAgentStore` is `__MARINARA_HOST__.stores.agent`.

@@ -1,6 +1,3 @@
-// ──────────────────────────────────────────────
-// Schema: Chats, Messages & Folders
-// ──────────────────────────────────────────────
 import { fileTable, text, integer } from "../file-schema.js";
 
 export const chatFolders = fileTable("chat_folders", {
@@ -101,7 +98,7 @@ export const conversationNotes = fileTable("conversation_notes", {
   createdAt: text("created_at").notNull(),
 });
 
-// ── Memory Chunks: embedded conversation fragments for semantic recall ──
+// Memory Chunks: embedded conversation fragments for semantic recall
 export const memoryChunks = fileTable("memory_chunks", {
   id: text("id").primaryKey(),
   chatId: text("chat_id")

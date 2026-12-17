@@ -1,5 +1,9 @@
 # Noodle release notes
 
+## 1.5.26 — 2026-12-17
+
+- Nothing changes in Noodle. Character hooks and gallery path helpers it never used are gone from the shared host code it builds from, and the record check there now comes from the helper kit other packages share. (#2956)
+
 ## 1.5.25 — 2026-12-16
 
 - Changed: the dropdowns in Noodle's settings and in a character's profile editor are now the ones Marinara Engine hands to packages, so they look and work like the Engine's own: a list on desktop and a sheet on a phone. On an older Marinara Engine they stay the browser's own. Your settings stay as they are. (#2890)

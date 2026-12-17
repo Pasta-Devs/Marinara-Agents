@@ -228,7 +228,7 @@ export interface HostRuntime {
   persistence: HostPersistence;
   /**
    * Capability API 1.6: personas as the Engine's live storage reads them. `data` is the flat persona row, or from
-   * Pasta-Devs/Marinara-Engine#10015's D2 on the character card with the record fields beside it
+   * Pasta-Devs/Marinara-Engine#10015 on the character card with the record fields beside it
    * (characters.storage.ts reads both). The character members are 1.819; `updateCharacterExtensions` needs the
    * `character-write` permission.
    */

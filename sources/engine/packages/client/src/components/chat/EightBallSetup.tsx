@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
 // EightBallSetup — game configuration modal (conversation mode)
-// ──────────────────────────────────────────────
 // Opened from the /8ball (alias /pool) command or the natural-language
 // launcher. 8-ball is strictly one-on-one like chess, but adds poker's
 // "character announcer" idiom — the announcer only narrates and, unlike the

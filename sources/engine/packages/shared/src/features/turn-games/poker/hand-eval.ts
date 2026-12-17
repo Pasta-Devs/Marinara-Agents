@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
 // Poker — hand evaluator
-// ──────────────────────────────────────────────
 // Pure, dependency-free hand ranking. `evaluate5` scores an exact 5-card hand;
 // `evaluateBest` enumerates all C(n,5) combinations out of a 5-7 card pool
 // (hole cards + board) and keeps the maximum, which is how Texas Hold'em

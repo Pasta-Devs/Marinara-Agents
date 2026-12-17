@@ -1,6 +1,3 @@
-// ──────────────────────────────────────────────
-// TTS Types
-// ──────────────────────────────────────────────
 import { z } from "zod";
 export const ttsSourceSchema = z.enum(["openai", "elevenlabs", "pockettts", "xai"]);
 export const ttsAudioFormatSchema = z.enum(["mp3", "wav"]);

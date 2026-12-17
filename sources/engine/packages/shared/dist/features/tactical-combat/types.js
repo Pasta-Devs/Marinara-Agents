@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
 // Tactical Combat — shared types
-// ──────────────────────────────────────────────
 // A Fire Emblem / Final Fantasy Tactics style grid battle that runs entirely
 // off the existing `Combatant` model (stats + skills). The engine (engine.ts)
 // is a set of pure functions; the client renders and animates, the LLM only

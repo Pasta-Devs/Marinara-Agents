@@ -1,14 +1,12 @@
-// ──────────────────────────────────────────────
 // Data Directory — single source of truth
 //
 // Resolves the runtime data directory (DB, gallery, avatars, sprites, …)
 // independently of process.cwd() so the path is stable regardless of
 // how the server is started (start.sh, Docker, pnpm start, dev mode).
 //
-//  Priority:
-//    1. DATA_DIR environment variable  (explicit override)
-//    2. <server-package-root>/data     (compatibility default)
-// ──────────────────────────────────────────────
+// Priority:
+// 1. DATA_DIR environment variable  (explicit override)
+// 2. <server-package-root>/data     (compatibility default)
 import { getDataDir as getConfiguredDataDir } from "../config/runtime-config.js";
 
 /**

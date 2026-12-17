@@ -1,7 +1,5 @@
-// ──────────────────────────────────────────────
 // Marker Expander — Resolves special marker
 // sections into actual content at assembly time.
-// ──────────────────────────────────────────────
 import type { DB } from "../../db/connection.js";
 import { logger } from "../../lib/logger.js";
 import { formatRpgStatsForPrompt, resolveMacros, stripMacroComments } from "@marinara-engine/shared";
@@ -134,7 +132,7 @@ export async function expandMarker(config: MarkerConfig, ctx: MarkerContext): Pr
   }
 }
 
-// ── Character ──────────────────────────────────
+// Character
 
 async function expandCharacter(config: MarkerConfig, ctx: MarkerContext): Promise<ExpandedMarker> {
   const charStorage = createCharactersStorage(ctx.db);
@@ -264,7 +262,7 @@ function getCharacterField(data: CharacterData, field: string): string {
   }
 }
 
-// ── Persona ────────────────────────────────────
+// Persona
 
 async function expandPersona(_config: MarkerConfig, ctx: MarkerContext): Promise<ExpandedMarker> {
   const parts: string[] = [];
@@ -308,7 +306,7 @@ async function expandPersona(_config: MarkerConfig, ctx: MarkerContext): Promise
   };
 }
 
-// ── Lorebook / World Info ──────────────────────
+// Lorebook / World Info
 
 async function expandLorebook(config: MarkerConfig, ctx: MarkerContext): Promise<ExpandedMarker> {
   if (ctx.disableLorebooks === true) return { content: "" };
@@ -378,7 +376,7 @@ async function expandLorebook(config: MarkerConfig, ctx: MarkerContext): Promise
   }
 }
 
-// ── Chat History ───────────────────────────────
+// Chat History
 
 async function expandChatHistory(config: MarkerConfig, ctx: MarkerContext): Promise<ExpandedMarker> {
   const opts = config.chatHistoryOptions ?? {};
@@ -437,7 +435,7 @@ async function expandChatHistory(config: MarkerConfig, ctx: MarkerContext): Prom
   return { content: "", messages: messages.map((message) => ({ ...message, contextKind: "history" as const })) };
 }
 
-// ── Dialogue Examples ──────────────────────────
+// Dialogue Examples
 
 async function expandDialogueExamples(_config: MarkerConfig, ctx: MarkerContext): Promise<ExpandedMarker> {
   const charStorage = createCharactersStorage(ctx.db);
@@ -461,13 +459,13 @@ async function expandDialogueExamples(_config: MarkerConfig, ctx: MarkerContext)
   return { content: parts.join("\n\n") };
 }
 
-// ── Chat Summary ───────────────────────────────
+// Chat Summary
 
 function expandChatSummary(ctx: MarkerContext): ExpandedMarker {
   return { content: resolveSanitizedPromptLeaf(ctx.chatSummary ?? "", ctx) };
 }
 
-// ── Agent Data ─────────────────────────────────
+// Agent Data
 
 async function expandAgentData(config: MarkerConfig, ctx: MarkerContext): Promise<ExpandedMarker> {
   if (!ctx.enableAgents) return { content: "" };

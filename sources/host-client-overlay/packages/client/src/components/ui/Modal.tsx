@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
 // The Engine's Modal, as package clients see it (Pasta-Devs/Marinara-Agents#1487)
-// ──────────────────────────────────────────────
 // Packages open the Engine's own Modal (`__MARINARA_HOST__.components.Modal`), so Escape, the back gesture and focus
 // treat a package dialog like any other: only the topmost one closes. The feature build stacks this file over the
 // vendored module. On an Engine without it the package does not load.

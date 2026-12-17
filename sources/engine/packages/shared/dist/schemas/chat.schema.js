@@ -1,6 +1,3 @@
-// ──────────────────────────────────────────────
-// Chat Zod Schemas
-// ──────────────────────────────────────────────
 import { z } from "zod";
 import { pendingSpatialTransitionSchema } from "./spatial-context.schema.js";
 export const chatModeSchema = z.enum(["conversation", "roleplay", "game"]);

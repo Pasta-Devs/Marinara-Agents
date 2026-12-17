@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
 // Tactical Combat — enemy AI (player-phase → enemy-phase resolver)
-// ──────────────────────────────────────────────
 // Deterministic aggro AI. Each enemy, in speed order, evaluates every
 // reachable attack tile against every party target and scores it by expected
 // damage minus counter-risk, preferring guaranteed kills. Heal/buff skills are

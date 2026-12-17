@@ -1,7 +1,3 @@
-// ──────────────────────────────────────────────
-// Custom emoji / sticker tagging — shared model + client-side validation
-// ──────────────────────────────────────────────
-
 export type CustomKind = "emoji" | "sticker";
 
 /** Patch sent when tagging, renaming, switching kind, or clearing a tag. */

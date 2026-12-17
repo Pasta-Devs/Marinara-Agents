@@ -1,6 +1,3 @@
-// ──────────────────────────────────────────────
-// Personal Extension Schemas
-// ──────────────────────────────────────────────
 import { z } from "zod";
 import { PERSONAL_EXTENSION_CAPABILITIES } from "../types/personal-extension.js";
 import { cssByteLimit, cssByteMessage } from "./css-size.js";

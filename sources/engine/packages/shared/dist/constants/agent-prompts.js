@@ -1,10 +1,7 @@
 import { getBuiltInAgentManifest } from "../features/agents/agent-registry.js";
-// ──────────────────────────────────────────────
 // Default Prompt Templates for Built-In Agents
-// ──────────────────────────────────────────────
 // These are used when an agent has no custom promptTemplate set.
 // Users can override any template via the Agent Editor.
-// ──────────────────────────────────────────────
 export const DEFAULT_CHAT_SUMMARY_PROMPT = `You are Automatic Chat Summary. Summarize only NEW durable roleplay events not already captured in the existing summary.
 Focus on plot turns, character developments, relationships, current situation, locations, quests, goals, threats, and unresolved tension.
 Write an appendable continuation. Do not rewrite or repeat the previous summary. If nothing durable changed, return an empty summary. Match the existing summary style.

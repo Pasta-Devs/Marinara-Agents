@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
 // PokerSetup — game configuration modal (conversation mode)
-// ──────────────────────────────────────────────
 // Opened from the /poker command or the natural-language launcher. Lets the
 // player pick which characters sit down as bots, an optional character to
 // voice the dealer, and the table's starting stakes.

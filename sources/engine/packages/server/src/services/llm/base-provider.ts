@@ -1,6 +1,3 @@
-// ──────────────────────────────────────────────
-// LLM Provider — Abstract Base
-// ──────────────────────────────────────────────
 import { logger } from "../../lib/logger.js";
 import { getEmbeddingRequestTimeoutMs, isProviderLocalUrlsEnabled } from "../../config/runtime-config.js";
 import { requestHeadersWithIdentityEncoding, safeFetch, type SafeFetchOptions } from "../../utils/security.js";

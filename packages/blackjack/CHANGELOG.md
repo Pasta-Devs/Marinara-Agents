@@ -1,3 +1,7 @@
+## 1.0.5 — 2026-12-17
+
+- Nothing changes in play. Character hooks the game never used are gone from the shared host code it builds from.
+
 ## 1.0.4 — 2026-12-15
 
 - Nothing changes in play. The game's client code now comes from code the other turn games share, in place of its own copies.

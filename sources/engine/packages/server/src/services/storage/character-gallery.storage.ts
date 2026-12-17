@@ -1,6 +1,3 @@
-// ──────────────────────────────────────────────
-// Storage: Character Gallery Images
-// ──────────────────────────────────────────────
 import { eq, desc } from "../../db/file-query.js";
 import type { DB } from "../../db/connection.js";
 import { characterImages } from "../../db/schema/index.js";

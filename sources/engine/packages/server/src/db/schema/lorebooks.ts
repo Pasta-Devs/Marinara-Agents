@@ -1,6 +1,3 @@
-// ──────────────────────────────────────────────
-// Schema: Lorebooks, Folders & Entries
-// ──────────────────────────────────────────────
 import { fileTable, text, integer, real } from "../file-schema.js";
 
 export const lorebooks = fileTable("lorebooks", {
