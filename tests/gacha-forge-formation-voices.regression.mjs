@@ -20,6 +20,7 @@ import { createForgeUltimatePresentation } from "../packages/gacha-forge/src/com
 import { forgeExplicitVoice, forgeSpeakerVoice, forgeStableVoice } from "../sources/forge-kit/voice-picking.mjs";
 import { forgeVoiceCacheKey } from "../packages/gacha-forge/src/audio-client.mjs";
 import { forgeSoundtrackContextKey, normalizeForgeAudio } from "../sources/forge-kit/audio-settings.mjs";
+import { createPackageFiles, packageFilesRoot } from "./fixtures/package-files.mjs";
 
 const original = Object.fromEntries(
   [
@@ -134,7 +135,7 @@ async function server(options = {}) {
   const run = options.run || { combat: { mode: "formation" }, audio: { combatVoices: true } };
   let generations = 0;
   const manager = createForgeCombatVoices({
-    dataDir: root,
+    files: createPackageFiles(root),
     runtime: { logger: { warn() {} } },
     readUnit: options.readUnit || (async (_runId, unitId) => (unitId === actor.id ? { run, unit: actor } : null)),
     generateLines: async (input) => {
@@ -294,7 +295,7 @@ try {
       "bad-audio",
     );
     assert.equal((await reopened.manager.commit({ ...context, slot: "kill", token: retry.token, base64 })).ok, true);
-    const voices = join(s.root, "capability-package-data", "gacha-forge", "combat-voices");
+    const voices = join(packageFilesRoot(s.root), "combat-voices");
     const folder = join(voices, (await readdir(voices))[0]);
     for (const name of await readdir(folder)) {
       if (!name.endsWith(".json")) continue;
@@ -304,7 +305,7 @@ try {
     assert.equal((await reopened.manager.prepare(context)).retry, true);
     assert.equal(reopened.generations, 0, "a malformed saved record is not permission for paid regeneration");
   });
-  await test("disabled worlds, wrong character identities and symlink storage perform no model work", async () => {
+  await test("disabled worlds, wrong character identities and a link in the package folder perform no model work", async () => {
     const off = await server({ run: { audio: { combatVoices: false }, combat: { mode: "formation" } } });
     assert.equal((await off.manager.prepare(context)).ok, false);
     assert.equal(off.generations, 0);
@@ -314,7 +315,7 @@ try {
     assert.equal(s.generations, 0);
     const outside = await mkdtemp(join(tmpdir(), "forge-formation-voices-outside-"));
     roots.push(outside);
-    await symlink(outside, join(s.root, "capability-package-data"));
+    await symlink(outside, join(s.root, "package-data"));
     assert.equal((await s.manager.prepare(context)).ok, false);
     assert.equal(s.generations, 0);
     assert.deepEqual(await readdir(outside), []);
@@ -333,7 +334,7 @@ try {
     await s.manager.removeWorld("world");
     gate.resolve(lines);
     assert.equal((await request).ok, false);
-    const parent = join(s.root, "capability-package-data", "gacha-forge", "combat-voices");
+    const parent = join(packageFilesRoot(s.root), "combat-voices");
     assert.deepEqual(await readdir(parent), []);
   });
   await test("four clips are saved once, reused by later controllers and played through the explicit voice", async () => {
@@ -673,7 +674,7 @@ try {
     );
     assert(bodies.every((body) => body.characterId === "card-a" && body.voiceIdentity === voiceIdentity));
     const sha = (value) => createHash("sha256").update(value).digest("hex");
-    const folder = join(s.root, "capability-package-data", "gacha-forge", "combat-voices", sha("world"));
+    const folder = join(packageFilesRoot(s.root), "combat-voices", sha("world"));
     const files = await readdir(folder);
     assert(files.includes(`${sha(JSON.stringify([actor.id, "card-a", "lines"]))}.json`));
     for (const slot of ["death", "kill", "ultimateA", "ultimateB"])

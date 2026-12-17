@@ -1,13 +1,12 @@
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
-import fsPromises from "node:fs/promises";
-import { syncBuiltinESMExports } from "node:module";
 import { chmod, mkdtemp, mkdir, readFile, readdir, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { createForgeBannerAnimations } from "../packages/gacha-forge/src/animation-server.mjs";
 import { forgeAnimationFailureMessage } from "../packages/gacha-forge/src/animation-client.mjs";
 import { forgeAnimationEnglish } from "../packages/gacha-forge/src/animation-en.mjs";
+import { createPackageFiles, packageFilesRoot } from "./fixtures/package-files.mjs";
 
 const directory = await mkdtemp(join(tmpdir(), "forge-animation-diagnostics-"));
 const originalEnglish = globalThis.forgeAnimationEnglish;
@@ -96,7 +95,8 @@ try {
         },
       },
     };
-    const create = () => createForgeBannerAnimations({ dataDir, runtime, readBanner: async () => banner });
+    const create = () =>
+      createForgeBannerAnimations({ files: createPackageFiles(dataDir), runtime, readBanner: async () => banner });
     const service = create();
     const expected = { ok: false, error: "animation-failed", ...failure, retry: true };
     assert.deepEqual(await service.generate(body), expected);
@@ -109,7 +109,7 @@ try {
       "Reopen retains the safe diagnostic without resubmission",
     );
     assert.equal(calls, 1, "A failed paid attempt cannot automatically retry");
-    const worldFolder = join(dataDir, "capability-package-data", "gacha-forge", "banner-animations");
+    const worldFolder = join(packageFilesRoot(dataDir), "banner-animations");
     const markerFolder = join(worldFolder, (await readdir(worldFolder))[0]);
     const marker = await readFile(join(markerFolder, (await readdir(markerFolder))[0]), "utf8");
     assert.deepEqual(JSON.parse(marker), { state: "failed", ...failure });
@@ -122,20 +122,24 @@ try {
     assert.equal(calls, 2, "Only explicit retry may submit again");
     reopened.dispose();
   }
-  const unavailable = createForgeBannerAnimations({ dataDir: directory, runtime: {}, readBanner: async () => banner });
+  const unavailable = createForgeBannerAnimations({
+    files: createPackageFiles(directory),
+    runtime: {},
+    readBanner: async () => banner,
+  });
   assert.equal(forgeAnimationFailureMessage(await unavailable.generate(body)), forgeAnimationEnglish.hostUnavailable);
   const missing = createForgeBannerAnimations({
-    dataDir: directory,
+    files: createPackageFiles(directory),
     runtime: {},
     readBanner: async () => ({ ...banner, galleryImageId: "" }),
   });
   assert.equal(forgeAnimationFailureMessage(await missing.generate(body)), forgeAnimationEnglish.sourceImageMissing);
   const blocked = join(directory, "blocked");
   await mkdir(blocked);
-  await writeFile(join(blocked, "capability-package-data"), "owned negative-control file");
+  await writeFile(join(blocked, "package-data"), "owned negative-control file");
   let storageCalls = 0;
   const storage = createForgeBannerAnimations({
-    dataDir: blocked,
+    files: createPackageFiles(blocked),
     runtime: {
       logger: { warn() {} },
       integrations: {
@@ -159,7 +163,7 @@ try {
     let calls = 0;
     let returnedBytes = clip;
     const options = {
-      dataDir,
+      files: createPackageFiles(dataDir),
       readBanner: async () => banner,
       runtime: {
         logger: { warn() {} },
@@ -176,13 +180,13 @@ try {
     const service = createForgeBannerAnimations(options);
     const previous = retainPrevious ? await service.generate(body) : null;
     returnedBytes = Buffer.concat([clip, Buffer.from("commit-failure-candidate")]);
-    const folder = join(dataDir, "capability-package-data", "gacha-forge", "banner-animations", digest(body.runId));
+    const folder = join(packageFilesRoot(dataDir), "banner-animations", digest(body.runId));
     const collision = join(folder, `${digest(returnedBytes)}.mp4`);
     await mkdir(collision, { recursive: true });
     assert.deepEqual(
       await service.generate({ ...body, retry: retainPrevious }),
       storageFailure,
-      "A valid returned clip that cannot be renamed over a directory reports storage failure",
+      "A valid returned clip that cannot replace a directory reports storage failure",
     );
     assert.equal(forgeAnimationFailureMessage(storageFailure), forgeAnimationEnglish.storageFailed);
     const markerName = (await readdir(folder)).find((name) => name.endsWith(".json"));
@@ -209,8 +213,18 @@ try {
   await mkdir(fullDirectory);
   let fullCalls = 0,
     faultRemaining = true;
+  const fullFiles = createPackageFiles(fullDirectory);
   const fullOptions = {
-    dataDir: fullDirectory,
+    files: {
+      ...fullFiles,
+      write: async (path, data) => {
+        if (faultRemaining && path.endsWith(".mp4")) {
+          faultRemaining = false;
+          throw Object.assign(new Error("Synthetic ENOSPC after a valid provider result"), { code: "ENOSPC" });
+        }
+        return fullFiles.write(path, data);
+      },
+    },
     readBanner: async () => banner,
     runtime: {
       logger: { warn() {} },
@@ -224,31 +238,14 @@ try {
       },
     },
   };
-  const originalWrite = fsPromises.writeFile;
-  fsPromises.writeFile = async (path, ...args) => {
-    if (faultRemaining && String(path).endsWith(".tmp") && !String(path).endsWith(".status.tmp")) {
-      faultRemaining = false;
-      throw Object.assign(new Error("Synthetic ENOSPC after a valid provider result"), { code: "ENOSPC" });
-    }
-    return originalWrite(path, ...args);
-  };
-  syncBuiltinESMExports();
   const fullService = createForgeBannerAnimations(fullOptions);
   try {
     assert.deepEqual(await fullService.generate(body), storageFailure);
   } finally {
-    fsPromises.writeFile = originalWrite;
-    syncBuiltinESMExports();
     fullService.dispose();
   }
-  assert.equal(faultRemaining, false, "The fault must reach the temporary MP4 write, after the provider result");
-  const fullFolder = join(
-    fullDirectory,
-    "capability-package-data",
-    "gacha-forge",
-    "banner-animations",
-    digest(body.runId),
-  );
+  assert.equal(faultRemaining, false, "The fault must reach the MP4 write, after the provider result");
+  const fullFolder = join(packageFilesRoot(fullDirectory), "banner-animations", digest(body.runId));
   const fullMarker = (await readdir(fullFolder)).find((name) => name.endsWith(".json"));
   assert.equal(JSON.parse(await readFile(join(fullFolder, fullMarker), "utf8")).reason, "storage");
   const fullReopened = createForgeBannerAnimations(fullOptions);
@@ -269,7 +266,7 @@ try {
   let interruptedCalls = 0;
   const interruptedStarted = Promise.withResolvers();
   const interruptedOptions = {
-    dataDir: interruptedDirectory,
+    files: createPackageFiles(interruptedDirectory),
     readBanner: async () => banner,
     runtime: {
       logger: { warn() {} },
@@ -302,7 +299,7 @@ try {
   await mkdir(unwritableDirectory);
   let lockedFolder = "";
   const unwritable = createForgeBannerAnimations({
-    dataDir: unwritableDirectory,
+    files: createPackageFiles(unwritableDirectory),
     readBanner: async () => banner,
     runtime: {
       logger: { warn() {} },

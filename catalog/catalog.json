@@ -857,18 +857,18 @@
         "schemaVersion": 2,
         "capabilityApi": {
           "major": 1,
-          "minor": 385
+          "minor": 866
         },
         "builtAgainst": {
-          "engineVersion": "2.5.1",
-          "engineCommit": "afe9ddbd424dae2e0dae9188936689f0f0a5a80a"
+          "engineVersion": "2.5.3",
+          "engineCommit": "c3f389846a760472995c3c6891ca047a0b646d8c"
         },
         "id": "gacha-forge",
         "name": "Gacha Forge",
-        "version": "1.27.11",
+        "version": "1.28.0",
         "description": "A complete gacha game mode. Describe a world and Gacha Forge builds the rest: banners to pull on, a cast the model writes and paints for you, story chapters told by a visual-novel narrator, and the battles, gear and events that grow around them. Install it, restart Marinara Engine when prompted, then open Home → Gacha Forge.",
         "engine": {
-          "min": "2.5.1",
+          "min": "2.5.3",
           "maxExclusive": "4.0.0"
         },
         "kind": [
@@ -1145,6 +1145,9 @@
           "storage",
           "ui"
         ],
+        "legacyDataFolders": [
+          "capability-package-data/gacha-forge"
+        ],
         "restartRequired": true,
         "files": [
           {
@@ -1154,8 +1157,8 @@
           },
           {
             "path": "client.js",
-            "sha256": "85aedba57c0f066ee221932ee70177ec76da8a8f937b07d69203f635ee634fee",
-            "bytes": 1926680
+            "sha256": "1a8c4b5fabe46dc613e23a0e0e41923ad70c2187fb7981e786ba862a1b9b8c70",
+            "bytes": 1926904
           },
           {
             "path": "farm-asc.webp",
@@ -1629,8 +1632,8 @@
           },
           {
             "path": "server.mjs",
-            "sha256": "a470d30f859a8069affa227451947aa519319869ee0a36f7cade0860a51683f3",
-            "bytes": 1040352
+            "sha256": "0513412a04a920b54143c261f96ad728f63567e0f0e1cae751e511073a1867ea",
+            "bytes": 1035016
           },
           {
             "path": "skill-aoe_damage-dark.webp",
@@ -2434,8 +2437,8 @@
           },
           {
             "path": "src/combat-voices-server.mjs",
-            "sha256": "0040b2fc95c806ae8f114ce7e538b4eaed4d9bce665c82106decbf47de7beb46",
-            "bytes": 19068
+            "sha256": "91f70db1860794a430226803ca57ce10953d47e241ff69eceb8963ab266c8cc9",
+            "bytes": 16196
           },
           {
             "path": "src/proactive-messages-en.mjs",
@@ -2482,9 +2485,9 @@
       "category": "misc",
       "iconUrl": "https://raw.githubusercontent.com/Pasta-Devs/Marinara-Agents/main/artwork/agent-covers/gacha-forge.png",
       "artifact": {
-        "url": "https://raw.githubusercontent.com/Pasta-Devs/Marinara-Agents/main/artifacts/gacha-forge-1.27.11.zip",
-        "sha256": "fc6ec9dada87dd3f729c59d1c8d68443a1f41bf109b7ac5341749c2894ae377f",
-        "bytes": 9199274
+        "url": "https://raw.githubusercontent.com/Pasta-Devs/Marinara-Agents/main/artifacts/gacha-forge-1.28.0.zip",
+        "sha256": "7b781ccf98f6a78b25a0fcae921ede20f6779dde00505406bfe723c1de0f8fcc",
+        "bytes": 9191361
       },
       "documentationUrl": "https://github.com/Pasta-Devs/Marinara-Agents/blob/main/packages/gacha-forge/README.md"
     },

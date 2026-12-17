@@ -5,6 +5,7 @@ import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
+import { emptyPackageFileApi } from "./package-files.mjs";
 
 export const chatRunId = "chat-continuity-fixture";
 export const chatUnitId = `${chatRunId}:unit:arden`;
@@ -193,6 +194,7 @@ export async function createChatRuntime({ stored, archived = 0, port = 0, allowW
             },
           },
         },
+        ...emptyPackageFileApi,
         registerPrivilegedRoutes: async (register) =>
           register({
             get: (name, handler) => handlers.set(`GET ${name}`, handler),

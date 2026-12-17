@@ -431,20 +431,6 @@ function forgeEncounterPresentation(guide, enemies) {
 /* forge-enemy-encounters-server-source:end */
 /* forge-banner-animation-server-source:start */
 import { createHash as forgeAnimationHash } from "node:crypto";
-import { constants as forgeAnimationFlags } from "node:fs";
-import {
-  mkdir as forgeAnimationMkdir,
-  lstat as forgeAnimationLstat,
-  open as forgeAnimationOpen,
-  opendir as forgeAnimationOpendir,
-  readFile as forgeAnimationRead,
-  writeFile as forgeAnimationWrite,
-  rename as forgeAnimationRename,
-  unlink as forgeAnimationUnlink,
-  rm as forgeAnimationRm,
-  realpath as forgeAnimationRealpath,
-} from "node:fs/promises";
-import { join as forgeAnimationJoin } from "node:path";
 
 const forgeAnimationDigest = (value) => forgeAnimationHash("sha256").update(value).digest("hex");
 const forgeAnimationBanners = new Set(["char-standard", "wpn-standard", "char-featured", "wpn-featured"]);
@@ -521,7 +507,10 @@ const forgeAnimationFailure = (error) => {
   return { reason: "unknown" };
 };
 
-function createForgeBannerAnimations({ dataDir, runtime, readBanner }) {
+// Clips and their status markers live in the package's own folder (api.files, Capability API 1.866), one folder per
+// world: banner-animations/<world digest>/<key>.json and <media key>.mp4. The Engine keeps every path inside that
+// folder and refuses links, and its writes replace a file in one step.
+function createForgeBannerAnimations({ files, runtime, readBanner }) {
   const jobs = new Map();
   // Keys whose last status could not be written: their leftover "pending" marker is a storage failure, not a restart.
   const storageFailed = new Set();
@@ -538,72 +527,43 @@ function createForgeBannerAnimations({ dataDir, runtime, readBanner }) {
     }
   };
   const urlFor = (runId, key) => `/api/gacha-forge/banner-animation/file/${forgeAnimationDigest(runId)}/${key}.mp4`;
+  const folderFor = (world) => `banner-animations/${world}`;
   const exists = async (path) => {
-    const stat = await forgeAnimationLstat(path).catch(() => null);
-    return !!stat?.isFile() && !stat.isSymbolicLink() && stat.size > 0;
+    const stat = await files.stat(path).catch(() => null);
+    return stat?.kind === "file" && stat.size > 0;
   };
   const storedMediaKey = async (folder, legacyKey, saved) => {
     const named = String(saved?.mediaKey || "");
-    if (/^[a-f0-9]{64}$/u.test(named) && (await exists(forgeAnimationJoin(folder, `${named}.mp4`)))) return named;
-    return (await exists(forgeAnimationJoin(folder, `${legacyKey}.mp4`))) ? legacyKey : null;
-  };
-  const directory = async (world, create = false) => {
-    // DATA_DIR may deliberately be a symlink. Package-owned descendants may never be one.
-    let path = await forgeAnimationRealpath(dataDir);
-    for (const segment of ["capability-package-data", "gacha-forge", "banner-animations", world]) {
-      path = forgeAnimationJoin(path, segment);
-      if (create)
-        await forgeAnimationMkdir(path).catch((error) => {
-          if (error.code !== "EEXIST") throw error;
-        });
-      const stat = await forgeAnimationLstat(path);
-      if (!stat.isDirectory() || stat.isSymbolicLink()) throw new Error("Invalid animation directory");
-    }
-    return path;
+    if (/^[a-f0-9]{64}$/u.test(named) && (await exists(`${folder}/${named}.mp4`))) return named;
+    return (await exists(`${folder}/${legacyKey}.mp4`)) ? legacyKey : null;
   };
   const retireUnreferenced = async (folder, candidateKey, retainedKey) => {
     if (!candidateKey || candidateKey === retainedKey) return;
     try {
-      let inspected = 0;
-      for await (const entry of await forgeAnimationOpendir(folder)) {
-        // ponytail: retain media above 512 entries; explicit cache compaction can handle larger worlds.
-        if (++inspected > 512) return;
-        if (!/^[a-f0-9]{64}\.json$/u.test(entry.name)) continue;
-        const marker = await forgeAnimationOpen(
-          forgeAnimationJoin(folder, entry.name),
-          forgeAnimationFlags.O_RDONLY | forgeAnimationFlags.O_NOFOLLOW,
-        );
+      const entries = await files.list(`${folder}/`);
+      // ponytail: retain media above 512 entries; explicit cache compaction can handle larger worlds.
+      if (entries.length > 512) return;
+      for (const entry of entries) {
+        const name = entry.path.slice(folder.length + 1);
+        if (!/^[a-f0-9]{64}\.json$/u.test(name)) continue;
+        if (entry.size > 4096) return;
+        const text = await files.readText(entry.path);
+        if (text === null) return;
         let saved;
         try {
-          const stat = await marker.stat();
-          if (!stat.isFile() || stat.size > 4096) return;
-          const buffer = Buffer.alloc(4097);
-          const { bytesRead } = await marker.read(buffer, 0, buffer.length, 0);
-          if (bytesRead !== stat.size) return;
-          try {
-            saved = JSON.parse(buffer.subarray(0, bytesRead).toString("utf8"));
-          } catch {
-            // Pre-upgrade and malformed markers use their own input-key filename.
-          }
-        } finally {
-          await marker.close();
+          saved = JSON.parse(text);
+        } catch {
+          // Pre-upgrade and malformed markers use their own input-key filename.
         }
         // Use the same effective filename as generate, including missing named-file fallback.
-        if ((await storedMediaKey(folder, entry.name.slice(0, -5), saved)) === candidateKey) return;
+        if ((await storedMediaKey(folder, name.slice(0, -5), saved)) === candidateKey) return;
       }
-      await forgeAnimationUnlink(forgeAnimationJoin(folder, `${candidateKey}.mp4`));
+      await files.remove(`${folder}/${candidateKey}.mp4`);
     } catch (error) {
       runtime.logger?.warn(error, "[gacha-forge] Could not retire a banner animation");
     }
   };
-  const remove = async (runId) => {
-    if (!dataDir) return;
-    const folder = await directory(forgeAnimationDigest(runId)).catch((error) => {
-      if (error.code === "ENOENT") return null;
-      throw error;
-    });
-    if (folder) await forgeAnimationRm(folder, { recursive: true, force: true });
-  };
+  const remove = (runId) => files.remove(folderFor(forgeAnimationDigest(runId)));
 
   return {
     async generate(body = {}) {
@@ -628,7 +588,7 @@ function createForgeBannerAnimations({ dataDir, runtime, readBanner }) {
       if (!banner?.connectionId) return { ok: false, error: "animations-off" };
       if (!banner.galleryImageId || !banner.art) return { ok: false, error: "banner-image-missing" };
       const animate = runtime?.integrations?.videos?.animateGalleryImage;
-      if (typeof animate !== "function" || !dataDir) return { ok: false, error: "animation-unavailable" };
+      if (typeof animate !== "function") return { ok: false, error: "animation-unavailable" };
       const key = forgeAnimationDigest(
         JSON.stringify([
           runId,
@@ -639,33 +599,21 @@ function createForgeBannerAnimations({ dataDir, runtime, readBanner }) {
           forgeAnimationPrompt,
         ]),
       );
-      let folder, file, status, previousKey;
+      const folder = folderFor(forgeAnimationDigest(runId)),
+        status = `${folder}/${key}.json`;
+      let previousKey;
       const result = (cached, mediaKey = key) => ({
         ok: true,
         animation: { key, url: urlFor(runId, mediaKey), poster: banner.art },
         cached,
       });
-      const writeStatus = async (value) => {
-        const temporary = forgeAnimationJoin(folder, `.${key}.${globalThis.crypto.randomUUID()}.status.tmp`);
-        try {
-          await forgeAnimationWrite(temporary, JSON.stringify(value), { flag: "wx", mode: 0o600 });
-          await forgeAnimationRename(temporary, status);
-        } finally {
-          await forgeAnimationUnlink(temporary).catch(() => {});
-        }
-      };
+      const writeStatus = (value) => files.write(status, JSON.stringify(value));
       if (jobs.has(key)) return jobs.get(key).promise;
       const job = { controller: new AbortController(), runId };
       job.promise = (async () => {
         const prepared = await mutate(runId, async () => {
           if (superseded() || job.controller.signal.aborted) return { ok: false, error: "not-found" };
-          folder = await directory(forgeAnimationDigest(runId), true);
-          file = forgeAnimationJoin(folder, `${key}.mp4`);
-          status = forgeAnimationJoin(folder, `${key}.json`);
-          const prior = await forgeAnimationRead(status, {
-            encoding: "utf8",
-            flag: forgeAnimationFlags.O_RDONLY | forgeAnimationFlags.O_NOFOLLOW,
-          }).catch(() => null);
+          const prior = await files.readText(status).catch(() => null);
           let saved;
           try {
             saved = JSON.parse(prior);
@@ -689,8 +637,7 @@ function createForgeBannerAnimations({ dataDir, runtime, readBanner }) {
           // A persisted attempt also survives a restart during a paid request. Only an explicit retry starts another.
           storageFailed.delete(key);
           const pending = { state: "pending", ...(previousKey ? { mediaKey: previousKey } : {}) };
-          if (body.retry === true || prior !== null) await writeStatus(pending);
-          else await forgeAnimationWrite(status, JSON.stringify(pending), { flag: "wx", mode: 0o600 });
+          await writeStatus(pending);
           return null;
         });
         if (superseded() || job.controller.signal.aborted) return { ok: false, error: "not-found" };
@@ -723,14 +670,7 @@ function createForgeBannerAnimations({ dataDir, runtime, readBanner }) {
             // Each successful replacement has its own immutable URL. Keep the previous file and pointer
             // until both the new clip and its ready marker have been committed successfully.
             const mediaKey = forgeAnimationDigest(bytes);
-            file = forgeAnimationJoin(folder, `${mediaKey}.mp4`);
-            const temporary = forgeAnimationJoin(folder, `.${key}.${globalThis.crypto.randomUUID()}.tmp`);
-            try {
-              await forgeAnimationWrite(temporary, bytes, { flag: "wx", mode: 0o600 });
-              await forgeAnimationRename(temporary, file);
-            } finally {
-              await forgeAnimationUnlink(temporary).catch(() => {});
-            }
+            await files.write(`${folder}/${mediaKey}.mp4`, bytes);
             try {
               await writeStatus({ state: "ready", mediaKey });
             } catch (error) {
@@ -746,8 +686,6 @@ function createForgeBannerAnimations({ dataDir, runtime, readBanner }) {
           const failure = storingClip ? { reason: "storage" } : forgeAnimationFailure(error);
           await mutate(runId, async () => {
             if (superseded() || job.controller.signal.aborted) return;
-            if ((await directory(forgeAnimationDigest(runId))) !== folder)
-              throw new Error("Invalid animation directory");
             await writeStatus({ state: "failed", ...failure, ...(previousKey ? { mediaKey: previousKey } : {}) });
           });
           if (superseded() || job.controller.signal.aborted) return { ok: false, error: "not-found" };
@@ -771,60 +709,17 @@ function createForgeBannerAnimations({ dataDir, runtime, readBanner }) {
       return job.promise;
     },
 
-    async serve(request, reply) {
-      if (!dataDir) return reply.code(404).send();
-      const world = request.params?.world,
-        filename = request.params?.filename;
+    // The route on standard Request and Response: the Engine's api.files.serve answers ranges, HEAD and 304.
+    async serve(request, { world, filename } = {}) {
       if (!/^[a-f0-9]{64}$/u.test(world || "") || !/^[a-f0-9]{64}\.mp4$/u.test(filename || ""))
-        return reply.code(404).send();
-      const folder = await directory(world).catch(() => null);
-      if (!folder) return reply.code(404).send();
-      const file = await forgeAnimationOpen(
-        forgeAnimationJoin(folder, filename),
-        forgeAnimationFlags.O_RDONLY | forgeAnimationFlags.O_NOFOLLOW,
-      ).catch(() => null);
-      if (!file) return reply.code(404).send();
-      const stat = await file.stat();
-      if (!stat.isFile() || stat.size < 12) {
-        await file.close();
-        return reply.code(404).send();
-      }
-      reply
-        .header("Content-Type", "video/mp4")
-        .header("X-Content-Type-Options", "nosniff")
-        .header("Accept-Ranges", "bytes")
-        .header("Cache-Control", "private, max-age=31536000, immutable");
-      let start = 0,
-        end = stat.size - 1;
-      const range = request.headers?.range;
-      if (range) {
-        const parts = /^bytes=(\d*)-(\d*)$/u.exec(range);
-        if (!parts || (!parts[1] && !parts[2])) {
-          await file.close();
-          return reply.code(416).header("Content-Range", `bytes */${stat.size}`).send();
-        }
-        if (parts[1]) {
-          start = Number(parts[1]);
-          end = parts[2] ? Math.min(Number(parts[2]), end) : end;
-        } else start = Math.max(0, stat.size - Number(parts[2]));
-        if (
-          !Number.isSafeInteger(start) ||
-          !Number.isSafeInteger(end) ||
-          start > end ||
-          start >= stat.size ||
-          (!parts[1] && Number(parts[2]) === 0)
-        ) {
-          await file.close();
-          return reply.code(416).header("Content-Range", `bytes */${stat.size}`).send();
-        }
-        reply.code(206).header("Content-Range", `bytes ${start}-${end}/${stat.size}`);
-      }
-      reply.header("Content-Length", end - start + 1);
-      if (request.method === "HEAD") {
-        await file.close();
-        return reply.send();
-      }
-      return reply.send(file.createReadStream({ start, end, autoClose: true }));
+        return new Response(null, { status: 404 });
+      const path = `${folderFor(world)}/${filename}`;
+      const stat = await files.stat(path).catch(() => null);
+      if (stat?.kind !== "file" || stat.size < 12) return new Response(null, { status: 404 });
+      return files.serve(path, request, {
+        contentType: "video/mp4",
+        cacheControl: "private, max-age=31536000, immutable",
+      });
     },
 
     async removeWorld(runId) {
@@ -1359,6 +1254,45 @@ function createForgeStoryExpressions({
   };
 }
 /* forge-story-expressions-server-source:end */
+/* forge-package-files-server-source:start */
+// Before 1.28.0 Gacha Forge kept its banner animations and combat voice lines in this folder of Marinara's data folder,
+// read with node:fs. They now live in the package's own folder (api.files, Capability API 1.866). The Engine copies
+// the old folder there once, checks every copy and leaves the old folder as it was.
+const FORGE_LEGACY_DATA_FOLDER = "capability-package-data/gacha-forge";
+
+// Runs first in activate(), before anything reads or writes those files. A failed copy stops the start, so Gacha Forge
+// never opens on an empty folder while the player's clips sit in the old one.
+async function forgeAdoptPackageFiles(api) {
+  if (!api?.files || typeof api.registerRoutes !== "function")
+    throw new Error(
+      "Gacha Forge did not start: it needs a Marinara Engine with Capability API 1.866 (package files and web routes). Update Marinara Engine.",
+    );
+  let adopted;
+  try {
+    adopted = await api.files.adoptLegacyFolder(FORGE_LEGACY_DATA_FOLDER);
+  } catch (error) {
+    throw new Error(
+      `Gacha Forge did not start: copying its banner animations and combat voices from ${FORGE_LEGACY_DATA_FOLDER} failed, and that folder was left as it was. ${error?.message || error}`,
+      { cause: error },
+    );
+  }
+  const logger = api.runtime?.logger;
+  if (adopted.status === "copied")
+    logger?.info(
+      "[gacha-forge] Copied %d files (%d bytes) from %s",
+      adopted.files,
+      adopted.bytes,
+      FORGE_LEGACY_DATA_FOLDER,
+    );
+  if (adopted.skipped.length)
+    logger?.warn(
+      "[gacha-forge] Did not copy these links and other non-files from %s: %s",
+      FORGE_LEGACY_DATA_FOLDER,
+      adopted.skipped.join(", "),
+    );
+  return adopted;
+}
+/* forge-package-files-server-source:end */
 var rb=["values","step","furthest","hudStyle","personaId","lore","cast","outfitThemes"];function kl(e){if(!e||typeof e!="object"||Array.isArray(e)||!e.values||typeof e.values!="object"||Array.isArray(e.values))return null;let t;try{let a={};for(let h of rb)e[h]!==void 0&&(a[h]=e[h]);let f=JSON.stringify(a);if(!f||f.length>204800)return null;t=JSON.parse(f)}catch{return null}let n=12,r=a=>Math.max(1,Math.min(n,Math.round(Number(a)||1)));return t.step=r(t.step),t.furthest=Math.max(t.step,r(t.furthest)),t}function Wh(e){return String(e??"").replace(/\s+/gu," ").trim().slice(0,60)}function Gh(e,t){let n=JSON.parse(JSON.stringify(e||{})),r=t||{},a={connections:0,persona:0,lorebooks:0,cards:0,themes:0},f=(h,A,T)=>{if(!Array.isArray(h)||!A)return h;let R=h.filter(C=>A.has(String(C&&typeof C=="object"?C.id:C)));return a[T]+=h.length-R.length,R};if(r.connections&&n.values&&typeof n.values=="object")for(let h of Object.keys(n.values)){if(!/connectionId$/iu.test(h))continue;let A=n.values[h];typeof A=="string"&&A&&!r.connections.has(A)&&(n.values[h]="",a.connections+=1)}return r.personas&&n.personaId!=null&&!r.personas.has(String(n.personaId))&&(n.personaId=null,a.persona=1),n.lore&&typeof n.lore=="object"&&(n.lore.worldIds=f(n.lore.worldIds,r.lorebooks,"lorebooks")),n.cast&&typeof n.cast=="object"&&(n.cast.bookIds=f(n.cast.bookIds,r.lorebooks,"lorebooks"),n.cast.cards=f(n.cast.cards,r.cards,"cards")),n.outfitThemes&&typeof n.outfitThemes=="object"&&(n.outfitThemes.ids=f(n.outfitThemes.ids,r.themes,"themes")),{snapshot:n,dropped:a}}function $i(e){let t=e&&e.snapshot&&e.snapshot.values||{},n=r=>String(r??"").replace(/\s+/gu," ").trim();return{id:String(e.id),name:String(e.name),savedAt:e.savedAt||null,about:(n(t.name)||n(t.scenario)).slice(0,90)}}var Yh="/api/capability-packages/gacha-forge/assets/",ab="vanguard",ob=[{id:"aurora",label:"Aurora",description:"Frosted glass and gold",swatch:["#171334","rgba(255,255,255,.10)","#E8C87A"]},{id:"bloom",label:"Bloom",description:"Bright and playful",swatch:["#2B3F63","#FFFFFF","#FF6E9C"]},{id:"signal",label:"Signal",description:"Technical and minimal",swatch:["#0C0D10","rgba(255,255,255,.10)","#C8FF3D"]},{id:"ember",label:"Ember",description:"Warm and painted",swatch:["#2C1E14","#6B4A2A","#F0B429"]},{id:"vanguard",label:"Vanguard",description:"Sharp and industrial",swatch:["#0E1725","#1E2C44","#F2603C"]}];function Sl(e){return ob.some(t=>t.id===String(e))}function vl(e){return Sl(e)?String(e):ab}var Al=[1,1.15,1.3,1.5,1.75],Kh=1.15;function Vh(e){let t=Number(e);if(!Number.isFinite(t)||t<=0)return Kh;let n=Al[0];for(let r of Al)Math.abs(r-t)<Math.abs(n-t)&&(n=r);return n}var qh=Al,sb=Kh;function Xh(e){let t=Number(e);if(!Number.isFinite(t)||t<=0)return sb;let n=qh[0];for(let r of qh)Math.abs(r-t)<Math.abs(n-t)&&(n=r);return n}function gs(e){return Array.from(String(e??"").normalize("NFC").trim().toLowerCase().replace(/[^\p{L}\p{M}\p{N}]+/gu,"-").replace(/(^-|-$)/g,"")).slice(0,60).join("")}/* forge-preforge-art-server-source:start */
 import { AsyncLocalStorage as ForgePreforgeArtGate } from "node:async_hooks";
 
@@ -5421,19 +5355,6 @@ function createForgeFormationMigration({
 }
 
 import { createHash as forgeCombatVoiceHash } from "node:crypto";
-import { constants as forgeCombatVoiceFlags } from "node:fs";
-import {
-  mkdir as forgeCombatVoiceMkdir,
-  lstat as forgeCombatVoiceLstat,
-  open as forgeCombatVoiceOpen,
-  opendir as forgeCombatVoiceOpendir,
-  writeFile as forgeCombatVoiceWrite,
-  rename as forgeCombatVoiceRename,
-  unlink as forgeCombatVoiceUnlink,
-  realpath as forgeCombatVoiceRealpath,
-  rm as forgeCombatVoiceRm,
-} from "node:fs/promises";
-import { join as forgeCombatVoiceJoin } from "node:path";
 
 const forgeCombatVoiceSlots = ["death", "kill", "ultimateA", "ultimateB"];
 const forgeCombatVoiceBytes = 512 * 1024;
@@ -5483,8 +5404,9 @@ function forgeCombatVoiceFormat(bytes) {
   return null;
 }
 
-// Text and paid synthesis reservations survive application and browser restarts.
-function createForgeCombatVoices({ dataDir, runtime, readUnit, generateLines }) {
+// Text and paid synthesis reservations survive application and browser restarts. They live in the package's own folder
+// (api.files, Capability API 1.866), one folder per world: combat-voices/<world digest>/<key>.json and the clips.
+function createForgeCombatVoices({ files, runtime, readUnit, generateLines }) {
   const mutations = new Map();
   const lineJobs = new Map();
   const epochs = new Map();
@@ -5499,54 +5421,24 @@ function createForgeCombatVoices({ dataDir, runtime, readUnit, generateLines }) 
       if (mutations.get(runId) === next) mutations.delete(runId);
     }
   };
-  const directory = async (world, create = false) => {
-    let path = await forgeCombatVoiceRealpath(dataDir);
-    for (const segment of ["capability-package-data", "gacha-forge", "combat-voices", world]) {
-      path = forgeCombatVoiceJoin(path, segment);
-      if (create)
-        await forgeCombatVoiceMkdir(path).catch((error) => {
-          if (error.code !== "EEXIST") throw error;
-        });
-      const stat = await forgeCombatVoiceLstat(path);
-      if (!stat.isDirectory() || stat.isSymbolicLink()) throw new Error("Invalid combat voice directory");
-    }
-    return path;
-  };
+  const directory = (world) => `combat-voices/${world}`;
   const read = async (path) => {
-    const file = await forgeCombatVoiceOpen(
-      path,
-      forgeCombatVoiceFlags.O_RDONLY | forgeCombatVoiceFlags.O_NOFOLLOW,
-    ).catch((error) => {
-      if (error.code === "ENOENT") return null;
-      throw error;
-    });
-    if (!file) return null;
+    const stat = await files.stat(path);
+    if (!stat) return null;
+    if (stat.kind !== "file" || stat.size > 8192) throw new Error("Invalid combat voice record");
+    const text = await files.readText(path);
+    if (text === null) return null;
     try {
-      const stat = await file.stat();
-      if (!stat.isFile() || stat.size > 8192) throw new Error("Invalid combat voice record");
-      try {
-        const value = JSON.parse(await file.readFile("utf8"));
-        return value && typeof value === "object" && !Array.isArray(value) ? value : { state: "failed", invalid: true };
-      } catch {
-        return { state: "failed", invalid: true };
-      }
-    } finally {
-      await file.close();
+      const value = JSON.parse(text);
+      return value && typeof value === "object" && !Array.isArray(value) ? value : { state: "failed", invalid: true };
+    } catch {
+      return { state: "failed", invalid: true };
     }
   };
-  const write = async (folder, key, value) => {
-    const temporary = forgeCombatVoiceJoin(folder, `.${key}.${globalThis.crypto.randomUUID()}.tmp`);
-    try {
-      await forgeCombatVoiceWrite(temporary, JSON.stringify(value), { flag: "wx", mode: 0o600 });
-      await forgeCombatVoiceRename(temporary, forgeCombatVoiceJoin(folder, `${key}.json`));
-    } finally {
-      await forgeCombatVoiceUnlink(temporary).catch(() => {});
-    }
-  };
+  const write = (folder, key, value) => files.write(`${folder}/${key}.json`, JSON.stringify(value));
   const context = async (body, extra = [], allowDisabled = false) => {
     if (
       disposed ||
-      !dataDir ||
       !body ||
       typeof body !== "object" ||
       Array.isArray(body) ||
@@ -5598,21 +5490,19 @@ function createForgeCombatVoices({ dataDir, runtime, readUnit, generateLines }) 
       !["wav", "ogg", "flac", "m4a", "webm", "mp3", "aac"].includes(record.ext)
     )
       return false;
-    const stat = await forgeCombatVoiceLstat(forgeCombatVoiceJoin(folder, `${record.mediaKey}.${record.ext}`)).catch(
-      () => null,
-    );
-    return !!stat?.isFile() && !stat.isSymbolicLink() && stat.size >= 12 && stat.size <= forgeCombatVoiceBytes;
+    const stat = await files.stat(`${folder}/${record.mediaKey}.${record.ext}`).catch(() => null);
+    return stat?.kind === "file" && stat.size >= 12 && stat.size <= forgeCombatVoiceBytes;
   };
   const retireUncommitted = async (folder, mediaKey, ext) => {
     try {
-      let count = 0;
-      for await (const entry of await forgeCombatVoiceOpendir(folder)) {
-        if (++count > 2048) return;
-        if (!/^[a-f0-9]{64}\.json$/u.test(entry.name)) continue;
-        const record = await read(forgeCombatVoiceJoin(folder, entry.name));
+      const entries = await files.list(`${folder}/`);
+      if (entries.length > 2048) return;
+      for (const entry of entries) {
+        if (!/^[a-f0-9]{64}\.json$/u.test(entry.path.slice(folder.length + 1))) continue;
+        const record = await read(entry.path);
         if (record?.invalid || (record?.mediaKey === mediaKey && record.ext === ext)) return;
       }
-      await forgeCombatVoiceUnlink(forgeCombatVoiceJoin(folder, `${mediaKey}.${ext}`));
+      await files.remove(`${folder}/${mediaKey}.${ext}`);
     } catch (error) {
       runtime?.logger?.warn(error, "[gacha-forge] Could not retire an uncommitted combat voice");
     }
@@ -5633,8 +5523,8 @@ function createForgeCombatVoices({ dataDir, runtime, readUnit, generateLines }) 
       let folder;
       const prepared = await mutate(ctx.body.runId, async () => {
         if (!current(ctx)) return { ok: false, error: "not-found" };
-        folder = await directory(ctx.world, true);
-        const record = await read(forgeCombatVoiceJoin(folder, `${ctx.unitKey}.json`));
+        folder = directory(ctx.world);
+        const record = await read(`${folder}/${ctx.unitKey}.json`);
         const lines = record?.state === "ready" && normalizeForgeCombatVoiceLines(record.lines);
         if (lines) return { ok: true, lines };
         if (record && ctx.body.retry !== true) return { ok: false, error: "combat-voices-failed", retry: true };
@@ -5669,12 +5559,12 @@ function createForgeCombatVoices({ dataDir, runtime, readUnit, generateLines }) 
     return job.promise;
   };
   const readySlot = async (ctx, slot) => {
-    const folder = await directory(ctx.world);
-    const record = await read(forgeCombatVoiceJoin(folder, `${ctx.unitKey}.json`));
+    const folder = directory(ctx.world);
+    const record = await read(`${folder}/${ctx.unitKey}.json`);
     const lines = record?.state === "ready" && normalizeForgeCombatVoiceLines(record.lines);
     if (!lines || !forgeCombatVoiceSlots.includes(slot)) return null;
     const key = clipKey(ctx, slot, lines[slot]);
-    return { folder, key, text: lines[slot], record: await read(forgeCombatVoiceJoin(folder, `${key}.json`)) };
+    return { folder, key, text: lines[slot], record: await read(`${folder}/${key}.json`) };
   };
   return {
     prepare(body) {
@@ -5683,11 +5573,11 @@ function createForgeCombatVoices({ dataDir, runtime, readUnit, generateLines }) 
         if (!ctx) return { ok: false, error: "combat-voices-off" };
         const result = await linesFor(ctx);
         if (!result.ok || !current(ctx)) return result.ok ? { ok: false, error: "not-found" } : result;
-        const folder = await directory(ctx.world);
+        const folder = directory(ctx.world);
         const clips = [];
         for (const slot of forgeCombatVoiceSlots) {
           const key = clipKey(ctx, slot, result.lines[slot]);
-          const record = await read(forgeCombatVoiceJoin(folder, `${key}.json`));
+          const record = await read(`${folder}/${key}.json`);
           const ready = await usable(folder, record);
           clips.push({
             slot,
@@ -5710,9 +5600,8 @@ function createForgeCombatVoices({ dataDir, runtime, readUnit, generateLines }) 
           if (await usable(saved.folder, saved.record)) return { ok: true, cached: true, url: url(ctx, saved.record) };
           if (saved.record && body.retry !== true) return { ok: false, error: "combat-voices-failed", retry: true };
           // ponytail: keep at most 2048 cache files per world; add explicit cache management if larger collections need it.
-          let count = 0;
-          for await (const _entry of await forgeCombatVoiceOpendir(saved.folder))
-            if (++count >= 2048) return { ok: false, error: "combat-voices-storage-full" };
+          if ((await files.list(`${saved.folder}/`)).length >= 2048)
+            return { ok: false, error: "combat-voices-storage-full" };
           const token = globalThis.crypto.randomUUID();
           await write(saved.folder, saved.key, { state: "pending", token });
           return { ok: true, token, text: saved.text };
@@ -5739,13 +5628,7 @@ function createForgeCombatVoices({ dataDir, runtime, readUnit, generateLines }) 
           if (!saved || saved.record?.state !== "pending" || saved.record.token !== body.token)
             return { ok: false, error: "stale-combat-voice" };
           const mediaKey = forgeCombatVoiceDigest(bytes);
-          const temporary = forgeCombatVoiceJoin(saved.folder, `.${mediaKey}.${globalThis.crypto.randomUUID()}.tmp`);
-          try {
-            await forgeCombatVoiceWrite(temporary, bytes, { flag: "wx", mode: 0o600 });
-            await forgeCombatVoiceRename(temporary, forgeCombatVoiceJoin(saved.folder, `${mediaKey}.${format.ext}`));
-          } finally {
-            await forgeCombatVoiceUnlink(temporary).catch(() => {});
-          }
+          await files.write(`${saved.folder}/${mediaKey}.${format.ext}`, bytes);
           const record = { state: "ready", mediaKey, ...format };
           try {
             await write(saved.folder, saved.key, record);
@@ -5768,34 +5651,24 @@ function createForgeCombatVoices({ dataDir, runtime, readUnit, generateLines }) 
           if (!saved || saved.record?.token !== body.token || saved.record.state !== "pending")
             return { ok: false, error: "stale-combat-voice" };
           // A released token was never synthesized, so its slot is missing again and needs no paid retry.
-          if (body.released) await forgeCombatVoiceUnlink(forgeCombatVoiceJoin(saved.folder, `${saved.key}.json`));
+          if (body.released) await files.remove(`${saved.folder}/${saved.key}.json`);
           else await write(saved.folder, saved.key, { state: "failed" });
           return { ok: true };
         });
       });
     },
-    async serve(request, reply) {
-      const world = request.params?.world;
-      const filename = request.params?.filename;
+    // The route on standard Request and Response: the Engine's api.files.serve answers ranges, HEAD and 304.
+    async serve(request, { world, filename } = {}) {
       if (
         disposed ||
-        !dataDir ||
         !/^[a-f0-9]{64}$/u.test(world || "") ||
         !/^[a-f0-9]{64}\.(?:wav|ogg|flac|m4a|webm|mp3|aac)$/u.test(filename || "")
       )
-        return reply.code(404).send();
-      const folder = await directory(world).catch(() => null);
-      if (!folder) return reply.code(404).send();
-      const file = await forgeCombatVoiceOpen(
-        forgeCombatVoiceJoin(folder, filename),
-        forgeCombatVoiceFlags.O_RDONLY | forgeCombatVoiceFlags.O_NOFOLLOW,
-      ).catch(() => null);
-      if (!file) return reply.code(404).send();
-      const stat = await file.stat().catch(() => null);
-      if (!stat || !stat.isFile() || stat.size < 12 || stat.size > forgeCombatVoiceBytes) {
-        await file.close();
-        return reply.code(404).send();
-      }
+        return new Response(null, { status: 404 });
+      const path = `${directory(world)}/${filename}`;
+      const stat = await files.stat(path).catch(() => null);
+      if (stat?.kind !== "file" || stat.size < 12 || stat.size > forgeCombatVoiceBytes)
+        return new Response(null, { status: 404 });
       const types = {
         wav: "audio/wav",
         ogg: "audio/ogg",
@@ -5805,27 +5678,15 @@ function createForgeCombatVoices({ dataDir, runtime, readUnit, generateLines }) 
         mp3: "audio/mpeg",
         aac: "audio/aac",
       };
-      reply
-        .header("Content-Type", types[filename.split(".").at(-1)])
-        .header("X-Content-Type-Options", "nosniff")
-        .header("Cache-Control", "private, max-age=31536000, immutable")
-        .header("Content-Length", stat.size);
-      if (request.method === "HEAD") {
-        await file.close();
-        return reply.send();
-      }
-      return reply.send(file.createReadStream({ autoClose: true }));
+      return files.serve(path, request, {
+        contentType: types[filename.split(".").at(-1)],
+        cacheControl: "private, max-age=31536000, immutable",
+      });
     },
     async removeWorld(runId) {
       epochs.set(runId, epoch(runId) + 1);
       for (const job of lineJobs.values()) if (job.runId === runId) job.controller.abort();
-      await mutate(runId, async () => {
-        const folder = await directory(forgeCombatVoiceDigest(runId)).catch((error) => {
-          if (error.code === "ENOENT") return null;
-          throw error;
-        });
-        if (folder) await forgeCombatVoiceRm(folder, { recursive: true, force: true });
-      });
+      await mutate(runId, () => files.remove(directory(forgeCombatVoiceDigest(runId))));
     },
     dispose() {
       disposed = true;
@@ -9482,7 +9343,7 @@ function fitForgeMemoryPrompt(
   };
 }
 /* forge-story-memory-fit-source:end */
-async function lT(e){let{api:t,package:n}=e,r=t.runtime,a=forgeStoryDocuments(r.persistence.documents),forgeStoryCancellation=createForgeStoryCancellation(),forgeMusicPrompts=createForgeMusicPromptService({readWorld:async runId=>{let{data}=await be();return Ae(data,runId)},readSession:async runId=>(await pe(runId)).data,updateSession:xn,generate:({runId,run,messages,debugMode})=>_t({runtime:r,runId,run,job:"narration",messages,options:{temperature:.7,maxTokens:It(1024),debugMode:debugMode===!0||/^(1|true)$/i.test(process.env.DEBUG_AGENTS||"")},parse:Vt(r,normalizeForgeMusicPrompt),label:"music-prompt"}),log:(messages,debugMode)=>r.logger[debugMode===!0||/^(1|true)$/i.test(process.env.DEBUG_AGENTS||"")?"info":"debug"]("[debug/gacha-forge/music-prompt] Messages sent to the provider: %s",JSON.stringify(messages))}),f=(s,c)=>`${s}:chapter:${c}`,h=s=>`${s}:session`,A=(s,c,d)=>`${s}:beat:${c}:${d}`,T=(s,c)=>Gp(s,c),R=s=>{let c=Math.round(Number(s)||1);return Number.isInteger(c)&&c>=1&&c<=va.length?c:0},C=(s,c,d)=>`${s}:cg:${c}:${d}`,I=(s,c,d)=>`${s}:combat:${c}:${d}`,D=["id","name","role","affinity","position","power","stats","skill","passive","granted","facets","mech","healAs","formationKit","formationScaling"],G=s=>{let c={};for(let d of D)s&&s[d]!=null&&(c[d]=s[d]);return c},W=(s,c,d,run,rules=[])=>{let prepared=forgeFormationPrepare(run,s,c,rules);if(prepared.combatMode==="formation"){let error=forgeFormationEncounterError(prepared.allies,prepared.formationRules);if(error)throw Object.assign(new Error(error),{forgeFormation:true})}return{allies:prepared.allies.map(G),enemies:prepared.enemies.map(G),seed:d,combatMode:prepared.combatMode,formationRules:prepared.formationRules,...(prepared.combatMode==="formation"?{formationEngine:FORGE_FORMATION_ENGINE,formationRevision:FORGE_FORMATION_RULES}:{})}},te=256,ie=(s,c)=>Gm({allies:JSON.parse(JSON.stringify(s.allies||[])),enemies:JSON.parse(JSON.stringify(s.enemies||[])),seed:Number(s.seed)||1,combatMode:s.combatMode,formationRules:s.formationRules,formationEngine:s.formationEngine,formationRevision:s.formationRevision},Array.isArray(c)?c.slice(0,te):[]).result,se=(s,c)=>`${s}:summary:${c}`,le=(s,c)=>`${s}:banner:${c}`,ce=(s,c)=>`${s}:unit:${c}`,Ce=(s,c,d)=>{let v=ce(c,"protagonist"),k=s.roster=s.roster||{},E=new Set,N=[];for(let P of d&&d.allies||[]){let B=l(P&&P.id);if(!B||B===v||E.has(B)||!k[B])continue;E.add(B);let H=k[B],q=gr(H.bondFights);H.bondFights=Math.max(0,Math.round(Number(H.bondFights)||0))+1,H.bondCurve=Xi;let K=gr(H.bondFights),ae=Rs(H),re=null,oe=[];for(let ye=1;ye<=K;ye+=1){if(ae.includes(ye))continue;let we=Up(ye);if(we){if(we.aether){let Me=s.wallet=s.wallet||{...Xe};Me.aether=(Number(Me.aether)||0)+we.aether,re={aether:(re?re.aether:0)+we.aether},ae.push(ye);continue}we.background&&oe.push(ye)}}re&&(H.bondPaid=ae.sort((ye,we)=>ye-we),H.bondV=Zi),N.push({id:B,name:l(P&&P.name),bond:K,bondFights:H.bondFights,leveled:K>q,granted:re,owes:oe})}return N};async function Ee(s,c,d){return!!await xn(s,v=>{let k=(v.roster=v.roster||{})[c]=v.roster[c]||{},E=Rs(k);E.includes(d)||E.push(d),k.bondPaid=E.sort((N,P)=>N-P),k.bondV=Zi})}async function ke(s,c,d,v,{repaint:k=!1,wait:E=!1}={}){let N=`${s}:bondbg:${d}`;if(Gt(N))return E?{ok:!1,error:"already-painting"}:void 0;let P=async()=>{try{let B=await a.getById(n.id,d),H=B&&B.data;if(!H||H.kind!=="character")return;if(k||!l(H.bondBg&&H.bondBg.url)){let K=nt(c);if(K.off)return;let ae=await nn(c);if(!ae)return;let re=await ya(c,d)||H;l(re.wornOutfit)&&(re=await ch(c,d,re,"",!1,!0));let oe=`${l(re.name)} \u2014 Bond`;if(!await dt(ae,{force:k,have:async()=>{let we=await a.getById(n.id,d);return l(we&&we.data&&we.data.bondBg&&we.data.bondBg.url)?!0:null},paint:async()=>{let we=await Le().generateBannerArt({connectionId:ae.id,name:oe,units:[re],scene:"",styleProfileId:K.styleProfileId,size:K}),Me=await Le().uploadToGallery({image:we,name:oe,prompt:we.prompt,provider:ae.provider,model:ae.model});return Wn(d,Ue=>{Ue.bondBg={url:Me.url,ref:vn(Me.id),at:new Date().toISOString()}})}}))return{ok:!1,error:"write-conflict"}}await Ee(s,d,v);let q=await a.getById(n.id,d);return{ok:!0,bondBg:q&&q.data&&q.data.bondBg||null}}catch(B){return r.logger.warn("[gacha-forge] bond background failed for %s: %s",d,B&&B.message),{ok:!1,error:"paint-failed",detail:l(B&&B.message)}}};if(E)return ze(N,P);await ze(N,async()=>An(P)).catch(()=>{})}async function $e(s,c,d,v,k,E,N=!0){let P=`${s}:chatphoto:${v}`;Gt(P)||ze(P,async()=>{try{let B=nt(c);if(B.off)throw new Error("images are off");let H=await nn(c);if(!H)throw new Error("no image connection");let q=await a.getById(n.id,d);if(!q||!q.data)throw new Error("unit gone");let K=N?await ch(c,d,q.data,E,!1,!0):null,ae=`${l(q.data.name)} \u2014 photo`,re=await Le().generateBannerArt({connectionId:H.id,name:ae,units:K?[K]:[],scene:k,styleProfileId:B.styleProfileId,size:B,framing:"scene"}),oe=await Le().uploadToGallery({image:re,name:ae,prompt:re.prompt,provider:H.provider,model:H.model});await os(s,d,ye=>{let we=(Array.isArray(ye.messages)?ye.messages:[]).find(Me=>Me&&Me.id===v);we&&(we.photo={url:oe.url,ref:vn(oe.id),at:Date.now()})})}catch(B){r.logger.warn("[gacha-forge] chat photo failed for %s: %s",d,B&&B.message),await os(s,d,H=>{let q=(Array.isArray(H.messages)?H.messages:[]).find(K=>K&&K.id===v);q&&q.photo&&q.photo.pending&&(q.photo={failed:!0})})}}).catch(()=>{})}async function ot(s,c){let d=(c||[]).filter(N=>N&&(N.owes||[]).length),v=(c||[]).some(N=>N&&Number(N.bond)>=Ea);if(!d.length&&!v)return;let{data:k}=await be(),E=Ae(k,s);if(E){v&&xi(s,E).catch(()=>{});for(let N of d)for(let P of N.owes)ke(s,E,N.id,P)}}let it=null,st=["generateScene","generateBannerArt","generatePortrait","generateOutfit"];function Le(){if(!it){let s=Rg({logger:r.logger});it=Object.create(s);for(let c of st){if(typeof s[c]!="function")throw new Error("engine-image lost "+c+": the paint queue would not cover it");it[c]=d=>Fi(d&&d.connectionId,{},()=>s[c].call(s,d))}it.uploadToGallery=(...args)=>forgeStoryWork(()=>s.uploadToGallery.apply(s,args))}return it}let mt=(s,c)=>Fi(s.id,{},c),dt=(s,{force:c=!1,have:d,paint:v})=>mt(s,async()=>{if(!c){let k=await d();if(k)return k}if(!await forgePreforgeArtAllowed())return{ok:!1,error:"stopped"};return v()}),Tn=1200*1e3,gn=new Map,Gt=s=>{let c=gn.get(s);return!!c&&Date.now()-c.at<Tn},forgeStoryExpressions=createForgeStoryExpressions({documents:a,packageId:n.id,logger:r.logger,readRun:async s=>Ae((await be()).data,s),images:nt,connection:nn,client:Le,slot:mt,dedupe:ze,background:An,update:Wn,base:sn,galleryRef:vn,debug:()=>/^(1|true)$/i.test(process.env.DEBUG_AGENTS||"")});function ze(s,c){let d=gn.get(s);if(d&&Date.now()-d.at<Tn)return d.promise;d&&r.logger.warn("[gacha-forge] dedupe ceiling reached for %s after %d min: letting a new attempt through",s,Math.round((Date.now()-d.at)/6e4));let v={at:Date.now(),promise:null,background:ep()};return v.promise=(async()=>{try{await null;return await forgeStoryWork(c)}finally{gn.get(s)===v&&gn.delete(s)}})(),gn.set(s,v),v.promise}function el(s){let c=l(s);if(!c)return null;let d=oS;if(c.length<=d*2)return c;let v=`
+async function lT(e){await forgeAdoptPackageFiles(e.api);let{api:t,package:n}=e,r=t.runtime,a=forgeStoryDocuments(r.persistence.documents),forgeStoryCancellation=createForgeStoryCancellation(),forgeMusicPrompts=createForgeMusicPromptService({readWorld:async runId=>{let{data}=await be();return Ae(data,runId)},readSession:async runId=>(await pe(runId)).data,updateSession:xn,generate:({runId,run,messages,debugMode})=>_t({runtime:r,runId,run,job:"narration",messages,options:{temperature:.7,maxTokens:It(1024),debugMode:debugMode===!0||/^(1|true)$/i.test(process.env.DEBUG_AGENTS||"")},parse:Vt(r,normalizeForgeMusicPrompt),label:"music-prompt"}),log:(messages,debugMode)=>r.logger[debugMode===!0||/^(1|true)$/i.test(process.env.DEBUG_AGENTS||"")?"info":"debug"]("[debug/gacha-forge/music-prompt] Messages sent to the provider: %s",JSON.stringify(messages))}),f=(s,c)=>`${s}:chapter:${c}`,h=s=>`${s}:session`,A=(s,c,d)=>`${s}:beat:${c}:${d}`,T=(s,c)=>Gp(s,c),R=s=>{let c=Math.round(Number(s)||1);return Number.isInteger(c)&&c>=1&&c<=va.length?c:0},C=(s,c,d)=>`${s}:cg:${c}:${d}`,I=(s,c,d)=>`${s}:combat:${c}:${d}`,D=["id","name","role","affinity","position","power","stats","skill","passive","granted","facets","mech","healAs","formationKit","formationScaling"],G=s=>{let c={};for(let d of D)s&&s[d]!=null&&(c[d]=s[d]);return c},W=(s,c,d,run,rules=[])=>{let prepared=forgeFormationPrepare(run,s,c,rules);if(prepared.combatMode==="formation"){let error=forgeFormationEncounterError(prepared.allies,prepared.formationRules);if(error)throw Object.assign(new Error(error),{forgeFormation:true})}return{allies:prepared.allies.map(G),enemies:prepared.enemies.map(G),seed:d,combatMode:prepared.combatMode,formationRules:prepared.formationRules,...(prepared.combatMode==="formation"?{formationEngine:FORGE_FORMATION_ENGINE,formationRevision:FORGE_FORMATION_RULES}:{})}},te=256,ie=(s,c)=>Gm({allies:JSON.parse(JSON.stringify(s.allies||[])),enemies:JSON.parse(JSON.stringify(s.enemies||[])),seed:Number(s.seed)||1,combatMode:s.combatMode,formationRules:s.formationRules,formationEngine:s.formationEngine,formationRevision:s.formationRevision},Array.isArray(c)?c.slice(0,te):[]).result,se=(s,c)=>`${s}:summary:${c}`,le=(s,c)=>`${s}:banner:${c}`,ce=(s,c)=>`${s}:unit:${c}`,Ce=(s,c,d)=>{let v=ce(c,"protagonist"),k=s.roster=s.roster||{},E=new Set,N=[];for(let P of d&&d.allies||[]){let B=l(P&&P.id);if(!B||B===v||E.has(B)||!k[B])continue;E.add(B);let H=k[B],q=gr(H.bondFights);H.bondFights=Math.max(0,Math.round(Number(H.bondFights)||0))+1,H.bondCurve=Xi;let K=gr(H.bondFights),ae=Rs(H),re=null,oe=[];for(let ye=1;ye<=K;ye+=1){if(ae.includes(ye))continue;let we=Up(ye);if(we){if(we.aether){let Me=s.wallet=s.wallet||{...Xe};Me.aether=(Number(Me.aether)||0)+we.aether,re={aether:(re?re.aether:0)+we.aether},ae.push(ye);continue}we.background&&oe.push(ye)}}re&&(H.bondPaid=ae.sort((ye,we)=>ye-we),H.bondV=Zi),N.push({id:B,name:l(P&&P.name),bond:K,bondFights:H.bondFights,leveled:K>q,granted:re,owes:oe})}return N};async function Ee(s,c,d){return!!await xn(s,v=>{let k=(v.roster=v.roster||{})[c]=v.roster[c]||{},E=Rs(k);E.includes(d)||E.push(d),k.bondPaid=E.sort((N,P)=>N-P),k.bondV=Zi})}async function ke(s,c,d,v,{repaint:k=!1,wait:E=!1}={}){let N=`${s}:bondbg:${d}`;if(Gt(N))return E?{ok:!1,error:"already-painting"}:void 0;let P=async()=>{try{let B=await a.getById(n.id,d),H=B&&B.data;if(!H||H.kind!=="character")return;if(k||!l(H.bondBg&&H.bondBg.url)){let K=nt(c);if(K.off)return;let ae=await nn(c);if(!ae)return;let re=await ya(c,d)||H;l(re.wornOutfit)&&(re=await ch(c,d,re,"",!1,!0));let oe=`${l(re.name)} \u2014 Bond`;if(!await dt(ae,{force:k,have:async()=>{let we=await a.getById(n.id,d);return l(we&&we.data&&we.data.bondBg&&we.data.bondBg.url)?!0:null},paint:async()=>{let we=await Le().generateBannerArt({connectionId:ae.id,name:oe,units:[re],scene:"",styleProfileId:K.styleProfileId,size:K}),Me=await Le().uploadToGallery({image:we,name:oe,prompt:we.prompt,provider:ae.provider,model:ae.model});return Wn(d,Ue=>{Ue.bondBg={url:Me.url,ref:vn(Me.id),at:new Date().toISOString()}})}}))return{ok:!1,error:"write-conflict"}}await Ee(s,d,v);let q=await a.getById(n.id,d);return{ok:!0,bondBg:q&&q.data&&q.data.bondBg||null}}catch(B){return r.logger.warn("[gacha-forge] bond background failed for %s: %s",d,B&&B.message),{ok:!1,error:"paint-failed",detail:l(B&&B.message)}}};if(E)return ze(N,P);await ze(N,async()=>An(P)).catch(()=>{})}async function $e(s,c,d,v,k,E,N=!0){let P=`${s}:chatphoto:${v}`;Gt(P)||ze(P,async()=>{try{let B=nt(c);if(B.off)throw new Error("images are off");let H=await nn(c);if(!H)throw new Error("no image connection");let q=await a.getById(n.id,d);if(!q||!q.data)throw new Error("unit gone");let K=N?await ch(c,d,q.data,E,!1,!0):null,ae=`${l(q.data.name)} \u2014 photo`,re=await Le().generateBannerArt({connectionId:H.id,name:ae,units:K?[K]:[],scene:k,styleProfileId:B.styleProfileId,size:B,framing:"scene"}),oe=await Le().uploadToGallery({image:re,name:ae,prompt:re.prompt,provider:H.provider,model:H.model});await os(s,d,ye=>{let we=(Array.isArray(ye.messages)?ye.messages:[]).find(Me=>Me&&Me.id===v);we&&(we.photo={url:oe.url,ref:vn(oe.id),at:Date.now()})})}catch(B){r.logger.warn("[gacha-forge] chat photo failed for %s: %s",d,B&&B.message),await os(s,d,H=>{let q=(Array.isArray(H.messages)?H.messages:[]).find(K=>K&&K.id===v);q&&q.photo&&q.photo.pending&&(q.photo={failed:!0})})}}).catch(()=>{})}async function ot(s,c){let d=(c||[]).filter(N=>N&&(N.owes||[]).length),v=(c||[]).some(N=>N&&Number(N.bond)>=Ea);if(!d.length&&!v)return;let{data:k}=await be(),E=Ae(k,s);if(E){v&&xi(s,E).catch(()=>{});for(let N of d)for(let P of N.owes)ke(s,E,N.id,P)}}let it=null,st=["generateScene","generateBannerArt","generatePortrait","generateOutfit"];function Le(){if(!it){let s=Rg({logger:r.logger});it=Object.create(s);for(let c of st){if(typeof s[c]!="function")throw new Error("engine-image lost "+c+": the paint queue would not cover it");it[c]=d=>Fi(d&&d.connectionId,{},()=>s[c].call(s,d))}it.uploadToGallery=(...args)=>forgeStoryWork(()=>s.uploadToGallery.apply(s,args))}return it}let mt=(s,c)=>Fi(s.id,{},c),dt=(s,{force:c=!1,have:d,paint:v})=>mt(s,async()=>{if(!c){let k=await d();if(k)return k}if(!await forgePreforgeArtAllowed())return{ok:!1,error:"stopped"};return v()}),Tn=1200*1e3,gn=new Map,Gt=s=>{let c=gn.get(s);return!!c&&Date.now()-c.at<Tn},forgeStoryExpressions=createForgeStoryExpressions({documents:a,packageId:n.id,logger:r.logger,readRun:async s=>Ae((await be()).data,s),images:nt,connection:nn,client:Le,slot:mt,dedupe:ze,background:An,update:Wn,base:sn,galleryRef:vn,debug:()=>/^(1|true)$/i.test(process.env.DEBUG_AGENTS||"")});function ze(s,c){let d=gn.get(s);if(d&&Date.now()-d.at<Tn)return d.promise;d&&r.logger.warn("[gacha-forge] dedupe ceiling reached for %s after %d min: letting a new attempt through",s,Math.round((Date.now()-d.at)/6e4));let v={at:Date.now(),promise:null,background:ep()};return v.promise=(async()=>{try{await null;return await forgeStoryWork(c)}finally{gn.get(s)===v&&gn.delete(s)}})(),gn.set(s,v),v.promise}function el(s){let c=l(s);if(!c)return null;let d=oS;if(c.length<=d*2)return c;let v=`
 `;return c.slice(0,d)+v+"[... "+(c.length-d*2)+" chars ...]"+v+c.slice(-d)}async function bi(s,c,d,v,k,E,N,P){if(!s)return;let B=v&&v.usage||null,H=Me=>Number.isFinite(Me)?Me:null,q=B?H(B.promptTokens):null,K=B?H(B.cachedPromptTokens):null,ae=B?H(B.cacheWritePromptTokens):null,re=B?H(B.completionTokens):null,oe=B?(q||0)+(K||0)+(ae||0):null,ye={at:Date.now(),label:c||"generation",attempt:d,outcome:k,reported:!!B,sent:oe,sentNew:q,cached:K,cacheWrite:ae,received:re,total:B?(oe||0)+(re||0):null,reasoning:B?H(B.completionReasoningTokens):null,finishReason:v&&v.finishReason?l(v.finishReason):null,connection:l(P&&P.connectionId)||null,model:l(P&&P.model)||null,ms:P&&Number.isFinite(P.ms)?P.ms:null,cap:P&&P.cap?P.cap:null,refused:k==="ok"?null:l(N).slice(0,sS)||null,sample:k==="ok"||!E?null:el(E)};ru&&ru(s,ye);let we=ua(s);for(let Me=0;Me<5;Me+=1){let Ue=await a.getById(n.id,we),De=(Ue&&Ue.data&&Array.isArray(Ue.data.entries)?Ue.data.entries:[]).concat([ye]),et=De.length>ou?De.slice(De.length-ou):De,Ke={entries:et,dropped:(Number(Ue&&Ue.data&&Ue.data.dropped)||0)+(De.length-et.length)},tt=new Date().toISOString();if(Ue){if(await a.update({id:we,packageId:n.id,expectedRevision:Ue.revision,name:"tokens",description:"model token usage",data:Ke,updatedAt:tt}))return}else try{await a.create({id:we,packageId:n.id,kind:jy,name:"tokens",description:"model token usage",data:Ke,createdAt:tt,updatedAt:tt});return}catch{}}r.logger.warn("token ledger append lost every retry to concurrent writes")}Tu=bi;let Cn=new Map,xr=(s,c)=>{!c||!c.connection||!c.reasoning||s.set(c.connection,Math.max(s.get(c.connection)||0,JA([c])))};Eu=async(s,c)=>{if(!s||!c)return 0;if(!Cn.has(s)){let d=new Map;try{let v=await a.getById(n.id,ua(s));for(let k of v&&v.data&&Array.isArray(v.data.entries)?v.data.entries:[])xr(d,k)}catch{}Cn.set(s,d)}return Cn.get(s).get(c)||0},ru=(s,c)=>{let d=Cn.get(s);d&&xr(d,c)},xu=async s=>{let{data:c}=await be(),d=Ae(c,s);return d&&d.language||""};async function Mt(s,c){if(typeof s!="string"||!s)throw new Error("ensureDoc: id must be a non-empty string (called with the whole doc?)");let d=await a.getById(n.id,s);return d||a.create({id:s,...c})}function ua(s){return`${s}:tokens`}async function nr(s,c,d){let v=await a.getById(n.id,A(s,c,d));return forgeCanonicalSegments(v&&v.data)}async function rr(s,c){let d=await a.getById(n.id,se(s,c)),v=d&&d.data&&l(d.data.digest);if(!v)return null;let k=Array.isArray(d.data.bonds)?d.data.bonds.map(l).filter(Boolean):[];if(!Number.isInteger(c))return{digest:v,from:c,to:c,bonds:k};let E=Number(d.data.from)||c,N=Math.max(c,Number(d.data.to)||c);return{digest:v,from:E,to:N,bonds:k}}async function Qu(s,c){let d=await rr(s,c);return d?d.digest:null}async function eh(s,c){let d=[],v=1;for(;v<=c;){let k=await rr(s,v);if(!k){v+=1;continue}d.push({from:v,to:Math.min(k.to,c),digest:k.digest}),v=Math.max(v+1,k.to+1)}return d}async function Ln(s,c,d,v){let k=tr(d),E=k.indexOf(v),N=[];for(let K=E-1;K>=0&&k[K].type==="combat";K-=1)N.unshift(k[K]);let P=[];for(let K=E+1;K<k.length&&k[K].type==="combat";K+=1)P.push(k[K]);let B=new Map(Ur(d).map((K,ae)=>[K.index,ae])),H=[];for(let K of N){let ae=B.get(K.index),re="";if(ae!=null){let oe=await a.getById(n.id,I(s,c,ae));oe&&oe.data&&typeof oe.data.outcomeOnWin=="string"&&(re=oe.data.outcomeOnWin)}H.push({title:K.title,setup:K.setup,outcome:re})}let q=[d.premise,v.title,v.guide,v.goal,v.setup,H.map(K=>`${K.title} ${K.setup} ${K.outcome}`).join(" "),P.map(K=>`${K.title} ${K.setup}`).join(" ")].filter(Boolean).join(" ");return{precedingRich:H,upcoming:P,sceneText:q}}async function ki(s,c,d,v){let k=Math.max(0,Math.round(Number(v)||0));if(!k)return"";let E=[],N=Number(c),P=(Number(d)||0)-1;if(!Number.isInteger(N)){for(;P>=0&&E.length<k;P-=1){let re=await nr(s,c,P);re&&E.push(jo(re))}let q=E.length<k?await Gr(s,c):null,{data:K}=q?await pe(s):{data:null},ae=q?(K&&K.bondChapters||{})[q.unitId]||{}:{};N=Math.round(Number(ae["after"+(q&&q.part>1?q.part:"")])||0),P=mn-1}let B=0,H=mn*2+2;for(;E.length<k&&N>=1&&B<H;){if(B+=1,P<0){N-=1,P=mn-1;continue}let q=await nr(s,N,P);q&&E.push(jo(q)),P-=1}return E.reverse().join(`
 
 `)}async function Nr(s){let c=`${s}:chapter:`,d=0;for(let v of await a.list(n.id,ia)){if(!v||typeof v.id!="string"||!v.id.startsWith(c))continue;let k=Number(v.id.slice(c.length));Number.isInteger(k)&&k>d&&(d=k)}return d}async function tl(s,forgeEventScope){let{data:c}=await pe(s),d=c&&c.bondChapters||{},v=new Map;for(let{unitId:k,part:E,after:N,opened:forgeOpened}of Ka(c)){if(forgeEventScope?.eventId&&Number(N)===Number(forgeEventScope.after)&&!forgeStoryOpenedBefore({opened:forgeOpened},forgeEventScope))continue;let P=yo(d[k]||{},E);P<=0||(v.has(N)||v.set(N,[]),v.get(N).push({unitId:k,part:E,beats:P}))}return v}function Ka(s){let c=s&&s.bondChapters||{},d=[];for(let v of Object.keys(c)){let k=c[v]||{};for(let E of bo){let N=E<=1?"":String(E);if(k["after"+N]==null&&k["beats"+N]==null)continue;let P=Math.max(0,Math.round(Number(k["after"+N])||0));d.push({unitId:v,part:E,after:P,opened:Number(k["opened"+N])||0,seq:d.length})}}return d.sort((v,k)=>v.after-k.after||v.opened-k.opened||v.seq-k.seq)}async function ha(s,forgeBefore){let c=`${s}:summary:`,d=new Set;for(let v of await a.list(n.id,hu))if(!(!v||typeof v.id!="string"||!v.id.startsWith(c))&&!(forgeBefore&&(Number(v.data?.to)||Number(v.id.slice(c.length)))>=forgeBefore))for(let k of Array.isArray(v.data&&v.data.bonds)?v.data.bonds:[])l(k)&&d.add(l(k));return d}async function Ir(s,c){let d=await Gr(s,c),v=d&&d.name||"a companion",k=d&&d.part||Ta(c)||1;return{name:v,part:k,label:`${v}'s bond chapter${k>1?` (part ${k})`:""}`,title:Ls(v,k)}}async function Va(s,c,d,v,k=new Set){let E=await a.getById(n.id,c),N=l(E&&E.data&&E.data.name)||"a companion",P=T(c,v);if(k.has(P))return"";let B=`${N}'s bond chapter${Ta(P)>1?` (part ${Ta(P)})`:""}`,H=d>=zt&&await rr(s,P);if(H){let K=[];for(let ae of H.bonds)K.push((await Ir(s,ae)).label);return`# ${[B,...K].join(" + ")} (summary)
@@ -9862,7 +9723,7 @@ async function forgeMemoryHistory(runId,chapter,storyIndex,options){
  }else for(let index=0;index<storyIndex;index++){let segments=await nr(runId,chapter,index);if(segments)prefix.push(jo(segments))}
  return forgeStoryMemory.context({runId,chapter,storyIndex,...options,prefix:prefix.length?"# Current chapter so far\n"+prefix.join("\n\n"):"",fate:await forgeChoices.continuity(runId,chapter,storyIndex,options.reader),fallback:async()=>_r(runId,chapter,storyIndex,null,options.reader,true,await forgePlayedFrontier(runId))});
 }
-const forgeChoices=forgeCreateChoiceRuntime({documents:a,packageId:n.id,readSession:pe,beatId:A,planId:f,storyNodes:wy,allNodes:tr,bondHistory:Ka,readRun:async runId=>Ae((await be()).data,runId),choiceChapterActive:(runId,chapter)=>forgeSeasonalEvents?.choiceActive(runId,chapter)??true,resolveChapter:body=>{let runId=l(body&&body.runId),unitId=l(body&&body.unitId);if(unitId){let part=R(body.part);return runId&&unitId.startsWith(`${runId}:unit:`)&&part?T(unitId,part):null}if(forgeSeasonalChapter(body?.chapter))return body.chapter;let chapter=Number(body&&body.chapter);return Number.isInteger(chapter)&&chapter>=1?chapter:null}});let forgeSeasonalEvents;let forgeProactiveMessages;const forgeBannerAnimations=createForgeBannerAnimations({dataDir:e.dataDir,runtime:r,readBanner:async(runId,bannerId)=>{if(/^story-event-[1-9]\d{0,8}$/u.test(bannerId))return forgeSeasonalEvents?.mediaBanner(runId,bannerId);const rule=Uf(bannerId);if(!rule||!rule.live)return null;const{data:index}=await be(),run=Ae(index,runId);if(!run)return null;const{data:session}=await pe(runId),account=await Zt(runId);if(z(run,session,account,"summon")||(rule.pool==="featured"&&z(run,session,account,"featured")))return null;const identity=le(runId,rule.pool==="featured"?`${rule.cat}:${ht(session,Date.now()).key}`:Bt),doc=await a.getById(n.id,identity),art=doc?.data?.art?.[bannerId],ref=doc?.data?.artRef?.[bannerId],match=typeof ref==="string"?/^global-gallery:([A-Za-z0-9_-]{1,100})$/u.exec(ref):null;return{connectionId:run.animationConnectionId||"",identity,art,galleryImageId:match?.[1]||""}}});const forgeChapterRegeneration=createForgeChapterRegeneration({packageId:n.id,persistence:r.persistence,cancellation:forgeStoryCancellation,allNodes:tr,bondChapterId:T,bondLength:zt,openBond:session=>tc(session.roster,session.bondChapters),isCharacter:Os,invalidateMemory:runId=>{forgeProactiveMessages?.invalidate(runId);forgeStoryMemory.invalidate(runId)}});const forgeFormationMigration=createForgeFormationMigration({packageId:n.id,persistence:r.persistence,cancellation:forgeStoryCancellation,retireInactiveFight:runId=>typeof forgeSeasonalEvents!=="undefined"?forgeSeasonalEvents.retireInactiveFight(runId):undefined,normalizeKit:normalizeForgeFormationKit,logger:r.logger,concurrency:1,generateKit:async({runId,run,unit,signal})=>{signal.throwIfAborted();const hydrated=(await forgeHydrateStoryCharacters([unit],id=>Le().characterCard(id),r.logger))[0];const answer=await _t({runtime:r,runId,run,job:"structured",messages:forgeFormationKitMessages({run,unit,cardContext:hydrated?.forgeCardCanon||""}),options:{temperature:.8,maxTokens:It(8192),signal},parse:Vt(r,normalizeForgeFormationKit),label:"formation-unit "+unit.name});signal.throwIfAborted();if(!answer.ok)throw new Error(answer.error||"generation-failed");return answer.value}});const forgeCombatVoices=createForgeCombatVoices({dataDir:e.dataDir,runtime:r,readUnit:async(runId,unitId)=>{const run=Ae((await be()).data,runId);const doc=await a.getById(n.id,unitId);if(!run||!doc?.id?.startsWith(`${runId}:unit:`)||doc.data?.kind!=="character")return null;const unit=(await forgeHydrateStoryCharacters([doc.data],id=>Le().characterCard(id),r.logger))[0];return{run,unit:{...unit,id:unitId,characterId:l(unit.cardId)||null}}},generateLines:async({runId,run,unit,messages,debugMode,signal})=>_t({runtime:r,runId,run,job:"structured",messages,options:{temperature:.8,maxTokens:It(600),debugMode,signal},parse:Vt(r,normalizeForgeCombatVoiceLines),label:"combat-voice-lines "+unit.name})});await t.registerPrivilegedRoutes(async s=>{s=forgeFormationRoutes(forgeTimeZoneRoutes(s),{migration:forgeFormationMigration,cancellation:forgeStoryCancellation,readWorld:async runId=>Ae((await be()).data,runId)});/* forge-proactive-messages-adapter-source:start */
+const forgeChoices=forgeCreateChoiceRuntime({documents:a,packageId:n.id,readSession:pe,beatId:A,planId:f,storyNodes:wy,allNodes:tr,bondHistory:Ka,readRun:async runId=>Ae((await be()).data,runId),choiceChapterActive:(runId,chapter)=>forgeSeasonalEvents?.choiceActive(runId,chapter)??true,resolveChapter:body=>{let runId=l(body&&body.runId),unitId=l(body&&body.unitId);if(unitId){let part=R(body.part);return runId&&unitId.startsWith(`${runId}:unit:`)&&part?T(unitId,part):null}if(forgeSeasonalChapter(body?.chapter))return body.chapter;let chapter=Number(body&&body.chapter);return Number.isInteger(chapter)&&chapter>=1?chapter:null}});let forgeSeasonalEvents;let forgeProactiveMessages;const forgeBannerAnimations=createForgeBannerAnimations({files:t.files,runtime:r,readBanner:async(runId,bannerId)=>{if(/^story-event-[1-9]\d{0,8}$/u.test(bannerId))return forgeSeasonalEvents?.mediaBanner(runId,bannerId);const rule=Uf(bannerId);if(!rule||!rule.live)return null;const{data:index}=await be(),run=Ae(index,runId);if(!run)return null;const{data:session}=await pe(runId),account=await Zt(runId);if(z(run,session,account,"summon")||(rule.pool==="featured"&&z(run,session,account,"featured")))return null;const identity=le(runId,rule.pool==="featured"?`${rule.cat}:${ht(session,Date.now()).key}`:Bt),doc=await a.getById(n.id,identity),art=doc?.data?.art?.[bannerId],ref=doc?.data?.artRef?.[bannerId],match=typeof ref==="string"?/^global-gallery:([A-Za-z0-9_-]{1,100})$/u.exec(ref):null;return{connectionId:run.animationConnectionId||"",identity,art,galleryImageId:match?.[1]||""}}});const forgeChapterRegeneration=createForgeChapterRegeneration({packageId:n.id,persistence:r.persistence,cancellation:forgeStoryCancellation,allNodes:tr,bondChapterId:T,bondLength:zt,openBond:session=>tc(session.roster,session.bondChapters),isCharacter:Os,invalidateMemory:runId=>{forgeProactiveMessages?.invalidate(runId);forgeStoryMemory.invalidate(runId)}});const forgeFormationMigration=createForgeFormationMigration({packageId:n.id,persistence:r.persistence,cancellation:forgeStoryCancellation,retireInactiveFight:runId=>typeof forgeSeasonalEvents!=="undefined"?forgeSeasonalEvents.retireInactiveFight(runId):undefined,normalizeKit:normalizeForgeFormationKit,logger:r.logger,concurrency:1,generateKit:async({runId,run,unit,signal})=>{signal.throwIfAborted();const hydrated=(await forgeHydrateStoryCharacters([unit],id=>Le().characterCard(id),r.logger))[0];const answer=await _t({runtime:r,runId,run,job:"structured",messages:forgeFormationKitMessages({run,unit,cardContext:hydrated?.forgeCardCanon||""}),options:{temperature:.8,maxTokens:It(8192),signal},parse:Vt(r,normalizeForgeFormationKit),label:"formation-unit "+unit.name});signal.throwIfAborted();if(!answer.ok)throw new Error(answer.error||"generation-failed");return answer.value}});const forgeCombatVoices=createForgeCombatVoices({files:t.files,runtime:r,readUnit:async(runId,unitId)=>{const run=Ae((await be()).data,runId);const doc=await a.getById(n.id,unitId);if(!run||!doc?.id?.startsWith(`${runId}:unit:`)||doc.data?.kind!=="character")return null;const unit=(await forgeHydrateStoryCharacters([doc.data],id=>Le().characterCard(id),r.logger))[0];return{run,unit:{...unit,id:unitId,characterId:l(unit.cardId)||null}}},generateLines:async({runId,run,unit,messages,debugMode,signal})=>_t({runtime:r,runId,run,job:"structured",messages,options:{temperature:.8,maxTokens:It(600),debugMode,signal},parse:Vt(r,normalizeForgeCombatVoiceLines),label:"combat-voice-lines "+unit.name})});await t.registerRoutes([{method:"GET",path:"/banner-animation/file/:world/:filename",handler:(request,{params})=>forgeBannerAnimations.serve(request,params)},{method:"GET",path:"/combat-voices/file/:world/:filename",handler:(request,{params})=>forgeCombatVoices.serve(request,params)}],{prefix:P0});await t.registerPrivilegedRoutes(async s=>{s=forgeFormationRoutes(forgeTimeZoneRoutes(s),{migration:forgeFormationMigration,cancellation:forgeStoryCancellation,readWorld:async runId=>Ae((await be()).data,runId)});/* forge-proactive-messages-adapter-source:start */
 /* global forgeProactiveMessages:writable, createForgeProactiveMessages, forgeChatRecallQuery, n, r, Os, gr, Ea, withForgeChatSend, forgeDayKey, forgeResetIn, forgeHydrateStoryCharacters, Le, Ti, K0, ss, _r, Nr, l, $g, go, Hp, Ei, forgeComposeMemoryPrompt, forgeProactiveChatMessages, cv, _t, It, ov, s, forgeStoryCancellation */
 forgeProactiveMessages = createForgeProactiveMessages({
   packageId: n.id,
@@ -9941,7 +9802,7 @@ s.post("/chat/proactive/due", (request) => {
   return forgeStoryCancellation.run(l(body.runId), () => forgeProactiveMessages.due(body));
 });
 /* forge-proactive-messages-adapter-source:end */
-s.post("/combat-mode/switch",p=>forgeFormationMigration.start(p?.body||{}));s.post("/combat-mode/status",p=>forgeFormationMigration.status(p?.body||{}));s.post("/combat-mode/retry",p=>forgeFormationMigration.retry(p?.body||{}));s.post("/combat-mode/cancel",p=>forgeFormationMigration.cancel(p?.body||{}));s.post("/combat-voices/prepare",p=>forgeCombatVoices.prepare(p?.body||{}));s.post("/combat-voices/reserve",p=>forgeCombatVoices.reserve(p?.body||{}));s.post("/combat-voices/commit",p=>forgeCombatVoices.commit(p?.body||{}));s.post("/combat-voices/fail",p=>forgeCombatVoices.fail(p?.body||{}));s.get("/combat-voices/file/:world/:filename",(p,reply)=>forgeCombatVoices.serve(p,reply));/* forge-seasonal-events-adapter-source:start */
+s.post("/combat-mode/switch",p=>forgeFormationMigration.start(p?.body||{}));s.post("/combat-mode/status",p=>forgeFormationMigration.status(p?.body||{}));s.post("/combat-mode/retry",p=>forgeFormationMigration.retry(p?.body||{}));s.post("/combat-mode/cancel",p=>forgeFormationMigration.cancel(p?.body||{}));s.post("/combat-voices/prepare",p=>forgeCombatVoices.prepare(p?.body||{}));s.post("/combat-voices/reserve",p=>forgeCombatVoices.reserve(p?.body||{}));s.post("/combat-voices/commit",p=>forgeCombatVoices.commit(p?.body||{}));s.post("/combat-voices/fail",p=>forgeCombatVoices.fail(p?.body||{}));/* forge-seasonal-events-adapter-source:start */
 /* global createForgeSeasonalEvents, forgeHydrateStoryCharacters, forgeComposeMemoryPrompt, forgeChoicePlanMessages,
 forgeChoicesEnabled, forgeAddCalendarDays, forgeWallDate,
 a, n, r, be, Ae, pe, Gn, Le, _t, It, Vt, gS, yS, Uo, _r, fu, Ei, tr, Cr,
@@ -10498,7 +10359,7 @@ function createForgeSeasonalLegacyAdapter() {
   return Object.assign(events, { designFight });
 }
 /* forge-seasonal-events-adapter-source:end */
-const forgeStoryPost=(path,handler)=>forgeChapterRegeneration.post(s,path,async request=>{if(forgeSeasonalEvents&&["/story/start","/battle/start","/complete"].includes(path)){const body=request?.body||{},blocked=await forgeSeasonalEvents.guardMain(body.runId,Number(body.chapter));if(blocked)return blocked;}return handler(request)});forgeSeasonalEvents=createForgeSeasonalLegacyAdapter();s.post("/chapter/regenerate",p=>forgeChapterRegeneration.reset(p?.body||{}));s.post("/story/cancel",async p=>{const body=p?.body||{},runId=l(body.runId);if(!runId)return{ok:false,error:"bad-request"};forgeStoryCancellation.cancel(runId);const target=await Nn(body);if(target)await on(target.runId,target.chapter,{cancelled:true});return{ok:true}});s.post("/banner-animation",async p=>forgeBannerAnimations.generate(p?.body||{}));s.get("/banner-animation/file/:world/:filename",(p,reply)=>forgeBannerAnimations.serve(p,reply));forgeStoryPost("/choice",async p=>{let body=p&&p.body||{};if(forgeSeasonalChapter(body.chapter)){const target=await forgeSeasonalEvents.guardNode(body,"story","storyIndex");if(!target.ok)return target;}let result=await forgeChoices.select(body);if(result.ok&&result.canonical){let runId=l(body.runId),chapter=l(body.unitId)?T(l(body.unitId),body.part):Number(body.chapter),resume=()=>wt(runId,chapter),current=gn.get(`${runId}:preforge:${chapter}`);current?current.promise.then(resume,resume):resume()}return result});s.get("/ping",async()=>({ok:!0,id:n.id,version:n.version})),s.post("/selftest",async()=>{let p=new Date().toISOString(),u=Ho(Oc),o=await a.create({id:u,packageId:n.id,kind:Oc,name:"self-test",description:"plumbing round-trip, safe to delete",data:{hello:"gacha",at:p},createdAt:p,updatedAt:p}),i=await a.getById(n.id,u),g=await a.update({id:u,packageId:n.id,expectedRevision:o.revision,name:o.name,description:o.description,data:{hello:"gacha",touched:!0},updatedAt:new Date().toISOString()}),m=await a.remove(n.id,u,g?.revision??o.revision),b=!(await a.list(n.id,Oc)).some(M=>M.id===u);return{ok:o?.id===u&&i?.id===u&&g?.revision===o.revision+1&&m===!0&&b,steps:{created:o?.id===u,readBack:i?.id===u,updatedRevision:g?.revision??null,removed:m,cleanedUp:b}}}),s.get("/image-options",async()=>{let p=Le(),u=[];try{let o=await p.listConnections();u=(Array.isArray(o)?o:[]).filter(i=>i&&i.provider==="image_generation").map(i=>({id:l(i.id),name:l(i.name)||l(i.model)||l(i.id),model:l(i.model)})).filter(i=>i.id)}catch(o){r.logger.warn("[gacha-forge] could not read engine connections: %s",o&&o.message)}return{ok:!0,connections:u,profiles:await p.styleProfiles()}}),s.get("/state",async p=>sl(p)),s.post("/run",async p=>{let u=p&&p.body||{},o=l(u.scenario),i=l(u.connectionId),g=typeof u.name=="string"&&u.name.trim()?u.name.trim():"Untitled run",m=typeof u.username=="string"?u.username.trim().slice(0,80):"",w=ev(u.protagonist),b=vl(u.hudStyle),S=du(u.images);if(!o||!i||!w)return{ok:!1,error:"bad-request"};let{doc:M,data:_}=await be();_.runs=Array.isArray(_.runs)?_.runs:[];let x=Ho("run"),L=Mu(u.language),O={runId:x,name:g,scenario:o,connectionId:i,username:m,protagonist:w,hudStyle:b,createdAt:new Date().toISOString(),prologue:!0,audio:normalizeForgeAudio(u.audio),animationConnectionId:l(u.animationConnectionId).slice(0,200),combat:{mode:forgeFormationMode(u),revision:0}};u.storyNow===!1&&(O.storyDeferred=!0),u.story&&typeof u.story==="object"&&(O.story={preforge:pd({story:u.story}),choices:forgeChoicesEnabled({story:u.story}),seasonalEvents:forgeSeasonalEnabled({story:u.story}),dailyUnitMessages:normalizeForgeDailyUnitMessages(u.story.dailyUnitMessages)}),L&&(O.language=L);for(let Y of Object.values(Kc)){if(!Y.field)continue;let ee=l(u[Y.field]);ee&&ee!==i&&(O[Y.field]=ee)}S&&(O.images=S);let $=Ay(u.bond);$&&(O.bond=$);let F=ky(u.guidelines);F&&(O.guidelines=F);let U=cu(u.lore);if((U.worldIds.length||U.castIds.length)&&(O.lore=U),u.cast!==void 0&&(O.cast=Ps(u.cast)),_.runs.push(O),_.activeRunId=x,!await qt(M,_))return{ok:!1,error:"write-conflict"};De(O,x),await rn(Y=>Y.draft?{...Y,draft:{...Y.draft,pendingRunId:x}}:null);let ne={};for(let Y of Object.keys(yn))ne[Y]=Ss(Y,{rank:1,prologueDone:!!O.storyDeferred,off:Oe(O)});return{ok:!0,run:{...O,prologuePending:!O.storyDeferred,storyUnwritten:!!O.storyDeferred,unlocks:ne}}}),s.post("/audio/library",async p=>{const body=p?.body||{},runId=l(body.runId);if(!runId)return{ok:false,error:"bad-request"};const{data:index}=await be();if(!Ae(index,runId))return{ok:false,error:"not-found"};let{data:session}=await pe(runId);if(body.track){let valid=false;session=await xn(runId,data=>{valid=recordForgeSoundtrack(data,runId,body.track)});if(!valid)return{ok:false,error:"bad-request"};if(!session)return{ok:false,error:"write-conflict"}}return{ok:true,tracks:availableForgeSoundtracks(session)}}),s.post("/audio/prompt",async p=>forgeMusicPrompts(p?.body||{})),s.post("/run/sources",async p=>{let u=p&&p.body||{},o=l(u.runId),i=u.sources&&typeof u.sources=="object"?u.sources:null;if(!o||!i)return{ok:!1,error:"bad-request"};let{doc:g,data:m}=await be(),w=Ae(m,o);if(!w)return{ok:!1,error:"not-found"};if(Object.prototype.hasOwnProperty.call(i,"animationConnectionId"))w.animationConnectionId=l(i.animationConnectionId).slice(0,200);if(Object.prototype.hasOwnProperty.call(i,"audio"))w.audio=normalizeForgeAudio({...w.audio,...i.audio});if(Object.prototype.hasOwnProperty.call(i,"connectionId")){let S=l(i.connectionId);if(!S)return{ok:!1,error:"bad-request"};w.connectionId=S}for(let S of Object.values(Kc)){if(!S.field||!Object.prototype.hasOwnProperty.call(i,S.field))continue;let M=l(i[S.field]);M&&M!==l(w.connectionId)?w[S.field]=M:delete w[S.field]}if(Object.prototype.hasOwnProperty.call(i,"language")){let S=Mu(i.language);S?w.language=S:delete w.language}if(Object.prototype.hasOwnProperty.call(i,"bond")){let S=Ay(i.bond);S?w.bond=S:delete w.bond}if(Object.prototype.hasOwnProperty.call(i,"story")){let forgeStory={...w.story,...i.story&&typeof i.story==="object"&&!Array.isArray(i.story)?i.story:{}},S=pd({story:forgeStory});w.story={preforge:S,choices:forgeChoicesEnabled({story:forgeStory}),seasonalEvents:forgeSeasonalEnabled({story:forgeStory}),dailyUnitMessages:normalizeForgeDailyUnitMessages(forgeStory.dailyUnitMessages)}}if(Object.prototype.hasOwnProperty.call(i,"lore")&&!w.cast&&(w.cast=wr(w)),Object.prototype.hasOwnProperty.call(i,"lore")&&(w.lore=cu(i.lore)),Object.prototype.hasOwnProperty.call(i,"cast")&&(w.cast=Ps(i.cast)),Object.prototype.hasOwnProperty.call(i,"outfitThemes")&&(w.outfitThemes=hd(i.outfitThemes)),Object.prototype.hasOwnProperty.call(i,"images")){let S=w.images&&typeof w.images=="object"?w.images:{},M=i.images&&typeof i.images=="object"?i.images:{},_=du({...S,...M});_&&(_.expressions&&S.expressions!==!0&&(_.expressionsSince=new Date().toISOString()),w.images=_)}if(Object.prototype.hasOwnProperty.call(i,"guidelines")){let S=ky(i.guidelines);S?w.guidelines=S:delete w.guidelines}return await qt(g,m)?(forgeProactiveMessages?.invalidate(o),await forgeSeasonalEvents.retireInactiveFight(o).catch(error=>r.logger.warn(error,"[gacha-forge] Could not retire an inactive event fight")),De(w,o),{ok:!0,run:w}):{ok:!1,error:"write-conflict"}}),s.post("/run/images",async p=>{let u=p&&p.body||{},o=l(u.runId),i=du(u.images);if(!o||!i)return{ok:!1,error:"bad-request"};let{doc:g,data:m}=await be(),w=Ae(m,o);return w?(w.images=i,await qt(g,m)?(De(w,o),{ok:!0,images:i}):{ok:!1,error:"write-conflict"}):{ok:!1,error:"not-found"}}),s.post("/run/lorebooks",async p=>{let u=p&&p.body||{},o=l(u.runId),i=cu(u.lore);if(!o)return{ok:!1,error:"bad-request"};let{doc:g,data:m}=await be(),w=Ae(m,o);return w?(w.lore=i,await qt(g,m)?{ok:!0,lore:i}:{ok:!1,error:"write-conflict"}):{ok:!1,error:"not-found"}}),s.get("/lorebooks",async()=>{let p=qo(),u;try{u=await _f(p)}catch(i){return{ok:!1,error:"unreachable",detail:String(i&&i.message||i)}}let o=[];for(let i of u){let g=null,m=null;try{let w=await Mf(p,i.id);w&&(g=w.entries.length,m=w.entries.reduce((b,S)=>b+Do(S.name)+Do(S.content)+4,0))}catch{g=null}o.push({...i,entries:g,tokens:m})}return{ok:!0,books:o,defaults:{world:Nu,cast:Iu,max:uw}}}),s.post("/lore-status",async p=>{let u=p&&p.body||{},o=l(u.runId);if(!o)return{ok:!1,error:"bad-request"};let{data:i}=await be(),g=Ae(i,o);if(!g)return{ok:!1,error:"not-found"};let m=g.lore||{},w=Array.isArray(m.worldIds)?m.worldIds:[],b=wr(g),S=b.bookIds;if(!w.length&&!S.length)return{ok:!0,enabled:!1};let M=Vc(m.worldBudget,Nu),_=Vc(b.bookBudget,Iu),x=qo(),L={entries:[],loaded:[],missing:[]},O={entries:[],loaded:[],missing:[]};try{w.length&&(L=await ei(x,w)),S.length&&(O=await ei(x,S))}catch(Z){return{ok:!1,error:"unreachable",detail:String(Z&&Z.message||Z)}}let F=(await a.list(n.id,kt)).filter(Z=>Z&&typeof Z.id=="string"&&Z.id.startsWith(`${o}:unit:`)).map(Z=>Z.data&&Z.data.name).filter(Boolean),U=await uh(o),Q=ti(L.entries,g.scenario+`
+const forgeStoryPost=(path,handler)=>forgeChapterRegeneration.post(s,path,async request=>{if(forgeSeasonalEvents&&["/story/start","/battle/start","/complete"].includes(path)){const body=request?.body||{},blocked=await forgeSeasonalEvents.guardMain(body.runId,Number(body.chapter));if(blocked)return blocked;}return handler(request)});forgeSeasonalEvents=createForgeSeasonalLegacyAdapter();s.post("/chapter/regenerate",p=>forgeChapterRegeneration.reset(p?.body||{}));s.post("/story/cancel",async p=>{const body=p?.body||{},runId=l(body.runId);if(!runId)return{ok:false,error:"bad-request"};forgeStoryCancellation.cancel(runId);const target=await Nn(body);if(target)await on(target.runId,target.chapter,{cancelled:true});return{ok:true}});s.post("/banner-animation",async p=>forgeBannerAnimations.generate(p?.body||{}));forgeStoryPost("/choice",async p=>{let body=p&&p.body||{};if(forgeSeasonalChapter(body.chapter)){const target=await forgeSeasonalEvents.guardNode(body,"story","storyIndex");if(!target.ok)return target;}let result=await forgeChoices.select(body);if(result.ok&&result.canonical){let runId=l(body.runId),chapter=l(body.unitId)?T(l(body.unitId),body.part):Number(body.chapter),resume=()=>wt(runId,chapter),current=gn.get(`${runId}:preforge:${chapter}`);current?current.promise.then(resume,resume):resume()}return result});s.get("/ping",async()=>({ok:!0,id:n.id,version:n.version})),s.post("/selftest",async()=>{let p=new Date().toISOString(),u=Ho(Oc),o=await a.create({id:u,packageId:n.id,kind:Oc,name:"self-test",description:"plumbing round-trip, safe to delete",data:{hello:"gacha",at:p},createdAt:p,updatedAt:p}),i=await a.getById(n.id,u),g=await a.update({id:u,packageId:n.id,expectedRevision:o.revision,name:o.name,description:o.description,data:{hello:"gacha",touched:!0},updatedAt:new Date().toISOString()}),m=await a.remove(n.id,u,g?.revision??o.revision),b=!(await a.list(n.id,Oc)).some(M=>M.id===u);return{ok:o?.id===u&&i?.id===u&&g?.revision===o.revision+1&&m===!0&&b,steps:{created:o?.id===u,readBack:i?.id===u,updatedRevision:g?.revision??null,removed:m,cleanedUp:b}}}),s.get("/image-options",async()=>{let p=Le(),u=[];try{let o=await p.listConnections();u=(Array.isArray(o)?o:[]).filter(i=>i&&i.provider==="image_generation").map(i=>({id:l(i.id),name:l(i.name)||l(i.model)||l(i.id),model:l(i.model)})).filter(i=>i.id)}catch(o){r.logger.warn("[gacha-forge] could not read engine connections: %s",o&&o.message)}return{ok:!0,connections:u,profiles:await p.styleProfiles()}}),s.get("/state",async p=>sl(p)),s.post("/run",async p=>{let u=p&&p.body||{},o=l(u.scenario),i=l(u.connectionId),g=typeof u.name=="string"&&u.name.trim()?u.name.trim():"Untitled run",m=typeof u.username=="string"?u.username.trim().slice(0,80):"",w=ev(u.protagonist),b=vl(u.hudStyle),S=du(u.images);if(!o||!i||!w)return{ok:!1,error:"bad-request"};let{doc:M,data:_}=await be();_.runs=Array.isArray(_.runs)?_.runs:[];let x=Ho("run"),L=Mu(u.language),O={runId:x,name:g,scenario:o,connectionId:i,username:m,protagonist:w,hudStyle:b,createdAt:new Date().toISOString(),prologue:!0,audio:normalizeForgeAudio(u.audio),animationConnectionId:l(u.animationConnectionId).slice(0,200),combat:{mode:forgeFormationMode(u),revision:0}};u.storyNow===!1&&(O.storyDeferred=!0),u.story&&typeof u.story==="object"&&(O.story={preforge:pd({story:u.story}),choices:forgeChoicesEnabled({story:u.story}),seasonalEvents:forgeSeasonalEnabled({story:u.story}),dailyUnitMessages:normalizeForgeDailyUnitMessages(u.story.dailyUnitMessages)}),L&&(O.language=L);for(let Y of Object.values(Kc)){if(!Y.field)continue;let ee=l(u[Y.field]);ee&&ee!==i&&(O[Y.field]=ee)}S&&(O.images=S);let $=Ay(u.bond);$&&(O.bond=$);let F=ky(u.guidelines);F&&(O.guidelines=F);let U=cu(u.lore);if((U.worldIds.length||U.castIds.length)&&(O.lore=U),u.cast!==void 0&&(O.cast=Ps(u.cast)),_.runs.push(O),_.activeRunId=x,!await qt(M,_))return{ok:!1,error:"write-conflict"};De(O,x),await rn(Y=>Y.draft?{...Y,draft:{...Y.draft,pendingRunId:x}}:null);let ne={};for(let Y of Object.keys(yn))ne[Y]=Ss(Y,{rank:1,prologueDone:!!O.storyDeferred,off:Oe(O)});return{ok:!0,run:{...O,prologuePending:!O.storyDeferred,storyUnwritten:!!O.storyDeferred,unlocks:ne}}}),s.post("/audio/library",async p=>{const body=p?.body||{},runId=l(body.runId);if(!runId)return{ok:false,error:"bad-request"};const{data:index}=await be();if(!Ae(index,runId))return{ok:false,error:"not-found"};let{data:session}=await pe(runId);if(body.track){let valid=false;session=await xn(runId,data=>{valid=recordForgeSoundtrack(data,runId,body.track)});if(!valid)return{ok:false,error:"bad-request"};if(!session)return{ok:false,error:"write-conflict"}}return{ok:true,tracks:availableForgeSoundtracks(session)}}),s.post("/audio/prompt",async p=>forgeMusicPrompts(p?.body||{})),s.post("/run/sources",async p=>{let u=p&&p.body||{},o=l(u.runId),i=u.sources&&typeof u.sources=="object"?u.sources:null;if(!o||!i)return{ok:!1,error:"bad-request"};let{doc:g,data:m}=await be(),w=Ae(m,o);if(!w)return{ok:!1,error:"not-found"};if(Object.prototype.hasOwnProperty.call(i,"animationConnectionId"))w.animationConnectionId=l(i.animationConnectionId).slice(0,200);if(Object.prototype.hasOwnProperty.call(i,"audio"))w.audio=normalizeForgeAudio({...w.audio,...i.audio});if(Object.prototype.hasOwnProperty.call(i,"connectionId")){let S=l(i.connectionId);if(!S)return{ok:!1,error:"bad-request"};w.connectionId=S}for(let S of Object.values(Kc)){if(!S.field||!Object.prototype.hasOwnProperty.call(i,S.field))continue;let M=l(i[S.field]);M&&M!==l(w.connectionId)?w[S.field]=M:delete w[S.field]}if(Object.prototype.hasOwnProperty.call(i,"language")){let S=Mu(i.language);S?w.language=S:delete w.language}if(Object.prototype.hasOwnProperty.call(i,"bond")){let S=Ay(i.bond);S?w.bond=S:delete w.bond}if(Object.prototype.hasOwnProperty.call(i,"story")){let forgeStory={...w.story,...i.story&&typeof i.story==="object"&&!Array.isArray(i.story)?i.story:{}},S=pd({story:forgeStory});w.story={preforge:S,choices:forgeChoicesEnabled({story:forgeStory}),seasonalEvents:forgeSeasonalEnabled({story:forgeStory}),dailyUnitMessages:normalizeForgeDailyUnitMessages(forgeStory.dailyUnitMessages)}}if(Object.prototype.hasOwnProperty.call(i,"lore")&&!w.cast&&(w.cast=wr(w)),Object.prototype.hasOwnProperty.call(i,"lore")&&(w.lore=cu(i.lore)),Object.prototype.hasOwnProperty.call(i,"cast")&&(w.cast=Ps(i.cast)),Object.prototype.hasOwnProperty.call(i,"outfitThemes")&&(w.outfitThemes=hd(i.outfitThemes)),Object.prototype.hasOwnProperty.call(i,"images")){let S=w.images&&typeof w.images=="object"?w.images:{},M=i.images&&typeof i.images=="object"?i.images:{},_=du({...S,...M});_&&(_.expressions&&S.expressions!==!0&&(_.expressionsSince=new Date().toISOString()),w.images=_)}if(Object.prototype.hasOwnProperty.call(i,"guidelines")){let S=ky(i.guidelines);S?w.guidelines=S:delete w.guidelines}return await qt(g,m)?(forgeProactiveMessages?.invalidate(o),await forgeSeasonalEvents.retireInactiveFight(o).catch(error=>r.logger.warn(error,"[gacha-forge] Could not retire an inactive event fight")),De(w,o),{ok:!0,run:w}):{ok:!1,error:"write-conflict"}}),s.post("/run/images",async p=>{let u=p&&p.body||{},o=l(u.runId),i=du(u.images);if(!o||!i)return{ok:!1,error:"bad-request"};let{doc:g,data:m}=await be(),w=Ae(m,o);return w?(w.images=i,await qt(g,m)?(De(w,o),{ok:!0,images:i}):{ok:!1,error:"write-conflict"}):{ok:!1,error:"not-found"}}),s.post("/run/lorebooks",async p=>{let u=p&&p.body||{},o=l(u.runId),i=cu(u.lore);if(!o)return{ok:!1,error:"bad-request"};let{doc:g,data:m}=await be(),w=Ae(m,o);return w?(w.lore=i,await qt(g,m)?{ok:!0,lore:i}:{ok:!1,error:"write-conflict"}):{ok:!1,error:"not-found"}}),s.get("/lorebooks",async()=>{let p=qo(),u;try{u=await _f(p)}catch(i){return{ok:!1,error:"unreachable",detail:String(i&&i.message||i)}}let o=[];for(let i of u){let g=null,m=null;try{let w=await Mf(p,i.id);w&&(g=w.entries.length,m=w.entries.reduce((b,S)=>b+Do(S.name)+Do(S.content)+4,0))}catch{g=null}o.push({...i,entries:g,tokens:m})}return{ok:!0,books:o,defaults:{world:Nu,cast:Iu,max:uw}}}),s.post("/lore-status",async p=>{let u=p&&p.body||{},o=l(u.runId);if(!o)return{ok:!1,error:"bad-request"};let{data:i}=await be(),g=Ae(i,o);if(!g)return{ok:!1,error:"not-found"};let m=g.lore||{},w=Array.isArray(m.worldIds)?m.worldIds:[],b=wr(g),S=b.bookIds;if(!w.length&&!S.length)return{ok:!0,enabled:!1};let M=Vc(m.worldBudget,Nu),_=Vc(b.bookBudget,Iu),x=qo(),L={entries:[],loaded:[],missing:[]},O={entries:[],loaded:[],missing:[]};try{w.length&&(L=await ei(x,w)),S.length&&(O=await ei(x,S))}catch(Z){return{ok:!1,error:"unreachable",detail:String(Z&&Z.message||Z)}}let F=(await a.list(n.id,kt)).filter(Z=>Z&&typeof Z.id=="string"&&Z.id.startsWith(`${o}:unit:`)).map(Z=>Z.data&&Z.data.name).filter(Boolean),U=await uh(o),Q=ti(L.entries,g.scenario+`
 `+(U.pool||"")+(U.index||""),M),ne=ti(L.entries,g.scenario,M),Y=await yh(o,g,{5:1,4:1}),ee={};Y[5]||(ee[5]=1),Y[4]||(ee[4]=1);let j=ic(b.mode)&&Object.keys(ee).length?Rf(O.entries,{slots:ee,skip:F,used:await ll(o),budget:_}):{picked:[],tokens:0,dropped:0,pool:0},J=(Z,ue)=>({entries:Z.picked.length,tokens:Z.tokens,dropped:Z.dropped,pool:ue}),he=await(async()=>{let Z="Next story scene";if(m.beat!==!0)return{id:"beat",label:Z,uses:!1,why:"off in this world \u2014 \u201CUse World books in story scenes\u201D in Sources turns it on"};let{data:ue}=await pe(o),de=tc(ue&&ue.roster||{},ue&&ue.bondChapters||{}),ge=[de.id?T(de.id,de.part):"",await Nr(o)].filter(Boolean),Fe=null,Ne=null,Ye=[],Re=-1;for(let Tt of ge){let Ft=await a.getById(n.id,f(o,Tt)),Qt=Ft&&Ft.data?Ft.data:null,Ht=Qt?tr(Qt).filter(Pt=>Pt.type==="story"):[];for(let Pt=0;Pt<Ht.length&&Re<0;Pt+=1)await a.getById(n.id,A(o,Tt,Pt))||([Fe,Ne,Ye,Re]=[Tt,Qt,Ht,Pt]);if(Re>=0)break}if(Re<0)return{id:"beat",label:Z,world:null,cast:null,note:"every scene planned so far is written: the next chapter's plan comes first"};let{sceneText:vt}=await Ln(o,Fe,Ne,Ye[Re]),Kt=[g.scenario,vt,await ki(o,Fe,Re,su)].filter(Boolean).join(`
 `);return{id:"beat",label:Z,world:J(ti(L.entries,Kt,M),L.entries.length),cast:null,note:(Number.isInteger(Number(Fe))?"Chapter "+Fe:Ls((await Gr(o,Fe)||{}).name||"",de.part))+", scene "+(Re+1)+" \u2014 matched against its guide and the last "+su+" scenes told"}})();return{ok:!0,enabled:!0,budgets:{world:M,cast:_},library:{world:{books:L.loaded.length,entries:L.entries.length},cast:{books:O.loaded.length,entries:O.entries.length}},minted:F.length,missing:[...new Set([...L.missing,...O.missing])],next:[{id:"plan",label:"Next chapter plan",world:J(Q,L.entries.length),cast:null},{id:"featured",label:"Next weekly featured",world:J(ne,L.entries.length),cast:J(j,j.pool)},he]}}),s.post("/run/style",async p=>{let u=p&&p.body||{},o=l(u.runId),i=vl(u.hudStyle);if(!o||!Sl(u.hudStyle))return{ok:!1,error:"bad-request"};let{doc:g,data:m}=await be(),w=Ae(m,o);return w?(w.hudStyle=i,await qt(g,m)?{ok:!0,run:w}:{ok:!1,error:"write-conflict"}):{ok:!1,error:"not-found"}}),s.post("/run/text-scale",async p=>{let u=p&&p.body||{},o=l(u.runId);if(!o)return{ok:!1,error:"bad-request"};let i=Vh(u.textScale),{doc:g,data:m}=await be(),w=Ae(m,o);return w?(w.textScale=i,await qt(g,m)?{ok:!0,run:w}:{ok:!1,error:"write-conflict"}):{ok:!1,error:"not-found"}}),s.post("/run/narration-scale",async p=>{let u=p&&p.body||{},o=l(u.runId);if(!o)return{ok:!1,error:"bad-request"};let i=Xh(u.narrationScale),{doc:g,data:m}=await be(),w=Ae(m,o);return w?(w.narrationScale=i,await qt(g,m)?{ok:!0,run:w}:{ok:!1,error:"write-conflict"}):{ok:!1,error:"not-found"}}),s.post("/run/activate",async p=>{let u=p&&p.body||{},o=l(u.runId);if(!o)return{ok:!1,error:"bad-request"};let{doc:i,data:g}=await be(),m=Ae(g,o),forgePreviousActive=g.activeRunId;return m?(g.activeRunId=o,await qt(i,g)?(forgeProactiveMessages?.invalidate(forgePreviousActive),forgeProactiveMessages?.invalidate(o),{ok:!0,run:m}):{ok:!1,error:"write-conflict"}):{ok:!1,error:"not-found"}}),s.post("/run/delete",async p=>{let u=p&&p.body||{},o=l(u.runId);if(!o)return{ok:!1,error:"bad-request"};let{doc:i,data:g}=await be();if(g.runs=(Array.isArray(g.runs)?g.runs:[]).filter(_=>_&&_.runId!==o),g.activeRunId===o&&(g.activeRunId=g.runs[0]?g.runs[0].runId:null),!await qt(i,g))return{ok:!1,error:"write-conflict"};forgeStoryCancellation.cancel(o);forgeProactiveMessages?.invalidate(o);forgeStoryMemory.invalidate(o);await Promise.resolve(forgeFormationMigration.removeWorld(o)).catch(error=>r.logger.warn(error,"[gacha-forge] Could not stop deleted world combat conversion"));await forgeCombatVoices.removeWorld(o).catch(error=>r.logger.warn(error,"[gacha-forge] Could not remove deleted world combat voices"));await forgeBannerAnimations.removeWorld(o).catch(error=>r.logger.warn(error,"[gacha-forge] Could not remove deleted world banner animations"));let w=new Set;{let _=x=>{for(let L of Og(x&&x.data))w.add(L)};_(await a.getById(n.id,h(o)));for(let[x]of Hg)for(let L of await a.list(n.id,x))L&&typeof L.id=="string"&&L.id.startsWith(`${o}:`)&&_(L)}let b=await a.getById(n.id,h(o));b&&await a.remove(n.id,h(o),b.revision);let S=async(_,x)=>{let L=await a.list(n.id,_);for(let O of L)O&&typeof O.id=="string"&&O.id.startsWith(x)&&await a.remove(n.id,O.id,O.revision)};for(let[_,x]of Hg)await S(_,`${o}${x}`);let M=0;for(let _ of w)await Le().deleteGalleryImage(_)&&(M+=1);return w.size&&r.logger.info("[gacha-forge] deleted %d of %d gallery images for %s",M,w.size,o),sl()});async function c(p,u){let o=5,i=!!(u&&u.protagonist&&u.protagonist.name),g=o+1,m=()=>new Date().toISOString(),w=async(j,J,he,Z)=>{if(await a.getById(n.id,j))return;let ue=m();await a.create({id:j,packageId:n.id,kind:kt,name:J,description:he,data:Z,createdAt:ue,updatedAt:ue})},b=[];for(let j=0;j<o;j+=1){let J=await a.getById(n.id,ce(p,`c${j+1}`));if(!J)break;b.push(J.data)}if(b.length<o){let j=b.length,J=ce(p,`c${j+1}`),he=j<2?5:4,Z=await Bw(p,u,{[he]:1}),ue=!Z.card&&ic(wr(u).mode),de=await Un(u,u.scenario,{subjects:[Z.card],cast:ue,castSlots:ue?{[he]:1}:null,castUsed:await ll(p),skip:b.map(Ne=>Ne.name),logger:r.logger}),ge=await _t({runtime:r,runId:p,run:u,messages:CS(u.scenario,u.protagonist,de,he,b,ue&&!!de.cast,Z.card,Z.pick),options:{temperature:.9,maxTokens:It(4e3)},parse:lu(r,Ne=>XS(Ne,he)),label:`standard-banner c${j+1}`});if(!ge.ok)return{ok:!1,error:ge.error,detail:ge.detail,done:j,total:g};await wh(p,de.castPicked),Z.pick&&await ph(p,[Z.pick.id]);let Fe=dl(ge.value,Z.card);return await w(J,Fe.name,`${Fe.rarity}-star ${Fe.role}`,{...Fe,unitId:J,origin:{banner:Bt,week:null}}),await fl(J,Z.card),{ok:!0,done:j,total:g,label:Fe.name,finished:!1}}let S=ce(p,"protagonist");i&&!await a.getById(n.id,S)&&await Ri(p,u);let M=g-1,_=b.slice(0,2),x=await _t({runtime:r,runId:p,run:u,messages:LS(u.scenario,_,await Un(u,u.scenario,{subjects:_,logger:r.logger}),Wc()),options:{temperature:.9,maxTokens:It(3800)},parse:lu(r,j=>zS(j,_,Wc())),label:"standard-banner weapons"});if(!x.ok)return{ok:!1,error:x.error,detail:x.detail,done:M,total:g};let L=x.value,O=b.map((j,J)=>ce(p,`c${J+1}`)),$=new Map(b.map((j,J)=>[j.name,O[J]])),F=[];for(let j=0;j<L.weapons.length;j+=1){let J=L.weapons[j],he=ce(p,`w${j+1}`);F.push(he),await w(he,J.name,`${J.rarity}-star ${J.weaponType}`,{...J,unitId:he,dedicatedToId:$.get(J.dedicatedTo)||null,origin:{banner:Bt,week:null}})}let U=[];for(let j=0;j<L.standardWeapons.length;j+=1){let J=L.standardWeapons[j],he=ce(p,`wf${j+1}`);U.push(he),await w(he,J.name,`${J.rarity}-star ${J.weaponType}`,{...J,unitId:he,dedicatedToId:null,origin:{banner:Bt,week:null}})}let Q={kind:"character",title:L.title,mode:"fresh",week:null,charIds:O,weaponIds:F,weaponFourIds:U};{let j=m();await a.create({id:le(p,Bt),packageId:n.id,kind:ca,name:L.title,description:"standard banner",data:Q,createdAt:j,updatedAt:j})}let{doc:ne,data:Y}=await pe(p);Y.roster=Y.roster||{},Y.wallet||(Y.wallet={...Xe}),Y.pity||(Y.pity={}),Array.isArray(Y.party)||(Y.party=[]),(!Array.isArray(Y.presets)||!Y.presets.length)&&(Y.presets=[{name:"Team 1",board:{front:[fn,null,null],back:[null,null,null]}}],Y.activePreset=0),Y.bannerHistory=Array.isArray(Y.bannerHistory)?Y.bannerHistory:[];let ee=le(p,Bt);return Y.bannerHistory.includes(ee)||Y.bannerHistory.push(ee),await Pe(p,ne,Y),{ok:!0,done:g,total:g,label:L.title,finished:!0,result:{ok:!0,banner:Q,granted:Object.keys(Y.roster).length,wallet:at(Y.wallet,Y)}}}let d=(p,u)=>ze(`${le(p,Bt)}:step`,()=>c(p,u));async function v(p){let u=p&&p.body||{},o=l(u.runId);if(!o)return null;let{data:i}=await be(),g=Ae(i,o);return!g||!g.scenario?null:{runId:o,run:g}}s.post("/banner",async p=>{let u=await v(p);if(!u)return{ok:!1,error:"bad-request"};let{runId:o,run:i}=u,g=await a.getById(n.id,le(o,Bt));return g?{ok:!0,banner:g.data,cached:!0}:ze(le(o,Bt),async()=>{let m=await a.getById(n.id,le(o,Bt));if(m)return{ok:!0,banner:m.data,cached:!0};let w=14;for(let b=0;b<w;b+=1){let S=await d(o,i);if(!S.ok)return{ok:!1,error:S.error,detail:S.detail};if(S.finished)return S.result}return{ok:!1,error:"forge-stalled"}})}),s.post("/banner/step",async p=>{let u=await v(p);if(!u)return{ok:!1,error:"bad-request"};let{runId:o,run:i}=u,g=await a.getById(n.id,le(o,Bt));return g?{ok:!0,finished:!0,cached:!0,banner:g.data}:d(o,i)});async function k(p){let u=await a.getById(n.id,`${p}:locations`);return{doc:u,places:gsPlaces(u&&u.data&&u.data.places||{})}}async function E(p){let u=await a.list(n.id,ia),o=new Map,i=new Set;for(let g of u)if(!(!g||typeof g.id!="string"||!g.id.startsWith(`${p}:chapter:`)))for(let m of g.data&&g.data.nodes||[]){if(!m||m.type!=="story")continue;let w=l(m.location),b=gs(w);if(!b||o.has(b))continue;let S=ir(w);i.has(S)||(i.add(S),o.set(b,{name:w,tags:l(m.locationTags)}))}return o}async function N(p,u,o){if(o&&!nt(o).backgrounds)return[];let{places:i}=await k(p);return(Array.isArray(u)?u:[]).map(g=>{let m=P(i,g&&g.name);return{name:l(g&&g.name),tags:l(g&&g.tags),slug:m,url:l(i[m]&&i[m].url)}})}function P(p,u){let o=gs(u);if(p[o])return o;let i=ir(u);if(!i)return o;for(let g of Object.keys(p))if(ir(g)===i)return g;return o}s.post("/backgrounds",async p=>{let u=p&&p.body||{},o=l(u.runId);if(!o)return{ok:!1,error:"bad-request"};let{data:i}=await be(),g=Ae(i,o);if(!g)return{ok:!1,error:"bad-request"};let m=!!nt(g).backgrounds,w=!1;try{w=m&&!!await nn(g)}catch(_){r.logger.warn("[gacha-forge] could not read engine connections: %s",_&&_.message)}let b=await E(o),{places:S}=await k(o),M=[];for(let[_,x]of b)S[_]&&l(S[_].url)||M.push({slug:_,name:x.name,tags:x.tags});return{ok:!0,enabled:w,total:b.size,done:b.size-M.length,pending:w?M:[]}}),forgeStoryPost("/cg-art",async p=>forgeStoryCancellation.run(l(p&&p.body&&p.body.runId),async()=>{let u=p&&p.body||{},o=l(u.runId),i=typeof u.chapter=="string"&&Ta(u.chapter)?u.chapter:"",g=i||Number(u.chapter),m=Number(u.storyIndex);if(!o||!(i||Number.isInteger(g))||!Number.isInteger(m))return{ok:!1,error:"bad-request"};let{data:w}=await be(),b=Ae(w,o);return b?i&&!await Gr(o,i)?{ok:!1,error:"bad-request"}:u.background===!0?An(()=>B(o,b,g,m)):B(o,b,g,m):{ok:!1,error:"bad-request"}}));async function B(p,u,o,i){return ze(`${p}:cgart:${o}:${i}`,async()=>{let g=`${p}:cg:${o}:${i}`,m=await a.getById(n.id,g);if(!m||!m.data)return{ok:!1,error:"not-found"};if(l(m.data.url))return{ok:!0,url:m.data.url,cached:!0};let w=Le(),b=null;try{b=await nn(u)}catch(L){return{ok:!1,error:"engine-unreachable",detail:l(L&&L.message)}}if(!b)return{ok:!1,error:"no-image-connection"};let S=L=>l(L).toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,""),M=SS(m.data.characters),_=[];if(M.length){let L=await a.list(n.id,kt),O=`${p}:unit:`,$=[];for(let U of L)!U||typeof U.id!="string"||!U.id.startsWith(O)||!U.data||U.data.kind==="character"&&$.push({id:U.id,data:U.data});let F=u.protagonist||null;for(let U of M){let Q=U.name,Y=forgeMatchImageActor($,Q);if(Y?_.push({...await ch(u,Y.id,Y.data,U.wearing,U.back),sceneAction:U.doing,backView:U.back===!0}):forgeIsImageProtagonist(F,$,Q)?_.push({name:F.name,personaId:F.personaId,avatarPath:F.avatarPath,imageTags:[],appearance:l(F.appearance),sceneAction:U.doing,backView:U.back===!0}):U.look?_.push({name:"",imageTags:Wo(U.look),appearance:U.look,sceneAction:U.doing,backView:U.back===!0}):r.logger.warn("[gacha-forge] key image %s: '%s' has no sheet and the beat wrote no look \u2014 left out of the frame",g,Q),_.length>=Du)break}}let x=await Mw(u,g,m);return dt(b,{have:async()=>{let L=await a.getById(n.id,g);return!L||!L.data?{ok:!1,error:"not-found"}:l(L.data.url)?{ok:!0,url:L.data.url,cached:!0}:null},paint:async()=>{r.logger.info("[gacha-forge] painting key image: %s (%d characters)",l(m.data.title)||g,_.length);try{let L=await w.generateBannerArt({connectionId:b.id,name:l(m.data.title)||"Key image",units:_,scene:x,styleProfileId:nt(u).styleProfileId,size:nt(u),framing:"scene"}),O=await w.uploadToGallery({image:L,name:l(m.data.title)||"Key image",prompt:L.prompt,provider:b.provider,model:b.model});return await H(g,null,"",()=>({}),F=>{F.url=O.url,F.artRef=vn(O.id)},{create:!1})||r.logger.warn("[gacha-forge] key image painted but NOT saved: %s",g),{ok:!0,url:O.url}}catch(L){return r.logger.warn("[gacha-forge] key image failed: %s",l(L&&L.message)||L),{ok:!1,error:"generation-failed",detail:l(L&&L.message)}}}})})}async function H(p,u,o,i,g,{create:m=!0}={}){for(let w=0;w<4;w+=1){let b=await a.getById(n.id,p),S=new Date().toISOString();if(!b&&!m)return!1;if(!b){let x=i();if(g(x),await a.create({id:p,packageId:n.id,kind:u,name:o,description:"",data:x,createdAt:S,updatedAt:S}).catch(()=>null))return!0;continue}let M={...i(),...b.data||{}};if(g(M),await a.update({id:p,packageId:n.id,expectedRevision:b.revision,name:b.name,description:b.description,data:M,updatedAt:S}).catch(()=>null))return!0}return!1}async function q(p,u,o,i,g){return ze(`${u}:bg:${o}`,async()=>{let{places:m}=await k(u);if(m[o]&&l(m[o].url))return{ok:!0,slug:o,url:m[o].url,cached:!0};if(!i)return{ok:!1,error:"not-found"};let w=Le(),b=null;try{b=await nn(p)}catch(S){return{ok:!1,error:"engine-unreachable",detail:l(S&&S.message)}}return b?dt(b,{have:async()=>{let S=(await k(u)).places[o];return S&&l(S.url)?{ok:!0,slug:o,url:S.url,cached:!0}:null},paint:async()=>{r.logger.info("[gacha-forge] painting background: %s",i);try{let S=await w.generateScene({connectionId:b.id,place:{name:i,tags:g},styleProfileId:nt(p).styleProfileId,size:nt(p)});S.overrideTook||r.logger.warn("[gacha-forge] scene prompt override did NOT take for %s \u2014 the Engine compiled its own.",i);let M=await w.uploadToGallery({image:S,name:i,prompt:S.prompt,provider:b.provider,model:b.model}),_={name:i,url:M.url,ref:vn(M.id),prompt:S.prompt};return await H(`${u}:locations`,Ny,"Locations",()=>({places:{}}),L=>{L.places={...L.places||{},[o]:_}})||r.logger.warn("[gacha-forge] background painted but NOT saved: %s",i),{ok:!0,slug:o,url:M.url}}catch(S){return r.logger.warn("[gacha-forge] background FAILED for %s: %s",i,l(S&&S.message)),{ok:!1,error:"generation-failed",detail:l(S&&S.message)}}}}):{ok:!1,error:"no-image-connection"}})}forgeStoryPost("/background",async p=>forgeStoryCancellation.run(l(p&&p.body&&p.body.runId),async()=>{let u=p&&p.body||{},o=l(u.runId),i=bgSlug(u.slug,u.name);if(!o||!i)return{ok:!1,error:"bad-request"};let{data:g}=await be(),m=Ae(g,o);if(!m)return{ok:!1,error:"bad-request"};if(!nt(m).backgrounds)return{ok:!1,error:"backgrounds-off"};let{places:w}=await k(o);if(w[i]&&l(w[i].url))return{ok:!0,slug:i,url:w[i].url,cached:!0};let b=(await E(o)).get(i)||null;return q(m,o,i,l(u.name)||b&&b.name||i,l(u.tags)||b&&b.tags||"")}));let K=p=>`${p}:combat-art`,ae=()=>({enemies:{},modes:{}});async function re(p){let u=await a.getById(n.id,K(p)),o=u&&u.data||{};return{enemies:o.enemies||{},modes:o.modes||{},effigies:o.effigies||null}}let oe=p=>ir(l(p).replace(/\s+(II|III|IV|V|VI)$/u,"")),ye={tower:{name:"The Tower",tags:"inside a vast stone tower, circular arena floor, tall pillars, spiral stairs, cold magic light, no humans"},farm:{name:"Training grounds",tags:"outdoor training yard, wooden practice posts, straw targets, packed dirt, low sun, no humans"},seasonal:{name:"Salvage grounds",tags:"salvage yard, scrap heaps, stacked crates, dusk sky, floodlights, no humans"}},we=p=>{let u=/^Effigy\s+(\w+)/u.exec(l(p));return u&&Xo.some(([o])=>o===u[1])?u[1]:""},Me=p=>{let u=nt(p);return!u.off&&(u.enemyArt||u.battleBackgrounds)};async function Ue(p,u){let o=Me(p),i=m=>!!(m&&m.byKey)&&(!o||!!m.hasArt),g=(await a.getById(n.id,K(u)))?.data?.effigies;return i(g)?g:ze(`${u}:effigies`,async()=>{let m=(await a.getById(n.id,K(u)))?.data?.effigies;if(i(m))return m;let w=m&&m.byKey?Object.fromEntries(Object.entries(m.byKey).map(([x,L])=>[x,L.name])):null,b=await Un(p,p&&p.scenario,{logger:r.logger}).catch(()=>null),S=await _t({runtime:r,runId:u,run:p,label:"effigies",messages:mv({scenario:l(p&&p.scenario),lore:l(b&&b.world),language:l(p&&p.language),art:o,tags:o&&await Xa(p),names:w}),options:{temperature:.8,maxTokens:It(o?1400:500)},parse:Vt(r,x=>gv(x,{art:o}))});if(!S.ok)return r.logger.warn("[gacha-forge] effigies failed for %s: %s",u,l(S.error)),m||null;let M={};for(let[x]of Xo)M[x]={...S.value.byKey[x],...w&&w[x]?{name:w[x]}:{}};let _={concept:l(m&&m.concept)||S.value.concept,byKey:M,places:S.value.places,hasArt:S.value.hasArt,at:new Date().toISOString()};return await H(K(u),Pc,"Combat art",ae,x=>{x.effigies=_}),_})}let ft=(p,u)=>{An(()=>Ue(p,u)).catch(()=>{})};function De(p,u){An(async()=>{let o=await Ue(p,u);if(!o||!o.hasArt||!Me(p))return;let i=nt(p),g=await re(u);if(i.enemyArt)for(let[m]of Xo){let w=o.byKey[m],b=oe("Effigy "+m);!w||!l(w.look)||l((g.enemies[b]||{}).url)||Ke(p,u,b,{name:"Effigy "+m,anonymous:!0,look:w.look,lookTags:w.lookTags||[],sceneTags:Wo(o.places&&o.places.farm&&o.places.farm.tags)})}if(i.battleBackgrounds)for(let[m]of Zu)l((g.modes[m]||{}).url)||tt(p,u,m,o.places&&o.places[m]||ye[m])}).catch(()=>{})}ol=De;async function et(p){let u=new Map;for(let o of await a.list(n.id,pu))if(!(!o||typeof o.id!="string"||!o.id.startsWith(`${p}:combat:`)))for(let i of o.data&&o.data.formation||[])i&&l(i.look)&&!u.has(oe(i.name))&&u.set(oe(i.name),{look:i.look,lookTags:i.lookTags||[],sceneTags:Wo(o.data.placeTags)});return u}function Ke(p,u,o,i){return ze(`${u}:foe:${o}`,()=>An(async()=>{if(l(((await re(u)).enemies[o]||{}).url))return;let g=await nn(p).catch(()=>null);if(!g)return;let m={name:i.anonymous?"":i.name,appearance:i.look,imageTags:i.lookTags||[],sceneTags:i.sceneTags||[],affinity:i.affinity};if(!i.anonymous){let forgeCast=(await a.list(n.id,kt)).filter(forgeDoc=>forgeDoc?.id?.startsWith(`${u}:unit:`)&&forgeDoc.data?.kind==="character"),forgeActor=forgeMatchImageActor(forgeCast,i.name);forgeActor&&(m={...forgeActor.data,...m})}await dt(g,{have:async()=>l(((await re(u)).enemies[o]||{}).url)?!0:null,paint:async()=>{r.logger.info("[gacha-forge] painting enemy: %s",i.name);try{let w=await Le().generatePortrait({connectionId:g.id,name:i.name,unit:m,styleProfileId:nt(p).styleProfileId,size:nt(p)}),b=await Le().uploadToGallery({image:w,name:i.name,prompt:w.prompt,provider:g.provider,model:g.model});await H(K(u),Pc,"Combat art",ae,M=>{M.enemies={...M.enemies||{},[o]:{name:i.name,url:b.url,ref:vn(b.id),prompt:w.prompt}}})||r.logger.warn("[gacha-forge] enemy painted but NOT saved: %s",i.name)}catch(w){r.logger.warn("[gacha-forge] enemy art FAILED for %s: %s",i.name,l(w&&w.message))}}})})).catch(()=>{})}function tt(p,u,o,i){!i||!l(i.name)||ze(`${u}:bg:mode-${o}`,()=>An(async()=>{if(l(((await re(u)).modes[o]||{}).url))return;let g=await nn(p).catch(()=>null);g&&await dt(g,{have:async()=>l(((await re(u)).modes[o]||{}).url)?!0:null,paint:async()=>{r.logger.info("[gacha-forge] painting background: %s",i.name);try{let m=await Le().generateScene({connectionId:g.id,place:i,styleProfileId:nt(p).styleProfileId,size:nt(p)}),w=await Le().uploadToGallery({image:m,name:i.name,prompt:m.prompt,provider:g.provider,model:g.model});await H(K(u),Pc,"Combat art",ae,b=>{b.modes={...b.modes||{},[o]:{name:i.name,url:w.url,ref:vn(w.id),prompt:m.prompt}}})}catch(m){r.logger.warn("[gacha-forge] backdrop FAILED for %s: %s",i.name,l(m&&m.message))}}})})).catch(()=>{})}async function rt(p,u,o,{place:i=null,mode:g=""}={}){let m=nt(p),w=Array.isArray(o)?o.map(L=>({...L,effigy:we(L.name)||void 0})):[],b="",S=await re(u),M=S.effigies;w.some(L=>L.effigy)&&!(M&&M.byKey&&(!Me(p)||M.hasArt))&&ft(p,u);let x=L=>L.effigy&&M&&M.byKey&&M.byKey[L.effigy]||null;if(m.off||!m.enemyArt&&!m.battleBackgrounds){for(let L of w)x(L)&&(L.name=x(L).name);return{enemies:w,background:b,concept:l(M&&M.concept)}}if(m.enemyArt){let L=null;for(let O of w){let $=oe(O.name),F=x(O);if(l(O.portrait))continue;let U=S.enemies[$];if(U&&l(U.url))O.portrait=U.url;else if(O.effigy)F&&l(F.look)&&Ke(p,u,$,{name:l(O.name),anonymous:!0,look:F.look,lookTags:F.lookTags||[],sceneTags:Wo(M.places&&M.places.farm&&M.places.farm.tags),affinity:O.affinity});else{let Q=l(O.name).replace(/\s+(II|III|IV|V|VI)$/u,""),ne=l(O.look)?{look:O.look,lookTags:O.lookTags||[],sceneTags:Wo(i&&i.tags)}:null;ne||(L=L||await et(u),ne=L.get($)||null),ne&&Ke(p,u,$,{name:Q,affinity:O.affinity,...ne})}}}for(let L of w)x(L)&&(L.name=x(L).name);if(m.battleBackgrounds){if(i&&l(i.name)){let{places:L}=await k(u),O=P(L,i.name);L[O]&&l(L[O].url)?b=L[O].url:O&&An(()=>q(p,u,O,l(i.name),l(i.tags))).then(()=>{},()=>{})}else if(ye[g]){let L=S.modes[g];L&&l(L.url)?b=L.url:M&&M.hasArt?tt(p,u,g,M.places&&M.places[g]||ye[g]):ft(p,u)}}return{enemies:w,background:b,concept:l(M&&M.concept)}}s.post("/locations",async p=>{let u=p&&p.body||{},o=l(u.runId);if(!o)return{ok:!1,error:"bad-request"};let{data:i}=await be(),g=Ae(i,o);if(g&&!nt(g).backgrounds)return{ok:!0,places:{}};let{places:m}=await k(o),w={};for(let[b,S]of Object.entries(m))S&&l(S.url)&&(w[b]={name:S.name,url:S.url});return{ok:!0,places:w}}),s.post("/portraits",async p=>{let u=p&&p.body||{},o=l(u.runId);if(!o)return{ok:!1,error:"bad-request"};let{data:i}=await be(),g=Ae(i,o);if(!g)return{ok:!1,error:"bad-request"};let m=nt(g).portraits!==!1,w=!1;try{w=m&&!!await nn(g)}catch(S){r.logger.warn("[gacha-forge] could not read engine connections: %s",S&&S.message)}let b=Si(await a.list(n.id,kt),o);return{ok:!0,enabled:w,total:b.length,done:b.filter(S=>S.done).length,pending:w?b.filter(S=>!S.done).map(S=>({unitId:S.unitId,name:S.name})):[]}});async function Je(p,u,o,i){let g=await a.getById(n.id,i),m=g&&g.data||null;if(!m)return"";if(l(m.bannerArt))return l(m.bannerArt);if(!u.connectionId)return"";let w=o.map(x=>{let L=[l(x.name).split(",")[0].trim()];x.role&&L.push(x.role),x.affinity&&L.push(x.affinity);let O=l(x.personality)||l(x.description);return O&&L.push(O.slice(0,200)),"- "+L.join(" \xB7 ")}).join(`
 `),b=await _t({runtime:r,runId:p,run:u,messages:[{role:"system",content:["You write ONE line describing what a gacha banner's key art shows.",'Reply with ONLY a JSON object: {"art":"..."}. No markdown, no code fences.',wn("This line"),"Booru-ish grammar: comma-separated phrases, 6-14 of them, no sentences, no full stops.","Describe WHAT THEY ARE DOING and WHERE \u2014 an action or a pose that reads at a glance, plus the setting. It must fit their personality and the world.","NEVER describe what they look like (hair, eyes, clothes) and NEVER name them: that is carried separately.",o.length>1?`There are ${o.length} of them together in one wide picture, so describe them SHARING a moment, not two portraits side by side.`:"There is ONE of them, alone in a wide picture.","Example: standing on a rain-slick pier, coat caught mid-gust, blade lowered, harbour lanterns behind, night, wide shot"].join(`
