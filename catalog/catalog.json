@@ -3234,7 +3234,7 @@
           }
         },
         "engine": {
-          "min": "2.5.2",
+          "min": "2.5.3",
           "maxExclusive": "4.0.0"
         },
         "kind": [
@@ -3316,7 +3316,7 @@
       "iconUrl": "https://raw.githubusercontent.com/Pasta-Devs/Marinara-Agents/main/artwork/agent-covers/noodle.png",
       "artifact": {
         "url": "https://raw.githubusercontent.com/Pasta-Devs/Marinara-Agents/main/artifacts/noodle-1.6.0.zip",
-        "sha256": "67455034e02c7c75d86c14f6cb2a9ef387312fd04b5c28f947104ad3d2bb4469",
+        "sha256": "0a18f6c8f3f567fc7d298b6a4b0e629364f9d4d4dd0210021a9b3b43aeb8bcf5",
         "bytes": 1293035
       },
       "documentationUrl": "https://github.com/Pasta-Devs/Marinara-Agents/blob/main/packages/noodle/README.md"

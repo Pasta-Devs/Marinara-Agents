@@ -462,7 +462,8 @@ const features = [
   {
     id: "noodle",
     version: "1.6.0",
-    minEngineVersion: HOST_COMPONENTS_BUILT_AGAINST.engineVersion,
+    // 2.5.3 is the first Engine release that carries Capability API 1.832 (it supports 1.837; 2.5.2 stops at 1.816).
+    minEngineVersion: "2.5.3",
     capabilityApi: HOST_COMPONENTS_CAPABILITY_API,
     builtAgainst: HOST_COMPONENTS_BUILT_AGAINST,
     maxEngineExclusive: MAX_ENGINE_EXCLUSIVE,
