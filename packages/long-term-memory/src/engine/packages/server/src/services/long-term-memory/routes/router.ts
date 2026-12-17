@@ -13,7 +13,7 @@ export type LtmWebRoute = {
 export type LtmRequest = {
   body: unknown;
   params: Record<string, string>;
-  query: Record<string, string>;
+  query: Record<string, string | string[]>;
   signal: AbortSignal;
 };
 
@@ -39,7 +39,10 @@ export class LtmReply {
 
 type Handler = (request: LtmRequest, reply: LtmReply) => unknown;
 
-/** The body as Fastify passed it on: JSON parsed, other text as it is, no body as undefined. */
+/**
+ * The body as Fastify passed it on: JSON parsed, other text as it is, no body as undefined. A JSON body that does not
+ * parse is a 400, as Fastify answered before the handler ran.
+ */
 async function readBody(request: Request) {
   if (request.method === "GET" || request.method === "HEAD") return undefined;
   const text = await request.text();
@@ -47,8 +50,19 @@ async function readBody(request: Request) {
   try {
     return JSON.parse(text) as unknown;
   } catch {
-    return text;
+    const isJson = /^application\/(?:[\w.-]+\+)?json\b/iu.test(request.headers.get("content-type") ?? "");
+    return isJson ? Response.json({ error: "Invalid JSON body" }, { status: 400 }) : text;
   }
+}
+
+/** The query as Fastify parsed it: a key given once as its value, a repeated key as all its values in order. */
+function readQuery(url: string) {
+  const query: Record<string, string | string[]> = {};
+  for (const [key, value] of new URL(url).searchParams) {
+    const seen = query[key];
+    query[key] = seen === undefined ? value : Array.isArray(seen) ? [...seen, value] : [seen, value];
+  }
+  return query;
 }
 
 /** What the handler sent or returned, as Fastify answered it: text as text, any other value as JSON. */
@@ -79,11 +93,13 @@ export function createLtmRouter() {
         ...(options.bodyLimit === undefined ? {} : { bodyLimit: options.bodyLimit }),
         async handler(request, { params }) {
           const reply = new LtmReply();
+          const body = await readBody(request);
+          if (body instanceof Response) return body;
           const value = await handler(
             {
-              body: await readBody(request),
+              body,
               params,
-              query: Object.fromEntries(new URL(request.url).searchParams),
+              query: readQuery(request.url),
               signal: request.signal,
             },
             reply,

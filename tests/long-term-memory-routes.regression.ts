@@ -94,6 +94,35 @@ const EXPECTED_ROUTES = [
 ];
 
 async function main(routeScenario: RouteScenario) {
+  if (routeScenario === "all") {
+    // The router hands handlers what Fastify did: a repeated query key as all its values, and a JSON body that does
+    // not parse answered with 400 before the handler runs.
+    const { createLtmRouter } =
+      await import("../packages/long-term-memory/src/engine/packages/server/src/services/long-term-memory/routes/router.ts");
+    const router = createLtmRouter();
+    const bodies: unknown[] = [];
+    router.get("/echo", async (request) => request.query);
+    router.post("/echo", async (request) => {
+      bodies.push(request.body);
+      return { ok: true };
+    });
+    const [echoQuery, echoBody] = router.routes;
+    const query = await echoQuery!.handler(
+      new Request("http://localhost/echo?scopeChatIds=chat-a&scopeChatIds=chat-b&one=1"),
+      { params: {} },
+    );
+    assert.deepEqual(await query.json(), { scopeChatIds: ["chat-a", "chat-b"], one: "1" });
+    const post = (body: string, type: string) =>
+      echoBody!.handler(
+        new Request("http://localhost/echo", { method: "POST", body, headers: { "content-type": type } }),
+        { params: {} },
+      );
+    const malformed = await post("{nope", "application/json");
+    assert.equal(malformed.status, 400);
+    assert.deepEqual(await malformed.json(), { error: "Invalid JSON body" });
+    assert.equal((await post("plain words", "text/plain")).status, 200);
+    assert.deepEqual(bodies, ["plain words"], "a malformed JSON body must never reach the handler");
+  }
   const engineRoot =
     process.env.MARINARA_ENGINE_ROOT ?? join(dirname(fileURLToPath(import.meta.url)), "../../Marinara-Engine");
   const Fastify = (
