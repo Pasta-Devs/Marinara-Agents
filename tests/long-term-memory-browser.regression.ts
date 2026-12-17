@@ -12997,13 +12997,13 @@ async function main() {
       await bulkAvailability.locator("[data-ltm-availability-picker] > summary").click();
       const bulkRail = bulkAvailability.locator("[data-ltm-availability-tabs]");
       await bulkRail.waitFor();
+      // The rail sits flush in the picker; its tab row is the Engine's Tabs, which rounds the row's outer corners.
       assert.deepEqual(
         await bulkRail.evaluate((rail) => ({
           railRadius: getComputedStyle(rail).borderRadius,
-          tabRadius: getComputedStyle(rail.querySelector<HTMLElement>('[role="tab"]')!).borderRadius,
           pageFits: document.documentElement.scrollWidth <= document.documentElement.clientWidth,
         })),
-        { railRadius: "0px", tabRadius: "0px", pageFits: true },
+        { railRadius: "0px", pageFits: true },
       );
       await bulkRail.locator('[data-ltm-availability-tab="character"]').click();
       await bulkRail.locator('[data-ltm-availability-target="character:character-a"]').click();
@@ -15355,8 +15355,8 @@ async function main() {
       const heldBudgetValue = await heldBudget.inputValue();
       await mobilePage.keyboard.type("5");
       assert.equal(await heldBudget.inputValue(), heldBudgetValue);
-      // An ignored change on the aria-disabled select snaps the controlled value back and starts no second save.
-      assert.equal(await heldStyle.getAttribute("aria-disabled"), "true");
+      // An ignored change on the dimmed dropdown snaps the controlled value back and starts no second save.
+      assert.match((await heldStyle.getAttribute("class")) ?? "", /\bopacity-50\b/u);
       assert.equal(await heldStyle.evaluate((select) => select.matches(":disabled")), false);
       await heldStyle.evaluate((select: HTMLSelectElement) => {
         select.value = "exact";
