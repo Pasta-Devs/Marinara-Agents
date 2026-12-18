@@ -344,10 +344,42 @@ test("Otome Forge: the wizard makes a world, asks the 18+ gate for Explicit, and
   await expect(gate).toBeHidden();
   await expect(root.getByRole("radio", { name: /NSFW: Explicit/ })).toBeChecked();
   expect(stub.index.ageGate?.confirmedAt).toEqual(expect.any(String));
-  // Your own limits take Allow, Veil or Line, as the built-in ones do; a new one starts at Line.
-  await root.getByRole("button", { name: "Add your own", exact: true }).click();
+  // A repeated name shows the stricter level. Editing the built-in limit resolves the duplicate.
+  const gore = root.getByRole("group", { name: "Gore", exact: true });
+  const addOwn = root.getByRole("button", { name: "Add your own", exact: true });
   const ownText = root.getByRole("textbox", { name: "Your limit 1", exact: true });
+  await pick(gore, "Allow");
+  await addOwn.click();
+  await ownText.fill("Gore");
+  await ownText.blur();
+  await expect(gore.getByRole("radio", { name: "Line" })).toBeChecked();
+  await pick(gore, "Veil");
+  await expect(gore.getByRole("radio", { name: "Veil" })).toBeChecked();
+  await expect(ownText).toHaveCount(0);
+
+  // A duplicate Line also changes the Dark romance notice and survives a round trip through SFW.
+  await pick(root, "Dark romance");
+  const consent = root.getByRole("group", { name: "Non-consent", exact: true });
+  await pick(root.getByRole("group", { name: "Dubious consent", exact: true }), "Line");
+  await pick(consent, "Allow");
+  await expect(root.getByText(/may not take no for an answer/)).toBeVisible();
+  await addOwn.click();
+  await ownText.fill("Non-consent");
+  await expect(consent.getByRole("radio", { name: "Line" })).toBeChecked();
+  await expect(root.getByText(/the story honours what you pick/)).toBeVisible();
+  await pick(root, /^SFW/);
+  await pick(root, "NSFW: Explicit");
+  await expect(consent.getByRole("radio", { name: "Line" })).toBeChecked();
+  await expect(ownText).toHaveCount(0);
+  await pick(root, "Angst");
+
+  // A matching prefix must leave the field focused so the player can finish a longer name.
+  await addOwn.click();
   await expect(ownText).toHaveAttribute("placeholder", "Name a theme…");
+  await ownText.fill("gore");
+  await page.keyboard.type(" in flashbacks");
+  await expect(ownText).toHaveValue("gore in flashbacks");
+  await expect(gore.getByRole("radio", { name: "Veil" })).toBeChecked();
   await ownText.fill("Infidelity");
   const own = root.getByRole("group", { name: "Level of your limit 1", exact: true });
   await expect(own.locator(".of-pill")).toHaveText(["Allow", "Veil", "Line"]);
@@ -411,7 +443,12 @@ test("Otome Forge: the wizard makes a world, asks the 18+ gate for Explicit, and
       { source: "card", cardId: "card-ilvar", pronouns: { subject: "he", object: "him", possessive: "his" } },
       { source: "card", cardId: "card-dottore", pronouns: { subject: "he", object: "him", possessive: "his" } },
     ],
-    content: { heat: "explicit", darkness: "angst", custom: [{ text: "Infidelity", level: "allow" }] },
+    content: {
+      heat: "explicit",
+      darkness: "angst",
+      limits: { gore: "veil" },
+      custom: [{ text: "Infidelity", level: "allow" }],
+    },
     images: { connectionId: "conn-image", rating: "sfw", ask: true },
     connections: { narration: "conn-text" },
   });

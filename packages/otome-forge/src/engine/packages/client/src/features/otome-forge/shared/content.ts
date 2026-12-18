@@ -139,9 +139,15 @@ export function defaultLimits(darkness: Darkness): Record<LimitId, LimitLevel> {
  */
 export function playerLimits(content: ContentSettings, ageGate: boolean): Partial<Record<LimitId, LimitLevel>> {
   const picks: Partial<Record<LimitId, LimitLevel>> = {};
+  const { limits } = effectiveContent(content);
   for (const id of LIMIT_IDS) {
-    const level = content.limits[id];
-    if (!limitIsFixed(id, content, ageGate) && level !== LIMIT_DEFAULTS[content.darkness][id]) picks[id] = level;
+    const level = limits[id];
+    // A custom Line can restore the default after an explicit Allow. Keep that change across a Heat switch.
+    if (
+      !limitIsFixed(id, content, ageGate) &&
+      (level !== LIMIT_DEFAULTS[content.darkness][id] || level !== content.limits[id])
+    )
+      picks[id] = level;
   }
   return picks;
 }
@@ -240,10 +246,11 @@ export function limitIsFixed(id: LimitId, content: Pick<ContentSettings, "heat" 
   return false;
 }
 
-/** Resolve repeated names before the Settings notice and the writers interpret the limits. */
+/** A saved world can still say Allow where Heat or Darkness now forces a Line. Resolve those and repeated names together. */
 export function effectiveContent(content: ContentSettings): ContentSettings {
-  if (!content.custom.length) return content;
   const limits = { ...content.limits };
+  for (const id of LIMIT_IDS) if (limitIsFixed(id, content, true)) limits[id] = "line";
+  if (!content.custom.length) return { ...content, limits };
   const custom = new Map<string, ContentSettings["custom"][number]>();
   for (const limit of content.custom) {
     const key = limit.text.trim().toLowerCase();
@@ -266,13 +273,13 @@ const CONSENT_LIMITS: readonly LimitId[] = ["dubious-consent", "non-consent"];
  */
 export function consentOpen(settings: ContentSettings) {
   const content = effectiveContent(settings);
-  return CONSENT_LIMITS.some((id) => !limitIsFixed(id, content, true) && content.limits[id] !== "line");
+  return CONSENT_LIMITS.some((id) => content.limits[id] !== "line");
 }
 
 /** #2279: the consent limits the player set to Allow (never merely a Veil), in that order. */
 export function consentAllowedIds(settings: ContentSettings): LimitId[] {
   const content = effectiveContent(settings);
-  return CONSENT_LIMITS.filter((id) => !limitIsFixed(id, content, true) && content.limits[id] === "allow");
+  return CONSENT_LIMITS.filter((id) => content.limits[id] === "allow");
 }
 
 /**
@@ -297,14 +304,18 @@ export function contentWithHeat(
 export function enforceContent(content: ContentSettings, ageGate: boolean): ContentSettings {
   const heat: Heat = ageGate ? content.heat : "sfw";
   const darkness: Darkness = !ageGate && content.darkness === "dark" ? "angst" : content.darkness;
-  const limits = { ...content.limits };
-  for (const id of LIMIT_IDS) if (limitIsFixed(id, { heat, darkness }, ageGate)) limits[id] = "line";
   const custom = content.custom
     .map((limit) => ({ text: limit.text.trim().slice(0, CUSTOM_LIMIT_TEXT_MAX), level: limit.level }))
     .filter((limit) => limit.text)
     .slice(0, CUSTOM_LIMITS_MAX);
   // The protagonist's role goes with NSFW Heat: lowering Heat, or withdrawing the 18+ confirmation, drops it.
-  return { heat, darkness, limits, custom, ...(content.mcRole && heat !== "sfw" ? { mcRole: content.mcRole } : {}) };
+  return effectiveContent({
+    heat,
+    darkness,
+    limits: content.limits,
+    custom,
+    ...(content.mcRole && heat !== "sfw" ? { mcRole: content.mcRole } : {}),
+  });
 }
 
 const isOneOf = <T extends string>(values: readonly T[], value: unknown): value is T =>
@@ -314,7 +325,7 @@ function field(data: unknown, key: string): unknown {
   return data && typeof data === "object" && !Array.isArray(data) ? (data as Record<string, unknown>)[key] : undefined;
 }
 
-/** Stored or drafted content in its full shape: each bad or missing field takes its default. Enforces nothing. */
+/** Read old saves and drafts with one level per subject. The age gate is applied separately on save. */
 export function normalizeContent(data: unknown): ContentSettings {
   const fallback = defaultContent();
   const heat = field(data, "heat");
@@ -334,13 +345,13 @@ export function normalizeContent(data: unknown): ContentSettings {
     if (typeof text === "string" && isOneOf(LIMIT_LEVELS, level)) custom.push({ text, level });
   }
   const mcRole = field(data, "mcRole");
-  return {
+  return effectiveContent({
     heat: isOneOf(HEATS, heat) ? heat : fallback.heat,
     darkness: resolvedDarkness,
     limits,
     custom: custom.slice(0, CUSTOM_LIMITS_MAX),
     ...(isOneOf(MC_ROLES, mcRole) ? { mcRole } : {}),
-  };
+  });
 }
 
 export function normalizeImageRating(value: unknown): ImageRating {

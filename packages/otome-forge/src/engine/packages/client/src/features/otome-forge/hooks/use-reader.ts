@@ -63,7 +63,7 @@ import type {
 } from "../shared/api-types";
 import { useOtomeProps } from "../props";
 import { OWN_OPTION } from "../shared/arcs";
-import { LIMIT_IDS, type LimitId } from "../shared/content";
+import { effectiveContent, LIMIT_IDS, type LimitId } from "../shared/content";
 import { placeKey } from "../shared/places";
 import { memoryQueryKey } from "./use-memory";
 import type { SpeakOutcome } from "./use-otome-audio";
@@ -1082,7 +1082,8 @@ export function useReader({ runKey, chapterKey, view, startNode, reducedMotion, 
     let suggestions: LimitId[];
     if (beat && position?.replay) {
       cut = { ...beat, easedOff: { at: segment } };
-      suggestions = tags.filter((tag): tag is LimitId => isLimitId(tag) && view.world.content.limits[tag] === "allow");
+      const { limits } = effectiveContent(view.world.content);
+      suggestions = tags.filter((tag): tag is LimitId => isLimitId(tag) && limits[tag] === "allow");
     } else {
       type Eased = BeatResponse & { veilSuggestions?: LimitId[] } & ReadResult;
       let result: Eased;

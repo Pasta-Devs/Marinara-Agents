@@ -260,13 +260,45 @@ test("enforceContent only lowers: no gate, no NSFW or Dark; fixed limits are Lin
       ...defaultContent(),
       custom: [
         { text: "  ", level: "line" },
-        ...Array.from({ length: 12 }, (_, index) => ({ text: ` ${"x".repeat(200)}${index} `, level: "veil" as const })),
+        ...Array.from({ length: 12 }, (_, index) => ({
+          text: ` x${index}${"x".repeat(200)} `,
+          level: "veil" as const,
+        })),
       ],
     },
     false,
   );
   assert.equal(custom.custom.length, CUSTOM_LIMITS_MAX, "emptied ones dropped, the rest capped");
   assert.ok(custom.custom.every((limit) => limit.text.length === CUSTOM_LIMIT_TEXT_MAX && limit.text.startsWith("x")));
+});
+
+test("saved and legacy Settings show a repeated subject once at its strictest level", () => {
+  const chosen: ContentSettings = {
+    heat: "explicit",
+    darkness: "dark",
+    limits: { ...LIMIT_DEFAULTS.dark, gore: "allow", "non-consent": "allow", "dubious-consent": "line" },
+    custom: [
+      { text: " GORE ", level: "line" },
+      { text: "non-consent", level: "line" },
+      { text: "Shipwreck", level: "allow" },
+      { text: "shipwreck", level: "veil" },
+    ],
+  };
+  assert.equal(playerLimits(chosen, true).gore, "line");
+  assert.equal(playerLimits(chosen, true)["non-consent"], "line", "a custom Line can restore the default");
+  for (const content of [
+    enforceContent(chosen, true),
+    normalizeWorld({ content: chosen }).content,
+    normalizeContent(chosen),
+  ]) {
+    assert.equal(content.limits.gore, "line");
+    assert.equal(content.limits["non-consent"], "line");
+    assert.deepEqual(content.custom, [{ text: "shipwreck", level: "veil" }]);
+    const edited = enforceContent({ ...content, limits: { ...content.limits, gore: "veil" } }, true);
+    assert.equal(edited.limits.gore, "veil");
+  }
+  assert.equal(chosen.limits.gore, "allow");
+  assert.equal(chosen.custom.length, 4);
 });
 
 test("changing Darkness keeps every level the player set and gives the rest the new Darkness's defaults", () => {

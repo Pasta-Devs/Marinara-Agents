@@ -372,6 +372,16 @@ test("the narration cue is private and distinct from a hand-off or a key image",
   }
 });
 
+test("a chapter rejects a fixed Line even when the saved limit says Allow", () => {
+  const content = defaultContent();
+  content.darkness = "dark";
+  content.limits["non-consent"] = "allow";
+  const plan = () => normalizeChapterPlan(parse(planReply({ tags: ["non-consent"] })), context({ world: { content } }));
+  assert.match(String(plan()), /the chapter reaches for a Line \(non-consent\)/);
+  content.heat = "fade";
+  assert.equal(typeof plan(), "object");
+});
+
 test("a chapter respects a stricter custom copy of a built-in tag", () => {
   const content = defaultContent();
   content.limits.gore = "allow";

@@ -244,7 +244,6 @@ import {
   effectiveContent,
   explicitCgAllowed,
   intimacyOpen,
-  limitIsFixed,
   sexHandoff,
 } from "../../../../client/src/features/otome-forge/shared/content.js";
 import { COSTUME_PROMPT_NAMES, type CostumeId } from "../../../../client/src/features/otome-forge/shared/costumes.js";
@@ -752,11 +751,9 @@ function names(lis: readonly ContractPerson[]): string {
 }
 
 function limitLines(content: ContentSettings) {
-  // A limit the rules hold at Line is a Line whatever the document says (the gate is taken as confirmed: see above).
-  const level = (id: LimitId) => (limitIsFixed(id, content, true) ? "line" : content.limits[id]);
   // The player's own limits follow the built-in ones at their level, in their own words.
   const at = (wanted: LimitLevel) => [
-    ...LIMIT_IDS.filter((id) => level(id) === wanted).map((id) => LIMIT_PROMPT_TEXT[id]),
+    ...LIMIT_IDS.filter((id) => content.limits[id] === wanted).map((id) => LIMIT_PROMPT_TEXT[id]),
     ...content.custom.filter((limit) => limit.level === wanted).map((limit) => limit.text),
   ];
   return { lines: at("line"), veils: at("veil"), allowed: at("allow") };

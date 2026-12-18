@@ -11,6 +11,7 @@ import {
   contentWithHeat,
   CUSTOM_LIMIT_TEXT_MAX,
   CUSTOM_LIMITS_MAX,
+  effectiveContent,
   imageRatingNeedsAgeGate,
   intimacyOpen,
   LIMIT_IDS,
@@ -52,13 +53,6 @@ const LEVEL_LABEL_KEYS: Record<LimitLevel, string> = {
   line: "ui.otomeForge.setup.levelLine",
 };
 
-/** Limits the current Heat, Darkness and gate hold at Line become Lines (the server does the same). */
-function holdFixed(content: ContentSettings, ageGate: boolean): ContentSettings {
-  const limits = { ...content.limits };
-  for (const id of LIMIT_IDS) if (limitIsFixed(id, content, ageGate)) limits[id] = "line";
-  return { ...content, limits };
-}
-
 interface ContentControlsProps {
   content: ContentSettings;
   onChange: (content: ContentSettings) => void;
@@ -74,8 +68,11 @@ function withoutRole(content: ContentSettings): ContentSettings {
 export function ContentControls({ content, onChange, gate }: ContentControlsProps) {
   const { t } = useTranslation();
   const locked = !gate.confirmed;
+  // Show the actual built-in level while typing. Keep the draft input intact so “gore” can become “gore in flashbacks”.
+  const resolved = effectiveContent(content);
   // The levels the player chose, kept across Darkness changes (an arrow key through the Darkness radios included).
-  const [picks, setPicks] = useState(() => playerLimits(content, gate.confirmed));
+  const [priorPicks, setPicks] = useState<Partial<Record<LimitId, LimitLevel>>>({});
+  const picks = { ...priorPicks, ...playerLimits(content, gate.confirmed) };
 
   const heats: Choice<Heat>[] = [
     {
@@ -127,7 +124,8 @@ export function ContentControls({ content, onChange, gate }: ContentControlsProp
    */
   const change = async (next: ContentSettings) => {
     if (contentNeedsAgeGate(next) && !gate.confirmed && !(await gate.request())) return;
-    onChange(holdFixed(next, true));
+    setPicks(picks);
+    onChange(effectiveContent(next));
   };
 
   // The built-in limits and the player's own take the same three levels.
@@ -196,11 +194,11 @@ export function ContentControls({ content, onChange, gate }: ContentControlsProp
                   hideLegend
                   small
                   disabled={fixed}
-                  value={fixed ? "line" : content.limits[limit]}
+                  value={fixed ? "line" : resolved.limits[limit]}
                   options={levels}
                   onChange={(level) => {
-                    setPicks((current) => ({ ...current, [limit]: level }));
-                    onChange({ ...content, limits: { ...content.limits, [limit]: level } });
+                    setPicks({ ...picks, [limit]: level });
+                    onChange({ ...resolved, limits: { ...resolved.limits, [limit]: level } });
                   }}
                 />
               </li>

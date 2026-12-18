@@ -583,6 +583,24 @@ test("0.38.0: a Rewrite takes back only the scene's own change, keeping what cha
   assert.deepEqual(redoUndo(back, undo).lis[KAI], later.lis[KAI], "a stale rewrite puts it back as it was");
 });
 
+test("Ease off never suggests veiling a fixed Line even when the saved limit says Allow", async () => {
+  const t = await plannedWorld("r-fixed-aaaaaa");
+  await t.store.updateDoc(runDocTarget("chapter", chapterId(t.runId, "main-1")), normalizeChapter, (chapter) => ({
+    ...chapter,
+    tags: [...chapter.tags, "violence-to-protagonist"],
+  }));
+  await t.store.updateDoc(runDocTarget("world", worldId(t.runId)), normalizeWorld, (world) => ({
+    ...world,
+    content: {
+      ...world.content,
+      limits: { ...world.content.limits, "violence-to-protagonist": "allow" },
+    },
+  }));
+  const eased = await t.call("POST", `${beatPath}/ease-off`, { segment: 0 }, node(0));
+  assert.equal(eased.status, 200);
+  assert.deepEqual(eased.body.veilSuggestions, ["violence-others"]);
+});
+
 test("Ease off cuts the canon with its marker, makes no model call, and drops the lookahead", async () => {
   const t = await plannedWorld("r-ease-aaaaaa");
   await t.call("POST", beatPath, {}, node(0));
