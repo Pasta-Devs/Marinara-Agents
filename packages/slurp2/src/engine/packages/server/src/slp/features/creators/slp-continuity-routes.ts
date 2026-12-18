@@ -1,5 +1,5 @@
 import { z } from "zod";
-import type { FastifyInstance } from "fastify";
+import type { SlpRouter } from "../../base/host/slp-web-routes.js";
 import {
   createSlurpContinuityFact,
   editSlurpContinuityFact,
@@ -58,7 +58,7 @@ function filterLedger<T extends { source: string; audienceScope: string; status:
 }
 
 /** Creator continuity, as the player manages it. Every change here is explicit and auditable. */
-export async function slpContinuityRoutes(app: FastifyInstance) {
+export async function slpContinuityRoutes(app: SlpRouter) {
   /** Everything for one Creator: facts, events, pending proposals, and the plans behind them. */
   app.get("/continuity/:creatorAccountId", async (req, reply) => {
     const { creatorAccountId } = req.params as { creatorAccountId: string };

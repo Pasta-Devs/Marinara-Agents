@@ -50,15 +50,19 @@ const multipartReader = routes.slice(
 );
 assert.match(
   multipartReader,
-  /if \(!write\.acquired\) \{[\s\S]*?part\.file\.resume\(\);[\s\S]*?throw new SlpCreatorMediaRequestError\("Slurp data cleanup is in progress\.", 409\)/u,
+  /if \(!write\.acquired\) \{\s*throw new SlpCreatorMediaRequestError\("Slurp data cleanup is in progress\.", 409\)/u,
 );
-assert.match(multipartReader, /return await part\.toBuffer\(\);/u);
+assert.match(
+  multipartReader,
+  /value\.size > SLP_CREATOR_MEDIA_MAX_BYTES\)\s*throw new SlpCreatorMediaRequestError\([^)]*, 413\)/u,
+);
+assert.match(multipartReader, /trySlurpWrite\(async \(\) => Buffer\.from\(await value\.arrayBuffer\(\)\)\)/u);
 assert.match(multipartReader, /const buffer = write\.value;[\s\S]*?isAllowedImageBuffer\(buffer, "\.avif"\)/u);
 // An image saved straight from a post URL has no extension, so a filename gate rejected valid
 // uploads with "Unsupported image file type". The header is the only evidence of the type.
 assert.doesNotMatch(
   multipartReader,
-  /extname\(part\.filename\)/u,
+  /extname\(/u,
   "post media uploads must be validated by magic bytes, not by the uploaded filename",
 );
 assert.doesNotMatch(multipartReader, /return reply\./u, "the multipart helper must not return before validating media");

@@ -1,4 +1,4 @@
-import type { FastifyInstance } from "fastify";
+import type { SlpRouter } from "../../base/host/slp-web-routes.js";
 import { slpStoryConditionInputSchema, slpStoryFactSchema } from "../../../../../shared/src/slp/slp-story-engine.js";
 import { slpExtensionOn } from "../../../../../shared/src/slp/slp-extensions.js";
 import type { SlpRouteDeps } from "../viewer/slp-viewer-contract.js";
@@ -6,7 +6,7 @@ import { loadSlurpStoryState } from "./slp-story-state-service.js";
 
 import { slurpWorldNowMs, slurpWorldNow } from "../../../../../shared/src/slp/slp-world-clock.js";
 /** The Life panel (docs/STORYLINES.md, "State"): a Creator's conditions and what reaches the prompts. */
-export async function slpStoryStateRoutes(app: FastifyInstance, { noodle }: SlpRouteDeps) {
+export async function slpStoryStateRoutes(app: SlpRouter, { noodle }: SlpRouteDeps) {
   app.get("/story/state/:accountId", async (req, reply) => {
     const { accountId } = req.params as { accountId: string };
     if (!(await noodle.getNoodlerAccountById(accountId))) return reply.code(404).send({ error: "Creator not found." });

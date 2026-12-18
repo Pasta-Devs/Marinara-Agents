@@ -1,5 +1,5 @@
 import { z } from "zod";
-import type { FastifyInstance } from "fastify";
+import type { SlpRouter } from "../../base/host/slp-web-routes.js";
 import { personaQuerySchema } from "../../modules/messages/slp-messages-schemas.js";
 import { SLURP_REQUEST_ACTIONS, SLURP_REQUEST_DELAY_MAX_HOURS } from "../../modules/messages/slp-request-actions.js";
 import { SLURP_DEMAND_TOPIC_MAX } from "../../modules/feed/slp-demand.js";
@@ -18,7 +18,7 @@ const requestActionSchema = personaQuerySchema
  * Requests in a thread, and the Creator's answer to each. Only the side that owns the Creator may
  * read or answer them: a fan never sees how their request was filed.
  */
-export async function slpMessagesRequestRoutes(app: FastifyInstance, messaging: SlpMessagesContext) {
+export async function slpMessagesRequestRoutes(app: SlpRouter, messaging: SlpMessagesContext) {
   const { messages, ownsCreator, requireViewer } = messaging;
   const ownedThread = async (threadId: string, personaId: string) => {
     const viewer = await requireViewer(personaId);

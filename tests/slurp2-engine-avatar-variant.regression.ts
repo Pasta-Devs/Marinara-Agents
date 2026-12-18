@@ -6,8 +6,9 @@ import { pathToFileURL } from "node:url";
 import { createPackageFiles, packageFilesRoot } from "./fixtures/package-files.mjs";
 
 // Engine avatars are 1-2.5 MB card PNGs that the feed shows at 44 px; Slurp serves a small copy of
-// them. The copy must come only from a plain file in the Engine's avatar folder, be cached in
-// Slurp's own folder (api.files since 0.6.0, never next to the Engine's file) and stay out of backups. Needs
+// them. The copy must come only from a plain file in the Engine's avatar folder, read through the
+// Engine's api.media since 0.7.0, be cached in Slurp's own folder (api.files since 0.6.0, never next
+// to the Engine's file) and stay out of backups. Needs
 // MARINARA_ENGINE_ROOT (a staging Engine checkout with node_modules); run it without
 // tests/tsconfig.regressions.json, like slurp2-reset-activity.
 const repoRoot = resolve(dirname(process.argv[1] ?? process.cwd()), "..");
@@ -17,11 +18,16 @@ type Media = { listCreatorMediaFiles: () => Promise<Array<{ path: string }>> };
 type EngineAvatar = {
   resolveEngineAvatarVariant: (fileName: string, width: number | undefined) => Promise<string | null>;
 };
-type PackageFiles = { setSlpPackageFiles: (files: ReturnType<typeof createPackageFiles>) => void };
+type PackageFiles = {
+  setSlpPackageFiles: (files: ReturnType<typeof createPackageFiles>) => void;
+  setSlpEngineMedia: (media: unknown) => void;
+};
+type CapabilityMediaModule = { createCapabilityMedia: (packageId: string, permissions: readonly string[]) => unknown };
 
 async function main() {
   const overlayRoot = await mkdtemp(join(tmpdir(), "slurp2-engine-avatar-source-"));
   const dataDir = await mkdtemp(join(tmpdir(), "slurp2-engine-avatar-data-"));
+  const outsideDir = await mkdtemp(join(tmpdir(), "slurp2-engine-avatar-outside-"));
   Object.assign(process.env, {
     DATA_DIR: dataDir,
     LOG_LEVEL: "silent",
@@ -59,9 +65,17 @@ async function main() {
       ...(await load<Media>("base/media/slp-media.ts")),
       ...(await load<EngineAvatar>("base/media/slp-engine-avatar.ts")),
     };
-    (await load<PackageFiles>("base/host/slp-package-files.ts")).setSlpPackageFiles(
-      createPackageFiles(dataDir, { packageId: "slurp2" }),
-    );
+    const packageFiles = await load<PackageFiles>("base/host/slp-package-files.ts");
+    packageFiles.setSlpPackageFiles(createPackageFiles(dataDir, { packageId: "slurp2" }));
+    // The Engine's own api.media, with the permissions Slurp's manifest declares.
+    const { createCapabilityMedia } = (await import(
+      pathToFileURL(join(overlayRoot, "packages/server/src/services/capability-packages/capability-media.service.ts"))
+        .href
+    )) as CapabilityMediaModule;
+    const { permissions } = JSON.parse(await readFile(join(repoRoot, "packages/slurp2/manifest.json"), "utf8")) as {
+      permissions: string[];
+    };
+    packageFiles.setSlpEngineMedia(createCapabilityMedia("slurp2", permissions));
     const stored = (path: string) => join(packageFilesRoot(dataDir, "slurp2"), path);
     // The same loader the media code uses; sharp lives in the Engine's dependency tree, not this repo's.
     const { getSharp } = (await import(
@@ -78,10 +92,10 @@ async function main() {
     // Files that are not avatar pictures must stay unreachable even though they exist.
     await writeFile(join(avatarDir, ".env"), "SECRET=1");
     await writeFile(join(avatarDir, "card-1.txt"), "notes");
-    // A ".png" that is not a picture, and a link out of the folder, as the Engine's own route refuses.
+    // A ".png" that is not a picture, and a link out of the data folder, as the Engine's own route refuses.
     await writeFile(join(avatarDir, "fake.png"), "not a picture");
-    await writeFile(join(dataDir, "outside.png"), await readFile(join(avatarDir, "card-1.png")));
-    await symlink(join(dataDir, "outside.png"), join(avatarDir, "link.png"));
+    await writeFile(join(outsideDir, "outside.png"), await readFile(join(avatarDir, "card-1.png")));
+    await symlink(join(outsideDir, "outside.png"), join(avatarDir, "link.png"));
     // The Engine allows any plain name, spaces included.
     await cp(join(avatarDir, "card-1.png"), join(avatarDir, "old card (1).png"));
 
@@ -125,6 +139,7 @@ async function main() {
   } finally {
     await rm(overlayRoot, { recursive: true, force: true });
     await rm(dataDir, { recursive: true, force: true });
+    await rm(outsideDir, { recursive: true, force: true });
   }
   console.log("slurp2 engine avatar variant regression passed");
 }

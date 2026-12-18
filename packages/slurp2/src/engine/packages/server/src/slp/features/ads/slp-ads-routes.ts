@@ -17,13 +17,13 @@ import {
   importGarnishAds,
   GARNISH_EXPORT_VERSION,
 } from "../../../services/garnish-ads/garnish-ads.export.js";
-import type { FastifyInstance } from "fastify";
+import type { SlpRouter } from "../../base/host/slp-web-routes.js";
 import type { SlpRouteDeps } from "../viewer/slp-viewer-contract.js";
 import { slurpPromptContext } from "../../base/prompting/slp-prompt-blocks.js";
 import { slpExtensionOn, slpInlineAdsOn } from "../../../../../shared/src/slp/slp-extensions.js";
 
 import { slurpWorldNow } from "../../../../../shared/src/slp/slp-world-clock.js";
-export async function slpAdsRoutes(app: FastifyInstance, deps: SlpRouteDeps) {
+export async function slpAdsRoutes(app: SlpRouter, deps: SlpRouteDeps) {
   const { ads, characters, noodle, resolveViewerPersona } = deps;
   // Brands & ads off: nothing new is drawn, synced or written by the model; the pool stays editable.
   const ADS_OFF = { error: "Brands & ads is switched off in Backstage." };

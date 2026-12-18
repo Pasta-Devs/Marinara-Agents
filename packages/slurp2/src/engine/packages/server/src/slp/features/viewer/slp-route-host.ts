@@ -6,11 +6,11 @@ import { createGarnishAds } from "../ads/slp-ads-contract.js";
 import { createSlurpFirstPostQueue } from "../onboarding/slp-onboarding-contract.js";
 import type { SlpAccount } from "../../../../../shared/src/slp/slp-social.types.js";
 import { buildCreatorPublicIdentity } from "../feed/slp-feed-contract.js";
-import type { FastifyInstance } from "fastify";
+import type { SlpRouter } from "../../base/host/slp-web-routes.js";
 import { type SlpCreatorViewerSignalResponse } from "../../modules/requests/slp-request-schemas.js";
 
 /** Storage and service handles every Slurp route shares. Created once per route mount. */
-export function createSlpRouteHost<T>(app: FastifyInstance, noodle: T) {
+export function createSlpRouteHost<T>(app: SlpRouter, noodle: T) {
   const characters = createCharactersStorage(app.db);
   const characterGallery = createCharacterGalleryStorage(app.db);
   const connections = createConnectionsStorage(app.db);

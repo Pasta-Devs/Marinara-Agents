@@ -25,7 +25,7 @@ import { readSlurpClosedCouplePageIds } from "../projects/slp-projects-contract.
 import { createSlurpPopulationStorage } from "../../data/audience/slp-audience-storage-funnel.js";
 import { SLURP_NAMED_CAST_LIMIT } from "../../../../../shared/src/slp/slp-population.js";
 import { slpCreatorUnlockPriceFromMetadata } from "../../modules/economy/slp-prices.js";
-import type { FastifyInstance } from "fastify";
+import type { SlpRouter } from "../../base/host/slp-web-routes.js";
 import { slpCreatorPageCursorSchema, SLP_CREATOR_FEED_PAGE_SIZE } from "../../modules/requests/slp-request-schemas.js";
 import type { SlpRouteDeps } from "../viewer/slp-viewer-contract.js";
 import { markSlurpExtrasReached } from "../../data/settings/slp-extras-offer-storage.js";
@@ -50,7 +50,7 @@ const slpCreatorSubscriberPageQuerySchema = slpCreatorPageCursorSchema.and(
     limit: z.coerce.number().int().min(1).max(SLP_CREATOR_FEED_PAGE_SIZE).default(SLP_CREATOR_FEED_PAGE_SIZE),
   }),
 );
-export async function slpWalletRoutes(app: FastifyInstance, deps: SlpRouteDeps) {
+export async function slpWalletRoutes(app: SlpRouter, deps: SlpRouteDeps) {
   const { buildViewerContext, buildViewerShell, characters, creatorBelongsToViewer, noodle, resolveViewerPersona } =
     deps;
   /**

@@ -6,7 +6,7 @@ import { reactToSlurpPayment } from "../../economy/slp-economy-contract.js";
 import { slurpCommissionDeliveryDelayMs } from "../../../modules/messages/slp-messaging.js";
 import { deliverAutomaticSlurpCommission } from "./slp-commission-delivery-service.js";
 import { slurpMessageMediaUrl } from "../../../base/media/slp-media.js";
-import type { FastifyInstance } from "fastify";
+import type { SlpRouter } from "../../../base/host/slp-web-routes.js";
 import { personaQuerySchema } from "../../../modules/messages/slp-messages-schemas.js";
 import type { SlpMessagesContext } from "../slp-messages-context.js";
 
@@ -35,7 +35,7 @@ const commissionDeliveryRequests = new Set<string>();
 // Same race as delivery: accept draws the character Creator's image before the storage queue can
 // serialize anything, so a double-click or retry would draw twice for one commission.
 const commissionAcceptRequests = new Set<string>();
-export async function slpCommissionsRoutes(app: FastifyInstance, messaging: SlpMessagesContext) {
+export async function slpCommissionsRoutes(app: SlpRouter, messaging: SlpMessagesContext) {
   const { messages, ownsCreator, requireViewer, slurp } = messaging;
   app.post("/messages/commissions", async (req, reply) => {
     const parsed = commissionBriefSchema.safeParse(req.body ?? {});

@@ -31,11 +31,11 @@ import { resolveNoodlerPublicIdentity } from "../feed/slp-feed-contract.js";
 import { isSlurpViewerActorAccount } from "../../modules/settings/slp-settings.js";
 import { generateSlurpArc, SlurpArcGenerationFailure } from "./slp-arc-generation-service.js";
 import { SLP_STORYLINES_OFF, slpExtensionOn } from "../../../../../shared/src/slp/slp-extensions.js";
-import type { FastifyInstance } from "fastify";
+import type { SlpRouter } from "../../base/host/slp-web-routes.js";
 import type { SlpRouteDeps } from "../viewer/slp-viewer-contract.js";
 
 import { slurpWorldNowMs, slurpWorldNow } from "../../../../../shared/src/slp/slp-world-clock.js";
-export async function slpProjectsRoutes(app: FastifyInstance, deps: SlpRouteDeps) {
+export async function slpProjectsRoutes(app: SlpRouter, deps: SlpRouteDeps) {
   const { creatorBelongsToViewer, noodle, resolveViewerPersona } = deps;
   // Storylines off: nothing new starts or moves on; ending, editing and deleting still work.
   const storylinesOff = async () => !slpExtensionOn(await noodle.getSettings(), "storylines");

@@ -827,3 +827,19 @@ checks.
   `base/media/SlpPostImageCropEditor.tsx`, `features/settings/slp-ltm-sharing-offer.ts` and
   `features/settings/slp-settings-hooks.ts`.
 - **Migration consequence:** none. No Slurp file is removed, and the regression rules are unchanged.
+
+## Files go through the Engine (2026-12-18)
+
+- **Problem:** Slurp's server read the Engine's avatars, chat galleries and Professor Mari's sprites
+  with `node:fs` from the Engine's data folder, which a native Engine without a Node file system
+  cannot offer.
+- **Decision:** the Engine's pictures come through `api.media` and Slurp's own files through its
+  package file store, both bound in `base/host/slp-package-files.ts`. No server file imports
+  `node:fs`, `node:fs/promises` or the Engine's `utils/data-dir`. Part of
+  Pasta-Devs/Marinara-Agents#2740.
+- **Affected modules:** `base/media/slp-engine-avatar.ts`, `base/media/slp-vision.ts`,
+  `features/media/slp-public-images-service.ts` and `base/host/slp-package-files.ts`.
+- **Rejected alternative:** keeping `node:fs` for folders the Engine owns. It ties Slurp to a Node
+  Engine and to the Engine's folder layout.
+- **Migration consequence:** none for stored data or routes. The architecture regression fails when
+  a server file imports the disk or the Engine's data folder again.

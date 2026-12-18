@@ -8,7 +8,7 @@ import { generateCreatorArtwork } from "../creators/slp-creators-contract.js";
 import { createScheduledFollowUps } from "../../modules/messages/slp-follow-up.js";
 import { createSlurpReplyQueueStorage } from "../../data/messages/slp-reply-queue-storage.js";
 import { reactToSlurpPayment } from "../economy/slp-economy-contract.js";
-import type { FastifyInstance } from "fastify";
+import type { SlpRouter } from "../../base/host/slp-web-routes.js";
 import { personaQuerySchema } from "../../modules/messages/slp-messages-schemas.js";
 import type { SlpMessagesContext } from "./slp-messages-context.js";
 import { slpCreatorUnlockPriceFromMetadata } from "../../modules/economy/slp-prices.js";
@@ -61,7 +61,7 @@ const slurpClosedThreadText = (result: { reason?: "couple_page" }) =>
     ? "This page belongs to two Creators. Write to one of them on their own page."
     : "This Creator is not accepting messages.";
 
-export async function slpMessagesSendRoutes(app: FastifyInstance, messaging: SlpMessagesContext) {
+export async function slpMessagesSendRoutes(app: SlpRouter, messaging: SlpMessagesContext) {
   const { freshView, maskForViewer, messages, ownsCreator, requireViewer, seatIn, slurp } = messaging;
 
   app.post("/messages/share-post", async (req, reply) => {

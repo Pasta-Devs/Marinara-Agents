@@ -1,6 +1,6 @@
 import { slpMessageDetailsRoutes } from "./slp-message-details-routes.js";
 import { slpMessageDeepDetailsRoutes } from "./slp-message-deep-details-routes.js";
-import type { FastifyInstance } from "fastify";
+import type { SlpRouter } from "../../base/host/slp-web-routes.js";
 import { slpCommissionsRoutes } from "./commissions/slp-commissions-routes.js";
 import { createSlpMessagesContext } from "./slp-messages-context.js";
 import { slpMessagesCreatorRoutes } from "./slp-messages-creator-routes.js";
@@ -16,7 +16,7 @@ import { withSlpSceneLock } from "./scenes/slp-roleplay-scene-lock.js";
 
 /** Mounts every direct-message route against one shared messages context. */
 export async function slpMessagesRoutes(
-  app: FastifyInstance,
+  app: SlpRouter,
   dependencies: Parameters<typeof createSlpMessagesContext>[1],
   messages: Parameters<typeof createSlpMessagesContext>[2],
 ) {

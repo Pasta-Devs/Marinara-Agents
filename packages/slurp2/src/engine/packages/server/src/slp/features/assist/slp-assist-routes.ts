@@ -1,4 +1,4 @@
-import type { FastifyInstance } from "fastify";
+import type { SlpRouter } from "../../base/host/slp-web-routes.js";
 import { logger } from "../../../lib/logger.js";
 import { getErrorMessage } from "../../modules/creators/slp-public-support.js";
 import { slpActionCatalog } from "../../../../../shared/src/slp/slp-actions.js";
@@ -8,7 +8,7 @@ import { runSlpAction } from "./slp-action-runner.js";
  * The action layer over HTTP: `GET /slurp/actions` lists what Slurp can do for the player,
  * `POST /slurp/actions/:name` does one thing. The app's AI assist uses these routes.
  */
-export async function slpAssistRoutes(app: FastifyInstance) {
+export async function slpAssistRoutes(app: SlpRouter) {
   app.get("/slurp/actions", async () => ({ actions: slpActionCatalog() }));
 
   app.post("/slurp/actions/:name", async (req, reply) => {

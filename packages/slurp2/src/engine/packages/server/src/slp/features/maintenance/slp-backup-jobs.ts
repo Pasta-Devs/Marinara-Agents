@@ -7,7 +7,7 @@ import { loadSlurpWorldClock } from "../../data/settings/slp-world-clock-storage
 import { slurpWorldNowMs, slurpWorldOffsetMs } from "../../../../../shared/src/slp/slp-world-clock.js";
 import { type StoredZipEntry, jsonEntry, writeStoredZip, readStoredZip } from "../../modules/maintenance/slp-backup.js";
 import { slpFiles } from "../../base/host/slp-package-files.js";
-import type { FastifyInstance } from "fastify";
+import type { SlpRouter } from "../../base/host/slp-web-routes.js";
 import { migrateSlurpSupportThreads } from "../../data/messages/slp-support-migration.js";
 import type { SlpRouteDeps } from "../viewer/slp-viewer-contract.js";
 
@@ -15,7 +15,7 @@ import type { SlpRouteDeps } from "../viewer/slp-viewer-contract.js";
  * The backup/restore engine. Jobs, inspections, and the archive sweep timer live here and are
  * created once, when the maintenance routes mount.
  */
-export function createSlpBackupJobs(app: FastifyInstance, deps: SlpRouteDeps) {
+export function createSlpBackupJobs(app: SlpRouter, deps: SlpRouteDeps) {
   const { noodle } = deps;
   // Backup: export and restore
   //
@@ -207,14 +207,12 @@ export function createSlpBackupJobs(app: FastifyInstance, deps: SlpRouteDeps) {
         },
       })),
     ];
-    // The archive is written in pieces, so start from no file.
-    // ponytail: api.files takes no file mode, so an archive (or checkpoint) no longer gets the owner-only 0600 it had
-    // in the data folder; the Engine's store sets its permissions. Pass a private flag once api.files offers one.
+    // The archive is written in pieces, so start from no file. Only the account running Marinara may read it.
     writingArchives.add(filePath);
     try {
       await files.remove(filePath);
       await writeStoredZip(
-        (chunk) => files.append(filePath, chunk),
+        (chunk) => files.append(filePath, chunk, { private: true }),
         entries,
         ({ index, total, bytes, name }) => {
           job.mediaCompleted = Math.max(0, index - (entries.length - mediaFiles.length));

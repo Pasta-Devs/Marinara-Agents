@@ -1,4 +1,4 @@
-import type { FastifyInstance } from "fastify";
+import type { SlpRouter } from "../../base/host/slp-web-routes.js";
 import { logger } from "../../../lib/logger.js";
 import { createSlurpStorage } from "../../data/slp-storage.js";
 import { generateAndApplyCreatorPost, resolveSlurpAutomaticPostAccess } from "../feed/slp-feed-contract.js";
@@ -90,7 +90,7 @@ const BOND_ERRORS: Record<SlurpBondError, [number, string]> = {
  * request through, block a pair, suggest a pairing, cool a rivalry down, and answer brand offers for
  * the pages the player runs.
  */
-export async function slpCreatorTiesRoutes(app: FastifyInstance, deps: SlpRouteDeps) {
+export async function slpCreatorTiesRoutes(app: SlpRouter, deps: SlpRouteDeps) {
   const { noodle, resolveViewerPersona, creatorBelongsToViewer } = deps;
   const personaSchema = z.object({ personaId: z.string().trim().min(1) });
   // Storylines off: no collab or couple starts or moves on; declining, blocking and cooling still work.

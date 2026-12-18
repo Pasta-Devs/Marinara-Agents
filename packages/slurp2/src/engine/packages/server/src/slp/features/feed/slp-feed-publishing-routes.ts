@@ -23,12 +23,13 @@ import {
 } from "./slp-post-operation.js";
 import { resolveSlurpAutomaticPostAccess } from "./slp-automatic-post-access.js";
 import { admissionModeForRequest } from "../../../services/generation/connection-admission.js";
-import type { FastifyInstance } from "fastify";
+import type { SlpRouter } from "../../base/host/slp-web-routes.js";
 import { slurpPostTypeSchema } from "../../modules/requests/slp-request-schemas.js";
 import {
   type DecodedCreatorMediaRequest,
   decodeCreatorMediaRequest,
   sendCreatorMediaError,
+  SLP_MEDIA_UPLOAD_BODY_LIMIT,
 } from "../../base/host/slp-multipart.js";
 import type { SlpRouteDeps } from "../viewer/slp-viewer-contract.js";
 import { slurpPromptContext } from "../../base/prompting/slp-prompt-blocks.js";
@@ -56,7 +57,7 @@ const slpImagePromptConfirmationSchema = z.object({
     .max(20),
   debugMode: z.boolean().optional(),
 });
-export async function slpFeedPublishingRoutes(app: FastifyInstance, deps: SlpRouteDeps) {
+export async function slpFeedPublishingRoutes(app: SlpRouter, deps: SlpRouteDeps) {
   const { connections, noodle, slpCreatorImages } = deps;
   app.get("/slurp/auto-post/status", async (_req) => {
     return noodle.getNoodlerReserveStatus();
@@ -324,7 +325,7 @@ export async function slpFeedPublishingRoutes(app: FastifyInstance, deps: SlpRou
     return { cancelled: await slpCreatorImages.cancelReviewedImages(parsed.data.ids) };
   });
 
-  app.post("/refresh", async (req, reply) => {
+  app.post("/refresh", { bodyLimit: SLP_MEDIA_UPLOAD_BODY_LIMIT }, async (req, reply) => {
     let decoded: DecodedCreatorMediaRequest<z.output<typeof slurpCreatorGenerationRequestSchema>>;
     try {
       decoded = await decodeCreatorMediaRequest(req, {

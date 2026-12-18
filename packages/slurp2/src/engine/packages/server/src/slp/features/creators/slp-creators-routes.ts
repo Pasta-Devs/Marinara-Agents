@@ -30,7 +30,7 @@ import {
   stageProfilePublicIdentityLeak,
   stageProfileSourceDetailLeak,
 } from "../../base/identity/slp-identity-protection.js";
-import type { FastifyInstance } from "fastify";
+import type { SlpRouter } from "../../base/host/slp-web-routes.js";
 import { slurpDiscoveryTagNameSchema } from "../../modules/requests/slp-request-schemas.js";
 import type { SlpRouteDeps } from "../viewer/slp-viewer-contract.js";
 import { slurpPromptContext } from "../../base/prompting/slp-prompt-blocks.js";
@@ -51,7 +51,7 @@ const slpStageProfileUpdateRequestSchema = slpStageProfileUpdateSchema.extend({
     .optional(),
   confirmAvatarReview: z.boolean().optional(),
 });
-export async function slpCreatorsRoutes(app: FastifyInstance, deps: SlpRouteDeps) {
+export async function slpCreatorsRoutes(app: SlpRouter, deps: SlpRouteDeps) {
   await slpContinuityRoutes(app);
   await slpWardrobeRoutes(app, deps);
   const { characters, connections, noodle, resolveNoodlerPublicIdentity, resolveViewerPersona } = deps;

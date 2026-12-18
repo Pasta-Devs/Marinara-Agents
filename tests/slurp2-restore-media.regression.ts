@@ -219,9 +219,10 @@ async function main() {
     assert.ok(adoptAt > entry.indexOf("await registerTables("), "the copy runs at activation");
     for (const later of [
       "setSlpPackageFiles(files);",
+      "setSlpEngineMedia(media);",
       "recoverPendingPayments()",
       "migrateSlurpSupportThreads(app.db)",
-      "api.registerPrivilegedRoutes(",
+      "registerRoutes(router.routes",
       "startSlpAutoPostScheduler(",
     ]) {
       assert.ok(entry.indexOf(later) > adoptAt, `${later} waits for the copy`);

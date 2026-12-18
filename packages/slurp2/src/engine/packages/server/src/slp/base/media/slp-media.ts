@@ -1,4 +1,4 @@
-import type { FastifyReply } from "fastify";
+import type { SlpReply } from "../host/slp-web-routes.js";
 import type { SlpCreatorManagedPost } from "../../../../../shared/src/slp/slp-social.types.js";
 import { logger } from "../../../lib/logger.js";
 import { isAllowedImageBuffer } from "../../../utils/security.js";
@@ -222,14 +222,14 @@ function slpImageTypeOfBytes(bytes: Buffer): { ext: string; mimeType: string } |
   return bytes.length >= 2 && bytes[0] === 0x42 && bytes[1] === 0x4d ? { ext: "bmp", mimeType: "image/bmp" } : null;
 }
 
-/** The headers `serve` reads for ranges and conditional answers, taken from the Fastify request. */
+/** The headers `serve` reads for ranges and conditional answers, taken from the route's request. */
 const SERVE_REQUEST_HEADERS = ["range", "if-range", "if-none-match", "if-modified-since"] as const;
 
 /**
  * Send a stored Slurp picture as the image type its own bytes show, with `nosniff`, never as the type
  * its file name suggests. A file that is not a picture is not sent at all.
  */
-export async function sendSlurpImageFile(reply: FastifyReply, path: string) {
+export async function sendSlurpImageFile(reply: SlpReply, path: string) {
   let type: { ext: string; mimeType: string } | null = null;
   try {
     const head = await readSlpMediaHead(path, 256);

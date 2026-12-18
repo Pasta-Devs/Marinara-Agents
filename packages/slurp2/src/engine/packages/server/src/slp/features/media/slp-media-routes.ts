@@ -12,11 +12,15 @@ import { creatorMediaExists, resolveCreatorMediaVariant, sendSlurpImageFile } fr
 import { resolveEngineAvatarVariant } from "../../base/media/slp-engine-avatar.js";
 import { tryCreatorAccountOperation } from "../../base/locking/slp-account-operation-lock.js";
 import { generateCreatorArtwork } from "../creators/slp-creators-contract.js";
-import type { FastifyInstance } from "fastify";
-import { readCreatorMultipart, sendCreatorMediaError } from "../../base/host/slp-multipart.js";
+import type { SlpRouter } from "../../base/host/slp-web-routes.js";
+import {
+  readCreatorMultipart,
+  sendCreatorMediaError,
+  SLP_MEDIA_UPLOAD_BODY_LIMIT,
+} from "../../base/host/slp-multipart.js";
 import type { SlpRouteDeps } from "../viewer/slp-viewer-contract.js";
 
-export async function slpMediaRoutes(app: FastifyInstance, deps: SlpRouteDeps) {
+export async function slpMediaRoutes(app: SlpRouter, deps: SlpRouteDeps) {
   const { noodle } = deps;
   app.get("/noodler/accounts/:id/avatar/:fileName", async (req, reply) => {
     const { id, fileName } = req.params as { id: string; fileName: string };
@@ -78,7 +82,7 @@ export async function slpMediaRoutes(app: FastifyInstance, deps: SlpRouteDeps) {
     return sendSlurpImageFile(reply.header("Cache-Control", "private, max-age=31536000, immutable"), served);
   });
 
-  app.post("/slurp/accounts/:id/avatar", async (req, reply) => {
+  app.post("/slurp/accounts/:id/avatar", { bodyLimit: SLP_MEDIA_UPLOAD_BODY_LIMIT }, async (req, reply) => {
     const { id } = req.params as { id: string };
     try {
       const { media } = await readCreatorMultipart(req);
@@ -143,7 +147,7 @@ export async function slpMediaRoutes(app: FastifyInstance, deps: SlpRouteDeps) {
     return locked.value;
   });
 
-  app.post("/slurp/accounts/:id/banner", async (req, reply) => {
+  app.post("/slurp/accounts/:id/banner", { bodyLimit: SLP_MEDIA_UPLOAD_BODY_LIMIT }, async (req, reply) => {
     const { id } = req.params as { id: string };
     try {
       const { media } = await readCreatorMultipart(req);

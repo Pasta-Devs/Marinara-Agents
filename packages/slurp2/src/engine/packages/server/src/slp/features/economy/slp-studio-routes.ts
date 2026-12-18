@@ -14,11 +14,11 @@ import { slurpFollowerMilestone, slurpMilestonesCrossed } from "../../modules/wo
 import { slurpGoalProgress } from "../../modules/projects/slp-goal.js";
 import { slurpLikesByWeek } from "../../modules/economy/slp-studio-stats.js";
 import { isSlurpViewerActorAccount } from "../../modules/settings/slp-settings.js";
-import type { FastifyInstance } from "fastify";
+import type { SlpRouter } from "../../base/host/slp-web-routes.js";
 import type { SlpRouteDeps } from "../viewer/slp-viewer-contract.js";
 
 import { slurpWorldNow } from "../../../../../shared/src/slp/slp-world-clock.js";
-export async function slpStudioRoutes(app: FastifyInstance, deps: SlpRouteDeps) {
+export async function slpStudioRoutes(app: SlpRouter, deps: SlpRouteDeps) {
   const { creatorBelongsToViewer, noodle, resolveViewerPersona } = deps;
   app.get("/slurp/studio", async (req, reply) => {
     const { markVisit, ...query } = (req.query ?? {}) as { markVisit?: string } & Record<string, unknown>;

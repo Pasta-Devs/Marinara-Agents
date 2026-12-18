@@ -119,7 +119,6 @@ const EXPECTED = [
   "POST /messages/creators/:creatorAccountId/request-fan-reply",
   "POST /messages/share-post",
   "POST /slurp/posts/:id/report",
-  "ADDCONTENTTYPEPARSER application/zip",
   "DELETE /data",
   "DELETE /data/activity",
   "DELETE /data/unused",
@@ -541,7 +540,9 @@ const ADDED_ROUTES = new Set([
 // Routes staging had that Slurp2 no longer serves. The share card is now drawn on a canvas in
 // the browser: the server render needed fonts installed on the host, which Engine hosts often
 // lack, so the card came out as the bare post image with no name, title, or caption.
-const REMOVED_ROUTES = new Set(["GET /noodler/posts/:id/share-card"]);
+// The zip body parser went with the move to the Engine's web routes (Capability API 1.868): the
+// backup restore routes read the upload from the standard request themselves.
+const REMOVED_ROUTES = new Set(["GET /noodler/posts/:id/share-card", "ADDCONTENTTYPEPARSER application/zip"]);
 
 const stagingRoutes = readFileSync(join(import.meta.dirname, "fixtures/slurp2-route-inventory.staging.txt"), "utf8")
   .split("\n")
@@ -667,7 +668,11 @@ assert.deepEqual(
   "only persisted-media GET routes may retain the old path",
 );
 const entry = readFileSync(join(root, "slp-server-entry.ts"), "utf8");
-assert.match(entry, /mountSlpRoutes\(Object\.assign\(router, \{ db: app\.db, noodle \}\)/u);
+assert.match(
+  entry,
+  /const router = createSlpRouter\(app\.db\);\s*await mountSlpRoutes\(router\);\s*addTeardown\(await registerRoutes\(router\.routes, \{ prefix: "\/api\/slurp2" \}\)\);/u,
+);
+assert.doesNotMatch(entry, /registerPrivilegedRoutes/u, "Slurp's routes use the Engine's standard web routes");
 assert.equal(existsSync(join(root, "features/maintenance/slp-backup-routes.ts")), true);
 // A route that builds the messages storage from the facet module gets no core factory and throws
 // "Slurp core storage factory is required" (Start over, Stir); data/slp-storage.ts wires it.

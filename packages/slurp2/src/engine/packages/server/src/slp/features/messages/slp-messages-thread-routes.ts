@@ -19,7 +19,7 @@ import {
   SLURP_WORKING_NOTE_LIMIT,
   SLURP_LONGTERM_NOTE_LIMIT,
 } from "../../modules/messages/slp-thread-notes.js";
-import type { FastifyInstance } from "fastify";
+import type { SlpRouter } from "../../base/host/slp-web-routes.js";
 import { SLURP_SUPPORT_ACCOUNT_ID } from "../../../../../shared/src/slp/slp-support.js";
 import { slpExtensionOn } from "../../../../../shared/src/slp/slp-extensions.js";
 import { SLURP_SUPPORT_NAME } from "../../modules/messages/slp-dm-roles.js";
@@ -43,7 +43,7 @@ const messagePageSchema = personaQuerySchema.extend({
 /** The quote each open brief would get from the Creator's own pricing, for the quote form. */
 const withSuggestedQuotes = <T extends { brief: string }>(commissions: T[], pricing: SlurpCommissionPricing) =>
   commissions.map((commission) => ({ ...commission, suggestedPrice: slurpCommissionQuote(commission.brief, pricing) }));
-export async function slpMessagesThreadRoutes(app: FastifyInstance, messaging: SlpMessagesContext) {
+export async function slpMessagesThreadRoutes(app: SlpRouter, messaging: SlpMessagesContext) {
   const {
     creatorPresence,
     freshView,

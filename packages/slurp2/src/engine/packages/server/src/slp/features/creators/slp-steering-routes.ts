@@ -1,4 +1,4 @@
-import type { FastifyInstance } from "fastify";
+import type { SlpRouter } from "../../base/host/slp-web-routes.js";
 import { z } from "zod";
 import {
   SLP_STEERING_MOODS,
@@ -46,7 +46,7 @@ const spiceChips = z.array(z.string().trim().min(1).max(SLP_SPICE_CHIP_MAX)).max
  * above it, and which of the player's tastes they lean into.
  */
 async function creatorSpice(
-  db: FastifyInstance["db"],
+  db: SlpRouter["db"],
   account: Pick<SlpAccount, "id"> & { settings: { strategy?: unknown } },
   source: Pick<SlpAccount, "kind" | "entityId"> | null,
 ) {
@@ -73,7 +73,7 @@ async function creatorSpice(
  * The player's steering for one Creator: what is going on in their life, how often they post,
  * and one-off ideas for the next posts. Managed-only, like the Creator settings around it.
  */
-export async function slpSteeringRoutes(app: FastifyInstance, deps: SlpRouteDeps) {
+export async function slpSteeringRoutes(app: SlpRouter, deps: SlpRouteDeps) {
   const { noodle } = deps;
   const creatorId = async (req: { params: unknown }) => {
     const { id } = req.params as { id: string };

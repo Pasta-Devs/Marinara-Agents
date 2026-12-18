@@ -12,7 +12,7 @@ import { buildSlurpMessagePrompt } from "./slp-message-generation-service.js";
 import { resolveSlurpReplyAvailability, resolveSlurpReplyViewer } from "./slp-thread-stance.js";
 import { activeSlurpStrikes } from "../../modules/world/slp-stance.js";
 import { describeSlurpDayVibe } from "../world/slp-world-contract.js";
-import type { FastifyInstance } from "fastify";
+import type { SlpRouter } from "../../base/host/slp-web-routes.js";
 import { personaQuerySchema } from "../../modules/messages/slp-messages-schemas.js";
 import type { SlpMessagesContext } from "./slp-messages-context.js";
 import { SLURP_FUNNEL_STAGES } from "../../../../../shared/src/slp/slp-population.js";
@@ -58,7 +58,7 @@ const messagingPatchSchema = z.object({
   commissionMax: z.number().int().min(1).max(99999).optional(),
   autoQuote: z.boolean().optional(),
 });
-export async function slpMessagesCreatorRoutes(app: FastifyInstance, messaging: SlpMessagesContext) {
+export async function slpMessagesCreatorRoutes(app: SlpRouter, messaging: SlpMessagesContext) {
   const { freshView, messages, ownsCreator, population, requireViewer, slurp } = messaging;
   /**
    * Write as the Creator, in your own words.

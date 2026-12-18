@@ -1,4 +1,4 @@
-import type { FastifyInstance } from "fastify";
+import type { SlpRouter } from "../../base/host/slp-web-routes.js";
 import { z } from "zod";
 import { slpExtensionOn } from "../../../../../shared/src/slp/slp-extensions.js";
 import { slpLiveView, slpLiveViewers } from "../../../../../shared/src/slp/slp-live.js";
@@ -21,7 +21,7 @@ const TIP_ERRORS = {
 } as const;
 
 /** Live shows: who is live now, one show for the screen, and the player's tips. */
-export async function slpLiveRoutes(app: FastifyInstance, { noodle, resolveViewerPersona }: SlpRouteDeps) {
+export async function slpLiveRoutes(app: SlpRouter, { noodle, resolveViewerPersona }: SlpRouteDeps) {
   const storage = createSlurpLiveStorage(app.db);
   const liveOn = async () => slpExtensionOn(await noodle.getSettings(), "live");
 

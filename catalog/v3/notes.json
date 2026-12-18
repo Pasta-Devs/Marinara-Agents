@@ -1298,6 +1298,12 @@
     "slurp2": {
       "versions": [
         {
+          "version": "0.7.0",
+          "date": "2026-12-18",
+          "notes": "- Changed: Slurp asks the Engine for the Engine's own pictures instead of opening its folders. That covers character and persona avatars (for the small copies the feed shows), the gallery pictures a post links to (when a model looks at them) and Professor Mari's sprites (references for her pictures).\n- Changed: new backup archives, restore uploads waiting for Apply and timeline checkpoints are again readable only by the account that runs Marinara, as they were before 0.6.0. Files that 0.6.0 wrote keep the access they have. On Windows they keep the data folder's access rules.\n- Changed: Slurp's routes now run on the Engine's standard web routes. Their addresses, answers and size limits stay the same: a backup upload still takes up to 2 GB, a picture upload up to 20 MB.\n- Needs a Marinara Engine with capability API 1.868 or newer; an older Engine keeps the Slurp it has.",
+          "highlight": true
+        },
+        {
           "version": "0.6.0",
           "date": "2026-12-17",
           "notes": "- Changed: Slurp keeps its pictures, timeline checkpoints and backup archives in its own folder, `package-data/slurp2` in the data folder. On its first start it copies `gallery/slurp2-media` and `slurp2-checkpoints` there, checks every copy and leaves both old folders as they were, so everything saved before the update keeps working. If a copy fails its check, Slurp does not start and names the folder; nothing is removed, and the next start tries again. Links in the old folders are not copied; Slurp's log names each one. Once 0.6.0 works for you, copy the files those links point to into the same place under `package-data/slurp2`, then delete the two old folders to free the space.\n- Changed: the Engine's file store sends the pictures, so a request for part of one gets only those bytes. An Engine avatar at a width Slurp does not keep now opens from the Engine's own avatar address.\n- Needs a Marinara Engine with capability API 1.866 or newer; an older Engine keeps 0.5.0.",
@@ -1410,12 +1416,6 @@
           "date": "2026-12-01",
           "notes": "- Important: please install this update before your next Marinara Engine update. That Engine update hands packages each persona in the same card format as characters, and older Slurp versions would read a persona's creator profile, appearance and avatar there as blank. Slurp now reads personas in both formats. Your personas and chats stay as they are. (#2554)",
           "highlight": true
-        },
-        {
-          "version": "0.4.30",
-          "date": "2026-11-28",
-          "notes": "- With **Lorebook context** on, Slurp sends images from matching lorebook entries to compatible image connections.",
-          "highlight": false
         }
       ]
     },

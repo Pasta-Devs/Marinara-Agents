@@ -1,4 +1,4 @@
-import type { FastifyInstance } from "fastify";
+import type { SlpRouter } from "../../base/host/slp-web-routes.js";
 import { resolveCreatorCharacterCanon } from "../../data/creators/slp-source-resolve.js";
 import { SLP_CANON_READING_SCALE } from "../../base/prompting/slp-prompt-safety.js";
 import { slpCreatorPublicIdentityFor } from "./slp-public-identity.js";
@@ -17,7 +17,7 @@ import {
  * Managed-only, like the Creator settings around it. The card text is resolved exactly as a post
  * resolves it for the reading, disclosure included, so "current" here is what the next post checks.
  */
-export async function slpCanonAnchorRoutes(app: FastifyInstance, deps: SlpRouteDeps) {
+export async function slpCanonAnchorRoutes(app: SlpRouter, deps: SlpRouteDeps) {
   const { noodle } = deps;
   const canonTextFor = async (id: string) => {
     const account = await noodle.getNoodlerAccountById(id);
