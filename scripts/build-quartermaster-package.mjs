@@ -40,17 +40,19 @@ const PACKAGE_ID = "quartermaster";
 // release (0.1.0-dev.2 < 0.1.0), so once a plain 0.1.0 is installed, no
 // prerelease build can ever look newer to Download Agents. Never reset the
 // version back down afterward, even across a long dev-iteration stretch.
-const VERSION = "0.2.0";
+const VERSION = "0.3.0";
 // Declared against the exact staging Engine this scaffold was built and tested
 // against. Do not lower this to reach stable users — see CONTRIBUTING.md.
 const ENGINE_MIN = "2.5.3";
 const MAX_ENGINE_EXCLUSIVE = "4.0.0";
-// 1.866: api.files and api.registerRoutes (Pasta-Devs/Marinara-Engine#11001). An
-// older Engine never installs this version and keeps the one it has.
-const CAPABILITY_API = Object.freeze({ major: 1, minor: 866 });
+// 1.866: api.files and api.registerRoutes (Pasta-Devs/Marinara-Engine#11001).
+// 1.867: api.media saves and removes the outfit portrait's copy that becomes the
+// persona's real avatar (Pasta-Devs/Marinara-Engine#11037). An older Engine
+// never installs this version and keeps the one it has.
+const CAPABILITY_API = Object.freeze({ major: 1, minor: 867 });
 const BUILT_AGAINST = Object.freeze({
   engineVersion: "2.5.3",
-  engineCommit: "c3f389846a760472995c3c6891ca047a0b646d8c",
+  engineCommit: "6f22299d98c2c0e6a0f73d2c938dcb255ecf82b6",
 });
 // Where item images and outfit portraits sat before 0.2.0. server.mjs copies
 // it into the package's own folder once (api.files.adoptLegacyFolder), which
@@ -197,7 +199,8 @@ const manifest = {
     ...iconFiles.map((file) => ({ path: file.path, sha256: sha256(file.data), bytes: file.data.byteLength })),
   ],
   // storage: package-owned inventory/outfit records via persistence.documents,
-  //   and the item images and outfit portraits in its own folder (api.files).
+  //   the item images and outfit portraits in its own folder (api.files), and
+  //   the persona avatar copy in the chat's avatar folder (api.media).
   // routes: serves those records and pictures under /api/quartermaster.
   // chat-read: the sheet needs to know which chat it's showing.
   // chat-write: syncAppearanceMacro (server.mjs) writes chatMeta.macroVariables

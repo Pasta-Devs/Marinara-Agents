@@ -1,5 +1,14 @@
 # Quartermaster changelog
 
+## 0.3.0 — 2026-12-18 [quiet]
+- With "replace persona's real avatar on equip" on, Marinara now saves the copy of the outfit
+  portrait that becomes the persona's avatar, and removes it again. Quartermaster no longer writes into
+  Marinara's avatars folder itself, and the setting works as before.
+- A chat's copy from before this update stays in data/avatars/npc, because Marinara removes only
+  the copies it saved for Quartermaster.
+- Needs a Marinara release after 2.5.3 (Capability API 1.867). Older versions of Marinara keep
+  the Quartermaster they have.
+
 ## 0.2.0 — 2026-12-17
 - Item images and outfit portraits move to Quartermaster's own folder in Marinara's data folder,
   `data/package-data/quartermaster`. The first start after the update copies them there from

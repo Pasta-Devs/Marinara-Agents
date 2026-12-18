@@ -4,7 +4,7 @@ A per-chat RPG character sheet and inventory manager with equip slots around you
 portrait, a full inventory with item locations, saved outfits, and AI-generated images — in a
 draggable floating dock, plus a native Tracker Panel view.
 
-**Requires a Marinara Engine release after 2.5.3** (Capability API 1.866). Roleplay only (no Game
+**Requires a Marinara Engine release after 2.5.3** (Capability API 1.867). Roleplay only (no Game
 Mode yet), persona only (no party/NPC support yet).
 
 ## Install and enable
@@ -287,6 +287,15 @@ and every bundled icon, and writes `artifacts/quartermaster-<version>.zip` — r
 overwrite an already-released version's artifact file if you forget to bump `VERSION` first.
 
 ## Changelog
+
+### 0.3.0
+- With "replace persona's real avatar on equip" on, Marinara now saves the copy of the outfit
+  portrait that becomes the persona's avatar, and removes it again. Quartermaster no longer writes into
+  Marinara's avatars folder itself, and the setting works as before.
+- A chat's copy from before this update stays in `data/avatars/npc`, because Marinara removes only
+  the copies it saved for Quartermaster.
+- Needs a Marinara release after 2.5.3 (Capability API 1.867). Older versions of Marinara keep
+  the Quartermaster they have.
 
 ### 0.2.0
 - Item images and outfit portraits move to Quartermaster's own folder in Marinara's data folder,
