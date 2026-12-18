@@ -79,10 +79,12 @@ async function main() {
   const { bindNoodleMedia, prepareNoodleVisionAttachments } = loadNoodleVision(warnings);
   const png = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 1, 2, 3]);
   const avif = new Uint8Array([0, 0, 0, 16, ...Buffer.from("ftypavif"), 0, 0, 0, 0, 4, 5]);
+  const jpeg = new Uint8Array([0xff, 0xd8, 0xff, 0xe0, 6, 7]);
   const pictures: Record<string, { bytes: Uint8Array; mimeType: string; size?: number }> = {
     "/api/gallery/file/noodle/post.png": { bytes: png, mimeType: "image/png" },
     "/api/characters/c1/gallery/file/photo.avif": { bytes: avif, mimeType: "image/avif" },
     "/api/characters/personas/p1/gallery/file/selfie.png": { bytes: png, mimeType: "image/png" },
+    "/api/gallery/file/chat-1/photo.jpg?v=2": { bytes: jpeg, mimeType: "image/jpeg" },
     "/api/global-gallery/file/huge.png": { bytes: png, mimeType: "image/png", size: VISION_MAX_SOURCE_BYTES + 1 },
     "/api/avatars/file/avatar.png": { bytes: png, mimeType: "image/png" },
     "/sprites/mari/Mari_profile.png": { bytes: png, mimeType: "image/png" },
@@ -124,8 +126,9 @@ async function main() {
         "/api/characters/personas/p1/gallery/file/selfie.png",
         `data:image/jpeg;base64,${Buffer.from(png).toString("base64")}`,
       ],
+      ["/api/gallery/file/chat-1/photo.jpg?v=2", `data:image/jpeg;base64,${Buffer.from(jpeg).toString("base64")}`],
     ],
-    "chat (gallery/noodle), character and persona gallery pictures, an AVIF among them, must reach the model",
+    "chat (gallery/noodle and a chat's own), character and persona gallery pictures, an AVIF and a JPEG among them, must reach the model",
   );
   assert.ok(calls.includes("stat /api/global-gallery/file/huge.png"));
   assert.ok(!calls.includes("read /api/global-gallery/file/huge.png"), "a picture over the limit must not be read");
