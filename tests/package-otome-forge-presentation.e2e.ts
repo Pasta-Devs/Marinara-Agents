@@ -4055,7 +4055,7 @@ test("#2458: Otome Hearth's Story lists her friends with stars, and Add a friend
   await openCast(root);
   await expect(root.getByRole("heading", { name: "Friends", exact: true })).toBeVisible();
   const friends = root.getByRole("list", { name: "Friends", exact: true });
-  // 0.83.0: Export Bibles, which saves the friends' bibles too, comes after them at the end of Your cast.
+  // Export Bibles, which saves the friends' bibles too, comes after them at the end of Your cast.
   await expect(friends.locator("xpath=following::button[normalize-space(.)='Export Bibles']")).toBeVisible();
   const card = friends.getByRole("listitem").filter({ hasText: "Kaveh" });
   await expect(card.getByText("Friend · he/him", { exact: true })).toBeVisible();

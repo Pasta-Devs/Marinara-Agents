@@ -178,7 +178,7 @@ try {
     return manifest;
   };
 
-  // Calls 1.4.0 moves its files into the Engine's package folder (api.files).
+  // Calls moves its files into the Engine's package folder (api.files).
   const legacyManifest = {
     version: 1,
     characterId: "legacy-character",
@@ -349,7 +349,7 @@ try {
   assert.equal(file, "character-videos/swarm-character/idle.mp4");
   assert.deepEqual(Buffer.from(await store.read(file)), mp4);
 
-  // Calls 1.5.0 reads the avatar a clip starts from through api.media, by its file name in the Engine's avatars folder.
+  // Calls reads the avatar a clip starts from through api.media, by its file name in the Engine's avatars folder.
   const png = Buffer.from("89504e470d0a1a0a0000000d49484452", "hex");
   const mediaReads = [];
   stopMedia = bindCallMedia({

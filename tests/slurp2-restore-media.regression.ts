@@ -10,9 +10,9 @@ import { createPackageFiles, packageFilesRoot } from "./fixtures/package-files.m
 // A Slurp backup is untrusted input (#1476). Its pictures come back only as PNG, JPEG, WebP, GIF or
 // AVIF files whose extension names the type their bytes show, and every route that sends a stored
 // picture sends it as the type its bytes show, with nosniff, never as a type taken from the file name.
-// Since 0.6.0 the pictures live in Slurp's own folder (api.files, tests/fixtures/package-files.mjs stands in for it):
-// activation copies the old data-folder folders in once, keeps them as they were, and refuses to start when a copy
-// fails its check.
+// The pictures live in Slurp's own folder (api.files, tests/fixtures/package-files.mjs stands in for it): activation
+// copies the old data-folder folders in once, keeps them as they were, and refuses to start when a copy fails its
+// check.
 // Needs MARINARA_ENGINE_ROOT (an Engine checkout with node_modules); run it without
 // tests/tsconfig.regressions.json, like slurp2-engine-avatar-variant.
 const repoRoot = resolve(dirname(process.argv[1] ?? process.cwd()), "..");

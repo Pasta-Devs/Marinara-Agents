@@ -320,7 +320,7 @@ const names = new Map([
   assert.deepEqual(readSlpImageSize(gif), { width: 320, height: 240 });
   assert.equal(readSlpImageSize(Buffer.from("not a picture at all, just text")), null);
   assert.equal(readSlpImageSize(jpeg.subarray(0, 2_000)), null, "a cut-off JPEG is unknown, not a guess");
-  // Since 0.6.0 the first bytes come from Slurp's own folder (api.files); here that folder is a temporary one.
+  // The first bytes come from Slurp's own folder (api.files); here that folder is a temporary one.
   const dir = mkdtempSync(join(tmpdir(), "slp-v-size-"));
   const readHead = async (path: string, length: number) =>
     existsSync(join(dir, path)) ? new Uint8Array(readFileSync(join(dir, path)).subarray(0, length)) : null;

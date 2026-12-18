@@ -1,7 +1,7 @@
-// Slurp's routes run on the Engine's standard web routes since 0.7.0 (Capability API 1.868). Its handlers still answer
-// through a Fastify-shaped reply, so this runs createSlpRouter's routes the way the Engine calls them and checks they
-// answer as they did on Fastify: status, headers, body, pre-handlers, HTTP 501 for a missing host member, body limits,
-// the picture upload read from the standard request, and the automatic refresh calling its route.
+// Slurp's routes run on the Engine's standard web routes (Capability API 1.868). Its handlers still answer through a
+// Fastify-shaped reply, so this runs createSlpRouter's routes the way the Engine calls them and checks they answer as
+// they did on Fastify: status, headers, body, pre-handlers, HTTP 501 for a missing host member, body limits, the
+// picture upload read from the standard request, and the automatic refresh calling its route.
 import assert from "node:assert/strict";
 import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { registerHooks, stripTypeScriptTypes } from "node:module";

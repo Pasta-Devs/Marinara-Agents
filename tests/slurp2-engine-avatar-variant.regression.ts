@@ -7,10 +7,9 @@ import { createPackageFiles, packageFilesRoot } from "./fixtures/package-files.m
 
 // Engine avatars are 1-2.5 MB card PNGs that the feed shows at 44 px; Slurp serves a small copy of
 // them. The copy must come only from a plain file in the Engine's avatar folder, read through the
-// Engine's api.media since 0.7.0, be cached in Slurp's own folder (api.files since 0.6.0, never next
-// to the Engine's file) and stay out of backups. Needs
-// MARINARA_ENGINE_ROOT (a staging Engine checkout with node_modules); run it without
-// tests/tsconfig.regressions.json, like slurp2-reset-activity.
+// Engine's api.media, be cached in Slurp's own folder (api.files, never next to the Engine's file)
+// and stay out of backups. Needs MARINARA_ENGINE_ROOT (a staging Engine checkout with node_modules);
+// run it without tests/tsconfig.regressions.json, like slurp2-reset-activity.
 const repoRoot = resolve(dirname(process.argv[1] ?? process.cwd()), "..");
 const engineRoot = resolve(process.env.MARINARA_ENGINE_ROOT || join(repoRoot, "../Marinara-Engine"));
 

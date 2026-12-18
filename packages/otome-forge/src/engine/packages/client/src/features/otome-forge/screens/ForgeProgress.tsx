@@ -17,8 +17,8 @@
 // #2677: the Wardrobe repaints the same looks through the same art route, so a look's
 // Repaint here reads the Wardrobe (and the other screens that show the look) again, as the Wardrobe's reads the cast.
 // #2925: Export Bibles saves the love interests' bibles and the protagonist's, with their portraits, in one file a new
-// story's setup can import (SH/bible-file.ts). Nothing else of the story goes into it. Since 0.83.0 it sits at the end
-// of Your cast, under the friends, and saves each friend's bible and portrait too (setup never imports them).
+// story's setup can import (SH/bible-file.ts). Nothing else of the story goes into it. It sits at the end of Your
+// cast, under the friends, and saves each friend's bible and portrait too (setup never imports them).
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { useQueryClient } from "@tanstack/react-query";

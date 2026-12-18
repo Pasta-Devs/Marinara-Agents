@@ -1,5 +1,9 @@
 # Otome Hearth release notes
 
+## 0.83.2 — 2026-12-18
+
+- Nothing changes in play: comments in the shipped files were tidied. (#3010)
+
 ## 0.83.1 — 2026-12-18
 
 - Nothing changes in play. The comments in Otome Hearth's stylesheet no longer carry dates or plan names. (#3005)

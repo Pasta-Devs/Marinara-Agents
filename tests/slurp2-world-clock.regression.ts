@@ -514,8 +514,8 @@ assert.match(
   /at = new Date\(Math\.min\(Date\.now\(\), slurpWorldNow\(\)\.getTime\(\)\)\)/u,
   "continuity retention never runs ahead of the world date",
 );
-// Since 0.6.0 archives are written into Slurp's own folder (api.files); since 0.7.0 as private files again, as are
-// the checkpoint sidecar and an uploaded backup held for inspection.
+// Archives are written into Slurp's own folder (api.files) as private files, as are the checkpoint sidecar and an
+// uploaded backup held for inspection.
 assert.match(
   read("features/maintenance/slp-backup-jobs.ts"),
   /\(chunk\) => files\.append\(filePath, chunk, \{ private: true \}\)/u,

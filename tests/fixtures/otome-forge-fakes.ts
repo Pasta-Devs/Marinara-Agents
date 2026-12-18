@@ -1,5 +1,5 @@
 // Fakes for the Otome Forge regressions: the Engine's document store, a runtime typed as the host's, an image client
-// that counts paid calls, and a deterministic embedder (long-term recall, 0.19.0). Shapes follow the Engine (capability-persistence.service.ts createDocumentStore,
+// that counts paid calls, and a deterministic embedder (long-term recall). Shapes follow the Engine (capability-persistence.service.ts createDocumentStore,
 // capability-runtime.ts CapabilityRuntimeHost); anything a test has not asked for throws when it is touched.
 import type {
   CapabilityDocumentRecord,
@@ -162,7 +162,7 @@ export interface FakeRuntimeOptions {
    * changed.
    */
   growthReply?: (messages: CapabilityLanguageModelMessage[]) => string;
-  /** 0.50.0: the key image prompt writer's reply, from the line it marks (fakeCgPromptReply by default). */
+  /** The key image prompt writer's reply, from the line it marks (fakeCgPromptReply by default). */
   cgPromptReply?: (marked: string, messages: CapabilityLanguageModelMessage[]) => string;
   /** The lines the fake writes for the personality quiz's calls (#2174); the default is fakeQuizReply. */
   quizReply?: (messages: CapabilityLanguageModelMessage[]) => string;
@@ -274,7 +274,7 @@ export function fakeArcReply(prompt = ""): string {
 export const isGrowthCall = (messages: ReadonlyArray<{ content: string }>) =>
   !!messages[0]?.content.startsWith("You keep the character bibles of an otome visual novel");
 
-/** 0.50.0: the key image prompt writer's calls (S/art/cg.ts writeCgPrompt), in order: its system and user messages. */
+/** The key image prompt writer's calls (S/art/cg.ts writeCgPrompt), in order: its system and user messages. */
 export function cgWriterCalls(calls: ReadonlyArray<{ messages: CapabilityLanguageModelMessage[] }>) {
   return calls
     .filter((call) => call.messages[0]?.content.startsWith("You write the prompt an image model paints one key image"))
@@ -322,8 +322,8 @@ export function createFakeRuntime(options: FakeRuntimeOptions = {}) {
       if (isGrowthCall(messages)) {
         return { content: options.growthReply?.(messages) ?? JSON.stringify({ characters: [] }), finishReason: "stop" };
       }
-      // 0.50.0: a key image's prompt is written by its own call (S/art/cg.ts writeCgPrompt); the fake answers it with
-      // the marked line, so every test's scripted replies still line up with the calls it really cares about.
+      // A key image's prompt is written by its own call (S/art/cg.ts writeCgPrompt); the fake answers it with the
+      // marked line, so every test's scripted replies still line up with the calls it really cares about.
       if (messages[0]?.content.startsWith("You write the prompt an image model paints one key image")) {
         const marked = /^>>> (.*)$/mu.exec(messages.at(-1)?.content ?? "")?.[1] ?? "";
         return { content: (options.cgPromptReply ?? fakeCgPromptReply)(marked, messages), finishReason: "stop" };

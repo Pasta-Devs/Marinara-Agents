@@ -2,9 +2,9 @@
 // - Item picture route on an Android app install (#2358). The Engine there refuses the device's own requests without
 //   the app's local secret, so reading the connections and painting failed with 401. Only the Engine's two loopback
 //   answers are faked.
-// - Pictures in the package's own folder (0.2.0). activate() copies gallery/quartermaster into api.files once, before
+// - Pictures in the package's own folder. activate() copies gallery/quartermaster into api.files once, before
 //   anything reads it, keeps the old folder, and refuses to start when the copy fails rather than start without them.
-// - The persona's real avatar (0.3.0). The outfit portrait's copy is saved and removed through api.media; activate()
+// - The persona's real avatar. The outfit portrait's copy is saved and removed through api.media; activate()
 //   gets no data folder.
 import assert from "node:assert/strict";
 import { mkdir, mkdtemp, readdir, readFile, rm, writeFile } from "node:fs/promises";

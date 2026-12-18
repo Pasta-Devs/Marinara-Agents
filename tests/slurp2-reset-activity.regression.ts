@@ -77,7 +77,7 @@ async function main() {
         "packages/server/src/slp/base/host/slp-package-files.ts",
       ),
     ]);
-    // Slurp's pictures live in its own folder (api.files) since 0.6.0.
+    // Slurp's pictures live in its own folder (api.files).
     const files = createPackageFiles(dataDir, { packageId: "slurp2" });
     setSlpPackageFiles(files);
     db = await createFileNativeDB();

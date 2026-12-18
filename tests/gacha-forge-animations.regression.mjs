@@ -933,7 +933,7 @@ try {
       },
     },
     files,
-    // Every route is a web route (1.29.0): webRoutes keeps the handlers, routes the calls the tests make by path.
+    // Every route is a web route: webRoutes keeps the handlers, routes the calls the tests make by path.
     registerRoutes: async (list, { prefix }) => {
       assert.equal(prefix, "/api/gacha-forge");
       for (const entry of list) webRoutes.set(`${entry.method} ${entry.path}`, entry.handler);
