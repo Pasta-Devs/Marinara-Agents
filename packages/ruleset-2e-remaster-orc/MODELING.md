@@ -400,6 +400,14 @@ Master's text in `ruleset.json` spells out the conditions, contests and opponent
   text. No spell attack or spell DC is rolled in a fight.
 - A spell whose heightening adds targets or area at a set rank (Fear's five targets at 3rd) casts at its
   base effect from any slot: heightening that adds targets or area at a set rank is the Game Master's.
+- Heal and Harm are cast with 1 or 2 actions in a fight. The 3-action version, which reaches every living
+  and undead creature in the emanation (the caster too, if they choose), is the Game Master's.
+- Force Barrage rolls and resists each shard on its own; 2e adds the shards that hit one creature together
+  before bonuses, penalties, resistances and weaknesses. The Game Master adjusts a resisted total.
+- Cry of Destruction always rolls d8s. The d12s it rolls once its caster has already damaged an enemy that
+  turn are the Game Master's.
+- An opponent with no creature type is reached by no spell that tests for one: Heal and Harm neither mend
+  nor hurt it. The Game Master gives every opponent a type.
 - There is no dying in a fight (Engine issue Pasta-Devs/Marinara-Engine#11045). A character at 0 Hit
   Points is out for the rest of the fight, and the dying, wounded and doomed tracks stay the Game Master's.
 - Hero point rerolls are the Game Master's.

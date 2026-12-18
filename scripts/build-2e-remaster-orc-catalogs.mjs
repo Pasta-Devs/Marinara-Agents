@@ -2273,8 +2273,8 @@ const DEGREE_BANDS = {
   failure: "failure",
   criticalFailure: "critical_failure",
 };
-// 2e conditions the fight does not run: a spell whose only effect is one of them stays text, and one riding on
-// damage or healing is left out
+// 2e conditions the fight does not run: a spell naming one of them with no damage, healing or temporary Hit Points
+// stays text, and beside any of those it is left out
 const UNRUN_CONDITIONS = new Set([
   "blinded",
   "broken",
@@ -2313,9 +2313,9 @@ const isArea = (value) =>
   onlyKeys(value, ["shape", "size"]) && FIGHT_SHAPES.includes(value.shape) && isFeet(value.size);
 const diceCount = (dice) => Number(dice.split("d")[0]);
 const dieOf = (dice) => dice.split("d")[1];
-// how many creatures an area holds in a fight without a board (the 5e package's rule), at most 20
-const areaTargetCount = (shape, size) =>
-  Math.min(20, Math.max(1, Math.floor(size / (shape === "cone" ? 10 : shape === "line" ? 30 : 5))));
+// how many creatures an area holds in a fight without a board: a burst, emanation or cone one per 5 feet, a line one
+// per 30, at least 1 and at most 20
+const areaTargetCount = (shape, size) => Math.min(20, Math.max(1, Math.floor(size / (shape === "line" ? 30 : 5))));
 
 /**
  * Checks a spell's `fight` facts. `conditionIds` are the fight's conditions, `creatureTags` its creature tags and
@@ -2615,7 +2615,11 @@ export function spellMechanics(spell) {
   };
 
   const split = !!(fight.damage && fight.heal);
-  const ways = counts.flatMap((count) =>
+  // One cast that heals one kind and harms the other over an area (Heal's 3 actions) can't be split: each half
+  // would be a cast of its own, paid twice, and the area never takes in its caster. Those counts stay text.
+  const castable = split ? counts.filter((count) => !atActions(fight.area, count)) : counts;
+  if (!castable.length) return { text: "split-area" };
+  const ways = castable.flatMap((count) =>
     (split ? [true, false] : [!!fight.heal]).map((heals) => {
       const words = [
         counts.length > 1 ? `${count} action${count > 1 ? "s" : ""}` : "",

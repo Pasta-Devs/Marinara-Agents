@@ -5305,7 +5305,10 @@ try {
     // Heal: the living healed, the undead harmed, never both in one variant
     const heal = spell("heal");
     assert.deepEqual(heal.mechanics, { kind: "utility", cost: slot(1) });
-    assert.deepEqual(heal.variants, ["heal-1", "heal-1-undead", "heal-2", "heal-2-undead", "heal-3", "heal-3-undead"]);
+    // the 3-action emanation heals the living and harms the undead in one cast, which two variants would not be:
+    // it stays the Game Master's
+    assert.deepEqual(heal.variants, ["heal-1", "heal-1-undead", "heal-2", "heal-2-undead"]);
+    for (const id of ["heal-3", "heal-3-undead", "harm-3", "harm-3-living"]) assert.equal(spell(id), undefined, id);
     const heal1 = mech("heal-1");
     assert.equal(heal1.kind, "heal");
     assert.equal(heal1.actions, 1);
@@ -5320,9 +5323,6 @@ try {
     assert.equal(heal2.range, 30);
     assert.deepEqual(heal2.amount, { dice: "1d8", flat: 8 });
     assert.deepEqual(heal2.perCostStep, { dice: "1d8", flat: 8 });
-    const heal3 = mech("heal-3");
-    assert.deepEqual(heal3.area, { shape: "burst", size: 30, around: true });
-    assert.equal(heal3.targetCount, 6);
     for (const id of heal.variants) {
       const each = mech(id);
       assert.ok(!(each.kind === "heal" && each.damageType !== undefined), `${id} heals and harms`);
@@ -5337,7 +5337,26 @@ try {
     }
     // Harm, the other way round: void harms the living, and mends the undead
     const harm = spell("harm");
-    assert.deepEqual(harm.variants, ["harm-1", "harm-1-living", "harm-2", "harm-2-living", "harm-3", "harm-3-living"]);
+    assert.deepEqual(harm.variants, ["harm-1", "harm-1-living", "harm-2", "harm-2-living"]);
+    assert.deepEqual(harm.mechanics, { kind: "utility", cost: slot(1) });
+    // a spell that is only that split stays text
+    assert.deepEqual(
+      spellMechanics({
+        id: "x",
+        label: "X",
+        kind: "spell",
+        rank: 1,
+        fight: {
+          actions: 3,
+          area: { shape: "emanation", size: 30 },
+          save: { save: "fortitude", basic: true },
+          heal: { dice: "1d8" },
+          damage: [{ dice: "1d8", type: "vitality" }],
+          vs: "undead",
+        },
+      }),
+      { text: "split-area" },
+    );
     assert.deepEqual(mech("harm-2").targetTypes, { is: { types: ["undead"] } });
     assert.deepEqual(mech("harm-2").amount, { dice: "1d8", flat: 8 });
     assert.equal(mech("harm-1-living").damageType, "void");
@@ -5359,10 +5378,15 @@ try {
     // parent's slot, so a rank variant would cast from a 1st-rank slot. Fear casts from any slot at its base
     assert.equal(spell("fear").variants, undefined);
     assert.equal(spell("fear-3"), undefined);
-    assert.match(
-      await readFile(join(committedRoot, "MODELING.md"), "utf8"),
-      /heightening that adds targets or area at a set rank is the Game Master's/u,
-    );
+    {
+      const modeling = await readFile(join(committedRoot, "MODELING.md"), "utf8");
+      assert.match(modeling, /heightening that adds targets or area at a set rank is the Game Master's/u);
+      // every rider the fight leaves out has its line
+      assert.match(modeling, /3-action version[^.]*is the Game Master's/su);
+      assert.match(modeling, /Force Barrage rolls and resists each shard on its own/u);
+      assert.match(modeling, /Cry of Destruction always rolls d8s/u);
+      assert.match(modeling, /An opponent with no creature type/u);
+    }
     // Fireball: a 20-foot burst, 2d6 more a rank
     const fireball = mech("fireball");
     assert.deepEqual(fireball.area, { shape: "burst", size: 20 });
@@ -5387,7 +5411,8 @@ try {
     const cry = mech("cry-of-destruction");
     assert.deepEqual(cry.cost, [{ pool: "focus_points", amount: 1 }]);
     assert.deepEqual(cry.area, { shape: "cone", size: 15 });
-    assert.equal(cry.targetCount, 1);
+    // a cone holds one creature per 5 feet in a fight without a board, as a burst does
+    assert.equal(cry.targetCount, 3);
     assert.deepEqual(cry.save, { save: "fortitude", onSuccess: "basic" });
     assert.deepEqual(cry.amount, { dice: "1d8" });
     assert.equal(cry.damageType, "sonic");
@@ -7213,6 +7238,7 @@ try {
     assert.match(gmReference, /Opponents\.[^\n]*living, undead or construct/u);
     assert.match(gmReference, /Opponents\.[^\n]*mindless, fiend or spirit/u);
     assert.match(gmReference, /Opponents\.[^\n]*never casts? spells/u);
+    assert.match(gmReference, /Opponents\.[^\n]*Give every opponent a type/u);
     // temporary Hit Points sit on top of the hp pool
     assert.equal(definition.sheet.live.pools.find((pool) => pool.id === "hp").allowTemp, true);
     // a heal brings a downed ally back into the fight; wounded is the Game Master's afterward

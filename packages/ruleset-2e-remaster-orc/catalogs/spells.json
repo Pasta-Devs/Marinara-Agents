@@ -1468,7 +1468,7 @@
             [10, 9]
           ]
         },
-        "targetCount": 1
+        "targetCount": 3
       },
       "offeredWhen": { "derived": "has_domain_destruction" },
       "rows": [
@@ -3736,7 +3736,7 @@
         }
       ],
       "summary": "Rank 1 spell (divine; manipulate, void). 1 to 3 actions. Range varies; one living creature or one willing undead creature. Void energy wounds the living and mends the undead. A living target takes 1d8 void damage (basic Fortitude); a willing undead target regains that many Hit Points instead.",
-      "variants": ["harm-1", "harm-1-living", "harm-2", "harm-2-living", "harm-3", "harm-3-living"]
+      "variants": ["harm-1", "harm-1-living", "harm-2", "harm-2-living"]
     },
     {
       "filters": { "step": "none" },
@@ -3861,69 +3861,6 @@
       "variantOf": "harm"
     },
     {
-      "filters": { "step": "none" },
-      "id": "harm-3",
-      "label": "Harm (3 actions)",
-      "mechanics": {
-        "actions": 3,
-        "amount": { "dice": "1d8" },
-        "area": { "around": true, "shape": "burst", "size": 30 },
-        "cost": [{ "amount": 1, "pool": "slots_1" }],
-        "kind": "heal",
-        "perCostStep": { "dice": "1d8" },
-        "range": 0,
-        "targetCount": 6,
-        "targetTypes": { "is": { "types": ["undead"] } },
-        "targets": "ally"
-      },
-      "rows": [
-        {
-          "list": "spells",
-          "values": {
-            "kind": "spell",
-            "name": "Harm",
-            "prepared": false,
-            "rank": 1,
-            "text": "1 to 3 actions. Range varies; one living creature or one willing undead creature. Void energy wounds the living and mends the undead. A living target takes 1d8 void damage (basic Fortitude); a willing undead target regains that many Hit Points instead. 1 action: range touch. 2 actions (concentrate): range 30 feet, and healing an undead creature restores 8 more Hit Points. 3 actions (concentrate): a 30-foot emanation instead, reaching every living and undead creature in it. Heightened (+1): 1d8 more, and the 2-action version's extra healing grows by 8."
-          }
-        }
-      ],
-      "summary": "Harm (3 actions): one way to cast Harm.",
-      "variantOf": "harm"
-    },
-    {
-      "filters": { "step": "none" },
-      "id": "harm-3-living",
-      "label": "Harm (3 actions, against the living)",
-      "mechanics": {
-        "actions": 3,
-        "amount": { "dice": "1d8" },
-        "area": { "around": true, "shape": "burst", "size": 30 },
-        "cost": [{ "amount": 1, "pool": "slots_1" }],
-        "damageType": "void",
-        "kind": "attack",
-        "perCostStep": { "dice": "1d8" },
-        "range": 0,
-        "save": { "onSuccess": "basic", "save": "fortitude" },
-        "targetCount": 6,
-        "targetTypes": { "is": { "types": ["living"] } }
-      },
-      "rows": [
-        {
-          "list": "spells",
-          "values": {
-            "kind": "spell",
-            "name": "Harm",
-            "prepared": false,
-            "rank": 1,
-            "text": "1 to 3 actions. Range varies; one living creature or one willing undead creature. Void energy wounds the living and mends the undead. A living target takes 1d8 void damage (basic Fortitude); a willing undead target regains that many Hit Points instead. 1 action: range touch. 2 actions (concentrate): range 30 feet, and healing an undead creature restores 8 more Hit Points. 3 actions (concentrate): a 30-foot emanation instead, reaching every living and undead creature in it. Heightened (+1): 1d8 more, and the 2-action version's extra healing grows by 8."
-          }
-        }
-      ],
-      "summary": "Harm (3 actions, against the living): one way to cast Harm.",
-      "variantOf": "harm"
-    },
-    {
       "filters": { "kind": "spell", "rank": 3, "step": "spells", "traditions": ["arcane", "occult", "primal"] },
       "id": "haste",
       "label": "Haste",
@@ -3961,7 +3898,7 @@
         }
       ],
       "summary": "Rank 1 spell (divine, primal; healing, manipulate, vitality). 1 to 3 actions. Range varies; one willing living creature or one undead creature. Vital energy mends the living and burns the undead.",
-      "variants": ["heal-1", "heal-1-undead", "heal-2", "heal-2-undead", "heal-3", "heal-3-undead"]
+      "variants": ["heal-1", "heal-1-undead", "heal-2", "heal-2-undead"]
     },
     {
       "filters": { "step": "none" },
@@ -4083,69 +4020,6 @@
         }
       ],
       "summary": "Heal (2 actions, against the undead): one way to cast Heal.",
-      "variantOf": "heal"
-    },
-    {
-      "filters": { "step": "none" },
-      "id": "heal-3",
-      "label": "Heal (3 actions)",
-      "mechanics": {
-        "actions": 3,
-        "amount": { "dice": "1d8" },
-        "area": { "around": true, "shape": "burst", "size": 30 },
-        "cost": [{ "amount": 1, "pool": "slots_1" }],
-        "kind": "heal",
-        "perCostStep": { "dice": "1d8" },
-        "range": 0,
-        "targetCount": 6,
-        "targetTypes": { "is": { "types": ["living"] } },
-        "targets": "ally"
-      },
-      "rows": [
-        {
-          "list": "spells",
-          "values": {
-            "kind": "spell",
-            "name": "Heal",
-            "prepared": false,
-            "rank": 1,
-            "text": "1 to 3 actions. Range varies; one willing living creature or one undead creature. Vital energy mends the living and burns the undead. A willing living target regains 1d8 Hit Points; an undead target takes that much vitality damage instead (basic Fortitude). 1 action: range touch. 2 actions (concentrate): range 30 feet, and healing a living creature restores 8 more Hit Points. 3 actions (concentrate): a 30-foot emanation instead, reaching every living and undead creature in it. Heightened (+1): 1d8 more, and the 2-action version's extra healing grows by 8."
-          }
-        }
-      ],
-      "summary": "Heal (3 actions): one way to cast Heal.",
-      "variantOf": "heal"
-    },
-    {
-      "filters": { "step": "none" },
-      "id": "heal-3-undead",
-      "label": "Heal (3 actions, against the undead)",
-      "mechanics": {
-        "actions": 3,
-        "amount": { "dice": "1d8" },
-        "area": { "around": true, "shape": "burst", "size": 30 },
-        "cost": [{ "amount": 1, "pool": "slots_1" }],
-        "damageType": "vitality",
-        "kind": "attack",
-        "perCostStep": { "dice": "1d8" },
-        "range": 0,
-        "save": { "onSuccess": "basic", "save": "fortitude" },
-        "targetCount": 6,
-        "targetTypes": { "is": { "types": ["undead"] } }
-      },
-      "rows": [
-        {
-          "list": "spells",
-          "values": {
-            "kind": "spell",
-            "name": "Heal",
-            "prepared": false,
-            "rank": 1,
-            "text": "1 to 3 actions. Range varies; one willing living creature or one undead creature. Vital energy mends the living and burns the undead. A willing living target regains 1d8 Hit Points; an undead target takes that much vitality damage instead (basic Fortitude). 1 action: range touch. 2 actions (concentrate): range 30 feet, and healing a living creature restores 8 more Hit Points. 3 actions (concentrate): a 30-foot emanation instead, reaching every living and undead creature in it. Heightened (+1): 1d8 more, and the 2-action version's extra healing grows by 8."
-          }
-        }
-      ],
-      "summary": "Heal (3 actions, against the undead): one way to cast Heal.",
       "variantOf": "heal"
     },
     {
