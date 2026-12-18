@@ -309,6 +309,12 @@ export interface HostWebRoute {
   path: string;
   /** The largest request body in bytes; the Engine's own limit when left out. */
   bodyLimit?: number;
+  /**
+   * Capability API 1.869, GET only: the route takes the access of the Engine's own media files, such as
+   * /api/avatars/file, instead of the admin check, for a file a <video>, <audio> or <img> loads. It must change nothing.
+   * An older Engine ignores it.
+   */
+  media?: boolean;
   handler(request: Request, context: { params: Record<string, string> }): Response | Promise<Response>;
 }
 

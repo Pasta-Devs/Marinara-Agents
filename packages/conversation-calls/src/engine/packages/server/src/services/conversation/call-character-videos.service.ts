@@ -1,7 +1,4 @@
 import { createHash } from "node:crypto";
-import { existsSync } from "node:fs";
-import { readFile } from "node:fs/promises";
-import { extname, join } from "node:path";
 import {
   CONVERSATION_CALL_CHARACTER_VIDEO_CLIP_KINDS,
   getConversationCallVideoClipDuration,
@@ -17,9 +14,7 @@ import {
   type VideoGenerationUserSettings,
 } from "@marinara-engine/shared";
 import { logger, logDebugOverride } from "../../lib/logger.js";
-import { DATA_DIR } from "../../utils/data-dir.js";
 import { newId } from "../../utils/id-generator.js";
-import { assertInsideDir, isAllowedImageBuffer } from "../../utils/security.js";
 import {
   CONVERSATION_CALL_CUSTOM_VIDEO_PROMPT,
   CONVERSATION_CALL_VIDEO_CLIP_INSTRUCTION_BY_KIND,
@@ -35,7 +30,7 @@ import {
   type VideoGenerationRequest,
   type VideoReferenceImage,
 } from "../video/video-generation.js";
-import { callFiles } from "./call-files.js";
+import { callFiles, callMedia } from "./call-files.js";
 
 type DiskClip = {
   status?: ConversationCallCharacterVideoClip["status"];
@@ -95,10 +90,8 @@ type AvatarReference = {
   identity: AvatarIdentity;
 };
 
-// The clips are Calls' own files (call-files.ts). Avatars are the Engine's, read from its avatars folder: the host
-// has no member that hands a package an avatar's bytes.
+// The clips are Calls' own files (call-files.ts). Avatars are the Engine's, read through api.media.
 const CALL_CHARACTER_VIDEO_ROOT = "character-videos";
-const AVATARS_ROOT = join(DATA_DIR, "avatars");
 const DEFAULT_GEMINI_OMNI_MODEL = "gemini-omni-flash-preview";
 const DEFAULT_GEMINI_OMNI_BASE_URL = "https://generativelanguage.googleapis.com/v1beta";
 const DEFAULT_GOOGLE_VEO_MODEL = "veo-3.1-generate-preview";
@@ -522,12 +515,11 @@ async function readAvatarFile(avatarPath: string | null) {
   if (!avatarPath) throw new Error("The character needs an avatar before Marinara can generate call videos.");
   const filename = avatarPath.split("?")[0]!.split("/").pop();
   if (!filename) throw new Error("The character avatar path is invalid.");
-  const filepath = assertInsideDir(AVATARS_ROOT, join(AVATARS_ROOT, filename));
-  if (!existsSync(filepath)) throw new Error("The character avatar file could not be found.");
-  const buffer = await readFile(filepath);
-  const imageInfo = isAllowedImageBuffer(buffer, extname(filename));
-  if (!imageInfo) throw new Error("The character avatar is not a supported image file.");
-  return { buffer, imageInfo };
+  // The file of that name in the Engine's avatars folder, whatever the path's folders say, as before api.media.
+  const picture = await callMedia().read(`/api/avatars/file/${encodeURIComponent(filename)}`);
+  if (!picture) throw new Error("The character avatar file is missing or is not a supported image.");
+  const { bytes, mimeType } = picture;
+  return { buffer: Buffer.from(bytes.buffer, bytes.byteOffset, bytes.byteLength), mimeType };
 }
 
 async function readAvatarIdentity(avatarPath: string | null): Promise<AvatarIdentity> {
@@ -574,10 +566,10 @@ async function buildCallVideoReferenceImage(
 }
 
 async function readAvatarReferenceImage(avatarPath: string | null): Promise<AvatarReference> {
-  const { buffer, imageInfo } = await readAvatarFile(avatarPath);
+  const { buffer, mimeType } = await readAvatarFile(avatarPath);
   const identity = { path: avatarPath, digest: avatarDigest(buffer) };
   const url = avatarPath?.split("?")[0] ?? null;
-  const image = await buildCallVideoReferenceImage(buffer, imageInfo.mimeType, url);
+  const image = await buildCallVideoReferenceImage(buffer, mimeType, url);
   return { image, identity };
 }
 

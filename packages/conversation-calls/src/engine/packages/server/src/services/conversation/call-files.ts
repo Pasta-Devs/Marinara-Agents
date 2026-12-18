@@ -1,8 +1,9 @@
 // Calls keeps its files in the Engine's package store (api.files, Capability API 1.866): call video clips under
 // character-videos/<character or persona id>/ and soundboard uploads under sounds/. Before 1.4.0 they lived in the data
-// folder's conversation-call-character-videos and conversation-call-sounds; activation copies those in once.
+// folder's conversation-call-character-videos and conversation-call-sounds; activation copies those in once. The
+// avatars call videos start from are the Engine's, read through api.media (Capability API 1.867).
 import { logger } from "../../lib/logger.js";
-import type { HostPackageFiles } from "../../lib/host-runtime.js";
+import { requireHostMember, type HostMedia, type HostPackageFiles } from "../../lib/host-runtime.js";
 
 /** The folders Calls used before, and where each goes in the store. The manifest lists them in legacyDataFolders. */
 export const CALL_LEGACY_FOLDERS = [
@@ -11,6 +12,7 @@ export const CALL_LEGACY_FOLDERS = [
 ] as const;
 
 let bound: HostPackageFiles | null = null;
+let media: HostMedia | null = null;
 
 /**
  * Copies the old folders into the store, then hands the store to Calls. Runs in activate() before anything reads a
@@ -55,6 +57,19 @@ export async function startCallFiles(files: HostPackageFiles | null | undefined)
 export function callFiles(): HostPackageFiles {
   if (!bound) throw new Error("Calls has not started, so its files are not available yet.");
   return bound;
+}
+
+/** Hands Calls the Engine's api.media. Returns the cleanup that takes it back. */
+export function bindCallMedia(engineMedia: HostMedia | null | undefined): () => void {
+  media = engineMedia ?? null;
+  return () => {
+    if (media === engineMedia) media = null;
+  };
+}
+
+/** api.media, or HostFeatureUnavailableError on an Engine without it. */
+export function callMedia(): HostMedia {
+  return requireHostMember("Reading avatars for call videos", media);
 }
 
 /**
