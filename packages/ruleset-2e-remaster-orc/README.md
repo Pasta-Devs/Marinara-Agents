@@ -237,8 +237,9 @@ cannot hold them yet. The main ones:
 
 A fight is played by the 2e rules. To try one, put a weapon in the character's hands from the
 inventory and start a fight in the game. The menu offers its Strikes, Move and the contests. Set the
-game's combat style to **Tactical** for movement, reach, ranges and cover: a **Turn-Based** fight has
-no board, so it reads none of them and anyone can be aimed at anyone.
+game's combat style to **Tactical** for movement, reach and ranges: a **Turn-Based** fight has no
+board, so it reads none of them and anyone can be aimed at anyone. Cover stays with the Game Master
+in either style.
 
 - **The turn.** Three actions and one reaction. Walking up to your Speed costs one action, and
   **Ready** costs two. Initiative is Perception.

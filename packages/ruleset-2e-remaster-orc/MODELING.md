@@ -306,6 +306,9 @@ Master's text in `ruleset.json` spells out the conditions, contests and opponent
   cleric's stays untrained.
 - Enfeebled does not lower the Strength damage of a Strike rolled with Dexterity (a finesse weapon
   with Dexterity, or a thrown weapon). The Game Master applies it.
+- A finesse Strike picks Strength or Dexterity by the sheet's modifiers, before conditions. With
+  clumsy, Dexterity can be picked when Strength would now be higher; the Game Master rolls it with
+  Strength instead.
 - Encumbered (clumsy 1 and 10 feet off Speed from Bulk) is not run. The Game Master applies it.
 
 **Conditions**
@@ -352,6 +355,8 @@ Master's text in `ruleset.json` spells out the conditions, contests and opponent
     2e does both; the Game Master accounts for it. It isn't a strike, so a restrained character can
     still use it;
   - it may be aimed at any adjacent enemy's Athletics DC, not only the grappler's;
+  - it picks Athletics or Acrobatics by the sheet's modifiers, before conditions, so with clumsy it
+    can roll Acrobatics when Athletics would now be higher;
   - it ends grabbed and restrained from every source;
   - it isn't offered while fleeing;
   - there is no unarmed attack modifier option, no 5-foot Stride on a critical success, and no
