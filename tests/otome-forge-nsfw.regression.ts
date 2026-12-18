@@ -366,10 +366,44 @@ test("chapter prompts preserve content boundaries and choices at every Heat", ()
   }
 });
 
+test("both chapter writers keep only the stricter level for duplicate limits", () => {
+  const sfw = stored("sfw", "angst", { gore: "line" });
+  sfw.custom = [
+    { text: "GORE", level: "allow" },
+    { text: "non-consent", level: "allow" },
+    { text: "Shipwreck", level: "allow" },
+    { text: "shipwreck", level: "veil" },
+  ];
+  const dark = stored("explicit", "dark", { gore: "allow", "non-consent": "allow", "dubious-consent": "line" });
+  dark.custom = [
+    { text: "Gore", level: "veil" },
+    { text: "Non-consent", level: "line" },
+    { text: "Shipwreck", level: "line" },
+    { text: "shipwreck", level: "veil" },
+  ];
+  for (const content of [sfw, dark]) {
+    const plan = systemOf(chapterPlanMessages({ ...storyInputs(content), number: 2, lead: KAI, memory: "" }));
+    for (const prompt of [plan, beatPrompt(content, "sfw")]) {
+      assert.doesNotMatch(prompt, /^- Allowed on the page[^\n]*(?:gore|non-consent|shipwreck)/imu);
+      assert.match(prompt, /^- Lines [^\n]*non-consent/mu);
+      assert.doesNotMatch(prompt, /Non-consent is sex forced|That refusal binds only the protagonist/u);
+      if (content === sfw) {
+        assert.match(prompt, /^- Gore is a Line/mu);
+        assert.match(prompt, /^- Veils [^\n]*shipwreck/imu);
+      } else {
+        assert.match(prompt, /^- Gore is veiled/mu);
+        assert.match(prompt, /^- Lines [^\n]*Shipwreck/mu);
+        assert.doesNotMatch(prompt, /^- Veils [^\n]*shipwreck/imu);
+      }
+    }
+  }
+  assert.equal(dark.limits.gore, "allow");
+});
+
 test("the gore setting tells both chapter writers when to replace an injury, cut away or allow it", () => {
   const directions = {
     line: [
-      "- Gore is a Line. Replace any graphic injury with non-graphic danger. Do not describe or imply bodily damage.",
+      "- Gore is a Line. Replace any graphic injury with non-graphic danger. Do not describe or imply graphic bodily damage.",
     ],
     veil: [
       "- Gore is veiled. Cut before the injury. Return after it is covered or out of sight. Show the consequences without describing the body or wounds.",

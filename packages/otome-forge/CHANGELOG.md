@@ -1,5 +1,9 @@
 # Otome Hearth release notes
 
+## 0.83.4 — 2026-12-18
+
+- Chapters now use your allowed tags even at SFW Heat. If you enter the same limit twice, the stricter setting wins. The narrator has more room to write how each character reacts to your choices. (#3015)
+
 ## 0.83.3 — 2026-12-18
 
 - Wish now writes all four banners in one call on your Planning connection. If a banner fails, you can retry just the missing banners. A welcome banner still has its own Planning call. Both use Story if you left Planning unset. (#3013)

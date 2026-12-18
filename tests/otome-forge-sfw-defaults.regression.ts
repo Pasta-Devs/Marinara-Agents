@@ -349,14 +349,14 @@ const EXPECTED_GENTLE: Record<string, string> = {
   bannerHis: "54f79044696f2f04",
   bannerMemories: "ffff1b022b3c7a86",
   bannerMine: "a66aea564474e714",
-  beat: "cd829062d5af7343",
-  beatWithCg: "81ef729abccdc218",
-  chapterPlan: "f3bd0a4585ad442a",
-  closer: "b8718aea36f184ac",
+  beat: "15dfec8107a53687",
+  beatWithCg: "660b7c4279b27129",
+  chapterPlan: "404efad203d64b0b",
+  closer: "73e83a8ab69ce3ad",
   // #2425: P12's composure line gives each stance its situation, and its disclosure field loses its example.
-  confrontation: "149d39d6cc8812f5",
-  repairPlan: "56e3ce988fc9244e",
-  routePlan: "7045e1bf1d943c97",
+  confrontation: "0bb0b08b64dc53b6",
+  repairPlan: "e30a43338ff1d4f7",
+  routePlan: "467da7fc91118b47",
 };
 
 test("the SFW defaults pin scene pacing and earned character change in story and banner prompts", () => {

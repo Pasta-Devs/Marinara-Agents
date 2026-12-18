@@ -234,6 +234,7 @@ import {
   type Heat,
   type ImageRating,
   LIMIT_IDS,
+  LIMIT_LEVELS,
   LIMIT_PROMPT_TEXT,
   type LimitId,
   type LimitLevel,
@@ -748,6 +749,22 @@ function names(lis: readonly ContractPerson[]): string {
     .join(", ");
 }
 
+/** Resolve repeated names before the chapter derives any advice from the limits, including consent and gore. */
+function chapterContent(content: ContentSettings): ContentSettings {
+  if (!content.custom.length) return content;
+  const limits = { ...content.limits };
+  const custom = new Map<string, ContentSettings["custom"][number]>();
+  for (const limit of content.custom) {
+    const key = limit.text.trim().toLowerCase();
+    const id = LIMIT_IDS.find((id) => LIMIT_PROMPT_TEXT[id] === key || id === key);
+    const previous = id ? limits[id] : custom.get(key)?.level;
+    if (previous && LIMIT_LEVELS.indexOf(previous) >= LIMIT_LEVELS.indexOf(limit.level)) continue;
+    if (id) limits[id] = limit.level;
+    else custom.set(key, limit);
+  }
+  return { ...content, limits, custom: [...custom.values()] };
+}
+
 function limitLines(content: ContentSettings) {
   // A limit the rules hold at Line is a Line whatever the document says (the gate is taken as confirmed: see above).
   const level = (id: LimitId) => (limitIsFixed(id, content, true) ? "line" : content.limits[id]);
@@ -786,7 +803,7 @@ const MC_ROLE_TEXT: Record<McRole, string> = {
 /** The contract text for this kind of prompt. `image` returns English tags to append to the image prompt. */
 export function otomeContentContract({ world, lis, kind, chapter = false }: ContentContractInput): string {
   if (kind === "image") return otomeImageTags({ world, people: lis, use: "clothed" });
-  const { content } = world;
+  const content = chapter ? chapterContent(world.content) : world.content;
   const { lines, veils, allowed } = limitLines(content);
   // #2279: the Settings notice reads the same consentOpen, so the two always agree on whether a refusal stops a scene.
   const open = consentOpen(content);
@@ -827,7 +844,7 @@ export function otomeContentContract({ world, lis, kind, chapter = false }: Cont
       const gore = LIMIT_PROMPT_TEXT.gore;
       if (lines.includes(gore))
         rules.push(
-          "Gore is a Line. Replace any graphic injury with non-graphic danger. Do not describe or imply bodily damage.",
+          "Gore is a Line. Replace any graphic injury with non-graphic danger. Do not describe or imply graphic bodily damage.",
         );
       else if (veils.includes(gore))
         rules.push(
@@ -4479,7 +4496,7 @@ export function confrontationMessages(input: ConfrontationMessagesInput): OtomeM
       : []),
     `- ${name}'s red lines hold whatever the protagonist does; every cruelty has a reason ${name} believes. Nobody apologizes on the spot.`,
     world.content.darkness === "dark"
-      ? consentOpen(world.content)
+      ? consentOpen(chapterContent(world.content))
         ? `- Dark romance: in every round at least one stance lets the protagonist refuse ${name} outright; the refusal is the protagonist's own, and whether ${name} backs down follows who ${name} is.`
         : `- Dark romance: in every round at least one stance lets the protagonist refuse ${name} outright, and the story honours it.`
       : "",
