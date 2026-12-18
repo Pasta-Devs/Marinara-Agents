@@ -536,7 +536,7 @@ test("a gate notes his side in the read's write, once; Read writes it with no ca
   const instructions = prompt[2]!.content;
   assert.ok(instructions.includes(NO_CHOICES_SENTENCE), "choices stay off");
   assert.ok(!/PLAYER CHOICES|CHOICE EFFECTS/u.test(instructions));
-  assert.ok(!instructions.includes("They are a person, not a camera"), "no protagonist thoughts");
+  assert.ok(!instructions.includes("The protagonist may think freely"), "no protagonist thoughts");
   assert.ok(instructions.includes("by Kai only"));
   assert.deepEqual(
     prompt.map((message) => !!message.cacheBreakpoint),
@@ -866,10 +866,11 @@ test("every other chapter's P6 is byte for byte the builder's from before his si
   // Retaken (#2726): the affection line says it never caps a scene and the intimacy choice rule is reworded.
   // Retaken (#2735): story prompts open with the writer's role and the content contract's school-role sentence allows a
   // university student.
-  assert.equal(sha(mainMessages), "c7e173843597a9e11df31c3dfdd1ddf914d33643ee74b5b69f792c6b9b2f1b46", "a main chapter");
+  // Both scenes use the revised chapter opening and the narrator's own pacing instructions.
+  assert.equal(sha(mainMessages), "f02a64315e55b1f79cadf942ec16b1022264a330fdabb411f9e3362612435326", "a main chapter");
   assert.equal(
     sha(beatMessages({ ...common, chapter: story, node: story.nodes[0]!, storySoFar: [], hisSide: "A SCENE" })),
-    "f25d2bc3c3cb8300cbf01022c9905a2b6174b60d7f098469932bc02443df3e03",
+    "886710cf340668159f1e473444d1e24c57ecf3a1b65a2a1cde38749f93810f4a",
     "a Character Story, even with a scene handed to it",
   );
 });

@@ -5561,23 +5561,14 @@ test("0.36.4 (#2384): spoken lines say what the person would say, and every scen
       } as Parameters<typeof confrontationMessages>[0]),
     );
     assert.ok(prompt.includes(`one piece of narration. ${SPOKEN_LINE_RULE}`), `${kind}: the spoken-line rule`);
-    // A conversation runs as between real people (natural dialogue). #2513: and speech is said on the spot, never
-    // composed. #2521 moved how a conversation runs to the writing rules' voice paragraph; it is back here now, and
-    // the voice rule is back to how people's lives make them speak.
-    assert.ok(
-      prompt.includes(
-        "Speech uses everyday words and is said on the spot, never composed like a speech or an argument, and a conversation runs as it does between real people: they react to what was just said, chat about small things or say something silly, and lines may follow one another with no narration between them.",
-      ),
-      `${kind}: everyday words`,
-    );
-    assert.ok(
-      prompt.includes("\n- People speak the way their life taught them: a common man sounds like one,"),
-      `${kind}: the voice rule`,
-    );
-    assert.ok(
-      prompt.includes("A clever person still talks like anyone else, in everyday words:"),
-      `${kind}: clever people talk like people`,
-    );
+    assert.match(prompt, /Speak in everyday words/, kind);
+    assert.match(prompt, /Give each person their own rhythm and vocabulary/, kind);
+    assert.match(prompt, /Even brilliant people make small talk/, kind);
+    if (kind === "beat") assert.match(prompt, /Let feelings clash or change mid-scene/, kind);
+    if (kind === "confrontation") assert.match(prompt, /how that stance moves Kai's guard/, kind);
+    if (kind === "closer") assert.match(prompt, /how that answer moves Kai's guard/, kind);
+    assert.match(prompt, /one word or a few sentences/, kind);
+    assert.match(prompt, /Lines can follow one another without narration/, kind);
     assert.doesNotMatch(prompt, /assume shared context|orderly turns/u, `${kind}: no 0.49.3 paragraph`);
     assert.doesNotMatch(prompt, /fragments, abandoned sentences|The line itself must convey/u, `${kind}: no fragments`);
     assert.ok(
@@ -5590,4 +5581,25 @@ test("0.36.4 (#2384): spoken lines say what the person would say, and every scen
     if (kind === "beat")
       assert.doesNotMatch(prompt, /a short segment at a time/u, "the scene asks for segments, not short ones");
   }
+});
+
+test("a romance without a central mystery stays one in the narrator's instructions", () => {
+  const world = normalizeWorld({ centralMystery: false });
+  const units = [{ ...normalizeUnit({}), id: KAI, name: "Kai", bible: normalizeBible({})! }];
+  const node: ChapterNode = { i: 0, kind: "beat", guide: "On the pier.", cast: [KAI] };
+  const chapter = { kind: "main" as const, number: 2, title: "Rain", lead: KAI, nodes: [node] };
+  const prompt = whole(
+    beatMessages({
+      world,
+      player: normalizePlayer({}),
+      units,
+      state: normalizeState({}),
+      chapter,
+      node,
+      storySoFar: [],
+      memory: "",
+    }),
+  );
+  assert.match(prompt, /character-driven romance\./);
+  assert.doesNotMatch(prompt, /romance mystery/);
 });

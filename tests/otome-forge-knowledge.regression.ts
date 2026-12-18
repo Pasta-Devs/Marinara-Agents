@@ -232,7 +232,7 @@ test("P5 gives other characters, major ones too, real parts and nodes without a 
 test("every scene writer asks the protagonist to sit with what matters to them, in thought", () => {
   const input = inputs();
   const THOUGHTS =
-    /The protagonist may think freely\. They are a person, not a camera: when something that matters to them happens \(a first kiss, sex, a quarrel, a secret learned\)[^\n]*with their persona's doubts, insecurities and hopes showing through\./;
+    /The protagonist may think freely\. When something matters to them here or at the end of the previous node, give them time to think it over in their own voice\. Let their private hopes, fears or humour come through before moving on\./;
   const node = { i: 0, kind: "beat" as const, guide: "The morning after.", cast: [KAI] };
   const fight = { i: 0, kind: "confrontation" as const, guide: "It comes out.", cast: [KAI] };
   const close = { ...fight, kind: "closer" as const };
@@ -446,11 +446,12 @@ test("a scene knows what the protagonist wears in it, as it does a love interest
 // but the bible moved.
 // #2735: story prompts open with the writer's role and the content contract's school-role sentence allows a university
 // student, and the bible allows a university student, so every prompt here moved.
+// The four chapter writers share the revised content limits. Only scenes and calls get the beat narrator's pacing.
 const STAGING_OTHERS: Record<string, string> = {
-  scene: "d866cfac9d4ec4ae",
-  callScene: "ebecc05db90bedfd",
-  confrontation: "0a1cfb01127fc895",
-  closer: "89e1816b097d1300",
+  scene: "fb13b1012ae6026e",
+  callScene: "24fc21e9a134460a",
+  confrontation: "acf8bd81fad8cc8f",
+  closer: "3a74761a249d8ceb",
   // #2646: P3 gained hasAlternateForm / alternateForm for disguises and transformations.
   // #2651: P3 softened wound stakes ("scaled to the premise's tone").
   bible: "14c50d82accccda3",

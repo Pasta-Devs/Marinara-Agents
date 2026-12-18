@@ -37,6 +37,7 @@ import {
 import { cgPromptFor } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/art/cg.ts";
 import {
   ADULT_SENTENCE,
+  CONTRACT_KINDS,
   type ContractKind,
   type ImagePrompt,
   bannerPlanMessages,
@@ -259,8 +260,8 @@ test("#2279: the prompts' refusal and the Dark notice follow one rule; the Allow
   for (const [content, open, named] of cases) {
     const at = `${content.heat} ${content.limits["dubious-consent"]}/${content.limits["non-consent"]}`;
     assert.equal(consentOpen(content), open, `${at}: the notice`);
-    for (const kind of TEXT_KINDS) {
-      const text = contract(content, kind);
+    for (const kind of [...TEXT_KINDS, "chapter"] as const) {
+      const text = kind === "chapter" ? beatPrompt(content, "sfw") : contract(content, kind);
       assert.equal(honours.test(text), !open, `${at} ${kind}: honours a refusal`);
       assert.equal(openRefusal.test(text), open, `${at} ${kind}: an open refusal`);
       const block = text.split("\n").find((line) => line.includes(allowBlock)) ?? "";
@@ -291,27 +292,30 @@ test("#2279: an SFW round trip of the Heat control brings an Allow consent limit
   assert.equal(consentOpen(back), true);
 });
 
-test("under NSFW: Explicit, sex is never rushed: room to unfold, dialogue throughout, a longer node", () => {
+test("Explicit gives adult scenes room and frank language without prescribing acts or vocabulary", () => {
   const explicit = beatPrompt(stored("explicit", "angst"), "sfw");
-  assert.match(
-    explicit,
-    /never summarized, sanitized or rushed\. Give it room, from the build-up and foreplay through the act/,
-  );
-  assert.match(explicit, /may talk throughout, ask for a change of position, say what they feel, or simply give in/);
-  // The act itself is written out like explicit erotic fanfiction, never a few lines.
-  assert.match(explicit, /Write the act itself as explicit erotic fanfiction would: linger on it moment by moment/);
-  assert.match(
-    explicit,
-    /changing position as it goes, and vary the positions and touches from one intimate scene to the next; it never jumps from the first touch or thrust to the finish in a few lines\./,
-  );
+  assert.match(explicit, /When the story reaches sex between adults/);
+  assert.match(explicit, /Leave ordinary moments free to stay ordinary/);
+  assert.match(explicit, /never summarized, sanitized or rushed/);
+  const viewpoint =
+    /Stay in the viewpoint as it happens\. Name what the character touches and feels in their own words\. Let a response change what happens next\./;
+  assert.match(explicit, viewpoint);
+  assert.match(explicit, /viewpoint character's own words for desire and bodies in narration/);
+  assert.match(explicit, /each speaker's own words in dialogue/);
+  assert.match(explicit, /Plain or vulgar language is fine where it fits/);
+  assert.match(explicit, /Avoid reflexive euphemisms/);
+  assert.doesNotMatch(explicit, /changing position as it goes|erotic fanfiction|fuck, shit, cock|change of position/);
   assert.match(explicit, /A node that reaches sex is the exception: [^\n]*up to 1500 words and 60 segments/);
   // The planners read the same Heat line, so they plan the room too.
   const plan = systemOf(
     chapterPlanMessages({ ...storyInputs(stored("explicit", "angst")), number: 2, lead: KAI, memory: "" }),
   );
   assert.match(plan, /never summarized, sanitized or rushed/);
+  assert.match(plan, viewpoint);
+  for (const kind of CONTRACT_KINDS) assert.doesNotMatch(contract(stored("explicit", "angst"), kind), viewpoint, kind);
   for (const content of [stored("fade", "angst"), defaultContent()]) {
     const prompt = beatPrompt(content, "sfw");
+    assert.doesNotMatch(prompt, viewpoint, content.heat);
     assert.doesNotMatch(prompt, /A node that reaches sex is the exception|or rushed|erotic fanfiction/, content.heat);
   }
   // A Closer's opened ending gets the room too, under Explicit Heat only (#1959).
@@ -328,7 +332,70 @@ test("under NSFW: Explicit, sex is never rushed: room to unfold, dialogue throug
   assert.doesNotMatch(closer(defaultContent()), /opened may turn intimate/);
 });
 
-test("no NSFW scene asks for consent or offers to stop, at any Darkness; an SFW story never says so", () => {
+test("chapter prompts preserve content boundaries and choices at every Heat", () => {
+  for (const heat of HEATS) {
+    for (const darkness of DARKNESSES) {
+      const content = stored(heat, darkness);
+      content.custom = [
+        { text: "breaking a mirror", level: "line" },
+        { text: "lost at sea", level: "veil" },
+      ];
+      const prompt = beatPrompt(content, "sfw");
+      assert.match(prompt, /adult \(18 or older\)/);
+      assert.match(prompt, /Lines \(never written, not even implied\): [^\n]*breaking a mirror/);
+      assert.match(prompt, /Veils \(may happen only off the page[^\n]*lost at sea/);
+      assert.match(prompt, /A Line overrides a Veil, and both override Allow\./);
+      assert.match(prompt, /Never reveal veiled details through dialogue or flashbacks\./);
+      assert.match(prompt, /PLAYER CHOICES/);
+      assert.match(prompt, /Keep to the CONTENT CONTRACT above, silently\.$/);
+      assert.equal(prompt.includes("When the story reaches sex between adults"), heat === "explicit");
+      assert.equal(prompt.includes("cut at the threshold and pick up in the aftermath"), heat === "fade");
+      assert.doesNotMatch(prompt, /never asks permission|causes an out-of-character pause|cock, pussy/);
+      assert.equal(prompt.includes("Plain or vulgar language"), heat !== "sfw");
+      if (heat === "sfw") {
+        assert.match(prompt, /anything sexual fades to black before it starts/);
+        assert.match(prompt, /explicit sexual words are left out/);
+      }
+      if (heat !== "sfw" || darkness === "dark") {
+        assert.match(prompt, /The player can always stop with Ease off/);
+        assert.match(prompt, /ask or check in when it fits their character/);
+        assert.match(prompt, /one option lets the protagonist decline/);
+        assert.match(prompt, /The Lines and Veils win/);
+      }
+    }
+  }
+});
+
+test("the gore setting tells both chapter writers when to replace an injury, cut away or allow it", () => {
+  const directions = {
+    line: [
+      "- Gore is a Line. Replace any graphic injury with non-graphic danger. Do not describe or imply bodily damage.",
+    ],
+    veil: [
+      "- Gore is veiled. Cut before the injury. Return after it is covered or out of sight. Show the consequences without describing the body or wounds.",
+    ],
+    allow: [],
+  };
+  for (const gore of ["line", "veil", "allow"] as const) {
+    for (const content of [stored("sfw", "angst", { gore }), stored("explicit", "dark", { gore })]) {
+      const plan = systemOf(chapterPlanMessages({ ...storyInputs(content), number: 2, lead: KAI, memory: "" }));
+      for (const [kind, prompt] of Object.entries({ plan, scene: beatPrompt(content, "sfw") })) {
+        const label = `${kind} ${content.heat} ${gore}`;
+        assert.deepEqual(
+          prompt.split("\n").filter((line) => line.startsWith("- Gore is ")),
+          directions[gore],
+          label,
+        );
+        assert.equal(/^- Allowed on the page[^\n]*\bgore\b/mu.test(prompt), gore === "allow", label);
+        assert.equal(/^- Veils [^\n]*\bgore\b/mu.test(prompt), gore === "veil", label);
+        assert.equal(/^- Lines [^\n]*\bgore\b/mu.test(prompt), gore === "line", label);
+      }
+      for (const kind of CONTRACT_KINDS) assert.doesNotMatch(contract(content, kind), /^- Gore is /mu, kind);
+    }
+  }
+});
+
+test("outside chapters, the NSFW contract retains its original check-in wording at every Darkness", () => {
   const CHECK_IN = /A love interest never asks permission, checks in or offers to stop \("tell me to stop"/;
   for (const content of [stored("fade", "gentle"), stored("explicit", "angst"), stored("explicit", "dark")]) {
     for (const kind of ["planner", "scene", "chat"] as const) {
@@ -340,7 +407,7 @@ test("no NSFW scene asks for consent or offers to stop, at any Darkness; an SFW 
   assert.doesNotMatch(contract(defaultContent()), CHECK_IN);
 });
 
-test("NSFW mode names the crude words it allows; an SFW story allows swearing without the sexual words", () => {
+test("outside chapters, NSFW mode names the crude words it allows and SFW allows swearing", () => {
   for (const content of [stored("fade", "angst"), stored("explicit", "dark"), stored("sfw", "dark")]) {
     for (const kind of ["planner", "scene", "chat"] as const) {
       assert.match(
@@ -441,11 +508,12 @@ test("NSFW Heat and Dark romance reach the story prompts only with the 18+ confi
     return systemOf(beatMessages({ ...run, chapter, node, storySoFar: [], memory: "" }));
   };
   // #2066: the story context's contract names the whole cast, as every story prompt shares it.
-  const sfw = contract(
-    defaultContent(),
-    "scene",
-    (await readRun(t.store, t.runId))!.units.map((unit) => ({ name: unit.name })),
-  );
+  const sfw = otomeContentContract({
+    world: worldOf(defaultContent()),
+    kind: "scene",
+    chapter: true,
+    lis: (await readRun(t.store, t.runId))!.units.map((unit) => ({ name: unit.name })),
+  });
 
   // No gate: the raise is refused, the world keeps the SFW defaults, and so does every prompt built from it.
   const refused = await runs("POST", "/runs/:run/settings", { content: asked, images: { rating: "explicit" } });
@@ -463,7 +531,9 @@ test("NSFW Heat and Dark romance reach the story prompts only with the 18+ confi
   for (const text of [planner, await scenePrompt()]) {
     assert.match(text, /Heat: NSFW, explicit\./);
     assert.match(text, NSFW_WORDING.explicit);
-    assert.match(text, NSFW_WORDING.dark);
+    assert.match(text, /Darkness: Dark romance\. Villains can be genuine threats, even to the protagonist\./);
+    assert.match(text, /Violence has consequences\. The protagonist survives\./);
+    assert.doesNotMatch(text, NSFW_WORDING.dark);
     assert.match(text, NSFW_WORDING.consent);
     assert.match(text, /Allowed on the page \(the player opted in\): [^\n]*non-consent/);
     assert.match(text, /Lines \(never written, not even implied\): pregnancy\./);
@@ -477,7 +547,15 @@ test("NSFW Heat and Dark romance reach the story prompts only with the 18+ confi
   const lowered = await scenePrompt();
   assert.match(lowered, /Heat: SFW\. [^\n]*\n- Darkness: Angst\. [^\n]*never threatens or harms the protagonist\.\n/);
   assert.match(lowered, /Lines \(never written, not even implied\): [^\n]*non-consent/);
-  for (const pattern of Object.values(NSFW_WORDING)) assert.doesNotMatch(lowered, pattern);
+  assert.doesNotMatch(lowered, /Darkness: Dark romance/);
+  // SFW chapters still list permitted nonsexual elements. Revoking the gate moves both consent limits to Lines.
+  const allowed = lowered.split("\n").find((line) => NSFW_WORDING.allowed.test(line));
+  assert.ok(allowed);
+  assert.match(allowed, /violence toward other people/);
+  assert.doesNotMatch(allowed, /non-consent|dubious consent|violence toward the protagonist/);
+  for (const pattern of Object.values(NSFW_WORDING)) {
+    if (pattern !== NSFW_WORDING.allowed) assert.doesNotMatch(lowered, pattern);
+  }
   const world = (await t.store.readDoc(worldId(t.runId), normalizeWorld))!;
   assert.equal(world.content.limits["non-consent"], "line");
   assert.equal(world.images.rating, "sfw");

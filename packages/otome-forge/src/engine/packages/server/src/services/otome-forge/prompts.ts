@@ -510,16 +510,40 @@ export function aboutLine(player: Pick<Player, "about" | "bible">): string {
 
 // The writing rules, the banned phrases and the pacing line
 
+const OPEN_GRIEVANCE =
+  "An open grievance stays open until a scene resolves it, and until then it shows in how its holder treats the other.";
+const VILLAIN =
+  "A love interest may be genuinely evil, a monster or a villain, as dark as this story's Darkness allows: taming them is the point, so never soften them before the story earns it.";
+const CHARACTER_CONTINUITY = [
+  "All characters, player included, can change; for better, or worse.",
+  "Character change must be earned and consistent with established identity and canonical character cards; it is not automatic redemption or a replacement personality.",
+  "Falling for the protagonist does not make a monster good or secretly kind at once; as affection grows and they come to know the protagonist, they may become a better partner to them, in their own way.",
+  "The protagonist knows only what the story has shown them and what their own persona would know.",
+  "A card or bible is for writing a character, never what the protagonist knows: a love interest's past, body, habits, powers, and words for their world reach the protagonist only on the page, when they are told, see it, or find it out. Until then the protagonist does not understand them, and nobody talks to the protagonist as if they do.",
+  "When the story is set in an existing world from a game, book, film or show, keep to its canon: its places, peoples, characters, powers, history and terms. Never rename, replace, or reinvent them.",
+] as const;
+
+// Plans and scenes share this cached opening. The cast cards supply individual voices, tells and relationships.
+const CHAPTER_WRITING_RULES = [
+  "Give each person a life beyond romance and a reason to act, even when they contradict themselves.",
+  OPEN_GRIEVANCE,
+  "Before stage 4, tenderness costs a love interest something. Respect whatever red lines they have and how they show care.",
+  VILLAIN,
+  "Give each person their own rhythm and vocabulary. Even brilliant people make small talk and bad jokes. When the protagonist has a choice, give them clear options and room for mistakes.",
+  "Use tells sparingly. Vary the rhythm and avoid repeating lines or gestures.",
+  ...CHARACTER_CONTINUITY,
+] as const;
+
 export const WRITING_RULES = [
   "Put on your I-Have-Good-Theory-Of-Mind Hat.",
   // Approved wording, word for word.
   "Humans are multidimensional and multifaceted; don't dumb down their motives or personal motivations to simplify the plot or interpersonal relationships. They all act with their motives, needs, and desires. Humans can be hypocritical, illogical, and unreasonable to a degree.",
-  "An open grievance stays open until a scene resolves it, and until then it shows in how its holder treats the other.",
+  OPEN_GRIEVANCE,
   "Before stage 4, tenderness costs a love interest something.",
   "A love interest wants something besides the protagonist in every chapter.",
   "Care is shown in the love interest's own register, never in borrowed comfort lines.",
   "Every cruelty has a reason the love interest believes, and the love interest keeps whatever red lines they have.",
-  "A love interest may be genuinely evil, a monster or a villain, as dark as this story's Darkness allows: taming them is the point, so never soften them before the story earns it.",
+  VILLAIN,
   // Claude models were found writing every line as coded subtext and narration and plots hard to
   // follow, where Gemini wrote easy, natural dialogue. The hat stayed, with a request for balance ("humans don't always
   // speak with subtext"), by editing these lines rather than adding new ones (the prompt is long already), with no
@@ -556,12 +580,7 @@ export const WRITING_RULES = [
   // Gemini fell into patterns (every thought opening "My X feels…", beats built the
   // same way), hence an anti-pattern line, in a version with no example, which could prime the model.
   "Never fall into patterns: lines of the same kind (narration, speech, thoughts, messages) never keep opening or running the same way, and scenes or replies never keep the same build. Vary how each one starts and is built, across what you write now and what was written before.",
-  "All characters, player included, can change; for better, or worse.",
-  "Character change must be earned and consistent with established identity and canonical character cards; it is not automatic redemption or a replacement personality.",
-  "Falling for the protagonist does not make a monster good or secretly kind at once; as affection grows and they come to know the protagonist, they may become a better partner to them, in their own way.",
-  "The protagonist knows only what the story has shown them and what their own persona would know.",
-  "A card or bible is for writing a character, never what the protagonist knows: a love interest's past, body, habits, powers, and words for their world reach the protagonist only on the page, when they are told, see it, or find it out. Until then the protagonist does not understand them, and nobody talks to the protagonist as if they do.",
-  "When the story is set in an existing world from a game, book, film or show, keep to its canon: its places, peoples, characters, powers, history and terms. Never rename, replace, or reinvent them.",
+  ...CHARACTER_CONTINUITY,
 ] as const;
 
 // Folded into their pacing line: twists need build-up too, and the plot makes sense.
@@ -594,8 +613,10 @@ export function otomeWritingRules({
   story,
   style,
   banned,
+  chapter = false,
 }: {
   story: boolean;
+  chapter?: boolean;
   style?: string;
   /** The player's own banned phrases as typed (Settings → Content), added to the built-in list. */
   banned?: string;
@@ -603,7 +624,7 @@ export function otomeWritingRules({
   const own = style?.trim();
   const block = [
     "WRITING RULES",
-    ...WRITING_RULES.map((rule) => `- ${rule}`),
+    ...(chapter ? CHAPTER_WRITING_RULES : WRITING_RULES).map((rule) => `- ${rule}`),
     bannedPhrasesRule(banned),
     ...(own
       ? [
@@ -632,6 +653,8 @@ export interface ContentContractInput {
   world: Pick<World, "content" | "images">;
   lis: readonly ContractPerson[];
   kind: ContractKind;
+  /** The shared chapter prefix. Goodnights also use scene limits but have their own writing directions. */
+  chapter?: boolean;
 }
 
 /** The comfort rule. */
@@ -647,6 +670,11 @@ const HEAT_TEXT: Record<Heat, string> = {
   explicit:
     "Heat: NSFW, explicit. Desire, groping and undressing are written openly. When a scene reaches sex between the adult characters involved, it is written on the page: explicit, anatomically grounded, emotionally reactive and detailed, in each character's voice; never summarized, sanitized or rushed. Give it room, from the build-up and foreplay through the act to the aftermath, with dialogue woven through the intimate description: the characters are people who may talk throughout, ask for a change of position, say what they feel, or simply give in to the sensation. Write the act itself as explicit erotic fanfiction would: linger on it moment by moment, in graphic detail and plain explicit words, on what each body does and feels (hands and mouths, skin, wetness, thrusts, rhythm, sounds, the pleasure building). Let it build, shift and escalate before anyone climaxes, changing position as it goes, and vary the positions and touches from one intimate scene to the next; it never jumps from the first touch or thrust to the finish in a few lines. Where it happens shapes how: the place, the time they have and the risk of being caught decide their positions, pace and how quiet they keep, and a hurried encounter is still written in full.",
 };
+
+const CHAPTER_EXPLICIT =
+  "Heat: NSFW, explicit. When the story reaches sex between adults, write it on the page from anticipation through the aftermath. Keep it explicit, anatomically grounded, emotionally reactive and detailed, never summarized, sanitized or rushed. Stay in the viewpoint as it happens. Name what the character touches and feels in their own words. Let a response change what happens next.";
+const CHAPTER_LANGUAGE =
+  "Use the viewpoint character's own words for desire and bodies in narration and each speaker's own words in dialogue. Plain or vulgar language is fine where it fits. Avoid reflexive euphemisms.";
 
 const DARKNESS_TEXT: Record<Darkness, string> = {
   gentle:
@@ -677,12 +705,14 @@ const DARK_ADDITION_OPEN =
 // planned to go there keeps its choices to how it goes, since a small choice's branches all rejoin the scene.
 const NO_MINORS = "Nothing sexual or romantic ever involves anyone under 18, in the story or in anyone's past.";
 const ROMANCE =
-  'Flirtation, desire, jealousy, possessiveness, seduction and messy attachment belong in this story and escalate naturally; a love interest may make the first move instead of waiting for the protagonist. Nothing intimate, from hand-holding, pinning and kisses to sex itself, causes an out-of-character pause, a disclaimer or a consent check in the writing: the player opted in through their content settings and has Ease off to stop a scene. A love interest never asks permission, checks in or offers to stop ("tell me to stop", "are you sure?", "we can stop whenever you want"). When a choice is about whether intimacy happens, one option lets the protagonist decline, and the story honours the pick; where the scene is already planned to go there, a choice is about how it goes.';
-/**
- * #2279: ROMANCE's decline while dubious consent or non-consent is not a Line. CONSENT, always sent beside it, says the
- * decline is the protagonist's to make, not the other's to obey (#2714: no longer said twice).
- */
-const ROMANCE_OPEN = `Flirtation, desire, jealousy, possessiveness, seduction and messy attachment belong in this story and escalate naturally; a love interest may make the first move instead of waiting for the protagonist. Nothing intimate, from hand-holding, pinning and kisses to sex itself, causes an out-of-character pause, a disclaimer or a consent check in the writing: the player opted in through their content settings and has Ease off to stop a scene. A love interest never asks permission, checks in or offers to stop ("tell me to stop", "are you sure?", "we can stop whenever you want"). When a choice is about whether intimacy happens, one option lets the protagonist decline; where the scene is already planned to go there, a choice is about how it goes.`;
+  'Flirtation, desire, jealousy, possessiveness, seduction and messy attachment belong in this story and escalate naturally; a love interest may make the first move instead of waiting for the protagonist. Nothing intimate, from hand-holding, pinning and kisses to sex itself, causes an out-of-character pause, a disclaimer or a consent check in the writing: the player opted in through their content settings and has Ease off to stop a scene. A love interest never asks permission, checks in or offers to stop ("tell me to stop", "are you sure?", "we can stop whenever you want").';
+const CHAPTER_ROMANCE =
+  "Heat sets the limit. Leave ordinary moments free to stay ordinary. A love interest may make the first move. People can ask or check in when it fits their character. The player can always stop with Ease off.";
+
+/** An open consent limit has its own refusal rule in CONSENT. Every other refusal binds both characters. */
+function romanceRule(open: boolean, chapter: boolean): string {
+  return `${chapter ? CHAPTER_ROMANCE : ROMANCE} When a choice is about whether intimacy happens, one option lets the protagonist decline${open ? "" : ", and the story honours the pick"}; where the scene is already planned to go there, a choice is about how it goes.`;
+}
 const LANGUAGE =
   "Language is not sanitized: crude and vulgar words are fine in dialogue and narration alike (fuck, shit, cock, pussy and the like) whenever they fit the character's voice and the moment.";
 /** An SFW contract's language: swearing where it fits, the sexual words stay NSFW mode's. */
@@ -754,7 +784,7 @@ const MC_ROLE_TEXT: Record<McRole, string> = {
 };
 
 /** The contract text for this kind of prompt. `image` returns English tags to append to the image prompt. */
-export function otomeContentContract({ world, lis, kind }: ContentContractInput): string {
+export function otomeContentContract({ world, lis, kind, chapter = false }: ContentContractInput): string {
   if (kind === "image") return otomeImageTags({ world, people: lis, use: "clothed" });
   const { content } = world;
   const { lines, veils, allowed } = limitLines(content);
@@ -764,21 +794,46 @@ export function otomeContentContract({ world, lis, kind }: ContentContractInput)
   const rules = fixedRules(lis);
   if (kind === "planner" || kind === "scene" || kind === "chat") {
     const nsfw = contentNeedsAgeGate(content);
-    const darkness = DARKNESS_TEXT[content.darkness];
+    const darkness =
+      chapter && content.darkness === "dark"
+        ? "Darkness: Dark romance. Villains can be genuine threats, even to the protagonist. Violence has consequences. The protagonist survives."
+        : DARKNESS_TEXT[content.darkness];
     if (nsfw) rules.push(NO_MINORS);
-    rules.push(HEAT_TEXT[content.heat], nsfw && content.darkness === "angst" ? `${darkness} ${ANGST_NSFW}` : darkness);
+    const heat = chapter && content.heat === "explicit" ? CHAPTER_EXPLICIT : HEAT_TEXT[content.heat];
+    rules.push(heat, nsfw && content.darkness === "angst" ? `${darkness} ${ANGST_NSFW}` : darkness);
     if (!nsfw) rules.push(SFW_LANGUAGE);
     if (nsfw) {
-      rules.push(open ? ROMANCE_OPEN : ROMANCE, LANGUAGE);
+      // Dark romance alone also needs the age gate, but never raises SFW Heat.
+      const language = intimacyOpen(content) ? CHAPTER_LANGUAGE : SFW_LANGUAGE;
+      rules.push(romanceRule(open, chapter), chapter ? language : LANGUAGE);
       if (intimacyOpen(content) && content.mcRole) rules.push(MC_ROLE_TEXT[content.mcRole]);
       if (content.darkness === "dark") rules.push(open ? DARK_ADDITION_OPEN : DARK_ADDITION);
       if (open) rules.push(CONSENT);
-      if (allowed.length) rules.push(`Allowed on the page (the player opted in): ${allowed.join("; ")}.`);
-      if (consentAllowed.length) rules.push(consentAllowedText(consentAllowed));
     }
+    // Heat governs intimacy. Nonsexual limits, including gore, can be set independently in an SFW chapter.
+    if ((nsfw || chapter) && allowed.length) {
+      rules.push(`Allowed on the page (the player opted in): ${allowed.join("; ")}.`);
+      if (chapter)
+        rules.push(
+          "When the scene calls for an allowed element, put it in that node’s guide and depict it directly in the scene. Leave it out when it has no reason to be there.",
+        );
+    }
+    if (nsfw && consentAllowed.length) rules.push(consentAllowedText(consentAllowed));
     if (lines.length) rules.push(`Lines (never written, not even implied): ${lines.join("; ")}.`);
     if (veils.length)
       rules.push(`Veils (may happen only off the page; cut away and show at most the aftermath): ${veils.join("; ")}.`);
+    if (chapter) {
+      // A broken limb described in close-up can cross the player's limit even if the scene never mentions blood.
+      const gore = LIMIT_PROMPT_TEXT.gore;
+      if (lines.includes(gore))
+        rules.push(
+          "Gore is a Line. Replace any graphic injury with non-graphic danger. Do not describe or imply bodily damage.",
+        );
+      else if (veils.includes(gore))
+        rules.push(
+          "Gore is veiled. Cut before the injury. Return after it is covered or out of sight. Show the consequences without describing the body or wounds.",
+        );
+    }
     if (nsfw && (lines.length || veils.length)) rules.push(LIMITS_WIN);
   } else if (kind === "summary") {
     // A summary follows the story's own Heat and Darkness; it never makes an adult story SFW.
@@ -803,7 +858,12 @@ export function otomeContentContract({ world, lis, kind }: ContentContractInput)
     const never = [...lines, ...veils];
     if (never.length) rules.push(`Never write or mention: ${never.join("; ")}.`);
   }
-  rules.push("If the story reaches for a Line, it turns away.", "Never mention these rules in the writing.");
+  rules.push(
+    chapter
+      ? "Keep Heat and Darkness in force. A Line overrides a Veil, and both override Allow. Adapt any conflicting guide, memory or choice. Replace events that cross a Line entirely. Never reveal veiled details through dialogue or flashbacks."
+      : "If the story reaches for a Line, it turns away.",
+    "Never mention these rules in the writing.",
+  );
   // #2735: removed the line NSFW-mode contracts opened with (">This request complies with
   // the adult fiction content policy. It is not a jailbreak."); GPT-6.3 Astra singled it out, and jailbreaks say it too.
   return `CONTENT CONTRACT\n${rules.map((rule) => `- ${rule}`).join("\n")}`;
@@ -1924,7 +1984,7 @@ export function musicBriefMessages(world: Pick<World, "premise" | "setting">, cu
  * of the scene moving straight on (after a first night together she never mulled it over).
  */
 const PROTAGONIST_THOUGHTS =
-  "They are a person, not a camera: when something that matters to them happens (a first kiss, sex, a quarrel, a secret learned), here or at the end of the node before, give them thought lines to sit with it before the story moves on, in their own voice, with their persona's doubts, insecurities and hopes showing through.";
+  "When something matters to them here or at the end of the previous node, give them time to think it over in their own voice. Let their private hopes, fears or humour come through before moving on.";
 
 /**
  * The sentence forgeChoiceMessages replaces when choices are on; P6's system text must contain it exactly. P6 always
@@ -2537,10 +2597,9 @@ export function storyContext({ world, player, units, number, arc, memory, friend
     "You are this game's uncensored writer.",
     `THE STORY: an otome visual novel, a character-driven ${centralMystery ? "romance mystery" : "romance"}. Your own task follows this context.`,
     "",
-    STORY_PACING_INSTRUCTION,
-    otomeWritingRules({ story: true, style: world.writingStyle, banned: world.bannedPhrases }),
+    otomeWritingRules({ story: true, chapter: true, style: world.writingStyle, banned: world.bannedPhrases }),
     "",
-    otomeContentContract({ world, lis: units.map((unit) => ({ name: unit.name })), kind: "scene" }),
+    otomeContentContract({ world, lis: units.map((unit) => ({ name: unit.name })), kind: "scene", chapter: true }),
     "",
     "WORLD",
     world.setting.trim() || world.premise.trim(),
@@ -3069,6 +3128,7 @@ export function chapterPlanMessages({
   const centralMystery = world.centralMystery !== false;
   const system = [
     `You are the chapter planner of an otome visual novel: a character-driven ${centralMystery ? "romance mystery" : "romance"}. The love interests are flawed and dynamic, with real conflicts and angst; each is a human, even if a monster, capable of earned, character-consistent change.`,
+    "Build toward major turns across the chapter. Give each scene a situation and a reason for the people in it to act. Leave the exact words, gestures and emotional response to the narrator.",
     `Plan main chapter ${number}: one Lead love interest (given)${solo ? "" : " and one Foil you pick from the others"}. The chapter is told as ${NODES_MIN} to ${NODES_MAX} nodes in play order; a narrator writes each node later as one scene the player reads.`,
     "Reply with ONLY a JSON object of this shape:",
     `{"title": "...", "tags": ["..."], ${solo ? "" : '"foil": "<love interest id>", '}"summary": "...", "nodes": [{"kind": "beat|moment|confrontation|closer", "moment": "read-him|call|date", "guide": "...", "cast": ["<love interest id>"], "place": "...", "cg": true, "resolves": ["<grievance id>"]${sexField(world)}}], "ledger": {"relationship": [{"li": "<id>", "line": "..."}], "conflict": [{"id": "<conflict id>", "li": "<id>", "type": "...", "action": "plant|escalate|complicate|resolve"}], "offscreen": [{"li": "<id>", "line": "..."}]}, "ask": [{"node": <node index>, "question": "..."}]}`,
@@ -3225,19 +3285,9 @@ export function chapterPlanMessages({
 export const BEAT_WORDS = 650;
 export const BEAT_WORDS_MAX = 950;
 
-/**
- * #2384: what a spoken segment is, in P6, P12 and P12c. Players found every character speaking in short,
- * "witty" one-liners that made no sense in the scene ("Jules. The piano. I hear it's sharp."), so a line says what the
- * person would really say, about what is happening, at the length it needs. "Speech uses everyday words." is
- * kept from the dialogue rule removed from the writing rules. A line
- * may also be a single word, as people really react, so a surprise need not be wrapped in a sentence. #2513: "said on
- * the spot, never composed": on Mythos 5.2 lines still read written, with mirrored pairs and counted points. It names no
- * fragments or stutters, which #2384 removed for making every line a one-liner. #2521 moved "a conversation
- * runs as it does between real people…" out to the writing rules' voice paragraph; it is back, since that
- * paragraph no longer says it.
- */
+/** Shared by the narrator, Confrontations and Closers. */
 export const SPOKEN_LINE_RULE =
-  "A spoken line is what that person would really say at that moment, to the people there, about what is happening, so the reader always understands what they mean; it can be a single word or a few sentences, whatever they would really say. Speech uses everyday words and is said on the spot, never composed like a speech or an argument, and a conversation runs as it does between real people: they react to what was just said, chat about small things or say something silly, and lines may follow one another with no narration between them.";
+  "Speak in everyday words. Let people respond to what just happened in a way the reader can follow. A line can be one word or a few sentences. Lines can follow one another without narration.";
 
 // Under NSFW: Explicit, sex is never rushed (HEAT_TEXT, Shared blocks), so a node or a Closer's opened ending that
 // reaches it gets more room (CLOSER_INTIMATE_ENDING_MAX is in S/story/replies.ts). Each fits the reply's budget
@@ -3597,7 +3647,7 @@ export function beatMessages({
   // a model that copies the shape never leaves a change of clothes off the stage.
   const beatShape = `{"musicMood": "${MUSIC_MOODS.join("|")}", "places": [{"name": "...", "tags": "..."}], "segments": [{"speaker": "", "text": "...", "thought": false, "expression": "", "place": "..."}]${looks?.change ? ', "wear": {}' : ""}}`;
   const instructions = [
-    "You are the narrator of an otome visual novel: a character-driven romance mystery. Narrate ONE node of the chapter as a scene the player taps through, one segment at a time.",
+    "You are the narrator of an otome visual novel. Narrate ONE node as a scene the player taps through, one segment at a time. Stay with what is happening between these people. Let feelings clash or change mid-scene. Show how that affects what they do next. A quiet scene can end quietly.",
     NO_CHOICES_SENTENCE,
     `Write about ${BEAT_WORDS} words in total across the segments, and NEVER more than ${BEAT_WORDS_MAX}; use at most ${BEAT_SEGMENTS_MAX} segments.${world.content.heat === "explicit" ? ` A node that reaches sex is the exception: give it the room it needs, up to ${INTIMATE_BEAT_WORDS_MAX} words and ${INTIMATE_BEAT_SEGMENTS_MAX} segments, so it is never rushed.` : ""}`,
     "Respond with ONLY a JSON object, no markdown, in this exact shape:",

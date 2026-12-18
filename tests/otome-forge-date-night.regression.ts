@@ -1444,11 +1444,12 @@ test("the aphrodisiac is refused under SFW Heat; under Fade or Explicit desire b
 // scene moved.
 // #2735: story prompts open with the writer's role and the content contract's school-role sentence allows a university
 // student, so the plan and every scene moved.
+// Chapter prose changes the three narrated scenes. The separate date plan stays byte-identical.
 const BEFORE_GIFTS: Record<string, string> = {
   plan: "3c4dffc2d753d1a5",
-  scene1: "762632f4e29a2d7a",
-  scene2: "3f3bcd2e86e91bb3",
-  scene3: "0ad1214444401709",
+  scene1: "599a63e2253c62a9",
+  scene2: "7b0ec4bd28def1ca",
+  scene3: "a40009e8a5a9a0a2",
 };
 
 /** P26 and the three scenes of one date, from fixed documents, with or without a gift (#2933: or what she planned). */
