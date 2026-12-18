@@ -6765,7 +6765,8 @@ export function stickerSetMessages({
 }
 
 // (j) Wish banners
-// One structured call per banner, when the banner is created (Wish open): the featured 5★ (a
+// One Planning call writes the missing banners for the fortnight. The welcome banner has its own call.
+// Each banner includes the featured 5★ (a
 // Memory's title, premise and key image brief, or a look's name and English outfit line), three 4★s and six Snapshots.
 // Pulls never call a model: everything a pull hands out is written here.
 // - Premises take the `planner` contract; a premise is a situation, and how close they are follows their stage when

@@ -41,7 +41,7 @@ import { normalizeWorld } from "../packages/otome-forge/src/engine/packages/serv
 import { readBanner } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/wish/banners.ts";
 import { bannerPlanMessages } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/prompts.ts";
 import { CAST, HE, SHE, bible } from "./fixtures/otome-forge-story.ts";
-import { KAI, MIR, SOL, rotationReplies, wishWorld } from "./fixtures/otome-forge-wish.ts";
+import { KAI, MIR, SOL, bannerHistory, rotationReplies, wishWorld } from "./fixtures/otome-forge-wish.ts";
 
 /** Each month, its season and the cue P20 reads (Northern Hemisphere). */
 const MONTHS: Array<[month: number, season: wish.Season, cue: string]> = [
@@ -359,11 +359,12 @@ test("Wish open plans a month's first rotation on its theme and keeps it; the ne
     );
     assert.equal(t.calls.length, 3);
     const rotation = user(2);
-    const earlier = rotation.split("\n").find((line) => line.startsWith("EARLIER BANNERS OF THIS KIND"))!;
-    assert.ok(!earlier.includes("Lantern Vigil"), "last October's title is past the last twelve");
-    for (const title of ["Lantern Vigil", "Harbour Night", "Lantern Silk", "Lantern Regatta"]) {
-      assert.ok(rotation.includes(`EARLIER OCTOBER BANNERS OF THIS KIND (do not repeat): ${title}\n`), title);
-    }
+    const lastTwelve = Array.from({ length: 12 }, (_, i) => `Seeded ${i + 2}`);
+    assert.deepEqual(bannerHistory(rotation, "memories"), lastTwelve);
+    assert.deepEqual(bannerHistory(rotation, "memories", "OCTOBER"), ["Lantern Vigil"]);
+    assert.deepEqual(bannerHistory(rotation, "his-wardrobe", "OCTOBER"), ["Harbour Night"]);
+    assert.deepEqual(bannerHistory(rotation, "my-wardrobe", "OCTOBER"), ["Lantern Silk"]);
+    assert.deepEqual(bannerHistory(rotation, "dates", "OCTOBER"), ["Lantern Regatta"]);
   } finally {
     mock.restoreAll();
   }

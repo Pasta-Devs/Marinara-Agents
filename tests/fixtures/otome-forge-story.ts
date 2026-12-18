@@ -179,7 +179,7 @@ export async function storyWorld({
 }) {
   const fake = createFakeDocuments();
   const store = createOtomeStore(fake.documents);
-  const { runtime, logs, calls } = createFakeRuntime({
+  const { runtime, logs, calls, admissions } = createFakeRuntime({
     documents: fake.documents,
     replies,
     personas,
@@ -244,7 +244,7 @@ export async function storyWorld({
       await runForeground(runId, async () => undefined);
     }
   };
-  return { fake, store, runtime, logs, calls, deps, runId, call, state, settle };
+  return { fake, store, runtime, logs, calls, admissions, deps, runId, call, state, settle };
 }
 
 /** The story and arc routes on a fake router; `call` answers like Fastify ({status, body}). */

@@ -1177,6 +1177,7 @@ test("#2584: a newcomer's welcome banner is written by itself once their chapter
   const banner = (await readBanner(t.store, t.runId, "welcome-2"))!;
   assert.ok(banner, "written with no tap");
   assert.equal(t.asked(), 1);
+  assert.deepEqual(t.admissions, [{ connectionId: "conn-plan", mode: { kind: "background" } }]);
   assert.equal(banner.connectionId, "conn-plan");
   assert.equal(
     t.calls.find((call) => call.messages.at(-1)!.content.includes("Plan the welcome banner for Wren."))?.connectionId,
@@ -1421,6 +1422,72 @@ test("#3013: a queued welcome cannot send the story to a replaced Planning conne
     t.calls.slice(before).map((call) => call.connectionId),
     ["conn-replacement"],
   );
+});
+
+test("#3013: a queued welcome for arc 2 cannot spend a call on arc 3's newcomer", async () => {
+  const t = await queuedWelcome("r-welcome-jjjjjj", [json(welcomeReply())], true);
+  const next = arc(
+    { newcomer: { how: "Sol steps off the ferry." } },
+    { number: 3, from: 21, choice: "newcomer", newcomer: { id: SOL } },
+  );
+  await t.store.mutateDoc(runDocTarget("arc", arcId(t.runId, 3)), normalizeArc, () => next);
+  const first = (await t.store.readDoc(chapterId(t.runId, "main-11"), normalizeChapter))!;
+  await t.store.mutateDoc(runDocTarget("chapter", chapterId(t.runId, "main-21")), normalizeChapter, () => ({
+    ...first,
+    key: "main-21",
+    number: 21,
+  }));
+  const welcome = async () => (await t.wishes("GET", "/runs/:run/wish")).body.welcome;
+  assert.deepEqual(await welcome(), { owed: [SOL], creating: false });
+  const before = t.calls.length;
+  t.admit();
+  await t.written();
+  assert.equal(t.calls.length, before, "the admitted job belonged to Wren");
+  assert.equal(await readBanner(t.store, t.runId, "welcome-2"), null);
+  assert.deepEqual(await welcome(), { owed: [SOL], creating: false });
+  const opened = await t.wishes("POST", "/runs/:run/wish/open");
+  assert.deepEqual(opened.body.wish.welcome, { owed: [], creating: false });
+  assert.equal((await readBanner(t.store, t.runId, "welcome-3"))?.featuredLi, SOL);
+});
+
+test("#3013: changing Planning while the admitted welcome resolves its model prevents the call", async () => {
+  const t = await queuedWelcome("r-welcome-kkkkkk", [json(welcomeReply())], true);
+  const resolve = t.runtime.languageModels.resolveForRequest;
+  let changed = false;
+  t.runtime.languageModels.resolveForRequest = async (request) => {
+    const model = await resolve(request);
+    if (!changed && request.connectionId === "conn-plan") {
+      await t.store.updateDoc(runDocTarget("world", worldId(t.runId)), normalizeWorld, (world) => ({
+        ...world,
+        connections: { narration: "conn-story", structured: "conn-replacement" },
+      }));
+      changed = true;
+    }
+    return model;
+  };
+  const before = t.calls.length;
+  t.admit();
+  await t.written();
+  assert.ok(changed, "the admitted job had begun to resolve the old Planning connection");
+  assert.equal(t.calls.length, before, "no story text left the run");
+  assert.deepEqual((await t.wishes("GET", "/runs/:run/wish")).body.welcome, { owed: [t.wren], creating: false });
+  const opened = await t.wishes("POST", "/runs/:run/wish/open");
+  assert.deepEqual(opened.body.wish.welcome, { owed: [], creating: false });
+  assert.equal(t.calls.at(-1)?.connectionId, "conn-replacement");
+});
+
+test("#3013: a refused rotation leaves the waiting welcome free to run once", async () => {
+  const t = await queuedWelcome("r-welcome-llllll", [new Error("Provider refused the rotation"), json(welcomeReply())]);
+  const before = t.calls.length;
+  const refused = await t.wishes("POST", "/runs/:run/wish/open");
+  assert.deepEqual([refused.status, refused.body.code], [502, "provider"]);
+  assert.equal(t.calls.length - before, 1);
+  assert.equal(t.asked(), 0, "the foreground attempt stopped before Wren's welcome");
+  t.admit();
+  await t.written();
+  assert.equal(t.asked(), 1, "the background welcome was never claimed by a foreground call");
+  assert.equal((await readBanner(t.store, t.runId, "welcome-2"))?.featuredLi, t.wren);
+  assert.deepEqual((await t.wishes("GET", "/runs/:run/wish")).body.welcome, { owed: [], creating: false });
 });
 
 test("#2584: a welcome banner Wish wrote while its own call waited is not written again", async () => {

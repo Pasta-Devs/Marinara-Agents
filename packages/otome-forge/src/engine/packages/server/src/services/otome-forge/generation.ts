@@ -115,6 +115,8 @@ export interface GenerateJsonRequest<T extends object> {
   normalize?: (value: T, repair: boolean) => T | string | null;
   /** A fixed-cost action such as Wish leaves a retry to the player. */
   allowRepair?: boolean;
+  /** Recheck a queued job's admission after recall, provider resolution and lore loading. */
+  beforeSend?: () => Promise<void>;
   /** What the reply itself needs; the call asks for outputBudget(maxTokens) so reasoning models have room to think. */
   maxTokens: number;
   debugMode: boolean;
@@ -448,6 +450,7 @@ export async function generateJson<T extends object>(
     throw providerFailure(error, slot && world?.connections[slot] === connectionId ? slot : request.job, connectionId);
   };
   const complete = async (prompt: OtomeMessage[], label: string, repair = false) => {
+    if (request.beforeSend) await request.beforeSend();
     request.signal?.throwIfAborted();
     const fitted = fitPrompt(model, prompt, budget, label, request.memory?.maxContext);
     const sent = fitted.messages;

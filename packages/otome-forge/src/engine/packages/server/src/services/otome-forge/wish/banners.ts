@@ -321,7 +321,11 @@ export function selectorViews(
 }
 
 /** Concurrent opens share the result, including a partial failure. Only a new tap can ask for a retry. */
-const creating = new Map<string, { rotation: boolean; result: Promise<WishOpenResult["failed"]> }>();
+const rotationKey = (runId: string, rotation: number) => `${runId}:rotation:${rotation}`;
+const creating = new Map<
+  string,
+  { rotation: boolean; welcome: string | null; result: Promise<WishOpenResult["failed"]> }
+>();
 /** Runs whose welcome banner is being written by a background job or an open. */
 const welcoming = new Set<string>();
 // A tap can take over a welcome job before its admission slot opens. The queued job then stands down even
@@ -392,7 +396,7 @@ export async function wishView(
     // Newest first.
     echoes: views.filter((view) => view.echo).reverse(),
     pity: pityViews(state),
-    creating: creating.get(runId)?.rotation ?? false,
+    creating: creating.get(rotationKey(runId, rotation.number))?.rotation ?? false,
     missing: ROTATION_KINDS.filter((kind) => !current.some((view) => view.kind === kind)),
     rotation: { number: rotation.number, startsDay: rotation.startsDay, endsDay: rotation.endsDay },
     selectors: selectorViews(
@@ -637,6 +641,20 @@ async function writeBanner(
   return saved;
 }
 
+/** Only a recoverable, coded error belongs to an individual banner. */
+function failureCode(error: unknown, signal?: AbortSignal) {
+  signal?.throwIfAborted();
+  if (
+    !(error instanceof OtomeForgeError) ||
+    !error.code ||
+    error.code === "not-found" ||
+    error.code === "capacity" ||
+    error.provider
+  )
+    throw error;
+  return error.code;
+}
+
 /** One Planning call, then independent checks and saves in rotation order. */
 async function createRotation(
   deps: WishDeps,
@@ -724,31 +742,37 @@ async function createRotation(
           })
         : null;
       if (!plan || typeof plan === "string" || (kind === "my-wardrobe" && !partnerId)) {
-        failed.push({ kind, code: "bad-format" });
+        const partnerFailure =
+          kind === "my-wardrobe" && !partnerId ? failed.find((entry) => entry.kind === "his-wardrobe") : undefined;
+        failed.push({ kind, code: partnerFailure?.code ?? "bad-format" });
         continue;
       }
       const key = bannerKey(kind, rotation);
       const at = new Date().toISOString();
-      const banner = await writeBanner(
-        deps,
-        runId,
-        run.world,
-        {
-          key,
-          kind,
-          rotation,
-          ...window,
-          ...(season ? { season } : {}),
-          featuredLi: featured.id,
-          ...(plan.home ? { home: { ...plan.home, id: hearthPieceId(key), banner: key } } : {}),
-          createdAt: at,
-          connectionId,
-          model,
-        },
-        itemsOf(key, kind, plan, featured, kind === "my-wardrobe" ? partnerId : undefined, at),
-        kind === "memories" ? { ...options, deferPaint: (start) => deferred.push(start) } : options,
-      );
-      if (kind === "his-wardrobe") partnerId = banner.items.five[0];
+      try {
+        const banner = await writeBanner(
+          deps,
+          runId,
+          run.world,
+          {
+            key,
+            kind,
+            rotation,
+            ...window,
+            ...(season ? { season } : {}),
+            featuredLi: featured.id,
+            ...(plan.home ? { home: { ...plan.home, id: hearthPieceId(key), banner: key } } : {}),
+            createdAt: at,
+            connectionId,
+            model,
+          },
+          itemsOf(key, kind, plan, featured, kind === "my-wardrobe" ? partnerId : undefined, at),
+          kind === "memories" ? { ...options, deferPaint: (start) => deferred.push(start) } : options,
+        );
+        if (kind === "his-wardrobe") partnerId = banner.items.five[0];
+      } catch (error) {
+        failed.push({ kind, code: failureCode(error, options.signal) });
+      }
     }
   } finally {
     deferred.shift()?.();
@@ -820,7 +844,23 @@ async function createWelcomeBanner(
     maxTokens: BANNER_PLAN_TOKENS,
     debugMode: options.debugMode,
     ...(options.connectionId
-      ? { lane: "background" as const, connectionId: options.connectionId }
+      ? {
+          lane: "background" as const,
+          connectionId: options.connectionId,
+          beforeSend: async () => {
+            const [current, world] = await Promise.all([
+              owedWelcome(deps.store, runId),
+              deps.store.readDoc(worldId(runId), normalizeWorld),
+            ]);
+            if (
+              current?.arc !== arc ||
+              current.li !== li ||
+              resolveConnectionId(world, "structured") !== options.connectionId
+            ) {
+              throw conflict("The welcome banner or its Planning connection changed.");
+            }
+          },
+        }
       : { lane: "foreground" as const }),
     signal: options.signal,
   });
@@ -853,12 +893,27 @@ async function createWelcomeBanner(
  * leaves it to the first, and what is owed is read only once the mark is held, so a banner just written is not written
  * again. Resolves the banner, or null when none is owed or it is being written already.
  */
-async function writeOwedWelcome(deps: WishDeps, runId: string, options: WelcomeOptions): Promise<Banner | null> {
+async function writeOwedWelcome(
+  deps: WishDeps,
+  runId: string,
+  arc: number,
+  options: WelcomeOptions,
+): Promise<Banner | null> {
   if (welcoming.has(runId)) return null;
   welcoming.add(runId);
   try {
     const owed = await owedWelcome(deps.store, runId);
-    return owed ? await createWelcomeBanner(deps, runId, owed, options) : null;
+    if (owed?.arc !== arc) return null;
+    // Leave the queued job alone until this writer actually takes over its banner.
+    if (!options.connectionId && deps.background) {
+      const key = welcomeJobKey(runId, arc);
+      if (deps.background.waiting(key)) {
+        const claimed = claimedWelcomes.get(deps.background) ?? new Set<string>();
+        claimed.add(key);
+        claimedWelcomes.set(deps.background, claimed);
+      }
+    }
+    return await createWelcomeBanner(deps, runId, owed, options);
   } finally {
     welcoming.delete(runId);
   }
@@ -891,7 +946,7 @@ export async function startWelcomeBanner(
       connectionId,
       run: async () => {
         if (claimedWelcomes.get(queue)?.delete(key)) return;
-        await writeOwedWelcome(deps, runId, { ...options, connectionId });
+        await writeOwedWelcome(deps, runId, owed.arc, { ...options, connectionId });
       },
     });
   } catch (error) {
@@ -919,55 +974,45 @@ export async function openWish(
   // The screen quotes no welcome cost while its own generation is in flight.
   const owed = welcomeInFlight ? null : await owedWelcome(deps.store, runId);
 
-  const write = () =>
-    cancellable(deps, runId, (signal) =>
+  const key = rotationKey(runId, rotation);
+  let pending = creating.get(key);
+  if (!pending && (missing.length || owed)) {
+    // A second rotation can open across midnight. Its banners are new, but the welcome is still the same job.
+    const welcome = owed ? welcomeJobKey(runId, owed.arc) : null;
+    const takeWelcome = welcome && ![...creating.values()].some((entry) => entry.welcome === welcome);
+    const queued = welcome && deps.background?.waiting(welcome);
+    const result = cancellable(deps, runId, (signal) =>
       runForeground(runId, async () => {
         const failed: WishOpenResult["failed"] = [];
-        const attempt = async (kinds: BannerKind[], task: () => Promise<unknown>) => {
-          signal?.throwIfAborted();
-          try {
-            await task();
-          } catch (error) {
-            if (
-              !(error instanceof OtomeForgeError) ||
-              !error.code ||
-              error.code === "not-found" ||
-              error.code === "capacity" ||
-              error.provider
-            ) {
-              throw error;
-            }
-            for (const kind of kinds) {
-              if (!failed.some((entry) => entry.kind === kind)) failed.push({ kind, code: error.code });
-            }
-          }
-        };
+        signal?.throwIfAborted();
         if (missing.length) {
           const banners = await readBanners(deps.store, runId);
           const kinds = missingFrom(banners);
           if (kinds.length) {
-            await attempt(kinds, () =>
-              createRotation(deps, runId, rotation, banners, kinds, { ...options, signal }, failed),
-            );
+            try {
+              await createRotation(deps, runId, rotation, banners, kinds, { ...options, signal }, failed);
+            } catch (error) {
+              const code = failureCode(error, signal);
+              for (const kind of kinds) {
+                if (!failed.some((entry) => entry.kind === kind)) failed.push({ kind, code });
+              }
+            }
           }
         }
-        if (owed) await attempt(["welcome"], () => writeOwedWelcome(deps, runId, { ...options, signal }));
+        // A welcome job admitted during rotation planning already took its turn, even if it failed.
+        if (takeWelcome && owed && (!queued || deps.background?.waiting(welcome))) {
+          signal?.throwIfAborted();
+          try {
+            await writeOwedWelcome(deps, runId, owed.arc, { ...options, signal });
+          } catch (error) {
+            failed.push({ kind: "welcome", code: failureCode(error, signal) });
+          }
+        }
         return failed;
       }),
-    );
-
-  let pending = creating.get(runId);
-  if (!pending && (missing.length || owed)) {
-    if (owed && deps.background) {
-      const key = welcomeJobKey(runId, owed.arc);
-      if (deps.background.waiting(key)) {
-        const claimed = claimedWelcomes.get(deps.background) ?? new Set<string>();
-        claimed.add(key);
-        claimedWelcomes.set(deps.background, claimed);
-      }
-    }
-    pending = { rotation: missing.length > 0, result: write().finally(() => creating.delete(runId)) };
-    creating.set(runId, pending);
+    ).finally(() => creating.delete(key));
+    pending = { rotation: missing.length > 0, welcome, result };
+    creating.set(key, pending);
   }
   const failed = pending ? await pending.result : [];
   return { wish: await wishView(deps, runId), failed };

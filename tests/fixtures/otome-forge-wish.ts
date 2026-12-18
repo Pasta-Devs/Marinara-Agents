@@ -227,3 +227,12 @@ export const rotationPlan = (featured = KAI, tag = "") =>
   Object.fromEntries(ROTATION_KINDS.map((kind) => [kind, bannerReply(kind, { featured, tag })]));
 
 export const rotationReplies = (featured = KAI, tag = "") => [JSON.stringify(rotationPlan(featured, tag))];
+
+/** Read one kind's regular or seasonal history from the rotation's combined user message. */
+export function bannerHistory(user: string, kind: RotationKind, month?: string) {
+  const section = user.split(/\n(?="[^"\n]+": )/).find((part) => part.startsWith(`"${kind}": `));
+  const prefix = `EARLIER ${month ? month + " " : ""}BANNERS OF THIS KIND (do not repeat): `;
+  const line = section?.split("\n").find((text) => text.startsWith(prefix));
+  assert.ok(line, `Missing ${month ?? "regular"} history for ${kind}`);
+  return line.slice(prefix.length).split("; ");
+}
