@@ -2760,8 +2760,6 @@ function kitLine(line, where, catalogOf, items) {
   };
 }
 
-const WEAPON_CATEGORIES = ["unarmed", "simple", "martial", "advanced"];
-
 /**
  * A weapon's Strike, in the Engine's item attack shape, or undefined for a weapon the Engine can't swing as the
  * book does. To hit: Str, the better of Str and Dex for finesse, Dex for a ranged weapon, plus the category's
@@ -2777,17 +2775,19 @@ function weaponAttack(source, where, derivedIds) {
   const tags = source.tags ?? [];
   const stats = source.stats ?? {};
   if (tags.includes("attached") || stats.reload > 1) return undefined;
-  const kinds = WEAPON_CATEGORIES.filter((each) => tags.includes(each));
-  if (kinds.length !== 1) throw new Error(`${where}: a weapon is tagged with exactly one of ${WEAPON_CATEGORIES}`);
+  const kinds = WEAPON_RANK_CATEGORIES.filter((each) => tags.includes(each));
+  if (kinds.length !== 1) throw new Error(`${where}: a weapon is tagged with exactly one of ${WEAPON_RANK_CATEGORIES}`);
   const [kind] = kinds;
   for (const id of [`strike_bonus_${kind}`, `strike_spec_${kind}`])
     if (!derivedIds.has(id)) throw new Error(`${where}: the sheet has no ${id} for its Strike`);
   const traits = stats.traits ?? "";
   const ranged = tags.includes("ranged");
   const finesse = tags.includes("finesse");
-  const thrown = /\bThrown\b(?: (\d+) ft\.)?/u.exec(traits);
+  const thrown = /\bThrown\b/u.test(traits);
   if (ranged === tags.includes("melee")) throw new Error(`${where}: a weapon is tagged melee or ranged`);
   if (ranged && !(stats.range > 0)) throw new Error(`${where}: a ranged weapon has a range`);
+  // The blowgun is the one weapon without a damage die: it deals a flat 1. Any other weapon needs its die.
+  if (stats.damage === undefined && source.id !== "blowgun") throw new Error(`${where}: a weapon has a damage die`);
   return {
     budget: "actions",
     toHit: {
@@ -2795,7 +2795,6 @@ function weaponAttack(source, where, derivedIds) {
       sheetBonus: { derived: `strike_bonus_${kind}` },
     },
     damage: {
-      // the blowgun is the one weapon without dice: it deals a flat 1
       ...(stats.damage !== undefined ? { dice: { stat: "damage" } } : { bonus: 1 }),
       ...(!ranged || thrown ? { abilities: ["str"] } : {}),
       type: { stat: "damage_type" },

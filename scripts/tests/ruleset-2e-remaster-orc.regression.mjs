@@ -315,6 +315,12 @@ try {
       assert.equal(trained[tier.id] ?? 0, tier.multiplier, `${prefix} ${tier.id} multiplier`);
     }
   }
+  // and so do the weapon ranks' amounts that Strikes read
+  for (const id of ["strike_flat_unarmed", "strike_flat_simple", "strike_rank_flat_martial", "strike_flat_advanced"]) {
+    const flat = sheet.derived.find((entry) => entry.id === id).table;
+    for (const tier of resolution.proficiencyTiers)
+      assert.equal(flat[tier.id] ?? 0, tier.flat ?? 0, `${id} ${tier.id}`);
+  }
 
   // live pools and tracks
   const pools = new Map(sheet.live.pools.map((pool) => [pool.id, pool]));
@@ -6180,6 +6186,8 @@ try {
     await badGear((files) => (files["gear.json"][0].summary = "x".repeat(301)), /fx-rope.*300/u);
     await badGear((files) => (files["armor.json"][0].stats.category_neg = -3), /fx-full-plate.*category_neg/u);
     await badGear((files) => (files["kits.json"][1].class = "monk"), /fighter-kit.*monk/u);
+    // only the blowgun deals a flat 1: any other weapon without its damage die stops the build
+    await badGear((files) => delete files["weapons.json"][0].stats.damage, /fx-staff.*damage die/u);
 
     // gear budgets: the real source with the fixture items
     {
@@ -7016,7 +7024,8 @@ try {
         value: { max: 3 },
         budgets: [{ budget: "actions", perValue: -1 }],
       });
-      // fleeing: the turn holds only getting away from the source
+      // fleeing: the turn holds only getting away from the source. "escape" takes effect once Escape is a `from`
+      // contest; Escape is rolled against the target's own DC, which `from` refuses, so it isn't offered yet
       assert.deepEqual(cond("fleeing"), {
         condition: "fleeing",
         behavior: { only: ["move", "escape"], moves: "away" },
@@ -7155,6 +7164,12 @@ try {
         /same character again for 10 minutes/u,
         /Stride 5 feet/u,
         /already holds lets it go/u,
+        // a fight overwrites a sheet change, so the Game Master can't end a hold mid-fight
+        /cannot take the hold off/u,
+        // Escape isn't a strike, so the fight neither applies nor counts its multiple attack penalty
+        /which the fight does not, so account for that yourself/u,
+        // Escape is offered only to a grabbed character
+        /put grabbed on with it/u,
       ]) {
         assert.match(gmReference, words);
       }
@@ -7163,7 +7178,13 @@ try {
     // own one-action action (a sequence is summed and cut to one Strike's cap), and saves near its level's (the
     // clamp holds AC, to-hit, checks and save DCs, never the saves that Grapple, Shove, Trip and Demoralize read)
     assert.match(gmReference, /Opponents\. /u);
-    for (const words of [/its own one-action action/u, /never as a sequence/u, /does not hold an opponent's saves/u]) {
+    for (const words of [
+      /its own one-action action/u,
+      /never as a sequence/u,
+      /does not hold an opponent's saves/u,
+      // Escape reads the holder's Athletics DC, which counts 0 on an opponent written without it
+      /Athletics modifier as well/u,
+    ]) {
       assert.match(gmReference, words);
     }
     // the threat scale: one tier a creature level from −1 to 24, off the creature-building tables

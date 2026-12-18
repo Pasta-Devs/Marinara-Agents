@@ -9,8 +9,8 @@ and the dying rule are not run in a fight yet.
 It is pure data: no server entrypoint, no client entrypoint and no Agent, so nothing here runs code
 and no restart is needed after install.
 
-**Requires** Marinara Engine 2.5.2 or newer with Capability API 1.864. Older Engines refuse the
-manifest and cannot install it. The package is listed for Engine `staging` users only while it is
+**Requires** an Engine with Capability API 1.864, which is Engine `staging` until the next release.
+Older Engines refuse the manifest and cannot install it. The package is listed for Engine `staging` users only while it is
 being tested.
 
 Not affiliated with or endorsed by Paizo Inc.
@@ -236,7 +236,9 @@ cannot hold them yet. The main ones:
 ## Fights
 
 A fight is played by the 2e rules. To try one, put a weapon in the character's hands from the
-inventory and start a fight in the game. The menu offers its Strikes, Move and the contests.
+inventory and start a fight in the game. The menu offers its Strikes, Move and the contests. Set the
+game's combat style to **Tactical** for movement, reach, ranges and cover: a **Turn-Based** fight has
+no board, so it reads none of them and anyone can be aimed at anyone.
 
 - **The turn.** Three actions and one reaction. Walking up to your Speed costs one action, and
   **Ready** costs two. Initiative is Perception.
@@ -247,7 +249,8 @@ inventory and start a fight in the game. The menu offers its Strikes, Move and t
   specialization adds its damage.
 - **Weapon ranks.** The sheet has a rank for unarmed, simple, martial and advanced weapons, which the
   class and its advancement set. The fighter's weapon group and a favored weapon are text, so their
-  Strikes read the category's rank.
+  Strikes read the category's rank. Weapon specialization reads that rank too, so the fighter's group
+  deals 1 damage less from 7th to 14th level and 2 less from 15th to 18th.
 - **Conditions.** Frightened, sickened, clumsy, prone, grabbed and the other common conditions change
   the numbers, by their value where they have one. Of two status penalties only the worse counts,
   and the same goes for circumstance penalties.
@@ -256,7 +259,8 @@ inventory and start a fight in the game. The menu offers its Strikes, Move and t
 - **Opponents.** The Game Master invents them, and the Engine holds each to its level's numbers from
   the creature-building tables (levels -1 to 24), except its saves. Write each of an opponent's
   Strikes as its own one-action action, and give it saves near its level's: Grapple, Shove, Trip
-  and Demoralize roll against them.
+  and Demoralize roll against them. Give one that can grab or restrain an Athletics modifier too,
+  since Escape rolls against its Athletics DC.
 - **Casters** only Strike for now. The Game Master runs a spell from its text.
 - **At 0 Hit Points** a character is down until healed. There is no dying rule in a fight yet
   (Engine issue Pasta-Devs/Marinara-Engine#11045).
@@ -267,18 +271,20 @@ MODELING.md lists everything a fight runs and what it leaves out.
 ## Sheets made before 0.6.0
 
 A chat moving to version 6 gains the four weapon ranks at their defaults: trained in simple weapons
-and unarmed attacks, untrained in martial and advanced weapons. Run the builder again at the
-character's level to get the class's ranks. Until then martial and advanced Strikes read untrained,
-and a fighter's simple Strikes read trained.
+and unarmed attacks, untrained in martial and advanced weapons. To get the class's ranks, open the builder; if it says it
+is describing the character, choose **Done: let picks change the sheet**. Then remove the pick under
+**Class** and pick the same class again. Until then martial and advanced Strikes read untrained, and
+a fighter's simple Strikes read trained.
 
 ## Sheets made before 0.5.0
 
 A chat moving to version 5 gains the **Gear** step and the armor rank Armor Class reads. A sheet
 built before it starts at the trained rank, so Armor Class counts trained until a class step raises
-it. Run the builder again at the character's level to raise it. Until then the Armor Class of an
-expert or master character reads low by 2 or 4. A character who took the heavy Armor Proficiency
-feat also lacks its new flag, so in heavy armor Armor Class drops its proficiency entirely until the
-builder runs again.
+it. To raise it, open the builder; if it says it is describing the character, choose **Done: let
+picks change the sheet**. Then remove the pick under **Class** and pick the same class again. Until
+then the Armor Class of an expert or master character reads low by 2 or 4. A character who took the
+heavy Armor Proficiency feat also lacks its new flag, so in heavy armor Armor Class drops its
+proficiency entirely until the feat is removed and picked again the same way.
 
 ## Sheets made before 0.4.0
 

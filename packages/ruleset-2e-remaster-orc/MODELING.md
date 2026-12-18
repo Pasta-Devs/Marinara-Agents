@@ -209,7 +209,8 @@ Master's text in `ruleset.json` spells out the conditions, contests and opponent
 - **Initiative** is a d20 plus the Perception modifier.
 - **Strikes.** Every weapon is a Strike, except the heavy crossbow, the shield boss and the shield
   spikes. The roll is a d20 plus an attribute modifier plus the proficiency bonus for the weapon's
-  category (unarmed, simple, martial or advanced), against Armor Class:
+  category (simple, martial or advanced), against Armor Class. The unarmed rank is on the sheet for a
+  fist Strike to read later:
   - a melee weapon adds Strength, a finesse melee weapon the better of Strength and Dexterity, and a
     ranged weapon Dexterity;
   - damage is the weapon's die, plus Strength for melee and thrown weapons, plus weapon
@@ -297,7 +298,9 @@ Master's text in `ruleset.json` spells out the conditions, contests and opponent
   Strike: it reads its own category's rank.
 - **The fighter's weapon group.** Weapon mastery (master with one group at 5th level) and the
   legendary group at 13th level are text, so the fighter's Strikes with that group read one rank low,
-  2 less, from 5th to 12th level and from 13th to 18th.
+  2 less, from 5th to 12th level and from 13th to 18th. Weapon specialization reads that rank too, so
+  the group's damage is 1 low from 7th to 14th level (2 for 3, then 3 for 4) and 2 low from 15th to
+  18th (6 for 8).
 - **A favored weapon.** Its Strike uses its category's rank. A cleric's martial favored weapon is
   untrained until the doctrine trains martial weapons (a warpriest at 3rd level), and a cloistered
   cleric's stays untrained.
@@ -339,11 +342,15 @@ Master's text in `ruleset.json` spells out the conditions, contests and opponent
   doesn't end when the grappler moves away.
 - A Grapple's critical failure always leaves the grappler prone: the target's choice to grab the
   grappler instead is text. A Grapple that fails or critically fails against a creature already held
-  doesn't end its grabbed or restrained in the fight. The Game Master takes it off.
+  doesn't end its grabbed or restrained in the fight, and the Game Master can't take them off: a fight
+  overwrites a change to the sheet at its next step. The hold stays until it runs out or the target
+  Escapes.
 - Shove pushes exactly 5 feet, or 10, where 2e lets the shover push up to that far. The shover can't
   follow, and in a fight with no board Shove moves nobody.
 - Escape:
-  - it takes no multiple attack penalty, so a restrained character can still use it;
+  - the fight neither applies the multiple attack penalty to it nor counts it toward the penalty, where
+    2e does both; the Game Master accounts for it. It isn't a strike, so a restrained character can
+    still use it;
   - it may be aimed at any adjacent enemy's Athletics DC, not only the grappler's;
   - it ends grabbed and restrained from every source;
   - it isn't offered while fleeing;
@@ -364,7 +371,8 @@ Master's text in `ruleset.json` spells out the conditions, contests and opponent
 - An opponent the Engine builds from a level alone Strikes for a flat floor((low+high)/2) each action.
   At level 10 that is 27.
 - The Engine does not hold an invented opponent's saves to its level, so the Game Master gives it
-  saves near its level's. Grapple, Shove, Trip and Demoralize roll against them.
+  saves near its level's. Grapple, Shove, Trip and Demoralize roll against them. One that can grab or
+  restrain needs an Athletics modifier as well, since Escape rolls against its Athletics DC.
 - There is no bestiary and no encounter budget. The Game Master picks each opponent's level, and XP
   by level difference is not run.
 - `wildLevels` (1 to 20) is declared for the world map's random encounters, which the Engine does not
@@ -381,8 +389,11 @@ Master's text in `ruleset.json` spells out the conditions, contests and opponent
 **Sheets made before 0.6.0**
 
 - A chat moving to version 6 starts at the default weapon ranks: trained in simple weapons and
-  unarmed attacks, untrained in martial and advanced. Until the builder runs again, martial and
-  advanced Strikes read untrained and a fighter's simple Strikes read trained.
+  unarmed attacks, untrained in martial and advanced. Until the player picks the class again in the
+  builder, martial and advanced Strikes read untrained and a fighter's simple Strikes read trained.
+  A described character's picks don't write the sheet, and ending describing records the class's
+  ranks as given without writing them, so the player ends describing, then removes the class and
+  picks it again.
 
 ## Waiting on an Engine feature
 

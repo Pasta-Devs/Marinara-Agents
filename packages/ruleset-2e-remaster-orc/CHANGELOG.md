@@ -8,7 +8,7 @@
 - Invented opponents are held to their level's creature-building numbers, saves excepted.
 - Casters only Strike until the spells release.
 - No dying yet (Pasta-Devs/Marinara-Engine#11045): at 0 Hit Points a character is down until healed.
-- A chat moving to version 6 starts at the default weapon ranks, trained in simple weapons and unarmed attacks. Run the builder again for the class's ranks.
+- A chat moving to version 6 starts at the default weapon ranks, trained in simple weapons and unarmed attacks. For the class's ranks, open the builder, end describing if it asks, then remove the class and pick it again.
 
 ## 0.5.0 - 2026-12-10
 
