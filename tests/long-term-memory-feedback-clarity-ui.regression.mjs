@@ -1014,7 +1014,7 @@ assert.match(
   /const reextractReasonId = importRunning \? importLockId : !availabilityReady \? availabilityWaitId : undefined;/u,
 );
 assert.match(workspace, /id=\{availabilityWaitId\}/u);
-assert.equal(workspace.match(/\{\.\.\.reextractActionProps\}/gu)?.length, 4);
+assert.equal(workspace.match(/\{\.\.\.reextractActionProps\}/gu)?.length, 5);
 assert.doesNotMatch(workspace, /(?<!aria-)disabled=\{reextractDisabled\}/u);
 assert.equal(workspace.match(/disabled=\{reextractLocked\}/gu)?.length, 2);
 assert.equal(workspace.match(/lockReasonId=\{reextractReasonId\}/gu)?.length, 2);

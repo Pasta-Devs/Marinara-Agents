@@ -2047,15 +2047,15 @@ async function main() {
           (surface as HTMLElement).style.maxWidth = width ?? "";
           if (width !== null) surface.scrollIntoView({ block: "start" });
         }, maxWidth);
-      // From 48rem a row only chooses what the preview pane shows, and its Import and More actions sit in that pane;
-      // below it they sit on the row. Choose the row (the first ready one without an id) where the pane shows.
+      // From 48rem a row chooses what the preview pane shows and carries its actions as icons; below it the row has
+      // Import and More buttons. Choose the row (the first ready one without an id) where the pane shows.
       const chooseSourceRow = async (target: typeof page, sourceId?: string) => {
         if (!(await target.locator("[data-ltm-source-preview-pane]").first().isVisible())) return;
         const open = target.locator(
           sourceId ? `[data-ltm-source-open="${sourceId}"]` : '[data-ltm-source-group="ready"] [data-ltm-source-open]',
         );
         await open.first().click();
-        await target.locator("[data-ltm-source-pane] [data-ltm-source-row-more]").waitFor();
+        await target.locator("[data-ltm-source-pane]").waitFor();
       };
       page.on("request", (request) => {
         if (request.method() !== "POST") return;
@@ -14758,8 +14758,22 @@ async function main() {
           0,
           "the preview is not inline under the row",
         );
-        await paneRegion.locator(`[data-ltm-source-action="import"][data-ltm-source-id="${firstId}"]`).waitFor();
-        await paneRegion.locator(`[data-ltm-source-row-more="${firstId}"]`).waitFor();
+        // The row carries Import and Hide as icons stacked one above the other, as a Vault row's are; the pane only reads.
+        const firstIcons = page.locator(`[data-ltm-source-row-icons="${firstId}"]`);
+        const iconBoxes = await Promise.all(
+          ['[data-ltm-source-action="import"]', '[data-ltm-source-action="hide-from-list"]'].map((action) =>
+            firstIcons.locator(action).boundingBox(),
+          ),
+        );
+        assert.ok(
+          iconBoxes[0] && iconBoxes[1] && iconBoxes[0].x === iconBoxes[1].x && iconBoxes[1].y > iconBoxes[0].y,
+          `a wide row stacks Import above Hide (${JSON.stringify(iconBoxes)})`,
+        );
+        assert.equal(
+          await paneRegion.locator("[data-ltm-source-action], [data-ltm-source-row-more]").count(),
+          0,
+          "the pane carries no actions for a ready source",
+        );
         const chosenTitle = await paneRegion.locator("h3").innerText();
         // Ticking two rows gives the bar's count and leaves the chosen row alone.
         await page.locator(`[data-ltm-source-select="${firstId}"]`).check();
@@ -14779,11 +14793,12 @@ async function main() {
         );
         assert.equal(await openButton(firstId).getAttribute("aria-current"), null);
         assert.equal(await openButton(secondId).evaluate((button) => button === document.activeElement), true);
-        await paneRegion.locator(`[data-ltm-source-row-more="${secondId}"]`).waitFor();
+        await pane.locator(`[id="ltm-source-region-${secondId}"]`).waitFor();
       }
       // #1588: docked narrow on a wide window, the row checkbox label is a 44px target and the destination panel
       // has no viewport-height cap. soup/sources-review: Sources is one column, so a row's preview opens under it.
       await dockDetailPanel(page, "24rem");
+      await page.locator("[data-ltm-source-pane]").waitFor({ state: "detached", timeout: 5000 });
       assert.equal(
         await touchTargetSize(page.locator('label:has([data-ltm-source-select="character-outside-current-chat"])')),
         "fits",
@@ -15301,9 +15316,14 @@ async function main() {
             await hiddenGroup.waitFor();
             if ((await hiddenGroup.getAttribute("open")) === null) await hiddenGroup.locator("> summary").click();
           };
-          // A row's Hide and Show sit behind its More actions button.
+          // A row's Hide and Show are icons on the row beside the preview pane, and behind its More actions button
+          // in one column.
           const rowMenuAction = async (id: string, action: "hide-from-list" | "show-in-list") => {
-            await chooseSourceRow(page, `chat-long:messages:${id}`);
+            const icons = messagesPreview.locator(`[data-ltm-source-row-icons="chat-long:messages:${id}"]`);
+            if (await icons.isVisible()) {
+              await icons.locator(`[data-ltm-source-action="${action}"]`).click();
+              return;
+            }
             await messagesPreview.locator(`[data-ltm-source-row-more="chat-long:messages:${id}"]`).click();
             await messagesPreview
               .locator(`[data-ltm-source-action="${action}"][data-ltm-source-id="chat-long:messages:${id}"]`)
@@ -15348,15 +15368,25 @@ async function main() {
             0,
             "nothing ticked in the Hidden group: no import button",
           );
-          // A hidden row that can still be imported offers Import in its More actions; an imported one does not.
-          // The same checks run on a wide panel (the pane's header and More) and docked narrow (the row's own buttons).
+          // A hidden row that can still be imported offers Import, an imported one does not: as a row icon beside
+          // Show on a wide panel, and in its More actions docked narrow.
           const checkHiddenRowMenus = async () => {
             for (const [id, importable] of [
               ["m1", true],
               ["m121", false],
             ] as const) {
+              const icons = messagesPreview.locator(`[data-ltm-source-row-icons="chat-long:messages:${id}"]`);
+              if (await icons.isVisible()) {
+                await icons.locator('[data-ltm-source-action="show-in-list"]').waitFor();
+                if (importable) await icons.locator('[data-ltm-source-action="import"]').waitFor();
+                assert.equal(
+                  await icons.locator('[data-ltm-source-action="import"]').count(),
+                  importable ? 1 : 0,
+                  `${id}: Import beside the hidden row's Show`,
+                );
+                continue;
+              }
               const more = messagesPreview.locator(`[data-ltm-source-row-more="chat-long:messages:${id}"]`);
-              await chooseSourceRow(page, `chat-long:messages:${id}`);
               assert.equal(
                 await messagesPreview
                   .locator(`[data-ltm-source-action="import"][data-ltm-source-id="chat-long:messages:${id}"]`)
@@ -15508,9 +15538,11 @@ async function main() {
       );
       await importedGroupSummary.click();
       assert.match(await importedGroupSummary.innerText(), /Already imported · [1-9]\d*/u);
-      const desktopReextractRow = page.locator('[data-ltm-source-id="chat-a:summary-desktop-reextract"]');
-      // The row's More actions button names its menu, and Manage returns focus to that button when its panel closes.
-      // It runs on a wide panel (the pane's More button) and docked narrow (the row's own), and must read the same.
+      const desktopReextractRow = page.locator(
+        '[data-ltm-source-id="chat-a:summary-desktop-reextract"][data-ltm-source-row-status]',
+      );
+      // Docked narrow, the row's More actions button names its menu, and Manage returns focus to that button when its
+      // panel closes. On a wide panel the row has icons instead and the pane has no More button.
       const desktopReextractId = "chat-a:summary-desktop-reextract";
       const rowMoreChecks = async () => {
         await chooseSourceRow(page, desktopReextractId);
@@ -15540,12 +15572,18 @@ async function main() {
       };
       const sourcePanes = page.locator("[data-ltm-source-preview-pane]").first();
       const wideSourcePane = await sourcePanes.isVisible();
-      await rowMoreChecks();
+      if (!wideSourcePane) await rowMoreChecks();
       if (wideSourcePane) {
+        await chooseSourceRow(page, desktopReextractId);
+        // An imported row carries Re-extract and Hide as icons.
+        const reextractIcons = page.locator(`[data-ltm-source-row-icons="${desktopReextractId}"]`);
+        await reextractIcons.locator('[data-ltm-source-action="re-extract"]').waitFor();
+        await reextractIcons.locator('[data-ltm-source-action="hide-from-list"]').waitFor();
+        assert.equal(await page.locator("[data-ltm-source-pane] [data-ltm-source-row-more]").count(), 0);
         const desktopOpen = page.locator(`[data-ltm-source-open="${desktopReextractId}"]`);
-        const paneMore = page.locator(`[data-ltm-source-pane] [data-ltm-source-row-more="${desktopReextractId}"]`);
+        const paneTitle = page.locator("[data-ltm-source-pane] h3");
         // Narrowing the panel while focus is in the pane moves focus to the chosen row's button, not to the page.
-        await paneMore.focus();
+        await paneTitle.focus();
         await dockDetailPanel(page, "24rem");
         await sourcePanes.waitFor({ state: "hidden" });
         await page.waitForFunction(
@@ -15555,8 +15593,8 @@ async function main() {
         await dockDetailPanel(page, null);
         await sourcePanes.waitFor();
         // The panel can narrow while an operation hides the list: the layout must follow it all the same.
-        await paneMore.click();
-        await page.locator('[data-ltm-row-menu-action="manage"]').click();
+        await page.locator("[data-ltm-source-pane] [data-ltm-source-management] > summary").click();
+        await page.locator('[data-ltm-source-pane] [data-ltm-source-management-action="copy"]').click();
         const crossManage = page.locator("[data-ltm-source-operation-workbench]");
         await crossManage.waitFor();
         await dockDetailPanel(page, "24rem");
@@ -15574,7 +15612,7 @@ async function main() {
         // And the other way: widening under an operation brings the pane back.
         await dockDetailPanel(page, null);
         await sourcePanes.waitFor();
-        await page.locator(`[data-ltm-source-pane] [data-ltm-source-row-more="${desktopReextractId}"]`).waitFor();
+        await page.locator(`[data-ltm-source-pane][id="ltm-source-region-${desktopReextractId}"]`).waitFor();
         assert.equal(await desktopOpen.getAttribute("aria-expanded"), null, "widened again: the row does not expand");
         await dockDetailPanel(page, "24rem");
         await sourcePanes.waitFor({ state: "hidden" });

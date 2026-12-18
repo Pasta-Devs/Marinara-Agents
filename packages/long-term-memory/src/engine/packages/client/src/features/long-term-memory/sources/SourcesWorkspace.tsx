@@ -27,6 +27,7 @@ import {
   FolderCog,
   ListChecks,
   RefreshCw,
+  RotateCcw,
   ScrollText,
   Sparkles,
 } from "lucide-react";
@@ -1738,9 +1739,7 @@ export default function SourcesWorkspace({
 
   // A menu action that keeps the row hands focus back to its More button, so the keyboard stays on the row or its pane.
   const rowMoreOf = (element: HTMLElement) =>
-    element
-      .closest<HTMLElement>('[role="listitem"], [data-ltm-source-pane]')
-      ?.querySelector<HTMLElement>("[data-ltm-source-row-more]") ?? null;
+    element.closest<HTMLElement>('[role="listitem"]')?.querySelector<HTMLElement>("[data-ltm-source-row-more]") ?? null;
   const focusRowMore = (element: HTMLElement) => {
     const more = rowMoreOf(element);
     requestAnimationFrame(() => more?.focus());
@@ -1822,34 +1821,70 @@ export default function SourcesWorkspace({
     </span>
   );
 
-  // The row's Import (or Retry) button; the preview pane's header carries the same one, labelled "this".
-  const renderRowImport = (row: PreviewRow, retry: boolean, inPane: boolean) => (
+  // The row's Import (or Retry) button in the one-column layout.
+  const renderRowImport = (row: PreviewRow, retry: boolean) => (
     <Button
-      primary={inPane || undefined}
       {...importActionProps}
-      // The pane's button names itself "Import this" under the pane's title, so it keeps no longer label.
-      aria-label={
-        inPane ? undefined : localizeUi("ui.longTermMemory.sourcesworkspace.importValue1", { value1: row.title })
-      }
-      {...(inPane ? destinationWait() : {})}
+      aria-label={localizeUi("ui.longTermMemory.sourcesworkspace.importValue1", { value1: row.title })}
       onClick={(event) => {
         stopRowAction(event);
-        if (inPane && !currentDestinationScope) return;
         void runImport([row.sourceId]);
       }}
       data-ltm-source-action="import"
       data-ltm-source-id={row.sourceId}
     >
       {localizeUi(
-        retry
-          ? inPane
-            ? "ui.longTermMemory.sourcesworkspace.retryThis"
-            : "ui.longTermMemory.sourcesworkspace.retryRow"
-          : inPane
-            ? "ui.longTermMemory.sourcesworkspace.importThis"
-            : "ui.longTermMemory.sourcesworkspace.importRow",
+        retry ? "ui.longTermMemory.sourcesworkspace.retryRow" : "ui.longTermMemory.sourcesworkspace.importRow",
       )}
     </Button>
+  );
+
+  // Beside the preview pane a row carries its actions as icons, stacked as a Vault row's are: Import (or Retry) or
+  // Re-extract, then Hide or Show.
+  const renderRowIcons = (row: PreviewRow, { ready, hiddenRow, retry }: SourceRowFacts) => (
+    <div className="flex shrink-0 flex-col gap-1" data-ltm-source-row-icons={row.sourceId}>
+      {ready || (hiddenRow && row.status === "pending") ? (
+        <IconButton
+          icon={retry ? RotateCcw : FileInput}
+          label={localizeUi("ui.longTermMemory.sourcesworkspace.importValue1", { value1: row.title })}
+          {...importActionProps}
+          onClick={(event) => {
+            stopRowAction(event);
+            void runImport([row.sourceId]);
+          }}
+          data-ltm-source-action="import"
+          data-ltm-source-id={row.sourceId}
+        />
+      ) : row.status === "imported" ? (
+        <IconButton
+          icon={Sparkles}
+          label={localizeUi("ui.longTermMemory.sourcesworkspace.reExtractValue1", { value1: row.title })}
+          {...reextractActionProps}
+          onClick={(event) => {
+            stopRowAction(event);
+            if (!reextractLocked) void reextract(row.existingNoteId);
+          }}
+          data-ltm-source-action="re-extract"
+          data-ltm-source-note-id={row.existingNoteId}
+        />
+      ) : null}
+      <IconButton
+        icon={hiddenRow ? Eye : EyeOff}
+        label={localizeUi(
+          hiddenRow
+            ? "ui.longTermMemory.sourcesworkspace.showValue1InList"
+            : "ui.longTermMemory.sourcesworkspace.hideValue1FromList",
+          { value1: row.title },
+        )}
+        {...lockedActionProps(visibilityBusy)}
+        onClick={(event) => {
+          stopRowAction(event);
+          void changeSourcesHidden([row.sourceId], !hiddenRow);
+        }}
+        data-ltm-source-action={hiddenRow ? "show-in-list" : "hide-from-list"}
+        data-ltm-source-id={row.sourceId}
+      />
+    </div>
   );
 
   const renderRowMore = (row: PreviewRow) => {
@@ -1869,7 +1904,7 @@ export default function SourcesWorkspace({
     );
   };
 
-  // The More actions menu, opened under the row or, in the two-pane layout, under the preview pane's header.
+  // The More actions menu, opened under the row in the one-column layout.
   const renderRowMenu = (row: PreviewRow, hiddenRow: boolean) =>
     openRowMenuId === row.sourceId ? (
       <div
@@ -2190,9 +2225,11 @@ export default function SourcesWorkspace({
               {localizeUi("ui.longTermMemory.sourcesworkspace.goToPreview")}
             </button>
           ) : null}
-          {splitPane ? null : (
+          {splitPane ? (
+            renderRowIcons(row, facts)
+          ) : (
             <>
-              {ready ? renderRowImport(row, retry, false) : null}
+              {ready ? renderRowImport(row, retry) : null}
               {renderRowMore(row)}
             </>
           )}
@@ -2254,9 +2291,10 @@ export default function SourcesWorkspace({
       );
     const { row, group } = chosen;
     const facts = sourceRowFacts(row, group);
-    const { ready, hiddenRow, retry, statusChip, rangeLabel, metaParts, initials } = facts;
+    const { statusChip, rangeLabel, metaParts, initials } = facts;
     const regionId = `ltm-source-region-${row.sourceId}`;
     const meta = [rangeLabel, ...metaParts].filter(Boolean).join(" · ");
+    // The row in the list carries the source's actions, so the pane only reads it.
     return (
       <section
         id={regionId}
@@ -2264,7 +2302,6 @@ export default function SourcesWorkspace({
         aria-labelledby={`${regionId}-title`}
         data-ltm-source-workbench
         data-ltm-source-pane
-        onKeyDown={(event) => void closeRowMenuOnEscape(event, openRowMenuId === row.sourceId)}
       >
         <div className="flex items-start gap-2 p-3">
           {renderRowAvatar(initials, "h-10 w-10 text-sm")}
@@ -2279,10 +2316,7 @@ export default function SourcesWorkspace({
             </p>
             {statusChip ? <Chip className="mt-1 text-[0.625rem] font-semibold uppercase">{statusChip}</Chip> : null}
           </div>
-          {ready ? renderRowImport(row, retry, true) : null}
-          {renderRowMore(row)}
         </div>
-        {renderRowMenu(row, hiddenRow)}
         <div className="space-y-3 border-t border-[var(--border)] p-3">{renderSourcePreviewBody(row, facts, true)}</div>
       </section>
     );
