@@ -2760,6 +2760,58 @@ function kitLine(line, where, catalogOf, items) {
   };
 }
 
+const WEAPON_CATEGORIES = ["unarmed", "simple", "martial", "advanced"];
+
+/**
+ * A weapon's Strike, in the Engine's item attack shape, or undefined for a weapon the Engine can't swing as the
+ * book does. To hit: Str, the better of Str and Dex for finesse, Dex for a ranged weapon, plus the category's
+ * proficiency bonus off the sheet. Damage: the weapon's dice, Str for a melee or thrown weapon, and the
+ * category's weapon specialization. Agile takes the lighter multiple attack penalty, a reach weapon reaches
+ * 10 feet, and a ranged or thrown weapon carries its first range increment only (the Engine's long range is
+ * not 2e's -2 an increment). The Engine's throw reads the swing's abilities, so a melee weapon throws only when
+ * it is finesse. Reload 1 is a clip of one; the heavy crossbow's reload 2 has no such action, so it has no
+ * Strike, and nor does a shield boss or spikes, which take no hand of their own.
+ */
+function weaponAttack(source, where, derivedIds) {
+  const tags = source.tags ?? [];
+  const stats = source.stats ?? {};
+  if (tags.includes("attached") || stats.reload > 1) return undefined;
+  const kinds = WEAPON_CATEGORIES.filter((each) => tags.includes(each));
+  if (kinds.length !== 1) throw new Error(`${where}: a weapon is tagged with exactly one of ${WEAPON_CATEGORIES}`);
+  const [kind] = kinds;
+  for (const id of [`strike_bonus_${kind}`, `strike_spec_${kind}`])
+    if (!derivedIds.has(id)) throw new Error(`${where}: the sheet has no ${id} for its Strike`);
+  const traits = stats.traits ?? "";
+  const ranged = tags.includes("ranged");
+  const finesse = tags.includes("finesse");
+  const thrown = /\bThrown\b(?: (\d+) ft\.)?/u.exec(traits);
+  const twoHand = /\bTwo-Hand 1?d(\d+)\b/u.exec(traits);
+  if (ranged === tags.includes("melee")) throw new Error(`${where}: a weapon is tagged melee or ranged`);
+  if (ranged && !(stats.range > 0)) throw new Error(`${where}: a ranged weapon has a range`);
+  if (!ranged && thrown && !thrown[1]) throw new Error(`${where}: a thrown melee weapon names its range`);
+  return {
+    budget: "actions",
+    toHit: {
+      abilities: ranged ? ["dex"] : finesse ? ["str", "dex"] : ["str"],
+      sheetBonus: { derived: `strike_bonus_${kind}` },
+    },
+    damage: {
+      // the blowgun is the one weapon without dice: it deals a flat 1
+      ...(stats.damage !== undefined ? { dice: { stat: "damage" } } : { bonus: 1 }),
+      ...(!ranged || thrown ? { abilities: ["str"] } : {}),
+      type: { stat: "damage_type" },
+      sheetBonus: { derived: `strike_spec_${kind}` },
+    },
+    ...(ranged ? { range: { normal: { stat: "range" } } } : { reach: tags.includes("reach") ? 10 : 5 }),
+    // ponytail: a finesse throw reads the better of Str and Dex where 2e reads Dex, so a character whose Str beats
+    // their Dex throws a dagger too well; a weapon mode with its own abilities in the Engine would split them
+    ...(!ranged && thrown && finesse ? { range: { normal: Number(thrown[1]) } } : {}),
+    ...(twoHand ? { versatile: { dice: `1d${twoHand[1]}` } } : {}),
+    ...(tags.includes("agile") ? { lighter: true } : {}),
+    ...(stats.reload === 1 ? { clip: { max: 1, reload: "actions" } } : {}),
+  };
+}
+
 /**
  * The item catalogs (only those with entries) and the starting gear, from items/*.json. `classIds` are the
  * classes a kit may name; `derivedIds` the sheet's derived values, for each kit's is_class_<id>.
@@ -2775,7 +2827,10 @@ function itemParts(files, kits, items, classIds, derivedIds) {
         throw new Error(`${where}: an item id is lowercase words joined by dashes`);
       if (catalogOf.has(source.id)) throw new Error(`${where} repeats an item id`);
       catalogOf.set(source.id, { id: catalogId, service: source.service === true });
-      return itemEntry(source, where, items);
+      const entry = itemEntry(source, where, items);
+      const attack = source.category === "weapon" ? weaponAttack(source, where, derivedIds) : undefined;
+      if (attack) entry.item.attack = attack;
+      return entry;
     });
     if (entries.length)
       catalogs.push({

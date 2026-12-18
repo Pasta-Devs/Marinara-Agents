@@ -5,6 +5,17 @@
     {
       "id": "arbalest",
       "item": {
+        "attack": {
+          "budget": "actions",
+          "clip": { "max": 1, "reload": "actions" },
+          "damage": {
+            "dice": { "stat": "damage" },
+            "sheetBonus": { "derived": "strike_spec_martial" },
+            "type": { "stat": "damage_type" }
+          },
+          "range": { "normal": { "stat": "range" } },
+          "toHit": { "abilities": ["dex"], "sheetBonus": { "derived": "strike_bonus_martial" } }
+        },
         "category": "weapon",
         "cost": { "amount": 8, "unit": "gp" },
         "slots": { "hands": 2 },
@@ -38,6 +49,18 @@
     {
       "id": "bastard-sword",
       "item": {
+        "attack": {
+          "budget": "actions",
+          "damage": {
+            "abilities": ["str"],
+            "dice": { "stat": "damage" },
+            "sheetBonus": { "derived": "strike_spec_martial" },
+            "type": { "stat": "damage_type" }
+          },
+          "reach": 5,
+          "toHit": { "abilities": ["str"], "sheetBonus": { "derived": "strike_bonus_martial" } },
+          "versatile": { "dice": "1d12" }
+        },
         "category": "weapon",
         "cost": { "amount": 4, "unit": "gp" },
         "slots": { "hands": 1 },
@@ -57,6 +80,17 @@
     {
       "id": "battle-axe",
       "item": {
+        "attack": {
+          "budget": "actions",
+          "damage": {
+            "abilities": ["str"],
+            "dice": { "stat": "damage" },
+            "sheetBonus": { "derived": "strike_spec_martial" },
+            "type": { "stat": "damage_type" }
+          },
+          "reach": 5,
+          "toHit": { "abilities": ["str"], "sheetBonus": { "derived": "strike_bonus_martial" } }
+        },
         "category": "weapon",
         "cost": { "amount": 1, "unit": "gp" },
         "slots": { "hands": 1 },
@@ -76,6 +110,18 @@
     {
       "id": "blowgun",
       "item": {
+        "attack": {
+          "budget": "actions",
+          "clip": { "max": 1, "reload": "actions" },
+          "damage": {
+            "bonus": 1,
+            "sheetBonus": { "derived": "strike_spec_simple" },
+            "type": { "stat": "damage_type" }
+          },
+          "lighter": true,
+          "range": { "normal": { "stat": "range" } },
+          "toHit": { "abilities": ["dex"], "sheetBonus": { "derived": "strike_bonus_simple" } }
+        },
         "category": "weapon",
         "cost": { "amount": 1, "unit": "sp" },
         "slots": { "hands": 1 },
@@ -108,6 +154,17 @@
     {
       "id": "bo-staff",
       "item": {
+        "attack": {
+          "budget": "actions",
+          "damage": {
+            "abilities": ["str"],
+            "dice": { "stat": "damage" },
+            "sheetBonus": { "derived": "strike_spec_martial" },
+            "type": { "stat": "damage_type" }
+          },
+          "reach": 10,
+          "toHit": { "abilities": ["str"], "sheetBonus": { "derived": "strike_bonus_martial" } }
+        },
         "category": "weapon",
         "cost": { "amount": 2, "unit": "sp" },
         "slots": { "hands": 2 },
@@ -127,6 +184,17 @@
     {
       "id": "bola",
       "item": {
+        "attack": {
+          "budget": "actions",
+          "damage": {
+            "abilities": ["str"],
+            "dice": { "stat": "damage" },
+            "sheetBonus": { "derived": "strike_spec_martial" },
+            "type": { "stat": "damage_type" }
+          },
+          "range": { "normal": { "stat": "range" } },
+          "toHit": { "abilities": ["dex"], "sheetBonus": { "derived": "strike_bonus_martial" } }
+        },
         "category": "weapon",
         "cost": { "amount": 5, "unit": "sp" },
         "slots": { "hands": 1 },
@@ -159,6 +227,18 @@
     {
       "id": "clan-dagger",
       "item": {
+        "attack": {
+          "budget": "actions",
+          "damage": {
+            "abilities": ["str"],
+            "dice": { "stat": "damage" },
+            "sheetBonus": { "derived": "strike_spec_simple" },
+            "type": { "stat": "damage_type" }
+          },
+          "lighter": true,
+          "reach": 5,
+          "toHit": { "abilities": ["str"], "sheetBonus": { "derived": "strike_bonus_simple" } }
+        },
         "category": "weapon",
         "cost": { "amount": 2, "unit": "gp" },
         "rarity": "uncommon",
@@ -179,6 +259,17 @@
     {
       "id": "club",
       "item": {
+        "attack": {
+          "budget": "actions",
+          "damage": {
+            "abilities": ["str"],
+            "dice": { "stat": "damage" },
+            "sheetBonus": { "derived": "strike_spec_simple" },
+            "type": { "stat": "damage_type" }
+          },
+          "reach": 5,
+          "toHit": { "abilities": ["str"], "sheetBonus": { "derived": "strike_bonus_simple" } }
+        },
         "category": "weapon",
         "cost": { "amount": 0, "unit": "cp" },
         "slots": { "hands": 1 },
@@ -198,6 +289,16 @@
     {
       "id": "composite-longbow",
       "item": {
+        "attack": {
+          "budget": "actions",
+          "damage": {
+            "dice": { "stat": "damage" },
+            "sheetBonus": { "derived": "strike_spec_martial" },
+            "type": { "stat": "damage_type" }
+          },
+          "range": { "normal": { "stat": "range" } },
+          "toHit": { "abilities": ["dex"], "sheetBonus": { "derived": "strike_bonus_martial" } }
+        },
         "category": "weapon",
         "cost": { "amount": 20, "unit": "gp" },
         "slots": { "hands": 1 },
@@ -219,6 +320,16 @@
     {
       "id": "composite-shortbow",
       "item": {
+        "attack": {
+          "budget": "actions",
+          "damage": {
+            "dice": { "stat": "damage" },
+            "sheetBonus": { "derived": "strike_spec_martial" },
+            "type": { "stat": "damage_type" }
+          },
+          "range": { "normal": { "stat": "range" } },
+          "toHit": { "abilities": ["dex"], "sheetBonus": { "derived": "strike_bonus_martial" } }
+        },
         "category": "weapon",
         "cost": { "amount": 14, "unit": "gp" },
         "slots": { "hands": 1 },
@@ -240,6 +351,17 @@
     {
       "id": "crossbow",
       "item": {
+        "attack": {
+          "budget": "actions",
+          "clip": { "max": 1, "reload": "actions" },
+          "damage": {
+            "dice": { "stat": "damage" },
+            "sheetBonus": { "derived": "strike_spec_simple" },
+            "type": { "stat": "damage_type" }
+          },
+          "range": { "normal": { "stat": "range" } },
+          "toHit": { "abilities": ["dex"], "sheetBonus": { "derived": "strike_bonus_simple" } }
+        },
         "category": "weapon",
         "cost": { "amount": 3, "unit": "gp" },
         "slots": { "hands": 2 },
@@ -260,6 +382,19 @@
     {
       "id": "dagger",
       "item": {
+        "attack": {
+          "budget": "actions",
+          "damage": {
+            "abilities": ["str"],
+            "dice": { "stat": "damage" },
+            "sheetBonus": { "derived": "strike_spec_simple" },
+            "type": { "stat": "damage_type" }
+          },
+          "lighter": true,
+          "range": { "normal": 10 },
+          "reach": 5,
+          "toHit": { "abilities": ["str", "dex"], "sheetBonus": { "derived": "strike_bonus_simple" } }
+        },
         "category": "weapon",
         "cost": { "amount": 2, "unit": "sp" },
         "slots": { "hands": 1 },
@@ -279,6 +414,18 @@
     {
       "id": "dart",
       "item": {
+        "attack": {
+          "budget": "actions",
+          "damage": {
+            "abilities": ["str"],
+            "dice": { "stat": "damage" },
+            "sheetBonus": { "derived": "strike_spec_simple" },
+            "type": { "stat": "damage_type" }
+          },
+          "lighter": true,
+          "range": { "normal": { "stat": "range" } },
+          "toHit": { "abilities": ["dex"], "sheetBonus": { "derived": "strike_bonus_simple" } }
+        },
         "category": "weapon",
         "cost": { "amount": 1, "unit": "cp" },
         "slots": { "hands": 1 },
@@ -299,6 +446,18 @@
     {
       "id": "dogslicer",
       "item": {
+        "attack": {
+          "budget": "actions",
+          "damage": {
+            "abilities": ["str"],
+            "dice": { "stat": "damage" },
+            "sheetBonus": { "derived": "strike_spec_martial" },
+            "type": { "stat": "damage_type" }
+          },
+          "lighter": true,
+          "reach": 5,
+          "toHit": { "abilities": ["str", "dex"], "sheetBonus": { "derived": "strike_bonus_martial" } }
+        },
         "category": "weapon",
         "cost": { "amount": 1, "unit": "sp" },
         "rarity": "uncommon",
@@ -319,6 +478,18 @@
     {
       "id": "dwarven-waraxe",
       "item": {
+        "attack": {
+          "budget": "actions",
+          "damage": {
+            "abilities": ["str"],
+            "dice": { "stat": "damage" },
+            "sheetBonus": { "derived": "strike_spec_advanced" },
+            "type": { "stat": "damage_type" }
+          },
+          "reach": 5,
+          "toHit": { "abilities": ["str"], "sheetBonus": { "derived": "strike_bonus_advanced" } },
+          "versatile": { "dice": "1d12" }
+        },
         "category": "weapon",
         "cost": { "amount": 3, "unit": "gp" },
         "rarity": "uncommon",
@@ -339,6 +510,17 @@
     {
       "id": "elven-curve-blade",
       "item": {
+        "attack": {
+          "budget": "actions",
+          "damage": {
+            "abilities": ["str"],
+            "dice": { "stat": "damage" },
+            "sheetBonus": { "derived": "strike_spec_martial" },
+            "type": { "stat": "damage_type" }
+          },
+          "reach": 5,
+          "toHit": { "abilities": ["str", "dex"], "sheetBonus": { "derived": "strike_bonus_martial" } }
+        },
         "category": "weapon",
         "cost": { "amount": 4, "unit": "gp" },
         "rarity": "uncommon",
@@ -359,6 +541,17 @@
     {
       "id": "falchion",
       "item": {
+        "attack": {
+          "budget": "actions",
+          "damage": {
+            "abilities": ["str"],
+            "dice": { "stat": "damage" },
+            "sheetBonus": { "derived": "strike_spec_martial" },
+            "type": { "stat": "damage_type" }
+          },
+          "reach": 5,
+          "toHit": { "abilities": ["str"], "sheetBonus": { "derived": "strike_bonus_martial" } }
+        },
         "category": "weapon",
         "cost": { "amount": 3, "unit": "gp" },
         "slots": { "hands": 2 },
@@ -378,6 +571,19 @@
     {
       "id": "filchers-fork",
       "item": {
+        "attack": {
+          "budget": "actions",
+          "damage": {
+            "abilities": ["str"],
+            "dice": { "stat": "damage" },
+            "sheetBonus": { "derived": "strike_spec_martial" },
+            "type": { "stat": "damage_type" }
+          },
+          "lighter": true,
+          "range": { "normal": 20 },
+          "reach": 5,
+          "toHit": { "abilities": ["str", "dex"], "sheetBonus": { "derived": "strike_bonus_martial" } }
+        },
         "category": "weapon",
         "cost": { "amount": 1, "unit": "gp" },
         "rarity": "uncommon",
@@ -398,6 +604,17 @@
     {
       "id": "flail",
       "item": {
+        "attack": {
+          "budget": "actions",
+          "damage": {
+            "abilities": ["str"],
+            "dice": { "stat": "damage" },
+            "sheetBonus": { "derived": "strike_spec_martial" },
+            "type": { "stat": "damage_type" }
+          },
+          "reach": 5,
+          "toHit": { "abilities": ["str"], "sheetBonus": { "derived": "strike_bonus_martial" } }
+        },
         "category": "weapon",
         "cost": { "amount": 8, "unit": "sp" },
         "slots": { "hands": 1 },
@@ -417,6 +634,18 @@
     {
       "id": "gauntlet",
       "item": {
+        "attack": {
+          "budget": "actions",
+          "damage": {
+            "abilities": ["str"],
+            "dice": { "stat": "damage" },
+            "sheetBonus": { "derived": "strike_spec_simple" },
+            "type": { "stat": "damage_type" }
+          },
+          "lighter": true,
+          "reach": 5,
+          "toHit": { "abilities": ["str"], "sheetBonus": { "derived": "strike_bonus_simple" } }
+        },
         "category": "weapon",
         "cost": { "amount": 2, "unit": "sp" },
         "slots": { "hands": 1 },
@@ -436,6 +665,17 @@
     {
       "id": "glaive",
       "item": {
+        "attack": {
+          "budget": "actions",
+          "damage": {
+            "abilities": ["str"],
+            "dice": { "stat": "damage" },
+            "sheetBonus": { "derived": "strike_spec_martial" },
+            "type": { "stat": "damage_type" }
+          },
+          "reach": 10,
+          "toHit": { "abilities": ["str"], "sheetBonus": { "derived": "strike_bonus_martial" } }
+        },
         "category": "weapon",
         "cost": { "amount": 1, "unit": "gp" },
         "slots": { "hands": 2 },
@@ -455,6 +695,17 @@
     {
       "id": "gnome-flickmace",
       "item": {
+        "attack": {
+          "budget": "actions",
+          "damage": {
+            "abilities": ["str"],
+            "dice": { "stat": "damage" },
+            "sheetBonus": { "derived": "strike_spec_advanced" },
+            "type": { "stat": "damage_type" }
+          },
+          "reach": 10,
+          "toHit": { "abilities": ["str"], "sheetBonus": { "derived": "strike_bonus_advanced" } }
+        },
         "category": "weapon",
         "cost": { "amount": 3, "unit": "gp" },
         "rarity": "uncommon",
@@ -475,6 +726,18 @@
     {
       "id": "gnome-hooked-hammer",
       "item": {
+        "attack": {
+          "budget": "actions",
+          "damage": {
+            "abilities": ["str"],
+            "dice": { "stat": "damage" },
+            "sheetBonus": { "derived": "strike_spec_martial" },
+            "type": { "stat": "damage_type" }
+          },
+          "reach": 5,
+          "toHit": { "abilities": ["str"], "sheetBonus": { "derived": "strike_bonus_martial" } },
+          "versatile": { "dice": "1d10" }
+        },
         "category": "weapon",
         "cost": { "amount": 2, "unit": "gp" },
         "rarity": "uncommon",
@@ -495,6 +758,17 @@
     {
       "id": "greataxe",
       "item": {
+        "attack": {
+          "budget": "actions",
+          "damage": {
+            "abilities": ["str"],
+            "dice": { "stat": "damage" },
+            "sheetBonus": { "derived": "strike_spec_martial" },
+            "type": { "stat": "damage_type" }
+          },
+          "reach": 5,
+          "toHit": { "abilities": ["str"], "sheetBonus": { "derived": "strike_bonus_martial" } }
+        },
         "category": "weapon",
         "cost": { "amount": 2, "unit": "gp" },
         "slots": { "hands": 2 },
@@ -514,6 +788,17 @@
     {
       "id": "greatclub",
       "item": {
+        "attack": {
+          "budget": "actions",
+          "damage": {
+            "abilities": ["str"],
+            "dice": { "stat": "damage" },
+            "sheetBonus": { "derived": "strike_spec_martial" },
+            "type": { "stat": "damage_type" }
+          },
+          "reach": 5,
+          "toHit": { "abilities": ["str"], "sheetBonus": { "derived": "strike_bonus_martial" } }
+        },
         "category": "weapon",
         "cost": { "amount": 1, "unit": "gp" },
         "slots": { "hands": 2 },
@@ -533,6 +818,17 @@
     {
       "id": "greatpick",
       "item": {
+        "attack": {
+          "budget": "actions",
+          "damage": {
+            "abilities": ["str"],
+            "dice": { "stat": "damage" },
+            "sheetBonus": { "derived": "strike_spec_martial" },
+            "type": { "stat": "damage_type" }
+          },
+          "reach": 5,
+          "toHit": { "abilities": ["str"], "sheetBonus": { "derived": "strike_bonus_martial" } }
+        },
         "category": "weapon",
         "cost": { "amount": 1, "unit": "gp" },
         "slots": { "hands": 2 },
@@ -552,6 +848,17 @@
     {
       "id": "greatsword",
       "item": {
+        "attack": {
+          "budget": "actions",
+          "damage": {
+            "abilities": ["str"],
+            "dice": { "stat": "damage" },
+            "sheetBonus": { "derived": "strike_spec_martial" },
+            "type": { "stat": "damage_type" }
+          },
+          "reach": 5,
+          "toHit": { "abilities": ["str"], "sheetBonus": { "derived": "strike_bonus_martial" } }
+        },
         "category": "weapon",
         "cost": { "amount": 2, "unit": "gp" },
         "slots": { "hands": 2 },
@@ -571,6 +878,17 @@
     {
       "id": "guisarme",
       "item": {
+        "attack": {
+          "budget": "actions",
+          "damage": {
+            "abilities": ["str"],
+            "dice": { "stat": "damage" },
+            "sheetBonus": { "derived": "strike_spec_martial" },
+            "type": { "stat": "damage_type" }
+          },
+          "reach": 10,
+          "toHit": { "abilities": ["str"], "sheetBonus": { "derived": "strike_bonus_martial" } }
+        },
         "category": "weapon",
         "cost": { "amount": 2, "unit": "gp" },
         "slots": { "hands": 2 },
@@ -590,6 +908,17 @@
     {
       "id": "halberd",
       "item": {
+        "attack": {
+          "budget": "actions",
+          "damage": {
+            "abilities": ["str"],
+            "dice": { "stat": "damage" },
+            "sheetBonus": { "derived": "strike_spec_martial" },
+            "type": { "stat": "damage_type" }
+          },
+          "reach": 10,
+          "toHit": { "abilities": ["str"], "sheetBonus": { "derived": "strike_bonus_martial" } }
+        },
         "category": "weapon",
         "cost": { "amount": 2, "unit": "gp" },
         "slots": { "hands": 2 },
@@ -609,6 +938,17 @@
     {
       "id": "halfling-sling-staff",
       "item": {
+        "attack": {
+          "budget": "actions",
+          "clip": { "max": 1, "reload": "actions" },
+          "damage": {
+            "dice": { "stat": "damage" },
+            "sheetBonus": { "derived": "strike_spec_martial" },
+            "type": { "stat": "damage_type" }
+          },
+          "range": { "normal": { "stat": "range" } },
+          "toHit": { "abilities": ["dex"], "sheetBonus": { "derived": "strike_bonus_martial" } }
+        },
         "category": "weapon",
         "cost": { "amount": 5, "unit": "gp" },
         "rarity": "uncommon",
@@ -631,6 +971,17 @@
     {
       "id": "hand-crossbow",
       "item": {
+        "attack": {
+          "budget": "actions",
+          "clip": { "max": 1, "reload": "actions" },
+          "damage": {
+            "dice": { "stat": "damage" },
+            "sheetBonus": { "derived": "strike_spec_simple" },
+            "type": { "stat": "damage_type" }
+          },
+          "range": { "normal": { "stat": "range" } },
+          "toHit": { "abilities": ["dex"], "sheetBonus": { "derived": "strike_bonus_simple" } }
+        },
         "category": "weapon",
         "cost": { "amount": 3, "unit": "gp" },
         "slots": { "hands": 1 },
@@ -651,6 +1002,18 @@
     {
       "id": "hatchet",
       "item": {
+        "attack": {
+          "budget": "actions",
+          "damage": {
+            "abilities": ["str"],
+            "dice": { "stat": "damage" },
+            "sheetBonus": { "derived": "strike_spec_martial" },
+            "type": { "stat": "damage_type" }
+          },
+          "lighter": true,
+          "reach": 5,
+          "toHit": { "abilities": ["str"], "sheetBonus": { "derived": "strike_bonus_martial" } }
+        },
         "category": "weapon",
         "cost": { "amount": 4, "unit": "sp" },
         "slots": { "hands": 1 },
@@ -690,6 +1053,17 @@
     {
       "id": "horsechopper",
       "item": {
+        "attack": {
+          "budget": "actions",
+          "damage": {
+            "abilities": ["str"],
+            "dice": { "stat": "damage" },
+            "sheetBonus": { "derived": "strike_spec_martial" },
+            "type": { "stat": "damage_type" }
+          },
+          "reach": 10,
+          "toHit": { "abilities": ["str"], "sheetBonus": { "derived": "strike_bonus_martial" } }
+        },
         "category": "weapon",
         "cost": { "amount": 9, "unit": "sp" },
         "rarity": "uncommon",
@@ -710,6 +1084,17 @@
     {
       "id": "javelin",
       "item": {
+        "attack": {
+          "budget": "actions",
+          "damage": {
+            "abilities": ["str"],
+            "dice": { "stat": "damage" },
+            "sheetBonus": { "derived": "strike_spec_simple" },
+            "type": { "stat": "damage_type" }
+          },
+          "range": { "normal": { "stat": "range" } },
+          "toHit": { "abilities": ["dex"], "sheetBonus": { "derived": "strike_bonus_simple" } }
+        },
         "category": "weapon",
         "cost": { "amount": 1, "unit": "sp" },
         "slots": { "hands": 1 },
@@ -730,6 +1115,18 @@
     {
       "id": "kama",
       "item": {
+        "attack": {
+          "budget": "actions",
+          "damage": {
+            "abilities": ["str"],
+            "dice": { "stat": "damage" },
+            "sheetBonus": { "derived": "strike_spec_martial" },
+            "type": { "stat": "damage_type" }
+          },
+          "lighter": true,
+          "reach": 5,
+          "toHit": { "abilities": ["str"], "sheetBonus": { "derived": "strike_bonus_martial" } }
+        },
         "category": "weapon",
         "cost": { "amount": 1, "unit": "gp" },
         "rarity": "uncommon",
@@ -750,6 +1147,18 @@
     {
       "id": "katana",
       "item": {
+        "attack": {
+          "budget": "actions",
+          "damage": {
+            "abilities": ["str"],
+            "dice": { "stat": "damage" },
+            "sheetBonus": { "derived": "strike_spec_martial" },
+            "type": { "stat": "damage_type" }
+          },
+          "reach": 5,
+          "toHit": { "abilities": ["str"], "sheetBonus": { "derived": "strike_bonus_martial" } },
+          "versatile": { "dice": "1d10" }
+        },
         "category": "weapon",
         "cost": { "amount": 2, "unit": "gp" },
         "rarity": "uncommon",
@@ -770,6 +1179,18 @@
     {
       "id": "katar",
       "item": {
+        "attack": {
+          "budget": "actions",
+          "damage": {
+            "abilities": ["str"],
+            "dice": { "stat": "damage" },
+            "sheetBonus": { "derived": "strike_spec_simple" },
+            "type": { "stat": "damage_type" }
+          },
+          "lighter": true,
+          "reach": 5,
+          "toHit": { "abilities": ["str"], "sheetBonus": { "derived": "strike_bonus_simple" } }
+        },
         "category": "weapon",
         "cost": { "amount": 3, "unit": "sp" },
         "rarity": "uncommon",
@@ -790,6 +1211,18 @@
     {
       "id": "khakkhara",
       "item": {
+        "attack": {
+          "budget": "actions",
+          "damage": {
+            "abilities": ["str"],
+            "dice": { "stat": "damage" },
+            "sheetBonus": { "derived": "strike_spec_martial" },
+            "type": { "stat": "damage_type" }
+          },
+          "reach": 5,
+          "toHit": { "abilities": ["str"], "sheetBonus": { "derived": "strike_bonus_martial" } },
+          "versatile": { "dice": "1d10" }
+        },
         "category": "weapon",
         "cost": { "amount": 2, "unit": "gp" },
         "rarity": "uncommon",
@@ -810,6 +1243,18 @@
     {
       "id": "kukri",
       "item": {
+        "attack": {
+          "budget": "actions",
+          "damage": {
+            "abilities": ["str"],
+            "dice": { "stat": "damage" },
+            "sheetBonus": { "derived": "strike_spec_martial" },
+            "type": { "stat": "damage_type" }
+          },
+          "lighter": true,
+          "reach": 5,
+          "toHit": { "abilities": ["str", "dex"], "sheetBonus": { "derived": "strike_bonus_martial" } }
+        },
         "category": "weapon",
         "cost": { "amount": 6, "unit": "sp" },
         "rarity": "uncommon",
@@ -830,6 +1275,17 @@
     {
       "id": "lance",
       "item": {
+        "attack": {
+          "budget": "actions",
+          "damage": {
+            "abilities": ["str"],
+            "dice": { "stat": "damage" },
+            "sheetBonus": { "derived": "strike_spec_martial" },
+            "type": { "stat": "damage_type" }
+          },
+          "reach": 10,
+          "toHit": { "abilities": ["str"], "sheetBonus": { "derived": "strike_bonus_martial" } }
+        },
         "category": "weapon",
         "cost": { "amount": 1, "unit": "gp" },
         "slots": { "hands": 2 },
@@ -849,6 +1305,18 @@
     {
       "id": "light-hammer",
       "item": {
+        "attack": {
+          "budget": "actions",
+          "damage": {
+            "abilities": ["str"],
+            "dice": { "stat": "damage" },
+            "sheetBonus": { "derived": "strike_spec_martial" },
+            "type": { "stat": "damage_type" }
+          },
+          "lighter": true,
+          "reach": 5,
+          "toHit": { "abilities": ["str"], "sheetBonus": { "derived": "strike_bonus_martial" } }
+        },
         "category": "weapon",
         "cost": { "amount": 3, "unit": "sp" },
         "slots": { "hands": 1 },
@@ -868,6 +1336,18 @@
     {
       "id": "light-mace",
       "item": {
+        "attack": {
+          "budget": "actions",
+          "damage": {
+            "abilities": ["str"],
+            "dice": { "stat": "damage" },
+            "sheetBonus": { "derived": "strike_spec_simple" },
+            "type": { "stat": "damage_type" }
+          },
+          "lighter": true,
+          "reach": 5,
+          "toHit": { "abilities": ["str", "dex"], "sheetBonus": { "derived": "strike_bonus_simple" } }
+        },
         "category": "weapon",
         "cost": { "amount": 4, "unit": "sp" },
         "slots": { "hands": 1 },
@@ -887,6 +1367,18 @@
     {
       "id": "light-pick",
       "item": {
+        "attack": {
+          "budget": "actions",
+          "damage": {
+            "abilities": ["str"],
+            "dice": { "stat": "damage" },
+            "sheetBonus": { "derived": "strike_spec_martial" },
+            "type": { "stat": "damage_type" }
+          },
+          "lighter": true,
+          "reach": 5,
+          "toHit": { "abilities": ["str"], "sheetBonus": { "derived": "strike_bonus_martial" } }
+        },
         "category": "weapon",
         "cost": { "amount": 4, "unit": "sp" },
         "slots": { "hands": 1 },
@@ -906,6 +1398,16 @@
     {
       "id": "longbow",
       "item": {
+        "attack": {
+          "budget": "actions",
+          "damage": {
+            "dice": { "stat": "damage" },
+            "sheetBonus": { "derived": "strike_spec_martial" },
+            "type": { "stat": "damage_type" }
+          },
+          "range": { "normal": { "stat": "range" } },
+          "toHit": { "abilities": ["dex"], "sheetBonus": { "derived": "strike_bonus_martial" } }
+        },
         "category": "weapon",
         "cost": { "amount": 6, "unit": "gp" },
         "slots": { "hands": 1 },
@@ -927,6 +1429,17 @@
     {
       "id": "longspear",
       "item": {
+        "attack": {
+          "budget": "actions",
+          "damage": {
+            "abilities": ["str"],
+            "dice": { "stat": "damage" },
+            "sheetBonus": { "derived": "strike_spec_simple" },
+            "type": { "stat": "damage_type" }
+          },
+          "reach": 10,
+          "toHit": { "abilities": ["str"], "sheetBonus": { "derived": "strike_bonus_simple" } }
+        },
         "category": "weapon",
         "cost": { "amount": 5, "unit": "sp" },
         "slots": { "hands": 2 },
@@ -946,6 +1459,17 @@
     {
       "id": "longsword",
       "item": {
+        "attack": {
+          "budget": "actions",
+          "damage": {
+            "abilities": ["str"],
+            "dice": { "stat": "damage" },
+            "sheetBonus": { "derived": "strike_spec_martial" },
+            "type": { "stat": "damage_type" }
+          },
+          "reach": 5,
+          "toHit": { "abilities": ["str"], "sheetBonus": { "derived": "strike_bonus_martial" } }
+        },
         "category": "weapon",
         "cost": { "amount": 1, "unit": "gp" },
         "slots": { "hands": 1 },
@@ -965,6 +1489,17 @@
     {
       "id": "mace",
       "item": {
+        "attack": {
+          "budget": "actions",
+          "damage": {
+            "abilities": ["str"],
+            "dice": { "stat": "damage" },
+            "sheetBonus": { "derived": "strike_spec_simple" },
+            "type": { "stat": "damage_type" }
+          },
+          "reach": 5,
+          "toHit": { "abilities": ["str"], "sheetBonus": { "derived": "strike_bonus_simple" } }
+        },
         "category": "weapon",
         "cost": { "amount": 1, "unit": "gp" },
         "slots": { "hands": 1 },
@@ -984,6 +1519,18 @@
     {
       "id": "main-gauche",
       "item": {
+        "attack": {
+          "budget": "actions",
+          "damage": {
+            "abilities": ["str"],
+            "dice": { "stat": "damage" },
+            "sheetBonus": { "derived": "strike_spec_martial" },
+            "type": { "stat": "damage_type" }
+          },
+          "lighter": true,
+          "reach": 5,
+          "toHit": { "abilities": ["str", "dex"], "sheetBonus": { "derived": "strike_bonus_martial" } }
+        },
         "category": "weapon",
         "cost": { "amount": 5, "unit": "sp" },
         "slots": { "hands": 1 },
@@ -1003,6 +1550,17 @@
     {
       "id": "maul",
       "item": {
+        "attack": {
+          "budget": "actions",
+          "damage": {
+            "abilities": ["str"],
+            "dice": { "stat": "damage" },
+            "sheetBonus": { "derived": "strike_spec_martial" },
+            "type": { "stat": "damage_type" }
+          },
+          "reach": 5,
+          "toHit": { "abilities": ["str"], "sheetBonus": { "derived": "strike_bonus_martial" } }
+        },
         "category": "weapon",
         "cost": { "amount": 3, "unit": "gp" },
         "slots": { "hands": 2 },
@@ -1022,6 +1580,17 @@
     {
       "id": "morningstar",
       "item": {
+        "attack": {
+          "budget": "actions",
+          "damage": {
+            "abilities": ["str"],
+            "dice": { "stat": "damage" },
+            "sheetBonus": { "derived": "strike_spec_simple" },
+            "type": { "stat": "damage_type" }
+          },
+          "reach": 5,
+          "toHit": { "abilities": ["str"], "sheetBonus": { "derived": "strike_bonus_simple" } }
+        },
         "category": "weapon",
         "cost": { "amount": 1, "unit": "gp" },
         "slots": { "hands": 1 },
@@ -1041,6 +1610,17 @@
     {
       "id": "nunchaku",
       "item": {
+        "attack": {
+          "budget": "actions",
+          "damage": {
+            "abilities": ["str"],
+            "dice": { "stat": "damage" },
+            "sheetBonus": { "derived": "strike_spec_martial" },
+            "type": { "stat": "damage_type" }
+          },
+          "reach": 5,
+          "toHit": { "abilities": ["str", "dex"], "sheetBonus": { "derived": "strike_bonus_martial" } }
+        },
         "category": "weapon",
         "cost": { "amount": 2, "unit": "sp" },
         "rarity": "uncommon",
@@ -1061,6 +1641,18 @@
     {
       "id": "orc-knuckle-dagger",
       "item": {
+        "attack": {
+          "budget": "actions",
+          "damage": {
+            "abilities": ["str"],
+            "dice": { "stat": "damage" },
+            "sheetBonus": { "derived": "strike_spec_martial" },
+            "type": { "stat": "damage_type" }
+          },
+          "lighter": true,
+          "reach": 5,
+          "toHit": { "abilities": ["str"], "sheetBonus": { "derived": "strike_bonus_martial" } }
+        },
         "category": "weapon",
         "cost": { "amount": 7, "unit": "sp" },
         "rarity": "uncommon",
@@ -1081,6 +1673,17 @@
     {
       "id": "orc-necksplitter",
       "item": {
+        "attack": {
+          "budget": "actions",
+          "damage": {
+            "abilities": ["str"],
+            "dice": { "stat": "damage" },
+            "sheetBonus": { "derived": "strike_spec_advanced" },
+            "type": { "stat": "damage_type" }
+          },
+          "reach": 5,
+          "toHit": { "abilities": ["str"], "sheetBonus": { "derived": "strike_bonus_advanced" } }
+        },
         "category": "weapon",
         "cost": { "amount": 2, "unit": "gp" },
         "rarity": "uncommon",
@@ -1101,6 +1704,17 @@
     {
       "id": "pick",
       "item": {
+        "attack": {
+          "budget": "actions",
+          "damage": {
+            "abilities": ["str"],
+            "dice": { "stat": "damage" },
+            "sheetBonus": { "derived": "strike_spec_martial" },
+            "type": { "stat": "damage_type" }
+          },
+          "reach": 5,
+          "toHit": { "abilities": ["str"], "sheetBonus": { "derived": "strike_bonus_martial" } }
+        },
         "category": "weapon",
         "cost": { "amount": 7, "unit": "sp" },
         "slots": { "hands": 1 },
@@ -1120,6 +1734,17 @@
     {
       "id": "ranseur",
       "item": {
+        "attack": {
+          "budget": "actions",
+          "damage": {
+            "abilities": ["str"],
+            "dice": { "stat": "damage" },
+            "sheetBonus": { "derived": "strike_spec_martial" },
+            "type": { "stat": "damage_type" }
+          },
+          "reach": 10,
+          "toHit": { "abilities": ["str"], "sheetBonus": { "derived": "strike_bonus_martial" } }
+        },
         "category": "weapon",
         "cost": { "amount": 2, "unit": "gp" },
         "slots": { "hands": 2 },
@@ -1139,6 +1764,17 @@
     {
       "id": "rapier",
       "item": {
+        "attack": {
+          "budget": "actions",
+          "damage": {
+            "abilities": ["str"],
+            "dice": { "stat": "damage" },
+            "sheetBonus": { "derived": "strike_spec_martial" },
+            "type": { "stat": "damage_type" }
+          },
+          "reach": 5,
+          "toHit": { "abilities": ["str", "dex"], "sheetBonus": { "derived": "strike_bonus_martial" } }
+        },
         "category": "weapon",
         "cost": { "amount": 2, "unit": "gp" },
         "slots": { "hands": 1 },
@@ -1158,6 +1794,18 @@
     {
       "id": "sai",
       "item": {
+        "attack": {
+          "budget": "actions",
+          "damage": {
+            "abilities": ["str"],
+            "dice": { "stat": "damage" },
+            "sheetBonus": { "derived": "strike_spec_martial" },
+            "type": { "stat": "damage_type" }
+          },
+          "lighter": true,
+          "reach": 5,
+          "toHit": { "abilities": ["str", "dex"], "sheetBonus": { "derived": "strike_bonus_martial" } }
+        },
         "category": "weapon",
         "cost": { "amount": 6, "unit": "sp" },
         "rarity": "uncommon",
@@ -1178,6 +1826,18 @@
     {
       "id": "sap",
       "item": {
+        "attack": {
+          "budget": "actions",
+          "damage": {
+            "abilities": ["str"],
+            "dice": { "stat": "damage" },
+            "sheetBonus": { "derived": "strike_spec_martial" },
+            "type": { "stat": "damage_type" }
+          },
+          "lighter": true,
+          "reach": 5,
+          "toHit": { "abilities": ["str"], "sheetBonus": { "derived": "strike_bonus_martial" } }
+        },
         "category": "weapon",
         "cost": { "amount": 1, "unit": "sp" },
         "slots": { "hands": 1 },
@@ -1197,6 +1857,18 @@
     {
       "id": "sawtooth-saber",
       "item": {
+        "attack": {
+          "budget": "actions",
+          "damage": {
+            "abilities": ["str"],
+            "dice": { "stat": "damage" },
+            "sheetBonus": { "derived": "strike_spec_advanced" },
+            "type": { "stat": "damage_type" }
+          },
+          "lighter": true,
+          "reach": 5,
+          "toHit": { "abilities": ["str", "dex"], "sheetBonus": { "derived": "strike_bonus_advanced" } }
+        },
         "category": "weapon",
         "cost": { "amount": 5, "unit": "gp" },
         "rarity": "uncommon",
@@ -1217,6 +1889,17 @@
     {
       "id": "scimitar",
       "item": {
+        "attack": {
+          "budget": "actions",
+          "damage": {
+            "abilities": ["str"],
+            "dice": { "stat": "damage" },
+            "sheetBonus": { "derived": "strike_spec_martial" },
+            "type": { "stat": "damage_type" }
+          },
+          "reach": 5,
+          "toHit": { "abilities": ["str"], "sheetBonus": { "derived": "strike_bonus_martial" } }
+        },
         "category": "weapon",
         "cost": { "amount": 1, "unit": "gp" },
         "slots": { "hands": 1 },
@@ -1236,6 +1919,17 @@
     {
       "id": "scythe",
       "item": {
+        "attack": {
+          "budget": "actions",
+          "damage": {
+            "abilities": ["str"],
+            "dice": { "stat": "damage" },
+            "sheetBonus": { "derived": "strike_spec_martial" },
+            "type": { "stat": "damage_type" }
+          },
+          "reach": 5,
+          "toHit": { "abilities": ["str"], "sheetBonus": { "derived": "strike_bonus_martial" } }
+        },
         "category": "weapon",
         "cost": { "amount": 2, "unit": "gp" },
         "slots": { "hands": 2 },
@@ -1291,6 +1985,16 @@
     {
       "id": "shortbow",
       "item": {
+        "attack": {
+          "budget": "actions",
+          "damage": {
+            "dice": { "stat": "damage" },
+            "sheetBonus": { "derived": "strike_spec_martial" },
+            "type": { "stat": "damage_type" }
+          },
+          "range": { "normal": { "stat": "range" } },
+          "toHit": { "abilities": ["dex"], "sheetBonus": { "derived": "strike_bonus_martial" } }
+        },
         "category": "weapon",
         "cost": { "amount": 3, "unit": "gp" },
         "slots": { "hands": 1 },
@@ -1312,6 +2016,18 @@
     {
       "id": "shortsword",
       "item": {
+        "attack": {
+          "budget": "actions",
+          "damage": {
+            "abilities": ["str"],
+            "dice": { "stat": "damage" },
+            "sheetBonus": { "derived": "strike_spec_martial" },
+            "type": { "stat": "damage_type" }
+          },
+          "lighter": true,
+          "reach": 5,
+          "toHit": { "abilities": ["str", "dex"], "sheetBonus": { "derived": "strike_bonus_martial" } }
+        },
         "category": "weapon",
         "cost": { "amount": 9, "unit": "sp" },
         "slots": { "hands": 1 },
@@ -1331,6 +2047,18 @@
     {
       "id": "shuriken",
       "item": {
+        "attack": {
+          "budget": "actions",
+          "damage": {
+            "abilities": ["str"],
+            "dice": { "stat": "damage" },
+            "sheetBonus": { "derived": "strike_spec_martial" },
+            "type": { "stat": "damage_type" }
+          },
+          "lighter": true,
+          "range": { "normal": { "stat": "range" } },
+          "toHit": { "abilities": ["dex"], "sheetBonus": { "derived": "strike_bonus_martial" } }
+        },
         "category": "weapon",
         "cost": { "amount": 1, "unit": "cp" },
         "rarity": "uncommon",
@@ -1353,6 +2081,18 @@
     {
       "id": "sickle",
       "item": {
+        "attack": {
+          "budget": "actions",
+          "damage": {
+            "abilities": ["str"],
+            "dice": { "stat": "damage" },
+            "sheetBonus": { "derived": "strike_spec_simple" },
+            "type": { "stat": "damage_type" }
+          },
+          "lighter": true,
+          "reach": 5,
+          "toHit": { "abilities": ["str", "dex"], "sheetBonus": { "derived": "strike_bonus_simple" } }
+        },
         "category": "weapon",
         "cost": { "amount": 2, "unit": "sp" },
         "slots": { "hands": 1 },
@@ -1372,6 +2112,17 @@
     {
       "id": "sling",
       "item": {
+        "attack": {
+          "budget": "actions",
+          "clip": { "max": 1, "reload": "actions" },
+          "damage": {
+            "dice": { "stat": "damage" },
+            "sheetBonus": { "derived": "strike_spec_simple" },
+            "type": { "stat": "damage_type" }
+          },
+          "range": { "normal": { "stat": "range" } },
+          "toHit": { "abilities": ["dex"], "sheetBonus": { "derived": "strike_bonus_simple" } }
+        },
         "category": "weapon",
         "cost": { "amount": 0, "unit": "cp" },
         "slots": { "hands": 1 },
@@ -1405,6 +2156,17 @@
     {
       "id": "spear",
       "item": {
+        "attack": {
+          "budget": "actions",
+          "damage": {
+            "abilities": ["str"],
+            "dice": { "stat": "damage" },
+            "sheetBonus": { "derived": "strike_spec_simple" },
+            "type": { "stat": "damage_type" }
+          },
+          "reach": 5,
+          "toHit": { "abilities": ["str"], "sheetBonus": { "derived": "strike_bonus_simple" } }
+        },
         "category": "weapon",
         "cost": { "amount": 1, "unit": "sp" },
         "slots": { "hands": 1 },
@@ -1424,6 +2186,17 @@
     {
       "id": "spiked-chain",
       "item": {
+        "attack": {
+          "budget": "actions",
+          "damage": {
+            "abilities": ["str"],
+            "dice": { "stat": "damage" },
+            "sheetBonus": { "derived": "strike_spec_martial" },
+            "type": { "stat": "damage_type" }
+          },
+          "reach": 5,
+          "toHit": { "abilities": ["str", "dex"], "sheetBonus": { "derived": "strike_bonus_martial" } }
+        },
         "category": "weapon",
         "cost": { "amount": 3, "unit": "gp" },
         "rarity": "uncommon",
@@ -1444,6 +2217,18 @@
     {
       "id": "spiked-gauntlet",
       "item": {
+        "attack": {
+          "budget": "actions",
+          "damage": {
+            "abilities": ["str"],
+            "dice": { "stat": "damage" },
+            "sheetBonus": { "derived": "strike_spec_simple" },
+            "type": { "stat": "damage_type" }
+          },
+          "lighter": true,
+          "reach": 5,
+          "toHit": { "abilities": ["str"], "sheetBonus": { "derived": "strike_bonus_simple" } }
+        },
         "category": "weapon",
         "cost": { "amount": 3, "unit": "sp" },
         "slots": { "hands": 1 },
@@ -1463,6 +2248,18 @@
     {
       "id": "staff",
       "item": {
+        "attack": {
+          "budget": "actions",
+          "damage": {
+            "abilities": ["str"],
+            "dice": { "stat": "damage" },
+            "sheetBonus": { "derived": "strike_spec_simple" },
+            "type": { "stat": "damage_type" }
+          },
+          "reach": 5,
+          "toHit": { "abilities": ["str"], "sheetBonus": { "derived": "strike_bonus_simple" } },
+          "versatile": { "dice": "1d8" }
+        },
         "category": "weapon",
         "cost": { "amount": 0, "unit": "cp" },
         "slots": { "hands": 1 },
@@ -1482,6 +2279,19 @@
     {
       "id": "starknife",
       "item": {
+        "attack": {
+          "budget": "actions",
+          "damage": {
+            "abilities": ["str"],
+            "dice": { "stat": "damage" },
+            "sheetBonus": { "derived": "strike_spec_martial" },
+            "type": { "stat": "damage_type" }
+          },
+          "lighter": true,
+          "range": { "normal": 20 },
+          "reach": 5,
+          "toHit": { "abilities": ["str", "dex"], "sheetBonus": { "derived": "strike_bonus_martial" } }
+        },
         "category": "weapon",
         "cost": { "amount": 2, "unit": "gp" },
         "slots": { "hands": 1 },
@@ -1501,6 +2311,18 @@
     {
       "id": "sword-cane",
       "item": {
+        "attack": {
+          "budget": "actions",
+          "damage": {
+            "abilities": ["str"],
+            "dice": { "stat": "damage" },
+            "sheetBonus": { "derived": "strike_spec_martial" },
+            "type": { "stat": "damage_type" }
+          },
+          "lighter": true,
+          "reach": 5,
+          "toHit": { "abilities": ["str", "dex"], "sheetBonus": { "derived": "strike_bonus_martial" } }
+        },
         "category": "weapon",
         "cost": { "amount": 5, "unit": "gp" },
         "slots": { "hands": 1 },
@@ -1520,6 +2342,17 @@
     {
       "id": "temple-sword",
       "item": {
+        "attack": {
+          "budget": "actions",
+          "damage": {
+            "abilities": ["str"],
+            "dice": { "stat": "damage" },
+            "sheetBonus": { "derived": "strike_spec_martial" },
+            "type": { "stat": "damage_type" }
+          },
+          "reach": 5,
+          "toHit": { "abilities": ["str"], "sheetBonus": { "derived": "strike_bonus_martial" } }
+        },
         "category": "weapon",
         "cost": { "amount": 2, "unit": "gp" },
         "rarity": "uncommon",
@@ -1540,6 +2373,17 @@
     {
       "id": "trident",
       "item": {
+        "attack": {
+          "budget": "actions",
+          "damage": {
+            "abilities": ["str"],
+            "dice": { "stat": "damage" },
+            "sheetBonus": { "derived": "strike_spec_martial" },
+            "type": { "stat": "damage_type" }
+          },
+          "reach": 5,
+          "toHit": { "abilities": ["str"], "sheetBonus": { "derived": "strike_bonus_martial" } }
+        },
         "category": "weapon",
         "cost": { "amount": 1, "unit": "gp" },
         "slots": { "hands": 1 },
@@ -1559,6 +2403,18 @@
     {
       "id": "wakizashi",
       "item": {
+        "attack": {
+          "budget": "actions",
+          "damage": {
+            "abilities": ["str"],
+            "dice": { "stat": "damage" },
+            "sheetBonus": { "derived": "strike_spec_martial" },
+            "type": { "stat": "damage_type" }
+          },
+          "lighter": true,
+          "reach": 5,
+          "toHit": { "abilities": ["str", "dex"], "sheetBonus": { "derived": "strike_bonus_martial" } }
+        },
         "category": "weapon",
         "cost": { "amount": 1, "unit": "gp" },
         "rarity": "uncommon",
@@ -1579,6 +2435,17 @@
     {
       "id": "war-flail",
       "item": {
+        "attack": {
+          "budget": "actions",
+          "damage": {
+            "abilities": ["str"],
+            "dice": { "stat": "damage" },
+            "sheetBonus": { "derived": "strike_spec_martial" },
+            "type": { "stat": "damage_type" }
+          },
+          "reach": 5,
+          "toHit": { "abilities": ["str"], "sheetBonus": { "derived": "strike_bonus_martial" } }
+        },
         "category": "weapon",
         "cost": { "amount": 2, "unit": "gp" },
         "slots": { "hands": 2 },
@@ -1598,6 +2465,17 @@
     {
       "id": "warhammer",
       "item": {
+        "attack": {
+          "budget": "actions",
+          "damage": {
+            "abilities": ["str"],
+            "dice": { "stat": "damage" },
+            "sheetBonus": { "derived": "strike_spec_martial" },
+            "type": { "stat": "damage_type" }
+          },
+          "reach": 5,
+          "toHit": { "abilities": ["str"], "sheetBonus": { "derived": "strike_bonus_martial" } }
+        },
         "category": "weapon",
         "cost": { "amount": 1, "unit": "gp" },
         "slots": { "hands": 1 },
@@ -1617,6 +2495,17 @@
     {
       "id": "whip",
       "item": {
+        "attack": {
+          "budget": "actions",
+          "damage": {
+            "abilities": ["str"],
+            "dice": { "stat": "damage" },
+            "sheetBonus": { "derived": "strike_spec_martial" },
+            "type": { "stat": "damage_type" }
+          },
+          "reach": 10,
+          "toHit": { "abilities": ["str", "dex"], "sheetBonus": { "derived": "strike_bonus_martial" } }
+        },
         "category": "weapon",
         "cost": { "amount": 1, "unit": "sp" },
         "slots": { "hands": 1 },

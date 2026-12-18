@@ -6251,9 +6251,82 @@ try {
     assert.equal(weapon("blowgun").item.stats.damage, undefined);
     assert.equal(weapon("blowgun").item.stats.damage_type, "piercing");
     assert.match(weapon("blowgun").summary, /1 piercing/u);
-    // every weapon: no attack, no use; summaries within 300 characters; excluded rows stay out
+    // weapons fight as Strikes: the category's proficiency bonus to hit and specialization to damage, on the
+    // three-action budget
+    const w = (id) => weapon(id).item.attack;
+    assert.deepEqual(w("battle-axe").toHit.abilities, ["str"]);
+    assert.deepEqual(w("battle-axe").toHit.sheetBonus, { derived: "strike_bonus_martial" });
+    assert.deepEqual(w("battle-axe").damage.sheetBonus, { derived: "strike_spec_martial" });
+    assert.deepEqual(w("battle-axe").damage.dice, { stat: "damage" });
+    assert.deepEqual(w("battle-axe").damage.type, { stat: "damage_type" });
+    assert.deepEqual(w("battle-axe").damage.abilities, ["str"]);
+    assert.equal(w("battle-axe").budget, "actions");
+    assert.equal(w("battle-axe").lighter, undefined);
+    assert.equal(w("battle-axe").reach, 5);
+    assert.equal(w("battle-axe").range, undefined);
+    // finesse: the better of Str and Dex to hit, Str to damage
+    assert.deepEqual(w("rapier").toHit.abilities, ["str", "dex"]);
+    assert.deepEqual(w("rapier").damage.abilities, ["str"]);
+    // agile: the lighter multiple attack penalty
+    assert.equal(w("dagger").lighter, true);
+    // ranged: Dex to hit, no Str to damage, the first range increment and nothing past it
+    assert.deepEqual(w("shortbow").toHit.abilities, ["dex"]);
+    assert.equal(w("shortbow").damage.abilities, undefined);
+    assert.deepEqual(w("shortbow").range, { normal: { stat: "range" } });
+    assert.equal(w("shortbow").reach, undefined);
+    assert.equal(w("shortbow").clip, undefined);
+    // a thrown ranged weapon adds Str to damage
+    assert.deepEqual(w("javelin").toHit.abilities, ["dex"]);
+    assert.deepEqual(w("javelin").damage.abilities, ["str"]);
+    // reach weapons reach 10 feet
+    assert.equal(w("glaive").reach, 10);
+    assert.equal(w("whip").reach, 10);
+    // spear (thrown, not finesse): the swing reads Str, and the throw is not offered, since the Engine's throw
+    // reads the swing's abilities and 2e throws with Dex
+    assert.deepEqual(w("spear").toHit.abilities, ["str"]);
+    assert.equal(w("spear").range, undefined);
+    assert.equal(w("spear").modes, undefined);
+    // a finesse thrown weapon swings in reach and throws to its increment
+    assert.deepEqual(w("dagger").toHit.abilities, ["str", "dex"]);
+    assert.equal(w("dagger").reach, 5);
+    assert.deepEqual(w("dagger").range, { normal: 10 });
+    assert.deepEqual(w("starknife").range, { normal: 20 });
+    // Two-Hand: the bigger die with the other hand free
+    assert.deepEqual(w("bastard-sword").versatile, { dice: "1d12" });
+    assert.deepEqual(w("khakkhara").versatile, { dice: "1d10" });
+    assert.equal(w("longsword").versatile, undefined);
+    // reload 1: one loaded, and an action to load again; reload 0 has no clip
+    assert.deepEqual(w("crossbow").clip, { max: 1, reload: "actions" });
+    assert.deepEqual(w("sling").clip, { max: 1, reload: "actions" });
+    assert.equal(w("longbow").clip, undefined);
+    // the blowgun deals a flat 1
+    assert.equal(w("blowgun").damage.dice, undefined);
+    assert.equal(w("blowgun").damage.bonus, 1);
+    // no ammunition kind is a tag, so ammunition is not spent
+    for (const entry of weapons) assert.equal(entry.item.attack?.ammo, undefined, entry.id);
+    // not offered: the heavy crossbow (its reload is two actions), and the shield boss and spikes (no hand of
+    // their own); every other weapon has an attack whose bonuses match its category tag
+    const noStrike = ["heavy-crossbow", "shield-boss", "shield-spikes"];
     for (const entry of weapons) {
-      assert.equal(entry.item.attack, undefined, entry.id);
+      const { attack, tags, category } = entry.item;
+      if (category === "ammunition" || noStrike.includes(entry.id)) {
+        assert.equal(attack, undefined, entry.id);
+        continue;
+      }
+      const kind = ["unarmed", "simple", "martial", "advanced"].filter((each) => tags.includes(each));
+      assert.equal(kind.length, 1, entry.id);
+      assert.deepEqual(attack.toHit.sheetBonus, { derived: `strike_bonus_${kind[0]}` }, entry.id);
+      assert.deepEqual(attack.damage.sheetBonus, { derived: `strike_spec_${kind[0]}` }, entry.id);
+      assert.equal(attack.budget, "actions", entry.id);
+      assert.equal(attack.lighter, tags.includes("agile") ? true : undefined, entry.id);
+      if (tags.includes("ranged")) assert.deepEqual(attack.toHit.abilities, ["dex"], entry.id);
+      else assert.equal(attack.reach, tags.includes("reach") ? 10 : 5, entry.id);
+      // a throw from a melee weapon is offered only when its swing may already use Dex
+      if (attack.reach !== undefined && attack.range !== undefined) assert.ok(tags.includes("finesse"), entry.id);
+    }
+    assert.equal(weapons.filter((entry) => entry.item.attack).length, 85 - 4 - noStrike.length);
+    // every weapon: no use; summaries within 300 characters; excluded rows stay out
+    for (const entry of weapons) {
       assert.equal(entry.item.use, undefined, entry.id);
       assert.ok(entry.summary.length > 0 && entry.summary.length <= 300, entry.id);
       assert.ok(["weapon", "ammunition"].includes(entry.item.category), entry.id);
