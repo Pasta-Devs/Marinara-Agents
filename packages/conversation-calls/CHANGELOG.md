@@ -1,5 +1,9 @@
 # Calls release notes
 
+## 1.5.0 — 2026-12-18
+
+- Changed: Calls now asks Marinara Engine for the character or persona avatar a call video starts from, instead of opening the Engine's avatars folder itself, another step toward a Marinara app that runs without Node.js. Call videos are made from the same avatar as before, and your clips and sounds stay where they are. Needs a Marinara Engine with capability API 1.867 or newer; an older Engine keeps the Calls it has. (#3002)
+
 ## 1.4.0 — 2026-12-17
 
 - Calls keeps its character clips and soundboard sounds in its own folder in Marinara's data folder, `package-data/conversation-calls`, which backups copy. Backups did not include soundboard sounds before. The first start after the update copies both old folders, `conversation-call-character-videos` and `conversation-call-sounds`, into it and checks every file. The old folders stay as they were. If the copy fails, Calls 1.4.0 does not start, Marinara goes back to the Calls you had, and the server log says why. Updating again tries the copy again. Deleting a clip or a sound after the update deletes it from the new folder only. Needs capability API 1.866; older Engines keep Calls 1.3.1. (#2971)
