@@ -47,12 +47,37 @@ A spell the fight can cast carries `fight`, its 2e facts in our own small format
 - `actions`: 1, 2 or 3, or a rising list such as `[1, 2, 3]` for a spell that changes with the actions spent. A list makes one variant per count (`<id>-<n>`), and `range`, `area`, `targets` and `heal` (and the same keys under `heightened.add`) may then be written per count, `{ "1": …, "2": … }`.
 - `range`: feet, `"touch"` (5 feet) or `"self"`. `area`: `{ shape, size }`, with `burst`, `cone`, `line` or `emanation` (a burst around the caster) and the size in feet; the fight also gets a target count for a fight without a board. `targets`: how many creatures. `repeat: true` lets several of those picks be the same creature, each its own hit with its own roll (Force Barrage's shards); it needs `targets` and goes on no area or self spell.
 - `attack: true` rolls a spell attack against AC. `save`: `{ save: fortitude | reflex | will, basic }`. With neither, damage hits without a roll.
-- `damage`: one or two `{ dice, flat?, type }` (the second rides on the first). `heal`: `{ dice?, flat? }`. `vs`: `living` or `undead`, whom the damage harms; a heal beside damage mends the other kind, as Heal and Harm do, and the two become separate variants (`<id>-<n>-<vs>` for the harm). An action count whose heal and harm cover an area (Heal's 3 actions) is not emitted, because one cast would become two and the area would leave out the caster; a spell with nothing else stays text with the reason `split-area`. Vitality damage without `vs` is refused, since a target with no type matches nothing.
-- `byDegree`: the conditions each save result puts on, `{ criticalSuccess?, success?, failure?, criticalFailure? }`, each a list of `{ condition, value?, rounds?, untilTurnStart? }`. A spell with no save or attack writes its effect under `success` (Shield). A condition the fight doesn't run (stunned, dazzled and the like) is left out beside damage or healing; alone it keeps the spell text.
-- `duration`: `{ rounds }`, `{ rounds: 1, of: "caster" }` (to the end of the caster's next turn) or `{ rounds: 1, at: "turn-start" }`, for every condition that names no `rounds`. `sustained: true` makes them last while the caster sustains. `temporary`: `{ dice?, flat? }` temporary Hit Points.
+- `damage`: one or two `{ dice, flat?, type }` (the second rides on the first). `heal`: `{ dice?, flat? }`. `vs`: `living` or `undead`, whom the damage harms; a heal beside damage mends the other kind, as Heal and Harm do, and the two become separate variants (`<id>-<n>-<vs>` for the harm; with one action count the heal is `<id>-<kind it heals>`, so it never takes its parent's id). An action count whose heal and harm cover an area (Heal's 3 actions) is not emitted, because one cast would become two and the area would leave out the caster; a spell with nothing else stays text with the reason `split-area`. Vitality damage without `vs` is refused, since a target with no type matches nothing. On a spell with no damage, `vs` is the type the target must have, for a heal or a condition (Rebuke Death heals only the living).
+- `byDegree`: the conditions each save result puts on, `{ criticalSuccess?, success?, failure?, criticalFailure? }`, each a list of `{ condition, value?, rounds?, untilTurnStart? }`. A spell with no save or attack writes its effect under `success` (Shield). A condition the fight doesn't run (stunned, dazzled and the like) is left out beside damage or healing; alone it keeps the spell text. Prone ends when its holder stands, so it never takes the spell's `duration`.
+- `duration`: `{ rounds }`, `{ rounds: 1, of: "caster" }` (to the end of the caster's next turn), `{ rounds: 1, at: "turn-start" }` (to the start of its holder's next turn) or `{ rounds: 1, at: "turn-start", of: "caster" }` (to the start of the caster's next turn), for every condition that names no `rounds`. `sustained: true` makes them last while the caster sustains. `temporary`: `{ dice?, flat? }` temporary Hit Points.
 - `persistent`: `{ dice, type }`, recorded and not run; a spell that is only persistent damage stays text. `incapacitation: true` keeps the spell text.
 - `heightened`: `{ every, add }` for Heightened (+N), adding `damage` (one entry, added to the first), `heal`, `temporary`, `targets` or `area` feet every `every` ranks. A spell cast from slots adds them per slot rank above its own; a cantrip or focus spell heightens to `cantrip_rank` and grows only by more of its own dice.
+- `refuse`: a reason id, for a spell whose main effect the fight can't run as 2e states it. The spell stays text with that reason. Beside it a fight may record only how the spell is cast (`actions`, which a reaction leaves out, `range`, `area`, `targets`, `attack`, `save` and `sustained`), never an effect.
 - `heightenedAt`: `{ "<rank>": { targets?, area?, damage? } }` for Heightened (Xth), recorded and not run: the Engine charges a variant to its parent's slot, so heightening at a set rank is the Game Master's.
+
+The reasons a spell stays text, which `spellMechanics` returns as `text`. `refuse` names any of the first list; the second come from the facts themselves.
+
+- `affliction`: it works on a disease, poison or curse's stages.
+- `attack-degree`: it puts on conditions by an attack roll's result, and the fight puts them on only by a save.
+- `buff`: a bonus, resistance, form or extra damage for the caster or an ally.
+- `command`: it orders the target what to do.
+- `condition:<id>`: its effect is a condition the fight doesn't run (`dying`, `fascinated` and the like). Also read from `byDegree` when that holds only such conditions.
+- `counteract`: it counteracts another effect.
+- `fast-healing`: it heals a little each turn.
+- `forced-movement`: it pushes or pulls by distances the fight can't give it.
+- `illusion`: it changes what the target perceives.
+- `no-fight-effect`: nothing it does matters in a fight.
+- `penalty`: a penalty on an enemy that no fight condition gives.
+- `random-effect`: a die picks what it does.
+- `reaction`: it is cast as a reaction to a trigger.
+- `summon`: it calls a creature. Also read from the summon trait.
+- `sustained-damage`: it deals damage again on each Sustain, or by stages.
+- `target-kind`: it reaches only a kind of creature the fight's creature types don't name (an animal, an animal companion).
+- `triggered`: its damage or healing comes later, when something else happens.
+- `weapon-damage`: it deals a weapon's damage.
+- `zone`: it leaves an area, terrain or wall that lasts.
+
+Read from the facts: `incapacitation`, `persistent-only`, `split-area`, `summon`, `condition:<id>` and `no-fight-effect` (a fight with no effect at all).
 
 A spell from slots costs one slot of its rank, a focus spell one Focus Point and a cantrip or focus cantrip nothing. A spell with variants keeps the cost on its parent, as a `utility` the menu doesn't offer, because the Engine charges a variant to its parent's row. A mental spell passes over the `mindless`.
 

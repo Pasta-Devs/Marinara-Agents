@@ -2261,7 +2261,31 @@ const FIGHT_KEYS = new Set([
   "incapacitation",
   "heightened",
   "heightenedAt",
+  "refuse",
 ]);
+// why a spell stays text (README, "Spells in fights"): `refuse` names one, or spellMechanics reads it from the facts
+const REFUSE_REASONS = new Set([
+  "affliction",
+  "attack-degree",
+  "buff",
+  "command",
+  "counteract",
+  "fast-healing",
+  "forced-movement",
+  "illusion",
+  "no-fight-effect",
+  "penalty",
+  "random-effect",
+  "reaction",
+  "summon",
+  "sustained-damage",
+  "target-kind",
+  "triggered",
+  "weapon-damage",
+  "zone",
+]);
+// the facts a refused spell may still record: how it is cast, never what it does
+const REFUSE_KEEPS = new Set(["refuse", "actions", "range", "area", "targets", "attack", "save", "sustained"]);
 // the keys that may differ by the actions spent, written { "1": …, "2": …, "3": … } beside an actions list
 const BY_ACTIONS_KEYS = new Set(["range", "area", "targets", "heal"]);
 const FIGHT_SAVES = ["fortitude", "reflex", "will"];
@@ -2297,6 +2321,8 @@ const UNRUN_CONDITIONS = new Set([
   "unnoticed",
   "wounded",
 ]);
+// conditions with their own way of ending (prone ends when its holder stands), which never take a spell's duration
+const SELF_ENDING = new Set(["prone"]);
 const FIGHT_DICE = /^[1-9]\d?d(?:4|6|8|10|12)$/u;
 const isPlain = (value) => !!value && typeof value === "object" && !Array.isArray(value);
 const byActions = (value) =>
@@ -2329,8 +2355,18 @@ export function checkSpellFight(where, spell, conditionIds, creatureTags, damage
   };
   if (!isPlain(fight)) fail("is an object of 2e facts");
   for (const key of Object.keys(fight)) if (!FIGHT_KEYS.has(key)) fail(`has an unknown key "${key}"`);
+  if (fight.refuse !== undefined) {
+    const unrun = /^condition:(.+)$/u.exec(fight.refuse)?.[1];
+    if (!REFUSE_REASONS.has(fight.refuse) && !UNRUN_CONDITIONS.has(unrun))
+      fail(
+        `refuse names a reason id: ${[...REFUSE_REASONS].join(", ")} or condition:<a condition the fight doesn't run>`,
+      );
+    const extra = Object.keys(fight).find((key) => !REFUSE_KEEPS.has(key));
+    if (extra) fail(`refuses, so it records how it is cast and nothing it does ("${extra}")`);
+  }
   const listed = Array.isArray(fight.actions);
-  const counts = [fight.actions].flat();
+  // a refused spell may leave out its actions (a reaction has none)
+  const counts = fight.refuse !== undefined && fight.actions === undefined ? [1] : [fight.actions].flat();
   if (
     !counts.length ||
     counts.some((count) => ![1, 2, 3].includes(count)) ||
@@ -2415,10 +2451,16 @@ export function checkSpellFight(where, spell, conditionIds, creatureTags, damage
         duration.rounds >= 1 &&
         duration.rounds <= 100) ||
       (onlyKeys(duration, ["rounds", "of"]) && duration.rounds === 1 && duration.of === "caster") ||
-      (onlyKeys(duration, ["rounds", "at"]) && duration.rounds === 1 && duration.at === "turn-start")
+      (onlyKeys(duration, ["rounds", "at"]) && duration.rounds === 1 && duration.at === "turn-start") ||
+      (onlyKeys(duration, ["rounds", "at", "of"]) &&
+        duration.rounds === 1 &&
+        duration.at === "turn-start" &&
+        duration.of === "caster")
     )
   )
-    fail('duration is { rounds }, { rounds: 1, of: "caster" } or { rounds: 1, at: "turn-start" }');
+    fail(
+      'duration is { rounds }, { rounds: 1, of: "caster" }, { rounds: 1, at: "turn-start" } or { rounds: 1, at: "turn-start", of: "caster" }',
+    );
   if (fight.sustained !== undefined && fight.sustained !== true) fail("sustained is true or left out");
   if (fight.sustained && duration) fail("is sustained or has a duration, not both");
   if (fight.temporary !== undefined && !isAmount(fight.temporary)) fail("temporary is { dice, flat }, either or both");
@@ -2507,6 +2549,7 @@ export function checkSpellFight(where, spell, conditionIds, creatureTags, damage
 export function spellMechanics(spell) {
   const { fight } = spell;
   if (!fight) return {};
+  if (fight.refuse) return { text: fight.refuse };
   if (fight.incapacitation) return { text: "incapacitation" };
   if ((spell.traits ?? []).includes("summon")) return { text: "summon" };
   const effects = Object.values(fight.byDegree ?? {}).flat();
@@ -2573,11 +2616,13 @@ export function spellMechanics(spell) {
               ? { rounds: each.rounds ?? 1, at: "turn-start" }
               : each.rounds
                 ? { rounds: each.rounds }
-                : fight.sustained
-                  ? { rounds: 1, of: "source" }
-                  : fight.duration
-                    ? { ...fight.duration, of: fight.duration.of && "source" }
-                    : "instant",
+                : SELF_ENDING.has(each.condition)
+                  ? "instant"
+                  : fight.sustained
+                    ? { rounds: 1, of: "source" }
+                    : fight.duration
+                      ? { ...fight.duration, of: fight.duration.of && "source" }
+                      : "instant",
           })),
       );
       if (applies.length) mechanics.applies = applies;
@@ -2621,11 +2666,16 @@ export function spellMechanics(spell) {
   if (!castable.length) return { text: "split-area" };
   const ways = castable.flatMap((count) =>
     (split ? [true, false] : [!!fight.heal]).map((heals) => {
+      // with one action count the heal names whom it mends, or it would take its parent's id
+      const healsWhom = split && heals && counts.length === 1 ? other[fight.vs] : "";
       const words = [
         counts.length > 1 ? `${count} action${count > 1 ? "s" : ""}` : "",
         split && !heals ? `against the ${fight.vs}` : "",
+        healsWhom ? `healing the ${healsWhom}` : "",
       ].filter(Boolean);
-      const suffix = [counts.length > 1 ? count : "", split && !heals ? fight.vs : ""].filter(Boolean).join("-");
+      const suffix = [counts.length > 1 ? count : "", split && !heals ? fight.vs : "", healsWhom]
+        .filter(Boolean)
+        .join("-");
       return {
         id: suffix ? `${spell.id}-${suffix}` : spell.id,
         label: words.length ? `${spell.label} (${words.join(", ")})` : spell.label,

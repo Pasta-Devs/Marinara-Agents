@@ -9,7 +9,14 @@
       "feat": "domain-initiate",
       "domain": "air"
     },
-    "text": "2 actions. Range 500 feet; one creature. Defense: Fortitude. Air domain spell. You shove the target with a hard blast of wind. Critical success: no effect. Success: it is pushed 5 feet away from you. Failure: it is pushed 10 feet away. Critical failure: it is pushed 10 feet away and knocked prone."
+    "text": "2 actions. Range 500 feet; one creature. Defense: Fortitude. Air domain spell. You shove the target with a hard blast of wind. Critical success: no effect. Success: it is pushed 5 feet away from you. Failure: it is pushed 10 feet away. Critical failure: it is pushed 10 feet away and knocked prone.",
+    "fight": {
+      "actions": 2,
+      "range": 500,
+      "targets": 1,
+      "save": { "save": "fortitude", "basic": false },
+      "refuse": "forced-movement"
+    }
   },
   {
     "id": "disperse-into-air",
@@ -21,7 +28,8 @@
       "feat": "advanced-domain",
       "domain": "air"
     },
-    "text": "Reaction. Trigger: an enemy or a hazard damages you. Advanced air domain spell. Once that damage is dealt, you become air until the turn ends: nothing can attack or target you, you take up no space, you can't act, and your auras and emanations are suppressed. As the turn ends, you re-form in any open space you could occupy no more than 15 feet from the spot where you dispersed, and your auras and emanations return if their durations haven't run out."
+    "text": "Reaction. Trigger: an enemy or a hazard damages you. Advanced air domain spell. Once that damage is dealt, you become air until the turn ends: nothing can attack or target you, you take up no space, you can't act, and your auras and emanations are suppressed. As the turn ends, you re-form in any open space you could occupy no more than 15 feet from the spot where you dispersed, and your auras and emanations return if their durations haven't run out.",
+    "fight": { "refuse": "reaction" }
   },
   {
     "id": "ignite-ambition",
@@ -33,7 +41,8 @@
       "feat": "domain-initiate",
       "domain": "ambition"
     },
-    "text": "Reaction. Trigger: you or an ally in range tries a mental effect to get a creature to do something (Coerce, Request, a suggestion spell and the like). Range 60 feet; the creature being swayed. Defense: Will. Ambition domain spell. You stir up the target's ambition and its resentment of its allies, loosening its loyalties. Critical success: no effect, and it realizes you tried to sway it with magic. Success: its defenses against the triggering effect take a -1 status penalty, or -2 if it is being urged toward its own ambitions; it doesn't realize you cast a spell on it. Failure: as success, but -4 if it is being urged toward its own ambitions. Critical failure: as success, and it follows without question a suggestion that serves its own ambitions."
+    "text": "Reaction. Trigger: you or an ally in range tries a mental effect to get a creature to do something (Coerce, Request, a suggestion spell and the like). Range 60 feet; the creature being swayed. Defense: Will. Ambition domain spell. You stir up the target's ambition and its resentment of its allies, loosening its loyalties. Critical success: no effect, and it realizes you tried to sway it with magic. Success: its defenses against the triggering effect take a -1 status penalty, or -2 if it is being urged toward its own ambitions; it doesn't realize you cast a spell on it. Failure: as success, but -4 if it is being urged toward its own ambitions. Critical failure: as success, and it follows without question a suggestion that serves its own ambitions.",
+    "fight": { "range": 60, "targets": 1, "save": { "save": "will", "basic": false }, "refuse": "reaction" }
   },
   {
     "id": "competitive-edge",
@@ -94,7 +103,13 @@
       "domain": "confidence"
     },
     "text": "2 actions. Range 30 feet; one creature. Defense: Will. Duration: varies. Advanced confidence domain spell. The target grows overconfident and blames its failures on anything but itself. Its save sets the duration, and whatever the result it is temporarily immune for 24 hours. Critical success: no effect. Success: lasts 1 round; after any failed attack roll or skill check, the target has a -1 status penalty to both kinds of roll until its turn ends (until its next turn ends if it rolled outside its turn), rising to -2 if it fails again while penalized. Failure: as success, lasting 10 minutes. Critical failure: as success, lasting 24 hours.",
-    "fight": { "actions": 2, "range": 30, "targets": 1, "save": { "save": "will", "basic": false } }
+    "fight": {
+      "actions": 2,
+      "range": 30,
+      "targets": 1,
+      "save": { "save": "will", "basic": false },
+      "refuse": "penalty"
+    }
   },
   {
     "id": "creative-splash",
@@ -111,7 +126,8 @@
       "actions": 2,
       "range": 30,
       "area": { "shape": "burst", "size": 5 },
-      "save": { "save": "will", "basic": false }
+      "save": { "save": "will", "basic": false },
+      "refuse": "random-effect"
     }
   },
   {
@@ -160,7 +176,8 @@
       "feat": "domain-initiate",
       "domain": "death"
     },
-    "text": "Reaction. Trigger: within 20 feet of you, a living creature dies or an undead creature is destroyed. Duration: 1 minute. Death domain spell. Watching another leave this world fills you with vigor: you gain temporary Hit Points equal to your spellcasting attribute modifier plus the triggering creature's level, doubled if it was undead. They last for the duration, and the spell ends early once they are used up."
+    "text": "Reaction. Trigger: within 20 feet of you, a living creature dies or an undead creature is destroyed. Duration: 1 minute. Death domain spell. Watching another leave this world fills you with vigor: you gain temporary Hit Points equal to your spellcasting attribute modifier plus the triggering creature's level, doubled if it was undead. They last for the duration, and the spell ends early once they are used up.",
+    "fight": { "refuse": "reaction" }
   },
   {
     "id": "eradicate-undeath",
@@ -362,7 +379,8 @@
       "feat": "advanced-domain",
       "domain": "fire"
     },
-    "text": "Reaction. Trigger: you or an ally within range is about to take fire damage from an effect. Range 60 feet; one creature about to take fire damage from it. Advanced fire domain spell. You turn the flames aside: the target gains resistance 15 to fire against that effect. Heightened (+2): 5 more resistance."
+    "text": "Reaction. Trigger: you or an ally within range is about to take fire damage from an effect. Range 60 feet; one creature about to take fire damage from it. Advanced fire domain spell. You turn the flames aside: the target gains resistance 15 to fire against that effect. Heightened (+2): 5 more resistance.",
+    "fight": { "range": 60, "targets": 1, "refuse": "reaction" }
   },
   {
     "id": "unimpeded-stride",
@@ -398,7 +416,8 @@
       "feat": "domain-initiate",
       "domain": "healing"
     },
-    "text": "1 action. Range 30 feet; one willing living creature. Duration: 1 minute. Healing domain spell. You strengthen the target's tie to vital energy: when a healing vitality spell restores its Hit Points, it regains 2 more. This happens only the first time a given spell heals it, so a spell that heals over time adds the extra only once. Heightened (+1): 2 more Hit Points."
+    "text": "1 action. Range 30 feet; one willing living creature. Duration: 1 minute. Healing domain spell. You strengthen the target's tie to vital energy: when a healing vitality spell restores its Hit Points, it regains 2 more. This happens only the first time a given spell heals it, so a spell that heals over time adds the extra only once. Heightened (+1): 2 more Hit Points.",
+    "fight": { "actions": 1, "range": 30, "targets": 1, "refuse": "buff" }
   },
   {
     "id": "rebuke-death",
@@ -455,7 +474,13 @@
       "domain": "indulgence"
     },
     "text": "2 actions. Range touch; one creature. Defense: Will. Advanced indulgence domain spell. You hurry the target past an affliction, or make it worse. The spell pushes along one disease, poison or persistent poison damage on the target (of several, you choose among those you know of; otherwise the GM picks at random). An unwilling target can negate it with a Will save. Affliction: the target attempts its next save against the affliction at once, with a +2 status bonus or -2 status penalty, as you choose. Persistent poison: you can make the target take that damage now as well as at the end of its next turn, and either way it attempts an extra flat check to end it, with a DC of 5 or 20, your choice, instead of the usual. Heightened (7th): you can progress every affliction and persistent poison damage on the target that qualifies.",
-    "fight": { "actions": 2, "range": "touch", "targets": 1, "save": { "save": "will", "basic": false } }
+    "fight": {
+      "actions": 2,
+      "range": "touch",
+      "targets": 1,
+      "save": { "save": "will", "basic": false },
+      "refuse": "affliction"
+    }
   },
   {
     "id": "scholarly-recollection",
@@ -515,7 +540,8 @@
       "feat": "domain-initiate",
       "domain": "magic"
     },
-    "text": "1 action. Range touch; one creature. Duration: sustained, 1 minute at most. Magic domain spell. The target becomes a vessel for raw divine magic and gains a +1 status bonus to saves. Whenever one of your spell slots powers a spell you cast, this spell is Sustained automatically, and until your next turn starts the target has resistance to damage from spells equal to that spell's rank."
+    "text": "1 action. Range touch; one creature. Duration: sustained, 1 minute at most. Magic domain spell. The target becomes a vessel for raw divine magic and gains a +1 status bonus to saves. Whenever one of your spell slots powers a spell you cast, this spell is Sustained automatically, and until your next turn starts the target has resistance to damage from spells equal to that spell's rank.",
+    "fight": { "actions": 1, "range": "touch", "targets": 1, "sustained": true, "refuse": "buff" }
   },
   {
     "id": "mystic-beacon",
@@ -527,7 +553,8 @@
       "feat": "advanced-domain",
       "domain": "magic"
     },
-    "text": "1 action. Range 30 feet; one willing creature. Duration: until your next turn starts. Advanced magic domain spell. The next spell the target casts that deals damage or restores Hit Points before your next turn starts does its initial damage or healing as though heightened 1 rank higher; ongoing effects and everything else stay at its real rank. The spell ends once the target casts it."
+    "text": "1 action. Range 30 feet; one willing creature. Duration: until your next turn starts. Advanced magic domain spell. The next spell the target casts that deals damage or restores Hit Points before your next turn starts does its initial damage or healing as though heightened 1 rank higher; ongoing effects and everything else stay at its real rank. The spell ends once the target casts it.",
+    "fight": { "actions": 1, "range": 30, "targets": 1, "refuse": "buff" }
   },
   {
     "id": "athletic-rush",
@@ -551,7 +578,8 @@
       "feat": "advanced-domain",
       "domain": "might"
     },
-    "text": "Reaction. Trigger: an attack or effect would damage you. Advanced might domain spell. Your strength joins with divine power to shield you: you have resistance to all of the triggering attack's or effect's damage equal to 8 plus your Strength modifier. Heightened (+1): the resistance rises by 2."
+    "text": "Reaction. Trigger: an attack or effect would damage you. Advanced might domain spell. Your strength joins with divine power to shield you: you have resistance to all of the triggering attack's or effect's damage equal to 8 plus your Strength modifier. Heightened (+1): the resistance rises by 2.",
+    "fight": { "refuse": "reaction" }
   },
   {
     "id": "moonbeam",
@@ -583,7 +611,8 @@
       "feat": "advanced-domain",
       "domain": "moon"
     },
-    "text": "1 action. Range touch; one creature. Duration: 1 minute. Advanced moon domain spell. A glowing moon sign marks the target's forehead, and it sheds dim light in a 20-foot radius. It gains the benefit of a moon phase, starting at the new moon and advancing one phase whenever one of its turns ends, and back to new after waning. New: nothing. Waxing: +1 status bonus to attack rolls, +4 status bonus to damage rolls. Full: +1 status bonus to AC, attack rolls and saves, +4 status bonus to damage rolls. Waning: +1 status bonus to saves and AC."
+    "text": "1 action. Range touch; one creature. Duration: 1 minute. Advanced moon domain spell. A glowing moon sign marks the target's forehead, and it sheds dim light in a 20-foot radius. It gains the benefit of a moon phase, starting at the new moon and advancing one phase whenever one of its turns ends, and back to new after waning. New: nothing. Waxing: +1 status bonus to attack rolls, +4 status bonus to damage rolls. Full: +1 status bonus to AC, attack rolls and saves, +4 status bonus to damage rolls. Waning: +1 status bonus to saves and AC.",
+    "fight": { "actions": 1, "range": "touch", "targets": 1, "refuse": "buff" }
   },
   {
     "id": "vibrant-thorns",
@@ -596,7 +625,7 @@
       "domain": "nature"
     },
     "text": "1 action. Duration: 1 minute. Nature domain spell. Bramble thorns that feed on life magic grow from your body. Each time an adjacent creature hits you with a melee attack, or any creature hits you with an unarmed attack, it takes 1 piercing damage. Whenever you cast a vitality spell, the damage is 1d6 until your next turn starts. Heightened (+1): 1 more damage, or 1d6 more after a vitality spell.",
-    "fight": { "actions": 1, "range": "self" }
+    "fight": { "actions": 1, "range": "self", "refuse": "triggered" }
   },
   {
     "id": "natures-bounty",
@@ -609,7 +638,7 @@
       "domain": "nature"
     },
     "text": "1 action. Requirement: you have a free hand. Advanced nature domain spell. A raw fruit or vegetable of your choice, about palm-sized, appears in your hand. A creature that eats it with an Interact action regains 3d10+12 Hit Points and is fed as though by a meal. Left uneaten, it crumbles to dust after 1 minute. Heightened (+1): 6 more Hit Points.",
-    "fight": { "actions": 1 }
+    "fight": { "actions": 1, "refuse": "triggered" }
   },
   {
     "id": "waking-nightmare",
@@ -684,7 +713,8 @@
       "feat": "advanced-domain",
       "domain": "pain"
     },
-    "text": "Reaction. Trigger: you take damage from a creature in range. Range 30 feet; that creature. Defense: basic Fortitude. Advanced pain domain spell. You throw your pain back at the one who caused it: the target takes half the triggering damage as mental damage."
+    "text": "Reaction. Trigger: you take damage from a creature in range. Range 30 feet; that creature. Defense: basic Fortitude. Advanced pain domain spell. You throw your pain back at the one who caused it: the target takes half the triggering damage as mental damage.",
+    "fight": { "range": 30, "targets": 1, "save": { "save": "fortitude", "basic": true }, "refuse": "reaction" }
   },
   {
     "id": "charming-touch",
@@ -762,7 +792,8 @@
       "feat": "domain-initiate",
       "domain": "protection"
     },
-    "text": "Reaction. Trigger: damage hits an ally within 30 feet. Range 30 feet. Protection domain spell. You take your ally's pain on yourself: the damage it would take drops by 3, and you take that 3 instead, with none of your immunities, weaknesses, resistances and the like applying. You suffer none of the conditions or other effects of what hurt your ally (a venomous bite's poison, say), and your ally still suffers them even if you take all the damage. Heightened (+1): 3 more damage redirected."
+    "text": "Reaction. Trigger: damage hits an ally within 30 feet. Range 30 feet. Protection domain spell. You take your ally's pain on yourself: the damage it would take drops by 3, and you take that 3 instead, with none of your immunities, weaknesses, resistances and the like applying. You suffer none of the conditions or other effects of what hurt your ally (a venomous bite's poison, say), and your ally still suffers them even if you take all the damage. Heightened (+1): 3 more damage redirected.",
+    "fight": { "range": 30, "refuse": "reaction" }
   },
   {
     "id": "protectors-sphere",
@@ -774,7 +805,8 @@
       "feat": "advanced-domain",
       "domain": "protection"
     },
-    "text": "2 actions. Area a 15-foot emanation. Duration: sustained, 1 minute at most. Advanced protection domain spell. A shielding aura spreads from you: you have resistance 3 to all damage, and so do your allies while in the aura. Heightened (+1): the resistance rises by 1."
+    "text": "2 actions. Area a 15-foot emanation. Duration: sustained, 1 minute at most. Advanced protection domain spell. A shielding aura spreads from you: you have resistance 3 to all damage, and so do your allies while in the aura. Heightened (+1): the resistance rises by 1.",
+    "fight": { "actions": 2, "area": { "shape": "emanation", "size": 15 }, "sustained": true, "refuse": "buff" }
   },
   {
     "id": "whispering-quiet",
@@ -836,7 +868,7 @@
       "domain": "sun"
     },
     "text": "1 action. Duration: 1 minute. Advanced sun domain spell. You draw in life force and blaze with vitality, lighting a 30-foot emanation brightly and the next 30 feet dimly. You gain a luminance reservoir that starts at 4 and grows by 4 as each of your turns begins. When an undead creature in your bright light damages you with an attack or spell, it takes vitality damage equal to half the reservoir, only the first time it damages you each round. You can Dismiss the spell; when you do, you can pour the energy into a willing living creature or an undead creature in your light, healing the living one or dealing vitality damage to the undead one equal to the reservoir. Casting it again ends the earlier casting. Heightened (+1): the reservoir starts 1 higher and rises 1 more each turn.",
-    "fight": { "actions": 1, "range": "self" }
+    "fight": { "actions": 1, "range": "self", "refuse": "triggered" }
   },
   {
     "id": "agile-feet",
@@ -885,7 +917,13 @@
       "domain": "trickery"
     },
     "text": "2 actions. Range 30 feet; one creature. Defense: Will. Duration: 1 minute. Advanced trickery domain spell. Pick a spot within 100 feet of the target that it can see: an illusion of you that only the target sees appears there and copies everything you do. Critical success: no effect. Success: the target thinks you are at that spot and can't see you where you really are. It disbelieves the illusion at once if you take an action that makes no sense from the illusion's position, or if it attacks, touches, Seeks or otherwise deals with the illusion; a hostile action of yours against it ends the spell. Failure: as success, but at each of those events it must succeed at a Will save to disbelieve. Critical failure: as success, but it must critically succeed at the Will save to disbelieve.",
-    "fight": { "actions": 2, "range": 30, "targets": 1, "save": { "save": "will", "basic": false } }
+    "fight": {
+      "actions": 2,
+      "range": 30,
+      "targets": 1,
+      "save": { "save": "will", "basic": false },
+      "refuse": "illusion"
+    }
   },
   {
     "id": "word-of-truth",
@@ -947,7 +985,13 @@
       "domain": "tyranny"
     },
     "text": "1 action. Requirement: your last action damaged a creature. Range 100 feet; that creature. Defense: Will. Duration: until the target's next turn ends. Advanced tyranny domain spell. Threatening more pain, you give the target an order, with the effects of the command spell. A target that is frightened, stupefied or taking persistent damage takes a -2 circumstance penalty to the save. Whatever the result, it is then temporarily immune for 1 hour.",
-    "fight": { "actions": 1, "range": 100, "targets": 1, "save": { "save": "will", "basic": false } }
+    "fight": {
+      "actions": 1,
+      "range": 100,
+      "targets": 1,
+      "save": { "save": "will", "basic": false },
+      "refuse": "command"
+    }
   },
   {
     "id": "touch-of-undeath",
@@ -981,7 +1025,7 @@
       "domain": "undeath"
     },
     "text": "2 actions. Range touch; one willing undead creature. Duration: 1 minute. Advanced undeath domain spell. A seed of void energy in the target renews its unnatural vigor: it has fast healing 7. Heightened (+1): fast healing 2 higher.",
-    "fight": { "actions": 2, "range": "touch", "targets": 1 }
+    "fight": { "actions": 2, "range": "touch", "targets": 1, "refuse": "fast-healing" }
   },
   {
     "id": "tidal-surge",
@@ -1040,7 +1084,8 @@
       "feat": "advanced-domain",
       "domain": "wealth"
     },
-    "text": "1 action. Range touch; a metal weapon or shield, metal armor, or up to 1 Bulk of loose metal (coins, metal-tipped ammunition and the like). Duration: 1 minute. Advanced wealth domain spell. Your patron turns base metal precious: the target's metal becomes cold iron, copper, gold, iron, silver or steel; at spell rank 8 or higher, adamantine and dawnsilver are options too. Copper, gold or silver drops its Hardness to 1; any other choice raises its Hardness to 10 if it was lower. The item deals damage as its new material (a steel sword made cold iron hits a cold iron weakness), and the GM may give it other traits of that material. The change is plainly magical and temporary, so its value doesn't change; copper coins made gold buy nothing more. Heightened (+1): a raised Hardness is 2 higher."
+    "text": "1 action. Range touch; a metal weapon or shield, metal armor, or up to 1 Bulk of loose metal (coins, metal-tipped ammunition and the like). Duration: 1 minute. Advanced wealth domain spell. Your patron turns base metal precious: the target's metal becomes cold iron, copper, gold, iron, silver or steel; at spell rank 8 or higher, adamantine and dawnsilver are options too. Copper, gold or silver drops its Hardness to 1; any other choice raises its Hardness to 10 if it was lower. The item deals damage as its new material (a steel sword made cold iron hits a cold iron weakness), and the GM may give it other traits of that material. The change is plainly magical and temporary, so its value doesn't change; copper coins made gold buy nothing more. Heightened (+1): a raised Hardness is 2 higher.",
+    "fight": { "actions": 1, "range": "touch", "refuse": "buff" }
   },
   {
     "id": "weapon-surge",
@@ -1053,7 +1098,7 @@
       "domain": "zeal"
     },
     "text": "1 action. Range touch; one weapon you're wielding. Duration: until your next turn starts. Zeal domain spell. You raise the weapon and fill it with divine energy. Your next Strike with it before your next turn starts gets a +1 status bonus to the attack roll, deals 1d6 extra spirit damage and gains the sanctified trait. The spell ends once that Strike is done or the weapon leaves your possession (sheathing it does not end the spell). Heightened (5th): 2d6 extra spirit damage. Heightened (9th): 3d6.",
-    "fight": { "actions": 1, "range": "touch" }
+    "fight": { "actions": 1, "range": "touch", "refuse": "buff" }
   },
   {
     "id": "zeal-for-battle",

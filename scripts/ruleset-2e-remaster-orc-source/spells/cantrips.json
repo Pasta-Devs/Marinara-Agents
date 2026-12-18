@@ -190,7 +190,8 @@
     "rank": 0,
     "traditions": ["arcane", "divine", "occult", "primal"],
     "traits": ["concentrate", "manipulate"],
-    "text": "2 actions. Range 10 feet; one object (only for Cook, Lift or Tidy). Duration: sustained. Small magical tricks, one each time you Sustain the spell. Cook: chill, heat or season up to 1 pound of nonliving matter. Lift: slowly raise an unattended object, light Bulk at most, 1 foot off the ground. Make: shape a short-lived trinket of negligible Bulk from congealed magic; it looks crude and is extremely fragile, lasts only while you Sustain the spell, and serves as no tool, weapon, locus or spell cost. Tidy: color, clean or dirty an object of light Bulk or less; a 1-Bulk object takes 10 rounds of focus, a bigger one 1 minute per Bulk. The spell deals no damage, imposes no harmful condition, and any real change it makes to an object beyond these lasts only while you Sustain it."
+    "text": "2 actions. Range 10 feet; one object (only for Cook, Lift or Tidy). Duration: sustained. Small magical tricks, one each time you Sustain the spell. Cook: chill, heat or season up to 1 pound of nonliving matter. Lift: slowly raise an unattended object, light Bulk at most, 1 foot off the ground. Make: shape a short-lived trinket of negligible Bulk from congealed magic; it looks crude and is extremely fragile, lasts only while you Sustain the spell, and serves as no tool, weapon, locus or spell cost. Tidy: color, clean or dirty an object of light Bulk or less; a 1-Bulk object takes 10 rounds of focus, a bigger one 1 minute per Bulk. The spell deals no damage, imposes no harmful condition, and any real change it makes to an object beyond these lasts only while you Sustain it.",
+    "fight": { "actions": 2, "range": 10, "refuse": "no-fight-effect" }
   },
   {
     "id": "read-aura",
@@ -233,7 +234,7 @@
     "traditions": ["divine", "primal"],
     "traits": ["concentrate", "healing", "manipulate", "vitality"],
     "text": "2 actions. Range 30 feet; one dying creature. Vital energy pulls the target back from the brink: it is no longer dying, but stays unconscious at 0 Hit Points.",
-    "fight": { "actions": 2, "range": 30, "targets": 1 }
+    "fight": { "actions": 2, "range": 30, "targets": 1, "refuse": "condition:dying" }
   },
   {
     "id": "summon-instrument",
@@ -252,7 +253,7 @@
     "traditions": ["arcane", "primal"],
     "traits": ["attack", "concentrate", "manipulate", "plant", "wood"],
     "text": "2 actions. Range 30 feet; one creature. Defense: AC. A vine whips out of nowhere from your hand to bind the target; roll a spell attack against it. Critical success: it is immobilized and its Speeds drop by 10 feet (a circumstance penalty) for 1 round. Success: only the Speed penalty, for 1 round. Failure: no effect. Escaping against your spell DC ends the penalty and the immobilization. Heightened (2nd): the effects last 2 rounds. Heightened (4th): they last 1 minute.",
-    "fight": { "actions": 2, "range": 30, "targets": 1, "attack": true }
+    "fight": { "actions": 2, "range": 30, "targets": 1, "attack": true, "refuse": "attack-degree" }
   },
   {
     "id": "telekinetic-hand",
@@ -295,6 +296,8 @@
       "save": { "save": "fortitude", "basic": true },
       "damage": [{ "dice": "2d6", "type": "vitality" }],
       "vs": "undead",
+      "byDegree": { "criticalFailure": [{ "condition": "enfeebled", "value": 1 }] },
+      "duration": { "rounds": 1, "at": "turn-start", "of": "caster" },
       "heightened": { "every": 1, "add": { "damage": [{ "dice": "1d6" }] } }
     }
   },
@@ -313,6 +316,8 @@
       "save": { "save": "fortitude", "basic": true },
       "damage": [{ "dice": "2d4", "type": "void" }],
       "vs": "living",
+      "byDegree": { "criticalFailure": [{ "condition": "enfeebled", "value": 1 }] },
+      "duration": { "rounds": 1, "at": "turn-start", "of": "caster" },
       "heightened": { "every": 1, "add": { "damage": [{ "dice": "1d4" }] } }
     }
   }

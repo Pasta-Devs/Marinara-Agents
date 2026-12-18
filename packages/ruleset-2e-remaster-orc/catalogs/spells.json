@@ -8211,6 +8211,7 @@
       "filters": { "focus_rank": 2, "kind": "focus", "step": "spells" },
       "id": "soothing-mist",
       "label": "Soothing Mist",
+      "mechanics": { "cost": [{ "amount": 1, "pool": "focus_points" }], "kind": "utility" },
       "offeredWhen": { "field": "feat_advanced_warden" },
       "rows": [
         {
@@ -8224,7 +8225,95 @@
           }
         }
       ],
-      "summary": "Rank 2 focus spell (uncommon, concentrate, healing, manipulate, vitality). 2 actions. Range 30 feet; one willing living creature or one undead creature. Advanced warden spell. A healing mist wraps the target."
+      "summary": "Rank 2 focus spell (uncommon, concentrate, healing, manipulate, vitality). 2 actions. Range 30 feet; one willing living creature or one undead creature. Advanced warden spell. A healing mist wraps the target.",
+      "variants": ["soothing-mist-living", "soothing-mist-undead"]
+    },
+    {
+      "filters": { "step": "none" },
+      "id": "soothing-mist-living",
+      "label": "Soothing Mist (healing the living)",
+      "mechanics": {
+        "actions": 2,
+        "amount": { "dice": "2d8" },
+        "cost": [{ "amount": 1, "pool": "focus_points" }],
+        "kind": "heal",
+        "range": 30,
+        "scales": {
+          "from": { "derived": "cantrip_rank" },
+          "table": [
+            [2, 0],
+            [3, 1],
+            [4, 2],
+            [5, 3],
+            [6, 4],
+            [7, 5],
+            [8, 6],
+            [9, 7],
+            [10, 8]
+          ]
+        },
+        "targetCount": 1,
+        "targetTypes": { "is": { "types": ["living"] } },
+        "targets": "ally"
+      },
+      "rows": [
+        {
+          "list": "spells",
+          "values": {
+            "kind": "focus",
+            "name": "Soothing Mist",
+            "prepared": true,
+            "rank": 2,
+            "text": "2 actions. Range 30 feet; one willing living creature or one undead creature. Advanced warden spell. A healing mist wraps the target. A living target regains 2d8 Hit Points, and one persistent acid, bleed, fire, poison or void damage on it ends (you pick which if there are several). An undead target takes 2d8 vitality damage (basic Fortitude) and, if it fails the save, 2 persistent vitality damage as well. Heightened (+1): 1d8 more healing or damage, and 1 more persistent vitality damage."
+          }
+        }
+      ],
+      "summary": "Soothing Mist (healing the living): one way to cast Soothing Mist.",
+      "variantOf": "soothing-mist"
+    },
+    {
+      "filters": { "step": "none" },
+      "id": "soothing-mist-undead",
+      "label": "Soothing Mist (against the undead)",
+      "mechanics": {
+        "actions": 2,
+        "amount": { "dice": "2d8" },
+        "cost": [{ "amount": 1, "pool": "focus_points" }],
+        "damageType": "vitality",
+        "kind": "attack",
+        "range": 30,
+        "save": { "onSuccess": "basic", "save": "fortitude" },
+        "scales": {
+          "from": { "derived": "cantrip_rank" },
+          "table": [
+            [2, 0],
+            [3, 1],
+            [4, 2],
+            [5, 3],
+            [6, 4],
+            [7, 5],
+            [8, 6],
+            [9, 7],
+            [10, 8]
+          ]
+        },
+        "targetCount": 1,
+        "targetTypes": { "is": { "types": ["undead"] } }
+      },
+      "rows": [
+        {
+          "list": "spells",
+          "values": {
+            "kind": "focus",
+            "name": "Soothing Mist",
+            "prepared": true,
+            "rank": 2,
+            "text": "2 actions. Range 30 feet; one willing living creature or one undead creature. Advanced warden spell. A healing mist wraps the target. A living target regains 2d8 Hit Points, and one persistent acid, bleed, fire, poison or void damage on it ends (you pick which if there are several). An undead target takes 2d8 vitality damage (basic Fortitude) and, if it fails the save, 2 persistent vitality damage as well. Heightened (+1): 1d8 more healing or damage, and 1 more persistent vitality damage."
+          }
+        }
+      ],
+      "summary": "Soothing Mist (against the undead): one way to cast Soothing Mist.",
+      "variantOf": "soothing-mist"
     },
     {
       "filters": { "focus_rank": 1, "kind": "focus", "step": "domain_spells" },
@@ -9372,7 +9461,7 @@
           { "condition": "stupefied", "duration": { "of": "source", "rounds": 1 }, "on": ["success"], "value": 1 },
           { "condition": "stupefied", "duration": { "of": "source", "rounds": 1 }, "on": ["failure"], "value": 2 },
           { "condition": "stupefied", "duration": { "rounds": 10 }, "on": ["critical_failure"], "value": 2 },
-          { "condition": "prone", "duration": { "of": "source", "rounds": 1 }, "on": ["critical_failure"] }
+          { "condition": "prone", "duration": "instant", "on": ["critical_failure"] }
         ],
         "cost": [{ "amount": 1, "pool": "focus_points" }],
         "kind": "debuff",
@@ -10127,6 +10216,14 @@
       "mechanics": {
         "actions": 2,
         "amount": { "dice": "2d6" },
+        "applies": [
+          {
+            "condition": "enfeebled",
+            "duration": { "at": "turn-start", "of": "source", "rounds": 1 },
+            "on": ["critical_failure"],
+            "value": 1
+          }
+        ],
         "damageType": "vitality",
         "kind": "attack",
         "range": 30,
@@ -10171,6 +10268,14 @@
       "mechanics": {
         "actions": 2,
         "amount": { "dice": "2d4" },
+        "applies": [
+          {
+            "condition": "enfeebled",
+            "duration": { "at": "turn-start", "of": "source", "rounds": 1 },
+            "on": ["critical_failure"],
+            "value": 1
+          }
+        ],
         "damageType": "void",
         "kind": "attack",
         "range": 30,

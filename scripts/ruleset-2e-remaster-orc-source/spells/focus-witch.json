@@ -102,7 +102,7 @@
       "feat": ["basic-lesson", "greater-lesson", "major-lesson"]
     },
     "text": "1 action. Range 30 feet; one creature. Duration: 4 rounds. Hex of the lesson of life. Your patron's life force fills the target, which gets fast healing 2. Heightened (+1): the fast healing rises by 2.",
-    "fight": { "actions": 1, "range": 30, "targets": 1 }
+    "fight": { "actions": 1, "range": 30, "targets": 1, "refuse": "fast-healing" }
   },
   {
     "id": "needle-of-vengeance",
@@ -114,7 +114,14 @@
       "feat": ["basic-lesson", "greater-lesson", "major-lesson"]
     },
     "text": "1 action. Range 30 feet; one enemy. Defense: basic Will. Duration: sustained, 1 minute at most. Hex of the lesson of vengeance. Name yourself or an ally. Each time the target uses a hostile action against that creature, a psychic needle stabs it for 2 mental damage, with a basic Will save. Heightened (+1): 2 more damage.",
-    "fight": { "actions": 1, "range": 30, "targets": 1, "save": { "save": "will", "basic": true } }
+    "fight": {
+      "actions": 1,
+      "range": 30,
+      "targets": 1,
+      "save": { "save": "will", "basic": true },
+      "sustained": true,
+      "refuse": "triggered"
+    }
   },
   {
     "id": "nudge-fate",
@@ -158,7 +165,8 @@
         "is": ["faith", "script", "spite", "winter", "fate", "night", "wilds"]
       }
     },
-    "text": "Reaction. Trigger: damage is about to hit your familiar. Range 60 feet; your familiar. Every witch learns this hex or patron's puppet, one of the two. Your patron turns the familiar ghostly for a moment: against the triggering damage it gets resistance 5 to all damage and immunity to precision damage. Heightened (+1): the resistance rises by 2."
+    "text": "Reaction. Trigger: damage is about to hit your familiar. Range 60 feet; your familiar. Every witch learns this hex or patron's puppet, one of the two. Your patron turns the familiar ghostly for a moment: against the triggering damage it gets resistance 5 to all damage and immunity to precision damage. Heightened (+1): the resistance rises by 2.",
+    "fight": { "range": 60, "targets": 1, "refuse": "reaction" }
   },
   {
     "id": "shroud-of-night",
@@ -194,7 +202,8 @@
         "is": "faith"
       }
     },
-    "text": "Cantrip 1. 1 action. Range 30 feet; one creature. Duration: sustained, 1 minute at most. Hex cantrip of the Faith patron. Zeal fills the target, which gets a +2 status bonus to its damage rolls. Heightened (+2): the bonus rises by 1."
+    "text": "Cantrip 1. 1 action. Range 30 feet; one creature. Duration: sustained, 1 minute at most. Hex cantrip of the Faith patron. Zeal fills the target, which gets a +2 status bonus to its damage rolls. Heightened (+2): the bonus rises by 1.",
+    "fight": { "actions": 1, "range": 30, "targets": 1, "sustained": true, "refuse": "buff" }
   },
   {
     "id": "veil-of-dreams",
@@ -206,7 +215,14 @@
       "feat": ["basic-lesson", "greater-lesson", "major-lesson"]
     },
     "text": "1 action. Range 30 feet; one creature. Defense: Will. Duration: sustained, 1 minute at most. Hex of the lesson of dreams. Your patron fogs the target with drowsy daydreams. Critical success: no effect. Success: a -1 status penalty to Will saves, attack rolls and Perception (the Will penalty is -2 against sleep effects). Failure: as success, and each concentrate action it uses is disrupted unless it passes a DC 5 flat check.",
-    "fight": { "actions": 1, "range": 30, "targets": 1, "save": { "save": "will", "basic": false } }
+    "fight": {
+      "actions": 1,
+      "range": 30,
+      "targets": 1,
+      "save": { "save": "will", "basic": false },
+      "sustained": true,
+      "refuse": "penalty"
+    }
   },
   {
     "id": "wilding-word",
@@ -221,7 +237,14 @@
       }
     },
     "text": "Cantrip 1. 1 action. Range 30 feet; one creature. Defense: Will. Duration: sustained, 1 minute at most. Hex cantrip of the Wilds patron. Your patron growls through you, and the target balks at harming you; an animal, fungus or plant takes a -1 circumstance penalty to the save. Critical success: no effect. Success: a -2 status penalty to its attack rolls and skill checks that would harm you. Failure: as success, and it becomes sickened 1 whenever it damages you. Critical failure: as failure, but sickened 2.",
-    "fight": { "actions": 1, "range": 30, "targets": 1, "save": { "save": "will", "basic": false } }
+    "fight": {
+      "actions": 1,
+      "range": 30,
+      "targets": 1,
+      "save": { "save": "will", "basic": false },
+      "sustained": true,
+      "refuse": "penalty"
+    }
   },
   {
     "id": "deceivers-cloak",
@@ -244,7 +267,14 @@
       "feat": ["greater-lesson", "major-lesson"]
     },
     "text": "2 actions. Range 30 feet; one creature. Defense: AC. Duration: sustained, 1 minute at most. Hex of the lesson of shadow. Your patron twists the target's shadow into a deadly shape (choking hands, a blade, biting runes) that stays within reach of it. The shadow Strikes the target as you cast the spell and again on each Sustain: a melee spell attack for 2d10 bludgeoning, piercing or slashing damage (chosen as you cast), which uses and adds to your multiple attack penalty. The shadow takes no space, can't flank and makes no other attack. It vanishes if the target stops casting a shadow (usually in complete darkness or light). If another effect controls the target's shadow, you can try to counteract it to take the shadow for this spell's duration. Heightened (+2): 1d10 more damage.",
-    "fight": { "actions": 2, "range": 30, "targets": 1, "attack": true, "sustained": true }
+    "fight": {
+      "actions": 2,
+      "range": 30,
+      "targets": 1,
+      "attack": true,
+      "sustained": true,
+      "refuse": "sustained-damage"
+    }
   },
   {
     "id": "personal-blizzard",
@@ -261,7 +291,8 @@
       "range": 30,
       "targets": 1,
       "save": { "save": "fortitude", "basic": false },
-      "sustained": true
+      "sustained": true,
+      "refuse": "sustained-damage"
     }
   },
   {
@@ -279,7 +310,8 @@
       "range": 30,
       "targets": 1,
       "save": { "save": "fortitude", "basic": false },
-      "sustained": true
+      "sustained": true,
+      "refuse": "sustained-damage"
     }
   },
   {

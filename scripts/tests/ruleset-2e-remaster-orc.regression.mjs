@@ -5434,19 +5434,19 @@ try {
       "gouging-claw": "mechanics",
       ignition: "mechanics",
       shield: "mechanics",
-      stabilize: "no-fight-effect",
-      "tangle-vine": "no-fight-effect",
+      stabilize: "condition:dying",
+      "tangle-vine": "attack-degree",
       "telekinetic-projectile": "mechanics",
       "vitality-lash": "mechanics",
       "void-warp": "mechanics",
       // bard, druid and ranger focus spells
-      "hymn-of-healing": "no-fight-effect",
-      cornucopia: "no-fight-effect",
+      "hymn-of-healing": "fast-healing",
+      cornucopia: "triggered",
       "tempest-surge": "mechanics",
-      "rangers-bramble": "no-fight-effect",
+      "rangers-bramble": "zone",
       // cleric domain spells
-      "delusional-pride": "no-fight-effect",
-      "creative-splash": "no-fight-effect",
+      "delusional-pride": "penalty",
+      "creative-splash": "random-effect",
       "eradicate-undeath": "mechanics",
       "cry-of-destruction": "mechanics",
       "dreamers-call": "incapacitation",
@@ -5455,39 +5455,68 @@ try {
       "fire-ray": "mechanics",
       "rebuke-death": "mechanics",
       overstuff: "mechanics",
-      "take-its-course": "no-fight-effect",
+      "take-its-course": "affliction",
       moonbeam: "mechanics",
-      "vibrant-thorns": "no-fight-effect",
-      "natures-bounty": "no-fight-effect",
+      "vibrant-thorns": "triggered",
+      "natures-bounty": "triggered",
       "waking-nightmare": "mechanics",
       "shared-nightmare": "incapacitation",
       "savor-the-sting": "mechanics",
       "charming-touch": "incapacitation",
       "captivating-adoration": "condition:fascinated",
       "dazzling-flash": "condition:dazzled",
-      "vital-luminance": "no-fight-effect",
-      "tricksters-twin": "no-fight-effect",
+      "vital-luminance": "triggered",
+      "tricksters-twin": "illusion",
       "touch-of-obedience": "mechanics",
-      "commanding-lash": "no-fight-effect",
+      "commanding-lash": "command",
       "touch-of-undeath": "mechanics",
-      "malignant-sustenance": "no-fight-effect",
+      "malignant-sustenance": "fast-healing",
       "appearance-of-wealth": "condition:fascinated",
-      "weapon-surge": "no-fight-effect",
+      "weapon-surge": "buff",
       // witch hexes
       "clinging-ice": "mechanics",
       "evil-eye": "mechanics",
-      "life-boost": "no-fight-effect",
-      "needle-of-vengeance": "no-fight-effect",
+      "life-boost": "fast-healing",
+      "needle-of-vengeance": "triggered",
       "shroud-of-night": "condition:concealed",
-      "veil-of-dreams": "no-fight-effect",
-      "wilding-word": "no-fight-effect",
-      "malicious-shadow": "no-fight-effect",
-      "personal-blizzard": "no-fight-effect",
-      "curse-of-death": "no-fight-effect",
+      "veil-of-dreams": "penalty",
+      "wilding-word": "penalty",
+      "malicious-shadow": "sustained-damage",
+      "personal-blizzard": "sustained-damage",
+      "curse-of-death": "sustained-damage",
+      // reactions, ally buffs, a wall and a spell with no fight effect
+      prestidigitation: "no-fight-effect",
+      "courageous-anthem": "buff",
+      "rallying-anthem": "buff",
+      "house-of-imaginary-walls": "zone",
+      "untamed-shift": "buff",
+      "gravity-weapon": "buff",
+      "healers-blessing": "buff",
+      "magics-vessel": "buff",
+      "mystic-beacon": "buff",
+      "touch-of-the-moon": "buff",
+      "protectors-sphere": "buff",
+      "precious-metals": "buff",
+      "stoke-the-heart": "buff",
+      "shifting-form": "buff",
+      "ignite-ambition": "reaction",
+      "deaths-call": "reaction",
+      "retributive-pain": "reaction",
+      "community-restoration": "reaction",
+      "disperse-into-air": "reaction",
+      "flame-barrier": "reaction",
+      "enduring-might": "reaction",
+      "protectors-sacrifice": "reaction",
+      "phase-familiar": "reaction",
+      "energy-absorption": "reaction",
+      "pushing-gust": "forced-movement",
+      "heal-animal": "target-kind",
+      "heal-companion": "target-kind",
+      "soothing-mist": "mechanics",
       // wizard school spells
       "charming-push": "incapacitation",
       "force-bolt": "mechanics",
-      "hand-of-the-apprentice": "no-fight-effect",
+      "hand-of-the-apprentice": "weapon-damage",
       "scramble-body": "mechanics",
     };
     const sourceSpells = new Map();
@@ -5518,6 +5547,31 @@ try {
     assert.equal(mech("divine-lance").damageType, "spirit");
     assert.deepEqual(mech("vitality-lash").targetTypes, { is: { types: ["undead"] } });
     assert.deepEqual(mech("void-warp").targetTypes, { is: { types: ["living"] } });
+    // enfeebled 1 on a critical failure, until the caster's next turn starts
+    for (const id of ["vitality-lash", "void-warp"])
+      assert.deepEqual(
+        mech(id).applies,
+        [
+          {
+            condition: "enfeebled",
+            value: 1,
+            on: ["critical_failure"],
+            duration: { rounds: 1, at: "turn-start", of: "source" },
+          },
+        ],
+        id,
+      );
+    // Soothing Mist, one action count: the heal and the harm each have an id of their own, not the parent's
+    assert.deepEqual(spell("soothing-mist").variants, ["soothing-mist-living", "soothing-mist-undead"]);
+    assert.equal(mech("soothing-mist-living").kind, "heal");
+    assert.deepEqual(mech("soothing-mist-living").targetTypes, { is: { types: ["living"] } });
+    assert.equal(mech("soothing-mist-undead").damageType, "vitality");
+    assert.deepEqual(mech("soothing-mist-undead").targetTypes, { is: { types: ["undead"] } });
+    // no two catalog entries share an id
+    for (const [id, document] of Object.entries(built.catalogs)) {
+      const ids = document.entries.map((each) => each.id);
+      assert.equal(new Set(ids).size, ids.length, `catalogs/${id}.json has a repeated id`);
+    }
     assert.deepEqual(mech("tempest-surge").applies, [
       { condition: "clumsy", value: 2, on: ["failure"], duration: { rounds: 1 } },
       { condition: "clumsy", value: 2, on: ["critical_failure"], duration: { rounds: 1 } },
@@ -5547,7 +5601,8 @@ try {
       { condition: "stupefied", value: 1, on: ["success"], duration: { rounds: 1, of: "source" } },
       { condition: "stupefied", value: 2, on: ["failure"], duration: { rounds: 1, of: "source" } },
       { condition: "stupefied", value: 2, on: ["critical_failure"], duration: { rounds: 10 } },
-      { condition: "prone", on: ["critical_failure"], duration: { rounds: 1, of: "source" } },
+      // prone ends when its holder stands, not with the spell's duration
+      { condition: "prone", on: ["critical_failure"], duration: "instant" },
     ]);
     // a hex cantrip costs nothing
     assert.equal(mech("evil-eye").cost, undefined);
@@ -5571,6 +5626,10 @@ try {
         /One hex a turn/u,
         /Localized Quake is always the cone/u,
         /Gouging Claw always deals slashing/u,
+        /a reaction, which the fight doesn't offer a spell as/u,
+        /a buff for the caster or an ally/u,
+        /only an animal or an animal companion/u,
+        /Pushing Gust/u,
       ])
         assert.match(modeling, line);
     }
@@ -5606,6 +5665,16 @@ try {
     };
     assert.doesNotThrow(() => checkSpellFight("fixture", sleepy, conditionIds, creatureTags));
     assert.deepEqual(spellMechanics(sleepy), { text: "incapacitation" });
+    // refuse names a known reason, keeps only how the spell is cast, and may leave out a reaction's actions
+    assert.doesNotThrow(() => check({ refuse: "reaction" }));
+    assert.deepEqual(spellMechanics({ ...base, fight: { refuse: "reaction" } }), { text: "reaction" });
+    assert.doesNotThrow(() => check({ ...blast, refuse: "condition:dying" }));
+    assert.throws(() => check({ ...blast, refuse: "too-hard" }), /refuse names a reason id/u);
+    assert.throws(() => check({ ...blast, refuse: "condition:frightened" }), /refuse names a reason id/u);
+    assert.throws(
+      () => check({ ...blast, refuse: "buff", damage: [{ dice: "2d6", type: "fire" }] }),
+      /refuses, so it records how it is cast and nothing it does \("damage"\)/u,
+    );
   }
 
   // a stored sheet stays under the Engine's 64 KiB (RULESET_SHEET_MAX_BYTES, the UTF-8 bytes of the stored

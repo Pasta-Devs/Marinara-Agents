@@ -10,7 +10,7 @@
       "order": "leaf"
     },
     "text": "2 actions. Duration: 10 minutes. Leaf order spell. A horn of woven vines forms in your hands and drops one piece of produce, a fruit, a nut or the like. A creature that eats it with an Interact action regains 1d6+4 Hit Points. When the spell ends, the horn and any produce still uneaten shrivel away. Heightened (+1): one more piece of produce. A creature can eat any number of pieces from one casting with a single Interact, and six pieces feed a typical human as well as a full meal.",
-    "fight": { "actions": 2 }
+    "fight": { "actions": 2, "refuse": "triggered" }
   },
   {
     "id": "heal-animal",
@@ -22,7 +22,8 @@
       "feat": "order-magic",
       "order": "animal"
     },
-    "text": "1 or 2 actions. Range varies; one willing living animal. Animal order spell. You mend an animal's injuries: it regains 1d8 Hit Points. 1 action: range touch. 2 actions (concentrate): range 30 feet, and it regains 8 more Hit Points. Heightened (+1): 1d8 more, and the 2-action version's extra healing grows by 8."
+    "text": "1 or 2 actions. Range varies; one willing living animal. Animal order spell. You mend an animal's injuries: it regains 1d8 Hit Points. 1 action: range touch. 2 actions (concentrate): range 30 feet, and it regains 8 more Hit Points. Heightened (+1): 1d8 more, and the 2-action version's extra healing grows by 8.",
+    "fight": { "actions": [1, 2], "range": { "1": "touch", "2": 30 }, "targets": 1, "refuse": "target-kind" }
   },
   {
     "id": "tempest-surge",
@@ -69,7 +70,8 @@
       "feat": "order-magic",
       "order": "untamed"
     },
-    "text": "1 or 2 actions. Duration: 1 minute. Untamed order spell. You change one part of your body: pick one effect below for an untamed order feat you hold. Untamed Form: razor claws, an agile, finesse unarmed attack for 1d6 slashing; you can still hold and use items in those hands, but need a hand free to attack with the claws. Insect Shape: deadly jaws, an unarmed attack for 1d8 piercing. Elemental Shape: partly elemental flesh, with resistance 5 against precision damage and critical hits. Plant Shape: vine arms, reach 10 feet (15 with a reach weapon). Soaring Shape (2 actions only): wings, a fly Speed of 30 feet. Heightened (6th): up to two effects; a claw hit adds 2d6 persistent bleed damage, and a jaws hit 2d6 persistent poison damage. Heightened (10th): up to three effects; that bleed and poison become 4d6."
+    "text": "1 or 2 actions. Duration: 1 minute. Untamed order spell. You change one part of your body: pick one effect below for an untamed order feat you hold. Untamed Form: razor claws, an agile, finesse unarmed attack for 1d6 slashing; you can still hold and use items in those hands, but need a hand free to attack with the claws. Insect Shape: deadly jaws, an unarmed attack for 1d8 piercing. Elemental Shape: partly elemental flesh, with resistance 5 against precision damage and critical hits. Plant Shape: vine arms, reach 10 feet (15 with a reach weapon). Soaring Shape (2 actions only): wings, a fly Speed of 30 feet. Heightened (6th): up to two effects; a claw hit adds 2d6 persistent bleed damage, and a jaws hit 2d6 persistent poison damage. Heightened (10th): up to three effects; that bleed and poison become 4d6.",
+    "fight": { "actions": [1, 2], "range": "self", "refuse": "buff" }
   },
   {
     "id": "stormwind-flight",

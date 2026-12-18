@@ -413,9 +413,10 @@ Master's text in `ruleset.json` spells out the conditions, contests and opponent
 - Ignition is always the ranged attack. The melee version with d6s is the Game Master's.
 - Daze's stunned 1, Moonbeam's dazzled, Frostbite's weakness to bludgeoning and Hurtling Stone's push are
   the Game Master's, as is Fire Ray's burning ground.
-- Vitality Lash's and Void Warp's enfeebled 1 on a critical failure is the Game Master's: the fight can end a
-  condition when its holder's turn starts, not when the caster's does. Vitality Lash reaches the undead
-  only, so the Game Master gives a creature with void healing the undead type.
+- Vitality Lash reaches the undead only, so the Game Master gives a creature with void healing the undead
+  type.
+- Soothing Mist's end to one persistent damage on a living target, and its persistent vitality damage on
+  an undead one, are the Game Master's.
 - Force Bolt's heightening adds 1d4 every 2 ranks. The +1 that comes with each 1d4 is the Game Master's,
   because the fight grows a focus spell or cantrip by its own dice only.
 - Localized Quake is always the cone. The emanation, and sparing a creature that isn't on solid ground,
@@ -428,16 +429,26 @@ Master's text in `ruleset.json` spells out the conditions, contests and opponent
 - Scramble Body's slowed lasts the fight, as its sickened does, where 2e ends it with the sickened.
 - One hex a turn is the Game Master's: the fight doesn't stop a witch casting two in one turn.
 - These spells stay text, for the Game Master to run, until the Engine can do what they need:
+  - a reaction, which the fight doesn't offer a spell as: Ignite Ambition, Death's Call, Retributive Pain,
+    Community Restoration, Disperse into Air, Flame Barrier, Enduring Might, Protector's Sacrifice, Phase
+    Familiar and Energy Absorption;
+  - a buff for the caster or an ally (a bonus, resistance, form or extra damage), which no fight condition
+    gives: Courageous Anthem, Rallying Anthem, Stoke the Heart, Gravity Weapon, Weapon Surge, Healer's
+    Blessing, Magic's Vessel, Mystic Beacon, Touch of the Moon, Protector's Sphere, Precious Metals,
+    Untamed Shift and Shifting Form;
+  - healing that reaches only an animal or an animal companion, a kind the fight's creature types don't
+    name: Heal Animal and Heal Companion;
+  - a push of a set distance on a success as well as a failure, where the fight pushes one distance on a
+    failed save only: Pushing Gust;
   - fast healing: Hymn of Healing, Life Boost and Malignant Sustenance;
-  - healing food eaten later: Cornucopia and Nature's Bounty;
   - a dying creature, which a fight doesn't have: Stabilize;
   - a condition set by an attack roll's result, where the fight sets them only by a save: Tangle Vine;
-  - a lasting area of grasping plants: Ranger's Bramble;
-  - a bonus or penalty no fight condition gives: Delusional Pride, Veil of Dreams, Wilding Word and
-    Weapon Surge;
+  - an area or wall that lasts: Ranger's Bramble and House of Imaginary Walls;
+  - a penalty no fight condition gives: Delusional Pride, Veil of Dreams and Wilding Word;
   - an effect picked by a die roll: Creative Splash;
-  - afflictions, illusions, commands and attitudes: Take its Course, Trickster's Twin and Commanding Lash;
-  - damage dealt when something else happens: Vibrant Thorns, Needle of Vengeance and Vital Luminance;
+  - an affliction, an illusion or a command: Take its Course, Trickster's Twin and Commanding Lash;
+  - healing or damage that comes later, when something else happens: Cornucopia, Nature's Bounty, Vibrant
+    Thorns, Needle of Vengeance and Vital Luminance;
   - damage again on each Sustain, or by stages: Malicious Shadow, Personal Blizzard and Curse of Death;
   - a thrown weapon's own damage: Hand of the Apprentice;
   - the incapacitation trait, which the fight doesn't run: Dreamer's Call, Shared Nightmare, Charming
