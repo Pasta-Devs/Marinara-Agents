@@ -11,7 +11,7 @@ import {
   disposeForgeBannerAnimation,
 } from "../packages/gacha-forge/src/animation-client.mjs";
 import { forgeAnimationEnglish, forgeAnimationFields } from "../packages/gacha-forge/src/animation-en.mjs";
-import { createPackageFiles, packageFilesRoot } from "./fixtures/package-files.mjs";
+import { collectWebRoutes, createPackageFiles, packageFilesRoot } from "./fixtures/package-files.mjs";
 
 const directory = await mkdtemp(join(tmpdir(), "forge-animation-"));
 const bytes = await readFile(new URL("./fixtures/gacha-banner-loop.mp4", import.meta.url));
@@ -933,16 +933,12 @@ try {
       },
     },
     files,
+    // Every route is a web route (1.29.0): webRoutes keeps the handlers, routes the calls the tests make by path.
     registerRoutes: async (list, { prefix }) => {
       assert.equal(prefix, "/api/gacha-forge");
       for (const entry of list) webRoutes.set(`${entry.method} ${entry.path}`, entry.handler);
-      return () => {};
+      return collectWebRoutes(routes, { byPath: true })(list);
     },
-    registerPrivilegedRoutes: async (register) =>
-      register({
-        post: (name, handler) => routes.set(name, handler),
-        get: (name, handler) => routes.set(name, handler),
-      }),
   });
   const webRoutes = new Map();
   const cleanup = await activate({ package: { id: "gacha-forge" }, api: shippedApi(files, routes, webRoutes) });
@@ -962,7 +958,7 @@ try {
   const shipped = await route("/banner-animation", { runId: "shipped", banner: "char-standard" });
   assert.equal(shipped.ok, true);
   assert.equal(shippedCalls[0].galleryImageId, "owned-gallery-id");
-  assert.equal(routes.has("/banner-animation/file/:world/:filename"), false, "clips are served as web routes");
+  assert.equal(typeof webRoutes.get("GET /banner-animation/file/:world/:filename"), "function", "clips are web routes");
   assert.deepEqual(await collect(await clipRoute(shipped.animation.url)), bytes);
   assert.equal((await clipRoute(shipped.animation.url, "HEAD")).body, null);
   assert.equal((await route("/banner-animation", { runId: "shipped", banner: "char-standard" })).cached, true);
@@ -1051,7 +1047,7 @@ try {
   }
   {
     const { files: _files, registerRoutes: _registerRoutes, ...olderApi } = shippedApi(files, new Map(), new Map());
-    await assert.rejects(activate({ package: { id: "gacha-forge" }, api: olderApi }), /Capability API 1\.866/);
+    await assert.rejects(activate({ package: { id: "gacha-forge" }, api: olderApi }), /Capability API 1\.868/);
   }
 
   // A minimal DOM tests async identity and pause/navigation without imitating a video decoder.

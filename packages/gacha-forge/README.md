@@ -1,3 +1,9 @@
+## The game's server on standard web routes (1.29.0)
+
+Gacha Forge's server answers the game through Marinara's standard web routes instead of the older route system. Every route keeps its address and answers as before, so nothing changes in play and your worlds, units, saved clips and voice lines stay as they are.
+
+This release requires Engine Capability API 1.868, so it installs on the first Engine release after v2.5.3. Older Engines keep Gacha Forge 1.28.0.
+
 ## Saved clips and voice lines in Gacha Forge's own folder (1.28.0)
 
 Banner animations and combat voice lines are kept in `data/package-data/gacha-forge`, Gacha Forge's own folder in Marinara's data folder. The first start after updating from an earlier version copies them there from `data/capability-package-data/gacha-forge`, checks every copy, and leaves the old folder as it was. Saved clips keep their links, so nothing is generated or paid for again. If the copy fails, 1.28.0 doesn't start: Marinara goes back to the Gacha Forge you had, or shows the reason in **Agent Organizer**.
@@ -251,7 +257,7 @@ A chapter or Character Story may end with one optional big choice. It is always 
 
 Turning choices off affects newly written scenes. Existing choice points and saved decisions remain intact. Previously written linear scenes stay playable.
 
-Requires Engine Capability API 1.866 since 1.28.0 (1.376 before it). Earlier releases described below retain their historical behavior.
+Requires Engine Capability API 1.868 since 1.29.0 (1.866 in 1.28.0, 1.376 before it). Earlier releases described below retain their historical behavior.
 
 Gacha Forge is a standalone gacha game mode: describe a world and it builds the rest — banners to pull on, a cast the model writes and paints for you, and the story, battles and events that grow around them. Lorebooks feed the forge when you have them; a hand-written scenario is enough.
 

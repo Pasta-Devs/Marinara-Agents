@@ -10,7 +10,7 @@ import {
   waitForgeFormationLoad,
   waitForgeFormationSave,
 } from "../packages/gacha-forge/src/formation-combat-client.mjs";
-import { emptyPackageFileApi } from "./fixtures/package-files.mjs";
+import { collectWebRoutes, emptyPackageFileApi } from "./fixtures/package-files.mjs";
 
 const deferred = () => {
   let resolve;
@@ -284,11 +284,7 @@ test("the shipped server retries a Formation save and skips the history count on
           languageModels: { resolveForRequest: async () => assert.fail("no model call is expected") },
         },
         ...emptyPackageFileApi,
-        registerPrivilegedRoutes: async (register) =>
-          register({
-            get: (path, handler) => routes.set(path, handler),
-            post: (path, handler) => routes.set(path, handler),
-          }),
+        registerRoutes: collectWebRoutes(routes, { byPath: true }),
       },
     });
     const presets = [{ name: "Pass", board: { front: ["leader", unitId, null], back: [null, null, null] } }];

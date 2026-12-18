@@ -14,7 +14,7 @@ import {
   forgeTrainingPlan,
   forgeTrainingPreviews,
 } from "../packages/gacha-forge/src/upgrade-assist-server.mjs";
-import { emptyPackageFileApi } from "./fixtures/package-files.mjs";
+import { collectWebRoutes, emptyPackageFileApi } from "./fixtures/package-files.mjs";
 
 test("Insight auto-selection previews only affordable levels for characters and weapons", () => {
   const growth = {
@@ -443,8 +443,7 @@ async function shippedGrowthRoutes({ weapon = {}, combatMode = "classic" } = {})
         json: { parseJsonish: JSON.parse },
       },
       ...emptyPackageFileApi,
-      registerPrivilegedRoutes: async (register) =>
-        register({ get() {}, post: (path, handler) => routes.set(path, handler) }),
+      registerRoutes: collectWebRoutes(routes, { byPath: true }),
     },
   });
   return {
