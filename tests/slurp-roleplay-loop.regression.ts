@@ -40,7 +40,7 @@ assert.equal(readSlurpCreatorMessaging({ proactiveMessages: false }).proactiveMe
 assert.equal(readSlurpCreatorMessaging({}).proactiveMessages, true);
 assert.match(
   read(server + "services/slurp/slurp-follow-up-scheduler.service.ts"),
-  // Pulse + E decision (changed on purpose): the switch drops openers only; promises still go out.
+  // Changed on purpose: the switch drops openers only; promises still go out.
   /if \(!messaging\.proactiveMessages && followUp\.type === "opener"\) \{[\s\S]{0,200}?cancelScheduledFollowUp/u,
 );
 

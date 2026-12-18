@@ -1,5 +1,5 @@
 /**
- * W — Stir: one lever system over the action layer. The action layer v2 (every action has its Stir
+ * Stir: one lever system over the action layer. The action layer v2 (every action has its Stir
  * metadata and a preview), previews write nothing, the planner's answer becomes cards, "Do it" runs
  * exactly the steps the player saw, work plays can be refused while love and drama always happen,
  * Slurp Support proposes Stir cards instead of changing the Creator at once, "In play" and the
@@ -125,7 +125,7 @@ async function main() {
       // New levers over systems that already existed.
       "invent-event",
       "new-look",
-      // Merge R × W (on purpose): R's brand deal lever is a work card now, no longer "soon".
+      // On purpose: the brand deal lever is a work card now, no longer "soon".
       "offer-brand-deal",
       "push-collab",
       "run-audience",
@@ -154,7 +154,7 @@ async function main() {
       deck.some((name) => SLP_ACTION_META[name].category === category),
       `${category} has cards`,
     );
-  // Work can be refused; love and drama always happen (W default).
+  // Work can be refused; love and drama always happen (the default).
   assert.equal(SLP_ACTION_META["suggest-collab"].refusable, true);
   for (const name of ["set-up-couple", "steer-couple", "start-rivalry"] as const)
     assert.equal(SLP_ACTION_META[name].refusable, false, `${name} always happens`);
@@ -310,7 +310,7 @@ async function main() {
     const user = messages[1]!.content;
     assert.match(system, /Answer with JSON only/u);
     assert.match(system, /never invent one/u);
-    // Merge R × W (on purpose): brand deals are a real lever now; the planner is told how to name one.
+    // On purpose: brand deals are a real lever now; the planner is told how to name one.
     assert.match(system, /offer-brand-deal/u, "the planner knows how a brand deal names its brand");
     assert.match(user, /- offer-brand-deal: /u, "brand deals are offered like every deck lever");
     assert.match(user, /- set-up-couple: /u, "deck levers are offered");
@@ -329,7 +329,7 @@ async function main() {
     assert.equal(answer.steps.length, 4);
     assert.deepEqual(answer.cant, ["Frogs cannot rain yet."]);
     const sorted = slpSortStirSteps(answer.steps);
-    // Merge R × W (on purpose): the brand deal step is a play now, not a "soon" line.
+    // On purpose: the brand deal step is a play now, not a "soon" line.
     assert.deepEqual(sorted.plays, [
       { action: "set-up-couple", input: { aId: "mira", bId: "kai" } },
       { action: "offer-brand-deal", input: { accountId: "mira" } },
@@ -551,7 +551,7 @@ async function main() {
   // --- 9. The client: three ways in, one preview, one "Do it" ------------------------------------
   {
     const shell = client("modules/chrome/SlpShell.tsx");
-    // At the user's request, the last tab is "More" again (it opens the More sheet with the own page and
+    // The last tab is "More" again (it opens the More sheet with the own page and
     // its Dashboard); the spoon is a plain nav glyph, no pink disc. Studio stays gone.
     const tabs = shell.slice(shell.indexOf("Hub · Discover · Stir · Inbox · More"));
     const order = [
@@ -570,7 +570,7 @@ async function main() {
       /localizeUi\("ui\.slurp\.navigation\.more", \{ defaultValue: "More" \}\)/u,
       "Me became More again",
     );
-    // The user's call: Stir has its own spoon glyph (Slurp's glyph set, not a library icon).
+    // Stir has its own spoon glyph (Slurp's glyph set, not a library icon).
     assert.match(client("base/chrome/SlpGlyphs.tsx"), /export const SlpStirGlyph = slpGlyph\("Stir"/u);
     assert.match(
       shell,
@@ -582,7 +582,7 @@ async function main() {
     assert.match(deck, /SLP_ACTION_NAMES\.filter\(\(name\) => SLP_ACTION_META\[name\]\.deck\)/u);
     // Nothing runs before "Do it": the box plans, a card previews, only the Do it button plays.
     const cards = client("features/stir/SlpStirCards.tsx");
-    // Pulse + E (task B): Do it runs as a Pulse task, so the play is awaited inside it (mutateAsync).
+    // Do it runs as a Pulse task, so the play is awaited inside it (mutateAsync).
     assert.match(cards, /play\.mutateAsync\(\{ steps, origin, supportMessageId: options\.supportMessageId \}\)/u);
     assert.match(
       cards,
@@ -616,7 +616,7 @@ async function main() {
     // Studio went: its own-page half is the Dashboard sheet from the own profile's action row.
     assert.match(client("app/screens/SlpProfileLeadingActions.tsx"), /data-slp-dashboard-open/u);
     assert.match(client("app/screens/SlpDashboard.tsx"), /function SlpDashboardSheet\(/u);
-    // Start now and chapter moves left Settings. At the user's request, Pulse's quick starts are back as
+    // Start now and chapter moves left Settings. Pulse's quick starts are back as
     // small chips (Generate posts, Run audience) that run as tasks; a new plan still starts in Stir only.
     assert.doesNotMatch(client("features/world/SlpPlatformEventsPanel.tsx"), /startEvent\.mutate/u);
     assert.doesNotMatch(client("features/projects/SlpProjectsBoard.tsx"), /<SlpArcChapterControls/u);

@@ -7,7 +7,7 @@ import {
   formatSlpPercent,
 } from "../packages/slurp2/src/engine/packages/client/src/slp/base/ui/slp-number-format";
 
-// Redesign step 0c: sheet/menu primitive, state kit, formatting helpers.
+// The redesign's sheet/menu primitive, state kit, formatting helpers.
 const slp = join(import.meta.dirname, "..", "packages/slurp2/src/engine/packages/client/src/slp");
 const src = (path: string) => readFileSync(join(slp, path), "utf8");
 
@@ -23,7 +23,7 @@ assert.equal(formatRelativeTime("2025-08-12T12:00:00Z", "en", now), "Aug 12, 202
 assert.notEqual(formatRelativeTime("2026-09-27T12:00:00Z", "en", now), "now", "a scheduled time is not 'now'");
 assert.equal(formatRelativeTime("not a date", "en", now), "");
 
-// Money (B34): numbers and whole-number strings get the reader's separators; labels pass through.
+// Money: numbers and whole-number strings get the reader's separators; labels pass through.
 assert.equal(formatSlpAmount(1284, "en"), "1,284");
 assert.equal(formatSlpAmount("1284", "en"), "1,284");
 assert.equal(formatSlpAmount("+2500", "en"), "+2,500");
@@ -41,7 +41,7 @@ for (const [key, value] of Object.entries(english)) {
   );
 }
 assert.match(src("modules/coin/SlpCoin.tsx"), /const COIN_MARK = \/\(\\S\*\?\)\\s\*<coin\\\/>\/gu/u);
-// W: Studio's own-page half is the Dashboard sheet now.
+// Studio's own-page half is the Dashboard sheet now.
 assert.doesNotMatch(src("app/screens/SlpDashboard.tsx"), /<SlurpCoin size/u, "no stray glyph after a sentence");
 
 // Sheet: one primitive for menus and dialogs; Escape and scrim close it; one at a time.

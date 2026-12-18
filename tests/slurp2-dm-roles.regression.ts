@@ -1,5 +1,5 @@
 /**
- * 7b-m "message roles": every DM thread kind builds a role header and a transcript in which the model
+ * Message roles: every DM thread kind builds a role header and a transcript in which the model
  * can tell who it is, who it writes to, who wrote first, who said each line, and what was an event.
  * Runs the real builders on fixture threads; a few wiring pins at the end keep both prompts on them.
  */
@@ -410,7 +410,7 @@ const keptSupport = slpSceneThreadMessages({
   assert.match(header, /const canSwitchVoice = Boolean\([^)]*&& !asSupport\);/u);
 }
 
-// 7c M-001. Payment markers (the exact strings `reactToSlurpPayment` stores as the payer's text line)
+// Payment markers (the exact strings `reactToSlurpPayment` stores as the payer's text line)
 // are events, never the fan's words, from both seats.
 {
   const marker = (kind: string, content: string) => line("viewer", content, { metadata: { paymentReaction: kind } });

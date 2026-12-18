@@ -1,5 +1,5 @@
 /**
- * S — content packs (Backstage › Packs): pack toggles join and leave the event and storyline
+ * Content packs (Backstage › Packs): pack toggles join and leave the event and storyline
  * libraries, every pack item fits a Creator or is skipped (never watered down), pack dates fire on
  * their days with their moments in order, and pack storylines run their lifecycle, poll included.
  */
@@ -99,7 +99,7 @@ for (const id of ["pack-slurpcon", "pack-slurpies", "pack-pride", "pack-summer-b
   assert.ok(eventIds(fresh).includes(id), `default-on pack event ${id} is in the calendar`);
 for (const id of ["pack-fan-meet-greet", "pack-nominated"])
   assert.ok(arcIds(fresh).includes(id), `default-on pack storyline ${id} is in the library`);
-// Decision after S (2026-09-28): "Spicy firsts" starts off; switched on, its storylines join.
+// "Spicy firsts" starts off; switched on, its storylines join.
 for (const id of ["pack-first-toy", "pack-toy-reviews", "pack-going-explicit"]) {
   assert.ok(!arcIds(fresh).includes(id), `off-by-default pack storyline ${id} is not in the library`);
   assert.ok(
@@ -129,7 +129,7 @@ assert.ok(!arcIds(off).includes("pack-fan-meet-greet"));
 assert.ok(!arcIds(off).includes("pack-first-toy"));
 assert.ok(eventIds(off).includes("pack-slurpies") && eventIds(off).includes("valentines"));
 // On again: back.
-// Spicy firsts is off by default now (decision after S), so "on again" switches it on by hand.
+// Spicy firsts is off by default now, so "on again" switches it on by hand.
 const onAgain = normalizeSlurpSettings(
   JSON.stringify({ ...off, contentPacks: { "slurp-pack-slurpcon": true, "slurp-pack-spicy-firsts": true } }),
 );
@@ -170,7 +170,7 @@ assert.equal(applied.events.length, 2);
 // Toggles are read strictly: unknown packs and non-booleans are dropped.
 assert.deepEqual(readSlurpContentPackToggles({ "slurp-pack-awards": false, nope: true, "slurp-pack-seasons": "yes" }), {
   "slurp-pack-awards": false,
-  // An imported pack's switch lives in the same setting (PR 5b).
+  // An imported pack's switch lives in the same setting.
   nope: true,
 });
 
@@ -224,7 +224,7 @@ assert.equal(slurpPackFits(arcFit("first-custom"), creator(STUDENT)), true, "a c
 assert.equal(slurpPackFits(arcFit("fan-meet-greet"), creator(`${TATTOO} Hates crowds.`)), false);
 
 // Storylines: the library pick never starts a pack storyline that does not fit. Spicy firsts is off by
-// default now (decision after S), so fit is tested with it switched on.
+// default now, so fit is tested with it switched on.
 const spicyOn = normalizeSlurpSettings(JSON.stringify({ contentPacks: { "slurp-pack-spicy-firsts": true } }));
 const libraryType = (id: string) => spicyOn.arcLibrary.find((arc) => arc.id === id)!;
 assert.equal(slurpArcFitsCreator(libraryType("pack-first-toy"), STUDENT), false, "unknown level counts as Flirty");
@@ -428,7 +428,7 @@ assert.deepEqual(withTess.cast, ["Tess"]);
 const single = pickLine(creator(STUDENT), [valentines], utc("2026-02-14"))!;
 assert.equal(single.cast.length, 0);
 assert.doesNotMatch(single.line, /\{partner\}/u);
-// Merge S × U: a pack moment with the partner or a collab partner is the Creator's own post, never a tagged collab.
+// A pack moment with the partner or a collab partner is the Creator's own post, never a tagged collab.
 assert.match(withTess.line, /your own post about your life, not a collab: Tess can be in it, but no collab tag/u);
 assert.doesNotMatch(single.line, /collab tag/u);
 const conOpen = occasionsAt(new Date("2026-08-14T01:00:00Z")).find((occasion) => occasion.key.startsWith("slurpcon:"))!;
@@ -499,7 +499,7 @@ assert.ok(
   "no birthday week with its pack off",
 );
 
-// The first thousand subscribers: celebrated when it really happens, once, as a thank-you. V moved it from
+// The first thousand subscribers: celebrated when it really happens, once, as a thank-you. It moved from
 // Spicy firsts (off by default) into Seasons of life (on by default), so the default toggles bring it.
 const subs = (count: number) =>
   slurpPackOccasions({
@@ -615,7 +615,7 @@ assert.match(
 const en = JSON.parse(client("locales/en.json")) as Record<string, string>;
 for (const key of ["title", "lead", "inside", "birthday", "firstSubs"])
   assert.ok(en[`ui.slurp.packs.content.${key}`], `locale key ${key}`);
-// In-world copy only: no disclaimers, no "simulated", no warnings (user rule).
+// In-world copy only: no disclaimers, no "simulated", no warnings.
 const copy =
   JSON.stringify(SLURP_CONTENT_PACK_LIBRARY) +
   Object.entries(en)
@@ -623,7 +623,7 @@ const copy =
     .join(" ");
 assert.doesNotMatch(copy, /\b(simulat\w*|fake|AI|disclaimer|warning|consent|18\+)\b/u);
 
-// Fits are JSON word lists (PR 5): a word matches whole, `word*` its start, phrases and odd characters stay literal.
+// Fits are JSON word lists: a word matches whole, `word*` its start, phrases and odd characters stay literal.
 assert.deepEqual(
   JSON.parse(JSON.stringify(SLURP_CONTENT_PACK_LIBRARY)),
   SLURP_CONTENT_PACK_LIBRARY,
@@ -640,7 +640,7 @@ assert.equal(slurpPackFits({ needs: ["college"] }, card), false);
 assert.equal(slurpPackFits({ hardNo: ["toys", "dildos"] }, card), false);
 assert.equal(slurpPackFits({ topic: ["gym"] }, { ...card, avoid: ["the gym"] }), false);
 
-// --- PR 5b: built-ins as v2, imported packs as a gate -------------------------------------
+// --- Built-ins as v2, imported packs as a gate --------------------------------------------
 // Every built-in pack is also a valid v2 file: its arcs as storylines, its dated events as occasions.
 for (const pack of SLURP_CONTENT_PACK_LIBRARY) {
   const v1 = slurpContentStoryPack(pack);
@@ -738,7 +738,7 @@ assert.deepEqual(
   "a drama of a pack switched off does not run; its own switch stays",
 );
 
-// PR 5c: a pack topic switched off is a "never" for that pack only; tastes weigh picks; storylines give looks.
+// A pack topic switched off is a "never" for that pack only; tastes weigh picks; storylines give looks.
 assert.equal(slurpPackTopicOff("bakery-pack", { topic: ["food"] }, { "bakery-pack:food": false }), true);
 assert.equal(
   slurpPackTopicOff("bakery-pack", { needs: ["bak*"] }, { "bakery-pack:baking": false }),

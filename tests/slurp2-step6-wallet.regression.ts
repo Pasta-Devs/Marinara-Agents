@@ -11,7 +11,7 @@ import {
   spend,
 } from "../packages/slurp2/src/engine/packages/server/src/slp/modules/economy/slp-wallet.js";
 
-// Redesign step 6 (Wallet & spends): hero Wallet card with coin rain, one "Collect" card shared by
+// The redesigned Wallet & spends: hero Wallet card with coin rain, one "Collect" card shared by
 // Wallet and Studio, subscriptions as rows with one-tap Cancel + Undo, the ledger grouped by day,
 // no spend confirmations left (chat tip, paid first message), and gamble outcomes that land in the
 // ledger with the real amount.
@@ -65,7 +65,7 @@ assert.match(client("modules/sparkle/SlpSparkle.tsx"), /export function playSlpC
 
 // ── One Collect card in Wallet and Studio; the old names are gone from en ──
 assert.match(walletView, /<SlpCollectCard creator=\{creator\} personaId=\{personaId\} \/>/u);
-// W: Studio's own-page half (with Collect) is the own profile's Dashboard sheet.
+// Studio's own-page half (with Collect) is the own profile's Dashboard sheet.
 const studio = client("app/screens/SlpDashboard.tsx");
 assert.match(studio, /<SlpCollectCard creator=\{creator\} personaId=\{personaId\} burst \/>/u);
 assert.doesNotMatch(studio, /function SlurpPayoutRow|useSlurpPayout/u, "no second payout UI");
@@ -80,7 +80,7 @@ for (const [key, value] of Object.entries(en))
 // ── Subscriptions: rows, one-tap Cancel with Undo (resumes, no charge), Resume while cancelled ──
 assert.match(
   walletView,
-  // Step 6.5: the toast moved into the shared helper (profile + Discover use it too).
+  // The toast moved into the shared helper (profile + Discover use it too).
   /showSlpSubscriptionCancelledToast\(\{[\s\S]*?endsDay: day\(paidThroughAt\),\s+onUndo: \(\) => resume\(creatorAccountId\)/u,
 );
 assert.match(walletView, /subscription\.cancelled \? \([\s\S]*?ui\.slurp\.wallet\.resume/u);
@@ -103,7 +103,7 @@ assert.match(threadActions, /if \(sendOrigin\) playSlpSpendMoment\(sendOrigin\);
 assert.match(threadActions, /setToolsOpen\(false\);\s*if \(origin\) playSlpSpendMoment\(origin\);/u);
 assert.equal(en["ui.slurp.messages.tipSendNow"], "Send {{amount}} <coin/>", "price on the chat tip button");
 
-// ── Step 5 follow-ups: Discover ad wide (Q, 2026-09-28: 1.91:1 banner, was 16:9), search placeholder ──
+// ── Discover follow-ups: ad wide (1.91:1 banner, was 16:9), search placeholder ──
 assert.match(client("features/ads/SlpInlineAd.tsx"), /wide \? "" : "aspect-\[4\/5\] max-h-\[32rem\]"/u);
 assert.match(client("features/ads/SlpInlineAd.tsx"), /style=\{wide \? \{ aspectRatio: "1\.91 \/ 1" \} : undefined\}/u);
 assert.match(client("app/screens/SlpScreenHub.tsx"), /renderInlineAd\(inlineAdsQuery\.data\.items\[0\], true\)/u);

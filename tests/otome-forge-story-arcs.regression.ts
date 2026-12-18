@@ -538,7 +538,7 @@ test("a broken arc document still reads, and its usable parts survive", () => {
   void SOL;
 });
 
-// ── M2: the end-of-arc choice (#1983) ──
+// ── The end-of-arc choice (#1983) ──
 
 test("the ways on: breathing room and the story going on always, someone new only while the cast has room", () => {
   const three = normalizeState({ lis: Object.fromEntries(CAST.map((li) => [li.id, defaultLiState()])) });
@@ -1417,7 +1417,7 @@ test("#2584: an open leaves the welcome banner to its own call while that is wri
   assert.deepEqual(await welcome(), { owed: [], creating: false });
 });
 
-// ── M3: someone new arrives (#1983) ──
+// ── Someone new arrives (#1983) ──
 
 test("a newcomer is written in: a unit with a bible, their ties to the cast, and last in the cast order", async () => {
   const t = await storyWorld({ runKey: "r-arrive-aaaaaa", replies: [json(bible())] });

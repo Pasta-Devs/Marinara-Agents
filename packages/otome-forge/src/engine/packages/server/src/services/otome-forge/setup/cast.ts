@@ -102,7 +102,7 @@ export async function readPersona(
   const [record] = await runtime.resources.listPersonas([personaId]);
   const data = parsed(record?.data);
   if (!isRecord(data)) return null;
-  // The flat persona row, or from Engine #10015's D2 on the character card, whose persona values are under extensions.
+  // The flat persona row, or from Engine #10015 on the character card, whose persona values are under extensions.
   const own = isRecord(data.extensions) ? data.extensions : data;
   const imageAppearance = str(own.imageAppearance);
   const imageFirst = own.imageAppearanceEnabled === true || own.imageAppearanceEnabled === "true";

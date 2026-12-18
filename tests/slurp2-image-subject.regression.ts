@@ -59,7 +59,7 @@ assert.deepEqual(slurpWithoutImageSubject("Umi, smiling, in a park.", "Umi", "na
   "Umi",
 ]);
 
-// D1: a companion is found by their card name too, in tag spelling and family-name order.
+// A companion is found by their card name too, in tag spelling and family-name order.
 assert.equal(slurpImageNamesPerson("2girls, ryuuzaki_umi, park", ["Umi Ryuuzaki"]), true);
 assert.equal(slurpImageNamesPerson("2girls, fubuki_\\(one_punch_man\\)", ["Mika", "Fubuki"]), true);
 assert.equal(slurpImageNamesPerson("a humid day, umbrella", ["Umi"]), false);

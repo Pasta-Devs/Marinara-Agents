@@ -29,7 +29,7 @@ for (const field of ["editor.onNameChange", "editor.onHandleChange", "editor.onB
 }
 // The avatar overlaps the banner rather than sitting flush under it. The hero owns the single
 // negative margin; the avatar row only stacks above the banner fade.
-// Step 3 redesign: the hero avatar rides half over the banner's pink fade.
+// In the redesign, the hero avatar rides half over the banner's pink fade.
 assert.match(surface, /banner \? "-mt-16" : "pt-5"/u);
 assert.match(surface, /"relative z-10 px-4 /u);
 

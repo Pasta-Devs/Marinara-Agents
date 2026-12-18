@@ -124,7 +124,7 @@ assert.match(operation, /status: "cooling"/u);
 assert.match(operation, /thread\.coolUntil && thread\.coolUntil > (?:new Date|slurpWorldNow)\(\)\.toISOString\(\)/u);
 // The words the creator left them with are written before the door closes.
 const recorded = operation.indexOf(".recordReplyOutcome(thread.id,");
-// Step 6.5: the boundary also takes the player's cool-off minutes.
+// The boundary also takes the player's cool-off minutes.
 const boundary = operation.indexOf(
   "await applyBoundary(messagesStore, thread.id, reply.latitude, settings.messagesCoolOffMinutes)",
 );

@@ -6893,7 +6893,7 @@ const copperOf = (cost) => (cost ? cost.amount * COIN_COPPER.get(cost.unit) : 0)
 // - A spell scroll doubles a level, from 25 gp for a cantrip to 12,800 gp for a level 9 spell.
 // - A magic weapon or armor adds the price of the SRD one it is made of, and a price is rounded to a
 //   whole gold piece.
-// - Never for sale: an artifact, a wish (the deck of many things aside, by the user's ruling), the
+// - Never for sale: an artifact, a wish (the deck of many things aside), the
 //   efreeti bottle, and a cursed item with nothing to pass for. A wild chance item is priced and carries
 //   the warning an honest seller gives (`RISKY`); a fake costs what it truly is worth and passes for
 //   another item (`FAKES`), which only a dishonest seller sells it as.
@@ -7078,8 +7078,8 @@ const NEVER_SOLD = new Map([
   ["srd_efreeti-bottle", "chance that can turn on its user"],
 ]);
 
-// Wild chance (P1-7, the user's ruling of 2026-10-04): for sale, and an honest seller warns of the chance
-// first (`risky`). The deck of many things is the user's deliberate exception to "no wish for sale".
+// Wild chance: for sale, and an honest seller warns of the chance
+// first (`risky`). The deck of many things is the deliberate exception to "no wish for sale".
 const RISKY = new Map([
   [
     "srd_deck-of-many-things",
@@ -7089,7 +7089,7 @@ const RISKY = new Map([
   ["srd_bag-of-beans", "a bean planted can grow anything, from a feast to a monster"],
 ]);
 
-// Fakes (P1-7): what each passes for (`passesFor`, an entry of this catalog), and what it is truly worth
+// Fakes: what each passes for (`passesFor`, an entry of this catalog), and what it is truly worth
 // to an honest buyer who sees through it, by what it really is. Each worth is below the price of what it
 // passes for, so a fake bought from a fence never sells to an honest buyer at a profit. A cursed item
 // with nothing to pass for (demon armor) stays never sold.
@@ -20157,7 +20157,7 @@ const RACE_LINE_SKIPS = new Set([
 ]);
 const RACE_SIZES = Object.freeze({ 2: "Small", 3: "Medium" });
 
-/** A race's traits in one line for the builder's Info, before any how-to (UI review 2026-10-22):
+/** A race's traits in one line for the builder's Info, before any how-to (UI review):
  *  "DEX +2. Medium, speed 30 ft., darkvision 60 ft. Keen Senses, Fey Ancestry, Trance." */
 function raceTraitLine(grants, rows) {
   const parts = [];
@@ -20555,7 +20555,7 @@ function sentenceParts(text, max) {
   return parts;
 }
 
-/** A stat block's Spellcasting trait in short words (UI review 2026-10-22), every spell kept: "9th-level
+/** A stat block's Spellcasting trait in short words (UI review), every spell kept: "9th-level
  *  spellcaster. Intelligence: save DC 14, +6 to hit. Wizard spells: Cantrips: fire bolt, light; 1st (4):
  *  ...", in as many pieces of at most a trait's length as it takes, split between spell levels. */
 function spellcastingTraitParts(desc) {
@@ -27554,7 +27554,7 @@ const classEntries = [...builderClasses].map(([name, data]) => ({
 // training the Multiclassing Proficiencies table lists and no saving throws.
 const MULTICLASS_ARMOR = { light: "Light armor", medium: "Medium armor", shields: "Shields" };
 const MULTICLASS_WEAPONS = { simple: "Simple weapons", martial: "Martial weapons", shortswords: "Shortswords" };
-// A second or a third class, up to three classes in all (the user, 2026-10-06): a third needs the
+// A second or a third class, up to three classes in all: a third needs the
 // prerequisites of all three (mc3_ok_<class>).
 const multiclassEntries = ["second", "third"].flatMap((slot) =>
   [...builderClasses].map(([name, data]) => {
@@ -30699,7 +30699,7 @@ const EACH_WITHIN_BURSTS = [
   }
   if (bursts !== 29) fail(`${bursts} "each creature within" bursts, not the 29 the SRD prints`);
 }
-// Hits and clouds the 2026-10-23 audit found short, each changed only while its sentence still
+// Hits and clouds an audit found short, each changed only while its sentence still
 // reads as it did.
 const AUDIT_ACTION_FIXES = [
   // "the target must succeed on a DC 10 Constitution saving throw or take 5 (2d4) poison damage and become
@@ -32377,7 +32377,7 @@ for (const entry of combat.conditions)
 const combatWritten = frightenedToo(combat);
 for (const [path, value] of assets) assets.set(path, frightenedToo(value));
 
-// The UI review (2026-10-22): a switch's two moves and a piece of gear's use in a player's words on
+// The UI review: a switch's two moves and a piece of gear's use in a player's words on
 // the fight menu (Capability API 1.378), in place of "Turn on" and the item's name. A switch's on is
 // the state its light or effect names: a hooded lantern's hood up.
 const TOGGLE_WORDS = new Map([

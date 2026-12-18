@@ -7,7 +7,7 @@ import {
   newestSlpFeedTime,
 } from "../packages/slurp2/src/engine/packages/client/src/slp/features/feed/slp-feed-refresh";
 
-// Redesign step 3.1: shell polish after the user's real-phone test (see-through nav, content behind
+// Shell polish after a real-phone test (see-through nav, content behind
 // the nav, list ends clear it, slower bar motion, no refresh action, smooth images, no canvas motes).
 const slp = join(import.meta.dirname, "..", "packages/slurp2/src/engine/packages/client/src/slp");
 const src = (path: string) => readFileSync(join(slp, path), "utf8");
@@ -102,7 +102,7 @@ assert.deepEqual(
 );
 assert.equal(holdNewSlpFeedPosts(feed, null).shown.length, 3, "no mark yet: everything shows");
 
-// Point 5: no refresh action; new posts are checked every 30 s (not in the background) and use the pill.
+// No refresh action; new posts are checked every 30 s (not in the background) and use the pill.
 // The cheap unseen count polls at 30 s and refreshes the feed on a change; the full feed polls slowly.
 assert.match(viewerHooks, /refetchInterval: enabled && personaId \? 180_000 : false,/u);
 assert.doesNotMatch(hub, /onRefresh|isRefreshing|headerMenuRef|RefreshCw/u);
@@ -111,7 +111,7 @@ assert.match(
   viewerHooks,
   /refetchInterval: enabled && personaId \? 30_000 : false,\s*refetchIntervalInBackground: false/u,
 );
-// Fix phase 1 (R1-023): the cached feed is read once, and a post action asks for one deep reload.
+// The cached feed is read once, and a post action asks for one deep reload.
 assert.match(viewerHooks, /return deep \? fresh : mergeSlpFeedFirstPage\(cached/u);
 assert.match(
   hub,
@@ -159,16 +159,16 @@ for (const [file, count] of [
 assert.match(src("features/messages/SlpThreadComposer.tsx"), /mb-\[var\(--slp-nav-live,0px\)\]/u);
 assert.match(src("features/creators/SlpStageProfileForm.tsx"), /sticky bottom-\[var\(--slp-nav-live,0px\)\]/u);
 
-// Point 4: slower, softer bars (design easing); reduced motion keeps them still. Fix phase 1b (user on a
-// phone): 360 ms still felt abrupt, the glide is now 450–550 ms.
+// Slower, softer bars (design easing); reduced motion keeps them still. On a
+// phone, 360 ms still felt abrupt, the glide is now 450–550 ms.
 const bar = Number(motion.match(/bar: (\d+),/u)?.[1]);
 assert.ok(bar >= 450 && bar <= 550, `bar motion ${bar} ms`);
-// Onboarding pass 2 (user): the bars glide on their own even ease-in-out, not the front-loaded design ease.
+// The bars glide on their own even ease-in-out, not the front-loaded design ease.
 assert.match(chrome, /bar\.style\.transition = `transform \$\{SLP_MOTION\.bar\}ms \$\{SLP_MOTION\.barEase\}`/u);
 assert.match(motion, /barEase: "cubic-bezier\(0\.37, 0, 0\.63, 1\)"/u);
 assert.match(chrome, /if \(!scroller \|\| !bar \|\| reduceMotion\) return;/u);
 
-// Point 6: pictures wait in a shimmering frame, then fade in and un-blur; the image rules stay at zero
+// Pictures wait in a shimmering frame, then fade in and un-blur; the image rules stay at zero
 // specificity so a picture's own opacity/blur wins.
 assert.match(
   chrome,
@@ -179,7 +179,7 @@ assert.match(entry, /:where\(img\[data-slp-fade\]\[data-slp-loaded\]\) \{ opacit
 assert.match(entry, /\.slp-img-frame:not\(:has\(> img\[data-slp-loaded\]\)\) \{/u);
 assert.match(entry, /prefers-reduced-motion: reduce\) \{\s*:where\(img\[data-slp-fade\]\) \{ filter: none;/u);
 for (const file of [
-  // V: the post card's picture moved into its adaptive frame component.
+  // The post card's picture moved into its adaptive frame component.
   "modules/post/SlpPostMediaFrame.tsx",
   "app/screens/SlpHomeHelpers.tsx",
   "app/screens/SlpScreenMoments.tsx",
@@ -201,7 +201,7 @@ assert.match(
   "SlurpMediaImg fades by default",
 );
 
-// Point 7: sparkle stays on signature surfaces, rewards and story rings.
+// Sparkle stays on signature surfaces, rewards and story rings.
 assert.match(sparkle, /export function SlpShimmer/u);
 assert.match(sparkle, /export function SlpRingGlint/u);
 

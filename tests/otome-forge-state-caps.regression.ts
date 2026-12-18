@@ -1,4 +1,4 @@
-// Otome Hearth's economy and angst state (M2a): the pinned numbers; trust and tension in their ranges, capped per beat
+// Otome Hearth's economy and angst state: the pinned numbers; trust and tension in their ranges, capped per beat
 // and per chapter, also across a save; a grievance never closes in the beat that opened it, and closes only where its
 // node allows; a rupture never takes anything unlocked back, and moves to another rupture still owed instead of
 // closing; a pick applies once (first play only) and names whom it touched; reading pays each
@@ -93,10 +93,10 @@ test("the economy's numbers are pinned", () => {
         tarot: 40,
         clawRound: 20,
         clawPlush: 30,
-        // The maintainer's: Kitty Cards pays like the Claw, and a win 20 more.
+        // Kitty Cards pays like the Claw, and a win 20 more.
         kittyGame: 20,
         kittyWin: 20,
-        // #2542, the maintainer's: Cook together pays like Kitty Cards, and a delicious dish 20 more.
+        // #2542: Cook together pays like Kitty Cards, and a delicious dish 20 more.
         cookRound: 20,
         cookDelicious: 20,
         // Proposal: Pinball pays like Kitty Cards, and 10 more for every 5,000 points, up to 80 more.
@@ -107,7 +107,7 @@ test("the economy's numbers are pinned", () => {
       perLevel: 300,
       levels: [1, 10],
       affection: {
-        // The maintainer's, 2026-11-13: 50, was 60.
+        // 50, was 60.
         foil: 50,
         date: 100,
         readHim: 40,
@@ -122,9 +122,9 @@ test("the economy's numbers are pinned", () => {
         closeAndRemember: 5,
         showHim: 5,
       },
-      // The maintainer's, 2026-11-13: the Lead earns by the chapter's climax, none paying the tie (was 150 flat).
+      // The Lead earns by the chapter's climax, none paying the tie (was 150 flat).
       lead: { won: 150, tie: 100, lost: 50 },
-      // #2133: the maintainer lowered it from 300 (2026-11-06).
+      // #2133: lowered from 300.
       outsideCap: 150,
       sideWith: { backed: 30, passedOver: 10 },
       trust: [-3, 3],
@@ -153,7 +153,7 @@ test("the economy's numbers are pinned", () => {
     [0, 199, 200, 449, 450, 3599, 3600, 99_999, -50, Number.NaN].map(economy.levelOf),
     [1, 1, 2, 2, 3, 9, 10, 10, 1, 1],
   );
-  // Each level costs 50 more than the one before, from 200 for level 2 to 600 for level 10 (the maintainer's).
+  // Each level costs 50 more than the one before, from 200 for level 2 to 600 for level 10.
   assert.deepEqual(economy.LEVEL_COSTS, [200, 250, 300, 350, 400, 450, 500, 550, 600]);
   assert.equal(economy.MAX_LEVEL_POINTS, 3600);
 });

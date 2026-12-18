@@ -84,7 +84,7 @@ function createReadMeStub({ answered = [], notebook = [], capped = false }: Stub
       images: { connectionId: null, rating: "sfw", ask: false, expressions: true },
       connections: { narration: "conn-text" },
       forge: { phase: "ready", steps: [] },
-      // Voices on (Settings → Audio, M2b), so the guesses and reactions are voiced through the Engine's voice service.
+      // Voices on (Settings → Audio), so the guesses and reactions are voiced through the Engine's voice service.
       audio: { tts: true },
     },
     player: {

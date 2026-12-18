@@ -10,34 +10,34 @@
 // they may be known; a deleted one never comes back, and nothing is embedded when nothing is left out. P17 and the group
 // chat's take them apart, after their cached part, which stays the same through a conversation; a query's vectors are
 // waited for 1.5 s at most; a reader of the newest memory alone embeds nothing.
-// 2026-12-02 (#2571): the recalled chapters count inside the story's part of the run's memory size (three
+// #2571: the recalled chapters count inside the story's part of the run's memory size (three
 // quarters of it): a plan keeps each only while the timeline it sends plus those kept stays within it, closest first,
 // and its scenes send exactly what it kept. The recall pool's room is the size's other quarter (5k at the default, where
 // it was 5k and 1k of leeway), and every small memory's title says where it falls ("[After chapter 1] …"); a chapter
 // that is no main one falls "between chapters 4 and 5" once main chapter 5 is completed.
-// 2026-12-02 (#2571 on #2572): the last Character Story and the home scenes the timeline does not cover yet, which every
+// #2571 on #2572: the last Character Story and the home scenes the timeline does not cover yet, which every
 // storyline chapter's prompt gets beside the timeline, count inside that part too, so fewer recalled chapters fit.
-// 2026-12-03 (#2614): a chapter whose context was saved at a larger size than the run's has its recalled chapters
+// #2614: a chapter whose context was saved at a larger size than the run's has its recalled chapters
 // fitted again, once, by its first scene that reads a timeline the upkeep owes nothing at the new size.
-// 2026-12-03 (#2615): Messages and the group chat bring earlier chapters back by their newest messages too, only those
+// #2615: Messages and the group chat bring earlier chapters back by their newest messages too, only those
 // their reader may know (the group chat's, shared canon alone), after their cached part, which stays the same through
 // a conversation; the timeline and they keep within three quarters less the reserve (a tenth of the size), which the
 // small memories chosen by meaning keep within there. No index, no vectors or vectors too late: the prompt as before,
 // after one wait.
-// 2026-12-03 (#2615): a date's, a route or repair chapter's, a Character Story's (bond and extra stories too) and a
+// #2615: a date's, a route or repair chapter's, a Character Story's (bond and extra stories too) and a
 // friend's story's plan chooses them as a main chapter's does, fitted the same way, among what every scene of its
 // chapter may know (never another love interest's private chapter), and saves them for its scenes; a Moment's first
 // scene chooses them, having no plan.
-// 2026-12-03 (#2614, #2615, the maintainer's, superseding the parts above where they differ): the memory size is split
+// #2614, #2615 (superseding the parts above where they differ): the memory size is split
 // 65 / 10 / 25. What is recalled by meaning has its own room, a tenth of the size: earlier chapters in every prompt that
 // recalls them, with no count of their own (as many as are close enough and fit, closest first), and in Messages and
 // the group chat the older small memories chosen by meaning, ranked together with those chapters by how close each is.
 // Past the story so far's own part (a timeline the upkeep has not condensed yet, or one at its floor), that room is what
 // is left of both together, so nothing recalled takes the prompt past its size.
-// 2026-12-03 (the maintainer's, later): the End the Story epilogue's plan chooses them too, among the shared chapters
+// Later: the End the Story epilogue's plan chooses them too, among the shared chapters
 // alone, and a route or repair chapter's plan also chooses among his own Character Stories, never another love
 // interest's; each chapter's scenes send exactly what its plan chose.
-// 2026-12-08 (#2676, the maintainer's: memory by place): an earlier chapter whose scenes were set at one of the
+// #2676 (memory by place): an earlier chapter whose scenes were set at one of the
 // chapter's planned places, one the story has been to, gets a bonus on its similarity: it comes before one as close
 // elsewhere, and one a little under the floor comes back, never one about nothing in the plan. Recall's room is as it
 // was. A plan chooses again once it names its places, and its chapter's scenes send that choice; the plan read the first.
@@ -755,7 +755,7 @@ test("#2571, #2615: recalled chapters have their own room, a tenth of the memory
 });
 
 test("#2571 on #2572, #2615: a home scene the timeline does not cover yet, and the last Character Story, are part of the story so far", async () => {
-  // 2026-12-02: both go into every storyline chapter's prompt beside the timeline. #2615: they are part of the story
+  // Both go into every storyline chapter's prompt beside the timeline. #2615: they are part of the story
   // so far's 65%, so once it is past that part, what is recalled by meaning has only what is left of both together.
   // An afternoon at her home with Kai and then a Character Story, both after Night 6, summarized but not in the
   // timeline yet: each goes in by its long summary.
@@ -801,7 +801,7 @@ test("#2571 on #2572, #2615: a home scene the timeline does not cover yet, and t
 });
 
 test("#2614: a chapter's recalled chapters are fitted again to a lowered size, once the upkeep owes the timeline nothing", async () => {
-  // The maintainer's (2026-12-03): the chapter in progress shrinks too. Its first scene after the upkeep (S/story/
+  // The chapter in progress shrinks too. Its first scene after the upkeep (S/story/
   // beats.ts, `fit`) fits what its plan chose at the larger size as a plan would, and saves what is left.
   const { t, long, options, plan, resize } = await longHarbour("r-recallrefit-aaaaaa");
   await resize(30_000);
@@ -1270,7 +1270,7 @@ test("#2615: every kind of chapter's plan recalls earlier chapters by meaning, o
 });
 
 test("#2615: the epilogue's plan recalls the shared earlier chapters by meaning, and its scenes send exactly those", async () => {
-  // The maintainer's (2026-12-03). Before: the End the Story epilogue chose none. Its scenes are everyone's, as a main
+  // Before: the End the Story epilogue chose none. Its scenes are everyone's, as a main
   // chapter's are, so it chooses among the shared chapters alone: never her route chapter nor Kaveh's own story.
   const t = await plansHarbour("r-plansepil-aaaaaa");
   // The finale, read to its end: the epilogue follows it, some time later.
@@ -1832,7 +1832,7 @@ test("after memory upkeep writes a chapter's summary, it is indexed too", async 
 });
 
 test("Settings offers an embedding connection only once the recall status confirms the Engine lets it choose", () => {
-  // Dottore: while the status loads or fails, the picker behaves as on an older Engine (Built-in alone).
+  // While the status loads or fails, the picker behaves as on an older Engine (Built-in alone).
   assert.equal(embeddingsChoosable(undefined), false, "loading");
   assert.equal(embeddingsChoosable(null), false, "failed");
   assert.equal(embeddingsChoosable({}), false, "no answer");

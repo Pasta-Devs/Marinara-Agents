@@ -9,7 +9,7 @@ import {
 import { slpProfileSubscriptionState } from "../packages/slurp2/src/engine/packages/client/src/slp/features/economy/slp-economy-subscription-state";
 import { holdNewSlpFeedPosts } from "../packages/slurp2/src/engine/packages/client/src/slp/features/feed/slp-feed-refresh";
 
-// Redesign step 3.2: hero + pills only, fan cards on the Posts tab, Edit profile once, resume a
+// The profile's hero + pills only, fan cards on the Posts tab, Edit profile once, resume a
 // cancelled subscription, no carousel arrows on locked media, own posts skip the "new posts" pill.
 const root = join(import.meta.dirname, "..", "packages/slurp2/src/engine/packages");
 const src = (path: string) => readFileSync(join(root, path), "utf8");
@@ -95,7 +95,7 @@ assert.match(screen, /\{activeTab === "posts" && \(goalForViewer \|\| arcsQuery\
 const tools = screen.slice(screen.indexOf("function SlpCreatorToolsCard"));
 assert.match(
   tools,
-  // Step 7: a world Creator's tools start with "New post" (the composer sheet), then Edit profile.
+  // A world Creator's tools start with "New post" (the composer sheet), then Edit profile.
   /\{!viewingOwnCreator && \(\s*<div className="flex flex-wrap gap-2">\s*<SlpButton variant="quiet" onClick=\{\(\) => openComposer\(\)\}[\s\S]*?<\/SlpButton>\s*<SlpButton variant="quiet" onClick=\{onEdit\}/u,
 );
 assert.match(actions, /if \(viewingOwnCreator\) \{[\s\S]*?onClick=\{onEdit\}/u, "the own row keeps Edit profile");
@@ -122,7 +122,7 @@ assert.deepEqual(
 );
 assert.equal(holdNewSlpFeedPosts(feed, mark).held.length, 2, "without the predicate nothing changes");
 const hub = client("app/screens/SlpScreenHub.tsx");
-// Fix phase 1 (R1-021): the server flags the persona's own Creator (the source id never reached the feed).
+// The server flags the persona's own Creator (the source id never reached the feed).
 assert.match(hub, /\(\{ creator \}\) => \(creator as \{ ownedByViewer\?: boolean \}\)\.ownedByViewer === true,/u);
 // The pill shows up to three posters' faces and pops two stars once (static under reduced motion).
 assert.match(

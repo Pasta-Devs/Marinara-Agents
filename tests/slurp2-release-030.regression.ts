@@ -1,5 +1,5 @@
 /**
- * Slurp release step (user, 2026-09-29): restored failed Pulse tasks say where to start them
+ * Restored failed Pulse tasks say where to start them
  * again, Stir sub-pages have a back arrow and close on Android / browser back, the Stir tab icon is
  * a plain nav glyph, the last phone tab is More again, and Pulse has its quick starts back.
  */
@@ -98,7 +98,7 @@ backLayer();
   assert.match(rows, /kind: "run-audience",[\s\S]*?api\.post\("\/slurp2\/slurp\/actions\/run-audience", \{\}\)/u);
 }
 
-// 4. Long Creator lists (user): past 12 Creators the pickers get a search; picked ones stay in front.
+// 4. Long Creator lists: past 12 Creators the pickers get a search; picked ones stay in front.
 {
   const creators = Array.from({ length: 30 }, (_, index) => ({
     id: `c${index}`,

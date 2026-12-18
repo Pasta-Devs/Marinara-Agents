@@ -1,5 +1,5 @@
 /**
- * 7b-s: Slurp Support is one account with one thread per Creator, shared by every persona. Older
+ * Slurp Support is one account with one thread per Creator, shared by every persona. Older
  * data kept Support's lines inside persona chats; the migration moves them (no loss, idempotent,
  * also after a restore). What Support says may change the Creator (mood, focus, plans, memory),
  * never a persona's relationship. Runs the real rules on an in-memory store; wiring pins at the end.
@@ -98,7 +98,7 @@ async function main() {
       { id: "ben-kai", viewerAccountId: "persona-ben", creatorAccountId: "kai" },
       { id: "ben-gone", viewerAccountId: "persona-ben", creatorAccountId: "deleted-creator" },
     );
-    // Anna: the kept Support sign-up chat (step 10), then Anna talks to Mira as herself.
+    // Anna: the kept Support sign-up chat, then Anna talks to Mira as herself.
     const keptAt = new Date(clock);
     const kept = slpSceneThreadMessages({
       preset: "support",
@@ -113,7 +113,7 @@ async function main() {
     }).map((message) => line("anna-mira", message.role, message.content, { metadata: message.metadata }));
     clock += 10 * 60_000;
     const annaOwn = [line("anna-mira", "viewer", "hi Mira, huge fan"), line("anna-mira", "creator", "aww thank you!")];
-    // Ben: talks to Mira, writes as Support once (7b-m, inside Ben's chat), Mira answers Support, then a
+    // Ben: talks to Mira, writes as Support once (inside Ben's chat), Mira answers Support, then a
     // broadcast and a PPV Ben bought arrive, and Ben talks again.
     const benBefore = [line("ben-mira", "viewer", "love your gym posts"), line("ben-mira", "creator", "haha thanks")];
     const benSupport = [
@@ -269,7 +269,7 @@ async function main() {
       more: "streams",
       less: "",
       takeaway: "Desk Dana told me: my Friday streams do well",
-      // W: a wish for the wider world (Stir plans it); empty when there is none.
+      // A wish for the wider world (Stir plans it); empty when there is none.
       stir: "",
     });
     assert.equal(
@@ -294,7 +294,7 @@ async function main() {
   }
 
   // 4. The talk changes the Creator (one memory now; steering and one idea as a Stir proposal the
-  //    player confirms, W) and Support's thread only.
+  //    player confirms) and Support's thread only.
   {
     type Write = { what: string; id: string; value?: unknown };
     const writes: Write[] = [];
@@ -304,7 +304,7 @@ async function main() {
       recordThreadOutcome: async (threadId, outcome) =>
         void writes.push({ what: "thread", id: threadId, value: outcome }),
       readSteering: async () => steering,
-      // W: steering and the idea wait on the reply as Stir cards (tests/slurp2-stir.regression.ts).
+      // Steering and the idea wait on the reply as Stir cards (tests/slurp2-stir.regression.ts).
       propose: async (replyId, proposal) => void writes.push({ what: "proposal", id: replyId, value: proposal }),
       hasMemory: async (_creatorAccountId, sourceHash) => memories.has(sourceHash),
       addMemory: async (creatorAccountId, memory) => {

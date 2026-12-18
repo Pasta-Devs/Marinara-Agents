@@ -1,4 +1,4 @@
-// Otome Hearth's generation core (M1): a JSON reply is parsed, checked by its schema and `normalize`, and gets exactly
+// Otome Hearth's generation core: a JSON reply is parsed, checked by its schema and `normalize`, and gets exactly
 // one repair turn; a refusal is a 422; every prompt is logged through debugOverride with care lines redacted; the
 // per-run queue reads the cache again, so a request behind the writer never writes twice; and the background queue
 // requeues a job only when admission refused it, so an admitted job never calls the model twice. #2039: a prompt

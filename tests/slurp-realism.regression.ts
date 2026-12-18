@@ -24,7 +24,7 @@ const setSelfies = share({ companyCanHoldCamera: true, intent: "set", effort: "h
 const casualSelfies = share({ companyCanHoldCamera: true, intent: "casual", effort: "low" }, "selfie");
 assert.ok(setSelfies < 0.2, `a planned shoot is a selfie ${Math.round(setSelfies * 100)}% of the time`);
 assert.ok(casualSelfies > setSelfies * 2, "an ordinary day should still be mostly a phone in her hand");
-// Slice I (user, 2026-09-28): the old "a planned shoot is mostly a timer" rule is loosened (timer shots
+// The old "a planned shoot is mostly a timer" rule is loosened (timer shots
 // ~15-20 % of a feed, more camera variety). A planned shoot is still shot hands-free: a timer, the desk
 // camera or somebody else holding it, just not always the timer.
 const setShare = (source: string) => share({ companyCanHoldCamera: true, intent: "set", effort: "high" }, source);

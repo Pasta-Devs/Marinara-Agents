@@ -33,7 +33,7 @@ async function main() {
   // The store validates both halves of a deep link and migrates every persisted legacy section.
   assert.match(store, /isSlpBackstageSection\(value\.section\)/u);
   assert.match(store, /targetBelongsToSection\(value\.section, value\.target\)/u);
-  // Slice 12 renamed SLURP_LEGACY_SETTINGS_DESTINATION to SLP_LEGACY_SETTINGS_DESTINATION.
+  // SLURP_LEGACY_SETTINGS_DESTINATION was renamed to SLP_LEGACY_SETTINGS_DESTINATION.
   assert.match(store, /SLP_LEGACY_SETTINGS_DESTINATION/u);
   assert.match(home, /section: "overview"/u);
   assert.match(settings, /const settingsSections = SLURP_SETTINGS_SECTIONS;/u);

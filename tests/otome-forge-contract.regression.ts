@@ -1,4 +1,4 @@
-// Otome Hearth's content contract and content rules (M1): every prompt kind gets the wording it may use (Home and
+// Otome Hearth's content contract and content rules: every prompt kind gets the wording it may use (Home and
 // care stay SFW under any Heat and still list the Lines), the Dark romance addition appears only under Dark, image
 // prompts carry the rating and an adult tag for every person, and the 18+ gate and fixed Lines are enforced by the
 // same pure rules on the client and the server. The player's own limits take Allow, Veil or Line, as the built-in

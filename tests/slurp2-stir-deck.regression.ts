@@ -1,5 +1,5 @@
 /**
- * W: the Stir tab slides up as a sheet over the page it was opened from. Every Stir link opens it, any other
+ * The Stir tab slides up as a sheet over the page it was opened from. Every Stir link opens it, any other
  * move closes it, and the sheets Stir opens (play, plan, Pulse) stack on top of it instead of closing it.
  */
 import assert from "node:assert/strict";

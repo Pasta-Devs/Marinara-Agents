@@ -84,7 +84,7 @@ for (const bad of [undefined, 0, -3, Number.NaN]) {
 }
 
 // ── Defaults and stored values ──────────────────────────────────────────────
-// Confirmed with the maintainer: Normal for both.
+// Normal for both, on purpose.
 assert.equal(SLURP_DEFAULT_WORLD_ACTIVITY, "normal");
 assert.equal(SLURP_DEFAULT_PLATFORM_SCALE, "normal");
 assert.equal(slurpWorldActivityMultiplier(undefined), 1);

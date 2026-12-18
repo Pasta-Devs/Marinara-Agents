@@ -1,11 +1,11 @@
-// Otome Hearth M4 on M3's Home: Wear at home puts the look on Home (his cut out once, queued by the Wardrobe that wears
+// Otome Hearth's Wardrobe on Home: Wear at home puts the look on Home (his cut out once, queued by the Wardrobe that wears
 // it or by Home's next read, his faces read on the look he wears, the uncut look when the cut-out fails, initials with
 // no art; hers on Me, cut out the same way); the line a love
 // interest says on noticing her new look (P19) is Home's love interest's by default, shows on Me while she wears that
 // look, and Home is told while it is being written (also when it lands during a read: Home and the Wardrobe never
 // answer "none, and not noticing" then); Home's back layer takes his newest Album CG, an owned Memory's included, dated
-// when it was won (its art may be its banner's, painted before); and M4's Snapshots and Character Stories stay with
-// their love interest in M3's own-reader prompts (P15, P16, P17), as in M4's own P19 and P24, a Character Story but for
+// when it was won (its art may be its banner's, painted before); and Snapshots and Character Stories stay with
+// their love interest in the own-reader prompts (P15, P16, P17), as in P19 and P24, a Character Story but for
 // the overview of the whole timeline.
 import assert from "node:assert/strict";
 import test from "node:test";
@@ -603,7 +603,7 @@ test("A Memory won after a story CG of his stands behind him and ends the Album,
   );
 });
 
-// ── The knowledge boundary: M4's private canon in M3's own-reader prompts ──
+// ── The knowledge boundary: private canon won from Wish in the own-reader prompts ──
 
 // #2066: a story prompt opens with the shared story context, then its own instructions: both are system messages.
 const system = (messages: Messages) =>

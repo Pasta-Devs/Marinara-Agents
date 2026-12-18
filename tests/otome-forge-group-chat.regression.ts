@@ -578,7 +578,7 @@ test("P17g's parser: whoever the newest message names answers, by name or first 
   for (const unnamed of ["Is anyone up?", "Solstice tonight", "Mireilles", ""]) {
     assert.equal(typeof answer(unnamed, "Kai"), "object", unnamed);
   }
-  // A title or article is no one's name: "il" never names Il Dottore, "Mr." never names Mr. Darcy (CodeRabbit, #2168).
+  // A title or article is no one's name: "il" never names Il Dottore, "Mr." never names Mr. Darcy (#2168).
   const titled = [
     ...members,
     { id: "li-dottore-zz99", name: "Il Dottore", stickers: [] },
@@ -1100,7 +1100,7 @@ test("Close and remember in the group: P18g, one session with its members, no af
   assert.ok(JSON.stringify(dm.messages).includes(MEMORY.memory));
   assert.equal((await t.call("POST", send, { body: { text: "Again." } })).status, 200);
   const next = t.groupCalls().at(-1)!.messages[1]!.content;
-  // 2026-12-02 (#2571): each conversation listed as over says where it falls among the main chapters, as every other
+  // #2571: each conversation listed as over says where it falls among the main chapters, as every other
   // memory does: this one was saved after chapter 2, the newest main chapter completed.
   assert.ok(next.includes(`CONVERSATIONS THAT ARE OVER (in this group chat)\n- [After chapter 2] ${MEMORY.memory}`));
   assert.ok(!next.includes(`# Recalled memory: A group chat with`));

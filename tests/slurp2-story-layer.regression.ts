@@ -1,5 +1,5 @@
 /**
- * S — a Story opens in Slurp's own layer, not inside the Engine modal: the Engine modal brought a second close
+ * A Story opens in Slurp's own layer, not inside the Engine modal: the Engine modal brought a second close
  * button next to the Story's own one (its header was only hidden by a `first-child` CSS guess).
  */
 import assert from "node:assert/strict";

@@ -436,7 +436,7 @@ test("images off: nothing is designed or painted, and the book holds her built-i
 
 test("a love interest at level 2 or more gets his nine designed, then one painted sticker per level reached", async () => {
   const t = await stickerWorld("r-stlevels-aaaaaa");
-  // The standalone art calls run on the Messages connection (the maintainer's, 2026-11-10), never Planning.
+  // The standalone art calls run on the Messages connection, never Planning.
   await t.store.updateDoc(runDocTarget("world", worldId(t.runId)), normalizeWorld, (world) => ({
     ...world,
     connections: { narration: "conn-text", structured: "conn-plan", chat: "conn-chat" },

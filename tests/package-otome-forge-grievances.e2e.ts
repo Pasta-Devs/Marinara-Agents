@@ -44,7 +44,7 @@ const WON_DATE = {
   art: null,
   story: null,
 };
-/** A second won date, no picture, its title one word wider than a phone's card (Dottore). */
+/** A second won date, no picture, its title one word wider than a phone's card. */
 const LONG_DATE = {
   ...WON_DATE,
   id: "dates-0-a2",
@@ -307,7 +307,7 @@ function createStub({
       li: MIR,
       title: "Lanterns on the Canal",
       place: "fairground",
-      // As long as the maintainer's own: the card must still give the text its width.
+      // As long as a real player's: the card must still give the text its width.
       placeName: "The Ninth's private box at the capital's opera house, on a closed dress-rehearsal night",
       makeItRight: false,
       state: eveningCounted ? "finished" : "done",
@@ -964,7 +964,7 @@ test("Otome Hearth 0.34.8: the Story home's arc line is centred and never splits
   test.setTimeout(120_000);
   const mobile = testInfo.project.name.includes("mobile");
   await page.emulateMedia({ colorScheme: "dark", reducedMotion: "reduce" });
-  // The maintainer's own arc: its label and "chapter 3 of 5" wrapped as "... CHAPTER 3 OF" / "5" on an iPhone.
+  // A real arc: its label and "chapter 3 of 5" wrapped as "... CHAPTER 3 OF" / "5" on an iPhone.
   const arc = {
     number: 6,
     kind: "breathing",
@@ -1057,7 +1057,7 @@ test("Otome Hearth 0.34.8: with Ask before painting, a date's first Paint it hol
   const card = root.locator(".of-album-date").filter({ hasText: "An Evening at the Aquarium" });
   const paint = card.getByRole("button", { name: "Paint the place of An Evening at the Aquarium" });
   await press(paint);
-  // The open only holds the paint (Dottore, #2349): no Painting… while it waits, or after.
+  // The open only holds the paint (#2349): no Painting… while it waits, or after.
   await expect(paint).toHaveAttribute("aria-disabled", "true");
   await expect(card.getByText("Painting…")).toHaveCount(0);
   stub.releaseOpen();

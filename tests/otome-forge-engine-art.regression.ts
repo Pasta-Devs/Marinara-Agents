@@ -199,7 +199,7 @@ test("engineLook: a card's full body with its faces, else its neutral bust, else
   assert.equal(await personaAvatarPath(personas({}), "persona-ava"), "");
   assert.equal(await personaAvatarPath(personas({ avatarPath: AVA }), ""), "");
   await assert.rejects(personaAvatarPath(personas({}, true), "persona-ava"), /busy/u);
-  // From Engine #10015's D2 on, `data` is the card and the avatar sits on the record (Marinara-Agents#2554).
+  // From Engine #10015 on, `data` is the card and the avatar sits on the record (Marinara-Agents#2554).
   const cardRecord = (avatarPath: string | null) => ({
     resources: {
       listPersonas: async (ids?: string[]) =>

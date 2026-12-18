@@ -1,4 +1,4 @@
-/** Redesign step 9 (operator tools): Deep details summary + canvas routing, image context, report sheet, share rows. */
+/** The redesigned operator tools: Deep details summary + canvas routing, image context, report sheet, share rows. */
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
@@ -118,7 +118,7 @@ assert.match(canvas, /slpFlowCanvasColumns\(available/u, "the canvas fits the wi
 // 2. Deep details on phones: summary first, one group of five rows, opaque panel, honest states.
 const modal = src("modules/post/SlpDeepDetailsModal.tsx");
 const summary = src("modules/post/SlpDeepDetailsSummary.tsx");
-// M (user, 2026-09-28): the rows became the post's story and moved into one pure model
+// The rows became the post's story and moved into one pure model
 // (slp-deep-details-story.ts and its rows, own regression); the phone still opens on a short list of rows.
 const story = src("modules/post/slp-deep-details-story.ts") + src("modules/post/slp-deep-details-story-rows.ts");
 for (const [key, title] of [

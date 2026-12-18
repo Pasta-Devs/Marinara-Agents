@@ -319,7 +319,7 @@ test("Take picture paints one photo, its prompt written once: his look, her look
     t.paid[3]!.request.prompt,
     /Reference images, in order: Kai's face; Ines's face; the place behind them\./u,
   );
-  // A card unlinked after it gave him his sprite: the sprite he still stands in is his reference (CodeRabbit, #2161).
+  // A card unlinked after it gave him his sprite: the sprite he still stands in is his reference (#2161).
   await t.store.updateDoc(runDocTarget("unit", unitId(t.runId, KAI)), normalizeUnit, (unit) => {
     const { cardId: _unlinked, ...rest } = unit;
     return rest;
@@ -459,7 +459,7 @@ test("the photo's prompt: both of them posing, each pick in words, the labels, t
   assert.match(solo.prompt, /safe for work, fully clothed/u);
   assert.match(solo.negativePrompt, /nudity, nsfw, sexual content, lingerie/u);
   assert.match(solo.negativePrompt, /extra people/u);
-  // How many people to draw (the maintainer's anatomy report, 2026-11-03), with no limbs counted.
+  // How many people to draw (from a report of bad anatomy), with no limbs counted.
   assert.match(solo.prompt, /Draw exactly two people, each appearing once\./u);
   assert.doesNotMatch(solo.prompt, /two arms|five fingers/u);
 

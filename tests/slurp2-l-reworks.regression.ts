@@ -25,11 +25,11 @@ import { slpWithSetPictureChange } from "../packages/slurp2/src/engine/packages/
 import { slpCreatorPostUpdateSchema } from "../packages/slurp2/src/engine/packages/shared/src/slp/slp-social.schema.ts";
 import { slurp2Source } from "./slurp2-source.ts";
 
-// L (larger reworks from review 1).
+// Larger reworks from a review.
 const pkg = join(import.meta.dirname, "..", "packages/slurp2/src/engine/packages");
 const read = (path: string) => slurp2Source(join(pkg, path));
 
-// ── R1-012: the Details verdicts are the server's own rules ──
+// ── The Details verdicts are the server's own rules ──
 {
   // The rise blocker agrees with the rule it explains, over a grid of states.
   const values = [0, 19, 20, 35, 36, 39, 40, 41, 45, 60, 80, 100];
@@ -113,7 +113,7 @@ const read = (path: string) => slurp2Source(join(pkg, path));
   );
 }
 
-// ── R1-011: Prompt details builds from the reply's inputs ──
+// ── Prompt details builds from the reply's inputs ──
 {
   const promptRoute = read("server/src/slp/features/messages/slp-messages-creator-routes.ts");
   const operation = read("server/src/slp/features/messages/slp-message-operation.ts");
@@ -128,7 +128,7 @@ const read = (path: string) => slurp2Source(join(pkg, path));
   assert.doesNotMatch(promptRoute, /const fan = await slurp\.getViewer/u);
 }
 
-// ── R1-034: a kept promise is recorded at publish, not when the slot is prepared ──
+// ── A kept promise is recorded at publish, not when the slot is prepared ──
 {
   const reserveOperation = read("server/src/slp/features/feed/reserve/slp-reserve-operation.ts");
   assert.doesNotMatch(reserveOperation, /recordSlurpPromiseKept/u);
@@ -152,7 +152,7 @@ const read = (path: string) => slurp2Source(join(pkg, path));
   );
 }
 
-// ── R1-116: the audience estimate models Fan Types, tips, unlocks, AI runs and the world dial ──
+// ── The audience estimate models Fan Types, tips, unlocks, AI runs and the world dial ──
 {
   const tuning = slurpTuningForPreset("realistic");
   const run = (world: Parameters<typeof estimateSlurpSimulation>[3]) =>
@@ -198,7 +198,7 @@ const read = (path: string) => slurp2Source(join(pkg, path));
     /return Math\.min\(boosted, settings\.modelBudget\.jobs\.thread\.maxPerDay\);/u,
   );
   // Both screens hand the estimate the settings, not the tuning alone.
-  // Merge L × F: the settings with the AI budget sized for today's Creators (changed on purpose).
+  // The settings with the AI budget sized for today's Creators (changed on purpose).
   assert.match(
     read("client/src/slp/features/audience/SlpAudiencePanel.tsx"),
     /world=\{\{ \.\.\.settings, modelBudget: effectiveBudget \}\}/u,
@@ -209,7 +209,7 @@ const read = (path: string) => slurp2Source(join(pkg, path));
   );
 }
 
-// ── R1-120 (part): the Calendar panel and the event activation options go through locales ──
+// ── The Calendar panel and the event activation options go through locales ──
 {
   const en = JSON.parse(read("client/src/slp/locales/en.json")) as Record<string, string>;
   const calendar = read("client/src/slp/features/world/SlpCalendarPanel.tsx");
@@ -244,7 +244,7 @@ const read = (path: string) => slurp2Source(join(pkg, path));
     assert.ok(!events.includes(literal), `events still say ${literal}`);
 }
 
-// ── R1-019 (part): typing after a photo ──
+// ── Typing after a photo ──
 {
   const media = read("server/src/slp/features/messages/slp-messages-media-routes.ts");
   assert.equal(
@@ -266,7 +266,7 @@ const read = (path: string) => slurp2Source(join(pkg, path));
   assert.match(answer, /closeTools\(\)/u);
 }
 
-// ── R1-039 (part): Replace and Crop act on the chosen picture of a set ──
+// ── Replace and Crop act on the chosen picture of a set ──
 {
   const crop = { x: 0.1, y: 0.2, width: 0.5, height: 0.5, sourceWidth: 1024, sourceHeight: 1536 };
   const set = [
@@ -282,7 +282,7 @@ const read = (path: string) => slurp2Source(join(pkg, path));
   assert.equal(replaced[0]!.imageUrl, "/m/1", "the URL stays the position's");
   const replacedCropped = slpWithSetPictureChange(set, 1, { replaced: true, crop }) as Record<string, unknown>[];
   assert.deepEqual(replacedCropped[0]!.crop, crop, "a replacement keeps the crop chosen with it");
-  // Merge L × V: a new file never keeps the old picture's size (the frame ratio), and takes its own.
+  // A new file never keeps the old picture's size (the frame ratio), and takes its own.
   const sized = [{ ...set[0]!, width: 800, height: 1000 }];
   const resized = slpWithSetPictureChange(sized, 1, { replaced: true, crop: undefined }) as Record<string, unknown>[];
   assert.equal("width" in resized[0]! || "height" in resized[0]!, false, "the old size goes with the old file");

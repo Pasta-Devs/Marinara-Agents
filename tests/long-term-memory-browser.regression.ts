@@ -4029,7 +4029,7 @@ async function main() {
           details: { extractionOutcome: { droppedUnits: 0, droppedCandidates: [] } },
         }),
         // Fixture events predate the one-hour stale-threshold, so a started step in
-        // a completed operation must not read as unfinished (M1), while a
+        // a completed operation must not read as unfinished, while a
         // started-only operation still reads "No completion recorded".
         debugEvent("oldstarted", "extract_source_note", "started"),
         // Every recall is an ordinary history row: one names its source chat by the
@@ -4092,7 +4092,7 @@ async function main() {
             ],
           },
         }),
-        // D31: explicit memory-id references the Vault memory filter must match (produced
+        // Explicit memory-id references the Vault memory filter must match (produced
         // target, rejected recall candidate), plus operations it must not: an unrelated
         // source and an apply carrying only change/mutation ids.
         debugEvent("target", "evidence_units_compiled", "ok", {
@@ -4191,7 +4191,7 @@ async function main() {
       let debugLogRequests = 0;
       const debugReviewSources = structuredClone(reviewSources);
       const assertDebugActivity = async (activityPage: typeof page, navigation: "desktop" | "mobile") => {
-        // D18/D33: the noncompact Activity log Retry keeps a 44px target. Fail the
+        // The noncompact Activity log Retry keeps a 44px target. Fail the
         // first load, measure the Retry, then recover through it.
         debugLogError = true;
         await openActivityLog(activityPage);
@@ -4233,7 +4233,7 @@ async function main() {
           secondsAfter(75),
           "the header time is the operation's last event",
         );
-        // M1: a completed operation's old started steps must not age into "No completion
+        // A completed operation's old started steps must not age into "No completion
         // recorded"; a started-only old operation still must.
         assert.doesNotMatch(estimated, /No completion recorded/u);
         assert.match(await operation("oldstarted"), /No completion recorded/u);
@@ -4514,10 +4514,10 @@ async function main() {
         assert.ok(rowTimes.length > 0 && rowTimes.every((row) => row.datetime && /\bago$/u.test(row.text ?? "")));
         assert.equal(rowTimes.find((row) => row.id === "estimated")?.datetime, secondsAfter(75));
         await operation("recall");
-        // M6: the recalled-memory link keeps a 44px touch target.
+        // The recalled-memory link keeps a 44px touch target.
         const recalledBox = await activity.locator('[data-ltm-recalled-note="world_legacy_global"]').boundingBox();
         assert.ok(recalledBox && recalledBox.height >= 44, "recalled memory links keep a 44px touch target");
-        // PR 4 (#1275): label/separator/health and honest export controls.
+        // #1275: label/separator/health and honest export controls.
         assert.equal(
           await activity.getByRole("heading", { name: "Activity log", exact: true }).count(),
           1,
@@ -4563,20 +4563,20 @@ async function main() {
           assert.match(healthText, /Semantic search available · Renamed connection \(bge-m3\)/u);
           assert.equal(await sourceChangedNote.count(), 0, "a renamed connection with usable vectors shows no note");
         }
-        // D21: operation metadata composes with one spaced middle-dot separator.
+        // Operation metadata composes with one spaced middle-dot separator.
         assert.match(reported, /Reasoning: 8 tokens · Output: 12 tokens[\s\S]*Total: 60 tokens/u);
-        // D20: runtime count/weight names read as localized labels, not camelCase.
+        // Runtime count/weight names read as localized labels, not camelCase.
         assert.match(breakdown, /12 candidates · 7 units · 2 mutations/u);
         assert.doesNotMatch(breakdown, /totalCandidates|deduplications/u);
         assert.match(recall, /Tokens used\s+42/u);
         assert.doesNotMatch(recall, /42 used tokens/u, "the used-token count is not repeated under Details");
         assert.match(recall, /Ranking weights\s+Meaning match 0\.6/u);
         assert.doesNotMatch(recall, /Semantic weight/u);
-        // D23: a completed operation's start step is Started/Succeeded, never Running.
+        // A completed operation's start step is Started/Succeeded, never Running.
         assert.match(estimated, /Started/u);
         assert.match(estimated, /Succeeded/u);
         assert.doesNotMatch(estimated, /Running/u);
-        // D14: a warning status carries an icon and stronger weight.
+        // A warning status carries an icon and stronger weight.
         await operation("truncated");
         const warningStatus = details.locator('[data-ltm-debug-detail-status="completed_with_warnings"]');
         assert.equal((await warningStatus.locator("svg").count()) > 0, true, "warning status shows an icon");
@@ -4586,11 +4586,11 @@ async function main() {
           1,
           "warning status label is emphasized",
         );
-        // D13: Copy JSON keeps its polite live-region confirmation and reset.
+        // Copy JSON keeps its polite live-region confirmation and reset.
         await operation("estimated");
         await details.getByRole("button", { name: /^Copy JSON/u }).click();
         await activity.locator('[role="status"]', { hasText: "Copied" }).first().waitFor();
-        // D07: export uses a timestamped fallback filename and announces success.
+        // Export uses a timestamped fallback filename and announces success.
         const exportButton = activity.getByRole("button", { name: "Export full log" });
         const downloadPromise = activityPage.waitForEvent("download");
         await exportButton.click();
@@ -4614,7 +4614,7 @@ async function main() {
           0,
         );
         assert.equal(await activity.locator('[data-ltm-status][role="status"]').count(), 0);
-        // D07: a failed export surfaces the server's JSON error text.
+        // A failed export surfaces the server's JSON error text.
         debugExportError = true;
         await exportButton.click();
         await toastWith(activityPage, "Export fixture failed.").waitFor({ timeout: 5000 });
@@ -4626,7 +4626,7 @@ async function main() {
           1,
         );
         debugExportError = false;
-        // D32: Clear confirms its all-chat scope and permanent, memory-safe behavior;
+        // Clear confirms its all-chat scope and permanent, memory-safe behavior;
         // cancelling makes no DELETE request.
         const clearButton = activity.getByRole("button", { name: "Clear", exact: true });
         const clearDeletesBefore = debugClearDeletes;
@@ -4668,17 +4668,17 @@ async function main() {
         await clearButton.click();
         await toastWith(activityPage, "Activity log cleared.").waitFor({ timeout: 5000 });
         assert.equal(debugClearDeletes, clearDeletesBefore + 1);
-        // D06: focus returns to the initiating control after the host confirmation.
+        // Focus returns to the initiating control after the host confirmation.
         await activityPage.waitForFunction(() =>
           [...document.querySelectorAll("button")].some(
             (button) => button.textContent?.trim() === "Clear" && button === document.activeElement,
           ),
         );
-        // Item 9 replaces the old D05 step: the record switch lives on the Activity page and saves on its own
-        // (the full check is in the "Item 9" block), so Memory Settings has no recall-explanations control left.
+        // The record switch lives on the Activity page and saves on its own (the full check is with the Activity page
+        // below), so Memory Settings has no recall-explanations control left.
         await activityPage.locator("[data-ltm-activity-record]").waitFor();
         await openActivityLog(activityPage);
-        // D06 repair: a same-turn double Refresh must coalesce into one debug-log
+        // A same-turn double Refresh must coalesce into one debug-log
         // request; the button guard reads React Query's rendered `isFetching`, which is
         // still false for a second activation in the same task.
         debugLogDelayMs = 200;
@@ -4735,16 +4735,16 @@ async function main() {
           await reopenActivityLog(activityPage);
           await activity.locator('[data-ltm-debug-operation="estimated"]').waitFor();
         }
-        // M2: a recall whose chat resolves through /scope-targets shows the chat label.
+        // A recall whose chat resolves through /scope-targets shows the chat label.
         const resolvedRecall = await operation("recall-desktop");
         assert.match(resolvedRecall, /Recall from Current Final Branch/u);
         assert.doesNotMatch(resolvedRecall, /desktop-chat/u);
-        // M4: labelled Details facts (and the resolved source memory) render in the workbench.
+        // Labelled Details facts (and the resolved source memory) render in the workbench.
         const estimatedFacts = await operation("estimated");
         assert.match(estimatedFacts, /Details[\s\S]*Source: Legacy global memory/u);
         assert.match(estimatedFacts, /Model: fixture-model/u);
         assert.match(estimatedFacts, /Duration: 500 ms/u);
-        // M3: search also matches the displayed subject, which is not in any event text.
+        // Search also matches the displayed subject, which is not in any event text.
         await showEvents();
         await searchBox.fill("Current Final Branch");
         await activity.locator('[data-ltm-debug-operation="recall-desktop"]').waitFor();
@@ -4760,7 +4760,7 @@ async function main() {
           true,
         );
         if (navigation === "mobile") {
-          // M5: selecting a row on a phone opens Details and moves focus to its tab,
+          // Selecting a row on a phone opens Details and moves focus to its tab,
           // leaving nothing focused on the now-hidden row; the switcher returns to Events.
           await showEvents();
           const focusRow = activity.locator('[data-ltm-debug-operation="estimated"]');
@@ -4775,7 +4775,7 @@ async function main() {
         }
         return details;
       };
-      // D31: the Vault memory link opens Debug filtered to that memory, with no server
+      // The Vault memory link opens Debug filtered to that memory, with no server
       // correlation. The filter matches only explicit structured memory-id references.
       const assertMemoryFilteredDebug = async (debugPage: typeof page, navigation: "desktop" | "mobile") => {
         const activity = debugPage.locator('[data-ltm-surface="activity"]');
@@ -5298,7 +5298,7 @@ async function main() {
         await hiddenPage.close();
       }
       const desktopDebugPage = await openDebugActivity(browserContext, "desktop");
-      // D31-adjacent handoff: a resolved recall-memory name opens its Vault memory.
+      // A resolved recall-memory name opens its Vault memory.
       await desktopDebugPage.locator('[data-ltm-debug-operation="recall"]').click();
       await desktopDebugPage.locator('[data-ltm-recalled-note="world_legacy_global"]').click();
       await desktopDebugPage.locator('[data-ltm-surface="vault"]').waitFor();
@@ -8522,7 +8522,7 @@ async function main() {
         assert.equal(writes.at(-1)?.autoAcceptSafeChanges, false, "I add them myself turns off both switches");
         await memoriesPage.close();
       }
-      // Item 8: a branch chat's "Show" opens this chat's own memories every time (never a remembered place or filter),
+      // A branch chat's "Show" opens this chat's own memories every time (never a remembered place or filter),
       // and a row's "From branch" chip narrows the list to that branch until "Show all".
       {
         const branchPage = await browserContext.newPage();
@@ -8634,7 +8634,7 @@ async function main() {
         assert.equal(await branchPage.locator("[data-ltm-note-id]").count(), allRows, "Show all restores the list");
         await branchPage.close();
       }
-      // Item 9: Activity is its own page in the memory workspace, with its "Record recall explanations" switch on it.
+      // Activity is its own page in the memory workspace, with its "Record recall explanations" switch on it.
       {
         const activityPage = await browserContext.newPage();
         await activityPage.setViewportSize({ width: 1280, height: 900 });
@@ -8790,7 +8790,7 @@ async function main() {
         await activityPage.locator('[data-ltm-surface="vault"]').first().waitFor({ timeout: 5_000 });
         await activityPage.close();
       }
-      // Item 10: "What model to use?" is a stacked list on a phone (labelled stars, no sideways scroll) and the same
+      // "What model to use?" is a stacked list on a phone (labelled stars, no sideways scroll) and the same
       // table at 640px and up.
       {
         const modelPage = await browserContext.newPage();
@@ -11012,7 +11012,7 @@ async function main() {
         document.body.append(element);
       });
       await lastInjection.locator('[data-ltm-status="danger"]').waitFor();
-      // D18: compact Retry keeps a 24px target.
+      // Compact Retry keeps a 24px target.
       const compactRetry = lastInjection.getByRole("button", { name: /retry/i });
       const compactRetryBox = await compactRetry.boundingBox();
       assert.ok(compactRetryBox && compactRetryBox.height >= 24, "compact Retry keeps a 24px target");
@@ -11021,7 +11021,7 @@ async function main() {
         releaseLastInjection = resolve;
       });
       await compactRetry.click();
-      // D27 repair: a cached-data retry still shows the title without a loading flash,
+      // A cached-data retry still shows the title without a loading flash,
       // but the Retry control stays aria-disabled (and focusable) while that refetch is in flight.
       await page.waitForFunction(() => {
         const button = [...document.querySelectorAll("[data-ltm-last-injection] button")].find((candidate) =>
@@ -12048,8 +12048,8 @@ async function main() {
       ]);
       await page.getByRole("button", { name: "Add selected (2)" }).waitFor();
       assert.equal(await conflictRow.locator("[data-ltm-review-conflicts]").count(), 0);
-      // soup/review-manual-fix: "Use new text" on a conflict of the proposed note keeps the section as the change
-      // carries it (here the text edited above) and settles the conflict on the edit the check carried (item 9; the
+      // "Use new text" on a conflict of the proposed note keeps the section as the change
+      // carries it (here the text edited above) and settles the conflict on the edit the check carried (the
       // other choices are in long-term-memory-review-conflict-settle.regression.ts).
       const settledEdit = lastPreflightEdits.find((edit) => edit.id === reviewMutationIds.partial);
       assert.equal(

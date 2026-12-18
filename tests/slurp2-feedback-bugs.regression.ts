@@ -1,4 +1,4 @@
-/** October 2026 Discord bugs (packages/slurp2/docs/FEEDBACK-2026-10.md, B1-B3). */
+/** Bugs reported on Discord. */
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
@@ -11,7 +11,7 @@ import {
 const server = join(import.meta.dirname, "..", "packages/slurp2/src/engine/packages/server/src/slp");
 const src = (path: string) => readFileSync(join(server, path), "utf8");
 
-// ── B2: a DM stuck on "already writing back" ──
+// ── A DM stuck on "already writing back" ──
 // A queued bubble long past its delivery time is stuck; it must not hold the thread busy.
 const now = Date.parse("2026-10-06T12:00:00Z");
 assert.equal(slurpReplyBubbleStale(new Date(now + 60_000).toISOString(), now), false, "still on its way");
@@ -32,7 +32,7 @@ assert.match(
   /const stale = await db\.select\(\)\.from\(slurpMessageClaims\)\.where\(eq\(slurpMessageClaims\.threadId, threadId\)\);/u,
 );
 
-// ── B3: Pulse stuck on "creating first post" after the posts exist ──
+// ── Pulse stuck on "creating first post" after the posts exist ──
 // The queue never writes a second first post: a Creator who posted since the job was queued is done.
 const firstPosts = src("features/onboarding/slp-first-post-queue-service.ts");
 assert.match(
@@ -54,7 +54,7 @@ const maintenance = src("features/maintenance/slp-maintenance-routes.ts");
 assert.match(maintenance, /import \{ slpLatestPostSince \} from "\.\.\/onboarding\/slp-onboarding-contract\.js";/u);
 assert.match(maintenance, /status: madeId \? "generated" : row\.status,[\s\S]*?postId: madeId \?\? row\.postId,/u);
 
-// ── B1: a typed reply in the role-play sign-up was "lost" ──
+// ── A typed reply in the role-play sign-up was "lost" ──
 // After the player's own line the turn is the newcomer's alone; a model that labels those lines with
 // the newcomer's name, "Newcomer", or sends plain strings still answers.
 const typed = { locked: [], allowedTags: [], disclosureMode: "open" as const, publicIdentity: null, writesHost: false };

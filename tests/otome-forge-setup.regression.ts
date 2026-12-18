@@ -1,4 +1,4 @@
-// Otome Hearth's setup (M1): the forge job writes the world plan and one bible per love interest from the cards and
+// Otome Hearth's setup: the forge job writes the world plan and one bible per love interest from the cards and
 // archetypes; a bible must be an adult's with no school role (one repair turn, then the step fails and waits for
 // Retry); paint steps wait for consent, paint once, and are never repainted after a failure; with neither Ask before
 // painting nor prompt review a new world paints each look by itself and queues his faces, and someone new
@@ -342,7 +342,7 @@ async function setup({
   return { fake, store, runtime, logs, calls, deps, runId, post, get, world, unit, player, step, paid, deleted };
 }
 
-/** Both M1 route sets on one fake router; `call` answers like Fastify ({status, body}). */
+/** The run and setup route sets on one fake router; `call` answers like Fastify ({status, body}). */
 function routeHarness(deps: Parameters<typeof registerSetupRoutes>[1]) {
   const routes = new Map<string, RouteHandler>();
   const router = {

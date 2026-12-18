@@ -1,5 +1,5 @@
 /**
- * S — the Family pack (docs/STORYLINES.md, PR 6): four pregnancy storylines (partner, collab, the
+ * The Family pack (docs/STORYLINES.md): four pregnancy storylines (partner, collab, the
  * player, a father she won't name), off until the pack is on; the hard ending only behind its dial;
  * stage influences reach the lead's growth and earnings; turn-ons lean the lead pick; the child line.
  */

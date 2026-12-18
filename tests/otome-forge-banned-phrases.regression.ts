@@ -2,7 +2,7 @@
 // - Typed phrases are split at commas, semicolons and line breaks, unquoted and kept once (Story Writer's rule).
 // - With none, the banned-phrases line is the built-in one; with some, they follow the built-in list, quoted, in every
 //   prompt that writes story or a character's words: scenes, messages and caring messages.
-// - 2026-11-23: the built-in sentence patterns ("not X, but Y" and the like) are banned in narration only, last.
+// - The built-in sentence patterns ("not X, but Y" and the like) are banned in narration only, last.
 // - POST /runs/:run/settings saves them as typed (trimmed), refuses a list over its limit, and an empty one clears it.
 import assert from "node:assert/strict";
 import test from "node:test";

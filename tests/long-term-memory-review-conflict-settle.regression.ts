@@ -1,4 +1,4 @@
-// Focused regression for what a conflict choice writes (soup/review-manual-fix item 9).
+// Focused regression for what a conflict choice writes.
 // Run via the LTM runner: test-ltm.sh review-conflict-settle
 import assert from "node:assert/strict";
 import {

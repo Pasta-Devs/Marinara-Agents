@@ -53,7 +53,7 @@ assert.match(storage, /forViewer[\s\S]{0,700}?rapport: \{ \.\.\.thread\.rapport,
 assert.equal((routes.match(/freshView\([^)]*"creator"\)/gu) ?? []).length, 5);
 
 // Both sides receive the complete relationship state now.
-// The inline relationship object was extracted into the shared relationshipFor helper (R1-012),
+// The inline relationship object was extracted into the shared relationshipFor helper,
 // used by both routes that build a thread response.
 assert.match(routes, /relationship: await relationshipFor\(thread, creator, side, presence\.creatorAvailability\)/u);
 assert.match(

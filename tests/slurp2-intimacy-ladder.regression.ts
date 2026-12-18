@@ -1,5 +1,5 @@
 /**
- * S — the intimacy ladder (docs/SPICY.md, item 1, PR 2): rapport tiers open doors, the highest tier reached
+ * The intimacy ladder (docs/SPICY.md, item 1): rapport tiers open doors, the highest tier reached
  * stays open per pair, the Creator says it once when the viewer steps up, a favourite gets cheaper customs and
  * now and then a free spicy picture, and a whale's free pictures go to her full level.
  */

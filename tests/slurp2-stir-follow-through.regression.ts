@@ -1,5 +1,5 @@
 /**
- * Step 1, Stir follows through — a collab a play started says how it is going, from its record only:
+ * Stir follows through — a collab a play started says how it is going, from its record only:
  * - waiting, agreed, coming up, up (opens the joint post), turned down (with the reason), blocked;
  * - a removed post or a collab Slurp no longer keeps says so instead of linking nowhere;
  * - "Make it happen" is offered only while the request is still waiting;

@@ -1,5 +1,5 @@
 /**
- * Slurp text follows the page's gender (user, 2026-10-14): pronouns in drama packs and prompts,
+ * Slurp text follows the page's gender: pronouns in drama packs and prompts,
  * a clothing style that decides whether a "lingerie" shoot is lingerie or briefs, and a sex word
  * on a look that does not say it. A page without gender is "they".
  */

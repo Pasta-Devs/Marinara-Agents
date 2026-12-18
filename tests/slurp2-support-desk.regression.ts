@@ -213,7 +213,7 @@ const tick = (value: SlpSupportDesk, days: number, patch: Partial<Parameters<typ
     },
   });
   assert.equal(tick(open, 3, { settings: on, rolls: [0.99, 0, 0] }).events.length, 0);
-  // R1: only topics Support has a lever for, and a topic rests 14 days per Creator.
+  // Only topics Support has a lever for, and a topic rests 14 days per Creator.
   const topics = new Set(
     [0, 0.2, 0.4, 0.6, 0.8, 0.99].map(
       (roll) => (tick(desk(), 3, { settings: on, rolls: [0.99, 0, roll] }).events[0] as { topic?: string })?.topic,

@@ -23,7 +23,7 @@ export const SLURP2_SOURCE_MODULES: Record<string, readonly string[]> = {
     "packages/client/src/slp/app/screens/SlpHomeDestinations.tsx",
     "packages/client/src/slp/app/screens/SlpHomeFeedRail.tsx",
     "packages/client/src/slp/app/screens/SlpScreenComposer.tsx",
-    // Step 7: the composer's access chips (Public · Subscribers · Locked · price).
+    // The composer's access chips (Public · Subscribers · Locked · price).
     "packages/client/src/slp/modules/post/SlpComposerAudience.tsx",
     "packages/client/src/slp/app/screens/SlpScreenMoments.tsx",
     "packages/client/src/slp/app/screens/SlpScreenSubscriptions.tsx",
@@ -41,14 +41,14 @@ export const SLURP2_SOURCE_MODULES: Record<string, readonly string[]> = {
     "packages/client/src/slp/app/screens/SlpScreenProfile.tsx",
     // The follow toggle sits in the leading actions the profile screen passes to its surface.
     "packages/client/src/slp/app/screens/SlpProfileLeadingActions.tsx",
-    // W: Studio's own-page half is the profile's Dashboard sheet; its world half moved to Stir.
+    // Studio's own-page half is the profile's Dashboard sheet; its world half moved to Stir.
     "packages/client/src/slp/app/screens/SlpDashboard.tsx",
     "packages/client/src/slp/app/screens/SlpScreenWallet.tsx",
-    // Step 6: the one Collect card (earnings → Wallet) that Studio and Wallet share.
+    // The one Collect card (earnings → Wallet) that Studio and Wallet share.
     "packages/client/src/slp/app/screens/SlpCollectCard.tsx",
     "packages/client/src/slp/modules/story/SlpStoryTile.tsx",
   ],
-  // Slice 9 split Backstage into a thin host, an explicit panel registry and feature-owned panels.
+  // Backstage is split into a thin host, an explicit panel registry and feature-owned panels.
   "packages/client/src/components/slurp/SlurpSettings.tsx": [
     "packages/client/src/slp/app/backstage/SlpBackstageShell.tsx",
     "packages/client/src/slp/app/backstage/slp-backstage-controller.ts",
@@ -70,7 +70,7 @@ export const SLURP2_SOURCE_MODULES: Record<string, readonly string[]> = {
   ],
   "packages/client/src/components/slurp/SlurpBackstageOverview.tsx": [
     "packages/client/src/slp/features/backstage/SlpBackstageOverviewPanel.tsx",
-    // Slice 1 of the configurator: the quick switches became the Basic page.
+    // The configurator: the quick switches became the Basic page.
     "packages/client/src/slp/features/backstage/SlpBasicPanel.tsx",
   ],
   "packages/client/src/components/slurp/SlurpBackstageCreators.tsx": [
@@ -148,14 +148,14 @@ export const SLURP2_SOURCE_MODULES: Record<string, readonly string[]> = {
     "packages/client/src/slp/features/messages/SlpMessageBubble.tsx",
     "packages/client/src/slp/features/messages/SlpMessageTools.tsx",
   ],
-  // V: the post card's picture frame moved into its own component.
+  // The post card's picture frame moved into its own component.
   "packages/client/src/slp/modules/post/SlpPostCard.tsx": [
     "packages/client/src/slp/modules/post/SlpPostCard.tsx",
     "packages/client/src/slp/modules/post/SlpPostMediaFrame.tsx",
   ],
   "packages/client/src/components/slurp/SlurpPostCard.tsx": [
     "packages/client/src/slp/modules/post/SlpPostCard.tsx",
-    // V: the post picture's adaptive frame moved out of the card.
+    // The post picture's adaptive frame moved out of the card.
     "packages/client/src/slp/modules/post/SlpPostMediaFrame.tsx",
     "packages/client/src/slp/modules/post/SlpPostHelpers.tsx",
     "packages/client/src/slp/modules/post/SlpPostTypes.tsx",
@@ -164,12 +164,12 @@ export const SLURP2_SOURCE_MODULES: Record<string, readonly string[]> = {
     "packages/client/src/slp/modules/post/SlpMarkdownRenderer.tsx",
     "packages/client/src/slp/modules/post/SlpPollCard.tsx",
     "packages/client/src/slp/modules/post/SlpPostImageEditControls.tsx",
-    // Step 7: post edit moved from the card into one full-screen sheet.
+    // Post edit moved from the card into one full-screen sheet.
     "packages/client/src/slp/modules/post/SlpPostEditSheet.tsx",
   ],
   "packages/client/src/components/slurp/SlurpCreatorPostCard.tsx": [
     "packages/client/src/slp/modules/post/SlpPostCard.tsx",
-    // V: the post picture's adaptive frame moved out of the card.
+    // The post picture's adaptive frame moved out of the card.
     "packages/client/src/slp/modules/post/SlpPostMediaFrame.tsx",
     "packages/client/src/slp/modules/post/SlpPostMenu.tsx",
     "packages/client/src/slp/modules/post/SlpReplyRow.tsx",
@@ -177,7 +177,7 @@ export const SLURP2_SOURCE_MODULES: Record<string, readonly string[]> = {
     "packages/client/src/slp/modules/post/SlpLockedPostCard.tsx",
     "packages/client/src/slp/modules/post/SlpUnlockOfferRows.tsx",
   ],
-  // Fix phase 1b: the unlock sheet's price rows moved into their own file.
+  // The unlock sheet's price rows moved into their own file.
   "packages/client/src/slp/modules/post/SlpLockedPostCard.tsx": [
     "packages/client/src/slp/modules/post/SlpLockedPostCard.tsx",
     "packages/client/src/slp/modules/post/SlpUnlockOfferRows.tsx",
@@ -245,7 +245,7 @@ export const SLURP2_SOURCE_MODULES: Record<string, readonly string[]> = {
   "packages/client/src/hooks/use-slurp-media-src.ts": ["packages/client/src/slp/base/media/slp-media-src.ts"],
   "packages/client/src/lib/slurp-discovery.ts": ["packages/client/src/slp/features/discovery/slp-discovery.ts"],
   "packages/client/src/lib/slurp-refresh-batch.ts": ["packages/client/src/slp/features/creators/slp-refresh-batch.ts"],
-  // L (R1-011/R1-012): the reply's availability and stance moved into one helper the thread and
+  // The reply's availability and stance moved into one helper the thread and
   // prompt routes read too.
   "packages/server/src/slp/features/messages/slp-message-operation.ts": [
     "packages/server/src/slp/features/messages/slp-message-operation.ts",
@@ -255,7 +255,7 @@ export const SLURP2_SOURCE_MODULES: Record<string, readonly string[]> = {
     "packages/server/src/slp/features/messages/slp-message-generation-service.ts",
     "packages/server/src/slp/features/messages/slp-thread-stance.ts",
   ],
-  // L (R1-034): the kept-promise record moved to the opportunity storage both post paths reach.
+  // The kept-promise record moved to the opportunity storage both post paths reach.
   "packages/server/src/slp/features/feed/slp-post-plan-service.ts": [
     "packages/server/src/slp/features/feed/slp-post-plan-service.ts",
     "packages/server/src/slp/data/feed/slp-opportunity-storage.ts",
@@ -781,7 +781,7 @@ export const SLURP2_SOURCE_MODULES: Record<string, readonly string[]> = {
   "packages/server/src/services/slurp/slurp-garnish-sync.service.ts": [
     "packages/server/src/slp/features/ads/slp-garnish-sync-service.ts",
   ],
-  // Slice 10 moved the remaining `components/slurp/` leaf files into the slp roots.
+  // The remaining `components/slurp/` leaf files moved into the slp roots.
   "packages/client/src/components/slurp/slurp-logo.ts": ["packages/client/src/slp/base/chrome/slp-logo.ts"],
   "packages/client/src/components/slurp/slurp-gunterlie-avatar.ts": [
     "packages/client/src/slp/base/chrome/slp-gunterlie-avatar.ts",
@@ -846,7 +846,7 @@ export const SLURP2_SOURCE_MODULES: Record<string, readonly string[]> = {
     "packages/client/src/slp/features/settings/SlpReusableInstructions.tsx",
     "packages/client/src/slp/features/settings/slp-prompt-studio-model.ts",
   ],
-  // Slice 10 split the shell: domain-neutral chrome to base/, the shell and persona switcher to
+  // The shell is split: domain-neutral chrome to base/, the shell and persona switcher to
   // modules/chrome/ because the shell renders a wallet balance through modules/coin.
   "packages/client/src/components/slurp/SlurpShell.tsx": [
     "packages/client/src/slp/base/chrome/SlpChrome.tsx",
@@ -854,7 +854,7 @@ export const SLURP2_SOURCE_MODULES: Record<string, readonly string[]> = {
     "packages/client/src/slp/modules/chrome/SlpPersonaSwitcher.tsx",
     "packages/client/src/slp/modules/chrome/SlpShell.tsx",
   ],
-  // Slice 10 split the shared Backstage kit: pure formatting and prop-driven controls into
+  // The shared Backstage kit is split: pure formatting and prop-driven controls into
   // modules/settings/, and the three hook-driven panels into the features that own their settings.
   "packages/client/src/components/slurp/SlurpBackstageWorkflow.tsx": [
     "packages/client/src/slp/modules/settings/slp-backstage-format.ts",
@@ -901,7 +901,7 @@ export const SLURP2_SOURCE_MODULES: Record<string, readonly string[]> = {
     "packages/client/src/slp/features/projects/SlpArcConfigSection.tsx",
     "packages/client/src/slp/features/projects/SlpProjectEditor.tsx",
   ],
-  // W: the Studio screen was split. Its own-page half (money, fans, tip goal, owed #ad) is the own
+  // The Studio screen was split. Its own-page half (money, fans, tip goal, owed #ad) is the own
   // profile's Dashboard sheet; Business and Relationships moved into the Stir tab.
   "packages/client/src/slp/app/screens/SlpScreenStudio.tsx": [
     "packages/client/src/slp/app/screens/SlpDashboard.tsx",

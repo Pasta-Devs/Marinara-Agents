@@ -384,7 +384,7 @@ try {
   }
   unbindCharacters();
 
-  // From Pasta-Devs/Marinara-Engine#10015's D2 on, a persona's `data` is a character card with the record fields beside
+  // From Pasta-Devs/Marinara-Engine#10015 on, a persona's `data` is a character card with the record fields beside
   // it (Pasta-Devs/Marinara-Agents#2554). The overlay turns it back into the flat row. The expected rows come from the
   // Engine's own personaRowFromStored (tests/fixtures/persona-card-rows.json), so this checks the Engine's mapping,
   // not a copy of the overlay's.

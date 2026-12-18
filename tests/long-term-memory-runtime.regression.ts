@@ -1186,7 +1186,7 @@ async function main() {
         true,
       );
 
-      // Item 14: a recalled character brings its note's top critical section (a death, a lasting status) along.
+      // A recalled character brings its note's top critical section (a death, a lasting status) along.
       {
         const section = (noteId: string, sectionKey: string, text: string, overrides: Record<string, unknown> = {}) =>
           makeChunk("character", noteId, text, noteId, {
@@ -1535,7 +1535,7 @@ async function main() {
       assert.equal(semantic.chunks[0]?.chunk.noteId, "world_visible");
       assert.equal(embedCalls.includes("observatory"), true);
       assert.equal(embedInputTypes.get("observatory"), "query", "recall must embed its query as a query");
-      // Item 8: the vector lane embeds `vectorQueryText` when given.
+      // The vector lane embeds `vectorQueryText` when given.
       {
         const wideQuery = "a long unrelated opening the local embedder would read first";
         for (const [vectorQueryText, embedded] of [
@@ -1566,7 +1566,7 @@ async function main() {
             assert.equal(recall.chunks[0]?.chunk.noteId, "world_visible", "the vector query picks the memory");
         }
       }
-      // Item 9: a turn whose best cosine is under the cut recalls nothing, but only in the local MiniLM space.
+      // A turn whose best cosine is under the cut recalls nothing, but only in the local MiniLM space.
       {
         let queryCosine = 0.3;
         const gateAdapter = (spaceId: string) => ({
@@ -1640,7 +1640,7 @@ async function main() {
             assert.equal(below.skippedUnrelated, false);
           }
         }
-        // Item 13: a short reply must not skip the recall while the joined window is on topic.
+        // A short reply must not skip the recall while the joined window is on topic.
         {
           const cosines = new Map([
             ["ok", 0.2],
@@ -2454,7 +2454,7 @@ async function main() {
       assert.equal(typeof explanationDetails.contextMessagesUsed, "number");
       assert.equal(explanationDetails.vectorQueryMessages, 1, "one message in view is one vector query message");
 
-      // Item 8: with a long window the meaning search embeds the newest messages, not the oldest.
+      // With a long window the meaning search embeds the newest messages, not the oldest.
       {
         const windowMetadata = chats[0].metadata;
         const longMessage = (marker: string, size: number) =>

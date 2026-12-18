@@ -1,5 +1,5 @@
 /**
- * Stir and Support desk (docs/CONFIGURATOR.md, slice 3 PR 3): two switches on one Backstage page.
+ * Stir and Support desk (docs/CONFIGURATOR.md): two switches on one Backstage page.
  * Stir off: no planner, no Stir tab doors, no box or levers in the ✦ sheet (its steering stays).
  * Support desk off: no tick, no case-file changes, no desk prompt, no desk routes; Support's threads
  * move into the inbox and Support still talks (the sign-up chat is Basic).

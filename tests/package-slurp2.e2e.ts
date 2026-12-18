@@ -304,7 +304,7 @@ test.describe("standalone Slurp package", () => {
           .getByRole("button", { name: "Basic", exact: true })
           .click();
       }
-      // Posting is Basic's "How busy" page now (configurator slice 1).
+      // Posting is Basic's "How busy" page now.
       await page.getByRole("button", { name: "More for How busy", exact: true }).click();
       await page.getByRole("button", { name: "Generate posts", exact: true }).click();
       const dialog = page.getByRole("dialog", { name: "Generate posts", exact: true });

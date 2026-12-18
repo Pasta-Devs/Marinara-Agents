@@ -13,7 +13,7 @@ const EXPECTED = [
   "DELETE /world/clock/checkpoints/:id",
   "POST /world/clock/checkpoints/:id/restore",
   "PUT /world/clock/settings",
-  // Edit, delete and write again a DM; copy and sum up a thread (docs/FEEDBACK-2026-10.md R9, R10).
+  // Edit, delete and write again a DM; copy and sum up a thread.
   "GET /messages/threads/:threadId/export",
   "POST /messages/sexting",
   "POST /messages/threads/:threadId/messages/:messageId/delete",
@@ -51,15 +51,15 @@ const EXPECTED = [
   "PATCH /slurp/accounts/:id/steering",
   "POST /slurp/accounts/:id/steering/ideas",
   "DELETE /slurp/accounts/:id/steering/ideas/:ideaId",
-  // 7b-1: the player's "Rewrite" answer after a steering change (prepared posts are written again).
+  // The player's "Rewrite" answer after a steering change (prepared posts are written again).
   "POST /slurp/accounts/:id/steering/rewrite-prepared",
-  // 7b-c: undo what a talk with Slurp Support changed, or keep it and hide the note.
+  // Undo what a talk with Slurp Support changed, or keep it and hide the note.
   "POST /slurp/accounts/:id/steering/support-undo",
   "DELETE /slurp/accounts/:id/steering/support-note",
   // 3c: the action layer behind the AI assist (what Slurp can do for the player, and doing one thing).
   "GET /slurp/actions",
   "POST /slurp/actions/:name",
-  // W: Stir (preview one action or a list, plain words → a plan, do a play, undo it, the Stir tab).
+  // Stir (preview one action or a list, plain words → a plan, do a play, undo it, the Stir tab).
   "POST /slurp/actions/:name/preview",
   "POST /slurp/stir/preview",
   "POST /slurp/stir/plan",
@@ -68,7 +68,7 @@ const EXPECTED = [
   // "Not now" on a Stir suggestion.
   "POST /slurp/stir/suggestions/:id/dismiss",
   "GET /slurp/stir",
-  // 7b-c: collabs, rivalries and brand deals in Studio.
+  // Collabs, rivalries and brand deals in Studio.
   "GET /slurp/ties",
   // What is trending, for Discover.
   "GET /slurp/trends",
@@ -81,9 +81,9 @@ const EXPECTED = [
   "POST /slurp/ties/unblock",
   "POST /slurp/ties/rivalries/:id/cool",
   "POST /slurp/ties/deals/:id/answer",
-  // U: "Mark as posted" for a sponsored post the player's own page owes.
+  // "Mark as posted" for a sponsored post the player's own page owes.
   "POST /slurp/ties/deals/:id/posted",
-  // 7b-couples: set two Creators up, steer their story, open or close their shared page.
+  // Couples: set two Creators up, steer their story, open or close their shared page.
   "POST /slurp/ties/couples",
   "POST /slurp/ties/couples/:id/steer",
   "POST /slurp/ties/couples/:id/page",
@@ -108,7 +108,7 @@ const EXPECTED = [
   "POST /slurp/accounts/:id/page/compose",
   // "Suggest page style" proposes a Creator strategy; applying it uses the settings PATCH.
   "POST /slurp/accounts/:id/strategy/suggest",
-  // 7b-spice: Backstage › Spice (the Slurp-wide limit, the player's taste, "Slurp noticed you like …").
+  // Backstage › Spice (the Slurp-wide limit, the player's taste, "Slurp noticed you like …").
   "GET /slurp/spice",
   "PATCH /slurp/spice",
   "POST /slurp/spice/noticed",
@@ -374,12 +374,12 @@ const ADDED_ROUTES = new Set([
   // The recovery reset: clears activity, keeps Creators and settings.
   "DELETE /data/activity",
   "PATCH /messages/threads/:threadId/details",
-  // Fix phase 1b (R1-107): "Draft voice" in the fan type editor.
+  // "Draft voice" in the fan type editor.
   "POST /fan-types/voice-draft",
-  // Overnight plan item 7: one exchange of the role-play Creator sign-up, and keeping its chat.
+  // One exchange of the role-play Creator sign-up, and keeping its chat.
   "POST /slurp/onboarding/scene/turn",
   "POST /slurp/onboarding/scene/keep",
-  // Fix phase 1 (R1-047): closing the picture review ends the wait.
+  // Closing the picture review ends the wait.
   "POST /slurp/refresh/images/cancel",
   // "Save to Slurp" from an Engine chat.
   "POST /continuity/from-chat",
@@ -394,15 +394,15 @@ const ADDED_ROUTES = new Set([
   "PATCH /slurp/accounts/:id/steering",
   "POST /slurp/accounts/:id/steering/ideas",
   "DELETE /slurp/accounts/:id/steering/ideas/:ideaId",
-  // 7b-1: the player's "Rewrite" answer after a steering change (prepared posts are written again).
+  // The player's "Rewrite" answer after a steering change (prepared posts are written again).
   "POST /slurp/accounts/:id/steering/rewrite-prepared",
-  // 7b-c: undo what a talk with Slurp Support changed, or keep it and hide the note.
+  // Undo what a talk with Slurp Support changed, or keep it and hide the note.
   "POST /slurp/accounts/:id/steering/support-undo",
   "DELETE /slurp/accounts/:id/steering/support-note",
   // 3c: the action layer behind the AI assist (what Slurp can do for the player, and doing one thing).
   "GET /slurp/actions",
   "POST /slurp/actions/:name",
-  // W: Stir (preview one action or a list, plain words → a plan, do a play, undo it, the Stir tab).
+  // Stir (preview one action or a list, plain words → a plan, do a play, undo it, the Stir tab).
   "POST /slurp/actions/:name/preview",
   "POST /slurp/stir/preview",
   "POST /slurp/stir/plan",
@@ -411,7 +411,7 @@ const ADDED_ROUTES = new Set([
   // "Not now" on a Stir suggestion.
   "POST /slurp/stir/suggestions/:id/dismiss",
   "GET /slurp/stir",
-  // 7b-c: collabs, rivalries and brand deals in Studio.
+  // Collabs, rivalries and brand deals in Studio.
   "GET /slurp/ties",
   // What is trending, for Discover.
   "GET /slurp/trends",
@@ -424,9 +424,9 @@ const ADDED_ROUTES = new Set([
   "POST /slurp/ties/unblock",
   "POST /slurp/ties/rivalries/:id/cool",
   "POST /slurp/ties/deals/:id/answer",
-  // U: "Mark as posted" for a sponsored post the player's own page owes.
+  // "Mark as posted" for a sponsored post the player's own page owes.
   "POST /slurp/ties/deals/:id/posted",
-  // 7b-couples: set two Creators up, steer their story, open or close their shared page.
+  // Couples: set two Creators up, steer their story, open or close their shared page.
   "POST /slurp/ties/couples",
   "POST /slurp/ties/couples/:id/steer",
   "POST /slurp/ties/couples/:id/page",
@@ -455,7 +455,7 @@ const ADDED_ROUTES = new Set([
   "POST /slurp/accounts/:id/page/compose",
   // "Suggest page style" proposes a Creator strategy; applying it uses the settings PATCH.
   "POST /slurp/accounts/:id/strategy/suggest",
-  // 7b-spice: Backstage › Spice (the Slurp-wide limit, the player's taste, "Slurp noticed you like …").
+  // Backstage › Spice (the Slurp-wide limit, the player's taste, "Slurp noticed you like …").
   "GET /slurp/spice",
   "PATCH /slurp/spice",
   "POST /slurp/spice/noticed",
@@ -505,7 +505,7 @@ const ADDED_ROUTES = new Set([
   "POST /story-packs/previews/:id/apply",
   "POST /story/events/:id/start",
   "POST /story/occurrences/:id/status",
-  // R: brands and their products in Backstage (a product picture by upload or the picture assist).
+  // Brands and their products in Backstage (a product picture by upload or the picture assist).
   "GET /slurp/ads/brands",
   "POST /slurp/ads/brands",
   "PATCH /slurp/ads/brands/:id",
@@ -526,13 +526,13 @@ const ADDED_ROUTES = new Set([
   "GET /settings/generation-time-zone",
   // The last outcome of asking Long-Term Memory, for the Engine link page (#1841).
   "GET /settings/memory-status",
-  // Edit, delete and write again a DM; copy and sum up a thread (docs/FEEDBACK-2026-10.md R9, R10).
+  // Edit, delete and write again a DM; copy and sum up a thread.
   "GET /messages/threads/:threadId/export",
   "POST /messages/threads/:threadId/messages/:messageId/delete",
   "POST /messages/threads/:threadId/messages/:messageId/edit",
   "POST /messages/threads/:threadId/regenerate",
   "POST /messages/threads/:threadId/summary",
-  // Configurator slice 4: Support offers the extras that are still off.
+  // Support offers the extras that are still off.
   "GET /extras/offer",
   "POST /extras/offer/answer",
 ]);
@@ -582,7 +582,7 @@ const EXPECTED_HANDLER_COUNTS = {
   "features/storylines": 2,
   "features/world": 16,
 } as const;
-// W: +5 POST, +1 GET (Stir). R: +3 POST, +1 GET, +1 PATCH, +1 DELETE (brands).
+// +5 POST, +1 GET (Stir). +3 POST, +1 GET, +1 PATCH, +1 DELETE (brands).
 // +1 POST, +1 PUT (Creator Pages). +1 GET, +3 POST (Support desk). +1 POST (rewrite all).
 // +1 GET, +5 POST (Drama: bonds, drama view, choice, start, end). +1 POST (fan notes).
 // DM edit tools and thread export: +1 GET, +4 POST. +1 GET (Deep details for a chat reply). +1 GET (carryover reach).

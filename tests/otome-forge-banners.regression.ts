@@ -1,4 +1,4 @@
-// Otome Hearth M4: banners (S/wish/banners.ts, S/wish/prompts.ts, S/routes/wish.ts). The 14-day rotation is created
+// Otome Hearth: banners (S/wish/banners.ts, S/wish/prompts.ts, S/routes/wish.ts). The 14-day rotation is created
 // only on Wish open (a read creates nothing), once even under concurrent opens, featuring the love interest featured
 // least recently; past banners stay as Echoes; a pull succeeds with a model that throws if called; P20 keeps the
 // knowledge boundary and only shared canon; banner art paints once under the image settings (Ask before painting,

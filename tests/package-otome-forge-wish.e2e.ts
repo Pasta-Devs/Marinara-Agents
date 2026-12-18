@@ -1,4 +1,4 @@
-// Otome Hearth's Wish, Wardrobe and Album (M4) in the Engine's Home tab, with /api/otome-forge/** stubbed: a ten-wish
+// Otome Hearth's Wish, Wardrobe and Album in the Engine's Home tab, with /api/otome-forge/** stubbed: a ten-wish
 // arrives in a sealed letter, Skip goes straight to the results (NEW ribbons, a repeat's Starlight back), and a double
 // tap is one charged wish with one request id; a wish whose answer was lost is sent again with the same id; a single
 // wish opens by dragging the seal up into a 5★ reveal, whose first open is one request however often it is tapped; at
@@ -1519,7 +1519,7 @@ test("Otome Hearth 0.21.0: a house leads Home, and an item won from Wish has a d
       if (seen) {
         const id = decodeURIComponent(seen[1]!);
         unseen.delete(id);
-        // The look's answer, counted now, lands only after the Memory's (Dottore on #2204): it must not bring a dot back.
+        // The look's answer, counted now, lands only after the Memory's (#2204): it must not bring a dot back.
         if (id === LOOK) return { status: 200, json: { unseen: counts() }, wait: afterMemory, delay: 200 };
         memorySeen();
         return { status: 200, json: { unseen: counts() } };
@@ -1562,7 +1562,7 @@ test("Otome Hearth 0.21.0: a house leads Home, and an item won from Wish has a d
   await expect(dock.getByRole("button", { name: /^Album.*1 new item/u })).toBeVisible();
   await expect(dock.locator(".of-dock-dot")).toHaveCount(2);
   await page.screenshot({ path: testInfo.outputPath("01-house-and-dock.png") });
-  // On Pearl's pale glass the dock's dot, like every new dot, takes the deeper accent ink (Dottore on #2204).
+  // On Pearl's pale glass the dock's dot, like every new dot, takes the deeper accent ink (#2204).
   const pearl = await root.evaluate((element) => {
     const before = element.getAttribute("data-look");
     element.setAttribute("data-look", "pearl");

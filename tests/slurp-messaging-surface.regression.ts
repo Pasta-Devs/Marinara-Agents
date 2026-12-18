@@ -25,7 +25,7 @@ assert.match(
   /role="meter"\n\s+aria-label=\{localizeUi\("ui\.slurp\.messages\.relationshipLevel"/u,
   "the relationship symbol must open a relationship meter labelled by its translation key",
 );
-// Step 4: the ⋮ menu is the shared SlpSheet menu (frosted sheet over a scrim on phones), not a
+// The ⋮ menu is the shared SlpSheet menu (frosted sheet over a scrim on phones), not a
 // hand-made transparent-looking box.
 assert.match(
   messages,

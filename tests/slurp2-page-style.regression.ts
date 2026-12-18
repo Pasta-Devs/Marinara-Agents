@@ -14,7 +14,7 @@ import {
 } from "../packages/slurp2/src/engine/packages/server/src/slp/modules/feed/slp-content-axes.ts";
 import { slpAccountSettingsPatchSchema } from "../packages/slurp2/src/engine/packages/shared/src/slp/slp-social.schema.ts";
 
-// "Suggest page style" (Step 2.5): a model answer becomes a proposal over the existing strategy,
+// "Suggest page style": a model answer becomes a proposal over the existing strategy,
 // and only an accepted proposal changes what the planner draws. Model answers here are stubs; the
 // live model was checked by hand on a scratch Engine.
 

@@ -1,5 +1,5 @@
 /**
- * Live shows v3, slice 1: the code-only simulation that runs a show while nobody watches.
+ * Live shows v3: the code-only simulation that runs a show while nobody watches.
  * It must be seeded (same show, same story), keep to the Creator's spice level, and book money exactly.
  */
 import assert from "node:assert/strict";

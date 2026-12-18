@@ -1,17 +1,17 @@
-// Otome Hearth's Remind Me and period tracker (M6) in the Engine's Home tab, with /api/otome-forge/** stubbed: the
+// Otome Hearth's Remind Me and period tracker in the Engine's Home tab, with /api/otome-forge/** stubbed: the
 // calendar with his birthday, the story's first day and the month grid by keyboard; the tracker off by default with
 // its agreed copy; opting in and logging a first day; filled "logged" and outlined "predicted" hearts; a stubbed
 // Caring message, pressed in the Rough day window (#2587: the window holds it on a day the tracker marks, and nothing
 // is sent before the press), that carries exactly one line about today (no other request, query string or body says
-// anything about the cycle), kept for the day with no second request and voiced in his voice through M2b's audio with
+// anything about the cycle), kept for the day with no second request and voiced in his voice through Otome's audio with
 // no cacheKey (a spy on the host's voice service); "Keep it off the model" sending nothing; and Delete all. Then, with
 // Otome Hearth's storage blocked (a private window), Remind Me and the tracker still render and say what they could not
 // keep. Across midnight, a caring message that shows gives way to its button rather than ask again, one still on its
 // way is not kept for yesterday, and its part of the window goes with the day. In two tabs, a mode, a change or a
 // Delete all made in the other one is what counts, and focus waits on the window's Close when the part goes while it
-// holds focus. At common phone sizes and on a desktop, on M3's Home with a painted look and place or with neither, with
+// holds focus. At common phone sizes and on a desktop, on Home with a painted look and place or with neither, with
 // long names, a four-word mood and a two-sentence note: the rail's order (#2587) and its four round buttons (Remind Me,
-// Your thoughts…, Goodnight and the Hearth's door, side by side at the foot of M3's rail) are wholly on screen, and no
+// Your thoughts…, Goodnight and the Hearth's door, side by side at the foot of the rail) are wholly on screen, and no
 // rail button covers the note, the nameplate, the top bar, the dock or his tap zones. Over his painted look, in
 // Midnight and Pearl, any label they show keeps 4.5:1 and each icon 3:1.
 // Run: node scripts/run-package-browser-tests.mjs otome-forge tests/package-otome-forge-remind.e2e.ts
@@ -84,7 +84,7 @@ const TWO_SENTENCES =
   "The lab light was on again past midnight. I left you the last of the plum tea on the second shelf and a warm scarf by the door.";
 
 /**
- * `images`: his painted look (a full-body figure with tap zones over it, in `lookFill`) before a painted place, as M3's
+ * `images`: his painted look (a full-body figure with tap zones over it, in `lookFill`) before a painted place, as
  * Home has it. `name`, `noteText` and `mood` change Ilvar's nameplate and note.
  */
 function createRemindStub({
@@ -118,7 +118,7 @@ function createRemindStub({
       images: { connectionId: null, rating: "sfw", ask: false, expressions: true },
       connections: { narration: "conn-text" },
       forge: { phase: "ready", steps: [] },
-      // Voices on (Settings → Audio), so the note and the caring message can be played (M2b's audio).
+      // Voices on (Settings → Audio), so the note and the caring message can be played (Otome's audio).
       audio: { tts: true },
     },
     player: {
@@ -274,7 +274,7 @@ async function stubRoutes(page: Page, stub: Stub, spoken: string[]): Promise<See
   await page.route("**/api/connections", (route) =>
     route.fulfill({ json: [{ id: "conn-text", name: "Nocturne", provider: "openai", model: "night-1" }] }),
   );
-  // The Engine's voice routes (M2b's voice picking reads them): the pool's voice for him, and a silent clip a line.
+  // The Engine's voice routes (Otome's voice picking reads them): the pool's voice for him, and a silent clip a line.
   await page.route("**/api/tts/config", (route) =>
     route.fulfill({
       json: {
@@ -296,7 +296,7 @@ async function stubRoutes(page: Page, stub: Stub, spoken: string[]): Promise<See
 
 /**
  * Records what the host's voice service is asked to say, and with which cacheKey, by wrapping the Engine's own
- * ttsService.speakSequence (what M2b's audio controller calls). Fails when there is no such service to watch, never
+ * ttsService.speakSequence (what Otome's audio controller calls). Fails when there is no such service to watch, never
  * skips.
  */
 async function spyOnVoice(page: Page) {
@@ -547,7 +547,7 @@ test("Otome Forge Remind Me: the calendar, the tracker off by default, hearts, a
   expect(seen.filter((entry) => (entry.url + entry.body).includes(yesterday))).toEqual([]);
   await expect(sheet).not.toContainText("Reply");
 
-  // Its own Play (the comfort line's is "Hear Ilvar Thorne say it") voices it in his voice (M2b's voice picking: the
+  // Its own Play (the comfort line's is "Hear Ilvar Thorne say it") voices it in his voice (Otome's voice picking: the
   // pool's, for him) with no cacheKey, so its audio never lands in the Engine's audio cache.
   await part.getByRole("button", { name: "Hear Ilvar Thorne read the caring message" }).click();
   await expect.poll(() => spoken).toContain(CARE_NOTE);
@@ -1000,7 +1000,7 @@ type Box = { x: number; y: number; width: number; height: number };
 const overlaps = (a: Box, b: Box) =>
   a.x < b.x + b.width - 0.5 && b.x < a.x + a.width - 0.5 && a.y < b.y + b.height - 0.5 && b.y < a.y + a.height - 0.5;
 
-// Phone browsers' common sizes (with their bars), the smallest first, on M3's Home with and without art; then long names
+// Phone browsers' common sizes (with their bars), the smallest first, on Home with and without art; then long names
 // and a four-word mood (the nameplate wraps inside itself) and a two-sentence note (the note's row giving way to the
 // rail), and a desktop window.
 const PHONES = [
@@ -1067,7 +1067,7 @@ for (const layout of LAYOUTS) {
     await expect.poll(() => spoken).toContain(noteText ?? "The lab light was on again.");
     const note = (await root.locator(".of-note").first().boundingBox())!;
 
-    // M3's rail with M6's row at its foot: one column under the note (never a second one over his figure), every
+    // The rail with its row of round buttons at its foot: one column under the note (never a second one over his figure), every
     // button wholly on screen and clear of the note (its Play and Reply inside it), the nameplate, the top bar and the
     // dock. #2587, top to bottom: Him / Me, Messages, Rough day and Who's home, then the round buttons side by side:
     // Remind Me, Your thoughts… (#2127), Goodnight and, last, the Hearth's door (#2542).
@@ -1106,7 +1106,7 @@ for (const layout of LAYOUTS) {
     expect(railBox.y, "the rail stays under the note").toBeGreaterThanOrEqual(note.y + note.height - 1);
 
     // His tap zones: no tap meant for one ever lands on the rail (every point of each zone's own rounded shape, every
-    // 3 px, is checked by hit testing), M6's buttons included, whatever his name.
+    // 3 px, is checked by hit testing), the round buttons included, whatever his name.
     const zones = root.getByRole("group", { name: `Touch ${name}` }).getByRole("button");
     // #2152: head, cheek, chest and hand (an SFW story has no fifth).
     await expect(zones).toHaveCount(4);

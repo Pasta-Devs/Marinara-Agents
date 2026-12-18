@@ -1,10 +1,10 @@
-// Otome Hearth's knowledge boundary across M2b and M3: another love interest's route or repair chapter never reaches a
+// Otome Hearth's knowledge boundary: another love interest's route or repair chapter never reaches a
 // love interest's message of the day (P16), line pack (P15) or chat reply (P17), through recall, the ledgers or the
 // grievances and disclosures it left behind, while the shared story and their own chapters do; a route or
 // repair chapter is summarized into the overview of the whole timeline, titled private, and reaches another love
 // interest's chat reply only there; a closed phone session stays a `chat` source for its own love interest beside the
 // private chapters, out of the overview, and never reaches another one's reply.
-// 2026-12-08 (#2673, #2674, the maintainer's): the open promises a chapter summary recorded reach the planners that may
+// #2673, #2674: the open promises a chapter summary recorded reach the planners that may
 // know them, right after the open conflicts, and his own reach his chat reply, as do his newest relationship lines,
 // each capped and oldest first; with none, the chat reply is as it was. The note sends what it sent.
 import assert from "node:assert/strict";
@@ -457,7 +457,7 @@ test("another love interest's route or repair chapter never reaches a note, a li
 });
 
 test("#2673, #2674: planners and his Messages get the open promises and relationship lines they may know", () => {
-  // The maintainer's (2026-12-08): planners the newest 8 open promises they may know, right after the open conflicts;
+  // Planners the newest 8 open promises they may know, right after the open conflicts;
   // his Messages his own newest 5 relationship lines and newest 3 open promises, each oldest first, in one line.
   const units = [KAI, MIR].map((id) => ({ ...normalizeUnit({}), id, name: id === KAI ? "Kai" : "Mireille" }));
   const ROUTE = `route-${MIR}-2`;

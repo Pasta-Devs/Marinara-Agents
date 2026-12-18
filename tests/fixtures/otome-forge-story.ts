@@ -1,4 +1,4 @@
-// A forged Otome Forge world for the story regressions (M2a, M2b): three love interests with bibles, a ready world, the
+// A forged Otome Forge world for the story regressions: three love interests with bibles, a ready world, the
 // story and arc routes on a fake router, scripted model replies, and builders for a chapter plan, a beat reply, a
 // Confrontation reply and a Closer's (#1938).
 import assert from "node:assert/strict";
@@ -166,7 +166,7 @@ export async function storyWorld({
   personas?: Array<{ id: string; data: unknown }>;
   /** The player's Engine character cards (0.20.0: side characters are matched to them). */
   characters?: FakeRuntimeOptions["characters"];
-  /** #1983 M4: the arc plan the fake writes, when a test needs one that differs from the default. */
+  /** #1983: the arc plan the fake writes, when a test needs one that differs from the default. */
   arcReply?: FakeRuntimeOptions["arcReply"];
   /** #2689: the bible growth reply the fake writes at an arc's end; by default nobody changed. */
   growthReply?: FakeRuntimeOptions["growthReply"];
@@ -332,7 +332,7 @@ export function beatReply(changes: Record<string, unknown> = {}): Record<string,
 export const json = (value: unknown) => JSON.stringify(value);
 
 /**
- * Kai's rows as the shared story (main-1) and Mireille's own route and repair chapters left them (M3's ownView keeps
+ * Kai's rows as the shared story (main-1) and Mireille's own route and repair chapters left them (ownView keeps
  * the second kind from every prompt for Kai alone): a grievance, a disclosure and the newest relationship and
  * off-screen lines of each, and a rupture whose grievance opened in Mireille's route. The markers name which is which.
  */

@@ -4,7 +4,7 @@ import { join } from "node:path";
 
 import { SLURP2_SOURCE_MODULES } from "./slurp2-source";
 
-// Slice 7 proof: the client state layer moved into `slp/` without changing what it exposes, which
+// Proof: the client state layer moved into `slp/` without changing what it exposes, which
 // endpoints it calls, or how the query cache is keyed. The frozen inventories below were taken from
 // `hooks/use-slurp.ts` at `26a80fe7`, the commit the split started from.
 
@@ -19,11 +19,11 @@ function walk(dir: string, base = ""): string[] {
   });
 }
 
-// Slice 9 moved Backstage into `slp/`, and Slice 10 moved the rest of `components/slurp/`. This
+// Backstage moved into `slp/`, and later the rest of `components/slurp/`. This
 // proof is about the state layer that came out of `hooks/use-slurp.ts`, the package store and the
 // `lib/` helpers, so every file the source map attributes to a *component* key is excluded.
 // Otherwise each component moved into the namespace inflates these counts and the proof decays into
-// a number that gets rebaselined every slice instead of catching real state-layer drift.
+// a number that gets rebaselined every move instead of catching real state-layer drift.
 const componentFiles = new Set(
   Object.entries(SLURP2_SOURCE_MODULES)
     .filter(([key]) => key.startsWith("packages/client/src/components/slurp/"))
@@ -603,7 +603,7 @@ assert.deepEqual(
     refetchQueries: 0,
     onMutate: 2,
     // SlpConnectionsPanel.tsx moved into the SlurpBackstagePrompts component mapping, so its one
-    // onError no longer counts as state-layer code. +1: SlpDeskQuickReplies (R2) toasts a failed save.
+    // onError no longer counts as state-layer code. +1: SlpDeskQuickReplies toasts a failed save.
     // -3: SlpStirDrama, which nothing mounted, is gone.
     onError: 99,
     // +1 (the sexting buy refreshes the thread when settled). -2: the drama start/end hooks.

@@ -1,4 +1,4 @@
-// Otome Hearth's M2b presentation in the Engine's Home tab, with /api/otome-forge/** and the Engine's audio routes
+// Otome Hearth's presentation in the Engine's Home tab, with /api/otome-forge/** and the Engine's audio routes
 // stubbed: a rupture's banner plans the repair ("Make it right"), route cards open, wait for affection or stay shut,
 // and a route chapter's gate shows the stage it opened; a rupture that opens elsewhere while a gate scene is on screen
 // holds it, and the reader says with whom and leads back to the banner's Make it right, also when it refuses a Rewrite
@@ -4476,7 +4476,7 @@ test("Otome Hearth shows prestige at the last bond rank and writes an unlocked e
     section.getByText("Past the last bond rank, every 300 affection earns a prestige point.", { exact: false }),
   ).toBeVisible();
   // The bond ladder is under way at rank 11: no prestige row yet, and the level text is his real level, not the ten
-  // outer hearts (2026-11-19: ranks 11 to 20 all read "Level 10 · <rank>").
+  // outer hearts (ranks 11 to 20 all read "Level 10 · <rank>").
   const mid = section.getByRole("listitem").filter({ hasText: "Ren" });
   await expect(mid.locator(".of-prestige")).toHaveCount(0);
   await expect(mid.getByRole("meter", { name: "Ren: affection progress", exact: true })).toHaveText("0 / 650");
@@ -4484,7 +4484,7 @@ test("Otome Hearth shows prestige at the last bond rank and writes an unlocked e
   await expect(row.locator(".of-affection-level")).toHaveText("Level 20");
   // His "Open named" sits in a row of its own under his hearts and leaves the row lined up with the others: his name
   // where theirs starts, his hearts as wide and as many lines as Marin's, who also has a counter and no button
-  // (2026-11-17: the button took the picture's column and squeezed the hearts into three rows).
+  // (the button took the picture's column and squeezed the hearts into three rows).
   const open = mid.getByRole("button", { name: "Open named", exact: true });
   await expect(open).toBeVisible();
   const [openBox, midHearts, midName, marinHearts, marinName] = await Promise.all([
@@ -4499,7 +4499,7 @@ test("Otome Hearth shows prestige at the last bond rank and writes an unlocked e
   expect(Math.abs(midName!.x - marinName!.x)).toBeLessThanOrEqual(1);
   // One line each; a narrow column may draw them a little smaller than 16px, so the heights match within 2px.
   expect(Math.abs(midHearts!.height - marinHearts!.height)).toBeLessThanOrEqual(2);
-  // Ten hearts stay on one line, at any text size and in a narrow column (2026-11-17: the last one wrapped).
+  // Ten hearts stay on one line, at any text size and in a narrow column (the last one wrapped).
   const heartLines = (li: Locator) =>
     li
       .locator(".of-heart")

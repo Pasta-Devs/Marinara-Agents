@@ -91,7 +91,7 @@ test("the persona's whole description and the player's writing style reach the s
 });
 
 test("a look's clothes choose its matte, so a plum cardigan is never keyed on magenta (2026-11-17)", () => {
-  // The maintainer's pinafore look: a plum cardigan and green tights border the backdrop, the blue is her eyes.
+  // A pinafore look: a plum cardigan and green tights border the backdrop, the blue is her eyes.
   const outfit = "ochre corduroy pinafore dress, plum knit cardigan, dark green wool tights";
   assert.equal(lookMatte(outfit, "pale skin, blue eyes, shoulder-length blonde hair"), "chroma cyan #00FFFF");
   assert.equal(lookMatte("burgundy wool knee socks, sage linen shirt"), "chroma cyan #00FFFF");

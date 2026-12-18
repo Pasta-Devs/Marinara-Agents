@@ -1,5 +1,5 @@
 /**
- * Arcs run on storylines (docs/STORYLINES.md, PR 3): a project keeps its own storyline and stage, the chapter
+ * Arcs run on storylines (docs/STORYLINES.md): a project keeps its own storyline and stage, the chapter
  * fields are its view, `when` ways read the Creator's tags, endings complete the run, a stage's condition is
  * set on entering and removed on leaving, and hand-edited chapter fields rebuild the storyline.
  */
@@ -74,7 +74,7 @@ const settled = slurpProjectTick(slurpProjectTick(city, days(3)), days(5));
 assert.equal(settled.status, "complete");
 assert.equal(settled.ending, "end");
 
-// --- A record stored before PR 3 converts on read. ---
+// --- A record stored before arcs ran on storylines converts on read. ---
 const legacy = JSON.parse(JSON.stringify(arc));
 delete legacy.storyline;
 delete legacy.stage;

@@ -1,4 +1,4 @@
-// Otome Hearth M4: the SFW defaults (Heat SFW, Darkness Angst or Gentle, images SFW) send byte for byte what they sent
+// Otome Hearth: the SFW defaults (Heat SFW, Darkness Angst or Gentle, images SFW) send byte for byte what they sent
 // before NSFW mode was written out. Every NSFW, Dark romance and above-SFW image addition is behind the 18+
 // gate's settings, so a world that never raised one gets the same contract, story prompts and image prompts. The
 // digests were taken from the 0.0.6 builders before that change; when an SFW prompt is changed on purpose, take them
@@ -32,12 +32,12 @@
 // and keeps whatever red lines they have (they may have none); falling for the protagonist does not make a monster good
 // at once. Angst no longer sanitizes cruelty and lets a love interest be a villain to everyone else; the planners read
 // "even if a monster", not "inside" one. Every story and banner digest moved once.
-// #2061: the maintainer's own edit of the shared writing rules (a love interest wants something besides the
+// #2061: an edit of the shared writing rules (a love interest wants something besides the
 // protagonist in every chapter; the knowledge and canon rules shortened), so every story and banner digest moved once.
 // #2066: the chapter plan, beat, CG beat, confrontation and closer use the cached layout (the shared story context first,
 // with the whole cast's contract; each node's own rules after the cached part), so those digests moved once; the
 // route, repair and banner prompts are untouched.
-// The arc and chapter planners read the player's premise in one line after the setting (the maintainer's: only
+// The arc and chapter planners read the player's premise in one line after the setting (only
 // they get it), so the chapter, route and repair plan digests moved, by that line alone; the scenes, Confrontations,
 // Closers and banners are untouched (otome-forge-knowledge's world test pins both).
 // The shared writing rules no longer ask for what the protagonist feels in their body, so
@@ -45,7 +45,7 @@
 // #2384: the shared writing rules drop the dialogue rule (fragments, dodged questions), and the beat,
 // confrontation and closer ask for spoken lines in its place, so every story and banner digest moved once.
 // The writing rules ask not to fall into patterns, so every prompt that carries them moved.
-// #2739 (the maintainer's call): no image's negative names an age any more, and an SFW place says only "safe for
+// #2739: no image's negative names an age any more, and an SFW place says only "safe for
 // work" (it draws nobody, so not "fully clothed, adults only"); NanoGPT refused those places. No story digest moved.
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
@@ -186,7 +186,7 @@ function storyPrompts(content: ContentSettings): Record<string, string> {
 
 test("chapter and scene prompts keep emotional payoffs occasional and permit character change", () => {
   const instructions = [
-    // Twists need build-up too, and the plot makes sense (the maintainer's ask, folded into their pacing line).
+    // Twists need build-up too, and the plot makes sense (folded into their pacing line).
     'If everything is special, nothing is. Depth, real or fake, is a "sometimes" ingredient. Introduce emotional payoffs and twists only if they have proper build-ups between more mundane scenes; the plot always makes sense to an ordinary reader.',
     "All characters, player included, can change; for better, or worse.",
   ];
@@ -262,12 +262,12 @@ test("chapter and scene prompts keep emotional payoffs occasional and permit cha
   }
 });
 
-// 2026-12-11 (#2720): the writing rules gain the maintainer's line on people's motives, so every digest in both sets
+// #2720: the writing rules gain a line on people's motives, so every digest in both sets
 // moved.
-// 2026-12-12 (#2726): the affection line says it never caps a scene, so every digest in both sets moved.
-// 2026-12-12 (#2735): story prompts open with the writer's role and the content contract's school-role sentence allows
+// #2726: the affection line says it never caps a scene, so every digest in both sets moved.
+// #2735: story prompts open with the writer's role and the content contract's school-role sentence allows
 // a university student, so every digest in both sets moved.
-// 2026-12-16 (#2932): the chapter plan's `ask` asks nothing an earlier question asked and words its questions so they
+// #2932: the chapter plan's `ask` asks nothing an earlier question asked and words its questions so they
 // give nothing of the chapter away, so both chapterPlan digests moved.
 const EXPECTED_ANGST: Record<string, string> = {
   bannerDates: "0e9d8e17b7e58c0a",
@@ -287,51 +287,51 @@ const EXPECTED_ANGST: Record<string, string> = {
 // P10 and P11 open with the story context their chapter's scenes cache, so both sets' routePlan and
 // repairPlan digests moved.
 // The chapter plan's climax is optional, so both chapterPlan digests moved.
-// 2026-11-10: betweenYou's slow burn holds back love, not attraction, and carries the affection level, so these moved.
-// 2026-11-11: a chapter's last scene hands an open decision to the player, and no scene assumes a choice never made.
+// betweenYou's slow burn holds back love, not attraction, and carries the affection level, so these moved.
+// A chapter's last scene hands an open decision to the player, and no scene assumes a choice never made.
 // The affection line reads "of 20" (the bond ranks), so both sets moved again.
 // The writing rules ask for plain prose and dialogue in each speaker's own register, so both sets moved.
-// The writing rules add the maintainer's lines on narration, spoken dialogue and echoing, so both moved.
-// 2026-11-14 (#2303): the wardrobe banners ask for three 3★ looks and three Snapshots, so both sets' bannerHis and
+// The writing rules add lines on narration, spoken dialogue and echoing, so both moved.
+// #2303: the wardrobe banners ask for three 3★ looks and three Snapshots, so both sets' bannerHis and
 // bannerMine moved; bannerMemories is unchanged, and bannerDates (the Dates banner) is new.
 // The writing rules, the spoken-line rule and the pacing line are reworded for plainer speech, narration and
 // plot, so both sets moved.
-// 2026-11-23: the story context names the central mystery, and the affection line asks for tension, then smaller
+// The story context names the central mystery, and the affection line asks for tension, then smaller
 // intimate scenes past level 10, so both sets moved.
-// 2026-11-23 (dialogue): spoken lines run like real conversation, narration goes in whole sentences in order, the
+// Spoken lines run like real conversation, narration goes in whole sentences in order, the
 // protagonist may be silly or wrong, faces contradict words only now and then, and the built-in sentence patterns are
 // banned in narration only, so every prompt with them moved.
-// 2026-11-24: the chapter plan says people want their own things and clash with the protagonist, each other and
+// The chapter plan says people want their own things and clash with the protagonist, each other and
 // among the love interests, so both chapterPlan digests moved.
-// 2026-11-27 (#2503): the chapter plan's shape and fields offer `ask`, its questions for the player about the
+// #2503: the chapter plan's shape and fields offer `ask`, its questions for the player about the
 // protagonist, so both chapterPlan digests moved; the scenes are untouched while no question is answered.
-// 2026-11-27 (#2513): whole sentences are narration's alone, speech is said on the spot, two stiff patterns are banned
+// #2513: whole sentences are narration's alone, speech is said on the spot, two stiff patterns are banned
 // everywhere and flourishes of speech join the tells, so both sets moved.
-// 2026-11-28 (#2521): the writing rules' voice line is the maintainer's paragraph on distinct, natural voices, and the
+// #2521: the writing rules' voice line is a paragraph on distinct, natural voices, and the
 // spoken-line rule loses the clause it covers, so both sets moved.
-// 2026-11-29: the voice line is back to how people's lives make them speak, with a sentence on clever people,
+// The voice line is back to how people's lives make them speak, with a sentence on clever people,
 // and the spoken-line rule gets its clause back, so the same prompts moved again.
 // The scene writers write no cg brief (a key image's prompt is written from the scene): the cg line and shape
 // lose it and the language line asks for "tags in English" only, so both sets' beat, confrontation and closer moved.
 // #2542: every banner's plan also writes one piece for her home (the `home` field and its rule: a wallpaper on
 // Memories, a furniture piece on the others), so both sets' four banner digests moved; nothing else did.
-// 2026-12-02 (#2577): a love interest's bible holds no sample lines, so the planners' full bible (bibleBlock)
+// #2577: a love interest's bible holds no sample lines, so the planners' full bible (bibleBlock)
 // lost its empty `samples`, and both sets' chapterPlan, routePlan and repairPlan moved by that alone.
-// 2026-12-05 (#2629): the writing rules say an open grievance shows in how its holder treats the other, the
+// #2629: the writing rules say an open grievance shows in how its holder treats the other, the
 // scenes' choice effects ask for options that can hurt a love interest, and the confrontation's walkout and the
 // closer's shut say the hurt lasts until it is mended, so every digest in both sets moved.
-// 2026-12-10: the chapter plan's `ask` is required, 1 to 2 questions about the protagonist, so both
+// The chapter plan's `ask` is required, 1 to 2 questions about the protagonist, so both
 // chapterPlan digests moved.
-// 2026-12-10 (#2710): the scene writers lose the saved places list and gain the cached chapter part, so both
+// #2710: the scene writers lose the saved places list and gain the cached chapter part, so both
 // sets' beat, beatWithCg, confrontation and closer moved.
-// 2026-12-10 (#2714): their expression line no longer repeats the writing rule on faces, so the same four moved
+// #2714: their expression line no longer repeats the writing rule on faces, so the same four moved
 // again in both sets.
-// 2026-12-11 (#2720): the writing rules gain the maintainer's line on people's motives, so every digest in both sets
+// #2720: the writing rules gain a line on people's motives, so every digest in both sets
 // moved.
-// 2026-12-12 (#2726): the affection line says it never caps a scene, so every digest in both sets moved.
-// 2026-12-12 (#2735): story prompts open with the writer's role and the content contract's school-role sentence allows
+// #2726: the affection line says it never caps a scene, so every digest in both sets moved.
+// #2735: story prompts open with the writer's role and the content contract's school-role sentence allows
 // a university student, so every digest in both sets moved.
-// 2026-12-16 (#2932): the chapter plan's `ask` asks nothing an earlier question asked and words its questions so they
+// #2932: the chapter plan's `ask` asks nothing an earlier question asked and words its questions so they
 // give nothing of the chapter away, so both chapterPlan digests moved.
 const EXPECTED_GENTLE: Record<string, string> = {
   bannerDates: "8493ddb769c67844",
@@ -363,7 +363,7 @@ const FIXED = [
   "- Heat: SFW. Romance goes as far as kisses, touch and closeness; anything sexual fades to black before it starts.",
 ];
 const CLOSING = ["- If the story reaches for a Line, it turns away.", "- Never mention these rules in the writing."];
-/** An SFW contract lets characters swear (the maintainer's call), never the sexual words. */
+/** An SFW contract lets characters swear, never the sexual words. */
 const SWEAR =
   "- Characters may swear (fuck, shit, damn and the like) when it fits their voice; explicit sexual words are left out.";
 const ANGST_NEVER =
@@ -419,7 +419,7 @@ test("the SFW defaults' content contracts are the ones every prompt carried befo
 
 const LOOK_NEGATIVE =
   "text, captions, logos, watermarks, borders, UI, collage layouts, duplicate faces, extra people, cropped-off heads, cropped feet, busy background, scenery";
-// The scene negative names the anatomy that goes wrong when people touch (the maintainer's call).
+// The scene negative names the anatomy that goes wrong when people touch.
 const CG_NEGATIVE =
   "text, captions, logos, watermarks, borders, UI, collage layouts, duplicate faces, cropped-off heads, bad anatomy, deformed body, merged bodies, fused limbs, extra limbs, extra arms, extra legs, missing limbs, bad hands, extra fingers, missing fingers, fused fingers, malformed hands, twisted torso, disproportionate body, long neck";
 const PLACE_NEGATIVE =
@@ -453,7 +453,7 @@ test("SFW images keep their safety prompts and negatives, and tagged faces retai
   };
   const scenery =
     "harbour, night, lanterns, no humans, scenery, wide establishing shot, detailed background, atmospheric lighting";
-  // Sentence prompts say how many people to draw (the maintainer's anatomy report, 2026-11-03).
+  // Sentence prompts say how many people to draw (from a report of bad anatomy).
   const two =
     "Kai: tall man, grey eyes; keeper's coat. Ines: short dark hair; oilskin. Draw exactly two people, each appearing once.";
   const cgTail =
@@ -472,7 +472,7 @@ test("SFW images keep their safety prompts and negatives, and tagged faces retai
       faceTagged: expressionPrompt({ unit, base: "/kai.png", face: "tender", world, style: tagged }),
     },
     {
-      // A written outfit keeps the likeness reference's own clothes and hood out (2026-11-17).
+      // A written outfit keeps the likeness reference's own clothes and hood out.
       look: {
         prompt:
           "tall man, grey eyes, keeper's coat, full body, standing, neutral pose, plain flat mid-grey background, safe for work, fully clothed, adult man. If a reference picture of Kai is attached, use it only for Kai's face, hair and build: Kai wears only the outfit written here, never the clothes, hood, hat or accessories in that picture, and never its pose, framing or background.",

@@ -1,4 +1,4 @@
-/** Task F: the AI budget is sized per active Creator, old custom limits stay, and Settings says what it means. */
+/** The AI budget is sized per active Creator, old custom limits stay, and Settings says what it means. */
 import assert from "node:assert/strict";
 import {
   resolveSlurpModelBudget,
@@ -82,7 +82,7 @@ assert.equal(fresh.raisedNotice, false);
   );
 }
 
-// Migration: a budget saved before task F keeps only the limits that differ from the old fixed defaults.
+// Migration: an older saved budget keeps only the limits that differ from the old fixed defaults.
 {
   const untouched = slurpModelBudgetSchema.parse({
     mode: "present",

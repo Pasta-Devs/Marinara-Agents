@@ -30,7 +30,7 @@ assert.equal(sanitizeSlurpPostGuidance({ defaults: { level: "filth" } }).default
 
 // The paywall has to mean something: locked delivers, public sits one step under it.
 assert.equal(slurpPostSexualLevel({ level: "explicit", access: "locked" }), "explicit");
-// Slice I (user, 2026-09-28): an Explicit Creator's public posts stop at a tease; nudity goes behind the lock.
+// An Explicit Creator's public posts stop at a tease; nudity goes behind the lock.
 assert.equal(slurpPostSexualLevel({ level: "explicit", access: "public" }), "suggestive");
 assert.equal(slurpPostSexualLevel({ level: "nudity", access: "public" }), "suggestive");
 assert.equal(slurpPostSexualLevel({ level: "suggestive", access: "public" }), "none");

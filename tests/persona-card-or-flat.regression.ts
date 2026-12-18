@@ -1,6 +1,6 @@
 // Memory Nag and Long-Term Memory read a persona's `name` (and Long-Term Memory its `comment`) from
-// api.runtime.resources.listPersonas(). Engines before Pasta-Devs/Marinara-Engine#10015's D2 hand `data` as the flat
-// persona row; from D2 on it is the character card, with `comment` on the record. Both packages read these through
+// api.runtime.resources.listPersonas(). Engines before Pasta-Devs/Marinara-Engine#10015 hand `data` as the flat
+// persona row; since then it is the character card, with `comment` on the record. Both packages read these through
 // code that already accepts both shapes, so they needed no change (Pasta-Devs/Marinara-Agents#2554). This pins it.
 // Run: npx tsx tests/persona-card-or-flat.regression.ts
 import assert from "node:assert/strict";
