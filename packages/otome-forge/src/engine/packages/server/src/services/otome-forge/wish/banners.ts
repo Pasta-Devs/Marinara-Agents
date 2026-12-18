@@ -321,11 +321,12 @@ export function selectorViews(
 }
 
 /** Concurrent opens share the result, including a partial failure. Only a new tap can ask for a retry. */
-const rotationKey = (runId: string, rotation: number) => `${runId}:rotation:${rotation}`;
-const creating = new Map<
-  string,
-  { rotation: boolean; welcome: string | null; result: Promise<WishOpenResult["failed"]> }
->();
+type Opening = {
+  readers: number;
+  progress: { rotation: boolean; welcome: string | null };
+  result: Promise<WishOpenResult["failed"]>;
+};
+const creating = new Map<string, { world: Promise<World | null>; rotations: Map<number, Opening> }>();
 /** Runs whose welcome banner is being written by a background job or an open. */
 const welcoming = new Set<string>();
 // A tap can take over a welcome job before its admission slot opens. The queued job then stands down even
@@ -396,7 +397,7 @@ export async function wishView(
     // Newest first.
     echoes: views.filter((view) => view.echo).reverse(),
     pity: pityViews(state),
-    creating: creating.get(rotationKey(runId, rotation.number))?.rotation ?? false,
+    creating: creating.get(runId)?.rotations.get(rotation.number)?.progress.rotation ?? false,
     missing: ROTATION_KINDS.filter((kind) => !current.some((view) => view.kind === kind)),
     rotation: { number: rotation.number, startsDay: rotation.startsDay, endsDay: rotation.endsDay },
     selectors: selectorViews(
@@ -964,24 +965,53 @@ export async function openWish(
   runId: string,
   options: Omit<CreateOptions, "signal">,
 ): Promise<WishOpenResult> {
+  const now = Date.now();
   const welcomeInFlight = welcoming.has(runId);
-  const world = await deps.store.readDoc(worldId(runId), normalizeWorld);
-  if (!world) throw runNotFound();
-  const rotation = currentRotation(world).number;
-  const missingFrom = (banners: Banner[]) =>
-    ROTATION_KINDS.filter((kind) => !banners.some((banner) => banner.key === bannerKey(kind, rotation)));
-  const missing = missingFrom(await readBanners(deps.store, runId));
-  // The screen quotes no welcome cost while its own generation is in flight.
-  const owed = welcomeInFlight ? null : await owedWelcome(deps.store, runId);
+  // Share the first read too. A slow read must never turn an overlapping tap into a paid retry.
+  let run = creating.get(runId);
+  if (!run) {
+    run = { world: deps.store.readDoc(worldId(runId), normalizeWorld), rotations: new Map() };
+    creating.set(runId, run);
+  }
+  const { rotations } = run;
+  try {
+    const world = await run.world;
+    if (!world) throw runNotFound();
+    const rotation = currentRotation(world, now).number;
+    let pending = rotations.get(rotation);
+    if (!pending) {
+      const progress: Opening["progress"] = { rotation: false, welcome: null };
+      pending = { readers: 0, progress, result: planMissing(rotation, progress) };
+      rotations.set(rotation, pending);
+    }
+    // Read each view in its own time zone. Share the generation until the last open has its view.
+    pending.readers++;
+    try {
+      const failed = await pending.result;
+      pending.progress.rotation = false;
+      return { wish: await wishView(deps, runId), failed };
+    } finally {
+      if (--pending.readers === 0) rotations.delete(rotation);
+    }
+  } finally {
+    if (!rotations.size && creating.get(runId) === run) creating.delete(runId);
+  }
 
-  const key = rotationKey(runId, rotation);
-  let pending = creating.get(key);
-  if (!pending && (missing.length || owed)) {
+  async function planMissing(rotation: number, progress: Opening["progress"]) {
+    const missingFrom = (banners: Banner[]) =>
+      ROTATION_KINDS.filter((kind) => !banners.some((banner) => banner.key === bannerKey(kind, rotation)));
+    const missing = missingFrom(await readBanners(deps.store, runId));
+    // The screen quotes no welcome cost while its own generation is in flight.
+    const owed = welcomeInFlight ? null : await owedWelcome(deps.store, runId);
+
+    if (!missing.length && !owed) return [];
     // A second rotation can open across midnight. Its banners are new, but the welcome is still the same job.
     const welcome = owed ? welcomeJobKey(runId, owed.arc) : null;
-    const takeWelcome = welcome && ![...creating.values()].some((entry) => entry.welcome === welcome);
+    const takeWelcome = welcome && ![...rotations.values()].some((entry) => entry.progress.welcome === welcome);
+    progress.rotation = missing.length > 0;
+    progress.welcome = welcome;
     const queued = welcome && deps.background?.waiting(welcome);
-    const result = cancellable(deps, runId, (signal) =>
+    return cancellable(deps, runId, (signal) =>
       runForeground(runId, async () => {
         const failed: WishOpenResult["failed"] = [];
         signal?.throwIfAborted();
@@ -1010,12 +1040,8 @@ export async function openWish(
         }
         return failed;
       }),
-    ).finally(() => creating.delete(key));
-    pending = { rotation: missing.length > 0, welcome, result };
-    creating.set(key, pending);
+    );
   }
-  const failed = pending ? await pending.result : [];
-  return { wish: await wishView(deps, runId), failed };
 }
 
 // The banner's art

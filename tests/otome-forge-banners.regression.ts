@@ -654,15 +654,7 @@ test("a view reads the clock once: the midnight a rotation ends never lists a ba
   }
 });
 
-test("#3013: overlapping opens across midnight each plan their own rotation", async (ctx) => {
-  const midnight = Date.parse("2026-10-19T00:00:00.000Z");
-  let now = Date.parse("2026-10-05T09:00:00.000Z");
-  ctx.mock.method(Date, "now", () => now);
-  const t = await wishWorld({
-    runKey: "r-m4bann33-cccccc",
-    images: NO_IMAGES,
-    replies: [...rotationReplies(KAI), ...rotationReplies(MIR, " II")],
-  });
+function holdFirstReply(t: Awaited<ReturnType<typeof wishWorld>>) {
   let release!: () => void;
   const gate = new Promise<void>((resolve) => (release = resolve));
   const resolve = t.runtime.languageModels.resolveForRequest;
@@ -677,6 +669,48 @@ test("#3013: overlapping opens across midnight each plan their own rotation", as
       },
     };
   };
+  return release;
+}
+
+test("#3013: a slow second open shares a failed rotation even when its banner read finishes last", async () => {
+  const t = await wishWorld({
+    runKey: "r-m4bann34-dddddd",
+    images: NO_IMAGES,
+    replies: ["bad reply", ...rotationReplies()],
+  });
+  const reply = holdFirstReply(t);
+  const first = t.call("POST", "/runs/:run/wish/open");
+  await new Promise((resolve) => setImmediate(resolve));
+  assert.equal(t.calls.length, 1);
+  let release!: () => void;
+  const gate = new Promise<void>((resolve) => (release = resolve));
+  const list = t.store.listRun.bind(t.store);
+  t.store.listRun = async (kind, runId) => {
+    if (kind === "banner") await gate;
+    return list(kind, runId);
+  };
+  const second = t.call("POST", "/runs/:run/wish/open");
+  await new Promise((resolve) => setImmediate(resolve));
+  t.store.listRun = list;
+  reply();
+  const before = await first;
+  release();
+  const after = await second;
+  assert.equal(t.calls.length, 1);
+  assert.equal(before.body.failed.length, 4);
+  assert.deepEqual(after.body.failed, before.body.failed);
+});
+
+test("#3013: overlapping opens across midnight each plan their own rotation", async (ctx) => {
+  const midnight = Date.parse("2026-10-19T00:00:00.000Z");
+  let now = Date.parse("2026-10-05T09:00:00.000Z");
+  ctx.mock.method(Date, "now", () => now);
+  const t = await wishWorld({
+    runKey: "r-m4bann33-cccccc",
+    images: NO_IMAGES,
+    replies: [...rotationReplies(KAI), ...rotationReplies(MIR, " II")],
+  });
+  const release = holdFirstReply(t);
   now = midnight - 1;
   const first = t.call("POST", "/runs/:run/wish/open");
   await new Promise((resolve) => setImmediate(resolve));
