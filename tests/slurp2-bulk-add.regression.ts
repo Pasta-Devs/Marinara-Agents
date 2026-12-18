@@ -1,5 +1,5 @@
 /**
- * Task A: adding several Creators at once.
+ * Adding several Creators at once.
  *
  * Root cause: the bulk route drafted four stage profiles at once on the player's writing
  * connection. Slurp calls its bundled provider directly, so it gets none of the Engine's
@@ -69,8 +69,8 @@ function oneAtATimeConnection() {
 
 async function main() {
   // --- Reproduction: the pool the route really uses, on a one-at-a-time connection. ---
-  // G8 (orchestrator decision on A): two at a time, one at a time after the first "too many
-  // requests". The one refusal is waited out by the retry every Slurp provider carries now.
+  // Two at a time, one at a time after the first "too many requests". The one refusal is waited out
+  // by the retry every Slurp provider carries now.
   const concurrencyMatch = /slpSettleAdaptive\(\s*noodleAccountIds,[\s\S]*?\n\s*([A-Z_]+|\d+),\n\s*\);/u.exec(routes);
   assert.ok(concurrencyMatch, "The bulk route drafts its Creators through the adaptive pool");
   const concurrencyToken = concurrencyMatch[1]!;

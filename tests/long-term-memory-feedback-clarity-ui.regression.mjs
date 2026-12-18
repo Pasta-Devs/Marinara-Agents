@@ -215,8 +215,8 @@ assert.equal(
 assert.equal(locale["ui.longTermMemory.sourcesworkspace.syncSelected_8c57bdb"], undefined);
 assert.equal(locale["ui.longTermMemory.sourcesworkspace.refreshSelectedSources"], "Refresh selected sources");
 assert.equal(locale["ui.longTermMemory.activityview.totalTokens"], "Total: {{count}} tokens");
-// #1210 / item 9: the switch gates recall explanations only (extraction/apply logging is separate), lives on the
-// Activity page, saves on its own, and says it applies from the next reply.
+// #1210: the switch gates recall explanations only (extraction/apply logging is separate), lives on the Activity
+// page, saves on its own, and says it applies from the next reply.
 assert.equal(locale["ui.longTermMemory.activityview.recordRecallExplanations"], "Record recall explanations");
 assert.match(locale["ui.longTermMemory.activityview.recordRecallExplanationsHint"], /from the next reply/u);
 assert.equal(locale["ui.longTermMemory.memorysettings.recordDebugActivity"], undefined);
@@ -760,7 +760,7 @@ assert.match(
   /\[data-ltm-accent-border\],\s*\[data-ltm-status="success"\]:not\(\.mari-editor-panel\),\s*\[data-ltm-freshness="fresh"\] \{\s*border-color: color-mix\(in srgb, var\(--marinara-editor-accent\) 30%, transparent\);/u,
 );
 assert.match(vault, /<Chip data-ltm-accent-border>/u);
-// One Chip, RemovableChip and DefaultChip serve every chip; no screen keeps its own copy of their classes (Whole UI PR 13).
+// One Chip, RemovableChip and DefaultChip serve every chip; no screen keeps its own copy of their classes.
 assert.match(sharedControls, /export function Chip\(/u);
 assert.match(sharedControls, /export function RemovableChip\(/u);
 assert.match(sharedControls, /export function DefaultChip\(/u);
@@ -858,7 +858,7 @@ assert.deepEqual(
 assert.match(chatSettings, /recallStyles\.map\(\(style\)/u);
 assert.equal("ui.longTermMemory.chatsettings.openLongTermMemory" in locale, false);
 assert.doesNotMatch(chatSettings, /chatsettings\.openLongTermMemory"/u);
-// Item 2 of the activity card: it is the first thing in the drawer's section, and Open reaches the Vault.
+// The activity card is the first thing in the drawer's section, and Open reaches the Vault.
 assert.match(chatSettings, /className="space-y-1\.5">\s*\{\/\*[\s\S]*?\*\/\}\s*<ActivityCardView/u);
 // The card and its Open button are one component shared with the Agent activity panel.
 assert.match(activityCard, /onOpenVault=/u);
@@ -1223,7 +1223,7 @@ for (const key of [
   assert.equal(locale[`ui.longTermMemory.chatsettings.${key}`], undefined, `${key} is retired`);
 for (const key of ["autoImportNeedsConnection", "autoImportChooseConnection", "autoImportFailed"])
   assert.equal(locale[`ui.longTermMemory.chatsettings.${key}`], undefined, `${key} is retired`);
-// PR 2 (#1259): the separate latest-recall panel, its correlation, and its
+// #1259: the separate latest-recall panel, its correlation, and its
 // injection-confirmation line were replaced by the selected recall operation's
 // details pane; those ActivityView keys and the `data-ltm-recall-confirmation`
 // contract no longer exist.

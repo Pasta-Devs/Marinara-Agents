@@ -35,13 +35,13 @@ assert.deepEqual(
   [...SLP_ACTION_NAMES].sort(),
   [
     "add-idea",
-    // R: brand logos and product pictures, the brands a helper can name, and the Stir brand deal lever.
+    // Brand logos and product pictures, the brands a helper can name, and the Stir brand deal lever.
     "draft-post",
     "draw-brand-picture",
     "draw-picture",
     "improve-text",
     "keep-picture",
-    // J2: Professor Mari needs the Creator ids every other action takes (read-only).
+    // Professor Mari needs the Creator ids every other action takes (read-only).
     "list-brands",
     "list-creators",
     "offer-brand-deal",
@@ -50,7 +50,7 @@ assert.deepEqual(
     "use-picture",
     "write-post",
     "write-text",
-    // W (Stir): the world levers joined the same layer (ties, events, storylines, audience, spice).
+    // Stir: the world levers joined the same layer (ties, events, storylines, audience, spice).
     "cool-rivalry",
     "couple-page",
     "list-world",
@@ -141,7 +141,7 @@ const runner = server("features/assist/slp-action-runner.ts");
 assert.match(runner, /if \(!isSlpActionName\(name\)\) return \{ ok: false, status: 404/u);
 assert.match(runner, /SLP_ACTIONS\[name\]\.schema\.safeParse\(raw \?\? \{\}\)/u);
 assert.match(runner, /if \(!parsed\.success\) return \{ ok: false, status: 400/u);
-// W: the tie levers dispatch through the projects contract (`runSlurpTieLever`); their cases live there.
+// The tie levers dispatch through the projects contract (`runSlurpTieLever`); their cases live there.
 const tieLevers = server("features/projects/slp-stir-ties.ts");
 assert.match(runner, /if \(isSlurpTieLever\(name\)\) \{\s+const ran = await runSlurpTieLever\(db, name, input\);/u);
 // The Support desk's levers dispatch through `runSlpDeskLever` (`slp-desk-levers.ts`).
@@ -247,7 +247,7 @@ assert.match(
 assert.match(service, /negativePromptAdditions: slurpImageNegativePrompt\(level\)/u, "the level's negative terms");
 assert.match(
   service,
-  // Slice I (user): public pictures stop below nudity; `slurpPublicSexualLevel` is that public level.
+  // Public pictures stop below nudity; `slurpPublicSexualLevel` is that public level.
   /input\.target === "avatar" \|\| input\.target === "cover" \|\| post\.access === "public"\s*\? slurpPublicSexualLevel\(spice\.level\)\s*: spice\.level/u,
   "a profile picture or cover is public: the level a non-subscriber sees",
 );
@@ -332,7 +332,7 @@ const guidance = client("features/settings/SlpPostGuidanceField.tsx");
 assert.match(guidance, /<SlpTextAssist[\s\S]*?generate\.mutateAsync/u, "Write with AI folded in");
 assert.match(client("features/messages/commissions/SlpCommissions.tsx"), /<SlpTextAssist field="brief"/u);
 const threadComposer = client("features/messages/SlpThreadComposer.tsx");
-// 7c M-004: the DM draft also knows the seat (Support writes as staff) and gets the chat as context.
+// The DM draft also knows the seat (Support writes as staff) and gets the chat as context.
 assert.match(
   threadComposer,
   /toolTab === "write"[\s\S]*?field=\{ownsCreator \? "reply" : asSupport \? "support" : "dm"\}[\s\S]*?context=\{slurpAssistChatContext\(/u,
@@ -366,7 +366,7 @@ assert.match(routes, /app\.get\("\/slurp\/actions"/u);
 assert.match(routes, /app\.post\("\/slurp\/actions\/:name"/u);
 const entry = server("slp-server-entry.ts");
 assert.match(entry, /await slpAssistRoutes\(app\);/u);
-// J2: one service object (`slpActionService`), registered under every key `slpActionServiceKeys` names.
+// One service object (`slpActionService`), registered under every key `slpActionServiceKeys` names.
 assert.match(
   entry,
   /const actions = slpActionService\(app\.db\);\s*for \(const key of slpActionServiceKeys\(installed\?\.manifest\?\.permissions\)\) \{\s*try \{\s*addTeardown\(api\.registerService\(key, actions\)\);/u,

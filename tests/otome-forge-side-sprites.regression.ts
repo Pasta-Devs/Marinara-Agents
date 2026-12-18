@@ -268,7 +268,7 @@ test("a scene read to its end records its side speakers by their core name, neve
 
 test("someone qualifies in a second chapter: one look call, logged, with the contract; then one sprite, cut out", async () => {
   const t = await sideWorld("r-side02-bbbbbb", { images: {}, replies: [json(ARLE_LOOK)] });
-  // The standalone art calls run on the Messages connection (the maintainer's, 2026-11-10), never Planning.
+  // The standalone art calls run on the Messages connection, never Planning.
   await t.store.updateDoc(runDocTarget("world", worldId(t.runId)), normalizeWorld, (world) => ({
     ...world,
     connections: { narration: "conn-text", structured: "conn-plan", chat: "conn-chat" },

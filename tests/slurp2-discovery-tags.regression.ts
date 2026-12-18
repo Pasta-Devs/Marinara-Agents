@@ -1,6 +1,6 @@
 /**
- * Arcs v2 phase 1: tags are a setting, renames and deletes reach every Creator profile, and a new
- * Creator needs a gender and at least 3 tags.
+ * Tags are a setting, renames and deletes reach every Creator profile, and a new Creator needs a
+ * gender and at least 3 tags.
  */
 import assert from "node:assert/strict";
 import { join } from "node:path";

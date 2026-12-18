@@ -1,4 +1,4 @@
-// Otome Hearth's main chapters (M2a): the two Lead candidates (least recent, ripest conflict above 0), the chapter
+// Otome Hearth's main chapters: the two Lead candidates (least recent, ripest conflict above 0), the chapter
 // plan's checks (6–9 nodes, 1–2 moments, at most one climax, at most two CGs, the Foil on stage, every
 // love interest in chapter 1, an off-screen line for each absent one, no tag for a Line, and conflict seeds that never
 // repeat that love interest's last two kinds of angst, counting the same plan's), and the plan route: the prompt
@@ -98,7 +98,7 @@ const parse = (reply: Record<string, unknown>) => {
 };
 
 test("an arc's middle chapter ends on a riddle, any kind of arc, with its climax moved off the last node", () => {
-  // The maintainer's (2026-11-23): at least once an arc, story, breathing room or someone new alike.
+  // At least once an arc, story, breathing room or someone new alike.
   const arc = (from: number, length: number) => ({
     from,
     plan: Array.from({ length }, (_, i) => ({ n: from + i, purpose: "" })),
@@ -126,8 +126,8 @@ test("an arc's middle chapter ends on a riddle, any kind of arc, with its climax
   assert.match(String(normalizeChapterPlan(parse(climaxLast), context({ riddle: true }))), /riddle: put any climax/);
   const plain = normalizeChapterPlan(parse(planReply()), context());
   assert.ok(typeof plain === "object" && !plain.nodes.some((entry) => entry.riddle), "no riddle elsewhere");
-  // The riddle's node is never the side-with scene too (CodeRabbit on #2447): the riddle takes its last segment, where
-  // the side-with choice may be. The same mark holds on a chapter with no riddle.
+  // The riddle's node is never the side-with scene too (#2447): the riddle takes its last segment, where the side-with
+  // choice may be. The same mark holds on a chapter with no riddle.
   const marked = planReply({
     nodes: planReply().nodes.map((entry: object, n: number) => (n === 6 ? { ...entry, sideWith: true } : entry)),
   });
@@ -928,7 +928,7 @@ test("the hand-off from the last Character Story: with the task only, from chapt
       ...(handOff === undefined ? {} : { handOff }),
     });
   const line = storyHandOff("The Ledger Room", "plan");
-  // Written before the prompt is fitted, it says what to do when the story in full gave way (Dottore on #2209).
+  // Written before the prompt is fitted, it says what to do when the story in full gave way (#2209).
   for (const task of ["plan", "scene"] as const) {
     assert.match(
       storyHandOff("The Ledger Room", task),

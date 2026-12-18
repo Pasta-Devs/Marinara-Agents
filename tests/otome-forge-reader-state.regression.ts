@@ -1,8 +1,8 @@
-// Otome Hearth's reader (M2a, C/lib/reader-state.ts): a beat's lines with the picked option spliced in, the choice
+// Otome Hearth's reader (C/lib/reader-state.ts): a beat's lines with the picked option spliced in, the choice
 // waiting at its line, first play kept on a resumed read and offered again on a replay, skip-read stopping at the first
 // line not read before (or a choice), Ease off cutting the beat at its aftermath (keeping a pick at the cut, as the
 // server's canon does), and who is on stage with which face.
-// M2b: a Confrontation played as a beat of stances (its mainline indexes what the server counts), each line's ref (the
+// A Confrontation played as a beat of stances (its mainline indexes what the server counts), each line's ref (the
 // favourite and the voice cache key, new for every rewrite), a place's picture found by its name, and a route chapter
 // held by a rupture. A key image is on screen from its line until the scene moves to another place.
 import assert from "node:assert/strict";

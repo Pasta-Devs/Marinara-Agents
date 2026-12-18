@@ -1,10 +1,10 @@
 /**
- * U (user, 2026-09-28): collabs are WORK, couples are LIFE. A collab is announced, drops on its day on
- * both pages with tags and the agreed split, may be a spicy shoot planned in DMs, and brings fans
- * across. A couple posts their own life with the partner as a cameo (no tag, no split, only a shared
- * page splits), with crushes before and exes after, jealousy over the other's collabs and fans who
- * take it personally. Plus the two I + J2 decisions built here: "Mark as posted" for an owed #ad, and
- * a held drop hour that wins over the player's idea. Old data reads back safely.
+ * Collabs are WORK, couples are LIFE. A collab is announced, drops on its day on both pages with tags
+ * and the agreed split, may be a spicy shoot planned in DMs, and brings fans across. A couple posts
+ * their own life with the partner as a cameo (no tag, no split, only a shared page splits), with
+ * crushes before and exes after, jealousy over the other's collabs and fans who take it personally.
+ * Plus two decisions built here: "Mark as posted" for an owed #ad, and a held drop hour that wins over
+ * the player's idea. Old data reads back safely.
  */
 import assert from "node:assert/strict";
 import { slurp2Source } from "./slurp2-source";
@@ -105,7 +105,7 @@ const beatFor = (creatorId: string, ties: SlurpCreatorTies, at: Date, couples: S
   assert.equal(announce.beat.tie.announce, true);
   assert.match(
     announce.beat.line,
-    // V: the announcement names the exact hour Slurp holds ("tomorrow at 7 pm"), like a teased drop.
+    // The announcement names the exact hour Slurp holds ("tomorrow at 7 pm"), like a teased drop.
     /^Announce your collab with Kai: a climbing day\. It drops (tomorrow|on \w+day) at [5-9] pm on both/u,
   );
   assert.match(announce.beat.line, /without showing it yet/u);
@@ -281,7 +281,7 @@ const beatFor = (creatorId: string, ties: SlurpCreatorTies, at: Date, couples: S
   );
   assert.match(service, /advanceTie\(memberId, creatorId, \{ stage: "follower", interactions: 2 \}\)/u);
   assert.match(service, /!stamp\.announce && !found\.has\(stamp\.id\)/u, "the announcement is not the joint post");
-  // V: the announcement stores the hour its line named.
+  // The announcement stores the hour its line named.
   assert.match(
     service,
     /: tie\.announce\s*\? slurpAnnounceCollab\(document\.ties, tie\.id, input\.at, planned\.dropAt\)/u,
@@ -518,7 +518,7 @@ const beatFor = (creatorId: string, ties: SlurpCreatorTies, at: Date, couples: S
   assert.match(server("base/prompting/slp-response-format.ts"), /required: \["idea", "yourShare", "shoot"\]/u);
 }
 
-// --- 9. "Mark as posted" for an owed #ad (I + J2 decision 2) ------------------------------------------
+// --- 9. "Mark as posted" for an owed #ad ------------------------------------------
 {
   const at = new Date(T0);
   const deal: SlurpBrandDeal = {
@@ -555,7 +555,7 @@ const beatFor = (creatorId: string, ties: SlurpCreatorTies, at: Date, couples: S
   assert.match(routes, /if \(!creatorBelongsToViewer\(creator, viewer\)\)/u, "only the page's own player");
 }
 
-// --- 10. A held drop hour wins over the player's idea (I + J2 decision 3) --------------------------------
+// --- 10. A held drop hour wins over the player's idea --------------------------------
 {
   const generation = server("features/feed/slp-generation-service.ts");
   assert.match(
@@ -579,7 +579,7 @@ const beatFor = (creatorId: string, ties: SlurpCreatorTies, at: Date, couples: S
     studio.indexOf("<YourRelationship") >= 0 && studio.indexOf("<YourRelationship") < studio.indexOf("<NowShowing"),
     "Your relationship, then everything else that runs",
   );
-  // W: the two areas moved into the Stir tab, which words them with `t` ("Now showing").
+  // The two areas moved into the Stir tab, which words them with `t` ("Now showing").
   assert.match(studio, /\{t\("ui\.slurp\.stir\.now\.title"\)\}/u);
   const panel = client("features/projects/SlpCollabsPanel.tsx");
   assert.doesNotMatch(
@@ -621,7 +621,7 @@ const beatFor = (creatorId: string, ties: SlurpCreatorTies, at: Date, couples: S
   assert.equal(en["ui.slurp.ties.life.title"], "Relationships");
 }
 
-// Merge P+Q × U: an open brand offer in Business shows the ad's 1.91:1 banner (feed picture for an old ad).
+// An open brand offer in Business shows the ad's 1.91:1 banner (feed picture for an old ad).
 {
   const routes = server("features/projects/slp-creator-ties-routes.ts");
   assert.match(routes, /ad\.wideImageUrl \|\| ad\.imageUrl/u, "banner first, feed picture as the fallback");

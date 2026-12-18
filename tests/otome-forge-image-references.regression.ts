@@ -409,7 +409,7 @@ test("a group key image sends each person's worn outfit, and their avatar only w
     kai: { cardId: "card-dottore", outfits: [look("winter", outfit)], wornOutfit: "winter" },
     her: { outfits: [look("gown", gown)], wornOutfit: "gown" },
   };
-  // The maintainer's call: each person is the outfit they wear, one picture each; no card sprite or avatar is read.
+  // Each person is the outfit they wear, one picture each; no card sprite or avatar is read.
   {
     const host = engine();
     const t = await keyImage("r-groupref0-aaaaaa", host, ["Kai", "Ines"], wearing.kai, wearing.her);

@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 
-// Redesign step 2: hub & feed (header follow-ups, Story shelf + viewer, post card, locked card, post
+// The redesigned hub & feed (header follow-ups, Story shelf + viewer, post card, locked card, post
 // dialog, feed tabs, image generation slot).
 const root = join(import.meta.dirname, "..");
 const slp = join(root, "packages/slurp2/src/engine/packages/client/src/slp");
@@ -35,11 +35,11 @@ for (const file of walk(slp)) {
   );
 }
 
-// Step 1 follow-ups: the hub bar is phones only; its ⋯ sits beside the feed tabs; one shared balance
+// Shell follow-ups: the hub bar is phones only; its ⋯ sits beside the feed tabs; one shared balance
 // chip (the coin-fly target) in the hub, profile, thread and Discover phone headers.
 assert.match(hub, /data-component="SlurpHome\.StickyHeader"/u);
 assert.match(hub, /@min-\[1024px\]:hidden",\s*SLP_BAR_GLASS_CLASS/u, "no desktop hub header bar");
-// Step 3.1 (user): the ⋯ next to the feed tabs held only refresh, so both are gone.
+// The ⋯ next to the feed tabs held only refresh, so both are gone.
 assert.doesNotMatch(hub, /ui\.slurp\.home\.moreActions|refreshTimeline/u);
 assert.match(shell, /export function SlpBalanceChip/u);
 assert.match(
@@ -54,7 +54,7 @@ for (const path of [
 ]) {
   assert.match(src(path), /<SlpBalanceChip/u, `${path} shows the shared chip`);
 }
-// Step 4 (user, 2026-09-26): no wallet coins in the thread header.
+// No wallet coins in the thread header.
 assert.doesNotMatch(src("features/messages/SlpThreadHeader.tsx"), /<SlpBalanceChip/u);
 assert.doesNotMatch(hub, /SLP_BALANCE_CHIP_CLASS/u, "no copy of the chip in the hub");
 
@@ -77,7 +77,7 @@ assert.match(
 // Full-bleed: the Modal's own px-5 py-4 beat a plain p-0, which is what left Stories inset on phones.
 assert.match(helpers, /contentClassName="!p-0"/u);
 
-// Post card: glossy raised card, one-line header (B17), the 0c tag, one like count everywhere (B35).
+// Post card: glossy raised card, one-line header, the shared tag, one like count everywhere.
 assert.match(
   card,
   /rounded-2xl bg-\[var\(--slurp-surface-raised\)\] px-4 py-4 shadow-\[var\(--slurp-shadow-raised\),var\(--slurp-highlight\)\]/u,
@@ -113,16 +113,16 @@ assert.match(helpers, /<SlurpSparkleVeil className="slp-veil-dissolve/u);
 assert.match(sparkle, /@keyframes slp-veil-dissolve/u);
 assert.match(sparkle, /prefers-reduced-motion: reduce\) \{ \.slp-veil-dissolve \{ display: none; \}/u);
 
-// Image generation slot (04 §12): pending (this client, server-deferred, or waiting for review) is
-// the same 4:5 frame for everyone; failure is the operator's card with labelled actions and the
-// provider error behind Details.
+// Image generation slot: pending (this client, server-deferred, or waiting for review) is the same
+// 4:5 frame for everyone; failure is the operator's card with labelled actions and the provider error
+// behind Details.
 assert.match(card, /slpPostImageSlotState\(post, imageGenerationPending, ctx\.postManagement\)/u);
 assert.match(
   postHelpers,
   /generatingHere \|\| meta\.imageGenerationDeferred === true \|\| meta\.imagePendingReview === true\) return "pending"/u,
 );
 assert.match(postHelpers, /meta\.imageGenerationFailed === true && operator \? "failed" : null/u);
-// V: the frame takes the picture's own ratio from an inline style (slpPostFrameStyle), so the class only
+// The frame takes the picture's own ratio from an inline style (slpPostFrameStyle), so the class only
 // sizes and centres it; the pending slot keeps the same frame (and the post's ratio when it is known).
 assert.match(postHelpers, /export const SLP_FEED_MEDIA_FRAME_CLASS = "mx-auto w-full"/u);
 assert.match(postHelpers, /data-slurp-image-slot="pending"[\s\S]{0,200}SLP_FEED_MEDIA_FRAME_CLASS/u);

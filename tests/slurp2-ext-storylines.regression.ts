@@ -1,9 +1,9 @@
 /**
- * Storylines (docs/CONFIGURATOR.md, slice 3 PR 4): one switch for arcs, collabs, rivalries, couples,
- * drama and polyamory. Off: nothing starts or moves on (world tick, catch-up, the drama clock), no
- * arc, collab, rivalry, couple or drama takes a post on either planner, the start routes answer
- * 409, and the Backstage pages and Creator blocks hide. Bonds, brand deals and owed posts are not
- * Storylines' and carry on.
+ * Storylines (docs/CONFIGURATOR.md): one switch for arcs, collabs, rivalries, couples, drama and
+ * polyamory. Off: nothing starts or moves on (world tick, catch-up, the drama clock), no arc,
+ * collab, rivalry, couple or drama takes a post on either planner, the start routes answer 409, and
+ * the Backstage pages and Creator blocks hide. Bonds, brand deals and owed posts are not Storylines'
+ * and carry on.
  */
 import assert from "node:assert/strict";
 import {

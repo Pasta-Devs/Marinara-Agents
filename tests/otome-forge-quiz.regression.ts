@@ -1,6 +1,6 @@
 // Otome Hearth (#2174): the personality quiz, played while a chapter is planned.
 // - The 100 starting statements: stable ids, a category and an 18+ flag each, interleaved by category.
-// - The maintainer's line format, "<statement>: <name> <score> | …", read leniently: numbering, brackets, an [18+] tag
+// - The line format, "<statement>: <name> <score> | …", read leniently: numbering, brackets, an [18+] tag
 //   wherever it sits (inside bold or quotes, at the end, before a colon; never a bare 18+), a colon inside the
 //   statement, "Kai: 5" or "Kai (5)", titles and honorifics; a score outside 1–5 or a name that is no one (or two
 //   namesakes) is skipped, and a statement the model reworded a little still matches.
@@ -67,7 +67,7 @@ const isRefill = (messages: Array<{ content: string }>) =>
 const statementsOf = (messages: Array<{ content: string }>) =>
   messages[1]!.content.split("THE STATEMENTS\n")[1]!.split("\n\nAnswer all")[0]!.split("\n");
 
-/** A reply in the maintainer's format answering every statement the prompt asked, for each love interest it named. */
+/** A reply in the quiz's line format answering every statement the prompt asked, for each love interest it named. */
 function answerAll(messages: Array<{ content: string }>, score = (index: number) => (index % 5) + 1) {
   const names = UNITS.filter((unit) => messages[1]!.content.includes(`\n${unit.name} (he/`)).map((unit) => unit.name);
   return statementsOf(messages)

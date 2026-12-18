@@ -108,7 +108,7 @@ assert.match(
 assert.match(routes, /earningsDelta: previous \? earnings\.lifetime - previous\.lifetimeEarnings : null/u);
 
 const home = read("client/src/components/slurp/SlurpHome.tsx");
-// W: the Studio page is the own profile's Dashboard sheet now.
+// The Studio page is the own profile's Dashboard sheet now.
 assert.match(home, /function SlpDashboardBody/u);
 assert.match(home, /useSlurpStudio/u);
 
@@ -123,7 +123,7 @@ assert.match(routes, /app\.put\("\/slurp\/accounts\/:id\/goal"/u);
 assert.match(home, /function SlurpGoalEditor/u);
 
 const shell = read("client/src/components/slurp/SlurpShell.tsx");
-// W: the Dashboard opens from the own page only, so it always has an operated Creator.
+// The Dashboard opens from the own page only, so it always has an operated Creator.
 assert.match(
   read("client/src/components/slurp/SlurpHome.tsx"),
   /onOpenDashboard=\{viewingOwnCreator \? \(\) => setDashboardOpen\(true\) : undefined\}/u,
@@ -141,7 +141,7 @@ assert.match(routes, /goal: context\.goalByAccountId\.get\(account\.id\) \?\? nu
 assert.match(home, /function slpCreatorGoalOf/u);
 assert.match(
   home,
-  // Step 3.2: the goal moved under the tabs; the editing guard wraps the whole fan-card slot now.
+  // The goal moved under the tabs; the editing guard wraps the whole fan-card slot now.
   /afterTabsContent=\{\s+editing \? null : \([\s\S]*?\{goalForViewer && \(/u,
   "The audience goal must render without taking the composer's slot",
 );
@@ -154,7 +154,7 @@ assert.match(disclosure, /AUDIENCE_FIELDS\.map/u, "the audience projection must 
 // leaving them on screen invites playing the meta instead of the character.
 assert.match(home, /const \[showPerformance, setShowPerformance\] = useState\(false\)/u);
 assert.match(home, /showPerformance && creator\.milestone\.next !== null/u);
-// Step 7: recent posts (likes, comments) are part of the page; reach and unlocks stay behind the door.
+// Recent posts (likes, comments) are part of the page; reach and unlocks stay behind the door.
 assert.match(home, /showPerformance\s*\?\s*localizeUi\("ui\.slurp\.studio\.reached"/u);
 assert.match(home, /showPerformance && post\.unlockCount !== null/u);
 // Earnings, followers, top fans, and the tip goal stay visible without asking.

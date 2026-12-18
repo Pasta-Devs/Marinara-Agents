@@ -10,8 +10,8 @@ import {
 } from "../packages/slurp2/src/engine/packages/client/src/slp/features/discovery/slp-discovery";
 import { slurpCreatorCoverUrl } from "../packages/slurp2/src/engine/packages/client/src/slp/modules/creator/slp-creator-cover";
 
-// Redesign step 5 (Discover & search): Featured carousel + 2-column Creator grid (no layout toggle),
-// one chip row + a Filters sheet with a count, Creators-first search with one clear button (B11),
+// The redesigned Discover & search: Featured carousel + 2-column Creator grid (no layout toggle),
+// one chip row + a Filters sheet with a count, Creators-first search with one clear button,
 // honest loading/error, ads as native posts in the feed and Discover, one-tap Subscribe with the
 // spend moment, and the rails in the same card language.
 const root = join(import.meta.dirname, "..", "packages/slurp2/src/engine/packages/client/src/slp");
@@ -137,14 +137,14 @@ assert.match(discover, /grid grid-cols-2/u);
 assert.match(card, /layout === "featured"/u);
 assert.match(card, /<SlpGlint \/>/u);
 // Story ring on card avatars: every Creator with a Story inside the lifetime, on either feed tab.
-// T: the ring comes from the shared Story-ring context (new / seen / none), see slurp2-t-polish.
+// The ring comes from the shared Story-ring context (new / seen / none), see slurp2-t-polish.
 assert.match(card, /<SlpStoryRingAvatar creatorId=\{profile\.id\}/u);
 assert.match(
   client("app/screens/slp-hub-view.ts"),
   /isSlurpStory\(post\) && new Date\(post\.createdAt\)\.getTime\(\) >= cutoff/u,
 );
 assert.match(client("app/screens/slp-hub-view.ts"), /export function slurpLiveStories\(/u);
-// One-tap Subscribe with the spend moment; step 6.5: cancel is one tap + an Undo toast.
+// One-tap Subscribe with the spend moment; cancel is one tap + an Undo toast.
 assert.match(card, /playSlpSpendMoment\(origin\)/u);
 assert.match(card, /showSlpSubscriptionCancelledToast/u);
 assert.doesNotMatch(card, /showConfirmDialog/u);

@@ -1,4 +1,4 @@
-// Otome Hearth M2b: painted places and story CGs (S/art/{places,cg}.ts, S/routes/art.ts). Paints run against a fake
+// Otome Hearth: painted places and story CGs (S/art/{places,cg}.ts, S/routes/art.ts). Paints run against a fake
 // image client that counts paid calls; the CG's loopback request is checked against the real client.
 import assert from "node:assert/strict";
 import { FACES } from "../packages/otome-forge/src/engine/packages/client/src/features/otome-forge/shared/faces.ts";
@@ -301,8 +301,8 @@ test(
 );
 
 test("a scene written ahead paints its CG as soon as it is written, so it is ready when the reader gets there", async (context) => {
-  // The maintainer's, 2026-11-03: the key image should be waiting when its moment comes, as it used to be. An Ease off
-  // that drops the scene written ahead lets its CG go, and the scene written again paints its own.
+  // The key image should be waiting when its moment comes, as it used to be. An Ease off that drops the scene written
+  // ahead lets its CG go, and the scene written again paints its own.
   for (const easeOff of [false, true]) {
     const runKey = easeOff ? "r-cgahead-bbbbbb" : "r-cgahead-aaaaaa";
     const t = await artWorld({
@@ -649,8 +649,8 @@ test("a CG unlocks only once it is ready and shown, exactly once", async () => {
 });
 
 test("a picture kept through a failed repaint is the one unlocked: the Album takes what was on screen", async () => {
-  // #2255 (Dottore): a repaint keeps the old picture on screen while it paints, and keeps it if it fails, so the
-  // picture the reader saw is the one that enters the Album — not a 409 because the record's state moved on.
+  // #2255: a repaint keeps the old picture on screen while it paints, and keeps it if it fails, so the picture the
+  // reader saw is the one that enters the Album — not a 409 because the record's state moved on.
   const t = await sceneWorld("r-m2bart09-iiiiii");
   await t.write(1, { cg: CG });
   const stored = (await readStoredBeat(t.store, t.runId, 1))!;
@@ -682,9 +682,9 @@ test("a picture kept through a failed repaint is the one unlocked: the Album tak
 });
 
 test("a repaint that saves while its key image unlocks leaves the Album on the picture the record shows", async () => {
-  // #2255 (Dottore): the unlock reads the beat, then writes the Album some awaits later. A repaint saving in
-  // that gap moves an entry that does not exist yet and releases the picture the unlock is about to file, so the entry
-  // is read back and followed to the record's picture.
+  // #2255: the unlock reads the beat, then writes the Album some awaits later. A repaint saving in that gap moves an
+  // entry that does not exist yet and releases the picture the unlock is about to file, so the entry is read back and
+  // followed to the record's picture.
   const t = await sceneWorld("r-m2bart11-kkkkkk");
   await t.write(1, { cg: CG });
   const stored = (await readStoredBeat(t.store, t.runId, 1))!;
@@ -859,8 +859,8 @@ test("a CG's loopback request carries the override and at most four references, 
   assert.match(writer.user, /^Kai: tall man, grey eyes; keeper's coat$/m);
   assert.doesNotMatch(writer.user.split("THE SCENE")[0]!, /Ines|Harbour Master/, "three people at most");
   assert.doesNotMatch(prompt, /Ines|Harbour Master/, "three people at most");
-  // Which picture is whose, and how many people to draw, so nobody is drawn twice or merged (2026-11-03). Kai and
-  // Mireille have no outfit picture, so their card avatars give their faces; Sol's painted look dresses him.
+  // Which picture is whose, and how many people to draw, so nobody is drawn twice or merged. Kai and Mireille have no
+  // outfit picture, so their card avatars give their faces; Sol's painted look dresses him.
   assert.match(
     prompt,
     /Reference images, in order: Kai; Mireille; Sol\. Use them only for each person's face, hair and build, and for the clothing of Sol, never for the pose, framing or background\./,
@@ -1264,8 +1264,8 @@ test("on an Android app install every loopback request to the Engine carries its
 });
 
 test("a paid image that never answers ends at its deadline, frees its connection's queue, and its late image is deleted", async () => {
-  // The maintainer's, 2026-11-05: a key image said "Painting this moment" for 30 minutes. One call that never answers
-  // held the connection's queue, so every paint behind it waited too.
+  // A key image said "Painting this moment" for 30 minutes. One call that never answers held the connection's queue,
+  // so every paint behind it waited too.
   let answer: (value: { id: string }) => void = () => undefined;
   const hung = new Promise<{ id: string }>((resolve) => (answer = resolve));
   const late: string[] = [];
@@ -1719,7 +1719,7 @@ test("0.47.2: on NovelAI a key image of two people sends both their references, 
     return bodies.at(-1)!;
   };
 
-  // With his reference alone, NovelAI drew both with his face and hair (2026-11-26); V5 tells several apart.
+  // With his reference alone, NovelAI drew both with his face and hair; V5 tells several apart.
   const both = await paint(1, ["Kai", "Ines"]);
   assert.equal(both.referenceImages.length, 2, "two people: a reference each");
   assert.deepEqual(
@@ -1734,7 +1734,7 @@ test("0.47.2: on NovelAI a key image of two people sends both their references, 
   assert.match(writer.user, /^Kai: tall man, grey hair; keeper's coat$/m);
   assert.match(writer.user, /^Ines: short dark hair; oilskin$/m);
   assert.doesNotMatch(prompt, /nsfw|explicit|uncensored/u, "a clothed brief asks for nothing explicit");
-  // Tag models skip "nudity"; the tags reach them (a NovelAI supper came out topless, 2026-11-26).
+  // Tag models skip "nudity"; the tags reach them (a NovelAI supper came out topless).
   assert.match(negativePrompt, /nudity, explicit sexual activity, nude, topless, nipples, sex/u);
 
   // One person: their reference alone, which the prompt dresses.

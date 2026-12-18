@@ -1,5 +1,5 @@
-// Otome Hearth's Home and phone (M3) in the Engine's Home tab, with /api/otome-forge/** stubbed: the layered Home with
-// his figure and face before a painted place, the message of the day written once (and never asked for again by itself
+// Otome Hearth's Home and phone in the Engine's Home tab, with /api/otome-forge/** stubbed: the layered Home with his
+// figure and face before a painted place, the message of the day written once (and never asked for again by itself
 // after a failure), his mood, tap lines that need no Otome request (and annoy him after too many, his face showing it),
 // each voiced with his card's Engine voice under a cache key and cut short by Me, Play (cached), Him / Me, Home read
 // again on each visit under the Engine's 30 s cache (a rupture that opens brings a curt note, its repair a new warm one
@@ -9,7 +9,7 @@
 // in the picker, his bracketed sticker in a bubble, an old face sticker as before, and "You unlocked a new sticker");
 // Home without images at reduced motion,
 // during a rupture, with Rough day voiced with no cache key; and his faces' cut-outs arriving while Home is open.
-// M4: what the Wardrobe's Wear at home put on stands on Home (his look's cut-out, her look on Me), with the line he
+// What the Wardrobe's Wear at home put on stands on Home (his look's cut-out, her look on Me), with the line he
 // noticed about hers arriving while Home is open; on a small phone the longest line stands beside the rail without
 // pushing it up, clear of the note, and at every phone size and on desktop it covers no rail button, the note (its Play
 // and Reply), her name, the top bar or the dock.
@@ -118,7 +118,7 @@ const PLACE = png(16, 9, [60, 70, 110]);
 const PHOTO = png(16, 16, [240, 200, 160]);
 const FLUSTERED = png(13, 19, [240, 140, 170]);
 const AVATAR = png(8, 8, [231, 166, 184]);
-/** M4: the looks the Wardrobe's Wear at home put on, his cut out. */
+/** The looks the Wardrobe's Wear at home put on, his cut out. */
 const HIS_WORN = png(13, 19, [90, 110, 170]);
 const HIS_WORN_CUT = png(13, 19, [80, 100, 160]);
 const HER_WORN = png(13, 19, [200, 150, 90]);
@@ -137,7 +137,7 @@ const escapeRegExp = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/gu, "\\$
 const anyOf = (lines: string[]) => new RegExp("^(?:" + lines.map(escapeRegExp).join("|") + ")$", "u");
 
 /**
- * The M3 routes, answered in memory by the server's rules (S/routes/home.ts, S/routes/phone.ts). `state.rupture` is
+ * The Home and phone routes, answered in memory by the server's rules (S/routes/home.ts, S/routes/phone.ts). `state.rupture` is
  * the story's (the reader opens and repairs one), and a note written on the other side of it is stale, as noteFits
  * says; `faceCutouts` has his tender face's cut-out land on the second read of Home. On the phone, `state.hold` keeps
  * his reply back until it resolves (the thread and the list say `busy` meanwhile), and `sendFailures` and
@@ -180,7 +180,7 @@ function createHomeStub({
     thoughtsFailures: 0,
   };
   let homeReads = 0;
-  // M4: the reads of Me before the line he noticed about her look lands (it is written in the background).
+  // The reads of Me before the line he noticed about her look lands (it is written in the background).
   let meReads = 0;
   const now = () => new Date().toISOString();
   const minutesAgo = (n: number) => new Date(Date.now() - n * 60_000).toISOString();
@@ -211,7 +211,7 @@ function createHomeStub({
       traits: [],
       goal: "",
       look: { identityLine: "", outfitLine: "" },
-      // M4: the look she wears at home (her base look is her persona's avatar).
+      // The look she wears at home (her base look is her persona's avatar).
       ...(worn
         ? {
             outfits: [
@@ -232,7 +232,7 @@ function createHomeStub({
         level: 2,
         stage: 2,
         ...(images ? { portrait: PORTRAIT, expressions: { tender: TENDER, flustered: FLUSTERED } } : {}),
-        // M4: the look he wears, whose faces are not painted yet (the run view's faces are the worn look's).
+        // The look he wears, whose faces are not painted yet (the run view's faces are the worn look's).
         ...(worn ? { worn: { id: "his-wardrobe-0-f", url: HIS_WORN }, expressions: undefined } : {}),
       },
       { id: CASSIAN, name: "Cassian", pronouns, source: "archetype", accent: "#E7A6B8", level: 1, stage: 1 },
@@ -1865,8 +1865,8 @@ function homeLayout(root: Locator) {
           boxRight: box.right,
         };
       })(),
-      // The rail's round buttons share a row at its foot (M6's Remind Me, Your thoughts… of #2127, #2587's Goodnight
-      // and the Hearth's door of #2542): each counts as a button of its own.
+      // The rail's round buttons share a row at its foot (Remind Me, Your thoughts… of #2127, #2587's Goodnight and the
+      // Hearth's door of #2542): each counts as a button of its own.
       rail: named(".of-home-rail > :not(.of-home-rail-row), .of-home-rail-row > *", (node) => `rail: ${label(node)}`),
       covers: [
         ...named(".of-note", () => "note"),
@@ -1874,7 +1874,7 @@ function homeLayout(root: Locator) {
         ...named(".of-topbar", () => "top bar"),
         ...named(".of-dock, .of-dock-item", (node) => `dock: ${label(node)}`),
       ],
-      /** M4: the line he noticed about her look, on Me. */
+      /** The line he noticed about her look, on Me. */
       noticed: named(".of-home-noticed .of-noticed", () => "noticed line"),
       /** The figure itself: his art, or the medallion without it. */
       figure: named(".of-figure-img, .of-figure-medallion", () => "figure"),

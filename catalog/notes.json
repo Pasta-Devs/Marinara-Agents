@@ -854,6 +854,12 @@
     "otome-forge": {
       "versions": [
         {
+          "version": "0.83.1",
+          "date": "2026-12-18",
+          "notes": "- Nothing changes in play. The comments in Otome Hearth's stylesheet no longer carry dates or plan names. (#3005)",
+          "highlight": false
+        },
+        {
           "version": "0.83.0",
           "date": "2026-12-17",
           "notes": "- Export Bibles in Your cast now saves your friends’ bibles too, each with their portrait, and sits at the end of Your cast, under the Friends list. A friend whose bible isn’t written yet is left out. Import Bibles in a new story’s setup still brings in the love interests and you; friends in the file aren’t imported, since a story’s friends join it one per arc. (#2984)",
@@ -966,12 +972,6 @@
           "date": "2026-12-12",
           "notes": "- New in Settings → Connections under Fade or Explicit Heat: Hand sex scenes to another connection (off by default). Turn it on and pick a Sex scenes connection, and the scenes that reach sex in chapters planned from then on are written there, while every other scene stays with your Story connection. It helps when your Story model won’t write sex.",
           "highlight": true
-        },
-        {
-          "version": "0.74.2",
-          "date": "2026-12-12",
-          "notes": "- A love interest's affection level no longer reads as a limit on how far a scene goes: your Heat and content settings alone decide that. A scene already planned to turn intimate now offers choices about how it goes, not a way out the scene can't honour. Choices about whether intimacy happens still let you decline, and Ease off still stops any scene.",
-          "highlight": false
         }
       ]
     },

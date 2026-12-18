@@ -1,4 +1,4 @@
-// Otome Hearth's run routes (M1): the 18+ gate is stored with a timestamp and enforced by the server (raising a gated
+// Otome Hearth's run routes: the 18+ gate is stored with a timestamp and enforced by the server (raising a gated
 // setting needs it, lowering never does, revoking drops every world), bibles stay behind the spoiler gate and are
 // validated on edit, and deleting a run removes every one of its documents and gallery images and nothing else.
 // Settings → Connections' love interests who message you each day (#2044) is 0 to 24, off by default, kept by every
@@ -606,7 +606,7 @@ test("settings: the memory size is one of five, the default until saved, kept by
   assert.equal((await world())!.memoryTokens, undefined, "none saved: the default, 20,000");
   assert.equal((await call("GET", "/runs/:run", { params: run })).body.view.world.memoryTokens, undefined);
   // The five sizes, smallest first, each another one than the story had (the default first).
-  // 2026-12-02 (#2571 review): a larger size queues the upkeep too. It owes no call, but clears a condensing that
+  // From #2571's review: a larger size queues the upkeep too. It owes no call, but clears a condensing that
   // failed at the smaller size, whose banner otherwise stayed until Retry or the next chapter.
   for (const [size, upkeeps] of [
     [10_000, 1],

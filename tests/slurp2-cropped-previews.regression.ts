@@ -1,5 +1,5 @@
 /**
- * 7b-q cropped previews: every cropped picture keeps its top centre, a post picture preview gets a
+ * Cropped previews: every cropped picture keeps its top centre, a post picture preview gets a
  * quiet "cropped" mark only when it is really cut, "Show whole pictures" fits instead of cropping,
  * and "Tap a preview to open the full post" decides what a tap on a post picture opens.
  */
@@ -41,7 +41,7 @@ const PREVIEWS: Record<string, number> = {
   "app/screens/SlpScreenProfile.tsx": 1, // media grid tiles
   "modules/story/SlpStoryTile.tsx": 1, // Story tiles
   "features/messages/SlpMessageBubble.tsx": 2, // bought PPV, picture message
-  "features/messages/SlpSharedPostCard.tsx": 1, // shared post (moved out of the bubble in G6)
+  "features/messages/SlpSharedPostCard.tsx": 1, // shared post (moved out of the bubble)
   "modules/post/SlpReplyRow.tsx": 1,
 };
 for (const [path, count] of Object.entries(PREVIEWS))

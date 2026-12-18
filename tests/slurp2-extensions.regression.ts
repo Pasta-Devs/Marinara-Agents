@@ -1,7 +1,7 @@
 /**
  * The extension switches (docs/CONFIGURATOR.md, How a real switch works): the one-time migration of
- * older settings, every action's extension, and the gates on server and client. Slice 3 PR 1 wires
- * Brands & ads; the other five switches exist and migrate but have no page yet.
+ * older settings, every action's extension, and the gates on server and client. The first page wired
+ * is Brands & ads; the other five switches exist and migrate but have no page yet.
  */
 import assert from "node:assert/strict";
 import {

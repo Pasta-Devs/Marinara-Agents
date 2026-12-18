@@ -1650,7 +1650,7 @@ assert.deepEqual(
   "an item entry writes no rows, and the catalog checks let it",
 );
 
-// ── The shipped equipment (P1-1) ──
+// ── The shipped equipment ──
 //
 // The SRD 5.1 equipment tables as items, pinned to what the SRD prints, so a converter change that
 // moves a number is caught here rather than at somebody's table.
@@ -1780,7 +1780,7 @@ assert.deepEqual(
   });
 }
 
-// ── The shipped potions, scrolls and consumables (P1-2) ──
+// ── The shipped potions, scrolls and consumables ──
 {
   const magic = JSON.parse(shippedCatalogSources.get("catalogs/magic_items.json")).entries;
   const byId = new Map(magic.map((entry) => [entry.id, entry.item]));
@@ -1882,7 +1882,7 @@ assert.deepEqual(
   assert.equal([...equipment.values()].filter((item) => item.category === "poison").length, 15);
 }
 
-// ── The shipped magic arms, armor and wondrous items (P1-3a) ──
+// ── The shipped magic arms, armor and wondrous items ──
 {
   const magic = JSON.parse(shippedCatalogSources.get("catalogs/magic_items.json")).entries;
   const byId = new Map(magic.map((entry) => [entry.id, entry.item]));
@@ -2485,7 +2485,7 @@ assert.deepEqual(
   assert.equal(items.get("wand-of-web").use.zone.terrain.difficult, true);
 }
 
-// ── Prices and loot (P1-4) ──
+// ── Prices and loot ──
 {
   const magic = new Map(
     JSON.parse(shippedCatalogSources.get("catalogs/magic_items.json")).entries.map((entry) => [entry.id, entry.item]),
@@ -2677,7 +2677,7 @@ assert.deepEqual(
   );
 }
 
-// ── The 5e market (P1-5) ──
+// ── The 5e market ──
 {
   const market = parsedAsset.items.market;
   assert.deepEqual(
@@ -9017,7 +9017,7 @@ console.log(
   "ruleset 0.210.0 Reliable Talent, Indomitable Might, Jack of All Trades and Remarkable Athlete regression checks passed",
 );
 
-// Item 21's features that need no new Engine key.
+// Features that need no new Engine key.
 {
   const features = new Map(
     JSON.parse(shippedCatalogSources.get("catalogs/features.json")).entries.map((entry) => [entry.id, entry]),

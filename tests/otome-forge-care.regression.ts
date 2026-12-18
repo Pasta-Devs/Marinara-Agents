@@ -1,4 +1,4 @@
-// Otome Hearth's Caring message and Remind Me calendar (M6, server). A valid care line reaches P27 whatever debug
+// Otome Hearth's Caring message and Remind Me calendar (server). A valid care line reaches P27 whatever debug
 // setting is on (#2586: the request's debugMode in the body or the query, DEBUG_AGENTS, a logger writing debug), and
 // the call still asks the Engine for no debug logging; "Keep it off the model" sends no line and makes no call; the
 // line must be exactly one of the protagonist's three templates or the request is a 400 that never quotes it; P27
@@ -9,8 +9,8 @@
 // and the route silences the Engine's request lines (a timestamped line would date a cycle day); every response is
 // no-store;
 // the server's templates are exactly the client's careLines, and its speak request has no cacheKey; the calendar
-// reads birthdays, anniversaries in the request's zone (the Love Timeline's firsts, M2b's stages among them, never
-// M4's Snapshots or couple sets) and (defensively) banner end dates, labelled with story text.
+// reads birthdays, anniversaries in the request's zone (the Love Timeline's firsts, the stages among them, never
+// Snapshots or couple sets) and (defensively) banner end dates, labelled with story text.
 import assert from "node:assert/strict";
 import test from "node:test";
 import { forgeKnowledgeBoundary } from "@forge-kit/story-memory-integration.mjs";
@@ -314,7 +314,7 @@ test("the store is byte-for-byte unchanged after every kind of care note, and me
       json({ note: WARM }),
     ],
   });
-  // A phone session Kai remembers (M3's chat source): the memory a care note could leak into, were it ever written.
+  // A phone session Kai remembers (a `chat` source): the memory a care note could leak into, were it ever written.
   await t.store.mutateDoc(chatTarget(t.runId, KAI), normalizeThread, (thread) => ({
     ...thread,
     li: KAI,
@@ -541,7 +541,7 @@ test("the server accepts exactly the lines the client's careLine can give, for a
 });
 
 test("the client's speak request for a caring message carries no cacheKey, so the Engine never caches its audio", () => {
-  // OtomeAudioController.speak (M2b) adds a cacheKey only while `cache` is on; the e2e spec checks the request itself.
+  // OtomeAudioController.speak adds a cacheKey only while `cache` is on; the e2e spec checks the request itself.
   assert.deepEqual(careSpeakOptions(), { cache: false });
 });
 
@@ -649,7 +649,7 @@ test("the calendar labels Love Timeline firsts and M4's banners from story text,
   const t = await careWorld("r-care12-aaaaaa");
   const run = (await readRun(t.store, t.runId))!;
   // The Love Timeline's firsts, each on its own day; an entry with no real time, or for someone no longer in the
-  // cast, is left out. So are the things won (M4's Snapshots and couple sets, written as wish/pull.ts and
+  // cast, is left out. So are the things won (Snapshots and couple sets, written as wish/pull.ts and
   // items/open.ts write them): a ten-pull's vignettes would otherwise fill Coming up on that day every year.
   const vignette = (n: number) =>
     `Snapshot ${n}: he leaves the umbrella by your door without a word. It is still warm from his hand.`;

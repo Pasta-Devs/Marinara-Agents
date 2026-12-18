@@ -27,9 +27,9 @@ assert.match(slurpAudienceToneInstruction("unfiltered"), /critics/u);
 assert.match(slurpAudienceToneInstruction("unfiltered"), /never abusive/u);
 
 // ── The default is the middle ───────────────────────────────────────────────
-// The maintainer wants the full range available. It is not the default because this package ships
-// to other people, and a hostile default would ambush somebody who wanted a relaxed session —
-// moving the dial up is one tap, being ambushed is not recoverable.
+// The full range stays available. It is not the default because this package ships to other people,
+// and a hostile default would ambush somebody who wanted a relaxed session — moving the dial up is
+// one tap, being ambushed is not recoverable.
 assert.equal(SLURP_DEFAULT_AUDIENCE_TONE, "mixed");
 assert.equal(readSlurpAudienceTone(undefined), "mixed");
 assert.equal(readSlurpAudienceTone("nonsense"), "mixed");

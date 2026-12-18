@@ -1,5 +1,5 @@
 /**
- * S — Slurp ships its own pictures: every `/api/capability-packages/slurp2/assets/…` the client
+ * Slurp ships its own pictures: every `/api/capability-packages/slurp2/assets/…` the client
  * names is a file in the package and served by the manifest's `contributions.assets.paths` (else 404).
  */
 import assert from "node:assert/strict";

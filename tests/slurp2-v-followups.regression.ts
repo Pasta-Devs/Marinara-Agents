@@ -1,8 +1,8 @@
 /**
- * V (user + orchestrator decisions, 2026-09-28): the P+Q, S and U follow-ups. Adaptive post frames, the
- * AI budget "Off" for image prompt enhancing (in `slurp2-perspective`), old ads redrawn once in the wide
- * banner, the card clothing filter keeping body traits, collab drops holding their exact hour, and the
- * first 1,000 subscribers moving to Seasons of life (in `slurp2-content-packs`).
+ * Follow-ups on pictures, ads, spice and couples. Adaptive post frames, the AI budget "Off" for image
+ * prompt enhancing (in `slurp2-perspective`), old ads redrawn once in the wide banner, the card clothing
+ * filter keeping body traits, collab drops holding their exact hour, and the first 1,000 subscribers
+ * moving to Seasons of life (in `slurp2-content-packs`).
  */
 import assert from "node:assert/strict";
 import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";

@@ -159,7 +159,7 @@ test("story fields remain independent of image overrides and unavailable persona
 
 test("a persona handed over as a character card reads the same fields as the flat row (Marinara-Agents#2554)", async () => {
   const flat = authored("CARD");
-  // The card Engine #10015's D2 hands packages: persona values under extensions, a real boolean, `data` as JSON text.
+  // The card Engine #10015 hands packages: persona values under extensions, a real boolean, `data` as JSON text.
   const card = {
     name: flat.name,
     description: flat.description,

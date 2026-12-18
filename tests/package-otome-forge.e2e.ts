@@ -61,7 +61,7 @@ const playerBible = (): Json => ({
 });
 
 /**
- * The M1 routes, answered in memory. One step fails once, so Retry is exercised: a love interest's bible, or (#2570,
+ * The setup and forge routes, answered in memory. One step fails once, so Retry is exercised: a love interest's bible, or (#2570,
  * `failPlayerBible`) the protagonist's own, which then holds the world plan and everything after it. `older` makes the
  * story one from before #2570: its forge has no `player-bible` step and its protagonist no bible.
  */

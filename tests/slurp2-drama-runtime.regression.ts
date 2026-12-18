@@ -626,8 +626,8 @@ async function main() {
     },
   ]);
 
-  // `fit` (PR 5): a storyline that does not fit the lead never starts, a stage that does not fit is skipped,
-  // an option that does not fit is not offered and the player's answer maps back to the real option.
+  // `fit`: a storyline that does not fit the lead never starts, a stage that does not fit is skipped, an
+  // option that does not fit is not offered and the player's answer maps back to the real option.
   const gated = slpStorylineSchema.parse({
     id: "gated",
     name: "Gated",

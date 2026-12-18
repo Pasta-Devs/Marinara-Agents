@@ -1,5 +1,5 @@
 /**
- * R — brands and products: the shipped parody brands, brands holding products with old ads finding
+ * Brands and products: the shipped parody brands, brands holding products with old ads finding
  * their brand by name (no rewrite), switching a brand off, export/import with and without brands,
  * deals picking a fitting product by brand words and spice fit, the pace setting, the sponsored post
  * showing the product, the Stir lever (preview = run, never writes on preview), and the actions.
@@ -109,7 +109,7 @@ async function main() {
       (await pool.listActive("slurp")).some((ad: { id: string }) => ad.id === "user-old"),
       true,
     );
-    // An edited shipped ad (stored without brandId, as before R) still sits under its shipped brand.
+    // An edited shipped ad (stored without brandId, like older ads) still sits under its shipped brand.
     await pool.update("nightjar-midnight-blend", { copy: "Edited before R." });
     const overrides = (await pool.listBrands("slurp")).filter(
       (brand: { name: string }) => brand.name === "Nightjar Coffee",

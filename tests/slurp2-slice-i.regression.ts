@@ -1,5 +1,5 @@
 /**
- * Slice I (the user's answers, 2026-09-28) and J2 (Professor Mari, Slurp side). One block per item:
+ * Decisions on posts, couples and ties, and Slurp's side of Professor Mari. One block per item:
  * public posts stop below nudity, the player's own page and forced couples, ties at about 4 % of
  * posts, rivals may target the player's page, the owed #ad reminder, teases with an exact held drop
  * time, the player's poll vote decides, Story job sliders, mixed chat pictures for subscribers, the
@@ -22,7 +22,7 @@ import {
 } from "../packages/slurp2/src/engine/packages/server/src/slp/modules/projects/slp-creator-couples.ts";
 import { readSlurpCouples } from "../packages/slurp2/src/engine/packages/server/src/slp/modules/projects/slp-couple-read.ts";
 import { slurpCoupleMisfitOf } from "../packages/slurp2/src/engine/packages/server/src/slp/modules/projects/slp-couple-fit.ts";
-// U: the relationship line moved out of the couples module (import path only).
+// The relationship line moved out of the couples module (import path only).
 import { slurpRelationshipLine } from "../packages/slurp2/src/engine/packages/server/src/slp/modules/projects/slp-couple-lines.ts";
 import {
   readSlurpCreatorTies,
@@ -279,7 +279,7 @@ const creator = (id: string, text: string, tags: string[], over: Partial<SlurpTi
   }
   assert.ok(found, "the world starts a rivalry that targets your page");
 
-  // The pace: 90 days × 4 ordinary slots, the flavour fixtures + two who share a niche (the 7b-c measure).
+  // The pace: 90 days × 4 ordinary slots, the flavour fixtures + two who share a niche.
   const ADS = [
     {
       id: "ad1",
@@ -555,7 +555,7 @@ const creator = (id: string, text: string, tags: string[], over: Partial<SlurpTi
   assert.match(purposeService, /held: Boolean\(heldAt\)/u);
   const reserve = server("features/feed/reserve/slp-reserve-operation.ts");
   assert.match(reserve, /access: heldDrop \? "locked"/u);
-  // U (orchestrator decision on I + J2): the held slot also keeps the player's idea for the next slot.
+  // The held slot also keeps the player's idea for the next slot.
   assert.match(reserve, /\.\.\.\(heldDrop \? \{ allowStory: false, heldDrop: true \} : \{\}\)/u);
   assert.match(server("features/feed/slp-post-plan-service.ts"), /slurpHeldDropStage\(stages, dueAt\) \?\?/u);
 }
@@ -705,7 +705,7 @@ const creator = (id: string, text: string, tags: string[], over: Partial<SlurpTi
   assert.match(slurpCameraSourceInstruction("desk"), /live stream or a video call/u);
 }
 
-// --- J2. Professor Mari: `mari-actions:slurp2` ----------------------------------------------------
+// --- Professor Mari: `mari-actions:slurp2` ----------------------------------------------------
 {
   assert.deepEqual(slpActionServiceKeys(["chat-read", "routes"]), ["slurp2:actions"], "older Engines: no Mari key");
   assert.deepEqual(slpActionServiceKeys(undefined), ["slurp2:actions"]);
@@ -727,7 +727,7 @@ const creator = (id: string, text: string, tags: string[], over: Partial<SlurpTi
   assert.equal(SLP_ACTIONS["list-creators"].schema.safeParse({}).success, true);
   assert.equal(SLP_ACTIONS["list-creators"].schema.safeParse({ extra: 1 }).success, false, "strict");
   // The service is the catalog plus the one validated runner (Engine shape { ok, value } | { ok: false, error }).
-  // W: plus `preview`, which writes nothing (the Engine calls only list and run; an extra key is harmless).
+  // Plus `preview`, which writes nothing (the Engine calls only list and run; an extra key is harmless).
   const runner = server("features/assist/slp-action-runner.ts");
   assert.match(
     runner,

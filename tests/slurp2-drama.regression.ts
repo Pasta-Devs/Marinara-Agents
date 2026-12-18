@@ -70,7 +70,7 @@ async function main() {
   );
   assert.ok(issues(slpDramaSchema.safeParse({ ...rivals, id: "Bad Id" })).length > 0, "ids are lowercase keys");
 
-  // CodeRabbit: role conditions name real roles; "fans" and "crowd" only where they belong.
+  // Role conditions name real roles; "fans" and "crowd" only where they belong.
   assert.ok(
     broken((copy) => ((copy.roles[1]!.needs as { sharesNicheWith: string }).sharesNicheWith = "nobody")).some((m) =>
       m.includes('unknown role "nobody"'),

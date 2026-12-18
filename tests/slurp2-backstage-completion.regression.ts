@@ -53,7 +53,7 @@ assert.match(
   "the settings store opens on the Overview status page unless the caller asks for another tab",
 );
 
-// The Profile rail shortcuts must reach the composer itself. Step 7: the composer is one sheet, so a
+// The Profile rail shortcuts must reach the composer itself. The composer is one sheet, so a
 // shortcut opens the sheet and clears its request; the Creator tools card no longer holds it.
 assert.match(
   home,

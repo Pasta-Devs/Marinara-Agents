@@ -383,7 +383,7 @@ test("Story Writer writes, edits, turns pages, keeps stories and returns from th
   const slotHeight = async () => (await root.locator(".sw-reader-slot").boundingBox())!.height;
   const withNote = await slotHeight();
   await root.getByRole("button", { name: /^Open the author's note/ }).click();
-  // From the keyboard: the note unmounts with its hide button, and focus moves to the action bar (Dottore, #2364).
+  // From the keyboard: the note unmounts with its hide button, and focus moves to the action bar (#2364).
   await root.getByRole("button", { name: "Hide the author's note" }).focus();
   await page.keyboard.press("Enter");
   await expect(root.locator(".sw-note-anchor")).toHaveCount(0);
@@ -466,7 +466,7 @@ test("Story Writer writes, edits, turns pages, keeps stories and returns from th
       element.dispatchEvent(new WheelEvent("wheel", { deltaY: 3, deltaMode: 1, bubbles: true, cancelable: true }));
       return { moved: element.scrollLeft, room: element.scrollWidth - element.clientWidth };
     });
-    // Three lines are ~48px, not 3: the row moves as far as it can go, up to that (Dottore on #2160).
+    // Three lines are ~48px, not 3: the row moves as far as it can go, up to that (#2160).
     expect(lines.room).toBeGreaterThan(10);
     expect(lines.moved).toBeGreaterThanOrEqual(Math.min(40, lines.room));
     await row.evaluate((element) => {
@@ -822,7 +822,7 @@ test("Story Writer writes, edits, turns pages, keeps stories and returns from th
     await page.waitForTimeout(600);
     await page.screenshot({ path: testInfo.outputPath("08-landscape.png") });
     // Short landscape lays the dock out as display: contents. Hiding the note from the keyboard still leaves focus
-    // on the toolbar, not on the page or on Write (Dottore, #2364).
+    // on the toolbar, not on the page or on Write (#2364).
     await host.locator(".sw-note-collapsed").click();
     await host.getByRole("button", { name: "Hide the author's note" }).focus();
     await page.keyboard.press("Enter");

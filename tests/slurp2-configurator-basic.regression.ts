@@ -15,7 +15,7 @@ import {
 } from "../packages/slurp2/src/engine/packages/client/src/slp/base/navigation/slp-backstage-target";
 import { SLURP_DEFAULT_REPLY_DELAYS } from "../packages/slurp2/src/engine/packages/server/src/slp/modules/messages/slp-messaging";
 
-// Configurator slice 1 (docs/CONFIGURATOR.md): Basic page, one page per extension, no switches yet.
+// The configurator (docs/CONFIGURATOR.md): Basic page, one page per extension, no switches yet.
 
 // --- "How fast they answer" writes the ten wait fields, and Normal is the server's shipped waits.
 const { messagesUnscheduledAlwaysReachable: _reachable, ...serverWaits } = SLURP_DEFAULT_REPLY_DELAYS;

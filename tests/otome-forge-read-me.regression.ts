@@ -693,7 +693,7 @@ test("what he learned in Read Me long ago comes back as a small memory in his pr
         })
       ).text;
     const kai = await scene([KAI]);
-    // 2026-12-02 (#2571): every small memory says where it falls among the main chapters; none is done here.
+    // #2571: every small memory says where it falls among the main chapters; none is done here.
     const OLDEST =
       "# Recalled memory: [Before chapter 1 ended] What Kai learned about the protagonist in a Read Me (private: Kai's alone)\nlikes: LIGHTHOUSE-NOTE";
     assert.ok(kai.includes(OLDEST), kai);

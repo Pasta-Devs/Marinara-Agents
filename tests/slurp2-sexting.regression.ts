@@ -1,6 +1,6 @@
 /**
- * S — paid sexting sessions (docs/SPICY.md, item 2, PR 3): 20 minutes for three of her PPV pictures, claimed
- * before it is paid, three phases in the DM prompt, instant replies, and one in-session PPV at her full level.
+ * Paid sexting sessions (docs/SPICY.md, item 2): 20 minutes for three of her PPV pictures, claimed before it
+ * is paid, three phases in the DM prompt, instant replies, and one in-session PPV at her full level.
  */
 import assert from "node:assert/strict";
 import {

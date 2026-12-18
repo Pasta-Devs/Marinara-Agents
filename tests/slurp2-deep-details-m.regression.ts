@@ -1,5 +1,5 @@
 /**
- * M — Deep details overhaul: the record keeps what shaped a post (flavour brief as parts, viewpoint
+ * Deep details overhaul: the record keeps what shaped a post (flavour brief as parts, viewpoint
  * phrase per model family, tie partners, the posts a purpose points at), and the phone summary and
  * the tablet/desktop chart tell it in plain in-world words.
  */
@@ -77,7 +77,7 @@ for (let sequence = 0; sequence < 24; sequence += 1) {
     );
   } else assert.equal(shaped.steering, null);
 }
-// The day texture still happens sometimes (same seeded draw as before M).
+// The day texture still happens sometimes (same seeded draw as before).
 const days = new Set(
   Array.from(
     { length: 80 },
@@ -287,7 +287,7 @@ assert.equal(
   ),
   undefined,
 );
-// A pack's moment (S) leads the chain and names the occasion.
+// A pack's moment leads the chain and names the occasion.
 {
   const rows = buildSlpDeepDetailsStory(
     en,

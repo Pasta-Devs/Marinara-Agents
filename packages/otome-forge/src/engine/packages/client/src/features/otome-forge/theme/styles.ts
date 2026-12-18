@@ -42,9 +42,9 @@ ${R} {
   transition: background-color var(--of-fade) var(--of-ease), color var(--of-fade) var(--of-ease);
 }
 ${R} *, ${R} *::before, ${R} *::after { box-sizing: border-box; }
-/* Every scrollbar in Otome Hearth takes its look's colours (2026-11-18): the Engine paints every scrollbar, the reader's
-   narration and dialogue boxes included, in its own accent through \`*\` and ::-webkit-scrollbar-thumb (Safari). A box
-   that sets its own scrollbar colours keeps them. */
+/* Every scrollbar in Otome Hearth takes its look's colours: the Engine paints every scrollbar, the reader's narration
+   and dialogue boxes included, in its own accent through \`*\` and ::-webkit-scrollbar-thumb (Safari). A box that sets
+   its own scrollbar colours keeps them. */
 ${R} * { scrollbar-color: var(--of-border-strong) transparent; }
 :root ${R} ::-webkit-scrollbar-track { background: transparent; }
 :root ${R} ::-webkit-scrollbar-thumb {
@@ -1682,7 +1682,7 @@ ${R} .of-affection {
 ${R} .of-affection:has(.of-affection-progress) { grid-template-areas: "avatar name name" "avatar hearts progress"; }
 ${R} .of-affection > .of-avatar { grid-area: avatar; }
 /* The name and the level on one line across both columns: the level sizes only its own line, so a long one ("Level 10
-   · named") no longer widens the counter's column and wraps the hearts under it (2026-11-17). */
+   · named") no longer widens the counter's column and wraps the hearts under it. */
 ${R} .of-affection-head { grid-area: name; display: flex; align-items: center; gap: 8px; min-width: 0; }
 ${R} .of-affection-name {
   flex: 1 1 auto; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis;
@@ -1696,8 +1696,8 @@ ${R} .of-affection-progress {
   grid-area: progress; justify-self: end; font-size: 0.7rem; line-height: 1.2; font-weight: 600;
   font-variant-numeric: tabular-nums; white-space: nowrap; color: var(--of-text-soft);
 }
-/* Ten hearts on one line, always (2026-11-17): the line shrinks its hearts to fit a narrow column (a phone with large
-   text, a long counter) rather than wrapping the last one under the others, and never grows them past 16px. */
+/* Ten hearts on one line, always: the line shrinks its hearts to fit a narrow column (a phone with large text, a long
+   counter) rather than wrapping the last one under the others, and never grows them past 16px. */
 ${R} .of-hearts {
   grid-area: hearts; display: flex; flex-wrap: nowrap; gap: 3px; min-width: 0;
   color: var(--of-li-accent, var(--of-rose));
@@ -1714,13 +1714,12 @@ ${R} .of-heart[data-on="true"] { color: var(--of-li-accent, var(--of-rose)); }
    (1.4:1), and --of-border-strong (1.2:1) was a smudge. Every accent is a light pastel, so only a dark ink clears
    3:1 on all of them. A reached rank is an outline with the accent showing through, so it reads as filled with colour;
    one still to come is solid ink, so it reads as empty, and is drawn at 0.85 against a reached one's full-strength
-   outline (the maintainer's, 2026-11-18: the opposite of 0.23.0's look). Lowest across 368 accents: 4.3:1 Midnight,
-   3.4:1 Pearl filtered. */
+   outline (the opposite of 0.23.0's look). Lowest across 368 accents: 4.3:1 Midnight, 3.4:1 Pearl filtered. */
 ${R} .of-heart-inner { position: absolute; inset-inline-start: 50%; top: 50%; translate: -50% -54%; color: var(--of-on-accent); opacity: 0.85; }
 ${R} .of-heart-inner[data-inner-on="true"] { opacity: 1; }
 ${R}[data-look="pearl"] .of-hearts { filter: brightness(0.8) saturate(1.35); }
 /* A bond rank's "Open {{rank}}" button takes a row of its own under the hearts. With no place in the row's grid it fell
-   into the avatar column, which grew to the button's width and squeezed the name and hearts (2026-11-17). */
+   into the avatar column, which grew to the button's width and squeezed the name and hearts. */
 ${R} .of-bond-open { grid-column: 2 / -1; justify-self: start; margin-top: 4px; }
 /* #2458: a friend's actions take a row of their own under the stars, as a bond rank's button does, so they never fall
    into the avatar column and squeeze the name and stars. */
@@ -2484,8 +2483,8 @@ ${R} .of-home-main {
 }
 ${R} .of-home-stage { grid-area: 1 / 1; position: relative; z-index: 1; container-type: size; }
 ${R} .of-home-main > .of-home-foot { grid-area: 2 / 1; }
-/* Me: what a love interest noticed about her look (M4's P19), at the cell's inline end above her name, over the cell
-   (her art may run on behind it) and under nothing that takes a tap. */
+/* Me: what a love interest noticed about her look (P19), at the cell's inline end above her name, over the cell (her
+   art may run on behind it) and under nothing that takes a tap. */
 ${R} .of-home-noticed {
   grid-area: 1 / 1; align-self: end; justify-self: end; position: relative; z-index: 3; min-width: 0;
   max-width: min(100%, 300px);
@@ -2650,11 +2649,11 @@ ${R} .of-home-rail {
   display: flex; flex-direction: column; align-items: flex-start; gap: 8px;
 }
 ${R} .of-home-rail > * { max-width: 100%; }
-/* M6's Remind Me, Your thoughts… (#2127), Goodnight (#2587) and the Hearth's door (#2542): round, side by side at the
-   rail's foot; only the buttons take the pointer. The row always holds the four. They stand 4 px apart, and each is a
-   quarter of the rail's own widest (its max-width, less the three gaps and a pixel for rounding), at most the usual
-   38 px: 38 on a 360 px stage, 33 on a 320 px one, 32 in the 305 px frame a 1280 × 720 window gives. So the four keep
-   one row on every stage. */
+/* Remind Me, Your thoughts… (#2127), Goodnight (#2587) and the Hearth's door (#2542): round, side by side at the rail's
+   foot; only the buttons take the pointer. The row always holds the four. They stand 4 px apart, and each is a quarter
+   of the rail's own widest (its max-width, less the three gaps and a pixel for rounding), at most the usual 38 px: 38
+   on a 360 px stage, 33 on a 320 px one, 32 in the 305 px frame a 1280 × 720 window gives. So the four keep one row on
+   every stage. */
 ${R} .of-home-rail-row { display: flex; flex-wrap: wrap; gap: 8px 4px; pointer-events: none; }
 ${R} .of-home-rail-row > * { pointer-events: auto; }
 ${R} .of-home-rail-row .of-icon-button {
@@ -2688,7 +2687,7 @@ ${R} :is(.of-home-thoughts, .of-home-remind) .of-tab-dot { position: absolute; t
    for 3:1 or more (tests/package-otome-forge-birthday.e2e.ts). */
 ${R}[data-look="pearl"] .of-home-remind .of-tab-dot { background: var(--of-accent-text); }
 /* A short stage (a 360 × 600 phone under the Engine's own bars leaves about 500 px): the rail tightens by 30 px, every
-   button still at least 30 px tall, so the note keeps a line of its words above M6's row. */
+   button still at least 30 px tall, so the note keeps a line of its words above the round buttons. */
 @container of-frame (max-height: 540px) {
   ${R} .of-home-rail { gap: 5px; }
   ${R} .of-home-rail .of-home-action { min-height: 36px; }

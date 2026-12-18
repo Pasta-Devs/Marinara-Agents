@@ -1,6 +1,6 @@
 /**
- * Story Pack format v2 (docs/STORYLINES.md, PR 2): every built-in arc, event, situation and drama converts
- * to a valid storyline and runs to an end on paper; the validator rejects a cycle, a missing target, an
+ * Story Pack format v2 (docs/STORYLINES.md): every built-in arc, event, situation and drama converts to a
+ * valid storyline and runs to an end on paper; the validator rejects a cycle, a missing target, an
  * unreachable stage and an unknown role; a v1 pack parses as v2.
  */
 import assert from "node:assert/strict";

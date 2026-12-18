@@ -1,4 +1,4 @@
-// Otome Hearth M2b: music briefs (P14), generated tracks, the audio settings (S/audio/music.ts, S/routes/audio.ts), the
+// Otome Hearth: music briefs (P14), generated tracks, the audio settings (S/audio/music.ts, S/routes/audio.ts), the
 // stock cue each story cue falls back on, whose voice reads each line (C/lib/audio.ts lineVoice, over the kit's
 // forgeSpeakerVoice), and (#2585) when a narration line's sound cue plays and which cues are the same sound. #2587:
 // Goodnight's playthrough (C/lib/goodnight.ts) with a fake voice, fake sounds and a fake clock: the lines in order, each

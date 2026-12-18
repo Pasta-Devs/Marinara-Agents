@@ -1,8 +1,8 @@
 /**
- * Drama phase 3 (`docs/DRAMA.md`, persona audit): the player's own page as a partner. A couple with
- * the player starts together, the clock never breaks it up, the player is never "the jealous one",
- * a persona's text is never read as a card (no orientation misfit, no card couple on its own), and a
- * couple with the player gets no shared page.
+ * Drama (`docs/DRAMA.md`, persona audit): the player's own page as a partner. A couple with the player
+ * starts together, the clock never breaks it up, the player is never "the jealous one", a persona's
+ * text is never read as a card (no orientation misfit, no card couple on its own), and a couple with
+ * the player gets no shared page.
  */
 import assert from "node:assert/strict";
 import { slurp2Source } from "./slurp2-source";

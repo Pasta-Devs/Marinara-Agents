@@ -3,8 +3,8 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { slurpAwayKind } from "../packages/slurp2/src/engine/packages/client/src/slp/features/messages/slp-away-kind";
 
-// Fix phase 1 (user correction): the "Creator is away" card of 649a7024 is back, with one small picture
-// per away kind the server really knows (schedule activity, time back, a conversation cool-off).
+// The "Creator is away" card of 649a7024 is back, with one small picture per away kind the server
+// really knows (schedule activity, time back, a conversation cool-off).
 const now = Date.UTC(2026, 8, 27, 12, 0);
 const off = (activity: string | null, minutesUntilOnline: number | null) => ({
   online: false,

@@ -1,5 +1,5 @@
-// Otome Hearth's scene card (M1): a secret not yet revealed never reaches a prompt, only its tells do; a revealed one
-// is something the protagonist knows; every list keeps at most 3 items and the card fits its token budget, in any
+// Otome Hearth's scene card: a secret not yet revealed never reaches a prompt, only its tells do; a revealed one is
+// something the protagonist knows; every list keeps at most 3 items and the card fits its token budget, in any
 // script. The writing rules carry the knowledge boundary only for prompts that write story. Tells are a few possible
 // signs among others, and the writing rules forbid reusing one, or a sentence, within a chapter. #2521: the
 // bible prompts ask for small tics. The voice rule says how people's lives make them speak, and that a clever
@@ -114,7 +114,7 @@ test("the card names a love interest's darkness after their red lines, and leave
     },
   );
   assert.match(dark, /Red lines: [^\n]*\. Darkness: cruelty for its own sake; experiments on the living\./);
-  // A card cut to fit loses the darkness before the red lines it kept before (CodeRabbit on #2055).
+  // A card cut to fit loses the darkness before the red lines it kept before (#2055).
   assert.ok(dark.indexOf("Red lines: ") < dark.indexOf("Darkness: "));
   assert.doesNotMatch(otomeSceneCard(unit(), { stage: 1 }), /Darkness: /, "an empty list adds nothing");
 });
@@ -205,7 +205,7 @@ test("writing rules: story prompts get the knowledge boundary first, planners ne
 });
 
 test("the writing rules carry the maintainer's lines on narration and echoing, word for word", () => {
-  // The maintainer's (2026-11-15), added to every story prompt's and planner's WRITING RULES as written. #2384:
+  // Added to every story prompt's and planner's WRITING RULES as written. #2384:
   // they removed the spoken-dialogue line (fragments, dodged questions); its "Speech uses everyday words."
   // lives in the scene prompts' dialogue instructions (otome-forge-beats pins it there).
   for (const story of [true, false]) {
@@ -229,9 +229,9 @@ test("0.36.9: the writing rules ask every prompt not to fall into patterns, with
 });
 
 test("0.38.2: the writing rules balance subtext and allow jokes by rewording lines, with no example", () => {
-  // The maintainer's ask: Claude models wrote every line as coded subtext. They kept the hat, and the fix rewords lines
-  // already there instead of adding rules (the prompt is long already). The plain-words line stays as it was: "the
-  // reader always knows where they are…" would make models say too much.
+  // Claude models wrote every line as coded subtext. They kept the hat, and the fix rewords lines already there instead
+  // of adding rules (the prompt is long already). The plain-words line stays as it was: "the reader always knows where
+  // they are…" would make models say too much.
   for (const story of [true, false]) {
     const rules = otomeWritingRules({ story });
     assert.ok(rules.includes("\n- Put on your I-Have-Good-Theory-Of-Mind Hat.\n"), "the hat stays word for word");
@@ -244,7 +244,7 @@ test("0.38.2: the writing rules balance subtext and allow jokes by rewording lin
       !rules.includes("\n- A face may contradict the words it speaks.\n"),
       "the old line is reworded, not kept",
     );
-    // 2026-11-23: narration in whole sentences, in the order things happen, and a protagonist who may be silly or wrong.
+    // Narration in whole sentences, in the order things happen, and a protagonist who may be silly or wrong.
     // #2513: whole sentences are narration's alone, so the line no longer asks speech for them.
     assert.ok(rules.includes("\n- Write in plain, everyday words: say what happens and what it means without ornate"));
     assert.ok(
@@ -259,7 +259,7 @@ test("0.38.2: the writing rules balance subtext and allow jokes by rewording lin
       ),
     );
     assert.doesNotMatch(rules, /always knows where they are/u, "no line asks the model to spell everything out");
-    // "anyone may joke when it fits them" is back, beside the maintainer's chatter sentence from #2521.
+    // "anyone may joke when it fits them" is back, beside the chatter sentence from #2521.
     assert.ok(rules.includes("and anyone may joke when it fits them."), "jokes are allowed");
     assert.ok(
       rules.includes("Leave room for ordinary chatter, affection, small complaints, and imperfect jokes;"),
@@ -271,11 +271,10 @@ test("0.38.2: the writing rules balance subtext and allow jokes by rewording lin
 });
 
 test("0.49.4: voices sound like people again, a clever one in everyday words, and a bible's tics are small habits", () => {
-  // #2521: in a story set up on 2026-11-23 each love interest's bible had a tic that numbers his points and an
-  // angry sample that counts things off, so both men kept tallying and sounded alike; the maintainer's own paragraph
-  // replaced the voice rule. In play (2026-11-29) that paragraph made the protagonist, the friends, the minor
-  // characters and the narration technical and robotic, the love interests too. The maintainer approved this rule: the
-  // old first sentence, the paragraph's chatter sentence, one sentence on clever people, then the protagonist's.
+  // #2521: in one story each love interest's bible had a tic that numbers his points and an angry sample that counts
+  // things off, so both men kept tallying and sounded alike; a new paragraph replaced the voice rule. In play that
+  // paragraph made the protagonist, the friends, the minor characters and the narration technical and robotic, the
+  // love interests too. The approved rule: the old first sentence, the paragraph's chatter sentence, one sentence on clever people, then the protagonist's.
   const VOICE =
     "- People speak the way their life taught them: a common man sounds like one, a scholar like one, a sharper like one, each with their own words, rhythm and education, never the same polished voice for all of them, and anyone may joke when it fits them. Leave room for ordinary chatter, affection, small complaints, and imperfect jokes; every line needn’t convey information, advance the scene, or sound clever. A clever person still talks like anyone else, in everyday words: what they know shows in what they talk about, not in how they say it. The protagonist is just as human: they can be silly, clumsy with words, flustered or plain wrong, and the choices they are offered are plain too, not riddles, and not always the sensible one.";
   for (const story of [true, false]) {
@@ -293,7 +292,7 @@ test("0.49.4: voices sound like people again, a clever one in everyday words, an
     "A spoken line is what that person would really say at that moment, to the people there, about what is happening, so the reader always understands what they mean; it can be a single word or a few sentences, whatever they would really say. Speech uses everyday words and is said on the spot, never composed like a speech or an argument, and a conversation runs as it does between real people: they react to what was just said, chat about small things or say something silly, and lines may follow one another with no narration between them.",
   );
   // A new bible: a tic is a small habit of word or sound, never a way of building a line. The voice line names no habit
-  // and quotes no line (the maintainer: a model fixates on an example).
+  // and quotes no line (a model fixates on an example).
   const world = normalizeWorld({ setting: "A harbour city lit by lanterns." });
   const player = normalizePlayer({ name: "Ines" });
   const member = { unit: { ...normalizeUnit({}), id: "li-kai-ab12", name: "Kai", pronouns: THEY } };
@@ -313,8 +312,8 @@ test("0.49.4: voices sound like people again, a clever one in everyday words, an
 });
 
 test("0.54.2 (#2577): no bible asks for sample lines, and one saved with them still reads but sends none", () => {
-  // The maintainer's call (2026-12-02): exact lines in a character's voice made the model repeat them and fall into
-  // patterns. Every other voice field stays.
+  // Exact lines in a character's voice made the model repeat them and fall into patterns. Every other voice field
+  // stays.
   const world = normalizeWorld({ setting: "A harbour city lit by lanterns." });
   const asked = [
     bibleMessages({
@@ -380,8 +379,8 @@ test("0.54.2 (#2577): no bible asks for sample lines, and one saved with them st
 });
 
 test("tells are a few possible signs among others, and the writing rules ask for variety without repeats", () => {
-  // The maintainer's (2026-11-10): love interests showed only their bible's tells, often in the same words within a
-  // chapter. The card names them as some signs among others, and every story prompt's writing rules forbid reusing one.
+  // Love interests showed only their bible's tells, often in the same words within a chapter. The card names them as
+  // some signs among others, and every story prompt's writing rules forbid reusing one.
   const card = otomeSceneCard(unit(), { stage: 1 });
   assert.match(card, /Tells \(a few possible signs among others; let one slip now and then, never explain it\): /);
   assert.match(card, /Hidden \(never state it; it may show only in hints, such as these tells\): /);

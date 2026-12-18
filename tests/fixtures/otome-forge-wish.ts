@@ -1,4 +1,4 @@
-// A forged Otome Forge world with Wish (M4): the art fixture's world (three love interests, an image connection and an
+// A forged Otome Forge world with Wish: the art fixture's world (three love interests, an image connection and an
 // image client that counts paid calls), the Wish routes on a fake router, P20 replies for each banner kind, and a
 // seeded Math.random as in Gacha Forge's summon-rates regression.
 import {

@@ -1,8 +1,7 @@
 /**
- * Merge V, M, R, F into laser-guided-slurp: the follow-ups decided on R and F. Brand deals are a Stir
- * lever (planner, deck, preview with the logo, fitting products first), "Write new ads" writes whole
- * brands, "Posts per day" grows with the Creators unless the player set it, and the budget summary
- * shows tokens only.
+ * Brand and budget follow-ups. Brand deals are a Stir lever (planner, deck, preview with the logo,
+ * fitting products first), "Write new ads" writes whole brands, "Posts per day" grows with the
+ * Creators unless the player set it, and the budget summary shows tokens only.
  */
 import assert from "node:assert/strict";
 import {
@@ -16,8 +15,8 @@ import { slurp2Source } from "./slurp2-source.ts";
 const root = "packages/slurp2/src/engine/packages";
 const source = (side: "client" | "server" | "shared", path: string) => slurp2Source(`${root}/${side}/src/slp/${path}`);
 
-// --- F: "Posts per day" = 2 + 1.9 per active Creator, inside 1–96 --------------------------------
-// Pulse + E (orchestrator, 2026-09-29): never below the old default 4, so 0 Creators give 4, not 2.
+// --- "Posts per day" = 2 + 1.9 per active Creator, inside 1–96 --------------------------------
+// Never below the old default 4, so 0 Creators give 4, not 2.
 assert.equal(slurpSizedPostsPerDay(0), 4);
 assert.equal(slurpSizedPostsPerDay(3), 8);
 assert.equal(slurpSizedPostsPerDay(8), 17, "the sim's 17 at 8 Creators");
@@ -42,15 +41,15 @@ assert.match(
   source("server", "data/creators/slp-creators-storage-2.ts"),
   /input\.postsPerDay !== undefined && input\.postsPerDayCustom === undefined/u,
 );
-// Pulse + E: "Let it grow again" became the fifth Publishing preset "Grows with Creators", whose
-// patch clears the flag (tests/slurp2-pulse-e.regression.ts).
+// "Let it grow again" became the fifth Publishing preset "Grows with Creators", whose patch clears
+// the flag (tests/slurp2-pulse-e.regression.ts).
 assert.match(
   source("client", "modules/creator/slp-activity-presets.ts"),
   /if \(preset === "grows"\) return \{ autoPostingScheduleEnabled: true, postsPerDayCustom: false \};/u,
 );
 assert.match(source("client", "features/settings/slp-settings-defaults.ts"), /"postsPerDayCustom",/u);
 
-// --- F: the budget summary shows tokens only -----------------------------------------------------
+// --- The budget summary shows tokens only -----------------------------------------------------
 for (const lang of ["en", "de", "ko", "pl"]) {
   const value = (JSON.parse(source("client", `locales/${lang}.json`)) as Record<string, string>)[
     "ui.slurp.settings.aiBudget.outlook.cost"
@@ -60,10 +59,10 @@ for (const lang of ["en", "de", "ko", "pl"]) {
 }
 assert.doesNotMatch(source("client", "features/audience/SlpAudienceConfigPanel.tsx"), /currency: "USD"/u);
 
-// --- F × W: the Plans row stays flat (no sizing entry) ---------------------------------------------
+// --- The Plans row stays flat (no sizing entry) ----------------------------------------------------
 assert.match(source("shared", "slp-model-budget.ts"), /plan: jobPolicy\(2, 20\),/u);
 
-// --- R × W: brand deals are a Stir lever ---------------------------------------------------------
+// --- Brand deals are a Stir lever ----------------------------------------------------------------
 assert.equal(SLP_ACTION_META["offer-brand-deal"].deck, true);
 assert.equal(SLP_ACTION_META["offer-brand-deal"].category, "work");
 assert.equal(SLP_ACTION_META["offer-brand-deal"].refusable, true);
@@ -94,7 +93,7 @@ assert.match(
 );
 assert.match(source("client", "features/projects/SlpCollabsPanel.tsx"), /avatarUrl: deal\.logoUrl \?\? null/u);
 
-// --- R: "Write new ads" writes whole brands with 2–3 products --------------------------------------
+// --- "Write new ads" writes whole brands with 2–3 products --------------------------------------
 const generation = source("server", "features/ads/slp-garnish-generation-service.ts");
 assert.match(generation, /fictional brands for an in-world social feed, each with 2 or 3 products/u);
 assert.match(generation, /await pool\.saveBrand\(brand\);/u);

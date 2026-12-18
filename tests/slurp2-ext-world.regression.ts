@@ -1,6 +1,6 @@
 /**
- * Living world (docs/CONFIGURATOR.md, slice 3 PR 2): off, no platform event or trend runs or shows,
- * while the saved events and trends stay. Both tick lists run the same systems.
+ * Living world (docs/CONFIGURATOR.md): off, no platform event or trend runs or shows, while the
+ * saved events and trends stay. Both tick lists run the same systems.
  */
 import assert from "node:assert/strict";
 import { readdirSync, statSync } from "node:fs";
@@ -24,7 +24,7 @@ const source = (side: "client" | "server" | "shared", path: string) => slurp2Sou
 const events = [{ id: "e1" }];
 assert.deepEqual(slpLiveEvents({ extWorld: true, platformEvents: events }), events);
 assert.deepEqual(slpLiveEvents({ extWorld: false, platformEvents: events }), []);
-// An imported pack switched off keeps its events saved, but they have no effect (PR 5b).
+// An imported pack switched off keeps its events saved, but they have no effect.
 const packed = [{ id: "bread", provenance: { packId: "bakery-pack" } }, { id: "core" }];
 assert.deepEqual(
   slpLiveEvents({ extWorld: true, platformEvents: packed, contentPacks: { "bakery-pack": false } }).map(

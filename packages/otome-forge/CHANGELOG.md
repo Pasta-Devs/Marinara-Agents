@@ -1,5 +1,9 @@
 # Otome Hearth release notes
 
+## 0.83.1 — 2026-12-18
+
+- Nothing changes in play. The comments in Otome Hearth's stylesheet no longer carry dates or plan names. (#3005)
+
 ## 0.83.0 — 2026-12-17
 
 - Export Bibles in Your cast now saves your friends’ bibles too, each with their portrait, and sits at the end of Your cast, under the Friends list. A friend whose bible isn’t written yet is left out. Import Bibles in a new story’s setup still brings in the love interests and you; friends in the file aren’t imported, since a story’s friends join it one per arc. (#2984)

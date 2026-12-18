@@ -1,4 +1,4 @@
-/** October 2026 Discord requests (packages/slurp2/docs/FEEDBACK-2026-10.md, R1-R11). */
+/** Requests made on Discord. */
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
@@ -27,7 +27,7 @@ import {
 const client = join(import.meta.dirname, "..", "packages/slurp2/src/engine/packages/client/src/slp");
 const src = (path: string) => readFileSync(join(client, path), "utf8");
 
-// ── R2: quick replies for the Support desk ──
+// ── Quick replies for the Support desk ──
 const quick = readFileSync(join(client, "features/messages/SlpDeskQuickReplies.tsx"), "utf8");
 assert.match(
   quick,
@@ -49,7 +49,7 @@ for (const locale of ["en", "de", "ko", "pl"]) {
 }
 assert.match(quick, /min-h-11 min-w-11/u, "the remove button is a 44 px target");
 
-// ── R7: the player edits what the fan wants in a commission request ──
+// ── The player edits what the fan wants in a commission request ──
 assert.ok(
   SLURP_COMMISSION_ASKS.some((ask) => slurpCommissionBrief("seed").includes(ask)),
   "built-in asks by default",
@@ -67,7 +67,7 @@ assert.doesNotMatch(
   /payout[\s\S]{0,300}amount: z\.number\(\)\.int\(\)\.min\(1\)\.max\(/u,
 );
 
-// ── R11: tapping an ad showed nothing ──
+// ── Tapping an ad showed nothing ──
 // Every ad tap (the button, the picture, a wall tile) opens the ad sheet and still records the tap.
 const ad = src("features/ads/SlpInlineAd.tsx");
 assert.equal(ad.match(/<SlurpAdSheet promotion=\{promotion\} open=\{open\}/gu)?.length, 2, "list card and wall tile");
@@ -84,7 +84,7 @@ for (const lang of ["en", "de", "ko", "pl"]) {
   assert.equal(strings["ui.slurp.ads.opened"], undefined, lang);
 }
 
-// ── R9: edit and delete DMs, and have the Creator write the last answer again ──
+// ── Edit and delete DMs, and have the Creator write the last answer again ──
 const msg = (id: string, role: "viewer" | "creator", kind = "text", price = 0) => ({ id, role, kind, price });
 assert.equal(slurpMessageEditable(msg("a", "viewer"), "viewer"), true);
 assert.equal(slurpMessageEditable(msg("a", "creator"), "viewer"), false, "only your own words");
@@ -139,7 +139,7 @@ assert.match(
   /restoreSlurpMessages[\s\S]*?delete\(slurpReplyBubbles\)[\s\S]*?insert\(slurpMessages\)\.values\(row\)/u,
 );
 
-// ── R10: a DM thread as text, or a summary, to paste into a lorebook ──
+// ── A DM thread as text, or a summary, to paste into a lorebook ──
 const row = (role: "viewer" | "creator", content: string, extra: Record<string, unknown> = {}) => ({
   role,
   kind: "text",
@@ -171,7 +171,7 @@ assert.match(
   /side === "viewer" \? maskForViewer\(message\) : message/u,
 );
 
-// ── R8: a Creator answering a comment knows the commenter from DMs ──
+// ── A Creator answering a comment knows the commenter from DMs ──
 const replies = readFileSync(join(server, "features/messages/slp-reply-generation-service.ts"), "utf8");
 assert.match(
   replies,
@@ -185,7 +185,7 @@ assert.match(replies, /Do not quote private DMs in public/u);
 // DM lines can name a protected identity, so the relationship line is redacted like the comment.
 assert.match(replies, /relationship: protect\(input\.relationship \?\? "no history with this creator yet"\)/u);
 
-// ── R3 + R4: a blocked pair never becomes a couple; a family bond keeps the pair from an automatic one ──
+// ── A blocked pair never becomes a couple; a family bond keeps the pair from an automatic one ──
 const free = { off: false, only: [], never: [] };
 assert.equal(slpRomanceAllows({ id: "a", romance: free }, { id: "b", romance: free }), true);
 assert.equal(slpRomanceAllows({ id: "a", romance: { ...free, never: ["b"] } }, { id: "b", romance: free }), false);
@@ -214,7 +214,7 @@ assert.match(
   /bond\.kind === "family" && slurpBondActive\(bond\)[\s\S]*?kin: family\.flatMap/u,
 );
 
-// ── R6: an old Creator's page filled in through the role-play sign-up ──
+// ── An old Creator's page filled in through the role-play sign-up ──
 {
   const page = {
     displayName: "Riley",

@@ -10,7 +10,7 @@ const root = join(fileURLToPath(new URL("..", import.meta.url)), "packages/slurp
 const read = (path: string) => readFileSync(join(root, path), "utf8");
 const dm = read("features/messages/slp-message-generation-service.ts");
 
-// A: the locked body reaches the prompt; the unlock state stays beside it.
+// The locked body reaches the prompt; the unlock state stays beside it.
 assert.doesNotMatch(dm, /contents not repeated here/u);
 assert.match(dm, /content: protect\(post\.content\),/u);
 assert.match(
@@ -18,7 +18,7 @@ assert.match(
   /access: post\.access,\s+\.\.\.\(post\.access === "locked" \? \{ fanAlreadyUnlocked: Boolean\(post\.unlockedByFan\) \} : \{\}\)/u,
 );
 
-// B: lore is scanned from the recent chat, shown in the prompt (so in the Deep details messages), and gated by the setting.
+// Lore is scanned from the recent chat, shown in the prompt (so in the Deep details messages), and gated by the setting.
 assert.match(
   dm,
   /resolveSlurpLoreContext\(input\.db, \{\s+settings,\s+texts: input\.history\.slice\(-HISTORY_TURNS\)/u,

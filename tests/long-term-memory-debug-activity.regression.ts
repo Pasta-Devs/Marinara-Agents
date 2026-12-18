@@ -47,7 +47,7 @@ const event = (
     ...fields,
   }) as LtmDebugEvent;
 
-// D01: a phase/status filter selects whole operations and keeps all of their
+// A phase/status filter selects whole operations and keeps all of their
 // events, so a partial import that ended ok does not flip to "Failed".
 const partial = [
   event({ operationId: "op-partial", action: "import_sources", status: "started" }),
@@ -69,8 +69,8 @@ assert.equal(errorsOnly[0].operationId, "op-partial");
 assert.equal(errorsOnly[0].events.length, 3, "the filtered operation keeps its full event list");
 assert.equal(deriveOperationStatus(errorsOnly[0].events), "completed_with_warnings");
 
-// D11: a started-only operation with no completion past the threshold reads
-// "No completion recorded"; a recent one still reads "Running".
+// A started-only operation with no completion past the threshold reads "No completion
+// recorded"; a recent one still reads "Running".
 const now = Date.parse("2026-10-07T12:00:00.000Z");
 const stale = [
   event({ operationId: "op-stale", action: "extract_source_note", status: "started", ts: "2026-10-05T10:00:00.000Z" }),
@@ -82,7 +82,7 @@ const live = [
 assert.equal(deriveOperationStatus(live, { now, staleMs: LTM_DEBUG_STALE_OPERATION_MS }), "started");
 assert.equal(deriveOperationStatus(stale), "started", "without a threshold a started-only run stays Running");
 
-// D03: id replacement matches whole tokens, so an id that is a prefix of an
+// Id replacement matches whole tokens, so an id that is a prefix of an
 // unknown id is left intact.
 const titles = new Map([["character_mara", "Mara Quill"]]);
 assert.equal(
@@ -95,7 +95,7 @@ assert.equal(
   "draft an internal record",
 );
 
-// D17: only note-id-shaped ids are collected for the titles lookup, from
+// Only note-id-shaped ids are collected for the titles lookup, from
 // structured fields and prose; UUIDs and ordinary words are not requested.
 const overlongId = `source_${"x".repeat(120)}`;
 const atCapId = `source_${"y".repeat(113)}`;

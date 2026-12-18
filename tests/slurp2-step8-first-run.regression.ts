@@ -1,4 +1,4 @@
-/** Redesign step 8 (first run): splash consent once, "What's new" after updates, age gate restyle, one wizard progress model. */
+/** The redesigned first run: splash consent once, "What's new" after updates, age gate restyle, one wizard progress model. */
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
@@ -125,7 +125,7 @@ assert.match(panel, /ui\.slurp\.wizard\.pickOne/u);
 assert.match(panel, /note=\{running \? .*: reason\}/u, "every disabled primary says why under it");
 assert.match(src("modules/chrome/SlpWizardChrome.tsx"), /\[&>button\]:whitespace-nowrap/u, "the footer never wraps");
 assert.match(src("modules/chrome/SlpButton.tsx"), /export function SlpSquareCheck[\s\S]*?rounded-\[5px\]/u);
-// The demo moved to the Basic screen; its title stays hidden until the reveal (B16).
+// The demo moved to the Basic screen; its title stays hidden until the reveal.
 assert.match(
   src("features/onboarding/SlpBasicSetup.tsx"),
   /<LockedSlurpPostCard[\s\S]*?demo=\{\{[\s\S]*?lockedTitle:/u,

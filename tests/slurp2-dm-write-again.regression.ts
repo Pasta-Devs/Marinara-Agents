@@ -5,9 +5,10 @@ import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 
-// "Write it again" (R9) keeps the old answer until the new one exists: snapshot, delete, and a failed
-// try puts the old answer back. Runs the real storage against a file database. Needs MARINARA_ENGINE_ROOT (a built staging Engine checkout); run it without
-// tests/tsconfig.regressions.json, whose `@marinara-engine/shared` stub the Engine overlay cannot use.
+// "Write it again" keeps the old answer until the new one exists: snapshot, delete, and a failed try
+// puts the old answer back. Runs the real storage against a file database. Needs MARINARA_ENGINE_ROOT
+// (a built staging Engine checkout); run it without tests/tsconfig.regressions.json, whose
+// `@marinara-engine/shared` stub the Engine overlay cannot use.
 const repoRoot = resolve(dirname(process.argv[1] ?? process.cwd()), "..");
 const engineRoot = resolve(process.env.MARINARA_ENGINE_ROOT || join(repoRoot, "../Marinara-Engine"));
 

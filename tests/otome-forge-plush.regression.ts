@@ -209,7 +209,7 @@ test("GET /play draws each love interest's plush once, in the background, and sh
 });
 
 test("each plush is drawn on the Messages connection, never Planning", async () => {
-  // The standalone art calls run on the Messages connection (the maintainer's, 2026-11-10).
+  // The standalone art calls run on the Messages connection.
   const t = await plushWorld("r-plushchat-aaaaaa", [
     plushReply("raven"),
     plushReply("black cat"),

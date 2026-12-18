@@ -23,7 +23,7 @@ const settings = slurp2BackstageSource();
 const settingsControls = read(
   "packages/slurp2/src/engine/packages/client/src/components/slurp/SlurpSettingsControls.tsx",
 );
-// Slice 9 split Backstage into a thin host plus feature-owned panels, so the shared Toggle no
+// Backstage is split into a thin host plus feature-owned panels, so the shared Toggle no
 // longer renders inside the SlurpSettings.tsx concatenation itself; any feature panel shows it is
 // still wired up.
 const creatorPublishingSection = read(
@@ -151,7 +151,7 @@ assert.doesNotMatch(
 );
 assert.match(home, /ref=\{setStickyHeader\}[\s\S]*?HIDE_ON_SCROLL_CLASS/u);
 assert.match(shell, /--slurp-canvas/u, "Slurp must own a theme-safe canvas token");
-// Step 1 of the shell redesign (40c582ffd) traded the centred logo for a left-aligned wordmark.
+// The shell redesign (40c582ffd) traded the centred logo for a left-aligned wordmark.
 assert.match(
   home,
   /data-component="SlurpHome\.HeaderBar"[\s\S]*?<SlpWordmark/u,
@@ -307,10 +307,10 @@ assert.match(
   /cleanupRetiredViewer[\s\S]*?slpAccountSubscriptions[\s\S]*?slpPostUnlocks[\s\S]*?slurpViewerSettingsKey/u,
 );
 assert.match(settings, /ui\.slurp\.settings\.creators\.sourceChanged/u);
-// Slice 9's "Desktop settings owns the nav column" redesign replaced the in-page `grid-cols` rail
-// and mobile `<select>` destination picker with the shell's swappable desktopSidebar
-// (SlpBackstageSidebar) and the horizontal-scrolling SlurpBackstageNavigation row; covered in
-// tests/slurp-feed-layout.regression.ts (aria-current, overflow-x-auto, desktopSidebar).
+// The "Desktop settings owns the nav column" redesign replaced the in-page `grid-cols` rail and mobile
+// `<select>` destination picker with the shell's swappable desktopSidebar (SlpBackstageSidebar) and the
+// horizontal-scrolling SlurpBackstageNavigation row; covered in tests/slurp-feed-layout.regression.ts
+// (aria-current, overflow-x-auto, desktopSidebar).
 assert.match(settings, /aria-live="polite"/u, "settings saves must announce their state");
 assert.match(settings, /selectedCreatorId/u, "creator settings must keep an explicit master-detail selection");
 assert.match(settings, /data-slurp-settings-layout/u, "settings must expose its responsive layout boundary");
@@ -374,7 +374,7 @@ assert.match(dismissRoute, /listNoodlerStageProfiles/u);
 assert.match(settings, /sourceStatus\.\$\{creator\.sourceStatus\.state\}/u);
 assert.match(settings, /ui\.slurp\.settings\.creators\.acceptChanges/u);
 assert.match(settings, /onRedraft/u);
-// Slice 12 renamed the borrowed Engine Noodle vocabulary to Slp: getNoodleAccentStyle/NOODLE_PINK
+// The borrowed Engine Noodle vocabulary was renamed to Slp: getNoodleAccentStyle/NOODLE_PINK
 // became getSlpAccentStyle/SLP_PINK, and the shell chrome primitives moved to base/chrome/SlpChrome.
 assert.match(
   settings,
@@ -419,14 +419,14 @@ assert.match(
 );
 // The banner scale tops out at the 760px tier (h-60); no "1040px:28rem" cinematic fourth tier
 // exists in the banner's history under packages/slurp2 — the three-tier scale above is the design.
-// "step 3" (dc119a549) traded the responsive 3-tier overlap for one fixed -mt-16 the avatar rides
+// The profile redesign (dc119a549) traded the responsive 3-tier overlap for one fixed -mt-16 the avatar rides
 // over the banner at, dropping the compact variant too.
 assert.match(
   profileSurface,
   /banner \? "-mt-16" : "pt-5"[\s\S]*?@min-\[680px\]:-mt-16/u,
   "Creator avatars must ride over the banner's pink fade",
 );
-// Step 3 (dc119a549) replaced the three breakpoint-tuned linear-gradient fades with one fixed pink
+// The profile redesign (dc119a549) replaced the three breakpoint-tuned linear-gradient fades with one fixed pink
 // accent fade (an inline style, not a responsive className) that still turns solid at the banner's
 // canvas edge.
 assert.match(
@@ -434,7 +434,7 @@ assert.match(
   /linear-gradient\(to top, var\(--slurp-canvas\) 0%/u,
   "the banner fade must still become solid at the canvas edge",
 );
-// This pinned a second old-design darkening overlay for readable controls; step 3 folded it into
+// This pinned a second old-design darkening overlay for readable controls; the profile redesign folded it into
 // the one gradient above ("Readable controls on top, and a strong pink fade into the page at the
 // bottom" per the source's own comment), already covered by the assertion above.
 assert.match(
@@ -476,7 +476,7 @@ assert.doesNotMatch(
   "Creator Room copy must not reserve a fixed action width",
 );
 assert.match(profileSurface, /data-slurp-creator-hero/u, "Creator Rooms must expose their unified identity hero");
-// "step 3" (dc119a549) dropped the separate "spotlight" media-led identity variant: there is now
+// The profile redesign (dc119a549) dropped the separate "spotlight" media-led identity variant: there is now
 // one hero treatment for every Creator Room, so there is no second rounded-card identity to blend.
 assert.match(
   profileSurface,
@@ -529,8 +529,8 @@ assert.match(artwork, /height: kind === "banner" \? 512 : 1024/u);
 assert.match(settings, /ui\.slurp\.settings\.refresh\.title/u);
 assert.match(settings, /title=\{t\("ui\.slurp\.settings\.refresh\.title"\)\}/u);
 assert.match(settings, /open=\{refreshModalOpen\}[\s\S]*?panelStyle=\{getSlpAccentStyle\(SLP_PINK/u);
-// Pulse + E made every long action a client task (startSlpTask); the direct mutate() call became
-// a run: callback so the modal can close immediately while the refresh keeps going.
+// Every long action is a client task (startSlpTask); the direct mutate() call became a run: callback so the
+// modal can close immediately while the refresh keeps going.
 assert.match(settings, /run: \(\) => refreshCreators\.mutateAsync\(\{ accountIds, access: refreshAccess \}\)/u);
 assert.match(mediaHook, /const mediaCache = new Map<string, CachedMedia>/u, "managed media requests must be shared");
 assert.match(mediaHook, /cache: "force-cache"/u, "managed media must use the HTTP cache");
@@ -563,7 +563,7 @@ assert.match(
   /<PostImageFrame[\s\S]*?crop=\{activeCrop\}/u,
   "Slurp feed images must use the shared media stage",
 );
-// Slice 12 renamed NOODLER_MEDIA_WIDTHS to SLP_CREATOR_MEDIA_WIDTHS and added a 160px tier.
+// NOODLER_MEDIA_WIDTHS was renamed to SLP_CREATOR_MEDIA_WIDTHS, with a new 160px tier.
 assert.match(slurpMedia, /SLP_CREATOR_MEDIA_WIDTHS = \[96, 160, 320, 480, 640, 960, 1280, 1600\]/u);
 assert.match(slurpMedia, /\.resize\(\{ width, withoutEnlargement: true \}\)[\s\S]*?\.webp/u);
 assert.match(

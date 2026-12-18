@@ -1,12 +1,12 @@
-// Otome Hearth M4: NSFW mode, written out for the maintainer's NSFW prompt within Otome's rules. NSFW Heat and
-// Dark romance reach the story prompts only through the 18+ gate and the settings that ask for them; the player's
-// Lines and Veils always appear, last, and win; non-consent stays a Line unless the player lifted it under Dark, NSFW
-// Heat and the gate, and only then (or with dubious consent open) does the consent framing appear; summaries keep an
-// adult story as it was written. Every image keeps the adult-only negatives at every rating and after any edit; looks,
-// faces, outfits, the pair portrait and Memory art stay clothed portraits; places carry no person tags above SFW; and
-// the explicit tags appear only on a story CG whose brief set `explicit` under Explicit Heat and the Explicit rating.
+// Otome Hearth: NSFW mode, its NSFW prompt written out within Otome's rules. NSFW Heat and Dark romance reach the
+// story prompts only through the 18+ gate and the settings that ask for them; the player's Lines and Veils always
+// appear, last, and win; non-consent stays a Line unless the player lifted it under Dark, NSFW Heat and the gate, and
+// only then (or with dubious consent open) does the consent framing appear; summaries keep an adult story as it was
+// written. Every image keeps the adult-only negatives at every rating and after any edit; looks, faces, outfits, the
+// pair portrait and Memory art stay clothed portraits; places carry no person tags above SFW; and the explicit tags
+// appear only on a story CG whose brief set `explicit` under Explicit Heat and the Explicit rating.
 // #2728: sex scenes go to their own connection only while the switch is on, a connection is picked and Heat is NSFW:
-// then the node planners ask for the sex mark in the maintainer's words, the plans keep it, and a marked node (only) is
+// then the node planners ask for the sex mark in the approved words, the plans keep it, and a marked node (only) is
 // written on that connection, which a provider failure names; the client never sees the mark. Otherwise nothing is
 // marked and every scene goes to the Story connection.
 import assert from "node:assert/strict";
@@ -105,7 +105,7 @@ const NSFW_WORDING = {
   language: /Language is not sanitized/,
   fade: /cut at the threshold and pick up in the aftermath/,
   explicit: /explicit, anatomically grounded, emotionally reactive and detailed/,
-  // The maintainer's: the place and situation shape the sex, only under Explicit Heat.
+  // The place and situation shape the sex, only under Explicit Heat.
   place:
     /Where it happens shapes how: the place, the time they have and the risk of being caught decide their positions, pace and how quiet they keep, and a hurried encounter is still written in full\./,
   dark: /Villains disregard boundaries and play dirty/,
@@ -298,7 +298,7 @@ test("under NSFW: Explicit, sex is never rushed: room to unfold, dialogue throug
     /never summarized, sanitized or rushed\. Give it room, from the build-up and foreplay through the act/,
   );
   assert.match(explicit, /may talk throughout, ask for a change of position, say what they feel, or simply give in/);
-  // The maintainer's, 2026-11-13: the act itself is written out like explicit erotic fanfiction, never a few lines.
+  // The act itself is written out like explicit erotic fanfiction, never a few lines.
   assert.match(explicit, /Write the act itself as explicit erotic fanfiction would: linger on it moment by moment/);
   assert.match(
     explicit,
@@ -314,7 +314,7 @@ test("under NSFW: Explicit, sex is never rushed: room to unfold, dialogue throug
     const prompt = beatPrompt(content, "sfw");
     assert.doesNotMatch(prompt, /A node that reaches sex is the exception|or rushed|erotic fanfiction/, content.heat);
   }
-  // A Closer's opened ending gets the room too, under Explicit Heat only (Dottore on #1959).
+  // A Closer's opened ending gets the room too, under Explicit Heat only (#1959).
   const closer = (content: ContentSettings) => {
     const input = storyInputs(content);
     const node = { ...cgNode("closer"), cg: false };
@@ -350,7 +350,7 @@ test("NSFW mode names the crude words it allows; an SFW story allows swearing wi
       );
     }
   }
-  // SFW (the maintainer's call): swearing where it fits, in the story and on Home; the sexual words stay NSFW's.
+  // SFW: swearing where it fits, in the story and on Home; the sexual words stay NSFW's.
   for (const kind of ["scene", "home"] as const) {
     const sfw = contract(defaultContent(), kind);
     assert.match(sfw, /Characters may swear \(fuck, shit, damn and the like\) when it fits their voice/, kind);
@@ -838,7 +838,7 @@ test("no negative names an age, at any rating or after any edit, and each keeps 
   assert.doesNotMatch(prompt, /16-year-old|schoolgirl/);
   assert.match(prompt, /in the lamp room, candlelight/);
   // An explicit CG draws each person from who they are: its references give their faces and builds, never the
-  // clothing of the clothed looks it is sent (2026-11-03), even when each reference is the outfit they wear.
+  // clothing of the clothed looks it is sent, even when each reference is the outfit they wear.
   const pictured = [KAI_LOOK, INES_LOOK].map((person) => ({ ...person, outfitPictured: true }));
   const two = cgPrompt({
     brief: "In the lamp room",
@@ -986,7 +986,7 @@ test("a stored CG is painted explicit only while Heat and the rating are both Ex
   assert.match(cgWriterCalls(t.calls).at(-1)!.user, /^Kai: tall man, grey eyes; keeper's coat$/m);
 });
 
-// #2728: the maintainer's wording, sent only while sex scenes go to their own connection.
+// #2728: the approved wording, sent only while sex scenes go to their own connection.
 const SEX_RULE = "sex: true only for a node whose guide reaches sex; omit it otherwise.";
 
 /**

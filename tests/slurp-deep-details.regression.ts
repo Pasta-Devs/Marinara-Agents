@@ -89,7 +89,7 @@ const generation = slurp2Source(
   "packages/slurp2/src/engine/packages/server/src/slp/features/feed/slp-generation-service.ts",
 );
 assert.match(generation, /\.\.\.\(deepDetailsId \? \{ deepDetailsId \} : \{\}\)/u);
-// M: the id and the best-effort write moved into the storage helper (a preview still records nothing).
+// The id and the best-effort write moved into the storage helper (a preview still records nothing).
 assert.match(generation, /input\.previewOnly\s*\?\s*null\s*:\s*await saveSlurpNewPostDeepDetails\(/u);
 assert.match(
   generation,

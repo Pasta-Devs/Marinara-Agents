@@ -841,28 +841,28 @@ test("every other chapter's P6 is byte for byte the builder's from before his si
     storySoFar: ["Node 1.", "Node 2."],
   });
   assert.ok(/PLAYER CHOICES/u.test(mainMessages[2]!.content), "the fixture reaches the choice rules");
-  // Retaken 2026-11-10: betweenYou's slow burn and affection level lines changed on purpose.
-  // Retaken 2026-11-11: the last scene's open-decision rule and the no-assumed-choice rule.
+  // Retaken: betweenYou's slow burn and affection level lines changed on purpose.
+  // Retaken: the last scene's open-decision rule and the no-assumed-choice rule.
   // Retaken: the affection line reads "of 20" (the bond ranks).
   // Retaken: the writing rules ask for plain prose and dialogue in each speaker's own register.
-  // Retaken: the writing rules add the maintainer's lines on narration, spoken dialogue and echoing.
+  // Retaken: the writing rules add lines on narration, spoken dialogue and echoing.
   // Retaken: the writing rules no longer ask for what the protagonist feels in their body.
   // Retaken (#2384): the writing rules drop the dialogue rule; the scene asks for spoken lines in its place.
   // Retaken: the writing rules ask not to fall into patterns.
   // Retaken: the writing rules, the spoken-line rule and the pacing line are reworded for plainer speech.
-  // Retaken 2026-11-23: the story context names the central mystery, and the affection line asks for intimate scenes.
-  // Retaken 2026-11-23 (the Character Story): it is set between main chapters, never straight on from the previous one.
-  // Retaken 2026-11-23 (dialogue): spoken lines run like real conversation; narration in whole sentences, in order.
-  // Retaken 2026-11-23 (bans): the built-in sentence patterns are banned in narration only.
-  // Retaken 2026-11-27 (#2513): the writing rules and the spoken-line rule are reworded for speech said on the spot.
-  // Retaken 2026-11-28 (#2521): the voice line is the maintainer's paragraph; the spoken-line rule loses its clause.
-  // Retaken 2026-11-29: the voice line and the spoken-line rule are reworded again.
+  // Retaken: the story context names the central mystery, and the affection line asks for intimate scenes.
+  // Retaken (the Character Story): it is set between main chapters, never straight on from the previous one.
+  // Retaken (dialogue): spoken lines run like real conversation; narration in whole sentences, in order.
+  // Retaken (bans): the built-in sentence patterns are banned in narration only.
+  // Retaken (#2513): the writing rules and the spoken-line rule are reworded for speech said on the spot.
+  // Retaken (#2521): the voice line is a new paragraph; the spoken-line rule loses its clause.
+  // Retaken: the voice line and the spoken-line rule are reworded again.
   // Retaken: the scene writer writes no cg brief, so its language line asks for "tags in English" only.
   // Retaken (#2629): the grievance writing rule says an open one shows, and choice effects ask for options that
   // can hurt a love interest.
   // Retaken (#2710): no saved places list; recalls, cards and looks move to the cached chapter part.
   // Retaken (#2714): the expression line no longer repeats the writing rule on faces.
-  // Retaken (#2720): the writing rules gain the maintainer's line on people's motives.
+  // Retaken (#2720): the writing rules gain a line on people's motives.
   // Retaken (#2726): the affection line says it never caps a scene and the intimacy choice rule is reworded.
   // Retaken (#2735): story prompts open with the writer's role and the content contract's school-role sentence allows a
   // university student.

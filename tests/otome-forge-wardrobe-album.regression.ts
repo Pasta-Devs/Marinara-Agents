@@ -1,4 +1,4 @@
-// Otome Hearth M4: items, the Wardrobe and the Album (S/items/*, S/art/outfits.ts, S/routes/{items,wardrobe,album}.ts).
+// Otome Hearth: items, the Wardrobe and the Album (S/items/*, S/art/outfits.ts, S/routes/{items,wardrobe,album}.ts).
 // Items are written straight into the store as Wish's banners write them (SH/wish.ts Item) and owned through the state;
 // paints run against the art fixture's image client, which counts paid calls, and model replies are scripted.
 import assert from "node:assert/strict";
@@ -344,7 +344,7 @@ test("an existing owned Snapshot paints its saved vignette once without rewritin
   assert.equal(t.paid[0]!.method, "generateBannerArt");
   assert.ok(t.paid[0]!.request.prompt.includes(original.text!), "the legacy vignette remains the scene context");
   // Only its love interest and protagonist, and only who has a picture to send: this world's love interest has no
-  // card, portrait or look, so only her persona goes (2026-11-03), as its avatar: she has no outfit picture.
+  // card, portrait or look, so only her persona goes, as its avatar: she has no outfit picture.
   assert.deepEqual(
     t.paid[0]!.request.units,
     [{ kind: "character", personaId: "persona-ines", avatarOnly: true, who: "Ines" }],
@@ -399,7 +399,7 @@ test("#2303: a 4★ date's first open paints its place once, with nobody in it, 
   // The 5★'s picture is its banner's art (S/wish/banners.ts), so its own open pays for nothing.
   assert.equal((await t.open(date5.id)).status, 200);
   assert.equal(t.paid.length, 1);
-  // The client offers Paint it on the same terms the server paints: a 4★ with a named place, never a 5★ (Dottore).
+  // The client offers Paint it on the same terms the server paints: a 4★ with a named place, never a 5★.
   assert.deepEqual(
     [
       datePlacePaintable(date4),
@@ -1538,7 +1538,7 @@ test("the Album lists only what is unlocked: owned Memories, seen and painted CG
     lis: {
       ...state.lis,
       [KAI]: { ...state.lis[KAI]!, revealed: ["north-light"] },
-      // Read Him (M5) taught two of Sol's mask tells, the last one first.
+      // Read Him taught two of Sol's mask tells, the last one first.
       [SOL]: { ...state.lis[SOL]!, tellsLearned: [2, 0] },
     },
     album: {

@@ -710,12 +710,11 @@ function hangoutPlanPrompt(topic?: string) {
 }
 
 /**
- * The hangout plan without a topic, as it was before #2502 (2026-11-27). Retaken the same day for #2513, which rewords
- * the writing rules it carries, and on 2026-11-28 for #2521, which replaces their voice line, and on 2026-11-29, when
- * it was reworded again.
- * Retaken on 2026-12-05 for #2629, which rewords the writing rules' grievance line.
- * Retaken on 2026-12-11 for #2720, which adds the maintainer's line on people's motives to the writing rules.
- * Retaken on 2026-12-12 for #2735, in which story prompts open with the writer's role and the content contract's
+ * The hangout plan without a topic, as it was before #2502. Retaken for #2513, which rewords the writing rules it
+ * carries, for #2521, which replaces their voice line, and once more when that line was reworded again.
+ * Retaken for #2629, which rewords the writing rules' grievance line.
+ * Retaken for #2720, which adds a line on people's motives to the writing rules.
+ * Retaken for #2735, in which story prompts open with the writer's role and the content contract's
  * school-role sentence allows a university student.
  */
 const BEFORE_TOPIC = "5b7e5a9aa033f13e";

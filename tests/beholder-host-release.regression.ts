@@ -3,8 +3,8 @@
 // Since Engine 2.5.0 the shortcut's eye button lives in a control window that minimizes
 // on any click elsewhere in the chat, and a minimized window unmounts its content. The
 // dock used to close Beholder whenever its last host element went, so that click closed
-// the paper doll too (Pasta-Devs/Marinara-Agents#1474). The maintainer's decision: an
-// open panel stays open until the user closes it.
+// the paper doll too (Pasta-Devs/Marinara-Agents#1474). Now an open panel stays open
+// until the user closes it.
 //
 // This loads the real dock and first-open note modules against a small fake page and
 // proves: the open panel survives losing its host; pressing the shortcut again toggles

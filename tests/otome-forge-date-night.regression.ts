@@ -1,7 +1,7 @@
-// Otome Hearth's dates (M5; #2303, won from Wish and played with whoever the player takes): a date of three scenes is
-// one plan call and three beats (4 model calls); each date beat has one choice scored by option index, the scores
-// never reach the client before the date ends, and a date never ends on a big choice; the outcome follows the total of
-// the first-play picks; every outcome pays once (a replay pays nothing), its Starlight within the day's cap and its
+// Otome Hearth's dates (#2303, won from Wish and played with whoever the player takes): a date of three scenes is one
+// plan call and three beats (4 model calls); each date beat has one choice scored by option index, the scores never
+// reach the client before the date ends, and a date never ends on a big choice; the outcome follows the total of the
+// first-play picks; every outcome pays once (a replay pays nothing), its Starlight within the day's cap and its
 // affection in full (#2608), never counted toward the games' daily cap; a date is written once
 // per love interest: the same company again is refused, and a company with someone new writes a new playthrough whose
 // affection is split among its first-timers; a date taken with several has them in every scene, is scored for them
@@ -9,8 +9,8 @@
 // date's scene before its last holds its key image; a Date Night evening saved before #2303 still plays, mends a
 // rupture on a good or great outcome when it was Make it right, and pays; a pulled date is never Make it right; a date
 // is its love interest's own memory (a `character-story` source, titled private) that another love interest's prompts
-// never see beyond the overview; P26 and the date's scenes see the state as its love interest may know it (M3's
-// ownView); starting twice plans once; and the keepsake paints only on request, once, through the image client.
+// never see beyond the overview; P26 and the date's scenes see the state as its love interest may know it
+// (ownView); starting twice plans once; and the keepsake paints only on request, once, through the image client.
 // #2128: a gift from the Shop is spent once, by the write that saves a new date (never by a resumed one, a refused one
 // or a failed plan), refused before anything is asked of the model when she has none (or for the aphrodisiac under
 // SFW Heat), given in the date's first scene as P26 plans it and each scene's own task says, never written on the
@@ -203,7 +203,7 @@ function fakeImages() {
   };
   const client: ImageClient = {
     generatePortrait: paint,
-    // The keepsake is a scene of the two of them (2026-11-03), painted as a story CG is.
+    // The keepsake is a scene of the two of them, painted as a story CG is.
     generateBannerArt: (request) => paint(request as unknown as PortraitRequest),
     async styleProfile() {
       return { styleText: "", positiveTags: "", negativeTags: "" };
@@ -716,7 +716,7 @@ test("#2608: past the games' daily cap a date still pays all its affection, spli
 });
 
 test("a date is planned with the Story connection, even when the story has its own Planning connection", async () => {
-  // The maintainer's, 2026-11-05: dates, banner scenes and Character Stories are written with the Story connection.
+  // Dates, banner scenes and Character Stories are written with the Story connection.
   const t = await dateWorld("r-mg5date-story1");
   await t.store.mutateDoc(runDocTarget("world", worldId(t.runId)), normalizeWorld, (world) => ({
     ...world,
@@ -976,7 +976,7 @@ test("a date is his own memory: a Character Story source for its love interest, 
   assert.ok(source);
   // GF's bond chapter: summarized and folded into the overview, recalled in detail only by its love interest.
   assert.equal(source.kind, "character-story");
-  // Private, as M3 titles a love interest's own chapter: a scene with others in it knows nobody else was there.
+  // Private, as a love interest's own chapter is titled: a scene with others in it knows nobody else was there.
   assert.equal(
     source.title,
     'Kai\'s own date chapter "Jellyfish Hour" (private: only the people in its scenes know what happened in it)',
@@ -1413,38 +1413,37 @@ test("the aphrodisiac is refused under SFW Heat; under Fade or Explicit desire b
 // What a date's prompts sent before #2128 (staging 0.8.10, sha256 of the messages as JSON), for datePrompts() below
 // with no gift: a date without one is planned and written exactly as before.
 // The canon writing rule now names an existing world's characters, so every date prompt's bytes moved.
-// 2026-11-10: betweenYou's slow burn holds back love, not attraction, and carries the affection level, so these moved.
-// 2026-11-11: a chapter's last scene hands an open decision to the player, and no scene assumes a choice never made.
+// betweenYou's slow burn holds back love, not attraction, and carries the affection level, so these moved.
+// A chapter's last scene hands an open decision to the player, and no scene assumes a choice never made.
 // The affection line reads "of 20" (the bond ranks), so these moved again.
 // The writing rules ask for plain prose and dialogue in each speaker's own register, so these moved.
-// The writing rules add the maintainer's lines on narration, spoken dialogue and echoing, so these moved.
+// The writing rules add lines on narration, spoken dialogue and echoing, so these moved.
 // The writing rules no longer ask for what the protagonist feels in their body, so these moved.
 // #2384: the writing rules drop the dialogue rule, and scenes ask for spoken lines in its place, so these moved.
 // The writing rules ask not to fall into patterns, so every prompt that carries them moved.
 // The writing rules, the spoken-line rule and the pacing line are reworded for plainer speech, narration and plot, so
 // every prompt that carries them moved.
-// 2026-11-23: the story context names the central mystery, and the affection line asks for tension, then smaller intimate scenes past level 10, so these moved.
-// 2026-11-23 (dialogue): spoken lines run like real conversation, narration goes in whole sentences in order, the
-// protagonist may be silly or wrong, faces contradict words only now and then, and the built-in sentence patterns are
-// banned in narration only, so every prompt with them moved.
-// 2026-11-27 (#2513): whole sentences are narration's alone, speech is said on the spot, two stiff patterns are banned
-// everywhere and flourishes of speech join the tells, so every prompt with the writing rules or the spoken-line rule moved.
-// 2026-11-28 (#2521): the writing rules' voice line is the maintainer's paragraph on distinct, natural voices, and the
-// spoken-line rule loses the clause it covers, so every prompt with the writing rules or the spoken-line rule moved.
-// 2026-11-29: the voice line is back to how people's lives make them speak, with a sentence on clever people,
-// and the spoken-line rule gets its clause back, so the same prompts moved again.
+// The story context names the central mystery, and the affection line asks for tension, then smaller intimate scenes past level 10, so these moved.
+// Spoken lines run like real conversation, narration goes in whole sentences in order, the protagonist may be silly or
+// wrong, faces contradict words only now and then, and the built-in sentence patterns are banned in narration only, so
+// every prompt with them moved.
+// #2513: whole sentences are narration's alone, speech is said on the spot, two stiff patterns are banned everywhere
+// and flourishes of speech join the tells, so every prompt with the writing rules or the spoken-line rule moved.
+// #2521: the writing rules' voice line is a paragraph on distinct, natural voices, and the spoken-line rule loses the
+// clause it covers, so every prompt with the writing rules or the spoken-line rule moved.
+// The voice line is back to how people's lives make them speak, with a sentence on clever people, and the spoken-line
+// rule gets its clause back, so the same prompts moved again.
 // The scene writer writes no cg brief (a key image's prompt is written from the scene), so its language line
 // asks for "tags in English" only, and every scene moved.
-// 2026-12-02 (#2577): a love interest's bible holds no sample lines, so the plan's full bible lost its empty
-// `samples` and the plan moved by that alone.
-// 2026-12-05 (#2629): the writing rules say an open grievance shows in how its holder treats the other, and the
-// scenes' choice effects ask for options that can hurt a love interest, so the plan and every scene moved.
-// 2026-12-11 (#2720): the writing rules gain the maintainer's line on people's motives, so the plan and every scene
-// moved.
-// 2026-12-12 (#2726): the affection line says it never caps a scene and the intimacy choice rule is reworded, so the
-// plan and every scene moved.
-// 2026-12-12 (#2735): story prompts open with the writer's role and the content contract's school-role sentence allows
-// a university student, so the plan and every scene moved.
+// #2577: a love interest's bible holds no sample lines, so the plan's full bible lost its empty `samples` and the plan
+// moved by that alone.
+// #2629: the writing rules say an open grievance shows in how its holder treats the other, and the scenes' choice
+// effects ask for options that can hurt a love interest, so the plan and every scene moved.
+// #2720: the writing rules gain a line on people's motives, so the plan and every scene moved.
+// #2726: the affection line says it never caps a scene and the intimacy choice rule is reworded, so the plan and every
+// scene moved.
+// #2735: story prompts open with the writer's role and the content contract's school-role sentence allows a university
+// student, so the plan and every scene moved.
 const BEFORE_GIFTS: Record<string, string> = {
   plan: "3c4dffc2d753d1a5",
   scene1: "762632f4e29a2d7a",

@@ -267,8 +267,8 @@ function bible(name: string, pronouns: Json): Json {
 }
 
 /**
- * One world, answered in memory by the server's rules: the setup and forge routes (M1), the story and reader (M2a),
- * Home and the phone (M3), Wish, the Wardrobe and the Album (M4), the games (M5), and the calendar and care note (M6).
+ * One world, answered in memory by the server's rules: the setup and forge routes, the story and reader, Home and
+ * the phone, Wish, the Wardrobe and the Album, the games, and the calendar and care note.
  * Starlight moves as the server moves it, so each screen shows what the one before earned or spent.
  */
 function createLoopStub({ seeded = false } = {}) {
@@ -1025,7 +1025,7 @@ async function openOtome(page: Page): Promise<Locator> {
   return root;
 }
 
-// ── §1.12: keyboard, focus, motion ──
+// ── Keyboard, focus, motion ──
 
 interface KeyboardAudit {
   /** Controls a pointer can use that Tab never reached (a radio group or roving widget counts once, by any member). */

@@ -55,7 +55,7 @@ assert.match(images, /input\.promptOverride && !input\.retryStoredPrompt/u);
 // Every path that resends a stored draft must declare itself as such.
 assert.match(routes, /retryStoredPrompt: !asWritten,/u, "manual generate-image resends a stored draft");
 // A prompt the user edited, or kept from the last picture, is theirs and goes out as written. The
-// redraw box says so explicitly (R1-055), and the choice survives Try again.
+// redraw box says so explicitly, and the choice survives Try again.
 assert.match(
   routes,
   /const asWritten = parsed\.data\.asWritten === true \|\| \(wasAsWritten && imagePrompt === post\.imagePrompt\);/u,
