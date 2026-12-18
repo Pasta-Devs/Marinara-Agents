@@ -2288,7 +2288,7 @@ const REFUSE_REASONS = new Set([
 // the facts a refused spell may still record: how it is cast, never what it does
 const REFUSE_KEEPS = new Set(["refuse", "actions", "range", "area", "targets", "attack", "save", "sustained"]);
 // the keys that may differ by the actions spent, written { "1": …, "2": …, "3": … } beside an actions list
-const BY_ACTIONS_KEYS = new Set(["range", "area", "targets", "heal"]);
+const BY_ACTIONS_KEYS = new Set(["range", "area", "targets", "heal", "damage"]);
 const FIGHT_SAVES = ["fortitude", "reflex", "will"];
 const FIGHT_SHAPES = ["burst", "cone", "line", "emanation"];
 const FIGHT_TYPES = ["living", "undead"];
@@ -2382,7 +2382,7 @@ export function checkSpellFight(where, spell, conditionIds, creatureTags, damage
       return;
     }
     if (!listed || !BY_ACTIONS_KEYS.has(key))
-      fail(`${key} by actions spent needs an actions list, and only range, area, targets and heal take one`);
+      fail(`${key} by actions spent needs an actions list, and only range, area, targets, heal and damage take one`);
     for (const [count, each] of Object.entries(value)) {
       if (!counts.includes(Number(count))) fail(`${key} names ${count} actions, which actions does not list`);
       if (!test(each)) fail(`${key} for ${count} actions is ${words}`);
@@ -2413,13 +2413,15 @@ export function checkSpellFight(where, spell, conditionIds, creatureTags, damage
     typeof each.type === "string" &&
     (!damageTypes || damageTypes.includes(each.type));
   const { damage } = fight;
-  if (
-    damage !== undefined &&
-    !(Array.isArray(damage) && damage.length >= 1 && damage.length <= 2 && damage.every(isDamage))
-  )
-    fail("damage is one or two { dice, flat, type }, of the fight's damage types");
+  check(
+    "damage",
+    (value) => Array.isArray(value) && value.length >= 1 && value.length <= 2 && value.every(isDamage),
+    "one or two { dice, flat, type }, of the fight's damage types",
+  );
+  // every damage it can deal, whatever the actions spent
+  const damages = (byActions(damage) ? Object.values(damage) : damage ? [damage] : []).flat();
   if (fight.vs !== undefined && !FIGHT_TYPES.includes(fight.vs)) fail(`vs is ${FIGHT_TYPES.join(" or ")}`);
-  if (damage?.some((each) => each.type === "vitality") && !fight.vs)
+  if (damages.some((each) => each.type === "vitality") && !fight.vs)
     fail("deals vitality damage, so it needs vs (whom it harms): a target with no type matches nothing");
   if (damage && fight.heal && !fight.vs) fail("heals and harms, so it needs vs (whom it harms; the others are healed)");
   if (fight.byDegree !== undefined) {
@@ -2489,8 +2491,13 @@ export function checkSpellFight(where, spell, conditionIds, creatureTags, damage
     const addAmount = (value) => isAmount(value);
     if (add.damage !== undefined) {
       if (!damage) fail("heightened adds damage to a spell that deals none");
-      if (!(Array.isArray(add.damage) && add.damage.length === 1 && addAmount(add.damage[0])))
-        fail("heightened.add.damage is one { dice, flat }, added to the first damage");
+      const addsOne = (value) => Array.isArray(value) && value.length === 1 && addAmount(value[0]);
+      if (byActions(add.damage)) {
+        if (!listed) fail("heightened.add.damage by actions spent needs an actions list");
+        for (const [count, one] of Object.entries(add.damage))
+          if (!counts.includes(Number(count)) || !addsOne(one))
+            fail(`heightened.add.damage for ${count} actions is one { dice, flat }, added to the first damage`);
+      } else if (!addsOne(add.damage)) fail("heightened.add.damage is one { dice, flat }, added to the first damage");
     }
     for (const key of ["heal", "targets"]) {
       const value = add[key];
@@ -2513,7 +2520,8 @@ export function checkSpellFight(where, spell, conditionIds, creatureTags, damage
       const healGrows = (count) => grows(atActions(fight.heal, count), atActions(add.heal, count));
       if (
         Object.keys(add).some((key) => key !== "damage" && key !== "heal") ||
-        (add.damage && !grows(damage[0], add.damage[0])) ||
+        (add.damage &&
+          !counts.every((count) => grows(atActions(damage, count)?.[0], atActions(add.damage, count)?.[0]))) ||
         (add.heal && !counts.every(healGrows))
       )
         fail(`heightened: a ${spell.kind} grows only by more of its own damage or healing dice`);
@@ -2596,11 +2604,12 @@ export function spellMechanics(spell) {
           : { shape: area.shape, size: area.size };
     if (range === "self" && !area) mechanics.targets = "self";
     else if (heals || (fight.temporary && !fight.damage)) mechanics.targets = "ally";
-    const amount = heals ? atActions(fight.heal, count) : fight.damage?.[0];
+    const damage = atActions(fight.damage, count);
+    const amount = heals ? atActions(fight.heal, count) : damage?.[0];
     if (amount) mechanics.amount = { dice: amount.dice, flat: amount.flat };
-    if (!heals && fight.damage) {
-      mechanics.damageType = fight.damage[0].type;
-      if (fight.damage[1]) mechanics.plus = [fight.damage[1]];
+    if (!heals && damage) {
+      mechanics.damageType = damage[0].type;
+      if (damage[1]) mechanics.plus = [damage[1]];
     }
     if (!heals) {
       if (fight.attack) mechanics.attackRoll = true;
@@ -2641,7 +2650,7 @@ export function spellMechanics(spell) {
     if (fight.repeat) mechanics.targetsRepeat = true;
     if (cost) mechanics.cost = cost;
     // heightening
-    const more = heals ? atActions(add.heal, count) : fight.damage ? add.damage?.[0] : add.temporary;
+    const more = heals ? atActions(add.heal, count) : fight.damage ? atActions(add.damage, count)?.[0] : add.temporary;
     if (automatic) {
       if (more) mechanics.scales = scales(more);
     } else {

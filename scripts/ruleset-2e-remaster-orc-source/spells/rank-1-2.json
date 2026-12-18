@@ -763,7 +763,22 @@
     "rank": 2,
     "traditions": ["arcane", "primal"],
     "traits": ["attack", "concentrate", "fire", "manipulate"],
-    "text": "1 to 3 actions. Range 60 feet; one or more creatures. Defense: AC. A ray of fire leaps out; make a spell attack against one creature. A hit deals 2d6 fire damage, double on a critical hit. Each extra action adds a ray at a different target (three rays and three targets at most, for 3 actions). Every ray's attack counts toward your multiple attack penalty, but the penalty doesn't rise until all of this spell's attacks are rolled. Cast with 2 or more actions, each hit deals 4d6 fire damage instead (still doubled on a critical hit). Heightened (+1): 1d6 more per target for the 1-action version, 2d6 more for the 2- and 3-action versions."
+    "text": "1 to 3 actions. Range 60 feet; one or more creatures. Defense: AC. A ray of fire leaps out; make a spell attack against one creature. A hit deals 2d6 fire damage, double on a critical hit. Each extra action adds a ray at a different target (three rays and three targets at most, for 3 actions). Every ray's attack counts toward your multiple attack penalty, but the penalty doesn't rise until all of this spell's attacks are rolled. Cast with 2 or more actions, each hit deals 4d6 fire damage instead (still doubled on a critical hit). Heightened (+1): 1d6 more per target for the 1-action version, 2d6 more for the 2- and 3-action versions.",
+    "fight": {
+      "actions": [1, 2, 3],
+      "range": 60,
+      "targets": { "1": 1, "2": 2, "3": 3 },
+      "attack": true,
+      "damage": {
+        "1": [{ "dice": "2d6", "type": "fire" }],
+        "2": [{ "dice": "4d6", "type": "fire" }],
+        "3": [{ "dice": "4d6", "type": "fire" }]
+      },
+      "heightened": {
+        "every": 1,
+        "add": { "damage": { "1": [{ "dice": "1d6" }], "2": [{ "dice": "2d6" }], "3": [{ "dice": "2d6" }] } }
+      }
+    }
   },
   {
     "id": "blood-vendetta",

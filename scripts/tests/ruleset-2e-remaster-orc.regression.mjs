@@ -5564,6 +5564,7 @@ try {
       shatter: "no-fight-effect",
       "sound-body": "counteract",
       "spiritual-armament": "sustained-damage",
+      "blazing-bolt": "mechanics",
       stupefy: "mechanics",
       "telekinetic-maneuver": "attack-degree",
     };
@@ -5685,6 +5686,22 @@ try {
     assert.deepEqual(mech("false-vitality").temporary, { flat: 10 });
     assert.equal(mech("false-vitality").targets, "self");
     assert.deepEqual(mech("false-vitality").perCostStep, { flat: 3 });
+    // damage by the actions spent: each variant its own amount, targets and heightening
+    assert.deepEqual(spell("blazing-bolt").variants, ["blazing-bolt-1", "blazing-bolt-2", "blazing-bolt-3"]);
+    for (const [n, dice, more] of [
+      [1, "2d6", "1d6"],
+      [2, "4d6", "2d6"],
+      [3, "4d6", "2d6"],
+    ]) {
+      const bolt = mech(`blazing-bolt-${n}`);
+      assert.deepEqual(bolt.amount, { dice }, `blazing-bolt-${n}`);
+      assert.deepEqual(bolt.perCostStep, { dice: more }, `blazing-bolt-${n}`);
+      assert.equal(bolt.targetCount, n);
+      assert.equal(bolt.targetsRepeat, undefined);
+      assert.equal(bolt.attackRoll, true);
+      assert.equal(bolt.damageType, "fire");
+    }
+    assert.deepEqual(spell("blazing-bolt").mechanics, { kind: "utility", cost: [{ pool: "slots_2", amount: 1 }] });
     // Laughing Fit: sustained conditions, and a critical failure that can't act for a round
     assert.deepEqual(mech("laughing-fit").sustains, { budget: "actions" });
     assert.deepEqual(mech("laughing-fit").applies, [
@@ -5705,6 +5722,7 @@ try {
         /regenerates and the package doesn't yet use/u,
         /Phantom Pain/u,
         /Thunderstrike casts at its base damage/u,
+        /the fight counts the cast\s+as one attack/u,
         /counting as\s+silver/u,
         /a buff for the caster or an ally/u,
         /only an animal or an animal companion/u,
@@ -5749,6 +5767,19 @@ try {
     // only a reaction leaves out its actions
     assert.throws(() => check({ refuse: "buff" }), /actions is 1, 2 or 3/u);
     assert.doesNotThrow(() => check({ actions: 2, refuse: "buff" }));
+    // damage by the actions spent takes the same per-count shape as range and the rest
+    const bolt = { actions: [1, 2], range: 60, targets: 1, attack: true };
+    assert.doesNotThrow(() =>
+      check({ ...bolt, damage: { 1: [{ dice: "2d6", type: "fire" }], 2: [{ dice: "4d6", type: "fire" }] } }),
+    );
+    assert.throws(
+      () => check({ ...bolt, damage: { 1: [{ dice: "2d6", type: "fire" }], 3: [{ dice: "4d6", type: "fire" }] } }),
+      /damage names 3 actions/u,
+    );
+    assert.throws(
+      () => check({ ...blast, damage: { 2: [{ dice: "4d6", type: "fire" }] } }),
+      /damage by actions spent needs an actions list/u,
+    );
     assert.deepEqual(spellMechanics({ ...base, fight: { refuse: "reaction" } }), { text: "reaction" });
     assert.doesNotThrow(() => check({ ...blast, refuse: "condition:dying" }));
     assert.throws(() => check({ ...blast, refuse: "too-hard" }), /refuse names a reason id/u);

@@ -419,6 +419,8 @@ Master's text in `ruleset.json` spells out the conditions, contests and opponent
 - Thunderstrike casts at its base damage from any slot: the fight would add each rank's 1d12 to its sonic
   damage as well. Its heightening, and its save penalty and clumsy against a metal target, are the Game
   Master's.
+- Blazing Bolt's rays all take the same multiple attack penalty, as in 2e, but the fight counts the cast
+  as one attack where 2e counts each ray. The Game Master raises the penalty on the caster's later attacks.
 - Laughing Fit's lost reactions are the Game Master's. Its critical failure puts on prone and paralyzed for
   1 round, for a target that can't act, then slowed 1 while the caster sustains.
 - Vitality Lash reaches the undead only, so the Game Master gives a creature with void healing the undead

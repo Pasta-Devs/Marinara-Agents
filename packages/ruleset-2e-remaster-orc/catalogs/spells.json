@@ -501,6 +501,7 @@
       "filters": { "kind": "spell", "rank": 2, "step": "spells", "traditions": ["arcane", "primal"] },
       "id": "blazing-bolt",
       "label": "Blazing Bolt",
+      "mechanics": { "cost": [{ "amount": 1, "pool": "slots_2" }], "kind": "utility" },
       "offeredWhen": { "derived": "casts_arcane_or_primal" },
       "rows": [
         {
@@ -514,7 +515,98 @@
           }
         }
       ],
-      "summary": "Rank 2 spell (arcane, primal; attack, concentrate, fire, manipulate). 1 to 3 actions. Range 60 feet; one or more creatures. Defense: AC. A ray of fire leaps out; make a spell attack against one creature. A hit deals 2d6 fire damage, double on a critical hit."
+      "summary": "Rank 2 spell (arcane, primal; attack, concentrate, fire, manipulate). 1 to 3 actions. Range 60 feet; one or more creatures. Defense: AC. A ray of fire leaps out; make a spell attack against one creature. A hit deals 2d6 fire damage, double on a critical hit.",
+      "variants": ["blazing-bolt-1", "blazing-bolt-2", "blazing-bolt-3"]
+    },
+    {
+      "filters": { "step": "none" },
+      "id": "blazing-bolt-1",
+      "label": "Blazing Bolt (1 action)",
+      "mechanics": {
+        "actions": 1,
+        "amount": { "dice": "2d6" },
+        "attackRoll": true,
+        "cost": [{ "amount": 1, "pool": "slots_2" }],
+        "damageType": "fire",
+        "kind": "attack",
+        "perCostStep": { "dice": "1d6" },
+        "range": 60,
+        "targetCount": 1
+      },
+      "rows": [
+        {
+          "list": "spells",
+          "values": {
+            "kind": "spell",
+            "name": "Blazing Bolt",
+            "prepared": false,
+            "rank": 2,
+            "text": "1 to 3 actions. Range 60 feet; one or more creatures. Defense: AC. A ray of fire leaps out; make a spell attack against one creature. A hit deals 2d6 fire damage, double on a critical hit. Each extra action adds a ray at a different target (three rays and three targets at most, for 3 actions). Every ray's attack counts toward your multiple attack penalty, but the penalty doesn't rise until all of this spell's attacks are rolled. Cast with 2 or more actions, each hit deals 4d6 fire damage instead (still doubled on a critical hit). Heightened (+1): 1d6 more per target for the 1-action version, 2d6 more for the 2- and 3-action versions."
+          }
+        }
+      ],
+      "summary": "Blazing Bolt (1 action): one way to cast Blazing Bolt.",
+      "variantOf": "blazing-bolt"
+    },
+    {
+      "filters": { "step": "none" },
+      "id": "blazing-bolt-2",
+      "label": "Blazing Bolt (2 actions)",
+      "mechanics": {
+        "actions": 2,
+        "amount": { "dice": "4d6" },
+        "attackRoll": true,
+        "cost": [{ "amount": 1, "pool": "slots_2" }],
+        "damageType": "fire",
+        "kind": "attack",
+        "perCostStep": { "dice": "2d6" },
+        "range": 60,
+        "targetCount": 2
+      },
+      "rows": [
+        {
+          "list": "spells",
+          "values": {
+            "kind": "spell",
+            "name": "Blazing Bolt",
+            "prepared": false,
+            "rank": 2,
+            "text": "1 to 3 actions. Range 60 feet; one or more creatures. Defense: AC. A ray of fire leaps out; make a spell attack against one creature. A hit deals 2d6 fire damage, double on a critical hit. Each extra action adds a ray at a different target (three rays and three targets at most, for 3 actions). Every ray's attack counts toward your multiple attack penalty, but the penalty doesn't rise until all of this spell's attacks are rolled. Cast with 2 or more actions, each hit deals 4d6 fire damage instead (still doubled on a critical hit). Heightened (+1): 1d6 more per target for the 1-action version, 2d6 more for the 2- and 3-action versions."
+          }
+        }
+      ],
+      "summary": "Blazing Bolt (2 actions): one way to cast Blazing Bolt.",
+      "variantOf": "blazing-bolt"
+    },
+    {
+      "filters": { "step": "none" },
+      "id": "blazing-bolt-3",
+      "label": "Blazing Bolt (3 actions)",
+      "mechanics": {
+        "actions": 3,
+        "amount": { "dice": "4d6" },
+        "attackRoll": true,
+        "cost": [{ "amount": 1, "pool": "slots_2" }],
+        "damageType": "fire",
+        "kind": "attack",
+        "perCostStep": { "dice": "2d6" },
+        "range": 60,
+        "targetCount": 3
+      },
+      "rows": [
+        {
+          "list": "spells",
+          "values": {
+            "kind": "spell",
+            "name": "Blazing Bolt",
+            "prepared": false,
+            "rank": 2,
+            "text": "1 to 3 actions. Range 60 feet; one or more creatures. Defense: AC. A ray of fire leaps out; make a spell attack against one creature. A hit deals 2d6 fire damage, double on a critical hit. Each extra action adds a ray at a different target (three rays and three targets at most, for 3 actions). Every ray's attack counts toward your multiple attack penalty, but the penalty doesn't rise until all of this spell's attacks are rolled. Cast with 2 or more actions, each hit deals 4d6 fire damage instead (still doubled on a critical hit). Heightened (+1): 1d6 more per target for the 1-action version, 2d6 more for the 2- and 3-action versions."
+          }
+        }
+      ],
+      "summary": "Blazing Bolt (3 actions): one way to cast Blazing Bolt.",
+      "variantOf": "blazing-bolt"
     },
     {
       "filters": { "kind": "spell", "rank": 1, "step": "spells", "traditions": ["divine", "occult"] },
