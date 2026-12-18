@@ -382,7 +382,7 @@ const PAINTERS = {
     for (let plank = 4; plank < T - 3; plank += 4) { g.rect(2, plank, T - 4, 1, PAL.pathEdge); g.rect(2, plank + 1, T - 4, 1, PAL.path2); }
     g.rect(2, T - 3, T - 4, 1, PAL.pathEdge);
   },
-  // SNOW GROUND (0.14)
+  // SNOW GROUND
   // The four ids 17-weather's SUBS table swaps in on a snow day, twinned with
   // the Tier-0 painters in src/10-art.js. APPENDED, NEVER INSERTED — the rule
   // above, and the reason the sheet grows a fifth row (33 ids over 8 columns)

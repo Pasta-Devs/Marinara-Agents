@@ -19,7 +19,7 @@ assert.match(host, /admissionMode: input\.admissionMode/u);
 assert.match(host, /host\?\.images\.generate/u);
 assert.match(post, /createSlurpPostProvider/u);
 assert.match(images, /generateSlurpImageWithHost/u);
-// Since 0.6.0 a picture is held until its rows are stored, then written into Slurp's own folder.
+// A picture is held until its rows are stored, then written into Slurp's own folder.
 assert.match(images, /stageSlurpMedia\(/u);
 
 console.log("slurp generation integrations regression passed");

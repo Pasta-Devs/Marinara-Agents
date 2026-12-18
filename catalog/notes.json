@@ -854,6 +854,12 @@
     "otome-forge": {
       "versions": [
         {
+          "version": "0.83.2",
+          "date": "2026-12-18",
+          "notes": "- Nothing changes in play: comments in the shipped files were tidied. (#3010)",
+          "highlight": false
+        },
+        {
           "version": "0.83.1",
           "date": "2026-12-18",
           "notes": "- Nothing changes in play. The comments in Otome Hearth's stylesheet no longer carry dates or plan names. (#3005)",
@@ -965,12 +971,6 @@
           "version": "0.76.0",
           "date": "2026-12-12",
           "notes": "- Love interests can now be university or college students, so a story can be a campus romance between fellow students. School pupils and teenagers still never are, and everyone in a romance is still 18 or older.\n- Story prompts now open by telling the model it is the game's uncensored writer. NSFW stories no longer begin their content rules with the line about complying with the adult fiction content policy.",
-          "highlight": true
-        },
-        {
-          "version": "0.75.0",
-          "date": "2026-12-12",
-          "notes": "- New in Settings → Connections under Fade or Explicit Heat: Hand sex scenes to another connection (off by default). Turn it on and pick a Sex scenes connection, and the scenes that reach sex in chapters planned from then on are written there, while every other scene stays with your Story connection. It helps when your Story model won’t write sex.",
           "highlight": true
         }
       ]

@@ -1,6 +1,6 @@
 // Otome Hearth: the Bibles file (#2925), shared by Your cast's Export Bibles and a new story's setup
-// One JSON file with every love interest's bible, the protagonist's and (0.83.0) every friend's, each with their
-// portrait as a data URL (a PNG, JPEG or WebP of at most PLAYER_AVATAR_MAX_BYTES, as an uploaded picture). Only who
+// One JSON file with every love interest's bible, the protagonist's and every friend's, each with their portrait as a
+// data URL (a PNG, JPEG or WebP of at most PLAYER_AVATAR_MAX_BYTES, as an uploaded picture). Only who
 // they are travels: affection, memories, chapters and everything else the story holds stay in it. A bible's `web` (a
 // friend's `onLis`) names the love interests by their place in the file (bibleFileKey), since ids belong to the story
 // that made them and two of them may share a name; a new story gives each row to the love interest taken from that
@@ -16,7 +16,7 @@ import type { FriendBible } from "./friends";
 export const BIBLE_FILE_FORMAT = "otome-hearth-bibles";
 /**
  * Raised only when the file's shape changes; a file from a newer version is refused, never half read. A part an older
- * reader drops unread does not raise it: `friends` (0.83.0) is one.
+ * reader drops unread does not raise it: `friends` is one.
  */
 export const BIBLE_FILE_VERSION = 1;
 /** The longest name the file gives someone (a card's name may be longer than one typed at setup). */

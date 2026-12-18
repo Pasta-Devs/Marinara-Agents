@@ -164,7 +164,7 @@ export async function storyWorld({
   content?: ReturnType<typeof defaultContent>;
   cancellation?: boolean;
   personas?: Array<{ id: string; data: unknown }>;
-  /** The player's Engine character cards (0.20.0: side characters are matched to them). */
+  /** The player's Engine character cards (side characters are matched to them). */
   characters?: FakeRuntimeOptions["characters"];
   /** #1983: the arc plan the fake writes, when a test needs one that differs from the default. */
   arcReply?: FakeRuntimeOptions["arcReply"];
@@ -174,7 +174,7 @@ export async function storyWorld({
   quizReply?: FakeRuntimeOptions["quizReply"];
   /** #2719: the key image prompt writer's reply, when a test needs one that differs from fakeCgPromptReply's. */
   cgPromptReply?: FakeRuntimeOptions["cgPromptReply"];
-  /** The fake connection's context window, output cap and background admission (#2039), and the embedders (0.19.0). */
+  /** The fake connection's context window, output cap and background admission (#2039), and the embedders. */
   model?: Pick<FakeRuntimeOptions, "maxContext" | "maxOutputTokens" | "admissionRun" | "embeddings" | "embeddingsFor">;
 }) {
   const fake = createFakeDocuments();

@@ -339,9 +339,9 @@ ${R} .of-dock-wish[aria-current="page"] .of-wish-orb {
   box-shadow: 0 0 0 3px var(--of-wish-ring), 0 0 0 6px var(--of-glow-soft), 0 10px 24px var(--of-wish-shadow),
     0 0 36px var(--of-wish-glow);
 }
-/* 0.51.0: an item the story keeps locked for now. Greyed out in both looks: its icon and name lose their colour and
-   half their weight; the Wish orb stays solid (the page shows behind it), grey and still: dimmed on the night, washed
-   out on Pearl. A small lock sits on top. */
+/* An item the story keeps locked for now. Greyed out in both looks: its icon and name lose their colour and half
+   their weight; the Wish orb stays solid (the page shows behind it), grey and still: dimmed on the night, washed out
+   on Pearl. A small lock sits on top. */
 ${R} .of-dock-item[aria-disabled="true"] { cursor: default; }
 ${R} .of-dock-item[aria-disabled="true"]:hover { color: var(--of-text-soft); background: transparent; }
 ${R} .of-dock-item[aria-disabled="true"] :is(.of-dock-icon, .of-dock-label) { opacity: 0.5; filter: grayscale(1); }
@@ -937,8 +937,8 @@ ${R} .of-tab { position: relative; }
 ${R} .of-tab-dot {
   width: 7px; height: 7px; border-radius: 50%; background: ${PALETTE.rose}; box-shadow: 0 0 8px ${PALETTE.rose};
 }
-/* 0.21.0: an item won from Wish and not looked at yet: by its name (a look) or its kind (a Memory), on the tab that holds
-   it and on the dock. It is the only sign, so on Pearl's pale glass it takes the deeper accent ink, as Remind Me's does. */
+/* An item won from Wish and not looked at yet: by its name (a look) or its kind (a Memory), on the tab that holds it
+   and on the dock. It is the only sign, so on Pearl's pale glass it takes the deeper accent ink, as Remind Me's does. */
 ${R} .of-new-dot { display: inline-block; flex: none; vertical-align: middle; margin-inline-start: 6px; }
 ${R} .of-dock-dot { position: absolute; top: 5px; inset-inline-end: calc(50% - 17px); margin: 0; }
 ${R}[data-look="pearl"] :is(.of-new-dot, .of-dock-dot, .of-album-tabs .of-tab-dot) { background: var(--of-accent-text); }
@@ -1626,7 +1626,7 @@ const STORY_RULES = `
 ${R} .of-eyebrow {
   font-size: 0.7rem; font-weight: 800; letter-spacing: 0.14em; text-transform: uppercase; color: var(--of-champagne-text);
 }
-/* 0.34.8: the arc line sits under the centred page head, so it is centred too (its chapter count never splits). */
+/* The arc line sits under the centred page head, so it is centred too (its chapter count never splits). */
 ${R} .of-story-arc { text-align: center; }
 ${R} .of-story-next {
   border-color: rgb(230 201 138 / 0.55);
@@ -1704,8 +1704,8 @@ ${R} .of-hearts {
 }
 ${R} .of-hearts > .of-heart { flex: 0 1 16px; min-width: 0; }
 ${R} .of-hearts > .of-heart > svg:not(.of-heart-inner) { width: 100%; height: auto; max-width: 16px; }
-/* 0.23.0: ten outer hearts (levels 1-10) with a bond rank's inner heart inside each; the wrapper owns the "off" colour
-   so it reaches both hearts, and the inner one sits a little high, in the outer heart's hollow. */
+/* Ten outer hearts (levels 1-10) with a bond rank's inner heart inside each; the wrapper owns the "off" colour so it
+   reaches both hearts, and the inner one sits a little high, in the outer heart's hollow. */
 ${R} .of-heart { position: relative; display: inline-flex; color: var(--of-border-strong); }
 ${R} .of-heart[data-on="true"] { color: var(--of-li-accent, var(--of-rose)); }
 /* Both inner states sit on the accent fill of a reached outer heart (a bond rank opens only at level 11, so all ten
@@ -1714,7 +1714,7 @@ ${R} .of-heart[data-on="true"] { color: var(--of-li-accent, var(--of-rose)); }
    (1.4:1), and --of-border-strong (1.2:1) was a smudge. Every accent is a light pastel, so only a dark ink clears
    3:1 on all of them. A reached rank is an outline with the accent showing through, so it reads as filled with colour;
    one still to come is solid ink, so it reads as empty, and is drawn at 0.85 against a reached one's full-strength
-   outline (the opposite of 0.23.0's look). Lowest across 368 accents: 4.3:1 Midnight, 3.4:1 Pearl filtered. */
+   outline (the opposite of the earlier look). Lowest across 368 accents: 4.3:1 Midnight, 3.4:1 Pearl filtered. */
 ${R} .of-heart-inner { position: absolute; inset-inline-start: 50%; top: 50%; translate: -50% -54%; color: var(--of-on-accent); opacity: 0.85; }
 ${R} .of-heart-inner[data-inner-on="true"] { opacity: 1; }
 ${R}[data-look="pearl"] .of-hearts { filter: brightness(0.8) saturate(1.35); }
@@ -2917,7 +2917,7 @@ ${R} .of-thread-last {
 ${R} .of-thread-row[data-unread="true"] .of-thread-last { color: var(--of-text); font-weight: 700; }
 ${R} .of-thread-meta { flex: none; display: flex; flex-direction: column; align-items: flex-end; gap: 5px; }
 ${R} .of-thread-time { font-size: 0.72rem; color: var(--of-text-faint); font-variant-numeric: tabular-nums; }
-/* 0.47.1: a close that failed in the background, under its row. */
+/* A close that failed in the background, under its row. */
 ${R} .of-threads > li > .of-notice { margin-top: 4px; }
 ${R} .of-thread {
   flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 8px;
@@ -3482,7 +3482,7 @@ ${R} .of-care-source { text-align: center; }`;
 const DIALOG_RULES = `
 ${R} .of-stage-layer { position: absolute; inset: 0; z-index: 6; pointer-events: none; }
 ${R} .of-stage-layer:empty { display: none; }
-/* 0.34.0: Stop the toys, over every screen while they play (components/HapticsStop.tsx). */
+/* Stop the toys, over every screen while they play (components/HapticsStop.tsx). */
 ${R} .of-haptics-stop {
   position: absolute; z-index: 3; left: 50%; bottom: max(14px, env(safe-area-inset-bottom)); transform: translateX(-50%);
   display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 10px 18px; border-radius: 999px;
@@ -3492,12 +3492,12 @@ ${R} .of-haptics-stop {
   box-shadow: 0 8px 24px rgb(0 0 0 / 0.28);
 }
 ${R} .of-haptics-stop:focus-visible { outline: 2px solid var(--of-rose); outline-offset: 3px; }
-/* 0.34.0: Settings → Audio → Haptics (screens/settings/Haptics.tsx). */
+/* Settings → Audio → Haptics (screens/settings/Haptics.tsx). */
 ${R} .of-haptics-actions { display: flex; flex-wrap: wrap; gap: 8px; }
 ${R} .of-haptics-devices { display: flex; flex-direction: column; gap: 4px; }
 ${R} .of-haptics-list { margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 4px; }
 ${R} .of-haptics-name { font-weight: 700; overflow-wrap: anywhere; }
-/* 0.34.0: hand him the remote, in his thread's header (screens/phone/RemoteControl.tsx). */
+/* Hand him the remote, in his thread's header (screens/phone/RemoteControl.tsx). */
 ${R} .of-remote { position: relative; display: flex; align-items: center; gap: 4px; flex: none; }
 ${R} .of-remote-held { font-size: 0.8rem; font-weight: 700; color: var(--of-accent-text); max-width: 16ch; }
 ${R} .of-remote-menu {

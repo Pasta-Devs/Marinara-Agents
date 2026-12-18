@@ -9,8 +9,8 @@
 // people, keeps their portraits as their looks and gives the world plan their bibles; its ties name people by their
 // place in the file (a place nobody was taken from is never read as a name), a kept draft asks for the file again and
 // keeps its choices when it comes back, a portrait from it is never painted over once images are on, and an
-// alternate form from it is painted once his painted portrait is ready; an iPhone saves the file from the tap. 0.83.0:
-// Export Bibles saves each friend who has a bible too, which setup drops unread, and the largest cast fits in a file.
+// alternate form from it is painted once his painted portrait is ready; an iPhone saves the file from the tap. Export
+// Bibles saves each friend who has a bible too, which setup drops unread, and the largest cast fits in a file.
 import assert from "node:assert/strict";
 import { registerHooks } from "node:module";
 import test from "node:test";

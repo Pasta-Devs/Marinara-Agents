@@ -28394,10 +28394,10 @@ for (const entry of magicItems) {
     };
   }
 }
-// Item fixes from the 0.429 audit, each read off the SRD sentence it follows. The Ioun Stone of
-// Agility is "Agility (Very Rare)", whatever the source's rarity field says; the Robe of Eyes gives
-// "darkvision out to a range of 120 feet" and lets you "see invisible creatures and objects ... out to a
-// range of 120 feet"; the Belt of Dwarvenkind gives one not a dwarf "darkvision out to a range of 60 feet" (a dwarf has it already); the Nine Lives
+// Item fixes, each read off the SRD sentence it follows. The Ioun Stone of Agility is "Agility (Very
+// Rare)", whatever the source's rarity field says; the Robe of Eyes gives "darkvision out to a range of
+// 120 feet" and lets you "see invisible creatures and objects ... out to a range of 120 feet"; the
+// Belt of Dwarvenkind gives one not a dwarf "darkvision out to a range of 60 feet" (a dwarf has it already); the Nine Lives
 // Stealer "has 1d8 + 1 charges"; the Scarab of Protection "crumbles into powder and is destroyed when its
 // last charge is expended".
 {

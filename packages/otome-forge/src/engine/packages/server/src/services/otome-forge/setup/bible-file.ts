@@ -8,8 +8,8 @@
 // - each portrait as an uploaded picture is checked (S/art/player-avatar.ts): a PNG, JPEG or WebP by its own bytes, of
 //   at most PLAYER_AVATAR_MAX_BYTES.
 // Intimacy blocks are kept here; POST /runs drops them from a story whose Heat is not NSFW, as checkBible does.
-// The file's friends (0.83.0) are never read: a story's friends join it one per arc. The schema does not name them, so
-// they are dropped unread and unchecked, as Otome Hearth before 0.83.0 drops them too.
+// The file's friends are never read: a story's friends join it one per arc. The schema does not name them, so they are
+// dropped unread and unchecked, as Otome Hearth before 0.83.0 drops them too.
 import { z } from "zod";
 import type { LiId, Paint, Unit } from "../../../../../client/src/features/otome-forge/shared/api-types.js";
 import {

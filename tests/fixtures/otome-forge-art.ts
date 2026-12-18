@@ -173,7 +173,7 @@ export async function artWorld({
     ? { ...fake.images, deleteGalleryImage: engineDeletes(world.fake.rows, fake.deleted) }
     : fake.images;
   // A free cut-out as the Engine's sprite cleanup would make it (`<url>.cut.png`): scene art sends each person's outfit
-  // cut out (0.36.5, S/art/cg.ts outfitCutouts), so a paint finds one. A test that needs another passes its own.
+  // cut out (S/art/cg.ts outfitCutouts), so a paint finds one. A test that needs another passes its own.
   const cutouts: CutoutClient = {
     cutOut: async (url) => ({ url: `${url}.cut.png`, id: `cut-${url}` }),
     deleteGalleryImage: async () => true,
