@@ -3402,8 +3402,8 @@
           },
           {
             "path": "server.mjs",
-            "sha256": "2276e42070e3788d078c688823f8393cd64dbc5586498a9c4445250285e0f446",
-            "bytes": 1016340
+            "sha256": "98c3379d7a2a64d4bfedf414244e5cadd5e6e2590eaf4c894429a9a2ec6d3fa2",
+            "bytes": 1016867
           },
           {
             "path": "client.js",
@@ -3538,8 +3538,8 @@
       "iconUrl": "https://raw.githubusercontent.com/Pasta-Devs/Marinara-Agents/main/artwork/agent-covers/otome-forge.png",
       "artifact": {
         "url": "https://raw.githubusercontent.com/Pasta-Devs/Marinara-Agents/main/artifacts/otome-forge-0.83.4.zip",
-        "sha256": "65961e3592502fc4006a4148c8e9d5a009e872d29cbf0394ff57ee86db1102f7",
-        "bytes": 3923716
+        "sha256": "d44bcf318c62dff152d924082d284c8fc4ea0a3c621f3f8932d10d7b1625230e",
+        "bytes": 3924243
       },
       "documentationUrl": "https://github.com/Pasta-Devs/Marinara-Agents/blob/main/packages/otome-forge/README.md"
     },

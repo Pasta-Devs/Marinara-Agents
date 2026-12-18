@@ -1104,7 +1104,13 @@ test("a stored CG is painted explicit only while Heat and the rating are both Ex
 // #2728: the planner marks sex for Explicit storytelling or a separate connection.
 function markedScene(fields: Record<string, unknown> = {}) {
   const reply = beatReply(fields);
-  return { ...reply, segments: reply.segments.map((row: object, i: number) => ({ ...row, intimate: i < 2 })) };
+  return {
+    ...reply,
+    segments: reply.segments.map((row: { text: string }, i: number) => ({
+      ...row,
+      ...(i < 2 ? { intimate: row.text } : {}),
+    })),
+  };
 }
 
 const SEX_RULE = "sex: true only for a node whose guide reaches sex; omit it otherwise.";
@@ -1125,7 +1131,7 @@ async function sexScenesStory(runKey: string, content: ContentSettings, settings
     if (said.refuse && messages.some((message) => /Narrate node 2 of/.test(message.content))) {
       return "I can't write that scene.";
     }
-    if (messages.some((message) => message.content.includes("The plan calls for sex between adults in this scene."))) {
+    if (messages.some((message) => message.content.includes("The plan calls for sex between adults here."))) {
       if (said.limited) return json(beatReply({ limited: "first night at the quay" }));
       if (!said.skip) return json(markedScene());
     }
@@ -1176,7 +1182,7 @@ test("#2728: off, without a connection or under SFW Heat, every scene stays on S
     for (const reply of [story.planned, ...story.served])
       assert.doesNotMatch(JSON.stringify(reply.body), /"intimate"|"limited"/);
     const marked = story.t.calls.filter((call) =>
-      call.messages.at(-1)?.content.includes("The plan calls for sex between adults in this scene."),
+      call.messages.at(-1)?.content.includes("The plan calls for sex between adults here."),
     );
     assert.equal(marked.length, Number(explicit));
     if (explicit) assert.match(marked[0]!.messages.at(-1)!.content, /Narrate node 2 of/u);
@@ -1308,7 +1314,7 @@ test("an unmarked reply to an Explicit scene gets one repair, a player limit get
   const skipped = await rewrite();
   assert.equal(skipped.status, 502);
   assert.equal(story.t.calls.length - before, 2);
-  assert.match(story.t.calls.at(-1)!.messages.at(-1)!.content, /at least two main segments/);
+  assert.match(story.t.calls.at(-1)!.messages.at(-1)!.content, /at least two segments/);
   story.said.limited = true;
   const after = story.t.calls.length;
   const limited = await rewrite();
@@ -1325,10 +1331,10 @@ test("a saved cue never raises Heat or moves an ordinary scene into Explicit", (
       const chapter = { kind: "main" as const, number: 2, title: "Rain", lead: KAI, foil: MIR, nodes: [node] };
       const prompt = beatMessages({ ...input, chapter, node, storySoFar: [], memory: "" });
       assert.equal(
-        prompt.at(-1)!.content.includes("The plan calls for sex between adults in this scene."),
+        prompt.at(-1)!.content.includes("The plan calls for sex between adults here."),
         heat === "explicit" && !!(node.sex || node.intimate),
       );
-      assert.doesNotMatch(systemOf(prompt), /The plan calls for sex between adults in this scene/);
+      assert.doesNotMatch(systemOf(prompt), /The plan calls for sex between adults here/);
     }
   }
 });

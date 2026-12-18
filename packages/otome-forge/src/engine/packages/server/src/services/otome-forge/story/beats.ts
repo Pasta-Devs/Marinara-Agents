@@ -298,6 +298,8 @@ interface NormalizeOptions {
   start?: string;
   cgOpen?: boolean;
   context: BeatContext;
+  /** Temporary evidence keyed by the displayed lines. Never copy a quote into a saved scene. */
+  marks?: Map<Segment, boolean>;
 }
 
 interface BeatBody {
@@ -595,6 +597,10 @@ export function normalizeBeatBody(raw: unknown, options: NormalizeOptions): Beat
     const cued = !!(cues || sounds) && (soundLine ? SOUND_CUES : CUES).first.test(written);
     const text = cued ? withoutCues(written, soundLine) || "…" : written;
     const segment: Segment = { speaker, text };
+    if (options.marks && source.intimate != null && source.intimate !== false) {
+      const quote = typeof source.intimate === "string" ? source.intimate.trim() : "";
+      options.marks.set(segment, !!quote && text.includes(quote));
+    }
     if (thought) segment.thought = true;
     // Narration and thoughts are never voiced, so their cues are only dropped.
     if (cued && cues && speaker && !thought) segment.voiced = written;
@@ -776,9 +782,10 @@ export function normalizeBeatReply(written: BeatReply, context: BeatContext): No
   // note did not list (an "at" past the last segment, a fifth place, a big choice before the last beat) came back
   // broken the same way, and the scene failed.
   let refused = "";
+  const marks = context.explicitSources ? new Map<Segment, boolean>() : undefined;
   const beat = forgeNormalizeChoiceBeat(
     reply,
-    { start: context.node.place, cgOpen: context.cgOpen ?? !!context.node.cg, context } as NormalizeOptions,
+    { start: context.node.place, cgOpen: context.cgOpen ?? !!context.node.cg, context, marks } as NormalizeOptions,
     normalizeBeatBody,
     {
       enabled: !context.pov,
@@ -817,26 +824,33 @@ export function normalizeBeatReply(written: BeatReply, context: BeatContext): No
   if (dateProblem) return dateProblem;
   const sideWith = context.sideWith ? readSideWith(reply, choices, context) : undefined;
   if (typeof sideWith === "string") return sideWith;
-  // Check only the writer's labels on the surviving main path. Vocabulary cannot prove what a scene depicts.
-  if (context.explicitSources) {
-    const marked = reply.segments.filter((entry) => {
-      const row = rawSegment(entry);
-      return row?.intimate === true && typeof row.text === "string" && row.text.trim();
-    });
-    if (reply.limited != null && reply.limited !== false) {
-      const quote = typeof reply.limited === "string" ? reply.limited.trim() : "";
-      if (!quote || !context.explicitSources.some((source) => source.includes(quote))) {
-        return 'for a changed plan, "limited" must quote the applicable limit or prior choice from context exactly. Respect the boundary. Otherwise follow the planned scene and mark its main segments';
-      }
-      if (marked.length) return "a limited scene cannot include intimate segments. Honour the limit or choice";
-      // A boundary or a changed choice displaced this scene. The old plan cannot authorize its picture.
-      delete beat.cg;
-    } else if (marked.length < 2) {
-      return 'the planned scene needs "intimate": true on at least two main segments showing the act itself. If a limit or choice prevents it, honour it and quote it exactly in "limited" instead';
+  const body: NormalizedBeat = { ...beat, choices, ...(sideWith ? { sideWith } : {}) };
+  const result = context.riddle ? riddleOf(reply, body) : body;
+  if (typeof result === "string" || !marks || !context.explicitSources) return result;
+  if (reply.limited != null && reply.limited !== false) {
+    const quote = typeof reply.limited === "string" ? reply.limited.trim() : "";
+    if (!quote || !context.explicitSources.some((source) => source.includes(quote))) {
+      return 'for a changed plan, "limited" must quote the applicable limit or prior choice from context exactly. Respect the boundary. Otherwise follow the planned scene and quote the words in its marked segments';
     }
+    if (marks.size) return "a limited scene cannot include intimate segments. Honour the limit or choice";
+    // A boundary or a changed choice displaced this scene. The old plan cannot authorize its picture.
+    delete result.cg;
+    return result;
   }
-  const normalized: NormalizedBeat = { ...beat, choices, ...(sideWith ? { sideWith } : {}) };
-  return context.riddle ? riddleOf(reply, normalized) : normalized;
+  // Check only lines the player can read, after cue removal and any choices displaced by a riddle.
+  // Two mutually exclusive branches cannot supply a line each.
+  const count = (lines: Segment[]) => lines.filter((line) => marks.get(line)).length;
+  const main = count(result.segments);
+  const branches = result.choices.flatMap((choice) => choice.options.map((option) => count(option.segments)));
+  const branched = branches.some(Boolean);
+  if (main && branched)
+    return "when sex depends on a choice, put it only in the branch that chooses it, never on the shared path";
+  if ((!branched && main < 2) || branches.includes(1) || [...marks.values()].includes(false)) {
+    return 'on at least two segments showing the act itself in the main scene or a single consenting branch, set "intimate" to the exact anatomical word or phrase used in that segment. If a limit or choice prevents it, honour it and quote it exactly in "limited" instead';
+  }
+  // A shared image would show the unchosen branch to players who declined.
+  if (branched && result.cg?.explicit) delete result.cg;
+  return result;
 }
 
 /**

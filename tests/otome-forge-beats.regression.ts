@@ -715,7 +715,7 @@ test("a refusal is a 422 that writes nothing; a LI's thought before stage 2 is d
   );
 });
 
-test("a marked scene checks main segments after deduplication and keeps a changed choice private", () => {
+test("a marked scene checks each path after deduplication and keeps a changed choice private", () => {
   const context = {
     node: { i: 0, kind: "beat", guide: "Rain.", cast: [KAI], sex: true } as ChapterNode,
     units: [{ id: KAI, name: "Kai" }],
@@ -725,8 +725,12 @@ test("a marked scene checks main segments after deduplication and keeps a change
     cgExplicit: true,
     cgOpen: true,
   };
-  const part = { speaker: "", text: "A long stretch of rain across the quay.", intimate: true };
-  const story = { segments: [part, { ...part, text: "The lantern swings." }] };
+  const part = { speaker: "", text: "A long stretch of rain across the quay.", intimate: "rain" };
+  const story = { segments: [part, { ...part, text: "The lantern swings.", intimate: "lantern" }] };
+  for (const intimate of [true, "lantern", "", null]) {
+    const mismatch = { segments: [{ ...part, intimate }, story.segments[1]] };
+    assert.match(String(normalizeBeatReply(mismatch, context)), /at least two segments/);
+  }
   const limited = {
     segments: [{ speaker: "", text: "They go their separate ways." }],
     limited: "Ines chose to leave.",
@@ -735,8 +739,37 @@ test("a marked scene checks main segments after deduplication and keeps a change
   const reply = normalizeBeatReply(story, context);
   assert.ok(typeof reply !== "string");
   assert.doesNotMatch(JSON.stringify(reply), /"intimate"/);
-  assert.match(String(normalizeBeatReply({ segments: [part, part] }, context)), /at least two main segments/);
+  assert.match(String(normalizeBeatReply({ segments: [part, part] }, context)), /at least two segments/);
   assert.match(String(normalizeBeatReply({ ...story, limited: "Ines chose to leave." }, context)), /honour the limit/i);
+  const option = (text: string, segments: unknown[]) => ({
+    text,
+    selection: { kind: "action", text: `You ${text.toLowerCase()}.` },
+    segments,
+  });
+  const branch = (first: unknown[], second: unknown[]) => ({
+    segments: [{ speaker: "", text: "A question." }],
+    cg: { at: 0, cast: ["Kai"] },
+    choices: [{ kind: "small", at: 0, options: [option("Stay", first), option("Leave", second)] }],
+  });
+  const selected = normalizeBeatReply(branch(story.segments, limited.segments), context);
+  assert.ok(typeof selected !== "string", String(selected));
+  assert.equal(selected.cg, undefined);
+  assert.equal(selected.choices[0]!.options[1]!.segments[0]!.text, limited.segments[0]!.text);
+  assert.doesNotMatch(JSON.stringify(selected), /"intimate"/);
+  assert.match(String(normalizeBeatReply(branch([story.segments[0]], [story.segments[1]]), context)), /at least two/);
+  const paths = branch(story.segments, limited.segments);
+  const mixed = { ...paths, segments: [...paths.segments, part] };
+  assert.match(String(normalizeBeatReply(mixed, context)), /only in the branch/);
+  const riddle = { ...paths, riddle: { question: "What falls?", answer: "rain" } };
+  assert.match(String(normalizeBeatReply(riddle, { ...context, riddle: true })), /at least two/);
+  const sound = { segments: [{ speaker: "", text: "[rain] He stood.", intimate: "rain" }, story.segments[1]] };
+  assert.match(String(normalizeBeatReply(sound, { ...context, sounds: true })), /at least two/);
+  for (const intimate of [true, "absent"]) {
+    assert.match(
+      String(normalizeBeatReply({ ...limited, segments: [{ ...part, intimate }] }, context)),
+      /honour the limit/i,
+    );
+  }
   const changed = normalizeBeatReply(limited, context);
   assert.ok(typeof changed !== "string");
   assert.equal(changed.cg, undefined);
