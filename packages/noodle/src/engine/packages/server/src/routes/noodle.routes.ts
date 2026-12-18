@@ -1,6 +1,11 @@
 import { z } from "zod";
 import type { DB } from "../db/connection.js";
-import { hostFeatureErrorBody, isHostFeatureUnavailableError, type HostWebRoute } from "../lib/host-runtime.js";
+import {
+  hostFeatureErrorBody,
+  isHostFeatureUnavailableError,
+  type HostResponseRoute,
+  type HostWebRoute,
+} from "../lib/host-runtime.js";
 import { createNoodleStorage } from "../services/storage/noodle.storage.js";
 import { createCharactersStorage } from "../lib/host-characters-storage.js";
 import { createConnectionsStorage } from "../services/storage/connections.storage.js";
@@ -94,11 +99,11 @@ const isObjectBody = (body: unknown): body is Record<string, unknown> =>
   typeof body === "object" && body !== null && !Array.isArray(body);
 
 /**
- * Collects routes for api.registerRoutes (Capability API 1.866). A missing host member answers HTTP 501, as
- * withHostFeatureErrors did for the Fastify routes.
+ * Collects routes for api.registerRoutes (Capability API 1.866). Every handler answers with a Response, so the refresh
+ * scheduler can call one. A missing host member answers HTTP 501, as the Fastify routes did.
  */
 function createRouter() {
-  const routes: HostWebRoute[] = [];
+  const routes: HostResponseRoute[] = [];
   const add =
     (method: HostWebRoute["method"]) => (path: string, handler: (request: NoodleRequest) => Promise<unknown>) => {
       routes.push({
@@ -128,7 +133,7 @@ function createRouter() {
 }
 
 /** Noodle's routes, which the server entry registers under /api/noodle. */
-export function noodleRoutes(db: DB): HostWebRoute[] {
+export function noodleRoutes(db: DB): HostResponseRoute[] {
   const router = createRouter();
   const noodle = createNoodleStorage(db);
   const characters = createCharactersStorage(db);

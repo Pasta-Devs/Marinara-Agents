@@ -1,5 +1,9 @@
 # Noodle release notes
 
+## 1.8.1 — 2026-12-18
+
+- Nothing changes in Noodle. Its automatic refresh now stops only through Noodle's own cleanup when you turn Noodle off or close Marinara, instead of also through a hook on the Engine's web server, another step toward a Marinara app that runs without Node.js. (#3008)
+
 ## 1.8.0 — 2026-12-18
 
 - Changed: Noodle now asks Marinara Engine for the gallery pictures it shows the model during a timeline refresh, instead of opening the Engine's data folder itself, another step toward a Marinara app that runs without Node.js. The automatic refresh also calls Noodle's own refresh directly. Noodle looks and works as before, and your timeline, profiles and pictures stay where they are. Needs a Marinara Engine with capability API 1.867 or newer; an older Engine keeps the Noodle it has. (#2994)

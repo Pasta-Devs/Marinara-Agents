@@ -483,7 +483,7 @@ async function removeOwnedSourceSnapshots(excludedPaths) {
 const features = [
   {
     id: "noodle",
-    version: "1.8.0",
+    version: "1.8.1",
     // Gallery pictures through api.media (1.867) and routes on api.registerRoutes (1.866). 1.867 also covers the
     // Engine's Switch, Checkbox and Spinner (1.830, Pasta-Devs/Marinara-Engine#9383) and its Tabs and SearchInput
     // (1.832, Pasta-Devs/Marinara-Engine#9455) that Noodle draws.
