@@ -246,6 +246,16 @@ export function limitIsFixed(id: LimitId, content: Pick<ContentSettings, "heat" 
   return false;
 }
 
+const limitKey = (text: string) => text.trim().toLowerCase();
+const builtInLimit = (key: string) => LIMIT_IDS.find((id) => LIMIT_PROMPT_TEXT[id] === key || id === key);
+
+/** Keep the text being typed intact, but show the same level as the matching built-in or custom row. */
+export function customLimitLevel(resolved: ContentSettings, draft: CustomLimit): LimitLevel {
+  const key = limitKey(draft.text);
+  const id = builtInLimit(key);
+  return id ? resolved.limits[id] : (resolved.custom.find((item) => limitKey(item.text) === key)?.level ?? draft.level);
+}
+
 /** A saved world can still say Allow where Heat or Darkness now forces a Line. Resolve those and repeated names together. */
 export function effectiveContent(content: ContentSettings): ContentSettings {
   const limits = { ...content.limits };
@@ -253,8 +263,8 @@ export function effectiveContent(content: ContentSettings): ContentSettings {
   if (!content.custom.length) return { ...content, limits };
   const custom = new Map<string, ContentSettings["custom"][number]>();
   for (const limit of content.custom) {
-    const key = limit.text.trim().toLowerCase();
-    const id = LIMIT_IDS.find((id) => LIMIT_PROMPT_TEXT[id] === key || id === key);
+    const key = limitKey(limit.text);
+    const id = builtInLimit(key);
     const previous = id ? limits[id] : custom.get(key)?.level;
     if (previous && LIMIT_LEVELS.indexOf(previous) >= LIMIT_LEVELS.indexOf(limit.level)) continue;
     if (id) limits[id] = limit.level;

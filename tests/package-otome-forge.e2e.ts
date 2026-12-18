@@ -387,6 +387,27 @@ test("Otome Forge: the wizard makes a world, asks the 18+ gate for Explicit, and
   await pick(own, "Allow");
   await expect(own.getByRole("radio", { name: "Allow", exact: true })).toBeChecked();
   await expectCustomLimitFits(page, root.locator(".of-custom-limit"), (name) => testInfo.outputPath(name));
+  // A looser custom entry cannot show Allow for a built-in Line, even before the input loses focus.
+  const second = root.getByRole("textbox", { name: "Your limit 2", exact: true });
+  const secondLevel = root.getByRole("group", { name: "Level of your limit 2", exact: true });
+  await pick(gore, "Line");
+  await addOwn.click();
+  await pick(secondLevel, "Allow");
+  await second.fill("gore");
+  await expect(secondLevel.getByRole("radio", { name: "Line" })).toBeChecked();
+  await second.blur();
+  await expect(second).toHaveCount(0);
+  await expect(gore.getByRole("radio", { name: "Line" })).toBeChecked();
+
+  // Two custom rows also collapse to their stricter level on blur.
+  await addOwn.click();
+  await pick(secondLevel, "Veil");
+  await second.fill("Infidelity");
+  await expect(own.getByRole("radio", { name: "Veil" })).toBeChecked();
+  await second.blur();
+  await expect(second).toHaveCount(0);
+  await expect(ownText).toHaveValue("Infidelity");
+  await expect(own.getByRole("radio", { name: "Veil" })).toBeChecked();
   await root.getByRole("button", { name: "Next" }).click();
 
   // 3. You: a persona and pronouns the player chooses; Heat is NSFW, so Kinks and turn-ons is offered too (#2570).
@@ -446,8 +467,8 @@ test("Otome Forge: the wizard makes a world, asks the 18+ gate for Explicit, and
     content: {
       heat: "explicit",
       darkness: "angst",
-      limits: { gore: "veil" },
-      custom: [{ text: "Infidelity", level: "allow" }],
+      limits: { gore: "line" },
+      custom: [{ text: "Infidelity", level: "veil" }],
     },
     images: { connectionId: "conn-image", rating: "sfw", ask: true },
     connections: { narration: "conn-text" },

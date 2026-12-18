@@ -11,6 +11,7 @@ import {
   contentWithHeat,
   CUSTOM_LIMIT_TEXT_MAX,
   CUSTOM_LIMITS_MAX,
+  customLimitLevel,
   effectiveContent,
   imageRatingNeedsAgeGate,
   intimacyOpen,
@@ -130,11 +131,17 @@ export function ContentControls({ content, onChange, gate }: ContentControlsProp
 
   // The built-in limits and the player's own take the same three levels.
   const levels = LIMIT_LEVELS.map((level) => ({ value: level, label: t(LEVEL_LABEL_KEYS[level]) }));
-  const setCustom = (index: number, patch: Partial<ContentSettings["custom"][number]>) =>
-    onChange({
-      ...content,
-      custom: content.custom.map((limit, at) => (at === index ? { ...limit, ...patch } : limit)),
-    });
+  const commitCustom = (custom: ContentSettings["custom"]) => {
+    const next = { ...content, custom };
+    setPicks({ ...picks, ...playerLimits(next, gate.confirmed) });
+    onChange(effectiveContent(next));
+  };
+  const setCustom = (index: number, patch: Partial<ContentSettings["custom"][number]>) => {
+    const custom = content.custom.map((limit, at) => (at === index ? { ...limit, ...patch } : limit));
+    // Keep the text draft in the form so Save and the setup autosave see every keystroke. Merge names on blur.
+    if (patch.text !== undefined) onChange({ ...content, custom });
+    else commitCustom(custom);
+  };
 
   return (
     <>
@@ -216,13 +223,16 @@ export function ContentControls({ content, onChange, gate }: ContentControlsProp
                 placeholder={t("ui.otomeForge.setup.customOwnPlaceholder")}
                 aria-label={t("ui.otomeForge.setup.customText", { number: index + 1 })}
                 onChange={(event) => setCustom(index, { text: event.target.value })}
+                onBlur={() => {
+                  if (resolved.custom.length !== content.custom.length) commitCustom(content.custom);
+                }}
               />
               <div className="of-custom-limit-level">
                 <Pills
                   legend={t("ui.otomeForge.setup.customLevel", { number: index + 1 })}
                   hideLegend
                   small
-                  value={limit.level}
+                  value={customLimitLevel(resolved, limit)}
                   options={levels}
                   onChange={(level) => setCustom(index, { level })}
                 />
@@ -231,7 +241,7 @@ export function ContentControls({ content, onChange, gate }: ContentControlsProp
                   className="of-icon-button of-glass"
                   aria-label={t("ui.otomeForge.setup.customRemove", { number: index + 1 })}
                   title={t("ui.otomeForge.setup.customRemove", { number: index + 1 })}
-                  onClick={() => onChange({ ...content, custom: content.custom.filter((_, at) => at !== index) })}
+                  onClick={() => commitCustom(content.custom.filter((_, at) => at !== index))}
                 >
                   <Trash size={13} strokeWidth={2} aria-hidden="true" />
                 </button>
@@ -242,7 +252,7 @@ export function ContentControls({ content, onChange, gate }: ContentControlsProp
             <button
               type="button"
               className="of-button of-button--quiet of-glass of-button--small"
-              onClick={() => onChange({ ...content, custom: [...content.custom, { text: "", level: "line" }] })}
+              onClick={() => commitCustom([...content.custom, { text: "", level: "line" }])}
             >
               <Plus size={15} strokeWidth={2.2} aria-hidden="true" />
               {t("ui.otomeForge.setup.customAdd")}
