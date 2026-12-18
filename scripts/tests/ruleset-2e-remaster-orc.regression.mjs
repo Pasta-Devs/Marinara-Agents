@@ -7136,10 +7136,16 @@ try {
       for (const id of ["disarm", "feint"]) assert.equal(k(id), undefined, id);
       // every condition a contest names is one the fight runs
       const runs = new Set(c.conditions.map((x) => x.condition));
-      for (const contest of c.contests)
-        for (const result of [contest.onWin, contest.onCriticalWin])
-          for (const entry of [...(result?.applies ?? []), ...(result?.ends ?? [])])
-            assert.ok(runs.has(entry.condition), `${contest.id}: ${entry.condition}`);
+      for (const contest of c.contests) {
+        const named = [
+          ...[contest.onWin, contest.onCriticalWin].flatMap((result) => [
+            ...(result?.applies ?? []),
+            ...(result?.ends ?? []),
+          ]),
+          ...(contest.onCriticalLoss?.appliesToActor ?? []),
+        ];
+        for (const entry of named) assert.ok(runs.has(entry.condition), `${contest.id}: ${entry.condition}`);
+      }
       // the Game Master reads what the contests leave to them
       assert.match(gmReference, /Contests\. /u);
       for (const words of [
@@ -7148,6 +7154,7 @@ try {
         /Disarm and Feint are not run/u,
         /same character again for 10 minutes/u,
         /Stride 5 feet/u,
+        /already holds lets it go/u,
       ]) {
         assert.match(gmReference, words);
       }
