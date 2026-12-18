@@ -87,8 +87,11 @@ See the [README](README.md) for what the package holds and how to install it.
 - **Spells.** A spell is a row on the **Spells** list: its name, rank, kind and rules text, grouped by
   rank, up to 80 rows. The Engine groups a list by one number column, so a focus spell or a ritual sits
   under its rank with the other spells (a focus cantrip under Cantrips), and the Kind column marks it. The **Spells** step comes after the feat steps and offers the cantrips and spells
-  of the character's tradition: arcane for a wizard, divine for a cleric, occult for a bard, primal for a
-  druid, and the patron's tradition for a witch, so a new patron changes what is offered. A spell is
+  of the character's tradition: arcane for a wizard, divine for a cleric, primal for a druid, and the
+  patron's tradition for a witch, so a new patron changes what is offered. A bard, who casts spontaneously,
+  picks occult cantrips and spells at the **Spell repertoire** step instead. It offers the same as the Spells
+  step would and writes each row with **Prepared** ticked, since a bard can cast any spell it knows. A
+  prepared caster's rows come in unticked: tick the spells prepared for the day. A spell is
   offered up to the highest rank the class casts at the character's level: rank 1 at 1st level, rank 2
   at 3rd, one more every two levels, rank 10 at 19th. A spell on several traditions' lists is offered to
   each of them. The step takes up to 60 picks and does not count how many spells a class knows or
@@ -99,7 +102,10 @@ See the [README](README.md) for what the package holds and how to install it.
   entry and checks none of this (see Known gaps in the guided builder).
 - **Focus spells.** A focus spell is a row on the **Spells** list. What grants it writes it, and the Spells
   step shows it as held:
-  - a bard's muse writes counter performance, courageous anthem and its muse spell;
+  - a bard's muse writes counter performance, courageous anthem and its muse spell. The muse spell (sure
+    strike, soothe, phantasmal minion or fear) comes in with **Prepared** unticked: the Engine writes a
+    granted row as the catalog has it, and only a step's own picks take the Repertoire step's tick. Tick it
+    once on the Spells list so a fight offers it;
   - a witch's patron writes its hex cantrip and its familiar's spell;
   - a wizard's school writes its school spell;
   - each composition feat writes its composition, and Cackle writes cackle;

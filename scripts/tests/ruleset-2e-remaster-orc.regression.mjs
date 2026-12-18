@@ -5543,6 +5543,26 @@ try {
     assert.ok(!offered(plainBard, "hymn-of-healing"));
     // every bard's muse writes counter performance and courageous anthem, and its muse spell, held
     for (const id of ["counter-performance", "courageous-anthem", "sure-strike"]) assert.ok(held(plainBard, id), id);
+    // a granted row is written as the catalog has it (an Engine grant sets no row values, and a step's stamp
+    // skips granted rows), so the muse spell comes in unprepared and MODELING and the README say to tick it;
+    // the muse's focus spells come in prepared
+    const preparedOf = (made, name) =>
+      made.build.rows.find((row) => row.list === "spells" && row.values?.name === name)?.values.prepared;
+    assert.equal(preparedOf(plainBard, "Sure Strike"), false, "the muse spell is ticked by hand");
+    assert.equal(preparedOf(plainBard, "Courageous Anthem"), true);
+    assert.equal(preparedOf(plainBard, "Counter Performance"), true);
+    {
+      const modeling = await readFile(join(committedRoot, "MODELING.md"), "utf8");
+      const readme = await readFile(join(committedRoot, "README.md"), "utf8");
+      assert.match(
+        modeling.replace(/\s+/gu, " "),
+        /muse spell \(sure strike, soothe, phantasmal minion or fear\) comes in with \*\*Prepared\*\* unticked/u,
+      );
+      assert.match(
+        readme.replace(/\s+/gu, " "),
+        /muse spell \(sure strike, soothe, phantasmal minion or fear\) comes in unticked/u,
+      );
+    }
     // the maestro's Lingering Composition, granted with the muse, writes its spell too
     const maestro = hero("bard", 1, { advancement: ["bard-01-muse-maestro"] });
     assert.equal(spellRows(maestro, "Lingering Composition"), 1);

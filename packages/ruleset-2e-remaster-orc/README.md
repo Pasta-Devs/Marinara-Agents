@@ -141,7 +141,7 @@ text.
 The sheet editor opens on a **Guided** view (beside **All fields**) that makes a character at any
 level from 1 to 20. Its steps are **Ancestry**, **Heritage**, **Ancestry boosts**, **Background**,
 **Class**, **Level**, **Cleric patron** (clerics only), **Class advancement**, **Subclass features**,
-**Attribute boosts**, the feat steps (including **Class feats**), **Spells**, **Witch hex** (witches
+**Attribute boosts**, the feat steps (including **Class feats**), **Spells** (**Spell repertoire** for a bard), **Witch hex** (witches
 only), **Domain spells** and **Advanced domain spells** (clerics only) and **Skills**. Each step says how many choices it still waits on, and none of
 them blocks the next.
 
@@ -195,9 +195,14 @@ Call of the Wild Spirits's stronger spell from 17th level, stays in the feat's t
 The **Spells** step offers the cantrips and spells of the character's tradition, up to the highest
 rank the class casts at its level: rank 1 at 1st level, rank 2 at 3rd and one more every two levels.
 
-- **Who is offered what.** A wizard is offered arcane spells, a cleric divine, a bard occult and a
-  druid primal. A witch is offered the tradition of its patron. A fighter or rogue gets no Spells
-  step, and a ranger gets one only with Initiate Warden, for warden spells alone.
+- **Who is offered what.** A wizard is offered arcane spells, a cleric divine and a druid primal. A
+  witch is offered the tradition of its patron. A bard picks its occult spells at **Spell repertoire**
+  instead, the same offer. A fighter or rogue gets no Spells step, and a ranger gets one only with
+  Initiate Warden, for warden spells alone.
+- **Prepared.** A fight offers only the spells ticked **Prepared** on the Spells list, plus cantrips
+  and focus spells. The bard's Spell repertoire step ticks the spells it picks. A bard's muse spell
+  (sure strike, soothe, phantasmal minion or fear) comes in unticked, so tick it once. A wizard,
+  cleric, druid or witch ticks the spells it prepared for the day.
 - **How many.** The step does not count how many spells a class knows or prepares at a level. Pick
   the repertoire or spellbook you want, and the spell slots count what you cast.
 - **Spells you already have.** A muse, patron, school, order or feat that gives a focus spell or an
