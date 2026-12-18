@@ -4,7 +4,9 @@
 // /api/quartermaster so the client element can read and mutate it. Item
 // images and outfit portraits are files in the package's own folder
 // (api.files), and the routes take and return web-standard Request/Response
-// (api.registerRoutes), both Capability API 1.866.
+// (api.registerRoutes), both Capability API 1.866. The copy of an outfit
+// portrait that becomes the persona's real avatar is saved and removed by the
+// Engine (api.media, Capability API 1.867).
 //
 // A flat item list for the persona only (name, description, quantity,
 // location), a fixed equip-slot vocabulary, and saved outfits (named
@@ -45,7 +47,7 @@
 // Inner/Mid/Outer. extra_wearable_1-3 hold worn items no other slot fits.
 import { homedir } from "node:os";
 import { join, dirname } from "node:path";
-import { mkdir, writeFile, readFile, unlink } from "node:fs/promises";
+import { readFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 
 // The order equippedItemNamesText (appearance macro, image prompts) lists
@@ -186,13 +188,12 @@ const PORTRAIT_MIME_TO_EXT = { "image/png": "png", "image/jpeg": "jpg", "image/w
 const PORTRAIT_EXT_TO_CONTENT_TYPE = { png: "image/png", jpg: "image/jpeg", webp: "image/webp" };
 const MAX_PORTRAIT_BYTES = 3 * 1024 * 1024; // post-decode; client resizes/compresses before upload
 
-// The Engine's own avatars folder, which serves /api/avatars/npc/<chatId>/:
-// the persona's real avatar points there while "replace persona's real
-// avatar on equip" is on (syncRealAvatarForOutfit). It isn't Quartermaster's
-// folder, and the Engine has no call to save a persona avatar file, so this
-// one copy still goes through node:fs and context.dataDir.
-function avatarsNpcDir(dataDir, chatId) {
-  return join(dataDir, "avatars", "npc", chatId);
+// The URL of a copy in the chat's avatar folder, the Engine's
+// /api/avatars/npc/<chatId>/: the persona's real avatar points there while
+// "replace persona's real avatar on equip" is on (syncRealAvatarForOutfit).
+// The Engine saves and removes the copy (api.media).
+function chatAvatarUrl(chatId, file) {
+  return `/api/avatars/npc/${encodeURIComponent(chatId)}/${file}`;
 }
 
 // Decodes a `data:image/...;base64,...` string into bytes + a safe filename
@@ -212,17 +213,6 @@ function decodePortraitDataUrl(dataUrl) {
   }
   if (buffer.length === 0 || buffer.length > MAX_PORTRAIT_BYTES) return null;
   return { buffer, ext, contentType: PORTRAIT_EXT_TO_CONTENT_TYPE[ext] };
-}
-
-// Best-effort delete of a copy in avatars/npc — one that's already gone
-// (never written, or removed some other way) must never fail the request
-// that's replacing or clearing it.
-async function removePortraitFileIfExists(filePath) {
-  try {
-    await unlink(filePath);
-  } catch {
-    // Already gone, or never existed — nothing to do.
-  }
 }
 
 // Item images
@@ -1847,9 +1837,10 @@ async function loadInventoryState(documents, chatId, ownerId) {
       typeof doc?.data?.originalPersonaAvatarPath === "string" || doc?.data?.originalPersonaAvatarPath === null
         ? doc.data.originalPersonaAvatarPath
         : null,
-    // The npc-avatar file Quartermaster itself last wrote for this chat, so
-    // the next sync can clean it up first — avatars/npc/ isn't swept by the
-    // Engine (confirmed), so without this every equip cycle leaks one file.
+    // The name of the copy in avatars/npc Quartermaster last saved for this
+    // chat, so the next sync can remove it first — the Engine keeps those
+    // copies until the package removes them, so without this every equip
+    // cycle leaks one file.
     lastAvatarNpcFile: typeof doc?.data?.lastAvatarNpcFile === "string" ? doc.data.lastAvatarNpcFile : null,
     // A single-level undo for the tracker agent specifically: captured at
     // the top of reconcileTrackerOutput, right before that turn's changes
@@ -1946,7 +1937,7 @@ async function resolvePersonaAvatarUrl(persistence, resources, chatId) {
 // Mutates `state` (originalAvatarCaptured/originalPersonaAvatarPath/
 // lastAvatarNpcFile) — caller is responsible for persisting it afterward,
 // same as every other state-mutating helper in this file. `storage` is
-// { files: api.files, dataDir } (dataDir only for avatarsNpcDir).
+// { files: api.files, media: api.media }.
 async function syncRealAvatarForOutfit(persistence, resources, storage, chatId, state, outfit) {
   if (!state.replaceRealAvatarOnEquip) return;
   const chat = await persistence.getChat(chatId);
@@ -1962,21 +1953,20 @@ async function syncRealAvatarForOutfit(persistence, resources, storage, chatId, 
   }
 
   if (state.lastAvatarNpcFile) {
-    await removePortraitFileIfExists(join(avatarsNpcDir(storage.dataDir, chatId), state.lastAvatarNpcFile));
+    // Best effort: a copy that's already gone must never fail the request
+    // that's replacing or clearing it. The Engine removes only a copy it saved
+    // for Quartermaster, so one from before 0.3.0 (named qm-…) stays.
+    await storage.media.removeChatAvatar(chatAvatarUrl(chatId, state.lastAvatarNpcFile)).catch(() => false);
     state.lastAvatarNpcFile = null;
   }
 
   if (outfit && outfit.portraitFile) {
     // Portrait record exists but the file is missing — leave the avatar as-is rather than guess.
-    const buffer = await storage.files.read(portraitPath(chatId, outfit.portraitFile)).catch(() => null);
-    if (!buffer) return;
-    const ext = outfit.portraitFile.slice(outfit.portraitFile.lastIndexOf(".") + 1);
-    const filename = `qm-${outfit.id}-${globalThis.crypto.randomUUID().slice(0, 8)}.${ext}`;
-    const dir = avatarsNpcDir(storage.dataDir, chatId);
-    await mkdir(dir, { recursive: true });
-    await writeFile(join(dir, filename), buffer);
-    await resources.updatePersona(personaId, { avatarPath: `/api/avatars/npc/${encodeURIComponent(chatId)}/${filename}` });
-    state.lastAvatarNpcFile = filename;
+    const bytes = await storage.files.read(portraitPath(chatId, outfit.portraitFile)).catch(() => null);
+    if (!bytes) return;
+    const avatarPath = await storage.media.saveChatAvatar(chatId, bytes);
+    await resources.updatePersona(personaId, { avatarPath });
+    state.lastAvatarNpcFile = avatarPath.slice(avatarPath.lastIndexOf("/") + 1);
   } else {
     await resources.updatePersona(personaId, { avatarPath: state.originalPersonaAvatarPath });
   }
@@ -2054,8 +2044,14 @@ async function saveInventoryState(documents, chatId, ownerId, state) {
 // the pictures it already has.
 async function adoptLegacyPictures(api, logger) {
   const files = api.files;
-  if (typeof files?.adoptLegacyFolder !== "function" || typeof api.registerRoutes !== "function") {
-    throw new Error("Quartermaster needs Marinara Engine with Capability API 1.866 (package files and web routes).");
+  if (
+    typeof files?.adoptLegacyFolder !== "function" ||
+    typeof api.registerRoutes !== "function" ||
+    typeof api.media?.saveChatAvatar !== "function"
+  ) {
+    throw new Error(
+      "Quartermaster needs Marinara Engine with Capability API 1.867 (package files, web routes and chat avatars).",
+    );
   }
   let adoption;
   try {
@@ -2097,12 +2093,11 @@ function collectRoutes(define) {
   return routes;
 }
 
-export async function activate(context) {
-  const { api } = context;
+export async function activate({ api }) {
   const { persistence, resources, logger } = api.runtime;
   const { documents } = persistence;
   const files = await adoptLegacyPictures(api, logger);
-  const storage = { files, dataDir: context.dataDir };
+  const storage = { files, media: api.media };
 
   // Every route below calls this instead of saveInventoryState directly, so
   // the appearance macro can never fall out of sync with an equip/outfit/

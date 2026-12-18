@@ -4,7 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
 import vm from "node:vm";
-import { fakePackageFiles, packageFilesRoot } from "./fixtures/quartermaster-files.mjs";
+import { createPackageFiles, packageFilesRoot } from "./fixtures/package-files.mjs";
 
 // The first part of the client bundle (scripts/build-quartermaster-package.mjs). Without the Engine's namespace,
 // openHostModal hands back null and every dialog draws Quartermaster's own shell.
@@ -1076,10 +1076,19 @@ async function startServer({ proposal = { items: [], outfits: [] } } = {}) {
       for (const route of routes) handlers.set(`${route.method} ${route.path}`, route.handler);
       return () => {};
     },
+    // The persona avatar copy has its own case in quartermaster-engine-local-auth.
+    media: {
+      async saveChatAvatar() {
+        throw new Error("No chat avatar is saved in these tests");
+      },
+      async removeChatAvatar() {
+        return false;
+      },
+    },
   };
   const dataDir = await mkdtemp(join(tmpdir(), "qm-server-"));
-  api.files = fakePackageFiles(dataDir);
-  await activate({ api, dataDir });
+  api.files = createPackageFiles(dataDir, { packageId: "quartermaster" });
+  await activate({ api });
 
   // A JSON answer's body is parsed; any other is its bytes.
   const call = async (method, path, { params = {}, body } = {}) => {
@@ -1095,7 +1104,7 @@ async function startServer({ proposal = { items: [], outfits: [] } } = {}) {
   const image = (chatId, itemId) => ({ ...inv(chatId), itemId });
   const server = {
     llmCalls,
-    itemsDir: join(packageFilesRoot(dataDir), "items"),
+    itemsDir: join(packageFilesRoot(dataDir, "quartermaster"), "items"),
     dataDir,
     uploadImage: (chatId, itemId, bytes, source) =>
       call("POST", "/inventory/:chatId/:ownerId/items/:itemId/image", {
@@ -1662,7 +1671,7 @@ await test("uploads get safe, numbered filenames, and × deletes the file it sho
     "???": "item.png",
     Apple: "apple (1).png",
   });
-  assert.deepEqual((await readdir(packageFilesRoot(server.dataDir))).sort(), [".marinara", "items"]);
+  assert.deepEqual((await readdir(packageFilesRoot(server.dataDir, "quartermaster"))).sort(), [".marinara", "items"]);
   assert.deepEqual((await readdir(server.dataDir)).sort(), ["package-data"]);
   for (const name of names) assert.equal(await server.image("chat-1", items[name].id), name);
 
