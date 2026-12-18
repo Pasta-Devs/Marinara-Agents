@@ -7202,6 +7202,9 @@ try {
       assert.deepEqual(at("level_1").health, [14, 26]);
       assert.deepEqual([at("level_10").defense, at("level_10").toHit, at("level_10").saveDifficulty], [30, 23, 29]);
       assert.deepEqual(at("level_24").health, [367, 633]);
+      // Strike Damage: moderate 2d10+11 (22) to extreme 2d12+20 (33) at level 10; 4d10+22 (44) to 4d12+42 (68) at 24
+      assert.deepEqual(at("level_10").damagePerRound, [22, 33]);
+      assert.deepEqual(at("level_24").damagePerRound, [44, 68]);
     }
     assert.equal(definition.coverage.combat, true);
     // the Engine holds the coverage summary to 400 characters

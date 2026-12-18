@@ -10474,7 +10474,7 @@
           "health": [21, 40],
           "defense": 18,
           "toHit": 11,
-          "damagePerRound": [8, 12],
+          "damagePerRound": [8, 11],
           "saveDifficulty": 18
         },
         {
@@ -10483,7 +10483,7 @@
           "health": [31, 59],
           "defense": 19,
           "toHit": 12,
-          "damagePerRound": [10, 16],
+          "damagePerRound": [10, 15],
           "saveDifficulty": 20
         },
         {
@@ -10492,7 +10492,7 @@
           "health": [42, 78],
           "defense": 21,
           "toHit": 14,
-          "damagePerRound": [12, 19],
+          "damagePerRound": [12, 18],
           "saveDifficulty": 21
         },
         {
@@ -10501,7 +10501,7 @@
           "health": [53, 97],
           "defense": 22,
           "toHit": 15,
-          "damagePerRound": [13, 22],
+          "damagePerRound": [13, 20],
           "saveDifficulty": 22
         },
         {
@@ -10510,7 +10510,7 @@
           "health": [67, 123],
           "defense": 24,
           "toHit": 17,
-          "damagePerRound": [15, 24],
+          "damagePerRound": [15, 23],
           "saveDifficulty": 24
         },
         {
@@ -10519,7 +10519,7 @@
           "health": [82, 148],
           "defense": 25,
           "toHit": 18,
-          "damagePerRound": [17, 27],
+          "damagePerRound": [17, 25],
           "saveDifficulty": 25
         },
         {
@@ -10528,7 +10528,7 @@
           "health": [97, 173],
           "defense": 27,
           "toHit": 20,
-          "damagePerRound": [18, 30],
+          "damagePerRound": [18, 28],
           "saveDifficulty": 26
         },
         {
@@ -10537,7 +10537,7 @@
           "health": [112, 198],
           "defense": 28,
           "toHit": 21,
-          "damagePerRound": [20, 32],
+          "damagePerRound": [20, 30],
           "saveDifficulty": 28
         },
         {
@@ -10546,7 +10546,7 @@
           "health": [127, 223],
           "defense": 30,
           "toHit": 23,
-          "damagePerRound": [22, 35],
+          "damagePerRound": [22, 33],
           "saveDifficulty": 29
         },
         {
@@ -10555,7 +10555,7 @@
           "health": [142, 248],
           "defense": 31,
           "toHit": 24,
-          "damagePerRound": [23, 38],
+          "damagePerRound": [23, 35],
           "saveDifficulty": 30
         },
         {
@@ -10564,7 +10564,7 @@
           "health": [157, 273],
           "defense": 33,
           "toHit": 26,
-          "damagePerRound": [25, 41],
+          "damagePerRound": [25, 38],
           "saveDifficulty": 32
         },
         {
@@ -10573,7 +10573,7 @@
           "health": [172, 298],
           "defense": 34,
           "toHit": 27,
-          "damagePerRound": [27, 43],
+          "damagePerRound": [27, 40],
           "saveDifficulty": 33
         },
         {
@@ -10582,7 +10582,7 @@
           "health": [187, 323],
           "defense": 36,
           "toHit": 29,
-          "damagePerRound": [28, 46],
+          "damagePerRound": [28, 43],
           "saveDifficulty": 34
         },
         {
@@ -10591,7 +10591,7 @@
           "health": [202, 348],
           "defense": 37,
           "toHit": 30,
-          "damagePerRound": [30, 49],
+          "damagePerRound": [30, 45],
           "saveDifficulty": 36
         },
         {
@@ -10600,7 +10600,7 @@
           "health": [217, 373],
           "defense": 39,
           "toHit": 32,
-          "damagePerRound": [31, 50],
+          "damagePerRound": [31, 48],
           "saveDifficulty": 37
         },
         {
@@ -10609,7 +10609,7 @@
           "health": [232, 398],
           "defense": 40,
           "toHit": 33,
-          "damagePerRound": [32, 51],
+          "damagePerRound": [32, 50],
           "saveDifficulty": 38
         },
         {
@@ -10618,7 +10618,7 @@
           "health": [247, 423],
           "defense": 42,
           "toHit": 35,
-          "damagePerRound": [33, 54],
+          "damagePerRound": [33, 53],
           "saveDifficulty": 40
         },
         {
@@ -10627,7 +10627,7 @@
           "health": [262, 448],
           "defense": 43,
           "toHit": 36,
-          "damagePerRound": [35, 57],
+          "damagePerRound": [35, 55],
           "saveDifficulty": 41
         },
         {
@@ -10636,7 +10636,7 @@
           "health": [277, 473],
           "defense": 45,
           "toHit": 38,
-          "damagePerRound": [37, 59],
+          "damagePerRound": [37, 58],
           "saveDifficulty": 42
         },
         {
@@ -10645,7 +10645,7 @@
           "health": [295, 505],
           "defense": 46,
           "toHit": 39,
-          "damagePerRound": [38, 62],
+          "damagePerRound": [38, 60],
           "saveDifficulty": 44
         },
         {
@@ -10654,7 +10654,7 @@
           "health": [317, 544],
           "defense": 48,
           "toHit": 41,
-          "damagePerRound": [40, 65],
+          "damagePerRound": [40, 63],
           "saveDifficulty": 45
         },
         {
@@ -10663,7 +10663,7 @@
           "health": [339, 581],
           "defense": 49,
           "toHit": 42,
-          "damagePerRound": [42, 68],
+          "damagePerRound": [42, 65],
           "saveDifficulty": 46
         },
         {
@@ -10672,7 +10672,7 @@
           "health": [367, 633],
           "defense": 51,
           "toHit": 44,
-          "damagePerRound": [44, 70],
+          "damagePerRound": [44, 68],
           "saveDifficulty": 48
         }
       ]
