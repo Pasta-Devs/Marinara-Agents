@@ -39,7 +39,7 @@
 //    Engine's timeout) is a 502 `provider` that names the Settings connection that failed and carries the provider's
 //    own reason, its first line cut short; a Cancel stays a Cancel.
 // 6. Parse: parseJsonish (or the request's own `parse` for a plain-text shape), then the schema, then `normalize`. On
-//    failure exactly one repair turn (fitted the same way);
+//    failure one repair turn (fitted the same way) unless the job promises a single call;
 //    if that fails too, two declines are a 422 `declined` and anything else a 502 `bad-format`. A decline is an empty
 //    reply, a content filter, or refusal wording in a reply that is not a JSON object (inside one it is a character's
 //    own words). A reply cut off at the token limit is never parsed and never a decline. Text is never retried in any
@@ -113,6 +113,10 @@ export interface GenerateJsonRequest<T extends object> {
    * the last one there is, whatever the first reply failed on.
    */
   normalize?: (value: T, repair: boolean) => T | string | null;
+  /** A fixed-cost action such as Wish leaves a retry to the player. */
+  allowRepair?: boolean;
+  /** Recheck a queued job's admission after recall, provider resolution and lore loading. */
+  beforeSend?: () => Promise<void>;
   /** What the reply itself needs; the call asks for outputBudget(maxTokens) so reasoning models have room to think. */
   maxTokens: number;
   debugMode: boolean;
@@ -446,6 +450,7 @@ export async function generateJson<T extends object>(
     throw providerFailure(error, slot && world?.connections[slot] === connectionId ? slot : request.job, connectionId);
   };
   const complete = async (prompt: OtomeMessage[], label: string, repair = false) => {
+    if (request.beforeSend) await request.beforeSend();
     request.signal?.throwIfAborted();
     const fitted = fitPrompt(model, prompt, budget, label, request.memory?.maxContext);
     const sent = fitted.messages;
@@ -462,6 +467,11 @@ export async function generateJson<T extends object>(
     };
     const reply = await model.chatComplete(sent, options).catch(failed);
     logCacheUse(runtime, label, request.debugMode, reply.usage);
+    if (request.allowRepair === false && CUT_OFF.has(reply.finishReason)) {
+      const error = new OtomeForgeError(413, `The reply for ${request.label} reached its output limit.`, "capacity");
+      error.job = request.job;
+      throw error;
+    }
     return check(request, runtime.json.parseJsonish, reply.content ?? "", reply.finishReason, repair);
   };
 
@@ -475,10 +485,13 @@ export async function generateJson<T extends object>(
     : [...messages, { role: "user", content: note }];
   // A repair turn that cannot fit (the prompt plus that long, malformed reply) reports what went wrong, the reply,
   // rather than a `capacity` the first call already passed.
-  const second = await complete(repair, `${request.label}/repair`, true).catch((error: unknown) => {
-    if (error instanceof OtomeForgeError && error.code === "capacity") return null;
-    throw error;
-  });
+  const second =
+    request.allowRepair === false
+      ? null
+      : await complete(repair, `${request.label}/repair`, true).catch((error: unknown) => {
+          if (error instanceof OtomeForgeError && error.code === "capacity") return null;
+          throw error;
+        });
   if (second?.ok) return { value: second.value, connectionId, model: model.model };
 
   // #2728: the job goes along, so Switch connection changes the connection that wrote it.

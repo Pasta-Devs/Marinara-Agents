@@ -52,7 +52,6 @@ import {
   readItem,
 } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/wish/banners.ts";
 import {
-  BannerPlanSchema,
   WelcomePlanSchema,
   normalizeBannerPlan,
   normalizeWelcomePlan,
@@ -68,7 +67,9 @@ import {
   MIR,
   SOL,
   ageWorld,
+  bannerHistory,
   bannerReply,
+  rotationPlan,
   rotationReplies,
   welcomeReply,
   wishRoutes,
@@ -159,8 +160,12 @@ test("#2584: an open Wish reads its view again while a welcome banner is owed, f
   assert.deepEqual(owedWelcomePoll(undefined, null, 5_000), none);
 });
 
-test("a read creates nothing; Wish open creates the rotation's four banners once, even when opened twice at once", async () => {
+test("#3013: a read creates nothing and two concurrent Wish opens share one Planning call for all four banners", async () => {
   const t = await wishWorld({ runKey: "r-m4bann01-aaaaaa", images: NO_IMAGES, replies: rotationReplies() });
+  await t.store.updateDoc(runDocTarget("world", worldId(t.runId)), normalizeWorld, (world) => ({
+    ...world,
+    connections: { narration: "conn-story", structured: "conn-plan" },
+  }));
   const read = await t.call("GET", "/runs/:run/wish");
   assert.equal(read.status, 200);
   assert.deepEqual(read.body.banners, []);
@@ -176,7 +181,14 @@ test("a read creates nothing; Wish open creates the rotation's four banners once
   assert.equal(first.status, 200, JSON.stringify(first.body));
   assert.deepEqual(first.body.failed, []);
   assert.deepEqual(second.body.wish.banners, first.body.wish.banners);
-  assert.equal(t.calls.length, 4, "one P20 call per banner");
+  assert.deepEqual(
+    t.calls.map((call) => call.connectionId),
+    ["conn-plan"],
+  );
+  assert.ok(t.logs.some((entry) => entry.level === "debugOverride" && entry.args[0] === "banner-plan/rotation-0"));
+  for (const kind of wish.ROTATION_KINDS) {
+    assert.equal((await readBanner(t.store, t.runId, `${kind}-0`))?.connectionId, "conn-plan");
+  }
   const view = first.body.wish as wish.WishView;
   assert.deepEqual(
     view.banners.map((banner) => [banner.key, banner.featuredLi, banner.echo]),
@@ -258,17 +270,20 @@ test("a read creates nothing; Wish open creates the rotation's four banners once
   );
   assert.ok(view.banners[2]!.four.every((item) => item.kind === "her-look4" && item.li === null));
 
-  // P20 for My Wardrobe was told which look it pairs with.
-  assert.match(t.calls[2]!.messages[1]!.content, /THIS PAIRS WITH: "Harbour Night"/);
-  // #2303: P20 for the Dates banner plans dates for whoever comes, and asks His Wardrobe for three 3★ looks.
-  const datesPlan = t.calls[3]!.messages[0]!.content;
-  assert.match(datesPlan, /DATES: each date is one the player plays with love interests of their choosing/);
-  assert.match(datesPlan, /never name or assume who that is/);
-  assert.match(t.calls[1]!.messages[0]!.content, /Exactly 3 entries in "four", 3 in "looks" and 3 in "snapshots"/);
+  // Both wardrobes are planned together, before either look has a title.
+  const prompt = t.calls[0]!.messages.map((message) => message.content).join("\n");
+  for (const kind of wish.ROTATION_KINDS) assert.ok(prompt.includes(`"${kind}"`), kind);
+  assert.match(prompt, /"my-wardrobe": [^\n]*pairs with [^\n]*"his-wardrobe"/);
+  assert.match(prompt, /DATES: each date is one the player plays with love interests of their choosing/);
+  assert.match(prompt, /never name or assume who that is/);
+  assert.match(
+    prompt,
+    /^[^:\n]*\bhis-wardrobe\b[^:\n]*:[^\n]*Exactly 3 entries in "four", 3 in "looks" and 3 in "snapshots"/m,
+  );
   // Opening again once they exist calls no model.
   const again = await t.call("POST", "/runs/:run/wish/open");
   assert.deepEqual(again.body.failed, []);
-  assert.equal(t.calls.length, 4);
+  assert.equal(t.calls.length, 1);
 });
 
 test("a Memories banner's art prompt follows the Image style with a comma, as a wardrobe banner's and a repaint's do", async () => {
@@ -300,18 +315,15 @@ test("every banner stores a Snapshot's optional English illustration brief witho
   const kinds = ["memories", "his-wardrobe", "my-wardrobe", "dates"] as const;
   const brief = `A quiet shared cup of tea beside the lantern.\nKeep the authored spacing  here. ${"Evening light and the quiet room. ".repeat(150)}FINAL ILLUSTRATION DETAIL.`;
   assert.ok(brief.length > 4000);
-  const replies = kinds.map((kind) => {
-    const reply = bannerReply(kind);
-    return JSON.stringify({
-      ...reply,
-      snapshots: reply.snapshots.map((snapshot) => ({
-        ...snapshot,
-        cgBrief: ` \n${brief}\n `,
-        cgCast: ["Kai", "Mireille", "Sol", "Ines"],
-      })),
-    });
-  });
-  const t = await wishWorld({ runKey: "r-snapplan-aaaaaa", images: NO_IMAGES, replies });
+  const plans = rotationPlan();
+  for (const plan of Object.values(plans)) {
+    plan.snapshots = plan.snapshots.map((snapshot) => ({
+      ...snapshot,
+      cgBrief: ` \n${brief}\n `,
+      cgCast: ["Kai", "Mireille", "Sol", "Ines"],
+    }));
+  }
+  const t = await wishWorld({ runKey: "r-snapplan-aaaaaa", images: NO_IMAGES, replies: [JSON.stringify(plans)] });
   const opened = await t.call("POST", "/runs/:run/wish/open");
   assert.equal(opened.status, 200, JSON.stringify(opened.body));
   for (const kind of kinds) {
@@ -329,7 +341,7 @@ test("every banner stores a Snapshot's optional English illustration brief witho
     assert.equal("cg" in banner.three[0], false, "the private image brief stays on the server");
   }
   assert.deepEqual(t.paid, [], "planning and listing Snapshot rewards do not paint their pictures");
-  assert.equal(t.calls.length, 4, "the existing one planner call per banner is enough");
+  assert.equal(t.calls.length, 1, "the rotation plan includes every Snapshot brief");
   await setImages(t.store, t.runId, { connectionId: "conn-image" });
   for (const kind of kinds) {
     // #2303: a wardrobe banner's 3★ items are its three looks, then its Snapshots: 0.99 picks the last of them.
@@ -339,7 +351,7 @@ test("every banner stores a Snapshot's optional English illustration brief witho
   }
   await t.call("GET", "/runs/:run/wish");
   assert.deepEqual(t.paid, [], "wishes and list reads do not paint even with image generation enabled");
-  assert.equal(t.calls.length, 4);
+  assert.equal(t.calls.length, 1);
 });
 
 test("a Memory's cover is never explicit (#2467): the plan keeps no mark, and an older mark paints its clothed brief", async () => {
@@ -390,7 +402,7 @@ test("a Memory's cover is never explicit (#2467): the plan keeps no mark, and an
   // Under Explicit Heat and the Explicit rating the banner art, the cover's item art and a Moment's all stay clothed,
   // and an older item marked explicit paints its clothed twin.
   const runKey = "r-m4bann40-aaaaaa";
-  const replies = [JSON.stringify(marked(true)), ...rotationReplies().slice(1)];
+  const replies = [JSON.stringify({ ...rotationPlan(), memories: marked(true) })];
   const t = await wishWorld({ runKey, images: { rating: "explicit", ask: true }, replies });
   await t.store.updateDoc(runDocTarget("world", worldId(t.runId)), normalizeWorld, (world) => ({
     ...world,
@@ -468,7 +480,7 @@ test("#2584: a welcome plan is held to its sizes, names what is missing, and all
     [plan.featured.title, plan.look5.title, plan.moment.title, plan.look4.title],
     ["First Light", "Ferry Coat", "The Spare Key", "Market Day"],
   );
-  // What is missing is named, for the one repair turn.
+  // Validation names what is missing.
   assert.equal(read({ ...reply, looks: reply.looks.slice(0, 1) }), '"looks" needs 2 entries');
   assert.equal(read({ ...reply, snapshots: [] }), '"snapshots" needs 2 entries');
   assert.equal(read({ ...reply, featured: { ...reply.featured, premise: " " } }), "featured.premise is missing");
@@ -554,6 +566,7 @@ test("P20 keeps the knowledge boundary, the contracts and only what the whole ca
     },
   }));
   await t.call("POST", "/runs/:run/wish/open");
+  assert.equal(t.calls.length, 1);
   for (const call of t.calls) {
     const [system, user] = call.messages;
     assert.ok(system!.content.includes(forgeKnowledgeBoundary), "the knowledge boundary is in the system message");
@@ -604,17 +617,17 @@ test("a pull succeeds with a model that throws if called, and an Echo pulls on t
   const pulled = await t.call("POST", "/runs/:run/wish/pull", { banner: "memories-0", count: 10 });
   assert.equal(pulled.status, 200, JSON.stringify(pulled.body));
   assert.equal(pulled.body.results.length, 10);
-  assert.equal(t.calls.length, 4);
+  assert.equal(t.calls.length, 1);
 
   // Fourteen days on: rotation 1 opens with Mireille (featured least recently) and rotation 0 waits in Echoes.
   await ageWorld(t, 15);
   const stale = await t.call("GET", "/runs/:run/wish");
   assert.deepEqual(stale.body.missing, ["memories", "his-wardrobe", "my-wardrobe", "dates"], "not created by a read");
   assert.equal(stale.body.echoes.length, 4);
-  assert.equal(t.calls.length, 4);
+  assert.equal(t.calls.length, 1);
   const echo = await t.call("POST", "/runs/:run/wish/pull", { banner: "his-wardrobe-0", count: 1 });
   assert.equal(echo.status, 200, "an Echo is pullable");
-  assert.equal(t.calls.length, 4);
+  assert.equal(t.calls.length, 1);
 });
 
 test("a view reads the clock once: the midnight a rotation ends never lists a banner as live and as an Echo", async () => {
@@ -639,6 +652,87 @@ test("a view reads the clock once: the midnight a rotation ends never lists a ba
   } finally {
     mock.restoreAll();
   }
+});
+
+function holdFirstReply(t: Awaited<ReturnType<typeof wishWorld>>) {
+  let release!: () => void;
+  const gate = new Promise<void>((resolve) => (release = resolve));
+  const resolve = t.runtime.languageModels.resolveForRequest;
+  t.runtime.languageModels.resolveForRequest = async (request) => {
+    const model = await resolve(request);
+    return {
+      ...model,
+      chatComplete: async (messages, options) => {
+        const reply = await model.chatComplete(messages, options);
+        if (t.calls.length === 1) await gate;
+        return reply;
+      },
+    };
+  };
+  return release;
+}
+
+test("#3013: a slow second open shares a failed rotation even when its banner read finishes last", async () => {
+  const t = await wishWorld({
+    runKey: "r-m4bann34-dddddd",
+    images: NO_IMAGES,
+    replies: ["bad reply", ...rotationReplies()],
+  });
+  const reply = holdFirstReply(t);
+  const first = t.call("POST", "/runs/:run/wish/open");
+  await new Promise((resolve) => setImmediate(resolve));
+  assert.equal(t.calls.length, 1);
+  let release!: () => void;
+  const gate = new Promise<void>((resolve) => (release = resolve));
+  const list = t.store.listRun.bind(t.store);
+  t.store.listRun = async (kind, runId) => {
+    if (kind === "banner") await gate;
+    return list(kind, runId);
+  };
+  const second = t.call("POST", "/runs/:run/wish/open");
+  await new Promise((resolve) => setImmediate(resolve));
+  t.store.listRun = list;
+  reply();
+  const before = await first;
+  release();
+  const after = await second;
+  assert.equal(t.calls.length, 1);
+  assert.equal(before.body.failed.length, 4);
+  assert.deepEqual(after.body.failed, before.body.failed);
+});
+
+test("#3013: overlapping opens across midnight each plan their own rotation", async (ctx) => {
+  const midnight = Date.parse("2026-10-19T00:00:00.000Z");
+  let now = Date.parse("2026-10-05T09:00:00.000Z");
+  ctx.mock.method(Date, "now", () => now);
+  const t = await wishWorld({
+    runKey: "r-m4bann33-cccccc",
+    images: NO_IMAGES,
+    replies: [...rotationReplies(KAI), ...rotationReplies(MIR, " II")],
+  });
+  const release = holdFirstReply(t);
+  now = midnight - 1;
+  const first = t.call("POST", "/runs/:run/wish/open");
+  await new Promise((resolve) => setImmediate(resolve));
+  assert.equal(t.calls.length, 1);
+  now = midnight;
+  const next = t.call("POST", "/runs/:run/wish/open");
+  // Let the new open reach the foreground queue before the previous rotation's reply arrives.
+  await new Promise((resolve) => setImmediate(resolve));
+  release();
+  const [before, after] = await Promise.all([first, next]);
+  assert.deepEqual([before.body.failed, after.body.failed], [[], []]);
+  assert.equal(t.calls.length, 2);
+  const view = after.body.wish as wish.WishView;
+  assert.deepEqual(view.missing, []);
+  assert.deepEqual(
+    view.banners.map((banner) => banner.key),
+    ["memories-1", "his-wardrobe-1", "my-wardrobe-1", "dates-1"],
+  );
+  assert.deepEqual(
+    view.echoes.map((banner) => banner.key),
+    ["dates-0", "my-wardrobe-0", "his-wardrobe-0", "memories-0"],
+  );
 });
 
 test("the next rotation features whoever was featured least recently, and My Wardrobe pairs with His Wardrobe", async () => {
@@ -670,8 +764,9 @@ test("the next rotation features whoever was featured least recently, and My War
   );
   assert.equal((await readItem(t.store, t.runId, "my-wardrobe-1-f"))?.coupleWith, "his-wardrobe-1-f");
   // P20 hears the earlier titles of its kind, so it does not repeat them.
-  assert.match(t.calls[4]!.messages[1]!.content, /EARLIER BANNERS OF THIS KIND \(do not repeat\): Lantern Vigil/);
-  assert.match(t.calls[7]!.messages[1]!.content, /EARLIER BANNERS OF THIS KIND \(do not repeat\): Lantern Regatta/);
+  const user = t.calls[1]!.messages[1]!.content;
+  assert.deepEqual(bannerHistory(user, "memories"), ["Lantern Vigil"]);
+  assert.deepEqual(bannerHistory(user, "dates"), ["Lantern Regatta"]);
   await ageWorld(t, 29);
   const third = (await t.call("POST", "/runs/:run/wish/open")).body.wish as wish.WishView;
   assert.deepEqual(
@@ -681,18 +776,61 @@ test("the next rotation features whoever was featured least recently, and My War
   assert.equal(third.echoes.length, 8);
 });
 
-test("a kind that fails is reported and created on the next open; My Wardrobe waits for His Wardrobe", async () => {
-  const bad = "this is not the JSON you asked for";
+test("#3013: a reply cut off at the output limit offers a connection change without a paid repair", async () => {
+  const t = await wishWorld({
+    runKey: "r-lowlimit-zzzzzz",
+    images: NO_IMAGES,
+    replies: [{ content: rotationReplies()[0]!, finishReason: "length" }],
+  });
+  const result = await t.call("POST", "/runs/:run/wish/open");
+  assert.deepEqual([result.status, result.body.code, result.body.job], [413, "capacity", "structured"]);
+  assert.equal(t.calls.length, 1);
+  assert.equal((await t.store.listRun("banner", t.runId)).length, 0);
+});
+
+test("#3013: a malformed rotation makes no repair call, and only reopening Wish tries again", async () => {
+  const t = await wishWorld({
+    runKey: "r-m4bann31-aaaaaa",
+    images: NO_IMAGES,
+    replies: ["this is not the JSON you asked for", ...rotationReplies()],
+  });
+  const [opened, concurrent] = await Promise.all([
+    t.call("POST", "/runs/:run/wish/open"),
+    t.call("POST", "/runs/:run/wish/open"),
+  ]);
+  assert.equal(opened.status, 200);
+  assert.deepEqual(concurrent.body.failed, opened.body.failed, "concurrent opens share the failure");
+  assert.deepEqual(
+    opened.body.failed,
+    wish.ROTATION_KINDS.map((kind) => ({ kind, code: "bad-format" })),
+  );
+  assert.deepEqual(opened.body.wish.missing, wish.ROTATION_KINDS);
+  assert.equal((await t.store.listRun("item", t.runId)).length, 0);
+  assert.deepEqual(
+    t.calls.map((call) => call.connectionId),
+    ["conn-text"],
+    "Planning falls back to Story when unset",
+  );
+  const retried = await t.call("POST", "/runs/:run/wish/open");
+  assert.deepEqual(retried.body.failed, []);
+  assert.deepEqual(retried.body.wish.missing, []);
+  assert.equal(t.calls.length, 2);
+});
+
+test("#3013: only missing kinds are retried and My Wardrobe pairs with the saved His Wardrobe look", async () => {
   const t = await wishWorld({
     runKey: "r-m4bann05-eeeeee",
     images: NO_IMAGES,
     replies: [
-      JSON.stringify(bannerReply("memories")),
-      bad,
-      bad,
-      JSON.stringify(bannerReply("dates")),
-      JSON.stringify(bannerReply("his-wardrobe")),
-      JSON.stringify(bannerReply("my-wardrobe")),
+      JSON.stringify({ ...rotationPlan(), "his-wardrobe": null }),
+      JSON.stringify({
+        "his-wardrobe": bannerReply("his-wardrobe"),
+        "my-wardrobe": { ...bannerReply("my-wardrobe"), looks: [] },
+      }),
+      JSON.stringify({
+        "my-wardrobe": bannerReply("my-wardrobe"),
+        dates: bannerReply("dates", { tag: " unsolicited rewrite" }),
+      }),
     ],
   });
   const opened = await t.call("POST", "/runs/:run/wish/open");
@@ -706,12 +844,81 @@ test("a kind that fails is reported and created on the next open; My Wardrobe wa
     ["memories-0", "dates-0"],
   );
   assert.deepEqual(opened.body.wish.missing, ["his-wardrobe", "my-wardrobe"]);
-  assert.equal(t.calls.length, 4, "My Wardrobe made no call of its own");
+  assert.equal(t.calls.length, 1, "an invalid kind does not trigger a repair call");
   const retried = await t.call("POST", "/runs/:run/wish/open");
-  assert.deepEqual(retried.body.failed, []);
-  assert.deepEqual(retried.body.wish.missing, []);
-  assert.equal(t.calls.length, 6);
+  assert.deepEqual(retried.body.failed, [{ kind: "my-wardrobe", code: "bad-format" }]);
+  assert.deepEqual(retried.body.wish.missing, ["my-wardrobe"]);
+  assert.equal(t.calls.length, 2);
+  const wardrobes = t.calls[1]!.messages.map((message) => message.content).join("\n");
+  assert.match(wardrobes, /"his-wardrobe"/);
+  assert.match(wardrobes, /"my-wardrobe"/);
+  assert.doesNotMatch(wardrobes, /"memories"|"dates"/);
+  const mine = await t.call("POST", "/runs/:run/wish/open");
+  assert.deepEqual(mine.body.failed, []);
+  assert.deepEqual(mine.body.wish.missing, []);
+  assert.deepEqual(
+    mine.body.wish.banners.filter((banner: wish.BannerView) => banner.kind === "memories" || banner.kind === "dates"),
+    opened.body.wish.banners,
+    "a retry keeps the original plans even when the model also returns an unrequested kind",
+  );
+  assert.equal(t.calls.length, 3);
+  const singleton = t.calls[2]!.messages.map((message) => message.content).join("\n");
+  assert.match(singleton, /"my-wardrobe"/);
+  assert.doesNotMatch(singleton, /"memories"|"dates"|"his-wardrobe"/);
+  assert.match(singleton, /THIS PAIRS WITH: "Harbour Night"/);
+  assert.match(singleton, /navy greatcoat, brass buttons, white gloves/);
+  assert.equal((await readItem(t.store, t.runId, "my-wardrobe-0-f"))?.coupleWith, "his-wardrobe-0-f");
+});
 
+test("#3013: a His Wardrobe save conflict skips only the pair and still saves Dates", async () => {
+  const t = await wishWorld({ runKey: "r-m4bann34-dddddd", images: NO_IMAGES, replies: rotationReplies() });
+  // Lose the create race and every remaining revision check on the featured look.
+  const id = itemId(t.runId, "his-wardrobe-0-f");
+  t.fake.raceCreate(id, {});
+  for (let attempt = 1; attempt < 4; attempt += 1) t.fake.interfere(id);
+  const opened = await t.call("POST", "/runs/:run/wish/open");
+  assert.equal(opened.status, 200);
+  assert.deepEqual(opened.body.failed, [
+    { kind: "his-wardrobe", code: "conflict" },
+    { kind: "my-wardrobe", code: "conflict" },
+  ]);
+  assert.deepEqual(
+    opened.body.wish.banners.map((banner: wish.BannerView) => banner.key),
+    ["memories-0", "dates-0"],
+  );
+  assert.deepEqual(opened.body.wish.missing, ["his-wardrobe", "my-wardrobe"]);
+  assert.equal(await readItem(t.store, t.runId, "my-wardrobe-0-f"), null);
+  assert.equal(t.calls.length, 1);
+});
+
+test("#3013: a missing partner look blocks My Wardrobe without blocking Dates or spending a call on an impossible pair", async () => {
+  const t = await wishWorld({
+    runKey: "r-m4bann32-bbbbbb",
+    images: NO_IMAGES,
+    replies: [
+      JSON.stringify({ memories: bannerReply("memories"), "his-wardrobe": bannerReply("his-wardrobe") }),
+      JSON.stringify({ dates: bannerReply("dates") }),
+    ],
+  });
+  const opened = await t.call("POST", "/runs/:run/wish/open");
+  assert.deepEqual(opened.body.wish.missing, ["my-wardrobe", "dates"]);
+  await t.store.updateDoc(runDocTarget("item", itemId(t.runId, "his-wardrobe-0-f")), normalizeItem, (item) => ({
+    ...item,
+    look: undefined,
+  }));
+  const partial = await t.call("POST", "/runs/:run/wish/open");
+  assert.deepEqual(partial.body.failed, [{ kind: "my-wardrobe", code: "conflict" }]);
+  assert.deepEqual(partial.body.wish.missing, ["my-wardrobe"]);
+  assert.equal(t.calls.length, 2);
+  const prompt = t.calls[1]!.messages.map((message) => message.content).join("\n");
+  assert.match(prompt, /"dates"/);
+  assert.doesNotMatch(prompt, /"my-wardrobe"/);
+  const blocked = await t.call("POST", "/runs/:run/wish/open");
+  assert.deepEqual(blocked.body.failed, partial.body.failed);
+  assert.equal(t.calls.length, 2);
+});
+
+test("Wish reports a missing connection for every kind and returns a provider error without retrying", async () => {
   // Without a connection the open says so for every kind and writes nothing.
   const u = await wishWorld({ runKey: "r-m4bann06-ffffff", images: NO_IMAGES });
   await u.store.updateDoc(runDocTarget("world", worldId(u.runId)), normalizeWorld, (world) => ({
@@ -730,11 +937,11 @@ test("a kind that fails is reported and created on the next open; My Wardrobe wa
   const v = await wishWorld({
     runKey: "r-m4bann0p-pppppp",
     images: NO_IMAGES,
-    replies: [JSON.stringify(bannerReply("memories")), new Error(said)],
+    replies: [new Error(said)],
   });
   const refused = await v.call("POST", "/runs/:run/wish/open");
   assert.deepEqual([refused.status, refused.body.code, refused.body.provider?.reason], [502, "provider", said]);
-  assert.equal(v.calls.length, 2);
+  assert.equal(v.calls.length, 1);
 });
 
 test("a run deleted while its banner is written gets nothing back", async () => {
@@ -745,7 +952,7 @@ test("a run deleted while its banner is written gets nothing back", async () => 
       () => {
         // The player deletes the story while P20 writes: the world is gone before anything is saved.
         void t.fake.documents.remove("otome-forge", worldId(t.runId), t.fake.rows.get(worldId(t.runId))!.revision);
-        return JSON.stringify(bannerReply("memories"));
+        return JSON.stringify(rotationPlan());
       },
     ],
   });
@@ -762,9 +969,9 @@ test("a Cancel while banners are written stops the open, and the banners not wri
     images: NO_IMAGES,
     replies: [
       () => {
-        // The player taps Cancel while P20 writes Memories.
+        // The player taps Cancel while P20 writes the rotation.
         cancellation.cancel(t.runId);
-        return JSON.stringify(bannerReply("memories"));
+        return JSON.stringify(rotationPlan());
       },
     ],
   });

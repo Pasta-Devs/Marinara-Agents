@@ -41,7 +41,7 @@ import { normalizeWorld } from "../packages/otome-forge/src/engine/packages/serv
 import { readBanner } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/wish/banners.ts";
 import { bannerPlanMessages } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/prompts.ts";
 import { CAST, HE, SHE, bible } from "./fixtures/otome-forge-story.ts";
-import { KAI, MIR, SOL, rotationReplies, wishWorld } from "./fixtures/otome-forge-wish.ts";
+import { KAI, MIR, SOL, bannerHistory, rotationReplies, wishWorld } from "./fixtures/otome-forge-wish.ts";
 
 /** Each month, its season and the cue P20 reads (Northern Hemisphere). */
 const MONTHS: Array<[month: number, season: wish.Season, cue: string]> = [
@@ -314,13 +314,8 @@ test("Wish open plans a month's first rotation on its theme and keeps it; the ne
         ["dates-0", "halloween"],
       ],
     );
-    assert.equal(t.calls.length, 4);
-    for (const call of [0, 1, 2, 3]) {
-      assert.ok(
-        user(call).includes("SEASON: this rotation is October's seasonal banner. Theme: Halloween."),
-        `${call}`,
-      );
-    }
+    assert.equal(t.calls.length, 1);
+    assert.ok(user(0).includes("SEASON: this rotation is October's seasonal banner. Theme: Halloween."));
     assert.equal((await readBanner(t.store, t.runId, "his-wardrobe-0"))?.season, "halloween", "the banner keeps it");
 
     // Rotation 1 starts on October 19th: the planner's own choice, and rotation 0 keeps its badge in Echoes.
@@ -344,8 +339,8 @@ test("Wish open plans a month's first rotation on its theme and keeps it; the ne
         ["memories-0", "halloween"],
       ],
     );
-    assert.equal(t.calls.length, 8);
-    for (const call of [4, 5, 6, 7]) assert.doesNotMatch(user(call), /SEASON:|EARLIER [A-Z]+ BANNERS/, `${call}`);
+    assert.equal(t.calls.length, 2);
+    assert.doesNotMatch(user(1), /SEASON:|EARLIER [A-Z]+ BANNERS/);
     assert.equal((await readBanner(t.store, t.runId, "memories-1"))?.season, undefined);
 
     // A year on (rotation 26 starts on October 4th, 2027), twelve later Memories banners have pushed last October's
@@ -362,12 +357,14 @@ test("Wish open plans a month's first rotation on its theme and keeps it; the ne
         ["dates-26", "halloween"],
       ],
     );
-    const memories = user(8);
-    const earlier = memories.split("\n").find((line) => line.startsWith("EARLIER BANNERS OF THIS KIND"))!;
-    assert.ok(!earlier.includes("Lantern Vigil"), "last October's title is past the last twelve");
-    assert.ok(memories.includes("EARLIER OCTOBER BANNERS OF THIS KIND (do not repeat): Lantern Vigil\n"), memories);
-    assert.ok(user(9).includes("EARLIER OCTOBER BANNERS OF THIS KIND (do not repeat): Harbour Night\n"));
-    assert.ok(user(11).includes("EARLIER OCTOBER BANNERS OF THIS KIND (do not repeat): Lantern Regatta\n"));
+    assert.equal(t.calls.length, 3);
+    const rotation = user(2);
+    const lastTwelve = Array.from({ length: 12 }, (_, i) => `Seeded ${i + 2}`);
+    assert.deepEqual(bannerHistory(rotation, "memories"), lastTwelve);
+    assert.deepEqual(bannerHistory(rotation, "memories", "OCTOBER"), ["Lantern Vigil"]);
+    assert.deepEqual(bannerHistory(rotation, "his-wardrobe", "OCTOBER"), ["Harbour Night"]);
+    assert.deepEqual(bannerHistory(rotation, "my-wardrobe", "OCTOBER"), ["Lantern Silk"]);
+    assert.deepEqual(bannerHistory(rotation, "dates", "OCTOBER"), ["Lantern Regatta"]);
   } finally {
     mock.restoreAll();
   }

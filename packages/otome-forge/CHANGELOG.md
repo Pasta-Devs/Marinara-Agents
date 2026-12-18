@@ -1,5 +1,9 @@
 # Otome Hearth release notes
 
+## 0.83.3 — 2026-12-18
+
+- Wish now writes all four banners in one call on your Planning connection. If a banner fails, you can retry just the missing banners. A welcome banner still has its own Planning call. Both use Story if you left Planning unset. (#3013)
+
 ## 0.83.2 — 2026-12-18
 
 - Nothing changes in play: comments in the shipped files were tidied. (#3010)

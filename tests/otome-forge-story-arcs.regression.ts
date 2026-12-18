@@ -1126,6 +1126,7 @@ async function wrenArrives(
   runKey: string,
   later: NonNullable<StoryWorldOptions["replies"]>,
   admissionRun?: NonNullable<StoryWorldOptions["model"]>["admissionRun"],
+  rotationReady = false,
 ) {
   // Chapter 11 holds Wren beside a love interest, and its climax is a closer (finishFirstArc's ten chapters all ended
   // on a confrontation).
@@ -1133,7 +1134,7 @@ async function wrenArrives(
   debut.nodes[1] = { kind: "beat", guide: "Wren comes in out of the rain.", cast: [KAI, "Wren"] };
   const t = await storyWorld({
     runKey,
-    replies: [json(planReply()), json(bible()), json(debut), ...later],
+    replies: [json(planReply()), json(bible()), ...(rotationReady ? rotationReplies() : []), json(debut), ...later],
     arcReply: () => ARC_WITH_WREN,
     ...(admissionRun ? { model: { admissionRun } } : {}),
   });
@@ -1146,6 +1147,14 @@ async function wrenArrives(
   const wishes = wishRoutes(t.deps, runKey);
   // In the cast, but the story has not brought them in yet: no banner is owed.
   assert.deepEqual((await wishes("GET", "/runs/:run/wish")).body.welcome, { owed: [], creating: false });
+  await t.store.updateDoc(runDocTarget("world", worldId(t.runId)), normalizeWorld, (world) => ({
+    ...world,
+    connections: { narration: "conn-story", structured: "conn-plan" },
+  }));
+  if (rotationReady) {
+    const opened = await wishes("POST", "/runs/:run/wish/open");
+    assert.deepEqual(opened.body.wish.missing, [], "the rotation was ready before Wren appeared");
+  }
   const planned = await t.call("POST", "/runs/:run/chapters/next", { lead: KAI });
   assert.equal(planned.status, 200, JSON.stringify(planned.body));
   assert.equal(planned.body.chapter.number, 11);
@@ -1168,6 +1177,12 @@ test("#2584: a newcomer's welcome banner is written by itself once their chapter
   const banner = (await readBanner(t.store, t.runId, "welcome-2"))!;
   assert.ok(banner, "written with no tap");
   assert.equal(t.asked(), 1);
+  assert.deepEqual(t.admissions, [{ connectionId: "conn-plan", mode: { kind: "background" } }]);
+  assert.equal(banner.connectionId, "conn-plan");
+  assert.equal(
+    t.calls.find((call) => call.messages.at(-1)!.content.includes("Plan the welcome banner for Wren."))?.connectionId,
+    "conn-plan",
+  );
   // Its number is the story arc's; its 14 days start the day it was written; no season and no piece for her home.
   assert.deepEqual(
     [banner.kind, banner.rotation, banner.featuredLi, banner.season, banner.home],
@@ -1290,15 +1305,29 @@ test("#2584: a welcome banner whose call failed stays owed, and opening Wish wri
   );
   assert.deepEqual((await t.wishes("GET", "/runs/:run/wish")).body.welcome, { owed: [t.wren], creating: false });
 
-  // Opening Wish writes it after the rotation's four; this plan does not read (the reply, then its repair turn).
+  // The rotation and welcome banner each get one Planning call, even if the welcome reply is malformed.
+  const before = t.calls.length;
   const opened = await t.wishes("POST", "/runs/:run/wish/open");
   assert.equal(opened.status, 200, JSON.stringify(opened.body));
+  assert.deepEqual(
+    t.calls.slice(before).map((call) => call.connectionId),
+    ["conn-plan", "conn-plan"],
+  );
   assert.deepEqual(opened.body.failed, [{ kind: "welcome", code: "bad-format" }]);
   assert.deepEqual(opened.body.wish.missing, []);
   assert.deepEqual(opened.body.wish.welcome, { owed: [t.wren], creating: false });
 
-  // Opening again is the retry, and two opens at once share it: one more call, and the banner is there beside the
-  // rotation's.
+  // With only the welcome banner owed, concurrent opens share a failed call too. Neither spends the next reply.
+  const [failed, concurrent] = await Promise.all([
+    t.wishes("POST", "/runs/:run/wish/open"),
+    t.wishes("POST", "/runs/:run/wish/open"),
+  ]);
+  assert.equal(t.calls.length - before, 3);
+  assert.deepEqual(failed.body.failed, opened.body.failed);
+  assert.deepEqual(concurrent.body.failed, failed.body.failed);
+  assert.equal(await readBanner(t.store, t.runId, "welcome-2"), null);
+
+  // A later pair of opens shares the successful retry.
   const calls = t.calls.length;
   const [retried, twice] = await Promise.all([
     t.wishes("POST", "/runs/:run/wish/open"),
@@ -1346,17 +1375,123 @@ test("#2584: the welcome banner's own call never holds the newcomer's first scen
   assert.deepEqual((await t.wishes("GET", "/runs/:run/wish")).body.welcome, { owed: [], creating: false });
 });
 
-test("#2584: a welcome banner Wish wrote while its own call waited is not written again", async () => {
+async function queuedWelcome(runKey: string, later: NonNullable<StoryWorldOptions["replies"]>, rotationReady = false) {
   let admit!: () => void;
   const idle = new Promise<void>((resolve) => (admit = resolve));
   const t = await wrenArrives(
-    "r-welcome-eeeeee",
-    [...rotationReplies(), json(welcomeReply())],
+    runKey,
+    later,
     async (operation, mode) => {
       if (mode.kind === "background") await idle;
       return operation();
     },
+    rotationReady,
   );
+  return { ...t, admit };
+}
+
+test("#3013: a queued welcome cannot retry a player's failed attempt when admitted", async () => {
+  const t = await queuedWelcome("r-welcome-gggggg", ["bad JSON", json(welcomeReply())], true);
+  const opened = await t.wishes("POST", "/runs/:run/wish/open");
+  assert.deepEqual(opened.body.failed, [{ kind: "welcome", code: "bad-format" }]);
+  assert.deepEqual(opened.body.wish.missing, []);
+  assert.equal(t.asked(), 1);
+  t.admit();
+  await t.written();
+  assert.equal(t.asked(), 1, "admission cannot spend the retry");
+  assert.deepEqual((await t.wishes("GET", "/runs/:run/wish")).body.welcome, { owed: [t.wren], creating: false });
+  const retry = await t.wishes("POST", "/runs/:run/wish/open");
+  assert.deepEqual(retry.body.wish.welcome, { owed: [], creating: false });
+  assert.equal(t.asked(), 2, "a later tap can retry");
+});
+
+test("#3013: a queued welcome cannot send the story to a replaced Planning connection", async () => {
+  const t = await queuedWelcome("r-welcome-hhhhhh", [json(welcomeReply())], true);
+  await t.store.updateDoc(runDocTarget("world", worldId(t.runId)), normalizeWorld, (world) => ({
+    ...world,
+    connections: { narration: "conn-story", structured: "conn-replacement" },
+  }));
+  const before = t.calls.length;
+  t.admit();
+  await t.written();
+  assert.equal(t.calls.length, before, "the old admission authorizes no call on either connection");
+  assert.deepEqual((await t.wishes("GET", "/runs/:run/wish")).body.welcome, { owed: [t.wren], creating: false });
+  const opened = await t.wishes("POST", "/runs/:run/wish/open");
+  assert.deepEqual(opened.body.wish.welcome, { owed: [], creating: false });
+  assert.deepEqual(
+    t.calls.slice(before).map((call) => call.connectionId),
+    ["conn-replacement"],
+  );
+});
+
+test("#3013: a queued welcome for arc 2 cannot spend a call on arc 3's newcomer", async () => {
+  const t = await queuedWelcome("r-welcome-jjjjjj", [json(welcomeReply())], true);
+  const next = arc(
+    { newcomer: { how: "Sol steps off the ferry." } },
+    { number: 3, from: 21, choice: "newcomer", newcomer: { id: SOL } },
+  );
+  await t.store.mutateDoc(runDocTarget("arc", arcId(t.runId, 3)), normalizeArc, () => next);
+  const first = (await t.store.readDoc(chapterId(t.runId, "main-11"), normalizeChapter))!;
+  await t.store.mutateDoc(runDocTarget("chapter", chapterId(t.runId, "main-21")), normalizeChapter, () => ({
+    ...first,
+    key: "main-21",
+    number: 21,
+  }));
+  const welcome = async () => (await t.wishes("GET", "/runs/:run/wish")).body.welcome;
+  assert.deepEqual(await welcome(), { owed: [SOL], creating: false });
+  const before = t.calls.length;
+  t.admit();
+  await t.written();
+  assert.equal(t.calls.length, before, "the admitted job belonged to Wren");
+  assert.equal(await readBanner(t.store, t.runId, "welcome-2"), null);
+  assert.deepEqual(await welcome(), { owed: [SOL], creating: false });
+  const opened = await t.wishes("POST", "/runs/:run/wish/open");
+  assert.deepEqual(opened.body.wish.welcome, { owed: [], creating: false });
+  assert.equal((await readBanner(t.store, t.runId, "welcome-3"))?.featuredLi, SOL);
+});
+
+test("#3013: changing Planning while the admitted welcome resolves its model prevents the call", async () => {
+  const t = await queuedWelcome("r-welcome-kkkkkk", [json(welcomeReply())], true);
+  const resolve = t.runtime.languageModels.resolveForRequest;
+  let changed = false;
+  t.runtime.languageModels.resolveForRequest = async (request) => {
+    const model = await resolve(request);
+    if (!changed && request.connectionId === "conn-plan") {
+      await t.store.updateDoc(runDocTarget("world", worldId(t.runId)), normalizeWorld, (world) => ({
+        ...world,
+        connections: { narration: "conn-story", structured: "conn-replacement" },
+      }));
+      changed = true;
+    }
+    return model;
+  };
+  const before = t.calls.length;
+  t.admit();
+  await t.written();
+  assert.ok(changed, "the admitted job had begun to resolve the old Planning connection");
+  assert.equal(t.calls.length, before, "no story text left the run");
+  assert.deepEqual((await t.wishes("GET", "/runs/:run/wish")).body.welcome, { owed: [t.wren], creating: false });
+  const opened = await t.wishes("POST", "/runs/:run/wish/open");
+  assert.deepEqual(opened.body.wish.welcome, { owed: [], creating: false });
+  assert.equal(t.calls.at(-1)?.connectionId, "conn-replacement");
+});
+
+test("#3013: a refused rotation leaves the waiting welcome free to run once", async () => {
+  const t = await queuedWelcome("r-welcome-llllll", [new Error("Provider refused the rotation"), json(welcomeReply())]);
+  const before = t.calls.length;
+  const refused = await t.wishes("POST", "/runs/:run/wish/open");
+  assert.deepEqual([refused.status, refused.body.code], [502, "provider"]);
+  assert.equal(t.calls.length - before, 1);
+  assert.equal(t.asked(), 0, "the foreground attempt stopped before Wren's welcome");
+  t.admit();
+  await t.written();
+  assert.equal(t.asked(), 1, "the background welcome was never claimed by a foreground call");
+  assert.equal((await readBanner(t.store, t.runId, "welcome-2"))?.featuredLi, t.wren);
+  assert.deepEqual((await t.wishes("GET", "/runs/:run/wish")).body.welcome, { owed: [], creating: false });
+});
+
+test("#2584: a welcome banner Wish wrote while its own call waited is not written again", async () => {
+  const t = await queuedWelcome("r-welcome-eeeeee", [...rotationReplies(), json(welcomeReply())]);
   // Her own tap, in the run's foreground queue: the fortnight's four, then the welcome banner.
   const opened = await t.wishes("POST", "/runs/:run/wish/open");
   assert.deepEqual(opened.body.failed, []);
@@ -1365,24 +1500,14 @@ test("#2584: a welcome banner Wish wrote while its own call waited is not writte
   assert.ok(banner, "written on the tap");
   // The job is admitted after all: it finds nothing owed, and calls no model.
   const calls = t.calls.length;
-  admit();
+  t.admit();
   await t.written();
   assert.equal(t.calls.length, calls);
   assert.equal(t.asked(), 1);
   assert.equal((await readBanner(t.store, t.runId, "welcome-2"))!.createdAt, banner.createdAt);
 });
 
-test("#2584: an open leaves the welcome banner to its own call while that is writing it", async () => {
-  let admit!: () => void;
-  const idle = new Promise<void>((resolve) => (admit = resolve));
-  const t = await wrenArrives(
-    "r-welcome-ffffff",
-    [...rotationReplies(), json(welcomeReply())],
-    async (operation, mode) => {
-      if (mode.kind === "background") await idle;
-      return operation();
-    },
-  );
+async function holdWelcome(t: Awaited<ReturnType<typeof queuedWelcome>>, untilRotation = false) {
   // The banner's own call, the first to ask for its plan, stays with the model until `finish` is called.
   let finish!: () => void;
   const gate = new Promise<void>((resolve) => (finish = resolve));
@@ -1393,17 +1518,45 @@ test("#2584: an open leaves the welcome banner to its own call while that is wri
     return {
       ...model,
       chatComplete: async (messages, options) => {
-        if (!held && messages.at(-1)!.content.includes("Plan the welcome banner for Wren.")) {
+        const welcome = messages.at(-1)!.content.includes("Plan the welcome banner for Wren.");
+        if (!held && welcome) {
           held = true;
           await gate;
         }
-        return model.chatComplete(messages, options);
+        const reply = await model.chatComplete(messages, options);
+        if (!welcome && untilRotation) {
+          finish();
+          await t.written();
+        }
+        return reply;
       },
     };
   };
-  const welcome = async () => (await t.wishes("GET", "/runs/:run/wish")).body.welcome;
-  admit();
+  t.admit();
   await until(() => held, "the welcome banner's own call");
+  return finish;
+}
+
+test("#3013: a rotation cannot retry the background welcome that failed while the rotation was running", async () => {
+  const t = await queuedWelcome("r-welcome-iiiiii", [...rotationReplies(), "bad JSON", json(welcomeReply())]);
+  await holdWelcome(t, true);
+  assert.deepEqual((await t.wishes("GET", "/runs/:run/wish")).body.welcome, { owed: [t.wren], creating: true });
+  const before = t.calls.length;
+  const opened = await t.wishes("POST", "/runs/:run/wish/open");
+  assert.equal(t.calls.length - before, 2, "one rotation and the already running welcome");
+  assert.equal(t.asked(), 1);
+  assert.deepEqual(opened.body.failed, []);
+  assert.deepEqual(opened.body.wish.missing, []);
+  assert.deepEqual(opened.body.wish.welcome, { owed: [t.wren], creating: false });
+  const retry = await t.wishes("POST", "/runs/:run/wish/open");
+  assert.deepEqual(retry.body.wish.welcome, { owed: [], creating: false });
+  assert.equal(t.asked(), 2);
+});
+
+test("#2584: an open leaves the welcome banner to its own call while that is writing it", async () => {
+  const t = await queuedWelcome("r-welcome-ffffff", [...rotationReplies(), json(welcomeReply())]);
+  const finish = await holdWelcome(t);
+  const welcome = async () => (await t.wishes("GET", "/runs/:run/wish")).body.welcome;
   assert.deepEqual(await welcome(), { owed: [t.wren], creating: true });
   // An open meanwhile writes the fortnight's four and asks for no second welcome banner; nothing is reported failed.
   const opened = await t.wishes("POST", "/runs/:run/wish/open");
