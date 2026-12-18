@@ -31,7 +31,17 @@ export interface SlpVisionAttachment extends SlpPromptImageCandidate {
  * Engine reads them for Slurp (api.media); Slurp's own pictures come from its folder (`readSlpVisionImage`).
  */
 const ENGINE_GALLERY_URL =
-  /^\/api\/(?:gallery\/file|global-gallery\/file|characters\/(?:personas\/)?[^/?#]+\/gallery\/file)\//u;
+  /^\/api\/(?:gallery\/file|global-gallery\/file|characters\/(?:personas\/)?[^/]+\/gallery\/file)\//u;
+
+/** Whether the URL names one of those pictures once its path is normalised, as the Engine reads it. */
+function isEngineGalleryUrl(imageUrl: string): boolean {
+  if (!imageUrl.startsWith("/") || imageUrl.startsWith("//")) return false;
+  try {
+    return ENGINE_GALLERY_URL.test(new URL(imageUrl, "http://marinara.local").pathname);
+  } catch {
+    return false;
+  }
+}
 
 function decodeImageDataUrl(imageUrl: string): { buffer: Buffer; expectedExt: string } | null {
   const match = imageUrl.match(/^data:image\/(png|jpe?g|webp|gif|avif);base64,([\s\S]+)$/i);
@@ -82,7 +92,7 @@ async function readSlpVisionImage(imageUrl: string, mediaPath?: string): Promise
       ? optimizeSlpVisionImage(Buffer.from(bytes.buffer, bytes.byteOffset, bytes.byteLength), extname(path))
       : null;
   }
-  if (!ENGINE_GALLERY_URL.test(imageUrl)) return null;
+  if (!isEngineGalleryUrl(imageUrl)) return null;
   const media = slpEngineMedia();
   const info = await media.stat(imageUrl);
   if (!info || info.size > SLP_VISION_MAX_SOURCE_BYTES) return null;

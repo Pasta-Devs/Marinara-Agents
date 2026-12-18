@@ -79,8 +79,8 @@
     },
     {
       "path": "server.mjs",
-      "sha256": "9ac512e3099066dcc61dd0bd7adfc7ab4ae816063056f80b8960e25478c4df9d",
-      "bytes": 2174908
+      "sha256": "b13d3b2d08b433fc21ed5e592e2384d6ffb34bb67e994b49d9e4ee0bd68ec3d2",
+      "bytes": 2175049
     },
     {
       "path": "client.js",

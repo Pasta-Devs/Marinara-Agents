@@ -353,8 +353,9 @@ export interface HostMedia {
 }
 
 /**
- * Capability API 1.866: the `api` members for package files and routes, beside the older `context.dataDir` and
- * `api.registerPrivilegedRoutes`. Feature-detect them unless the manifest declares 1.866.
+ * The `api` members for package files and routes (Capability API 1.866) and the Engine's pictures (1.867), beside the
+ * older `context.dataDir` and `api.registerPrivilegedRoutes`. Feature-detect them unless the manifest declares the
+ * version that brings them; web routes get the query and parsed body from 1.868.
  */
 export interface HostPackageFileApi {
   files?: HostPackageFiles;
