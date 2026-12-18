@@ -312,6 +312,24 @@ export interface HostWebRoute {
   handler(request: Request, context: { params: Record<string, string> }): Response | Promise<Response>;
 }
 
+/** Capability API 1.867: a picture api.media found; `mimeType` is the type its bytes show. */
+export interface HostMediaInfo {
+  mimeType: string;
+  size: number;
+  /** Milliseconds since 1970, as File.lastModified. */
+  lastModified: number;
+}
+
+/**
+ * Capability API 1.867: api.media, the Engine's pictures by the URL it serves them at (avatars, chat, character,
+ * persona and Global Gallery pictures, bundled sprites), read-only. Null for any other URL, a missing file or one that
+ * is no picture. A chat's pictures need the `chat-read` permission.
+ */
+export interface HostMedia {
+  stat(url: string): Promise<HostMediaInfo | null>;
+  read(url: string): Promise<(HostMediaInfo & { bytes: Uint8Array }) | null>;
+}
+
 /**
  * Capability API 1.866: the `api` members for package files and routes, beside the older `context.dataDir` and
  * `api.registerPrivilegedRoutes`. Feature-detect them unless the manifest declares 1.866.
@@ -320,6 +338,8 @@ export interface HostPackageFileApi {
   files?: HostPackageFiles;
   /** Registers under `prefix` (`/api/<package id>` or below) with the `routes` permission; resolves to the cleanup. */
   registerRoutes?(routes: readonly HostWebRoute[], options: { prefix: string }): Promise<() => void>;
+  /** Capability API 1.867. */
+  media?: HostMedia;
 }
 
 export class HostRuntimeNotBoundError extends Error {

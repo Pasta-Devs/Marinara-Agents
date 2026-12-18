@@ -730,6 +730,12 @@
     "noodle": {
       "versions": [
         {
+          "version": "1.8.0",
+          "date": "2026-12-18",
+          "notes": "- Changed: Noodle now asks Marinara Engine for the gallery pictures it shows the model during a timeline refresh, instead of opening the Engine's data folder itself, another step toward a Marinara app that runs without Node.js. The automatic refresh also calls Noodle's own refresh directly. Noodle looks and works as before, and your timeline, profiles and pictures stay where they are. Needs a Marinara Engine with capability API 1.867 or newer; an older Engine keeps the Noodle it has. (#2994)",
+          "highlight": true
+        },
+        {
           "version": "1.7.0",
           "date": "2026-12-17",
           "notes": "- Changed: Noodle's server now answers through the routes Marinara Engine hands packages on standard web requests and responses, a step toward a Marinara app that runs without Node.js. Noodle looks and works as before, and your timeline, profiles and pictures stay where they are. Needs a Marinara Engine with capability API 1.866 or newer; an older Engine keeps the Noodle it has. (#2974)",
@@ -841,12 +847,6 @@
           "version": "1.5.10",
           "date": "2026-10-25",
           "notes": "- Posts, replies, and expanded prompt editors keep the text you are typing visible above the mobile landscape keyboard. Noodle hides its mobile navigation while the keyboard is open and restores it when you finish typing.",
-          "highlight": false
-        },
-        {
-          "version": "1.5.9",
-          "date": "2026-10-21",
-          "notes": "- Image failures marked nonretryable by the Engine no longer start automatic replacement requests.",
           "highlight": false
         }
       ]
