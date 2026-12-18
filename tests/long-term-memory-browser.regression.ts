@@ -3241,6 +3241,14 @@ async function main() {
       await page.locator(`[data-ltm-note-id="${outsideChatNote.id}"] button`).first().click();
       await page.locator(`[data-ltm-note-id="${outsideChatNote.id}"] [data-ltm-note-open-bar]`).waitFor();
       assert.equal(await otherRow.getAttribute("aria-current"), null);
+      // A touch screen has no hover, so every row keeps its Archive and Delete showing.
+      assert.equal(
+        await page
+          .locator(`[data-ltm-note-id]:not([data-ltm-note-id="${outsideChatNote.id}"]) [data-ltm-row-hover-actions]`)
+          .first()
+          .evaluate((element) => getComputedStyle(element).opacity),
+        "1",
+      );
       await branchTitle.fill("Memory outside current chat, saved");
       // Save pressed in an unsaved-changes prompt while a save is in flight joins that save: one PATCH, and the
       // caller still finishes what it was asked to do. Both callers (the Vault dialog, the destination prompt).
@@ -6003,6 +6011,60 @@ async function main() {
         await morePage.locator("[data-ltm-field='title']").waitFor();
         assert.equal(await morePage.locator("[data-ltm-field='title']").inputValue(), "Harbour hub");
         await morePage.close();
+        // With a mouse, a Vault row's Archive and Delete show only while the row is pointed at, holds focus or is open.
+        // They fade rather than leave, so they keep their place and tab stop. The suite's own context is a touch screen.
+        {
+          const mouseContext = await browserContext.browser()!.newContext();
+          const mousePage = await mouseContext.newPage();
+          assert.ok(await mousePage.evaluate(() => matchMedia("(hover: hover) and (pointer: fine)").matches));
+          await mousePage.route(
+            (url) => url.pathname.endsWith("/api/long-term-memory/notes"),
+            (route) =>
+              route.request().method() === "GET" && !new URL(route.request().url()).searchParams.has("ids")
+                ? route.fulfill({ json: moreNotes })
+                : route.continue(),
+          );
+          await mousePage.goto(`http://127.0.0.1:${address.port}/`);
+          await mousePage.evaluate(() => customElements.whenDefined("marinara-capability-long-term-memory"));
+          await mousePage.evaluate(`(() => {
+          const element = document.createElement("marinara-capability-long-term-memory");
+          element.setAttribute("view", "detail");
+          element.capabilityProps = { confirmAction: () => true };
+          document.body.append(element);
+        })()`);
+          await mousePage.setViewportSize({ width: 1440, height: 900 });
+          await mousePage.locator('[data-ltm-navigation="desktop"] [data-ltm-destination="vault"]').click();
+          await mousePage.getByText("8 shown").waitFor();
+          const revealRows = mousePage.locator("[data-ltm-note-id]:has([data-ltm-row-hover-actions]):visible");
+          const [openId, quietId] = await Promise.all(
+            [0, 1].map((index) => revealRows.nth(index).getAttribute("data-ltm-note-id")),
+          );
+          const actionsOpacity = (id: string | null, want: string) =>
+            mousePage.waitForFunction(
+              ([selector, expected]) => {
+                const element = document.querySelector(selector);
+                return Boolean(element) && getComputedStyle(element!).opacity === expected;
+              },
+              [`[data-ltm-note-id="${id}"] [data-ltm-row-hover-actions]`, want] as const,
+            );
+          await mousePage.mouse.move(0, 0);
+          await actionsOpacity(quietId, "0");
+          await actionsOpacity(openId, "0");
+          await mousePage.locator(`[data-ltm-note-id="${quietId}"]`).hover();
+          await actionsOpacity(quietId, "1");
+          await mousePage.locator(`[data-ltm-note-id="${openId}"] button`).first().click();
+          await mousePage.locator(`[data-ltm-note-id="${openId}"] [data-ltm-note-open-bar]`).waitFor();
+          await mousePage.locator("[data-ltm-field='title']").focus();
+          await mousePage.mouse.move(0, 0);
+          await actionsOpacity(quietId, "0");
+          await actionsOpacity(openId, "1");
+          await mousePage
+            .locator(`[data-ltm-note-id="${quietId}"] [data-ltm-row-hover-actions] button`)
+            .first()
+            .focus();
+          await actionsOpacity(quietId, "1");
+          await mouseContext.close();
+        }
       }
       // soup/vault-timeline: the Timeline view. Switching to it, the Order select, panning that stops at the ends,
       // selecting a memory and clicking off it, and "Story date" off while no memory in view has one.
@@ -14785,6 +14847,23 @@ async function main() {
         assert.ok(
           iconBoxes[0] && iconBoxes[1] && iconBoxes[0].x === iconBoxes[1].x && iconBoxes[1].y > iconBoxes[0].y,
           `a wide row stacks Import above Hide (${JSON.stringify(iconBoxes)})`,
+        );
+        // The rows fade their icons with the Vault's rule (ltmRowRevealCss), which a touch screen skips: an unchosen row
+        // keeps its icons here, and the mouse case is proven on the Vault.
+        const secondRow = page.locator(`[data-ltm-source-id="${secondId}"][data-ltm-source-row-status]`);
+        assert.equal(await secondRow.getAttribute("data-ltm-row-reveal"), "true");
+        assert.equal(await secondRow.getAttribute("data-ltm-row-selected"), null);
+        assert.equal(
+          await page
+            .locator(`[data-ltm-source-id="${firstId}"][data-ltm-source-row-status]`)
+            .getAttribute("data-ltm-row-selected"),
+          "true",
+        );
+        assert.equal(
+          await page
+            .locator(`[data-ltm-source-row-icons="${secondId}"][data-ltm-row-hover-actions]`)
+            .evaluate((element) => getComputedStyle(element).opacity),
+          "1",
         );
         assert.equal(
           await paneRegion.locator("[data-ltm-source-action], [data-ltm-source-row-more]").count(),

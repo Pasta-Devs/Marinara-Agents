@@ -23,6 +23,20 @@ export const ltmBoundedListCss = (container: string, selector: string) => `
           }
         }`;
 
+// With a mouse, a row's action icons wait until the row is pointed at, focused or chosen, so a long list reads as
+// titles. They only fade, so they keep their place, their tab stop and their click. Touch has no hover: they stay.
+export const ltmRowRevealCss = `
+        @media (hover: hover) and (pointer: fine) {
+          [data-ltm-row-reveal]:not(:hover):not(:focus-within):not([data-ltm-row-selected]) [data-ltm-row-hover-actions] {
+            opacity: 0;
+          }
+        }
+        @media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+          [data-ltm-row-hover-actions] {
+            transition: opacity 120ms ease-out;
+          }
+        }`;
+
 type WorkspaceSlot = {
   label: string;
   content: ReactNode;

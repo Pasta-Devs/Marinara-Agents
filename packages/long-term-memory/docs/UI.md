@@ -242,7 +242,9 @@ A quiet short age ("2 hr. ago", the Debug list's relative formatter, `data-ltm-r
 its tooltip reads "Updated <date and time>". A Character or Relationship memory gets an "About …" subject line,
 dropped when the title already names every subject. The preview is plain text with list markers stripped, and carries
 a label ("Keyword", "Subject", "Linked to") only when it shows a search match. The row's Archive and Delete are icon
-buttons from the container's compact width up and sit behind the "…" menu below it.
+buttons from the container's compact width up and sit behind the "…" menu below it. With a mouse
+(`(hover: hover) and (pointer: fine)`) the icons show only while the row is pointed at, holds focus or is open; they
+fade rather than leave, so they keep their place, tab stop and click. On touch they always show.
 The header carries New memory beside the List / Graph / Timeline switch (it opens the list view first; the empty Vault offers Set up memory
 in its place until setup is done). The Filters line's Select is a chip and "N selected" shows only in
 select mode; the Source notes chip names its count ("Source notes · N") and hides when there are none and the filter is off; each
@@ -425,8 +427,10 @@ own Import (or Retry) button and More actions menu. From `48rem` (Sources measur
 do) the card splits in two: the filters and the list on the left (the shell's `minmax(17rem, 20rem)` column), and the
 chosen source's preview on the right. Choosing a row there marks it (`aria-current`, a tint and an accent bar) and fills
 the right pane without expanding the row; with nothing chosen the pane says "Choose a source to preview it", centred in the pane. The row
-then drops its Import and More buttons: the pane's header carries them ("Import this" or "Retry this", and the same More
-actions menu), above the same preview region an open row shows inline. The chosen row also holds a "Go to preview" button, visible only while focused, that moves focus to the pane's title
+then trades its Import and More buttons for icon buttons stacked on its right, as a Vault row's are: Import (or Retry, or
+Re-extract once imported) above Hide from list (Show in list on a hidden row). The pane holds the same preview region an
+open row shows inline. With a mouse the icons show only while the row is pointed at, holds focus or is chosen
+(`ltmRowRevealCss` in `LtmWorkspace.tsx`, the Vault's rule); on touch they always show. The chosen row also holds a "Go to preview" button, visible only while focused, that moves focus to the pane's title
 so the keyboard need not pass the later rows. Ticking stays separate from choosing, and the
 one import bar sits under both panes at full width. Sources does this with its own container-query grid, not
 `LtmWorkspace`, and shows no tab switcher at either width. The list pane scrolls on its own (capped like the Vault list) and holds no type name or count above the list. An

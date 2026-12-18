@@ -72,7 +72,7 @@ import {
 } from "../shared-controls";
 import { humanizeLabel, labelKeys, localizedLabel } from "../display-labels";
 import { kindIcons } from "../picker";
-import { ltmBoundedListCss, ltmListColumn } from "../LtmWorkspace";
+import { ltmBoundedListCss, ltmListColumn, ltmRowRevealCss } from "../LtmWorkspace";
 import type { LongTermMemoryDestinationProps } from "../types";
 import { selectLtmPluralForm, useLtmTranslation, type LtmTranslationFunction } from "../localization";
 import {
@@ -1842,7 +1842,7 @@ export default function SourcesWorkspace({
   // Beside the preview pane a row carries its actions as icons, stacked as a Vault row's are: Import (or Retry) or
   // Re-extract, then Hide or Show.
   const renderRowIcons = (row: PreviewRow, { ready, hiddenRow, retry }: SourceRowFacts) => (
-    <div className="flex shrink-0 flex-col gap-1" data-ltm-source-row-icons={row.sourceId}>
+    <div className="flex shrink-0 flex-col gap-1" data-ltm-source-row-icons={row.sourceId} data-ltm-row-hover-actions>
       {ready || (hiddenRow && row.status === "pending") ? (
         <IconButton
           icon={retry ? RotateCcw : FileInput}
@@ -2153,6 +2153,8 @@ export default function SourcesWorkspace({
           data-ltm-source-row-status={row.status}
           data-ltm-source-id={row.sourceId}
           data-ltm-source-focused={open || undefined}
+          data-ltm-row-reveal
+          data-ltm-row-selected={open || undefined}
           className={`group flex items-start gap-2 p-3 ${open ? "bg-[var(--primary)]/10" : ""}`}
           // The chosen row of the two-pane layout also carries a bar, so it reads without the tint.
           style={splitPane && open ? { boxShadow: "inset 3px 0 0 var(--primary)" } : undefined}
@@ -3059,6 +3061,7 @@ export default function SourcesWorkspace({
         }
         /* The list keeps the Vault's height from 48rem, so a long list scrolls inside its pane. */
         ${ltmBoundedListCss("ltm-sources", '[data-ltm-surface="sources"] [data-ltm-source-results]')}
+        ${ltmRowRevealCss}
         /* The import bar closes the page: without the scroller's bottom padding, or the space-y margin the card takes
            from the screen-reader status after it, its sticky bottom: 0 is the screen edge. */
         .mari-editor-content:has([data-ltm-surface="sources"]) {

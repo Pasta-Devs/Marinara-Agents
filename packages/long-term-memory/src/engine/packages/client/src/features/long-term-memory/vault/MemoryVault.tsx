@@ -85,7 +85,7 @@ import {
   scopeTargetLabel as formatScopeTargetLabel,
 } from "../display-labels";
 import { selectLtmPluralForm, useLtmTranslation, type LtmTranslationFunction } from "../localization";
-import { LtmWorkspace, ltmBoundedListCss, type LtmWorkspacePane } from "../LtmWorkspace";
+import { LtmWorkspace, ltmBoundedListCss, ltmRowRevealCss, type LtmWorkspacePane } from "../LtmWorkspace";
 import { LinkedMemories } from "./LinkedMemories";
 import { MemoryGraph } from "./MemoryGraph";
 import { MemoryTimeline } from "./MemoryTimeline";
@@ -3040,6 +3040,7 @@ export default function MemoryVault({
           }
         }
         ${ltmBoundedListCss("ltm-workspace", '[data-ltm-surface="vault"] [data-ltm-memory-list]')}
+        ${ltmRowRevealCss}
       `}</style>
       {error || notice ? (
         <div data-ltm-vault-feedback className="contents">
