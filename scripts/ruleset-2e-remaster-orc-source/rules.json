@@ -13,7 +13,7 @@
     ["incredibly hard", 10]
   ],
   "id": "2e-remaster-orc",
-  "version": 5,
+  "version": 6,
   "name": "2e Remaster (ORC)",
   "edition": "Second edition, Remaster rules, written from the open ORC-licensed reference",
   "license": {
@@ -26,8 +26,8 @@
     "sheet": true,
     "resources": true,
     "rests": true,
-    "combat": false,
-    "summary": "A d20 with attribute modifier and proficiency rank against a DC, read as four degrees of success. Saves, Perception and the sixteen skills, class and spell DCs, hit points, hero points, focus points, spell slots, the dying track and the two rests."
+    "combat": true,
+    "summary": "A d20 with attribute modifier and proficiency rank against a DC, read as four degrees of success. Saves, Perception and the sixteen skills, class and spell DCs, hit points, hero points, focus points, spell slots, the dying track and the two rests. Fights by three actions and a reaction a turn, Strikes with every weapon against Armor Class, the multiple attack penalty, and initiative by Perception."
   },
   "resolution": {
     "kind": "dice-sum",
@@ -2138,7 +2138,7 @@
     ]
   },
   "battle": {
-    "$comment": "What a battle borrows from the sheet when a game fights by Marinara's own combat: hit points, focus points as the energy bar, and the spell slots of ranks 1 to 9, the ranks a battle knows. No catalog entry has combat mechanics, so nothing is lent as a skill.",
+    "$comment": "What a battle borrows from the sheet only when a game is not fighting by the combat block below, on an Engine without it: hit points, focus points as the energy bar, and the spell slots of ranks 1 to 9, the ranks a battle knows. No catalog entry has combat mechanics, so nothing is lent as a skill.",
     "health": { "pool": "hp" },
     "energy": { "pool": "focus_points" },
     "slots": [
@@ -2151,6 +2151,46 @@
       { "pool": "slots_7", "level": 7 },
       { "pool": "slots_8", "level": 8 },
       { "pool": "slots_9", "level": 9 }
+    ]
+  },
+  "combat": {
+    "$comment": "A fight by 2e's rules. Three actions and a reaction each turn; a Strike is 1d20 against Armor Class, read as the four degrees of success, a critical hit dealing double damage; each attack after the first in a turn takes the multiple attack penalty, a smaller one with an agile weapon. Walking a Speed costs an action. Ready costs two actions and holds a single action to take as the reaction. A character at 0 hit points is down until healed: the dying track stays the Game Master's.",
+    "kind": "attack-vs-defense",
+    "health": { "pool": "hp" },
+    "defense": { "derived": "armor_class" },
+    "initiative": { "dice": { "count": 1, "sides": 20 }, "modifier": { "skillMod": "perception" } },
+    "attackRoll": {
+      "dice": { "count": 1, "sides": 20 },
+      "naturals": { "max": "none", "min": "none" },
+      "outcomes": "resolution",
+      "critical": "double-total",
+      "multipleAttack": { "steps": [-5, -10], "lighter": { "steps": [-4, -8] } }
+    },
+    "roundSeconds": 6,
+    "economy": {
+      "budgets": [
+        { "id": "actions", "label": "Action", "per": "turn", "count": 3 },
+        { "id": "reaction", "label": "Reaction", "per": "turn", "count": 1 }
+      ],
+      "movement": { "derived": "speed_total" },
+      "movementCosts": { "budget": "actions" }
+    },
+    "distance": { "label": "ft", "perCell": 5 },
+    "standard": ["ready"],
+    "standardCosts": { "ready": 2 },
+    "readying": { "budget": "reaction" },
+    "damageTypes": [
+      "bludgeoning",
+      "piercing",
+      "slashing",
+      "acid",
+      "cold",
+      "electricity",
+      "fire",
+      "force",
+      "sonic",
+      "vitality",
+      "void"
     ]
   },
   "gm": {

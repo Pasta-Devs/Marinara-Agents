@@ -6819,11 +6819,73 @@ try {
     battle.slots.map(({ pool, level: rank }) => [pool, rank]),
     [1, 2, 3, 4, 5, 6, 7, 8, 9].map((rank) => [`slots_${rank}`, rank]),
   );
-  // battle lends no skills, no entry carries combat mechanics, and there is no combat block
+  // battle lends no skills and no entry carries combat mechanics
   assert.ok(battle.skills === undefined || battle.skills.length === 0);
-  assert.equal(definition.combat, undefined);
   for (const [id, entries] of Object.entries(catalogs)) {
     for (const entry of entries) assert.equal(entry.mechanics, undefined, `${id}/${entry.id} has mechanics`);
+  }
+
+  // ── the combat block: a fight by 2e's rules ──
+  {
+    const c = definition.combat;
+    assert.equal(c.kind, "attack-vs-defense");
+    assert.deepEqual(c.health, { pool: "hp" });
+    assert.deepEqual(c.defense, { derived: "armor_class" });
+    // initiative: 1d20 plus the Perception modifier, rank and level included
+    assert.deepEqual(c.initiative, { dice: { count: 1, sides: 20 }, modifier: { skillMod: "perception" } });
+    assert.ok(definition.sheet.skills.some((skill) => skill.id === "perception"));
+    assert.deepEqual(c.attackRoll.dice, { count: 1, sides: 20 });
+    assert.deepEqual(c.attackRoll.naturals, { max: "none", min: "none" });
+    assert.equal(c.attackRoll.outcomes, "resolution");
+    assert.equal(c.attackRoll.critical, "double-total");
+    assert.deepEqual(c.attackRoll.multipleAttack, { steps: [-5, -10], lighter: { steps: [-4, -8] } });
+    // the four degrees the attacks read are the checks' own bands, by margin, shifted by a natural 20 or 1
+    assert.equal(definition.resolution.outcomes.by, "margin");
+    assert.equal(definition.resolution.outcomes.naturals, "shift");
+    assert.deepEqual(
+      c.economy.budgets.map((b) => [b.id, b.per, b.count]),
+      [
+        ["actions", "turn", 3],
+        ["reaction", "turn", 1],
+      ],
+    );
+    assert.deepEqual(c.economy.movement, { derived: "speed_total" });
+    assert.deepEqual(c.economy.movementCosts, { budget: "actions" });
+    assert.equal(c.distance.perCell, 5);
+    assert.equal(c.roundSeconds, 6);
+    assert.deepEqual(c.standard, ["ready"]);
+    assert.deepEqual(c.standardCosts, { ready: 2 });
+    // a readied single action goes off as the reaction
+    assert.deepEqual(c.readying, { budget: "reaction" });
+    // Hide is not offered: the Engine's hidden is unseen and untargetable, 2e's is a flat check
+    assert.equal(c.hiding, undefined);
+    assert.equal(c.dying, undefined);
+    // the damage types: physical, energy, and every type a weapon deals
+    assert.deepEqual(c.damageTypes, [
+      "bludgeoning",
+      "piercing",
+      "slashing",
+      "acid",
+      "cold",
+      "electricity",
+      "fire",
+      "force",
+      "sonic",
+      "vitality",
+      "void",
+    ]);
+    for (const weapon of entriesOf("weapons")) {
+      const type = weapon.item?.stats?.damage_type;
+      if (type !== undefined) assert.ok(c.damageTypes.includes(type), `${weapon.id} deals ${type}`);
+    }
+    // every weapon's attack spends a budget the block declares
+    const budgetIds = c.economy.budgets.map((b) => b.id);
+    for (const weapon of entriesOf("weapons")) {
+      if (weapon.item?.attack) assert.ok(budgetIds.includes(weapon.item.attack.budget), weapon.id);
+    }
+    assert.equal(definition.coverage.combat, true);
+    // the battle block is only for a game not fighting by the combat block
+    assert.match(battle.$comment, /only when a game is not fighting by the combat block/u);
   }
 
   // field budget: the Engine allows 240; the real feat flags come with the class feats
@@ -6837,7 +6899,7 @@ try {
   assert.equal(manifest.engine.min, "2.5.2");
   // the Engine refuses a changed ruleset under a version it already holds, so each release raises it
   // (the first release shipped version 1); the sheet layout only gained fields, so its version stays
-  assert.equal(definition.version, 5);
+  assert.equal(definition.version, 6);
   assert.equal(definition.sheet.version, 1);
 
   // coined language names are reserved; the catalogs use plain names
