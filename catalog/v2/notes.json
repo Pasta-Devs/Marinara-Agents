@@ -1004,6 +1004,12 @@
     "quartermaster": {
       "versions": [
         {
+          "version": "0.3.0",
+          "date": "2026-12-18",
+          "notes": "- With \"replace persona's real avatar on equip\" on, Marinara now saves the copy of the outfit\n  portrait that becomes the persona's avatar, and removes it again. Quartermaster no longer writes into\n  Marinara's avatars folder itself, and the setting works as before.\n- A chat's copy from before this update stays in data/avatars/npc, because Marinara removes only\n  the copies it saved for Quartermaster.\n- Needs a Marinara release after 2.5.3 (Capability API 1.867). Older versions of Marinara keep\n  the Quartermaster they have.",
+          "highlight": false
+        },
+        {
           "version": "0.2.0",
           "date": "2026-12-17",
           "notes": "- Item images and outfit portraits move to Quartermaster's own folder in Marinara's data folder,\n  `data/package-data/quartermaster`. The first start after the update copies them there from\n  `data/gallery/quartermaster`, checks every copy, and leaves the old folder as it was.\n- If that copy fails, 0.2.0 doesn't start and the old folder stays as it was. Marinara then goes\n  back to the Quartermaster you had, or shows the reason in **Agent Organizer**. If the reason\n  names a file, rename or move that file before you try again.\n- Image packs now go in `data/package-data/quartermaster/items`. Quartermaster no longer reads\n  `data/gallery/quartermaster`, which stays as it was.\n- Needs a Marinara release after 2.5.3. Older versions of Marinara keep Quartermaster 0.1.38.",
@@ -1115,12 +1121,6 @@
           "version": "0.1.21",
           "date": "2026-09-26",
           "notes": "- Detached tracker elements wait until mounted before starting subscriptions or changing the active chat.\n- Late image-connection checks and failed mutations no longer overwrite another dialog or chat's state.\n- Failed image deletions preserve the image even when another request finishes at the same time.\n- Closing the active chat clears its old error from the tracker panel.",
-          "highlight": false
-        },
-        {
-          "version": "0.1.20",
-          "date": "2026-09-26",
-          "notes": "- Rebuilding the dock now closes its dialogs and clears their pending sessions.\n- A late wardrobe confirmation cannot replace a newly opened dialog or another chat's view.",
           "highlight": false
         }
       ]
