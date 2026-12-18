@@ -6,7 +6,8 @@
 // replaces a file in one step; list skips links. adoptLegacyFolder copies a folder once and records it in
 // .marinara/legacy-folders.json, never touching the old folder; with `failCheck` the copy fails its check, so it
 // removes what it copied and throws. serve sends the whole file with the given headers: byte ranges and 304 answers
-// are the Engine's, tested there.
+// are the Engine's, tested there. collectWebRoutes keeps what api.registerRoutes gets and calls a route the way the
+// Engine does since Capability API 1.868: a Request, with the parsed body and query beside the path's parameters.
 import { appendFile, lstat, mkdir, readdir, readFile, rename, rm, utimes, writeFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
 
@@ -202,3 +203,28 @@ export const emptyPackageFileApi = Object.freeze({
   }),
   registerRoutes: async () => () => {},
 });
+
+/**
+ * api.registerRoutes that keeps each route in `routes` under "METHOD /path" (or "/path" with `byPath`), as a call the
+ * tests make like a Fastify route's: `call({ body, query, params })` runs the handler with a Request carrying that body
+ * as JSON and the parsed context beside it, and returns its answer.
+ */
+export function collectWebRoutes(routes, { byPath = false } = {}) {
+  return async (list) => {
+    for (const route of list) {
+      const call = ({ body, query = {}, params = {} } = {}) => {
+        const url = new URL(`http://127.0.0.1${route.path}`);
+        for (const [name, value] of Object.entries(query)) url.searchParams.append(name, value);
+        const request = new Request(url, {
+          method: route.method,
+          ...(route.method === "GET" || body === undefined
+            ? {}
+            : { headers: { "content-type": "application/json" }, body: JSON.stringify(body) }),
+        });
+        return route.handler(request, { params, query, body });
+      };
+      routes.set(byPath ? route.path : `${route.method} ${route.path}`, call);
+    }
+    return () => {};
+  };
+}

@@ -4,7 +4,7 @@ import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
-import { emptyPackageFileApi } from "./fixtures/package-files.mjs";
+import { collectWebRoutes, emptyPackageFileApi } from "./fixtures/package-files.mjs";
 
 const directory = await mkdtemp(join(tmpdir(), "forge-story-cancel-package-")),
   packageId = "gacha-forge",
@@ -127,11 +127,7 @@ try {
         },
       },
       ...emptyPackageFileApi,
-      registerPrivilegedRoutes: async (register) =>
-        register({
-          get: (path, handler) => routes.set(path, handler),
-          post: (path, handler) => routes.set(path, handler),
-        }),
+      registerRoutes: collectWebRoutes(routes, { byPath: true }),
     },
   });
   const post = (path, body = {}) => {

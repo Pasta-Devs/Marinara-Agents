@@ -12,7 +12,7 @@ import { forgeAudioFields } from "../packages/gacha-forge/src/audio-en.mjs";
 import { normalizeForgeAudio } from "../sources/forge-kit/audio-settings.mjs";
 import { forgeChoiceLabel } from "../sources/forge-kit/player-choice-text.mjs";
 import { forgeCanonicalSegments, forgeNormalizeChoiceBeat } from "../sources/forge-kit/player-choices-server.mjs";
-import { emptyPackageFileApi } from "./fixtures/package-files.mjs";
+import { collectWebRoutes, emptyPackageFileApi } from "./fixtures/package-files.mjs";
 
 const previousFetch = globalThis.fetch;
 const previousAudio = globalThis.normalizeForgeAudio;
@@ -406,12 +406,7 @@ await activate({
       },
     },
     ...emptyPackageFileApi,
-    async registerPrivilegedRoutes(register) {
-      await register({
-        get: (path, handler) => routes.set(`GET ${path}`, handler),
-        post: (path, handler) => routes.set(`POST ${path}`, handler),
-      });
-    },
+    registerRoutes: collectWebRoutes(routes),
   },
 });
 const post = (path, body) => routes.get(`POST ${path}`)({ body });

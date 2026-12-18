@@ -7,7 +7,7 @@ import { join } from "node:path";
 import { after, test } from "node:test";
 import { pathToFileURL } from "node:url";
 import { estimateTextTokens } from "../sources/forge-kit/shared-token-estimator.mjs";
-import { emptyPackageFileApi } from "./fixtures/package-files.mjs";
+import { collectWebRoutes, emptyPackageFileApi } from "./fixtures/package-files.mjs";
 
 const packageId = "gacha-forge";
 const runId = "story-memory-package-proof";
@@ -194,16 +194,7 @@ async function harness({
         },
       },
       ...emptyPackageFileApi,
-      async registerPrivilegedRoutes(register) {
-        await register({
-          get(path, handler) {
-            routes.set(`GET ${path}`, handler);
-          },
-          post(path, handler) {
-            routes.set(`POST ${path}`, handler);
-          },
-        });
-      },
+      registerRoutes: collectWebRoutes(routes),
     },
   });
   return {
