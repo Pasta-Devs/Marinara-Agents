@@ -77,7 +77,7 @@ async function main() {
   const [refresh] = loaded.routes;
   assert.equal(refresh?.method, "POST");
   assert.equal(refresh?.path, "/refresh");
-  // The scheduler's runInternalRoute call sends this header and a JSON body.
+  // The scheduler calls this handler with this header and a JSON body.
   const post = () =>
     refresh!.handler(
       new Request("http://localhost/api/noodle/refresh", {

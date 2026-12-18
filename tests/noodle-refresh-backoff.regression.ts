@@ -1,7 +1,12 @@
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
+import { stripTypeScriptTypes } from "node:module";
+import { runInNewContext } from "node:vm";
+import * as refreshSchedule from "@social-kit/refresh-schedule";
 import {
+  dueNoodleRefreshTimes,
   exponentialNoodleRefreshRetryDelayMs,
+  markNoodleRefreshAttempt,
   markNoodleRefreshFailure,
   markNoodleRefreshSuccess,
   parsePersistedNoodleRefreshSchedule,
@@ -74,6 +79,83 @@ async function main() {
     "utf8",
   );
   assert.match(schedulerSource, /await active\?\.catch\(\(\) => \{\}\)/u, "scheduler shutdown must await active work");
+
+  // The scheduler as written calls the /refresh route's handler directly, with the automatic-refresh header and a
+  // JSON body, and keeps the answer's status: a 409 waits the busy delay, a 200 completes the due time.
+  const scheduler = stripTypeScriptTypes(schedulerSource)
+    .replace(/^import [\s\S]*?;\n/gmu, "")
+    .replace(/^export /gmu, "");
+  const runOnce = async (answer: Response) => {
+    const due = new Date(Date.now() - 60_000).toISOString();
+    let stored: PersistedNoodleRefreshSchedule = {
+      ...failed,
+      scheduleDate: refreshSchedule.localScheduleDate(new Date()),
+      refreshesPerDay: 1,
+      scheduledTimes: [due],
+      failureAttempts: 0,
+      nextAttemptAt: null,
+      lastError: null,
+    };
+    const requests: Request[] = [];
+    const timers: Array<() => void> = [];
+    const { startNoodleRefreshScheduler } = runInNewContext(`${scheduler}\n({ startNoodleRefreshScheduler });`, {
+      Request,
+      setTimeout: (callback: () => void) => {
+        timers.push(callback);
+        return { unref() {} };
+      },
+      clearTimeout() {},
+      logger: { info() {}, warn() {}, debug() {}, error() {} },
+      createNoodleStorage: () => ({
+        getSettings: async () => ({ refreshesPerDay: 1, generationConnectionId: "connection" }),
+        ensureRefreshSchedule: async () => stored,
+        saveRefreshSchedule: async (schedule: PersistedNoodleRefreshSchedule) => {
+          stored = schedule;
+        },
+      }),
+      AUTOMATIC_GENERATION_HEADER: "x-marinara-automatic-generation",
+      dueNoodleRefreshTimes,
+      exponentialNoodleRefreshRetryDelayMs,
+      markNoodleRefreshAttempt,
+      markNoodleRefreshFailure,
+      markNoodleRefreshSuccess,
+      NOODLE_SCHEDULER_BUSY_RETRY_MS: refreshSchedule.SCHEDULER_BUSY_RETRY_MS,
+      NOODLE_SCHEDULER_CONFIGURATION_RETRY_MS: refreshSchedule.SCHEDULER_CONFIGURATION_RETRY_MS,
+      NOODLE_SCHEDULER_CONFIGURATION_STATUS_CODES: refreshSchedule.SCHEDULER_CONFIGURATION_STATUS_CODES,
+      NOODLE_SCHEDULER_INITIAL_DELAY_MS: refreshSchedule.SCHEDULER_INITIAL_DELAY_MS,
+      NOODLE_SCHEDULER_MAX_POLL_MS: refreshSchedule.SCHEDULER_MAX_POLL_MS,
+      nextNoodleSchedulerPollDelayMs: refreshSchedule.nextSchedulerPollDelayMs,
+    });
+    const running = startNoodleRefreshScheduler({ db: {}, addHook() {} }, (request: Request) => {
+      requests.push(request);
+      return answer;
+    });
+    assert.equal(timers.length, 1, "the scheduler must schedule its first poll");
+    timers[0]!();
+    await running.stop();
+    assert.equal(requests.length, 1);
+    const [request] = requests;
+    assert.equal(request!.method, "POST");
+    assert.equal(new URL(request!.url).pathname, "/api/noodle/refresh");
+    assert.equal(request!.headers.get("x-marinara-automatic-generation"), "1");
+    assert.deepEqual(await request!.json(), { mode: "public" });
+    return { stored, due };
+  };
+
+  const busyAt = Date.now();
+  const busy = await runOnce(
+    Response.json({ error: "A Noodle timeline refresh is already running." }, { status: 409 }),
+  );
+  assert.equal(busy.stored.lastError, "A Noodle timeline refresh is already running.");
+  assert.deepEqual(busy.stored.completedTimes, []);
+  const busyRetry = Date.parse(busy.stored.nextAttemptAt ?? "") - busyAt;
+  assert.ok(
+    busyRetry >= refreshSchedule.SCHEDULER_BUSY_RETRY_MS && busyRetry < refreshSchedule.SCHEDULER_BUSY_RETRY_MS + 5_000,
+    "a refresh that is already running must wait the busy delay, not the provider backoff",
+  );
+  const done = await runOnce(Response.json({ bootstrap: {} }));
+  assert.deepEqual(done.stored.completedTimes, [done.due]);
+  assert.equal(done.stored.lastError, null);
 
   console.info("Noodle durable refresh backoff regressions passed.");
 }
