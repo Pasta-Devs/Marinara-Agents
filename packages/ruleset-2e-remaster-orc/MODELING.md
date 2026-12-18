@@ -256,7 +256,8 @@ Master's text in `ruleset.json` spells out the conditions, contests and opponent
   - AC, Strike bonus and save DCs at most 2 over the high AC, high Strike attack bonus and high
     spell DC columns, and contest checks at most 2 over the high Strike attack bonus;
   - its heaviest action's average damage at most the Extreme column.
-- **0 Hit Points.** A character at 0 Hit Points is down until healed.
+- **0 Hit Points.** A character at 0 Hit Points is out for the rest of the fight. Nothing in a fight
+  heals yet (spells and item uses come later), so the Game Master restores Hit Points once it ends.
 
 ### Known limits in a fight
 
@@ -334,7 +335,8 @@ Master's text in `ruleset.json` spells out the conditions, contests and opponent
 - Paralyzed blocks everything, Recall Knowledge and other mental actions too.
 - Fatigued: the ban on exploration activities and the cure by a night's rest are the Game Master's.
 - Fleeing: only moving away is offered. Escape is not, and other ways out, such as opening a door,
-  are the Game Master's.
+  are the Game Master's. A fleeing character who is also grabbed or restrained can do nothing until one of
+  them ends.
 - Frightened, sickened, clumsy, enfeebled, stupefied and drained stop at 4, and slowed at 3.
 
 **Contests**
@@ -388,7 +390,7 @@ Master's text in `ruleset.json` spells out the conditions, contests and opponent
 - Spells are not on a fight's menu yet: a caster Strikes, and the Game Master runs a spell from its
   text. No spell attack or spell DC is rolled in a fight.
 - There is no dying in a fight (Engine issue Pasta-Devs/Marinara-Engine#11045). A character at 0 Hit
-  Points is down until healed, and the dying, wounded and doomed tracks stay the Game Master's.
+  Points is out for the rest of the fight, and the dying, wounded and doomed tracks stay the Game Master's.
 - Hero point rerolls are the Game Master's.
 
 **Sheets made before 0.6.0**

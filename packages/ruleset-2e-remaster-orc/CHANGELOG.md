@@ -7,7 +7,7 @@
 - Sixteen conditions change the numbers, by value where they have one. Grapple, Shove, Trip, Escape and Demoralize roll against the target's own DC.
 - Invented opponents are held to their level's creature-building numbers, saves excepted.
 - Casters only Strike until the spells release.
-- No dying yet (Pasta-Devs/Marinara-Engine#11045): at 0 Hit Points a character is down until healed.
+- No dying yet (Pasta-Devs/Marinara-Engine#11045): at 0 Hit Points a character is out for the rest of the fight, and the Game Master restores Hit Points once it ends.
 - A chat moving to version 6 starts at the default weapon ranks, trained in simple weapons and unarmed attacks. For the class's ranks, open the builder, end describing if it asks, then remove the class and pick it again.
 
 ## 0.5.0 - 2026-12-10

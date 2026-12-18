@@ -263,7 +263,8 @@ in either style.
   and Demoralize roll against them. Give one that can grab or restrain an Athletics modifier too,
   since Escape rolls against its Athletics DC.
 - **Casters** only Strike for now. The Game Master runs a spell from its text.
-- **At 0 Hit Points** a character is down until healed. There is no dying rule in a fight yet
+- **At 0 Hit Points** a character is out for the rest of the fight: nothing in a fight heals yet, so
+  the Game Master restores Hit Points once it ends. There is no dying rule in a fight yet
   (Engine issue Pasta-Devs/Marinara-Engine#11045).
 
 Fist attacks, cover, Hide, Disarm and Feint are among what the Game Master still runs.
