@@ -83,9 +83,10 @@ const PROFESSOR_MARI_REFERENCE_ASSETS = [
 
 async function readProfessorMariReferenceImages(): Promise<string[]> {
   const pictures = await Promise.all(
+    // Inside the promise, so a missing media host skips the references instead of failing the picture.
     PROFESSOR_MARI_REFERENCE_ASSETS.map((url) =>
-      slpEngineMedia()
-        .read(url)
+      Promise.resolve()
+        .then(() => slpEngineMedia().read(url))
         .catch(() => null),
     ),
   );

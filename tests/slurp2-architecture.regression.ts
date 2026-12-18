@@ -183,6 +183,14 @@ assert.deepEqual(
   "only features/ads may import the Garnish module",
 );
 
+// Files go through the Engine: its pictures through api.media, Slurp's own through the package file store.
+const diskImporters = walk(serverSlp).filter((path) =>
+  imports(readFileSync(join(serverSlp, path), "utf8")).some((specifier) =>
+    /^node:fs(?:\/promises)?$|\/utils\/data-dir(?:\.js)?$/u.test(specifier),
+  ),
+);
+assert.deepEqual(diskImporters, [], "Slurp's server must not import node:fs or the Engine's data folder");
+
 // Logical source keys must keep reading exactly the files they name until a split remaps them.
 for (const [key, files] of Object.entries(SLURP2_SOURCE_MODULES)) {
   const direct = files.map((file) => readFileSync(join(engineRoot, file), "utf8")).join("\n");

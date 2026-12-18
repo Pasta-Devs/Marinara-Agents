@@ -47,7 +47,8 @@ store, `api.files`, which `base/host/slp-package-files.ts` binds at activation. 
 old `slurp2-checkpoints` and `gallery/slurp2-media` folders in once and leaves them as they were.
 Backup archives, restore uploads and checkpoints are written as private files. Pictures in folders
 the Engine owns, such as avatars, chat galleries, Noodle's gallery and Professor Mari's sprites, are
-read through `api.media` by the URL the Engine serves them at; the same file binds it.
+read through `api.media` by the URL the Engine serves them at; the same file binds it. No server file
+imports `node:fs` or the Engine's data folder, and the architecture regression checks that.
 
 Routes are web routes (`api.registerRoutes`). `base/host/slp-web-routes.ts` collects them and hands
 each handler a request and a reply shaped like the Fastify ones the route files were written for.
