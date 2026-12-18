@@ -1791,11 +1791,12 @@ export default function SourcesWorkspace({
         : "",
     ].filter(Boolean);
     const avatarName = whoNames[0] ?? range?.chatName ?? row.title;
+    // The first letter or digit of each word, so "Rin (Kitsune)" reads "RK", not "R(".
     const initials = avatarName
       .split(/\s+/u)
-      .filter(Boolean)
+      .flatMap((word) => word.match(/[\p{L}\p{N}]/u) ?? [])
       .slice(0, 2)
-      .map((word) => [...word][0]!.toUpperCase())
+      .map((letter) => letter.toUpperCase())
       .join("");
     const rangeLabel = !range
       ? ""

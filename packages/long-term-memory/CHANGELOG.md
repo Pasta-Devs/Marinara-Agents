@@ -15,6 +15,7 @@
 - On a wide panel the Sources list and the chosen source's preview now sit side by side: click a row to read it on the right, while ticking sources for the import bar works as before. As in the Vault, each row keeps its actions as icons stacked on its right: Import, or Re-extract once it is imported, above Hide from list. Lorebooks do the same, with the books on the left and the chosen book's entries on the right. The list keeps the Vault's size and scrolls inside itself, and the source types sit in the header. A narrow panel keeps the single column, with an Import and a More actions button on each row.
 - In the Hidden messages window, each row now shows its first message under its number, so you can tell rows apart without opening them. Unhide from AI is an eye button next to the row's arrow, an open row's lines sit under its name, and "Unhide selected" shows a count only once you tick a row.
 - With a mouse, the Archive and Delete icons on Memory Vault rows and the Import and Hide icons on wide Sources rows now show only when you point at a row, tab to it or open it, so long lists read as titles. On a touch screen they stay visible.
+- A Sources row's round avatar now shows the first letter of each word, so a name like "Rin (Kitsune)" reads "RK" instead of "R(".
 
 ## 1.8.0 — 2026-12-17
 

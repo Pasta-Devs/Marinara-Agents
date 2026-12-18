@@ -1246,7 +1246,7 @@ async function main() {
               samples: [
                 {
                   sourceId: "character-next-page",
-                  title: "Next page character",
+                  title: "Rin (next page)",
                   importMode: "roleplay",
                   mutationCount: 1,
                   summary: "A source beyond the initial page.",
@@ -14853,6 +14853,8 @@ async function main() {
         const secondRow = page.locator(`[data-ltm-source-id="${secondId}"][data-ltm-source-row-status]`);
         assert.equal(await secondRow.getAttribute("data-ltm-row-reveal"), "true");
         assert.equal(await secondRow.getAttribute("data-ltm-row-selected"), null);
+        // The avatar takes each word's first letter, skipping the bracket.
+        assert.equal((await secondRow.locator("[data-ltm-source-avatar]").innerText()).trim(), "RN");
         assert.equal(
           await page
             .locator(`[data-ltm-source-id="${firstId}"][data-ltm-source-row-status]`)

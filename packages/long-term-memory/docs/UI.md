@@ -461,7 +461,7 @@ The Last import panel, a Manage operation
 and a finished import's result take over the card until they are closed.
 A ready source row always shows its checkbox. The Ready group has a "Select all" (it reads "Clear" once every loaded ready
 row is ticked) that ticks only the rows loaded so far, and at most the first 100 of them (so it reads "Clear" after a capped Select all). The row also shows an avatar (initials of the chat's first
-character, else of the chat or source title) and one meta line, "{who} · {n} messages". Each part comes from what the
+character, else of the chat or source title: the first letter or digit of each of the first two words that have one) and one meta line, "{who} · {n} messages". Each part comes from what the
 preview and scope targets already carry, so a part the client does not have is left out: who needs exactly one chat with
 that name, and the count (the span of message numbers) needs a message range. A row with no part keeps its summary.
 A row has one primary text button, "Import" (or "Retry" when its extraction did not finish); Hide from list, Re-extract,
