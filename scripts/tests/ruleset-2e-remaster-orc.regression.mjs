@@ -7031,6 +7031,9 @@ try {
         /DC 5 flat check/u,
         /full night's rest lowers drained by 1/u,
         /blinded, dazzled, confused, controlled, stunned/u,
+        /encumbered/u,
+        /Strength damage of a Strike rolled with Dexterity/u,
+        /immobilized's ban on Standing, Stepping and Crawling/u,
       ]) {
         assert.match(gmReference, words);
       }
