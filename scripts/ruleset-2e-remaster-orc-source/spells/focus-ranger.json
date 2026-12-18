@@ -96,7 +96,13 @@
     "grantedBy": {
       "feat": "masterful-warden"
     },
-    "text": "2 actions. Range 100 feet; area a 5-foot burst, only its squares that hold plants. Duration: 1 minute. Master warden spell. The plants there grab at your foes, as entangling flora. A creature that critically fails its save is immobilized and also takes 2d4 persistent bleed damage, which goes on even if it Escapes the bramble. Heightened (+1): the bleed on a critical failure grows by 1d4."
+    "text": "2 actions. Range 100 feet; area a 5-foot burst, only its squares that hold plants. Duration: 1 minute. Master warden spell. The plants there grab at your foes, as entangling flora. A creature that critically fails its save is immobilized and also takes 2d4 persistent bleed damage, which goes on even if it Escapes the bramble. Heightened (+1): the bleed on a critical failure grows by 1d4.",
+    "fight": {
+      "actions": 2,
+      "range": 100,
+      "area": { "shape": "burst", "size": 5 },
+      "save": { "save": "reflex", "basic": false }
+    }
   },
   {
     "id": "hunters-vision",

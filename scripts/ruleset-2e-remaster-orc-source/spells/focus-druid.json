@@ -9,7 +9,8 @@
       "feat": "order-magic",
       "order": "leaf"
     },
-    "text": "2 actions. Duration: 10 minutes. Leaf order spell. A horn of woven vines forms in your hands and drops one piece of produce, a fruit, a nut or the like. A creature that eats it with an Interact action regains 1d6+4 Hit Points. When the spell ends, the horn and any produce still uneaten shrivel away. Heightened (+1): one more piece of produce. A creature can eat any number of pieces from one casting with a single Interact, and six pieces feed a typical human as well as a full meal."
+    "text": "2 actions. Duration: 10 minutes. Leaf order spell. A horn of woven vines forms in your hands and drops one piece of produce, a fruit, a nut or the like. A creature that eats it with an Interact action regains 1d6+4 Hit Points. When the spell ends, the horn and any produce still uneaten shrivel away. Heightened (+1): one more piece of produce. A creature can eat any number of pieces from one casting with a single Interact, and six pieces feed a typical human as well as a full meal.",
+    "fight": { "actions": 2 }
   },
   {
     "id": "heal-animal",
@@ -33,7 +34,19 @@
       "feat": "order-magic",
       "order": "storm"
     },
-    "text": "2 actions. Range 30 feet; one creature. Defense: basic Reflex. Storm order spell. A small storm of wind, cloud and lightning wraps around the target and deals 1d12 electricity damage. If it fails the save, it is also clumsy 2 for 1 round. Heightened (+1): 1d12 more damage."
+    "text": "2 actions. Range 30 feet; one creature. Defense: basic Reflex. Storm order spell. A small storm of wind, cloud and lightning wraps around the target and deals 1d12 electricity damage. If it fails the save, it is also clumsy 2 for 1 round. Heightened (+1): 1d12 more damage.",
+    "fight": {
+      "actions": 2,
+      "range": 30,
+      "targets": 1,
+      "save": { "save": "reflex", "basic": true },
+      "damage": [{ "dice": "1d12", "type": "electricity" }],
+      "byDegree": {
+        "failure": [{ "condition": "clumsy", "value": 2, "rounds": 1 }],
+        "criticalFailure": [{ "condition": "clumsy", "value": 2, "rounds": 1 }]
+      },
+      "heightened": { "every": 1, "add": { "damage": [{ "dice": "1d12" }] } }
+    }
   },
   {
     "id": "untamed-form",

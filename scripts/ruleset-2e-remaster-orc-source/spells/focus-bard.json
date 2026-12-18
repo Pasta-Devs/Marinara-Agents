@@ -36,7 +36,8 @@
     "grantedBy": {
       "feat": "hymn-of-healing"
     },
-    "text": "2 actions. Range 30 feet; you or one ally. Duration: sustained, 4 rounds at most. Your song knits the target's wounds, giving it fast healing 2. It also gains 2 temporary Hit Points, lasting 1 round, as you cast the spell and on your first Sustain of it each round. Heightened (+1): the fast healing and the temporary Hit Points each rise by 2."
+    "text": "2 actions. Range 30 feet; you or one ally. Duration: sustained, 4 rounds at most. Your song knits the target's wounds, giving it fast healing 2. It also gains 2 temporary Hit Points, lasting 1 round, as you cast the spell and on your first Sustain of it each round. Heightened (+1): the fast healing and the temporary Hit Points each rise by 2.",
+    "fight": { "actions": 2, "range": 30, "targets": 1 }
   },
   {
     "id": "lingering-composition",

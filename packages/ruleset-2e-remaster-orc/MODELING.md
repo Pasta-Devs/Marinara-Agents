@@ -406,6 +406,44 @@ Master's text in `ruleset.json` spells out the conditions, contests and opponent
   before bonuses, penalties, resistances and weaknesses. The Game Master adjusts a resisted total.
 - Cry of Destruction always rolls d8s. The d12s it rolls once its caster has already damaged an enemy that
   turn are the Game Master's.
+- Caustic Blast's, Gouging Claw's, Ignition's and Savor the Sting's persistent damage is the Game Master's,
+  as all persistent damage is.
+- Gouging Claw always deals slashing and Telekinetic Projectile bludgeoning. A piercing claw, or a thrown
+  object that pierces or slashes, is the Game Master's.
+- Ignition is always the ranged attack. The melee version with d6s is the Game Master's.
+- Daze's stunned 1, Moonbeam's dazzled, Frostbite's weakness to bludgeoning and Hurtling Stone's push are
+  the Game Master's, as is Fire Ray's burning ground.
+- Vitality Lash's and Void Warp's enfeebled 1 on a critical failure is the Game Master's: the fight can end a
+  condition when its holder's turn starts, not when the caster's does. Vitality Lash reaches the undead
+  only, so the Game Master gives a creature with void healing the undead type.
+- Force Bolt's heightening adds 1d4 every 2 ranks. The +1 that comes with each 1d4 is the Game Master's,
+  because the fight grows a focus spell or cantrip by its own dice only.
+- Localized Quake is always the cone. The emanation, and sparing a creature that isn't on solid ground,
+  are the Game Master's.
+- Speed penalties are the Game Master's: Clinging Ice's, and Overstuff's while sickened. So are
+  Overstuff's easy end to sickened on a success, Evil Eye's hold on sickened 1, Waking Nightmare's extra
+  mental damage and waking a sleeper paralyzed, Savor the Sting's bonus against its target, Touch of
+  Undeath's halved vitality healing, Touch of Obedience's immunity for an hour, and Rebuke Death sparing
+  a dying target's wounded value.
+- Scramble Body's slowed lasts the fight, as its sickened does, where 2e ends it with the sickened.
+- One hex a turn is the Game Master's: the fight doesn't stop a witch casting two in one turn.
+- These spells stay text, for the Game Master to run, until the Engine can do what they need:
+  - fast healing: Hymn of Healing, Life Boost and Malignant Sustenance;
+  - healing food eaten later: Cornucopia and Nature's Bounty;
+  - a dying creature, which a fight doesn't have: Stabilize;
+  - a condition set by an attack roll's result, where the fight sets them only by a save: Tangle Vine;
+  - a lasting area of grasping plants: Ranger's Bramble;
+  - a bonus or penalty no fight condition gives: Delusional Pride, Veil of Dreams, Wilding Word and
+    Weapon Surge;
+  - an effect picked by a die roll: Creative Splash;
+  - afflictions, illusions, commands and attitudes: Take its Course, Trickster's Twin and Commanding Lash;
+  - damage dealt when something else happens: Vibrant Thorns, Needle of Vengeance and Vital Luminance;
+  - damage again on each Sustain, or by stages: Malicious Shadow, Personal Blizzard and Curse of Death;
+  - a thrown weapon's own damage: Hand of the Apprentice;
+  - the incapacitation trait, which the fight doesn't run: Dreamer's Call, Shared Nightmare, Charming
+    Touch and Charming Push;
+  - fascinated, dazzled, blinded and concealed, which the fight doesn't run: Captivating Adoration,
+    Appearance of Wealth, Dazzling Flash and Shroud of Night.
 - An opponent with no creature type is reached by no spell that tests for one: Heal and Harm neither mend
   nor hurt it. The Game Master gives every opponent a type.
 - There is no dying in a fight (Engine issue Pasta-Devs/Marinara-Engine#11045). A character at 0 Hit

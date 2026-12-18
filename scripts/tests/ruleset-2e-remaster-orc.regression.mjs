@@ -5417,19 +5417,163 @@ try {
     assert.deepEqual(cry.amount, { dice: "1d8" });
     assert.equal(cry.damageType, "sonic");
     assert.deepEqual(cry.scales, { from: { derived: "cantrip_rank" }, table: byRank(1) });
-    // every spell with mechanics or variants carries a fight in its source
-    const fought = new Set([
-      "electric-arc",
-      "force-barrage",
-      "heal",
-      "harm",
-      "fear",
-      "fireball",
-      "shield",
-      "cry-of-destruction",
-    ]);
+    // each spell with a fight either casts in the fight ("mechanics", with variants or not) or stays text with the
+    // reason its source facts give; a spell with no fight has neither
+    const fought = {
+      "force-barrage": "mechanics",
+      heal: "mechanics",
+      harm: "mechanics",
+      fear: "mechanics",
+      fireball: "mechanics",
+      // cantrips
+      "caustic-blast": "mechanics",
+      daze: "mechanics",
+      "divine-lance": "mechanics",
+      "electric-arc": "mechanics",
+      frostbite: "mechanics",
+      "gouging-claw": "mechanics",
+      ignition: "mechanics",
+      shield: "mechanics",
+      stabilize: "no-fight-effect",
+      "tangle-vine": "no-fight-effect",
+      "telekinetic-projectile": "mechanics",
+      "vitality-lash": "mechanics",
+      "void-warp": "mechanics",
+      // bard, druid and ranger focus spells
+      "hymn-of-healing": "no-fight-effect",
+      cornucopia: "no-fight-effect",
+      "tempest-surge": "mechanics",
+      "rangers-bramble": "no-fight-effect",
+      // cleric domain spells
+      "delusional-pride": "no-fight-effect",
+      "creative-splash": "no-fight-effect",
+      "eradicate-undeath": "mechanics",
+      "cry-of-destruction": "mechanics",
+      "dreamers-call": "incapacitation",
+      "hurtling-stone": "mechanics",
+      "localized-quake": "mechanics",
+      "fire-ray": "mechanics",
+      "rebuke-death": "mechanics",
+      overstuff: "mechanics",
+      "take-its-course": "no-fight-effect",
+      moonbeam: "mechanics",
+      "vibrant-thorns": "no-fight-effect",
+      "natures-bounty": "no-fight-effect",
+      "waking-nightmare": "mechanics",
+      "shared-nightmare": "incapacitation",
+      "savor-the-sting": "mechanics",
+      "charming-touch": "incapacitation",
+      "captivating-adoration": "condition:fascinated",
+      "dazzling-flash": "condition:dazzled",
+      "vital-luminance": "no-fight-effect",
+      "tricksters-twin": "no-fight-effect",
+      "touch-of-obedience": "mechanics",
+      "commanding-lash": "no-fight-effect",
+      "touch-of-undeath": "mechanics",
+      "malignant-sustenance": "no-fight-effect",
+      "appearance-of-wealth": "condition:fascinated",
+      "weapon-surge": "no-fight-effect",
+      // witch hexes
+      "clinging-ice": "mechanics",
+      "evil-eye": "mechanics",
+      "life-boost": "no-fight-effect",
+      "needle-of-vengeance": "no-fight-effect",
+      "shroud-of-night": "condition:concealed",
+      "veil-of-dreams": "no-fight-effect",
+      "wilding-word": "no-fight-effect",
+      "malicious-shadow": "no-fight-effect",
+      "personal-blizzard": "no-fight-effect",
+      "curse-of-death": "no-fight-effect",
+      // wizard school spells
+      "charming-push": "incapacitation",
+      "force-bolt": "mechanics",
+      "hand-of-the-apprentice": "no-fight-effect",
+      "scramble-body": "mechanics",
+    };
+    const sourceSpells = new Map();
+    for (const file of (await readdir(join(sourceDir, "spells"))).filter((each) => each.endsWith(".json")))
+      for (const each of JSON.parse(await readFile(join(sourceDir, "spells", file), "utf8")))
+        sourceSpells.set(each.id, each);
+    for (const [id, expected] of Object.entries(fought)) {
+      assert.ok(sourceSpells.get(id)?.fight, `${id} has a fight in its source`);
+      const { text } = spellMechanics(sourceSpells.get(id));
+      assert.equal(text ?? "mechanics", expected, id);
+    }
     for (const entry of entriesOf("spells").filter((each) => !each.variantOf))
-      assert.equal(!!(entry.mechanics || entry.variants), fought.has(entry.id), entry.id);
+      assert.equal(!!(entry.mechanics || entry.variants), fought[entry.id] === "mechanics", entry.id);
+    for (const [id, each] of sourceSpells)
+      if (each.fight) assert.ok(fought[id], `${id} has a fight but no expectation`);
+    // a damaging cantrip heightens by its own dice off cantrip_rank, every 2 ranks for a Heightened (+2)
+    assert.deepEqual(mech("caustic-blast").scales.table, [
+      [1, 0],
+      [3, 1],
+      [5, 2],
+      [7, 3],
+      [9, 4],
+    ]);
+    assert.equal(mech("caustic-blast").targetCount, 1);
+    assert.deepEqual(mech("daze").targetTypes, { not: { tags: ["mindless"] } });
+    assert.equal(mech("daze").applies, undefined);
+    assert.equal(mech("divine-lance").attackRoll, true);
+    assert.equal(mech("divine-lance").damageType, "spirit");
+    assert.deepEqual(mech("vitality-lash").targetTypes, { is: { types: ["undead"] } });
+    assert.deepEqual(mech("void-warp").targetTypes, { is: { types: ["living"] } });
+    assert.deepEqual(mech("tempest-surge").applies, [
+      { condition: "clumsy", value: 2, on: ["failure"], duration: { rounds: 1 } },
+      { condition: "clumsy", value: 2, on: ["critical_failure"], duration: { rounds: 1 } },
+    ]);
+    // a focus spell above rank 1 heightens from its own rank
+    const eradicate = mech("eradicate-undeath");
+    assert.deepEqual(eradicate.targetTypes, { is: { types: ["undead"] } });
+    assert.equal(eradicate.targetCount, 6);
+    assert.deepEqual(eradicate.scales, { from: { derived: "cantrip_rank" }, table: byRank(4) });
+    assert.deepEqual(eradicate.cost, [{ pool: "focus_points", amount: 1 }]);
+    // Rebuke Death: one living creature for each action, the Focus Point on the parent
+    assert.deepEqual(spell("rebuke-death").mechanics, { kind: "utility", cost: [{ pool: "focus_points", amount: 1 }] });
+    assert.deepEqual(spell("rebuke-death").variants, ["rebuke-death-1", "rebuke-death-2", "rebuke-death-3"]);
+    for (const n of [1, 2, 3]) {
+      const each = mech(`rebuke-death-${n}`);
+      assert.equal(each.kind, "heal");
+      assert.equal(each.targetCount, n);
+      assert.deepEqual(each.amount, { dice: "3d6" });
+      assert.deepEqual(each.targetTypes, { is: { types: ["living"] } });
+    }
+    assert.deepEqual(mech("localized-quake").applies, [
+      { condition: "prone", on: ["failure"], duration: "instant" },
+      { condition: "prone", on: ["critical_failure"], duration: "instant" },
+    ]);
+    assert.deepEqual(mech("savor-the-sting").save, { save: "will", onSuccess: "basic" });
+    assert.deepEqual(mech("touch-of-obedience").applies, [
+      { condition: "stupefied", value: 1, on: ["success"], duration: { rounds: 1, of: "source" } },
+      { condition: "stupefied", value: 2, on: ["failure"], duration: { rounds: 1, of: "source" } },
+      { condition: "stupefied", value: 2, on: ["critical_failure"], duration: { rounds: 10 } },
+      { condition: "prone", on: ["critical_failure"], duration: { rounds: 1, of: "source" } },
+    ]);
+    // a hex cantrip costs nothing
+    assert.equal(mech("evil-eye").cost, undefined);
+    assert.equal(mech("clinging-ice").cost, undefined);
+    // Force Bolt hits without a roll, and heightens by 1d4 every 2 ranks
+    assert.equal(mech("force-bolt").autoHit, true);
+    assert.deepEqual(mech("force-bolt").amount, { dice: "1d4", flat: 1 });
+    assert.deepEqual(mech("force-bolt").scales.table, [
+      [1, 0],
+      [3, 1],
+      [5, 2],
+      [7, 3],
+      [9, 4],
+    ]);
+    assert.deepEqual(mech("scramble-body").targetTypes, { is: { types: ["living"] } });
+    {
+      const modeling = await readFile(join(committedRoot, "MODELING.md"), "utf8");
+      for (const line of [
+        /Force Bolt's heightening adds 1d4/u,
+        /fast healing/u,
+        /One hex a turn/u,
+        /Localized Quake is always the cone/u,
+        /Gouging Claw always deals slashing/u,
+      ])
+        assert.match(modeling, line);
+    }
 
     // the facts the generator refuses
     const conditionIds = new Set(definition.combat.conditions.map((each) => each.condition));
