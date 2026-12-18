@@ -3212,7 +3212,8 @@
         "range": 120,
         "targetCount": 1,
         "targetsPerCostStep": 1,
-        "targetsPerCostStepsEvery": 2
+        "targetsPerCostStepsEvery": 2,
+        "targetsRepeat": true
       },
       "rows": [
         {
@@ -3243,7 +3244,8 @@
         "range": 120,
         "targetCount": 2,
         "targetsPerCostStep": 2,
-        "targetsPerCostStepsEvery": 2
+        "targetsPerCostStepsEvery": 2,
+        "targetsRepeat": true
       },
       "rows": [
         {
@@ -3274,7 +3276,8 @@
         "range": 120,
         "targetCount": 3,
         "targetsPerCostStep": 3,
-        "targetsPerCostStepsEvery": 2
+        "targetsPerCostStepsEvery": 2,
+        "targetsRepeat": true
       },
       "rows": [
         {

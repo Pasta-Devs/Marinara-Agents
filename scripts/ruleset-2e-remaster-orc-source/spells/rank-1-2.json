@@ -170,6 +170,7 @@
       "actions": [1, 2, 3],
       "range": 120,
       "targets": { "1": 1, "2": 2, "3": 3 },
+      "repeat": true,
       "damage": [{ "dice": "1d4", "flat": 1, "type": "force" }],
       "heightened": { "every": 2, "add": { "targets": { "1": 1, "2": 2, "3": 3 } } }
     }

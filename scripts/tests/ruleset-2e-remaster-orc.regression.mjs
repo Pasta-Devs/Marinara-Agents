@@ -5297,6 +5297,8 @@ try {
       assert.equal(variant.mechanics.damageType, "force");
       assert.equal(variant.mechanics.targetsPerCostStep, n);
       assert.equal(variant.mechanics.targetsPerCostStepsEvery, 2);
+      // every shard may hit the same creature
+      assert.equal(variant.mechanics.targetsRepeat, true);
       // a variant is never picked on its own: no builder step offers it
       assert.equal(variant.filters.step, "none");
     }
@@ -5418,6 +5420,11 @@ try {
       /unknown condition "dazed"/u,
     );
     assert.throws(() => check({ ...blast, damage: [{ dice: "2d6", type: "vitality" }] }), /vitality.*vs/u);
+    const { targets: _targets, ...untargeted } = blast;
+    assert.throws(
+      () => check({ ...untargeted, repeat: true, damage: [{ dice: "1d4", type: "force" }] }),
+      /repeat needs targets/u,
+    );
     // an incapacitation spell stays text: no mechanics
     const sleepy = {
       ...base,

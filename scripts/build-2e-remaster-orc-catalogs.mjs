@@ -2247,6 +2247,7 @@ const FIGHT_KEYS = new Set([
   "range",
   "area",
   "targets",
+  "repeat",
   "attack",
   "save",
   "damage",
@@ -2354,6 +2355,13 @@ export function checkSpellFight(where, spell, conditionIds, creatureTags, damage
   check("area", isArea, `{ shape: ${FIGHT_SHAPES.join(", ")}; size in feet }`);
   check("targets", (value) => Number.isInteger(value) && value >= 1 && value <= 20, "a count from 1 to 20");
   check("heal", isAmount, "{ dice, flat }, either or both");
+  // several of its own targets may be one creature (a shard each), so it needs targets, and never an area or self
+  if (fight.repeat !== undefined) {
+    if (fight.repeat !== true) fail("repeat is true or left out");
+    if (fight.targets === undefined) fail("repeat needs targets, the picks that may be the same creature");
+    if (fight.area !== undefined || fight.range === "self")
+      fail("repeat is for creatures picked one by one, not an area or self");
+  }
   if (fight.attack !== undefined && fight.attack !== true) fail("attack is true or left out");
   const { save } = fight;
   if (
@@ -2584,6 +2592,7 @@ export function spellMechanics(spell) {
     if (whom || targetTypes.not) mechanics.targetTypes = targetTypes;
     if (area) mechanics.targetCount = areaTargetCount(area.shape, area.size);
     else if (targets) mechanics.targetCount = targets;
+    if (fight.repeat) mechanics.targetsRepeat = true;
     if (cost) mechanics.cost = cost;
     // heightening
     const more = heals ? atActions(add.heal, count) : fight.damage ? add.damage?.[0] : add.temporary;
