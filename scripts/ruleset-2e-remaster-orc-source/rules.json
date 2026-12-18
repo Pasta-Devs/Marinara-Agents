@@ -2172,7 +2172,7 @@
     ]
   },
   "combat": {
-    "$comment": "A fight by 2e's rules. Three actions and a reaction each turn; a Strike is 1d20 against Armor Class, read as the four degrees of success, a critical hit dealing double damage; each attack after the first in a turn takes the multiple attack penalty, a smaller one with an agile weapon. Walking a Speed costs an action. Ready costs two actions and holds a single action to take as the reaction. A character at 0 hit points is down until healed: the dying track stays the Game Master's.",
+    "$comment": "A fight by 2e's rules. Three actions and a reaction each turn; a Strike is 1d20 against Armor Class, read as the four degrees of success, a critical hit dealing double damage; each attack after the first in a turn takes the multiple attack penalty, a smaller one with an agile weapon. Walking a Speed costs an action. Ready costs two actions and holds a single action to take as the reaction. Grapple, Shove and Trip are Athletics against the target's own Fortitude or Reflex DC and take the attack penalty; Escape and Demoralize do not. A character at 0 hit points is down until healed: the dying track stays the Game Master's.",
     "kind": "attack-vs-defense",
     "health": { "pool": "hp" },
     "defense": { "derived": "armor_class" },
@@ -2280,10 +2280,18 @@
       {
         "condition": "prone",
         "effects": ["half-move-to-stand"],
-        "modifiers": [{ "to": "defense", "flat": -2, "kind": "circumstance" }, { "to": "attacks", "flat": -2, "kind": "circumstance" }]
+        "modifiers": [
+          { "to": "defense", "flat": -2, "kind": "circumstance" },
+          { "to": "attacks", "flat": -2, "kind": "circumstance" }
+        ]
       },
       { "condition": "immobilized", "effects": ["speed-zero"] },
-      { "condition": "grabbed", "effects": ["speed-zero"], "modifiers": [{ "to": "defense", "flat": -2, "kind": "circumstance" }], "endsWhenSourceDown": true },
+      {
+        "condition": "grabbed",
+        "effects": ["speed-zero"],
+        "modifiers": [{ "to": "defense", "flat": -2, "kind": "circumstance" }],
+        "endsWhenSourceDown": true
+      },
       {
         "condition": "restrained",
         "effects": ["speed-zero"],
@@ -2303,9 +2311,82 @@
         "alsoApplies": ["prone"],
         "endsWhen": ["damaged", "healed"]
       },
-      { "condition": "paralyzed", "effects": ["cannot-act"], "modifiers": [{ "to": "defense", "flat": -2, "kind": "circumstance" }] },
+      {
+        "condition": "paralyzed",
+        "effects": ["cannot-act"],
+        "modifiers": [{ "to": "defense", "flat": -2, "kind": "circumstance" }]
+      },
       { "condition": "slowed", "value": { "max": 3 }, "budgets": [{ "budget": "actions", "perValue": -1 }] },
       { "condition": "fleeing", "behavior": { "only": ["move", "escape"], "moves": "away" } }
+    ],
+    "checks": [
+      { "id": "athletics", "label": "Athletics", "value": { "skillMod": "athletics" } },
+      { "id": "acrobatics", "label": "Acrobatics", "value": { "skillMod": "acrobatics" } },
+      { "id": "intimidation", "label": "Intimidation", "value": { "skillMod": "intimidation" } }
+    ],
+    "contests": [
+      {
+        "id": "grapple",
+        "label": "Grapple",
+        "budget": "actions",
+        "strike": true,
+        "attacker": { "checks": ["athletics"] },
+        "defenderDc": { "save": "fortitude" },
+        "onWin": { "applies": [{ "condition": "grabbed", "rounds": 1 }] },
+        "onCriticalWin": {
+          "applies": [
+            { "condition": "grabbed", "rounds": 1 },
+            { "condition": "restrained", "rounds": 1 }
+          ]
+        },
+        "onCriticalLoss": { "appliesToActor": [{ "condition": "prone" }] }
+      },
+      {
+        "id": "shove",
+        "label": "Shove",
+        "budget": "actions",
+        "strike": true,
+        "attacker": { "checks": ["athletics"] },
+        "defenderDc": { "save": "fortitude" },
+        "onWin": { "push": 5 },
+        "onCriticalWin": { "push": 10 },
+        "onCriticalLoss": { "appliesToActor": [{ "condition": "prone" }] }
+      },
+      {
+        "id": "trip",
+        "label": "Trip",
+        "budget": "actions",
+        "strike": true,
+        "attacker": { "checks": ["athletics"] },
+        "defenderDc": { "save": "reflex" },
+        "onWin": { "applies": [{ "condition": "prone" }] },
+        "onCriticalWin": { "applies": [{ "condition": "prone" }], "damage": { "dice": "1d6", "type": "bludgeoning" } },
+        "onCriticalLoss": { "appliesToActor": [{ "condition": "prone" }] }
+      },
+      {
+        "id": "escape",
+        "label": "Escape",
+        "budget": "actions",
+        "attacker": { "checks": ["athletics", "acrobatics"] },
+        "defenderDc": { "check": "athletics" },
+        "actorHolds": ["grabbed"],
+        "onWin": {
+          "ends": [
+            { "condition": "grabbed", "on": "actor" },
+            { "condition": "restrained", "on": "actor" }
+          ]
+        }
+      },
+      {
+        "id": "demoralize",
+        "label": "Demoralize",
+        "budget": "actions",
+        "reach": 30,
+        "attacker": { "checks": ["intimidation"] },
+        "defenderDc": { "save": "will" },
+        "onWin": { "applies": [{ "condition": "frightened", "value": 1 }] },
+        "onCriticalWin": { "applies": [{ "condition": "frightened", "value": 2 }] }
+      }
     ]
   },
   "gm": {
@@ -2313,7 +2394,16 @@
     "sheetGuidance": "The character sheets below are authoritative. Hit points drop with damage and come back with healing. Hero points: a character holds at most 3 and starts each session with 1; give one for heroic, clever or selfless play. A player may spend 1 to have a check they just made rolled again and keep the second result, or spend every hero point they have when they would die, to stay alive and stable at 0 hit points without their wounded value rising. Focus points pay for focus spells, spell slots are counted by spell rank, and both come back with rest. Dying, wounded and doomed are tracks: the rules reference says what values to set them to.",
     "sheetSummary": {
       "fields": ["level", "ancestry", "heritage", "background", "class", "key_ability", "spellcasting_ability"],
-      "derived": ["class_dc", "spell_attack", "spell_dc", "speed_total", "armor_class", "armor_class_shield", "hp_max", "rest_hp"],
+      "derived": [
+        "class_dc",
+        "spell_attack",
+        "spell_dc",
+        "speed_total",
+        "armor_class",
+        "armor_class_shield",
+        "hp_max",
+        "rest_hp"
+      ],
       "lists": [
         { "list": "lore", "nameColumn": "subject", "columns": ["rank"] },
         { "list": "features", "nameColumn": "name" },
@@ -2331,6 +2421,7 @@
     "Lore. A Lore row on the sheet is a narrow subject the character knows. The Engine does not roll Lore rows yet: for a question a character's Lore covers, call for the closest of Arcana, Crafting, Nature, Occultism, Religion or Society and take the easy or very easy entry of the level line.",
     "Knocked out and dying. A character reduced to 0 hit points falls unconscious and takes the dying value by wounded: wounded 0 gives dying 1, wounded 1 gives dying 2, wounded 2 gives dying 3, wounded 3 gives dying 4. If a critical hit or a critical failure on their save brought them down, wounded 0 gives dying 2, wounded 1 gives dying 3, and wounded 2 or more gives dying 4; with Diehard, wounded 3 gives dying 5. Doomed lowers the dying value that kills: a character dies at dying 4, or dying 3 with doomed 1, dying 2 with doomed 2, dying 1 with doomed 3; a character with Diehard (a hold-scarred orc) dies one step later: dying 5, or dying 4 with doomed 1, dying 3 with doomed 2, dying 2 with doomed 3. A dying character who takes damage gets worse: dying 1 becomes 2, dying 2 becomes 3, dying 3 becomes 4, and with Diehard dying 4 becomes 5. If the damage came from a critical hit or a critically failed save, dying 1 becomes 3 and dying 2 or more becomes 4; with Diehard, dying 3 or more becomes 5. When a dying character gets hit points back, or is stabilised, set dying to 0 and raise wounded one step: 0 becomes 1, 1 becomes 2, 2 becomes 3. The Engine has no plain d20 roll for recovery checks yet, so a dying character stays dying until an ally restores hit points or succeeds at a Medicine check to stabilise them (DC 16 at dying 1, DC 17 at dying 2, DC 18 at dying 3, DC 19 at dying 4, DC 20 at dying 5), or a hero point saves them.",
     "Conditions. A fight runs the numbers of these on its own, and checks outside a fight read them too; X is the condition's value. Of two status penalties only the worse one counts, and the same holds for two circumstance penalties. Off-guard: -2 circumstance to AC. Frightened X: -X status to every check, attack, save and DC, AC among them; at the end of each of the frightened character's turns the value drops by 1. Sickened X: the same penalty, but it does not wear off by itself. A sickened character cannot willingly eat or drink anything, potions and elixirs too, and may spend an action retching to roll a Fortitude save against the DC of whatever sickened them: sickened drops by 1 on a success, by 2 on a critical success. Clumsy X: -X status to what Dexterity drives: AC, Reflex, attacks made with Dexterity, and Acrobatics, Stealth and Thievery. Enfeebled X: -X status to what Strength drives: attacks and damage made with Strength, and Athletics. Stupefied X: -X status to what Intelligence, Wisdom or Charisma drives: Will, Perception, the skills keyed to them, spell attacks and spell DCs. A stupefied caster who casts a spell needs a DC 5 flat check, raised by X, or the spell fizzles. Drained X: -X status to Fortitude and other Constitution rolls and DCs. The character also loses hit points equal to their level (at least 1) for each point of drained, and their maximum drops by as much; this loss is not damage. Each full night's rest lowers drained by 1 and raises the maximum back by that step, without healing what was lost. Fatigued: -1 status to AC and saves, and no exploration activity while travelling; a full night's rest ends it. Prone: off-guard and -2 circumstance to the character's own attacks. A prone character moves only by Crawling or by Standing, which ends prone; in a fight they must stand, for an action, before they walk. Taking Cover while prone gives +4 circumstance AC against ranged attacks only, and they stay off-guard. Immobilized: no action with the move trait; to shift a held creature by force, beat the DC of what holds it or its holder's Fortitude DC. Grabbed: off-guard and immobilized. A grabbed character who uses a manipulate action rolls a DC 5 flat check once the action is spent, and on a failure the action does nothing. Restrained: off-guard and immobilized, and no attack or manipulate action other than Escape or Force Open; it takes the place of grabbed. Paralyzed: off-guard, and no action except Recall Knowledge and what the mind alone can do; no Seek either. Unconscious: no actions, -4 status to AC, Perception and Reflex, and off-guard and blinded. The character falls prone and lets go of what they hold, unless the effect or the scene says otherwise. A sleeper at more than 0 hit points wakes when damaged, unless the damage drops them to 0, and also when healed other than by resting, when shaken awake with an Interact action, or when a noise reaches them: at the start of their turn they roll Perception against its DC, or against the Stealth DC of anyone keeping quiet. Slowed X: X fewer actions each turn, taken as the turn starts, so becoming slowed mid-turn costs nothing that turn. Fleeing: every action on the character's turn goes to getting away from the source as fast as they can, and they cannot Delay or Ready. The fight does not run blinded, dazzled, confused, controlled, stunned, quickened, encumbered, persistent damage, the flat checks above, drained's lost hit points, the dropped items and noises of unconscious, enfeebled's penalty to the Strength damage of a Strike rolled with Dexterity, or immobilized's ban on Standing, Stepping and Crawling: rule those yourself.",
+    "Contests. A fight offers Grapple, Shove and Trip, each Athletics against the target's Fortitude or Reflex DC and each counted toward the multiple attack penalty, and Escape and Demoralize, which are not. It rolls them against the target's DC and puts on what the result says. What it leaves to you: Grapple, Shove and Trip need a free hand and a target no more than one size larger. A grab lasts until the end of the grappler's next turn and ends early if the grappler moves away; the fight takes it off when the target's next turn ends. On a critically failed Grapple the target may grab the grappler instead of knocking them prone. Whoever shoves may Stride after the target the same distance. Escape is against the Athletics DC of the one holding the character, so aim it at them; it may use the unarmed attack modifier instead, it counts toward the multiple attack penalty, a critical success lets the character Stride 5 feet, and after a critical failure they cannot try to Escape again until their next turn. Demoralize takes a -4 circumstance penalty if the target does not understand the character's language, and a target cannot be Demoralized by the same character again for 10 minutes. Disarm and Feint are not run. Disarm is Athletics against Reflex DC and needs a free hand: a critical success knocks the item out of the target's grasp; a success gives the target -2 circumstance to attacks with it, and further Disarms against it +2 circumstance, until the start of its turn; a critical failure leaves the one trying off-guard until the start of their next turn. Feint is Deception against Perception DC: a success leaves the target off-guard to the feinter's next melee Strike this turn, a critical success to their melee attacks until the end of their next turn, and a critical failure leaves the feinter off-guard to the target's melee attacks until the end of their next turn.",
     "Rest. A night's rest is 8 hours of sleep: use the Rest for 8 hours command. It refills spell slots and focus points and lowers doomed one step. It does not clear wounded: wounded ends only when someone restores the character's hit points with Treat Wounds, or when the character is back at full hit points and rests for 10 minutes; then set wounded to 0. It does not restore hit points: restore the number the sheet shows as Night's rest healing. Refocus is 10 minutes spent on the source of a character's focus spells, and it restores 1 focus point."
   ]
 }

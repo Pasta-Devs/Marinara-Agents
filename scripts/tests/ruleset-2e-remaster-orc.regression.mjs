@@ -7038,6 +7038,120 @@ try {
         assert.match(gmReference, words);
       }
     }
+    // ── contests: grapple, trip, demoralize and the rest ──
+    {
+      // the checks a contest reads are the sheet's own skill modifiers
+      assert.deepEqual(c.checks, [
+        { id: "athletics", label: "Athletics", value: { skillMod: "athletics" } },
+        { id: "acrobatics", label: "Acrobatics", value: { skillMod: "acrobatics" } },
+        { id: "intimidation", label: "Intimidation", value: { skillMod: "intimidation" } },
+      ]);
+      for (const check of c.checks)
+        assert.ok(
+          definition.sheet.skills.some((skill) => skill.id === check.id),
+          check.id,
+        );
+      const k = (id) => c.contests.find((x) => x.id === id);
+      assert.deepEqual(
+        c.contests.map((x) => x.id),
+        ["grapple", "shove", "trip", "escape", "demoralize"],
+      );
+      const athleticsVs = (save) => ({ attacker: { checks: ["athletics"] }, defenderDc: { save } });
+      const proneOnActor = { appliesToActor: [{ condition: "prone" }] };
+      // grapple: Athletics against Fortitude DC; grabbed on a success, restrained on a critical one, each
+      // until the end of the target's next turn; a critical failure lands the grappler prone
+      assert.deepEqual(k("grapple"), {
+        id: "grapple",
+        label: "Grapple",
+        budget: "actions",
+        strike: true,
+        ...athleticsVs("fortitude"),
+        onWin: { applies: [{ condition: "grabbed", rounds: 1 }] },
+        onCriticalWin: {
+          applies: [
+            { condition: "grabbed", rounds: 1 },
+            { condition: "restrained", rounds: 1 },
+          ],
+        },
+        onCriticalLoss: proneOnActor,
+      });
+      // shove: Athletics against Fortitude DC; 5 feet away, 10 on a critical success
+      assert.deepEqual(k("shove"), {
+        id: "shove",
+        label: "Shove",
+        budget: "actions",
+        strike: true,
+        ...athleticsVs("fortitude"),
+        onWin: { push: 5 },
+        onCriticalWin: { push: 10 },
+        onCriticalLoss: proneOnActor,
+      });
+      // trip: Athletics against Reflex DC; prone, and 1d6 bludgeoning too on a critical success
+      assert.deepEqual(k("trip"), {
+        id: "trip",
+        label: "Trip",
+        budget: "actions",
+        strike: true,
+        ...athleticsVs("reflex"),
+        onWin: { applies: [{ condition: "prone" }] },
+        onCriticalWin: { applies: [{ condition: "prone" }], damage: { dice: "1d6", type: "bludgeoning" } },
+        onCriticalLoss: proneOnActor,
+      });
+      // escape: the better of Athletics and Acrobatics against the Athletics DC of the one picked, only
+      // while grabbed; it ends grabbed and restrained. It takes no strike's place, so a restrained
+      // character (no attacks) can still try it
+      assert.deepEqual(k("escape"), {
+        id: "escape",
+        label: "Escape",
+        budget: "actions",
+        attacker: { checks: ["athletics", "acrobatics"] },
+        defenderDc: { check: "athletics" },
+        actorHolds: ["grabbed"],
+        onWin: {
+          ends: [
+            { condition: "grabbed", on: "actor" },
+            { condition: "restrained", on: "actor" },
+          ],
+        },
+      });
+      // demoralize: Intimidation against Will DC, within 30 feet; frightened 1, frightened 2 on a critical
+      assert.deepEqual(k("demoralize"), {
+        id: "demoralize",
+        label: "Demoralize",
+        budget: "actions",
+        reach: 30,
+        attacker: { checks: ["intimidation"] },
+        defenderDc: { save: "will" },
+        onWin: { applies: [{ condition: "frightened", value: 1 }] },
+        onCriticalWin: { applies: [{ condition: "frightened", value: 2 }] },
+      });
+      // the attack-trait maneuvers count toward the multiple attack penalty; the rest do not
+      for (const id of ["grapple", "shove", "trip"]) assert.equal(k(id).strike, true, id);
+      for (const id of ["escape", "demoralize"]) assert.notEqual(k(id).strike, true, id);
+      // the restrained cap on attacks blocks every strike contest but never Escape
+      assert.equal(c.conditions.find((x) => x.condition === "restrained").attacksPerTurn, 0);
+      // a critical success makes restrained ride with grabbed, so Escape, offered while grabbed, frees both
+      assert.ok(k("grapple").onCriticalWin.applies.some((x) => x.condition === "grabbed"));
+      // Disarm and Feint are not run: no result of either fits what a contest can hold
+      for (const id of ["disarm", "feint"]) assert.equal(k(id), undefined, id);
+      // every condition a contest names is one the fight runs
+      const runs = new Set(c.conditions.map((x) => x.condition));
+      for (const contest of c.contests)
+        for (const result of [contest.onWin, contest.onCriticalWin])
+          for (const entry of [...(result?.applies ?? []), ...(result?.ends ?? [])])
+            assert.ok(runs.has(entry.condition), `${contest.id}: ${entry.condition}`);
+      // the Game Master reads what the contests leave to them
+      assert.match(gmReference, /Contests\. /u);
+      for (const words of [
+        /free hand/u,
+        /one size larger/u,
+        /Disarm and Feint are not run/u,
+        /same character again for 10 minutes/u,
+        /Stride 5 feet/u,
+      ]) {
+        assert.match(gmReference, words);
+      }
+    }
     assert.equal(definition.coverage.combat, true);
     // the Engine holds the coverage summary to 400 characters
     assert.ok(definition.coverage.summary.length <= 400, `${definition.coverage.summary.length} characters`);
