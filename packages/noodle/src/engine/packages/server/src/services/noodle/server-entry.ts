@@ -1,4 +1,4 @@
-import type { FastifyInstance } from "fastify";
+import type { DB } from "../../db/connection.js";
 import type { HostPackageFileApi } from "../../lib/host-runtime.js";
 import { noodleRoutes } from "../../routes/noodle.routes.js";
 import { buildRecentSocialMediaActivityBlock } from "./noodle-context.js";
@@ -11,7 +11,7 @@ export async function activate({
   app,
   api,
 }: {
-  app: FastifyInstance;
+  app: { db: DB };
   // The manifest declares Capability API 1.867, so registerRoutes (1.866) and media (1.867) are there.
   api: Required<Pick<HostPackageFileApi, "registerRoutes" | "media">> & {
     registerService<T>(key: string, service: T): () => void | Promise<void>;

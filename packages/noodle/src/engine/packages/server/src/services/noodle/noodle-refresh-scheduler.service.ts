@@ -1,4 +1,4 @@
-import type { FastifyInstance } from "fastify";
+import type { DB } from "../../db/connection.js";
 import { logger } from "../../lib/logger.js";
 import { createNoodleStorage } from "../storage/noodle.storage.js";
 import { AUTOMATIC_GENERATION_HEADER } from "../generation/connection-admission.js";
@@ -39,7 +39,7 @@ export function noodleRefreshRetryDelayMs(statusCode: number, failureAttempts: n
 
 /** `refresh` is the handler of Noodle's POST /api/noodle/refresh route, called directly. */
 export function startNoodleRefreshScheduler(
-  app: FastifyInstance,
+  app: { db: DB },
   refresh: (request: Request) => Response | Promise<Response>,
 ) {
   const noodle = createNoodleStorage(app.db);
@@ -164,12 +164,6 @@ export function startNoodleRefreshScheduler(
   };
 
   scheduleNext(NOODLE_SCHEDULER_INITIAL_DELAY_MS);
-  app.addHook("onClose", async () => {
-    stopped = true;
-    if (timer) clearTimeout(timer);
-    timer = null;
-    await active?.catch(() => {});
-  });
 
   logger.info("[noodle-scheduler] Automatic timeline refresh scheduler started");
   return {
