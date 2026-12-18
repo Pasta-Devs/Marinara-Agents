@@ -19,6 +19,8 @@ export type ScopeTargetGroup = { id: string; label: string; chatIds: string[] };
 export type ScopeTargetCharacter = {
   id: string;
   label: string;
+  /** The card's name without the "(1)" that tells same-name cards apart in a picker. */
+  name?: string;
   comment?: string;
 };
 export type ScopeTargetPersona = {

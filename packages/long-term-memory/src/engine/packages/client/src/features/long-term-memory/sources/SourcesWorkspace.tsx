@@ -621,8 +621,12 @@ export default function SourcesWorkspace({
     }
     return byName;
   }, [scopeTargets.data?.chats]);
+  // A row already names its chat, so its characters show by plain name: "Rin", not the picker's "Rin (1)".
   const characterLabelById = useMemo(
-    () => new Map((scopeTargets.data?.characters ?? []).map((character) => [character.id, character.label])),
+    () =>
+      new Map(
+        (scopeTargets.data?.characters ?? []).map((character) => [character.id, character.name ?? character.label]),
+      ),
     [scopeTargets.data?.characters],
   );
   const scopeTargetOptions = useMemo((): ScopeTarget[] => {

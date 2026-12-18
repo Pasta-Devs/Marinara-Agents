@@ -16,6 +16,7 @@
 - In the Hidden messages window, each row now shows its first message under its number, so you can tell rows apart without opening them. Unhide from AI is an eye button next to the row's arrow, an open row's lines sit under its name, and "Unhide selected" shows a count only once you tick a row.
 - With a mouse, the Archive and Delete icons on Memory Vault rows and the Import and Hide icons on wide Sources rows now show only when you point at a row, tab to it or open it, so long lists read as titles. On a touch screen they stay visible.
 - A Sources row's round avatar now shows the first letter of each word, so a name like "Rin (Kitsune)" reads "RK" instead of "R(".
+- When two character cards share a name, a Sources row now shows both as "Rin". The "Rin (1)" that tells the two apart now appears only in the lists where you pick a character.
 
 ## 1.8.0 — 2026-12-17
 

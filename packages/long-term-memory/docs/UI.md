@@ -464,6 +464,7 @@ row is ticked) that ticks only the rows loaded so far, and at most the first 100
 character, else of the chat or source title: the first letter or digit of each of the first two words that have one) and one meta line, "{who} · {n} messages". Each part comes from what the
 preview and scope targets already carry, so a part the client does not have is left out: who needs exactly one chat with
 that name, and the count (the span of message numbers) needs a message range. A row with no part keeps its summary.
+Who uses each character's plain name, not the "(1)" a picker adds to tell same-name cards apart.
 A row has one primary text button, "Import" (or "Retry" when its extraction did not finish); Hide from list, Re-extract,
 Review drafts and Manage sit in its More actions menu. A chip shows only when it says something: Update available, Context
 changed or Extraction incomplete. A hidden row has no Import button; when it can be imported, its More actions menu offers Import, and Show in list puts it back. After a menu action that keeps the row, focus returns to the row's More actions button.

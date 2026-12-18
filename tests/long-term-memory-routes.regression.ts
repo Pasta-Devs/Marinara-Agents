@@ -3153,7 +3153,10 @@ async function main(routeScenario: RouteScenario) {
       assert.equal(
         allScopeTargets
           .json()
-          .characters.some((character: any) => character.id === "character-nyra" && character.label === "Nyra"),
+          .characters.some(
+            (character: any) =>
+              character.id === "character-nyra" && character.label === "Nyra" && character.name === "Nyra",
+          ),
         true,
       );
       assert.deepEqual(allScopeTargets.json().localCharacters, []);
