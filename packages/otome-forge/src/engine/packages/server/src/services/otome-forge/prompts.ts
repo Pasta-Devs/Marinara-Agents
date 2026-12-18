@@ -234,7 +234,6 @@ import {
   type Heat,
   type ImageRating,
   LIMIT_IDS,
-  LIMIT_LEVELS,
   LIMIT_PROMPT_TEXT,
   type LimitId,
   type LimitLevel,
@@ -242,6 +241,7 @@ import {
   contentNeedsAgeGate,
   consentAllowedIds,
   consentOpen,
+  effectiveContent,
   explicitCgAllowed,
   intimacyOpen,
   limitIsFixed,
@@ -656,6 +656,8 @@ export interface ContentContractInput {
   kind: ContractKind;
   /** The shared chapter prefix. Goodnights also use scene limits but have their own writing directions. */
   chapter?: boolean;
+  /** A world or arc outline names the events to plan without writing the scenes. */
+  outline?: boolean;
 }
 
 /** The comfort rule. */
@@ -749,22 +751,6 @@ function names(lis: readonly ContractPerson[]): string {
     .join(", ");
 }
 
-/** Resolve repeated names before the chapter derives any advice from the limits, including consent and gore. */
-function chapterContent(content: ContentSettings): ContentSettings {
-  if (!content.custom.length) return content;
-  const limits = { ...content.limits };
-  const custom = new Map<string, ContentSettings["custom"][number]>();
-  for (const limit of content.custom) {
-    const key = limit.text.trim().toLowerCase();
-    const id = LIMIT_IDS.find((id) => LIMIT_PROMPT_TEXT[id] === key || id === key);
-    const previous = id ? limits[id] : custom.get(key)?.level;
-    if (previous && LIMIT_LEVELS.indexOf(previous) >= LIMIT_LEVELS.indexOf(limit.level)) continue;
-    if (id) limits[id] = limit.level;
-    else custom.set(key, limit);
-  }
-  return { ...content, limits, custom: [...custom.values()] };
-}
-
 function limitLines(content: ContentSettings) {
   // A limit the rules hold at Line is a Line whatever the document says (the gate is taken as confirmed: see above).
   const level = (id: LimitId) => (limitIsFixed(id, content, true) ? "line" : content.limits[id]);
@@ -801,9 +787,16 @@ const MC_ROLE_TEXT: Record<McRole, string> = {
 };
 
 /** The contract text for this kind of prompt. `image` returns English tags to append to the image prompt. */
-export function otomeContentContract({ world, lis, kind, chapter = false }: ContentContractInput): string {
+export function otomeContentContract({
+  world,
+  lis,
+  kind,
+  chapter = false,
+  outline = false,
+}: ContentContractInput): string {
   if (kind === "image") return otomeImageTags({ world, people: lis, use: "clothed" });
-  const content = chapter ? chapterContent(world.content) : world.content;
+  const content = effectiveContent(world.content);
+  const story = chapter || outline;
   const { lines, veils, allowed } = limitLines(content);
   // #2279: the Settings notice reads the same consentOpen, so the two always agree on whether a refusal stops a scene.
   const open = consentOpen(content);
@@ -812,24 +805,33 @@ export function otomeContentContract({ world, lis, kind, chapter = false }: Cont
   if (kind === "planner" || kind === "scene" || kind === "chat") {
     const nsfw = contentNeedsAgeGate(content);
     const darkness =
-      chapter && content.darkness === "dark"
+      story && content.darkness === "dark"
         ? "Darkness: Dark romance. Villains can be genuine threats, even to the protagonist. Violence has consequences. The protagonist survives."
         : DARKNESS_TEXT[content.darkness];
     if (nsfw) rules.push(NO_MINORS);
-    const heat = chapter && content.heat === "explicit" ? CHAPTER_EXPLICIT : HEAT_TEXT[content.heat];
+    const heat =
+      story && content.heat === "explicit"
+        ? outline
+          ? "Heat: NSFW, explicit. When the story calls for sex between adults, name the event in the outline and give it consequences. Leave the scene itself to the narrator."
+          : CHAPTER_EXPLICIT
+        : HEAT_TEXT[content.heat];
     rules.push(heat, nsfw && content.darkness === "angst" ? `${darkness} ${ANGST_NSFW}` : darkness);
     if (!nsfw) rules.push(SFW_LANGUAGE);
     if (nsfw) {
       // Dark romance alone also needs the age gate, but never raises SFW Heat.
       const language = intimacyOpen(content) ? CHAPTER_LANGUAGE : SFW_LANGUAGE;
-      rules.push(romanceRule(open, chapter), chapter ? language : LANGUAGE);
+      rules.push(romanceRule(open, story), story ? language : LANGUAGE);
       if (intimacyOpen(content) && content.mcRole) rules.push(MC_ROLE_TEXT[content.mcRole]);
       if (content.darkness === "dark") rules.push(open ? DARK_ADDITION_OPEN : DARK_ADDITION);
       if (open) rules.push(CONSENT);
     }
     // Heat governs intimacy. Nonsexual limits, including gore, can be set independently in an SFW chapter.
-    if ((nsfw || chapter) && allowed.length) {
+    if ((nsfw || story) && allowed.length) {
       rules.push(`Allowed on the page (the player opted in): ${allowed.join("; ")}.`);
+      if (outline)
+        rules.push(
+          "When the premise calls for an allowed element, keep it in the plan. Permission alone is no reason to add it.",
+        );
       if (chapter)
         rules.push(
           "When the scene calls for an allowed element, put it in that node’s guide and depict it directly in the scene. Leave it out when it has no reason to be there.",
@@ -839,7 +841,7 @@ export function otomeContentContract({ world, lis, kind, chapter = false }: Cont
     if (lines.length) rules.push(`Lines (never written, not even implied): ${lines.join("; ")}.`);
     if (veils.length)
       rules.push(`Veils (may happen only off the page; cut away and show at most the aftermath): ${veils.join("; ")}.`);
-    if (chapter) {
+    if (story) {
       // A broken limb described in close-up can cross the player's limit even if the scene never mentions blood.
       const gore = LIMIT_PROMPT_TEXT.gore;
       if (lines.includes(gore))
@@ -876,7 +878,7 @@ export function otomeContentContract({ world, lis, kind, chapter = false }: Cont
     if (never.length) rules.push(`Never write or mention: ${never.join("; ")}.`);
   }
   rules.push(
-    chapter
+    story
       ? "Keep Heat and Darkness in force. A Line overrides a Veil, and both override Allow. Adapt any conflicting guide, memory or choice. Replace events that cross a Line entirely. Never reveal veiled details through dialogue or flashbacks."
       : "If the story reaches for a Line, it turns away.",
     "Never mention these rules in the writing.",
@@ -1429,11 +1431,16 @@ export function worldPlanMessages({
     centralMystery
       ? "- The love interests' goals compete with the protagonist's own goal."
       : "- Each love interest has a personal goal or tension of their own.",
+    ...(world.content.darkness === "dark"
+      ? [
+          "- If the premise holds a threat, establish who can carry it out and what the protagonist stands to lose. Leave them free to resist someone they desire.",
+        ]
+      : []),
     "- Never assume the protagonist's gender: use their pronouns.",
     "- Omit an optional field rather than writing null.",
     bannedPhrasesRule(world.bannedPhrases),
     "",
-    otomeContentContract({ world, lis: contractPeople(cast), kind: "planner" }),
+    otomeContentContract({ world, lis: contractPeople(cast), kind: "planner", outline: true }),
   ].join("\n");
   const user = [
     "PREMISE",
@@ -2052,15 +2059,49 @@ const TENSION_WORDS = ["calm", "charged", "strained", "breaking"] as const;
 /** Under NSFW Heat a planner may also give a first night together a key image (said only then: SFW stays as it was). */
 const firstNightCg = (world: Pick<World, "content">) => world.content.heat !== "sfw";
 
-/**
- * #2728: while sex scenes go to their own connection (sexHandoff), a planner that writes a chapter's nodes may mark the
- * one that reaches sex: its node shape gains the field and its node rules this sentence, in approved wording. Off,
- * every planner is as it was.
- */
+/** Explicit scenes need a cue even when Story also writes them. Only the handoff enables separate routing. */
 const SEX_NODE_RULE = "sex: true only for a node whose guide reaches sex; omit it otherwise.";
 type SexWorld = Parameters<typeof sexHandoff>[0];
-const sexField = (world: SexWorld) => (sexHandoff(world) ? ', "sex": true' : "");
-const sexRule = (world: SexWorld) => (sexHandoff(world) ? ` ${SEX_NODE_RULE}` : "");
+const marksSex = (world: SexWorld) => world.content.heat === "explicit" || sexHandoff(world);
+const sexField = (world: SexWorld) => (marksSex(world) ? ', "sex": true' : "");
+const sexRule = (world: SexWorld) => {
+  if (!marksSex(world)) return "";
+  return world.content.heat === "explicit"
+    ? ` ${SEX_NODE_RULE} When the story calls for sex within the player's limits, give it a scene of its own. Say who has sex and what changes between them. Mark that scene, never just attraction, an invitation, a possible outcome or the aftermath. Leave room for a different choice.`
+    : ` ${SEX_NODE_RULE}`;
+};
+
+/** A plan can outlive a Heat change. Its writing cue must never raise the current Heat. */
+export const explicitBeat = (world: Pick<World, "content">, node: ChapterNode) =>
+  world.content.heat === "explicit" && (node.intimate === true || node.sex === true);
+
+const INTIMATE_TASK =
+  'The plan calls for sex between adults in this scene. Give the act itself the middle of the scene, on the page, in the viewpoint character’s own language. Follow their physical actions and responses moment by moment. Stay with them through it before moving to the aftermath. A time jump, a summary or just the build-up would miss the scene. Add "intimate": true to at least two main segments that directly describe the act itself, never to anticipation or aftermath. If a Line, Veil, character boundary or prior choice rules it out, honour that instead. In that case alone, put the exact words of the applicable limit or prior decision from the supplied context in the top-level string "limited", with no marked segments.';
+
+/** Only the player's existing limits and story can explain a change of plan. Keep the evidence out of saved scenes. */
+export function sceneBoundaries({
+  world,
+  chapter,
+  node,
+  units,
+  storySoFar,
+  memory,
+  recalls,
+  prologue,
+}: BeatMessagesInput) {
+  const { lines, veils } = limitLines(effectiveContent(world.content));
+  return [
+    ...lines,
+    ...veils,
+    ...units.filter((unit) => node.cast.includes(unit.id)).flatMap((unit) => unit.bible?.redLines ?? []),
+    ...storySoFar,
+    memory,
+    recalls ?? "",
+    prologue ?? "",
+    chapter.thoughts ?? "",
+    ...(chapter.questions ?? []).filter((entry) => entry.node === node.i).map((entry) => entry.answer ?? ""),
+  ];
+}
 
 /** P6's and P12's line on what the cg brief may show at this world's rating, when it has one. */
 const briefRule = (world: Pick<World, "content" | "images">) => {
@@ -2791,7 +2832,7 @@ export function arcPlanMessages(
       ? "You are the arc planner of an otome visual novel: a character-driven romance mystery. You plan one story arc: a run of main chapters with one goal (a happening, an adventure, a problem to deal with, or a mystery of its own, solved in its last chapter), one big event near its end, and the central mystery's reveals placed where they land. Each chapter is planned later from your outline, one at a time."
       : "You are the arc planner of an otome visual novel: a character-driven romance. You plan one story arc: a run of main chapters with one shared goal or situation (a happening, an adventure, a project, or a personal dilemma, resolved in its last chapter) and one big event near its end. Each chapter is planned later from your outline, one at a time.",
     "Reply with ONLY a JSON object of this shape:",
-    '{"kind": "<the kind asked for>", "label": "<2–5 words, spoiler-free; the player sees this>", "theme": "<one short sentence>", "goal": "<one short sentence: what the protagonist is after in this arc>", "directions": "<one or two short sentences>", "chapters": ["<one short sentence per chapter, in play order>"], "endsWith": {"what": "<one short sentence: the big event the last chapter carries, and the answer when the goal is a mystery>", "chapter": 0}, "reveals": [{"chapter": 0, "kind": "piece|truth", "li": "<love interest id, piece only>", "what": "<one sentence: what the protagonist learns>"}], "antagonist": {"name": "<name>", "want": "<one short sentence>", "whyNow": "<one short sentence>"}' +
+    `{"kind": "${breathing ? "breathing" : "story"}", "label": "<2–5 words, spoiler-free; the player sees this>", "theme": "<one short sentence>", "goal": "<one short sentence: what the protagonist is after in this arc>", "directions": "<one or two short sentences>", "chapters": ["<one short sentence per chapter, in play order>"], "endsWith": ${breathing ? "null" : '{"what": "<one short sentence: the big event the last chapter carries, and the answer when the goal is a mystery>", "chapter": 0}'}, "reveals": [{"chapter": 0, "kind": "piece|truth", "li": "<love interest id, piece only>", "what": "<one sentence: what the protagonist learns>"}], "antagonist": {"name": "<name>", "want": "<one short sentence>", "whyNow": "<one short sentence>"}` +
       (newcomer ? ', "newcomer": {"how": "<one short sentence: the scene they are met in>"}' : "") +
       ', "judgment": {"question": "<one short question>", "answers": ["<plausible answer>", "<plausible answer>"], "chapters": [0]}}',
     "FIELDS",
@@ -2840,10 +2881,15 @@ export function arcPlanMessages(
     `- Write the label, theme, goal, purposes, endsWith, reveals and the judgment's question and answers in ${world.language}.`,
     "- Omit an optional field rather than writing null.",
     "",
-    STORY_PACING_INSTRUCTION,
-    otomeWritingRules({ story: false, style: world.writingStyle, banned: world.bannedPhrases }),
+    "Let each chapter change what someone wants or is prepared to risk. Build major turns through quieter moments.",
+    ...(world.content.darkness === "dark" && !breathing
+      ? [
+          "Where the story calls for danger, give the protagonist a difficult choice between what they want and what they fear. When trust breaks, carry the consequences of a betrayal into later chapters, even after intimacy.",
+        ]
+      : []),
+    otomeWritingRules({ story: false, chapter: true, style: world.writingStyle, banned: world.bannedPhrases }),
     "",
-    otomeContentContract({ world, lis: units.map((unit) => ({ name: unit.name })), kind: "planner" }),
+    otomeContentContract({ world, lis: units.map((unit) => ({ name: unit.name })), kind: "planner", outline: true }),
   ].join("\n");
   const user = [
     "WORLD",
@@ -3727,6 +3773,7 @@ export function beatMessages({
     "",
     `Narrate node ${node.i + 1} of ${chapter.nodes.length}${last ? ", the chapter's last" : ""}:`,
     `What happens: ${node.guide}`,
+    ...(!pov && explicitBeat(world, node) ? [INTIMATE_TASK] : []),
     node.place ? `It opens here: ${node.place}` : "",
     framing,
     ...arcLines,
@@ -4496,7 +4543,7 @@ export function confrontationMessages(input: ConfrontationMessagesInput): OtomeM
       : []),
     `- ${name}'s red lines hold whatever the protagonist does; every cruelty has a reason ${name} believes. Nobody apologizes on the spot.`,
     world.content.darkness === "dark"
-      ? consentOpen(chapterContent(world.content))
+      ? consentOpen(world.content)
         ? `- Dark romance: in every round at least one stance lets the protagonist refuse ${name} outright; the refusal is the protagonist's own, and whether ${name} backs down follows who ${name} is.`
         : `- Dark romance: in every round at least one stance lets the protagonist refuse ${name} outright, and the story honours it.`
       : "",
@@ -4609,6 +4656,11 @@ export function closerMessages(input: ConfrontationMessagesInput): OtomeMessage[
     "",
     `Write the closer of node ${node.i + 1} of ${chapter.nodes.length}, between ${protagonist} and ${name} (id ${li}):`,
     `What happens: ${node.guide}`,
+    ...(explicitBeat(world, node)
+      ? [
+          "Only the opened ending, if the choices and limits permit it, carries the planned sex through on the page. Leave every other ending free of it.",
+        ]
+      : []),
     node.place ? `It opens here: ${node.place}` : "",
     ...arcFraming({ chapter, node, units, state, world, friends }),
     ...toysLines(world, toys),
@@ -8590,7 +8642,7 @@ export function cgWriterMessages(input: CgWriterInput): OtomeMessage[] {
       ]
     : [];
   // The world's own Lines and Veils, in the CONTENT CONTRACT's words, so the rating line's "Line" and "Veil" name them.
-  const { lines: limitsLine, veils: limitsVeil } = limitLines(world.content);
+  const { lines: limitsLine, veils: limitsVeil } = limitLines(effectiveContent(world.content));
   const limits = [
     ...(limitsLine.length ? [`- Lines (never written, not even implied): ${limitsLine.join("; ")}.`] : []),
     ...(limitsVeil.length

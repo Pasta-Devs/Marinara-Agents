@@ -74,6 +74,10 @@ import {
 } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/prompts.ts";
 import { normalizePlayer } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/schemas/player.ts";
 import { normalizeItem } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/schemas/wish.ts";
+import {
+  DatePlanReplySchema,
+  normalizeDatePlanReply,
+} from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/minigames/date-night.ts";
 import { registerClawRoutes } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/routes/claw.ts";
 import { registerDateRoutes } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/routes/dates.ts";
 import { registerStoryRoutes } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/routes/story.ts";
@@ -613,6 +617,33 @@ test("a date is 4 model calls, pays once whatever the outcome, and keeps its ans
   // An awkward evening still pays (failure pays; caps limit rewards, never play).
   assert.equal(awkward.body.grants.length, 2);
   assert.equal((await t.state()).timeline.filter((entry) => entry.kind === "first-date").length, 1);
+});
+
+test("a date keeps its Explicit narration cue on the server without a hand-off", async () => {
+  const t = await dateWorld("r-dateheat-aa0001", {
+    content: { ...defaultContent(), heat: "explicit" },
+    plan: () =>
+      datePlan({ beats: [{ guide: "They arrive." }, { guide: "They stay.", sex: true }, { guide: "Dawn." }] }),
+  });
+  const started = await startDate(t);
+  const chapter = (await t.store.readDoc(chapterId(t.runId, started.date.key), normalizeChapter))!;
+  assert.deepEqual(
+    chapter.nodes.map((node) => node.intimate),
+    [undefined, true, undefined],
+  );
+  assert.ok(chapter.nodes.every((node) => !node.sex));
+  assert.ok(!JSON.stringify(started).includes('"intimate"'));
+});
+
+test("a date respects a stricter custom copy of a built-in tag", () => {
+  const content = defaultContent();
+  content.limits.gore = "allow";
+  content.custom = [{ text: "Gore", level: "line" }];
+  const reply = DatePlanReplySchema.parse(datePlan({ tags: ["gore"] }));
+  const plan = () => normalizeDatePlanReply(reply, { world: { content }, liState: defaultLiState() });
+  assert.match(String(plan()), /the date reaches for a Line \(gore\)/);
+  content.custom[0]!.level = "veil";
+  assert.equal(typeof plan(), "object");
 });
 
 test("#2303: a date taken with several has them all in every scene, scores for them together, and pays its first-timers", async () => {

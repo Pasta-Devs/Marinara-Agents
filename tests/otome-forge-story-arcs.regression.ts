@@ -48,6 +48,7 @@ import {
   bibleGrowthMessages,
   chapterPlanMessages,
   withLore,
+  worldPlanMessages,
 } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/prompts.ts";
 import {
   dueFields,
@@ -1767,6 +1768,44 @@ test("an arc keeps a valid judgment, its chapters before the truth, and drops a 
     "number",
     "read",
   ]);
+});
+
+test("world and arc outlines respect repeated limits and keep dark stakes out of breathing arcs", () => {
+  const content = defaultContent();
+  content.heat = "explicit";
+  content.darkness = "dark";
+  content.limits.gore = "allow";
+  content.custom = [{ text: "Gore", level: "line" }];
+  const input = {
+    world: world(content),
+    player: ines,
+    units,
+    state: planContext(null, 1).state,
+    memory: "",
+    previous: [],
+    chapters: [],
+    number: 1,
+    from: 1,
+  };
+  const cast = units.map((unit) => ({ unit }));
+  const setup = worldPlanMessages({ ...input, cast })[0]!.content;
+  const story = arcPlanMessages(input)[0]!.content;
+  for (const outline of [setup, story]) {
+    assert.match(outline, /^- Lines [^\n]*\bgore\b/imu);
+    assert.doesNotMatch(outline, /^- Allowed on the page[^\n]*\bgore\b/imu);
+    assert.doesNotMatch(outline, /Depth, real or fake|erotic fanfiction|depict it directly in the scene/u);
+  }
+  assert.match(setup, /what the protagonist stands to lose/u);
+  assert.match(story, /carry the consequences of a betrayal/u);
+  assert.ok(story.includes('{"kind": "story"'));
+  const breathing = arcPlanMessages({ ...input, choice: "breathe" })[0]!.content;
+  assert.match(breathing, /BREATHING arc: no antagonist/u);
+  assert.doesNotMatch(breathing, /carry the consequences of a betrayal/u);
+  assert.ok(breathing.includes('{"kind": "breathing"'));
+  assert.ok(breathing.includes('"endsWith": null'));
+  const ordinary = { ...input, world: world() };
+  assert.doesNotMatch(worldPlanMessages({ ...ordinary, cast })[0]!.content, /what the protagonist stands to lose/u);
+  assert.doesNotMatch(arcPlanMessages(ordinary)[0]!.content, /carry the consequences of a betrayal/u);
 });
 
 test("the arc planner sees which pieces and whether the truth are spent, and leaves reveals empty when nothing is left (#2172)", () => {

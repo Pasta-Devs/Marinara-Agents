@@ -92,12 +92,7 @@ import type {
   Unit,
   World,
 } from "../../../../../client/src/features/otome-forge/shared/api-types.js";
-import {
-  LIMIT_IDS,
-  sexHandoff,
-  type ContentSettings,
-  type LimitId,
-} from "../../../../../client/src/features/otome-forge/shared/content.js";
+import { sexHandoff, type ContentSettings } from "../../../../../client/src/features/otome-forge/shared/content.js";
 import {
   BASE_LOOK,
   DATE_BEATS,
@@ -163,7 +158,8 @@ import {
   type RecallTextOptions,
 } from "../story/canon.js";
 import { ME, chapterEndLooks, dressed, lookOf } from "../story/scene-looks.js";
-import { ANGST_TYPES, CHAPTER_TAGS } from "../story/replies.js";
+import { planTags } from "../story/chapters.js";
+import { ANGST_TYPES } from "../story/replies.js";
 import { withPersonaStoryAbout } from "../setup/cast.js";
 
 export type DateDeps = BeatDeps & {
@@ -225,7 +221,7 @@ export interface DatePlanReply {
   tags?: string[] | null;
   goesWrong: boolean;
   seed?: { type: string; text: string } | null;
-  /** #2728: `sex` is asked for only while the hand-off is on, and kept only when it is true. */
+  /** The planner may flag a scene under Explicit Heat or when the hand-off is on. Only literal true counts. */
   beats: Array<{ guide: string; sex?: unknown }>;
   keepsake: { brief: string };
 }
@@ -257,6 +253,8 @@ export interface PlannedDate {
   guides: string[];
   /** #2728: the beats whose guide reaches sex, by index; only while the hand-off is on. */
   sex?: number[];
+  /** Indices of Explicit scenes that stay with Story. */
+  intimate?: number[];
   brief: string;
 }
 
@@ -270,7 +268,7 @@ export function normalizeDatePlanReply(
     placeName?: string;
     /** #2303: how many beats the date has (a pulled date's item's scenes); Date Night's three by default. */
     beats?: number;
-    /** #2728: sex scenes go to their own connection (sexHandoff); without it every sex mark is dropped. */
+    /** #2728: whether the player selected a separate writer for these scenes at plan time (sexHandoff). */
     sex?: boolean;
   },
 ): PlannedDate | string {
@@ -279,14 +277,8 @@ export function normalizeDatePlanReply(
   if (guides.length !== count || reply.beats.length !== count) {
     return `the date needs exactly ${count} beats, each with a guide`;
   }
-  const tags = [
-    ...new Set((reply.tags ?? []).map((tag) => tag.trim().toLowerCase()).filter((tag) => CHAPTER_TAGS.includes(tag))),
-  ];
-  const lines = tags.filter(
-    (tag): tag is LimitId =>
-      (LIMIT_IDS as readonly string[]).includes(tag) && context.world.content.limits[tag as LimitId] === "line",
-  );
-  if (lines.length) return `the date reaches for a Line (${lines.join(", ")}); plan around it instead`;
+  const tags = planTags({ tags: reply.tags ?? [] }, context.world, "date");
+  if (typeof tags === "string") return tags;
   const type = clean(reply.seed?.type, 80).toLowerCase();
   const seedText = clean(reply.seed?.text, 600);
   const seed =
@@ -296,7 +288,7 @@ export function normalizeDatePlanReply(
     !context.liState.angst.slice(-2).includes(type)
       ? { type, text: seedText }
       : null;
-  const sex = context.sex ? reply.beats.flatMap((beat, i) => (beat.sex === true ? [i] : [])) : [];
+  const marked = reply.beats.flatMap((beat, i) => (beat.sex === true ? [i] : []));
   return {
     title: clean(reply.title, 200),
     placeName: context.placeName || clean(reply.place, 120),
@@ -304,7 +296,8 @@ export function normalizeDatePlanReply(
     goesWrong: reply.goesWrong,
     seed,
     guides,
-    ...(sex.length ? { sex } : {}),
+    ...(marked.length && context.sex ? { sex: marked } : {}),
+    ...(marked.length && !context.sex && context.world.content.heat === "explicit" ? { intimate: marked } : {}),
     brief: clean(reply.keepsake.brief, 1200),
   };
 }
@@ -809,6 +802,7 @@ export async function planDate(
       // A 5★ date's key image (#2303), painted as a chapter's key moment is.
       ...(grand && i === keyImageScene(scenes) ? { cg: true } : {}),
       ...(plan.sex?.includes(i) ? { sex: true as const } : {}),
+      ...(plan.intimate?.includes(i) ? { intimate: true as const } : {}),
     })),
     // A stumble's seed is planted for the date's first love interest when its last scene is read.
     ledger: {

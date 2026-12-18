@@ -60,7 +60,7 @@ export interface ChapterPlanReply {
     resolves?: string[] | null;
     /** #2046: P5 only, and only while one may come (S/story/chapters.ts sideWithOpen). */
     sideWith?: boolean | null;
-    /** #2728: asked for only while the hand-off is on; kept only when it is true (S/story/chapters.ts planNodes). */
+    /** Explicit Heat or the hand-off asks for this scene cue. Only literal true counts (planNodes). */
     sex?: unknown;
   }>;
   /** The node that carries this chapter's scheduled reveal (#1980), when the arc schedules one here. */
@@ -162,6 +162,8 @@ export const CLOSER_INTIMATE_ENDING_MAX = 20;
 
 /** The reply's top level, kept whole for the kit's choice normalizer (zod drops keys a schema does not name). */
 export interface BeatReply {
+  /** A quote from an earlier choice or boundary that rules out the planned scene. Never persisted. */
+  limited?: unknown;
   segments: unknown[];
   places?: unknown;
   choices?: unknown;
@@ -174,6 +176,7 @@ export interface BeatReply {
 }
 
 export const BeatReplySchema: ZodType<BeatReply> = z.object({
+  limited: z.unknown().optional(),
   segments: z.array(z.unknown()).min(1),
   places: z.unknown().optional(),
   choices: z.unknown().optional(),

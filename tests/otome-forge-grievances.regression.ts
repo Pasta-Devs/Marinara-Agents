@@ -26,6 +26,7 @@ import {
   GRIEVANCE_SPACE_CHAPTERS,
   WALKOUT_RUPTURE_TRUST,
 } from "../packages/otome-forge/src/engine/packages/client/src/features/otome-forge/shared/arcs.ts";
+import { defaultContent } from "../packages/otome-forge/src/engine/packages/client/src/features/otome-forge/shared/content.ts";
 import {
   LEAD_AFFECTION,
   GRIEVANCE_CLEARED_AFFECTION,
@@ -380,6 +381,7 @@ test("he is never offered or accepted as a Lead while it stands; with every one 
     { nodes: [{ kind: "beat", guide: "", cast: ["Kai"], resolves: ["g-main-1-2-0", "g-other"] }] } as never,
     {
       units: CAST,
+      world: { content: defaultContent() },
       state: fresh({
         [KAI]: {
           ...held(0),

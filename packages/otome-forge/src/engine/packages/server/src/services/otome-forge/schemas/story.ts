@@ -165,6 +165,7 @@ const NodeSchema: ZodType<ChapterNode> = z.object({
     .optional(),
   riddle: z.literal(true).optional(),
   sex: z.literal(true).optional(),
+  intimate: z.literal(true).optional(),
 });
 
 const LedgerSchema: ZodType<ChapterLedger> = z.object({

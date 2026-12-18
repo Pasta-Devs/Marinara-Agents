@@ -122,6 +122,7 @@ import { placeKey } from "../../../../../client/src/features/otome-forge/shared/
 import { SIDE_WITH_AFFECTION } from "../../../../../client/src/features/otome-forge/shared/economy.js";
 import {
   LIMIT_IDS,
+  effectiveContent,
   explicitCgAllowed,
   sexHandoff,
   type LimitId,
@@ -149,6 +150,8 @@ import {
   chapterNotebooks,
   closerMessages,
   confrontationMessages,
+  explicitBeat,
+  sceneBoundaries,
   nodeCgOpen,
   prologueEnding,
   type FriendCard,
@@ -260,6 +263,8 @@ const nameKey = (value: unknown) => str(value, NAME_MAX).normalize("NFKC").toLow
 /** What normalizing a reply needs to know about the node and its cast. */
 export interface BeatContext {
   node: ChapterNode;
+  /** A marked scene at the current Explicit Heat, outside a retelling. */
+  explicitSources?: readonly string[];
   /**
    * #2982: the node may carry a key image (S/prompts.ts nodeCgOpen): its plan gave it one, or it reaches sex in a world
    * with an image connection. Absent, only while its plan gave it one.
@@ -812,6 +817,24 @@ export function normalizeBeatReply(written: BeatReply, context: BeatContext): No
   if (dateProblem) return dateProblem;
   const sideWith = context.sideWith ? readSideWith(reply, choices, context) : undefined;
   if (typeof sideWith === "string") return sideWith;
+  // Check only the writer's labels on the surviving main path. Vocabulary cannot prove what a scene depicts.
+  if (context.explicitSources) {
+    const marked = reply.segments.filter((entry) => {
+      const row = rawSegment(entry);
+      return row?.intimate === true && typeof row.text === "string" && row.text.trim();
+    });
+    if (reply.limited != null && reply.limited !== false) {
+      const quote = typeof reply.limited === "string" ? reply.limited.trim() : "";
+      if (!quote || !context.explicitSources.some((source) => source.includes(quote))) {
+        return 'for a changed plan, "limited" must quote the applicable limit or prior choice from context exactly. Respect the boundary. Otherwise follow the planned scene and mark its main segments';
+      }
+      if (marked.length) return "a limited scene cannot include intimate segments. Honour the limit or choice";
+      // A boundary or a changed choice displaced this scene. The old plan cannot authorize its picture.
+      delete beat.cg;
+    } else if (marked.length < 2) {
+      return 'the planned scene needs "intimate": true on at least two main segments showing the act itself. If a limit or choice prevents it, honour it and quote it exactly in "limited" instead';
+    }
+  }
   const normalized: NormalizedBeat = { ...beat, choices, ...(sideWith ? { sideWith } : {}) };
   return context.riddle ? riddleOf(reply, normalized) : normalized;
 }
@@ -1539,6 +1562,7 @@ async function generateBeat(
     };
     written = { connectionId, model };
   } else {
+    if (!pov && explicitBeat(run.world, node)) context.explicitSources = sceneBoundaries(input);
     const { value, connectionId, model } = await generateJson(deps, {
       runId,
       job,
@@ -2459,9 +2483,9 @@ export async function easeOff(
     await dropBeatsAfter(deps, runId, chapter, i);
   }
   const world = await deps.store.readDoc(worldId(runId), normalizeWorld);
+  const limits = world && effectiveContent(world.content).limits;
   const veilSuggestions = chapter.tags.filter(
-    (tag): tag is LimitId =>
-      (LIMIT_IDS as readonly string[]).includes(tag) && world?.content.limits[tag as LimitId] === "allow",
+    (tag): tag is LimitId => (LIMIT_IDS as readonly string[]).includes(tag) && limits?.[tag as LimitId] === "allow",
   );
   const read = await finishBeat(deps, runId, chapter, beat, mode);
   return { beat, veilSuggestions, ...read };

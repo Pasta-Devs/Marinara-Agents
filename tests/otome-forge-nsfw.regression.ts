@@ -7,8 +7,8 @@
 // appear only on a story CG whose brief set `explicit` under Explicit Heat and the Explicit rating.
 // #2728: sex scenes go to their own connection only while the switch is on, a connection is picked and Heat is NSFW:
 // then the node planners ask for the sex mark in the approved words, the plans keep it, and a marked node (only) is
-// written on that connection, which a provider failure names; the client never sees the mark. Otherwise nothing is
-// marked and every scene goes to the Story connection.
+// written on that connection, which a provider failure names. Otherwise Story writes every scene. The client
+// sees neither the routing mark nor the private cue that Explicit scenes get on Story.
 import assert from "node:assert/strict";
 import test from "node:test";
 import type { CapabilityLanguageModelMessage } from "@marinara-engine/shared";
@@ -23,6 +23,7 @@ import {
   IMAGE_RATINGS,
   LIMIT_DEFAULTS,
   defaultContent,
+  consentAllowedIds,
   consentOpen,
   contentWithHeat,
   enforceContent,
@@ -381,6 +382,8 @@ test("both chapter writers keep only the stricter level for duplicate limits", (
     { text: "Shipwreck", level: "line" },
     { text: "shipwreck", level: "veil" },
   ];
+  assert.equal(consentOpen(dark), false, "the notice honours the same custom Line as the chapter");
+  assert.deepEqual(consentAllowedIds(dark), []);
   for (const content of [sfw, dark]) {
     const plan = systemOf(chapterPlanMessages({ ...storyInputs(content), number: 2, lead: KAI, memory: "" }));
     for (const prompt of [plan, beatPrompt(content, "sfw")]) {
@@ -713,7 +716,7 @@ test("#2982: a scene that reaches sex may carry a key image, explicit where allo
     const replies = Array.from({ length: 20 }, () => (messages: CapabilityLanguageModelMessage[]) => {
       if (systemOf(messages).includes("chapter planner")) return json(plan);
       return /Narrate node 2 of/.test(messages.at(-1)!.content)
-        ? json(beatReply({ cg: { at: 1, cast: ["Kai"], explicit: false } }))
+        ? json(markedScene({ cg: { at: 1, cast: ["Kai"], explicit: false } }))
         : json(beatReply());
     });
     const t = await storyWorld({ runKey: `r-sexcg${n}-aaaaaa`, content: stored("explicit", "angst"), replies });
@@ -1098,7 +1101,12 @@ test("a stored CG is painted explicit only while Heat and the rating are both Ex
   assert.match(cgWriterCalls(t.calls).at(-1)!.user, /^Kai: tall man, grey eyes; keeper's coat$/m);
 });
 
-// #2728: the approved wording, sent only while sex scenes go to their own connection.
+// #2728: the planner marks sex for Explicit storytelling or a separate connection.
+function markedScene(fields: Record<string, unknown> = {}) {
+  const reply = beatReply(fields);
+  return { ...reply, segments: reply.segments.map((row: object, i: number) => ({ ...row, intimate: i < 2 })) };
+}
+
 const SEX_RULE = "sex: true only for a node whose guide reaches sex; omit it otherwise.";
 
 /**
@@ -1109,13 +1117,17 @@ const SEX_RULE = "sex: true only for a node whose guide reaches sex; omit it oth
 async function sexScenesStory(runKey: string, content: ContentSettings, settings: object) {
   const plan = planReply();
   plan.nodes[1] = { ...plan.nodes[1], sex: true };
-  const said = { fail: false, refuse: false };
+  const said = { fail: false, refuse: false, skip: false, limited: false };
   const replies = Array.from({ length: 20 }, () => (messages: CapabilityLanguageModelMessage[]) => {
     if (systemOf(messages).includes("chapter planner")) return json(plan);
     if (said.fail && /Narrate node 2 of/.test(messages.at(-1)!.content)) throw new Error("No credit left");
     // The repair turn asks again with node 1's prompt still in it, and is refused again.
     if (said.refuse && messages.some((message) => /Narrate node 2 of/.test(message.content))) {
       return "I can't write that scene.";
+    }
+    if (messages.some((message) => message.content.includes("The plan calls for sex between adults in this scene."))) {
+      if (said.limited) return json(beatReply({ limited: "first night at the quay" }));
+      if (!said.skip) return json(markedScene());
     }
     return json(beatReply());
   });
@@ -1140,7 +1152,7 @@ async function sexScenesStory(runKey: string, content: ContentSettings, settings
   return { t, said, scene, planned, served, planner, chapter, writers };
 }
 
-test("#2728: off, without a connection or under SFW Heat, nothing is marked and every scene goes to Story", async () => {
+test("#2728: off, without a connection or under SFW Heat, every scene stays on Story", async () => {
   const both = { narration: "conn-text", sex: "conn-sex" };
   const inactive: Array<{ content: ContentSettings; settings: { connections?: typeof both; sexScenes: boolean } }> = [
     { content: stored("explicit", "angst"), settings: { connections: both, sexScenes: false } },
@@ -1154,11 +1166,23 @@ test("#2728: off, without a connection or under SFW Heat, nothing is marked and 
     const world = (await story.t.store.readDoc(worldId(story.t.runId), normalizeWorld))!;
     assert.equal(world.sexScenes, settings.sexScenes, at);
     assert.equal(world.connections.sex, settings.connections?.sex, at);
-    assert.ok(!story.planner.includes(SEX_RULE), at);
-    assert.ok(!story.planner.includes('"sex": true'), at);
+    assert.equal(story.planner.includes(SEX_RULE), content.heat === "explicit", at);
+    const explicit = content.heat === "explicit";
+    assert.equal(story.planner.includes('"sex": true'), explicit, at);
+    assert.deepEqual(
+      story.chapter.nodes.filter((node) => node.intimate).map((node) => node.i),
+      explicit ? [1] : [],
+    );
+    for (const reply of [story.planned, ...story.served])
+      assert.doesNotMatch(JSON.stringify(reply.body), /"intimate"|"limited"/);
+    const marked = story.t.calls.filter((call) =>
+      call.messages.at(-1)?.content.includes("The plan calls for sex between adults in this scene."),
+    );
+    assert.equal(marked.length, Number(explicit));
+    if (explicit) assert.match(marked[0]!.messages.at(-1)!.content, /Narrate node 2 of/u);
     assert.ok(
       story.chapter.nodes.every((node) => node.sex === undefined),
-      `${at}: the plan keeps no mark`,
+      `${at}: the plan keeps no routing mark`,
     );
     assert.deepEqual(story.writers, [
       [0, "conn-text"],
@@ -1210,7 +1234,7 @@ test("#2728: on, a planner marks the node that reaches sex, and only that node i
   assert.equal(declined.body.job, "sex");
   story.said.refuse = false;
 
-  // Every planner that writes a chapter's nodes asks for the mark while it is on, and none while it is off.
+  // Every planner marks Explicit scenes independently of the connection.
   const run = (await readRun(story.t.store, story.t.runId))!;
   const kai = run.units.find((unit) => unit.id === KAI)!;
   const planners = (world: typeof run.world) => {
@@ -1231,11 +1255,10 @@ test("#2728: on, a planner marks the node that reaches sex, and only that node i
     const text = systemOf(messages);
     assert.ok(text.includes(` ${SEX_RULE}`) && text.includes(', "sex": true}'), `${name} asks for the mark`);
     const without = systemOf(off[name as keyof typeof off]);
-    assert.ok(!without.includes(SEX_RULE) && !without.includes('"sex"'), `${name} off`);
-    assert.equal(without, text.replaceAll(` ${SEX_RULE}`, "").replaceAll(', "sex": true', ""), `${name}: only that`);
+    assert.equal(without, text, name);
   }
 
-  // A date's and a side story's plans keep the mark only while it is on.
+  // With the handoff off, a private cue for Story replaces the routing mark.
   const date = (sex: boolean) =>
     normalizeDatePlanReply(
       {
@@ -1247,7 +1270,11 @@ test("#2728: on, a planner marks the node that reaches sex, and only that node i
       },
       { world: run.world, liState: run.state.lis[KAI]!, sex },
     );
-  assert.deepEqual(typeof date(true) === "string" ? null : date(true), { ...(date(false) as object), sex: [1] });
+  const plannedDate = date(false);
+  assert.ok(typeof plannedDate !== "string");
+  const { intimate, ...common } = plannedDate;
+  assert.deepEqual(intimate, [1]);
+  assert.deepEqual(date(true), { ...common, sex: [1] });
   assert.equal((date(false) as { sex?: number[] }).sex, undefined);
   const side = (sex: boolean) =>
     sideStoryNodes(
@@ -1268,4 +1295,40 @@ test("#2728: on, a planner marks the node that reaches sex, and only that node i
   };
   assert.deepEqual(marks(true), [false, true, false]);
   assert.deepEqual(marks(false), [false, false, false]);
+});
+
+test("an unmarked reply to an Explicit scene gets one repair, a player limit gets none", async () => {
+  const settings = stored("explicit", "dark");
+  settings.custom = [{ text: "first night at the quay", level: "veil" }];
+  const story = await sexScenesStory("r-intended-aaaaaa", settings, { sexScenes: false });
+  const rewrite = () =>
+    story.t.call("POST", "/runs/:run/chapters/:key/beats/:i", { rewrite: true }, { key: "main-1", i: "1" });
+  story.said.skip = true;
+  const before = story.t.calls.length;
+  const skipped = await rewrite();
+  assert.equal(skipped.status, 502);
+  assert.equal(story.t.calls.length - before, 2);
+  assert.match(story.t.calls.at(-1)!.messages.at(-1)!.content, /at least two main segments/);
+  story.said.limited = true;
+  const after = story.t.calls.length;
+  const limited = await rewrite();
+  assert.equal(limited.status, 200, JSON.stringify(limited.body));
+  assert.equal(story.t.calls.length - after, 1);
+  assert.doesNotMatch(JSON.stringify(limited.body), /"limited"|"intimate"/);
+});
+
+test("a saved cue never raises Heat or moves an ordinary scene into Explicit", () => {
+  for (const heat of HEATS) {
+    const input = storyInputs(stored(heat, "dark"));
+    for (const mark of [{ sex: true as const }, { intimate: true as const }, {}]) {
+      const node = { ...cgNode(), ...mark };
+      const chapter = { kind: "main" as const, number: 2, title: "Rain", lead: KAI, foil: MIR, nodes: [node] };
+      const prompt = beatMessages({ ...input, chapter, node, storySoFar: [], memory: "" });
+      assert.equal(
+        prompt.at(-1)!.content.includes("The plan calls for sex between adults in this scene."),
+        heat === "explicit" && !!(node.sex || node.intimate),
+      );
+      assert.doesNotMatch(systemOf(prompt), /The plan calls for sex between adults in this scene/);
+    }
+  }
 });

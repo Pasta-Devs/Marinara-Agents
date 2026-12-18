@@ -53,6 +53,7 @@ import {
 import {
   beatMessages,
   chapterPlanMessages,
+  nodeCgOpen,
   storyHandOff,
 } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/prompts.ts";
 import {
@@ -351,6 +352,34 @@ test("a conflict seed never repeats his last two kinds of angst; one open misund
   if (typeof plan !== "string") {
     assert.deepEqual(plan.ledger.conflict, [{ id: "c1-1", li: KAI, type: "misunderstanding", action: "resolve" }]);
   }
+});
+
+test("the narration cue is private and distinct from a hand-off or a key image", () => {
+  const reply = planReply();
+  reply.nodes[0].sex = true;
+  reply.nodes[1].sex = "true";
+  for (const heat of ["explicit", "fade", "sfw"] as const) {
+    const world = { content: { ...defaultContent(), heat } };
+    const plan = normalizeChapterPlan(parse(reply), context({ world }));
+    assert.ok(typeof plan !== "string", String(plan));
+    const saved = normalizeChapter({ ...plan, key: "main-1", lead: KAI })!;
+    assert.equal(saved.nodes[0]!.intimate, heat === "explicit" ? true : undefined);
+    assert.equal(saved.nodes[0]!.sex, undefined);
+    const images = normalizeWorld({ images: { connectionId: "conn-image" } }).images;
+    assert.equal(nodeCgOpen({ images }, saved.nodes[0]!), false);
+    assert.equal(saved.nodes[1]!.intimate, undefined, "a string is not a planner mark");
+    assert.ok(!("intimate" in toChapterView(saved).nodes[0]!));
+  }
+});
+
+test("a chapter respects a stricter custom copy of a built-in tag", () => {
+  const content = defaultContent();
+  content.limits.gore = "allow";
+  content.custom = [{ text: "GORE", level: "line" }];
+  const plan = () => normalizeChapterPlan(parse(planReply({ tags: ["gore"] })), context({ world: { content } }));
+  assert.match(String(plan()), /the chapter reaches for a Line \(gore\)/);
+  content.custom[0]!.level = "veil";
+  assert.equal(typeof plan(), "object");
 });
 
 test("a chapter that reaches for a Line is refused; open grievances may be resolved only by id", () => {

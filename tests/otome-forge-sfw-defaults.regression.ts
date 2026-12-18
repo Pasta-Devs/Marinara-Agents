@@ -247,7 +247,7 @@ test("chapter planning and narration get their own pacing rules while other plan
       }),
     };
     for (const [kind, prompt] of Object.entries(prompts)) {
-      const standalone = ["arcPlan", "characterStoryPlan", "datePlan"].includes(kind);
+      const standalone = ["characterStoryPlan", "datePlan"].includes(kind);
       const beat = kind === "beat" || kind === "beatWithCg" || kind === "prologue" || kind.endsWith("Scene");
       for (const [line, expected] of [
         [pacing, standalone],

@@ -240,6 +240,22 @@ export function limitIsFixed(id: LimitId, content: Pick<ContentSettings, "heat" 
   return false;
 }
 
+/** Resolve repeated names before the Settings notice and the writers interpret the limits. */
+export function effectiveContent(content: ContentSettings): ContentSettings {
+  if (!content.custom.length) return content;
+  const limits = { ...content.limits };
+  const custom = new Map<string, ContentSettings["custom"][number]>();
+  for (const limit of content.custom) {
+    const key = limit.text.trim().toLowerCase();
+    const id = LIMIT_IDS.find((id) => LIMIT_PROMPT_TEXT[id] === key || id === key);
+    const previous = id ? limits[id] : custom.get(key)?.level;
+    if (previous && LIMIT_LEVELS.indexOf(previous) >= LIMIT_LEVELS.indexOf(limit.level)) continue;
+    if (id) limits[id] = limit.level;
+    else custom.set(key, limit);
+  }
+  return { ...content, limits, custom: [...custom.values()] };
+}
+
 /** The two consent limits, in the order the contract names them (#2279). */
 const CONSENT_LIMITS: readonly LimitId[] = ["dubious-consent", "non-consent"];
 
@@ -248,12 +264,14 @@ const CONSENT_LIMITS: readonly LimitId[] = ["dubious-consent", "non-consent"];
  * held at Line. limitIsFixed takes the gate as confirmed, as the prompts do. The prompts' open refusal and the Dark
  * notice in Settings → Content both follow this.
  */
-export function consentOpen(content: ContentSettings) {
+export function consentOpen(settings: ContentSettings) {
+  const content = effectiveContent(settings);
   return CONSENT_LIMITS.some((id) => !limitIsFixed(id, content, true) && content.limits[id] !== "line");
 }
 
 /** #2279: the consent limits the player set to Allow (never merely a Veil), in that order. */
-export function consentAllowedIds(content: ContentSettings): LimitId[] {
+export function consentAllowedIds(settings: ContentSettings): LimitId[] {
+  const content = effectiveContent(settings);
   return CONSENT_LIMITS.filter((id) => !limitIsFixed(id, content, true) && content.limits[id] === "allow");
 }
 

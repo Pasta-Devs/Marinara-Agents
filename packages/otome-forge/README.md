@@ -543,8 +543,8 @@ Each story has its own content settings:
 **NSFW mode:** NSFW Heat or Dark romance turns it on for the story, its chapters and Messages.
 
 - In chapters, love interests can make the first move or check in if it suits them. The narrator follows each character’s voice, including any swearing or blunt language.
-- **NSFW: Fade** writes the build-up and cuts away before sex. **NSFW: Explicit** asks the model to write the scene in full, from the build-up through the aftermath. These scenes can run longer. Models vary in how closely they follow the request.
-- **Hand sex scenes to another connection** (off by default) is in **Settings → Connections** under NSFW Heat only. Turn it on and pick a **Sex scenes** connection. Each chapter planned after that marks the scenes that reach sex, and that connection writes them, a Rewrite included. Every other scene stays with **Story**, and chapters planned before keep their scenes where they were. It is for a Story model that skips or softens sex. You never see which scenes are marked, and Messages and Goodnight keep their own connections.
+- **NSFW: Fade** writes the build-up and cuts away before sex. Under **NSFW: Explicit**, the planner marks scenes where the characters have sex. The narrator gets a reminder to write those scenes in full. An ordinary scene can stay ordinary. Your choices, Lines and Veils still come first.
+- **Hand sex scenes to another connection** is off by default. Under NSFW Heat, turn it on in **Settings → Connections** and choose a **Sex scenes** connection. It writes the marked scenes in chapters planned from then on, including rewrites. With the switch off, **Story** writes every scene. Switching it on later leaves earlier chapters on their original connection. Messages and Goodnight use their own connections.
 - Dark romance lets villains play dirty and aim menace at you, with graphic violence wherever your limits allow it. Its darkness has a reason, a hidden cost and lines they won't cross. Your choices always include refusing, and the story honours what you pick.
 - Heat controls intimacy. For example, an SFW chapter can still show gore if you allow it and the story calls for it. Non-consent can move off Line only under Dark romance with NSFW Heat.
 - Use **Ease off** to stop a scene.
@@ -578,6 +578,8 @@ Each story has its own content settings:
 ## What costs what
 
 Anything that costs money to generate is labelled where you start it, and almost nothing paid is retried by itself. Text gets at most one automatic repair turn when a reply comes back in the wrong format, a love interest's lines written ahead that failed are tried again on a Home visit at least 10 minutes later, and a love interest's plush that failed is drawn again on a visit to Games at least 10 minutes later. Music that failed to generate is tried twice more by itself (see Music above); images and voices never retry without a tap. "Call" means one request to a text connection.
+
+For a planned sex scene under **NSFW: Explicit**, the narrator marks where it happens. If a limit or an earlier choice changes the scene, the narrator quotes it back to the game privately. When the reply leaves out both, the game can ask once for a correction. Your provider may charge for that request. The game checks the marks and the quote, so a model that labels a cutaway incorrectly can still miss the scene.
 
 If a text endpoint rejects the optional JSON-format parameter, Otome Hearth can make one additional request without that parameter, and leaves the parameter off that connection's later requests to the same model until Otome Hearth is reloaded or Marinara Engine restarts. The reply still has to pass the same validation, and any content repair keeps that compatible request format. Authentication, rate-limit, server and network failures do not trigger this compatibility retry.
 

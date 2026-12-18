@@ -715,6 +715,40 @@ test("a refusal is a 422 that writes nothing; a LI's thought before stage 2 is d
   );
 });
 
+test("a marked scene checks main segments after deduplication and keeps a changed choice private", () => {
+  const context = {
+    node: { i: 0, kind: "beat", guide: "Rain.", cast: [KAI], sex: true } as ChapterNode,
+    units: [{ id: KAI, name: "Kai" }],
+    state: normalizeState({}),
+    last: false,
+    explicitSources: ["Ines chose to leave.", "a stolen ring"],
+    cgExplicit: true,
+    cgOpen: true,
+  };
+  const part = { speaker: "", text: "A long stretch of rain across the quay.", intimate: true };
+  const story = { segments: [part, { ...part, text: "The lantern swings." }] };
+  const limited = {
+    segments: [{ speaker: "", text: "They go their separate ways." }],
+    limited: "Ines chose to leave.",
+    cg: { at: 0, cast: ["Kai"] },
+  };
+  const reply = normalizeBeatReply(story, context);
+  assert.ok(typeof reply !== "string");
+  assert.doesNotMatch(JSON.stringify(reply), /"intimate"/);
+  assert.match(String(normalizeBeatReply({ segments: [part, part] }, context)), /at least two main segments/);
+  assert.match(String(normalizeBeatReply({ ...story, limited: "Ines chose to leave." }, context)), /honour the limit/i);
+  const changed = normalizeBeatReply(limited, context);
+  assert.ok(typeof changed !== "string");
+  assert.equal(changed.cg, undefined);
+  assert.doesNotMatch(JSON.stringify(changed), /"limited"/);
+  for (const unsupported of [true, "", "Ines refused.", "true"]) {
+    assert.match(String(normalizeBeatReply({ ...limited, limited: unsupported }, context)), /must quote/);
+  }
+  assert.ok(
+    typeof normalizeBeatReply({ segments: limited.segments }, { ...context, explicitSources: undefined }) !== "string",
+  );
+});
+
 test("a refused scene tells the repair turn which choice rule it broke (0.34.5)", () => {
   // A Gemini scene kept failing with the same generic note: whatever it broke, it was never told, so the repair came
   // back broken the same way (#2338).
