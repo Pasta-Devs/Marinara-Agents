@@ -252,7 +252,8 @@ Master's text in `ruleset.json` spells out the conditions, contests and opponent
 - **Invented opponents.** The Engine holds an opponent the Game Master invents to its level's numbers
   from the creature-building tables, for levels -1 to 24:
   - Hit Points between the low and high columns;
-  - AC, Strike and contest-check bonuses and save DCs at most 2 over the high columns;
+  - AC, Strike bonus and save DCs at most 2 over the high AC, high Strike attack bonus and high
+    spell DC columns, and contest checks at most 2 over the high Strike attack bonus;
   - its heaviest action's average damage at most the Extreme column.
 - **0 Hit Points.** A character at 0 Hit Points is down until healed.
 
@@ -318,8 +319,8 @@ Master's text in `ruleset.json` spells out the conditions, contests and opponent
   spell attacks and spell DCs, and the flat check to keep a spell, are the Game Master's.
 - Grabbed: the DC 5 flat check on manipulate actions is the Game Master's.
 - Restrained blocks Strikes and the contests that count as attacks, and leaves other manipulate
-  actions open, which 2e forbids too. After a critical Grapple the sheet shows grabbed and restrained both, where 2e says restrained replaces
-  grabbed.
+  actions open, though 2e forbids those too. After a critical Grapple the sheet shows grabbed and
+  restrained both, where 2e says restrained replaces grabbed.
 - Immobilized: a check to resist being moved is text, and a fight's push ignores immobilized.
 - Prone: Crawl, and Take Cover's +4 against ranged attacks, are the Game Master's.
 - Unconscious: being blinded and dropping held items are not run, and waking from noise or a shake is

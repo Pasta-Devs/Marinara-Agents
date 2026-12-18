@@ -110,7 +110,7 @@ type a class's features row by row. This package ships ten:
 
 Items fill the inventory, not a sheet list. Open it and use **From the ruleset** to add an item.
 There are no creatures yet: the Game Master invents opponents, and the Engine holds each to its
-level's numbers.
+level's numbers, saves excepted.
 
 ## Gear and armor class
 
@@ -254,8 +254,9 @@ inventory and start a fight in the game. The menu offers its Strikes, Move and t
 - **Contests.** **Grapple**, **Shove**, **Trip**, **Escape** and **Demoralize** roll a skill against
   the target's own DC, with four results.
 - **Opponents.** The Game Master invents them, and the Engine holds each to its level's numbers from
-  the creature-building tables (levels -1 to 24). Write each of an opponent's Strikes as its own
-  one-action action.
+  the creature-building tables (levels -1 to 24), except its saves. Write each of an opponent's
+  Strikes as its own one-action action, and give it saves near its level's: Grapple, Shove, Trip
+  and Demoralize roll against them.
 - **Casters** only Strike for now. The Game Master runs a spell from its text.
 - **At 0 Hit Points** a character is down until healed. There is no dying rule in a fight yet
   (Engine issue Pasta-Devs/Marinara-Engine#11045).
