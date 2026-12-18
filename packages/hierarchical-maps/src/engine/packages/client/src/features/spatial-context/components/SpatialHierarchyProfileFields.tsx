@@ -1,5 +1,6 @@
 import { ArrowDown, ArrowUp, Plus, RotateCcw, Trash2 } from "lucide-react";
-import type { SpatialContextDefinition, SpatialLocationKind } from "@marinara-engine/shared";
+import type { SpatialContextDefinition } from "@marinara-engine/shared";
+import { Select } from "../../../components/ui/Select";
 import {
   hierarchyTypeId,
   defaultHierarchyProfile,
@@ -85,12 +86,11 @@ export function SpatialHierarchyProfileFields({
               }
               className="min-h-11 min-w-0 rounded-lg border border-[var(--marinara-chat-chrome-panel-border)] bg-[var(--background)] px-3 text-xs read-only:cursor-default disabled:opacity-50"
             />
-            <select
-              aria-label={`${type.label || `Location type ${index + 1}`} semantic base kind`}
+            <Select
+              label={`${type.label || `Location type ${index + 1}`} semantic base kind`}
               value={type.baseKind}
               disabled={!editable || disabled}
-              onChange={(event) => {
-                const baseKind = event.target.value as SpatialLocationKind;
+              onChange={(baseKind) => {
                 const nextDefinition = {
                   ...definition,
                   locations: definition.locations.map((location) =>
@@ -108,14 +108,12 @@ export function SpatialHierarchyProfileFields({
                   nextDefinition,
                 );
               }}
+              options={(["region", "settlement", "place", "building", "floor", "room"] as const).map((kind) => ({
+                value: kind,
+                label: kind,
+              }))}
               className="min-h-11 rounded-lg border border-[var(--marinara-chat-chrome-panel-border)] bg-[var(--background)] px-2 text-[0.625rem] disabled:cursor-default disabled:opacity-70"
-            >
-              {(["region", "settlement", "place", "building", "floor", "room"] as const).map((kind) => (
-                <option key={kind} value={kind}>
-                  {kind}
-                </option>
-              ))}
-            </select>
+            />
             {editable && (
               <div
                 className="col-span-2 flex items-center justify-end gap-1"

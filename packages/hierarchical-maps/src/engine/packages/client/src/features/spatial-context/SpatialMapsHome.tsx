@@ -68,6 +68,7 @@ import {
   type SpatialHierarchyProfileDraft,
 } from "./components/SpatialHierarchyProfileFields";
 import { SpatialConnectionOverrideSelect } from "./components/SpatialConnectionOverrideSelect";
+import { Select } from "../../components/ui/Select";
 import { WORLD_MAPS_GUIDE_URL } from "./package-utils";
 
 interface SpatialMapsHomeProps {
@@ -1128,23 +1129,19 @@ export function SpatialMapsHome({
                   htmlFor="maps-generation-prompt-option"
                 >
                   Prompt option
-                  <select
+                  <Select
                     id="maps-generation-prompt-option"
+                    label="Prompt option"
                     value={promptDraft.activeOptionId}
                     disabled={
                       promptLibraries.isLoading ||
                       updatePromptLibrary.isPending ||
                       updateGenerationPreferences.isPending
                     }
-                    onChange={(event) => void selectPromptOption(event.target.value)}
+                    onChange={(optionId) => void selectPromptOption(optionId)}
+                    options={promptDraft.options.map((option) => ({ value: option.id, label: option.name }))}
                     className="mt-2 min-h-11 w-full rounded-lg border border-[var(--border)] bg-[var(--background)] px-3 text-xs font-medium outline-none focus:border-[var(--primary)] focus:ring-2 focus:ring-[var(--ring)] disabled:opacity-50"
-                  >
-                    {promptDraft.options.map((option) => (
-                      <option key={option.id} value={option.id}>
-                        {option.name}
-                      </option>
-                    ))}
-                  </select>
+                  />
                 </label>
                 <button
                   type="button"
