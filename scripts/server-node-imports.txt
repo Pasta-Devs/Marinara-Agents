@@ -40,7 +40,6 @@ packages/memory-nag/src/engine/packages/server/src/services/memory-nag/vault.ts 
 packages/noodle/src/engine/packages/server/src/services/noodle/noodle-public-images.service.ts node:fs node:path node:url
 packages/noodle/src/engine/packages/server/src/services/noodle/noodle-public-profiles.service.ts node:path
 packages/noodle/src/engine/packages/server/src/services/noodle/noodle-public-support.ts node:path
-packages/noodle/src/engine/packages/server/src/services/noodle/noodle-vision.ts node:fs/promises node:path
 packages/otome-forge/src/engine/packages/server/src/services/otome-forge/art/cg.ts node:crypto
 packages/otome-forge/src/engine/packages/server/src/services/otome-forge/art/expressions.ts node:async_hooks
 packages/otome-forge/src/engine/packages/server/src/services/otome-forge/art/on-matte.ts node:zlib

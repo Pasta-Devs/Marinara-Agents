@@ -22,17 +22,6 @@ version published during the run can still open it. If you set
 `MARINARA_AGENT_CATALOG_URL`, the runner declines nothing and the Engine offers
 that catalog's updates as usual.
 
-`spatial-context.e2e.ts` is the World Maps package's browser integration suite. It was moved with the feature so the lightweight Engine smoke suite does not require optional routes or UI to exist.
-
-Run it against a Marinara Engine checkout that has the local World Maps package installed and active, using the Engine Playwright configuration:
-
-```bash
-cd ../Marinara-Engine
-pnpm exec playwright test ../Marinara-Agents/tests/spatial-context.e2e.ts -c playwright.config.ts
-```
-
-The package must be installed in the test data directory before launching the Playwright web server.
-
 Noodle prompt-boundary escaping and hinted-identity redaction can be checked with
 the Engine TypeScript runner:
 

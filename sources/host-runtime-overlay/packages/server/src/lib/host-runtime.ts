@@ -338,6 +338,24 @@ export interface HostMediaInfo {
   lastModified: number;
 }
 
+/** Capability API 1.867: a picture api.media found; `mimeType` is the type its bytes show. */
+export interface HostMediaInfo {
+  mimeType: string;
+  size: number;
+  /** Milliseconds since 1970, as File.lastModified. */
+  lastModified: number;
+}
+
+/**
+ * Capability API 1.867: api.media, the Engine's pictures by the URL it serves them at (avatars, chat, character,
+ * persona and Global Gallery pictures, bundled sprites), read-only. Null for any other URL, a missing file or one that
+ * is no picture. A chat's pictures need the `chat-read` permission.
+ */
+export interface HostMedia {
+  stat(url: string): Promise<HostMediaInfo | null>;
+  read(url: string): Promise<(HostMediaInfo & { bytes: Uint8Array }) | null>;
+}
+
 /**
  * Capability API 1.867: api.media, the Engine's own pictures (avatars, gallery pictures and the bundled sprites such
  * as Professor Mari's), read-only by the URL the Engine serves them at. A chat's pictures need `chat-read`.

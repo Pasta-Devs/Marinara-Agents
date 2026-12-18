@@ -114,6 +114,13 @@ const PACKAGE_FILES_BUILT_AGAINST = Object.freeze({
   engineVersion: "2.5.3",
   engineCommit: "c3f389846a760472995c3c6891ca047a0b646d8c",
 });
+// Capability API 1.867 gives packages api.media, the Engine's pictures by the URL it serves them at, so Noodle reads
+// gallery pictures without node:fs (Pasta-Devs/Marinara-Engine#11037). Built against the commit that added it.
+const ENGINE_MEDIA_CAPABILITY_API = Object.freeze({ major: 1, minor: 867 });
+const ENGINE_MEDIA_BUILT_AGAINST = Object.freeze({
+  engineVersion: "2.5.3",
+  engineCommit: "6f22299d98c2c0e6a0f73d2c938dcb255ecf82b6",
+});
 // Capability API 1.868: web routes get the parsed body and query, send a returned value as JSON and take a body of any
 // type, such as a .zip (Pasta-Devs/Marinara-Engine#11052). It includes 1.867, the Engine's pictures by URL (api.media)
 // and private package files (#11037). Built against the commit that added 1.868.
@@ -475,13 +482,13 @@ async function removeOwnedSourceSnapshots(excludedPaths) {
 const features = [
   {
     id: "noodle",
-    version: "1.7.0",
-    // Routes on api.registerRoutes (1.866). 1.866 also covers the Engine's Switch, Checkbox and Spinner (1.830,
-    // Pasta-Devs/Marinara-Engine#9383) and its Tabs and SearchInput (1.832, Pasta-Devs/Marinara-Engine#9455) that
-    // Noodle draws.
-    minEngineVersion: PACKAGE_FILES_BUILT_AGAINST.engineVersion,
-    capabilityApi: PACKAGE_FILES_CAPABILITY_API,
-    builtAgainst: PACKAGE_FILES_BUILT_AGAINST,
+    version: "1.8.0",
+    // Gallery pictures through api.media (1.867) and routes on api.registerRoutes (1.866). 1.867 also covers the
+    // Engine's Switch, Checkbox and Spinner (1.830, Pasta-Devs/Marinara-Engine#9383) and its Tabs and SearchInput
+    // (1.832, Pasta-Devs/Marinara-Engine#9455) that Noodle draws.
+    minEngineVersion: ENGINE_MEDIA_BUILT_AGAINST.engineVersion,
+    capabilityApi: ENGINE_MEDIA_CAPABILITY_API,
+    builtAgainst: ENGINE_MEDIA_BUILT_AGAINST,
     maxEngineExclusive: MAX_ENGINE_EXCLUSIVE,
     name: "Noodle",
     description: "A pretend social network where your characters post, share photos, and talk about your chats.",
