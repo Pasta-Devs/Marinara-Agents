@@ -6887,6 +6887,154 @@ try {
     for (const weapon of entriesOf("weapons")) {
       if (weapon.item?.attack) assert.ok(budgetIds.includes(weapon.item.attack.budget), weapon.id);
     }
+    // ── conditions in a fight ──
+    {
+      const cond = (id) => c.conditions.find((x) => x.condition === id);
+      const status = (to, extra = {}) => ({ to, ...extra, perValue: -1, kind: "status" });
+      const offGuard = { to: "defense", flat: -2, kind: "circumstance" };
+      // every condition the fight runs is one the sheet lists, once
+      const ids = c.conditions.map((x) => x.condition);
+      assert.equal(new Set(ids).size, ids.length);
+      const sheetIds = definition.sheet.live.conditions.map((x) => x.id);
+      for (const id of ids) assert.ok(sheetIds.includes(id), `${id} is on the sheet`);
+      assert.deepEqual(ids, [
+        "off_guard",
+        "frightened",
+        "sickened",
+        "clumsy",
+        "enfeebled",
+        "stupefied",
+        "drained",
+        "fatigued",
+        "prone",
+        "immobilized",
+        "grabbed",
+        "restrained",
+        "unconscious",
+        "paralyzed",
+        "slowed",
+        "fleeing",
+      ]);
+      // off-guard: -2 circumstance to AC
+      assert.deepEqual(cond("off_guard").modifiers, [offGuard]);
+      // frightened X: -X status to every check, save, attack and DC, AC included; falls by 1 as each of
+      // its holder's turns ends
+      assert.deepEqual(cond("frightened"), {
+        condition: "frightened",
+        value: { max: 4, decreases: { at: "turn-end", by: 1 } },
+        modifiers: [status("attacks"), status("saves"), status("checks"), status("defense"), status("save-difficulty")],
+      });
+      // sickened X: the same penalty, which stays until retching or the effect ends it
+      assert.deepEqual(cond("sickened"), {
+        condition: "sickened",
+        value: { max: 4 },
+        modifiers: [status("attacks"), status("saves"), status("checks"), status("defense"), status("save-difficulty")],
+      });
+      // clumsy X: Dexterity's rolls and DCs: AC, Reflex, attacks made with Dexterity, Dexterity checks
+      assert.deepEqual(cond("clumsy"), {
+        condition: "clumsy",
+        value: { max: 4 },
+        modifiers: [
+          status("defense"),
+          status("saves", { saves: ["reflex"] }),
+          status("attacks", { ability: "dex" }),
+          status("checks", { abilities: ["dex"] }),
+        ],
+      });
+      // enfeebled X: attacks and damage made with Strength, and Strength checks
+      assert.deepEqual(cond("enfeebled"), {
+        condition: "enfeebled",
+        value: { max: 4 },
+        modifiers: [
+          status("attacks", { ability: "str" }),
+          status("damage", { ability: "str" }),
+          status("checks", { abilities: ["str"] }),
+        ],
+      });
+      // stupefied X: Will, and checks with Intelligence, Wisdom or Charisma, Perception among them
+      assert.deepEqual(cond("stupefied"), {
+        condition: "stupefied",
+        value: { max: 4 },
+        modifiers: [status("saves", { saves: ["will"] }), status("checks", { abilities: ["int", "wis", "cha"] })],
+      });
+      assert.equal(definition.sheet.skills.find((s) => s.id === "perception").ability, "wis");
+      // drained X: Fortitude; the hit points it takes stay the Game Master's
+      assert.deepEqual(cond("drained"), {
+        condition: "drained",
+        value: { max: 4 },
+        modifiers: [status("saves", { saves: ["fortitude"] })],
+      });
+      // fatigued: -1 status to AC and saves
+      assert.deepEqual(cond("fatigued"), {
+        condition: "fatigued",
+        modifiers: [
+          { to: "defense", flat: -1, kind: "status" },
+          { to: "saves", flat: -1, kind: "status" },
+        ],
+      });
+      // prone: off-guard's -2, -2 circumstance to its own attacks, and standing up before walking
+      assert.deepEqual(cond("prone"), {
+        condition: "prone",
+        effects: ["half-move-to-stand"],
+        modifiers: [offGuard, { to: "attacks", flat: -2, kind: "circumstance" }],
+      });
+      // immobilized: no walking; grabbed: off-guard and immobilized; restrained: that and no attacks but
+      // contests that take no strike's place; a hold ends when whoever holds goes down
+      assert.deepEqual(cond("immobilized"), { condition: "immobilized", effects: ["speed-zero"] });
+      assert.deepEqual(cond("grabbed"), {
+        condition: "grabbed",
+        effects: ["speed-zero"],
+        modifiers: [offGuard],
+        endsWhenSourceDown: true,
+      });
+      assert.deepEqual(cond("restrained"), {
+        condition: "restrained",
+        effects: ["speed-zero"],
+        modifiers: [offGuard],
+        attacksPerTurn: 0,
+        endsWhenSourceDown: true,
+      });
+      // unconscious: cannot act, -4 status to AC, Perception and Reflex, off-guard, falls prone; damage or
+      // healing wakes them
+      assert.deepEqual(cond("unconscious"), {
+        condition: "unconscious",
+        effects: ["cannot-act"],
+        modifiers: [
+          { to: "defense", flat: -4, kind: "status" },
+          offGuard,
+          { to: "checks", skills: ["perception"], flat: -4, kind: "status" },
+          { to: "saves", saves: ["reflex"], flat: -4, kind: "status" },
+        ],
+        alsoApplies: ["prone"],
+        endsWhen: ["damaged", "healed"],
+      });
+      // paralyzed: cannot act, off-guard
+      assert.deepEqual(cond("paralyzed"), { condition: "paralyzed", effects: ["cannot-act"], modifiers: [offGuard] });
+      // slowed X: X fewer actions as each turn starts
+      assert.deepEqual(cond("slowed"), {
+        condition: "slowed",
+        value: { max: 3 },
+        budgets: [{ budget: "actions", perValue: -1 }],
+      });
+      // fleeing: the turn holds only getting away from the source
+      assert.deepEqual(cond("fleeing"), {
+        condition: "fleeing",
+        behavior: { only: ["move", "escape"], moves: "away" },
+      });
+      // blinded, dazzled and quickened are not run: they need flat checks or a per-source extra action
+      for (const id of ["blinded", "dazzled", "quickened"]) assert.equal(cond(id), undefined);
+      // the Game Master reads what each condition does, the parts the fight leaves to them included
+      assert.match(gmReference, /Conditions\. /u);
+      for (const words of [
+        /Frightened X: -X status/u,
+        /retching/u,
+        /DC 5 flat check/u,
+        /full night's rest lowers drained by 1/u,
+        /blinded, dazzled, confused, controlled, stunned/u,
+      ]) {
+        assert.match(gmReference, words);
+      }
+    }
     assert.equal(definition.coverage.combat, true);
     // the Engine holds the coverage summary to 400 characters
     assert.ok(definition.coverage.summary.length <= 400, `${definition.coverage.summary.length} characters`);
