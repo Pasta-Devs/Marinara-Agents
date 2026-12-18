@@ -1,8 +1,7 @@
 import assert from "node:assert/strict";
+import { createHash } from "node:crypto";
 import { existsSync } from "node:fs";
-import { mkdtemp, rm } from "node:fs/promises";
 import { registerHooks } from "node:module";
-import { tmpdir } from "node:os";
 import { dirname, join, relative, resolve, sep } from "node:path";
 import { pathToFileURL, fileURLToPath } from "node:url";
 
@@ -14,25 +13,15 @@ const runtimeOverlay = join(root, "sources/host-runtime-overlay");
 const stack = [callsEngine, runtimeOverlay, engine];
 const server = join(engine, "packages/server/src");
 const conversation = join(callsEngine, "packages/server/src/services/conversation");
-const storage = await mkdtemp(join(tmpdir(), "calls-swarm-"));
 const requests = [];
 const mp4 = Buffer.from("000000186674797069736f6d0000020069736f6d69736f32", "hex");
 let providerGate;
 let atProvider;
 
-// Keep the Calls job lifecycle; the Engine's video service (api.runtime.integrations.videos), its avatars folder and
-// prompt overrides are fixture boundaries.
+// Keep the Calls job lifecycle; the Engine's video service (api.runtime.integrations.videos), api.media and prompt
+// overrides are fixture boundaries.
 const mocks = new Map([
-  [join(server, "utils/data-dir.js"), `export const DATA_DIR = ${JSON.stringify(storage)};`],
   [join(server, "utils/id-generator.js"), 'export { randomUUID as newId } from "node:crypto";'],
-  [
-    join(server, "utils/security.js"),
-    `
-    import { resolve, relative } from "node:path";
-    export function assertInsideDir(root, path) { const target = resolve(path); if (relative(root, target).startsWith("..")) throw Error("Unsafe path"); return target; }
-    export function isAllowedImageBuffer(){ throw Error("Unexpected avatar decoding"); }
-  `,
-  ],
   [
     join(server, "services/prompt-overrides/index.js"),
     `
@@ -172,11 +161,22 @@ const unbind = host.bindHostRuntime({
   },
 });
 let stopFiles = () => {};
+let stopMedia = () => {};
 try {
   const calls = await import(pathToFileURL(join(conversation, "call-character-videos.service.ts")).href);
-  const { callFiles, soundStorePath, startCallFiles } = await import(
+  const { bindCallMedia, callFiles, soundStorePath, startCallFiles } = await import(
     pathToFileURL(join(conversation, "call-files.ts")).href
   );
+  const settled = async (input) => {
+    let manifest;
+    const deadline = Date.now() + 10_000;
+    while (Date.now() < deadline) {
+      manifest = await calls.getConversationCallCharacterVideoManifest(input);
+      if (!manifest.generating) break;
+      await new Promise((resolve) => setTimeout(resolve, 10));
+    }
+    return manifest;
+  };
 
   // Calls 1.4.0 moves its files into the Engine's package folder (api.files).
   const legacyManifest = {
@@ -326,13 +326,7 @@ try {
     overlapped.generating || overlappedIdle === "ready",
     `finished generation reported idle '${overlappedIdle}'`,
   );
-  let manifest;
-  const deadline = Date.now() + 10_000;
-  while (Date.now() < deadline) {
-    manifest = await calls.getConversationCallCharacterVideoManifest(input);
-    if (!manifest.generating) break;
-    await new Promise((resolve) => setTimeout(resolve, 10));
-  }
+  const manifest = await settled(input);
   assert.equal(manifest.generating, false);
   assert.equal(manifest.clips.find((clip) => clip.kind === "idle")?.status, "ready");
   // A SwarmUI connection hands the Engine its workflow, model and the connection's ComfyUI defaults.
@@ -354,12 +348,42 @@ try {
   const file = await calls.getConversationCallCharacterVideoFile(input.characterId, "idle");
   assert.equal(file, "character-videos/swarm-character/idle.mp4");
   assert.deepEqual(Buffer.from(await store.read(file)), mp4);
-  console.log("Calls package files and SwarmUI character-clip regressions passed.");
+
+  // Calls 1.5.0 reads the avatar a clip starts from through api.media, by its file name in the Engine's avatars folder.
+  const png = Buffer.from("89504e470d0a1a0a0000000d49484452", "hex");
+  const mediaReads = [];
+  stopMedia = bindCallMedia({
+    async stat() {
+      throw new Error("Calls reads avatars whole");
+    },
+    async read(url) {
+      mediaReads.push(url);
+      if (url !== "/api/avatars/file/fixture.png") return null;
+      return { bytes: new Uint8Array(png), mimeType: "image/png", size: png.byteLength, lastModified: 0 };
+    },
+  });
+  const avatarInput = {
+    ...input,
+    characterId: "avatar-character",
+    avatarPath: "/api/avatars/file/fixture.png?v=2",
+    includeAvatarReference: true,
+  };
+  providerGate = undefined;
+  await calls.startConversationCallCharacterVideoGeneration(avatarInput);
+  const avatarIdle = (await settled(avatarInput)).clips.find((clip) => clip.kind === "idle");
+  assert.equal(avatarIdle?.status, "ready");
+  assert.deepEqual([...new Set(mediaReads)], ["/api/avatars/file/fixture.png"]);
+  const { referenceImage } = requests.at(-1).request;
+  assert.equal(referenceImage?.mimeType, "image/png");
+  assert.equal(referenceImage?.url, "/api/avatars/file/fixture.png");
+  // The clip is tied to the avatar's bytes, so a new avatar shows it as out of date.
+  assert.ok(avatarIdle.url.includes(createHash("sha256").update(png).digest("hex")));
+  console.log("Calls package files, avatar and SwarmUI character-clip regressions passed.");
 } finally {
+  stopMedia();
   stopFiles();
   unbind();
   hooks.deregister();
   delete globalThis.__callsJobFinished;
   delete globalThis.__afterManifestRead;
-  await rm(storage, { recursive: true, force: true });
 }

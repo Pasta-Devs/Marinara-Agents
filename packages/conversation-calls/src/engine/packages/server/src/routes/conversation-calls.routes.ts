@@ -2412,6 +2412,14 @@ function route(
   };
 }
 
+/**
+ * A clip or sound file. `<video>` and `new Audio()` send neither the admin secret nor the CSRF header, so the route takes
+ * the access of the Engine's own media files (Capability API 1.869; an older Engine keeps the admin check). It only reads.
+ */
+function mediaRoute(path: string, handler: (request: Request, params: Record<string, string>) => Promise<Response>) {
+  return { ...route("GET", path, handler), media: true };
+}
+
 /** Calls' routes, registered under /api/conversation-calls with api.registerRoutes (Capability API 1.866). */
 export function conversationCallsRoutes(
   db: DB,
@@ -2732,7 +2740,7 @@ export function conversationCallsRoutes(
     }),
 
     // The clips stream from Calls' package folder with byte ranges, which Safari needs to play and seek video.
-    route("GET", "/character-videos/:characterId/file/:kind", async (request, params) => {
+    mediaRoute("/character-videos/:characterId/file/:kind", async (request, params) => {
       const kind = params.kind as ConversationCallCharacterVideoClipKind;
       if (!CONVERSATION_CALL_CHARACTER_VIDEO_CLIP_KINDS.includes(kind)) {
         return json({ error: "Invalid call video clip kind" }, 400);
@@ -2742,7 +2750,7 @@ export function conversationCallsRoutes(
       return callFiles().serve(file, request, CALL_VIDEO_FILE);
     }),
 
-    route("GET", "/character-videos/:characterId/custom/:clipId/file", async (request, params) => {
+    mediaRoute("/character-videos/:characterId/custom/:clipId/file", async (request, params) => {
       const file = await getConversationCallCustomVideoClipFile(params.characterId!, params.clipId!);
       if (!file) return json({ error: "Custom call video clip not found" }, 404);
       return callFiles().serve(file, request, CALL_VIDEO_FILE);
@@ -3218,7 +3226,7 @@ export function conversationCallsRoutes(
       MAX_SOUND_BYTES + UPLOAD_FORM_OVERHEAD_BYTES,
     ),
 
-    route("GET", "/soundboard/:id/file", async (request, params) => {
+    mediaRoute("/soundboard/:id/file", async (request, params) => {
       const sound = await calls.getSound(params.id!);
       if (!sound || !sound.filePath) return json({ error: "Sound not found" }, 404);
       const file = soundStorePath(sound.filePath);

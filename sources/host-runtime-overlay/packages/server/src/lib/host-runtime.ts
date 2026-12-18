@@ -327,15 +327,12 @@ export interface HostWebRoute {
       body?: unknown;
     },
   ): unknown;
-}
-
-/** Capability API 1.867: a picture api.media reads, by the URL the Engine serves it at. */
-export interface HostMediaInfo {
-  /** The type its bytes show. */
-  mimeType: string;
-  size: number;
-  /** Milliseconds since 1970, as File.lastModified. */
-  lastModified: number;
+  /**
+   * Capability API 1.869, GET only: the route takes the access of the Engine's own media files, such as
+   * /api/avatars/file, instead of the admin check, for a file a <video>, <audio> or <img> loads. It must change nothing.
+   * An older Engine ignores it.
+   */
+  media?: boolean;
 }
 
 /** Capability API 1.867: a picture api.media found; `mimeType` is the type its bytes show. */
@@ -344,16 +341,6 @@ export interface HostMediaInfo {
   size: number;
   /** Milliseconds since 1970, as File.lastModified. */
   lastModified: number;
-}
-
-/**
- * Capability API 1.867: api.media, the Engine's pictures by the URL it serves them at (avatars, chat, character,
- * persona and Global Gallery pictures, bundled sprites), read-only. Null for any other URL, a missing file or one that
- * is no picture. A chat's pictures need the `chat-read` permission.
- */
-export interface HostMedia {
-  stat(url: string): Promise<HostMediaInfo | null>;
-  read(url: string): Promise<(HostMediaInfo & { bytes: Uint8Array }) | null>;
 }
 
 /**

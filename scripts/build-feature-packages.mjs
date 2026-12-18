@@ -115,7 +115,8 @@ const PACKAGE_FILES_BUILT_AGAINST = Object.freeze({
   engineCommit: "c3f389846a760472995c3c6891ca047a0b646d8c",
 });
 // Capability API 1.867 gives packages api.media, the Engine's pictures by the URL it serves them at, so Noodle reads
-// gallery pictures without node:fs (Pasta-Devs/Marinara-Engine#11037). Built against the commit that added it.
+// gallery pictures and Calls reads avatars without node:fs (Pasta-Devs/Marinara-Engine#11037). Built against the commit
+// that added it.
 const ENGINE_MEDIA_CAPABILITY_API = Object.freeze({ major: 1, minor: 867 });
 const ENGINE_MEDIA_BUILT_AGAINST = Object.freeze({
   engineVersion: "2.5.3",
@@ -812,10 +813,11 @@ const features = [
   {
     id: "conversation-calls",
     name: "Calls",
-    version: "1.4.0",
-    minEngineVersion: PACKAGE_FILES_BUILT_AGAINST.engineVersion,
-    capabilityApi: PACKAGE_FILES_CAPABILITY_API,
-    builtAgainst: PACKAGE_FILES_BUILT_AGAINST,
+    version: "1.5.0",
+    // Avatars through api.media (1.867), files in api.files and routes on api.registerRoutes (1.866).
+    minEngineVersion: ENGINE_MEDIA_BUILT_AGAINST.engineVersion,
+    capabilityApi: ENGINE_MEDIA_CAPABILITY_API,
+    builtAgainst: ENGINE_MEDIA_BUILT_AGAINST,
     description: "Adds live audio and video calls with Conversation characters.",
     kind: ["agent", "conversation-calls"],
     modes: ["conversation"],
@@ -1222,7 +1224,7 @@ export async function selfCheck({ api }) {
 import * as commandRuntime from ${JSON.stringify(resolve(prepared.buildRoot, "packages/server/src/services/generation/conversation-call-command-runtime.ts"))};
 import * as characterVideos from ${JSON.stringify(resolve(prepared.buildRoot, "packages/server/src/services/conversation/call-character-videos.service.ts"))};
 import { createConversationCallsStorage } from ${JSON.stringify(resolve(prepared.buildRoot, "packages/server/src/services/storage/conversation-calls.storage.ts"))};
-import { startCallFiles } from ${JSON.stringify(resolve(prepared.buildRoot, "packages/server/src/services/conversation/call-files.ts"))};
+import { bindCallMedia, startCallFiles } from ${JSON.stringify(resolve(prepared.buildRoot, "packages/server/src/services/conversation/call-files.ts"))};
 import { bindHostRuntime } from ${hostRuntimeModule};
 let readinessStorage = null;
 export async function activate({ app, api }) {
@@ -1233,6 +1235,7 @@ export async function activate({ app, api }) {
     // Before anything reads a clip or a sound: copy the old folders into api.files. A copy that fails its check
     // throws here, so Calls does not start without its files, and the old folders stay as they were.
     cleanups.push(await startCallFiles(api.files));
+    cleanups.push(bindCallMedia(api.media));
     cleanups.push(await api.registerRoutes(register(app.db, { runtime: api.runtime }), { prefix: ${JSON.stringify(feature.prefix)} }));
     readinessStorage = createConversationCallsStorage(app.db);
     cleanups.push(api.registerService("conversation-calls:command", commandRuntime));

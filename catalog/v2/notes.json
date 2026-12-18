@@ -162,6 +162,12 @@
     "conversation-calls": {
       "versions": [
         {
+          "version": "1.5.0",
+          "date": "2026-12-18",
+          "notes": "- Changed: Calls now asks Marinara Engine for the character or persona avatar a call video starts from, instead of opening the Engine's avatars folder itself, another step toward a Marinara app that runs without Node.js. Call videos are made from the same avatar as before, and your clips and sounds stay where they are. Needs a Marinara Engine with capability API 1.867 or newer; an older Engine keeps the Calls it has. (#3002)\n- Fixed: on another device that entered only the admin secret, or that Marinara lets in without its login (an allowed network address or Tailscale), character clips and soundboard sounds play again, as they did before 1.4.0. They now load wherever Marinara's own avatars and gallery pictures load. Needs capability API 1.869; with an older Engine they still need Marinara's login on another device, as in 1.4.0. (#3002)",
+          "highlight": true
+        },
+        {
           "version": "1.4.0",
           "date": "2026-12-17",
           "notes": "- Calls keeps its character clips and soundboard sounds in its own folder in Marinara's data folder, `package-data/conversation-calls`, which backups copy. Backups did not include soundboard sounds before. The first start after the update copies both old folders, `conversation-call-character-videos` and `conversation-call-sounds`, into it and checks every file. The old folders stay as they were. If the copy fails, Calls 1.4.0 does not start, Marinara goes back to the Calls you had, and the server log says why. Updating again tries the copy again. Deleting a clip or a sound after the update deletes it from the new folder only. Needs capability API 1.866; older Engines keep Calls 1.3.1. (#2971)\n- Changed: on another device, Calls needs you signed in with Marinara's login, as Noodle and Slurp do. With only the admin secret entered there, calls connect but character clips and soundboard sounds do not play, because a video or audio player cannot send the secret. (#2971)",
@@ -274,12 +280,6 @@
           "date": "2026-10-09",
           "notes": "- Mic recording calls use your own speech-to-text server when it is turned on in Connections → Speech to Text (newer Engines). Local Whisper still handles speech when the server is off or fails.\n- Speech you record while an earlier clip is still being transcribed now waits its turn instead of being dropped.",
           "highlight": true
-        },
-        {
-          "version": "1.0.17",
-          "date": "2026-09-19",
-          "notes": "- Keep calls responsive when Safari blocks voice playback: wait for a new touch or key press, and let stopping a call cancel pending playback.",
-          "highlight": false
         }
       ]
     },
