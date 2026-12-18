@@ -418,7 +418,8 @@ function classEntry(source, skillLabels) {
         ...weaponRankSets(attacks),
         ...(keyAbility.length === 1 ? { key_ability: keyAbility[0] } : {}),
         spellcasting_ability: spellcasting?.ability ?? "none",
-        spellcasting_rank: spellcasting?.rank ?? "untrained",
+        // a class without slots whose focus spells have a rank of their own (a ranger's warden spells) starts at spellRank
+        spellcasting_rank: spellcasting?.rank ?? source.spellRank ?? "untrained",
         focus_max: spellcasting?.focus ?? source.focus ?? 0,
         slots_1_max: spellcasting?.slots ?? 0,
         ...trainingSets(
@@ -736,7 +737,7 @@ function advancementEntries(rules, classes, skillLabels, ancestries, classFeats 
               : `${listWords(names)} (${ordinal(group.level)} level)`,
           ...group,
           filters,
-          spellcaster: Boolean(spellcasting),
+          spellcaster: Boolean(spellcasting || source.spellRank),
         }),
       );
     }
@@ -2140,7 +2141,8 @@ function featParts(sourceFeats, context, definition) {
 // spell and refused on the others (an innate spell is written by the feat that grants it, with `spells`). text is
 // the Spells-list row's text, at most 1000 characters: the build stops on a longer one, naming the spell.
 //
-// Each entry writes one Spells row (name, rank, kind, text). Its filters: kind, traditions (cantrips and spells),
+// Each entry writes one Spells row (name, rank, kind, prepared, text): prepared is true on a focus spell's row, so a
+// fight offers it however the row was written, and false on the others. Its filters: kind, traditions (cantrips and spells),
 // rank (cantrips and spells, which the Spells step's upTo caps), focus_rank or ritual_rank (never capped), and step,
 // the builder step that offers it ("spells", "domain_spells", "advanced_domain_spells", a choice step such as
 // "witch_hex" for its exclusive group, or "none" for a ritual).
@@ -2158,7 +2160,9 @@ function featParts(sourceFeats, context, definition) {
 // druid's own. Several parts are multiplied into one value. A domain spell (grantedBy.domain with Domain Initiate or Advanced
 // Domain) is offered at its own step, which that feat's flag shows, behind has_domain_<id>: the larger of an enum
 // table on domain_1 and one on domain_2. A focus spell whose gate no caster class implies (a ranger's warden spell)
-// also opens the Spells step: has_spells is the larger of casts_<tradition> and those gates.
+// also opens the Spells step: has_prepared_spells is the larger of casts_<tradition> and those gates. A spontaneous
+// class (the bard) picks at the Repertoire step instead, which writes its rows prepared; has_prepared_spells reads a
+// tradition such a class casts through its other parts (the witch patrons of that tradition).
 //
 // A feat, a feat option or a subclass pick with `spells: [ids]` writes those spells' rows (`grants.entries.add`), so
 // the step shows them as held. A feat granted outright by a background or another feat would not write them: refused.
@@ -2248,6 +2252,8 @@ function spellParts(sourceSpells, context, definition, tools) {
   // (a cleric's stored sheet may still say witch_patron "faith"), so the field alone never opens a spell.
   const casters = context.classSources.filter((each) => each.spellcasting);
   const castsOf = new Map();
+  // each tradition's parts, which the Spells step's gate reads without the spontaneous classes
+  const partsOf = new Map();
   for (const tradition of TRADITIONS) {
     const classes = casters.filter((each) => each.spellcasting.tradition === tradition);
     const patronClasses = casters.filter((each) =>
@@ -2285,6 +2291,7 @@ function spellParts(sourceSpells, context, definition, tools) {
       of: [...parts, { const: 0 }, { const: 0 }].slice(0, Math.max(2, parts.length)),
     });
     if (parts.length) castsOf.set(tradition, casts);
+    partsOf.set(tradition, parts);
   }
   const castsAny = add({
     id: "casts_any_tradition",
@@ -2520,37 +2527,78 @@ function spellParts(sourceSpells, context, definition, tools) {
         },
         ...(offeredWhen ? { offeredWhen } : {}),
         ...(spell.exclusive ? { exclusive: spell.exclusive } : {}),
-        rows: [{ list: "spells", values: { name: label, rank, kind, text } }],
+        // a focus spell's row is always prepared, so the fight offers it however the row was written
+        rows: [{ list: "spells", values: { name: label, rank, kind, prepared: kind === "focus", text } }],
       }),
     );
   }
 
-  // the Engine's maximum takes at most 12 values: the four traditions and the gates no caster class implies
-  const openingValues = TRADITIONS.length + openers.length;
+  // A prepared caster (and a ranger with a warden spell) picks at the Spells step, whose rows are written unprepared
+  // but for focus spells; a spontaneous caster (the bard) at the Repertoire step, which stamps its rows prepared, since
+  // it casts any spell it knows. The Spells step's gate is each tradition's casts_<tradition>, or, for a tradition a
+  // spontaneous class casts, that tradition's other parts (the occult witch patrons), and the gates no caster class
+  // implies. The Engine's maximum takes at most 12 values.
+  const spontaneous = new Set(
+    casters.filter((each) => each.spellcasting.kind === "spontaneous").map((each) => JSON.stringify(isClass(each.id))),
+  );
+  const preparedParts = TRADITIONS.flatMap((tradition) => {
+    const parts = partsOf.get(tradition);
+    const kept = parts.filter((part) => !spontaneous.has(JSON.stringify(part)));
+    return kept.length === parts.length ? [{ derived: `casts_${tradition}` }] : kept;
+  });
+  const openingValues = preparedParts.length + openers.length;
   if (openingValues > 12)
     throw new Error(
-      `has_spells would read ${openingValues} values (4 traditions and ${openers.length} gates no caster class implies), over a maximum's 12`,
+      `has_prepared_spells would read ${openingValues} values (${preparedParts.length} of the casters and ${openers.length} gates no caster class implies), over a maximum's 12`,
     );
-  const hasSpells = add({
-    id: "has_spells",
-    label: "Has spells to pick",
+  const hasPreparedSpells = add({
+    id: "has_prepared_spells",
+    label: "Has spells to pick at the Spells step",
     op: "max",
-    of: [...TRADITIONS.map((each) => ({ derived: `casts_${each}` })), ...openers],
+    of: [...preparedParts, ...openers],
   });
+  const spontaneousGate = [...spontaneous].map((each) => JSON.parse(each));
+  const spellStep = {
+    min: 0,
+    max: 60,
+    filters: { kind: ["cantrip", "spell", "focus"], step: "spells" },
+    upTo: { filter: "rank", value: { derived: "castable_rank" } },
+  };
   const steps = [
     {
       $comment:
-        "The spells the character can cast, picked by hand: cantrips and spells of the class's tradition (a witch's by the patron) up to the highest rank it casts at its level, and focus spells behind the feat or pick that grants them. A spell a feat or pick grants outright is already on the sheet and shows as held. Rituals are added from the Spells list's own picker.",
+        "The spells a prepared caster can cast, picked by hand: cantrips and spells of the class's tradition (a witch's by the patron) up to the highest rank it casts at its level, and focus spells behind the feat or pick that grants them. A spell a feat or pick grants outright is already on the sheet and shows as held. Rituals are added from the Spells list's own picker.",
       id: "spells",
       label: "Spells",
       kind: "catalog",
       catalog: "spells",
-      min: 0,
-      max: 60,
-      filters: { kind: ["cantrip", "spell", "focus"], step: "spells" },
-      upTo: { filter: "rank", value: { derived: "castable_rank" } },
-      when: hasSpells,
+      ...spellStep,
+      when: hasPreparedSpells,
     },
+    // a spontaneous caster's step, when the package has one
+    ...(spontaneousGate.length
+      ? [
+          {
+            $comment:
+              "The spells a spontaneous caster knows, picked as at the Spells step. Each is written prepared: the caster can cast any spell it knows.",
+            id: "repertoire",
+            label: "Spell repertoire",
+            kind: "catalog",
+            catalog: "spells",
+            ...spellStep,
+            stamp: { prepared: true },
+            when:
+              spontaneousGate.length === 1
+                ? spontaneousGate[0]
+                : add({
+                    id: "casts_spontaneously",
+                    label: "Casts spells spontaneously",
+                    op: "max",
+                    of: spontaneousGate,
+                  }),
+          },
+        ]
+      : []),
     // a choice step only when its group's spells are there, as a domain step only when a domain spell is
     ...CHOICE_STEPS.filter((each) => groups[each.exclusive]).map(({ id, label, class: cls }) => ({
       $comment: `Every ${cls} picks one of these focus spells; another class never sees the step.`,
@@ -3030,7 +3078,8 @@ export async function buildPackage({ sourceDir = defaultSourceDir, packageRoot =
     const asset = `catalogs/${catalog.id}.json`;
     ruleset.catalogs.push({ ...catalog, asset });
     catalogs[catalog.id] = {
-      schemaVersion: 1,
+      // the spells catalog's entries carry fight mechanics, which a catalog file declares at schemaVersion 2
+      schemaVersion: catalog.id === "spells" ? 2 : 1,
       catalog: catalog.id,
       entries: sortKeys([...entries].sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0))),
     };

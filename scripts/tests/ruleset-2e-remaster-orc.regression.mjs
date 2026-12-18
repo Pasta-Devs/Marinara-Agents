@@ -556,6 +556,8 @@ try {
   const make = (state) => applyBuilder(definition, catalogs, state);
   const checksOf = (made) => evaluateSheet(definition, made.build).checks;
   const derivedOf = (made) => evaluateSheet(definition, made.build).derived;
+  // what a class picks its spells from: the Spells step, or a spontaneous caster's Repertoire step
+  const spellOffers = (made) => made.offers.spells ?? made.offers.repertoire ?? [];
   const trainedSkills = (made) =>
     Object.entries(made.build.ranks).filter(
       ([id, rank]) => id !== "perception" && sheet.skills.some((skill) => skill.id === id) && rank !== "untrained",
@@ -583,6 +585,7 @@ try {
       "general_feats_by_level",
       "background_by_level",
       "spells",
+      "repertoire",
       "witch_hex",
       "domain_spells",
       "advanced_domain_spells",
@@ -3627,9 +3630,9 @@ try {
       assert.equal(feat.class, "ranger");
       assert.ok(!/\[/u.test(feat.label + feat.id), `${feat.id} keeps a bracket`);
       assert.ok(entryOf("feats", feat.id), `${feat.id} is in the catalog`);
-      // the sheet holds none of their effects: no mechanics, no grants
+      // the sheet holds none of their effects: no mechanics, and no grants but Initiate Warden's spellcasting
       assert.equal(feat.mechanics, undefined, feat.id);
-      assert.equal(feat.grants, undefined, feat.id);
+      if (feat.id !== "initiate-warden") assert.equal(feat.grants, undefined, feat.id);
     }
     // same-name feats keep (Ranger) and an id ending -ranger
     assert.deepEqual(
@@ -3793,6 +3796,42 @@ try {
       3,
       "capped at 3",
     );
+    // Initiate Warden makes the ranger a Wisdom caster; the ranger's own rank in spell attacks and DCs is trained, expert
+    // from 9th level (Ranger Expertise) and master from 17th (Masterful Hunter). The other warden feats need Initiate
+    // Warden, so it is the feat that first grants a warden spell.
+    {
+      const wisRanger = (level) =>
+        make({
+          fields: { level },
+          picks: { ancestry: ["human"], class: ["ranger"], class_feats: ["initiate-warden"] },
+          abilityChoices: { "ancestry_boosts/human-boosts-standard/human_free": ["wis", "dex"] },
+        });
+      for (const [level, rank, amount] of [
+        [1, "trained", 2],
+        [8, "trained", 2],
+        [9, "expert", 4],
+        [16, "expert", 4],
+        [17, "master", 6],
+        [20, "master", 6],
+      ]) {
+        const made = wisRanger(level);
+        assert.equal(made.build.fields.spellcasting_ability, "wis", `level ${level}`);
+        assert.equal(made.build.fields.spellcasting_rank, rank, `level ${level}`);
+        const wis = made.build.abilities.wis;
+        assert.ok(wis >= 1);
+        // 10 + Wisdom + the rank's amount + the level
+        assert.equal(derivedOf(made).get("spell_dc"), 10 + wis + amount + level, `level ${level}`);
+        assert.equal(derivedOf(made).get("spell_attack"), wis + amount + level, `level ${level}`);
+      }
+      assert.deepEqual(
+        rangerSource.filter((feat) => feat.grants?.sets).map((feat) => [feat.id, feat.grants.sets]),
+        [["initiate-warden", { spellcasting_ability: "wis" }]],
+      );
+      for (const id of ["advanced-warden", "masterful-warden", "peerless-warden"])
+        assert.equal(rangerSource.find((feat) => feat.id === id).prerequisites?.feat, "initiate-warden", id);
+      // a ranger without a warden feat casts nothing: no spellcasting attribute, so no spell attack or DC shown
+      assert.equal(rangerAt(1).build.fields.spellcasting_ability, "none", "no warden feat, no spellcasting");
+    }
     assert.ok(rangerOffer("advanced-warden", { feat_initiate_warden: 1 }, {}, 4));
     assert.ok(!rangerOffer("advanced-warden", {}, {}, 4));
     assert.ok(rangerOffer("masterful-warden", { feat_initiate_warden: 1 }, {}, 6));
@@ -4630,8 +4669,8 @@ try {
         "classes.json",
         (source) => {
           const increase = source.entries
-            .find((each) => each.id === "ranger")
-            .progression.increases.find((each) => each.note);
+            .flatMap((each) => each.progression?.increases ?? [])
+            .find((each) => each.note);
           increase.text = "Extra effect.";
         },
         /cannot have both note and text/u,
@@ -4834,9 +4873,19 @@ try {
     assert.deepEqual(spEntry("spells", "fixture-occult-primal-1").rows, [
       {
         list: "spells",
-        values: { kind: "spell", name: "fixture occult primal 1", rank: 1, text: "fixture-occult-primal-1." },
+        values: {
+          kind: "spell",
+          name: "fixture occult primal 1",
+          prepared: false,
+          rank: 1,
+          text: "fixture-occult-primal-1.",
+        },
       },
     ]);
+    // a focus spell's row is prepared wherever it is written (a step, a grant or the list's picker), so the fight
+    // always offers it; a cantrip is offered by its kind, and a spell or ritual is written unprepared
+    for (const entry of spCatalogs.spells)
+      assert.equal(entry.rows[0].values.prepared, entry.filters.kind === "focus", `${entry.id} prepared`);
     assert.match(spEntry("spells", "fixture-occult-primal-1").summary, /^Rank 1 spell \(occult, primal; mental\)\./u);
     assert.equal(spEntry("spells", "fixture-divine-1").rows[0].values.text.length, 1000);
     // a spell of two traditions reads the larger of the two casters' values
@@ -4851,10 +4900,14 @@ try {
         ["name", "text", 80, undefined],
         ["rank", "number", 10, 0],
         ["kind", "enum", undefined, undefined],
+        ["prepared", "boolean", undefined, undefined],
         ["text", "longtext", 1000, undefined],
       ],
     );
     assert.deepEqual(list.columns[2].values, ["cantrip", "spell", "focus", "ritual"]);
+    // prepared: a tick on the sheet, off unless a row says otherwise
+    assert.deepEqual(list.columns[3], { id: "prepared", label: "Prepared", type: "boolean", default: false });
+    assert.equal(list.display.mark, "prepared");
     assert.deepEqual(
       sp.ruleset.gm.sheetSummary.lists.find((each) => each.list === "spells"),
       { list: "spells", nameColumn: "name", columns: ["rank"], groupBy: "kind" },
@@ -4867,11 +4920,14 @@ try {
     assert.deepEqual(ids.slice(ids.indexOf("background_by_level")), [
       "background_by_level",
       "spells",
+      "repertoire",
       "domain_spells",
       "advanced_domain_spells",
       "gear",
       "skills",
     ]);
+    // a prepared caster's spells (and a ranger's warden spells) are picked at the Spells step, written unprepared
+    // but for focus spells; a spontaneous caster's (the bard's) at the Repertoire step, written prepared
     const { $comment: _spellsComment, ...spellsStep } = stepOf("spells");
     assert.deepEqual(spellsStep, {
       id: "spells",
@@ -4882,8 +4938,55 @@ try {
       max: 60,
       filters: { kind: ["cantrip", "spell", "focus"], step: "spells" },
       upTo: { filter: "rank", value: { derived: "castable_rank" } },
-      when: { derived: "has_spells" },
+      when: { derived: "has_prepared_spells" },
     });
+    const { $comment: _repertoireComment, ...repertoireStep } = stepOf("repertoire");
+    assert.deepEqual(repertoireStep, {
+      id: "repertoire",
+      label: "Spell repertoire",
+      kind: "catalog",
+      catalog: "spells",
+      min: 0,
+      max: 60,
+      filters: { kind: ["cantrip", "spell", "focus"], step: "spells" },
+      upTo: { filter: "rank", value: { derived: "castable_rank" } },
+      stamp: { prepared: true },
+      when: { derived: "is_class_bard" },
+    });
+    {
+      const bard = caster("bard", 1, { repertoire: ["fixture-occult-1"] });
+      assert.ok(bard.visible.includes("repertoire") && !bard.visible.includes("spells"), "the bard's step only");
+      assert.deepEqual(offered(bard, "repertoire"), ["fixture-occult-1", "fixture-occult-primal-1"]);
+      assert.deepEqual(
+        spellRows(bard).map((row) => [row.values.name, row.values.prepared]),
+        [["fixture occult 1", true]],
+      );
+      const wizard = caster("wizard", 1, { spells: ["fixture-arcane-1", "fixture-arcane-cantrip"] });
+      assert.ok(!wizard.visible.includes("repertoire"), "a prepared caster has no repertoire");
+      assert.deepEqual(
+        spellRows(wizard)
+          .map((row) => [row.values.name, row.values.prepared])
+          .sort(),
+        [
+          ["fixture arcane 1", false],
+          ["fixture arcane cantrip", false],
+        ],
+      );
+      // a witch whose patron teaches occult spells is a prepared caster: the Spells step
+      const occultWitch = caster("witch", 1, { advancement: ["witch-01-patron-spite"] });
+      assert.ok(occultWitch.visible.includes("spells") && !occultWitch.visible.includes("repertoire"));
+      // a focus spell, granted or picked, is written prepared
+      const school = caster("wizard", 1, { advancement: ["wizard-01-school-battle-magic"] });
+      assert.deepEqual(
+        spellRows(school).map((row) => row.values.prepared),
+        [true],
+      );
+      const warden = caster("ranger", 1, { class_feats: ["initiate-warden"], spells: ["fixture-warden-spell"] });
+      assert.deepEqual(
+        spellRows(warden).map((row) => row.values.prepared),
+        [true],
+      );
+    }
 
     // spells by tradition and rank: a 1st-level wizard gets arcane cantrips and 1st-rank spells, a 3rd-level one
     // 2nd rank too, and a cleric divine spells only
@@ -5046,8 +5149,9 @@ try {
       withSpell(spell("fixture-unflagged", "focus", 1, { grantedBy: { feat: "reach-spell" } })),
       /fixture-unflagged.*feat_reach_spell/u,
     );
-    // has_spells is the Engine's maximum of at most 12 values: the 4 traditions, the fixture warden spell's gate and 8
-    // more from fighter feats' flags make 13, which stops the build with a named error
+    // has_prepared_spells is the Engine's maximum of at most 12 values: the 4 traditions (the occult one through the
+    // witch alone), the fixture warden spell's gate and 8 more from fighter feats' flags make 13, which stops the build
+    // with a named error
     await refused(
       "openers",
       async (root) => {
@@ -5064,7 +5168,7 @@ try {
         const openers = featIds.map((feat) => spell(`fixture-opener-${feat}`, "focus", 1, { grantedBy: { feat } }));
         await writeSpells(root, { ...fixtureSpells, "extra.json": openers });
       },
-      /has_spells would read 13 values .*over a maximum's 12/u,
+      /has_prepared_spells would read 13 values .*over a maximum's 12/u,
     );
     // the focus pool is a sum of focus_max and one term per 10 focus-feat rows, and a sum takes at most 12 terms:
     // giving every fighter feat a Focus Point makes more than 110 rows, which stops the build with a named error
@@ -5133,8 +5237,8 @@ try {
     // with armor_rank, feat_armor_proficiency_heavy, feat_unburdened_iron and the four weapon ranks
     assert.equal(fields.length, 239);
     assert.ok(fields.length <= 240, `${fields.length} fields, over the limit of 240`);
-    // with the Spells, Domain spells, Advanced domain spells, Witch hex and Gear steps
-    assert.equal(definition.sheet.builder.steps.length, 25);
+    // with the Spells, Repertoire, Domain spells, Advanced domain spells, Witch hex and Gear steps
+    assert.equal(definition.sheet.builder.steps.length, 26);
     // the Engine takes ids of 40 characters at most (a generated offer or gate id is cut to fit)
     for (const each of derived) assert.ok(each.id.length <= 40, `derived id ${each.id} is over 40 characters`);
     assert.ok(derived.length <= 685, `${derived.length} derived values, over the 685 cap`);
@@ -5147,6 +5251,12 @@ try {
     // the caster's divine source is "your patron", as in the cleric's feats: the sheet holds no deity
     for (const entry of entriesOf("spells"))
       assert.doesNotMatch(entry.rows[0].values.text, /\byour (?:\w+ )?deity/iu, entry.id);
+    // the spells catalog carries fight mechanics, so its file is schemaVersion 2; the others stay at 1
+    for (const [id, document] of Object.entries(built.catalogs))
+      assert.equal(document.schemaVersion, id === "spells" ? 2 : 1, `catalogs/${id}.json schemaVersion`);
+    // every focus spell's row is prepared, so the fight offers it however the row was written
+    for (const entry of entriesOf("spells"))
+      assert.equal(entry.rows[0].values.prepared, entry.filters.kind === "focus", `${entry.id} prepared`);
   }
 
   // a stored sheet stays under the Engine's 64 KiB (RULESET_SHEET_MAX_BYTES, the UTF-8 bytes of the stored
@@ -5222,7 +5332,7 @@ try {
     assert.equal(cantrips.length, 25);
     for (const entry of cantrips) assert.equal(entry.filters.rank, 0, entry.id);
     const offeredTo = (cls, level, picks = {}) =>
-      make({ fields: { level }, picks: { ancestry: ["human"], class: [cls], ...picks } }).offers.spells ?? [];
+      spellOffers(make({ fields: { level }, picks: { ancestry: ["human"], class: [cls], ...picks } }));
     // one cantrip of each tradition, and a two-tradition one offered to both classes
     for (const [id, yes, no] of [
       ["caustic-blast", ["wizard", "druid"], ["cleric", "bard"]], // arcane, primal
@@ -5250,7 +5360,7 @@ try {
     assert.equal(ranked.filter((entry) => entry.filters.rank === 1).length, 58);
     assert.equal(ranked.filter((entry) => entry.filters.rank === 2).length, 55);
     const offeredTo = (cls, level, picks = {}) =>
-      make({ fields: { level }, picks: { ancestry: ["human"], class: [cls], ...picks } }).offers.spells ?? [];
+      spellOffers(make({ fields: { level }, picks: { ancestry: ["human"], class: [cls], ...picks } }));
     // one single-tradition rank 1 spell of each tradition, at 1st level, to its class only; a two-tradition one to both
     for (const [id, yes, no] of [
       ["summon-construct", ["wizard"], ["cleric", "bard", "druid"]], // arcane
@@ -5293,7 +5403,7 @@ try {
     assert.equal(ranked.filter((entry) => entry.filters.rank === 4).length, 33);
     assert.equal(ranked.filter((entry) => entry.filters.rank === 5).length, 39);
     const offeredTo = (cls, level) =>
-      make({ fields: { level }, picks: { ancestry: ["human"], class: [cls] } }).offers.spells ?? [];
+      spellOffers(make({ fields: { level }, picks: { ancestry: ["human"], class: [cls] } }));
     // the level edge, per tradition; fireball (arcane, primal) reaches both classes
     for (const [id, classes, level] of [
       ["fireball", ["wizard", "druid"], 5], // arcane, primal
@@ -5341,7 +5451,7 @@ try {
     }
     assert.equal(rituals.find((entry) => entry.id === "wish")?.filters.ritual_rank, 10);
     const offeredTo = (cls, level) =>
-      make({ fields: { level }, picks: { ancestry: ["human"], class: [cls] } }).offers.spells ?? [];
+      spellOffers(make({ fields: { level }, picks: { ancestry: ["human"], class: [cls] } }));
     // the level edge, per tradition; chain lightning (arcane, primal) reaches both classes
     for (const [id, classes, level] of [
       ["chain-lightning", ["wizard", "druid"], 11], // arcane, primal
@@ -5404,8 +5514,9 @@ try {
       make({ fields: { level }, picks: { ancestry: ["human"], class: [cls], ...picks } });
     const spellRows = (made, name) =>
       made.build.rows.filter((row) => row.list === "spells" && row.values?.name === name).length;
-    const held = (made, id) => (made.known?.spells ?? []).includes(id);
-    const offered = (made, id, step = "spells") => (made.offers[step] ?? []).includes(id);
+    // a bard picks at the Repertoire step, every other caster at the Spells step
+    const held = (made, id) => (made.known?.spells ?? made.known?.repertoire ?? []).includes(id);
+    const offered = (made, id, step) => (step ? (made.offers[step] ?? []) : spellOffers(made)).includes(id);
 
     // a wizard's school grants its school spell: one row, held at the Spells step; another school's is not offered
     const battle = hero("wizard", 1, { advancement: ["wizard-01-school-battle-magic"] });
@@ -6200,7 +6311,7 @@ try {
       assert.equal(fields.length, 239);
       assert.ok(fields.length <= 240, `${fields.length} fields, over the limit of 240`);
       assert.ok(derived.length <= 685, `${derived.length} derived values, over the 685 cap`);
-      assert.equal(steps, 25);
+      assert.equal(steps, 26);
       assert.equal(gDef.catalogs.length, 10);
       assert.ok(rulesetBytes < 524288);
     }
@@ -6815,7 +6926,7 @@ try {
     const wizardOffers = make(wizardAt(1)).offers.gear;
     assert.deepEqual(wizardOffers, ["wizard_kit", "buy_your_own"]);
     assert.deepEqual(make(fighterAt(1)).offers.gear, ["fighter_kit", "buy_your_own"]);
-    assert.equal(definition.sheet.builder.steps.length, 25, "gear budgets: 25 steps");
+    assert.equal(definition.sheet.builder.steps.length, 26, "gear budgets: 26 steps");
   }
 
   // ── the battle block ──
@@ -6868,6 +6979,64 @@ try {
     // Hide is not offered: the Engine's hidden is unseen and untargetable, 2e's is a flat check
     assert.equal(c.hiding, undefined);
     assert.equal(c.dying, undefined);
+    // spells in a fight: the Spells list's prepared rows, cantrips whatever the tick says, and focus spells through
+    // their always-prepared rows; on the action budget, with the spell attack and spell DC; never for an opponent
+    // the Game Master invents
+    assert.deepEqual(c.abilities, [
+      {
+        list: "spells",
+        onlyWhen: "prepared",
+        alwaysWhen: { column: "kind", equals: "cantrip" },
+        invented: false,
+        budget: "actions",
+        toHit: { derived: "spell_attack" },
+        saveDifficulty: { derived: "spell_dc" },
+      },
+    ]);
+    // what a combatant is: a character is living; an invented opponent takes the type and tags the Game Master gives
+    assert.deepEqual(
+      c.creatureTypes.types.map((type) => [type.id, type.label]),
+      [
+        ["living", "Living"],
+        ["undead", "Undead"],
+        ["construct", "Construct"],
+      ],
+    );
+    assert.equal(c.creatureTypes.default, "living");
+    assert.equal(c.creatureTypes.field, undefined);
+    for (const tag of ["mindless", "fiend", "spirit"])
+      assert.ok(
+        c.creatureTypes.tags.some((each) => each.id === tag),
+        `${tag} is a creature tag`,
+      );
+    assert.match(gmReference, /Opponents\.[^\n]*living, undead or construct/u);
+    assert.match(gmReference, /Opponents\.[^\n]*mindless, fiend or spirit/u);
+    assert.match(gmReference, /Opponents\.[^\n]*never casts? spells/u);
+    // temporary Hit Points sit on top of the hp pool
+    assert.equal(definition.sheet.live.pools.find((pool) => pool.id === "hp").allowTemp, true);
+    // a heal brings a downed ally back into the fight; wounded is the Game Master's afterward
+    assert.doesNotMatch(c.$comment ?? "", /nothing in it heals/u);
+    assert.match(c.$comment, /healing above 0 brings them back into the fight/u);
+    assert.match(c.$comment, /wounded/u);
+    {
+      const modeling = await readFile(join(committedRoot, "MODELING.md"), "utf8");
+      const zero = modeling.split("\n").findIndex((line) => line.startsWith("- **0 Hit Points.**"));
+      assert.ok(zero >= 0, "MODELING has its 0 Hit Points line");
+      const entry = modeling
+        .split("\n")
+        .slice(zero, zero + 4)
+        .join(" ");
+      assert.doesNotMatch(entry, /Nothing in a fight\s+heals yet/u);
+      assert.match(entry, /wounded/u);
+    }
+    // cantrips and focus spells heighten to half the level, rounded up
+    for (const [level, rank] of [
+      [1, 1],
+      [2, 1],
+      [9, 5],
+      [20, 10],
+    ])
+      assert.equal(evaluateSheet(definition, { level }).derived.get("cantrip_rank"), rank, `level ${level}`);
     // the damage types: physical, energy, mental, poison, spirit and bleed, and every type a weapon deals
     assert.deepEqual(c.damageTypes, [
       "bludgeoning",

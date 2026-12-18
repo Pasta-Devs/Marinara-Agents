@@ -185,8 +185,10 @@ Master guidance in `ruleset.json` or as text on a catalog entry.
   The sheet does not mark which actions they are.
 - **Focus pool size and extra slots.** The focus pool starts at its 1st-level size and grows only through feats marked for it (see Class feats), up to 3. A wizard's
   curriculum slot and a cleric's divine font are text on the class.
-- **Ranks a class gets in part.** An increase for one weapon group only, or for warden spells only,
-  is a feature row, and the rank on the sheet stays as it was.
+- **Ranks a class gets in part.** An increase for one weapon group only is a feature row, and the rank
+  on the sheet stays as it was. A ranger's rank in spell attacks and DCs is trained from 1st level, expert
+  from 9th and master from 17th, whether or not it has warden spells; it shows and counts only once
+  Initiate Warden sets the spellcasting attribute to Wisdom.
 - **Weapon and armor ranks.** Each increase adds a row to the **Weapon and armor training** list.
   The earlier row stays, and the highest rank listed applies. The armor rank and the four weapon ranks
   Armor Class and Strikes read are sheet fields the same increases set.
@@ -256,8 +258,9 @@ Master's text in `ruleset.json` spells out the conditions, contests and opponent
   - AC, Strike bonus and save DCs at most 2 over the high AC, high Strike attack bonus and high
     spell DC columns, and contest checks at most 2 over the high Strike attack bonus;
   - its heaviest action's average damage at most the Extreme column.
-- **0 Hit Points.** A character at 0 Hit Points is out for the rest of the fight. Nothing in a fight
-  heals yet (spells and item uses come later), so the Game Master restores Hit Points once it ends.
+- **0 Hit Points.** A character at 0 Hit Points drops out of the fight. Healing that lifts them above 0
+  brings them back in. The fight has no wounded condition, so the Game Master adds wounded (or raises it
+  by 1) on the sheet once the fight ends.
 
 ### Known limits in a fight
 

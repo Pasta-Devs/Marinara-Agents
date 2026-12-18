@@ -91,8 +91,9 @@ export function evaluateSheet(definition, build) {
       let stepped = entry.table[0][1];
       for (const [threshold, step] of entry.table) if (at >= threshold) stepped = step;
       derived.set(entry.id, stepped);
-    } else if (entry.op === "scale" && (entry.round ?? "down") === "down") {
-      derived.set(entry.id, Math.floor(value(entry.of) * entry.multiplier));
+    } else if (entry.op === "scale" && ["down", "up"].includes(entry.round ?? "down")) {
+      const scaled = value(entry.of) * entry.multiplier;
+      derived.set(entry.id, entry.round === "up" ? Math.ceil(scaled) : Math.floor(scaled));
     } else if (entry.op === "wordsTable") {
       // The first word or phrase of the table the field names, whole words ignoring case, as the Engine reads it.
       const text = fieldValue(entry.from.field);
@@ -144,7 +145,7 @@ function itemStat(items, spec) {
 /**
  * What the guided builder makes of a set of choices, restated for the parts of the Engine's builder this
  * package uses (docs/extending/ruleset-character-builder.md): catalog steps with `within`, `upTo`, `when`,
- * `countFrom`, `quotas`, entries' `offeredWhen`, `takesAll` and one pick per `exclusive` group, grants' `add`, `sets`,
+ * `countFrom`, `quotas`, a plain `stamp`, entries' `offeredWhen`, `takesAll` and one pick per `exclusive` group, grants' `add`, `sets`,
  * outright training and rows, entries of another catalog added outright (rows only), and
  * choices of attributes (`from`, `except`, `excludeChoices`, `upTo`, `partialFrom`) and of skills (`tier`,
  * `held`, `countFrom`, `onDuplicate: "replace"`), `exclusiveDefault`, and a `startingGear` step's offer (the gear whose
@@ -280,7 +281,17 @@ export function applyBuilder(definition, catalogs, state) {
       for (const [id, by] of Object.entries(grants.abilities?.add ?? {})) bump(id, by);
       for (const id of [...(grants.trained?.skills ?? []), ...(grants.trained?.saves ?? [])]) train(id, tierOf(grants));
       Object.assign(build.fields, grants.sets ?? {});
-      build.rows.push(...(entry.rows ?? []).map((row) => ({ ...row, _catalog: `${step.catalog}/${entry.id}` })));
+      // a step's stamp replaces those columns' values on every row it adds
+      const stamp = step.stamp ?? {};
+      if (Object.values(stamp).some((value) => typeof value === "object"))
+        fail(`the builder restatement cannot stamp from a parent (${step.id})`);
+      build.rows.push(
+        ...(entry.rows ?? []).map((row) => ({
+          ...row,
+          ...(step.stamp ? { values: { ...row.values, ...stamp } } : {}),
+          _catalog: `${step.catalog}/${entry.id}`,
+        })),
+      );
     }
     // Entries of another catalog a pick grants outright (`entries.add`): their rows go on the sheet once, and
     // nothing else of theirs does (no `sets`, `grants` or later steps), as the Engine writes them.
