@@ -7159,6 +7159,50 @@ try {
         assert.match(gmReference, words);
       }
     }
+    // the threat scale: one tier a creature level from −1 to 24, off the creature-building tables
+    {
+      const t = c.threat;
+      const rows = (await source("threat")).tiers;
+      assert.equal(t.tiers.length, 26);
+      assert.deepEqual(t.wildLevels, [1, 20]);
+      assert.equal(t.budget, undefined);
+      assert.deepEqual(
+        t.tiers.map((tier) => [tier.id, tier.label]),
+        Array.from({ length: 26 }, (_, i) => [
+          i === 0 ? "level_m1" : `level_${i - 1}`,
+          `Level ${i === 0 ? "−1" : i - 1}`,
+        ]),
+      );
+      t.tiers.forEach((tier, i) => {
+        const { level, ...row } = rows[i];
+        const { id: _id, label: _label, ...numbers } = tier;
+        assert.equal(level, i - 1);
+        assert.deepEqual(numbers, row);
+      });
+      for (const read of [
+        (tier) => tier.defense,
+        (tier) => tier.toHit,
+        (tier) => tier.saveDifficulty,
+        (tier) => tier.health[1],
+        (tier) => tier.damagePerRound[1],
+      ]) {
+        t.tiers.forEach((tier, i) => i === 0 || assert.ok(read(tier) >= read(t.tiers[i - 1]), `${tier.id} falls`));
+      }
+      // spot checks against GM Core's tables
+      const at = (id) => t.tiers.find((tier) => tier.id === id);
+      assert.deepEqual(at("level_m1"), {
+        id: "level_m1",
+        label: "Level −1",
+        health: [5, 9],
+        defense: 15,
+        toHit: 8,
+        damagePerRound: [3, 4],
+        saveDifficulty: 16,
+      });
+      assert.deepEqual(at("level_1").health, [14, 26]);
+      assert.deepEqual([at("level_10").defense, at("level_10").toHit, at("level_10").saveDifficulty], [30, 23, 29]);
+      assert.deepEqual(at("level_24").health, [367, 633]);
+    }
     assert.equal(definition.coverage.combat, true);
     // the Engine holds the coverage summary to 400 characters
     assert.ok(definition.coverage.summary.length <= 400, `${definition.coverage.summary.length} characters`);

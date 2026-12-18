@@ -10437,7 +10437,246 @@
         "onWin": { "applies": [{ "condition": "frightened", "value": 1 }] },
         "onCriticalWin": { "applies": [{ "condition": "frightened", "value": 2 }] }
       }
-    ]
+    ],
+    "threat": {
+      "wildLevels": [1, 20],
+      "tiers": [
+        {
+          "id": "level_m1",
+          "label": "Level −1",
+          "health": [5, 9],
+          "defense": 15,
+          "toHit": 8,
+          "damagePerRound": [3, 4],
+          "saveDifficulty": 16
+        },
+        {
+          "id": "level_0",
+          "label": "Level 0",
+          "health": [11, 20],
+          "defense": 16,
+          "toHit": 8,
+          "damagePerRound": [4, 6],
+          "saveDifficulty": 16
+        },
+        {
+          "id": "level_1",
+          "label": "Level 1",
+          "health": [14, 26],
+          "defense": 16,
+          "toHit": 9,
+          "damagePerRound": [5, 8],
+          "saveDifficulty": 17
+        },
+        {
+          "id": "level_2",
+          "label": "Level 2",
+          "health": [21, 40],
+          "defense": 18,
+          "toHit": 11,
+          "damagePerRound": [8, 12],
+          "saveDifficulty": 18
+        },
+        {
+          "id": "level_3",
+          "label": "Level 3",
+          "health": [31, 59],
+          "defense": 19,
+          "toHit": 12,
+          "damagePerRound": [10, 16],
+          "saveDifficulty": 20
+        },
+        {
+          "id": "level_4",
+          "label": "Level 4",
+          "health": [42, 78],
+          "defense": 21,
+          "toHit": 14,
+          "damagePerRound": [12, 19],
+          "saveDifficulty": 21
+        },
+        {
+          "id": "level_5",
+          "label": "Level 5",
+          "health": [53, 97],
+          "defense": 22,
+          "toHit": 15,
+          "damagePerRound": [13, 22],
+          "saveDifficulty": 22
+        },
+        {
+          "id": "level_6",
+          "label": "Level 6",
+          "health": [67, 123],
+          "defense": 24,
+          "toHit": 17,
+          "damagePerRound": [15, 24],
+          "saveDifficulty": 24
+        },
+        {
+          "id": "level_7",
+          "label": "Level 7",
+          "health": [82, 148],
+          "defense": 25,
+          "toHit": 18,
+          "damagePerRound": [17, 27],
+          "saveDifficulty": 25
+        },
+        {
+          "id": "level_8",
+          "label": "Level 8",
+          "health": [97, 173],
+          "defense": 27,
+          "toHit": 20,
+          "damagePerRound": [18, 30],
+          "saveDifficulty": 26
+        },
+        {
+          "id": "level_9",
+          "label": "Level 9",
+          "health": [112, 198],
+          "defense": 28,
+          "toHit": 21,
+          "damagePerRound": [20, 32],
+          "saveDifficulty": 28
+        },
+        {
+          "id": "level_10",
+          "label": "Level 10",
+          "health": [127, 223],
+          "defense": 30,
+          "toHit": 23,
+          "damagePerRound": [22, 35],
+          "saveDifficulty": 29
+        },
+        {
+          "id": "level_11",
+          "label": "Level 11",
+          "health": [142, 248],
+          "defense": 31,
+          "toHit": 24,
+          "damagePerRound": [23, 38],
+          "saveDifficulty": 30
+        },
+        {
+          "id": "level_12",
+          "label": "Level 12",
+          "health": [157, 273],
+          "defense": 33,
+          "toHit": 26,
+          "damagePerRound": [25, 41],
+          "saveDifficulty": 32
+        },
+        {
+          "id": "level_13",
+          "label": "Level 13",
+          "health": [172, 298],
+          "defense": 34,
+          "toHit": 27,
+          "damagePerRound": [27, 43],
+          "saveDifficulty": 33
+        },
+        {
+          "id": "level_14",
+          "label": "Level 14",
+          "health": [187, 323],
+          "defense": 36,
+          "toHit": 29,
+          "damagePerRound": [28, 46],
+          "saveDifficulty": 34
+        },
+        {
+          "id": "level_15",
+          "label": "Level 15",
+          "health": [202, 348],
+          "defense": 37,
+          "toHit": 30,
+          "damagePerRound": [30, 49],
+          "saveDifficulty": 36
+        },
+        {
+          "id": "level_16",
+          "label": "Level 16",
+          "health": [217, 373],
+          "defense": 39,
+          "toHit": 32,
+          "damagePerRound": [31, 50],
+          "saveDifficulty": 37
+        },
+        {
+          "id": "level_17",
+          "label": "Level 17",
+          "health": [232, 398],
+          "defense": 40,
+          "toHit": 33,
+          "damagePerRound": [32, 51],
+          "saveDifficulty": 38
+        },
+        {
+          "id": "level_18",
+          "label": "Level 18",
+          "health": [247, 423],
+          "defense": 42,
+          "toHit": 35,
+          "damagePerRound": [33, 54],
+          "saveDifficulty": 40
+        },
+        {
+          "id": "level_19",
+          "label": "Level 19",
+          "health": [262, 448],
+          "defense": 43,
+          "toHit": 36,
+          "damagePerRound": [35, 57],
+          "saveDifficulty": 41
+        },
+        {
+          "id": "level_20",
+          "label": "Level 20",
+          "health": [277, 473],
+          "defense": 45,
+          "toHit": 38,
+          "damagePerRound": [37, 59],
+          "saveDifficulty": 42
+        },
+        {
+          "id": "level_21",
+          "label": "Level 21",
+          "health": [295, 505],
+          "defense": 46,
+          "toHit": 39,
+          "damagePerRound": [38, 62],
+          "saveDifficulty": 44
+        },
+        {
+          "id": "level_22",
+          "label": "Level 22",
+          "health": [317, 544],
+          "defense": 48,
+          "toHit": 41,
+          "damagePerRound": [40, 65],
+          "saveDifficulty": 45
+        },
+        {
+          "id": "level_23",
+          "label": "Level 23",
+          "health": [339, 581],
+          "defense": 49,
+          "toHit": 42,
+          "damagePerRound": [42, 68],
+          "saveDifficulty": 46
+        },
+        {
+          "id": "level_24",
+          "label": "Level 24",
+          "health": [367, 633],
+          "defense": 51,
+          "toHit": 44,
+          "damagePerRound": [44, 70],
+          "saveDifficulty": 48
+        }
+      ]
+    }
   },
   "gm": {
     "checkGuidance": "This game uses the 2e Remaster rules. When the outcome of an action is uncertain and failing would matter, call for a check with a skill, Perception, or a save (Fortitude, Reflex or Will) from the sheet, against a DC. For a task tied to no level, name a step of the ladder by the proficiency the task demands: Untrained, Trained, Expert, Master or Legendary. For a task tied to a level, such as a creature, a hazard, a spell or an item, take the DC from that level's line in the rules reference. The Engine rolls the d20, works out the total from the sheet and reports one of four degrees: critical success, success, failure or critical failure. It also moves the degree one step on a natural 20 or a natural 1. Narrate the degree it reports, and never write a roll or a result yourself. Some actions need training in their skill; an untrained character cannot try them, so offer another approach instead of a check.",

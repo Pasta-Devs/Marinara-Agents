@@ -2972,6 +2972,22 @@ function renderGmReference(parts, dcByLevel, steps) {
   return parts.map((part) => (part === "$dcTable" ? table : part)).join(" ");
 }
 
+// threat.json gives one row a creature level, -1 first and none skipped; each becomes a tier named by its level.
+function threatScale({ wildLevels, tiers }) {
+  if (!Array.isArray(tiers)) throw new Error("threat.json needs a tiers array");
+  return {
+    wildLevels,
+    tiers: tiers.map(({ level, ...numbers }, index) => {
+      if (level !== index - 1) throw new Error(`threat.json's row ${index} should be level ${index - 1}`);
+      return {
+        id: level < 0 ? `level_m${-level}` : `level_${level}`,
+        label: `Level ${level < 0 ? `\u2212${-level}` : level}`,
+        ...numbers,
+      };
+    }),
+  };
+}
+
 async function writeOut(path, text) {
   await mkdir(dirname(path), { recursive: true });
   await writeFile(path, text);
@@ -2989,6 +3005,7 @@ export async function buildPackage({ sourceDir = defaultSourceDir, packageRoot =
   }
   body.license.attribution = `${ORC_ATTRIBUTION} ${ORC_RESERVED_NOTICE}`;
   const ruleset = { schemaVersion: 1, ...body, gmReference: renderGmReference(gmReference, $dcByLevel, $dcSteps) };
+  ruleset.combat.threat = threatScale(await readSource(sourceDir, "threat"));
   ruleset.catalogs = [];
   const catalogs = {};
   const files = [];
