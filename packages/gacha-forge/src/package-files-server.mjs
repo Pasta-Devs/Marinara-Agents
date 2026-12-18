@@ -8,7 +8,7 @@ export const FORGE_LEGACY_DATA_FOLDER = "capability-package-data/gacha-forge";
 export async function forgeAdoptPackageFiles(api) {
   if (!api?.files || typeof api.registerRoutes !== "function")
     throw new Error(
-      "Gacha Forge did not start: it needs a Marinara Engine with Capability API 1.866 (package files and web routes). Update Marinara Engine.",
+      "Gacha Forge did not start: it needs a Marinara Engine with Capability API 1.868 (package files and web routes). Update Marinara Engine.",
     );
   let adopted;
   try {

@@ -12,7 +12,7 @@ import {
   normalizeForgeMusicPrompt,
 } from "../sources/forge-kit/audio-prompts.mjs";
 import { loadGachaBundlePatches, swapGachaBundleText } from "../scripts/gacha-forge-bundle-patches.mjs";
-import { emptyPackageFileApi } from "./fixtures/package-files.mjs";
+import { collectWebRoutes, emptyPackageFileApi } from "./fixtures/package-files.mjs";
 
 const brief = "Original instrumental fantasy music: warm woodwinds, harp and celesta over soft orchestral strings.";
 const makeFixture = () => {
@@ -203,8 +203,7 @@ try {
         },
       },
       ...emptyPackageFileApi,
-      registerPrivilegedRoutes: async (register) =>
-        register({ get() {}, post: (name, handler) => routes.set(name, handler) }),
+      registerRoutes: collectWebRoutes(routes, { byPath: true }),
     },
   });
   assert.ok(routes.has("/audio/prompt"), "the actual package registers the music brief route");

@@ -448,9 +448,6 @@ test("rebuilt main focus, main beat and pronoun-only Character Story contexts re
       api: {
         runtime,
         ...emptyPackageFileApi,
-        async registerPrivilegedRoutes(register) {
-          await register({ get() {}, post() {} });
-        },
       },
     });
     const probe = bundled.forgeCardContextProbe;

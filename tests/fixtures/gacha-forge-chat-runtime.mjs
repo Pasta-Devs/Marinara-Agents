@@ -89,7 +89,12 @@ export async function createChatRuntime({ stored, archived = 0, port = 0, allowW
       } else {
         const handler = handlers.get(`${request.method} ${request.url}`);
         assert.ok(handler, `Actual package route registered: ${request.url}`);
-        response = await handler({ body });
+        // As the Engine calls a web route (Capability API 1.868): the Request, and its parsed body beside it.
+        const webRequest = new Request(`http://127.0.0.1${request.url}`, {
+          method: request.method,
+          ...(raw ? { headers: { "content-type": "application/json" }, body: raw } : {}),
+        });
+        response = await handler(webRequest, { params: {}, query: {}, body: raw ? body : undefined });
       }
       reply.writeHead(200, { "content-type": "application/json" });
       reply.end(JSON.stringify(response));
@@ -199,11 +204,6 @@ export async function createChatRuntime({ stored, archived = 0, port = 0, allowW
           for (const route of routes) handlers.set(`${route.method} ${route.path}`, route.handler);
           return () => {};
         },
-        registerPrivilegedRoutes: async (register) =>
-          register({
-            get: (name, handler) => handlers.set(`GET ${name}`, handler),
-            post: (name, handler) => handlers.set(`POST ${name}`, handler),
-          }),
       },
     });
   } catch (error) {

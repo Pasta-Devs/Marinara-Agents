@@ -1,3 +1,8 @@
+## 1.29.0 — 2026-12-18 [quiet]
+
+- Maintenance release: Gacha Forge's server now answers the game through Marinara's standard web routes instead of the older route system. Nothing changes in play, and your worlds, units, saved clips and voice lines stay as they are.
+- Needs a Marinara release after 2.5.3 (Capability API 1.868). Older versions of Marinara keep Gacha Forge 1.28.0.
+
 ## 1.28.0 — 2026-12-17
 
 - Banner animations and combat voice lines move to Gacha Forge's own folder in Marinara's data folder, `data/package-data/gacha-forge`. The first start after the update copies them there from `data/capability-package-data/gacha-forge`, checks every copy, and leaves the old folder as it was. Saved clips keep their links, so nothing is generated or paid for again.
