@@ -1,5 +1,5 @@
 import { slurpRapportDoorTier } from "../../modules/messages/slp-rapport.js";
-import type { FastifyRequest, FastifyInstance } from "fastify";
+import type { SlpRequest, SlpRouter } from "../../base/host/slp-web-routes.js";
 import {
   isAllowedImageBuffer,
   creatorMediaExists,
@@ -22,6 +22,7 @@ import { slurpViewerImageReadyAt } from "../../modules/messages/slp-messaging.js
 import type { SlpMessagesContext } from "./slp-messages-context.js";
 import { SLURP_SUPPORT_ACCOUNT_ID } from "../../../../../shared/src/slp/slp-support.js";
 import { SLURP_SUPPORT_NAME } from "../../modules/messages/slp-dm-roles.js";
+import { SLP_MEDIA_UPLOAD_BODY_LIMIT } from "../../base/host/slp-multipart.js";
 
 import { slurpWorldNow } from "../../../../../shared/src/slp/slp-world-clock.js";
 const MESSAGE_MEDIA_MAX_BYTES = 20 * 1024 * 1024;
@@ -35,32 +36,30 @@ class SlurpMessageMediaRequestError extends Error {
   }
 }
 
-async function readSlurpMessageMultipart(req: FastifyRequest) {
+async function readSlurpMessageMultipart(req: SlpRequest) {
   const payload: Record<string, string> = {};
   let media: { buffer: Buffer; extension: string } | null = null;
-  for await (const part of req.parts({ limits: { fileSize: MESSAGE_MEDIA_MAX_BYTES, files: 1 } })) {
-    if (part.type === "field") {
-      payload[part.fieldname] = String(part.value);
+  let form: FormData;
+  try {
+    form = await req.web.formData();
+  } catch (error) {
+    const tooLarge = (error as { statusCode?: number }).statusCode === 413;
+    throw new SlurpMessageMediaRequestError(
+      tooLarge ? "Slurp image is too large." : "Failed to read the uploaded image.",
+      tooLarge ? 413 : 400,
+    );
+  }
+  for (const [name, value] of form) {
+    if (typeof value === "string") {
+      payload[name] = value;
       continue;
     }
-    if (part.fieldname !== "file" || media) {
-      part.file.resume();
+    if (name !== "file" || media) {
       throw new SlurpMessageMediaRequestError("Upload one image in the file field.", 400);
     }
-    const write = await trySlurpWrite(async () => {
-      try {
-        return await part.toBuffer();
-      } catch (error) {
-        const truncated = (part.file as typeof part.file & { truncated?: boolean }).truncated === true;
-        const tooLarge = truncated || (error as { code?: string }).code === "FST_REQ_FILE_TOO_LARGE";
-        throw new SlurpMessageMediaRequestError(
-          tooLarge ? "Slurp image is too large." : "Failed to read the uploaded image.",
-          tooLarge ? 413 : 400,
-        );
-      }
-    });
+    if (value.size > MESSAGE_MEDIA_MAX_BYTES) throw new SlurpMessageMediaRequestError("Slurp image is too large.", 413);
+    const write = await trySlurpWrite(async () => Buffer.from(await value.arrayBuffer()));
     if (!write.acquired) {
-      part.file.resume();
       throw new SlurpMessageMediaRequestError("Slurp data cleanup is in progress.", 409);
     }
     const detected = isAllowedImageBuffer(write.value, ".avif");
@@ -77,7 +76,7 @@ async function readSlurpMessageMultipart(req: FastifyRequest) {
 }
 
 async function readSlurpMessageImage(
-  req: FastifyRequest,
+  req: SlpRequest,
 ): Promise<{ payload: Record<string, string>; media: { buffer: Buffer; extension: string } }> {
   return readSlurpMessageMultipart(req);
 }
@@ -89,7 +88,7 @@ const requestDecisionSchema = z.object({
 
 /** Threads whose player photo is being drawn right now (one draw per thread at a time). */
 const drawingViewerPhotos = new Set<string>();
-export async function slpMessagesMediaRoutes(app: FastifyInstance, messaging: SlpMessagesContext) {
+export async function slpMessagesMediaRoutes(app: SlpRouter, messaging: SlpMessagesContext) {
   const { freshView, maskForViewer, messages, ownsCreator, requireViewer, slurp } = messaging;
   /**
    * Who sends a picture into this thread: the persona in its own chat, or Slurp Support in Support's
@@ -225,59 +224,63 @@ export async function slpMessagesMediaRoutes(app: FastifyInstance, messaging: Sl
     }
   });
 
-  app.post("/messages/threads/:threadId/image-upload", async (req, reply) => {
-    let decoded: Awaited<ReturnType<typeof readSlurpMessageImage>>;
-    try {
-      decoded = await readSlurpMessageImage(req);
-    } catch (error) {
-      const statusCode = error instanceof SlurpMessageMediaRequestError ? error.statusCode : 400;
-      return reply.code(statusCode).send({ error: error instanceof Error ? error.message : "Invalid image upload." });
-    }
-    const parsed = z
-      .object({
-        personaId: z.string().min(1),
-        creatorAccountId: z.string().min(1),
-        content: z.string().max(1000).default(""),
-        // A multipart field is text: "true" means Slurp Support sends it.
-        asSupport: z
-          .union([z.boolean(), z.enum(["true", "false"])])
-          .optional()
-          .transform((value) => value === true || value === "true"),
-      })
-      .safeParse(decoded.payload);
-    if (!parsed.success) return reply.code(400).send({ error: parsed.error.flatten() });
-    const { threadId } = req.params as { threadId: string };
-    const thread = await messages.getThreadById(threadId);
-    const sender = await pictureSender(thread, parsed.data);
-    if (!thread || !sender) return reply.code(404).send({ error: "Thread not found" });
-    // `/messages/send` refuses a closed thread through `openThread`; these routes append directly.
-    if (thread.state === "declined") return reply.code(403).send({ error: "This conversation is closed." });
-    const staged = stageSlurpMessageMedia(decoded.media);
-    try {
-      // Written before the row that names it, so a stored message always has its picture.
-      await staged.promote();
-      const sent = await messages.appendMessage(thread.id, {
-        senderAccountId: sender.senderAccountId,
-        role: "viewer",
-        content: parsed.data.content,
-        imageUrl: slurpMessageMediaUrl("pending"),
-        metadata: { ...sender.metadata, noodlerMediaPath: staged.filePath, uploaded: true },
-      });
-      if (!sent) {
-        await staged.compensate();
-        return reply.code(404).send({ error: "Thread not found" });
+  app.post(
+    "/messages/threads/:threadId/image-upload",
+    { bodyLimit: SLP_MEDIA_UPLOAD_BODY_LIMIT },
+    async (req, reply) => {
+      let decoded: Awaited<ReturnType<typeof readSlurpMessageImage>>;
+      try {
+        decoded = await readSlurpMessageImage(req);
+      } catch (error) {
+        const statusCode = error instanceof SlurpMessageMediaRequestError ? error.statusCode : 400;
+        return reply.code(statusCode).send({ error: error instanceof Error ? error.message : "Invalid image upload." });
       }
-      await messages.setMessageMedia(sent.id, slurpMessageMediaUrl(sent.id), staged.filePath);
-      // Never throws, so a failed reply cannot reach the catch and delete the stored photo.
-      return {
-        message: { ...sent, imageUrl: slurpMessageMediaUrl(sent.id) },
-        ...(await replyToPhoto(threadId, sent.id)),
-      };
-    } catch (error) {
-      await staged.compensate();
-      throw error;
-    }
-  });
+      const parsed = z
+        .object({
+          personaId: z.string().min(1),
+          creatorAccountId: z.string().min(1),
+          content: z.string().max(1000).default(""),
+          // A multipart field is text: "true" means Slurp Support sends it.
+          asSupport: z
+            .union([z.boolean(), z.enum(["true", "false"])])
+            .optional()
+            .transform((value) => value === true || value === "true"),
+        })
+        .safeParse(decoded.payload);
+      if (!parsed.success) return reply.code(400).send({ error: parsed.error.flatten() });
+      const { threadId } = req.params as { threadId: string };
+      const thread = await messages.getThreadById(threadId);
+      const sender = await pictureSender(thread, parsed.data);
+      if (!thread || !sender) return reply.code(404).send({ error: "Thread not found" });
+      // `/messages/send` refuses a closed thread through `openThread`; these routes append directly.
+      if (thread.state === "declined") return reply.code(403).send({ error: "This conversation is closed." });
+      const staged = stageSlurpMessageMedia(decoded.media);
+      try {
+        // Written before the row that names it, so a stored message always has its picture.
+        await staged.promote();
+        const sent = await messages.appendMessage(thread.id, {
+          senderAccountId: sender.senderAccountId,
+          role: "viewer",
+          content: parsed.data.content,
+          imageUrl: slurpMessageMediaUrl("pending"),
+          metadata: { ...sender.metadata, noodlerMediaPath: staged.filePath, uploaded: true },
+        });
+        if (!sent) {
+          await staged.compensate();
+          return reply.code(404).send({ error: "Thread not found" });
+        }
+        await messages.setMessageMedia(sent.id, slurpMessageMediaUrl(sent.id), staged.filePath);
+        // Never throws, so a failed reply cannot reach the catch and delete the stored photo.
+        return {
+          message: { ...sent, imageUrl: slurpMessageMediaUrl(sent.id) },
+          ...(await replyToPhoto(threadId, sent.id)),
+        };
+      } catch (error) {
+        await staged.compensate();
+        throw error;
+      }
+    },
+  );
 
   app.post("/messages/threads/:threadId/viewer-image", async (req, reply) => {
     const parsed = z

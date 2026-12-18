@@ -1,4 +1,4 @@
-import type { FastifyInstance } from "fastify";
+import type { SlpRouter } from "../../base/host/slp-web-routes.js";
 import { eq } from "../../../db/file-query.js";
 import { slpInteractions, slpPostUnlocks, slurpContentOpportunities } from "../../../db/schema/slurp.js";
 import type { SlpDeepDetailsResponse } from "../../../../../shared/src/slp/slp-deep-details.js";
@@ -15,7 +15,7 @@ import { readSlurpTieStamp } from "../../modules/projects/slp-tie-stamp.js";
  * Managed-only, like the other post management routes: the record holds the full prompt, source
  * card and continuity notes included, and never reaches a viewer projection.
  */
-export async function slpDeepDetailsRoutes(app: FastifyInstance, deps: SlpRouteDeps) {
+export async function slpDeepDetailsRoutes(app: SlpRouter, deps: SlpRouteDeps) {
   const { noodle } = deps;
   const getPost = (postId: string) => noodle.getNoodlerPostById(postId);
   const getAccount = (accountId: string) => noodle.getNoodlerAccountById(accountId);

@@ -1,4 +1,4 @@
-import type { FastifyInstance } from "fastify";
+import type { SlpRouter } from "../../base/host/slp-web-routes.js";
 import { z } from "zod";
 import { createAppSettingsStorage } from "../../../services/storage/app-settings.storage.js";
 import { slurpWorldEpoch, slurpWorldNow, slurpWorldOffsetMs } from "../../../../../shared/src/slp/slp-world-clock.js";
@@ -20,7 +20,7 @@ const checkpointSchema = z.object({ label: z.string().trim().max(80).optional() 
 const keepSchema = z.object({ autoCheckpointKeep: z.number().int().min(1).max(AUTO_CHECKPOINT_KEEP_MAX) });
 
 /** World date, skip, checkpoints and restore. The work itself runs as backup jobs; poll /backup/jobs/:id. */
-export function slpTimelineRoutes(app: FastifyInstance, deps: SlpRouteDeps, backup: SlpBackupJobs) {
+export function slpTimelineRoutes(app: SlpRouter, deps: SlpRouteDeps, backup: SlpBackupJobs) {
   const jobs = createSlpTimelineJobs(app, deps, backup);
   const publicJob = (job: { filePath: string | null }) => {
     const { filePath: _filePath, ...rest } = job as typeof job & Record<string, unknown>;

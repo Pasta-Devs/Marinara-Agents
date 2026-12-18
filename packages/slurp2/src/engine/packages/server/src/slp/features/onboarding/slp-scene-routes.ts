@@ -1,4 +1,4 @@
-import type { FastifyInstance } from "fastify";
+import type { SlpRouter } from "../../base/host/slp-web-routes.js";
 import { slpSceneKeepRequestSchema, slpSceneTurnRequestSchema } from "../../../../../shared/src/slp/slp-scene.js";
 import { logger } from "../../../lib/logger.js";
 import { resolveSlurpTextConnection } from "../../base/identity/slp-connection.js";
@@ -9,7 +9,7 @@ import { keepSlpSceneTranscript } from "./slp-scene-keep-service.js";
 import { generateSlpSceneTurn } from "./slp-scene-turn-service.js";
 
 /** The role-play Creator sign-up. */
-export async function slpSceneRoutes(app: FastifyInstance, deps: SlpRouteDeps) {
+export async function slpSceneRoutes(app: SlpRouter, deps: SlpRouteDeps) {
   const { connections, noodle, resolveViewerPersona } = deps;
   app.post("/slurp/onboarding/scene/turn", async (req, reply) => {
     const parsed = slpSceneTurnRequestSchema.safeParse(req.body ?? {});

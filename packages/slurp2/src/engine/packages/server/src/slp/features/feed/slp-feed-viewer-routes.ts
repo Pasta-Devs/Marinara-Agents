@@ -2,7 +2,7 @@ import { slpCreatorViewerPersonaSchema } from "../../../../../shared/src/slp/slp
 import { z } from "zod";
 import { slpCreatorUnseenCreatorAccountIds } from "../../modules/feed/slp-viewer-unseen.js";
 import { isSlurpViewerActorAccount } from "../../modules/settings/slp-settings.js";
-import type { FastifyInstance } from "fastify";
+import type { SlpRouter } from "../../base/host/slp-web-routes.js";
 import {
   SLP_CREATOR_FEED_PAGE_SIZE,
   slpCreatorPageCursorSchema,
@@ -32,7 +32,7 @@ const slpCreatorProfilePostsQuerySchema = slpCreatorPageCursorSchema.and(
     limit: z.coerce.number().int().min(1).max(SLP_CREATOR_FEED_PAGE_SIZE).default(SLP_CREATOR_FEED_PAGE_SIZE),
   }),
 );
-export async function slpFeedViewerRoutes(app: FastifyInstance, deps: SlpRouteDeps) {
+export async function slpFeedViewerRoutes(app: SlpRouter, deps: SlpRouteDeps) {
   const {
     buildViewerContext,
     buildViewerShell,

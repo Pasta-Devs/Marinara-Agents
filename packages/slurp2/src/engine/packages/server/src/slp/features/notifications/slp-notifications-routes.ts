@@ -1,7 +1,7 @@
 import { slpCreatorViewerPersonaSchema } from "../../../../../shared/src/slp/slp-social.schema.js";
 import { createSlurpEventsStorage } from "../../data/notifications/slp-notification-storage.js";
 import { z } from "zod";
-import type { FastifyInstance } from "fastify";
+import type { SlpRouter } from "../../base/host/slp-web-routes.js";
 import type { SlpRouteDeps } from "../viewer/slp-viewer-contract.js";
 import { readSlpNotifications } from "./slp-notification-read-model.js";
 import { markSlurpPlayerPresent } from "../world/slp-world-contract.js";
@@ -13,9 +13,9 @@ import { createSlurpPopulationStorage } from "../../data/audience/slp-audience-s
  * step from the world-tick workflow, because a feature may not import a workflow.
  */
 export async function slpNotificationsRoutes(
-  app: FastifyInstance,
+  app: SlpRouter,
   deps: SlpRouteDeps,
-  catchUpWorld: (app: FastifyInstance) => Promise<void>,
+  catchUpWorld: (app: SlpRouter) => Promise<void>,
 ) {
   const { noodle, messages, resolveViewerPersona } = deps;
   app.get("/slurp/notifications/unseen-count", async (req, reply) => {

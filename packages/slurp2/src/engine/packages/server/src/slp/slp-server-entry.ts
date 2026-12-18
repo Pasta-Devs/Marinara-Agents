@@ -4,7 +4,7 @@ import { slpCanonAnchorRoutes } from "./features/feed/slp-canon-anchor-routes.js
 import type { SceneOriginProvider } from "@marinara-engine/shared";
 import { createSlpSceneOriginProvider } from "./features/messages/scenes/slp-roleplay-scene-origin.js";
 import { setSlpScenesAvailable } from "./base/host/slp-scene-host.js";
-import type { FastifyInstance, FastifyPluginAsync, InjectOptions } from "fastify";
+import type { FastifyInstance, InjectOptions } from "fastify";
 import { createSlpRouteHost } from "./features/viewer/slp-route-host.js";
 import { createSlpViewerContext } from "./features/viewer/slp-viewer-context.js";
 import { slpMediaRoutes } from "./features/media/slp-media-routes.js";
@@ -58,13 +58,14 @@ import { startSlurpAutopurgeScheduler } from "./features/maintenance/slp-autopur
 import { buildSlurpChatContext, type SlurpChatContextRequest } from "./features/creators/slp-chat-context.js";
 import type { CapabilityIntegrationHost } from "@marinara-engine/shared";
 import { setSlurpGenerationIntegrations } from "./base/host/slp-generation-integrations.js";
-import { adoptSlurpLegacyFolders, setSlpPackageFiles } from "./base/host/slp-package-files.js";
-import type { HostPackageFiles } from "../lib/host-runtime.js";
+import { adoptSlurpLegacyFolders, setSlpEngineMedia, setSlpPackageFiles } from "./base/host/slp-package-files.js";
+import { createSlpRouter, type SlpRouter } from "./base/host/slp-web-routes.js";
+import type { HostPackageFileApi } from "../lib/host-runtime.js";
 
 const lifecycle = createSlurpActivationLifecycle();
 
 /** Every Slurp HTTP route. Shared handles and mutable route state are created once, here. */
-export async function mountSlpRoutes(app: FastifyInstance) {
+export async function mountSlpRoutes(app: SlpRouter) {
   await loadSlurpWorldClock(app.db);
   const noodle = createSlurpStorage(app.db);
   const population = createSlurpPopulationStorage(app.db);
@@ -117,21 +118,16 @@ export async function activate({
   app: FastifyInstance;
   /** The installed package; its manifest's permissions say whether Professor Mari may act. */
   package?: { manifest?: { permissions?: readonly string[] } };
-  api: {
+  /** Capability API 1.866 to 1.868: Slurp's own folder, the Engine's pictures and routes on standard requests. */
+  api: HostPackageFileApi & {
     registerService<T>(key: string, service: T): () => void | Promise<void>;
     registerPromptContext?(
       contributor: (request: SlurpChatContextRequest) => Promise<string | null>,
     ): () => void | Promise<void>;
-    registerPrivilegedRoutes(
-      routes: FastifyPluginAsync,
-      options: { prefix: string },
-    ): Promise<() => void | Promise<void>>;
     runInternalRoute?: (options: InjectOptions | string) => ReturnType<FastifyInstance["inject"]>;
     /** Capability API 1.66 with the `scenes` permission: DM threads become scene origins. */
     registerSceneOrigin?(provider: SceneOriginProvider): () => void | Promise<void>;
     runtime?: SlpWardrobeRuntime & { integrations?: CapabilityIntegrationHost };
-    /** Capability API 1.866: Slurp's own folder, where its pictures and checkpoints live. */
-    files?: HostPackageFiles;
   };
 }) {
   return lifecycle.activate(async (addTeardown) => {
@@ -141,10 +137,10 @@ export async function activate({
         "[slurp2] This Marinara Engine does not provide Capability API 1.31 generation integrations. Update the Engine to 2.4.6 or newer.",
       );
     }
-    const files = api.files;
-    if (!files) {
+    const { files, media, registerRoutes } = api;
+    if (!files || !media || !registerRoutes) {
       throw new Error(
-        "[slurp2] This Marinara Engine does not give packages their own folder (Capability API 1.866). Update the Engine.",
+        "[slurp2] This Marinara Engine does not give packages their own folder, its pictures and routes on standard requests (Capability API 1.868). Update the Engine.",
       );
     }
     setSlpWardrobeRuntime(api.runtime);
@@ -171,26 +167,20 @@ export async function activate({
     await adoptSlurpLegacyFolders(files);
     setSlpPackageFiles(files);
     addTeardown(() => setSlpPackageFiles(undefined));
+    setSlpEngineMedia(media);
+    addTeardown(() => setSlpEngineMedia(undefined));
 
     // No legacy migration runs here. Every slurp2 install starts empty, and a legacy Slurp may
     // be installed alongside this one — its rows are not ours to read, move, or rewrite.
-    const noodle = createSlurpStorage(app.db);
     const messagesStorage = createSlurpMessagesStorage(app.db);
     await messagesStorage.recoverPendingPayments();
     // Slurp Support has one thread per Creator; older data (and restored backups) kept its lines in
     // persona chats. Idempotent, so it runs on every start.
     await migrateSlurpSupportThreads(app.db);
-    // Capability routes are registered through the host's revocable privileged route slots.
-    // Noodle's existing plugin creates storage adapters while it registers, so expose only the
-    // host database on the otherwise constrained collector.
-    // ponytail: the routes stay on registerPrivilegedRoutes, not api.registerRoutes: about 320 handlers in 45 files read
-    // Fastify's parsed body, query and params and answer through its reply, and the backup upload adds its own zip
-    // body parser, which registerRoutes does not take. Moving them is a rewrite of the route layer; their file reads
-    // already go through api.files.
-    const routes: FastifyPluginAsync = async (router) => {
-      await mountSlpRoutes(Object.assign(router, { db: app.db, noodle }) as FastifyInstance);
-    };
-    addTeardown(await api.registerPrivilegedRoutes(routes, { prefix: "/api/slurp2" }));
+    // Routes on standard requests and responses (Capability API 1.868), through the host's revocable route slots.
+    const router = createSlpRouter(app.db);
+    await mountSlpRoutes(router);
+    addTeardown(await registerRoutes(router.routes, { prefix: "/api/slurp2" }));
     addTeardown(
       api.registerService("slurp2:backup", {
         pause: async <T>(run: () => Promise<T>) => run(),

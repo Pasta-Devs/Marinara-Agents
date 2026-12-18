@@ -17,7 +17,7 @@ import {
 import { resolveSlurpTextConnection } from "../../base/identity/slp-connection.js";
 import { createSlurpStorage } from "../../data/slp-storage.js";
 import { createConnectionsStorage } from "../../../services/storage/connections.storage.js";
-import type { FastifyInstance } from "fastify";
+import type { SlpRouter } from "../../base/host/slp-web-routes.js";
 import type { SlpRouteDeps } from "../viewer/slp-viewer-contract.js";
 import { z } from "zod";
 import { SLP_EXTRAS_OFFER_ORDER } from "../../../../../shared/src/slp/slp-extras-offer.js";
@@ -55,7 +55,7 @@ const slurpPromptResultPreviewSchema = slurpPromptPreviewSchema.extend({
   direction: z.string().trim().max(2000).optional(),
 });
 
-export async function slpSettingsRoutes(app: FastifyInstance, deps: SlpRouteDeps) {
+export async function slpSettingsRoutes(app: SlpRouter, deps: SlpRouteDeps) {
   const { noodle } = deps;
   app.get("/settings", async () => noodle.getSlurpSettings());
   app.get("/settings/generation-time-zone", async () => ({

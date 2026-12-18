@@ -11,11 +11,11 @@ import { logger } from "../../../../lib/logger.js";
 import { eq, inArray } from "../../../../db/file-query.js";
 import { trySlurpWrite } from "../../../base/locking/slp-operation-lock.js";
 import { getCreatorImageConnections } from "../../../base/media/slp-image-connections.js";
-import type { FastifyInstance } from "fastify";
+import type { SlpRouter } from "../../../base/host/slp-web-routes.js";
 import type { SlpRouteDeps } from "../../viewer/slp-viewer-contract.js";
 import { createSlpImprovementJobs } from "./slp-improvement-jobs.js";
 
-export async function slpImprovementRoutes(app: FastifyInstance, deps: SlpRouteDeps) {
+export async function slpImprovementRoutes(app: SlpRouter, deps: SlpRouteDeps) {
   const { noodle } = deps;
   const {
     publicImprovementJob,

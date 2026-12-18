@@ -2,7 +2,7 @@
  * What a running scene locks (docs/SCENES.md), like a Conversation with a scene in progress: the
  * thread takes no new messages, and the Creator is busy everywhere else on Slurp until it ends.
  */
-import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
+import type { SlpReply, SlpRequest, SlpRouter } from "../../../base/host/slp-web-routes.js";
 import type { DB } from "../../../../db/connection.js";
 import { createSlurpMessagesStorage } from "../../../data/slp-storage.js";
 import { reconcileSlpThreadScene } from "./slp-roleplay-scene-origin.js";
@@ -26,13 +26,12 @@ const SCENE_LOCKED_ROUTES = new Set([
 ]);
 
 /**
- * One guard for every thread write, so a route added later is locked by naming it here. Package routes
- * are registered on the Engine's route collector, which has no hooks, so the guard rides on each
- * guarded route as its `preHandler`.
+ * One guard for every thread write, so a route added later is locked by naming it here. Slurp's route
+ * collector has no hooks, so the guard rides on each guarded route as its `preHandler`.
  */
-export function withSlpSceneLock(app: FastifyInstance): FastifyInstance {
+export function withSlpSceneLock(app: SlpRouter): SlpRouter {
   const messages = createSlurpMessagesStorage(app.db);
-  const guard = async (req: FastifyRequest, reply: FastifyReply) => {
+  const guard = async (req: SlpRequest, reply: SlpReply) => {
     const params = (req.params ?? {}) as { threadId?: unknown };
     const body = (req.body ?? {}) as { personaId?: unknown; creatorAccountId?: unknown };
     const thread =
@@ -53,7 +52,7 @@ export function withSlpSceneLock(app: FastifyInstance): FastifyInstance {
     const preHandler = [guard, ...(options.preHandler ? [options.preHandler].flat() : [])];
     return post(path, { ...options, preHandler }, handler);
   };
-  return Object.assign(Object.create(app) as FastifyInstance, { post: guardedPost });
+  return Object.assign(Object.create(app) as SlpRouter, { post: guardedPost });
 }
 
 /**

@@ -1,31 +1,14 @@
-// ponytail: this reads the Engine's own avatar folder, not Slurp's data, so it stays on node:fs and DATA_DIR. The
-// Engine offers packages no read of its avatars yet; move this onto that once it exists.
-import { closeSync, openSync, readFileSync, readSync, realpathSync, statSync } from "node:fs";
-import { extname, join } from "node:path";
-import { DATA_DIR } from "../../../utils/data-dir.js";
-import { assertInsideDir, isAllowedImageBuffer } from "../../../utils/security.js";
+import { slpEngineMedia } from "../host/slp-package-files.js";
 import { NOODLER_MEDIA_PREFIX, SLP_CREATOR_MEDIA_WIDTHS, writeSlpMediaVariant } from "./slp-media.js";
 
-const ENGINE_AVATAR_DIR = join(DATA_DIR, "avatars");
 const ENGINE_AVATAR_EXTENSION = /\.(?:png|jpe?g|webp|gif|avif)$/iu;
 
-/** The first bytes of a file: enough for every image signature, AVIF brands included. */
-function readFileHeader(path: string): Buffer {
-  const header = Buffer.alloc(256);
-  const fd = openSync(path, "r");
-  try {
-    return header.subarray(0, readSync(fd, header, 0, header.length, 0));
-  } finally {
-    closeSync(fd);
-  }
-}
-
 /**
- * The Engine avatar file behind `/api/avatars/file/<name>`, held to the checks the Engine's own route
- * makes: a plain name, a regular file whose real path stays in the avatar folder (no symlink out), and
- * image bytes. Null otherwise.
+ * The Engine's URL for an avatar file name, or null for a name its avatar route would not serve. api.media reads the
+ * file with the checks that route makes: a regular file whose real path stays in the data folder, and picture bytes
+ * that match the extension.
  */
-function engineAvatarSource(fileName: string): string | null {
+function engineAvatarUrl(fileName: string): string | null {
   if (
     !fileName ||
     fileName.startsWith(".") ||
@@ -34,14 +17,7 @@ function engineAvatarSource(fileName: string): string | null {
     !ENGINE_AVATAR_EXTENSION.test(fileName)
   )
     return null;
-  try {
-    const source = assertInsideDir(ENGINE_AVATAR_DIR, join(ENGINE_AVATAR_DIR, fileName));
-    assertInsideDir(realpathSync(ENGINE_AVATAR_DIR), realpathSync(source));
-    if (!statSync(source).isFile()) return null;
-    return isAllowedImageBuffer(readFileHeader(source), extname(fileName)) ? source : null;
-  } catch {
-    return null;
-  }
+  return `/api/avatars/file/${encodeURIComponent(fileName)}`;
 }
 
 /**
@@ -56,14 +32,19 @@ export async function resolveEngineAvatarVariant(
   fileName: string,
   width: number | undefined,
 ): Promise<string | "original" | null> {
-  const source = engineAvatarSource(fileName);
-  if (!source) return null;
+  const url = engineAvatarUrl(fileName);
+  const source = url ? await slpEngineMedia().stat(url) : null;
+  if (!url || !source) return null;
   if (!width || !SLP_CREATOR_MEDIA_WIDTHS.includes(width as (typeof SLP_CREATOR_MEDIA_WIDTHS)[number])) {
     return "original";
   }
   // The Engine may write a new picture under the same name, so the cache key carries its mtime.
   // ponytail: replaced pictures leave their old variants behind (a few kB each); sweep them if that ever adds up.
-  const variantPath = `${NOODLER_MEDIA_PREFIX}engine-avatars/${fileName}.${Math.trunc(statSync(source).mtimeMs)}.w${width}.webp`;
-  const written = await writeSlpMediaVariant(variantPath, width, async () => readFileSync(source));
+  const variantPath = `${NOODLER_MEDIA_PREFIX}engine-avatars/${fileName}.${source.lastModified}.w${width}.webp`;
+  const written = await writeSlpMediaVariant(
+    variantPath,
+    width,
+    async () => (await slpEngineMedia().read(url))?.bytes ?? null,
+  );
   return written ? variantPath : "original";
 }

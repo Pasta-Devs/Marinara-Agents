@@ -38,12 +38,12 @@ import { getSlurpPostGuidance, updateSlurpPostGuidance } from "../../data/settin
 import { isAmbientSlpAccount, dismissAmbientSlpAccount } from "../../data/audience/slp-ambient-profiles.js";
 import { getCreatorFanActivityStatus } from "../audience/slp-audience-contract.js";
 import { slpLatestPostSince } from "../onboarding/slp-onboarding-contract.js";
-import type { FastifyInstance } from "fastify";
+import type { SlpRouter } from "../../base/host/slp-web-routes.js";
 import type { SlpRouteDeps } from "../viewer/slp-viewer-contract.js";
 import { slpExtensionOn, slpLiveEvents } from "../../../../../shared/src/slp/slp-extensions.js";
 
 import { slurpWorldNowMs, slurpWorldNow } from "../../../../../shared/src/slp/slp-world-clock.js";
-export async function slpMaintenanceRoutes(app: FastifyInstance, deps: SlpRouteDeps) {
+export async function slpMaintenanceRoutes(app: SlpRouter, deps: SlpRouteDeps) {
   const { noodle } = deps;
   const autopurgePreviewSchema = z.object({
     autopurgeRetentionValue: z.number().int().min(1).max(3650),

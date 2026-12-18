@@ -1,4 +1,4 @@
-import type { HostPackageFiles } from "../../../lib/host-runtime.js";
+import type { HostMedia, HostPackageFiles } from "../../../lib/host-runtime.js";
 import { logger } from "../../../lib/logger.js";
 
 /**
@@ -15,6 +15,21 @@ export function setSlpPackageFiles(next: HostPackageFiles | undefined): void {
 export function slpFiles(): HostPackageFiles {
   if (!files) throw new Error("[slurp2] Slurp's files are not ready: the package has not been activated.");
   return files;
+}
+
+/**
+ * The Engine's own pictures (api.media, Capability API 1.867): its avatars, the gallery pictures a post links to and
+ * Professor Mari's bundled sprites, read by the URL the Engine serves them at.
+ */
+let media: HostMedia | null = null;
+
+export function setSlpEngineMedia(next: HostMedia | undefined): void {
+  media = next ?? null;
+}
+
+export function slpEngineMedia(): HostMedia {
+  if (!media) throw new Error("[slurp2] The Engine's pictures are not ready: the package has not been activated.");
+  return media;
 }
 
 /**

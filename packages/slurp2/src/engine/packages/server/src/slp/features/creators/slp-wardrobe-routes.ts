@@ -6,7 +6,7 @@ import {
   slpWardrobeImportDraftSchema,
   slpWardrobeLookInputSchema,
 } from "../../../../../shared/src/slp/slp-wardrobe.js";
-import type { FastifyInstance } from "fastify";
+import type { SlpRouter } from "../../base/host/slp-web-routes.js";
 import { createLorebooksStorage } from "../../../services/storage/lorebooks.storage.js";
 import { resolveSlurpTextConnection } from "../../base/identity/slp-connection.js";
 import { tryCreatorAccountOperation } from "../../base/locking/slp-account-operation-lock.js";
@@ -48,7 +48,7 @@ const importSaveSchema = z
 const text = (value: unknown) => (typeof value === "string" ? value : "");
 
 async function wardrobeImportSource(
-  app: FastifyInstance,
+  app: SlpRouter,
   deps: SlpRouteDeps,
   creatorId: string,
   source: z.infer<typeof importSourceSchema>,
@@ -90,7 +90,7 @@ async function wardrobeImportSource(
   return { label: `Lorebook: ${names.join(", ")}`, text: parts.join("\n\n").slice(0, 24_000) };
 }
 
-export async function slpWardrobeRoutes(app: FastifyInstance, deps: SlpRouteDeps) {
+export async function slpWardrobeRoutes(app: SlpRouter, deps: SlpRouteDeps) {
   const noodle = createSlurpStorage(app.db);
   const creator = async (id: string) => noodle.getNoodlerAccountById(id);
 

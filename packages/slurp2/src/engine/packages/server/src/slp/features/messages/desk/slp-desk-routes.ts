@@ -3,7 +3,7 @@
  * resolving a ticket, and answering an Offer that AI Support sent to a Creator the player runs.
  */
 import { z } from "zod";
-import type { FastifyInstance } from "fastify";
+import type { SlpRouter } from "../../../base/host/slp-web-routes.js";
 import { logger } from "../../../../lib/logger.js";
 import type { SlpMessagesContext } from "../slp-messages-context.js";
 import { readSlurpSupportDesk, updateSlurpSupportDesk } from "../../../data/creators/slp-support-desk-storage.js";
@@ -21,7 +21,7 @@ export const SLP_DESK_OFF = "The Support desk is switched off in Backstage.";
 
 const personaBody = z.object({ personaId: z.string().trim().min(1), creatorAccountId: z.string().trim().min(1) });
 
-export async function slpDeskRoutes(app: FastifyInstance, messaging: SlpMessagesContext) {
+export async function slpDeskRoutes(app: SlpRouter, messaging: SlpMessagesContext) {
   const { messages, ownsCreator, requireViewer, slurp } = messaging;
   // ponytail: one process; two tabs answering the same Offer at once get one run. A row claim if multi-process.
   const answering = new Set<string>();

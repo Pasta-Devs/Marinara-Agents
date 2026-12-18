@@ -284,9 +284,13 @@ export interface HostLegacyFolderAdoption {
 export interface HostPackageFiles {
   read(path: string): Promise<Uint8Array | null>;
   readText(path: string): Promise<string | null>;
-  /** Replaces the whole file in one step and creates its folders. */
-  write(path: string, data: Uint8Array | string): Promise<void>;
-  append(path: string, data: Uint8Array | string): Promise<void>;
+  /**
+   * Replaces the whole file in one step and creates its folders. Capability API 1.867: `private` leaves a file only
+   * the account running Marinara can read (mode 0600; Windows keeps the data folder's access).
+   */
+  write(path: string, data: Uint8Array | string, options?: { private?: boolean }): Promise<void>;
+  /** Capability API 1.867: `private` also makes a file that is already there private. */
+  append(path: string, data: Uint8Array | string, options?: { private?: boolean }): Promise<void>;
   move(from: string, to: string): Promise<void>;
   /** False when there was nothing to delete. */
   remove(path: string): Promise<boolean>;
@@ -309,7 +313,43 @@ export interface HostWebRoute {
   path: string;
   /** The largest request body in bytes; the Engine's own limit when left out. */
   bodyLimit?: number;
-  handler(request: Request, context: { params: Record<string, string> }): Response | Promise<Response>;
+  /**
+   * Returns a Response. Capability API 1.868: or any other value, which the Engine sends as JSON (`undefined` as an
+   * empty 200); a body the Engine has no parser for, such as a `.zip`, reaches the handler unread.
+   */
+  handler(
+    request: Request,
+    context: {
+      params: Record<string, string>;
+      /** Capability API 1.868: the query string; a name given more than once holds an array. */
+      query?: Record<string, string | string[]>;
+      /** Capability API 1.868: a JSON body parsed or a text/plain body's text; undefined for any other body. */
+      body?: unknown;
+    },
+  ): unknown;
+}
+
+/** Capability API 1.867: a picture api.media reads, by the URL the Engine serves it at. */
+export interface HostMediaInfo {
+  /** The type its bytes show. */
+  mimeType: string;
+  size: number;
+  /** Milliseconds since 1970, as File.lastModified. */
+  lastModified: number;
+}
+
+/**
+ * Capability API 1.867: api.media, the Engine's own pictures (avatars, gallery pictures and the bundled sprites such
+ * as Professor Mari's), read-only by the URL the Engine serves them at. A chat's pictures need `chat-read`.
+ */
+export interface HostMedia {
+  /** Null when the URL names no picture `read` takes. */
+  stat(url: string): Promise<HostMediaInfo | null>;
+  read(url: string): Promise<(HostMediaInfo & { bytes: Uint8Array }) | null>;
+  /** Saves a picture into the chat's avatar folder and resolves its URL. Needs `storage`. */
+  saveChatAvatar(chatId: string, data: Uint8Array): Promise<string>;
+  /** Deletes a picture this package saved; false when it is gone. Needs `storage`. */
+  removeChatAvatar(url: string): Promise<boolean>;
 }
 
 /**
@@ -320,6 +360,8 @@ export interface HostPackageFileApi {
   files?: HostPackageFiles;
   /** Registers under `prefix` (`/api/<package id>` or below) with the `routes` permission; resolves to the cleanup. */
   registerRoutes?(routes: readonly HostWebRoute[], options: { prefix: string }): Promise<() => void>;
+  /** Capability API 1.867. */
+  media?: HostMedia;
 }
 
 export class HostRuntimeNotBoundError extends Error {

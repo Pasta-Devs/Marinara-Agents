@@ -8,7 +8,7 @@ import {
 } from "../../data/settings/slp-world-clock-storage.js";
 import { slurpWorldNowMs } from "../../../../../shared/src/slp/slp-world-clock.js";
 import { selectCheckpointsToPrune, slurpSkipTarget } from "../../modules/maintenance/slp-timeline.js";
-import type { FastifyInstance } from "fastify";
+import type { SlpRouter } from "../../base/host/slp-web-routes.js";
 import type { SlpRouteDeps } from "../viewer/slp-viewer-contract.js";
 import type { SlpBackupJobs } from "./slp-backup-jobs.js";
 
@@ -47,7 +47,7 @@ export const AUTO_CHECKPOINT_KEEP_KEY = "slurp2.world.autoCheckpointKeep";
 export const MAX_SKIP_DAYS = 3650;
 const CHECKPOINT_ID = /^[0-9a-f-]{36}$/;
 
-export async function readAutoCheckpointKeep(db: FastifyInstance["db"]): Promise<number> {
+export async function readAutoCheckpointKeep(db: SlpRouter["db"]): Promise<number> {
   const raw = Number(await createAppSettingsStorage(db).get(AUTO_CHECKPOINT_KEEP_KEY));
   return Number.isInteger(raw) && raw >= 1 && raw <= AUTO_CHECKPOINT_KEEP_MAX ? raw : AUTO_CHECKPOINT_KEEP_DEFAULT;
 }
@@ -98,7 +98,7 @@ async function readCheckpointArchive(id: string): Promise<Buffer> {
   return Buffer.from(bytes.buffer, bytes.byteOffset, bytes.byteLength);
 }
 
-export function createSlpTimelineJobs(app: FastifyInstance, deps: SlpRouteDeps, backup: SlpBackupJobs) {
+export function createSlpTimelineJobs(app: SlpRouter, deps: SlpRouteDeps, backup: SlpBackupJobs) {
   const { noodle } = deps;
   const {
     newBackupJob,
@@ -131,8 +131,8 @@ export function createSlpTimelineJobs(app: FastifyInstance, deps: SlpRouteDeps, 
         posts: job.posts,
         mediaFiles: job.mediaFiles,
       };
-      // One write that replaces the whole file, so a crash leaves the sidecar whole or missing.
-      await files.write(checkpointFile(`${id}.json`), JSON.stringify(meta));
+      // One write that replaces the whole file, so a crash leaves the sidecar whole or missing. Owner-only, like the archive.
+      await files.write(checkpointFile(`${id}.json`), JSON.stringify(meta), { private: true });
       // The archive stays; the job must not advertise it as a one-shot download.
       job.filePath = null;
       return meta;

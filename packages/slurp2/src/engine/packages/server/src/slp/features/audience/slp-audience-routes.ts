@@ -30,7 +30,7 @@ import {
 import { runCreatorFanActivity, getCreatorFanActivityStatus } from "./slp-fan-activity-operation.js";
 import { getErrorMessage } from "../../modules/creators/slp-public-support.js";
 import { logger } from "../../../lib/logger.js";
-import type { FastifyInstance } from "fastify";
+import type { SlpRouter } from "../../base/host/slp-web-routes.js";
 import type { SlpRouteDeps } from "../viewer/slp-viewer-contract.js";
 import { slurpPromptContext } from "../../base/prompting/slp-prompt-blocks.js";
 import { slpFanVoiceDraftSchema } from "../../modules/audience/slp-fan-voice-draft.js";
@@ -39,7 +39,7 @@ import { draftSlpFanTypeVoice } from "./slp-fan-voice-draft-service.js";
 import { slurpWorldNow } from "../../../../../shared/src/slp/slp-world-clock.js";
 /** The `identity` lock is shared by refresh, reroll, and profile edits, so the 409 stays operation-neutral. */
 const SLP_IDENTITY_LOCK_BUSY = "Another Slurp identity operation is already running. Wait for it to finish.";
-export async function slpAudienceRoutes(app: FastifyInstance, deps: SlpRouteDeps) {
+export async function slpAudienceRoutes(app: SlpRouter, deps: SlpRouteDeps) {
   const {
     buildViewerContext,
     buildViewerShell,

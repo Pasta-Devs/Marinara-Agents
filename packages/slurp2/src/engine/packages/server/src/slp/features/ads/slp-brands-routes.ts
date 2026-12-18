@@ -4,7 +4,7 @@
  * read them with no second list. Pictures come as a data URL: an upload or a picture the assist drew.
  */
 import { z } from "zod";
-import type { FastifyInstance } from "fastify";
+import type { SlpRouter } from "../../base/host/slp-web-routes.js";
 import { newId } from "../../../utils/id-generator.js";
 import {
   garnishAdBrandId,
@@ -52,7 +52,7 @@ export async function listSlurpBrands(pool: SlpRouteDeps["ads"]["pool"]) {
   }));
 }
 
-export async function slpBrandsRoutes(app: FastifyInstance, deps: SlpRouteDeps) {
+export async function slpBrandsRoutes(app: SlpRouter, deps: SlpRouteDeps) {
   const { pool } = deps.ads;
   const findBrand = async (id: string) =>
     (await pool.listBrands(SLURP_GARNISH_PLATFORM)).find((brand) => brand.id === id) ?? null;

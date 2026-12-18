@@ -1,4 +1,4 @@
-import type { FastifyInstance } from "fastify";
+import type { SlpRouter } from "../../base/host/slp-web-routes.js";
 import { z } from "zod";
 
 import {
@@ -54,7 +54,7 @@ const RESERVED_PACK_IDS = () =>
   new Set([...slpBundledStoryPacks(), ...SLURP_CONTENT_PACK_LIBRARY].map((pack) => pack.id));
 
 /** Story-pack review and the World occurrence ledger share this deliberately small route module. */
-export async function slpStoryRoutes(app: FastifyInstance, { noodle }: SlpRouteDeps) {
+export async function slpStoryRoutes(app: SlpRouter, { noodle }: SlpRouteDeps) {
   const previews = new Map<string, StagedPreview>();
   const prune = () => {
     const now = Date.now(); // preview TTL: infrastructure, real clock

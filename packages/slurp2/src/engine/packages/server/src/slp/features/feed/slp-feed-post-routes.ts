@@ -36,13 +36,14 @@ import { resolveSlurpTextConnection } from "../../base/identity/slp-connection.j
 import { generateInvitedSlpPostDraft } from "./slp-invited-post-draft-service.js";
 import { getErrorMessage } from "../../modules/creators/slp-public-support.js";
 import { listSlurpPostMedia } from "../../data/feed/slp-post-media-storage.js";
-import type { FastifyInstance } from "fastify";
+import type { SlpRouter } from "../../base/host/slp-web-routes.js";
 import { slurpPostTypeSchema } from "../../modules/requests/slp-request-schemas.js";
 import {
   type DecodedCreatorMediaRequest,
   decodeCreatorMediaRequest,
   sendCreatorMediaError,
   readCreatorMultipart,
+  SLP_MEDIA_UPLOAD_BODY_LIMIT,
 } from "../../base/host/slp-multipart.js";
 import type { SlpRouteDeps } from "../viewer/slp-viewer-contract.js";
 import { slurpPromptContext } from "../../base/prompting/slp-prompt-blocks.js";
@@ -88,7 +89,7 @@ const slurpCreatorPostCreateSchema = slurpCreatorPostCreateWithMediaSchema.super
 function requestRecord(value: unknown): Record<string, unknown> | null {
   return value && typeof value === "object" && !Array.isArray(value) ? (value as Record<string, unknown>) : null;
 }
-export async function slpFeedPostRoutes(app: FastifyInstance, deps: SlpRouteDeps) {
+export async function slpFeedPostRoutes(app: SlpRouter, deps: SlpRouteDeps) {
   const { connections, creatorBelongsToViewer, noodle, slpCreatorImages, resolveViewerIdentity, resolveViewerPersona } =
     deps;
   app.post("/slurp/posts/:id/report", async (req, reply) => {
@@ -587,7 +588,7 @@ export async function slpFeedPostRoutes(app: FastifyInstance, deps: SlpRouteDeps
     }
     return locked.value.updated;
   });
-  app.post("/slurp/posts", async (req, reply) => {
+  app.post("/slurp/posts", { bodyLimit: SLP_MEDIA_UPLOAD_BODY_LIMIT }, async (req, reply) => {
     let decoded: DecodedCreatorMediaRequest<
       z.output<typeof slurpCreatorPostCreateWithMediaSchema> | z.output<typeof slurpCreatorPostCreateSchema>
     >;
@@ -625,7 +626,7 @@ export async function slpFeedPostRoutes(app: FastifyInstance, deps: SlpRouteDeps
     if (result.status === "disabled") return reply.code(404).send({ error: "Not Found" });
     return reply.code(404).send({ error: "Slurp stage profile not found" });
   });
-  app.post("/slurp/posts/:id/media", async (req, reply) => {
+  app.post("/slurp/posts/:id/media", { bodyLimit: SLP_MEDIA_UPLOAD_BODY_LIMIT }, async (req, reply) => {
     const { id } = req.params as { id: string };
     let multipart: Awaited<ReturnType<typeof readCreatorMultipart>>;
     try {

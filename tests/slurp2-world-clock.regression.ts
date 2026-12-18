@@ -514,11 +514,22 @@ assert.match(
   /at = new Date\(Math\.min\(Date\.now\(\), slurpWorldNow\(\)\.getTime\(\)\)\)/u,
   "continuity retention never runs ahead of the world date",
 );
-// Since 0.6.0 archives are written into Slurp's own folder (api.files), which takes no file mode.
+// Since 0.6.0 archives are written into Slurp's own folder (api.files); since 0.7.0 as private files again, as are
+// the checkpoint sidecar and an uploaded backup held for inspection.
 assert.match(
   read("features/maintenance/slp-backup-jobs.ts"),
-  /\(chunk\) => files\.append\(filePath, chunk\)/u,
-  "archives are written into Slurp's own folder",
+  /\(chunk\) => files\.append\(filePath, chunk, \{ private: true \}\)/u,
+  "archives are written into Slurp's own folder, owner-only",
+);
+assert.match(
+  read("features/maintenance/slp-timeline-jobs.ts"),
+  /files\.write\([^;]*\{ private: true \}\)/u,
+  "the checkpoint sidecar is owner-only",
+);
+assert.match(
+  read("features/maintenance/slp-backup-routes.ts"),
+  /slpFiles\(\)\.write\(filePath, body, \{ private: true \}\)/u,
+  "an uploaded backup is owner-only",
 );
 assert.match(
   read("features/messages/slp-continuity-extraction-service.ts"),

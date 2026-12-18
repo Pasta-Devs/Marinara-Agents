@@ -114,6 +114,14 @@ const PACKAGE_FILES_BUILT_AGAINST = Object.freeze({
   engineVersion: "2.5.3",
   engineCommit: "c3f389846a760472995c3c6891ca047a0b646d8c",
 });
+// Capability API 1.868: web routes get the parsed body and query, send a returned value as JSON and take a body of any
+// type, such as a .zip (Pasta-Devs/Marinara-Engine#11052). It includes 1.867, the Engine's pictures by URL (api.media)
+// and private package files (#11037). Built against the commit that added 1.868.
+const ROUTE_CONTRACT_CAPABILITY_API = Object.freeze({ major: 1, minor: 868 });
+const ROUTE_CONTRACT_BUILT_AGAINST = Object.freeze({
+  engineVersion: "2.5.3",
+  engineCommit: "20e3323d400299504ead4432eb2e79b7a3f8ce62",
+});
 const hierarchicalMapsOwnedSourcePaths = [
   "packages/server/src/routes/spatial-context.routes.ts",
   "packages/server/src/services/spatial-context",
@@ -550,8 +558,8 @@ const features = [
   },
   {
     id: "slurp2",
-    version: "0.6.0",
-    minEngineVersion: PACKAGE_FILES_BUILT_AGAINST.engineVersion,
+    version: "0.7.0",
+    minEngineVersion: ROUTE_CONTRACT_BUILT_AGAINST.engineVersion,
     maxEngineExclusive: MAX_ENGINE_EXCLUSIVE,
     name: "Slurp",
     description:
@@ -607,11 +615,13 @@ const features = [
     clientImport: "packages/client/src/slp/slp-client-entry.tsx",
     packageSourceRoot: slurp2SourceRoot,
     ownedSourcePaths: slurp2OwnedSourcePaths,
-    // 1.866: Slurp keeps its pictures, checkpoints and backups in its own folder through api.files (see
-    // PACKAGE_FILES_CAPABILITY_API). It also needs 1.865, the Engine's Tabs scrolling only its own row
-    // (Pasta-Devs/Marinara-Engine#10997). An older Engine refuses the manifest and keeps Slurp 0.5.0.
-    capabilityApi: PACKAGE_FILES_CAPABILITY_API,
-    builtAgainst: PACKAGE_FILES_BUILT_AGAINST,
+    // 1.868: Slurp's routes are web routes (api.registerRoutes), it reads the Engine's avatars, gallery pictures and
+    // Professor Mari's sprites through api.media, and writes backups and checkpoints as private files (see
+    // ROUTE_CONTRACT_CAPABILITY_API). Its pictures, checkpoints and backups live in its own folder (api.files, 1.866), and
+    // it needs 1.865, the Engine's Tabs scrolling only its own row (Pasta-Devs/Marinara-Engine#10997). An older Engine
+    // refuses the manifest and keeps the Slurp it has.
+    capabilityApi: ROUTE_CONTRACT_CAPABILITY_API,
+    builtAgainst: ROUTE_CONTRACT_BUILT_AGAINST,
     libraryHidden: true,
     // `slurpcoin.svg` is deliberately not shipped: the Engine keeps SVG out of its servable
     // package-asset content types, so the route 404s it whatever the manifest declares. The coin

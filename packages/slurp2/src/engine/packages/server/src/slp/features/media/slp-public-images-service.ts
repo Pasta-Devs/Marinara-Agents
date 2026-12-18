@@ -1,11 +1,9 @@
-import { existsSync, readFileSync } from "fs";
-import { dirname, resolve } from "path";
-import { fileURLToPath } from "url";
 import { PROFESSOR_MARI_ID } from "@marinara-engine/shared";
 import { type SlpAccount } from "../../../../../shared/src/slp/slp-social.types.js";
 import type { DB } from "../../../db/connection.js";
 import type { SlurpSettings } from "../../modules/settings/slp-settings.js";
 import { logger, logDebugOverride } from "../../../lib/logger.js";
+import { slpEngineMedia } from "../../base/host/slp-package-files.js";
 import { slpResolveCardMacros } from "../../base/prompting/slp-prompt-safety.js";
 import { resolveImageConnectionFallback } from "../../../services/generation/media-connection-fallback.js";
 import { loadSlurpImageSettings } from "../../base/media/slp-image-settings.js";
@@ -75,25 +73,23 @@ export type StagedSlpPostMedia = {
   };
 };
 
-const SLP_SERVICE_DIR = dirname(fileURLToPath(import.meta.url));
-const CLIENT_PUBLIC_DIR = resolve(SLP_SERVICE_DIR, "../../../../client/public");
+// Professor Mari's sprites ship with the Engine's client; the Engine reads them for Slurp (api.media).
 const PROFESSOR_MARI_REFERENCE_ASSETS = [
-  "sprites/mari/Mari_profile.png",
-  "sprites/mari/chibi-professor-mari.png",
+  "/sprites/mari/Mari_profile.png",
+  "/sprites/mari/chibi-professor-mari.png",
   // Newer Engines ship the chibi as WebP only.
-  "sprites/mari/chibi-professor-mari.webp",
+  "/sprites/mari/chibi-professor-mari.webp",
 ] as const;
 
-function readProfessorMariReferenceImages(): string[] {
-  return PROFESSOR_MARI_REFERENCE_ASSETS.flatMap((relativePath) => {
-    const filePath = resolve(CLIENT_PUBLIC_DIR, relativePath);
-    if (!existsSync(filePath)) return [];
-    try {
-      return [readFileSync(filePath).toString("base64")];
-    } catch {
-      return [];
-    }
-  });
+async function readProfessorMariReferenceImages(): Promise<string[]> {
+  const pictures = await Promise.all(
+    PROFESSOR_MARI_REFERENCE_ASSETS.map((url) =>
+      slpEngineMedia()
+        .read(url)
+        .catch(() => null),
+    ),
+  );
+  return pictures.flatMap((picture) => (picture ? [Buffer.from(picture.bytes).toString("base64")] : []));
 }
 
 /**
@@ -237,7 +233,7 @@ export async function generateSlpPostImage(input: {
         }
         if (input.settings.imageGenerationUseAvatarReferences && allowReferences) {
           const builtInMariReferences =
-            input.account.entityId === PROFESSOR_MARI_ID ? readProfessorMariReferenceImages() : [];
+            input.account.entityId === PROFESSOR_MARI_ID ? await readProfessorMariReferenceImages() : [];
           const combinedReferences = [...builtInMariReferences, ...referenceResolution.referenceImages];
           if (combinedReferences.length > 0) referenceImages = Array.from(new Set(combinedReferences)).slice(0, 6);
         }

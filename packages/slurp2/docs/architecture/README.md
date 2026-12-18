@@ -45,8 +45,12 @@ reference pictures. Local wardrobe storage continues to own Slurp looks.
 Slurp's own files (pictures, checkpoints and backup archives) live in the Engine's package file
 store, `api.files`, which `base/host/slp-package-files.ts` binds at activation. It first copies the
 old `slurp2-checkpoints` and `gallery/slurp2-media` folders in once and leaves them as they were.
-Pictures in folders the Engine owns, such as avatars, chat galleries and Noodle's gallery, are still
-read from the data folder.
+Backup archives, restore uploads and checkpoints are written as private files. Pictures in folders
+the Engine owns, such as avatars, chat galleries, Noodle's gallery and Professor Mari's sprites, are
+read through `api.media` by the URL the Engine serves them at; the same file binds it.
+
+Routes are web routes (`api.registerRoutes`). `base/host/slp-web-routes.ts` collects them and hands
+each handler a request and a reply shaped like the Fastify ones the route files were written for.
 
 ## Kits
 

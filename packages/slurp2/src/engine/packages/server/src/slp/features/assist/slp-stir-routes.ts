@@ -1,4 +1,4 @@
-import type { FastifyInstance } from "fastify";
+import type { SlpRouter } from "../../base/host/slp-web-routes.js";
 import { z } from "zod";
 import { logger } from "../../../lib/logger.js";
 import { getErrorMessage } from "../../modules/creators/slp-public-support.js";
@@ -30,7 +30,7 @@ import { slurpWorldNow } from "../../../../../shared/src/slp/slp-world-clock.js"
  * Stir over HTTP: preview one action or a list of steps, turn words into a plan, do a play,
  * undo it, and the Stir tab's view. Every play runs through the action layer's one runner.
  */
-export async function slpStirRoutes(app: FastifyInstance, deps: SlpRouteDeps) {
+export async function slpStirRoutes(app: SlpRouter, deps: SlpRouteDeps) {
   const { resolveViewerPersona, creatorBelongsToViewer } = deps;
   const markSupportPlayed = async (messageId: string, playId: string) => {
     const storage = createSlurpMessagesStorage(app.db);

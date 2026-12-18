@@ -55,8 +55,7 @@ packages/slurp2/src/engine/packages/server/src/slp/base/host/slp-wardrobe-host.t
 packages/slurp2/src/engine/packages/server/src/slp/base/identity/slp-avatar.ts node:path
 packages/slurp2/src/engine/packages/server/src/slp/base/identity/slp-source-revision.ts node:crypto
 packages/slurp2/src/engine/packages/server/src/slp/base/identity/slp-source.ts node:crypto
-packages/slurp2/src/engine/packages/server/src/slp/base/media/slp-engine-avatar.ts node:fs node:path
-packages/slurp2/src/engine/packages/server/src/slp/base/media/slp-vision.ts node:fs/promises node:path
+packages/slurp2/src/engine/packages/server/src/slp/base/media/slp-vision.ts node:path
 packages/slurp2/src/engine/packages/server/src/slp/base/model/slp-generation-hours.ts node:async_hooks
 packages/slurp2/src/engine/packages/server/src/slp/base/model/slp-provider-retry.ts node:dns/promises node:net
 packages/slurp2/src/engine/packages/server/src/slp/data/creators/slp-canon-anchor-storage.ts node:crypto
@@ -68,7 +67,6 @@ packages/slurp2/src/engine/packages/server/src/slp/features/creators/slp-public-
 packages/slurp2/src/engine/packages/server/src/slp/features/feed/slp-feed-post-routes.ts node:path
 packages/slurp2/src/engine/packages/server/src/slp/features/media/slp-media-reuse-service.ts node:path
 packages/slurp2/src/engine/packages/server/src/slp/features/media/slp-media-routes.ts node:path
-packages/slurp2/src/engine/packages/server/src/slp/features/media/slp-public-images-service.ts node:fs node:path node:url
 packages/slurp2/src/engine/packages/server/src/slp/modules/continuity/slp-continuity-rules.ts node:crypto
 packages/slurp2/src/engine/packages/server/src/slp/modules/creators/slp-appearance-profile.ts node:crypto
 packages/slurp2/src/engine/packages/server/src/slp/modules/creators/slp-public-support.ts node:path

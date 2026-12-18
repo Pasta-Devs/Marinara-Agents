@@ -1,14 +1,14 @@
 import { slpFiles } from "../../base/host/slp-package-files.js";
 import { getErrorMessage } from "../../modules/creators/slp-public-support.js";
 import { isRestoreInspectionExpired, restoreImportSettingsRequested } from "../../modules/maintenance/slp-backup.js";
-import type { FastifyInstance } from "fastify";
+import type { SlpRequest, SlpRouter } from "../../base/host/slp-web-routes.js";
 import type { SlpRouteDeps } from "../viewer/slp-viewer-contract.js";
 import { slpTimelineRoutes } from "./slp-timeline-routes.js";
 import { createSlpBackupJobs, type SlpBackupJobs } from "./slp-backup-jobs.js";
 
 type RestoreInspection = Parameters<SlpBackupJobs["restoreInspections"]["set"]>[1];
 
-export async function slpBackupRoutes(app: FastifyInstance, deps: SlpRouteDeps) {
+export async function slpBackupRoutes(app: SlpRouter, deps: SlpRouteDeps) {
   const jobs = createSlpBackupJobs(app, deps);
   const {
     createBackupJob,
@@ -36,35 +36,55 @@ export async function slpBackupRoutes(app: FastifyInstance, deps: SlpRouteDeps) 
       contentType: "application/zip",
       cacheControl: "no-store",
     });
-    if (!archive.ok) return reply.code(404).send({ error: "Backup job not found." });
-    // The archive is a one-shot download: it is removed as soon as it has been handed over, so a
-    // full copy of every creator and image does not sit in Slurp's folder indefinitely.
-    reply.raw.once("close", () => {
+    if (!archive.ok || !archive.body) return reply.code(404).send({ error: "Backup job not found." });
+    // The archive is a one-shot download: it is removed as soon as it has been handed over (or the download stops),
+    // so a full copy of every creator and image does not sit in Slurp's folder indefinitely.
+    const handedOver = () => {
+      if (job.filePath !== filePath) return;
+      job.filePath = null;
       void slpFiles()
         .remove(filePath)
         .catch(() => false);
-      job.filePath = null;
+    };
+    const source = archive.body.getReader();
+    const body = new ReadableStream<Uint8Array>({
+      async pull(controller) {
+        const chunk = await source.read().catch((error: unknown) => {
+          handedOver();
+          throw error;
+        });
+        if (chunk.done) {
+          controller.close();
+          handedOver();
+        } else controller.enqueue(chunk.value);
+      },
+      cancel(reason) {
+        handedOver();
+        return source.cancel(reason);
+      },
     });
-    return reply.header("content-disposition", `attachment; filename="slurp2-backup.zip"`).send(archive);
+    return reply
+      .header("content-disposition", `attachment; filename="slurp2-backup.zip"`)
+      .send(new Response(body, { status: archive.status, headers: archive.headers }));
   });
 
-  // Fastify refuses a body whose content type it has no parser for, and an upload of every
-  // creator plus every generated image is far past the host's default body limit.
+  // An upload of every creator plus every generated image is far past the host's default body limit. The Engine hands
+  // the archive over unread (Capability API 1.868), held to this limit.
   const MAX_RESTORE_BYTES = 2 * 1024 * 1024 * 1024;
-  app.addContentTypeParser("application/zip", { parseAs: "buffer", bodyLimit: MAX_RESTORE_BYTES }, (_req, body, done) =>
-    done(null, body),
-  );
+  /** The uploaded archive's bytes; null for a body of another type. */
+  const uploadedArchive = async (req: SlpRequest) =>
+    /^application\/zip\b/iu.test(req.headers["content-type"] ?? "") ? Buffer.from(await req.web.arrayBuffer()) : null;
 
   app.post("/restore/inspections", { bodyLimit: MAX_RESTORE_BYTES }, async (req, reply) => {
-    const body = req.body;
-    if (!Buffer.isBuffer(body) || body.length === 0) {
+    const body = await uploadedArchive(req);
+    if (!body?.length) {
       return reply.code(400).send({ error: "Upload a Slurp backup archive." });
     }
     try {
       const parsed = inspectRestoreArchive(body);
       const id = globalThis.crypto.randomUUID();
       const filePath = `${RESTORE_INSPECTION_PREFIX}${id}.zip`;
-      await slpFiles().write(filePath, body);
+      await slpFiles().write(filePath, body, { private: true });
       const inspection: RestoreInspection = {
         id,
         filePath,
@@ -117,8 +137,8 @@ export async function slpBackupRoutes(app: FastifyInstance, deps: SlpRouteDeps) 
   });
 
   app.post("/restore/jobs", { bodyLimit: MAX_RESTORE_BYTES }, async (req, reply) => {
-    const body = req.body;
-    if (!Buffer.isBuffer(body) || body.length === 0) {
+    const body = await uploadedArchive(req);
+    if (!body?.length) {
       return reply.code(400).send({ error: "Upload a Slurp backup archive." });
     }
     // Settings stay untouched unless the user ticked "also import settings" in the restore dialog.
