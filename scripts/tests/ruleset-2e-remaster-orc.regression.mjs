@@ -5518,6 +5518,54 @@ try {
       "force-bolt": "mechanics",
       "hand-of-the-apprentice": "weapon-damage",
       "scramble-body": "mechanics",
+      // rank 1 and 2 spells
+      bane: "penalty",
+      "breathe-fire": "mechanics",
+      charm: "incapacitation",
+      command: "command",
+      "dizzying-colors": "incapacitation",
+      enfeeble: "mechanics",
+      "gentle-landing": "reaction",
+      "goblin-pox": "affliction",
+      "grim-tendrils": "mechanics",
+      "gust-of-wind": "forced-movement",
+      "hydraulic-push": "mechanics",
+      "ill-omen": "penalty",
+      "infuse-vitality": "buff",
+      "pest-form": "buff",
+      "phantom-pain": "save-degree",
+      "pummeling-rubble": "mechanics",
+      "runic-body": "buff",
+      "runic-weapon": "buff",
+      sleep: "incapacitation",
+      soothe: "mechanics",
+      "spider-sting": "affliction",
+      "spirit-link": "fast-healing",
+      thunderstrike: "mechanics",
+      "acid-grip": "mechanics",
+      "animal-form": "buff",
+      "blood-vendetta": "reaction",
+      calm: "incapacitation",
+      "cleanse-affliction": "affliction",
+      deafness: "condition:deafened",
+      enlarge: "buff",
+      "false-vitality": "mechanics",
+      "floating-flame": "sustained-damage",
+      "ghostly-carrier": "buff",
+      "illusory-creature": "illusion",
+      "laughing-fit": "mechanics",
+      "noise-blast": "mechanics",
+      "oaken-resilience": "buff",
+      "one-with-plants": "no-fight-effect",
+      paranoia: "illusion",
+      "resist-energy": "buff",
+      "revealing-light": "condition:dazzled",
+      "share-life": "buff",
+      shatter: "no-fight-effect",
+      "sound-body": "counteract",
+      "spiritual-armament": "sustained-damage",
+      stupefy: "mechanics",
+      "telekinetic-maneuver": "attack-degree",
     };
     const sourceSpells = new Map();
     for (const file of (await readdir(join(sourceDir, "spells"))).filter((each) => each.endsWith(".json")))
@@ -5618,6 +5666,33 @@ try {
       [9, 4],
     ]);
     assert.deepEqual(mech("scramble-body").targetTypes, { is: { types: ["living"] } });
+    // rank 1 and 2: until the caster's next turn starts on a success, a minute on a failure
+    assert.deepEqual(mech("enfeeble").applies, [
+      { condition: "enfeebled", value: 1, on: ["success"], duration: { rounds: 1, at: "turn-start", of: "source" } },
+      { condition: "enfeebled", value: 2, on: ["failure"], duration: { rounds: 10 } },
+      { condition: "enfeebled", value: 3, on: ["critical_failure"], duration: { rounds: 10 } },
+    ]);
+    // a second damage rides on the first, and grows by nothing from a higher slot
+    assert.deepEqual(mech("thunderstrike").plus, [{ dice: "1d4", type: "sonic" }]);
+    assert.equal(mech("thunderstrike").perCostStep, undefined);
+    // Heightened (+2) from slots: the dice every second rank above the spell's own
+    assert.deepEqual(mech("acid-grip").perCostStep, { dice: "2d8" });
+    assert.equal(mech("acid-grip").perCostStepsEvery, 2);
+    assert.deepEqual(mech("grim-tendrils").targetTypes, { is: { types: ["living"] } });
+    assert.equal(mech("grim-tendrils").targetCount, 1);
+    assert.deepEqual(mech("soothe").amount, { dice: "1d10", flat: 4 });
+    assert.deepEqual(mech("soothe").perCostStep, { dice: "1d10", flat: 4 });
+    assert.deepEqual(mech("false-vitality").temporary, { flat: 10 });
+    assert.equal(mech("false-vitality").targets, "self");
+    assert.deepEqual(mech("false-vitality").perCostStep, { flat: 3 });
+    // Laughing Fit: sustained conditions, and a critical failure that can't act for a round
+    assert.deepEqual(mech("laughing-fit").sustains, { budget: "actions" });
+    assert.deepEqual(mech("laughing-fit").applies, [
+      { condition: "slowed", value: 1, on: ["failure"], duration: { rounds: 1, of: "source" } },
+      { condition: "prone", on: ["critical_failure"], duration: "instant" },
+      { condition: "paralyzed", on: ["critical_failure"], duration: { rounds: 1 } },
+      { condition: "slowed", value: 1, on: ["critical_failure"], duration: { rounds: 1, of: "source" } },
+    ]);
     {
       const modeling = await readFile(join(committedRoot, "MODELING.md"), "utf8");
       for (const line of [
@@ -5626,7 +5701,11 @@ try {
         /One hex a turn/u,
         /Localized Quake is always the cone/u,
         /Gouging Claw always deals slashing/u,
-        /a reaction, which the fight doesn't offer a spell as/u,
+        /the package doesn't yet\s+give a spell one/u,
+        /regenerates and the package doesn't yet use/u,
+        /Phantom Pain/u,
+        /Thunderstrike casts at its base damage/u,
+        /counting as\s+silver/u,
         /a buff for the caster or an ally/u,
         /only an animal or an animal companion/u,
         /Pushing Gust/u,
@@ -5667,6 +5746,9 @@ try {
     assert.deepEqual(spellMechanics(sleepy), { text: "incapacitation" });
     // refuse names a known reason, keeps only how the spell is cast, and may leave out a reaction's actions
     assert.doesNotThrow(() => check({ refuse: "reaction" }));
+    // only a reaction leaves out its actions
+    assert.throws(() => check({ refuse: "buff" }), /actions is 1, 2 or 3/u);
+    assert.doesNotThrow(() => check({ actions: 2, refuse: "buff" }));
     assert.deepEqual(spellMechanics({ ...base, fight: { refuse: "reaction" } }), { text: "reaction" });
     assert.doesNotThrow(() => check({ ...blast, refuse: "condition:dying" }));
     assert.throws(() => check({ ...blast, refuse: "too-hard" }), /refuse names a reason id/u);

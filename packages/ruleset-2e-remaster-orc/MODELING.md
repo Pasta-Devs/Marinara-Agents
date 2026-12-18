@@ -406,13 +406,21 @@ Master's text in `ruleset.json` spells out the conditions, contests and opponent
   before bonuses, penalties, resistances and weaknesses. The Game Master adjusts a resisted total.
 - Cry of Destruction always rolls d8s. The d12s it rolls once its caster has already damaged an enemy that
   turn are the Game Master's.
-- Caustic Blast's, Gouging Claw's, Ignition's and Savor the Sting's persistent damage is the Game Master's,
-  as all persistent damage is.
+- Caustic Blast's, Gouging Claw's, Ignition's, Savor the Sting's and Acid Grip's persistent damage is the
+  Game Master's, as all persistent damage is. So is Grim Tendrils' bleed, and the bleed its heightening adds.
 - Gouging Claw always deals slashing and Telekinetic Projectile bludgeoning. A piercing claw, or a thrown
   object that pierces or slashes, is the Game Master's.
 - Ignition is always the ranged attack. The melee version with d6s is the Game Master's.
-- Daze's stunned 1, Moonbeam's dazzled, Frostbite's weakness to bludgeoning and Hurtling Stone's push are
-  the Game Master's, as is Fire Ray's burning ground.
+- Daze's stunned 1, Noise Blast's deafened and stunned 1, Moonbeam's dazzled and its damage counting as
+  silver, Frostbite's weakness to bludgeoning and Hurtling Stone's push are the Game Master's, as is Fire
+  Ray's burning ground.
+- Hydraulic Push's knockback, Pummeling Rubble's push on a failure and Acid Grip's drag, which moves a
+  target that succeeds too, are the Game Master's.
+- Thunderstrike casts at its base damage from any slot: the fight would add each rank's 1d12 to its sonic
+  damage as well. Its heightening, and its save penalty and clumsy against a metal target, are the Game
+  Master's.
+- Laughing Fit's lost reactions are the Game Master's. Its critical failure puts on prone and paralyzed for
+  1 round, for a target that can't act, then slowed 1 while the caster sustains.
 - Vitality Lash reaches the undead only, so the Game Master gives a creature with void healing the undead
   type.
 - Soothing Mist's end to one persistent damage on a living target, and its persistent vitality damage on
@@ -421,40 +429,55 @@ Master's text in `ruleset.json` spells out the conditions, contests and opponent
   because the fight grows a focus spell or cantrip by its own dice only.
 - Localized Quake is always the cone. The emanation, and sparing a creature that isn't on solid ground,
   are the Game Master's.
-- Speed penalties are the Game Master's: Clinging Ice's, and Overstuff's while sickened. So are
-  Overstuff's easy end to sickened on a success, Evil Eye's hold on sickened 1, Waking Nightmare's extra
-  mental damage and waking a sleeper paralyzed, Savor the Sting's bonus against its target, Touch of
-  Undeath's halved vitality healing, Touch of Obedience's immunity for an hour, and Rebuke Death sparing
-  a dying target's wounded value.
+- Speed penalties are the Game Master's: Clinging Ice's, Acid Grip's while its persistent damage lasts, and
+  Overstuff's while sickened. So are Soothe's bonus to saves against mental effects, Overstuff's easy end
+  to sickened on a success, Evil Eye's hold on sickened 1, Waking Nightmare's extra mental damage and
+  waking a sleeper paralyzed, Savor the Sting's bonus against its target, Touch of Undeath's halved
+  vitality healing, Touch of Obedience's immunity for an hour, and Rebuke Death sparing a dying target's
+  wounded value.
 - Scramble Body's slowed lasts the fight, as its sickened does, where 2e ends it with the sickened.
 - One hex a turn is the Game Master's: the fight doesn't stop a witch casting two in one turn.
 - These spells stay text, for the Game Master to run, until the Engine can do what they need:
-  - a reaction, which the fight doesn't offer a spell as: Ignite Ambition, Death's Call, Retributive Pain,
-    Community Restoration, Disperse into Air, Flame Barrier, Enduring Might, Protector's Sacrifice, Phase
-    Familiar and Energy Absorption;
+  - a reaction: the Engine can cast a catalog entry on its reaction budget, but the package doesn't yet
+    give a spell one: Ignite Ambition, Death's Call, Retributive Pain, Community Restoration, Disperse into
+    Air, Flame Barrier, Enduring Might, Protector's Sacrifice, Phase Familiar, Energy Absorption, Gentle
+    Landing and Blood Vendetta;
   - a buff for the caster or an ally (a bonus, resistance, form or extra damage), which no fight condition
     gives: Courageous Anthem, Rallying Anthem, Stoke the Heart, Gravity Weapon, Weapon Surge, Healer's
     Blessing, Magic's Vessel, Mystic Beacon, Touch of the Moon, Protector's Sphere, Precious Metals,
-    Untamed Shift and Shifting Form;
+    Untamed Shift, Shifting Form, Infuse Vitality, Pest Form, Runic Body, Runic Weapon, Animal Form,
+    Enlarge, Ghostly Carrier, Oaken Resilience, Resist Energy and Share Life;
   - healing that reaches only an animal or an animal companion, a kind the fight's creature types don't
     name: Heal Animal and Heal Companion;
-  - a push of a set distance on a success as well as a failure, where the fight pushes one distance on a
-    failed save only: Pushing Gust;
-  - fast healing: Hymn of Healing, Life Boost and Malignant Sustenance;
+  - a push the fight can't give as 2e does, since it pushes one distance on any failed save: Pushing Gust,
+    which pushes on a success as well, and Gust of Wind, which pushes and deals damage on a critical
+    failure only;
+  - fast healing, which the Engine runs as a condition that regenerates and the package doesn't yet use:
+    Hymn of Healing, Life Boost and Malignant Sustenance, and Spirit Link, which also takes what it gives
+    from the caster;
   - a dying creature, which a fight doesn't have: Stabilize;
-  - a condition set by an attack roll's result, where the fight sets them only by a save: Tangle Vine;
+  - a condition set by an attack roll's result, where the fight sets them only by a save: Tangle Vine,
+    and Telekinetic Maneuver's Disarm, Reposition, Shove or Trip;
   - an area or wall that lasts: Ranger's Bramble and House of Imaginary Walls;
-  - a penalty no fight condition gives: Delusional Pride, Veil of Dreams and Wilding Word;
+  - a penalty no fight condition gives: Delusional Pride, Veil of Dreams, Wilding Word, Bane and Ill
+    Omen's worse of two rolls;
+  - damage that follows the save's results in a way the fight's saves don't: Phantom Pain, which deals its
+    full damage on a success too;
   - an effect picked by a die roll: Creative Splash;
-  - an affliction, an illusion or a command: Take its Course, Trickster's Twin and Commanding Lash;
+  - an affliction, an illusion or a command: Take its Course, Goblin Pox, Spider Sting and Cleanse
+    Affliction; Trickster's Twin, Illusory Creature and Paranoia; Commanding Lash and Command;
+  - counteracting: Sound Body;
   - healing or damage that comes later, when something else happens: Cornucopia, Nature's Bounty, Vibrant
     Thorns, Needle of Vengeance and Vital Luminance;
-  - damage again on each Sustain, or by stages: Malicious Shadow, Personal Blizzard and Curse of Death;
+  - damage again on each Sustain, or by stages: Malicious Shadow, Personal Blizzard, Curse of Death,
+    Floating Flame and Spiritual Armament;
   - a thrown weapon's own damage: Hand of the Apprentice;
   - the incapacitation trait, which the fight doesn't run: Dreamer's Call, Shared Nightmare, Charming
-    Touch and Charming Push;
-  - fascinated, dazzled, blinded and concealed, which the fight doesn't run: Captivating Adoration,
-    Appearance of Wealth, Dazzling Flash and Shroud of Night.
+    Touch, Charming Push, Charm, Dizzying Colors, Sleep and Calm;
+  - fascinated, dazzled, blinded, concealed and deafened, which the fight doesn't run: Captivating
+    Adoration, Appearance of Wealth, Dazzling Flash, Shroud of Night, Revealing Light and Deafness.
+- One with Plants and Shatter, which harms only an unattended object, do nothing a fight uses, so they stay
+  text.
 - An opponent with no creature type is reached by no spell that tests for one: Heal and Harm neither mend
   nor hurt it. The Game Master gives every opponent a type.
 - There is no dying in a fight (Engine issue Pasta-Devs/Marinara-Engine#11045). A character at 0 Hit

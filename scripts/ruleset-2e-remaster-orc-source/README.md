@@ -52,7 +52,7 @@ A spell the fight can cast carries `fight`, its 2e facts in our own small format
 - `duration`: `{ rounds }`, `{ rounds: 1, of: "caster" }` (to the end of the caster's next turn), `{ rounds: 1, at: "turn-start" }` (to the start of its holder's next turn) or `{ rounds: 1, at: "turn-start", of: "caster" }` (to the start of the caster's next turn), for every condition that names no `rounds`. `sustained: true` makes them last while the caster sustains. `temporary`: `{ dice?, flat? }` temporary Hit Points.
 - `persistent`: `{ dice, type }`, recorded and not run; a spell that is only persistent damage stays text. `incapacitation: true` keeps the spell text.
 - `heightened`: `{ every, add }` for Heightened (+N), adding `damage` (one entry, added to the first), `heal`, `temporary`, `targets` or `area` feet every `every` ranks. A spell cast from slots adds them per slot rank above its own; a cantrip or focus spell heightens to `cantrip_rank` and grows only by more of its own dice.
-- `refuse`: a reason id, for a spell whose main effect the fight can't run as 2e states it. The spell stays text with that reason. Beside it a fight may record only how the spell is cast (`actions`, which a reaction leaves out, `range`, `area`, `targets`, `attack`, `save` and `sustained`), never an effect.
+- `refuse`: a reason id, for a spell whose main effect the fight can't run as 2e states it. The spell stays text with that reason. Beside it a fight may record only how the spell is cast (`actions`, which only a reaction leaves out, `range`, `area`, `targets`, `attack`, `save` and `sustained`), never an effect.
 - `heightenedAt`: `{ "<rank>": { targets?, area?, damage? } }` for Heightened (Xth), recorded and not run: the Engine charges a variant to its parent's slot, so heightening at a set rank is the Game Master's.
 
 The reasons a spell stays text, which `spellMechanics` returns as `text`. `refuse` names any of the first list; the second come from the facts themselves.
@@ -70,6 +70,7 @@ The reasons a spell stays text, which `spellMechanics` returns as `text`. `refus
 - `penalty`: a penalty on an enemy that no fight condition gives.
 - `random-effect`: a die picks what it does.
 - `reaction`: it is cast as a reaction to a trigger.
+- `save-degree`: its damage follows the save's results in a way no save the fight rolls does (full damage on a success as well as a failure).
 - `summon`: it calls a creature. Also read from the summon trait.
 - `sustained-damage`: it deals damage again on each Sustain, or by stages.
 - `target-kind`: it reaches only a kind of creature the fight's creature types don't name (an animal, an animal companion).

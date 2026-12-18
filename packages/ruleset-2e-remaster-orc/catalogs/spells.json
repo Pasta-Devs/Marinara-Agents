@@ -6,6 +6,18 @@
       "filters": { "kind": "spell", "rank": 2, "step": "spells", "traditions": ["arcane", "primal"] },
       "id": "acid-grip",
       "label": "Acid Grip",
+      "mechanics": {
+        "actions": 2,
+        "amount": { "dice": "2d8" },
+        "cost": [{ "amount": 1, "pool": "slots_2" }],
+        "damageType": "acid",
+        "kind": "attack",
+        "perCostStep": { "dice": "2d8" },
+        "perCostStepsEvery": 2,
+        "range": 120,
+        "save": { "onSuccess": "basic", "save": "reflex" },
+        "targetCount": 1
+      },
       "offeredWhen": { "derived": "casts_arcane_or_primal" },
       "rows": [
         {
@@ -664,6 +676,17 @@
       "filters": { "kind": "spell", "rank": 1, "step": "spells", "traditions": ["arcane", "primal"] },
       "id": "breathe-fire",
       "label": "Breathe Fire",
+      "mechanics": {
+        "actions": 2,
+        "amount": { "dice": "2d6" },
+        "area": { "shape": "cone", "size": 15 },
+        "cost": [{ "amount": 1, "pool": "slots_1" }],
+        "damageType": "fire",
+        "kind": "attack",
+        "perCostStep": { "dice": "2d6" },
+        "save": { "onSuccess": "basic", "save": "reflex" },
+        "targetCount": 3
+      },
       "offeredWhen": { "derived": "casts_arcane_or_primal" },
       "rows": [
         {
@@ -2615,6 +2638,24 @@
       "filters": { "kind": "spell", "rank": 1, "step": "spells", "traditions": ["arcane", "divine", "occult"] },
       "id": "enfeeble",
       "label": "Enfeeble",
+      "mechanics": {
+        "actions": 2,
+        "applies": [
+          {
+            "condition": "enfeebled",
+            "duration": { "at": "turn-start", "of": "source", "rounds": 1 },
+            "on": ["success"],
+            "value": 1
+          },
+          { "condition": "enfeebled", "duration": { "rounds": 10 }, "on": ["failure"], "value": 2 },
+          { "condition": "enfeebled", "duration": { "rounds": 10 }, "on": ["critical_failure"], "value": 3 }
+        ],
+        "cost": [{ "amount": 1, "pool": "slots_1" }],
+        "kind": "debuff",
+        "range": 30,
+        "save": { "onSuccess": "none", "save": "fortitude" },
+        "targetCount": 1
+      },
       "offeredWhen": { "derived": "casts_arcane_or_divine_or_occult" },
       "rows": [
         {
@@ -2960,6 +3001,15 @@
       "filters": { "kind": "spell", "rank": 2, "step": "spells", "traditions": ["arcane", "occult"] },
       "id": "false-vitality",
       "label": "False Vitality",
+      "mechanics": {
+        "actions": 2,
+        "cost": [{ "amount": 1, "pool": "slots_2" }],
+        "kind": "buff",
+        "perCostStep": { "flat": 3 },
+        "range": 0,
+        "targets": "self",
+        "temporary": { "flat": 10 }
+      },
       "offeredWhen": { "derived": "casts_arcane_or_occult" },
       "rows": [
         {
@@ -3841,6 +3891,18 @@
       "filters": { "kind": "spell", "rank": 1, "step": "spells", "traditions": ["arcane", "occult"] },
       "id": "grim-tendrils",
       "label": "Grim Tendrils",
+      "mechanics": {
+        "actions": 2,
+        "amount": { "dice": "2d4" },
+        "area": { "shape": "line", "size": 30 },
+        "cost": [{ "amount": 1, "pool": "slots_1" }],
+        "damageType": "void",
+        "kind": "attack",
+        "perCostStep": { "dice": "2d4" },
+        "save": { "onSuccess": "basic", "save": "fortitude" },
+        "targetCount": 1,
+        "targetTypes": { "is": { "types": ["living"] } }
+      },
       "offeredWhen": { "derived": "casts_arcane_or_occult" },
       "rows": [
         {
@@ -4519,6 +4581,17 @@
       "filters": { "kind": "spell", "rank": 1, "step": "spells", "traditions": ["arcane", "primal"] },
       "id": "hydraulic-push",
       "label": "Hydraulic Push",
+      "mechanics": {
+        "actions": 2,
+        "amount": { "dice": "3d6" },
+        "attackRoll": true,
+        "cost": [{ "amount": 1, "pool": "slots_1" }],
+        "damageType": "bludgeoning",
+        "kind": "attack",
+        "perCostStep": { "dice": "2d6" },
+        "range": 60,
+        "targetCount": 1
+      },
       "offeredWhen": { "derived": "casts_arcane_or_primal" },
       "rows": [
         {
@@ -5101,6 +5174,22 @@
       "filters": { "kind": "spell", "rank": 2, "step": "spells", "traditions": ["arcane", "occult"] },
       "id": "laughing-fit",
       "label": "Laughing Fit",
+      "mechanics": {
+        "actions": 2,
+        "applies": [
+          { "condition": "slowed", "duration": { "of": "source", "rounds": 1 }, "on": ["failure"], "value": 1 },
+          { "condition": "prone", "duration": "instant", "on": ["critical_failure"] },
+          { "condition": "paralyzed", "duration": { "rounds": 1 }, "on": ["critical_failure"] },
+          { "condition": "slowed", "duration": { "of": "source", "rounds": 1 }, "on": ["critical_failure"], "value": 1 }
+        ],
+        "cost": [{ "amount": 1, "pool": "slots_2" }],
+        "kind": "debuff",
+        "range": 30,
+        "save": { "onSuccess": "none", "save": "will" },
+        "sustains": { "budget": "actions" },
+        "targetCount": 1,
+        "targetTypes": { "is": { "types": ["living"] }, "not": { "tags": ["mindless"] } }
+      },
       "offeredWhen": { "derived": "casts_arcane_or_occult" },
       "rows": [
         {
@@ -6059,6 +6148,18 @@
       "filters": { "kind": "spell", "rank": 2, "step": "spells", "traditions": ["arcane", "divine", "occult"] },
       "id": "noise-blast",
       "label": "Noise Blast",
+      "mechanics": {
+        "actions": 2,
+        "amount": { "dice": "2d10" },
+        "area": { "shape": "burst", "size": 10 },
+        "cost": [{ "amount": 1, "pool": "slots_2" }],
+        "damageType": "sonic",
+        "kind": "attack",
+        "perCostStep": { "dice": "1d10" },
+        "range": 30,
+        "save": { "onSuccess": "basic", "save": "fortitude" },
+        "targetCount": 2
+      },
       "offeredWhen": { "derived": "casts_arcane_or_divine_or_occult" },
       "rows": [
         {
@@ -6905,6 +7006,17 @@
       "filters": { "kind": "spell", "rank": 1, "step": "spells", "traditions": ["arcane", "primal"] },
       "id": "pummeling-rubble",
       "label": "Pummeling Rubble",
+      "mechanics": {
+        "actions": 2,
+        "amount": { "dice": "2d4" },
+        "area": { "shape": "cone", "size": 15 },
+        "cost": [{ "amount": 1, "pool": "slots_1" }],
+        "damageType": "bludgeoning",
+        "kind": "attack",
+        "perCostStep": { "dice": "2d4" },
+        "save": { "onSuccess": "basic", "save": "reflex" },
+        "targetCount": 3
+      },
       "offeredWhen": { "derived": "casts_arcane_or_primal" },
       "rows": [
         {
@@ -8171,6 +8283,17 @@
       "filters": { "kind": "spell", "rank": 1, "step": "spells", "traditions": ["occult"] },
       "id": "soothe",
       "label": "Soothe",
+      "mechanics": {
+        "actions": 2,
+        "amount": { "dice": "1d10", "flat": 4 },
+        "cost": [{ "amount": 1, "pool": "slots_1" }],
+        "kind": "heal",
+        "perCostStep": { "dice": "1d10", "flat": 4 },
+        "range": 30,
+        "targetCount": 1,
+        "targetTypes": { "not": { "tags": ["mindless"] } },
+        "targets": "ally"
+      },
       "offeredWhen": { "derived": "casts_occult" },
       "rows": [
         {
@@ -8650,6 +8773,25 @@
       "filters": { "kind": "spell", "rank": 2, "step": "spells", "traditions": ["arcane", "occult"] },
       "id": "stupefy",
       "label": "Stupefy",
+      "mechanics": {
+        "actions": 2,
+        "applies": [
+          {
+            "condition": "stupefied",
+            "duration": { "at": "turn-start", "of": "source", "rounds": 1 },
+            "on": ["success"],
+            "value": 1
+          },
+          { "condition": "stupefied", "duration": { "rounds": 10 }, "on": ["failure"], "value": 2 },
+          { "condition": "stupefied", "duration": { "rounds": 10 }, "on": ["critical_failure"], "value": 3 }
+        ],
+        "cost": [{ "amount": 1, "pool": "slots_2" }],
+        "kind": "debuff",
+        "range": 30,
+        "save": { "onSuccess": "none", "save": "will" },
+        "targetCount": 1,
+        "targetTypes": { "not": { "tags": ["mindless"] } }
+      },
       "offeredWhen": { "derived": "casts_arcane_or_occult" },
       "rows": [
         {
@@ -9417,6 +9559,17 @@
       "filters": { "kind": "spell", "rank": 1, "step": "spells", "traditions": ["arcane", "primal"] },
       "id": "thunderstrike",
       "label": "Thunderstrike",
+      "mechanics": {
+        "actions": 2,
+        "amount": { "dice": "1d12" },
+        "cost": [{ "amount": 1, "pool": "slots_1" }],
+        "damageType": "electricity",
+        "kind": "attack",
+        "plus": [{ "dice": "1d4", "type": "sonic" }],
+        "range": 120,
+        "save": { "onSuccess": "basic", "save": "reflex" },
+        "targetCount": 1
+      },
       "offeredWhen": { "derived": "casts_arcane_or_primal" },
       "rows": [
         {

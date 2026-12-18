@@ -2277,6 +2277,7 @@ const REFUSE_REASONS = new Set([
   "penalty",
   "random-effect",
   "reaction",
+  "save-degree",
   "summon",
   "sustained-damage",
   "target-kind",
@@ -2365,8 +2366,8 @@ export function checkSpellFight(where, spell, conditionIds, creatureTags, damage
     if (extra) fail(`refuses, so it records how it is cast and nothing it does ("${extra}")`);
   }
   const listed = Array.isArray(fight.actions);
-  // a refused spell may leave out its actions (a reaction has none)
-  const counts = fight.refuse !== undefined && fight.actions === undefined ? [1] : [fight.actions].flat();
+  // a reaction is refused and has no action count; every other spell names its actions
+  const counts = fight.refuse === "reaction" && fight.actions === undefined ? [1] : [fight.actions].flat();
   if (
     !counts.length ||
     counts.some((count) => ![1, 2, 3].includes(count)) ||
