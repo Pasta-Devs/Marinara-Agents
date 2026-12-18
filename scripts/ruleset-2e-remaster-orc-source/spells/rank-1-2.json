@@ -132,7 +132,22 @@
     "rank": 1,
     "traditions": ["arcane", "divine", "occult", "primal"],
     "traits": ["concentrate", "emotion", "fear", "manipulate", "mental"],
-    "text": "2 actions. Range 30 feet; one creature. Defense: Will. Terror takes root in the target. Critical success: unaffected. Success: frightened 1. Failure: frightened 2. Critical failure: fleeing for 1 round and frightened 3. Heightened (3rd): up to five creatures."
+    "text": "2 actions. Range 30 feet; one creature. Defense: Will. Terror takes root in the target. Critical success: unaffected. Success: frightened 1. Failure: frightened 2. Critical failure: fleeing for 1 round and frightened 3. Heightened (3rd): up to five creatures.",
+    "fight": {
+      "actions": 2,
+      "range": 30,
+      "targets": 1,
+      "save": { "save": "will", "basic": false },
+      "byDegree": {
+        "success": [{ "condition": "frightened", "value": 1 }],
+        "failure": [{ "condition": "frightened", "value": 2 }],
+        "criticalFailure": [
+          { "condition": "frightened", "value": 3 },
+          { "condition": "fleeing", "rounds": 1 }
+        ]
+      },
+      "heightenedAt": { "3": { "targets": 5 } }
+    }
   },
   {
     "id": "fleet-step",
@@ -150,7 +165,14 @@
     "rank": 1,
     "traditions": ["arcane", "occult"],
     "traits": ["concentrate", "force", "manipulate"],
-    "text": "1 to 3 actions. Range 120 feet; one or more creatures you can see. A shard of solid magic flies at a creature, hits without an attack roll, and deals 1d4+1 force damage. Each extra action spent casting adds one shard (three at most, for 3 actions), and you pick each shard's target. Shards that hit the same creature have their damage added together before bonuses, penalties, resistances and weaknesses apply. Heightened (+2): each action you spend fires one more shard."
+    "text": "1 to 3 actions. Range 120 feet; one or more creatures you can see. A shard of solid magic flies at a creature, hits without an attack roll, and deals 1d4+1 force damage. Each extra action spent casting adds one shard (three at most, for 3 actions), and you pick each shard's target. Shards that hit the same creature have their damage added together before bonuses, penalties, resistances and weaknesses apply. Heightened (+2): each action you spend fires one more shard.",
+    "fight": {
+      "actions": [1, 2, 3],
+      "range": 120,
+      "targets": { "1": 1, "2": 2, "3": 3 },
+      "damage": [{ "dice": "1d4", "flat": 1, "type": "force" }],
+      "heightened": { "every": 2, "add": { "targets": { "1": 1, "2": 2, "3": 3 } } }
+    }
   },
   {
     "id": "gentle-landing",
@@ -204,7 +226,24 @@
     "rank": 1,
     "traditions": ["divine"],
     "traits": ["manipulate", "void"],
-    "text": "1 to 3 actions. Range varies; one living creature or one willing undead creature. Void energy wounds the living and mends the undead. A living target takes 1d8 void damage (basic Fortitude); a willing undead target regains that many Hit Points instead. 1 action: range touch. 2 actions (concentrate): range 30 feet, and healing an undead creature restores 8 more Hit Points. 3 actions (concentrate): a 30-foot emanation instead, reaching every living and undead creature in it. Heightened (+1): 1d8 more, and the 2-action version's extra healing grows by 8."
+    "text": "1 to 3 actions. Range varies; one living creature or one willing undead creature. Void energy wounds the living and mends the undead. A living target takes 1d8 void damage (basic Fortitude); a willing undead target regains that many Hit Points instead. 1 action: range touch. 2 actions (concentrate): range 30 feet, and healing an undead creature restores 8 more Hit Points. 3 actions (concentrate): a 30-foot emanation instead, reaching every living and undead creature in it. Heightened (+1): 1d8 more, and the 2-action version's extra healing grows by 8.",
+    "fight": {
+      "actions": [1, 2, 3],
+      "range": { "1": "touch", "2": 30, "3": "self" },
+      "area": { "3": { "shape": "emanation", "size": 30 } },
+      "targets": { "1": 1, "2": 1 },
+      "save": { "save": "fortitude", "basic": true },
+      "heal": { "1": { "dice": "1d8" }, "2": { "dice": "1d8", "flat": 8 }, "3": { "dice": "1d8" } },
+      "damage": [{ "dice": "1d8", "type": "void" }],
+      "vs": "living",
+      "heightened": {
+        "every": 1,
+        "add": {
+          "heal": { "1": { "dice": "1d8" }, "2": { "dice": "1d8", "flat": 8 }, "3": { "dice": "1d8" } },
+          "damage": [{ "dice": "1d8" }]
+        }
+      }
+    }
   },
   {
     "id": "heal",
@@ -213,7 +252,24 @@
     "rank": 1,
     "traditions": ["divine", "primal"],
     "traits": ["healing", "manipulate", "vitality"],
-    "text": "1 to 3 actions. Range varies; one willing living creature or one undead creature. Vital energy mends the living and burns the undead. A willing living target regains 1d8 Hit Points; an undead target takes that much vitality damage instead (basic Fortitude). 1 action: range touch. 2 actions (concentrate): range 30 feet, and healing a living creature restores 8 more Hit Points. 3 actions (concentrate): a 30-foot emanation instead, reaching every living and undead creature in it. Heightened (+1): 1d8 more, and the 2-action version's extra healing grows by 8."
+    "text": "1 to 3 actions. Range varies; one willing living creature or one undead creature. Vital energy mends the living and burns the undead. A willing living target regains 1d8 Hit Points; an undead target takes that much vitality damage instead (basic Fortitude). 1 action: range touch. 2 actions (concentrate): range 30 feet, and healing a living creature restores 8 more Hit Points. 3 actions (concentrate): a 30-foot emanation instead, reaching every living and undead creature in it. Heightened (+1): 1d8 more, and the 2-action version's extra healing grows by 8.",
+    "fight": {
+      "actions": [1, 2, 3],
+      "range": { "1": "touch", "2": 30, "3": "self" },
+      "area": { "3": { "shape": "emanation", "size": 30 } },
+      "targets": { "1": 1, "2": 1 },
+      "save": { "save": "fortitude", "basic": true },
+      "heal": { "1": { "dice": "1d8" }, "2": { "dice": "1d8", "flat": 8 }, "3": { "dice": "1d8" } },
+      "damage": [{ "dice": "1d8", "type": "vitality" }],
+      "vs": "undead",
+      "heightened": {
+        "every": 1,
+        "add": {
+          "heal": { "1": { "dice": "1d8" }, "2": { "dice": "1d8", "flat": 8 }, "3": { "dice": "1d8" } },
+          "damage": [{ "dice": "1d8" }]
+        }
+      }
+    }
   },
   {
     "id": "hydraulic-push",

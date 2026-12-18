@@ -105,7 +105,15 @@
     "rank": 3,
     "traditions": ["arcane", "primal"],
     "traits": ["concentrate", "fire", "manipulate"],
-    "text": "2 actions. Range 500 feet; area a 20-foot burst. Defense: basic Reflex. A burst of roaring flame erupts at a point you choose, dealing 6d6 fire damage. Heightened (+1): 2d6 more damage."
+    "text": "2 actions. Range 500 feet; area a 20-foot burst. Defense: basic Reflex. A burst of roaring flame erupts at a point you choose, dealing 6d6 fire damage. Heightened (+1): 2d6 more damage.",
+    "fight": {
+      "actions": 2,
+      "range": 500,
+      "area": { "shape": "burst", "size": 20 },
+      "save": { "save": "reflex", "basic": true },
+      "damage": [{ "dice": "6d6", "type": "fire" }],
+      "heightened": { "every": 1, "add": { "damage": [{ "dice": "2d6" }] } }
+    }
   },
   {
     "id": "ghostly-weapon",

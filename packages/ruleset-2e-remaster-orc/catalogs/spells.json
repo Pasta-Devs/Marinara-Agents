@@ -1445,6 +1445,31 @@
       "filters": { "focus_rank": 1, "kind": "focus", "step": "domain_spells" },
       "id": "cry-of-destruction",
       "label": "Cry of Destruction",
+      "mechanics": {
+        "actions": 2,
+        "amount": { "dice": "1d8" },
+        "area": { "shape": "cone", "size": 15 },
+        "cost": [{ "amount": 1, "pool": "focus_points" }],
+        "damageType": "sonic",
+        "kind": "attack",
+        "save": { "onSuccess": "basic", "save": "fortitude" },
+        "scales": {
+          "from": { "derived": "cantrip_rank" },
+          "table": [
+            [1, 0],
+            [2, 1],
+            [3, 2],
+            [4, 3],
+            [5, 4],
+            [6, 5],
+            [7, 6],
+            [8, 7],
+            [9, 8],
+            [10, 9]
+          ]
+        },
+        "targetCount": 1
+      },
       "offeredWhen": { "derived": "has_domain_destruction" },
       "rows": [
         {
@@ -2334,6 +2359,30 @@
       "filters": { "kind": "cantrip", "rank": 0, "step": "spells", "traditions": ["arcane", "primal"] },
       "id": "electric-arc",
       "label": "Electric Arc",
+      "mechanics": {
+        "actions": 2,
+        "amount": { "dice": "2d4" },
+        "damageType": "electricity",
+        "kind": "attack",
+        "range": 30,
+        "save": { "onSuccess": "basic", "save": "reflex" },
+        "scales": {
+          "from": { "derived": "cantrip_rank" },
+          "table": [
+            [1, 0],
+            [2, 1],
+            [3, 2],
+            [4, 3],
+            [5, 4],
+            [6, 5],
+            [7, 6],
+            [8, 7],
+            [9, 8],
+            [10, 9]
+          ]
+        },
+        "targetCount": 2
+      },
       "offeredWhen": { "derived": "casts_arcane_or_primal" },
       "rows": [
         {
@@ -2834,6 +2883,21 @@
       },
       "id": "fear",
       "label": "Fear",
+      "mechanics": {
+        "actions": 2,
+        "applies": [
+          { "condition": "frightened", "duration": "instant", "on": ["success"], "value": 1 },
+          { "condition": "frightened", "duration": "instant", "on": ["failure"], "value": 2 },
+          { "condition": "frightened", "duration": "instant", "on": ["critical_failure"], "value": 3 },
+          { "condition": "fleeing", "duration": { "rounds": 1 }, "on": ["critical_failure"] }
+        ],
+        "cost": [{ "amount": 1, "pool": "slots_1" }],
+        "kind": "debuff",
+        "range": 30,
+        "save": { "onSuccess": "none", "save": "will" },
+        "targetCount": 1,
+        "targetTypes": { "not": { "tags": ["mindless"] } }
+      },
       "offeredWhen": { "derived": "casts_any_tradition" },
       "rows": [
         {
@@ -2967,6 +3031,18 @@
       "filters": { "kind": "spell", "rank": 3, "step": "spells", "traditions": ["arcane", "primal"] },
       "id": "fireball",
       "label": "Fireball",
+      "mechanics": {
+        "actions": 2,
+        "amount": { "dice": "6d6" },
+        "area": { "shape": "burst", "size": 20 },
+        "cost": [{ "amount": 1, "pool": "slots_3" }],
+        "damageType": "fire",
+        "kind": "attack",
+        "perCostStep": { "dice": "2d6" },
+        "range": 500,
+        "save": { "onSuccess": "basic", "save": "reflex" },
+        "targetCount": 4
+      },
       "offeredWhen": { "derived": "casts_arcane_or_primal" },
       "rows": [
         {
@@ -3105,6 +3181,7 @@
       "filters": { "kind": "spell", "rank": 1, "step": "spells", "traditions": ["arcane", "occult"] },
       "id": "force-barrage",
       "label": "Force Barrage",
+      "mechanics": { "cost": [{ "amount": 1, "pool": "slots_1" }], "kind": "utility" },
       "offeredWhen": { "derived": "casts_arcane_or_occult" },
       "rows": [
         {
@@ -3118,7 +3195,101 @@
           }
         }
       ],
-      "summary": "Rank 1 spell (arcane, occult; concentrate, force, manipulate). 1 to 3 actions. Range 120 feet; one or more creatures you can see. A shard of solid magic flies at a creature, hits without an attack roll, and deals 1d4+1 force damage."
+      "summary": "Rank 1 spell (arcane, occult; concentrate, force, manipulate). 1 to 3 actions. Range 120 feet; one or more creatures you can see. A shard of solid magic flies at a creature, hits without an attack roll, and deals 1d4+1 force damage.",
+      "variants": ["force-barrage-1", "force-barrage-2", "force-barrage-3"]
+    },
+    {
+      "filters": { "step": "none" },
+      "id": "force-barrage-1",
+      "label": "Force Barrage (1 action)",
+      "mechanics": {
+        "actions": 1,
+        "amount": { "dice": "1d4", "flat": 1 },
+        "autoHit": true,
+        "cost": [{ "amount": 1, "pool": "slots_1" }],
+        "damageType": "force",
+        "kind": "attack",
+        "range": 120,
+        "targetCount": 1,
+        "targetsPerCostStep": 1,
+        "targetsPerCostStepsEvery": 2
+      },
+      "rows": [
+        {
+          "list": "spells",
+          "values": {
+            "kind": "spell",
+            "name": "Force Barrage",
+            "prepared": false,
+            "rank": 1,
+            "text": "1 to 3 actions. Range 120 feet; one or more creatures you can see. A shard of solid magic flies at a creature, hits without an attack roll, and deals 1d4+1 force damage. Each extra action spent casting adds one shard (three at most, for 3 actions), and you pick each shard's target. Shards that hit the same creature have their damage added together before bonuses, penalties, resistances and weaknesses apply. Heightened (+2): each action you spend fires one more shard."
+          }
+        }
+      ],
+      "summary": "Force Barrage (1 action): one way to cast Force Barrage.",
+      "variantOf": "force-barrage"
+    },
+    {
+      "filters": { "step": "none" },
+      "id": "force-barrage-2",
+      "label": "Force Barrage (2 actions)",
+      "mechanics": {
+        "actions": 2,
+        "amount": { "dice": "1d4", "flat": 1 },
+        "autoHit": true,
+        "cost": [{ "amount": 1, "pool": "slots_1" }],
+        "damageType": "force",
+        "kind": "attack",
+        "range": 120,
+        "targetCount": 2,
+        "targetsPerCostStep": 2,
+        "targetsPerCostStepsEvery": 2
+      },
+      "rows": [
+        {
+          "list": "spells",
+          "values": {
+            "kind": "spell",
+            "name": "Force Barrage",
+            "prepared": false,
+            "rank": 1,
+            "text": "1 to 3 actions. Range 120 feet; one or more creatures you can see. A shard of solid magic flies at a creature, hits without an attack roll, and deals 1d4+1 force damage. Each extra action spent casting adds one shard (three at most, for 3 actions), and you pick each shard's target. Shards that hit the same creature have their damage added together before bonuses, penalties, resistances and weaknesses apply. Heightened (+2): each action you spend fires one more shard."
+          }
+        }
+      ],
+      "summary": "Force Barrage (2 actions): one way to cast Force Barrage.",
+      "variantOf": "force-barrage"
+    },
+    {
+      "filters": { "step": "none" },
+      "id": "force-barrage-3",
+      "label": "Force Barrage (3 actions)",
+      "mechanics": {
+        "actions": 3,
+        "amount": { "dice": "1d4", "flat": 1 },
+        "autoHit": true,
+        "cost": [{ "amount": 1, "pool": "slots_1" }],
+        "damageType": "force",
+        "kind": "attack",
+        "range": 120,
+        "targetCount": 3,
+        "targetsPerCostStep": 3,
+        "targetsPerCostStepsEvery": 2
+      },
+      "rows": [
+        {
+          "list": "spells",
+          "values": {
+            "kind": "spell",
+            "name": "Force Barrage",
+            "prepared": false,
+            "rank": 1,
+            "text": "1 to 3 actions. Range 120 feet; one or more creatures you can see. A shard of solid magic flies at a creature, hits without an attack roll, and deals 1d4+1 force damage. Each extra action spent casting adds one shard (three at most, for 3 actions), and you pick each shard's target. Shards that hit the same creature have their damage added together before bonuses, penalties, resistances and weaknesses apply. Heightened (+2): each action you spend fires one more shard."
+          }
+        }
+      ],
+      "summary": "Force Barrage (3 actions): one way to cast Force Barrage.",
+      "variantOf": "force-barrage"
     },
     {
       "filters": { "focus_rank": 1, "kind": "focus", "step": "spells" },
@@ -3547,6 +3718,7 @@
       "filters": { "kind": "spell", "rank": 1, "step": "spells", "traditions": ["divine"] },
       "id": "harm",
       "label": "Harm",
+      "mechanics": { "cost": [{ "amount": 1, "pool": "slots_1" }], "kind": "utility" },
       "offeredWhen": { "derived": "casts_divine" },
       "rows": [
         {
@@ -3560,7 +3732,193 @@
           }
         }
       ],
-      "summary": "Rank 1 spell (divine; manipulate, void). 1 to 3 actions. Range varies; one living creature or one willing undead creature. Void energy wounds the living and mends the undead. A living target takes 1d8 void damage (basic Fortitude); a willing undead target regains that many Hit Points instead."
+      "summary": "Rank 1 spell (divine; manipulate, void). 1 to 3 actions. Range varies; one living creature or one willing undead creature. Void energy wounds the living and mends the undead. A living target takes 1d8 void damage (basic Fortitude); a willing undead target regains that many Hit Points instead.",
+      "variants": ["harm-1", "harm-1-living", "harm-2", "harm-2-living", "harm-3", "harm-3-living"]
+    },
+    {
+      "filters": { "step": "none" },
+      "id": "harm-1",
+      "label": "Harm (1 action)",
+      "mechanics": {
+        "actions": 1,
+        "amount": { "dice": "1d8" },
+        "cost": [{ "amount": 1, "pool": "slots_1" }],
+        "kind": "heal",
+        "perCostStep": { "dice": "1d8" },
+        "range": 5,
+        "targetCount": 1,
+        "targetTypes": { "is": { "types": ["undead"] } },
+        "targets": "ally"
+      },
+      "rows": [
+        {
+          "list": "spells",
+          "values": {
+            "kind": "spell",
+            "name": "Harm",
+            "prepared": false,
+            "rank": 1,
+            "text": "1 to 3 actions. Range varies; one living creature or one willing undead creature. Void energy wounds the living and mends the undead. A living target takes 1d8 void damage (basic Fortitude); a willing undead target regains that many Hit Points instead. 1 action: range touch. 2 actions (concentrate): range 30 feet, and healing an undead creature restores 8 more Hit Points. 3 actions (concentrate): a 30-foot emanation instead, reaching every living and undead creature in it. Heightened (+1): 1d8 more, and the 2-action version's extra healing grows by 8."
+          }
+        }
+      ],
+      "summary": "Harm (1 action): one way to cast Harm.",
+      "variantOf": "harm"
+    },
+    {
+      "filters": { "step": "none" },
+      "id": "harm-1-living",
+      "label": "Harm (1 action, against the living)",
+      "mechanics": {
+        "actions": 1,
+        "amount": { "dice": "1d8" },
+        "cost": [{ "amount": 1, "pool": "slots_1" }],
+        "damageType": "void",
+        "kind": "attack",
+        "perCostStep": { "dice": "1d8" },
+        "range": 5,
+        "save": { "onSuccess": "basic", "save": "fortitude" },
+        "targetCount": 1,
+        "targetTypes": { "is": { "types": ["living"] } }
+      },
+      "rows": [
+        {
+          "list": "spells",
+          "values": {
+            "kind": "spell",
+            "name": "Harm",
+            "prepared": false,
+            "rank": 1,
+            "text": "1 to 3 actions. Range varies; one living creature or one willing undead creature. Void energy wounds the living and mends the undead. A living target takes 1d8 void damage (basic Fortitude); a willing undead target regains that many Hit Points instead. 1 action: range touch. 2 actions (concentrate): range 30 feet, and healing an undead creature restores 8 more Hit Points. 3 actions (concentrate): a 30-foot emanation instead, reaching every living and undead creature in it. Heightened (+1): 1d8 more, and the 2-action version's extra healing grows by 8."
+          }
+        }
+      ],
+      "summary": "Harm (1 action, against the living): one way to cast Harm.",
+      "variantOf": "harm"
+    },
+    {
+      "filters": { "step": "none" },
+      "id": "harm-2",
+      "label": "Harm (2 actions)",
+      "mechanics": {
+        "actions": 2,
+        "amount": { "dice": "1d8", "flat": 8 },
+        "cost": [{ "amount": 1, "pool": "slots_1" }],
+        "kind": "heal",
+        "perCostStep": { "dice": "1d8", "flat": 8 },
+        "range": 30,
+        "targetCount": 1,
+        "targetTypes": { "is": { "types": ["undead"] } },
+        "targets": "ally"
+      },
+      "rows": [
+        {
+          "list": "spells",
+          "values": {
+            "kind": "spell",
+            "name": "Harm",
+            "prepared": false,
+            "rank": 1,
+            "text": "1 to 3 actions. Range varies; one living creature or one willing undead creature. Void energy wounds the living and mends the undead. A living target takes 1d8 void damage (basic Fortitude); a willing undead target regains that many Hit Points instead. 1 action: range touch. 2 actions (concentrate): range 30 feet, and healing an undead creature restores 8 more Hit Points. 3 actions (concentrate): a 30-foot emanation instead, reaching every living and undead creature in it. Heightened (+1): 1d8 more, and the 2-action version's extra healing grows by 8."
+          }
+        }
+      ],
+      "summary": "Harm (2 actions): one way to cast Harm.",
+      "variantOf": "harm"
+    },
+    {
+      "filters": { "step": "none" },
+      "id": "harm-2-living",
+      "label": "Harm (2 actions, against the living)",
+      "mechanics": {
+        "actions": 2,
+        "amount": { "dice": "1d8" },
+        "cost": [{ "amount": 1, "pool": "slots_1" }],
+        "damageType": "void",
+        "kind": "attack",
+        "perCostStep": { "dice": "1d8" },
+        "range": 30,
+        "save": { "onSuccess": "basic", "save": "fortitude" },
+        "targetCount": 1,
+        "targetTypes": { "is": { "types": ["living"] } }
+      },
+      "rows": [
+        {
+          "list": "spells",
+          "values": {
+            "kind": "spell",
+            "name": "Harm",
+            "prepared": false,
+            "rank": 1,
+            "text": "1 to 3 actions. Range varies; one living creature or one willing undead creature. Void energy wounds the living and mends the undead. A living target takes 1d8 void damage (basic Fortitude); a willing undead target regains that many Hit Points instead. 1 action: range touch. 2 actions (concentrate): range 30 feet, and healing an undead creature restores 8 more Hit Points. 3 actions (concentrate): a 30-foot emanation instead, reaching every living and undead creature in it. Heightened (+1): 1d8 more, and the 2-action version's extra healing grows by 8."
+          }
+        }
+      ],
+      "summary": "Harm (2 actions, against the living): one way to cast Harm.",
+      "variantOf": "harm"
+    },
+    {
+      "filters": { "step": "none" },
+      "id": "harm-3",
+      "label": "Harm (3 actions)",
+      "mechanics": {
+        "actions": 3,
+        "amount": { "dice": "1d8" },
+        "area": { "around": true, "shape": "burst", "size": 30 },
+        "cost": [{ "amount": 1, "pool": "slots_1" }],
+        "kind": "heal",
+        "perCostStep": { "dice": "1d8" },
+        "range": 0,
+        "targetCount": 6,
+        "targetTypes": { "is": { "types": ["undead"] } },
+        "targets": "ally"
+      },
+      "rows": [
+        {
+          "list": "spells",
+          "values": {
+            "kind": "spell",
+            "name": "Harm",
+            "prepared": false,
+            "rank": 1,
+            "text": "1 to 3 actions. Range varies; one living creature or one willing undead creature. Void energy wounds the living and mends the undead. A living target takes 1d8 void damage (basic Fortitude); a willing undead target regains that many Hit Points instead. 1 action: range touch. 2 actions (concentrate): range 30 feet, and healing an undead creature restores 8 more Hit Points. 3 actions (concentrate): a 30-foot emanation instead, reaching every living and undead creature in it. Heightened (+1): 1d8 more, and the 2-action version's extra healing grows by 8."
+          }
+        }
+      ],
+      "summary": "Harm (3 actions): one way to cast Harm.",
+      "variantOf": "harm"
+    },
+    {
+      "filters": { "step": "none" },
+      "id": "harm-3-living",
+      "label": "Harm (3 actions, against the living)",
+      "mechanics": {
+        "actions": 3,
+        "amount": { "dice": "1d8" },
+        "area": { "around": true, "shape": "burst", "size": 30 },
+        "cost": [{ "amount": 1, "pool": "slots_1" }],
+        "damageType": "void",
+        "kind": "attack",
+        "perCostStep": { "dice": "1d8" },
+        "range": 0,
+        "save": { "onSuccess": "basic", "save": "fortitude" },
+        "targetCount": 6,
+        "targetTypes": { "is": { "types": ["living"] } }
+      },
+      "rows": [
+        {
+          "list": "spells",
+          "values": {
+            "kind": "spell",
+            "name": "Harm",
+            "prepared": false,
+            "rank": 1,
+            "text": "1 to 3 actions. Range varies; one living creature or one willing undead creature. Void energy wounds the living and mends the undead. A living target takes 1d8 void damage (basic Fortitude); a willing undead target regains that many Hit Points instead. 1 action: range touch. 2 actions (concentrate): range 30 feet, and healing an undead creature restores 8 more Hit Points. 3 actions (concentrate): a 30-foot emanation instead, reaching every living and undead creature in it. Heightened (+1): 1d8 more, and the 2-action version's extra healing grows by 8."
+          }
+        }
+      ],
+      "summary": "Harm (3 actions, against the living): one way to cast Harm.",
+      "variantOf": "harm"
     },
     {
       "filters": { "kind": "spell", "rank": 3, "step": "spells", "traditions": ["arcane", "occult", "primal"] },
@@ -3585,6 +3943,7 @@
       "filters": { "kind": "spell", "rank": 1, "step": "spells", "traditions": ["divine", "primal"] },
       "id": "heal",
       "label": "Heal",
+      "mechanics": { "cost": [{ "amount": 1, "pool": "slots_1" }], "kind": "utility" },
       "offeredWhen": { "derived": "casts_divine_or_primal" },
       "rows": [
         {
@@ -3598,7 +3957,193 @@
           }
         }
       ],
-      "summary": "Rank 1 spell (divine, primal; healing, manipulate, vitality). 1 to 3 actions. Range varies; one willing living creature or one undead creature. Vital energy mends the living and burns the undead."
+      "summary": "Rank 1 spell (divine, primal; healing, manipulate, vitality). 1 to 3 actions. Range varies; one willing living creature or one undead creature. Vital energy mends the living and burns the undead.",
+      "variants": ["heal-1", "heal-1-undead", "heal-2", "heal-2-undead", "heal-3", "heal-3-undead"]
+    },
+    {
+      "filters": { "step": "none" },
+      "id": "heal-1",
+      "label": "Heal (1 action)",
+      "mechanics": {
+        "actions": 1,
+        "amount": { "dice": "1d8" },
+        "cost": [{ "amount": 1, "pool": "slots_1" }],
+        "kind": "heal",
+        "perCostStep": { "dice": "1d8" },
+        "range": 5,
+        "targetCount": 1,
+        "targetTypes": { "is": { "types": ["living"] } },
+        "targets": "ally"
+      },
+      "rows": [
+        {
+          "list": "spells",
+          "values": {
+            "kind": "spell",
+            "name": "Heal",
+            "prepared": false,
+            "rank": 1,
+            "text": "1 to 3 actions. Range varies; one willing living creature or one undead creature. Vital energy mends the living and burns the undead. A willing living target regains 1d8 Hit Points; an undead target takes that much vitality damage instead (basic Fortitude). 1 action: range touch. 2 actions (concentrate): range 30 feet, and healing a living creature restores 8 more Hit Points. 3 actions (concentrate): a 30-foot emanation instead, reaching every living and undead creature in it. Heightened (+1): 1d8 more, and the 2-action version's extra healing grows by 8."
+          }
+        }
+      ],
+      "summary": "Heal (1 action): one way to cast Heal.",
+      "variantOf": "heal"
+    },
+    {
+      "filters": { "step": "none" },
+      "id": "heal-1-undead",
+      "label": "Heal (1 action, against the undead)",
+      "mechanics": {
+        "actions": 1,
+        "amount": { "dice": "1d8" },
+        "cost": [{ "amount": 1, "pool": "slots_1" }],
+        "damageType": "vitality",
+        "kind": "attack",
+        "perCostStep": { "dice": "1d8" },
+        "range": 5,
+        "save": { "onSuccess": "basic", "save": "fortitude" },
+        "targetCount": 1,
+        "targetTypes": { "is": { "types": ["undead"] } }
+      },
+      "rows": [
+        {
+          "list": "spells",
+          "values": {
+            "kind": "spell",
+            "name": "Heal",
+            "prepared": false,
+            "rank": 1,
+            "text": "1 to 3 actions. Range varies; one willing living creature or one undead creature. Vital energy mends the living and burns the undead. A willing living target regains 1d8 Hit Points; an undead target takes that much vitality damage instead (basic Fortitude). 1 action: range touch. 2 actions (concentrate): range 30 feet, and healing a living creature restores 8 more Hit Points. 3 actions (concentrate): a 30-foot emanation instead, reaching every living and undead creature in it. Heightened (+1): 1d8 more, and the 2-action version's extra healing grows by 8."
+          }
+        }
+      ],
+      "summary": "Heal (1 action, against the undead): one way to cast Heal.",
+      "variantOf": "heal"
+    },
+    {
+      "filters": { "step": "none" },
+      "id": "heal-2",
+      "label": "Heal (2 actions)",
+      "mechanics": {
+        "actions": 2,
+        "amount": { "dice": "1d8", "flat": 8 },
+        "cost": [{ "amount": 1, "pool": "slots_1" }],
+        "kind": "heal",
+        "perCostStep": { "dice": "1d8", "flat": 8 },
+        "range": 30,
+        "targetCount": 1,
+        "targetTypes": { "is": { "types": ["living"] } },
+        "targets": "ally"
+      },
+      "rows": [
+        {
+          "list": "spells",
+          "values": {
+            "kind": "spell",
+            "name": "Heal",
+            "prepared": false,
+            "rank": 1,
+            "text": "1 to 3 actions. Range varies; one willing living creature or one undead creature. Vital energy mends the living and burns the undead. A willing living target regains 1d8 Hit Points; an undead target takes that much vitality damage instead (basic Fortitude). 1 action: range touch. 2 actions (concentrate): range 30 feet, and healing a living creature restores 8 more Hit Points. 3 actions (concentrate): a 30-foot emanation instead, reaching every living and undead creature in it. Heightened (+1): 1d8 more, and the 2-action version's extra healing grows by 8."
+          }
+        }
+      ],
+      "summary": "Heal (2 actions): one way to cast Heal.",
+      "variantOf": "heal"
+    },
+    {
+      "filters": { "step": "none" },
+      "id": "heal-2-undead",
+      "label": "Heal (2 actions, against the undead)",
+      "mechanics": {
+        "actions": 2,
+        "amount": { "dice": "1d8" },
+        "cost": [{ "amount": 1, "pool": "slots_1" }],
+        "damageType": "vitality",
+        "kind": "attack",
+        "perCostStep": { "dice": "1d8" },
+        "range": 30,
+        "save": { "onSuccess": "basic", "save": "fortitude" },
+        "targetCount": 1,
+        "targetTypes": { "is": { "types": ["undead"] } }
+      },
+      "rows": [
+        {
+          "list": "spells",
+          "values": {
+            "kind": "spell",
+            "name": "Heal",
+            "prepared": false,
+            "rank": 1,
+            "text": "1 to 3 actions. Range varies; one willing living creature or one undead creature. Vital energy mends the living and burns the undead. A willing living target regains 1d8 Hit Points; an undead target takes that much vitality damage instead (basic Fortitude). 1 action: range touch. 2 actions (concentrate): range 30 feet, and healing a living creature restores 8 more Hit Points. 3 actions (concentrate): a 30-foot emanation instead, reaching every living and undead creature in it. Heightened (+1): 1d8 more, and the 2-action version's extra healing grows by 8."
+          }
+        }
+      ],
+      "summary": "Heal (2 actions, against the undead): one way to cast Heal.",
+      "variantOf": "heal"
+    },
+    {
+      "filters": { "step": "none" },
+      "id": "heal-3",
+      "label": "Heal (3 actions)",
+      "mechanics": {
+        "actions": 3,
+        "amount": { "dice": "1d8" },
+        "area": { "around": true, "shape": "burst", "size": 30 },
+        "cost": [{ "amount": 1, "pool": "slots_1" }],
+        "kind": "heal",
+        "perCostStep": { "dice": "1d8" },
+        "range": 0,
+        "targetCount": 6,
+        "targetTypes": { "is": { "types": ["living"] } },
+        "targets": "ally"
+      },
+      "rows": [
+        {
+          "list": "spells",
+          "values": {
+            "kind": "spell",
+            "name": "Heal",
+            "prepared": false,
+            "rank": 1,
+            "text": "1 to 3 actions. Range varies; one willing living creature or one undead creature. Vital energy mends the living and burns the undead. A willing living target regains 1d8 Hit Points; an undead target takes that much vitality damage instead (basic Fortitude). 1 action: range touch. 2 actions (concentrate): range 30 feet, and healing a living creature restores 8 more Hit Points. 3 actions (concentrate): a 30-foot emanation instead, reaching every living and undead creature in it. Heightened (+1): 1d8 more, and the 2-action version's extra healing grows by 8."
+          }
+        }
+      ],
+      "summary": "Heal (3 actions): one way to cast Heal.",
+      "variantOf": "heal"
+    },
+    {
+      "filters": { "step": "none" },
+      "id": "heal-3-undead",
+      "label": "Heal (3 actions, against the undead)",
+      "mechanics": {
+        "actions": 3,
+        "amount": { "dice": "1d8" },
+        "area": { "around": true, "shape": "burst", "size": 30 },
+        "cost": [{ "amount": 1, "pool": "slots_1" }],
+        "damageType": "vitality",
+        "kind": "attack",
+        "perCostStep": { "dice": "1d8" },
+        "range": 0,
+        "save": { "onSuccess": "basic", "save": "fortitude" },
+        "targetCount": 6,
+        "targetTypes": { "is": { "types": ["undead"] } }
+      },
+      "rows": [
+        {
+          "list": "spells",
+          "values": {
+            "kind": "spell",
+            "name": "Heal",
+            "prepared": false,
+            "rank": 1,
+            "text": "1 to 3 actions. Range varies; one willing living creature or one undead creature. Vital energy mends the living and burns the undead. A willing living target regains 1d8 Hit Points; an undead target takes that much vitality damage instead (basic Fortitude). 1 action: range touch. 2 actions (concentrate): range 30 feet, and healing a living creature restores 8 more Hit Points. 3 actions (concentrate): a 30-foot emanation instead, reaching every living and undead creature in it. Heightened (+1): 1d8 more, and the 2-action version's extra healing grows by 8."
+          }
+        }
+      ],
+      "summary": "Heal (3 actions, against the undead): one way to cast Heal.",
+      "variantOf": "heal"
     },
     {
       "filters": { "focus_rank": 1, "kind": "focus", "step": "spells" },
@@ -7024,6 +7569,13 @@
       "filters": { "kind": "cantrip", "rank": 0, "step": "spells", "traditions": ["arcane", "divine", "occult"] },
       "id": "shield",
       "label": "Shield",
+      "mechanics": {
+        "actions": 1,
+        "applies": [{ "condition": "shielded", "duration": { "at": "turn-start", "rounds": 1 } }],
+        "kind": "buff",
+        "range": 0,
+        "targets": "self"
+      },
       "offeredWhen": { "derived": "casts_arcane_or_divine_or_occult" },
       "rows": [
         {

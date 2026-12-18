@@ -177,7 +177,14 @@
       "feat": "domain-initiate",
       "domain": "destruction"
     },
-    "text": "2 actions. Area a 15-foot cone. Defense: basic Fortitude. Destruction domain spell. Your shout booms out and smashes what lies before you, for 1d8 sonic damage to every creature and unattended object in the area. If you already damaged an enemy with a Strike or a spell this turn, the spell's damage dice are d12s instead. Heightened (+1): 1d8 more damage."
+    "text": "2 actions. Area a 15-foot cone. Defense: basic Fortitude. Destruction domain spell. Your shout booms out and smashes what lies before you, for 1d8 sonic damage to every creature and unattended object in the area. If you already damaged an enemy with a Strike or a spell this turn, the spell's damage dice are d12s instead. Heightened (+1): 1d8 more damage.",
+    "fight": {
+      "actions": 2,
+      "area": { "shape": "cone", "size": 15 },
+      "save": { "save": "fortitude", "basic": true },
+      "damage": [{ "dice": "1d8", "type": "sonic" }],
+      "heightened": { "every": 1, "add": { "damage": [{ "dice": "1d8" }] } }
+    }
   },
   {
     "id": "destructive-aura",

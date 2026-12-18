@@ -398,6 +398,8 @@ Master's text in `ruleset.json` spells out the conditions, contests and opponent
 
 - Spells are not on a fight's menu yet: a caster Strikes, and the Game Master runs a spell from its
   text. No spell attack or spell DC is rolled in a fight.
+- A spell whose heightening adds targets or area at a set rank (Fear's five targets at 3rd) casts at its
+  base effect from any slot: heightening that adds targets or area at a set rank is the Game Master's.
 - There is no dying in a fight (Engine issue Pasta-Devs/Marinara-Engine#11045). A character at 0 Hit
   Points is out for the rest of the fight, and the dying, wounded and doomed tracks stay the Game Master's.
 - Hero point rerolls are the Game Master's.

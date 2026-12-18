@@ -42,7 +42,15 @@
     "rank": 0,
     "traditions": ["arcane", "primal"],
     "traits": ["concentrate", "electricity", "manipulate"],
-    "text": "2 actions. Range 30 feet; one or two creatures. Defense: basic Reflex. Lightning jumps between the targets, and each one takes 2d4 electricity damage. Heightened (+1): 1d4 more damage."
+    "text": "2 actions. Range 30 feet; one or two creatures. Defense: basic Reflex. Lightning jumps between the targets, and each one takes 2d4 electricity damage. Heightened (+1): 1d4 more damage.",
+    "fight": {
+      "actions": 2,
+      "range": 30,
+      "targets": 2,
+      "save": { "save": "reflex", "basic": true },
+      "damage": [{ "dice": "2d4", "type": "electricity" }],
+      "heightened": { "every": 1, "add": { "damage": [{ "dice": "1d4" }] } }
+    }
   },
   {
     "id": "figment",
@@ -150,7 +158,13 @@
     "rank": 0,
     "traditions": ["arcane", "divine", "occult"],
     "traits": ["concentrate", "force"],
-    "text": "1 action. Duration: until your next turn starts. A floating plane of force guards you. It counts as Raise a Shield, so you gain a +1 circumstance bonus to AC until your next turn starts, and no hand is needed. While it lasts you can use Shield Block with it; it has Hardness 5, and its block works even against a spell or magical effect that deals no physical damage. Once you Shield Block with it, the spell ends and you cannot cast it again for 10 minutes. Heightened (+2): Hardness 5 higher."
+    "text": "1 action. Duration: until your next turn starts. A floating plane of force guards you. It counts as Raise a Shield, so you gain a +1 circumstance bonus to AC until your next turn starts, and no hand is needed. While it lasts you can use Shield Block with it; it has Hardness 5, and its block works even against a spell or magical effect that deals no physical damage. Once you Shield Block with it, the spell ends and you cannot cast it again for 10 minutes. Heightened (+2): Hardness 5 higher.",
+    "fight": {
+      "actions": 1,
+      "range": "self",
+      "byDegree": { "success": [{ "condition": "shielded" }] },
+      "duration": { "rounds": 1, "at": "turn-start" }
+    }
   },
   {
     "id": "sigil",
