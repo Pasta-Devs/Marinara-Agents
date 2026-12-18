@@ -2,7 +2,7 @@
 // shipped server's real routes, chain, dedupe and cancellation; only the host boundary is faked: deterministic model
 // replies, isolated documents and a stub Engine image endpoint.
 import assert from "node:assert/strict";
-import { emptyPackageFileApi } from "./fixtures/package-files.mjs";
+import { collectWebRoutes, emptyPackageFileApi } from "./fixtures/package-files.mjs";
 
 const serverUrl = new URL(
   process.env.GACHA_EVENT_SERVER_UNDER_TEST || "../packages/gacha-forge/server.mjs",
@@ -290,12 +290,7 @@ async function harness({
         },
       },
       ...emptyPackageFileApi,
-      async registerPrivilegedRoutes(register) {
-        await register({
-          get: (path, handler) => routes.set(`GET ${path}`, handler),
-          post: (path, handler) => routes.set(`POST ${path}`, handler),
-        });
-      },
+      registerRoutes: collectWebRoutes(routes),
     },
   });
   const post = (path, body = {}) => {

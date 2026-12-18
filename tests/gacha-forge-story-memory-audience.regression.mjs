@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { emptyPackageFileApi } from "./fixtures/package-files.mjs";
+import { collectWebRoutes, emptyPackageFileApi } from "./fixtures/package-files.mjs";
 
 // The shipped server bundle, driven through its real routes: who may know a unit's private conversations and
 // another unit's Character Story.
@@ -159,16 +159,7 @@ async function harness({ bondBeats = 3, events = false } = {}) {
         },
       },
       ...emptyPackageFileApi,
-      async registerPrivilegedRoutes(register) {
-        await register({
-          get(path, handler) {
-            routes.set(`GET ${path}`, handler);
-          },
-          post(path, handler) {
-            routes.set(`POST ${path}`, handler);
-          },
-        });
-      },
+      registerRoutes: collectWebRoutes(routes),
     },
   });
   const post = (path, body = {}) => routes.get(`POST ${path}`)({ body: { runId, ...clone(body) } });
