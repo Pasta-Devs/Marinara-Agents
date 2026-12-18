@@ -494,8 +494,9 @@ only messages hidden from some characters and command-only messages are skipped.
 listed in Sources at all: only the Hidden messages window below shows them, and to import them you unhide them first, which
 returns them to the list as ordinary message rows (a message with an empty body is the exception: the dialog lists it, but
 Sources skips empty messages, so it does not come back). While the viewed chat has messages you hid by hand, a Hidden messages (n) button
-sits next to the Hidden group. It opens a dialog with one line for each whole run ("Messages 18-28", "Message 73"), each with a
-tick and its own Unhide from AI, a Select all and an Unhide selected (n). The lines come from the package's read-only
+sits next to the Hidden group. It opens a dialog with one row for each whole run ("Messages 18–28", "Message 73"), each showing its first message
+on one line, with a tick, an eye button that unhides it from the AI and an arrow that opens all its lines, plus a
+Select all and an Unhide selected (n). The lines come from the package's read-only
 `GET /hand-hidden-messages/:chatId`; the unhide is the Engine's own `PATCH /api/chats/:id/messages/bulk-hidden`, sent
 from the client with `hidden: false`, so the messages stay the choice you made. The dialog reports how many the Engine
 changed (messages already shown or gone are not counted), keeps its list current, and refreshes the Sources rows and

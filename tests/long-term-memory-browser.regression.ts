@@ -5204,11 +5204,28 @@ async function main() {
         const toggle = firstRun.locator("[data-ltm-hand-hidden-toggle]");
         assert.equal(await toggle.getAttribute("aria-expanded"), "false", "a hidden-messages row starts closed");
         assert.equal(await hiddenDialog.locator("[data-ltm-hand-hidden-preview]").count(), 0);
-        assert.equal(await toggle.getAttribute("aria-label"), "Show messages: Messages 3-5");
+        assert.equal(await toggle.getAttribute("aria-label"), "Show messages: Messages 3–5");
+        // A closed row says what it holds: its first message with text, on one line, and the second row's only one.
+        assert.deepEqual(
+          await hiddenDialog
+            .locator("[data-ltm-hand-hidden-sample]")
+            .evaluateAll((items) => items.map((item) => item.textContent)),
+          ["Aster: Short line.", "Aster: Alone."],
+        );
+        const rowUnhide = firstRun.locator("[data-ltm-hand-hidden-unhide]");
+        assert.equal(await rowUnhide.getAttribute("aria-label"), "Unhide from AI: Messages 3–5");
+        assert.equal(await touchTargetSize(rowUnhide), "fits", "the row's Unhide is a 44px target");
+        const unhideSelected = hiddenDialog.locator("[data-ltm-hand-hidden-unhide-selected]");
+        assert.equal((await unhideSelected.innerText()).trim(), "Unhide selected", "no count while nothing is ticked");
         assert.equal(await touchTargetSize(toggle), "fits", "the row disclosure is a 44px target");
         await toggle.click();
         assert.equal(await toggle.getAttribute("aria-expanded"), "true");
-        assert.equal(await toggle.getAttribute("aria-label"), "Hide messages: Messages 3-5");
+        assert.equal(await toggle.getAttribute("aria-label"), "Hide messages: Messages 3–5");
+        assert.equal(
+          await firstRun.locator("[data-ltm-hand-hidden-sample]").count(),
+          0,
+          "the open row drops its sample",
+        );
         const lines = firstRun.locator("[data-ltm-hand-hidden-message]");
         assert.deepEqual(
           await lines.evaluateAll((items) => items.map((item) => item.textContent)),
