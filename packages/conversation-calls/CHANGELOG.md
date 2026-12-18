@@ -3,6 +3,7 @@
 ## 1.5.0 — 2026-12-18
 
 - Changed: Calls now asks Marinara Engine for the character or persona avatar a call video starts from, instead of opening the Engine's avatars folder itself, another step toward a Marinara app that runs without Node.js. Call videos are made from the same avatar as before, and your clips and sounds stay where they are. Needs a Marinara Engine with capability API 1.867 or newer; an older Engine keeps the Calls it has. (#3002)
+- Fixed: on another device that entered only the admin secret, or that Marinara lets in without its login (an allowed network address or Tailscale), character clips and soundboard sounds play again, as they did before 1.4.0. They now load wherever Marinara's own avatars and gallery pictures load. Needs capability API 1.869; with an older Engine they still need Marinara's login on another device, as in 1.4.0. (#3002)
 
 ## 1.4.0 — 2026-12-17
 
