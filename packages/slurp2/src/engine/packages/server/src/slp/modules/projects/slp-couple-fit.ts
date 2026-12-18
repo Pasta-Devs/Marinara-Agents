@@ -7,7 +7,7 @@ import { slpRomanceAllows } from "../../../../../shared/src/slp/slp-creator-stee
 import { slurpSharedNiche, type SlurpTieCreator } from "./slp-creator-ties.js";
 import type { SlurpCoupleForced } from "./slp-creator-couples.js";
 
-// Not "partners": "won't tattoo names of partners" is about work, not about dating (7b-couples measure).
+// Not "partners": "won't tattoo names of partners" is about work, not about dating.
 const DATING_TOPIC = /\b(dat(e|es|ing)|relationships?|romance|romantic|love life|fall(s|ing)? in love)\b/iu;
 /** "Never dates fans" is about fans, not about another Creator. */
 const ABOUT_FANS = /\b(fans?|subscribers?|clients?|customers?|followers?|viewers?)\b/iu;

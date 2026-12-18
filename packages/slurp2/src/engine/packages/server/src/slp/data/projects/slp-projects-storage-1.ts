@@ -100,7 +100,7 @@ export function createProjectsStorage1(context: SlurpStorageContext) {
     /** Every project this Creator has, newest first. Paused and complete ones are included. */
     async listProjects(creatorAccountId: string): Promise<SlurpProject[]> {
       const loaded = await loadProjects(creatorAccountId);
-      // Records from before PR 3 take their outcomes from the library type once more.
+      // Records from before arcs ran on storylines take their outcomes from the library type once more.
       const library = loaded.some((project) => project.typeId && project.storyline?.id.startsWith("project:"))
         ? (await this.getSettings()).arcLibrary
         : [];

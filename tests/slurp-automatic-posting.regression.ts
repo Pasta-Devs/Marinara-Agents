@@ -52,7 +52,7 @@ assert.match(
 );
 assert.match(
   refreshScheduler,
-  /payload: \{ mode: "noodler" \}/u,
+  /const body = \{ mode: "noodler" \};/u,
   "the Slurp refresh scheduler must call the supported NoodleR route mode",
 );
 const viewerHook = hooks.slice(

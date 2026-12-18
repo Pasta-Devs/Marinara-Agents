@@ -1,13 +1,15 @@
 // Slurp's routes run on the Engine's standard web routes since 0.7.0 (Capability API 1.868). Its handlers still answer
 // through a Fastify-shaped reply, so this runs createSlpRouter's routes the way the Engine calls them and checks they
 // answer as they did on Fastify: status, headers, body, pre-handlers, HTTP 501 for a missing host member, body limits,
-// and the picture upload read from the standard request.
+// the picture upload read from the standard request, and the automatic refresh calling its route.
 import assert from "node:assert/strict";
-import { existsSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
-import { registerHooks } from "node:module";
+import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { registerHooks, stripTypeScriptTypes } from "node:module";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
+import { runInNewContext } from "node:vm";
+import * as refreshSchedule from "@social-kit/refresh-schedule";
 
 const repo = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const overlay = join(repo, "sources/host-runtime-overlay/packages/server/src");
@@ -187,7 +189,7 @@ async function main() {
   assert.equal((await call("POST", "/open")).status, 200);
   assert.equal(ran, 1);
 
-  // A missing host member answers 501 as withHostFeatureErrors did; any other error goes to the Engine.
+  // A missing host member answers 501 as on Fastify; any other error goes to the Engine.
   router.get("/newer", async () => {
     throw new host.HostFeatureUnavailableError("Slurp scenes");
   });
@@ -290,6 +292,112 @@ async function main() {
     status: 400,
     body: { error: "Failed to read the uploaded image." },
   });
+
+  // ── The automatic refresh ──
+  // The scheduler as written calls the POST /refresh handler itself, as the Engine calls it: the standard request with
+  // the automatic-generation header, and the JSON body parsed. It keeps the answer's status: a 409 waits the busy
+  // delay, a 200 completes the due time. Its stop goes to Slurp's activation, not to the Engine's Fastify app.
+  const { AUTOMATIC_GENERATION_HEADER, admissionModeForRequest } = await import(
+    pathToFileURL(join(overlay, "services/generation/connection-admission.ts")).href
+  );
+  let refreshAnswer: (reply: any) => unknown = () => ({});
+  const refreshCalls: Array<{ method: string; path: string; body: unknown; admission: unknown }> = [];
+  router.post("/refresh", { bodyLimit: SLP_MEDIA_UPLOAD_BODY_LIMIT }, async (req: any, reply: any) => {
+    refreshCalls.push({
+      method: req.method,
+      path: new URL(req.web.url).pathname,
+      // A copy: the scheduler runs in its own context, whose objects have other prototypes.
+      body: structuredClone(req.body),
+      admission: admissionModeForRequest(req.headers),
+    });
+    return refreshAnswer(reply);
+  });
+  const scheduler = stripTypeScriptTypes(
+    readFileSync(join(slp, "features/feed/slp-refresh-scheduler-service.ts"), "utf8"),
+  )
+    .replace(/^import [\s\S]*?;$/gmu, "")
+    .replace(/^export /gmu, "");
+  const refreshOnce = async (answer: (reply: any) => unknown) => {
+    refreshAnswer = answer;
+    const due = new Date(Date.now() - 60_000).toISOString();
+    let stored: refreshSchedule.PersistedRefreshSchedule = {
+      version: 1,
+      scheduleDate: refreshSchedule.localScheduleDate(new Date()),
+      timezone: refreshSchedule.localScheduleTimezone(),
+      refreshesPerDay: 1,
+      scheduledTimes: [due],
+      completedTimes: [],
+      successfulRefreshes: 0,
+      failureAttempts: 0,
+      nextAttemptAt: null,
+      lastAutomaticRefreshAt: null,
+      lastAttemptAt: null,
+      lastError: null,
+    };
+    const timers: Array<() => void> = [];
+    const { startSlpRefreshScheduler } = runInNewContext(`${scheduler}\n({ startSlpRefreshScheduler });`, {
+      Request,
+      setTimeout: (callback: () => void) => {
+        timers.push(callback);
+        return { unref() {} };
+      },
+      clearTimeout() {},
+      logger: { info() {}, warn() {}, debug() {}, error() {} },
+      slpAutomaticGenerationAllowed: () => true,
+      withSlpAutomaticGeneration: (run: () => Promise<void>) => run(),
+      createSlurpStorage: () => ({
+        getSettings: async () => ({ refreshesPerDay: 1 }),
+        ensureRefreshSchedule: async () => stored,
+        saveRefreshSchedule: async (schedule: refreshSchedule.PersistedRefreshSchedule) => {
+          stored = schedule;
+        },
+      }),
+      AUTOMATIC_GENERATION_HEADER,
+      slpExtensionOn: () => false,
+      slpInlineAdsOn: () => false,
+      slurpWorldNow: () => new Date(),
+      dueSlpRefreshTimes: refreshSchedule.dueRefreshTimes,
+      markSlpRefreshAttempt: refreshSchedule.markRefreshAttempt,
+      markSlpRefreshFailure: refreshSchedule.markRefreshFailure,
+      markSlpRefreshSuccess: refreshSchedule.markRefreshSuccess,
+      SLP_SCHEDULER_BUSY_RETRY_MS: refreshSchedule.SCHEDULER_BUSY_RETRY_MS,
+      SLP_SCHEDULER_CONFIGURATION_RETRY_MS: refreshSchedule.SCHEDULER_CONFIGURATION_RETRY_MS,
+      SLP_SCHEDULER_CONFIGURATION_STATUS_CODES: refreshSchedule.SCHEDULER_CONFIGURATION_STATUS_CODES,
+      SLP_SCHEDULER_INITIAL_DELAY_MS: refreshSchedule.SCHEDULER_INITIAL_DELAY_MS,
+      SLP_SCHEDULER_MAX_POLL_MS: refreshSchedule.SCHEDULER_MAX_POLL_MS,
+      nextSlpSchedulerPollDelayMs: refreshSchedule.nextSchedulerPollDelayMs,
+    });
+    const stops: Array<() => Promise<void>> = [];
+    startSlpRefreshScheduler(
+      { db },
+      (stop: () => Promise<void>) => stops.push(stop),
+      route("POST", "/refresh").handler,
+    );
+    assert.equal(stops.length, 1, "the scheduler hands its stop to Slurp's activation");
+    assert.equal(timers.length, 1, "the scheduler waits for its first poll");
+    timers[0]!();
+    await stops[0]!();
+    assert.equal(timers.length, 1, "a stopped scheduler polls no more");
+    return { stored, due };
+  };
+  const busyAt = Date.now();
+  const busy = await refreshOnce((reply) =>
+    reply.code(409).send({ error: "A generation for this Slurp account is already running." }),
+  );
+  assert.deepEqual(refreshCalls, [
+    { method: "POST", path: "/api/slurp2/refresh", body: { mode: "noodler" }, admission: { kind: "background" } },
+  ]);
+  assert.equal(busy.stored.lastError, "A generation for this Slurp account is already running.");
+  assert.deepEqual(busy.stored.completedTimes, []);
+  const busyRetry = Date.parse(busy.stored.nextAttemptAt ?? "") - busyAt;
+  assert.ok(
+    busyRetry >= refreshSchedule.SCHEDULER_BUSY_RETRY_MS && busyRetry < refreshSchedule.SCHEDULER_BUSY_RETRY_MS + 5_000,
+    "a refresh that is already running waits the busy delay",
+  );
+  const done = await refreshOnce(() => ({ id: "post" }));
+  assert.equal(refreshCalls.length, 2);
+  assert.deepEqual(done.stored.completedTimes, [done.due]);
+  assert.equal(done.stored.lastError, null);
 }
 
 void main()

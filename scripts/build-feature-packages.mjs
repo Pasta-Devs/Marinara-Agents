@@ -566,7 +566,7 @@ const features = [
   },
   {
     id: "slurp2",
-    version: "0.7.0",
+    version: "0.7.1",
     minEngineVersion: ROUTE_CONTRACT_BUILT_AGAINST.engineVersion,
     maxEngineExclusive: MAX_ENGINE_EXCLUSIVE,
     name: "Slurp",
@@ -1128,22 +1128,16 @@ async function bundleServer(feature, output) {
     const hostRuntimeOverlayPaths = hostRuntime ? await stackHostRuntimeOverlay(feature, prepared.buildRoot) : [];
     const hostRuntimeModule = JSON.stringify(resolve(prepared.buildRoot, "packages/server/src/lib/host-runtime.ts"));
     const target = resolve(prepared.buildRoot, feature.serverImport || feature.engineImport);
-    // A host runtime package binds api.runtime before its own activate() runs and unbinds in its cleanup. Its
-    // privileged routes answer a missing host member with HTTP 501 (`code: "host_feature_unavailable"`).
+    // A host runtime package binds api.runtime before its own activate() runs and unbinds in its cleanup.
     const source = feature.serverEntry
       ? hostRuntime
         ? `import { activate as activatePackage, selfCheck } from ${JSON.stringify(target)};
-import { bindHostRuntime, withHostFeatureErrors } from ${hostRuntimeModule};
+import { bindHostRuntime } from ${hostRuntimeModule};
 export { selfCheck };
 export async function activate(context) {
   const unbind = bindHostRuntime(context.api.runtime);
   try {
-    const api = {
-      ...context.api,
-      registerPrivilegedRoutes: (routes, options) =>
-        context.api.registerPrivilegedRoutes((router, pluginOptions) => routes(withHostFeatureErrors(router), pluginOptions), options),
-    };
-    const cleanup = await activatePackage({ ...context, api });
+    const cleanup = await activatePackage(context);
     return async () => { try { if (typeof cleanup === "function") await cleanup(); } finally { unbind(); } };
   } catch (error) {
     unbind();

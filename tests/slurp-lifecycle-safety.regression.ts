@@ -1,5 +1,9 @@
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { stripTypeScriptTypes } from "node:module";
 import { join } from "node:path";
+import { runInNewContext } from "node:vm";
+import { createSlurpActivationLifecycle } from "../packages/slurp2/src/engine/packages/server/src/slp/base/locking/slp-activation-lifecycle";
 import { slurp2BackstageSource } from "./slurp2-backstage-source";
 import { slurp2Source } from "./slurp2-source";
 
@@ -574,4 +578,70 @@ assert.match(
   "hub scroll hooks must import every React hook they call",
 );
 
-console.log("Slurp lifecycle safety regressions passed.");
+// Every scheduler stops when Slurp is deactivated: the server entry hands each one the activation's teardown, and once
+// it has run nothing is left waiting. The host app is used for its database alone, so a scheduler that reaches for
+// Fastify (an onClose hook, inject) fails here.
+async function schedulersStopOnDeactivation() {
+  // Stands in for every name a scheduler imports: any call or property gives it back, it is no promise, it iterates as
+  // empty and counts as 0. Each scheduler starts as written, and only its timers and its stop are real.
+  const anything: any = new Proxy(function () {}, {
+    get: (_target, key) =>
+      key === "then"
+        ? undefined
+        : key === Symbol.iterator
+          ? () => [][Symbol.iterator]()
+          : key === Symbol.toPrimitive
+            ? () => 0
+            : anything,
+    apply: () => anything,
+  });
+  const features = join(root, "packages/slurp2/src/engine/packages/server/src/slp/features");
+  const schedulers = {
+    "feed/slp-autopost-scheduler-service.ts": "startSlpAutoPostScheduler",
+    "audience/slp-fan-activity-scheduler-service.ts": "startCreatorFanActivityScheduler",
+    "feed/slp-refresh-scheduler-service.ts": "startSlpRefreshScheduler",
+    "messages/slp-message-scheduler-service.ts": "startSlurpMessageScheduler",
+    "economy/slp-payment-recovery-scheduler-service.ts": "startSlurpPaymentRecoveryScheduler",
+    "messages/slp-follow-up-scheduler-service.ts": "startSlurpFollowUpScheduler",
+    "world/slp-world-scheduler-service.ts": "startSlurpWorldScheduler",
+    "maintenance/slp-autopurge-scheduler-service.ts": "startSlurpAutopurgeScheduler",
+  };
+  for (const [file, start] of Object.entries(schedulers)) {
+    const code = stripTypeScriptTypes(readFileSync(join(features, file), "utf8"));
+    const imported = [...code.matchAll(/^import \{([^}]*)\} from [^;]+;$/gmu)].flatMap(([, names]) =>
+      names
+        .split(",")
+        .map((name) =>
+          name
+            .trim()
+            .split(/\s+as\s+/u)
+            .at(-1)!,
+        )
+        .filter(Boolean),
+    );
+    const waiting = new Set<object>();
+    const scheduler = runInNewContext(
+      `${code.replace(/^import [\s\S]*?;$/gmu, "").replace(/^export /gmu, "")}\n${start};`,
+      {
+        ...Object.fromEntries(imported.map((name) => [name, anything])),
+        setTimeout: () => {
+          const timer = { unref: () => timer };
+          waiting.add(timer);
+          return timer;
+        },
+        clearTimeout: (timer: object) => waiting.delete(timer),
+      },
+    );
+    const deactivate = await createSlurpActivationLifecycle().activate((addTeardown) => {
+      // The refresh route is never due here: no timer runs.
+      scheduler({ db: {} }, addTeardown, () => assert.fail("the refresh route is not due"));
+    });
+    // Let start-up work (the reserve reconciliation, the overdue purge check) settle first.
+    await new Promise((resolve) => setImmediate(resolve));
+    assert.ok(waiting.size > 0, `${start} waits for its next run`);
+    await deactivate();
+    assert.equal(waiting.size, 0, `${start} stops when Slurp is deactivated`);
+  }
+}
+
+void schedulersStopOnDeactivation().then(() => console.log("Slurp lifecycle safety regressions passed."));

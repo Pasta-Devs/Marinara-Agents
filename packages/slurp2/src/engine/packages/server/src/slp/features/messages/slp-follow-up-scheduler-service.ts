@@ -1,6 +1,6 @@
 import { slpAutomaticGenerationAllowed, withSlpAutomaticGeneration } from "../../base/model/slp-generation-hours.js";
 import { parseNestedRecord } from "../../modules/creators/slp-public-support.js";
-import type { FastifyInstance } from "fastify";
+import type { DB } from "../../../db/connection.js";
 import { logger } from "../../../lib/logger.js";
 import { createSlurpMessagesStorage } from "../../data/slp-storage.js";
 import { createSlurpStorage } from "../../data/slp-storage.js";
@@ -41,7 +41,7 @@ const POLL_MS = 120_000; // Check every 2 minutes
  *
  * Processes reminders, task updates, promise deliveries, and proactive check-ins.
  */
-export function startSlurpFollowUpScheduler(app: FastifyInstance, registerStop?: (stop: () => Promise<void>) => void) {
+export function startSlurpFollowUpScheduler(app: { db: DB }, registerStop: (stop: () => Promise<void>) => void) {
   let timer: NodeJS.Timeout | null = null;
   let stopped = false;
   let active: Promise<void> | null = null;
@@ -198,7 +198,7 @@ export function startSlurpFollowUpScheduler(app: FastifyInstance, registerStop?:
             const messaging = await messages.getCreatorMessaging(threadRow.creatorAccountId);
             // The operator turned this Creator's unprompted messages off: a queued opener (nobody
             // asked for it) is dropped, never postponed. A promise was made in a reply and still goes
-            // out (Pulse + E decision: follow-ups are promises; the switch stops new first messages).
+            // out (follow-ups are promises; the switch stops new first messages).
             if (!messaging.proactiveMessages && followUp.type === "opener") {
               await messages.cancelScheduledFollowUp(threadRow.id, followUp.id);
               continue;
@@ -402,7 +402,7 @@ export function startSlurpFollowUpScheduler(app: FastifyInstance, registerStop?:
   };
 
   schedule(INITIAL_DELAY_MS);
-  if (registerStop) registerStop(stop);
+  registerStop(stop);
   logger.info("[slurp-follow-up] Follow-up scheduler started");
   return stop;
 }

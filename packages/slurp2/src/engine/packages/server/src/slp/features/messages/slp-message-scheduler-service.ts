@@ -1,5 +1,5 @@
 import { slpAutomaticGenerationAllowed, withSlpAutomaticGeneration } from "../../base/model/slp-generation-hours.js";
-import type { FastifyInstance } from "fastify";
+import type { DB } from "../../../db/connection.js";
 import { logger } from "../../../lib/logger.js";
 import { createSlurpMessagesStorage } from "../../data/slp-storage.js";
 import { createSlurpStorage } from "../../data/slp-storage.js";
@@ -18,7 +18,7 @@ const INITIAL_DELAY_MS = 15_000;
 const POLL_MS = 15_000;
 
 /** Poll queued threads. Availability is checked again by the operation before generation. */
-export function startSlurpMessageScheduler(app: FastifyInstance, registerStop?: (stop: () => Promise<void>) => void) {
+export function startSlurpMessageScheduler(app: { db: DB }, registerStop: (stop: () => Promise<void>) => void) {
   let stopped = false;
   let timer: ReturnType<typeof setTimeout> | null = null;
   let active: Promise<void> | null = null;
@@ -159,9 +159,8 @@ export function startSlurpMessageScheduler(app: FastifyInstance, registerStop?: 
     if (deliveryTimer) clearTimeout(deliveryTimer);
     await Promise.all([active?.catch(() => {}), delivering?.catch(() => {})]);
   };
-  registerStop?.(stop);
+  registerStop(stop);
   schedule(INITIAL_DELAY_MS);
   scheduleDelivery(INITIAL_DELAY_MS);
-  app.addHook("onClose", stop);
   return { stop };
 }

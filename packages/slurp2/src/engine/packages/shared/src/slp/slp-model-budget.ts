@@ -318,7 +318,7 @@ export function slurpModelBudgetRetryAt(
 export const SLURP_TOKENS_PER_CALL_ESTIMATE = 3000;
 
 /**
- * "Posts per day" grows with the Creators too (user decision on F): 2 + 1.9 per active Creator, the
+ * "Posts per day" grows with the Creators too: 2 + 1.9 per active Creator, the
  * sim's sizing (17 at 8 Creators), never below the old default 4 and at
  * most the setting's 96. A number the player set stays theirs, low or not.
  */

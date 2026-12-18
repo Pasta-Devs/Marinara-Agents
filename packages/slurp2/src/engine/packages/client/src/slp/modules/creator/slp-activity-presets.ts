@@ -32,7 +32,7 @@ export const SLURP_ACTIVITY_PRESET_POSTS_PER_DAY: Record<SlurpFixedPreset, numbe
   veryActive: 8,
 };
 
-/** The shipped pace. Confirmed product decision: at most four posts a day across all Creators. */
+/** The shipped pace: at most four posts a day across all Creators. */
 export const SLURP_DEFAULT_ACTIVITY_PRESET: SlurpActivityPreset = "lively";
 
 export function slurpPostsPerDayForPreset(preset: SlurpFixedPreset): number {

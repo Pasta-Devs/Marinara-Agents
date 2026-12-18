@@ -7,7 +7,7 @@ export const SLP_MOTION = {
   slow: 320,
   /**
    * Header and bottom nav hiding / coming back on scroll: well slower than a sheet, so it reads as a
-   * glide (user on a phone: 360 ms still felt abrupt).
+   * glide (on a phone, 360 ms still felt abrupt).
    */
   bar: 500,
   /**

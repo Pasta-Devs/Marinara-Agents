@@ -65,7 +65,7 @@ export function mutateSlurpDramaState<T>(
   return run;
 }
 
-/** A running storyline's stage influences on its lead (PR 6). Nothing running for her: one read, 1. */
+/** A running storyline's stage influences on its lead. Nothing running for her: one read, 1. */
 export async function slurpDramaStageFactor(
   store: Pick<ReturnType<typeof createAppSettingsStorage>, "get">,
   creatorAccountId: string,

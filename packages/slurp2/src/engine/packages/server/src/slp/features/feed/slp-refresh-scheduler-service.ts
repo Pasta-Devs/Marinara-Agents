@@ -1,5 +1,6 @@
 import { slpAutomaticGenerationAllowed, withSlpAutomaticGeneration } from "../../base/model/slp-generation-hours.js";
-import type { FastifyInstance, InjectOptions } from "fastify";
+import type { DB } from "../../../db/connection.js";
+import type { HostResponseRoute } from "../../../lib/host-runtime.js";
 import { logger } from "../../../lib/logger.js";
 import { createSlurpStorage } from "../../data/slp-storage.js";
 import { AUTOMATIC_GENERATION_HEADER } from "../../../services/generation/connection-admission.js";
@@ -63,10 +64,11 @@ export function slpRefreshRetryDelayMs(statusCode: number, failureAttempts: numb
   );
 }
 
+/** `refresh` is the handler of Slurp's POST /api/slurp2/refresh route, called directly. */
 export function startSlpRefreshScheduler(
-  app: FastifyInstance,
-  registerStop?: (stop: () => Promise<void>) => void,
-  runInternalRoute?: (options: InjectOptions | string) => ReturnType<FastifyInstance["inject"]>,
+  app: { db: DB },
+  registerStop: (stop: () => Promise<void>) => void,
+  refresh: HostResponseRoute["handler"],
 ) {
   const noodle = createSlurpStorage(app.db);
   let stopped = false;
@@ -156,16 +158,19 @@ export function startSlpRefreshScheduler(
       schedule = markSlpRefreshAttempt(schedule, now);
       await noodle.saveRefreshSchedule(schedule);
 
-      const request = {
-        method: "POST",
-        url: "/api/slurp2/refresh",
-        headers: { [AUTOMATIC_GENERATION_HEADER]: "1" },
-        payload: { mode: "noodler" },
-      } satisfies InjectOptions;
-      const response = await (runInternalRoute ? runInternalRoute(request) : app.inject(request));
+      // As the Engine calls the route: the standard request, and the JSON body parsed.
+      const body = { mode: "noodler" };
+      const response = await refresh(
+        new Request("http://marinara.local/api/slurp2/refresh", {
+          method: "POST",
+          headers: { "content-type": "application/json", [AUTOMATIC_GENERATION_HEADER]: "1" },
+          body: JSON.stringify(body),
+        }),
+        { params: {}, body },
+      );
       const completedAt = slurpWorldNow();
       const latest = await noodle.ensureRefreshSchedule(completedAt);
-      if (response.statusCode >= 200 && response.statusCode < 300) {
+      if (response.ok) {
         const latestDueTimes = dueSlpRefreshTimes(latest, completedAt);
         const consumedTimes = dueTimes.filter((time) => latest.scheduledTimes.includes(time));
         const completed = markSlpRefreshSuccess(
@@ -183,8 +188,8 @@ export function startSlpRefreshScheduler(
         return;
       }
 
-      if (response.statusCode === 409 && !slpAutomaticGenerationAllowed()) return;
-      const failed = await persistFailure(latest, responseError(response.payload), response.statusCode, completedAt);
+      if (response.status === 409 && !slpAutomaticGenerationAllowed()) return;
+      const failed = await persistFailure(latest, responseError(await response.text()), response.status, completedAt);
       nextDelay = nextSlpSchedulerPollDelayMs(failed, completedAt);
     } catch (error) {
       const at = slurpWorldNow();
@@ -208,14 +213,8 @@ export function startSlpRefreshScheduler(
     timer = null;
     await active?.catch(() => {});
   };
-  registerStop?.(stop);
+  registerStop(stop);
   scheduleNext(SLP_SCHEDULER_INITIAL_DELAY_MS);
-  app.addHook("onClose", async () => {
-    stopped = true;
-    if (timer) clearTimeout(timer);
-    timer = null;
-    await active?.catch(() => {});
-  });
 
   logger.info("[slurp-scheduler] Automatic timeline refresh scheduler started");
   return { stop };

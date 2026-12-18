@@ -1,5 +1,5 @@
 import { slpAutomaticGenerationAllowed, withSlpAutomaticGeneration } from "../../base/model/slp-generation-hours.js";
-import type { FastifyInstance } from "fastify";
+import type { DB } from "../../../db/connection.js";
 import { logger } from "../../../lib/logger.js";
 import { slurpPollBackoffMs } from "../../base/model/slp-poll-backoff.js";
 import { advanceSlurpWorld } from "./slp-world-operation.js";
@@ -46,7 +46,7 @@ const SCHEDULED_DRAIN_LIMIT = 10;
 /** Fallback wake interval when settings cannot be read. Normally `clock.tickMinutes`. */
 const POLL_MS = 5 * 60 * 1000;
 
-export function startSlurpWorldScheduler(app: FastifyInstance, registerStop?: (stop: () => Promise<void>) => void) {
+export function startSlurpWorldScheduler(app: { db: DB }, registerStop: (stop: () => Promise<void>) => void) {
   let stopped = false;
   let timer: ReturnType<typeof setTimeout> | null = null;
   let active: Promise<unknown> | null = null;
@@ -129,8 +129,7 @@ export function startSlurpWorldScheduler(app: FastifyInstance, registerStop?: (s
     if (timer) clearTimeout(timer);
     await active?.catch(() => {});
   };
-  registerStop?.(stop);
+  registerStop(stop);
   schedule(INITIAL_DELAY_MS);
-  app.addHook("onClose", stop);
   return { stop };
 }

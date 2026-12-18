@@ -1,5 +1,5 @@
 import { slpAutomaticGenerationAllowed, withSlpAutomaticGeneration } from "../../base/model/slp-generation-hours.js";
-import type { FastifyInstance } from "fastify";
+import type { DB } from "../../../db/connection.js";
 import { slpIsAdmissionFailure } from "../../base/host/slp-admission.js";
 import { logger } from "../../../lib/logger.js";
 import { sweepStagedImages } from "../../../services/image/image-generation.js";
@@ -42,7 +42,7 @@ export function slpCreatorReservePollIsIdle(settings: { autoPostingScheduleEnabl
   return !settings.autoPostingScheduleEnabled;
 }
 
-export function startSlpAutoPostScheduler(app: FastifyInstance, registerStop?: (stop: () => Promise<void>) => void) {
+export function startSlpAutoPostScheduler(app: { db: DB }, registerStop: (stop: () => Promise<void>) => void) {
   let stopped = false;
   let running: Promise<void> = Promise.resolve();
   let timer: ReturnType<typeof setTimeout> | null = null;
@@ -122,7 +122,7 @@ export function startSlpAutoPostScheduler(app: FastifyInstance, registerStop?: (
     timer = null;
     await running.catch(() => {});
   };
-  registerStop?.(stop);
+  registerStop(stop);
 
   // Own reserve-state initialization here so upgrades begin their hold at server startup,
   // even when automatic posting is disabled. Provider work still waits for the normal delay.
@@ -135,11 +135,6 @@ export function startSlpAutoPostScheduler(app: FastifyInstance, registerStop?: (
   })().catch((error) => logger.error(error, "[slurp-autopost] Startup reconciliation failed"));
   activePoll = running;
   schedule(INITIAL_DELAY_MS);
-  app.addHook("onClose", async () => {
-    stopped = true;
-    if (timer) clearTimeout(timer);
-    await running.catch(() => {});
-  });
   logger.info("[slurp-autopost] Private reserve scheduler started");
   return { stop };
 }

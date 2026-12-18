@@ -335,6 +335,11 @@ export interface HostWebRoute {
   media?: boolean;
 }
 
+/** A web route whose handler always answers with a Response, so the package's own code can call it too. */
+export type HostResponseRoute = Omit<HostWebRoute, "handler"> & {
+  handler(...args: Parameters<HostWebRoute["handler"]>): Promise<Response>;
+};
+
 /** Capability API 1.867: a picture api.media found; `mimeType` is the type its bytes show. */
 export interface HostMediaInfo {
   mimeType: string;
@@ -461,48 +466,4 @@ export function hostLogLevelEnabled(level: HostLogLevel): boolean {
   } catch {
     return false;
   }
-}
-
-type ErrorReply = { status(code: number): { send(body: unknown): unknown } };
-
-/**
- * A Fastify error handler for a package's own plugin scope: HostFeatureUnavailableError becomes
- * HTTP 501 `{ error, code: "host_feature_unavailable", feature }`; every other error goes on to the
- * Engine's handler unchanged.
- */
-export function hostFeatureErrorHandler(error: unknown, _request: unknown, reply: ErrorReply) {
-  if (!isHostFeatureUnavailableError(error)) throw error;
-  return reply.status(501).send(hostFeatureErrorBody(error));
-}
-
-const ROUTE_METHODS = new Set(["get", "post", "put", "patch", "delete"]);
-
-function answerHostFeatureErrors(handler: (...args: unknown[]) => unknown) {
-  return async function hostFeatureRouteHandler(this: unknown, request: unknown, reply: ErrorReply) {
-    try {
-      return await Reflect.apply(handler, this, [request, reply]);
-    } catch (error) {
-      return hostFeatureErrorHandler(error, request, reply);
-    }
-  };
-}
-
-/**
- * The Engine's privileged-route collector (`api.registerPrivilegedRoutes`), with every route handler
- * answering HostFeatureUnavailableError as HTTP 501. The collector has no error handler of its own:
- * its routes land on the Engine's root scope.
- */
-export function withHostFeatureErrors<T extends object>(router: T): T {
-  return new Proxy(router, {
-    get(target, property, receiver) {
-      const value = Reflect.get(target, property, receiver);
-      if (typeof property !== "string" || !ROUTE_METHODS.has(property) || typeof value !== "function") return value;
-      return (...args: unknown[]) =>
-        Reflect.apply(
-          value,
-          target,
-          args.map((arg) => (typeof arg === "function" ? answerHostFeatureErrors(arg as never) : arg)),
-        );
-    },
-  });
 }

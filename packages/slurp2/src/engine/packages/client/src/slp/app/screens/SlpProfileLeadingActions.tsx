@@ -328,7 +328,7 @@ export function SlpProfileLeadingActions({
 
 /**
  * Tip: a glass sheet with 5 / 10 / 25 / 50 © bubbles and a custom amount. One tap sends — no
- * confirmation (user decision); the bubble bursts and the coins fly to the balance chip.
+ * confirmation; the bubble bursts and the coins fly to the balance chip.
  */
 function SlpTipSheet({ model }: { model: StageProfileViewModel }) {
   const { customTip, localizeUi, profile, setCustomTip, setTipOpen, tipCreator, tipOpen, viewerAccount } = model;
