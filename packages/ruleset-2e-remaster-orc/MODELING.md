@@ -8,6 +8,9 @@ This file sorts the package's rules into three groups:
 - **Waiting on an Engine feature**: the Engine has no way to hold the rule yet. Nothing in this
   package pretends to play it.
 
+Fights have a section of their own, [Combat](#combat): what the Engine runs in a fight, then its
+known limits.
+
 See the [README](README.md) for what the package holds and how to install it.
 
 ## Enforced
@@ -152,8 +155,8 @@ See the [README](README.md) for what the package holds and how to install it.
   the rank or what grants it. A feat added by hand from the Features picker writes no spell row, so
   the player adds its spell from the Spells list's picker too.
 
-  **No combat mechanics.** A spell's row is text, and no spell carries combat mechanics. In a fight the
-  Game Master reads the spell's text, and the battle borrows only the slot and focus pools.
+  **No combat mechanics.** A spell's row is text, and no spell carries combat mechanics. In a fight a
+  caster Strikes, and the Game Master runs a spell from its text (see [Combat](#combat)).
 
 ## Game Master text for now
 
@@ -185,32 +188,202 @@ Master guidance in `ruleset.json` or as text on a catalog entry.
 - **Ranks a class gets in part.** An increase for one weapon group only, or for warden spells only,
   is a feature row, and the rank on the sheet stays as it was.
 - **Weapon and armor ranks.** Each increase adds a row to the **Weapon and armor training** list.
-  The earlier row stays, and the highest rank listed applies.
+  The earlier row stays, and the highest rank listed applies. The armor rank and the four weapon ranks
+  Armor Class and Strikes read are sheet fields the same increases set.
 - **Class features and feats.** Features are text rows on the **Features** list.
 - **Spell effects.** A spell's effect, heightening, duration and save are text on its row. The Game
   Master's sheet summary lists the spells by kind and rank, and the row holds the text.
 
+## Combat
+
+A fight follows the `combat` block in `ruleset.json`. The first list below is what the Engine runs.
+The second is what it leaves out or runs differently, for the Game Master to handle. The Game
+Master's text in `ruleset.json` spells out the conditions, contests and opponents among them.
+
+### Enforced in a fight
+
+- **The turn.** Everyone gets three actions and one reaction a turn, and the reaction comes back
+  when their own turn starts. Walking up to the Speed costs one action. **Ready** costs two actions
+  and keeps one single action to spend as the reaction before the next turn. A readied attack keeps
+  the multiple attack penalty from when it was readied.
+- **Initiative** is a d20 plus the Perception modifier.
+- **Strikes.** Every weapon is a Strike, except the heavy crossbow, the shield boss and the shield
+  spikes. The roll is a d20 plus an attribute modifier plus the proficiency bonus for the weapon's
+  category (unarmed, simple, martial or advanced), against Armor Class:
+  - a melee weapon adds Strength, a finesse melee weapon the better of Strength and Dexterity, and a
+    ranged weapon Dexterity;
+  - damage is the weapon's die, plus Strength for melee and thrown weapons, plus weapon
+    specialization (2, 3 or 4 at expert, master or legendary, twice that with greater weapon
+    specialization);
+  - a reach weapon reaches 10 feet, and a ranged weapon shoots out to its first range increment;
+  - a reload 1 weapon spends an action to load before it shoots again, and the blowgun deals 1.
+- **Four results.** A Strike reads its margin over Armor Class the way a check does: 10 or more over
+  is a critical hit, and a natural 20 or 1 moves the result one step. A critical hit doubles the
+  whole damage.
+- **The multiple attack penalty.** The second attack in a turn takes -5 and every later one -10, or
+  -4 and -8 with an agile weapon. Grapple, Shove and Trip count as attacks.
+- **Weapon ranks.** The sheet holds a rank for unarmed, simple, martial and advanced weapons. The
+  class sets them and its advancement raises them. Weapon Proficiency makes martial weapons trained,
+  and expert from 11th level.
+- **Conditions.** Sixteen conditions change a fight's numbers: off-guard, frightened, sickened,
+  clumsy, enfeebled, stupefied, drained, fatigued, prone, immobilized, grabbed, restrained,
+  unconscious, paralyzed, slowed and fleeing.
+  - A condition with a value changes numbers by that value: frightened 2 is -2.
+  - Each penalty is a status or circumstance penalty, and of two penalties of one kind only the
+    worse counts. Frightened 2 and sickened 1 together are -2.
+  - Clumsy lowers AC, Reflex, and Strikes and checks rolled with Dexterity. Enfeebled lowers Strikes
+    and checks rolled with Strength, and the Strength damage of a Strike rolled with Strength.
+  - Frightened drops by 1 at the end of each of its holder's turns. A prone character spends an
+    action to stand before walking. Restrained blocks Strikes. Slowed takes actions off the turn.
+    An unconscious character stays prone after waking.
+- **Contests.** Grapple, Shove, Trip, Escape and Demoralize roll against the target's own DC, 10 plus
+  its modifier, with four results. The target's conditions count in that DC.
+  - Grapple, Shove and Trip roll Athletics: Grapple and Shove against the Fortitude DC, Trip against
+    the Reflex DC. A Grapple grabs, or also restrains on a critical success. A Shove pushes 5 feet,
+    or 10 on a critical success. A Trip knocks the target prone, and adds 1d6 bludgeoning on a
+    critical success. A critical failure on any of the three leaves the attacker prone.
+  - Escape rolls the better of Athletics and Acrobatics against the Athletics DC, and ends grabbed
+    and restrained.
+  - Demoralize rolls Intimidation against the Will DC within 30 feet, and frightens 1, or 2 on a
+    critical success.
+- **Damage types.** Bludgeoning, piercing and slashing; acid, cold, electricity, fire, force, sonic,
+  vitality and void; and mental, poison, spirit and bleed. The Engine drops any other type from an
+  invented opponent.
+- **Invented opponents.** The Engine holds an opponent the Game Master invents to its level's numbers
+  from the creature-building tables, for levels -1 to 24:
+  - Hit Points between the low and high columns;
+  - AC, Strike and contest-check bonuses and save DCs at most 2 over the high columns;
+  - its heaviest action's average damage at most the Extreme column.
+- **0 Hit Points.** A character at 0 Hit Points is down until healed.
+
+### Known limits in a fight
+
+**The turn and the board**
+
+- Initiative always rolls Perception, never Stealth or another skill the Game Master calls for. A tie
+  goes to the higher modifier, then to the order of setup, and not to the adversary first.
+- A readied action fires only when an opponent comes into reach or is seen using something. Any
+  other trigger the player names is the Game Master's.
+- No reactive strikes. 2e has no general attack when someone moves away, and a fighter's Reactive
+  Strike stays text.
+- Hide is not offered. The Engine's hidden is unseen and untargetable, closer to 2e's undetected,
+  where 2e's hidden only adds a DC 11 flat check; and 2e's Hide needs cover or concealment. Hide,
+  Sneak and Seek stay narrated.
+- No cover. The +2 or +4 circumstance bonus to AC, Reflex and Stealth is the Game Master's.
+- Shots past the first range increment are not offered, so no shot takes the -2 per increment.
+- Immobilized stops walking but not Stand, Step or Crawl, which 2e forbids with every move action.
+  The Game Master enforces it.
+
+**Strikes**
+
+- A thrown melee weapon (club, dagger, filcher's fork, hatchet, light hammer, spear, starknife and
+  trident) is only swung. The Engine throws with the swing's attributes, and 2e throws with Dexterity
+  alone, even for a finesse weapon.
+- A thrown ranged weapon (bola, dart, javelin and shuriken) never leaves the hand in the Engine. It
+  can be thrown every action, and drawing the next costs nothing.
+- There is no fist (unarmed Strike) in a fight yet.
+- The heavy crossbow has no Strike: its reload is two actions, and the Engine's reload is one.
+- The shield boss and shield spikes have no Strike, and Shield Bash isn't offered.
+- Ammunition is not spent or required: a bow shoots without arrows. A reload 1 weapon still spends
+  an action to load.
+- Two-Hand weapons deal their one-handed die. The Engine's larger die would apply whenever a hand is
+  free, with no action to change grip, so Two-Hand is text.
+- These weapon traits are text: Backstabber, Backswing, Deadly, Disarm, Fatal, Forceful, Free-Hand,
+  Jousting, Monk, Nonlethal, Parry, Propulsive, Ranged Trip, Shove, Sweep, Trip, Twin, Two-Hand,
+  Versatile B/P/S and Volley. Deadly can't be a die added on a critical only, because the Engine
+  doubles such dice too.
+- Weapon familiarity and other feats that treat a weapon as another category don't change its
+  Strike: it reads its own category's rank.
+- **The fighter's weapon group.** Weapon mastery (master with one group at 5th level) and the
+  legendary group at 13th level are text, so the fighter's Strikes with that group read one rank low,
+  2 less, from 5th to 12th level and from 13th to 18th.
+- **A favored weapon.** Its Strike uses its category's rank. A cleric's martial favored weapon is
+  untrained until the doctrine trains martial weapons (a warpriest at 3rd level), and a cloistered
+  cleric's stays untrained.
+- Enfeebled does not lower the Strength damage of a Strike rolled with Dexterity (a finesse weapon
+  with Dexterity, or a thrown weapon). The Game Master applies it.
+- Encumbered (clumsy 1 and 10 feet off Speed from Bulk) is not run. The Game Master applies it.
+
+**Conditions**
+
+- Confused, controlled, stunned, doomed, wounded and dying are not fight conditions. Dying, wounded
+  and doomed stay sheet tracks the Game Master runs.
+- Persistent damage, blinded, dazzled and quickened are the Game Master's. Blinded and dazzled need
+  flat checks the Engine lacks, and quickened's extra action depends on its source.
+- Drained: only the Fortitude penalty is run. The lost Hit Points, the lower maximum and the drop of
+  1 for each night's rest are the Game Master's.
+- Sickened: the penalty is run. The ban on eating and drinking and the retching action are the Game
+  Master's.
+- Stupefied: the Will and Intelligence, Wisdom and Charisma check penalties are run. The penalties to
+  spell attacks and spell DCs, and the flat check to keep a spell, are the Game Master's.
+- Grabbed: the DC 5 flat check on manipulate actions is the Game Master's.
+- Restrained blocks Strikes and the contests that count as attacks, and leaves other manipulate
+  actions open, which 2e forbids too. After a critical Grapple the sheet shows grabbed and restrained both, where 2e says restrained replaces
+  grabbed.
+- Immobilized: a check to resist being moved is text, and a fight's push ignores immobilized.
+- Prone: Crawl, and Take Cover's +4 against ranged attacks, are the Game Master's.
+- Unconscious: being blinded and dropping held items are not run, and waking from noise or a shake is
+  the Game Master's.
+- Paralyzed blocks everything, Recall Knowledge and other mental actions too.
+- Fatigued: the ban on exploration activities and the cure by a night's rest are the Game Master's.
+- Fleeing: only moving away is offered. Escape is not, and other ways out, such as opening a door,
+  are the Game Master's.
+- Frightened, sickened, clumsy, enfeebled, stupefied and drained stop at 4, and slowed at 3.
+
+**Contests**
+
+- Grapple, Shove and Trip need a free hand and a target no more than one size larger. The Engine
+  checks neither, so both are Game Master text.
+- A grab lasts until the end of the target's next turn, not the end of the grappler's next turn. It
+  doesn't end when the grappler moves away.
+- A Grapple's critical failure always leaves the grappler prone: the target's choice to grab the
+  grappler instead is text. A Grapple that fails or critically fails against a creature already held
+  doesn't end its grabbed or restrained in the fight. The Game Master takes it off.
+- Shove pushes exactly 5 feet, or 10, where 2e lets the shover push up to that far. The shover can't
+  follow, and in a fight with no board Shove moves nobody.
+- Escape:
+  - it takes no multiple attack penalty, so a restrained character can still use it;
+  - it may be aimed at any adjacent enemy's Athletics DC, not only the grappler's;
+  - it ends grabbed and restrained from every source;
+  - it isn't offered while fleeing;
+  - there is no unarmed attack modifier option, no 5-foot Stride on a critical success, and no
+    lockout on a critical failure.
+- Demoralize: the -4 for not sharing a language and the 10-minute immunity are text.
+- Disarm and Feint are not run. The Game Master's text has both in full.
+- Reposition and Create a Diversion are not offered. Reposition needs a chosen square, and Create a
+  Diversion needs the hidden condition this block leaves out.
+
+**Opponents**
+
+- Each level's damage band runs from the moderate to the Extreme Strike Damage column. The Engine
+  holds an invented opponent's heaviest action, or the summed steps of a written sequence, to the
+  Extreme value, averaged as if every hit lands. Write an invented opponent's Strikes as separate
+  one-action actions and never as a `sequence`: a sequence is summed and cut down to the size of one
+  Strike.
+- An opponent the Engine builds from a level alone Strikes for a flat floor((low+high)/2) each action.
+  At level 10 that is 27.
+- The Engine does not hold an invented opponent's saves to its level, so the Game Master gives it
+  saves near its level's. Grapple, Shove, Trip and Demoralize roll against them.
+- There is no bestiary and no encounter budget. The Game Master picks each opponent's level, and XP
+  by level difference is not run.
+- `wildLevels` (1 to 20) is declared for the world map's random encounters, which the Engine does not
+  run yet.
+
+**Spells, dying and hero points**
+
+- Spells are not on a fight's menu yet: a caster Strikes, and the Game Master runs a spell from its
+  text. No spell attack or spell DC is rolled in a fight.
+- There is no dying in a fight (Engine issue Pasta-Devs/Marinara-Engine#11045). A character at 0 Hit
+  Points is down until healed, and the dying, wounded and doomed tracks stay the Game Master's.
+- Hero point rerolls are the Game Master's.
+
+**Sheets made before 0.6.0**
+
+- A chat moving to version 6 starts at the default weapon ranks: trained in simple weapons and
+  unarmed attacks, untrained in martial and advanced. Until the builder runs again, martial and
+  advanced Strikes read untrained and a fighter's simple Strikes read trained.
+
 ## Waiting on an Engine feature
-
-### Combat
-
-Fights use the Engine's generic battle rules. A battle borrows hit points, focus points as the
-energy bar and spell slots of ranks 1 to 9 from the sheet. It does not play by the 2e combat rules,
-and the package has no `combat` block and no creatures until the Engine can hold these:
-
-1. **The multiple attack penalty.** The second attack in a turn takes −5 and the third and later
-   −10, or −4 and −8 with an agile weapon.
-2. **Criticals by margin on attacks and saves.** A hit 10 or more over the target's AC is a
-   critical hit, and a save 10 or more over or under the DC is a critical result, not only on a
-   natural 20 or 1.
-3. **Basic saves with four results.** A critical success takes no damage, a success half, a failure
-   full and a critical failure double.
-4. **Valued conditions.** Conditions such as frightened 2 or clumsy 1 change numbers by their value,
-   and some count down at the end of a turn.
-5. **Multi-action costs.** Activities that cost one, two or three actions in a turn of three.
-
-Each will be an Engine issue with worked rolls, and then its own Engine change, before the `combat`
-block ships.
 
 ### Known gaps in the guided builder
 
@@ -305,8 +478,8 @@ Known gaps and text:
   slowest, Speed 20 less a 10 ft armor penalty and 5 ft more, is exactly 5).
 - **Armor Class reads unarmored in the builder and the sheet editor**, because nobody holds items
   outside a game.
-- **Weapons have no attacks or Strikes** until a `combat` block exists. A weapon is an item with its
-  price, Bulk, hands, damage text, range and traits.
+- **Weapons are Strikes in a fight** (see [Combat](#combat)). Out of a fight a weapon is an item with
+  its price, Bulk, hands, damage text, range and traits.
 - **Shield block, shield damage and Bulwark** are text. A shield's Hardness and hit points are stats
   the Game Master reads.
 - **Ammunition** is priced per piece. Pieces that cost under 1 cp each (blowgun darts and sling

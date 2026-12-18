@@ -1,5 +1,15 @@
 # 2e Remaster (ORC)
 
+## 0.6.0 - 2026-12-17
+
+- Fights follow the 2e rules: three actions and a reaction a turn, walking costs an action, and Initiative is Perception.
+- Weapons are Strikes against Armor Class, with the multiple attack penalty, criticals at 10 over and weapon specialization. The sheet gains weapon ranks.
+- Sixteen conditions change the numbers, by value where they have one. Grapple, Shove, Trip, Escape and Demoralize roll against the target's own DC.
+- Invented opponents are held to their level's creature-building numbers.
+- Casters only Strike until the spells release.
+- No dying yet (Pasta-Devs/Marinara-Engine#11045): at 0 Hit Points a character is down until healed.
+- A chat moving to version 6 starts at the default weapon ranks, trained in simple weapons and unarmed attacks. Run the builder again for the class's ranks.
+
 ## 0.5.0 - 2026-12-10
 
 - Three item catalogs: 81 weapons and 4 kinds of ammunition, 16 armors and shields, and 141 gear entries and services, each with price and Bulk. Armor also carries its bonus, Dexterity cap, Strength value, and Speed and check penalties.

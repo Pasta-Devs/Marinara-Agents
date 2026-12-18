@@ -7159,6 +7159,13 @@ try {
         assert.match(gmReference, words);
       }
     }
+    // the Game Master is told how to write an invented opponent the threat scale holds faithfully: each Strike its
+    // own one-action action (a sequence is summed and cut to one Strike's cap), and saves near its level's (the
+    // clamp holds AC, to-hit, checks and save DCs, never the saves that Grapple, Shove, Trip and Demoralize read)
+    assert.match(gmReference, /Opponents\. /u);
+    for (const words of [/its own one-action action/u, /never as a sequence/u, /does not hold an opponent's saves/u]) {
+      assert.match(gmReference, words);
+    }
     // the threat scale: one tier a creature level from −1 to 24, off the creature-building tables
     {
       const t = c.threat;
@@ -7216,9 +7223,11 @@ try {
   console.log(`2e Remaster (ORC) fields: ${fieldCount} of 240`);
   assert.ok(fieldCount <= 240, `${fieldCount} fields, over the limit of 240`);
 
-  // the package asks for the Capability API the builder needs: takesAll (1.766), unansweredAtDefault (1.788); items (1.791)
+  // the package asks for the Capability API its keys need: takesAll (1.766), unansweredAtDefault (1.788), items (1.791),
+  // condition values and kinds (1.860), contests against the target's own DC (1.862), the threat scale's wildLevels
+  // (1.863) and walking that costs an action (1.864)
   const manifest = JSON.parse(await readFile(join(committedRoot, "manifest.json"), "utf8"));
-  assert.deepEqual(manifest.capabilityApi, { major: 1, minor: 791 });
+  assert.deepEqual(manifest.capabilityApi, { major: 1, minor: 864 });
   assert.equal(manifest.engine.min, "2.5.2");
   // the Engine refuses a changed ruleset under a version it already holds, so each release raises it
   // (the first release shipped version 1); the sheet layout only gained fields, so its version stays
