@@ -317,6 +317,17 @@ const ATTACKS = {
 };
 const DEFENSES = { unarmored: "unarmored defense", light: "light armor", medium: "medium armor", heavy: "heavy armor" };
 const ARMOR_TIERS = { light: 1, medium: 2, heavy: 3 };
+// The weapon categories with a rank field of their own (weapon_rank_<category>), which Strikes read. The favored
+// weapon is one weapon, not a category: it stays a training row.
+const WEAPON_RANK_CATEGORIES = ["unarmed", "simple", "martial", "advanced"];
+/** The weapon_rank_<category> sets for the categories given a rank. */
+const weaponRankSets = (ranks) =>
+  Object.fromEntries(
+    WEAPON_RANK_CATEGORIES.filter((each) => ranks[each] !== undefined).map((each) => [
+      `weapon_rank_${each}`,
+      ranks[each],
+    ]),
+  );
 
 /** The armor_trained and martial_trained fields Armor Proficiency and Weapon Proficiency read, for the
  *  categories a class or doctrine trains: the heaviest armor type, and 1 for martial weapons. */
@@ -404,6 +415,7 @@ function classEntry(source, skillLabels) {
         class_dc_rank: classDc,
         // every class is at least trained in unarmored defense; the advancement entries raise it (Armor Class)
         armor_rank: "trained",
+        ...weaponRankSets(attacks),
         ...(keyAbility.length === 1 ? { key_ability: keyAbility[0] } : {}),
         spellcasting_ability: spellcasting?.ability ?? "none",
         spellcasting_rank: spellcasting?.rank ?? "untrained",
@@ -479,6 +491,11 @@ function rankEntry({ id, label, level, rank, increases, filters, spellcaster }) 
     // sets trained; the highest rank a class reaches is the one that sticks because the last entry applied per
     // class writes it, and the ruffian regression pins that order, since ruffian ids do not sort by level)
     if (rank !== "trained" && weaponsOrArmor.some((each) => DEFENSES[each])) sets.armor_rank = rank;
+    // a whole weapon category's increase writes its rank field the same way: the class entry writes the starting
+    // ranks, and the entries apply in id order, which is level order within a class or a doctrine (a class's own
+    // ids sort before its doctrines'; no doctrine raises a category its class also raises). The fighter regression
+    // pins the order. A trained-rank entry writes too: a warpriest's martial weapons at 3rd level.
+    Object.assign(sets, weaponRankSets(Object.fromEntries(weaponsOrArmor.map((each) => [each, rank]))));
     // a doctrine that trains armor or martial weapons (a warpriest's) raises what Armor and Weapon Proficiency read
     if (rank === "trained")
       for (const [id, value] of Object.entries(trainingSets(weaponsOrArmor))) sets[id] = Math.max(sets[id] ?? 0, value);
@@ -495,6 +512,77 @@ function rankEntry({ id, label, level, rank, increases, filters, spellcaster }) 
     ...(Object.keys(grants).length ? { grants } : {}),
     ...(rows.length ? { rows } : {}),
   });
+}
+
+/**
+ * Weapon specialization on the sheet, from classes.json's progression.weaponSpecialization ({ level, greater? }):
+ * strike_spec_<category> is the damage it adds to that category's Strikes, 2 at expert, 3 at master and 4 at
+ * legendary, from the class's level, doubled from its greater level; 0 for a class that never gets it.
+ * ponytail: one class-to-shift table lines every class's level up with the earliest one, so a single step table
+ * reads the level; a class whose greater level sits a different gap after its level (or one without greater that
+ * would reach the shared greater level by the top level) makes this throw. Past that ceiling, give each distinct
+ * { level, greater } a step table on the level and multiply it by the class's flag.
+ */
+function weaponSpecializationDerived(classes, maxLevel) {
+  const specs = classes.map(({ id, progression }) => {
+    const { level, greater } = progression?.weaponSpecialization ?? {};
+    if (!Number.isInteger(level) || (greater !== undefined && !(Number.isInteger(greater) && greater > level)))
+      throw new Error(`classes.json entry ${id} needs progression.weaponSpecialization { level, greater? after it }`);
+    return { id, level, greater };
+  });
+  if (!specs.length) return [];
+  const first = Math.min(...specs.map((each) => each.level));
+  const greaterAt = [...new Set(specs.flatMap((each) => (each.greater ? [each.greater - each.level + first] : [])))];
+  if (greaterAt.length > 1)
+    throw new Error(`weapon specialization: greater comes a different number of levels after it for some classes`);
+  for (const each of specs)
+    if (!each.greater && greaterAt.length && maxLevel - each.level + first >= greaterAt[0])
+      throw new Error(`weapon specialization: ${each.id} would reach greater weapon specialization on the sheet`);
+  const spec = (entry) => ({ ...entry, hideWhen: HIDDEN });
+  return [
+    spec({
+      id: "strike_spec_shift",
+      label: "Weapon specialization level shift",
+      op: "enumTable",
+      from: { field: "class" },
+      table: Object.fromEntries(specs.map((each) => [each.id, first - each.level])),
+      // no class: never
+      default: -100,
+    }),
+    spec({
+      id: "strike_spec_level",
+      label: "Weapon specialization level",
+      op: "sum",
+      of: [{ field: "level" }, { derived: "strike_spec_shift" }],
+    }),
+    spec({
+      id: "strike_spec_times",
+      label: "Weapon specialization multiple",
+      op: "stepTable",
+      from: { derived: "strike_spec_level" },
+      table: [[0, 0], [first, 1], ...greaterAt.map((at) => [at, 2])],
+    }),
+    ...WEAPON_RANK_CATEGORIES.flatMap((category) => [
+      spec({
+        id: `strike_spec_rank_${category}`,
+        label: `Weapon specialization by rank (${ATTACKS[category]})`,
+        op: "stepTable",
+        from: { derived: `strike_flat_${category}` },
+        table: [
+          [0, 0],
+          [4, 2],
+          [6, 3],
+          [8, 4],
+        ],
+      }),
+      spec({
+        id: `strike_spec_${category}`,
+        label: `Weapon specialization (${ATTACKS[category]})`,
+        op: "multiply",
+        of: [{ derived: `strike_spec_rank_${category}` }, { derived: "strike_spec_times" }],
+      }),
+    ]),
+  ];
 }
 
 /** Rank increases grouped by level and rank, in level order. */
@@ -2895,6 +2983,9 @@ export async function buildPackage({ sourceDir = defaultSourceDir, packageRoot =
     if (name === "backgrounds") context.backgroundSources = listed ?? [];
   }
   context.advancementRules = await readSource(sourceDir, "advancement");
+  // weapon specialization reads the Strike rank amounts rules.json works out, so it comes after them
+  const levelField = ruleset.sheet.fields.find((each) => each.id === "level");
+  ruleset.sheet.derived.push(...weaponSpecializationDerived(context.classSources, levelField?.max ?? 20));
   // the spell ids come first: a feat or subclass pick that grants a spell names it
   const sourceSpells = await readSpells(sourceDir);
   SPELL_IDS = new Set(sourceSpells.map(([, spell]) => spell?.id));

@@ -144,6 +144,9 @@
     },
     {
       "filters": { "class_ids": ["bard"], "kind": "feature", "level": 11 },
+      "grants": {
+        "sets": { "weapon_rank_martial": "expert", "weapon_rank_simple": "expert", "weapon_rank_unarmed": "expert" }
+      },
       "id": "bard-11-expert",
       "label": "Bard weapon expertise (11th level)",
       "rows": [
@@ -394,6 +397,7 @@
     },
     {
       "filters": { "doctrine_ids": ["cleric-01-doctrine-cloistered"], "kind": "feature", "level": 11 },
+      "grants": { "sets": { "weapon_rank_simple": "expert", "weapon_rank_unarmed": "expert" } },
       "id": "cleric-cloistered-11-expert",
       "label": "Fourth doctrine (11th level)",
       "rows": [
@@ -435,7 +439,7 @@
     },
     {
       "filters": { "doctrine_ids": ["cleric-01-doctrine-warpriest"], "kind": "feature", "level": 3 },
-      "grants": { "sets": { "martial_trained": 1 } },
+      "grants": { "sets": { "martial_trained": 1, "weapon_rank_martial": "trained" } },
       "id": "cleric-warpriest-03-trained",
       "label": "Second doctrine (3rd level)",
       "rows": [{ "list": "training", "values": { "name": "Martial weapons", "rank": "trained" } }],
@@ -443,6 +447,9 @@
     },
     {
       "filters": { "doctrine_ids": ["cleric-01-doctrine-warpriest"], "kind": "feature", "level": 7 },
+      "grants": {
+        "sets": { "weapon_rank_martial": "expert", "weapon_rank_simple": "expert", "weapon_rank_unarmed": "expert" }
+      },
       "id": "cleric-warpriest-07-expert",
       "label": "Third doctrine (7th level)",
       "rows": [
@@ -741,6 +748,7 @@
     },
     {
       "filters": { "class_ids": ["druid"], "kind": "feature", "level": 11 },
+      "grants": { "sets": { "weapon_rank_simple": "expert", "weapon_rank_unarmed": "expert" } },
       "id": "druid-11-expert",
       "label": "Weapon expertise (11th level)",
       "rows": [{ "list": "training", "values": { "name": "Simple weapons and unarmed attacks", "rank": "expert" } }],
@@ -915,6 +923,7 @@
     },
     {
       "filters": { "class_ids": ["fighter"], "kind": "feature", "level": 13 },
+      "grants": { "sets": { "weapon_rank_advanced": "expert" } },
       "id": "fighter-13-expert",
       "label": "Weapon legend (13th level)",
       "rows": [{ "list": "training", "values": { "name": "Advanced weapons", "rank": "expert" } }],
@@ -938,6 +947,9 @@
     },
     {
       "filters": { "class_ids": ["fighter"], "kind": "feature", "level": 13 },
+      "grants": {
+        "sets": { "weapon_rank_martial": "master", "weapon_rank_simple": "master", "weapon_rank_unarmed": "master" }
+      },
       "id": "fighter-13-master",
       "label": "Weapon legend (13th level)",
       "rows": [
@@ -978,6 +990,13 @@
     },
     {
       "filters": { "class_ids": ["fighter"], "kind": "feature", "level": 19 },
+      "grants": {
+        "sets": {
+          "weapon_rank_martial": "legendary",
+          "weapon_rank_simple": "legendary",
+          "weapon_rank_unarmed": "legendary"
+        }
+      },
       "id": "fighter-19-legendary",
       "label": "Versatile legend (19th level)",
       "rows": [
@@ -990,7 +1009,7 @@
     },
     {
       "filters": { "class_ids": ["fighter"], "kind": "feature", "level": 19 },
-      "grants": { "sets": { "class_dc_rank": "master" } },
+      "grants": { "sets": { "class_dc_rank": "master", "weapon_rank_advanced": "master" } },
       "id": "fighter-19-master",
       "label": "Versatile legend (19th level)",
       "rows": [{ "list": "training", "values": { "name": "Advanced weapons", "rank": "master" } }],
@@ -1184,6 +1203,9 @@
     },
     {
       "filters": { "class_ids": ["ranger"], "kind": "feature", "level": 5 },
+      "grants": {
+        "sets": { "weapon_rank_martial": "expert", "weapon_rank_simple": "expert", "weapon_rank_unarmed": "expert" }
+      },
       "id": "ranger-05-expert",
       "label": "Ranger weapon expertise (5th level)",
       "rows": [
@@ -1240,6 +1262,9 @@
     },
     {
       "filters": { "class_ids": ["ranger"], "kind": "feature", "level": 13 },
+      "grants": {
+        "sets": { "weapon_rank_martial": "master", "weapon_rank_simple": "master", "weapon_rank_unarmed": "master" }
+      },
       "id": "ranger-13-master",
       "label": "Martial weapon mastery (13th level)",
       "rows": [
@@ -1761,6 +1786,9 @@
     },
     {
       "filters": { "class_ids": ["rogue"], "kind": "feature", "level": 5 },
+      "grants": {
+        "sets": { "weapon_rank_martial": "expert", "weapon_rank_simple": "expert", "weapon_rank_unarmed": "expert" }
+      },
       "id": "rogue-05-expert",
       "label": "Weapon tricks (5th level)",
       "rows": [
@@ -1809,6 +1837,9 @@
     },
     {
       "filters": { "class_ids": ["rogue"], "kind": "feature", "level": 13 },
+      "grants": {
+        "sets": { "weapon_rank_martial": "master", "weapon_rank_simple": "master", "weapon_rank_unarmed": "master" }
+      },
       "id": "rogue-13-master",
       "label": "Master tricks (13th level)",
       "rows": [
@@ -4738,7 +4769,10 @@
     },
     {
       "filters": { "class_ids": ["witch"], "kind": "feature", "level": 11 },
-      "grants": { "trained": { "skills": ["perception"], "tier": "expert" } },
+      "grants": {
+        "sets": { "weapon_rank_simple": "expert", "weapon_rank_unarmed": "expert" },
+        "trained": { "skills": ["perception"], "tier": "expert" }
+      },
       "id": "witch-11-expert",
       "label": "Perception expertise and Weapon expertise (11th level)",
       "rows": [{ "list": "training", "values": { "name": "Simple weapons and unarmed attacks", "rank": "expert" } }],
@@ -5043,7 +5077,10 @@
     },
     {
       "filters": { "class_ids": ["wizard"], "kind": "feature", "level": 11 },
-      "grants": { "trained": { "skills": ["perception"], "tier": "expert" } },
+      "grants": {
+        "sets": { "weapon_rank_simple": "expert", "weapon_rank_unarmed": "expert" },
+        "trained": { "skills": ["perception"], "tier": "expert" }
+      },
       "id": "wizard-11-expert",
       "label": "Perception expertise and Wizard weapon expertise (11th level)",
       "rows": [{ "list": "training", "values": { "name": "Simple weapons and unarmed attacks", "rank": "expert" } }],

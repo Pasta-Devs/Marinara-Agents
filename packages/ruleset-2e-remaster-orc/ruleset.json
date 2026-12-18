@@ -948,6 +948,67 @@
         "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
       },
       {
+        "$comment": "The rank in each weapon category, which its Strikes read. The class entry writes the ranks it trains, and the class advancement entries that raise a whole category write the higher rank; a rank in one chosen weapon group, and the favored weapon, stay training rows. A sheet made before these fields reads trained in simple weapons and unarmed attacks.",
+        "id": "weapon_rank_unarmed",
+        "label": "Weapon proficiency rank (unarmed attacks)",
+        "type": "enum",
+        "values": ["untrained", "trained", "expert", "master", "legendary"],
+        "valueLabels": {
+          "untrained": "Untrained",
+          "trained": "Trained",
+          "expert": "Expert",
+          "master": "Master",
+          "legendary": "Legendary"
+        },
+        "default": "trained",
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "weapon_rank_simple",
+        "label": "Weapon proficiency rank (simple weapons)",
+        "type": "enum",
+        "values": ["untrained", "trained", "expert", "master", "legendary"],
+        "valueLabels": {
+          "untrained": "Untrained",
+          "trained": "Trained",
+          "expert": "Expert",
+          "master": "Master",
+          "legendary": "Legendary"
+        },
+        "default": "trained",
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "weapon_rank_martial",
+        "label": "Weapon proficiency rank (martial weapons)",
+        "type": "enum",
+        "values": ["untrained", "trained", "expert", "master", "legendary"],
+        "valueLabels": {
+          "untrained": "Untrained",
+          "trained": "Trained",
+          "expert": "Expert",
+          "master": "Master",
+          "legendary": "Legendary"
+        },
+        "default": "untrained",
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "weapon_rank_advanced",
+        "label": "Weapon proficiency rank (advanced weapons)",
+        "type": "enum",
+        "values": ["untrained", "trained", "expert", "master", "legendary"],
+        "valueLabels": {
+          "untrained": "Untrained",
+          "trained": "Trained",
+          "expert": "Expert",
+          "master": "Master",
+          "legendary": "Legendary"
+        },
+        "default": "untrained",
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
         "id": "feat_adapted_cantrip",
         "label": "Has Adapted Cantrip",
         "type": "number",
@@ -3025,6 +3086,280 @@
         "label": "Weapon Proficiency offers an advanced weapon",
         "op": "max",
         "of": [{ "field": "martial_trained" }, { "field": "feat_weapon_proficiency_martial" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "$comment": "Strike bonus by weapon category: the rank's amount, and the level while trained or better (0 untrained), as resolution.proficiencyTiers gives them. A weapon's attack adds it to the attribute it uses.",
+        "id": "strike_flat_unarmed",
+        "label": "Rank amount (unarmed attacks)",
+        "op": "enumTable",
+        "from": { "field": "weapon_rank_unarmed" },
+        "table": { "trained": 2, "expert": 4, "master": 6, "legendary": 8 },
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "strike_trained_unarmed",
+        "label": "Trained (unarmed attacks)",
+        "op": "enumTable",
+        "from": { "field": "weapon_rank_unarmed" },
+        "table": { "trained": 1, "expert": 1, "master": 1, "legendary": 1 },
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "strike_level_unarmed",
+        "label": "Level while trained (unarmed attacks)",
+        "op": "multiply",
+        "of": [{ "derived": "strike_trained_unarmed" }, { "field": "level" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "strike_bonus_unarmed",
+        "label": "Strike bonus (unarmed attacks)",
+        "op": "sum",
+        "of": [{ "derived": "strike_flat_unarmed" }, { "derived": "strike_level_unarmed" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "strike_flat_simple",
+        "label": "Rank amount (simple weapons)",
+        "op": "enumTable",
+        "from": { "field": "weapon_rank_simple" },
+        "table": { "trained": 2, "expert": 4, "master": 6, "legendary": 8 },
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "strike_trained_simple",
+        "label": "Trained (simple weapons)",
+        "op": "enumTable",
+        "from": { "field": "weapon_rank_simple" },
+        "table": { "trained": 1, "expert": 1, "master": 1, "legendary": 1 },
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "strike_level_simple",
+        "label": "Level while trained (simple weapons)",
+        "op": "multiply",
+        "of": [{ "derived": "strike_trained_simple" }, { "field": "level" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "strike_bonus_simple",
+        "label": "Strike bonus (simple weapons)",
+        "op": "sum",
+        "of": [{ "derived": "strike_flat_simple" }, { "derived": "strike_level_simple" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "strike_rank_flat_martial",
+        "label": "Rank amount (martial weapons)",
+        "op": "enumTable",
+        "from": { "field": "weapon_rank_martial" },
+        "table": { "trained": 2, "expert": 4, "master": 6, "legendary": 8 },
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "$comment": "Weapon Proficiency trains martial weapons, and makes the character an expert in them from 11th level. The flag counts only where the class gives less.",
+        "id": "strike_feat_step_martial",
+        "label": "Weapon Proficiency rank amount by level",
+        "op": "stepTable",
+        "from": { "field": "level" },
+        "table": [
+          [0, 2],
+          [11, 4]
+        ],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "strike_feat_martial",
+        "label": "Martial weapons from Weapon Proficiency",
+        "op": "multiply",
+        "of": [{ "field": "feat_weapon_proficiency_martial" }, { "derived": "strike_feat_step_martial" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "strike_flat_martial",
+        "label": "Rank amount (martial weapons)",
+        "op": "max",
+        "of": [{ "derived": "strike_rank_flat_martial" }, { "derived": "strike_feat_martial" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "strike_trained_martial",
+        "label": "Trained (martial weapons)",
+        "op": "stepTable",
+        "from": { "derived": "strike_flat_martial" },
+        "table": [
+          [0, 0],
+          [2, 1]
+        ],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "strike_level_martial",
+        "label": "Level while trained (martial weapons)",
+        "op": "multiply",
+        "of": [{ "derived": "strike_trained_martial" }, { "field": "level" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "strike_bonus_martial",
+        "label": "Strike bonus (martial weapons)",
+        "op": "sum",
+        "of": [{ "derived": "strike_flat_martial" }, { "derived": "strike_level_martial" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "strike_flat_advanced",
+        "label": "Rank amount (advanced weapons)",
+        "op": "enumTable",
+        "from": { "field": "weapon_rank_advanced" },
+        "table": { "trained": 2, "expert": 4, "master": 6, "legendary": 8 },
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "strike_trained_advanced",
+        "label": "Trained (advanced weapons)",
+        "op": "enumTable",
+        "from": { "field": "weapon_rank_advanced" },
+        "table": { "trained": 1, "expert": 1, "master": 1, "legendary": 1 },
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "strike_level_advanced",
+        "label": "Level while trained (advanced weapons)",
+        "op": "multiply",
+        "of": [{ "derived": "strike_trained_advanced" }, { "field": "level" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "strike_bonus_advanced",
+        "label": "Strike bonus (advanced weapons)",
+        "op": "sum",
+        "of": [{ "derived": "strike_flat_advanced" }, { "derived": "strike_level_advanced" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "strike_spec_shift",
+        "label": "Weapon specialization level shift",
+        "op": "enumTable",
+        "from": { "field": "class" },
+        "table": {
+          "bard": -6,
+          "cleric": -6,
+          "druid": -6,
+          "fighter": 0,
+          "ranger": 0,
+          "rogue": 0,
+          "witch": -6,
+          "wizard": -6
+        },
+        "default": -100,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "strike_spec_level",
+        "label": "Weapon specialization level",
+        "op": "sum",
+        "of": [{ "field": "level" }, { "derived": "strike_spec_shift" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "strike_spec_times",
+        "label": "Weapon specialization multiple",
+        "op": "stepTable",
+        "from": { "derived": "strike_spec_level" },
+        "table": [
+          [0, 0],
+          [7, 1],
+          [15, 2]
+        ],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "strike_spec_rank_unarmed",
+        "label": "Weapon specialization by rank (unarmed attacks)",
+        "op": "stepTable",
+        "from": { "derived": "strike_flat_unarmed" },
+        "table": [
+          [0, 0],
+          [4, 2],
+          [6, 3],
+          [8, 4]
+        ],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "strike_spec_unarmed",
+        "label": "Weapon specialization (unarmed attacks)",
+        "op": "multiply",
+        "of": [{ "derived": "strike_spec_rank_unarmed" }, { "derived": "strike_spec_times" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "strike_spec_rank_simple",
+        "label": "Weapon specialization by rank (simple weapons)",
+        "op": "stepTable",
+        "from": { "derived": "strike_flat_simple" },
+        "table": [
+          [0, 0],
+          [4, 2],
+          [6, 3],
+          [8, 4]
+        ],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "strike_spec_simple",
+        "label": "Weapon specialization (simple weapons)",
+        "op": "multiply",
+        "of": [{ "derived": "strike_spec_rank_simple" }, { "derived": "strike_spec_times" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "strike_spec_rank_martial",
+        "label": "Weapon specialization by rank (martial weapons)",
+        "op": "stepTable",
+        "from": { "derived": "strike_flat_martial" },
+        "table": [
+          [0, 0],
+          [4, 2],
+          [6, 3],
+          [8, 4]
+        ],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "strike_spec_martial",
+        "label": "Weapon specialization (martial weapons)",
+        "op": "multiply",
+        "of": [{ "derived": "strike_spec_rank_martial" }, { "derived": "strike_spec_times" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "strike_spec_rank_advanced",
+        "label": "Weapon specialization by rank (advanced weapons)",
+        "op": "stepTable",
+        "from": { "derived": "strike_flat_advanced" },
+        "table": [
+          [0, 0],
+          [4, 2],
+          [6, 3],
+          [8, 4]
+        ],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "strike_spec_advanced",
+        "label": "Weapon specialization (advanced weapons)",
+        "op": "multiply",
+        "of": [{ "derived": "strike_spec_rank_advanced" }, { "derived": "strike_spec_times" }],
         "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
       },
       {

@@ -5124,13 +5124,14 @@ try {
     console.log(
       `2e Remaster (ORC) spells: ${entriesOf("spells").length} entries; fields ${fields.length}, derived ${derived.length}, lists ${lists.length}, steps ${definition.sheet.builder.steps.length}, ruleset.json ${rulesetBytes} bytes, spells.json ${spellsBytes} bytes`,
     );
-    // with armor_rank, feat_armor_proficiency_heavy and feat_unburdened_iron
-    assert.equal(fields.length, 235);
+    // with armor_rank, feat_armor_proficiency_heavy, feat_unburdened_iron and the four weapon ranks
+    assert.equal(fields.length, 239);
+    assert.ok(fields.length <= 240, `${fields.length} fields, over the limit of 240`);
     // with the Spells, Domain spells, Advanced domain spells, Witch hex and Gear steps
     assert.equal(definition.sheet.builder.steps.length, 25);
     // the Engine takes ids of 40 characters at most (a generated offer or gate id is cut to fit)
     for (const each of derived) assert.ok(each.id.length <= 40, `derived id ${each.id} is over 40 characters`);
-    assert.ok(derived.length <= 650, `${derived.length} derived values, over 0.4.0's 650`);
+    assert.ok(derived.length <= 685, `${derived.length} derived values, over the 685 cap`);
     assert.ok(lists.length <= 20);
     assert.ok(definition.sheet.builder.steps.length <= 32);
     assert.ok(rulesetBytes < 524288);
@@ -6074,6 +6075,78 @@ try {
       19,
     );
 
+    // strike numbers by class and level (Str/Dex not included; these are the sheetBonus values): the proficiency
+    // bonus of each weapon category, and its weapon specialization damage
+    for (const [cls, level, bonuses, specs, advancement = []] of [
+      ["wizard", 1, { simple: 3, unarmed: 3, martial: 0, advanced: 0 }, { simple: 0 }],
+      ["wizard", 11, { simple: 15, unarmed: 15 }, { simple: 0 }],
+      ["wizard", 13, { simple: 17 }, { simple: 2 }],
+      ["fighter", 1, { simple: 5, martial: 5, unarmed: 5, advanced: 3 }, { martial: 0 }, ["fighter-01-key-str"]],
+      // stays expert 5–12 (group mastery is text)
+      ["fighter", 7, { martial: 11, advanced: 9 }, { martial: 2, advanced: 0 }, ["fighter-01-key-str"]],
+      ["fighter", 12, { martial: 16 }, { martial: 2 }, ["fighter-01-key-str"]],
+      ["fighter", 13, { martial: 19, advanced: 17 }, { martial: 3, advanced: 2 }, ["fighter-01-key-str"]],
+      // greater weapon specialization doubles master's 3
+      ["fighter", 15, { martial: 21 }, { martial: 6 }, ["fighter-01-key-str"]],
+      ["fighter", 19, { martial: 27, advanced: 25 }, { martial: 8, advanced: 6 }, ["fighter-01-key-str"]],
+      ["rogue", 7, { martial: 11 }, { martial: 2 }, ["rogue-01-racket-thief-dex"]],
+      ["ranger", 6, { martial: 10 }, { martial: 0 }],
+      // cloistered; the favored weapon is text
+      ["cleric", 1, { simple: 3, martial: 0 }, {}, ["cleric-01-doctrine-cloistered"]],
+      // a warpriest is trained in martial weapons from 3rd level and expert from 7th
+      ["cleric", 2, { martial: 0 }, {}, ["cleric-01-doctrine-warpriest"]],
+      ["cleric", 3, { martial: 5 }, {}, ["cleric-01-doctrine-warpriest"]],
+      ["cleric", 7, { martial: 11, simple: 11 }, { martial: 0 }, ["cleric-01-doctrine-warpriest"]],
+      ["cleric", 13, { martial: 17 }, { martial: 2 }, ["cleric-01-doctrine-warpriest"]],
+    ]) {
+      const sheet = sheetOf(hero(cls, level, advancement));
+      for (const [category, expected] of Object.entries(bonuses))
+        assert.equal(sheet.get(`strike_bonus_${category}`), expected, `${cls} ${level} strike_bonus_${category}`);
+      for (const [category, expected] of Object.entries(specs))
+        assert.equal(sheet.get(`strike_spec_${category}`), expected, `${cls} ${level} strike_spec_${category}`);
+    }
+    // the weapon ranks the class and its advancement write; the highest one a class reaches sticks
+    assert.deepEqual(
+      [1, 12, 13, 19].map((level) => {
+        const { fields } = hero("fighter", level, ["fighter-01-key-str"]).build;
+        return ["unarmed", "simple", "martial", "advanced"].map((each) => fields[`weapon_rank_${each}`]);
+      }),
+      [
+        ["expert", "expert", "expert", "trained"],
+        ["expert", "expert", "expert", "trained"],
+        ["master", "master", "master", "expert"],
+        ["legendary", "legendary", "legendary", "master"],
+      ],
+    );
+    // the favored weapon stays a training row: no field of its own
+    assert.equal(
+      gDef.sheet.fields.find((each) => each.id === "weapon_rank_favored"),
+      undefined,
+    );
+    // Weapon Proficiency lifts martial weapons to trained, and expert from 11th level
+    const withMartialFeat = (level) =>
+      evaluateSheet(gDef, {
+        ...hero("wizard", level).build,
+        fields: { ...hero("wizard", level).build.fields, feat_weapon_proficiency_martial: 1 },
+      }).derived;
+    assert.equal(withMartialFeat(1).get("strike_bonus_martial"), 3);
+    assert.equal(withMartialFeat(10).get("strike_bonus_martial"), 12);
+    assert.equal(withMartialFeat(11).get("strike_bonus_martial"), 15);
+    assert.equal(withMartialFeat(13).get("strike_spec_martial"), 2);
+    // picking the feat sets the flag the sheet reads
+    const pickedMartial = gMake({
+      fields: { level: 3 },
+      picks: { ancestry: ["human"], class: ["wizard"], general_feats: ["weapon-proficiency-martial"] },
+    });
+    assert.equal(sheetOf(pickedMartial).get("strike_bonus_martial"), 5);
+    // a sheet made before the weapon ranks: simple and unarmed read trained, martial and advanced untrained
+    const oldSheet = evaluateSheet(gDef, { level: 5, abilities: {}, ranks: {}, fields: { level: 5 } }).derived;
+    assert.deepEqual(
+      ["simple", "unarmed", "martial", "advanced"].map((each) => oldSheet.get(`strike_bonus_${each}`)),
+      [7, 7, 0, 0],
+    );
+    assert.equal(oldSheet.get("strike_spec_simple"), 0);
+
     // speed in armor: the penalty, 5 feet less of it once Strength meets the armor's, and a shield's own penalty
     const speedIn = (str, ...ids) => sheetOf(fighter1, { abilities: { str }, items: worn(...ids) }).get("speed_total");
     assert.equal(speedIn(0), 25);
@@ -6116,8 +6189,9 @@ try {
       console.log(
         `2e Remaster (ORC) gear: fields ${fields.length}, derived ${derived.length}, steps ${steps}, catalogs ${gDef.catalogs.length}, ruleset.json ${rulesetBytes} bytes`,
       );
-      assert.equal(fields.length, 235);
-      assert.ok(derived.length <= 650, `${derived.length} derived values, over the 650 cap`);
+      assert.equal(fields.length, 239);
+      assert.ok(fields.length <= 240, `${fields.length} fields, over the limit of 240`);
+      assert.ok(derived.length <= 685, `${derived.length} derived values, over the 685 cap`);
       assert.equal(steps, 25);
       assert.equal(gDef.catalogs.length, 10);
       assert.ok(rulesetBytes < 524288);
