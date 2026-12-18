@@ -13,7 +13,7 @@
     ["incredibly hard", 10]
   ],
   "id": "2e-remaster-orc",
-  "version": 5,
+  "version": 6,
   "name": "2e Remaster (ORC)",
   "edition": "Second edition, Remaster rules, written from the open ORC-licensed reference",
   "license": {
@@ -26,8 +26,8 @@
     "sheet": true,
     "resources": true,
     "rests": true,
-    "combat": false,
-    "summary": "A d20 with attribute modifier and proficiency rank against a DC, read as four degrees of success. Saves, Perception and the sixteen skills, class and spell DCs, hit points, hero points, focus points, spell slots, the dying track and the two rests."
+    "combat": true,
+    "summary": "A d20 with attribute modifier and proficiency rank against a DC, read as four degrees of success. Saves, Perception, the sixteen skills, class and spell DCs, hit points, hero and focus points, spell slots, the dying track, rests. Fights: three actions and a reaction, Strikes against AC with the multiple attack penalty. At 0 Hit Points a character is out of the fight: no dying rule yet."
   },
   "resolution": {
     "kind": "dice-sum",
@@ -958,6 +958,67 @@
         "max": 1,
         "default": 0,
         "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "$comment": "The rank in each weapon category, which its Strikes read. The class entry writes the ranks it trains, and the class advancement entries that raise a whole category write the higher rank; a rank in one chosen weapon group, and the favored weapon, stay training rows. A sheet made before these fields reads trained in simple weapons and unarmed attacks.",
+        "id": "weapon_rank_unarmed",
+        "label": "Weapon proficiency rank (unarmed attacks)",
+        "type": "enum",
+        "values": ["untrained", "trained", "expert", "master", "legendary"],
+        "valueLabels": {
+          "untrained": "Untrained",
+          "trained": "Trained",
+          "expert": "Expert",
+          "master": "Master",
+          "legendary": "Legendary"
+        },
+        "default": "trained",
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "weapon_rank_simple",
+        "label": "Weapon proficiency rank (simple weapons)",
+        "type": "enum",
+        "values": ["untrained", "trained", "expert", "master", "legendary"],
+        "valueLabels": {
+          "untrained": "Untrained",
+          "trained": "Trained",
+          "expert": "Expert",
+          "master": "Master",
+          "legendary": "Legendary"
+        },
+        "default": "trained",
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "weapon_rank_martial",
+        "label": "Weapon proficiency rank (martial weapons)",
+        "type": "enum",
+        "values": ["untrained", "trained", "expert", "master", "legendary"],
+        "valueLabels": {
+          "untrained": "Untrained",
+          "trained": "Trained",
+          "expert": "Expert",
+          "master": "Master",
+          "legendary": "Legendary"
+        },
+        "default": "untrained",
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "weapon_rank_advanced",
+        "label": "Weapon proficiency rank (advanced weapons)",
+        "type": "enum",
+        "values": ["untrained", "trained", "expert", "master", "legendary"],
+        "valueLabels": {
+          "untrained": "Untrained",
+          "trained": "Trained",
+          "expert": "Expert",
+          "master": "Master",
+          "legendary": "Legendary"
+        },
+        "default": "untrained",
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
       }
     ],
     "derived": [
@@ -1445,6 +1506,163 @@
         "op": "max",
         "of": [{ "field": "martial_trained" }, { "field": "feat_weapon_proficiency_martial" }],
         "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "$comment": "Strike bonus by weapon category: the rank's amount, and the level while trained or better (0 untrained), as resolution.proficiencyTiers gives them. A weapon's attack adds it to the attribute it uses.",
+        "id": "strike_flat_unarmed",
+        "label": "Rank amount (unarmed attacks)",
+        "op": "enumTable",
+        "from": { "field": "weapon_rank_unarmed" },
+        "table": { "trained": 2, "expert": 4, "master": 6, "legendary": 8 },
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "strike_trained_unarmed",
+        "label": "Trained (unarmed attacks)",
+        "op": "enumTable",
+        "from": { "field": "weapon_rank_unarmed" },
+        "table": { "trained": 1, "expert": 1, "master": 1, "legendary": 1 },
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "strike_level_unarmed",
+        "label": "Level while trained (unarmed attacks)",
+        "op": "multiply",
+        "of": [{ "derived": "strike_trained_unarmed" }, { "field": "level" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "strike_bonus_unarmed",
+        "label": "Strike bonus (unarmed attacks)",
+        "op": "sum",
+        "of": [{ "derived": "strike_flat_unarmed" }, { "derived": "strike_level_unarmed" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "strike_flat_simple",
+        "label": "Rank amount (simple weapons)",
+        "op": "enumTable",
+        "from": { "field": "weapon_rank_simple" },
+        "table": { "trained": 2, "expert": 4, "master": 6, "legendary": 8 },
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "strike_trained_simple",
+        "label": "Trained (simple weapons)",
+        "op": "enumTable",
+        "from": { "field": "weapon_rank_simple" },
+        "table": { "trained": 1, "expert": 1, "master": 1, "legendary": 1 },
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "strike_level_simple",
+        "label": "Level while trained (simple weapons)",
+        "op": "multiply",
+        "of": [{ "derived": "strike_trained_simple" }, { "field": "level" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "strike_bonus_simple",
+        "label": "Strike bonus (simple weapons)",
+        "op": "sum",
+        "of": [{ "derived": "strike_flat_simple" }, { "derived": "strike_level_simple" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "strike_rank_flat_martial",
+        "label": "Rank amount (martial weapons)",
+        "op": "enumTable",
+        "from": { "field": "weapon_rank_martial" },
+        "table": { "trained": 2, "expert": 4, "master": 6, "legendary": 8 },
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "$comment": "Weapon Proficiency trains martial weapons, and makes the character an expert in them from 11th level. The flag counts only where the class gives less.",
+        "id": "strike_feat_step_martial",
+        "label": "Weapon Proficiency rank amount by level",
+        "op": "stepTable",
+        "from": { "field": "level" },
+        "table": [
+          [0, 2],
+          [11, 4]
+        ],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "strike_feat_martial",
+        "label": "Martial weapons from Weapon Proficiency",
+        "op": "multiply",
+        "of": [{ "field": "feat_weapon_proficiency_martial" }, { "derived": "strike_feat_step_martial" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "strike_flat_martial",
+        "label": "Rank amount (martial weapons)",
+        "op": "max",
+        "of": [{ "derived": "strike_rank_flat_martial" }, { "derived": "strike_feat_martial" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "strike_trained_martial",
+        "label": "Trained (martial weapons)",
+        "op": "stepTable",
+        "from": { "derived": "strike_flat_martial" },
+        "table": [
+          [0, 0],
+          [2, 1]
+        ],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "strike_level_martial",
+        "label": "Level while trained (martial weapons)",
+        "op": "multiply",
+        "of": [{ "derived": "strike_trained_martial" }, { "field": "level" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "strike_bonus_martial",
+        "label": "Strike bonus (martial weapons)",
+        "op": "sum",
+        "of": [{ "derived": "strike_flat_martial" }, { "derived": "strike_level_martial" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "strike_flat_advanced",
+        "label": "Rank amount (advanced weapons)",
+        "op": "enumTable",
+        "from": { "field": "weapon_rank_advanced" },
+        "table": { "trained": 2, "expert": 4, "master": 6, "legendary": 8 },
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "strike_trained_advanced",
+        "label": "Trained (advanced weapons)",
+        "op": "enumTable",
+        "from": { "field": "weapon_rank_advanced" },
+        "table": { "trained": 1, "expert": 1, "master": 1, "legendary": 1 },
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "strike_level_advanced",
+        "label": "Level while trained (advanced weapons)",
+        "op": "multiply",
+        "of": [{ "derived": "strike_trained_advanced" }, { "field": "level" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "strike_bonus_advanced",
+        "label": "Strike bonus (advanced weapons)",
+        "op": "sum",
+        "of": [{ "derived": "strike_flat_advanced" }, { "derived": "strike_level_advanced" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
       }
     ],
     "lists": [
@@ -1661,6 +1879,24 @@
         { "id": "dying", "label": "Dying", "min": 0, "max": 5 },
         { "id": "wounded", "label": "Wounded", "min": 0, "max": 3 },
         { "id": "doomed", "label": "Doomed", "min": 0, "max": 3 }
+      ],
+      "conditions": [
+        { "id": "off_guard", "label": "Off-guard" },
+        { "id": "frightened", "label": "Frightened" },
+        { "id": "sickened", "label": "Sickened" },
+        { "id": "clumsy", "label": "Clumsy" },
+        { "id": "enfeebled", "label": "Enfeebled" },
+        { "id": "stupefied", "label": "Stupefied" },
+        { "id": "drained", "label": "Drained" },
+        { "id": "fatigued", "label": "Fatigued" },
+        { "id": "prone", "label": "Prone" },
+        { "id": "immobilized", "label": "Immobilized" },
+        { "id": "grabbed", "label": "Grabbed" },
+        { "id": "restrained", "label": "Restrained" },
+        { "id": "unconscious", "label": "Unconscious" },
+        { "id": "paralyzed", "label": "Paralyzed" },
+        { "id": "slowed", "label": "Slowed" },
+        { "id": "fleeing", "label": "Fleeing" }
       ]
     },
     "builder": {
@@ -1920,7 +2156,7 @@
     ]
   },
   "battle": {
-    "$comment": "What a battle borrows from the sheet when a game fights by Marinara's own combat: hit points, focus points as the energy bar, and the spell slots of ranks 1 to 9, the ranks a battle knows. No catalog entry has combat mechanics, so nothing is lent as a skill.",
+    "$comment": "What a battle borrows from the sheet only when a game is not fighting by the combat block below: hit points, focus points as the energy bar, and the spell slots of ranks 1 to 9, the ranks a battle knows. No catalog entry has combat mechanics, so nothing is lent as a skill.",
     "health": { "pool": "hp" },
     "energy": { "pool": "focus_points" },
     "slots": [
@@ -1935,12 +2171,239 @@
       { "pool": "slots_9", "level": 9 }
     ]
   },
+  "combat": {
+    "$comment": "A fight by 2e's rules. Three actions and a reaction each turn; a Strike is 1d20 against Armor Class, read as the four degrees of success, a critical hit dealing double damage; each attack after the first in a turn takes the multiple attack penalty, a smaller one with an agile weapon. Walking a Speed costs an action. Ready costs two actions and holds a single action to take as the reaction. Grapple, Shove and Trip are Athletics against the target's own Fortitude or Reflex DC and take the attack penalty; Escape and Demoralize do not. A character at 0 hit points is out for the rest of the fight: nothing in it heals yet, and the dying track stays the Game Master's.",
+    "kind": "attack-vs-defense",
+    "health": { "pool": "hp" },
+    "defense": { "derived": "armor_class" },
+    "initiative": { "dice": { "count": 1, "sides": 20 }, "modifier": { "skillMod": "perception" } },
+    "attackRoll": {
+      "dice": { "count": 1, "sides": 20 },
+      "naturals": { "max": "none", "min": "none" },
+      "outcomes": "resolution",
+      "critical": "double-total",
+      "multipleAttack": { "steps": [-5, -10], "lighter": { "steps": [-4, -8] } }
+    },
+    "roundSeconds": 6,
+    "economy": {
+      "budgets": [
+        { "id": "actions", "label": "Action", "per": "turn", "count": 3 },
+        { "id": "reaction", "label": "Reaction", "per": "turn", "count": 1 }
+      ],
+      "movement": { "derived": "speed_total" },
+      "movementCosts": { "budget": "actions" }
+    },
+    "distance": { "label": "ft", "perCell": 5 },
+    "standard": ["ready"],
+    "standardCosts": { "ready": 2 },
+    "readying": { "budget": "reaction" },
+    "damageTypes": [
+      "bludgeoning",
+      "piercing",
+      "slashing",
+      "acid",
+      "cold",
+      "electricity",
+      "fire",
+      "force",
+      "sonic",
+      "vitality",
+      "void",
+      "mental",
+      "poison",
+      "spirit",
+      "bleed"
+    ],
+    "conditions": [
+      { "condition": "off_guard", "modifiers": [{ "to": "defense", "flat": -2, "kind": "circumstance" }] },
+      {
+        "condition": "frightened",
+        "value": { "max": 4, "decreases": { "at": "turn-end", "by": 1 } },
+        "modifiers": [
+          { "to": "attacks", "perValue": -1, "kind": "status" },
+          { "to": "saves", "perValue": -1, "kind": "status" },
+          { "to": "checks", "perValue": -1, "kind": "status" },
+          { "to": "defense", "perValue": -1, "kind": "status" },
+          { "to": "save-difficulty", "perValue": -1, "kind": "status" }
+        ]
+      },
+      {
+        "condition": "sickened",
+        "value": { "max": 4 },
+        "modifiers": [
+          { "to": "attacks", "perValue": -1, "kind": "status" },
+          { "to": "saves", "perValue": -1, "kind": "status" },
+          { "to": "checks", "perValue": -1, "kind": "status" },
+          { "to": "defense", "perValue": -1, "kind": "status" },
+          { "to": "save-difficulty", "perValue": -1, "kind": "status" }
+        ]
+      },
+      {
+        "condition": "clumsy",
+        "value": { "max": 4 },
+        "modifiers": [
+          { "to": "defense", "perValue": -1, "kind": "status" },
+          { "to": "saves", "saves": ["reflex"], "perValue": -1, "kind": "status" },
+          { "to": "attacks", "ability": "dex", "perValue": -1, "kind": "status" },
+          { "to": "checks", "abilities": ["dex"], "perValue": -1, "kind": "status" }
+        ]
+      },
+      {
+        "condition": "enfeebled",
+        "value": { "max": 4 },
+        "modifiers": [
+          { "to": "attacks", "ability": "str", "perValue": -1, "kind": "status" },
+          { "to": "damage", "ability": "str", "perValue": -1, "kind": "status" },
+          { "to": "checks", "abilities": ["str"], "perValue": -1, "kind": "status" }
+        ]
+      },
+      {
+        "condition": "stupefied",
+        "value": { "max": 4 },
+        "modifiers": [
+          { "to": "saves", "saves": ["will"], "perValue": -1, "kind": "status" },
+          { "to": "checks", "abilities": ["int", "wis", "cha"], "perValue": -1, "kind": "status" }
+        ]
+      },
+      {
+        "condition": "drained",
+        "value": { "max": 4 },
+        "modifiers": [{ "to": "saves", "saves": ["fortitude"], "perValue": -1, "kind": "status" }]
+      },
+      {
+        "condition": "fatigued",
+        "modifiers": [
+          { "to": "defense", "flat": -1, "kind": "status" },
+          { "to": "saves", "flat": -1, "kind": "status" }
+        ]
+      },
+      {
+        "condition": "prone",
+        "effects": ["half-move-to-stand"],
+        "modifiers": [
+          { "to": "defense", "flat": -2, "kind": "circumstance" },
+          { "to": "attacks", "flat": -2, "kind": "circumstance" }
+        ]
+      },
+      { "condition": "immobilized", "effects": ["speed-zero"] },
+      {
+        "condition": "grabbed",
+        "effects": ["speed-zero"],
+        "modifiers": [{ "to": "defense", "flat": -2, "kind": "circumstance" }],
+        "endsWhenSourceDown": true
+      },
+      {
+        "condition": "restrained",
+        "effects": ["speed-zero"],
+        "modifiers": [{ "to": "defense", "flat": -2, "kind": "circumstance" }],
+        "attacksPerTurn": 0,
+        "endsWhenSourceDown": true
+      },
+      {
+        "condition": "unconscious",
+        "effects": ["cannot-act"],
+        "modifiers": [
+          { "to": "defense", "flat": -4, "kind": "status" },
+          { "to": "defense", "flat": -2, "kind": "circumstance" },
+          { "to": "checks", "skills": ["perception"], "flat": -4, "kind": "status" },
+          { "to": "saves", "saves": ["reflex"], "flat": -4, "kind": "status" }
+        ],
+        "alsoApplies": ["prone"],
+        "endsWhen": ["damaged", "healed"]
+      },
+      {
+        "condition": "paralyzed",
+        "effects": ["cannot-act"],
+        "modifiers": [{ "to": "defense", "flat": -2, "kind": "circumstance" }]
+      },
+      { "condition": "slowed", "value": { "max": 3 }, "budgets": [{ "budget": "actions", "perValue": -1 }] },
+      { "condition": "fleeing", "behavior": { "only": ["move", "escape"], "moves": "away" } }
+    ],
+    "checks": [
+      { "id": "athletics", "label": "Athletics", "value": { "skillMod": "athletics" } },
+      { "id": "acrobatics", "label": "Acrobatics", "value": { "skillMod": "acrobatics" } },
+      { "id": "intimidation", "label": "Intimidation", "value": { "skillMod": "intimidation" } }
+    ],
+    "contests": [
+      {
+        "id": "grapple",
+        "label": "Grapple",
+        "budget": "actions",
+        "strike": true,
+        "attacker": { "checks": ["athletics"] },
+        "defenderDc": { "save": "fortitude" },
+        "onWin": { "applies": [{ "condition": "grabbed", "rounds": 1 }] },
+        "onCriticalWin": {
+          "applies": [
+            { "condition": "grabbed", "rounds": 1 },
+            { "condition": "restrained", "rounds": 1 }
+          ]
+        },
+        "onCriticalLoss": { "appliesToActor": [{ "condition": "prone" }] }
+      },
+      {
+        "id": "shove",
+        "label": "Shove",
+        "budget": "actions",
+        "strike": true,
+        "attacker": { "checks": ["athletics"] },
+        "defenderDc": { "save": "fortitude" },
+        "onWin": { "push": 5 },
+        "onCriticalWin": { "push": 10 },
+        "onCriticalLoss": { "appliesToActor": [{ "condition": "prone" }] }
+      },
+      {
+        "id": "trip",
+        "label": "Trip",
+        "budget": "actions",
+        "strike": true,
+        "attacker": { "checks": ["athletics"] },
+        "defenderDc": { "save": "reflex" },
+        "onWin": { "applies": [{ "condition": "prone" }] },
+        "onCriticalWin": { "applies": [{ "condition": "prone" }], "damage": { "dice": "1d6", "type": "bludgeoning" } },
+        "onCriticalLoss": { "appliesToActor": [{ "condition": "prone" }] }
+      },
+      {
+        "id": "escape",
+        "label": "Escape",
+        "budget": "actions",
+        "attacker": { "checks": ["athletics", "acrobatics"] },
+        "defenderDc": { "check": "athletics" },
+        "actorHolds": ["grabbed"],
+        "onWin": {
+          "ends": [
+            { "condition": "grabbed", "on": "actor" },
+            { "condition": "restrained", "on": "actor" }
+          ]
+        }
+      },
+      {
+        "id": "demoralize",
+        "label": "Demoralize",
+        "budget": "actions",
+        "reach": 30,
+        "attacker": { "checks": ["intimidation"] },
+        "defenderDc": { "save": "will" },
+        "onWin": { "applies": [{ "condition": "frightened", "value": 1 }] },
+        "onCriticalWin": { "applies": [{ "condition": "frightened", "value": 2 }] }
+      }
+    ]
+  },
   "gm": {
     "checkGuidance": "This game uses the 2e Remaster rules. When the outcome of an action is uncertain and failing would matter, call for a check with a skill, Perception, or a save (Fortitude, Reflex or Will) from the sheet, against a DC. For a task tied to no level, name a step of the ladder by the proficiency the task demands: Untrained, Trained, Expert, Master or Legendary. For a task tied to a level, such as a creature, a hazard, a spell or an item, take the DC from that level's line in the rules reference. The Engine rolls the d20, works out the total from the sheet and reports one of four degrees: critical success, success, failure or critical failure. It also moves the degree one step on a natural 20 or a natural 1. Narrate the degree it reports, and never write a roll or a result yourself. Some actions need training in their skill; an untrained character cannot try them, so offer another approach instead of a check.",
     "sheetGuidance": "The character sheets below are authoritative. Hit points drop with damage and come back with healing. Hero points: a character holds at most 3 and starts each session with 1; give one for heroic, clever or selfless play. A player may spend 1 to have a check they just made rolled again and keep the second result, or spend every hero point they have when they would die, to stay alive and stable at 0 hit points without their wounded value rising. Focus points pay for focus spells, spell slots are counted by spell rank, and both come back with rest. Dying, wounded and doomed are tracks: the rules reference says what values to set them to.",
     "sheetSummary": {
       "fields": ["level", "ancestry", "heritage", "background", "class", "key_ability", "spellcasting_ability"],
-      "derived": ["class_dc", "spell_attack", "spell_dc", "speed_total", "armor_class", "armor_class_shield", "hp_max", "rest_hp"],
+      "derived": [
+        "class_dc",
+        "spell_attack",
+        "spell_dc",
+        "speed_total",
+        "armor_class",
+        "armor_class_shield",
+        "hp_max",
+        "rest_hp"
+      ],
       "lists": [
         { "list": "lore", "nameColumn": "subject", "columns": ["rank"] },
         { "list": "features", "nameColumn": "name" },
@@ -1957,6 +2420,9 @@
     "For a task tied to no level, use the simple DC for the proficiency it needs, the steps of the ladder: Untrained 10, Trained 15, Expert 20, Master 30, Legendary 40.",
     "Lore. A Lore row on the sheet is a narrow subject the character knows. The Engine does not roll Lore rows yet: for a question a character's Lore covers, call for the closest of Arcana, Crafting, Nature, Occultism, Religion or Society and take the easy or very easy entry of the level line.",
     "Knocked out and dying. A character reduced to 0 hit points falls unconscious and takes the dying value by wounded: wounded 0 gives dying 1, wounded 1 gives dying 2, wounded 2 gives dying 3, wounded 3 gives dying 4. If a critical hit or a critical failure on their save brought them down, wounded 0 gives dying 2, wounded 1 gives dying 3, and wounded 2 or more gives dying 4; with Diehard, wounded 3 gives dying 5. Doomed lowers the dying value that kills: a character dies at dying 4, or dying 3 with doomed 1, dying 2 with doomed 2, dying 1 with doomed 3; a character with Diehard (a hold-scarred orc) dies one step later: dying 5, or dying 4 with doomed 1, dying 3 with doomed 2, dying 2 with doomed 3. A dying character who takes damage gets worse: dying 1 becomes 2, dying 2 becomes 3, dying 3 becomes 4, and with Diehard dying 4 becomes 5. If the damage came from a critical hit or a critically failed save, dying 1 becomes 3 and dying 2 or more becomes 4; with Diehard, dying 3 or more becomes 5. When a dying character gets hit points back, or is stabilised, set dying to 0 and raise wounded one step: 0 becomes 1, 1 becomes 2, 2 becomes 3. The Engine has no plain d20 roll for recovery checks yet, so a dying character stays dying until an ally restores hit points or succeeds at a Medicine check to stabilise them (DC 16 at dying 1, DC 17 at dying 2, DC 18 at dying 3, DC 19 at dying 4, DC 20 at dying 5), or a hero point saves them.",
+    "Conditions. A fight runs the numbers of these on its own, and checks outside a fight read them too; X is the condition's value. Of two status penalties only the worse one counts, and the same holds for two circumstance penalties. Off-guard: -2 circumstance to AC. Frightened X: -X status to every check, attack, save and DC, AC among them; at the end of each of the frightened character's turns the value drops by 1. Sickened X: the same penalty, but it does not wear off by itself. A sickened character cannot willingly eat or drink anything, potions and elixirs too, and may spend an action retching to roll a Fortitude save against the DC of whatever sickened them: sickened drops by 1 on a success, by 2 on a critical success. Clumsy X: -X status to what Dexterity drives: AC, Reflex, attacks made with Dexterity, and Acrobatics, Stealth and Thievery. Enfeebled X: -X status to what Strength drives: attacks and damage made with Strength, and Athletics. Stupefied X: -X status to what Intelligence, Wisdom or Charisma drives: Will, Perception, the skills keyed to them, spell attacks and spell DCs. A stupefied caster who casts a spell needs a DC 5 flat check, raised by X, or the spell fizzles. Drained X: -X status to Fortitude and other Constitution rolls and DCs. The character also loses hit points equal to their level (at least 1) for each point of drained, and their maximum drops by as much; this loss is not damage. Each full night's rest lowers drained by 1 and raises the maximum back by that step, without healing what was lost. Fatigued: -1 status to AC and saves, and no exploration activity while travelling; a full night's rest ends it. Prone: off-guard and -2 circumstance to the character's own attacks. A prone character moves only by Crawling or by Standing, which ends prone; in a fight they must stand, for an action, before they walk. Taking Cover while prone gives +4 circumstance AC against ranged attacks only, and they stay off-guard. Immobilized: no action with the move trait; to shift a held creature by force, beat the DC of what holds it or its holder's Fortitude DC. Grabbed: off-guard and immobilized. A grabbed character who uses a manipulate action rolls a DC 5 flat check once the action is spent, and on a failure the action does nothing. Restrained: off-guard and immobilized, and no attack or manipulate action other than Escape or Force Open; it takes the place of grabbed. When you put restrained on, put grabbed on with it, or the fight offers no Escape. Paralyzed: off-guard, and no action except Recall Knowledge and what the mind alone can do; no Seek either. Unconscious: no actions, -4 status to AC, Perception and Reflex, and off-guard and blinded. The character falls prone and lets go of what they hold, unless the effect or the scene says otherwise. A sleeper at more than 0 hit points wakes when damaged, unless the damage drops them to 0, and also when healed other than by resting, when shaken awake with an Interact action, or when a noise reaches them: at the start of their turn they roll Perception against its DC, or against the Stealth DC of anyone keeping quiet. Slowed X: X fewer actions each turn, taken as the turn starts, so becoming slowed mid-turn costs nothing that turn. Fleeing: every action on the character's turn goes to getting away from the source as fast as they can, and they cannot Delay or Ready. The fight does not run blinded, dazzled, confused, controlled, stunned, quickened, encumbered, persistent damage, the flat checks above, drained's lost hit points, the dropped items and noises of unconscious, enfeebled's penalty to the Strength damage of a Strike rolled with Dexterity, or immobilized's ban on Standing, Stepping and Crawling: rule those yourself.",
+    "Contests. A fight offers Grapple, Shove and Trip, each Athletics against the target's Fortitude or Reflex DC and each counted toward the multiple attack penalty, and Escape and Demoralize, which the fight does not count. It rolls them against the target's DC and puts on what the result says. What it leaves to you: Grapple, Shove and Trip need a free hand and a target no more than one size larger. A grab lasts until the end of the grappler's next turn and ends early if the grappler moves away; the fight takes it off when the target's next turn ends. On a critically failed Grapple the target may grab the grappler instead of knocking them prone. In 2e a Grapple that fails or critically fails against a creature the grappler already holds lets it go, but a fight overwrites a change to the sheet at its next step, so you cannot take the hold off: it stays until it runs out or the target Escapes. A Turn-Based fight has no board: Shove moves nobody, and reach, range and Speed are yours to judge. Whoever shoves may Stride after the target the same distance. Escape is against the Athletics DC of the one holding the character, so aim it at them. A success ends grabbed and restrained from every creature holding the character, not only that one, and the fight cannot put the other hold back; it may use the unarmed attack modifier instead; in 2e it takes the multiple attack penalty and counts toward it, which the fight does not, so account for that yourself; a critical success lets the character Stride 5 feet, and after a critical failure they cannot try to Escape again until their next turn. Demoralize takes a -4 circumstance penalty if the target does not understand the character's language, and a target cannot be Demoralized by the same character again for 10 minutes. Disarm and Feint are not run. Disarm is Athletics against Reflex DC and needs a free hand: a critical success knocks the item out of the target's grasp; a success gives the target -2 circumstance to attacks with it, and further Disarms against it +2 circumstance, until the start of its turn; a critical failure leaves the one trying off-guard until the start of their next turn. Feint is Deception against Perception DC: a success leaves the target off-guard to the feinter's next melee Strike this turn, a critical success to their melee attacks until the end of their next turn, and a critical failure leaves the feinter off-guard to the target's melee attacks until the end of their next turn.",
+    "Opponents. When you invent an opponent, pick its level from -1 to 24 and build it from that level's row of the creature-building tables. The fight lets its AC, attack and DCs reach 2 over the row's high values and lowers anything above that. Write each of its Strikes as its own one-action action, never as a sequence: the fight totals a sequence's Strikes and cuts that total down to what a single Strike may deal. The fight does not hold an opponent's saves, so give its Fortitude, Reflex and Will the values a creature of its level has; Grapple, Shove, Trip and Demoralize are rolled against them. Give one that can grab or restrain an Athletics modifier as well, since Escape is rolled against its Athletics DC.",
     "Rest. A night's rest is 8 hours of sleep: use the Rest for 8 hours command. It refills spell slots and focus points and lowers doomed one step. It does not clear wounded: wounded ends only when someone restores the character's hit points with Treat Wounds, or when the character is back at full hit points and rests for 10 minutes; then set wounded to 0. It does not restore hit points: restore the number the sheet shows as Night's rest healing. Refocus is 10 minutes spent on the source of a character's focus spells, and it restores 1 focus point."
   ]
 }

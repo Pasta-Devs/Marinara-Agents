@@ -68,7 +68,20 @@ Parameterised traits are text, not tags: Deadly d6/d8/d10, Fatal 1d8/1d10/1d12, 
 
 ## Stats the data needs (at most 24 allowed)
 
-Bulk (carry stat); hands; damage dice and damage type; range; reload; weapon group and trait text; armor AC bonus, Dexterity cap, check penalty, speed penalty, Strength value, armor category number (0 unarmored, 1 light, 2 medium, 3 heavy); shield AC bonus, hardness, HP, Broken Threshold, speed penalty. For the Task 1 derived values below the armor also carries three helper stats: its category as a negative number (`category_neg`), its Strength value as a negative number (`strength_neg`), and the feet its Strength value takes off the speed penalty (`speed_relief`: 5 when the armor has a speed penalty, else 0). Weapon damage is text only; no `attack` and no `use` until a `combat` block exists.
+Bulk (carry stat); hands; damage dice and damage type; range; reload; weapon group and trait text; armor AC bonus, Dexterity cap, check penalty, speed penalty, Strength value, armor category number (0 unarmored, 1 light, 2 medium, 3 heavy); shield AC bonus, hardness, HP, Broken Threshold, speed penalty. For the Task 1 derived values below the armor also carries three helper stats: its category as a negative number (`category_neg`), its Strength value as a negative number (`strength_neg`), and the feet its Strength value takes off the speed penalty (`speed_relief`: 5 when the armor has a speed penalty, else 0). No weapon has a `use`; each weapon's Strike is an `attack` the generator writes (see Strikes below).
+
+## Strikes
+
+The generator gives every weapon except the heavy crossbow, shield boss and shield spikes an `attack` on the `actions` budget, built from its tags and stats; the source files hold no attack of their own.
+
+- **To hit:** Strength for a melee weapon, the better of Strength and Dexterity for a finesse one, and Dexterity for a ranged one, plus the proficiency bonus of the weapon's category (`strike_bonus_simple`, `_martial`, `_advanced` or `_unarmed`, read off the sheet).
+- **Damage:** the weapon's damage dice and type stats, plus Strength for a melee or thrown weapon (a bow or crossbow adds none), plus weapon specialization for its category (`strike_spec_<category>`). The blowgun has no dice and deals a flat 1.
+- **Agile** weapons take the lighter multiple attack penalty (-4 and -8). **Reach** weapons reach 10 feet; other melee weapons reach 5.
+- **Range:** a ranged weapon reads its range stat as its first range increment. The Engine's long range is plain or disadvantage, never 2e's -2 for each increment past the first, so nothing past the first increment is offered.
+- **Thrown melee weapons** (club, dagger, filcher's fork, hatchet, light hammer, spear, starknife, trident) are only swung. The Engine throws a weapon with the abilities it swings with, and a 2e throw uses Dexterity alone, even for a finesse weapon.
+- **Two-Hand** weapons deal their one-handed die. The Engine would give the larger die whenever the other hand is free, with no action to change grip.
+- **Reload 1** (crossbow, hand crossbow, arbalest, sling, halfling sling staff, blowgun) is a clip of one shot, and loading it again takes an action. The heavy crossbow (reload 2) has no Strike, since the Engine's reload is one action. Shield boss and shield spikes have no Strike either: they take no hand of their own and are never held.
+- **Not modeled** (the trait text stays on the item): ammunition (no tag names an ammunition kind, so shots draw nothing), thrown weapons running out (a thrown javelin, dart, bola or shuriken never leaves the hand, so one can be thrown every action and drawing the next costs nothing), Two-Hand, Backstabber, Backswing, Deadly, Disarm, Fatal, Forceful, Free-Hand, Jousting, Monk, Nonlethal, Parry, Propulsive, Ranged Trip, Shove, Sweep, Trip, Twin, Versatile B/P/S and Volley, plus weapon familiarity and other feats that change a weapon's category. The fist is not an item and has no Strike yet.
 
 ## Heavy Armor Proficiency flag
 

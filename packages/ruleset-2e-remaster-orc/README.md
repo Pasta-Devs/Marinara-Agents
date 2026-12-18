@@ -2,22 +2,22 @@
 
 A downloadable Game Mode **ruleset** (capability package, `ruleset` kind). It plays the 2e Remaster
 rules, written in this package's own words from material released under the ORC License. "The core
-book" below means the Remaster's Player Core. This version (0.5.0) covers checks, the character sheet, rests, the core book's ancestries,
-heritages, backgrounds and classes, its ancestry, general, skill and class feats, its spells, its weapons, armor, shields and gear, Armor Class, and a guided builder. Combat by the 2e rules comes later: for now
-a fight uses the Engine's generic battle rules.
+book" below means the Remaster's Player Core. This version (0.6.0) covers checks, the character sheet, rests, the core book's ancestries,
+heritages, backgrounds and classes, its ancestry, general, skill and class feats, its spells, its weapons, armor, shields and gear, Armor Class, a guided builder, and fights by the 2e rules. Spells
+and the dying rule are not run in a fight yet.
 
 It is pure data: no server entrypoint, no client entrypoint and no Agent, so nothing here runs code
 and no restart is needed after install.
 
-**Requires** Marinara Engine 2.5.2 or newer with Capability API 1.791. Older Engines refuse the
-manifest and cannot install it. The package is listed for Engine `staging` users only while it is
+**Requires** an Engine with Capability API 1.864, which is Engine `staging` until the next release.
+Older Engines refuse the manifest and cannot install it. The package is listed for Engine `staging` users only while it is
 being tested.
 
 Not affiliated with or endorsed by Paizo Inc.
 
 This README is the guide to what the package holds and how it plays. [MODELING.md](MODELING.md)
 lists each rule as enforced by the Engine, written as Game Master text for now, or waiting on an
-Engine feature. [CHANGELOG.md](CHANGELOG.md) is the release history.
+Engine feature, and what a fight runs. [CHANGELOG.md](CHANGELOG.md) is the release history.
 
 ## Installing
 
@@ -52,11 +52,10 @@ failure or critical failure.
   **Refocus for 10 minutes** restores 1 focus point.
 - Game Master guidance on when to call for a check and how to pick a DC, with a DC-by-level table
   for creatures, hazards, spells and items.
-- A `battle` block: what a fight borrows from the sheet (hit points, focus points as the energy
-  bar, and spell slots of ranks 1 to 9).
-
-There is no `combat` block yet, so a fight is not played by the 2e rules. See
-[Enforced rules and gaps](#enforced-rules-and-gaps).
+- A `combat` block: how a fight is played. See [Fights](#fights).
+- A `battle` block, used only when a game is not fighting by the `combat` block: what a fight
+  borrows from the sheet (hit points, focus points as the energy bar, and spell slots of ranks 1 to
+  9).
 
 ## Catalogs
 
@@ -102,14 +101,16 @@ type a class's features row by row. This package ships ten:
   spells of its classes (19 bard, 74 cleric, 9 druid, 11 ranger, 20 witch and 14 wizard). Each fills
   one row of the Spells list.
 - **Weapons**: 81 simple, martial and advanced weapons and 4 kinds of ammunition, each with
-  its price, Bulk, hands, damage, range and traits.
+  its price, Bulk, hands, damage, range and traits. Every weapon but the heavy crossbow, shield boss
+  and shield spikes is a Strike in a fight.
 - **Armor and shields**: 12 armors and 4 shields, with Armor Class bonus, Dexterity cap, check
   penalty, Speed penalty and Strength value, or a shield's bonus, Hardness and hit points.
 - **Gear and services**: 106 adventuring gear and tool entries, 8 assistive items and 27 services
   such as lodging and passage. Services are paid for and never carried.
 
 Items fill the inventory, not a sheet list. Open it and use **From the ruleset** to add an item.
-There are no creatures yet.
+There are no creatures yet: the Game Master invents opponents, and the Engine holds each to its
+level's numbers, saves excepted.
 
 ## Gear and armor class
 
@@ -132,8 +133,8 @@ There are no creatures yet.
 - **Higher-level wealth.** The package gives first-level gear only. The Game Master Core's table of
   starting wealth for a higher-level character is mostly magic items, so the Game Master settles it.
 
-Weapons have no attack and no Strike yet, and shield block and shield damage are text. MODELING.md
-lists what the gear enforces and what stays text.
+Shield block and shield damage are text. MODELING.md lists what the gear enforces and what stays
+text.
 
 ## The guided builder
 
@@ -232,26 +233,60 @@ cannot hold them yet. The main ones:
 - A negative Intelligence modifier costing a trained skill.
 - What a spell does. Its row on the Spells list holds the text, and the Game Master applies it.
 
-**Fights use the Engine's generic battle rules.** A battle borrows hit points, focus points and
-spell slots from the sheet, but it does not play by the 2e combat rules. These are missing:
+## Fights
 
-- The multiple attack penalty on a second or third attack in a turn.
-- Critical hits and critical saves by a margin of 10 over or under the DC. The generic rules score
-  a critical hit on a natural 20 only.
-- Basic saves with four results (no damage, half, full or double).
-- Conditions with a value, such as frightened 2, that change numbers and count down.
-- Actions that cost one, two or three actions.
+A fight is played by the 2e rules. To try one, put a weapon in the character's hands from the
+inventory and start a fight in the game. The menu offers its Strikes, Move and the contests. Set the
+game's combat style to **Tactical** for movement, reach and ranges: a **Turn-Based** fight has no
+board, so it reads none of them and anyone can be aimed at anyone. Cover stays with the Game Master
+in either style.
 
-Each needs an Engine feature first. MODELING.md has the full list.
+- **The turn.** Three actions and one reaction. Walking up to your Speed costs one action, and
+  **Ready** costs two. Initiative is Perception.
+- **Strikes.** Each weapon in hand is a Strike against Armor Class: the d20, Strength (or Dexterity
+  for a ranged weapon, or the better of the two for a finesse weapon), and your proficiency in the
+  weapon's category. 10 or more over AC is a critical hit, which doubles the damage. The second
+  attack in a turn takes -5 and later ones -10, or -4 and -8 with an agile weapon. Weapon
+  specialization adds its damage.
+- **Weapon ranks.** The sheet has a rank for unarmed, simple, martial and advanced weapons, which the
+  class and its advancement set. The fighter's weapon group and a favored weapon are text, so their
+  Strikes read the category's rank. Weapon specialization reads that rank too, so the fighter's group
+  deals 1 damage less from 7th to 14th level and 2 less from 15th to 18th.
+- **Conditions.** Frightened, sickened, clumsy, prone, grabbed and the other common conditions change
+  the numbers, by their value where they have one. Of two status penalties only the worse counts,
+  and the same goes for circumstance penalties.
+- **Contests.** **Grapple**, **Shove**, **Trip**, **Escape** and **Demoralize** roll a skill against
+  the target's own DC, with four results.
+- **Opponents.** The Game Master invents them, and the Engine holds each to its level's numbers from
+  the creature-building tables (levels -1 to 24), except its saves. Write each of an opponent's
+  Strikes as its own one-action action, and give it saves near its level's: Grapple, Shove, Trip
+  and Demoralize roll against them. Give one that can grab or restrain an Athletics modifier too,
+  since Escape rolls against its Athletics DC.
+- **Casters** only Strike for now. The Game Master runs a spell from its text.
+- **At 0 Hit Points** a character is out for the rest of the fight: nothing in a fight heals yet, so
+  the Game Master restores Hit Points once it ends. There is no dying rule in a fight yet
+  (Engine issue Pasta-Devs/Marinara-Engine#11045).
+
+Fist attacks, cover, Hide, Disarm and Feint are among what the Game Master still runs.
+MODELING.md lists everything a fight runs and what it leaves out.
+
+## Sheets made before 0.6.0
+
+A chat moving to version 6 gains the four weapon ranks at their defaults: trained in simple weapons
+and unarmed attacks, untrained in martial and advanced weapons. To get the class's ranks, open the builder; if it says it
+is describing the character, choose **Done: let picks change the sheet**. Then remove the pick under
+**Class** and pick the same class again. Until then martial and advanced Strikes read untrained, and
+a fighter's simple Strikes read trained.
 
 ## Sheets made before 0.5.0
 
 A chat moving to version 5 gains the **Gear** step and the armor rank Armor Class reads. A sheet
 built before it starts at the trained rank, so Armor Class counts trained until a class step raises
-it. Run the builder again at the character's level to raise it. Until then the Armor Class of an
-expert or master character reads low by 2 or 4. A character who took the heavy Armor Proficiency
-feat also lacks its new flag, so in heavy armor Armor Class drops its proficiency entirely until the
-builder runs again.
+it. To raise it, open the builder; if it says it is describing the character, choose **Done: let
+picks change the sheet**. Then remove the pick under **Class** and pick the same class again. Until
+then the Armor Class of an expert or master character reads low by 2 or 4. A character who took the
+heavy Armor Proficiency feat also lacks its new flag, so in heavy armor Armor Class drops its
+proficiency entirely until the feat is removed and picked again the same way.
 
 ## Sheets made before 0.4.0
 

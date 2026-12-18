@@ -315,6 +315,12 @@ try {
       assert.equal(trained[tier.id] ?? 0, tier.multiplier, `${prefix} ${tier.id} multiplier`);
     }
   }
+  // and so do the weapon ranks' amounts that Strikes read
+  for (const id of ["strike_flat_unarmed", "strike_flat_simple", "strike_rank_flat_martial", "strike_flat_advanced"]) {
+    const flat = sheet.derived.find((entry) => entry.id === id).table;
+    for (const tier of resolution.proficiencyTiers)
+      assert.equal(flat[tier.id] ?? 0, tier.flat ?? 0, `${id} ${tier.id}`);
+  }
 
   // live pools and tracks
   const pools = new Map(sheet.live.pools.map((pool) => [pool.id, pool]));
@@ -5124,13 +5130,14 @@ try {
     console.log(
       `2e Remaster (ORC) spells: ${entriesOf("spells").length} entries; fields ${fields.length}, derived ${derived.length}, lists ${lists.length}, steps ${definition.sheet.builder.steps.length}, ruleset.json ${rulesetBytes} bytes, spells.json ${spellsBytes} bytes`,
     );
-    // with armor_rank, feat_armor_proficiency_heavy and feat_unburdened_iron
-    assert.equal(fields.length, 235);
+    // with armor_rank, feat_armor_proficiency_heavy, feat_unburdened_iron and the four weapon ranks
+    assert.equal(fields.length, 239);
+    assert.ok(fields.length <= 240, `${fields.length} fields, over the limit of 240`);
     // with the Spells, Domain spells, Advanced domain spells, Witch hex and Gear steps
     assert.equal(definition.sheet.builder.steps.length, 25);
     // the Engine takes ids of 40 characters at most (a generated offer or gate id is cut to fit)
     for (const each of derived) assert.ok(each.id.length <= 40, `derived id ${each.id} is over 40 characters`);
-    assert.ok(derived.length <= 650, `${derived.length} derived values, over 0.4.0's 650`);
+    assert.ok(derived.length <= 685, `${derived.length} derived values, over the 685 cap`);
     assert.ok(lists.length <= 20);
     assert.ok(definition.sheet.builder.steps.length <= 32);
     assert.ok(rulesetBytes < 524288);
@@ -6074,6 +6081,78 @@ try {
       19,
     );
 
+    // strike numbers by class and level (Str/Dex not included; these are the sheetBonus values): the proficiency
+    // bonus of each weapon category, and its weapon specialization damage
+    for (const [cls, level, bonuses, specs, advancement = []] of [
+      ["wizard", 1, { simple: 3, unarmed: 3, martial: 0, advanced: 0 }, { simple: 0 }],
+      ["wizard", 11, { simple: 15, unarmed: 15 }, { simple: 0 }],
+      ["wizard", 13, { simple: 17 }, { simple: 2 }],
+      ["fighter", 1, { simple: 5, martial: 5, unarmed: 5, advanced: 3 }, { martial: 0 }, ["fighter-01-key-str"]],
+      // stays expert 5–12 (group mastery is text)
+      ["fighter", 7, { martial: 11, advanced: 9 }, { martial: 2, advanced: 0 }, ["fighter-01-key-str"]],
+      ["fighter", 12, { martial: 16 }, { martial: 2 }, ["fighter-01-key-str"]],
+      ["fighter", 13, { martial: 19, advanced: 17 }, { martial: 3, advanced: 2 }, ["fighter-01-key-str"]],
+      // greater weapon specialization doubles master's 3
+      ["fighter", 15, { martial: 21 }, { martial: 6 }, ["fighter-01-key-str"]],
+      ["fighter", 19, { martial: 27, advanced: 25 }, { martial: 8, advanced: 6 }, ["fighter-01-key-str"]],
+      ["rogue", 7, { martial: 11 }, { martial: 2 }, ["rogue-01-racket-thief-dex"]],
+      ["ranger", 6, { martial: 10 }, { martial: 0 }],
+      // cloistered; the favored weapon is text
+      ["cleric", 1, { simple: 3, martial: 0 }, {}, ["cleric-01-doctrine-cloistered"]],
+      // a warpriest is trained in martial weapons from 3rd level and expert from 7th
+      ["cleric", 2, { martial: 0 }, {}, ["cleric-01-doctrine-warpriest"]],
+      ["cleric", 3, { martial: 5 }, {}, ["cleric-01-doctrine-warpriest"]],
+      ["cleric", 7, { martial: 11, simple: 11 }, { martial: 0 }, ["cleric-01-doctrine-warpriest"]],
+      ["cleric", 13, { martial: 17 }, { martial: 2 }, ["cleric-01-doctrine-warpriest"]],
+    ]) {
+      const sheet = sheetOf(hero(cls, level, advancement));
+      for (const [category, expected] of Object.entries(bonuses))
+        assert.equal(sheet.get(`strike_bonus_${category}`), expected, `${cls} ${level} strike_bonus_${category}`);
+      for (const [category, expected] of Object.entries(specs))
+        assert.equal(sheet.get(`strike_spec_${category}`), expected, `${cls} ${level} strike_spec_${category}`);
+    }
+    // the weapon ranks the class and its advancement write; the highest one a class reaches sticks
+    assert.deepEqual(
+      [1, 12, 13, 19].map((level) => {
+        const { fields } = hero("fighter", level, ["fighter-01-key-str"]).build;
+        return ["unarmed", "simple", "martial", "advanced"].map((each) => fields[`weapon_rank_${each}`]);
+      }),
+      [
+        ["expert", "expert", "expert", "trained"],
+        ["expert", "expert", "expert", "trained"],
+        ["master", "master", "master", "expert"],
+        ["legendary", "legendary", "legendary", "master"],
+      ],
+    );
+    // the favored weapon stays a training row: no field of its own
+    assert.equal(
+      gDef.sheet.fields.find((each) => each.id === "weapon_rank_favored"),
+      undefined,
+    );
+    // Weapon Proficiency lifts martial weapons to trained, and expert from 11th level
+    const withMartialFeat = (level) =>
+      evaluateSheet(gDef, {
+        ...hero("wizard", level).build,
+        fields: { ...hero("wizard", level).build.fields, feat_weapon_proficiency_martial: 1 },
+      }).derived;
+    assert.equal(withMartialFeat(1).get("strike_bonus_martial"), 3);
+    assert.equal(withMartialFeat(10).get("strike_bonus_martial"), 12);
+    assert.equal(withMartialFeat(11).get("strike_bonus_martial"), 15);
+    assert.equal(withMartialFeat(13).get("strike_spec_martial"), 2);
+    // picking the feat sets the flag the sheet reads
+    const pickedMartial = gMake({
+      fields: { level: 3 },
+      picks: { ancestry: ["human"], class: ["wizard"], general_feats: ["weapon-proficiency-martial"] },
+    });
+    assert.equal(sheetOf(pickedMartial).get("strike_bonus_martial"), 5);
+    // a sheet made before the weapon ranks: simple and unarmed read trained, martial and advanced untrained
+    const oldSheet = evaluateSheet(gDef, { level: 5, abilities: {}, ranks: {}, fields: { level: 5 } }).derived;
+    assert.deepEqual(
+      ["simple", "unarmed", "martial", "advanced"].map((each) => oldSheet.get(`strike_bonus_${each}`)),
+      [7, 7, 0, 0],
+    );
+    assert.equal(oldSheet.get("strike_spec_simple"), 0);
+
     // speed in armor: the penalty, 5 feet less of it once Strength meets the armor's, and a shield's own penalty
     const speedIn = (str, ...ids) => sheetOf(fighter1, { abilities: { str }, items: worn(...ids) }).get("speed_total");
     assert.equal(speedIn(0), 25);
@@ -6107,6 +6186,8 @@ try {
     await badGear((files) => (files["gear.json"][0].summary = "x".repeat(301)), /fx-rope.*300/u);
     await badGear((files) => (files["armor.json"][0].stats.category_neg = -3), /fx-full-plate.*category_neg/u);
     await badGear((files) => (files["kits.json"][1].class = "monk"), /fighter-kit.*monk/u);
+    // only the blowgun deals a flat 1: any other weapon without its damage die stops the build
+    await badGear((files) => delete files["weapons.json"][0].stats.damage, /fx-staff.*damage die/u);
 
     // gear budgets: the real source with the fixture items
     {
@@ -6116,8 +6197,9 @@ try {
       console.log(
         `2e Remaster (ORC) gear: fields ${fields.length}, derived ${derived.length}, steps ${steps}, catalogs ${gDef.catalogs.length}, ruleset.json ${rulesetBytes} bytes`,
       );
-      assert.equal(fields.length, 235);
-      assert.ok(derived.length <= 650, `${derived.length} derived values, over the 650 cap`);
+      assert.equal(fields.length, 239);
+      assert.ok(fields.length <= 240, `${fields.length} fields, over the limit of 240`);
+      assert.ok(derived.length <= 685, `${derived.length} derived values, over the 685 cap`);
       assert.equal(steps, 25);
       assert.equal(gDef.catalogs.length, 10);
       assert.ok(rulesetBytes < 524288);
@@ -6177,9 +6259,89 @@ try {
     assert.equal(weapon("blowgun").item.stats.damage, undefined);
     assert.equal(weapon("blowgun").item.stats.damage_type, "piercing");
     assert.match(weapon("blowgun").summary, /1 piercing/u);
-    // every weapon: no attack, no use; summaries within 300 characters; excluded rows stay out
+    // weapons fight as Strikes: the category's proficiency bonus to hit and specialization to damage, on the
+    // three-action budget
+    const w = (id) => weapon(id).item.attack;
+    assert.deepEqual(w("battle-axe").toHit.abilities, ["str"]);
+    assert.deepEqual(w("battle-axe").toHit.sheetBonus, { derived: "strike_bonus_martial" });
+    assert.deepEqual(w("battle-axe").damage.sheetBonus, { derived: "strike_spec_martial" });
+    assert.deepEqual(w("battle-axe").damage.dice, { stat: "damage" });
+    assert.deepEqual(w("battle-axe").damage.type, { stat: "damage_type" });
+    assert.deepEqual(w("battle-axe").damage.abilities, ["str"]);
+    assert.equal(w("battle-axe").budget, "actions");
+    assert.equal(w("battle-axe").lighter, undefined);
+    assert.equal(w("battle-axe").reach, 5);
+    assert.equal(w("battle-axe").range, undefined);
+    // finesse: the better of Str and Dex to hit, Str to damage
+    assert.deepEqual(w("rapier").toHit.abilities, ["str", "dex"]);
+    assert.deepEqual(w("rapier").damage.abilities, ["str"]);
+    // agile: the lighter multiple attack penalty
+    assert.equal(w("dagger").lighter, true);
+    // ranged: Dex to hit, no Str to damage, the first range increment and nothing past it
+    assert.deepEqual(w("shortbow").toHit.abilities, ["dex"]);
+    assert.equal(w("shortbow").damage.abilities, undefined);
+    assert.deepEqual(w("shortbow").range, { normal: { stat: "range" } });
+    assert.equal(w("shortbow").reach, undefined);
+    assert.equal(w("shortbow").clip, undefined);
+    // a thrown ranged weapon adds Str to damage
+    assert.deepEqual(w("javelin").toHit.abilities, ["dex"]);
+    assert.deepEqual(w("javelin").damage.abilities, ["str"]);
+    // reach weapons reach 10 feet
+    assert.equal(w("glaive").reach, 10);
+    assert.equal(w("whip").reach, 10);
+    // spear (thrown, not finesse): the swing reads Str, and the throw is not offered, since the Engine's throw
+    // reads the swing's abilities and 2e throws with Dex
+    assert.deepEqual(w("spear").toHit.abilities, ["str"]);
+    assert.equal(w("spear").range, undefined);
+    assert.equal(w("spear").modes, undefined);
+    // a finesse thrown weapon is only swung too: 2e throws with Dex alone
+    assert.deepEqual(w("dagger").toHit.abilities, ["str", "dex"]);
+    assert.equal(w("dagger").reach, 5);
+    assert.equal(w("dagger").range, undefined);
+    assert.equal(w("starknife").range, undefined);
+    // Two-Hand keeps the one-handed die: the Engine's bigger die needs no grip change
+    for (const entry of weapons) assert.equal(entry.item.attack?.versatile, undefined, entry.id);
+    // reload 1: one loaded, and an action to load again; reload 0 has no clip
+    assert.deepEqual(w("crossbow").clip, { max: 1, reload: "actions" });
+    assert.deepEqual(w("sling").clip, { max: 1, reload: "actions" });
+    assert.equal(w("longbow").clip, undefined);
+    // the blowgun deals a flat 1
+    assert.equal(w("blowgun").damage.dice, undefined);
+    assert.equal(w("blowgun").damage.bonus, 1);
+    // no ammunition kind is a tag, so ammunition is not spent
+    for (const entry of weapons) assert.equal(entry.item.attack?.ammo, undefined, entry.id);
+    // not offered: the heavy crossbow (its reload is two actions), and the shield boss and spikes (no hand of
+    // their own); every other weapon has an attack whose bonuses match its category tag
+    const noStrike = ["heavy-crossbow", "shield-boss", "shield-spikes"];
     for (const entry of weapons) {
-      assert.equal(entry.item.attack, undefined, entry.id);
+      const { attack, tags, category } = entry.item;
+      if (category === "ammunition" || noStrike.includes(entry.id)) {
+        assert.equal(attack, undefined, entry.id);
+        continue;
+      }
+      const kind = ["unarmed", "simple", "martial", "advanced"].filter((each) => tags.includes(each));
+      assert.equal(kind.length, 1, entry.id);
+      assert.deepEqual(attack.toHit.sheetBonus, { derived: `strike_bonus_${kind[0]}` }, entry.id);
+      assert.deepEqual(attack.damage.sheetBonus, { derived: `strike_spec_${kind[0]}` }, entry.id);
+      assert.equal(attack.budget, "actions", entry.id);
+      assert.equal(attack.lighter, tags.includes("agile") ? true : undefined, entry.id);
+      const thrown = /\bThrown\b/u.test(entry.item.stats.traits ?? "");
+      if (tags.includes("ranged")) {
+        assert.deepEqual(attack.toHit.abilities, ["dex"], entry.id);
+        assert.equal(attack.reach, undefined, entry.id);
+      } else {
+        assert.deepEqual(attack.toHit.abilities, tags.includes("finesse") ? ["str", "dex"] : ["str"], entry.id);
+        assert.equal(attack.reach, tags.includes("reach") ? 10 : 5, entry.id);
+        // a melee weapon is never thrown
+        assert.equal(attack.range, undefined, entry.id);
+        assert.equal(attack.modes, undefined, entry.id);
+      }
+      // Str to damage unless a ranged weapon that is not thrown (bows, crossbows, slings, the blowgun)
+      assert.deepEqual(attack.damage.abilities, tags.includes("ranged") && !thrown ? undefined : ["str"], entry.id);
+    }
+    assert.equal(weapons.filter((entry) => entry.item.attack).length, 85 - 4 - noStrike.length);
+    // every weapon: no use; summaries within 300 characters; excluded rows stay out
+    for (const entry of weapons) {
       assert.equal(entry.item.use, undefined, entry.id);
       assert.ok(entry.summary.length > 0 && entry.summary.length <= 300, entry.id);
       assert.ok(["weapon", "ammunition"].includes(entry.item.category), entry.id);
@@ -6665,11 +6827,416 @@ try {
     battle.slots.map(({ pool, level: rank }) => [pool, rank]),
     [1, 2, 3, 4, 5, 6, 7, 8, 9].map((rank) => [`slots_${rank}`, rank]),
   );
-  // battle lends no skills, no entry carries combat mechanics, and there is no combat block
+  // battle lends no skills and no entry carries combat mechanics
   assert.ok(battle.skills === undefined || battle.skills.length === 0);
-  assert.equal(definition.combat, undefined);
   for (const [id, entries] of Object.entries(catalogs)) {
     for (const entry of entries) assert.equal(entry.mechanics, undefined, `${id}/${entry.id} has mechanics`);
+  }
+
+  // ── the combat block: a fight by 2e's rules ──
+  {
+    const c = definition.combat;
+    assert.equal(c.kind, "attack-vs-defense");
+    assert.deepEqual(c.health, { pool: "hp" });
+    assert.deepEqual(c.defense, { derived: "armor_class" });
+    // initiative: 1d20 plus the Perception modifier, rank and level included
+    assert.deepEqual(c.initiative, { dice: { count: 1, sides: 20 }, modifier: { skillMod: "perception" } });
+    assert.ok(definition.sheet.skills.some((skill) => skill.id === "perception"));
+    assert.deepEqual(c.attackRoll.dice, { count: 1, sides: 20 });
+    assert.deepEqual(c.attackRoll.naturals, { max: "none", min: "none" });
+    assert.equal(c.attackRoll.outcomes, "resolution");
+    assert.equal(c.attackRoll.critical, "double-total");
+    assert.deepEqual(c.attackRoll.multipleAttack, { steps: [-5, -10], lighter: { steps: [-4, -8] } });
+    // the four degrees the attacks read are the checks' own bands, by margin, shifted by a natural 20 or 1
+    assert.equal(definition.resolution.outcomes.by, "margin");
+    assert.equal(definition.resolution.outcomes.naturals, "shift");
+    assert.deepEqual(
+      c.economy.budgets.map((b) => [b.id, b.per, b.count]),
+      [
+        ["actions", "turn", 3],
+        ["reaction", "turn", 1],
+      ],
+    );
+    assert.deepEqual(c.economy.movement, { derived: "speed_total" });
+    assert.deepEqual(c.economy.movementCosts, { budget: "actions" });
+    assert.equal(c.distance.perCell, 5);
+    assert.equal(c.roundSeconds, 6);
+    assert.deepEqual(c.standard, ["ready"]);
+    assert.deepEqual(c.standardCosts, { ready: 2 });
+    // a readied single action goes off as the reaction
+    assert.deepEqual(c.readying, { budget: "reaction" });
+    // Hide is not offered: the Engine's hidden is unseen and untargetable, 2e's is a flat check
+    assert.equal(c.hiding, undefined);
+    assert.equal(c.dying, undefined);
+    // the damage types: physical, energy, mental, poison, spirit and bleed, and every type a weapon deals
+    assert.deepEqual(c.damageTypes, [
+      "bludgeoning",
+      "piercing",
+      "slashing",
+      "acid",
+      "cold",
+      "electricity",
+      "fire",
+      "force",
+      "sonic",
+      "vitality",
+      "void",
+      "mental",
+      "poison",
+      "spirit",
+      "bleed",
+    ]);
+    for (const weapon of entriesOf("weapons")) {
+      const type = weapon.item?.stats?.damage_type;
+      if (type !== undefined) assert.ok(c.damageTypes.includes(type), `${weapon.id} deals ${type}`);
+    }
+    // every weapon's attack spends a budget the block declares
+    const budgetIds = c.economy.budgets.map((b) => b.id);
+    for (const weapon of entriesOf("weapons")) {
+      if (weapon.item?.attack) assert.ok(budgetIds.includes(weapon.item.attack.budget), weapon.id);
+    }
+    // ── conditions in a fight ──
+    {
+      const cond = (id) => c.conditions.find((x) => x.condition === id);
+      const status = (to, extra = {}) => ({ to, ...extra, perValue: -1, kind: "status" });
+      const offGuard = { to: "defense", flat: -2, kind: "circumstance" };
+      // every condition the fight runs is one the sheet lists, once
+      const ids = c.conditions.map((x) => x.condition);
+      assert.equal(new Set(ids).size, ids.length);
+      const sheetIds = definition.sheet.live.conditions.map((x) => x.id);
+      for (const id of ids) assert.ok(sheetIds.includes(id), `${id} is on the sheet`);
+      assert.deepEqual(ids, [
+        "off_guard",
+        "frightened",
+        "sickened",
+        "clumsy",
+        "enfeebled",
+        "stupefied",
+        "drained",
+        "fatigued",
+        "prone",
+        "immobilized",
+        "grabbed",
+        "restrained",
+        "unconscious",
+        "paralyzed",
+        "slowed",
+        "fleeing",
+      ]);
+      // off-guard: -2 circumstance to AC
+      assert.deepEqual(cond("off_guard").modifiers, [offGuard]);
+      // frightened X: -X status to every check, save, attack and DC, AC included; falls by 1 as each of
+      // its holder's turns ends
+      assert.deepEqual(cond("frightened"), {
+        condition: "frightened",
+        value: { max: 4, decreases: { at: "turn-end", by: 1 } },
+        modifiers: [status("attacks"), status("saves"), status("checks"), status("defense"), status("save-difficulty")],
+      });
+      // sickened X: the same penalty, which stays until retching or the effect ends it
+      assert.deepEqual(cond("sickened"), {
+        condition: "sickened",
+        value: { max: 4 },
+        modifiers: [status("attacks"), status("saves"), status("checks"), status("defense"), status("save-difficulty")],
+      });
+      // clumsy X: Dexterity's rolls and DCs: AC, Reflex, attacks made with Dexterity, Dexterity checks
+      assert.deepEqual(cond("clumsy"), {
+        condition: "clumsy",
+        value: { max: 4 },
+        modifiers: [
+          status("defense"),
+          status("saves", { saves: ["reflex"] }),
+          status("attacks", { ability: "dex" }),
+          status("checks", { abilities: ["dex"] }),
+        ],
+      });
+      // enfeebled X: attacks and damage made with Strength, and Strength checks
+      assert.deepEqual(cond("enfeebled"), {
+        condition: "enfeebled",
+        value: { max: 4 },
+        modifiers: [
+          status("attacks", { ability: "str" }),
+          status("damage", { ability: "str" }),
+          status("checks", { abilities: ["str"] }),
+        ],
+      });
+      // stupefied X: Will, and checks with Intelligence, Wisdom or Charisma, Perception among them
+      assert.deepEqual(cond("stupefied"), {
+        condition: "stupefied",
+        value: { max: 4 },
+        modifiers: [status("saves", { saves: ["will"] }), status("checks", { abilities: ["int", "wis", "cha"] })],
+      });
+      assert.equal(definition.sheet.skills.find((s) => s.id === "perception").ability, "wis");
+      // drained X: Fortitude; the hit points it takes stay the Game Master's
+      assert.deepEqual(cond("drained"), {
+        condition: "drained",
+        value: { max: 4 },
+        modifiers: [status("saves", { saves: ["fortitude"] })],
+      });
+      // fatigued: -1 status to AC and saves
+      assert.deepEqual(cond("fatigued"), {
+        condition: "fatigued",
+        modifiers: [
+          { to: "defense", flat: -1, kind: "status" },
+          { to: "saves", flat: -1, kind: "status" },
+        ],
+      });
+      // prone: off-guard's -2, -2 circumstance to its own attacks, and standing up before walking
+      assert.deepEqual(cond("prone"), {
+        condition: "prone",
+        effects: ["half-move-to-stand"],
+        modifiers: [offGuard, { to: "attacks", flat: -2, kind: "circumstance" }],
+      });
+      // immobilized: no walking; grabbed: off-guard and immobilized; restrained: that and no attacks but
+      // contests that take no strike's place; a hold ends when whoever holds goes down
+      assert.deepEqual(cond("immobilized"), { condition: "immobilized", effects: ["speed-zero"] });
+      assert.deepEqual(cond("grabbed"), {
+        condition: "grabbed",
+        effects: ["speed-zero"],
+        modifiers: [offGuard],
+        endsWhenSourceDown: true,
+      });
+      assert.deepEqual(cond("restrained"), {
+        condition: "restrained",
+        effects: ["speed-zero"],
+        modifiers: [offGuard],
+        attacksPerTurn: 0,
+        endsWhenSourceDown: true,
+      });
+      // unconscious: cannot act, -4 status to AC, Perception and Reflex, off-guard, falls prone; damage or
+      // healing wakes them
+      assert.deepEqual(cond("unconscious"), {
+        condition: "unconscious",
+        effects: ["cannot-act"],
+        modifiers: [
+          { to: "defense", flat: -4, kind: "status" },
+          offGuard,
+          { to: "checks", skills: ["perception"], flat: -4, kind: "status" },
+          { to: "saves", saves: ["reflex"], flat: -4, kind: "status" },
+        ],
+        alsoApplies: ["prone"],
+        endsWhen: ["damaged", "healed"],
+      });
+      // paralyzed: cannot act, off-guard
+      assert.deepEqual(cond("paralyzed"), { condition: "paralyzed", effects: ["cannot-act"], modifiers: [offGuard] });
+      // slowed X: X fewer actions as each turn starts
+      assert.deepEqual(cond("slowed"), {
+        condition: "slowed",
+        value: { max: 3 },
+        budgets: [{ budget: "actions", perValue: -1 }],
+      });
+      // fleeing: the turn holds only getting away from the source. "escape" takes effect once Escape is a `from`
+      // contest; Escape is rolled against the target's own DC, which `from` refuses, so it isn't offered yet
+      assert.deepEqual(cond("fleeing"), {
+        condition: "fleeing",
+        behavior: { only: ["move", "escape"], moves: "away" },
+      });
+      // blinded, dazzled and quickened are not run: they need flat checks or a per-source extra action
+      for (const id of ["blinded", "dazzled", "quickened"]) assert.equal(cond(id), undefined);
+      // the Game Master reads what each condition does, the parts the fight leaves to them included
+      assert.match(gmReference, /Conditions\. /u);
+      for (const words of [
+        /Frightened X: -X status/u,
+        /retching/u,
+        /DC 5 flat check/u,
+        /full night's rest lowers drained by 1/u,
+        /blinded, dazzled, confused, controlled, stunned/u,
+        /encumbered/u,
+        /Strength damage of a Strike rolled with Dexterity/u,
+        /immobilized's ban on Standing, Stepping and Crawling/u,
+      ]) {
+        assert.match(gmReference, words);
+      }
+    }
+    // ── contests: grapple, trip, demoralize and the rest ──
+    {
+      // the checks a contest reads are the sheet's own skill modifiers
+      assert.deepEqual(c.checks, [
+        { id: "athletics", label: "Athletics", value: { skillMod: "athletics" } },
+        { id: "acrobatics", label: "Acrobatics", value: { skillMod: "acrobatics" } },
+        { id: "intimidation", label: "Intimidation", value: { skillMod: "intimidation" } },
+      ]);
+      for (const check of c.checks)
+        assert.ok(
+          definition.sheet.skills.some((skill) => skill.id === check.id),
+          check.id,
+        );
+      const k = (id) => c.contests.find((x) => x.id === id);
+      assert.deepEqual(
+        c.contests.map((x) => x.id),
+        ["grapple", "shove", "trip", "escape", "demoralize"],
+      );
+      const athleticsVs = (save) => ({ attacker: { checks: ["athletics"] }, defenderDc: { save } });
+      const proneOnActor = { appliesToActor: [{ condition: "prone" }] };
+      // grapple: Athletics against Fortitude DC; grabbed on a success, restrained on a critical one, each
+      // until the end of the target's next turn; a critical failure lands the grappler prone
+      assert.deepEqual(k("grapple"), {
+        id: "grapple",
+        label: "Grapple",
+        budget: "actions",
+        strike: true,
+        ...athleticsVs("fortitude"),
+        onWin: { applies: [{ condition: "grabbed", rounds: 1 }] },
+        onCriticalWin: {
+          applies: [
+            { condition: "grabbed", rounds: 1 },
+            { condition: "restrained", rounds: 1 },
+          ],
+        },
+        onCriticalLoss: proneOnActor,
+      });
+      // shove: Athletics against Fortitude DC; 5 feet away, 10 on a critical success
+      assert.deepEqual(k("shove"), {
+        id: "shove",
+        label: "Shove",
+        budget: "actions",
+        strike: true,
+        ...athleticsVs("fortitude"),
+        onWin: { push: 5 },
+        onCriticalWin: { push: 10 },
+        onCriticalLoss: proneOnActor,
+      });
+      // trip: Athletics against Reflex DC; prone, and 1d6 bludgeoning too on a critical success
+      assert.deepEqual(k("trip"), {
+        id: "trip",
+        label: "Trip",
+        budget: "actions",
+        strike: true,
+        ...athleticsVs("reflex"),
+        onWin: { applies: [{ condition: "prone" }] },
+        onCriticalWin: { applies: [{ condition: "prone" }], damage: { dice: "1d6", type: "bludgeoning" } },
+        onCriticalLoss: proneOnActor,
+      });
+      // escape: the better of Athletics and Acrobatics against the Athletics DC of the one picked, only
+      // while grabbed; it ends grabbed and restrained. It takes no strike's place, so a restrained
+      // character (no attacks) can still try it
+      assert.deepEqual(k("escape"), {
+        id: "escape",
+        label: "Escape",
+        budget: "actions",
+        attacker: { checks: ["athletics", "acrobatics"] },
+        defenderDc: { check: "athletics" },
+        actorHolds: ["grabbed"],
+        onWin: {
+          ends: [
+            { condition: "grabbed", on: "actor" },
+            { condition: "restrained", on: "actor" },
+          ],
+        },
+      });
+      // demoralize: Intimidation against Will DC, within 30 feet; frightened 1, frightened 2 on a critical
+      assert.deepEqual(k("demoralize"), {
+        id: "demoralize",
+        label: "Demoralize",
+        budget: "actions",
+        reach: 30,
+        attacker: { checks: ["intimidation"] },
+        defenderDc: { save: "will" },
+        onWin: { applies: [{ condition: "frightened", value: 1 }] },
+        onCriticalWin: { applies: [{ condition: "frightened", value: 2 }] },
+      });
+      // the attack-trait maneuvers count toward the multiple attack penalty; the rest do not
+      for (const id of ["grapple", "shove", "trip"]) assert.equal(k(id).strike, true, id);
+      for (const id of ["escape", "demoralize"]) assert.notEqual(k(id).strike, true, id);
+      // the restrained cap on attacks blocks every strike contest but never Escape
+      assert.equal(c.conditions.find((x) => x.condition === "restrained").attacksPerTurn, 0);
+      // a critical success makes restrained ride with grabbed, so Escape, offered while grabbed, frees both
+      assert.ok(k("grapple").onCriticalWin.applies.some((x) => x.condition === "grabbed"));
+      // Disarm and Feint are not run: no result of either fits what a contest can hold
+      for (const id of ["disarm", "feint"]) assert.equal(k(id), undefined, id);
+      // every condition a contest names is one the fight runs
+      const runs = new Set(c.conditions.map((x) => x.condition));
+      for (const contest of c.contests) {
+        const named = [
+          ...[contest.onWin, contest.onCriticalWin].flatMap((result) => [
+            ...(result?.applies ?? []),
+            ...(result?.ends ?? []),
+          ]),
+          ...(contest.onCriticalLoss?.appliesToActor ?? []),
+        ];
+        for (const entry of named) assert.ok(runs.has(entry.condition), `${contest.id}: ${entry.condition}`);
+      }
+      // the Game Master reads what the contests leave to them
+      assert.match(gmReference, /Contests\. /u);
+      for (const words of [
+        /free hand/u,
+        /one size larger/u,
+        /Disarm and Feint are not run/u,
+        /same character again for 10 minutes/u,
+        /Stride 5 feet/u,
+        /already holds lets it go/u,
+        // a fight overwrites a sheet change, so the Game Master can't end a hold mid-fight
+        /cannot take the hold off/u,
+        // Escape isn't a strike, so the fight neither applies nor counts its multiple attack penalty
+        /which the fight does not, so account for that yourself/u,
+        // Escape is offered only to a grabbed character
+        /put grabbed on with it/u,
+      ]) {
+        assert.match(gmReference, words);
+      }
+    }
+    // the Game Master is told how to write an invented opponent the threat scale holds faithfully: each Strike its
+    // own one-action action (a sequence is summed and cut to one Strike's cap), and saves near its level's (the
+    // clamp holds AC, to-hit, checks and save DCs, never the saves that Grapple, Shove, Trip and Demoralize read)
+    assert.match(gmReference, /Opponents\. /u);
+    for (const words of [
+      /its own one-action action/u,
+      /never as a sequence/u,
+      /does not hold an opponent's saves/u,
+      // Escape reads the holder's Athletics DC, which counts 0 on an opponent written without it
+      /Athletics modifier as well/u,
+    ]) {
+      assert.match(gmReference, words);
+    }
+    // the threat scale: one tier a creature level from −1 to 24, off the creature-building tables
+    {
+      const t = c.threat;
+      const rows = (await source("threat")).tiers;
+      assert.equal(t.tiers.length, 26);
+      assert.deepEqual(t.wildLevels, [1, 20]);
+      assert.equal(t.budget, undefined);
+      assert.deepEqual(
+        t.tiers.map((tier) => [tier.id, tier.label]),
+        Array.from({ length: 26 }, (_, i) => [
+          i === 0 ? "level_m1" : `level_${i - 1}`,
+          `Level ${i === 0 ? "−1" : i - 1}`,
+        ]),
+      );
+      t.tiers.forEach((tier, i) => {
+        const { level, ...row } = rows[i];
+        const { id: _id, label: _label, ...numbers } = tier;
+        assert.equal(level, i - 1);
+        assert.deepEqual(numbers, row);
+      });
+      for (const read of [
+        (tier) => tier.defense,
+        (tier) => tier.toHit,
+        (tier) => tier.saveDifficulty,
+        (tier) => tier.health[1],
+        (tier) => tier.damagePerRound[1],
+      ]) {
+        t.tiers.forEach((tier, i) => i === 0 || assert.ok(read(tier) >= read(t.tiers[i - 1]), `${tier.id} falls`));
+      }
+      // spot checks against GM Core's tables
+      const at = (id) => t.tiers.find((tier) => tier.id === id);
+      assert.deepEqual(at("level_m1"), {
+        id: "level_m1",
+        label: "Level −1",
+        health: [5, 9],
+        defense: 15,
+        toHit: 8,
+        damagePerRound: [3, 4],
+        saveDifficulty: 16,
+      });
+      assert.deepEqual(at("level_1").health, [14, 26]);
+      assert.deepEqual([at("level_10").defense, at("level_10").toHit, at("level_10").saveDifficulty], [30, 23, 29]);
+      assert.deepEqual(at("level_24").health, [367, 633]);
+      // Strike Damage: moderate 2d10+11 (22) to extreme 2d12+20 (33) at level 10; 4d10+22 (44) to 4d12+42 (68) at 24
+      assert.deepEqual(at("level_10").damagePerRound, [22, 33]);
+      assert.deepEqual(at("level_24").damagePerRound, [44, 68]);
+    }
+    assert.equal(definition.coverage.combat, true);
+    // the Engine holds the coverage summary to 400 characters
+    assert.ok(definition.coverage.summary.length <= 400, `${definition.coverage.summary.length} characters`);
   }
 
   // field budget: the Engine allows 240; the real feat flags come with the class feats
@@ -6677,13 +7244,15 @@ try {
   console.log(`2e Remaster (ORC) fields: ${fieldCount} of 240`);
   assert.ok(fieldCount <= 240, `${fieldCount} fields, over the limit of 240`);
 
-  // the package asks for the Capability API the builder needs: takesAll (1.766), unansweredAtDefault (1.788); items (1.791)
+  // the package asks for the Capability API its keys need: takesAll (1.766), unansweredAtDefault (1.788), items (1.791),
+  // condition values and kinds (1.860), contests against the target's own DC (1.862), the threat scale's wildLevels
+  // (1.863) and walking that costs an action (1.864)
   const manifest = JSON.parse(await readFile(join(committedRoot, "manifest.json"), "utf8"));
-  assert.deepEqual(manifest.capabilityApi, { major: 1, minor: 791 });
+  assert.deepEqual(manifest.capabilityApi, { major: 1, minor: 864 });
   assert.equal(manifest.engine.min, "2.5.2");
   // the Engine refuses a changed ruleset under a version it already holds, so each release raises it
   // (the first release shipped version 1); the sheet layout only gained fields, so its version stays
-  assert.equal(definition.version, 5);
+  assert.equal(definition.version, 6);
   assert.equal(definition.sheet.version, 1);
 
   // coined language names are reserved; the catalogs use plain names
