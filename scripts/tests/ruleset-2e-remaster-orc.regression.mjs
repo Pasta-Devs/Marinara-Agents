@@ -6286,15 +6286,13 @@ try {
     assert.deepEqual(w("spear").toHit.abilities, ["str"]);
     assert.equal(w("spear").range, undefined);
     assert.equal(w("spear").modes, undefined);
-    // a finesse thrown weapon swings in reach and throws to its increment
+    // a finesse thrown weapon is only swung too: 2e throws with Dex alone
     assert.deepEqual(w("dagger").toHit.abilities, ["str", "dex"]);
     assert.equal(w("dagger").reach, 5);
-    assert.deepEqual(w("dagger").range, { normal: 10 });
-    assert.deepEqual(w("starknife").range, { normal: 20 });
-    // Two-Hand: the bigger die with the other hand free
-    assert.deepEqual(w("bastard-sword").versatile, { dice: "1d12" });
-    assert.deepEqual(w("khakkhara").versatile, { dice: "1d10" });
-    assert.equal(w("longsword").versatile, undefined);
+    assert.equal(w("dagger").range, undefined);
+    assert.equal(w("starknife").range, undefined);
+    // Two-Hand keeps the one-handed die: the Engine's bigger die needs no grip change
+    for (const entry of weapons) assert.equal(entry.item.attack?.versatile, undefined, entry.id);
     // reload 1: one loaded, and an action to load again; reload 0 has no clip
     assert.deepEqual(w("crossbow").clip, { max: 1, reload: "actions" });
     assert.deepEqual(w("sling").clip, { max: 1, reload: "actions" });
@@ -6319,10 +6317,19 @@ try {
       assert.deepEqual(attack.damage.sheetBonus, { derived: `strike_spec_${kind[0]}` }, entry.id);
       assert.equal(attack.budget, "actions", entry.id);
       assert.equal(attack.lighter, tags.includes("agile") ? true : undefined, entry.id);
-      if (tags.includes("ranged")) assert.deepEqual(attack.toHit.abilities, ["dex"], entry.id);
-      else assert.equal(attack.reach, tags.includes("reach") ? 10 : 5, entry.id);
-      // a throw from a melee weapon is offered only when its swing may already use Dex
-      if (attack.reach !== undefined && attack.range !== undefined) assert.ok(tags.includes("finesse"), entry.id);
+      const thrown = /\bThrown\b/u.test(entry.item.stats.traits ?? "");
+      if (tags.includes("ranged")) {
+        assert.deepEqual(attack.toHit.abilities, ["dex"], entry.id);
+        assert.equal(attack.reach, undefined, entry.id);
+      } else {
+        assert.deepEqual(attack.toHit.abilities, tags.includes("finesse") ? ["str", "dex"] : ["str"], entry.id);
+        assert.equal(attack.reach, tags.includes("reach") ? 10 : 5, entry.id);
+        // a melee weapon is never thrown
+        assert.equal(attack.range, undefined, entry.id);
+        assert.equal(attack.modes, undefined, entry.id);
+      }
+      // Str to damage unless a ranged weapon that is not thrown (bows, crossbows, slings, the blowgun)
+      assert.deepEqual(attack.damage.abilities, tags.includes("ranged") && !thrown ? undefined : ["str"], entry.id);
     }
     assert.equal(weapons.filter((entry) => entry.item.attack).length, 85 - 4 - noStrike.length);
     // every weapon: no use; summaries within 300 characters; excluded rows stay out

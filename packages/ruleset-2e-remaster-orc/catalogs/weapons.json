@@ -58,8 +58,7 @@
             "type": { "stat": "damage_type" }
           },
           "reach": 5,
-          "toHit": { "abilities": ["str"], "sheetBonus": { "derived": "strike_bonus_martial" } },
-          "versatile": { "dice": "1d12" }
+          "toHit": { "abilities": ["str"], "sheetBonus": { "derived": "strike_bonus_martial" } }
         },
         "category": "weapon",
         "cost": { "amount": 4, "unit": "gp" },
@@ -391,7 +390,6 @@
             "type": { "stat": "damage_type" }
           },
           "lighter": true,
-          "range": { "normal": 10 },
           "reach": 5,
           "toHit": { "abilities": ["str", "dex"], "sheetBonus": { "derived": "strike_bonus_simple" } }
         },
@@ -487,8 +485,7 @@
             "type": { "stat": "damage_type" }
           },
           "reach": 5,
-          "toHit": { "abilities": ["str"], "sheetBonus": { "derived": "strike_bonus_advanced" } },
-          "versatile": { "dice": "1d12" }
+          "toHit": { "abilities": ["str"], "sheetBonus": { "derived": "strike_bonus_advanced" } }
         },
         "category": "weapon",
         "cost": { "amount": 3, "unit": "gp" },
@@ -580,7 +577,6 @@
             "type": { "stat": "damage_type" }
           },
           "lighter": true,
-          "range": { "normal": 20 },
           "reach": 5,
           "toHit": { "abilities": ["str", "dex"], "sheetBonus": { "derived": "strike_bonus_martial" } }
         },
@@ -735,8 +731,7 @@
             "type": { "stat": "damage_type" }
           },
           "reach": 5,
-          "toHit": { "abilities": ["str"], "sheetBonus": { "derived": "strike_bonus_martial" } },
-          "versatile": { "dice": "1d10" }
+          "toHit": { "abilities": ["str"], "sheetBonus": { "derived": "strike_bonus_martial" } }
         },
         "category": "weapon",
         "cost": { "amount": 2, "unit": "gp" },
@@ -1156,8 +1151,7 @@
             "type": { "stat": "damage_type" }
           },
           "reach": 5,
-          "toHit": { "abilities": ["str"], "sheetBonus": { "derived": "strike_bonus_martial" } },
-          "versatile": { "dice": "1d10" }
+          "toHit": { "abilities": ["str"], "sheetBonus": { "derived": "strike_bonus_martial" } }
         },
         "category": "weapon",
         "cost": { "amount": 2, "unit": "gp" },
@@ -1220,8 +1214,7 @@
             "type": { "stat": "damage_type" }
           },
           "reach": 5,
-          "toHit": { "abilities": ["str"], "sheetBonus": { "derived": "strike_bonus_martial" } },
-          "versatile": { "dice": "1d10" }
+          "toHit": { "abilities": ["str"], "sheetBonus": { "derived": "strike_bonus_martial" } }
         },
         "category": "weapon",
         "cost": { "amount": 2, "unit": "gp" },
@@ -2257,8 +2250,7 @@
             "type": { "stat": "damage_type" }
           },
           "reach": 5,
-          "toHit": { "abilities": ["str"], "sheetBonus": { "derived": "strike_bonus_simple" } },
-          "versatile": { "dice": "1d8" }
+          "toHit": { "abilities": ["str"], "sheetBonus": { "derived": "strike_bonus_simple" } }
         },
         "category": "weapon",
         "cost": { "amount": 0, "unit": "cp" },
@@ -2288,7 +2280,6 @@
             "type": { "stat": "damage_type" }
           },
           "lighter": true,
-          "range": { "normal": 20 },
           "reach": 5,
           "toHit": { "abilities": ["str", "dex"], "sheetBonus": { "derived": "strike_bonus_martial" } }
         },

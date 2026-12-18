@@ -2767,10 +2767,11 @@ const WEAPON_CATEGORIES = ["unarmed", "simple", "martial", "advanced"];
  * book does. To hit: Str, the better of Str and Dex for finesse, Dex for a ranged weapon, plus the category's
  * proficiency bonus off the sheet. Damage: the weapon's dice, Str for a melee or thrown weapon, and the
  * category's weapon specialization. Agile takes the lighter multiple attack penalty, a reach weapon reaches
- * 10 feet, and a ranged or thrown weapon carries its first range increment only (the Engine's long range is
- * not 2e's -2 an increment). The Engine's throw reads the swing's abilities, so a melee weapon throws only when
- * it is finesse. Reload 1 is a clip of one; the heavy crossbow's reload 2 has no such action, so it has no
- * Strike, and nor does a shield boss or spikes, which take no hand of their own.
+ * 10 feet, and a ranged weapon carries its first range increment only (the Engine's long range is not 2e's -2
+ * an increment). A melee weapon is never thrown: the Engine throws with the swing's abilities and 2e throws with
+ * Dex alone. Two-Hand keeps the one-handed die: the Engine's bigger die needs no grip change. Reload 1 is a
+ * clip of one; the heavy crossbow's reload 2 has no such action, so it has no Strike, and nor does a shield
+ * boss or spikes, which take no hand of their own.
  */
 function weaponAttack(source, where, derivedIds) {
   const tags = source.tags ?? [];
@@ -2785,10 +2786,8 @@ function weaponAttack(source, where, derivedIds) {
   const ranged = tags.includes("ranged");
   const finesse = tags.includes("finesse");
   const thrown = /\bThrown\b(?: (\d+) ft\.)?/u.exec(traits);
-  const twoHand = /\bTwo-Hand 1?d(\d+)\b/u.exec(traits);
   if (ranged === tags.includes("melee")) throw new Error(`${where}: a weapon is tagged melee or ranged`);
   if (ranged && !(stats.range > 0)) throw new Error(`${where}: a ranged weapon has a range`);
-  if (!ranged && thrown && !thrown[1]) throw new Error(`${where}: a thrown melee weapon names its range`);
   return {
     budget: "actions",
     toHit: {
@@ -2803,10 +2802,6 @@ function weaponAttack(source, where, derivedIds) {
       sheetBonus: { derived: `strike_spec_${kind}` },
     },
     ...(ranged ? { range: { normal: { stat: "range" } } } : { reach: tags.includes("reach") ? 10 : 5 }),
-    // ponytail: a finesse throw reads the better of Str and Dex where 2e reads Dex, so a character whose Str beats
-    // their Dex throws a dagger too well; a weapon mode with its own abilities in the Engine would split them
-    ...(!ranged && thrown && finesse ? { range: { normal: Number(thrown[1]) } } : {}),
-    ...(twoHand ? { versatile: { dice: `1d${twoHand[1]}` } } : {}),
     ...(tags.includes("agile") ? { lighter: true } : {}),
     ...(stats.reload === 1 ? { clip: { max: 1, reload: "actions" } } : {}),
   };

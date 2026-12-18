@@ -72,16 +72,16 @@ Bulk (carry stat); hands; damage dice and damage type; range; reload; weapon gro
 
 ## Strikes
 
-The generator gives every weapon an `attack` on the `actions` budget, built from its tags and stats; the source files hold no attack of their own.
+The generator gives every weapon except the heavy crossbow, shield boss and shield spikes an `attack` on the `actions` budget, built from its tags and stats; the source files hold no attack of their own.
 
 - **To hit:** Strength for a melee weapon, the better of Strength and Dexterity for a finesse one, and Dexterity for a ranged one, plus the proficiency bonus of the weapon's category (`strike_bonus_simple`, `_martial`, `_advanced` or `_unarmed`, read off the sheet).
 - **Damage:** the weapon's damage dice and type stats, plus Strength for a melee or thrown weapon (a bow or crossbow adds none), plus weapon specialization for its category (`strike_spec_<category>`). The blowgun has no dice and deals a flat 1.
 - **Agile** weapons take the lighter multiple attack penalty (-4 and -8). **Reach** weapons reach 10 feet; other melee weapons reach 5.
 - **Range:** a ranged weapon reads its range stat as its first range increment. The Engine's long range is plain or disadvantage, never 2e's -2 for each increment past the first, so nothing past the first increment is offered.
-- **Thrown melee weapons:** the Engine throws a weapon with the abilities it swings with, and a 2e throw uses Dexterity. A finesse weapon (dagger, filcher's fork, starknife) swings in reach and also throws to its listed range. A thrown weapon without finesse (club, hatchet, light hammer, spear, trident) is only swung.
-- **Two-Hand:** the larger die is the attack's `versatile` dice, dealt while the wielder's other hand is free.
+- **Thrown melee weapons** (club, dagger, filcher's fork, hatchet, light hammer, spear, starknife, trident) are only swung. The Engine throws a weapon with the abilities it swings with, and a 2e throw uses Dexterity alone, even for a finesse weapon.
+- **Two-Hand** weapons deal their one-handed die. The Engine would give the larger die whenever the other hand is free, with no action to change grip.
 - **Reload 1** (crossbow, hand crossbow, arbalest, sling, halfling sling staff, blowgun) is a clip of one shot, and loading it again takes an action. The heavy crossbow (reload 2) has no Strike, since the Engine's reload is one action. Shield boss and shield spikes have no Strike either: they take no hand of their own and are never held.
-- **Not modeled** (the trait text stays on the item): ammunition (no tag names an ammunition kind, so shots draw nothing), Backstabber, Backswing, Deadly, Disarm, Fatal, Forceful, Free-Hand, Jousting, Monk, Nonlethal, Parry, Propulsive, Ranged Trip, Shove, Sweep, Trip, Twin, Versatile B/P/S and Volley, plus weapon familiarity and other feats that change a weapon's category. The fist is not an item and has no Strike yet.
+- **Not modeled** (the trait text stays on the item): ammunition (no tag names an ammunition kind, so shots draw nothing), thrown weapons running out (a thrown javelin, dart, bola or shuriken never leaves the hand, so one can be thrown every action and drawing the next costs nothing), Two-Hand, Backstabber, Backswing, Deadly, Disarm, Fatal, Forceful, Free-Hand, Jousting, Monk, Nonlethal, Parry, Propulsive, Ranged Trip, Shove, Sweep, Trip, Twin, Versatile B/P/S and Volley, plus weapon familiarity and other feats that change a weapon's category. The fist is not an item and has no Strike yet.
 
 ## Heavy Armor Proficiency flag
 
