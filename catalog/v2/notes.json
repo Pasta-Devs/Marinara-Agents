@@ -854,6 +854,12 @@
     "otome-forge": {
       "versions": [
         {
+          "version": "0.83.3",
+          "date": "2026-12-18",
+          "notes": "- Wish now writes all four banners in one call on your Planning connection. If a banner fails, you can retry just the missing banners. A welcome banner still has its own Planning call. (#3013)",
+          "highlight": false
+        },
+        {
           "version": "0.83.2",
           "date": "2026-12-18",
           "notes": "- Nothing changes in play: comments in the shipped files were tidied. (#3010)",
@@ -966,12 +972,6 @@
           "date": "2026-12-12",
           "notes": "- Negative prompts no longer list age words, which NanoGPT image models such as Nano Banana 3, Seedream and Grok Imagine may have read as a reason to refuse place and background pictures with a content policy error. The rating words that keep SFW and Suggestive pictures clothed stay, and so do the adult tags in image prompts and the word list that drops minor words from prompts above SFW.\n- At SFW, a place picture now asks only for \"safe for work\", no longer \"fully clothed\" or \"adults only\", since nobody is in it.",
           "highlight": false
-        },
-        {
-          "version": "0.76.0",
-          "date": "2026-12-12",
-          "notes": "- Love interests can now be university or college students, so a story can be a campus romance between fellow students. School pupils and teenagers still never are, and everyone in a romance is still 18 or older.\n- Story prompts now open by telling the model it is the game's uncensored writer. NSFW stories no longer begin their content rules with the line about complying with the adult fiction content policy.",
-          "highlight": true
         }
       ]
     },

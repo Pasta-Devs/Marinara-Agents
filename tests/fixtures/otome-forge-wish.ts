@@ -222,9 +222,8 @@ export async function ageWorld(t: { store: OtomeStore; runId: string }, days: nu
   }));
 }
 
-/**
- * The P20 replies one open makes for a fresh rotation, one per kind in ROTATION_KINDS order (#2303: the Dates banner
- * last), featuring `featured` (and His Wardrobe's LI for hers).
- */
-export const rotationReplies = (featured = KAI, tag = "") =>
-  ROTATION_KINDS.map((kind) => JSON.stringify(bannerReply(kind, { featured, tag })));
+/** One P20 reply holds all the requested plans, keyed by banner kind. */
+export const rotationPlan = (featured = KAI, tag = "") =>
+  Object.fromEntries(ROTATION_KINDS.map((kind) => [kind, bannerReply(kind, { featured, tag })]));
+
+export const rotationReplies = (featured = KAI, tag = "") => [JSON.stringify(rotationPlan(featured, tag))];
