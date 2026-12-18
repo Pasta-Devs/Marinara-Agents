@@ -27,7 +27,7 @@
     "resources": true,
     "rests": true,
     "combat": true,
-    "summary": "A d20 with attribute modifier and proficiency rank against a DC, read as four degrees of success. Saves, Perception and the sixteen skills, class and spell DCs, hit points, hero points, focus points, spell slots, the dying track and the two rests. Fights by three actions and a reaction a turn, Strikes with every weapon against Armor Class, the multiple attack penalty, and initiative by Perception."
+    "summary": "A d20 with attribute modifier and proficiency rank against a DC, read as four degrees of success. Saves, Perception, the sixteen skills, class and spell DCs, hit points, hero and focus points, spell slots, the dying track, rests. Fights: three actions and a reaction, Strikes against AC with the multiple attack penalty. At 0 Hit Points a character is down until healed: no dying rule in a fight yet."
   },
   "resolution": {
     "kind": "dice-sum",
@@ -2138,7 +2138,7 @@
     ]
   },
   "battle": {
-    "$comment": "What a battle borrows from the sheet only when a game is not fighting by the combat block below, on an Engine without it: hit points, focus points as the energy bar, and the spell slots of ranks 1 to 9, the ranks a battle knows. No catalog entry has combat mechanics, so nothing is lent as a skill.",
+    "$comment": "What a battle borrows from the sheet only when a game is not fighting by the combat block below: hit points, focus points as the energy bar, and the spell slots of ranks 1 to 9, the ranks a battle knows. No catalog entry has combat mechanics, so nothing is lent as a skill.",
     "health": { "pool": "hp" },
     "energy": { "pool": "focus_points" },
     "slots": [
@@ -2190,7 +2190,11 @@
       "force",
       "sonic",
       "vitality",
-      "void"
+      "void",
+      "mental",
+      "poison",
+      "spirit",
+      "bleed"
     ]
   },
   "gm": {

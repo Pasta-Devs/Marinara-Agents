@@ -6860,7 +6860,7 @@ try {
     // Hide is not offered: the Engine's hidden is unseen and untargetable, 2e's is a flat check
     assert.equal(c.hiding, undefined);
     assert.equal(c.dying, undefined);
-    // the damage types: physical, energy, and every type a weapon deals
+    // the damage types: physical, energy, mental, poison, spirit and bleed, and every type a weapon deals
     assert.deepEqual(c.damageTypes, [
       "bludgeoning",
       "piercing",
@@ -6873,6 +6873,10 @@ try {
       "sonic",
       "vitality",
       "void",
+      "mental",
+      "poison",
+      "spirit",
+      "bleed",
     ]);
     for (const weapon of entriesOf("weapons")) {
       const type = weapon.item?.stats?.damage_type;
@@ -6884,8 +6888,8 @@ try {
       if (weapon.item?.attack) assert.ok(budgetIds.includes(weapon.item.attack.budget), weapon.id);
     }
     assert.equal(definition.coverage.combat, true);
-    // the battle block is only for a game not fighting by the combat block
-    assert.match(battle.$comment, /only when a game is not fighting by the combat block/u);
+    // the Engine holds the coverage summary to 400 characters
+    assert.ok(definition.coverage.summary.length <= 400, `${definition.coverage.summary.length} characters`);
   }
 
   // field budget: the Engine allows 240; the real feat flags come with the class feats
