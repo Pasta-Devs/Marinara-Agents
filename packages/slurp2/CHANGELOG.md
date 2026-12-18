@@ -1,5 +1,9 @@
 # Slurp release notes
 
+## 0.7.1 — 2026-12-18
+
+- Changed: Slurp's background work (automatic refreshes and posts, the audience, messages and follow-ups, the world clock, payment recovery and the automatic purge) no longer uses the Engine's web server. The automatic refresh asks Slurp's own refresh route directly, and everything stops through Slurp's own cleanup when Slurp is turned off or Marinara closes. No behaviour changes. (#3004)
+
 ## 0.7.0 — 2026-12-18
 
 - Changed: Slurp asks the Engine for the Engine's own pictures instead of opening its folders. That covers character and persona avatars (for the small copies the feed shows), the gallery pictures a post links to (when a model looks at them) and Professor Mari's sprites (references for her pictures).

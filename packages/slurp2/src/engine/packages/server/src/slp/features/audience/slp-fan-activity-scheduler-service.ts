@@ -1,5 +1,5 @@
 import { slpAutomaticGenerationAllowed, withSlpAutomaticGeneration } from "../../base/model/slp-generation-hours.js";
-import type { FastifyInstance } from "fastify";
+import type { DB } from "../../../db/connection.js";
 import { logger } from "../../../lib/logger.js";
 import { runCreatorFanActivity, type SlpCreatorFanRunResult } from "./slp-fan-activity-operation.js";
 import { slurpPollBackoffMs } from "../../base/model/slp-poll-backoff.js";
@@ -8,10 +8,7 @@ import { slurpPausedNow } from "../../data/settings/slp-pause-storage.js";
 const INITIAL_DELAY_MS = 45_000;
 const POLL_MS = 60_000;
 
-export function startCreatorFanActivityScheduler(
-  app: FastifyInstance,
-  registerStop?: (stop: () => Promise<void>) => void,
-) {
+export function startCreatorFanActivityScheduler(app: { db: DB }, registerStop: (stop: () => Promise<void>) => void) {
   let stopped = false;
   let active: Promise<SlpCreatorFanRunResult> | null = null;
   let timer: ReturnType<typeof setTimeout> | null = null;
@@ -49,12 +46,7 @@ export function startCreatorFanActivityScheduler(
     if (timer) clearTimeout(timer);
     await active?.catch(() => {});
   };
-  registerStop?.(stop);
+  registerStop(stop);
   schedule(INITIAL_DELAY_MS);
-  app.addHook("onClose", async () => {
-    stopped = true;
-    if (timer) clearTimeout(timer);
-    await active?.catch(() => {});
-  });
   return { stop };
 }

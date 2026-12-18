@@ -61,7 +61,7 @@ export function createStoryEngineStorage(context: SlurpStorageContext) {
     /** The running events' multiplier on one target, for one Creator or (no id) for everybody. */
     async platformInfluenceMultiplier(target: SlpInfluenceTarget, creatorAccountId?: string, at = slurpWorldNow()) {
       const settings = await this.getSettings();
-      // A running storyline's stage influences on its lead count with the events (PR 6).
+      // A running storyline's stage influences on its lead count with the events.
       const stages =
         creatorAccountId && slpExtensionOn(settings, "storylines")
           ? await slurpDramaStageFactor(settingsStore, creatorAccountId, target)

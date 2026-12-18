@@ -18,7 +18,7 @@ export function slpWithSetPictureChange(
   change: {
     replaced: boolean;
     crop: SlpPostImageCrop | null | undefined;
-    /** The new file's pixel size (V's frame ratio); the old picture's size never stays on a new one. */
+    /** The new file's pixel size (for the frame ratio); the old picture's size never stays on a new one. */
     size?: { width: number; height: number } | null;
   },
 ): unknown[] | null {

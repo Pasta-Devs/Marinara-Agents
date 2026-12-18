@@ -325,7 +325,7 @@ export function slpSceneStageProfile(draft: SlpSceneDraft, disclosureMode: SlpId
 }
 
 /**
- * The limits moment as the strategy lines sign-ups wrote before 7b, or "" when nothing was said.
+ * The limits moment as the strategy lines older sign-ups wrote, or "" when nothing was said.
  * Kept as the one statement of that old format: the server moves such lines into the Creator's
  * spice (`slpSpiceFromStrategyText`). New sign-ups write `slpSceneSpicePatch` instead.
  */

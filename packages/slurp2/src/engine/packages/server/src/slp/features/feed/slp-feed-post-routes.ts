@@ -247,7 +247,7 @@ export async function slpFeedPostRoutes(app: SlpRouter, deps: SlpRouteDeps) {
     return !readable || readable.locked ? null : readable;
   }
   // Access-checked serving for NoodleR-owned media. This entire router is installed
-  // through registerPrivilegedRoutes, so the host authenticates the Engine owner before
+  // through api.registerRoutes, so the host authenticates the Engine owner before
   // any handler runs. A persona query additionally gates that owner-scoped request as a fan
   // (subscriber/unlock/hidden all enforced), which is why audience-facing projections bind
   // the viewer's persona into every media URL they hand out. No persona is the owner path,

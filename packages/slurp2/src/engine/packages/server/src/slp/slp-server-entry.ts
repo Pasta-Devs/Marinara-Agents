@@ -4,7 +4,7 @@ import { slpCanonAnchorRoutes } from "./features/feed/slp-canon-anchor-routes.js
 import type { SceneOriginProvider } from "@marinara-engine/shared";
 import { createSlpSceneOriginProvider } from "./features/messages/scenes/slp-roleplay-scene-origin.js";
 import { setSlpScenesAvailable } from "./base/host/slp-scene-host.js";
-import type { FastifyInstance, InjectOptions } from "fastify";
+import type { FastifyInstance } from "fastify";
 import { createSlpRouteHost } from "./features/viewer/slp-route-host.js";
 import { createSlpViewerContext } from "./features/viewer/slp-viewer-context.js";
 import { slpMediaRoutes } from "./features/media/slp-media-routes.js";
@@ -124,7 +124,6 @@ export async function activate({
     registerPromptContext?(
       contributor: (request: SlurpChatContextRequest) => Promise<string | null>,
     ): () => void | Promise<void>;
-    runInternalRoute?: (options: InjectOptions | string) => ReturnType<FastifyInstance["inject"]>;
     /** Capability API 1.66 with the `scenes` permission: DM threads become scene origins. */
     registerSceneOrigin?(provider: SceneOriginProvider): () => void | Promise<void>;
     runtime?: SlpWardrobeRuntime & { integrations?: CapabilityIntegrationHost };
@@ -213,7 +212,9 @@ export async function activate({
     addTeardown(() => firstPostQueue.stop());
     startSlpAutoPostScheduler(app, addTeardown);
     startCreatorFanActivityScheduler(app, addTeardown);
-    startSlpRefreshScheduler(app, addTeardown, api.runInternalRoute);
+    const refresh = router.routes.find((route) => route.method === "POST" && route.path === "/refresh");
+    if (!refresh) throw new Error("Slurp's refresh route is missing");
+    startSlpRefreshScheduler(app, addTeardown, refresh.handler);
     startSlurpMessageScheduler(app, addTeardown);
     startSlurpPaymentRecoveryScheduler(app, addTeardown);
     startSlurpFollowUpScheduler(app, addTeardown);

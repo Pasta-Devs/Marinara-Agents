@@ -35,7 +35,7 @@ export const SLURP_COLLAB_INTERESTS: readonly { id: string; words: RegExp; ideas
   {
     id: "food",
     // Not coffee or "bakery": nearly every card drinks coffee, and "lives above a bakery" is a place. Both
-    // made a climbing coach a flour brand's pick in the 7b-c measure.
+    // made a climbing coach a flour brand's pick in a measured run.
     words:
       /\b(cook\w*|bak(e|es|er|ing)|chef|kitchen|recipes?|food\w*|Küche|kochen|backen|Backstube|Bäcker\w*|Brot)\b/iu,
     ideas: [

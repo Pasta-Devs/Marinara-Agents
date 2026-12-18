@@ -1,14 +1,11 @@
-import type { FastifyInstance } from "fastify";
+import type { DB } from "../../../db/connection.js";
 import { logger } from "../../../lib/logger.js";
 import { createSlurpMessagesStorage } from "../../data/slp-storage.js";
 
 const POLL_MS = 60_000;
 
 /** Revisit fresh charging intents after their five-minute lease expires. */
-export function startSlurpPaymentRecoveryScheduler(
-  app: FastifyInstance,
-  registerStop?: (stop: () => Promise<void>) => void,
-) {
+export function startSlurpPaymentRecoveryScheduler(app: { db: DB }, registerStop: (stop: () => Promise<void>) => void) {
   let stopped = false;
   let timer: ReturnType<typeof setTimeout> | null = null;
   let active: Promise<void> | null = null;
@@ -40,8 +37,7 @@ export function startSlurpPaymentRecoveryScheduler(
     await active?.catch(() => undefined);
   };
 
-  registerStop?.(stop);
-  app.addHook("onClose", stop);
+  registerStop(stop);
   schedule();
   return { pollNow, stop };
 }

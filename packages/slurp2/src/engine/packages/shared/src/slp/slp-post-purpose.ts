@@ -96,7 +96,7 @@ function hash(value: string): number {
 /**
  * How often each Story job comes up when it is available (`slurpStoryPurpose`). The player sets them
  * with one slider per job (Settings › Posting, `storyJobs`, 0-10, 0 = never); the balanced default
- * is 3b's 4 / 3 / 2 / 1.5 / 1.5 / 1.5 doubled.
+ * is the earlier 4 / 3 / 2 / 1.5 / 1.5 / 1.5, doubled.
  */
 export const SLURP_STORY_JOB_DEFAULTS = {
   countdown: 8,

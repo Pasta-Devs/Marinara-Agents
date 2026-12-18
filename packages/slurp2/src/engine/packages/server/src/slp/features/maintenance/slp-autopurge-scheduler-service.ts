@@ -1,4 +1,4 @@
-import type { FastifyInstance } from "fastify";
+import type { DB } from "../../../db/connection.js";
 import { logger } from "../../../lib/logger.js";
 import { createSlurpStorage } from "../../data/slp-storage.js";
 import { runSlurpAutopurge } from "./slp-autopurge.js";
@@ -10,7 +10,7 @@ import { readCreatorMediaPath, unlinkCreatorMedia } from "../../base/media/slp-m
 const POLL_MS = 60_000;
 
 /** Run an overdue purge on startup, then keep checking while the Engine stays online. */
-export function startSlurpAutopurgeScheduler(app: FastifyInstance, registerStop?: (stop: () => Promise<void>) => void) {
+export function startSlurpAutopurgeScheduler(app: { db: DB }, registerStop: (stop: () => Promise<void>) => void) {
   let stopped = false;
   let timer: ReturnType<typeof setTimeout> | null = null;
   let active: Promise<void> | null = null;
@@ -70,8 +70,7 @@ export function startSlurpAutopurgeScheduler(app: FastifyInstance, registerStop?
     await active?.catch(() => undefined);
   };
 
-  registerStop?.(stop);
-  app.addHook("onClose", stop);
+  registerStop(stop);
   void pollNow();
   return { pollNow, stop };
 }

@@ -1,5 +1,5 @@
 /** What a brand deal play shows before it runs: the fit and the preview card. */
-/** Whether a product fits a Creator (the Stir brand picker): both spice and brand words, R's two fit rules. */
+/** Whether a product fits a Creator (the Stir brand picker): both spice and brand words. */
 export type SlpBrandFit = "fits" | "spice" | "offBrand";
 
 /**

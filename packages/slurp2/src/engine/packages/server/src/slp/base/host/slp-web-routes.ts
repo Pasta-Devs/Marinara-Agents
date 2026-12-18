@@ -1,5 +1,10 @@
 import type { DB } from "../../../db/connection.js";
-import { hostFeatureErrorBody, isHostFeatureUnavailableError, type HostWebRoute } from "../../../lib/host-runtime.js";
+import {
+  hostFeatureErrorBody,
+  isHostFeatureUnavailableError,
+  type HostResponseRoute,
+  type HostWebRoute,
+} from "../../../lib/host-runtime.js";
 import { logger } from "../../../lib/logger.js";
 
 /** What a Slurp route handler reads: the parts of the request Fastify gave it, and the standard Request itself. */
@@ -111,14 +116,14 @@ export interface SlpRouter {
 /**
  * Collects Slurp's routes for api.registerRoutes (Capability API 1.868). Each handler gets a request and a reply shaped
  * like the Fastify ones it was written for; a returned value is sent as Fastify sent it, and a missing host member
- * answers HTTP 501, as withHostFeatureErrors did for the Fastify routes.
+ * answers HTTP 501, as the Fastify routes did.
  *
  * ponytail: the about 320 handlers keep Fastify's `reply.code(n).send(x)` instead of returning a Response each, so
  * this file holds the small part of Fastify's reply they use. Rewrite a route file to return Responses and values,
  * then drop SlpReply once none uses it.
  */
-export function createSlpRouter(db: DB): SlpRouter & { routes: HostWebRoute[] } {
-  const routes: HostWebRoute[] = [];
+export function createSlpRouter(db: DB): SlpRouter & { routes: HostResponseRoute[] } {
+  const routes: HostResponseRoute[] = [];
   const add =
     (method: HostWebRoute["method"]): AddRoute =>
     (path: string, optionsOrHandler: SlpRouteOptions | SlpHandler, routeHandler?: SlpHandler) => {
@@ -144,12 +149,12 @@ export function createSlpRouter(db: DB): SlpRouter & { routes: HostWebRoute[] } 
           try {
             for (const preHandler of preHandlers) {
               await preHandler(req, reply);
-              if (reply.sent) return reply.response;
+              if (reply.sent) return reply.response!;
             }
             const answer = await handler(req, reply);
             // As Fastify did: a returned value is sent with the status and headers the route set, undefined as empty.
             if (!reply.sent) reply.send(answer === reply ? undefined : answer);
-            return reply.response;
+            return reply.response!;
           } catch (error) {
             if (isHostFeatureUnavailableError(error))
               return Response.json(hostFeatureErrorBody(error), { status: 501 });
