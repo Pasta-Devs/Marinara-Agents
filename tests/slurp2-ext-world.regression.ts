@@ -1,6 +1,6 @@
 /**
- * Living world (docs/CONFIGURATOR.md): off, no platform event or trend runs or shows,
- * while the saved events and trends stay. Both tick lists run the same systems.
+ * Living world (docs/CONFIGURATOR.md): off, no platform event or trend runs or shows, while the
+ * saved events and trends stay. Both tick lists run the same systems.
  */
 import assert from "node:assert/strict";
 import { readdirSync, statSync } from "node:fs";

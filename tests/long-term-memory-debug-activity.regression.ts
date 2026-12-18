@@ -69,8 +69,8 @@ assert.equal(errorsOnly[0].operationId, "op-partial");
 assert.equal(errorsOnly[0].events.length, 3, "the filtered operation keeps its full event list");
 assert.equal(deriveOperationStatus(errorsOnly[0].events), "completed_with_warnings");
 
-// A started-only operation with no completion past the threshold reads
-// "No completion recorded"; a recent one still reads "Running".
+// A started-only operation with no completion past the threshold reads "No completion
+// recorded"; a recent one still reads "Running".
 const now = Date.parse("2026-10-07T12:00:00.000Z");
 const stale = [
   event({ operationId: "op-stale", action: "extract_source_note", status: "started", ts: "2026-10-05T10:00:00.000Z" }),

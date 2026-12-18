@@ -1,8 +1,8 @@
 /**
- * Slurp Support is one account with one thread per Creator, shared by every persona. Older
- * data kept Support's lines inside persona chats; the migration moves them (no loss, idempotent,
- * also after a restore). What Support says may change the Creator (mood, focus, plans, memory),
- * never a persona's relationship. Runs the real rules on an in-memory store; wiring pins at the end.
+ * Slurp Support is one account with one thread per Creator, shared by every persona. Older data kept
+ * Support's lines inside persona chats; the migration moves them (no loss, idempotent, also after a
+ * restore). What Support says may change the Creator (mood, focus, plans, memory), never a persona's
+ * relationship. Runs the real rules on an in-memory store; wiring pins at the end.
  */
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";

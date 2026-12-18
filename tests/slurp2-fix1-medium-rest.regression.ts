@@ -77,8 +77,8 @@ assert.match(
   read("client/src/slp/features/messages/SlpThreadHeader.tsx"),
   /const threadId = thread\?\.id \?\? threadIdProp;/u,
 );
-// Pin changed on purpose: both routes build the relationship through one helper that
-// lists the follow-ups; the intent (the compose route carries them) is unchanged.
+// Pin changed on purpose: both routes build the relationship through one helper that lists the
+// follow-ups; the intent (the compose route carries them) is unchanged.
 assert.match(threadRoutes, /const relationshipFor = [\s\S]*scheduledFollowUps: thread\.scheduledFollowUps,/u);
 assert.match(threadRoutes, /relationship: thread \? await relationshipFor\(thread, creator, "viewer"/u);
 // ── The Story ring means "not watched" ──

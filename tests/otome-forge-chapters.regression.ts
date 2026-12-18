@@ -126,8 +126,8 @@ test("an arc's middle chapter ends on a riddle, any kind of arc, with its climax
   assert.match(String(normalizeChapterPlan(parse(climaxLast), context({ riddle: true }))), /riddle: put any climax/);
   const plain = normalizeChapterPlan(parse(planReply()), context());
   assert.ok(typeof plain === "object" && !plain.nodes.some((entry) => entry.riddle), "no riddle elsewhere");
-  // The riddle's node is never the side-with scene too (#2447): the riddle takes its last segment, where
-  // the side-with choice may be. The same mark holds on a chapter with no riddle.
+  // The riddle's node is never the side-with scene too (#2447): the riddle takes its last segment, where the side-with
+  // choice may be. The same mark holds on a chapter with no riddle.
   const marked = planReply({
     nodes: planReply().nodes.map((entry: object, n: number) => (n === 6 ? { ...entry, sideWith: true } : entry)),
   });

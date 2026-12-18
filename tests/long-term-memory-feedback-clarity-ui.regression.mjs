@@ -215,8 +215,8 @@ assert.equal(
 assert.equal(locale["ui.longTermMemory.sourcesworkspace.syncSelected_8c57bdb"], undefined);
 assert.equal(locale["ui.longTermMemory.sourcesworkspace.refreshSelectedSources"], "Refresh selected sources");
 assert.equal(locale["ui.longTermMemory.activityview.totalTokens"], "Total: {{count}} tokens");
-// #1210: the switch gates recall explanations only (extraction/apply logging is separate), lives on the
-// Activity page, saves on its own, and says it applies from the next reply.
+// #1210: the switch gates recall explanations only (extraction/apply logging is separate), lives on the Activity
+// page, saves on its own, and says it applies from the next reply.
 assert.equal(locale["ui.longTermMemory.activityview.recordRecallExplanations"], "Record recall explanations");
 assert.match(locale["ui.longTermMemory.activityview.recordRecallExplanationsHint"], /from the next reply/u);
 assert.equal(locale["ui.longTermMemory.memorysettings.recordDebugActivity"], undefined);

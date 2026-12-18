@@ -1,5 +1,5 @@
-// Otome Hearth's phone: private threads with one reply in flight each, history pages, a send that lands once (its
-// id sent again makes no second message or call), Retry after a failed reply, P17 written as a message from him alone
+// Otome Hearth's phone: private threads with one reply in flight each, history pages, a send that lands once (its id
+// sent again makes no second message or call), Retry after a failed reply, P17 written as a message from him alone
 // (the knowledge boundary, his chat contract, the comfort rule, his stage, a rupture, the quoted note, nothing hidden,
 // never the protagonist's words), Close and remember (one session, P18 on the summary contract, a verbatim quote, the
 // capped affection once, a replay earning nothing, the cap on the player's own day), a closed session as a `chat`
@@ -2378,8 +2378,7 @@ function friendChatPrompt() {
  * Retaken for the rewording of Explicit Heat's line in its content contract.
  * Retaken for #2629, which rewords the writing rules' grievance line.
  * Retaken for #2720, which adds a line on people's motives to the writing rules.
- * Retaken for #2726, in which the affection line says it never caps a scene and the intimacy choice rule
- * is reworded.
+ * Retaken for #2726, in which the affection line says it never caps a scene and the intimacy choice rule is reworded.
  * Retaken for #2735, in which the content contract's school-role sentence allows a university student.
  */
 const FRIEND_CHAT_BEFORE = "3d0efce5b593715e";

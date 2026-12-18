@@ -38,8 +38,8 @@ assert.ok(brief.indexOf(scene.action) < brief.indexOf(scene.setting), "action le
 // A draft is for an image model: short, positive, and free of rule prose that becomes content.
 assert.ok(brief.length < 700, `draft too long: ${brief.length}`);
 assert.doesNotMatch(brief, /Describe the photograph|Never |no first-person|One photograph this person/u);
-// The screenshot phrase is now "caught mid-motion …" ("still frame from a video" drew
-// REC and player overlays). What holds is that the camera phrase is in the draft.
+// The screenshot phrase is now "caught mid-motion …" ("still frame from a video" drew REC and player
+// overlays). What holds is that the camera phrase is in the draft.
 assert.ok(brief.includes(slurpCameraSourcePhoto("screenshot")), "the camera phrase reaches the draft");
 
 // The level is a positive phrase; what it forbids goes to the negative prompt.

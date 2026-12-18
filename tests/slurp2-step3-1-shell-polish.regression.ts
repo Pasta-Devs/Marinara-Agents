@@ -7,8 +7,8 @@ import {
   newestSlpFeedTime,
 } from "../packages/slurp2/src/engine/packages/client/src/slp/features/feed/slp-feed-refresh";
 
-// Shell polish after a real-phone test (see-through nav, content behind
-// the nav, list ends clear it, slower bar motion, no refresh action, smooth images, no canvas motes).
+// Shell polish after a real-phone test (see-through nav, content behind the nav, list ends clear
+// it, slower bar motion, no refresh action, smooth images, no canvas motes).
 const slp = join(import.meta.dirname, "..", "packages/slurp2/src/engine/packages/client/src/slp");
 const src = (path: string) => readFileSync(join(slp, path), "utf8");
 const shell = src("modules/chrome/SlpShell.tsx");
@@ -159,8 +159,8 @@ for (const [file, count] of [
 assert.match(src("features/messages/SlpThreadComposer.tsx"), /mb-\[var\(--slp-nav-live,0px\)\]/u);
 assert.match(src("features/creators/SlpStageProfileForm.tsx"), /sticky bottom-\[var\(--slp-nav-live,0px\)\]/u);
 
-// Slower, softer bars (design easing); reduced motion keeps them still. On a
-// phone, 360 ms still felt abrupt, the glide is now 450–550 ms.
+// Slower, softer bars (design easing); reduced motion keeps them still. On a phone, 360 ms still felt
+// abrupt, the glide is now 450–550 ms.
 const bar = Number(motion.match(/bar: (\d+),/u)?.[1]);
 assert.ok(bar >= 450 && bar <= 550, `bar motion ${bar} ms`);
 // The bars glide on their own even ease-in-out, not the front-loaded design ease.

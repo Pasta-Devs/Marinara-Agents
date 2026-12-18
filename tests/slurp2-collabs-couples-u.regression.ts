@@ -1,10 +1,10 @@
 /**
- * Collabs are WORK, couples are LIFE. A collab is announced, drops on its day on
- * both pages with tags and the agreed split, may be a spicy shoot planned in DMs, and brings fans
- * across. A couple posts their own life with the partner as a cameo (no tag, no split, only a shared
- * page splits), with crushes before and exes after, jealousy over the other's collabs and fans who
- * take it personally. Plus two decisions built here: "Mark as posted" for an owed #ad, and
- * a held drop hour that wins over the player's idea. Old data reads back safely.
+ * Collabs are WORK, couples are LIFE. A collab is announced, drops on its day on both pages with tags
+ * and the agreed split, may be a spicy shoot planned in DMs, and brings fans across. A couple posts
+ * their own life with the partner as a cameo (no tag, no split, only a shared page splits), with
+ * crushes before and exes after, jealousy over the other's collabs and fans who take it personally.
+ * Plus two decisions built here: "Mark as posted" for an owed #ad, and a held drop hour that wins over
+ * the player's idea. Old data reads back safely.
  */
 import assert from "node:assert/strict";
 import { slurp2Source } from "./slurp2-source";

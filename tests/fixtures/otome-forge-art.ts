@@ -1,6 +1,6 @@
-// The scene art and audio of a forged Otome Forge world: the story fixture's world with an image connection, an
-// image client that counts paid calls, a chapter and beats written straight into the store, and the art and audio
-// routes on a fake router.
+// The scene art and audio of a forged Otome Forge world: the story fixture's world with an image connection, an image
+// client that counts paid calls, a chapter and beats written straight into the store, and the art and audio routes on a
+// fake router.
 import assert from "node:assert/strict";
 import type {
   Beat,

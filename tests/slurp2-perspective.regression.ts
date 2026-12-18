@@ -1,6 +1,6 @@
 /**
- * Viewpoint words per image-model family, the device filter, one copy of each
- * appearance trait, the "Enhance image prompts" budget row, and the two ad picture formats.
+ * Viewpoint words per image-model family, the device filter, one copy of each appearance trait, the
+ * "Enhance image prompts" budget row, and the two ad picture formats.
  * PERSPECTIVE-RESEARCH.md holds the research behind the phrase tables.
  */
 import assert from "node:assert/strict";

@@ -1,5 +1,5 @@
-// Otome Hearth's Home and phone in the Engine's Home tab, with /api/otome-forge/** stubbed: the layered Home with
-// his figure and face before a painted place, the message of the day written once (and never asked for again by itself
+// Otome Hearth's Home and phone in the Engine's Home tab, with /api/otome-forge/** stubbed: the layered Home with his
+// figure and face before a painted place, the message of the day written once (and never asked for again by itself
 // after a failure), his mood, tap lines that need no Otome request (and annoy him after too many, his face showing it),
 // each voiced with his card's Engine voice under a cache key and cut short by Me, Play (cached), Him / Me, Home read
 // again on each visit under the Engine's 30 s cache (a rupture that opens brings a curt note, its repair a new warm one
@@ -1865,8 +1865,8 @@ function homeLayout(root: Locator) {
           boxRight: box.right,
         };
       })(),
-      // The rail's round buttons share a row at its foot (Remind Me, Your thoughts… of #2127, #2587's Goodnight
-      // and the Hearth's door of #2542): each counts as a button of its own.
+      // The rail's round buttons share a row at its foot (Remind Me, Your thoughts… of #2127, #2587's Goodnight and the
+      // Hearth's door of #2542): each counts as a button of its own.
       rail: named(".of-home-rail > :not(.of-home-rail-row), .of-home-rail-row > *", (node) => `rail: ${label(node)}`),
       covers: [
         ...named(".of-note", () => "note"),

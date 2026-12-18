@@ -481,8 +481,8 @@ assert.ok(
     }
 }
 
-// Chapters on the way to a live page, the scene moving on by itself, a good next
-// move in every moment, and prompts that give the character a goal and the player their part.
+// Chapters on the way to a live page, the scene moving on by itself, a good next move in every
+// moment, and prompts that give the character a goal and the player their part.
 {
   const empty = slpSceneInitialState().draft;
   const named = { ...empty, displayName: "Velvet Moth", handle: "velvetmoth" };

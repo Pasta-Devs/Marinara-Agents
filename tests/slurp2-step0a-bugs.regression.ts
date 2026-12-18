@@ -2,8 +2,8 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
-// The redesign's confirmed defects from a UI review. Source-shape checks, the
-// same kind the neighbouring Slurp2 regressions use: each fix has one line that must not regress.
+// The redesign's confirmed defects from a UI review. Source-shape checks, the same kind the
+// neighbouring Slurp2 regressions use: each fix has one line that must not regress.
 const slp = join(import.meta.dirname, "..", "packages/slurp2/src/engine/packages/client/src/slp");
 const src = (path: string) => readFileSync(join(slp, path), "utf8");
 

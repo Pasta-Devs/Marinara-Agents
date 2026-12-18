@@ -1,7 +1,7 @@
 /**
- * The kink theme packs (docs/SPICY.md): five packs, off by default; each storyline is valid, reaches only
- * Creators at its level with no hard-no against it, a fan vote leads to a stage with her set, and the ending puts
- * the set in her closet.
+ * The kink theme packs (docs/SPICY.md): five packs, off by default; each storyline is valid, reaches only Creators
+ * at its level with no hard-no against it, a fan vote leads to a stage with her set, and the ending puts the set in
+ * her closet.
  */
 import assert from "node:assert/strict";
 import {

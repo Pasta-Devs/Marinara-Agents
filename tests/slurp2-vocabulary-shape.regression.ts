@@ -2,9 +2,9 @@ import assert from "node:assert/strict";
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 
-// The Engine Noodle declarations were copied into Slurp2's own `slp` shared root and
-// renamed. Every copied declaration, renamed back through the recorded map and stripped of comments
-// and formatting, must match the Engine original. The only exceptions are the divergences listed in
+// The Engine Noodle declarations were copied into Slurp2's own `slp` shared root and renamed. Every
+// copied declaration, renamed back through the recorded map and stripped of comments and
+// formatting, must match the Engine original. The only exceptions are the divergences listed in
 // INTENDED_DELTAS: Slurp-only fields, validator changes and Slurp's own prompt wording. Each entry
 // has a comment. Any other difference fails. Nothing may be removed from the map, and a new entry
 // needs a comment.

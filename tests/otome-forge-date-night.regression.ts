@@ -1,7 +1,7 @@
-// Otome Hearth's dates (#2303, won from Wish and played with whoever the player takes): a date of three scenes is
-// one plan call and three beats (4 model calls); each date beat has one choice scored by option index, the scores
-// never reach the client before the date ends, and a date never ends on a big choice; the outcome follows the total of
-// the first-play picks; every outcome pays once (a replay pays nothing), its Starlight within the day's cap and its
+// Otome Hearth's dates (#2303, won from Wish and played with whoever the player takes): a date of three scenes is one
+// plan call and three beats (4 model calls); each date beat has one choice scored by option index, the scores never
+// reach the client before the date ends, and a date never ends on a big choice; the outcome follows the total of the
+// first-play picks; every outcome pays once (a replay pays nothing), its Starlight within the day's cap and its
 // affection in full (#2608), never counted toward the games' daily cap; a date is written once
 // per love interest: the same company again is refused, and a company with someone new writes a new playthrough whose
 // affection is split among its first-timers; a date taken with several has them in every scene, is scored for them
@@ -1424,27 +1424,26 @@ test("the aphrodisiac is refused under SFW Heat; under Fade or Explicit desire b
 // The writing rules, the spoken-line rule and the pacing line are reworded for plainer speech, narration and plot, so
 // every prompt that carries them moved.
 // The story context names the central mystery, and the affection line asks for tension, then smaller intimate scenes past level 10, so these moved.
-// Spoken lines run like real conversation, narration goes in whole sentences in order, the
-// protagonist may be silly or wrong, faces contradict words only now and then, and the built-in sentence patterns are
-// banned in narration only, so every prompt with them moved.
-// #2513: whole sentences are narration's alone, speech is said on the spot, two stiff patterns are banned
-// everywhere and flourishes of speech join the tells, so every prompt with the writing rules or the spoken-line rule moved.
-// #2521: the writing rules' voice line is a paragraph on distinct, natural voices, and the
-// spoken-line rule loses the clause it covers, so every prompt with the writing rules or the spoken-line rule moved.
-// The voice line is back to how people's lives make them speak, with a sentence on clever people,
-// and the spoken-line rule gets its clause back, so the same prompts moved again.
+// Spoken lines run like real conversation, narration goes in whole sentences in order, the protagonist may be silly or
+// wrong, faces contradict words only now and then, and the built-in sentence patterns are banned in narration only, so
+// every prompt with them moved.
+// #2513: whole sentences are narration's alone, speech is said on the spot, two stiff patterns are banned everywhere
+// and flourishes of speech join the tells, so every prompt with the writing rules or the spoken-line rule moved.
+// #2521: the writing rules' voice line is a paragraph on distinct, natural voices, and the spoken-line rule loses the
+// clause it covers, so every prompt with the writing rules or the spoken-line rule moved.
+// The voice line is back to how people's lives make them speak, with a sentence on clever people, and the spoken-line
+// rule gets its clause back, so the same prompts moved again.
 // The scene writer writes no cg brief (a key image's prompt is written from the scene), so its language line
 // asks for "tags in English" only, and every scene moved.
-// #2577: a love interest's bible holds no sample lines, so the plan's full bible lost its empty
-// `samples` and the plan moved by that alone.
-// #2629: the writing rules say an open grievance shows in how its holder treats the other, and the
-// scenes' choice effects ask for options that can hurt a love interest, so the plan and every scene moved.
-// #2720: the writing rules gain a line on people's motives, so the plan and every scene
-// moved.
-// #2726: the affection line says it never caps a scene and the intimacy choice rule is reworded, so the
-// plan and every scene moved.
-// #2735: story prompts open with the writer's role and the content contract's school-role sentence allows
-// a university student, so the plan and every scene moved.
+// #2577: a love interest's bible holds no sample lines, so the plan's full bible lost its empty `samples` and the plan
+// moved by that alone.
+// #2629: the writing rules say an open grievance shows in how its holder treats the other, and the scenes' choice
+// effects ask for options that can hurt a love interest, so the plan and every scene moved.
+// #2720: the writing rules gain a line on people's motives, so the plan and every scene moved.
+// #2726: the affection line says it never caps a scene and the intimacy choice rule is reworded, so the plan and every
+// scene moved.
+// #2735: story prompts open with the writer's role and the content contract's school-role sentence allows a university
+// student, so the plan and every scene moved.
 const BEFORE_GIFTS: Record<string, string> = {
   plan: "3c4dffc2d753d1a5",
   scene1: "762632f4e29a2d7a",

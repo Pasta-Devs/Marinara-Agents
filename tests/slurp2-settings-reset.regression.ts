@@ -46,8 +46,8 @@ assert.match(
 );
 const routes = slurp2Source("packages/slurp2/src/engine/packages/server/src/routes/slurp.routes.ts");
 // The defaults are normalized like stored settings, so a fresh install differs in nothing.
-// On purpose: an untouched "Posts per day" reads sized for today's Creators, so the
-// defaults carry the same sizing; otherwise a fresh install differs in it and a reset fixes it at 4.
+// On purpose: an untouched "Posts per day" reads sized for today's Creators, so the defaults carry the
+// same sizing; otherwise a fresh install differs in it and a reset fixes it at 4.
 assert.match(
   routes,
   /app\.get\("\/settings\/defaults", async \(\) => \(\{\s+\.\.\.normalizeSlurpSettings\(null\),\s+postsPerDay: slurpSizedPostsPerDay\(await countSlurpActiveCreators\(app\.db\)\),\s+\}\)\);/u,

@@ -4191,8 +4191,8 @@ async function main() {
       let debugLogRequests = 0;
       const debugReviewSources = structuredClone(reviewSources);
       const assertDebugActivity = async (activityPage: typeof page, navigation: "desktop" | "mobile") => {
-        // The noncompact Activity log Retry keeps a 44px target. Fail the
-        // first load, measure the Retry, then recover through it.
+        // The noncompact Activity log Retry keeps a 44px target. Fail the first load, measure the Retry, then recover
+        // through it.
         debugLogError = true;
         await openActivityLog(activityPage);
         const activity = activityPage.locator('[data-ltm-surface="activity"]');
@@ -4678,9 +4678,8 @@ async function main() {
         // below), so Memory Settings has no recall-explanations control left.
         await activityPage.locator("[data-ltm-activity-record]").waitFor();
         await openActivityLog(activityPage);
-        // A same-turn double Refresh must coalesce into one debug-log
-        // request; the button guard reads React Query's rendered `isFetching`, which is
-        // still false for a second activation in the same task.
+        // A same-turn double Refresh must coalesce into one debug-log request; the button guard reads React Query's
+        // rendered `isFetching`, which is still false for a second activation in the same task.
         debugLogDelayMs = 200;
         const refreshRequestsBefore = debugLogRequests;
         await activityPage.evaluate(() => {
@@ -8522,8 +8521,8 @@ async function main() {
         assert.equal(writes.at(-1)?.autoAcceptSafeChanges, false, "I add them myself turns off both switches");
         await memoriesPage.close();
       }
-      // A branch chat's "Show" opens this chat's own memories every time (never a remembered place or filter),
-      // and a row's "From branch" chip narrows the list to that branch until "Show all".
+      // A branch chat's "Show" opens this chat's own memories every time (never a remembered place or filter), and a
+      // row's "From branch" chip narrows the list to that branch until "Show all".
       {
         const branchPage = await browserContext.newPage();
         await branchPage.setViewportSize({ width: 1280, height: 900 });
@@ -8790,8 +8789,8 @@ async function main() {
         await activityPage.locator('[data-ltm-surface="vault"]').first().waitFor({ timeout: 5_000 });
         await activityPage.close();
       }
-      // "What model to use?" is a stacked list on a phone (labelled stars, no sideways scroll) and the same
-      // table at 640px and up.
+      // "What model to use?" is a stacked list on a phone (labelled stars, no sideways scroll) and the same table at
+      // 640px and up.
       {
         const modelPage = await browserContext.newPage();
         await modelPage.setViewportSize({ width: 390, height: 844 });
@@ -11021,8 +11020,8 @@ async function main() {
         releaseLastInjection = resolve;
       });
       await compactRetry.click();
-      // A cached-data retry still shows the title without a loading flash,
-      // but the Retry control stays aria-disabled (and focusable) while that refetch is in flight.
+      // A cached-data retry still shows the title without a loading flash, but the Retry control stays aria-disabled
+      // (and focusable) while that refetch is in flight.
       await page.waitForFunction(() => {
         const button = [...document.querySelectorAll("[data-ltm-last-injection] button")].find((candidate) =>
           /retry/i.test(candidate.textContent ?? ""),
@@ -12048,9 +12047,9 @@ async function main() {
       ]);
       await page.getByRole("button", { name: "Add selected (2)" }).waitFor();
       assert.equal(await conflictRow.locator("[data-ltm-review-conflicts]").count(), 0);
-      // "Use new text" on a conflict of the proposed note keeps the section as the change
-      // carries it (here the text edited above) and settles the conflict on the edit the check carried (the
-      // other choices are in long-term-memory-review-conflict-settle.regression.ts).
+      // "Use new text" on a conflict of the proposed note keeps the section as the change carries it (here the text
+      // edited above) and settles the conflict on the edit the check carried (the other choices are in
+      // long-term-memory-review-conflict-settle.regression.ts).
       const settledEdit = lastPreflightEdits.find((edit) => edit.id === reviewMutationIds.partial);
       assert.equal(
         settledEdit?.note.sections.facts.text,

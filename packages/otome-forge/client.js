@@ -1044,9 +1044,9 @@ ${u} {
   transition: background-color var(--of-fade) var(--of-ease), color var(--of-fade) var(--of-ease);
 }
 ${u} *, ${u} *::before, ${u} *::after { box-sizing: border-box; }
-/* Every scrollbar in Otome Hearth takes its look's colours: the Engine paints every scrollbar, the reader's
-   narration and dialogue boxes included, in its own accent through \`*\` and ::-webkit-scrollbar-thumb (Safari). A box
-   that sets its own scrollbar colours keeps them. */
+/* Every scrollbar in Otome Hearth takes its look's colours: the Engine paints every scrollbar, the reader's narration
+   and dialogue boxes included, in its own accent through \`*\` and ::-webkit-scrollbar-thumb (Safari). A box that sets
+   its own scrollbar colours keeps them. */
 ${u} * { scrollbar-color: var(--of-border-strong) transparent; }
 :root ${u} ::-webkit-scrollbar-track { background: transparent; }
 :root ${u} ::-webkit-scrollbar-thumb {
@@ -2662,8 +2662,8 @@ ${u} .of-affection-progress {
   grid-area: progress; justify-self: end; font-size: 0.7rem; line-height: 1.2; font-weight: 600;
   font-variant-numeric: tabular-nums; white-space: nowrap; color: var(--of-text-soft);
 }
-/* Ten hearts on one line, always: the line shrinks its hearts to fit a narrow column (a phone with large
-   text, a long counter) rather than wrapping the last one under the others, and never grows them past 16px. */
+/* Ten hearts on one line, always: the line shrinks its hearts to fit a narrow column (a phone with large text, a long
+   counter) rather than wrapping the last one under the others, and never grows them past 16px. */
 ${u} .of-hearts {
   grid-area: hearts; display: flex; flex-wrap: nowrap; gap: 3px; min-width: 0;
   color: var(--of-li-accent, var(--of-rose));
@@ -2680,8 +2680,7 @@ ${u} .of-heart[data-on="true"] { color: var(--of-li-accent, var(--of-rose)); }
    (1.4:1), and --of-border-strong (1.2:1) was a smudge. Every accent is a light pastel, so only a dark ink clears
    3:1 on all of them. A reached rank is an outline with the accent showing through, so it reads as filled with colour;
    one still to come is solid ink, so it reads as empty, and is drawn at 0.85 against a reached one's full-strength
-   outline (the opposite of 0.23.0's look). Lowest across 368 accents: 4.3:1 Midnight,
-   3.4:1 Pearl filtered. */
+   outline (the opposite of 0.23.0's look). Lowest across 368 accents: 4.3:1 Midnight, 3.4:1 Pearl filtered. */
 ${u} .of-heart-inner { position: absolute; inset-inline-start: 50%; top: 50%; translate: -50% -54%; color: var(--of-on-accent); opacity: 0.85; }
 ${u} .of-heart-inner[data-inner-on="true"] { opacity: 1; }
 ${u}[data-look="pearl"] .of-hearts { filter: brightness(0.8) saturate(1.35); }
@@ -3360,8 +3359,8 @@ ${u} .of-home-main {
 }
 ${u} .of-home-stage { grid-area: 1 / 1; position: relative; z-index: 1; container-type: size; }
 ${u} .of-home-main > .of-home-foot { grid-area: 2 / 1; }
-/* Me: what a love interest noticed about her look (P19), at the cell's inline end above her name, over the cell
-   (her art may run on behind it) and under nothing that takes a tap. */
+/* Me: what a love interest noticed about her look (P19), at the cell's inline end above her name, over the cell (her
+   art may run on behind it) and under nothing that takes a tap. */
 ${u} .of-home-noticed {
   grid-area: 1 / 1; align-self: end; justify-self: end; position: relative; z-index: 3; min-width: 0;
   max-width: min(100%, 300px);
@@ -3526,11 +3525,11 @@ ${u} .of-home-rail {
   display: flex; flex-direction: column; align-items: flex-start; gap: 8px;
 }
 ${u} .of-home-rail > * { max-width: 100%; }
-/* Remind Me, Your thoughts\u2026 (#2127), Goodnight (#2587) and the Hearth's door (#2542): round, side by side at the
-   rail's foot; only the buttons take the pointer. The row always holds the four. They stand 4 px apart, and each is a
-   quarter of the rail's own widest (its max-width, less the three gaps and a pixel for rounding), at most the usual
-   38 px: 38 on a 360 px stage, 33 on a 320 px one, 32 in the 305 px frame a 1280 \xD7 720 window gives. So the four keep
-   one row on every stage. */
+/* Remind Me, Your thoughts\u2026 (#2127), Goodnight (#2587) and the Hearth's door (#2542): round, side by side at the rail's
+   foot; only the buttons take the pointer. The row always holds the four. They stand 4 px apart, and each is a quarter
+   of the rail's own widest (its max-width, less the three gaps and a pixel for rounding), at most the usual 38 px: 38
+   on a 360 px stage, 33 on a 320 px one, 32 in the 305 px frame a 1280 \xD7 720 window gives. So the four keep one row on
+   every stage. */
 ${u} .of-home-rail-row { display: flex; flex-wrap: wrap; gap: 8px 4px; pointer-events: none; }
 ${u} .of-home-rail-row > * { pointer-events: auto; }
 ${u} .of-home-rail-row .of-icon-button {

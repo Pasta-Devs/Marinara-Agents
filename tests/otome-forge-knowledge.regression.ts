@@ -405,13 +405,12 @@ test("a scene knows what the protagonist wears in it, as it does a love interest
 // sha256 of the messages as JSON. A change to one of them is a change to a prompt the world limits keep as it was; a
 // release that changes one on purpose (as moving the date plan's WHAT THEY WEAR into protagonistBlock did) retakes it.
 // The canon writing rule now names an existing world's characters, so these prompts' bytes moved.
-// betweenYou's slow burn holds back love, not attraction, and carries the affection level, so every prompt
-// with a love interest's card moved (the bible, which has none, did not).
+// betweenYou's slow burn holds back love, not attraction, and carries the affection level, so every prompt with a love
+// interest's card moved (the bible, which has none, did not).
 // A chapter's last scene hands an open decision to the player, and no scene assumes a choice never made.
 // betweenYou's affection line reads "of 20" (the bond ranks), so every prompt with a love interest's card moved
 // again; the bible has no card and kept its bytes.
-// The writing rules add lines on narration, spoken dialogue and echoing, so every prompt
-// that carries them moved.
+// The writing rules add lines on narration, spoken dialogue and echoing, so every prompt that carries them moved.
 // The writing rules no longer ask for what the protagonist feels in their body, so every prompt that carries
 // them moved.
 // #2384: the writing rules drop the dialogue rule (fragments, dodged questions), and scenes, Confrontations
@@ -420,34 +419,33 @@ test("a scene knows what the protagonist wears in it, as it does a love interest
 // The writing rules, the spoken-line rule and the pacing line are reworded for plainer speech, narration and
 // plot, so every prompt that carries them moved.
 // #2425: P12's composure line gives each stance its situation, and its disclosure field loses its example.
-// The story context names the central mystery, and the affection line asks for tension, then smaller
-// intimate scenes past level 10, so every prompt with a love interest's card moved (the bible, which has none, did not).
-// Spoken lines run like real conversation, narration goes in whole sentences in order, the
-// protagonist may be silly or wrong, faces contradict words only now and then, and the built-in sentence patterns are
-// banned in narration only, so every prompt with them moved.
-// #2513: whole sentences are narration's alone, speech is said on the spot, two stiff patterns are banned
-// everywhere and flourishes of speech join the tells, so every prompt with the writing rules or the spoken-line rule moved.
-// #2521: the writing rules' voice line is a paragraph on distinct, natural voices, and the
-// spoken-line rule loses the clause it covers, so every prompt with the writing rules or the spoken-line rule moved. The bible's voice
-// field also asks for small tics and samples said on the spot.
-// The voice line is back to how people's lives make them speak, with a sentence on clever people,
-// and the spoken-line rule gets its clause back, so the same prompts moved again.
+// The story context names the central mystery, and the affection line asks for tension, then smaller intimate scenes
+// past level 10, so every prompt with a love interest's card moved (the bible, which has none, did not).
+// Spoken lines run like real conversation, narration goes in whole sentences in order, the protagonist may be silly or
+// wrong, faces contradict words only now and then, and the built-in sentence patterns are banned in narration only, so
+// every prompt with them moved.
+// #2513: whole sentences are narration's alone, speech is said on the spot, two stiff patterns are banned everywhere
+// and flourishes of speech join the tells, so every prompt with the writing rules or the spoken-line rule moved.
+// #2521: the writing rules' voice line is a paragraph on distinct, natural voices, and the spoken-line rule loses the
+// clause it covers, so every prompt with the writing rules or the spoken-line rule moved. The bible's voice field also
+// asks for small tics and samples said on the spot.
+// The voice line is back to how people's lives make them speak, with a sentence on clever people, and the spoken-line
+// rule gets its clause back, so the same prompts moved again.
 // The scene writers write no cg brief (a key image's prompt is written from the scene): the cg line and shape
 // lose it and the language line asks for "tags in English" only, so the scenes, the confrontation and the closer moved.
-// #2577: the bible asks for no sample lines (its shape and its voice field lose them), so the
-// bible moved, and the date plan's full bible lost its empty `samples`, so the date plan moved; nothing else did.
-// #2629: the writing rules say an open grievance shows in how its holder treats the other, the
-// scenes' choice effects ask for options that can hurt a love interest, and the confrontation's walkout and the
-// closer's shut say the hurt lasts until it is mended, so every prompt here moved.
-// #2710: the scene writers lose the saved places list and gain the cached chapter part (recalls,
-// cards, looks), so the scenes, the call scene, the confrontation and the closer moved; nothing else did.
-// #2714: the scene writers' expression line no longer repeats the writing rule on faces, so the
-// same four moved again.
+// #2577: the bible asks for no sample lines (its shape and its voice field lose them), so the bible moved, and the
+// date plan's full bible lost its empty `samples`, so the date plan moved; nothing else did.
+// #2629: the writing rules say an open grievance shows in how its holder treats the other, the scenes' choice effects
+// ask for options that can hurt a love interest, and the confrontation's walkout and the closer's shut say the hurt
+// lasts until it is mended, so every prompt here moved.
+// #2710: the scene writers lose the saved places list and gain the cached chapter part (recalls, cards, looks), so the
+// scenes, the call scene, the confrontation and the closer moved; nothing else did.
+// #2714: the scene writers' expression line no longer repeats the writing rule on faces, so the same four moved again.
 // #2720: the writing rules gain a line on people's motives, so every prompt here moved.
-// #2726: the affection line says it never caps a scene and the intimacy choice rule is reworded, so every
-// prompt here but the bible moved.
-// #2735: story prompts open with the writer's role and the content contract's school-role sentence allows
-// a university student, and the bible allows a university student, so every prompt here moved.
+// #2726: the affection line says it never caps a scene and the intimacy choice rule is reworded, so every prompt here
+// but the bible moved.
+// #2735: story prompts open with the writer's role and the content contract's school-role sentence allows a university
+// student, and the bible allows a university student, so every prompt here moved.
 const STAGING_OTHERS: Record<string, string> = {
   scene: "d866cfac9d4ec4ae",
   callScene: "ebecc05db90bedfd",
@@ -462,21 +460,20 @@ const STAGING_OTHERS: Record<string, string> = {
   // #2394: P17's HARD RULES gained the chat-habits line (capitals, emoji and so on), so both moved again.
   // #2424: P17 gained the hurt field (beside "messages"), its no-story-effect line names the hurt, and its one
   // exception names his date invitations too, so both moved again.
-  // #2504: P17 in his own thread gained the [note: …] line (and [selfie: …] with scene art), so both moved
-  // again.
+  // #2504: P17 in his own thread gained the [note: …] line (and [selfie: …] with scene art), so both moved again.
   chat: "fbc3b337400b910c",
   daily: "393433aceb8d6626",
   // P16 lost its rule against mentioning the protagonist being away, its only change.
   note: "69f0e81dcaf5c71d",
-  // Retaken when the outfit and world fixes shipped together: the date plan lost its WHAT THEY
-  // WEAR block (now in protagonistBlock), its only change from staging; it still never reads the premise (above).
+  // Retaken when the outfit and world fixes shipped together: the date plan lost its WHAT THEY WEAR block (now in
+  // protagonistBlock), its only change from staging; it still never reads the premise (above).
   datePlan: "22a4bc23fbe8b4d3",
 };
 
 test("only the arc and chapter planners read the premise, for its world alone; the world plan keeps it (0.8.7)", () => {
   // Players saw a world drift to a period look: the premise reached no planner and the world plan never kept its era.
-  // The limits: the premise goes only to the arc and chapter planners, and the outfit and
-  // place tags name no era; every other prompt sends what it sent.
+  // The limits: the premise goes only to the arc and chapter planners, and the outfit and place tags name no era;
+  // every other prompt sends what it sent.
   const base = inputs();
   const PREMISE =
     "PREMISE-MARK: a glass tower in a modern city, where a night-shift analyst finds a file that should not exist.";

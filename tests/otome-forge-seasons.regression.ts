@@ -165,26 +165,25 @@ const digest = (messages: Array<{ role: string; content: string }>) =>
 // The affection line reads "of 20" (the bond ranks), so these moved again.
 // The writing rules ask for plain prose and dialogue in each speaker's own register, so these moved again.
 // The writing rules add lines on narration, spoken dialogue and echoing, so these moved.
-// #2303: the wardrobe banners ask for three 3★ looks and three Snapshots, so theirs moved; Memories is
-// unchanged, and the Dates banner's is new.
+// #2303: the wardrobe banners ask for three 3★ looks and three Snapshots, so theirs moved; Memories is unchanged, and
+// the Dates banner's is new.
 // The affection line asks for tension, then smaller intimate scenes past level 10, so these moved.
-// Spoken lines run like real conversation, narration goes in whole sentences in order, the
-// protagonist may be silly or wrong, faces contradict words only now and then, and the built-in sentence patterns are
-// banned in narration only, so every prompt with them moved.
-// #2513: whole sentences are narration's alone, speech is said on the spot, two stiff patterns are banned
-// everywhere and flourishes of speech join the tells, so every prompt with the writing rules or the spoken-line rule moved.
-// #2521: the writing rules' voice line is a paragraph on distinct, natural voices, and the
-// spoken-line rule loses the clause it covers, so every prompt with the writing rules or the spoken-line rule moved.
-// The voice line is back to how people's lives make them speak, with a sentence on clever people,
-// and the spoken-line rule gets its clause back, so the same prompts moved again.
+// Spoken lines run like real conversation, narration goes in whole sentences in order, the protagonist may be silly
+// or wrong, faces contradict words only now and then, and the built-in sentence patterns are banned in narration
+// only, so every prompt with them moved.
+// #2513: whole sentences are narration's alone, speech is said on the spot, two stiff patterns are banned everywhere
+// and flourishes of speech join the tells, so every prompt with the writing rules or the spoken-line rule moved.
+// #2521: the writing rules' voice line is a paragraph on distinct, natural voices, and the spoken-line rule loses the
+// clause it covers, so every prompt with the writing rules or the spoken-line rule moved.
+// The voice line is back to how people's lives make them speak, with a sentence on clever people, and the spoken-line
+// rule gets its clause back, so the same prompts moved again.
 // #2542: every banner's plan also writes one piece for her home (the `home` field and its rule: a wallpaper on
 // Memories, a furniture piece on the others), so all four moved.
-// #2629: the writing rules say an open grievance shows in how its holder treats the other, so all
-// four moved.
+// #2629: the writing rules say an open grievance shows in how its holder treats the other, so all four moved.
 // #2720: the writing rules gain a line on people's motives, so all four moved.
 // #2726: the affection line says it never caps a scene, so all four moved.
-// #2735: story prompts open with the writer's role and the content contract's school-role sentence allows
-// a university student, so all four moved.
+// #2735: story prompts open with the writer's role and the content contract's school-role sentence allows a university
+// student, so all four moved.
 const BEFORE_SEASONS: Record<wish.RotationKind, string> = {
   memories: "0f2e97609eabcd9c",
   "his-wardrobe": "f3d8d82d44d7ffd4",

@@ -33,8 +33,8 @@ assert.match(shell, /toggleAttribute\("data-slp-nav-hidden", hidden\)/u);
 assert.match(entry, /\[data-slp-nav-hidden\] \.slp-nav-live \{ --slp-nav-live: 0px; \}/u);
 assert.match(
   shell,
-  // The tint is a gradient, so it needs the `image:` hint (`bg-[var(...)]` compiled to an
-  // invalid background-color and painted nothing).
+  // The tint is a gradient, so it needs the `image:` hint (`bg-[var(...)]` compiled to an invalid background-color and
+  // painted nothing).
   /function SlpNavTab[\s\S]*?h-12[\s\S]*?bg-\[image:var\(--slurp-nav-active\)\]/u,
   "48 px tabs, tint when active",
 );
@@ -63,8 +63,8 @@ assert.match(hub, /<SlpBalanceChip \/>/u);
 assert.match(shell, /export function SlpBalanceChip[\s\S]*?SLP_BALANCE_CHIP_CLASS/u);
 
 // More is an SlpSheet; Pulse closes it first so Pulse is not hidden under the sheet.
-// Pulse is a SlpSheet too, and opening a sheet closes the one that is open. Only the Stir
-// tab's base sheet lets the sheets it opens stack on top.
+// Pulse is a SlpSheet too, and opening a sheet closes the one that is open. Only the Stir tab's base sheet lets the
+// sheets it opens stack on top.
 assert.match(shell, /<SlpSheet\s+open=\{mobileDrawerOpen\}/u);
 assert.match(src("modules/chrome/SlpPulse.tsx"), /<SlpSheet open=\{open\} onClose=\{onClose\}/u);
 assert.match(src("modules/chrome/SlpSheet.tsx"), /closeOpenOverlay\?\.\(\);\s*if \(!base\) closeOpenOverlay = close;/u);

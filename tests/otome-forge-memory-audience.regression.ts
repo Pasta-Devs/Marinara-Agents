@@ -13,15 +13,16 @@
 // no model call, and only a timeline past the story's part of the memory size is condensed (all but its newest three
 // entries, #2091, in as few calls as the memory model's context allows; a fold that adds nothing condenses
 // nothing); a date is never in it (a Character Story joins it, titled private). Memory never waits for a context size:
-// a memory model that reports none writes every summary, each request whole, and
-// condenses in one call; a summary its provider refuses is status `error` with the provider's own message, which Retry
-// clears, and Retry runs at once even while the player reads (foreground admission), its banner gone until it fails
-// again, while upkeep queued by itself meanwhile keeps the failure and its Retry until it is admitted; one that
-// reports a context too small for any summary or condensing fails with no call, its message saying so in Otome's own words (reason `context-too-small`, a wording for each); a run with no connection for it says so in its status, with how many chapters wait for a summary; and a status
-// the earlier gate saved never waits for setup: it reads as behind and catches up, or as ready. Recall sends no ranked
-// details and no recent canon: the small memories this prompt may know come back as `recalls`, newest first within
-// their quarter of the memory size, never one the caller lists in full; the Home note, Read Him and Read Me take the
-// newest.
+// a memory model that reports none writes every summary, each request whole, and condenses in one call; a summary its
+// provider refuses is status `error` with the provider's own message, which Retry clears, and Retry runs at once even
+// while the player reads (foreground admission), its banner gone until it fails again, while upkeep queued by itself
+// meanwhile keeps the failure and its Retry until it is admitted; one that reports a context too small for any summary
+// or condensing fails with no call, its message saying so in Otome's own words (reason `context-too-small`, a wording
+// for each); a run with no connection for it says so in its status, with how many chapters wait for a summary; and a
+// status the earlier gate saved never waits for setup: it reads as behind and catches up, or as ready. Recall sends no
+// ranked details and no recent canon: the small memories this prompt may know come back as `recalls`, newest first
+// within their quarter of the memory size, never one the caller lists in full; the Home note, Read Him and Read Me take
+// the newest.
 // #2572, what happens at her home (the Hearth): an opened letter and a finished Cook together round are each their
 // love interest's private memory, a `chat` source titled private, in story order, recalled only by him; a letter that
 // waits unopened is none, nor is a letter or round of a love interest the run no longer has, and a guest whose
@@ -31,39 +32,38 @@
 // it in every scene; it is no last Character Story and takes no hand-off. The Home note, Read Him, Read Me and
 // a new letter's own prompt send one memory without its title, so they never take a letter, however many he left. A
 // new round and an opened letter queue memory upkeep, so a summary they landed on is written again.
-// #2571: the sizes are the run's own, from the memory size its player chose (Settings →
-// Connections; SH/memory.ts memoryBudget): three quarters for the story so far, where the timeline is condensed (15k at
-// the default 20k, where it was 13k and 1k of leeway), and one quarter for the recalls (5k, where it was 5k and 1k).
+// #2571: the sizes are the run's own, from the memory size its player chose (Settings → Connections; SH/memory.ts
+// memoryBudget): three quarters for the story so far, where the timeline is condensed (15k at the default 20k, where it
+// was 13k and 1k of leeway), and one quarter for the recalls (5k, where it was 5k and 1k).
 // The condensed head's words, its length check and its reply room follow the size; a size lowered in Settings
 // condenses the saved timeline with no new summary; and every recall's title says where it falls among the chapters.
 // From #2571's review: with nothing to condense, a lowered size shortens a head written for a larger one alone;
 // a size raised back clears a condensing that failed; and on a small context each condensing call leaves the room the
 // size's longest head may take.
-// #2571 on #2572: a letter and a Cook together round are titled with where they fall as every other small
-// memory is ("[Between chapters 1 and 2] A letter …"), the one memory the Home note, Read Him and Read Me send opens
-// with it ("[Before chapter 1 ended] Ines and Kai cooked …"), and a home scene's block carries the same new wording.
-// #2614: a condensing whose replies all stay over the head's length keeps the shortest that still shortens
-// the timeline, and owes nothing more at that size; a story prompt that finds the saved timeline past the run's size
-// queues the upkeep itself (a restart drops the one Settings queued), and its context is not current until it ran.
-// #2614, #2615: every size is split 65 / 10 / 25: the story so far, where the timeline
-// is condensed (13k at the default, a head of 4,300 words), what is recalled by meaning (2k), and the small memories
-// (5k). The fixtures below are sized for that split.
-// #2614, strict 65%: a condensing keeps the newest three summaries whole only where a
-// head at its longest and they fit the story so far's part, else two, one or none, so the long summaries below keep
-// fewer.
-// #2673: a chapter summary also reports, right after the romantic firsts, the promises
-// and plans made in it and which listed open ones it keeps or breaks. It lists only those its source may close (all of
-// its own love interest's, only the shared ones for a main chapter), saves each one made once by name, ignores unknown
-// names and unlisted ids, and dates it by the main chapter finished before it.
-// #2675: Settings → Connections lists the saved summaries (the condensed head, then each
-// chapter's in story order, never a small memory) and saves the player's text for one, no pinning: a whole entry's
-// summary and its timeline entry, a condensed one's summary alone, the head as its own; each save asks the recall
-// index to index again, and the edits stand through the next upkeep with nothing summarized again. An edit is refused
-// while the upkeep job runs or a rebuild is under way.
-// From #2675's review: an edit whose timeline is past what the kit keeps, measured as the kit measures it with
-// every entry, is refused with nothing changed (a 400 from the route), though its text is within SUMMARY_TEXT_MAX.
-// From #2673's review: a friend's story, whose audience is no love interest, is shown the shared open promises,
-// and a summary is shown at most the newest RECENT_LEDGER (8) open promises and closes only those.
+// #2571 on #2572: a letter and a Cook together round are titled with where they fall as every other small memory is
+// ("[Between chapters 1 and 2] A letter …"), the one memory the Home note, Read Him and Read Me send opens with it
+// ("[Before chapter 1 ended] Ines and Kai cooked …"), and a home scene's block carries the same new wording.
+// #2614: a condensing whose replies all stay over the head's length keeps the shortest that still shortens the
+// timeline, and owes nothing more at that size; a story prompt that finds the saved timeline past the run's size queues
+// the upkeep itself (a restart drops the one Settings queued), and its context is not current until it ran.
+// #2614, #2615: every size is split 65 / 10 / 25: the story so far, where the timeline is condensed (13k at the
+// default, a head of 4,300 words), what is recalled by meaning (2k), and the small memories (5k). The fixtures below
+// are sized for that split.
+// #2614, strict 65%: a condensing keeps the newest three summaries whole only where a head at its longest and they fit
+// the story so far's part, else two, one or none, so the long summaries below keep fewer.
+// #2673: a chapter summary also reports, right after the romantic firsts, the promises and plans made in it and which
+// listed open ones it keeps or breaks. It lists only those its source may close (all of its own love interest's, only
+// the shared ones for a main chapter), saves each one made once by name, ignores unknown names and unlisted ids, and
+// dates it by the main chapter finished before it.
+// #2675: Settings → Connections lists the saved summaries (the condensed head, then each chapter's in story order,
+// never a small memory) and saves the player's text for one, no pinning: a whole entry's summary and its timeline
+// entry, a condensed one's summary alone, the head as its own; each save asks the recall index to index again, and the
+// edits stand through the next upkeep with nothing summarized again. An edit is refused while the upkeep job runs or a
+// rebuild is under way.
+// From #2675's review: an edit whose timeline is past what the kit keeps, measured as the kit measures it with every
+// entry, is refused with nothing changed (a 400 from the route), though its text is within SUMMARY_TEXT_MAX.
+// From #2673's review: a friend's story, whose audience is no love interest, is shown the shared open promises, and a
+// summary is shown at most the newest RECENT_LEDGER (8) open promises and closes only those.
 // #2722: Cook together's five steps are each a game of its own (chop, stir, season, cook, plate), judged by pure rules
 // from the round's seed, still one hit or miss each, so a round's memory reads as it did.
 import assert from "node:assert/strict";
@@ -324,8 +324,8 @@ async function settle(memory: OtomeMemory) {
 }
 
 test("a chapter summary records each romantic first once, never asks again for one, and never overwrites it", async () => {
-  // First kiss, first time, first confession, null until a chapter's summary reports them,
-  // then one sentence sent with that love interest from then on.
+  // First kiss, first time, first confession, null until a chapter's summary reports them, then one sentence sent with
+  // that love interest from then on.
   const asked: string[] = [];
   const KISS = 'Kai kissed Ava under the broken telescope in "The Observatory".';
   const summaryWithFirsts = (messages: Array<{ content: string }>) => {
@@ -602,8 +602,8 @@ test("#2673: a chapter summary is shown at most the newest eight open promises, 
 });
 
 test("a Character Story joins the timeline in story order, private to its love interest; a date never does", async () => {
-  // Love interests must know what happened in their Character Stories, and as recalls
-  // they were often left out of the 5k.
+  // Love interests must know what happened in their Character Stories, and as recalls they were often left out of the
+  // 5k.
   const STORY = {
     id: "story-item-mem-0001",
     kind: "character-story" as const,
@@ -971,8 +971,8 @@ test("a condensed head still over its length after three shortenings fails with 
 });
 
 test("a Retry after a failed shortening goes on from its last reply, with no second condensing (0.34.3)", async () => {
-  // A Retry seemed to start the whole process again. Its condensing and three shortenings
-  // ran from the start each time, about nine minutes a call on their model. Now it shortens the last reply again.
+  // A Retry seemed to start the whole process again. Its condensing and three shortenings ran from the start each time,
+  // about nine minutes a call on their model. Now it shortens the last reply again.
   let round = 0;
   const { memory, calls, fake } = await setup(undefined, {
     maxContext: 131_072,
@@ -1035,8 +1035,8 @@ test("while a rebuild runs, prompts read the earlier timeline and what it covere
 });
 
 test("a memory model that reports no context size writes every summary whole and condenses in one call", async () => {
-  // Memory sends its requests as they are, the summary prompt and the chapter. Before,
-  // the kit waited for configuration and never wrote a summary. Night 1 is far longer than any context the fake has;
+  // Memory sends its requests as they are, the summary prompt and the chapter. Before, the kit waited for configuration
+  // and never wrote a summary. Night 1 is far longer than any context the fake has;
   // eight summaries of about 1700 tokens take the timeline past 13k, as on the small model above.
   const summary = (n: number) => filler(`CHAPTER-${n}`, 1000);
   const chapters = mainChapters(8);
@@ -1181,8 +1181,8 @@ test("an overview saved before the timeline is folded again from the records in 
   assert.equal(before.overview, "");
   assert.equal(before.lagging, true, "the rebuild is owed, so recall queues it");
   assert.ok(!before.text.includes("OLD-OVERVIEW"));
-  // What a story prompt reads meanwhile (S/story/canon.ts): the earlier overview and what it
-  // covered, and every saved summary.
+  // What a story prompt reads meanwhile (S/story/canon.ts): the earlier overview and what it covered, and every saved
+  // summary.
   const read = savedStory(saved());
   assert.equal(read.timeline, old.overview.content);
   assert.deepEqual(
@@ -1354,8 +1354,8 @@ test("the recalls are the newest small memories within their quarter of the memo
     "the newest, in order",
   );
   // Counted as the prompt shows them (S/story/canon.ts renderMemory), each title with where it falls (#2571).
-  // #2571: the pool holds at most the run's quarter of the memory size, 5000 tokens at the default, with
-  // no leeway past it (it was 5000 and 1k of leeway).
+  // #2571: the pool holds at most the run's quarter of the memory size, 5000 tokens at the default, with no leeway past
+  // it (it was 5000 and 1k of leeway).
   const shownAs = (title: string, content: string) => `\n\n# Recalled memory: ${title}\n${content}`;
   const shown = recalls.map((item) => shownAs(item.title, item.content)).join("");
   const limit = memoryBudget().memories;
@@ -1612,8 +1612,8 @@ test("#2571: a memory size lowered in Settings condenses the saved timeline with
     "all but the newest two: three would take a head at its longest past 6.5k (#2614)",
   );
 
-  // Raised back (#2571's review): the upkeep Settings queues owes nothing at that size, so the failure and its
-  // banner go with no call.
+  // Raised back (#2571's review): the upkeep Settings queues owes nothing at that size, so the failure and its banner go
+  // with no call.
   await resize(20_000);
   const raised = calls.length;
   const cleared = await upkeep();
@@ -1729,9 +1729,9 @@ async function lowered(heads: readonly number[]) {
 }
 
 test("#2614: a condensing whose replies all stay over the head's length keeps the shortest that still shortens the timeline", async () => {
-  // Before: it failed (`timeline-too-long`) and saved nothing, so a wordy Memory model
-  // left the timeline at the larger size's whatever the player chose. One that shortens nothing still fails, as the
-  // #2571 test above checks with a model that copies it out.
+  // Before: it failed (`timeline-too-long`) and saved nothing, so a wordy Memory model left the timeline at the larger
+  // size's whatever the player chose. One that shortens nothing still fails, as the #2571 test above checks with a
+  // model that copies it out.
   const t = await lowered([3000, 2800, 2600, 2900]);
   const calls = t.calls.length;
   assert.equal(await t.memory.maintain({ runId: RUN, retry: true }), true);
@@ -2376,8 +2376,8 @@ test("Retry runs at once while the player reads: its banner goes until it fails 
 });
 
 test("a memory model too small for any summary or condensing fails with no call, its status saying why", async () => {
-  // The rule: the player sees an error and switches the connection. An 8k model leaves no piece of a
-  // chapter room beside the summary's reply, so the kit stops with no call; before, the status gave no reason.
+  // The rule: the player sees an error and switches the connection. An 8k model leaves no piece of a chapter room
+  // beside the summary's reply, so the kit stops with no call; before, the status gave no reason.
   const small = await setup(undefined, { maxContext: 8192, maxOutputTokens: null });
   assert.equal(await small.memory.maintain({ runId: RUN }), true);
   const failed = await settle(small.memory);

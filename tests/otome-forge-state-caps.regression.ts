@@ -1,13 +1,13 @@
-// Otome Hearth's economy and angst state: the pinned numbers; trust and tension in their ranges, capped per beat
-// and per chapter, also across a save; a grievance never closes in the beat that opened it, and closes only where its
-// node allows; a rupture never takes anything unlocked back, and moves to another rupture still owed instead of
-// closing; a pick applies once (first play only) and names whom it touched; reading pays each
-// beat and each chapter once; hostile first-play picks cost affection above the reached level's floor; a side-with
-// pick (#2046) gains uncapped and loses only above that floor, once; the daily caps follow the player's own
-// midnight in each zone; a date's affection (#2608) is never capped and never counts toward the day's; and Your
-// thoughts… (#2127) survive a save, while a damaged or too long one reads as none. Pinball pays by her score,
-// once per game, and keeps the best scores every love interest knows. #2673: a chapter's ledger saved on its last read
-// keeps the promises the chapter summaries recorded.
+// Otome Hearth's economy and angst state: the pinned numbers; trust and tension in their ranges, capped per beat and
+// per chapter, also across a save; a grievance never closes in the beat that opened it, and closes only where its node
+// allows; a rupture never takes anything unlocked back, and moves to another rupture still owed instead of closing; a
+// pick applies once (first play only) and names whom it touched; reading pays each beat and each chapter once; hostile
+// first-play picks cost affection above the reached level's floor; a side-with pick (#2046) gains uncapped and loses
+// only above that floor, once; the daily caps follow the player's own midnight in each zone; a date's affection
+// (#2608) is never capped and never counts toward the day's; and Your thoughts… (#2127) survive a save, while a
+// damaged or too long one reads as none. Pinball pays by her score, once per game, and keeps the best scores every
+// love interest knows. #2673: a chapter's ledger saved on its last read keeps the promises the chapter summaries
+// recorded.
 import assert from "node:assert/strict";
 import test from "node:test";
 import { forgeTimeZoneRoutes } from "@forge-kit/time-zone-server.mjs";

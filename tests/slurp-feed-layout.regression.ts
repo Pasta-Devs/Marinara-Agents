@@ -28,8 +28,8 @@ assert.match(home, /useState<"list" \| "wall">\("list"\)/u, "The feed must defau
 assert.match(home, /feedLayout === "wall" \? \(\s*<SlurpMediaWall/u, "The wall layout must replace the post list");
 
 // Small polish stays structural: the mobile navigation, useful empty states, and no empty rail.
-// Updated in the redesign, which replaced the icon-only pink nav with the floating
-// pill — small visible labels, muted icons, pink ink + tint on the active tab.
+// Updated in the redesign, which replaced the icon-only pink nav with the floating pill — small
+// visible labels, muted icons, pink ink + tint on the active tab.
 const mobileNavigation = shell.slice(
   shell.indexOf('data-component="NoodleView.MobileBottomNav"'),
   shell.indexOf("</nav>", shell.indexOf('data-component="NoodleView.MobileBottomNav"')),
@@ -175,8 +175,8 @@ const stickyHeader = home.slice(
 );
 assert.doesNotMatch(stickyHeader, /SlurpMomentsShelf/u, "The moments strip must sit outside the sticky header");
 // The refresh control was removed on purpose: the feed updates itself (SlpScreenHub, "No refresh").
-// The shell redesign traded the absolutely-centred logo for a left-aligned wordmark next
-// to the balance chip (40c582ffd); the brand mark still has to render in the header.
+// The shell redesign traded the absolutely-centred logo for a left-aligned wordmark next to the
+// balance chip (40c582ffd); the brand mark still has to render in the header.
 assert.match(stickyHeader, /<SlpWordmark \/>/u, "The sticky header keeps the wordmark brand mark");
 assert.match(stickyHeader, /<SlpBalanceChip/u, "the sticky header shows the coin balance");
 

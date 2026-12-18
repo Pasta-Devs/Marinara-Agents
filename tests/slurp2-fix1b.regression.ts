@@ -121,8 +121,8 @@ assert.match(
   /"\/slurp2\/fan-types\/voice-draft"/u,
 );
 
-// Retired settings keys. Old stored settings (and old backups) still load: the normalizer builds
-// only from the known defaults, the PATCH schema strips unknown keys, and the next save drops them.
+// Retired settings keys. Old stored settings (and old backups) still load: the normalizer builds only
+// from the known defaults, the PATCH schema strips unknown keys, and the next save drops them.
 // (The server settings module needs the Engine host, so this reads the source.)
 const settingsSource = readSlurp2Source("server", "modules/settings/slp-settings.ts");
 const retired = [...settingsSource.matchAll(/^  "(\w+)",$/gmu)]

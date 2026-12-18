@@ -301,8 +301,8 @@ test(
 );
 
 test("a scene written ahead paints its CG as soon as it is written, so it is ready when the reader gets there", async (context) => {
-  // The key image should be waiting when its moment comes, as it used to be. An Ease off
-  // that drops the scene written ahead lets its CG go, and the scene written again paints its own.
+  // The key image should be waiting when its moment comes, as it used to be. An Ease off that drops the scene written
+  // ahead lets its CG go, and the scene written again paints its own.
   for (const easeOff of [false, true]) {
     const runKey = easeOff ? "r-cgahead-bbbbbb" : "r-cgahead-aaaaaa";
     const t = await artWorld({
@@ -649,8 +649,8 @@ test("a CG unlocks only once it is ready and shown, exactly once", async () => {
 });
 
 test("a picture kept through a failed repaint is the one unlocked: the Album takes what was on screen", async () => {
-  // #2255: a repaint keeps the old picture on screen while it paints, and keeps it if it fails, so the
-  // picture the reader saw is the one that enters the Album — not a 409 because the record's state moved on.
+  // #2255: a repaint keeps the old picture on screen while it paints, and keeps it if it fails, so the picture the
+  // reader saw is the one that enters the Album — not a 409 because the record's state moved on.
   const t = await sceneWorld("r-m2bart09-iiiiii");
   await t.write(1, { cg: CG });
   const stored = (await readStoredBeat(t.store, t.runId, 1))!;
@@ -682,9 +682,9 @@ test("a picture kept through a failed repaint is the one unlocked: the Album tak
 });
 
 test("a repaint that saves while its key image unlocks leaves the Album on the picture the record shows", async () => {
-  // #2255: the unlock reads the beat, then writes the Album some awaits later. A repaint saving in
-  // that gap moves an entry that does not exist yet and releases the picture the unlock is about to file, so the entry
-  // is read back and followed to the record's picture.
+  // #2255: the unlock reads the beat, then writes the Album some awaits later. A repaint saving in that gap moves an
+  // entry that does not exist yet and releases the picture the unlock is about to file, so the entry is read back and
+  // followed to the record's picture.
   const t = await sceneWorld("r-m2bart11-kkkkkk");
   await t.write(1, { cg: CG });
   const stored = (await readStoredBeat(t.store, t.runId, 1))!;
@@ -859,8 +859,8 @@ test("a CG's loopback request carries the override and at most four references, 
   assert.match(writer.user, /^Kai: tall man, grey eyes; keeper's coat$/m);
   assert.doesNotMatch(writer.user.split("THE SCENE")[0]!, /Ines|Harbour Master/, "three people at most");
   assert.doesNotMatch(prompt, /Ines|Harbour Master/, "three people at most");
-  // Which picture is whose, and how many people to draw, so nobody is drawn twice or merged. Kai and
-  // Mireille have no outfit picture, so their card avatars give their faces; Sol's painted look dresses him.
+  // Which picture is whose, and how many people to draw, so nobody is drawn twice or merged. Kai and Mireille have no
+  // outfit picture, so their card avatars give their faces; Sol's painted look dresses him.
   assert.match(
     prompt,
     /Reference images, in order: Kai; Mireille; Sol\. Use them only for each person's face, hair and build, and for the clothing of Sol, never for the pose, framing or background\./,
@@ -1264,8 +1264,8 @@ test("on an Android app install every loopback request to the Engine carries its
 });
 
 test("a paid image that never answers ends at its deadline, frees its connection's queue, and its late image is deleted", async () => {
-  // A key image said "Painting this moment" for 30 minutes. One call that never answers
-  // held the connection's queue, so every paint behind it waited too.
+  // A key image said "Painting this moment" for 30 minutes. One call that never answers held the connection's queue,
+  // so every paint behind it waited too.
   let answer: (value: { id: string }) => void = () => undefined;
   const hung = new Promise<{ id: string }>((resolve) => (answer = resolve));
   const late: string[] = [];

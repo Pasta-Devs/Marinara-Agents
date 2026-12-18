@@ -5,8 +5,8 @@
 // look, and Home is told while it is being written (also when it lands during a read: Home and the Wardrobe never
 // answer "none, and not noticing" then); Home's back layer takes his newest Album CG, an owned Memory's included, dated
 // when it was won (its art may be its banner's, painted before); and Snapshots and Character Stories stay with
-// their love interest in the own-reader prompts (P15, P16, P17), as in P19 and P24, a Character Story but for
-// the overview of the whole timeline.
+// their love interest in the own-reader prompts (P15, P16, P17), as in P19 and P24, a Character Story but for the
+// overview of the whole timeline.
 import assert from "node:assert/strict";
 import test from "node:test";
 import type { CapabilityLanguageModelMessage } from "@marinara-engine/shared";

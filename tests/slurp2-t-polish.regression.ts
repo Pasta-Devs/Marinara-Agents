@@ -1,6 +1,6 @@
 /**
- * One gap between stacked cards, the glass top bar on every framed page, a locked post's own
- * teaser line (generated, else backfilled from its caption, the fixed line last), and the Story ring
+ * One gap between stacked cards, the glass top bar on every framed page, a locked post's own teaser
+ * line (generated, else backfilled from its caption, the fixed line last), and the Story ring
  * meaning "has a live Story" only (new / seen / none) with a tap that opens the Stories.
  */
 import assert from "node:assert/strict";
@@ -174,8 +174,8 @@ assert.match(
 );
 assert.match(hub, /@min-\[1024px\]:hidden",\s*SLP_BAR_GLASS_CLASS/u, "the hub header keeps the same glass");
 
-// The Studio's Business and Relationships cards stack with the shared gap, the owed-#ad
-// note and the brand offers are two cards with that gap, and a pair's avatars wear the Story ring.
+// The Studio's Business and Relationships cards stack with the shared gap, the owed-#ad note and the
+// brand offers are two cards with that gap, and a pair's avatars wear the Story ring.
 {
   const studio = client("app/screens/SlpScreenStudio.tsx");
   assert.match(

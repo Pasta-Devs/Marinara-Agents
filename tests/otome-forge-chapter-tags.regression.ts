@@ -1,12 +1,11 @@
-// Otome Hearth's chapter tags (S/story/canon.ts storyTags): every
-// chapter summary sent to a model says which chapter it is, by number and name ("[Chapter 4] Night 4", "[Character
-// Story 2, between chapters 4 and 5] …", "[After chapter 5] …"), recalled chapter memories too, and the condensed
-// timeline head just says it covers chapters 1–x. The tags are worked out from the chapter keys and story order each
-// time a prompt is built, never saved: a story already in progress has them on its next prompt, with no summary written
-// again and its memory document untouched.
-// #2571: what is no main chapter falls "between chapters 3 and 4" once main chapter 4 is completed
-// too, and "after chapter 3" only until then, so the expectations below that named a chapter with a completed one after
-// it moved to the new words; every small memory of the recall pool is told under the same words.
+// Otome Hearth's chapter tags (S/story/canon.ts storyTags): every chapter summary sent to a model says which chapter it
+// is, by number and name ("[Chapter 4] Night 4", "[Character Story 2, between chapters 4 and 5] …", "[After chapter 5]
+// …"), recalled chapter memories too, and the condensed timeline head just says it covers chapters 1–x. The tags are
+// worked out from the chapter keys and story order each time a prompt is built, never saved: a story already in
+// progress has them on its next prompt, with no summary written again and its memory document untouched.
+// #2571: what is no main chapter falls "between chapters 3 and 4" once main chapter 4 is completed too, and "after
+// chapter 3" only until then, so the expectations below that named a chapter with a completed one after it moved to the
+// new words; every small memory of the recall pool is told under the same words.
 import assert from "node:assert/strict";
 import test from "node:test";
 import type {

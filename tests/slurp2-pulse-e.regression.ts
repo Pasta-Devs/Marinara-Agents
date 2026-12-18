@@ -1,7 +1,7 @@
 /**
- * Automatic Creators answer about one in four AI fans; follow-ups
- * are promises that wait, retry and arrive late with a sorry instead of being dropped. The rules run
- * on real inputs; wiring checks keep them on the paths that use them (storage needs the Engine DB).
+ * Automatic Creators answer about one in four AI fans; follow-ups are promises that wait, retry
+ * and arrive late with a sorry instead of being dropped. The rules run on real inputs; wiring
+ * checks keep them on the paths that use them (storage needs the Engine DB).
  */
 import assert from "node:assert/strict";
 import {

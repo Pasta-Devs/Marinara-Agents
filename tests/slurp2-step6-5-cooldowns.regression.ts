@@ -3,9 +3,9 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { slurpViewerImageOnCooldown } from "../packages/slurp2/src/engine/packages/server/src/slp/modules/messages/slp-messaging.js";
 
-// Player-set cooldowns (picture wait in chat, a Creator's time away, Creator
-// replies per day) and the Wallet follow-ups (one-tap cancel + Undo on profile and Discover, the
-// persona's name on the Wallet card, a calm refill clock time).
+// Player-set cooldowns (picture wait in chat, a Creator's time away, Creator replies per day)
+// and the Wallet follow-ups (one-tap cancel + Undo on profile and Discover, the persona's name
+// on the Wallet card, a calm refill clock time).
 const engine = join(import.meta.dirname, "..", "packages/slurp2/src/engine/packages");
 const client = (path: string) => readFileSync(join(engine, "client/src/slp", path), "utf8");
 const server = (path: string) => readFileSync(join(engine, "server/src/slp", path), "utf8");

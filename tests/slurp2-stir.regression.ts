@@ -551,8 +551,8 @@ async function main() {
   // --- 9. The client: three ways in, one preview, one "Do it" ------------------------------------
   {
     const shell = client("modules/chrome/SlpShell.tsx");
-    // The last tab is "More" again (it opens the More sheet with the own page and
-    // its Dashboard); the spoon is a plain nav glyph, no pink disc. Studio stays gone.
+    // The last tab is "More" again (it opens the More sheet with the own page and its Dashboard); the
+    // spoon is a plain nav glyph, no pink disc. Studio stays gone.
     const tabs = shell.slice(shell.indexOf("Hub · Discover · Stir · Inbox · More"));
     const order = [
       "onMobileHomeTap",
@@ -616,8 +616,8 @@ async function main() {
     // Studio went: its own-page half is the Dashboard sheet from the own profile's action row.
     assert.match(client("app/screens/SlpProfileLeadingActions.tsx"), /data-slp-dashboard-open/u);
     assert.match(client("app/screens/SlpDashboard.tsx"), /function SlpDashboardSheet\(/u);
-    // Start now and chapter moves left Settings. Pulse's quick starts are back as
-    // small chips (Generate posts, Run audience) that run as tasks; a new plan still starts in Stir only.
+    // Start now and chapter moves left Settings. Pulse's quick starts are back as small chips (Generate
+    // posts, Run audience) that run as tasks; a new plan still starts in Stir only.
     assert.doesNotMatch(client("features/world/SlpPlatformEventsPanel.tsx"), /startEvent\.mutate/u);
     assert.doesNotMatch(client("features/projects/SlpProjectsBoard.tsx"), /<SlpArcChapterControls/u);
     assert.match(client("modules/chrome/SlpPulse.tsx"), /<PulseQuickStarts/u);

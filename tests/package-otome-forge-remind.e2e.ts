@@ -9,11 +9,11 @@
 // keep. Across midnight, a caring message that shows gives way to its button rather than ask again, one still on its
 // way is not kept for yesterday, and its part of the window goes with the day. In two tabs, a mode, a change or a
 // Delete all made in the other one is what counts, and focus waits on the window's Close when the part goes while it
-// holds focus. At common phone sizes and on a desktop, on Home with a painted look and place or with neither, with
-// long names, a four-word mood and a two-sentence note: the rail's order (#2587) and its four round buttons (Remind Me,
-// Your thoughts…, Goodnight and the Hearth's door, side by side at the foot of the rail) are wholly on screen, and no
-// rail button covers the note, the nameplate, the top bar, the dock or his tap zones. Over his painted look, in
-// Midnight and Pearl, any label they show keeps 4.5:1 and each icon 3:1.
+// holds focus. At common phone sizes and on a desktop, on Home with a painted look and place or with neither, with long
+// names, a four-word mood and a two-sentence note: the rail's order (#2587) and its four round buttons (Remind Me, Your
+// thoughts…, Goodnight and the Hearth's door, side by side at the foot of the rail) are wholly on screen, and no rail
+// button covers the note, the nameplate, the top bar, the dock or his tap zones. Over his painted look, in Midnight and
+// Pearl, any label they show keeps 4.5:1 and each icon 3:1.
 // Run: node scripts/run-package-browser-tests.mjs otome-forge tests/package-otome-forge-remind.e2e.ts
 import { expect, test, type Locator, type Page } from "./fixtures/package-browser.ts";
 import { readFileSync } from "node:fs";
@@ -84,8 +84,8 @@ const TWO_SENTENCES =
   "The lab light was on again past midnight. I left you the last of the plum tea on the second shelf and a warm scarf by the door.";
 
 /**
- * `images`: his painted look (a full-body figure with tap zones over it, in `lookFill`) before a painted place, as
- * Home has it. `name`, `noteText` and `mood` change Ilvar's nameplate and note.
+ * `images`: his painted look (a full-body figure with tap zones over it, in `lookFill`) before a painted place, as Home
+ * has it. `name`, `noteText` and `mood` change Ilvar's nameplate and note.
  */
 function createRemindStub({
   images = false,
@@ -1000,9 +1000,9 @@ type Box = { x: number; y: number; width: number; height: number };
 const overlaps = (a: Box, b: Box) =>
   a.x < b.x + b.width - 0.5 && b.x < a.x + a.width - 0.5 && a.y < b.y + b.height - 0.5 && b.y < a.y + a.height - 0.5;
 
-// Phone browsers' common sizes (with their bars), the smallest first, on Home with and without art; then long names
-// and a four-word mood (the nameplate wraps inside itself) and a two-sentence note (the note's row giving way to the
-// rail), and a desktop window.
+// Phone browsers' common sizes (with their bars), the smallest first, on Home with and without art; then long names and
+// a four-word mood (the nameplate wraps inside itself) and a two-sentence note (the note's row giving way to the rail),
+// and a desktop window.
 const PHONES = [
   { width: 360, height: 640 },
   { width: 375, height: 667 },

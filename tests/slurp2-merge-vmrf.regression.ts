@@ -1,8 +1,7 @@
 /**
- * Brand and budget follow-ups. Brand deals are a Stir
- * lever (planner, deck, preview with the logo, fitting products first), "Write new ads" writes whole
- * brands, "Posts per day" grows with the Creators unless the player set it, and the budget summary
- * shows tokens only.
+ * Brand and budget follow-ups. Brand deals are a Stir lever (planner, deck, preview with the logo,
+ * fitting products first), "Write new ads" writes whole brands, "Posts per day" grows with the
+ * Creators unless the player set it, and the budget summary shows tokens only.
  */
 import assert from "node:assert/strict";
 import {
@@ -42,8 +41,8 @@ assert.match(
   source("server", "data/creators/slp-creators-storage-2.ts"),
   /input\.postsPerDay !== undefined && input\.postsPerDayCustom === undefined/u,
 );
-// "Let it grow again" became the fifth Publishing preset "Grows with Creators", whose
-// patch clears the flag (tests/slurp2-pulse-e.regression.ts).
+// "Let it grow again" became the fifth Publishing preset "Grows with Creators", whose patch clears
+// the flag (tests/slurp2-pulse-e.regression.ts).
 assert.match(
   source("client", "modules/creator/slp-activity-presets.ts"),
   /if \(preset === "grows"\) return \{ autoPostingScheduleEnabled: true, postsPerDayCustom: false \};/u,

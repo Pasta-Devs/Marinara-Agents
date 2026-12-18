@@ -1,12 +1,12 @@
-// Otome Hearth's knowledge boundary: another love interest's route or repair chapter never reaches a
-// love interest's message of the day (P16), line pack (P15) or chat reply (P17), through recall, the ledgers or the
-// grievances and disclosures it left behind, while the shared story and their own chapters do; a route or
-// repair chapter is summarized into the overview of the whole timeline, titled private, and reaches another love
-// interest's chat reply only there; a closed phone session stays a `chat` source for its own love interest beside the
-// private chapters, out of the overview, and never reaches another one's reply.
-// #2673, #2674: the open promises a chapter summary recorded reach the planners that may
-// know them, right after the open conflicts, and his own reach his chat reply, as do his newest relationship lines,
-// each capped and oldest first; with none, the chat reply is as it was. The note sends what it sent.
+// Otome Hearth's knowledge boundary: another love interest's route or repair chapter never reaches a love interest's
+// message of the day (P16), line pack (P15) or chat reply (P17), through recall, the ledgers or the grievances and
+// disclosures it left behind, while the shared story and their own chapters do; a route or repair chapter is
+// summarized into the overview of the whole timeline, titled private, and reaches another love interest's chat reply
+// only there; a closed phone session stays a `chat` source for its own love interest beside the private chapters, out
+// of the overview, and never reaches another one's reply.
+// #2673, #2674: the open promises a chapter summary recorded reach the planners that may know them, right after the
+// open conflicts, and his own reach his chat reply, as do his newest relationship lines, each capped and oldest first;
+// with none, the chat reply is as it was. The note sends what it sent.
 import assert from "node:assert/strict";
 import test from "node:test";
 import type { CapabilityLanguageModelMessage } from "@marinara-engine/shared";

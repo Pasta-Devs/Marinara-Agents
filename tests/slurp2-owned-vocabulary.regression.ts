@@ -2,9 +2,9 @@ import assert from "node:assert/strict";
 import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
-// Slurp2 owns its social vocabulary. It declares the shapes of its own `slurp2_*` rows
-// and its own `/api/slurp2` payloads in `packages/shared/src/slp/`, and no longer borrows the
-// Engine Noodle names. The Engine is unchanged, so legacy Slurp and Noodle keep building.
+// Slurp2 owns its social vocabulary. It declares the shapes of its own `slurp2_*` rows and its
+// own `/api/slurp2` payloads in `packages/shared/src/slp/`, and no longer borrows the Engine
+// Noodle names. The Engine is unchanged, so legacy Slurp and Noodle keep building.
 const repoRoot = join(import.meta.dirname, "..");
 const packageRoot = join(repoRoot, "packages/slurp2");
 const engineRoot = join(packageRoot, "src/engine");

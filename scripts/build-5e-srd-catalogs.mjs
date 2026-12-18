@@ -7078,8 +7078,8 @@ const NEVER_SOLD = new Map([
   ["srd_efreeti-bottle", "chance that can turn on its user"],
 ]);
 
-// Wild chance: for sale, and an honest seller warns of the chance
-// first (`risky`). The deck of many things is the deliberate exception to "no wish for sale".
+// Wild chance: for sale, and an honest seller warns of the chance first (`risky`). The deck of many things
+// is the deliberate exception to "no wish for sale".
 const RISKY = new Map([
   [
     "srd_deck-of-many-things",
@@ -7089,10 +7089,10 @@ const RISKY = new Map([
   ["srd_bag-of-beans", "a bean planted can grow anything, from a feast to a monster"],
 ]);
 
-// Fakes: what each passes for (`passesFor`, an entry of this catalog), and what it is truly worth
-// to an honest buyer who sees through it, by what it really is. Each worth is below the price of what it
-// passes for, so a fake bought from a fence never sells to an honest buyer at a profit. A cursed item
-// with nothing to pass for (demon armor) stays never sold.
+// Fakes: what each passes for (`passesFor`, an entry of this catalog), and what it is truly worth to an
+// honest buyer who sees through it, by what it really is. Each worth is below the price of what it passes
+// for, so a fake bought from a fence never sells to an honest buyer at a profit. A cursed item with nothing
+// to pass for (demon armor) stays never sold.
 const FAKES = new Map([
   // SRD 5.1: "This bag superficially resembles a bag of holding". A dangerous curiosity.
   ["srd_bag-of-devouring", { passesFor: "bag-of-holding", worthGp: 25 }],
@@ -27554,8 +27554,8 @@ const classEntries = [...builderClasses].map(([name, data]) => ({
 // training the Multiclassing Proficiencies table lists and no saving throws.
 const MULTICLASS_ARMOR = { light: "Light armor", medium: "Medium armor", shields: "Shields" };
 const MULTICLASS_WEAPONS = { simple: "Simple weapons", martial: "Martial weapons", shortswords: "Shortswords" };
-// A second or a third class, up to three classes in all: a third needs the
-// prerequisites of all three (mc3_ok_<class>).
+// A second or a third class, up to three classes in all: a third needs the prerequisites of all three
+// (mc3_ok_<class>).
 const multiclassEntries = ["second", "third"].flatMap((slot) =>
   [...builderClasses].map(([name, data]) => {
     const id = name.toLowerCase();
@@ -30699,8 +30699,7 @@ const EACH_WITHIN_BURSTS = [
   }
   if (bursts !== 29) fail(`${bursts} "each creature within" bursts, not the 29 the SRD prints`);
 }
-// Hits and clouds an audit found short, each changed only while its sentence still
-// reads as it did.
+// Hits and clouds an audit found short, each changed only while its sentence still reads as it did.
 const AUDIT_ACTION_FIXES = [
   // "the target must succeed on a DC 10 Constitution saving throw or take 5 (2d4) poison damage and become
   // poisoned for 1 minute": the poison on a failed save, beside the poisoned condition the save already gives.
@@ -32377,9 +32376,9 @@ for (const entry of combat.conditions)
 const combatWritten = frightenedToo(combat);
 for (const [path, value] of assets) assets.set(path, frightenedToo(value));
 
-// The UI review: a switch's two moves and a piece of gear's use in a player's words on
-// the fight menu (Capability API 1.378), in place of "Turn on" and the item's name. A switch's on is
-// the state its light or effect names: a hooded lantern's hood up.
+// The UI review: a switch's two moves and a piece of gear's use in a player's words on the fight menu
+// (Capability API 1.378), in place of "Turn on" and the item's name. A switch's on is the state its light
+// or effect names: a hooded lantern's hood up.
 const TOGGLE_WORDS = new Map([
   ["lantern-hooded", ["Raise the hood", "Lower the hood"]],
   ["lantern-of-revealing", ["Raise the hood", "Lower the hood"]],

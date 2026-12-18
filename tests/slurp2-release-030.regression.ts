@@ -1,7 +1,7 @@
 /**
- * Restored failed Pulse tasks say where to start them
- * again, Stir sub-pages have a back arrow and close on Android / browser back, the Stir tab icon is
- * a plain nav glyph, the last phone tab is More again, and Pulse has its quick starts back.
+ * Restored failed Pulse tasks say where to start them again, Stir sub-pages have a back
+ * arrow and close on Android / browser back, the Stir tab icon is a plain nav glyph, the
+ * last phone tab is More again, and Pulse has its quick starts back.
  */
 import assert from "node:assert/strict";
 import {

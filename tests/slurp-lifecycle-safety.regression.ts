@@ -303,10 +303,10 @@ assert.match(
   /cleanupRetiredViewer[\s\S]*?slpAccountSubscriptions[\s\S]*?slpPostUnlocks[\s\S]*?slurpViewerSettingsKey/u,
 );
 assert.match(settings, /ui\.slurp\.settings\.creators\.sourceChanged/u);
-// The "Desktop settings owns the nav column" redesign replaced the in-page `grid-cols` rail
-// and mobile `<select>` destination picker with the shell's swappable desktopSidebar
-// (SlpBackstageSidebar) and the horizontal-scrolling SlurpBackstageNavigation row; covered in
-// tests/slurp-feed-layout.regression.ts (aria-current, overflow-x-auto, desktopSidebar).
+// The "Desktop settings owns the nav column" redesign replaced the in-page `grid-cols` rail and mobile
+// `<select>` destination picker with the shell's swappable desktopSidebar (SlpBackstageSidebar) and the
+// horizontal-scrolling SlurpBackstageNavigation row; covered in tests/slurp-feed-layout.regression.ts
+// (aria-current, overflow-x-auto, desktopSidebar).
 assert.match(settings, /aria-live="polite"/u, "settings saves must announce their state");
 assert.match(settings, /selectedCreatorId/u, "creator settings must keep an explicit master-detail selection");
 assert.match(settings, /data-slurp-settings-layout/u, "settings must expose its responsive layout boundary");
@@ -525,8 +525,8 @@ assert.match(artwork, /height: kind === "banner" \? 512 : 1024/u);
 assert.match(settings, /ui\.slurp\.settings\.refresh\.title/u);
 assert.match(settings, /title=\{t\("ui\.slurp\.settings\.refresh\.title"\)\}/u);
 assert.match(settings, /open=\{refreshModalOpen\}[\s\S]*?panelStyle=\{getSlpAccentStyle\(SLP_PINK/u);
-// Every long action is a client task (startSlpTask); the direct mutate() call became
-// a run: callback so the modal can close immediately while the refresh keeps going.
+// Every long action is a client task (startSlpTask); the direct mutate() call became a run: callback so the
+// modal can close immediately while the refresh keeps going.
 assert.match(settings, /run: \(\) => refreshCreators\.mutateAsync\(\{ accountIds, access: refreshAccess \}\)/u);
 assert.match(mediaHook, /const mediaCache = new Map<string, CachedMedia>/u, "managed media requests must be shared");
 assert.match(mediaHook, /cache: "force-cache"/u, "managed media must use the HTTP cache");

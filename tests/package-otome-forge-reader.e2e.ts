@@ -195,8 +195,8 @@ async function refuseRetry(page: Page, refuse: () => boolean = () => true) {
 }
 
 /**
- * The story routes, answered in memory by the server's rules (S/story/beats.ts). `waits` answers the story so far
- * and Who said what?; without it they are 404s, as on a run with nothing to show, and the waits look as before.
+ * The story routes, answered in memory by the server's rules (S/story/beats.ts). `waits` answers the story so far and
+ * Who said what?; without it they are 404s, as on a run with nothing to show, and the waits look as before.
  * `memory` is the story memory's status (GET .../memory/status), which Retry turns pending until `setMemory` settles
  * it, and which a saved connection (POST .../settings) takes out of waiting for one; without it the status is a 404
  * and no banner shows.
@@ -1194,8 +1194,8 @@ test("Otome Hearth waits: the personality quiz while a chapter inside an arc is 
   );
   await page.goto("about:blank");
   const third = await openStory(page);
-  // Someone from your cards: the cards lay out as setup's tiles, and a tap shows a check
-  // and readies Bring them in. The classes this used had no styles, so the list fell apart and a tap showed nothing.
+  // Someone from your cards: the cards lay out as setup's tiles, and a tap shows a check and readies Bring them in.
+  // The classes this used had no styles, so the list fell apart and a tap showed nothing.
   const cardNames = ["Albedo", "Alhaitham", "Arlecchino", "Bob", "Capitano", "Columbina"];
   await page.route("**/api/characters/catalog?**", (route) =>
     route.fulfill({
@@ -1885,8 +1885,8 @@ test("Otome Hearth a click held on a typing line still shows it whole", async ({
 });
 
 /**
- * On an iPhone, a box scrolled as its text changed shook and fell back short of the end. Here every scroll
- * of the box is undone once its text changes, which the old box failed.
+ * On an iPhone, a box scrolled as its text changed shook and fell back short of the end. Here every scroll of the box
+ * is undone once its text changes, which the old box failed.
  */
 async function undoScrollsOnTextChange(root: Locator) {
   await line(root).evaluate((box) =>
@@ -3693,8 +3693,8 @@ test("Otome Hearth a failed summary is never silent: every screen of the story s
   await page.screenshot({ path: testInfo.outputPath(`memory-banner-reader-${mobile ? "phone" : "desktop"}.png`) });
   await setReaderControlsExpanded(root, false);
 
-  // Retry: the banner goes at once and stays gone while the retry runs, giving its
-  // focus to the screen's heading; only the status line says the summary is being tried again.
+  // Retry: the banner goes at once and stays gone while the retry runs, giving its focus to the screen's heading; only
+  // the status line says the summary is being tried again.
   await retry.click();
   await expect(banner).toHaveCount(0);
   await expect(root.locator(".of-reader-title")).toBeFocused();

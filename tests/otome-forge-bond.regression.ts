@@ -361,8 +361,8 @@ async function rankPrompts(
 }
 
 test("a rank 15 love interest is named at rank 15 by every prompt, through its production caller", async () => {
-  // #2254: a test that passes bondPlayed in itself proves nothing; these go through the functions the routes
-  // call, which read the count from the run state. Reverting one caller's `bondPlayed` makes its line read 11 of 20.
+  // #2254: a test that passes bondPlayed in itself proves nothing; these go through the functions the routes call,
+  // which read the count from the run state. Reverting one caller's `bondPlayed` makes its line read 11 of 20.
   const t = await storyWorld({
     runKey: "r-bond15car-aaaaaa",
     lis: { [KAI]: { stage: 6, points: economy.levelFloor(15) } },
@@ -429,8 +429,8 @@ test("before the finale no prompt names a bond rank, and his stage secrets stay"
 });
 
 test("his side stops at the moment it retells: a bond story played since is not counted", () => {
-  // #2254: stateAtMoment rewinds his card but used to keep today's chapters, so a scene of one afternoon was
-  // annotated with the ranks learned weeks later.
+  // #2254: stateAtMoment rewinds his card but used to keep today's chapters, so a scene of one afternoon was annotated
+  // with the ranks learned weeks later.
   const state = normalizeState({
     lis: { [KAI]: { stage: 6, points: economy.levelFloor(15) } },
     chapters: playedChapters(4) as never,

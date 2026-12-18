@@ -1,12 +1,12 @@
-// Otome Hearth's Dates and Claw Machine in the Engine's Home tab, with /api/otome-forge/** stubbed: the Dates hub
-// (who to spend time with, the four activities with their pay and cost, today's caps, the shelf), then a full Claw
-// round at phone width played by keyboard: his turn first, cheering until his cheat (a nudge) goes off with his own
-// line, her drops, the round paid once (a lost answer retried with the same round), the shelf with what is new, the
-// Starlight in the top bar, and sounds through the Engine's player; then a round in motion, steered by holding the
-// arrow and the buttons, with the claw swinging, dropping and carrying; then a Read Him set played by keyboard, where
-// nothing marks the true reading before it is answered, focus follows each moment, and a tell is learned. Across them,
-// the merge with audio and Home: his claw lines and his Read Him lines are voiced in his card's voice, each
-// moment shows the painted face it names, and his plush wears his Home cut-out.
+// Otome Hearth's Dates and Claw Machine in the Engine's Home tab, with /api/otome-forge/** stubbed: the Dates hub (who
+// to spend time with, the four activities with their pay and cost, today's caps, the shelf), then a full Claw round at
+// phone width played by keyboard: his turn first, cheering until his cheat (a nudge) goes off with his own line, her
+// drops, the round paid once (a lost answer retried with the same round), the shelf with what is new, the Starlight in
+// the top bar, and sounds through the Engine's player; then a round in motion, steered by holding the arrow and the
+// buttons, with the claw swinging, dropping and carrying; then a Read Him set played by keyboard, where nothing marks
+// the true reading before it is answered, focus follows each moment, and a tell is learned. Across them, the merge
+// with audio and Home: his claw lines and his Read Him lines are voiced in his card's voice, each moment shows the
+// painted face it names, and his plush wears his Home cut-out.
 // His lines come with GET /play, so the machine never asks for GET .../lines (which may queue a pack's write); its
 // sounds play at the world's sound-effect volume and never while Mute everything is on; during a rupture his lines are
 // Home's cold ones, voiced under Home's own ref. #2303: Date Night is no longer an activity, and Dates has no card for

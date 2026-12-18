@@ -1,5 +1,5 @@
-// Otome Hearth's scene card: a secret not yet revealed never reaches a prompt, only its tells do; a revealed one
-// is something the protagonist knows; every list keeps at most 3 items and the card fits its token budget, in any
+// Otome Hearth's scene card: a secret not yet revealed never reaches a prompt, only its tells do; a revealed one is
+// something the protagonist knows; every list keeps at most 3 items and the card fits its token budget, in any
 // script. The writing rules carry the knowledge boundary only for prompts that write story. Tells are a few possible
 // signs among others, and the writing rules forbid reusing one, or a sentence, within a chapter. #2521: the
 // bible prompts ask for small tics. The voice rule says how people's lives make them speak, and that a clever
@@ -229,9 +229,9 @@ test("0.36.9: the writing rules ask every prompt not to fall into patterns, with
 });
 
 test("0.38.2: the writing rules balance subtext and allow jokes by rewording lines, with no example", () => {
-  // Claude models wrote every line as coded subtext. They kept the hat, and the fix rewords lines
-  // already there instead of adding rules (the prompt is long already). The plain-words line stays as it was: "the
-  // reader always knows where they are…" would make models say too much.
+  // Claude models wrote every line as coded subtext. They kept the hat, and the fix rewords lines already there instead
+  // of adding rules (the prompt is long already). The plain-words line stays as it was: "the reader always knows where
+  // they are…" would make models say too much.
   for (const story of [true, false]) {
     const rules = otomeWritingRules({ story });
     assert.ok(rules.includes("\n- Put on your I-Have-Good-Theory-Of-Mind Hat.\n"), "the hat stays word for word");
@@ -312,8 +312,8 @@ test("0.49.4: voices sound like people again, a clever one in everyday words, an
 });
 
 test("0.54.2 (#2577): no bible asks for sample lines, and one saved with them still reads but sends none", () => {
-  // Exact lines in a character's voice made the model repeat them and fall into
-  // patterns. Every other voice field stays.
+  // Exact lines in a character's voice made the model repeat them and fall into patterns. Every other voice field
+  // stays.
   const world = normalizeWorld({ setting: "A harbour city lit by lanterns." });
   const asked = [
     bibleMessages({
@@ -379,8 +379,8 @@ test("0.54.2 (#2577): no bible asks for sample lines, and one saved with them st
 });
 
 test("tells are a few possible signs among others, and the writing rules ask for variety without repeats", () => {
-  // Love interests showed only their bible's tells, often in the same words within a
-  // chapter. The card names them as some signs among others, and every story prompt's writing rules forbid reusing one.
+  // Love interests showed only their bible's tells, often in the same words within a chapter. The card names them as
+  // some signs among others, and every story prompt's writing rules forbid reusing one.
   const card = otomeSceneCard(unit(), { stage: 1 });
   assert.match(card, /Tells \(a few possible signs among others; let one slip now and then, never explain it\): /);
   assert.match(card, /Hidden \(never state it; it may show only in hints, such as these tells\): /);

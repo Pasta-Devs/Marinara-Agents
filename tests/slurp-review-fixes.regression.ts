@@ -145,8 +145,8 @@ const shell = read(join(client, "components/slurp/SlurpShell.tsx"));
 assert.match(shell, /aria-current=\{selected \? "true" : undefined\}/u);
 
 const profileSurface = read(join(client, "components/slurp/SlurpProfileSurface.tsx"));
-// The upload button itself now only renders when avatarUpload.canEdit (the hero redesign),
-// so the aria-label on it no longer needs its own canEdit ternary.
+// The upload button itself now only renders when avatarUpload.canEdit (the hero redesign), so the
+// aria-label on it no longer needs its own canEdit ternary.
 assert.match(
   profileSurface,
   /avatarUpload\?\.canEdit \? \([\s\S]{0,600}?aria-label=\{localizeUi\("editor\.avatar\.upload"\)\}/u,
@@ -257,8 +257,8 @@ assert.match(
   postOperation,
   /input\.unlockPrice \?\?[\s\S]{0,160}?\.unlockPrice \?\?\s*\(await noodle\.getSettings\(\)\)\.walletUnlockCost;/u,
 );
-// Renamed noodlerUnlockPriceMetadata -> slpCreatorUnlockPriceMetadata; the generation
-// path also gained a Creator-messaging fallback tier before the global setting.
+// Renamed noodlerUnlockPriceMetadata -> slpCreatorUnlockPriceMetadata; the generation path also
+// gained a Creator-messaging fallback tier before the global setting.
 assert.doesNotMatch(
   postOperation,
   /slpCreatorUnlockPriceMetadata\(\)/u,

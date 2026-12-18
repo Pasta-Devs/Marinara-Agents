@@ -113,9 +113,9 @@ assert.match(helpers, /<SlurpSparkleVeil className="slp-veil-dissolve/u);
 assert.match(sparkle, /@keyframes slp-veil-dissolve/u);
 assert.match(sparkle, /prefers-reduced-motion: reduce\) \{ \.slp-veil-dissolve \{ display: none; \}/u);
 
-// Image generation slot: pending (this client, server-deferred, or waiting for review) is
-// the same 4:5 frame for everyone; failure is the operator's card with labelled actions and the
-// provider error behind Details.
+// Image generation slot: pending (this client, server-deferred, or waiting for review) is the same
+// 4:5 frame for everyone; failure is the operator's card with labelled actions and the provider error
+// behind Details.
 assert.match(card, /slpPostImageSlotState\(post, imageGenerationPending, ctx\.postManagement\)/u);
 assert.match(
   postHelpers,

@@ -19,9 +19,9 @@ function walk(dir: string, base = ""): string[] {
   });
 }
 
-// Backstage moved into `slp/`, and later the rest of `components/slurp/`. This
-// proof is about the state layer that came out of `hooks/use-slurp.ts`, the package store and the
-// `lib/` helpers, so every file the source map attributes to a *component* key is excluded.
+// Backstage moved into `slp/`, and later the rest of `components/slurp/`. This proof is about the
+// state layer that came out of `hooks/use-slurp.ts`, the package store and the `lib/` helpers, so
+// every file the source map attributes to a *component* key is excluded.
 // Otherwise each component moved into the namespace inflates these counts and the proof decays into
 // a number that gets rebaselined every move instead of catching real state-layer drift.
 const componentFiles = new Set(

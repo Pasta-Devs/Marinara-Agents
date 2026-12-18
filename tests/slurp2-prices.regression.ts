@@ -42,10 +42,10 @@ const fanInteraction = storage.slice(
 );
 assert.match(fanInteraction, /postRow\.access !== "public" && postRow\.access !== "locked"/u);
 
-// The fictional economy now ships ON by default, on purpose. The gates below
-// are what keep it safe, not the default — every price lookup, balance read, and debit still
-// checks `settings.walletEnabled` first. The gates were rewritten from `if` blocks to inline
-// ternaries, so these assert the guard is present rather than the shape it is written in.
+// The fictional economy now ships ON by default, on purpose. The gates below are what keep it
+// safe, not the default — every price lookup, balance read, and debit still checks
+// `settings.walletEnabled` first. The gates were rewritten from `if` blocks to inline ternaries,
+// so these assert the guard is present rather than the shape it is written in.
 assert.match(storage, /walletEnabled: true/u, "the shipped default for the fictional economy");
 for (const gate of [
   /const basePrice = settings\.walletEnabled \? await this\.getCreatorSubscriptionPrice/u,

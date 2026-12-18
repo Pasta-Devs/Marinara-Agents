@@ -1,10 +1,10 @@
-// Otome Hearth: NSFW mode, its NSFW prompt written out within Otome's rules. NSFW Heat and
-// Dark romance reach the story prompts only through the 18+ gate and the settings that ask for them; the player's
-// Lines and Veils always appear, last, and win; non-consent stays a Line unless the player lifted it under Dark, NSFW
-// Heat and the gate, and only then (or with dubious consent open) does the consent framing appear; summaries keep an
-// adult story as it was written. Every image keeps the adult-only negatives at every rating and after any edit; looks,
-// faces, outfits, the pair portrait and Memory art stay clothed portraits; places carry no person tags above SFW; and
-// the explicit tags appear only on a story CG whose brief set `explicit` under Explicit Heat and the Explicit rating.
+// Otome Hearth: NSFW mode, its NSFW prompt written out within Otome's rules. NSFW Heat and Dark romance reach the
+// story prompts only through the 18+ gate and the settings that ask for them; the player's Lines and Veils always
+// appear, last, and win; non-consent stays a Line unless the player lifted it under Dark, NSFW Heat and the gate, and
+// only then (or with dubious consent open) does the consent framing appear; summaries keep an adult story as it was
+// written. Every image keeps the adult-only negatives at every rating and after any edit; looks, faces, outfits, the
+// pair portrait and Memory art stay clothed portraits; places carry no person tags above SFW; and the explicit tags
+// appear only on a story CG whose brief set `explicit` under Explicit Heat and the Explicit rating.
 // #2728: sex scenes go to their own connection only while the switch is on, a connection is picked and Heat is NSFW:
 // then the node planners ask for the sex mark in the approved words, the plans keep it, and a marked node (only) is
 // written on that connection, which a provider failure names; the client never sees the mark. Otherwise nothing is

@@ -1,16 +1,16 @@
-// Otome Hearth's beats: the narrator's "NEVER offer choices" sentence is the one the kit replaces; effects are
-// read at the indexes the kit numbers choices and options by; the first canonical pick applies its effects once and a
-// replay changes nothing; Rewrite only before a choice; Ease off cuts the canon with its marker and makes no model
-// call; a refusal is a 422 that writes nothing; the lookahead and the player's own request write a beat once; moment
-// and confrontation nodes are written as beats; a LI's thought before stage 2 gets the repair turn, under his first
-// name too, and one thought per scene counts every branch a player can read; Cancel stops a write; a chapter's grants
-// land once; every prompt keeps the earlier chapters and their big choices whatever state memory is in (the timeline
-// and each chapter's summary as saved, a chapter in full only while it has none: memory pending, a failed summary (it
-// and every chapter completed after it, until Retry), or never written, the oldest giving way only at the reply
-// floor), and never gets another love interest's private canon,
-// while the one it gets says whose it is and that it is private; a rewrite never replaces a beat played meanwhile; a
-// pick whose effects were lost lands when its beat is read; Ease off removes the lookahead on a retry, when the
-// lookahead is saved just after the cut, and when the cut lands between the lookahead's reads of the beat it follows;
+// Otome Hearth's beats: the narrator's "NEVER offer choices" sentence is the one the kit replaces; effects are read at
+// the indexes the kit numbers choices and options by; the first canonical pick applies its effects once and a replay
+// changes nothing; Rewrite only before a choice; Ease off cuts the canon with its marker and makes no model call; a
+// refusal is a 422 that writes nothing; the lookahead and the player's own request write a beat once; moment and
+// confrontation nodes are written as beats; a LI's thought before stage 2 gets the repair turn, under his first name
+// too, and one thought per scene counts every branch a player can read; Cancel stops a write; a chapter's grants land
+// once; every prompt keeps the earlier chapters and their big choices whatever state memory is in (the timeline and
+// each chapter's summary as saved, a chapter in full only while it has none: memory pending, a failed summary (it and
+// every chapter completed after it, until Retry), or never written, the oldest giving way only at the reply floor),
+// and never gets another love interest's private canon, while the one it gets says whose it is and that it is private;
+// a rewrite never replaces a beat played meanwhile; a pick whose effects were lost lands when its beat is read; Ease
+// off removes the lookahead on a retry, when the lookahead is saved just after the cut, and when the cut lands between
+// the lookahead's reads of the beat it follows;
 // a pick past the cut changes nothing, also when the cut lands while the pick is saved; an Ease off before a saved
 // pick keeps the pick; and a kept line is kept once. Who said what? (#2041) asks only a love interest's own spoken
 // lines of what was played in completed chapters (never an option or stance not taken, the prologue, an extra story or
@@ -36,8 +36,8 @@
 // #2614: a chapter in progress takes a lowered memory size from its first scene after the upkeep, once, its story
 // context within 65% of it and its small memories within a quarter; a chapter planned before the upkeep ran
 // too; at an unchanged or a raised size, every scene sends what the chapter saved, byte for byte. Strict 65%:
-// at 10k with long summaries, and with the last Character Story beside the timeline, the story so far a
-// scene sends stays within it, fewer summaries kept whole.
+// at 10k with long summaries, and with the last Character Story beside the timeline, the story so far a scene sends
+// stays within it, fewer summaries kept whole.
 // Emotion cues: with the world's switch on, P6, P12 and P12c ask for bracketed cues in spoken lines (and only
 // then); a spoken line keeps them in `voiced` and shows its words without them, narration and thoughts lose theirs, a
 // cue-only line stays as "…" so no choice moves, a repeat that differs only by cues still goes; off, a line is kept as
@@ -197,9 +197,9 @@ const MIREILLE_LEDGER =
   "Mireille's own route chapter \"Mireille's Ledger\" (private: only the people in its scenes know what happened in it)";
 /**
  * A chapter's title as a prompt tags it with where it falls (S/story/canon.ts storyTags): "[After chapter 3] …".
- * #2571: a chapter that is no main one falls "between chapters 3 and 4" once main chapter 4 is
- * completed too, and "after chapter 3" only until then, so the expectations below whose story has that next main
- * chapter done moved to the new words; the others stay.
+ * #2571: a chapter that is no main one falls "between chapters 3 and 4" once main chapter 4 is completed too, and
+ * "after chapter 3" only until then, so the expectations below whose story has that next main chapter done moved to
+ * the new words; the others stay.
  */
 const placed = (where: string, title: string) => `[${where}] ${title}`;
 const node = (i: number) => ({ key: "main-1", i: String(i) });
@@ -332,8 +332,8 @@ test("moment nodes are written as beats with their framing; a confrontation node
     prompt(6).includes(`This is the chapter's last node: if it ends on a big choice, make it a different kind`),
   );
   assert.ok(prompt(6).includes(varied) && !prompt(5).includes(varied), "the last node only");
-  // A decision the last scene leaves to the protagonist is the player's choice now, never put off in the
-  // prose; and no scene writes as if a choice the story never offered was made.
+  // A decision the last scene leaves to the protagonist is the player's choice now, never put off in the prose; and no
+  // scene writes as if a choice the story never offered was made.
   assert.ok(
     prompt(6).includes("end on ONE big choice that puts it to the player. Never end with the decision put off"),
   );
@@ -2365,8 +2365,8 @@ test("a chapter's closing decision takes the player's own words (#2146)", async 
 });
 
 test("the arc's riddle takes one word, whatever its case or accents, and the next chapter knows if it was right", async () => {
-  // Once an arc, a chapter ends on a riddle answered in one word through Write your
-  // own…; case and accents never count ("nozka" is "nóżka"), and what follows depends on whether it was right.
+  // Once an arc, a chapter ends on a riddle answered in one word through Write your own…; case and accents never count
+  // ("nozka" is "nóżka"), and what follows depends on whether it was right.
   for (const [typed, answer] of [
     ["nozka", "Nóżka"],
     ["NOZKA", "nóżka"],
@@ -2377,8 +2377,8 @@ test("the arc's riddle takes one word, whatever its case or accents, and the nex
     assert.equal(riddleKey(typed), riddleKey(answer), `${typed} is ${answer}`);
   }
   assert.notEqual(riddleKey("noga"), riddleKey("nóżka"));
-  // At most two small choices go before it (#2447): a stored beat keeps three, so with three small ones
-  // the riddle, saved last, was dropped the next time the beat was read.
+  // At most two small choices go before it (#2447): a stored beat keeps three, so with three small ones the riddle,
+  // saved last, was dropped the next time the beat was read.
   const option = (text: string) => ({
     text,
     selection: { kind: "action", text: `You ${text}.` },
@@ -4706,8 +4706,8 @@ test("in his own route chapter, a love interest's own canon is cached with the r
 });
 
 test("a love interest who speaks in another's Character Story knows it; one only mentioned there does not (0.8.5)", async () => {
-  // A cameo in a Character Story is added to who may know it, and its summary says who
-  // was there; the text says which parts he saw.
+  // A cameo in a Character Story is added to who may know it, and its summary says who was there; the text says which
+  // parts he saw.
   const t = await storyWorld({ runKey: "r-cameo-aaaaaa", replies: [] });
   const key = "story-item-cameo-0001";
   const done = "2026-11-04T12:00:00.000Z";
@@ -4788,9 +4788,9 @@ const lastStoryHeading = (
   `# Last Character Story${how}: [${where}] "${title}" (a side story set between main chapters, now in the past, which the main story does not pick up from; private between ${between}${also}; nobody else knows what happened in it)`;
 
 test("the last Character Story reaches every cast of a storyline chapter's prompts, private between her and him (#2126)", async () => {
-  // A chapter led by another love interest dropped the last Character Story until its
-  // summary was folded into the timeline, and sometimes contradicted it. With `lastStory` it always goes in, in the
-  // part every call of the chapter shares, titled private between the protagonist and its love interest.
+  // A chapter led by another love interest dropped the last Character Story until its summary was folded into the
+  // timeline, and sometimes contradicted it. With `lastStory` it always goes in, in the part every call of the chapter
+  // shares, titled private between the protagonist and its love interest.
   const t = await storyWorld({ runKey: "r-laststory-aaaaaa" });
   await completeChapter(
     t,
@@ -4969,10 +4969,10 @@ test("a chapter another love interest leads plans and writes its scenes with the
 });
 
 test("the next main chapter's plan and first scene pick up from a bond story (the hand-off), never a Memory's", async () => {
-  // After a Character Story, the main story did not carry on its last choice. Its plan
-  // and first scene now pick up from it, as chapter 1's first scene picks up from the prologue, with the task only.
-  // Only from a bond story. A Memory's story, a Moment or a first-wear scene is a side story set between
-  // main chapters, in the past, which the main story never picks up from (the end of this test).
+  // After a Character Story, the main story did not carry on its last choice. Its plan and first scene now pick up
+  // from it, as chapter 1's first scene picks up from the prologue, with the task only.
+  // Only from a bond story. A Memory's story, a Moment or a first-wear scene is a side story set between main
+  // chapters, in the past, which the main story never picks up from (the end of this test).
   const t = await storyWorld({ runKey: "r-handoff-aaaaaa", replies: router() });
   await completeChapter(
     t,
@@ -5046,8 +5046,8 @@ test("the next main chapter's plan and first scene pick up from a bond story (th
     "2026-10-28T10:30:00.000Z",
   );
   assert.equal(await handOff(), "The Ledger Room", "his side after it keeps the hand-off");
-  // A figurine (#2128) or birthday (#2153) scene never counts toward the story: read
-  // after the Character Story, neither takes its place as the last one, nor the hand-off.
+  // A figurine (#2128) or birthday (#2153) scene never counts toward the story: read after the Character Story,
+  // neither takes its place as the last one, nor the hand-off.
   for (const [key, title, line, at] of [
     [figurineSceneKey(KAI), "Kai in Miniature", "KAI-FIGURINE: he sets it on the shelf.", "2026-10-28T10:40:00.000Z"],
     [birthdaySceneKey(SOL, 2026), "Sol's Birthday", "SOL-BIRTHDAY: a cake on the quay.", "2026-10-28T10:50:00.000Z"],
@@ -5369,10 +5369,10 @@ test("#2614: a size lowered mid-chapter reaches its next scene after the upkeep,
 });
 
 test("#2614: at 10k with long summaries, the story so far a scene sends stays within 65%, the last Character Story beside it counted", async () => {
-  // Strict 65%. Before: a condensing always kept the three newest summaries whole, so at
-  // 10k a head of 2,200 words and three summaries of about 1,320 tokens came to about 6.7k of the 6.5k for the story so
-  // far, and the last Character Story, condensed into the head, went in beside them on top (about 8.1k). Now fewer stay
-  // whole, the rest folded into the head, so the story so far fits with that block in it too.
+  // Strict 65%. Before: a condensing always kept the three newest summaries whole, so at 10k a head of 2,200 words and
+  // three summaries of about 1,320 tokens came to about 6.7k of the 6.5k for the story so far, and the last Character
+  // Story, condensed into the head, went in beside them on top (about 8.1k). Now fewer stay whole, the rest folded into
+  // the head, so the story so far fits with that block in it too.
   for (const story of [false, true]) {
     const t = await sizedWorld(`r-strict${story ? "s" : "n"}-aaaaaa`, { summaryWords: 1050, story });
     await t.resize(10_000);
@@ -5561,9 +5561,9 @@ test("0.36.4 (#2384): spoken lines say what the person would say, and every scen
       } as Parameters<typeof confrontationMessages>[0]),
     );
     assert.ok(prompt.includes(`one piece of narration. ${SPOKEN_LINE_RULE}`), `${kind}: the spoken-line rule`);
-    // A conversation runs as between real people (natural dialogue). #2513: and speech is
-    // said on the spot, never composed. #2521 moved how a conversation runs to the writing rules' voice
-    // paragraph; it is back here now, and the voice rule is back to how people's lives make them speak.
+    // A conversation runs as between real people (natural dialogue). #2513: and speech is said on the spot, never
+    // composed. #2521 moved how a conversation runs to the writing rules' voice paragraph; it is back here now, and
+    // the voice rule is back to how people's lives make them speak.
     assert.ok(
       prompt.includes(
         "Speech uses everyday words and is said on the spot, never composed like a speech or an argument, and a conversation runs as it does between real people: they react to what was just said, chat about small things or say something silly, and lines may follow one another with no narration between them.",

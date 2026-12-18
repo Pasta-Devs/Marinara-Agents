@@ -92,8 +92,8 @@ const beforeFollow = home.slice(0, followButton);
 assert.match(
   beforeFollow.slice(beforeFollow.lastIndexOf("leadingActions=")),
   // The static badge is gone: the subscribe button already shows the subscription, so the
-  // follow toggle is simply hidden while subscribed. "Subscribed" means renewing; a
-  // cancelled one gets the fan row again under Resume subscription.
+  // follow toggle is simply hidden while subscribed. "Subscribed" means renewing; a cancelled one
+  // gets the fan row again under Resume subscription.
   /\{renewing \? \(/u,
   "the follow toggle must be gated on viewerCreator.subscribed",
 );
