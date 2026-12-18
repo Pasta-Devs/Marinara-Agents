@@ -524,7 +524,7 @@ Each story has its own content settings:
 
 - **Heat:** SFW (the default), NSFW: Fade or NSFW: Explicit.
 - **Darkness:** Gentle, Angst (the default) or Dark romance.
-- **Lines & Veils** apply at every Heat level. **Allow** lets a chapter show a subject when it fits. A **Veil** keeps it off the page and allows the aftermath. A **Line** rules it out entirely. If a custom limit repeats the same name, the chapter uses the stricter setting.
+- **Lines & Veils** apply at every Heat level. **Allow** lets a chapter show a subject when it fits. A **Veil** keeps it off the page and allows the aftermath. A **Line** rules it out entirely. If a custom limit repeats a name, both rows show the stricter setting. Leaving the field combines the rows. A Line you choose stays in place when you change Heat or Darkness, even if it matched the default.
 - **Image rating:** SFW (the default), Suggestive or Explicit.
 
 **The 18+ gate:** NSFW Heat, Dark romance and the image ratings above SFW unlock only after a one-time confirmation: "I am 18 or older. Love interests are always adults. This is fiction."
@@ -579,7 +579,7 @@ Each story has its own content settings:
 
 Anything that costs money to generate is labelled where you start it, and almost nothing paid is retried by itself. Text gets at most one automatic repair turn when a reply comes back in the wrong format, a love interest's lines written ahead that failed are tried again on a Home visit at least 10 minutes later, and a love interest's plush that failed is drawn again on a visit to Games at least 10 minutes later. Music that failed to generate is tried twice more by itself (see Music above); images and voices never retry without a tap. "Call" means one request to a text connection.
 
-For a planned sex scene under **NSFW: Explicit**, the narrator marks where it happens. If a limit or an earlier choice changes the scene, the narrator quotes it back to the game privately. When the reply leaves out both, the game can ask once for a correction. Your provider may charge for that request. The game checks the marks and the quote, so a model that labels a cutaway incorrectly can still miss the scene.
+Under **NSFW: Explicit**, the narrator marks where a planned sex scene happens. If a limit or an earlier choice changes the scene, the narrator quotes it back to the game privately. When the reply leaves out both, the game can ask once for a correction. Your provider may charge for that request. A model can still mislabel a cutaway. This check applies to ordinary scenes. Closers and Confrontations use their own ending rules and skip this check.
 
 If a text endpoint rejects the optional JSON-format parameter, Otome Hearth can make one additional request without that parameter, and leaves the parameter off that connection's later requests to the same model until Otome Hearth is reloaded or Marinara Engine restarts. The reply still has to pass the same validation, and any content repair keeps that compatible request format. Authentication, rate-limit, server and network failures do not trigger this compatibility retry.
 

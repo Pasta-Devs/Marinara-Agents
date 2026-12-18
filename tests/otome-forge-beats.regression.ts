@@ -4071,6 +4071,28 @@ test("a rewrite never replaces a beat whose choice was made while it was written
   assert.deepEqual((await t.state()).chapters["main-1"]!.applied, ["1/choice-2"]);
 });
 
+test("opening the next scene during a rewrite keeps both scenes and the finished read", async () => {
+  const t = await plannedWorld("r-race-bbbbbb");
+  await readThrough(t, 0, 0);
+  await t.settle();
+  const before = await t.state();
+  const resolve = t.runtime.languageModels.resolveForRequest;
+  t.runtime.languageModels.resolveForRequest = async (request) => {
+    t.runtime.languageModels.resolveForRequest = resolve;
+    // Another tab opens the stored lookahead while the rewrite is waiting on the provider.
+    if (await readBeat(t.store, t.runId, "main-1", 1)) {
+      assert.equal((await t.call("POST", beatPath, {}, node(1))).status, 200);
+    }
+    return resolve(request);
+  };
+  assert.equal((await t.call("POST", beatPath, { rewrite: true }, node(0))).status, 409);
+  await t.settle();
+  assert.equal((await readBeat(t.store, t.runId, "main-1", 0))?.rewrites, 0);
+  assert.ok((await readBeat(t.store, t.runId, "main-1", 1))?.shown);
+  assert.deepEqual((await t.state()).chapters, before.chapters);
+  assert.deepEqual((await t.state()).wallet, before.wallet);
+});
+
 test("a pick whose effects never reached the state lands when its beat is read", async () => {
   const t = await plannedWorld("r-lost-aaaaaa", (i) => (i === 0 ? twoChoices() : beatReply()));
   await t.call("POST", beatPath, {}, node(0));
@@ -4292,8 +4314,9 @@ test("keeping a line twice keeps it once; letting it go removes it", async () =>
   assert.equal((await keep({ keep: false, voiced: "x".repeat(4001) })).status, 400);
 });
 
-test("the art hears of every beat: faces when served, places and its CG once when written, a rewrite's release", async () => {
-  const t = await plannedWorld("r-arts-aaaaaa");
+test("the art hears of every beat and releases the old scene and lookahead only after a successful rewrite", async () => {
+  let malformed = false;
+  const t = await plannedWorld("r-arts-aaaaaa", () => (malformed ? {} : beatReply()));
   const at = new Date().toISOString();
   const seen: Array<[string, string, number, boolean?]> = [];
   t.deps.art = {
@@ -4337,6 +4360,15 @@ test("the art hears of every beat: faces when served, places and its CG once whe
       beat ? { ...beat, cg: { at: 1, brief: "Kai at the lens.", cast: ["Kai"], art } } : beat,
     );
   }
+  const scenes = () => Promise.all([0, 1].map((i) => readBeat(t.store, t.runId, "main-1", i)));
+  const before = await scenes();
+  malformed = true;
+  const failed = await t.call("POST", beatPath, { rewrite: true }, node(0));
+  assert.equal(failed.body.code, "bad-format");
+  await t.settle();
+  assert.deepEqual(await scenes(), before, "a failed repair keeps both scenes and their art");
+  assert.equal(seen.filter(([kind]) => kind === "release").length, 0);
+  malformed = false;
   const rewritten = await t.call("POST", beatPath, { rewrite: true }, node(0));
   assert.equal(rewritten.status, 200);
   await t.settle();

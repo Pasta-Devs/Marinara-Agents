@@ -58,6 +58,7 @@ import {
   prestigePlanMessages,
   repairPlanMessages,
   routePlanMessages,
+  sceneBoundaries,
   storyPlanMessages,
 } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/prompts.ts";
 import {
@@ -95,7 +96,7 @@ import {
   planReply,
   storyWorld,
 } from "./fixtures/otome-forge-story.ts";
-import { AGE_WORDS, cgWriterCalls } from "./fixtures/otome-forge-fakes.ts";
+import { AGE_WORDS, cgWriterCalls, fakePlayerBible } from "./fixtures/otome-forge-fakes.ts";
 
 const LIS = [{ name: "Kai" }, { name: "Mireille" }];
 const TEXT_KINDS = ["planner", "scene", "chat"] as const;
@@ -1321,6 +1322,27 @@ test("an unmarked reply to an Explicit scene gets one repair, a player limit get
   assert.equal(limited.status, 200, JSON.stringify(limited.body));
   assert.equal(story.t.calls.length - after, 1);
   assert.doesNotMatch(JSON.stringify(limited.body), /"limited"|"intimate"/);
+});
+
+test("a changed plan can quote the protagonist and small memories the narrator sees", () => {
+  const input = storyInputs(stored("explicit", "dark"));
+  const node = { ...cgNode(), intimate: true as const };
+  const chapter = { kind: "main" as const, number: 2, title: "Rain", lead: KAI, foil: MIR, nodes: [node] };
+  const about = "Never on the first date.";
+  const boundary = "No touching in public.";
+  const pool = "Ines asked Kai to wait until spring.";
+  for (const profile of [undefined, fakePlayerBible({ description: boundary })]) {
+    const player = { ...input.player, about, bible: profile };
+    const scene = { ...input, player, chapter, node, storySoFar: [], memory: "", pool };
+    const prompt = systemOf(beatMessages(scene));
+    const context = { ...input, node, last: true, explicitSources: sceneBoundaries(scene) };
+    for (const limited of [about, boundary, pool, "They agreed to wait until summer."]) {
+      const expected = limited === pool || limited === (profile ? boundary : about);
+      assert.equal(prompt.includes(limited), expected, limited);
+      const result = normalizeBeatReply(beatReply({ limited }) as never, context);
+      assert.equal(typeof result !== "string", expected, limited);
+    }
+  }
 });
 
 test("a saved cue never raises Heat or moves an ordinary scene into Explicit", () => {

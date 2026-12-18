@@ -51,6 +51,8 @@ export interface ContentSettings {
   darkness: Darkness;
   limits: Record<LimitId, LimitLevel>;
   custom: CustomLimit[];
+  /** A Line the player chose can coincide with a default or a temporary lock. Keep that distinction on reload. */
+  chosenLines?: LimitId[];
   /** The protagonist's Sub, Dom or Switch preference; absent (the default) leaves it unspecified. NSFW only. */
   mcRole?: McRole;
 }
@@ -134,20 +136,18 @@ export function defaultLimits(darkness: Darkness): Record<LimitId, LimitLevel> {
 }
 
 /**
- * The levels the player set away from their Darkness's defaults (limits held at Line aside). Changing Darkness keeps
- * these and takes the new Darkness's defaults for every other limit, so a Line the player chose is never lost.
+ * Keep the player's own Lines even when they match a default or a temporary lock. Other editable levels
+ * follow the new Darkness's defaults unless the player changed them.
  */
 export function playerLimits(content: ContentSettings, ageGate: boolean): Partial<Record<LimitId, LimitLevel>> {
   const picks: Partial<Record<LimitId, LimitLevel>> = {};
-  const { limits } = effectiveContent(content);
+  const { limits, chosenLines } = effectiveContent(content);
   for (const id of LIMIT_IDS) {
-    const level = limits[id];
-    // A custom Line can restore the default after an explicit Allow. Keep that change across a Heat switch.
     if (
-      !limitIsFixed(id, content, ageGate) &&
-      (level !== LIMIT_DEFAULTS[content.darkness][id] || level !== content.limits[id])
+      chosenLines?.includes(id) ||
+      (!limitIsFixed(id, content, ageGate) && limits[id] !== LIMIT_DEFAULTS[content.darkness][id])
     )
-      picks[id] = level;
+      picks[id] = limits[id];
   }
   return picks;
 }
@@ -259,18 +259,21 @@ export function customLimitLevel(resolved: ContentSettings, draft: CustomLimit):
 /** A saved world can still say Allow where Heat or Darkness now forces a Line. Resolve those and repeated names together. */
 export function effectiveContent(content: ContentSettings): ContentSettings {
   const limits = { ...content.limits };
+  // Drop a previous pick once the player edits its built-in row. A lock alone never counts as a pick.
+  const { chosenLines, ...rest } = content;
+  const chosen = new Set(chosenLines?.filter((id) => limits[id] === "line"));
   for (const id of LIMIT_IDS) if (limitIsFixed(id, content, true)) limits[id] = "line";
-  if (!content.custom.length) return { ...content, limits };
   const custom = new Map<string, ContentSettings["custom"][number]>();
   for (const limit of content.custom) {
     const key = limitKey(limit.text);
     const id = builtInLimit(key);
+    if (id && limit.level === "line") chosen.add(id);
     const previous = id ? limits[id] : custom.get(key)?.level;
     if (previous && LIMIT_LEVELS.indexOf(previous) >= LIMIT_LEVELS.indexOf(limit.level)) continue;
     if (id) limits[id] = limit.level;
     else custom.set(key, limit);
   }
-  return { ...content, limits, custom: [...custom.values()] };
+  return { ...rest, limits, custom: [...custom.values()], ...(chosen.size ? { chosenLines: [...chosen] } : {}) };
 }
 
 /** The two consent limits, in the order the contract names them (#2279). */
@@ -323,6 +326,7 @@ export function enforceContent(content: ContentSettings, ageGate: boolean): Cont
     heat,
     darkness,
     limits: content.limits,
+    chosenLines: content.chosenLines,
     custom,
     ...(content.mcRole && heat !== "sfw" ? { mcRole: content.mcRole } : {}),
   });
@@ -355,11 +359,13 @@ export function normalizeContent(data: unknown): ContentSettings {
     if (typeof text === "string" && isOneOf(LIMIT_LEVELS, level)) custom.push({ text, level });
   }
   const mcRole = field(data, "mcRole");
+  const chosenLines = field(data, "chosenLines");
   return effectiveContent({
     heat: isOneOf(HEATS, heat) ? heat : fallback.heat,
     darkness: resolvedDarkness,
     limits,
     custom: custom.slice(0, CUSTOM_LIMITS_MAX),
+    chosenLines: Array.isArray(chosenLines) ? LIMIT_IDS.filter((id) => chosenLines.includes(id)) : [],
     ...(isOneOf(MC_ROLES, mcRole) ? { mcRole } : {}),
   });
 }

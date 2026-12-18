@@ -301,6 +301,33 @@ test("saved and legacy Settings show a repeated subject once at its strictest le
   assert.equal(chosen.custom.length, 4);
 });
 
+test("a custom Line survives a default or a temporary lock and the next Settings session", async () => {
+  const t = await storyWorld({ runKey: "r-pickline-aaaaaa" });
+  const runs = routesOf(registerRunRoutes, t.deps, "r-pickline-aaaaaa");
+  const content: ContentSettings = {
+    ...defaultContent(),
+    darkness: "gentle",
+    limits: { ...LIMIT_DEFAULTS.gentle },
+    custom: [
+      { text: "gore", level: "line" },
+      { text: "Non-consent", level: "line" },
+    ],
+  };
+  const expected = { gore: "line", "non-consent": "line" };
+  assert.deepEqual(playerLimits(content, true), expected);
+  const draft = normalizeContent(content);
+  assert.deepEqual(draft.custom, []);
+  const saved = await runs("POST", "/runs/:run/settings", { content: draft });
+  assert.equal(saved.status, 200);
+  const read = (await t.store.readDoc(worldId(t.runId), normalizeWorld))!.content;
+  assert.deepEqual(playerLimits(read, true), expected);
+  const next = limitsForDarkness("dark", playerLimits(read, true));
+  assert.equal(next.gore, "line");
+  assert.equal(next.stalking, "allow", "a default that the player left alone can still change");
+  const edited = enforceContent({ ...read, limits: { ...read.limits, gore: "allow" } }, true);
+  assert.equal(playerLimits(edited, true).gore, "allow", "a later direct edit replaces the restriction");
+});
+
 test("changing Darkness keeps every level the player set and gives the rest the new Darkness's defaults", () => {
   const angst = defaultContent();
   // Under Angst the player made gore and stalking Lines and let torture happen on the page.

@@ -55,6 +55,7 @@ export const ContentSchema: ZodType<ContentSettings> = z.object({
   heat: z.enum(HEATS),
   darkness: z.enum(DARKNESSES),
   limits: z.object(limitsShape),
+  chosenLines: z.array(z.enum(LIMIT_IDS)).max(LIMIT_IDS.length).optional(),
   custom: z
     .array(z.object({ text: z.string().max(CUSTOM_LIMIT_TEXT_MAX), level: LimitLevelSchema }))
     .max(CUSTOM_LIMITS_MAX),

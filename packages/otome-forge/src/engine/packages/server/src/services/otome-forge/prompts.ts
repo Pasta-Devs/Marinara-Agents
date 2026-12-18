@@ -2078,22 +2078,26 @@ const INTIMATE_TASK =
 /** Only the player's existing limits and story can explain a change of plan. Keep the evidence out of saved scenes. */
 export function sceneBoundaries({
   world,
+  player,
   chapter,
   node,
   units,
   storySoFar,
   memory,
   recalls,
+  pool,
   prologue,
 }: BeatMessagesInput) {
   const { lines, veils } = limitLines(effectiveContent(world.content));
   return [
     ...lines,
     ...veils,
+    aboutLine(player),
     ...units.filter((unit) => node.cast.includes(unit.id)).flatMap((unit) => unit.bible?.redLines ?? []),
     ...storySoFar,
     memory,
     recalls ?? "",
+    pool ?? "",
     prologue ?? "",
     chapter.thoughts ?? "",
     ...(chapter.questions ?? []).filter((entry) => entry.node === node.i).map((entry) => entry.answer ?? ""),

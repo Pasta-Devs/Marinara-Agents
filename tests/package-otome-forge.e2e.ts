@@ -348,6 +348,14 @@ test("Otome Forge: the wizard makes a world, asks the 18+ gate for Explicit, and
   const gore = root.getByRole("group", { name: "Gore", exact: true });
   const addOwn = root.getByRole("button", { name: "Add your own", exact: true });
   const ownText = root.getByRole("textbox", { name: "Your limit 1", exact: true });
+  // An explicit choice that matches today's default still applies under tomorrow's defaults.
+  await pick(root, "Gentle");
+  await addOwn.click();
+  await ownText.fill("gore");
+  await ownText.blur();
+  await pick(root, "Dark romance");
+  await expect(gore.getByRole("radio", { name: "Line" })).toBeChecked();
+  await pick(root, "Angst");
   await pick(gore, "Allow");
   await addOwn.click();
   await ownText.fill("Gore");
@@ -371,6 +379,15 @@ test("Otome Forge: the wizard makes a world, asks the 18+ gate for Explicit, and
   await pick(root, "NSFW: Explicit");
   await expect(consent.getByRole("radio", { name: "Line" })).toBeChecked();
   await expect(ownText).toHaveCount(0);
+  // A new custom Line during a temporary lock must supersede the earlier Allow.
+  await pick(consent, "Allow");
+  await pick(root, /^SFW/);
+  await addOwn.click();
+  await ownText.fill("Non-consent");
+  await ownText.blur();
+  await pick(root, "NSFW: Explicit");
+  await expect(consent.getByRole("radio", { name: "Line" })).toBeChecked();
+  await expect(root.getByText(/the story honours what you pick/)).toBeVisible();
   await pick(root, "Angst");
 
   // A matching prefix must leave the field focused so the player can finish a longer name.

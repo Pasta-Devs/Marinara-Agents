@@ -205,7 +205,16 @@ export function ContentControls({ content, onChange, gate }: ContentControlsProp
                   options={levels}
                   onChange={(level) => {
                     setPicks({ ...picks, [limit]: level });
-                    onChange({ ...resolved, limits: { ...resolved.limits, [limit]: level } });
+                    const chosen = new Set(resolved.chosenLines);
+                    if (level === "line") chosen.add(limit);
+                    else chosen.delete(limit);
+                    onChange(
+                      effectiveContent({
+                        ...resolved,
+                        chosenLines: [...chosen],
+                        limits: { ...resolved.limits, [limit]: level },
+                      }),
+                    );
                   }}
                 />
               </li>
