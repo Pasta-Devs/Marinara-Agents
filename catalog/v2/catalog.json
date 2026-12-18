@@ -3207,15 +3207,15 @@
         "schemaVersion": 2,
         "capabilityApi": {
           "major": 1,
-          "minor": 866
+          "minor": 867
         },
         "builtAgainst": {
           "engineVersion": "2.5.3",
-          "engineCommit": "c3f389846a760472995c3c6891ca047a0b646d8c"
+          "engineCommit": "6f22299d98c2c0e6a0f73d2c938dcb255ecf82b6"
         },
         "id": "noodle",
         "name": "Noodle",
-        "version": "1.7.0",
+        "version": "1.8.0",
         "description": "A pretend social network where your characters post, share photos, and talk about your chats. Install it, restart Marinara Engine when prompted, then open Home → Noodle.",
         "localizations": {
           "de": {
@@ -3298,8 +3298,8 @@
           },
           {
             "path": "server.mjs",
-            "sha256": "757c35fe150f8590fdf1e8bbddeed99ec4feb7d3bfbba8a3d301a745ff1f0d49",
-            "bytes": 535593
+            "sha256": "d710a194a0afcda2f146ea4e02c96ad57c0ac37ecca9417c43ef93db3e4edbd9",
+            "bytes": 534390
           },
           {
             "path": "client.js",
@@ -3325,9 +3325,9 @@
       "category": "misc",
       "iconUrl": "https://raw.githubusercontent.com/Pasta-Devs/Marinara-Agents/main/artwork/agent-covers/noodle.png",
       "artifact": {
-        "url": "https://raw.githubusercontent.com/Pasta-Devs/Marinara-Agents/main/artifacts/noodle-1.7.0.zip",
-        "sha256": "60f1f65c75fb445e8fdf234332be48a42d02a760f0ca24d6faa6846092a5c679",
-        "bytes": 1293237
+        "url": "https://raw.githubusercontent.com/Pasta-Devs/Marinara-Agents/main/artifacts/noodle-1.8.0.zip",
+        "sha256": "d80112e160a8db7ddcc31f2f60407670bdaa0490e7160fad5c61430a87dc9c9a",
+        "bytes": 1292034
       },
       "documentationUrl": "https://github.com/Pasta-Devs/Marinara-Agents/blob/main/packages/noodle/README.md"
     },

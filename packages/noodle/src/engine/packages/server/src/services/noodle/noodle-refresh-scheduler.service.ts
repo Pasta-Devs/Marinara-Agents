@@ -1,4 +1,4 @@
-import type { FastifyInstance, InjectOptions } from "fastify";
+import type { FastifyInstance } from "fastify";
 import { logger } from "../../lib/logger.js";
 import { createNoodleStorage } from "../storage/noodle.storage.js";
 import { AUTOMATIC_GENERATION_HEADER } from "../generation/connection-admission.js";
@@ -37,9 +37,10 @@ export function noodleRefreshRetryDelayMs(statusCode: number, failureAttempts: n
   return exponentialNoodleRefreshRetryDelayMs(failureAttempts);
 }
 
+/** `refresh` is the handler of Noodle's POST /api/noodle/refresh route, called directly. */
 export function startNoodleRefreshScheduler(
   app: FastifyInstance,
-  runInternalRoute?: (options: InjectOptions | string) => ReturnType<FastifyInstance["inject"]>,
+  refresh: (request: Request) => Response | Promise<Response>,
 ) {
   const noodle = createNoodleStorage(app.db);
   let stopped = false;
@@ -116,16 +117,17 @@ export function startNoodleRefreshScheduler(
         return;
       }
 
-      const request = {
-        method: "POST",
-        url: "/api/noodle/refresh",
-        headers: { [AUTOMATIC_GENERATION_HEADER]: "1" },
-        payload: { mode: "public" },
-      } satisfies InjectOptions;
-      const response = await (runInternalRoute ? runInternalRoute(request) : app.inject(request));
+      const response = await refresh(
+        new Request("http://marinara.local/api/noodle/refresh", {
+          method: "POST",
+          headers: { "content-type": "application/json", [AUTOMATIC_GENERATION_HEADER]: "1" },
+          body: JSON.stringify({ mode: "public" }),
+        }),
+      );
+      const payload = await response.text();
       const completedAt = new Date();
       const latest = await noodle.ensureRefreshSchedule(completedAt);
-      if (response.statusCode >= 200 && response.statusCode < 300) {
+      if (response.ok) {
         const latestDueTimes = dueNoodleRefreshTimes(latest, completedAt);
         const consumedTimes = dueTimes.filter((time) => latest.scheduledTimes.includes(time));
         const completed = markNoodleRefreshSuccess(
@@ -143,7 +145,7 @@ export function startNoodleRefreshScheduler(
         return;
       }
 
-      const failed = await persistFailure(latest, responseError(response.payload), response.statusCode, completedAt);
+      const failed = await persistFailure(latest, responseError(payload), response.status, completedAt);
       nextDelay = nextNoodleSchedulerPollDelayMs(failed, completedAt);
     } catch (error) {
       const at = new Date();

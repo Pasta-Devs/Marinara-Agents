@@ -17,8 +17,7 @@ const chromiumLaunchOptions = { args: ["--disable-audio-output", "--mute-audio"]
 
 export default defineConfig({
   testDir: ".",
-  // spatial-context.e2e.ts is the World Maps suite (node scripts/run-package-browser-tests.mjs hierarchical-maps ...).
-  testMatch: ["**/package-*.e2e.ts", "**/spatial-context.e2e.ts"],
+  testMatch: "**/package-*.e2e.ts",
   globalSetup: "./package-browser-warmup.ts",
   // Test files import package sources, which use the build's @helper-kit, @social-kit and @forge-kit aliases.
   tsconfig: "./tsconfig.regressions.json",
