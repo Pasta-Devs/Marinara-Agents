@@ -1695,7 +1695,7 @@ for (const value of [
 
 // A memory another package or Advanced Memory added says so in the Vault list and editor header.
 assert.match(vaultRow, /originLabel\?: string/u, "VaultRow takes a plain origin label");
-assert.match(vaultRow, /originLabel \? <Chip>\{originLabel\}<\/Chip>/u, "VaultRow renders the origin chip");
+assert.match(vaultRow, /originLabel \? <Chip[^>]*>\{originLabel\}<\/Chip>/u, "VaultRow renders the origin chip");
 assert.match(vault, /function originLabelKey\(/u, "the vault derives the origin from the note");
 assert.match(
   vault,

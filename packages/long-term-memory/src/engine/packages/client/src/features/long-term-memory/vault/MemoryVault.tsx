@@ -114,7 +114,7 @@ import {
   splitBulkAvailabilityTarget,
   withWholeChatBranches,
 } from "./vault-shared";
-import type { AvailabilityTargets, PickerTarget, Target } from "./vault-shared";
+import type { AvailabilityTargets, PickerTarget, RowPlace, Target } from "./vault-shared";
 import { MemoryAvailabilityWorkbench } from "./MemoryAvailabilityWorkbench";
 import { BulkAvailabilityWorkbench } from "./BulkAvailabilityWorkbench";
 import { useVaultBackup } from "./useVaultBackup";
@@ -216,6 +216,12 @@ const prefixes: Record<LtmNoteType, string> = {
 /** A branch reads "Chat - Branch" wherever an existing branch assignment is named. */
 function branchChatLabel(chat: { label: string; chatName?: string | null; groupId?: string | null }) {
   return chat.groupId && chat.chatName?.trim() ? `${chat.chatName.trim()} - ${chat.label}` : chat.label;
+}
+
+/** A branch's chat name and its own label, kept apart for a row pill. The chat name is left out when it only repeats the label. */
+function branchChatParts(chat: { label: string; chatName?: string | null; groupId?: string | null }): RowPlace {
+  const name = chat.groupId ? chat.chatName?.trim() : undefined;
+  return name && name !== chat.label ? { chat: name, label: chat.label } : { label: chat.label };
 }
 
 function targetDisplayLabel(target: Target | null | undefined) {
@@ -1634,9 +1640,10 @@ export default function MemoryVault({
     persona: localizeUi("ui.longTermMemory.memoryvault.unavailablePersona"),
   };
   // Row line: where the memory is available and who it is about, as plain values for the memoized row.
-  const rowPlaces = (note: LtmNote) => {
+  const rowPlaces = (note: LtmNote): RowPlace[] | undefined => {
     if (note.type === "source") return undefined;
-    if (!hasExplicitScope(note.scope)) return [localizeUi("ui.longTermMemory.memoryvault.availableEverywhere")];
+    if (!hasExplicitScope(note.scope))
+      return [{ label: localizeUi("ui.longTermMemory.memoryvault.availableEverywhere") }];
     const entries = availabilityEntries(note.scope, pickerTargets, unavailablePlaceLabels, availabilityTargets.chats);
     // The memory is exactly where the writer is looking, so a chip for that place says nothing.
     const viewed = new Set([target?.id, secondaryTarget?.id].filter((id) => id && id !== "all"));
@@ -1646,7 +1653,10 @@ export default function MemoryVault({
     return entries
       .filter((entry) => !viewed.has(`${entry.kind}:${entry.id}`))
       .filter((entry) => !(fromBranchChatId && entry.kind === "chat" && entry.id === fromBranchChatId))
-      .map((entry) => entry.label);
+      .map((entry) => {
+        const chat = entry.kind === "chat" ? scopeIndexes.chatsById.get(entry.id) : undefined;
+        return chat ? branchChatParts(chat) : { label: entry.label };
+      });
   };
   // Tidy with AI follows the place picker when it names a chat (a chat with branches is a group: entry), as the place
   // or as "Combine with place": it reads the memories that list's scopes all match, and names each suggestion's

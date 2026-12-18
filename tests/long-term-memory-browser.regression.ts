@@ -8596,6 +8596,25 @@ async function main() {
         await branchPage.route("**/api/long-term-memory/chat-memories/*", (route) =>
           route.fulfill({ json: { chatMemories: null } }),
         );
+        // Branch A has a long chat name and a long branch name; branch B a short chat name and an unnamed branch.
+        const longChat = "The Very Long Dragon Adventure Through The Northern Mountains And Far Beyond";
+        const longBranch = "Escape through the northern pass before the winter storm closes every road";
+        const namedBranches = [
+          { id: "branch-a", label: longBranch, chatName: longChat, groupId: "group-long" },
+          { id: "branch-b", label: "New Branch 2", chatName: "Dragon Story", groupId: "group-dragon" },
+        ];
+        await branchPage.route("**/api/long-term-memory/scope-targets*", async (route) => {
+          const response = await route.fetch();
+          const body = (await response.json()) as { chats: { id: string }[] };
+          const others = body.chats.filter((chat) => !namedBranches.some((branch) => branch.id === chat.id));
+          const branches = namedBranches.map((branch) => ({
+            mode: "conversation",
+            personaId: null,
+            characterIds: [],
+            ...branch,
+          }));
+          await route.fulfill({ response, json: { ...body, chats: [...others, ...branches] } });
+        });
         await branchPage.goto(`http://127.0.0.1:${address.port}/`);
         await branchPage.evaluate(() => customElements.whenDefined("marinara-capability-long-term-memory"));
         const mountBranchPage = (view: "detail" | "settings") =>
@@ -8672,6 +8691,40 @@ async function main() {
           1,
           "the branch chip shows while the branch is filtered",
         );
+        // The place pills stay on one line. A branch pill shares it: both long names are cut at about half each.
+        const placePill = (chatId: string) =>
+          branchPage.locator(
+            `[data-ltm-note-id="${inheritedIds[chatId as keyof typeof inheritedIds]}"] [data-ltm-row-place]`,
+          );
+        const measurePill = (chatId: string) =>
+          placePill(chatId).evaluate((pill) => {
+            const chips = pill.closest("[data-ltm-row-chips]")!.getBoundingClientRect();
+            const box = pill.getBoundingClientRect();
+            // No named helper here: tsx wraps one in `__name`, which the page does not have.
+            const [chat, branch] = ["[data-ltm-row-place-chat]", "[data-ltm-row-place-branch]"]
+              .map((selector) => pill.querySelector(selector) as HTMLElement)
+              .map((element) => ({
+                width: element.getBoundingClientRect().width,
+                cut: element.scrollWidth > element.clientWidth,
+              }));
+            return {
+              text: pill.textContent?.replace(/\u00a0/gu, " "),
+              title: pill.getAttribute("title"),
+              oneLine: chips.height === box.height && box.right <= chips.right + 0.5,
+              lineHeight: box.height,
+              chat: chat!,
+              branch: branch!,
+            };
+          });
+        const longPill = await measurePill("branch-a");
+        assert.equal(longPill.title, `${longChat} - ${longBranch}`, "hovering shows both names in full");
+        assert.equal(longPill.text, `${longChat} - ${longBranch}`, "the text keeps both names for screen readers");
+        assert.equal(longPill.oneLine, true, "a long chat and a long branch keep the pill row one line");
+        assert.equal(longPill.chat.cut && longPill.branch.cut, true, "both long names are cut");
+        assert.ok(
+          Math.abs(longPill.chat.width - longPill.branch.width) <= 2,
+          `both long names get half the pill (${longPill.chat.width} vs ${longPill.branch.width})`,
+        );
         assert.deepEqual(
           await branchPage
             .locator("[data-ltm-note-id]")
@@ -8685,6 +8738,17 @@ async function main() {
           document.activeElement?.matches('[data-ltm-row-from-branch="branch-a"]'),
         );
         assert.equal(await branchPage.locator("[data-ltm-note-id]").count(), allRows, "Show all restores the list");
+        // A short chat name and an unnamed branch fit, so the pill shows both whole on the same one line.
+        await branchPage.locator('[data-ltm-row-from-branch="branch-b"]').click();
+        const barB = branchPage.locator('[data-ltm-branch-filter="branch-b"]');
+        await barB.waitFor({ timeout: 5_000 });
+        const shortPill = await measurePill("branch-b");
+        assert.equal(shortPill.text, "Dragon Story - New Branch 2");
+        assert.equal(shortPill.oneLine, true);
+        assert.equal(shortPill.chat.cut || shortPill.branch.cut, false, "a short chat and branch show whole");
+        assert.equal(shortPill.lineHeight, longPill.lineHeight, "both pills are one line tall");
+        await barB.getByRole("button", { name: "Show all", exact: true }).click();
+        await barB.waitFor({ state: "detached", timeout: 5_000 });
         // The inherited memory links to one that this chat's place leaves out; the editor still names it.
         await branchPage.locator(`[data-ltm-note-id="${inheritedIds["branch-a"]}"] button`).first().click();
         await branchPage.locator("[data-ltm-details-toggle]").click();

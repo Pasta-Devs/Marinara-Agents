@@ -18,6 +18,13 @@ export const modes: readonly LtmMode[] = ["conversation", "roleplay", "game"];
 
 export type Target = { id: string; label: string; scope?: LtmScope; comment?: string; chatName?: string | null };
 
+/** A row's place pill. A branch keeps its chat's name apart, so the pill can share one line between the two names. */
+export type RowPlace = { label: string; chat?: string };
+
+export function rowPlaceText(place: RowPlace) {
+  return place.chat ? `${place.chat} - ${place.label}` : place.label;
+}
+
 /** The place each chat's Vault last showed, kept while the app is open so leaving and coming back lands where you were. */
 export const sessionTargets = new Map<string, Target>();
 export const sessionSecondaryTargets = new Map<string, Target>();

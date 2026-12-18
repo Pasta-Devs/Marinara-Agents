@@ -3,6 +3,7 @@
 ## Unreleased
 
 - A memory from another branch now names that branch once on its Vault row.
+- A Vault row's place pills now stay on one line. A branch's pill shares that line between the chat's name and the branch's name: a short name shows whole and the other gets the rest, and when both are long, each is cut to about half. Hovering a pill shows the full name.
 - Linked memories in the Vault editor show their titles when the linked memory is saved somewhere else.
 - The arrows in the Vault editor's side panel now show whether each section is open.
 - Review cards show a risk label only for medium- and high-risk suggestions.
