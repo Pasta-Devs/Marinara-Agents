@@ -778,7 +778,7 @@ const features = [
   },
   {
     id: "hierarchical-maps",
-    version: "1.9.0",
+    version: "1.9.1",
     minEngineVersion: "2.5.1",
     maxEngineExclusive: MAX_ENGINE_EXCLUSIVE,
     name: "World Maps",

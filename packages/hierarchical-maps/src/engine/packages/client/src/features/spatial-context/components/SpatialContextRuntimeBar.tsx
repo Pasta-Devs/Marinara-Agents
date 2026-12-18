@@ -14,6 +14,7 @@ import {
 } from "lucide-react";
 import type { SpatialDestination, SpatialDestinationRelation } from "@marinara-engine/shared";
 import { GameWorldMap } from "../../../components/game/GameWorldMap";
+import { Select } from "../../../components/ui/Select";
 import { useSpatialContext } from "../../../hooks/use-spatial-context";
 import { cn, generateClientId, WORLD_MAPS_GUIDE_URL } from "../package-utils";
 import {
@@ -31,7 +32,6 @@ import {
   formatStoryLocationTrail,
   readStoryLocationDisplay,
   saveStoryLocationDisplay,
-  storyLocationDisplay,
   storyLocationTrail,
   trailingCrumbsThatFit,
   type StoryLocationDisplay,
@@ -638,21 +638,20 @@ export function SpatialContextRuntimeBar({
               </div>
               <label className="flex shrink-0 flex-col gap-1 text-[0.625rem] font-semibold uppercase tracking-[0.12em] text-[var(--marinara-chat-chrome-panel-muted)]">
                 {t("ui.worldMaps.runtime.locationDisplay")}
-                <select
+                <Select
+                  label={t("ui.worldMaps.runtime.locationDisplay")}
                   value={locationDisplay}
-                  onChange={(event) => {
-                    const next = storyLocationDisplay(event.target.value);
+                  onChange={(next) => {
                     setLocationDisplay(next);
                     saveStoryLocationDisplay(next);
                   }}
+                  options={STORY_LOCATION_DISPLAYS.map((display) => ({
+                    value: display,
+                    label: t(`ui.worldMaps.runtime.locationDisplay.${display}`),
+                  }))}
+                  fitLongestOption
                   className="min-h-11 rounded-lg border border-[var(--marinara-chat-chrome-button-border)] bg-[var(--marinara-chat-chrome-button-bg)] px-2 text-xs font-medium normal-case tracking-normal text-[var(--marinara-chat-chrome-button-text)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--marinara-chat-chrome-focus-ring)]"
-                >
-                  {STORY_LOCATION_DISPLAYS.map((display) => (
-                    <option key={display} value={display}>
-                      {t(`ui.worldMaps.runtime.locationDisplay.${display}`)}
-                    </option>
-                  ))}
-                </select>
+                />
               </label>
             </div>
           )}
