@@ -9,9 +9,8 @@
 // - #2503: while a main chapter's plan has a question about the protagonist the player has not answered, no beat of it
 //   is written (409 `needs-answer`, and the lookahead waits) nor eased off unwritten; a Rewrite or an Ease off of a
 //   beat already written is not held.
-// - Rewrite: only the beat being read, before any of its choices is canon; the beats after it are removed (they
-//   followed the old one). It costs a call, and the client says so. The new beat replaces the old one only if that is
-//   still as the rewrite found it: a pick, a read to its end or an Ease off made while it was written keeps it (409).
+// - Rewrite: the current scene or the one just finished, until the next one opens. Only a saved replacement drops the
+//   lookahead. A pick, a read or an Ease off during generation keeps the old scene (409).
 // - The first canonical pick is saved on the beat once; its effects reach the state in one revision-checked write of
 //   `${R}:state` (S/state/relationship.ts applyChoiceEffects), whose `applied` entry makes it exactly once. A replay
 //   changes nothing, and a big choice never changes. A pick whose effects never landed (its request stopped between
@@ -122,6 +121,7 @@ import { placeKey } from "../../../../../client/src/features/otome-forge/shared/
 import { SIDE_WITH_AFFECTION } from "../../../../../client/src/features/otome-forge/shared/economy.js";
 import {
   LIMIT_IDS,
+  effectiveContent,
   explicitCgAllowed,
   sexHandoff,
   type LimitId,
@@ -149,6 +149,8 @@ import {
   chapterNotebooks,
   closerMessages,
   confrontationMessages,
+  explicitBeat,
+  sceneBoundaries,
   nodeCgOpen,
   prologueEnding,
   type FriendCard,
@@ -260,6 +262,8 @@ const nameKey = (value: unknown) => str(value, NAME_MAX).normalize("NFKC").toLow
 /** What normalizing a reply needs to know about the node and its cast. */
 export interface BeatContext {
   node: ChapterNode;
+  /** A marked scene at the current Explicit Heat, outside a retelling. */
+  explicitSources?: readonly string[];
   /**
    * #2982: the node may carry a key image (S/prompts.ts nodeCgOpen): its plan gave it one, or it reaches sex in a world
    * with an image connection. Absent, only while its plan gave it one.
@@ -293,6 +297,8 @@ interface NormalizeOptions {
   start?: string;
   cgOpen?: boolean;
   context: BeatContext;
+  /** Temporary evidence keyed by the displayed lines. Never copy a quote into a saved scene. */
+  marks?: Map<Segment, boolean>;
 }
 
 interface BeatBody {
@@ -590,6 +596,10 @@ export function normalizeBeatBody(raw: unknown, options: NormalizeOptions): Beat
     const cued = !!(cues || sounds) && (soundLine ? SOUND_CUES : CUES).first.test(written);
     const text = cued ? withoutCues(written, soundLine) || "…" : written;
     const segment: Segment = { speaker, text };
+    if (options.marks && source.intimate != null && source.intimate !== false) {
+      const quote = typeof source.intimate === "string" ? source.intimate.trim() : "";
+      options.marks.set(segment, !!quote && text.includes(quote));
+    }
     if (thought) segment.thought = true;
     // Narration and thoughts are never voiced, so their cues are only dropped.
     if (cued && cues && speaker && !thought) segment.voiced = written;
@@ -771,9 +781,10 @@ export function normalizeBeatReply(written: BeatReply, context: BeatContext): No
   // note did not list (an "at" past the last segment, a fifth place, a big choice before the last beat) came back
   // broken the same way, and the scene failed.
   let refused = "";
+  const marks = context.explicitSources ? new Map<Segment, boolean>() : undefined;
   const beat = forgeNormalizeChoiceBeat(
     reply,
-    { start: context.node.place, cgOpen: context.cgOpen ?? !!context.node.cg, context } as NormalizeOptions,
+    { start: context.node.place, cgOpen: context.cgOpen ?? !!context.node.cg, context, marks } as NormalizeOptions,
     normalizeBeatBody,
     {
       enabled: !context.pov,
@@ -812,8 +823,33 @@ export function normalizeBeatReply(written: BeatReply, context: BeatContext): No
   if (dateProblem) return dateProblem;
   const sideWith = context.sideWith ? readSideWith(reply, choices, context) : undefined;
   if (typeof sideWith === "string") return sideWith;
-  const normalized: NormalizedBeat = { ...beat, choices, ...(sideWith ? { sideWith } : {}) };
-  return context.riddle ? riddleOf(reply, normalized) : normalized;
+  const body: NormalizedBeat = { ...beat, choices, ...(sideWith ? { sideWith } : {}) };
+  const result = context.riddle ? riddleOf(reply, body) : body;
+  if (typeof result === "string" || !marks || !context.explicitSources) return result;
+  if (reply.limited != null && reply.limited !== false) {
+    const quote = typeof reply.limited === "string" ? reply.limited.trim() : "";
+    if (!quote || !context.explicitSources.some((source) => source.includes(quote))) {
+      return 'for a changed plan, "limited" must quote the applicable limit or prior choice from context exactly. Respect the boundary. Otherwise follow the planned scene and quote the words in its marked segments';
+    }
+    if (marks.size) return "a limited scene cannot include intimate segments. Honour the limit or choice";
+    // A boundary or a changed choice displaced this scene. The old plan cannot authorize its picture.
+    delete result.cg;
+    return result;
+  }
+  // Check only lines the player can read, after cue removal and any choices displaced by a riddle.
+  // Two mutually exclusive branches cannot supply a line each.
+  const count = (lines: Segment[]) => lines.filter((line) => marks.get(line)).length;
+  const main = count(result.segments);
+  const branches = result.choices.flatMap((choice) => choice.options.map((option) => count(option.segments)));
+  const branched = branches.some(Boolean);
+  if (main && branched)
+    return "when sex depends on a choice, put it only in the branch that chooses it, never on the shared path";
+  if ((!branched && main < 2) || branches.includes(1) || [...marks.values()].includes(false)) {
+    return 'on at least two segments showing the act itself in the main scene or a single consenting branch, set "intimate" to the exact anatomical word or phrase used in that segment. If a limit or choice prevents it, honour it and quote it exactly in "limited" instead';
+  }
+  // A shared image would show the unchosen branch to players who declined.
+  if (branched && result.cg?.explicit) delete result.cg;
+  return result;
 }
 
 /**
@@ -1112,6 +1148,14 @@ const REWRITE_REFUSED: Record<RewriteBlock | "later", string> = {
   "his-side": "Reading this scene to its end moved the story on, so it can't be rewritten.",
   clearing: "Reading this scene to its end moved the story on, so it can't be rewritten.",
 };
+
+/** Check before paying for a rewrite and again when saving it. The next scene may have opened in another tab. */
+async function checkLookahead(deps: BeatDeps, runId: string, key: string, i: number): Promise<void> {
+  const following = await readBeat(deps.store, runId, key, i + 1);
+  if (following && (following.shown || hasCanon(following) || following.readThrough > 0 || following.easedOff)) {
+    throw conflict(REWRITE_REFUSED.later);
+  }
+}
 
 /**
  * Takes back what the replaced scene's picks and read changed, newest first, while the chapter is still read as
@@ -1539,6 +1583,7 @@ async function generateBeat(
     };
     written = { connectionId, model };
   } else {
+    if (!pov && explicitBeat(run.world, node)) context.explicitSources = sceneBoundaries(input);
     const { value, connectionId, model } = await generateJson(deps, {
       runId,
       job,
@@ -1606,39 +1651,43 @@ async function generateBeat(
       throw conflict(REWRITE_STALE);
     }
   }
-  const target = runDocTarget("beat", beatId(runId, key, i));
-  // The beat a rewrite replaced, as it was when replaced (its CG may have been painted while this was written).
-  let replaced = null as Beat | null;
-  // The replaced scene's picks and read are taken back first. If the process stops between the two writes, the
-  // old scene's picks have no applied entry, so they land again the next time it is read (chooseOption, finishBeat).
-  const undone = replacing?.undo?.length ? await revertScene(deps, runId, key, replacing, readAtCheck) : [];
-  // A first write keeps whatever another request saved first; a rewrite replaces only the beat it was checked against.
-  let saved: Beat | null;
-  try {
-    saved = await deps.store.mutateDoc(target, normalizeBeat, (stored) => {
-      if (!replacing) return stored ?? beat;
-      if (!stored || !untouched(stored, replacing)) throw conflict(REWRITE_STALE);
-      replaced = stored;
-      return beat;
-    });
-  } catch (error) {
-    // The old scene changed meanwhile and stays: what it did comes back.
-    if (undone.length) await redoScene(deps, runId, undone);
-    throw error;
-  }
-  // Ease off saves its cut before it removes the beats after it, so one that landed between the check above and this
-  // save either removed this beat or shows here: then this beat followed the uncut scene, and it is removed again.
-  if (saved?.written.at === beat.written.at && !sameBasis(await readBeat(deps.store, runId, key, i - 1))) {
-    await deps.store.removeDoc(beatId(runId, key, i));
-    throw basisChanged();
-  }
-  // Only the write that was saved paints its places and its CG: a request that lost the race to another write hands
-  // nothing on. The beat a rewrite replaced lets its CG go.
-  if (saved?.written.at === beat.written.at) {
+  const save = async () => {
+    if (replacing) await checkLookahead(deps, runId, key, i);
+    signal?.throwIfAborted();
+    const target = runDocTarget("beat", beatId(runId, key, i));
+    // Keep the CG as it was when replaced. It may have been painted during generation.
+    let replaced = null as Beat | null;
+    // The replaced scene's picks and read are taken back first. If the process stops between the two writes, the
+    // old scene's picks have no applied entry, so they land again the next time it is read (chooseOption, finishBeat).
+    const undone = replacing?.undo?.length ? await revertScene(deps, runId, key, replacing, readAtCheck) : [];
+    let saved: Beat | null;
+    try {
+      saved = await deps.store.mutateDoc(target, normalizeBeat, (stored) => {
+        if (!replacing) return stored ?? beat;
+        if (!stored || !untouched(stored, replacing)) throw conflict(REWRITE_STALE);
+        replaced = stored;
+        return beat;
+      });
+    } catch (error) {
+      // The old scene changed meanwhile and stays: what it did comes back.
+      if (undone.length) await redoScene(deps, runId, undone);
+      throw error;
+    }
+    if (saved?.written.at !== beat.written.at) return saved ?? beat;
+    // Ease off may have cut the preceding scene between the check above and this save.
+    if (!sameBasis(await readBeat(deps.store, runId, key, i - 1))) {
+      await deps.store.removeDoc(beatId(runId, key, i));
+      throw basisChanged();
+    }
+    if (replaced) {
+      await dropBeatsAfter(deps, runId, chapter, i);
+      releaseArt(deps, runId, replaced);
+    }
     paintScene(deps, runId, saved, { debugMode, review });
-    if (replaced) releaseArt(deps, runId, replaced);
-  }
-  return saved ?? beat;
+    return saved;
+  };
+  // Serialize just the save with opening the lookahead. The model call must never hold up a stored scene.
+  return replacing ? runForeground(beatId(runId, key, i + 1), save) : save();
 }
 
 const artFailed = (deps: BeatDeps, beat: Pick<Beat, "key" | "i">, what: string) => (error: unknown) =>
@@ -1797,8 +1846,7 @@ async function dropBeatsAfter(deps: BeatDeps, runId: string, chapter: Chapter, i
 }
 
 /**
- * POST .../beats/:i {rewrite?}: the stored beat, or a newly written one, then the lookahead. A rewrite is allowed only
- * on the beat being read while none of its choices is canon.
+ * POST .../beats/:i {rewrite?}: the stored beat, or a newly written one, then the lookahead.
  */
 export async function serveBeat(
   deps: BeatDeps,
@@ -1836,12 +1884,7 @@ export async function serveBeat(
           (finished && !(current.undo ?? []).some((entry) => entry.kind === "finish") ? "unrecorded" : null);
         if (progress?.completed || read > i + 1) throw conflict(REWRITE_REFUSED.later);
         if (block) throw conflict(REWRITE_REFUSED[block]);
-        // The scene after one read to its end is dropped, so it must not have been played into.
-        const following = finished ? await readBeat(deps.store, runId, key, i + 1) : null;
-        if (following && (following.shown || hasCanon(following) || following.readThrough > 0 || following.easedOff)) {
-          throw conflict(REWRITE_REFUSED.later);
-        }
-        await dropBeatsAfter(deps, runId, chapter, i);
+        await checkLookahead(deps, runId, key, i);
         return generateBeat(deps, runId, key, i, { debugMode, review, signal, replacing: current, readAtCheck: read });
       }),
     );
@@ -1864,10 +1907,13 @@ export async function serveBeat(
   if (!beat.shown) {
     // On screen from now on: a beat the lookahead wrote is not, until it is served. A rupture opens no route beat that
     // was never shown (ruptureHolds), and the Rewrite of the scene before it stops once it is.
-    beat =
-      (await deps.store.updateDoc(runDocTarget("beat", beatId(runId, key, i)), normalizeBeat, (current) =>
+    const id = beatId(runId, key, i);
+    beat = await runForeground(id, () =>
+      deps.store.updateDoc(runDocTarget("beat", id), normalizeBeat, (current) =>
         current && !current.shown ? { ...current, shown: true as const } : current,
-      )) ?? beat;
+      ),
+    );
+    if (!beat) throw conflict("This scene changed. Open it again.");
   }
   // #2646: reveal any spoilered alternate form once the scene that wears it is actually served to the reader.
   if (beat.wear) {
@@ -2459,9 +2505,9 @@ export async function easeOff(
     await dropBeatsAfter(deps, runId, chapter, i);
   }
   const world = await deps.store.readDoc(worldId(runId), normalizeWorld);
+  const limits = world && effectiveContent(world.content).limits;
   const veilSuggestions = chapter.tags.filter(
-    (tag): tag is LimitId =>
-      (LIMIT_IDS as readonly string[]).includes(tag) && world?.content.limits[tag as LimitId] === "allow",
+    (tag): tag is LimitId => (LIMIT_IDS as readonly string[]).includes(tag) && limits?.[tag as LimitId] === "allow",
   );
   const read = await finishBeat(deps, runId, chapter, beat, mode);
   return { beat, veilSuggestions, ...read };

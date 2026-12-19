@@ -524,7 +524,7 @@ Each story has its own content settings:
 
 - **Heat:** SFW (the default), NSFW: Fade or NSFW: Explicit.
 - **Darkness:** Gentle, Angst (the default) or Dark romance.
-- **Lines & Veils:** a Line is never written; a Veil happens only off the page.
+- **Lines & Veils** apply at every Heat level. **Allow** lets a chapter show a subject when it fits. A **Veil** keeps it off the page and allows the aftermath. A **Line** rules it out entirely. If a custom limit repeats a name, both rows show the stricter setting. Leaving the field combines the rows. A Line you choose stays in place when you change Heat or Darkness, even if it matched the default.
 - **Image rating:** SFW (the default), Suggestive or Explicit.
 
 **The 18+ gate:** NSFW Heat, Dark romance and the image ratings above SFW unlock only after a one-time confirmation: "I am 18 or older. Love interests are always adults. This is fiction."
@@ -542,14 +542,14 @@ Each story has its own content settings:
 
 **NSFW mode:** NSFW Heat or Dark romance turns it on for the story, its chapters and Messages.
 
-- Romance escalates without stopping to ask, love interests may make the first move, and language is not sanitized: swearing, dirty talk and crude words are fine wherever they fit a character's voice.
-- NSFW: Fade writes the build-up and cuts at the threshold; NSFW: Explicit writes sex on the page in full, unhurried, from the build-up and foreplay to the aftermath, with the characters talking through it. A scene that reaches sex may run longer than other scenes.
-- **Hand sex scenes to another connection** (off by default) is in **Settings → Connections** under NSFW Heat only. Turn it on and pick a **Sex scenes** connection. Each chapter planned after that marks the scenes that reach sex, and that connection writes them, a Rewrite included. Every other scene stays with **Story**, and chapters planned before keep their scenes where they were. It is for a Story model that skips or softens sex. You never see which scenes are marked, and Messages and Goodnight keep their own connections.
+- In chapters, love interests can make the first move or check in if it suits them. The narrator follows each character’s voice, including any swearing or blunt language.
+- **NSFW: Fade** writes the build-up and cuts away before sex. Under **NSFW: Explicit**, the planner marks scenes where the characters have sex. The narrator gets a reminder to write those scenes in full. An ordinary scene can stay ordinary. Your choices, Lines and Veils still come first.
+- **Hand sex scenes to another connection** is off by default. Under NSFW Heat, turn it on in **Settings → Connections** and choose a **Sex scenes** connection. It writes the marked scenes in chapters planned from then on, including rewrites. With the switch off, **Story** writes every scene. Switching it on later leaves earlier chapters on their original connection. Messages and Goodnight use their own connections.
 - Dark romance lets villains play dirty and aim menace at you, with graphic violence wherever your limits allow it. Its darkness has a reason, a hidden cost and lines they won't cross. Your choices always include refusing, and the story honours what you pick.
-- What you set to Allow is told to the model, and your Lines and Veils always win. Non-consent can move off Line only under Dark romance with NSFW Heat.
-- The model never stops a scene to ask, and no love interest checks in or offers to stop, sex included: **Ease off** is your stop.
+- Heat controls intimacy. For example, an SFW chapter can still show gore if you allow it and the story calls for it. Non-consent can move off Line only under Dark romance with NSFW Heat.
+- Use **Ease off** to stop a scene.
 - Notes and Snapshots always stay SFW; touches on Home follow your Heat (see [Home](#home)).
-- In an SFW story, and in notes and Snapshots, characters may still swear when it fits their voice; the explicit sexual words are NSFW mode's.
+- Chapters with SFW Heat leave out explicit sexual words, even in Dark romance. Characters can still swear.
 - Story memory follows your settings: its summaries record intimacy and darkness as the story wrote them, never a Line, and a Veil only as having happened off the page. Nothing from the period tracker is ever remembered.
 
 **Intimacy preferences** (NSFW Heat only, Fade or Explicit, never SFW):
@@ -578,6 +578,8 @@ Each story has its own content settings:
 ## What costs what
 
 Anything that costs money to generate is labelled where you start it, and almost nothing paid is retried by itself. Text gets at most one automatic repair turn when a reply comes back in the wrong format, a love interest's lines written ahead that failed are tried again on a Home visit at least 10 minutes later, and a love interest's plush that failed is drawn again on a visit to Games at least 10 minutes later. Music that failed to generate is tried twice more by itself (see Music above); images and voices never retry without a tap. "Call" means one request to a text connection.
+
+Under **NSFW: Explicit**, the narrator marks where a planned sex scene happens. If a limit or an earlier choice changes the scene, the narrator quotes it back to the game privately. When the reply leaves out both, the game can ask once for a correction. Your provider may charge for that request. A model can still mislabel a cutaway. This check applies to ordinary scenes. Closers and Confrontations use their own ending rules and skip this check.
 
 If a text endpoint rejects the optional JSON-format parameter, Otome Hearth can make one additional request without that parameter, and leaves the parameter off that connection's later requests to the same model until Otome Hearth is reloaded or Marinara Engine restarts. The reply still has to pass the same validation, and any content repair keeps that compatible request format. Authentication, rate-limit, server and network failures do not trigger this compatibility retry.
 

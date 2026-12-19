@@ -1358,6 +1358,8 @@ export interface ChapterNode {
    * hand-off is on (SH/content.ts sexHandoff). Hidden from the client.
    */
   sex?: true;
+  /** An Explicit scene planned for Story. Hidden from the client. This cue triggers no hand-off or image request. */
+  intimate?: true;
 }
 
 /** A question the protagonist may answer wrong (#2047), and its plausible answers, the true one among them, unmarked. */

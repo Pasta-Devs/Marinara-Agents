@@ -71,7 +71,12 @@ import {
 } from "../../../../../client/src/features/otome-forge/shared/arcs.js";
 import { bondStoriesPlayed, bondStoryKey } from "../../../../../client/src/features/otome-forge/shared/bond.js";
 import { LIS_MAX } from "../../../../../client/src/features/otome-forge/shared/cast.js";
-import { LIMIT_IDS, sexHandoff, type LimitId } from "../../../../../client/src/features/otome-forge/shared/content.js";
+import {
+  LIMIT_IDS,
+  effectiveContent,
+  sexHandoff,
+  type LimitId,
+} from "../../../../../client/src/features/otome-forge/shared/content.js";
 import type { ArcSurvey } from "../../../../../client/src/features/otome-forge/shared/survey.js";
 import { heldAgainst } from "../../../../../client/src/features/otome-forge/shared/dates.js";
 import {
@@ -206,7 +211,7 @@ export interface PlanContext {
   judgment?: ArcJudgment;
   /** This chapter's last node ends on the arc's riddle (riddleChapter), in place of the judgment. */
   riddle?: boolean;
-  /** #2728: sex scenes go to their own connection (sexHandoff); without it every sex mark is dropped. */
+  /** #2728: whether the player selected a separate writer for these scenes at plan time (sexHandoff). */
   sex?: boolean;
 }
 
@@ -273,13 +278,15 @@ export type PlannedChapter = Pick<Chapter, "title" | "tags" | "foil" | "summary"
 /**
  * The reply's nodes in the chapter's shape: casts resolved to ids, and `resolves` kept only for grievances still owed,
  * never his grievance with her (#2156: only his repair clears it, and normalizeRepairPlan gives its last node that).
- * #2728: a sex mark is kept only while `context.sex`.
+ * Only the hand-off mark can switch writers or add a key image. A cue for Story stays with Story even if the
+ * player turns on the hand-off later.
  */
 export function planNodes(
   reply: Pick<ChapterPlanReply, "nodes">,
-  context: Pick<PlanContext, "units" | "state" | "sex">,
+  context: Pick<PlanContext, "units" | "state" | "world" | "sex">,
 ): ChapterNode[] {
   const { units, state } = context;
+  const storyOnly = !context.sex && context.world.content.heat === "explicit";
   const grievanceIds = new Set(
     units.flatMap((unit) => {
       const liState = state.lis[unit.id] ?? defaultLiState();
@@ -301,20 +308,25 @@ export function planNodes(
       ...(raw.cg ? { cg: true } : {}),
       ...(resolves.length ? { resolves } : {}),
       ...(context.sex && raw.sex === true ? { sex: true as const } : {}),
+      ...(storyOnly && raw.sex === true ? { intimate: true as const } : {}),
     };
   });
 }
 
 /** The reply's content tags that exist, or the problem when one reaches for a Line. */
-export function planTags(reply: Pick<ChapterPlanReply, "tags">, world: PlanContext["world"]): string[] | string {
+export function planTags(
+  reply: Pick<ChapterPlanReply, "tags">,
+  world: PlanContext["world"],
+  subject: "chapter" | "date" = "chapter",
+): string[] | string {
   const tags = [
     ...new Set(reply.tags.map((tag) => tag.trim().toLowerCase()).filter((tag) => CHAPTER_TAGS.includes(tag))),
   ];
+  const { limits } = effectiveContent(world.content);
   const lines = tags.filter(
-    (tag): tag is LimitId =>
-      (LIMIT_IDS as readonly string[]).includes(tag) && world.content.limits[tag as LimitId] === "line",
+    (tag): tag is LimitId => (LIMIT_IDS as readonly string[]).includes(tag) && limits[tag as LimitId] === "line",
   );
-  return lines.length ? `the chapter reaches for a Line (${lines.join(", ")}); plan around it instead` : tags;
+  return lines.length ? `the ${subject} reaches for a Line (${lines.join(", ")}); plan around it instead` : tags;
 }
 
 /**

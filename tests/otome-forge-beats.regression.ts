@@ -583,6 +583,24 @@ test("0.38.0: a Rewrite takes back only the scene's own change, keeping what cha
   assert.deepEqual(redoUndo(back, undo).lis[KAI], later.lis[KAI], "a stale rewrite puts it back as it was");
 });
 
+test("Ease off never suggests veiling a fixed Line even when the saved limit says Allow", async () => {
+  const t = await plannedWorld("r-fixed-aaaaaa");
+  await t.store.updateDoc(runDocTarget("chapter", chapterId(t.runId, "main-1")), normalizeChapter, (chapter) => ({
+    ...chapter,
+    tags: [...chapter.tags, "violence-to-protagonist"],
+  }));
+  await t.store.updateDoc(runDocTarget("world", worldId(t.runId)), normalizeWorld, (world) => ({
+    ...world,
+    content: {
+      ...world.content,
+      limits: { ...world.content.limits, "violence-to-protagonist": "allow" },
+    },
+  }));
+  const eased = await t.call("POST", `${beatPath}/ease-off`, { segment: 0 }, node(0));
+  assert.equal(eased.status, 200);
+  assert.deepEqual(eased.body.veilSuggestions, ["violence-others"]);
+});
+
 test("Ease off cuts the canon with its marker, makes no model call, and drops the lookahead", async () => {
   const t = await plannedWorld("r-ease-aaaaaa");
   await t.call("POST", beatPath, {}, node(0));
@@ -712,6 +730,73 @@ test("a refusal is a 422 that writes nothing; a LI's thought before stage 2 is d
     saved.segments.map((segment) => segment.text),
     [...beatReply().segments.map((segment: { text: string }) => segment.text), "The lamp steadies."],
     "that reply is kept, with only his thought line gone",
+  );
+});
+
+test("a marked scene checks each path after deduplication and keeps a changed choice private", () => {
+  const context = {
+    node: { i: 0, kind: "beat", guide: "Rain.", cast: [KAI], sex: true } as ChapterNode,
+    units: [{ id: KAI, name: "Kai" }],
+    state: normalizeState({}),
+    last: false,
+    explicitSources: ["Ines chose to leave.", "a stolen ring"],
+    cgExplicit: true,
+    cgOpen: true,
+  };
+  const part = { speaker: "", text: "A long stretch of rain across the quay.", intimate: "rain" };
+  const story = { segments: [part, { ...part, text: "The lantern swings.", intimate: "lantern" }] };
+  for (const intimate of [true, "lantern", "", null]) {
+    const mismatch = { segments: [{ ...part, intimate }, story.segments[1]] };
+    assert.match(String(normalizeBeatReply(mismatch, context)), /at least two segments/);
+  }
+  const limited = {
+    segments: [{ speaker: "", text: "They go their separate ways." }],
+    limited: "Ines chose to leave.",
+    cg: { at: 0, cast: ["Kai"] },
+  };
+  const reply = normalizeBeatReply(story, context);
+  assert.ok(typeof reply !== "string");
+  assert.doesNotMatch(JSON.stringify(reply), /"intimate"/);
+  assert.match(String(normalizeBeatReply({ segments: [part, part] }, context)), /at least two segments/);
+  assert.match(String(normalizeBeatReply({ ...story, limited: "Ines chose to leave." }, context)), /honour the limit/i);
+  const option = (text: string, segments: unknown[]) => ({
+    text,
+    selection: { kind: "action", text: `You ${text.toLowerCase()}.` },
+    segments,
+  });
+  const branch = (first: unknown[], second: unknown[]) => ({
+    segments: [{ speaker: "", text: "A question." }],
+    cg: { at: 0, cast: ["Kai"] },
+    choices: [{ kind: "small", at: 0, options: [option("Stay", first), option("Leave", second)] }],
+  });
+  const selected = normalizeBeatReply(branch(story.segments, limited.segments), context);
+  assert.ok(typeof selected !== "string", String(selected));
+  assert.equal(selected.cg, undefined);
+  assert.equal(selected.choices[0]!.options[1]!.segments[0]!.text, limited.segments[0]!.text);
+  assert.doesNotMatch(JSON.stringify(selected), /"intimate"/);
+  assert.match(String(normalizeBeatReply(branch([story.segments[0]], [story.segments[1]]), context)), /at least two/);
+  const paths = branch(story.segments, limited.segments);
+  const mixed = { ...paths, segments: [...paths.segments, part] };
+  assert.match(String(normalizeBeatReply(mixed, context)), /only in the branch/);
+  const riddle = { ...paths, riddle: { question: "What falls?", answer: "rain" } };
+  assert.match(String(normalizeBeatReply(riddle, { ...context, riddle: true })), /at least two/);
+  const sound = { segments: [{ speaker: "", text: "[rain] He stood.", intimate: "rain" }, story.segments[1]] };
+  assert.match(String(normalizeBeatReply(sound, { ...context, sounds: true })), /at least two/);
+  for (const intimate of [true, "absent"]) {
+    assert.match(
+      String(normalizeBeatReply({ ...limited, segments: [{ ...part, intimate }] }, context)),
+      /honour the limit/i,
+    );
+  }
+  const changed = normalizeBeatReply(limited, context);
+  assert.ok(typeof changed !== "string");
+  assert.equal(changed.cg, undefined);
+  assert.doesNotMatch(JSON.stringify(changed), /"limited"/);
+  for (const unsupported of [true, "", "Ines refused.", "true"]) {
+    assert.match(String(normalizeBeatReply({ ...limited, limited: unsupported }, context)), /must quote/);
+  }
+  assert.ok(
+    typeof normalizeBeatReply({ segments: limited.segments }, { ...context, explicitSources: undefined }) !== "string",
   );
 });
 
@@ -3986,6 +4071,28 @@ test("a rewrite never replaces a beat whose choice was made while it was written
   assert.deepEqual((await t.state()).chapters["main-1"]!.applied, ["1/choice-2"]);
 });
 
+test("opening the next scene during a rewrite keeps both scenes and the finished read", async () => {
+  const t = await plannedWorld("r-race-bbbbbb");
+  await readThrough(t, 0, 0);
+  await t.settle();
+  const before = await t.state();
+  const resolve = t.runtime.languageModels.resolveForRequest;
+  t.runtime.languageModels.resolveForRequest = async (request) => {
+    t.runtime.languageModels.resolveForRequest = resolve;
+    // Another tab opens the stored lookahead while the rewrite is waiting on the provider.
+    if (await readBeat(t.store, t.runId, "main-1", 1)) {
+      assert.equal((await t.call("POST", beatPath, {}, node(1))).status, 200);
+    }
+    return resolve(request);
+  };
+  assert.equal((await t.call("POST", beatPath, { rewrite: true }, node(0))).status, 409);
+  await t.settle();
+  assert.equal((await readBeat(t.store, t.runId, "main-1", 0))?.rewrites, 0);
+  assert.ok((await readBeat(t.store, t.runId, "main-1", 1))?.shown);
+  assert.deepEqual((await t.state()).chapters, before.chapters);
+  assert.deepEqual((await t.state()).wallet, before.wallet);
+});
+
 test("a pick whose effects never reached the state lands when its beat is read", async () => {
   const t = await plannedWorld("r-lost-aaaaaa", (i) => (i === 0 ? twoChoices() : beatReply()));
   await t.call("POST", beatPath, {}, node(0));
@@ -4207,8 +4314,9 @@ test("keeping a line twice keeps it once; letting it go removes it", async () =>
   assert.equal((await keep({ keep: false, voiced: "x".repeat(4001) })).status, 400);
 });
 
-test("the art hears of every beat: faces when served, places and its CG once when written, a rewrite's release", async () => {
-  const t = await plannedWorld("r-arts-aaaaaa");
+test("the art hears of every beat and releases the old scene and lookahead only after a successful rewrite", async () => {
+  let malformed = false;
+  const t = await plannedWorld("r-arts-aaaaaa", () => (malformed ? {} : beatReply()));
   const at = new Date().toISOString();
   const seen: Array<[string, string, number, boolean?]> = [];
   t.deps.art = {
@@ -4252,6 +4360,15 @@ test("the art hears of every beat: faces when served, places and its CG once whe
       beat ? { ...beat, cg: { at: 1, brief: "Kai at the lens.", cast: ["Kai"], art } } : beat,
     );
   }
+  const scenes = () => Promise.all([0, 1].map((i) => readBeat(t.store, t.runId, "main-1", i)));
+  const before = await scenes();
+  malformed = true;
+  const failed = await t.call("POST", beatPath, { rewrite: true }, node(0));
+  assert.equal(failed.body.code, "bad-format");
+  await t.settle();
+  assert.deepEqual(await scenes(), before, "a failed repair keeps both scenes and their art");
+  assert.equal(seen.filter(([kind]) => kind === "release").length, 0);
+  malformed = false;
   const rewritten = await t.call("POST", beatPath, { rewrite: true }, node(0));
   assert.equal(rewritten.status, 200);
   await t.settle();
@@ -5561,23 +5678,14 @@ test("0.36.4 (#2384): spoken lines say what the person would say, and every scen
       } as Parameters<typeof confrontationMessages>[0]),
     );
     assert.ok(prompt.includes(`one piece of narration. ${SPOKEN_LINE_RULE}`), `${kind}: the spoken-line rule`);
-    // A conversation runs as between real people (natural dialogue). #2513: and speech is said on the spot, never
-    // composed. #2521 moved how a conversation runs to the writing rules' voice paragraph; it is back here now, and
-    // the voice rule is back to how people's lives make them speak.
-    assert.ok(
-      prompt.includes(
-        "Speech uses everyday words and is said on the spot, never composed like a speech or an argument, and a conversation runs as it does between real people: they react to what was just said, chat about small things or say something silly, and lines may follow one another with no narration between them.",
-      ),
-      `${kind}: everyday words`,
-    );
-    assert.ok(
-      prompt.includes("\n- People speak the way their life taught them: a common man sounds like one,"),
-      `${kind}: the voice rule`,
-    );
-    assert.ok(
-      prompt.includes("A clever person still talks like anyone else, in everyday words:"),
-      `${kind}: clever people talk like people`,
-    );
+    assert.match(prompt, /Speak in everyday words/, kind);
+    assert.match(prompt, /Give each person their own rhythm and vocabulary/, kind);
+    assert.match(prompt, /Even brilliant people make small talk/, kind);
+    if (kind === "beat") assert.match(prompt, /Let feelings clash or change mid-scene/, kind);
+    if (kind === "confrontation") assert.match(prompt, /how that stance moves Kai's guard/, kind);
+    if (kind === "closer") assert.match(prompt, /how that answer moves Kai's guard/, kind);
+    assert.match(prompt, /one word or a few sentences/, kind);
+    assert.match(prompt, /Lines can follow one another without narration/, kind);
     assert.doesNotMatch(prompt, /assume shared context|orderly turns/u, `${kind}: no 0.49.3 paragraph`);
     assert.doesNotMatch(prompt, /fragments, abandoned sentences|The line itself must convey/u, `${kind}: no fragments`);
     assert.ok(
@@ -5590,4 +5698,25 @@ test("0.36.4 (#2384): spoken lines say what the person would say, and every scen
     if (kind === "beat")
       assert.doesNotMatch(prompt, /a short segment at a time/u, "the scene asks for segments, not short ones");
   }
+});
+
+test("a romance without a central mystery stays one in the narrator's instructions", () => {
+  const world = normalizeWorld({ centralMystery: false });
+  const units = [{ ...normalizeUnit({}), id: KAI, name: "Kai", bible: normalizeBible({})! }];
+  const node: ChapterNode = { i: 0, kind: "beat", guide: "On the pier.", cast: [KAI] };
+  const chapter = { kind: "main" as const, number: 2, title: "Rain", lead: KAI, nodes: [node] };
+  const prompt = whole(
+    beatMessages({
+      world,
+      player: normalizePlayer({}),
+      units,
+      state: normalizeState({}),
+      chapter,
+      node,
+      storySoFar: [],
+      memory: "",
+    }),
+  );
+  assert.match(prompt, /character-driven romance\./);
+  assert.doesNotMatch(prompt, /romance mystery/);
 });

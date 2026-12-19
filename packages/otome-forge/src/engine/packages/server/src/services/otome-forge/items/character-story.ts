@@ -75,15 +75,15 @@ export interface StoryPlanContext {
   world: Parameters<typeof planTags>[1];
   li: LiId;
   key: string;
-  /** #2728: sex scenes go to their own connection (sexHandoff); without it every sex mark is dropped. */
+  /** #2728: whether the player selected a separate writer for these scenes at plan time (sexHandoff). */
   sex?: boolean;
 }
 
 /**
  * A side story's nodes and tags (a Memory's Character Story, or an extra story: S/items/prestige.ts), or the first rule
  * they break: 3–5 nodes of beats or moments, every one holding him alone (another love interest named in a node is
- * left out), no key image (a Memory has its own) and nothing resolved in passing, and tags without a Line. #2728: a sex
- * mark is kept only while `context.sex`.
+ * left out), no key image (a Memory has its own) and nothing resolved in passing, and tags without a Line. Both
+ * kinds of narration marks follow planNodes.
  */
 export function sideStoryNodes(
   reply: Pick<StoryPlanReply, "nodes" | "tags">,
@@ -95,7 +95,7 @@ export function sideStoryNodes(
   }
   if (reply.nodes.some((node) => node.kind === "confrontation")) return "a Character Story has no confrontation node";
   if (reply.nodes.some((node) => node.kind === "closer")) return "a Character Story has no closer node";
-  const nodes: ChapterNode[] = planNodes(reply, context).map(({ i, kind, moment, guide, place, sex }) => ({
+  const nodes: ChapterNode[] = planNodes(reply, context).map(({ i, kind, moment, guide, place, sex, intimate }) => ({
     i,
     kind,
     ...(moment ? { moment } : {}),
@@ -103,6 +103,7 @@ export function sideStoryNodes(
     cast: [li],
     ...(place ? { place } : {}),
     ...(sex ? { sex } : {}),
+    ...(intimate ? { intimate } : {}),
   }));
   if (nodes.some((node) => !node.guide)) return "every node needs a guide";
   const tags = planTags(reply, context.world);

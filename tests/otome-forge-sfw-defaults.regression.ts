@@ -61,6 +61,7 @@ import {
 } from "../packages/otome-forge/src/engine/packages/client/src/features/otome-forge/shared/content.ts";
 import {
   type BeatMessagesInput,
+  arcPlanMessages,
   bannerPlanMessages,
   beatMessages,
   cgPrompt,
@@ -184,12 +185,13 @@ function storyPrompts(content: ContentSettings): Record<string, string> {
   };
 }
 
-test("chapter and scene prompts keep emotional payoffs occasional and permit character change", () => {
-  const instructions = [
-    // Twists need build-up too, and the plot makes sense (folded into their pacing line).
-    'If everything is special, nothing is. Depth, real or fake, is a "sometimes" ingredient. Introduce emotional payoffs and twists only if they have proper build-ups between more mundane scenes; the plot always makes sense to an ordinary reader.',
-    "All characters, player included, can change; for better, or worse.",
-  ];
+test("chapter planning and narration get their own pacing rules while other plans keep theirs", () => {
+  const pacing =
+    'If everything is special, nothing is. Depth, real or fake, is a "sometimes" ingredient. Introduce emotional payoffs and twists only if they have proper build-ups between more mundane scenes; the plot always makes sense to an ordinary reader.';
+  const planning =
+    "Build toward major turns across the chapter. Give each scene a situation and a reason for the people in it to act. Leave the exact words, gestures and emotional response to the narrator.";
+  const narration =
+    "Stay with what is happening between these people. Let feelings clash or change mid-scene. Show how that affects what they do next. A quiet scene can end quietly.";
   for (const content of [defaultContent(), gentle]) {
     const input = inputs(content);
     const unit = input.units[0]!;
@@ -204,6 +206,7 @@ test("chapter and scene prompts keep emotional payoffs occasional and permit cha
     const sideStory = { kind: "story" as const, li: KAI, lead: KAI, title: "Rain", nodes };
     const prompts = {
       ...storyPrompts(content),
+      arcPlan: text(arcPlanMessages({ ...input, memory: "", previous: [], chapters: [], number: 1, from: 1 })),
       characterStoryPlan: text(
         storyPlanMessages({
           ...input,
@@ -244,17 +247,26 @@ test("chapter and scene prompts keep emotional payoffs occasional and permit cha
       }),
     };
     for (const [kind, prompt] of Object.entries(prompts)) {
-      if (kind.startsWith("banner")) {
-        assert.ok(!prompt.includes(instructions[0]!), "banner planning does not receive scene-pacing instructions");
-        continue;
+      const standalone = ["characterStoryPlan", "datePlan"].includes(kind);
+      const beat = kind === "beat" || kind === "beatWithCg" || kind === "prologue" || kind.endsWith("Scene");
+      for (const [line, expected] of [
+        [pacing, standalone],
+        [planning, kind === "chapterPlan"],
+        [narration, beat],
+      ] as const) {
+        assert.equal(prompt.split(line).length - 1, Number(expected), `${kind} under ${content.darkness}: ${line}`);
       }
-      for (const instruction of instructions) {
-        assert.equal(
-          prompt.split(instruction).length - 1,
-          1,
-          `${kind} carries the exact instruction once under ${content.darkness}: ${instruction}`,
-        );
+      if (kind.startsWith("banner")) continue;
+      if (!standalone) {
+        const prefix = prompt.split("\n\u0000\n")[0]!;
+        assert.doesNotMatch(prefix, /Depth, real or fake|Build toward major turns|Stay with what is happening/);
+        assert.match(prefix, /Use tells sparingly\. Vary the rhythm and avoid repeating lines or gestures\./);
       }
+      assert.equal(
+        prompt.split("All characters, player included, can change; for better, or worse.").length - 1,
+        1,
+        kind,
+      );
       assert.doesNotMatch(prompt, /softens toward the protagonist(?: and)?[,:]? not toward the world/);
       assert.doesNotMatch(prompt, /[Cc]hanged toward the protagonist only/);
       assert.match(prompt, /not automatic redemption or a replacement personality/);
@@ -268,19 +280,21 @@ test("chapter and scene prompts keep emotional payoffs occasional and permit cha
 // student, so every digest in both sets moved.
 // #2932: the chapter plan's `ask` asks nothing an earlier question asked and words its questions so they give nothing
 // of the chapter away, so both chapterPlan digests moved.
+// Both sets reflect the chapter content limits and the separate planner and narrator directions.
+// The four banner prompts in each set are unchanged.
 const EXPECTED_ANGST: Record<string, string> = {
   bannerDates: "0e9d8e17b7e58c0a",
   bannerHis: "d739298b168a27c3",
   bannerMemories: "ea2cc6b25359a014",
   bannerMine: "3dfe02868447f4d8",
-  beat: "dca418e89e3a056e",
-  beatWithCg: "1e22144d8cbd13b4",
-  chapterPlan: "b2e0457103970745",
-  closer: "132be2e6ad8c9c54",
+  beat: "5a12beaeeaca9de9",
+  beatWithCg: "2637e79203573d8d",
+  chapterPlan: "e86b12a0c50808f6",
+  closer: "605203d190fc13b8",
   // #2425: P12's composure line gives each stance its situation, and its disclosure field loses its example.
-  confrontation: "72a4210e6ce3b3fd",
-  repairPlan: "3762eb31201c1d34",
-  routePlan: "9da4b83431112467",
+  confrontation: "1854e78f662c431e",
+  repairPlan: "494789fb48a0b595",
+  routePlan: "302b1929ec36d47b",
 };
 // The canon writing rule names an existing world's characters, so both sets of digests moved.
 // P10 and P11 open with the story context their chapter's scenes cache, so both sets' routePlan and
@@ -335,14 +349,14 @@ const EXPECTED_GENTLE: Record<string, string> = {
   bannerHis: "54f79044696f2f04",
   bannerMemories: "ffff1b022b3c7a86",
   bannerMine: "a66aea564474e714",
-  beat: "2063aca97d6eb8af",
-  beatWithCg: "24b7ce65b25fd5f3",
-  chapterPlan: "6b5a8849a223124e",
-  closer: "b49dffcf7ab109c5",
+  beat: "15dfec8107a53687",
+  beatWithCg: "660b7c4279b27129",
+  chapterPlan: "404efad203d64b0b",
+  closer: "73e83a8ab69ce3ad",
   // #2425: P12's composure line gives each stance its situation, and its disclosure field loses its example.
-  confrontation: "fb31d804f45897ae",
-  repairPlan: "7a03bd61c2c865c6",
-  routePlan: "74b9dd3469a91b1a",
+  confrontation: "0bb0b08b64dc53b6",
+  repairPlan: "e30a43338ff1d4f7",
+  routePlan: "467da7fc91118b47",
 };
 
 test("the SFW defaults pin scene pacing and earned character change in story and banner prompts", () => {

@@ -267,7 +267,7 @@ test("0.38.2: the writing rules balance subtext and allow jokes by rewording lin
     );
     assert.doesNotMatch(rules, /What\?/u, "no example reaction a model could copy");
   }
-  assert.ok(SPOKEN_LINE_RULE.includes("; it can be a single word or a few sentences, whatever they would really say."));
+  assert.ok(SPOKEN_LINE_RULE.includes("A line can be one word or a few sentences."));
 });
 
 test("0.49.4: voices sound like people again, a clever one in everyday words, and a bible's tics are small habits", () => {
@@ -286,11 +286,9 @@ test("0.49.4: voices sound like people again, a clever one in everyday words, an
       "0.49.3's sentences that made lines technical are gone",
     );
   }
-  // The clause #2521 moved out is back in the spoken-line rule.
-  assert.equal(
-    SPOKEN_LINE_RULE,
-    "A spoken line is what that person would really say at that moment, to the people there, about what is happening, so the reader always understands what they mean; it can be a single word or a few sentences, whatever they would really say. Speech uses everyday words and is said on the spot, never composed like a speech or an argument, and a conversation runs as it does between real people: they react to what was just said, chat about small things or say something silly, and lines may follow one another with no narration between them.",
-  );
+  assert.match(SPOKEN_LINE_RULE, /Speak in everyday words/);
+  assert.match(SPOKEN_LINE_RULE, /respond to what just happened/);
+  assert.match(SPOKEN_LINE_RULE, /Lines can follow one another without narration/);
   // A new bible: a tic is a small habit of word or sound, never a way of building a line. The voice line names no habit
   // and quotes no line (a model fixates on an example).
   const world = normalizeWorld({ setting: "A harbour city lit by lanterns." });
