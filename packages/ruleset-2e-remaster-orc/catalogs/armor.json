@@ -43,7 +43,20 @@
         "category": "shield",
         "cost": { "amount": 1, "unit": "gp" },
         "slots": { "hands": 1 },
-        "stats": { "bulk": 0.1, "hands": 1, "hardness": 3, "shield_bonus": 1, "shield_bt": 3, "shield_hp": 6 }
+        "stats": { "bulk": 0.1, "hands": 1, "hardness": 3, "shield_bonus": 1, "shield_bt": 3, "shield_hp": 6 },
+        "use": {
+          "applies": [
+            {
+              "condition": "shield_raised_buckler",
+              "duration": { "at": "turn-start", "rounds": 1 },
+              "whileItemWorn": true
+            }
+          ],
+          "budget": "actions",
+          "kind": "buff",
+          "label": "Raise a Shield",
+          "targets": "self"
+        }
       },
       "label": "Buckler",
       "summary": "A small round shield strapped to the forearm. Raised, it gives a +1 circumstance bonus to AC, and it works with a free hand or one holding something light that isn't a weapon."
@@ -366,7 +379,16 @@
         "category": "shield",
         "cost": { "amount": 2, "unit": "gp" },
         "slots": { "hands": 1 },
-        "stats": { "bulk": 1, "hands": 1, "hardness": 5, "shield_bonus": 2, "shield_bt": 10, "shield_hp": 20 }
+        "stats": { "bulk": 1, "hands": 1, "hardness": 5, "shield_bonus": 2, "shield_bt": 10, "shield_hp": 20 },
+        "use": {
+          "applies": [
+            { "condition": "shield_raised", "duration": { "at": "turn-start", "rounds": 1 }, "whileItemWorn": true }
+          ],
+          "budget": "actions",
+          "kind": "buff",
+          "label": "Raise a Shield",
+          "targets": "self"
+        }
       },
       "label": "Steel Shield",
       "summary": "A shield made of metal, tougher than wood. Raise it for a +2 circumstance bonus to AC; it shrugs off blows that would break a wooden one."
@@ -418,6 +440,15 @@
           "shield_bt": 10,
           "shield_hp": 20,
           "speed_penalty": -5
+        },
+        "use": {
+          "applies": [
+            { "condition": "shield_raised", "duration": { "at": "turn-start", "rounds": 1 }, "whileItemWorn": true }
+          ],
+          "budget": "actions",
+          "kind": "buff",
+          "label": "Raise a Shield",
+          "targets": "self"
         }
       },
       "label": "Tower Shield",
@@ -429,7 +460,16 @@
         "category": "shield",
         "cost": { "amount": 1, "unit": "gp" },
         "slots": { "hands": 1 },
-        "stats": { "bulk": 1, "hands": 1, "hardness": 3, "shield_bonus": 2, "shield_bt": 6, "shield_hp": 12 }
+        "stats": { "bulk": 1, "hands": 1, "hardness": 3, "shield_bonus": 2, "shield_bt": 6, "shield_hp": 12 },
+        "use": {
+          "applies": [
+            { "condition": "shield_raised", "duration": { "at": "turn-start", "rounds": 1 }, "whileItemWorn": true }
+          ],
+          "budget": "actions",
+          "kind": "buff",
+          "label": "Raise a Shield",
+          "targets": "self"
+        }
       },
       "label": "Wooden Shield",
       "summary": "A shield of planks bound in a frame. Raise it for a +2 circumstance bonus to AC; it can take a few hits before splintering."

@@ -350,7 +350,7 @@ function trainingRows(ranks, names) {
   return rows;
 }
 
-function classEntry(source, skillLabels) {
+function classEntry(source, skillLabels, classFeats, featFlags) {
   const { id, label, keyAbility, hp, perception, saves, skills, attacks, defenses, classDc, spellcasting } = source;
   for (const rank of [
     perception,
@@ -386,16 +386,22 @@ function classEntry(source, skillLabels) {
     .join(" ");
   const trainedSaves = Object.keys(saves).filter((save) => saves[save] === "trained");
   const trainedSkills = perception === "trained" ? ["perception"] : [];
+  // feats the class gives outright (a fighter's Shield Block), as a doctrine's feat is given
+  const given = (source.grantsFeats ?? []).map((feat) =>
+    grantedFeat(`classes.json entry ${id}`, feat, id, classFeats, featFlags),
+  );
   return finish("classes", {
     id,
     label,
     summary,
+    ...(source.fight ? { mechanics: featureMechanics(source.fight, `classes.json entry ${id}`) } : {}),
     filters: {
       key: keyAbility.map(attribute),
       hp,
       tradition: spellcasting ? (spellcasting.tradition ?? "chosen") : "none",
     },
     grants: {
+      ...(given.length ? { entries: { add: [{ catalog: "feats", ids: source.grantsFeats }] } } : {}),
       // A class with two or more key attributes gives its boost through the key attribute or racket pick
       // in the advancement catalog, which also writes the key attribute field.
       ...(keyAbility.length === 1 ? { abilities: { add: { [keyAbility[0]]: 1 } } } : {}),
@@ -411,6 +417,7 @@ function classEntry(source, skillLabels) {
       },
       sets: {
         class: id,
+        ...Object.assign({}, ...given.map((each) => each.sets)),
         class_hp: hp,
         class_dc_rank: classDc,
         // every class is at least trained in unarmored defense; the advancement entries raise it (Armor Class)
@@ -635,6 +642,22 @@ function spellGrants(ids, where) {
   for (const id of ids) if (!SPELL_IDS.has(id)) throw new Error(`${where} grants unknown spell "${id}"`);
   return [{ catalog: "spells", ids: [...ids] }];
 }
+/**
+ * What granting a feat outright needs: its source entry, and the feat_<id> flag another feat reads, set as picking
+ * the feat would. A granted entry brings its rows only, so a feat with options, later steps or grants beyond its
+ * own flag can't be granted.
+ */
+function grantedFeat(where, featId, classId, classFeats, featFlags) {
+  const linked = classFeats.get?.(`${classId}:${featId}`) ?? classFeats.get?.(`general:${featId}`);
+  if (!linked) throw new Error(`${where} grants "${featId}", which is not a feat`);
+  const flag = `feat_${featId.replace(/-/gu, "_")}`;
+  const extra =
+    Object.keys(linked.grants ?? {}).some((key) => key !== "sets") ||
+    Object.keys(linked.grants?.sets ?? {}).some((key) => key !== flag);
+  if (linked.options || linked.later || extra)
+    throw new Error(`${where} grants "${featId}", which has options, later steps or grants beyond its own flag`);
+  return { linked, sets: featFlags.has(flag) ? { [flag]: 1 } : {} };
+}
 function subclassGrants(classId, family, option, classFeats, featFlags = new Set()) {
   // a doctrine may also grant a general feat (the warpriest's Shield Block)
   if (
@@ -645,26 +668,11 @@ function subclassGrants(classId, family, option, classFeats, featFlags = new Set
     throw new Error(
       `${classId} ${family} "${option.id}" names "${option.feat}", which is not a class feat of ${classId}`,
     );
-  // a granted entry brings its rows only: its options, later steps and other grants would be lost
-  const linked =
-    option.feat === undefined
-      ? undefined
-      : (classFeats.get?.(`${classId}:${option.feat}`) ?? classFeats.get?.(`general:${option.feat}`));
-  if (linked) {
-    const own = `feat_${option.feat.replace(/-/gu, "_")}`;
-    const extra =
-      Object.keys(linked.grants ?? {}).some((key) => key !== "sets") ||
-      Object.keys(linked.grants?.sets ?? {}).some((key) => key !== own);
-    if (linked.options || linked.later || extra)
-      throw new Error(
-        `${classId} ${family} "${option.id}" grants "${option.feat}", which has options, later steps or grants beyond its own flag`,
-      );
-  }
-  // a granted feat another feat needs sets its feat_<id> flag, as picking it would
-  const flag = `feat_${option.feat?.replace(/-/gu, "_")}`;
   // the pick's own spells (a wizard's school spell), and those of the feat it grants, which a granted entry
   // would not write itself
   const where = `${classId} ${family} "${option.id}"`;
+  const { linked, sets: flags } =
+    option.feat === undefined ? { sets: {} } : grantedFeat(where, option.feat, classId, classFeats, featFlags);
   const add = [
     ...(option.feat !== undefined ? [{ catalog: "feats", ids: [option.feat] }] : []),
     ...spellGrants(option.spells, where),
@@ -673,7 +681,7 @@ function subclassGrants(classId, family, option, classFeats, featFlags = new Set
   return {
     sets: {
       [SUBCLASS_FIELDS[family]]: option.id,
-      ...(option.feat !== undefined && featFlags.has(flag) ? { [flag]: 1 } : {}),
+      ...flags,
     },
     ...(add.length ? { entries: { add } } : {}),
   };
@@ -868,6 +876,7 @@ function advancementEntries(rules, classes, skillLabels, ancestries, classFeats 
             summary: wholeSentences(option.text),
             filters: { kind: "choice", level: 1, ...filters },
             grants: subclassGrants(id, family, option, classFeats, featFlags),
+            ...(option.fight ? { mechanics: featureMechanics(option.fight, `${id} ${family} "${option.id}"`) } : {}),
             rows: [feature("class", { name: `${noun}: ${option.label}`, text: option.text })],
           }),
         );
@@ -1091,6 +1100,105 @@ const FEAT_ROW_SOURCES = {
   general: "general_feat",
   skill: "skill_feat",
 };
+// What a feature does in a fight. A feat, class or subclass pick with a `fight` ({ <feature>: true }) gets the Engine
+// mechanics here; a feature the Engine can't run has none and stays text (MODELING.md names each). The conditions
+// are the combat block's in rules.json: a raised shield is shield_raised (a buckler's, shield_raised_buckler).
+const FEATURE_FIGHTS = {
+  // A reaction once the shield is raised and a blow lands: bludgeoning, piercing and slashing damage drops by the
+  // worn shield's Hardness, for that blow only.
+  shieldBlock: () => ({
+    kind: "buff",
+    targets: "self",
+    budget: "reaction",
+    userHolds: ["shield_raised", "shield_raised_buckler"],
+    reaction: { on: "hit" },
+    applies: [{ condition: "shield_block", duration: { rounds: 1 }, endsAfter: "attacked" }],
+  }),
+  // A reaction to a melee hit: the shield goes up in time to count against that blow. This form is for a shield
+  // of +2; a buckler's +1 is its variant below, and each is usable only with its own kind of shield.
+  reactiveShield: () => reactiveShieldWay("shield_raised", { atLeast: 2 }),
+  // The fighter's class feature: its holder gets a Reactive Strike budget of one a round, shared with the one
+  // reaction (reactive_strike in rules.json), and the fight offers a Strike when a foe leaves their reach. The other
+  // triggers (a manipulate action, a ranged attack) stay text.
+  reactiveStrike: () => ({ kind: "utility", keepsOn: ["reactive_strike"] }),
+  // The ranger's class feature: one action names an opponent the prey, for the rest of the fight. Its Seek and Track
+  // bonuses stay text.
+  huntPrey: () => ({
+    kind: "debuff",
+    targets: "enemy",
+    range: 1000,
+    budget: "actions",
+    applies: [{ condition: "hunted", duration: "until-dispelled" }],
+  }),
+  // A reaction when a creature you see aims an attack roll at you, before it rolls: +2 circumstance to AC against that
+  // attack alone. The Engine opens "aimed" for anything that targets its holder and narrows it to attacks only by the
+  // kind of blow, so it answers a melee attack and, as a second moment, a ranged one (a spell attack is one or the
+  // other). The requirement that its holder isn't encumbered stays with the Game Master.
+  nimbleDodge: () => ({
+    kind: "buff",
+    targets: "self",
+    budget: "reaction",
+    reaction: {
+      on: "aimed",
+      blow: "melee",
+      seesSource: true,
+      also: [{ on: "aimed", blow: "ranged", seesSource: true }],
+    },
+    applies: [{ condition: "nimble_dodge", duration: { rounds: 1 }, endsAfter: "attacked" }],
+  }),
+  // The Precision edge: the first hit each turn on the prey adds 1d8, a second die from 11th level and a third from
+  // 19th (the derived values are the levels past 10 and past 18).
+  precisionEdge: () => ({
+    kind: "utility",
+    keepsOn: [
+      "precision_1",
+      { condition: "precision_2", when: { derived: "precision_from_11" } },
+      { condition: "precision_3", when: { derived: "precision_from_19" } },
+    ],
+  }),
+};
+function reactiveShieldWay(condition, bounds) {
+  return {
+    kind: "buff",
+    targets: "self",
+    budget: "reaction",
+    usableWhen: {
+      value: { itemStat: { stat: "shield_bonus", from: "worn", pick: "max", slot: "hands", default: 0 } },
+      ...bounds,
+    },
+    reaction: { on: "hit", blow: "melee" },
+    applies: [{ condition, duration: { rounds: 1, at: "turn-start" } }],
+  };
+}
+// The other ways to use a feature, each an entry of its own in the feat's catalog (Capability API 1.769): an id
+// suffix, a label and mechanics.
+const FEATURE_VARIANTS = {
+  reactiveShield: () => [
+    {
+      suffix: "buckler",
+      label: "Reactive Shield (buckler)",
+      mechanics: reactiveShieldWay("shield_raised_buckler", { atLeast: 1, atMost: 1 }),
+    },
+  ],
+};
+
+/** The Engine mechanics of one feature's `fight`, which names one feature in FEATURE_FIGHTS as true. */
+export function featureMechanics(fight, where) {
+  if (!fight || typeof fight !== "object" || Array.isArray(fight)) throw new Error(`${where}: fight is an object`);
+  const keys = Object.keys(fight);
+  for (const key of keys)
+    if (!Object.hasOwn(FEATURE_FIGHTS, key)) throw new Error(`${where} has an unknown fight key "${key}"`);
+  if (keys.length !== 1) throw new Error(`${where}: fight names one feature, not ${keys.length}`);
+  if (fight[keys[0]] !== true) throw new Error(`${where}: fight "${keys[0]}" is true`);
+  return FEATURE_FIGHTS[keys[0]]();
+}
+
+/** The variants of one feature's `fight` ({ suffix, label, mechanics }), none for most. */
+export function featureVariants(fight, where) {
+  featureMechanics(fight, where);
+  return FEATURE_VARIANTS[Object.keys(fight)[0]]?.() ?? [];
+}
+
 const FEAT_KEYS = new Set([
   "id",
   "label",
@@ -1111,6 +1219,7 @@ const FEAT_KEYS = new Set([
   "options",
   "rankStandIn",
   "spells",
+  "fight",
 ]);
 const OPTION_KEYS = new Set([
   "id",
@@ -1262,6 +1371,10 @@ function checkFeat(file, feat, known) {
     !(Array.isArray(feat.traits) && feat.traits.every((each) => typeof each === "string"))
   )
     throw new Error(`${where}: traits are a list of words`);
+  if (feat.fight !== undefined) {
+    if (feat.options || feat.repeatable) throw new Error(`${where}: fight is for a feat with no options and no copies`);
+    featureMechanics(feat.fight, where);
+  }
   if (feat.repeatable !== undefined && !(Number.isInteger(feat.repeatable) && feat.repeatable >= 2))
     throw new Error(`${where}: repeatable is how many copies, 2 or more`);
   if (feat.copyLevels !== undefined) {
@@ -1811,6 +1924,45 @@ function featParts(sourceFeats, context, definition) {
   const flagged = (entryId) =>
     neededFeats.includes(entryId) || declared.has(featField(entryId)) || chained.has(entryId);
 
+  // A general feat a class or doctrine gives outright (the fighter's Shield Block) is held already, so the general
+  // feat step stops offering it. The offer reads who gives it, not the feat's own flag, which picking it would change.
+  const givenGeneral = new Set(
+    context.classSources.flatMap((each) => [...(each.grantsFeats ?? []), ...Object.values(each.doctrineFeats ?? {})]),
+  );
+  const unheld = (feat) =>
+    once(`unheld:${feat.id}`, () => {
+      const givers = context.classSources.flatMap((each) => [
+        ...((each.grantsFeats ?? []).includes(feat.id) ? [isClass(each.id)] : []),
+        ...Object.entries(each.doctrineFeats ?? {})
+          .filter(([, given]) => given === feat.id)
+          .map(([doctrine]) =>
+            add({
+              id: `${snake(each.id)}_${snake(doctrine)}_gives_${snake(feat.id)}`.slice(0, 40),
+              label: `${each.label} (${doctrine}) gives ${feat.label}`,
+              op: "multiply",
+              of: [isClass(each.id), subclassIs({ field: SUBCLASS_FIELDS.doctrines, is: doctrine })],
+            }),
+          ),
+      ]);
+      const gives = add({
+        id: `gives_${snake(feat.id)}`.slice(0, 40),
+        label: `Class gives ${feat.label}`,
+        op: "max",
+        // the Engine's maximum takes two operands at least, so a single giver is padded with a zero
+        of: [...givers, { const: 0 }, { const: 0 }].slice(0, Math.max(2, givers.length)),
+      });
+      return add({
+        id: `lacks_${snake(feat.id)}`.slice(0, 40),
+        label: `Lacks ${feat.label}`,
+        op: "stepTable",
+        from: gives,
+        table: [
+          [0, 1],
+          [1, 0],
+        ],
+      });
+    });
+
   const entries = [];
   const laterTypes = new Set();
   // what a background that grants a first copy of a feat entry needs of it: its name, its feat when the entry is
@@ -1930,6 +2082,7 @@ function featParts(sourceFeats, context, definition) {
             ? [{ field: featField(copy === 2 ? optionId : `${optionId}-${copy - 1}`) }]
             : []),
           ...(needs?.sameCopy && copy > 1 ? [{ field: featField(`${needs.feat}-${copy}`) }] : []),
+          ...(type === "general" && givenGeneral.has(id) && entryId === id ? [unheld(feat)] : []),
         ]);
         const sets = {
           ...grants?.sets,
@@ -1946,19 +2099,25 @@ function featParts(sourceFeats, context, definition) {
           const add = [...(allGrants.entries?.add ?? []), ...spellGrants(spells, `feats entry ${entryId}`)];
           allGrants = { ...allGrants, entries: { ...allGrants.entries, add } };
         }
+        const variants = feat.fight ? featureVariants(feat.fight, `feats entry ${entryId}`) : [];
+        const featRows = [
+          { list: "features", values: { name, source: FEAT_ROW_SOURCES[type], text: rowText } },
+          ...(option.rows ?? []),
+        ];
+        const featFilters = {
+          type,
+          level: copyLevel,
+          ...(owner ? { ancestry: owner } : {}),
+          ...(skill ? { skill: skills.get(skill).label } : {}),
+          // the feat the option belongs to, which its step's quota counts
+          ...(option.exclusive ? { feat_ids: feat.copyLevels ? [id, `${id}-${copy}`] : [id] } : {}),
+        };
         entries.push(
           finish("feats", {
             id: entryId,
             label: name,
             summary: summaryAt(copyLevel),
-            filters: {
-              type,
-              level: copyLevel,
-              ...(owner ? { ancestry: owner } : {}),
-              ...(skill ? { skill: skills.get(skill).label } : {}),
-              // the feat the option belongs to, which its step's quota counts
-              ...(option.exclusive ? { feat_ids: feat.copyLevels ? [id, `${id}-${copy}`] : [id] } : {}),
-            },
+            filters: featFilters,
             ...(offeredWhen ? { offeredWhen } : {}),
             // a lineage feat shares one group with every other: a character keeps one. An option naming its own
             // group shares it with other feats' options (a witch lesson, taken once by whichever lesson feat).
@@ -1970,12 +2129,24 @@ function featParts(sourceFeats, context, definition) {
                   ? { exclusive: snake(id) }
                   : {}),
             ...(Object.keys(allGrants).length ? { grants: allGrants } : {}),
-            rows: [
-              { list: "features", values: { name, source: FEAT_ROW_SOURCES[type], text: rowText } },
-              ...(option.rows ?? []),
-            ],
+            ...(feat.fight ? { mechanics: featureMechanics(feat.fight, `feats entry ${entryId}`) } : {}),
+            ...(variants.length ? { variants: variants.map((each) => `${entryId}-${each.suffix}`) } : {}),
+            rows: featRows,
           }),
         );
+        // each variant is used from the feat's own row and never picked on its own
+        for (const variant of variants)
+          entries.push(
+            finish("feats", {
+              id: `${entryId}-${variant.suffix}`,
+              label: variant.label,
+              summary: `${variant.label}: one way to use ${name}.`,
+              filters: featFilters,
+              rows: featRows,
+              mechanics: variant.mechanics,
+              variantOf: entryId,
+            }),
+          );
         // What the option gives at a later level (Canny Acumen's master rank at 17th): an entry the feat
         // step's "by level" step takes once this copy is picked and the character reaches that level.
         for (const later of option.later ?? []) {
@@ -2262,6 +2433,7 @@ const FIGHT_KEYS = new Set([
   "incapacitation",
   "heightened",
   "heightenedAt",
+  "boost",
   "refuse",
 ]);
 // why a spell stays text (README, "Spells in fights"): `refuse` names one, or spellMechanics reads it from the facts
@@ -2509,6 +2681,40 @@ export function checkSpellFight(where, spell, conditionIds, creatureTags, damage
   )
     fail("persistent is { dice, type }");
   if (fight.incapacitation !== undefined && fight.incapacitation !== true) fail("incapacitation is true or left out");
+  if (fight.boost !== undefined) {
+    const { boost } = fight;
+    if (!(
+      onlyKeys(boost, ["condition", "allies"]) &&
+      conditionIds.has(boost.condition) &&
+      Number.isInteger(boost.allies) &&
+      boost.allies >= 2 &&
+      boost.allies <= 20
+    ))
+      fail("boost is { condition: one the fight runs, allies: 2 to 20, the caster among them }");
+    if (!(
+      isFeet(fight.range) &&
+      duration !== undefined &&
+      !listed &&
+      ["cantrip", "focus"].includes(spell.kind) &&
+      spell.rank === 0
+    ))
+      fail("boost is for a cantrip that costs nothing, with one action count, a range in feet and a duration");
+    const extra = [
+      "area",
+      "targets",
+      "repeat",
+      "attack",
+      "save",
+      "damage",
+      "heal",
+      "vs",
+      "byDegree",
+      "temporary",
+      "persistent",
+      "sustained",
+    ].find((key) => fight[key] !== undefined);
+    if (extra) fail(`boost puts a condition on picked allies and nothing else ("${extra}")`);
+  }
   if (
     fight.vs !== undefined &&
     (spell.traits ?? []).some((trait) => trait === "vitality" || trait === "void") &&
@@ -2594,6 +2800,9 @@ export function checkSpellFight(where, spell, conditionIds, creatureTags, damage
   }
 }
 
+// The tags a spell passes over for its traits: a mental one does nothing to the mindless.
+const sparedByTraits = (spell) => ((spell.traits ?? []).includes("mental") ? ["mindless"] : []);
+
 /**
  * The Engine mechanics a spell's `fight` maps to: `mechanics` for one way to cast it, `variants` ({ id, label,
  * mechanics }) for several (actions spent, or heal and harm), or `text` naming why it stays text.
@@ -2605,6 +2814,24 @@ export function spellMechanics(spell) {
   if (fight.refuse) return { text: fight.refuse };
   if (fight.incapacitation) return { text: "incapacitation" };
   if ((spell.traits ?? []).includes("summon")) return { text: "summon" };
+  // a condition on the caster and the allies it picks within range, for as long as the duration says (Courageous Anthem)
+  if (fight.boost) {
+    const { duration } = fight;
+    const spared = sparedByTraits(spell);
+    return {
+      mechanics: {
+        kind: "buff",
+        actions: fight.actions,
+        range: fight.range,
+        targets: "ally",
+        targetCount: fight.boost.allies,
+        applies: [
+          { condition: fight.boost.condition, duration: duration.of ? { ...duration, of: "source" } : duration },
+        ],
+        ...(spared.length ? { targetTypes: { not: { tags: spared } } } : {}),
+      },
+    };
+  }
   const effects = Object.values(fight.byDegree ?? {}).flat();
   const effect = fight.damage || fight.heal || fight.temporary;
   const unrun = effects.find((each) => UNRUN_CONDITIONS.has(each.condition));
@@ -2691,10 +2918,7 @@ export function spellMechanics(spell) {
     const traits = spell.traits ?? [];
     const energy = traits.includes("vitality") || traits.includes("void");
     const widened = whom === "undead" && (heals ? energy : fight.voidHealing);
-    const spared = [
-      ...(traits.includes("mental") ? ["mindless"] : []),
-      ...(energy && whom === "living" ? ["void_healing"] : []),
-    ];
+    const spared = [...sparedByTraits(spell), ...(energy && whom === "living" ? ["void_healing"] : [])];
     const targetTypes = {
       is: whom ? { types: [whom], tags: widened ? ["void_healing"] : undefined } : undefined,
       not: spared.length ? { tags: spared } : undefined,
@@ -3302,7 +3526,7 @@ function checkKeys(object, allowed, where) {
 }
 
 /** One item source entry as the catalog entry the Engine reads, checked against the items block. */
-function itemEntry(source, where, items) {
+function itemEntry(source, where, items, raised) {
   const {
     id,
     label,
@@ -3365,6 +3589,23 @@ function itemEntry(source, where, items) {
   if (stats.armor_category > 0) worked.category_neg = -stats.armor_category;
   if (stats.strength > 0) worked.strength_neg = -stats.strength;
   if (stats.speed_penalty < 0 && slots?.body) worked.speed_relief = 5;
+  // a shield is raised for one action, which puts on the condition its bonus names; on the sheet, where no turns
+  // run it out, it ends when the shield is put away
+  let use;
+  if (category === "shield") {
+    const condition = raised.get(stats.shield_bonus);
+    if (!condition)
+      throw new Error(
+        `${where} has shield_bonus ${stats.shield_bonus}, which no shield_raised condition in the combat block gives`,
+      );
+    use = {
+      label: "Raise a Shield",
+      kind: "buff",
+      targets: "self",
+      budget: "actions",
+      applies: [{ condition, duration: { rounds: 1, at: "turn-start" }, whileItemWorn: true }],
+    };
+  }
   return {
     id,
     label,
@@ -3380,6 +3621,7 @@ function itemEntry(source, where, items) {
       ...(service ? { service } : {}),
       ...(requires !== undefined ? { requires } : {}),
       ...(worn !== undefined ? { worn } : {}),
+      ...(use ? { use } : {}),
     },
   };
 }
@@ -3466,7 +3708,13 @@ function weaponAttack(source, where, derivedIds) {
  * The item catalogs (only those with entries) and the starting gear, from items/*.json. `classIds` are the
  * classes a kit may name; `derivedIds` the sheet's derived values, for each kit's is_class_<id>.
  */
-function itemParts(files, kits, items, classIds, derivedIds) {
+function itemParts(files, kits, items, classIds, derivedIds, combatConditions = []) {
+  // the bonus each shield_raised condition gives, which a shield's shield_bonus picks
+  const raised = new Map(
+    combatConditions
+      .filter((each) => each.condition.startsWith("shield_raised"))
+      .map((each) => [each.modifiers[0].flat, each.condition]),
+  );
   const catalogs = [];
   const catalogOf = new Map();
   for (const { file, id: catalogId, label } of ITEM_FILES) {
@@ -3477,7 +3725,7 @@ function itemParts(files, kits, items, classIds, derivedIds) {
         throw new Error(`${where}: an item id is lowercase words joined by dashes`);
       if (catalogOf.has(source.id)) throw new Error(`${where} repeats an item id`);
       catalogOf.set(source.id, { id: catalogId, service: source.service === true });
-      const entry = itemEntry(source, where, items);
+      const entry = itemEntry(source, where, items, raised);
       const attack = source.category === "weapon" ? weaponAttack(source, where, derivedIds) : undefined;
       if (attack) entry.item.attack = attack;
       return entry;
@@ -3546,7 +3794,7 @@ function catalogEntries(name, entries, context) {
     case "backgrounds":
       return entries.map((each) => backgroundEntry(each, context.skillLabels, context.feats));
     case "classes":
-      return entries.map((each) => classEntry(each, context.skillLabels));
+      return entries.map((each) => classEntry(each, context.skillLabels, context.classFeats, context.featFlags));
     case "advancement":
       return advancementEntries(
         context.advancementRules,
@@ -3805,6 +4053,7 @@ export async function buildPackage({ sourceDir = defaultSourceDir, packageRoot =
     ruleset.items,
     new Set(context.classSources.map((each) => each.id)),
     new Set(ruleset.sheet.derived.map((each) => each.id)),
+    ruleset.combat?.conditions,
   );
   for (const { catalog, entries } of itemsMade.catalogs) addCatalog(`items/${catalog.id}.json`, catalog, entries);
   if (itemsMade.startingGear.length) {

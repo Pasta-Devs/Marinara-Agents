@@ -39,7 +39,8 @@
     "level": 1,
     "type": "class",
     "class": "fighter",
-    "text": "Reaction. Trigger: an enemy lands a melee Strike on you. Requirement: you wield a shield. You snap the shield up in time, using Raise a Shield immediately. Its AC bonus applies to the triggering attack, which may turn the hit into a miss."
+    "text": "Reaction. Trigger: an enemy lands a melee Strike on you. Requirement: you wield a shield. You snap the shield up in time, using Raise a Shield immediately. Its AC bonus applies to the triggering attack, which may turn the hit into a miss.",
+    "fight": { "reactiveShield": true }
   },
   {
     "id": "snagging-strike",

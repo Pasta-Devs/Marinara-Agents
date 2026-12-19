@@ -1534,6 +1534,17 @@
       "filters": { "focus_rank": 0, "kind": "focus", "step": "spells" },
       "id": "courageous-anthem",
       "label": "Courageous Anthem",
+      "mechanics": {
+        "actions": 1,
+        "applies": [
+          { "condition": "courageous_anthem", "duration": { "at": "turn-start", "of": "source", "rounds": 1 } }
+        ],
+        "kind": "buff",
+        "range": 60,
+        "targetCount": 6,
+        "targetTypes": { "not": { "tags": ["mindless"] } },
+        "targets": "ally"
+      },
       "offeredWhen": { "derived": "is_class_bard" },
       "rows": [
         {

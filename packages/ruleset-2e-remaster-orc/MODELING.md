@@ -67,6 +67,8 @@ See the [README](README.md) for what the package holds and how to install it.
   derived value reads (Fleet's Speed, Toughness's hit points, a class feat another feat needs), 50 train a skill, save or Perception,
   17 add the entries a feat's later steps write or a feat grants (Multilingual's languages, Canny Acumen's master rank, Spellbook Prodigy's feat),
   and 92 write spells: 73 the focus spells they give and 19 an innate spell (see Spells and Focus spells).
+  Shield Block, Reactive Shield and Nimble Dodge act in a fight (see
+  [Class features and feats in a fight](#class-features-and-feats-in-a-fight)).
   The rest are text on the feat's row, and the Game Master applies them. The lists under "Feats the
   Engine can't apply yet" name the ones whose effect the sheet cannot hold.
 - **Enforced prerequisites.** A feat is offered only when the sheet meets what it can read: a skill
@@ -200,7 +202,8 @@ Master guidance in `ruleset.json` or as text on a catalog entry.
 - **Weapon and armor ranks.** Each increase adds a row to the **Weapon and armor training** list.
   The earlier row stays, and the highest rank listed applies. The armor rank and the four weapon ranks
   Armor Class and Strikes read are sheet fields the same increases set.
-- **Class features and feats.** Features are text rows on the **Features** list.
+- **Class features and feats.** Features are text rows on the **Features** list. A few of them act in a
+  fight: see [Class features and feats in a fight](#class-features-and-feats-in-a-fight).
 - **Spell effects.** A spell's effect, heightening, duration and save are text on its row. The Game
   Master's sheet summary lists the spells by kind and rank, and the row holds the text. Outside a fight,
   and for a spell that doesn't cast in one, the Game Master applies that text.
@@ -208,8 +211,8 @@ Master guidance in `ruleset.json` or as text on a catalog entry.
 ## Combat
 
 A fight follows the `combat` block in `ruleset.json`. The first list below is what the Engine runs.
-Spells come next: what casts, how prepared casting works, and what each spell leaves out. The last list
-is what the fight leaves out or runs differently, for the Game Master to handle. The Game
+Class features and feats come next, then spells: what casts, how prepared casting works, and what each
+spell leaves out. The last list is what the fight leaves out or runs differently, for the Game Master to handle. The Game
 Master's text in `ruleset.json` spells out the conditions, contests and opponents among them.
 
 ### Enforced in a fight
@@ -259,6 +262,9 @@ Master's text in `ruleset.json` spells out the conditions, contests and opponent
     and restrained.
   - Demoralize rolls Intimidation against the Will DC within 30 feet, and frightens 1, or 2 on a
     critical success.
+- **Shields and class features.** Raise a Shield, Shield Block, Reactive Shield, Reactive Strike, Hunt
+  Prey, the Precision edge, Nimble Dodge and Courageous Anthem. See
+  [Class features and feats in a fight](#class-features-and-feats-in-a-fight).
 - **Damage types.** Bludgeoning, piercing and slashing; acid, cold, electricity, fire, force, sonic,
   vitality and void; and mental, poison, spirit and bleed. The Engine drops any other type from an
   invented opponent.
@@ -275,10 +281,85 @@ Master's text in `ruleset.json` spells out the conditions, contests and opponent
   except by Rebuke Death, and counts if they fall again in the same fight. A fight overwrites a change to
   the sheet at its next step, so the Game Master keeps count and sets the track once the fight ends.
 
+### Class features and feats in a fight
+
+The fight reads these from the character's Features rows, and Raise a Shield from the shield in hand. An
+opponent the Game Master invents gets none of them.
+
+- **Raise a Shield** costs one action for anyone holding a shield, trained or not. It gives +2 to Armor
+  Class, or +1 with a buckler, until the start of the holder's next turn. Left to the Game Master:
+  - a shield lost in the middle of a fight. A lost shield protects nobody, but no fight action puts one
+    away, so the fight goes on counting its bonus until the holder's next turn. If the story takes the
+    shield, the Game Master leaves that bonus out, Reactive Shield's too;
+  - a shield raised outside a fight, from the item's **Use** button. No turns pass there, so it stays raised
+    on the sheet until it is put away, and a fight begins with it up. Raising it again in the fight gives it
+    the usual one round;
+  - a tower shield gives +2. The +4 it gives with Take Cover is text.
+- **Shield Block** is a reaction, offered when a blow hits a character whose shield is raised. Bludgeoning,
+  piercing and slashing damage drops by the shield's Hardness. The guided builder gives the feat to a
+  fighter, a druid and a warpriest, and anyone else can take it as a general feat. On a sheet filled in by
+  hand, add it from the **Features** list's own picker. Left to the Game Master:
+  - the shield's own damage, and when it breaks, since a fight doesn't track a shield's Hit Points;
+  - two different shields in hand: the fight uses the better Hardness of the two, whichever is raised;
+  - the reaction is also offered against fire and other damage it can't reduce. Using it there spends the
+    reaction for nothing;
+  - an opponent's attack written with no damage type isn't reduced, so every attack needs a type.
+- **Reactive Shield** (fighter feat) is a reaction to a melee hit. The shield goes up in time for its bonus
+  to count, which can turn the hit into a miss. A buckler has its own version, for its +1.
+  - It is also offered to a fighter whose shield is already up. Using it there does nothing and spends the
+    reaction.
+- **Reactive Strike** (fighter) is a melee Strike, with no multiple attack penalty, when an opponent moves
+  out of the fighter's reach. It shares the round's one reaction with Shield Block and the others. Left to
+  the Game Master:
+  - the other triggers: a manipulate action, a ranged attack, and movement that stays within reach or
+    starts by standing up;
+  - disrupting a manipulate action on a critical hit;
+  - a fighter with no melee weapon in hand gets none, since a fight has no fist Strike;
+  - a **Turn-Based** fight has no reach to leave, so the fight offers none there;
+  - an opponent's own Reactive Strike.
+- **Hunt Prey** (ranger) costs one action and marks one opponent until the fight ends. Each ranger has their
+  own prey, and two can hunt the same one. A new prey ends that ranger's old mark and nobody else's. A marked
+  opponent may show as "Hunted 1"; the number means nothing. A ranger the computer plays never chooses Hunt
+  Prey, so it gets no Precision dice. Left to the Game Master:
+  - the bonuses to Seek and Track the prey;
+  - whether the ranger can see or hear the prey: the fight offers any opponent;
+  - the other prey that Double Prey and Triple Threat allow: the fight keeps only the newest mark.
+- **The Precision edge** (ranger) adds 1d8 to the first hit on the prey on each of the ranger's own turns,
+  2d8 from 11th level and 3d8 from 19th. Left to the Game Master:
+  - any attack roll that hits counts, a spell attack included, and a critical hit doubles the extra dice with
+    the rest, as in 2e. Damage from a save gets no extra dice and doesn't use them up;
+  - a hit on another creature's turn, such as a readied Strike, adds nothing and doesn't use up the next
+    turn's extra dice;
+  - the later hits: 1d8 on the second hit from 17th level, and from 19th 2d8 on the second and 1d8 on the
+    third;
+  - a creature with no vital organs or weak points, which takes no extra damage in 2e. The fight adds the
+    dice anyway.
+- **Nimble Dodge** (rogue feat) is a reaction before an attack roll, melee or ranged, by an attacker the
+  rogue sees: +2 to Armor Class against that attack. A save isn't an attack, so it isn't offered there.
+  The Game Master checks that the rogue isn't encumbered.
+  - It adds nothing beside a raised shield of +2, since circumstance bonuses don't add together. Using it
+    there still spends the reaction.
+- **Courageous Anthem** (bard) is a spell, so its limits are with the [spells](#spells-in-a-fight).
+
+Every other class feature and class feat is text in a fight. These are the ones most asked for, and why:
+
+- **Sneak Attack.** The Engine can't yet add damage that needs both an off-guard target and the right kind
+  of weapon. It doesn't run flanking either, the usual way to make a target off-guard.
+- **Twin Takedown, Hunted Shot and Double Slice.** The Engine can't yet grant two Strikes for the cost of
+  one activity: the granted Strikes would spend the turn's own actions.
+- **The Flurry edge and Exacting Strike.** The multiple attack penalty is the same for everyone, and every
+  attack counts once toward it.
+- **The thief's damage.** The Engine can't yet give Dexterity to damage with finesse melee weapons alone.
+- **Vicious Swing.** The fight would count it as one attack toward the multiple attack penalty, where 2e
+  counts two.
+- **Intimidating Strike.** The fight would charge its second action only after a hit, where 2e spends both
+  first.
+- **The Outwit edge** and the remaining features and feats aren't modelled yet.
+
 ### Spells in a fight
 
-A spell casts in a fight when its catalog entry carries fight mechanics: 59 of the 491 spells, 11 cantrips,
-30 spells of ranks 1 to 5 and 18 focus spells. The rest stay text, and the Game Master runs them from their
+A spell casts in a fight when its catalog entry carries fight mechanics: 60 of the 491 spells, 11 cantrips,
+30 spells of ranks 1 to 5 and 19 focus spells. The rest stay text, and the Game Master runs them from their
 rows. The row on the sheet keeps only the name, rank, kind, **Prepared** and the text. The fight looks up the
 spell's numbers in the catalog by the row's reference when it starts, so a spellbook full of spells that
 fight is no bigger than one of spells that don't.
@@ -300,7 +381,7 @@ fight is no bigger than one of spells that don't.
   spell's 8 hours are up, a rest included, so the Game Master does.
 - **Areas.** On the **Tactical** board a burst, cone, line or emanation reaches whoever is in it. A
   **Turn-Based** fight has no board, so the spell takes as many targets as its area is written to hold.
-- **Not cast in 0.7.0.** Spells of ranks 6 to 10, rituals, summons and counteracting stay text.
+- **Not cast yet.** Spells of ranks 6 to 10, rituals, summons and counteracting stay text.
 - **Opponents never cast.** The Spells list is closed to opponents the Game Master invents
   (`invented: false`). A spell named in an invented opponent's sheet or attacks is dropped, and the
   fight says so. A boss is no exception.
@@ -421,6 +502,15 @@ applies it.
   waking a sleeper paralyzed, Savor the Sting's bonus against its target, Touch of Undeath's halved
   vitality healing, Touch of Obedience's immunity for an hour, and Rebuke Death sparing a dying target's
   wounded value.
+- _Courageous Anthem:_ the fight gives up to six picked creatures within 60 feet +1 to attack rolls and
+  damage. The bard must pick themself among the six, since the fight doesn't add the caster on its own. It
+  adds the anthem's damage only to attacks that hit. Left to the Game Master:
+  - a spell's damage that has no attack roll, such as Electric Arc's or Force Barrage's: add 1 to it, before
+    a save halves or doubles it;
+  - the bonus to saves against fear;
+  - an ally within 60 feet past the limit of six.
+
+  The anthem is mental, so a mindless ally can't be picked.
 
 **Spells that stay text, by cause**
 
@@ -431,7 +521,7 @@ applies it.
     Air, Flame Barrier, Enduring Might, Protector's Sacrifice, Phase Familiar, Energy Absorption, Gentle
     Landing, Blood Vendetta and Breath of Life;
   - a buff for the caster or an ally (a bonus, resistance, form or extra damage), which no fight condition
-    gives: Courageous Anthem, Rallying Anthem, Stoke the Heart, Gravity Weapon, Weapon Surge, Healer's
+    gives: Rallying Anthem, Stoke the Heart, Gravity Weapon, Weapon Surge, Healer's
     Blessing, Magic's Vessel, Mystic Beacon, Touch of the Moon, Protector's Sphere, Precious Metals,
     Untamed Shift, Shifting Form, Infuse Vitality, Pest Form, Runic Body, Runic Weapon, Animal Form,
     Enlarge, Ghostly Carrier, Oaken Resilience, Resist Energy, Share Life, Insect Form, Aerial Form,
@@ -487,11 +577,13 @@ applies it.
   goes to the higher modifier, then to the order of setup, and not to the adversary first.
 - A readied action fires only when an opponent comes into reach or is seen using something. Any
   other trigger the player names is the Game Master's.
-- No reactive strikes. 2e has no general attack when someone moves away, and a fighter's Reactive
-  Strike stays text.
+- Moving away draws an attack only from a fighter, whose Reactive Strike it is. 2e has no general attack
+  when someone moves away. The fight has no Step, so a 5-foot move out of reach draws the Strike too,
+  where a 2e Step wouldn't.
 - Hide is not offered. The Engine's hidden is unseen and untargetable, closer to 2e's undetected,
   where 2e's hidden only adds a DC 11 flat check; and 2e's Hide needs cover or concealment. Hide,
   Sneak and Seek stay narrated.
+- No flanking. Off-guard from two allies on opposite sides of a target is the Game Master's.
 - No cover. The +2 or +4 circumstance bonus to AC, Reflex and Stealth is the Game Master's.
 - Shots past the first range increment are not offered, so no shot takes the -2 per increment.
 - Immobilized stops walking but not Stand, Step or Crawl, which 2e forbids with every move action.
@@ -612,6 +704,26 @@ applies it.
   Master's.
 - Hero point rerolls are the Game Master's.
 
+**Sheets made before 0.8.0**
+
+- Reactive Strike, Reactive Shield, Hunt Prey, the Precision edge, Nimble Dodge and Courageous Anthem work on
+  an older sheet as it stands, if the builder or a picker wrote their rows. A row typed by hand does nothing
+  in a fight.
+- A fighter or druid made before 0.8.0 lacks the Shield Block feat's row, so a fight offers no Shield Block.
+  A warpriest made in the guided builder has it, and one filled in by hand may not.
+  Add the row one way:
+  - on a character made in the guided builder, change anything there and the builder adds it. The **General
+    feats** step doesn't offer the feat to a class that gives it;
+  - on a sheet filled in by hand, add **Shield Block** from the **Features** list's own picker. A row typed by
+    hand does nothing in a fight.
+
+  If Shield Block is there twice, delete one, and keep a row the builder or the picker wrote. The extra row
+  does no harm: a fight reads the feat once.
+
+- A fighter's old Shield Block row came from the class and was text. It now reads **Shield Block (class
+  text)**, because the old name matched the feat's row, and a fight offers neither of two entries with one name. The
+  old row does nothing for Shield Block, and can be deleted.
+
 **Sheets made before 0.6.0**
 
 - A chat moving to version 6 starts at the default weapon ranks: trained in simple weapons and
@@ -641,6 +753,9 @@ applies it.
 
 ### Known gaps in the guided builder
 
+- **Shield Block taken before the class.** A character who picks Shield Block at **General feats** and then
+  becomes a fighter, druid or warpriest keeps one working Shield Block row, but the pick still fills its
+  general feat slot. Take it off and pick another feat: the class gives Shield Block again.
 - **The slot's level.** A feat slot has a level, and the builder offers feats of any level up to the
   character's. Fill each slot with a feat of that slot's level or lower; the builder doesn't check this.
   The step's offer can set the lowest level of a feat but not the highest.
@@ -706,7 +821,7 @@ Enforced:
 - **Armor Class** is 10 plus the Dexterity modifier (capped by the worn armor's cap) plus the worn
   armor's bonus plus a proficiency amount. The amount is the armor rank's 2, 4, 6 or 8 plus the level,
   and only when the worn armor's kind is one the class or a feat trains. Unarmored counts as always
-  trained. **AC with a shield raised** adds the held shield's bonus. Both are in the Game Master's sheet summary.
+  trained. **AC with a shield raised** adds the held shield's bonus, which a fight adds only while the shield is raised. Both are in the Game Master's sheet summary.
 - **The armor rank** is one field, set to trained by the class and raised by the advancement entries
   that raise armor or unarmored defense. The heavy Armor Proficiency pick has its own flag.
 - **Speed.** Worn armor's Speed penalty reaches Speed, less 5 ft when the Strength modifier meets
@@ -734,8 +849,8 @@ Known gaps and text:
   outside a game.
 - **Weapons are Strikes in a fight** (see [Combat](#combat)). Out of a fight a weapon is an item with
   its price, Bulk, hands, damage text, range and traits.
-- **Shield block, shield damage and Bulwark** are text. A shield's Hardness and hit points are stats
-  the Game Master reads.
+- **Shield damage and Bulwark** are text. A fight reads a shield's bonus and Hardness for Raise a Shield and
+  Shield Block, and the Game Master keeps count of its hit points.
 - **Ammunition** is priced per piece. Pieces that cost under 1 cp each (blowgun darts and sling
   bullets) cost 1 cp, and the summary gives the bundle price.
 - **Starting gear** is first-level only. Each kit's extras are one choice, so a player takes one
@@ -753,7 +868,8 @@ hold. Each is text on the feat's row, and the Game Master applies it.
   grants. The player adds the extra 1st-level ancestry feat to the Features list by hand.
 - **Diehard.** The dying value that kills cannot read the sheet, so the dying track stays the same
   for every character. The Game Master text gives the values with Diehard.
-- **Incredible Initiative.** The sheet has no initiative until the `combat` block ships.
+- **Incredible Initiative.** A fight rolls initiative as plain Perception and doesn't add the feat's +2, so the
+  Game Master adds it.
 - **Dream May's rest.** A rest step lowers a track by a fixed amount for everyone, so **Rest for 8
   hours** lowers doomed by 1, not 2. The feat's text tells the player to lower it one more step.
 - **Toughness's easier recovery checks and Fast Recovery's afflictions and drained.** The Engine has
@@ -763,7 +879,8 @@ hold. Each is text on the feat's row, and the Game Master applies it.
 
 Level 1 skill feats whose effect is text only, because the sheet holds nothing for it:
 
-- **Hefty Hauler.** The sheet has no Bulk or encumbrance, so the 2 extra Bulk are on the row.
+- **Hefty Hauler.** The inventory counts Bulk, but its limits read only the Strength modifier, so the 2 extra
+  Bulk are text on the row.
 - **Alchemical Crafting.** The four starting formulas have no list to land in.
 - **Assurance, Specialty Crafting, Terrain Expertise, Terrain Stalker, Virtuosic Performer and the
   other situational bonuses.** They change a check only in certain cases (a fixed result, a
@@ -897,9 +1014,9 @@ Class feats are text on the feat's row except where the sheet holds the effect. 
 - **Cleric.** The patron has no deity, so feat text says "your patron". Font and sanctification are read from the patron fields: Harming Hands and Healing Hands (and Restorative Channel, Heroic Recovery) follow the font, Divine Castigation and Sanctify Armament need a holy or unholy sanctification, Eternal Bane and Eternal Blessing the matching one. Warpriest's Armor needs the warpriest doctrine, adds a heavy armor training row (expert from 13th level) and closes the heavy option of Armor Proficiency. Maker of Miracles sets the 10th-rank slot count to 2. The doctrine grants its feat as that feat's own entry (Domain Initiate for cloistered, Shield Block for warpriest) and sets its flag. Domain Initiate and Advanced Domain each add a Focus Point and are two copies each (the patron has two domains); Advanced Domain's second copy needs Domain Initiate's second copy (`sameCopy` in the feat source), which the cloistered doctrine's granted first copy does not give. The patron's domains are sheet fields (`domain_1`, `domain_2`); no cleric feat names a domain as a prerequisite, but the domain spell steps read them (see Focus spells). Text only: the favored weapon (a text field, so Deadly Simplicity and Replenishment of War's weapon rank are not checked), a patron that allows both fonts (Versatile Font), spell-slot and prepared-spell rules (Cantrip Expansion, Miraculous Possibility, Restorative Channel), and Divine Apex's attribute (a patron has none on the sheet; the table agrees on one). Deity's Protection is Patron's Protection; the Reach Spell, Cantrip Expansion and Steady Spellcasting ids end in `-cleric` because the bard has the same names.
 - **Order Explorer.** It grants a 1st-level feat of another order and lets the druid count as that order for feat prerequisites. The sheet reads one `druid_order` value, so the extra order opens none of its feats on its own: the player adds that 1st-level feat and the other feats of the order by hand from the Features list, as with Multifarious Muse. Three copies, one per order other than the druid's own. A feat added by hand from the Features picker writes its row but applies none of its sheet effects except a focus feat's Focus Point (the pool counts the row, so don't add that point again) and opens no feat that needs it: after Order Explorer's Animal Companion, add Mature Animal Companion and the rest of the line by hand too. A druid who takes Untamed Form this way adds the untamed form spell by hand from the Spells list's picker as well: a feat added by hand writes no spell row, and the Spells step does not offer the spell without the feat's flag. Order Magic (also three copies, one Focus Point each) needs Order Explorer, copy for copy: the second Order Magic needs a second Order Explorer, the third a third. With Order Magic the Spells step offers the other orders' spells (see Focus spells).
 - **Druid.** The order grants its 1st-level feat as that feat's own entry (Animal Companion for animal, Leshy Familiar for leaf, Storm Born for storm, Untamed Form for untamed) and sets its flag, so the shapes and the companion line read it. Order-gated feats read `druid_order`; Plant Shape takes the leaf order or Untamed Form, and Reactive Transformation takes Untamed Form plus any one of four shape feats. Perfect Form Control reads Strength +4, Deimatic Display trained Intimidation and Wandering Oasis master Survival. Hierophant's Power sets the 10th-rank slot count to 2. Feats that give an order spell (Wind Caller, Primal Summons, Impaling Briars, Invoke Disaster, Order Magic) each add a Focus Point, and so does Untamed Form (the untamed order has untamed shift as its order spell and the feat's untamed form as a second focus spell, so an untamed druid starts with 2). Primal Focus refills the pool, but the sheet's Refocus rest gives back 1, so refill by hand. The order spells are rows (see Focus spells). Text only: the shape lists and their resistances, companions and familiars (Mature, Incredible and Specialized Companion, Leshy Familiar Secrets), spellshapes, the storm and leaf effects, and Storm Retribution's tempest surge. Animal Companion has a copy for the ranger (`animal-companion-ranger`) with identical text. Animal Empathy, Mature Animal Companion, Incredible Companion, Side by Side and Specialized Companion keep "(Druid)" and ids ending `-druid` because the ranger has different feats under those names. Reach Spell, Steady Spellcasting and Effortless Concentration end in `-druid` as the bard's copies hold the bare ids; Widen Spell, Overwhelming Energy and Enhanced Familiar keep bare ids for the classes that come later.
-- **Fighter.** Every fighter feat is text, because the sheet holds none of their effects: attack penalties and bonuses, reactions, stances, flourishes and presses, the weapon-group and advanced-weapon proficiency of Advanced Weapon Training, and the level-dependent numbers (the extra dice of Vicious Swing and Brutal Finish, Resounding Bravery's temporary Hit Points, Determination's counteract rank) have no place on it. Prerequisites that name another fighter feat are enforced (seventeen feat flags): Aggressive Block or Brutish Shove for Powerful Shove and Flinging Shove, the Dueling Parry, Dueling Riposte, Twin Parry (Twinned Defense) and Twin Riposte lines, the Double Shot and Double Slice lines, Lunge, Incredible Aim, Cut from the Air, Reflexive Shield, Vicious Swing, Slam Down, Barreling Charge and Opening Stance. Trained Athletics is enforced for Barreling Charge, Slam Down, Disarming Stance and Disarming Twist. Shield Block, Reactive Strike, bravery, master Perception and improved flexibility are class features every fighter has by the level of the feats that name them, so those feats carry no key. Ricochet Stance and Improved Twin Riposte keep "(Fighter)" because the rogue or ranger has a different feat under the same name; Dueling Parry, Dueling Dance, Guardian's Deflection, Opening Stance and Twinned Defense have no namesake in the package, so they carry no bracket, though their ids still end `-fighter`. Twin Parry, Twin Riposte, Blind-Fight and Impossible Volley have copies with identical text in the ranger's file (and the rogue's for Blind-Fight), with ids ending `-ranger` or `-rogue`. Ultimate Flexibility (uncommon) follows the fighter's combat flexibility, which the sheet does not model.
-- **Ranger.** Every ranger feat is text: Hunt Prey, hunter's edge, companions, reactions, flourishes and the level-dependent numbers (Deadly Aim's damage bonus) have no place on the sheet. Hunter's edge grants no feat, so `classes.json` has no feat link for it. Prerequisites that name another ranger feat are enforced (fourteen feat flags): Monster Hunter, Initiate Warden, Favored Terrain, Camouflage, Far Shot, Distracting Shot, Double Prey, Warden's Boon, Shared Prey, Master Monster Hunter, and the companion line and the twin line below. Swift Tracker also needs the Experienced Tracker skill feat (a feat flag, set by the feat and by the Bounty Hunter background). Trained ranks are enforced for Swift Tracker (expert Survival), Terrain Master (master Survival), Camouflage and Warden's Step (master Stealth), Master and Legendary Monster Hunter (Nature) and To the Ends of the Earth (legendary Survival). Companion's Cry and Side by Side (Ranger) need the ranger's Animal Companion, and Warden's Focus needs Initiate Warden. Weapon specialization, hunter's edge, masterful hunter and unimpeded journey are class features, and master or legendary Perception comes with the class, so those prerequisites stay text. The four warden feats each add a Focus Point (three, four, two and two copies, one per warden spell of that rank in the book; the Spells step offers each tier's warden spells once its feat is held), which counts toward the pool of 3. Specialized Companion (Ranger) is three copies. Animal Companion (`animal-companion-ranger`), Twin Parry, Twin Riposte, Blind-Fight and Impossible Volley are copies of the druid's and fighter's entries with identical text; the ranger's Animal Companion has no prerequisite, and Twin Riposte has no feat key in either class (the book requires only that you benefit from Twin Parry, which the text states as a Requirement). Animal Empathy, Mature Animal Companion, Incredible Companion, Side by Side, Specialized Companion and Improved Twin Riposte keep "(Ranger)" and ids ending `-ranger`. Quick Draw, Scout's Warning, Skirmish Strike and Sense the Unseen keep bare ids for the rogue to copy.
-- **Rogue.** Every rogue feat is text: reactions, flourishes, stances, sneak attack and Debilitating Strike options and the level-dependent numbers (Analyze Weakness's extra dice, Sly Striker's second step) have no place on the sheet. Racket-gated feats read `rogue_racket` (Brutal Beating and Vicious Debilitations for the ruffian, Clever Gambit and Methodical Debilitations for the mastermind, Distracting Feint and Tactical Debilitations for the scoundrel, Unbalancing Blow and Precise Debilitations for the thief). The ruffian's medium armor is modelled: the racket pick adds trained medium armor, and its rank rows raise it to expert at 13th and master at 19th with light armor (the rows are filtered on the racket pick the way a cleric doctrine's are). Prerequisites that name another feat are enforced (nine new feat flags): Twin Feint, Poison Weapon, the Nimble Dodge and Nimble Roll line, Ricochet Stance (Rogue), Sly Striker, Predictive Purchase, Quick Squeeze and Perfect Distraction; Plant Evidence reads the Pickpocket flag the skill feats already had. Ranks are enforced in Deception, Intimidation, Stealth, Athletics, Medicine and Acrobatics. Sneak attack, Debilitating Strike and master Perception come with the class, so those prerequisites stay text. Predictive Purchase says it gives Prescient Planner and Prescient Consumable but grants no rows, so the player adds those two general feats by hand. Only Ricochet Stance keeps "(Rogue)", because the fighter has a different feat of that name; Tumble Behind, The Harder They Fall, Predictive Purchase and Implausible Purchase carry no bracket. All five ids end `-rogue`. Quick Draw, Scout's Warning, Skirmish Strike, Sense the Unseen and Blind-Fight are copies of the ranger's (and fighter's) entries with identical text, ids ending `-rogue`.
+- **Fighter.** Reactive Shield acts in a fight, as do the class's Reactive Strike and Shield Block (see [Class features and feats in a fight](#class-features-and-feats-in-a-fight)). Every other fighter feat is text, because the sheet holds none of their effects: attack penalties and bonuses, reactions, stances, flourishes and presses, the weapon-group and advanced-weapon proficiency of Advanced Weapon Training, and the level-dependent numbers (the extra dice of Vicious Swing and Brutal Finish, Resounding Bravery's temporary Hit Points, Determination's counteract rank) have no place on it. Prerequisites that name another fighter feat are enforced (seventeen feat flags): Aggressive Block or Brutish Shove for Powerful Shove and Flinging Shove, the Dueling Parry, Dueling Riposte, Twin Parry (Twinned Defense) and Twin Riposte lines, the Double Shot and Double Slice lines, Lunge, Incredible Aim, Cut from the Air, Reflexive Shield, Vicious Swing, Slam Down, Barreling Charge and Opening Stance. Trained Athletics is enforced for Barreling Charge, Slam Down, Disarming Stance and Disarming Twist. Shield Block, Reactive Strike, bravery, master Perception and improved flexibility are class features every fighter has by the level of the feats that name them, so those feats carry no key. Ricochet Stance and Improved Twin Riposte keep "(Fighter)" because the rogue or ranger has a different feat under the same name; Dueling Parry, Dueling Dance, Guardian's Deflection, Opening Stance and Twinned Defense have no namesake in the package, so they carry no bracket, though their ids still end `-fighter`. Twin Parry, Twin Riposte, Blind-Fight and Impossible Volley have copies with identical text in the ranger's file (and the rogue's for Blind-Fight), with ids ending `-ranger` or `-rogue`. Ultimate Flexibility (uncommon) follows the fighter's combat flexibility, which the sheet does not model.
+- **Ranger.** Hunt Prey and the Precision edge act in a fight (see [Class features and feats in a fight](#class-features-and-feats-in-a-fight)). Every ranger feat is text, as are the Flurry and Outwit edges: companions, reactions, flourishes and the level-dependent numbers (Deadly Aim's damage bonus) have no place on the sheet. Hunter's edge grants no feat, so `classes.json` has no feat link for it. Prerequisites that name another ranger feat are enforced (fourteen feat flags): Monster Hunter, Initiate Warden, Favored Terrain, Camouflage, Far Shot, Distracting Shot, Double Prey, Warden's Boon, Shared Prey, Master Monster Hunter, and the companion line and the twin line below. Swift Tracker also needs the Experienced Tracker skill feat (a feat flag, set by the feat and by the Bounty Hunter background). Trained ranks are enforced for Swift Tracker (expert Survival), Terrain Master (master Survival), Camouflage and Warden's Step (master Stealth), Master and Legendary Monster Hunter (Nature) and To the Ends of the Earth (legendary Survival). Companion's Cry and Side by Side (Ranger) need the ranger's Animal Companion, and Warden's Focus needs Initiate Warden. Weapon specialization, hunter's edge, masterful hunter and unimpeded journey are class features, and master or legendary Perception comes with the class, so those prerequisites stay text. The four warden feats each add a Focus Point (three, four, two and two copies, one per warden spell of that rank in the book; the Spells step offers each tier's warden spells once its feat is held), which counts toward the pool of 3. Specialized Companion (Ranger) is three copies. Animal Companion (`animal-companion-ranger`), Twin Parry, Twin Riposte, Blind-Fight and Impossible Volley are copies of the druid's and fighter's entries with identical text; the ranger's Animal Companion has no prerequisite, and Twin Riposte has no feat key in either class (the book requires only that you benefit from Twin Parry, which the text states as a Requirement). Animal Empathy, Mature Animal Companion, Incredible Companion, Side by Side, Specialized Companion and Improved Twin Riposte keep "(Ranger)" and ids ending `-ranger`. Quick Draw, Scout's Warning, Skirmish Strike and Sense the Unseen keep bare ids for the rogue to copy.
+- **Rogue.** Nimble Dodge acts in a fight (see [Class features and feats in a fight](#class-features-and-feats-in-a-fight)). Every other rogue feat is text: reactions, flourishes, stances, sneak attack and Debilitating Strike options and the level-dependent numbers (Analyze Weakness's extra dice, Sly Striker's second step) have no place on the sheet. Racket-gated feats read `rogue_racket` (Brutal Beating and Vicious Debilitations for the ruffian, Clever Gambit and Methodical Debilitations for the mastermind, Distracting Feint and Tactical Debilitations for the scoundrel, Unbalancing Blow and Precise Debilitations for the thief). The ruffian's medium armor is modelled: the racket pick adds trained medium armor, and its rank rows raise it to expert at 13th and master at 19th with light armor (the rows are filtered on the racket pick the way a cleric doctrine's are). Prerequisites that name another feat are enforced (nine new feat flags): Twin Feint, Poison Weapon, the Nimble Dodge and Nimble Roll line, Ricochet Stance (Rogue), Sly Striker, Predictive Purchase, Quick Squeeze and Perfect Distraction; Plant Evidence reads the Pickpocket flag the skill feats already had. Ranks are enforced in Deception, Intimidation, Stealth, Athletics, Medicine and Acrobatics. Sneak attack, Debilitating Strike and master Perception come with the class, so those prerequisites stay text. Predictive Purchase says it gives Prescient Planner and Prescient Consumable but grants no rows, so the player adds those two general feats by hand. Only Ricochet Stance keeps "(Rogue)", because the fighter has a different feat of that name; Tumble Behind, The Harder They Fall, Predictive Purchase and Implausible Purchase carry no bracket. All five ids end `-rogue`. Quick Draw, Scout's Warning, Skirmish Strike, Sense the Unseen and Blind-Fight are copies of the ranger's (and fighter's) entries with identical text, ids ending `-rogue`.
 - **Witch.** Every witch feat is text except Patron's Truth, which sets the extra 10th-rank slot on the sheet. The sheet cannot hold Ceremonial Knife's growing spell rank, the Shed Spirit and Stitching Strike damage (+2d6 at 9th level and every 2 levels after), or the limits on Witch's Charge and Witch's Communion (one charge, or as many as the Intelligence modifier). Each lesson is an option of the lesson feats that offer it, and it writes its hex and its familiar's spell (see Feats whose options share groups). Cackle and each lesson pick add a Focus Point toward the pool of 3. Patron gates are enforced: Spirit Familiar needs a divine or occult patron (faith, spite, fate, night) and Stitched Familiar an arcane or primal one (script, winter, wilds). Prerequisites that name another feat are enforced (six feat flags): Witch's Armaments, Cauldron, Witch's Charge, Counterspell and Enhanced Familiar (Witch), plus the repeat copies of Witch's Armaments. Reach Spell, Widen Spell, Cantrip Expansion, Enhanced Familiar, Steady Spellcasting, Quickened Casting and Effortless Concentration are copies of the bard's and druid's entries with identical text, ids ending `-witch`. Counterspell, Reflect Spell and Conceal Spell are the first copies, with the bare ids `counterspell`, `reflect-spell` and `conceal-spell`, for the wizard to copy with ids ending `-wizard`. Spirit Familiar carries no bracket (no other class has that name) but its id ends `-witch`.
 - **Wizard.** Every wizard feat is text except two. Archwizard's Might sets the 10th-rank slot count to 2, and Spellbook Prodigy grants the Magical Shorthand skill feat as that feat's own entry (a granted entry carries no prerequisites). The thesis improved familiar attunement grants the Familiar feat as its own entry, so the class step shows it as held and it is written once. Two thesis and school grants stay text: Unified Magical Theory's extra 1st-level class feat (the sheet's class feat slots follow the level only, the same gap as Natural Ambition, and a slot has no level of its own) and Experimental Spellshaping's 1st-level spellshape feat (not modelled in 0.3.0: wizards have no class feat slot at 1st level, so the player adds the chosen 1st-level spellshape feat by hand from the Features list). Linked Focus reads `wizard_school`: it is offered for any school with a curriculum, never unified magical theory. No wizard feat reads `wizard_thesis` (Reprepare Spell only mentions spell substitution). Prerequisites that name another feat are enforced (three new feat flags): Counterspell for Reflect Spell and Clever Counterspell, with Quick Recognition (a skill feat) for the latter, and Familiar for Enhanced Familiar (the improved familiar attunement thesis sets the Familiar flag too); trained Arcana for Spellbook Prodigy and expert Deception for Convincing Illusion. Arcane bond and archwizard's spellcraft come with the class, so those prerequisites stay text. Advanced School Spell is one option per school, offered for the wizard's own school; it writes that school's advanced spell and adds a Focus Point (up to the pool of 3); Linked Focus and Bonded Focus only refill points, and the sheet's Refocus rest gives back 1, so refill by hand. Text only: the school and bonded-item mechanics (Drain Bonded Item uses, Bond Conservation, Superior Bond), Spell Mastery's four chosen spells and extra slots, Spell Combination's combination slots, Split Slot and Infinite Possibilities (what is prepared), Scroll Adept's temporary scrolls, Reprepare Spell, and the level-scaled damage and ranks of the spellshapes. Reach Spell, Widen Spell, Cantrip Expansion, Enhanced Familiar, Steady Spellcasting, Overwhelming Energy, Quickened Casting, Effortless Concentration, Counterspell, Conceal Spell and Reflect Spell are copies of the bard's, druid's and witch's entries with identical text, ids ending `-wizard`. Knowledge is Power carries no bracket (no other class has that name) but its id ends `-wizard`. Overwhelming Energy's text was reworded in the druid entry and the wizard copy alike.
 

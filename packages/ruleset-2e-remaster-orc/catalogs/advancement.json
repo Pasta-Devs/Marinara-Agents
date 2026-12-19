@@ -1159,6 +1159,14 @@
       "grants": { "sets": { "ranger_edge": "precision" } },
       "id": "ranger-01-edge-precision",
       "label": "Hunter's edge: Precision",
+      "mechanics": {
+        "keepsOn": [
+          "precision_1",
+          { "condition": "precision_2", "when": { "derived": "precision_from_11" } },
+          { "condition": "precision_3", "when": { "derived": "precision_from_19" } }
+        ],
+        "kind": "utility"
+      },
       "rows": [
         {
           "list": "features",

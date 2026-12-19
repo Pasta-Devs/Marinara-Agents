@@ -2,9 +2,9 @@
 
 A downloadable Game Mode **ruleset** (capability package, `ruleset` kind). It plays the 2e Remaster
 rules, written in this package's own words from material released under the ORC License. "The core
-book" below means the Remaster's Player Core. This version (0.7.0) covers checks, the character sheet, rests, the core book's ancestries,
+book" below means the Remaster's Player Core. This version (0.8.0) covers checks, the character sheet, rests, the core book's ancestries,
 heritages, backgrounds and classes, its ancestry, general, skill and class feats, its spells, its weapons, armor, shields and gear, Armor Class, a guided builder, and fights by the 2e rules, in which
-59 spells of ranks up to 5 are cast. The dying rule is not run in a fight yet.
+60 spells of ranks up to 5 are cast and shields and some class features act. The dying rule is not run in a fight yet.
 
 It is pure data: no server entrypoint, no client entrypoint and no Agent, so nothing here runs code
 and no restart is needed after install.
@@ -69,7 +69,7 @@ type a class's features row by row. This package ships ten:
 | Backgrounds       | 40      | Features, Lore                      | `catalogs/backgrounds.json` |
 | Classes           | 8       | Features, Weapon and armor training | `catalogs/classes.json`     |
 | Class advancement | 233     | Features, Weapon and armor training | `catalogs/advancement.json` |
-| Feats             | 1031    | Features, Languages, skills         | `catalogs/feats.json`       |
+| Feats             | 1032    | Features, Languages, skills         | `catalogs/feats.json`       |
 | Spells            | 512     | Spells                              | `catalogs/spells.json`      |
 | Weapons           | 85      | Inventory                           | `catalogs/weapons.json`     |
 | Armor and shields | 16      | Inventory                           | `catalogs/armor.json`       |
@@ -92,14 +92,14 @@ type a class's features row by row. This package ships ten:
 
 - **Feats**: the core book's ancestry, general, skill and class feats, plus the entries the builder
   writes for a feat's later steps and for background picks. Counting options and numbered copies as
-  entries, that is 206 ancestry, 188 skill, 35 general and 585 class entries, and 17 entries for later
-  steps. The 585 class entries are 514 feats, 50 entries for the lessons of Basic, Greater and Major
-  Lesson and the schools of Advanced School Spell (Major Lesson's later picks included), and 21 numbered
-  copies of repeatable feats. The book's 518 class feats are 69 bard, 69 cleric, 63 druid, 92 fighter,
+  entries, that is 206 ancestry, 188 skill, 35 general and 586 class entries, and 17 entries for later
+  steps. The 586 class entries are 514 feats, 50 entries for the lessons of Basic, Greater and Major
+  Lesson and the schools of Advanced School Spell (Major Lesson's later picks included), 21 numbered
+  copies of repeatable feats, and the buckler version of Reactive Shield. The book's 518 class feats are 69 bard, 69 cleric, 63 druid, 92 fighter,
   61 ranger, 81 rogue, 39 witch and 44 wizard.
 - **Spells**: the core book's 25 cantrips, 300 spells of ranks 1 to 10, 19 rituals and the 147 focus
   spells of its classes (19 bard, 74 cleric, 9 druid, 11 ranger, 20 witch and 14 wizard). Each fills
-  one row of the Spells list. 59 of them cast in a fight, and 21 more entries are the versions a fight
+  one row of the Spells list. 60 of them cast in a fight, and 21 more entries are the versions a fight
   offers for a spell cast with 1 to 3 actions or at more than one kind of target.
 - **Weapons**: 81 simple, martial and advanced weapons and 4 kinds of ammunition, each with
   its price, Bulk, hands, damage, range and traits. Every weapon but the heavy crossbow, shield boss
@@ -134,7 +134,8 @@ level's numbers, saves excepted.
 - **Higher-level wealth.** The package gives first-level gear only. The Game Master Core's table of
   starting wealth for a higher-level character is mostly magic items, so the Game Master settles it.
 
-Shield block and shield damage are text. MODELING.md lists what the gear enforces and what stays
+A shield's bonus and Hardness count in a fight, through Raise a Shield and Shield Block. Damage to the
+shield itself is text. MODELING.md lists what the gear enforces and what stays
 text.
 
 ## The guided builder
@@ -267,6 +268,16 @@ in either style.
   and the same goes for circumstance penalties.
 - **Contests.** **Grapple**, **Shove**, **Trip**, **Escape** and **Demoralize** roll a skill against
   the target's own DC, with four results.
+- **Shields.** **Raise a Shield** costs one action and adds the shield's bonus to AC until your next turn.
+  Once it is up, **Shield Block** is a reaction that takes the shield's Hardness off bludgeoning, piercing
+  or slashing damage. The guided builder gives Shield Block to fighters, druids and warpriests, and others can
+  take it as a general feat. On a sheet filled in by hand, add it from the **Features** list's own picker.
+- **Class features.** These act in a fight too, and MODELING.md says what each leaves to the Game Master:
+  - a fighter's **Reactive Strike** when an opponent leaves their reach, on the **Tactical** board, and the
+    Reactive Shield feat;
+  - a ranger's **Hunt Prey**, and the Precision edge's extra damage on the prey;
+  - a rogue's Nimble Dodge feat;
+  - a bard's Courageous Anthem. Pick yourself among the six it reaches.
 - **Opponents.** The Game Master invents them, and the Engine holds each to its level's numbers from
   the creature-building tables (levels -1 to 24), except its saves. Write each of an opponent's
   Strikes as its own one-action action, and give it saves near its level's: Grapple, Shove, Trip
@@ -278,7 +289,7 @@ in either style.
   can't run dying in a fight yet, so the Game Master keeps count of wounded as characters recover and
   sets it on the sheet once the fight ends.
 
-Fist attacks, cover, Hide, Disarm and Feint are among what the Game Master still runs.
+Fist attacks, cover, flanking, sneak attack, Hide, Disarm and Feint are among what the Game Master still runs.
 MODELING.md lists everything a fight runs and what it leaves out.
 
 ## Spells in fights
@@ -288,7 +299,7 @@ higher slot to heighten a spell that grows by rank: Fireball from a 5th-rank slo
 attack rolls the sheet's spell attack modifier against Armor Class and counts toward the multiple
 attack penalty, and a save rolls against the sheet's spell DC.
 
-- **What casts.** 59 spells: 11 cantrips, 30 spells of ranks 1 to 5 and 18 focus spells, among them
+- **What casts.** 60 spells: 11 cantrips, 30 spells of ranks 1 to 5 and 19 focus spells, among them
   Electric Arc, Fear, Force Barrage, Heal, Harm, Fireball and False Vitality. Each spell's own text
   says what it does. The rest, along with every spell of rank 6 or higher, rituals, summons and
   counteracting, stay text for the Game Master to run.
@@ -313,6 +324,19 @@ attack penalty, and a save rolls against the sheet's spell DC.
 - **A ranger's warden spells** use Wisdom for their attack and DC.
 
 MODELING.md names what each spell leaves to the Game Master, grouped by cause.
+
+## Sheets made before 0.8.0
+
+A fighter or druid made before 0.8.0 needs the Shield Block feat before a fight offers Shield Block. A
+warpriest made in the guided builder already has it, and one filled in by hand may not. Add it one way:
+
+- If you made the character in the guided builder, change anything there and the builder adds it.
+- If you filled in the sheet by hand, add **Shield Block** from the **Features** list's own picker. A row you
+  type yourself does nothing in a fight.
+
+If Shield Block is there twice, delete one, and keep a row the builder or the picker wrote. The extra row
+does no harm in a fight. A fighter's old row now reads **Shield Block (class text)**. It does nothing in a
+fight, so you can delete it.
 
 ## Sheets made before 0.7.0
 

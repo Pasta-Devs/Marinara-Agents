@@ -5,7 +5,8 @@
     "level": 1,
     "type": "class",
     "class": "rogue",
-    "text": "Reaction. Trigger: a creature you can see targets you with an attack. Requirement: you are not encumbered. You hop out of the way, gaining +2 circumstance to AC against that attack."
+    "text": "Reaction. Trigger: you are the target of an attack from a creature you see. Requirement: you are unencumbered. You leap aside and gain a +2 circumstance bonus to AC against that attack.",
+    "fight": { "nimbleDodge": true }
   },
   {
     "id": "overextending-feint",

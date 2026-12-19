@@ -11,6 +11,7 @@ import {
   assertNoReservedNames,
   buildPackage,
   checkSpellFight,
+  featureMechanics,
   ORC_ATTRIBUTION,
   ORC_RESERVED_NOTICE,
   spellMechanics,
@@ -1303,6 +1304,7 @@ try {
   const fixtureClasses = JSON.parse(await readFile(classesFile, "utf8"));
   for (const each of fixtureClasses.entries) {
     delete each.doctrineFeats;
+    delete each.grantsFeats;
     for (const options of Object.values(each))
       if (Array.isArray(options))
         for (const option of options) {
@@ -5266,7 +5268,8 @@ try {
     assert.equal(definition.sheet.builder.steps.length, 28);
     // the Engine takes ids of 40 characters at most (a generated offer or gate id is cut to fit)
     for (const each of derived) assert.ok(each.id.length <= 40, `derived id ${each.id} is over 40 characters`);
-    assert.ok(derived.length <= 685, `${derived.length} derived values, over the 685 cap`);
+    // a cap of our own, under the Engine's limit of 800 derived values
+    assert.ok(derived.length <= 700, `${derived.length} derived values, over the 700 cap`);
     assert.ok(lists.length <= 20);
     assert.ok(definition.sheet.builder.steps.length <= 32);
     assert.ok(rulesetBytes < 524288);
@@ -5510,7 +5513,7 @@ try {
       "curse-of-death": "sustained-damage",
       // reactions, ally buffs, a wall and a spell with no fight effect
       prestidigitation: "no-fight-effect",
-      "courageous-anthem": "buff",
+      "courageous-anthem": "mechanics",
       "rallying-anthem": "buff",
       "house-of-imaginary-walls": "zone",
       "untamed-shift": "buff",
@@ -7238,7 +7241,8 @@ try {
       );
       assert.equal(fields.length, 239);
       assert.ok(fields.length <= 240, `${fields.length} fields, over the limit of 240`);
-      assert.ok(derived.length <= 685, `${derived.length} derived values, over the 685 cap`);
+      // a cap of our own, under the Engine's limit of 800 derived values
+      assert.ok(derived.length <= 700, `${derived.length} derived values, over the 700 cap`);
       assert.equal(steps, 28);
       assert.equal(gDef.catalogs.length, 10);
       assert.ok(rulesetBytes < 524288);
@@ -7404,7 +7408,8 @@ try {
     assert.equal(built.ruleset.catalogs.length, 10, "gear budgets: the package has 10 of the 12 catalogs");
     for (const entry of armors) {
       assert.equal(entry.item.attack, undefined, entry.id);
-      assert.equal(entry.item.use, undefined, entry.id);
+      // only a shield is raised (Raise a Shield, pinned with the class features in fights)
+      assert.equal(entry.item.use === undefined, entry.item.category === "armor", entry.id);
       assert.ok(entry.summary.length > 0 && entry.summary.length <= 300, entry.id);
       assert.ok(!/pathfinder/iu.test(entry.summary), entry.id);
       assert.deepEqual(entry.item.slots, entry.item.category === "armor" ? { body: 1 } : { hands: 1 }, entry.id);
@@ -7866,11 +7871,21 @@ try {
     battle.slots.map(({ pool, level: rank }) => [pool, rank]),
     [1, 2, 3, 4, 5, 6, 7, 8, 9].map((rank) => [`slots_${rank}`, rank]),
   );
-  // battle lends no skills, and only spells carry fight mechanics
+  // battle lends no skills, and only spells and the features a `fight` names carry fight mechanics
   assert.ok(battle.skills === undefined || battle.skills.length === 0);
+  const withFight = new Set([
+    "feats/shield-block",
+    "feats/reactive-shield",
+    "feats/reactive-shield-buckler",
+    "feats/nimble-dodge",
+    "classes/fighter",
+    "classes/ranger",
+    "advancement/ranger-01-edge-precision",
+  ]);
   for (const [id, entries] of Object.entries(catalogs)) {
     if (id === "spells") continue;
-    for (const entry of entries) assert.equal(entry.mechanics, undefined, `${id}/${entry.id} has mechanics`);
+    for (const entry of entries)
+      assert.equal(entry.mechanics !== undefined, withFight.has(`${id}/${entry.id}`), `${id}/${entry.id} mechanics`);
   }
 
   // ── the combat block: a fight by 2e's rules ──
@@ -7895,6 +7910,8 @@ try {
       [
         ["actions", "turn", 3],
         ["reaction", "turn", 1],
+        // nobody's until Reactive Strike's condition gives one
+        ["reactive_strike", "turn", 0],
       ],
     );
     assert.deepEqual(c.economy.movement, { derived: "speed_total" });
@@ -7921,6 +7938,8 @@ try {
         toHit: { derived: "spell_attack" },
         saveDifficulty: { derived: "spell_dc" },
       },
+      // the feats and class features a fight runs, likewise closed to an invented opponent
+      { list: "features", budget: "actions", invented: false },
     ]);
     // what a combatant is: a character is living; an invented opponent takes the type and tags the Game Master gives
     assert.deepEqual(
@@ -8022,6 +8041,16 @@ try {
         "slowed",
         "fleeing",
         "shielded",
+        "shield_raised",
+        "shield_raised_buckler",
+        "shield_block",
+        "reactive_strike",
+        "nimble_dodge",
+        "courageous_anthem",
+        "hunted",
+        "precision_1",
+        "precision_2",
+        "precision_3",
       ]);
       // off-guard: -2 circumstance to AC
       assert.deepEqual(cond("off_guard").modifiers, [offGuard]);
@@ -8339,6 +8368,370 @@ try {
     assert.ok(definition.coverage.summary.length <= 400, `${definition.coverage.summary.length} characters`);
   }
 
+  // ── class features in fights: shields ──
+  {
+    const combat = definition.combat;
+    // the features list is a combat ability source an invented opponent never gets
+    assert.deepEqual(
+      combat.abilities.find((each) => each.list === "features"),
+      { list: "features", budget: "actions", invented: false },
+    );
+    // the three conditions are the fight's, not the sheet's to pick
+    const conditionOf = (id) => combat.conditions.find((each) => each.condition === id);
+    for (const [id, flat] of [
+      ["shield_raised", 2],
+      ["shield_raised_buckler", 1],
+    ])
+      assert.deepEqual(conditionOf(id).modifiers, [{ to: "defense", flat, kind: "circumstance" }], id);
+    // the same kind as the Shield cantrip, so none of them stacks with another
+    assert.equal(conditionOf("shielded").modifiers[0].kind, "circumstance");
+    assert.deepEqual(conditionOf("shield_block").modifiers[0].onTypes, ["bludgeoning", "piercing", "slashing"]);
+    assert.equal(conditionOf("shield_block").modifiers[0].add.itemStat.stat, "hardness");
+    for (const id of ["shield_raised", "shield_raised_buckler", "shield_block"])
+      assert.equal(sheet.live.conditions.find((each) => each.id === id).pickable, false, `${id} is picked by hand`);
+
+    // every shield can be raised, for the condition its bonus names and only while it is in hand; nothing else can
+    for (const entry of entriesOf("armor")) {
+      const raised =
+        entry.item.category === "shield"
+          ? {
+              condition: entry.item.stats.shield_bonus === 1 ? "shield_raised_buckler" : "shield_raised",
+              duration: { rounds: 1, at: "turn-start" },
+              whileItemWorn: true,
+            }
+          : undefined;
+      assert.deepEqual(
+        entry.item.use,
+        raised && { label: "Raise a Shield", kind: "buff", targets: "self", budget: "actions", applies: [raised] },
+        entry.id,
+      );
+    }
+    assert.equal(entriesOf("armor").filter((each) => each.item.use).length, 4);
+
+    // Shield Block and Reactive Shield: the feats' own mechanics
+    assert.deepEqual(entryOf("feats", "shield-block").mechanics, {
+      kind: "buff",
+      targets: "self",
+      budget: "reaction",
+      userHolds: ["shield_raised", "shield_raised_buckler"],
+      reaction: { on: "hit" },
+      applies: [{ condition: "shield_block", duration: { rounds: 1 }, endsAfter: "attacked" }],
+    });
+    const reactive = entryOf("feats", "reactive-shield").mechanics;
+    assert.equal(reactive.budget, "reaction");
+    assert.deepEqual(reactive.reaction, { on: "hit", blow: "melee" });
+    assert.deepEqual(reactive.applies, [{ condition: "shield_raised", duration: { rounds: 1, at: "turn-start" } }]);
+    // two forms, each usable with its own kind of shield: +2 for a shield with that bonus, +1 for a buckler
+    const shieldBonus = { stat: "shield_bonus", from: "worn", pick: "max", slot: "hands", default: 0 };
+    assert.deepEqual(reactive.usableWhen, { value: { itemStat: shieldBonus }, atLeast: 2 });
+    assert.deepEqual(entryOf("feats", "reactive-shield").variants, ["reactive-shield-buckler"]);
+    const buckler = entryOf("feats", "reactive-shield-buckler");
+    assert.equal(buckler.variantOf, "reactive-shield");
+    assert.deepEqual(buckler.mechanics.usableWhen, { value: { itemStat: shieldBonus }, atLeast: 1, atMost: 1 });
+    assert.deepEqual(buckler.mechanics.applies, [
+      { condition: "shield_raised_buckler", duration: { rounds: 1, at: "turn-start" } },
+    ]);
+    assert.deepEqual(
+      { ...buckler.mechanics, usableWhen: undefined, applies: undefined },
+      {
+        ...reactive,
+        usableWhen: undefined,
+        applies: undefined,
+      },
+    );
+    // a variant is used from its parent's row, never offered on its own
+    assert.ok(
+      !make({ fields: { level: 3 }, picks: { ancestry: ["human"], class: ["fighter"] } }).offers.class_feats.includes(
+        "reactive-shield-buckler",
+      ),
+    );
+
+    // featureMechanics: one feature a fight key, and an unknown key stops the build
+    assert.deepEqual(featureMechanics({ shieldBlock: true }, "x"), entryOf("feats", "shield-block").mechanics);
+    assert.throws(() => featureMechanics({ nothing: true }, "feats/x entry y"), /feats\/x entry y.*"nothing"/u);
+    assert.throws(() => featureMechanics({}, "x"), /x/u);
+    assert.throws(() => featureMechanics({ shieldBlock: true, reactiveShield: true }, "x"), /x/u);
+    assert.throws(() => featureMechanics({ shieldBlock: false }, "x"), /x/u);
+
+    // a shield bonus no condition gives stops the build
+    {
+      const odd = await mkdtemp(join(temp, "odd-shield-"));
+      await cp(sourceDir, odd, { recursive: true });
+      const path = join(odd, "items", "armor.json");
+      const armor = JSON.parse(await readFile(path, "utf8"));
+      armor.find((each) => each.id === "buckler").stats.shield_bonus = 3;
+      await writeFile(path, JSON.stringify(armor));
+      await assert.rejects(
+        () => buildPackage({ sourceDir: odd, packageRoot: join(temp, "odd-shield-out") }),
+        /buckler.*shield_bonus 3/u,
+      );
+    }
+
+    // the fighter and the druid are granted the feat as the warpriest is, and no longer carry a row of their own
+    for (const id of ["fighter", "druid"]) {
+      const entry = entryOf("classes", id);
+      assert.deepEqual(entry.grants.entries.add, [{ catalog: "feats", ids: ["shield-block"] }], id);
+      assert.equal(entry.grants.sets.feat_shield_block, 1, id);
+      assert.ok(!JSON.stringify(entry.rows).includes("Shield Block"), `${id} keeps its own text`);
+    }
+    assert.equal(entryOf("classes", "cleric").grants.entries, undefined);
+    const heldRows = (made) =>
+      made.build.rows.filter((row) => row.list === "features" && row.values.name === "Shield Block");
+    const newHero = (cls, advancement = []) =>
+      make({
+        fields: { level: 3 },
+        picks: { ancestry: ["human"], class: [cls], advancement },
+        trainedChoices: { "advancement/cleric-01-note-skill/cleric_note_skill": ["diplomacy"] },
+      });
+    for (const [cls, advancement] of [
+      ["fighter", []],
+      ["druid", []],
+      ["cleric", ["cleric-01-doctrine-warpriest"]],
+    ]) {
+      const made = newHero(cls, advancement);
+      assert.equal(heldRows(made).length, 1, `${cls} has one Shield Block row`);
+      assert.equal(made.build.fields.feat_shield_block, 1, cls);
+      // it is already held, so the general feat step does not offer it again
+      assert.ok(!made.offers.general_feats.includes("shield-block"), `${cls} is offered Shield Block again`);
+    }
+    const cloistered = newHero("cleric", ["cleric-01-doctrine-cloistered"]);
+    assert.equal(heldRows(cloistered).length, 0);
+    assert.ok(cloistered.offers.general_feats.includes("shield-block"));
+    assert.ok(newHero("wizard").offers.general_feats.includes("shield-block"));
+    // with no class picked yet, nobody gives it, so it is offered
+    assert.ok(
+      make({ fields: { level: 3 }, picks: { ancestry: ["human"] } }).offers.general_feats.includes("shield-block"),
+    );
+  }
+
+  // ── class features in fights: Reactive Strike, Hunt Prey and Precision ──
+  {
+    const combat = definition.combat;
+    const conditionOf = (id) => combat.conditions.find((each) => each.condition === id);
+    // Reactive Strike: a budget nobody has until its condition gives one, which is also the opportunity budget; it and
+    // the one reaction are spent together
+    assert.deepEqual(
+      combat.economy.budgets.find((each) => each.id === "reactive_strike"),
+      { id: "reactive_strike", label: "Reactive Strike", per: "turn", count: 0 },
+    );
+    assert.deepEqual(combat.opportunity, { budget: "reactive_strike" });
+    assert.deepEqual(conditionOf("reactive_strike").budgets, [{ budget: "reactive_strike", flat: 1 }]);
+    assert.deepEqual(conditionOf("reactive_strike").exclusive, ["reactive_strike", "reaction"]);
+    // the prey, and one 1d8 for each of Precision's three dice, each once a turn and only on the prey
+    // one mark for each ranger: a new prey ends only that ranger's own old one, and the number lets two marks hold
+    const { $comment: _why, ...hunted } = conditionOf("hunted");
+    assert.deepEqual(hunted, { condition: "hunted", value: { max: 1 }, onePerSource: true });
+    for (const id of ["precision_1", "precision_2", "precision_3"])
+      assert.deepEqual(
+        conditionOf(id).modifiers,
+        [{ to: "damage", dice: "1d8", targetHoldsFromSelf: ["hunted"], oncePer: "own-turn" }],
+        id,
+      );
+    for (const id of ["reactive_strike", "hunted", "precision_1", "precision_2", "precision_3"])
+      assert.equal(sheet.live.conditions.find((each) => each.id === id).pickable, false, `${id} is picked by hand`);
+    // the levels past 10 and past 18, hidden on the sheet
+    for (const [id, past] of [
+      ["precision_from_11", -10],
+      ["precision_from_19", -18],
+    ]) {
+      const derived = sheet.derived.find((each) => each.id === id);
+      assert.deepEqual(derived.of, [{ field: "level" }, { const: past }], id);
+      assert.deepEqual(derived.hideWhen, { field: "key_ability", in: ["str", "dex", "con", "int", "wis", "cha"] }, id);
+      for (const [level, expected] of [
+        [1, 1 + past],
+        [11, 11 + past],
+        [19, 19 + past],
+      ])
+        assert.equal(
+          evaluateSheet(definition, { level, abilities: {}, ranks: {}, fields: { level } }).derived.get(id),
+          expected,
+        );
+    }
+    // Reactive Strike goes on the fighter alone, Hunt Prey on the ranger alone, Precision on its edge alone
+    assert.deepEqual(entryOf("classes", "fighter").mechanics, { kind: "utility", keepsOn: ["reactive_strike"] });
+    assert.deepEqual(entryOf("classes", "ranger").mechanics, {
+      kind: "debuff",
+      targets: "enemy",
+      range: 1000,
+      budget: "actions",
+      applies: [{ condition: "hunted", duration: "until-dispelled" }],
+    });
+    assert.deepEqual(entryOf("advancement", "ranger-01-edge-precision").mechanics, {
+      kind: "utility",
+      keepsOn: [
+        "precision_1",
+        { condition: "precision_2", when: { derived: "precision_from_11" } },
+        { condition: "precision_3", when: { derived: "precision_from_19" } },
+      ],
+    });
+    // the rows a sheet already holds name these entries
+    const rowOf = (entry, name) => entry.rows.filter((row) => row.values.name === name);
+    assert.equal(rowOf(entryOf("classes", "fighter"), "Reactive Strike").length, 1);
+    assert.equal(rowOf(entryOf("classes", "ranger"), "Hunt Prey").length, 1);
+    assert.equal(rowOf(entryOf("advancement", "ranger-01-edge-precision"), "Hunter's edge: Precision").length, 1);
+    // a new fighter and ranger hold those rows once
+    const rowsOf = (made, name) => made.build.rows.filter((row) => row.list === "features" && row.values.name === name);
+    assert.equal(
+      rowsOf(make({ fields: { level: 3 }, picks: { ancestry: ["human"], class: ["fighter"] } }), "Reactive Strike")
+        .length,
+      1,
+    );
+    const ranger = make({
+      fields: { level: 3 },
+      picks: { ancestry: ["human"], class: ["ranger"], advancement: ["ranger-01-edge-precision"] },
+    });
+    assert.equal(rowsOf(ranger, "Hunt Prey").length, 1);
+    assert.equal(rowsOf(ranger, "Hunter's edge: Precision").length, 1);
+
+    // featureMechanics takes the three new keys, and the keys stay one to a fight
+    for (const [key, entry] of [
+      ["reactiveStrike", entryOf("classes", "fighter")],
+      ["huntPrey", entryOf("classes", "ranger")],
+      ["precisionEdge", entryOf("advancement", "ranger-01-edge-precision")],
+    ])
+      assert.deepEqual(featureMechanics({ [key]: true }, "x"), entry.mechanics, key);
+    assert.throws(() => featureMechanics({ huntPrey: true, precisionEdge: true }, "x"), /x/u);
+
+    // a class source or a subclass pick with a fight key the generator doesn't know stops the build
+    const bad = (change) => async () => {
+      const odd = await mkdtemp(join(temp, "odd-fight-"));
+      await cp(sourceDir, odd, { recursive: true });
+      const path = join(odd, "classes.json");
+      const classes = JSON.parse(await readFile(path, "utf8"));
+      change(classes);
+      await writeFile(path, JSON.stringify(classes));
+      await buildPackage({ sourceDir: odd, packageRoot: join(temp, "odd-fight-out") });
+    };
+    await assert.rejects(
+      bad((classes) => (classes.entries.find((each) => each.id === "fighter").fight = { nothing: true })),
+      /fighter.*"nothing"/u,
+    );
+    await assert.rejects(
+      bad((classes) => (classes.entries.find((each) => each.id === "ranger").edges[0].fight = { nothing: true })),
+      /ranger.*flurry.*"nothing"/u,
+    );
+  }
+
+  // ── class features in fights: Nimble Dodge and Courageous Anthem ──
+  {
+    const combat = definition.combat;
+    const conditionOf = (id) => combat.conditions.find((each) => each.condition === id);
+    // +2 to AC against one attack; +1 to attack and damage rolls of every kind. Neither is picked by hand.
+    assert.deepEqual(conditionOf("nimble_dodge").modifiers, [{ to: "defense", flat: 2, kind: "circumstance" }]);
+    assert.deepEqual(conditionOf("courageous_anthem").modifiers, [
+      { to: "attacks", flat: 1, kind: "status" },
+      { to: "damage", flat: 1, kind: "status" },
+    ]);
+    for (const id of ["nimble_dodge", "courageous_anthem"])
+      assert.equal(sheet.live.conditions.find((each) => each.id === id).pickable, false, `${id} is picked by hand`);
+    // Nimble Dodge reacts before the roll, to an attack it sees, and lasts that attack
+    assert.deepEqual(entryOf("feats", "nimble-dodge").mechanics, {
+      kind: "buff",
+      targets: "self",
+      budget: "reaction",
+      reaction: {
+        on: "aimed",
+        blow: "melee",
+        seesSource: true,
+        also: [{ on: "aimed", blow: "ranged", seesSource: true }],
+      },
+      applies: [{ condition: "nimble_dodge", duration: { rounds: 1 }, endsAfter: "attacked" }],
+    });
+    assert.deepEqual(featureMechanics({ nimbleDodge: true }, "x"), entryOf("feats", "nimble-dodge").mechanics);
+    // it answers an attack roll, melee or ranged, never an effect that only targets: "aimed" alone would open for
+    // a Reflex save, so the blow kind narrows both moments
+    const dodge = entryOf("feats", "nimble-dodge").mechanics.reaction;
+    assert.ok(dodge.blow && dodge.also.length === 1 && dodge.also[0].blow && dodge.blow !== dodge.also[0].blow);
+    // the trigger is worded in the package's own words
+    assert.ok(!/targets you with an attack/u.test(entryOf("feats", "nimble-dodge").rows[0].values.text));
+    // Nimble Roll keeps its text: its Reflex-save use and its Stride are the Game Master's
+    assert.equal(entryOf("feats", "nimble-roll").mechanics, undefined);
+    // the anthem: one action, no Focus Point, a picked list of six (the bard and five allies) within 60 feet, over at
+    // the start of the bard's next turn. A spell with a cost or an area would not be this one.
+    assert.deepEqual(entryOf("spells", "courageous-anthem").mechanics, {
+      kind: "buff",
+      actions: 1,
+      range: 60,
+      targets: "ally",
+      targetCount: 6,
+      applies: [{ condition: "courageous_anthem", duration: { rounds: 1, at: "turn-start", of: "source" } }],
+      targetTypes: { not: { tags: ["mindless"] } },
+    });
+    // Rallying Anthem is the same kind of spell for AC and saves and resistance, which the fight can't give
+    assert.equal(entryOf("spells", "rallying-anthem").mechanics, undefined);
+    // a sheet made before 0.8.0 names the same entries: the rows' names, and a bard's row already ticked Prepared
+    assert.equal(entryOf("feats", "nimble-dodge").rows.filter((row) => row.values.name === "Nimble Dodge").length, 1);
+    const anthemRows = entryOf("spells", "courageous-anthem").rows;
+    assert.deepEqual(
+      anthemRows.map((row) => [row.list, row.values.name, row.values.prepared]),
+      [["spells", "Courageous Anthem", true]],
+    );
+    // the modelling notes say what stays with the Game Master
+    const note = await readFile(join(committedRoot, "MODELING.md"), "utf8");
+    assert.match(note, /Courageous Anthem[\s\S]*saves against fear/u);
+    assert.match(note, /pick\s+themself among the six/u);
+    assert.match(note, /adds the anthem's damage\s+only to attacks that hit/u);
+    assert.match(note, /A new prey ends that ranger's old mark/u);
+    assert.match(note, /Nimble Dodge[\s\S]*encumbered/u);
+    const { gmReference } = definition;
+    assert.match(gmReference, /Shields and class features\. /u);
+    assert.match(gmReference, /Give every attack a damage type/u);
+    assert.match(gmReference, /the damage a shield takes when it blocks/u);
+    assert.match(gmReference, /holding two shields/u);
+    assert.match(note, /the better Hardness of the two/u);
+    assert.match(gmReference, /manipulate action, a ranged attack/u);
+    assert.match(gmReference, /Courageous Anthem's[^.]*no attack roll/u);
+    assert.match(gmReference, /The anthem's menu takes six/u);
+    assert.ok(!/naming a new prey/u.test(gmReference));
+
+    // `boost` on a spell's fight: checked like its neighbours, and a bad one stops the build
+    const conditionIds = new Set(combat.conditions.map((each) => each.condition));
+    const creatureTags = new Set((combat.creatureTypes?.tags ?? []).map((each) => each.id));
+    const spell = (fight, change = {}) => ({
+      id: "x",
+      label: "X",
+      kind: "focus",
+      rank: 0,
+      traits: [],
+      text: "X.",
+      grantedBy: { feat: "x" },
+      fight,
+      ...change,
+    });
+    const good = {
+      actions: 1,
+      range: 60,
+      boost: { condition: "courageous_anthem", allies: 6 },
+      duration: { rounds: 1, at: "turn-start", of: "caster" },
+    };
+    const check = (fight, change) => checkSpellFight("fixture", spell(fight, change), conditionIds, creatureTags);
+    assert.doesNotThrow(() => check(good));
+    assert.doesNotThrow(() => check(good, { kind: "cantrip", grantedBy: undefined, traditions: ["occult"] }));
+    assert.throws(() => check({ ...good, boost: { condition: "nothing", allies: 6 } }), /boost.*condition/u);
+    assert.throws(() => check({ ...good, boost: { condition: "courageous_anthem", allies: 1 } }), /boost.*allies/u);
+    assert.throws(() => check({ ...good, boost: { condition: "courageous_anthem", allies: 6, flat: 1 } }), /boost/u);
+    assert.throws(() => check({ ...good, boost: "courageous_anthem" }), /boost/u);
+    const { range: _range, ...unranged } = good;
+    assert.throws(() => check(unranged), /boost.*range/u);
+    const { duration: _duration, ...endless } = good;
+    assert.throws(() => check(endless), /boost.*duration/u);
+    assert.throws(() => check({ ...good, actions: [1, 2] }), /boost/u);
+    assert.throws(() => check(good, { rank: 1 }), /boost.*cantrip/u);
+    for (const extra of [
+      { area: { shape: "emanation", size: 60 } },
+      { targets: 2 },
+      { damage: [{ dice: "1d6", type: "fire" }] },
+      { save: { save: "will", basic: false } },
+      { refuse: "buff" },
+    ])
+      assert.throws(() => check({ ...good, ...extra }), /boost|refuses/u, JSON.stringify(extra));
+    // a mental boost passes over the mindless, as any mental spell does, and one without the trait doesn't
+    const anthemMechanics = entryOf("spells", "courageous-anthem").mechanics;
+    assert.deepEqual(spellMechanics(spell(good, { traits: ["mental"] })).mechanics, anthemMechanics);
+    const { targetTypes: _mindless, ...anyAlly } = anthemMechanics;
+    assert.deepEqual(spellMechanics(spell(good)).mechanics, anyAlly);
+  }
+
   // field budget: the Engine allows 240; the real feat flags come with the class feats
   const fieldCount = definition.sheet.fields.length;
   console.log(`2e Remaster (ORC) fields: ${fieldCount} of 240`);
@@ -8352,10 +8745,11 @@ try {
   assert.deepEqual(manifest.capabilityApi, { major: 1, minor: 874 });
   assert.equal(manifest.engine.min, "2.5.2");
   // the Engine refuses a changed ruleset under a version it already holds, so each release raises it
-  // (the first release shipped version 1); the sheet layout is at 2, whose one migration ticks a sheet's old focus
-  // rows Prepared and marks every old spell row as not from a bard's repertoire
-  assert.equal(definition.version, 7);
-  assert.equal(definition.sheet.version, 2);
+  // (the first release shipped version 1); the sheet layout is at 3: the first migration ticks a sheet's old focus
+  // rows Prepared and marks every old spell row as not from a bard's repertoire, and the second renames a fighter's old
+  // Shield Block text row, which would share its name with the feat's row and leave the fight offering neither
+  assert.equal(definition.version, 8);
+  assert.equal(definition.sheet.version, 3);
   assert.deepEqual(
     definition.sheet.migrations.map(({ from, steps }) => [from, steps.map((step) => step.setColumn)]),
     [
@@ -8366,8 +8760,24 @@ try {
           { list: "spells", where: { kind: ["cantrip", "spell", "focus", "ritual"] }, column: "repertoire", to: false },
         ],
       ],
+      [
+        2,
+        [
+          {
+            list: "features",
+            where: { name: ["Shield Block"], source: ["class"] },
+            column: "name",
+            to: "Shield Block (class text)",
+          },
+        ],
+      ],
     ],
   );
+  // no row a catalog writes today is one that migration would rename
+  for (const { id } of definition.catalogs)
+    for (const entry of entriesOf(id))
+      for (const row of entry.rows ?? [])
+        assert.ok(!(row.values?.name === "Shield Block" && row.values.source === "class"), `${id}/${entry.id}`);
 
   // coined language names are reserved; the catalogs use plain names
   for (const name of ["Jotun", "Kholo", "Petran"]) {

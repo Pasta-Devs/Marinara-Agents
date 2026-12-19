@@ -233,12 +233,14 @@
       "filters": { "hp": 8, "key": ["Wisdom"], "tradition": "primal" },
       "grants": {
         "abilities": { "add": { "wis": 1 } },
+        "entries": { "add": [{ "catalog": "feats", "ids": ["shield-block"] }] },
         "sets": {
           "armor_rank": "trained",
           "armor_trained": 2,
           "class": "druid",
           "class_dc_rank": "trained",
           "class_hp": 8,
+          "feat_shield_block": 1,
           "focus_max": 1,
           "key_ability": "wis",
           "slots_1_max": 2,
@@ -324,7 +326,7 @@
           "values": {
             "name": "Voice of nature",
             "source": "class",
-            "text": "You gain Shield Block and either Animal Empathy or Plant Empathy, and you speak the druids' secret language."
+            "text": "You gain either Animal Empathy or Plant Empathy, and you speak the druids' secret language."
           }
         },
         {
@@ -341,12 +343,14 @@
     {
       "filters": { "hp": 10, "key": ["Strength", "Dexterity"], "tradition": "none" },
       "grants": {
+        "entries": { "add": [{ "catalog": "feats", "ids": ["shield-block"] }] },
         "sets": {
           "armor_rank": "trained",
           "armor_trained": 3,
           "class": "fighter",
           "class_dc_rank": "trained",
           "class_hp": 10,
+          "feat_shield_block": 1,
           "focus_max": 0,
           "martial_trained": 1,
           "slots_1_max": 0,
@@ -414,6 +418,7 @@
       },
       "id": "fighter",
       "label": "Fighter",
+      "mechanics": { "keepsOn": ["reactive_strike"], "kind": "utility" },
       "rows": [
         {
           "list": "training",
@@ -430,14 +435,6 @@
             "name": "Reactive Strike",
             "source": "class",
             "text": "Reaction: when a creature within your reach uses a manipulate or move action, makes a ranged attack, or leaves a square it was moving through, make a melee Strike against it. A critical hit against a manipulate action disrupts it."
-          }
-        },
-        {
-          "list": "features",
-          "values": {
-            "name": "Shield Block",
-            "source": "class",
-            "text": "Reaction: when your raised shield would take damage, it reduces the damage by its Hardness, and you and the shield each take what remains."
           }
         }
       ],
@@ -543,6 +540,13 @@
       },
       "id": "ranger",
       "label": "Ranger",
+      "mechanics": {
+        "applies": [{ "condition": "hunted", "duration": "until-dispelled" }],
+        "budget": "actions",
+        "kind": "debuff",
+        "range": 1000,
+        "targets": "enemy"
+      },
       "rows": [
         {
           "list": "training",
