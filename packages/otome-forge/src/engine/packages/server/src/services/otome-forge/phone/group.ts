@@ -69,7 +69,7 @@ import { bondStoriesPlayed } from "../../../../../client/src/features/otome-forg
 import { defaultLiState, readRun, type RunDocuments } from "../schemas/state.js";
 import { normalizeWorld } from "../schemas/world.js";
 import { listArcs } from "../story/arc.js";
-import { fitConversation } from "./history.js";
+import { fitConversation, retainedHistory } from "./history.js";
 import { recallText, tagAt } from "../story/canon.js";
 import {
   answerIn,
@@ -219,7 +219,9 @@ async function writeGroup(
   const units = unitsOf(run, members);
   const player = run.player.name || "the protagonist";
   const tail = openMessages(thread).slice(-GROUP_TAIL_MESSAGES);
-  const listed = thread.sessions.slice(-LISTED_SESSIONS);
+  const sessions = thread.sessions
+    .slice(-LISTED_SESSIONS)
+    .map((session) => ({ ...session, tag: tagAt(run.state.chapters, session.closedAt) }));
   const recalled = await recallText(deps, runId, {
     job: "chat",
     reader: GROUP_THREAD,
@@ -227,14 +229,10 @@ async function writeGroup(
     // #2615: so do the earlier chapters chosen by meaning, the shared ones alone.
     apart: true,
     query: forgeChatRecallQuery(tail, { speakers: [...units.map((unit) => unit.name), run.player.name] }),
-    listed: listed.map((session) => sessionSourceId(GROUP_THREAD, session)),
+    listedAt: (size) => retainedHistory(sessions, size, true).map((session) => sessionSourceId(GROUP_THREAD, session)),
     debugMode,
   });
-  const { story, memories } = fitConversation(
-    recalled,
-    listed.map((session) => ({ ...session, tag: tagAt(run.state.chapters, session.closedAt) })),
-    true,
-  );
+  const { story, memories } = fitConversation(recalled, sessions, true);
   const stickers = groupStickers(runId, run, members);
   const speakers: GroupSpeaker[] = units.map((unit) => ({
     id: unit.id,

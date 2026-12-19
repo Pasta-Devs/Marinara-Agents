@@ -159,6 +159,7 @@ import {
 import { wornLookUrl } from "../schemas/common.js";
 import { OtomeForgeError, runNotFound, notFound, conflict, locked, badRequest } from "../http.js";
 import { PROLOGUE_KEY, beatId, chapterId, mainChapterKey, runDocTarget, stateId, unitId, worldId } from "../ids.js";
+import { fitChapterMemory } from "../memory/limit.js";
 import { normalizeState, readRun, type RunDocuments } from "../schemas/state.js";
 import { normalizeBeat, normalizeChapter } from "../schemas/story.js";
 import { normalizeUnit } from "../schemas/unit.js";
@@ -1309,6 +1310,7 @@ async function generateBeat(
       // #2710: everyone in the chapter, as its small memories are, so its recalls are the same for each of its scenes
       // and go in its cached part (S/prompts.ts beatMessages).
       cast: everyone,
+      sceneCast: [...node.cast, ...friendly],
       ...(pov ? { reader: pov } : {}),
       // #2459: the epilogue is everyone's, as a main chapter is.
       cached: chapter.kind === "main" || chapter.ending ? {} : { li: friendly[0] ?? chapter.li ?? chapter.lead },
@@ -1409,6 +1411,8 @@ async function generateBeat(
     // limit. Upgrade path: on `capacity`, retry once with `live`.
     if (saved) memory = frozenContext(saved, live);
   }
+  const fitted = fitChapterMemory(memory, storySoFar, run.world.memoryTokens ?? MEMORY_TOKENS_DEFAULT);
+  memory = fitted.memory;
   // #2509: what everyone wears in this node, from the chapter's wardrobe (picked and saved by its first scene, S/story/
   // scene-looks.ts): the scene writer sees them dressed in it, and the looks they may change into, by name.
   const picking = !chapter.wardrobe;
@@ -1525,7 +1529,7 @@ async function generateBeat(
     state,
     chapter,
     node,
-    storySoFar,
+    storySoFar: fitted.storySoFar,
     cast: cards,
     memory: memory.text,
     recalls: memory.recalls?.text ?? "",

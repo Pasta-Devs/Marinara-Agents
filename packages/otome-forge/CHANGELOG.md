@@ -2,9 +2,9 @@
 
 ## 0.85.0 — 2026-12-19
 
-- Open **Settings → Memories** to see what each love interest remembers. Add a note, correct an entry or pin a memory to give it priority.
+- Open Settings → Memories to see what each love interest remembers. Add a note, correct an entry or pin a memory to give it priority.
 - Hearth draws a recap of each finished arc from its chapter summaries. Another lead can recall public events. When a matching summary is too long, the story can use the relevant passage.
-- **Memory size** limits the combined story memory in each prompt. Pinned notes and scenes from the previous chapter count toward it. A smaller setting applies to the next scene, even while the story is being condensed.
+- Memory size limits the combined story memory in each prompt. Pinned notes and scenes from the previous chapter count toward it. A smaller setting applies to the next scene, even while the story is being condensed.
 
 ## 0.84.0 — 2026-12-19
 

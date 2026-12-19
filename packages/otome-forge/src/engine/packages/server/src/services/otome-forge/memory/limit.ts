@@ -140,3 +140,29 @@ export function fitStoryMemory(context: StoryContext, reserved = 0): StoryContex
   const main = fit(context, room - count(recalls));
   return { ...context, ...main, pool, recalls };
 }
+
+// Earlier scenes in this chapter are sent as separate messages. Fit them after
+// restoring any frozen context, without shortening the chapter's saved copy.
+export function fitChapterMemory(context: StoryContext, scenes: readonly string[], memoryTokens: number) {
+  const limit = Math.min(context.memoryTokens ?? memoryTokens, memoryTokens);
+  const other = cost(context.text) + cost(context.pool?.text ?? "") + cost(context.recalls?.text ?? "");
+  // Keep up to a third for the timeline and live notes even in a very long chapter.
+  // Allow for the chapter heading, scene separators and the memory wrappers.
+  let room = limit - Math.min(other, Math.floor(limit / 3)) - 100;
+  const kept: string[] = [];
+  for (let i = scenes.length - 1; i >= 0; i--) {
+    const scene = scenes[i]!.trim();
+    if (!scene) continue;
+    const size = cost(scene) + 1;
+    if (size > room) {
+      if (room > 8) kept.push("[…]\n" + slice(scene, room - 4, true));
+      break;
+    }
+    kept.push(scene);
+    room -= size;
+  }
+  const storySoFar = kept.reverse();
+  const reserved = storySoFar.length ? cost("The chapter so far:\n" + storySoFar.join("\n\n")) : 0;
+  const memory = fitStoryMemory({ ...context, memoryTokens: limit }, reserved);
+  return { memory, storySoFar };
+}

@@ -21,10 +21,14 @@ export function conversationHistory(memories: readonly Session[], group = false)
     : "";
 }
 
-export function fitConversation(story: StoryContext, sessions: readonly Session[], group = false) {
+export function retainedHistory(sessions: readonly Session[], memoryTokens = MEMORY_TOKENS_DEFAULT, group = false) {
   const memories = [...sessions];
-  const size = () => estimateTextTokens(conversationHistory(memories, group));
-  const max = (story.memoryTokens ?? MEMORY_TOKENS_DEFAULT) / 4;
-  while (memories.length && size() > max) memories.shift();
-  return { story: fitStoryMemory(story, size() + 1), memories };
+  while (memories.length && estimateTextTokens(conversationHistory(memories, group)) > memoryTokens / 4)
+    memories.shift();
+  return memories;
+}
+
+export function fitConversation(story: StoryContext, sessions: readonly Session[], group = false) {
+  const memories = retainedHistory(sessions, story.memoryTokens, group);
+  return { story: fitStoryMemory(story, estimateTextTokens(conversationHistory(memories, group)) + 1), memories };
 }

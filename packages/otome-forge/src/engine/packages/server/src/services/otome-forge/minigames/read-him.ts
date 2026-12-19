@@ -392,7 +392,7 @@ export async function startReadHim(
     const unit = run.units.find((entry) => entry.id === li);
     if (!unit || !run.state.lis[li]) throw liNotFound();
     if (!unit.bible) throw conflict(`${unit.name}'s bible is not written yet.`);
-    const { liState, relationship, offscreen, bondPlayed } = ownView(run.state, li);
+    const { liState, relationship, offscreen, bondPlayed, savedPreferences } = ownView(run.state, li);
     const lately = [relationship, offscreen].filter((line) => !!line.trim());
     const [recalled, sets] = await Promise.all([
       recalledLine(deps.memory, runId, unit, debugMode),
@@ -412,6 +412,7 @@ export async function startReadHim(
         player: run.player,
         unit,
         liState,
+        savedPreferences,
         bondPlayed,
         recalled,
         lately,

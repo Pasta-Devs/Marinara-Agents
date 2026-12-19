@@ -2184,6 +2184,7 @@ export function ownView(
   bondPlayed: number;
   relationshipLines: string[];
   promises: string[];
+  savedPreferences: Preference[];
 } {
   const own = <T extends { key?: string; li: LiId; line: string }>(rows: readonly T[]) =>
     knownRows(rows, [li]).filter((row) => row.li === li);
@@ -2191,6 +2192,9 @@ export function ownView(
   const lines = (rows: ReadonlyArray<{ line: string }>, count: number) => rows.slice(-count).map((row) => row.line);
   return {
     liState: seenBy(liStateOf(state, li), li, [li]),
+    savedPreferences: (state.relationshipEdits ?? []).filter(
+      (row) => row.li === li && row.id.startsWith(`saved:${li}:`),
+    ),
     relationship: latest(relationshipLines(state)),
     offscreen: latest(state.ledgers.offscreen),
     bondPlayed: bondStoriesPlayed(state.chapters, li),
@@ -2389,6 +2393,28 @@ export function upsetLine(unit: Pick<Unit, "name">, liState: Pick<LiState, "upse
 const KNOWN_SHOWN = 8;
 export const KNOWN_TOKENS = 500;
 
+type Preference = NonNullable<NotebookEntry["journal"]>;
+
+// Read Me, Read Them and Home take just one small recall, without the story's private journal.
+// Fit the owner's corrections and pins (including pins that outlived their notebook entry)
+// inside the same notebook allowance. Never fall back to a corrected or removed guess.
+function privateNotebook(unit: Pick<Unit, "name">, liState: LiState, saved: readonly Preference[] = []): string {
+  const known = liState.known ?? [];
+  const preferences = [...saved, ...known.flatMap(({ journal }) => (journal?.text ? [journal] : []))];
+  if (!preferences.length) return knowsAboutYou(unit, liState);
+  preferences.reverse().sort((a, b) => Number(b.pinned) - Number(a.pinned));
+  const shown: (NotebookEntry | Preference)[] = [];
+  let notebook = "";
+  for (const entry of [...preferences, ...known.filter((row) => !row.journal).reverse()]) {
+    const next = knownLine(unit, [entry, ...shown]);
+    if (estimateTextTokens(next) > KNOWN_TOKENS) continue;
+    shown.unshift(entry);
+    notebook = next;
+    if (shown.length === KNOWN_SHOWN) break;
+  }
+  return [notebook, notesLine(unit, liState)].filter(Boolean).join("\n");
+}
+
 /**
  * What this love interest has come to know about the protagonist: their notebook (Read Me, #1945), theirs alone. Only
  * prompts about them carry it, beside their own card: never another love interest's card, a planner's view of the
@@ -2422,11 +2448,14 @@ function notebookItem(entry: NotebookEntry): string {
   return `${guess}${words}`;
 }
 
-function knownLine(unit: Pick<Unit, "name">, entries: readonly NotebookEntry[]): string {
+function knownLine(unit: Pick<Unit, "name">, entries: readonly (NotebookEntry | Preference)[]): string {
+  const guesses = entries.filter((entry) => "category" in entry);
   const sections = NOTEBOOK_CATEGORIES.flatMap((category) => {
-    const items = entries.filter((entry) => entry.category === category).map(notebookItem);
+    const items = guesses.filter((entry) => entry.category === category).map(notebookItem);
     return items.length ? [`${category}: ${items.join("; ")}`] : [];
   });
+  const preferences = entries.flatMap((entry) => ("category" in entry ? [] : [JSON.stringify(entry.text)]));
+  if (preferences.length) sections.push("preferences: " + preferences.join("; "));
   return `What ${unit.name} has come to know about the protagonist (${unit.name}'s alone; let it show where it fits, never recite it): ${sections.join(" | ")}`;
 }
 
@@ -5602,6 +5631,7 @@ export interface NoteInput {
   player: Pick<Player, "name" | "pronouns">;
   unit: Pick<Unit, "name" | "pronouns" | "bible">;
   liState: LiState;
+  savedPreferences?: readonly Preference[];
   /** The bond stories he has played, so his card names the rank he stands at (absent: the first). */
   bondPlayed?: number;
   today: NoteDay;
@@ -5627,7 +5657,18 @@ const timeWords = (hour: number) => (hour < 5 ? "late night, after midnight" : T
  * toys); the note and the letter have none.
  */
 function noteUserTurn(
-  { world, player, unit, liState, bondPlayed, today, recalled, offscreen, recent }: Omit<NoteInput, "curt">,
+  {
+    world,
+    player,
+    unit,
+    liState,
+    savedPreferences,
+    bondPlayed,
+    today,
+    recalled,
+    offscreen,
+    recent,
+  }: Omit<NoteInput, "curt">,
   {
     earlier,
     task,
@@ -5636,7 +5677,7 @@ function noteUserTurn(
   }: { earlier: string; task: string; kind: ContractKind; before?: readonly string[] },
 ): string {
   const name = unit.name;
-  const known = knowsAboutYou(unit, liState);
+  const known = privateNotebook(unit, liState, savedPreferences);
   return [
     "WORLD",
     world.setting.trim() || world.premise.trim(),
@@ -5960,6 +6001,7 @@ export interface ReadMePromptInput {
   unit: Pick<Unit, "name" | "pronouns" | "bible">;
   /** Their state as their own reader may know it (ownView), their own notebook with it. */
   liState: LiState;
+  savedPreferences?: readonly Preference[];
   /** The bond stories they have played, so their card names the rank they stand at (absent: the first). */
   bondPlayed?: number;
 
@@ -5975,6 +6017,7 @@ export function readMeMessages({
   player,
   unit,
   liState,
+  savedPreferences,
   bondPlayed,
   recalled,
   lately,
@@ -5985,7 +6028,7 @@ export function readMeMessages({
   const reaction = `{"line": "...", "face": "${FACES.join("|")}|"}`;
   // ponytail: knowsAboutYou carries only the newest entries within its token budget, so a guess an older entry holds may
   // come again; the upgrade path is a compact list of every entry's text for this prompt alone.
-  const known = knowsAboutYou(unit, liState);
+  const known = privateNotebook(unit, liState, savedPreferences);
   const system = [
     `You write one set of "Read Me", a mini-game in an otome visual novel: ${name} studies the protagonist and makes ${READ_ME_GUESSES} guesses about them, out loud. The player answers each guess (right, close or wrong), then ${name} reacts to the answer.`,
     "Reply with ONLY a JSON object of this shape:",
@@ -6309,6 +6352,7 @@ export interface ReadHimPromptInput {
   unit: Pick<Unit, "name" | "pronouns" | "bible">;
   /** His state as his own reader may know it (ownView). */
   liState: LiState;
+  savedPreferences?: readonly Preference[];
   /** The bond stories they have played, so their card names the rank they stand at (absent: the first). */
   bondPlayed?: number;
 
@@ -6327,13 +6371,14 @@ export function readHimMessages({
   player,
   unit,
   liState,
+  savedPreferences,
   recalled,
   lately,
   recent,
 }: ReadHimPromptInput): OtomeMessage[] {
   const name = unit.name;
   const tells = unit.bible?.mask.tells ?? [];
-  const known = knowsAboutYou(unit, liState);
+  const known = privateNotebook(unit, liState, savedPreferences);
   const system = [
     `You write one set of "Read ${name}", a mini-game in an otome visual novel. Each round is a small moment with ${name}: what ${name} says and the face ${name} wears saying it. The player picks which of three or four readings is what ${name} really feels; then ${name}'s private thought is revealed.`,
     "Reply with ONLY a JSON object of this shape:",

@@ -93,7 +93,7 @@ import type { OtomeStore } from "../store.js";
 import { applyFriendHurts } from "../state/friends.js";
 import { applyMessageHurts, type MessageHurt } from "../state/relationship.js";
 import { listArcs } from "../story/arc.js";
-import { fitConversation } from "./history.js";
+import { fitConversation, retainedHistory } from "./history.js";
 import { recallText, tagAt, type StoryMemory } from "../story/canon.js";
 import { pinballStandings } from "../minigames/pinball.js";
 import { chatReplyMessages, ownView, type ChatFriend } from "../prompts.js";
@@ -541,7 +541,9 @@ async function writeReply(
   // friend's (#2458).
   const remote = !first && !friend && heldFor && hapticsOn(run.world) ? Math.round(heldFor) : 0;
   const tail = openMessages(thread).slice(-TAIL_MESSAGES);
-  const listed = thread.sessions.slice(-LISTED_SESSIONS);
+  const sessions = thread.sessions
+    .slice(-LISTED_SESSIONS)
+    .map((session) => ({ ...session, tag: tagAt(run.state.chapters, session.closedAt) }));
   const recalled = await recallText(deps, runId, {
     job: "chat",
     reader: li,
@@ -549,13 +551,10 @@ async function writeReply(
     // #2615: so do the earlier chapters chosen by meaning.
     apart: true,
     query: forgeChatRecallQuery(tail, { speakers: [unit.name, run.player.name] }),
-    listed: listed.map((session) => sessionSourceId(li, session)),
+    listedAt: (size) => retainedHistory(sessions, size).map((session) => sessionSourceId(li, session)),
     debugMode,
   });
-  const { story, memories } = fitConversation(
-    recalled,
-    listed.map((session) => ({ ...session, tag: tagAt(run.state.chapters, session.closedAt) })),
-  );
+  const { story, memories } = fitConversation(recalled, sessions);
   const { liState, offscreen, bondPlayed, relationshipLines, promises } = friend
     ? { liState: defaultLiState(), offscreen: "", bondPlayed: 0, relationshipLines: [], promises: [] }
     : ownView(run.state, li);

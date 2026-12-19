@@ -219,6 +219,7 @@ import type { OtomeMemory, RecallItem, RecallPoolOptions } from "../memory/memor
 import { publicEvents } from "../memory/public.js";
 import {
   PLACE_RECALL_BONUS,
+  fingerprintOf,
   publicKey,
   recallChunks,
   lastWords,
@@ -756,7 +757,11 @@ export function mayKnow({ reader, cast }: Knowing, audience: readonly string[] |
 
 /** Who a prompt is written for, and the storyline it continues (see the header). */
 export type RecallTextOptions = Omit<ForgeRecallOptions, "runId"> & {
+  /** Private notes follow this scene. The shared chapter context still uses the full cast. */
+  sceneCast?: readonly string[];
   debugMode?: boolean;
+  /** Closed conversations the phone prompt can actually show at the current memory size. */
+  listedAt?: (memoryTokens: number) => string[];
   /**
    * "main" for the main story's plans and scenes, a love interest's id for his route and repair plans and scenes, or
    * `{ story: id }` (#2643) for a character's own Character Stories, bond stories and friend rank/make-up stories.
@@ -1117,7 +1122,9 @@ export async function recallText(
   options: RecallTextOptions,
 ): Promise<StoryContext> {
   const {
+    sceneCast,
     debugMode,
+    listedAt,
     continues,
     cached,
     lastStory: withLastStory,
@@ -1304,6 +1311,7 @@ export async function recallText(
     ? await memory
         .recall({
           ...recall,
+          ...(listedAt ? { listed: listedAt(memoryTokens) } : {}),
           ...(deadline ? { deadline } : {}),
           runId,
           excludeChapterIds: [...(recall.excludeChapterIds ?? []), ...(previousKey ? [previousKey] : []), ...sideKeys],
@@ -1421,7 +1429,7 @@ export async function recallText(
     if (chapter.kind !== "main" || chapter.lead === detailOwner) return true;
     const summary = saved!.summaries.get(sourceKey(completed))!;
     if (summary.includes("[Public]")) {
-      const events = publicEvents(summary);
+      const events = publicEvents(summary, chapter);
       if (!events) return false;
       shared.set(completed, events);
       return true;
@@ -1458,7 +1466,7 @@ export async function recallText(
   const excerpts = new Map<Completed, string>();
   const usePassage = (completed: Completed) => {
     const match = matches.get(completed.chapter.key);
-    if (!match || excerpts.has(completed)) return false;
+    if (match?.index === undefined || excerpts.has(completed)) return false;
     const { summary } = source(completed);
     const passage = recallChunks(summary)[match.index];
     if (!passage || passage === summary) return false;
@@ -1514,13 +1522,22 @@ export async function recallText(
   // #2676: the earlier chapters set at one of the planned places (below).
   let atPlace: ReadonlySet<Completed> = new Set();
   if (recalled) {
-    earlier = recalled.flatMap((key) => candidates.filter(({ chapter }) => chapter.key === key));
+    const fullKeys = new Set(recalled);
+    earlier = candidates.filter((completed) => {
+      const { key } = completed.chapter;
+      return fullKeys.has(key) || (matches.get(key)?.publicOnly && shared.has(completed));
+    });
     // #2614: saved at a size that may be larger than this one, they are fitted again, once, to this one (`fitting`).
     // ponytail: a chapter saves them in story order, not how close each was, so a lowered size keeps the earliest that
     // fit rather than the closest. Ceiling: a tenth of the size, one refit per lowering. Upgrade path: save them
     // closest first, and send them in story order.
     for (const completed of earlier) {
-      if (matches.get(completed.chapter.key)?.excerpt) usePassage(completed);
+      const { key } = completed.chapter;
+      const match = matches.get(key);
+      if (match?.index === undefined) continue;
+      // Editing a summary can move every chunk. Use the revised summary whole if it fits, never a stale index.
+      if (match.fingerprint !== fingerprintOf(source(completed).summary)) matches.delete(key);
+      else if (match.excerpt) usePassage(completed);
     }
     if (fitting || sent(earlier) > ceiling) earlier = fitted(earlier);
   } else if (chooseBy) {
@@ -1571,9 +1588,9 @@ export async function recallText(
         (score ?? 0) + (led(completed) ? 0.1 : 0) + (specific.has(key) ? 0.15 : 0);
       semantic = chosen
         .sort((a, b) => priority(b) - priority(a))
-        .map(({ completed, piece }) => {
+        .map(({ completed, summary, piece }) => {
           const { key } = completed.chapter;
-          if (piece !== undefined) matches.set(key, { key, index: piece });
+          if (piece !== undefined) matches.set(key, { key, index: piece, fingerprint: fingerprintOf(summary) });
           return completed;
         });
     }
@@ -1651,8 +1668,14 @@ export async function recallText(
   // the earlier chapters chosen by meaning after them, in story order, which give way first at the floor.
   if (apart.size) context.recalls = apartContext(apart);
   if (earlier.length) {
-    context.recalled = earlier.map(({ chapter }) => chapter.key);
-    const pieces = context.recalled.flatMap((key) => matches.get(key) ?? []);
+    // Older versions read every key in recalled as a full summary. Keep public-only choices separate,
+    // including single-piece summaries, so a downgrade cannot expand them into private text.
+    context.recalled = earlier.filter((completed) => !shared.has(completed)).map(({ chapter }) => chapter.key);
+    const pieces = earlier.flatMap((completed) => {
+      const { key } = completed.chapter;
+      const match = matches.get(key);
+      return shared.has(completed) ? { ...match, key, publicOnly: true } : (match ?? []);
+    });
     if (pieces.length) context.recallPieces = pieces;
   }
   if (earlier.some((completed) => atPlace.has(completed))) context.byPlace = true;
@@ -1669,7 +1692,7 @@ export async function recallText(
   }
   // Only an individual may read their notebook. A chapter plan can have a single lead but its
   // shared context survives into scenes with a different cast. Keep the notes on the live side.
-  const viewers = new Set([...(recall.cast ?? []), ...(recall.reader ? [recall.reader] : [])]);
+  const viewers = new Set([...(sceneCast ?? recall.cast ?? []), ...(recall.reader ? [recall.reader] : [])]);
   const viewer = viewers.size === 1 ? [...viewers][0] : undefined;
   const extra = story.state
     ? await continuity(deps.store, runId, story.state, chapters, saved, viewer, memoryTokens)

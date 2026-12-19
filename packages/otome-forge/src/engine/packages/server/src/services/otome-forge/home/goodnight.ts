@@ -297,7 +297,7 @@ export async function serveGoodnight(
     if (!unit) throw liNotFound();
     assertGoodnightOpen(run.state, li);
     if (!unit.bible) throw conflict(`${unit.name}'s bible is not written yet.`);
-    const { liState, offscreen, bondPlayed } = ownView(run.state, li);
+    const { liState, offscreen, bondPlayed, savedPreferences } = ownView(run.state, li);
     const [recalled, recent] = await Promise.all([
       recalledLine(deps.memory, runId, unit, debugMode),
       recentGoodnights(deps.store, runId, li, dayKey),
@@ -314,6 +314,7 @@ export async function serveGoodnight(
         player: run.player,
         unit,
         liState,
+        savedPreferences,
         bondPlayed,
         today: noteDay(unit, run.world, now),
         recalled,

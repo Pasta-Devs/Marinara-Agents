@@ -135,8 +135,9 @@ export function relationshipMemories(state: RunState, chapters: Finished, forRec
     };
 
     const owner = chapter.li ?? chapter.lead;
+    const participants = kind === "date" && chapter.date ? dateCast(chapter.date) : [owner];
     const present = (li: string) =>
-      kind === "main" ? chapter.nodes.some((node) => node.cast.includes(li)) : owner === li;
+      kind === "main" ? chapter.nodes.some((node) => node.cast.includes(li)) : participants.includes(li);
     for (const promise of promises.get(key) ?? []) {
       if (present(promise.li)) add(promise.li, "promise:" + promise.id, promise.journal?.text ?? promise.line, promise);
     }
@@ -146,7 +147,7 @@ export function relationshipMemories(state: RunState, chapters: Finished, forRec
     }
     const gift = chapter.date?.gift ?? chapter.gift;
     if (gift) {
-      for (const li of chapter.date ? dateCast(chapter.date) : [owner]) {
+      for (const li of participants) {
         add(
           li,
           `${key}:${li}:gift`,
@@ -191,6 +192,8 @@ const preferenceOf = (entry: NotebookEntry) =>
   entry.words?.trim() || (entry.verdict === "right" ? entry.text.trim() : "");
 
 export function editRelationship(state: RunState, chapters: Finished, change: RelationshipMemoryEdit): RunState {
+  // The epilogue may have finished between route admission and this revision's write.
+  if (state.ended) throw new OtomeForgeError(409, "This story has ended. It still opens to look at.", "locked");
   const { li, id } = change;
   if (!state.lis[li]) throw new OtomeForgeError(404, "No such love interest.", "not-found");
   const original = id ? relationshipMemories(state, chapters).find((row) => row.id === id && row.li === li) : undefined;

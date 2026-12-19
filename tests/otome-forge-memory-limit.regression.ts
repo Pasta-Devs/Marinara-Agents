@@ -22,6 +22,7 @@ import {
   serializeTimeline,
 } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/memory/timeline.js";
 import {
+  fitChapterMemory,
   fitStoryMemory,
   renderMemory,
 } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/memory/limit.js";
@@ -109,10 +110,23 @@ test("chapter 107 can use the original arc summaries and the right private notes
   const both = await read([kai, sol]);
   assert.doesNotMatch(textOf(both), /Sol hid|Sol took|Kai buried/u);
   assert.match(textOf(both), /The harbor was renamed/u);
+  const solo = await recallText({ store }, run, {
+    job: "narration",
+    cast: [kai, sol],
+    sceneCast: [sol],
+    cached: {},
+    continues: "main",
+  });
+  assert.match(textOf(frozenContext(chapterContextOf(both), solo)), /Sol took the letter/u);
+  assert.doesNotMatch(JSON.stringify(chapterContextOf(solo)), /Sol took|Kai buried/u);
+  assert.doesNotMatch(textOf(frozenContext(chapterContextOf(solo), both)), /Sol took|Kai buried/u);
   records[9]!.content = "[Public] The harbor reopened. [/Public]";
   const after = textOf(await read([sol]));
   assert.match(after, /harbor reopened/u);
   assert.doesNotMatch(after, /harbor was renamed/u);
+  const chapter = docs.get(chapterId(run, "main-10")) as { nodes: Array<{ reveals?: string[] }> };
+  chapter.nodes[0]!.reveals = ["secret"];
+  assert.doesNotMatch(textOf(await read([sol])), /harbor reopened/u, "a public tag cannot override a scheduled reveal");
 });
 
 test("all memory sizes bound one prompt across old snapshots, pending scenes, conversations, pins and recall", () => {
@@ -149,6 +163,19 @@ test("all memory sizes bound one prompt across old snapshots, pending scenes, co
       assert.match(text, /The green key/u);
       assert.match(text, /THE END/u);
       assert.match(text, /Recalled memory: 49/u);
+      // Prior scenes in this chapter are extra messages beside the story context.
+      // Exercise both an oversized last scene and a long history of smaller scenes.
+      for (const scenes of [
+        ["Early scene.", "月".repeat(60_000) + "🌿 She closed the door."],
+        [...Array<string>(28).fill("An earlier reply. ".repeat(260)), "She closed the door."],
+      ]) {
+        const fitted = fitChapterMemory(story, scenes, memoryTokens);
+        const sent = [textOf(fitted.memory), "The chapter so far:", ...fitted.storySoFar].join("\n\n");
+        assert.ok(estimateTextTokens(sent) + 80 <= memoryTokens);
+        assert.match(sent, /She closed the door\.$/u);
+        assert.match(sent, /The green key/u);
+        assert.doesNotMatch(sent, /[\ud800-\udfff]/u);
+      }
       for (const group of [false, true]) {
         const chat = fitConversation(
           story,

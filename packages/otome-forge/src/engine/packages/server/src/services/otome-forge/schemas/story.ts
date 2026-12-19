@@ -355,13 +355,16 @@ export function normalizeChapter(data: unknown): Chapter | null {
         .optional(),
       // #2615: no fixed count any more (the room of what is recalled by meaning decides), so only a
       // generous bound on a saved list (S/memory/recall-index.ts RECALLED_MAX).
-      recalled: z.array(z.string().refine(isChapterKey)).min(1).max(RECALLED_MAX).optional(),
+      // An empty list means the plan selected public passages only.
+      recalled: z.array(z.string().refine(isChapterKey)).max(RECALLED_MAX).optional(),
       recallPieces: z
         .array(
           z.object({
             key: z.string().refine(isChapterKey),
-            index: z.number().int().nonnegative(),
+            index: z.number().int().nonnegative().optional(),
+            fingerprint: z.string().length(22).optional(),
             excerpt: z.boolean().optional(),
+            publicOnly: z.boolean().optional(),
           }),
         )
         .max(RECALLED_MAX)

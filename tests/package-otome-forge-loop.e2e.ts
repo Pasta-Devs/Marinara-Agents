@@ -1941,6 +1941,8 @@ test("Otome Hearth's screens around the loop, by keyboard: the cast, a bible, ev
         await save.click();
         await expect(dialog.getByRole("alert")).toBeVisible();
         await expect(draft).toHaveValue("Meet at the canal lock.");
+        await draft.fill("Meet at the canal lock at dusk.");
+        await expect(dialog.getByRole("alert")).toHaveCount(0);
         await save.click();
         await expect(edit).toBeFocused();
         await panel.getByRole("button", { name: "Pin", exact: true }).click();
@@ -1949,14 +1951,14 @@ test("Otome Hearth's screens around the loop, by keyboard: the cast, a bible, ev
         expect(posts(stub, "/memory/relationships").at(-1)?.body).toMatchObject({
           li: ILVAR,
           id: "promise",
-          text: "Meet at the canal lock.",
+          text: "Meet at the canal lock at dusk.",
           pinned: true,
         });
         const search = panel.getByRole("textbox", { name: "Search memories" });
         await search.fill("bridge");
         await expect(panel.getByText("No memories match your search.")).toBeVisible();
         await search.fill("CANAL");
-        await expect(panel.getByText("Meet at the canal lock.")).toBeVisible();
+        await expect(panel.getByText("Meet at the canal lock at dusk.")).toBeVisible();
         await panel.getByRole("button", { name: "Remove", exact: true }).click();
         await page.keyboard.press("Escape");
         await expect(panel.getByRole("button", { name: "Remove", exact: true })).toBeFocused();

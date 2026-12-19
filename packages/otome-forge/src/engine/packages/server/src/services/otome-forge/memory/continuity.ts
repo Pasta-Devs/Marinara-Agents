@@ -52,7 +52,8 @@ export async function arcRecaps(
       const text = saved.summaries.get(JSON.stringify(["chapter", chapter.key]));
       if (!text) return [];
       // An old, unmarked summary is only available to its own lead in a one-person prompt.
-      const event = publicEvents(text) || (li && chapter.lead === li && !text.includes("[Public]") ? text : "");
+      const event =
+        publicEvents(text, chapter) || (li && chapter.lead === li && !text.includes("[Public]") ? text : "");
       return event ? [{ number: chapter.number!, event }] : [];
     });
     return events.length ? [{ number, events }] : [];

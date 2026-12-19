@@ -1,5 +1,9 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { estimateTextTokens } from "@forge-kit/shared-token-estimator.mjs";
+import { normalizeUnit } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/schemas/unit.ts";
+import { normalizePlayer } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/schemas/player.ts";
+import { normalizeWorld } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/schemas/world.ts";
 import type { RelationshipMemory } from "../packages/otome-forge/src/engine/packages/client/src/features/otome-forge/shared/api-types.ts";
 import {
   chapterId,
@@ -8,6 +12,12 @@ import {
 } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/ids.ts";
 import {
   knowsAboutYou,
+  KNOWN_TOKENS,
+  noteMessages,
+  letterMessages,
+  goodnightMessages,
+  readMeMessages,
+  readHimMessages,
   ledgerBlock,
   ownView,
 } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/prompts.ts";
@@ -243,6 +253,70 @@ test("an open promise keeps its own state and its journal correction disappears 
   }
 });
 
+function privatePrompts(state: ReturnType<typeof normalizeState>, li = KAI) {
+  const input = {
+    ...ownView(state, li),
+    unit: normalizeUnit({ id: li, name: li === KAI ? "Kai" : "Mireille" }),
+    player: normalizePlayer({ name: "Ada" }),
+    world: normalizeWorld({ setting: "A harbour city." }),
+    today: { weekday: "Monday", hour: 10, special: [] },
+    recalled: "The lantern lit up.",
+    recent: [],
+    lately: [],
+  };
+  return [
+    readMeMessages(input),
+    readHimMessages(input),
+    noteMessages({ ...input, curt: false }),
+    letterMessages({ ...input, images: false }),
+    goodnightMessages(input),
+  ].map((messages) => messages[1]!.content);
+}
+
+test("Read Me, Read Them, notes, letters and goodnights fit only the owner's live journal preferences", () => {
+  const tea = {
+    id: "rm-harbor-abc123/0",
+    category: "likes",
+    text: "Tea with honey.",
+    verdict: "right",
+    at: played.completed,
+  };
+  const state = normalizeState({ lis: { [KAI]: { known: [tea] }, [MIR]: {} } });
+  const id = relationshipMemories(state, [])[0]!.id;
+  const pinned = editRelationship(state, [], { li: KAI, id, text: tea.text, pinned: true });
+  const corrected = editRelationship(pinned, [], { li: KAI, id, text: 'Only "lemon".', pinned: false });
+  const removed = editRelationship(corrected, [], { li: KAI, id, remove: true });
+  for (const prompt of privatePrompts(pinned)) {
+    assert.equal(prompt.split(tea.text).length, 2);
+    assert.ok(prompt.includes("The lantern lit up."));
+  }
+  for (const prompt of privatePrompts(corrected)) {
+    assert.ok(prompt.includes(JSON.stringify('Only "lemon".')));
+    assert.ok(!prompt.includes(tea.text));
+  }
+  for (const prompt of [...privatePrompts(removed), ...privatePrompts(corrected, MIR)]) {
+    assert.doesNotMatch(prompt, /Tea with honey|lemon/u);
+  }
+  const busy = normalizeState({
+    lis: {
+      [KAI]: {
+        known: [
+          pinned.lis[KAI]!.known[0],
+          ...Array.from({ length: 10 }, (_, n) => ({
+            ...tea,
+            id: "rm-harbor-abc123/" + (n + 1),
+            journal: { text: "海".repeat(590), pinned: false },
+          })),
+        ],
+      },
+    },
+  });
+  for (const prompt of privatePrompts(busy)) {
+    const line = prompt.split("\n").find((text) => text.includes(tea.text));
+    assert.ok(line && estimateTextTokens(line) <= KNOWN_TOKENS);
+  }
+});
+
 test("automatic notebook rotation preserves a pinned preference as an editable note within its reserved slot", () => {
   const at = played.completed;
   const known = Array.from({ length: NOTEBOOK_MAX }, (_, i) => ({
@@ -297,9 +371,72 @@ test("automatic notebook rotation preserves a pinned preference as an editable n
   assert.equal(saved.relationshipEdits!.length, EDITS_PER_LI);
   const [pin] = relationshipMemories(saved, []);
   assert.equal(pin!.text, "Tea with lemon.");
+  for (const prompt of privatePrompts(saved)) assert.ok(prompt.includes(pin!.text));
+  for (const prompt of privatePrompts(saved, MIR)) assert.ok(!prompt.includes(pin!.text));
   const changed = editRelationship(saved, [], { li: KAI, id: pin!.id, pinned: true, text: "Iced tea." });
   assert.equal(relationshipMemories(changed, [], true)[0]!.text, "Iced tea.");
+  for (const prompt of privatePrompts(changed)) assert.ok(prompt.includes("Iced tea."));
   const removed = editRelationship(changed, [], { li: KAI, id: pin!.id, remove: true });
   assert.equal(removed.relationshipEdits!.length, EDITS_PER_LI - 1);
+  for (const prompt of privatePrompts(removed)) assert.doesNotMatch(prompt, /Tea with lemon|Iced tea/u);
   assert.ok(!relationshipMemories(removed, [], true).some((row) => row.pinned));
+});
+
+test("a journal save refuses a state revision that ended after route admission", async () => {
+  const { store, runId, call } = await setup();
+  const list = store.listRun.bind(store);
+  store.listRun = async (...args) => {
+    const chapters = await list(...args);
+    await store.updateDoc(runDocTarget("state", stateId(runId)), normalizeState, (state) => ({
+      ...state,
+      ended: { at: played.completed },
+    }));
+    return chapters;
+  };
+  const save = await call({ li: KAI, text: first, pinned: true });
+  assert.equal(save.status, 409);
+  assert.equal((await store.readDoc(stateId(runId), normalizeState))!.relationshipEdits, undefined);
+  assert.equal((await call()).status, 200);
+});
+
+test("date guests can manage their own promises without exposing them to the host or a nonparticipant", () => {
+  const key = "date-1";
+  const guest = { id: "p1", li: MIR, line: "She promised roses.", key, chapter: 18, status: "open" };
+  const other = "li-sol-ab12";
+  const state = normalizeState({
+    lis: { [KAI]: {}, [MIR]: {}, [other]: {} },
+    chapters: { [key]: played },
+    ledgers: { promises: [guest, { ...guest, id: "p2", li: other }] },
+  });
+  for (const participants of [{ second: MIR }, { cast: [KAI, MIR] }]) {
+    const chapter = normalizeChapter({
+      ...main,
+      key,
+      kind: "date",
+      li: KAI,
+      ledger: undefined,
+      date: {
+        li: KAI,
+        place: "cafe",
+        placeName: "The Rose",
+        herLook: "",
+        hisLook: "",
+        goesWrong: false,
+        makeItRight: null,
+        keepsake: { brief: "Two roses" },
+        ...participants,
+      },
+    })!;
+    const chapters = [{ chapter }];
+    assert.deepEqual(
+      relationshipMemories(state, chapters).map((row) => row.li),
+      [MIR],
+    );
+    const id = "promise:p1";
+    assert.throws(() => editRelationship(state, chapters, { li: KAI, id, remove: true }), { statusCode: 404 });
+    const edited = editRelationship(state, chapters, { li: MIR, id, text: "She promised tulips.", pinned: true });
+    assert.equal(relationshipMemories(edited, chapters, true)[0]?.text, "She promised tulips.");
+    const removed = editRelationship(edited, chapters, { li: MIR, id, remove: true });
+    assert.deepEqual(relationshipMemories(removed, chapters), []);
+  }
 });

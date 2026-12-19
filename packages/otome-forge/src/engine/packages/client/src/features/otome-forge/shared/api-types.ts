@@ -1500,8 +1500,8 @@ export interface Chapter {
    * tenth of the memory size recalled by meaning.
    */
   recalled?: string[];
-  /** A multi-piece match, by chapter. The chosen piece can stand in for the summary if the player lowers memory size. */
-  recallPieces?: Array<{ key: string; index: number; excerpt?: boolean }>;
+  /** Public-only selections stay outside recalled. A piece index applies only to the same summary. */
+  recallPieces?: Array<{ key: string; index?: number; fingerprint?: string; excerpt?: boolean; publicOnly?: boolean }>;
   /**
    * The chapter's story context (S/prompts.ts storyContext's `memory`), saved by its plan or its first scene and
    * sent by every scene of the chapter (hidden from the client). Background memory upkeep can finish mid-chapter, and

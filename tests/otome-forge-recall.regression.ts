@@ -102,6 +102,7 @@ import {
   RECALL_MIN_SIMILARITY,
   chapterScore,
   createRecallIndex,
+  fingerprintOf,
   memoryKey,
   normalizeRecallIndex,
   recallChunks,
@@ -638,12 +639,29 @@ test("a new lead recalls marked public events and old scenes witnessed together,
   const plan = (topic: string) =>
     recallText({ store: t.store, recall: t.recall }, t.runId, { ...options, chooseBy: [topic] });
   const result = await plan("bell");
-  assert.deepEqual(result.recalled, ["main-1", "main-2"]);
+  // An older reader sees only the keys it can safely render in full, even when it refits the plan.
+  assert.deepEqual(result.recalled, ["main-2"]);
   assert.ok(result.text.includes("The bell melted into a brooch.") && result.text.includes("before them both"));
   assert.doesNotMatch(result.text, /ledger|Nobody knew|Private title|in private|malformed|private route/);
   assert.equal((await plan("ledger")).recalled, undefined, "a secret cannot trigger another lead's recall");
-  const scene = await recallText({ store: t.store }, t.runId, { ...options, recalled: result.recalled });
+  const scene = await recallText({ store: t.store }, t.runId, {
+    ...options,
+    recalled: result.recalled,
+    recallPieces: result.recallPieces,
+  });
   assert.equal(scene.text, result.text);
+  const publicOnly = normalizeChapter({
+    ...(await t.store.readDoc(chapterId(t.runId, "main-2"), normalizeChapter)),
+    recalled: [],
+    recallPieces: result.recallPieces,
+  })!;
+  const replay = () =>
+    recallText({ store: t.store }, t.runId, {
+      ...options,
+      recalled: publicOnly.recalled,
+      recallPieces: publicOnly.recallPieces,
+    });
+  assert.match((await replay()).text, /The bell melted into a brooch/);
   for (const reader of [KAI, GROUP_THREAD]) {
     const chat = await recallText({ store: t.store, recall: t.recall }, t.runId, {
       job: "chat",
@@ -669,6 +687,14 @@ test("a new lead recalls marked public events and old scenes witnessed together,
     chooseBy: ["ledger"],
   });
   assert.ok(own.text.includes("Sol's secret ledger."));
+  // A later edit can remove the public passage. Even a chapter witnessed by both leads must not broaden that grant.
+  await t.store.updateDoc(runDocTarget("chapter", chapterId(t.runId, "main-1")), normalizeChapter, (chapter) => ({
+    ...chapter,
+    nodes: [together],
+  }));
+  summaries[keyOf("main-1")] = "Sol's secret ledger.";
+  await saveStoryMemory(t.store, t.runId, { head: HEAD, covered: Object.keys(summaries), summaries });
+  assert.doesNotMatch((await replay()).text, /secret ledger|Private title|melted into a brooch/);
 });
 
 test("a long summary returns the winning late passage within the smallest recall budget", async () => {
@@ -686,10 +712,28 @@ test("a long summary returns the winning late passage within the smallest recall
   const plain = await recallText({ store: t.store }, t.runId, options);
   const result = await recallText({ store: t.store, recall: t.recall }, t.runId, { ...options, chooseBy: ["bell"] });
   assert.deepEqual(result.recalled, ["main-1"]);
-  assert.deepEqual(result.recallPieces, [{ key: "main-1", index: recallChunks(long).length - 1, excerpt: true }]);
+  assert.deepEqual(result.recallPieces, [
+    { key: "main-1", index: recallChunks(long).length - 1, fingerprint: fingerprintOf(long), excerpt: true },
+  ]);
   assert.match(result.text, /The bell became a brooch/);
   assert.doesNotMatch(result.text, /unrelated introduction/);
   assert.ok(estimateTextTokens(result.overview) <= estimateTextTokens(plain.overview) + recallRoom(10_000));
+  const scene = () =>
+    recallText({ store: t.store }, t.runId, {
+      ...options,
+      job: "narration",
+      recalled: result.recalled,
+      recallPieces: result.recallPieces,
+    });
+  assert.equal((await scene()).text, result.text);
+  // The same index in a revised summary points at an unrelated passage. The whole replacement cannot fit.
+  const edited = long.replace("The bell became a brooch.", "A completely unrelated tide.");
+  await saveStoryMemory(t.store, t.runId, { head: HEAD, covered: [key], summaries: { [key]: edited } });
+  assert.equal((await scene()).recalled, undefined);
+  await saveStoryMemory(t.store, t.runId, { head: HEAD, covered: [key], summaries: { [key]: "The bell was sold." } });
+  const short = await scene();
+  assert.match(short.overview, /The bell was sold/);
+  assert.equal(short.recallPieces, undefined);
 });
 
 test("#2304: another lead’s unwitnessed unmarked chapter stays out of the plan and its scenes", async () => {
@@ -807,7 +851,8 @@ test("#2571, #2615: recalled chapters have their own room, a tenth of the memory
     atDefault.text.includes("# Chapter 1 in detail: Night 1") && atDefault.text.includes("# Chapter 4 in detail"),
   );
   assert.ok(atDefault.text.includes("[Excerpt] NIGHT-TWO-SUMMARY") && !atDefault.text.includes(long));
-  assert.deepEqual(atDefault.recallPieces, [{ key: "main-2", index: 0, excerpt: true }]);
+  const piece = { key: "main-2", index: 0, fingerprint: fingerprintOf(long) };
+  assert.deepEqual(atDefault.recallPieces, [{ ...piece, excerpt: true }]);
   const sent = (context: { overview: string }) => estimateTextTokens(context.overview);
   assert.ok(sent(atDefault) <= timeline + recallRoom(), `${sent(atDefault)} tokens`);
   assert.ok(sent(atDefault) > timeline, "a partial summary did fit");
@@ -817,7 +862,7 @@ test("#2571, #2615: recalled chapters have their own room, a tenth of the memory
   assert.deepEqual(large.recalled, ["main-1", "main-2", "main-3", "main-4"]);
   assert.ok(sent(large) <= timeline + recallRoom(30_000));
   assert.ok(large.text.includes(long));
-  assert.deepEqual(large.recallPieces, [{ key: "main-2", index: 0 }]);
+  assert.deepEqual(large.recallPieces, [piece]);
   const scene = ({ recalled, recallPieces }: typeof large) =>
     recallText({ store: t.store }, t.runId, { ...options, job: "narration", recalled, recallPieces });
   assert.equal((await scene(large)).text, large.text, "the plan and its scenes use the same passage without a search");
@@ -2552,7 +2597,7 @@ test("#2614, #2615: a size lowered between a plan and its first scene fits the e
   assert.deepEqual(inDetail(first), ["Chapter 1", "Chapter 2", "Chapter 3", "Chapter 4"], first);
   const saved = (await t.store.readDoc(chapterId(t.runId, date.key), normalizeChapter))!;
   assert.deepEqual([saved.recalled, saved.context?.memoryTokens], [["main-1", "main-2", "main-3", "main-4"], 20_000]);
-  assert.deepEqual(saved.recallPieces, [{ key: "main-2", index: 0, excerpt: true }]);
+  assert.deepEqual(saved.recallPieces, [{ ...date.recallPieces![0], key: "main-2", index: 0, excerpt: true }]);
   assert.ok(!("recallPieces" in toChapterView(saved)));
   const sent = (
     await recallText({ store: t.store }, t.runId, {

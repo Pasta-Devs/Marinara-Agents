@@ -248,15 +248,13 @@ export function RelationshipMemories({ run }: { run: RunView }) {
             max={RELATIONSHIP_MEMORY_MAX}
             counter
             value={writing.text}
-            onChange={(text) => {
-              if (!busy) setEditor({ kind: "write", draft: { ...writing, text } });
-            }}
+            onChange={(text) => open({ kind: "write", draft: { ...writing, text } })}
           />
           <Switch
             label={t("ui.otomeForge.relationships.pinInEditor")}
             checked={writing.pinned}
             disabled={busy}
-            onChange={(pinned) => setEditor({ kind: "write", draft: { ...writing, pinned } })}
+            onChange={(pinned) => open({ kind: "write", draft: { ...writing, pinned } })}
           />
           {failed}
         </Dialog>
