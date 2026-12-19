@@ -11,7 +11,7 @@
         },
         "builtAgainst": {
           "engineVersion": "2.5.3",
-          "engineCommit": "da5ee84558f2e5104a2d6410e872f621ceebd7d2"
+          "engineCommit": "fa6755b8e76c9a435ebb6cfd533ca064ede53016"
         },
         "id": "ruleset-2e-remaster-orc",
         "name": "2e Remaster (ORC)",
@@ -106,7 +106,7 @@
       "iconUrl": "https://raw.githubusercontent.com/Pasta-Devs/Marinara-Agents/main/artwork/agent-covers/ruleset-2e-remaster-orc.png",
       "artifact": {
         "url": "https://raw.githubusercontent.com/Pasta-Devs/Marinara-Agents/main/artifacts/ruleset-2e-remaster-orc-0.7.0.ruleset.json",
-        "sha256": "393fb8d5b67541fdb9390020da41b59583120433cdc736d1fcbdfdbd7a1a7869",
+        "sha256": "f94cae38f0c06583c5b898eb676e225718622b88cf0ca357d47e989fadd3d8d2",
         "bytes": 3477743
       },
       "documentationUrl": "https://github.com/Pasta-Devs/Marinara-Engine/blob/staging/docs/game/getting-started.md#choosing-rules"
