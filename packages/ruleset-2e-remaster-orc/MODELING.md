@@ -91,7 +91,8 @@ See the [README](README.md) for what the package holds and how to install it.
   patron's tradition for a witch, so a new patron changes what is offered. A bard, who casts spontaneously,
   picks occult cantrips and spells at the **Spell repertoire** step instead. It offers the same as the Spells
   step would and writes each row with **Prepared** ticked, since a bard can cast any spell it knows. A
-  prepared caster's rows come in unticked: tick the spells prepared for the day. A spell is
+  prepared caster's rows come in unticked: mark the day's spells at the **Prepared spells** step (see How
+  prepared casting works). A spell is
   offered up to the highest rank the class casts at the character's level: rank 1 at 1st level, rank 2
   at 3rd, one more every two levels, rank 10 at 19th. A spell on several traditions' lists is offered to
   each of them. The step takes up to 60 picks and does not count how many spells a class knows or
@@ -104,8 +105,8 @@ See the [README](README.md) for what the package holds and how to install it.
   step shows it as held:
   - a bard's muse writes counter performance, courageous anthem and its muse spell. The muse spell (sure
     strike, soothe, phantasmal minion or fear) comes in with **Prepared** unticked: the Engine writes a
-    granted row as the catalog has it, and only a step's own picks take the Repertoire step's tick. Tick it
-    once on the Spells list so a fight offers it;
+    granted row as the catalog has it, and only a step's own picks take the Repertoire step's tick. Mark it
+    at the bard's **Prepared spells** step so a fight offers it;
   - a witch's patron writes its hex cantrip and its familiar's spell;
   - a wizard's school writes its school spell;
   - each composition feat writes its composition, and Cackle writes cackle;
@@ -304,17 +305,25 @@ fight is no bigger than one of spells that don't.
 **How prepared casting works**
 
 - A 2e prepared caster puts one spell in each slot at its daily preparations and casts only what it put
-  there. The Engine has no slot-by-slot preparation (Engine issue: TBD-prepared-slots), so this package
-  casts the way a 5e caster does: a wizard, cleric, druid or witch ticks **Prepared** on each spell readied
-  for the day and casts any ticked spell from any slot of its rank or higher, while slots last. The Game
-  Master keeps the player to the day's list.
-- Cantrips are offered whether ticked or not. Focus spells come in ticked.
+  there. The Engine can't prepare a spell into a given slot yet, so this package casts the way a 5e caster
+  does: a wizard, cleric, druid or witch marks the day's spells and casts any of them from any slot of its
+  rank or higher, while slots last.
+- The builder's **Prepared spells** step, after the spell steps, offers the spells on the Spells list that
+  a step or a grant wrote and ticks **Prepared** on each one marked. A prepared caster marks up to its spell
+  slots in all, counted across ranks: a 1st-level wizard with two slots marks two spells, of any rank it
+  casts. The step counts no slot of a given rank and marks a spell once, so the Game Master holds the player
+  to a spell per slot of its rank, and to a spell prepared twice. Reopening the builder keeps the marks.
+- In play, the player ticks or clears **Prepared** on the Spells list, or the Game Master prepares a spell
+  with the sheet's prepare command, never past the step's count.
+- Cantrips are offered whether ticked or not. Focus spells come in ticked. Neither is offered at the
+  Prepared spells step.
 - A bard's Spell repertoire step writes each spell it picks ticked, since a bard can cast any spell it
-  knows. A bard's muse spell is the exception (see Focus spells above).
-- A spell a feat grants, such as an ancestry feat's innate spell or a lesson's spell, comes in unticked.
-  An Engine grant writes the row as the catalog has it and can't set **Prepared**
-  (Engine issue: TBD-grant-row-values). Tick it once. A spell added from the Spells list's picker comes in
-  unticked too.
+  knows. A bard has its own **Prepared spells** step, with no count, for a spell a grant writes unticked,
+  such as its muse spell (see Focus spells above).
+- A spell a feat or patron grants, such as an ancestry feat's innate spell, a lesson's spell or a witch
+  familiar's spell, comes in unticked: an Engine grant writes the row as the catalog has it, and can't set
+  **Prepared** yet. The Prepared spells step marks it. A spell added from the Spells list's picker comes in
+  unticked too, and the step marks it when the builder reopens.
 - An innate spell is the same row as the spell cast from a slot, so a fight charges it a slot of its rank
   like any other spell. The Game Master runs an innate spell's daily cast from its text.
 
@@ -322,17 +331,16 @@ fight is no bigger than one of spells that don't.
 
 - In a fight, heightening that adds targets or area at a set rank is the Game Master's: a spell with it
   (Fear's five targets at 3rd, Slow's ten at 6th) casts at its base effect from any slot. The Engine charges
-  a version of a spell the slot of the spell itself, so a Fear (3rd) version would cast from a 1st-rank slot
-  (Engine issue: TBD-variant-cost).
+  a version of a spell by its own catalog entry, so a Fear (3rd) version would cast from a 1st-rank slot. The
+  Engine can't price a version by its rank yet.
 - Force Bolt's heightening adds 1d4 every 2 ranks. The +1 that comes with each 1d4 is the Game Master's,
-  because the fight grows a focus spell or cantrip by its own dice only (Engine issue: TBD-scales-flat).
+  because the fight can only grow a focus spell or cantrip by its own dice so far.
 - Thunderstrike casts at its base damage from any slot: the fight would add each rank's 1d12 to its sonic
-  damage as well. Its heightening, and its save penalty and clumsy against a metal target, are the Game
-  Master's (Engine issue: TBD-plus-per-step).
+  damage as well, since the Engine can't yet grow an extra damage part by dice of its own. Its heightening,
+  and its save penalty and clumsy against a metal target, are the Game Master's.
 - Heal and Harm are cast with 1 or 2 actions in a fight. The 3-action version, which reaches every living
   and undead creature in the emanation (the caster too, if they choose), is the Game Master's. One cast
-  would have to heal one kind and harm the other, and the fight casts each version at one kind
-  (Engine issue: TBD-heal-and-harm).
+  would have to heal one kind and harm the other, and the Engine can't yet cast one version at two kinds.
 - Force Barrage rolls and resists each shard on its own; 2e adds the shards that hit one creature together
   before bonuses, penalties, resistances and weaknesses. The Game Master adjusts a resisted total.
 - Blazing Bolt's rays all take the same multiple attack penalty, as in 2e, but the fight counts the cast
@@ -348,7 +356,8 @@ fight is no bigger than one of spells that don't.
 Each spell below casts in a fight with its main effect. The part named is left out, and the Game Master
 applies it.
 
-- *Persistent damage*, which the fight doesn't run (Engine issue: TBD-persistent-damage):
+- *Persistent damage*, which the Engine can't run yet: an amount the spell sets, ended by a flat check
+  with no modifier, and not stacking with persistent damage of its type:
   - Caustic Blast's, Gouging Claw's, Ignition's, Savor the Sting's, Acid Grip's and Divine Immolation's
     persistent damage is the Game Master's, as all persistent damage is. So is Grim Tendrils' bleed, and the
     bleed its heightening adds, and the persistent damage Divine Immolation doubles on a critical failure and
@@ -356,7 +365,7 @@ applies it.
   - Soothing Mist's end to one persistent damage on a living target, and its persistent vitality damage on
     an undead one, are the Game Master's.
 - *Resistance and weakness*, which 2e writes as a flat amount and the fight runs as half or double damage
-  (Engine issue: TBD-flat-resistance). No spell here gives either. The Game Master gives an invented
+  and the Engine can't run a flat amount yet. No spell here gives either. The Game Master gives an invented
   opponent none and applies a resistance or weakness to the damage by hand. Frostbite's weakness and
   Impaling Spike's cold iron weakness are below.
 - *Creature kinds the fight doesn't name:*
@@ -445,7 +454,7 @@ applies it.
   - damage again on each Sustain, or by stages: Malicious Shadow, Personal Blizzard, Curse of Death,
     Floating Flame, Spiritual Armament, Invoke Spirits and Spiritual Guardian;
   - a weapon's own damage: Hand of the Apprentice's thrown weapon and Weapon Storm's copies;
-  - the incapacitation trait, which the fight doesn't run (Engine issue: TBD-incapacitation): Dreamer's
+  - the incapacitation trait, which the Engine can't run yet: Dreamer's
     Call, Shared Nightmare, Charming Touch, Charming Push, Charm, Dizzying Colors, Sleep, Calm, Blindness,
     Paralyze, Suggestion, Banishment, Subconscious Suggestion and Synaptic Pulse;
   - fascinated, confused, dazzled, blinded, concealed and deafened, which the fight doesn't run:
@@ -584,7 +593,7 @@ applies it.
 
 **Dying and hero points**
 
-- There is no dying in a fight (Engine issue Pasta-Devs/Marinara-Engine#11045). A character at 0 Hit
+- The Engine can't run dying in a fight yet. A character at 0 Hit
   Points is out for the rest of the fight, and the dying, wounded and doomed tracks stay the Game Master's.
 - Hero point rerolls are the Game Master's.
 
@@ -600,9 +609,9 @@ applies it.
 **Sheets made before 0.7.0**
 
 - A spell row made before 0.7.0 has no **Prepared** value, and the fight offers only a ticked row (a
-  cantrip excepted). Tick each spell and focus spell the character should cast. Reopening the builder
-  doesn't tick an existing row. Removing the subclass or feat that granted a focus spell and picking it
-  again rewrites the row ticked.
+  cantrip excepted). Reopen the builder and mark the character's spells at the **Prepared spells** step.
+- That step offers no focus spell. Tick a focus spell on the Spells list, or remove the subclass or feat
+  that granted it and pick it again, which rewrites the row ticked.
 - A bard's spells picked at the old **Spells** step drop from the sheet once the builder reopens, since a
   bard now picks at **Spell repertoire**. Pick them again there, and they come in ticked.
 

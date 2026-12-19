@@ -6228,11 +6228,11 @@ try {
     // every bard's muse writes counter performance and courageous anthem, and its muse spell, held
     for (const id of ["counter-performance", "courageous-anthem", "sure-strike"]) assert.ok(held(plainBard, id), id);
     // a granted row is written as the catalog has it (an Engine grant sets no row values, and a step's stamp
-    // skips granted rows), so the muse spell comes in unprepared and MODELING and the README say to tick it;
-    // the muse's focus spells come in prepared
+    // skips granted rows), so the muse spell comes in unprepared and MODELING and the README send the player to
+    // the bard's Prepared spells step; the muse's focus spells come in prepared
     const preparedOf = (made, name) =>
       made.build.rows.find((row) => row.list === "spells" && row.values?.name === name)?.values.prepared;
-    assert.equal(preparedOf(plainBard, "Sure Strike"), false, "the muse spell is ticked by hand");
+    assert.equal(preparedOf(plainBard, "Sure Strike"), false, "the muse spell comes in unticked");
     assert.equal(preparedOf(plainBard, "Courageous Anthem"), true);
     assert.equal(preparedOf(plainBard, "Counter Performance"), true);
     // the bard's own Prepared spells step offers the rows a grant writes unprepared, and ticks the muse spell

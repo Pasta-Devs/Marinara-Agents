@@ -202,9 +202,10 @@ rank the class casts at its level: rank 1 at 1st level, rank 2 at 3rd and one mo
   Initiate Warden, for warden spells alone.
 - **Prepared.** A fight offers only the spells ticked **Prepared** on the Spells list, plus cantrips
   and focus spells. The bard's Spell repertoire step ticks the spells it picks. A bard's muse spell
-  (sure strike, soothe, phantasmal minion or fear) comes in unticked, so tick it once. A wizard,
-  cleric, druid or witch ticks the spells it prepared for the day. A spell a feat grants, and any spell
-  added from the Spells list's own picker, comes in unticked too, a bard's included.
+  (sure strike, soothe, phantasmal minion or fear) comes in unticked, so mark it at the bard's
+  **Prepared spells** step. A wizard, cleric, druid or witch marks the day's spells at its own
+  **Prepared spells** step, up to its spell slots. A spell a feat or patron grants comes in unticked too,
+  and the same step marks it.
 - **How many.** The step does not count how many spells a class knows or prepares at a level. Pick
   the repertoire or spellbook you want, and the spell slots count what you cast.
 - **Spells you already have.** A muse, patron, school, order or feat that gives a focus spell or an
@@ -272,9 +273,8 @@ in either style.
   since Escape rolls against its Athletics DC.
 - **Spells.** Casters cast cantrips, focus spells and the spells ticked **Prepared**. See
   [Spells in fights](#spells-in-fights).
-- **At 0 Hit Points** a character is out of the fight until healing lifts them above 0. There is no
-  dying rule in a fight yet (Engine issue Pasta-Devs/Marinara-Engine#11045), so the Game Master adds
-  wounded on the sheet once the fight ends.
+- **At 0 Hit Points** a character is out of the fight until healing lifts them above 0. The Engine
+  can't run dying in a fight yet, so the Game Master adds wounded on the sheet once the fight ends.
 
 Fist attacks, cover, Hide, Disarm and Feint are among what the Game Master still runs.
 MODELING.md lists everything a fight runs and what it leaves out.
@@ -292,12 +292,16 @@ attack penalty, and a save rolls against the sheet's spell DC.
   counteracting, stay text for the Game Master to run.
 - **Prepared.** A fight offers cantrips, focus spells and the spells ticked **Prepared** on the Spells
   list. 2e fills each slot with one spell at daily preparations; the Engine can't hold that yet, so
-  this package plays prepared casting the way 5e does. A wizard, cleric, druid or witch ticks the
+  this package plays prepared casting the way 5e does. A wizard, cleric, druid or witch marks the
   spells readied for the day, then casts any of them from any slot of the spell's rank or higher while
   slots last.
-- **What to tick yourself.** A bard's repertoire comes in ticked, but tick a bard's muse spell, a spell
-  a feat grants (an ancestry feat's innate spell, for one) and any spell added from the Spells list's
-  own picker.
+- **The Prepared spells step.** After the spell steps, the builder offers the spells on your sheet and
+  ticks the ones you mark. A prepared caster marks up to its spell slots in all, of any rank it casts. A
+  bard's step has no limit and is there for a spell a grant writes unticked, such as the muse spell or a
+  spell a feat or patron grants. Reopening the builder keeps your marks.
+- **Changing the list in play.** Tick or clear **Prepared** on the Spells list, or ask the Game Master
+  to prepare a spell. The Game Master can't prepare more than the step allows. A spell added from the
+  Spells list's own picker comes in unticked.
 - **Versions.** A spell cast with 1 to 3 actions shows once for each count, such as **Force Barrage (2
   actions)**. Heal and Harm show a version for each kind of target: Heal mends an ally and burns the
   undead. Their 3-action area version is the Game Master's.
@@ -310,10 +314,10 @@ MODELING.md names what each spell leaves to the Game Master, grouped by cause.
 
 ## Sheets made before 0.7.0
 
-A spell row made before 0.7.0 has no **Prepared** tick, and a fight offers only ticked rows. Tick each
-spell and focus spell the character should cast; reopening the builder doesn't tick them. A bard's
-spells picked at the old **Spells** step drop from the sheet when the builder reopens: pick them again
-at **Spell repertoire**, and they come in ticked.
+A spell row made before 0.7.0 has no **Prepared** tick, and a fight offers only ticked rows. Reopen the
+builder and mark the character's spells at **Prepared spells**. That step offers no focus spell, so tick
+a focus spell on the Spells list. A bard's spells picked at the old **Spells** step drop from the sheet
+when the builder reopens: pick them again at **Spell repertoire**, and they come in ticked.
 
 ## Sheets made before 0.6.0
 
