@@ -49,6 +49,7 @@ import type {
 } from "@marinara-engine/shared";
 import { cn, generateClientId, getAvatarCropStyle, type AvatarCropValue } from "../../lib/utils";
 import {
+  CALL_MIC_SILENCE_MS,
   CALL_MIC_MIN_PEAK_RMS,
   CALL_MIC_MIN_SEGMENT_MS,
   CALL_MIC_MIN_VOICED_MS,
@@ -1184,6 +1185,27 @@ function ParticipantTile({
   );
 }
 
+const MIC_PREFERENCES = "conversation-calls:microphone";
+function readMicPreferences() {
+  let saved: Record<string, unknown> = {};
+  try {
+    saved = JSON.parse(localStorage.getItem(MIC_PREFERENCES) ?? "{}") ?? {};
+  } catch {
+    // Use the original hands-free settings when browser storage is unavailable.
+  }
+  return {
+    push: saved.push === true,
+    key: typeof saved.key === "string" && /^[A-Z]$/.test(saved.key) ? saved.key : "V",
+    pause: saved.pause === true,
+    noise: saved.noise !== false,
+    silence:
+      typeof saved.silence === "number" && saved.silence >= 1 && saved.silence <= 10
+        ? saved.silence
+        : CALL_MIC_SILENCE_MS / 1000,
+    cooldown: typeof saved.cooldown === "number" && saved.cooldown >= 0 && saved.cooldown <= 2 ? saved.cooldown : 0.5,
+  };
+}
+
 export function ConversationCallSurface({
   chatId,
   session,
@@ -1213,6 +1235,10 @@ export function ConversationCallSurface({
   const [cameraStream, setCameraStream] = useState<MediaStream | null>(null);
   const [screenStream, setScreenStream] = useState<MediaStream | null>(null);
   const [soundboardOpen, setSoundboardOpen] = useState(false);
+  const [mic, setMic] = useState(readMicPreferences);
+  const heldMic = useRef<string | null>(null);
+  const micRequest = useRef(0);
+  const micPausedUntil = useRef(0);
   const [voiceVolumeOpen, setVoiceVolumeOpen] = useState(false);
   const [mutedReminderVisible, setMutedReminderVisible] = useState(false);
   const [mobileChatOpen, setMobileChatOpen] = useState(false);
@@ -1242,7 +1268,7 @@ export function ConversationCallSurface({
   const [myCaptions] = useState(() => createCallCaptions(setMyCaption));
   const [myCaptionsOn, setMyCaptionsOn] = useState(readMyCaptionsOn);
   const callSpeechDropNoticeAtRef = useRef(0);
-  const speechRecognitionRef = useRef<BrowserSpeechRecognition | null>(null);
+  const speechRecognitionRef = useRef<{ recognition: BrowserSpeechRecognition; captionTurn: number } | null>(null);
   const textareaRef = useRef<HTMLTextAreaElement | null>(null);
   const inputBarRef = useRef<HTMLDivElement | null>(null);
   // The phone Call Chat sheet is a chat-local modal. It mounts only in the mobile layout, so one left open
@@ -1302,6 +1328,7 @@ export function ConversationCallSurface({
   const callAudioEnabled = ttsConfig?.callAudioEnabled === true;
   const audioInputMode = ttsConfig?.callAudioInputMode ?? "local_whisper";
   const systemVoiceInputMode = audioInputMode === "system";
+  const pushToTalk = mic.push && !systemVoiceInputMode && callAudioEnabled;
   const nativeInputMode = audioInputMode === "auto";
   const localWhisperInputMode = audioInputMode === "local_whisper";
   const browserSpeechInputMode = audioInputMode === "transcribe";
@@ -1443,8 +1470,8 @@ export function ConversationCallSurface({
     if (userSpeaking) return "Speaking";
     if (recording) return "Listening";
     if (queuedCallInteractions > 0 || playingTurnsRef.current) return "Responding";
-    return "Live";
-  }, [pendingParticipants, queuedCallInteractions, recording, userSpeaking]);
+    return pushToTalk ? `Hold ${mic.key} or the mic to talk` : "Live";
+  }, [mic.key, pendingParticipants, pushToTalk, queuedCallInteractions, recording, userSpeaking]);
 
   const setUserSpeakingState = useCallback((speaking: boolean) => {
     if (userSpeakingRef.current === speaking) return;
@@ -1456,15 +1483,11 @@ export function ConversationCallSurface({
     stream?.getTracks().forEach((track) => track.stop());
   }, []);
 
-  const stopLiveMicCapture = useCallback(() => {
-    if (micVadIntervalRef.current !== null) {
-      window.clearInterval(micVadIntervalRef.current);
-      micVadIntervalRef.current = null;
-    }
-    setUserSpeakingState(false);
+  const stopSegment = useCallback((discard = false) => {
     const segment = micSegmentRef.current;
     micSegmentRef.current = null;
     mediaRecorderRef.current = null;
+    if (segment && discard) segment.recorder.onstop = null;
     if (segment && segment.recorder.state !== "inactive") {
       try {
         segment.recorder.requestData();
@@ -1473,27 +1496,46 @@ export function ConversationCallSurface({
         /* ignore recorder shutdown races */
       }
     }
-    stopStream(micStreamRef.current);
-    micStreamRef.current = null;
-    try {
-      micAudioSourceRef.current?.disconnect();
-    } catch {
-      /* ignore audio node shutdown races */
-    }
-    micAudioSourceRef.current = null;
-    const audioContext = micAudioContextRef.current;
-    micAudioContextRef.current = null;
-    if (audioContext && audioContext.state !== "closed") {
-      void audioContext.close().catch(() => undefined);
-    }
-    try {
-      speechRecognitionRef.current?.abort();
-    } catch {
-      /* ignore speech recognition shutdown races */
-    }
-    speechRecognitionRef.current = null;
-    setRecording(false);
-  }, [setUserSpeakingState, stopStream]);
+  }, []);
+
+  const stopLiveMicCapture = useCallback(
+    (discard = true) => {
+      heldMic.current = null;
+      micRequest.current++;
+
+      if (micVadIntervalRef.current !== null) {
+        window.clearInterval(micVadIntervalRef.current);
+        micVadIntervalRef.current = null;
+      }
+      setUserSpeakingState(false);
+      stopSegment(discard);
+      stopStream(micStreamRef.current);
+      micStreamRef.current = null;
+      try {
+        micAudioSourceRef.current?.disconnect();
+      } catch {
+        /* ignore audio node shutdown races */
+      }
+      micAudioSourceRef.current = null;
+      const audioContext = micAudioContextRef.current;
+      micAudioContextRef.current = null;
+      if (audioContext && audioContext.state !== "closed") {
+        void audioContext.close().catch(() => undefined);
+      }
+      try {
+        const current = speechRecognitionRef.current;
+        speechRecognitionRef.current = null;
+        if (current) {
+          myCaptions.show(current.captionTurn, null);
+          current.recognition.abort();
+        }
+      } catch {
+        /* ignore speech recognition shutdown races */
+      }
+      setRecording(false);
+    },
+    [myCaptions, setUserSpeakingState, stopSegment, stopStream],
+  );
 
   const cleanupLiveCallMedia = useCallback(() => {
     activeCallVoiceRef.current = null;
@@ -1507,6 +1549,7 @@ export function ConversationCallSurface({
   }, [callSpeechQueue, cameraStream, screenStream, stopLiveMicCapture, stopStream]);
 
   useEffect(() => {
+    stopLiveMicCapture();
     callCancelledRef.current = session.status !== "active";
     callPlaybackAbortRef.current?.abort();
     callPlaybackAbortRef.current = session.status === "active" ? new AbortController() : null;
@@ -1519,7 +1562,22 @@ export function ConversationCallSurface({
       ttsService.stop();
       callPlaybackAbortRef.current = null;
     };
-  }, [session.id, session.status]);
+  }, [session.id, session.status, stopLiveMicCapture]);
+
+  useEffect(() => {
+    stopLiveMicCapture();
+  }, [audioInputMode, callAudioEnabled, stopLiveMicCapture]);
+
+  const changeMic = (patch: Partial<typeof mic>) => {
+    stopLiveMicCapture();
+    const next = { ...mic, ...patch };
+    setMic(next);
+    try {
+      localStorage.setItem(MIC_PREFERENCES, JSON.stringify(next));
+    } catch {
+      // Settings still apply to this call.
+    }
+  };
 
   const playEndSoundOnce = useCallback(() => {
     if (playedEndSoundForRef.current === session.id) return;
@@ -1680,9 +1738,26 @@ export function ConversationCallSurface({
   useEffect(
     () =>
       ttsService.subscribe((state, activeId) => {
-        setSpeakingId(state === "playing" && activeId && participantIdsRef.current.has(activeId) ? activeId : null);
+        const speaking =
+          state === "playing" &&
+          activeId &&
+          (participantIdsRef.current.has(activeId) || activeId.startsWith(`${session.id}:`));
+        setSpeakingId(speaking ? activeId : null);
+        if (speaking) {
+          micPausedUntil.current = Infinity;
+          if (mic.pause) {
+            // Finish any open clip now, before a throttled sample timer can record speaker audio.
+            // Browser recognition owns its recorder, so abort that utterance instead.
+            if (speechRecognitionRef.current) stopLiveMicCapture();
+            else stopSegment();
+            userInterruptionVoicedMsRef.current = 0;
+            setUserSpeakingState(false);
+          }
+        } else if (micPausedUntil.current === Infinity) {
+          micPausedUntil.current = Date.now() + mic.cooldown * 1000;
+        }
       }),
-    [],
+    [mic.cooldown, mic.pause, session.id, setUserSpeakingState, stopLiveMicCapture, stopSegment],
   );
 
   useEffect(() => {
@@ -2016,6 +2091,7 @@ export function ConversationCallSurface({
           if (video && video.voiceKey !== speech.voiceKey) endVideo();
           await ttsService.speakSequence(speech.requests, participantId ?? `${session.id}:${step.turnKey}`, {
             signal: controller.signal,
+            allowBackgroundPlayback: true,
             progressive: ttsConfig?.progressivePlayback,
             volume: characterVoicePlaybackVolume,
             muted: characterVoicesMuted,
@@ -2464,10 +2540,10 @@ export function ConversationCallSurface({
 
   const stopRecording = useCallback(() => {
     if (speechRecognitionRef.current) {
-      speechRecognitionRef.current.stop();
+      speechRecognitionRef.current.recognition.stop();
       return;
     }
-    stopLiveMicCapture();
+    stopLiveMicCapture(false);
   }, [stopLiveMicCapture]);
 
   const startBrowserSpeechRecognition = useCallback(() => {
@@ -2487,10 +2563,11 @@ export function ConversationCallSurface({
     const recognition = new Recognition();
     const captionTurn = myCaptions.begin();
     let finalTranscript = "";
-    recognition.continuous = false;
+    recognition.continuous = pushToTalk;
     recognition.interimResults = true;
     recognition.lang = navigator.language || "en-US";
     recognition.onresult = (event) => {
+      if (speechRecognitionRef.current?.recognition !== recognition) return;
       let interim = "";
       for (let index = event.resultIndex; index < event.results.length; index += 1) {
         const result = event.results[index] ?? event.results.item(index);
@@ -2505,6 +2582,8 @@ export function ConversationCallSurface({
       myCaptions.show(captionTurn, `${finalTranscript} ${interim}`, true);
     };
     recognition.onerror = (event) => {
+      if (speechRecognitionRef.current?.recognition !== recognition) return;
+      myCaptions.show(captionTurn, null);
       const error = event.error ?? "unknown";
       setRecording(false);
       speechRecognitionRef.current = null;
@@ -2513,6 +2592,7 @@ export function ConversationCallSurface({
       }
     };
     recognition.onend = () => {
+      if (speechRecognitionRef.current?.recognition !== recognition || callCancelledRef.current) return;
       speechRecognitionRef.current = null;
       setRecording(false);
       const text = finalTranscript.trim();
@@ -2524,7 +2604,7 @@ export function ConversationCallSurface({
         toast.warning("No speech transcript was returned. You can type in the call chat instead.");
       }
     };
-    speechRecognitionRef.current = recognition;
+    speechRecognitionRef.current = { recognition, captionTurn };
     setRecording(true);
     try {
       recognition.start();
@@ -2533,7 +2613,7 @@ export function ConversationCallSurface({
       setRecording(false);
       toast.error(error instanceof Error ? error.message : "Could not start browser speech recognition.");
     }
-  }, [callAudioEnabled, markUserActivity, myCaptions, recording, submitText]);
+  }, [callAudioEnabled, markUserActivity, myCaptions, pushToTalk, recording, submitText]);
 
   const submitRecordedCallMedia = useCallback(
     async (blob: Blob, includeVideo: boolean, transcribed: () => void, captionTurn: number) => {
@@ -2592,6 +2672,7 @@ export function ConversationCallSurface({
       startSystemVoiceTyping();
       return;
     }
+    if (callCancelledRef.current || (mic.pause && Date.now() < micPausedUntil.current)) return;
     markUserActivity();
     if (browserSpeechInputMode && browserSpeechSupported) {
       startBrowserSpeechRecognition();
@@ -2608,16 +2689,23 @@ export function ConversationCallSurface({
     if (recordingWillUseLocalWhisperFallback) {
       toast.info("Browser speech recognition is unavailable here, so Marinara will use Local Whisper instead.");
     }
+    const request = ++micRequest.current;
+    setRecording(true);
     try {
       const stream = await navigator.mediaDevices.getUserMedia({
         audio: {
           echoCancellation: true,
-          noiseSuppression: true,
+          noiseSuppression: mic.noise,
           autoGainControl: true,
           channelCount: 1,
         },
         video: false,
       });
+      // Permission may arrive after release, blur, a different press or hangup.
+      if (request !== micRequest.current || callCancelledRef.current) {
+        stopStream(stream);
+        return;
+      }
       micStreamRef.current = stream;
       const videoTrack =
         nativeInputMode && videoControlsEnabled ? (screenStream ?? cameraStream)?.getVideoTracks()[0] : undefined;
@@ -2626,8 +2714,7 @@ export function ConversationCallSurface({
       const preferredMimeType = chooseRecorderMimeType(includeVideo);
       const AudioContextCtor = getAudioContextCtor();
       if (!AudioContextCtor) {
-        stopStream(stream);
-        micStreamRef.current = null;
+        stopLiveMicCapture();
         toast.error("This browser cannot inspect microphone audio for call transcription.");
         return;
       }
@@ -2636,6 +2723,7 @@ export function ConversationCallSurface({
       if (audioContext.state === "suspended") {
         await audioContext.resume().catch(() => undefined);
       }
+      if (request !== micRequest.current) return;
       const source = audioContext.createMediaStreamSource(stream);
       micAudioSourceRef.current = source;
       const analyser = audioContext.createAnalyser();
@@ -2643,20 +2731,6 @@ export function ConversationCallSurface({
       analyser.smoothingTimeConstant = 0.15;
       source.connect(analyser);
       const timeDomain = new Uint8Array(analyser.fftSize);
-
-      const stopSegment = () => {
-        const segment = micSegmentRef.current;
-        if (!segment) return;
-        micSegmentRef.current = null;
-        mediaRecorderRef.current = null;
-        if (segment.recorder.state === "inactive") return;
-        try {
-          segment.recorder.requestData();
-          segment.recorder.stop();
-        } catch {
-          /* ignore recorder shutdown races */
-        }
-      };
 
       const startSegment = (initialRms: number) => {
         if (micSegmentRef.current) return;
@@ -2682,7 +2756,8 @@ export function ConversationCallSurface({
           if (micSegmentRef.current === segment) micSegmentRef.current = null;
           const durationMs = Date.now() - segment.startedAt;
           if (
-            durationMs < CALL_MIC_MIN_SEGMENT_MS ||
+            callCancelledRef.current ||
+            (!pushToTalk && durationMs < CALL_MIC_MIN_SEGMENT_MS) ||
             segment.voicedMs < CALL_MIC_MIN_VOICED_MS ||
             segment.peakRms < CALL_MIC_MIN_PEAK_RMS ||
             segment.chunks.length === 0
@@ -2697,8 +2772,9 @@ export function ConversationCallSurface({
         recorder.start(500);
       };
 
-      const segmenter = createCallMicSegmenter();
+      const segmenter = createCallMicSegmenter(pushToTalk ? Infinity : mic.silence * 1000);
       micVadIntervalRef.current = window.setInterval(() => {
+        if (mic.pause && Date.now() < micPausedUntil.current) return;
         analyser.getByteTimeDomainData(timeDomain);
         const rms = audioRmsFromTimeDomain(timeDomain);
         const segment = micSegmentRef.current;
@@ -2714,8 +2790,8 @@ export function ConversationCallSurface({
         if (step === "split" || step === "end") stopSegment();
         if (step === "split" || step === "start") startSegment(rms);
       }, CALL_MIC_VAD_INTERVAL_MS);
-      setRecording(true);
     } catch (error) {
+      if (request !== micRequest.current) return;
       stopLiveMicCapture();
       setUserSpeakingState(false);
       setRecording(false);
@@ -2728,6 +2804,8 @@ export function ConversationCallSurface({
     cameraStream,
     enqueueRecordedCallMedia,
     markUserActivity,
+    mic,
+    pushToTalk,
     nativeInputMode,
     recording,
     recordingWillUseLocalWhisperFallback,
@@ -2736,11 +2814,73 @@ export function ConversationCallSurface({
     startBrowserSpeechRecognition,
     startSystemVoiceTyping,
     stopLiveMicCapture,
+    stopSegment,
     stopStream,
     systemVoiceInputMode,
     updateVoiceInterruptionDetector,
     videoControlsEnabled,
   ]);
+
+  const pressMic = useCallback(
+    (source: string) => {
+      if (!pushToTalk || heldMic.current !== null || recording || callCancelledRef.current) return;
+      heldMic.current = source;
+      void startRecording();
+    },
+    [pushToTalk, recording, startRecording],
+  );
+
+  const releaseMic = useCallback(
+    (source: string) => {
+      if (heldMic.current !== source) return;
+      heldMic.current = null;
+      stopRecording();
+    },
+    [stopRecording],
+  );
+
+  useEffect(() => {
+    if (!pushToTalk || session.status !== "active") return;
+    const down = (event: globalThis.KeyboardEvent) => {
+      if (
+        event.defaultPrevented ||
+        event.repeat ||
+        event.isComposing ||
+        event.altKey ||
+        event.ctrlKey ||
+        event.metaKey ||
+        event.shiftKey ||
+        event.key.toUpperCase() !== mic.key
+      )
+        return;
+      if (
+        event.target instanceof HTMLElement &&
+        (event.target.isContentEditable || event.target.closest("input,textarea,select,[role=textbox],[role=dialog]"))
+      )
+        return;
+      event.preventDefault();
+      pressMic(`key:${event.code || event.key.toUpperCase()}`);
+    };
+    const up = (event: globalThis.KeyboardEvent) => {
+      releaseMic(`key:${event.code || event.key.toUpperCase()}`);
+    };
+    const cancel = () => {
+      if (heldMic.current !== null) stopLiveMicCapture();
+    };
+    const hide = () => {
+      if (document.hidden) cancel();
+    };
+    window.addEventListener("keydown", down);
+    window.addEventListener("keyup", up, true);
+    window.addEventListener("blur", cancel);
+    document.addEventListener("visibilitychange", hide);
+    return () => {
+      window.removeEventListener("keydown", down);
+      window.removeEventListener("keyup", up, true);
+      window.removeEventListener("blur", cancel);
+      document.removeEventListener("visibilitychange", hide);
+    };
+  }, [mic.key, pressMic, pushToTalk, releaseMic, session.status, stopLiveMicCapture]);
 
   const playSound = useCallback((sound: ConversationCallSound) => {
     if (sound.builtIn) {
@@ -2752,14 +2892,20 @@ export function ConversationCallSurface({
   }, []);
 
   const handleEnd = useCallback(async () => {
+    const playback = callPlaybackAbortRef.current;
     callCancelledRef.current = true;
-    callPlaybackAbortRef.current?.abort();
+    playback?.abort();
     cleanupLiveCallMedia();
     playEndSoundOnce();
     try {
       await endCall.mutateAsync(session.id);
       onEnded?.();
     } catch (error) {
+      // Only reopen the same active call. A new session or an unmount replaces this controller.
+      if (playback && callPlaybackAbortRef.current === playback) {
+        callCancelledRef.current = false;
+        callPlaybackAbortRef.current = new AbortController();
+      }
       toast.error(error instanceof Error ? error.message : "Could not end the call.");
     }
   }, [cleanupLiveCallMedia, endCall, onEnded, playEndSoundOnce, session.id]);
@@ -3115,7 +3261,7 @@ export function ConversationCallSurface({
             </div>
           ) : null}
 
-          {mutedReminderVisible && !recording ? (
+          {mutedReminderVisible && !recording && !pushToTalk && !voiceVolumeOpen ? (
             <div
               className="absolute inset-x-3 bottom-24 z-30 mx-auto rounded-xl border border-[var(--marinara-chat-chrome-panel-border)] bg-[var(--marinara-chat-chrome-panel-bg)] px-3 py-2.5 pr-8 text-left text-xs leading-relaxed text-[var(--marinara-chat-chrome-panel-title)] shadow-xl shadow-black/25 sm:hidden"
               role="status"
@@ -3185,7 +3331,10 @@ export function ConversationCallSurface({
                 </div>
               )}
               {voiceVolumeOpen && (
-                <div className="absolute bottom-full left-1/2 z-30 mb-2 flex w-[min(18rem,calc(100vw-1.5rem))] -translate-x-1/2 flex-col gap-3 rounded-lg border border-[var(--marinara-chat-chrome-panel-border)] bg-[var(--marinara-chat-chrome-panel-bg)] p-3 shadow-xl">
+                <div
+                  style={{ width: "min(20rem, calc(100vw - 1.5rem))", maxHeight: "min(calc(100dvh - 8rem), 50dvh)" }}
+                  className="absolute bottom-full left-1/2 z-30 mb-2 flex overflow-y-auto -translate-x-1/2 flex-col gap-3 rounded-lg border border-[var(--marinara-chat-chrome-panel-border)] bg-[var(--marinara-chat-chrome-panel-bg)] p-3 shadow-xl"
+                >
                   <div className="flex items-center justify-between gap-2">
                     <span className="text-xs font-semibold text-[var(--marinara-chat-chrome-panel-title)]">
                       Character volume
@@ -3218,6 +3367,80 @@ export function ConversationCallSurface({
                       aria-label="Character voice volume"
                     />
                   </div>
+                  {callAudioEnabled && !systemVoiceInputMode && (
+                    <fieldset className="grid gap-3 border-t border-[var(--marinara-chat-chrome-panel-border)] pt-3 text-sm text-[var(--marinara-chat-chrome-panel-text)]">
+                      <legend className="pr-2 text-xs font-semibold">Microphone</legend>
+                      <label className="flex items-center gap-2">
+                        <input
+                          type="checkbox"
+                          checked={mic.push}
+                          onChange={(e) => changeMic({ push: e.currentTarget.checked })}
+                        />
+                        Push to talk
+                      </label>
+                      {mic.push && (
+                        <label className="flex items-center justify-between">
+                          Hold key or mic button
+                          <select
+                            className="rounded border bg-[var(--background)] px-2 py-1"
+                            value={mic.key}
+                            onChange={(e) => changeMic({ key: e.currentTarget.value })}
+                          >
+                            {Array.from("ABCDEFGHIJKLMNOPQRSTUVWXYZ", (key) => (
+                              <option key={key}>{key}</option>
+                            ))}
+                          </select>
+                        </label>
+                      )}
+                      <label className="flex items-center gap-2">
+                        <input
+                          type="checkbox"
+                          checked={mic.pause}
+                          onChange={(e) => changeMic({ pause: e.currentTarget.checked })}
+                        />
+                        Pause mic during replies
+                      </label>
+                      {mic.pause && (
+                        <label className="grid gap-1">
+                          Resume after {mic.cooldown} s
+                          <input
+                            type="range"
+                            min="0"
+                            max="2"
+                            step="0.1"
+                            value={mic.cooldown}
+                            onChange={(e) => changeMic({ cooldown: Number(e.currentTarget.value) })}
+                          />
+                        </label>
+                      )}
+                      {(!browserSpeechInputMode || !browserSpeechSupported) && (
+                        <>
+                          <label className="flex items-center gap-2">
+                            <input
+                              type="checkbox"
+                              checked={mic.noise}
+                              onChange={(e) => changeMic({ noise: e.currentTarget.checked })}
+                            />
+                            Noise suppression
+                          </label>
+                          {!mic.push && (
+                            <label className="grid gap-1">
+                              End turn after silence ({mic.silence} s)
+                              <input
+                                type="range"
+                                min="1"
+                                max="10"
+                                step="1"
+                                value={mic.silence}
+                                onChange={(e) => changeMic({ silence: Number(e.currentTarget.value) })}
+                              />
+                            </label>
+                          )}
+                        </>
+                      )}
+                      {recording && <p className="text-xs">Changing a microphone setting stops recording.</p>}
+                    </fieldset>
+                  )}
                 </div>
               )}
 
@@ -3233,7 +3456,7 @@ export function ConversationCallSurface({
                 }
               >
                 <div className="relative flex min-w-0 justify-center max-sm:w-full">
-                  {mutedReminderVisible && !recording ? (
+                  {mutedReminderVisible && !recording && !pushToTalk && !voiceVolumeOpen ? (
                     <div
                       className="absolute bottom-full left-1/2 z-30 mb-3 hidden w-64 max-w-[calc(100vw-2rem)] -translate-x-1/2 rounded-xl border border-[var(--marinara-chat-chrome-panel-border)] bg-[var(--marinara-chat-chrome-panel-bg)] px-3 py-2.5 pr-8 text-left text-xs leading-relaxed text-[var(--marinara-chat-chrome-panel-title)] shadow-xl shadow-black/25 sm:block"
                       role="status"
@@ -3251,28 +3474,63 @@ export function ConversationCallSurface({
                   ) : null}
                   <button
                     type="button"
-                    onClick={recording ? stopRecording : startRecording}
+                    onClick={pushToTalk ? undefined : recording ? stopRecording : startRecording}
+                    onKeyDown={(event) => {
+                      if (pushToTalk && (event.key === " " || event.key === "Enter")) {
+                        event.preventDefault();
+                        if (!event.repeat) pressMic("button");
+                      }
+                    }}
+                    onKeyUp={(event) => {
+                      if (event.key === " " || event.key === "Enter") releaseMic("button");
+                    }}
+                    onBlur={() => {
+                      if (heldMic.current === "button") stopLiveMicCapture();
+                    }}
+                    onPointerDown={(event) => {
+                      if (!pushToTalk || event.button !== 0 || !event.isPrimary) return;
+                      event.currentTarget.setPointerCapture(event.pointerId);
+                      pressMic(String(event.pointerId));
+                    }}
+                    onPointerUp={(event) => releaseMic(String(event.pointerId))}
+                    onPointerCancel={(event) => {
+                      if (heldMic.current === String(event.pointerId)) stopLiveMicCapture();
+                    }}
+                    onLostPointerCapture={(event) => {
+                      if (heldMic.current === String(event.pointerId)) stopLiveMicCapture();
+                    }}
+                    onContextMenu={(event) => {
+                      if (pushToTalk) event.preventDefault();
+                    }}
+                    style={pushToTalk ? { touchAction: "none", userSelect: "none" } : undefined}
+                    aria-keyshortcuts={pushToTalk ? mic.key : undefined}
                     disabled={!callAudioEnabled}
                     aria-pressed={recording}
-                    className={cn(callControlButtonClass, recording && "mari-chrome-control--selected")}
+                    className={cn(
+                      callControlButtonClass,
+
+                      recording && "mari-chrome-control--selected",
+                    )}
                     title={
                       !callAudioEnabled
                         ? "Enable call audio in Chat Settings"
-                        : recording
-                          ? nativeInputMode
-                            ? "Mute microphone"
+                        : pushToTalk
+                          ? `Hold to talk (${mic.key})`
+                          : recording
+                            ? nativeInputMode
+                              ? "Mute microphone"
+                              : systemVoiceInputMode
+                                ? "Stop dictation"
+                                : "Mute microphone"
                             : systemVoiceInputMode
-                              ? "Stop dictation"
-                              : "Mute microphone"
-                          : systemVoiceInputMode
-                            ? "Use manual system dictation"
-                            : recordingWillUseLocalWhisperFallback
-                              ? "Unmute microphone with Local Whisper"
-                              : nativeInputMode
-                                ? "Unmute microphone with provider-native audio"
-                                : localWhisperInputMode
-                                  ? "Unmute microphone with Local Whisper"
-                                  : "Speak with browser speech recognition"
+                              ? "Use manual system dictation"
+                              : recordingWillUseLocalWhisperFallback
+                                ? "Unmute microphone with Local Whisper"
+                                : nativeInputMode
+                                  ? "Unmute microphone with provider-native audio"
+                                  : localWhisperInputMode
+                                    ? "Unmute microphone with Local Whisper"
+                                    : "Speak with browser speech recognition"
                     }
                   >
                     {recording ? (
@@ -3354,7 +3612,7 @@ export function ConversationCallSurface({
                   }}
                   aria-pressed={voiceVolumeOpen || characterVoicesMuted}
                   className={callControlButtonClass}
-                  title={`Character volume: ${characterVoiceVolumeLabel}`}
+                  title={`Character volume: ${characterVoiceVolumeLabel} · Microphone settings`}
                 >
                   {characterVoicesMuted ? (
                     <VolumeX className={callControlIconClass} />

@@ -162,6 +162,12 @@
     "conversation-calls": {
       "versions": [
         {
+          "version": "1.6.0",
+          "date": "2026-12-19",
+          "notes": "- Open Character volume in a call to set up Push to talk. Hold the mic button or a letter key while you speak and release it to send. Open mic still works as before. (#3018)\n- To keep the mic from picking up replies, turn on Pause mic during replies and choose how long to wait afterward. Local Whisper and provider audio also let you set noise suppression and the length of a pause that ends your turn. Calls asks compatible versions of the Engine to keep playing replies in a background tab. (#3018)",
+          "highlight": true
+        },
+        {
           "version": "1.5.0",
           "date": "2026-12-18",
           "notes": "- Changed: Calls now asks Marinara Engine for the character or persona avatar a call video starts from, instead of opening the Engine's avatars folder itself, another step toward a Marinara app that runs without Node.js. Call videos are made from the same avatar as before, and your clips and sounds stay where they are. Needs a Marinara Engine with capability API 1.867 or newer; an older Engine keeps the Calls it has. (#3002)\n- Fixed: on another device that entered only the admin secret, or that Marinara lets in without its login (an allowed network address or Tailscale), character clips and soundboard sounds play again, as they did before 1.4.0. They now load wherever Marinara's own avatars and gallery pictures load. Needs capability API 1.869; with an older Engine they still need Marinara's login on another device, as in 1.4.0. (#3002)",
@@ -273,12 +279,6 @@
           "version": "1.1.1",
           "date": "2026-10-09",
           "notes": "- Mic recording calls no longer lose some of your speech with \"Selected provider/model cannot receive provider-native audio input.\"\n- A call left in a background tab or behind other windows no longer cuts a sentence into pieces at short pauses. It now waits until it has heard about 3 seconds of quiet, so replies there can take a little longer.",
-          "highlight": true
-        },
-        {
-          "version": "1.1.0",
-          "date": "2026-10-09",
-          "notes": "- Mic recording calls use your own speech-to-text server when it is turned on in Connections → Speech to Text (newer Engines). Local Whisper still handles speech when the server is off or fails.\n- Speech you record while an earlier clip is still being transcribed now waits its turn instead of being dropped.",
           "highlight": true
         }
       ]

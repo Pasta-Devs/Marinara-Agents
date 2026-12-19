@@ -74,6 +74,23 @@ async function main() {
     },
   );
 
+  // A thinking pause ends a short open-mic turn, but not a longer one or a held button.
+  for (const [silence, expected] of [
+    [1000, "end"],
+    [6000, "wait"],
+    [Infinity, "wait"],
+  ] as const) {
+    const mic = createCallMicSegmenter(silence);
+    mic.check(LOUD, 0, null);
+    let step;
+    for (let now = 120; now <= 4200; now += 120) {
+      step = mic.check(QUIET, now, 0).step;
+      if (step === "end") break;
+    }
+    assert.equal(step, expected);
+    assert.equal(mic.check(LOUD, CALL_MIC_MAX_SEGMENT_MS, 0).step, "split");
+  }
+
   // Speech with 1 and 2 second pauses is one clip, which ends 3 seconds after the last speech.
   {
     const { clips, lastSpeechAt } = record([

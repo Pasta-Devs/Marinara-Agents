@@ -1,5 +1,10 @@
 # Calls release notes
 
+## 1.6.0 — 2026-12-19
+
+- Open Character volume in a call to set up Push to talk. Hold the mic button or a letter key while you speak and release it to send. Open mic still works as before. (#3018)
+- To keep the mic from picking up replies, turn on Pause mic during replies and choose how long to wait afterward. Local Whisper and provider audio also let you set noise suppression and the length of a pause that ends your turn. Calls asks compatible versions of the Engine to keep playing replies in a background tab. (#3018)
+
 ## 1.5.0 — 2026-12-18
 
 - Changed: Calls now asks Marinara Engine for the character or persona avatar a call video starts from, instead of opening the Engine's avatars folder itself, another step toward a Marinara app that runs without Node.js. Call videos are made from the same avatar as before, and your clips and sounds stay where they are. Needs a Marinara Engine with capability API 1.867 or newer; an older Engine keeps the Calls it has. (#3002)
