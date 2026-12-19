@@ -8390,13 +8390,14 @@ try {
     for (const id of ["shield_raised", "shield_raised_buckler", "shield_block"])
       assert.equal(sheet.live.conditions.find((each) => each.id === id).pickable, false, `${id} is picked by hand`);
 
-    // every shield can be raised, for the condition its bonus names; nothing else can
+    // every shield can be raised, for the condition its bonus names and only while it is in hand; nothing else can
     for (const entry of entriesOf("armor")) {
       const raised =
         entry.item.category === "shield"
           ? {
               condition: entry.item.stats.shield_bonus === 1 ? "shield_raised_buckler" : "shield_raised",
               duration: { rounds: 1, at: "turn-start" },
+              whileItemWorn: true,
             }
           : undefined;
       assert.deepEqual(

@@ -3589,7 +3589,8 @@ function itemEntry(source, where, items, raised) {
   if (stats.armor_category > 0) worked.category_neg = -stats.armor_category;
   if (stats.strength > 0) worked.strength_neg = -stats.strength;
   if (stats.speed_penalty < 0 && slots?.body) worked.speed_relief = 5;
-  // a shield is raised for one action, which puts on the condition its bonus names
+  // a shield is raised for one action, which puts on the condition its bonus names; on the sheet, where no turns
+  // run it out, it ends when the shield is put away
   let use;
   if (category === "shield") {
     const condition = raised.get(stats.shield_bonus);
@@ -3602,7 +3603,7 @@ function itemEntry(source, where, items, raised) {
       kind: "buff",
       targets: "self",
       budget: "actions",
-      applies: [{ condition, duration: { rounds: 1, at: "turn-start" } }],
+      applies: [{ condition, duration: { rounds: 1, at: "turn-start" }, whileItemWorn: true }],
     };
   }
   return {

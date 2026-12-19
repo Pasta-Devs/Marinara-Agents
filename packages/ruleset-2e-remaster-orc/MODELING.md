@@ -288,7 +288,11 @@ opponent the Game Master invents gets none of them.
 
 - **Raise a Shield** costs one action for anyone holding a shield, trained or not. It gives +2 to Armor
   Class, or +1 with a buckler, until the start of the holder's next turn. Left to the Game Master:
-  - the bonus stays until then even if the shield is dropped or put away;
+  - a shield lost in the middle of a fight. No fight action puts one away, so if the story takes it, its
+    bonus stays until the holder's next turn, Reactive Shield's too;
+  - a shield raised outside a fight, from the item's **Use** button. No turns pass there, so it stays raised
+    on the sheet until it is put away, and a fight begins with it up. Raising it again in the fight gives it
+    the usual one round;
   - a tower shield gives +2. The +4 it gives with Take Cover is text.
 - **Shield Block** is a reaction, offered when a blow hits a character whose shield is raised. Bludgeoning,
   piercing and slashing damage drops by the shield's Hardness. A fighter, a druid and a warpriest have the

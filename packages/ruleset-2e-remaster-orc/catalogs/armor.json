@@ -45,7 +45,13 @@
         "slots": { "hands": 1 },
         "stats": { "bulk": 0.1, "hands": 1, "hardness": 3, "shield_bonus": 1, "shield_bt": 3, "shield_hp": 6 },
         "use": {
-          "applies": [{ "condition": "shield_raised_buckler", "duration": { "at": "turn-start", "rounds": 1 } }],
+          "applies": [
+            {
+              "condition": "shield_raised_buckler",
+              "duration": { "at": "turn-start", "rounds": 1 },
+              "whileItemWorn": true
+            }
+          ],
           "budget": "actions",
           "kind": "buff",
           "label": "Raise a Shield",
@@ -375,7 +381,9 @@
         "slots": { "hands": 1 },
         "stats": { "bulk": 1, "hands": 1, "hardness": 5, "shield_bonus": 2, "shield_bt": 10, "shield_hp": 20 },
         "use": {
-          "applies": [{ "condition": "shield_raised", "duration": { "at": "turn-start", "rounds": 1 } }],
+          "applies": [
+            { "condition": "shield_raised", "duration": { "at": "turn-start", "rounds": 1 }, "whileItemWorn": true }
+          ],
           "budget": "actions",
           "kind": "buff",
           "label": "Raise a Shield",
@@ -434,7 +442,9 @@
           "speed_penalty": -5
         },
         "use": {
-          "applies": [{ "condition": "shield_raised", "duration": { "at": "turn-start", "rounds": 1 } }],
+          "applies": [
+            { "condition": "shield_raised", "duration": { "at": "turn-start", "rounds": 1 }, "whileItemWorn": true }
+          ],
           "budget": "actions",
           "kind": "buff",
           "label": "Raise a Shield",
@@ -452,7 +462,9 @@
         "slots": { "hands": 1 },
         "stats": { "bulk": 1, "hands": 1, "hardness": 3, "shield_bonus": 2, "shield_bt": 6, "shield_hp": 12 },
         "use": {
-          "applies": [{ "condition": "shield_raised", "duration": { "at": "turn-start", "rounds": 1 } }],
+          "applies": [
+            { "condition": "shield_raised", "duration": { "at": "turn-start", "rounds": 1 }, "whileItemWorn": true }
+          ],
           "budget": "actions",
           "kind": "buff",
           "label": "Raise a Shield",

@@ -55,8 +55,8 @@
     },
     {
       "path": "catalogs/armor.json",
-      "sha256": "3ded0e01a9ac6e3497e81673b5e645f82295a55ffffd878c6637a8e8a9f8c9ea",
-      "bytes": 14771
+      "sha256": "bc60808e2e1daaa90a745f9abacb8abb6751ad06b4902104c0cef6a0b8fbc426",
+      "bytes": 15013
     },
     {
       "path": "catalogs/backgrounds.json",
