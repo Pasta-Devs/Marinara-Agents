@@ -611,6 +611,39 @@ test("only chapters the head condensed, that every scene may know, at least the 
   assert.deepEqual((await plan(["Nothing in particular."])).recalled, ["main-2", "main-3", "main-4"]);
 });
 
+test("the protagonist can recall a solo chapter in later main plans and scenes with or without a lead", async () => {
+  const t = await harbour("r-recallsolo-aaaaaa");
+  await t.store.updateDoc(runDocTarget("chapter", chapterId(t.runId, "main-1")), normalizeChapter, (chapter) =>
+    chapter ? { ...chapter, lead: "", nodes: [{ i: 0, kind: "beat", guide: "Explore.", cast: [] }] } : chapter,
+  );
+  const summaries = {
+    [keyOf("main-1")]: "You found the bell beneath the pier.",
+    [keyOf("main-2")]: "Kai kept the bell's secret.",
+  };
+  await saveStoryMemory(t.store, t.runId, { head: HEAD, covered: Object.keys(summaries), summaries });
+  await t.recall.ensure(t.runId);
+  await settled(t.recall, t.runId);
+  for (const recallLed of [null, SOL]) {
+    const options = { cast: recallLed ? [recallLed] : [], continues: "main" as const, cached: {}, recallLed };
+    const plan = await recallText({ store: t.store, recall: t.recall }, t.runId, {
+      ...options,
+      job: "structured",
+      chooseBy: ["bell"],
+    });
+    assert.deepEqual(plan.recalled, ["main-1"]);
+    const scene = await recallText({ store: t.store }, t.runId, {
+      ...options,
+      job: "narration",
+      recalled: plan.recalled,
+      recallPieces: plan.recallPieces,
+    });
+    for (const prompt of [plan, scene]) {
+      assert.match(prompt.text, /You found the bell beneath the pier/);
+      assert.doesNotMatch(prompt.text, /Kai kept/);
+    }
+  }
+});
+
 test("a new lead recalls marked public events and old scenes witnessed together, never another lead's private details", async () => {
   const t = await harbour("r-recallpublic-aaaaaa");
   const cast = [KAI, SOL];
@@ -650,6 +683,26 @@ test("a new lead recalls marked public events and old scenes witnessed together,
     recallPieces: result.recallPieces,
   });
   assert.equal(scene.text, result.text);
+  // No one is a deliberate choice. A later scene can have a guest who did not witness any of these chapters.
+  const solo = { ...options, cast: [], recallLed: null };
+  const independent = await recallText({ store: t.store, recall: t.recall }, t.runId, {
+    ...solo,
+    chooseBy: ["bell"],
+  });
+  const guest = await recallText({ store: t.store }, t.runId, {
+    ...solo,
+    job: "narration",
+    cast: [MIR],
+    recalled: ["main-2", "main-3"],
+    recallPieces: independent.recallPieces,
+  });
+  for (const context of [independent, guest]) {
+    assert.match(context.text, /The bell melted into a brooch/);
+    assert.doesNotMatch(
+      context.text,
+      /ledger|Nobody knew|Private title|before them both|in private|malformed|private route/,
+    );
+  }
   const publicOnly = normalizeChapter({
     ...(await t.store.readDoc(chapterId(t.runId, "main-2"), normalizeChapter)),
     recalled: [],

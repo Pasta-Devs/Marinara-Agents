@@ -1693,6 +1693,59 @@ test("#2458: a friend who speaks in a main chapter earns 50 friendship once it i
   assert.deepEqual(again.body.grants, [], "paid once");
 });
 
+test("a solo chapter remembers a guest's grievance without moving affection and can end on a riddle alone", async () => {
+  const t = await storyWorld({
+    runKey: "r-solo-aaaaaa",
+    lis: { [KAI]: { points: 90 } },
+    replies: router((i) =>
+      i === 0
+        ? twoChoices()
+        : beatReply({
+            segments: [{ speaker: "", text: "The last lamp goes dark." }],
+            riddle: { question: "Which light went out first?", answer: "North" },
+          }),
+    ),
+  });
+  const chapter: Chapter = {
+    key: "main-1",
+    kind: "main",
+    number: 1,
+    lead: "",
+    title: "The Lantern Trail",
+    tags: [],
+    summary: "",
+    nodes: [
+      // Even a stale side-with marker cannot force affection changes.
+      { i: 0, kind: "beat", guide: "Ask about the lamps.", cast: [KAI, MIR], sideWith: true },
+      { i: 1, kind: "beat", guide: "Trace the failing lights alone.", cast: [], riddle: true },
+    ],
+    ledger: { relationship: [], conflict: [], offscreen: [] },
+    plannedAt: "2026-12-19T12:00:00.000Z",
+    connectionId: "conn-text",
+  };
+  await t.store.mutateDoc(runDocTarget("chapter", chapterId(t.runId, chapter.key)), normalizeChapter, () => chapter);
+  const first = await t.call("POST", beatPath, {}, node(0));
+  assert.equal(first.status, 200, JSON.stringify(first.body));
+  const choose = (choice: string, option: string) => t.call("POST", `${beatPath}/choose`, { choice, option }, node(0));
+  const mocked = await choose("choice-2", "option-2");
+  assert.deepEqual(mocked.body.rememberedBy, [KAI]);
+  assert.deepEqual(mocked.body.affection, []);
+  assert.equal((await choose("choice-1", "option-1")).status, 200);
+  const read = (i: number) => t.call("POST", `${beatPath}/read`, { segment: 99 }, node(i));
+  assert.deepEqual((await read(0)).body.grants, [{ source: "beat", starlight: 50 }]);
+  const last = await t.call("POST", beatPath, {}, node(1));
+  assert.equal(last.status, 200, JSON.stringify(last.body));
+  assert.equal(last.body.beat.choices[0].id, RIDDLE_CHOICE);
+  const answer = { choice: RIDDLE_CHOICE, option: OWN_OPTION, own: { kind: "action", text: "North" } };
+  assert.equal((await t.call("POST", `${beatPath}/choose`, answer, node(1))).status, 200);
+  assert.deepEqual((await read(1)).body.grants, [
+    { source: "beat", starlight: 50 },
+    { source: "chapter", starlight: 160 },
+  ]);
+  const kai = (await t.state()).lis[KAI]!;
+  assert.deepEqual([kai.points, kai.trust, kai.grievances.length], [90, 1, 1]);
+});
+
 test("reading the last node completes the chapter once: Starlight, Lead and Foil affection, ledger, lastLead", async () => {
   const t = await plannedWorld("r-done-aaaaaa");
   const reads = await readThrough(t, 0, 6);

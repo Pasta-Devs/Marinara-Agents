@@ -85,6 +85,7 @@ test("the economy's numbers are pinned", () => {
       tenWishes: 1000,
       starlight: {
         beat: 30,
+        soloBeat: 50,
         chapter: 160,
         routeChapter: 300,
         date: 120,
@@ -385,6 +386,46 @@ const chapter = (changes: Partial<ReadChapter> = {}): ReadChapter => ({
     offscreen: [{ li: MIR, line: "Mireille audits the vault." }],
   },
   ...changes,
+});
+
+test("a solo choice keeps trust and tension changes without affection gains or losses", () => {
+  const before = fresh();
+  before.lis[MIR]!.points = 80;
+  const result = pick(
+    before,
+    [
+      { li: KAI, trust: 1, affection: 30 },
+      { li: MIR, trust: -1, tension: 1, affection: -10 },
+    ],
+    { i: 0, solo: true },
+  );
+  assert.deepEqual(result.affection, []);
+  assert.deepEqual(result.rememberedBy, [KAI, MIR]);
+  const { lis } = result.state;
+  assert.deepEqual([lis[KAI]!.points, lis[MIR]!.points], [0, 80]);
+  assert.deepEqual([lis[KAI]!.trust, lis[MIR]!.trust, lis[MIR]!.tension], [1, -1, 1]);
+});
+
+test("a main chapter without a lead pays 50 per scene once, keeps its ledger and never pays a stray foil", () => {
+  const solo = chapter({ lead: "" });
+  let state = fresh();
+  for (const { i } of solo.nodes) {
+    const read = readBeatToEnd(saved(state), solo, i, { at: AT, dayKey: DAY });
+    const final = i === solo.nodes.length - 1;
+    assert.deepEqual(read.grants, [
+      { source: "beat", starlight: 50 },
+      ...(final ? [{ source: "chapter", starlight: 160 }] : []),
+    ]);
+    assert.equal(read.chapterDone, final);
+    state = saved(read.state);
+    assert.deepEqual(readBeatToEnd(state, solo, i).grants, []);
+  }
+  assert.equal(state.wallet.starlight, 2000 + 3 * 50 + 160);
+  assert.deepEqual([state.lis[KAI]!.points, state.lis[MIR]!.points], [0, 0]);
+  assert.equal(state.lis[KAI]!.lastLead, fresh().lis[KAI]!.lastLead);
+  assert.equal(state.ledgers.relationship[0]!.line, solo.ledger.relationship[0]!.line);
+  const prologue = chapter({ key: "prologue", kind: "prologue", lead: "" });
+  assert.deepEqual(readBeatToEnd(fresh(), prologue, 0).grants, [{ source: "beat", starlight: 30 }]);
 });
 
 test("reading pays each beat once and the chapter once, saves its ledger and records the Lead", () => {

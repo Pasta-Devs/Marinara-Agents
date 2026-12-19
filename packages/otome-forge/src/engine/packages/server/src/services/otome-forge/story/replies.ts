@@ -11,7 +11,7 @@ import type {
   NodeKind,
   Unit,
 } from "../../../../../client/src/features/otome-forge/shared/api-types.js";
-import { QUESTION_MAX } from "../../../../../client/src/features/otome-forge/shared/arcs.js";
+import { QUESTION_MAX, isSoloMain } from "../../../../../client/src/features/otome-forge/shared/arcs.js";
 import { LIMIT_IDS } from "../../../../../client/src/features/otome-forge/shared/content.js";
 
 /** The kinds of angst a conflict seed may be; a new seed never repeats one of that love interest's last two. */
@@ -143,11 +143,11 @@ export function sideWithFits<U extends Pick<Unit, "id">>(
 
 /** The love interests a node's side-with scene is between: a main chapter's marked node that fits, or null. */
 export function sideWithCast<U extends Pick<Unit, "id">>(
-  chapter: Pick<Chapter, "kind">,
+  chapter: Pick<Chapter, "kind" | "lead">,
   node: Pick<ChapterNode, "kind" | "cast" | "sideWith">,
   units: readonly U[],
 ): U[] | null {
-  return chapter.kind === "main" && node.sideWith ? sideWithFits(node, units) : null;
+  return chapter.kind === "main" && !isSoloMain(chapter) && node.sideWith ? sideWithFits(node, units) : null;
 }
 
 // P6's reply: a beat (the prompt: S/prompts.ts beatMessages)

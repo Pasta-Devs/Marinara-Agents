@@ -220,6 +220,7 @@ import {
   ROUTE_NODES_MAX,
   ROUTE_NODES_MIN,
   affectionLevel,
+  isSoloMain,
   stageRow,
 } from "../../../../client/src/features/otome-forge/shared/arcs.js";
 import {
@@ -2865,12 +2866,13 @@ export function arcPlanMessages(
       ? "You are the arc planner of an otome visual novel: a character-driven romance mystery. You plan one story arc: a run of main chapters with one goal (a happening, an adventure, a problem to deal with, or a mystery of its own, solved in its last chapter), one big event near its end, and the central mystery's reveals placed where they land. Each chapter is planned later from your outline, one at a time."
       : "You are the arc planner of an otome visual novel: a character-driven romance. You plan one story arc: a run of main chapters with one shared goal or situation (a happening, an adventure, a project, or a personal dilemma, resolved in its last chapter) and one big event near its end. Each chapter is planned later from your outline, one at a time.",
     "Reply with ONLY a JSON object of this shape:",
-    `{"kind": "${breathing ? "breathing" : "story"}", "label": "<2–5 words, spoiler-free; the player sees this>", "theme": "<one short sentence>", "goal": "<one short sentence: what the protagonist is after in this arc>", "directions": "<one or two short sentences>", "chapters": ["<one short sentence per chapter, in play order>"], "endsWith": ${breathing ? "null" : '{"what": "<one short sentence: the big event the last chapter carries, and the answer when the goal is a mystery>", "chapter": 0}'}, "reveals": [{"chapter": 0, "kind": "piece|truth", "li": "<love interest id, piece only>", "what": "<one sentence: what the protagonist learns>"}], "antagonist": {"name": "<name>", "want": "<one short sentence>", "whyNow": "<one short sentence>"}` +
+    `{"kind": "${breathing ? "breathing" : "story"}", "label": "<2–5 words, spoiler-free; the player sees this>", "theme": "<one short sentence>", "goal": "<one short sentence: what the protagonist is after in this arc>", "directions": "<one or two short sentences>", "chapters": ["<one short sentence per chapter, in play order>"], "appearances": [{"chapter": 1, "li": "<love interest id>"}], "endsWith": ${breathing ? "null" : '{"what": "<one short sentence: the big event the last chapter carries, and the answer when the goal is a mystery>", "chapter": 0}'}, "reveals": [{"chapter": 0, "kind": "piece|truth", "li": "<love interest id, piece only>", "what": "<one sentence: what the protagonist learns>"}], "antagonist": {"name": "<name>", "want": "<one short sentence>", "whyNow": "<one short sentence>"}` +
       (newcomer ? ', "newcomer": {"how": "<one short sentence: the scene they are met in>"}' : "") +
       ', "judgment": {"question": "<one short question>", "answers": ["<plausible answer>", "<plausible answer>"], "chapters": [0]}}',
     "FIELDS",
     `- chapters: ${count} short purposes, in play order. Each is one sentence of about 12 words and must not exceed ${ARC_PURPOSE_WORDS}. Say what happens in that chapter, not how it is written.`,
-    "- chapter positions are 1-based within this arc (1 is its first chapter): endsWith.chapter, each reveals[].chapter and judgment.chapters. Never write a chapter number of your own.",
+    "- appearances: optional. For each love interest whose presence on the page a chapter's purpose requires, give their id and that chapter's position. Keep this sparse. Omit offscreen mentions and leave the rest of the cast open.",
+    "- chapter positions are 1-based within this arc (1 is its first chapter): appearances[].chapter, endsWith.chapter, each reveals[].chapter and judgment.chapters. Never write a chapter number of your own.",
     !centralMystery
       ? "- reveals: leave it empty. This story has no central mystery."
       : nothingLeft
@@ -3182,6 +3184,18 @@ export interface ChapterPlanInput {
 /** P5's rule, while a side-with scene may come; the story's content settings decide how heated the argument gets. */
 const SIDE_WITH_PLAN_RULE = `- SIDE WITH (optional, at most one node): when two to ${SIDE_WITH_MAX} love interests share a beat node and the story gives them a real disagreement (they argue, or want to handle something differently), you may set "sideWith": true on that node; its guide says what they disagree on and where each of them stands. The narrator then lets the protagonist side with one of them. Only when it rises from the story; never invent a disagreement to use it.`;
 
+/** The arc's big event still happens when the protagonist has no love interest leading the chapter. */
+function arcEndingInstruction(arc: StoryArc, number: number, independent: boolean): string {
+  if (number !== arc.endsAt) return arc.endsWith ? `Chapter ${arc.endsAt} ends the arc: ${arc.endsWith.what}` : "";
+  if (!arc.endsWith) {
+    const goal = `THIS IS THE ARC'S LAST CHAPTER: ${arc.goal}`;
+    return independent ? goal : `${goal} If it has a climax, set "eventNode" to the climax node's index.`;
+  }
+  return independent
+    ? `THIS IS THE ARC'S LAST CHAPTER. The last node must be an ordinary beat carrying its big event: ${arc.endsWith.what}`
+    : `THIS IS THE ARC'S LAST CHAPTER. It has a climax, which carries its big event: ${arc.endsWith.what} Set "eventNode" to the climax node's index.`;
+}
+
 export function chapterPlanMessages({
   world,
   player,
@@ -3206,13 +3220,15 @@ export function chapterPlanMessages({
 }: ChapterPlanInput): OtomeMessage[] {
   const leadUnit = units.find((unit) => unit.id === lead);
   const others = units.filter((unit) => unit.id !== lead);
-  // #2627: a cast of one has no Foil, so its clause, field, rule and heading are left out; a cast of two or more gets
-  // the prompt it got before.
-  const solo = units.length === 1;
+  const independent = lead === "";
+  const needsFoil = !independent && units.length > 1;
+  const knows = independent ? [] : [lead];
   const arc = plannedArc;
+  const appearances = arc?.plan.find((entry) => entry.n === number)?.appearances;
+  const required = units.filter((unit) => appearances?.includes(unit.id));
+  const newcomer = arc?.from === number ? arc.newcomer : null;
   const scheduled = arc ? revealAt(arc, number) : undefined;
   const holder = scheduled?.li ? units.find((unit) => unit.id === scheduled.li) : undefined;
-  const lastChapter = !!arc && number === arc.endsAt;
   const reveal = scheduled
     ? {
         kind: scheduled.kind,
@@ -3225,54 +3241,80 @@ export function chapterPlanMessages({
   const system = [
     `You are the chapter planner of an otome visual novel: a character-driven ${centralMystery ? "romance mystery" : "romance"}. The love interests are flawed and dynamic, with real conflicts and angst; each is a human, even if a monster, capable of earned, character-consistent change.`,
     "Build toward major turns across the chapter. Give each scene a situation and a reason for the people in it to act. Leave the exact words, gestures and emotional response to the narrator.",
-    `Plan main chapter ${number}: one Lead love interest (given)${solo ? "" : " and one Foil you pick from the others"}. The chapter is told as ${NODES_MIN} to ${NODES_MAX} nodes in play order; a narrator writes each node later as one scene the player reads.`,
+    `Plan main chapter ${number}: ${independent ? "the protagonist follows their own goal without a love interest leading" : "one Lead love interest (given)"}${needsFoil ? " and one Foil you pick from the others" : ""}. The chapter is told as ${NODES_MIN} to ${NODES_MAX} nodes in play order; a narrator writes each node later as one scene the player reads.`,
     "Reply with ONLY a JSON object of this shape:",
-    `{"title": "...", "tags": ["..."], ${solo ? "" : '"foil": "<love interest id>", '}"summary": "...", "nodes": [{"kind": "beat|moment|confrontation|closer", "moment": "read-him|call|date", "guide": "...", "cast": ["<love interest id>"], "place": "...", "cg": true, "resolves": ["<grievance id>"]${sexField(world)}}], "ledger": {"relationship": [{"li": "<id>", "line": "..."}], "conflict": [{"id": "<conflict id>", "li": "<id>", "type": "...", "action": "plant|escalate|complicate|resolve"}], "offscreen": [{"li": "<id>", "line": "..."}]}, "ask": [{"node": <node index>, "question": "..."}]}`,
+    `{"title": "...", "tags": ["..."], ${needsFoil ? '"foil": "<love interest id>", ' : ""}"summary": "...", "nodes": [{"kind": "beat|moment${independent ? "" : "|confrontation|closer"}", "moment": "read-him|call|date", "guide": "...", "cast": ["<love interest id>"], "place": "...", "cg": true, "resolves": ["<grievance id>"]${sexField(world)}}], "ledger": {"relationship": [{"li": "<id>", "line": "..."}], "conflict": [{"id": "<conflict id>", "li": "<id>", "type": "...", "action": "plant|escalate|complicate|resolve"}], "offscreen": [{"li": "<id>", "line": "..."}]}, "ask": [{"node": <node index>, "question": "..."}]}`,
     "FIELDS",
     "- title: the chapter's name, 2 to 6 words. summary: one or two lines on what the chapter is about, without giving away its turns (the player reads it).",
     `- tags: content tags a reader should see before it starts, from: ${CHAPTER_TAGS.join(", ")}. Only what the chapter really holds; [] when none apply.`,
-    "- nodes: kind beat is an ordinary scene. Kind moment is a scene with a special framing, set by moment: read-him (the protagonist reads one love interest's face to see what they really feel), call (a call from afar, only voices), date (time together that may go as hoped, or stumble on something real when the story gives it a reason). Kind confrontation is a climax: an argument in which something true comes out. Kind closer is a warm climax: a quiet moment in which the Lead offers something of themselves and lets the protagonist close, or almost does; it can end well, or go wrong.",
+    "- nodes: kind beat is an ordinary scene. Kind moment is a scene with a special framing, set by moment: read-him (the protagonist reads one love interest's face to see what they really feel), call (a call from afar, only voices), date (time together that may go as hoped, or stumble on something real when the story gives it a reason)." +
+      (independent
+        ? ""
+        : " Kind confrontation is a climax: an argument in which something true comes out. Kind closer is a warm climax: a quiet moment in which the Lead offers something of themselves and lets the protagonist close, or almost does; it can end well, or go wrong."),
     `- guide: what happens in that node, 2 to 4 sentences, for the narrator: who wants what, what changes, where it leaves things. cast: the ids of the love interests present; name anyone else present in the guide. place: where it opens (optional). cg: true only for a node holding a story-defining image (a confession, a revelation, a rescue${firstNightCg(world) ? ", or under this Heat a first night together" : ""}). resolves: ids of open grievances this node may resolve.${sexRule(world)}`,
     "- ledger.relationship: one line per love interest present on what moved between them and the protagonist. ledger.conflict: conflict seeds: plant a new one (type from: " +
       ANGST_TYPES.join(", ") +
       "), or escalate, complicate or resolve an open one by its id. ledger.offscreen: one line for every love interest NOT in this chapter: what they were doing meanwhile.",
     `- ask: 1 to ${QUESTIONS_MAX} questions for the player about the protagonist, each with the index of the first node that needs the answer: something a node needs about the protagonist that nothing given shows (their past, what they like, how they would act) and that no earlier question asked, or the player's input a memory reveal or twist rests on. Word each so it gives away nothing that happens in the chapter. Write that node's guide so any answer works.`,
     "RULES",
-    `- ${NODES_MIN} to ${NODES_MAX} nodes; 1 or 2 moment nodes; at most one climax node, a confrontation or a closer, as the second-to-last or last node; at most 2 nodes with cg.`,
-    "- A climax only when the chapter builds to one; a chapter may go without, and end on an ordinary scene or a moment.",
-    climax
-      ? `- If this chapter has a climax, it is a ${climax}: the last two climaxes were both ${climax === "closer" ? "confrontation" : "closer"}s.`
-      : `- If it has one, choose the climax the story calls for: open grievances and strain lean toward a confrontation, trust and calm toward a closer.${lastClimax ? ` The last main chapter ended with a ${lastClimax}.` : ""}`,
-    solo
-      ? "- The Lead is in most nodes and in the climax, if any."
-      : "- The Lead is in most nodes and in the climax, if any; the Foil appears in at least one node. The Foil's goal competes with the protagonist's or the Lead's, and not always for the protagonist: a rivalry over a goal, a secret, a duty or the mystery counts too.",
+    ...(independent
+      ? [
+          `- ${NODES_MIN} to ${NODES_MAX} nodes. Use ordinary beats throughout, with up to 2 optional moments when a love interest is present. At most 2 nodes with cg. No confrontation or closer nodes.`,
+          "- Center the chapter on what the protagonist does on their own. Let them explore or meet people who might become love interests later. Keep every appearance the arc calls for. Other love interests may cross their path when the story needs them, without taking over.",
+          "- Use cast [] for a beat on their own or with people outside the roster. Give new people names and roles in the guide. Never invent ids for them.",
+        ]
+      : [
+          `- ${NODES_MIN} to ${NODES_MAX} nodes; 1 or 2 moment nodes; at most one climax node, a confrontation or a closer, as the second-to-last or last node; at most 2 nodes with cg.`,
+          "- A climax only when the chapter builds to one; a chapter may go without, and end on an ordinary scene or a moment.",
+          climax
+            ? `- If this chapter has a climax, it is a ${climax}: the last two climaxes were both ${climax === "closer" ? "confrontation" : "closer"}s.`
+            : `- If it has one, choose the climax the story calls for: open grievances and strain lean toward a confrontation, trust and calm toward a closer.${lastClimax ? ` The last main chapter ended with a ${lastClimax}.` : ""}`,
+          !needsFoil
+            ? "- The Lead is in most nodes and in the climax, if any."
+            : "- The Lead is in most nodes and in the climax, if any; the Foil appears in at least one node. The Foil's goal competes with the protagonist's or the Lead's, and not always for the protagonist: a rivalry over a goal, a secret, a duty or the mystery counts too.",
+        ]),
     `- Never plan a chapter on the template of the ones before it: vary what drives it, where it is set and where its turn falls. When its last node leaves a lasting decision open, make it ${VARIED_DECISION}, and its guide says the scene ends on that choice for the player; never plan a decision the protagonist puts off until later.`,
     ONLY_CHOICES_MADE,
     ...(riddle
       ? [
-          "- This chapter's last node ends on a riddle the player answers in one word: put any climax second-to-last, and let the nodes before it give the clues.",
+          independent
+            ? "- This chapter's last beat ends on a riddle the player answers in one word. Let earlier nodes give the clues."
+            : "- This chapter's last node ends on a riddle the player answers in one word: put any climax second-to-last, and let the nodes before it give the clues.",
         ]
       : []),
     // #2047: a climax-last plan has no big choice at its end, so it could never close on the judgment.
     ...(judgment
       ? [
-          "- This chapter's end may close on a judgment the protagonist can get wrong (the narrator decides; it is optional): put any climax second-to-last, so the last node can hold a big choice.",
+          independent
+            ? "- The last node may close on a judgment the protagonist can get wrong. Leave that choice to the player."
+            : "- This chapter's end may close on a judgment the protagonist can get wrong (the narrator decides; it is optional): put any climax second-to-last, so the last node can hold a big choice.",
         ]
       : []),
-    "- The world has other people, important ones too: give named characters (friends, family, rivals, superiors, officials, locals) real parts where the story calls for them; they speak, can matter and want their own things, so not everyone gets along: they clash with the protagonist and with each other, and the love interests clash among themselves too. Introduce major characters with depth, so they can become love interests or antagonists later; in an existing world, its canon characters tied to the love interests. Not every node needs a love interest: the protagonist has a life of their own, and a node may be theirs alone or with others (cast []). A moment node and the climax always have their love interest in cast.",
-    "- No cap on the cast: when the beat needs everyone (a rescue, a party, a confrontation), a node may hold the whole cast, each with their own stake.",
-    ...(sideWith ? [SIDE_WITH_PLAN_RULE] : []),
+    "- The world has other people, important ones too: give named characters (friends, family, rivals, superiors, officials, locals) real parts where the story calls for them; they speak, can matter and want their own things, so not everyone gets along: they clash with the protagonist and with each other, and the love interests clash among themselves too. Introduce major characters with depth, so they can become love interests or antagonists later; in an existing world, its canon characters tied to the love interests. Not every node needs a love interest: the protagonist has a life of their own, and a node may be theirs alone or with others (cast [])." +
+      (independent
+        ? " A moment node always has a love interest in cast."
+        : " A moment node and the climax always have their love interest in cast."),
+    ...(independent
+      ? []
+      : [
+          "- No cap on the cast: when the beat needs everyone (a rescue, a party, a confrontation), a node may hold the whole cast, each with their own stake.",
+        ]),
+    ...(sideWith && !independent ? [SIDE_WITH_PLAN_RULE] : []),
     TIME_RULE,
     number === 1
-      ? "- This is the first chapter: every love interest appears in at least one node, and it opens on the opening situation."
+      ? independent
+        ? "- This is the first chapter. Begin with the opening situation."
+        : "- This is the first chapter: every love interest appears in at least one node, and it opens on the opening situation."
       : "- Continue from the story so far; everything already played is canon and is never undone or staged again.",
     "- The chapter does not move any love interest's stage: it may deepen the bond, but the stage moves only through a route chapter's gate scene.",
     "- A new conflict seed never repeats one of that love interest's last two kinds of angst (listed below), and a love interest has at most one open misunderstanding, resolved within two chapters.",
     "- An open grievance stays open until a node that lists it in resolves; never resolve one in passing.",
     reveal
-      ? `- This chapter is scheduled to reveal one thing of the mystery (see THE ARC AHEAD). Put it in one node and set "revealNode" to that node's index; ${
-          reveal.kind === "truth" ? "the Lead" : reveal.name
-        } must be in that node's cast. Nothing else of the mystery surfaces here.`
+      ? independent && reveal.kind === "truth"
+        ? `- Reveal the scheduled truth (see THE ARC AHEAD) in one node and set "revealNode" to that node's index. The protagonist can discover it alone.`
+        : `- This chapter is scheduled to reveal one thing of the mystery (see THE ARC AHEAD). Put it in one node and set "revealNode" to that node's index; ${
+            reveal.kind === "truth" ? "the Lead" : reveal.name
+          } must be in that node's cast. Nothing else of the mystery surfaces here.`
       : finale
         ? `- This is the story's finale${finale.truth ? ", and the mystery's hidden truth comes out in it (see THE FINALE)" : centralMystery ? ": the mystery's truth is already known" : ""}.`
         : centralMystery
@@ -3288,6 +3330,12 @@ export function chapterPlanMessages({
     arc
       ? [
           "THE ARC AHEAD (for this plan only)",
+          required.length
+            ? `This chapter must include each of these love interests in the cast of at least one node: ${required.map((unit) => `${unit.name} (id ${unit.id})`).join(", ")}.`
+            : "",
+          newcomer
+            ? `Introduce ${newcomer.li} on the page with the protagonist and at least one other love interest in the same node. ${newcomer.how}`
+            : "",
           // #2459: the finale is the last chapter of all, so nothing is left for later.
           finale
             ? ""
@@ -3296,13 +3344,7 @@ export function chapterPlanMessages({
                 .filter((entry) => entry.n > number)
                 .map((entry) => `${entry.n} — ${entry.purpose}`)
                 .join("; "),
-          lastChapter
-            ? arc.endsWith
-              ? `THIS IS THE ARC'S LAST CHAPTER. It has a climax, which carries its big event: ${arc.endsWith.what} Set "eventNode" to the climax node's index.`
-              : `THIS IS THE ARC'S LAST CHAPTER: ${arc.goal} If it has a climax, set "eventNode" to the climax node's index.`
-            : arc.endsWith
-              ? `Chapter ${arc.endsAt} ends the arc: ${arc.endsWith.what}`
-              : "",
+          arcEndingInstruction(arc, number, independent),
           reveal
             ? `THIS CHAPTER REVEALS: ${reveal.what} Write the node's guide so it comes out there, on the page${
                 holder ? `, in ${holder.name}'s own way` : ""
@@ -3323,7 +3365,7 @@ export function chapterPlanMessages({
     leadUnit
       ? [
           `THE LEAD (stage ${stageOf(state, lead)}; this chapter does not move the stage)`,
-          bibleBlock(leadUnit, state, [lead], world),
+          bibleBlock(leadUnit, state, knows, world),
           upsetLine(leadUnit, liStateOf(state, lead)),
           // The Lead's notebook only: never the Foil's or the others' (their bibles below are a planner's view).
           knowsAboutYou(leadUnit, liStateOf(state, lead)),
@@ -3332,23 +3374,25 @@ export function chapterPlanMessages({
           .join("\n")
       : "",
     "",
-    ...(solo
-      ? []
-      : [
-          "THE OTHERS (full bibles; pick the Foil from these)",
+    ...(others.length
+      ? [
+          independent
+            ? "THE LOVE INTERESTS (for appearances the story calls for)"
+            : "THE OTHERS (full bibles; pick the Foil from these)",
           others
             .map((unit) =>
-              [bibleBlock(unit, state, [lead], world), upsetLine(unit, liStateOf(state, unit.id))]
+              [bibleBlock(unit, state, knows, world), upsetLine(unit, liStateOf(state, unit.id))]
                 .filter(Boolean)
                 .join("\n"),
             )
             .join("\n\n"),
-        ]),
+        ]
+      : []),
     world.web.length ? `\nTHE WEB BETWEEN THEM\n${webBlock(world, units)}` : "",
     "",
     "LEDGERS",
-    // As recall's cast [lead] (S/story/chapters.ts): the Foil's and everyone else's own chapters never reach the plan.
-    ledgerBlock(state, units, [lead]) || "(none yet)",
+    // Only the Lead's private chapters reach a main plan. With no Lead it sees public entries alone.
+    ledgerBlock(state, units, knows) || "(none yet)",
     "",
     recalls.trim(),
     ...earlierQuestionsLines(earlier),
@@ -3361,7 +3405,9 @@ export function chapterPlanMessages({
           "",
         ]
       : []),
-    `Plan main chapter ${number} now, led by ${leadUnit?.name ?? lead} (id ${lead}).`,
+    independent
+      ? `Plan main chapter ${number} now around the protagonist's own decisions. Keep the appearances promised in this chapter's purpose.`
+      : `Plan main chapter ${number} now, led by ${leadUnit?.name ?? lead} (id ${lead}).`,
     otomeContractReminder("planner"),
   ];
   const [instructions] = forgeChoicePlanMessages([{ role: "system" as const, content: system }], true);
@@ -4245,6 +4291,11 @@ function arcFraming({
   const owner = units.find((unit) => unit.id === (chapter.li ?? chapter.lead));
   const name = owner?.name ?? "the love interest";
   const lines: string[] = [];
+  if (isSoloMain(chapter)) {
+    lines.push(
+      "The protagonist is pursuing their own goal. Follow their actions and decisions. Of the love interests on the roster, only those in this node's cast may appear. Other people named in the guide may appear without a cast id. Let them play their part without taking over or turning the scene into a romantic climax.",
+    );
+  }
   if (chapter.kind === "route" && chapter.stage && node.gate) {
     lines.push(
       `This node is the GATE of ${name}'s route: the scene that completes stage ${chapter.stage} (${stageTitle(chapter.stage)}): ${stageGoal(chapter.stage, name)} Write it as the scene that earns it.`,

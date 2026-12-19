@@ -14,6 +14,8 @@ export const TEN_WISH_COST = 10 * WISH_COST;
 export const STARLIGHT_EARNINGS = {
   /** The first time a beat is read to its end. */
   beat: 30,
+  /** A main chapter with no love interest leading it pays more per beat instead of affection. */
+  soloBeat: 50,
   /** A main chapter (also a repair chapter) read to its last node. */
   chapter: 160,
   routeChapter: 300,

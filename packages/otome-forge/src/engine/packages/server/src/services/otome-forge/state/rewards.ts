@@ -8,9 +8,9 @@
 // refund those caps; the affection level already reached is their floor. #2156: while his grievance with her stands
 // (SH/dates.ts heldAgainst) he earns no affection from anything; Starlight is paid as ever.
 //
-// readBeatToEnd() is the whole state change of reading a beat to its end: +30 the first time, and when that beat is the
-// chapter's last node, the chapter's Starlight, the Lead's and Foil's affection, the planner's ledger and the Lead's
-// `lastLead`. The Lead earns by how the chapter's climax ended (LEAD_AFFECTION: 150 won, 100 tied or none, 50 lost; the
+// readBeatToEnd() pays +30 the first time (+50 in a solo main chapter). The last node also pays the chapter's
+// Starlight, saves the ledger and, with a Lead, pays the Lead and Foil affection and records `lastLead`.
+// The Lead earns by how the chapter's climax ended (LEAD_AFFECTION: 150 won, 100 tied or none, 50 lost; the
 // caller reads the climax beat's ending). A birthday scene's gift (#2153) pays its affection then too, never capped, as a date's gift does.
 // `chapters[key]` records the beat and the completion in the same write, so each lands once. Everything here is pure;
 // the read route applies it inside one revision-checked write of `${R}:state`.
@@ -27,6 +27,7 @@ import type {
 } from "../../../../../client/src/features/otome-forge/shared/api-types.js";
 import {
   GRIEVANCE_SPACE_CHAPTERS,
+  isSoloMain,
   type ClimaxEnding,
 } from "../../../../../client/src/features/otome-forge/shared/arcs.js";
 import { clearAirOfKey, heldAgainst } from "../../../../../client/src/features/otome-forge/shared/dates.js";
@@ -291,9 +292,10 @@ export function readBeatToEnd(
     if (result.granted.affection) grants.push({ source: wire, li: request.li, affection: result.granted.affection });
   };
 
+  const solo = isSoloMain(chapter);
   // #2458: a hangout pays as a date does, at its end only.
   if (PAYS_BEATS.has(chapter.kind) && chapter.friendStory?.kind !== "hangout")
-    pay("beat", { source: "beat", starlight: STARLIGHT_EARNINGS.beat });
+    pay("beat", { source: "beat", starlight: solo ? STARLIGHT_EARNINGS.soloBeat : STARLIGHT_EARNINGS.beat });
   if (!finishing) return { state: next, grants, chapterDone: progress.completed !== null };
 
   // #2153: a birthday scene's gift, paid for in Starlight, so as a story earning it is never capped (as on a date).
@@ -302,14 +304,14 @@ export function readBeatToEnd(
   if (completion) {
     pay("chapter", { source: completion.source, starlight: completion.starlight });
     // #2156: the repair of his grievance pays its clearing instead (payClearing), after it has closed the grievance.
-    if (!hisToClear(next, chapter)) {
+    if (!solo && !hisToClear(next, chapter)) {
       pay("lead", {
         source: completion.source,
         li: chapter.lead,
         affection: climax ? LEAD_BY_ENDING[climax] : LEAD_AFFECTION.tie,
       });
     }
-    if (chapter.foil && chapter.foil !== chapter.lead) {
+    if (!solo && chapter.foil && chapter.foil !== chapter.lead) {
       pay("foil", { source: completion.source, li: chapter.foil, affection: AFFECTION_EARNINGS.foil });
     }
   }

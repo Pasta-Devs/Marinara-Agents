@@ -138,6 +138,48 @@ test("an arc's middle chapter ends on a riddle, any kind of arc, with its climax
   assert.ok(typeof noRiddle === "object" && noRiddle.nodes[6]!.sideWith, "the mark holds without a riddle");
 });
 
+test("No one plans a first chapter alone, without a Foil, forced moments or a relationship climax", async () => {
+  const alone = planReply({
+    nodes: Array.from({ length: 6 }, () => ({ kind: "beat", guide: "Ines searches the quay.", cast: [] })),
+    ledger: {
+      relationship: [],
+      conflict: [],
+      offscreen: CAST.map(({ id }) => ({ li: id, line: "At work across town." })),
+    },
+  });
+  const t = await storyWorld({ runKey: "r-solo-aaaaaa", replies: [json(alone)] });
+  const next = "/runs/:run/chapters/next";
+  for (const body of [{}, { lead: "" }, { lead: "solo" }, { lead: "li-nobody-zz99" }]) {
+    const invalid = await t.call("POST", next, body);
+    assert.ok(invalid.status >= 400 && invalid.status < 500);
+  }
+  const planned = await t.call("POST", next, { lead: null });
+  assert.equal(planned.status, 200, JSON.stringify(planned.body));
+  const saved = (await t.store.readDoc(chapterId(t.runId, "main-1"), normalizeChapter))!;
+  assert.equal(saved.lead, "");
+  assert.equal(saved.foil, undefined);
+  assert.equal(saved.nodes.length, 6);
+  assert.ok(saved.nodes.every((node) => !node.cast.length && node.kind === "beat"));
+  const story = await t.call("GET", "/runs/:run/story");
+  assert.equal(story.body.open[0].lead, "");
+  assert.equal(story.body.next, null);
+  assert.equal((await t.call("POST", next, { lead: null })).status, 409);
+
+  const solo = context({ lead: "", sideWith: true });
+  for (const kind of ["closer", "confrontation"]) {
+    const nodes = [...alone.nodes.slice(1), { kind, guide: "An argument.", cast: [KAI] }];
+    assert.match(String(normalizeChapterPlan(parse({ ...alone, nodes }), solo)), /no confrontation or closer/u);
+  }
+  const guests = parse(alone);
+  guests.nodes[0]!.cast = [MIR, SOL];
+  guests.nodes[0]!.sideWith = true;
+  const plan = normalizeChapterPlan(guests, { ...solo, riddle: true });
+  assert.ok(typeof plan !== "string");
+  assert.deepEqual(plan.nodes[0]!.cast, [MIR, SOL]);
+  assert.equal(plan.nodes[0]!.sideWith, undefined);
+  assert.equal(plan.nodes.at(-1)!.riddle, true);
+});
+
 test("Lead candidates: the least recent (never led first, ties by cast order) and the ripest conflict", () => {
   const cast = CAST.map((li) => li.id);
   assert.deepEqual(leadCandidates(stateWith({}), cast), [
