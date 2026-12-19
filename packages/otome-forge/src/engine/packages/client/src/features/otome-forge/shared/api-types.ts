@@ -1421,6 +1421,7 @@ export interface Chapter {
   stage?: number;
   /** A repair chapter: the rupture grievance its last node resolves (hidden from the client). */
   grievance?: string;
+  /** Empty for chapters without a love interest as lead, including a main chapter led by the protagonist. */
   lead: LiId;
   foil?: LiId;
   /** The story arc this main chapter belongs to (#1983); absent before arcs existed. */
@@ -1958,8 +1959,8 @@ export interface StoryArc {
   /** The first and last main chapters it covers (absolute, never renumbered). */
   from: number;
   endsAt: number;
-  /** One short purpose per chapter, in play order. */
-  plan: Array<{ n: number; purpose: string }>;
+  /** One short purpose per chapter, with any love interests the arc requires on the page. */
+  plan: Array<{ n: number; purpose: string; appearances?: LiId[] }>;
   /** How it ends, the big event its last chapter carries. */
   endsWith: { n: number; what: string } | null;
   /** What of the mystery is revealed, and in which chapter. */
@@ -2050,7 +2051,7 @@ export interface StoryView {
 
 /**
  * #2982: an arc's or main chapter's plan (POST /arcs, POST /chapters/next): the way on (`target` of an arc) or the Lead
- * (of a chapter), the arc's or chapter's number, and once it failed, the route's answer.
+ * (of a chapter, SOLO_PLAN_TARGET for "No one"), the arc's or chapter's number and, on failure, the route's answer.
  */
 export type StoryPlanView = { kind: "arc" | "chapter"; target: string; number: number } & (
   { state: "planning" } | { state: "failed"; status: number; body: OtomeErrorBody }

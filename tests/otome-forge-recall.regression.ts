@@ -650,6 +650,26 @@ test("a new lead recalls marked public events and old scenes witnessed together,
     recallPieces: result.recallPieces,
   });
   assert.equal(scene.text, result.text);
+  // No one is a deliberate choice. A later scene can have a guest who did not witness any of these chapters.
+  const solo = { ...options, cast: [], recallLed: null };
+  const independent = await recallText({ store: t.store, recall: t.recall }, t.runId, {
+    ...solo,
+    chooseBy: ["bell"],
+  });
+  const guest = await recallText({ store: t.store }, t.runId, {
+    ...solo,
+    job: "narration",
+    cast: [MIR],
+    recalled: ["main-2", "main-3"],
+    recallPieces: independent.recallPieces,
+  });
+  for (const context of [independent, guest]) {
+    assert.match(context.text, /The bell melted into a brooch/);
+    assert.doesNotMatch(
+      context.text,
+      /ledger|Nobody knew|Private title|before them both|in private|malformed|private route/,
+    );
+  }
   const publicOnly = normalizeChapter({
     ...(await t.store.readDoc(chapterId(t.runId, "main-2"), normalizeChapter)),
     recalled: [],
