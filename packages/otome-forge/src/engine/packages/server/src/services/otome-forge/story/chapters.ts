@@ -23,7 +23,7 @@
 // them.
 // Long-term recall (S/story/canon.ts recallText): the plan chooses the earlier chapters its story context
 // recalls in detail, by its arc's purpose for it, its Lead and cast, those thoughts and how the previous chapter ended,
-// after its arc is known, among the chapters its Lead led (#2304: main chapters they led, their route and repair), and
+// after its arc is known, from the Lead’s own chapters (#2304) and public events in other main chapters, and
 // saves them on the chapter (`recalled`), so each of its scenes sends exactly those; #2614: but for a memory size
 // lowered since, to which its first scene after the upkeep fits them once (S/story/beats.ts). #2676: once the plan
 // names its places, they are chosen again with those the story has been to, and that list
@@ -696,7 +696,7 @@ export async function planNextChapter(
         (!!covering && revealAt(covering, number)?.kind === "truth"));
     // #2127: the thoughts waiting now, after the arc's plan: `run.state` was read before this task was queued.
     const thoughts = (await deps.store.readDoc(stateId(runId), normalizeState))?.thoughts ?? null;
-    // ponytail: recalls for the Lead only, since the planner picks the Foil (cast [lead, foil]).
+    // ponytail: private recalls for the Lead only, since the planner picks the Foil (cast [lead, foil]).
     // The Lead's own route and repair chapters reach the plan; the Foil's and everyone else's never do, in recall
     // (S/story/canon.ts mayKnow) or in the ledgers (S/prompts.ts knownTo), but for the last Character Story, whoever's
     // it is, titled private between the protagonist and its love interest (#2126, `lastStory`). Upgrade path: a
@@ -713,7 +713,7 @@ export async function planNextChapter(
       // As every scene of the chapter is, so the story context stays theirs (S/story/beats.ts generateBeat).
       lastStory: true,
       query: { plan: units.find((unit) => unit.id === lead)?.bible?.want ?? "", speakers: units.map((u) => u.name) },
-      // Long-term recall (see the header): the earlier chapters this one is about, among those its Lead led (#2304),
+      // Long-term recall (see the header): their own chapters and public events from other main chapters,
       // saved below for its scenes.
       recallLed: lead,
       chooseBy: [
@@ -811,7 +811,7 @@ export async function planNextChapter(
       plannedAt: new Date().toISOString(),
       connectionId,
       ...(thoughts ? { thoughts: thoughts.text } : {}),
-      ...(placed.recalled ? { recalled: placed.recalled } : {}),
+      ...(placed.recalled ? { recalled: placed.recalled, recallPieces: placed.recallPieces } : {}),
       // The story context the plan read, which every scene of the chapter sends (S/story/beats.ts). #2614:
       // marked with the memory size it was read at; one read while the timeline is owed the upkeep is not current.
       // #2676: or the one chosen again at its places.

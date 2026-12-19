@@ -288,6 +288,16 @@ function createLoopStub({ seeded = false } = {}) {
   let dateCounted = false;
   // Long-term recall's index: failed on an Engine before capability API 1.818, until Retry indexing.
   let recall: Json = { phase: "failed", indexed: 2, total: 5, message: "FAKE-EMBEDDINGS-DOWN", choosable: false };
+  const promise = {
+    id: "promise",
+    kind: "promise",
+    li: ILVAR,
+    text: "Meet at the bridge.",
+    pinned: false,
+    sourceNumber: 18,
+    sourceTitle: "The Thaw",
+  };
+  let refused = false;
   const picks: Array<number | undefined> = [];
   const plush: Record<string, number> = {};
   const earned = { starlight: 0, affection: {} as Record<string, number> };
@@ -630,6 +640,18 @@ function createLoopStub({ seeded = false } = {}) {
     }
     if (path === `${base}/memory/retry`) {
       return { status: 200, json: { status: { phase: "pending", retryable: false, recordCount: 3 } } };
+    }
+    if (path === `${base}/memory/relationships`) {
+      if (call.method === "POST") {
+        // The first save fails. The player can retry without losing the correction.
+        if (!refused) {
+          refused = true;
+          return { status: 409, json: { code: "busy", error: "Try again." } };
+        }
+        promise.text = call.body!.text;
+        promise.pinned = call.body!.pinned;
+      }
+      return { status: 200, json: { memories: [promise] } };
     }
     if (path === `${base}/memory/recall`) return { status: 200, json: { status: recall } };
     // Retry indexing, as on an Engine that now lets the story choose its embedding model.
@@ -1892,6 +1914,7 @@ test("Otome Hearth's screens around the loop, by keyboard: the cast, a bible, ev
     for (const name of [
       "Look",
       "Stories",
+      "Memories",
       "Content",
       "Connections",
       "Images",
@@ -1904,6 +1927,43 @@ test("Otome Hearth's screens around the loop, by keyboard: the cast, a bible, ev
       await tab.click();
       await expect(tab).toHaveAttribute("aria-selected", "true");
       await expect(root.getByRole("tabpanel")).toBeVisible();
+      if (name === "Memories") {
+        const panel = root.getByRole("tabpanel");
+        await expect(panel.getByText("Open promise · Chapter 18 · The Thaw")).toBeVisible();
+        const edit = panel.getByRole("button", { name: "Edit", exact: true });
+        await edit.click();
+        const dialog = page.getByRole("dialog", { name: "Edit memory" });
+        const draft = dialog.getByRole("textbox");
+        await expect(draft).toBeFocused();
+        await expectTrapped(page, dialog);
+        await draft.fill("Meet at the canal lock.");
+        const save = dialog.getByRole("button", { name: "Save memory" });
+        await save.click();
+        await expect(dialog.getByRole("alert")).toBeVisible();
+        await expect(draft).toHaveValue("Meet at the canal lock.");
+        await draft.fill("Meet at the canal lock at dusk.");
+        await expect(dialog.getByRole("alert")).toHaveCount(0);
+        await save.click();
+        await expect(edit).toBeFocused();
+        await panel.getByRole("button", { name: "Pin", exact: true }).click();
+        await expect(panel.getByText("Pinned", { exact: true })).toBeVisible();
+        await page.screenshot({ path: testInfo.outputPath("relationship-memories.png") });
+        expect(posts(stub, "/memory/relationships").at(-1)?.body).toMatchObject({
+          li: ILVAR,
+          id: "promise",
+          text: "Meet at the canal lock at dusk.",
+          pinned: true,
+        });
+        const search = panel.getByRole("textbox", { name: "Search memories" });
+        await search.fill("bridge");
+        await expect(panel.getByText("No memories match your search.")).toBeVisible();
+        await search.fill("CANAL");
+        await expect(panel.getByText("Meet at the canal lock at dusk.")).toBeVisible();
+        await panel.getByRole("button", { name: "Remove", exact: true }).click();
+        await page.keyboard.press("Escape");
+        await expect(panel.getByRole("button", { name: "Remove", exact: true })).toBeFocused();
+        expect(posts(stub, "/memory/relationships")).toHaveLength(3);
+      }
       await auditScreen(page, root, `settings: ${name}`, tab);
       if (name === "Connections") {
         // The story memory's status and Retry sit beside the connection that writes the summaries, outside Debug.

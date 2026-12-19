@@ -313,7 +313,7 @@ export async function planRouteChapter(
       ...plan,
       plannedAt: new Date().toISOString(),
       connectionId,
-      ...(placed.recalled ? { recalled: placed.recalled } : {}),
+      ...(placed.recalled ? { recalled: placed.recalled, recallPieces: placed.recallPieces } : {}),
     });
   });
 }
@@ -427,7 +427,7 @@ export async function planRepairChapter(
       ...plan,
       plannedAt: new Date().toISOString(),
       connectionId,
-      ...(placed.recalled ? { recalled: placed.recalled } : {}),
+      ...(placed.recalled ? { recalled: placed.recalled, recallPieces: placed.recallPieces } : {}),
     });
   });
 }

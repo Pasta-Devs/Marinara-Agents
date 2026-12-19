@@ -1508,6 +1508,9 @@ function createSceneStub({
     const base = `/runs/${RUN}`;
     if (path === "/index" || path === "/index/opened") return { status: 200, json: { index: index() } };
     if (path === base) return { status: 200, json: { view: stub.view } };
+    if (call.method === "GET" && path === `${base}/memory/relationships`) {
+      return { status: 200, json: { memories: [] } };
+    }
     if (path === `${base}/story`) {
       return {
         status: 200,
@@ -3711,7 +3714,18 @@ test("Otome Hearth Settings fills its frame and exposes every tab on desktop and
   await root.getByRole("button", { name: "Settings", exact: true }).click();
   const settings = root.locator(".of-settings");
   const tabs = settings.getByRole("tablist");
-  const names = ["Look", "Stories", "Content", "Connections", "Images", "Audio", "Tracker", "Privacy & data", "Debug"];
+  const names = [
+    "Look",
+    "Stories",
+    "Memories",
+    "Content",
+    "Connections",
+    "Images",
+    "Audio",
+    "Tracker",
+    "Privacy & data",
+    "Debug",
+  ];
   for (const [index, size] of sizes.entries()) {
     await page.setViewportSize(size);
     await settings.evaluate((element) => element.scrollTo(0, 0));
@@ -3776,6 +3790,7 @@ test("Otome Hearth Settings fills its frame and exposes every tab on desktop and
       await tab.click();
       await expect(tab).toHaveAttribute("aria-selected", "true");
       await expect(settings.getByRole("tabpanel")).toBeVisible();
+      if (name === "Memories") await expect(settings.getByRole("button", { name: "Add memory" })).toBeVisible();
     }
     await tabs.getByRole("tab", { name: "Debug", exact: true }).focus();
     await page.keyboard.press("Home");
@@ -4344,17 +4359,18 @@ test("Otome Hearth affection shows per-level progress below Level beside its hea
   await page.emulateMedia({ reducedMotion: "reduce", colorScheme: "dark" });
   const fixture = createSceneStub({ images: false, audio: false });
   const lis = fixture.stub.view.lis as Json[];
-  Object.assign(lis[0]!, { level: 1, affectionProgress: { current: 0, required: 300 } });
-  Object.assign(lis[1]!, { level: 1, affectionProgress: { current: 299, required: 300 } });
-  Object.assign(lis[2]!, { level: 2, affectionProgress: { current: 0, required: 300 } });
+  Object.assign(lis[0]!, { stage: 1, level: 1, affectionProgress: { current: 0, required: 200 } });
+  Object.assign(lis[1]!, { stage: 1, level: 2, affectionProgress: { current: 249, required: 250 } });
+  Object.assign(lis[2]!, { stage: 1, level: 3, affectionProgress: { current: 300, required: 300 } });
   lis.push({
     ...lis[2]!,
     id: "li-max-0004",
     name: "Marin",
+    stage: 5,
     level: 10,
-    affectionProgress: { current: 300, required: 300 },
+    affectionProgress: { current: 600, required: 600 },
   });
-  lis.push({ ...lis[2]!, id: "li-legacy-0005", name: "Ren", level: 3 });
+  lis.push({ ...lis[2]!, id: "li-legacy-0005", name: "Ren", stage: 2, level: 3 });
   delete lis[4]!.affectionProgress;
   const calls: Call[] = [];
   await stubRoutes(page, fixture.answer, calls);
@@ -4371,14 +4387,15 @@ test("Otome Hearth affection shows per-level progress below Level beside its hea
       await expect(meter).toBeVisible();
       await expect(meter).toHaveText(`${li.affectionProgress.current} / ${li.affectionProgress.required}`);
       await expect(meter).toHaveAttribute("aria-valuemin", "0");
-      await expect(meter).toHaveAttribute("aria-valuemax", "300");
+      await expect(meter).toHaveAttribute("aria-valuemax", String(li.affectionProgress.required));
       await expect(meter).toHaveAttribute("aria-valuenow", String(li.affectionProgress.current));
       await expect(meter).toHaveAttribute(
         "aria-valuetext",
-        li.level === 10
-          ? "Maximum affection level reached"
-          : `${li.affectionProgress.current} of 300 affection toward the next level`,
+        `${li.affectionProgress.current} of ${li.affectionProgress.required} affection toward the next level`,
       );
+      await expect(
+        row.getByText("Finish the next chapter in Routes to get past this level. Extra affection carries over."),
+      ).toHaveCount(li.level === 3 || li.level === 10 ? 1 : 0);
       const [counter, level, hearts] = await Promise.all([
         meter.boundingBox(),
         row.locator(".of-affection-level").boundingBox(),

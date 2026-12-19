@@ -16,6 +16,9 @@
 // (S/routes/memory.ts, S/memory/timeline.ts savedSummaries); SUMMARY_HEAD_KEY names the condensed story so far among
 // them and SUMMARY_TEXT_MAX bounds the text the server takes.
 
+/** Character limit for a single relationship memory. */
+export const RELATIONSHIP_MEMORY_MAX = 600;
+
 /** The size a story has until the player changes it. */
 export const MEMORY_TOKENS_DEFAULT = 20_000;
 export const MEMORY_TOKENS_MIN = 10_000;

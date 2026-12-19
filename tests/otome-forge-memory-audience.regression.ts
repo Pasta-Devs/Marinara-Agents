@@ -2425,7 +2425,7 @@ type HearthWorld = Awaited<ReturnType<typeof storyWorld>>;
 
 /** A story whose Hearth is open: Kai and Mireille stand at the level that makes them guests, Sol does not. */
 function hearthWorld(runKey: string, replies: FakeReply[] = []) {
-  const guest = { points: levelFloor(HEARTH_UNLOCK_LEVEL) };
+  const guest = { stage: 5, points: levelFloor(HEARTH_UNLOCK_LEVEL) };
   return storyWorld({ runKey, replies, lis: { [KAI]: guest, [MIR]: guest } });
 }
 

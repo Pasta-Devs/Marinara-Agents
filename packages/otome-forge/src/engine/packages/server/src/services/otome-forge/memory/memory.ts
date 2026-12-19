@@ -189,6 +189,7 @@ import { normalizeUnit } from "../schemas/unit.js";
 import { normalizeWorld } from "../schemas/world.js";
 import type { OtomeStore } from "../store.js";
 import { latestMain } from "../state/rewards.js";
+import { PUBLIC_EVENTS_ASK } from "./public.js";
 import { mayKnow, storyMeasureOf, storyOrderAt, tagText, whereOf, type StorySource } from "../story/canon.js";
 import {
   MEMORY_RECALL_MARGIN,
@@ -608,7 +609,8 @@ export function createOtomeMemory({
     const open = state ? closablePromises(state, units, source?.audience?.[0]) : [];
     const firsts = state ? romanticFirstsAsk(units, state) : "";
     const promises = state && sourceId ? promisesAsk(units, open) : "";
-    return { units, sourceId, open, firsts, promises, text: [firsts, promises].filter(Boolean).join("\n") };
+    const events = sourceId && mainChapterNumber(sourceId) !== null ? PUBLIC_EVENTS_ASK : "";
+    return { units, sourceId, open, firsts, promises, text: [events, firsts, promises].filter(Boolean).join("\n") };
   }
 
   /**
@@ -693,9 +695,11 @@ export function createOtomeMemory({
     });
     if (!lines.length && !closing.size) return;
     await store.updateDoc(runDocTarget("state", stateId(runId)), normalizeState, (state) => {
-      const rows = state.ledgers.promises.map((row) =>
-        row.status === "open" && closing.has(row.id) ? { ...row, status: closing.get(row.id)! } : row,
-      );
+      const rows = state.ledgers.promises.map((row) => {
+        if (row.status !== "open" || !closing.has(row.id)) return row;
+        const { journal: _old, ...original } = row;
+        return { ...original, status: closing.get(row.id)! };
+      });
       let next = Math.max(0, ...rows.map((row) => Number(row.id.slice(1))));
       const chapter = mainChapterNumber(key) ?? latestMain(state, state.chapters[key]?.completed ?? undefined);
       for (const { li, line } of lines) {

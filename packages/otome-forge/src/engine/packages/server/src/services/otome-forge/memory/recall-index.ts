@@ -7,8 +7,8 @@
 // - The index, `${R}:recall` (kind "recall", one per story), holds every timeline chapter's summary (a storyline chapter,
 //   his side, a Character Story; never a date, which is never in the timeline) as vectors: the summary cut into pieces
 //   of about RECALL_CHUNK_WORDS words (the built-in MiniLM reads about 256 tokens), each a base64 Float32Array, with a
-//   fingerprint of the summary's text, so a rewritten summary is indexed again. The pieces only choose: a prompt
-//   recalls a chapter's whole summary, and a chapter scores its best piece's similarity. The index is no memory source
+//   fingerprint of the summary's text, so a rewritten summary is indexed again. A prompt can carry the best matched piece when
+//   the whole summary would not fit. Marked public facts have separate vectors. The index is no memory source
 //   and no prompt reads it.
 // - Its model is the story's Memory recall embeddings (Settings → Connections, `connections.embeddings`): the Engine's
 //   built-in local MiniLM by default (runtime.embeddingsFor(null)), or the embedding source of one of the player's
@@ -52,6 +52,7 @@ import type { BackgroundQueue } from "../background-queue.js";
 import { memoryId, recallId, runDocTarget, worldId } from "../ids.js";
 import { normalizeWorld } from "../schemas/world.js";
 import type { OtomeStore } from "../store.js";
+import { publicEvents } from "./public.js";
 import { inTimeline, savedStory } from "./timeline.js";
 
 /** The words in a piece the index embeds: the built-in MiniLM reads about 256 tokens, some 190 words. */
@@ -199,7 +200,21 @@ const dot = (a: Float32Array, b: Float32Array) => {
 
 /** A chapter's similarity to the query: its best piece's (see the header); -1 when no piece is of the query's model. */
 export function chapterScore(query: Float32Array, pieces: readonly Float32Array[]): number {
-  return Math.max(-1, ...pieces.filter((piece) => piece.length === query.length).map((piece) => dot(query, piece)));
+  return bestPiece(query, pieces).score;
+}
+
+function bestPiece(query: Float32Array, pieces: readonly Float32Array[]) {
+  let score = -1;
+  let index = 0;
+  for (const [at, piece] of pieces.entries()) {
+    if (piece.length !== query.length) continue;
+    const similarity = dot(query, piece);
+    if (similarity > score) {
+      score = similarity;
+      index = at;
+    }
+  }
+  return { score, ...(pieces.length > 1 ? { piece: index } : {}) };
 }
 
 /** `pieces` cut into embed calls of at most EMBED_TEXTS_MAX texts and EMBED_CHARACTERS_MAX characters, in order. */
@@ -261,6 +276,9 @@ export function normalizeRecallIndex(data: unknown): RecallIndexDoc {
 /** The summaries the index holds (see the header), by source key, from the saved memory document's data. */
 export const indexedSummaries = (memory: unknown) =>
   new Map([...savedStory(memory).summaries].filter(([key]) => inTimeline(key)));
+
+/** Public lines share a chapter's indexing status, with a separate vector and fingerprint. */
+export const publicKey = (key: string) => "public:" + key;
 
 /** #2430: a small memory's source key, and its text as the index holds it and the recall pool sends it. */
 export const memoryKey = (id: string) => JSON.stringify(["chat", id]);
@@ -338,6 +356,11 @@ export function createRecallIndex({ runtime, store, background, readSources }: R
       readSources?.(runId) ?? [],
     ]);
     const texts = new Map<string, string>(summaries ?? []);
+    // Score public events separately. A private disclosure in the same chapter must not trigger a recall.
+    for (const [key, text] of summaries ?? []) {
+      const events = publicEvents(text);
+      if (events) texts.set(publicKey(key), events);
+    }
     for (const source of sources) {
       if (source.kind === "chat" && memoryText(source)) texts.set(memoryKey(source.id), memoryText(source));
     }
@@ -439,7 +462,14 @@ export function createRecallIndex({ runtime, store, background, readSources }: R
       const { world, summaries, index } = await read(runId);
       const connectionId = world?.connections.embeddings ?? null;
       const entries = index && index.connectionId === connectionId ? index.chapters : {};
-      const indexed = [...summaries].filter(([key, text]) => entries[key]?.fingerprint === fingerprintOf(text)).length;
+      const records = [...summaries].filter(([key]) => !key.startsWith("public:"));
+      const indexed = records.filter(([key, text]) => {
+        const events = summaries.get(publicKey(key));
+        return (
+          entries[key]?.fingerprint === fingerprintOf(text) &&
+          (!events || entries[publicKey(key)]?.fingerprint === fingerprintOf(events))
+        );
+      }).length;
       const key = jobKey(runId);
       const failure = index?.failure;
       // A failure whose upkeep only waits for background admission stays the failure, with its Retry (as memory's).
@@ -448,7 +478,7 @@ export function createRecallIndex({ runtime, store, background, readSources }: R
       return {
         phase,
         indexed,
-        total: summaries.size,
+        total: records.length,
         ...(phase === "failed" && failure ? { message: failure } : {}),
         choosable: !!embeddingsForOf(runtime),
       };
@@ -482,7 +512,7 @@ export function createRecallIndex({ runtime, store, background, readSources }: R
         max?: number;
         boost?: (candidate: T) => number;
       },
-    ): Promise<Array<T & { score?: number }>> {
+    ): Promise<Array<T & { score?: number; piece?: number }>> {
       const pieces = recallChunks(query).slice(0, EMBED_TEXTS_MAX);
       if (!candidates.length || !pieces.length) return [];
       try {
@@ -506,7 +536,8 @@ export function createRecallIndex({ runtime, store, background, readSources }: R
         if (!mean) return [];
         const scored = indexed.map(({ candidate, entry }) => {
           const bonus = boost?.(candidate) ?? 0;
-          return { candidate, bonus, score: chapterScore(mean, entry.vectors.map(unpackVector)) + bonus };
+          const match = bestPiece(mean, entry.vectors.map(unpackVector));
+          return { candidate, bonus, ...match, score: match.score + bonus };
         });
         scored.sort((a, b) => b.score - a.score);
         const least =
@@ -532,7 +563,11 @@ export function createRecallIndex({ runtime, store, background, readSources }: R
             ),
           );
         }
-        return chosen.map(({ candidate, score }) => ({ ...candidate, score }));
+        return chosen.map(({ candidate, score, piece }) => ({
+          ...candidate,
+          score,
+          ...(piece === undefined ? {} : { piece }),
+        }));
       } catch (error) {
         runtime.logger.warn("[otome-forge] Recall: %s", messageOf(error));
         return [];

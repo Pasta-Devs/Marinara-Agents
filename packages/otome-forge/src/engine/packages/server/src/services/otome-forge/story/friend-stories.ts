@@ -225,7 +225,7 @@ export async function planFriendChapter(
       ledger: { relationship: [], conflict: [], offscreen: [] },
       plannedAt: new Date().toISOString(),
       connectionId,
-      ...(placed.recalled ? { recalled: placed.recalled } : {}),
+      ...(placed.recalled ? { recalled: placed.recalled, recallPieces: placed.recallPieces } : {}),
     };
     return (
       (await deps.store.mutateDoc(runDocTarget("chapter", chapterId(runId, key)), normalizeChapter, (current) => {

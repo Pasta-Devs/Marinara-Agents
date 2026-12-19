@@ -15,7 +15,7 @@
 // lacking; once both are owned it is either, uniformly. A banner with one 5★ gives it without drawing a number, as
 // before.
 import type { RunState, TimelineEntry } from "../../../../../client/src/features/otome-forge/shared/api-types.js";
-import { MAX_LEVEL, levelOf } from "../../../../../client/src/features/otome-forge/shared/economy.js";
+import { MAX_LEVEL } from "../../../../../client/src/features/otome-forge/shared/economy.js";
 import {
   DUPLICATE_REFUNDS,
   bannerKey,
@@ -32,7 +32,7 @@ import { OtomeForgeError, runNotFound, liNotFound, notFound, badRequest, conflic
 import { runDocTarget, stateId, worldId } from "../ids.js";
 import { updateIfChanged } from "../art/paint.js";
 import { withCoupleTimeline } from "../items/open.js";
-import { STATE_LIMITS, keepNewest, keepTimeline, normalizeState } from "../schemas/state.js";
+import { STATE_LIMITS, keepNewest, keepTimeline, levelIn, normalizeState } from "../schemas/state.js";
 import { normalizeWorld } from "../schemas/world.js";
 import type { OtomeStore } from "../store.js";
 import {
@@ -223,7 +223,7 @@ export async function claimSelector(
     }
     // A new claim takes only an Echo's Memory: a live one is pulled with pity.
     if (!isEcho(banner)) throw notFound("Echo Memory of theirs");
-    if (levelOf(liState.points) < MAX_LEVEL) {
+    if (levelIn(current, li) < MAX_LEVEL) {
       throw locked("The Memory Selector opens at affection 10.");
     }
     if (current.owned.items.includes(item)) {

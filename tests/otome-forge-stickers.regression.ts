@@ -25,6 +25,8 @@ import type {
   StickerView,
 } from "../packages/otome-forge/src/engine/packages/client/src/features/otome-forge/shared/api-types.ts";
 import { STICKERS_PER_LI } from "../packages/otome-forge/src/engine/packages/client/src/features/otome-forge/shared/stickers.ts";
+import { STAGES } from "../packages/otome-forge/src/engine/packages/client/src/features/otome-forge/shared/arcs.ts";
+import { levelFloor } from "../packages/otome-forge/src/engine/packages/client/src/features/otome-forge/shared/economy.ts";
 import type { CutoutClient } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/art/cutout.ts";
 import { cutoutsSettled } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/art/cutout.ts";
 import {
@@ -87,9 +89,10 @@ async function giveSet(t: Awaited<ReturnType<typeof storyWorld>>, li = KAI) {
   }));
 }
 async function setLevel(t: Awaited<ReturnType<typeof storyWorld>>, li: string, level: number) {
+  const stage = STAGES.filter((row) => row.unlockLevel === null || row.unlockLevel < level).length;
   await t.store.updateDoc(runDocTarget("state", stateId(t.runId)), normalizeState, (state) => ({
     ...state,
-    lis: { ...state.lis, [li]: { ...state.lis[li]!, points: (level - 1) * 300 } },
+    lis: { ...state.lis, [li]: { ...state.lis[li]!, stage, points: levelFloor(level) } },
   }));
 }
 /** #2477: Kaveh's five, and his friendship points. */

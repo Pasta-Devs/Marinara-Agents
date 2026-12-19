@@ -813,7 +813,7 @@ export async function planDate(
     plannedAt: new Date().toISOString(),
     connectionId,
     date,
-    ...(placed.recalled ? { recalled: placed.recalled } : {}),
+    ...(placed.recalled ? { recalled: placed.recalled, recallPieces: placed.recallPieces } : {}),
   };
   const saved = await deps.store.mutateDoc(
     runDocTarget("chapter", chapterId(runId, key)),

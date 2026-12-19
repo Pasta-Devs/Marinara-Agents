@@ -51,7 +51,7 @@ import type {
   WishPullRecord,
   World,
 } from "../../../../../client/src/features/otome-forge/shared/api-types.js";
-import { FIRST_STAGE, LAST_STAGE } from "../../../../../client/src/features/otome-forge/shared/arcs.js";
+import { FIRST_STAGE, LAST_STAGE, affectionLevel } from "../../../../../client/src/features/otome-forge/shared/arcs.js";
 import { bondRankAt, bondStoriesPlayed } from "../../../../../client/src/features/otome-forge/shared/bond.js";
 import {
   CLAW_MAX_CATCHES,
@@ -101,7 +101,6 @@ import {
   BOND_MAX_LEVEL,
   MIN_LEVEL,
   affectionProgressOf,
-  bondRankOf,
   prestigeOf,
 } from "../../../../../client/src/features/otome-forge/shared/economy.js";
 import { isEngineArt } from "../../../../../client/src/features/otome-forge/shared/engine-art.js";
@@ -147,6 +146,7 @@ import {
   unitId,
   worldId,
 } from "../ids.js";
+import { EDITS_PER_LI, JournalSetting, SavedRelationshipEdit } from "../memory/relationships.js";
 import { HIS_NOTE_MAX, HIS_NOTES_KEPT } from "../phone/replies.js";
 import { readChapterDelta } from "../state/relationship.js";
 import type { OtomeStore } from "../store.js";
@@ -206,7 +206,7 @@ const ConflictSchema: ZodType<Ledgers["conflicts"][number]> = z.object({
   key: short(120).optional(),
 });
 type PromiseRow = Ledgers["promises"][number];
-const PromiseSchema: ZodType<PromiseRow> = z.object({
+const PromiseFields = z.object({
   id: z.string().regex(/^p[1-9]\d{0,8}$/),
   li: z.string(),
   line: short(),
@@ -214,6 +214,8 @@ const PromiseSchema: ZodType<PromiseRow> = z.object({
   chapter: z.number().int().min(0),
   status: z.enum(["open", "kept", "broken"]),
 });
+// A malformed journal correction must not discard the promise or notebook entry it belongs to.
+const PromiseSchema: ZodType<PromiseRow> = z.union([PromiseFields.extend({ journal: JournalSetting }), PromiseFields]);
 const TimelineSchema: ZodType<TimelineEntry> = z.object({
   at: z.string(),
   li: z.string(),
@@ -319,7 +321,7 @@ const HearthLetterSchema: ZodType<HearthLetter> = z.object({
 });
 const HearthArtSchema = PaintSchema.and(z.object({ design: z.string().max(800).optional() }));
 /** One notebook entry (SH/read-me.ts); one damaged entry is dropped, never the notebook. */
-export const NotebookEntrySchema: ZodType<NotebookEntry> = z.object({
+const NotebookFields = z.object({
   id: short(120),
   category: z.enum(NOTEBOOK_CATEGORIES),
   text: short(300),
@@ -327,6 +329,10 @@ export const NotebookEntrySchema: ZodType<NotebookEntry> = z.object({
   words: short(READ_ME_WORDS_MAX).optional(),
   at: z.string(),
 });
+export const NotebookEntrySchema: ZodType<NotebookEntry> = z.union([
+  NotebookFields.extend({ journal: JournalSetting }),
+  NotebookFields,
+]);
 
 /** A plush id the shelf can hold: a series plush, or `li:<li id>`. */
 const isPlushId = (id: string) => isPlushSeries(id) || isLiId(plushLi(id));
@@ -639,6 +645,11 @@ export function normalizeState(data: unknown): RunState {
     }
   }
   const rawLedgers = field(data, "ledgers");
+  const relationshipEdits = validItems(
+    SavedRelationshipEdit,
+    field(data, "relationshipEdits"),
+    LIS_MAX * EDITS_PER_LI,
+  ).filter((row) => lis[row.li]);
   const hearth = normalizeHearth(field(data, "hearth"), lis);
   const pinball = normalizePinball(field(data, "pinball"), lis);
   const plannedWeekly = PhoneDailySchema.safeParse(field(data, "plannedWeekly"));
@@ -660,6 +671,7 @@ export function normalizeState(data: unknown): RunState {
       affection,
     },
     chapters,
+    ...(relationshipEdits.length ? { relationshipEdits } : {}),
     ledgers: isRecord(rawLedgers)
       ? {
           relationship: validItems(RelationshipLineSchema, rawLedgers.relationship, LEDGER_MAX),
@@ -881,11 +893,12 @@ export function clipText(text: string, max: number): string {
  */
 export function levelIn(state: Pick<RunState, "lis" | "chapters">, id: string): number {
   const li = state.lis[id];
-  return li ? bondRankOf(li.points, li.stage >= LAST_STAGE, bondStoriesPlayed(state.chapters, id)) : MIN_LEVEL;
+  if (!li) return MIN_LEVEL;
+  return affectionLevel(li, li.stage >= LAST_STAGE ? bondStoriesPlayed(state.chapters, id) : 0);
 }
 
 /**
- * His level and its progress (1–20): 1–10 from affection alone, and past his finale one bond rank at a time,
+ * His level and its progress (1–20): 1–10 through route chapters, and past his finale one bond rank at a time,
  * each rank's story played before the next opens. `prestige` appears only at the last rank, and only then does the
  * infinite loop (#2025) open; `bond` names the rank he stands at, for the Story screen.
  */
@@ -896,12 +909,12 @@ function bondView(
   state: RunState,
 ): Pick<RunLiView, "level" | "affectionProgress"> & { bond?: RunLiView["bond"]; prestige?: RunLiView["prestige"] } {
   const open = stage >= LAST_STAGE;
-  const played = bondStoriesPlayed(state.chapters, id);
-  const level = bondRankOf(points, open, played);
+  const played = open ? bondStoriesPlayed(state.chapters, id) : 0;
+  const level = affectionLevel({ points, stage }, played);
   const rank = bondRankAt(level);
   return {
     level,
-    affectionProgress: affectionProgressOf(points, open, played),
+    affectionProgress: affectionProgressOf(points, open, played, level),
     ...(rank
       ? { bond: { level: rank.level, name: rank.name, played, next: bondRankAt(rank.level + 1)?.level ?? null } }
       : {}),

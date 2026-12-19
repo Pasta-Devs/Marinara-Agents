@@ -1290,7 +1290,7 @@ test("Underwear is given once, the protagonist's at once and a love interest's a
   const look = { name: "Plain Cotton Set", outfitLine: "white cotton bralette, matching briefs" };
   const level = levelFloor(UNDERWEAR_LEVEL);
   const t = await shopWorld("r-shop12-llllll", {
-    lis: { [KAI]: { points: level }, [MIR]: { points: level - 1 } },
+    lis: { [KAI]: { stage: 2, points: level }, [MIR]: { stage: 2, points: level - 1 } },
     replies: [json(look)],
   });
   const give = async () => ensureUnderwear(t.deps, t.runId, (await readRun(t.store, t.runId))!);

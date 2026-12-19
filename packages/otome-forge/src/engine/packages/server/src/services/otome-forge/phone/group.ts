@@ -69,6 +69,7 @@ import { bondStoriesPlayed } from "../../../../../client/src/features/otome-forg
 import { defaultLiState, readRun, type RunDocuments } from "../schemas/state.js";
 import { normalizeWorld } from "../schemas/world.js";
 import { listArcs } from "../story/arc.js";
+import { fitConversation, retainedHistory } from "./history.js";
 import { recallText, tagAt } from "../story/canon.js";
 import {
   answerIn,
@@ -218,17 +219,20 @@ async function writeGroup(
   const units = unitsOf(run, members);
   const player = run.player.name || "the protagonist";
   const tail = openMessages(thread).slice(-GROUP_TAIL_MESSAGES);
-  const memories = thread.sessions.slice(-LISTED_SESSIONS);
-  const story = await recallText(deps, runId, {
+  const sessions = thread.sessions
+    .slice(-LISTED_SESSIONS)
+    .map((session) => ({ ...session, tag: tagAt(run.state.chapters, session.closedAt) }));
+  const recalled = await recallText(deps, runId, {
     job: "chat",
     reader: GROUP_THREAD,
     // #2430: older memories chosen by meaning go after the cached part, which stays the same through a conversation;
     // #2615: so do the earlier chapters chosen by meaning, the shared ones alone.
     apart: true,
     query: forgeChatRecallQuery(tail, { speakers: [...units.map((unit) => unit.name), run.player.name] }),
-    listed: memories.map((session) => sessionSourceId(GROUP_THREAD, session)),
+    listedAt: (size) => retainedHistory(sessions, size, true).map((session) => sessionSourceId(GROUP_THREAD, session)),
     debugMode,
   });
+  const { story, memories } = fitConversation(recalled, sessions, true);
   const stickers = groupStickers(runId, run, members);
   const speakers: GroupSpeaker[] = units.map((unit) => ({
     id: unit.id,
@@ -254,7 +258,7 @@ async function writeGroup(
       stickerName: stickers.name,
       tail,
       // #2571: each says where it falls among the main chapters, as every other memory in the prompt does.
-      memories: memories.map((session) => ({ ...session, tag: tagAt(run.state.chapters, session.closedAt) })),
+      memories,
       story: story.text,
       recalls: story.recalls?.text ?? "",
       ...(squabble ? { squabble: squabble.map(name) } : {}),

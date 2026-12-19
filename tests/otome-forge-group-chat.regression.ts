@@ -1135,3 +1135,41 @@ test("settings take 0 to 24 squabbles a day, the quota never reaches the client,
   assert.equal(home.status, 200, JSON.stringify(home.body));
   assert.equal(home.body.unread, 2);
 });
+
+for (const li of [GROUP_THREAD, KAI]) {
+  test(`a closed session trimmed from the ${li} history stays eligible for recall`, async () => {
+    const t = await groupWorld("r-pruned-aaaaaa", { withMemory: true });
+    await t.setWorld({ memoryTokens: 10_000 });
+    const sessions = Array.from({ length: 6 }, (_, start) => ({
+      start,
+      count: 1,
+      closedAt: at,
+      memory: { text: "Topic" + start + "月".repeat(694), quote: "" },
+      ...(li === GROUP_THREAD ? { members: [KAI, MIR, SOL] } : {}),
+    }));
+    await t.store.mutateDoc(chatTarget(t.runId, li), normalizeThread, (thread) => ({
+      ...thread,
+      li,
+      messages: sessions.map(({ start }) => ({
+        id: `m-show-${start}-abcde`,
+        who: "player" as const,
+        text: "Hello.",
+        at,
+      })),
+      sessions,
+    }));
+    const response = await t.call("POST", li === GROUP_THREAD ? send : "/runs/:run/phone/:li/send", {
+      li,
+      body: { text: "What do you remember?" },
+    });
+    assert.equal(response.status, 200, JSON.stringify(response.body));
+    const prompt = t.calls.find(({ messages }) => (li === GROUP_THREAD ? isGroupPrompt : isDmPrompt)(messages))!;
+    const text = prompt.messages.map((message) => message.content).join("\n");
+    const history = text.split("CONVERSATIONS THAT ARE OVER")[1]!.split("They already happened.")[0]!;
+    assert.ok(history.includes("Topic5") && !history.includes("Topic0"));
+    assert.deepEqual(
+      text.match(/Topic\d/g)?.sort(),
+      sessions.map(({ start }) => "Topic" + start),
+    );
+  });
+}
