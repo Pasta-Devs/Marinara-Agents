@@ -70,8 +70,8 @@
     },
     {
       "path": "catalogs/feats.json",
-      "sha256": "598fe4694be09b5002c71d61f40cd0487c95a9cebc58dfa639093cfa5b03aa44",
-      "bytes": 1041300
+      "sha256": "4f82988845886777b83545643316485116d8c9a7957a58b7d2a6630f87c0cb9e",
+      "bytes": 1042558
     },
     {
       "path": "catalogs/gear.json",

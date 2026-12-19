@@ -5268,6 +5268,7 @@ try {
     assert.equal(definition.sheet.builder.steps.length, 28);
     // the Engine takes ids of 40 characters at most (a generated offer or gate id is cut to fit)
     for (const each of derived) assert.ok(each.id.length <= 40, `derived id ${each.id} is over 40 characters`);
+    // a cap of our own, under the Engine's limit of 800 derived values
     assert.ok(derived.length <= 700, `${derived.length} derived values, over the 700 cap`);
     assert.ok(lists.length <= 20);
     assert.ok(definition.sheet.builder.steps.length <= 32);
@@ -7240,6 +7241,7 @@ try {
       );
       assert.equal(fields.length, 239);
       assert.ok(fields.length <= 240, `${fields.length} fields, over the limit of 240`);
+      // a cap of our own, under the Engine's limit of 800 derived values
       assert.ok(derived.length <= 700, `${derived.length} derived values, over the 700 cap`);
       assert.equal(steps, 28);
       assert.equal(gDef.catalogs.length, 10);
@@ -7871,7 +7873,7 @@ try {
   );
   // battle lends no skills, and only spells and the features a `fight` names carry fight mechanics
   assert.ok(battle.skills === undefined || battle.skills.length === 0);
-  const withFight = new Set(["feats/shield-block", "feats/reactive-shield"]);
+  const withFight = new Set(["feats/shield-block", "feats/reactive-shield", "feats/reactive-shield-buckler"]);
   for (const [id, entries] of Object.entries(catalogs)) {
     if (id === "spells") continue;
     for (const entry of entries)
@@ -8401,15 +8403,30 @@ try {
     assert.equal(reactive.budget, "reaction");
     assert.deepEqual(reactive.reaction, { on: "hit", blow: "melee" });
     assert.deepEqual(reactive.applies, [{ condition: "shield_raised", duration: { rounds: 1, at: "turn-start" } }]);
-    // a buckler would give the wrong bonus, so only the shields of +2 can be turned up in time
-    assert.deepEqual(reactive.usableWhen.value.itemStat, {
-      stat: "shield_bonus",
-      from: "worn",
-      pick: "max",
-      slot: "hands",
-      default: 0,
-    });
-    assert.equal(reactive.usableWhen.atLeast, 2);
+    // two forms, each usable with its own kind of shield: +2 for a shield with that bonus, +1 for a buckler
+    const shieldBonus = { stat: "shield_bonus", from: "worn", pick: "max", slot: "hands", default: 0 };
+    assert.deepEqual(reactive.usableWhen, { value: { itemStat: shieldBonus }, atLeast: 2 });
+    assert.deepEqual(entryOf("feats", "reactive-shield").variants, ["reactive-shield-buckler"]);
+    const buckler = entryOf("feats", "reactive-shield-buckler");
+    assert.equal(buckler.variantOf, "reactive-shield");
+    assert.deepEqual(buckler.mechanics.usableWhen, { value: { itemStat: shieldBonus }, atLeast: 1, atMost: 1 });
+    assert.deepEqual(buckler.mechanics.applies, [
+      { condition: "shield_raised_buckler", duration: { rounds: 1, at: "turn-start" } },
+    ]);
+    assert.deepEqual(
+      { ...buckler.mechanics, usableWhen: undefined, applies: undefined },
+      {
+        ...reactive,
+        usableWhen: undefined,
+        applies: undefined,
+      },
+    );
+    // a variant is used from its parent's row, never offered on its own
+    assert.ok(
+      !make({ fields: { level: 3 }, picks: { ancestry: ["human"], class: ["fighter"] } }).offers.class_feats.includes(
+        "reactive-shield-buckler",
+      ),
+    );
 
     // featureMechanics: one feature a fight key, and an unknown key stops the build
     assert.deepEqual(featureMechanics({ shieldBlock: true }, "x"), entryOf("feats", "shield-block").mechanics);
@@ -8463,6 +8480,10 @@ try {
     assert.equal(heldRows(cloistered).length, 0);
     assert.ok(cloistered.offers.general_feats.includes("shield-block"));
     assert.ok(newHero("wizard").offers.general_feats.includes("shield-block"));
+    // with no class picked yet, nobody gives it, so it is offered
+    assert.ok(
+      make({ fields: { level: 3 }, picks: { ancestry: ["human"] } }).offers.general_feats.includes("shield-block"),
+    );
   }
 
   // field budget: the Engine allows 240; the real feat flags come with the class feats

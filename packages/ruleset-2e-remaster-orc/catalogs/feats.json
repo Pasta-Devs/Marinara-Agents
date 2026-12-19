@@ -13535,7 +13535,39 @@
           }
         }
       ],
-      "summary": "1st-level Fighter feat. Reaction. Trigger: an enemy lands a melee Strike on you. Requirement: you wield a shield. You snap the shield up in time, using Raise a Shield immediately. Its AC bonus applies to the triggering attack, which may turn the hit into a miss."
+      "summary": "1st-level Fighter feat. Reaction. Trigger: an enemy lands a melee Strike on you. Requirement: you wield a shield. You snap the shield up in time, using Raise a Shield immediately. Its AC bonus applies to the triggering attack, which may turn the hit into a miss.",
+      "variants": ["reactive-shield-buckler"]
+    },
+    {
+      "filters": { "level": 1, "type": "class" },
+      "id": "reactive-shield-buckler",
+      "label": "Reactive Shield (buckler)",
+      "mechanics": {
+        "applies": [{ "condition": "shield_raised_buckler", "duration": { "at": "turn-start", "rounds": 1 } }],
+        "budget": "reaction",
+        "kind": "buff",
+        "reaction": { "blow": "melee", "on": "hit" },
+        "targets": "self",
+        "usableWhen": {
+          "atLeast": 1,
+          "atMost": 1,
+          "value": {
+            "itemStat": { "default": 0, "from": "worn", "pick": "max", "slot": "hands", "stat": "shield_bonus" }
+          }
+        }
+      },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Reactive Shield",
+            "source": "class_feat",
+            "text": "Reaction. Trigger: an enemy lands a melee Strike on you. Requirement: you wield a shield. You snap the shield up in time, using Raise a Shield immediately. Its AC bonus applies to the triggering attack, which may turn the hit into a miss."
+          }
+        }
+      ],
+      "summary": "Reactive Shield (buckler): one way to use Reactive Shield.",
+      "variantOf": "reactive-shield"
     },
     {
       "filters": { "level": 14, "type": "class" },

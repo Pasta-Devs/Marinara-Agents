@@ -212,6 +212,8 @@ export function applyBuilder(definition, catalogs, state) {
       const limit = step.upTo ? read(step.upTo.value) : null;
       const parents = step.within ? (picks.get(step.within.step) ?? []).map((entry) => entry.id) : null;
       const offered = (catalogs[step.catalog] ?? []).filter((entry) => {
+        // a variant is used through its parent's row, never picked on its own
+        if (entry.variantOf !== undefined) return false;
         for (const [id, value] of Object.entries(step.filters ?? {})) {
           if (![value].flat().some((one) => [entry.filters?.[id]].flat().includes(one))) return false;
         }

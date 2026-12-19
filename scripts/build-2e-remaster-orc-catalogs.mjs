@@ -1112,19 +1112,33 @@ const FEATURE_FIGHTS = {
     reaction: { on: "hit" },
     applies: [{ condition: "shield_block", duration: { rounds: 1 }, endsAfter: "attacked" }],
   }),
-  // A reaction to a melee hit: the shield goes up in time to count against that blow. The condition is the +2 one,
-  // so it needs a shield of +2; a buckler's bonus is 1, and Raise a Shield stays the way to use it.
-  reactiveShield: () => ({
+  // A reaction to a melee hit: the shield goes up in time to count against that blow. This form is for a shield
+  // of +2; a buckler's +1 is its variant below, and each is usable only with its own kind of shield.
+  reactiveShield: () => reactiveShieldWay("shield_raised", { atLeast: 2 }),
+};
+function reactiveShieldWay(condition, bounds) {
+  return {
     kind: "buff",
     targets: "self",
     budget: "reaction",
     usableWhen: {
       value: { itemStat: { stat: "shield_bonus", from: "worn", pick: "max", slot: "hands", default: 0 } },
-      atLeast: 2,
+      ...bounds,
     },
     reaction: { on: "hit", blow: "melee" },
-    applies: [{ condition: "shield_raised", duration: { rounds: 1, at: "turn-start" } }],
-  }),
+    applies: [{ condition, duration: { rounds: 1, at: "turn-start" } }],
+  };
+}
+// The other ways to use a feature, each an entry of its own in the feat's catalog (Capability API 1.769): an id
+// suffix, a label and mechanics.
+const FEATURE_VARIANTS = {
+  reactiveShield: () => [
+    {
+      suffix: "buckler",
+      label: "Reactive Shield (buckler)",
+      mechanics: reactiveShieldWay("shield_raised_buckler", { atLeast: 1, atMost: 1 }),
+    },
+  ],
 };
 
 /** The Engine mechanics of one feature's `fight`, which names one feature in FEATURE_FIGHTS as true. */
@@ -1136,6 +1150,12 @@ export function featureMechanics(fight, where) {
   if (keys.length !== 1) throw new Error(`${where}: fight names one feature, not ${keys.length}`);
   if (fight[keys[0]] !== true) throw new Error(`${where}: fight "${keys[0]}" is true`);
   return FEATURE_FIGHTS[keys[0]]();
+}
+
+/** The variants of one feature's `fight` ({ suffix, label, mechanics }), none for most. */
+export function featureVariants(fight, where) {
+  featureMechanics(fight, where);
+  return FEATURE_VARIANTS[Object.keys(fight)[0]]?.() ?? [];
 }
 
 const FEAT_KEYS = new Set([
@@ -1887,6 +1907,7 @@ function featParts(sourceFeats, context, definition) {
         id: `gives_${snake(feat.id)}`.slice(0, 40),
         label: `Class gives ${feat.label}`,
         op: "max",
+        // the Engine's maximum takes two operands at least, so a single giver is padded with a zero
         of: [...givers, { const: 0 }, { const: 0 }].slice(0, Math.max(2, givers.length)),
       });
       return add({
@@ -2037,19 +2058,25 @@ function featParts(sourceFeats, context, definition) {
           const add = [...(allGrants.entries?.add ?? []), ...spellGrants(spells, `feats entry ${entryId}`)];
           allGrants = { ...allGrants, entries: { ...allGrants.entries, add } };
         }
+        const variants = feat.fight ? featureVariants(feat.fight, `feats entry ${entryId}`) : [];
+        const featRows = [
+          { list: "features", values: { name, source: FEAT_ROW_SOURCES[type], text: rowText } },
+          ...(option.rows ?? []),
+        ];
+        const featFilters = {
+          type,
+          level: copyLevel,
+          ...(owner ? { ancestry: owner } : {}),
+          ...(skill ? { skill: skills.get(skill).label } : {}),
+          // the feat the option belongs to, which its step's quota counts
+          ...(option.exclusive ? { feat_ids: feat.copyLevels ? [id, `${id}-${copy}`] : [id] } : {}),
+        };
         entries.push(
           finish("feats", {
             id: entryId,
             label: name,
             summary: summaryAt(copyLevel),
-            filters: {
-              type,
-              level: copyLevel,
-              ...(owner ? { ancestry: owner } : {}),
-              ...(skill ? { skill: skills.get(skill).label } : {}),
-              // the feat the option belongs to, which its step's quota counts
-              ...(option.exclusive ? { feat_ids: feat.copyLevels ? [id, `${id}-${copy}`] : [id] } : {}),
-            },
+            filters: featFilters,
             ...(offeredWhen ? { offeredWhen } : {}),
             // a lineage feat shares one group with every other: a character keeps one. An option naming its own
             // group shares it with other feats' options (a witch lesson, taken once by whichever lesson feat).
@@ -2062,12 +2089,23 @@ function featParts(sourceFeats, context, definition) {
                   : {}),
             ...(Object.keys(allGrants).length ? { grants: allGrants } : {}),
             ...(feat.fight ? { mechanics: featureMechanics(feat.fight, `feats entry ${entryId}`) } : {}),
-            rows: [
-              { list: "features", values: { name, source: FEAT_ROW_SOURCES[type], text: rowText } },
-              ...(option.rows ?? []),
-            ],
+            ...(variants.length ? { variants: variants.map((each) => `${entryId}-${each.suffix}`) } : {}),
+            rows: featRows,
           }),
         );
+        // each variant is used from the feat's own row and never picked on its own
+        for (const variant of variants)
+          entries.push(
+            finish("feats", {
+              id: `${entryId}-${variant.suffix}`,
+              label: variant.label,
+              summary: `${variant.label}: one way to use ${name}.`,
+              filters: featFilters,
+              rows: featRows,
+              mechanics: variant.mechanics,
+              variantOf: entryId,
+            }),
+          );
         // What the option gives at a later level (Canny Acumen's master rank at 17th): an entry the feat
         // step's "by level" step takes once this copy is picked and the character reaches that level.
         for (const later of option.later ?? []) {
