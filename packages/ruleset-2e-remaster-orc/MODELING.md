@@ -288,8 +288,9 @@ opponent the Game Master invents gets none of them.
 
 - **Raise a Shield** costs one action for anyone holding a shield, trained or not. It gives +2 to Armor
   Class, or +1 with a buckler, until the start of the holder's next turn. Left to the Game Master:
-  - a shield lost in the middle of a fight. No fight action puts one away, so if the story takes it, its
-    bonus stays until the holder's next turn, Reactive Shield's too;
+  - a shield lost in the middle of a fight. A lost shield protects nobody, but no fight action puts one
+    away, so the fight goes on counting its bonus until the holder's next turn. If the story takes the
+    shield, the Game Master leaves that bonus out, Reactive Shield's too;
   - a shield raised outside a fight, from the item's **Use** button. No turns pass there, so it stays raised
     on the sheet until it is put away, and a fight begins with it up. Raising it again in the fight gives it
     the usual one round;
