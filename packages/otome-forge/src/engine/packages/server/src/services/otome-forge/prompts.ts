@@ -4293,7 +4293,7 @@ function arcFraming({
   const lines: string[] = [];
   if (isSoloMain(chapter)) {
     lines.push(
-      "The protagonist is pursuing their own goal. Follow their actions and decisions. Only the love interests listed for this node may appear. Let them play their part without taking over or turning the scene into a romantic climax.",
+      "The protagonist is pursuing their own goal. Follow their actions and decisions. Of the love interests on the roster, only those in this node's cast may appear. Other people named in the guide may appear without a cast id. Let them play their part without taking over or turning the scene into a romantic climax.",
     );
   }
   if (chapter.kind === "route" && chapter.stage && node.gate) {

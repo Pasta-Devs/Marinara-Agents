@@ -57,10 +57,13 @@ test("No one gives the protagonist the chapter while keeping the arc's guests an
   assert.doesNotMatch(last, /the Lead|put any climax|Sol arrives by ferry/u);
   assert.match(text(chapterPlanMessages({ ...input, lead: KAI })), /PRIVATE-NOTE/u);
 
-  const node = { i: 0, kind: "beat" as const, guide: "Investigate the pier.", cast: [], riddle: true };
+  const node = { i: 0, kind: "beat" as const, guide: "Meet Orla, the new ferryman.", cast: [], riddle: true };
   const chapter = { kind: "main" as const, number: 5, lead: "", title: "At the pier", nodes: [node] };
   const scene = text(beatMessages({ ...input, chapter, node, storySoFar: [] }));
   assert.match(scene, /No love interest is in this node/u);
+  assert.match(scene, /Meet Orla, the new ferryman/u);
+  assert.match(scene, /Other people named in the guide may appear without a cast id/u);
+  assert.match(scene, /Of the love interests on the roster, only those in this node's cast may appear/u);
   assert.match(scene, /protagonist is pursuing their own goal/u);
   assert.match(scene, /End this node on a riddle/u);
   assert.doesNotMatch(scene, /PRIVATE-NOTE/u);

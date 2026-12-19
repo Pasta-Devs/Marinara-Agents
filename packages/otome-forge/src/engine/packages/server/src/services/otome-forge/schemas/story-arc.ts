@@ -244,8 +244,9 @@ export function normalizeArcPlan(reply: z.infer<typeof ArcPlanSchema>, context: 
   const plan: StoryArc["plan"] = chapters.map((purpose, index) => ({ n: from + index, purpose }));
   for (const { chapter, li } of reply.appearances ?? []) {
     const entry = plan[chapter - 1];
+    if (!entry) return `appearance in chapter ${chapter} is outside this arc. Use a chapter from 1 to ${count}`;
     const id = context.resolveLi(li);
-    if (!entry || !id || entry.appearances?.includes(id)) continue;
+    if (!id || entry.appearances?.includes(id)) continue;
     (entry.appearances ??= []).push(id);
   }
 

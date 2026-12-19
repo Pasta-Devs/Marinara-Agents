@@ -611,6 +611,39 @@ test("only chapters the head condensed, that every scene may know, at least the 
   assert.deepEqual((await plan(["Nothing in particular."])).recalled, ["main-2", "main-3", "main-4"]);
 });
 
+test("the protagonist can recall a solo chapter in later main plans and scenes with or without a lead", async () => {
+  const t = await harbour("r-recallsolo-aaaaaa");
+  await t.store.updateDoc(runDocTarget("chapter", chapterId(t.runId, "main-1")), normalizeChapter, (chapter) =>
+    chapter ? { ...chapter, lead: "", nodes: [{ i: 0, kind: "beat", guide: "Explore.", cast: [] }] } : chapter,
+  );
+  const summaries = {
+    [keyOf("main-1")]: "You found the bell beneath the pier.",
+    [keyOf("main-2")]: "Kai kept the bell's secret.",
+  };
+  await saveStoryMemory(t.store, t.runId, { head: HEAD, covered: Object.keys(summaries), summaries });
+  await t.recall.ensure(t.runId);
+  await settled(t.recall, t.runId);
+  for (const recallLed of [null, SOL]) {
+    const options = { cast: recallLed ? [recallLed] : [], continues: "main" as const, cached: {}, recallLed };
+    const plan = await recallText({ store: t.store, recall: t.recall }, t.runId, {
+      ...options,
+      job: "structured",
+      chooseBy: ["bell"],
+    });
+    assert.deepEqual(plan.recalled, ["main-1"]);
+    const scene = await recallText({ store: t.store }, t.runId, {
+      ...options,
+      job: "narration",
+      recalled: plan.recalled,
+      recallPieces: plan.recallPieces,
+    });
+    for (const prompt of [plan, scene]) {
+      assert.match(prompt.text, /You found the bell beneath the pier/);
+      assert.doesNotMatch(prompt.text, /Kai kept/);
+    }
+  }
+});
+
 test("a new lead recalls marked public events and old scenes witnessed together, never another lead's private details", async () => {
   const t = await harbour("r-recallpublic-aaaaaa");
   const cast = [KAI, SOL];

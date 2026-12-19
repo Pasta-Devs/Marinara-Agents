@@ -190,7 +190,7 @@ import type {
   Segment,
   World,
 } from "../../../../../client/src/features/otome-forge/shared/api-types.js";
-import { CLIMAX_MOVES, climaxOf } from "../../../../../client/src/features/otome-forge/shared/arcs.js";
+import { CLIMAX_MOVES, climaxOf, isSoloMain } from "../../../../../client/src/features/otome-forge/shared/arcs.js";
 import { birthdayOfKey } from "../../../../../client/src/features/otome-forge/shared/birthdays.js";
 import { clearAirOfKey, dateCast } from "../../../../../client/src/features/otome-forge/shared/dates.js";
 import { homeSceneOf } from "../../../../../client/src/features/otome-forge/shared/hearth.js";
@@ -1428,6 +1428,8 @@ export async function recallText(
     if (!recallable(completed)) return false;
     const { chapter } = completed;
     if (chapter.kind !== "main" || chapter.lead === detailOwner) return true;
+    // The protagonist's own chapters follow them through the main story, regardless of the next lead.
+    if (continues === "main" && isSoloMain(chapter)) return true;
     const summary = saved!.summaries.get(sourceKey(completed))!;
     if (summary.includes("[Public]")) {
       const events = publicEvents(summary, chapter);

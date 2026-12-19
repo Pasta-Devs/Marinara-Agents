@@ -448,6 +448,14 @@ const reply = (changes: Record<string, unknown> = {}) => {
   return parsed.data as ChapterPlanReply;
 };
 
+test("the arc planner must repair an appearance outside the arc's chapter range", () => {
+  for (const chapter of [-1, 0, 11]) {
+    const reply = parse(arcReply({ appearances: [{ chapter, li: KAI }] }));
+    const result = normalizeArcPlan(reply, context({ from: 11 }));
+    assert.equal(result, `appearance in chapter ${chapter} is outside this arc. Use a chapter from 1 to 10`);
+  }
+});
+
 test("No one keeps scheduled appearances, reveals and the arc ending without a relationship climax", () => {
   const planned = normalizeArc(
     arc(
