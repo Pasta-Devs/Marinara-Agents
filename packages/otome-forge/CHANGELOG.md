@@ -1,5 +1,9 @@
 # Otome Hearth release notes
 
+## 0.86.1 — 2026-12-19
+
+- Under Explicit Heat, a new Memories banner tells the writer which 4★ Moments and 5★ Memories promise a sex scene. The writer now checks for that scene and respects your choices, Lines and Veils. Saved scenes stay as you read them.
+
 ## 0.86.0 — 2026-12-19
 
 - Choose No one to lead a main chapter yourself. Explore alone, meet someone new or run into a love interest the arc has plans for. A chapter like this can end with a riddle or an important choice. It skips Confrontations and Closers.

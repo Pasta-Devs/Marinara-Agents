@@ -11,6 +11,7 @@
 import { z } from "zod";
 import { isRecord } from "@helper-kit/readers";
 import type { Unit } from "../../../../../client/src/features/otome-forge/shared/api-types.js";
+import type { Heat } from "../../../../../client/src/features/otome-forge/shared/content.js";
 import { sameName } from "../../../../../client/src/features/otome-forge/shared/faces.js";
 import {
   DEFAULT_PIECE_COLORS,
@@ -60,6 +61,7 @@ export const BannerPlanSchema = z.object({
   featured: z.object({
     title: z.string().min(1),
     premise: z.string().optional(),
+    sex: z.unknown().optional(),
     look: Look.optional(),
     cgBrief: z.string().optional(),
     cgCast: z.array(z.string()).optional(),
@@ -71,6 +73,7 @@ export const BannerPlanSchema = z.object({
       li: z.string().optional(),
       title: z.string().min(1),
       premise: z.string().optional(),
+      sex: z.unknown().optional(),
       look: Look.optional(),
       cgBrief: z.string().optional(),
       cgCast: z.array(z.string()).optional(),
@@ -119,6 +122,7 @@ export interface BannerPlan {
   featured: {
     title: string;
     premise?: string;
+    sex?: true;
     look?: ItemLook;
     cg?: { brief: string; cast: string[]; explicit?: true; clothed?: string };
   } & Partial<DatePlace>;
@@ -127,6 +131,7 @@ export interface BannerPlan {
       li: string | null;
       title: string;
       premise?: string;
+      sex?: true;
       look?: ItemLook;
       cg?: { brief: string; cast: string[] };
     } & Partial<DatePlace>
@@ -296,12 +301,14 @@ export function normalizeBannerPlan(
     featured,
     playerName,
     moments = false,
+    heat,
   }: {
     kind: RotationKind;
     units: readonly Unit[];
     featured: Unit;
     playerName?: string;
     moments?: boolean;
+    heat?: Heat;
   },
 ): BannerPlan | string {
   const liOf = (value: string | undefined) => {
@@ -330,6 +337,7 @@ export function normalizeBannerPlan(
     const memory = cleanMemory(top, featured);
     if (typeof memory === "string") return memory;
     Object.assign(plan.featured, memory);
+    if (heat === "explicit" && top.sex === true) plan.featured.sex = true;
   } else {
     if (!top.look) return "featured.look is missing";
     plan.featured.look = cleanLook(top.look);
@@ -367,6 +375,7 @@ export function normalizeBannerPlan(
         li: li.id,
         title: clip(entry.title, ITEM_LIMITS.title),
         premise: clip(entry.premise, ITEM_LIMITS.premise),
+        ...(heat === "explicit" && entry.sex === true ? { sex: true } : {}),
         ...(entry.cgBrief?.trim()
           ? {
               cg: {

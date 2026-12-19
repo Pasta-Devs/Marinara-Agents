@@ -56,7 +56,7 @@ import { normalizeChapter } from "../schemas/story.js";
 import { normalizeItem } from "../schemas/wish.js";
 import { recallAtPlaces, recallText, type RecallTextOptions } from "../story/canon.js";
 import { clean, planLedger, planNodes, planTags, type ChapterDeps, type PlannedChapter } from "../story/chapters.js";
-import { clearAirText, storyPlanMessages } from "../prompts.js";
+import { clearAirText, storyBoundaries, storyPlanMessages } from "../prompts.js";
 import {
   STORY_NODES_MAX,
   STORY_NODES_MIN,
@@ -77,6 +77,8 @@ export interface StoryPlanContext {
   key: string;
   /** #2728: whether the player selected a separate writer for these scenes at plan time (sexHandoff). */
   sex?: boolean;
+  /** Present only for a Memory promising an explicit scene under the current Heat. */
+  premiseLimits?: readonly string[];
 }
 
 /**
@@ -122,6 +124,16 @@ export function normalizeStoryPlan(
   const side = sideStoryNodes(reply, context);
   if (typeof side === "string") return side;
   const { nodes, tags } = side;
+  if (context.premiseLimits) {
+    const marked = nodes.some((node) => node.sex || node.intimate);
+    if (marked && reply.limited != null && reply.limited !== false) {
+      return 'Honour the quoted limit or decision. A plan with "limited" cannot also mark a sex scene.';
+    }
+    const quote = typeof reply.limited === "string" ? reply.limited.trim() : "";
+    if (!marked && (!quote || !context.premiseLimits.some((source) => source.includes(quote)))) {
+      return 'Give the promised scene its own guide with sex: true, or quote the limit or earlier decision that prevents it in "limited".';
+    }
+  }
   // Number 0: a side story is never a main chapter, so no misunderstanding falls due in it.
   const ledger = planLedger(reply, { ...context, number: 0 }, new Set([li]), {
     main: false,
@@ -159,6 +171,7 @@ export function singleStoryChapter(
   item: Item,
   unit: Pick<Unit, "id" | "name">,
   at: string,
+  world: Parameters<typeof sexHandoff>[0],
   coupleLook?: string,
 ): Chapter | null {
   const { name } = unit;
@@ -177,6 +190,13 @@ export function singleStoryChapter(
           ? `The protagonist wears a new look for the first time, in place of what they wear now: "${item.look.name}" (${item.look.outfitLine}).${couple} ${name} sees the protagonist in it: one short scene of how the protagonist came to have it, how the protagonist carries it, and what it changes between them for a moment.`
           : "";
   if (!guide) return null;
+  const nodes = singleNode(unit.id, guide);
+  if (item.kind === "moment4" && item.sex === true && world.content.heat === "explicit") {
+    if (sexHandoff(world)) {
+      nodes[0]!.sex = true;
+      nodes[0]!.cg = false;
+    } else nodes[0]!.intimate = true;
+  }
   return {
     key: itemStoryKey(item.id),
     kind: "story",
@@ -185,7 +205,7 @@ export function singleStoryChapter(
     title: item.title,
     tags: [],
     summary: item.kind === "moment4" ? (item.premise?.trim() ?? "") : "",
-    nodes: singleNode(unit.id, guide),
+    nodes,
     ledger: { relationship: [], conflict: [], offscreen: [] },
     plannedAt: at,
     connectionId: "",
@@ -387,7 +407,7 @@ export async function ensureItemStory(
   if (item.kind !== "memory5") {
     // A her-look5's scene names his look it is a couple set with (SH/wish.ts `coupleWith`), when it can be read.
     const pair = item.kind === "her-look5" && item.coupleWith ? await readPair(deps, runId, item.coupleWith, li) : null;
-    const chapter = singleStoryChapter(item, unit, new Date().toISOString(), pair?.look?.name);
+    const chapter = singleStoryChapter(item, unit, new Date().toISOString(), run.world, pair?.look?.name);
     return chapter ? saveStory(deps, runId, item.id, chapter) : null;
   }
   return readOrGenerate(runId, read, async () => {
@@ -417,6 +437,9 @@ export async function ensureItemStory(
       li,
       key,
       sex: sexHandoff(now.world),
+      ...(item.sex === true && now.world.content.heat === "explicit"
+        ? { premiseLimits: storyBoundaries(now.world, now.player, [unit], memory.text) }
+        : {}),
     };
     const { value, connectionId } = await generateJson(deps, {
       runId,

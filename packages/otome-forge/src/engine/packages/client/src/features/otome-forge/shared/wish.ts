@@ -389,6 +389,8 @@ export interface Item {
   title: string;
   /** memory5 and moment4: the situation, never a plot turn; how close they are follows their stage when opened. */
   premise?: string;
+  /** The Memory or Moment calls for sex in the story. Its illustration has a separate rating. */
+  sex?: true;
   /** snapshot3: the vignette. */
   text?: string;
   look?: ItemLook;

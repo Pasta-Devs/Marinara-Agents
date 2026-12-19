@@ -480,6 +480,7 @@ function itemsOf(
   const five: Item = {
     ...base("f", kinds.five, kind === "dates" ? null : featured.id, plan.featured.title),
     ...(plan.featured.premise ? { premise: plan.featured.premise } : {}),
+    ...(plan.featured.sex ? { sex: true } : {}),
     ...(plan.featured.look ? { look: plan.featured.look } : {}),
     ...(plan.featured.cg ? { cg: plan.featured.cg } : {}),
     ...(coupleWith ? { coupleWith } : {}),
@@ -488,6 +489,7 @@ function itemsOf(
   const four = plan.four.map((entry, index): Item => ({
     ...base(`a${index + 1}` as ItemSlot, kinds.four, entry.li, entry.title),
     ...(entry.premise ? { premise: entry.premise } : {}),
+    ...(entry.sex ? { sex: true } : {}),
     ...(entry.look ? { look: entry.look } : {}),
     ...(entry.cg ? { cg: entry.cg } : {}),
     ...dated(entry),
@@ -740,6 +742,7 @@ async function createRotation(
             featured,
             playerName: run.player.name,
             moments: momentBriefs(kind, run.world),
+            heat: run.world.content.heat,
           })
         : null;
       if (!plan || typeof plan === "string" || (kind === "my-wardrobe" && !partnerId)) {

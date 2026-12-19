@@ -338,6 +338,7 @@ In a story started on 0.51.0 or later, **Wish** starts locked in the menu: it is
   - A **look** (5★ or 4★) is a complete outfit.
   - A **Snapshot** (3★ on every banner, including Memories) is a short vignette with a saved illustration. The vignette joins that love interest's Love Timeline, and only they remember it.
 - **Heat:** a Memories banner's Memory and Moments follow your story's Heat. Under SFW they are SFW. Under NSFW: Fade they mix SFW and suggestive situations, and under NSFW: Explicit explicit ones too. Snapshots always stay SFW.
+  - Under **NSFW: Explicit**, new Memories banners mark which 4★ Moments and 5★ Memories include a sex scene. When you first open the card, Otome Hearth checks your current Heat. Your choices, character boundaries, Lines and Veils still apply. Replaying a finished card shows the saved story.
 - **Pity:** the count is exact and shown as "5★ in 23".
   - A 5★ starts at 1.5% a wish, rises from the 46th wish without one, and the 60th is always one.
   - Every 10th wish is at least a 4★.

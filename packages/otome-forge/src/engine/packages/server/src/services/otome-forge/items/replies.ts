@@ -32,6 +32,7 @@ export function checkLine(value: unknown, maxWords: number): { text: string } | 
 
 /** P21's reply: a chapter plan (P5's shape) and the one line he says that the Memory card voices. */
 export interface StoryPlanReply extends ChapterPlanReply {
+  limited?: unknown;
   voicedLine: string;
 }
 
@@ -39,6 +40,7 @@ export interface StoryPlanReply extends ChapterPlanReply {
 const PLAN_FIELDS = (ChapterPlanSchema as unknown as { shape: Record<string, ZodType> }).shape;
 export const StoryPlanSchema = z.object({
   ...PLAN_FIELDS,
+  limited: z.unknown().optional(),
   voicedLine: z.string().min(1).max(LINE_MAX),
 }) as unknown as ZodType<StoryPlanReply>;
 

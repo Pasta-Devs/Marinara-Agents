@@ -2079,6 +2079,12 @@ export const explicitBeat = (world: Pick<World, "content">, node: ChapterNode) =
 const INTIMATE_TASK =
   'The plan calls for sex between adults here. Give the act itself the middle of the scene. Write what the viewpoint character physically does and feels as it happens, using direct anatomical language in their voice. A summary, euphemism, or cut to the aftermath misses this scene. On at least two segments describing the act directly, include "intimate" with the exact anatomical word or phrase used in that segment’s text. If sex depends on a choice, put those segments only in the branch that chooses it. If a Line, Veil, character boundary or prior choice rules it out, honour that instead. In that case alone, put the exact words of the applicable limit or prior decision from the supplied context in the top-level string "limited", with no marked segments.';
 
+/** A Memory plan and its scenes may yield to the same boundaries and earlier decisions. */
+export function storyBoundaries(world: World, player: Player, units: readonly Unit[], memory: string) {
+  const { lines, veils } = limitLines(effectiveContent(world.content));
+  return [...lines, ...veils, aboutLine(player), ...units.flatMap((unit) => unit.bible?.redLines ?? []), memory];
+}
+
 /** Only the player's existing limits and story can explain a change of plan. Keep the evidence out of saved scenes. */
 export function sceneBoundaries({
   world,
@@ -2092,14 +2098,14 @@ export function sceneBoundaries({
   pool,
   prologue,
 }: BeatMessagesInput) {
-  const { lines, veils } = limitLines(effectiveContent(world.content));
   return [
-    ...lines,
-    ...veils,
-    aboutLine(player),
-    ...units.filter((unit) => node.cast.includes(unit.id)).flatMap((unit) => unit.bible?.redLines ?? []),
+    ...storyBoundaries(
+      world,
+      player,
+      units.filter((unit) => node.cast.includes(unit.id)),
+      memory,
+    ),
     ...storySoFar,
-    memory,
     recalls ?? "",
     pool ?? "",
     prologue ?? "",
@@ -2124,7 +2130,8 @@ const cgShape = (world: Pick<World, "content" | "images">) =>
  * explicitCgAllowed (S/story/beats.ts, S/story/confrontation.ts), so the Explicit pictures connection paints it.
  */
 export const nodeCgOpen = (world: Pick<World, "images">, node: Pick<ChapterNode, "cg" | "sex">) =>
-  !!node.cg || (!!node.sex && !!world.images.connectionId);
+  // A Moment has its own illustration. An explicit false keeps the writing handoff from adding a second picture.
+  node.cg ?? (!!node.sex && !!world.images.connectionId);
 
 const liStateOf = (state: RunState, li: LiId): LiState => state.lis[li] ?? defaultLiState();
 const stageOf = (state: RunState, li: LiId) => liStateOf(state, li).stage;
@@ -3628,7 +3635,8 @@ export interface BeatMessagesInput {
     | "hisSide"
     | "friendStory"
     | "ending"
-  >;
+  > &
+    Partial<Pick<Chapter, "key">>;
   node: ChapterNode;
   /** The canonical story so far in this chapter: each earlier node's scene, rendered ([] for its first node). */
   storySoFar: readonly string[];
@@ -3853,6 +3861,16 @@ export function beatMessages({
     `Narrate node ${node.i + 1} of ${chapter.nodes.length}${last ? ", the chapter's last" : ""}:`,
     `What happens: ${node.guide}`,
     ...(!pov && explicitBeat(world, node) ? [INTIMATE_TASK] : []),
+    // Earlier Moments have only the premise in their guide. Let the narrator interpret it in the story's language.
+    ...(chapter.key?.startsWith("story-memories-") &&
+    chapter.nodes.length === 1 &&
+    !pov &&
+    world.content.heat === "explicit" &&
+    !explicitBeat(world, node)
+      ? [
+          "Play out the event this Moment promises within the player's limits and choices. If it calls for sex between adults, give it room before the aftermath. Attraction alone does not call for sex.",
+        ]
+      : []),
     node.place ? `It opens here: ${node.place}` : "",
     framing,
     ...arcLines,
@@ -7043,8 +7061,8 @@ const OUTFIT_LINE_RULE =
 const HOME_SHAPE = `"home": {"name": "...", "line": "...", "shape": "...", "colors": ["#rrggbb", "#rrggbb"], "tags": "..."}`;
 const SNAPSHOT_SHAPE = `{"li": "<love interest id>", "title": "<2–5 words>", "text": "<2–3 sentences>", "cgBrief": "<English illustration of this vignette, 1–4 sentences>", "cgCast": ["<this love interest's name; the protagonist only if present>"]}`;
 /** The Memories shape. `moments` gives each 4★ its own illustration brief (momentBriefs). */
-const memoriesShape = ({ moments }: { moments: boolean }) =>
-  `{"featured": {"title": "<title>", "premise": "<2–3 sentences>", "cgBrief": "<English, 1–4 sentences>", "cgCast": ["<names in the key image, the featured love interest first; the protagonist only if present>"]}, "four": [{"li": "<love interest id>", "title": "<title>", "premise": "<1–2 sentences>"${moments ? `, "cgBrief": "<English, 1–4 sentences>", "cgCast": ["<this love interest's name; the protagonist only if present>"]` : ""}} ×3], "snapshots": [${SNAPSHOT_SHAPE} ×6], ${HOME_SHAPE}}`;
+const memoriesShape = ({ moments, intent = "" }: { moments: boolean; intent?: string }) =>
+  `{"featured": {"title": "<title>"${intent}, "premise": "<2–3 sentences>", "cgBrief": "<English, 1–4 sentences>", "cgCast": ["<names in the key image, the featured love interest first; the protagonist only if present>"]}, "four": [{"li": "<love interest id>", "title": "<title>"${intent}, "premise": "<1–2 sentences>"${moments ? `, "cgBrief": "<English, 1–4 sentences>", "cgCast": ["<this love interest's name; the protagonist only if present>"]` : ""}} ×3], "snapshots": [${SNAPSHOT_SHAPE} ×6], ${HOME_SHAPE}}`;
 /** #2303: a wardrobe banner's 3★ looks. */
 const LOOKS3_SHAPE = `"looks": [{"title": "<title>", "look": ${LOOK_SHAPE}} ×${WARDROBE_LOOKS3}]`;
 const PLACE_SHAPE = `"place": {"name": "<the place's name>", "tags": "<English place tags>"}`;
@@ -7077,7 +7095,7 @@ function homeRule(kind: RotationKind, language: string): string {
 const PREMISE_HEAT: Partial<Record<World["content"]["heat"], string>> = {
   fade: "- Premises span the Heat across the featured Memory and the 4★s: SFW ones, and suggestive ones (desire, tension, a night that fades to black).",
   explicit:
-    "- Premises span the Heat across the featured Memory and the 4★s: SFW ones, suggestive ones (desire, tension, a near miss) and explicit ones (sex between the adults, written on the page when the scene is written).",
+    "- Premises span the Heat across the featured Memory and the 4★s: SFW ones, suggestive ones (desire, tension, a near miss) and explicit ones (sex between the adults, written on the page when the scene is written). For the featured Memory and each Moment, set sex to true only when its premise promises sex between adults. Use false for tension, an invitation or a near miss. This flag concerns the story alone.",
 };
 
 /** #2303: above SFW Heat, how far the dates go, mixed across the 5★ and the 4★s, as PREMISE_HEAT for Memories. */
@@ -7205,7 +7223,8 @@ export function bannerPlanMessages(input: BannerPlanInput | RotationPlanInput): 
     : "every outfit line and key image brief must fit";
   const shape = ({ kind }: BannerTask) => {
     if (kind === "welcome") return WELCOME_SHAPE;
-    if (kind === "memories") return memoriesShape({ moments });
+    if (kind === "memories")
+      return memoriesShape({ moments, intent: world.content.heat === "explicit" ? ', "sex": false' : "" });
     if (kind === "his-wardrobe" && units.length === 1) {
       return SHAPES[kind].replace("<another love interest's id>", "<the featured love interest's id>");
     }
@@ -7359,7 +7378,7 @@ export interface StoryPlanInput {
   /** Whose Memory it is. */
   unit: Unit;
   state: RunState;
-  item: Pick<Item, "title" | "premise">;
+  item: Pick<Item, "title" | "premise" | "sex">;
   /** Recalled memory for [li] (the kit's text), or "". */
   memory: string;
 }
@@ -7386,7 +7405,13 @@ export function storyPlanMessages({ world, player, unit, state, item, memory }: 
     `- ledger.relationship: one line on what moved between ${name} and the protagonist. ledger.conflict: optional: complicate or escalate an open conflict by its id, or plant a new seed (type from: ${ANGST_TYPES.join(", ")}). ledger.offscreen: [].`,
     "RULES",
     `- ${STORY_NODES_MIN} to ${STORY_NODES_MAX} nodes of kind beat or moment (no confrontation, no gate). ${name} is in every node. It is ${name}'s story: another love interest appears only when the story truly calls for it, and then knows only what happened while they were there.`,
-    `- The Memory's premise is a situation, never a plot turn. How close they are follows where ${name} is now, stage ${stage} (${row.name}, ${row.balance}): it may deepen the bond, but it does not move the stage.`,
+    "- Give each event promised by the Memory a place in a scene guide. Respect the current Heat, Lines, Veils, boundaries and choices. Leave room for the player to choose differently.",
+    ...(world.content.heat === "explicit" && item.sex === true
+      ? [
+          '- This Memory promises sex between adults. Give it a scene marked sex: true. If a limit, character boundary or prior choice rules it out, omit that scene and quote the exact words of the restriction in a top-level "limited" string instead.',
+        ]
+      : []),
+    `- Keep the Memory outside the main plot. How close they are follows where ${name} is now, stage ${stage} (${row.name}, ${row.balance}): it may deepen the bond, but it does not move the stage.`,
     "- It is set between main chapters, apart from the main plot, never straight on from the previous chapter's last scene: everything already played is canon and is never undone, contradicted or staged again.",
     "- Never reveal a secret before its stage, and never resolve the mystery. An open grievance stays open.",
     `- A new conflict seed never repeats one of ${name}'s last two kinds of angst (listed below).`,
