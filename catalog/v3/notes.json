@@ -854,6 +854,12 @@
     "otome-forge": {
       "versions": [
         {
+          "version": "0.83.5",
+          "date": "2026-12-19",
+          "notes": "- **Export Bibles** saves the cast file again in Safari and Chrome. (#3017)",
+          "highlight": false
+        },
+        {
           "version": "0.83.4",
           "date": "2026-12-18",
           "notes": "- Story and chapter plans now use your allowed tags even at SFW Heat. If you enter the same limit twice, the stricter setting wins. Dark romance plans carry betrayals forward. Under Explicit Heat, the narrator gets a reminder for each planned sex scene, even when Story writes it. (#3015)",
@@ -965,12 +971,6 @@
           "version": "0.76.3",
           "date": "2026-12-14",
           "notes": "- Plan a hangout no longer reloads the page on an iPhone in a story that has been to many places. Each of the story's own places in its Where list drew its icon on blurred glass, and every blur took graphics memory: a story with 400 places ran out. Those icons now sit on a solid circle. Photo Shoot's list of places gets the same fix.",
-          "highlight": true
-        },
-        {
-          "version": "0.76.2",
-          "date": "2026-12-13",
-          "notes": "- A story that has been to as many places as it may keep no longer loses the ones its new scenes are set in. When the story is full, a place a scene names now makes room for itself by dropping the oldest place that scene does not name (an unpainted one first). Before, it was left out of the story, so its scene showed no background and Paint answered \"That isn't here any more.\"\n- Opening a scene whose place had already gone records it again, so its background can be painted. A lost place stays lost no more.",
           "highlight": true
         }
       ]

@@ -184,6 +184,9 @@ function createOtomeStub({ failPlayerBible = false, older = false } = {}) {
       run.forge.phase = "forging";
       return { status: 200, json: { forge: run.forge } };
     }
+    if (run && path.startsWith(`/runs/${run.runKey}/lis/`) && path.endsWith("/bible")) {
+      return { status: 200, json: { bible: { web: {} } } };
+    }
     if (run && path === `/runs/${run.runKey}/player/bible` && call.method === "POST") {
       if (run.player.bible) return { status: 409, json: { error: "Already has a bible", code: "conflict" } };
       run.player.bible = playerBible();
@@ -516,6 +519,22 @@ test("Otome Forge: the wizard makes a world, asks the 18+ gate for Explicit, and
   await expect(you.getByRole("button", { name: "Repaint Your look" })).toBeVisible({ timeout: 30_000 });
   await expect(root.getByRole("button", { name: "Repaint Your look" })).toHaveCount(2);
   await page.screenshot({ path: testInfo.outputPath("05-ready.png") });
+  // #3017: exercise the Engine's actual download with a policy that disallows blob URL fetches.
+  await page.evaluate(() => {
+    const policy = document.createElement("meta");
+    policy.httpEquiv = "Content-Security-Policy";
+    policy.content = "connect-src http: https: ws: wss:";
+    document.head.append(policy);
+  });
+  const [download] = await Promise.all([
+    page.waitForEvent("download", { timeout: 10_000 }),
+    root.getByRole("button", { name: "Export Bibles", exact: true }).click(),
+  ]);
+  expect(download.suggestedFilename()).toMatch(/^otome-hearth-bibles.*\.json$/u);
+  const exported = JSON.parse(readFileSync(await download.path(), "utf8"));
+  expect(exported.format).toBe("otome-hearth-bibles");
+  expect(exported.player.name).toBe("Mira Vale");
+  expect(exported.lis).toHaveLength(2);
   expect(pageErrors).toEqual([]);
 });
 
