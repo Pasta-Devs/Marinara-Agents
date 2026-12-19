@@ -1945,6 +1945,7 @@ test("Otome Hearth's screens around the loop, by keyboard: the cast, a bible, ev
         await expect(edit).toBeFocused();
         await panel.getByRole("button", { name: "Pin", exact: true }).click();
         await expect(panel.getByText("Pinned", { exact: true })).toBeVisible();
+        await page.screenshot({ path: testInfo.outputPath("relationship-memories.png") });
         expect(posts(stub, "/memory/relationships").at(-1)?.body).toMatchObject({
           li: ILVAR,
           id: "promise",
