@@ -8677,6 +8677,8 @@ try {
     assert.match(gmReference, /Shields and class features\. /u);
     assert.match(gmReference, /Give every attack a damage type/u);
     assert.match(gmReference, /the damage a shield takes when it blocks/u);
+    assert.match(gmReference, /holding two shields/u);
+    assert.match(note, /the better Hardness of the two/u);
     assert.match(gmReference, /manipulate action, a ranged attack/u);
     assert.match(gmReference, /Courageous Anthem's[^.]*no attack roll/u);
     assert.match(gmReference, /The anthem's menu takes six/u);

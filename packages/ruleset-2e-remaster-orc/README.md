@@ -270,8 +270,8 @@ in either style.
   the target's own DC, with four results.
 - **Shields.** **Raise a Shield** costs one action and adds the shield's bonus to AC until your next turn.
   Once it is up, **Shield Block** is a reaction that takes the shield's Hardness off bludgeoning, piercing
-  or slashing damage. Fighters, druids and warpriests have Shield Block, and others can take it as a general
-  feat.
+  or slashing damage. The guided builder gives Shield Block to fighters, druids and warpriests, and others can
+  take it as a general feat. On a sheet filled in by hand, add it from the **Features** list's own picker.
 - **Class features.** These act in a fight too, and MODELING.md says what each leaves to the Game Master:
   - a fighter's **Reactive Strike** when an opponent leaves their reach, on the **Tactical** board, and the
     Reactive Shield feat;
@@ -327,16 +327,16 @@ MODELING.md names what each spell leaves to the Game Master, grouped by cause.
 
 ## Sheets made before 0.8.0
 
-A fighter or druid made before 0.8.0 needs the Shield Block feat before a fight offers Shield Block. Add it
-one way:
+A fighter or druid made before 0.8.0 needs the Shield Block feat before a fight offers Shield Block. A
+warpriest made in the guided builder already has it, and one filled in by hand may not. Add it one way:
 
 - If you made the character in the guided builder, change anything there and the builder adds it.
 - If you filled in the sheet by hand, add **Shield Block** from the **Features** list's own picker. A row you
   type yourself does nothing in a fight.
 
 If Shield Block is there twice, delete one, and keep a row the builder or the picker wrote. The extra row
-does no harm in a fight. Warpriests already have the feat. A fighter's old row now reads **Shield Block (class text)**. It does
-nothing in a fight, so you can delete it.
+does no harm in a fight. A fighter's old row now reads **Shield Block (class text)**. It does nothing in a
+fight, so you can delete it.
 
 ## Sheets made before 0.7.0
 

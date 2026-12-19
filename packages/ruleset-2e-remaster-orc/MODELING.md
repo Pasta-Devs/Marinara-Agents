@@ -295,9 +295,11 @@ opponent the Game Master invents gets none of them.
     the usual one round;
   - a tower shield gives +2. The +4 it gives with Take Cover is text.
 - **Shield Block** is a reaction, offered when a blow hits a character whose shield is raised. Bludgeoning,
-  piercing and slashing damage drops by the shield's Hardness. A fighter, a druid and a warpriest have the
-  feat from their class, and anyone else can take it as a general feat. Left to the Game Master:
+  piercing and slashing damage drops by the shield's Hardness. The guided builder gives the feat to a
+  fighter, a druid and a warpriest, and anyone else can take it as a general feat. On a sheet filled in by
+  hand, add it from the **Features** list's own picker. Left to the Game Master:
   - the shield's own damage, and when it breaks, since a fight doesn't track a shield's Hit Points;
+  - two different shields in hand: the fight uses the better Hardness of the two, whichever is raised;
   - the reaction is also offered against fire and other damage it can't reduce. Using it there spends the
     reaction for nothing;
   - an opponent's attack written with no damage type isn't reduced, so every attack needs a type.
@@ -704,8 +706,10 @@ applies it.
 **Sheets made before 0.8.0**
 
 - Reactive Strike, Reactive Shield, Hunt Prey, the Precision edge, Nimble Dodge and Courageous Anthem work on
-  an older sheet as it stands.
+  an older sheet as it stands, if the builder or a picker wrote their rows. A row typed by hand does nothing
+  in a fight.
 - A fighter or druid made before 0.8.0 lacks the Shield Block feat's row, so a fight offers no Shield Block.
+  A warpriest made in the guided builder has it, and one filled in by hand may not.
   Add the row one way:
   - on a character made in the guided builder, change anything there and the builder adds it. The **General
     feats** step doesn't offer the feat to a class that gives it;
