@@ -448,6 +448,46 @@ const reply = (changes: Record<string, unknown> = {}) => {
   return parsed.data as ChapterPlanReply;
 };
 
+test("No one keeps scheduled appearances, reveals and the arc ending without a relationship climax", () => {
+  const planned = normalizeArc(
+    arc(
+      {
+        appearances: [
+          { chapter: 2, li: KAI },
+          { chapter: 2, li: "Kai" },
+          { chapter: 2, li: "Unknown" },
+        ],
+      },
+      { from: 11 },
+    ),
+  )!;
+  assert.deepEqual(planned.plan.find(({ n }) => n === 12)?.appearances, [KAI]);
+  assert.equal(planned.plan[0]!.appearances, undefined);
+  const solo = (number: number) => ({ ...planContext(planned, number), lead: "" });
+  const calm = reply({
+    nodes: Array.from({ length: 6 }, () => ({ kind: "beat", guide: "Follow the tracks.", cast: [] })),
+    ledger: {
+      relationship: [],
+      conflict: [],
+      offscreen: CAST.map(({ id }) => ({ li: id, line: "Away." })),
+    },
+  });
+  assert.match(String(normalizeChapterPlan(calm, solo(12))), /arc requires/u);
+  assert.match(String(normalizeChapterPlan({ ...calm, revealNode: 2 }, solo(15))), /must be in the node/u);
+  calm.nodes[2]!.cast = [KAI];
+  assert.equal(typeof normalizeChapterPlan(calm, solo(12)), "object");
+  const clue = normalizeChapterPlan({ ...calm, revealNode: 2 }, solo(15));
+  assert.ok(typeof clue !== "string");
+  assert.deepEqual(clue.nodes[2]!.reveal, { kind: "piece", li: KAI });
+  const judgment = { question: "Who rang the bell?", answers: ["A sailor", "A guard"] };
+  const last = normalizeChapterPlan({ ...calm, revealNode: 5 }, { ...solo(20), judgment });
+  assert.ok(typeof last !== "string");
+  assert.equal(last.nodes.at(-1)!.arcEvent, true);
+  assert.equal(last.nodes.at(-1)!.kind, "beat");
+  assert.deepEqual(last.nodes.at(-1)!.reveal, { kind: "truth" });
+  assert.deepEqual(last.nodes.at(-1)!.judgment, judgment);
+});
+
 test("a scheduled chapter must place its reveal on a node whose cast holds the holder", () => {
   const planned = arc();
   const missing = normalizeChapterPlan(reply(), planContext(planned, 5));

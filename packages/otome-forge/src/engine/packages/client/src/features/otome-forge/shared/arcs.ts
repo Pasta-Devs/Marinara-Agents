@@ -6,8 +6,12 @@
 // is read. Nothing unlocked is ever taken back. A regression pins every number here
 // (tests/otome-forge-stages.regression.ts), so a change is always on purpose. `name` is an id: the client labels a
 // stage through its own literal map of ui.otomeForge.* keys; `balance` is English prompt text, never localized.
-import type { LiId } from "./api-types";
+import type { Chapter, LiId } from "./api-types";
 import { bondRankOf, levelOf } from "./economy";
+
+/** A pending plan needs a nonempty target. The saved chapter uses an empty lead, as the prologue does. */
+export const SOLO_PLAN_TARGET = "solo";
+export const isSoloMain = (chapter: Pick<Chapter, "kind" | "lead">) => chapter.kind === "main" && chapter.lead === "";
 
 export const FIRST_STAGE = 1;
 export const LAST_STAGE = 6;

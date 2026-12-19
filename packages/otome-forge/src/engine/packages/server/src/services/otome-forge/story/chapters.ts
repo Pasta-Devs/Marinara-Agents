@@ -5,7 +5,7 @@
 // is ripe, or the ripest is also the least recent, the second candidate is the next least recent. The player picks
 // one; the planner picks the Foil. #2156: a love interest whose grievance with her stands is never offered or accepted
 // as the Lead (he may still be in the chapter); in a story where every one of them holds one (only from before #2156)
-// the usual pair is offered.
+// the usual pair is offered. "No one" leaves lead empty, with no Foil, mandatory moment or relationship climax.
 // A plan is checked before it is saved (normalizeChapterPlan): 6–9 nodes, 1–2 moments, at most one climax node (a
 // Confrontation, or a Closer with the Lead in it: #1938; none when the chapter does not build to one, except a
 // story arc's last, which carries its big event) as the second-to-last or last node, the other kind after the last two
@@ -67,6 +67,7 @@ import { friendCards } from "./friends.js";
 import {
   LAST_STAGE,
   QUESTIONS_MAX,
+  SOLO_PLAN_TARGET,
   type ClimaxKind,
 } from "../../../../../client/src/features/otome-forge/shared/arcs.js";
 import { bondStoriesPlayed, bondStoryKey } from "../../../../../client/src/features/otome-forge/shared/bond.js";
@@ -410,17 +411,20 @@ export function planLedger(
 export function normalizeChapterPlan(reply: ChapterPlanReply, context: PlanContext): PlannedChapter | string {
   const { units, number, lead } = context;
   const ids = units.map((unit) => unit.id);
-  // #2627: with one love interest there is no Foil, and none is asked for.
-  const foil = units.length === 1 ? null : resolveLi(units, reply.foil);
-  if (units.length > 1 && (!foil || foil === lead)) return "foil must be the id of a love interest other than the Lead";
+  const solo = lead === "";
+  const needsFoil = !solo && units.length > 1;
+  const foil = needsFoil ? resolveLi(units, reply.foil) : null;
+  if (needsFoil && (!foil || foil === lead)) return "foil must be the id of a love interest other than the Lead";
   if (reply.nodes.length < NODES_MIN || reply.nodes.length > NODES_MAX) {
     return `the chapter needs ${NODES_MIN} to ${NODES_MAX} nodes, not ${reply.nodes.length}`;
   }
   const nodes = planNodes(reply, context);
   const moments = nodes.filter((node) => node.kind === "moment").length;
-  if (moments < 1 || moments > 2) return `the chapter needs 1 or 2 moment nodes, not ${moments}`;
+  if (solo && moments > 2) return "a protagonist-led chapter allows at most 2 moment nodes";
+  if (!solo && (moments < 1 || moments > 2)) return `the chapter needs 1 or 2 moment nodes, not ${moments}`;
   // A chapter that does not build to a climax has none.
   const climaxes = nodes.filter((node) => node.kind === "confrontation" || node.kind === "closer");
+  if (solo && climaxes.length) return "a protagonist-led chapter has no confrontation or closer; use ordinary beats";
   if (climaxes.length > 1) {
     return `the chapter has at most one climax node (a confrontation or a closer), not ${climaxes.length}`;
   }
@@ -435,10 +439,13 @@ export function normalizeChapterPlan(reply: ChapterPlanReply, context: PlanConte
   const empty = nodes.find((node) => node.kind !== "beat" && !node.cast.length);
   if (empty) return `the ${empty.kind} node ${empty.i + 1} needs a love interest in its cast`;
   if (nodes.filter((node) => node.cg).length > 2) return "at most 2 nodes may have cg";
-  if (!nodes.some((node) => node.cast.includes(lead))) return "the Lead must appear in the chapter";
+  if (!solo && !nodes.some((node) => node.cast.includes(lead))) return "the Lead must appear in the chapter";
   if (foil && !nodes.some((node) => node.cast.includes(foil))) return "the Foil must appear in at least one node";
   const present = new Set(nodes.flatMap((node) => node.cast));
   const arc = context.arc ?? null;
+  const scheduledCast = arc?.plan.find((entry) => entry.n === number)?.appearances ?? [];
+  const missingCast = scheduledCast.filter((li) => ids.includes(li) && !present.has(li));
+  if (missingCast.length) return `the arc requires these love interests on the page: ${missingCast.join(", ")}`;
   // #1983: an arc that brings someone in introduces them on the page beside another love interest.
   const debut = arc?.newcomer?.li ?? null;
   if (debut && arc && number === arc.from && ids.includes(debut)) {
@@ -447,7 +454,7 @@ export function normalizeChapterPlan(reply: ChapterPlanReply, context: PlanConte
       return `this chapter brings ${debut} in: one node must hold them beside another love interest`;
     }
   }
-  if (number === 1) {
+  if (!solo && number === 1) {
     const missing = ids.filter((li) => !present.has(li));
     if (missing.length) return `chapter 1 must bring in every love interest; missing: ${missing.join(", ")}`;
   }
@@ -465,21 +472,28 @@ export function normalizeChapterPlan(reply: ChapterPlanReply, context: PlanConte
     }
     node.reveal = scheduled.kind === "truth" ? { kind: "truth" } : { kind: "piece", li: scheduled.li! };
   }
+  const final = nodes.at(-1)!;
   if (arc && number === arc.endsAt && (climax || arc.endsWith)) {
-    if (!climax) return "this is the arc's last chapter: it ends on a climax node that carries its big event";
-    if (reply.eventNode !== climax.i) return "this is the arc's last chapter: set eventNode to the climax node's index";
-    climax.arcEvent = true;
+    if (solo) {
+      if (final.kind !== "beat") return "the arc's big event needs an ordinary beat as the last node";
+      final.arcEvent = true;
+    } else {
+      if (!climax) return "this is the arc's last chapter: it ends on a climax node that carries its big event";
+      if (reply.eventNode !== climax.i)
+        return "this is the arc's last chapter: set eventNode to the climax node's index";
+      climax.arcEvent = true;
+    }
   }
   // #2046: one side-with scene at most, on the first marked node it fits, and only while one may come. Any other mark
   // is dropped, never repaired, so the scene is never forced. Never the riddle's node: the riddle takes its last
   // segment, where the side-with choice may be.
-  const final = nodes.at(-1)!;
-  const side = context.sideWith
-    ? nodes.find(
-        (node) =>
-          !(context.riddle && node === final) && reply.nodes[node.i]?.sideWith === true && sideWithFits(node, units),
-      )
-    : undefined;
+  const side =
+    !solo && context.sideWith
+      ? nodes.find(
+          (node) =>
+            !(context.riddle && node === final) && reply.nodes[node.i]?.sideWith === true && sideWithFits(node, units),
+        )
+      : undefined;
   if (side) side.sideWith = true;
   // #2047: the last node may close on the arc's judgment, unless it is the climax: a stance game holds no big choice.
   const climaxLast = final.kind === "confrontation" || final.kind === "closer";
@@ -491,7 +505,7 @@ export function normalizeChapterPlan(reply: ChapterPlanReply, context: PlanConte
   }
   const tags = planTags(reply, context.world);
   if (typeof tags === "string") return tags;
-  const ledger = planLedger(reply, context, present, { main: true, idPrefix: `c${number}`, knows: [context.lead] });
+  const ledger = planLedger(reply, context, present, { main: true, idPrefix: `c${number}`, knows: solo ? [] : [lead] });
   if (typeof ledger === "string") return ledger;
   // #2503: the planner's questions about the protagonist, each on a node of this plan; any other is dropped, never
   // repaired, so asking never fails a plan.
@@ -621,8 +635,9 @@ export async function planNextChapter(
   if (!run) throw notFound("Otome Hearth story");
   if (run.world.forge.phase !== "ready") throw conflict("The world is still being forged.");
   const cast = Object.keys(run.state.lis).filter((li) => run.units.some((unit) => unit.id === li && unit.bible));
-  if (!cast.includes(lead)) throw notFound("love interest");
-  if (!leaders(run.state, cast).includes(lead)) {
+  const solo = lead === "" && !finale;
+  if (!cast.length || (!solo && !cast.includes(lead))) throw notFound("love interest");
+  if (!solo && !leaders(run.state, cast).includes(lead)) {
     throw locked("They need space, and can't lead a chapter until you make it right.");
   }
   const mains = await mainChapters(deps.store, runId);
@@ -639,8 +654,8 @@ export async function planNextChapter(
   const write = async (): Promise<Chapter> => {
     signal?.throwIfAborted();
     const units = cast.map((li) => run.units.find((unit) => unit.id === li)!);
-    const climax = requiredClimax(await climaxChapters(deps.store, runId));
-    const sideWith = sideWithOpen(mains, number);
+    const climax = solo ? null : requiredClimax(await climaxChapters(deps.store, runId));
+    const sideWith = !solo && sideWithOpen(mains, number);
     // #1980: the arc this chapter belongs to, planned right here when the run has none covering it (the first arc, or
     // the one after a finished one). Planned inline, never through a nested readOrGenerate: that would queue behind
     // this task on the run's plan lane and hang.
@@ -702,23 +717,28 @@ export async function planNextChapter(
     // it is, titled private between the protagonist and its love interest (#2126, `lastStory`). Upgrade path: a
     // second recall for the Foil after the plan names them, or keep [lead] so another love interest's private canon
     // never reaches the node guides.
-    const leadName = units.find((unit) => unit.id === lead)?.name ?? "";
+    const leadUnit = units.find((unit) => unit.id === lead);
+    const leadName = leadUnit?.name ?? "";
     const others = units.filter((unit) => unit.id !== lead).map((unit) => unit.name);
     const recallOptions: RecallTextOptions = {
       job: "structured",
-      cast: [lead],
+      cast: solo ? [] : [lead],
       continues: "main",
       // The recalls follow the Lead, so they go after the story context the chapter's scenes share (#2066, #2091).
       cached: {},
       // As every scene of the chapter is, so the story context stays theirs (S/story/beats.ts generateBeat).
       lastStory: true,
-      query: { plan: units.find((unit) => unit.id === lead)?.bible?.want ?? "", speakers: units.map((u) => u.name) },
+      query: { plan: (solo ? run.player.goal : leadUnit?.bible?.want) ?? "", speakers: units.map((u) => u.name) },
       // Long-term recall (see the header): their own chapters and public events from other main chapters,
       // saved below for its scenes.
-      recallLed: lead,
+      ...(solo ? {} : { recallLed: lead }),
       chooseBy: [
         arc?.plan.find((entry) => entry.n === number)?.purpose ?? "",
-        others.length ? `${leadName} leads, with ${others.join(", ")}.` : `${leadName} leads.`,
+        solo
+          ? (run.player.goal ?? "")
+          : others.length
+            ? `${leadName} leads, with ${others.join(", ")}.`
+            : `${leadName} leads.`,
         thoughts?.text ?? "",
       ],
       signal,
@@ -835,7 +855,7 @@ export async function planNextChapter(
     });
     return saved ?? chapter;
   };
-  const plan = { kind: "chapter" as const, target: lead, number };
+  const plan = { kind: "chapter" as const, target: solo ? SOLO_PLAN_TARGET : lead, number };
   return readOrGenerate(planLane(runId), read, () =>
     finale ? write() : tracked(runId, plan, () => !!signal?.aborted, write),
   );

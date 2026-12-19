@@ -20,6 +20,7 @@ import type {
 } from "../../../../../client/src/features/otome-forge/shared/api-types.js";
 export type { StoryArc, StoryArcView };
 import { readFields, validItems } from "./common.js";
+import { LIS_MAX } from "../../../../../client/src/features/otome-forge/shared/cast.js";
 
 /** The chapters a story arc covers, and a breathing arc's. */
 export const ARC_LENGTH_MIN = 8;
@@ -76,6 +77,7 @@ function judgmentOf(
 const PlanEntrySchema: ZodType<StoryArc["plan"][number]> = z.object({
   n: z.number().int().min(1),
   purpose: text(PURPOSE),
+  appearances: z.array(text(120)).max(LIS_MAX).optional(),
 });
 
 const RevealSchema: ZodType<StoryArc["reveals"][number]> = z.object({
@@ -178,6 +180,10 @@ export const ArcPlanSchema = z.object({
   // No length limit here, so a long one never refuses the arc: normalizeArcPlan cuts it.
   directions: z.string().nullish(),
   chapters: z.array(text(PURPOSE).min(1)).min(1).max(24),
+  appearances: z
+    .array(z.object({ chapter: z.number().int(), li: text(120) }))
+    .max(ARC_LENGTH_MAX * LIS_MAX)
+    .nullish(),
   endsWith: z.object({ what: text(600), chapter: z.number().int().nullable().optional() }).nullable(),
   reveals: z
     .array(
@@ -235,7 +241,13 @@ export function normalizeArcPlan(reply: z.infer<typeof ArcPlanSchema>, context: 
   if (!reply.label.trim()) return "the arc needs a short label the player will see";
   const from = context.from;
 
-  const plan = chapters.map((purpose, index) => ({ n: from + index, purpose }));
+  const plan: StoryArc["plan"] = chapters.map((purpose, index) => ({ n: from + index, purpose }));
+  for (const { chapter, li } of reply.appearances ?? []) {
+    const entry = plan[chapter - 1];
+    const id = context.resolveLi(li);
+    if (!entry || !id || entry.appearances?.includes(id)) continue;
+    (entry.appearances ??= []).push(id);
+  }
 
   const directions = (reply.directions ?? "").trim().slice(0, DIRECTIONS_MAX);
   const how = (reply.newcomer?.how ?? "").trim();

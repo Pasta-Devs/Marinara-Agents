@@ -111,6 +111,7 @@ import {
   RIDDLE_CHOICE,
   RIDDLE_QUESTION_MAX,
   hisSideKey,
+  isSoloMain,
   stageRow,
   type ClimaxEnding,
   type ClimaxMove,
@@ -1324,7 +1325,7 @@ async function generateBeat(
       // route and repair chapters among them (#2304).
       ...(chapter.recalled ? { recalled: chapter.recalled, recallPieces: chapter.recallPieces } : {}),
       ...(choosing ? { chooseBy: [chapter.title, node.guide], places: chapter.nodes.map((entry) => entry.place) } : {}),
-      ...(chapter.kind === "main" && chapter.recalled ? { recallLed: chapter.lead } : {}),
+      ...(chapter.kind === "main" && chapter.lead && chapter.recalled ? { recallLed: chapter.lead } : {}),
       pool: { cast: everyone, ...(memories ? { ids: memories } : {}) },
       ...(fit ? { fit: true } : {}),
       query: {
@@ -1988,6 +1989,7 @@ const applyPickTo = (
 ) =>
   applyChoiceEffects(state, beat.effects[choice]?.[option] ?? [], {
     key: chapter.key,
+    solo: isSoloMain(chapter),
     i: beat.i,
     choice,
     resolves: resolvesIn(state, chapter, beat.i),

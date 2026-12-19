@@ -100,6 +100,8 @@ function floorOf(id: string, li: LiState, state: RunState): number {
 export interface ChoiceContext {
   /** The chapter key. */
   key: string;
+  /** Solo main chapters keep the consequences of choices without changing affection. */
+  solo?: boolean;
   /** The beat's index in the chapter: grievances open at `${key}/${i}`. */
   i: number;
   /** The kit's `choice-<n>` id. */
@@ -214,8 +216,8 @@ export function applyChoiceEffects(state: RunState, effects: readonly Effect[], 
     if (!current) continue;
     const delta = deltaFor(current, key, i);
     const li: LiState = { ...current, grievances: [...current.grievances], disclosures: [...current.disclosures] };
-    if (effect.trust === -1) harmed.add(effect.li);
-    if (effect.affection) moved.set(effect.li, (moved.get(effect.li) ?? 0) + effect.affection);
+    if (!context.solo && effect.trust === -1) harmed.add(effect.li);
+    if (!context.solo && effect.affection) moved.set(effect.li, (moved.get(effect.li) ?? 0) + effect.affection);
 
     const trust = shift(effect.trust ?? 0, li.trust, delta.trust, delta.beat.trust, TRUST_MIN, TRUST_MAX);
     const tension = shift(effect.tension ?? 0, li.tension, delta.tension, delta.beat.tension, TENSION_MIN, TENSION_MAX);
@@ -247,6 +249,7 @@ export function applyChoiceEffects(state: RunState, effects: readonly Effect[], 
         status: "open",
       };
       if (
+        !context.solo &&
         grievance.by === "li" &&
         !current.grievances.some((item) => item.by === "li" && isUnresolved(item) && item.text === grievance.text)
       )
