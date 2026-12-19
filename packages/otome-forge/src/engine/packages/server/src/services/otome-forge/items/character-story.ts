@@ -55,7 +55,15 @@ import { readRun } from "../schemas/state.js";
 import { normalizeChapter } from "../schemas/story.js";
 import { normalizeItem } from "../schemas/wish.js";
 import { recallAtPlaces, recallText, type RecallTextOptions } from "../story/canon.js";
-import { clean, planLedger, planNodes, planTags, type ChapterDeps, type PlannedChapter } from "../story/chapters.js";
+import {
+  clean,
+  planLedger,
+  planNodes,
+  planTags,
+  promisedSceneProblem,
+  type ChapterDeps,
+  type PlannedChapter,
+} from "../story/chapters.js";
 import { clearAirText, storyBoundaries, storyPlanMessages } from "../prompts.js";
 import {
   STORY_NODES_MAX,
@@ -125,14 +133,12 @@ export function normalizeStoryPlan(
   if (typeof side === "string") return side;
   const { nodes, tags } = side;
   if (context.premiseLimits) {
-    const marked = nodes.some((node) => node.sex || node.intimate);
-    if (marked && reply.limited != null && reply.limited !== false) {
-      return 'Honour the quoted limit or decision. A plan with "limited" cannot also mark a sex scene.';
-    }
-    const quote = typeof reply.limited === "string" ? reply.limited.trim() : "";
-    if (!marked && (!quote || !context.premiseLimits.some((source) => source.includes(quote)))) {
-      return 'Give the promised scene its own guide with sex: true, or quote the limit or earlier decision that prevents it in "limited".';
-    }
+    const problem = promisedSceneProblem(
+      nodes.some((node) => node.sex || node.intimate),
+      reply.limited,
+      context.premiseLimits,
+    );
+    if (problem) return problem;
   }
   // Number 0: a side story is never a main chapter, so no misunderstanding falls due in it.
   const ledger = planLedger(reply, { ...context, number: 0 }, new Set([li]), {

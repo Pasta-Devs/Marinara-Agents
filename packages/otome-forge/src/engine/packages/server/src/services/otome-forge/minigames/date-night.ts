@@ -133,7 +133,9 @@ import {
   type KeepsakePerson,
   SCENE_SIZE,
   datePlanMessages,
+  dateSceneRequest,
   keepsakePrompt,
+  storyBoundaries,
   withCaptionLines,
   wornOutfitLine,
 } from "../prompts.js";
@@ -158,7 +160,7 @@ import {
   type RecallTextOptions,
 } from "../story/canon.js";
 import { ME, chapterEndLooks, dressed, lookOf } from "../story/scene-looks.js";
-import { planTags } from "../story/chapters.js";
+import { planTags, promisedSceneProblem } from "../story/chapters.js";
 import { ANGST_TYPES } from "../story/replies.js";
 import { withPersonaStoryAbout } from "../setup/cast.js";
 
@@ -216,6 +218,9 @@ function mendFound(state: RunState, chapter: Chapter): keyof typeof MEND_MARKS |
 // P26 date-plan (structured, 0.9, planner contract)
 
 export interface DatePlanReply {
+  /** Evidence for this planning call only. Neither quote becomes part of the chapter. */
+  requestedSex?: unknown;
+  limited?: unknown;
   title: string;
   place: string;
   tags?: string[] | null;
@@ -229,6 +234,8 @@ export interface DatePlanReply {
 const text = (max: number) => z.string().max(max);
 
 export const DatePlanReplySchema: ZodType<DatePlanReply> = z.object({
+  requestedSex: z.unknown().optional(),
+  limited: z.unknown().optional(),
   title: text(200).min(1),
   place: text(120).min(1),
   tags: z.array(text(40)).max(12).nullable().optional(),
@@ -720,6 +727,10 @@ export async function planDate(
     sex: sexHandoff(run.world),
     ...(placeName ? { placeName } : {}),
   };
+  const player = dressed(await withPersonaStoryAbout(deps.runtime, run.player), input.herLook);
+  const request = dateSceneRequest(run.world, item, planned?.text);
+  // A correction must honour a request the first reply identified, even if it omits the quote on retry.
+  let promised: boolean | string = request === true;
   const place = item ? PULLED_PLACE : (planned?.place ?? PARTNER_CHOICE);
   const { value, connectionId } = await generateJson(deps, {
     runId,
@@ -728,7 +739,7 @@ export async function planDate(
     messages: datePlanMessages({
       world: run.world,
       // #2509: dressed in the look picked for the date (never worn at home); the love interests in their everyday looks.
-      player: dressed(await withPersonaStoryAbout(deps.runtime, run.player), input.herLook),
+      player,
       unit: lead,
       others: units.slice(1),
       state: run.state,
@@ -739,6 +750,7 @@ export async function planDate(
             pulled: {
               title: item.title,
               premise: item.premise ?? "",
+              sex: item.sex,
               placeName,
               placeTags: item.place?.tags ?? "",
               scenes,
@@ -756,8 +768,26 @@ export async function planDate(
     memory,
     schema: DatePlanReplySchema,
     normalize: (reply) => {
+      // For an unmarked Wish card the extra quote is optional. A player's own plan asks for an explicit answer.
+      const checkQuote = planned || reply.requestedSex !== undefined;
+      if (typeof request === "string" && !promised && checkQuote && reply.requestedSex !== false) {
+        const quote = typeof reply.requestedSex === "string" ? reply.requestedSex.trim() : "";
+        if (!quote || !request.includes(quote)) {
+          return 'In "requestedSex", quote the exact words requesting sex from the date description or return false if none.';
+        }
+        promised = quote;
+      }
       const plan = normalizeDatePlanReply(reply, context);
-      return typeof plan === "string" ? plan : reply;
+      if (typeof plan === "string") return plan;
+      const marked = !!(plan.intimate || plan.sex);
+      if (promised || (request && marked)) {
+        const sources = storyBoundaries(run.world, player, units, memory.text);
+        // A player can name a limit alongside the request. The request itself cannot serve as that limit.
+        if (planned && typeof promised === "string") sources.push(...planned.text.split(promised));
+        const problem = promisedSceneProblem(marked, reply.limited, sources);
+        if (problem) return problem;
+      }
+      return reply;
     },
     maxTokens: 2000 + 500 * Math.max(0, scenes - DATE_BEATS),
     debugMode,

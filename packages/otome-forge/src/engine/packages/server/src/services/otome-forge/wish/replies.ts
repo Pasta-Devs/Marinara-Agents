@@ -316,6 +316,7 @@ export function normalizeBannerPlan(
     return units.find((unit) => unit.id === named) ?? units.find((unit) => sameName(named, unit.name)) ?? null;
   };
   const { featured: top } = reply;
+  const storyIntent = (sex: unknown) => (heat === "explicit" && sex === true ? { sex: true as const } : {});
   const snapshots = snapshotsOf(kind);
   const looks3 = !!BANNER_ITEM_KINDS[kind].looks3;
   if (reply.four.length < BANNER_SIZES.four) return `"four" needs ${BANNER_SIZES.four} entries`;
@@ -332,12 +333,11 @@ export function normalizeBannerPlan(
     if (!top.premise?.trim()) return "featured.premise is missing";
     const date = cleanDate(top, DATE_SCENES.five, "featured");
     if (typeof date === "string") return date;
-    Object.assign(plan.featured, { premise: clip(top.premise, ITEM_LIMITS.premise), ...date });
+    Object.assign(plan.featured, { premise: clip(top.premise, ITEM_LIMITS.premise) }, date, storyIntent(top.sex));
   } else if (kind === "memories") {
     const memory = cleanMemory(top, featured);
     if (typeof memory === "string") return memory;
-    Object.assign(plan.featured, memory);
-    if (heat === "explicit" && top.sex === true) plan.featured.sex = true;
+    Object.assign(plan.featured, memory, storyIntent(top.sex));
   } else {
     if (!top.look) return "featured.look is missing";
     plan.featured.look = cleanLook(top.look);
@@ -354,6 +354,7 @@ export function normalizeBannerPlan(
         title: clip(entry.title, ITEM_LIMITS.title),
         premise: clip(entry.premise, ITEM_LIMITS.premise),
         ...date,
+        ...storyIntent(entry.sex),
       });
       continue;
     }
@@ -375,7 +376,7 @@ export function normalizeBannerPlan(
         li: li.id,
         title: clip(entry.title, ITEM_LIMITS.title),
         premise: clip(entry.premise, ITEM_LIMITS.premise),
-        ...(heat === "explicit" && entry.sex === true ? { sex: true } : {}),
+        ...storyIntent(entry.sex),
         ...(entry.cgBrief?.trim()
           ? {
               cg: {

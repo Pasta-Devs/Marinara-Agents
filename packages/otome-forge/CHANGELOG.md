@@ -2,7 +2,7 @@
 
 ## 0.86.1 — 2026-12-19
 
-- Under Explicit Heat, a new Memories banner tells the writer which 4★ Moments and 5★ Memories promise a sex scene. The writer now checks for that scene and respects your choices, Lines and Veils. Saved scenes stay as you read them.
+- Under Explicit Heat, Otome Hearth checks for a sex scene when a new Moment, Memory or Wish Date promises one. On Dates you plan, the writer looks for a direct request in your own words. Your choices, Lines and Veils still apply. Saved scenes stay as you read them.
 
 ## 0.86.0 — 2026-12-19
 

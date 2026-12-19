@@ -147,7 +147,10 @@ export function normalizeItem(data: unknown): Item {
       li: z.string().max(80).nullable(),
       title: text(TITLE_MAX),
       premise: text(PREMISE_MAX).optional(),
-      sex: kind === "memory5" || kind === "moment4" ? z.literal(true).optional() : z.undefined(),
+      sex:
+        kind === "memory5" || kind === "moment4" || kind === "date5" || kind === "date4"
+          ? z.literal(true).optional()
+          : z.undefined(),
       text: text(SNAPSHOT_MAX).optional(),
       look: LookSchema.optional(),
       coupleWith: z.string().max(80).optional(),

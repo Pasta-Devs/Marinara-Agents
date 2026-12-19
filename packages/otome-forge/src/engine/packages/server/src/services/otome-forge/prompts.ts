@@ -2079,7 +2079,7 @@ export const explicitBeat = (world: Pick<World, "content">, node: ChapterNode) =
 const INTIMATE_TASK =
   'The plan calls for sex between adults here. Give the act itself the middle of the scene. Write what the viewpoint character physically does and feels as it happens, using direct anatomical language in their voice. A summary, euphemism, or cut to the aftermath misses this scene. On at least two segments describing the act directly, include "intimate" with the exact anatomical word or phrase used in that segment’s text. If sex depends on a choice, put those segments only in the branch that chooses it. If a Line, Veil, character boundary or prior choice rules it out, honour that instead. In that case alone, put the exact words of the applicable limit or prior decision from the supplied context in the top-level string "limited", with no marked segments.';
 
-/** A Memory plan and its scenes may yield to the same boundaries and earlier decisions. */
+/** Memory and Date plans and their scenes may yield to the same boundaries and earlier decisions. */
 export function storyBoundaries(world: World, player: Player, units: readonly Unit[], memory: string) {
   const { lines, veils } = limitLines(effectiveContent(world.content));
   return [...lines, ...veils, aboutLine(player), ...units.flatMap((unit) => unit.bible?.redLines ?? []), memory];
@@ -6548,6 +6548,7 @@ export interface DatePlanInput {
   pulled?: {
     title: string;
     premise: string;
+    sex?: true;
     placeName: string;
     placeTags: string;
     scenes: number;
@@ -6571,6 +6572,16 @@ export interface DatePlanInput {
 const andList = (names: readonly string[]) =>
   names.length < 2 ? (names[0] ?? "") : `${names.slice(0, -1).join(", ")} and ${names.at(-1)}`;
 
+/** A new Wish card can carry its own cue. Otherwise P26 reads the premise or the player's words in their language. */
+export function dateSceneRequest(
+  world: Pick<World, "content">,
+  pulled?: Pick<Item, "sex" | "premise"> | null,
+  planned?: string,
+) {
+  if (world.content.heat !== "explicit") return;
+  return pulled?.sex === true || (pulled?.premise ?? planned)?.trim() || undefined;
+}
+
 /** P26: the date's plan. Messages in the plan's order; the planner gets each love interest's full bible. */
 export function datePlanMessages({
   world,
@@ -6592,6 +6603,8 @@ export function datePlanMessages({
   const group = others.length > 0;
   const together = andList([name, ...others.map((other) => other.name)]);
   const scenes = pulled?.scenes ?? DATE_BEATS;
+  const request = dateSceneRequest(world, pulled, planned);
+  const checkRequest = typeof request === "string";
   const sceneWord = scenes === 1 ? "scene" : "scenes";
   const { liState } = ownView(state, unit.id);
   const recent = liState.angst.slice(-2);
@@ -6614,7 +6627,7 @@ export function datePlanMessages({
       ? `You plan one DATE in an otome visual novel, a character-driven romance: time the protagonist spends with ${together}, all of them love interests, together. A narrator writes it later as ${scenes} ${sceneWord} the player reads, each with one choice the player makes.`
       : `You plan one DATE in an otome visual novel, a character-driven romance: an evening the protagonist and ${name} spend together. A narrator writes it later as ${scenes} ${sceneWord} the player reads, each with one choice the player makes.`,
     "Reply with ONLY a JSON object of this shape:",
-    `{"title": "...", "place": "...", "tags": ["..."], "goesWrong": false, "seed": {"type": "...", "text": "..."}, "beats": [${Array.from({ length: scenes }, () => guide).join(", ")}], "keepsake": {"brief": "..."}}`,
+    `{${checkRequest ? '"requestedSex": false, ' : ""}"title": "...", "place": "...", "tags": ["..."], "goesWrong": false, "seed": {"type": "...", "text": "..."}, "beats": [${Array.from({ length: scenes }, () => guide).join(", ")}], "keepsake": {"brief": "..."}}`,
     "FIELDS",
     pulled
       ? "- title: the date's title given below, exactly as written there."
@@ -6623,6 +6636,14 @@ export function datePlanMessages({
       ? "- place: the name of the place given below, exactly as written there."
       : "- place: where the date happens, named as this world would name it.",
     `- beats: exactly ${scenes} ${scenes === 1 ? "guide" : "guides in play order"}, 2 to 4 sentences each, for the narrator: what happens, ${wants} (the scene's one choice goes there), and where it leaves things. ${arc}${sexRule(world)}`,
+    ...(request
+      ? [
+          checkRequest
+            ? `- requestedSex: read ${pulled ? "the Date premise" : "WHAT THE PROTAGONIST PLANNED"} first. If it explicitly calls for sex between adults, quote the exact words that say so in their original language. Otherwise return false. A refusal, flirting, an invitation, a gift or a possible outcome is not a request.`
+            : "- This Date promises sex between adults.",
+          `- ${checkRequest ? "For a quoted request, give" : "Give"} the promised event room in one of the existing guides and mark it sex: true. Respect the player's choices. If a limit, character boundary or prior choice rules it out, omit that scene and quote the exact words of the restriction in a top-level "limited" string instead.`,
+        ]
+      : []),
     ...(pulled?.keyImage !== undefined
       ? [
           `- Scene ${pulled.keyImage + 1}'s guide holds the date's most memorable moment: its key image is painted there.`,
@@ -7061,16 +7082,16 @@ const OUTFIT_LINE_RULE =
 const HOME_SHAPE = `"home": {"name": "...", "line": "...", "shape": "...", "colors": ["#rrggbb", "#rrggbb"], "tags": "..."}`;
 const SNAPSHOT_SHAPE = `{"li": "<love interest id>", "title": "<2–5 words>", "text": "<2–3 sentences>", "cgBrief": "<English illustration of this vignette, 1–4 sentences>", "cgCast": ["<this love interest's name; the protagonist only if present>"]}`;
 /** The Memories shape. `moments` gives each 4★ its own illustration brief (momentBriefs). */
-const memoriesShape = ({ moments, intent = "" }: { moments: boolean; intent?: string }) =>
+const memoriesShape = (moments: boolean, intent: string) =>
   `{"featured": {"title": "<title>"${intent}, "premise": "<2–3 sentences>", "cgBrief": "<English, 1–4 sentences>", "cgCast": ["<names in the key image, the featured love interest first; the protagonist only if present>"]}, "four": [{"li": "<love interest id>", "title": "<title>"${intent}, "premise": "<1–2 sentences>"${moments ? `, "cgBrief": "<English, 1–4 sentences>", "cgCast": ["<this love interest's name; the protagonist only if present>"]` : ""}} ×3], "snapshots": [${SNAPSHOT_SHAPE} ×6], ${HOME_SHAPE}}`;
 /** #2303: a wardrobe banner's 3★ looks. */
 const LOOKS3_SHAPE = `"looks": [{"title": "<title>", "look": ${LOOK_SHAPE}} ×${WARDROBE_LOOKS3}]`;
 const PLACE_SHAPE = `"place": {"name": "<the place's name>", "tags": "<English place tags>"}`;
-const SHAPES: Record<RotationKind, string> = {
-  memories: memoriesShape({ moments: false }),
+const datesShape = (intent: string) =>
+  `{"featured": {"title": "<title>"${intent}, "premise": "<2–3 sentences>", ${PLACE_SHAPE}, "scenes": ${DATE_SCENES.five.min}}, "four": [{"title": "<title>"${intent}, "premise": "<1–2 sentences>", ${PLACE_SHAPE}, "scenes": ${DATE_SCENES.four.min}} ×3], "snapshots": [${SNAPSHOT_SHAPE} ×6], ${HOME_SHAPE}}`;
+const SHAPES: Record<"his-wardrobe" | "my-wardrobe", string> = {
   "his-wardrobe": `{"featured": {"title": "<title>", "look": ${LOOK_SHAPE}}, "four": [{"li": "<another love interest's id>", "title": "<title>", "look": ${LOOK_SHAPE}} ×3], ${LOOKS3_SHAPE}, "snapshots": [${SNAPSHOT_SHAPE} ×${snapshotsOf("his-wardrobe")}], ${HOME_SHAPE}}`,
   "my-wardrobe": `{"featured": {"title": "<title>", "look": ${LOOK_SHAPE}}, "four": [{"title": "<title>", "look": ${LOOK_SHAPE}} ×3], ${LOOKS3_SHAPE}, "snapshots": [${SNAPSHOT_SHAPE} ×${snapshotsOf("my-wardrobe")}], ${HOME_SHAPE}}`,
-  dates: `{"featured": {"title": "<title>", "premise": "<2–3 sentences>", ${PLACE_SHAPE}, "scenes": ${DATE_SCENES.five.min}}, "four": [{"title": "<title>", "premise": "<1–2 sentences>", ${PLACE_SHAPE}, "scenes": ${DATE_SCENES.four.min}} ×3], "snapshots": [${SNAPSHOT_SHAPE} ×6], ${HOME_SHAPE}}`,
 };
 
 /** #2584: a welcome banner's paragraph, `name` the newcomer's. */
@@ -7102,7 +7123,7 @@ const PREMISE_HEAT: Partial<Record<World["content"]["heat"], string>> = {
 const DATE_HEAT: Partial<Record<World["content"]["heat"], string>> = {
   fade: "- Dates span the Heat across the 5★ and the 4★s: SFW ones, and suggestive ones (desire, tension, an evening that fades to black).",
   explicit:
-    "- Dates span the Heat across the 5★ and the 4★s: SFW ones, suggestive ones (desire, tension, a near miss) and explicit ones (sex between the adults, written on the page when the scenes are written).",
+    "- Dates span the Heat across the 5★ and the 4★s: SFW ones, suggestive ones (desire, tension, a near miss) and explicit ones (sex between the adults, written on the page when the scenes are written). For the featured Date and each 4★ Date, set sex to true only when its premise promises sex between adults. Use false for tension, an invitation or a near miss. This flag concerns the story alone.",
 };
 
 /**
@@ -7223,8 +7244,9 @@ export function bannerPlanMessages(input: BannerPlanInput | RotationPlanInput): 
     : "every outfit line and key image brief must fit";
   const shape = ({ kind }: BannerTask) => {
     if (kind === "welcome") return WELCOME_SHAPE;
-    if (kind === "memories")
-      return memoriesShape({ moments, intent: world.content.heat === "explicit" ? ', "sex": false' : "" });
+    const intent = world.content.heat === "explicit" ? ', "sex": false' : "";
+    if (kind === "memories") return memoriesShape(moments, intent);
+    if (kind === "dates") return datesShape(intent);
     if (kind === "his-wardrobe" && units.length === 1) {
       return SHAPES[kind].replace("<another love interest's id>", "<the featured love interest's id>");
     }

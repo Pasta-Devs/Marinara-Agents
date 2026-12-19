@@ -330,6 +330,19 @@ export function planTags(
   return lines.length ? `the ${subject} reaches for a Line (${lines.join(", ")}); plan around it instead` : tags;
 }
 
+/** A Memory or Date may depart from a promised scene only for a limit or choice from the supplied context. */
+export function promisedSceneProblem(marked: boolean, limited: unknown, sources: readonly string[]): string | null {
+  if (marked) {
+    return limited != null && limited !== false
+      ? 'Honour the quoted limit or decision. A plan with "limited" cannot also mark a sex scene.'
+      : null;
+  }
+  const quote = typeof limited === "string" ? limited.trim() : "";
+  return quote && sources.some((source) => source.includes(quote))
+    ? null
+    : 'Give the promised scene its own guide with sex: true, or quote the limit or earlier decision that prevents it in "limited".';
+}
+
 /**
  * The reply's ledger, or the first rule it breaks: conflict seeds never repeat a love interest's last two kinds of
  * angst (counting seeds planted earlier in this plan), at most one open misunderstanding each, one two chapters old is

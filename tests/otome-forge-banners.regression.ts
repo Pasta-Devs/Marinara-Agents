@@ -354,7 +354,7 @@ test("every banner stores a Snapshot's optional English illustration brief witho
   assert.equal(t.calls.length, 1);
 });
 
-test("only Explicit Heat saves a Memory or Moment's story intent, privately and apart from its picture", async () => {
+test("only Explicit Heat saves story intent for Memories, Moments and Dates, privately and apart from their pictures", async () => {
   const plan = rotationPlan();
   for (const banner of Object.values(plan)) {
     Object.assign(banner.featured, { sex: true });
@@ -380,8 +380,14 @@ test("only Explicit Heat saves a Memory or Moment's story intent, privately and 
         assert.equal(item.cg?.explicit, undefined);
       }
     }
-    assert.deepEqual(marked, heat === "explicit" ? ["memories-0-f", "memories-0-a1"] : [], heat);
+    assert.deepEqual(
+      marked,
+      heat === "explicit" ? ["memories-0-f", "memories-0-a1", "dates-0-f", "dates-0-a1"] : [],
+      heat,
+    );
   }
+  assert.equal(normalizeItem({ kind: "date5", sex: "true" }).sex, undefined);
+  assert.equal(normalizeItem({ kind: "snapshot3", sex: true }).sex, undefined);
 });
 
 test("a Memory's cover is never explicit (#2467): the plan keeps no mark, and an older mark paints its clothed brief", async () => {
