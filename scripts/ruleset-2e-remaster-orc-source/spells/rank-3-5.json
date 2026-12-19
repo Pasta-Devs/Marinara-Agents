@@ -115,7 +115,7 @@
       "range": 120,
       "targets": 1,
       "save": { "save": "fortitude", "basic": false },
-      "refuse": "no-fight-effect"
+      "refuse": "target-kind"
     }
   },
   {
@@ -776,7 +776,7 @@
     "traditions": ["divine", "primal"],
     "traits": ["concentrate", "healing", "manipulate", "vitality"],
     "text": "1 minute to cast. Duration: until your next daily preparations. Life energy shines from you for others to call on. Once a round, an ally or you can spend an Interact action laying hands on you in supplication and regain Hit Points, the beacon weakening each time: 4d10 for the first creature, 4d8 for the second, 4d6 for the third and 4d4 for the fourth, and then the spell ends. You can keep only one vital beacon going at once. Heightened (+1): each healing adds one more die of that step's size.",
-    "fight": { "range": "self", "refuse": "no-fight-effect" }
+    "fight": { "range": "self", "refuse": "triggered" }
   },
   {
     "id": "wall-of-fire",
@@ -934,11 +934,6 @@
       "targets": 1,
       "save": { "save": "reflex", "basic": true },
       "damage": [{ "dice": "8d6", "type": "piercing" }],
-      "byDegree": {
-        "failure": [{ "condition": "immobilized" }],
-        "criticalFailure": [{ "condition": "immobilized" }, { "condition": "off_guard" }]
-      },
-      "duration": { "rounds": 10 },
       "heightened": { "every": 1, "add": { "damage": [{ "dice": "2d6" }] } }
     }
   },

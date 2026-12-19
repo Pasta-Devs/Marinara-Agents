@@ -5083,11 +5083,6 @@
       "mechanics": {
         "actions": 2,
         "amount": { "dice": "8d6" },
-        "applies": [
-          { "condition": "immobilized", "duration": { "rounds": 10 }, "on": ["failure"] },
-          { "condition": "immobilized", "duration": { "rounds": 10 }, "on": ["critical_failure"] },
-          { "condition": "off_guard", "duration": { "rounds": 10 }, "on": ["critical_failure"] }
-        ],
         "cost": [{ "amount": 1, "pool": "slots_5" }],
         "damageType": "piercing",
         "kind": "attack",

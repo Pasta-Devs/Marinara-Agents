@@ -5575,7 +5575,7 @@ try {
       blindness: "incapacitation",
       "chilling-darkness": "mechanics",
       "crisis-of-faith": "mechanics",
-      earthbind: "no-fight-effect",
+      earthbind: "target-kind",
       enthrall: "condition:fascinated",
       "holy-light": "mechanics",
       hypnotize: "condition:fascinated",
@@ -5605,7 +5605,7 @@ try {
       "talking-corpse": "no-fight-effect",
       "vapor-form": "buff",
       "vision-of-death": "mechanics",
-      "vital-beacon": "no-fight-effect",
+      "vital-beacon": "triggered",
       "wall-of-fire": "zone",
       "weapon-storm": "weapon-damage",
       banishment: "incapacitation",
@@ -5795,11 +5795,9 @@ try {
       { condition: "slowed", value: 1, on: ["failure"], duration: { rounds: 10 } },
       { condition: "slowed", value: 2, on: ["critical_failure"], duration: { rounds: 10 } },
     ]);
-    assert.deepEqual(mech("impaling-spike").applies, [
-      { condition: "immobilized", on: ["failure"], duration: { rounds: 10 } },
-      { condition: "immobilized", on: ["critical_failure"], duration: { rounds: 10 } },
-      { condition: "off_guard", on: ["critical_failure"], duration: { rounds: 10 } },
-    ]);
+    // nothing in the fight ends Impaling Spike's hold (Escape ends only grabbed and restrained): damage only
+    assert.equal(mech("impaling-spike").applies, undefined);
+    assert.deepEqual(mech("impaling-spike").amount, { dice: "8d6" });
     assert.deepEqual(mech("mariners-curse").applies, [
       { condition: "sickened", value: 1, on: ["success"], duration: "instant" },
       { condition: "sickened", value: 1, on: ["failure"], duration: "instant" },
@@ -5879,9 +5877,13 @@ try {
     assert.deepEqual(spellMechanics(sleepy), { text: "incapacitation" });
     // refuse names a known reason, keeps only how the spell is cast, and may leave out a reaction's actions
     assert.doesNotThrow(() => check({ refuse: "reaction" }));
-    // only a reaction, or a spell with nothing a fight uses (ten minutes to cast), leaves out its actions
-    assert.throws(() => check({ refuse: "buff" }), /actions is 1, 2 or 3/u);
+    // a refused spell that can't be cast within a turn (a minute or longer) leaves out its actions; a cast one never
+    assert.doesNotThrow(() => check({ range: "self", refuse: "triggered" }));
     assert.doesNotThrow(() => check({ range: "touch", refuse: "no-fight-effect" }));
+    assert.throws(
+      () => check({ range: 30, targets: 1, damage: [{ dice: "2d6", type: "fire" }] }),
+      /actions is 1, 2 or 3/u,
+    );
     assert.deepEqual(spellMechanics({ ...base, fight: { refuse: "no-fight-effect" } }), { text: "no-fight-effect" });
     assert.doesNotThrow(() => check({ actions: 2, refuse: "save-choice" }));
     assert.doesNotThrow(() => check({ actions: 2, refuse: "buff" }));
@@ -5906,6 +5908,26 @@ try {
     assert.throws(
       () => check({ actions: [1, 2], range: 30, targets: 1, heal: { 2: { dice: "1d8" } } }),
       /heal leaves out the count 1/u,
+    );
+    assert.throws(
+      () =>
+        check({
+          ...bolt,
+          damage: { 1: [{ dice: "2d6", type: "fire" }], 2: [{ dice: "4d6", type: "fire" }] },
+          heightened: { every: 1, add: { damage: { 2: [{ dice: "2d6" }] } } },
+        }),
+      /heightened.add.damage leaves out the count 1/u,
+    );
+    assert.throws(
+      () =>
+        check({
+          actions: [1, 2],
+          range: 30,
+          targets: 1,
+          heal: { 1: { dice: "1d8" }, 2: { dice: "2d8" } },
+          heightened: { every: 1, add: { heal: { 1: { dice: "1d8" } } } },
+        }),
+      /heightened.add.heal leaves out the count 2/u,
     );
     assert.deepEqual(spellMechanics({ ...base, fight: { refuse: "reaction" } }), { text: "reaction" });
     assert.doesNotThrow(() => check({ ...blast, refuse: "condition:dying" }));

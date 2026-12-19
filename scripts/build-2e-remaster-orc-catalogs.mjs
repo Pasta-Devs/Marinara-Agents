@@ -2367,12 +2367,9 @@ export function checkSpellFight(where, spell, conditionIds, creatureTags, damage
     if (extra) fail(`refuses, so it records how it is cast and nothing it does ("${extra}")`);
   }
   const listed = Array.isArray(fight.actions);
-  // a reaction, or a spell with nothing a fight uses (ten minutes to cast), may have no action count; every other
-  // spell names its actions
-  const counts =
-    (fight.refuse === "reaction" || fight.refuse === "no-fight-effect") && fight.actions === undefined
-      ? [1]
-      : [fight.actions].flat();
+  // a refused spell that can't be cast within a turn (a reaction, or a minute or longer to cast) has no action
+  // count; every other spell names its actions
+  const counts = fight.refuse !== undefined && fight.actions === undefined ? [1] : [fight.actions].flat();
   if (
     !counts.length ||
     counts.some((count) => ![1, 2, 3].includes(count)) ||
@@ -2506,6 +2503,8 @@ export function checkSpellFight(where, spell, conditionIds, creatureTags, damage
         for (const [count, one] of Object.entries(add.damage))
           if (!counts.includes(Number(count)) || !addsOne(one))
             fail(`heightened.add.damage for ${count} actions is one { dice, flat }, added to the first damage`);
+        for (const count of counts)
+          if (!(count in add.damage)) fail(`heightened.add.damage leaves out the count ${count}, which actions lists`);
       } else if (!addsOne(add.damage)) fail("heightened.add.damage is one { dice, flat }, added to the first damage");
     }
     for (const key of ["heal", "targets"]) {
@@ -2517,6 +2516,9 @@ export function checkSpellFight(where, spell, conditionIds, creatureTags, damage
       if (byActions(value) && !listed) fail(`heightened.add.${key} by actions spent needs an actions list`);
       for (const [count, one] of each)
         if ((count !== null && !counts.includes(Number(count))) || !test(one)) fail(`heightened.add.${key} is bad`);
+      if (key === "heal" && byActions(value))
+        for (const count of counts)
+          if (!(count in value)) fail(`heightened.add.heal leaves out the count ${count}, which actions lists`);
     }
     if (add.temporary !== undefined && !(fight.temporary && addAmount(add.temporary)))
       fail("heightened.add.temporary is { dice, flat } on a spell that grants temporary Hit Points");

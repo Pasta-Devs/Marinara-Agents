@@ -423,12 +423,14 @@ Master's text in `ruleset.json` spells out the conditions, contests and opponent
   spirit damage against a holy target and Holy Light's against an unholy one are the Game Master's, and so
   are Crisis of Faith's d8s, its stupefied on a failure and its ban on divine spells against a divine caster.
   Divine Immolation always deals fire: the spirit damage the Game Master picks when it would hurt more is
-  theirs.
+  theirs. Chilling Darkness's counteracting of magical light along its ray, and Holy Light's of magical
+  darkness, are the Game Master's too.
 - Vampiric Feast's temporary Hit Points, half the damage its target takes, are the Game Master's.
 - Vision of Death's fleeing on a critical failure is the Game Master's. So is its death at 0 Hit Points,
   since a fight has no dying.
-- Impaling Spike's immobilized and off-guard last its minute. Escaping the spike, sparing a target that
-  isn't on solid ground, and the cold iron weakness damage are the Game Master's.
+- Impaling Spike deals only its damage in a fight. Its immobilized, and its off-guard on a critical failure,
+  are the Game Master's: 2e lets the target Escape against the spell DC, and the fight's Escape ends only
+  grabbed and restrained. So is the cold iron weakness damage while the spike holds it.
 - Thunderstrike casts at its base damage from any slot: the fight would add each rank's 1d12 to its sonic
   damage as well. Its heightening, and its save penalty and clumsy against a metal target, are the Game
   Master's.
@@ -466,7 +468,8 @@ Master's text in `ruleset.json` spells out the conditions, contests and opponent
     Dinosaur Form, Elemental Form, Plant Form, Fire Shield, Flicker, Mountain Resilience, Vapor Form and
     Moon Frenzy;
   - healing that reaches only an animal or an animal companion, a kind the fight's creature types don't
-    name: Heal Animal and Heal Companion;
+    name: Heal Animal and Heal Companion. Earthbind reaches only a flying creature, which a fight doesn't
+    have either;
   - a push the fight can't give as 2e does, since it pushes one distance on any failed save: Pushing Gust,
     which pushes on a success as well, and Gust of Wind, which pushes and deals damage on a critical
     failure only;
@@ -489,7 +492,8 @@ Master's text in `ruleset.json` spells out the conditions, contests and opponent
     Affliction; Trickster's Twin, Illusory Creature and Paranoia; Commanding Lash and Command;
   - counteracting: Sound Body and Planar Tether;
   - healing or damage that comes later, when something else happens: Cornucopia, Nature's Bounty, Vibrant
-    Thorns, Needle of Vengeance and Vital Luminance;
+    Thorns, Needle of Vengeance, Vital Luminance and Vital Beacon, which takes a minute to cast and heals
+    whoever lays hands on its caster;
   - damage again on each Sustain, or by stages: Malicious Shadow, Personal Blizzard, Curse of Death,
     Floating Flame, Spiritual Armament, Invoke Spirits and Spiritual Guardian;
   - a weapon's own damage: Hand of the Apprentice's thrown weapon and Weapon Storm's copies;
@@ -500,10 +504,9 @@ Master's text in `ruleset.json` spells out the conditions, contests and opponent
     Captivating Adoration, Appearance of Wealth, Dazzling Flash, Shroud of Night, Revealing Light,
     Deafness, Enthrall, Hypnotize and Confusion.
 - One with Plants and Shatter, which harms only an unattended object, do nothing a fight uses, so they stay
-  text. Nor do Earthbind (a fight has no flying), Mind Reading, One with Stone, Ring of Truth, Safe Passage,
-  Rewrite Memory and Control Water. Mending, Marvelous Mount, Nightmare and Talking Corpse take 10 minutes
-  to cast, and Mind Probe, Scouting Eye and Vital Beacon a minute, so no fight casts them; healing taken
-  from a Vital Beacon lit before the fight is the Game Master's.
+  text. Nor do Mind Reading, One with Stone, Ring of Truth, Safe Passage, Rewrite Memory and Control Water.
+  Mending, Marvelous Mount, Nightmare and Talking Corpse take 10 minutes to cast, and Mind Probe and
+  Scouting Eye a minute, so no fight casts them.
 - An opponent with no creature type is reached by no spell that tests for one: Heal and Harm neither mend
   nor hurt it. The Game Master gives every opponent a type.
 - There is no dying in a fight (Engine issue Pasta-Devs/Marinara-Engine#11045). A character at 0 Hit
