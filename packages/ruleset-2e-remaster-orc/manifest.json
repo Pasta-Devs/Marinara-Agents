@@ -40,8 +40,8 @@
   "files": [
     {
       "path": "ruleset.json",
-      "sha256": "9b805035353008db7cce9f3850312f3ad818dc75f6d224b35a06608f55be1d51",
-      "bytes": 425320
+      "sha256": "dc93ec6b241661a0acfcd333eb0cfb724fbfe2c9ff76613262199e4fa3182bde",
+      "bytes": 425473
     },
     {
       "path": "catalogs/advancement.json",

@@ -327,10 +327,15 @@ MODELING.md names what each spell leaves to the Game Master, grouped by cause.
 
 ## Sheets made before 0.8.0
 
-A fighter or druid made before 0.8.0 needs the Shield Block feat before a fight offers Shield Block. Add
-**Shield Block** from the **Features** list's own picker; the **General feats** step doesn't offer it to a
-class that gives it. If you made the character in the guided builder, the next change you make there adds
-it for you. Warpriests already have it. A fighter's old row now reads **Shield Block (class text)**. It does
+A fighter or druid made before 0.8.0 needs the Shield Block feat before a fight offers Shield Block. Add it
+one way:
+
+- If you made the character in the guided builder, change anything there and the builder adds it.
+- If you filled in the sheet by hand, add **Shield Block** from the **Features** list's own picker. A row you
+  type yourself does nothing in a fight.
+
+If Shield Block is there twice, delete one, and keep a row the builder or the picker wrote. The extra row
+does no harm in a fight. Warpriests already have the feat. A fighter's old row now reads **Shield Block (class text)**. It does
 nothing in a fight, so you can delete it.
 
 ## Sheets made before 0.7.0

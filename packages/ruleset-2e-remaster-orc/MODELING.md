@@ -316,6 +316,8 @@ opponent the Game Master invents gets none of them.
     the newest.
 - **The Precision edge** (ranger) adds 1d8 to the first hit on the prey on each of the ranger's own turns,
   2d8 from 11th level and 3d8 from 19th. Left to the Game Master:
+  - any attack roll that hits counts, a spell attack included, and a critical hit doubles the extra dice with
+    the rest, as in 2e. Damage from a save gets no extra dice and doesn't use them up;
   - a hit on another creature's turn, such as a readied Strike, adds nothing and doesn't use up the next
     turn's extra dice;
   - the later hits: 1d8 on the second hit from 17th level, and from 19th 2d8 on the second and 1d8 on the
@@ -689,11 +691,18 @@ applies it.
 - Reactive Strike, Reactive Shield, Hunt Prey, the Precision edge, Nimble Dodge and Courageous Anthem work on
   an older sheet as it stands.
 - A fighter or druid made before 0.8.0 lacks the Shield Block feat's row, so a fight offers no Shield Block.
-  Add **Shield Block** from the **Features** list's own picker. The **General feats** step doesn't offer it
-  to a class that gives it. On a character made in the guided builder, the next change made there writes
-  the row as well.
+  Add the row one way:
+  - on a character made in the guided builder, change anything there and the builder adds it. The **General
+    feats** step doesn't offer the feat to a class that gives it;
+  - on a sheet filled in by hand, add **Shield Block** from the **Features** list's own picker. A row typed by
+    hand does nothing in a fight.
+
+  If Shield Block is there twice, delete one, and keep a row the builder or the picker wrote. The extra row
+  does no harm: a fight reads the feat once.
+
 - A fighter's old Shield Block row came from the class and was text. It now reads **Shield Block (class
-  text)**, because a fight offers the reaction to nobody with two rows of one name. It does nothing, and can be deleted.
+  text)**, because the old name matched the feat's row, and a fight offers neither of two entries with one name. The
+  old row does nothing for Shield Block, and can be deleted.
 
 **Sheets made before 0.6.0**
 
@@ -839,7 +848,8 @@ hold. Each is text on the feat's row, and the Game Master applies it.
   grants. The player adds the extra 1st-level ancestry feat to the Features list by hand.
 - **Diehard.** The dying value that kills cannot read the sheet, so the dying track stays the same
   for every character. The Game Master text gives the values with Diehard.
-- **Incredible Initiative.** The sheet has no initiative until the `combat` block ships.
+- **Incredible Initiative.** A fight rolls initiative as plain Perception and doesn't add the feat's +2, so the
+  Game Master adds it.
 - **Dream May's rest.** A rest step lowers a track by a fixed amount for everyone, so **Rest for 8
   hours** lowers doomed by 1, not 2. The feat's text tells the player to lower it one more step.
 - **Toughness's easier recovery checks and Fast Recovery's afflictions and drained.** The Engine has
@@ -849,7 +859,8 @@ hold. Each is text on the feat's row, and the Game Master applies it.
 
 Level 1 skill feats whose effect is text only, because the sheet holds nothing for it:
 
-- **Hefty Hauler.** The sheet has no Bulk or encumbrance, so the 2 extra Bulk are on the row.
+- **Hefty Hauler.** The inventory counts Bulk, but its limits read only the Strength modifier, so the 2 extra
+  Bulk are text on the row.
 - **Alchemical Crafting.** The four starting formulas have no list to land in.
 - **Assurance, Specialty Crafting, Terrain Expertise, Terrain Stalker, Virtuosic Performer and the
   other situational bonuses.** They change a check only in certain cases (a fixed result, a
