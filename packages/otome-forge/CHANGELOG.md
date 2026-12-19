@@ -2,7 +2,7 @@
 
 ## 0.83.5 — 2026-12-19
 
-- **Export Bibles** saves the cast file again in Safari and Chrome. (#3017)
+- Export Bibles saves the cast file again in Safari and Chrome. (#3017)
 
 ## 0.83.4 — 2026-12-18
 
