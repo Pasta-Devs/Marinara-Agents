@@ -1947,6 +1947,8 @@
         { "id": "shield_raised", "label": "Shield raised", "pickable": false },
         { "id": "shield_raised_buckler", "label": "Buckler raised", "pickable": false },
         { "id": "shield_block", "label": "Shield Block", "pickable": false },
+        { "id": "nimble_dodge", "label": "Nimble Dodge", "pickable": false },
+        { "id": "courageous_anthem", "label": "Courageous Anthem", "pickable": false },
         { "id": "reactive_strike", "label": "Reactive Strike", "pickable": false },
         { "id": "hunted", "label": "Hunted", "pickable": false },
         { "id": "precision_1", "label": "Precision", "pickable": false },
@@ -2421,6 +2423,15 @@
         "condition": "reactive_strike",
         "budgets": [{ "budget": "reactive_strike", "flat": 1 }],
         "exclusive": ["reactive_strike", "reaction"]
+      },
+      { "condition": "nimble_dodge", "modifiers": [{ "to": "defense", "flat": 2, "kind": "circumstance" }] },
+      {
+        "$comment": "Courageous Anthem: +1 status to attacks and damage, weapon and spell. The bonus to saves against fear is the Game Master's.",
+        "condition": "courageous_anthem",
+        "modifiers": [
+          { "to": "attacks", "flat": 1, "kind": "status" },
+          { "to": "damage", "flat": 1, "kind": "status" }
+        ]
       },
       { "condition": "hunted" },
       {

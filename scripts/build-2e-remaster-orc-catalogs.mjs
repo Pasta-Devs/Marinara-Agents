@@ -1130,6 +1130,15 @@ const FEATURE_FIGHTS = {
     budget: "actions",
     applies: [{ condition: "hunted", duration: "until-dispelled" }],
   }),
+  // A reaction when a creature you see targets you with an attack, before it rolls: +2 circumstance to AC against that
+  // attack alone. The requirement that its holder isn't encumbered stays with the Game Master.
+  nimbleDodge: () => ({
+    kind: "buff",
+    targets: "self",
+    budget: "reaction",
+    reaction: { on: "aimed", seesSource: true },
+    applies: [{ condition: "nimble_dodge", duration: { rounds: 1 }, endsAfter: "attacked" }],
+  }),
   // The Precision edge: the first hit each turn on the prey adds 1d8, a second die from 11th level and a third from
   // 19th (the derived values are the levels past 10 and past 18).
   precisionEdge: () => ({
@@ -2417,6 +2426,7 @@ const FIGHT_KEYS = new Set([
   "incapacitation",
   "heightened",
   "heightenedAt",
+  "boost",
   "refuse",
 ]);
 // why a spell stays text (README, "Spells in fights"): `refuse` names one, or spellMechanics reads it from the facts
@@ -2664,6 +2674,40 @@ export function checkSpellFight(where, spell, conditionIds, creatureTags, damage
   )
     fail("persistent is { dice, type }");
   if (fight.incapacitation !== undefined && fight.incapacitation !== true) fail("incapacitation is true or left out");
+  if (fight.boost !== undefined) {
+    const { boost } = fight;
+    if (!(
+      onlyKeys(boost, ["condition", "allies"]) &&
+      conditionIds.has(boost.condition) &&
+      Number.isInteger(boost.allies) &&
+      boost.allies >= 2 &&
+      boost.allies <= 20
+    ))
+      fail("boost is { condition: one the fight runs, allies: 2 to 20, the caster among them }");
+    if (!(
+      isFeet(fight.range) &&
+      duration !== undefined &&
+      !listed &&
+      ["cantrip", "focus"].includes(spell.kind) &&
+      spell.rank === 0
+    ))
+      fail("boost is for a cantrip that costs nothing, with one action count, a range in feet and a duration");
+    const extra = [
+      "area",
+      "targets",
+      "repeat",
+      "attack",
+      "save",
+      "damage",
+      "heal",
+      "vs",
+      "byDegree",
+      "temporary",
+      "persistent",
+      "sustained",
+    ].find((key) => fight[key] !== undefined);
+    if (extra) fail(`boost puts a condition on picked allies and nothing else ("${extra}")`);
+  }
   if (
     fight.vs !== undefined &&
     (spell.traits ?? []).some((trait) => trait === "vitality" || trait === "void") &&
@@ -2760,6 +2804,22 @@ export function spellMechanics(spell) {
   if (fight.refuse) return { text: fight.refuse };
   if (fight.incapacitation) return { text: "incapacitation" };
   if ((spell.traits ?? []).includes("summon")) return { text: "summon" };
+  // a condition on the caster and the allies it picks within range, for as long as the duration says (Courageous Anthem)
+  if (fight.boost) {
+    const { duration } = fight;
+    return {
+      mechanics: {
+        kind: "buff",
+        actions: fight.actions,
+        range: fight.range,
+        targets: "ally",
+        targetCount: fight.boost.allies,
+        applies: [
+          { condition: fight.boost.condition, duration: duration.of ? { ...duration, of: "source" } : duration },
+        ],
+      },
+    };
+  }
   const effects = Object.values(fight.byDegree ?? {}).flat();
   const effect = fight.damage || fight.heal || fight.temporary;
   const unrun = effects.find((each) => UNRUN_CONDITIONS.has(each.condition));

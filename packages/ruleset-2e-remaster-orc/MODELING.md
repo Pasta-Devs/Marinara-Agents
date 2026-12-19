@@ -420,7 +420,10 @@ applies it.
   to sickened on a success, Evil Eye's hold on sickened 1, Waking Nightmare's extra mental damage and
   waking a sleeper paralyzed, Savor the Sting's bonus against its target, Touch of Undeath's halved
   vitality healing, Touch of Obedience's immunity for an hour, and Rebuke Death sparing a dying target's
-  wounded value.
+  wounded value. Courageous Anthem's bonus to saves against fear is the Game Master's: the fight gives its
+  bard and up to five picked allies within 60 feet the bonus to attack and damage rolls and nothing else,
+  and an ally past 60 feet is the Game Master's to add. Nimble Dodge works as 2e states it except its
+  requirement that its holder isn't encumbered, which the Game Master checks.
 
 **Spells that stay text, by cause**
 
@@ -431,7 +434,7 @@ applies it.
     Air, Flame Barrier, Enduring Might, Protector's Sacrifice, Phase Familiar, Energy Absorption, Gentle
     Landing, Blood Vendetta and Breath of Life;
   - a buff for the caster or an ally (a bonus, resistance, form or extra damage), which no fight condition
-    gives: Courageous Anthem, Rallying Anthem, Stoke the Heart, Gravity Weapon, Weapon Surge, Healer's
+    gives: Rallying Anthem, Stoke the Heart, Gravity Weapon, Weapon Surge, Healer's
     Blessing, Magic's Vessel, Mystic Beacon, Touch of the Moon, Protector's Sphere, Precious Metals,
     Untamed Shift, Shifting Form, Infuse Vitality, Pest Form, Runic Body, Runic Weapon, Animal Form,
     Enlarge, Ghostly Carrier, Oaken Resilience, Resist Energy, Share Life, Insect Form, Aerial Form,

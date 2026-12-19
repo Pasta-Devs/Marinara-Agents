@@ -5513,7 +5513,7 @@ try {
       "curse-of-death": "sustained-damage",
       // reactions, ally buffs, a wall and a spell with no fight effect
       prestidigitation: "no-fight-effect",
-      "courageous-anthem": "buff",
+      "courageous-anthem": "mechanics",
       "rallying-anthem": "buff",
       "house-of-imaginary-walls": "zone",
       "untamed-shift": "buff",
@@ -7877,6 +7877,7 @@ try {
     "feats/shield-block",
     "feats/reactive-shield",
     "feats/reactive-shield-buckler",
+    "feats/nimble-dodge",
     "classes/fighter",
     "classes/ranger",
     "advancement/ranger-01-edge-precision",
@@ -8044,6 +8045,8 @@ try {
         "shield_raised_buckler",
         "shield_block",
         "reactive_strike",
+        "nimble_dodge",
+        "courageous_anthem",
         "hunted",
         "precision_1",
         "precision_2",
@@ -8604,6 +8607,97 @@ try {
       bad((classes) => (classes.entries.find((each) => each.id === "ranger").edges[0].fight = { nothing: true })),
       /ranger.*flurry.*"nothing"/u,
     );
+  }
+
+  // ── class features in fights: Nimble Dodge and Courageous Anthem ──
+  {
+    const combat = definition.combat;
+    const conditionOf = (id) => combat.conditions.find((each) => each.condition === id);
+    // +2 to AC against one attack; +1 to attack and damage rolls of every kind. Neither is picked by hand.
+    assert.deepEqual(conditionOf("nimble_dodge").modifiers, [{ to: "defense", flat: 2, kind: "circumstance" }]);
+    assert.deepEqual(conditionOf("courageous_anthem").modifiers, [
+      { to: "attacks", flat: 1, kind: "status" },
+      { to: "damage", flat: 1, kind: "status" },
+    ]);
+    for (const id of ["nimble_dodge", "courageous_anthem"])
+      assert.equal(sheet.live.conditions.find((each) => each.id === id).pickable, false, `${id} is picked by hand`);
+    // Nimble Dodge reacts before the roll, to an attack it sees, and lasts that attack
+    assert.deepEqual(entryOf("feats", "nimble-dodge").mechanics, {
+      kind: "buff",
+      targets: "self",
+      budget: "reaction",
+      reaction: { on: "aimed", seesSource: true },
+      applies: [{ condition: "nimble_dodge", duration: { rounds: 1 }, endsAfter: "attacked" }],
+    });
+    assert.deepEqual(featureMechanics({ nimbleDodge: true }, "x"), entryOf("feats", "nimble-dodge").mechanics);
+    // Nimble Roll keeps its text: its Reflex-save use and its Stride are the Game Master's
+    assert.equal(entryOf("feats", "nimble-roll").mechanics, undefined);
+    // the anthem: one action, no Focus Point, a picked list of six (the bard and five allies) within 60 feet, over at
+    // the start of the bard's next turn. A spell with a cost or an area would not be this one.
+    assert.deepEqual(entryOf("spells", "courageous-anthem").mechanics, {
+      kind: "buff",
+      actions: 1,
+      range: 60,
+      targets: "ally",
+      targetCount: 6,
+      applies: [{ condition: "courageous_anthem", duration: { rounds: 1, at: "turn-start", of: "source" } }],
+    });
+    // Rallying Anthem is the same kind of spell for AC and saves and resistance, which the fight can't give
+    assert.equal(entryOf("spells", "rallying-anthem").mechanics, undefined);
+    // a sheet made before 0.8.0 names the same entries: the rows' names, and a bard's row already ticked Prepared
+    assert.equal(entryOf("feats", "nimble-dodge").rows.filter((row) => row.values.name === "Nimble Dodge").length, 1);
+    const anthemRows = entryOf("spells", "courageous-anthem").rows;
+    assert.deepEqual(
+      anthemRows.map((row) => [row.list, row.values.name, row.values.prepared]),
+      [["spells", "Courageous Anthem", true]],
+    );
+    // the modelling notes say what stays with the Game Master
+    const note = await readFile(join(committedRoot, "MODELING.md"), "utf8");
+    assert.match(note, /Courageous Anthem[\s\S]*saves against fear/u);
+    assert.match(note, /Nimble Dodge[\s\S]*encumbered/u);
+
+    // `boost` on a spell's fight: checked like its neighbours, and a bad one stops the build
+    const conditionIds = new Set(combat.conditions.map((each) => each.condition));
+    const creatureTags = new Set((combat.creatureTypes?.tags ?? []).map((each) => each.id));
+    const spell = (fight, change = {}) => ({
+      id: "x",
+      label: "X",
+      kind: "focus",
+      rank: 0,
+      traits: [],
+      text: "X.",
+      grantedBy: { feat: "x" },
+      fight,
+      ...change,
+    });
+    const good = {
+      actions: 1,
+      range: 60,
+      boost: { condition: "courageous_anthem", allies: 6 },
+      duration: { rounds: 1, at: "turn-start", of: "caster" },
+    };
+    const check = (fight, change) => checkSpellFight("fixture", spell(fight, change), conditionIds, creatureTags);
+    assert.doesNotThrow(() => check(good));
+    assert.doesNotThrow(() => check(good, { kind: "cantrip", grantedBy: undefined, traditions: ["occult"] }));
+    assert.throws(() => check({ ...good, boost: { condition: "nothing", allies: 6 } }), /boost.*condition/u);
+    assert.throws(() => check({ ...good, boost: { condition: "courageous_anthem", allies: 1 } }), /boost.*allies/u);
+    assert.throws(() => check({ ...good, boost: { condition: "courageous_anthem", allies: 6, flat: 1 } }), /boost/u);
+    assert.throws(() => check({ ...good, boost: "courageous_anthem" }), /boost/u);
+    const { range: _range, ...unranged } = good;
+    assert.throws(() => check(unranged), /boost.*range/u);
+    const { duration: _duration, ...endless } = good;
+    assert.throws(() => check(endless), /boost.*duration/u);
+    assert.throws(() => check({ ...good, actions: [1, 2] }), /boost/u);
+    assert.throws(() => check(good, { rank: 1 }), /boost.*cantrip/u);
+    for (const extra of [
+      { area: { shape: "emanation", size: 60 } },
+      { targets: 2 },
+      { damage: [{ dice: "1d6", type: "fire" }] },
+      { save: { save: "will", basic: false } },
+      { refuse: "buff" },
+    ])
+      assert.throws(() => check({ ...good, ...extra }), /boost|refuses/u, JSON.stringify(extra));
+    assert.deepEqual(spellMechanics(spell(good)).mechanics, entryOf("spells", "courageous-anthem").mechanics);
   }
 
   // field budget: the Engine allows 240; the real feat flags come with the class feats

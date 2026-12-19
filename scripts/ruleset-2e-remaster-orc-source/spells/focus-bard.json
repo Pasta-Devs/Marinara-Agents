@@ -26,7 +26,12 @@
       }
     },
     "text": "Cantrip 1. 1 action. Area a 60-foot emanation. Duration: 1 round. Your encouragement lifts your side: you and every ally in the area add a +1 status bonus to attack and damage rolls, and to saves against fear effects. Every bard starts with this composition cantrip.",
-    "fight": { "actions": 1, "area": { "shape": "emanation", "size": 60 }, "refuse": "buff" }
+    "fight": {
+      "actions": 1,
+      "range": 60,
+      "boost": { "condition": "courageous_anthem", "allies": 6 },
+      "duration": { "rounds": 1, "at": "turn-start", "of": "caster" }
+    }
   },
   {
     "id": "hymn-of-healing",
