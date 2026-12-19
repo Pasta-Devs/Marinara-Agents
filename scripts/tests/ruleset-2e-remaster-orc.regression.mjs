@@ -8517,7 +8517,9 @@ try {
     assert.deepEqual(conditionOf("reactive_strike").budgets, [{ budget: "reactive_strike", flat: 1 }]);
     assert.deepEqual(conditionOf("reactive_strike").exclusive, ["reactive_strike", "reaction"]);
     // the prey, and one 1d8 for each of Precision's three dice, each once a turn and only on the prey
-    assert.equal(conditionOf("hunted").modifiers, undefined);
+    // one mark for each ranger: a new prey ends only that ranger's own old one, and the number lets two marks hold
+    const { $comment: _why, ...hunted } = conditionOf("hunted");
+    assert.deepEqual(hunted, { condition: "hunted", value: { max: 1 }, onePerSource: true });
     for (const id of ["precision_1", "precision_2", "precision_3"])
       assert.deepEqual(
         conditionOf(id).modifiers,
@@ -8666,12 +8668,16 @@ try {
     const note = await readFile(join(committedRoot, "MODELING.md"), "utf8");
     assert.match(note, /Courageous Anthem[\s\S]*saves against fear/u);
     assert.match(note, /pick\s+themself among the six/u);
+    assert.match(note, /adds the anthem's damage\s+only to attacks that hit/u);
+    assert.match(note, /A new prey ends that ranger's old mark/u);
     assert.match(note, /Nimble Dodge[\s\S]*encumbered/u);
     const { gmReference } = definition;
     assert.match(gmReference, /Shields and class features\. /u);
     assert.match(gmReference, /Give every attack a damage type/u);
     assert.match(gmReference, /the damage a shield takes when it blocks/u);
     assert.match(gmReference, /manipulate action, a ranged attack/u);
+    assert.match(gmReference, /Courageous Anthem's[^.]*no attack roll/u);
+    assert.ok(!/naming a new prey/u.test(gmReference));
 
     // `boost` on a spell's fight: checked like its neighbours, and a bad one stops the build
     const conditionIds = new Set(combat.conditions.map((each) => each.condition));
