@@ -142,9 +142,10 @@ text.
 The sheet editor opens on a **Guided** view (beside **All fields**) that makes a character at any
 level from 1 to 20. Its steps are **Ancestry**, **Heritage**, **Ancestry boosts**, **Background**,
 **Class**, **Level**, **Cleric patron** (clerics only), **Class advancement**, **Subclass features**,
-**Attribute boosts**, the feat steps (including **Class feats**), **Spells** (**Spell repertoire** for a bard), **Witch hex** (witches
-only), **Domain spells** and **Advanced domain spells** (clerics only) and **Skills**. Each step says how many choices it still waits on, and none of
-them blocks the next.
+**Attribute boosts**, the feat steps (including **Class feats**), **Spells** (**Spell repertoire**
+for a bard), **Witch hex** (witches only), **Domain spells** and **Advanced domain spells** (clerics
+only), **Prepared spells**, **Gear** and **Skills**. Each step says how many choices it still waits
+on, and none of them blocks the next.
 
 - **Ancestry boosts** offers the standard boosts and flaw, or two free boosts and no flaw.
 - **Class advancement** and **Subclass features** (a cleric's doctrine table, a ruffian rogue's armor training) take every entry for the class up to the level you set:
@@ -271,7 +272,7 @@ in either style.
   Strikes as its own one-action action, and give it saves near its level's: Grapple, Shove, Trip
   and Demoralize roll against them. Give one that can grab or restrain an Athletics modifier too,
   since Escape rolls against its Athletics DC.
-- **Spells.** Casters cast cantrips, focus spells and the spells ticked **Prepared**. See
+- **Spells.** Casters cast cantrips and the spells and focus spells ticked **Prepared**. See
   [Spells in fights](#spells-in-fights).
 - **At 0 Hit Points** a character is out of the fight until healing lifts them above 0. The Engine
   can't run dying in a fight yet, so the Game Master adds wounded on the sheet once the fight ends.
@@ -290,8 +291,8 @@ attack penalty, and a save rolls against the sheet's spell DC.
   Electric Arc, Fear, Force Barrage, Heal, Harm, Fireball and False Vitality. Each spell's own text
   says what it does. The rest, along with every spell of rank 6 or higher, rituals, summons and
   counteracting, stay text for the Game Master to run.
-- **Prepared.** A fight offers cantrips, focus spells and the spells ticked **Prepared** on the Spells
-  list. 2e fills each slot with one spell at daily preparations; the Engine can't hold that yet, so
+- **Prepared.** A fight offers cantrips, and the spells and focus spells ticked **Prepared** on the
+  Spells list. A focus spell comes in ticked. 2e fills each slot with one spell at daily preparations; the Engine can't hold that yet, so
   this package plays prepared casting the way 5e does. A wizard, cleric, druid or witch marks the
   spells readied for the day, then casts any of them from any slot of the spell's rank or higher while
   slots last.
@@ -300,8 +301,8 @@ attack penalty, and a save rolls against the sheet's spell DC.
   bard's step offers only the spells a grant wrote unticked, such as the muse spell or a spell a feat
   grants, and you can mark them all. Reopening the builder keeps your marks.
 - **Changing the list in play.** Tick or clear **Prepared** on the Spells list, or ask the Game Master
-  to prepare a spell. The Game Master can't prepare more than the step allows. A spell added from the
-  Spells list's own picker comes in unticked.
+  to prepare a spell. The Game Master can't prepare more than the step allows. A spell (not a focus
+  spell) added from the Spells list's own picker comes in unticked.
 - **Versions.** A spell cast with 1 to 3 actions shows once for each count, such as **Force Barrage (2
   actions)**. Heal and Harm show a version for each kind of target: Heal mends an ally and burns the
   undead. Their 3-action area version is the Game Master's.
@@ -314,11 +315,11 @@ MODELING.md names what each spell leaves to the Game Master, grouped by cause.
 
 ## Sheets made before 0.7.0
 
-A spell row made before 0.7.0 has no **Prepared** tick, and a fight offers only ticked rows. Reopen the
-builder and mark the character's spells at **Prepared spells**. That step offers no focus spell, so tick
-a focus spell on the Spells list. A bard's spells picked at the old **Spells** step drop from the sheet
-when the builder reopens: pick them again at **Spell repertoire**, and they come in ticked. The bard's
-**Prepared spells** step doesn't offer a muse spell written before 0.7.0, so tick it on the Spells list.
+A chat moving to version 7 has its focus spells ticked **Prepared**. Its other spell rows stay
+unticked, and a fight offers only ticked rows: reopen the builder and mark the character's spells at
+**Prepared spells**, a bard's muse spell or other granted spell included. A bard's spells picked at the
+old **Spells** step drop from the sheet when the builder reopens, and can't be carried over: pick them
+again at **Spell repertoire**, and they come in ticked.
 
 ## Sheets made before 0.6.0
 

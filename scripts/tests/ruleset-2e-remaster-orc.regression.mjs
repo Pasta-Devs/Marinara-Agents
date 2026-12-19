@@ -5276,9 +5276,10 @@ try {
     // the caster's divine source is "your patron", as in the cleric's feats: the sheet holds no deity
     for (const entry of entriesOf("spells"))
       assert.doesNotMatch(entry.rows[0].values.text, /\byour (?:\w+ )?deity/iu, entry.id);
-    // the spells catalog carries fight mechanics, so its file is schemaVersion 2; the others stay at 1
+    // every catalog file is schemaVersion 1, the only catalog file version the Engine reads (a manifest's own
+    // schemaVersion is a separate number)
     for (const [id, document] of Object.entries(built.catalogs))
-      assert.equal(document.schemaVersion, id === "spells" ? 2 : 1, `catalogs/${id}.json schemaVersion`);
+      assert.equal(document.schemaVersion, 1, `catalogs/${id}.json schemaVersion`);
     // every focus spell's row is prepared, so the fight offers it however the row was written (a variant is
     // cast from its parent's row)
     for (const entry of entriesOf("spells").filter((each) => !each.variantOf))
@@ -5885,6 +5886,50 @@ try {
     assert.throws(
       () => check({ ...untargeted, repeat: true, damage: [{ dice: "1d4", type: "force" }] }),
       /repeat needs targets/u,
+    );
+    // dice notation is a string: an array that reads "1d6" once stringified is refused
+    assert.throws(() => check({ ...blast, damage: [{ dice: ["2d6"], type: "fire" }] }), /damage/u);
+    // repeat checks each action count's own range: self at one count is refused
+    assert.throws(
+      () =>
+        check({
+          actions: [1, 2],
+          range: { 1: "self", 2: 30 },
+          targets: 2,
+          repeat: true,
+          attack: true,
+          damage: [{ dice: "1d4", type: "force" }],
+        }),
+      /repeat is for creatures picked one by one/u,
+    );
+    // healing and temporary Hit Points in one cast would lose the temporary Hit Points: refused
+    assert.throws(
+      () => check({ actions: 2, range: 30, targets: 1, heal: { dice: "1d8" }, temporary: { flat: 2 } }),
+      /heal and temporary in one cast/u,
+    );
+    // a condition the fight runs is kept beside one it doesn't; one it doesn't run alone stays text
+    const scare = { actions: 2, range: 30, targets: 1, save: { save: "will", basic: false } };
+    const both = spellMechanics({
+      ...base,
+      fight: {
+        ...scare,
+        byDegree: {
+          failure: [
+            { condition: "frightened", value: 1 },
+            { condition: "stunned", value: 1 },
+          ],
+        },
+      },
+    });
+    assert.deepEqual(
+      both.mechanics?.applies?.map((each) => each.condition),
+      ["frightened"],
+    );
+    assert.deepEqual(
+      spellMechanics({ ...base, fight: { ...scare, byDegree: { failure: [{ condition: "stunned", value: 1 }] } } }),
+      {
+        text: "condition:stunned",
+      },
     );
     // an incapacitation spell stays text: no mechanics
     const sleepy = {
@@ -8217,9 +8262,22 @@ try {
   assert.deepEqual(manifest.capabilityApi, { major: 1, minor: 874 });
   assert.equal(manifest.engine.min, "2.5.2");
   // the Engine refuses a changed ruleset under a version it already holds, so each release raises it
-  // (the first release shipped version 1); the sheet layout only gained fields, so its version stays
+  // (the first release shipped version 1); the sheet layout is at 2, whose one migration ticks a sheet's old focus
+  // rows Prepared and marks every old spell row as not from a bard's repertoire
   assert.equal(definition.version, 7);
-  assert.equal(definition.sheet.version, 1);
+  assert.equal(definition.sheet.version, 2);
+  assert.deepEqual(
+    definition.sheet.migrations.map(({ from, steps }) => [from, steps.map((step) => step.setColumn)]),
+    [
+      [
+        1,
+        [
+          { list: "spells", where: { kind: ["focus"] }, column: "prepared", to: true },
+          { list: "spells", where: { kind: ["cantrip", "spell", "focus", "ritual"] }, column: "repertoire", to: false },
+        ],
+      ],
+    ],
+  );
 
   // coined language names are reserved; the catalogs use plain names
   for (const name of ["Jotun", "Kholo", "Petran"]) {

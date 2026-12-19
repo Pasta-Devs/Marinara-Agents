@@ -2299,8 +2299,8 @@ const DEGREE_BANDS = {
   failure: "failure",
   criticalFailure: "critical_failure",
 };
-// 2e conditions the fight does not run: a spell naming one of them with no damage, healing or temporary Hit Points
-// stays text, and beside any of those it is left out
+// 2e conditions the fight does not run: a spell naming only these, with no damage, healing, temporary Hit Points or
+// condition the fight runs, stays text, and beside any of those it is left out
 const UNRUN_CONDITIONS = new Set([
   "blinded",
   "broken",
@@ -2326,6 +2326,8 @@ const UNRUN_CONDITIONS = new Set([
 // conditions with their own way of ending (prone ends when its holder stands), which never take a spell's duration
 const SELF_ENDING = new Set(["prone"]);
 const FIGHT_DICE = /^[1-9]\d?d(?:4|6|8|10|12)$/u;
+// a regex test turns an array into a string (["1d6"] reads "1d6"), so the type is checked first
+const isFightDice = (value) => typeof value === "string" && FIGHT_DICE.test(value);
 const isPlain = (value) => !!value && typeof value === "object" && !Array.isArray(value);
 const byActions = (value) =>
   isPlain(value) && Object.keys(value).length > 0 && Object.keys(value).every((key) => /^[1-3]$/u.test(key));
@@ -2334,7 +2336,7 @@ const onlyKeys = (value, allowed) => isPlain(value) && Object.keys(value).every(
 const isAmount = (value) =>
   onlyKeys(value, ["dice", "flat"]) &&
   (value.dice !== undefined || value.flat !== undefined) &&
-  (value.dice === undefined || FIGHT_DICE.test(value.dice)) &&
+  (value.dice === undefined || isFightDice(value.dice)) &&
   (value.flat === undefined || (Number.isInteger(value.flat) && value.flat > 0));
 const isFeet = (value) => Number.isInteger(value) && value > 0 && value % 5 === 0 && value <= 10000;
 const isArea = (value) =>
@@ -2402,7 +2404,8 @@ export function checkSpellFight(where, spell, conditionIds, creatureTags, damage
   if (fight.repeat !== undefined) {
     if (fight.repeat !== true) fail("repeat is true or left out");
     if (fight.targets === undefined) fail("repeat needs targets, the picks that may be the same creature");
-    if (fight.area !== undefined || fight.range === "self")
+    // each action count's own range and area, where they vary by actions spent
+    if (counts.some((count) => atActions(fight.area, count) !== undefined || atActions(fight.range, count) === "self"))
       fail("repeat is for creatures picked one by one, not an area or self");
   }
   if (fight.attack !== undefined && fight.attack !== true) fail("attack is true or left out");
@@ -2473,12 +2476,15 @@ export function checkSpellFight(where, spell, conditionIds, creatureTags, damage
   if (fight.sustained !== undefined && fight.sustained !== true) fail("sustained is true or left out");
   if (fight.sustained && duration) fail("is sustained or has a duration, not both");
   if (fight.temporary !== undefined && !isAmount(fight.temporary)) fail("temporary is { dice, flat }, either or both");
+  // a healing cast is written without temporary Hit Points, so a spell giving both would lose them: refused
+  if (fight.temporary !== undefined && fight.heal !== undefined)
+    fail("heal and temporary in one cast: the healing version drops the temporary Hit Points, so leave it text");
   const { persistent } = fight;
   if (
     persistent !== undefined &&
     !(
       onlyKeys(persistent, ["dice", "type"]) &&
-      FIGHT_DICE.test(persistent.dice) &&
+      isFightDice(persistent.dice) &&
       typeof persistent.type === "string" &&
       (!damageTypes || damageTypes.includes(persistent.type))
     )
@@ -2575,7 +2581,8 @@ export function spellMechanics(spell) {
   const effects = Object.values(fight.byDegree ?? {}).flat();
   const effect = fight.damage || fight.heal || fight.temporary;
   const unrun = effects.find((each) => UNRUN_CONDITIONS.has(each.condition));
-  if (!effect && unrun) return { text: `condition:${unrun.condition}` };
+  const run = effects.filter((each) => !UNRUN_CONDITIONS.has(each.condition));
+  if (!effect && unrun && !run.length) return { text: `condition:${unrun.condition}` };
   if (!effect && !effects.length) return { text: fight.persistent ? "persistent-only" : "no-fight-effect" };
 
   const counts = [fight.actions].flat();
@@ -3159,7 +3166,27 @@ function spellParts(sourceSpells, context, definition, tools) {
     // repertoire already stamps a bard's picks, so the bard's own step, uncapped, is for the rows a grant writes
     // unprepared, such as the muse's spell. Cantrips are always offered and focus spells come in prepared, so only
     // spells are offered. Marks come after every step that writes a spell row.
-    {
+    // Shown to a prepared caster with spell slots: a warden ranger picks focus spells only and has none, and a bard,
+    // who has slots, marks at its own step below.
+    ...(() => {
+      const slotsTotal = add({
+        id: "slots_total",
+        label: "Spell slots in all",
+        op: "sum",
+        of: Array.from({ length: 10 }, (_, rank) => ({ field: `slots_${rank + 1}_max` })),
+      });
+      return [
+        {
+          slotsTotal,
+          gate: add({
+            id: "prepares_into_slots",
+            label: "Prepares spells into slots",
+            op: "min",
+            of: [hasPreparedSpells, slotsTotal],
+          }),
+        },
+      ];
+    })().map(({ slotsTotal, gate }) => ({
       $comment:
         "Mark the spells prepared for the day, up to one per spell slot the character has. A fight offers the marked spells, cantrips and focus spells; a marked spell casts from any slot of its rank or higher.",
       id: "prepared",
@@ -3168,14 +3195,9 @@ function spellParts(sourceSpells, context, definition, tools) {
       list: "spells",
       column: "prepared",
       where: { kind: "spell" },
-      countFrom: add({
-        id: "slots_total",
-        label: "Spell slots in all",
-        op: "sum",
-        of: Array.from({ length: 10 }, (_, rank) => ({ field: `slots_${rank + 1}_max` })),
-      }),
-      when: hasPreparedSpells,
-    },
+      countFrom: slotsTotal,
+      when: gate,
+    })),
     // The bard's step is written for one spontaneous caster class; a second would need its own gate here.
     ...(spontaneousGate.length > 1
       ? (() => {
@@ -3636,8 +3658,7 @@ export async function buildPackage({ sourceDir = defaultSourceDir, packageRoot =
     const asset = `catalogs/${catalog.id}.json`;
     ruleset.catalogs.push({ ...catalog, asset });
     catalogs[catalog.id] = {
-      // the spells catalog's entries carry fight mechanics, which a catalog file declares at schemaVersion 2
-      schemaVersion: catalog.id === "spells" ? 2 : 1,
+      schemaVersion: 1,
       catalog: catalog.id,
       entries: sortKeys([...entries].sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0))),
     };

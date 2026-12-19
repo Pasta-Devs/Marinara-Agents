@@ -299,7 +299,7 @@ fight is no bigger than one of spells that don't.
   **Turn-Based** fight has no board, so the spell takes as many targets as its area is written to hold.
 - **Not cast in 0.7.0.** Spells of ranks 6 to 10, rituals, summons and counteracting stay text.
 - **Opponents never cast.** The Spells list is closed to opponents the Game Master invents (`invented:
-  false`). A spell named in an invented opponent's sheet or attacks is dropped, and the fight says so. A
+false`). A spell named in an invented opponent's sheet or attacks is dropped, and the fight says so. A
   boss is no exception.
 
 **How prepared casting works**
@@ -360,7 +360,7 @@ fight is no bigger than one of spells that don't.
 Each spell below casts in a fight with its main effect. The part named is left out, and the Game Master
 applies it.
 
-- *Persistent damage*, which the Engine can't run yet: an amount the spell sets, ended by a flat check
+- _Persistent damage_, which the Engine can't run yet: an amount the spell sets, ended by a flat check
   with no modifier, and not stacking with persistent damage of its type:
   - Caustic Blast's, Gouging Claw's, Ignition's, Savor the Sting's, Acid Grip's and Divine Immolation's
     persistent damage is the Game Master's, as all persistent damage is. So is Grim Tendrils' bleed, and the
@@ -368,11 +368,11 @@ applies it.
     adds when heightened.
   - Soothing Mist's end to one persistent damage on a living target, and its persistent vitality damage on
     an undead one, are the Game Master's.
-- *Resistance and weakness*, which 2e writes as a flat amount and the fight runs as half or double damage
-  and the Engine can't run a flat amount yet. No spell here gives either. The Game Master gives an invented
+- _Resistance and weakness_, which 2e writes as a flat amount. A creature's `resist` and weakness lists
+  halve or double damage and can't take a flat amount yet. No spell here gives either. The Game Master gives an invented
   opponent none and applies a resistance or weakness to the damage by hand. Frostbite's weakness and
   Impaling Spike's cold iron weakness are below.
-- *Creature kinds the fight doesn't name:*
+- _Creature kinds the fight doesn't name:_
   - The fight's creature types name no holy or unholy creature and no divine caster. Chilling Darkness's
     spirit damage against a holy target and Holy Light's against an unholy one are the Game Master's, and so
     are Crisis of Faith's d8s, its stupefied on a failure and its ban on divine spells against a divine
@@ -383,20 +383,21 @@ applies it.
     type.
   - An opponent with no creature type is reached by no spell that tests for one: Heal and Harm neither mend
     nor hurt it. The Game Master gives every opponent a type.
-- *Pushes and ground:* Hydraulic Push's knockback, Pummeling Rubble's push on a failure, Hydraulic
+- _Pushes and ground:_ Hydraulic Push's knockback, Pummeling Rubble's push on a failure, Hydraulic
   Torrent's push and Acid Grip's drag, which moves a target that succeeds too, are the Game Master's. So is
   Howling Blizzard's difficult terrain.
-- *Conditions and effects the fight doesn't run:*
+- _Conditions and effects the fight doesn't run:_
   - Daze's stunned 1, Noise Blast's deafened and stunned 1, Moonbeam's dazzled and its damage counting as
     silver, Frostbite's weakness to bludgeoning and Hurtling Stone's push are the Game Master's, as is Fire
     Ray's burning ground.
-  - Vision of Death's fleeing on a critical failure is the Game Master's. So is its death at 0 Hit Points,
-    since a fight has no dying.
+  - Vision of Death's fleeing on a critical failure is the Game Master's. So is its death at 0 Hit Points:
+    the fight counts a target it drops as out until healed above 0, and the Game Master rules it dead, so no
+    healing brings it back.
   - Impaling Spike deals only its damage in a fight. Its immobilized, and its off-guard on a critical
     failure, are the Game Master's: 2e lets the target Escape against the spell DC, and the fight's Escape
     ends only grabbed and restrained. So is the cold iron weakness damage while the spike holds it.
   - Scramble Body's slowed lasts the fight, as its sickened does, where 2e ends it with the sickened.
-- *Damage written one way:*
+- _Damage written one way:_
   - Cry of Destruction always rolls d8s. The d12s it rolls once its caster has already damaged an enemy that
     turn are the Game Master's.
   - Gouging Claw always deals slashing and Telekinetic Projectile bludgeoning. A piercing claw, or a thrown
@@ -404,9 +405,9 @@ applies it.
   - Ignition is always the ranged attack. The melee version with d6s is the Game Master's.
   - Localized Quake is always the cone. The emanation, and sparing a creature that isn't on solid ground,
     are the Game Master's.
-- *Hit Points the fight can't count:* Vampiric Feast's temporary Hit Points, half the damage its target
+- _Hit Points the fight can't count:_ Vampiric Feast's temporary Hit Points, half the damage its target
   takes, are the Game Master's.
-- *Other riders:* Speed penalties are the Game Master's: Clinging Ice's, Acid Grip's while its persistent
+- _Other riders:_ Speed penalties are the Game Master's: Clinging Ice's, Acid Grip's while its persistent
   damage lasts, and Overstuff's while sickened. So are Mariner's Curse's end on a success once the sickened
   is gone, its slowed far out on the water, Soothe's bonus to saves against mental effects, Overstuff's easy
   end to sickened on a success, Evil Eye's hold on sickened 1, Waking Nightmare's extra mental damage and
@@ -416,7 +417,7 @@ applies it.
 
 **Spells that stay text, by cause**
 
-- These spells stay text, for the Game Master to run, until the Engine can do what they need:
+- These spells stay text, for the Game Master to run, until the package or the Engine can do what they need:
   - a reaction: the Engine can cast a catalog entry on its reaction budget, but the package doesn't yet
     give a spell one: Ignite Ambition, Death's Call, Retributive Pain, Community Restoration, Disperse into
     Air, Flame Barrier, Enduring Might, Protector's Sacrifice, Phase Familiar, Energy Absorption, Gentle
@@ -440,8 +441,9 @@ applies it.
   - a dying creature, which a fight doesn't have: Stabilize;
   - a condition set by an attack roll's result, where the fight sets them only by a save: Tangle Vine,
     and Telekinetic Maneuver's Disarm, Reposition, Shove or Trip;
-  - an area or wall that lasts: Ranger's Bramble, House of Imaginary Walls, Aqueous Orb, Wall of Thorns,
-    Wall of Fire, Slither, Toxic Cloud, Wall of Ice and Wall of Stone;
+  - an area or wall that lasts, or one moved on later turns: the Engine runs lasting zones and walls, but
+    the package doesn't map these yet: Ranger's Bramble, House of Imaginary Walls, Aqueous Orb, Wall of
+    Thorns, Wall of Fire, Slither, Toxic Cloud, Wall of Ice, Wall of Stone and Floating Flame;
   - a penalty no fight condition gives: Delusional Pride, Veil of Dreams, Wilding Word, Bane, Ill Omen's
     and Outcast's Curse's worse of two rolls, and Wave of Despair's lost reactions and new save each turn;
   - damage that follows the save's results in a way the fight's saves don't: Phantom Pain, which deals its
@@ -456,7 +458,7 @@ applies it.
     Thorns, Needle of Vengeance, Vital Luminance and Vital Beacon, which takes a minute to cast and heals
     whoever lays hands on its caster;
   - damage again on each Sustain, or by stages: Malicious Shadow, Personal Blizzard, Curse of Death,
-    Floating Flame, Spiritual Armament, Invoke Spirits and Spiritual Guardian;
+    Spiritual Armament, Invoke Spirits and Spiritual Guardian;
   - a weapon's own damage: Hand of the Apprentice's thrown weapon and Weapon Storm's copies;
   - the incapacitation trait, which the Engine can't run yet: Dreamer's
     Call, Shared Nightmare, Charming Touch, Charming Push, Charm, Dizzying Colors, Sleep, Calm, Blindness,
@@ -598,7 +600,8 @@ applies it.
 **Dying and hero points**
 
 - The Engine can't run dying in a fight yet. A character at 0 Hit
-  Points is out for the rest of the fight, and the dying, wounded and doomed tracks stay the Game Master's.
+  Points is out of the fight until healed above 0, and the dying, wounded and doomed tracks stay the Game
+  Master's.
 - Hero point rerolls are the Game Master's.
 
 **Sheets made before 0.6.0**
@@ -612,15 +615,15 @@ applies it.
 
 **Sheets made before 0.7.0**
 
-- A spell row made before 0.7.0 has no **Prepared** value, and the fight offers only a ticked row (a
-  cantrip excepted). Reopen the builder and mark the character's spells at the **Prepared spells** step.
-- That step offers no focus spell. Tick a focus spell on the Spells list, or remove the subclass or feat
-  that granted it and pick it again, which rewrites the row ticked.
+- A chat moving to sheet version 2 has its focus spell rows ticked **Prepared**, as 0.7.0 writes them,
+  and every spell row marked as not from a bard's repertoire.
+- Its other spell rows stay unticked, and the fight offers only a ticked row (a cantrip excepted).
+  Reopen the builder and mark the character's spells at the **Prepared spells** step. A bard marks a
+  muse spell or other granted spell at its own Prepared spells step.
 - A bard's spells picked at the old **Spells** step drop from the sheet once the builder reopens, since a
-  bard now picks at **Spell repertoire**. Pick them again there, and they come in ticked.
-- A bard's muse spell written before 0.7.0 has no **Repertoire** value, so the bard's Prepared spells step
-  doesn't offer it. Tick it on the Spells list, or remove the muse and pick it again, which rewrites the
-  row for the step to offer.
+  bard now picks at **Spell repertoire**, a step of its own. The builder keeps a step's picks by the
+  step, and no step reads another's, so the package can't carry them over. Pick them again at Spell
+  repertoire, and they come in ticked.
 
 ## Waiting on an Engine feature
 

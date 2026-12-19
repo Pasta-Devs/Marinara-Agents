@@ -2,11 +2,13 @@
 
 ## 0.7.0 - 2026-12-18
 
-- Spells cast in fights: 59 of them, cantrips, focus spells and spells of ranks 1 to 5, with spell attacks, saves against the spell DC, slots, Focus Points and heightening from a higher slot. The rest stay text.
-- Casting is 5e style for now: a fight offers cantrips, focus spells and spells ticked Prepared, from any slot of their rank or higher. A new Prepared spells step marks them, up to the spell slots for a prepared caster. A bard's repertoire comes in ticked; its own step marks the muse spell and spells a feat grants.
-- Opponents the Game Master invents never cast spells, boss or not.
-- For the Game Master: give every opponent a creature type, since Heal and Harm read it, and run what MODELING.md lists as left out.
-- A chat moving to version 7 keeps its spell rows unticked: mark them at Prepared spells, and tick focus spells on the Spells list. A bard's spells from the old Spells step drop when the builder reopens; pick them again at Spell repertoire.
+- Spells cast in fights: 59 of them, cantrips, focus spells and spells of ranks 1 to 5, with spell attacks, saves against the spell DC, slots, Focus Points and heightening. The rest stay text.
+- Casting is 5e style: a fight offers cantrips and spells ticked Prepared, from any slot of their rank or higher. A Prepared spells step ticks them, up to a prepared caster's slots. A bard's repertoire comes in ticked; its own step ticks the muse spell and feat spells.
+- Invented opponents never cast spells.
+- Healing brings a character at 0 Hit Points back.
+- A warden ranger's spells use Wisdom and rise in rank at 9th and 17th; the old feature rows are gone.
+- For the Game Master: give every opponent a creature type, and run what MODELING.md leaves out.
+- A chat moving to version 7 gets its focus spells ticked. Tick the rest at Prepared spells, an old bard's muse spell too. A bard's spells from the old Spells step drop when the builder reopens; pick them again at Spell repertoire.
 
 ## 0.6.0 - 2026-12-17
 
