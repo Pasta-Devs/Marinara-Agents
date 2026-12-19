@@ -40,8 +40,8 @@
   "files": [
     {
       "path": "ruleset.json",
-      "sha256": "383f14f0b573645ca4a3232e78121d14ea98161bf26751e90f0dcbdf45e3154c",
-      "bytes": 425840
+      "sha256": "b19f346f97d9e9228cebd161f19b970886f1631c2939d540e1360aded987b167",
+      "bytes": 425965
     },
     {
       "path": "catalogs/advancement.json",
@@ -85,8 +85,8 @@
     },
     {
       "path": "catalogs/spells.json",
-      "sha256": "5b42857e56a46fa363ad06a9876956476f12bf68075733e57d29043ca104ba35",
-      "bytes": 679090
+      "sha256": "fb7d0c5b31a3d16e6893c300e7c02fe253f920c3e7c128476c0e27772f86efee",
+      "bytes": 679150
     },
     {
       "path": "catalogs/weapons.json",

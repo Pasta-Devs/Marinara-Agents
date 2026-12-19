@@ -8654,6 +8654,7 @@ try {
       targets: "ally",
       targetCount: 6,
       applies: [{ condition: "courageous_anthem", duration: { rounds: 1, at: "turn-start", of: "source" } }],
+      targetTypes: { not: { tags: ["mindless"] } },
     });
     // Rallying Anthem is the same kind of spell for AC and saves and resistance, which the fight can't give
     assert.equal(entryOf("spells", "rallying-anthem").mechanics, undefined);
@@ -8677,6 +8678,7 @@ try {
     assert.match(gmReference, /the damage a shield takes when it blocks/u);
     assert.match(gmReference, /manipulate action, a ranged attack/u);
     assert.match(gmReference, /Courageous Anthem's[^.]*no attack roll/u);
+    assert.match(gmReference, /The anthem's menu takes six/u);
     assert.ok(!/naming a new prey/u.test(gmReference));
 
     // `boost` on a spell's fight: checked like its neighbours, and a bad one stops the build
@@ -8720,7 +8722,11 @@ try {
       { refuse: "buff" },
     ])
       assert.throws(() => check({ ...good, ...extra }), /boost|refuses/u, JSON.stringify(extra));
-    assert.deepEqual(spellMechanics(spell(good)).mechanics, entryOf("spells", "courageous-anthem").mechanics);
+    // a mental boost passes over the mindless, as any mental spell does, and one without the trait doesn't
+    const anthemMechanics = entryOf("spells", "courageous-anthem").mechanics;
+    assert.deepEqual(spellMechanics(spell(good, { traits: ["mental"] })).mechanics, anthemMechanics);
+    const { targetTypes: _mindless, ...anyAlly } = anthemMechanics;
+    assert.deepEqual(spellMechanics(spell(good)).mechanics, anyAlly);
   }
 
   // field budget: the Engine allows 240; the real feat flags come with the class feats

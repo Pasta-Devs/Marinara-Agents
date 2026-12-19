@@ -501,7 +501,9 @@ applies it.
   - a spell's damage that has no attack roll, such as Electric Arc's or Force Barrage's: add 1 to it, before
     a save halves or doubles it;
   - the bonus to saves against fear;
-  - an ally past the limit or past 60 feet.
+  - an ally within 60 feet past the limit of six.
+
+  The anthem is mental, so a mindless ally can't be picked.
 
 **Spells that stay text, by cause**
 

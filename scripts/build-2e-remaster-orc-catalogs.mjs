@@ -2800,6 +2800,9 @@ export function checkSpellFight(where, spell, conditionIds, creatureTags, damage
   }
 }
 
+// The tags a spell passes over for its traits: a mental one does nothing to the mindless.
+const sparedByTraits = (spell) => ((spell.traits ?? []).includes("mental") ? ["mindless"] : []);
+
 /**
  * The Engine mechanics a spell's `fight` maps to: `mechanics` for one way to cast it, `variants` ({ id, label,
  * mechanics }) for several (actions spent, or heal and harm), or `text` naming why it stays text.
@@ -2814,6 +2817,7 @@ export function spellMechanics(spell) {
   // a condition on the caster and the allies it picks within range, for as long as the duration says (Courageous Anthem)
   if (fight.boost) {
     const { duration } = fight;
+    const spared = sparedByTraits(spell);
     return {
       mechanics: {
         kind: "buff",
@@ -2824,6 +2828,7 @@ export function spellMechanics(spell) {
         applies: [
           { condition: fight.boost.condition, duration: duration.of ? { ...duration, of: "source" } : duration },
         ],
+        ...(spared.length ? { targetTypes: { not: { tags: spared } } } : {}),
       },
     };
   }
@@ -2913,10 +2918,7 @@ export function spellMechanics(spell) {
     const traits = spell.traits ?? [];
     const energy = traits.includes("vitality") || traits.includes("void");
     const widened = whom === "undead" && (heals ? energy : fight.voidHealing);
-    const spared = [
-      ...(traits.includes("mental") ? ["mindless"] : []),
-      ...(energy && whom === "living" ? ["void_healing"] : []),
-    ];
+    const spared = [...sparedByTraits(spell), ...(energy && whom === "living" ? ["void_healing"] : [])];
     const targetTypes = {
       is: whom ? { types: [whom], tags: widened ? ["void_healing"] : undefined } : undefined,
       not: spared.length ? { tags: spared } : undefined,

@@ -1542,6 +1542,7 @@
         "kind": "buff",
         "range": 60,
         "targetCount": 6,
+        "targetTypes": { "not": { "tags": ["mindless"] } },
         "targets": "ally"
       },
       "offeredWhen": { "derived": "is_class_bard" },
