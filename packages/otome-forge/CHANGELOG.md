@@ -2,7 +2,7 @@
 
 ## 0.86.0 — 2026-12-19
 
-- Choose **No one** to lead a main chapter yourself. Explore alone, meet someone new or run into a love interest the arc has plans for. A chapter like this can end with a riddle or an important choice. It skips Confrontations and Closers.
+- Choose No one to lead a main chapter yourself. Explore alone, meet someone new or run into a love interest the arc has plans for. A chapter like this can end with a riddle or an important choice. It skips Confrontations and Closers.
 - Each scene you finish in these chapters pays 50 Starlight instead of 30. You still earn 160 for finishing the chapter. Love interests' affection stays the same.
 
 ## 0.85.0 — 2026-12-19

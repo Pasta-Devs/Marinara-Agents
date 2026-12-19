@@ -232,7 +232,9 @@ export function normalizeArcPlan(reply: z.infer<typeof ArcPlanSchema>, context: 
   // The player's choice decides the kind: breathing room is a breathing arc whatever the model wrote, and the story
   // going on (or someone new) is a story arc.
   const kind = context.choice === "breathe" ? "breathing" : context.choice ? "story" : reply.kind;
-  const chapters = reply.chapters.map((purpose) => purpose.trim()).filter(Boolean);
+  const chapters = reply.chapters.map((purpose) => purpose.trim());
+  const blank = chapters.indexOf("");
+  if (blank !== -1) return `chapter ${blank + 1} needs a purpose`;
   const count = chapters.length;
   const [min, max] =
     kind === "breathing" ? [BREATHING_LENGTH_MIN, BREATHING_LENGTH_MAX] : [ARC_LENGTH_MIN, ARC_LENGTH_MAX];

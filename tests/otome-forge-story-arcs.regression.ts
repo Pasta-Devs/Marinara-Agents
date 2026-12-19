@@ -448,6 +448,20 @@ const reply = (changes: Record<string, unknown> = {}) => {
   return parsed.data as ChapterPlanReply;
 };
 
+test("a blank purpose cannot shift an appearance to a different chapter", () => {
+  const chapters = purposes(10);
+  const appearances = [{ chapter: 3, li: KAI }];
+  const reveals = [{ chapter: 5, kind: "piece", li: KAI, what: "Kai knew the bell was rung on purpose" }];
+  chapters[1] = "   ";
+  const planned = normalizeArcPlan(parse(arcReply({ chapters, appearances, reveals })), context());
+  assert.equal(planned, "chapter 2 needs a purpose");
+  chapters[1] = "  Investigate the bell.  ";
+  const fixed = arc({ chapters, appearances, reveals });
+  assert.equal(fixed.plan[1]?.purpose, "Investigate the bell.");
+  assert.equal(fixed.plan[2]?.purpose, chapters[2]);
+  assert.deepEqual(fixed.plan[2]?.appearances, [KAI]);
+});
+
 test("the arc planner must repair an appearance outside the arc's chapter range", () => {
   for (const chapter of [-1, 0, 11]) {
     const reply = parse(arcReply({ appearances: [{ chapter, li: KAI }] }));
