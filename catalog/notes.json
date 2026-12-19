@@ -854,6 +854,12 @@
     "otome-forge": {
       "versions": [
         {
+          "version": "0.84.0",
+          "date": "2026-12-19",
+          "notes": "- Each love interest waits at level 3, 5, 7, 8 or 10 until you finish their route chapter. You keep earning affection from games and chapters, even with a full meter. When you finish the last scene, those points count toward the next levels, up to the next unplayed route chapter.",
+          "highlight": true
+        },
+        {
           "version": "0.83.5",
           "date": "2026-12-19",
           "notes": "- Export Bibles saves the cast file again in Safari and Chrome. (#3017)",
@@ -965,12 +971,6 @@
           "version": "0.76.4",
           "date": "2026-12-15",
           "notes": "- Accepting a friend's invitation to hang out in Messages no longer reloads the page on an iPhone in a story that has been to many places. The invitation opens Plan a hangout with \"they choose\" already picked. That card's glow, together with the shadow under each of the story's place icons, made the iPhone give every one of the story's places its own graphics layer, and a card lifting under your finger did the same for a moment. The story's place icons no longer cast that shadow, and a card now lifts without the cost. Picking \"they choose\" yourself in Plan a hangout from the Album had the same problem and is fixed too.",
-          "highlight": true
-        },
-        {
-          "version": "0.76.3",
-          "date": "2026-12-14",
-          "notes": "- Plan a hangout no longer reloads the page on an iPhone in a story that has been to many places. Each of the story's own places in its Where list drew its icon on blurred glass, and every blur took graphics memory: a story with 400 places ran out. Those icons now sit on a solid circle. Photo Shoot's list of places gets the same fix.",
           "highlight": true
         }
       ]

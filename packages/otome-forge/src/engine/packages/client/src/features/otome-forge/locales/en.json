@@ -2572,6 +2572,7 @@
   "ui.otomeForge.story.affectionProgressMax": "Maximum affection level reached",
   "ui.otomeForge.story.affectionProgressValue": "{{current}} of {{required}} affection toward the next level",
   "ui.otomeForge.story.affectionTitle": "Between you",
+  "ui.otomeForge.story.affectionWaiting": "Finish the next chapter in Routes to get past this level. Extra affection carries over.",
   "ui.otomeForge.story.arcBreathe": "Take a breath",
   "ui.otomeForge.story.arcBreatheHint": "A few quiet chapters with the people you love, away from the plot. Then you choose again.",
   "ui.otomeForge.story.arcChapter": "Arc {{arc}} · Chapter {{number}}",

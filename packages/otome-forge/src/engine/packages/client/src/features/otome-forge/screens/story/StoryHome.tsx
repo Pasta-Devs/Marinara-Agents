@@ -71,7 +71,7 @@ import type {
   StoryPlanView,
   StoryView,
 } from "../../shared/api-types";
-import { hisSideLiOf, stageRow, type HisSideEntry, type StageName } from "../../shared/arcs";
+import { hisSideLiOf, routeLevelCap, stageRow, type HisSideEntry, type StageName } from "../../shared/arcs";
 import {
   BOND_MAX_LEVEL,
   GRIEVANCE_CLEARED_AFFECTION,
@@ -650,6 +650,7 @@ function Affection({
           // read (rank 11 is the first inner heart), so the row shows both ladders at a glance.
           const level = Math.max(1, Math.min(BOND_MAX_LEVEL, li.level));
           const outer = Math.min(MAX_LEVEL, level);
+          const waitsForRoute = level === routeLevelCap(li.stage);
           const bond = li.bond;
           const inner = bond ? Math.max(0, Math.min(BOND_RANKS.length, bond.level - MAX_LEVEL)) : 0;
           return (
@@ -720,21 +721,15 @@ function Affection({
                   aria-valuemin={0}
                   aria-valuemax={li.affectionProgress.required}
                   aria-valuenow={li.affectionProgress.current}
-                  aria-valuetext={
-                    // The server reports a finished ladder as a full meter (600 of 600 at level 10 with the gate shut,
-                    // 1,100 of 1,100 at the last rank); level 10 with his finale read is 0 of 650 toward rank 11.
-                    // A full bar with bond ranks open is not the end: the rank is reached and its story waits, so nine
-                    // ranks can remain behind a meter that reads as finished (#2254).
-                    li.affectionProgress.current >= li.affectionProgress.required && !li.bond
-                      ? t("ui.otomeForge.story.affectionProgressMax")
-                      : t("ui.otomeForge.story.affectionProgressValue", li.affectionProgress)
-                  }
+                  aria-valuetext={t("ui.otomeForge.story.affectionProgressValue", li.affectionProgress)}
                 >
                   {t("ui.otomeForge.story.affectionProgressCount", li.affectionProgress)}
                 </span>
               ) : null}
               {held.has(li.id) ? (
                 <span className="of-affection-paused">{t("ui.otomeForge.story.affectionPaused")}</span>
+              ) : waitsForRoute ? (
+                <span className="of-affection-paused">{t("ui.otomeForge.story.affectionWaiting")}</span>
               ) : null}
               {li.bond && bondStories.some((entry) => entry.li === li.id) ? (
                 <button

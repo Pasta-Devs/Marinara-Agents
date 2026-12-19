@@ -51,7 +51,7 @@ import type {
   WishPullRecord,
   World,
 } from "../../../../../client/src/features/otome-forge/shared/api-types.js";
-import { FIRST_STAGE, LAST_STAGE } from "../../../../../client/src/features/otome-forge/shared/arcs.js";
+import { FIRST_STAGE, LAST_STAGE, affectionLevel } from "../../../../../client/src/features/otome-forge/shared/arcs.js";
 import { bondRankAt, bondStoriesPlayed } from "../../../../../client/src/features/otome-forge/shared/bond.js";
 import {
   CLAW_MAX_CATCHES,
@@ -101,7 +101,6 @@ import {
   BOND_MAX_LEVEL,
   MIN_LEVEL,
   affectionProgressOf,
-  bondRankOf,
   prestigeOf,
 } from "../../../../../client/src/features/otome-forge/shared/economy.js";
 import { isEngineArt } from "../../../../../client/src/features/otome-forge/shared/engine-art.js";
@@ -881,11 +880,12 @@ export function clipText(text: string, max: number): string {
  */
 export function levelIn(state: Pick<RunState, "lis" | "chapters">, id: string): number {
   const li = state.lis[id];
-  return li ? bondRankOf(li.points, li.stage >= LAST_STAGE, bondStoriesPlayed(state.chapters, id)) : MIN_LEVEL;
+  if (!li) return MIN_LEVEL;
+  return affectionLevel(li, li.stage >= LAST_STAGE ? bondStoriesPlayed(state.chapters, id) : 0);
 }
 
 /**
- * His level and its progress (1–20): 1–10 from affection alone, and past his finale one bond rank at a time,
+ * His level and its progress (1–20): 1–10 through route chapters, and past his finale one bond rank at a time,
  * each rank's story played before the next opens. `prestige` appears only at the last rank, and only then does the
  * infinite loop (#2025) open; `bond` names the rank he stands at, for the Story screen.
  */
@@ -896,12 +896,12 @@ function bondView(
   state: RunState,
 ): Pick<RunLiView, "level" | "affectionProgress"> & { bond?: RunLiView["bond"]; prestige?: RunLiView["prestige"] } {
   const open = stage >= LAST_STAGE;
-  const played = bondStoriesPlayed(state.chapters, id);
-  const level = bondRankOf(points, open, played);
+  const played = open ? bondStoriesPlayed(state.chapters, id) : 0;
+  const level = affectionLevel({ points, stage }, played);
   const rank = bondRankAt(level);
   return {
     level,
-    affectionProgress: affectionProgressOf(points, open, played),
+    affectionProgress: affectionProgressOf(points, open, played, level),
     ...(rank
       ? { bond: { level: rank.level, name: rank.name, played, next: bondRankAt(rank.level + 1)?.level ?? null } }
       : {}),

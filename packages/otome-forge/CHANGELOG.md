@@ -1,5 +1,9 @@
 # Otome Hearth release notes
 
+## 0.84.0 — 2026-12-19
+
+- Each love interest waits at level 3, 5, 7, 8 or 10 until you finish their route chapter. You keep earning affection from games and chapters, even with a full meter. When you finish the last scene, those points count toward the next levels, up to the next unplayed route chapter.
+
 ## 0.83.5 — 2026-12-19
 
 - Export Bibles saves the cast file again in Safari and Chrome. (#3017)

@@ -163,16 +163,18 @@ test("the public run projects current-level affection without exposing private r
   const player = normalizePlayer({});
   const unit = normalizeUnit({ id: KAI, name: "Kai", source: "archetype" });
   assert.ok(unit);
-  for (const [points, level, current, required] of [
-    [0, 1, 0, 200],
-    [199, 1, 199, 200],
-    [200, 2, 0, 250],
-    [449, 2, 249, 250],
-    [3599, 9, 599, 600],
-    [3600, 10, 600, 600],
-    [99_999, 10, 600, 600],
+  for (const [stage, points, level, current, required] of [
+    [1, 0, 1, 0, 200],
+    [1, 199, 1, 199, 200],
+    [1, 200, 2, 0, 250],
+    [1, 449, 2, 249, 250],
+    [1, 450, 3, 0, 300],
+    [1, 99_999, 3, 300, 300],
+    [5, 3599, 9, 599, 600],
+    [5, 3600, 10, 600, 600],
+    [5, 99_999, 10, 600, 600],
   ]) {
-    const state = normalizeState({ lis: { [KAI]: { points, trust: -2, tension: 3 } } });
+    const state = normalizeState({ lis: { [KAI]: { stage, points, trust: -2, tension: 3 } } });
     const before = structuredClone(state);
     const view = JSON.parse(JSON.stringify(toRunView("r-affection-abcdef", world, player, [unit], state)));
     assert.equal(view.lis[0].level, level);

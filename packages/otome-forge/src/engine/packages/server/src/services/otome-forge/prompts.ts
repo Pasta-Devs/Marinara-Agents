@@ -218,6 +218,7 @@ import {
   REPAIR_NODES_MIN,
   ROUTE_NODES_MAX,
   ROUTE_NODES_MIN,
+  affectionLevel,
   stageRow,
 } from "../../../../client/src/features/otome-forge/shared/arcs.js";
 import {
@@ -2227,7 +2228,7 @@ function romanceLine(name: string, stage: number): string {
  */
 function affectionLine(name: string, liState: LiState, played = 0): string {
   const open = liState.stage >= LAST_STAGE;
-  const level = bondRankOf(liState.points, open, played);
+  const level = affectionLevel(liState, played);
   const rank = open ? bondRankAt(level) : undefined;
   const settled = rank
     ? ` They are together, past their confession, at bond rank ${rank.level} of 20 ("${rank.name}"): ${rank.focus}`
@@ -2544,7 +2545,7 @@ export function bibleBlock(unit: Unit, state: RunState, knows: readonly LiId[], 
   } = unit.bible ?? ({} as NonNullable<Unit["bible"]>);
   // So are the bond reveals past the rank he stands at, which the protagonist does not know yet.
   const played = bondStoriesPlayed(state.chapters, unit.id);
-  const rank = bondRankOf(liState.points, liState.stage >= LAST_STAGE, played);
+  const rank = affectionLevel(liState, played);
   const bond = bondReveals?.filter((entry) => entry.level <= rank);
   return [
     `id ${unit.id}: ${unit.name} (${pronounText(unit.pronouns)}), stage ${liState.stage}.`,

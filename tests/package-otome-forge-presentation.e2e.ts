@@ -4344,17 +4344,18 @@ test("Otome Hearth affection shows per-level progress below Level beside its hea
   await page.emulateMedia({ reducedMotion: "reduce", colorScheme: "dark" });
   const fixture = createSceneStub({ images: false, audio: false });
   const lis = fixture.stub.view.lis as Json[];
-  Object.assign(lis[0]!, { level: 1, affectionProgress: { current: 0, required: 300 } });
-  Object.assign(lis[1]!, { level: 1, affectionProgress: { current: 299, required: 300 } });
-  Object.assign(lis[2]!, { level: 2, affectionProgress: { current: 0, required: 300 } });
+  Object.assign(lis[0]!, { stage: 1, level: 1, affectionProgress: { current: 0, required: 200 } });
+  Object.assign(lis[1]!, { stage: 1, level: 2, affectionProgress: { current: 249, required: 250 } });
+  Object.assign(lis[2]!, { stage: 1, level: 3, affectionProgress: { current: 300, required: 300 } });
   lis.push({
     ...lis[2]!,
     id: "li-max-0004",
     name: "Marin",
+    stage: 5,
     level: 10,
-    affectionProgress: { current: 300, required: 300 },
+    affectionProgress: { current: 600, required: 600 },
   });
-  lis.push({ ...lis[2]!, id: "li-legacy-0005", name: "Ren", level: 3 });
+  lis.push({ ...lis[2]!, id: "li-legacy-0005", name: "Ren", stage: 2, level: 3 });
   delete lis[4]!.affectionProgress;
   const calls: Call[] = [];
   await stubRoutes(page, fixture.answer, calls);
@@ -4371,14 +4372,15 @@ test("Otome Hearth affection shows per-level progress below Level beside its hea
       await expect(meter).toBeVisible();
       await expect(meter).toHaveText(`${li.affectionProgress.current} / ${li.affectionProgress.required}`);
       await expect(meter).toHaveAttribute("aria-valuemin", "0");
-      await expect(meter).toHaveAttribute("aria-valuemax", "300");
+      await expect(meter).toHaveAttribute("aria-valuemax", String(li.affectionProgress.required));
       await expect(meter).toHaveAttribute("aria-valuenow", String(li.affectionProgress.current));
       await expect(meter).toHaveAttribute(
         "aria-valuetext",
-        li.level === 10
-          ? "Maximum affection level reached"
-          : `${li.affectionProgress.current} of 300 affection toward the next level`,
+        `${li.affectionProgress.current} of ${li.affectionProgress.required} affection toward the next level`,
       );
+      await expect(
+        row.getByText("Finish the next chapter in Routes to get past this level. Extra affection carries over."),
+      ).toHaveCount(li.level === 3 || li.level === 10 ? 1 : 0);
       const [counter, level, hearts] = await Promise.all([
         meter.boundingBox(),
         row.locator(".of-affection-level").boundingBox(),

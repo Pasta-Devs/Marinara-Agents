@@ -46,7 +46,7 @@ import type {
   Unit,
   World,
 } from "../../../../../client/src/features/otome-forge/shared/api-types.js";
-import { levelOf, MAX_LEVEL } from "../../../../../client/src/features/otome-forge/shared/economy.js";
+import { MAX_LEVEL } from "../../../../../client/src/features/otome-forge/shared/economy.js";
 import { hearthPieceId } from "../../../../../client/src/features/otome-forge/shared/hearth.js";
 import {
   BANNER_ITEM_KINDS,
@@ -123,7 +123,7 @@ import {
   worldId,
 } from "../ids.js";
 import { normalizePlayer } from "../schemas/player.js";
-import { normalizeState, readCastUnits, readRun, type RunDocuments } from "../schemas/state.js";
+import { levelIn, normalizeState, readCastUnits, readRun, type RunDocuments } from "../schemas/state.js";
 import { normalizeChapter } from "../schemas/story.js";
 import { normalizeUnit } from "../schemas/unit.js";
 import { normalizeBanner, normalizeItem } from "../schemas/wish.js";
@@ -310,7 +310,7 @@ export function selectorViews(
   const isEcho = (item: Item) => echoes.has(item.banner);
   return Object.keys(state.lis).map((li) => {
     const used = !!state.selector[li];
-    const available = !used && levelOf(state.lis[li]!.points) >= MAX_LEVEL;
+    const available = !used && levelIn(state, li) >= MAX_LEVEL;
     const choices = available
       ? all
           .filter((item) => item.kind === "memory5" && item.li === li && !owned.has(item.id) && isEcho(item))

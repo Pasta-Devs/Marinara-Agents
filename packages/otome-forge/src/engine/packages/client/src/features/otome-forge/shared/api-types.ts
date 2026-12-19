@@ -2217,7 +2217,7 @@ export interface RunLiView {
   cut?: string[];
   /** His bible has its intimacy block (#1936): only that it exists, never its text. */
   intimacy?: true;
-  /** 1–20: affection alone to 10, then the bond ranks after his finale. */
+  /** 1–20: route chapters gate levels through 10, then bond stories gate the higher ranks. */
   level: number;
   /** Current-level progress only; optional while a pre-update run view remains cached. */
   affectionProgress?: { current: number; required: number };

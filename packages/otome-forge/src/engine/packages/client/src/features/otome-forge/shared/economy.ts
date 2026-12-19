@@ -170,12 +170,17 @@ export function bondRankOf(points: number, open: boolean, played: number): numbe
 }
 
 /**
- * Public progress within the current level (1–20). Level 10 keeps the old reading (600 of 600) while the gate is shut;
+ * Progress within the visible level (1–20). A route chapter can hold it below the level his points would buy.
+ * Level 10 keeps the old reading (600 of 600) while the gate is shut;
  * with it open it counts toward rank 11 (0 of 650). The last rank is complete, with no level 21 implied.
  */
-export function affectionProgressOf(points: number, open = false, played = 0): { current: number; required: number } {
+export function affectionProgressOf(
+  points: number,
+  open = false,
+  played = 0,
+  level = bondRankOf(points, open, played),
+): { current: number; required: number } {
   const safe = Number.isFinite(points) ? Math.max(0, points) : 0;
-  const level = bondRankOf(safe, open, played);
   // Level 10 with the gate shut is what level 10 always was: a finished ladder, never a step toward 11.
   if (level === BOND_MAX_LEVEL || (level === MAX_LEVEL && !open))
     return { current: LEVEL_COSTS.at(-1)!, required: LEVEL_COSTS.at(-1)! };

@@ -1175,7 +1175,7 @@ test("Cook together's lines (#2722): a new fixed pack holds them, and GET /heart
   // Kai and Mireille are guests at her home with fixed packs from before them (Pinball's and Kitty Cards' kept); Sol
   // is no guest. GET /hearth (read twice) queues one job per guest, which writes only the cook lines.
   const answer = (messages: Messages) => (isCookOnly(messages) ? json({ cook: cookReply(nameOf(messages)) }) : "{}");
-  const guest = { points: levelFloor(HEARTH_UNLOCK_LEVEL) };
+  const guest = { stage: 5, points: levelFloor(HEARTH_UNLOCK_LEVEL) };
   const runKey = "r-cookl-aaaaaa";
   const t = await storyWorld({
     runKey,
@@ -1266,7 +1266,7 @@ test("Cook together's lines (#2722): a new fixed pack holds them, and GET /heart
     !/"tap"|- tap:|- comfort:|- claw:|- kitty:|- pinball:|touches/.test(sent),
     "nothing but Cook together's lines",
   );
-  assert.match(prompt.at(-1)!.content, /Write Kai's Cook together lines for stage 1 now\./);
+  assert.match(prompt.at(-1)!.content, /Write Kai's Cook together lines for stage 5 now\./);
   assert.ok(
     t.logs.some((entry) => entry.level === "debugOverride" && entry.args[0] === "cook-lines"),
     "logged in debug mode",

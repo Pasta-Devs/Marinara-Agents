@@ -29,7 +29,6 @@ import type {
   StickerView,
   World,
 } from "../../../../../client/src/features/otome-forge/shared/api-types.js";
-import { levelOf } from "../../../../../client/src/features/otome-forge/shared/economy.js";
 import { friendLevelOf } from "../../../../../client/src/features/otome-forge/shared/friends.js";
 import {
   PLAYER_STICKERS,
@@ -49,7 +48,7 @@ import { generateJson, resolveConnectionId, type GenerationDeps } from "../gener
 import { runNotFound, notFound, noConnection } from "../http.js";
 import { nameSlug, playerId, runDocTarget, unitId } from "../ids.js";
 import { normalizePlayer } from "../schemas/player.js";
-import { readRun, readyCutout, type RunDocuments } from "../schemas/state.js";
+import { levelIn, readRun, readyCutout, type RunDocuments } from "../schemas/state.js";
 import { STICKER_LABEL_MAX, STICKER_LOOK_MAX, normalizeUnit } from "../schemas/unit.js";
 import { cutoutView } from "./cutout.js";
 import { worldStyle } from "./image-client.js";
@@ -154,7 +153,8 @@ export function owedStickers(run: Pick<Run, "player" | "units" | "state" | "frie
     unit.stickers?.set.slice(0, max).forEach(({ emotion, label, look }, index) => {
       const level = first + index;
       const art = unit.stickers!.art[emotion];
-      if (level <= reached)
+      // Keep painted stickers from older saves visible in the album and existing messages.
+      if (level <= reached || art?.url)
         owed.push({
           id: stickerId(unit.id, emotion),
           owner: unit.id,
@@ -167,7 +167,7 @@ export function owedStickers(run: Pick<Run, "player" | "units" | "state" | "frie
     });
   for (const unit of run.units) {
     const progress = run.state.lis[unit.id];
-    if (progress) owe(unit, levelOf(progress.points), STICKER_FIRST_LEVEL, STICKERS_PER_LI);
+    if (progress) owe(unit, levelIn(run.state, unit.id), STICKER_FIRST_LEVEL, STICKERS_PER_LI);
   }
   // #2477: a friend's, one at each friend level (the stars) from 1.
   for (const unit of run.friends ?? []) {
@@ -422,7 +422,7 @@ export function ensureStickerSets(deps: StickerDeps, runId: string, run: Run, { 
   const owed = (unit: Run["units"][number]) => {
     if (unit.stickers) return false;
     const progress = run.state.lis[unit.id];
-    if (progress) return !!unit.bible && levelOf(progress.points) >= STICKER_FIRST_LEVEL;
+    if (progress) return !!unit.bible && levelIn(run.state, unit.id) >= STICKER_FIRST_LEVEL;
     return !!unit.friend && !!run.state.friends[unit.id];
   };
   for (const unit of castOf(run)) {

@@ -1350,7 +1350,7 @@ async function goodnightWorld(
         if (isNote(messages)) return json(noteReply());
         throw new Error("unexpected prompt");
       }),
-      lis: Object.fromEntries(Object.entries(points).map(([li, value]) => [li, { points: value }])),
+      lis: Object.fromEntries(Object.entries(points).map(([li, value]) => [li, { stage: 2, points: value }])),
       ...options,
     },
     extra,
