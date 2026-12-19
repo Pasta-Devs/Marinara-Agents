@@ -42,6 +42,8 @@ export interface NotebookEntry {
   verdict: ReadMeVerdict;
   /** The truth in the player's own words, when they gave it (or wrote it later). */
   words?: string;
+  /** A private correction or pin in Memories. An empty correction hides the entry. */
+  journal?: { text: string; pinned: boolean };
   at: string;
 }
 /** The newest entries each love interest keeps. */

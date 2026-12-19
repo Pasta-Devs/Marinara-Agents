@@ -3,7 +3,7 @@
 (() => {
 __RELATIONSHIP_TRACKER_HOST_CONTROLS__
   const TAG_NAME = "marinara-capability-relationship-tracker";
-  const HOST_CONTROL_TAG = "relationship-tracker-host-control";
+  const TRACKER_CONTROL_TAG = "relationship-tracker-host-control";
   const STYLE_ID = "marinara-capability-relationship-tracker-styles";
   const DEFAULT_LOOKBACK = 15;
   const MIN_HISTORY_MESSAGES = 1;
@@ -393,7 +393,7 @@ __RELATIONSHIP_TRACKER_HOST_CONTROLS__
   }
 
   // The Engine's loading ring (Engine 2.5.3 and later), with the package's own ring before it draws or without it.
-  const spinnerHtml = (className, size, title = "") => `<${HOST_CONTROL_TAG} class="rt-host-control rt-spinner ${className}" data-spinner="${size}" aria-hidden="true"${title ? ` title="${escapeHtml(title)}"` : ""}><span class="rt-host-box"></span><span class="rt-own-spinner"></span></${HOST_CONTROL_TAG}>`;
+  const spinnerHtml = (className, size, title = "") => `<${TRACKER_CONTROL_TAG} class="rt-host-control rt-spinner ${className}" data-spinner="${size}" aria-hidden="true"${title ? ` title="${escapeHtml(title)}"` : ""}><span class="rt-host-box"></span><span class="rt-own-spinner"></span></${TRACKER_CONTROL_TAG}>`;
 
   // The text of the <label> around a control: it names the Engine's Select and titles its picker.
   const labelText = (control) => Array.from(control.closest("label")?.childNodes ?? [])
@@ -408,7 +408,7 @@ __RELATIONSHIP_TRACKER_HOST_CONTROLS__
   function hostControl(native) {
     const checkbox = native.type === "checkbox";
     const label = checkbox ? "" : labelText(native);
-    const holder = document.createElement(HOST_CONTROL_TAG);
+    const holder = document.createElement(TRACKER_CONTROL_TAG);
     holder.className = "rt-host-control";
     const box = document.createElement("span");
     box.className = "rt-host-box";
@@ -474,12 +474,17 @@ __RELATIONSHIP_TRACKER_HOST_CONTROLS__
       this._statusGeneration = 0;
       this._statusTimer = null;
       this._mobileSheet = null;
-      this.onCapabilityProps = () => this.syncProps();
+      this.onCapabilityProps = () => {
+        // Only the chat ID affects the tracker view. Rebuilding it when the keyboard opens
+        // would detach the focused field and discard any draft.
+        if (this.getAttribute("view") === "tracker" && this._panel.chatId === this.currentChatId()) return;
+        this.syncProps();
+      };
     }
 
     set capabilityProps(value) {
       this._props = value;
-      if (this.isConnected) this.syncProps();
+      if (this.isConnected) this.onCapabilityProps();
     }
 
     get capabilityProps() {
@@ -608,7 +613,7 @@ __RELATIONSHIP_TRACKER_HOST_CONTROLS__
         // Defer (not drop) the refresh while saving or editing, so a re-render never wipes unsaved input.
         if (this._pendingRefresh && this._panel.status !== "saving" && !this.isEditing()) {
           this._pendingRefresh = false;
-          await this.loadPanel(chatId);
+          await this.loadPanel(chatId, { fromPoll: true });
         }
       } catch {
         if (generation !== this._statusGeneration || chatId !== this.currentChatId()) return;
@@ -635,9 +640,7 @@ __RELATIONSHIP_TRACKER_HOST_CONTROLS__
       // An open Engine picker has focus outside the view; a render would close it under the user.
       if (this.querySelector('[role="combobox"][aria-expanded="true"]')) return true;
       const active = document.activeElement;
-      return Boolean(this.contains(active) &&
-        active.closest("[data-relationship-editor], [data-persona-editor], [data-history-review]") &&
-        active.matches('input, textarea, select, [role="combobox"]'));
+      return this.contains(active) && active.matches('input, textarea, select, [role="combobox"]');
     }
 
     setActiveLineLabel(key) {
@@ -715,8 +718,9 @@ __RELATIONSHIP_TRACKER_HOST_CONTROLS__
       }
     }
 
-    async loadPanel(chatId) {
+    async loadPanel(chatId, { fromPoll = false } = {}) {
       const token = ++this._requestToken;
+      let panel;
       try {
         const response = await apiFetch(`/api/relationship-tracker/v1/chats/${encodeURIComponent(chatId)}/panel`);
         const body = await response.json().catch(() => ({}));
@@ -726,11 +730,9 @@ __RELATIONSHIP_TRACKER_HOST_CONTROLS__
           character.characterId,
           await this.loadPortrait(character.characterId),
         ])));
-        if (token !== this._requestToken || chatId !== this.currentChatId()) return;
-        this._panel = { chatId, status: "ready", value: body, portraits, error: "" };
+        panel = { chatId, status: "ready", value: body, portraits, error: "" };
       } catch (error) {
-        if (token !== this._requestToken || chatId !== this.currentChatId()) return;
-        this._panel = {
+        panel = {
           chatId,
           status: "error",
           value: null,
@@ -738,6 +740,13 @@ __RELATIONSHIP_TRACKER_HOST_CONTROLS__
           error: error instanceof Error ? error.message : String(error),
         };
       }
+      if (token !== this._requestToken || chatId !== this.currentChatId()) return;
+      // Editing may have started while the panel or its portraits were loading.
+      if (fromPoll && this.isEditing()) {
+        this._pendingRefresh = true;
+        return;
+      }
+      this._panel = panel;
       this.render();
     }
 
@@ -1710,6 +1719,6 @@ __RELATIONSHIP_TRACKER_HOST_CONTROLS__
     readApiVersion: 1,
   });
 
-  if (!customElements.get(HOST_CONTROL_TAG)) customElements.define(HOST_CONTROL_TAG, HostControlElement);
+  if (!customElements.get(TRACKER_CONTROL_TAG)) customElements.define(TRACKER_CONTROL_TAG, HostControlElement);
   if (!customElements.get(TAG_NAME)) customElements.define(TAG_NAME, RelationshipTrackerElement);
 })();

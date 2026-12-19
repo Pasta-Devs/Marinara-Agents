@@ -7,7 +7,7 @@
 // (tests/otome-forge-stages.regression.ts), so a change is always on purpose. `name` is an id: the client labels a
 // stage through its own literal map of ui.otomeForge.* keys; `balance` is English prompt text, never localized.
 import type { LiId } from "./api-types";
-import { levelOf } from "./economy";
+import { bondRankOf, levelOf } from "./economy";
 
 export const FIRST_STAGE = 1;
 export const LAST_STAGE = 6;
@@ -46,6 +46,18 @@ export const STAGES: readonly StageRow[] = [
 export function stageRow(stage: number): StageRow {
   const index = Math.min(LAST_STAGE, Math.max(FIRST_STAGE, Math.trunc(stage) || FIRST_STAGE)) - 1;
   return STAGES[index]!;
+}
+
+/** His next route chapter holds him at its unlock level until its last scene. No route remains after the finale. */
+export function routeLevelCap(stage: number): number | null {
+  const current = stageRow(stage).stage;
+  return current < LAST_STAGE ? stageRow(current + 1).unlockLevel : null;
+}
+
+/** All earned points count again as soon as the stage advances, up to the next route chapter or bond story. */
+export function affectionLevel({ stage, points }: { stage: number; points: number }, played = 0): number {
+  const cap = routeLevelCap(stage);
+  return cap === null ? bondRankOf(points, true, played) : Math.min(levelOf(points), cap);
 }
 
 /** How many nodes a route chapter has (its gate is the last), and a repair chapter (its last resolves the rupture). */

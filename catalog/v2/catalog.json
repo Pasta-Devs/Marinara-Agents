@@ -3344,7 +3344,7 @@
         },
         "id": "otome-forge",
         "name": "Otome Hearth",
-        "version": "0.83.5",
+        "version": "0.85.0",
         "description": "An otome game in its own Home tab, made from your own characters: love interests who remember what you chose, their messages to you, dates and mini-games, and wishes for outfits and memories paid for only with Starlight you earn. Install it, restart Marinara Engine when prompted, then open Home → Otome Hearth.",
         "engine": {
           "min": "2.5.1",
@@ -3402,13 +3402,13 @@
           },
           {
             "path": "server.mjs",
-            "sha256": "523bfbc2fdfbf035409cd2e9f840b6df79ef62210b00b52439b2bde87477f0c5",
-            "bytes": 1017264
+            "sha256": "7d72e546ac07051873676688cb14f8b59995aff5311654e7c6c45e9e07f79d54",
+            "bytes": 1032135
           },
           {
             "path": "client.js",
-            "sha256": "f5913b09ce91e29ca8a85307e065a201958c6c774bd89de8b99e78ffec5bae39",
-            "bytes": 1835573
+            "sha256": "9ef9824525a5001cfdedf91d932b81453105a11f20ce7b0ee812ae61589d2f43",
+            "bytes": 1844019
           },
           {
             "path": "otome-hearth-icon.png",
@@ -3537,9 +3537,9 @@
       "category": "misc",
       "iconUrl": "https://raw.githubusercontent.com/Pasta-Devs/Marinara-Agents/main/artwork/agent-covers/otome-forge.png",
       "artifact": {
-        "url": "https://raw.githubusercontent.com/Pasta-Devs/Marinara-Agents/main/artifacts/otome-forge-0.83.5.zip",
-        "sha256": "c85331efb2a150b1748317472be1f6bfc2f61819c01117b990d3d5d22dfd6a89",
-        "bytes": 3925086
+        "url": "https://raw.githubusercontent.com/Pasta-Devs/Marinara-Agents/main/artifacts/otome-forge-0.85.0.zip",
+        "sha256": "79dd1d725ccbca3e2dce6de6c139d7fbd54fa84ad4cba4ca40013d01be900559",
+        "bytes": 3948403
       },
       "documentationUrl": "https://github.com/Pasta-Devs/Marinara-Agents/blob/main/packages/otome-forge/README.md"
     },
@@ -3998,7 +3998,7 @@
         },
         "id": "relationship-tracker",
         "name": "Relationship Tracker",
-        "version": "0.9.0",
+        "version": "0.9.1",
         "description": "Tracks how the characters and your persona feel about each other. Add the Agent in Chat Settings → Agents → Tracker Agents for Roleplay mode.",
         "engine": {
           "min": "2.4.4",
@@ -4066,8 +4066,8 @@
           },
           {
             "path": "client.js",
-            "sha256": "c2231d1b88e59164f5f650e9e826d3662eb287172868b3abc6d8eeabf034528d",
-            "bytes": 104942
+            "sha256": "2f0a4484185348791df20e3185367479785d3052efdf39b5e3cafe22a8e57632",
+            "bytes": 108721
           },
           {
             "path": "contracts/relationship-state-v1.schema.json",
@@ -4098,9 +4098,9 @@
       "category": "tracker",
       "iconUrl": "https://raw.githubusercontent.com/Pasta-Devs/Marinara-Agents/main/artwork/agent-covers/relationship-tracker.png",
       "artifact": {
-        "url": "https://raw.githubusercontent.com/Pasta-Devs/Marinara-Agents/main/artifacts/relationship-tracker-0.9.0.zip",
-        "sha256": "a935b2251ccb550a1a2af363bb993f553097cadab686cd89098a45f23dae99ee",
-        "bytes": 263864
+        "url": "https://raw.githubusercontent.com/Pasta-Devs/Marinara-Agents/main/artifacts/relationship-tracker-0.9.1.zip",
+        "sha256": "6d4ca242d99cf090a8309aed861cf1c8efe27c3dd16fe85e8a95bed8730e2ba5",
+        "bytes": 267643
       },
       "documentationUrl": "https://github.com/Pasta-Devs/Marinara-Agents/blob/main/packages/relationship-tracker/README.md"
     },

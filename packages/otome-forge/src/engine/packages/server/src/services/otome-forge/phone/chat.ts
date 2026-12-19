@@ -93,6 +93,7 @@ import type { OtomeStore } from "../store.js";
 import { applyFriendHurts } from "../state/friends.js";
 import { applyMessageHurts, type MessageHurt } from "../state/relationship.js";
 import { listArcs } from "../story/arc.js";
+import { fitConversation, retainedHistory } from "./history.js";
 import { recallText, tagAt, type StoryMemory } from "../story/canon.js";
 import { pinballStandings } from "../minigames/pinball.js";
 import { chatReplyMessages, ownView, type ChatFriend } from "../prompts.js";
@@ -540,17 +541,20 @@ async function writeReply(
   // friend's (#2458).
   const remote = !first && !friend && heldFor && hapticsOn(run.world) ? Math.round(heldFor) : 0;
   const tail = openMessages(thread).slice(-TAIL_MESSAGES);
-  const memories = thread.sessions.slice(-LISTED_SESSIONS);
-  const story = await recallText(deps, runId, {
+  const sessions = thread.sessions
+    .slice(-LISTED_SESSIONS)
+    .map((session) => ({ ...session, tag: tagAt(run.state.chapters, session.closedAt) }));
+  const recalled = await recallText(deps, runId, {
     job: "chat",
     reader: li,
     // #2430: older memories chosen by meaning go after the cached part, which stays the same through a conversation;
     // #2615: so do the earlier chapters chosen by meaning.
     apart: true,
     query: forgeChatRecallQuery(tail, { speakers: [unit.name, run.player.name] }),
-    listed: memories.map((session) => sessionSourceId(li, session)),
+    listedAt: (size) => retainedHistory(sessions, size).map((session) => sessionSourceId(li, session)),
     debugMode,
   });
+  const { story, memories } = fitConversation(recalled, sessions);
   const { liState, offscreen, bondPlayed, relationshipLines, promises } = friend
     ? { liState: defaultLiState(), offscreen: "", bondPlayed: 0, relationshipLines: [], promises: [] }
     : ownView(run.state, li);
@@ -567,7 +571,7 @@ async function writeReply(
       bondPlayed,
       tail,
       // #2571: each says where it falls among the main chapters, as every other memory in the prompt does.
-      memories: memories.map((session) => ({ ...session, tag: tagAt(run.state.chapters, session.closedAt) })),
+      memories,
       story: story.text,
       recalls: story.recalls?.text ?? "",
       offscreen,

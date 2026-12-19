@@ -1,5 +1,15 @@
 # Otome Hearth release notes
 
+## 0.85.0 — 2026-12-19
+
+- Open Settings → Memories to see what each love interest remembers. Add a note, correct an entry or pin a memory to give it priority.
+- Hearth draws a recap of each finished arc from its chapter summaries. Another lead can recall public events. When a matching summary is too long, the story can use the relevant passage.
+- Memory size limits the combined story memory in each prompt. Pinned notes and scenes from the previous chapter count toward it. A smaller setting applies to the next scene, even while the story is being condensed.
+
+## 0.84.0 — 2026-12-19
+
+- Each love interest waits at level 3, 5, 7, 8 or 10 until you finish their route chapter. You keep earning affection from games and chapters, even with a full meter. When you finish the last scene, those points count toward the next levels, up to the next unplayed route chapter.
+
 ## 0.83.5 — 2026-12-19
 
 - Export Bibles saves the cast file again in Safari and Chrome. (#3017)

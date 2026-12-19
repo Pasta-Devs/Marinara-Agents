@@ -31,7 +31,13 @@ import {
   runDocTarget,
   stateId,
 } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/ids.ts";
-import { normalizeState } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/schemas/state.ts";
+import {
+  levelIn,
+  normalizeState,
+  readRun,
+  toRunView,
+} from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/schemas/state.ts";
+import { grant } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/state/rewards.ts";
 import { normalizeBeat } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/schemas/story.ts";
 import { otomeSceneCard } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/prompts.ts";
 import { normalizeBeatReply } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/story/beats.ts";
@@ -326,6 +332,42 @@ test("a route chapter opens at its level, plans once, and only its gate moves th
   );
   // A tap on the finished route chapter's stage opens nothing new (its key is done; the next one is locked).
   assert.equal((await t.call("POST", "/runs/:run/routes/:li/next", {}, { li: KAI })).status, 409);
+});
+
+test("game and chapter affection carries past a route gate only when its final beat is read", async () => {
+  const key = "r-carry-aaaaaa";
+  const t = await arcWorld(key, { points: POINTS_FOR_LEVEL(4) - 20 });
+  const kai = async () => {
+    const { world, player, units, state } = (await readRun(t.store, t.runId))!;
+    const li = toRunView(key, world, player, units, state).lis.find((unit) => unit.id === KAI)!;
+    assert.equal(li.level, levelIn(state, KAI));
+    return { level: li.level, progress: li.affectionProgress, points: state.lis[KAI]!.points };
+  };
+  await t.store.updateDoc(runDocTarget("state", stateId(t.runId)), normalizeState, (state) => {
+    const game = grant(state, { source: "claw", li: KAI, affection: 50 });
+    return grant(game.state, { source: "chapter", li: KAI, affection: 100 }).state;
+  });
+  const pending = { level: 3, progress: { current: 300, required: 300 }, points: POINTS_FOR_LEVEL(4) + 130 };
+  assert.deepEqual(await kai(), pending);
+  const started = await t.call("POST", "/runs/:run/routes/:li/next", {}, { li: KAI });
+  assert.equal(started.status, 200);
+  assert.deepEqual(await kai(), pending, "planning alone keeps the level capped");
+  await playRoute(t);
+  assert.deepEqual(await kai(), {
+    level: 4,
+    progress: { current: 230, required: 350 },
+    points: POINTS_FOR_LEVEL(4) + 230,
+  });
+});
+
+test("saved affection stops at each love interest's own unplayed route chapter", () => {
+  for (const [i, level] of [3, 5, 7, 8, 10, 11].entries()) {
+    const state = normalizeState({
+      lis: { [KAI]: { stage: i + 1, points: 99_999 }, [MIR]: { stage: 1, points: 99_999 } },
+    });
+    assert.equal(levelIn(state, KAI), level);
+    assert.equal(levelIn(state, MIR), 3);
+  }
 });
 
 test("a route plan keeps the shape; a stage-4 gate reveals his secret; stage 5 needs a confrontation and a big choice", async () => {

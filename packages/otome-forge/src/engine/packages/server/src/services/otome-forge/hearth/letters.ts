@@ -151,7 +151,7 @@ export async function openLetter(
     const unit = run.units.find((entry) => entry.id === waiting.li);
     if (!unit) throw liNotFound();
     if (!unit.bible) throw conflict(`${unit.name}'s bible is not written yet.`);
-    const { liState, offscreen, bondPlayed } = ownView(run.state, unit.id);
+    const { liState, offscreen, bondPlayed, savedPreferences } = ownView(run.state, unit.id);
     const recent = hearthOf(run.state)
       .letters.filter((letter) => letter.li === unit.id && !!letter.text)
       .reverse()
@@ -167,6 +167,7 @@ export async function openLetter(
         player: run.player,
         unit,
         liState,
+        savedPreferences,
         bondPlayed,
         today: noteDay(unit, run.world, now),
         recalled: await recalledLine(deps.memory, runId, unit, debugMode),

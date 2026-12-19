@@ -46,7 +46,7 @@
 //   in story order: only chapters the head condensed, so none the prompt has otherwise (an entry, the previous chapter
 //   or his side of it, the last Character Story), and with `cached` only those every call of its chapter may know,
 //   otherwise those this one may (mayKnow); #2304: a main chapter's Lead's own route and repair chapters too, titled
-//   private (`recallLed`), and its plan chooses only among its Lead's chapters. A main chapter's plan chooses them by
+//   private (`recallLed`), with public events across leads. The plan chooses by
 //   meaning (`chooseBy`: its arc's purpose,
 //   lead and cast, the player's thoughts, and here how the previous chapter ended) and saves them on the chapter, and
 //   each of its scenes sends exactly those, in that order (`recalled`), so the cached story context stays the same.
@@ -64,7 +64,7 @@
 //   them, as many as are close enough (no count: RECALLED_MAX only bounds a saved list, and the room is always less),
 //   each goes in, closest first, only while the story so far as that prompt sends it, with the ones kept, stays within
 //   that tenth past its own part, or past where it stands when it is over that part already (owed the upkeep, or at
-//   its floor), one that does not fit left out and the next tried. The blocks every call of a storyline chapter gets
+//   its floor). When a whole summary fails to fit, try its matching passage. The blocks every call of a storyline chapter gets
 //   beside the timeline (`lastStory`: the last Character Story and, #2572, the home scenes it does not cover yet) are
 //   part of the story so far, as the timeline is. #2614 (strict 65%): the story so far
 //   as a storyline chapter's prompt sends it, those blocks and the timeline's tags with it (storyMeasure), is what the
@@ -129,7 +129,10 @@
 //   then the chapters under "# Chapter 3 in detail" in story order, in the same context after the cached part, so the
 //   cached part stays the same through a conversation. The chapters give way first, at the floor. No index, no vectors
 //   in time or none close enough: none, and the prompt is as before.
-// When the prompt does not fit, the recalls give way first; then, only while the reply would get less than its floor,
+// Before the connection fit, memory/limit.ts caps all rendered parts together at the player's size,
+// including the previous chapter, private notes and arc recaps. A saved context is capped again
+// alongside the live pool, even when a smaller size is still waiting for timeline upkeep.
+// When the prompt does not fit the connection, the recalls give way first; then, only while the reply would get less than its floor,
 // the older storyline chapter summaries, oldest first, then the chapters in full, oldest first, then the previous
 // chapter's earliest scenes. As in GF, the timeline, the previous chapter's last scene, the newest chapter summary and
 // every date's and Character Story's summary always stay. Memory that lags (stale or pending) is queued to catch up in
@@ -193,7 +196,11 @@ import { clearAirOfKey, dateCast } from "../../../../../client/src/features/otom
 import { homeSceneOf } from "../../../../../client/src/features/otome-forge/shared/hearth.js";
 import { figurineLiOf } from "../../../../../client/src/features/otome-forge/shared/shop.js";
 import { EPILOGUE_KEY } from "../../../../../client/src/features/otome-forge/shared/friends.js";
-import { MEMORY_TOKENS_DEFAULT, memoryBudget } from "../../../../../client/src/features/otome-forge/shared/memory.js";
+import {
+  MEMORY_TOKENS_DEFAULT,
+  MEMORY_TOKENS_MIN,
+  memoryBudget,
+} from "../../../../../client/src/features/otome-forge/shared/memory.js";
 import { placeKey } from "../../../../../client/src/features/otome-forge/shared/places.js";
 import {
   beatId,
@@ -206,9 +213,15 @@ import {
   unitId,
   worldId,
 } from "../ids.js";
+import { continuity, specificMatches } from "../memory/continuity.js";
+import { fitStoryMemory, renderMemory, withContinuity } from "../memory/limit.js";
 import type { OtomeMemory, RecallItem, RecallPoolOptions } from "../memory/memory.js";
+import { publicEvents } from "../memory/public.js";
 import {
   PLACE_RECALL_BONUS,
+  fingerprintOf,
+  publicKey,
+  recallChunks,
   lastWords,
   queryDeadline,
   recallQueryText,
@@ -744,7 +757,11 @@ export function mayKnow({ reader, cast }: Knowing, audience: readonly string[] |
 
 /** Who a prompt is written for, and the storyline it continues (see the header). */
 export type RecallTextOptions = Omit<ForgeRecallOptions, "runId"> & {
+  /** Private notes follow this scene. The shared chapter context still uses the full cast. */
+  sceneCast?: readonly string[];
   debugMode?: boolean;
+  /** Closed conversations the phone prompt can actually show at the current memory size. */
+  listedAt?: (memoryTokens: number) => string[];
   /**
    * "main" for the main story's plans and scenes, a love interest's id for his route and repair plans and scenes, or
    * `{ story: id }` (#2643) for a character's own Character Stories, bond stories and friend rank/make-up stories.
@@ -764,6 +781,7 @@ export type RecallTextOptions = Omit<ForgeRecallOptions, "runId"> & {
   lastStory?: boolean;
   /** Long-term recall (see the header): the earlier chapters a chapter's plan chose, by key, as its scenes send them. */
   recalled?: readonly string[];
+  recallPieces?: Chapter["recallPieces"];
   /**
    * #2614, a chapter's scene that saves its story context in place of none or of one not current at the run's memory
    * size (read at a larger size, or #2615 none yet since its plan chose at a size that may have been lowered since):
@@ -783,8 +801,7 @@ export type RecallTextOptions = Omit<ForgeRecallOptions, "runId"> & {
    */
   places?: ReadonlyArray<string | undefined>;
   /**
-   * A main chapter's Lead (#2304): its plan's long-term recall chooses only among the chapters they
-   * led (main chapters with them as Lead, and their own route and repair chapters), and the chapter's plan and scenes
+   * A main chapter's lead. Their chapters rank ahead of similar public events from other leads. The plan and scenes
    * may recall their route and repair chapters, titled private, though those are not every call's to know.
    */
   recallLed?: LiId;
@@ -817,6 +834,7 @@ export type RecallTextOptions = Omit<ForgeRecallOptions, "runId"> & {
 export type StoryContext = ForgeMemoryContext & {
   recalls?: ForgeMemoryContext;
   recalled?: string[];
+  recallPieces?: Chapter["recallPieces"];
   /** A chapter's small memories, a cached part of their own, and their ids as sent (see the header). */
   pool?: ForgeMemoryContext;
   memories?: string[];
@@ -854,24 +872,6 @@ interface Block {
 
 const byOrder = (a: Block, b: Block) => a.order - b.order;
 
-/**
- * The timeline (the kit's overview, already rendered) and the recalls, newest first as the fitter drops them from the
- * end, told oldest first. Every block is trimmed, so the prompt's `memory.trim()` is the context's text exactly.
- */
-const renderMemory = ({
-  overview,
-  details,
-}: {
-  overview: string;
-  details: Array<{ title: string; content: string }>;
-}) =>
-  [
-    overview.trim() ? `# Canon to date\n${overview.trim()}` : "",
-    ...[...details].reverse().map((item) => `# Recalled memory: ${item.title}\n${item.content.trim()}`),
-  ]
-    .filter(Boolean)
-    .join("\n\n");
-
 const block = (heading: string, title: string, content: string) => `# ${heading}: ${title}\n${content.trim()}`;
 
 /**
@@ -897,11 +897,15 @@ function previousOf(known: readonly Completed[], continues: RecallTextOptions["c
  * #2571, #2615: of `order` (closest first), each kept only while `fits` holds with it and those kept before it; one that
  * does not is left out and the next tried (see the header: what is recalled by meaning, in its room).
  */
-function keptWhile<T>(order: readonly T[], fits: (kept: ReadonlySet<T>) => boolean): Set<T> {
+function keptWhile<T>(
+  order: readonly T[],
+  fits: (kept: ReadonlySet<T>) => boolean,
+  shorten: (item: T) => boolean,
+): Set<T> {
   const kept = new Set<T>();
   for (const item of order) {
     kept.add(item);
-    if (!fits(kept)) kept.delete(item);
+    if (!fits(kept) && !(shorten(item) && fits(kept))) kept.delete(item);
   }
   return kept;
 }
@@ -960,13 +964,14 @@ export const currentContext = (context: ChapterContext | undefined, memoryTokens
  * text, so the fitter, which renders a context again from its parts when the prompt must shed some, sheds this one's.
  * The connection's limit, the recalls and the pool stay `live`'s.
  */
-export const frozenContext = (saved: ChapterContext, { settled: _live, ...live }: StoryContext): StoryContext => ({
-  ...live,
-  ...forgeMemoryContext(
-    { overview: saved.overview, details: saved.details, maxContext: live.maxContext },
-    { prefix: saved.prefix, fate: saved.fate, optional: saved.optional, renderMemory },
-  ),
-});
+export const frozenContext = (saved: ChapterContext, { settled: _live, ...live }: StoryContext): StoryContext =>
+  fitStoryMemory({
+    ...live,
+    ...forgeMemoryContext(
+      { overview: saved.overview, details: saved.details, maxContext: live.maxContext },
+      { prefix: saved.prefix, fate: saved.fate, optional: saved.optional, renderMemory },
+    ),
+  });
 
 /** A chapter's memory source key, JSON [kind, id], as the timeline and the saved summaries name it. */
 const sourceKey = ({ chapter }: Completed) => JSON.stringify([kindOf(chapter), chapter.key]);
@@ -1117,11 +1122,14 @@ export async function recallText(
   options: RecallTextOptions,
 ): Promise<StoryContext> {
   const {
+    sceneCast,
     debugMode,
+    listedAt,
     continues,
     cached,
     lastStory: withLastStory,
     recalled,
+    recallPieces,
     chooseBy,
     places,
     recallLed,
@@ -1141,13 +1149,14 @@ export async function recallText(
         deps.store.readDoc(playerId(runId), normalizePlayer),
       ]);
       return {
+        state,
         chapters: state ? await completedChapters(deps.store, runId, state) : [],
         protagonist: player?.name ?? "",
       };
     })().catch((error: unknown) => {
       warn("The story could not be read", error);
       unread = true;
-      return { chapters: [] as Completed[], protagonist: "" };
+      return { state: null, chapters: [] as Completed[], protagonist: "" };
     }),
     // What the memory has saved, read as it is whatever the memory's phase (see the header).
     deps.store.readDoc(memoryId(runId), savedStory).catch((error: unknown) => {
@@ -1155,11 +1164,11 @@ export async function recallText(
       unread = true;
       return null;
     }),
-    // #2571: the run's memory size (a world that cannot be read has the default).
+    // #2571: fall back to the smallest size if a read fails. A legacy world without a setting uses the default.
     deps.store.readDoc(worldId(runId), normalizeWorld).catch(() => null),
   ]);
   const { chapters, protagonist } = story;
-  const memoryTokens = world?.memoryTokens ?? MEMORY_TOKENS_DEFAULT;
+  const memoryTokens = world ? (world.memoryTokens ?? MEMORY_TOKENS_DEFAULT) : MEMORY_TOKENS_MIN;
   const budget = memoryBudget(memoryTokens);
   // Each chapter's tag (chapterTags): from every completed chapter, whoever the prompt is for, so a cached story
   // context stays the same whatever the call's cast, and the recall pool tags the same chapter the same way.
@@ -1302,6 +1311,7 @@ export async function recallText(
     ? await memory
         .recall({
           ...recall,
+          ...(listedAt ? { listed: listedAt(memoryTokens) } : {}),
           ...(deadline ? { deadline } : {}),
           runId,
           excludeChapterIds: [...(recall.excludeChapterIds ?? []), ...(previousKey ? [previousKey] : []), ...sideKeys],
@@ -1376,7 +1386,7 @@ export async function recallText(
     ...sideKeys.map((key) => JSON.stringify(["chapter", key])),
   ];
   // Long-term recall (see the header): what the condensed head holds and nothing else in the prompt does. #2304: a main
-  // chapter's plan chooses only among its Lead's chapters, and their own route and repair chapters may be recalled,
+  // chapter's plan prefers its Lead's chapters, and their own route and repair chapters may be recalled,
   // titled private (titleOf), in every call of it; #2615: so does a route or repair chapter's plan, among his, and
   // (#2643) his own `story-*` chapters too, which its scenes, `cached` for him, may know:
   // a plan that continues his own storyline (`continues`). Never another love interest's.
@@ -1409,7 +1419,61 @@ export async function recallText(
         : mayKnow(recall, completed.audience) &&
           // #2615: only what every scene of a chapter `cached` as `recallFor` may know (`own`, above).
           (!recallFor || !completed.audience || completed.audience[0] === recallFor.li)));
-  const candidates = chapters.filter(recallable);
+  // Outside the original lead's own prompt, match and show only a main summary's marked public lines.
+  // Never bring the original title or a private line back with them, even on a saved plan's next scene.
+  const detailOwner = recallLed ?? recallFor?.li ?? cached?.li ?? recall.reader;
+  const shared = new Map<Completed, string>();
+  const candidates = chapters.filter((completed) => {
+    if (!recallable(completed)) return false;
+    const { chapter } = completed;
+    if (chapter.kind !== "main" || chapter.lead === detailOwner) return true;
+    const summary = saved!.summaries.get(sourceKey(completed))!;
+    if (summary.includes("[Public]")) {
+      const events = publicEvents(summary, chapter);
+      if (!events) return false;
+      shared.set(completed, events);
+      return true;
+    }
+    // Older unmarked chapters retain their existing audience. For the new cross-lead selection,
+    // require both leads in every node and no private revelation.
+    if (!recallLed || continues !== "main") return true;
+    return (
+      chapter.nodes.length > 0 &&
+      chapter.nodes.every(
+        (node) =>
+          node.cast.includes(recallLed) &&
+          node.cast.includes(chapter.lead) &&
+          !node.reveals?.length &&
+          !node.reveal &&
+          !node.intimate &&
+          !node.sex,
+      )
+    );
+  });
+  const source = (completed: Completed) => {
+    const key = sourceKey(completed);
+    const events = shared.get(completed);
+    return {
+      completed,
+      key: events ? publicKey(key) : key,
+      title: events ? "Public events" : titleOf(completed),
+      summary: events ?? saved!.summaries.get(key)!,
+    };
+  };
+  // Keep the winning piece's position, not a second copy of the player's summary. The chapter's
+  // scenes reuse it without running another search. A lowered size can switch a whole match to it.
+  const matches = new Map((recallPieces ?? []).map((piece) => [piece.key, { ...piece }]));
+  const excerpts = new Map<Completed, string>();
+  const usePassage = (completed: Completed) => {
+    const match = matches.get(completed.chapter.key);
+    if (match?.index === undefined || excerpts.has(completed)) return false;
+    const { summary } = source(completed);
+    const passage = recallChunks(summary)[match.index];
+    if (!passage || passage === summary) return false;
+    excerpts.set(completed, passage);
+    match.excerpt = true;
+    return true;
+  };
   // The timeline as the prompts tell it (toldTimeline).
   const told = toldTimeline(timeline, chapters, tags, saved?.covered ?? []);
   const head = renderTimeline({ head: told.head, entries: [] });
@@ -1417,10 +1481,12 @@ export async function recallText(
   // An earlier chapter recalled by meaning, by its number when it has one: "# Chapter 3 in detail: The Ashen Gate".
   const inDetail = (completed: Completed) => {
     const tag = tags.get(completed.chapter.key);
-    const summary = saved!.summaries.get(sourceKey(completed))!;
+    const { title, summary } = source(completed);
+    const excerpt = excerpts.get(completed);
+    const text = excerpt ? `[Excerpt] ${excerpt}` : summary;
     return tag?.name
-      ? block(`${tag.name} in detail${tag.where ? `, ${tag.where}` : ""}`, titleOf(completed), summary)
-      : block("Earlier, in detail", heading(completed), summary);
+      ? block(`${tag.name} in detail${tag.where ? `, ${tag.where}` : ""}`, title, text)
+      : block("Earlier, in detail", tagged(tag, title), text);
   };
   /** The story so far as this prompt sends it: the timeline, with these earlier chapters in detail after its head. */
   const storySoFar = (detailed: readonly Completed[]) =>
@@ -1435,13 +1501,13 @@ export async function recallText(
   // most that tenth past its own part (`summaries`), or past where it already stands when it is over that part (a
   // timeline the upkeep has not condensed yet, or one at its floor), so the prompt keeps within its size. Each is kept
   // in the order given (closest first; #2614 a chapter's saved ones in story order) only while it fits, one that does
-  // not left out and the next tried, with no count of its own.
+  // not fitting retried as a passage before moving to the next chapter.
   const inStoryOrder = (kept: ReadonlySet<Completed>) => candidates.filter((completed) => kept.has(completed));
   const sent = (detailed: readonly Completed[]) => estimateTextTokens([storySoFar(detailed), ...beside].join("\n\n"));
   const alone = sent([]);
   const ceiling = Math.min(alone, budget.summaries) + budget.recall;
   const fitted = (order: readonly Completed[]) => {
-    const kept = inStoryOrder(keptWhile(order, (chosen) => sent(inStoryOrder(chosen)) <= ceiling));
+    const kept = inStoryOrder(keptWhile(order, (chosen) => sent(inStoryOrder(chosen)) <= ceiling, usePassage));
     if (kept.length < order.length) {
       deps.runtime?.logger.debug(
         "[otome-forge] Long-term recall kept %d of the %d chapters chosen: the rest would take the story so far past %d tokens",
@@ -1456,12 +1522,24 @@ export async function recallText(
   // #2676: the earlier chapters set at one of the planned places (below).
   let atPlace: ReadonlySet<Completed> = new Set();
   if (recalled) {
-    earlier = recalled.flatMap((key) => candidates.filter(({ chapter }) => chapter.key === key));
+    const fullKeys = new Set(recalled);
+    earlier = candidates.filter((completed) => {
+      const { key } = completed.chapter;
+      return fullKeys.has(key) || (matches.get(key)?.publicOnly && shared.has(completed));
+    });
     // #2614: saved at a size that may be larger than this one, they are fitted again, once, to this one (`fitting`).
     // ponytail: a chapter saves them in story order, not how close each was, so a lowered size keeps the earliest that
     // fit rather than the closest. Ceiling: a tenth of the size, one refit per lowering. Upgrade path: save them
     // closest first, and send them in story order.
-    if (fitting) earlier = fitted(earlier);
+    for (const completed of earlier) {
+      const { key } = completed.chapter;
+      const match = matches.get(key);
+      if (match?.index === undefined) continue;
+      // Editing a summary can move every chunk. Use the revised summary whole if it fits, never a stale index.
+      if (match.fingerprint !== fingerprintOf(source(completed).summary)) matches.delete(key);
+      else if (match.excerpt) usePassage(completed);
+    }
+    if (fitting || sent(earlier) > ceiling) earlier = fitted(earlier);
   } else if (chooseBy) {
     // #2643: during a character's own chapters (route, repair, Character Stories, bond stories, friend rank/make-up
     // stories), always prioritize his earlier condensed character chapters newest first inside the 10% recall budget
@@ -1470,7 +1548,10 @@ export async function recallText(
       ? candidates.filter((completed) => isOwnCharacterChapter(completed, continuesOwner)).reverse()
       : [];
     const ownSet = new Set(ownPrioritized);
-    const offered = candidates.filter((completed) => led(completed) && !ownSet.has(completed));
+    const offered = candidates.filter(
+      (completed) =>
+        !ownSet.has(completed) && (led(completed) || (continues === "main" && completed.chapter.kind === "main")),
+    );
     let semantic: Completed[] = [];
     if (deps.recall && offered.length) {
       // How the previous chapter ended, its last scene's last words, with what the chapter is about.
@@ -1490,12 +1571,7 @@ export async function recallText(
             .map((part) => part.trim())
             .filter(Boolean)
             .join("\n"),
-          candidates: offered.map((completed) => ({
-            completed,
-            key: sourceKey(completed),
-            title: titleOf(completed),
-            summary: saved!.summaries.get(sourceKey(completed))!,
-          })),
+          candidates: offered.map(source),
           // #2615: every one close enough, with no count; the room decides how many go (fitted).
           max: offered.length,
           ...(atPlace.size
@@ -1506,7 +1582,17 @@ export async function recallText(
           label: "recall",
         }),
       );
-      semantic = chosen.map(({ completed }) => completed);
+      // Prefer the current lead among close matches without letting unrelated chapters pass the similarity floor.
+      const specific = specificMatches(chooseBy, chosen);
+      const priority = ({ completed, score, key }: (typeof chosen)[number]) =>
+        (score ?? 0) + (led(completed) ? 0.1 : 0) + (specific.has(key) ? 0.15 : 0);
+      semantic = chosen
+        .sort((a, b) => priority(b) - priority(a))
+        .map(({ completed, summary, piece }) => {
+          const { key } = completed.chapter;
+          if (piece !== undefined) matches.set(key, { key, index: piece, fingerprint: fingerprintOf(summary) });
+          return completed;
+        });
     }
     if (ownPrioritized.length || semantic.length) {
       // Chosen and fitted once, here (fitted); the chapter's scenes send exactly these (`recalled`).
@@ -1525,12 +1611,7 @@ export async function recallText(
       ? await deadline.by(
           deps.recall.choose(runId, {
             query,
-            candidates: candidates.map((completed) => ({
-              completed,
-              key: sourceKey(completed),
-              title: titleOf(completed),
-              summary: saved!.summaries.get(sourceKey(completed))!,
-            })),
+            candidates: candidates.map(source),
             // Every one close enough, with no count: the room decides how many go (apart, below).
             max: candidates.length,
             signal: deadline.signal,
@@ -1542,7 +1623,11 @@ export async function recallText(
   type Offer = { score?: number; item?: RecallItem; completed?: Completed };
   const offers: Offer[] = [
     ...(result?.pinned ?? []).map((item) => ({ score: item.score, item })),
-    ...apartChosen.map(({ completed, score }) => ({ score, completed })),
+    ...apartChosen.map(({ completed, score, piece }) => {
+      const { key } = completed.chapter;
+      if (piece !== undefined) matches.set(key, { key, index: piece });
+      return { score, completed };
+    }),
   ].sort((a, b) => (b.score ?? 0) - (a.score ?? 0));
   const details = (items: readonly RecallItem[] = []) =>
     items.map(({ id, title, content }) => ({ id, kind: "recall", title, content })).reverse();
@@ -1559,7 +1644,11 @@ export async function recallText(
     );
   };
   const room = ceiling - alone;
-  const apart = keptWhile(offers, (kept) => estimateTextTokens(apartContext(kept).text) <= room);
+  const apart = keptWhile(
+    offers,
+    (kept) => estimateTextTokens(apartContext(kept).text) <= room,
+    ({ completed }) => !!completed && usePassage(completed),
+  );
   if (apart.size < offers.length) {
     deps.runtime?.logger.debug(
       "[otome-forge] Recalled by meaning: kept %d of the %d memories and chapters chosen, within %d tokens",
@@ -1578,7 +1667,17 @@ export async function recallText(
   // #2430 (`apart`): the older memories chosen by meaning, a context of their own after the cached part; #2615: with
   // the earlier chapters chosen by meaning after them, in story order, which give way first at the floor.
   if (apart.size) context.recalls = apartContext(apart);
-  if (earlier.length) context.recalled = earlier.map(({ chapter }) => chapter.key);
+  if (earlier.length) {
+    // Older versions read every key in recalled as a full summary. Keep public-only choices separate,
+    // including single-piece summaries, so a downgrade cannot expand them into private text.
+    context.recalled = earlier.filter((completed) => !shared.has(completed)).map(({ chapter }) => chapter.key);
+    const pieces = earlier.flatMap((completed) => {
+      const { key } = completed.chapter;
+      const match = matches.get(key);
+      return shared.has(completed) ? { ...match, key, publicOnly: true } : (match ?? []);
+    });
+    if (pieces.length) context.recallPieces = pieces;
+  }
   if (earlier.some((completed) => atPlace.has(completed))) context.byPlace = true;
   if (settled) context.settled = true;
   context.memoryTokens = memoryTokens;
@@ -1591,7 +1690,14 @@ export async function recallText(
   if (continues === "main" && lastStory?.chapter.bond && lastStory === newest && lastStoryKey) {
     context.handOff = lastStory.chapter.title || lastStory.chapter.key;
   }
-  return context;
+  // Only an individual may read their notebook. A chapter plan can have a single lead but its
+  // shared context survives into scenes with a different cast. Keep the notes on the live side.
+  const viewers = new Set([...(sceneCast ?? recall.cast ?? []), ...(recall.reader ? [recall.reader] : [])]);
+  const viewer = viewers.size === 1 ? [...viewers][0] : undefined;
+  const extra = story.state
+    ? await continuity(deps.store, runId, story.state, chapters, saved, viewer, memoryTokens)
+    : [];
+  return fitStoryMemory(withContinuity(context, extra, !!cached || !!recall.apart));
 }
 
 /**
@@ -1615,7 +1721,8 @@ export async function recallAtPlaces(
   if (!savedPlaceKeys(world, places).length) return first;
   const placed = await recallText(deps, runId, { ...options, places });
   options.signal?.throwIfAborted();
-  // One that got no vectors this time chose none there, and one with the same list keeps the context the plan read.
-  const same = (placed.recalled ?? []).join("\n") === (first.recalled ?? []).join("\n");
+  // Ranking by place can change which chapter was excerpted even when the keys did not change.
+  const same =
+    JSON.stringify([placed.recalled, placed.recallPieces]) === JSON.stringify([first.recalled, first.recallPieces]);
   return placed.byPlace && !same ? placed : first;
 }

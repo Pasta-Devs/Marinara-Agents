@@ -55,6 +55,7 @@ function createDom(host) {
   const renders = [];
   const unmounted = [];
   const requests = [];
+  const server = { completedRevision: 0, panelStatus: 200 };
   const panel = {
     configured: true,
     settings: { injectionMode: "all", presenceLookbackMessages: 15 },
@@ -380,8 +381,10 @@ function createDom(host) {
     clearTimeout() {},
     async fetch(url, init = {}) {
       requests.push({ url, method: init.method ?? "GET", body: init.body && JSON.parse(init.body) });
-      if (url.endsWith("/panel") || url.endsWith("/relationships/manual")) return respond(200, panel);
-      if (url.endsWith("/status")) return respond(200, { processing: false, completedRevision: 0 });
+      if (url.endsWith("/panel")) return respond(await server.panelStatus, panel);
+      if (url.endsWith("/relationships/manual")) return respond(200, panel);
+      if (url.endsWith("/status"))
+        return respond(200, { processing: false, completedRevision: server.completedRevision });
       return respond(404, {});
     },
   });
@@ -400,7 +403,7 @@ function createDom(host) {
     for (const render of renders) if (render.name === name) latest.set(render.container, render);
     return [...latest.values()].filter((render) => render.container.isConnected);
   };
-  return { document, renders, unmounted, requests, view, live };
+  return { document, renders, unmounted, requests, view, live, server };
 }
 
 test("the tracker view renders in the page with one scoped stylesheet and its own ids", async () => {
@@ -510,12 +513,81 @@ test("the phone sheet opens in the Engine's Modal and closes from it", async () 
   assert.ok(sheet.querySelector("[data-relationship-editor]"));
   assert.equal(sheet.querySelector("[data-section-toggle]"), null, "the Modal's title is the header");
 
+  // Opening the keyboard makes the Engine send fresh toolbar props for the same chat.
+  dom
+    .live("Select")
+    .find((control) => control.props.label === "State")
+    .props.onChange("defined");
+  const label = sheet.querySelector("[data-editor-label]");
+  label.focus();
+  toolbar.capabilityProps = { ...toolbar.capabilityProps };
+  toolbar.dispatchEvent(new Event("marinara-capability-props"));
+  assert.ok(label.isConnected, "the focused input must stay mounted before the first keystroke");
+  assert.equal(dom.document.activeElement, label);
+
   modal.props.onClose();
   assert.equal(sheet.isConnected, false, "closing takes the view, and its status polling, out of the page");
   assert.ok(dom.unmounted.includes(modal.container));
   assert.equal(launcher.getAttribute("aria-expanded"), "false");
   assert.equal(dom.document.activeElement, launcher);
 });
+
+test("the tracker keeps a draft across host updates and clears it when switching chats", async () => {
+  const dom = createDom(true);
+  const tracker = dom.view("tracker", { chatId: "chat-a" });
+  await settle();
+  dom
+    .live("Select")
+    .find((control) => control.props.label === "State")
+    .props.onChange("defined");
+  const description = tracker.querySelector("[data-editor-description]");
+  description.focus();
+  description.value = "Old friends";
+  description.dispatchEvent(new Event("input", { bubbles: true }));
+  tracker.capabilityProps = { chatId: "chat-a", trackerRetryBusy: true };
+  tracker.dispatchEvent(new Event("marinara-capability-props"));
+  assert.ok(description.isConnected);
+  assert.equal(tracker.querySelector("[data-editor-description]").value, "Old friends");
+
+  tracker.capabilityProps = { chatId: "chat-b" };
+  assert.equal(description.isConnected, false);
+  await settle();
+  assert.ok(dom.requests.some((request) => request.url.endsWith("/chats/chat-b/panel")));
+  assert.notEqual(tracker.querySelector("[data-editor-description]").value, "Old friends");
+});
+
+for (const status of [200, 503]) {
+  test(`a delayed panel response (${status}) waits for typing to finish and retries on the next poll`, async () => {
+    const dom = createDom(true);
+    const tracker = dom.view("tracker", { chatId: "chat-a" });
+    await settle();
+    const reads = () => dom.requests.filter((request) => request.url.endsWith("/panel")).length;
+    const response = Promise.withResolvers();
+    dom.server.completedRevision = 1;
+    dom.server.panelStatus = response.promise;
+    const refresh = tracker.pollProcessingStatus("chat-a");
+    await settle();
+    assert.equal(reads(), 2, "the background refresh has started");
+
+    const count = tracker.querySelector("[data-history-count]");
+    count.focus();
+    count.value = "23";
+    response.resolve(status);
+    await refresh;
+    assert.ok(count.isConnected, "the late response must not replace the input");
+    assert.equal(count.value, "23");
+    dom.server.panelStatus = 200;
+    await tracker.pollProcessingStatus("chat-a");
+    assert.equal(reads(), 2, "still editing");
+
+    count.dispatchEvent(new Event("change"));
+    dom.document.body.focus();
+    await tracker.pollProcessingStatus("chat-a");
+    assert.equal(reads(), 3, "the deferred refresh runs without a new revision");
+    assert.equal(count.isConnected, false);
+    assert.equal(tracker.querySelector("[data-history-count]").value, "23");
+  });
+}
 
 test("without the Engine's Modal the phone sheet is the package's own dialog", async () => {
   const dom = createDom(false);

@@ -173,7 +173,7 @@ export async function ensurePrestigeStory(
       ...plan,
       plannedAt: new Date().toISOString(),
       connectionId,
-      ...(placed.recalled ? { recalled: placed.recalled } : {}),
+      ...(placed.recalled ? { recalled: placed.recalled, recallPieces: placed.recallPieces } : {}),
     };
     // One another request saved first wins.
     return (

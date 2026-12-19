@@ -357,7 +357,11 @@ test("the Memory Selector opens at level 10, once per love interest, for one of 
   };
   await t.store.updateDoc(runDocTarget("state", stateId(t.runId)), normalizeState, (state) => ({
     ...state,
-    lis: { ...state.lis, [KAI]: { ...state.lis[KAI]!, points: 3600 } },
+    lis: {
+      ...state.lis,
+      [KAI]: { ...state.lis[KAI]!, stage: 5, points: 3600 },
+      [MIR]: { ...state.lis[MIR]!, stage: 4, points: 3600 },
+    },
   }));
   // His Memory on the live banner is pulled with pity: it is not offered, and claiming it is refused.
   assert.deepEqual(await choices(KAI), [true, false, []]);
@@ -365,7 +369,8 @@ test("the Memory Selector opens at level 10, once per love interest, for one of 
 
   await toRotation(15);
   await toRotation(29);
-  // Mireille is at level 1: her selector is locked, though her Memory (memories-1-f) is an Echo now.
+  // Mireille has the same points as Kai, but still has a route chapter at level 8.
+  assert.equal((await choices(MIR))[0], false, "banked points cannot open her selector");
   const locked = await claim(MIR, "memories-1-f");
   assert.deepEqual([locked.status, locked.body.code], [409, "locked"]);
   await toRotation(43);
@@ -415,7 +420,7 @@ test("#2584: the Memory Selector offers a welcome banner's Memory once that bann
   const t = await openWorld("r-m4pity10-jjjjjj");
   await t.store.updateDoc(runDocTarget("state", stateId(t.runId)), normalizeState, (state) => ({
     ...state,
-    lis: { ...state.lis, [KAI]: { ...state.lis[KAI]!, points: 3600 } },
+    lis: { ...state.lis, [KAI]: { ...state.lis[KAI]!, stage: 5, points: 3600 } },
   }));
   const [memories, memory] = [
     (await readBanner(t.store, t.runId, "memories-0"))!,

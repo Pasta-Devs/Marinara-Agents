@@ -276,13 +276,14 @@ test("a slow burn through stage 4, a confession when earned in stage 5, and in s
   assert.match(at(5), MAY);
   assert.doesNotMatch(at(5), SLOW);
   assert.doesNotMatch(at(5), KISS_LATER);
-  // The affection level the player sees reaches the prompt, read from the points as the client shows it.
+  // A pending route chapter caps the level in prompts as it does on the Story screen.
   assert.match(at(1), /Affection level 1 of 20: how drawn Kai is to the protagonist\./);
   assert.match(
-    betweenYou(kai, { ...defaultLiState(), points: levelFloor(9) }),
+    betweenYou(kai, { ...defaultLiState(), stage: 5, points: levelFloor(9) }),
     /Affection level 9 of 20: how drawn Kai is to the protagonist\. The higher it is, the more it shows/,
   );
-  assert.match(betweenYou(kai, { ...defaultLiState(), points: 1_000_000 }), /Affection level 10 of 20/);
+  assert.match(betweenYou(kai, { ...defaultLiState(), points: 1_000_000 }), /Affection level 3 of 20/);
+  assert.match(betweenYou(kai, { ...defaultLiState(), stage: 5, points: 1_000_000 }), /Affection level 10 of 20/);
   // Stage 6: if not said yet, it must be; Ease off can end the finale before the words, so it never claims they were.
   assert.match(
     at(6),

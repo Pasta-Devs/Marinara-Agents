@@ -7,7 +7,7 @@
 // from `globalThis.__MARINARA_HOST__`, which the Engine sets before it loads any package client (Engine 2.5.1 and
 // later, with the Modal component; the Select, Checkbox, Switch, Spinner and Popover components since 2.5.3). Each
 // function says when the Engine lacks a member, so the package keeps its own control there and needs no newer Engine.
-/* exported mountHostControl, openHostModal, hostConfirm */
+/* exported mountHostControl, hostControlFor, openHostModal, hostConfirm */
 
 const hostControlRoots = new WeakMap();
 
@@ -38,6 +38,88 @@ function mountHostControl(element, name, props) {
     hostControlRoots.delete(element);
     root.unmount();
   };
+}
+
+// Every package that ships this file defines the tag with the class of whichever loads first, so the hostRender and
+// hostUnmount properties it calls must not change.
+const HOST_CONTROL_TAG = "marinara-host-control";
+
+/**
+ * Shows the Engine's Select or Checkbox (mountHostControl) in place of `native`, a <select> or a checkbox. The native
+ * control stays in the page, hidden, and keeps the value: code goes on reading and setting its value, checked state,
+ * options and disabled state and hearing its change event, and the Engine's control follows it. A pick sets the native
+ * value and dispatches change on it. `label` names a select and titles its picker; `className` is a select's field
+ * look. Returns the element that holds both, which takes the native control's place if that is in the page, or
+ * `native` itself when the Engine has no such control (before 2.5.3).
+ */
+function hostControlFor(native, label, className) {
+  if (!customElements.get(HOST_CONTROL_TAG)) {
+    // Unmounts the control when its form is rebuilt or removed, and renders it again if the element comes back.
+    customElements.define(
+      HOST_CONTROL_TAG,
+      class extends HTMLElement {
+        connectedCallback() {
+          this.hostUnmount ??= this.hostRender?.() ?? null;
+        }
+
+        disconnectedCallback() {
+          this.hostUnmount?.();
+          this.hostUnmount = null;
+        }
+      },
+    );
+  }
+  const checkbox = native.type === "checkbox";
+  const key = checkbox ? "checked" : "value";
+  const holder = document.createElement(HOST_CONTROL_TAG);
+  // React owns everything inside its root, so the native control sits beside it.
+  const island = document.createElement("span");
+  island.style.display = "contents";
+  const pick = (next) => {
+    native[key] = next;
+    native.dispatchEvent(new Event("change", { bubbles: true }));
+  };
+  holder.hostRender = () =>
+    mountHostControl(
+      island,
+      checkbox ? "Checkbox" : "Select",
+      checkbox
+        ? { checked: native.checked, disabled: native.disabled, onChange: (event) => pick(event.target.checked) }
+        : {
+            label,
+            className,
+            value: native.value,
+            disabled: native.disabled,
+            options: Array.from(native.options, (option) => ({ value: option.value, label: option.textContent })),
+            onChange: pick,
+          },
+    );
+  holder.hostUnmount = holder.hostRender();
+  if (!holder.hostUnmount) return native;
+
+  // Code setting the value, options arriving or the field turning disabled render the Engine's control again.
+  const refresh = () => holder.hostUnmount && holder.hostRender();
+  const property = Object.getOwnPropertyDescriptor(Object.getPrototypeOf(native), key);
+  Object.defineProperty(native, key, {
+    configurable: true,
+    get: () => property.get.call(native),
+    set: (next) => {
+      property.set.call(native, next);
+      refresh();
+    },
+  });
+  native.hidden = true;
+  new MutationObserver(refresh).observe(native, { attributes: true, childList: true, subtree: true });
+  if (checkbox) {
+    holder.style.display = "contents";
+  } else {
+    // The field takes the room the native select had.
+    holder.style.display = "block";
+    for (const name of ["flex", "minWidth", "marginTop"]) holder.style[name] = native.style[name];
+  }
+  native.replaceWith(holder);
+  holder.append(island, native);
+  return holder;
 }
 
 /**
@@ -77,7 +159,7 @@ async function hostConfirm(options) {
 }
 
   const TAG_NAME = "marinara-capability-relationship-tracker";
-  const HOST_CONTROL_TAG = "relationship-tracker-host-control";
+  const TRACKER_CONTROL_TAG = "relationship-tracker-host-control";
   const STYLE_ID = "marinara-capability-relationship-tracker-styles";
   const DEFAULT_LOOKBACK = 15;
   const MIN_HISTORY_MESSAGES = 1;
@@ -467,7 +549,7 @@ async function hostConfirm(options) {
   }
 
   // The Engine's loading ring (Engine 2.5.3 and later), with the package's own ring before it draws or without it.
-  const spinnerHtml = (className, size, title = "") => `<${HOST_CONTROL_TAG} class="rt-host-control rt-spinner ${className}" data-spinner="${size}" aria-hidden="true"${title ? ` title="${escapeHtml(title)}"` : ""}><span class="rt-host-box"></span><span class="rt-own-spinner"></span></${HOST_CONTROL_TAG}>`;
+  const spinnerHtml = (className, size, title = "") => `<${TRACKER_CONTROL_TAG} class="rt-host-control rt-spinner ${className}" data-spinner="${size}" aria-hidden="true"${title ? ` title="${escapeHtml(title)}"` : ""}><span class="rt-host-box"></span><span class="rt-own-spinner"></span></${TRACKER_CONTROL_TAG}>`;
 
   // The text of the <label> around a control: it names the Engine's Select and titles its picker.
   const labelText = (control) => Array.from(control.closest("label")?.childNodes ?? [])
@@ -482,7 +564,7 @@ async function hostConfirm(options) {
   function hostControl(native) {
     const checkbox = native.type === "checkbox";
     const label = checkbox ? "" : labelText(native);
-    const holder = document.createElement(HOST_CONTROL_TAG);
+    const holder = document.createElement(TRACKER_CONTROL_TAG);
     holder.className = "rt-host-control";
     const box = document.createElement("span");
     box.className = "rt-host-box";
@@ -548,12 +630,17 @@ async function hostConfirm(options) {
       this._statusGeneration = 0;
       this._statusTimer = null;
       this._mobileSheet = null;
-      this.onCapabilityProps = () => this.syncProps();
+      this.onCapabilityProps = () => {
+        // Only the chat ID affects the tracker view. Rebuilding it when the keyboard opens
+        // would detach the focused field and discard any draft.
+        if (this.getAttribute("view") === "tracker" && this._panel.chatId === this.currentChatId()) return;
+        this.syncProps();
+      };
     }
 
     set capabilityProps(value) {
       this._props = value;
-      if (this.isConnected) this.syncProps();
+      if (this.isConnected) this.onCapabilityProps();
     }
 
     get capabilityProps() {
@@ -682,7 +769,7 @@ async function hostConfirm(options) {
         // Defer (not drop) the refresh while saving or editing, so a re-render never wipes unsaved input.
         if (this._pendingRefresh && this._panel.status !== "saving" && !this.isEditing()) {
           this._pendingRefresh = false;
-          await this.loadPanel(chatId);
+          await this.loadPanel(chatId, { fromPoll: true });
         }
       } catch {
         if (generation !== this._statusGeneration || chatId !== this.currentChatId()) return;
@@ -709,9 +796,7 @@ async function hostConfirm(options) {
       // An open Engine picker has focus outside the view; a render would close it under the user.
       if (this.querySelector('[role="combobox"][aria-expanded="true"]')) return true;
       const active = document.activeElement;
-      return Boolean(this.contains(active) &&
-        active.closest("[data-relationship-editor], [data-persona-editor], [data-history-review]") &&
-        active.matches('input, textarea, select, [role="combobox"]'));
+      return this.contains(active) && active.matches('input, textarea, select, [role="combobox"]');
     }
 
     setActiveLineLabel(key) {
@@ -789,8 +874,9 @@ async function hostConfirm(options) {
       }
     }
 
-    async loadPanel(chatId) {
+    async loadPanel(chatId, { fromPoll = false } = {}) {
       const token = ++this._requestToken;
+      let panel;
       try {
         const response = await apiFetch(`/api/relationship-tracker/v1/chats/${encodeURIComponent(chatId)}/panel`);
         const body = await response.json().catch(() => ({}));
@@ -800,11 +886,9 @@ async function hostConfirm(options) {
           character.characterId,
           await this.loadPortrait(character.characterId),
         ])));
-        if (token !== this._requestToken || chatId !== this.currentChatId()) return;
-        this._panel = { chatId, status: "ready", value: body, portraits, error: "" };
+        panel = { chatId, status: "ready", value: body, portraits, error: "" };
       } catch (error) {
-        if (token !== this._requestToken || chatId !== this.currentChatId()) return;
-        this._panel = {
+        panel = {
           chatId,
           status: "error",
           value: null,
@@ -812,6 +896,13 @@ async function hostConfirm(options) {
           error: error instanceof Error ? error.message : String(error),
         };
       }
+      if (token !== this._requestToken || chatId !== this.currentChatId()) return;
+      // Editing may have started while the panel or its portraits were loading.
+      if (fromPoll && this.isEditing()) {
+        this._pendingRefresh = true;
+        return;
+      }
+      this._panel = panel;
       this.render();
     }
 
@@ -1784,6 +1875,6 @@ async function hostConfirm(options) {
     readApiVersion: 1,
   });
 
-  if (!customElements.get(HOST_CONTROL_TAG)) customElements.define(HOST_CONTROL_TAG, HostControlElement);
+  if (!customElements.get(TRACKER_CONTROL_TAG)) customElements.define(TRACKER_CONTROL_TAG, HostControlElement);
   if (!customElements.get(TAG_NAME)) customElements.define(TAG_NAME, RelationshipTrackerElement);
 })();

@@ -23,6 +23,7 @@
 //                                           SUMMARY_TEXT_MAX, or that leaves the story so far longer than the kit
 //                                           keeps it (`too-long`, nothing saved), 404 `not-found` for a summary the
 //                                           memory does not hold, 409 `busy` while the upkeep writes the memory
+// GET /runs/:run/memory/relationships lists private entries by love interest, POST adds, edits, pins or removes one.
 import { z } from "zod";
 import type { Chapter, SavedSummaryView } from "../../../../../client/src/features/otome-forge/shared/api-types.js";
 import { SUMMARY_TEXT_MAX } from "../../../../../client/src/features/otome-forge/shared/memory.js";
@@ -39,7 +40,9 @@ import {
   badRequest,
   busy,
 } from "../http.js";
-import { memoryId, worldId } from "../ids.js";
+import { memoryId, runDocTarget, stateId, worldId } from "../ids.js";
+import { editRelationship, relationshipMemories, RelationshipEdit } from "../memory/relationships.js";
+import { normalizeState } from "../schemas/state.js";
 import type { OtomeMemory } from "../memory/memory.js";
 import type { RecallIndex } from "../memory/recall-index.js";
 import { parseTimeline, savedSummaries, timelineParagraphs } from "../memory/timeline.js";
@@ -110,7 +113,7 @@ export function overviewParagraphs(data: unknown): string[] {
 }
 
 export interface MemoryRouteDeps {
-  store: Pick<OtomeStore, "readDoc" | "listRun">;
+  store: Pick<OtomeStore, "readDoc" | "listRun" | "updateDoc">;
   handle: Handle;
   memory: Pick<OtomeMemory, "maintain" | "status" | "edit">;
   /** Long-term recall's index; without it its routes are not registered. */
@@ -193,6 +196,35 @@ export function registerMemoryRoutes(router: OtomeRouter, { store, handle, memor
       }
       return { summaries: await summariesOf(runId) };
     }),
+  );
+
+  // Chapter plans never change after completion. Read them once for the journal and recheck completion
+  // against the revision of the state that accepts an edit, so racing a story deletion cannot revive it.
+  const journal = async (request: OtomeRequest, change?: ReturnType<typeof RelationshipEdit.parse>) => {
+    const runId = await runOf(request);
+    const records = await store.listRun("chapter", runId);
+    const chapters = records.flatMap((record) => {
+      const chapter = normalizeChapter(record.data);
+      return chapter ? [{ chapter }] : [];
+    });
+    const id = stateId(runId);
+    const state = change
+      ? await store.updateDoc(runDocTarget("state", id), normalizeState, (current) =>
+          editRelationship(current, chapters, change),
+        )
+      : await store.readDoc(id, normalizeState);
+    if (!state) throw new OtomeForgeError(404, "No such Otome Hearth story.", "not-found");
+    const at = (key: string) => state.chapters[key]?.completed ?? "";
+    chapters.sort((a, b) => at(a.chapter.key).localeCompare(at(b.chapter.key)));
+    return { memories: relationshipMemories(state, chapters) };
+  };
+  router.get(
+    "/runs/:run/memory/relationships",
+    handle((request) => journal(request)),
+  );
+  router.post(
+    "/runs/:run/memory/relationships",
+    handle((request) => journal(request, parseBody(RelationshipEdit, request.body))),
   );
 
   if (!recall) return;

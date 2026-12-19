@@ -223,7 +223,7 @@ export async function serveNote(
     const unit = run.units.find((entry) => entry.id === li);
     if (!unit || !run.state.lis[li]) throw liNotFound();
     if (!unit.bible) throw conflict(`${unit.name}'s bible is not written yet.`);
-    const { liState, offscreen, bondPlayed } = ownView(run.state, li);
+    const { liState, offscreen, bondPlayed, savedPreferences } = ownView(run.state, li);
     const [recalled, recent] = await Promise.all([
       recalledLine(deps.memory, runId, unit, debugMode),
       recentNotes(deps.store, runId, li, dayKey),
@@ -238,6 +238,7 @@ export async function serveNote(
         player: run.player,
         unit,
         liState,
+        savedPreferences,
         bondPlayed,
         today: noteDay(unit, run.world, now),
         recalled,

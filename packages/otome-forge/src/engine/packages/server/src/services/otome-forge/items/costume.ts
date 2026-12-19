@@ -33,14 +33,13 @@ import {
   type CostumeId,
   type CostumeOwner,
 } from "../../../../../client/src/features/otome-forge/shared/costumes.js";
-import { levelOf } from "../../../../../client/src/features/otome-forge/shared/economy.js";
 import type { Item, ItemLook } from "../../../../../client/src/features/otome-forge/shared/wish.js";
 import { updateIfChanged } from "../art/paint.js";
 import { generateJson, readOrGenerate, type GenerationDeps } from "../generation.js";
 import { notFound, locked } from "../http.js";
 import { itemId, runDocTarget, stateId } from "../ids.js";
 import { costumeMessages } from "../prompts.js";
-import { normalizeState, readRun, type RunDocuments } from "../schemas/state.js";
+import { levelIn, normalizeState, readRun, type RunDocuments } from "../schemas/state.js";
 import { ITEM_LIMITS, normalizeItem } from "../schemas/wish.js";
 import type { OtomeStore } from "../store.js";
 
@@ -177,7 +176,7 @@ export async function ensureUnderwear(
     const owners: CostumeOwner[] = [
       COSTUME_ME,
       ...run.units
-        .filter((unit) => unit.bible && levelOf(run.state.lis[unit.id]?.points ?? 0) >= UNDERWEAR_LEVEL)
+        .filter((unit) => unit.bible && levelIn(run.state, unit.id) >= UNDERWEAR_LEVEL)
         .map((unit) => unit.id),
     ];
     const due = owners.filter((owner) => !run.state.owned.items.includes(costumeItemId("underwear", owner)));
