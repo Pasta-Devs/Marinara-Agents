@@ -400,6 +400,9 @@ applies it.
   - Impaling Spike deals only its damage in a fight. Its immobilized, and its off-guard on a critical
     failure, are the Game Master's: 2e lets the target Escape against the spell DC, and the fight's Escape
     ends only grabbed and restrained. So is the cold iron weakness damage while the spike holds it.
+  - Scramble Body's slowed ends with its sickened, but retching is the Game Master's and nothing else in a
+    fight lowers sickened, so both last the fight. Afterwards the Game Master takes the slowed off when the
+    sickened reaches 0.
 - _Damage written one way:_
   - Cry of Destruction always rolls d8s. The d12s it rolls once its caster has already damaged an enemy that
     turn are the Game Master's.
