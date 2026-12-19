@@ -57,6 +57,7 @@ import { normalizeItem } from "../schemas/wish.js";
 import { recallAtPlaces, recallText, type RecallTextOptions } from "../story/canon.js";
 import {
   clean,
+  planBoundaries,
   planLedger,
   planNodes,
   planTags,
@@ -64,7 +65,7 @@ import {
   type ChapterDeps,
   type PlannedChapter,
 } from "../story/chapters.js";
-import { clearAirText, storyBoundaries, storyPlanMessages } from "../prompts.js";
+import { clearAirText, storyPlanMessages } from "../prompts.js";
 import {
   STORY_NODES_MAX,
   STORY_NODES_MIN,
@@ -139,6 +140,8 @@ export function normalizeStoryPlan(
       context.premiseLimits,
     );
     if (problem) return problem;
+    // The Memory has its own cover. A handoff to another writer must not request another image.
+    for (const node of nodes) if (node.sex) node.cg = false;
   }
   // Number 0: a side story is never a main chapter, so no misunderstanding falls due in it.
   const ledger = planLedger(reply, { ...context, number: 0 }, new Set([li]), {
@@ -444,7 +447,7 @@ export async function ensureItemStory(
       key,
       sex: sexHandoff(now.world),
       ...(item.sex === true && now.world.content.heat === "explicit"
-        ? { premiseLimits: storyBoundaries(now.world, now.player, [unit], memory.text) }
+        ? { premiseLimits: planBoundaries(now.world, now.player, [unit], memory.text) }
         : {}),
     };
     const { value, connectionId } = await generateJson(deps, {

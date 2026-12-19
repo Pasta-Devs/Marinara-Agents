@@ -68,6 +68,7 @@ import {
   unitId,
   worldId,
 } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/ids.ts";
+import { planBoundaries } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/story/chapters.ts";
 import {
   normalizeStoryPlan,
   sideStoryNodes,
@@ -1357,7 +1358,15 @@ test("a promised Memory scene must survive planning unless a supplied limit rule
   const unit = input.units[0]!;
   const story = { ...input, unit, memory: "", item: { title: "Rain", premise: "A first night.", sex: true as const } };
   assert.match(systemOf(storyPlanMessages(story)), /This Memory promises/);
-  const context = { ...input, key: "story-memories-0-f", li: unit.id, premiseLimits: ["no intimacy at sea"] };
+  const memory =
+    "They saw the sea.\n[Canonical player choice by Ines: Wait until shore.]\nInes: Poczekajmy.\nKai: Yes.\n[Canonical player choice by Ines: Answered in their own words.]\nInes: Not tonight.";
+  const premiseLimits = planBoundaries(
+    input.world,
+    input.player,
+    [{ ...unit, bible: { ...unit.bible!, redLines: ["no intimacy at sea"] } }],
+    memory,
+  );
+  const context = { ...input, key: "story-memories-0-f", li: unit.id, premiseLimits };
   const plan = {
     title: "Rain",
     tags: [],
@@ -1371,13 +1380,21 @@ test("a promised Memory scene must survive planning unless a supplied limit rule
     })),
   };
   assert.match(String(normalizeStoryPlan(plan, context)), /sex: true/);
-  assert.equal(typeof normalizeStoryPlan({ ...plan, limited: "fabricated" }, context), "string");
+  for (const limited of ["fabricated", "They saw the sea.", "sea", "Kai: Yes.", "Answered in their own words."]) {
+    assert.equal(typeof normalizeStoryPlan({ ...plan, limited }, context), "string", limited);
+  }
+  for (const limited of ["Wait until shore.", "Poczekajmy.", "Not tonight."]) {
+    assert.equal(typeof normalizeStoryPlan({ ...plan, limited }, context), "object", limited);
+  }
   const limited = normalizeStoryPlan({ ...plan, limited: "no intimacy at sea" }, context);
   assert.ok(typeof limited !== "string" && !("limited" in limited));
   const marked = { ...plan, nodes: plan.nodes.map((node, i) => ({ ...node, sex: i === 1 })) };
   assert.match(String(normalizeStoryPlan({ ...marked, limited: "no intimacy at sea" }, context)), /cannot also mark/);
   const result = normalizeStoryPlan(marked, context);
   assert.ok(typeof result !== "string" && result.nodes[1]!.intimate);
+  const handedOff = normalizeStoryPlan(marked, { ...context, sex: true });
+  assert.ok(typeof handedOff !== "string" && handedOff.nodes[1]!.sex);
+  assert.equal(nodeCgOpen({ images: { ...input.world.images, connectionId: "art" } }, handedOff.nodes[1]!), false);
   assert.equal(typeof normalizeStoryPlan(plan, { ...context, premiseLimits: undefined }), "object");
 });
 

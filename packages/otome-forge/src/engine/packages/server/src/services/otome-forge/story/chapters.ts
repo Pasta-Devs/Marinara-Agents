@@ -45,6 +45,7 @@ import type {
   LiState,
   FriendStoryEntry,
   OpenStoryEntry,
+  Player,
   RunState,
   StoryChapterEntry,
   StoryPlanView,
@@ -121,6 +122,7 @@ import { hisSideOffers } from "./his-side.js";
 import { removeLoveInterest } from "./introduce.js";
 import type { RecallIndex } from "../memory/recall-index.js";
 import {
+  OWN_ANSWER_LABEL,
   chapterContextOf,
   readBeat,
   recallAtPlaces,
@@ -129,7 +131,7 @@ import {
   type StoryMemory,
 } from "./canon.js";
 import { waitingBondRank } from "./bond.js";
-import { chapterPlanMessages, knownRows } from "../prompts.js";
+import { chapterPlanMessages, contentBoundaries, knownRows } from "../prompts.js";
 import {
   ANGST_TYPES,
   CHAPTER_TAGS,
@@ -330,6 +332,22 @@ export function planTags(
   return lines.length ? `the ${subject} reaches for a Line (${lines.join(", ")}); plan around it instead` : tags;
 }
 
+/** Only an actual player choice in recalled canon can excuse an omitted scene at planning time.
+ * The choice label and the performed line follow forgeCanonicalSegments and confrontationCanon. */
+export function planBoundaries(world: World, player: Pick<Player, "name">, units: readonly Unit[], memory: string) {
+  const sources = contentBoundaries(world, units);
+  const lines = memory.split(/\r?\n/);
+  const speaker = `${player.name}: `;
+  for (const [i, line] of lines.entries()) {
+    const pick = /^\[Canonical player (?:choice|stance|answer)\b[^:]*: (.+)\]$/.exec(line);
+    if (!pick) continue;
+    if (pick[1] !== OWN_ANSWER_LABEL) sources.push(pick[1]!);
+    const selection = lines[i + 1];
+    if (selection) sources.push(selection.startsWith(speaker) ? selection.slice(speaker.length) : selection);
+  }
+  return sources;
+}
+
 /** A Memory or Date may depart from a promised scene only for a limit or choice from the supplied context. */
 export function promisedSceneProblem(marked: boolean, limited: unknown, sources: readonly string[]): string | null {
   if (marked) {
@@ -338,7 +356,7 @@ export function promisedSceneProblem(marked: boolean, limited: unknown, sources:
       : null;
   }
   const quote = typeof limited === "string" ? limited.trim() : "";
-  return quote && sources.some((source) => source.includes(quote))
+  return quote && sources.some((source) => source.trim() === quote)
     ? null
     : 'Give the promised scene its own guide with sex: true, or quote the limit or earlier decision that prevents it in "limited".';
 }

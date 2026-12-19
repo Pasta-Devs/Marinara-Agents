@@ -2079,10 +2079,9 @@ export const explicitBeat = (world: Pick<World, "content">, node: ChapterNode) =
 const INTIMATE_TASK =
   'The plan calls for sex between adults here. Give the act itself the middle of the scene. Write what the viewpoint character physically does and feels as it happens, using direct anatomical language in their voice. A summary, euphemism, or cut to the aftermath misses this scene. On at least two segments describing the act directly, include "intimate" with the exact anatomical word or phrase used in that segment’s text. If sex depends on a choice, put those segments only in the branch that chooses it. If a Line, Veil, character boundary or prior choice rules it out, honour that instead. In that case alone, put the exact words of the applicable limit or prior decision from the supplied context in the top-level string "limited", with no marked segments.';
 
-/** Memory and Date plans and their scenes may yield to the same boundaries and earlier decisions. */
-export function storyBoundaries(world: World, player: Player, units: readonly Unit[], memory: string) {
+export function contentBoundaries(world: World, units: readonly Unit[]) {
   const { lines, veils } = limitLines(effectiveContent(world.content));
-  return [...lines, ...veils, aboutLine(player), ...units.flatMap((unit) => unit.bible?.redLines ?? []), memory];
+  return [...lines, ...veils, ...units.flatMap((unit) => unit.bible?.redLines ?? [])];
 }
 
 /** Only the player's existing limits and story can explain a change of plan. Keep the evidence out of saved scenes. */
@@ -2099,13 +2098,13 @@ export function sceneBoundaries({
   prologue,
 }: BeatMessagesInput) {
   return [
-    ...storyBoundaries(
+    ...contentBoundaries(
       world,
-      player,
       units.filter((unit) => node.cast.includes(unit.id)),
-      memory,
     ),
+    aboutLine(player),
     ...storySoFar,
+    memory,
     recalls ?? "",
     pool ?? "",
     prologue ?? "",
@@ -2130,7 +2129,7 @@ const cgShape = (world: Pick<World, "content" | "images">) =>
  * explicitCgAllowed (S/story/beats.ts, S/story/confrontation.ts), so the Explicit pictures connection paints it.
  */
 export const nodeCgOpen = (world: Pick<World, "images">, node: Pick<ChapterNode, "cg" | "sex">) =>
-  // A Moment has its own illustration. An explicit false keeps the writing handoff from adding a second picture.
+  // Moments and Memories have their own illustrations. An explicit false keeps the writing handoff from adding a second picture.
   node.cg ?? (!!node.sex && !!world.images.connectionId);
 
 const liStateOf = (state: RunState, li: LiId): LiState => state.lis[li] ?? defaultLiState();
@@ -6641,7 +6640,10 @@ export function datePlanMessages({
           checkRequest
             ? `- requestedSex: read ${pulled ? "the Date premise" : "WHAT THE PROTAGONIST PLANNED"} first. If it explicitly calls for sex between adults, quote the exact words that say so in their original language. Otherwise return false. A refusal, flirting, an invitation, a gift or a possible outcome is not a request.`
             : "- This Date promises sex between adults.",
-          `- ${checkRequest ? "For a quoted request, give" : "Give"} the promised event room in one of the existing guides and mark it sex: true. Respect the player's choices. If a limit, character boundary or prior choice rules it out, omit that scene and quote the exact words of the restriction in a top-level "limited" string instead.`,
+          ...(planned.trim()
+            ? ["- A restriction in the player's date plan also counts. Quote it separately from the request."]
+            : []),
+          `- ${checkRequest ? "For a quoted request, give" : "Give"} the promised event room in one of the existing guides and mark it sex: true. Respect the player's choices. If a limit, character boundary or prior choice rules it out, omit that scene and quote the full applicable Line, Veil, red line or recorded player choice in a top-level "limited" string instead. Ordinary background information is not a limit.`,
         ]
       : []),
     ...(pulled?.keyImage !== undefined
@@ -7430,7 +7432,7 @@ export function storyPlanMessages({ world, player, unit, state, item, memory }: 
     "- Give each event promised by the Memory a place in a scene guide. Respect the current Heat, Lines, Veils, boundaries and choices. Leave room for the player to choose differently.",
     ...(world.content.heat === "explicit" && item.sex === true
       ? [
-          '- This Memory promises sex between adults. Give it a scene marked sex: true. If a limit, character boundary or prior choice rules it out, omit that scene and quote the exact words of the restriction in a top-level "limited" string instead.',
+          '- This Memory promises sex between adults. Give it a scene marked sex: true. If a limit, character boundary or prior choice rules it out, omit that scene and quote the full applicable Line, Veil, red line or recorded player choice in a top-level "limited" string instead. Ordinary background information is not a limit.',
         ]
       : []),
     `- Keep the Memory outside the main plot. How close they are follows where ${name} is now, stage ${stage} (${row.name}, ${row.balance}): it may deepen the bond, but it does not move the stage.`,

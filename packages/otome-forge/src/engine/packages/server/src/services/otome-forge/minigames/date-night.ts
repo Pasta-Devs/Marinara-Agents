@@ -135,7 +135,6 @@ import {
   datePlanMessages,
   dateSceneRequest,
   keepsakePrompt,
-  storyBoundaries,
   withCaptionLines,
   wornOutfitLine,
 } from "../prompts.js";
@@ -160,7 +159,7 @@ import {
   type RecallTextOptions,
 } from "../story/canon.js";
 import { ME, chapterEndLooks, dressed, lookOf } from "../story/scene-looks.js";
-import { planTags, promisedSceneProblem } from "../story/chapters.js";
+import { planBoundaries, planTags, promisedSceneProblem } from "../story/chapters.js";
 import { ANGST_TYPES } from "../story/replies.js";
 import { withPersonaStoryAbout } from "../setup/cast.js";
 
@@ -781,9 +780,12 @@ export async function planDate(
       if (typeof plan === "string") return plan;
       const marked = !!(plan.intimate || plan.sex);
       if (promised || (request && marked)) {
-        const sources = storyBoundaries(run.world, player, units, memory.text);
+        const sources = planBoundaries(run.world, player, units, memory.text);
         // A player can name a limit alongside the request. The request itself cannot serve as that limit.
-        if (planned && typeof promised === "string") sources.push(...planned.text.split(promised));
+        if (planned && typeof promised === "string" && typeof reply.limited === "string") {
+          const limit = reply.limited.trim();
+          if (planned.text.split(promised).some((part) => part.includes(limit))) sources.push(limit);
+        }
         const problem = promisedSceneProblem(marked, reply.limited, sources);
         if (problem) return problem;
       }

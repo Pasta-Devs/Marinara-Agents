@@ -339,14 +339,22 @@ test("first opening a marked Memory repairs an omitted scene once and accepts a 
     const t = await itemsWorld(limited ? "r-veil-aaaaaa" : "r-repair-aaaaaa", {
       heat: "explicit",
       images: { connectionId: null },
-      replies: limited ? [json(storyPlan({ limited: veil }))] : [json(storyPlan()), json(corrected)],
+      replies: limited
+        ? [json(storyPlan({ limited: veil }))]
+        : [json(storyPlan({ limited: "Ines likes tea." })), json(corrected)],
     });
     await t.store.updateDoc(runDocTarget("item", itemId(t.runId, id)), normalizeItem, (memory) => ({
       ...memory,
       premise: "Kai and Ines spend their first night together in the lamp room.",
       sex: true,
     }));
-    if (limited) {
+    if (!limited) {
+      await t.store.updateDoc(runDocTarget("player", playerId(t.runId)), normalizePlayer, (player) => ({
+        ...player,
+        about: "Ines likes tea.",
+        bible: undefined,
+      }));
+    } else {
       await t.store.updateDoc(runDocTarget("world", worldId(t.runId)), normalizeWorld, (world) => ({
         ...world,
         content: { ...world.content, custom: [{ text: veil, level: "veil" }] },
