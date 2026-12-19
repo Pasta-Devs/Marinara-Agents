@@ -190,7 +190,7 @@ import type {
   Segment,
   World,
 } from "../../../../../client/src/features/otome-forge/shared/api-types.js";
-import { CLIMAX_MOVES, climaxOf } from "../../../../../client/src/features/otome-forge/shared/arcs.js";
+import { CLIMAX_MOVES, climaxOf, isSoloMain } from "../../../../../client/src/features/otome-forge/shared/arcs.js";
 import { birthdayOfKey } from "../../../../../client/src/features/otome-forge/shared/birthdays.js";
 import { clearAirOfKey, dateCast } from "../../../../../client/src/features/otome-forge/shared/dates.js";
 import { homeSceneOf } from "../../../../../client/src/features/otome-forge/shared/hearth.js";
@@ -804,7 +804,8 @@ export type RecallTextOptions = Omit<ForgeRecallOptions, "runId"> & {
    * A main chapter's lead. Their chapters rank ahead of similar public events from other leads. The plan and scenes
    * may recall their route and repair chapters, titled private, though those are not every call's to know.
    */
-  recallLed?: LiId;
+  // An explicit null means the MC leads alone. Guests cannot inherit a lead's private recall.
+  recallLed?: LiId | null;
   /**
    * #2615, the plan of a chapter whose scenes are `cached` as this (a date, a Character Story or a friend's story for
    * its love interest or friend, `{ li }`; the epilogue for everyone, `{}`; see the header), written without `cached`:
@@ -1421,12 +1422,14 @@ export async function recallText(
           (!recallFor || !completed.audience || completed.audience[0] === recallFor.li)));
   // Outside the original lead's own prompt, match and show only a main summary's marked public lines.
   // Never bring the original title or a private line back with them, even on a saved plan's next scene.
-  const detailOwner = recallLed ?? recallFor?.li ?? cached?.li ?? recall.reader;
+  const detailOwner = recallLed === null ? null : (recallLed ?? recallFor?.li ?? cached?.li ?? recall.reader);
   const shared = new Map<Completed, string>();
   const candidates = chapters.filter((completed) => {
     if (!recallable(completed)) return false;
     const { chapter } = completed;
     if (chapter.kind !== "main" || chapter.lead === detailOwner) return true;
+    // The protagonist's own chapters follow them through the main story, regardless of the next lead.
+    if (continues === "main" && isSoloMain(chapter)) return true;
     const summary = saved!.summaries.get(sourceKey(completed))!;
     if (summary.includes("[Public]")) {
       const events = publicEvents(summary, chapter);
@@ -1434,6 +1437,7 @@ export async function recallText(
       shared.set(completed, events);
       return true;
     }
+    if (recallLed === null) return false;
     // Older unmarked chapters retain their existing audience. For the new cross-lead selection,
     // require both leads in every node and no private revelation.
     if (!recallLed || continues !== "main") return true;

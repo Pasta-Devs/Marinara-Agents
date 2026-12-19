@@ -88,7 +88,8 @@ import { introduceLoveInterest } from "../story/introduce.js";
 import { whoSaidWhat } from "../minigames/who-said-what.js";
 import { startWelcomeBanner } from "../wish/banners.js";
 
-const NextBody = z.object({ lead: z.string().min(1).max(80) });
+// Only an explicit null chooses "No one". A missing or malformed lead must not spend a planning call.
+const NextBody = z.object({ lead: z.string().min(1).max(80).nullable() });
 const SurveyRating = z.number().int().min(1).max(5).optional();
 const SurveyAnswer = z.string().trim().max(SURVEY_ANSWER_MAX).optional();
 const ArcBody = z.object({
@@ -259,10 +260,10 @@ export const registerStoryRoutes: RegisterRoutes = (router, deps) => {
     handle(async (request) => {
       const { lead } = parseBody(NextBody, request.body);
       const { runId } = runParam(request);
-      if (!isLiId(lead)) throw liNotFound();
+      if (lead !== null && !isLiId(lead)) throw liNotFound();
       const debugMode = debugModeOf(request);
       const chapter = await cancellable(deps, planLane(runId), (signal) =>
-        planNextChapter(deps, runId, lead, { debugMode, signal }),
+        planNextChapter(deps, runId, lead ?? "", { debugMode, signal }),
       );
       // #2584: a newcomer's welcome banner, queued here on the background lane: its call is never waited for, and the
       // chapter's first scene never waits behind it. After teardown nothing more is paid for (its art).

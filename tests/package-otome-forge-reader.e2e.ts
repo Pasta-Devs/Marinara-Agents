@@ -351,7 +351,7 @@ function createStoryStub({
                   key: "main-1",
                   kind: "main",
                   title,
-                  lead: ILVAR,
+                  lead: chapter.lead,
                   state: progress.completed ? "done" : "in-progress",
                   beatsRead: progress.beatsRead,
                   nodes: 3,
@@ -376,7 +376,9 @@ function createStoryStub({
       chapter = {
         ...structuredClone(CHAPTER),
         title,
-        lead: call.body!.lead,
+        ...(call.body!.lead === null
+          ? { lead: "", foil: undefined, nodes: CHAPTER.nodes.map(({ i }) => ({ i, kind: "beat" })) }
+          : { lead: call.body!.lead }),
         ...(questions ? { questions: structuredClone(questions) } : {}),
       };
       return { status: 200, json: { chapter: questionsShown ? chapter : { ...chapter, questions: undefined } } };
@@ -1237,6 +1239,41 @@ test("Otome Hearth waits: the personality quiz while a chapter inside an arc is 
   );
   // openStory's init scripts also run on about:blank, where localStorage is denied; the app itself throws nothing.
   expect(pageErrors.filter((message) => !message.includes("'localStorage' property"))).toEqual([]);
+});
+
+test("Otome Hearth: No one keeps the player in the lead through retry and background planning", async ({
+  page,
+}, testInfo) => {
+  const stub = createStoryStub();
+  await stubRoutes(page, stub);
+  const root = await openStory(page);
+  const release = await hold(page, "**/chapters/next");
+  let firstBody: Json | undefined;
+  await page.route(
+    "**/chapters/next",
+    (route) => {
+      firstBody = route.request().postDataJSON();
+      return route.fulfill({ status: 422, json: { code: "declined", error: "Refused twice." } });
+    },
+    { times: 1 },
+  );
+  await root.getByRole("button", { name: "Choose who leads" }).click();
+  const dialog = page.getByRole("dialog", { name: "Who walks with you this chapter?" });
+  const solo = dialog.getByRole("button", { name: "No one", exact: true });
+  await expect(solo).toHaveAccessibleDescription(/50 Starlight per scene · No affection/u);
+  await page.screenshot({ path: testInfo.outputPath("no-one.png"), animations: "disabled" });
+  await solo.click();
+  const retry = dialog.getByRole("button", { name: "Try again" });
+  await expect(retry).toBeFocused();
+  expect(firstBody).toMatchObject({ lead: null });
+  await retry.click();
+  const planning = "Planning chapter 1 with you in the lead…";
+  await expect(dialog.getByRole("status")).toContainText(planning);
+  await dialog.getByRole("button", { name: "Close" }).click();
+  await expect(root.locator(".of-story-next").getByRole("status")).toContainText(planning);
+  release();
+  await expect(root.locator(".of-story-continue .of-chapter-eyebrow")).toHaveText("Chapter 1 · You lead");
+  expect(posts(stub, "/chapters/next")[0]!.body).toMatchObject({ lead: null });
 });
 
 test("Otome Hearth #2982: the Lead dialog closes while the chapter plans, and coming back shows it planning until it lands", async ({
