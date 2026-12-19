@@ -409,7 +409,8 @@
     "level": 1,
     "type": "general",
     "traits": ["general"],
-    "text": "Reaction. Trigger: your shield is raised and an attack would deal you physical damage (bludgeoning, piercing or slashing). The shield takes the blow: it stops damage up to its Hardness, and you and the shield each take what is left, which may break or destroy it."
+    "text": "Reaction. Trigger: your shield is raised and an attack would deal you physical damage (bludgeoning, piercing or slashing). The shield takes the blow: it stops damage up to its Hardness, and you and the shield each take what is left, which may break or destroy it.",
+    "fight": { "shieldBlock": true }
   },
   {
     "id": "toughness",

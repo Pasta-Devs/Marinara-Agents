@@ -11,6 +11,7 @@ import {
   assertNoReservedNames,
   buildPackage,
   checkSpellFight,
+  featureMechanics,
   ORC_ATTRIBUTION,
   ORC_RESERVED_NOTICE,
   spellMechanics,
@@ -1303,6 +1304,7 @@ try {
   const fixtureClasses = JSON.parse(await readFile(classesFile, "utf8"));
   for (const each of fixtureClasses.entries) {
     delete each.doctrineFeats;
+    delete each.grantsFeats;
     for (const options of Object.values(each))
       if (Array.isArray(options))
         for (const option of options) {
@@ -5266,7 +5268,7 @@ try {
     assert.equal(definition.sheet.builder.steps.length, 28);
     // the Engine takes ids of 40 characters at most (a generated offer or gate id is cut to fit)
     for (const each of derived) assert.ok(each.id.length <= 40, `derived id ${each.id} is over 40 characters`);
-    assert.ok(derived.length <= 685, `${derived.length} derived values, over the 685 cap`);
+    assert.ok(derived.length <= 700, `${derived.length} derived values, over the 700 cap`);
     assert.ok(lists.length <= 20);
     assert.ok(definition.sheet.builder.steps.length <= 32);
     assert.ok(rulesetBytes < 524288);
@@ -7238,7 +7240,7 @@ try {
       );
       assert.equal(fields.length, 239);
       assert.ok(fields.length <= 240, `${fields.length} fields, over the limit of 240`);
-      assert.ok(derived.length <= 685, `${derived.length} derived values, over the 685 cap`);
+      assert.ok(derived.length <= 700, `${derived.length} derived values, over the 700 cap`);
       assert.equal(steps, 28);
       assert.equal(gDef.catalogs.length, 10);
       assert.ok(rulesetBytes < 524288);
@@ -7404,7 +7406,8 @@ try {
     assert.equal(built.ruleset.catalogs.length, 10, "gear budgets: the package has 10 of the 12 catalogs");
     for (const entry of armors) {
       assert.equal(entry.item.attack, undefined, entry.id);
-      assert.equal(entry.item.use, undefined, entry.id);
+      // only a shield is raised (Raise a Shield, pinned with the class features in fights)
+      assert.equal(entry.item.use === undefined, entry.item.category === "armor", entry.id);
       assert.ok(entry.summary.length > 0 && entry.summary.length <= 300, entry.id);
       assert.ok(!/pathfinder/iu.test(entry.summary), entry.id);
       assert.deepEqual(entry.item.slots, entry.item.category === "armor" ? { body: 1 } : { hands: 1 }, entry.id);
@@ -7866,11 +7869,13 @@ try {
     battle.slots.map(({ pool, level: rank }) => [pool, rank]),
     [1, 2, 3, 4, 5, 6, 7, 8, 9].map((rank) => [`slots_${rank}`, rank]),
   );
-  // battle lends no skills, and only spells carry fight mechanics
+  // battle lends no skills, and only spells and the features a `fight` names carry fight mechanics
   assert.ok(battle.skills === undefined || battle.skills.length === 0);
+  const withFight = new Set(["feats/shield-block", "feats/reactive-shield"]);
   for (const [id, entries] of Object.entries(catalogs)) {
     if (id === "spells") continue;
-    for (const entry of entries) assert.equal(entry.mechanics, undefined, `${id}/${entry.id} has mechanics`);
+    for (const entry of entries)
+      assert.equal(entry.mechanics !== undefined, withFight.has(`${id}/${entry.id}`), `${id}/${entry.id} mechanics`);
   }
 
   // ── the combat block: a fight by 2e's rules ──
@@ -7921,6 +7926,8 @@ try {
         toHit: { derived: "spell_attack" },
         saveDifficulty: { derived: "spell_dc" },
       },
+      // the feats and class features a fight runs, likewise closed to an invented opponent
+      { list: "features", budget: "actions", invented: false },
     ]);
     // what a combatant is: a character is living; an invented opponent takes the type and tags the Game Master gives
     assert.deepEqual(
@@ -8022,6 +8029,9 @@ try {
         "slowed",
         "fleeing",
         "shielded",
+        "shield_raised",
+        "shield_raised_buckler",
+        "shield_block",
       ]);
       // off-guard: -2 circumstance to AC
       assert.deepEqual(cond("off_guard").modifiers, [offGuard]);
@@ -8337,6 +8347,122 @@ try {
     assert.equal(definition.coverage.combat, true);
     // the Engine holds the coverage summary to 400 characters
     assert.ok(definition.coverage.summary.length <= 400, `${definition.coverage.summary.length} characters`);
+  }
+
+  // ── class features in fights: shields ──
+  {
+    const combat = definition.combat;
+    // the features list is a combat ability source an invented opponent never gets
+    assert.deepEqual(
+      combat.abilities.find((each) => each.list === "features"),
+      { list: "features", budget: "actions", invented: false },
+    );
+    // the three conditions are the fight's, not the sheet's to pick
+    const conditionOf = (id) => combat.conditions.find((each) => each.condition === id);
+    for (const [id, flat] of [
+      ["shield_raised", 2],
+      ["shield_raised_buckler", 1],
+    ])
+      assert.deepEqual(conditionOf(id).modifiers, [{ to: "defense", flat, kind: "circumstance" }], id);
+    // the same kind as the Shield cantrip, so none of them stacks with another
+    assert.equal(conditionOf("shielded").modifiers[0].kind, "circumstance");
+    assert.deepEqual(conditionOf("shield_block").modifiers[0].onTypes, ["bludgeoning", "piercing", "slashing"]);
+    assert.equal(conditionOf("shield_block").modifiers[0].add.itemStat.stat, "hardness");
+    for (const id of ["shield_raised", "shield_raised_buckler", "shield_block"])
+      assert.equal(sheet.live.conditions.find((each) => each.id === id).pickable, false, `${id} is picked by hand`);
+
+    // every shield can be raised, for the condition its bonus names; nothing else can
+    for (const entry of entriesOf("armor")) {
+      const raised =
+        entry.item.category === "shield"
+          ? {
+              condition: entry.item.stats.shield_bonus === 1 ? "shield_raised_buckler" : "shield_raised",
+              duration: { rounds: 1, at: "turn-start" },
+            }
+          : undefined;
+      assert.deepEqual(
+        entry.item.use,
+        raised && { label: "Raise a Shield", kind: "buff", targets: "self", budget: "actions", applies: [raised] },
+        entry.id,
+      );
+    }
+    assert.equal(entriesOf("armor").filter((each) => each.item.use).length, 4);
+
+    // Shield Block and Reactive Shield: the feats' own mechanics
+    assert.deepEqual(entryOf("feats", "shield-block").mechanics, {
+      kind: "buff",
+      targets: "self",
+      budget: "reaction",
+      userHolds: ["shield_raised", "shield_raised_buckler"],
+      reaction: { on: "hit" },
+      applies: [{ condition: "shield_block", duration: { rounds: 1 }, endsAfter: "attacked" }],
+    });
+    const reactive = entryOf("feats", "reactive-shield").mechanics;
+    assert.equal(reactive.budget, "reaction");
+    assert.deepEqual(reactive.reaction, { on: "hit", blow: "melee" });
+    assert.deepEqual(reactive.applies, [{ condition: "shield_raised", duration: { rounds: 1, at: "turn-start" } }]);
+    // a buckler would give the wrong bonus, so only the shields of +2 can be turned up in time
+    assert.deepEqual(reactive.usableWhen.value.itemStat, {
+      stat: "shield_bonus",
+      from: "worn",
+      pick: "max",
+      slot: "hands",
+      default: 0,
+    });
+    assert.equal(reactive.usableWhen.atLeast, 2);
+
+    // featureMechanics: one feature a fight key, and an unknown key stops the build
+    assert.deepEqual(featureMechanics({ shieldBlock: true }, "x"), entryOf("feats", "shield-block").mechanics);
+    assert.throws(() => featureMechanics({ nothing: true }, "feats/x entry y"), /feats\/x entry y.*"nothing"/u);
+    assert.throws(() => featureMechanics({}, "x"), /x/u);
+    assert.throws(() => featureMechanics({ shieldBlock: true, reactiveShield: true }, "x"), /x/u);
+    assert.throws(() => featureMechanics({ shieldBlock: false }, "x"), /x/u);
+
+    // a shield bonus no condition gives stops the build
+    {
+      const odd = await mkdtemp(join(temp, "odd-shield-"));
+      await cp(sourceDir, odd, { recursive: true });
+      const path = join(odd, "items", "armor.json");
+      const armor = JSON.parse(await readFile(path, "utf8"));
+      armor.find((each) => each.id === "buckler").stats.shield_bonus = 3;
+      await writeFile(path, JSON.stringify(armor));
+      await assert.rejects(
+        () => buildPackage({ sourceDir: odd, packageRoot: join(temp, "odd-shield-out") }),
+        /buckler.*shield_bonus 3/u,
+      );
+    }
+
+    // the fighter and the druid are granted the feat as the warpriest is, and no longer carry a row of their own
+    for (const id of ["fighter", "druid"]) {
+      const entry = entryOf("classes", id);
+      assert.deepEqual(entry.grants.entries.add, [{ catalog: "feats", ids: ["shield-block"] }], id);
+      assert.equal(entry.grants.sets.feat_shield_block, 1, id);
+      assert.ok(!JSON.stringify(entry.rows).includes("Shield Block"), `${id} keeps its own text`);
+    }
+    assert.equal(entryOf("classes", "cleric").grants.entries, undefined);
+    const heldRows = (made) =>
+      made.build.rows.filter((row) => row.list === "features" && row.values.name === "Shield Block");
+    const newHero = (cls, advancement = []) =>
+      make({
+        fields: { level: 3 },
+        picks: { ancestry: ["human"], class: [cls], advancement },
+        trainedChoices: { "advancement/cleric-01-note-skill/cleric_note_skill": ["diplomacy"] },
+      });
+    for (const [cls, advancement] of [
+      ["fighter", []],
+      ["druid", []],
+      ["cleric", ["cleric-01-doctrine-warpriest"]],
+    ]) {
+      const made = newHero(cls, advancement);
+      assert.equal(heldRows(made).length, 1, `${cls} has one Shield Block row`);
+      assert.equal(made.build.fields.feat_shield_block, 1, cls);
+      // it is already held, so the general feat step does not offer it again
+      assert.ok(!made.offers.general_feats.includes("shield-block"), `${cls} is offered Shield Block again`);
+    }
+    const cloistered = newHero("cleric", ["cleric-01-doctrine-cloistered"]);
+    assert.equal(heldRows(cloistered).length, 0);
+    assert.ok(cloistered.offers.general_feats.includes("shield-block"));
+    assert.ok(newHero("wizard").offers.general_feats.includes("shield-block"));
   }
 
   // field budget: the Engine allows 240; the real feat flags come with the class feats

@@ -1928,7 +1928,10 @@
         { "id": "paralyzed", "label": "Paralyzed" },
         { "id": "slowed", "label": "Slowed" },
         { "id": "fleeing", "label": "Fleeing" },
-        { "id": "shielded", "label": "Shielded" }
+        { "id": "shielded", "label": "Shielded" },
+        { "id": "shield_raised", "label": "Shield raised", "pickable": false },
+        { "id": "shield_raised_buckler", "label": "Buckler raised", "pickable": false },
+        { "id": "shield_block", "label": "Shield Block", "pickable": false }
       ]
     },
     "builder": {
@@ -2238,7 +2241,8 @@
         "budget": "actions",
         "toHit": { "derived": "spell_attack" },
         "saveDifficulty": { "derived": "spell_dc" }
-      }
+      },
+      { "list": "features", "budget": "actions", "invented": false }
     ],
     "creatureTypes": {
       "$comment": "What a combatant is, for the spells that test it: heal and harm, vitality and void, and the mental effects the mindless ignore. A character is living. An invented opponent has the type and tags the Game Master gives it, and matches nothing without them.",
@@ -2376,7 +2380,20 @@
       },
       { "condition": "slowed", "value": { "max": 3 }, "budgets": [{ "budget": "actions", "perValue": -1 }] },
       { "condition": "fleeing", "behavior": { "only": ["move", "escape"], "moves": "away" } },
-      { "condition": "shielded", "modifiers": [{ "to": "defense", "flat": 1, "kind": "circumstance" }] }
+      { "condition": "shielded", "modifiers": [{ "to": "defense", "flat": 1, "kind": "circumstance" }] },
+      { "condition": "shield_raised", "modifiers": [{ "to": "defense", "flat": 2, "kind": "circumstance" }] },
+      { "condition": "shield_raised_buckler", "modifiers": [{ "to": "defense", "flat": 1, "kind": "circumstance" }] },
+      {
+        "condition": "shield_block",
+        "modifiers": [
+          {
+            "to": "damage-taken",
+            "onTypes": ["bludgeoning", "piercing", "slashing"],
+            "add": { "itemStat": { "stat": "hardness", "from": "worn", "pick": "max", "slot": "hands", "default": 0 } },
+            "minus": true
+          }
+        ]
+      }
     ],
     "checks": [
       { "id": "athletics", "label": "Athletics", "value": { "skillMod": "athletics" } },

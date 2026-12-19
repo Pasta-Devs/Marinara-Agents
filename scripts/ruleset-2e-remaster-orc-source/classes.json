@@ -305,6 +305,7 @@
         "slots": 2,
         "focus": 1
       },
+      "grantsFeats": ["shield-block"],
       "features": [
         {
           "name": "Druidic order",
@@ -312,7 +313,7 @@
         },
         {
           "name": "Voice of nature",
-          "text": "You gain Shield Block and either Animal Empathy or Plant Empathy, and you speak the druids' secret language."
+          "text": "You gain either Animal Empathy or Plant Empathy, and you speak the druids' secret language."
         },
         {
           "name": "Anathema",
@@ -358,14 +359,11 @@
       "defenses": { "unarmored": "trained", "light": "trained", "medium": "trained", "heavy": "trained" },
       "classDc": "trained",
       "spellcasting": null,
+      "grantsFeats": ["shield-block"],
       "features": [
         {
           "name": "Reactive Strike",
           "text": "Reaction: when a creature within your reach uses a manipulate or move action, makes a ranged attack, or leaves a square it was moving through, make a melee Strike against it. A critical hit against a manipulate action disrupts it."
-        },
-        {
-          "name": "Shield Block",
-          "text": "Reaction: when your raised shield would take damage, it reduces the damage by its Hardness, and you and the shield each take what remains."
         }
       ],
       "progression": {

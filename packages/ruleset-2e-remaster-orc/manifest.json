@@ -40,8 +40,8 @@
   "files": [
     {
       "path": "ruleset.json",
-      "sha256": "c2056d9ccae5e326262b9cc55b64647c9bdf123b5135091f70981b5158bc95a1",
-      "bytes": 418683
+      "sha256": "adc58165aec5e6e5351ae2bd8d831cdbb1decb70859c0922592c49e339c09c00",
+      "bytes": 420662
     },
     {
       "path": "catalogs/advancement.json",
@@ -55,8 +55,8 @@
     },
     {
       "path": "catalogs/armor.json",
-      "sha256": "0932abb9f046c449e52c19edcbcf558782ef2c368f49d1c0db35f35431bfe13d",
-      "bytes": 13739
+      "sha256": "3ded0e01a9ac6e3497e81673b5e645f82295a55ffffd878c6637a8e8a9f8c9ea",
+      "bytes": 14771
     },
     {
       "path": "catalogs/backgrounds.json",
@@ -65,13 +65,13 @@
     },
     {
       "path": "catalogs/classes.json",
-      "sha256": "73252d93bd2c47e82b14ac0b6f2eef721687bd288b370a1af248db4a1f1b1629",
-      "bytes": 28593
+      "sha256": "369313cf644594916a035cda7e547c7183e8fb6496bc08be6ec949af8a7eb15c",
+      "bytes": 28493
     },
     {
       "path": "catalogs/feats.json",
-      "sha256": "616198e3dbba4147e3063afd47514adbb59b2cf74f16bbb4c842d74e0d5f60a7",
-      "bytes": 1040449
+      "sha256": "598fe4694be09b5002c71d61f40cd0487c95a9cebc58dfa639093cfa5b03aa44",
+      "bytes": 1041300
     },
     {
       "path": "catalogs/gear.json",

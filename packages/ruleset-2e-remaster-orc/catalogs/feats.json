@@ -13511,6 +13511,19 @@
       "filters": { "level": 1, "type": "class" },
       "id": "reactive-shield",
       "label": "Reactive Shield",
+      "mechanics": {
+        "applies": [{ "condition": "shield_raised", "duration": { "at": "turn-start", "rounds": 1 } }],
+        "budget": "reaction",
+        "kind": "buff",
+        "reaction": { "blow": "melee", "on": "hit" },
+        "targets": "self",
+        "usableWhen": {
+          "atLeast": 2,
+          "value": {
+            "itemStat": { "default": 0, "from": "worn", "pick": "max", "slot": "hands", "stat": "shield_bonus" }
+          }
+        }
+      },
       "offeredWhen": { "derived": "is_class_fighter" },
       "rows": [
         {
@@ -14693,6 +14706,15 @@
       "grants": { "sets": { "feat_shield_block": 1 } },
       "id": "shield-block",
       "label": "Shield Block",
+      "mechanics": {
+        "applies": [{ "condition": "shield_block", "duration": { "rounds": 1 }, "endsAfter": "attacked" }],
+        "budget": "reaction",
+        "kind": "buff",
+        "reaction": { "on": "hit" },
+        "targets": "self",
+        "userHolds": ["shield_raised", "shield_raised_buckler"]
+      },
+      "offeredWhen": { "derived": "lacks_shield_block" },
       "rows": [
         {
           "list": "features",
