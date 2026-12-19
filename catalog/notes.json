@@ -1004,6 +1004,12 @@
     "quartermaster": {
       "versions": [
         {
+          "version": "0.3.2",
+          "date": "2026-12-19",
+          "notes": "- Build Wardrobe keeps each chat's waiting result apart, and a review left open while the chat\n  changed is added only to its own chat.\n- Between outfits made of the same items, the one equipped or saved most recently stays marked.\n- With \"replace persona's real avatar on equip\" on, saving or updating an outfit and the agent\n  equipping one change the avatar too, and a portrait that can't be read brings back the persona's\n  own avatar.",
+          "highlight": false
+        },
+        {
           "version": "0.3.1",
           "date": "2026-12-18",
           "notes": "- Build Wardrobe keeps its result if you close the dock while it works; the review opens by itself.\n- Only one outfit shows as equipped when several share the same items, and the appearance feed and\n  the avatar swap follow the same one.\n- Item and outfit names sit on their own row, so long names are readable. Click, tap, Enter or\n  Space unfolds a long name.",
@@ -1115,12 +1121,6 @@
           "version": "0.1.23",
           "date": "2026-10-01",
           "notes": "- The description now says what it does in plain words.",
-          "highlight": false
-        },
-        {
-          "version": "0.1.22",
-          "date": "2026-09-27",
-          "notes": "- Image uploads and outfit saves report their own result when other edits finish at the same time.\n- A completed upload cannot close a newer dialog or show its error in another chat.\n- Late inventory refreshes no longer undo a completed edit or replace a newer refresh.",
           "highlight": false
         }
       ]

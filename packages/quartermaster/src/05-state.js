@@ -993,15 +993,19 @@ QM.state = {
 
   // The one outfit shown as equipped. Several can match at once (one saved
   // with a coat and one without, or two saved from the same items); the pick
-  // is the match covering the most slots, then the one last equipped by name
-  // (`chosen`), then the first. Mirrors server.mjs's activeOutfit.
+  // is the match covering the most slots, then the one equipped or saved by
+  // name most recently (`chosen`), then the first. Mirrors server.mjs's activeOutfit.
   activeOutfit() {
     let best = null;
     let bestSize = 0;
     for (const outfit of this.outfits ?? []) {
       if (!this.outfitMatchesCurrent(outfit)) continue;
       const size = Object.keys(outfit.slots ?? {}).length;
-      if (!best || size > bestSize || (size === bestSize && outfit.chosen === true && best.chosen !== true)) {
+      if (
+        !best ||
+        size > bestSize ||
+        (size === bestSize && (Number(outfit.chosen) || 0) > (Number(best.chosen) || 0))
+      ) {
         best = outfit;
         bestSize = size;
       }
