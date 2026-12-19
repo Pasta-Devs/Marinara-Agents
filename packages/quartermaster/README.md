@@ -288,6 +288,18 @@ overwrite an already-released version's artifact file if you forget to bump `VER
 
 ## Changelog
 
+### 0.3.1
+- **Build Wardrobe keeps its result when you close the dock.** Closing the window or the dock while
+  the model was still working threw the reply away. It is now kept, and the review opens by itself:
+  at once if the dock is open, otherwise the next time you open it in that chat.
+- **Only one outfit shows as equipped.** Outfits that share items (one saved with a coat and one
+  without, or two saved from the same items) could all show as equipped at once. The one that
+  covers the most of what is worn is marked, and between outfits made of the same items, the one
+  you or the agent equipped by name. The appearance feed and the real-avatar swap use the same
+  outfit, and deleting the worn outfit hands the avatar to one that still matches.
+- **Item and outfit names get their own row** under the card's buttons, up to two lines. Hover to
+  see the full name, or click, tap, or press Enter or Space on it to unfold it.
+
 ### 0.3.0
 - With "replace persona's real avatar on equip" on, Marinara now saves the copy of the outfit
   portrait that becomes the persona's avatar, and removes it again. Quartermaster no longer writes into

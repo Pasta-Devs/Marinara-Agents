@@ -1,5 +1,12 @@
 # Quartermaster changelog
 
+## 0.3.1 — 2026-12-18
+- Build Wardrobe keeps its result if you close the dock while it works; the review opens by itself.
+- Only one outfit shows as equipped when several share the same items, and the appearance feed and
+  the avatar swap follow the same one.
+- Item and outfit names sit on their own row, so long names are readable. Click, tap, Enter or
+  Space unfolds a long name.
+
 ## 0.3.0 — 2026-12-18 [quiet]
 - With "replace persona's real avatar on equip" on, Marinara now saves the copy of the outfit
   portrait that becomes the persona's avatar, and removes it again. Quartermaster no longer writes into

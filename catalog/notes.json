@@ -1004,6 +1004,12 @@
     "quartermaster": {
       "versions": [
         {
+          "version": "0.3.1",
+          "date": "2026-12-18",
+          "notes": "- Build Wardrobe keeps its result if you close the dock while it works; the review opens by itself.\n- Only one outfit shows as equipped when several share the same items, and the appearance feed and\n  the avatar swap follow the same one.\n- Item and outfit names sit on their own row, so long names are readable. Click, tap, Enter or\n  Space unfolds a long name.",
+          "highlight": false
+        },
+        {
           "version": "0.3.0",
           "date": "2026-12-18",
           "notes": "- With \"replace persona's real avatar on equip\" on, Marinara now saves the copy of the outfit\n  portrait that becomes the persona's avatar, and removes it again. Quartermaster no longer writes into\n  Marinara's avatars folder itself, and the setting works as before.\n- A chat's copy from before this update stays in data/avatars/npc, because Marinara removes only\n  the copies it saved for Quartermaster.\n- Needs a Marinara release after 2.5.3 (Capability API 1.867). Older versions of Marinara keep\n  the Quartermaster they have.",
@@ -1115,12 +1121,6 @@
           "version": "0.1.22",
           "date": "2026-09-27",
           "notes": "- Image uploads and outfit saves report their own result when other edits finish at the same time.\n- A completed upload cannot close a newer dialog or show its error in another chat.\n- Late inventory refreshes no longer undo a completed edit or replace a newer refresh.",
-          "highlight": false
-        },
-        {
-          "version": "0.1.21",
-          "date": "2026-09-26",
-          "notes": "- Detached tracker elements wait until mounted before starting subscriptions or changing the active chat.\n- Late image-connection checks and failed mutations no longer overwrite another dialog or chat's state.\n- Failed image deletions preserve the image even when another request finishes at the same time.\n- Closing the active chat clears its old error from the tracker panel.",
           "highlight": false
         }
       ]
