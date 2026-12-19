@@ -3380,7 +3380,7 @@ test("the previous chapter in full is the last of the storyline the prompt conti
     full("[Chapter 2] Night 2", "NIGHT-TWO: the bell rings."),
   ]);
 
-  // Every chapter goes in whole, however long: only the fit to the connection may leave one out.
+  // A chapter can still go in whole when the player has room for it.
   const long = Array.from({ length: 140 }, (_, n) =>
     Array.from({ length: 100 }, (_, w) => `lamp${(n + w) % 89}`).join(" "),
   );
@@ -3390,6 +3390,10 @@ test("the previous chapter in full is the last of the storyline the prompt conti
     ["LONG-WATCH-START", ...long, "LONG-WATCH-END"],
     "2026-10-28T13:00:00.000Z",
   );
+  await t.store.updateDoc(runDocTarget("world", worldId(t.runId)), normalizeWorld, (world) => ({
+    ...world,
+    memoryTokens: 30_000,
+  }));
   const after = await recall({ job: "structured", cast: [KAI], continues: "main" });
   assert.ok(estimateTextTokens(after.text) > 14_000, "a long chapter");
   assert.ok(after.text.includes("LONG-WATCH-START") && after.text.includes("LONG-WATCH-END"), "kept whole");
@@ -3465,26 +3469,18 @@ test("with memory ready, recent canon is GF's: only older chapter summaries may 
       "the timeline holds Night 1",
     );
     assert.ok(!overviewOf(context.text).includes("Night 2"), "and Night 1 alone");
-    for (const block of [
-      "# Recent canon summary: [Chapter 2] Night 2\nSUMMARY: NIGHT-TWO",
-      "# Recent canon summary: [Chapter 3] Night 3\nSUMMARY: NIGHT-THREE",
-      "# Recent canon summary: [Chapter 4] Night 4\nSUMMARY: NIGHT-FOUR",
-      "# Recent canon summary: [Chapter 5] Night 5\nSUMMARY: NIGHT-FIVE",
-      `# Recent canon summary: ${placed("Between chapters 5 and 6", KAI_DATE)}\nSUMMARY: KAI-DATE`,
-      "# Previous chapter in full: [Chapter 6] Night 6\n\nNIGHT-SIX: dawn.",
-    ]) {
-      assert.ok(context.text.includes(block), `${block}\n---\n${context.text}`);
-    }
-    assert.ok(!context.text.includes("# Recalled memory"), "his date is recent canon, so it is no recall too");
-    // Night 5 is the newest chapter summary though his date is newer, and the date is a Character Story: both stay.
-    assert.deepEqual(
-      context.optional.map((block) => block.split("\n")[0]),
-      [
-        "# Recent canon summary: [Chapter 2] Night 2",
-        "# Recent canon summary: [Chapter 3] Night 3",
-        "# Recent canon summary: [Chapter 4] Night 4",
-      ],
+    // Upkeep failing does not let the backlog push the prompt past the player's size.
+    assert.ok(estimateTextTokens(context.text) <= 20_000);
+    for (const n of [2, 3, 4]) assert.ok(!context.text.includes("Night " + n), "older summaries give way first");
+    assert.ok(context.text.includes("# Recent canon summary: [Chapter 5] Night 5\nSUMMARY: NIGHT-FIVE"));
+    assert.ok(
+      context.text.includes(
+        `# Recent canon summary: ${placed("Between chapters 5 and 6", KAI_DATE)}\nSUMMARY: KAI-DATE`,
+      ),
     );
+    assert.ok(context.text.includes("# Previous chapter in full: [Chapter 6] Night 6\n\nNIGHT-SIX: dawn."));
+    assert.ok(!context.text.includes("# Recalled memory"), "his date is recent canon, so it is no recall too");
+    assert.deepEqual(context.optional, [], "the fitter has already removed all three older summaries");
   } finally {
     memory.dispose();
   }
@@ -4698,6 +4694,10 @@ test("a cached story context is what every call of its chapter may know, whateve
   );
   const unrecalled = (cast: string[]) =>
     recallText({ store: t.store }, t.runId, { job: "narration", cast, continues: "main", cached: {} });
+  await t.store.updateDoc(runDocTarget("world", worldId(t.runId)), normalizeWorld, (world) => ({
+    ...world,
+    memoryTokens: 30_000,
+  }));
   const kaiStory = await unrecalled([KAI]);
   const mirStory = await unrecalled([MIR]);
   assert.equal(mirStory.text, kaiStory.text);
@@ -5467,11 +5467,13 @@ test("#2614: a size lowered mid-chapter reaches its next scene after the upkeep,
   withinSize(opened, 20_000);
   assert.ok(estimateTextTokens(opened.story) > 6_500 && estimateTextTokens(opened.pool) > 2_500, "past 10k's parts");
   const ids = (await t.chapter()).memories!;
-  // While the upkeep waits, the chapter keeps its own.
+  // Even while upkeep waits, the saved context and pool must fit on the very next call.
   t.hold();
   await t.resize(10_000);
-  assert.deepEqual(await t.scene(1), opened);
-  assert.deepEqual((await t.chapter()).memories, ids);
+  const pending = await t.scene(1);
+  assert.ok(estimateTextTokens(pending.story + "\n\n" + pending.pool) <= 10_000);
+  assert.ok(pending.pool.includes("CHAT-10"), "the latest private conversation still fits");
+  assert.deepEqual((await t.chapter()).memories, ids, "fitting the prompt does not erase the saved pool");
   t.release();
   assert.equal(await t.settled(), "ready");
   const lowered = await t.scene(2);
@@ -5550,7 +5552,7 @@ test("#2614: at an unchanged or a raised size, or saved before #2614, a chapter'
 });
 
 test("a chapter whose story context is longer than 200,000 characters keeps it too", async () => {
-  // recallText caps nothing (the fitter trims what is sent), so the stored context must not have a length the read
+  // A legacy save may have a very large context. The stored context must not have a length the read
   // rejects: a dropped one reads as never saved and every scene goes back to the live story (#2262).
   const t = await storyWorld({ runKey: "r-longctx-aaaaaa", replies: router() });
   const planned = await t.call("POST", "/runs/:run/chapters/next", { lead: KAI });
@@ -5601,6 +5603,10 @@ test("a scene that must shed some of the story sheds the chapter's own context, 
       Array.from({ length: 100 }, (__, w) => `${tag.toLowerCase()}${(n + w) % 89}`).join(" "),
     ),
   ];
+  await t.store.updateDoc(runDocTarget("world", worldId(t.runId)), normalizeWorld, (world) => ({
+    ...world,
+    memoryTokens: 30_000,
+  }));
   const titles = ["Night 1", "Night 2", "Night 3", "Night 4"];
   for (const [n, tag] of ["NIGHTONE", "NIGHTTWO", "NIGHTTHREE"].entries()) {
     await completeChapter(

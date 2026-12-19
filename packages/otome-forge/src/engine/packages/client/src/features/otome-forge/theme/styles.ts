@@ -906,6 +906,9 @@ ${R} .of-tab-panel { display: flex; flex-direction: column; gap: 12px; border-ra
 ${R} .of-tab-panel:focus { outline: none; }
 ${R} .of-tab-panel:focus-visible { outline: 2px solid var(--of-focus); outline-offset: 4px; }
 ${R} .of-settings .of-panel { width: 100%; }
+${R} .of-relationships :is(.of-pill, .of-button) { min-height: 44px; }
+${R} .of-relationships :is(.of-pill, .of-hint, .of-eyebrow) { white-space: normal; overflow-wrap: anywhere; }
+${R} .of-relationships .of-rm-entry-text { white-space: pre-wrap; }
 ${R} .of-save-bar { display: flex; flex-direction: column; align-items: stretch; gap: 6px; padding-top: 4px; }
 ${R} .of-statements { display: flex; flex-direction: column; gap: 10px; margin: 0; padding: 0; list-style: none; }
 ${R} .of-statements li { display: grid; grid-template-columns: 18px minmax(0, 1fr); gap: 10px; font-size: 0.86rem; }

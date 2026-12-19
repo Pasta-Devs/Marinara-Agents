@@ -54,6 +54,7 @@ import { updateIfChanged } from "../art/paint.js";
 import { generateJson, readOrGenerate, type GenerationDeps } from "../generation.js";
 import { runNotFound, liNotFound, notFound, badRequest, conflict } from "../http.js";
 import { runDocTarget, stateId, token, worldId } from "../ids.js";
+import { keepExpiringPins } from "../memory/relationships.js";
 import type { OtomeMemory } from "../memory/memory.js";
 import { STATE_LIMITS, clipText, keepNewest, keepTimeline, normalizeState, readRun } from "../schemas/state.js";
 import { normalizeWorld } from "../schemas/world.js";
@@ -473,15 +474,16 @@ export function applyReadMe(
   const liState = next.lis[set.li]!;
   const first = !liState.firsts[FIRST_READ_ME];
   const fresh = notebookEntries(set, at).filter((entry) => !liState.known.some((known) => known.id === entry.id));
+  const all = [...liState.known, ...fresh];
   return {
     grants,
     state: {
-      ...next,
+      ...keepExpiringPins(next, set.li, all.slice(0, -NOTEBOOK_MAX)),
       lis: {
         ...next.lis,
         [set.li]: {
           ...liState,
-          known: keepNewest([...liState.known, ...fresh], NOTEBOOK_MAX),
+          known: keepNewest(all, NOTEBOOK_MAX),
           firsts: first ? { ...liState.firsts, [FIRST_READ_ME]: at } : liState.firsts,
         },
       },
@@ -596,11 +598,13 @@ export async function changeNotebook(
     if (!liState) throw liNotFound();
     const entry = liState.known.find((item) => item.id === change.id);
     if (!entry) throw notFound("notebook entry");
-    if (change.action === "edit" && (entry.words ?? "") === words) return undefined;
+    if (change.action === "edit" && (entry.words ?? "") === words && !entry.journal) return undefined;
+    // The player's latest notebook edit supersedes any journal correction, pin or hide.
+    const { journal: _old, ...original } = entry;
     const known =
       change.action === "delete"
         ? liState.known.filter((item) => item.id !== change.id)
-        : liState.known.map((item) => (item.id === change.id ? withWords(item, words) : item));
+        : liState.known.map((item) => (item.id === change.id ? withWords(original, words) : item));
     return { ...current, lis: { ...current.lis, [li]: { ...liState, known } } };
   });
   if (!saved) throw runNotFound();

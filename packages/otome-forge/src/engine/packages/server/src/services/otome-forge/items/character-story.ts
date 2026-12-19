@@ -461,7 +461,7 @@ export async function ensureItemStory(
       title: item.title || plan.title,
       plannedAt: new Date().toISOString(),
       connectionId,
-      ...(placed.recalled ? { recalled: placed.recalled } : {}),
+      ...(placed.recalled ? { recalled: placed.recalled, recallPieces: placed.recallPieces } : {}),
     });
   });
 }

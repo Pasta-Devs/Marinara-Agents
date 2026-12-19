@@ -146,6 +146,7 @@ import {
   unitId,
   worldId,
 } from "../ids.js";
+import { EDITS_PER_LI, JournalSetting, SavedRelationshipEdit } from "../memory/relationships.js";
 import { HIS_NOTE_MAX, HIS_NOTES_KEPT } from "../phone/replies.js";
 import { readChapterDelta } from "../state/relationship.js";
 import type { OtomeStore } from "../store.js";
@@ -205,7 +206,7 @@ const ConflictSchema: ZodType<Ledgers["conflicts"][number]> = z.object({
   key: short(120).optional(),
 });
 type PromiseRow = Ledgers["promises"][number];
-const PromiseSchema: ZodType<PromiseRow> = z.object({
+const PromiseFields = z.object({
   id: z.string().regex(/^p[1-9]\d{0,8}$/),
   li: z.string(),
   line: short(),
@@ -213,6 +214,8 @@ const PromiseSchema: ZodType<PromiseRow> = z.object({
   chapter: z.number().int().min(0),
   status: z.enum(["open", "kept", "broken"]),
 });
+// A malformed journal correction must not discard the promise or notebook entry it belongs to.
+const PromiseSchema: ZodType<PromiseRow> = z.union([PromiseFields.extend({ journal: JournalSetting }), PromiseFields]);
 const TimelineSchema: ZodType<TimelineEntry> = z.object({
   at: z.string(),
   li: z.string(),
@@ -318,7 +321,7 @@ const HearthLetterSchema: ZodType<HearthLetter> = z.object({
 });
 const HearthArtSchema = PaintSchema.and(z.object({ design: z.string().max(800).optional() }));
 /** One notebook entry (SH/read-me.ts); one damaged entry is dropped, never the notebook. */
-export const NotebookEntrySchema: ZodType<NotebookEntry> = z.object({
+const NotebookFields = z.object({
   id: short(120),
   category: z.enum(NOTEBOOK_CATEGORIES),
   text: short(300),
@@ -326,6 +329,10 @@ export const NotebookEntrySchema: ZodType<NotebookEntry> = z.object({
   words: short(READ_ME_WORDS_MAX).optional(),
   at: z.string(),
 });
+export const NotebookEntrySchema: ZodType<NotebookEntry> = z.union([
+  NotebookFields.extend({ journal: JournalSetting }),
+  NotebookFields,
+]);
 
 /** A plush id the shelf can hold: a series plush, or `li:<li id>`. */
 const isPlushId = (id: string) => isPlushSeries(id) || isLiId(plushLi(id));
@@ -638,6 +645,11 @@ export function normalizeState(data: unknown): RunState {
     }
   }
   const rawLedgers = field(data, "ledgers");
+  const relationshipEdits = validItems(
+    SavedRelationshipEdit,
+    field(data, "relationshipEdits"),
+    LIS_MAX * EDITS_PER_LI,
+  ).filter((row) => lis[row.li]);
   const hearth = normalizeHearth(field(data, "hearth"), lis);
   const pinball = normalizePinball(field(data, "pinball"), lis);
   const plannedWeekly = PhoneDailySchema.safeParse(field(data, "plannedWeekly"));
@@ -659,6 +671,7 @@ export function normalizeState(data: unknown): RunState {
       affection,
     },
     chapters,
+    ...(relationshipEdits.length ? { relationshipEdits } : {}),
     ledgers: isRecord(rawLedgers)
       ? {
           relationship: validItems(RelationshipLineSchema, rawLedgers.relationship, LEDGER_MAX),

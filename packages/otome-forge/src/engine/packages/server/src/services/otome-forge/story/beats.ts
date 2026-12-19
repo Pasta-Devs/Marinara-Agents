@@ -1320,7 +1320,7 @@ async function generateBeat(
         (!!ownStoryOwner && !chapter.friendStory),
       // Long-term recall: exactly the earlier chapters its plan chose, in their order (S/story/canon.ts), its Lead's
       // route and repair chapters among them (#2304).
-      ...(chapter.recalled ? { recalled: chapter.recalled } : {}),
+      ...(chapter.recalled ? { recalled: chapter.recalled, recallPieces: chapter.recallPieces } : {}),
       ...(choosing ? { chooseBy: [chapter.title, node.guide], places: chapter.nodes.map((entry) => entry.place) } : {}),
       ...(chapter.kind === "main" && chapter.recalled ? { recallLed: chapter.lead } : {}),
       pool: { cast: everyone, ...(memories ? { ids: memories } : {}) },
@@ -1355,8 +1355,9 @@ async function generateBeat(
   // below does, so every scene sends the context that holds them.
   if (choosing && memory.recalled) {
     const chosen = memory.recalled;
+    const recallPieces = memory.recallPieces;
     await deps.store.updateDoc(runDocTarget("chapter", chapterId(runId, key)), normalizeChapter, (current) =>
-      !current || current.recalled ? current : { ...current, recalled: chosen },
+      !current || current.recalled ? current : { ...current, recalled: chosen, recallPieces },
     );
   }
   // What the chapter was planned with is what each of its scenes gets. recallText reads
@@ -1394,7 +1395,9 @@ async function generateBeat(
                     // #2614: the lists it was read with, fitted to the size (`fit`). A pool that could not be read
                     // fits nothing, so its ids go and the next scene chooses again at the new size, as a first
                     // scene's does (S/story/canon.ts).
-                    ...(fit ? { recalled: live.recalled, memories: live.memories } : {}),
+                    ...(fit
+                      ? { recalled: live.recalled, recallPieces: live.recallPieces, memories: live.memories }
+                      : {}),
                   },
             )
           )?.context ?? chapter.context)

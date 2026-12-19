@@ -356,8 +356,18 @@ export function normalizeChapter(data: unknown): Chapter | null {
       // #2615: no fixed count any more (the room of what is recalled by meaning decides), so only a
       // generous bound on a saved list (S/memory/recall-index.ts RECALLED_MAX).
       recalled: z.array(z.string().refine(isChapterKey)).min(1).max(RECALLED_MAX).optional(),
+      recallPieces: z
+        .array(
+          z.object({
+            key: z.string().refine(isChapterKey),
+            index: z.number().int().nonnegative(),
+            excerpt: z.boolean().optional(),
+          }),
+        )
+        .max(RECALLED_MAX)
+        .optional(),
       // The story context its plan or first scene read, sent by every scene (S/story/beats.ts). Bounded by no
-      // length: recallText caps nothing, and a dropped-too-long context would read as never saved (#2262).
+      // length on read: older saves may exceed the current prompt limit (#2262).
       context: z
         .object({
           overview: z.string(),
@@ -522,6 +532,7 @@ export function toChapterView(chapter: Chapter): ChapterView {
     gift: _gift,
     hisSide: _hisSide,
     recalled: _recalled,
+    recallPieces: _recallPieces,
     memories: _memories,
     friends: _friends,
     context: _context,

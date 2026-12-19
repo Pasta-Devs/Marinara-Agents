@@ -175,6 +175,7 @@
 //   S/art/outfits.ts (an older Snapshot's or Moment's fallback brief, and the pair portrait's brief) and
 //   S/story/introduce.ts (a newcomer's first web row).
 // - S/phone/chat.ts openMessages chooses which messages P17 sees (data, no text); S/prompt-log.ts is the debug log.
+import { conversationHistory } from "./phone/history.js";
 import { forgeMusicBriefMessages } from "@forge-kit/audio-prompts.mjs";
 import { forgeFormatCharacterCardReference } from "@forge-kit/character-card-context.mjs";
 import { forgeChoiceMessages, forgeChoicePlanMessages } from "@forge-kit/player-choices-server.mjs";
@@ -363,6 +364,7 @@ import type { StickerLookup } from "./art/stickers.js";
 import { CARE_NOTE_SENTENCES_MAX, CARE_NOTE_WORDS_MAX } from "./care/care-line.js";
 import type { OtomeMessage } from "./generation.js";
 import { chapterOwner, mainChapterNumber } from "./ids.js";
+import { relationshipLines } from "./memory/relationships.js";
 import { STORY_NODES_MAX, STORY_NODES_MIN, prestigeKindsFor } from "./items/replies.js";
 import type { SummaryJob, SummaryRequest } from "./memory/memory.js";
 import {
@@ -2189,12 +2191,12 @@ export function ownView(
   const lines = (rows: ReadonlyArray<{ line: string }>, count: number) => rows.slice(-count).map((row) => row.line);
   return {
     liState: seenBy(liStateOf(state, li), li, [li]),
-    relationship: latest(state.ledgers.relationship),
+    relationship: latest(relationshipLines(state)),
     offscreen: latest(state.ledgers.offscreen),
     bondPlayed: bondStoriesPlayed(state.chapters, li),
-    relationshipLines: lines(own(state.ledgers.relationship), OWN_RELATIONSHIP_LINES),
+    relationshipLines: lines(own(relationshipLines(state)), OWN_RELATIONSHIP_LINES),
     promises: lines(
-      own(state.ledgers.promises).filter((row) => row.status === "open"),
+      own(state.ledgers.promises.filter((row) => !row.journal)).filter((row) => row.status === "open"),
       OWN_PROMISES,
     ),
   };
@@ -2400,7 +2402,7 @@ export const KNOWN_TOKENS = 500;
  * #2504: his notes from Messages (notesLine) follow it on a line of their own; without notes it is as it was.
  */
 export function knowsAboutYou(unit: Pick<Unit, "name">, liState: Pick<LiState, "known" | "notes">): string {
-  const known = (liState.known ?? []).slice(-KNOWN_SHOWN);
+  const known = (liState.known ?? []).filter((entry) => !entry.journal).slice(-KNOWN_SHOWN);
   const notebook = known.length ? knownLine(unit, known.slice(-knownShown(unit, known))) : "";
   return [notebook, notesLine(unit, liState)].filter(Boolean).join("\n");
 }
@@ -2477,7 +2479,7 @@ export function protagonistBlock(player: Player, { wearing = true } = {}): strin
  */
 export function ledgerBlock(state: RunState, units: readonly Unit[], knows: readonly LiId[]): string {
   const name = (li: LiId) => units.find((unit) => unit.id === li)?.name ?? li;
-  const relationship = knownRows(state.ledgers.relationship, knows);
+  const relationship = knownRows(relationshipLines(state), knows);
   const offscreen = knownRows(state.ledgers.offscreen, knows);
   const lines: string[] = [];
   for (const row of relationship.slice(-RECENT_LEDGER)) lines.push(`- ${row.key}, ${name(row.li)}: ${row.line}`);
@@ -2485,7 +2487,7 @@ export function ledgerBlock(state: RunState, units: readonly Unit[], knows: read
   const conflictLines = open.map((row) => `- ${row.id} (${row.type}, ${name(row.li)}, since chapter ${row.chapter})`);
   // #2673: the newest open promises it may know, oldest first, so a later chapter can keep, break or bring one back.
   const promiseLines = knownRows(state.ledgers.promises, knows)
-    .filter((row) => row.status === "open")
+    .filter((row) => row.status === "open" && !row.journal)
     .slice(-RECENT_LEDGER)
     .map((row) => `- ${row.id}, ${name(row.li)} (since chapter ${row.chapter}): ${row.line}`);
   const angst = units
@@ -4804,7 +4806,7 @@ export function notebookMemories(
   /** Where an entry's time sits in story order (#2066's recall pool keeps the newest); by default the set's index. */
   orderAt?: (at: string) => number,
 ): NotebookMemory[] {
-  const all = liState.known ?? [];
+  const all = (liState.known ?? []).filter((entry) => !entry.journal);
   const older = all.slice(0, all.length - (all.length ? knownShown(unit, all.slice(-KNOWN_SHOWN)) : 0));
   const sets = new Map<string, NotebookEntry[]>();
   for (const entry of older) {
@@ -5144,16 +5146,7 @@ export function chatReplyMessages({
       ? `WHAT YOU KNOW OF THE STORY\nYou remember what you were there for or were told; anything else you know only as news that reached you, so never claim you were there.\n${story.trim()}`
       : "",
     "",
-    memories.length
-      ? [
-          "CONVERSATIONS THAT ARE OVER",
-          ...memories.map(
-            (session) =>
-              `- ${[session.tag, session.memory.text].filter(Boolean).join(" ")}${session.memory.quote ? ` One line from it: "${session.memory.quote}"` : ""}`,
-          ),
-          "They already happened. Bring one up only where it fits; never replay it or start from it again.",
-        ].join("\n")
-      : "",
+    conversationHistory(memories),
   ]
     .filter((line, index, lines) => line !== "" || lines[index - 1] !== "")
     .join("\n");
@@ -5348,16 +5341,7 @@ export function groupChatMessages({
       ? `WHAT EVERYONE KNOWS OF THE STORY\nEach of them remembers what they were there for or were told; anything else they know only as news that reached them, so none of them claims they were there.\n${story.trim()}`
       : "",
     "",
-    memories.length
-      ? [
-          "CONVERSATIONS THAT ARE OVER (in this group chat)",
-          ...memories.map(
-            (session) =>
-              `- ${[session.tag, session.memory.text].filter(Boolean).join(" ")}${session.memory.quote ? ` One line from it: "${session.memory.quote}"` : ""}`,
-          ),
-          "They already happened. Bring one up only where it fits; never replay it or start from it again.",
-        ].join("\n")
-      : "",
+    conversationHistory(memories, true),
     "",
     "STICKERS",
     ...own.map(({ unit, stickers }) => `${unit.name}'s own: ${stickerList(stickers)}.`),
@@ -6301,7 +6285,7 @@ export function tarotMessages(input: TarotPromptInput): OtomeMessage[] {
     "",
     // The stable part first, then the recalls the question cues (they change from reading to reading).
     memory.trim() || recalls.trim()
-      ? `STORY MEMORY (${name} remembers only what ${name} was there for or was told)\n${[memory.trim(), recalls.trim()].filter(Boolean).join("\n\n")}`
+      ? `STORY MEMORY (${estimateTextTokens(name) <= 30 ? name + " remembers only what " + name + " was there for or was told" : "each character remembers only what they saw or were told"})\n${[memory.trim(), recalls.trim()].filter(Boolean).join("\n\n")}`
       : "",
     "",
     spread,
